@@ -1193,7 +1193,7 @@ export async function tutAutoAlways(b){const R=[];const ctx=await b.newContext({
         await ev(p,()=>window.__osp.tutAuto());let moved=false;for(let j=0;j<60;j++){await p.waitForTimeout(150);if(await ev(p,i=>window.__osp.TUT().i>i||/done/.test((document.querySelector('#tut h4')||{}).textContent||''),i0[1])){moved=true;break}}
         if(!moved){stuck.push((c+1)+'.'+(i+1)+' '+h);break}}}
     forced=await ev(p,()=>window.__osp.TUT().forced||[])}catch(e){err=String(e).slice(0,200)}finally{await ctx.close()}
-  add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=4,{stuck,forced,errs:errs.slice(0,3),err});return R}
+  add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=1,{stuck,forced,errs:errs.slice(0,3),err});return R}
 /* owner's desktop pass over the tutorial (5.0.0): trunking lives in the Library, a column grid puts a column on every crossing on the outline,
    a campus of two buildings shows in 3D and survives a building's tab closing, and Layers has Security zones where it can be seen */
 export async function ownerFixes(b){const R=[];let pg=await openApp(b);
