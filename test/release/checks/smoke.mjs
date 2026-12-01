@@ -1180,4 +1180,18 @@ export async function roomSplit(b){const R=[];const pg=await openApp(b);
   add(R,'s-room-split-errors','no script errors while splitting and merging rooms',pg.errs.length===0,{errs:pg.errs.slice(0,3)});
   }finally{await pg.ctx.close()}
   return R}
-export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));return R}
+/* the tutorial's Do it for me finishes every step, also one that was tried and left half done (Jeff, 1 Dec 2026: it did nothing once a step had been attempted) */
+export async function tutAutoAlways(b){const R=[];const ctx=await b.newContext({viewport:{width:1400,height:900}});const stuck=[];let forced=[],errs=[],err=null;
+  try{const p=await ctx.newPage();p.on('dialog',d=>d.accept().catch(()=>{}));p.on('pageerror',e=>errs.push(e.message));await p.goto(devFile(),{waitUntil:'load'});await p.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await p.waitForTimeout(400);
+    const chs=await ev(p,()=>window.__osp.tutChapters());const main=await ev(p,()=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*0.55,r.top+r.height*0.45]});
+    for(let c=0;c<chs.length;c++){await ev(p,c=>window.__osp.tutStart(c),c);await p.waitForTimeout(1200);
+      for(let i=0;i<chs[c];i++){const h=await ev(p,()=>(document.querySelector('#tut h4')||{}).textContent);
+        /* a half attempt: press the control the step points at, then click once on the plan and move away */
+        try{await ev(p,()=>{const t=window.__osp.tutTarget();if(t&&!t.closest('#tut'))t.click()});await p.waitForTimeout(100);
+          if(await ev(p,()=>document.querySelector('#v3').hidden&&!document.querySelector('.modal:not([hidden])'))){await p.mouse.click(main[0],main[1]);await p.mouse.move(main[0]+40,main[1]+30);await p.waitForTimeout(60)}}catch(e){}
+        const i0=await ev(p,()=>[window.__osp.TUT().ch,window.__osp.TUT().i]);if(i0[0]!==c){stuck.push((c+1)+'.'+(i+1)+' '+h+' (left the chapter)');break}
+        await ev(p,()=>window.__osp.tutAuto());let moved=false;for(let j=0;j<60;j++){await p.waitForTimeout(150);if(await ev(p,i=>window.__osp.TUT().i>i||/done/.test((document.querySelector('#tut h4')||{}).textContent||''),i0[1])){moved=true;break}}
+        if(!moved){stuck.push((c+1)+'.'+(i+1)+' '+h);break}}}
+    forced=await ev(p,()=>window.__osp.TUT().forced||[])}catch(e){err=String(e).slice(0,200)}finally{await ctx.close()}
+  add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=4,{stuck,forced,errs:errs.slice(0,3),err});return R}
+export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));return R}
