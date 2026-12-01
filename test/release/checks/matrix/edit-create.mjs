@@ -91,7 +91,8 @@ const selIs=(pg,ids)=>wf(pg,ids=>{const s=window.__osp.sel().slice().sort();retu
 const PT={d1:[1000,800,730],d2:[3500,2200,730],dr1:[1500,5000,2100],w1:[2600,5000,2800],w2:[5200,5500,2800],r1:[2500,3000,0],col1:[6500,7500,2800]};
 async function pickSel(pg,id,mods=[]){const q=PT[id];const p=await onObj(pg,id,q[0],q[1],q[2]);await click(pg,p,mods);return p}
 async function selectOne(pg,id){await pickSel(pg,id);if(!(await selIs(pg,[id])))throw new Error('click did not select '+id+' (sel '+JSON.stringify(await ev(pg,()=>window.__osp.sel()))+')')}
-const dockTool=async(pg,t)=>{await pg.click(`.dock [data-tool="${t}"]`);await pg.waitForTimeout(40)};
+/* trunking is started from its Library row (it left the dock in 5.0.0) */
+const dockTool=async(pg,t)=>{if(t==='trunk')await pg.evaluate(()=>document.querySelector('#lib-list [data-ltool="trunk"]').click());else await pg.click(`.dock [data-tool="${t}"]`);await pg.waitForTimeout(40)};
 const shapeTool=async(pg,k)=>{await pg.click('#t-shape');await pg.click(`#pop-shape [data-shape="${k}"]`);await pg.waitForTimeout(40)};
 const in3D=pg=>ev(pg,()=>!document.querySelector('#v3').hidden);
 

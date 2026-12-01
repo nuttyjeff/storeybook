@@ -1,11 +1,11 @@
 /* layer 2: load and console sweep on desktop and phone */
 import {openApp,row,click,to3D,to2D,touch} from '../lib.mjs';
 export const name='load';
-const TOOLS=['select','room','poly','spline','road','fence','shape','measure','text','paint','trunk','section','pin','pan','place'];
+const TOOLS=['select','room','poly','spline','road','fence','shape','measure','text','paint','section','pin','pan','place'];
 const TABS=['sel','sch','bld','fire','und','notes'];
 async function sweep(pg,label){
   const R=[];const mark=()=>{const n=pg.errs.length;return ()=>pg.errs.slice(n)};
-  let m=mark();for(const t of TOOLS){await pg.evaluate(t=>window.__osp.setTool(t),t);await pg.waitForTimeout(30)}await pg.evaluate(()=>window.__osp.setTool('select'));
+  let m=mark();for(const t of TOOLS){await pg.evaluate(t=>window.__osp.setTool(t),t);await pg.waitForTimeout(30)}/* trunking is started from its Library row, not the dock */await pg.evaluate(()=>document.querySelector('#lib-list [data-ltool="trunk"]').click());await pg.waitForTimeout(30);await pg.evaluate(()=>window.__osp.setTool('select'));
   R.push(row('l-tools-'+label,`${label}: every tool activates`,m().length===0,m()));
   m=mark();for(const t of TABS){await pg.evaluate(t=>{const b=document.querySelector(`[data-tab=${t}]`);if(b)b.click()},t);await pg.waitForTimeout(60)}
   R.push(row('l-tabs-'+label,`${label}: every inspector tab renders`,m().length===0,m()));

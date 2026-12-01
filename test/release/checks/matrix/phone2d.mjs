@@ -432,7 +432,7 @@ export async function run(b){
    await done(pg,'grp');return R});
 
   /* ================= F. a way out of every state ================= */
-  const SHEET_TOOLS=['room','poly','spline','road','fence','shape','measure','text','paint','trunk','section','pin'];
+  const SHEET_TOOLS=['room','poly','spline','road','fence','shape','measure','text','paint','section','pin'];
   for(const part of ['tools','misc'])job(part==='tools'?['way-out-tools']:['way-out-placing','way-out-paint','way-out-measure','way-out-pin','way-out-multi','way-out-multi-slot','way-out-ctx','ctx-fits','way-out-sheet-draw','way-out-sheet-more','way-out-sheet-lib','way-out-sheet-insp','way-out-pull-lib','way-out-pull-insp','way-out-slot-toggle','way-out-shape-pop'],async()=>{const R=[],add=mk(R),guard=mkg(add);const {pg,t}=await open(b);
    /* try the on-screen exits in order: Cancel chip, strip Done, Select slot (each up to twice) */
    const exits=async()=>{const tried=[];
@@ -449,10 +449,10 @@ export async function run(b){
        await tapEl(pg,t,'#mbar [data-m=draw]');if(!(await visW(pg,`#msheet [data-pt=${k}]`,true))){bad.push(k+':no tile');continue}
        await tapEl(pg,t,`#msheet [data-pt=${k}]`);
        /* tools that leave a live line: put a corner down first, as a user would */
-       if(['poly','spline','road','fence','trunk'].includes(k)){const p=await planRect(pg);await t.tap(p.l+80,p.t+100);await sleep(pg,90);await t.tap(p.l+160,p.t+130);await W(pg,()=>(window.__osp.polyPts()||[]).length>=2)}
+       if(['poly','spline','road','fence'].includes(k)){const p=await planRect(pg);await t.tap(p.l+80,p.t+100);await sleep(pg,90);await t.tap(p.l+160,p.t+130);await W(pg,()=>(window.__osp.polyPts()||[]).length>=2)}
        const live=await plain(pg);if(live.ok){bad.push(k+':tool did not start');continue}
        const r=await exits();via[k]=r.via;if(!r.ok)bad.push(k+':'+(r.bad||[]).join('+')+' after '+r.via)}
-     add('way-out-tools','every Draw-sheet tool (12) starts and can be left for plain Select with the on-screen controls',bad.length===0&&Object.keys(via).length===12,{bad,via})});
+     add('way-out-tools','every Draw-sheet tool (11) starts and can be left for plain Select with the on-screen controls',bad.length===0&&Object.keys(via).length===11,{bad,via})});
    if(part==='misc')await guard('wo-misc','way out misc',async()=>{
      /* placing */
      // mutation: app.js ~2688 pstrip-done → no-op AND escapeAction place → no-op (combined) → FAIL confirmed (way-out-placing)

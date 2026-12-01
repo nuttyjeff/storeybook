@@ -211,12 +211,14 @@ async function suite(b,phone){
     return {pass:n1<n0&&n2===n0&&n3===n1&&!!mU&&mR===null,detail:{n0,n1,n2,n3,meshAfterUndo:!!mU,meshAfterRedo:!!mR}}});
 
   /* 7. tools */
-  const startTool=async t=>{
+  let startTool=async t=>{
     if(phone){await press('#mbar [data-m=draw]');await pg.waitForTimeout(200);
       const key=t.startsWith('shape')?'shape':t;await press(`#msheet [data-pt="${key}"]`);await pg.waitForTimeout(250);
       if(SHAPEKIND[t]){await press(`#pop-shape [data-shape="${SHAPEKIND[t]}"]`)}}
     else{if(SHAPEKIND[t]){await press('#t-shape');await pg.waitForTimeout(150);await press(`#pop-shape [data-shape="${SHAPEKIND[t]}"]`)}else await press(`.dock [data-tool="${t}"]`)}
     await pg.waitForTimeout(130)};
+  /* trunking is started from its Library row (it left the dock and the Draw sheet in 5.0.0) */
+  {const st0=startTool;startTool=async t=>{if(t==='trunk'){await ev(pg,()=>document.querySelector('#lib-list [data-ltool="trunk"]').click());await pg.waitForTimeout(250)}else await st0(t)}}
   const cancel=async()=>{let n=0;for(;n<4;n++){const l=await live();if(cleanLive(l))break;if(phone){if(l.esc)await press('#esc');else await press('#mbar [data-m=select]')}else await pg.keyboard.press('Escape');await pg.waitForTimeout(120)}return n};
   await focus();await clearSel();
   // mutation: app.js ~766 `function d3Active(){return is3D&&…}` → `{return false&&is3D…}` → FAIL confirmed (all tool-* rows, both devices)

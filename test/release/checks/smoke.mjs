@@ -307,9 +307,9 @@ async function desktop(b){
    {const errs0=pg.errs.length;
     const r=await ev(pg,async()=>{const o=window.__osp,L=o.LIB(),w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
       if(q('#d-lib').hidden)q('#t-lib').click();await w(150);q('#lib-cats [data-cat="All"]').click();
-      const discs=qa('#lib-list .lib-disc').map(e=>e.dataset.lk.slice(2)),rows0=qa('#lib-list .lib-row').length;
+      const discs=qa('#lib-list .lib-disc').map(e=>e.dataset.lk.slice(2)),rows0=qa('#lib-list .lib-row[data-li]').length;
       const cctv=L.find(l=>l.code==='CCTV-D'),pvm=L.find(l=>l.code==='PV2311'),col=L.find(l=>l.code==='C400');
-      q('#lib-list [data-lk="d:Architecture"]').click();const rows1=qa('#lib-list .lib-row').length,archN=L.filter(l=>o.libAt(l)[0]==='Architecture').length;q('#lib-list [data-lk="d:Architecture"]').click();
+      q('#lib-list [data-lk="d:Architecture"]').click();const rows1=qa('#lib-list .lib-row[data-li]').length,archN=L.filter(l=>o.libAt(l)[0]==='Architecture').length;q('#lib-list [data-lk="d:Architecture"]').click();
       q('#lib-cats [data-cat="IT"]').click();const itRows=qa('#lib-list .lib-row').map(e=>L[+e.dataset.li]),tplRow=!!q('#lib-list [data-tpl="DH"]');q('#lib-cats [data-cat="All"]').click();
       const csv=o.libCSV?o.libCSV():'';
       return{discs,rows0,all:L.length,rows1,archN,cctv:o.libAt(cctv),pv:pvm&&o.libAt(pvm),col:o.libAt(col),itOnly:itRows.length>0&&itRows.every(l=>o.libAt(l)[0]==='IT'),tplRow,csv:/discipline/.test(csv.split('\n')[0]||'discipline')}});
@@ -870,7 +870,7 @@ async function phone(b){
   /* shell: Draw sheet, More sheet */
   {await click(pg,'#mbar [data-m=draw]');await pg.waitForTimeout(100);const tiles=await ev(pg,()=>document.querySelectorAll('#msheet [data-pt]').length);await click(pg,'#mbar [data-m=more]');await pg.waitForTimeout(100);
    const more=await ev(pg,()=>[...document.querySelectorAll('#msheet [data-pm]')].map(e=>e.dataset.pm));await click(pg,'#mbar [data-m=select]');
-   add(R,'p-draw-sheet','Draw sheet lists 16 tools (SketchUp fork adds Move, Rotate, Eraser and Push/Pull; was 12)',tiles===16,{tiles});add(R,'p-more-sheet','More sheet has Floors, Lock, Settings, Open, Save',['__floors','b-lock','b-set','m-open','m-save'].every(x=>more.includes(x)),more)}
+   add(R,'p-draw-sheet','Draw sheet lists 15 tools (SketchUp fork adds Move, Rotate, Eraser and Push/Pull; Trunking moved to the Library in 5.0.0)',tiles===15,{tiles});add(R,'p-more-sheet','More sheet has Floors, Lock, Settings, Open, Save',['__floors','b-lock','b-set','m-open','m-save'].every(x=>more.includes(x)),more)}
   /* Cancel chip and Select-as-Esc */
   {await ev(pg,()=>window.__osp.setTool('room'));await pg.waitForTimeout(50);const c1=await vis('#esc');await click(pg,'#esc');await pg.waitForTimeout(50);const tool=await ev(pg,()=>document.querySelector('.dock .btn.on')?.dataset.tool);const c2=await vis('#esc');
    add(R,'p-esc-chip','Cancel chip shows with a tool and returns to Select',c1&&tool==='select'&&!c2,{c1,tool,c2})}
@@ -1095,7 +1095,7 @@ export async function ipadTutorial(b){const R=[];const out={};
         return {n:pts.length,near:pts.length===2&&[a,c].every((q,i)=>Math.hypot(W(q)[0]-pts[i][0],W(q)[1]-pts[i][1])<30/v0.k+260),moved:Math.abs(v.x-v0.x)+Math.abs(v.y-v0.y)>1}},[v0,a,c]);await pg.keyboard.press('Escape')}
     /* the room-turning step after the room was turned by hand */
     await ev(pg,()=>window.__osp.tutStart(2));await pg.waitForTimeout(300);await step(5);
-    o.turn=await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));const h=document.querySelector('#tut h4').textContent;const m=o.S().objs.find(x=>x.t==='room'&&x.pts.some(p=>p[0]===12000)&&x.pts.some(p=>p[1]===0)&&x.pts.length===4&&Math.abs(x.pts[0][0]-x.pts[2][0])<=4000);
+    o.turn=await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));const h=document.querySelector('#tut h4').textContent;const m=o.S().objs.find(x=>x.t==='room'&&x.pts.some(p=>p[0]===12000)&&x.pts.some(p=>p[1]===0)&&x.pts.length===4&&Math.abs(x.pts[0][0]-x.pts[2][0])<=4000&&Math.abs(x.pts[0][1]-x.pts[2][1])<=4000);/* the meeting room, not the part of the office the partition split off (8 m deep) */
       o.setTool('su-rotate');o.suRotStart([m.id],[10000,2000]);o.suRotRef([11000,2000]);o.suRotApply(45);o.suRotCommit();o.setTool('select');await w(400);const i0=o.TUT().i;o.tutAuto();await w(1500);return {h,moved:o.TUT().i>i0,back:m.pts.map(p=>p.map(Math.round)).join(' ')}});
     /* carry on where it was left: the top bar's button offers the step */
     await ev(pg,()=>window.__osp.tutExit());await tapS('#b-tut');await pg.waitForTimeout(300);o.cont=await ev(pg,()=>{const b=document.querySelector('#tut-menu [data-tc="go"]');return b?b.textContent:null});
@@ -1112,9 +1112,9 @@ export async function ipadTutorial(b){const R=[];const out={};
     o.kbHint=await ev(pg,()=>/key <kbd>/.test((document.querySelector('#tut')||{}).innerHTML||'')||!window.__osp.suOn());await ev(pg,()=>window.__osp.tutExit());
     o.errs=errs.slice(0,3);out[vw+'x'+vh]=o;
   }catch(e){out[vw+'x'+vh]=Object.assign(o,{err:String(e&&e.stack||e).slice(0,300)})}finally{await ctx.close()}}
-  const ok=o=>o&&!o.err&&o.menu.open&&o.menu.fits&&o.menu.n===10&&o.menu.last&&o.menu.started&&o.rings>=60&&!o.off.length&&o.oneDone.pts===1&&o.oneDone.walls===0&&o.wall.n===1&&JSON.stringify(o.wall.pts)==='[[8000,0],[8000,8000]]'&&o.wall.step==='Draw the meeting room'
+  const ok=o=>o&&!o.err&&o.menu.open&&o.menu.fits&&o.menu.n===10&&o.menu.last&&o.menu.started&&o.rings>=60&&!o.off.length&&o.oneDone.pts===1&&o.oneDone.walls===0&&o.wall.n===1&&JSON.stringify(o.wall.pts)==='[[8000,0],[8000,8000]]'&&o.wall.step==='Split off the meeting room'
     &&o.name.tool==='select'&&o.name.step==='Name the room'&&o.name.btn==='Rename'&&o.name.focus&&o.name.after.names.includes('Boardroom')&&o.name.after.step==='Measure it'&&o.pen.n===2&&o.pen.near&&!o.pen.moved
-    &&o.turn.h==='Turn a room with its grip'&&o.turn.moved&&o.turn.back==='8000,0 12000,0 12000,4000 8000,4000'&&/^Continue chapter 3, step 7/.test(o.cont||'')&&o.resumed.on&&o.resumed.ch===2&&o.resumed.i===6&&!o.keys.length&&o.vcb.shown&&o.vcb.copyShown&&o.vcb.copyOn&&o.vcb.input&&o.vcb.after===1000&&o.kbHint&&!o.errs.length;
+    &&o.turn.h==='Turn a room with its grip'&&o.turn.moved&&o.turn.back.split(' ').sort().join(' ')==='12000,0 12000,4000 8000,0 8000,4000'&&/^Continue chapter 3, step 7/.test(o.cont||'')&&o.resumed.on&&o.resumed.ch===2&&o.resumed.i===6&&!o.keys.length&&o.vcb.shown&&o.vcb.copyShown&&o.vcb.copyOn&&o.vcb.input&&o.vcb.after===1000&&o.kbHint&&!o.errs.length;
   add(R,'s-ipad-tut','iPad (landscape and upright), by touch: the top bar\'s Tutorial button opens the chapter list, which fits the screen and scrolls to its last chapter; every step\'s ring is on its control, in view and not clipped or covered; Walls by two taps and Done draws the wall (Done after one tap keeps the point and draws nothing); the Name step starts in Select with a Rename button that opens the name, and a typed name moves it on; a pen drawing while a hand rests on the glass and the pen hovers keeps both points and does not move the plan; Do it for me on the room-turning step works after the room was turned by hand; the button then offers Continue chapter 3, step 7 and carries on there; no step asks for a key (Enter, Esc, Ctrl and so on); the Measurements box shows with a Copy button while moving, and tapping it, typing 1000 and Done makes the move exactly 1,000 mm; once a key is pressed outside a text box (a keyboard is attached), the key hints show again',
     ok(out['1366x1024'])&&ok(out['1024x1366']),out);return R}
 /* the credit is never hidden: on desktop and iPad it sits at the right end of the plan tabs row, visible and on top in 2D, with many tabs, in 3D and while walking */
@@ -1128,4 +1128,145 @@ export async function creditShown(b){const R=[];const out={};
     await ev(pg,()=>{const o=window.__osp;if(o.walkStart)o.walkStart({pos:[0,0],yaw:0})});await pg.waitForTimeout(1200);await chk('walk');
   }catch(e){bad.push('error '+String(e).slice(0,120))}finally{await ctx.close()}out[vw+'x'+vh]=bad}
   add(R,'s-credit','The credit (Designed by Jeff Ying, BI) is shown, in view and not covered on desktop and iPad (landscape and upright): in 2D, with seven plan tabs, in 3D and while walking',Object.values(out).every(x=>!x.length),out);return R}
-export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await ipadTutorial(b));return R}
+/* Move (SketchUp tool): a desk moved near another snaps its edges to that desk's edges, so desks butt up and line up (Jeff, 1 Dec 2026) */
+export async function moveSnap(b){const R=[];const ctx=await b.newContext({viewport:{width:1300,height:850}});let d={};
+  try{const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.goto(devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
+    const ids=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const l=o.LIB().find(x=>x.cat==='Workstation');const mk=(x,y)=>{const it=JSON.parse(JSON.stringify(l));return Object.assign({},{id:'ms'+Math.random().toString(36).slice(2,8),t:'item',code:l.code,name:l.name,cat:l.cat,shape:l.shape,w:l.w,d:l.d,h:l.h,x,y,r:0,gid:null})};const A=mk(2000,2000),B=mk(5000,5000);o.addObjs([A,B],false);o.fit();return [A.id,B.id]});
+    await pg.waitForTimeout(300);const box=id=>ev(pg,id=>{const o=window.__osp.S().objs.find(x=>x.id===id);return {x:o.x,y:o.y,w:o.w,d:o.d}},id);const A=await box(ids[0]),B=await box(ids[1]);
+    const scr=(x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
+    await ev(pg,()=>window.__osp.setTool('su-move'));const a=await scr(B.x,B.y);await pg.mouse.click(a[0],a[1]);await pg.waitForTimeout(120);
+    const k=await ev(pg,()=>window.__osp.view().k);const off=4/k;/* aim a few pixels off: the desk's left edge just right of A's, its back edge just below A's front */
+    const t=await scr(A.x+off,A.y+A.d+off);await pg.mouse.move(t[0],t[1],{steps:8});await pg.waitForTimeout(80);await pg.mouse.click(t[0],t[1]);await pg.waitForTimeout(200);
+    const B2=await box(ids[1]);d={A,B,B2,errs};d.ok=Math.abs(B2.x-A.x)<1&&Math.abs(B2.y-(A.y+A.d))<1&&!errs.length}catch(e){d.err=String(e).slice(0,200)}finally{await ctx.close()}
+  add(R,'s-move-snap','Move: a desk moved to a few pixels off another desk snaps to it, edges in line and butted (no gap, no overlap)',!!d.ok,d);return R}
+/* rooms are the spaces the walls enclose: a wall across a room splits it, erasing it merges the parts back; each is one Undo step */
+export async function roomSplit(b){const R=[];const pg=await openApp(b);
+  try{
+  const Y=20000;/* below the sample office, clear of its rooms */
+  await ev(pg,Y=>{const o=window.__osp;o.addObjs([{id:'rsOff',t:'room',name:'Split office',pts:[[0,Y],[12000,Y],[12000,Y+8000],[0,Y+8000]],gid:null,zone:'green'}],false);o.fit()},Y);await pg.waitForTimeout(200);
+  const st=()=>ev(pg,Y=>{const o=window.__osp,S=o.S();return{json:JSON.stringify(S.objs),past:o.past(),rooms:S.objs.filter(x=>x.t==='room'&&x.pts.every(p=>p[1]>=Y)).map(r=>({id:r.id,name:r.name,area:Math.round(Math.abs(o.polyArea(r.pts))/1e4)/100,pts:JSON.stringify(r.pts),col:r.floorCol||'',zone:r.zone||''})).sort((a,b)=>b.area-a.area)}},Y);
+  const s0=await st();
+  /* draw the wall with the Walls tool, top edge to bottom edge */
+  await ev(pg,()=>window.__osp.setTool('poly'));const a=await scr(pg,8000,Y),c=await scr(pg,8000,Y+8000);
+  await pg.mouse.click(a[0],a[1]);await pg.waitForTimeout(80);await pg.mouse.click(c[0],c[1]);await pg.waitForTimeout(80);await pg.keyboard.press('Enter');await pg.waitForTimeout(200);await ev(pg,()=>window.__osp.setTool('select'));
+  const s1=await st();const r1=s1.rooms;
+  add(R,'s-room-split','a wall across a room splits it in two: 64 m² keeps the name, id and zone, 32 m² is a new room with the zone; one Undo step',
+    r1.length===2&&r1[0].area===64&&r1[1].area===32&&r1[0].id==='rsOff'&&r1[0].name==='Split office'&&r1[1].id!=='rsOff'&&/^Room \d+$/.test(r1[1].name)&&r1[1].zone==='green'&&s1.past===s0.past+1,{rooms:r1.map(r=>r.name+' '+r.area),steps:s1.past-s0.past});
+  await ev(pg,()=>window.__osp.undo());const u1=await st();await ev(pg,()=>window.__osp.redo());const r1b=await st();
+  add(R,'s-room-split-undo','undo of the split wall gives back the one room exactly; redo gives back both parts exactly',u1.json===s0.json&&r1b.json===s1.json,{undo:u1.rooms.map(r=>r.name+' '+r.area),redo:r1b.rooms.map(r=>r.name+' '+r.area)});
+  /* Paint the smaller part only */
+  await ev(pg,()=>{window.__osp.setTool('paint');window.__osp.P().paintCol='#3a6ea5'});await pg.waitForTimeout(100);const pp=await scr(pg,10000,Y+4000);await pg.mouse.click(pp[0],pp[1]);await pg.waitForTimeout(150);await ev(pg,()=>window.__osp.setTool('select'));
+  const sp=await st();
+  add(R,'s-room-split-paint','after a split, Paint colours only the part clicked',sp.rooms.length===2&&sp.rooms[1].col.toLowerCase()==='#3a6ea5'&&!sp.rooms[0].col,{rooms:sp.rooms.map(r=>r.name+' '+(r.col||'-'))});
+  /* erase the wall: the parts merge back into the original outline and name */
+  const s2=await st();const wid=await ev(pg,()=>window.__osp.S().objs.find(x=>x.t==='wall').id);
+  await ev(pg,id=>{window.__osp.setSel([id])},wid);await pg.keyboard.press('Delete');await pg.waitForTimeout(150);
+  const s3=await st();
+  add(R,'s-room-merge','erasing the dividing wall merges the parts back to the original outline, id and name in one Undo step',s3.rooms.length===1&&s3.rooms[0].pts===s0.rooms[0].pts&&s3.rooms[0].id==='rsOff'&&s3.rooms[0].name==='Split office'&&s3.past===s2.past+1,{rooms:s3.rooms.map(r=>r.name+' '+r.area+' '+r.pts),steps:s3.past-s2.past});
+  await ev(pg,()=>window.__osp.undo());const u3=await st();await ev(pg,()=>window.__osp.redo());const r3=await st();
+  add(R,'s-room-merge-undo','undo of the erase brings back the wall and both parts exactly; redo merges them again exactly',u3.json===s2.json&&r3.json===s3.json,{undo:u3.rooms.length,redo:r3.rooms.length});
+  /* a wall that only pokes in halfway divides nothing */
+  await ev(pg,Y=>window.__osp.addObjs([{id:'rsPoke',t:'wall',pts:[[6000,Y],[6000,Y+4000]],th:100,closed:false,gid:null}],false),Y);const s4=await st();
+  add(R,'s-room-poke','a wall that pokes halfway into a room does not split it',s4.rooms.length===1&&s4.rooms[0].area===96,{rooms:s4.rooms.map(r=>r.name+' '+r.area)});
+  /* extending it to the far edge splits; moving it with the Move tool takes the shared edge along */
+  await ev(pg,Y=>{const o=window.__osp;o.checkpoint();o.byId('rsPoke').pts=[[6000,Y],[6000,Y+8000]];o.render()},Y);const s5=await st();
+  await ev(pg,Y=>{const o=window.__osp;o.setTool('su-move');o.suMoveStart(['rsPoke'],[6000,Y]);o.suMoveApply([-2000,0]);o.suMoveCommit();o.setTool('select')},Y);const s6=await st();
+  add(R,'s-room-split-move','extending a wall to the far edge splits the room; moving it with Move takes the shared edge along (48+48 -> 64+32)',s5.rooms.length===2&&s5.rooms[0].area===48&&s5.rooms[1].area===48&&s6.rooms.length===2&&s6.rooms[0].area===64&&s6.rooms[1].area===32,{before:s5.rooms.map(r=>r.name+' '+r.area),after:s6.rooms.map(r=>r.name+' '+r.area)});
+  /* two rooms drawn side by side are never merged, even when a wall between them goes */
+  const Y2=Y+12000;await ev(pg,Y2=>{const o=window.__osp;o.addObjs([{id:'rsA',t:'room',name:'Side A',pts:[[0,Y2],[4000,Y2],[4000,Y2+4000],[0,Y2+4000]],gid:null},{id:'rsB',t:'room',name:'Side B',pts:[[4000,Y2],[8000,Y2],[8000,Y2+4000],[4000,Y2+4000]],gid:null}],false);
+    o.addObjs([{id:'rsW',t:'wall',pts:[[4000,Y2],[4000,Y2+4000]],th:100,closed:false,gid:null}],false);o.setSel(['rsW'])},Y2);await pg.keyboard.press('Delete');await pg.waitForTimeout(150);
+  const sb=await ev(pg,Y2=>{const o=window.__osp;return o.S().objs.filter(x=>x.t==='room'&&x.pts.every(p=>p[1]>=Y2)).map(r=>r.name+' '+Math.abs(o.polyArea(r.pts))/1e6).sort()},Y2);
+  add(R,'s-room-side-by-side','two rooms drawn side by side stay two rooms when a wall on their shared edge is erased',sb.length===2&&sb[0]==='Side A 16'&&sb[1]==='Side B 16',{rooms:sb});
+  add(R,'s-room-split-errors','no script errors while splitting and merging rooms',pg.errs.length===0,{errs:pg.errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  return R}
+/* the tutorial's Do it for me finishes every step, also one that was tried and left half done (Jeff, 1 Dec 2026: it did nothing once a step had been attempted) */
+export async function tutAutoAlways(b){const R=[];const ctx=await b.newContext({viewport:{width:1400,height:900}});const stuck=[];let forced=[],errs=[],err=null;
+  try{const p=await ctx.newPage();p.on('dialog',d=>d.accept().catch(()=>{}));p.on('pageerror',e=>errs.push(e.message));await p.goto(devFile(),{waitUntil:'load'});await p.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await p.waitForTimeout(400);
+    const chs=await ev(p,()=>window.__osp.tutChapters());const main=await ev(p,()=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*0.55,r.top+r.height*0.45]});
+    for(let c=0;c<chs.length;c++){await ev(p,c=>window.__osp.tutStart(c),c);await p.waitForTimeout(1200);
+      for(let i=0;i<chs[c];i++){const h=await ev(p,()=>(document.querySelector('#tut h4')||{}).textContent);
+        /* a half attempt: press the control the step points at, then click once on the plan and move away */
+        try{await ev(p,()=>{const t=window.__osp.tutTarget();if(t&&!t.closest('#tut'))t.click()});await p.waitForTimeout(100);
+          if(await ev(p,()=>document.querySelector('#v3').hidden&&!document.querySelector('.modal:not([hidden])'))){await p.mouse.click(main[0],main[1]);await p.mouse.move(main[0]+40,main[1]+30);await p.waitForTimeout(60)}}catch(e){}
+        const i0=await ev(p,()=>[window.__osp.TUT().ch,window.__osp.TUT().i]);if(i0[0]!==c){stuck.push((c+1)+'.'+(i+1)+' '+h+' (left the chapter)');break}
+        await ev(p,()=>window.__osp.tutAuto());let moved=false;for(let j=0;j<60;j++){await p.waitForTimeout(150);if(await ev(p,i=>window.__osp.TUT().i>i||/done/.test((document.querySelector('#tut h4')||{}).textContent||''),i0[1])){moved=true;break}}
+        if(!moved){stuck.push((c+1)+'.'+(i+1)+' '+h);break}}}
+    forced=await ev(p,()=>window.__osp.TUT().forced||[])}catch(e){err=String(e).slice(0,200)}finally{await ctx.close()}
+  add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=4,{stuck,forced,errs:errs.slice(0,3),err});return R}
+/* owner's desktop pass over the tutorial (5.0.0): trunking lives in the Library, a column grid puts a column on every crossing on the outline,
+   a campus of two buildings shows in 3D and survives a building's tab closing, and Layers has Security zones where it can be seen */
+export async function ownerFixes(b){const R=[];let pg=await openApp(b);
+  try{
+  /* 1. trunking: off the dock, in the Library, still one search away */
+  const t0=await ev(pg,()=>({dock:!!document.querySelector('.dock [data-tool="trunk"]'),row:!!document.querySelector('#lib-list [data-ltool="trunk"]'),n:window.__osp.S().objs.filter(o=>o.t==='trunk').length}));
+  const find=async q=>{await pg.fill('#lib-q',q);await pg.waitForTimeout(80);return ev(pg,()=>[...document.querySelectorAll('#lib-list .lib-row')].map(r=>r.dataset.ltool||'item'))};
+  const fTrunk=await find('trunk'),fTrunking=await find('trunking'),fDuct=await find('duct');
+  await pg.click('#lib-list [data-ltool="trunk"]');await pg.waitForTimeout(80);const live=await ev(pg,()=>({tool:window.__osp.tool(),lit:!!document.querySelector('#lib-list .lib-row.on[data-ltool="trunk"]')}));
+  const A=await C(pg,0.45,0.5),B=await C(pg,0.6,0.55);await pg.mouse.click(A[0],A[1]);await pg.waitForTimeout(60);await pg.mouse.click(B[0],B[1]);await pg.waitForTimeout(60);await pg.keyboard.press('Enter');await pg.waitForTimeout(120);
+  const t1=await ev(pg,()=>({n:window.__osp.S().objs.filter(o=>o.t==='trunk').length,tool:window.__osp.tool()}));
+  await pg.fill('#lib-q','');await pg.keyboard.press('Escape');await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});
+  await pg.keyboard.press('Control+k');await pg.waitForTimeout(80);await pg.keyboard.type('Trunk');await pg.waitForTimeout(80);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await pg.waitForTimeout(80);
+  const viaSearch=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));
+  add(R,'s-trunk-library','Trunking is a Library row (found by "trunk", "trunking" and "duct"), not a dock button: clicking it starts the run tool, two clicks and Enter make a run, and Search "Trunk" starts it too',
+    !t0.dock&&t0.row&&fTrunk.includes('trunk')&&fTrunking.includes('trunk')&&fDuct.includes('trunk')&&live.tool==='trunk'&&live.lit&&t1.n===t0.n+1&&t1.tool==='select'&&/^Trunking/.test(top||'')&&viaSearch==='trunk',{t0,fTrunk,fTrunking,fDuct,live,t1,top,viaSearch});
+  /* 4. Layers: Security zones can be reached without scrolling, hides the overlay and its legend in 2D and 3D, and leaves the zones on the rooms; a layer switched off and on again leaves the prefs as they were */
+  await ev(pg,()=>{const o=window.__osp;o.addObjs([{id:'ofZ',t:'room',name:'Zone room',pts:[[0,40000],[6000,40000],[6000,44000],[0,44000]],gid:null}],false);o.setZoneLayer(false);o.setSel(['ofZ']);o.applyZone('red');o.setSel([])});await pg.waitForTimeout(100);
+  const zs=()=>ev(pg,()=>{const o=window.__osp,q=s=>document.querySelector(s);let m3=null;try{const T=o.T3();if(T&&o.is3D()){m3=0;T.group.traverse(m=>{const c=m.material&&m.material.color;if(m.isMesh&&c&&c.getHexString&&m.userData&&m.userData.id==='ofZ')m3++})}}catch(e){}
+    return {on:o.P().layers.secz===true,drawn:!!q('#L-egress .secz path,#L-egress .secz polygon,#L-egress .sz-red'),legend:!q('#sz-legend').hidden,zone:o.byId('ofZ').zone,sig:JSON.stringify([o.P().layers,o.P().hideCats])}});
+  const z0=await zs();await pg.click('#t-layers');await pg.waitForTimeout(120);
+  const lay=await ev(pg,()=>{const b=document.querySelector('#ly-list [data-ly="secz"]'),p=document.querySelector('#pop-layers').getBoundingClientRect(),r=b.getBoundingClientRect();return {label:b.closest('.ly').querySelector('span').textContent,seen:r.top>=p.top&&r.bottom<=p.bottom&&r.bottom<=innerHeight,pressed:b.getAttribute('aria-pressed'),kinds:document.querySelectorAll('#ly-list [data-lycat]').length,fold:!!document.querySelector('#ly-list [data-lyx]')}});
+  await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(120);const z1=await zs();
+  await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(120);const z2=await zs();
+  /* furniture off then on: the prefs come back exactly */
+  await pg.click('#ly-list [data-ly="furn"]');await pg.waitForTimeout(80);const f1=await ev(pg,()=>window.__osp.P().layers.furn);await pg.click('#ly-list [data-ly="furn"]');await pg.waitForTimeout(80);const z3=await zs();
+  await pg.click('#ly-list [data-lyx]');await pg.waitForTimeout(80);const kindsOpen=await ev(pg,()=>document.querySelectorAll('#ly-list [data-lycat]').length);await pg.keyboard.press('Escape');
+  /* the same switch in 3D: the room's floor takes the zone colour only while the layer is on */
+  const floorCol=()=>ev(pg,()=>{const o=window.__osp,T=o.T3();const cols=new Set();T.group.traverse(m=>{if(m.isMesh&&m.material&&m.material.color)cols.add(m.material.color.getHexString())});return [...cols]});
+  await to3D(pg);await pg.waitForTimeout(300);const c3on=await floorCol();const leg3on=await ev(pg,()=>!document.querySelector('#sz-legend').hidden);
+  await pg.click('#t-layers');await pg.waitForTimeout(120);await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(400);const c3off=await floorCol();const leg3off=await ev(pg,()=>!document.querySelector('#sz-legend').hidden);
+  await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(400);const c3back=await floorCol();await pg.keyboard.press('Escape');await to2D(pg);
+  const only=c3on.filter(c=>!c3off.includes(c));
+  add(R,'s-layer-secz','Layers has a Security zones row in view without scrolling (furniture kinds fold away): it hides and shows the zone colours and the legend in 2D and 3D, and the zone stays on the room',
+    lay.label==='Security zones'&&lay.seen&&lay.fold&&lay.kinds===0&&kindsOpen>3&&z0.on&&z0.drawn&&z0.legend&&!z1.on&&!z1.drawn&&!z1.legend&&z1.zone==='red'&&z2.on&&z2.drawn&&z2.legend&&leg3on&&!leg3off&&only.length>0&&only.every(c=>c3back.includes(c)),{lay,kindsOpen,z0,z1,z2,leg3on,leg3off,only});
+  add(R,'s-layer-roundtrip','a layer switched off and on again leaves the layer prefs exactly as they were (Furniture and Security zones)',f1===false&&z3.sig===z0.sig&&z2.sig===z0.sig&&z1.sig!==z0.sig,{f1,before:z0.sig,off:z1.sig,after:z3.sig});
+  /* 2. column grid on the tutorial's office: every crossing gets its column, the ones on the outline and the corners too */
+  await ev(pg,()=>{const o=window.__osp;o.newTab(Object.assign(o.blankPlan(),{name:'Grid office'}));o.addObjs([{id:'g1',t:'room',name:'Office',pts:[[0,0],[8000,0],[8000,8000],[0,8000]],gid:null},{id:'g2',t:'room',name:'Room 2',pts:[[12000,8000],[8000,8000],[8000,4000],[12000,4000]],gid:null},{id:'g3',t:'room',name:'Room 3',pts:[[12000,0],[12000,4000],[8000,4000],[8000,0]],gid:null},
+    {id:'gw1',t:'wall',pts:[[8000,0],[8000,8000]],th:150,closed:false,gid:null},{id:'gw2',t:'wall',pts:[[8000,4000],[12000,4000]],th:150,closed:false,gid:null}],false);o.fit()});await pg.waitForTimeout(150);
+  await ev(pg,()=>document.querySelector('[data-tab=bld]').click());await pg.waitForTimeout(150);
+  await ev(pg,()=>{const set=(k,v)=>{const i=document.querySelector(`#p-bld [data-g="${k}"]`);if(i.type==='checkbox')i.checked=v;else i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};set('xs','6000 x 2');set('ys','4000 x 2');set('ox',0);set('oy',0);set('cols',true);set('inside',true)});
+  await ev(pg,()=>document.querySelector('#p-bld [data-bb="gridgo"]').click());await pg.waitForTimeout(250);
+  const g=await ev(pg,()=>{const o=window.__osp,S=o.S(),pr=document.querySelector('#plan').getBoundingClientRect();const cols=S.objs.filter(x=>x.bldCol).map(x=>x.x+','+x.y).sort();
+    const bub=[...document.querySelectorAll('#plan .cgt')].map(t=>{const r=t.getBoundingClientRect();return {t:t.textContent,in:r.left>=pr.left&&r.right<=pr.right&&r.top>=pr.top&&r.bottom<=pr.bottom&&r.width>0}});return {grid:S.bld.grid,cols,bub}});
+  const want=[];[0,6000,12000].forEach(x=>[0,4000,8000].forEach(y=>want.push(x+','+y)));want.sort();
+  /* a grid that reaches past the building still leaves the crossings outside it empty */
+  await ev(pg,()=>{const set=(k,v)=>{const i=document.querySelector(`#p-bld [data-g="${k}"]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};set('xs','6000 x 3');document.querySelector('#p-bld [data-bb="gridgo"]').click()});await pg.waitForTimeout(250);
+  const g2=await ev(pg,()=>window.__osp.S().objs.filter(x=>x.bldCol).map(x=>x.x+','+x.y).sort());
+  add(R,'s-grid-edge-columns','Column grid, "inside the building": a 6000 x 2 by 4000 x 2 grid on a 12 x 8 m office split by walls places all 9 columns, corners and outside walls included, and shows bubbles 1 2 3 and A B C on screen; crossings beyond the building stay empty',
+    JSON.stringify(g.cols)===JSON.stringify(want)&&['1','2','3','A','B','C'].every(t=>g.bub.some(x=>x.t===t&&x.in))&&g2.length===9&&!g2.some(c=>c.startsWith('18000')),{cols:g.cols,bub:g.bub,wider:g2});
+  /* 3. campus: two buildings in 3D, a building's tab closing while it shows, and back to the plan */
+  const e0=pg.errs.length;
+  await ev(pg,()=>window.__osp.campusOpen());await pg.waitForTimeout(150);await pg.click('#campus-modal [data-cg="arrange"]');await pg.waitForTimeout(150);
+  const hasView=await ev(pg,()=>!!document.querySelector('#campus-modal [data-cg="view"]'));await pg.click('#campus-modal [data-cg="view"]');
+  await pg.waitForFunction(()=>window.__osp.bldView()&&window.__osp.T3()&&window.__osp.T3().group.children.length>0,null,{timeout:20000}).catch(()=>{});await pg.waitForTimeout(600);
+  const camp=()=>ev(pg,()=>{const o=window.__osp,T=o.T3();const subs=T.group.children.filter(c=>c.isGroup&&c.userData&&c.userData.campus).length;let meshes=0;T.group.traverse(m=>{if(m.isMesh)meshes++});return {bld:o.bldView(),campus:o.BV().campus,tabs:o.tabs().length,subs,meshes,span:T.span,modal:!document.querySelector('#campus-modal').hidden}});
+  const c1=await camp();
+  /* in and out of plain 3D and back to the campus */
+  await click(pg,'#v3d');await pg.waitForTimeout(500);await click(pg,'#vcamp');await pg.waitForTimeout(700);const c2=await camp();
+  /* the other building's tab closes while the campus is on screen (the tutorial does this at the end of its chapter): the site is drawn and framed again */
+  pg.once('dialog',d=>d.accept());await ev(pg,()=>{const o=window.__osp,t=o.tabsRaw().find(t=>t!==o.curTab());t.dirty=false;o.closeTab(t)});await pg.waitForTimeout(500);const c3=await camp();
+  await to2D(pg);await pg.waitForTimeout(200);const n0=await n(pg);await ev(pg,()=>{const o=window.__osp;o.addObjs([{id:'ofBack',t:'room',name:'After campus',pts:[[20000,0],[24000,0],[24000,3000],[20000,3000]],gid:null}],false);o.fit()});await pg.waitForTimeout(200);const drawn=await ev(pg,()=>{const o=window.__osp;return {el:!!document.querySelector('#plan [data-id="ofBack"]'),bld:o.bldView(),d3:o.is3D()}});const n1=await n(pg);
+  const errs=pg.errs.slice(e0);
+  add(R,'s-campus-3d','Campus: "Show every building in 3D" draws both buildings in the Building view with no errors, plain 3D and back through the Campus button keeps them, closing the other tab redraws and reframes the one left, and back in 2D the plan still takes and draws a new room',
+    hasView&&c1.bld&&c1.campus&&!c1.modal&&c1.subs===1&&c2.subs===1&&c2.meshes>10&&c3.tabs===1&&c3.subs===0&&c3.meshes>0&&c3.span<c2.span&&n1===n0+1&&drawn.el&&!drawn.bld&&!drawn.d3&&errs.length===0,{c1,c2,c3,drew:n1-n0,drawn,errs:errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  /* phone: the Draw sheet has no Trunk tile; the Library row starts the tool and the sheet gets out of the way */
+  pg=await openApp(b,{phone:true});
+  try{const t=await touch(pg);const tap=async q=>{const r=await ev(pg,q=>{const e=document.querySelector(q);e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]},q);await t.tap(r[0],r[1]);await pg.waitForTimeout(250)};
+    await tap('#mbar [data-m="draw"]');const tiles=await ev(pg,()=>[...document.querySelectorAll('#msheet [data-pt]')].map(x=>x.dataset.pt));await tap('#mbar [data-m="draw"]');
+    await tap('#mbar [data-m="lib"]');await ev(pg,()=>{const i=document.querySelector('#lib-q');i.value='trunk';i.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(150);await tap('#lib-list [data-ltool="trunk"]');
+    const r=await ev(pg,()=>({tool:window.__osp.tool(),lib:window.__osp.P().lib,label:document.querySelector('#mbar [data-m="draw"] span').textContent,esc:!document.querySelector('#esc').hidden}));await ev(pg,()=>window.__osp.setTool('select'));
+    add(R,'s-trunk-library-phone','phone: the Draw sheet has no Trunk tile; the Library\'s Trunking row starts the tool, closes the sheet and the bar says Trunking',!tiles.includes('trunk')&&tiles.includes('room')&&r.tool==='trunk'&&!r.lib&&r.label==='Trunking'&&r.esc&&pg.errs.length===0,{tiles,r,errs:pg.errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  return R}
+export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));R.push(...await ownerFixes(b));return R}

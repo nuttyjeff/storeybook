@@ -170,6 +170,8 @@ const empty3D=pg=>ev(pg,()=>{const c=document.querySelector('#v3c').getBoundingC
 const isPhone=pg=>pg.su.kind==='phone';
 const dockSel=t=>/^shape/.test(t)?'#t-shape':`.dock [data-tool="${t}"]`;
 async function chooseTool(pg,t){
+  /* trunking is started from its Library row (it left the dock and the Draw sheet in 5.0.0) */
+  if(t==='trunk'){await ev(pg,()=>document.querySelector('#lib-list [data-ltool="trunk"]').click());return}
   if(isPhone(pg)){await tapEl(pg,'#mbar [data-m=draw]');await tapEl(pg,`#msheet [data-pt="${/^shape/.test(t)?'shape':t}"]`)}
   else await tapEl(pg,dockSel(t));
   if(/^shape-/.test(t))await tapEl(pg,`#pop-shape [data-shape="${t.slice(6)}"]`)}
@@ -205,7 +207,7 @@ async function drawSection(pg){const r=await roomPt(pg);if(!r)throw new Error('n
 async function exitToSelectByUI(pg){if(isPhone(pg)){if(await visible(pg,'#esc'))await tapEl(pg,'#esc');else await tapEl(pg,'#mbar [data-m=select]')}else await tapEl(pg,'.dock [data-tool=select]')}
 
 const TOOLS=['pan','room','poly','spline','road','fence','shape-rect','shape-round','shape-L','shape-poly','measure','text','paint','trunk','section','pin'];
-const toolOn=t=>`(()=>{const b=document.querySelector('.dock .btn.on[data-tool]');return !!b&&b.dataset.tool===${JSON.stringify(/^shape/.test(t)?'shape':t)}})()`;
+const toolOn=t=>t==='trunk'?`!!document.querySelector('#lib-list .lib-row.on[data-ltool="trunk"]')`:`(()=>{const b=document.querySelector('.dock .btn.on[data-tool]');return !!b&&b.dataset.tool===${JSON.stringify(/^shape/.test(t)?'shape':t)}})()`;
 const has=x=>`window.__LIVE().some(l=>l===${JSON.stringify(x)}||l.startsWith(${JSON.stringify(x)}))`;
 /* the state inventory. where(su) says on which setups the state can exist; in3D:true runs it in 3D even on T. */
 const STATES=[

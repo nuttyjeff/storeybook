@@ -240,7 +240,8 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
   finally{if(pg)await closePage(pg)}}
 
 /* ======================= shared desktop helpers ======================= */
-const dock=(pg,t)=>press(pg,`.dock [data-tool="${t}"]`);
+/* trunking is started from its Library row (it left the dock in 5.0.0) */
+const dock=(pg,t)=>t==='trunk'?pg.evaluate(()=>document.querySelector('#lib-list [data-ltool="trunk"]').click()):press(pg,`.dock [data-tool="${t}"]`);
 /* frame the sample building in the middle of the plan with free ground below it (world y 19 000 – 25 000) */
 const frame=pg=>ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
 const frameSample=async pg=>{await ev(pg,()=>{const o=window.__osp,p=document.querySelector('#plan').getBoundingClientRect();const k=Math.min(p.width*0.62/30000,p.height*0.8/27000);o.V.k=k;o.V.x=15000-(p.width/2)/k;o.V.y=12000-(p.height/2)/k;o.render()});await frame(pg)};
