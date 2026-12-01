@@ -292,16 +292,17 @@ const byId=id=>S.objs.find(o=>o.id===id);
 
 /* ================= history ================= */
 let past=[],future=[];
-function snapState(){
+let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
+function snapState(){try{rsPending()}catch(e){console.error(e)}
   const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
   return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,roof:!!roofMode});
 }
 /* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
 let pastBytes=0;const UNDO_BUDGET=96*1024*1024;
-function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length}
+function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length;rsArm()}
 function checkpoint(){pushPast(snapState());future=[];markDirty()}
 function restoreState(str){
-  const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
+  RS=null;/* a restored step is already settled: rooms are not re-split or merged on the way back */const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
   const wasFloor=S.bld?S.bld.active:null,wasRoof=roofMode,toRoof='roof' in o?!!o.roof:roofMode;
   S.objs=o.objs;S.locked=o.locked;S.name=o.name;if(o.north!=null&&o.north!==num(S.north,0)){S.north=o.north;try{drawNorth();if(SUN.on)applySun()}catch(e){}}
   S.style=o.style||undefined;S.section=o.section||undefined;S.fire=o.fire||undefined;S.notes=o.notes||'';S.pins=o.pins||[];if(o.bld)S.bld=o.bld;S.cost=o.cost||undefined;S.brief=o.brief||undefined;S.prog=o.prog||undefined;try{progUI()}catch(e){}pinSel=null;
@@ -323,7 +324,7 @@ function restoreState(str){
 function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
 function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
 
-function markDirty(){PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
+function markDirty(){if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
 let asT=null;
 /* each save is tied to the tab it came from, so switching tabs mid-way can never write one plan over another */
 /* autosave: every change is written to this browser's local storage (not the cache) about half a second later, one entry per tab.
@@ -447,6 +448,134 @@ function insertCorner(o,w,tol){const segs=o.t==='room'?o.pts.map((p,i)=>[p,o.pts
 function syncLinkedRooms(){S.objs.forEach(r=>{if(r.t!=='room'||!r.link)return;const w=S.objs.find(o=>o.id===r.link);if(!w||w.t!=='wall'||!w.closed){delete r.link;return}
   const key=JSON.stringify([w.pts,w.bulge||0,w.th,!!w.spline]);if(r._lk===key)return;const q=wallPathPts(w).filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1);
   if(q.length>2&&Math.hypot(q[0][0]-q.at(-1)[0],q[0][1]-q.at(-1)[1])<1)q.pop();if(q.length<3)return;r.pts=insetPoly(q,(w.th||0)/2);Object.defineProperty(r,'_lk',{value:key,writable:true,enumerable:false,configurable:true})})}
+/* ================= rooms are the spaces the walls enclose (owner's decision, Dec 2026) =================
+   A wall that divides a room (it runs from the room's edge to its edge, or ends within half a wall thickness or 50 mm of it) splits the room into one room per part:
+   the largest part keeps the room's id, name and settings, the others are new rooms with its colours, zone and raised floor. The parts remember they came from
+   one room (sg, the split group; sgP, the outline before the split); when the walls no longer divide them (the wall erased, shortened or moved away) they merge
+   back into one, keeping the larger room. Rooms drawn side by side are never merged: only parts of one split share a group. Moving a dividing wall moves the
+   shared edge with it. The work runs once a recorded step is made (pushPast arms it, render and the next snapshot settle it), so the wall and the split, or the
+   erase and the merge, are one Undo step; Undo and Redo restore snapshots and never re-run it. */
+const RS_EXT=50,RS_MINA=250000,RS_MINW=200;
+function rsWalls(objs){return objs.filter(o=>o.t==='wall'&&!o.site&&Array.isArray(o.pts)&&o.pts.length>=2)}
+function rsMap(){const m=new Map();rsWalls(S.objs).forEach(w=>{let bb;try{bb=bboxPts(wallPathPts(w))}catch(e){bb=bboxPts(w.pts)}const e=(w.th||0)+RS_EXT*2+10;
+  m.set(w.id,{k:JSON.stringify([w.pts,w.th||0,w.bulge||0,!!w.spline,!!w.closed]),bb:{x0:bb.x0-e,y0:bb.y0-e,x1:bb.x1+e,y1:bb.y1+e}})});return m}
+function rsArm(){try{RS={S,fl:S.bld?S.bld.active:null,roof:roofMode,map:rsMap()}}catch(e){RS=null}}
+/* called from render() and before every snapshot: if walls changed since the last pass, the rooms near them follow */
+function rsPending(){if(!RS||RS.S!==S||RS.roof!==roofMode||RS.fl!==(S.bld?S.bld.active:null))return false;
+  if(drag||(typeof SU!=='undefined'&&SU&&suBusy()))return false;/* mid-gesture: settled when it is put down */
+  const cur=rsMap(),boxes=[];cur.forEach((v,id)=>{const o=RS.map.get(id);if(!o||o.k!==v.k){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id))boxes.push(v.bb)});
+  RS.map=cur;return boxes.length?roomsFollowWalls(boxes):false}
+/* the same outline (same corners, any start or direction) */
+function rsSame(a,b){if(!a||!b||a.length!==b.length)return false;if(Math.abs(Math.abs(polyArea(a))-Math.abs(polyArea(b)))>1)return false;return a.every(p=>b.some(q=>Math.abs(p[0]-q[0])<0.01&&Math.abs(p[1]-q[1])<0.01))}
+const rsStraight=(a,b,d)=>Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))/(Math.hypot(d[0]-a[0],d[1]-a[1])||1)<0.5;
+/* the parts a room outline is divided into by the walls' centrelines, largest first; [base] when nothing divides it */
+function rsSplit(base,walls){
+  const bb=bboxPts(base),n=base.length,R=v=>Math.round(v*1000)/1000;
+  const segs=[];for(let i=0;i<n;i++)segs.push({a:base[i],b:base[(i+1)%n],w:false});
+  const wsegs=walls.map(w=>{try{return wallSegs(w).filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>0.5)}catch(e){return[]}});
+  /* a wall end that stops on another wall (on its face, say) reaches that wall's centreline */
+  const near=(p,skip)=>{let x=0;walls.forEach((w,j)=>{if(j===skip)return;const h=(w.th||0)/2+5;if(wsegs[j].some(([a,b])=>segDist(p[0],p[1],a,b)<=h))x=Math.max(x,(w.th||0)/2)});return x};
+  walls.forEach((w,j)=>{const ss=wsegs[j];if(!ss.length)return;const wb=bboxPts(ss.flat()),m=(w.th||0)+RS_EXT*2+10;
+    if(wb.x0-m>bb.x1||wb.x1+m<bb.x0||wb.y0-m>bb.y1||wb.y1+m<bb.y0)return;
+    const q=ss.map(([a,b])=>[a.slice(),b.slice()]);
+    if(!w.closed){const ext=(p,from,pad)=>{const dx=p[0]-from[0],dy=p[1]-from[1],L=Math.hypot(dx,dy)||1,d=Math.max((w.th||0)/2,RS_EXT)+pad+1;return[p[0]+dx/L*d,p[1]+dy/L*d]};
+      const f=q[0],l=q[q.length-1];f[0]=ext(f[0],f[1],near(f[0],j));l[1]=ext(l[1],l[0],near(l[1],j))}
+    q.forEach(([a,b])=>segs.push({a,b,w:true}))});
+  if(!segs.some(s=>s.w))return[base];
+  /* cut every segment where it meets another */
+  const ts=segs.map(()=>[0,1]);
+  for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){const s=segs[i],t=segs[j];if(!s.w&&!t.w)continue;
+    const ax=s.a[0],ay=s.a[1],bx=s.b[0]-ax,by=s.b[1]-ay,cx=t.a[0],cy=t.a[1],dx=t.b[0]-cx,dy=t.b[1]-cy,den=bx*dy-by*dx;
+    const Ls=Math.hypot(bx,by)||1,Lt=Math.hypot(dx,dy)||1;
+    if(Math.abs(den)<1e-9*Ls*Lt){/* parallel: an end of one lying on the other still joins them */
+      [[s,t,j],[t,s,i]].forEach(([u,v,vi])=>[u.a,u.b].forEach(p=>{if(segDist(p[0],p[1],v.a,v.b)<0.5){const ex=v.b[0]-v.a[0],ey=v.b[1]-v.a[1],l2=ex*ex+ey*ey||1;const k=((p[0]-v.a[0])*ex+(p[1]-v.a[1])*ey)/l2;if(k>0&&k<1)ts[vi].push(k)}}));continue}
+    const u=((cx-ax)*dy-(cy-ay)*dx)/den,v=((cx-ax)*by-(cy-ay)*bx)/den,eu=0.5/Ls,ev=0.5/Lt;
+    if(u<-eu||u>1+eu||v<-ev||v>1+ev)continue;ts[i].push(Math.max(0,Math.min(1,u)));ts[j].push(Math.max(0,Math.min(1,v)))}
+  const N=base.map(p=>p.slice());/* the room's own corners come first, exactly */
+  const node=p=>{for(let k=0;k<N.length;k++)if(Math.abs(N[k][0]-p[0])<0.5&&Math.abs(N[k][1]-p[1])<0.5)return k;N.push([R(p[0]),R(p[1])]);return N.length-1};
+  const toEdge=(x,y)=>{let d=Infinity;for(let i=0;i<n;i++)d=Math.min(d,segDist(x,y,base[i],base[(i+1)%n]));return d};
+  const E=new Map();
+  segs.forEach((s,i)=>{const l=[...new Set(ts[i])].sort((a,b)=>a-b);let prev=null;l.forEach(t=>{const k=node([s.a[0]+(s.b[0]-s.a[0])*t,s.a[1]+(s.b[1]-s.a[1])*t]);
+    if(prev!=null&&prev!==k){let ok=true;if(s.w){const mx=(N[prev][0]+N[k][0])/2,my=(N[prev][1]+N[k][1])/2;ok=pointInPoly(mx,my,base)&&toEdge(mx,my)>=1}
+      if(ok){const key=prev<k?prev+'_'+k:k+'_'+prev;if(!E.has(key)||!s.w)E.set(key,{u:prev,v:k,w:s.w})}}
+    prev=k})});
+  let edges=[...E.values()];
+  const faces=()=>{/* drop wall ends that lead nowhere, and wall pieces not joined to the room's edge */
+    let ch=true;while(ch){ch=false;const deg=new Map();edges.forEach(e=>{deg.set(e.u,(deg.get(e.u)||0)+1);deg.set(e.v,(deg.get(e.v)||0)+1)});const keep=edges.filter(e=>!e.w||(deg.get(e.u)>1&&deg.get(e.v)>1));if(keep.length!==edges.length){edges=keep;ch=true}}
+    const adj=new Map();edges.forEach(e=>{if(!adj.has(e.u))adj.set(e.u,[]);if(!adj.has(e.v))adj.set(e.v,[]);adj.get(e.u).push(e.v);adj.get(e.v).push(e.u)});
+    const seen=new Set(),st=[];edges.forEach(e=>{if(!e.w)[e.u,e.v].forEach(k=>{if(!seen.has(k)){seen.add(k);st.push(k)}})});
+    while(st.length){const k=st.pop();(adj.get(k)||[]).forEach(m=>{if(!seen.has(m)){seen.add(m);st.push(m)}})}
+    edges=edges.filter(e=>seen.has(e.u));if(!edges.some(e=>e.w))return null;
+    const A=new Map();edges.forEach(e=>{[[e.u,e.v],[e.v,e.u]].forEach(([a,b])=>{if(!A.has(a))A.set(a,[]);A.get(a).push(b)})});
+    A.forEach((l,a)=>l.sort((x,y)=>Math.atan2(N[x][1]-N[a][1],N[x][0]-N[a][0])-Math.atan2(N[y][1]-N[a][1],N[y][0]-N[a][0])));
+    const used=new Set(),out=[];
+    A.forEach((l,a0)=>l.forEach(b0=>{if(used.has(a0+'>'+b0))return;const cyc=[];let a=a0,b=b0,g=0;
+      while(!used.has(a+'>'+b)&&g++<10000){used.add(a+'>'+b);cyc.push(a);const L=A.get(b),i=L.indexOf(a);const c=L[(i-1+L.length)%L.length];a=b;b=c}
+      const poly=cyc.map(k=>N[k]);if(polyArea(poly)>0)out.push({cyc,poly})}));
+    return out};
+  let F=null;
+  for(let g=0;g<40;g++){F=faces();if(!F)return[base];
+    const bad=F.find(f=>{const A=polyArea(f.poly),P=polyLen(f.poly.concat([f.poly[0]]));return A<RS_MINA||2*A/P<RS_MINW||new Set(f.cyc).size!==f.cyc.length});if(!bad)break;
+    /* a sliver is no room (nor is a part pinched around an island): drop the longest wall piece around it and look again */
+    let best=null,bl=-1;for(let i=0;i<bad.cyc.length;i++){const a=bad.cyc[i],b=bad.cyc[(i+1)%bad.cyc.length];const e=edges.find(x=>x.w&&((x.u===a&&x.v===b)||(x.u===b&&x.v===a)));if(!e)continue;const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);if(l>bl){bl=l;best=e}}
+    if(!best)return[base];edges=edges.filter(e=>e!==best);F=null}
+  if(!F||F.length<2)return[base];
+  /* each part keeps the room's direction and starts at its first corner of the room; points the walls left in a straight line go */
+  const sgn=Math.sign(polyArea(base))||1;
+  return F.map(f=>{let c=f.cyc.filter((k,i,c0)=>k<n||!rsStraight(N[c0[(i-1+c0.length)%c0.length]],N[k],N[c0[(i+1)%c0.length]]));
+    if(sgn<0)c.reverse();let i0=0,mn=Infinity;c.forEach((k,i)=>{if(k<mn){mn=k;i0=i}});c=c.slice(i0).concat(c.slice(0,i0));return c.map(k=>N[k].slice())})
+    .sort((a,b)=>Math.abs(polyArea(b))-Math.abs(polyArea(a)))}
+/* the outline of rooms that share edges (the parts of one split); null when they do not make one simple outline */
+function rsUnion(polys){
+  const sg0=Math.sign(polyArea(polys[0]))||1,Pp=polys.map(p=>polyArea(p)<0?p.slice().reverse():p);
+  const K=v=>Math.round(v[0]*100)+','+Math.round(v[1]*100);const V=[],cnt=new Map();Pp.forEach(p=>{p.forEach(v=>V.push(v));new Set(p.map(K)).forEach(k=>cnt.set(k,(cnt.get(k)||0)+1))});
+  const ed=[];Pp.forEach(p=>p.forEach((a,i)=>{const b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2<1e-6)return;const on=[];
+    V.forEach(v=>{const t=((v[0]-a[0])*dx+(v[1]-a[1])*dy)/l2;if(t>1e-9&&t<1-1e-9&&segDist(v[0],v[1],a,b)<0.5)on.push([t,v])});on.sort((x,y)=>x[0]-y[0]);
+    let pr=a;on.forEach(([,v])=>{if(K(v)!==K(pr)){ed.push([pr,v]);pr=v}});if(K(b)!==K(pr))ed.push([pr,b])}));
+  const pool=new Map();ed.forEach(([a,b])=>{const l=pool.get(K(b)+'>'+K(a));if(l&&l.length){l.pop();return}const k=K(a)+'>'+K(b);if(!pool.has(k))pool.set(k,[]);pool.get(k).push([a,b])});
+  const from=new Map();let bad=false;pool.forEach(l=>l.forEach(e=>{const k=K(e[0]);if(from.has(k))bad=true;from.set(k,e)}));if(bad||!from.size)return null;
+  const loops=[];while(from.size){const k0=from.keys().next().value;const loop=[];let k=k0,g=0;while(from.has(k)&&g++<1e5){const e=from.get(k);from.delete(k);loop.push(e[0]);k=K(e[1])}if(k!==k0)return null;loops.push(loop)}
+  if(loops.length!==1)return null;let L=loops[0];
+  L=L.filter((b,i,L0)=>(cnt.get(K(b))||0)<2||!rsStraight(L0[(i-1+L0.length)%L0.length],b,L0[(i+1)%L0.length]));
+  const sum=polys.reduce((s,p)=>s+Math.abs(polyArea(p)),0);if(L.length<3||Math.abs(Math.abs(polyArea(L))-sum)>Math.max(1000,sum*1e-6))return null;
+  if(sg0<0)L.reverse();return L.map(p=>p.slice())}
+/* rooms near the walls that changed take the shape the walls now give them; true when any room changed */
+function roomsFollowWalls(boxes){
+  const walls=rsWalls(S.objs);const rooms=S.objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>=3&&!o.link);
+  const hit=pts=>{const b=bboxPts(pts);return boxes.some(q=>q.x0<=b.x1&&q.x1>=b.x0&&q.y0<=b.y1&&q.y1>=b.y0)};
+  const groups=new Map(),units=[];let changed=false;
+  rooms.forEach(r=>{if(r.sg){if(!groups.has(r.sg))groups.set(r.sg,[]);groups.get(r.sg).push(r)}else if(hit(r.pts))units.push({m:[r],base:r.pts})});
+  groups.forEach((m,g)=>{if(!m.some(r=>hit(r.pts)))return;
+    const U=m.length>1?rsUnion(m.map(r=>r.pts)):null;
+    if(!U){/* the parts were reshaped or removed on their own: they are separate rooms from now on */m.forEach(r=>{delete r.sg;delete r.sgP;units.push({m:[r],base:r.pts})});changed=true;return}
+    units.push({m,base:U,g})});
+  const COPY=['floorCol','wallCol','zone','raise','nowall','det'];
+  const gone=new Set(),added=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
+  units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m;
+    if(m.length===1&&parts.length===1)return;
+    if(parts.length===m.length&&parts.every(p=>m.some(r=>rsSame(r.pts,p))))return;/* the walls that changed leave these parts as they were */
+    /* which part each room overlaps most: sample the outline on a grid */
+    const bb=bboxPts(u.base),A=Math.abs(polyArea(u.base))||1,st=Math.max(10,Math.sqrt(A/3000));const ov=m.map(()=>parts.map(()=>0));
+    for(let y=bb.y0+st/2;y<bb.y1;y+=st)for(let x=bb.x0+st/2;x<bb.x1;x+=st){const pi=parts.findIndex(p=>pointInPoly(x,y,p));if(pi<0)continue;const mi=m.findIndex(r=>pointInPoly(x,y,r.pts));if(mi>=0)ov[mi][pi]++}
+    const pairs=[];m.forEach((r,mi)=>parts.forEach((p,pi)=>{if(ov[mi][pi]>0)pairs.push([ov[mi][pi],mi,pi])}));
+    pairs.sort((a,b)=>b[0]-a[0]||Math.abs(polyArea(m[b[1]].pts))-Math.abs(polyArea(m[a[1]].pts)));
+    const mOf=parts.map(()=>-1),pOf=m.map(()=>-1);pairs.forEach(([,mi,pi])=>{if(mOf[pi]<0&&pOf[mi]<0){mOf[pi]=mi;pOf[mi]=pi}});
+    const g=parts.length>1?(u.g||uid()):null;const keepP=m.map(r=>r.sgP).find(Boolean);
+    m.forEach((r,mi)=>{if(pOf[mi]<0){gone.add(r.id);return}const p=parts[pOf[mi]];
+      if(parts.length===1){r.pts=keepP&&rsSame(keepP,p)?keepP.map(q=>q.slice()):p;delete r.sg;delete r.sgP}
+      else{if(!rsSame(r.pts,p))r.pts=p;r.sg=g;if(!u.g&&!r.sgP)r.sgP=u.base.map(q=>q.slice())}});
+    /* the outline before the split stays with the group when the room that held it merges away */
+    if(parts.length>1&&keepP&&!m.some(r=>!gone.has(r.id)&&r.sgP)){const k=m.find(r=>!gone.has(r.id));if(k)k.sgP=keepP}
+    parts.forEach((p,pi)=>{if(mOf[pi]>=0)return;let src=0,bv=-1;m.forEach((r,mi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];src=mi}});const from=m[src];
+      let nm;do{nm='Room '+(++nRoom)}while(names.has(nm));names.add(nm);
+      const o={id:uid(),t:'room',name:nm,pts:p,gid:null};COPY.forEach(k=>{if(from[k]!=null)o[k]=from[k]});o.sg=g;added.push({o,after:from})});
+    changed=true});
+  if(!changed)return false;
+  if(gone.size){S.objs=S.objs.filter(o=>!gone.has(o.id));gone.forEach(id=>sel.delete(id))}
+  added.forEach(({o,after})=>{const i=S.objs.indexOf(after);if(i>=0)S.objs.splice(i+1,0,o);else S.objs.push(o)});
+  clashDirty=true;render();setTimeout(()=>{try{renderInspector()}catch(e){}},0);return true}
+/* a room edge that lies along a wall (a split's shared edge): the wall object stands there, so the room does not build a second one in 3D */
+function rsEdgeOnWall(a,b,wsegs){return wsegs.some(([p,q])=>segDist(a[0],a[1],p,q)<1&&segDist(b[0],b[1],p,q)<1)}
 /* ================= MIG entitlement check =================
    Ranks found in a room's name (or set on the room) give its entitlement; the room's drawn area is compared with it.
    "COL Tan" -> 16 m2. "2 x ME2" or "ME2 x 2" -> 8 m2. "COL, LTC" -> 28 m2. The table is editable in Settings. */
@@ -557,7 +686,7 @@ function fitBox(b){if(typeof SU!=='undefined'&&SU)suPushView();const ai=$('#ai-p
 function centerOn(px,py){V.x=px-(W/2)/V.k;V.y=py-(H/2)/V.k;applyView();render()}
 /* ================= rendering ================= */
 let renderQ=false;
-function render(){try{syncLinkedRooms()}catch(e){console.error(e)}if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;draw()})}
+function render(){try{syncLinkedRooms()}catch(e){console.error(e)}try{rsPending()}catch(e){console.error(e)}if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;draw()})}
 let clashCache={bad:new Set(),zbad:new Set()},clashDirty=true;
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
 function computeClash(moving){
@@ -1852,7 +1981,7 @@ function pasteClip(atCursor){
   const b=unionBox(c);let dx,dy;
   const inView=lastW[0]>V.x&&lastW[0]<V.x+W/V.k&&lastW[1]>V.y&&lastW[1]<V.y+H/V.k;
   if(atCursor&&inView){dx=snapV(lastW[0]-(b.x0+b.x1)/2);dy=snapV(lastW[1]-(b.y0+b.y1)/2)}else{pasteN++;dx=dy=500*pasteN}
-  const gmap={};const out=c.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,dx,dy);return n});tpFix(c.map((o,i)=>[o,out[i]]));
+  const gmap={},smap={};const out=c.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}if(n.sg){/* the parts of one split pasted together are a split of their own */smap[n.sg]=smap[n.sg]||uid();n.sg=smap[n.sg]}moveObj(n,o,dx,dy);return n});tpFix(c.map((o,i)=>[o,out[i]]));
   addObjs(out,true);
 }
 function duplicateSel(){let l=selList();if(!l.length)return;l=l.concat(roomKit(l));const keep=clip;clip=clone(l);pasteN=0;pasteClip(false);clip=keep}
@@ -4525,7 +4654,8 @@ function build3D(tg,opts){/* while the browser has taken the graphics away nothi
   const openV=d=>{if(!isWin(d))return[0,Math.min(ceilH,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,ceilH):ceilH]};
   const segMap=new Map();const key=p=>Math.round(p[0])+','+Math.round(p[1]);
   const addSeg=(a,b,th,col,id)=>{const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);if(!segMap.has(k1)&&!segMap.has(k2))segMap.set(k1,[a,b,th,col,id])};
-  rooms.forEach(o=>{if(o.nowall)return;for(let i=0;i<o.pts.length;i++)addSeg(o.pts[i],o.pts[(i+1)%o.pts.length],Math.max(P.wall||0,60),o.wallCol,o.id)});
+  const wsg=rooms.some(o=>o.sg)?rsWalls(S.objs).flatMap(w=>wallSegs(w)):[];
+  rooms.forEach(o=>{if(o.nowall)return;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],b=o.pts[(i+1)%o.pts.length];if(o.sg&&rsEdgeOnWall(a,b,wsg))continue;addSeg(a,b,Math.max(P.wall||0,60),o.wallCol,o.id)}});
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>wallSegs(o).forEach(([a,b])=>addSeg(a,b,Math.max(o.th||0,40),o.col,o.id)));
   const wallH=opts.wallH!=null?opts.wallH:P.wall3d==='full'&&S.bld?(WALK.on&&!sub?levelStack(S.bld)[S.bld.levels.indexOf(bldLevel(S))].ftf:lvVal(S.bld,bldLevel(S),'ceiling')):(P.wall3d==='half'?1200:(P.wall3d==='off'?0:2800));let wi=0;
   /* site: roads lie on the grass, fences stand on it */
@@ -5406,7 +5536,7 @@ Commands (field "do" names the command; anything in [ ] is optional):
 Library items (code|name|category|width x depth). Use only these codes:
 ${aiCatalogue()}`}
 /* ---- the command layer: every command a user could do by hand ---- */
-function aiRun(cmds){const log=[],err=[],info=[];const IDS=c=>[].concat(c.ids||c.id||[]).map(byId).filter(Boolean);const withSel=(objs,fn)=>{const keep=sel;sel=new Set(objs.map(o=>o.id));try{fn()}finally{sel=new Set()}};const put=o=>{S.objs.push(o);return o};
+function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged) with its changes */const log=[],err=[],info=[];const IDS=c=>[].concat(c.ids||c.id||[]).map(byId).filter(Boolean);const withSel=(objs,fn)=>{const keep=sel;sel=new Set(objs.map(o=>o.id));try{fn()}finally{sel=new Set()}};const put=o=>{S.objs.push(o);return o};
   const ITEM=(l,x,y,r)=>{const objs=placeObjs(l,Math.round(x),Math.round(y),((aiNum(r,0)%360)+360)%360);objs.forEach(put);return objs};
   (Array.isArray(cmds)?cmds:[]).slice(0,600).forEach((c,i)=>{if(!c||typeof c!=='object')return;const d=String(c.do||c.cmd||c.command||'').toLowerCase();const at=`#${i+1} ${d}`;
     try{switch(d){
@@ -6480,6 +6610,6 @@ if(window.visualViewport){const vv=window.visualViewport;const keep=()=>{const a
   new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!el.matches||!el.matches(dlg))return;if(!el.hidden){if(opener&&!el.contains(opener)){/* opened from inside a menu or sheet: focus goes back to what opened that menu */const d=opener.closest(dlg);back.set(el,d&&d!==el&&back.get(d)||opener)}}else{const o=back.get(el);if(o&&o.isConnected&&o.offsetParent&&(document.activeElement===document.body||el.contains(document.activeElement)))try{o.focus({preventScroll:true})}catch(x){}lost=performance.now()}})).observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true});
   /* a menu or dialog closed by a tap on the plan: the tap itself then takes focus off the button that opened it and would leave it nowhere (on the page body), so it goes to the work area that was tapped. Keys keep working as before */
   let lost=0;const mainEl2=$('#main');if(mainEl2){mainEl2.tabIndex=-1;mainEl2.style.outline='none';const keep=()=>setTimeout(()=>{if(lost&&performance.now()-lost<1200&&(document.activeElement===document.body||!document.activeElement)){try{mainEl2.focus({preventScroll:true})}catch(x){}}},0);document.addEventListener('pointerup',keep,true);document.addEventListener('click',keep,true)}}
-/*@dev-only*/if(/^#osp-debug(-su)?$/.test(location.hash))window.__osp={toast:t=>toast(t),suSheet:f=>suSheetOpen(!!f),walkPick:()=>walkPick,fnInfo:()=>({cmds:cmdkBuild().map(it=>({name:it.name,group:it.group})),keymap:Object.keys(KEYMAP.plan),su:SU_SHEET.filter(r=>r[1]).map(r=>[r[0],r[1]])}),suReset:()=>{try{suCancelAll()}catch(e){}if(SU.gctx)suGroupLeave();SU.hidden.clear();SU.last=null;SU.typed='';render();renderInspector()},TUT:()=>TUT,tutCtaShow:v=>{TUT.cta=!!v;tutCta();render()},tutOpen:()=>tutOpen(),tutStart:c=>tutStart(c),tutAuto:()=>tutAuto(),tutTick:()=>tutTick(),tutExit:()=>tutExit(),tutChapters:()=>TUT_CH.map(c=>c.steps.length),tutTarget:()=>tutTarget(),tutLast:()=>tutLast(),tutStartAt:(c,i)=>tutStart(c,i),tutStepOk:()=>{const st=tutStep();try{return !st||!!st.next||!st.done||!!st.done(TUT.b)}catch(e){return "ERR "+e.message}},SU:()=>SU,isSel:id=>sel.has(id),suKeys:v=>{P.suKeys=v;suTips();updateHint()},suOn:()=>suOn(),suMoveStart:(ids,b)=>suMoveStart(ids.map(byId),b),suMoveApply:d=>suMoveApply(d),suMoveCommit:()=>suMoveCommit(),suCopyToggle:()=>suCopyToggle(),suRotStart:(ids,c)=>suRotStart(ids.map(byId),c),suRotRef:w=>suRotRef(w),suRotApply:d=>suRotApply(d),suRotCommit:()=>suRotCommit(),suType:t=>{SU.typed=t;suApplyTyped()},suStyle:k=>suStyle(k),suSecFill:()=>suSecFill(),suMatsOpen:()=>suMatsOpen(),suCompMake:()=>suCompMake(),suCompUnique:()=>suCompUnique(),suCompPurge:()=>suCompPurge(),suOutlinerOpen:()=>suOutlinerOpen(),suTagColours:o=>suTagColours(o),suSceneAdd:()=>suSceneAdd(),suSceneGo:i=>suSceneGo(i),suGroupEnter:g=>suGroupEnter(g),suGroupLeave:()=>suGroupLeave(),suScaleStart:(ids,w)=>suScaleStart(ids.map(byId),w),suScaleApply:f=>suScaleApply(f),suScaleCommit:()=>suScaleCommit(),suTapeStart:w=>suTapeStart(w),suTapeSet:d=>{SU.tp.d=d},suTapeCommit:()=>suTapeCommit(),suView:k=>suView(k),suParallel:o=>suParallel(o),suXray:o=>suXray(o),suXmatN:()=>suXmats.size,suOffStart:id=>suOffStart(byId(id)),suOffPreview:d=>suOffPreview(d),suOffCommit:()=>suOffCommit(),suInferAt:(x,y,ids)=>{const r=pointSnap([x,y],{ids:ids?new Set(ids):null});return{p:r.p,k:r.k||''}},suPPTarget:(id,w)=>suPPTarget(byId(id),w),suPPStart:(id,w)=>{const t=suPPTarget(byId(id),w);suPPStart(t,null,1)},suPPSet:v=>suPPSet(v),suPPCommit:()=>suPPCommit(),suFlip:a=>suFlip(a),suHide:i=>suHide(i),suUnhide:()=>suUnhide(),suPrevView:()=>suPrevView(),suZoomSel:()=>suZoomSel(),suSelMode:(c,s)=>suSelMode({ctrlKey:c,shiftKey:s}),ctxItems:()=>ctxItems(),suSheetOpen:f=>suSheetOpen(f),rectFinish:(a,b)=>rectFinish(a,b),zoomAt:(f,x,y)=>zoomAt(f,x,y),view:()=>({x:V.x,y:V.y,k:V.k}),turnPlan:(d,q)=>turnPlan(d,q),axesFromPoint:(w,t)=>axesFromPoint(w,t),axesPickStart:()=>axesPickStart(),axesOpen:()=>axesOpen(),renders:()=>T3&&T3.renderer?T3.renderer.info.render.frame:0,walkStart:o=>walkStart(o),set3D:v=>set3D(v),doorCols:()=>doorCols(),tplExport:()=>tplExport(),tplImportText:(t,n)=>tplImportText(t,n),UTPL:()=>UTPL,tabShift:d=>tabShift(d),clashRun:m=>{computeClash(m);return{bad:[...clashCache.bad].sort(),zbad:[...clashCache.zbad].sort()}},importLib:(t,n)=>importLib(t,n),roomKit:l=>roomKit(l),progImportBuf:(b,n)=>progImportBuf(b,n),progCalc:()=>progCalc(progGet()),progOpen:t=>progOpen(t),progExportBlob:()=>progExportBlob(),xlsxRead:b=>xlsxRead(b),progEdit:f=>progEdit(f),progBuild:()=>progBuild(),campusOpen:()=>campusOpen(),campusRows:()=>campusRows(),campusSet:(t,f)=>campusSet(t,f),campusFile:()=>campusFile(),campusTurn:(t,d)=>campusTurn(t,d),libAt:l=>libAt(l),addObjs:(l,sel)=>addObjs(l,!!sel),toastLog:()=>toastLog(),toast:m=>toast(m),toasts:()=>TOASTS.slice(),rotateSel:d=>rotateSel(d),libOpenAll:()=>{libShut.clear();libQ='';libCat='All';renderLib()},libHay:l=>libHay(l),tplPlace:(c,q)=>tplPlace(c,q),tplUpdate:(r,q)=>tplUpdate(r,q),tplOpen:(c,r)=>tplOpen(c,r),tplSave:(r,n,d)=>tplSave(r,n,d),tplAll:()=>tplAll(),dhBuild:q=>dhBuild(q),pvCheck:()=>pvCheck(),enterRoof:()=>enterRoof(),exitRoof:()=>exitRoof(),CAMP:()=>CAMP,openPlanText:(t,h,n)=>openPlanText(t,h,n),campusArrange:()=>campusArrange(),BV:()=>BV,newTab:p=>newTab(p),blankPlan:()=>blankPlan(),progAdvise:()=>progAdvise(),progAdviceApply:j=>progAdviceApply(j),progAdviseAsk:()=>progAdviseAsk(progGet(),progCalc(progGet())),progPlan:()=>progPlan(progGet(),progCalc(progGet())),briefCheck:()=>briefCheck(),S:()=>S,envOf:o=>envOf(o),V,LIB:()=>LIB,APP_VERSION,PLAN_V,openPlanText:(t,n)=>openPlanText(t,null,n||'test'),migratePlan:o=>migratePlan(o),clash:()=>{computeClash();return clashCache},setNorth:v=>setNorth(v,{quiet:true}),PLANS,tabsRaw:()=>tabs,curTab:()=>curTab,isDirty:()=>dirty,markDirty,closeTab:t=>closeTab(t),sunVec:(a,e)=>sunVec(a,e),northSVG,migMap:()=>migMap(),sel:()=>[...sel],planJSON,WALK,walkStep:()=>walkStep(),insertCorner:(o,w)=>insertCorner(o,w),toWorld,floorPlate:()=>floorPlate(),T3:()=>T3,walkInteract:()=>walkInteract(),doorsAnimate:()=>doorsAnimate(),walkTarget:()=>walkTarget(),rideLift:d=>rideLift(d),walkLiftAt:p=>walkLiftAt(p),walkGround:p=>walkGround(p),walkResolve:p=>walkResolve(p),switchFloor:(id,k)=>switchFloor(id,k),exportDXF:()=>exportDXF(),exportIFC:()=>exportIFC(),pins:()=>S.pins,pinSel:()=>pinSel,reorderLevel:(a,t,bl)=>reorderLevel(a,t,bl),d3Active:()=>d3Active(),polyPts:()=>polyPts,migRoom:o=>migRoom(o),aiRun:c=>aiRun(c),aiParse:t=>aiParse(t),aiTraceBuild:(j,i,w)=>aiTraceBuild(j,i,w),aiWidthFrom:q=>aiWidthFrom(q),aiAttach:f=>aiAttach(f),briefCheck:()=>briefCheck(),aiSetBrief:(b,s2)=>aiSetBrief(b,s2),aiDocx:b=>aiDocx(b),cmdkOpen:()=>cmdkOpen(),aiIssues:()=>aiIssues(AI.pending?AI.pending.pre.base:null),aiPastePrompt:q=>aiPastePrompt(q),aiApply:(j,q)=>aiApply(j,q),aiAccept:()=>aiAccept(),aiReject:()=>aiReject(),aiPlanSummary:()=>aiPlanSummary(),aiSystem:()=>aiSystem(),AI:()=>AI,revIssue:d=>revIssue(d),revs:()=>revs(),cloudBoxes:()=>cloudBoxes(),setClouds:v=>setClouds(v),cmpRevNo:()=>cmpRevNo(),plateInner:f=>plateInner(f),costCalc:()=>costCalc(),zoneSummary:()=>zoneSummary(),applyZone:(z,ids)=>applyZone(z,ids),setZoneLayer:v=>setZoneLayer(v),reviewRows:()=>reviewRows(),newPin:(x,y)=>newPin(x,y),egressRun:s=>egressRun(s),egressCompute:()=>egressCompute(),sectionApply:()=>sectionApply(),EG:()=>EG,secSel:()=>secSel,setSecSel:v=>{secSel=v},makeColArray:(o,r,c,gx,gy)=>makeColArray(o,r,c,gx,gy),editArray:(o,ch)=>editArray(o,ch),undo:()=>undo(),redo:()=>redo(),setTool:t=>setTool(t),setSel:ids=>{sel=new Set(ids);renderInspector();render()},SUN:()=>SUN,sunPos:(la,doy,h)=>sunPos(la,doy,h),applySun:()=>applySun(),dayOfYear:(m,d)=>dayOfYear(m,d),snapNext:(tl,last,w)=>{const pt=tool;const pp=polyPts;tool=tl;polyPts=[last];const r=nextPolyPt(w,false);tool=pt;polyPts=pp;return r},tabs:()=>tabs.map(t=>({id:t.id,on:t===curTab,name:t===curTab?S.name:t.S.name,n:(t===curTab?S:t.S).objs.length})),roofMode:()=>roofMode,roofFit:()=>S.bld&&S.bld.roofFit,bldView:()=>bldView,syncFloorOut:()=>syncFloorOut(S),snapTake:n=>snapTake(n),snapCompare:id=>snapCompare(id),snaps:()=>snaps(),cmp:()=>cmp,pointersN:()=>pointers.size,dragM:()=>drag&&drag.m,lastDown:()=>lastDown,checkpoint:()=>checkpoint(),past:()=>past.length,future:()=>future.length,computeClash:m=>computeClash(m),clashCache:()=>clashCache,fidAt,byId:id=>byId(id),build3D:()=>build3D(),renderPOV:o=>renderPOV(o),render:()=>render(),kick3D,runDetect:b=>runDetect(b),loadUnder:f=>loadUnderFile(f),P:()=>P,fit:()=>fit(),toastOff:()=>{const t=$('#toast');if(t)t.hidden=true},detectPlan,traceWalls,findBands,detectColumns,roomsFromWalls,detectDoors,otsu,binarize,skewAngle,rotateBin,lineAngles,angledWalls,thinMask};/*@end-dev-only*/
+/*@dev-only*/if(/^#osp-debug(-su)?$/.test(location.hash))window.__osp={rsSplit:(p,w)=>rsSplit(p,w||rsWalls(S.objs)),rsUnion:l=>rsUnion(l),polyArea:p=>polyArea(p),toast:t=>toast(t),suSheet:f=>suSheetOpen(!!f),walkPick:()=>walkPick,fnInfo:()=>({cmds:cmdkBuild().map(it=>({name:it.name,group:it.group})),keymap:Object.keys(KEYMAP.plan),su:SU_SHEET.filter(r=>r[1]).map(r=>[r[0],r[1]])}),suReset:()=>{try{suCancelAll()}catch(e){}if(SU.gctx)suGroupLeave();SU.hidden.clear();SU.last=null;SU.typed='';render();renderInspector()},TUT:()=>TUT,tutCtaShow:v=>{TUT.cta=!!v;tutCta();render()},tutOpen:()=>tutOpen(),tutStart:c=>tutStart(c),tutAuto:()=>tutAuto(),tutTick:()=>tutTick(),tutExit:()=>tutExit(),tutChapters:()=>TUT_CH.map(c=>c.steps.length),tutTarget:()=>tutTarget(),tutLast:()=>tutLast(),tutStartAt:(c,i)=>tutStart(c,i),tutStepOk:()=>{const st=tutStep();try{return !st||!!st.next||!st.done||!!st.done(TUT.b)}catch(e){return "ERR "+e.message}},SU:()=>SU,isSel:id=>sel.has(id),suKeys:v=>{P.suKeys=v;suTips();updateHint()},suOn:()=>suOn(),suMoveStart:(ids,b)=>suMoveStart(ids.map(byId),b),suMoveApply:d=>suMoveApply(d),suMoveCommit:()=>suMoveCommit(),suCopyToggle:()=>suCopyToggle(),suRotStart:(ids,c)=>suRotStart(ids.map(byId),c),suRotRef:w=>suRotRef(w),suRotApply:d=>suRotApply(d),suRotCommit:()=>suRotCommit(),suType:t=>{SU.typed=t;suApplyTyped()},suStyle:k=>suStyle(k),suSecFill:()=>suSecFill(),suMatsOpen:()=>suMatsOpen(),suCompMake:()=>suCompMake(),suCompUnique:()=>suCompUnique(),suCompPurge:()=>suCompPurge(),suOutlinerOpen:()=>suOutlinerOpen(),suTagColours:o=>suTagColours(o),suSceneAdd:()=>suSceneAdd(),suSceneGo:i=>suSceneGo(i),suGroupEnter:g=>suGroupEnter(g),suGroupLeave:()=>suGroupLeave(),suScaleStart:(ids,w)=>suScaleStart(ids.map(byId),w),suScaleApply:f=>suScaleApply(f),suScaleCommit:()=>suScaleCommit(),suTapeStart:w=>suTapeStart(w),suTapeSet:d=>{SU.tp.d=d},suTapeCommit:()=>suTapeCommit(),suView:k=>suView(k),suParallel:o=>suParallel(o),suXray:o=>suXray(o),suXmatN:()=>suXmats.size,suOffStart:id=>suOffStart(byId(id)),suOffPreview:d=>suOffPreview(d),suOffCommit:()=>suOffCommit(),suInferAt:(x,y,ids)=>{const r=pointSnap([x,y],{ids:ids?new Set(ids):null});return{p:r.p,k:r.k||''}},suPPTarget:(id,w)=>suPPTarget(byId(id),w),suPPStart:(id,w)=>{const t=suPPTarget(byId(id),w);suPPStart(t,null,1)},suPPSet:v=>suPPSet(v),suPPCommit:()=>suPPCommit(),suFlip:a=>suFlip(a),suHide:i=>suHide(i),suUnhide:()=>suUnhide(),suPrevView:()=>suPrevView(),suZoomSel:()=>suZoomSel(),suSelMode:(c,s)=>suSelMode({ctrlKey:c,shiftKey:s}),ctxItems:()=>ctxItems(),suSheetOpen:f=>suSheetOpen(f),rectFinish:(a,b)=>rectFinish(a,b),zoomAt:(f,x,y)=>zoomAt(f,x,y),view:()=>({x:V.x,y:V.y,k:V.k}),turnPlan:(d,q)=>turnPlan(d,q),axesFromPoint:(w,t)=>axesFromPoint(w,t),axesPickStart:()=>axesPickStart(),axesOpen:()=>axesOpen(),renders:()=>T3&&T3.renderer?T3.renderer.info.render.frame:0,walkStart:o=>walkStart(o),set3D:v=>set3D(v),doorCols:()=>doorCols(),tplExport:()=>tplExport(),tplImportText:(t,n)=>tplImportText(t,n),UTPL:()=>UTPL,tabShift:d=>tabShift(d),clashRun:m=>{computeClash(m);return{bad:[...clashCache.bad].sort(),zbad:[...clashCache.zbad].sort()}},importLib:(t,n)=>importLib(t,n),roomKit:l=>roomKit(l),progImportBuf:(b,n)=>progImportBuf(b,n),progCalc:()=>progCalc(progGet()),progOpen:t=>progOpen(t),progExportBlob:()=>progExportBlob(),xlsxRead:b=>xlsxRead(b),progEdit:f=>progEdit(f),progBuild:()=>progBuild(),campusOpen:()=>campusOpen(),campusRows:()=>campusRows(),campusSet:(t,f)=>campusSet(t,f),campusFile:()=>campusFile(),campusTurn:(t,d)=>campusTurn(t,d),libAt:l=>libAt(l),addObjs:(l,sel)=>addObjs(l,!!sel),toastLog:()=>toastLog(),toast:m=>toast(m),toasts:()=>TOASTS.slice(),rotateSel:d=>rotateSel(d),libOpenAll:()=>{libShut.clear();libQ='';libCat='All';renderLib()},libHay:l=>libHay(l),tplPlace:(c,q)=>tplPlace(c,q),tplUpdate:(r,q)=>tplUpdate(r,q),tplOpen:(c,r)=>tplOpen(c,r),tplSave:(r,n,d)=>tplSave(r,n,d),tplAll:()=>tplAll(),dhBuild:q=>dhBuild(q),pvCheck:()=>pvCheck(),enterRoof:()=>enterRoof(),exitRoof:()=>exitRoof(),CAMP:()=>CAMP,openPlanText:(t,h,n)=>openPlanText(t,h,n),campusArrange:()=>campusArrange(),BV:()=>BV,newTab:p=>newTab(p),blankPlan:()=>blankPlan(),progAdvise:()=>progAdvise(),progAdviceApply:j=>progAdviceApply(j),progAdviseAsk:()=>progAdviseAsk(progGet(),progCalc(progGet())),progPlan:()=>progPlan(progGet(),progCalc(progGet())),briefCheck:()=>briefCheck(),S:()=>S,envOf:o=>envOf(o),V,LIB:()=>LIB,APP_VERSION,PLAN_V,openPlanText:(t,n)=>openPlanText(t,null,n||'test'),migratePlan:o=>migratePlan(o),clash:()=>{computeClash();return clashCache},setNorth:v=>setNorth(v,{quiet:true}),PLANS,tabsRaw:()=>tabs,curTab:()=>curTab,isDirty:()=>dirty,markDirty,closeTab:t=>closeTab(t),sunVec:(a,e)=>sunVec(a,e),northSVG,migMap:()=>migMap(),sel:()=>[...sel],planJSON,WALK,walkStep:()=>walkStep(),insertCorner:(o,w)=>insertCorner(o,w),toWorld,floorPlate:()=>floorPlate(),T3:()=>T3,walkInteract:()=>walkInteract(),doorsAnimate:()=>doorsAnimate(),walkTarget:()=>walkTarget(),rideLift:d=>rideLift(d),walkLiftAt:p=>walkLiftAt(p),walkGround:p=>walkGround(p),walkResolve:p=>walkResolve(p),switchFloor:(id,k)=>switchFloor(id,k),exportDXF:()=>exportDXF(),exportIFC:()=>exportIFC(),pins:()=>S.pins,pinSel:()=>pinSel,reorderLevel:(a,t,bl)=>reorderLevel(a,t,bl),d3Active:()=>d3Active(),polyPts:()=>polyPts,migRoom:o=>migRoom(o),aiRun:c=>aiRun(c),aiParse:t=>aiParse(t),aiTraceBuild:(j,i,w)=>aiTraceBuild(j,i,w),aiWidthFrom:q=>aiWidthFrom(q),aiAttach:f=>aiAttach(f),briefCheck:()=>briefCheck(),aiSetBrief:(b,s2)=>aiSetBrief(b,s2),aiDocx:b=>aiDocx(b),cmdkOpen:()=>cmdkOpen(),aiIssues:()=>aiIssues(AI.pending?AI.pending.pre.base:null),aiPastePrompt:q=>aiPastePrompt(q),aiApply:(j,q)=>aiApply(j,q),aiAccept:()=>aiAccept(),aiReject:()=>aiReject(),aiPlanSummary:()=>aiPlanSummary(),aiSystem:()=>aiSystem(),AI:()=>AI,revIssue:d=>revIssue(d),revs:()=>revs(),cloudBoxes:()=>cloudBoxes(),setClouds:v=>setClouds(v),cmpRevNo:()=>cmpRevNo(),plateInner:f=>plateInner(f),costCalc:()=>costCalc(),zoneSummary:()=>zoneSummary(),applyZone:(z,ids)=>applyZone(z,ids),setZoneLayer:v=>setZoneLayer(v),reviewRows:()=>reviewRows(),newPin:(x,y)=>newPin(x,y),egressRun:s=>egressRun(s),egressCompute:()=>egressCompute(),sectionApply:()=>sectionApply(),EG:()=>EG,secSel:()=>secSel,setSecSel:v=>{secSel=v},makeColArray:(o,r,c,gx,gy)=>makeColArray(o,r,c,gx,gy),editArray:(o,ch)=>editArray(o,ch),undo:()=>undo(),redo:()=>redo(),setTool:t=>setTool(t),setSel:ids=>{sel=new Set(ids);renderInspector();render()},SUN:()=>SUN,sunPos:(la,doy,h)=>sunPos(la,doy,h),applySun:()=>applySun(),dayOfYear:(m,d)=>dayOfYear(m,d),snapNext:(tl,last,w)=>{const pt=tool;const pp=polyPts;tool=tl;polyPts=[last];const r=nextPolyPt(w,false);tool=pt;polyPts=pp;return r},tabs:()=>tabs.map(t=>({id:t.id,on:t===curTab,name:t===curTab?S.name:t.S.name,n:(t===curTab?S:t.S).objs.length})),roofMode:()=>roofMode,roofFit:()=>S.bld&&S.bld.roofFit,bldView:()=>bldView,syncFloorOut:()=>syncFloorOut(S),snapTake:n=>snapTake(n),snapCompare:id=>snapCompare(id),snaps:()=>snaps(),cmp:()=>cmp,pointersN:()=>pointers.size,dragM:()=>drag&&drag.m,lastDown:()=>lastDown,checkpoint:()=>checkpoint(),past:()=>past.length,future:()=>future.length,computeClash:m=>computeClash(m),clashCache:()=>clashCache,fidAt,byId:id=>byId(id),build3D:()=>build3D(),renderPOV:o=>renderPOV(o),render:()=>render(),kick3D,runDetect:b=>runDetect(b),loadUnder:f=>loadUnderFile(f),P:()=>P,fit:()=>fit(),toastOff:()=>{const t=$('#toast');if(t)t.hidden=true},detectPlan,traceWalls,findBands,detectColumns,roomsFromWalls,detectDoors,otsu,binarize,skewAngle,rotateBin,lineAngles,angledWalls,thinMask};/*@end-dev-only*/
 })();
 </script>

@@ -1095,7 +1095,7 @@ export async function ipadTutorial(b){const R=[];const out={};
         return {n:pts.length,near:pts.length===2&&[a,c].every((q,i)=>Math.hypot(W(q)[0]-pts[i][0],W(q)[1]-pts[i][1])<30/v0.k+260),moved:Math.abs(v.x-v0.x)+Math.abs(v.y-v0.y)>1}},[v0,a,c]);await pg.keyboard.press('Escape')}
     /* the room-turning step after the room was turned by hand */
     await ev(pg,()=>window.__osp.tutStart(2));await pg.waitForTimeout(300);await step(5);
-    o.turn=await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));const h=document.querySelector('#tut h4').textContent;const m=o.S().objs.find(x=>x.t==='room'&&x.pts.some(p=>p[0]===12000)&&x.pts.some(p=>p[1]===0)&&x.pts.length===4&&Math.abs(x.pts[0][0]-x.pts[2][0])<=4000);
+    o.turn=await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));const h=document.querySelector('#tut h4').textContent;const m=o.S().objs.find(x=>x.t==='room'&&x.pts.some(p=>p[0]===12000)&&x.pts.some(p=>p[1]===0)&&x.pts.length===4&&Math.abs(x.pts[0][0]-x.pts[2][0])<=4000&&Math.abs(x.pts[0][1]-x.pts[2][1])<=4000);/* the meeting room, not the part of the office the partition split off (8 m deep) */
       o.setTool('su-rotate');o.suRotStart([m.id],[10000,2000]);o.suRotRef([11000,2000]);o.suRotApply(45);o.suRotCommit();o.setTool('select');await w(400);const i0=o.TUT().i;o.tutAuto();await w(1500);return {h,moved:o.TUT().i>i0,back:m.pts.map(p=>p.map(Math.round)).join(' ')}});
     /* carry on where it was left: the top bar's button offers the step */
     await ev(pg,()=>window.__osp.tutExit());await tapS('#b-tut');await pg.waitForTimeout(300);o.cont=await ev(pg,()=>{const b=document.querySelector('#tut-menu [data-tc="go"]');return b?b.textContent:null});
@@ -1139,4 +1139,45 @@ export async function moveSnap(b){const R=[];const ctx=await b.newContext({viewp
     const t=await scr(A.x+off,A.y+A.d+off);await pg.mouse.move(t[0],t[1],{steps:8});await pg.waitForTimeout(80);await pg.mouse.click(t[0],t[1]);await pg.waitForTimeout(200);
     const B2=await box(ids[1]);d={A,B,B2,errs};d.ok=Math.abs(B2.x-A.x)<1&&Math.abs(B2.y-(A.y+A.d))<1&&!errs.length}catch(e){d.err=String(e).slice(0,200)}finally{await ctx.close()}
   add(R,'s-move-snap','Move: a desk moved to a few pixels off another desk snaps to it, edges in line and butted (no gap, no overlap)',!!d.ok,d);return R}
-export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await ipadTutorial(b));return R}
+/* rooms are the spaces the walls enclose: a wall across a room splits it, erasing it merges the parts back; each is one Undo step */
+export async function roomSplit(b){const R=[];const pg=await openApp(b);
+  try{
+  const Y=20000;/* below the sample office, clear of its rooms */
+  await ev(pg,Y=>{const o=window.__osp;o.addObjs([{id:'rsOff',t:'room',name:'Split office',pts:[[0,Y],[12000,Y],[12000,Y+8000],[0,Y+8000]],gid:null,zone:'green'}],false);o.fit()},Y);await pg.waitForTimeout(200);
+  const st=()=>ev(pg,Y=>{const o=window.__osp,S=o.S();return{json:JSON.stringify(S.objs),past:o.past(),rooms:S.objs.filter(x=>x.t==='room'&&x.pts.every(p=>p[1]>=Y)).map(r=>({id:r.id,name:r.name,area:Math.round(Math.abs(o.polyArea(r.pts))/1e4)/100,pts:JSON.stringify(r.pts),col:r.floorCol||'',zone:r.zone||''})).sort((a,b)=>b.area-a.area)}},Y);
+  const s0=await st();
+  /* draw the wall with the Walls tool, top edge to bottom edge */
+  await ev(pg,()=>window.__osp.setTool('poly'));const a=await scr(pg,8000,Y),c=await scr(pg,8000,Y+8000);
+  await pg.mouse.click(a[0],a[1]);await pg.waitForTimeout(80);await pg.mouse.click(c[0],c[1]);await pg.waitForTimeout(80);await pg.keyboard.press('Enter');await pg.waitForTimeout(200);await ev(pg,()=>window.__osp.setTool('select'));
+  const s1=await st();const r1=s1.rooms;
+  add(R,'s-room-split','a wall across a room splits it in two: 64 m² keeps the name, id and zone, 32 m² is a new room with the zone; one Undo step',
+    r1.length===2&&r1[0].area===64&&r1[1].area===32&&r1[0].id==='rsOff'&&r1[0].name==='Split office'&&r1[1].id!=='rsOff'&&/^Room \d+$/.test(r1[1].name)&&r1[1].zone==='green'&&s1.past===s0.past+1,{rooms:r1.map(r=>r.name+' '+r.area),steps:s1.past-s0.past});
+  await ev(pg,()=>window.__osp.undo());const u1=await st();await ev(pg,()=>window.__osp.redo());const r1b=await st();
+  add(R,'s-room-split-undo','undo of the split wall gives back the one room exactly; redo gives back both parts exactly',u1.json===s0.json&&r1b.json===s1.json,{undo:u1.rooms.map(r=>r.name+' '+r.area),redo:r1b.rooms.map(r=>r.name+' '+r.area)});
+  /* Paint the smaller part only */
+  await ev(pg,()=>{window.__osp.setTool('paint');window.__osp.P().paintCol='#3a6ea5'});await pg.waitForTimeout(100);const pp=await scr(pg,10000,Y+4000);await pg.mouse.click(pp[0],pp[1]);await pg.waitForTimeout(150);await ev(pg,()=>window.__osp.setTool('select'));
+  const sp=await st();
+  add(R,'s-room-split-paint','after a split, Paint colours only the part clicked',sp.rooms.length===2&&sp.rooms[1].col.toLowerCase()==='#3a6ea5'&&!sp.rooms[0].col,{rooms:sp.rooms.map(r=>r.name+' '+(r.col||'-'))});
+  /* erase the wall: the parts merge back into the original outline and name */
+  const s2=await st();const wid=await ev(pg,()=>window.__osp.S().objs.find(x=>x.t==='wall').id);
+  await ev(pg,id=>{window.__osp.setSel([id])},wid);await pg.keyboard.press('Delete');await pg.waitForTimeout(150);
+  const s3=await st();
+  add(R,'s-room-merge','erasing the dividing wall merges the parts back to the original outline, id and name in one Undo step',s3.rooms.length===1&&s3.rooms[0].pts===s0.rooms[0].pts&&s3.rooms[0].id==='rsOff'&&s3.rooms[0].name==='Split office'&&s3.past===s2.past+1,{rooms:s3.rooms.map(r=>r.name+' '+r.area+' '+r.pts),steps:s3.past-s2.past});
+  await ev(pg,()=>window.__osp.undo());const u3=await st();await ev(pg,()=>window.__osp.redo());const r3=await st();
+  add(R,'s-room-merge-undo','undo of the erase brings back the wall and both parts exactly; redo merges them again exactly',u3.json===s2.json&&r3.json===s3.json,{undo:u3.rooms.length,redo:r3.rooms.length});
+  /* a wall that only pokes in halfway divides nothing */
+  await ev(pg,Y=>window.__osp.addObjs([{id:'rsPoke',t:'wall',pts:[[6000,Y],[6000,Y+4000]],th:100,closed:false,gid:null}],false),Y);const s4=await st();
+  add(R,'s-room-poke','a wall that pokes halfway into a room does not split it',s4.rooms.length===1&&s4.rooms[0].area===96,{rooms:s4.rooms.map(r=>r.name+' '+r.area)});
+  /* extending it to the far edge splits; moving it with the Move tool takes the shared edge along */
+  await ev(pg,Y=>{const o=window.__osp;o.checkpoint();o.byId('rsPoke').pts=[[6000,Y],[6000,Y+8000]];o.render()},Y);const s5=await st();
+  await ev(pg,Y=>{const o=window.__osp;o.setTool('su-move');o.suMoveStart(['rsPoke'],[6000,Y]);o.suMoveApply([-2000,0]);o.suMoveCommit();o.setTool('select')},Y);const s6=await st();
+  add(R,'s-room-split-move','extending a wall to the far edge splits the room; moving it with Move takes the shared edge along (48+48 -> 64+32)',s5.rooms.length===2&&s5.rooms[0].area===48&&s5.rooms[1].area===48&&s6.rooms.length===2&&s6.rooms[0].area===64&&s6.rooms[1].area===32,{before:s5.rooms.map(r=>r.name+' '+r.area),after:s6.rooms.map(r=>r.name+' '+r.area)});
+  /* two rooms drawn side by side are never merged, even when a wall between them goes */
+  const Y2=Y+12000;await ev(pg,Y2=>{const o=window.__osp;o.addObjs([{id:'rsA',t:'room',name:'Side A',pts:[[0,Y2],[4000,Y2],[4000,Y2+4000],[0,Y2+4000]],gid:null},{id:'rsB',t:'room',name:'Side B',pts:[[4000,Y2],[8000,Y2],[8000,Y2+4000],[4000,Y2+4000]],gid:null}],false);
+    o.addObjs([{id:'rsW',t:'wall',pts:[[4000,Y2],[4000,Y2+4000]],th:100,closed:false,gid:null}],false);o.setSel(['rsW'])},Y2);await pg.keyboard.press('Delete');await pg.waitForTimeout(150);
+  const sb=await ev(pg,Y2=>{const o=window.__osp;return o.S().objs.filter(x=>x.t==='room'&&x.pts.every(p=>p[1]>=Y2)).map(r=>r.name+' '+Math.abs(o.polyArea(r.pts))/1e6).sort()},Y2);
+  add(R,'s-room-side-by-side','two rooms drawn side by side stay two rooms when a wall on their shared edge is erased',sb.length===2&&sb[0]==='Side A 16'&&sb[1]==='Side B 16',{rooms:sb});
+  add(R,'s-room-split-errors','no script errors while splitting and merging rooms',pg.errs.length===0,{errs:pg.errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  return R}
+export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));return R}
