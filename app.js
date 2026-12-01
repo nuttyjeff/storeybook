@@ -212,7 +212,7 @@ function normObj(o,seen){
 const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
-function migratePlan(raw){
+function migratePlan(raw,asIs){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.objs))throw new Error('Not a plan file.');
   const p=clone(raw);const notes=[];const fileV=Math.max(1,Math.floor(num(p.v,1)));let v=fileV;
   while(v<PLAN_V){if(PLAN_STEPS[v])PLAN_STEPS[v](p,notes);v++}
@@ -232,7 +232,9 @@ function migratePlan(raw){
   /* building contents: clean every floor, then rebuild the active floor from them */
   ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return(Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')};
     b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:String(l.id||uid()),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
-    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;syncFloorIn(out)}
+    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
+    /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
+    if(!asIs)rsOnLoad(out,notes);syncFloorIn(out)}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }
@@ -445,24 +447,34 @@ function insertCorner(o,w,tol){const segs=o.t==='room'?o.pts.map((p,i)=>[p,o.pts
   if(o.t==='wall'&&o.bulge){const h=best.h;let b1=0,b2=0;if(h){const g=arcGeom(best.a,best.b,h);const sag=c=>Math.sign(h)*(g.r-Math.sqrt(Math.max(0,g.r*g.r-c*c/4)));b1=sag(Math.hypot(P[0]-best.a[0],P[1]-best.a[1]));b2=sag(Math.hypot(best.b[0]-P[0],best.b[1]-P[1]))}
     while(o.bulge.length<o.pts.length-1)o.bulge.push(0);o.bulge.splice(i,1,b1,b2)}
   markDirty();clashDirty=true;render();renderInspector();schedule3D();toast('Corner added · drag it to reshape');return true}
-function syncLinkedRooms(){S.objs.forEach(r=>{if(r.t!=='room'||!r.link)return;const w=S.objs.find(o=>o.id===r.link);if(!w||w.t!=='wall'||!w.closed){delete r.link;return}
-  const key=JSON.stringify([w.pts,w.bulge||0,w.th,!!w.spline]);if(r._lk===key)return;const q=wallPathPts(w).filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1);
-  if(q.length>2&&Math.hypot(q[0][0]-q.at(-1)[0],q[0][1]-q.at(-1)[1])<1)q.pop();if(q.length<3)return;r.pts=insetPoly(q,(w.th||0)/2);Object.defineProperty(r,'_lk',{value:key,writable:true,enumerable:false,configurable:true})})}
+/* the outline a room takes from the closed wall it follows (the wall's inner face); null when the wall gives none */
+function linkPts(w){const q=wallPathPts(w).filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1);
+  if(q.length>2&&Math.hypot(q[0][0]-q.at(-1)[0],q[0][1]-q.at(-1)[1])<1)q.pop();return q.length<3?null:insetPoly(q,(w.th||0)/2)}
+function syncLinkedRooms(objs){objs=Array.isArray(objs)?objs:S.objs;objs.forEach(r=>{if(r.t!=='room'||!r.link)return;const w=objs.find(o=>o.id===r.link);if(!w||w.t!=='wall'||!w.closed){delete r.link;return}
+  const key=JSON.stringify([w.pts,w.bulge||0,w.th,!!w.spline]);if(r._lk===key)return;const q=linkPts(w);
+  if(!q)return;r.pts=q;Object.defineProperty(r,'_lk',{value:key,writable:true,enumerable:false,configurable:true})})}
 /* ================= rooms are the spaces the walls enclose (owner's decision, Dec 2026) =================
    A wall that divides a room (it runs from the room's edge to its edge, or ends within half a wall thickness or 50 mm of it) splits the room into one room per part:
    the largest part keeps the room's id, name and settings, the others are new rooms with its colours, zone and raised floor. The parts remember they came from
    one room (sg, the split group; sgP, the outline before the split); when the walls no longer divide them (the wall erased, shortened or moved away) they merge
    back into one, keeping the larger room. Rooms drawn side by side are never merged: only parts of one split share a group. Moving a dividing wall moves the
    shared edge with it. The work runs once a recorded step is made (pushPast arms it, render and the next snapshot settle it), so the wall and the split, or the
-   erase and the merge, are one Undo step; Undo and Redo restore snapshots and never re-run it. */
+   erase and the merge, are one Undo step; Undo and Redo restore snapshots and never re-run it.
+   The same pass runs for a room that is new or was moved or reshaped (drawn, typed, pasted, placed from a template, made by the AI) over walls that
+   are already there, and once for every floor of a plan as it is opened (rsOnLoad), so a saved plan shows the rooms its walls enclose.
+   A room that follows a closed wall (link) is split too: its parts stop following the wall themselves but remember it (sgL), so reshaping that
+   wall re-forms the parts from its new outline, and when nothing divides them any more the one room follows its wall again. */
 const RS_EXT=50,RS_MINA=250000,RS_MINW=200;
 function rsWalls(objs){return objs.filter(o=>o.t==='wall'&&!o.site&&Array.isArray(o.pts)&&o.pts.length>=2)}
 function rsMap(){const m=new Map();rsWalls(S.objs).forEach(w=>{let bb;try{bb=bboxPts(wallPathPts(w))}catch(e){bb=bboxPts(w.pts)}const e=(w.th||0)+RS_EXT*2+10;
-  m.set(w.id,{k:JSON.stringify([w.pts,w.th||0,w.bulge||0,!!w.spline,!!w.closed]),bb:{x0:bb.x0-e,y0:bb.y0-e,x1:bb.x1+e,y1:bb.y1+e}})});return m}
+  m.set(w.id,{k:JSON.stringify([w.pts,w.th||0,w.bulge||0,!!w.spline,!!w.closed]),bb:{x0:bb.x0-e,y0:bb.y0-e,x1:bb.x1+e,y1:bb.y1+e}})});
+  /* rooms too: a room that is new, moved or reshaped is checked against the walls already there */
+  S.objs.forEach(r=>{if(r.t!=='room'||!Array.isArray(r.pts)||r.pts.length<3||m.has(r.id))return;m.set(r.id,{k:JSON.stringify(r.pts),bb:bboxPts(r.pts)})});return m}
 function rsArm(){try{RS={S,fl:S.bld?S.bld.active:null,roof:roofMode,map:rsMap()}}catch(e){RS=null}}
 /* called from render() and before every snapshot: if walls changed since the last pass, the rooms near them follow */
 function rsPending(){if(!RS||RS.S!==S||RS.roof!==roofMode||RS.fl!==(S.bld?S.bld.active:null))return false;
   if(drag||(typeof SU!=='undefined'&&SU&&suBusy()))return false;/* mid-gesture: settled when it is put down */
+  try{syncLinkedRooms()}catch(e){}
   const cur=rsMap(),boxes=[];cur.forEach((v,id)=>{const o=RS.map.get(id);if(!o||o.k!==v.k){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id))boxes.push(v.bb)});
   RS.map=cur;return boxes.length?roomsFollowWalls(boxes):false}
 /* the same outline (same corners, any start or direction) */
@@ -539,18 +551,28 @@ function rsUnion(polys){
   L=L.filter((b,i,L0)=>(cnt.get(K(b))||0)<2||!rsStraight(L0[(i-1+L0.length)%L0.length],b,L0[(i+1)%L0.length]));
   const sum=polys.reduce((s,p)=>s+Math.abs(polyArea(p)),0);if(L.length<3||Math.abs(Math.abs(polyArea(L))-sum)>Math.max(1000,sum*1e-6))return null;
   if(sg0<0)L.reverse();return L.map(p=>p.slice())}
-/* rooms near the walls that changed take the shape the walls now give them; true when any room changed */
-function roomsFollowWalls(boxes){
-  const walls=rsWalls(S.objs);const rooms=S.objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>=3&&!o.link);
-  const hit=pts=>{const b=bboxPts(pts);return boxes.some(q=>q.x0<=b.x1&&q.x1>=b.x0&&q.y0<=b.y1&&q.y1>=b.y0)};
-  const groups=new Map(),units=[];let changed=false;
-  rooms.forEach(r=>{if(r.sg){if(!groups.has(r.sg))groups.set(r.sg,[]);groups.get(r.sg).push(r)}else if(hit(r.pts))units.push({m:[r],base:r.pts})});
+/* the rooms of one floor (objs) take the shape its walls give them: those near the boxes, or every room when boxes is null. Nothing but the rooms in objs
+   is touched. Returns null when no room changed, else {objs: the new list, gone: removed room id -> id of the room that took its place, split: how many
+   rooms were divided, lost: [name, name of the room it merged into]}. ids gives the ids of new rooms and groups (random while editing, fixed on load) */
+function rsApply(objs,boxes,ids){
+  try{syncLinkedRooms(objs)}catch(e){}
+  ids=ids||{id:()=>uid(),sg:()=>uid()};
+  const walls=rsWalls(objs);const rooms=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>=3);
+  const hit=pts=>{if(!boxes)return true;const b=bboxPts(pts);return boxes.some(q=>q.x0<=b.x1&&q.x1>=b.x0&&q.y0<=b.y1&&q.y1>=b.y0)};
+  const loop=id=>{const w=id&&objs.find(o=>o.id===id);return w&&w.t==='wall'&&w.closed?w:null};
+  const groups=new Map(),units=[];let changed=false,split=0;
+  rooms.forEach(r=>{if(r.sg){if(!groups.has(r.sg))groups.set(r.sg,[]);groups.get(r.sg).push(r)}else if(hit(r.pts))units.push({m:[r],base:r.pts,L:r.link&&loop(r.link)?r.link:null})});
   groups.forEach((m,g)=>{if(!m.some(r=>hit(r.pts)))return;
     const U=m.length>1?rsUnion(m.map(r=>r.pts)):null;
-    if(!U){/* the parts were reshaped or removed on their own: they are separate rooms from now on */m.forEach(r=>{delete r.sg;delete r.sgP;units.push({m:[r],base:r.pts})});changed=true;return}
-    units.push({m,base:U,g})});
+    if(!U){/* the parts were reshaped or removed on their own: they are separate rooms from now on */m.forEach(r=>{delete r.sg;delete r.sgP;delete r.sgL;units.push({m:[r],base:r.pts})});changed=true;return}
+    /* the parts of a room that followed a closed wall: while they still make up its outline, they are re-formed from the wall as it is now */
+    let base=U,L=m.map(r=>r.sgL).find(Boolean)||null;
+    if(L){const w=loop(L),kp=m.map(r=>r.sgP).find(Boolean);let lp=null;if(w&&kp&&rsSame(kp,U)){try{lp=linkPts(w)}catch(e){}}
+      if(!lp){m.forEach(r=>delete r.sgL);L=null;changed=true}
+      else if(!rsSame(lp,U)){base=lp;m.forEach(r=>{if(r.sgP)r.sgP=lp.map(q=>q.slice())});changed=true}}
+    units.push({m,base,g,L})});
   const COPY=['floorCol','wallCol','zone','raise','nowall','det'];
-  const gone=new Set(),added=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
+  const gone=new Map(),added=[],lost=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
   units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m;
     if(m.length===1&&parts.length===1)return;
     if(parts.length===m.length&&parts.every(p=>m.some(r=>rsSame(r.pts,p))))return;/* the walls that changed leave these parts as they were */
@@ -560,20 +582,44 @@ function roomsFollowWalls(boxes){
     const pairs=[];m.forEach((r,mi)=>parts.forEach((p,pi)=>{if(ov[mi][pi]>0)pairs.push([ov[mi][pi],mi,pi])}));
     pairs.sort((a,b)=>b[0]-a[0]||Math.abs(polyArea(m[b[1]].pts))-Math.abs(polyArea(m[a[1]].pts)));
     const mOf=parts.map(()=>-1),pOf=m.map(()=>-1);pairs.forEach(([,mi,pi])=>{if(mOf[pi]<0&&pOf[mi]<0){mOf[pi]=mi;pOf[mi]=pi}});
-    const g=parts.length>1?(u.g||uid()):null;const keepP=m.map(r=>r.sgP).find(Boolean);
-    m.forEach((r,mi)=>{if(pOf[mi]<0){gone.add(r.id);return}const p=parts[pOf[mi]];
-      if(parts.length===1){r.pts=keepP&&rsSame(keepP,p)?keepP.map(q=>q.slice()):p;delete r.sg;delete r.sgP}
-      else{if(!rsSame(r.pts,p))r.pts=p;r.sg=g;if(!u.g&&!r.sgP)r.sgP=u.base.map(q=>q.slice())}});
+    const g=parts.length>1?(u.g||ids.sg(m[0])):null;const keepP=m.map(r=>r.sgP).find(Boolean);const into=[],owner=parts.map((p,pi)=>mOf[pi]>=0?m[mOf[pi]]:null);
+    m.forEach((r,mi)=>{if(pOf[mi]<0){let bp=0,bv=-1;parts.forEach((p,pi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];bp=pi}});into.push([r,bp]);return}const p=parts[pOf[mi]];
+      if(parts.length===1){r.pts=keepP&&rsSame(keepP,p)?keepP.map(q=>q.slice()):p;delete r.sg;delete r.sgP;delete r.sgL;if(u.L){/* one room again: it follows its wall as before */r.link=u.L;if('_lk' in r)r._lk=null}}
+      else{if(!rsSame(r.pts,p))r.pts=p;r.sg=g;if(!u.g&&!r.sgP)r.sgP=u.base.map(q=>q.slice());if(u.L){delete r.link;r.sgL=u.L}}});
     /* the outline before the split stays with the group when the room that held it merges away */
-    if(parts.length>1&&keepP&&!m.some(r=>!gone.has(r.id)&&r.sgP)){const k=m.find(r=>!gone.has(r.id));if(k)k.sgP=keepP}
+    if(parts.length>1&&keepP&&!m.some(r=>pOf[m.indexOf(r)]>=0&&r.sgP)){const k=m.find((r,mi)=>pOf[mi]>=0);if(k)k.sgP=keepP}
     parts.forEach((p,pi)=>{if(mOf[pi]>=0)return;let src=0,bv=-1;m.forEach((r,mi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];src=mi}});const from=m[src];
       let nm;do{nm='Room '+(++nRoom)}while(names.has(nm));names.add(nm);
-      const o={id:uid(),t:'room',name:nm,pts:p,gid:null};COPY.forEach(k=>{if(from[k]!=null)o[k]=from[k]});o.sg=g;added.push({o,after:from})});
+      const o={id:ids.id(from),t:'room',name:nm,pts:p,gid:null};COPY.forEach(k=>{if(from[k]!=null)o[k]=from[k]});o.sg=g;if(u.L)o.sgL=u.L;added.push({o,after:from});owner[pi]=o});
+    into.forEach(([r,bp])=>{const to=owner[bp]||owner.find(Boolean);gone.set(r.id,to?to.id:null);if(to)lost.push([r.name,to.name])});
+    if(parts.length>m.length)split++;
     changed=true});
-  if(!changed)return false;
-  if(gone.size){S.objs=S.objs.filter(o=>!gone.has(o.id));gone.forEach(id=>sel.delete(id))}
-  added.forEach(({o,after})=>{const i=S.objs.indexOf(after);if(i>=0)S.objs.splice(i+1,0,o);else S.objs.push(o)});
+  if(!changed)return null;
+  const out=gone.size?objs.filter(o=>!gone.has(o.id)):objs.slice();
+  added.forEach(({o,after})=>{const i=out.indexOf(after);if(i>=0)out.splice(i+1,0,o);else out.push(o)});
+  /* furniture a template put in a room that merged away belongs to the room that took its place */
+  if(gone.size)out.forEach(o=>{if(o.tp&&gone.has(o.tp)){const to=gone.get(o.tp);if(to)o.tp=to;else delete o.tp}});
+  try{syncLinkedRooms(out)}catch(e){}
+  return{objs:out,gone,split,lost}}
+/* rooms near the walls and rooms that changed take the shape the walls now give them; true when any room changed */
+function roomsFollowWalls(boxes){
+  const r=rsApply(S.objs,boxes);if(!r)return false;
+  S.objs=r.objs;r.gone.forEach((to,id)=>sel.delete(id));
+  /* the typical floors share their rooms: the furniture of the other typical floors follows the same merge */
+  if(r.gone.size&&S.bld&&!roofMode){try{const cur=bldLevel(S);if(!cur.unique)S.bld.levels.forEach(l=>{if(l!==cur&&!l.unique)(l.fit||[]).forEach(o=>{if(o&&o.tp&&r.gone.get(o.tp))o.tp=r.gone.get(o.tp)})})}catch(e){}}
+  /* a name the user gave is not dropped without a word (the parts a split made are called Room N, and those go quietly) */
+  {const l=r.lost.filter(([a,b])=>a&&a!==b&&!/^Room \d+$/.test(a));if(l.length)setTimeout(()=>{try{toast(l.length===1?`${l[0][0]} is now part of ${l[0][1]} · Undo brings it back`:`${l.length} rooms merged into their neighbours (${l.map(x=>x[0]).join(', ')}) · Undo brings them back`)}catch(e){}},0)}
+  if(RS){try{RS.map=rsMap()}catch(e){}}/* what was just settled is not looked at again */
   clashDirty=true;render();setTimeout(()=>{try{renderInspector()}catch(e){}},0);return true}
+/* a plan being opened: on every floor, rooms that walls already divide are split as they would be had the walls just been drawn. Part of loading:
+   no Undo step. New rooms get ids made from the room they came from, so two windows opening the same saved plan end up with the same rooms */
+function rsOnLoad(plan,notes){let n=0;
+  try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);b.levels.forEach(l=>{all(l.base);all(l.fit)});
+    const ids={id:from=>{let k=1,id;do{id=from.id+'-'+(++k)}while(used.has(id));used.add(id);return id},sg:r=>'sg-'+r.id};
+    const run=list=>{if(!Array.isArray(list)||!list.some(o=>o.t==='room')||!list.some(o=>o.t==='wall'))return list;const r=rsApply(list,null,ids);if(!r)return list;n+=r.split;return r.objs};
+    b.typical=run(b.typical);b.levels.forEach(l=>{if(l.unique)l.base=run(l.base)});
+  }catch(e){console.error(e)}
+  if(n&&notes)notes.push(`${n} ${n===1?'room was':'rooms were'} split along ${n===1?'its':'their'} walls`);return n}
 /* a room edge that lies along a wall (a split's shared edge): the wall object stands there, so the room does not build a second one in 3D */
 function rsEdgeOnWall(a,b,wsegs){return wsegs.some(([p,q])=>segDist(a[0],a[1],p,q)<1&&segDist(b[0],b[1],p,q)<1)}
 /* ================= MIG entitlement check =================
@@ -6587,7 +6633,7 @@ function syncApply(t,text){
   let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
   const key='osk-tab-'+t.id,sy=raw._sync||null,h=SYNC_HIST[key];delete raw._sync;
   /* already seen (this window's own save, or one merged in before) */if(sy&&sy.rev&&(sy.rev===SYNC_REV[key]||h&&h.has(sy.rev)))return;
-  let theirs;try{theirs=Object.assign(blankPlan(),migratePlan(raw).plan)}catch(e){return}
+  let theirs;try{theirs=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}
   const cur=t===curTab,plan=cur?S:t.S;try{syncFloorOut(plan)}catch(e){}
   const mine=syncNorm(plan),bt=sy&&sy.par&&h&&h.get(sy.par)||SYNC_BASE[key];let base;try{base=bt?syncNorm(JSON.parse(bt)):mine}catch(e){base=mine}
   /* another window put a different plan in this tab (it opened a file): show that plan, not a mix of the two. This window's plan is still in My plans */
@@ -6607,7 +6653,7 @@ function syncTabs(){
   if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
   /* tabs opened in another window */
   ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
-    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});
+    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});
   /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
   const gone=tabs.filter(t=>!ids.includes(t.id)&&store.get('osk-tab-'+t.id)==null);let curGone=false;
   gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
