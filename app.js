@@ -2097,7 +2097,9 @@ function renderNotes(){const el=$('#p-notes');if(!el)return;if(el.contains(docum
 function reviewRows(){const nm=S.bld?levelNames(S.bld):null;const rows=[['Plan',S.name],['Exported',new Date().toLocaleString('en-SG')],[],['No','Floor','Status','Comment','Raised by','Raised on','Resolved by','Resolved on','Replies','X mm','Y mm']];
   (S.pins||[]).slice().sort((a,b)=>pinNo(a)-pinNo(b)).forEach(p=>rows.push([pinNo(p),nm&&p.lv?nm[p.lv]||'':'',p.done?'Resolved':'Open',p.text||'',p.by||'',p.at?dstr(p.at):'',p.doneBy||'',p.doneAt?dstr(p.doneAt):'',(p.replies||[]).map(r=>`${r.by||'Reply'} (${dstr(r.at)}): ${r.text}`).join(' | '),Math.round(p.x),Math.round(p.y)]));return rows}
 function addReply(id){const inp=$(`#p-notes [data-pinrep="${id}"]`),t=inp&&inp.value.trim();const p=(S.pins||[]).find(x=>x.id===id);if(!t||!p)return;checkpoint();p.replies=(p.replies||[]).concat([{by:P.me||'',at:new Date().toISOString(),text:t}]);markDirty();inp.value='';inp.blur();renderNotes()}
-$('#p-notes').addEventListener('input',e=>{if(e.target.id==='plan-notes'){S.notes=e.target.value;markDirty();return}if(e.target.id==='rev-me'){P.me=e.target.value.trim();savePrefs();return}const pt=e.target.dataset.pintext;if(pt){const p=(S.pins||[]).find(x=>x.id===pt);if(p){p.text=e.target.value;markDirty()}}});
+/* plan notes are part of the plan: one Undo step for each time the box is edited (found by the random-session test, 1 Dec 2026) */let notesPre=null;
+$('#p-notes').addEventListener('focusout',e=>{if(e.target.id==='plan-notes'&&notesPre!=null){if(snapState()!==notesPre){pushPast(notesPre);future=[]}notesPre=null}});
+$('#p-notes').addEventListener('input',e=>{if(e.target.id==='plan-notes'){if(notesPre==null)notesPre=snapState();S.notes=e.target.value;markDirty();return}if(e.target.id==='rev-me'){P.me=e.target.value.trim();savePrefs();return}const pt=e.target.dataset.pintext;if(pt){const p=(S.pins||[]).find(x=>x.id===pt);if(p){p.text=e.target.value;markDirty()}}});
 $('#p-notes').addEventListener('change',e=>{const pd=e.target.dataset.pindone;if(pd){const p=(S.pins||[]).find(x=>x.id===pd);if(p){checkpoint();p.done=e.target.checked;if(p.done){p.doneAt=new Date().toISOString();p.doneBy=P.me||''}else{delete p.doneAt;delete p.doneBy}markDirty();render();renderNotes()}return}
   if(e.target.id==='rev-all'){P.revAll=e.target.checked;savePrefs();e.target.blur();renderNotes();render()}});
 $('#p-notes').addEventListener('keydown',e=>{const r=e.target.dataset&&e.target.dataset.pinrep;if(r&&e.key==='Enter'){e.preventDefault();addReply(r)}});
@@ -2371,7 +2373,7 @@ function saveSet(){
   const items=selList().filter(o=>o.t==='item');if(items.length<2)return toast('Select two or more furniture items');
   const miss=items.filter(o=>!LIB.some(l=>l.code===o.code&&l.shape!=='set'));
   if(miss.length)return toast(`Save ${miss[0].name} to the library first, then save the set`);
-  const b=unionBox(items),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+  checkpoint();const b=unionBox(items),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
   const name=(($('#set-name')||{}).value||'').trim()||('Set of '+items.length+' items');
   const cat=items.some(o=>o.cat==='Workstation')?'Workstation set':(items.some(o=>o.cat==='Meeting')?'Meeting set':'Custom set');
   const code='SET-'+uid().slice(0,4).toUpperCase();
@@ -2458,7 +2460,7 @@ function setCost(k,v){const c=costCfg();if(k==='type')c.type=v;else if(k==='basi
 let costPre=null;
 $('#p-sch').addEventListener('focusin',e=>{if(e.target.id==='cost-rate'||e.target.id==='cost-gfa')costPre=snapState()});
 $('#p-sch').addEventListener('input',e=>{const t=e.target;if(t.id==='cost-rate'){setCost('rate',t.value);updateCostOut()}else if(t.id==='cost-gfa'){setCost('gfa',t.value);updateCostOut()}});
-$('#p-sch').addEventListener('change',e=>{const t=e.target;if((t.id==='cost-rate'||t.id==='cost-gfa')&&costPre!=null){if(snapState()!==costPre){pushPast(costPre);future=[]}costPre=snapState()}});
+/* on leaving the box as well as on change: a number box fires no change event when what was typed is not a number, yet the value was already taken */['change','focusout'].forEach(evn=>$('#p-sch').addEventListener(evn,e=>{const t=e.target;if((t.id==='cost-rate'||t.id==='cost-gfa')&&costPre!=null){if(snapState()!==costPre){pushPast(costPre);future=[]}costPre=snapState()}}));
 $('#p-sch').addEventListener('click',e=>{const gb=e.target.closest('[data-gfa-b]');if(gb){if(costCfg().basis!==gb.dataset.gfaB){checkpoint();setCost('basis',gb.dataset.gfaB);renderSchedule()}return}const b=e.target.closest('[data-cost-type]');if(!b)return;if(costCfg().type===b.dataset.costType)return;checkpoint();setCost('type',b.dataset.costType);renderSchedule()});
 
 /* ================= underlay panel ================= */
@@ -5193,7 +5195,7 @@ function campusLink(A,B,w){const ox=[Math.max(A.x0,B.x0),Math.min(A.x1,B.x1)],oy
 function campusRows(){syncFloorOut(S);return tabs.map(t=>withPlan(t,()=>{const p=t===curTab?S:t.S;ensureBld(p);if(t!==curTab)syncFloorOut(p);let gfa=0,cost=null;try{const C=costCalc();gfa=C.gfa;cost=C.total}catch(e){}
     const b=planBox(p);return{t,name:p.name||'Untitled',site:siteOf(p),st:p.bld.levels.filter(l=>l.kind!=='B').length,bas:p.bld.levels.filter(l=>l.kind==='B').length,gfa,cost,box:b,levels:Object.values(levelNames(p.bld))}}))}
 /* change where a plan stands, or its links: the open plan through Undo, another tab directly */
-function campusSet(t,fn){if(t===curTab){checkpoint();S.site=Object.assign({},siteOf(S));fn(S.site);markDirty()}else{t.S.site=Object.assign({},siteOf(t.S));fn(t.S.site);t.dirty=true;saveTabData(t,t.S)}campusUI();if(bldView&&BV.campus){T3.framed=false;build3D()}}
+function campusSet(t,fn){if(t===curTab){checkpoint();S.site=Object.assign({},siteOf(S));fn(S.site);markDirty()}else{try{const pre=withPlan(t,()=>snapState());if(pre){(t.past=t.past||[]).push(pre);t.future=[]}}catch(e){}t.S.site=Object.assign({},siteOf(t.S));fn(t.S.site);t.dirty=true;saveTabData(t,t.S)}campusUI();if(bldView&&BV.campus){T3.framed=false;build3D()}}
 function campusArrange(){const R=campusRows();let x=0;R.forEach(r=>{const b=r.box||{x0:0,y0:0,x1:20000,y1:20000};campusSet(r.t,q=>{q.x=Math.round(x-b.x0);q.y=Math.round(-b.y0);q.r=0});x+=b.x1-b.x0+20000});toast('Buildings set out in a row, 20 m apart')}
 function campusUI(){const el=$('#campus-body');if(!el||$('#campus-modal').hidden)return;const R=campusRows(),m=v=>(Math.round(v/100)/10),f0=v=>Math.round(v).toLocaleString(),names=R.map(r=>r.name),dup=names.some((n,i)=>names.indexOf(n)!==i);
   const links=[];R.forEach((r,i)=>r.site.links.forEach((k,j)=>links.push({r,i,j,k})));
