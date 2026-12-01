@@ -470,14 +470,20 @@ function rsMap(){const m=new Map();rsWalls(S.objs).forEach(w=>{let bb;try{bb=bbo
   m.set(w.id,{k:JSON.stringify([w.pts,w.th||0,w.bulge||0,!!w.spline,!!w.closed]),bb:{x0:bb.x0-e,y0:bb.y0-e,x1:bb.x1+e,y1:bb.y1+e}})});
   /* rooms too: a new room is checked against the walls already there. A room that is only moved, turned or reshaped is left whole: turning a room 30° and back
      cut it into slivers along every wall it swept over (found in the tutorial's room-turning step, 1 Dec 2026) */
-  S.objs.forEach(r=>{if(r.t!=='room'||!Array.isArray(r.pts)||r.pts.length<3||m.has(r.id))return;m.set(r.id,{k:JSON.stringify(r.pts),bb:bboxPts(r.pts),room:true})});return m}
+  S.objs.forEach(r=>{if(r.t!=='room'||!Array.isArray(r.pts)||r.pts.length<3||m.has(r.id))return;m.set(r.id,{k:JSON.stringify(r.pts),bb:bboxPts(r.pts),room:true,sg:r.sg||null})});return m}
 function rsArm(){try{RS={S,fl:S.bld?S.bld.active:null,roof:roofMode,map:rsMap()}}catch(e){RS=null}}
 /* called from render() and before every snapshot: if walls changed since the last pass, the rooms near them follow */
 function rsPending(){if(!RS||RS.S!==S||RS.roof!==roofMode||RS.fl!==(S.bld?S.bld.active:null))return false;
   if(drag||(typeof SU!=='undefined'&&SU&&suBusy()))return false;/* mid-gesture: settled when it is put down */
   try{syncLinkedRooms()}catch(e){}
-  const cur=rsMap(),boxes=[];cur.forEach((v,id)=>{const o=RS.map.get(id);if(!o||(o.k!==v.k&&!v.room)){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id)&&!v.room)boxes.push(v.bb)});
-  RS.map=cur;return boxes.length?roomsFollowWalls(boxes):false}
+  /* walls that changed re-form the rooms near them. A new room is only ever split itself, by the walls already there: it never dissolves, re-forms or merges
+     the parts of a split it was drawn in, over or beside */
+  const cur=rsMap(),boxes=[],fresh=new Set();cur.forEach((v,id)=>{const o=RS.map.get(id);if(v.room){if(!o)fresh.add(id);return}if(!o||o.k!==v.k){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id)&&!v.room)boxes.push(v.bb)});
+  if(fresh.size){/* a copy of a part (offset, array, copy) is a room of its own, not one more part of that split; copies of several parts of one split stay a group of their own */
+    const old=new Set();RS.map.forEach(v=>{if(v.room&&v.sg)old.add(v.sg)});const cp=new Map();S.objs.forEach(r=>{if(r.t==='room'&&fresh.has(r.id)&&r.sg&&old.has(r.sg)){if(!cp.has(r.sg))cp.set(r.sg,[]);cp.get(r.sg).push(r)}});
+    cp.forEach(l=>{const g=l.length>1?uid():null;l.forEach(r=>{delete r.sgP;delete r.sgL;if(g)r.sg=g;else delete r.sg})});/* one part pasted without the others is no split at all */S.objs.forEach(r=>{if(r.t==='room'&&fresh.has(r.id)&&r.sg&&!S.objs.some(q=>q!==r&&q.t==='room'&&q.sg===r.sg)){delete r.sg;delete r.sgP;delete r.sgL;cp.set(r.id,[])}});
+    if(cp.size)cur.forEach((v,id)=>{if(v.room){const r=byId(id);v.sg=r&&r.sg||null}})}
+  RS.map=cur;return boxes.length||fresh.size?roomsFollowWalls(boxes,fresh):false}
 /* the same outline (same corners, any start or direction) */
 function rsSame(a,b){if(!a||!b||a.length!==b.length)return false;if(Math.abs(Math.abs(polyArea(a))-Math.abs(polyArea(b)))>1)return false;return a.every(p=>b.some(q=>Math.abs(p[0]-q[0])<0.01&&Math.abs(p[1]-q[1])<0.01))}
 const rsStraight=(a,b,d)=>Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))/(Math.hypot(d[0]-a[0],d[1]-a[1])||1)<0.5;
@@ -555,14 +561,14 @@ function rsUnion(polys){
 /* the rooms of one floor (objs) take the shape its walls give them: those near the boxes, or every room when boxes is null. Nothing but the rooms in objs
    is touched. Returns null when no room changed, else {objs: the new list, gone: removed room id -> id of the room that took its place, split: how many
    rooms were divided, lost: [name, name of the room it merged into]}. ids gives the ids of new rooms and groups (random while editing, fixed on load) */
-function rsApply(objs,boxes,ids){
+function rsApply(objs,boxes,ids,only){
   try{syncLinkedRooms(objs)}catch(e){}
   ids=ids||{id:()=>uid(),sg:()=>uid()};
   const walls=rsWalls(objs);const rooms=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>=3);
   const hit=pts=>{if(!boxes)return true;const b=bboxPts(pts);return boxes.some(q=>q.x0<=b.x1&&q.x1>=b.x0&&q.y0<=b.y1&&q.y1>=b.y0)};
   const loop=id=>{const w=id&&objs.find(o=>o.id===id);return w&&w.t==='wall'&&w.closed?w:null};
   const groups=new Map(),units=[];let changed=false,split=0;
-  rooms.forEach(r=>{if(r.sg){if(!groups.has(r.sg))groups.set(r.sg,[]);groups.get(r.sg).push(r)}else if(hit(r.pts))units.push({m:[r],base:r.pts,L:r.link&&loop(r.link)?r.link:null})});
+  rooms.forEach(r=>{if(r.sg){if(!groups.has(r.sg))groups.set(r.sg,[]);groups.get(r.sg).push(r)}else if((only&&only.has(r.id))||hit(r.pts))units.push({m:[r],base:r.pts,L:r.link&&loop(r.link)?r.link:null})});
   groups.forEach((m,g)=>{if(!m.some(r=>hit(r.pts)))return;
     const U=m.length>1?rsUnion(m.map(r=>r.pts)):null;
     if(!U){/* the parts were reshaped or removed on their own: they are separate rooms from now on */m.forEach(r=>{delete r.sg;delete r.sgP;delete r.sgL;units.push({m:[r],base:r.pts})});changed=true;return}
@@ -603,8 +609,8 @@ function rsApply(objs,boxes,ids){
   try{syncLinkedRooms(out)}catch(e){}
   return{objs:out,gone,split,lost}}
 /* rooms near the walls and rooms that changed take the shape the walls now give them; true when any room changed */
-function roomsFollowWalls(boxes){
-  const r=rsApply(S.objs,boxes);if(!r)return false;
+function roomsFollowWalls(boxes,only){
+  const r=rsApply(S.objs,boxes,null,only);if(!r)return false;
   S.objs=r.objs;r.gone.forEach((to,id)=>sel.delete(id));
   /* the typical floors share their rooms: the furniture of the other typical floors follows the same merge */
   if(r.gone.size&&S.bld&&!roofMode){try{const cur=bldLevel(S);if(!cur.unique)S.bld.levels.forEach(l=>{if(l!==cur&&!l.unique)(l.fit||[]).forEach(o=>{if(o&&o.tp&&r.gone.get(o.tp))o.tp=r.gone.get(o.tp)})})}catch(e){}}
@@ -3966,7 +3972,7 @@ function suOffDist(w){const f=SU.of,P_=f.src,n=P_.length;let best=Infinity,side=
   let d=f.closed?(pointInPoly(w[0],w[1],P_)?-best:best):best*side*(polyArea(P_)>0?1:1);const st=P.snap?(+P.snapSize||10):10;return Math.round(d/st)*st}
 function suOffPreview(d){const f=SU.of;f.d=d;f.pts=d?suOffsetPts(f.src,d,f.closed):null;drawOverlay();updateHint()}
 function suOffCommit(){const f=SU.of;if(!f)return;SU.of=null;if(!f.pts||!f.d){toast(f.d?'That distance folds the outline over itself':'Move in or out first, or type a distance');render();updateHint();return}
-  checkpoint();const n=clone(f.o);n.id=uid();n.pts=f.pts;if(n.arr)delete n.arr;n.gid=null;if(n.t==='room'){n.name=(f.o.name||'Room')+' (offset)';delete n.zone;delete n.tpl;delete n.tp}S.objs.push(n);sel=new Set([n.id]);
+  checkpoint();const n=clone(f.o);n.id=uid();n.pts=f.pts;if(n.arr)delete n.arr;n.gid=null;if(n.t==='room'){n.name=(f.o.name||'Room')+' (offset)';delete n.zone;delete n.tpl;delete n.tp;/* a room of its own: not one more part of the split its original belongs to, and it does not follow the original's wall */delete n.sg;delete n.sgP;delete n.sgL;delete n.link}S.objs.push(n);sel=new Set([n.id]);
   SU.last={kind:'off',ids:[n.id],copies:[],src:f.src,d:f.d,closed:f.closed};SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();vcbSync()}
 
 /* ---- Scale (S): plan sizes scale about the selection's centre; heights stay ---- */
