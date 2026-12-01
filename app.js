@@ -460,7 +460,7 @@ function syncLinkedRooms(objs){objs=Array.isArray(objs)?objs:S.objs;objs.forEach
    back into one, keeping the larger room. Rooms drawn side by side are never merged: only parts of one split share a group. Moving a dividing wall moves the
    shared edge with it. The work runs once a recorded step is made (pushPast arms it, render and the next snapshot settle it), so the wall and the split, or the
    erase and the merge, are one Undo step; Undo and Redo restore snapshots and never re-run it.
-   The same pass runs for a room that is new or was moved or reshaped (drawn, typed, pasted, placed from a template, made by the AI) over walls that
+   The same pass runs for a new room (drawn, typed, pasted, placed from a template, made by the AI) over walls that
    are already there, and once for every floor of a plan as it is opened (rsOnLoad), so a saved plan shows the rooms its walls enclose.
    A room that follows a closed wall (link) is split too: its parts stop following the wall themselves but remember it (sgL), so reshaping that
    wall re-forms the parts from its new outline, and when nothing divides them any more the one room follows its wall again. */
@@ -468,14 +468,15 @@ const RS_EXT=50,RS_MINA=250000,RS_MINW=200;
 function rsWalls(objs){return objs.filter(o=>o.t==='wall'&&!o.site&&Array.isArray(o.pts)&&o.pts.length>=2)}
 function rsMap(){const m=new Map();rsWalls(S.objs).forEach(w=>{let bb;try{bb=bboxPts(wallPathPts(w))}catch(e){bb=bboxPts(w.pts)}const e=(w.th||0)+RS_EXT*2+10;
   m.set(w.id,{k:JSON.stringify([w.pts,w.th||0,w.bulge||0,!!w.spline,!!w.closed]),bb:{x0:bb.x0-e,y0:bb.y0-e,x1:bb.x1+e,y1:bb.y1+e}})});
-  /* rooms too: a room that is new, moved or reshaped is checked against the walls already there */
-  S.objs.forEach(r=>{if(r.t!=='room'||!Array.isArray(r.pts)||r.pts.length<3||m.has(r.id))return;m.set(r.id,{k:JSON.stringify(r.pts),bb:bboxPts(r.pts)})});return m}
+  /* rooms too: a new room is checked against the walls already there. A room that is only moved, turned or reshaped is left whole: turning a room 30° and back
+     cut it into slivers along every wall it swept over (found in the tutorial's room-turning step, 1 Dec 2026) */
+  S.objs.forEach(r=>{if(r.t!=='room'||!Array.isArray(r.pts)||r.pts.length<3||m.has(r.id))return;m.set(r.id,{k:JSON.stringify(r.pts),bb:bboxPts(r.pts),room:true})});return m}
 function rsArm(){try{RS={S,fl:S.bld?S.bld.active:null,roof:roofMode,map:rsMap()}}catch(e){RS=null}}
 /* called from render() and before every snapshot: if walls changed since the last pass, the rooms near them follow */
 function rsPending(){if(!RS||RS.S!==S||RS.roof!==roofMode||RS.fl!==(S.bld?S.bld.active:null))return false;
   if(drag||(typeof SU!=='undefined'&&SU&&suBusy()))return false;/* mid-gesture: settled when it is put down */
   try{syncLinkedRooms()}catch(e){}
-  const cur=rsMap(),boxes=[];cur.forEach((v,id)=>{const o=RS.map.get(id);if(!o||o.k!==v.k){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id))boxes.push(v.bb)});
+  const cur=rsMap(),boxes=[];cur.forEach((v,id)=>{const o=RS.map.get(id);if(!o||(o.k!==v.k&&!v.room)){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id)&&!v.room)boxes.push(v.bb)});
   RS.map=cur;return boxes.length?roomsFollowWalls(boxes):false}
 /* the same outline (same corners, any start or direction) */
 function rsSame(a,b){if(!a||!b||a.length!==b.length)return false;if(Math.abs(Math.abs(polyArea(a))-Math.abs(polyArea(b)))>1)return false;return a.every(p=>b.some(q=>Math.abs(p[0]-q[0])<0.01&&Math.abs(p[1]-q[1])<0.01))}

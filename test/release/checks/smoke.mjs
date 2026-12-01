@@ -1206,7 +1206,7 @@ export async function roomGaps(b){const R=[];const pg=await openApp(b,{sample:fa
   add(R,'s-room-new-over-wall-undo','undo takes the new room away exactly; redo brings both parts back exactly',nu.json===n0.json&&nr.json===n1.json,{undo:names(nu),redo:names(nr)});
   await ev(pg,()=>{const o=window.__osp;o.setTool('su-move');o.suMoveStart(['nFar'],[0,14000]);o.suMoveApply([0,-24000]);o.suMoveCommit();o.setTool('select')});await pg.waitForTimeout(200);const n2=await st();
   const far=n2.rooms.filter(r=>JSON.parse(r.pts).every(p=>p[1]<=-4000));
-  add(R,'s-room-moved-over-wall','a room moved onto a wall is split there (48 + 24 m² either side of it) in the one Undo step of the move',far.length===2&&far[0].area===48&&far[1].area===24&&n2.past===n1.past+1,{rooms:far.map(r=>r.name+' '+r.area),steps:n2.past-n1.past});
+  add(R,'s-room-moved-over-wall','a room moved onto a wall stays one room (only a new room is split by walls already there: a room turned or moved across walls is not cut up), in the one Undo step of the move',far.length===1&&far[0].area===72&&n2.past===n1.past+1,{rooms:far.map(r=>r.name+' '+r.area),steps:n2.past-n1.past});
   /* 3. a room that follows a closed wall: the Walls tool draws the dividing wall */
   await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'lW',t:'wall',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],th:100,closed:true,gid:null},{id:'lR',t:'room',name:'Studio',pts:[[50,50],[11950,50],[11950,7950],[50,7950]],nowall:true,link:'lW',gid:null,zone:'green'}],false);o.fit()});await pg.waitForTimeout(300);
   const l0=await st();await ev(pg,()=>window.__osp.setTool('poly'));const d1=await scr(pg,8000,0),d2=await scr(pg,8000,8000);
