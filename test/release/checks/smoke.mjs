@@ -307,9 +307,9 @@ async function desktop(b){
    {const errs0=pg.errs.length;
     const r=await ev(pg,async()=>{const o=window.__osp,L=o.LIB(),w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
       if(q('#d-lib').hidden)q('#t-lib').click();await w(150);q('#lib-cats [data-cat="All"]').click();
-      const discs=qa('#lib-list .lib-disc').map(e=>e.dataset.lk.slice(2)),rows0=qa('#lib-list .lib-row').length;
+      const discs=qa('#lib-list .lib-disc').map(e=>e.dataset.lk.slice(2)),rows0=qa('#lib-list .lib-row[data-li]').length;
       const cctv=L.find(l=>l.code==='CCTV-D'),pvm=L.find(l=>l.code==='PV2311'),col=L.find(l=>l.code==='C400');
-      q('#lib-list [data-lk="d:Architecture"]').click();const rows1=qa('#lib-list .lib-row').length,archN=L.filter(l=>o.libAt(l)[0]==='Architecture').length;q('#lib-list [data-lk="d:Architecture"]').click();
+      q('#lib-list [data-lk="d:Architecture"]').click();const rows1=qa('#lib-list .lib-row[data-li]').length,archN=L.filter(l=>o.libAt(l)[0]==='Architecture').length;q('#lib-list [data-lk="d:Architecture"]').click();
       q('#lib-cats [data-cat="IT"]').click();const itRows=qa('#lib-list .lib-row').map(e=>L[+e.dataset.li]),tplRow=!!q('#lib-list [data-tpl="DH"]');q('#lib-cats [data-cat="All"]').click();
       const csv=o.libCSV?o.libCSV():'';
       return{discs,rows0,all:L.length,rows1,archN,cctv:o.libAt(cctv),pv:pvm&&o.libAt(pvm),col:o.libAt(col),itOnly:itRows.length>0&&itRows.every(l=>o.libAt(l)[0]==='IT'),tplRow,csv:/discipline/.test(csv.split('\n')[0]||'discipline')}});
@@ -870,7 +870,7 @@ async function phone(b){
   /* shell: Draw sheet, More sheet */
   {await click(pg,'#mbar [data-m=draw]');await pg.waitForTimeout(100);const tiles=await ev(pg,()=>document.querySelectorAll('#msheet [data-pt]').length);await click(pg,'#mbar [data-m=more]');await pg.waitForTimeout(100);
    const more=await ev(pg,()=>[...document.querySelectorAll('#msheet [data-pm]')].map(e=>e.dataset.pm));await click(pg,'#mbar [data-m=select]');
-   add(R,'p-draw-sheet','Draw sheet lists 16 tools (SketchUp fork adds Move, Rotate, Eraser and Push/Pull; was 12)',tiles===16,{tiles});add(R,'p-more-sheet','More sheet has Floors, Lock, Settings, Open, Save',['__floors','b-lock','b-set','m-open','m-save'].every(x=>more.includes(x)),more)}
+   add(R,'p-draw-sheet','Draw sheet lists 15 tools (SketchUp fork adds Move, Rotate, Eraser and Push/Pull; Trunking moved to the Library in 5.0.0)',tiles===15,{tiles});add(R,'p-more-sheet','More sheet has Floors, Lock, Settings, Open, Save',['__floors','b-lock','b-set','m-open','m-save'].every(x=>more.includes(x)),more)}
   /* Cancel chip and Select-as-Esc */
   {await ev(pg,()=>window.__osp.setTool('room'));await pg.waitForTimeout(50);const c1=await vis('#esc');await click(pg,'#esc');await pg.waitForTimeout(50);const tool=await ev(pg,()=>document.querySelector('.dock .btn.on')?.dataset.tool);const c2=await vis('#esc');
    add(R,'p-esc-chip','Cancel chip shows with a tool and returns to Select',c1&&tool==='select'&&!c2,{c1,tool,c2})}
@@ -1194,4 +1194,79 @@ export async function tutAutoAlways(b){const R=[];const ctx=await b.newContext({
         if(!moved){stuck.push((c+1)+'.'+(i+1)+' '+h);break}}}
     forced=await ev(p,()=>window.__osp.TUT().forced||[])}catch(e){err=String(e).slice(0,200)}finally{await ctx.close()}
   add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=4,{stuck,forced,errs:errs.slice(0,3),err});return R}
-export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));return R}
+/* owner's desktop pass over the tutorial (5.0.0): trunking lives in the Library, a column grid puts a column on every crossing on the outline,
+   a campus of two buildings shows in 3D and survives a building's tab closing, and Layers has Security zones where it can be seen */
+export async function ownerFixes(b){const R=[];let pg=await openApp(b);
+  try{
+  /* 1. trunking: off the dock, in the Library, still one search away */
+  const t0=await ev(pg,()=>({dock:!!document.querySelector('.dock [data-tool="trunk"]'),row:!!document.querySelector('#lib-list [data-ltool="trunk"]'),n:window.__osp.S().objs.filter(o=>o.t==='trunk').length}));
+  const find=async q=>{await pg.fill('#lib-q',q);await pg.waitForTimeout(80);return ev(pg,()=>[...document.querySelectorAll('#lib-list .lib-row')].map(r=>r.dataset.ltool||'item'))};
+  const fTrunk=await find('trunk'),fTrunking=await find('trunking'),fDuct=await find('duct');
+  await pg.click('#lib-list [data-ltool="trunk"]');await pg.waitForTimeout(80);const live=await ev(pg,()=>({tool:window.__osp.tool(),lit:!!document.querySelector('#lib-list .lib-row.on[data-ltool="trunk"]')}));
+  const A=await C(pg,0.45,0.5),B=await C(pg,0.6,0.55);await pg.mouse.click(A[0],A[1]);await pg.waitForTimeout(60);await pg.mouse.click(B[0],B[1]);await pg.waitForTimeout(60);await pg.keyboard.press('Enter');await pg.waitForTimeout(120);
+  const t1=await ev(pg,()=>({n:window.__osp.S().objs.filter(o=>o.t==='trunk').length,tool:window.__osp.tool()}));
+  await pg.fill('#lib-q','');await pg.keyboard.press('Escape');await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});
+  await pg.keyboard.press('Control+k');await pg.waitForTimeout(80);await pg.keyboard.type('Trunk');await pg.waitForTimeout(80);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await pg.waitForTimeout(80);
+  const viaSearch=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));
+  add(R,'s-trunk-library','Trunking is a Library row (found by "trunk", "trunking" and "duct"), not a dock button: clicking it starts the run tool, two clicks and Enter make a run, and Search "Trunk" starts it too',
+    !t0.dock&&t0.row&&fTrunk.includes('trunk')&&fTrunking.includes('trunk')&&fDuct.includes('trunk')&&live.tool==='trunk'&&live.lit&&t1.n===t0.n+1&&t1.tool==='select'&&/^Trunking/.test(top||'')&&viaSearch==='trunk',{t0,fTrunk,fTrunking,fDuct,live,t1,top,viaSearch});
+  /* 4. Layers: Security zones can be reached without scrolling, hides the overlay and its legend in 2D and 3D, and leaves the zones on the rooms; a layer switched off and on again leaves the prefs as they were */
+  await ev(pg,()=>{const o=window.__osp;o.addObjs([{id:'ofZ',t:'room',name:'Zone room',pts:[[0,40000],[6000,40000],[6000,44000],[0,44000]],gid:null}],false);o.setZoneLayer(false);o.setSel(['ofZ']);o.applyZone('red');o.setSel([])});await pg.waitForTimeout(100);
+  const zs=()=>ev(pg,()=>{const o=window.__osp,q=s=>document.querySelector(s);let m3=null;try{const T=o.T3();if(T&&o.is3D()){m3=0;T.group.traverse(m=>{const c=m.material&&m.material.color;if(m.isMesh&&c&&c.getHexString&&m.userData&&m.userData.id==='ofZ')m3++})}}catch(e){}
+    return {on:o.P().layers.secz===true,drawn:!!q('#L-egress .secz path,#L-egress .secz polygon,#L-egress .sz-red'),legend:!q('#sz-legend').hidden,zone:o.byId('ofZ').zone,sig:JSON.stringify([o.P().layers,o.P().hideCats])}});
+  const z0=await zs();await pg.click('#t-layers');await pg.waitForTimeout(120);
+  const lay=await ev(pg,()=>{const b=document.querySelector('#ly-list [data-ly="secz"]'),p=document.querySelector('#pop-layers').getBoundingClientRect(),r=b.getBoundingClientRect();return {label:b.closest('.ly').querySelector('span').textContent,seen:r.top>=p.top&&r.bottom<=p.bottom&&r.bottom<=innerHeight,pressed:b.getAttribute('aria-pressed'),kinds:document.querySelectorAll('#ly-list [data-lycat]').length,fold:!!document.querySelector('#ly-list [data-lyx]')}});
+  await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(120);const z1=await zs();
+  await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(120);const z2=await zs();
+  /* furniture off then on: the prefs come back exactly */
+  await pg.click('#ly-list [data-ly="furn"]');await pg.waitForTimeout(80);const f1=await ev(pg,()=>window.__osp.P().layers.furn);await pg.click('#ly-list [data-ly="furn"]');await pg.waitForTimeout(80);const z3=await zs();
+  await pg.click('#ly-list [data-lyx]');await pg.waitForTimeout(80);const kindsOpen=await ev(pg,()=>document.querySelectorAll('#ly-list [data-lycat]').length);await pg.keyboard.press('Escape');
+  /* the same switch in 3D: the room's floor takes the zone colour only while the layer is on */
+  const floorCol=()=>ev(pg,()=>{const o=window.__osp,T=o.T3();const cols=new Set();T.group.traverse(m=>{if(m.isMesh&&m.material&&m.material.color)cols.add(m.material.color.getHexString())});return [...cols]});
+  await to3D(pg);await pg.waitForTimeout(300);const c3on=await floorCol();const leg3on=await ev(pg,()=>!document.querySelector('#sz-legend').hidden);
+  await pg.click('#t-layers');await pg.waitForTimeout(120);await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(400);const c3off=await floorCol();const leg3off=await ev(pg,()=>!document.querySelector('#sz-legend').hidden);
+  await pg.click('#ly-list [data-ly="secz"]');await pg.waitForTimeout(400);const c3back=await floorCol();await pg.keyboard.press('Escape');await to2D(pg);
+  const only=c3on.filter(c=>!c3off.includes(c));
+  add(R,'s-layer-secz','Layers has a Security zones row in view without scrolling (furniture kinds fold away): it hides and shows the zone colours and the legend in 2D and 3D, and the zone stays on the room',
+    lay.label==='Security zones'&&lay.seen&&lay.fold&&lay.kinds===0&&kindsOpen>3&&z0.on&&z0.drawn&&z0.legend&&!z1.on&&!z1.drawn&&!z1.legend&&z1.zone==='red'&&z2.on&&z2.drawn&&z2.legend&&leg3on&&!leg3off&&only.length>0&&only.every(c=>c3back.includes(c)),{lay,kindsOpen,z0,z1,z2,leg3on,leg3off,only});
+  add(R,'s-layer-roundtrip','a layer switched off and on again leaves the layer prefs exactly as they were (Furniture and Security zones)',f1===false&&z3.sig===z0.sig&&z2.sig===z0.sig&&z1.sig!==z0.sig,{f1,before:z0.sig,off:z1.sig,after:z3.sig});
+  /* 2. column grid on the tutorial's office: every crossing gets its column, the ones on the outline and the corners too */
+  await ev(pg,()=>{const o=window.__osp;o.newTab(Object.assign(o.blankPlan(),{name:'Grid office'}));o.addObjs([{id:'g1',t:'room',name:'Office',pts:[[0,0],[8000,0],[8000,8000],[0,8000]],gid:null},{id:'g2',t:'room',name:'Room 2',pts:[[12000,8000],[8000,8000],[8000,4000],[12000,4000]],gid:null},{id:'g3',t:'room',name:'Room 3',pts:[[12000,0],[12000,4000],[8000,4000],[8000,0]],gid:null},
+    {id:'gw1',t:'wall',pts:[[8000,0],[8000,8000]],th:150,closed:false,gid:null},{id:'gw2',t:'wall',pts:[[8000,4000],[12000,4000]],th:150,closed:false,gid:null}],false);o.fit()});await pg.waitForTimeout(150);
+  await ev(pg,()=>document.querySelector('[data-tab=bld]').click());await pg.waitForTimeout(150);
+  await ev(pg,()=>{const set=(k,v)=>{const i=document.querySelector(`#p-bld [data-g="${k}"]`);if(i.type==='checkbox')i.checked=v;else i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};set('xs','6000 x 2');set('ys','4000 x 2');set('ox',0);set('oy',0);set('cols',true);set('inside',true)});
+  await ev(pg,()=>document.querySelector('#p-bld [data-bb="gridgo"]').click());await pg.waitForTimeout(250);
+  const g=await ev(pg,()=>{const o=window.__osp,S=o.S(),pr=document.querySelector('#plan').getBoundingClientRect();const cols=S.objs.filter(x=>x.bldCol).map(x=>x.x+','+x.y).sort();
+    const bub=[...document.querySelectorAll('#plan .cgt')].map(t=>{const r=t.getBoundingClientRect();return {t:t.textContent,in:r.left>=pr.left&&r.right<=pr.right&&r.top>=pr.top&&r.bottom<=pr.bottom&&r.width>0}});return {grid:S.bld.grid,cols,bub}});
+  const want=[];[0,6000,12000].forEach(x=>[0,4000,8000].forEach(y=>want.push(x+','+y)));want.sort();
+  /* a grid that reaches past the building still leaves the crossings outside it empty */
+  await ev(pg,()=>{const set=(k,v)=>{const i=document.querySelector(`#p-bld [data-g="${k}"]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};set('xs','6000 x 3');document.querySelector('#p-bld [data-bb="gridgo"]').click()});await pg.waitForTimeout(250);
+  const g2=await ev(pg,()=>window.__osp.S().objs.filter(x=>x.bldCol).map(x=>x.x+','+x.y).sort());
+  add(R,'s-grid-edge-columns','Column grid, "inside the building": a 6000 x 2 by 4000 x 2 grid on a 12 x 8 m office split by walls places all 9 columns, corners and outside walls included, and shows bubbles 1 2 3 and A B C on screen; crossings beyond the building stay empty',
+    JSON.stringify(g.cols)===JSON.stringify(want)&&['1','2','3','A','B','C'].every(t=>g.bub.some(x=>x.t===t&&x.in))&&g2.length===9&&!g2.some(c=>c.startsWith('18000')),{cols:g.cols,bub:g.bub,wider:g2});
+  /* 3. campus: two buildings in 3D, a building's tab closing while it shows, and back to the plan */
+  const e0=pg.errs.length;
+  await ev(pg,()=>window.__osp.campusOpen());await pg.waitForTimeout(150);await pg.click('#campus-modal [data-cg="arrange"]');await pg.waitForTimeout(150);
+  const hasView=await ev(pg,()=>!!document.querySelector('#campus-modal [data-cg="view"]'));await pg.click('#campus-modal [data-cg="view"]');
+  await pg.waitForFunction(()=>window.__osp.bldView()&&window.__osp.T3()&&window.__osp.T3().group.children.length>0,null,{timeout:20000}).catch(()=>{});await pg.waitForTimeout(600);
+  const camp=()=>ev(pg,()=>{const o=window.__osp,T=o.T3();const subs=T.group.children.filter(c=>c.isGroup&&c.userData&&c.userData.campus).length;let meshes=0;T.group.traverse(m=>{if(m.isMesh)meshes++});return {bld:o.bldView(),campus:o.BV().campus,tabs:o.tabs().length,subs,meshes,span:T.span,modal:!document.querySelector('#campus-modal').hidden}});
+  const c1=await camp();
+  /* in and out of plain 3D and back to the campus */
+  await click(pg,'#v3d');await pg.waitForTimeout(500);await click(pg,'#vbld');await pg.waitForTimeout(700);const c2=await camp();
+  /* the other building's tab closes while the campus is on screen (the tutorial does this at the end of its chapter): the site is drawn and framed again */
+  pg.once('dialog',d=>d.accept());await ev(pg,()=>{const o=window.__osp,t=o.tabsRaw().find(t=>t!==o.curTab());t.dirty=false;o.closeTab(t)});await pg.waitForTimeout(500);const c3=await camp();
+  await to2D(pg);await pg.waitForTimeout(200);const n0=await n(pg);await ev(pg,()=>{const o=window.__osp;o.addObjs([{id:'ofBack',t:'room',name:'After campus',pts:[[20000,0],[24000,0],[24000,3000],[20000,3000]],gid:null}],false);o.fit()});await pg.waitForTimeout(200);const drawn=await ev(pg,()=>{const o=window.__osp;return {el:!!document.querySelector('#plan [data-id="ofBack"]'),bld:o.bldView(),d3:o.is3D()}});const n1=await n(pg);
+  const errs=pg.errs.slice(e0);
+  add(R,'s-campus-3d','Campus: "Show every building in 3D" draws both buildings in the Building view with no errors, plain 3D and back keeps them, closing the other tab redraws and reframes the one left, and back in 2D the plan still takes and draws a new room',
+    hasView&&c1.bld&&c1.campus&&!c1.modal&&c1.subs===1&&c2.subs===1&&c2.meshes>10&&c3.tabs===1&&c3.subs===0&&c3.meshes>0&&c3.span<c2.span&&n1===n0+1&&drawn.el&&!drawn.bld&&!drawn.d3&&errs.length===0,{c1,c2,c3,drew:n1-n0,drawn,errs:errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  /* phone: the Draw sheet has no Trunk tile; the Library row starts the tool and the sheet gets out of the way */
+  pg=await openApp(b,{phone:true});
+  try{const t=await touch(pg);const tap=async q=>{const r=await ev(pg,q=>{const e=document.querySelector(q);e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]},q);await t.tap(r[0],r[1]);await pg.waitForTimeout(250)};
+    await tap('#mbar [data-m="draw"]');const tiles=await ev(pg,()=>[...document.querySelectorAll('#msheet [data-pt]')].map(x=>x.dataset.pt));await tap('#mbar [data-m="draw"]');
+    await tap('#mbar [data-m="lib"]');await ev(pg,()=>{const i=document.querySelector('#lib-q');i.value='trunk';i.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(150);await tap('#lib-list [data-ltool="trunk"]');
+    const r=await ev(pg,()=>({tool:window.__osp.tool(),lib:window.__osp.P().lib,label:document.querySelector('#mbar [data-m="draw"] span').textContent,esc:!document.querySelector('#esc').hidden}));await ev(pg,()=>window.__osp.setTool('select'));
+    add(R,'s-trunk-library-phone','phone: the Draw sheet has no Trunk tile; the Library\'s Trunking row starts the tool, closes the sheet and the bar says Trunking',!tiles.includes('trunk')&&tiles.includes('room')&&r.tool==='trunk'&&!r.lib&&r.label==='Trunking'&&r.esc&&pg.errs.length===0,{tiles,r,errs:pg.errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  return R}
+export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));R.push(...await ownerFixes(b));return R}
