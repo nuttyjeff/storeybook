@@ -1252,12 +1252,12 @@ export async function ownerFixes(b){const R=[];let pg=await openApp(b);
   const camp=()=>ev(pg,()=>{const o=window.__osp,T=o.T3();const subs=T.group.children.filter(c=>c.isGroup&&c.userData&&c.userData.campus).length;let meshes=0;T.group.traverse(m=>{if(m.isMesh)meshes++});return {bld:o.bldView(),campus:o.BV().campus,tabs:o.tabs().length,subs,meshes,span:T.span,modal:!document.querySelector('#campus-modal').hidden}});
   const c1=await camp();
   /* in and out of plain 3D and back to the campus */
-  await click(pg,'#v3d');await pg.waitForTimeout(500);await click(pg,'#vbld');await pg.waitForTimeout(700);const c2=await camp();
+  await click(pg,'#v3d');await pg.waitForTimeout(500);await click(pg,'#vcamp');await pg.waitForTimeout(700);const c2=await camp();
   /* the other building's tab closes while the campus is on screen (the tutorial does this at the end of its chapter): the site is drawn and framed again */
   pg.once('dialog',d=>d.accept());await ev(pg,()=>{const o=window.__osp,t=o.tabsRaw().find(t=>t!==o.curTab());t.dirty=false;o.closeTab(t)});await pg.waitForTimeout(500);const c3=await camp();
   await to2D(pg);await pg.waitForTimeout(200);const n0=await n(pg);await ev(pg,()=>{const o=window.__osp;o.addObjs([{id:'ofBack',t:'room',name:'After campus',pts:[[20000,0],[24000,0],[24000,3000],[20000,3000]],gid:null}],false);o.fit()});await pg.waitForTimeout(200);const drawn=await ev(pg,()=>{const o=window.__osp;return {el:!!document.querySelector('#plan [data-id="ofBack"]'),bld:o.bldView(),d3:o.is3D()}});const n1=await n(pg);
   const errs=pg.errs.slice(e0);
-  add(R,'s-campus-3d','Campus: "Show every building in 3D" draws both buildings in the Building view with no errors, plain 3D and back keeps them, closing the other tab redraws and reframes the one left, and back in 2D the plan still takes and draws a new room',
+  add(R,'s-campus-3d','Campus: "Show every building in 3D" draws both buildings in the Building view with no errors, plain 3D and back through the Campus button keeps them, closing the other tab redraws and reframes the one left, and back in 2D the plan still takes and draws a new room',
     hasView&&c1.bld&&c1.campus&&!c1.modal&&c1.subs===1&&c2.subs===1&&c2.meshes>10&&c3.tabs===1&&c3.subs===0&&c3.meshes>0&&c3.span<c2.span&&n1===n0+1&&drawn.el&&!drawn.bld&&!drawn.d3&&errs.length===0,{c1,c2,c3,drew:n1-n0,drawn,errs:errs.slice(0,3)});
   }finally{await pg.ctx.close()}
   /* phone: the Draw sheet has no Trunk tile; the Library row starts the tool and the sheet gets out of the way */
