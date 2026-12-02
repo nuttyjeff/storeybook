@@ -1180,6 +1180,78 @@ export async function roomSplit(b){const R=[];const pg=await openApp(b);
   add(R,'s-room-split-errors','no script errors while splitting and merging rooms',pg.errs.length===0,{errs:pg.errs.slice(0,3)});
   }finally{await pg.ctx.close()}
   return R}
+/* rooms are the spaces the walls enclose, also when the plan is opened, when the room comes after the wall, and for a room that follows a closed wall (Dec 2026) */
+export async function roomGaps(b){const R=[];const pg=await openApp(b,{sample:false});
+  try{
+  const st=()=>ev(pg,()=>{const o=window.__osp,S=o.S();return{json:JSON.stringify(S.objs),past:o.past(),toast:document.querySelector('#toast').textContent,rooms:S.objs.filter(x=>x.t==='room').map(r=>({id:r.id,name:r.name,area:Math.round(Math.abs(o.polyArea(r.pts))/1e4)/100,link:r.link||'',pts:JSON.stringify(r.pts)})).sort((a,b)=>b.area-a.area)}});
+  const names=s=>s.rooms.map(r=>r.name+' '+r.area+(r.link?' (follows '+r.link+')':''));
+  const wall=(id,pts,closed)=>({id,t:'wall',pts,th:100,closed:!!closed,gid:null});
+  const by=(s,id)=>s.rooms.find(r=>r.id===id)||{};
+  /* 1. a saved plan with a wall across a room, and one across a room that follows its wall */
+  const file={v:6,name:'Saved with walls across rooms',objs:[{id:'gHall',t:'room',name:'Hall',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],gid:null,zone:'green'},wall('gW',[[8000,0],[8000,8000]]),
+    wall('gLoop',[[20000,0],[32000,0],[32000,8000],[20000,8000]],true),{id:'gIn',t:'room',name:'Inside',pts:[[20050,50],[31950,50],[31950,7950],[20050,7950]],nowall:true,link:'gLoop',gid:null},wall('gD',[[28000,0],[28000,8000]]),
+    {id:'gFree',t:'room',name:'Clear',pts:[[0,12000],[6000,12000],[6000,16000],[0,16000]],gid:null}]};
+  await ev(pg,t=>window.__osp.openPlanText(t,'saved.json'),JSON.stringify(file));await pg.waitForTimeout(400);const o1=await st();
+  add(R,'s-room-open-split','opening a saved plan splits the rooms its walls divide (64 + 32 m², and the room inside a closed wall), as part of loading: no Undo step, the other room untouched, and a note says 2 rooms were split',
+    o1.rooms.length===5&&by(o1,'gHall').area===64&&by(o1,'gHall').name==='Hall'&&by(o1,'gIn').name==='Inside'&&by(o1,'gFree').area===24&&o1.rooms.filter(r=>/^Room \d+$/.test(r.name)).length===2&&o1.past===0&&/2 rooms were split along their walls/.test(o1.toast),{rooms:names(o1),past:o1.past,toast:o1.toast});
+  const saved=await ev(pg,()=>window.__osp.planJSON());await ev(pg,t=>window.__osp.openPlanText(t,'again.json'),saved);await pg.waitForTimeout(400);const o2=await st();
+  add(R,'s-room-open-split-once','saved and opened again, the same plan is left exactly as it was and no note is shown',o2.json===o1.json&&!/split/.test(o2.toast)&&o2.past===0,{same:o2.json===o1.json,toast:o2.toast});
+  /* 2. the room comes after the wall: drawn with the Room tool, and moved onto a wall */
+  await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'nW',t:'wall',pts:[[8000,-12000],[8000,10000]],th:100,closed:false,gid:null},{id:'nFar',t:'room',name:'Far',pts:[[0,14000],[12000,14000],[12000,20000],[0,20000]],gid:null}],false);o.fit()});await pg.waitForTimeout(300);
+  const n0=await st();await ev(pg,()=>window.__osp.setTool('room'));const a=await scr(pg,0,0),c=await scr(pg,12000,8000);await mdrag(pg,a,c);await pg.waitForTimeout(250);await ev(pg,()=>window.__osp.setTool('select'));
+  const n1=await st();const up=n1.rooms.filter(r=>r.id!=='nFar');
+  add(R,'s-room-new-over-wall','a room drawn with the Room tool across a wall that is already there is split at once, in the one Undo step that made it',
+    up.length===2&&Math.abs(up[0].area+up[1].area-96)<1.5&&Math.abs(up[0].area-64)<1.5&&n1.past===n0.past+1,{rooms:names(n1),steps:n1.past-n0.past});
+  await ev(pg,()=>window.__osp.undo());const nu=await st();await ev(pg,()=>window.__osp.redo());const nr=await st();
+  add(R,'s-room-new-over-wall-undo','undo takes the new room away exactly; redo brings both parts back exactly',nu.json===n0.json&&nr.json===n1.json,{undo:names(nu),redo:names(nr)});
+  await ev(pg,()=>{const o=window.__osp;o.setTool('su-move');o.suMoveStart(['nFar'],[0,14000]);o.suMoveApply([0,-24000]);o.suMoveCommit();o.setTool('select')});await pg.waitForTimeout(200);const n2=await st();
+  const far=n2.rooms.filter(r=>JSON.parse(r.pts).every(p=>p[1]<=-4000));
+  add(R,'s-room-moved-over-wall','a room moved onto a wall stays one room (only a new room is split by walls already there: a room turned or moved across walls is not cut up), in the one Undo step of the move',far.length===1&&far[0].area===72&&n2.past===n1.past+1,{rooms:far.map(r=>r.name+' '+r.area),steps:n2.past-n1.past});
+  /* 3. a room that follows a closed wall: the Walls tool draws the dividing wall */
+  await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'lW',t:'wall',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],th:100,closed:true,gid:null},{id:'lR',t:'room',name:'Studio',pts:[[50,50],[11950,50],[11950,7950],[50,7950]],nowall:true,link:'lW',gid:null,zone:'green'}],false);o.fit()});await pg.waitForTimeout(300);
+  const l0=await st();await ev(pg,()=>window.__osp.setTool('poly'));const d1=await scr(pg,8000,0),d2=await scr(pg,8000,8000);
+  await pg.mouse.click(d1[0],d1[1]);await pg.waitForTimeout(80);await pg.mouse.click(d2[0],d2[1]);await pg.waitForTimeout(80);await pg.keyboard.press('Enter');await pg.waitForTimeout(200);await ev(pg,()=>window.__osp.setTool('select'));
+  const l1=await st();
+  add(R,'s-room-link-split','a wall drawn across a room that follows a closed wall splits it too: the larger part keeps the name and id, in one Undo step',
+    l1.rooms.length===2&&l1.rooms[0].id==='lR'&&l1.rooms[0].name==='Studio'&&Math.abs(l1.rooms[0].area+l1.rooms[1].area-94.01)<0.02&&l1.rooms[0].area>l1.rooms[1].area*1.9&&l1.past===l0.past+1,{rooms:names(l1),steps:l1.past-l0.past});
+  await ev(pg,()=>window.__osp.undo());const lu=await st();await ev(pg,()=>window.__osp.redo());const lr=await st();
+  add(R,'s-room-link-split-undo','undo gives back the one room following its wall exactly; redo gives back both parts exactly',lu.json===l0.json&&lr.json===l1.json&&lu.rooms[0].link==='lW',{undo:names(lu),redo:names(lr)});
+  /* the closed wall is made longer: the parts are re-formed from its new outline */
+  await ev(pg,()=>{const o=window.__osp;o.checkpoint();o.byId('lW').pts=[[0,0],[14000,0],[14000,8000],[0,8000]];o.render()});await pg.waitForTimeout(200);const l2=await st();
+  add(R,'s-room-link-split-follow','the parts still follow the closed wall: made 2 m longer, the part on that side grows and the other stays as it was',l2.rooms.length===2&&Math.abs(l2.rooms[0].area+l2.rooms[1].area-109.81)<0.02&&l2.rooms.some(r=>r.id==='lR'&&r.area===by(l1,'lR').area),{rooms:names(l2)});
+  const wid=await ev(pg,()=>window.__osp.S().objs.find(x=>x.t==='wall'&&!x.closed).id);await ev(pg,id=>window.__osp.setSel([id]),wid);await pg.keyboard.press('Delete');await pg.waitForTimeout(200);const l3=await st();
+  add(R,'s-room-link-merge','erasing the dividing wall leaves one room that follows its closed wall again (its inner face, 13.9 by 7.9 m), in one Undo step',
+    l3.rooms.length===1&&l3.rooms[0].id==='lR'&&l3.rooms[0].link==='lW'&&l3.rooms[0].pts==='[[50,50],[13950,50],[13950,7950],[50,7950]]'&&l3.past===l2.past+1&&!/"sg/.test(l3.json),{rooms:names(l3),pts:l3.rooms[0]&&l3.rooms[0].pts,steps:l3.past-l2.past});
+  /* 4. furniture a template put in a room that merges away belongs to the room that is left */
+  await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'mBig',t:'room',name:'Workshop',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],gid:null},{id:'mW',t:'wall',pts:[[8000,0],[8000,8000]],th:100,closed:false,gid:null}],false)});await pg.waitForTimeout(200);
+  const sm=await ev(pg,()=>{const o=window.__osp,S=o.S();const r=S.objs.find(x=>x.t==='room'&&x.id!=='mBig');if(!r)return null;o.checkpoint();r.name='Store';S.objs.push({id:'mDesk',t:'item',name:'Desk',x:10000,y:4000,w:1000,d:600,r:0,shape:'rect',cat:'Custom',code:'',label:'',h:750,tp:r.id,gid:null});o.render();o.setSel(['mW']);return r.id});
+  await pg.keyboard.press('Delete');await pg.waitForTimeout(300);const m1=await st();const tp=await ev(pg,()=>window.__osp.byId('mDesk').tp);
+  add(R,'s-room-merge-furniture','when rooms merge, furniture that belonged to the room that went belongs to the room that is left, and a named room that went is mentioned',!!sm&&m1.rooms.length===1&&m1.rooms[0].id==='mBig'&&tp==='mBig'&&/Store is now part of Workshop/.test(m1.toast),{rooms:names(m1),tp,toast:m1.toast});
+  /* 5. a new room only ever causes its own split: the parts of a split it is drawn in, over or beside stay as they are, and still merge when their wall goes */
+  await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'kOff',t:'room',name:'Office',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],gid:null},{id:'kW',t:'wall',pts:[[8000,0],[8000,8000]],th:100,closed:false,gid:null}],false);o.fit()});await pg.waitForTimeout(250);
+  const grp=()=>ev(pg,()=>{const o=window.__osp,S=o.S();const big=o.byId('kOff'),g=big&&big.sg;return{g:g||'',parts:JSON.stringify(S.objs.filter(x=>x.t==='room'&&g&&x.sg===g).map(r=>[r.id,r.name,r.pts,r.sgP||0])),n:S.objs.filter(x=>x.t==='room').length,past:o.past(),json:JSON.stringify(S.objs),last:(o.SU().last||{}).kind||''}});
+  const k0=await grp();const small=await ev(pg,()=>window.__osp.S().objs.find(x=>x.t==='room'&&x.id!=='kOff').id);
+  await ev(pg,()=>window.__osp.addObjs([{id:'kIn',t:'room',name:'Booth',pts:[[9000,1000],[11000,1000],[11000,3000],[9000,3000]],gid:null}],false));await pg.waitForTimeout(250);const k1=await grp();
+  add(R,'s-room-new-inside-part','a new room drawn wholly inside one part of a split changes nothing else: both parts keep their group and outline, the new room is whole, one Undo step',
+    !!k0.g&&JSON.parse(k0.parts).length===2&&k1.g===k0.g&&k1.parts===k0.parts&&k1.n===k0.n+1&&k1.past===k0.past+1&&await ev(pg,()=>{const r=window.__osp.byId('kIn');return !!r&&!r.sg&&r.pts.length===4}),{before:k0.parts,after:k1.parts,rooms:k1.n,steps:k1.past-k0.past});
+  await ev(pg,id=>{const o=window.__osp;o.setTool('su-offset');o.suOffStart(id);o.suOffPreview(-500);o.suOffCommit()},small);const k2=await grp();await pg.waitForTimeout(400);const k2b=await grp();await ev(pg,()=>window.__osp.setTool('select'));
+  const offR=await ev(pg,()=>{const r=window.__osp.S().objs.find(x=>x.t==='room'&&/\(offset\)/.test(x.name));return r?{sg:r.sg||'',sgP:!!r.sgP}:null});
+  add(R,'s-room-offset-part','Offset on a part of a split adds its own room and nothing more: the plan is not changed again after the tool has finished (its last action stays valid), and the parts keep their group',
+    k2.last==='off'&&k2b.last==='off'&&k2b.json===k2.json&&k2.g===k0.g&&k2.parts===k0.parts&&k2.n===k1.n+1&&k2.past===k1.past+1&&!!offR&&!offR.sg&&!offR.sgP,{last:[k2.last,k2b.last],settled:k2b.json===k2.json,parts:k2.parts===k0.parts,rooms:k2.n,offR,steps:k2.past-k1.past});
+  await ev(pg,()=>window.__osp.addObjs([{id:'kOver',t:'room',name:'Meeting',pts:[[6000,5000],[10000,5000],[10000,7000],[6000,7000]],gid:null},{id:'kSide',t:'room',name:'Lobby',pts:[[12000,0],[16000,0],[16000,8000],[12000,8000]],gid:null}],false));await pg.waitForTimeout(250);const k3=await grp();
+  const over=await ev(pg,()=>{const o=window.__osp,S=o.S(),m=o.byId('kOver');return{parts:m&&m.sg?S.objs.filter(x=>x.t==='room'&&x.sg===m.sg).map(r=>Math.abs(o.polyArea(r.pts))/1e6).sort():[],side:!o.byId('kSide').sg&&o.byId('kSide').pts.length===4}});
+  add(R,'s-room-new-over-parts','a new room drawn over two parts of a split is itself split by the wall between them (4 + 4 m²), a new room beside the split is left whole, and the split\'s own parts stay as they were',
+    k3.g===k0.g&&k3.parts===k0.parts&&over.parts.length===2&&over.parts[0]===4&&over.parts[1]===4&&over.side&&k3.past===k2.past+1,{parts:k3.parts===k0.parts,over,steps:k3.past-k2.past});
+  await ev(pg,id=>window.__osp.setSel([id]),small);await pg.keyboard.press('Control+c');await pg.waitForTimeout(100);await pg.keyboard.press('Control+v');await pg.waitForTimeout(300);const k4=await grp();
+  const cp=await ev(pg,g=>{const o=window.__osp;const l=o.sel().map(o.byId).filter(r=>r&&r.t==='room');return{n:l.length,own:l.every(r=>r.sg!==g)}},k0.g);
+  add(R,'s-room-paste-part','a pasted copy of one part of a split is a room of its own: the split keeps its two parts',k4.g===k0.g&&k4.parts===k0.parts&&cp.n===1&&cp.own&&k4.n===k3.n+1,{parts:k4.parts===k0.parts,cp,rooms:k4.n});
+  await ev(pg,()=>window.__osp.setSel(['kW']));await pg.keyboard.press('Delete');await pg.waitForTimeout(300);
+  const k5=await ev(pg,()=>{const o=window.__osp,r=o.byId('kOff');return{pts:JSON.stringify(r.pts),sg:r.sg||'',name:r.name,booth:!!o.byId('kIn'),n:o.S().objs.filter(x=>x.t==='room').length}});
+  add(R,'s-room-merge-after-new','after all that, erasing the dividing wall still merges the two parts back into the one office with its first outline; the rooms drawn inside it are still there',
+    k5.pts==='[[0,0],[12000,0],[12000,8000],[0,8000]]'&&!k5.sg&&k5.name==='Office'&&k5.booth&&k5.n===k4.n-2,{office:k5,roomsBefore:k4.n});
+  add(R,'s-room-gaps-errors','no script errors while opening, drawing and merging these rooms',pg.errs.length===0,{errs:pg.errs.slice(0,3)});
+  }finally{await pg.ctx.close()}
+  return R}
 /* the tutorial's Do it for me finishes every step, also one that was tried and left half done (Jeff, 1 Dec 2026: it did nothing once a step had been attempted) */
 export async function tutAutoAlways(b){const R=[];const ctx=await b.newContext({viewport:{width:1400,height:900}});const stuck=[];let forced=[],errs=[],err=null;
   try{const p=await ctx.newPage();p.on('dialog',d=>d.accept().catch(()=>{}));p.on('pageerror',e=>errs.push(e.message));await p.goto(devFile(),{waitUntil:'load'});await p.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await p.waitForTimeout(400);
@@ -1193,7 +1265,7 @@ export async function tutAutoAlways(b){const R=[];const ctx=await b.newContext({
         await ev(p,()=>window.__osp.tutAuto());let moved=false;for(let j=0;j<60;j++){await p.waitForTimeout(150);if(await ev(p,i=>window.__osp.TUT().i>i||/done/.test((document.querySelector('#tut h4')||{}).textContent||''),i0[1])){moved=true;break}}
         if(!moved){stuck.push((c+1)+'.'+(i+1)+' '+h);break}}}
     forced=await ev(p,()=>window.__osp.TUT().forced||[])}catch(e){err=String(e).slice(0,200)}finally{await ctx.close()}
-  add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=4,{stuck,forced,errs:errs.slice(0,3),err});return R}
+  add(R,'s-tut-auto','Tutorial, every step of every chapter: after a half attempt (the step\'s control pressed, one click on the plan), Do it for me moves on to the next step; no page errors; at most a few steps needed moving on without their own check being met',!err&&!stuck.length&&!errs.length&&forced.length<=1,{stuck,forced,errs:errs.slice(0,3),err});return R}
 /* owner's desktop pass over the tutorial (5.0.0): trunking lives in the Library, a column grid puts a column on every crossing on the outline,
    a campus of two buildings shows in 3D and survives a building's tab closing, and Layers has Security zones where it can be seen */
 export async function ownerFixes(b){const R=[];let pg=await openApp(b);
@@ -1269,4 +1341,4 @@ export async function ownerFixes(b){const R=[];let pg=await openApp(b);
     add(R,'s-trunk-library-phone','phone: the Draw sheet has no Trunk tile; the Library\'s Trunking row starts the tool, closes the sheet and the bar says Trunking',!tiles.includes('trunk')&&tiles.includes('room')&&r.tool==='trunk'&&!r.lib&&r.label==='Trunking'&&r.esc&&pg.errs.length===0,{tiles,r,errs:pg.errs.slice(0,3)});
   }finally{await pg.ctx.close()}
   return R}
-export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await ipadTutorial(b));R.push(...await ownerFixes(b));return R}
+export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await roomGaps(b));R.push(...await ipadTutorial(b));R.push(...await ownerFixes(b));return R}
