@@ -226,6 +226,11 @@ function migratePlan(raw,asIs){
   const out=Object.assign({},p,{v:Math.max(fileV,PLAN_V),name:String(p.name||'Untitled plan').slice(0,NAME_MAX),objs,underlay:u,locked:!!p.locked});
   /* parts that must be lists or text: anything else is dropped, with a note */
   {const dropped=[];if(out.guides!=null){if(!Array.isArray(out.guides)){delete out.guides;dropped.push('guides')}else out.guides=out.guides.filter(g=>g&&Array.isArray(g.a)&&Array.isArray(g.b)&&[g.a[0],g.a[1],g.b[0],g.b[1]].every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1e7)).map(g=>({a:[g.a[0],g.a[1]],b:[g.b[0],g.b[1]]}))}if(out.comps!=null){if(typeof out.comps!=='object'||Array.isArray(out.comps)){delete out.comps;dropped.push('comps')}else{const c2={};Object.keys(out.comps).slice(0,2000).forEach(k=>{const c=out.comps[k];if(c&&typeof c==='object'&&Array.isArray(c.objs))c2[k]={name:String(c.name||'Component').slice(0,60),objs:c.objs.filter(x=>x&&typeof x==='object'&&typeof x.t==='string').slice(0,5000)}});if(Object.keys(c2).length)out.comps=c2;else delete out.comps}}if(out.scenes!=null){if(!Array.isArray(out.scenes)){delete out.scenes;dropped.push('scenes')}else out.scenes=out.scenes.filter(c=>c&&typeof c==='object'&&c.v&&[c.v.x,c.v.y,c.v.k].every(v=>typeof v==='number'&&isFinite(v))).slice(0,100).map(c=>{const n={name:String(c.name||'Scene').slice(0,60),v:{x:c.v.x,y:c.v.y,k:c.v.k},d3:!!c.d3};if(c.cam&&Array.isArray(c.cam.p)&&Array.isArray(c.cam.t)&&c.cam.p.concat(c.cam.t).every(v=>typeof v==='number'&&isFinite(v)))n.cam={p:c.cam.p.slice(0,3),t:c.cam.t.slice(0,3),fov:+c.cam.fov||50};if(c.par)n.par=true;if(c.xray)n.xray=true;if(Array.isArray(c.hidden))n.hidden=c.hidden.filter(x=>typeof x==='string').slice(0,20000);return n})}['pins','snaps','revs'].forEach(k=>{if(out[k]!=null&&!Array.isArray(out[k])){delete out[k];dropped.push(k)}else if(Array.isArray(out[k]))out[k]=out[k].filter(x=>x&&typeof x==='object')});if(out.notes!=null&&typeof out.notes!=='string'){delete out.notes;dropped.push('notes')}
+    /* plan-level parts of the wrong shape break later code (a null campus link stopped every rename and with it the autosave): cleaned or left out here */
+    if(out.site!=null){if(typeof out.site!=='object'||Array.isArray(out.site)){delete out.site;dropped.push('site')}else out.site={x:num(out.site.x,0),y:num(out.site.y,0),r:num(out.site.r,0),links:(Array.isArray(out.site.links)?out.site.links:[]).filter(k=>k&&typeof k==='object'&&typeof k.to==='string')}}
+    ['brief','prog','cost','fire','style','section'].forEach(k=>{if(out[k]!=null&&(typeof out[k]!=='object'||Array.isArray(out[k]))){delete out[k];dropped.push(k)}});
+    if(out.brief&&!Array.isArray(out.brief.rooms)){delete out.brief;dropped.push('brief')}
+    if(Array.isArray(out.pins))out.pins.forEach(p=>{if(!p||typeof p!=='object')return;p.x=num(p.x,0);p.y=num(p.y,0);if(p.replies!=null&&!Array.isArray(p.replies))delete p.replies});
     const known=new Set(PLAN_KEYS);Object.keys(out).forEach(k=>{if(!known.has(k)&&out[k]&&typeof out[k]==='object'&&tooDeep(out[k],12)){delete out[k];dropped.push(k)}});
     if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
@@ -247,7 +252,7 @@ function migratePlan(raw,asIs){
    it is split back into the building whenever the plan is saved, autosaved or another floor is opened. */
 const BLD_DEF={ceiling:2800,void:900,slab:250,slabB1:400,roofSlab:300,parapet:1000};
 const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o));
-function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null)plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
+function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null||(typeof BLD_DEF[k]==='number'&&!(num(plan.bld[k],-1)>=0)))plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
   const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
 /* which floors a core runs through: from / to are level ids, empty = lowest / highest */
 function coreRange(b,c){const L=b.levels;let lo=c.from?L.findIndex(l=>l.id===c.from):0,hi=c.to?L.findIndex(l=>l.id===c.to):L.length-1;if(lo<0)lo=0;if(hi<0)hi=L.length-1;if(hi<lo)[lo,hi]=[hi,lo];return[lo,hi]}
@@ -1256,10 +1261,10 @@ function pdfLib(){
   if(!lib.GlobalWorkerOptions.workerSrc){if(VEND.pdfWorker)lib.GlobalWorkerOptions.workerSrc=VEND.pdfWorker;else{const src=$('#pdfjs-worker-src').textContent;lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))}}
   return lib;
 }
-async function loadUnderFile(file){
+async function loadUnderFile(file){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
   try{
     if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name)){
-      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();pdfDoc=await pdfLib().getDocument({data:buf}).promise;pdfName=file.name;
+      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
       await renderPdfPage(1);
     }else if(/^image\/(png|jpe?g|pjpeg|gif|bmp|webp|svg\+xml)$/i.test(file.type)||/\.(png|jpe?g|jfif|jpe|gif|bmp|webp|svg)$/i.test(file.name||'')){
       toast('Reading image…');
@@ -1269,7 +1274,7 @@ async function loadUnderFile(file){
       if(!w||!h)throw new Error('the image has no size');
       /* very large scans: keep up to 8000 px on the long side so the plan file stays a sensible size */
       if(Math.max(w,h)>8000){const f=8000/Math.max(w,h);const cv=document.createElement('canvas');cv.width=Math.round(w*f);cv.height=Math.round(h*f);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);src=cv.toDataURL('image/jpeg',0.9);w=cv.width;h=cv.height}
-      pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0);
+      if(!back())return;pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0);
     }else if(/\.(heic|heif|tiff?|dwg|dxf)$/i.test(file.name||''))toast('That format cannot be read here. Save or export it as PDF, PNG or JPEG first.');
     else toast('Pick a PDF, PNG or JPEG file.');
   }catch(e){console.error(e);toast('Could not read that file: '+(e.message||e))}
@@ -3135,13 +3140,13 @@ async function openPlan(){
   if(window.showOpenFilePicker){try{const[h]=await window.showOpenFilePicker({types:[{description:'Plan file',accept:{'application/json':['.json']}}]});const f=await h.getFile();openPlanText(await f.text(),h,f.name);return}catch(e){if(e&&e.name==='AbortError')return}}
   $('#f-plan').click();
 }
-$('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)openPlanText(await f.text(),null,f.name)});
+$('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f){try{openPlanText(await f.text(),null,f.name)}catch(x){toast('Could not read that file: '+(x&&x.message||x))}}});
 function openPlanText(text,handle,name){
   try{let o;try{o=JSON.parse(text)}catch(e){throw new Error('The file is not valid JSON. It may be damaged or not a plan file.')}
     if(tooDeep(o,60))throw new Error('It is nested far deeper than any plan and looks damaged.');
     if(o&&o.campus&&Array.isArray(o.plans)){CAMP.adding=false;campusOpenText(o,name||'the campus file');campusUI();return}
     const m=migratePlan(o);
-    leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
+    leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
     pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();
     dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */autosave();setStatus();
@@ -3166,7 +3171,7 @@ function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!con
   /* in place: same tab, same plan id, one undo step back to what was there */
   let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return}
   const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
-  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null}));
+  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,roof:false}));
   sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+' · Undo brings the previous layout back')}
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
 function floorObjsOf(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
@@ -4371,7 +4376,7 @@ function tutSave(ch,i){P.tut=P.tut||{done:{}};P.tut.done=P.tut.done||{};P.tut.la
 function tutStart(ch,at){closePops();if(WALK.on)walkStop(true);
   /* its own tab: the tutorial tab if it is still open (also after a reload: its plan id is kept with where the tutorial was left), else a new one */
   if(!TUT.pid&&P.tut&&P.tut.last&&P.tut.last.pid)TUT.pid=P.tut.last.pid;
-  const t=TUT.pid&&tabs.find(x=>(x===curTab?S:x.S).pid===TUT.pid);if(t){if(t!==curTab)applyTab(t)}else{newTab(Object.assign(blankPlan(),{name:'Tutorial: small office'}));TUT.pid=S.pid}
+  const t=TUT.pid&&tabs.find(x=>(x===curTab?S:x.S).pid===TUT.pid);if(t){if(t!==curTab)switchTab(t)}else{newTab(Object.assign(blankPlan(),{name:'Tutorial: small office'}));TUT.pid=S.pid}
   /* both drawers shut to give the plan room; the steps that need one open it */if(!TUT.on)TUT.pre={lib:!!P.lib,insp:!!P.insp};if(P.lib||P.insp){P.lib=false;P.insp=false;savePrefs();applyDrawers()}
   TUT.on=true;TUT.ch=ch;TUT.wait=false;tutEnsure(ch);tutCard();if(!TUT.timer)TUT.timer=setInterval(tutTick,300);
   at=Math.max(0,Math.min(at|0,TUT_CH[ch].steps.length-1));
@@ -5293,7 +5298,7 @@ function campusOpen(){closePops();try{campusAutoPlace()}catch(e){}$('#campus-mod
 /* one file for the whole site: every open plan, each complete */
 function campusFile(){captureTab();const plans=tabs.map(t=>withPlan(t,()=>JSON.parse(planJSON())));return JSON.stringify({app:'layout-planner',campus:1,appVersion:APP_VERSION,saved:new Date().toISOString(),plans})}
 /* links name their target building; when the open plan is renamed, links in the other open plans follow, unless another building still has the old name */
-function campusRenamed(a,b){if(tabs.some(t=>t!==curTab&&(t.S&&t.S.name)===a))return;tabs.forEach(t=>{if(t===curTab)return;const st=t.S&&t.S.site;if(st&&Array.isArray(st.links))st.links.forEach(k=>{if(k.to===a)k.to=b})});}
+function campusRenamed(a,b){if(tabs.some(t=>t!==curTab&&(t.S&&t.S.name)===a))return;tabs.forEach(t=>{if(t===curTab)return;const st=t.S&&t.S.site;if(st&&Array.isArray(st.links))st.links.forEach(k=>{if(k&&k.to===a)k.to=b})});}
 function campusOpenText(o,name){const list=(o.plans||[]).filter(x=>x&&typeof x==='object');if(!list.length)throw new Error('The campus file has no plans in it');{const open=new Set(tabs.map(t=>t===curTab?S.name:(t.S&&t.S.name))),dup=list.filter(pl=>open.has(pl.name)).map(pl=>pl.name);if(dup.length&&!confirm(`${dup.length===1?'A building':dup.length+' buildings'} in this campus file ${dup.length===1?'is':'are'} already open (${dup.slice(0,4).join(', ')}${dup.length>4?'…':''}).\n\nOpen the file anyway? The buildings will be added again as separate tabs.`))return}list.forEach((pl,i)=>openPlanText(JSON.stringify(pl),null,(pl.name||'Building '+(i+1))+'.json'));toast(`Opened ${list.length} buildings from ${name}`)}
 if($('#campus-modal')){
   $('#campus-modal').addEventListener('click',e=>{const b=e.target.closest('[data-cg]');if(!b)return;const a=b.dataset.cg,R=campusRows(),r=R[+b.dataset.ci];
@@ -5639,8 +5644,8 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
       case 'go_floor':{if(/^roof$/i.test(c.floor||'')){switchFloor('roof');log.push('on the roof');break}if(roofMode)switchFloor(S.bld.active);const l=aiLevelByName(c.floor);if(!l)throw new Error('no floor '+c.floor);switchFloor(l.id,true);log.push('on '+c.floor);break}
       case 'floor':{const l=aiLevelByName(c.floor);if(!l)throw new Error('no floor '+c.floor);syncFloorOut(S);const b=S.bld,idx=b.levels.indexOf(l);
         if(c.floor_to_floor!=null){const n=aiNum(c.floor_to_floor,0),v=lvVal(b,l,'void'),sl=slabAbove(b,idx);l.ceiling=Math.max(1000,Math.min(30000,Math.round(n-v-sl)))}
-        if(c.unique===true&&!l.unique){const base=clone(b.typical||[]);l.unique=true;l.base=base;l.names={}}if(l.id===b.active)syncFloorIn(S);log.push('floor '+c.floor);break}
-      case 'copy_fitout':{syncFloorOut(S);const f=aiLevelByName(c.from);if(!f)throw new Error('no floor '+c.from);(Array.isArray(c.to)?c.to:[c.to]).forEach(t=>{const d2=aiLevelByName(t);if(!d2||d2===f)return;const gm={};d2.fit=clone(f.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d2.names=Object.assign({},f.names||{})});syncFloorIn(S);log.push('fit-out copied');break}
+        if(c.unique===true&&!l.unique){const base=clone(b.typical||[]);l.unique=true;l.base=base;l.names={}}if(l.id===b.active&&!roofMode)syncFloorIn(S);log.push('floor '+c.floor);break}
+      case 'copy_fitout':{syncFloorOut(S);const f=aiLevelByName(c.from);if(!f)throw new Error('no floor '+c.from);(Array.isArray(c.to)?c.to:[c.to]).forEach(t=>{const d2=aiLevelByName(t);if(!d2||d2===f)return;const gm={};d2.fit=clone(f.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d2.names=Object.assign({},f.names||{})});if(!roofMode)syncFloorIn(S);log.push('fit-out copied');break}
       case 'room':{let pts=aiPts(c.pts);if(pts.length<3){const x=aiNum(c.x,NaN),y=aiNum(c.y,NaN),w=aiNum(c.w??c.width,NaN),h=aiNum(c.h??c.height??c.d,NaN);if(![x,y,w,h].every(isFinite)||w<300||h<300)throw new Error('room needs x, y, w, h (mm) or pts');if(w>1e6||h>1e6)throw new Error('room is over 1 km across: sizes are in mm');pts=rectP(Math.round(x),Math.round(y),Math.round(x+w),Math.round(y+h))}
         const o=put({id:uid(),t:'room',name:String(c.name||'Room').slice(0,60),pts,gid:null});if(c.walls===false)o.nowall=true;if(c.zone&&ZONE_BY[c.zone])o.zone=c.zone;log.push('room '+o.name);break}
       case 'wall':{const pts=aiPts(c.pts);if(pts.length<2)throw new Error('wall needs 2+ points');const w=put({id:uid(),t:'wall',pts,closed:!!(c.closed&&pts.length>=3),th:Math.max(50,aiNum(c.thickness,newWallTh())),gid:null});if(c.curved&&pts.length>=3)w.curve=true;if(c.height!=null&&aiNum(c.height,0)>0)w.h=aiNum(c.height);log.push('wall');break}
@@ -5717,8 +5722,9 @@ async function aiChat(messages,onTok,schema){const c=aiCfg();if(!aiModel(c))thro
 function aiHome(){const t=AI.tab;if(!t||t===curTab)return Promise.resolve();if(!tabs.includes(t))return Promise.reject(new Error(AI_CLOSED));const nm=(t.S&&t.S.name)||'that plan';toast(`The AI has answered. Go back to “${nm}” to see it.`);aiState(`Answer ready. Go back to “${nm}” to see it.`);
   return new Promise((res,rej)=>{AI.wait={tab:t,res,rej};if(AI.ctrl)AI.ctrl.signal.addEventListener('abort',()=>{if(AI.wait&&AI.wait.tab===t)AI.wait=null;rej(new DOMException('Stopped','AbortError'))},{once:true})})}
 /* stopped or failed part-way: put the plan back as it was, on the plan the request came from */
+function aiRoofBack(pre){roofMode=!!pre.roof;roofRefObjs=[];if(roofMode){S.objs=clone(S.bld.roofFit||[]);try{roofRefObjs=bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room')}catch(e){}}}
 function aiRestore(pre){const t=AI.tab||curTab;if(t!==curTab){if(tabs.includes(t)){t.S=pre.S;t.past=pre.past;t.future=pre.future;saveTabData(t,t.S)}return}
-  if(cmp&&cmp.snapId==null)cmp=null;AI.pending=null;S=pre.S;curTab.S=S;past=pre.past;future=pre.future;pastBytes=pre.bytes;clashDirty=true;try{syncUnder()}catch(x){}try{aiBar()}catch(x){}$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D()}
+  if(cmp&&cmp.snapId==null)cmp=null;AI.pending=null;S=pre.S;curTab.S=S;aiRoofBack(pre);past=pre.past;future=pre.future;pastBytes=pre.bytes;clashDirty=true;try{syncUnder()}catch(x){}try{aiBar()}catch(x){}$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D()}
 async function aiChatOllama(c,messages,onTok,schema){
   const body={model:c.model,messages,stream:true,format:schema||AI_SCHEMA,options:{num_ctx:c.ctx,temperature:0.2}};if(c.think===false)body.think=false;
   let r=await fetch(c.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AI.ctrl.signal});
@@ -5755,7 +5761,7 @@ function aiParse(t){let s=String(t||'').trim();
   let j=tryP(s.slice(a));if(!j&&/[“”]/.test(s))j=tryP(s.slice(a).replace(/[“”]/g,'"'));if(j)return fin(j);
   {const e=perr||new Error('cut off');/* cut off or slightly broken: keep everything up to the last complete command */let body=s.slice(a),ok=null;for(let i=0,cut=body.length;i<400&&cut>0;i++){cut=body.lastIndexOf('}',cut-1);if(cut<0)break;const head=body.slice(0,cut+1);for(const tail of [']}','}',']}}','']){try{ok=JSON.parse(head+tail);break}catch(x){}}if(ok)break}if(!ok||typeof ok!=='object')throw new Error('The model’s answer was not valid JSON and could not be repaired ('+String(e.message).slice(0,80)+')');j=ok;j.cut=true}return fin(j)}
 /* ---- preview: changes are applied, highlighted against the plan before them, and wait for Accept or Undo ---- */
-function aiPre(){if(AI.pending)aiAccept();syncFloorOut(S);const base=aiIssues().keys;return{base,S:clone(S),past:past.slice(),future:future.slice(),bytes:pastBytes,str:snapState(),data:snapData()}}
+function aiPre(){if(AI.pending)aiAccept();syncFloorOut(S);const base=aiIssues().keys;const s0=clone(S);if(roofMode)syncFloorIn(s0);return{base,roof:roofMode,S:s0,past:past.slice(),future:future.slice(),bytes:pastBytes,str:snapState(),data:snapData()}}
 function aiShow(pre,reply,log,err,prompt,issues,rounds){if(!log.length){aiAddMsg('ai',reply||'No changes.',err);return}
   AI.pending={pre,n:log.length,prompt,issues:issues||[]};sel.clear();renderFloorUI();cmpWith(pre.data,'before AI',null);fit();renderInspector();if(is3D)build3D();
   const chk=issues==null?'':issues.length?`\n\nChecked ${rounds?`and corrected ${rounds} time${rounds>1?'s':''}`:'once'}. ${issues.length} problem${issues.length>1?'s':''} left:\n• ${issues.slice(0,6).join('\n• ')}${issues.length>6?`\n• and ${issues.length-6} more`:''}`:`\n\nChecked${rounds?` and corrected ${rounds} time${rounds>1?'s':''}`:''}: no clashes, nothing outside its room, doors on walls.`;
@@ -5789,7 +5795,7 @@ function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames
 const AI_ROUNDS=3;
 function aiFixMsg(issues,errs,info){info=info||[];if(!issues.length)return`StoreyBook ran your commands.${errs.length?`\nCommands that failed and were skipped:\n- ${errs.slice(0,10).join('\n- ')}`:''}\nResults of your checks:\n- ${info.join('\n- ')}\n\nThe plan as it now stands:\n${JSON.stringify(aiPlanSummary())}\n\nIf the results call for changes, return the commands. If not, return an empty commands list and put the answer for the user in reply.`;return`StoreyBook ran your commands and checked the result.${info.length?`\nResults of your checks:\n- ${info.join('\n- ')}`:''}${errs.length?`\nCommands that failed and were skipped:\n- ${errs.slice(0,10).join('\n- ')}`:''}\nProblems found:\n- ${issues.join('\n- ')}\n\nThe plan as it now stands:\n${JSON.stringify(aiPlanSummary())}\n\nReturn only the commands that fix these problems (move, delete, set, place, room, door...). Do not rebuild what is already right. Use the ids given.`}
 function aiAccept(){const p=AI.pending;if(!p)return;AI.pending=null;past=p.pre.past.concat([p.pre.str]);future=[];pastBytes=p.pre.bytes+p.pre.str.length;markDirty();if(cmp&&cmp.snapId==null)cmpClear();aiBar();autosave();toast('AI changes kept. Undo still takes them back.')}
-function aiReject(){const p=AI.pending;if(!p)return;AI.pending=null;if(cmp&&cmp.snapId==null)cmpClear();/* keep what the AI made as the Redo step, so undoing a preview is not a one-way door */let after=null;try{after=snapState()}catch(e){}S=p.pre.S;curTab.S=S;past=p.pre.past;future=after?[after.slice(0,-1)+',"ai":1}']:p.pre.future;pastBytes=p.pre.bytes;sel.clear();clashDirty=true;$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D();aiBar();toast(after?'AI changes undone. Redo brings them back.':'AI changes undone')}
+function aiReject(){const p=AI.pending;if(!p)return;AI.pending=null;if(cmp&&cmp.snapId==null)cmpClear();/* keep what the AI made as the Redo step, so undoing a preview is not a one-way door */let after=null;try{after=snapState()}catch(e){}S=p.pre.S;curTab.S=S;aiRoofBack(p.pre);past=p.pre.past;future=after?[after.slice(0,-1)+',"ai":1}']:p.pre.future;pastBytes=p.pre.bytes;sel.clear();clashDirty=true;$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D();aiBar();toast(after?'AI changes undone. Redo brings them back.':'AI changes undone')}
 function aiBar(){try{aiBriefUI()}catch(e){}const b=$('#ai-bar');if(!b)return;const p=AI.pending;b.hidden=!p;if(p)b.innerHTML=`<b>AI preview</b><span>${p.n} change${p.n>1?'s':''} · highlighted against the plan before</span>${p.issues&&p.issues.length?`<span class="ai-warn">${p.issues.length} problem${p.issues.length>1?'s':''} left</span>${aiIsP()?'<button type="button" class="btn sm" data-ai="pfix">Copy fix prompt</button>':''}`:''}<button type="button" class="btn sm primary" data-ai="accept">Accept</button><button type="button" class="btn sm" data-ai="reject">Undo</button>`}
 function aiAddMsg(who,text,err,log){AI.log.push({who,text,err:err||[],log:log||[],at:Date.now()});aiRenderLog();/* copy and paste keeps the chat under the three boxes: bring a new reply into view */if(who==='ai'&&aiIsP()){const el=$('#ai-log');if(el&&el.lastElementChild)try{el.lastElementChild.scrollIntoView({block:'nearest'})}catch(e){}}}
 function aiRenderLog(){const el=$('#ai-log');if(!el)return;/* copy and paste has its own three numbered boxes, so no intro text there */if(!AI.log.length&&aiIsP()){el.innerHTML='';return}if(!AI.log.length){el.innerHTML=`<div class="ai-empty"><b>Describe what to build or change.</b><span>For example: “A 4-storey office block 30 m by 18 m on a 8.4 m grid, with a lift and stair core, open-plan desks for 60 on each floor, two meeting rooms and a pantry. Make L1 a lobby.”</span><span class="muted">${aiIsP()?'Copy and paste mode: works with any AI chat you can paste into.':aiIsC()?'Using Claude through the Anthropic API: your request and this plan are sent over the internet.':'The model runs on your own machine through Ollama.'} Its changes show as a preview you accept or undo.</span></div>`;return}
@@ -6453,12 +6459,12 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   else if(a==='nocopy'){copyFrom=null;renderBldPanel()}
   else if(a==='docopy'){const ids=[...$('#p-bld').querySelectorAll('[data-ct]:checked')].map(x=>x.dataset.ct);if(!ids.length)return toast('Tick at least one floor');
     ids.forEach(id=>{const d=b.levels.find(x=>x.id===id);if(!d)return;const gm={};d.fit=clone(l.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d.names=Object.assign({},l.names||{})});
-    copyFrom=null;if(ids.includes(b.active))syncFloorIn(S);clashDirty=true;render();bldChanged();toast(`Fit-out copied from ${nm[l.id]} to ${ids.map(i=>nm[i]).join(', ')}`)}
+    copyFrom=null;if(ids.includes(b.active)&&!roofMode)syncFloorIn(S);clashDirty=true;render();bldChanged();toast(`Fit-out copied from ${nm[l.id]} to ${ids.map(i=>nm[i]).join(', ')}`)}
   else if(a==='uniq'){if(!l.unique){const base=clone(b.typical||[]);base.forEach(o=>{if(o.t==='room'&&l.names&&l.names[o.id]!=null)o.name=l.names[o.id]});l.unique=true;l.base=base;l.names={};toast(`${nm[l.id]} now has its own walls, doors and rooms`)}
     else{if(!confirm(`${nm[l.id]}'s own walls, doors and rooms will be replaced by the typical layout. Continue?`))return;l.unique=false;delete l.base;l.names={};toast(`${nm[l.id]} uses the typical layout again`)}
-    if(l.id===b.active){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
+    if(l.id===b.active&&!roofMode){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
   else if(a==='del'){const hasFit=(l.fit||[]).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
-    const i=b.levels.indexOf(l);if(l.id===b.active){const nb=b.levels[i+1]||b.levels[i-1];b.active=nb.id;syncFloorIn(S);/* history kept: the checkpoint above brings the deleted floor back */sel.clear();clashDirty=true;render();renderInspector()}
+    const i=b.levels.indexOf(l);if(l.id===b.active){const nb=b.levels[i+1]||b.levels[i-1];b.active=nb.id;if(!roofMode)syncFloorIn(S);/* history kept: the checkpoint above brings the deleted floor back */sel.clear();clashDirty=true;render();renderInspector()}
     b.levels.splice(i,1);bldChanged();toast(`${nm[l.id]} deleted`)}});
 $('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';p.hidden=false}});
 $('#pop-floor').addEventListener('click',e=>{const t=e.target.closest('[data-fl]');if(!t)return;$('#pop-floor').hidden=true;if(t.dataset.fl==='__manage'){showTab('bld');return}switchFloor(t.dataset.fl)});
@@ -6477,7 +6483,7 @@ const PLANS=(()=>{
         if(have&&(have.updated||0)>=(r.updated||0))continue;await new Promise((res,rej)=>{const t=db.transaction('plans','readwrite');t.objectStore('plans').put(r);t.oncomplete=res;t.onerror=()=>rej(t.error)});OSP_MOVED.plans++}}}finally{old.close()}}
     store.set('osk-from-osp-plans',JSON.stringify(done));store.set('osk-from-osp-idb',new Date().toISOString())};
   const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('plans',mode),st=t.objectStore('plans');let out;try{out=fn(st)}catch(e){rej(e);return}t.oncomplete=()=>res(out&&typeof IDBRequest!=='undefined'&&out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
-  let putT=null,pending=null;
+  let putT=null,pending=new Map();
   /* a small picture of the plan: room fills, walls and item footprints, scaled into 160 x 100 */
   const thumb=p=>{try{const pts=[];p.objs.forEach(o=>{if((o.t==='room'||o.t==='wall')&&o.pts)o.pts.forEach(q=>pts.push(q));else if(o.t==='item'&&o.x!=null)pts.push([o.x-o.w/2,o.y-o.d/2],[o.x+o.w/2,o.y+o.d/2])});if(pts.length<2)return '';
       let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;pts.forEach(([x,y])=>{if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y});const W=160,H=100,k=Math.min((W-8)/Math.max(1,x1-x0),(H-8)/Math.max(1,y1-y0));
@@ -6490,13 +6496,13 @@ const PLANS=(()=>{
   return {
     ok:()=>'indexedDB' in window,
     /* debounced: the last plan wins; the whole plan goes in as JSON text so snapshots, notes and the underlay travel with it */
-    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending=plan;clearTimeout(putT);putT=setTimeout(()=>{const p=pending;pending=null;try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
-      tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))},1500)},
+    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
+      tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))})},1500)},
     async list(){if(!PLANS.ok())return[];const all=await tx('readonly',st=>st.getAll());return (all||[]).map(r=>{const{data,...m}=r;return m}).sort((a,b)=>b.updated-a.updated)},
     async get(pid){return tx('readonly',st=>st.get(pid))},
-    async del(pid){if(pending&&pending.pid===pid){clearTimeout(putT);pending=null}return tx('readwrite',st=>st.delete(pid))},
+    async del(pid){pending.delete(pid);return tx('readwrite',st=>st.delete(pid))},
     async clear(){if(!PLANS.ok())return;clearTimeout(putT);return tx('readwrite',st=>st.clear())},
-    flush(){if(pending){clearTimeout(putT);const p=pending;pending=null;/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
+    flush(){clearTimeout(putT);const l=[...pending.values()];pending.clear();for(const p of l){/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
     /* the whole store as one file, and back: records keep their pid and time, a newer copy in the browser is not overwritten */
     async exportAll(){const all=await tx('readonly',st=>st.getAll());return JSON.stringify({app:'storeybook-plans',v:1,exported:new Date().toISOString(),plans:(all||[]).map(r=>({pid:r.pid,name:r.name,updated:r.updated,data:r.data}))})},
     async importAll(text){const j=JSON.parse(text);if(!j||j.app!=='storeybook-plans'||!Array.isArray(j.plans))throw new Error('not a StoreyBook plans file');let added=0,skipped=0;
@@ -6512,7 +6518,7 @@ async function openPlans(){closePops();$('#plans-modal').hidden=false;$('#plans-
   const openIds=new Set(tabs.map(t=>(t===curTab?S:t.S).pid));
   $('#plans-list').innerHTML=rows.length?rows.map(r=>`<div class="plan-row${r.pid===S.pid?' cur':''}" data-pid="${esc(r.pid)}"><div class="pt">${r.thumb||''}</div><div class="pn">${esc(r.name)}${r.pid===S.pid?' <span class="muted">· open now</span>':openIds.has(r.pid)?' <span class="muted">· open in a tab</span>':''}</div><div class="pm">${r.floors} ${r.floors===1?'floor':'floors'} · ${r.rooms} rooms · ${r.items} items · ${fmtWhen(r.updated)} · ${Math.max(1,Math.round(r.size/1024))} KB</div><div class="pa"><button class="btn sm primary" type="button" data-pact="open">Open</button><button class="btn sm" type="button" data-pact="dup">Duplicate</button><button class="btn sm" type="button" data-pact="rename">Rename</button><button class="btn sm ghost" type="button" data-pact="del">Delete</button></div></div>`).join(''):'<div class="plans-empty">Nothing here yet. Plans are kept automatically as you work.</div>';
   const kb=Math.round(rows.reduce((a,r)=>a+(r.size||0),0)/1024);$('#plans-use').textContent=rows.length?`${rows.length} ${rows.length===1?'plan':'plans'} · ${kb.toLocaleString()} KB`:''}
-async function openStoredPlan(pid){const r=await PLANS.get(pid);if(!r){toast('That plan is no longer in this browser');return}
+async function openStoredPlan(pid){let r;try{r=await PLANS.get(pid)}catch(x){toast('Could not read that plan from this browser: '+(x&&x.message||x));return}if(!r){toast('That plan is no longer in this browser');return}
   const live=tabs.find(t=>(t===curTab?S:t.S).pid===pid);if(live){if(live!==curTab)switchTab(live);$('#plans-modal').hidden=true;toast(`Switched to "${r.name}"`);return}
   try{openPlanText(r.data,null,r.name)}catch(e){toast('Could not open: '+(e.message||e));return}
   $('#plans-modal').hidden=true}
@@ -6545,7 +6551,7 @@ function applyTab(t){
   if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
   if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
   /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
-  curTab=t;S=t.S;sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;past=t.past||[];future=t.future||[];pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
+  curTab=t;S=t.S;sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;past=t.past||[];pastBytes=past.reduce((n,s)=>n+s.length,0);future=t.future||[];pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
   if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
   $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;
   if(t.V){V.x=t.V.x;V.y=t.V.y;V.k=t.V.k;applyView();render()}else fit();
@@ -6569,7 +6575,7 @@ function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab
 function closeTab(t){
   const live=t===curTab?S:t.S,isDirty=t===curTab?dirty:t.dirty;
   if(isDirty&&live.objs.length&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
-  if(t===curTab)leaveRoof();
+  if(t===curTab){clearTimeout(asT);leaveRoof()}
   store.del('osk-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
   if(!tabs.length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
   if(t===curTab)applyTab(tabs[Math.min(i,tabs.length-1)]);else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
@@ -6634,7 +6640,7 @@ function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSO
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
 function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
-function syncBusy(t){if(t!==curTab)return false;if(SYNC.down.size||roofMode||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
+function syncBusy(t){if(t!==curTab)return false;if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
 function syncApply(t,text){
   let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
@@ -6650,7 +6656,7 @@ function syncApply(t,text){
   if(JSON.stringify(merged)===JSON.stringify(mine))return;
   /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */
   if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
-  const into=p=>{Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);syncFloorIn(p)};
+  const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
   if(cur){pushPast(snapState());future=[];into(S);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
   else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}t.past=t.past||[];t.past.push(snap);t.future=[];into(t.S);t.dirty=true;
     if(JSON.stringify(syncNorm(t.S))!==JSON.stringify(syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
