@@ -2233,7 +2233,7 @@ html.touch :is(#stp-none,body) #main.walking .v3bar{flex-wrap:nowrap!important;o
 html.touch .mode3d .hint{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 html.touch .dock.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}html.touch .dock.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}html.touch .dock.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 }
-body>.credit.in-tabs{position:fixed!important;left:auto!important;bottom:auto!important;right:max(14px,env(safe-area-inset-right,0px));margin:0!important;font-size:10px;opacity:.6;z-index:20;pointer-events:none;display:block!important;line-height:14px}html.credit-tabs .ptabs{padding-right:calc(160px + env(safe-area-inset-right,0px))!important}
+body>.credit.in-tabs{position:fixed!important;left:auto!important;bottom:auto!important;right:max(14px,env(safe-area-inset-right,0px));margin:0!important;font-size:10px;opacity:.6;z-index:20;pointer-events:none;display:block!important;line-height:14px}/* the strip scrolls sideways: a spacer at its end and scroll padding keep the last and the open tab clear of the credit, which has a solid ground so a tab scrolled beneath it never shows through */html.credit-tabs .ptabs{scroll-padding-right:calc(172px + env(safe-area-inset-right,0px))}html.credit-tabs .ptabs::after{content:'';flex:0 0 calc(160px + env(safe-area-inset-right,0px))}body>.credit.in-tabs{background:var(--bg);padding:6px 0 6px 12px;opacity:1!important;color:color-mix(in srgb,var(--muted) 62%,var(--bg))}
 @media (min-width:821px) and (min-height:501px){#main .toast{bottom:max(86px,calc(var(--dockh,0px) + 12px))}}`;document.head.appendChild(st);
   const cr=document.querySelector('.credit');if(!cr)return;const home=cr.parentElement,next=cr.nextSibling;
   const mq=matchMedia('(max-width:1100px)'),ph=()=>matchMedia('(max-width:820px), (pointer:coarse) and (max-height:500px)').matches;
@@ -3408,12 +3408,13 @@ $('#m-keys').addEventListener('click',e=>{e.stopPropagation();closePops();openKe
 /* ================= keyboard shortcuts page =================
    One list drives the keyboard map, so the page always matches what the keys actually do. */
 const KEYGROUPS={tool:['Tools','#2f9e8f'],edit:['Edit','#d08a2b'],view:['View','#3f7fd1'],walk:['Walkthrough','#7a5bd0']};
+let KBNAV=false;addEventListener('pointerdown',()=>{KBNAV=false},true);
 const KEYMAP={
   plan:{v:['Select','tool'],h:['Pan','tool'],d:['Room','tool'],w:['Walls','tool'],s:['Search commands','view'],g:['Shape','tool'],m:['Measure','tool'],t:['Text','tool'],p:['Paint','tool'],
     r:['Rotate','edit'],x:['Door hinge','edit'],del:['Delete','edit'],esc:['Cancel','edit'],
     q:['Add furniture','view'],u:['Curve','tool'],c:['Ceiling plan','view'],l:['Library','view'],i:['Details','view'],f:['Fit plan','view'],tab:['2D / 3D','view'],'1':['Building','view'],'2':['2D view','view'],'3':['3D view','view'],space:['Hold to pan','view'],'/':['Shortcuts (?)','view']},
   walk:{w:['Forward','walk'],a:['Left','walk'],s:['Back','walk'],d:['Right','walk'],shift:['Run','walk'],space:['Jump','walk'],e:['Open / close door','walk'],v:['1st / 3rd person','walk'],'=':['Zoom in','walk'],'-':['Zoom out','walk'],c:['Walls solid / ghost','walk'],'1':['Building','walk'],'2':['2D plan','walk'],'3':['Exit to 3D','walk'],esc:['Exit walk','walk']}};
-const KEYCOMBOS={plan:[['1 / 2 / 3','Building view / 2D / 3D'],['PageUp / PageDown','Floor above / below'],['Shift R','Rotate anticlockwise'],['Shift X','Door swings the other way'],['Ctrl Z / Ctrl Y','Undo / redo'],['Ctrl C · X · V','Copy, cut, paste at the cursor'],['Ctrl D','Duplicate'],['Ctrl A','Select all furniture'],['Ctrl G / Ctrl Shift G','Group / ungroup'],['Ctrl S / Ctrl O','Save / open plan file'],['Arrows','Nudge by snap size (Shift: 10 mm)'],['Shift drag','Move along one axis only (touch: hold a second finger)'],['Shift or Ctrl click','Add to or remove from the selection'],['Alt','Place or draw without snapping'],['Alt click','Pick one item inside a group'],['Drag while placing','Fill a row or grid with copies'],['Alt click a point','Remove the point'],['Alt drag a room corner','Move one corner; without Alt the room stays rectangular'],['Enter / Esc','End the wall you are drawing'],['Type numbers','Set the next wall length while drawing walls']],
+const KEYCOMBOS={plan:[['1 / 2 / 3','Building view / 2D / 3D'],['PageUp / PageDown','Floor above / below'],['Shift R','Rotate anticlockwise'],['Shift X','Door swings the other way'],['F6, then Tab','Move between the buttons with the keyboard (Shift Tab goes back)'],['Ctrl Z / Ctrl Y','Undo / redo'],['Ctrl C · X · V','Copy, cut, paste at the cursor'],['Ctrl D','Duplicate'],['Ctrl A','Select all furniture'],['Ctrl G / Ctrl Shift G','Group / ungroup'],['Ctrl S / Ctrl O','Save / open plan file'],['Arrows','Nudge by snap size (Shift: 10 mm)'],['Shift drag','Move along one axis only (touch: hold a second finger)'],['Shift or Ctrl click','Add to or remove from the selection'],['Alt','Place or draw without snapping'],['Alt click','Pick one item inside a group'],['Drag while placing','Fill a row or grid with copies'],['Alt click a point','Remove the point'],['Alt drag a room corner','Move one corner; without Alt the room stays rectangular'],['Enter / Esc','End the wall you are drawing'],['Type numbers','Set the next wall length while drawing walls']],
   walk:[['PageUp / PageDown','Ride a lift to another floor'],['Mouse wheel','Zoom the third-person camera; all the way in is first person'],['Mouse','Look around (click the view first)'],['Arrows','Move and turn'],['Click the map','Jump to that spot']]};
 const KEYMOUSE=[['Wheel','Zoom at the cursor'],['Middle drag','Pan (2D and 3D)'],['Right drag','Pan in 3D'],['Left drag','Box select in 2D · orbit in 3D'],['Double-click a room or furniture','Rename it'],['Right-click','Stop placing or drawing; otherwise opens a menu (2D and 3D)']];
 let keysMode='plan';
@@ -3572,7 +3573,13 @@ document.addEventListener('keydown',e=>{
   if(mod&&k==='o'){e.preventDefault();openPlan();return}
   if(mod&&k==='k'){e.preventDefault();cmdkOpen();return}
   /* Tab flips 2D and 3D from anywhere except form fields, including straight after Q put the cursor in the library search */
-  if(e.key==='Tab'&&!mod&&(!typing||e.target.id==='lib-q')){e.preventDefault();if(typing)e.target.blur();if(WALK.on)return;if(bldView){setView('2d');return}set3D(!is3D);return}
+  /* Tab switches 2D and 3D while you work on the plan with a pointer. It must also move focus for people who use the keyboard (audit B6: no button, menu or
+     dialog could be reached). So: Shift+Tab and F6 always belong to the keyboard, and from then on (until the pointer is used again) Tab moves focus; inside a
+     menu, a dialog or the tutorial card Tab always moves focus */
+  if(e.key==='F6'){e.preventDefault();KBNAV=true;const f=$('#pname');if(f)f.focus();return}
+  if(e.key==='Tab'&&!mod){const t=e.target,layer=t.closest&&t.closest('[role=dialog],.pop,.keys-modal,#tut,#cmdk'),canvas=t===document.body||t.id==='main'||t.id==='plan'||t.id==='lib-q';
+    if(!e.shiftKey&&!layer&&(canvas||(!KBNAV&&!typing))){e.preventDefault();if(typing)t.blur();if(WALK.on)return;if(bldView){setView('2d');return}set3D(!is3D);return}
+    KBNAV=true;return}
   /* Esc in a Details or Notes field leaves the field; the next Esc carries on out (deselect, close) */
   /* Esc closes the command search wherever the focus is; other keys do nothing behind it */
   if(axesPick&&e.key==='Escape'){axesPick=false;e.preventDefault();toast('Design axes: cancelled');return}
@@ -3826,6 +3833,7 @@ svg.addEventListener('pointerdown',ev=>{
   const rectTool=(tool==='room'||tool==='shape-rect')&&SU.rect;if((SU_TOOLS.indexOf(tool)<0||tool==='su-push')&&!rectTool)return;
   if(ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)});if(pointers.size>0){/* a second finger is a view gesture (pinch or pan), never a second click */SU.downAt=null;if(SU.er){SU.er=null;drawOverlay()}return}pointers.set(ev.pointerId,[ev.clientX,ev.clientY,now])}
   ev.stopImmediatePropagation();ev.preventDefault();closePops();const w=pointerWorld(ev);SU.cur=w;SU.downAt=[ev.clientX,ev.clientY];
+  if(ev.pointerType!=='mouse'&&suBusy()&&!SU.er)suPtrMove(ev);
   if(rectTool){const b=pointSnap(w,{alt:ev.altKey}).p;const a=SU.rect.a;SU.rect=null;rectFinish(a,b);return}
   if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.downAt=null;return}const l=suTargets(ev);if(!l){toast('Click the object to move, or select first');return}suMoveStart(l,pointSnap(w,{alt:ev.altKey,ids:new Set(l.concat(carried(l)).map(o=>o.id))}).p);return}
   if(tool==='su-rotate'){if(!SU.rt){const l=suTargets(ev);if(!l){toast('Select what to rotate first, or click it');return}suRotStart(l,pointSnap(w,{alt:ev.altKey}).p);return}
@@ -3840,7 +3848,8 @@ svg.addEventListener('pointerdown',ev=>{
   if(tool==='su-offset'){if(SU.of){suOffCommit();return}const el=ev.target.closest&&ev.target.closest('[data-id]');suOffStart(el?byId(el.dataset.id):null);return}
 },true);
 function suEraseAt(ev){const el=document.elementFromPoint(ev.clientX,ev.clientY);const h=el&&el.closest&&el.closest('[data-id]');const o=h?byId(h.dataset.id):null;if(!o||fixed(o)||SU.er.ids.includes(o.id))return;SU.er.ids.push(o.id);drawOverlay()}
-svg.addEventListener('pointermove',ev=>{if(vcbEl&&!vcbEl.hidden&&!suBusy()&&!SU.typed&&!SU.last)requestAnimationFrame(()=>{if(vcbEl&&!suBusy()&&!SU.last&&!SU.typed&&vcbEl.querySelector('.v'))vcbEl.querySelector('.v').textContent=($('#coords')||{}).textContent||''});if(!SU_TOOLS.includes(tool)&&!SU.rect)return;if(ev.pointerType==='touch'&&pointers.size>1)return;const w=toWorld(ev);SU.cur=w;
+/* a named handler: a finger or Pencil does not hover, so a tap is passed through here first to say where it is (audit B5: tap, then tap did nothing on touch) */
+function suPtrMove(ev){if(vcbEl&&!vcbEl.hidden&&!suBusy()&&!SU.typed&&!SU.last)requestAnimationFrame(()=>{if(vcbEl&&!suBusy()&&!SU.last&&!SU.typed&&vcbEl.querySelector('.v'))vcbEl.querySelector('.v').textContent=($('#coords')||{}).textContent||''});if(!SU_TOOLS.includes(tool)&&!SU.rect)return;if(ev.pointerType==='touch'&&pointers.size>1)return;const w=toWorld(ev);SU.cur=w;
   if(SU.er){suEraseAt(ev);return}
   if(SU.zw){SU.zw.b=w;drawOverlay();return}
   if(SU.of){suOffPreview(suOffDist(w));vcbSync();return}
@@ -3852,7 +3861,8 @@ svg.addEventListener('pointermove',ev=>{if(vcbEl&&!vcbEl.hidden&&!suBusy()&&!SU.
   if(SU.mv){const ex=new Set(SU.mv.orig.map(x=>x[0]).concat(SU.mv.copies.map(c=>c[0].id)));const sn=pointSnap(w,{alt:ev.altKey,ids:ex});SU.mv.raw=[sn.p[0]-SU.mv.base[0],sn.p[1]-SU.mv.base[1]];SU.g=sn.g;if(!sn.g&&!ev.altKey)SU.mv.raw=suBoxSnap(SU.mv.raw,SU.mv.copy?new Set(SU.mv.copies.map(c=>c[0].id)):ex);suMoveTo(SU.mv.raw,ev.shiftKey);vcbSync();return}
   if(SU.rt){if(SU.rt.stage===2)suRotApply(suRotAngle(w,ev.altKey));else drawOverlay();vcbSync();return}
   if(SU.rect){SU.cur=pointSnap(w,{alt:ev.altKey}).p;vcbSync()}
-},true);
+}
+svg.addEventListener('pointermove',suPtrMove,true);
 svg.addEventListener('pointerup',ev=>{if(SU.zw&&SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){suZoomWinEnd(toWorld(ev));SU.downAt=null;return}if(SU.er){const ids=SU.er.ids;SU.er=null;if(ids.length){sel=new Set(ids);deleteSel(false);toast(ids.length===1?'Erased':`Erased ${ids.length}`)}else render();return}
   /* press, drag, release also works: the release puts it down */
   if(SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){if(SU.sc)suScaleCommit();else if(SU.tp)suTapeCommit();else if(SU.mv)suMoveCommit();else if(SU.rt&&SU.rt.stage===2)suRotCommit()}SU.downAt=null},true);
@@ -6466,7 +6476,7 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   else if(a==='del'){const hasFit=(l.fit||[]).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
     const i=b.levels.indexOf(l);if(l.id===b.active){const nb=b.levels[i+1]||b.levels[i-1];b.active=nb.id;if(!roofMode)syncFloorIn(S);/* history kept: the checkpoint above brings the deleted floor back */sel.clear();clashDirty=true;render();renderInspector()}
     b.levels.splice(i,1);bldChanged();toast(`${nm[l.id]} deleted`)}});
-$('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';p.hidden=false}});
+$('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false}});
 $('#pop-floor').addEventListener('click',e=>{const t=e.target.closest('[data-fl]');if(!t)return;$('#pop-floor').hidden=true;if(t.dataset.fl==='__manage'){showTab('bld');return}switchFloor(t.dataset.fl)});
 
 /* ================= My plans: every plan ever edited in this browser, in IndexedDB =================
@@ -6582,7 +6592,7 @@ function closeTab(t){
 }
 function saveTabIndex(){store.set('osk-tabs',JSON.stringify({ids:tabs.map(t=>t.id),active:curTab&&curTab.id}))}
 let tabDragging=false;
-function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */if(tabDragging)return;el.classList.toggle('single',tabs.length<2);
+function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */if(tabDragging)return;el.classList.toggle('single',tabs.length<2);
   el.innerHTML=tabs.map(t=>{const on=t===curTab,nm=on?S.name:t.S.name,dt=on?dirty:t.dirty;
     return `<div class="ptab${on?' on':''}" data-tab="${t.id}" tabindex="0" role="tab" aria-selected="${on}" title="${esc(nm)}${dt?' · not saved to a file':''}${tabs.length>1?' · Alt+← / Alt+→ moves this tab':''}"><span class="nm">${esc(nm||'Untitled plan')}</span>${dt?'<i class="dot" aria-label="Not saved to a file"></i>':''}<button type="button" class="x" data-tab-close="${t.id}" aria-label="Close ${esc(nm)}">×</button></div>`}).join('')+
     `<button type="button" class="ptab-add" id="ptab-add" title="New blank plan in a new tab" aria-label="New tab">+</button>`}
@@ -6615,7 +6625,7 @@ let bootNotes=[];
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
   window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S)}});
-  $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';p.hidden=false});
+  $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
   $('#m-wipe').addEventListener('click',()=>{closePops();wipeLocal()});
 }
