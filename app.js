@@ -1279,6 +1279,13 @@ async function loadUnderFile(file){/* the drawing belongs to the plan it was pic
     else toast('Pick a PDF, PNG or JPEG file.');
   }catch(e){console.error(e);toast('Could not read that file: '+(e.message||e))}
 }
+/* a new label's text box takes the keyboard at once: with a 30 ms wait the first letter typed went to the tool shortcuts instead (the name came out as "rom page one" in the two-pages test on a busy machine, 2 Dec 2026). The wait stays only as a fallback for when the box is not drawn yet */
+let LBL_UNTIL=0,LBL_SEL=false;
+function focusLabelText(){LBL_UNTIL=Date.now()+800;LBL_SEL=true;const go=()=>{const i=$('#f-text');if(!i)return false;if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}}return true};
+  if(!go())try{renderInspector();go()}catch(e){}/* the press that placed the label moves focus to the plan, and the next redraw rebuilds the box: take the keyboard back after each */setTimeout(go,0);setTimeout(go,30);setTimeout(go,120)}
+/* letters typed in the moment before the box has the keyboard go into the box, not to the tool shortcuts */
+addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const i=$('#f-text');if(!i)return;LBL_UNTIL=Date.now()+800;
+  if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}e.stopImmediatePropagation()}LBL_SEL=false},true);
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image failed'));i.src=src});
 async function renderPdfPage(n){
   if(!pdfDoc)return;n=Math.max(1,Math.min(pdfDoc.numPages,n|0));
@@ -1622,7 +1629,7 @@ svg.addEventListener('pointerdown',ev=>{
     if(dbl&&tool==='select'&&ev.target.closest('[data-pin]')){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(ev.target.closest('[data-pin]').dataset.pin);return}
     if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
       if(typeof SU!=='undefined'&&SU&&suOn()&&hit.gid&&SU.gctx!==hit.gid&&tool==='select'){suGroupEnter(hit.gid);return}
-      if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');setTimeout(()=>{const i=$('#f-text');if(i){i.focus();i.select()}},30)}return}}}
+      if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');focusLabelText()}return}}}
   capPtr(svg,ev.pointerId);
   const sw=[snapV(w[0]),snapV(w[1])];
   if(calib){calib.push(w);if(calib.length===2){renderUnderPanel();ev.preventDefault();/* after the pointer's own default action, which would take the focus back */setTimeout(()=>{const inp=$('#cal-len');if(inp){inp.focus();inp.select()}},0)}updateHint();render();return}
@@ -1645,7 +1652,7 @@ svg.addEventListener('pointerdown',ev=>{
       if(polyTool()&&polyPts&&polyPts.length>=2){const l=polyPts[polyPts.length-1];if(Math.hypot(l[0]-p[0],l[1]-p[1])*V.k<4){finishPoly(false);return}}
       if(!polyPts)polyPts=[];polyPts.push(p);typed='';updateHint();render();return}
     case 'addpt':{const o=byId(addPtFor);if(!o){setTool('select');return}if(insertCorner(o,w)){sel=new Set([o.id]);render();renderInspector();toast('Point added. Drag it to shape the line.')}else toast('Click on the line itself to add a point');return}
-    case 'text':{const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:Math.max(200,Math.round(fs(16)/50)*50),gid:null};addObjs([o],true);setTool('select');showTab('sel');setTimeout(()=>{const i=$('#f-text');if(i){i.focus();i.select()}},30);return}
+    case 'text':{const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:Math.max(200,Math.round(fs(16)/50)*50),gid:null};addObjs([o],true);setTool('select');showTab('sel');focusLabelText();return}
     case 'paint':{const hitEl=ev.target.closest('[data-id]');const o=hitEl?byId(hitEl.dataset.id):null;if(!o)return;
       if(ev.altKey){const c=paintColorOf(o,ev.shiftKey);if(c){P.paintCol=c;savePrefs();renderInspector();updateHint();toast('Picked colour')}return}
       checkpoint();if(applyPaint(o,P.paintCol,ev.shiftKey)){markDirty();clashDirty=true;render();if(is3D)build3D()}return}
@@ -4690,7 +4697,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   cv.addEventListener('pointerup',e=>{if(WALK.on){down=null;return}if(e.defaultPrevented)return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4||e.button!==0)return;down=null;
     if(d3TapTool(tool)){const w=floorAt(e);if(!w)return;const p=[Math.round(w[0]),Math.round(w[1])];
       if(tool==='pin'){checkpoint();S.pins=S.pins||[];const pin=newPin(p[0],p[1]);S.pins.push(pin);markDirty();setTool('select');build3D();openPin(pin.id);return}
-      const sw=P.snap?[snapV(p[0]),snapV(p[1])]:p;const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:250,gid:null};addObjs([o],true);setTool('select');showTab('sel');build3D();toast('Label added: type its text in Details. Labels show on the 2D plan and in exports');setTimeout(()=>{const i=$('#f-text');if(i){i.focus();i.select()}},30);return}
+      const sw=P.snap?[snapV(p[0]),snapV(p[1])]:p;const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:250,gid:null};addObjs([o],true);setTool('select');showTab('sel');build3D();toast('Label added: type its text in Details. Labels show on the 2D plan and in exports');focusLabelText();return}
     if(tool==='paint'){const rr=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-rr.left)/rr.width)*2-1,-((e.clientY-rr.top)/rr.height)*2+1),camera);
       const hits=rc.intersectObjects(group.children,true);let mesh=null,top=null,topHit=null;for(const h of hits){let m=h.object;while(m&&!m.userData.id&&!m.userData.paint)m=m.parent;if(m&&(m.userData.id||m.userData.paint)){mesh=m;top=h.object;topHit=h;break}}
       if(mesh&&P.paintFace&&top&&top.userData.fid!=null&&mesh.userData.id){const o=byId(mesh.userData.id),fi=fidAt(top,topHit);if(o){if(e.altKey){try{P.paintCol='#'+top.material.color.getHexString();savePrefs();renderInspector();updateHint();toast('Picked colour')}catch(err){}}else{checkpoint();o.faces=o.faces||{};o.faces[fi]=P.paintCol;markDirty();build3D();render();toast('Face painted')}}return}
