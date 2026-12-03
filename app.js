@@ -2312,8 +2312,8 @@ body>.credit.on-top{position:fixed;left:auto;right:4px;bottom:calc(63px + env(sa
    also keeps off the drawers there and in 3D (it ran under both, and over the compass, at 1100 px) */
 @media (min-width:821px) and (max-width:1100px) and (min-height:501px){#main{--nl:72px}}
 #main .cmp-legend{left:calc(var(--dl) + var(--nl,0px) + (100% - var(--dl) - var(--nl,0px) - var(--dr))/2);max-width:calc(100% - var(--dl) - var(--nl,0px) - var(--dr) - 16px)}
-@media (max-width:1100px){#main .hint{left:calc(var(--dl) + var(--nl,0px) + (100% - var(--dl) - var(--nl,0px) - var(--dr))/2);max-width:calc(100% - var(--dl) - var(--nl,0px) - var(--dr) - 16px)}}
-#main.mode3d .hint{left:calc(var(--dl) + var(--nl,0px) + (100% - var(--dl) - var(--nl,0px) - var(--dr))/2);max-width:calc(100% - var(--dl) - var(--nl,0px) - var(--dr) - 16px)}
+@media (max-width:1100px){#main .hint{left:calc(var(--dl) + var(--nl,0px) + 8px);right:calc(var(--dr) + 8px);max-width:none}}
+#main.mode3d .hint{left:calc(var(--dl) + var(--nl,0px) + 8px);right:calc(var(--dr) + 8px);max-width:none}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){#main{--dl:0px!important;--dr:0px!important}
   /* phones: the compare key starts right of the compass and wraps instead of running off both edges */
   #main .cmp-legend{left:64px;right:8px;transform:none;max-width:none;flex-wrap:wrap;row-gap:2px;border-radius:14px}}
