@@ -1302,9 +1302,8 @@ addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.me
    a tap in the search box, a scroll of the list, or a tap on the handle. Picking an item, or closing, makes them short again */
 (()=>{const st=document.createElement('style');st.textContent='@media (max-width:820px) and (orientation:portrait){#main .drawer.tall{max-height:min(72dvh,calc(100dvh - 190px))!important}#main .drawer{transition:max-height .18s ease}}@media (prefers-reduced-motion:reduce){#main .drawer{transition:none!important}}';document.head.appendChild(st);
   const ph=()=>matchMedia('(max-width:820px)').matches;['#d-lib','#d-insp'].forEach(q=>{const d=document.querySelector(q);if(!d)return;const tall=on=>{if(ph()||!on)d.classList.toggle('tall',!!on)};
-    d.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input,select,textarea'))tall(true)});
-    d.addEventListener('scroll',()=>{if(d.scrollTop>4)tall(true)},{passive:true});d.addEventListener('touchmove',()=>tall(true),{passive:true});d.addEventListener('wheel',()=>tall(true),{passive:true});
-    const g=d.querySelector('.grab');if(g)g.addEventListener('click',()=>tall(!d.classList.contains('tall')));
+    /* only a real scroll of the sheet makes it grow: growing on a touch, on focus or on the handle moved the sheet under the finger (taps on library items missed), fought the rule that keeps the search box above the keyboard, and took over the handle's own tap-to-close (release gate, 3 Dec 2026) */
+    d.addEventListener('scroll',()=>{if(d.scrollTop>12)tall(true)},{passive:true});
     d.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lib-list [data-code],#lib-list .lib-row,[data-close]'))setTimeout(()=>{if(tool==='place'||d.hidden)tall(false)},0)});
     new MutationObserver(()=>{if(d.hidden)d.classList.remove('tall')}).observe(d,{attributes:true,attributeFilter:['hidden']})})})();
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image failed'));i.src=src});
