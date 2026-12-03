@@ -1,15 +1,16 @@
 {
- "version": "4.4.3",
- "at": "2026-11-08T23:57:09.884Z",
+ "version": "5.0.0",
+ "at": "2026-12-03T03:00:03.368Z",
  "values": {
-  "load_ms": 201,
+  "load_ms": 245,
   "sample_objs": 177,
-  "clash_ms": 0.42,
-  "planJSON_ms": 0.18,
-  "migRoom_ms": 0.038,
-  "build3d_ms": 2984,
+  "clash_ms": 0.62,
+  "planJSON_ms": 0.19,
+  "migRoom_ms": 0.06,
+  "build3d_ms": 1893,
   "idle_renders_2s": 2,
   "drawCalls": 862,
-  "triangles": 135424
+  "triangles": 135424,
+  "cal_ms": 218.2
  }
 }
