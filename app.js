@@ -1300,7 +1300,7 @@ addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.me
   if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}e.stopImmediatePropagation()}LBL_SEL=false},true);
 /* phone sheets (audit U6): Library and Details open short, so the plan stays in view, and grow to most of the screen the moment they are used:
    a tap in the search box, a scroll of the list, or a tap on the handle. Picking an item, or closing, makes them short again */
-(()=>{const st=document.createElement('style');st.textContent='@media (max-width:820px) and (orientation:portrait){#main .drawer.tall{max-height:min(72dvh,calc(100dvh - 190px))!important}#main .drawer{transition:max-height .18s ease}}@media (prefers-reduced-motion:reduce){#main .drawer{transition:none!important}}';document.head.appendChild(st);
+(()=>{const st=document.createElement('style');st.textContent='@media (max-width:820px) and (orientation:portrait){#main .drawer.tall{max-height:min(72dvh,calc(100dvh - 190px))!important}}';document.head.appendChild(st);
   const ph=()=>matchMedia('(max-width:820px)').matches;['#d-lib','#d-insp'].forEach(q=>{const d=document.querySelector(q);if(!d)return;const tall=on=>{if(ph()||!on)d.classList.toggle('tall',!!on)};
     /* only a real scroll of the sheet makes it grow: growing on a touch, on focus or on the handle moved the sheet under the finger (taps on library items missed), fought the rule that keeps the search box above the keyboard, and took over the handle's own tap-to-close (release gate, 3 Dec 2026) */
     d.addEventListener('scroll',()=>{if(d.scrollTop>12)tall(true)},{passive:true});
