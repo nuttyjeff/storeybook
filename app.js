@@ -1298,16 +1298,6 @@ function focusLabelText(){LBL_UNTIL=Date.now()+800;LBL_SEL=true;const go=()=>{co
 /* letters typed in the moment before the box has the keyboard go into the box, not to the tool shortcuts */
 addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const i=$('#f-text');if(!i)return;LBL_UNTIL=Date.now()+800;
   if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}e.stopImmediatePropagation()}LBL_SEL=false},true);
-/* phone sheets (audit U6): Library and Details open short, so the plan stays in view, and grow to most of the screen the moment they are used:
-   a tap in the search box, a scroll of the list, or a tap on the handle. Picking an item, or closing, makes them short again */
-(()=>{const st=document.createElement('style');st.textContent='@media (max-width:820px) and (orientation:portrait) and (min-height:560px){#main .drawer.tall{max-height:min(72dvh,calc(100dvh - 190px))!important}}';document.head.appendChild(st);
-  const ph=()=>matchMedia('(max-width:820px)').matches;['#d-lib','#d-insp'].forEach(q=>{const d=document.querySelector(q);if(!d)return;const tall=on=>{if(ph()||!on)d.classList.toggle('tall',!!on)};
-    /* only a real scroll of the sheet makes it grow: growing on a touch, on focus or on the handle moved the sheet under the finger (taps on library items missed), fought the rule that keeps the search box above the keyboard, and took over the handle's own tap-to-close (release gate, 3 Dec 2026) */
-    d.addEventListener('scroll',()=>{if(d.scrollTop>12)tall(true)},{passive:true});
-    /* typing brings the keyboard up and the screen gets short: the sheet goes back to its short height so its search box stays in view */
-    d.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input,textarea'))tall(false)});addEventListener('resize',()=>{if(innerHeight<560)tall(false)});
-    d.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lib-list [data-code],#lib-list .lib-row,[data-close]'))setTimeout(()=>{if(tool==='place'||d.hidden)tall(false)},0)});
-    new MutationObserver(()=>{if(d.hidden)d.classList.remove('tall')}).observe(d,{attributes:true,attributeFilter:['hidden']})})})();
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image failed'));i.src=src});
 async function renderPdfPage(n){
   if(!pdfDoc)return;n=Math.max(1,Math.min(pdfDoc.numPages,n|0));
