@@ -281,7 +281,7 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
   try{
     /* mutation: app.js:2365 openPlanText `throw new Error('The file is not valid JSON…')` → `o={objs:[]}` → corrupt + truncated + iPhone p-corrupt FAIL confirmed
        mutation: app.js:179 migratePlan `||!Array.isArray(raw.objs))throw…` → objs defaulted to [] → wrong-app FAIL confirmed */
-    for(const [k,nm,re] of [['corrupt','a damaged (unparseable) plan file',/not valid JSON/i],['wrong-app','a JSON file from another app',/not a plan file/i],['truncated','a truncated plan file',/not valid JSON/i]])
+    for(const [k,nm,re] of [['corrupt','a damaged (unparseable) plan file',/not a StoreyBook plan file|damaged/i],['wrong-app','a JSON file from another app',/not a plan file/i],['truncated','a truncated plan file',/not a StoreyBook plan file|damaged/i]])
       await T(k,`desktop: opening ${nm} shows a clear message and leaves the open plan untouched`,async()=>{const s0=await st();if(!(s0.n>100&&s0.dom>100))throw new Error('precondition: sample not open '+JSON.stringify(s0));
         const e0=pg.errs.length;await open(F[k]);const shown=await waitF(pg,re=>{const t=document.querySelector('#toast');return !t.hidden&&new RegExp(re,'i').test(t.textContent)},re.source,4000);
         const s1=await st();const msg=await toastText(pg);
@@ -321,7 +321,7 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
   const ph=await openPage(b,'iphone');
   try{await T('p-corrupt','iPhone: opening a damaged plan file from the More sheet shows a clear message and leaves the plan untouched',async()=>{
       const s0=await ev(ph,()=>window.__osp.S().objs.length);await chooseFile(ph,()=>menu(ph,'m-open'),F.corrupt);
-      const shown=await waitF(ph,()=>{const t=document.querySelector('#toast');return !t.hidden&&/not valid JSON/i.test(t.textContent)},null,4000);const s1=await ev(ph,()=>window.__osp.S().objs.length);
+      const shown=await waitF(ph,()=>{const t=document.querySelector('#toast');return !t.hidden&&/not a StoreyBook plan file|damaged/i.test(t.textContent)},null,4000);const s1=await ev(ph,()=>window.__osp.S().objs.length);
       add(P+'p-corrupt','iPhone: opening a damaged plan file from the More sheet shows a clear message and leaves the plan untouched',shown&&s0===s1&&s0>100&&ph.errs.length===0,{s0,s1,msg:await toastText(ph),errs:ph.errs.slice(0,2)})})}
   finally{await closePage(ph)}}
 

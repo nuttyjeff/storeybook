@@ -78,7 +78,8 @@ async function placeOne(pg,i,cx,cy,real){
   return {i,added,placing,hit,real,errs:pg.errs.slice(e0)}}
 
 /* 2D: every added object is drawn; footprint of its outline (class b, plus the boom arm) in world mm equals w x d after rotation */
-const measure2D=(pg,ids)=>ev(pg,ids=>{const o=window.__osp;return ids.map(id=>{const g=document.querySelector(`#plan [data-id="${id}"]`);if(!g)return {id,drawn:false};
+/* furniture outside the view is not drawn (since 3 Dec 2026), so the whole plan is brought into view before reading what is drawn */
+const measure2D=(pg,ids)=>ev(pg,ids=>{const o=window.__osp;try{o.fit();o.draw()}catch(e){}return ids.map(id=>{const g=document.querySelector(`#plan [data-id="${id}"]`);if(!g)return {id,drawn:false};
   const ob=o.byId(id);const parts=[...g.querySelectorAll(':scope > .b, :scope > .env')];if(ob.shape==='boom')parts.push(...g.querySelectorAll(':scope > .d'));
   const m=g.transform.baseVal.consolidate();const M=m?m.matrix:{a:1,b:0,c:0,d:1,e:0,f:0};let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
   parts.forEach(p=>{const bb=p.getBBox();[[bb.x,bb.y],[bb.x+bb.width,bb.y],[bb.x,bb.y+bb.height],[bb.x+bb.width,bb.y+bb.height]].forEach(([x,y])=>{const X=M.a*x+M.c*y+M.e,Y=M.b*x+M.d*y+M.f;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)})});

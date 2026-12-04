@@ -11,7 +11,7 @@ import {row,devFile,ROOT} from '../lib.mjs';
 export const name='functions';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ONLY=()=>process.env.SB_CHECK?new RegExp(process.env.SB_CHECK):null;
-const slug=s=>String(s).replace(/\?/g,'question').replace(/\//g,'slash').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'x';
+const slug=s=>String(s).replace(/\?/g,'question').replace(/\//g,'slash').replace(/\[/g,'lbracket').replace(/\]/g,'rbracket').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'x';
 /* what a person could see change */
 const SNAP=()=>{const o=window.__osp,q=s=>document.querySelector(s),vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>0;
   let plan='';try{const j=JSON.parse(o.planJSON());/* the save time and the id a plan is given on its first autosave are not changes anyone sees */delete j.saved;delete j.at;delete j.pid;plan=JSON.stringify(j)}catch(e){plan='ERR'}
@@ -72,7 +72,7 @@ async function cmds(b){const pg=await fresh(b,'sb');const info=await pg.evaluate
     const h=await pg.evaluate(n=>{const l=[...document.querySelectorAll('#cmdk-list [data-ck]')];const i=l.findIndex(x=>x.querySelector('.nm').textContent===n);if(i<0)return null;l[i].dataset.fnpick='1';return i},c.name);
     if(h==null)throw new Error('not listed when its name is typed');await pg.click('#cmdk-list [data-fnpick="1"]');return 'search'}))}})}
 /* ---- every documented shortcut, in both key sets ---- */
-const SBKEY={v:['v','tool'],h:['h'],d:['d'],w:['w'],s:['s'],g:['g'],m:['m'],t:['t'],p:['p'],r:['r','desk'],x:['x','door'],del:['Delete','desk'],esc:['Escape','desk'],q:['q'],u:['u'],c:['c'],l:['l'],i:['i'],f:['f','zoomed'],tab:['Tab'],'1':['1'],'2':['2','v3'],'3':['3'],space:['Space','hold'],'/':['?']};
+const SBKEY={v:['v','tool'],h:['h'],d:['d'],w:['w'],s:['s'],g:['g'],m:['m'],t:['t'],p:['p'],r:['r','desk'],x:['x','door'],del:['Delete','desk'],esc:['Escape','desk'],q:['q'],u:['u'],c:['c'],l:['l'],i:['i'],f:['f','zoomed'],tab:['Tab'],'1':['1'],'2':['2','v3'],'3':['3'],space:['Space','hold'],'/':['?'],'[':['[','desk'],']':[']','desk']};
 const COMBOS=[['Shift+R','desk'],['Shift+X','door'],['Control+z','edited'],['Control+y','undone'],['Control+c','desk'],['Control+x','desk'],['Control+v','copied'],['Control+d','desk'],['Control+a','none'],['Control+g','two'],['Control+Shift+G','group'],['Control+s','none'],['Control+o','none'],['Control+k','none'],['PageUp','floors'],['PageDown','floors'],['ArrowRight','desk'],['Shift+ArrowDown','desk'],['?','none']];
 const SUKEY={Space:['Space','tool'],L:['l'],R:['r'],M:['m'],Q:['q'],E:['e'],T:['t'],S:['s'],B:['b'],H:['h'],O:['o'],A:['a'],C:['c'],F:['f'],'Shift+Z':['Shift+Z','zoomed'],G:['g','desk'],P:['p'],K:['k']};
 async function keyPrep(pg,k){/* starts the generic prep cannot make */
