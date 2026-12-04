@@ -1,4 +1,4 @@
-/* layer 6: performance budget. Numbers are recorded per release; a release fails if a figure is 30% worse than the last accepted one or over the hard cap.
+/* layer 6: performance budget. Numbers are recorded per release; a release fails if a figure is 30% worse than the last accepted one (50% for the two wall-clock figures) or over the hard cap.
    Wall-clock figures (load_ms, build3d_ms) depend on the machine and on what else it is doing: load_ms failed at 305 against a 201 recorded a month earlier on
    another machine, while 4.6 and 5.0 loaded in the same time side by side (2 Dec 2026). So load_ms is the median of five reloads, and both wall-clock figures
    are compared after scaling the old figure by how fast this machine is now (cal_ms: a fixed piece of work timed in the page, recorded with the baseline).
@@ -23,8 +23,8 @@ export async function run(b,{accept=false}={}){
     let tris=0;T.group.traverse(x=>{if(x.isMesh){const g=x.geometry;if(g&&g.index)tris+=g.index.count/3;else if(g&&g.attributes.position)tris+=g.attributes.position.count/3}});return {idle_renders_2s:n,drawCalls:T.renderer.info.render.calls,triangles:Math.round(tris)}});
   await pg.ctx.close();
   const cur={load_ms,...m,build3d_ms,...m3,cal_ms};const WALL=new Set(['load_ms','build3d_ms']);const scale=prev=>prev&&prev.values&&prev.values.cal_ms>0?cal_ms/prev.values.cal_ms:null;const prev=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,'utf8')):null;
-  const worse=(k,v)=>{if(!(prev&&prev.values&&typeof prev.values[k]==='number')||k==='sample_objs'||k==='cal_ms')return false;let base=prev.values[k];if(WALL.has(k)){const f=scale(prev);if(f==null)return false;base=base*Math.max(1,f)}return v>base*1.3&&v-base>(k.endsWith('_ms')?5:0)};
+  const worse=(k,v)=>{if(!(prev&&prev.values&&typeof prev.values[k]==='number')||k==='sample_objs'||k==='cal_ms')return false;let base=prev.values[k];if(WALL.has(k)){const f=scale(prev);if(f==null)return false;base=base*Math.max(1,f)}/* wall-clock figures get 50%: drawing speed does not follow the machine's calculating speed, and a GitHub machine draws the same build a third slower every time */return v>base*(WALL.has(k)?1.5:1.3)&&v-base>(k.endsWith('_ms')?5:0)};
   for(const [k,v] of Object.entries(cur)){if(k==='cal_ms'){R.push(row('perf-cal_ms',`cal_ms: ${v}${prev&&prev.values&&prev.values.cal_ms?' (last '+prev.values.cal_ms+')':''}: this machine's speed, used to scale the wall-clock figures`,true,''));continue}const cap=k==='sample_objs'?CAPS.sample_objs_min:CAPS[k];const capOk=k==='sample_objs'?v>=cap:v<=cap;const regress=worse(k,v);
-    R.push(row('perf-'+k,`${k}: ${v}${prev&&prev.values&&prev.values[k]!==undefined?' (last '+prev.values[k]+')':''}, cap ${cap}`,capOk&&!regress,regress?'30% worse than last accepted release':''))}
+    R.push(row('perf-'+k,`${k}: ${v}${prev&&prev.values&&prev.values[k]!==undefined?' (last '+prev.values[k]+')':''}, cap ${cap}`,capOk&&!regress,regress?(WALL.has(k)?'50':'30')+'% worse than last accepted release':''))}
   if(accept||!prev)fs.writeFileSync(FILE,JSON.stringify({version:appVersion(),at:new Date().toISOString(),values:cur},null,1));
   return R}
