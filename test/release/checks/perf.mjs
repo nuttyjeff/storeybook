@@ -16,7 +16,9 @@ export async function run(b,{accept=false}={}){
     let t=performance.now();for(let i=0;i<50;i++)o.computeClash();out.clash_ms=+((performance.now()-t)/50).toFixed(2);
     t=performance.now();for(let i=0;i<20;i++)o.planJSON();out.planJSON_ms=+((performance.now()-t)/20).toFixed(2);
     t=performance.now();for(let i=0;i<50;i++)rooms.forEach(r=>o.migRoom(r));out.migRoom_ms=+((performance.now()-t)/50).toFixed(3);return out});
-  const t1=Date.now();await to3D(pg);const build3d_ms=Date.now()-t1;
+  /* the 3D build is timed three times, the first two in pages of their own, and the middle figure kept: one sample on a shared machine swings by a third */
+  const b3=[];for(let k=0;k<2;k++){const p2=await openApp(b,{sample:false});await p2.evaluate(()=>document.querySelector('#m-sample').click());await p2.waitForTimeout(400);const t=Date.now();await to3D(p2);b3.push(Date.now()-t);await p2.ctx.close()}
+  const t1=Date.now();await to3D(pg);b3.push(Date.now()-t1);const build3d_ms=b3.sort((x,y)=>x-y)[1];
   const m3=await pg.evaluate(async()=>{const T=window.__osp.T3();let n=0;const orig=T.renderer.render.bind(T.renderer);T.renderer.render=(s,c)=>{n++;return orig(s,c)};await new Promise(r=>setTimeout(r,2000));T.renderer.render=orig;
     let tris=0;T.group.traverse(x=>{if(x.isMesh){const g=x.geometry;if(g&&g.index)tris+=g.index.count/3;else if(g&&g.attributes.position)tris+=g.attributes.position.count/3}});return {idle_renders_2s:n,drawCalls:T.renderer.info.render.calls,triangles:Math.round(tris)}});
   await pg.ctx.close();
