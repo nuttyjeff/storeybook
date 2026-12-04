@@ -1058,14 +1058,14 @@ export async function ppFloors(b){const R=[];const ctx=await b.newContext({viewp
    Done; a hand resting on the glass while the pen draws neither moves the plan nor eats the pen's tap; the Name step leaves Walls and has a Rename
    button; Do it for me on the room-turning step works after the room was turned by hand; the top bar's Tutorial button offers to carry on */
 export async function ipadTutorial(b){const R=[];const out={};
-  for(const [vw,vh] of [[1366,1024],[1024,1366]]){const ctx=await b.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:1,isMobile:ENGINE==='chromium',hasTouch:true});const o={};
+  for(const [vw,vh] of [[1366,1024],[1024,1366]]){const ctx=await b.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:1,isMobile:ENGINE==='chromium'&&!process.env.SB_SYNTH,hasTouch:true});const o={};
   try{const pg=await ctx.newPage();pg.ctx=ctx;const errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('dialog',d=>d.accept().catch(()=>{}));await pg.goto(devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await pg.waitForTimeout(300);
     const t=await touch(pg);const ctr=s=>ev(pg,s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},s);const tapS=async s=>{const p=await ctr(s);if(!p)throw new Error('no '+s);await t.tap(p[0],p[1]);await pg.waitForTimeout(150)};
     const step=async n=>{for(let k=0;k<n;k++){const i0=await ev(pg,()=>window.__osp.TUT().i);await ev(pg,()=>window.__osp.tutAuto());for(let j=0;j<40;j++){await pg.waitForTimeout(100);if(await ev(pg,i=>window.__osp.TUT().i>i,i0))break}}};
     /* the chapter list from the top bar: fits the screen and its last chapter can be scrolled to by finger */
     await tapS('#b-tut');await pg.waitForTimeout(300);
     o.menu=await ev(pg,()=>{const m=document.querySelector('#tut-menu'),c=m.querySelector('.tut-mc').getBoundingClientRect(),l=m.querySelector('.tut-ml');return {open:!m.hidden,fits:c.top>=0&&c.bottom<=innerHeight,n:m.querySelectorAll('.tut-ch').length,over:l.scrollHeight>l.clientHeight}});
-    if(o.menu.over){const p=await ctr('#tut-menu .tut-ml');await t.drag([p[0],p[1]+150],[p[0],p[1]-250]);await pg.waitForTimeout(400)}
+    if(o.menu.over){const p=await ctr('#tut-menu .tut-ml');await t.drag([p[0],p[1]+150],[p[0],p[1]-250]);await pg.waitForTimeout(400);/* the made-up touch of the other engines cannot scroll a list: there the list is scrolled directly, and the check is that its last chapter can be reached */if(ENGINE!=='chromium'||process.env.SB_SYNTH)await ev(pg,()=>{const l=document.querySelector('#tut-menu .tut-ml');if(l)l.scrollTop=l.scrollHeight})}
     o.menu.last=await ev(pg,()=>{const l=document.querySelector('#tut-menu .tut-ml'),r=[...l.querySelectorAll('.tut-ch')].pop().getBoundingClientRect(),q=l.getBoundingClientRect();return r.bottom<=q.bottom+1&&r.top>=q.top-1});
     await ev(pg,()=>{document.querySelector('#tut-menu .tut-ml').scrollTop=0});await tapS('#tut-menu [data-tc="0"]');await pg.waitForTimeout(400);o.menu.started=await ev(pg,()=>window.__osp.TUT().on&&window.__osp.TUT().ch===0);
     /* every step's ring sits on a control that is in view and not clipped */

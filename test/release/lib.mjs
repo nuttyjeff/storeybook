@@ -34,12 +34,13 @@ export async function openApp(b,{phone=false,url=devFile(),sample=true}={}){
   if(sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}
   pg.ctx=ctx;return pg}
 /* fingers: Chrome's own touch input; in Safari's engine (no such channel) touch and pointer events are sent to the element under each finger */
-const SYNTH=([type,pts,prev])=>{const kind={touchStart:'start',touchMove:'move',touchEnd:'end',touchCancel:'cancel'}[type];const list=kind==='end'||kind==='cancel'?prev:pts;
+const SYNTH=([type,pts,prev])=>{const kind={touchStart:'start',touchMove:'move',touchEnd:'end',touchEndDrag:'end',touchCancel:'cancel'}[type];const list=kind==='end'||kind==='cancel'?prev:pts;
   for(const [i,p] of list.entries()){const x=p[0],y=p[1],id=(p.length>2?p[2]:i)+1;const t=document.elementFromPoint(x,y)||document.body;const o={bubbles:true,cancelable:true,composed:true,pointerId:id,pointerType:'touch',isPrimary:i===0,clientX:x,clientY:y,button:kind==='move'?-1:0,buttons:kind==='end'||kind==='cancel'?0:1};
-    t.dispatchEvent(new PointerEvent({start:'pointerdown',move:'pointermove',end:'pointerup',cancel:'pointercancel'}[kind],o));if(kind==='end'){t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y}))}}};
-export async function touch(pg){let T;if(ENGINE==='chromium'){const cdp=await pg.ctx.newCDPSession(pg);T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(p=>Object.assign({x:p[0],y:p[1]},p.length>2?{id:p[2]}:{}))})}
-  else{let prev=[];T=async(type,pts)=>{await pg.evaluate(SYNTH,[type,pts,prev]);prev=type==='touchEnd'||type==='touchCancel'?[]:pts}}
-  return {T,tap:async(x,y)=>{await T('touchStart',[[x,y]]);await T('touchEnd',[])},drag:async(a,b,n=12)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await pg.waitForTimeout(16)}await T('touchEnd',[])}}}
+    t.dispatchEvent(new PointerEvent({start:'pointerdown',move:'pointermove',end:'pointerup',cancel:'pointercancel'}[kind],o));if(kind==='end'&&type!=='touchEndDrag'){t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y}))}}};
+export async function touch(pg){let T;if(ENGINE==='chromium'&&!process.env.SB_SYNTH){const cdp=await pg.ctx.newCDPSession(pg);T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type:type==='touchEndDrag'?'touchEnd':type,touchPoints:pts.map(p=>Object.assign({x:p[0],y:p[1]},p.length>2?{id:p[2]}:{}))})}
+  else{let prev=[];T=async(type,pts)=>{await pg.evaluate(SYNTH,[type,pts,prev]);prev=type==='touchEnd'||type==='touchEndDrag'||type==='touchCancel'?[]:pts}}
+  /* a drag ends without a click, as a finger that scrolled or dragged does (the made-up touch of the other engines sent one) */
+  return {T,tap:async(x,y)=>{await T('touchStart',[[x,y]]);await T('touchEnd',[])},drag:async(a,b,n=12)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await pg.waitForTimeout(16)}await T(Math.hypot(b[0]-a[0],b[1]-a[1])>10?'touchEndDrag':'touchEnd',[])}}}
 /* world -> screen */
 export const scr=(pg,wx,wy)=>pg.evaluate(([wx,wy])=>{const o=window.__osp,V=o.V,r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(wx-V.x)*V.k,r.top+(wy-V.y)*V.k]},[wx,wy]);
 export const click=(pg,sel)=>pg.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('no element '+s);e.click()},sel);
