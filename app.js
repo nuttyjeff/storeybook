@@ -4206,6 +4206,8 @@ function suGroupEnter(gid){SU.gctx=gid;{const mem=S.objs.filter(o=>o.gid===gid),
 function suGroupLeave(){if(!SU.gctx)return;const ce=SU.cedit;SU.cedit=null;const g=SU.gctx;SU.gctx=null;if(ce&&JSON.stringify(S.objs.filter(o=>o.gid===g))!==ce.sig){checkpoint();const n=suCompPropagate(g,ce.d,ce.T);markDirty();clashDirty=true;if(n)toast(`Component updated: ${n} other ${n===1?'copy':'copies'} changed`)}render();updateHint()}
 function suFade(){const g=SU&&SU.gctx;$$('#L-rooms [data-id],#L-items [data-id],#L-anno [data-id]').forEach(el=>{const o=g?byId(el.dataset.id):null;el.classList.toggle('su-fade',!!g&&!!o&&o.gid!==g)})}
 
+/* a finger or pen on the plan leaves any text box, as a mouse click does: Safari on iPad can keep the box focused, and the keyboard up, when the plan is tapped */
+svg.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')return;const a=document.activeElement;if(a&&a!==document.body&&a.matches&&a.matches('input,textarea,select,[contenteditable]')&&a!==ev.target&&!a.contains(ev.target))a.blur()},true);
 svg.addEventListener('pointerdown',ev=>{if(!SU.gctx||ev.button!==0)return;const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;if(!o||o.gid!==SU.gctx)suGroupLeave()},true);
 
 /* ---- Circle (C), Polygon and Rotated rectangle: they draw rooms, so the checks see them ---- */

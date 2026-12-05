@@ -46,7 +46,7 @@ for(const L of LAYERS){
   const fails=rows.filter(r=>!r.pass&&!r.known),kn=rows.filter(r=>!r.pass&&r.known),fl=rows.filter(r=>r.flaky);all.push(...rows.map(r=>({layer:L,...r})));
   const sec=Math.round((Date.now()-t)/1000);stats.push({layer:L,checks:rows.length,fail:fails.length,known:kn.length,flaky:fl.length,sec});
   console.log(`${fails.length?'✗':'✓'} ${L.padEnd(9)} ${String(rows.length-fails.length-kn.length).padStart(4)}/${rows.length} pass${kn.length?`, ${kn.length} known`:''}${fl.length?`, ${fl.length} flaky`:''}  ${sec}s`);
-  for(const f of fails){console.log(`    FAIL ${f.id}: ${f.name}${f.detail?'\n         '+String(f.detail).slice(0,300):''}`);blocked=true}
+  for(const f of fails){console.log(`    FAIL ${f.id}: ${f.name}${f.detail?'\n         '+String(f.detail).slice(0,process.env.CI?6000:300):''}`);blocked=true}
   for(const f of fl)console.log(`    FLAKY ${f.id}: ${f.name}`);
   for(const f of kn)console.log(`    KNOWN (backlog row ${f.known}) ${f.id}: ${f.name}`);
   if(L==='build'&&fails.length){console.log('\nbuild failed; later layers skipped');break}
