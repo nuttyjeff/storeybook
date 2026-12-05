@@ -54,11 +54,12 @@ async function drag(pg,a,b,steps=12){if(pg.phone){/* the first move follows the 
 const onPlan=(pg,x,y)=>ev(pg,([x,y])=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#plan')},[x,y]);
 const visible=(pg,s)=>ev(pg,s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return !e.hidden&&getComputedStyle(e).display!=='none'&&r.width>0&&r.height>0},s);
 /* the phone More sheet lists these; everything else is in the header menu (⋮), which phones show too */
-const MORE=['m-snaps','m-fire','m-plans','m-open','m-save','b-set','m-guide'];
+const MORE=['m-snaps','m-undp','m-fire','m-plans','m-open','m-save','b-set','m-guide'];
 async function menu(pg,id){
   if(pg.phone&&MORE.includes(id)){await press(pg,'#mbar [data-m=more]');if(!await waitF(pg,()=>!document.querySelector('#msheet').hidden,null,5000))throw new Error('More sheet did not open');await press(pg,`#msheet [data-pm="${id}"]`);return}
   await press(pg,'#b-more');if(!await waitF(pg,()=>!document.querySelector('#pop-more').hidden,null,5000))throw new Error('menu did not open');await press(pg,'#'+id)}
-async function tab(pg,k){const open=await ev(pg,()=>!document.querySelector('#d-insp').hidden);
+async function tab(pg,k){/* 5.0.0 test 29: Underlay is no longer a tab; it opens from the menu (phones: the More sheet) */if(k==='und'){if(await ev(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden))return;await menu(pg,'m-undp');if(!await waitF(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden,null,3000))throw new Error('Underlay panel did not open from the menu');return}
+  const open=await ev(pg,()=>!document.querySelector('#d-insp').hidden);
   if(!open){await press(pg,pg.phone?'#mbar [data-m=insp]':'#t-insp');if(!await waitF(pg,()=>!document.querySelector('#d-insp').hidden,null,2000))throw new Error('Details did not open')}
   await press(pg,'#tab-'+k);if(!await waitF(pg,k=>!document.querySelector('#p-'+k).hidden,k,2000))throw new Error('tab '+k+' did not show')}
 /* phones: the Details sheet covers the plan, so put it away before acting on the plan (pull handle tap) */
@@ -459,9 +460,9 @@ async function gLib(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=phone?'
       add(P+'lib-search',`${S}: typing "chair" in the library search shows exactly the matching items`,all===n0&&s.length===want&&want>0&&want<all&&s.every(l=>(l.name+' '+l.code+' '+l.cat).toLowerCase().includes('chair')),{all,shown:s.length,want})});
     /* mutation: app.js:907 renderLib `if(libCat!=='All'&&l.cat!==libCat)return;` → `if(0)return;` → FAIL confirmed */
     await T('lib-cat',`${S}: a category chip shows only that category; All shows everything`,async()=>{
-      await openLib();await clearQ();const q0=await ev(pg,()=>document.querySelector('#lib-q').value);const pc=await press(pg,'#lib-cats [data-cat="Storage"]');const on=await ev(pg,()=>(document.querySelector('#lib-cats .chip.on')||{}).textContent);const s=await shown();const want=await ev(pg,()=>window.__osp.LIB().filter(l=>l.cat==='Storage').length);
+      await openLib();await clearQ();const q0=await ev(pg,()=>document.querySelector('#lib-q').value);const pc=await press(pg,'#lib-cats [data-cat="Electrical"]');const on=await ev(pg,()=>(document.querySelector('#lib-cats .chip.on')||{}).textContent);const s=await shown();const wantCodes=await ev(pg,()=>window.__osp.LIB().filter(l=>window.__osp.libAt(l)[0]==='Electrical').map(l=>l.code));const want=wantCodes.length;
       await press(pg,'#lib-cats [data-cat="All"]');const a=await shown();
-      add(P+'lib-cat',`${S}: the Storage chip shows only the ${'Storage'} items; All shows the whole library again`,s.length===want&&want>0&&s.every(l=>l.cat==='Storage')&&a.length===n0,{storage:s.length,want,all:a.length,n0,q0,on,pc})});
+      /* 13 Nov 2026: the chips are disciplines now (library tree, Jeff's call), so this checks a discipline chip instead of the old Storage category chip */add(P+'lib-cat',`${S}: the Electrical discipline chip shows only the Electrical items; All shows the whole library again`,s.length===want&&want>0&&s.every(l=>wantCodes.includes(l.code))&&a.length===n0,{storage:s.length,want,all:a.length,n0,q0,on,pc})});
     /* mutation (desktop): app.js:920 lib-exp `libToCSV(LIB)` → `libToCSV(LIB.slice(1))` → FAIL confirmed. Phone: fails on the real build (finding: #d-lib .df is display:none on phones, head.html:362) — same for import and reset */
     await T('lib-export',`${S}: Export CSV saves the whole library`,async()=>{
       await openLib();const c0=await nCap(pg);await press(pg,'#lib-exp');const c=await capNext(pg,c0);if(!c)throw new Error('nothing was saved');csv=c.text;const rows=parseCSV(c.text).filter(r=>r.length>1||r[0]);
@@ -473,13 +474,13 @@ async function gLib(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=phone?'
       const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;const txt=csv.replace(/\s*$/,'')+'\n'+nr.map(q).join(',')+'\n';
       await openLib();await choose(pg,'#lib-imp',{name:'mx-lib.csv',mimeType:'text/csv',buffer:Buffer.from(txt)},'f-lib');await waitF(pg,()=>window.__osp.LIB().some(l=>l.code==='MXTEST'),null,3000);
       await press(pg,'#lib-q');await pg.keyboard.type('MX Test');await sleep(pg,120);await kbDone(pg);const s=await shown();
-      const r=await ev(pg,()=>({n:window.__osp.LIB().length,has:window.__osp.LIB().some(l=>l.code==='MXTEST'&&l.name==='MX Test Box'),stored:/MXTEST/.test(localStorage.getItem('osp-lib')||'')}));await clearQ();
+      const r=await ev(pg,()=>({n:window.__osp.LIB().length,has:window.__osp.LIB().some(l=>l.code==='MXTEST'&&l.name==='MX Test Box'),stored:/MXTEST/.test(localStorage.getItem('osk-lib')||'')}));await clearQ();
       add(P+'lib-import',`${S}: Import CSV loads the file: the new item is in the library, findable, and kept in this browser`,r.has&&r.n===n0+1&&r.stored&&s.length===1&&s[0].code==='MXTEST',{...r,n0,shown:s.length})});
     /* mutation (desktop): app.js:921 lib-reset `LIB=libFromCSV(DEFAULT_LIB_CSV);` → `` → FAIL confirmed */
     await T('lib-reset',`${S}: Reset puts back the built-in library`,async()=>{
       if(!await ev(pg,()=>window.__osp.LIB().some(l=>l.code==='MXTEST'))&&csv){/* setup */const rows=parseCSV(csv).filter(r=>r.length>1);const nr=rows[1].slice();nr[0]='MXTEST';nr[1]='MX Test Box';await pg.setInputFiles('#f-lib',{name:'mx.csv',mimeType:'text/csv',buffer:Buffer.from(csv.replace(/\s*$/,'')+'\n'+nr.map(v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(',')+'\n')});await waitF(pg,()=>window.__osp.LIB().some(l=>l.code==='MXTEST'),null,3000)}
       const pre=await ev(pg,()=>window.__osp.LIB().some(l=>l.code==='MXTEST'));await openLib();await press(pg,'#lib-reset');await sleep(pg,100);
-      const r=await ev(pg,()=>({has:window.__osp.LIB().some(l=>l.code==='MXTEST'),n:window.__osp.LIB().length,stored:localStorage.getItem('osp-lib')}));
+      const r=await ev(pg,()=>({has:window.__osp.LIB().some(l=>l.code==='MXTEST'),n:window.__osp.LIB().length,stored:localStorage.getItem('osk-lib')}));
       add(P+'lib-reset',`${S}: Reset removes the imported item, restores the built-in list and forgets the stored library`,pre&&!r.has&&r.n===n0&&r.stored==null,{pre,...r,n0})});
   }finally{add(P+'lib-clean',`${S}: library page had no console errors`,pg.errs.length===0,pg.errs.slice(0,4));await closeMx(pg)}}
 
@@ -500,9 +501,9 @@ async function gReloadWipe(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=
        mutation B: app.js:302 wipeLocal `PLANS.clear().finally(` → `Promise.resolve().finally(` → FAIL confirmed */
     await T('wipe',`${S}: Clear data in this browser empties local storage and the plans store`,async()=>{
       await ev(pg,()=>{const o=window.__osp;o.markDirty()});await waitA(pg,async()=>{const o=window.__osp;o.PLANS.flush();return (await o.PLANS.list()).length>0},null,5000);
-      const pre=await ev(pg,async()=>{const o=window.__osp;const ks=Object.keys(localStorage).filter(k=>k.startsWith('osp-'));return {ks,tabIds:o.tabsRaw().map(t=>t.id),pids:(await o.PLANS.list()).map(p=>p.pid)}});
+      const pre=await ev(pg,async()=>{const o=window.__osp;const ks=Object.keys(localStorage).filter(k=>k.startsWith('osk-'));return {ks,tabIds:o.tabsRaw().map(t=>t.id),pids:(await o.PLANS.list()).map(p=>p.pid)}});
       pg.dq.push(true);const nav=pg.waitForEvent('load',{timeout:10000});await menu(pg,'m-wipe');await nav;await boot();
-      const r=await ev(pg,async pre=>{const o=window.__osp;const ks=Object.keys(localStorage).filter(k=>k.startsWith('osp-'));const left=pre.tabIds.filter(id=>localStorage.getItem('osp-tab-'+id)!=null);const idx=localStorage.getItem('osp-tabs')||'';
+      const r=await ev(pg,async pre=>{const o=window.__osp;const ks=Object.keys(localStorage).filter(k=>k.startsWith('osk-'));const left=pre.tabIds.filter(id=>localStorage.getItem('osk-tab-'+id)!=null);const idx=localStorage.getItem('osk-tabs')||'';
         const db=await new Promise(res=>{const q=indexedDB.open('storeybook',1);q.onsuccess=()=>{const d=q.result;if(!d.objectStoreNames.contains('plans')){res([]);return}const g=d.transaction('plans').objectStore('plans').getAllKeys();g.onsuccess=()=>res(g.result);g.onerror=()=>res(['ERR'])};q.onerror=()=>res(['ERR'])});
         return {keys:ks,oldTabKeys:left.length,idxOld:pre.tabIds.filter(id=>idx.includes(id)).length,oldPids:pre.pids.filter(p=>db.includes(p)).length,db:db.length,objs:o.S().objs.length,tabs:o.tabsRaw().length}},pre);
       add(P+'wipe',`${S}: Clear data (confirmed) reloads into a blank plan with no old tabs in local storage and no old plans in the browser store`,pre.tabIds.length>=1&&pre.pids.length>=1&&r.oldTabKeys===0&&r.idxOld===0&&r.oldPids===0&&r.objs===0&&r.tabs===1,{pre:{keys:pre.ks.length,tabs:pre.tabIds.length,pids:pre.pids.length},...r})});

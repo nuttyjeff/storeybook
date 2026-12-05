@@ -25,7 +25,7 @@
    // mutation: app.js ~483 road stroke-width fixed 6000 → FAIL confirmed (f-road-th);  ~3119 trunk 3D width fixed → FAIL confirmed (f-trunk-w)
    // mutation: app.js ~2989 room raise ignored in 3D → FAIL confirmed (f-room-raise);  ~1490 pin Done ignored → FAIL confirmed (f-pin-done)
    // mutation: app.js ~2960 schedule3D never rebuilds the live 3D view → FAIL confirmed (f-item-w-3d) */
-import {openApp,row,to3D,to2D,touch} from '../../lib.mjs';
+import {openApp,row,to3D,to2D,touch,turn90,SUKEYS} from '../../lib.mjs';
 export const name='matrix-objects';
 const ONLY=process.env.MX_OB_ONLY?new RegExp(process.env.MX_OB_ONLY):null;
 const DUMP=!!process.env.MX_OB_DUMP;
@@ -78,7 +78,8 @@ async function placeOne(pg,i,cx,cy,real){
   return {i,added,placing,hit,real,errs:pg.errs.slice(e0)}}
 
 /* 2D: every added object is drawn; footprint of its outline (class b, plus the boom arm) in world mm equals w x d after rotation */
-const measure2D=(pg,ids)=>ev(pg,ids=>{const o=window.__osp;return ids.map(id=>{const g=document.querySelector(`#plan [data-id="${id}"]`);if(!g)return {id,drawn:false};
+/* furniture outside the view is not drawn (since 3 Dec 2026), so the whole plan is brought into view before reading what is drawn */
+const measure2D=(pg,ids)=>ev(pg,ids=>{const o=window.__osp;try{o.fit();o.draw()}catch(e){}return ids.map(id=>{const g=document.querySelector(`#plan [data-id="${id}"]`);if(!g)return {id,drawn:false};
   const ob=o.byId(id);const parts=[...g.querySelectorAll(':scope > .b, :scope > .env')];if(ob.shape==='boom')parts.push(...g.querySelectorAll(':scope > .d'));
   const m=g.transform.baseVal.consolidate();const M=m?m.matrix:{a:1,b:0,c:0,d:1,e:0,f:0};let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
   parts.forEach(p=>{const bb=p.getBBox();[[bb.x,bb.y],[bb.x+bb.width,bb.y],[bb.x,bb.y+bb.height],[bb.x+bb.width,bb.y+bb.height]].forEach(([x,y])=>{const X=M.a*x+M.c*y+M.e,Y=M.b*x+M.d*y+M.f;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)})});
@@ -255,7 +256,7 @@ async function fxSetup(b,{d3=false,phone=false,small=false,warm=false}={}){
   pg.setDefaultTimeout(10000);/* a control that cannot be used fails its row fast */
   pg.d3=d3;pg.base=await STATE(pg);return pg}
 const H3F={ceil:2800,wallH:2800};
-async function selectObj(pg,id){await blur(pg);await ev(pg,id=>{window.__osp.setSel(id?[id]:[]);const t=document.querySelector('[data-tab=sel]');if(t&&document.querySelector('#p-sel').hidden)t.click()},id);
+async function selectObj(pg,id){await blur(pg);/* leaving a Details field redraws the panel on the next tick; let that happen before picking a control, or the control picked is a node about to be thrown away (the cause of the one-in-four colour wheel failures, backlog row 107) */await ev(pg,()=>new Promise(r=>setTimeout(r,20)));await ev(pg,id=>{window.__osp.setSel(id?[id]:[]);const t=document.querySelector('[data-tab=sel]');if(t&&document.querySelector('#p-sel').hidden)t.click()},id);
   return wf(pg,id=>{const s=window.__osp.sel();return id?s.length===1&&s[0]===id&&!document.querySelector('#p-sel').hidden&&document.querySelector('#p-sel').children.length>0:s.length===0},id)}
 /* poll a page function until the matcher accepts its value */
 async function until(pg,fn,arg,ok,t=5000){if(typeof fn==='function')fn=fn.toString();const end=Date.now()+t;let v;for(;;){v=await ev(pg,([f,a])=>{try{return (0,eval)('('+f+')')(a)}catch(e){return 'ERR '+e.message}},[fn,arg]);if(ok(v))return {ok:true,v};if(Date.now()>end)return {ok:false,v};await pg.waitForTimeout(50)}}
@@ -289,7 +290,7 @@ async function fieldCase(pg,c){const f=[];const e0=pg.errs.length;
     if(c.kind==='num'||c.kind==='text')await typeIn(pg,loc,c.val);
     else if(c.kind==='select'){await clickEl(pg,loc);await pg.keyboard.press('Escape');await pg.locator(loc.sel).nth(loc.nth).selectOption(String(c.val),{force:true})}
     else if(c.kind==='range'){await clickEl(pg,loc);for(const k of c.keys||[])await pg.keyboard.press(k);await blur(pg)}
-    else if(c.kind==='color'){await pg.locator(loc.sel).nth(loc.nth).fill(c.val,{force:true});await blur(pg)}/* the native colour dialog cannot be driven; fill sets the value and fires input + change as the dialog does */
+    else if(c.kind==='color'){await ev(pg,()=>new Promise(r=>setTimeout(r,20)));await pg.locator(loc.sel).nth(loc.nth).fill(c.val,{force:true});await blur(pg)}/* the native colour dialog cannot be driven; fill sets the value and fires input + change as the dialog does */
     else await clickEl(pg,loc);/* check, button, swatch */
   }catch(e){f.push('control: '+String(e.message).split('\n')[0])}
   const r=await until(pg,c.prop,c.obj,matcher(c.exp,p0));if(!r.ok)f.push(`value ${J(r.v)} ≠ ${J(c.exp)}`);
@@ -456,12 +457,12 @@ async function opsGroup(b){const out=[];let pg;
       if(!await selectObj(pg,id))f.push('not selected');
       /* rotate: R four times; the first turn must change it, four must give back the exact object */
       await blur(pg);await pg.mouse.move(5,600);
-      await pg.keyboard.press('r');const r1=await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,v=>v!==o0);if(!r1.ok)f.push('R did not rotate it');
-      for(let k=0;k<3;k++){const prev=(await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,()=>true)).v;await pg.keyboard.press('r');await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,v=>v!==prev,1500)}
+      await turn90(pg);const r1=await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,v=>v!==o0);if(!r1.ok)f.push((SUKEYS()?'Details › 90° clockwise':'R')+' did not rotate it');
+      for(let k=0;k<3;k++){const prev=(await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,()=>true)).v;await turn90(pg);await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,v=>v!==prev,1500)}
       const r4=await until(pg,`id=>JSON.stringify(window.__osp.byId(id))`,id,v=>v===o0,1500);if(!r4.ok)f.push('4 × 90° did not return it to its original state: '+r4.v.slice(0,200)+' vs '+o0.slice(0,200));
       for(let k=0;k<4;k++)await pg.keyboard.press('Control+z');
       if(!(await until(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,p:S.pins||[],s:S.section||null,st:S.style||null})},null,v=>v===st0)).ok)f.push('4 × Ctrl+Z after the rotations did not restore the plan');
-      out.push(row(`mx-ob-op-rot-${id}`,`${nm}: R pressed 4 times turns it a full circle back to exactly where it was, and undoes`,!f.length&&!(pg.errs.length>e0),f.concat(pg.errs.slice(e0)).join('; ')));
+      out.push(row(`mx-ob-op-rot-${id}`,`${nm}: ${SUKEYS()?'Details › 90° clockwise':'R'} pressed 4 times turns it a full circle back to exactly where it was, and undoes`,!f.length&&!(pg.errs.length>e0),f.concat(pg.errs.slice(e0)).join('; ')));
       /* duplicate: the Details Duplicate button (text and measurement have it too) */
       {const f=[];const e1=pg.errs.length;await selectObj(pg,id);const n0=await ev(pg,()=>window.__osp.S().objs.length);const ids0=await ev(pg,()=>window.__osp.S().objs.map(o=>o.id));
         const btn=loc_('#p-sel [data-act=dup]');if(!await cnt(pg,btn))f.push('no Duplicate button');else await clickEl(pg,btn);

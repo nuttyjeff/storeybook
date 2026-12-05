@@ -46,7 +46,7 @@ Each check must (1) assert the starting state, (2) drive real input where a user
 | C5 | Road, fence | | | | | |
 | C6 | Measure (dimension) | | | | | |
 | C7 | Text label | | | | | |
-| C8 | Trunk (ceiling) | | | | | |
+| C8 | Trunking (ceiling; from Library › Electrical › Trunking and ducts) | | | | | |
 | C9 | Section line | | | | | |
 | C10 | Pin + note | | | | | |
 | C11 | Place a library item; rotate while placing; stop | | | | | |

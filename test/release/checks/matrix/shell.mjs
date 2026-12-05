@@ -101,8 +101,8 @@ const nObjs=pg=>ev(pg,()=>window.__osp.S().objs.length);
 /* reset to a known start (debug hook; never the action under test) */
 async function hardReset(pg){
   const su=pg.su;
-  await ev(pg,()=>{const o=window.__osp,g=s=>document.querySelector(s);if(o.WALK.on)g('#b-walk').click();if(o.roofMode())o.switchFloor(o.S().bld.active);
-    document.querySelectorAll('.keys-modal').forEach(p=>p.hidden=true);if(!g('#multibar').hidden)g('#multi-done').click();
+  await ev(pg,()=>{const o=window.__osp,g=s=>document.querySelector(s);if(o.suReset)o.suReset();if(o.WALK.on)g('#b-walk').click();if(o.roofMode())o.switchFloor(o.S().bld.active);
+    document.querySelectorAll('.keys-modal,.cmdk').forEach(p=>p.hidden=true);if(!g('#multibar').hidden)g('#multi-done').click();
     if(!g('#msheet').hidden)g('[data-msheet-close]').click();if(o.SUN().on)g('#v3-sun').click();
     for(let i=0;i<6&&LIVE_ESC();i++)g('#esc').click();
     function LIVE_ESC(){const h=g('#hint');const ht=h&&!h.hidden?(h.querySelector('b')||{}).textContent||'':'';return /^(Calibrate|Move underlay|Walk · step 1|Detect walls)/.test(ht)||(o.polyPts()||[]).length>0}
@@ -126,6 +126,7 @@ async function homeView(pg){await ev(pg,()=>document.querySelector('#z-fit').cli
     const k=Math.max(1,Math.ceil(Math.hypot(d[0],d[1])/140));const c=[195,400];
     for(let j=0;j<k;j++){const dx=d[0]/k,dy=d[1]/k,a=[c[0]-50-dx/2,c[1]-dy/2],b2=[c[0]+50-dx/2,c[1]-dy/2],n=8;await pg.fin.T('touchStart',[[a[0],a[1],1],[b2[0],b2[1],2]]);
       for(let i=1;i<=n;i++){await pg.fin.T('touchMove',[[a[0]+dx*i/n,a[1]+dy*i/n,1],[b2[0]+dx*i/n,b2[1]+dy*i/n,2]]);await sleep(16)}await pg.fin.T('touchEnd',[]);await sleep(60)}
+    /* the browser swallows a tap that lands just after a two-finger pan ends (it reads it as stopping the fling), so the first tap of the next check was lost now and then: walk-pick-p2, tool-room-p2, sheet-draw-p2 */await sleep(400);
     await pg.waitForFunction(()=>window.__osp.pointersN()===0,null,{timeout:4000}).catch(()=>{});
     /* the pan must leave empty ground on screen; if a stroke was lost, start over once */
     if(!pg.homeRetry&&!(await emptyPts(pg,1)).length){pg.homeRetry=true;try{return await homeView(pg)}finally{pg.homeRetry=false}}}
@@ -169,6 +170,8 @@ const empty3D=pg=>ev(pg,()=>{const c=document.querySelector('#v3c').getBoundingC
 const isPhone=pg=>pg.su.kind==='phone';
 const dockSel=t=>/^shape/.test(t)?'#t-shape':`.dock [data-tool="${t}"]`;
 async function chooseTool(pg,t){
+  /* trunking is started from its Library row (it left the dock and the Draw sheet in 5.0.0) */
+  if(t==='trunk'){await ev(pg,()=>document.querySelector('#lib-list [data-ltool="trunk"]').click());return}
   if(isPhone(pg)){await tapEl(pg,'#mbar [data-m=draw]');await tapEl(pg,`#msheet [data-pt="${/^shape/.test(t)?'shape':t}"]`)}
   else await tapEl(pg,dockSel(t));
   if(/^shape-/.test(t))await tapEl(pg,`#pop-shape [data-shape="${t.slice(6)}"]`)}
@@ -180,6 +183,8 @@ async function openMenu(pg){if(await ev(pg,()=>!document.querySelector('#pop-mor
 async function menuItem(pg,id){await openMenu(pg);await tapEl(pg,'#'+id)}
 async function moreTile(pg,id){await tapEl(pg,'#mbar [data-m=more]');await tapEl(pg,`#msheet [data-pm="${id}"]`)}
 async function openInspTab(pg,tab){
+  /* 5.0.0 test 29: Underlay is no longer a tab; it opens from the menu (phones: the More sheet) */
+  if(tab==='und'){if(await ev(pg,()=>{const d=document.querySelector('#d-insp'),p=document.querySelector('#p-und');return !d.hidden&&!p.hidden&&d.getBoundingClientRect().width>0}))return;if(isPhone(pg))await moreTile(pg,'m-undp');else await menuItem(pg,'m-undp');await pg.waitForFunction(()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden,null,{timeout:3000});return}
   if(isPhone(pg)){if(!(await visible(pg,'#d-insp')))await tapEl(pg,'#mbar [data-m=insp]')}else if(!(await visible(pg,'#d-insp')))await tapEl(pg,'#t-insp');
   await tapEl(pg,`#d-insp [data-tab="${tab}"]`)}
 async function openSettings(pg){if(isPhone(pg))await moreTile(pg,'b-set');else await tapEl(pg,'#b-set');await pg.waitForFunction(()=>!document.querySelector('#pop-set').hidden,null,{timeout:3000})}
@@ -188,6 +193,7 @@ async function libRow(pg,re){const sel=await ev(pg,re=>{const r=[...document.que
 async function canvasPts(pg,n=2){if(await is3D(pg)){const c=await ev(pg,()=>{const r=document.querySelector('#v3c').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width]});return [[c[0]-c[2]*0.12,c[1]+20],[c[0]+c[2]*0.08,c[1]+40],[c[0],c[1]+80]].slice(0,n)}return emptyPts(pg,n)}
 async function selectOne(pg){
   if(await is3D(pg)){const it=await item3D(pg);if(!it)throw new Error('no item on the 3D canvas');await pg.cvTap(it.x,it.y);await pg.waitForFunction(()=>window.__osp.sel().length>0,null,{timeout:3000}).catch(()=>{});return it}
+  /* SketchUp keys: two clicks on the same grouped item within the double-click time open the group (and empty the selection), so let the previous click age first */if(process.env.SB_SUKEYS)await sleep(450);
   const it=(await findItems(pg,1))[0];if(!it)throw new Error('no item on screen');await pg.cvTap(it.x,it.y);await pg.waitForFunction(()=>window.__osp.sel().length>0,null,{timeout:3000}).catch(()=>{});return it}
 async function ctxOn(pg,empty){
   let p;if(await is3D(pg)){p=empty?await empty3D(pg):await item3D(pg);if(p&&!Array.isArray(p))p=[p.x,p.y]}else{p=empty?(await emptyPts(pg,1))[0]:await findItems(pg,1).then(a=>a[0]&&[a[0].x,a[0].y])}
@@ -201,7 +207,7 @@ async function drawSection(pg){const r=await roomPt(pg);if(!r)throw new Error('n
 async function exitToSelectByUI(pg){if(isPhone(pg)){if(await visible(pg,'#esc'))await tapEl(pg,'#esc');else await tapEl(pg,'#mbar [data-m=select]')}else await tapEl(pg,'.dock [data-tool=select]')}
 
 const TOOLS=['pan','room','poly','spline','road','fence','shape-rect','shape-round','shape-L','shape-poly','measure','text','paint','trunk','section','pin'];
-const toolOn=t=>`(()=>{const b=document.querySelector('.dock .btn.on[data-tool]');return !!b&&b.dataset.tool===${JSON.stringify(/^shape/.test(t)?'shape':t)}})()`;
+const toolOn=t=>t==='trunk'?`!!document.querySelector('#lib-list .lib-row.on[data-ltool="trunk"]')`:`(()=>{const b=document.querySelector('.dock .btn.on[data-tool]');return !!b&&b.dataset.tool===${JSON.stringify(/^shape/.test(t)?'shape':t)}})()`;
 const has=x=>`window.__LIVE().some(l=>l===${JSON.stringify(x)}||l.startsWith(${JSON.stringify(x)}))`;
 /* the state inventory. where(su) says on which setups the state can exist; in3D:true runs it in 3D even on T. */
 const STATES=[
@@ -256,12 +262,12 @@ async function hardResetKeep(pg){await ev(pg,()=>{const o=window.__osp,g=s=>docu
 /* ---------------- the user agent: one step out, using only what this setup offers ---------------- */
 const SCAN=()=>{const o=window.__osp,S=o.S(),g=s=>document.querySelector(s);const vis=e=>{if(!e||e.hidden||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'};
   const h=g('#hint');const ht=h&&!h.hidden?(h.querySelector('b')||{}).textContent||'':'';const on=g('.dock .btn.on[data-tool]');
-  return {modal:([...document.querySelectorAll('.keys-modal')].find(p=>!p.hidden)||{}).id||null,pop:([...document.querySelectorAll('.pop')].find(vis)||{}).id||null,msheet:vis(g('#msheet')),
+  return {modal:([...document.querySelectorAll('.keys-modal,.cmdk')].find(p=>!p.hidden)||{}).id||null,pop:([...document.querySelectorAll('.pop')].find(vis)||{}).id||null,msheet:vis(g('#msheet')),
     drawer:innerWidth<=820?(vis(g('#d-lib'))?'d-lib':vis(g('#d-insp'))?'d-insp':null):null,multibar:vis(g('#multibar')),pstrip:vis(g('#pstrip')),paintstrip:vis(g('#paintstrip')),esc:vis(g('#esc')),
     walk:o.WALK.on,walkPick:/^Walk · step 1/.test(ht),calib:/^Calibrate/.test(ht),underMove:/^Move underlay/.test(ht),detBox:/^Detect walls/.test(ht),
     rcp:!!o.P().rcp,sun:o.SUN().on,bld:o.bldView(),roof:o.roofMode(),secOn:!g('#v3').hidden&&!!(S.section&&S.section.on),tool:on?on.dataset.tool:'(none)',
     line:(o.polyPts()||[]).length,sel:o.sel().length,pin:!!o.pinSel(),sec:!!o.secSel(),is3D:!g('#v3').hidden}};
-const CLOSE_OF={'keys-modal':'#keys-modal [data-kclose]','plans-modal':'#plans-modal [data-pclose]','guide-modal':'#guide-modal [data-gclose]','mig-modal':'#mig-cancel','snap-modal':'#snap-close'};
+const CLOSE_OF={'keys-modal':'#keys-modal [data-kclose]','plans-modal':'#plans-modal [data-pclose]','guide-modal':'#guide-modal [data-gclose]','mig-modal':'#mig-cancel','snap-modal':'#snap-close','ai-panel':'#ai-panel [data-ai=close]','cmdk':'#cmdk [data-ck-close]','prog-modal':'#prog-modal [data-pg=close]','campus-modal':'#campus-modal [data-cg=close]','tpl-modal':'#tpl-modal [data-tp=close]','axes-modal':'#axes-x'};/* prog-modal: the Programme dialog added in 5.0.0 *//* cmdk: the command search added in 4.6.1 *//* ai-panel: the on-prem AI panel added in 4.6.1 */
 /* returns a description of the step taken, or null when there is nothing on screen to try */
 async function stepOut(pg,how){const su=pg.su;const s=await ev(pg,SCAN);const tap=async(sel,why)=>{await tapEl(pg,sel);return why};
   const homeView=su.three?'#v3d':'#v2d';
@@ -500,7 +506,7 @@ const setPre=(pg,pre)=>ev(pg,pre=>{const o=window.__osp,P=o.P();Object.assign(P,
 // mutation (one mutant per setting; each deletes that setting's bindSet(...) call in app.js menus & settings) → FAIL confirmed for:
 //   grid, snap, snapsz, osnap, ortho, dims, clash, wall, theme (theme-dark and theme-light), fill, lbl, inv;
 //   mig: `$('#s-mig').addEventListener('change',` → `('x-change',` → FAIL confirmed; colours: cpick click `applyColor(id,b.dataset.cval||null,false)` removed → FAIL col-wall, col-floor;
-//   persistence: `const savePrefs=()=>store.set('osp-prefs',JSON.stringify(P));` → `const savePrefs=()=>0;` → FAIL grid-, wall-, fill-persist (sample run);
+//   persistence: `const savePrefs=()=>store.set('osk-prefs',JSON.stringify(P));` → `const savePrefs=()=>0;` → FAIL grid-, wall-, fill-persist (sample run);
 //   phone: `bindSet('#s-theme','theme');` removed → FAIL mx-sh-i3-theme-p2.
 async function settingsChecks(b,A,pg){
   if(ONLY&&!SETTINGS.some(x=>ONLY.test(`mx-sh-i3-${x.id}-d2`)||ONLY.test(`mx-sh-i3-${x.id}-persist-d2`)))return;

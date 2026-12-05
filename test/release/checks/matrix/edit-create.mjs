@@ -2,7 +2,7 @@
    Every check works on a small fixture plan (below), drives real mouse / keyboard input for the action under test,
    asserts the exact result, then undoes with Ctrl+Z (exact previous JSON) and redoes with Ctrl+Y.
    Set MX_EC_ONLY=<regex> to run only matching ids (used for mutation testing). */
-import {openApp,row,to3D} from '../../lib.mjs';
+import {openApp,row,to3D,turn90,SUKEYS} from '../../lib.mjs';
 export const name='matrix-edit-create';
 const ONLY=process.env.MX_EC_ONLY?new RegExp(process.env.MX_EC_ONLY):null;
 const ev=(pg,fn,a)=>pg.evaluate(fn,a);
@@ -91,7 +91,8 @@ const selIs=(pg,ids)=>wf(pg,ids=>{const s=window.__osp.sel().slice().sort();retu
 const PT={d1:[1000,800,730],d2:[3500,2200,730],dr1:[1500,5000,2100],w1:[2600,5000,2800],w2:[5200,5500,2800],r1:[2500,3000,0],col1:[6500,7500,2800]};
 async function pickSel(pg,id,mods=[]){const q=PT[id];const p=await onObj(pg,id,q[0],q[1],q[2]);await click(pg,p,mods);return p}
 async function selectOne(pg,id){await pickSel(pg,id);if(!(await selIs(pg,[id])))throw new Error('click did not select '+id+' (sel '+JSON.stringify(await ev(pg,()=>window.__osp.sel()))+')')}
-const dockTool=async(pg,t)=>{await pg.click(`.dock [data-tool="${t}"]`);await pg.waitForTimeout(40)};
+/* trunking is started from its Library row (it left the dock in 5.0.0) */
+const dockTool=async(pg,t)=>{if(t==='trunk')await pg.evaluate(()=>document.querySelector('#lib-list [data-ltool="trunk"]').click());else await pg.click(`.dock [data-tool="${t}"]`);await pg.waitForTimeout(40)};
 const shapeTool=async(pg,k)=>{await pg.click('#t-shape');await pg.click(`#pop-shape [data-shape="${k}"]`);await pg.waitForTimeout(40)};
 const in3D=pg=>ev(pg,()=>!document.querySelector('#v3').hidden);
 
@@ -124,9 +125,9 @@ add(B,'b3-nudge','arrow keys nudge the selection (one snap; Shift = 10 mm)',asyn
   return {pass:ok&&u1&&ur.ok&&s2!==s1,detail:{a1:[a1.x,a1.y],a2:[a2.x,a2.y],u1,ur}}});
 /* B4 */
 // mutation [rotate]: app.js:1395 `o.r=(((o.r||0)+deg)%360+360)%360` → `o.r=o.r||0` → FAIL confirmed (2D and 3D)
-add(B,'b4-rotate','R rotates the selection 90° clockwise, Shift+R anticlockwise, about its centre',async pg=>{
-  await selectOne(pg,'d1');const s0=await ST(pg);await pg.keyboard.press('r');const a=await O(pg,'d1');const sa=await ST(pg);const ura=await UR(pg,s0,sa);
-  await pg.keyboard.press('Shift+R');const b=await O(pg,'d1');const sb=await ST(pg);const urb=await UR(pg,s0,sb);
+add(B,'b4-rotate',(SUKEYS()?'Details › 90° clockwise and anticlockwise rotate':'R rotates the selection 90° clockwise, Shift+R anticlockwise,')+' the selection about its centre',async pg=>{
+  await selectOne(pg,'d1');const s0=await ST(pg);await turn90(pg);const a=await O(pg,'d1');const sa=await ST(pg);const ura=await UR(pg,s0,sa);
+  await turn90(pg,true);const b=await O(pg,'d1');const sb=await ST(pg);const urb=await UR(pg,s0,sb);
   const ok=a.r===90&&b.r===270&&a.x===1000&&a.y===800&&b.x===1000&&b.y===800;return {pass:ok&&ura.ok&&urb.ok,detail:{a:[a.x,a.y,a.r],b:[b.x,b.y,b.r],ura,urb}}});
 /* B5 */
 // mutation [dup]: app.js:1419 `function duplicateSel(){const l=selList();` → `function duplicateSel(){return;const l=selList();` → FAIL confirmed (2D and 3D)
@@ -136,9 +137,9 @@ add(B,'b5-dup','Ctrl+D duplicates the selection 500 mm down-right and selects th
   const ok=nw.length===1&&n.code==='WS1260'&&n.x===1500&&n.y===1300&&n.w===1200&&n.d===600&&n.id!=='d1'&&sel.length===1&&sel[0]===n.id&&await others(pg,s0,[]);const ur=await UR(pg,s0,s1);
   return {pass:ok&&ur.ok,detail:{nw:nw.map(o=>[o.code,o.x,o.y]),sel,ur}}});
 /* B6 */
-// mutation [copy]: app.js:1408 `clip=clone(l);pasteN=0;store.set('osp-clip',JSON.stringif...` → `clip=null;pasteN=0;` → FAIL confirmed (2D; 3D check fails on the real build, a finding)
+// mutation [copy]: app.js:1408 `clip=clone(l);pasteN=0;store.set('osk-clip',JSON.stringif...` → `clip=null;pasteN=0;` → FAIL confirmed (2D; 3D check fails on the real build, a finding)
 add(B,'b6-copy-paste','Ctrl+C then Ctrl+V pastes a copy under the pointer',async pg=>{
-  await selectOne(pg,'d1');await pg.evaluate(()=>localStorage.removeItem('osp-clip'));await pg.keyboard.press('Control+c');const clip=await ev(pg,()=>(localStorage.getItem('osp-clip')||'').length);const s0=await ST(pg);const t=await onEmpty(pg,9500,4200);await pg.mouse.move(t[0],t[1]);if(pg.d3)await pg.mouse.move(t[0]+1,t[1]);
+  await selectOne(pg,'d1');await pg.evaluate(()=>localStorage.removeItem('osk-clip'));await pg.keyboard.press('Control+c');const clip=await ev(pg,()=>(localStorage.getItem('osk-clip')||'').length);const s0=await ST(pg);const t=await onEmpty(pg,9500,4200);await pg.mouse.move(t[0],t[1]);if(pg.d3)await pg.mouse.move(t[0]+1,t[1]);
   await pg.keyboard.press('Control+v');await wf(pg,n=>window.__osp.S().objs.length===n+1,JSON.parse(s0).o.length);const nw=await newObjs(pg,s0);const s1=await ST(pg);const n=nw[0]||{};
   const pos=pg.d3?(near(n.x,9500,100)&&near(n.y,4200,100)):(n.x===9500&&n.y===4200);const ok=nw.length===1&&n.code==='WS1260'&&n.id!=='d1'&&pos;const ur=await UR(pg,s0,s1);
   return {pass:ok&&ur.ok,detail:{nw:nw.map(o=>[o.code,o.x,o.y]),clip,ur}}});
@@ -397,12 +398,7 @@ add(C,'c13-col-array','Details › Repeat as an array: a column becomes a 2 × 3
   const xs=[...new Set(cols.map(o=>o.x))].sort((a,b)=>a-b),ys=[...new Set(cols.map(o=>o.y))].sort((a,b)=>a-b);
   const ok=cols.length===6&&xs.length===3&&ys.length===2&&xs[0]===6500&&xs[1]-xs[0]===1400&&xs[2]-xs[1]===1400&&ys[0]===7500&&ys[1]-ys[0]===2400&&cols.every(o=>o.arr&&o.arr.id===cols[0].arr.id);const ur=await UR(pg,s0,s1);
   return {pass:ok&&ur.ok,detail:{n:cols.length,xs,ys,ur}}});
-/* C14 */
-// mutation [rooms]: app.js:2339 `addObjs(rooms,false);toast(` → `void(rooms,false);toast(` → FAIL confirmed (2D and 3D)
-add(C,'c14-rooms','More › Make rooms from walls fills the closed wall box with one room',async pg=>{
-  const s0=await ST(pg);await pg.click('#b-more');await wf(pg,()=>!document.querySelector('#pop-more').hidden);await pg.click('#m-rooms');
-  const r=await created(pg,s0,nw=>{const rooms=nw.filter(o=>o.t==='room');const b=rooms[0]&&bbox(rooms[0].pts);return {ok:rooms.length===1&&nw.length===1&&rooms[0].nowall&&!!b&&b[0]>=5800&&b[2]<=7300&&b[1]>=0&&b[3]<=2500&&(b[2]-b[0])>=1300&&(b[3]-b[1])>=2300,b}});
-  r.detail.in3D=await in3D(pg);if(pg.d3&&!r.detail.in3D)r.pass=false;return r});
+/* C14 removed 13 Nov 2026: More › Make rooms from walls was taken out of the app at Jeff's call */
 /* C15 paint */
 const paintStart=async pg=>{await dockTool(pg,'paint');const sw='#p-sel [data-paintc="#1f2226"]';if(!(await wf(pg,s=>!!document.querySelector(s),sw,5000)))throw new Error('no paint swatch: tool '+(await tool(pg))+', 3D '+(await in3D(pg)));await pg.click(sw);
   if((await ev(pg,()=>window.__osp.P().paintCol))!=='#1f2226')throw new Error('swatch not picked')};

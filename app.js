@@ -4,11 +4,39 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,10);
 const clone=o=>JSON.parse(JSON.stringify(o));
+/* the release gate opens the app with #osp-debug (StoreyBook keys) or #osp-debug-su (SketchUp keys); either way no welcome card or tutorial offer pops up */
+const TESTHOOK=/-debug(-su)?$/.test(location.hash);
+/* pointer capture can fail when the finger or pen has already lifted (a slow frame on an iPad, say); the gesture simply goes on without it */
+const capPtr=(el,id)=>{try{el.setPointerCapture(id)}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=(v,d)=>{const n=parseFloat(v);return isFinite(n)?n:(d===undefined?0:d)};
 const r1=v=>Math.round(v);
 const fmt=v=>Math.round(v).toLocaleString('en-SG');
 const store={off:false,get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(store.off)return false;try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+/* 5.0.0 keeps its own copy of everything in this browser (osk- keys and the storeybook-sku database) so it could be tried beside 4.6.
+   The first time it opens, it brings 4.6's tabs, settings, library and clipboard across (Jeff, 26 Nov 2026): anything 5.0.0 already has
+   under the same name is kept, 4.6's tabs are added to any already open, and 4.6's own copy is left exactly as it was. My plans follow in PLANS.
+   On every later start it looks again (Jeff, 26 Nov 2026), so work done in a 4.6 window left open during the update is not lost:
+   a plan changed in 4.6 replaces this copy if it was not edited here, and comes in as a tab of its own if it was. */
+const OSP_MOVED={tabs:0,keys:0,missed:0,plans:0,later:0,both:0};
+(()=>{let ks=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osp-'))ks.push(k)}}catch(e){return}if(!ks.length)return;
+  const first=!store.get('osk-from-osp'),fp=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
+  let seen={};try{seen=JSON.parse(store.get('osk-from-osp-seen')||'{}')||{}}catch(e){}
+  let idx=null;try{idx=JSON.parse(store.get('osp-tabs')||'null')}catch(e){}
+  if(first)ks.forEach(k=>{if(k==='osp-tabs'||k.startsWith('osp-tab-'))return;const k2='osk-'+k.slice(4);if(store.get(k2)==null){if(store.set(k2,store.get(k)))OSP_MOVED.keys++;else OSP_MOVED.missed++}});
+  if(idx&&Array.isArray(idx.ids)){let mine=null;try{mine=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}const ids=mine&&Array.isArray(mine.ids)?mine.ids.slice():[];let changed=false;
+    idx.ids.forEach(id=>{const txt=store.get('osp-tab-'+id);if(!txt)return;const f=fp(txt),sn=seen[id];if(sn&&sn.o===f)return;/* nothing new in 4.6 since last look */
+      const kt=store.get('osk-tab-'+id);
+      if(!sn&&kt!=null){/* this browser already has a plan under that tab: it stays; later 4.6 changes come in beside it */seen[id]={o:f,e:1};return}
+      if(kt==null||!sn||!sn.e){/* new in 4.6, closed here, or not edited here since it came across: 4.6's copy is the latest */
+        if(!store.set('osk-tab-'+id,txt)){OSP_MOVED.missed++;return}if(!ids.includes(id))ids.push(id);changed=true;if(first||!sn)OSP_MOVED.tabs++;else OSP_MOVED.later++;seen[id]={o:f}}
+      else{/* changed in both: 4.6's version comes in as a tab of its own, so neither is lost */
+        let p=null;try{p=JSON.parse(txt)}catch(e){}if(!p){seen[id]={o:f,e:1};return}const nid='osp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        p.name=(p.name||'Untitled plan')+' (from 4.6)';p.pid=nid;if(!store.set('osk-tab-'+nid,JSON.stringify(p))){OSP_MOVED.missed++;return}ids.push(nid);changed=true;OSP_MOVED.both++;seen[id]={o:f,e:1}}});
+    if(changed)store.set('osk-tabs',JSON.stringify({ids,active:mine&&mine.active||idx.active}))}
+  store.set('osk-from-osp-seen',JSON.stringify(seen));if(first)store.set('osk-from-osp',new Date().toISOString())})();
+/* a change made here to a plan that came from 4.6 is remembered, so a later change in 4.6 to the same plan comes in beside it, not over it */
+let OSP_SEEN=null;function ospEdited(id){try{if(!OSP_SEEN)OSP_SEEN=JSON.parse(store.get('osk-from-osp-seen')||'{}')||{};const sn=OSP_SEEN[id];if(sn&&!sn.e){sn.e=1;store.set('osk-from-osp-seen',JSON.stringify(OSP_SEEN))}}catch(e){}}
 const isMac=/Mac|iPhone|iPad/.test(navigator.platform||'');
 
 /* ================= CSV ================= */
@@ -26,7 +54,7 @@ function parseCSV(text){
 }
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const toCSV=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
-const LIB_COLS=['code','name','category','shape','width_mm','depth_mm','height_mm','leg_mm','seats','clear_front_mm','clear_back_mm','nests','unit_rate','components','arm_rests'];
+const LIB_COLS=['code','name','category','shape','width_mm','depth_mm','height_mm','leg_mm','seats','clear_front_mm','clear_back_mm','nests','unit_rate','components','arm_rests','discipline'];
 /* chairs have arm rests unless the library or the item says no; pantry chairs never do */
 const hasArms=o=>o.shape==='chair'&&(o.arms!=null?!!o.arms:!(o.cat==='Pantry'||/pantry/i.test(o.name||'')));
 /* sets: components "CODE@x,y,rot;CODE@x,y,rot" relative to the set centre */
@@ -42,7 +70,7 @@ function libFromCSV(text){
   rows.slice(1).forEach((r,n)=>{
     const comps=parseComps(g(r,'components'));const isSet=g(r,'shape').toLowerCase()==='set'||comps.length>0;
     const w=num(g(r,'width_mm')),d=num(g(r,'depth_mm'));if(!g(r,'name'))return;if(!isSet&&!(w>0&&d>0))return;if(isSet&&!comps.length)return;
-    out.push({code:g(r,'code')||('ITEM'+(n+1)),name:g(r,'name'),cat:g(r,'category')||(isSet?'Workstation set':'Custom'),shape:isSet?'set':(g(r,'shape')||'rect'),w:w||1000,d:d||1000,h:num(g(r,'height_mm'),750),a:num(g(r,'leg_mm'),0),seats:num(g(r,'seats'),0),cf:num(g(r,'clear_front_mm'),0),cb:num(g(r,'clear_back_mm'),0),nests:/^(y|yes|true|1)$/i.test(g(r,'nests')),rate:g(r,'unit_rate')===''?null:num(g(r,'unit_rate'),null),pts:null,comps:isSet?comps:null,arms:g(r,'arm_rests')===''?null:/^(y|yes|true|1)$/i.test(g(r,'arm_rests'))});
+    out.push({code:g(r,'code')||('ITEM'+(n+1)),name:g(r,'name'),cat:g(r,'category')||(isSet?'Workstation set':'Custom'),shape:isSet?'set':(g(r,'shape')||'rect'),w:w||1000,d:d||1000,h:num(g(r,'height_mm'),750),a:num(g(r,'leg_mm'),0),seats:num(g(r,'seats'),0),cf:num(g(r,'clear_front_mm'),0),cb:num(g(r,'clear_back_mm'),0),nests:/^(y|yes|true|1)$/i.test(g(r,'nests')),rate:g(r,'unit_rate')===''?null:num(g(r,'unit_rate'),null),pts:null,comps:isSet?comps:null,arms:g(r,'arm_rests')===''?null:/^(y|yes|true|1)$/i.test(g(r,'arm_rests')),disc:g(r,'discipline')||undefined});
   });
   if(!out.length)throw new Error('No usable rows found. Check width_mm and depth_mm are numbers.');
   resolveSets(out);
@@ -54,7 +82,7 @@ function resolveSets(lib){
     l.comps.forEach(c=>{const li=lib.find(z=>z.code===c.code&&z.shape!=='set');if(!li){ok=false;return}seats+=(+li.seats||0);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{const q=rotPt(sx*li.w/2,sy*li.d/2,0,0,c.r);pts.push([q[0]+c.x,q[1]+c.y])})});
     l.missing=!ok;if(pts.length){const b=bboxPts(pts),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;if(Math.abs(cx)>1||Math.abs(cy)>1)l.comps.forEach(c=>{c.x-=cx;c.y-=cy});l.w=Math.round(b.x1-b.x0);l.d=Math.round(b.y1-b.y0);l.seats=seats}});
 }
-function libToCSV(lib){return toCSV([LIB_COLS].concat(lib.map(l=>[l.code,l.name,l.cat,l.shape,l.w,l.d,l.shape==='set'?'':l.h,l.a||'',l.seats,l.cf,l.cb,l.nests?'yes':'no',l.rate==null?'':l.rate,l.shape==='set'?compsStr(l.comps):'',l.shape==='chair'?(hasArms(l)?'yes':'no'):''])))}
+function libToCSV(lib){return toCSV([LIB_COLS].concat(lib.map(l=>[l.code,l.name,l.cat,l.shape,l.w,l.d,l.shape==='set'?'':l.h,l.a||'',l.seats,l.cf,l.cb,l.nests?'yes':'no',l.rate==null?'':l.rate,l.shape==='set'?compsStr(l.comps):'',l.shape==='chair'?(hasArms(l)?'yes':'no'):'',l.disc||''])))}
 
 /* ================= files ================= */
 function download(name,data,type){
@@ -99,13 +127,13 @@ const catCls=c=>'cat-'+(CATS[c]||'custom');
 
 /* ================= state ================= */
 const PREF_DEF={wall3d:'full',grid:1000,snap:true,snapSize:50,osnap:true,ortho:true,dims:'sel',gaps:true,clear:true,clash:true,wall:150,theme:'system',fill:'solid',lbl:'name',inv:true,lib:true,insp:true,roadW:6000,fenceH:2400,paintCol:'#d9c7a7',paintFace:false,trunkW:150,trunkH:100};
-let P=Object.assign({},PREF_DEF);try{Object.assign(P,JSON.parse(store.get('osp-prefs')||'{}'))}catch(e){}
+let P=Object.assign({},PREF_DEF);try{Object.assign(P,JSON.parse(store.get('osk-prefs')||'{}'))}catch(e){}
 if(P.dims===true)P.dims='sel';if(P.dims===false)P.dims='off';
 if(!P.layers||typeof P.layers!=='object')P.layers={};if(!Array.isArray(P.hideCats))P.hideCats=[];
 if(P.clear===false)P.layers.zones=false;if(P.gaps===false)P.layers.gaps=false;if(P.dims==='off'){P.layers.walldims=false;P.dims='sel'}delete P.clear;delete P.gaps;
-const LY=k=>P.layers[k]!==false;
-function visible(o){if(isSite(o))return LY('site');if(o.t==='room'||o.t==='wall')return LY('walls');if(o.t==='item')return isCeil(o)?LY('ceil'):(isCol(o)||isCore(o))?LY('walls'):isOpening(o)?LY('doors'):(LY('furn')&&!P.hideCats.includes(o.cat)&&!(o.setCat&&P.hideCats.includes(o.setCat)));if(o.t==='text')return LY('texts');if(o.t==='dim')return LY('measures');if(o.t==='trunk')return LY('ceil');return true}
-const savePrefs=()=>store.set('osp-prefs',JSON.stringify(P));
+const LY=k=>k==='secz'?P.layers.secz===true:P.layers[k]!==false;
+function visible(o){if(typeof SU!=='undefined'&&SU&&SU.hidden.size&&SU.hidden.has(o.id))return false;if(isSite(o))return LY('site');if(o.t==='room'||o.t==='wall')return LY('walls');if(o.t==='item')return isCeil(o)?LY('ceil'):(isCol(o)||isCore(o))?LY('walls'):isOpening(o)?LY('doors'):(LY('furn')&&!P.hideCats.includes(o.cat)&&!(o.setCat&&P.hideCats.includes(o.setCat)));if(o.t==='text')return LY('texts');if(o.t==='dim')return LY('measures');if(o.t==='trunk')return LY('ceil');return true}
+const savePrefs=()=>store.set('osk-prefs',JSON.stringify(P));
 if(!P.det||typeof P.det!=='object')P.det={tmin:75,tmax:350,gap:1850,rooms:true};
 
 /* ================= versions and migrations =================
@@ -117,7 +145,9 @@ if(!P.det||typeof P.det!=='object')P.det={tmin:75,tmax:350,gap:1850,rooms:true};
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='4.6.0',PLAN_V=6,LIB_V=10;
+const APP_VERSION='5.0.0',PLAN_V=6,LIB_V=11;
+/* numbered test builds handed over before a release: shown in the tab title and the More menu. Empty for a release. */
+const APP_TEST='',APP_FORK='';
 const KNOWN_T=['room','wall','item','text','dim','trunk'];
 /* v1 rack clearances were service aisles; v2 stores door leaf widths */
 const OLD_RACK={RK6010:[1200,1000],RK6012:[1200,1000],RK8010:[1200,1000],IRC3012:[1200,1000],UPS6085:[1000,600],WMC6045:[900,0]};
@@ -135,6 +165,7 @@ const PLAN_STEPS={
   1:(p,notes)=>{let n=0;p.objs.forEach(o=>{if(o&&o.t==='item'&&rackSwingFix(o))n++});if(n)notes.push(`${n} rack door ${n===1?'swing was':'swings were'} updated to the door width`)}
 };
 const LIB_STEPS={
+  10:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Solar PV'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: solar PV module (Mechanical)')},
   9:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Site'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} site items (gates, barriers, trees, parking)`)},
   8:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.shape==='fcuw'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} wall-mounted FCUs`)},
   7:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Core'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} stairs, lifts and shafts`)},
@@ -152,10 +183,13 @@ const LIB_STEPS={
     add.forEach(d=>{const after=d.code==='RK6008'?lib.findIndex(l=>l.code==='RK6010'):lib.reduce((p,l,i)=>l.cat===d.cat?i:p,lib.findIndex(l=>l.code===(d.cat==='Meeting set'?'HT1860':'EX2018')));if(after>=0)lib.splice(after+(d.code==='RK6008'?0:1),0,clone(d));else lib.push(clone(d))});
     if(n||add.length)notes.push('Library updated: '+[add.length?`${add.length} new items and sets`:'',n?`${n} rack swings`:''].filter(Boolean).join(', '));resolveSets(lib)}
 };
-const isPair=p=>Array.isArray(p)&&p.length>=2&&isFinite(p[0])&&isFinite(p[1]);
+/* nothing in a plan is further than 10 km from the origin or larger than that: beyond it the drawing maths breaks down */
+const LIM=1e7;const inLim=v=>typeof v!=='boolean'&&v!==null&&v!==''&&isFinite(v)&&Math.abs(v)<=LIM;
+const isPair=p=>Array.isArray(p)&&p.length>=2&&inLim(p[0])&&inLim(p[1]);
 /* clean one saved object; returns the object, 'unknown' for a type this version cannot show, or null if it is broken */
 function normObj(o,seen){
   if(!o||typeof o!=='object')return null;
+  if(typeof o.t!=='string'||!o.t)return null;
   if(!KNOWN_T.includes(o.t))return 'unknown';
   const n=Object.assign({},o);
   if(typeof n.id!=='string'||!n.id||seen.has(n.id))n.id=uid();seen.add(n.id);
@@ -163,19 +197,22 @@ function normObj(o,seen){
   const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
   if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name)}
   else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
-  else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0))return null;n.x=num(n.x,0);n.y=num(n.y,0);n.r=num(n.r,0);
+  else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
     n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
-    ['h','a','seats','cf','cb'].forEach(k=>n[k]=num(n[k],k==='h'?750:0));n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
+    ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM)n[k]=k==='h'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     if(n.cat==='Ceiling'){n.drop=Math.max(0,num(n.drop,0));n.cov=Math.max(0,num(n.cov,0));if(/^cctv/.test(n.shape)){n.tilt=Math.max(0,Math.min(90,num(n.tilt,20)));n.fov=Math.max(50,Math.min(180,num(n.fov,90)));n.range=Math.max(500,num(n.range,15000))}}}
-  else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(n.r!=null){n.r=((Math.round(num(n.r,0))%360)+360)%360;if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
+  else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;if(n.r!=null){n.r=((Math.round(num(n.r,0))%360)+360)%360;if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
   else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
   else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));n.drop=Math.max(0,num(n.drop,30))}
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-function migratePlan(raw){
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved'];
+/* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
+function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
+function migratePlan(raw,asIs){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.objs))throw new Error('Not a plan file.');
   const p=clone(raw);const notes=[];const fileV=Math.max(1,Math.floor(num(p.v,1)));let v=fileV;
   while(v<PLAN_V){if(PLAN_STEPS[v])PLAN_STEPS[v](p,notes);v++}
@@ -186,12 +223,23 @@ function migratePlan(raw){
   if(fileV>PLAN_V)notes.unshift(`This file was saved by a newer version of the planner (plan format ${fileV}). Get the latest planner to see everything in it`);
   if(extra.length)notes.push(`${extra.length} ${extra.length===1?'object':'objects'} from a newer version kept but not shown`);
   if(bad)notes.push(`${bad} damaged ${bad===1?'object was':'objects were'} skipped`);
-  const out=Object.assign({},p,{v:Math.max(fileV,PLAN_V),name:String(p.name||'Untitled plan'),objs,underlay:u,locked:!!p.locked});
+  const out=Object.assign({},p,{v:Math.max(fileV,PLAN_V),name:String(p.name||'Untitled plan').slice(0,NAME_MAX),objs,underlay:u,locked:!!p.locked});
+  /* parts that must be lists or text: anything else is dropped, with a note */
+  {const dropped=[];if(out.guides!=null){if(!Array.isArray(out.guides)){delete out.guides;dropped.push('guides')}else out.guides=out.guides.filter(g=>g&&Array.isArray(g.a)&&Array.isArray(g.b)&&[g.a[0],g.a[1],g.b[0],g.b[1]].every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1e7)).map(g=>({a:[g.a[0],g.a[1]],b:[g.b[0],g.b[1]]}))}if(out.comps!=null){if(typeof out.comps!=='object'||Array.isArray(out.comps)){delete out.comps;dropped.push('comps')}else{const c2={};Object.keys(out.comps).slice(0,2000).forEach(k=>{const c=out.comps[k];if(c&&typeof c==='object'&&Array.isArray(c.objs))c2[k]={name:String(c.name||'Component').slice(0,60),objs:c.objs.filter(x=>x&&typeof x==='object'&&typeof x.t==='string').slice(0,5000)}});if(Object.keys(c2).length)out.comps=c2;else delete out.comps}}if(out.scenes!=null){if(!Array.isArray(out.scenes)){delete out.scenes;dropped.push('scenes')}else out.scenes=out.scenes.filter(c=>c&&typeof c==='object'&&c.v&&[c.v.x,c.v.y,c.v.k].every(v=>typeof v==='number'&&isFinite(v))).slice(0,100).map(c=>{const n={name:String(c.name||'Scene').slice(0,60),v:{x:c.v.x,y:c.v.y,k:c.v.k},d3:!!c.d3};if(c.cam&&Array.isArray(c.cam.p)&&Array.isArray(c.cam.t)&&c.cam.p.concat(c.cam.t).every(v=>typeof v==='number'&&isFinite(v)))n.cam={p:c.cam.p.slice(0,3),t:c.cam.t.slice(0,3),fov:+c.cam.fov||50};if(c.par)n.par=true;if(c.xray)n.xray=true;if(Array.isArray(c.hidden))n.hidden=c.hidden.filter(x=>typeof x==='string').slice(0,20000);return n})}['pins','snaps','revs'].forEach(k=>{if(out[k]!=null&&!Array.isArray(out[k])){delete out[k];dropped.push(k)}else if(Array.isArray(out[k]))out[k]=out[k].filter(x=>x&&typeof x==='object')});if(out.notes!=null&&typeof out.notes!=='string'){delete out.notes;dropped.push('notes')}
+    /* plan-level parts of the wrong shape break later code (a null campus link stopped every rename and with it the autosave): cleaned or left out here */
+    if(out.site!=null){if(typeof out.site!=='object'||Array.isArray(out.site)){delete out.site;dropped.push('site')}else out.site={x:num(out.site.x,0),y:num(out.site.y,0),r:num(out.site.r,0),links:(Array.isArray(out.site.links)?out.site.links:[]).filter(k=>k&&typeof k==='object'&&typeof k.to==='string')}}
+    ['brief','prog','cost','fire','style','section'].forEach(k=>{if(out[k]!=null&&(typeof out[k]!=='object'||Array.isArray(out[k]))){delete out[k];dropped.push(k)}});
+    if(out.brief&&!Array.isArray(out.brief.rooms)){delete out.brief;dropped.push('brief')}
+    if(Array.isArray(out.pins))out.pins.forEach(p=>{if(!p||typeof p!=='object')return;p.x=num(p.x,0);p.y=num(p.y,0);if(p.replies!=null&&!Array.isArray(p.replies))delete p.replies});
+    const known=new Set(PLAN_KEYS);Object.keys(out).forEach(k=>{if(!known.has(k)&&out[k]&&typeof out[k]==='object'&&tooDeep(out[k],12)){delete out[k];dropped.push(k)}});
+    if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
   ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return(Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')};
     b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:String(l.id||uid()),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
-    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;syncFloorIn(out)}
+    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
+    /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
+    if(!asIs)rsOnLoad(out,notes);syncFloorIn(out)}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }
@@ -204,7 +252,7 @@ function migratePlan(raw){
    it is split back into the building whenever the plan is saved, autosaved or another floor is opened. */
 const BLD_DEF={ceiling:2800,void:900,slab:250,slabB1:400,roofSlab:300,parapet:1000};
 const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o));
-function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null)plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
+function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null||(typeof BLD_DEF[k]==='number'&&!(num(plan.bld[k],-1)>=0)))plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
   const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
 /* which floors a core runs through: from / to are level ids, empty = lowest / highest */
 function coreRange(b,c){const L=b.levels;let lo=c.from?L.findIndex(l=>l.id===c.from):0,hi=c.to?L.findIndex(l=>l.id===c.to):L.length-1;if(lo<0)lo=0;if(hi<0)hi=L.length-1;if(hi<lo)[lo,hi]=[hi,lo];return[lo,hi]}
@@ -235,12 +283,12 @@ function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);con
 function activeStored(){const b=S.bld,l=bldLevel(S);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
 
 let LIB;const libNotes=[];
-try{LIB=libFromCSV(store.get('osp-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCSV(DEFAULT_LIB_CSV)}
-{const saved=store.get('osp-lib');let lv=saved?Math.floor(num(store.get('osp-lib-v'),1)):LIB_V;
-  /* the first build with sets marked its upgrade with osp-sets-added; it still needs the later steps, which are safe to rerun */
+try{LIB=libFromCSV(store.get('osk-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCSV(DEFAULT_LIB_CSV)}
+{const saved=store.get('osk-lib');let lv=saved?Math.floor(num(store.get('osk-lib-v'),1)):LIB_V;
+  /* the first build with sets marked its upgrade with osk-sets-added; it still needs the later steps, which are safe to rerun */
   while(lv<LIB_V){try{if(LIB_STEPS[lv])LIB_STEPS[lv](LIB,libNotes)}catch(e){console.error(e)}lv++}
-  if(saved)store.set('osp-lib',libToCSV(LIB));store.set('osp-lib-v',String(LIB_V))}
-const saveLib=()=>{store.set('osp-lib',libToCSV(LIB));store.set('osp-lib-v',String(LIB_V))};
+  if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
+const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
 
 const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid()});
 let S=blankPlan();
@@ -251,37 +299,61 @@ const byId=id=>S.objs.find(o=>o.id===id);
 
 /* ================= history ================= */
 let past=[],future=[];
-function snapState(){
+let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
+function snapState(){try{rsPending()}catch(e){console.error(e)}
   const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
-  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null});
+  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,roof:!!roofMode});
 }
 /* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
 let pastBytes=0;const UNDO_BUDGET=96*1024*1024;
-function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length}
+function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length;rsArm()}
 function checkpoint(){pushPast(snapState());future=[];markDirty()}
 function restoreState(str){
-  const o=JSON.parse(str);S.objs=o.objs;S.locked=o.locked;S.name=o.name;if(o.north!=null&&o.north!==num(S.north,0)){S.north=o.north;try{drawNorth();if(SUN.on)applySun()}catch(e){}}
-  S.style=o.style||undefined;S.section=o.section||undefined;S.fire=o.fire||undefined;S.notes=o.notes||'';S.pins=o.pins||[];if(o.bld)S.bld=o.bld;pinSel=null;
+  RS=null;/* a restored step is already settled: rooms are not re-split or merged on the way back */const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
+  const wasFloor=S.bld?S.bld.active:null,wasRoof=roofMode,toRoof='roof' in o?!!o.roof:roofMode;
+  S.objs=o.objs;S.locked=o.locked;S.name=o.name;if(o.north!=null&&o.north!==num(S.north,0)){S.north=o.north;try{drawNorth();if(SUN.on)applySun()}catch(e){}}
+  S.style=o.style||undefined;S.section=o.section||undefined;S.fire=o.fire||undefined;S.notes=o.notes||'';S.pins=o.pins||[];if(o.bld)S.bld=o.bld;S.cost=o.cost||undefined;S.brief=o.brief||undefined;S.prog=o.prog||undefined;try{progUI()}catch(e){}pinSel=null;
+  /* the building's place on the campus site is part of the plan, so Undo takes it back too (steps saved before 5.0.0 test 23 have no site key and leave it alone) */
+  if('axes' in o){if(o.axes)S.axes=o.axes;else delete S.axes;try{axesUI()}catch(e){}}
+  if('guides' in o){if(Array.isArray(o.guides)&&o.guides.length)S.guides=o.guides;else delete S.guides}
+  if('comps' in o){if(o.comps&&Object.keys(o.comps).length)S.comps=o.comps;else delete S.comps}
+  if('scenes' in o){if(Array.isArray(o.scenes)&&o.scenes.length)S.scenes=o.scenes;else delete S.scenes;try{suScenesBar()}catch(e){}}
+  if('site' in o){S.site=o.site||undefined;try{campusUI();if(bldView&&BV.campus)buildBld3D()}catch(e){}}
+  if(toRoof!==wasRoof){roofMode=toRoof;try{roofRefObjs=toRoof?bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room'):[]}catch(e){roofRefObjs=[]}if(toRoof&&is3D)bldView=true;sel.clear();clashDirty=true}
+  {const nowFloor=S.bld?S.bld.active:null;if(toRoof!==wasRoof||(!toRoof&&nowFloor!==wasFloor)){sel.clear();clashDirty=true;try{const nm=levelNames(S.bld);toast(toRoof?'Back on the roof, where that change was made':`Back on ${nm[nowFloor]||'that floor'}, where that change was made`)}catch(e){}}}
   if(o.u){S.underlay=Object.assign({},o.u,{src:underCache[o.u.uid]||null})}else S.underlay=null;
   [...sel].forEach(id=>{if(!byId(id))sel.delete(id)});secSel=false;
   $('#pname').value=S.name;markDirty();syncUnder();if(o.bld){try{renderFloorUI();if(!$('#p-bld').hidden)renderBldPanel();if(is3D&&T3)build3D()}catch(e){}}if(is3D)sectionApply();render();if(!$('#p-fire').hidden)renderFire();if(!$('#p-notes').hidden)renderNotes();
+  /* a redone step asks to be shown where it was made: go there without recording a step */
+  if(o.show&&S.bld){try{if(o.show.roof){if(!roofMode)enterRoof()}else{if(roofMode){exitRoof();render();renderFloorUI()}if(o.show.floor&&o.show.floor!==S.bld.active&&S.bld.levels.some(l=>l.id===o.show.floor))switchFloor(o.show.floor)}}catch(e){}}
+  return{floor:S.bld?S.bld.active:null,roof:!!roofMode};
 }
-function undo(){if(!past.length)return toast('Nothing to undo');future.push(snapState());const s=past.pop();pastBytes-=s.length;restoreState(s)}
-function redo(){if(!future.length)return toast('Nothing to redo');pushPast(snapState());restoreState(future.pop())}
+function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
+function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
 
-function markDirty(){dirty=true;setStatus();autosave()}
+function markDirty(){if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
 let asT=null;
 /* each save is tied to the tab it came from, so switching tabs mid-way can never write one plan over another */
 /* autosave: every change is written to this browser's local storage (not the cache) about half a second later, one entry per tab.
    Returns 'full', 'lite' (saved without the drawing, which did not fit) or false (nothing saved) */
-function saveTabData(t,plan){try{syncFloorOut(plan)}catch(e){console.error(e)}PLANS.put(plan);const key=t?'osp-tab-'+t.id:'osp-plan';const txt=JSON.stringify(plan);if(store.set(key,txt))return'full';
-  if(plan.underlay&&plan.underlay.src&&store.set(key,JSON.stringify(Object.assign({},plan,{underlay:Object.assign({},plan.underlay,{src:null})}))))return'lite';return false}
+/* SYNC_BASE: what each tab's entry held when this window last wrote or read it, the starting point for merging another window's change */
+var SYNC_BASE={};
+/* each stored copy carries its own revision and the revision it was made from, and each window remembers the last copies it has seen,
+   so a change from another window is always merged against the version both started from (Chrome hands storage between windows
+   with a delay, so two windows can each save before seeing the other's save) */
+var SYNC_REV={},SYNC_HIST={};
+function syncSeen(k,rev,txt){const h=SYNC_HIST[k]||(SYNC_HIST[k]=new Map());h.set(rev,txt);while(h.size>24)h.delete(h.keys().next().value)}
+function saveTabData(t,plan){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
+  if(t&&typeof syncApply==='function'&&!store.off){const k='osk-tab-'+t.id,now=store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k]){try{syncApply(t,now)}catch(e){console.error('sync',e)}if(t===curTab&&!AI.pending)plan=S;else if(t!==curTab)plan=t.S}}
+  try{syncFloorOut(plan)}catch(e){console.error(e)}PLANS.put(plan);const key=t?'osk-tab-'+t.id:'osk-plan';const sy=t?{_sync:{rev:uid(),par:SYNC_REV[key]||null}}:{};const done=txt=>{if(t){SYNC_BASE[key]=txt;SYNC_REV[key]=sy._sync.rev;syncSeen(key,sy._sync.rev,txt)}};
+  const txt=JSON.stringify(Object.assign({},plan,sy));if(store.set(key,txt)){done(txt);return'full'}
+  if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},plan,{underlay:Object.assign({},plan.underlay,{src:null})},sy));if(store.set(key,lite)){done(lite);return'lite'}}return false}
 const AS={state:'idle',at:0,fileAt:0,fileNote:''};
-function autosave(){clearTimeout(asT);const t=curTab,plan=S;AS.state='pending';setStatus();asT=setTimeout(()=>{const r=saveTabData(t,plan);if(t===curTab){AS.state=r||'fail';AS.at=Date.now();
+function autosave(){clearTimeout(asT);const t=curTab,plan=S;AS.state='pending';setStatus();asT=setTimeout(function go(){/* while this window is in the middle of something, a change from another window cannot be merged in yet, so the save waits for it */if(typeof syncBusy==='function'&&t===curTab&&syncBusy(t)){const now=store.get('osk-tab-'+t.id);if(now&&SYNC_BASE['osk-tab-'+t.id]!=null&&now!==SYNC_BASE['osk-tab-'+t.id]){asT=setTimeout(go,400);return}}/* an AI preview that has not been accepted is not autosaved: the plan as it was before is */const r=saveTabData(t,t===curTab&&AI.pending?AI.pending.pre.S:plan);if(t===curTab){AS.state=r||'fail';AS.at=Date.now();
     /* say it once when the browser stops taking autosaves (My plans in IndexedDB still keeps a copy) */
     if(AS.state==='fail'&&!AS.warned){AS.warned=true;toast('Browser storage is full: this plan is no longer autosaved here. My plans still keeps a copy; Save to a file to be safe.')}else if(AS.state!=='fail')AS.warned=false}setStatus()},600)}
 const ago=t=>{const d=Math.round((Date.now()-t)/1000);return d<5?'just now':d<60?d+' s ago':d<3600?Math.round(d/60)+' min ago':new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
-function storageUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osp-'))n+=(localStorage.getItem(k)||'').length+k.length}}catch(e){}return n*2}
+function storageUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-'))n+=(localStorage.getItem(k)||'').length+k.length}}catch(e){}return n*2}
 function setStatus(){if(typeof tabs!=='undefined'&&tabs&&tabs.length)renderTabs();
   const el=$('#status');const st=AS.state;
   el.className='status '+(st==='pending'?'pending':st==='fail'?'bad':st==='lite'?'dirty':'saved');
@@ -294,14 +366,15 @@ setInterval(()=>{if(AS.state==='full'||AS.state==='lite')setStatus()},15000);
 function renderSavePop(){const kb=Math.round(storageUse()/1024),pct=Math.min(100,Math.round(kb/5120*100));const st=AS.state;
   $('#pop-save').innerHTML=`<h3 style="margin:0 0 6px">How saving works</h3>
   <p style="margin:0 0 6px"><b>Autosave</b> writes every change to this browser's local storage about half a second later, one copy per tab. Close the browser and the tabs come back as you left them.</p>
+  <p style="margin:0 0 6px"><b>Several windows</b> of StoreyBook in this browser show the same tabs and stay in step: a change in one appears in the others within about a second, and changes made in two windows at once are both kept. Undo takes back the latest change, whichever window made it.</p>
   <p class="muted" style="margin:0 0 6px">It stays on this computer, in this browser only. Clearing browsing data, a private window or a work-laptop clean-up removes it, and it is not encrypted.</p>
   <p style="margin:0 0 6px"><b>My plans</b> (in the menu) lists every plan this browser has kept, including ones whose tab you closed. Open, duplicate, rename or delete them there.</p>
   <p style="margin:0 0 6px"><b>Save</b> writes a .json file. That is your real record: keep it on approved storage, share it, open it on another computer.</p>
   <div class="meter"><i style="width:${pct}%"></i></div><p class="muted" style="margin:4px 0 8px">Browser storage used: ${kb.toLocaleString()} KB of about 5,000 KB${st==='lite'?'. <b>The drawing did not fit</b>: the plan is autosaved, but load the drawing again next time, or save to a file':''}${st==='fail'?'. <b>Autosave is failing</b>: save to a file now':''}</p>
   <div class="row"><button class="btn sm primary" type="button" data-sv="save">Save to a file</button><button class="btn sm ghost" type="button" data-sv="wipe">Clear data in this browser…</button></div>`}
 function wipeLocal(){if(!confirm('Remove everything StoreyBook keeps in this browser?\n\n· autosaved plans for every tab\n· your settings\n· your library changes\n\nPlan files you saved are not touched. Save any open plan you want to keep first.'))return;
-  store.off=true;clearTimeout(asT);try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osp-'))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
-  PLANS.clear().finally(()=>{toast('Cleared. Reloading…');setTimeout(()=>location.reload(),600)})}
+  store.off=true;clearTimeout(asT);try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-')&&!k.startsWith('osk-from-osp'))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
+  PLANS.clear().catch(e=>console.warn('plan store',e)).finally(()=>{toast('Cleared. Reloading…');setTimeout(()=>location.reload(),600)})}
 
 /* ================= geometry ================= */
 function rotPt(x,y,cx,cy,deg){const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),dx=x-cx,dy=y-cy;return[cx+dx*c-dy*s,cy+dx*s+dy*c]}
@@ -379,9 +452,188 @@ function insertCorner(o,w,tol){const segs=o.t==='room'?o.pts.map((p,i)=>[p,o.pts
   if(o.t==='wall'&&o.bulge){const h=best.h;let b1=0,b2=0;if(h){const g=arcGeom(best.a,best.b,h);const sag=c=>Math.sign(h)*(g.r-Math.sqrt(Math.max(0,g.r*g.r-c*c/4)));b1=sag(Math.hypot(P[0]-best.a[0],P[1]-best.a[1]));b2=sag(Math.hypot(best.b[0]-P[0],best.b[1]-P[1]))}
     while(o.bulge.length<o.pts.length-1)o.bulge.push(0);o.bulge.splice(i,1,b1,b2)}
   markDirty();clashDirty=true;render();renderInspector();schedule3D();toast('Corner added · drag it to reshape');return true}
-function syncLinkedRooms(){S.objs.forEach(r=>{if(r.t!=='room'||!r.link)return;const w=S.objs.find(o=>o.id===r.link);if(!w||w.t!=='wall'||!w.closed){delete r.link;return}
-  const key=JSON.stringify([w.pts,w.bulge||0,w.th,!!w.spline]);if(r._lk===key)return;const q=wallPathPts(w).filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1);
-  if(q.length>2&&Math.hypot(q[0][0]-q.at(-1)[0],q[0][1]-q.at(-1)[1])<1)q.pop();if(q.length<3)return;r.pts=insetPoly(q,(w.th||0)/2);Object.defineProperty(r,'_lk',{value:key,writable:true,enumerable:false,configurable:true})})}
+/* the outline a room takes from the closed wall it follows (the wall's inner face); null when the wall gives none */
+function linkPts(w){const q=wallPathPts(w).filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1);
+  if(q.length>2&&Math.hypot(q[0][0]-q.at(-1)[0],q[0][1]-q.at(-1)[1])<1)q.pop();return q.length<3?null:insetPoly(q,(w.th||0)/2)}
+function syncLinkedRooms(objs){objs=Array.isArray(objs)?objs:S.objs;objs.forEach(r=>{if(r.t!=='room'||!r.link)return;const w=objs.find(o=>o.id===r.link);if(!w||w.t!=='wall'||!w.closed){delete r.link;return}
+  const key=JSON.stringify([w.pts,w.bulge||0,w.th,!!w.spline]);if(r._lk===key)return;const q=linkPts(w);
+  if(!q)return;r.pts=q;Object.defineProperty(r,'_lk',{value:key,writable:true,enumerable:false,configurable:true})})}
+/* ================= rooms are the spaces the walls enclose (owner's decision, Dec 2026) =================
+   A wall that divides a room (it runs from the room's edge to its edge, or ends within half a wall thickness or 50 mm of it) splits the room into one room per part:
+   the largest part keeps the room's id, name and settings, the others are new rooms with its colours, zone and raised floor. The parts remember they came from
+   one room (sg, the split group; sgP, the outline before the split); when the walls no longer divide them (the wall erased, shortened or moved away) they merge
+   back into one, keeping the larger room. Rooms drawn side by side are never merged: only parts of one split share a group. Moving a dividing wall moves the
+   shared edge with it. The work runs once a recorded step is made (pushPast arms it, render and the next snapshot settle it), so the wall and the split, or the
+   erase and the merge, are one Undo step; Undo and Redo restore snapshots and never re-run it.
+   The same pass runs for a new room (drawn, typed, pasted, placed from a template, made by the AI) over walls that
+   are already there, and once for every floor of a plan as it is opened (rsOnLoad), so a saved plan shows the rooms its walls enclose.
+   A room that follows a closed wall (link) is split too: its parts stop following the wall themselves but remember it (sgL), so reshaping that
+   wall re-forms the parts from its new outline, and when nothing divides them any more the one room follows its wall again. */
+const RS_EXT=50,RS_MINA=250000,RS_MINW=200;
+function rsWalls(objs){return objs.filter(o=>o.t==='wall'&&!o.site&&Array.isArray(o.pts)&&o.pts.length>=2)}
+function rsMap(){const m=new Map();rsWalls(S.objs).forEach(w=>{let bb;try{bb=bboxPts(wallPathPts(w))}catch(e){bb=bboxPts(w.pts)}const e=(w.th||0)+RS_EXT*2+10;
+  m.set(w.id,{k:JSON.stringify([w.pts,w.th||0,w.bulge||0,!!w.spline,!!w.closed]),bb:{x0:bb.x0-e,y0:bb.y0-e,x1:bb.x1+e,y1:bb.y1+e}})});
+  /* rooms too: a new room is checked against the walls already there. A room that is only moved, turned or reshaped is left whole: turning a room 30° and back
+     cut it into slivers along every wall it swept over (found in the tutorial's room-turning step, 1 Dec 2026) */
+  S.objs.forEach(r=>{if(r.t!=='room'||!Array.isArray(r.pts)||r.pts.length<3||m.has(r.id))return;m.set(r.id,{k:JSON.stringify(r.pts),bb:bboxPts(r.pts),room:true,sg:r.sg||null})});return m}
+function rsArm(){try{RS={S,fl:S.bld?S.bld.active:null,roof:roofMode,map:rsMap()}}catch(e){RS=null}}
+/* called from render() and before every snapshot: if walls changed since the last pass, the rooms near them follow */
+function rsPending(){if(!RS||RS.S!==S||RS.roof!==roofMode||RS.fl!==(S.bld?S.bld.active:null))return false;
+  if(drag||(typeof SU!=='undefined'&&SU&&suBusy()))return false;/* mid-gesture: settled when it is put down */
+  try{syncLinkedRooms()}catch(e){}
+  /* walls that changed re-form the rooms near them. A new room is only ever split itself, by the walls already there: it never dissolves, re-forms or merges
+     the parts of a split it was drawn in, over or beside */
+  const cur=rsMap(),boxes=[],fresh=new Set();cur.forEach((v,id)=>{const o=RS.map.get(id);if(v.room){if(!o)fresh.add(id);return}if(!o||o.k!==v.k){boxes.push(v.bb);if(o)boxes.push(o.bb)}});RS.map.forEach((v,id)=>{if(!cur.has(id)&&!v.room)boxes.push(v.bb)});
+  if(fresh.size){/* a copy of a part (offset, array, copy) is a room of its own, not one more part of that split; copies of several parts of one split stay a group of their own */
+    const old=new Set();RS.map.forEach(v=>{if(v.room&&v.sg)old.add(v.sg)});const cp=new Map();S.objs.forEach(r=>{if(r.t==='room'&&fresh.has(r.id)&&r.sg&&old.has(r.sg)){if(!cp.has(r.sg))cp.set(r.sg,[]);cp.get(r.sg).push(r)}});
+    cp.forEach(l=>{const g=l.length>1?uid():null;l.forEach(r=>{delete r.sgP;delete r.sgL;if(g)r.sg=g;else delete r.sg})});/* one part pasted without the others is no split at all */S.objs.forEach(r=>{if(r.t==='room'&&fresh.has(r.id)&&r.sg&&!S.objs.some(q=>q!==r&&q.t==='room'&&q.sg===r.sg)){delete r.sg;delete r.sgP;delete r.sgL;cp.set(r.id,[])}});
+    if(cp.size)cur.forEach((v,id)=>{if(v.room){const r=byId(id);v.sg=r&&r.sg||null}})}
+  RS.map=cur;return boxes.length||fresh.size?roomsFollowWalls(boxes,fresh):false}
+/* the same outline (same corners, any start or direction) */
+function rsSame(a,b){if(!a||!b||a.length!==b.length)return false;if(Math.abs(Math.abs(polyArea(a))-Math.abs(polyArea(b)))>1)return false;return a.every(p=>b.some(q=>Math.abs(p[0]-q[0])<0.01&&Math.abs(p[1]-q[1])<0.01))}
+const rsStraight=(a,b,d)=>Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))/(Math.hypot(d[0]-a[0],d[1]-a[1])||1)<0.5;
+/* the parts a room outline is divided into by the walls' centrelines, largest first; [base] when nothing divides it */
+function rsSplit(base,walls){
+  const bb=bboxPts(base),n=base.length,R=v=>Math.round(v*1000)/1000;
+  const segs=[];for(let i=0;i<n;i++)segs.push({a:base[i],b:base[(i+1)%n],w:false});
+  const wsegs=walls.map(w=>{try{return wallSegs(w).filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>0.5)}catch(e){return[]}});
+  /* a wall end that stops on another wall (on its face, say) reaches that wall's centreline */
+  const near=(p,skip)=>{let x=0;walls.forEach((w,j)=>{if(j===skip)return;const h=(w.th||0)/2+5;if(wsegs[j].some(([a,b])=>segDist(p[0],p[1],a,b)<=h))x=Math.max(x,(w.th||0)/2)});return x};
+  walls.forEach((w,j)=>{const ss=wsegs[j];if(!ss.length)return;const wb=bboxPts(ss.flat()),m=(w.th||0)+RS_EXT*2+10;
+    if(wb.x0-m>bb.x1||wb.x1+m<bb.x0||wb.y0-m>bb.y1||wb.y1+m<bb.y0)return;
+    const q=ss.map(([a,b])=>[a.slice(),b.slice()]);
+    if(!w.closed){const ext=(p,from,pad)=>{const dx=p[0]-from[0],dy=p[1]-from[1],L=Math.hypot(dx,dy)||1,d=Math.max((w.th||0)/2,RS_EXT)+pad+1;return[p[0]+dx/L*d,p[1]+dy/L*d]};
+      const f=q[0],l=q[q.length-1];f[0]=ext(f[0],f[1],near(f[0],j));l[1]=ext(l[1],l[0],near(l[1],j))}
+    q.forEach(([a,b])=>segs.push({a,b,w:true}))});
+  if(!segs.some(s=>s.w))return[base];
+  /* cut every segment where it meets another */
+  const ts=segs.map(()=>[0,1]);
+  for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){const s=segs[i],t=segs[j];if(!s.w&&!t.w)continue;
+    const ax=s.a[0],ay=s.a[1],bx=s.b[0]-ax,by=s.b[1]-ay,cx=t.a[0],cy=t.a[1],dx=t.b[0]-cx,dy=t.b[1]-cy,den=bx*dy-by*dx;
+    const Ls=Math.hypot(bx,by)||1,Lt=Math.hypot(dx,dy)||1;
+    if(Math.abs(den)<1e-9*Ls*Lt){/* parallel: an end of one lying on the other still joins them */
+      [[s,t,j],[t,s,i]].forEach(([u,v,vi])=>[u.a,u.b].forEach(p=>{if(segDist(p[0],p[1],v.a,v.b)<0.5){const ex=v.b[0]-v.a[0],ey=v.b[1]-v.a[1],l2=ex*ex+ey*ey||1;const k=((p[0]-v.a[0])*ex+(p[1]-v.a[1])*ey)/l2;if(k>0&&k<1)ts[vi].push(k)}}));continue}
+    const u=((cx-ax)*dy-(cy-ay)*dx)/den,v=((cx-ax)*by-(cy-ay)*bx)/den,eu=0.5/Ls,ev=0.5/Lt;
+    if(u<-eu||u>1+eu||v<-ev||v>1+ev)continue;ts[i].push(Math.max(0,Math.min(1,u)));ts[j].push(Math.max(0,Math.min(1,v)))}
+  const N=base.map(p=>p.slice());/* the room's own corners come first, exactly */
+  const node=p=>{for(let k=0;k<N.length;k++)if(Math.abs(N[k][0]-p[0])<0.5&&Math.abs(N[k][1]-p[1])<0.5)return k;N.push([R(p[0]),R(p[1])]);return N.length-1};
+  const toEdge=(x,y)=>{let d=Infinity;for(let i=0;i<n;i++)d=Math.min(d,segDist(x,y,base[i],base[(i+1)%n]));return d};
+  const E=new Map();
+  segs.forEach((s,i)=>{const l=[...new Set(ts[i])].sort((a,b)=>a-b);let prev=null;l.forEach(t=>{const k=node([s.a[0]+(s.b[0]-s.a[0])*t,s.a[1]+(s.b[1]-s.a[1])*t]);
+    if(prev!=null&&prev!==k){let ok=true;if(s.w){const mx=(N[prev][0]+N[k][0])/2,my=(N[prev][1]+N[k][1])/2;ok=pointInPoly(mx,my,base)&&toEdge(mx,my)>=1}
+      if(ok){const key=prev<k?prev+'_'+k:k+'_'+prev;if(!E.has(key)||!s.w)E.set(key,{u:prev,v:k,w:s.w})}}
+    prev=k})});
+  let edges=[...E.values()];
+  const faces=()=>{/* drop wall ends that lead nowhere, and wall pieces not joined to the room's edge */
+    let ch=true;while(ch){ch=false;const deg=new Map();edges.forEach(e=>{deg.set(e.u,(deg.get(e.u)||0)+1);deg.set(e.v,(deg.get(e.v)||0)+1)});const keep=edges.filter(e=>!e.w||(deg.get(e.u)>1&&deg.get(e.v)>1));if(keep.length!==edges.length){edges=keep;ch=true}}
+    const adj=new Map();edges.forEach(e=>{if(!adj.has(e.u))adj.set(e.u,[]);if(!adj.has(e.v))adj.set(e.v,[]);adj.get(e.u).push(e.v);adj.get(e.v).push(e.u)});
+    const seen=new Set(),st=[];edges.forEach(e=>{if(!e.w)[e.u,e.v].forEach(k=>{if(!seen.has(k)){seen.add(k);st.push(k)}})});
+    while(st.length){const k=st.pop();(adj.get(k)||[]).forEach(m=>{if(!seen.has(m)){seen.add(m);st.push(m)}})}
+    edges=edges.filter(e=>seen.has(e.u));if(!edges.some(e=>e.w))return null;
+    const A=new Map();edges.forEach(e=>{[[e.u,e.v],[e.v,e.u]].forEach(([a,b])=>{if(!A.has(a))A.set(a,[]);A.get(a).push(b)})});
+    A.forEach((l,a)=>l.sort((x,y)=>Math.atan2(N[x][1]-N[a][1],N[x][0]-N[a][0])-Math.atan2(N[y][1]-N[a][1],N[y][0]-N[a][0])));
+    const used=new Set(),out=[];
+    A.forEach((l,a0)=>l.forEach(b0=>{if(used.has(a0+'>'+b0))return;const cyc=[];let a=a0,b=b0,g=0;
+      while(!used.has(a+'>'+b)&&g++<10000){used.add(a+'>'+b);cyc.push(a);const L=A.get(b),i=L.indexOf(a);const c=L[(i-1+L.length)%L.length];a=b;b=c}
+      const poly=cyc.map(k=>N[k]);if(polyArea(poly)>0)out.push({cyc,poly})}));
+    return out};
+  let F=null;
+  for(let g=0;g<40;g++){F=faces();if(!F)return[base];
+    const bad=F.find(f=>{const A=polyArea(f.poly),P=polyLen(f.poly.concat([f.poly[0]]));return A<RS_MINA||2*A/P<RS_MINW||new Set(f.cyc).size!==f.cyc.length});if(!bad)break;
+    /* a sliver is no room (nor is a part pinched around an island): drop the longest wall piece around it and look again */
+    let best=null,bl=-1;for(let i=0;i<bad.cyc.length;i++){const a=bad.cyc[i],b=bad.cyc[(i+1)%bad.cyc.length];const e=edges.find(x=>x.w&&((x.u===a&&x.v===b)||(x.u===b&&x.v===a)));if(!e)continue;const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);if(l>bl){bl=l;best=e}}
+    if(!best)return[base];edges=edges.filter(e=>e!==best);F=null}
+  if(!F||F.length<2)return[base];
+  /* each part keeps the room's direction and starts at its first corner of the room; points the walls left in a straight line go */
+  const sgn=Math.sign(polyArea(base))||1;
+  return F.map(f=>{let c=f.cyc.filter((k,i,c0)=>k<n||!rsStraight(N[c0[(i-1+c0.length)%c0.length]],N[k],N[c0[(i+1)%c0.length]]));
+    if(sgn<0)c.reverse();let i0=0,mn=Infinity;c.forEach((k,i)=>{if(k<mn){mn=k;i0=i}});c=c.slice(i0).concat(c.slice(0,i0));return c.map(k=>N[k].slice())})
+    .sort((a,b)=>Math.abs(polyArea(b))-Math.abs(polyArea(a)))}
+/* the outline of rooms that share edges (the parts of one split); null when they do not make one simple outline */
+function rsUnion(polys){
+  const sg0=Math.sign(polyArea(polys[0]))||1,Pp=polys.map(p=>polyArea(p)<0?p.slice().reverse():p);
+  const K=v=>Math.round(v[0]*100)+','+Math.round(v[1]*100);const V=[],cnt=new Map();Pp.forEach(p=>{p.forEach(v=>V.push(v));new Set(p.map(K)).forEach(k=>cnt.set(k,(cnt.get(k)||0)+1))});
+  const ed=[];Pp.forEach(p=>p.forEach((a,i)=>{const b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2<1e-6)return;const on=[];
+    V.forEach(v=>{const t=((v[0]-a[0])*dx+(v[1]-a[1])*dy)/l2;if(t>1e-9&&t<1-1e-9&&segDist(v[0],v[1],a,b)<0.5)on.push([t,v])});on.sort((x,y)=>x[0]-y[0]);
+    let pr=a;on.forEach(([,v])=>{if(K(v)!==K(pr)){ed.push([pr,v]);pr=v}});if(K(b)!==K(pr))ed.push([pr,b])}));
+  const pool=new Map();ed.forEach(([a,b])=>{const l=pool.get(K(b)+'>'+K(a));if(l&&l.length){l.pop();return}const k=K(a)+'>'+K(b);if(!pool.has(k))pool.set(k,[]);pool.get(k).push([a,b])});
+  const from=new Map();let bad=false;pool.forEach(l=>l.forEach(e=>{const k=K(e[0]);if(from.has(k))bad=true;from.set(k,e)}));if(bad||!from.size)return null;
+  const loops=[];while(from.size){const k0=from.keys().next().value;const loop=[];let k=k0,g=0;while(from.has(k)&&g++<1e5){const e=from.get(k);from.delete(k);loop.push(e[0]);k=K(e[1])}if(k!==k0)return null;loops.push(loop)}
+  if(loops.length!==1)return null;let L=loops[0];
+  L=L.filter((b,i,L0)=>(cnt.get(K(b))||0)<2||!rsStraight(L0[(i-1+L0.length)%L0.length],b,L0[(i+1)%L0.length]));
+  const sum=polys.reduce((s,p)=>s+Math.abs(polyArea(p)),0);if(L.length<3||Math.abs(Math.abs(polyArea(L))-sum)>Math.max(1000,sum*1e-6))return null;
+  if(sg0<0)L.reverse();return L.map(p=>p.slice())}
+/* the rooms of one floor (objs) take the shape its walls give them: those near the boxes, or every room when boxes is null. Nothing but the rooms in objs
+   is touched. Returns null when no room changed, else {objs: the new list, gone: removed room id -> id of the room that took its place, split: how many
+   rooms were divided, lost: [name, name of the room it merged into]}. ids gives the ids of new rooms and groups (random while editing, fixed on load) */
+function rsApply(objs,boxes,ids,only){
+  try{syncLinkedRooms(objs)}catch(e){}
+  ids=ids||{id:()=>uid(),sg:()=>uid()};
+  const walls=rsWalls(objs);const rooms=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>=3);
+  const hit=pts=>{if(!boxes)return true;const b=bboxPts(pts);return boxes.some(q=>q.x0<=b.x1&&q.x1>=b.x0&&q.y0<=b.y1&&q.y1>=b.y0)};
+  const loop=id=>{const w=id&&objs.find(o=>o.id===id);return w&&w.t==='wall'&&w.closed?w:null};
+  const groups=new Map(),units=[];let changed=false,split=0;
+  rooms.forEach(r=>{if(r.sg){if(!groups.has(r.sg))groups.set(r.sg,[]);groups.get(r.sg).push(r)}else if((only&&only.has(r.id))||hit(r.pts))units.push({m:[r],base:r.pts,L:r.link&&loop(r.link)?r.link:null})});
+  groups.forEach((m,g)=>{if(!m.some(r=>hit(r.pts)))return;
+    const U=m.length>1?rsUnion(m.map(r=>r.pts)):null;
+    if(!U){/* the parts were reshaped or removed on their own: they are separate rooms from now on */m.forEach(r=>{delete r.sg;delete r.sgP;delete r.sgL;units.push({m:[r],base:r.pts})});changed=true;return}
+    /* the parts of a room that followed a closed wall: while they still make up its outline, they are re-formed from the wall as it is now */
+    let base=U,L=m.map(r=>r.sgL).find(Boolean)||null;
+    if(L){const w=loop(L),kp=m.map(r=>r.sgP).find(Boolean);let lp=null;if(w&&kp&&rsSame(kp,U)){try{lp=linkPts(w)}catch(e){}}
+      if(!lp){m.forEach(r=>delete r.sgL);L=null;changed=true}
+      else if(!rsSame(lp,U)){base=lp;m.forEach(r=>{if(r.sgP)r.sgP=lp.map(q=>q.slice())});changed=true}}
+    units.push({m,base,g,L})});
+  const COPY=['floorCol','wallCol','zone','raise','nowall','det'];
+  const gone=new Map(),added=[],lost=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
+  units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m;
+    if(m.length===1&&parts.length===1)return;
+    if(parts.length===m.length&&parts.every(p=>m.some(r=>rsSame(r.pts,p))))return;/* the walls that changed leave these parts as they were */
+    /* which part each room overlaps most: sample the outline on a grid */
+    const bb=bboxPts(u.base),A=Math.abs(polyArea(u.base))||1,st=Math.max(10,Math.sqrt(A/3000));const ov=m.map(()=>parts.map(()=>0));
+    for(let y=bb.y0+st/2;y<bb.y1;y+=st)for(let x=bb.x0+st/2;x<bb.x1;x+=st){const pi=parts.findIndex(p=>pointInPoly(x,y,p));if(pi<0)continue;const mi=m.findIndex(r=>pointInPoly(x,y,r.pts));if(mi>=0)ov[mi][pi]++}
+    const pairs=[];m.forEach((r,mi)=>parts.forEach((p,pi)=>{if(ov[mi][pi]>0)pairs.push([ov[mi][pi],mi,pi])}));
+    pairs.sort((a,b)=>b[0]-a[0]||Math.abs(polyArea(m[b[1]].pts))-Math.abs(polyArea(m[a[1]].pts)));
+    const mOf=parts.map(()=>-1),pOf=m.map(()=>-1);pairs.forEach(([,mi,pi])=>{if(mOf[pi]<0&&pOf[mi]<0){mOf[pi]=mi;pOf[mi]=pi}});
+    const g=parts.length>1?(u.g||ids.sg(m[0])):null;const keepP=m.map(r=>r.sgP).find(Boolean);const into=[],owner=parts.map((p,pi)=>mOf[pi]>=0?m[mOf[pi]]:null);
+    m.forEach((r,mi)=>{if(pOf[mi]<0){let bp=0,bv=-1;parts.forEach((p,pi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];bp=pi}});into.push([r,bp]);return}const p=parts[pOf[mi]];
+      if(parts.length===1){r.pts=keepP&&rsSame(keepP,p)?keepP.map(q=>q.slice()):p;delete r.sg;delete r.sgP;delete r.sgL;if(u.L){/* one room again: it follows its wall as before */r.link=u.L;if('_lk' in r)r._lk=null}}
+      else{if(!rsSame(r.pts,p))r.pts=p;r.sg=g;if(!u.g&&!r.sgP)r.sgP=u.base.map(q=>q.slice());if(u.L){delete r.link;r.sgL=u.L}}});
+    /* the outline before the split stays with the group when the room that held it merges away */
+    if(parts.length>1&&keepP&&!m.some(r=>pOf[m.indexOf(r)]>=0&&r.sgP)){const k=m.find((r,mi)=>pOf[mi]>=0);if(k)k.sgP=keepP}
+    parts.forEach((p,pi)=>{if(mOf[pi]>=0)return;let src=0,bv=-1;m.forEach((r,mi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];src=mi}});const from=m[src];
+      let nm;do{nm='Room '+(++nRoom)}while(names.has(nm));names.add(nm);
+      const o={id:ids.id(from),t:'room',name:nm,pts:p,gid:null};COPY.forEach(k=>{if(from[k]!=null)o[k]=from[k]});o.sg=g;if(u.L)o.sgL=u.L;added.push({o,after:from});owner[pi]=o});
+    into.forEach(([r,bp])=>{const to=owner[bp]||owner.find(Boolean);gone.set(r.id,to?to.id:null);if(to)lost.push([r.name,to.name])});
+    if(parts.length>m.length)split++;
+    changed=true});
+  if(!changed)return null;
+  const out=gone.size?objs.filter(o=>!gone.has(o.id)):objs.slice();
+  added.forEach(({o,after})=>{const i=out.indexOf(after);if(i>=0)out.splice(i+1,0,o);else out.push(o)});
+  /* furniture a template put in a room that merged away belongs to the room that took its place */
+  if(gone.size)out.forEach(o=>{if(o.tp&&gone.has(o.tp)){const to=gone.get(o.tp);if(to)o.tp=to;else delete o.tp}});
+  try{syncLinkedRooms(out)}catch(e){}
+  return{objs:out,gone,split,lost}}
+/* rooms near the walls and rooms that changed take the shape the walls now give them; true when any room changed */
+function roomsFollowWalls(boxes,only){
+  const r=rsApply(S.objs,boxes,null,only);if(!r)return false;
+  S.objs=r.objs;r.gone.forEach((to,id)=>sel.delete(id));
+  /* the typical floors share their rooms: the furniture of the other typical floors follows the same merge */
+  if(r.gone.size&&S.bld&&!roofMode){try{const cur=bldLevel(S);if(!cur.unique)S.bld.levels.forEach(l=>{if(l!==cur&&!l.unique)(l.fit||[]).forEach(o=>{if(o&&o.tp&&r.gone.get(o.tp))o.tp=r.gone.get(o.tp)})})}catch(e){}}
+  /* a name the user gave is not dropped without a word (the parts a split made are called Room N, and those go quietly) */
+  {const l=r.lost.filter(([a,b])=>a&&a!==b&&!/^Room \d+$/.test(a));if(l.length)setTimeout(()=>{try{toast(l.length===1?`${l[0][0]} is now part of ${l[0][1]} · Undo brings it back`:`${l.length} rooms merged into their neighbours (${l.map(x=>x[0]).join(', ')}) · Undo brings them back`)}catch(e){}},0)}
+  if(RS){try{RS.map=rsMap()}catch(e){}}/* what was just settled is not looked at again */
+  clashDirty=true;render();setTimeout(()=>{try{renderInspector()}catch(e){}},0);return true}
+/* a plan being opened: on every floor, rooms that walls already divide are split as they would be had the walls just been drawn. Part of loading:
+   no Undo step. New rooms get ids made from the room they came from, so two windows opening the same saved plan end up with the same rooms */
+function rsOnLoad(plan,notes){let n=0;
+  try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);b.levels.forEach(l=>{all(l.base);all(l.fit)});
+    const ids={id:from=>{let k=1,id;do{id=from.id+'-'+(++k)}while(used.has(id));used.add(id);return id},sg:r=>'sg-'+r.id};
+    const run=list=>{if(!Array.isArray(list)||!list.some(o=>o.t==='room')||!list.some(o=>o.t==='wall'))return list;const r=rsApply(list,null,ids);if(!r)return list;n+=r.split;return r.objs};
+    b.typical=run(b.typical);b.levels.forEach(l=>{if(l.unique)l.base=run(l.base)});
+  }catch(e){console.error(e)}
+  if(n&&notes)notes.push(`${n} ${n===1?'room was':'rooms were'} split along ${n===1?'its':'their'} walls`);return n}
+/* a room edge that lies along a wall (a split's shared edge): the wall object stands there, so the room does not build a second one in 3D */
+function rsEdgeOnWall(a,b,wsegs){return wsegs.some(([p,q])=>segDist(a[0],a[1],p,q)<1&&segDist(b[0],b[1],p,q)<1)}
 /* ================= MIG entitlement check =================
    Ranks found in a room's name (or set on the room) give its entitlement; the room's drawn area is compared with it.
    "COL Tan" -> 16 m2. "2 x ME2" or "ME2 x 2" -> 8 m2. "COL, LTC" -> 28 m2. The table is editable in Settings. */
@@ -400,6 +652,10 @@ function migRoom(o){if(!o||o.t!=='room'||!migCfg().on)return null;if(o.ent==='no
   const st=area>ent+0.05?'over':(C.under&&area<ent*(1-tol)-0.05?'under':'ok');
   return{ranks,ent,area,diff,st,label:ranks.map(r=>(r.n>1?r.n+' x ':'')+r.code).join(' + ')}}
 const fixed=o=>isWallish(o)&&!o.site&&S.locked;
+/* a blocked action on a locked room or wall says why (audit X3), once for each press: a drag across several locked things does not repeat it */
+let lockSaid=false;addEventListener('pointerdown',()=>{lockSaid=false},true);
+function lockMsg(){if(lockSaid)return;lockSaid=true;toast('Rooms and walls are locked. '+tT('Click')+' the padlock at the top to change them')}
+function lockedHit(ev){const el=ev&&ev.target&&ev.target.closest&&ev.target.closest('[data-id]');const o=el&&byId(el.dataset.id);if(o&&fixed(o)){lockMsg();return true}return false}
 /* wall runs: list of [a,b] segments, closing segment included for closed walls */
 /* curved walls: o.bulge[i] is how far (mm) the middle of segment i bows out from the straight line; 0 or missing means straight.
    Everything downstream (3D, collisions, rooms, gaps, mini-map) reads wallSegs, which turns arcs into short straight pieces. */
@@ -446,27 +702,41 @@ const svg=$('#plan');
 const V={x:-2000,y:-2000,k:0.04};
 let W=800,H=600;
 function resize(){const r=svg.getBoundingClientRect();W=r.width||800;H=r.height||600;applyView()}
-function applyView(){svg.setAttribute('viewBox',`${V.x} ${V.y} ${W/V.k} ${H/V.k}`);$('#z-val').textContent=Math.round(V.k/0.04*100)+'%'}
+function applyView(){if(typeof rotChip!=='undefined'&&rotChip&&!rotChip.hidden)rotChipHide();svg.setAttribute('viewBox',`${V.x} ${V.y} ${W/V.k} ${H/V.k}`);$('#z-val').textContent=Math.round(V.k/0.04*100)+'%'}
 /* ---- north: one angle per plan, clockwise from screen-up; the arrow widget, the Building tab, the Sun bar and the PNG export all read it ---- */
 function setNorth(v,opts={}){v=((Math.round(+v||0)%360)+360)%360;if(v===num(S.north,0)&&!opts.force)return;if(!opts.quiet)checkpoint();S.north=v;markDirty();drawNorth();if(SUN.on&&typeof applySun==='function')applySun();if(!opts.quiet)toast(v===0?'North is up':`North is ${v}° clockwise from up`)}
 /* in 3D the arrow turns with the camera: project the plan's up direction to the screen and add the plan's north angle */
 function northScreenAngle(){if(!is3D||!T3||!T3.camera)return 0;const {camera,controls}=T3;const a=controls.target.clone(),b=a.clone();b.z-=1;a.project(camera);b.project(camera);const dx=b.x-a.x,dy=-(b.y-a.y);if(Math.abs(dx)+Math.abs(dy)<1e-6)return 0;return Math.atan2(dx,-dy)*180/Math.PI}
-function drawNorth(){const n=num(S.north,0)+northScreenAngle();const w=$('#north');if(w){/* in 3D the arrow only shows the direction; touches pass through to the view so it never blocks an orbit */w.style.pointerEvents=is3D?'none':'';/* desktop: sit just left of the toolbar dock, whatever its width */if(!PHONE()){const d=$('.dock');if(d){const r=d.getBoundingClientRect(),m=$('#main').getBoundingClientRect();if(r.width)w.style.left=Math.max(8,r.left-m.left-w.offsetWidth-14)+'px'}}else w.style.left='';w.style.setProperty('--n',n+'deg');w.title=is3D?`North · ${num(S.north,0)}° clockwise from plan-up · turns with the camera; set it in Details › Floors`:`North · ${num(S.north,0)}° clockwise from up · drag to rotate, double-click to set north up`;w.querySelector('.nv').textContent=num(S.north,0)+'°'}
-  const a=$('#bld-north');if(a&&document.activeElement!==a)a.value=n;const b=$('#sun-north');if(b&&document.activeElement!==b)b.value=n}
+/* the dock grew with the SketchUp tools: whatever sits in the bottom right corner (Measurements box, coordinates, the 2D / 3D button, the Push/Pull value box) moves up above it when the window is too narrow for both, so nothing ends up under the dock */
+const dockNat=new Map();let dockKey='';
+function dockClear(){const d=$('.dock'),m=$('#main');if(!d||!m)return;const r=d.getBoundingClientRect(),mr=m.getBoundingClientRect(),dt=mr.bottom-r.top,key=innerWidth+'x'+innerHeight;/* messages sit above the dock, however many rows it has */m.style.setProperty('--dockh',Math.max(0,Math.round(dt))+'px');if(key!==dockKey){dockKey=key;dockNat.clear()}
+  /* where each sits by its own style sheet rule: measured once per window size, with anything set here taken off first */
+  const nat=e=>{if(!e)return null;const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden')return null;let n=dockNat.get(e);if(!n){const b0=e.style.bottom,r0=e.style.right;e.style.bottom='';e.style.right='';const b=e.getBoundingClientRect();e.style.bottom=b0;e.style.right=r0;if(!b.width)return null;n={b:mr.bottom-b.bottom,h:b.height,gap:mr.right-b.right};dockNat.set(e,n)}const w=e.getBoundingClientRect().width;return{b:n.b,h:n.h,l:mr.right-n.gap-w,r:mr.right-n.gap}};
+  const under=n=>r.width>0&&n.r>r.left&&n.l<r.right&&n.b<dt&&n.b+n.h>mr.bottom-r.bottom,put=(e,b,rt)=>{if(e.style.bottom!==b)e.style.bottom=b;if(e.style.right!==rt)e.style.right=rt};
+  const dw=$('.drawer.right'),q=dw&&!dw.hidden?dw.getBoundingClientRect():null,side=q&&q.width>0&&q.bottom>r.top-60?Math.round(mr.right-q.left+8)+'px':'';const col=[],scol=[];/* what already stands in the corner, and beside the drawer, bottom to top */
+  /* bars that come and go near the corner (the walls line's bar, the Done chip, Select several, the sun bar) are obstacles too: nothing is lifted onto them */
+  for(const q of ['#polybar','#esc','#multibar','#sun-bar','#pstrip','#hint']){const e=$(q);if(!e||e.hidden)continue;const b=e.getBoundingClientRect();if(!b.width||!b.height)continue;const c=[mr.bottom-b.bottom,mr.bottom-b.top];if(b.right>mr.right-260)col.push(c);if(q&&dw&&!dw.hidden){const qq=dw.getBoundingClientRect();if(b.right>qq.left-260&&b.left<qq.left)scol.push(c)}}const stack=(c,b,h)=>{c.sort((x,y)=>x[0]-y[0]).forEach(k=>{if(b<k[1]&&b+h>k[0])b=k[1]+8});c.push([b,b+h]);return b};
+  /* the readout goes above the dock; with Details open it stands left of that drawer, not behind it */
+  [$('#vcb'),$('.coords')].forEach(e=>{const n=nat(e);if(!n)return;if(under(n))put(e,Math.round(stack(side?scol:col,dt+8,n.h))+'px',side);else{put(e,'','');col.push([n.b,n.b+n.h])}});
+  /* the view button and the value box keep their own place unless the dock or the readout is in it; then they stack upward */
+  [$('#b-view'),$('#su-chip')].forEach(e=>{const n=nat(e);if(!n)return;const u=under(n),sd=u&&side?side:'',b=stack(sd?scol:col,u?dt+8:n.b,n.h);put(e,!sd&&Math.abs(b-n.b)<1?'':Math.round(b)+'px',sd)})}
+function drawNorth(){try{dockClear()}catch(e){}const n=num(S.north,0)+northScreenAngle();const w=$('#north');if(w){/* desktop: sit just left of the toolbar dock, whatever its width */if(!PHONE()){const d=$('.dock');if(d){const r=d.getBoundingClientRect(),m=$('#main').getBoundingClientRect();if(r.width){const room=r.left-m.left-w.offsetWidth-14;/* no room beside the dock (a narrow window, or the longer SketchUp dock): sit above it and clear of an open Library drawer, never under either */let L=Math.max(8,room);if(room<8){const dl=$('.drawer.left'),q=dl&&!dl.hidden?dl.getBoundingClientRect():null;if(q&&q.width&&q.bottom>r.top-8-w.offsetHeight)L=Math.round(q.right-m.left+8)}w.style.left=L+'px';w.style.bottom=room<8?Math.round(m.bottom-r.top+8)+'px':''}}}else{w.style.left='';w.style.bottom=''}w.style.setProperty('--n',n+'deg');w.title=is3D?`North · ${num(S.north,0)}° clockwise from plan-up · turns with the camera · drag to rotate, double-click to set north up`:`North · ${num(S.north,0)}° clockwise from up · drag to rotate, double-click to set north up`;w.querySelector('.nv').textContent=num(S.north,0)+'°';w.setAttribute('aria-valuenow',num(S.north,0));w.setAttribute('aria-valuetext',num(S.north,0)+' degrees clockwise from up')}
+  const a=$('#bld-north');if(a&&document.activeElement!==a)a.value=+num(S.north,0).toFixed(1);/* the Sun bar shows plan north, as the Floors panel does: it showed the camera's angle with 15 decimals, and editing that set north wrongly (audit U10) */const b=$('#sun-north');if(b&&document.activeElement!==b)b.value=+num(S.north,0).toFixed(1)}
 function northSVG(cx,cy,r,n){/* arrow for exports, in world units */
   return `<g transform="translate(${cx} ${cy}) rotate(${n})" font-family="Inter,Arial,sans-serif"><circle r="${r}" fill="none" stroke="#1d2a38" stroke-width="${r*0.06}"/><path d="M0 ${-r*0.82} L${r*0.26} ${r*0.3} L0 ${r*0.1} L${-r*0.26} ${r*0.3} Z" fill="#1d2a38"/><text y="${-r*0.95}" text-anchor="middle" font-size="${r*0.5}" font-weight="700" fill="#1d2a38">N</text></g>`}
 (function(){const w=$('#north');if(!w)return;let drag=null;
   const ang=e=>{const r=w.getBoundingClientRect();return Math.atan2(e.clientX-(r.left+r.width/2),-(e.clientY-(r.top+r.height/2)))*180/Math.PI};
-  w.addEventListener('pointerdown',e=>{if(is3D)return;if(e.button!==0&&e.pointerType==='mouse')return;drag={a0:ang(e),n0:num(S.north,0),moved:false};w.setPointerCapture(e.pointerId);e.preventDefault()});
-  w.addEventListener('pointermove',e=>{if(!drag)return;const d=ang(e)-drag.a0;if(Math.abs(d)>2)drag.moved=true;if(drag.moved){const v=Math.round((drag.n0+d)/5)*5;S.north=((v%360)+360)%360;drawNorth()}});
+  w.addEventListener('pointerdown',e=>{/* works in 2D and 3D: the drag turns north by the same angle the finger turns round the arrow, whatever way the camera faces */e.stopPropagation();if(e.button!==0&&e.pointerType==='mouse')return;drag={a0:ang(e),n0:num(S.north,0),moved:false};capPtr(w,e.pointerId);e.preventDefault()});
+  w.addEventListener('pointermove',e=>{if(!drag)return;const d=ang(e)-drag.a0;if(Math.abs(d)>2)drag.moved=true;if(drag.moved){const v=Math.round((drag.n0+d)/5)*5,nv=((v%360)+360)%360;if(nv!==S.north){S.north=nv;drawNorth();/* 3D: shadows follow while dragging */if(is3D&&SUN.on&&!drag.raf)drag.raf=requestAnimationFrame(()=>{if(drag)drag.raf=0;try{applySun()}catch(e){}})}}});
   const end=e=>{if(!drag)return;const m=drag.moved,n0=drag.n0;drag=null;if(m){const nv=S.north;S.north=n0;checkpoint();S.north=nv;markDirty();if(SUN.on)applySun();toast(num(S.north,0)===0?'North is up':`North is ${S.north}° clockwise from up`)}};
   w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
   w.addEventListener('dblclick',()=>setNorth(0));})();
 function toWorld(ev){const r=svg.getBoundingClientRect();return[V.x+(ev.clientX-r.left)/V.k,V.y+(ev.clientY-r.top)/V.k]}
-function zoomAt(f,sx,sy){const nk=Math.max(0.002,Math.min(2,V.k*f));const wx=V.x+sx/V.k,wy=V.y+sy/V.k;V.k=nk;V.x=wx-sx/nk;V.y=wy-sy/nk;applyView();render()}
-function fit(){
+function zoomAt(f,sx,sy){/* 0.0002 shows about 7 km across a desktop screen (was 700 m, too little for a 70,000 m² floor) */const nk=Math.max(0.0002,Math.min(2,V.k*f));const wx=V.x+sx/V.k,wy=V.y+sy/V.k;V.k=nk;V.x=wx-sx/nk;V.y=wy-sy/nk;applyView();render()}
+function fit(){if(typeof SU!=='undefined'&&SU)suPushView();if(typeof TUT!=='undefined'&&TUT&&TUT.on)TUT.f.fit=1;
   const pts=[];S.objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});
   if(S.underlay&&S.underlay.src&&S.underlay.visible!==false){const u=S.underlay;pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp])}
+  {const g=typeof gridBox==='function'?gridBox():null;if(g&&pts.length)pts.push([g.x0,g.y0],[g.x1,g.y1])}
   if(!pts.length){V.k=0.04;V.x=-2000;V.y=-2000;applyView();render();return}
   const b=bboxPts(pts),padL=(P.lib&&!PHONE()?310:20),padR=(P.insp&&!PHONE()?330:20),padT=60,padB=100;
   const aw=Math.max(100,W-padL-padR),ah=Math.max(100,H-padT-padB);
@@ -474,22 +744,30 @@ function fit(){
   V.x=b.x0-(padL+(aw-(b.x1-b.x0)*V.k)/2)/V.k;V.y=b.y0-(padT+(ah-(b.y1-b.y0)*V.k)/2)/V.k;applyView();render();
 }
 
+/* zoom to one box, keeping it clear of the drawers and the AI panel */
+function fitBox(b){if(typeof SU!=='undefined'&&SU)suPushView();const ai=$('#ai-panel')&&!$('#ai-panel').hidden&&!PHONE()?420:0,padL=(P.lib&&!PHONE()?310:20),padR=Math.max(P.insp&&!PHONE()?330:20,ai),padT=70,padB=110,aw=Math.max(100,W-padL-padR),ah=Math.max(100,H-padT-padB);V.k=Math.min(aw/Math.max(1,b.x1-b.x0),ah/Math.max(1,b.y1-b.y0),1);V.x=b.x0-(padL+(aw-(b.x1-b.x0)*V.k)/2)/V.k;V.y=b.y0-(padT+(ah-(b.y1-b.y0)*V.k)/2)/V.k;applyView();render()}
 function centerOn(px,py){V.x=px-(W/2)/V.k;V.y=py-(H/2)/V.k;applyView();render()}
 /* ================= rendering ================= */
 let renderQ=false;
-function render(){try{syncLinkedRooms()}catch(e){console.error(e)}if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;draw()})}
+function render(){try{syncLinkedRooms()}catch(e){console.error(e)}try{rsPending()}catch(e){console.error(e)}if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;draw()})}
 let clashCache={bad:new Set(),zbad:new Set()},clashDirty=true;
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
 function computeClash(moving){
   const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
-  const alive=new Set(items.map(o=>o.id)),full=!moving||!clashCache.pairs;
+  const alive=new Set(items.map(o=>o.id)),/* a large moving set (every opening counts as moving during a drag) is quicker done whole: 40 to 66 ms a move against 4.6 ms at 2,000 objects (audit P7) */full=!moving||!clashCache.pairs||moving.size>16;
   const pairs=new Set(),zpairs=new Set();
   if(!full){clashCache.pairs.forEach(k=>{const[a,b]=k.split('|');if(alive.has(a)&&alive.has(b)&&!moving.has(a)&&!moving.has(b))pairs.add(k)});
     clashCache.zpairs.forEach(k=>{const[a,b]=k.split('|'),ai=a.split(':')[0];if(alive.has(ai)&&alive.has(b)&&!moving.has(ai)&&!moving.has(b))zpairs.add(k)})}
   const test=(A,B)=>{if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
   const ztest=(A,B)=>{if(!A.zb||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
-  if(full){for(let i=0;i<info.length;i++)for(let j=i+1;j<info.length;j++){test(info[i],info[j]);ztest(info[i],info[j]);ztest(info[j],info[i])}}
+  if(full){/* a grid finds the neighbours, so a plan with tens of thousands of items is not tested pair by pair */
+    const CS=4000,grid=new Map(),big=[],cx=v=>Math.floor(v/CS);const three=(A,B)=>{test(A,B);ztest(A,B);ztest(B,A)};
+    info.forEach((A,i)=>{const u=A.u=A.zb?{x0:Math.min(A.bb.x0,A.zb.x0),y0:Math.min(A.bb.y0,A.zb.y0),x1:Math.max(A.bb.x1,A.zb.x1),y1:Math.max(A.bb.y1,A.zb.y1)}:A.bb;A.i=i;
+      if((cx(u.x1)-cx(u.x0)+1)*(cx(u.y1)-cx(u.y0)+1)>400){big.push(A);return}
+      for(let x=cx(u.x0);x<=cx(u.x1);x++)for(let y=cx(u.y0);y<=cx(u.y1);y++){const k=x+','+y;let c=grid.get(k);if(!c)grid.set(k,c=[]);c.push(A)}});
+    grid.forEach((c,k)=>{if(c.length<2)return;const[gx,gy]=k.split(',').map(Number);for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){const A=c[i],B=c[j];if(!boxHit(A.u,B.u))continue;/* each pair once: in the cell where their overlap starts */if(cx(Math.max(A.u.x0,B.u.x0))!==gx||cx(Math.max(A.u.y0,B.u.y0))!==gy)continue;three(A.i<B.i?A:B,A.i<B.i?B:A)}});
+    big.forEach(A=>info.forEach(B=>{if(B===A||(B.u&&big.includes(B)&&B.i<A.i))return;three(A,B)}))}
   else{const mv=info.filter(x=>moving.has(x.o.id));mv.forEach(A=>info.forEach(B=>{if(B===A)return;if(moving.has(B.o.id)&&B.o.id<A.o.id)return;test(A,B);ztest(A,B);ztest(B,A)}))}
   const bad=new Set(),zbad=new Set();pairs.forEach(k=>{const[a,b]=k.split('|');bad.add(a);bad.add(b)});zpairs.forEach(k=>zbad.add(k.split('|')[0]));
   clashCache={bad,zbad,pairs,zpairs};clashDirty=false;
@@ -545,6 +823,7 @@ function shapeSVG(o){
 function itemLabel(o){
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
+let DRAW_ALL=false;
 function draw(){
   if(clashDirty&&P.clash){const mv=(drag&&drag.m==='move'&&drag.moved&&drag.orig)?new Set(drag.orig.map(x=>x[0]).concat(S.objs.filter(isOpening).map(o=>o.id))):null;computeClash(mv)}
   const k=V.k;
@@ -555,13 +834,16 @@ function draw(){
   const mg=P.grid*5;$('#gp-major').setAttribute('width',mg);$('#gp-major').setAttribute('height',mg);$('#gp-major path').setAttribute('d',`M${mg} 0H0V${mg}`);
   $('#gr-minor').style.display=P.grid*k<6?'none':'';$('#L-grid').style.display=LY('grid')?'':'none';
   // rooms
-  let rs='',an='';
+  let rs='',an='',ro='';
   const wallPx=P.wall>0?Math.max(1.5,P.wall*k):1.5;
-  S.objs.filter(o=>o.t==='room').forEach(o=>{
+  /* larger rooms first, so a room drawn round others never covers them: the smaller ones stay visible and are what a click inside them picks (found on an iPad, 26 Nov 2026) */
+  S.objs.filter(o=>o.t==='room').map((o,i)=>[o,i,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).map(x=>x[0]).forEach(o=>{
     const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L')+'Z';
     const fc=o.floorCol||(S.style&&S.style.floor);
     const mg=LY('mig')?migRoom(o):null;
-    if(LY('walls'))rs+=`<path data-id="${o.id}" class="room-f${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}" stroke-width="${o.nowall?0:wallPx}" vector-effect="non-scaling-stroke"${fc&&!sel.has(o.id)?` style="fill:${fc};fill-opacity:.6"`:''}/>`;
+    /* the fill here; the outline is drawn after every room's fill (ro), so no room ever hides another room's walls, however they overlap */
+    if(LY('walls')){rs+=`<path data-id="${o.id}" class="room-f room-fill${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}"${fc&&!sel.has(o.id)?` style="fill:${fc};fill-opacity:.6"`:''}/>`;
+      if(!o.nowall)ro+=`<path class="room-f room-o${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}" stroke-width="${wallPx}" vector-effect="non-scaling-stroke"/>`}
     const c=centroid(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     if((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){
       if(LY('labels'))an+=`<text class="room-lbl" x="${c[0]}" y="${c[1]-fs(3)}" font-size="${fs(13)}" text-anchor="middle">${esc(o.name||'Room')}</text>`;if(LY('areas'))an+=`<text class="room-area" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)}" font-size="${fs(11)}" text-anchor="middle">${area.toFixed(1)} m²</text>`;
@@ -569,7 +851,7 @@ function draw(){
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
   });
-  rs=siteSVG()+rs;
+  rs=siteSVG()+rs+ro;
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>{
     if(!o.pts||o.pts.length<2)return;
     const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':'');
@@ -578,6 +860,8 @@ function draw(){
   });
   if(roofMode&&roofRefObjs.length){let rf='<g style="pointer-events:none">';roofRefObjs.forEach(o=>{if(!o.pts||o.pts.length<2)return;const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+((o.t==='room'||o.closed)?'Z':'');rf+=o.t==='room'?`<path d="${d}" fill="#5f6b78" fill-opacity=".05" stroke="#5f6b78" stroke-opacity=".3" stroke-width="${fs(1.2)}" stroke-dasharray="${fs(6)} ${fs(5)}"/>`:`<path d="${d}" fill="none" stroke="#5f6b78" stroke-opacity=".4" stroke-width="${Math.max(o.th||100,fs(2))}"/>`});rs=rf+'</g>'+rs}
   $('#L-rooms').innerHTML=rs;
+  /* a camera's view, live in Details while it moves or turns: how much floor it sees, walls taken off */
+  {const el=document.getElementById('cctv-cov');if(el&&sel.size===1){const o=byId([...sel][0]);if(o&&isCCTV(o)){const A=Math.abs(polyArea(cctvPoly(o))),full=Math.PI*Math.pow(o.range||15000,2)*(o.fov||90)/360;el.textContent=`Sees about ${Math.round(A/1e6)} m² of floor${A<full*0.98?', the rest blocked by walls':''}`}}}
   // zones and items
   let zs='',is='';
   /* column grid: chain-dot lines with numbered and lettered bubbles */
@@ -585,9 +869,14 @@ function draw(){
     GR.X.forEach((x,i)=>{zs+=`<line class="cgl" x1="${x}" y1="${y0+r}" x2="${x}" y2="${y1}"/><circle class="cgb" cx="${x}" cy="${y0}" r="${r}"/><text class="cgt" x="${x}" y="${y0}" font-size="${r}">${i+1}</text>`});
     GR.Y.forEach((y,i)=>{zs+=`<line class="cgl" x1="${x0+r}" y1="${y}" x2="${x1}" y2="${y}"/><circle class="cgb" cx="${x0}" cy="${y}" r="${r}"/><text class="cgt" x="${x0}" y="${y}" font-size="${r}">${gridLetter(i)}</text>`})}
   const camWalls=LY('cover')&&S.objs.some(o=>isCCTV(o)&&visible(o))?wallRuns():null;
-  S.objs.filter(o=>o.t==='item'&&visible(o)).sort((a,b)=>isCeil(a)-isCeil(b)).forEach(o=>{
+  /* fixed order: doors, windows and columns (the building's own parts), then furniture, then ceiling items. The list order of those parts changes when a floor is stored and brought back, so drawing by list order made a window jump under or over a desk after reopening */
+  const zOf=o=>isCeil(o)?2:isBaseObj(o)?0:1;
+  /* furniture outside the view is not drawn (audit P8: every pan, zoom and drag frame rebuilt the whole plan, 121 ms a frame at 2,000 objects). The margin takes in
+     clearance zones and labels; whatever is selected or being dragged is always drawn; a picture of the whole plan (DRAW_ALL) draws everything */
+  const _cv=DRAW_ALL?null:(()=>{const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;const m=Math.max(3000,60/V.k);return{x0:V.x-m,y0:V.y-m,x1:V.x+r.width/V.k+m,y1:V.y+r.height/V.k+m}})();
+  S.objs.filter(o=>{if(o.t!=='item'||!visible(o))return false;if(_cv&&!sel.has(o.id)&&!(drag&&drag.orig&&drag.orig.some&&drag.orig.some(q=>q&&(q.id===o.id||q[0]===o.id)))){let q;try{q=objBox(o)}catch(e){q=null}if(q&&(q.x1<_cv.x0||q.x0>_cv.x1||q.y1<_cv.y0||q.y0>_cv.y1))return false}return true}).sort((a,b)=>zOf(a)-zOf(b)).forEach(o=>{
     const tr=`translate(${o.x} ${o.y}) rotate(${o.r||0})${o.flip?' scale(-1 1)':''}`;
-    if(isCeil(o)&&LY('cover')){if(isCCTV(o))zs+=`<path class="cctv-fov${sel.has(o.id)?' on':''}" d="M${cctvPoly(o,camWalls).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;else if(o.cov>0)zs+=`<circle class="cov" cx="${o.x}" cy="${o.y}" r="${o.cov}"/>`}
+    if(isCeil(o)&&LY('cover')){if(isCCTV(o)){const cp=cctvPoly(o,camWalls);zs+=`<path class="cctv-fov${sel.has(o.id)?' on':''}" d="M${cp.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;}else if(o.cov>0)zs+=`<circle class="cov" cx="${o.x}" cy="${o.y}" r="${o.cov}"/>`}
     if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="${tr}" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
     is+=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;
@@ -605,10 +894,10 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=egressLayer()}
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()}zoneLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
-  if(!$('#p-sch').hidden)renderSchedule();
+  if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
   if(is3D)schedule3D();
 }
 function dimSVG(a,b,id){
@@ -629,12 +918,13 @@ function drawOverlay(){
     else{const b=objBox(o);s+=`<rect class="selo" x="${b.x0}" y="${b.y0}" width="${b.x1-b.x0}" height="${b.y1-b.y0}"/>`}
   });
   if(list.length===1&&isCCTV(list[0])){const o=list[0],a=((o.r||0)+90)*Math.PI/180,L=fs(70),hx=o.x+Math.cos(a)*L,hy=o.y+Math.sin(a)*L;s+=`<line class="aiml" x1="${o.x}" y1="${o.y}" x2="${hx}" y2="${hy}"/><circle class="aimh" data-aim="1" cx="${hx}" cy="${hy}" r="${fs(7)}"><title>Drag to aim the camera</title></circle>`}
+  s+=rotGripSVG(list.filter(o=>!fixed(o)));
   if(list.length>1){const b=unionBox(list);const p=fs(6);s+=`<rect class="selbox" x="${b.x0-p}" y="${b.y0-p}" width="${b.x1-b.x0+2*p}" height="${b.y1-b.y0+2*p}"/>`}
   if(LY('gaps')&&list.length&&list.every(o=>o.t==='item'))s+=gapsSVG(list);
   if(list.length===1&&list[0].t==='item'){const o=list[0],b=objBox(o);s+=`<text class="dimtx" font-size="${fs(11)}" stroke-width="${fs(3)}" x="${(b.x0+b.x1)/2}" y="${b.y1+fs(16)}" text-anchor="middle">${fmt(o.w)} × ${fmt(o.d)}</text>`}
-  s+=liveSVG()+guideSVG;
+  s+=liveSVG()+guideSVG+(typeof SU!=='undefined'&&SU?suSVG():'')+(typeof TUT!=='undefined'&&TUT&&TUT.on?tutSVG():'');try{tutCta()}catch(e){}
   $('#L-over').innerHTML=s;
-  {const lc=$('#L-cmp');if(lc)lc.innerHTML=cmp?cmpSVG():'';const lg=$('#cmp-legend');if(lg){lg.hidden=!cmp;if(cmp)lg.innerHTML=`<b>vs ${esc(cmp.name)}</b><span class="cl g"></span>added<span class="cl a"></span>changed<span class="cl r"></span>removed<button type="button" id="cmp-x" title="Exit compare">✕</button>`}}
+  {const lc=$('#L-cmp');if(lc)lc.innerHTML=cmp?cmpSVG():'';const lg=$('#cmp-legend');if(lg){lg.hidden=!cmp;if(cmp)lg.innerHTML=`<b>vs ${esc(cmp.name)}</b><span class="cl g"></span>added<span class="cl a"></span>changed<span class="cl r"></span>removed<button type="button" id="cmp-cl" class="cmp-cl${P.clouds?' on':''}" aria-pressed="${!!P.clouds}" title="Draw revision clouds round the changes">☁ Clouds${P.clouds?` △${cmpRevNo()}`:''}</button><button type="button" id="cmp-x" title="Exit compare">✕</button>`}}
 }
 /* gaps: rays from selection bbox to nearest walls or other items */
 function segs(){
@@ -660,7 +950,7 @@ function curLv(){return S.bld?bldLevel(S).id:null}
 function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!p.lv||!S.bld||p.lv===cl)}
 function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(240,fs(11));let s='';
   ps.forEach((p,idx)=>{const cls='pin-m'+(p.done?' done':'')+(pinSel===p.id?' sel':'');
-    s+=`<g class="${cls}" data-pin="${p.id}" transform="translate(${p.x},${p.y})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${p.done?'✓':(idx+1)}</text></g>`});
+    s+=`<g class="${cls}" data-pin="${p.id}" transform="translate(${p.x},${p.y})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${p.done?'✓':pinNo(p)}</text></g>`});
   return s}
 function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
 function egressCompute(){
@@ -738,6 +1028,38 @@ function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer
   else r.clippingPlanes=[];
   if(is3D&&T3.scene&&!T3.raf)r.render(T3.scene,T3.camera);
 }
+
+/* ================= security zones (PSM): each room White, Green, Red or Black; an overlay switched on and off like the exits heat map ================= */
+const ZONES=[['white','White','#ffffff','#7d8792'],['green','Green','#2f9e5b','#2f9e5b'],['red','Red','#d64534','#d64534'],['black','Black','#1b1e22','#1b1e22']];
+const ZONE_BY=Object.fromEntries(ZONES.map(z=>[z[0],z]));
+const zoneOn=()=>LY('secz');
+/* each zone colour can be hidden on its own; zoneVis says whether a room's zone is being shown right now */
+const zoneHid=z=>!!(P.szHide&&P.szHide[z]);const zoneVis=o=>zoneOn()&&o.zone&&ZONE_BY[o.zone]&&!zoneHid(o.zone);
+function setZoneShow(z,on){P.szHide=Object.assign({},P.szHide,{[z]:!on});savePrefs();render();if(!$('#p-secz').hidden)renderSecz();if(is3D)build3D()}
+function setZoneLayer(on){lySet('secz',on);savePrefs();renderLayers();render();renderInspector();if(!$('#p-secz').hidden)renderSecz();if(is3D)build3D()}
+function zoneLayer(){if(!zoneOn())return'';let s='<g class="secz" style="pointer-events:none">';
+  S.objs.filter(o=>o.t==='room'&&zoneVis(o)&&visible(o)).forEach(o=>{const z=ZONE_BY[o.zone],d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L')+'Z',b=bboxPts(o.pts);
+    s+=`<path class="sz sz-${z[0]}" d="${d}" fill="${z[2]}" fill-opacity="${z[0]==='white'?0.28:z[0]==='black'?0.45:0.32}" stroke="${z[3]}" stroke-width="2.5" vector-effect="non-scaling-stroke"${z[0]==='white'?' stroke-dasharray="6 4"':''}/>`;
+    if((b.x1-b.x0)*V.k>60&&(b.y1-b.y0)*V.k>30)s+=`<text class="sz-t sz-t-${z[0]}" x="${b.x0+fs(6)}" y="${b.y0+fs(14)}" font-size="${fs(10.5)}">${z[1].toUpperCase()} ZONE</text>`});
+  return s+'</g>'}
+function zoneSummary(){const r={};ZONES.forEach(z=>r[z[0]]={n:0,area:0});r.none={n:0,area:0};S.objs.filter(o=>o.t==='room').forEach(o=>{const k=o.zone&&ZONE_BY[o.zone]?o.zone:'none';r[k].n++;r[k].area+=Math.abs(polyArea(o.pts))/1e6});return r}
+function zoneLegend(){const el=$('#sz-legend');if(!el)return;const on=zoneOn();el.hidden=!on;if(!on)return;const Z=zoneSummary();
+  el.innerHTML=`<b>Security zones</b>${ZONES.filter(z=>!zoneHid(z[0])).map(z=>`<span class="szc sz-${z[0]}"></span>${z[1]} <span class="muted">${Z[z[0]].area.toFixed(0)} m²</span>`).join('')}<button type="button" data-sz="off" aria-label="Hide security zones" title="Hide security zones">✕</button>`}
+function zoneRow(cur){return`<div class="szrow" role="group" aria-label="Security zone">${[['','None']].concat(ZONES).map(z=>`<button type="button" class="btn sm sz-b${(cur||'')===z[0]?' on':''}" data-zone="${z[0]}" aria-pressed="${(cur||'')===z[0]}"><i class="szc sz-${z[0]||'none'}"></i>${z[1]}</button>`).join('')}</div>${zoneOn()?'':'<p class="muted" style="margin-top:6px">Zones are hidden. <button type="button" class="linkbtn" data-sz="on">Show security zones</button></p>'}`}
+function applyZone(z,ids){const rs=(ids?ids.map(byId):selList()).filter(o=>o&&o.t==='room');if(!rs.length)return;checkpoint();rs.forEach(o=>{if(z)o.zone=z;else delete o.zone});markDirty();
+  if(z&&!zoneOn()){P.layers.secz=true;savePrefs();renderLayers();toast(`${ZONE_BY[z][1]} zone set. Security zones are now shown; hide them in Layers or the Security tab.`)}
+  render();renderInspector();if(!$('#p-secz').hidden)renderSecz();if(is3D)build3D()}
+function renderSecz(){const el=$('#p-secz');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;const on=zoneOn(),Z=zoneSummary(),rooms=S.objs.filter(o=>o.t==='room');
+  let h=`<button class="btn sm ghost" type="button" data-back="fire" style="margin:0 0 8px -6px">‹ All checks</button><div class="sec" style="margin-top:0">Security zones</div><p class="muted">Mark each room White, Green, Red or Black to the Physical Security Manual. The overlay works like the exits heat map: switch it on and off as you need it. It shows on the plan and in 3D.</p>
+  <div class="row"><button class="btn sm${on?'':' primary'}" type="button" data-sz="${on?'off':'on'}">${on?'Hide all zones':'Show zones'}</button></div>
+  <table class="sch"><thead><tr><th>Show</th><th>Zone</th><th style="text-align:right">Rooms</th><th style="text-align:right">m²</th></tr></thead><tbody>${ZONES.map(z=>`<tr><td><input type="checkbox" data-szshow="${z[0]}"${on&&!zoneHid(z[0])?' checked':''}${on?'':' disabled'} aria-label="Show ${z[1]} zone" style="width:auto"></td><td><i class="szc sz-${z[0]}"></i> ${z[1]}</td><td class="n">${Z[z[0]].n}</td><td class="n">${Z[z[0]].area.toFixed(1)}</td></tr>`).join('')}<tr class="muted"><td></td><td>Not set</td><td class="n">${Z.none.n}</td><td class="n">${Z.none.area.toFixed(1)}</td></tr></tbody></table>
+  <div class="sec">Rooms${S.bld?' · this floor':''}</div>`;
+  if(!rooms.length)h+='<p class="muted">No rooms drawn yet. Draw rooms, then give each a zone here or in Selection.</p>';
+  else h+=`<table class="sch szlist"><tbody>${rooms.map(o=>`<tr><td>${esc(o.name||'Room')}<br><span class="muted" style="font-size:11px">${(Math.abs(polyArea(o.pts))/1e6).toFixed(1)} m²</span></td><td style="text-align:right"><select data-szroom="${o.id}" aria-label="Zone for ${esc(o.name||'Room')}"><option value="">Not set</option>${ZONES.map(z=>`<option value="${z[0]}"${o.zone===z[0]?' selected':''}>${z[1]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`;
+  el.innerHTML=h}
+$('#p-secz').addEventListener('change',e=>{const t=e.target;if(t.dataset.szshow){setZoneShow(t.dataset.szshow,t.checked);return}if(t.dataset.szroom){applyZone(t.value,[t.dataset.szroom]);t.blur();renderSecz()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sz]');if(!b)return;setZoneLayer(b.dataset.sz==='on')});
+
 /* ================= sun / daylight study =================
    Screen-up is North, +X is East (adjustable with a north offset). Solar azimuth/elevation from latitude, date and local clock time (approx — a design aid, not an almanac). */
 const SUN={on:false,month:new Date().getMonth(),day:21,min:720,lat:1.35,north:0};
@@ -837,10 +1159,78 @@ function d3FinishRect(mode,a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[
   else{const kind=mode.slice(6);const o={id:uid(),t:'item',code:'CUSTOM',name:kind==='round'?'Custom round':(kind==='L'?'Custom L-shape':'Custom rectangle'),cat:'Custom',shape:kind,w:x1-x0,d:y1-y0,h:750,a:Math.round(Math.min(x1-x0,y1-y0)/2),seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:(x0+x1)/2,y:(y0+y1)/2,r:0,gid:null,label:''};addObjs([o],true)}
   clashDirty=true;render();build3D();showTab('sel')}
 function sectionBar(){const b=$('#v3-sec');if(!b)return;const on=is3D&&!WALK.on&&!bldView&&S.section&&S.section.a;b.style.display=on?'':'none';$('#v3-secflip').style.display=on&&S.section.on?'':'none';if(on){b.classList.toggle('on',!!S.section.on);b.textContent=S.section.on?'Section on':'Section'}}
+/* Roof solar PV against the layout rules of Fire Code Cl. 10.2.1 (roof-mounted). Modules closer than 300 mm count as one array.
+   The roof is taken as the rectangle round the top floor, so an L-shaped roof is only approximate at its inner corner. */
+let pvMemo=null;
+function pvCheck(fresh){ensureBld(S);const b0=S.bld,it0=(roofMode?S.objs:(b0.roofFit||[]));let sig=(roofMode?'r':'f')+it0.length+'|'+num(b0.parapet,0)+'|'+(b0.levels?b0.levels.length:0)+'|'+(b0.cores||[]).length+'|'+(roofMode?roofRefObjs.length:S.objs.length)+'|',h=0;for(let i=0;i<it0.length;i++){const o=it0[i];h=(h*31+o.x*7+o.y*13+(o.r||0)+o.w+o.d*3)%2147483647}sig+=h;
+  if(!fresh&&pvMemo&&pvMemo.tab===curTab&&pvMemo.sig===sig)return pvMemo.r;const r=pvCheck0();pvMemo={tab:curTab,sig,r};return r}
+function pvCheck0(){ensureBld(S);const b=S.bld,items=(roofMode?S.objs:(b.roofFit||[])).filter(o=>o.t==='item');
+  const isPV=o=>o.cat==='Solar PV'||/\bPV\b|solar/i.test(o.name||''),pv=items.filter(isPV);if(!pv.length)return{n:0,arrays:0,rows:[]};
+  let R=null;{const real=S.objs;try{S.objs=roofMode?roofRefObjs:bldObjs(topLevel(),real);const pts=[];floorPlate().forEach(q=>pts.push(...q));if(pts.length)R=bboxPts(pts)}catch(e){}finally{S.objs=real}}
+  const bx=pv.map(objBox),gap=(a,c)=>{const dx=Math.max(0,a.x0-c.x1,c.x0-a.x1),dy=Math.max(0,a.y0-c.y1,c.y0-a.y1);return{dx,dy,d:Math.hypot(dx,dy)}};
+  const par=pv.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));for(let i=0;i<pv.length;i++)for(let j=i+1;j<pv.length;j++){const g=gap(bx[i],bx[j]);if(g.dx<=300&&g.dy<=300)par[find(i)]=find(j)}
+  const G=new Map();pv.forEach((o,i)=>{const r=find(i);if(!G.has(r))G.set(r,{ids:[],box:null});const a=G.get(r);a.ids.push(o.id);a.box=a.box?{x0:Math.min(a.box.x0,bx[i].x0),y0:Math.min(a.box.y0,bx[i].y0),x1:Math.max(a.box.x1,bx[i].x1),y1:Math.max(a.box.y1,bx[i].y1)}:Object.assign({},bx[i])});
+  const A=[...G.values()],m=v=>(v/1000).toFixed(1)+' m',rows=[],bad=(rule,text,ids)=>rows.push({ok:false,rule,text,ids}),nm=i=>A.length>1?`Array ${i+1}`:'The array';
+  /* d(1): 60 m x 40 m */
+  {let ok=true;A.forEach((a,i)=>{const w=a.box.x1-a.box.x0,d=a.box.y1-a.box.y0;if(Math.max(w,d)>60001||Math.min(w,d)>40001){ok=false;bad('10.2.1d(1)',`${nm(i)} is ${m(w)} × ${m(d)}; the limit is 60 m × 40 m. Split it with an access aisle.`,a.ids)}});if(ok)rows.push({ok:true,rule:'10.2.1d(1)',text:`Every array is within 60 m × 40 m (${A.length} ${A.length===1?'array':'arrays'}).`})}
+  /* d(3): 1.5 m aisles between arrays */
+  {let ok=true;for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const g=gap(A[i].box,A[j].box);if((g.dx===0||g.dy===0)&&g.d<1500){ok=false;bad('10.2.1d(3)',`The gap between arrays ${i+1} and ${j+1} is ${m(g.d)}; an access aisle needs 1.5 m clear.`,A[i].ids.concat(A[j].ids))}}if(ok&&A.length>1)rows.push({ok:true,rule:'10.2.1d(3)',text:'Gaps between arrays are at least 1.5 m.'})}
+  /* d(3): no part more than 20 m from an aisle; 2.5 m at an unguarded roof edge */
+  {const guard=num(b.parapet,0)>=1000;let ok=true,edgeOk=true;A.forEach((a,i)=>{const B=a.box,side={L:true,R:true,T:true,B:true};
+      if(R){const e={L:B.x0-R.x0,R:R.x1-B.x1,T:B.y0-R.y0,B:R.y1-B.y1};Object.keys(e).forEach(k=>{if(e[k]<1500)side[k]=false;else if(e[k]<2500&&!guard){edgeOk=false;bad('10.2.1d(3)',`${nm(i)} leaves ${m(e[k])} at the roof edge. An aisle along an unguarded edge needs 2.5 m; 1.5 m is enough with a parapet or railing (parapet here is ${m(num(b.parapet,0))}).`,a.ids)}})}
+      A.forEach((c,j)=>{if(j===i)return;const g=gap(B,c.box);if(g.d>=1500)return;if(g.dy===0){if(c.box.x1<=B.x0)side.L=false;if(c.box.x0>=B.x1)side.R=false}if(g.dx===0){if(c.box.y1<=B.y0)side.T=false;if(c.box.y0>=B.y1)side.B=false}});
+      const far=(x,y)=>Math.min(side.L?x-B.x0:1e12,side.R?B.x1-x:1e12,side.T?y-B.y0:1e12,side.B?B.y1-y:1e12);let worst=0;[0,.5,1].forEach(u=>[0,.5,1].forEach(v=>{worst=Math.max(worst,far(B.x0+(B.x1-B.x0)*u,B.y0+(B.y1-B.y0)*v))}));
+      if(worst>=1e12){ok=false;bad('10.2.1d(3)',`${nm(i)} has no access aisle on any side.`,a.ids)}else if(worst>20001){ok=false;bad('10.2.1d(3)',`Part of ${nm(i).toLowerCase()} is ${m(worst)} from the nearest access aisle; the limit is 20 m.`,a.ids)}});
+    if(ok)rows.push({ok:true,rule:'10.2.1d(3)',text:'No part of any array is more than 20 m from an access aisle.'});if(edgeOk&&R)rows.push({ok:true,rule:'10.2.1d(3)',text:'Aisles along the roof edge are wide enough.'})}
+  /* d(2): 3 m round the roof access */
+  {const st=(b.cores||[]).filter(c=>c.shape==='stair'&&c.roof!==false);let ok=true;st.forEach(c=>{const cb=objBox(c),near=pv.filter((o,i)=>gap(bx[i],cb).d<3000);if(near.length){ok=false;bad('10.2.1d(2)',`${near.length} ${near.length===1?'module is':'modules are'} within 3 m of the roof access stair "${c.name||'Stair'}".`,near.map(o=>o.id))}});
+    if(st.length){if(ok)rows.push({ok:true,rule:'10.2.1d(2)',text:'3 m is clear round every roof access stair.'})}else rows.push({ok:null,rule:'10.2.1d(2)',text:'No stair reaches the roof in this plan, so the 3 m clearance round the roof access could not be checked.'})}
+  /* d(5): 500 mm from roof ventilation and skylights */
+  {const vt=items.filter(o=>!isPV(o)&&/vent|skylight|smoke|exhaust|extract|air ?well/i.test(o.name||''));let ok=true;vt.forEach(v=>{const vb=objBox(v),near=pv.filter((o,i)=>gap(bx[i],vb).d<500);if(near.length){ok=false;bad('10.2.1d(5)',`${near.length} ${near.length===1?'module is':'modules are'} within 500 mm of "${v.name}".`,near.map(o=>o.id))}});
+    if(vt.length&&ok)rows.push({ok:true,rule:'10.2.1d(5)',text:'Modules are at least 500 mm clear of roof vents and skylights.'})}
+  return{n:pv.length,arrays:A.length,area:pv.reduce((a,o)=>a+o.w*o.d,0)/1e6,rows,roof:!!R}}
+function pvHTML(){let r;try{r=pvCheck()}catch(e){return''}
+  let h=`<p class="big">Roof solar PV</p><p class="muted">Layout rules of Fire Code Cl. 10.2.1 for roof-mounted modules.</p>`;
+  if(!r.n)return h+`<p class="muted">No PV modules on the roof. In Roof mode, place them from Library › Mechanical › Solar PV, then drag one out into an array.</p>`;
+  const fails=r.rows.filter(x=>x.ok===false).length;
+  h+=`<div class="firebox"><div class="fire-row"><span>${r.n} modules in ${r.arrays} ${r.arrays===1?'array':'arrays'} · ${r.area.toFixed(0)} m²</span><b class="${fails?'bad':'ok'}">${fails?fails+(fails===1?' issue':' issues')+' ⚠':'layout rules met'}</b></div></div>`;
+  r.rows.forEach((x,i)=>{h+=`<div class="pv-row ${x.ok===false?'bad':x.ok?'ok':'na'}"><span class="mk">${x.ok===false?'✗':x.ok?'✓':'?'}</span><span>${esc(x.text)} <span class="muted">${esc(x.rule)}</span>${x.ok===false&&x.ids&&roofMode?` <button class="btn sm ghost" type="button" data-pv="sel" data-i="${i}">Select</button>`:''}</span></div>`});
+  return h+`<div class="row" style="margin-top:6px"><button class="btn sm" type="button" data-pv="again">Check again</button></div><p class="muted" style="margin-top:6px">Advisory only. Modules closer than 300 mm count as one array, and the roof is taken as the rectangle round the top floor. Not checked: travel distance on the roof, hatch size, what is stored below the arrays, and the emergency shut-off.</p>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pv]');if(!b)return;if(b.dataset.pv==='again'){pvMemo=null;renderFire();toast('PV layout checked')}else{const r=pvCheck().rows[+b.dataset.i];if(r&&r.ids&&roofMode){sel=new Set(r.ids);render();renderInspector()}}});
+/* the Checks tab: every check in one place, each with its state and the way to its detail */
+let checksMemo=null;
+function checksRun(){syncFloorOut(S);ensureBld(S);const out={};
+  /* plan problems, every floor: the same checks the AI is held to */
+  try{const r=aiIssues(),k=r.keys||[],n=p=>k.filter(x=>x.startsWith(p)).length;out.plan={ov:n('ov'),out:n('out'),dw:n('dw'),dx:n('dx'),cl:n('cl')}}catch(e){out.plan=null}
+  out.n=S.objs.length;checksMemo={tab:curTab,at:Date.now(),r:out};return out}
+function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,txt,btn)=>`<div class="pv-row ${st}"><span class="mk">${st==='ok'?'✓':st==='bad'?'✗':'?'}</span><span style="flex:1"><b>${name}</b><br><span class="muted">${txt}</span></span>${btn||''}</div>`,B=(a,t)=>`<button class="btn sm ghost" type="button" data-chk="${a}">${t}</button>`;
+  let h=`<p class="big">Checks</p><p class="muted">Every check on this plan in one place. All of them are advisory.</p>`;
+  /* 1 travel distance */
+  {const res=EG.res&&!EG.res.err?EG.res:null,lim=fireCfg().travel;h+=row('Travel distance to exits',!res?'na':(res.worst>lim||res.unreached?'bad':'ok'),!res?(egressExits().length?'Not run on this floor yet.':'No exits marked yet.'):`Longest ${(res.worst/1000).toFixed(1)} m against ${(lim/1000).toFixed(0)} m${res.unreached?` · ${res.unreached} room${res.unreached>1?'s':''} cannot reach an exit`:''} · this floor`,B('fire','Run'))}
+  /* 2 roof PV */
+  {let r=null;try{r=pvCheck()}catch(e){}const f=r&&r.n?r.rows.filter(x=>x.ok===false).length:0;h+=row('Roof solar PV · Fire Code Cl. 10.2.1',!r||!r.n?'na':f?'bad':'ok',!r||!r.n?'No PV modules on the roof.':`${r.n} modules in ${r.arrays} ${r.arrays===1?'array':'arrays'} · ${f?f+(f===1?' issue':' issues'):'layout rules met'}`,r&&r.n?B('pv','Details'):'')}
+  /* 3 space entitlement */
+  {const on=migCfg().on,rs=on?rooms.map(migRoom).filter(Boolean):[],over=rs.filter(x=>x.st==='over').length,under=rs.filter(x=>x.st==='under').length;h+=row('Space entitlement (MIG)',!on||!rs.length?'na':over||under?'bad':'ok',!on?'Switched off.':!rs.length?'No room on this floor has a rank to check.':`${rs.length} room${rs.length>1?'s':''} checked · ${over} over · ${under} under · this floor`,B('mig','Settings'))}
+  /* 4 programme */
+  {let c=null;try{c=briefCheck()}catch(e){}h+=row('Programme: brief items',!c||!c.n?'na':c.met<c.n?'bad':'ok',!c||!c.n?'No programme or brief on this plan.':`${c.met} of ${c.n} met${c.fails&&c.fails.length?' · short: '+esc(c.fails.slice(0,3).map(f=>f.name||f).join(', '))+(c.fails.length>3?'…':''):''}`,B('prog','Open'))}
+  /* 5 plan problems */
+  {const m=checksMemo&&checksMemo.tab===curTab&&checksMemo.r.n===S.objs.length?checksMemo.r:null,p=m&&m.plan,tot=p?p.ov+p.out+p.dw+p.dx+p.cl:0,parts=p?[[p.ov,'overlapping rooms'],[p.out,'items outside every room'],[p.dw,'doors not on a wall'],[p.dx,'outside doors above ground'],[p.cl,'furniture clashes']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]):[];
+    h+=row('Plan problems · all floors',!p?'na':tot?'bad':'ok',!p?'Not run yet. Checks overlaps, stray furniture, doors and clashes.':tot?parts.join(' · '):'None found.',B('plan',p?'Run again':'Run'))}
+  /* 6 security zones */
+  {const z=rooms.filter(o=>o.zone).length;h+=row('Security zones (PSM)',!rooms.length||!z?'na':z<rooms.length?'bad':'ok',!rooms.length?'No rooms on this floor.':`${z} of ${rooms.length} rooms have a zone · this floor`,B('secz','Open'))}
+  return h+`<div id="chk-pv"></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-chk]');if(!b)return;const a=b.dataset.chk;
+  if(a==='fire'){const r=egressRun();renderFire();const t=document.querySelector('#p-fire [data-sec=travel]');if(t)t.scrollIntoView({block:'start'})}
+  else if(a==='pv'){const t=document.querySelector('#p-fire [data-sec=pv]');if(t)t.scrollIntoView({block:'start'})}
+  else if(a==='mig'){const m=$('#m-mig');if(m)m.click();else openMig()}
+  else if(a==='prog')progOpen();
+  else if(a==='plan'){checksRun();renderFire();toast('Plan checked on every floor')}
+  else if(a==='secz')showTab('secz',true)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-back]');if(b)showTab(b.dataset.back,true)});
 function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const cfg=fireCfg(),exN=egressExits().length,sel1=selList();const canMark=sel1.length===1&&(isOpening(sel1[0])||isCore(sel1[0]));
   let res=EG.res&&!EG.res.err?EG.res:null;
-  let h=`<p class="big">Travel distance to exits</p>
+  let h=checksHTML()+`<p class="big" data-sec="travel" style="margin-top:18px">Travel distance to exits</p>
   <div class="fire-banner"><b>Advisory only.</b> Shows the walking distance from every point to the nearest marked exit (routed through doors, not through walls). The limit below only colours the plan — it is <b>not</b> an SCDF compliance sign-off. Confirm figures with your QP / fire consultant.</div>
   <div class="sec">Exits</div><p class="muted">${exN?`${exN} exit${exN>1?'s':''} marked.`:'No exits marked yet.'} Select a door or an exit stair on the plan, then tick it as a final exit.</p>
   ${canMark?`<div class="row"><button class="btn sm" type="button" data-fire="markexit">${sel1[0].exit?'Unmark':'Mark'} “${esc(sel1[0].name||'selected')}” as exit</button></div>`:'<p class="muted">Tip: the “Final exit (egress)” tick also appears in the Selection tab when a door or stair is selected.</p>'}
@@ -855,9 +1245,14 @@ function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(documen
     sorted.forEach(r=>{h+=`<div class="fire-row"><span>${esc(r.name)}</span><b class="${r.reach?(r.fail?'bad':'ok'):'bad'}">${r.reach?(r.mx/1000).toFixed(1)+' m'+(r.fail?' ⚠':''):'no route'}</b></div>`});
     h+=`<div class="eg-legend"><span><i style="background:#1f9d55"></i>near exit</span><span><i style="background:#f5b301"></i>at limit</span><span><i style="background:#e5484d"></i>over limit</span><span><i style="background:#9678aa"></i>no route</span></div>
     <p class="muted" style="margin-top:8px">The overlay colours each point by its walking distance to the nearest exit. Each room label on the plan shows its longest distance.</p>`;}
+  h+=`<div data-sec="pv" style="margin-top:18px">${pvHTML()}</div>`;
   el.innerHTML=h;
 }
 $('#p-fire').addEventListener('input',e=>{const lm=e.target.dataset.fireLim;if(lm){S.fire=Object.assign({},fireCfg(),{[lm]:Math.max(1,num(e.target.value,FIRE_DEF[lm]))});markDirty();if(EG.on)egressRun(true)}});
+/* each visit to a limit box is one undo step, as with the cost boxes (audit F11: the limits changed with no step of their own, so Undo skipped them) */
+let firePre=null;
+$('#p-fire').addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.fireLim)firePre=snapState()});
+['change','focusout'].forEach(evn=>$('#p-fire').addEventListener(evn,e=>{if(e.target.dataset&&e.target.dataset.fireLim&&firePre!=null){if(snapState()!==firePre){pushPast(firePre);future=[]}firePre=snapState()}}));
 $('#p-fire').addEventListener('click',e=>{const b=e.target.closest('[data-fire]');if(!b)return;const a=b.dataset.fire;
   if(a==='run'){const r=egressRun();if(!r.err)showTab('fire');renderFire()}
   else if(a==='toggle'){EG.on=!EG.on;render();renderFire()}
@@ -868,7 +1263,7 @@ const uimg=$('#under-img');
 function syncUnder(){const u=S.underlay;if(u&&u.src){uimg.setAttribute('href',u.src)}else{uimg.removeAttribute('href')}updateUnderImg();if(!$('#p-und').hidden)renderUnderPanel()}
 function updateUnderImg(){
   const u=S.underlay;if(!u||!u.src||u.visible===false||!LY('under')){uimg.style.display='none';return}
-  uimg.style.display='';uimg.setAttribute('x',u.x);uimg.setAttribute('y',u.y);uimg.setAttribute('width',u.w*u.mpp);uimg.setAttribute('height',u.h*u.mpp);uimg.setAttribute('opacity',u.op==null?0.6:u.op);
+  uimg.style.display='';uimg.setAttribute('x',u.x);uimg.setAttribute('y',u.y);uimg.setAttribute('width',u.w*u.mpp);uimg.setAttribute('height',u.h*u.mpp);uimg.setAttribute('opacity',u.op==null?0.6:u.op);if(u.rot)uimg.setAttribute('transform',`rotate(${u.rot} ${u.x+u.w*u.mpp/2} ${u.y+u.h*u.mpp/2})`);else uimg.removeAttribute('transform');
   const th=document.documentElement.dataset.theme;const dark=th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   uimg.style.filter=(P.inv&&dark)?'invert(1) hue-rotate(180deg)':'';
 }
@@ -878,10 +1273,10 @@ function pdfLib(){
   if(!lib.GlobalWorkerOptions.workerSrc){if(VEND.pdfWorker)lib.GlobalWorkerOptions.workerSrc=VEND.pdfWorker;else{const src=$('#pdfjs-worker-src').textContent;lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))}}
   return lib;
 }
-async function loadUnderFile(file){
+async function loadUnderFile(file){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
   try{
     if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name)){
-      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();pdfDoc=await pdfLib().getDocument({data:buf}).promise;pdfName=file.name;
+      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
       await renderPdfPage(1);
     }else if(/^image\/(png|jpe?g|pjpeg|gif|bmp|webp|svg\+xml)$/i.test(file.type)||/\.(png|jpe?g|jfif|jpe|gif|bmp|webp|svg)$/i.test(file.name||'')){
       toast('Reading image…');
@@ -891,11 +1286,18 @@ async function loadUnderFile(file){
       if(!w||!h)throw new Error('the image has no size');
       /* very large scans: keep up to 8000 px on the long side so the plan file stays a sensible size */
       if(Math.max(w,h)>8000){const f=8000/Math.max(w,h);const cv=document.createElement('canvas');cv.width=Math.round(w*f);cv.height=Math.round(h*f);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);src=cv.toDataURL('image/jpeg',0.9);w=cv.width;h=cv.height}
-      pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0);
+      if(!back())return;pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0);
     }else if(/\.(heic|heif|tiff?|dwg|dxf)$/i.test(file.name||''))toast('That format cannot be read here. Save or export it as PDF, PNG or JPEG first.');
     else toast('Pick a PDF, PNG or JPEG file.');
   }catch(e){console.error(e);toast('Could not read that file: '+(e.message||e))}
 }
+/* a new label's text box takes the keyboard at once: with a 30 ms wait the first letter typed went to the tool shortcuts instead (the name came out as "rom page one" in the two-pages test on a busy machine, 2 Dec 2026). The wait stays only as a fallback for when the box is not drawn yet */
+let LBL_UNTIL=0,LBL_SEL=false;
+function focusLabelText(){LBL_UNTIL=Date.now()+800;LBL_SEL=true;const go=()=>{const i=$('#f-text');if(!i)return false;if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}}return true};
+  if(!go())try{renderInspector();go()}catch(e){}/* the press that placed the label moves focus to the plan, and the next redraw rebuilds the box: take the keyboard back after each */setTimeout(go,0);setTimeout(go,30);setTimeout(go,120)}
+/* letters typed in the moment before the box has the keyboard go into the box, not to the tool shortcuts */
+addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const i=$('#f-text');if(!i)return;LBL_UNTIL=Date.now()+800;
+  if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}e.stopImmediatePropagation()}LBL_SEL=false},true);
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image failed'));i.src=src});
 async function renderPdfPage(n){
   if(!pdfDoc)return;n=Math.max(1,Math.min(pdfDoc.numPages,n|0));
@@ -916,6 +1318,115 @@ function setUnder(src,w,h,name,page,mpp,sc){
   syncUnder();showTab('und');fit();toast(S.underlay.calibrated?'Underlay loaded at the same scale.':'Floor plan loaded. Next: set its scale, then detect walls.');
 }
 
+/* styles for the Campus map, the template dialog and the PV rows live here, not in the page head, to keep the first-load page inside its size budget */
+(()=>{const st=document.createElement('style');st.textContent=`.sulab{font-weight:500;pointer-events:none}#su-outliner .ol-row{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--fg);padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#su-outliner .ol-row:hover{background:rgba(0,0,0,.06)}#su-outliner .ol-row .muted{margin-left:auto}.su-fade{opacity:.22;pointer-events:none}#su-scenes{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:8;display:flex;gap:4px;align-items:center;max-width:60%;overflow-x:auto;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px}#su-scenes[hidden]{display:none}#su-scenes .sc{display:flex;align-items:center;border-radius:6px}#su-scenes .sc.on{background:var(--accent-soft,rgba(0,0,0,.08))}#su-scenes button{border:0;background:none;color:var(--fg);font:inherit;font-size:12px;padding:4px 8px;cursor:pointer;white-space:nowrap;border-radius:6px}#su-scenes button:hover{background:rgba(0,0,0,.06)}#su-scenes .x{padding:4px 5px;color:var(--muted)}#su-scenes .add{font-weight:500;padding:4px 9px}.suguide{stroke:#7a8794;stroke-dasharray:8 6;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}#su-chip{position:absolute;right:12px;bottom:56px;z-index:12;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:4px 6px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}#su-chip[hidden]{display:none}#su-chip input{width:72px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}#rot-chip{position:absolute;z-index:12;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:4px 6px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}#rot-chip[hidden]{display:none}#rot-chip input{width:64px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}@media (pointer:coarse){#rot-chip input{font-size:16px;width:72px}}.roth{cursor:grab;pointer-events:all}.roth circle{fill:var(--panel);stroke:var(--accent);stroke-width:2px;vector-effect:non-scaling-stroke}.roth path{stroke:var(--accent);stroke-width:1.6px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.roth .hit{fill:transparent!important;stroke:none!important}.roth:hover circle:not(.hit){fill:var(--accent)}.roth:hover path{stroke:#fff}.rotl{stroke:var(--accent);stroke-dasharray:3 3;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}.rotc{fill:var(--accent);pointer-events:none}.v3bar::-webkit-scrollbar{display:none}.v3bar>*{flex:none}@media (min-width:821px){#main:has(.drawer.left:not([hidden])) .v3bar{--bl:calc(max(12px,env(safe-area-inset-left,0px)) + 262px);left:var(--bl);max-width:calc(100% - var(--bl,12px) - var(--br,12px))}#main:has(.drawer.right:not([hidden])) .v3bar{--br:calc(max(12px,env(safe-area-inset-right,0px)) + 292px);right:var(--br);max-width:calc(100% - var(--bl,12px) - var(--br,12px))}}@media (min-width:1101px){#main:has(.drawer.left:not([hidden])) .v3bar{--bl:calc(max(12px,env(safe-area-inset-left,0px)) + 302px)}#main:has(.drawer.right:not([hidden])) .v3bar{--br:calc(max(12px,env(safe-area-inset-right,0px)) + 322px)}}@media (max-width:820px),(pointer:coarse) and (max-height:500px){#main .v3bar{width:auto;max-width:none;margin:0}}.pname input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.tabs [hidden]{display:none!important}@media (min-width:821px){#d-insp .tabs{padding:6px 4px}#d-insp .tabs button{padding:6px 2px}}.camp-map{display:block;width:100%;height:320px;border:1px solid var(--line);border-radius:8px;background:var(--bg);touch-action:pan-y;user-select:none;-webkit-user-select:none}.camp-map [data-cb]{touch-action:none}.camp-map:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.camp-map g[data-cb]{cursor:grab}.camp-map g[data-cb] polygon{fill:var(--panel);stroke:var(--ink)}.camp-map g.sel polygon{stroke:var(--accent);fill:color-mix(in srgb,var(--accent) 14%,var(--panel))}.camp-map g.over polygon{stroke:#c0392b;stroke-dasharray:4 3}.camp-map text{fill:var(--ink);pointer-events:none;font-family:inherit}.camp-map text.sub{fill:var(--muted)}.camp-map .lk{fill:var(--accent);opacity:.55}.camp-map .bar line{stroke:var(--muted)}.camp-map .bar text{fill:var(--muted)}.pv-row{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}.pv-row .mk{flex:none;width:16px;font-weight:700}.pv-row.ok .mk{color:#1f9d55}.pv-row.bad .mk{color:var(--danger)}.pv-row.na .mk{color:var(--muted)}.tpl-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}@media (max-width:700px){.tpl-grid{grid-template-columns:minmax(0,1fr)}}.tpl-prev{max-width:100%;height:auto;display:block}.tpl-prev .rm{fill:var(--bg);stroke:var(--ink);stroke-width:2}.tpl-prev .rk{fill:var(--accent);opacity:.75;stroke:var(--panel);stroke-width:.5}.tpl-prev .cu{fill:#2a9d8f;opacity:.8}`;document.head.appendChild(st)})();
+/* ================= room templates =================
+   A room template is a room that knows its contents. Sized templates (TPL) are generated from inputs and can be regenerated
+   when the inputs change; saved templates (UTPL) are a room and its items stored as drawn. The room carries `tpl:{code,p}`
+   and every item made for it carries `tp:<room id>`, so an update can replace exactly what the template put there. */
+const TPL={DH:{code:'DH',name:'Data hall',disc:'IT',sub:'sized from racks and kW',what:'data hall',fields:[
+  {k:'n',l:'Number of racks',d:20,min:1,max:2000,int:1},{k:'row',l:'Most racks in a row',d:10,min:1,max:60,int:1},
+  {k:'rw',l:'Rack width (mm)',d:600,min:300,max:1200},{k:'rd',l:'Rack depth (mm)',d:1000,min:600,max:1500},
+  {k:'ru',l:'Rack height (U)',d:42,min:6,max:60,int:1},{k:'kw',l:'Load per rack (kW)',d:5,min:0,max:100,step:.5},
+  {k:'aisle',l:'Clear width around each row (mm)',d:1200,min:1200,max:5000,note:'policy minimum 1,200'},
+  {k:'cr',l:'Cooling needed per kW of IT load (kW)',d:1,min:.5,max:3,step:.05,note:'1 kW of servers needs 1 kW of cooling unless you change it'},
+  {k:'mode',l:'Where the cooling units stand',d:'wall',opts:[['wall','Along the end walls'],['row','In the rows, between racks']]},
+  {k:'ckw',l:'Capacity of one cooling unit (kW)',d:50,min:5,max:200,note:'bigger units are fewer'},{k:'cred',l:'Spare cooling units',d:1,min:0,max:10,int:1}],
+  build:dhBuild}};
+let UTPL=[];try{const u=JSON.parse(store.get('osk-rtpl')||'[]');if(Array.isArray(u))UTPL=u.filter(t=>t&&t.code&&Array.isArray(t.pts)&&Array.isArray(t.items))}catch(e){UTPL=[]}
+const tplAll=()=>Object.values(TPL).concat(UTPL),tplGet=c=>TPL[c]||UTPL.find(t=>t.code===c);
+/* saved room templates live in this browser only, so they can be written to a file and read back on another machine */
+const tplOk=t=>t&&typeof t==='object'&&typeof t.code==='string'&&typeof t.name==='string'&&Array.isArray(t.pts)&&t.pts.length>=3&&t.pts.every(isPair)&&Array.isArray(t.items)&&t.items.length<=DH_MAX;
+function tplExport(){if(!UTPL.length)return toast('No saved room templates yet. Select a room and use Save this room and its contents as a template');download('StoreyBook room templates.json',JSON.stringify({app:'storeybook-room-templates',v:1,saved:new Date().toISOString(),templates:UTPL},null,1),'application/json');toast(`${UTPL.length} room template${UTPL.length===1?'':'s'} saved to a file`)}
+function tplImportText(text,fname){let o;try{o=JSON.parse(text)}catch(e){return toast(`Could not read ${fname||'the file'}: it is not valid JSON`)}
+  if(!o||o.app!=='storeybook-room-templates'||!Array.isArray(o.templates))return toast(`${fname||'The file'} is not a room templates file. Export one from the command search: Room templates: save mine to a file`);
+  let add=0,rep=0,bad=0;o.templates.forEach(t=>{if(!tplOk(t)){bad++;return}const n=clone(t),seen=new Set(),bb=bboxPts(n.pts);n.items=n.items.map(i=>normObj(Object.assign({},i,{t:'item'}),seen)).filter(i=>i&&i!=='unknown').map(i=>{delete i.id;delete i.tp;return i});n.name=String(n.name).slice(0,60);n.user=true;n.disc=DISC.includes(n.disc)?n.disc:'Architecture';n.w=Math.round(bb.x1-bb.x0);n.h=Math.round(bb.y1-bb.y0);const i=UTPL.findIndex(x=>x.code===n.code);if(i>=0){UTPL[i]=n;rep++}else{UTPL.push(n);add++}});
+  if(add||rep){store.set('osk-rtpl',JSON.stringify(UTPL));renderLib()}toast(add||rep?`Room templates: ${add} added${rep?', '+rep+' replaced':''}${bad?', '+bad+' damaged and skipped':''}`:'No usable room templates in that file')}
+function tplImport(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>{const x=f.files[0];if(x)x.text().then(t=>tplImportText(t,x.name)).catch(()=>toast('Could not read that file'))};f.click()}
+/* Data hall sizing. Racks stand side by side in rows; the clear width applies in front of, behind and at both ends of every row.
+   Rows face each other in pairs (cold aisle, then hot aisle). Cooling load is taken as the IT load; units stand along the end
+   walls, facing down the aisles. Room clear size:
+     width = [cooling strip or clear width] + racks per row x rack width + [cooling strip or clear width]
+     depth = rows x rack depth + (rows + 1) x clear width   (more if the cooling units need the wall length) */
+/* footprint of a wall-standing cooling unit by capacity (placeholder sizes until the mechanical team gives theirs) */
+const DH_CU=[[35,900],[60,1700],[110,2550],[1e9,3100]],DH_MAX=3000;
+function dhBuild(q){const p={};TPL.DH.fields.forEach(f=>{if(f.opts){const v=q&&q[f.k];p[f.k]=f.opts.some(o=>o[0]===v)?v:f.d;return}let v=Math.min(f.max,Math.max(f.min,num(q&&q[f.k],f.d)));p[f.k]=f.int?Math.round(v):v});
+  const R=Math.ceil(p.n/p.row),per=Math.ceil(p.n/R),kw=p.n*p.kw,need=kw*p.cr,cool=need>0?Math.ceil(need/p.ckw-1e-9)+p.cred:0,rowsH=R*p.rd+(R-1)*p.aisle,items=[],notes=[];
+  if(p.n+cool>DH_MAX)return{p,name:'Data hall',iw:0,ih:0,items:[],tooBig:true,sum:[['IT load',`${kw.toFixed(0)} kW`],['Cooling needed',`${need.toFixed(0)} kW`],['Cooling units',`${cool.toLocaleString()} × ${p.ckw} kW`]],notes:[`That is ${(p.n+cool).toLocaleString()} racks and cooling units in one room; the limit is ${DH_MAX.toLocaleString()}. Use bigger cooling units, or split the load across several halls.`]};
+  const lr=LIB.find(l=>l.shape==='rack'&&l.w===p.rw&&l.d===p.rd&&/server/i.test(l.name)),half=Math.min(600,p.aisle/2);
+  const rack={code:lr?lr.code:`RK${Math.round(p.rw/100)}${Math.round(p.rd/100)}`,name:`Server rack ${p.ru}U ${p.rw} x ${p.rd}`,cat:'IT',shape:'rack',w:p.rw,d:p.rd,h:Math.round(p.ru*44.45+133),a:0,seats:0,cf:half,cb:half,nests:false,rate:lr?lr.rate:null};
+  let iw,ih,cuTxt='';
+  if(p.mode==='row'){/* in-row coolers stand in the rows between racks, so the rows get longer and the walls stay clear */
+    const ir=LIB.find(l=>l.code==='IRC3012')||{code:'IRC3012',name:'In-row cooler 300 x 1200',cat:'IT',shape:'rack',w:300,d:1200,h:2000,a:0,seats:0,cf:300,cb:300,nests:false,rate:null};
+    const cu=Object.assign({},ir,{name:`In-row cooler ${p.ckw} kW ${ir.w} x ${ir.d}`,cf:half,cb:half}),dep=Math.max(p.rd,cu.d),rowsH2=R*dep+(R-1)*p.aisle;ih=rowsH2+2*p.aisle;
+    const perRow=Array.from({length:R},(_,j)=>Math.floor(cool/R)+(j<cool%R?1:0));let left_=p.n,maxLen=0;const rows=[];
+    for(let j=0;j<R;j++){const c=Math.min(per,left_);left_-=c;const k=perRow[j],seq=[];/* spread the coolers evenly among the racks */
+      for(let i=0;i<c;i++)seq.push(0);for(let u=0;u<k;u++)seq.splice(Math.min(seq.length,Math.round((u+.5)*(c+k)/Math.max(1,k))),0,1);
+      rows.push(seq);maxLen=Math.max(maxLen,seq.reduce((a,v)=>a+(v?cu.w:p.rw),0))}
+    iw=maxLen+2*p.aisle;rows.forEach((seq,j)=>{let x=p.aisle;const cy=p.aisle+j*(dep+p.aisle)+dep/2;seq.forEach(v=>{const l=v?cu:rack;items.push({l,x:x+l.w/2,y:cy,r:j%2?180:0});x+=l.w})});
+    cuTxt=`${cool} in-row × ${p.ckw} kW (${cool-p.cred} duty + ${p.cred} spare)`;notes.push('In-row coolers stand between the racks, so rows are longer and no wall space is used.')}
+  else{const cw=DH_CU.find(a=>p.ckw<=a[0])[1],lib=cw===1700&&LIB.find(l=>l.code==='PAC1790'),cu=lib||{code:'PAC'+Math.round(cw/100)+'90',name:`Precision air-con unit ${cw} x 900`,cat:'IT',shape:'rect',w:cw,d:900,h:1950,a:0,seats:0,cf:1000,cb:0,nests:false,rate:null};
+    const cl=Math.max(p.aisle,+cu.cf||0),pitch=cu.w+300,fit=h=>Math.max(0,Math.floor((h-300)/pitch));ih=rowsH+2*p.aisle;const ih0=ih;
+    let left=Math.min(Math.ceil(cool/2),fit(ih)),right=Math.min(cool-left,fit(ih));if(left+right<cool){left=Math.ceil(cool/2);right=cool-left;ih=left*pitch+300}
+    const lx=left?cu.d+cl:p.aisle,rx=right?cu.d+cl:p.aisle,rowLen=per*p.rw,y0=(ih-rowsH)/2;iw=lx+rowLen+rx;
+    let left_=p.n;for(let j=0;j<R;j++){const c=Math.min(per,left_);left_-=c;for(let i=0;i<c;i++)items.push({l:rack,x:lx+i*p.rw+p.rw/2,y:y0+j*(p.rd+p.aisle)+p.rd/2,r:j%2?180:0})}
+    for(let k=0;k<left;k++)items.push({l:cu,x:cu.d/2,y:ih*(k+1)/(left+1),r:270});for(let k=0;k<right;k++)items.push({l:cu,x:iw-cu.d/2,y:ih*(k+1)/(right+1),r:90});
+    cuTxt=cool?`${cool} × ${p.ckw} kW, each ${(cw/1000).toFixed(2).replace(/0$/,'')} × 0.9 m (${cool-p.cred} duty + ${p.cred} spare)`:'none (no load given)';
+    notes.push('Cooling units stand along the two end walls and blow down the aisles.');if(ih>ih0)notes.push(`The room is ${((ih-ih0)/1000).toFixed(1)} m deeper than the racks need, to fit the cooling units along the walls. Larger units or in-row cooling would shrink it.`);
+    if(p.kw>8)notes.push('Above roughly 8 kW per rack, cooling from the end walls struggles to reach the middle of a row; in-row cooling is the usual choice.')}
+  const area=iw*ih/1e6;notes.push('UPS, batteries and switchgear are not in this room; size them as their own rooms.');
+  return{p,name:'Data hall',iw,ih,items,door:{x:Math.min(iw-1200,Math.max(1200,p.aisle+900))},
+    sum:[['Layout',`${R} ${R===1?'row':'rows'} of up to ${per} racks`],['Clear room size',`${(iw/1000).toFixed(1)} × ${(ih/1000).toFixed(1)} m`],['Floor area',`${area.toFixed(1)} m² (${(area/p.n).toFixed(1)} m² per rack)`],['IT load',`${kw.toFixed(0)} kW`],['Cooling needed',`${need.toFixed(0)} kW (${p.cr} kW per kW of IT load)`],['Cooling units',cuTxt||'none (no load given)']],notes}}
+/* build the objects for a template with its room's outer top-left corner at (x0,y0) */
+/* copies made by paste or array: a copied room takes its copied contents with it; contents copied without their room stop belonging to it */
+function tpFix(pairs){const m=new Map();pairs.forEach(([o,n])=>{if(o.t==='room')m.set(o.id,n.id)});pairs.forEach(([o,n])=>{if(n.tp){if(m.has(n.tp))n.tp=m.get(n.tp);else delete n.tp}})}
+function tplMake(t,q,x0,y0,roomId){const id=roomId||uid(),wt=P.wall;
+  if(t.user){const room={id,t:'room',name:t.name,pts:t.pts.map(a=>[Math.round(a[0]+x0),Math.round(a[1]+y0)]),gid:null,tpl:{code:t.code}};
+    const gm=new Map();const objs=t.items.map(o=>{const c=clone(o);c.id=uid();c.x=Math.round(c.x+x0);c.y=Math.round(c.y+y0);if(c.gid){if(!gm.has(c.gid))gm.set(c.gid,uid());c.gid=gm.get(c.gid)}c.tp=id;return c});return{room,objs,B:null}}
+  const B=t.build(q),X=x0+wt/2,Y=y0+wt/2,objs=[];
+  const room={id,t:'room',name:B.name,pts:rectP(Math.round(x0),Math.round(y0),Math.round(x0+B.iw+wt),Math.round(y0+B.ih+wt)),gid:null,tpl:{code:t.code,p:B.p}};
+  B.items.forEach(it=>placeObjs(it.l,Math.round(X+it.x),Math.round(Y+it.y),it.r).forEach(o=>{o.tp=id;objs.push(o)}));
+  const dr=LIB.find(l=>l.code==='DR1800')||LIB.find(l=>l.shape==='door');if(dr&&B.door)placeObjs(dr,Math.round(X+B.door.x),Math.round(y0+B.ih+wt),0).forEach(o=>{o.tp=id;objs.push(o)});
+  return{room,objs,B}}
+function tplPlace(code,q){const t=tplGet(code);if(!t)return null;if(roofMode){toast('Leave Roof mode to place a room');return null}
+  const ub=S.objs.length?unionBox(S.objs.filter(visible)):null,x0=ub?Math.ceil((ub.x1+3000)/100)*100:0,y0=ub?Math.floor(ub.y0/100)*100:0;
+  if(t.build&&t.build(q).tooBig){toast('Too many racks and cooling units for one room');return null}
+  const m=tplMake(t,q,x0,y0);addObjs([m.room].concat(m.objs),true);fitBox(unionBox(S.objs.filter(visible)));render();
+  toast(`${t.name} placed to the right of the plan. It is selected: drag it where you want it.`);return m.room}
+function tplUpdate(room,q){const t=room&&room.tpl&&TPL[room.tpl.code];if(!t)return false;const b=bboxPts(room.pts);
+  if(!(room.pts.length===4&&room.pts.every(a=>(Math.abs(a[0]-b.x0)<1||Math.abs(a[0]-b.x1)<1)&&(Math.abs(a[1]-b.y0)<1||Math.abs(a[1]-b.y1)<1)))){toast('This room has been reshaped or turned, so it cannot be regenerated. Place a new one.');return false}
+  if(t.build(q).tooBig){toast('Too many racks and cooling units for one room');return false}
+  checkpoint();const m=tplMake(t,q,b.x0,b.y0,room.id);S.objs=S.objs.filter(o=>o.tp!==room.id);room.pts=m.room.pts;room.tpl=m.room.tpl;m.objs.forEach(o=>S.objs.push(o));
+  clashDirty=true;sel=new Set([room.id]);markDirty();render();renderInspector();toast(`${t.name} updated: ${(m.B.iw/1000).toFixed(1)} × ${(m.B.ih/1000).toFixed(1)} m`);return true}
+/* save a drawn room and what stands in it as a template in this browser */
+function tplSave(room,name,disc){name=String(name||room.name||'Room').trim().slice(0,60)||'Room';disc=DISC.includes(disc)?disc:'Architecture';const b=bboxPts(room.pts),w=P.wall;
+  const inside=o=>o.t==='item'&&(o.tp===room.id||pointInPoly(o.x,o.y,room.pts)||(isOpening(o)&&o.x>b.x0-w&&o.x<b.x1+w&&o.y>b.y0-w&&o.y<b.y1+w));
+  const items=S.objs.filter(inside).map(o=>{const c=clone(o);delete c.id;delete c.tp;c.x=Math.round(c.x-b.x0);c.y=Math.round(c.y-b.y0);return c});
+  const t={code:'RT'+Date.now().toString(36).toUpperCase(),name,disc,user:true,w:Math.round(b.x1-b.x0),h:Math.round(b.y1-b.y0),pts:room.pts.map(a=>[Math.round(a[0]-b.x0),Math.round(a[1]-b.y0)]),items};
+  UTPL.push(t);store.set('osk-rtpl',JSON.stringify(UTPL));renderLib();toast(`Saved "${name}" under ${disc} › Room templates (${items.length} items)`);return t}
+function tplRoomHTML(o){const t=o.tpl&&TPL[o.tpl.code];
+  return`<div class="sec">Room template</div>${t?`<p class="muted" style="margin:2px 0 6px">Made from the ${esc(t.name)} template${o.tpl.p&&o.tpl.p.n?` · ${o.tpl.p.n} racks`:''}.</p><div class="row"><button class="btn sm primary" type="button" data-act="tpledit">Change ${esc(t.what||'template')} inputs…</button></div>`:''}
+  <div class="fld" style="margin-top:6px"><label class="full">Save this room and its contents as a template<input id="rt-name" value="${esc(o.name)}" maxlength="60" aria-label="Template name"></label><label>Discipline<select id="rt-disc">${DISC.filter(d=>d!=='Custom').map(d=>`<option${d===(t?t.disc:'Architecture')?' selected':''}>${esc(d)}</option>`).join('')}</select></label><span style="align-self:end"><button class="btn sm" type="button" data-act="tplsave">Save template</button></span></div>`}
+/* the set-up dialog: inputs on the left, the worked-out room on the right, live */
+const TPLD={code:null,room:null};
+function tplOpen(code,room){const t=tplGet(code);if(!t)return;closePops();$('#tpl-modal').dataset.keep='1';TPLD.code=code;TPLD.room=room||null;const el=$('#tpl-body');$('#tpl-title').textContent=t.name;$('#tpl-sub').textContent=t.user?'saved room template':t.sub||'';
+  if(t.user){el.innerHTML=`<p class="muted">${fmt(t.w)} × ${fmt(t.h)} mm · ${t.items.length} ${t.items.length===1?'item':'items'} · ${esc(t.disc)}. Saved in this browser.</p><div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-tp="go">Place room</button><button class="btn ghost" type="button" data-tp="del">Delete template</button></div>`}
+  else{const p0=room&&room.tpl&&room.tpl.p||{};
+    el.innerHTML=`<div class="tpl-grid"><div><div class="fld">${t.fields.map(f=>{const v=p0[f.k]!=null?p0[f.k]:f.d;return`<label>${esc(f.l)}${f.opts?`<select data-tf="${f.k}">${f.opts.map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input type="number" data-tf="${f.k}" value="${v}" min="${f.min}" max="${f.max}" step="${f.step||(f.int?1:50)}">`}${f.note?`<small class="muted" style="display:block;font-size:11px">${esc(f.note)}</small>`:''}</label>`}).join('')}</div></div><div><div id="tpl-sum"></div></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-tp="go">${room?'Update room':'Place room'}</button><span class="muted" id="tpl-msg"></span></div>`;tplSum()}
+  $('#tpl-modal').hidden=false;const f=el.querySelector('input,button');if(f)f.focus()}
+const tplVals=()=>{const q={};document.querySelectorAll('#tpl-body [data-tf]').forEach(i=>{q[i.dataset.tf]=i.value});return q};
+function tplSum(){const t=tplGet(TPLD.code),el=$('#tpl-sum');if(!t||!t.build||!el)return;const B=t.build(tplVals()),q=tplVals(),go=document.querySelector('#tpl-body [data-tp=go]');if(go)go.disabled=!!B.tooBig;
+  if(B.tooBig){el.innerHTML=`<dl class="kv">${B.sum.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><p style="color:var(--danger);margin-top:8px">${esc(B.notes[0])}</p>`;return}
+  const sc=Math.min(300/B.iw,190/B.ih),W=B.iw*sc,H=B.ih*sc,fixed=t.fields.filter(f=>!f.opts&&String(B.p[f.k])!==String(num(q[f.k],NaN))).map(f=>f.l);
+  el.innerHTML=`<svg class="tpl-prev" viewBox="-6 -6 ${W+12} ${H+12}" width="${W+12}" height="${H+12}" aria-hidden="true"><rect x="0" y="0" width="${W}" height="${H}" class="rm"/>${B.items.map(it=>{const w=it.l.w*sc,d=it.l.d*sc,v=it.r===90||it.r===270;return`<rect class="${/cooler|air-con/i.test(it.l.name)?'cu':'rk'}" x="${it.x*sc-(v?d:w)/2}" y="${it.y*sc-(v?w:d)/2}" width="${v?d:w}" height="${v?w:d}"/>`}).join('')}</svg>
+  <dl class="kv" style="margin-top:8px">${B.sum.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>${fixed.length?`<p class="muted" style="color:var(--danger)">Out of range, so the limit is used: ${esc(fixed.join(', '))}.</p>`:''}<p class="muted" style="margin-top:6px">${B.notes.map(esc).join(' ')}</p>`}
+(()=>{const m=$('#tpl-modal');if(!m)return;m.addEventListener('input',e=>{if(e.target.dataset.tf)tplSum()});m.addEventListener('change',e=>{if(e.target.dataset.tf)tplSum()});
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;const a=b.dataset.tp;
+    if(a==='close')m.hidden=true;
+    else if(a==='del'){const tt=tplGet(TPLD.code);if(!confirm(`Delete the room template "${tt?tt.name:''}"?\n\nThis cannot be undone. Rooms already placed from it stay on the plan.`))return;UTPL=UTPL.filter(t=>t.code!==TPLD.code);store.set('osk-rtpl',JSON.stringify(UTPL));m.hidden=true;renderLib();toast('Template deleted')}
+    else if(a==='go'){const room=TPLD.room&&S.objs.includes(TPLD.room)?TPLD.room:null,q=tplVals();m.hidden=true;if(room)tplUpdate(room,q);else tplPlace(TPLD.code,q)}})})();
+
 /* ================= library panel ================= */
 let libCat='All',libQ='',placeLib=null;
 function libIcon(l){
@@ -925,25 +1436,53 @@ function libIcon(l){
   const door=/^door/.test(l.shape);const m=Math.max(l.w,l.d),s=(door?14:26)/m;const o=Object.assign({},l,{x:0,y:0,r:0});
   return `<svg viewBox="-17 -17 34 34" aria-hidden="true"><g class="it ${catCls(l.cat)}" transform="translate(0 ${door?-7:0}) scale(${s})">${shapeSVG(o)}</g></svg>`;
 }
+/* the library is a tree: discipline, then group, then item. An item's discipline comes from its own `discipline` column if it has one, else from its category (ceiling items are split by what they are). The category itself is untouched, because it drives behaviour (ceiling plan, cores, site). */
+const DISC=['Architecture','C&S','Mechanical','Electrical','IT','Site','Custom'];
+const CEIL_AT={cctv:['Electrical','Security'],cctvb:['Electrical','Security'],fan:['Mechanical','ACMV'],fcu:['Mechanical','ACMV'],fcuw:['Mechanical','ACMV'],grille:['Mechanical','ACMV'],grillr:['Mechanical','ACMV'],spr:['Mechanical','Fire protection'],det:['Electrical','Fire alarm'],panel:['Electrical','Lighting'],linear:['Electrical','Lighting'],dl:['Electrical','Lighting'],pend:['Electrical','Lighting'],pir:['Electrical','Lighting'],spk:['Electrical','Public address'],wap:['IT','Network'],acp:['Architecture','Acoustic ceiling'],baffle:['Architecture','Acoustic ceiling']};
+const CAT_GRP={IT:'Racks and cooling',Site:'Site works',Core:'Stairs, lifts and shafts'};
+const CAT_DISC={Column:'C&S',IT:'IT',Site:'Site',Custom:'Custom','Solar PV':'Mechanical'};
+function libAt(l){if(l.disc)return[l.disc,l.cat];if(l.cat==='Ceiling'&&CEIL_AT[l.shape])return CEIL_AT[l.shape];return[CAT_DISC[l.cat]||'Architecture',CAT_GRP[l.cat]||l.cat]}
+const libHay=l=>{const a=libAt(l);return(l.name+' '+l.code+' '+l.cat+' '+a[1]+' '+a[0]).toLowerCase()};
+/* tools that live in the library beside the items they belong with: a row that starts a drawing tool instead of placing an item */
+const LIB_TOOLS=[{tool:'trunk',name:'Trunking',sub:'Cable trunking or duct · draw a run',disc:'Electrical',grp:'Trunking and ducts',hay:'trunk trunking duct ducts ducting cable tray containment ceiling services run',icon:'<svg viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-13" y="-4.5" width="26" height="9" rx="1.5" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><path d="M-13 0h26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3"/></svg>',title:'Ceiling trunking: click, then click points along the run on the plan; Enter to end. Set width, height and drop in Details.'}];
+const libToolHay=t=>(t.name+' '+t.hay+' '+t.grp+' '+t.disc).toLowerCase();
+function libToolStart(k){if(tool===k){setTool('select');return}setTool(k);if(PHONE()&&P.lib){P.lib=false;savePrefs();applyDrawers()}}
+const libShut=new Set();let libFirst=true;
 function renderLib(){
-  const cats=['All'].concat([...new Set(LIB.map(l=>l.cat))]);
-  $('#lib-cats').innerHTML=cats.map(c=>`<button type="button" class="chip${c===libCat?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-  const q=libQ.toLowerCase();let html='',last='';
-  LIB.forEach((l,i)=>{if(libCat!=='All'&&l.cat!==libCat)return;if(q&&!(l.name+' '+l.code+' '+l.cat).toLowerCase().includes(q))return;
-    if(l.cat!==last){html+=`<div class="lib-cat">${esc(l.cat)}</div>`;last=l.cat}
-    const sub=l.shape==='set'?`${l.comps.length} items · ${fmt(l.w)} × ${fmt(l.d)} · ${esc(l.code)}${l.missing?' · missing items':''}`:`${fmt(l.w)} × ${fmt(l.d)} · ${esc(l.code)}`;
-    html+=`<button type="button" class="lib-row${placeLib===l?' on':''}" draggable="true" data-li="${i}" title="Click, then click on the plan to place. Or drag onto the plan.">${libIcon(l)}<span><span class="nm">${esc(l.name)}</span><br><span class="sz">${sub}</span></span></button>`});
-  $('#lib-list').innerHTML=html||'<p class="muted">No furniture matches that search.</p>';
+  if(libFirst){libFirst=false;if(P.libDisc)libCat=P.libDisc}
+  const at=LIB.map(libAt),T=tplAll(),rank=d=>{const i=DISC.indexOf(d);return i<0?DISC.length:i};
+  const ds=[...new Set(at.map(a=>a[0]).concat(T.map(t=>t.disc),LIB_TOOLS.map(t=>t.disc)))].sort((a,b)=>rank(a)-rank(b));
+  if(libCat!=='All'&&!ds.includes(libCat))libCat='All';
+  $('#lib-cats').innerHTML=['All'].concat(ds).map(c=>`<button type="button" class="chip${c===libCat?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  const q=libQ.toLowerCase();let html='';
+  ds.forEach(d=>{if(libCat!=='All'&&d!==libCat)return;const groups=new Map();
+    LIB.forEach((l,i)=>{if(at[i][0]!==d)return;if(q&&!libHay(l).includes(q))return;const g=at[i][1];if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i)});
+    const tp=T.filter(t=>t.disc===d&&(!q||(t.name+' room template '+d).toLowerCase().includes(q)));
+    const lt=LIB_TOOLS.filter(t=>t.disc===d&&(!q||libToolHay(t).includes(q)));
+    if(!groups.size&&!tp.length&&!lt.length)return;let n=tp.length+lt.length;groups.forEach(ix=>n+=ix.length);
+    const dk='d:'+d,dShut=!q&&libShut.has(dk);
+    html+=`<button type="button" class="lib-disc" data-lk="${esc(dk)}" aria-expanded="${!dShut}"><span class="tw">${dShut?'▸':'▾'}</span>${esc(d)}<span class="n">${n}</span></button>`;if(dShut)return;
+    groups.forEach((ix,g)=>{const k='g:'+d+'/'+g,shut=!q&&libShut.has(k);
+      html+=`<button type="button" class="lib-cat" data-lk="${esc(k)}" aria-expanded="${!shut}"><span class="tw">${shut?'▸':'▾'}</span>${esc(g)}<span class="n">${ix.length}</span></button>`;if(shut)return;
+      ix.forEach(i=>{const l=LIB[i];const sub=l.shape==='set'?`${l.comps.length} items · ${fmt(l.w)} × ${fmt(l.d)} · ${esc(l.code)}${l.missing?' · missing items':''}`:`${fmt(l.w)} × ${fmt(l.d)} · ${esc(l.code)}`;
+        html+=`<button type="button" class="lib-row${placeLib===l?' on':''}" draggable="true" data-li="${i}" title="Click, then click on the plan to place. Or drag onto the plan.">${libIcon(l)}<span><span class="nm">${esc(l.name)}</span><br><span class="sz">${sub}</span></span></button>`})});
+    [...new Set(lt.map(t=>t.grp))].forEach(g=>{const k='g:'+d+'/'+g,shut=!q&&libShut.has(k),l=lt.filter(t=>t.grp===g);
+      html+=`<button type="button" class="lib-cat" data-lk="${esc(k)}" aria-expanded="${!shut}"><span class="tw">${shut?'▸':'▾'}</span>${esc(g)}<span class="n">${l.length}</span></button>`;
+      if(!shut)l.forEach(t=>{html+=`<button type="button" class="lib-row lib-tool${tool===t.tool?' on':''}" data-ltool="${t.tool}" title="${esc(t.title)}">${t.icon}<span><span class="nm">${esc(t.name)}</span><br><span class="sz">${esc(t.sub)}</span></span></button>`})});
+    if(tp.length){const k='g:'+d+'/Room templates',shut=!q&&libShut.has(k);
+      html+=`<button type="button" class="lib-cat" data-lk="${esc(k)}" aria-expanded="${!shut}"><span class="tw">${shut?'▸':'▾'}</span>Room templates<span class="n">${tp.length}</span></button>`;
+      if(!shut)tp.forEach(t=>{html+=`<button type="button" class="lib-tpl" data-tpl="${esc(t.code)}" title="A whole room with its contents. Click to set it up and place it."><svg viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-13" y="-10" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="-9" y="-6" width="5" height="12" fill="currentColor" opacity=".45"/><rect x="-2" y="-6" width="5" height="12" fill="currentColor" opacity=".45"/><rect x="5" y="-6" width="5" height="12" fill="currentColor" opacity=".45"/></svg><span><span class="nm">${esc(t.name)}</span><br><span class="sz">${esc(t.user?`${fmt(t.w)} × ${fmt(t.h)} · ${t.items.length} items · saved`:t.sub||'room template')}</span></span></button>`})}});
+  $('#lib-list').innerHTML=html||'<p class="muted">Nothing in the library matches that search.</p>';
 }
 $('#lib-q').addEventListener('input',e=>{libQ=e.target.value;renderLib()});
-$('#lib-cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){libCat=b.dataset.cat;renderLib()}});
-$('#lib-list').addEventListener('click',e=>{const b=e.target.closest('[data-li]');if(!b)return;const l=LIB[+b.dataset.li];if(placeLib===l){setTool('select');return}if(!!P.rcp!==(l.cat==='Ceiling'))setRCP(l.cat==='Ceiling',true);placeLib=l;placeRot=0;placeFlip=false;setTool('place');renderLib();if(PHONE()&&P.lib){P.lib=false;savePrefs();applyDrawers()}});
-$('#lib-list').addEventListener('dragstart',e=>{const b=e.target.closest('[data-li]');if(!b)return;e.dataTransfer.setData('text/osp-lib',b.dataset.li);e.dataTransfer.effectAllowed='copy'});
+$('#lib-cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){libCat=b.dataset.cat;P.libDisc=libCat==='All'?'':libCat;savePrefs();renderLib()}});
+$('#lib-list').addEventListener('click',e=>{const hk=e.target.closest('[data-lk]');if(hk){const k=hk.dataset.lk;if(libShut.has(k))libShut.delete(k);else libShut.add(k);renderLib();const n=[...document.querySelectorAll('#lib-list [data-lk]')].find(x=>x.dataset.lk===k);if(n)n.focus({preventScroll:true});return}const tb=e.target.closest('[data-tpl]');if(tb){tplOpen(tb.dataset.tpl);return}const lt=e.target.closest('[data-ltool]');if(lt){libToolStart(lt.dataset.ltool);return}const b=e.target.closest('[data-li]');if(!b)return;const l=LIB[+b.dataset.li];if(placeLib===l){setTool('select');return}if(!!P.rcp!==(l.cat==='Ceiling'))setRCP(l.cat==='Ceiling',true);placeLib=l;placeRot=0;placeFlip=false;setTool('place');renderLib();if(PHONE()&&P.lib){P.lib=false;savePrefs();applyDrawers()}});
+$('#lib-list').addEventListener('dragstart',e=>{const b=e.target.closest('[data-li]');if(!b)return;e.dataTransfer.setData('text/osk-lib',b.dataset.li);e.dataTransfer.effectAllowed='copy'});
 $('#lib-imp').addEventListener('click',()=>$('#f-lib').click());
 $('#f-lib').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importLib(await f.text(),f.name)});
 function importLib(text,name){try{LIB=libFromCSV(text);if(LIB.some(l=>l.missing))toast('Some sets list items that are not in this CSV');saveLib();libCat='All';renderLib();toast(`Loaded ${LIB.length} items from ${name}`)}catch(err){toast(err.message)}}
 $('#lib-exp').addEventListener('click',async()=>{const r=await saveText('furniture-library.csv',libToCSV(LIB),'text/csv','.csv','CSV file');if(r)toast('Library exported')});
-$('#lib-reset').addEventListener('click',()=>{LIB=libFromCSV(DEFAULT_LIB_CSV);store.del('osp-lib');renderLib();toast('Library reset to the built-in list')});
+$('#lib-reset').addEventListener('click',()=>{{const def=new Set(defLib().map(l=>l.code)),mine=LIB.filter(l=>!def.has(l.code)).length;if(mine&&!confirm(`Reset the library to the built-in list?\n\n${mine} item${mine>1?'s':''} you added or imported will be removed. This cannot be undone. Export CSV first if you want to keep them.`))return}LIB=libFromCSV(DEFAULT_LIB_CSV);store.del('osk-lib');renderLib();toast('Library reset to the built-in list')});
 
 /* ================= object creation ================= */
 function itemFromLib(l,x,y,r){return{id:uid(),t:'item',arms:l.shape==='chair'?hasArms(l):undefined,code:l.code,name:l.name,cat:l.cat,shape:l.shape,w:l.w,d:l.d,h:l.h,a:l.a,seats:l.seats,cf:l.cf,cb:l.cb,nests:!!l.nests,rate:l.rate,pts:l.pts?clone(l.pts):null,x,y,r:r||0,gid:null,label:'',sill:l.shape==='window'?(+l.a||0):undefined,drop:l.cat==='Ceiling'?(+l.a||0):undefined,from:l.cat==='Core'?null:undefined,to:l.cat==='Core'?null:undefined,roof:l.cat==='Core'?l.shape==='stair':undefined,cov:l.cat==='Ceiling'?0:undefined,tilt:/^cctv/.test(l.shape)?20:undefined,fov:/^cctv/.test(l.shape)?90:undefined,range:/^cctv/.test(l.shape)?15000:undefined}}
@@ -1005,16 +1544,17 @@ let addPtFor=null,shiftDown=false,ctrlDown=false,secSel=false,pinSel=null,drawAn
 /* roads and fences draw straight or curved; C switches while drawing */
 const siteCurve=()=>(tool==='road'&&!!P.roadCurve)||(tool==='fence'&&!!P.fenceCurve);
 const polyTool=()=>tool==='poly'||tool==='spline'||tool==='road'||tool==='fence'||tool==='trunk';
-const DRAW2D=['room','poly','spline','road','fence','trunk','measure','text','addpt','section','pin','shape','shape-rect','shape-round','shape-L','shape-poly'];
+const DRAW2D=['su-arc','su-erase','su-zwin','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect','room','poly','spline','road','fence','trunk','measure','text','addpt','section','pin','shape','shape-rect','shape-round','shape-L','shape-poly'];
 /* tools usable directly in the 3D view (draw on the ground plane). Others still drop to 2D. */
 const DRAW3D=['room','poly','spline','road','fence','trunk','measure','text','addpt','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
 const d3ClickPoly=t=>['poly','spline','road','fence','trunk','shape-poly'].includes(t);
 /* tools that act on a single tap of the floor in 3D */
 const d3TapTool=t=>t==='text'||t==='pin';
 const d3RectTool=t=>['room','shape-rect','shape-round','shape-L'].includes(t);
-function setTool(t){detBox=false;
+function setTool(t){detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
   if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);
   if(t!=='place'){placeLib=null;$$('.lib-row.on').forEach(b=>b.classList.remove('on'));if(typeof ghost3D==='function')ghost3D(null)}
+  $$('.lib-row[data-ltool]').forEach(b=>b.classList.toggle('on',b.dataset.ltool===t));
   if(t!=='poly'&&t!=='spline'&&t!=='road'&&t!=='fence'&&t!=='trunk'&&t!=='shape-poly')polyPts=null;
   if(t!=='addpt')addPtFor=null;
   typed='';tool=t;drag=null;
@@ -1031,21 +1571,31 @@ function polyBar(){const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyP
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
   if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
   if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
-  if(k==='done'){finishPoly(!polyTool());if(is3D)drawD3Overlay();return}
+  if(k==='done'){/* one point is not a wall yet: keep it and say so, rather than dropping it without a word */if(polyTool()&&polyPts.length<2){toast(TOUCH?'Tap where it ends first, then Done':'Click where it ends first, then Done');return}finishPoly(!polyTool());if(is3D)drawD3Overlay();return}
   if(k==='cancel'){cancelPoly();return}});
 /* drop the points of a line still being drawn; nothing is added */
 function cancelPoly(){polyPts=null;typed='';updateHint();drawOverlay();render();if(is3D)drawD3Overlay();if(typeof polyBar==='function')polyBar();escSync()}
 $('#polybar')&&$('#polybar').addEventListener('input',e=>{if(e.target.tagName==='INPUT'){typed=e.target.value.replace(/[^0-9.]/g,'');drawOverlay();if(is3D)drawD3Overlay()}});
 $('#polybar')&&$('#polybar').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#polybar [data-pb=add]').click()}});
-function updateHint(){polyBar();escSync();
+/* hints on a touch screen (audit X4): no Esc, Ctrl, Shift, Alt, Enter or mouse-button words, and tap for click. A hint is a title and clauses joined by " · ":
+   a clause that only makes sense with a keyboard goes; bar is true while the walls bar (points, length, Done) is on screen, which is where a length is typed then */
+function hintTouch(t,bar){if(!t)return t;const m=/^(<b>.*?<\/b>)([\s\S]*)$/.exec(t),head=m?m[1]:'',body=m?m[2]:t;
+  const KEY=/\b(Esc|Enter|Ctrl|Shift|Alt|Tab|F8|PageUp|PageDown|middle|wheel)\b|<kbd>|↑|^[A-Z] (rotates|turns|move|rotate|push\/pull|library|adds furniture)\b/;
+  return head+body.split(' · ').map(c=>{c=c.replace(/\s*\([^()]*\b(Esc|Enter|Ctrl|Shift|Alt)\b[^()]*\)/g,'');
+    if(/\bEnter\b/.test(c)&&/\b(ends?|close|finish)/.test(c)&&!/\btype\b/.test(c))return bar?'tap <b>Done</b> in the bar above the tools to end it':'';
+    c=c.replace(/,? and (press )?Enter\b/g,'');if(/\btype \d+s first/.test(c))return'';if(!bar&&!/Measurements box/.test(c))c=c.replace(/\b([Tt])ype (?=an? |the |its |width)/g,(x,a)=>(a==='T'?'Tap':'tap')+' the Measurements box and type ');
+    if(KEY.test(c))return'';
+    return c.replace(/\bclick, move, click\b/g,'tap, then tap again').replace(', move in or out, click again',', then tap inside or outside it').replace(/\bright-click\b/g,'press and hold').replace(/\bRight-click\b/g,'Press and hold').replace(/\bdouble-click/g,'double-tap').replace(/\bDouble-click/g,'Double-tap').replace(/\bclick/g,'tap').replace(/\bClick/g,'Tap')}).filter(c=>c.trim()).join(' · ')}
+function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTypedOK())rotChipHide();if(typeof SU!=='undefined'&&SU)vcbSync();
   const h=$('#hint');let t='';
-  if(tool==='paint'){h.innerHTML=`<b>Paint</b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;background:${P.paintCol||'#d9c7a7'}"></span> Click a wall, floor, door or item · Shift-click a room for its walls · Alt-click to pick a colour · 2D and 3D`;h.hidden=false;return}
+  if(tool==='paint'){h.innerHTML=`<b>Paint</b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;background:${P.paintCol||'#d9c7a7'}"></span> Click a wall, floor, door or item · Shift-click a room for its walls · Alt-click to pick a colour · 2D and 3D`;if(TOUCH)h.innerHTML=hintTouch(h.innerHTML)+hintExit();h.hidden=false;escPlace();return}
+  if(typeof SU!=='undefined'&&SU&&suHint())t=suHint();else if(rotTyped&&rotLast)t=`<b>Rotate</b>Angle ${esc(rotTyped)}° · Enter to apply · Esc to cancel`;else if(rotLast&&tool==='select'&&!calib&&rotTypedOK())t=`<b>Rotate</b>Turned ${+rotLast.deg.toFixed(1)}° · type an exact angle and press Enter`;else
   if(calib)t=calib.length===0?'<b>Calibrate</b>Click the first point of a known dimension':(calib.length===1?'<b>Calibrate</b>Click the second point':'<b>Calibrate</b>Enter the real length in the Underlay panel');
   else if(underMove)t='<b>Move underlay</b>Drag the floor plan into position, then press Done';
-  else if(tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click to place one · press and drag to fill a row or grid · snaps flush to walls and furniture (Alt places freely) · R rotates · Esc to stop`;
+  else if(tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>`+(TOUCH?'Tap to place one · drag to fill a row or grid · snaps flush to walls and furniture':'Click to place one · Esc stops · R rotates · drag fills a row or grid · snaps flush to walls and furniture (Alt places freely)');
   else if(walkPick)t='<b>Walk · step 1</b>Click where you want to stand · drag to face a direction · Esc cancels';
-  else if(detBox)t='<b>Detect walls</b>Drag a box around the floor plan · '+(PHONE()?'Whole sheet button for all of it':'Enter for the whole sheet')+' · Esc cancels';
-  else if(tool==='room')t='<b>Room</b>Drag rectangles, one after another · corners snap to walls · Esc to stop';
+  else if(detBox)t='<b>Detect walls</b>Drag a box around the floor plan · '+(PHONE()?'Whole sheet button for all of it':TOUCH?'Detect whole sheet in Details takes all of it':'Enter for the whole sheet')+' · Esc cancels';
+  else if(tool==='room')t='<b>Room</b>'+(suOn()?'Click one corner, then the opposite corner (or drag), one room after another':'Drag rectangles, one after another')+' · corners snap to walls · Esc to stop';
   else if(tool==='spline'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Curve</b>Click where the curved wall starts · Esc to stop':'<b>Curve</b>Click points the wall curves through · Enter, double-click or right-click ends it · click the first point to close a loop (a room follows the curve)'}
   else if(tool==='trunk'){const n=polyPts?polyPts.length:0;t=`<b>Ceiling trunking</b>`+(n===0?`Click where the run starts · ${(+P.trunkW||150)}×${(+P.trunkH||100)} mm (change in Details) · shown on the Ceiling layer`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end');}
   else if(tool==='road'||tool==='fence'){const n=polyPts?polyPts.length:0,R=tool==='road';t=`<b>${R?'Road':'Fence'} · ${siteCurve()?'curved':'straight'}</b>`+(n===0?`Click where the ${R?'road':'fence'} starts · ${R?'width '+fmt(+P.roadW||6000)+' mm':'height '+fmt(+P.fenceH||2400)+' mm'} (change it in Details after)`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end'+(R?'':' · click the first point to close the boundary'))+` · <kbd>C</kbd> ${siteCurve()?'straight':'curved'}${siteCurve()?'':' · Shift squares up'}`}
@@ -1055,12 +1605,26 @@ function updateHint(){polyBar();escSync();
   else if(tool==='shape-rect'||tool==='shape-round'||tool==='shape-L')t='<b>Shape</b>Drag to draw. Set exact size after.';
   else if(tool==='measure')t='<b>Measure</b>Drag between two points';
   else if(tool==='section')t='<b>Section</b>Drag a line across the plan — the 3D view is sliced along it';
-  else if(tool==='pin')t='<b>Pin</b>Click to drop a review comment, then type it in the Notes tab';
+  else if(tool==='pin')t='<b>Pin</b>Click to drop a review comment, then type it in the Review tab';
   else if(tool==='text')t='<b>Text</b>Click where the label goes';
-  if(!is3D&&P.rcp&&tool==='select'&&!calib&&!underMove)t='<b>Ceiling plan</b>Furniture is faded · click lights, services and cameras · drag a camera\'s dot to aim it · C back to the floor plan';
-  if(is3D&&WALK.on)t='';else if(is3D&&tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click the floor to place · R rotates · Esc to stop`;else if(is3D&&bldView)t='<b>Building</b>Click a floor to open it · drag to orbit · middle or right-drag to pan · PageUp / PageDown change floor · Tab back to 2D';else if(is3D)t='<b>3D view</b>Drag furniture to move it · drag the floor to orbit · middle or right-drag to pan · R rotates · Q adds furniture · Tab back to 2D';
-  h.innerHTML=t;h.hidden=!t;
+  if(!is3D&&P.rcp&&tool==='select'&&!calib&&!underMove)t='<b>Ceiling plan</b>Furniture is faded · click lights, services and cameras · drag a camera\'s dot to aim it · click Ceiling again'+(typeof SU!=='undefined'&&SU&&suOn()?'':' (C)')+' to go back to the floor plan';
+  if(is3D&&WALK.on)t='';else if(is3D&&!bldView&&typeof SU!=='undefined'&&SU&&['su-push','su-move','su-rotate'].includes(tool)&&suHint())t=suHint();else if(is3D&&tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click the floor to place · R rotates · Esc to stop`;else if(is3D&&bldView)t=TOUCH?'<b>Building</b>Tap a floor to open it · drag to orbit · drag with two fingers to pan · pinch to zoom':'<b>Building</b>Click a floor to open it · drag to orbit · middle or right-drag to pan · PageUp / PageDown change floor · Tab back to 2D';else if(is3D)t=TOUCH?'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · drag with two fingers to pan · pinch to zoom':typeof SU!=='undefined'&&SU&&suOn()?'<b>3D view</b>Drag furniture to move it · drag the floor or middle-drag to orbit · right-drag to pan · M move · Q rotate · P push/pull · K library · Tab back to 2D':'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · middle or right-drag to pan · R rotates · Q adds furniture · Tab back to 2D';
+  if(TOUCH&&t)t=hintTouch(t,!!(polyPts&&polyPts.length))+hintExit();
+  h.innerHTML=t;h.hidden=!t;escPlace();
 }
+/* touch: the hint ends by naming the on-screen button that leaves the tool (it stands in for Esc) */
+function hintExit(){const c=$('#esc');if(!TOUCH||PHONE()||!c||c.hidden)return'';const l=$('#esc span').textContent;return l==='Cancel'?' · tap <b>Cancel</b> to go back':` · tap <b>${l}</b> when you have finished`}
+/* touch, not a phone: the Done / Stop placing button sits against the hint, on the side away from the screen edge (audit X4: an iPad had no on-screen way out of placing) */
+function escPlace(){const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
+  const h=$('#hint'),m=$('#main').getBoundingClientRect(),r=h&&!h.hidden?h.getBoundingClientRect():null;
+  if(r&&r.height){c.style.left=Math.round(r.left+r.width/2-m.left)+'px';if(r.top-m.top<m.height/2){c.style.top=Math.round(r.bottom-m.top+8)+'px';c.style.bottom='auto'}else{c.style.top='auto';c.style.bottom=Math.round(m.bottom-r.top+8)+'px'}}
+  else{c.style.left='50%';c.style.top='auto';c.style.bottom='calc(86px + env(safe-area-inset-bottom,0px))'}}
+addEventListener('resize',()=>{try{escPlace()}catch(e){}});
+(()=>{const st=document.createElement('style');/* the hint wraps instead of being cut off (audit X4: "…snaps flush to walls and furnit…" hid "Esc to stop"). It keeps to the space between the
+  drawers: --hl and --hr are what to leave clear on the left and right, the width of a drawer that is open (290 and 310 px, 250 and 280 up to 1100 px) plus a gap */
+  st.textContent=`#main{--hl:20px;--hr:20px}@media (min-width:821px){#main:has(.drawer.left:not([hidden])){--hl:calc(max(12px,env(safe-area-inset-left,0px)) + 302px)}#main:has(.drawer.right:not([hidden])){--hr:calc(max(12px,env(safe-area-inset-right,0px)) + 322px)}}@media (min-width:821px) and (max-width:1100px){#main:has(.drawer.left:not([hidden])){--hl:calc(max(12px,env(safe-area-inset-left,0px)) + 262px)}#main:has(.drawer.right:not([hidden])){--hr:calc(max(12px,env(safe-area-inset-right,0px)) + 292px)}}
+.hint{left:var(--hl);right:var(--hr);transform:none;margin:0 auto;width:fit-content;max-width:none;white-space:normal;overflow:visible;text-align:center;text-wrap:balance;line-height:1.35;border-radius:14px}
+@media (min-width:821px) and (min-height:501px){html.touch #main .esc{position:absolute;z-index:12;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;min-height:40px;border-radius:999px;background:var(--ink);color:var(--panel);border:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}html.touch #main .esc[hidden]{display:none}html.touch #main .esc .ic{width:16px;height:16px}}`;document.head.appendChild(st)})();
 function pointerWorld(ev){const w=toWorld(ev);lastW=w;$('#coords').textContent=`${fmt(w[0])}, ${fmt(w[1])} mm`;return w}
 const pointers=new Map();let pinch=null,selBeforeTouch=null,lpMenuPid=null,lastDownAt=0,ctxOpenedAt=0;
 /* a menu item only runs for a press that started after the menu opened: the finger that long-pressed it open lifting over an item does nothing */
@@ -1069,7 +1633,10 @@ document.addEventListener('pointerdown',()=>{lastDownAt=performance.now()},true)
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,ev=>{
   if(!svg.contains(ev.target)){lpFired=false;if(pointers.has(ev.pointerId)){pointers.delete(ev.pointerId);if(pointers.size<2)pinch=null}}},true));
 svg.addEventListener('pointerdown',ev=>{
+  if(axesPick){axesPick=false;ev.preventDefault();const r=axesFromPoint(toWorld(ev),18/V.k);if(!r)toast('No wall or room edge there. Search for Design axes to try again');else if(!r.turn)toast('That edge is already level or upright');else turnPlan(r.turn);return}
   {const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)})}/* a pointer that went quiet without an up is a ghost; drop it so one finger is never mistaken for a pinch */
+  /* a pen draws even while a hand rests on the glass: fingers already down are not counted with it as a pinch (found on an iPad with an Apple Pencil) */
+  if(ev.pointerType==='pen'&&pointers.size){pointers.forEach((p,id)=>{if(id!==ev.pointerId)pointers.delete(id)});pinch=null;if(drag&&drag.m==='pan')drag=null}
   pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()]);if(pointers.size===1)selBeforeTouch=ev.pointerType!=='mouse'?new Set(sel):null;
   /* a second finger while an object is being dragged is the touch Shift: it locks the move to one axis until it lifts; two fingers with nothing being dragged pan and zoom */
   if(pointers.size===2&&drag&&drag.m==='move'&&drag.moved&&ev.pointerType!=='mouse'){drag.axisHold=true;drag.holdId=ev.pointerId;if(!drag.holdToast){drag.holdToast=true;toast('Axis locked · lift the second finger to free')}return}
@@ -1081,12 +1648,13 @@ svg.addEventListener('pointerdown',ev=>{
   closePops();
   const w=pointerWorld(ev);
   if(ev.button===2){ev.preventDefault();if(polyTool()&&polyPts&&polyPts.length>=2){finishPoly(false);return}if(tool==='place'||polyPts||tool==='room')setTool('select');return}
-  if(ev.button===1||spaceDown||tool==='pan'){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y};svg.setPointerCapture(ev.pointerId);svg.style.cursor='grabbing';return}
+  if(ev.button===1||spaceDown||tool==='pan'){if(spaceDown&&SU)SU.spaceUsed=true;drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y};capPtr(svg,ev.pointerId);svg.style.cursor='grabbing';return}
   if(ev.pointerType!=='mouse'&&tool==='select'&&!WALK.on&&!polyPts&&!calib&&!detBox&&!walkPick){clearTimeout(lpTimer);const sx=ev.clientX,sy=ev.clientY,pid=ev.pointerId,tgt=ev.target;
     lpTimer=setTimeout(()=>{if(!pointers.has(pid))return;const p=pointers.get(pid);if(Math.hypot(p[0]-sx,p[1]-sy)>10)return;drag=null;try{svg.releasePointerCapture(pid)}catch(e){}pointers.delete(pid);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);showCtx({clientX:sx,clientY:sy,target:tgt,preventDefault(){}})},480)}
-  if(ev.pointerType==='touch'&&!polyPts&&!walkPick&&!calib&&!detBox&&!underMove){const onObj=ev.target.closest('[data-id],[data-vh],[data-bh],[data-aim],[data-pin]');
+  /* once a pen has been seen, a finger only pans and zooms, also while a wall is being drawn: a resting hand no longer adds a corner */
+  if(ev.pointerType==='touch'&&(!polyPts||PEN_SEEN)&&!walkPick&&!calib&&!detBox&&!underMove){const onObj=ev.target.closest('[data-id],[data-vh],[data-bh],[data-aim],[data-pin],[data-roth]');
     const onSec=!is3D&&S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})();
-    if(!onSec&&(PEN_SEEN||(tool==='select'&&!onObj))){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y};svg.setPointerCapture(ev.pointerId);return}}
+    if(!onSec&&(PEN_SEEN||(tool==='select'&&!onObj))){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y,pid:ev.pointerId};capPtr(svg,ev.pointerId);return}}
   if(ev.button!==0)return;
   /* double-click to rename a room. Detected here because the first click redraws the plan, so the browser often never fires dblclick */
   {const now=performance.now(),dbl=lastDown&&!lastDown.multi&&now-lastDown.t<500&&Math.hypot(ev.clientX-lastDown.x,ev.clientY-lastDown.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY};
@@ -1095,8 +1663,9 @@ svg.addEventListener('pointerdown',ev=>{
       if(o&&(o.t==='wall'||(o.t==='room'&&!o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(8)))&&insertCorner(o,w)){lastDown=null;drag=null;ev.preventDefault();return}}
     if(dbl&&tool==='select'&&ev.target.closest('[data-pin]')){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(ev.target.closest('[data-pin]').dataset.pin);return}
     if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
-      if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');setTimeout(()=>{const i=$('#f-text');if(i){i.focus();i.select()}},30)}return}}}
-  svg.setPointerCapture(ev.pointerId);
+      if(typeof SU!=='undefined'&&SU&&suOn()&&hit.gid&&SU.gctx!==hit.gid&&tool==='select'){suGroupEnter(hit.gid);return}
+      if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');focusLabelText()}return}}}
+  capPtr(svg,ev.pointerId);
   const sw=[snapV(w[0]),snapV(w[1])];
   if(calib){calib.push(w);if(calib.length===2){renderUnderPanel();ev.preventDefault();/* after the pointer's own default action, which would take the focus back */setTimeout(()=>{const inp=$('#cal-len');if(inp){inp.focus();inp.select()}},0)}updateHint();render();return}
   if(walkPick){drag={m:'walkpick',a:w,b:w};return}
@@ -1111,19 +1680,21 @@ svg.addEventListener('pointerdown',ev=>{
     case 'room':case 'shape-rect':case 'shape-round':case 'shape-L':drag={m:'rect',a:ps,b:ps};return;
     case 'measure':{const pm=pointSnap(w,{alt:ev.altKey,faces:true}).p;drag={m:'measure',a:pm,b:pm};return}
     case 'section':{const pm=pointSnap(w,{alt:ev.altKey}).p;drag={m:'section',a:pm,b:pm};return}
-    case 'pin':{checkpoint();S.pins=S.pins||[];const pin={id:uid(),x:Math.round(w[0]),y:Math.round(w[1]),text:'',done:false,lv:(S.bld?bldLevel(S).id:null)};S.pins.push(pin);markDirty();openPin(pin.id);return}
+    case 'pin':{checkpoint();S.pins=S.pins||[];const pin=newPin(Math.round(w[0]),Math.round(w[1]));S.pins.push(pin);markDirty();openPin(pin.id);return}
     case 'poly':case 'spline':case 'road':case 'fence':case 'trunk':case 'shape-poly':{
       const p=nextPolyPt(w,ev.altKey);
       if(polyPts&&polyPts.length>=3){const f=polyPts[0];if(Math.hypot(f[0]-p[0],f[1]-p[1])*V.k<12||Math.hypot(f[0]-w[0],f[1]-w[1])*V.k<12){finishPoly(true);return}}
       if(polyTool()&&polyPts&&polyPts.length>=2){const l=polyPts[polyPts.length-1];if(Math.hypot(l[0]-p[0],l[1]-p[1])*V.k<4){finishPoly(false);return}}
       if(!polyPts)polyPts=[];polyPts.push(p);typed='';updateHint();render();return}
     case 'addpt':{const o=byId(addPtFor);if(!o){setTool('select');return}if(insertCorner(o,w)){sel=new Set([o.id]);render();renderInspector();toast('Point added. Drag it to shape the line.')}else toast('Click on the line itself to add a point');return}
-    case 'text':{const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:Math.max(200,Math.round(fs(16)/50)*50),gid:null};addObjs([o],true);setTool('select');showTab('sel');setTimeout(()=>{const i=$('#f-text');if(i){i.focus();i.select()}},30);return}
+    case 'text':{const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:Math.max(200,Math.round(fs(16)/50)*50),gid:null};addObjs([o],true);setTool('select');showTab('sel');focusLabelText();return}
     case 'paint':{const hitEl=ev.target.closest('[data-id]');const o=hitEl?byId(hitEl.dataset.id):null;if(!o)return;
       if(ev.altKey){const c=paintColorOf(o,ev.shiftKey);if(c){P.paintCol=c;savePrefs();renderInspector();updateHint();toast('Picked colour')}return}
       checkpoint();if(applyPaint(o,P.paintCol,ev.shiftKey)){markDirty();clashDirty=true;render();if(is3D)build3D()}return}
     case 'select':{
       if(ev.target.closest('[data-aim]')){const o=selList()[0];if(isCCTV(o)){checkpoint();drag={m:'aim',o};return}}
+      if(ev.target.closest('[data-roth]')&&!S.locked&&rotGripDouble())return;
+      if(ev.target.closest('[data-roth]')&&!S.locked){const base=rotList();const g=base.length&&rotGrip(base);if(g){const list=base.concat(carried(base));rotTyped='';rotLast=null;drag={m:'rot',cx:g.cx,cy:g.cy,h0:[g.hx,g.hy],e0:[g.ex,g.ey],a0:Math.atan2(w[1]-g.cy,w[0]-g.cx),deg:0,ids:list.map(o=>o.id),orig:list.map(o=>[o,clone(o)]),moved:false};return}}
       const bh=ev.target.closest('[data-bh]');if(bh){const o=selList()[0];if(o&&o.t==='wall'){checkpoint();drag={m:'bulge',o,i:+bh.dataset.bh};return}}
       const pe=ev.target.closest('[data-pin]');
       if(pe){const id=pe.dataset.pin;pinSel=id;secSel=false;sel.clear();checkpoint();drag={m:'pin',id,moved:false};renderInspector();showTab('notes');render();return}
@@ -1134,23 +1705,25 @@ svg.addEventListener('pointerdown',ev=>{
         checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
       if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(9)){sel.clear();secSel=true;renderInspector();render();return}
       const hitEl=ev.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;
-      if(o&&fixed(o))o=null;
+      let lk='';if(o&&fixed(o)){lk=o.t;o=null}
       if(secSel){secSel=false}
       if(pinSel){pinSel=null;if(!$('#p-notes').hidden)renderNotes()}
       if(o){
-        const grp=ev.altKey?[o]:groupOf(o);
-        if(addMod(ev)){const allIn=grp.every(g=>sel.has(g.id));grp.forEach(g=>allIn?sel.delete(g.id):sel.add(g.id));render();renderInspector();return}
+        const grp=ev.altKey||(typeof SU!=='undefined'&&SU&&SU.gctx&&o.gid===SU.gctx)?[o]:groupOf(o);
+        if(addMod(ev)){const allIn=grp.every(g=>sel.has(g.id)),md=suSelMode(ev);grp.forEach(g=>md==='add'?sel.add(g.id):md==='sub'?sel.delete(g.id):(allIn?sel.delete(g.id):sel.add(g.id)));render();renderInspector();return}
         if(!sel.has(o.id)){sel=new Set(grp.map(g=>g.id))}
         renderInspector();
-        drag={m:'move',w0:w,orig:selList().map(x=>[x.id,clone(x)]),moved:false};render();return;
+        drag={m:'move',w0:w,orig:selList().concat(carried(selList())).map(x=>[x.id,clone(x)]),moved:false};render();return;
       }
       const addKey=addMod(ev);if(!addKey)sel.clear();
-      drag={m:'marq',a:w,b:w,add:addKey,base:new Set(sel)};render();renderInspector();return}
+      drag={m:'marq',a:w,b:w,lk,add:addKey,base:new Set(sel),mode:addKey?suSelMode(ev):'add'};render();renderInspector();return}
   }
 });
 svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKey||ev.metaKey;
   if(pointers.has(ev.pointerId))pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()]);
   if(drag&&drag.holdId===ev.pointerId)return;
+  /* a finger's pan follows that finger only: a pen hovering over the glass at the same time does not move the plan */
+  if(drag&&drag.m==='pan'&&drag.pid!=null&&drag.pid!==ev.pointerId)return;
   /* two fingers: pan with the midpoint and zoom with the spread, together, like a map */
   if(pinch&&pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),mx=(p[0][0]+p[1][0])/2,my=(p[0][1]+p[1][1])/2;const r=svg.getBoundingClientRect();V.x-=(mx-pinch.mx)/V.k;V.y-=(my-pinch.my)/V.k;pinch.mx=mx;pinch.my=my;zoomAt((pinch.k*d/pinch.d)/V.k,mx-r.left,my-r.top);return}
   const w=pointerWorld(ev);
@@ -1170,6 +1743,8 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
     case 'sec':{if(!S.section)return;const p=P.snap?[snapV(w[0]),snapV(w[1])]:w;if(drag.i===0)S.section.a=p;else S.section.b=p;markDirty();if(is3D)sectionApply();render();return}
     case 'pin':{const p=(S.pins||[]).find(x=>x.id===drag.id);if(!p)return;p.x=Math.round(w[0]);p.y=Math.round(w[1]);drag.moved=true;markDirty();render();return}
     case 'rect':case 'measure':case 'section':{const sn=pointSnap(w,{alt:ev.altKey,faces:drag.m==='measure'});let b=sn.p;guideSVG=sn.g;if((drag.m==='measure'||drag.m==='section')&&ev.shiftKey){b=Math.abs(b[0]-drag.a[0])>Math.abs(b[1]-drag.a[1])?[b[0],drag.a[1]]:[drag.a[0],b[1]]}drag.b=b;drawOverlay();return}
+    case 'rot':{let a=(Math.atan2(w[1]-drag.cy,w[0]-drag.cx)-drag.a0)*180/Math.PI;a=((a+180)%360+360)%360-180;a=ev.altKey?Math.round(a*10)/10:Math.round(a/15)*15;if(a===drag.deg&&drag.moved)return;
+      if(!drag.moved){if(!a)return;drag.moved=true;checkpoint()}drag.deg=a;rotRestore(drag.orig);if(a)drag.orig.forEach(([o])=>turnObj(o,drag.cx,drag.cy,a));markDirty();render();return}
     case 'aim':{const o=drag.o;let a=Math.atan2(w[1]-o.y,w[0]-o.x)*180/Math.PI-90;if(!ev.altKey)a=Math.round(a/5)*5;o.r=((Math.round(a*10)/10)%360+360)%360;const ri=$('#p-sel [data-f="r"]');if(ri)ri.value=r1(o.r);markDirty();render();schedulePOV();return}
     case 'bulge':{const o=drag.o,sg=rawSegs(o).find(q=>q[2]===drag.i);if(!sg)return;const g=arcGeom(sg[0],sg[1],0);let h=(w[0]-g.m[0])*g.n[0]+(w[1]-g.m[1])*g.n[1];
       if(Math.abs(h)<fs(8))h=0;else h=Math.round(h/10)*10;h=Math.max(-g.L*1.5,Math.min(g.L*1.5,h));if(!o.bulge)o.bulge=[];while(o.bulge.length<(o.pts||[]).length)o.bulge.push(0);o.bulge[drag.i]=h;clashDirty=true;render();return}
@@ -1179,7 +1754,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
         const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);guideSVG=sn.g;clashDirty=true;render();return}
       drag.o.pts[drag.i]=sn.p;guideSVG=sn.g;clashDirty=true;render();return}
     case 'marq':drag.b=w;{const x0=Math.min(drag.a[0],w[0]),x1=Math.max(drag.a[0],w[0]),y0=Math.min(drag.a[1],w[1]),y1=Math.max(drag.a[1],w[1]),cross=w[0]<drag.a[0];const box={x0,y0,x1,y1};const ns=new Set(drag.base);
-      S.objs.forEach(o=>{if(fixed(o))return;if(!visible(o)||!pickable(o))return;const b=objBox(o);const hit=cross?boxHit(b,box):(b.x0>=x0&&b.x1<=x1&&b.y0>=y0&&b.y1<=y1);if(hit)groupOf(o).forEach(g=>ns.add(g.id))});sel=ns;render()}return;
+      S.objs.forEach(o=>{if(fixed(o))return;if(!visible(o)||!pickable(o))return;const b=objBox(o);const hit=cross?boxHit(b,box):(b.x0>=x0&&b.x1<=x1&&b.y0>=y0&&b.y1<=y1);if(hit)groupOf(o).forEach(g=>drag.mode==='sub'?ns.delete(g.id):drag.mode==='tog'?(drag.base.has(g.id)?ns.delete(g.id):ns.add(g.id)):ns.add(g.id))});sel=ns;render()}return;
     case 'move':{
       let dx=w[0]-drag.w0[0],dy=w[1]-drag.w0[1];
       if(!drag.moved){if(Math.hypot(dx,dy)*V.k<3)return;drag.moved=true;pushPast(snapState());future=[];}
@@ -1232,6 +1807,7 @@ function pointSnap(w,opt){
   const tol=10/V.k,T=snapLines(opt.ids||null,opt.exV,!opt.faces);let g='';
   /* also snap to the points of the line being drawn, so you can line up with (and close back onto) the start point */
   let verts=T.verts,xs=T.xs,ys=T.ys;
+  if(typeof SU!=='undefined'&&SU&&suOn()&&!opt.axis){const r=suInfer(w,tol,T,opt);if(r)return r}
   if(polyPts&&polyPts.length){const pp=polyPts.slice(0,polyPts.length-1);if(pp.length){verts=verts.concat(pp);xs=xs.concat(pp.map(p=>p[0]));ys=ys.concat(pp.map(p=>p[1]))}}
   if(!opt.axis){let best=null;verts.forEach(v=>{const d=Math.hypot(v[0]-w[0],v[1]-w[1]);if(d<tol&&(!best||d<best.d))best={d,v}});
     if(best){return{p:[best.v[0],best.v[1]],g:`<rect class="snapv" x="${best.v[0]-fs(5)}" y="${best.v[1]-fs(5)}" width="${fs(10)}" height="${fs(10)}"/>`}}}
@@ -1270,27 +1846,39 @@ svg.addEventListener('pointerup',ev=>{
   if(d.m==='vertex'&&d.alt&&!d.moved){const o=d.o,i=d.i,min=(o.t==='room'||o.closed)?3:2;if(o.pts.length<=min){toast(`A ${o.t==='room'?'room':'line'} needs at least ${min} points`);render();return}
     o.pts.splice(i,1);if(Array.isArray(o.bulge)){o.bulge.splice(i,1);if(i>0)o.bulge[i-1]=0}markDirty();clashDirty=true;render();renderInspector();return}
   if(d.m==='arr'){const list=d.moved?arrCopies(d).flat():d.gh.objs;addObjs(list,false);if(d.moved)toast(`Placed ${arrCopies(d).length} × ${placeLib?placeLib.name:'item'}`);drawOverlay();updateHint();return}
-  if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPick=false;hoverWalk=null;updateHint();render();set3D(true);walkStart({pos:d.a,yaw});return}
+  if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPickEnd();updateHint();render();set3D(true);walkStart({pos:d.a,yaw});return}
   if(d.m==='detbox'){const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
     if((x1-x0)*V.k<20||(y1-y0)*V.k<20){toast('Drag a larger box, or press Enter for the whole sheet');render();return}
     runDetect({x0,y0,x1,y1});return}
   if(d.m==='rect'){
+    if(suOn()&&(tool==='room'||tool==='shape-rect')&&Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k<6){SU.rect={a:d.a,b:d.a};SU.typed='';updateHint();render();return}
+    rectFinish(d.a,d.b);return}
+  if(d.m==='measure'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>10)addObjs([{id:uid(),t:'dim',a:d.a,b:d.b,gid:null}],false);else render();return}
+  if(d.m==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){checkpoint();S.section={a:d.a,b:d.b,on:true,flip:!!(S.section&&S.section.flip)};markDirty();setTool('select');secSel=true;renderInspector();toast('Section line set — open the 3D view to see the slice');if(is3D)sectionApply();sectionBar()}render();return}
+  SUREST(d)});
+function rectFinish(a,b){{const d={a,b};
     const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
     if((x1-x0)<100||(y1-y0)<100){render();return}
     if(tool==='room'){const n=S.objs.filter(o=>o.t==='room').length+1;addObjs([{id:uid(),t:'room',name:'Room '+n,pts:rectP(x0,y0,x1,y1),gid:null}],true);showTab('sel');return}
     else{const kind=tool.slice(6);const o={id:uid(),t:'item',code:'CUSTOM',name:kind==='round'?'Custom round':(kind==='L'?'Custom L-shape':'Custom rectangle'),cat:'Custom',shape:kind,w:x1-x0,d:y1-y0,h:750,a:Math.round(Math.min(x1-x0,y1-y0)/2),seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:(x0+x1)/2,y:(y0+y1)/2,r:0,gid:null,label:''};addObjs([o],true)}
     setTool('select');showTab('sel');return;
-  }
-  if(d.m==='measure'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>10)addObjs([{id:uid(),t:'dim',a:d.a,b:d.b,gid:null}],false);else render();return}
-  if(d.m==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){checkpoint();S.section={a:d.a,b:d.b,on:true,flip:!!(S.section&&S.section.flip)};markDirty();setTool('select');secSel=true;renderInspector();toast('Section line set — open the 3D view to see the slice');if(is3D)sectionApply();sectionBar()}render();return}
+  }}
+/* the rest of the pointer-up cases, split out so the rectangle can also be finished by a second click */
+function SUREST(d){
   if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old);render()}
   if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();return}
-  if(d.m==='marq'){renderInspector();render();return}
+  if(d.m==='marq'){/* a press on a locked wall, or a drag begun on a locked room, that picked nothing up: say why */if(d.lk&&!sel.size&&(d.lk!=='room'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k>8))lockMsg();renderInspector();render();return}
+  if(d.m==='rot'){if(d.moved){clashDirty=true;markDirty();rotLast={ids:d.ids,sel:[...sel],orig:d.orig.map(([o,c])=>[o,c]),cx:d.cx,cy:d.cy,deg:d.deg,sig:rotSig(d.ids)};if(is3D)build3D()}render();renderInspector();updateHint();if(d.moved)rotChipShow();return}
   if(d.m==='move'){if(d.moved){markDirty();clashDirty=true}render();renderInspector();return}
-});
+}
 svg.addEventListener('pointercancel',ev=>{clearTimeout(lpTimer);pointers.delete(ev.pointerId);if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}pinch=null;drag=null;render()});
 svg.addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||tool==='place'||polyPts||calib||detBox||walkPick)return;showCtx(e)});
-function ctxItems(){
+function ctxItems(){const it=ctxItems0();if(!suOn()||secSel)return it;const l=selList();const add=[];
+  if(l.length===1&&(l[0].t==='room'||l[0].t==='wall'))add.push(['su-offset','Offset…']);
+  if(l.length&&!l.some(o=>o.cmp))add.push(['su-comp','Make component…']);if(l.some(o=>o.cmp))add.push(['su-cedit','Edit component'],['su-cuniq','Make unique'],['su-cexp','Explode component']);
+  if(l.length){add.push(['su-zsel','Zoom selection'],['su-flipx','Flip along red (x)'],['su-flipy','Flip along green (y)'],['su-hide','Hide'],['su-iso','Hide everything else'])}else add.push(['su-zwin','Zoom window'],['su-prev','Previous view'],['su-scene','Add scene']);if(!l.length&&S.guides&&S.guides.length)add.push(['su-guidesx','Delete guides']);
+  if(SU.hidden.size)add.push(['su-unhide',`Unhide all (${SU.hidden.size})`]);it.forEach(r=>{if(r[0]==='group')r[1]='Make group'});const di=it.findIndex(r=>r[0]==='del');if(di<0)return it.concat(add);return it.slice(0,di).concat(add,it.slice(di))}
+function ctxItems0(){
   let items=[];
   if(secSel&&S.section){return [['grp','Section cut'],['sectoggle',S.section.on?'Turn off slice':'Turn on slice'],['secflip','Flip side'],['secdel','Delete section','danger']];}
   const l=selList();
@@ -1407,7 +1995,8 @@ function liveSVG(){
   if(drag&&drag.m==='detbox'){const x0=Math.min(drag.a[0],drag.b[0]),y0=Math.min(drag.a[1],drag.b[1]);s+=`<rect class="marq" x="${x0}" y="${y0}" width="${Math.abs(drag.b[0]-drag.a[0])}" height="${Math.abs(drag.b[1]-drag.a[1])}"/>`}
   if(drag&&drag.m==='arr'){const cs=drag.moved?arrCopies(drag):[drag.gh.objs];cs.forEach(l=>l.forEach(o=>{s+=`<g class="it ghost ${catCls(o.cat)}" transform="translate(${o.x} ${o.y}) rotate(${o.r})${o.flip?' scale(-1 1)':''}" style="pointer-events:none">${shapeSVG(o)}</g>`}));
     if(drag.moved){const[pw,pd]=arrPitch(drag.gh),nx=new Set(cs.map(l=>l[0].x)).size,ny=new Set(cs.map(l=>l[0].y)).size;s+=`<text class="arr-lbl" x="${drag.b[0]}" y="${drag.b[1]-fs(14)}" font-size="${fs(13)}" text-anchor="middle">${nx} × ${ny} = ${cs.length}</text>`}}
-  if(tool==='place'&&placeLib&&!drag){const gh=ghostAt(lastW);gh.objs.forEach(o=>{s+=`<g class="it ghost ${catCls(o.cat)}" transform="translate(${o.x} ${o.y}) rotate(${o.r})${o.flip?' scale(-1 1)':''}" style="pointer-events:none">${shapeSVG(o)}</g>`;if(LY('zones'))zoneLocal(o).forEach(p=>s+=`<path class="zone" transform="translate(${o.x} ${o.y}) rotate(${o.r})" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z" style="pointer-events:none"/>`)});s+=gh.g}
+  /* the preview of what will be placed follows a mouse; with a finger or the Pencil it shows only while touching, or it stays behind beside the item just placed like a second one (iPad, 27 Nov 2026) */
+  if(tool==='place'&&placeLib&&!drag&&(LAST_PTR==='mouse'||(typeof pointers!=='undefined'&&pointers.size>0))){const gh=ghostAt(lastW);gh.objs.forEach(o=>{s+=`<g class="it ghost ${catCls(o.cat)}" transform="translate(${o.x} ${o.y}) rotate(${o.r})${o.flip?' scale(-1 1)':''}" style="pointer-events:none">${shapeSVG(o)}</g>`;if(LY('zones'))zoneLocal(o).forEach(p=>s+=`<path class="zone" transform="translate(${o.x} ${o.y}) rotate(${o.r})" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z" style="pointer-events:none"/>`)});s+=gh.g}
   if(calib){calib.forEach(p=>s+=`<circle class="calpt" cx="${p[0]}" cy="${p[1]}" r="${fs(5)}"/>`);if(calib.length===2)s+=`<line class="calln" x1="${calib[0][0]}" y1="${calib[0][1]}" x2="${calib[1][0]}" y2="${calib[1][1]}"/>`}
   return s;
 }
@@ -1418,7 +2007,7 @@ mainEl.addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('F
 mainEl.addEventListener('dragleave',e=>{if([...e.dataTransfer.types].includes('Files')){dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)$('#drop').hidden=true}});
 mainEl.addEventListener('dragover',e=>{e.preventDefault()});
 mainEl.addEventListener('drop',async e=>{e.preventDefault();dragDepth=0;$('#drop').hidden=true;
-  const li=e.dataTransfer.getData('text/osp-lib');
+  const li=e.dataTransfer.getData('text/osk-lib');
   if(li!==''){const l=LIB[+li];if(!l)return;if(l.missing)return toast('This set uses items that are not in the library.');const w=toWorld(e);const keep=[placeLib,placeRot];placeLib=l;placeRot=0;const gh=ghostAt(w,e.altKey);placeLib=keep[0];placeRot=keep[1];addObjs(gh.objs,true);showTab('sel');return}
   const f=e.dataTransfer.files[0];if(!f)return;
   if(/\.json$/i.test(f.name))openPlanText(await f.text(),null,f.name);
@@ -1427,39 +2016,93 @@ mainEl.addEventListener('drop',async e=>{e.preventDefault();dragDepth=0;$('#drop
 });
 
 /* ================= edit commands ================= */
+/* turn one object about a point; used to rotate a selection and to turn the whole plan */
+function turnObj(o,cx,cy,deg){const n=d=>((d%360)+360)%360;
+  if(o.t==='item'){const p=rotPt(o.x,o.y,cx,cy,deg);o.x=Math.round(p[0]);o.y=Math.round(p[1]);o.r=+n((o.r||0)+deg).toFixed(3)}
+  else if(o.t==='text'){const p=rotPt(o.x,o.y,cx,cy,deg);o.x=p[0];o.y=p[1];o.r=+n((o.r||0)+deg).toFixed(3);if(!o.r)delete o.r}
+  else if(o.t==='room'||o.t==='wall')o.pts=o.pts.map(p=>rotPt(p[0],p[1],cx,cy,deg).map(Math.round));
+  else if(o.t==='dim'){o.a=rotPt(o.a[0],o.a[1],cx,cy,deg);o.b=rotPt(o.b[0],o.b[1],cx,cy,deg)}
+  else if(o.t==='trunk')o.pts=o.pts.map(p=>rotPt(p[0],p[1],cx,cy,deg))}
+/* Design axes: turn the whole plan (every floor, the roof, pins, the section line and the drawing underneath) so that a building which sits at an angle on its site is drawn square to the screen. North turns with it, and the building's angle on the campus turns back by the same amount, so true north and the site layout are unchanged: only the working axes move */
+function turnPlan(deg,quiet){deg=((deg+180)%360+360)%360-180;if(!deg||!isFinite(deg))return false;leaveRoof();checkpoint();syncFloorOut(S);const b=S.bld;
+  /* only finite corners count: one damaged object must not send every other one to NaN */const pts=[];S.objs.forEach(o=>{const q=objBox(o);if([q.x0,q.y0,q.x1,q.y1].every(isFinite))pts.push([q.x0,q.y0],[q.x1,q.y1])});const u=S.underlay;if(!pts.length&&u&&u.src)pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp]);const bb=pts.length?bboxPts(pts):{x0:0,y0:0,x1:0,y1:0},cx=Math.round((bb.x0+bb.x1)/2),cy=Math.round((bb.y0+bb.y1)/2);
+  [b.typical,b.cores,b.roofFit].concat(b.levels.map(l=>l.base),b.levels.map(l=>l.fit)).forEach(a=>{if(Array.isArray(a))a.forEach(o=>turnObj(o,cx,cy,deg))});syncFloorIn(S);
+  (S.pins||[]).forEach(p=>{const q=rotPt(p.x,p.y,cx,cy,deg);p.x=q[0];p.y=q[1]});(S.guides||[]).forEach(g=>{g.a=rotPt(g.a[0],g.a[1],cx,cy,deg);g.b=rotPt(g.b[0],g.b[1],cx,cy,deg)});if(S.section&&S.section.a&&S.section.b){S.section.a=rotPt(S.section.a[0],S.section.a[1],cx,cy,deg);S.section.b=rotPt(S.section.b[0],S.section.b[1],cx,cy,deg)}
+  if(u){const w=u.w*u.mpp,h=u.h*u.mpp,c=rotPt(u.x+w/2,u.y+h/2,cx,cy,deg);u.x=c[0]-w/2;u.y=c[1]-h/2;u.rot=+((((u.rot||0)+deg)%360+360)%360).toFixed(3);if(!u.rot)delete u.rot}
+  S.north=+(((num(S.north,0)+deg)%360+360)%360).toFixed(3);
+  if(S.site){const r0=(S.site.r||0),r1=r0-deg,R=(a,x,y)=>{const t=a*Math.PI/180,c=Math.cos(t),n=Math.sin(t);return[x*c-y*n,x*n+y*c]},p0=R(r0,cx,cy),p1=R(r1,cx,cy);S.site=Object.assign({},S.site,{r:+(((r1%360)+360)%360).toFixed(3),x:Math.round((S.site.x||0)+p0[0]-p1[0]),y:Math.round((S.site.y||0)+p0[1]-p1[1])})}
+  const ax=+(((num(S.axes,0)+deg+180)%360+360)%360-180).toFixed(3);if(ax)S.axes=ax;else delete S.axes;
+  sel.clear();clashDirty=true;markDirty();try{syncUnder();drawNorth();if(SUN.on)applySun();campusUI()}catch(e){}fit();if(is3D)build3D();renderInspector();axesUI();
+  if(!quiet)toast(`Plan turned ${+Math.abs(deg).toFixed(2)}° ${deg>0?'clockwise':'anticlockwise'}. North and the campus position turned with it, so nothing has moved on site`);return true}
+/* the angle that makes the wall or room edge nearest a point level or upright, by the smaller turn */
+function axesFromPoint(w,tol){let best=null;S.objs.forEach(o=>{if((o.t!=='wall'&&o.t!=='room')||!o.pts||!visible(o))return;const P=o.pts,n=o.t==='room'?P.length:P.length-1;for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%P.length],vx=c[0]-a[0],vy=c[1]-a[1],L=vx*vx+vy*vy;if(L<250000)continue;const t=Math.max(0,Math.min(1,((w[0]-a[0])*vx+(w[1]-a[1])*vy)/L)),d=Math.hypot(w[0]-(a[0]+vx*t),w[1]-(a[1]+vy*t));if(d<=tol&&(!best||d<best.d))best={d,ang:Math.atan2(vy,vx)*180/Math.PI,a,b:c}}});
+  if(!best)return null;let t=((best.ang%90)+90)%90;if(t>45)t-=90;return{turn:+(-t).toFixed(3),a:best.a,b:best.b}}
+let axesPick=false;
+function axesUI(){const m=$('#axes-modal');if(!m||m.hidden)return;const ax=num(S.axes,0);$('#axes-now').textContent=ax?`This plan is turned ${+Math.abs(ax).toFixed(2)}° ${ax>0?'clockwise':'anticlockwise'} from how it was first drawn.`:'This plan has not been turned.';$('#axes-reset').disabled=!ax}
+function axesOpen(){const m=$('#axes-modal');m.hidden=false;axesUI();const f=$('#axes-deg');if(f){f.value='';f.focus()}}
+function axesPickStart(){$('#axes-modal').hidden=true;if(is3D)set3D(false);setTool('select');axesPick=true;toast('Click a wall or the edge of a room. The plan turns so that edge is level or upright. Esc cancels')}
+/* on-canvas rotate handle: a round grip just past the top of the selection. Dragging it turns the selection about its centre in 15° steps (Alt turns freely); right after, typing an angle and pressing Enter sets the exact turn, as in SketchUp */
+let rotLast=null,rotTyped='';
+function rotList(){return selList().filter(o=>!fixed(o))}
+function rotGrip(list){if(drag&&drag.m==='rot'){const p=rotPt(drag.h0[0],drag.h0[1],drag.cx,drag.cy,drag.deg);return{cx:drag.cx,cy:drag.cy,hx:p[0],hy:p[1],ex:drag.e0[0],ey:drag.e0[1],deg:drag.deg}}
+  const g=fs(30);if(list.length===1&&list[0].t==='item'){const o=list[0],a=(o.r||0)*Math.PI/180,L=o.d/2+g,e=o.d/2;return{cx:o.x,cy:o.y,hx:o.x+Math.sin(a)*L,hy:o.y-Math.cos(a)*L,ex:o.x+Math.sin(a)*e,ey:o.y-Math.cos(a)*e}}
+  const b=unionBox(list);if(!b||![b.x0,b.y0,b.x1,b.y1].every(isFinite))return null;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;return{cx,cy,hx:cx,hy:b.y0-g,ex:cx,ey:b.y0}}
+function rotGripSVG(list){if(S.locked||tool!=='select'||!list.length)return'';if(list.length===1&&isCCTV(list[0]))return'';const g=rotGrip(list);if(!g)return'';const r=fs(9),q=fs(5),hx=g.hx,hy=g.hy;
+  let s=`<line class="rotl" x1="${g.ex}" y1="${g.ey}" x2="${hx}" y2="${hy}"/><g class="roth" data-roth="1"><circle class="hit" cx="${hx}" cy="${hy}" r="${fs(18)}"/><circle cx="${hx}" cy="${hy}" r="${r}"/><path d="M${hx+q} ${hy}A${q} ${q} 0 1 1 ${hx} ${hy-q}" fill="none"/><path d="M${hx-fs(2.2)} ${hy-q-fs(2.2)}L${hx+fs(.6)} ${hy-q}L${hx-fs(2.2)} ${hy-q+fs(2.2)}" fill="none"/><title>Drag to rotate · 15° steps, hold Alt to turn freely · double-click for an exact angle</title></g>`;
+  if(drag&&drag.m==='rot'){s+=`<circle class="rotc" cx="${g.cx}" cy="${g.cy}" r="${fs(3)}"/><text class="dimtx" font-size="${fs(12)}" stroke-width="${fs(3)}" x="${hx}" y="${hy-fs(16)}" text-anchor="middle">${+g.deg.toFixed(1)}°</text>`}
+  return s}
+function rotRestore(orig){orig.forEach(([o,c])=>{Object.keys(o).forEach(k=>{if(!(k in c))delete o[k]});Object.assign(o,clone(c))})}
+function rotSig(ids){return JSON.stringify(ids.map(byId))}
+function rotTypedOK(){if(!rotLast)return false;if(tool!=='select'||sel.size!==rotLast.sel.length||rotLast.sel.some(id=>!sel.has(id))||rotSig(rotLast.ids)!==rotLast.sig){rotLast=null;rotTyped='';return false}return true}
+function rotApplyTyped(){const v=parseFloat(rotTyped);rotTyped='';if(!isFinite(v)||Math.abs(v)>360){toast('Type an angle between -360 and 360. A minus sign turns anticlockwise');updateHint();return}
+  checkpoint();rotRestore(rotLast.orig);if(v)rotLast.orig.forEach(([o])=>turnObj(o,rotLast.cx,rotLast.cy,v));rotLast.deg=v;rotLast.sig=rotSig(rotLast.ids);clashDirty=true;markDirty();render();renderInspector();updateHint();toast(`Turned ${Math.abs(v)}° ${v>=0?'clockwise':'anticlockwise'}`)}
+/* angle box beside the grip: shown after a turn, or on a double-click (double-tap) of the grip; works without a keyboard */
+let rotChip=null;
+function rotChipHide(){if(rotChip)rotChip.hidden=true}
+function rotChipShow(){if(!rotLast)return;const list=rotList();const g=rotGrip(list);if(!g)return rotChipHide();
+  if(!rotChip){rotChip=document.createElement('div');rotChip.id='rot-chip';rotChip.innerHTML='<label>Angle <input type="text" inputmode="decimal" aria-label="Exact angle in degrees, minus for anticlockwise" autocomplete="off"></label>°<button class="btn sm primary" type="button">Turn</button><button class="btn sm ghost icon" type="button" data-x aria-label="Close">✕</button>';(svg.parentElement||document.body).appendChild(rotChip);
+    const inp=rotChip.querySelector('input'),go=()=>{rotTyped=String(inp.value).replace(/[°\s]/g,'');if(!rotTyped)return;if(!rotTypedOK()){rotChipHide();return}rotApplyTyped();rotChipShow();inp.select()};
+    rotChip.querySelector('.primary').addEventListener('click',go);rotChip.querySelector('[data-x]').addEventListener('click',()=>{rotChipHide();svg.focus&&svg.focus()});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();rotChipHide()}})}
+  const pb=svg.getBoundingClientRect(),hb=(svg.parentElement||document.body).getBoundingClientRect(),x=pb.left-hb.left+(g.hx-V.x)*V.k,y=pb.top-hb.top+(g.hy-V.y)*V.k;
+  rotChip.style.left=Math.max(4,Math.min(hb.width-230,x+18))+'px';rotChip.style.top=Math.max(4,Math.min(hb.height-48,y-18))+'px';rotChip.hidden=false;const inp=rotChip.querySelector('input');inp.value=+(+rotLast.deg||0).toFixed(1);if(!PHONE())setTimeout(()=>{inp.focus();inp.select()},0)}
+function rotStartLast(){const base=rotList();const g=base.length&&rotGrip(base);if(!g)return false;const list=base.concat(carried(base));rotLast={ids:list.map(o=>o.id),sel:[...sel],orig:list.map(o=>[o,clone(o)]),cx:g.cx,cy:g.cy,deg:0,sig:rotSig(list.map(o=>o.id))};return true}
+/* the grip is redrawn between the two presses, so a double press is timed here rather than left to the browser's dblclick */
+let rotGripDown=0;
+function rotGripDouble(){const t=Date.now(),d=t-rotGripDown<450;rotGripDown=d?0:t;if(!d)return false;if(!rotTypedOK())rotStartLast();rotChipShow();return true}
 function rotateSel(deg){
   if(tool==='place'){placeRot=(placeRot+deg+360)%360;drawOverlay();if(is3D&&placeLib)ghost3D(ghostAt(lastW).objs);return}
-  const list=selList().filter(o=>!fixed(o));if(!list.length)return;
-  checkpoint();const b=unionBox(list),cx=snapV((b.x0+b.x1)/2),cy=snapV((b.y0+b.y1)/2);
-  list.forEach(o=>{
-    if(o.t==='item'){const p=rotPt(o.x,o.y,cx,cy,deg);o.x=Math.round(p[0]);o.y=Math.round(p[1]);o.r=(((o.r||0)+deg)%360+360)%360}
-    else if(o.t==='text'){const p=rotPt(o.x,o.y,cx,cy,deg);o.x=p[0];o.y=p[1];o.r=(((o.r||0)+deg)%360+360)%360;if(!o.r)delete o.r}
-    else if(o.t==='room'||o.t==='wall')o.pts=o.pts.map(p=>rotPt(p[0],p[1],cx,cy,deg).map(Math.round));
-    else if(o.t==='dim'){o.a=rotPt(o.a[0],o.a[1],cx,cy,deg);o.b=rotPt(o.b[0],o.b[1],cx,cy,deg)}
-    else if(o.t==='trunk')o.pts=o.pts.map(p=>rotPt(p[0],p[1],cx,cy,deg));
+  let list=selList().filter(o=>!fixed(o));if(!list.length)return;const b=unionBox(list);list=list.concat(carried(list));
+  checkpoint();const cx=snapV((b.x0+b.x1)/2),cy=snapV((b.y0+b.y1)/2);
+  list.forEach(o=>{turnObj(o,cx,cy,deg);
   });clashDirty=true;render();renderInspector();
 }
 /* Delete: the section line, else the selected pin, else the selection */
 function deleteAction(){if(secSel&&S.section){checkpoint();S.section=undefined;secSel=false;if(is3D){sectionApply();sectionBar()}render();renderInspector();toast('Section deleted');return}
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
   if(!sel.size)return;deleteSel();toast('Deleted')}
-function deleteSel(){if(!sel.size)return;checkpoint();S.objs=S.objs.filter(o=>!sel.has(o.id));sel.clear();clashDirty=true;render();renderInspector()}
+function deleteSel(kit){if(!sel.size)return;checkpoint();const l=selList(),gone=new Set(sel);if(kit)roomKit(l).forEach(o=>gone.add(o.id));const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector()}
 let clip=null,pasteN=0;
-function copySel(){const l=selList();if(!l.length)return false;clip=clone(l);pasteN=0;store.set('osp-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
+function copySel(){let l=selList();if(!l.length)return false;l=l.concat(roomKit(l));clip=clone(l);pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
 function pasteClip(atCursor){
-  let c=clip;if(!c){try{c=JSON.parse(store.get('osp-clip')||'null')}catch(e){}}
+  let c=clip;if(!c){try{c=JSON.parse(store.get('osk-clip')||'null')}catch(e){}}
   if(Array.isArray(c)){const seen=new Set();c=c.map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')}
   if(!c||!c.length)return toast('Nothing to paste');
   const b=unionBox(c);let dx,dy;
   const inView=lastW[0]>V.x&&lastW[0]<V.x+W/V.k&&lastW[1]>V.y&&lastW[1]<V.y+H/V.k;
   if(atCursor&&inView){dx=snapV(lastW[0]-(b.x0+b.x1)/2);dy=snapV(lastW[1]-(b.y0+b.y1)/2)}else{pasteN++;dx=dy=500*pasteN}
-  const gmap={};const out=c.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,dx,dy);return n});
+  const gmap={},smap={};const out=c.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}if(n.sg){/* the parts of one split pasted together are a split of their own */smap[n.sg]=smap[n.sg]||uid();n.sg=smap[n.sg]}moveObj(n,o,dx,dy);return n});tpFix(c.map((o,i)=>[o,out[i]]));
   addObjs(out,true);
 }
-function duplicateSel(){const l=selList();if(!l.length)return;const keep=clip;clip=clone(l);pasteN=0;pasteClip(false);clip=keep}
+function duplicateSel(){let l=selList();if(!l.length)return;l=l.concat(roomKit(l));const keep=clip;clip=clone(l);pasteN=0;pasteClip(false);clip=keep}
 function groupSel(){const l=selList();if(l.length<2)return toast('Select two or more objects to group');checkpoint();const g=uid();l.forEach(o=>o.gid=g);render();renderInspector();toast('Grouped')}
 function ungroupSel(){const l=selList();if(!l.some(o=>o.gid))return;checkpoint();l.forEach(o=>o.gid=null);render();renderInspector();toast('Ungrouped')}
-function nudge(dx,dy){const l=selList().filter(o=>!fixed(o));if(!l.length)return;checkpoint();const orig=l.map(o=>[o.id,clone(o)]);l.forEach(o=>moveObj(o,clone(o),dx,dy));seatWindows(orig,dx,dy);clashDirty=true;render();renderInspector()}
+/* a room takes what stands in it: moving or turning a room moves the furniture inside its outline (and anything a template put there). Doors and windows already follow their wall. Hold nothing extra: select the furniture itself to move it alone */
+function carried(list,any){const have=new Set(list.map(o=>o.id)),out=[];list.forEach(r=>{if(r.t!=='room'||(!any&&fixed(r))||!r.pts)return;S.objs.forEach(o=>{if(o.t!=='item'||have.has(o.id)||isOpening(o)||!visible(o))return;if(o.tp===r.id||pointInPoly(o.x,o.y,r.pts)){have.add(o.id);out.push(o)}})});return out}
+/* everything that belongs to the rooms in a list: the furniture inside them, what a template put there, and the doors and windows on their outline. Used by copy, cut and duplicate, so a room always arrives with its contents */
+function roomKit(list){const have=new Set(list.map(o=>o.id)),out=carried(list,true);out.forEach(o=>have.add(o.id));
+  list.forEach(r=>{if(r.t!=='room'||!r.pts)return;const P=r.pts,n=P.length;S.objs.forEach(o=>{if(have.has(o.id)||!isOpening(o)||!visible(o))return;const reach=Math.max(250,(o.d||0)/2+150);for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((o.x-a[0])*vx+(o.y-a[1])*vy)/L));if(Math.hypot(o.x-(a[0]+vx*t),o.y-(a[1]+vy*t))<=reach){have.add(o.id);out.push(o);break}}})});return out}
+function nudge(dx,dy){let l=selList().filter(o=>!fixed(o));if(!l.length)return;l=l.concat(carried(l));checkpoint();const orig=l.map(o=>[o.id,clone(o)]);l.forEach(o=>moveObj(o,clone(o),dx,dy));seatWindows(orig,dx,dy);clashDirty=true;render();renderInspector()}
 function alignSel(how){
   const l=selList();if(l.length<2)return;checkpoint();const B=unionBox(l);
   if(how==='dh'||how==='dv'){const ax=how==='dh';const s=l.map(o=>({o,b:objBox(o)})).sort((p,q)=>ax?p.b.x0-q.b.x0:p.b.y0-q.b.y0);const tot=s.reduce((a,p)=>a+(ax?p.b.x1-p.b.x0:p.b.y1-p.b.y0),0);const gap=((ax?B.x1-B.x0:B.y1-B.y0)-tot)/(s.length-1);let pos=ax?B.x0:B.y0;s.forEach(p=>{const d=pos-(ax?p.b.x0:p.b.y0);moveObj(p.o,clone(p.o),ax?d:0,ax?0:d);pos+=(ax?p.b.x1-p.b.x0:p.b.y1-p.b.y0)+gap})}
@@ -1505,32 +2148,65 @@ function arraySel(rows,cols,gx,gy,group){
   if(l.length===1&&!l[0].arr){makeColArray(l[0],rows,cols,gx,gy);return;}
   const b=unionBox(l),px=b.x1-b.x0+gx,py=b.y1-b.y0+gy;const out=[];const g=group?uid():null;
   if(group)l.forEach(o=>o.gid=g);
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const gmap={};l.forEach(o=>{const n=clone(o);n.id=uid();if(group)n.gid=g;else if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,c*px,r*py);out.push(n)})}
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const gmap={},pr=[];l.forEach(o=>{const n=clone(o);n.id=uid();if(group)n.gid=g;else if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,c*px,r*py);out.push(n);pr.push([o,n])});tpFix(pr)}
   addObjs(out,false);sel=new Set(l.map(o=>o.id).concat(out.map(o=>o.id)));render();renderInspector();toast(`Added ${out.length} copies`);
 }
 
 /* ================= inspector ================= */
-const panes={sel:'#p-sel',sch:'#p-sch',und:'#p-und',bld:'#p-bld',notes:'#p-notes',fire:'#p-fire'};
+const panes={sel:'#p-sel',sch:'#p-sch',und:'#p-und',bld:'#p-bld',notes:'#p-notes',fire:'#p-fire',secz:'#p-secz'};
 const PHONE=()=>matchMedia('(max-width:820px), (pointer:coarse) and (max-height:500px)').matches;
 function openInsp(){if(!P.insp){P.insp=true;if(W<1100)P.lib=false;savePrefs();applyDrawers()}}
-function showTab(t,explicit){if(!P.insp&&(explicit||!PHONE()))openInsp();Object.entries(panes).forEach(([k,s])=>{$(s).hidden=k!==t;$('#tab-'+k).classList.toggle('on',k===t)});{const tb=$('#tab-'+t);if(tb&&tb.scrollIntoView)try{tb.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}if(t==='sch')renderSchedule();if(t==='und')renderUnderPanel();if(t==='sel')renderInspector();if(t==='bld')renderBldPanel();if(t==='notes')renderNotes();if(t==='fire')renderFire()}
+function showTab(t,explicit){if(!P.insp&&(explicit||!PHONE()))openInsp();Object.entries(panes).forEach(([k,s])=>{$(s).hidden=k!==t;/* Security is part of Checks, so Checks stays lit while it is open */$('#tab-'+k).classList.toggle('on',k===t||(k==='fire'&&t==='secz'))});{const tb=$('#tab-'+t);if(tb&&tb.scrollIntoView)try{tb.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}if(t==='sch')renderSchedule();if(t==='und')renderUnderPanel();if(t==='sel')renderInspector();if(t==='bld')renderBldPanel();if(t==='notes')renderNotes();if(t==='fire')renderFire();if(t==='secz')renderSecz()}
 $$('.tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+/* the Details tab row scrolls sideways: arrows at the ends when it overflows, the mouse wheel scrolls it, and the open tab is kept in view */
+{const tb=$('#d-insp .tabs');if(tb){const w=document.createElement('div');w.className='tabsw';tb.parentNode.insertBefore(w,tb);
+  const mk=(c,l,t)=>{const b=document.createElement('button');b.type='button';b.className='tabs-arr '+c;b.setAttribute('aria-label',l);b.innerHTML=t;b.hidden=true;return b};
+  const L=mk('l','Scroll tabs left','‹'),Rt=mk('r','Scroll tabs right','›');w.append(L,tb,Rt);
+  const upd=()=>{const o=tb.scrollWidth>tb.clientWidth+2;w.classList.toggle('ovf',o);L.hidden=!o||tb.scrollLeft<4;Rt.hidden=!o||tb.scrollLeft+tb.clientWidth>=tb.scrollWidth-4};
+  tb.addEventListener('scroll',upd,{passive:true});try{new ResizeObserver(upd).observe(tb)}catch(e){addEventListener('resize',upd)}
+  const go=d=>{try{tb.scrollBy({left:d*Math.max(110,tb.clientWidth*0.6),behavior:'smooth'})}catch(e){tb.scrollLeft+=d*120}};L.addEventListener('click',()=>go(-1));Rt.addEventListener('click',()=>go(1));
+  tb.addEventListener('wheel',e=>{if(tb.scrollWidth<=tb.clientWidth)return;const d=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(!d)return;tb.scrollLeft+=d;e.preventDefault()},{passive:false});upd()}}
+
 /* open the Notes tab on a pin and put the cursor in its comment (double-tap a pin, or drop a new one) */
 function openPin(id){pinSel=id;secSel=false;sel.clear();render();renderInspector();showTab('notes',true);renderNotes();
   /* the sheet may re-render once more while it opens, which drops focus; focus now and again a moment later */
   const foc=()=>{const ta=$(`#p-notes textarea[data-pintext="${id}"]`);if(ta&&document.activeElement!==ta){ta.closest('.pin-item').scrollIntoView({block:'nearest'});ta.focus()}};clearTimeout(pinFocT[0]);clearTimeout(pinFocT[1]);pinFocT=[setTimeout(foc,60),setTimeout(foc,320)]}
 /* a key or press after the pin opens cancels the late focus retry, so it never grabs focus from what the user did next */
 let pinFocT=[];['keydown','pointerdown'].forEach(t=>document.addEventListener(t,e=>{if(pinFocT.length&&!(e.target.closest&&e.target.closest('[data-pin],#p-notes'))){clearTimeout(pinFocT[0]);clearTimeout(pinFocT[1]);pinFocT=[]}},true));
-function renderNotes(){const el=$('#p-notes');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
-  const ps=visPins(),nm=S.bld?levelNames(S.bld):null,cl=curLv();
-  let h=`<div class="sec">Notes for this plan</div><textarea id="plan-notes" class="notes-ta" placeholder="Design notes, assumptions, to-dos, references for this plan...">${esc(S.notes||'')}</textarea><p class="muted">Saved with the plan and in the .json file.</p>`;
-  h+=`<div class="sec">Pinned comments${S.bld?` · ${nm[cl]}`:''}</div>`;
-  if(!ps.length)h+=`<p class="muted">Use the <b>Pin</b> tool, then click the plan to drop a review comment where it belongs${S.bld?' on this floor':''}.</p>`;
-  else h+=ps.map((p,i)=>`<div class="pin-item${p.done?' done':''}${pinSel===p.id?' sel':''}"><div class="pin-hd"><span class="pin-no">${p.done?'✓':(i+1)}</span><label class="muted" style="font-size:12px;display:flex;gap:5px;align-items:center"><input type="checkbox" data-pindone="${p.id}"${p.done?' checked':''} style="width:auto"> Done</label><span style="flex:1"></span><button class="btn sm" type="button" data-pingo="${p.id}">Locate</button><button class="btn sm ghost" type="button" data-pindel="${p.id}">Delete</button></div><textarea data-pintext="${p.id}" data-keepfocus placeholder="What needs checking or fixing here…">${esc(p.text||'')}</textarea></div>`).join('');
+/* ---- review: pinned comments with a number that never changes, who raised them and when, resolve, replies, a filter and an export ---- */
+function pinNo(p){return p.no||((S.pins||[]).indexOf(p)+1)}
+function newPin(x,y){S.pins=S.pins||[];const no=S.pins.reduce((m,p)=>Math.max(m,pinNo(p)),0)+1;return{id:uid(),x,y,text:'',done:false,lv:(S.bld?bldLevel(S).id:null),no,by:P.me||'',at:new Date().toISOString()}}
+const dstr=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('en-SG',{day:'numeric',month:'short',year:'numeric'})};
+function revPins(){const allF=!!P.revAll&&!!S.bld;return allF?(S.pins||[]):visPins()}
+function renderNotes(){const el=$('#p-notes');if(!el)return;if(el.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName))return;
+  const nm=S.bld?levelNames(S.bld):null,cl=curLv(),f=['open','done','all'].includes(P.revF)?P.revF:'all',allF=!!P.revAll&&!!S.bld,base=revPins();
+  const ps=base.filter(p=>f==='all'||(f==='open'?!p.done:!!p.done)),nO=base.filter(p=>!p.done).length,nR=base.length-nO;
+  let h=`<div class="sec" style="margin-top:0">Review${S.bld&&!allF?` · ${nm[cl]}`:''}</div>
+  <div class="fld"><label>Your name, shown on comments<input type="text" id="rev-me" value="${esc(P.me||'')}" placeholder="e.g. Jeff, BI" autocomplete="name"></label><span></span></div>
+  <div class="rev-bar"><div class="seg" role="group" aria-label="Show comments">${[['open',`Open ${nO}`],['done',`Resolved ${nR}`],['all',`All ${base.length}`]].map(([k,n])=>`<button type="button" class="btn sm${f===k?' on':''}" data-revf="${k}" aria-pressed="${f===k}">${n}</button>`).join('')}</div>${S.bld?`<label class="muted rev-all"><input type="checkbox" id="rev-all"${allF?' checked':''}> All floors</label>`:''}</div>
+  <div class="row"><button class="btn sm" type="button" data-rev="csv">Export review</button><button class="btn sm" type="button" data-rev="copy">Copy for Excel</button></div>`;
+  if(!base.length)h+=`<p class="muted">Use the <b>Pin</b> tool, then click the plan to drop a review comment where it belongs${S.bld&&!allF?' on this floor':''}. Each pin keeps its number, who raised it and when.</p>`;
+  else if(!ps.length)h+=`<p class="muted">No ${f==='open'?'open':'resolved'} comments.</p>`;
+  else h+=ps.map(p=>`<div class="pin-item${p.done?' done':''}${pinSel===p.id?' sel':''}"><div class="pin-hd"><span class="pin-no">${p.done?'✓':pinNo(p)}</span><label class="muted" style="font-size:12px;display:flex;gap:5px;align-items:center"><input type="checkbox" data-pindone="${p.id}"${p.done?' checked':''} style="width:auto"> Resolved</label><span style="flex:1"></span><button class="btn sm" type="button" data-pingo="${p.id}">Locate</button><button class="btn sm ghost" type="button" data-pindel="${p.id}">Delete</button></div>
+    <div class="pin-meta muted">#${pinNo(p)}${allF&&nm&&p.lv?` · ${esc(nm[p.lv]||'')}`:''}${p.by?` · ${esc(p.by)}`:''}${p.at?` · ${dstr(p.at)}`:''}${p.done&&p.doneAt?` · resolved${p.doneBy?' by '+esc(p.doneBy):''} ${dstr(p.doneAt)}`:''}</div>
+    <textarea data-pintext="${p.id}" data-keepfocus placeholder="What needs checking or fixing here…">${esc(p.text||'')}</textarea>
+    ${(p.replies||[]).map(r=>`<div class="pin-rep"><b>${esc(r.by||'Reply')}</b> <span class="muted">${dstr(r.at)}</span><div>${esc(r.text)}</div></div>`).join('')}
+    <div class="pin-reply"><input type="text" data-pinrep="${p.id}" placeholder="Reply…" aria-label="Reply to comment ${pinNo(p)}"><button class="btn sm" type="button" data-pinrepgo="${p.id}">Reply</button></div></div>`).join('');
+  h+=`<div class="sec">Notes for this plan</div><textarea id="plan-notes" class="notes-ta" placeholder="Design notes, assumptions, to-dos, references for this plan...">${esc(S.notes||'')}</textarea><p class="muted">Saved with the plan and in the .json file.</p>`;
   el.innerHTML=h}
-$('#p-notes').addEventListener('input',e=>{if(e.target.id==='plan-notes'){S.notes=e.target.value;markDirty();return}const pt=e.target.dataset.pintext;if(pt){const p=(S.pins||[]).find(x=>x.id===pt);if(p){p.text=e.target.value;markDirty()}}});
-$('#p-notes').addEventListener('change',e=>{const pd=e.target.dataset.pindone;if(pd){const p=(S.pins||[]).find(x=>x.id===pd);if(p){checkpoint();p.done=e.target.checked;markDirty();render();renderNotes()}}});
-$('#p-notes').addEventListener('click',e=>{const go=e.target.closest('[data-pingo]'),del=e.target.closest('[data-pindel]');
+function reviewRows(){const nm=S.bld?levelNames(S.bld):null;const rows=[['Plan',S.name],['Exported',new Date().toLocaleString('en-SG')],[],['No','Floor','Status','Comment','Raised by','Raised on','Resolved by','Resolved on','Replies','X mm','Y mm']];
+  (S.pins||[]).slice().sort((a,b)=>pinNo(a)-pinNo(b)).forEach(p=>rows.push([pinNo(p),nm&&p.lv?nm[p.lv]||'':'',p.done?'Resolved':'Open',p.text||'',p.by||'',p.at?dstr(p.at):'',p.doneBy||'',p.doneAt?dstr(p.doneAt):'',(p.replies||[]).map(r=>`${r.by||'Reply'} (${dstr(r.at)}): ${r.text}`).join(' | '),Math.round(p.x),Math.round(p.y)]));return rows}
+function addReply(id){const inp=$(`#p-notes [data-pinrep="${id}"]`),t=inp&&inp.value.trim();const p=(S.pins||[]).find(x=>x.id===id);if(!t||!p)return;checkpoint();p.replies=(p.replies||[]).concat([{by:P.me||'',at:new Date().toISOString(),text:t}]);markDirty();inp.value='';inp.blur();renderNotes()}
+/* plan notes are part of the plan: one Undo step for each time the box is edited (found by the random-session test, 1 Dec 2026) */let notesPre=null;
+$('#p-notes').addEventListener('focusout',e=>{if(e.target.id==='plan-notes'&&notesPre!=null){if(snapState()!==notesPre){pushPast(notesPre);future=[]}notesPre=null}});
+$('#p-notes').addEventListener('input',e=>{if(e.target.id==='plan-notes'){if(notesPre==null)notesPre=snapState();S.notes=e.target.value;markDirty();return}if(e.target.id==='rev-me'){P.me=e.target.value.trim();savePrefs();return}const pt=e.target.dataset.pintext;if(pt){const p=(S.pins||[]).find(x=>x.id===pt);if(p){p.text=e.target.value;markDirty()}}});
+$('#p-notes').addEventListener('change',e=>{const pd=e.target.dataset.pindone;if(pd){const p=(S.pins||[]).find(x=>x.id===pd);if(p){checkpoint();p.done=e.target.checked;if(p.done){p.doneAt=new Date().toISOString();p.doneBy=P.me||''}else{delete p.doneAt;delete p.doneBy}markDirty();render();renderNotes()}return}
+  if(e.target.id==='rev-all'){P.revAll=e.target.checked;savePrefs();e.target.blur();renderNotes();render()}});
+$('#p-notes').addEventListener('keydown',e=>{const r=e.target.dataset&&e.target.dataset.pinrep;if(r&&e.key==='Enter'){e.preventDefault();addReply(r)}});
+$('#p-notes').addEventListener('click',e=>{const go=e.target.closest('[data-pingo]'),del=e.target.closest('[data-pindel]'),rf=e.target.closest('[data-revf]'),rv=e.target.closest('[data-rev]'),rp=e.target.closest('[data-pinrepgo]');
+  if(rf){P.revF=rf.dataset.revf;savePrefs();renderNotes();return}
+  if(rp){addReply(rp.dataset.pinrepgo);return}
+  if(rv){if(rv.dataset.rev==='csv')saveText((S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+' review.csv','﻿'+toCSV(reviewRows()),'text/csv','.csv','CSV file').then(r=>{if(r)toast('Review exported')});else{const t=reviewRows().map(r=>r.join('\t')).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste into Excel.'),()=>toast('Copy was blocked here. Use Export review.'))}catch(err){toast('Copy was blocked here. Use Export review.')}}return}
   if(go){const p=(S.pins||[]).find(x=>x.id===go.dataset.pingo);if(p){if(S.bld&&p.lv&&p.lv!==curLv())switchFloor(p.lv);pinSel=p.id;centerOn(p.x,p.y);render();renderNotes()}return}
   if(del){const id=del.dataset.pindel;checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==id);if(pinSel===id)pinSel=null;markDirty();render();renderNotes();return}});
 const ICON={ccw:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/></svg>',cw:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'};
@@ -1580,6 +2256,131 @@ const PARAM_INFO={
   'gap across':'Spacing between columns, in millimetres.',
   'gap down':'Spacing between rows, in millimetres.'
 };
+/* touch screens: the − and + buttons sit in a row under the number, not over it. The finger-size rule made them 40 px each, wider than the room
+   left inside the field, so they covered the number and a tap meant for typing pressed − (found on an iPad, 26 Nov 2026). Beside the number
+   there was no room to show five digits, so they go underneath. (#stp-none never exists:
+   it only lifts these rules above the finger-size rule) */
+(()=>{const st=document.createElement('style');st.textContent=`html.touch :is(#stp-none,body) label.has-stp>input{width:100%!important;padding-right:10px!important;min-height:40px;box-sizing:border-box}
+html.touch :is(#stp-none,body) label.has-stp>.stp{position:static;display:flex;gap:8px;margin-top:6px}
+html.touch :is(#stp-none,body) label.has-stp>.stp>button{flex:1;width:auto!important;min-width:40px!important;height:40px!important;min-height:40px!important}`;document.head.appendChild(st)})();
+/* room fills are a little see-through, so where two rooms overlap it shows darker; outlines sit on top of every fill and never take a click */
+(()=>{const st=document.createElement('style');st.textContent=`.room-fill{stroke:none!important}.room-f.room-fill:not(.mig-over):not(.mig-under){fill-opacity:.82}.room-o{fill:none!important;pointer-events:none}`;document.head.appendChild(st)})();
+/* iPad sizing (26 Nov 2026): library pills keep their pill shape at the finger size; a library row's name and size sit together; the 3D bar
+   wraps instead of hiding its ends; the 3D hint sits above the 2D plan button; the credit moves into the plan tabs row where the dock would cover it */
+(()=>{const st=document.createElement('style');st.textContent=`@media (min-width:821px) and (min-height:501px){
+html.touch :is(#stp-none,body) .chip{min-width:52px!important}
+html.touch .lib-row .nm+br{display:none}
+html.touch :is(#stp-none,body) #main .v3bar{flex-wrap:wrap!important;width:auto!important;overflow:visible!important;justify-content:center!important;row-gap:8px}
+html.touch :is(#stp-none,body) #main.walking .v3bar{flex-wrap:nowrap!important;overflow-x:auto!important;width:max-content!important;justify-content:flex-start!important}
+html.touch .mode3d .hint{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+html.touch .dock.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}html.touch .dock.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}html.touch .dock.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+}
+body>.credit.in-tabs{position:fixed!important;left:auto!important;bottom:auto!important;right:max(14px,env(safe-area-inset-right,0px));margin:0!important;font-size:10px;opacity:.6;z-index:20;pointer-events:none;display:block!important;line-height:14px}/* the strip scrolls sideways: a spacer at its end and scroll padding keep the last and the open tab clear of the credit, which has a solid ground so a tab scrolled beneath it never shows through */html.credit-tabs .ptabs{scroll-padding-right:calc(172px + env(safe-area-inset-right,0px))}html.credit-tabs .ptabs::after{content:'';flex:0 0 calc(160px + env(safe-area-inset-right,0px))}body>.credit.in-tabs{background:var(--bg);padding:6px 0 6px 12px;opacity:1!important;color:color-mix(in srgb,var(--muted) 62%,var(--bg))}
+body>.credit.on-top{position:fixed;left:auto;right:10px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:45;margin:0;font-size:10px;line-height:14px;padding:0;background:none;opacity:.55;color:var(--muted);pointer-events:none;visibility:visible}/* plain faded text, no ground (Jeff, 3 Dec 2026); it still sits on top of every sheet *//* not in Walk on a phone: there it would sit on the Walk hint */body:has(#main.walking)>.credit.on-top{display:none}
+@media (min-width:821px) and (min-height:501px){#main .toast{bottom:max(86px,calc(var(--dockh,0px) + 12px))}}`;document.head.appendChild(st);
+  const cr=document.querySelector('.credit');if(!cr)return;const home=cr.parentElement,next=cr.nextSibling;
+  const mq=matchMedia('(max-width:1100px)'),ph=()=>matchMedia('(max-width:820px), (pointer:coarse) and (max-height:500px)').matches;
+  /* iPad and desktop: the credit sits at the right end of the plan tabs row, where no panel, bar or view ever covers it (Jeff, 27 Nov 2026) */const place=()=>{const t=document.querySelector('#ptabs');const on=!ph()&&!!t;document.documentElement.classList.toggle('credit-tabs',on);
+    /* phones: it stays above the bottom bar on the right, but as a child of the page with a solid ground, so no sheet, strip or menu can cover it; inside the header it sat under all of them (audit U5; Jeff, 3 Dec 2026) */const top=!on&&ph();cr.classList.toggle('on-top',top);
+    if(on){if(cr.parentElement!==document.body)document.body.appendChild(cr);cr.classList.add('in-tabs');const b=t.getBoundingClientRect();cr.style.top=Math.round(b.top+b.height/2-7)+'px'}else{cr.classList.remove('in-tabs');cr.style.top='';if(top){if(cr.parentElement!==document.body)document.body.appendChild(cr)}else if(cr.parentElement!==home)home.insertBefore(cr,next)}};
+  place();mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);addEventListener('resize',place);try{const h=document.querySelector('header');if(h&&window.ResizeObserver)new ResizeObserver(place).observe(h)}catch(e){}
+  /* a dock wider than the screen scrolls sideways; its faded edge shows there is more */{const d=document.querySelector('.dock');if(d){const f=()=>{const m=d.scrollWidth-d.clientWidth;d.classList.toggle('more-r',m>2&&d.scrollLeft<m-2);d.classList.toggle('more-l',m>2&&d.scrollLeft>2)};d.addEventListener('scroll',f,{passive:true});addEventListener('resize',f);setTimeout(f,300)}}
+})();
+/* words that must fit (27 Nov 2026, found on an iPhone): the SketchUp welcome card's buttons wrap onto more lines on a narrow screen; the 3D bar's
+   Walls menu is wide enough for its 16 px text on phones (iOS zooms into anything smaller) */
+(()=>{const st=document.createElement('style');st.textContent=`#su-modal .keys-card>div:last-child{flex-wrap:wrap!important;row-gap:8px}#su-modal .keys-card>div:last-child .btn{white-space:normal}
+#main .v3bar .v3wall select{max-width:200px!important}
+.set>select{flex-shrink:0}
+/* legends sit above the plan and drawers but under every menu (the floor menu opened under the Security zones legend on an iPad) */.sz-legend,.cmp-legend{z-index:26!important}`;document.head.appendChild(st)})();
+/* ================= audit 5.0.0: layout (U3 to U14) and accessibility (A2 to A10) ================= */
+(()=>{const st=document.createElement('style');st.textContent=`
+/* legends and the tutorial offer centre on the plan the open drawers leave free; they centred on the whole window and covered Details on an iPad held upright (U3, U4) */
+#main{--dl:0px;--dr:0px}#main:has(#d-lib:not([hidden])){--dl:302px}#main:has(#d-insp:not([hidden])){--dr:322px}
+@media (max-width:1100px){#main:has(#d-lib:not([hidden])){--dl:262px}#main:has(#d-insp:not([hidden])){--dr:292px}}
+#main :is(.sz-legend,.cmp-legend),#main #tut-cta{left:calc(var(--dl) + (100% - var(--dl) - var(--dr))/2);max-width:calc(100% - var(--dl) - var(--dr) - 24px)}
+#main #tut-cta{z-index:9}.sz-legend .szc{white-space:nowrap}
+/* at the foot of a narrow window the compass stands at the left of that free width: the compare key starts right of it, and so does the tool hint, which
+   also keeps off the drawers there and in 3D (it ran under both, and over the compass, at 1100 px) */
+@media (min-width:821px) and (max-width:1100px) and (min-height:501px){#main{--nl:72px}}
+#main .cmp-legend{left:calc(var(--dl) + var(--nl,0px) + (100% - var(--dl) - var(--nl,0px) - var(--dr))/2);max-width:calc(100% - var(--dl) - var(--nl,0px) - var(--dr) - 16px)}
+@media (max-width:1100px){#main .hint{left:calc(var(--dl) + var(--nl,0px) + 8px);right:calc(var(--dr) + 8px);max-width:none}}
+#main.mode3d .hint{left:calc(var(--dl) + var(--nl,0px) + 8px);right:calc(var(--dr) + 8px);max-width:none}
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){#main{--dl:0px!important;--dr:0px!important}
+  /* phones: the compare key starts right of the compass and wraps instead of running off both edges */
+  #main .cmp-legend{left:64px;right:8px;transform:none;max-width:none;flex-wrap:wrap;row-gap:2px;border-radius:14px}}
+/* nits: the step counter never wraps, a menu is never wider than the screen, a tab's focus ring is drawn inside the strip that would clip it (U11, U13, U14) */
+#tut .th>b{min-width:0}#tut .th .muted{white-space:nowrap;flex:none}
+.pop{max-width:calc(100vw - 24px)}
+/* on a touch screen the 2D / 3D button is 40 px tall and reached 4 px into the foot of Details */
+html.touch #main .view-toggle{bottom:44px}
+.ptab:focus-visible,.ptab .x:focus-visible,.ptab-add:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* the plan, the save status and the compass can be reached with the keyboard (A4) */
+#plan{outline:none}#plan:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#status:focus-visible,#north:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#north:focus-visible{border-radius:50%}
+.pop:focus,.keys-modal:focus,#cmdk:focus{outline:none}
+/* labels the tutorial draws on the plan are text, so they take the darker red; rings and dots keep the vermilion (A6) */
+:root{--tut-text:#c7301f}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tut-text:#ff6b5c}}:root[data-theme="dark"]{--tut-text:#ff6b5c}
+/* an iPad held upright with two plans open: the Campus button pushed Save onto a second header row, so Save shows its icon alone there (U14) */
+@media (min-width:821px) and (max-width:900px){header.top:has(#vcamp:not([hidden])) #b-save{font-size:0;gap:0;padding:0 11px}header.top:has(#vcamp:not([hidden])) .tb{gap:4px}}
+/* header buttons are 44 px on a touch screen wide enough to keep them on one row (A10). At 834 px and on phones 44 px wraps the header onto another row
+   (measured: iPad upright 128 to 182 px, iPhone 13 109 to 162 px, 320 px wide 106 to 158 px), so those keep 40 px */
+@media (min-width:1000px) and (min-height:501px){html.touch :is(#_,header.top) :is(#_,.btn){min-width:44px!important;min-height:44px!important}}`;document.head.appendChild(st);
+  const on=(e,t,f,c)=>e&&e.addEventListener(t,f,c);
+  /* which was used last, the keyboard or a pointer. The code at the end of this file already hands the focus back to the button that opened a menu or dialog;
+     closed() below only covers what that misses (Search, and the save status, which is not a button element), and only for someone working by keyboard */
+  let tKey=0,tPtr=0;addEventListener('keydown',()=>{tKey=performance.now()},true);addEventListener('pointerdown',()=>{tPtr=performance.now()},true);const byKeys=()=>tKey>=tPtr;
+  /* --- menus and dialogs take the focus when they open and hand it back when they close (A2, A3) --- */
+  const POPS={'pop-set':'#b-set','pop-more':'#b-more','pop-shape':'#t-shape','pop-layers':'#t-layers','pop-floor':'#b-floor','pop-stl':'#v3-stl','pop-save':'#status'};
+  const isDlg=m=>m&&m.nodeType===1&&m.matches('.keys-modal,#cmdk')&&m.id!=='ai-panel';
+  const shown=e=>!!(e&&e.getClientRects().length);
+  const stops=m=>[...m.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&shown(x));
+  const trig=m=>{const q=POPS[m.id];return q?$(q):null};
+  function opened(m){const pop=m.classList.contains('pop'),a=document.activeElement,t=trig(m),out=a&&a!==document.body&&!m.contains(a)?a:null;
+    if(pop){m._ret=shown(t)?t:out;if(t){t.setAttribute('aria-haspopup','true');t.setAttribute('aria-expanded','true')}
+      if(!m.hasAttribute('role'))m.setAttribute('role','group');if(t&&!m.hasAttribute('aria-label'))m.setAttribute('aria-label',t.getAttribute('aria-label')||{'pop-save':'Saving','pop-floor':'Floors'}[m.id]||t.getAttribute('title')||t.textContent.trim())}
+    else{m._ret=out||m._ret0||null;m._ret0=null;m.setAttribute('aria-modal','true')}
+    if(!m.hasAttribute('tabindex'))m.tabIndex=-1;if(!m.contains(document.activeElement))try{m.focus({preventScroll:true})}catch(e){}}
+  function closed(m){const t=trig(m);if(t)t.setAttribute('aria-expanded','false');const r=m._ret,a=document.activeElement;m._ret=null;
+    if(r&&byKeys()&&document.contains(r)&&shown(r)&&(!a||a===document.body||m.contains(a)))try{r.focus({preventScroll:true})}catch(e){}}
+  const mo=new MutationObserver(recs=>{for(const rec of recs){
+    if(rec.type==='childList'){rec.addedNodes.forEach(n=>{if(isDlg(n))watch(n)});rec.removedNodes.forEach(n=>{if(isDlg(n)&&n._open){n._open=false;closed(n)}});continue}
+    const m=rec.target,now=!m.hidden;if(now===!!m._open)continue;m._open=now;now?opened(m):closed(m)}});
+  function watch(m){if(m._watched)return;m._watched=true;mo.observe(m,{attributes:true,attributeFilter:['hidden']});if(!m.hidden){m._open=true;opened(m)}}
+  const boot=()=>{Object.keys(POPS).forEach(id=>{const m=document.getElementById(id);if(m)watch(m);const t=$(POPS[id]);if(t&&!t.hasAttribute('aria-expanded')){t.setAttribute('aria-haspopup','true');t.setAttribute('aria-expanded','false')}});
+    document.querySelectorAll('.keys-modal,#cmdk').forEach(m=>{if(isDlg(m))watch(m)});mo.observe(document.body,{childList:true})};
+  /* Tab stays inside the dialog in front */
+  document.addEventListener('keydown',e=>{if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey)return;
+    /* the plan can now hold the focus. Reached with the keyboard (F6, then Tab), Tab carries on to the next control instead of switching the view over and over,
+       which would hold the focus there for good; 2 and 3 switch the view. After a click on the plan Tab switches the view as it always has */
+    if(!e.shiftKey&&e.target.id==='plan'&&KBNAV){e.stopPropagation();return}
+    const m=[...document.querySelectorAll('.keys-modal:not([hidden]),#cmdk:not([hidden])')].filter(isDlg).pop();if(!m)return;
+    const l=stops(m),a=document.activeElement,first=l[0],last=l[l.length-1],go=x=>{e.preventDefault();try{(x||m).focus()}catch(z){}};
+    if(!m.contains(a)){e.stopPropagation();go(e.shiftKey?last:first)}else if(!l.length)go(m);else if(e.shiftKey&&(a===first||a===m))go(last);else if(!e.shiftKey&&a===last)go(first)},true);
+  /* --- the save status opens its panel with Enter or Space; the compass turns with the arrow keys (A4) --- */
+  /* on a touch screen the status keeps its plain role: as a button it would have to be 40 px tall there (it is one 7 to 17 px line under the plan name), and that makes the header taller */
+  const kb=()=>{const s=$('#status');if(s){if(!TOUCH)s.setAttribute('role','button');s.tabIndex=0;s.setAttribute('aria-haspopup','true');if(!s.hasAttribute('aria-expanded'))s.setAttribute('aria-expanded','false');
+      on(s,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();s.click()}})}
+    const n=$('#north');if(n){n.tabIndex=0;n.setAttribute('role','slider');n.setAttribute('aria-label','North, in degrees clockwise from the top of the plan');n.setAttribute('aria-valuemin','0');n.setAttribute('aria-valuemax','359');
+      on(n,'keydown',e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d&&e.key!=='Home')return;e.preventDefault();e.stopPropagation();setNorth(e.key==='Home'?0:num(S.north,0)+d*(e.shiftKey?1:5))})}};
+  /* [ and ] step the selection through the objects on show, so one object can be picked without a pointer (free in both key sets) */
+  document.addEventListener('keydown',e=>{if((e.key!=='['&&e.key!==']')||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;const t=e.target,tag=(t.tagName||'').toLowerCase();
+    if(tag==='input'||tag==='textarea'||tag==='select'||t.isContentEditable||WALK.on||bldView||document.querySelector('.keys-modal:not([hidden]):not(#ai-panel),#cmdk:not([hidden])'))return;
+    const l=S.objs.filter(o=>visible(o)&&pickable(o));if(!l.length)return;e.preventDefault();const fwd=e.key===']';let i=-1;l.forEach((o,k)=>{if(sel.has(o.id)&&(fwd||i<0))i=k});
+    const k=i<0?(fwd?0:l.length-1):(i+(fwd?1:l.length-1))%l.length,o=l[k];setSel([o.id]);toast(objLabel(o)+' · '+(k+1)+' of '+l.length)});
+  /* --- a message never lands on the tool hint, a legend, the tutorial card or the Sun bar: it moves clear of whatever is showing where it would sit (U7, U8) --- */
+  const AVOID=['#hint','#cmp-legend','#sz-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip'];let tcT=null;
+  function toastClear(){const t=$('#toast'),m=$('#main');if(!t||!m)return;if(t.style.top||t.style.bottom){t.style.top='';t.style.bottom=''}if(t.hidden){clearInterval(tcT);tcT=null;return}
+    const mr=m.getBoundingClientRect(),r=t.getBoundingClientRect();if(!r.width)return;const h=r.height;
+    const obs=AVOID.map(q=>$(q)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
+    const hit=y=>obs.find(b=>b.bottom>y-6&&b.top<y+h+6);if(!hit(r.top))return;
+    const run=up=>{let y=r.top;for(let i=0;i<10;i++){const b=hit(y);if(!b)return y>=mr.top+6&&y+h<=mr.bottom-6?y:null;y=up?b.top-8-h:b.bottom+8}return null};
+    const up=r.top+h/2>mr.top+mr.height/2;let y=run(up);if(y==null)y=run(!up);
+    /* a small phone with the Sun bar open has no clear spot: the message sits just above the bottom bar and the credit, off the time slider */
+    if(y==null&&!up){let lim=mr.bottom;['.mbar','.credit'].forEach(q=>{const e=$(q),b=e&&e.getClientRects().length?e.getBoundingClientRect():null;if(b&&b.top>mr.top+mr.height/2&&b.right>r.left&&b.left<r.right)lim=Math.min(lim,b.top)});y=lim-8-h;if(y<=r.top)y=null}
+    if(y==null)return;t.style.top=Math.round(y-mr.top)+'px';t.style.bottom='auto'}
+  const tboot=()=>{const t=$('#toast');if(!t)return;new MutationObserver(()=>{toastClear();if(!t.hidden&&!tcT)tcT=setInterval(toastClear,300)}).observe(t,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true})};
+  setTimeout(()=>{try{boot()}catch(e){console.warn(e)}try{kb()}catch(e){console.warn(e)}try{tboot()}catch(e){console.warn(e)}},0);
+})();
 function addSteppers(root){if(!TOUCH||!root)return;root.querySelectorAll('label>input[type=number]').forEach(inp=>{const lb=inp.parentElement;if(lb.querySelector('.stp'))return;const st=document.createElement('span');st.className='stp';st.innerHTML='<button type="button" data-stp="-1" aria-label="Less">−</button><button type="button" data-stp="1" aria-label="More">+</button>';lb.appendChild(st);lb.classList.add('has-stp');stpSync(inp)})}
 /* a stepper button at the field's limit is greyed out rather than silently doing nothing */
 function stpSync(inp){const st=inp&&inp.parentElement&&inp.parentElement.querySelector('.stp');if(!st)return;const cur=inp.value===''?(+inp.placeholder||0):(+inp.value||0);
@@ -1607,7 +2408,7 @@ function renderInspector(){if(multiMode)multiSync();{const bd=$('#b-del');if(bd)
   if(l.length===1){const o=l[0];
     if(o.t==='item'){h=`<p class="big">${esc(o.name)}</p><p class="muted">${esc(o.code)} · ${esc(o.cat)}${o.gid?' · in a group':''}</p>${(isOpening(o)||isCore(o))?`<label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--ink)"><input type="checkbox" data-f="exit" style="width:auto"${o.exit?' checked':''}> Final exit (egress) — a safe exit for the fire check</label>`:''}${isCore(o)&&S.bld?(()=>{const b=S.bld,nm=levelNames(b),opt=(v,emp)=>`<option value="">${emp}</option>`+b.levels.map(l=>`<option value="${l.id}"${v===l.id?' selected':''}>${nm[l.id]}</option>`).join('');const[lo,hi]=coreRange(b,o);
       return`<div class="sec">Runs through</div><div class="fld"><label>From<select data-f="cfrom">${opt(o.from,'Lowest floor')}</select></label><label>To<select data-f="cto">${opt(o.to,'Top floor')}</select></label>${o.shape==='stair'?`<label class="full" style="display:flex;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" data-f="croof" style="width:auto"${o.roof!==false?' checked':''}> Continues to the roof (adds a stair-roof box)</label>`:''}</div>
-      <p class="muted">On ${nm[b.levels[lo].id]} to ${nm[b.levels[hi].id]}. Moving or resizing it here moves it on every floor${o.shape==='lift'?'. Lifts stop at the top floor they serve and never go to the roof':''}.</p>`})():''}${isCeil(o)?`<div class="sec">${isCCTV(o)?'Camera':'Ceiling'}</div><div class="fld"><label>Drop below ceiling (mm)<input type="number" data-f="drop" value="${r1(o.drop||0)}" step="50"></label>${isCCTV(o)?`<label>Facing (°)<input type="number" data-f="r" value="${r1(o.r||0)}" step="5"></label><label>Tilt down (°)<input type="number" data-f="tilt" min="0" max="90" value="${r1(o.tilt||0)}" step="5"></label><label>Range (mm)<input type="number" data-f="range" value="${r1(o.range||15000)}" step="500"></label><label class="full">Field of view: <b id="fov-v">${Math.round(o.fov||90)}°</b><input type="range" data-f="fov" min="50" max="180" step="5" value="${o.fov||90}"></label>`:`<label>Coverage radius (mm)<input type="number" data-f="cov" value="${r1(o.cov||0)}" step="500" placeholder="0 = off"></label>`}</div>${isCCTV(o)?`<canvas id="cctv-pov" width="480" height="300" style="width:100%;border-radius:8px;margin-top:8px;background:#1b2026"></canvas><p class="muted">What the camera sees. Drag the dot in front of it on the plan to aim it; the shaded area on the plan is its view, cut off by walls.</p>`:`<p class="muted">${o.cov>0?'Coverage circle shows on the plan (Layers › Coverage and camera views). ':''}Top of the item sits ${fmt(o.drop||0)} mm below the ceiling.</p>`}`:''}
+      <p class="muted">On ${nm[b.levels[lo].id]} to ${nm[b.levels[hi].id]}. Moving or resizing it here moves it on every floor${o.shape==='lift'?'. Lifts stop at the top floor they serve and never go to the roof':''}.</p>`})():''}${isCeil(o)?`<div class="sec">${isCCTV(o)?'Camera':'Ceiling'}</div><div class="fld"><label>Drop below ceiling (mm)<input type="number" data-f="drop" value="${r1(o.drop||0)}" step="50"></label>${isCCTV(o)?`<label>Facing (°)<input type="number" data-f="r" value="${r1(o.r||0)}" step="5"></label><label>Tilt down (°)<input type="number" data-f="tilt" min="0" max="90" value="${r1(o.tilt||0)}" step="5"></label><label>Range (mm)<input type="number" data-f="range" value="${r1(o.range||15000)}" step="500"></label><label class="full">Field of view: <b id="fov-v">${Math.round(o.fov||90)}°</b><input type="range" data-f="fov" min="50" max="180" step="5" value="${o.fov||90}"></label>`:`<label>Coverage radius (mm)<input type="number" data-f="cov" value="${r1(o.cov||0)}" step="500" placeholder="0 = off"></label>`}</div>${isCCTV(o)?`<canvas id="cctv-pov" width="480" height="300" style="width:100%;border-radius:8px;margin-top:8px;background:#1b2026"></canvas><p class="muted" id="cctv-cov" style="margin:6px 0 0"></p><p class="muted">What the camera sees. Drag the dot in front of it on the plan to aim it; the shaded area on the plan is its view, cut off by walls.</p>`:`<p class="muted">${o.cov>0?'Coverage circle shows on the plan (Layers › Coverage and camera views). ':''}Top of the item sits ${fmt(o.drop||0)} mm below the ceiling.</p>`}`:''}
       <div class="fld" style="margin-top:10px">
       <label class="full">Label on plan<input data-f="label" value="${esc(o.label)}" placeholder="${esc(itemLabel(Object.assign({},o,{label:''})))}"></label>
       <label>Width (mm)<input type="number" data-f="w" value="${r1(o.w)}"></label><label>Depth (mm)<input type="number" data-f="d" value="${r1(o.d)}"></label>
@@ -1624,7 +2425,7 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
       h=`<p class="big">${esc(o.name)}</p><p class="muted">Room · ${o.link?'follows the shape of its wall':o.pts.length+' corners'}${S.locked?' · locked':''}${o.raise>0?` · raised ${r1(o.raise)} mm`:''}</p>${o.link?'<div class="row" style="margin:4px 0"><button class="btn sm" type="button" data-act="unlink">Reshape it on its own</button></div>':''}${(()=>{if(!migCfg().on)return'';const mg=migRoom(o),M=migMap();const opts=`<option value=""${!o.ent?' selected':''}>From the room name</option><option value="none"${o.ent==='none'?' selected':''}>Not checked</option>`+[...M.keys()].map(c=>`<option value="${c}"${o.ent===c?' selected':''}>${c} · ${M.get(c)} m²</option>`).join('');
   return`<div class="migbox ${mg?'mig-'+mg.st:''}"><div class="sec" style="margin-top:0">MIG entitlement</div>${mg?`<p style="margin:2px 0"><b>${esc(mg.label)}</b>: entitled ${mg.ent} m², room is ${mg.area.toFixed(1)} m² · <b>${mg.st==='over'?`over by ${mg.diff.toFixed(1)} m²`:mg.st==='under'?`under by ${(-mg.diff).toFixed(1)} m²`:'within entitlement'}</b></p>`:`<p class="muted" style="margin:2px 0">No rank in the name. Put one in it (like COL or ME5) or pick one below.</p>`}<label class="fld" style="display:block;margin-top:6px">Entitlement<select data-f="ment" style="width:100%">${opts}</select></label></div>`})()}<div class="fld" style="margin-top:10px"><label class="full">Name<input data-f="name" value="${esc(o.name)}"></label>${isRect?`<label>Width (mm)<input type="number" data-f="rw" value="${r1(b.x1-b.x0)}"></label><label>Depth (mm)<input type="number" data-f="rd" value="${r1(b.y1-b.y0)}"></label>`:''}</div>
       <div class="sec">Measures</div><dl class="kv"><dt>Area</dt><dd>${area.toFixed(2)} m²</dd><dt>Perimeter</dt><dd>${fmt(per)} mm</dd><dt>Furniture inside</dt><dd>${its.length}</dd><dt>Seats inside</dt><dd>${seats}</dd>${seats?`<dt>Area per seat</dt><dd>${(area/seats).toFixed(1)} m²</dd>`:''}</dl>
-      <div class="sec">Raised floor</div><div class="fld"><label>Height above slab (mm)<input type="number" data-f="raise" value="${r1(o.raise||0)}" step="50" min="0"></label><span></span></div><div class="sec">Colours</div>${colorRow('room-floor',o.floorCol,planFloorCol(),'Floor')}${o.nowall?'':colorRow('room-wall',o.wallCol,planWallCol(),'Walls')}${o.link?'':`<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-act="addpt">Add points</button></div><p class="muted" style="margin-top:8px">${isRect?'Drag a corner to resize; the room stays rectangular (hold Alt to move one corner on its own).':'Drag the corner handles to reshape.'} Add points, or double-click an edge, to put in a corner. Alt-click a corner to remove it.</p>`}${o.nowall?'':`<div class="sec">Windows on this room's walls</div>${winForm('sel')}<div class="row"><button class="btn sm primary" type="button" data-act="winfill">Add windows</button></div>`}${rotRow}${cmdRow}`}
+      <div class="sec">Security zone</div>${zoneRow(o.zone)}<div class="sec">Raised floor</div><div class="fld"><label>Height above slab (mm)<input type="number" data-f="raise" value="${r1(o.raise||0)}" step="50" min="0"></label><span></span></div><div class="sec">Colours</div>${colorRow('room-floor',o.floorCol,planFloorCol(),'Floor')}${o.nowall?'':colorRow('room-wall',o.wallCol,planWallCol(),'Walls')}${o.link?'':`<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-act="addpt">Add points</button></div><p class="muted" style="margin-top:8px">${isRect?'Drag a corner to resize; the room stays rectangular (hold Alt to move one corner on its own).':'Drag the corner handles to reshape.'} Add points, or double-click an edge, to put in a corner. Alt-click a corner to remove it.</p>`}${o.nowall?'':`<div class="sec">Windows on this room's walls</div>${winForm('sel')}<div class="row"><button class="btn sm primary" type="button" data-act="winfill">Add windows</button></div>`}${tplRoomHTML(o)}${rotRow}${cmdRow}`}
     else if(o.t==='wall'&&o.site){const sg=wallSegs(o);const tot=sg.reduce((a,[p,q])=>a+Math.hypot(q[0]-p[0],q[1]-p[1]),0);const R=o.site==='road';
       h=`<p class="big">${R?'Road':'Fence'}</p><p class="muted">${sg.length} ${sg.length===1?'segment':'segments'}${o.closed?' · closed boundary':''} · ground floor</p><div class="fld" style="margin-top:10px">${R?`<label>Width (mm)<input type="number" data-f="th" value="${r1(o.th||0)}" step="500"></label>`:`<label>Height (mm)<input type="number" data-f="h" value="${r1(o.h||2400)}" step="100"></label>`}<span></span></div>
       <div class="sec">Measures</div><dl class="kv"><dt>Total length</dt><dd>${fmt(tot)} mm</dd>${R?`<dt>Area</dt><dd>${(tot*(o.th||0)/1e6).toFixed(0)} m²</dd>`:o.closed?`<dt>Site area inside</dt><dd>${(Math.abs(polyArea(wallPathPts(o)))/1e6).toFixed(0)} m²</dd>`:''}</dl>
@@ -1640,7 +2441,7 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
   }else{
     const items=l.filter(o=>o.t==='item');const b=unionBox(l);
     const counts={};items.forEach(o=>{counts[o.name]=(counts[o.name]||0)+1});
-    h=`<p class="big">${l.length} objects selected</p><p class="muted">${fmt(b.x1-b.x0)} × ${fmt(b.y1-b.y0)} mm overall</p><dl class="kv" style="margin-top:8px">${Object.entries(counts).slice(0,8).map(([n,c])=>`<dt>${esc(n)}</dt><dd>${c}</dd>`).join('')}</dl>${rotRow}${cmdRow}
+    h=`<p class="big">${l.length} objects selected</p><p class="muted">${fmt(b.x1-b.x0)} × ${fmt(b.y1-b.y0)} mm overall</p><dl class="kv" style="margin-top:8px">${Object.entries(counts).slice(0,8).map(([n,c])=>`<dt>${esc(n)}</dt><dd>${c}</dd>`).join('')}</dl>${l.some(o=>o.t==='room')?`<div class="sec">Security zone · ${l.filter(o=>o.t==='room').length} rooms</div>${zoneRow((()=>{const z=[...new Set(l.filter(o=>o.t==='room').map(o=>o.zone||''))];return z.length===1?z[0]:'~'})())}`:''}${rotRow}${cmdRow}
     ${items.length>1?`<div class="sec">Save as a set</div><p class="muted">Adds these ${items.length} items to the library as one entry you can place again, such as a desk, chair and pedestal.</p><div class="fld"><label class="full">Set name<input id="set-name" placeholder="e.g. Workstation set 1400 with screen"></label></div><div class="row"><button class="btn sm" type="button" data-act="toset">Save set to library</button></div>`:''}
     <div class="sec">Align</div><div class="row"><button class="btn sm" type="button" data-act="al-l">Left</button><button class="btn sm" type="button" data-act="al-c">Centre</button><button class="btn sm" type="button" data-act="al-r">Right</button><button class="btn sm" type="button" data-act="al-t">Top</button><button class="btn sm" type="button" data-act="al-m">Middle</button><button class="btn sm" type="button" data-act="al-b">Bottom</button><button class="btn sm" type="button" data-act="al-dh">Space across</button><button class="btn sm" type="button" data-act="al-dv">Space down</button></div>${arrRow}`;
   }
@@ -1649,6 +2450,9 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
 }
 let editSession=false;
 $('#p-sel').addEventListener('focusin',e=>{if(e.target.matches('[data-f]'))editSession=false});
+/* no number field takes a value beyond the plan limit: the field goes back to what it showed and says why */
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='number'||t.value==='')return;const n=parseFloat(t.value);if(isFinite(n)&&Math.abs(n)<=LIM)return;if(!isFinite(n)&&!/e\d{3,}/i.test(t.value))return;e.stopImmediatePropagation();t.value=t.defaultValue;toast('That number is too large. The limit is 10,000,000')},true));
+$('#p-sel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-turn]')){e.preventDefault();const b=$('#p-sel [data-act=turn]');if(b)b.click()}});
 $('#p-sel').addEventListener('input',e=>{
   if(e.target.matches('[data-paintwheel]')){P.paintCol=e.target.value;savePrefs();updateHint();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;$$('#p-sel .psw').forEach(x=>x.classList.toggle('on',x.dataset.paintc&&x.dataset.paintc.toLowerCase()===e.target.value.toLowerCase()));return}
   if(e.target.matches('[data-trunkwheel]')){const l=selList().filter(o=>o.t==='trunk');if(!l.length)return;if(!editSession){pushPast(snapState());future=[];editSession=true}l.forEach(o=>o.col=e.target.value);markDirty();render();if(is3D)build3D();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;return}
@@ -1681,14 +2485,19 @@ $('#p-sel').addEventListener('input',e=>{
 $('#p-sel').addEventListener('change',e=>{
   if(e.target.matches('[data-arrf]')){const l=selList();if(l.length===1&&l[0].arr){const k=e.target.dataset.arrf;let v=num(e.target.value,NaN);if(!isFinite(v))return;if((k==='rows'||k==='cols')){v=Math.max(1,Math.min(200,v|0))}else if((k==='w'||k==='d')&&v<1)return;editArray(l[0],{[k]:v})}return}
   if(e.target.matches('[data-f]')){editSession=false;const a=document.activeElement;if(e.target.tagName==='SELECT')renderInspector()}});
-$('#p-sel').addEventListener('focusout',e=>{setTimeout(()=>{if(!$('#p-sel').contains(document.activeElement))renderInspector()},0)});
-$('#p-sel').addEventListener('click',e=>{const tc=e.target.closest('[data-trunkc]');if(tc){const l=selList().filter(o=>o.t==='trunk');if(l.length){checkpoint();l.forEach(o=>o.col=tc.dataset.trunkc);markDirty();render();if(is3D)build3D();renderInspector()}return}const pf=e.target.closest('[data-paintface]');if(pf){P.paintFace=pf.checked;savePrefs();updateHint();return}const ps=e.target.closest('[data-paintc]');if(ps){P.paintCol=ps.dataset.paintc;savePrefs();renderInspector();updateHint();return}if(e.target.matches('[data-paintface]')){P.paintFace=e.target.checked;savePrefs();updateHint();return}const sc=e.target.closest('[data-sec]');if(sc){const a=sc.dataset.sec;if(!S.section)return;if(a==='toggle'){checkpoint();S.section.on=!S.section.on}else if(a==='flip'){checkpoint();S.section.flip=!S.section.flip}else if(a==='del'){checkpoint();S.section=undefined;secSel=false}markDirty();if(is3D){sectionApply();sectionBar()}render();renderInspector();return}const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='winfill'){runWindowFill('sel',$('#p-sel .winf'));return}if(a==='addpt'){const o=selList()[0];if(o){const t=o.t==='room'&&o.link?byId(o.link):o;setTool('addpt');addPtFor=t.id;sel=new Set([t.id]);render();updateHint()}return}if(a==='unlink'){const o=selList()[0];if(o){checkpoint();delete o.link;o.pts=dropCollinear(o.pts.slice());markDirty();render();renderInspector();toast('The room no longer follows its wall')}return}
+/* leaving a field redraws the panel, but not when the user has just pressed something else in the panel: on browsers where a click does not move the focus (Safari, iPad) that redraw threw away the control being pressed, so a colour picked in the colour dialog was lost */
+let pselDown=0;$('#p-sel').addEventListener('pointerdown',()=>{pselDown=performance.now()},true);
+$('#p-sel').addEventListener('focusout',e=>{setTimeout(()=>{if(performance.now()-pselDown<700)return;if(!$('#p-sel').contains(document.activeElement))renderInspector()},0)});
+$('#p-sel').addEventListener('click',e=>{const zb=e.target.closest('[data-zone]');if(zb){applyZone(zb.dataset.zone);return}const tc=e.target.closest('[data-trunkc]');if(tc){const l=selList().filter(o=>o.t==='trunk');if(l.length){checkpoint();l.forEach(o=>o.col=tc.dataset.trunkc);markDirty();render();if(is3D)build3D();renderInspector()}return}const pf=e.target.closest('[data-paintface]');if(pf){P.paintFace=pf.checked;savePrefs();updateHint();return}const ps=e.target.closest('[data-paintc]');if(ps){P.paintCol=ps.dataset.paintc;savePrefs();renderInspector();updateHint();return}if(e.target.matches('[data-paintface]')){P.paintFace=e.target.checked;savePrefs();updateHint();return}const sc=e.target.closest('[data-sec]');if(sc){const a=sc.dataset.sec;if(!S.section)return;if(a==='toggle'){checkpoint();S.section.on=!S.section.on}else if(a==='flip'){checkpoint();S.section.flip=!S.section.flip}else if(a==='del'){checkpoint();S.section=undefined;secSel=false}markDirty();if(is3D){sectionApply();sectionBar()}render();renderInspector();return}const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='winfill'){runWindowFill('sel',$('#p-sel .winf'));return}if(a==='addpt'){const o=selList()[0];if(o){const t=o.t==='room'&&o.link?byId(o.link):o;setTool('addpt');addPtFor=t.id;sel=new Set([t.id]);render();updateHint()}return}if(a==='unlink'){const o=selList()[0];if(o){checkpoint();delete o.link;o.pts=dropCollinear(o.pts.slice());markDirty();render();renderInspector();toast('The room no longer follows its wall')}return}
+  if(a==='turn'){const f=$('#p-sel [data-turn]'),v=f?parseFloat(f.value):NaN;if(!isFinite(v)||!v||Math.abs(v)>360)return toast('Type an angle between -360 and 360. A minus sign turns anticlockwise');rotateSel(v);toast(`Turned ${Math.abs(v)}° ${v>0?'clockwise':'anticlockwise'}`);return}
   if(a==='ccw')rotateSel(-90);else if(a==='cw')rotateSel(90);else if(a==='dup')duplicateSel();else if(a==='copy')copySel();else if(a==='del')deleteSel();
   else if(a==='group')groupSel();else if(a==='ungroup')ungroupSel();
   else if(a.startsWith('al-'))alignSel(a.slice(3));
   else if(a==='toset')saveSet();
   else if(a==='dflip')applyDoorFlip(false);else if(a==='dswing')applyDoorFlip(true);
   else if(a==='array')arraySel(num($('#ar-r').value,1),num($('#ar-c').value,1),num($('#ar-gx').value,0),num($('#ar-gy').value,0),$('#ar-g').checked);
+  else if(a==='tpledit'){const o=selList()[0];if(o&&o.tpl)tplOpen(o.tpl.code,o)}
+  else if(a==='tplsave'){const o=selList()[0];if(o)tplSave(o,($('#rt-name')||{}).value,($('#rt-disc')||{}).value)}
   else if(a==='tolib'){const o=selList()[0];if(!o)return;checkpoint();const code=o.code&&o.code!=='CUSTOM'&&!LIB.some(l=>l.code===o.code&&(l.w!==o.w||l.d!==o.d))?o.code:('CUS-'+uid().slice(0,4).toUpperCase());
     const ex=LIB.findIndex(l=>l.code===code);const rec={code,name:o.label||o.name,cat:o.cat,shape:o.shape,w:o.w,d:o.d,h:o.h||750,a:o.a||0,seats:o.seats||0,cf:o.cf||0,cb:o.cb||0,nests:!!o.nests,rate:o.rate,pts:o.pts?clone(o.pts):null};
     if(o.shape==='poly')toast('Polygon outlines stay in this browser only. The CSV keeps the size as a rectangle.');
@@ -1755,7 +2564,7 @@ function saveSet(){
   const items=selList().filter(o=>o.t==='item');if(items.length<2)return toast('Select two or more furniture items');
   const miss=items.filter(o=>!LIB.some(l=>l.code===o.code&&l.shape!=='set'));
   if(miss.length)return toast(`Save ${miss[0].name} to the library first, then save the set`);
-  const b=unionBox(items),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+  checkpoint();const b=unionBox(items),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
   const name=(($('#set-name')||{}).value||'').trim()||('Set of '+items.length+' items');
   const cat=items.some(o=>o.cat==='Workstation')?'Workstation set':(items.some(o=>o.cat==='Meeting')?'Meeting set':'Custom set');
   const code='SET-'+uid().slice(0,4).toUpperCase();
@@ -1777,16 +2586,18 @@ function scheduleData(){
 }
 /* every floor of the building: levels, areas, seats and items, worked out from each floor's own contents */
 function buildingSchedule(){const b=S.bld;if(!b)return null;syncFloorOut(S);const st=levelStack(b),nm=levelNames(b),real=S.objs;const rows=[];
-  try{b.levels.forEach((l,i)=>{S.objs=bldObjs(l,real);const D=scheduleData();const gross=floorPlate().reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6;
-    rows.push({name:nm[l.id],ffl:st[i].ffl,ftf:st[i].ftf,gross,area:D.area,rooms:D.rooms.length,ws:D.ws,seats:D.seats,furn:D.furn,ceil:D.ceil,cost:D.cost,hasRate:D.hasRate,unique:l.unique,active:l===bldLevel(S)})})}finally{S.objs=real}
+  try{b.levels.forEach((l,i)=>{S.objs=bldObjs(l,real);const D=scheduleData();const fp=floorPlate(),gross=fp.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6,inner=plateInner(fp);
+    rows.push({name:nm[l.id],ffl:st[i].ffl,ftf:st[i].ftf,gross,inner,area:D.area,rooms:D.rooms.length,ws:D.ws,seats:D.seats,furn:D.furn,ceil:D.ceil,cost:D.cost,hasRate:D.hasRate,unique:l.unique,active:l===bldLevel(S)})})}finally{S.objs=real}
   rows.reverse();const T=k=>rows.reduce((a,r)=>a+(r[k]||0),0);const top=st[st.length-1];
-  return{rows,tot:{gross:T('gross'),area:T('area'),rooms:T('rooms'),ws:T('ws'),seats:T('seats'),furn:T('furn'),ceil:T('ceil'),cost:T('cost')},hasRate:rows.some(r=>r.hasRate),height:top.ffl+top.ftf+ +b.parapet,cores:(b.cores||[]).filter(isCore).length}}
+  return{rows,tot:{gross:T('gross'),inner:T('inner'),area:T('area'),rooms:T('rooms'),ws:T('ws'),seats:T('seats'),furn:T('furn'),ceil:T('ceil'),cost:T('cost')},hasRate:rows.some(r=>r.hasRate),height:top.ffl+top.ftf+ +b.parapet,cores:(b.cores||[]).filter(isCore).length}}
 function renderSchedule(){
+  {const a=document.activeElement;if(a&&$('#p-sch').contains(a)&&a.tagName==='INPUT'){updateCostOut();return}}
   const D=scheduleData();
   let h=`<div class="tot"><div><b>${D.ws}</b><span>WORKSTATIONS</span></div><div><b>${D.seats}</b><span>SEATS</span></div><div><b>${D.area.toFixed(1)}</b><span>ROOM AREA m²</span></div><div><b>${D.seats?(D.area/D.seats).toFixed(1):'–'}</b><span>m² PER SEAT</span></div></div>`;
   h+=`<div class="row" style="margin:0 0 10px"><button class="btn sm primary" type="button" id="sch-csv">Export CSV</button><button class="btn sm" type="button" id="sch-copy">Copy for Excel</button></div>`;
   const BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;
-  if(BS){const m=v=>(v/1000>=0?'+':'')+(v/1000).toFixed(2);h+=`<div class="sec">Building · ${BS.rows.length} floors · ${(BS.height/1000).toFixed(1)} m to parapet</div><table class="sch"><thead><tr><th>Floor</th><th style="text-align:right">FFL m</th><th style="text-align:right">Gross m²</th><th style="text-align:right">Rooms m²</th><th style="text-align:right">Seats</th><th style="text-align:right">Items</th></tr></thead><tbody>${BS.rows.map(r=>`<tr${r.active?' style="font-weight:600"':''}><td>${r.name}${r.unique?' <span class="muted" style="font-size:11px">unique</span>':''}</td><td class="n">${m(r.ffl)}</td><td class="n">${r.gross.toFixed(0)}</td><td class="n">${r.area.toFixed(0)}</td><td class="n">${r.seats||''}</td><td class="n">${r.furn+r.ceil||''}</td></tr>`).join('')}<tr style="font-weight:600"><td>Total</td><td></td><td class="n">${BS.tot.gross.toFixed(0)}</td><td class="n">${BS.tot.area.toFixed(0)}</td><td class="n">${BS.tot.seats}</td><td class="n">${BS.tot.furn+BS.tot.ceil}</td></tr></tbody></table><p class="muted">Gross = the floor outline including walls. The rest of this tab is the open floor.</p>`}
+  h+=costHTML(costCalc(BS));
+  if(BS){const m=v=>(v/1000>=0?'+':'')+(v/1000).toFixed(2);h+=`<div class="sec">Building · ${BS.rows.length} floor${BS.rows.length===1?'':'s'} · ${(BS.height/1000).toFixed(1)} m to parapet</div><table class="sch"><thead><tr><th>Floor</th><th style="text-align:right">FFL m</th><th style="text-align:right">Gross m²</th><th style="text-align:right">Rooms m²</th><th style="text-align:right">Seats</th><th style="text-align:right">Items</th></tr></thead><tbody>${BS.rows.map(r=>`<tr${r.active?' style="font-weight:600"':''}><td>${r.name}${r.unique?' <span class="muted" style="font-size:11px">unique</span>':''}</td><td class="n">${m(r.ffl)}</td><td class="n">${r.gross.toFixed(0)}</td><td class="n">${r.area.toFixed(0)}</td><td class="n">${r.seats||''}</td><td class="n">${r.furn+r.ceil||''}</td></tr>`).join('')}<tr style="font-weight:600"><td>Total</td><td></td><td class="n">${BS.tot.gross.toFixed(0)}</td><td class="n">${BS.tot.area.toFixed(0)}</td><td class="n">${BS.tot.seats}</td><td class="n">${BS.tot.furn+BS.tot.ceil}</td></tr></tbody></table><p class="muted">Gross = the floor outline including walls. The rest of this tab is the open floor.</p>`}
   const MR=S.objs.filter(o=>o.t==='room').map(o=>[o,migRoom(o)]).filter(x=>x[1]);
   if(MR.length){const no=MR.filter(x=>x[1].st==='over').length,nu=MR.filter(x=>x[1].st==='under').length;h+=`<div class="sec">MIG check · ${MR.length} rooms${no?` · <span style="color:#c0392b">${no} over</span>`:''}${nu?` · <span style="color:#b7791f">${nu} under</span>`:''}</div><table class="sch"><thead><tr><th>Room</th><th>Ranks</th><th style="text-align:right">Entitled m²</th><th style="text-align:right">Room m²</th><th style="text-align:right">+/−</th></tr></thead><tbody>${MR.map(([o,m])=>`<tr class="mig-row mig-${m.st}"><td>${esc(o.name)}</td><td>${esc(m.label)}</td><td class="n">${m.ent}</td><td class="n">${m.area.toFixed(1)}</td><td class="n">${m.st==='ok'?'✓':(m.diff>0?'+':'')+m.diff.toFixed(1)}</td></tr>`).join('')}</tbody></table>`}
   h+=`<div class="sec">Furniture${BS?' · this floor':''}</div>`;
@@ -1802,6 +2613,7 @@ function scheduleRows(){
   const BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;
   if(BS){rows.push(['Building'],['Floor','FFL mm','Floor to floor mm','Gross m2','Room area m2','Rooms','Workstations','Seats','Furniture','Ceiling items','Amount']);BS.rows.forEach(r=>rows.push([r.name,r.ffl,r.ftf,r.gross.toFixed(2),r.area.toFixed(2),r.rooms,r.ws,r.seats,r.furn,r.ceil,r.hasRate?r.cost:'']));
     rows.push(['Total','','',BS.tot.gross.toFixed(2),BS.tot.area.toFixed(2),BS.tot.rooms,BS.tot.ws,BS.tot.seats,BS.tot.furn,BS.tot.ceil,BS.hasRate?BS.tot.cost:''],[],[`Open floor: ${levelNames(S.bld)[bldLevel(S).id]}`])}
+  {const C=costCalc(BS);rows.push(['Cost estimate'],['Project type',C.label],['Rate S$ per m2 GFA',C.rate==null?'':C.rate],['GFA basis',C.basis==='int'?'Internal (inside face of external walls)':'External (outside face of external walls)'],['GFA m2',C.gfa.toFixed(2),C.override?'your figure':'measured'],['Estimated cost S$',C.total==null?'':Math.round(C.total)],[])}
   const MR=S.objs.filter(o=>o.t==='room').map(o=>[o,migRoom(o)]).filter(x=>x[1]);
   if(MR.length){rows.push(['MIG check'],['Room','Ranks','Entitled m2','Room m2','Difference m2','Result']);MR.forEach(([o,m])=>rows.push([o.name,m.label,m.ent,m.area.toFixed(2),m.diff.toFixed(2),{over:'Over',under:'Under',ok:'Within'}[m.st]]));rows.push([])}
   rows.push(['Items'],['Group','Code','Item','Category','Width mm','Depth mm','Qty','Seats','Unit rate','Amount']);
@@ -1814,6 +2626,33 @@ function scheduleRows(){
 }
 async function exportSchedule(){const r=await saveText((S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+' schedule.csv','﻿'+toCSV(scheduleRows()),'text/csv','.csv','CSV file');if(r)toast('Schedule exported')}
 $('#p-sch').addEventListener('click',e=>{if(e.target.closest('#sch-csv'))exportSchedule();if(e.target.closest('#sch-copy')){const t=scheduleRows().map(r=>r.join('\t')).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste into Excel.'),()=>toast('Copy was blocked here. Use Export CSV.'))}catch(err){toast('Copy was blocked here. Use Export CSV.')}}});
+
+
+/* ---- cost estimate: A&A or new build, a rate per m² of GFA, times the GFA (measured from the floor plates, or the user's own figure) ---- */
+function costCfg(){const c=S.cost&&typeof S.cost==='object'?S.cost:{},r=c.rate||{},n=v=>v===null||v===''||v===undefined||!isFinite(+v)||+v<0?null:+v;return{type:c.type==='nb'?'nb':'aa',basis:c.basis==='int'?'int':'ext',rate:{aa:n(r.aa),nb:n(r.nb)},gfa:n(c.gfa)>0?n(c.gfa):null}}
+/* internal GFA: each floor plate shrunk by the external wall thickness (outside face to inside face): A − perimeter × t + 4t² */
+function plateInner(fp){const t=Math.max(0,+P.wall||150);return fp.reduce((a,p)=>{let per=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];per+=Math.hypot(r[0]-q[0],r[1]-q[1])}return a+Math.max(0,Math.abs(polyArea(p))-per*t+4*t*t)},0)/1e6}
+const GFA_B={ext:'External',int:'Internal'};
+const COST_T={aa:'A&A',nb:'New build'};
+function gfaMeasured(BS,basis){if(BS)return{gfa:basis==='int'?BS.tot.inner:BS.tot.gross,floors:BS.rows.length};const fp=floorPlate();return{gfa:basis==='int'?plateInner(fp):fp.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6,floors:1}}
+function costCalc(BS){if(BS===undefined)BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;const c=costCfg(),m=gfaMeasured(BS,c.basis),gfa=c.gfa!=null?c.gfa:m.gfa,rate=c.rate[c.type];
+  return{type:c.type,basis:c.basis,label:COST_T[c.type],rate,gfa,measured:m.gfa,floors:m.floors,override:c.gfa!=null,total:rate!=null?rate*gfa:null}}
+const money=v=>'S$ '+Math.round(v).toLocaleString('en-SG');
+function costOut(C){return{total:C.total!=null?money(C.total):'Type a rate',sum:C.total!=null?`${money(C.rate)} × ${C.gfa.toLocaleString('en-SG',{maximumFractionDigits:1})} m² GFA`:`${C.gfa.toLocaleString('en-SG',{maximumFractionDigits:1})} m² GFA`,
+  note:`Measured ${C.basis==='int'?'internal':'external'} GFA ${C.measured.toLocaleString('en-SG',{maximumFractionDigits:0})} m²${C.floors>1?` over ${C.floors} floors`:''}, ${C.basis==='int'?'to the inside face of the external walls (perimeter walls left out)':'to the outside face of the external walls'}. ${C.override?'Using your GFA. Clear it to go back to the measured figure.':'Type a GFA to use your own figure.'}`}}
+function costHTML(C){const o=costOut(C);return`<div class="sec">Cost estimate</div><div class="cost" id="cost-box">
+  <div class="seg" role="group" aria-label="Project type">${Object.entries(COST_T).map(([k,n])=>`<button type="button" class="btn sm${C.type===k?' on':''}" data-cost-type="${k}" aria-pressed="${C.type===k}">${n.replace('&','&amp;')}</button>`).join('')}</div>
+  <div class="gfa-b"><span class="muted">GFA measured to</span><div class="seg" role="group" aria-label="GFA basis">${Object.entries(GFA_B).map(([k,n])=>`<button type="button" class="btn sm${C.basis===k?' on':''}" data-gfa-b="${k}" aria-pressed="${C.basis===k}" title="${k==='int'?'Inside face of the external walls: perimeter walls left out':'Outside face of the external walls: perimeter walls included'}">${n}</button>`).join('')}</div></div>
+  <div class="fld" style="margin-top:8px"><label>Rate, S$ per m² GFA<input type="number" id="cost-rate" min="0" step="50" inputmode="decimal" value="${C.rate!=null?C.rate:''}" placeholder="${C.label} rate"></label><label>GFA, m²<input type="number" id="cost-gfa" min="0" step="1" inputmode="decimal" value="${C.override?C.gfa:''}" placeholder="${C.measured.toFixed(0)} measured"></label></div>
+  <div class="cost-tot"><span id="cost-lbl">Estimated ${C.label} cost</span><b id="cost-total">${o.total}</b><span class="muted" id="cost-sum">${o.sum}</span></div>
+  <p class="muted" id="cost-note">${o.note}</p></div>`}
+function updateCostOut(){const C=costCalc(),o=costOut(C),g=id=>$('#'+id);if(!g('cost-total'))return;g('cost-total').textContent=o.total;g('cost-sum').textContent=o.sum;g('cost-note').textContent=o.note;g('cost-lbl').textContent=`Estimated ${C.label} cost`}
+function setCost(k,v){const c=costCfg();if(k==='type')c.type=v;else if(k==='basis')c.basis=v==='int'?'int':'ext';else if(k==='rate')c.rate[c.type]=v===''?null:Math.max(0,num(v,0));else if(k==='gfa')c.gfa=v===''||!(num(v,0)>0)?null:num(v,0);S.cost=c;markDirty()}
+let costPre=null;
+$('#p-sch').addEventListener('focusin',e=>{if(e.target.id==='cost-rate'||e.target.id==='cost-gfa')costPre=snapState()});
+$('#p-sch').addEventListener('input',e=>{const t=e.target;if(t.id==='cost-rate'){setCost('rate',t.value);updateCostOut()}else if(t.id==='cost-gfa'){setCost('gfa',t.value);updateCostOut()}});
+/* on leaving the box as well as on change: a number box fires no change event when what was typed is not a number, yet the value was already taken */['change','focusout'].forEach(evn=>$('#p-sch').addEventListener(evn,e=>{const t=e.target;if((t.id==='cost-rate'||t.id==='cost-gfa')&&costPre!=null){if(snapState()!==costPre){pushPast(costPre);future=[]}costPre=snapState()}}));
+$('#p-sch').addEventListener('click',e=>{const gb=e.target.closest('[data-gfa-b]');if(gb){if(costCfg().basis!==gb.dataset.gfaB){checkpoint();setCost('basis',gb.dataset.gfaB);renderSchedule()}return}const b=e.target.closest('[data-cost-type]');if(!b)return;if(costCfg().type===b.dataset.costType)return;checkpoint();setCost('type',b.dataset.costType);renderSchedule()});
 
 /* ================= underlay panel ================= */
 function renderUnderPanel(){
@@ -2166,7 +3005,7 @@ function segDist(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t
 function roomsFromWalls(walls,opt){
   opt=opt||{};const segsA=[];walls.forEach(o=>wallSegs(o).forEach(([a,b])=>segsA.push({a,b,th:o.th||100,o})));
   if(!segsA.length)return[];
-  const allP=[];segsA.forEach(s=>allP.push(s.a,s.b));const B=bboxPts(allP);
+  const allP=[];segsA.forEach(s=>{if(isFinite(s.a[0])&&isFinite(s.a[1])&&isFinite(s.b[0])&&isFinite(s.b[1]))allP.push(s.a,s.b)});if(!allP.length)return[];const B=bboxPts(allP);
   let c=50;const ar=(B.x1-B.x0+600)*(B.y1-B.y0+600);if(ar/(c*c)>4e6)c=Math.ceil(Math.sqrt(ar/4e6));
   const pad=3*c,gx0=B.x0-pad,gy0=B.y0-pad,GW=Math.ceil((B.x1-B.x0+2*pad)/c)+1,GH=Math.ceil((B.y1-B.y0+2*pad)/c)+1;
   const grid=new Uint8Array(GW*GH),hw=0.75*c,rad=th=>Math.max(th/2,hw);
@@ -2277,6 +3116,35 @@ function doorFromDetect(dd,ox,oy){
 }
 /* ink mask: darker than the local background. The background is read per block (bright percentile) so grey scan paper,
    unevenly lit photos and anti-aliased hairlines all read the same way; soft:true also takes light-grey fills */
+/* the strong grey levels of a picture made of flat fills, darkest first, the page colour left out. Empty for a line drawing or a scan, whose ink is a thin spread of greys, not a level */
+function flatLevels(lum,n){const h=new Float64Array(256);for(let i=0;i<n;i++)h[lum[i]]++;const sm=new Float64Array(256);for(let v=0;v<256;v++){let a=0;for(let d=-3;d<=3;d++){const k=v+d;if(k>=0&&k<256)a+=h[k]}sm[v]=a}
+  const peaks=[];for(let v=4;v<252;v++){let top=true;for(let d=-8;d<=8;d++){const k=v+d;if(k>=0&&k<256&&sm[k]>sm[v]){top=false;break}}if(top&&sm[v]/n>=0.012)peaks.push({v,share:sm[v]/n,tol:10})}
+  if(!peaks.length)return[];const page=peaks.filter(p=>p.share>=0.08).reduce((a,p)=>Math.max(a,p.v),0)||peaks[peaks.length-1].v;
+  return peaks.filter(p=>p.v<page-25).slice(0,5)}
+/* the wall mask of a flat-colour picture: everything at the wall's grey level, plus thin strokes a little lighter than it. A wall one or two pixels wide is blended with the floor beside it by the picture's smoothing, so it never reaches the wall colour; a wide area of that lighter grey is a floor tint and is left out */
+function flatMask(lum,W,H,L,thin){const n=W*H,m=new Uint8Array(n),lo=L-14,hi=L+10,hi2=L+48;for(let i=0;i<n;i++){const v=lum[i];if(v>=lo&&v<=hi)m[i]=1;else if(v<=hi2&&v>=lo-30)m[i]=2}
+  /* a blended pixel stays only where its stroke is thin across or down */
+  const run=new Uint16Array(n);for(let y=0;y<H;y++){let s=-1;for(let x=0;x<=W;x++){const on=x<W&&m[y*W+x];if(on&&s<0)s=x;if(!on&&s>=0){const len=Math.min(65535,x-s);for(let k=s;k<x;k++)run[y*W+k]=len;s=-1}}}
+  const out=new Uint8Array(n);for(let x=0;x<W;x++){let s=-1;for(let y=0;y<=H;y++){const on=y<H&&m[y*W+x];if(on&&s<0)s=y;if(!on&&s>=0){const len=y-s;for(let k=s;k<y;k++){const i=k*W+x;out[i]=m[i]===1||(m[i]===2&&(len<=thin||run[i]<=thin))?1:0}s=-1}}}
+  /* a wall drawn right at the picture's edge must not read as the picture's border */
+  for(let x=0;x<W;x++){out[x]=out[W+x]=out[(H-1)*W+x]=out[(H-2)*W+x]=0}for(let y=0;y<H;y++){out[y*W]=out[y*W+1]=out[y*W+W-1]=out[y*W+W-2]=0}
+  return out}
+/* an outside wall drawn in pieces with windows between them. Each thick wall is followed along its line: where the wall colour stops but the strip still carries drawn lines (a window's frame and glass), the wall carries on and a window is noted; where the strip is plain floor (a real opening) it stops */
+function flatBridge(plan,lum,mask,W,H,ps,L){const out=[],wins=plan.windows||(plan.windows=[]);const thick=plan.walls.filter(w=>w.t>=150),rest=plan.walls.filter(w=>w.t<150);const used=new Set();
+  const band=(w,pos)=>{/* what the strip across the wall holds at one position along it: 2 wall, 1 drawn lines, 0 plain */const c0=Math.max(0,Math.round((w.c-w.t/2)/ps)),c1=Math.round((w.c+w.t/2)/ps),p=Math.round(pos/ps);let ink=0,mn=255,mx=0,cnt=0;for(let c=c0;c<=c1;c++){const x=w.o==='h'?p:c,y=w.o==='h'?c:p;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;cnt++;if(mask[i])ink++;const v=lum[i];if(v<mn)mn=v;if(v>mx)mx=v}
+    if(!cnt)return 0;if(ink>=cnt*0.6)return 2;return mx-mn>=22||mn<=L+60?1:0};
+  /* only an outside wall is followed: one with nothing drawn in the wall colour between it and the edge of the picture on one side. Inside the building a break in a wall is a doorway, not a window */
+  const outer=w=>{const far=(w.o==='h'?H:W),c0=Math.round((w.c-w.t/2)/ps)-3,c1=Math.round((w.c+w.t/2)/ps)+3;return[-1,1].some(side=>{let clear=0;for(let k=1;k<=5;k++){const p=Math.round((w.a0+(w.a1-w.a0)*k/6)/ps);let hit=0;for(let c=side<0?c0:c1;c>=0&&c<far;c+=side){const x=w.o==='h'?p:c,y=w.o==='h'?c:p;if(x<0||y<0||x>=W||y>=H)break;if(mask[y*W+x])hit++}if(hit<=2)clear++}return clear>=4})};
+  thick.sort((a,b)=>(b.a1-b.a0)-(a.a1-a.a0)).forEach(w=>{if(used.has(w))return;used.add(w);const n={o:w.o,c:w.c,t:w.t,a0:w.a0,a1:w.a1};if(!outer(w)){out.push(n);return}const lim=(w.o==='h'?W:H)*ps,step=ps;
+    [1,-1].forEach(dir=>{let pos=dir>0?n.a1:n.a0,end=pos,plain=0,ws=null;while(pos>0&&pos<lim){pos+=dir*step;const k=band(n,pos);if(k===2){if(ws!=null){const a=Math.min(ws,pos),b=Math.max(ws,pos);if(b-a>=500&&b-a<=6500)wins.push({o:n.o,c:n.c,t:n.t,a0:a,a1:b});ws=null}end=pos;plain=0}else if(k===1){if(ws==null)ws=pos-dir*step;plain=0}else{plain+=step;if(plain>180)break}}
+      if(dir>0)n.a1=end;else n.a0=end});
+    /* pieces this wall now runs through are the same wall */
+    thick.forEach(v=>{if(used.has(v)||v.o!==n.o||Math.abs(v.c-n.c)>Math.max(v.t,n.t)/2)return;if(v.a0>=n.a0-200&&v.a1<=n.a1+200)used.add(v)});out.push(n)});
+  plan.walls=out.concat(rest);return plan}
+/* how much a trace looks like the walls of a building: long thin runs count, and a trace made of a few fat blocks does not */
+function planScore(p,ps){const W=(p.walls||[]).filter(w=>Math.abs(w.a1-w.a0)>=600);let s=0;
+  W.forEach((w,i)=>{const L=w.a1-w.a0;/* a wall with another lying along its side is part of a filled block (a dark floor, a core shown solid), not a wall */let stacked=0;for(let k=0;k<W.length;k++){if(k===i)continue;const v=W[k];if(v.o!==w.o)continue;const gap=Math.abs(v.c-w.c)-(v.t+w.t)/2;if(gap>60)continue;const ov=Math.min(w.a1,v.a1)-Math.max(w.a0,v.a0);if(ov>0)stacked=Math.max(stacked,ov)}
+    s+=(L-2*stacked)*Math.min(1,300/Math.max(60,w.t))});return s}
 function binarize(lum,W,H,ps,D,opt){
   const n=W*H,B=Math.max(24,Math.min(128,Math.round(6*(D.tmax||350)/ps))),BW=Math.ceil(W/B),BH=Math.ceil(H/B);const bg=new Float32Array(BW*BH),hist=new Uint32Array(256);
   for(let bj=0;bj<BH;bj++)for(let bi=0;bi<BW;bi++){hist.fill(0);let cnt=0;const x0=bi*B,y0=bj*B,x1=Math.min(W,x0+B),y1=Math.min(H,y0+B);
@@ -2332,6 +3200,10 @@ async function runDetect(box){
     const sa=skew*Math.PI/180,rc=[ox+Wd/2*ps,oy+Hd/2*ps];
     const back=p=>{if(!skew)return p;const dx=p[0]-rc[0],dy=p[1]-rc[1];return[rc[0]+Math.cos(sa)*dx-Math.sin(sa)*dy,rc[1]+Math.sin(sa)*dx+Math.cos(sa)*dy]};
     let plan=detectPlan(bin,Wd,Hd,ps,D),single=false,soft=false;
+    /* a rendered plan (flat colour fills: mid-grey walls on tinted floors) defeats a darker-than-the-background mask, because a dark floor tint reads as ink and a grey wall on a dark tint does not. For such a picture each strong grey level is tried as the wall colour and the trace that looks most like walls is kept */
+    let flat=null;{const lv=flatLevels(lum,n);/*@dev-only*/if(window.__osp)window.__osp.flat=[];/*@end-dev-only*/
+      if(lv.length){const base=planScore(plan,ps);let best=null;lv.forEach(L=>{const m=flatMask(lum,Wd,Hd,L.v,Math.max(2,Math.round(4*f)));const mm=skew?rotateBin(m,Wd,Hd,skew):m;const D2=Object.assign({},D,{tmax:Math.max(D.tmax||350,600),tmin:Math.min(D.tmin||75,50)});let p=detectPlan(mm,Wd,Hd,ps,D2);if(!skew&&p.walls.length>=4)p=flatBridge(p,lum,mm,Wd,Hd,ps,L.v);const sc=planScore(p,ps);/*@dev-only*/if(window.__osp)window.__osp.flat.push({level:L.v,share:+L.share.toFixed(3),walls:p.walls.length,score:Math.round(sc),base:Math.round(base)});/*@end-dev-only*/if(!best||sc>best.sc)best={p,sc,mm,L}});
+        if(best&&best.sc>1.25*base&&best.p.walls.length>=4){plan=best.p;bin=best.mm;flat=best.L.v}}}
     /* nothing much: try light-grey ink, then walls drawn as single lines (a sketch) */
     if(plan.walls.length<3){const b2=binarize(lum,Wd,Hd,ps,D,{soft:true});const p2=detectPlan(skew?rotateBin(b2,Wd,Hd,skew):b2,Wd,Hd,ps,D);if(p2.walls.length>=3){plan=p2;bin=skew?rotateBin(b2,Wd,Hd,skew):b2;soft=true}}
     if(plan.walls.length<8){const p2=detectPlan(bin,Wd,Hd,ps,Object.assign({},D,{_single:true}));if(p2.walls.length>=Math.max(3,2*plan.walls.length)){plan=p2;single=true}}
@@ -2371,19 +3243,13 @@ async function runDetect(box){
     /* skip walls you already drew yourself in the same place */
     const own=keepObjs.filter(o=>o.t==='wall'&&!o.site);
     walls=walls.filter(w=>{const[a,b]=w.pts;return!own.some(o=>wallSegs(o).some(([p,q])=>{if(segDist(a[0],a[1],p,q)>Math.max(o.th,w.th)/2||segDist(b[0],b[1],p,q)>Math.max(o.th,w.th)/2)return false;return true}))});
+    /* a drawing that has been turned with the plan is traced square, then the result is turned to lie on it */if(u.rot){const ucx=u.x+u.w*u.mpp/2,ucy=u.y+u.h*u.mpp/2;[rooms,walls,cols,doors,wins].forEach(a=>a.forEach(o=>turnObj(o,ucx,ucy,u.rot)))}
     checkpoint();S.objs=keepObjs.concat(rooms,walls,cols,doors,wins);sel.clear();clashDirty=true;
     if(LY('under')&&S.underlay.op>0.45){S.underlay.op=0.35;updateUnderImg()}
     render();renderInspector();renderUnderPanel();
-    const notes=[];if(skew)notes.push(`drawing straightened by ${Math.abs(skew).toFixed(1)}°`);if(single)notes.push('walls read as single lines');if(soft)notes.push('light ink');
+    const notes=[];if(skew)notes.push(`drawing straightened by ${Math.abs(skew).toFixed(1)}°`);if(single)notes.push('walls read as single lines');if(flat!=null)notes.push('read as a colour plan: walls taken by their grey, outside walls followed through their windows; doors drawn as pale swings are not found');if(soft)notes.push('light ink');
     toast(`Traced ${walls.length} walls, ${cols.length} columns, ${doors.length} doors, ${wins.length} windows${D.rooms?` and ${rooms.length} rooms`:''}${replaced?' (replacing the earlier trace here)':''}${notes.length?' · '+notes.join(', '):''}. Check them against the drawing. Undo removes them.`);
   }catch(e){console.error(e);toast('Detection failed: '+(e.message||e))}
-}
-function makeRoomsFromWalls(){
-  const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));if(!walls.length)return toast('Draw or detect some walls first');
-  let n=S.objs.filter(o=>o.t==='room').length;
-  const rooms=roomsFromWalls(walls,{gap:P.det.gap,keep:S.objs}).map(pts=>({id:uid(),t:'room',name:'Room '+(++n),pts,nowall:true,gid:null}));
-  if(!rooms.length)return toast('No new enclosed spaces found between the walls');
-  addObjs(rooms,false);toast(`Made ${rooms.length} ${rooms.length===1?'room':'rooms'} from the walls`);
 }
 
 /* ================= save / open ================= */
@@ -2407,16 +3273,19 @@ async function openPlan(){
   if(window.showOpenFilePicker){try{const[h]=await window.showOpenFilePicker({types:[{description:'Plan file',accept:{'application/json':['.json']}}]});const f=await h.getFile();openPlanText(await f.text(),h,f.name);return}catch(e){if(e&&e.name==='AbortError')return}}
   $('#f-plan').click();
 }
-$('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)openPlanText(await f.text(),null,f.name)});
+$('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f){try{openPlanText(await f.text(),null,f.name)}catch(x){toast('Could not read that file: '+(x&&x.message||x))}}});
 function openPlanText(text,handle,name){
-  try{let o;try{o=JSON.parse(text)}catch(e){throw new Error('The file is not valid JSON. It may be damaged or not a plan file.')}
+  try{let o;try{o=JSON.parse(text)}catch(e){/* say what it is, not what it fails to parse as (audit X11: a .dwg or a PDF opened as a plan said "not valid JSON") */throw new Error(/\.(pdf|png|jpe?g|gif|webp|bmp|tiff?|dwg|dxf|skp|ifc|rvt)$/i.test(name||'')?'It is a drawing, not a StoreyBook plan. To trace over it, use ⋮ › Load floor plan (PDF, PNG or JPEG).':'It is not a StoreyBook plan file (.json), or it is damaged.')}
+    if(tooDeep(o,60))throw new Error('It is nested far deeper than any plan and looks damaged.');
+    if(o&&o.campus&&Array.isArray(o.plans)){CAMP.adding=false;campusOpenText(o,name||'the campus file');campusUI();return}
     const m=migratePlan(o);
-    if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
+    leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
     pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();
-    dirty=!handle;AS.fileNote=handle?'':'opened from '+name;setStatus();
+    dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */autosave();setStatus();
     if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?`Saved with an older version (plan format ${m.fileV}) and upgraded. Save to keep the upgrade.`:'');else toast('Opened '+name);
-  }catch(e){toast('Could not open that file: '+e.message)}
+    if(CAMP.adding){CAMP.adding=false;if(!o.site)campusPlaceNew();setTimeout(campusUI,0)}
+  }catch(e){CAMP.adding=false;toast('Could not open that file: '+e.message)}
 }
 
 /* ================= version control: snapshots and whole-building compare ================= */
@@ -2435,7 +3304,7 @@ function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!con
   /* in place: same tab, same plan id, one undo step back to what was there */
   let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return}
   const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
-  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null}));
+  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,roof:false}));
   sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+' · Undo brings the previous layout back')}
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
 function floorObjsOf(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
@@ -2450,7 +3319,9 @@ function flattenPlan(p){const out=new Map();const add=(o,w)=>{if(o&&o.id!=null&&
 const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt'];
 function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';for(const k of GEOK)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return'moved';return'changed'}
 function objLabel(o){return o.name||o.code||(o.t==='wall'?(o.site==='road'?'Road':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?'Trunking':o.t||'Object')}
-function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;ensureBld(S);syncFloorOut(S);
+function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;cmpWith(s.data,s.name,s.id);toast('Comparing with: '+s.name)}
+/* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
+function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
   const cur=flattenPlan(S),old=flattenPlan(s.data);
   const added=[],removed=[],modified=[];
   cur.forEach((v,k)=>{if(!old.has(k))added.push({o:v.o,where:v.where});else{const st=objStatus(v.o,old.get(k).o);if(st!=='same')modified.push({o:v.o,where:v.where,st})}});
@@ -2458,9 +3329,32 @@ function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;ensureB
   const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
   curA.forEach(o=>{if(!oldMap.has(o.id))map.set(o.id,'add');else map.set(o.id,objStatus(o,oldMap.get(o.id))==='same'?'same':'mod')});
   const curIds=new Set(curA.map(o=>o.id));
-  cmp={snapId:id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.'};
-  render();renderSnaps();toast('Comparing with: '+s.name)}
+  cmp={snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.'};
+  render();renderSnaps()}
 function cmpClear(){if(!cmp)return;cmp=null;render();renderSnaps()}
+/* ---- revisions and revision clouds: issue a revision (a named snapshot with a number), then compare against it and the changes since are clouded and tagged with the next number ---- */
+function revs(){if(!Array.isArray(S.revs))S.revs=[];return S.revs}
+function revIssue(desc){const list=revs();const no=list.reduce((m,r)=>Math.max(m,r.no),0)+1;const sn=snapTake(`Rev ${no}${desc?' · '+desc:''}`,true);list.push({no,date:new Date().toISOString(),desc:desc||'',snapId:sn.id});dirty=true;markDirty();setStatus();toast(`Issued revision ${no}${desc?': '+desc:''}`);return no}
+function cmpRevNo(){const r=cmp&&revs().find(x=>x.snapId===cmp.snapId);return (r?r.no:revs().reduce((m,x)=>Math.max(m,x.no),0))+1}
+function cloudBoxes(){if(!cmp)return[];const pad=500,bx=[];const add=o=>{const pts=[];cmpOutline(o).forEach(sg=>pts.push(...sg.pts));if(!pts.length)return;const b=bboxPts(pts);bx.push({x0:b.x0-pad,y0:b.y0-pad,x1:b.x1+pad,y1:b.y1+pad})};
+  cmp.removed.forEach(add);S.objs.forEach(o=>{const st=cmp.map.get(o.id);if(st&&st!=='same')add(o)});
+  for(let again=true;again;){again=false;outer:for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++){const a=bx[i],b=bx[j];if(a.x0<=b.x1+pad&&b.x0<=a.x1+pad&&a.y0<=b.y1+pad&&b.y0<=a.y1+pad){bx[i]={x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)};bx.splice(j,1);again=true;break outer}}}
+  return bx}
+/* a scalloped outline round a box, arcs bulging outwards, with a revision triangle on its top-right corner */
+function cloudPath(b){const w=b.x1-b.x0,h=b.y1-b.y0,L=Math.max(fs(11),Math.min(1100,(w+h)/18)),side=(a,c)=>{const n=Math.max(2,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/L));const o=[];for(let i=1;i<=n;i++)o.push([a[0]+(c[0]-a[0])*i/n,a[1]+(c[1]-a[1])*i/n]);return o};
+  const C=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]];let pts=[];for(let i=0;i<4;i++)pts=pts.concat(side(C[i],C[(i+1)%4]));const r=L*0.53;
+  return 'M'+b.x0+' '+b.y0+pts.map(p=>`A${r} ${r} 0 0 1 ${p[0]} ${p[1]}`).join('')+'Z'}
+function cloudSVG(){if(!cmp||!P.clouds)return'';const no=cmpRevNo(),T=fs(13);let s='<g class="rev-clouds" style="pointer-events:none">';
+  cloudBoxes().forEach(b=>{s+=`<path class="rev-cloud" d="${cloudPath(b)}" fill="none" stroke="#d1453b" stroke-width="${fs(2.2)}" stroke-linejoin="round"/>`;const x=b.x1,y=b.y0;
+    s+=`<path d="M${x} ${y-T*1.6}L${x+T*0.95} ${y}L${x-T*0.95} ${y}Z" fill="#fff" stroke="#d1453b" stroke-width="${fs(1.8)}" stroke-linejoin="round"/><text x="${x}" y="${y-T*0.32}" font-size="${T*0.82}" font-weight="700" text-anchor="middle" fill="#d1453b">${no}</text>`});
+  return s+'</g>'}
+/* the revision table drawn on exports: issued revisions, then the one these clouds belong to */
+function revTableSVG(x,y,u){const rows=revs().slice().sort((a,b)=>a.no-b.no).map(r=>[r.no,dstr(r.date),r.desc||'']);const no=cmpRevNo();rows.push([no,dstr(new Date().toISOString()),`Changes since ${cmp?cmp.name:'last issue'} (clouded)`]);
+  const rh=u*1.5,W=u*28;let s=`<g font-family="Inter,Arial,sans-serif" font-size="${u*0.8}"><rect x="${x}" y="${y}" width="${W}" height="${rh*(rows.length+1)}" fill="#fff" stroke="#1d2a38" stroke-width="${u*0.06}"/><text x="${x+u*0.5}" y="${y+rh*0.68}" font-weight="700" fill="#1d2a38">REVISIONS</text>`;
+  rows.forEach((r,i)=>{const yy=y+rh*(i+1);s+=`<line x1="${x}" y1="${yy}" x2="${x+W}" y2="${yy}" stroke="#1d2a38" stroke-width="${u*0.04}"/><text x="${x+u*1.2}" y="${yy+rh*0.68}" text-anchor="middle" font-weight="700" fill="#d1453b">△${r[0]}</text><text x="${x+u*2.4}" y="${yy+rh*0.68}" fill="#1d2a38">${esc(r[1])}</text><text x="${x+u*8.4}" y="${yy+rh*0.68}" fill="#1d2a38">${esc(String(r[2]).slice(0,60))}</text>`});
+  return s+'</g>'}
+function setClouds(on){P.clouds=!!on;savePrefs();render();renderSnaps()}
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#cmp-cl'))setClouds(!P.clouds)});
 function cmpOutline(o){if(o.pts&&o.pts.length>=2)return[{pts:o.pts,closed:o.t==='room'||o.closed}];
   if(o.t==='dim'&&o.a&&o.b)return[{pts:[o.a,o.b],closed:false}];
   if(o.t!=='text'){try{const bl=bodyLocal(o);if(bl&&bl.length)return bl.map(p=>({pts:toW(o,p),closed:true}))}catch(e){}}
@@ -2469,25 +3363,27 @@ function cmpSVG(){if(!cmp)return'';const col={add:'#2e9e5b',mod:'#e0a008',same:'
   const path=(o,c,dash,fill)=>{cmpOutline(o).forEach(seg=>{if(!seg.pts||seg.pts.length<2)return;const d='M'+seg.pts.map(p=>p[0]+' '+p[1]).join('L')+(seg.closed?'Z':'');s+=`<path d="${d}" fill="${fill?c:'none'}" fill-opacity="${fill?0.1:0}" stroke="${c}" stroke-width="${sw}"${dash?` stroke-dasharray="${fs(9)} ${fs(6)}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`})};
   cmp.removed.forEach(o=>path(o,col.rem,true,true));
   S.objs.forEach(o=>{const st=cmp.map.get(o.id);if(!st||st==='same')return;path(o,col[st],st==='mod',false)});
-  return s}
+  return s+cloudSVG()}
 function cmpDetail(){if(!cmp)return'';const row=(title,arr,cls)=>{if(!arr.length)return'';const li=arr.slice(0,14).map(x=>`<li>${esc(objLabel(x.o))}${x.where?` <span class="muted">· ${esc(x.where)}</span>`:''}${x.st==='moved'?' — moved/resized':x.st==='changed'?' — edited':''}</li>`).join('');const more=arr.length>14?`<li class="muted">…and ${arr.length-14} more</li>`:'';return `<div class="cmp-grp ${cls}"><div class="cmp-h">${title} (${arr.length})</div><ul>${li}${more}</ul></div>`};
   return `<div class="cmp-detail">${row('Added',cmp.list.added,'g-add')}${row('Changed',cmp.list.modified,'g-mod')}${row('Removed',cmp.list.removed,'g-rem')}</div>`}
 function renderSnaps(){const body=$('#snap-body');if(!body||$('#snap-modal').hidden)return;const list=snaps();
-  let h=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><button class="btn sm primary" id="snap-take">Take snapshot now</button><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="snap-onsave" ${P.snapOnSave?'checked':''} style="width:auto"> Snapshot on every save</label></div>`;
-  if(cmp)h+=`<div class="snap-cmp"><b>Comparing with "${esc(cmp.name)}"</b> <button class="btn sm ghost" id="snap-exit">Exit compare</button><div class="cmp-sum"><span class="cmp-add">${cmp.counts.added} added</span> · <span class="cmp-mod">${cmp.counts.modified} changed</span> · <span class="cmp-rem">${cmp.counts.removed} removed</span> across the building</div>${cmp.note?`<div class="muted" style="font-size:12px">${esc(cmp.note)}</div>`:''}${cmpDetail()}</div>`;
+  let h=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="row" style="gap:6px;margin:0"><button class="btn sm primary" id="snap-take">Take snapshot now</button><button class="btn sm" id="rev-issue" title="Save a numbered revision (a snapshot) to compare and cloud against later">Issue revision</button></span><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="snap-onsave" ${P.snapOnSave?'checked':''} style="width:auto"> Snapshot on every save</label></div>`;
+  if(cmp)h+=`<div class="snap-cmp"><b>Comparing with "${esc(cmp.name)}"</b> <button class="btn sm ghost" id="snap-exit">Exit compare</button><label class="rev-cl"><input type="checkbox" id="snap-clouds"${P.clouds?' checked':''}> Revision clouds round the changes, tagged △${cmpRevNo()}</label><div class="cmp-sum"><span class="cmp-add">${cmp.counts.added} added</span> · <span class="cmp-mod">${cmp.counts.modified} changed</span> · <span class="cmp-rem">${cmp.counts.removed} removed</span> across the building</div>${cmp.note?`<div class="muted" style="font-size:12px">${esc(cmp.note)}</div>`:''}${cmpDetail()}</div>`;
+  if(revs().length)h+=`<div class="sec">Revisions</div><table class="sch revs"><tbody>${revs().slice().sort((a,b)=>b.no-a.no).map(r=>`<tr><td style="color:#d1453b;font-weight:700">△${r.no}</td><td>${dstr(r.date)}</td><td>${esc(r.desc||'')}</td><td style="text-align:right">${snaps().some(x=>x.id===r.snapId)?`<button class="btn sm" data-snap-cmp="${r.snapId}">Compare</button>`:'<span class="muted">snapshot deleted</span>'}</td></tr>`).join('')}</tbody></table><div class="sec">Snapshots</div>`;
   if(!list.length)h+=`<p class="muted" style="margin:12px 0">No snapshots yet. Take one to capture the building now, then compare after making changes.</p>`;
   else h+='<div class="snap-list">'+list.slice().reverse().map(s=>`<div class="snap-row"><div class="snap-meta"><b>${esc(s.name)}</b><span class="muted">${new Date(s.time).toLocaleString()}${s.kb?' · '+(s.kb>=1024?(s.kb/1024).toFixed(1)+' MB':s.kb+' KB'):''}</span></div><div class="snap-acts"><button class="btn sm ${cmp&&cmp.snapId===s.id?'primary':''}" data-snap-cmp="${s.id}">${cmp&&cmp.snapId===s.id?'Comparing':'Compare'}</button><button class="btn sm ghost" data-snap-rest="${s.id}">Restore</button><button class="btn sm ghost" data-snap-del="${s.id}" aria-label="Delete snapshot">✕</button></div></div>`).join('')+'</div>';
   body.innerHTML=h}
 $('#m-snaps')&&$('#m-snaps').addEventListener('click',()=>{closePops();$('#snap-modal').hidden=false;renderSnaps()});
 $('#snap-close')&&$('#snap-close').addEventListener('click',()=>{$('#snap-modal').hidden=true});
 $('#snap-modal')&&$('#snap-modal').addEventListener('click',e=>{if(e.target===$('#snap-modal'))$('#snap-modal').hidden=true});
-$('#snap-body')&&$('#snap-body').addEventListener('click',e=>{const t=e.target.closest('[data-snap-cmp],[data-snap-rest],[data-snap-del],#snap-take,#snap-exit');if(!t)return;
+$('#snap-body')&&$('#snap-body').addEventListener('click',e=>{const t=e.target.closest('[data-snap-cmp],[data-snap-rest],[data-snap-del],#snap-take,#snap-exit,#rev-issue');if(!t)return;
   if(t.id==='snap-take'){const nm=prompt('Name this snapshot:','Snapshot '+new Date().toLocaleString());if(nm===null)return;snapTake(nm);renderSnaps();return}
   if(t.id==='snap-exit'){cmpClear();return}
+  if(t.id==='rev-issue'){const d=prompt(`Issue revision ${revs().reduce((m,r)=>Math.max(m,r.no),0)+1}. What is it for? (e.g. PDR issue, CDR comments incorporated)`,'');if(d===null)return;revIssue(d.trim());renderSnaps();return}
   if(t.dataset.snapCmp){snapCompare(t.dataset.snapCmp);return}
   if(t.dataset.snapRest){snapRestore(t.dataset.snapRest);return}
-  if(t.dataset.snapDel){if(confirm('Delete this snapshot?'))snapDelete(t.dataset.snapDel);return}});
-$('#snap-body')&&$('#snap-body').addEventListener('change',e=>{if(e.target.id==='snap-onsave'){P.snapOnSave=e.target.checked;savePrefs();toast(P.snapOnSave?'A snapshot will be taken on each save':'Snapshot on save turned off')}});
+  if(t.dataset.snapDel){const sn=snaps().find(s=>s.id===t.dataset.snapDel);if(confirm('Delete the snapshot "'+(sn&&sn.name||'')+'"? This cannot be undone.'))snapDelete(t.dataset.snapDel);return}});
+$('#snap-body')&&$('#snap-body').addEventListener('change',e=>{if(e.target.id==='snap-clouds'){setClouds(e.target.checked);return}if(e.target.id==='snap-onsave'){P.snapOnSave=e.target.checked;savePrefs();toast(P.snapOnSave?'A snapshot will be taken on each save':'Snapshot on save turned off')}});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='cmp-x')cmpClear()});
 
 /* ================= PNG export ================= */
@@ -2526,20 +3422,20 @@ function exportDXF(){syncFloorOut(S);
 async function exportPNG(){
   const pts=[];S.objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});if(!pts.length)return toast('Draw something first');
   const b=bboxPts(pts),m=1000,x0=b.x0-m,y0=b.y0-m,w=b.x1-b.x0+2*m,h=b.y1-b.y0+2*m;const sc=Math.min(0.12,8000/Math.max(w,h));
-  const keep={x:V.x,y:V.y,k:V.k};V.k=sc;V.x=x0;V.y=y0;const ss=new Set(sel);sel.clear();draw();
+  const keep={x:V.x,y:V.y,k:V.k};V.k=sc;V.x=x0;V.y=y0;const ss=new Set(sel);sel.clear();DRAW_ALL=true;try{draw()}finally{DRAW_ALL=false}
   const cs=getComputedStyle(document.documentElement);const vars=['--paper','--ink','--muted','--grid','--grid-major','--wall','--room','--room-sel','--clear','--clash','--accent','--panel','--f-ui','--f-mono'].concat(Object.values(CATS).map(c=>'--c-'+c));
   const css=':root{'+vars.map(v=>v+':'+cs.getPropertyValue(v)).join(';')+'}'+$('#plan-style').textContent+(P.fill==='outline'?'.it .b{fill:none!important}':'');
-  const parts=['L-under','L-rooms','L-zones','L-items','L-anno'].map(id=>{const g=$('#'+id).cloneNode(true);return g.outerHTML}).join('');
+  const parts=['L-under','L-rooms','L-zones','L-items','L-egress','L-anno'].concat(cmp&&P.clouds?['L-cmp']:[]).map(id=>{const g=$('#'+id).cloneNode(true);return g.outerHTML}).join('')+(cmp&&P.clouds?revTableSVG(x0+m*0.4,y0+h-m*0.4-Math.max(260,Math.min(w,h)*0.018)*1.5*(revs().length+2),Math.max(260,Math.min(w,h)*0.018)):'');
   const nr=Math.max(350,Math.min(w,h)*0.03);const north=northSVG(x0+w-m*0.5-nr*0.2,y0+m*0.5+nr*0.2,nr,num(S.north,0));
   const out=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w*sc)}" height="${Math.round(h*sc)}"><style>${css}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${cs.getPropertyValue('--paper')}"/>${parts}${north}</svg>`;
   V.x=keep.x;V.y=keep.y;V.k=keep.k;sel=ss;applyView();draw();
   try{const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out));const cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);cv.getContext('2d').drawImage(img,0,0);
-    cv.toBlob(bl=>{if(!bl)return toast('PNG export failed');download((S.name||'plan')+'.png',bl);toast('PNG exported')},'image/png')}catch(e){toast('PNG export failed: '+e.message)}
+    cv.toBlob(bl=>{if(!bl)return toast('PNG export failed');download((S.name||'plan')+'.png',bl);/* the tutorial's Export step waits for this */if(typeof TUT!=='undefined'&&TUT.on)TUT.f.png=1;toast('PNG exported')},'image/png')}catch(e){toast('PNG export failed: '+e.message)}
 }
 
 /* ================= menus & settings ================= */
 function closePops(except){if(except!=='#pop-layers'&&$('#t-layers'))$('#t-layers').classList.remove('on');['#pop-set','#pop-more','#pop-shape','#pop-layers','#pop-floor','#pop-stl','#pop-save','#ctxmenu'].forEach(s=>{if(s!==except)$(s).hidden=true})}
-function togglePop(s,anchor){const p=$(s);const open=p.hidden;closePops(s);p.hidden=!open;if(open&&anchor){const r=anchor.getBoundingClientRect(),m=$('#main').getBoundingClientRect();if(s==='#pop-shape'){p.style.left=Math.max(8,r.left-m.left-60)+'px';p.style.bottom=(m.bottom-r.top+8)+'px';p.style.top='auto'}}}
+function togglePop(s,anchor){const p=$(s);const open=p.hidden;closePops(s);/* the AI panel sits above every menu, so a menu opened while it shows would open underneath it (found on an iPad, 26 Nov 2026): the panel closes; its conversation is kept */if(open){const ai=$('#ai-panel');if(ai&&!ai.hidden)aiClose()}p.hidden=!open;if(open&&anchor){const r=anchor.getBoundingClientRect(),m=$('#main').getBoundingClientRect();if(s==='#pop-shape'){p.style.left=Math.max(8,r.left-m.left-60)+'px';p.style.bottom=(m.bottom-r.top+8)+'px';p.style.top='auto'}}}
 $('#b-set').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-set');renderSetColors()});
 $('#b-more').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-more')});
 $('#t-shape').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-shape',e.currentTarget)});
@@ -2560,18 +3456,28 @@ $('#s-mig').checked=migCfg().on;$('#s-mig').addEventListener('change',e=>{P.mig=
 bindSet('#s-grid','grid',Number);bindSet('#s-snap','snap');bindSet('#s-snapsz','snapSize',Number);bindSet('#s-osnap','osnap');bindSet('#s-ortho','ortho');bindSet('#s-dims','dims');bindSet('#s-clash','clash');bindSet('#s-wall','wall',Number);bindSet('#s-theme','theme');bindSet('#s-fill','fill');bindSet('#s-lbl','lbl');bindSet('#s-inv','inv');
 function applyTheme(){if(P.theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=P.theme;updateUnderImg()}
 $('#z-in').addEventListener('click',()=>zoomAt(1.25,W/2,H/2));$('#z-out').addEventListener('click',()=>zoomAt(0.8,W/2,H/2));$('#z-fit').addEventListener('click',fit);
-$('#m-new').addEventListener('click',()=>{closePops();newTab(blankPlan());toast('New blank plan opened in its own tab')});
+$('#m-new').addEventListener('click',()=>{closePops();newTab(blankPlan(),true);toast('New blank plan opened in its own tab')});
 /*@dev-only*/$('#m-sample')&&$('#m-sample').addEventListener('click',()=>{closePops();newTab(blankPlan());loadSample();curTab.S=S;renderTabs();toast('Sample office floor opened in a new tab')});/*@end-dev-only*/
 $('#m-open').addEventListener('click',()=>{closePops();openPlan()});
 $('#m-under').addEventListener('click',()=>{closePops();$('#f-under').click()});
-$('#m-ver').innerHTML=`StoreyBook ${APP_VERSION} · plan format ${PLAN_V} · library ${LIB_V}<br>Your plans stay in this browser; nothing is uploaded.<br>© Jeff Ying. Free to use; not for redistribution. Not for statutory submission.`;
-$('#m-rooms').addEventListener('click',()=>{closePops();makeRoomsFromWalls()});
+$('#m-undp').addEventListener('click',()=>{closePops();showTab('und',true)});
+/* the Design axes menu item and dialog are made here, not in the page, to keep the page inside its size budget */
+(()=>{const mi=document.createElement('button');mi.className='mi';mi.type='button';mi.id='m-axes';mi.innerHTML='<svg class="ic" viewBox="0 0 24 24"><path d="M4 20V5M4 20h15"/><path d="M8 16l9-9M17 7v4M17 7h-4"/></svg>Design axes: turn the plan…';$('#m-undp').after(mi);
+  const d=document.createElement('div');d.className='keys-modal';d.id='axes-modal';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-label','Design axes');d.setAttribute('data-keep','');
+  d.innerHTML='<div class="keys-card" style="height:auto;max-width:460px"><div class="keys-head"><h3>Design axes</h3><span style="flex:1"></span><button class="btn icon ghost sm" type="button" id="axes-x" aria-label="Close">✕</button></div><div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px"><p class="muted" style="margin:0">Turn the whole plan so a building that sits at an angle is drawn square to the screen. Every floor, the roof and the drawing underneath turn together. North and the campus position turn with it, so nothing moves on site.</p><p id="axes-now" style="margin:0;font-weight:600"></p><button class="btn" type="button" id="axes-pick">Pick a wall to make level</button><div class="row" style="align-items:flex-end"><label class="f" style="flex:1">Or turn by (°), minus for anticlockwise<input type="text" inputmode="decimal" id="axes-deg" autocomplete="off"></label><button class="btn" type="button" id="axes-go">Turn</button></div><button class="btn ghost" type="button" id="axes-reset">Back to how it was first drawn</button></div></div>';
+  document.body.appendChild(d)})();
+$('#m-axes').addEventListener('click',()=>{closePops();axesOpen()});
+$('#axes-modal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='axes-x')$('#axes-modal').hidden=true;else if(t.id==='axes-pick')axesPickStart();else if(t.id==='axes-go'){const v=parseFloat($('#axes-deg').value);if(!isFinite(v)||!v)return toast('Type an angle in degrees. A minus sign turns anticlockwise');if(Math.abs(v)>360)return toast('An angle between -360 and 360');turnPlan(v);$('#axes-deg').value=''}else if(t.id==='axes-reset'){const ax=num(S.axes,0);if(ax)turnPlan(-ax)}});
+$('#axes-deg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#axes-go').click()}});
+$('#m-ver').innerHTML=`StoreyBook ${APP_VERSION}${APP_FORK?' ('+APP_FORK+')':''}${APP_TEST?' · '+APP_TEST:''} · plan format ${PLAN_V} · library ${LIB_V}<br>Your plans stay in this browser; nothing is uploaded.<br>© Jeff Ying. Free to use; not for redistribution. Not for statutory submission.`;
 $('#m-save').addEventListener('click',()=>{closePops();savePlan(false)});
 $('#m-saveas').addEventListener('click',()=>{closePops();savePlan(true)});
 $('#m-sch').addEventListener('click',()=>{closePops();exportSchedule()});
 $('#m-png').addEventListener('click',()=>{closePops();exportPNG()});
 $('#m-fire')&&$('#m-fire').addEventListener('click',()=>{closePops();showTab('fire',true);egressRun()});
-$('#m-dxf')&&$('#m-dxf').addEventListener('click',()=>{closePops();const nm=((S.name||'plan')+' '+(S.bld?levelNames(S.bld)[bldLevel(S).id]:'')).trim().replace(/[\\/:*?"<>|]+/g,'-');saveText(nm+'.dxf',exportDXF(),'application/dxf','.dxf','AutoCAD DXF');toast('DXF exported (current floor, mm) — opens in AutoCAD, import into Revit as a reference')});
+/* nothing drawn: say so, as the PNG export does, instead of reporting an empty file as exported (audit X13) */
+const planEmpty=all=>{if(!all)return !S.objs.length&&!roofMode;try{if(S.objs.length)return false;const b=S.bld;return !(b&&((b.roofFit||[]).length||(b.typical||[]).length||b.levels.some(l=>(l.base||[]).length)))}catch(e){return false}};
+$('#m-dxf')&&$('#m-dxf').addEventListener('click',()=>{closePops();if(planEmpty())return toast('Draw something first');const nm=((S.name||'plan')+' '+(S.bld?levelNames(S.bld)[bldLevel(S).id]:'')).trim().replace(/[\\/:*?"<>|]+/g,'-');saveText(nm+'.dxf',exportDXF(),'application/dxf','.dxf','AutoCAD DXF');toast('DXF exported (current floor, mm) — opens in AutoCAD, import into Revit as a reference')});
 /* IFC4 export: storeys, walls, floor slabs and columns — a 3D model Revit imports as BIM elements */
 function exportIFC(){
   ensureBld(S);syncFloorOut(S);const b=S.bld,st=levelStack(b),nm=levelNames(b),real=S.objs,mm=0.001;
@@ -2631,55 +3537,67 @@ ${L.join('\n')}
 ENDSEC;
 END-ISO-10303-21;`;
 }
-$('#m-ifc')&&$('#m-ifc').addEventListener('click',()=>{closePops();const nm=(S.name||'building').replace(/[\\/:*?"<>|]+/g,'-');saveText(nm+'.ifc',exportIFC(),'application/x-step','.ifc','IFC model');toast('IFC model exported (all floors, metres) — open or link in Revit')});
+$('#m-ifc')&&$('#m-ifc').addEventListener('click',()=>{closePops();if(planEmpty(true))return toast('Draw something first');const nm=(S.name||'building').replace(/[\\/:*?"<>|]+/g,'-');saveText(nm+'.ifc',exportIFC(),'application/x-step','.ifc','IFC model');toast('IFC model exported (all floors, metres) — open or link in Revit')});
 $('#m-keys').addEventListener('click',e=>{e.stopPropagation();closePops();openKeys()});
 
 /* ================= keyboard shortcuts page =================
    One list drives the keyboard map, so the page always matches what the keys actually do. */
 const KEYGROUPS={tool:['Tools','#2f9e8f'],edit:['Edit','#d08a2b'],view:['View','#3f7fd1'],walk:['Walkthrough','#7a5bd0']};
+let KBNAV=false;addEventListener('pointerdown',()=>{KBNAV=false},true);
 const KEYMAP={
-  plan:{v:['Select','tool'],h:['Pan','tool'],d:['Room','tool'],w:['Walls','tool'],s:['Shape','tool'],m:['Measure','tool'],t:['Text','tool'],p:['Paint','tool'],
-    r:['Rotate','edit'],x:['Door hinge','edit'],del:['Delete','edit'],esc:['Cancel','edit'],
+  plan:{v:['Select','tool'],h:['Pan','tool'],d:['Room','tool'],w:['Walls','tool'],s:['Search commands','view'],g:['Shape','tool'],m:['Measure','tool'],t:['Text','tool'],p:['Paint','tool'],
+    r:['Rotate','edit'],x:['Door hinge','edit'],del:['Delete','edit'],esc:['Cancel','edit'],'[':['Select previous','edit'],']':['Select next','edit'],
     q:['Add furniture','view'],u:['Curve','tool'],c:['Ceiling plan','view'],l:['Library','view'],i:['Details','view'],f:['Fit plan','view'],tab:['2D / 3D','view'],'1':['Building','view'],'2':['2D view','view'],'3':['3D view','view'],space:['Hold to pan','view'],'/':['Shortcuts (?)','view']},
   walk:{w:['Forward','walk'],a:['Left','walk'],s:['Back','walk'],d:['Right','walk'],shift:['Run','walk'],space:['Jump','walk'],e:['Open / close door','walk'],v:['1st / 3rd person','walk'],'=':['Zoom in','walk'],'-':['Zoom out','walk'],c:['Walls solid / ghost','walk'],'1':['Building','walk'],'2':['2D plan','walk'],'3':['Exit to 3D','walk'],esc:['Exit walk','walk']}};
-const KEYCOMBOS={plan:[['1 / 2 / 3','Building view / 2D / 3D'],['PageUp / PageDown','Floor above / below'],['Shift R','Rotate anticlockwise'],['Shift X','Door swings the other way'],['Ctrl Z / Ctrl Y','Undo / redo'],['Ctrl C · X · V','Copy, cut, paste at the cursor'],['Ctrl D','Duplicate'],['Ctrl A','Select all furniture'],['Ctrl G / Ctrl Shift G','Group / ungroup'],['Ctrl S / Ctrl O','Save / open plan file'],['Arrows','Nudge by snap size (Shift: 10 mm)'],['Shift drag','Move along one axis only (touch: hold a second finger)'],['Shift or Ctrl click','Add to or remove from the selection'],['Alt','Place or draw without snapping'],['Alt click','Pick one item inside a group'],['Drag while placing','Fill a row or grid with copies'],['Alt click a point','Remove the point'],['Alt drag a room corner','Move one corner; without Alt the room stays rectangular'],['Enter / Esc','End the wall you are drawing'],['Type numbers','Set the next wall length while drawing walls']],
+const KEYCOMBOS={plan:[['1 / 2 / 3','Building view / 2D / 3D'],['PageUp / PageDown','Floor above / below'],['Shift R','Rotate anticlockwise'],['Shift X','Door swings the other way'],['F6, then Tab','Move between the buttons with the keyboard (Shift Tab goes back)'],['Ctrl Z / Ctrl Y','Undo / redo'],['Ctrl C · X · V','Copy, cut, paste at the cursor'],['Ctrl D','Duplicate'],['Ctrl A','Select all furniture'],['Ctrl G / Ctrl Shift G','Group / ungroup'],['Ctrl S / Ctrl O','Save / open plan file'],['Arrows','Nudge by snap size (Shift: 10 mm)'],['Shift drag','Move along one axis only (touch: hold a second finger)'],['Shift or Ctrl click','Add to or remove from the selection'],['Alt','Place or draw without snapping'],['Alt click','Pick one item inside a group'],['Drag while placing','Fill a row or grid with copies'],['Alt click a point','Remove the point'],['Alt drag a room corner','Move one corner; without Alt the room stays rectangular'],['Enter / Esc','End the wall you are drawing'],['Type numbers','Set the next wall length while drawing walls']],
   walk:[['PageUp / PageDown','Ride a lift to another floor'],['Mouse wheel','Zoom the third-person camera; all the way in is first person'],['Mouse','Look around (click the view first)'],['Arrows','Move and turn'],['Click the map','Jump to that spot']]};
 const KEYMOUSE=[['Wheel','Zoom at the cursor'],['Middle drag','Pan (2D and 3D)'],['Right drag','Pan in 3D'],['Left drag','Box select in 2D · orbit in 3D'],['Double-click a room or furniture','Rename it'],['Right-click','Stop placing or drawing; otherwise opens a menu (2D and 3D)']];
 let keysMode='plan';
 function openKeys(mode){if(mode)keysMode=mode;renderKeys();$('#keys-modal').hidden=false}
+/* the plan keys as they are with SketchUp keys on: SketchUp's own keys take over the letters they use, StoreyBook's other keys keep working */
+const SU_KEYMAP=()=>Object.assign({},KEYMAP.plan,{space:['Select · hold to pan','tool'],l:['Walls (Line)','tool'],r:['Room (Rectangle)','tool'],m:['Move','tool'],q:['Rotate','tool'],e:['Eraser','tool'],t:['Tape measure','tool'],b:['Paint bucket','tool'],h:['Pan','tool'],f:['Offset','tool'],s:['Scale','tool'],c:['Circle','tool'],a:['Arc','tool'],p:['Push/Pull','tool'],o:['Orbit (3D)','view'],g:['Make component','edit'],k:['Library','view']});
+const SU_KEYCOMBOS=[['Ctrl K','Search commands (S is Scale)'],['Shift Z','Fit the plan to the screen'],['Ctrl while moving','Make a copy; then type x5 for five'],['A number, then Enter','Exact distance, angle or size, straight after a move or shape']];
 function renderKeys(){
-  const map=KEYMAP[keysMode];const rows=[['1','2','3','4','5','6','7','8','9','0','-','='],['tab','q','w','e','r','t','y','u','i','o','p','[',']'],['caps','a','s','d','f','g','h','j','k','l',';',"'",'enter'],['shift','z','x','c','v','b','n','m',',','.','/','shift2'],['ctrl','alt','space','alt2','esc','del']];
+  const su=keysMode==='plan'&&suOn();const map=su?SU_KEYMAP():KEYMAP[keysMode];const rows=[['1','2','3','4','5','6','7','8','9','0','-','='],['tab','q','w','e','r','t','y','u','i','o','p','[',']'],['caps','a','s','d','f','g','h','j','k','l',';',"'",'enter'],['shift','z','x','c','v','b','n','m',',','.','/','shift2'],['ctrl','alt','space','alt2','esc','del']];
   const lab={tab:'Tab',caps:'Caps',enter:'Enter',shift:'Shift',shift2:'Shift',ctrl:'Ctrl',alt:'Alt',alt2:'Alt',space:'Space',esc:'Esc',del:'Delete'};
   const wide={tab:1.5,caps:1.8,enter:2,shift:2.3,shift2:2.3,ctrl:1.5,alt:1.3,alt2:1.3,space:6,esc:1.3,del:1.6};
   const kb=rows.map(r=>`<div class="kb-row">${r.map(k=>{const id=(k==='shift2'?'shift':k==='alt2'?'alt':k);const m=map[id];const g=m?KEYGROUPS[m[1]]:null;
     return `<div class="kb-key${m?' on':''}" style="flex:${wide[k]||1}${g?`;--kc:${g[1]}`:''}"><span class="kb-cap">${esc(lab[k]||k.toUpperCase())}</span>${m?`<span class="kb-act">${esc(m[0])}</span>`:''}</div>`}).join('')}</div>`).join('');
   const used=[...new Set(Object.values(map).map(m=>m[1]))];
-  $('#keys-body').innerHTML=`<div class="kb-tabs"><button type="button" data-km="plan" class="${keysMode==='plan'?'on':''}">Planning (2D and 3D)</button><button type="button" data-km="walk" class="${keysMode==='walk'?'on':''}">Walkthrough</button></div>
+  $('#keys-body').innerHTML=`<div class="kb-tabs"><button type="button" data-km="plan" class="${keysMode==='plan'?'on':''}">Planning (2D and 3D)${su?' · SketchUp keys':''}</button><button type="button" data-km="walk" class="${keysMode==='walk'?'on':''}">Walkthrough</button></div>
     <div class="kb">${kb}</div><div class="kb-legend">${used.map(u=>`<span><i style="background:${KEYGROUPS[u][1]}"></i>${KEYGROUPS[u][0]}</span>`).join('')}</div>
-    <div class="kb-cols"><div><h4>Key combinations</h4><dl>${KEYCOMBOS[keysMode].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
+    <div class="kb-cols"><div><h4>Key combinations</h4><dl>${(su?SU_KEYCOMBOS.concat(KEYCOMBOS.plan.filter(c=>!/^Shift R|^Shift X/.test(c[0]))):KEYCOMBOS[keysMode]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
     <div><h4>Mouse</h4><dl>${KEYMOUSE.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div></div>`;
 }
 /* ================= user guide =================
    A short beginner's guide, opened from the menu. Plain HTML, one section at a time. */
 const GUIDE=[
  ['start','Start here',`<h4>Start here</h4><p><b>StoreyBook is a sketchbook for buildings.</b> Start on a blank page, draw a floor, then add the next storey on top: a book of storeys you can flip through, check and walk around in 3D before an architect is ever involved.</p><p>Plan a single floor or a whole building, check rooms against MIG, and walk through it. Your plans stay in this browser; nothing is uploaded.</p>
-  <p><b>Your first layout in five minutes</b></p><ol><li>Press <kbd>D</kbd> (Room) and drag a rectangle. Drag more rectangles next to it for more rooms.</li><li>Double-click a room to name it, for example <i>COL office</i>. MIG checks the size straight away.</li><li>Open the <b>Library</b>, pick a workstation and click to place it. Press and drag to place a whole row.</li><li>Click <b>3D</b>, then <b>Walk</b>, to see it.</li><li>Click <b>Save</b> to keep a plan file you can share.</li></ol>
+  <p><b>New here?</b> <b>More › Tutorial</b> walks you through ten short chapters that design a small office and use every tool.</p>
+  <p><b>Two key sets.</b> StoreyBook starts with <b>SketchUp keys</b> (<kbd>R</kbd> rectangle, <kbd>M</kbd> move, <kbd>Q</kbd> rotate, <kbd>Space</kbd> select). <b>Settings › Key bindings</b> switches to StoreyBook keys. This guide names StoreyBook keys; section 11 lists the SketchUp ones, and <kbd>Ctrl K</kbd> searches every command in either.</p>
+  <p><b>Your first layout in five minutes</b></p><ol><li>Press <kbd>D</kbd> (Room; <kbd>R</kbd> with SketchUp keys) and drag a rectangle. Drag more rectangles next to it for more rooms.</li><li>Double-click a room to name it, for example <i>COL office</i>. MIG checks the size straight away.</li><li>Open the <b>Library</b>, pick a workstation and click to place it. Press and drag to place a whole row.</li><li>Click <b>3D</b>, then <b>Walk</b>, to see it.</li><li>Click <b>Save</b> to keep a plan file you can share.</li></ol>
+  <p><b>Four ways to get a building on the page</b></p><ol><li><b>Draw it by hand</b> (section 1).</li><li><b>Start from a drawing</b>: load a floor plan and let StoreyBook trace the walls (section 1).</li><li><b>Start from requirements</b>: fill in the Excel requirements form and let StoreyBook size and lay out the building (section 8).</li><li><b>Ask the AI assistant</b> in plain words (section 9).</li></ol>
+  <p><b>Cannot find something?</b> Press <kbd>S</kbd> (or <kbd>Ctrl K</kbd>, or the magnifier at the top) and type. It searches every tool, menu item, view, tab, library item and room template.</p>
   <div class="tip">Try the sample: menu ⋮ → <b>Load sample office floor</b>. It is a full office floor you can change freely.</div>`],
- ['draw','1 · Draw the floor',`<h4>Draw the floor</h4><p><b>From a drawing (fastest):</b></p><ol><li>Menu ⋮ → <b>Load floor plan</b> and pick a PDF or image. The <b>Underlay</b> tab in Details holds the controls.</li><li>Set the scale: click two ends of a known length and type the length.</li><li>Click <b>Detect walls</b>. Columns, walls, windows and rooms are traced for you. Fix anything it missed by hand.</li></ol>
+ ['draw','1 · Draw the floor',`<h4>Draw the floor</h4><p><b>From a drawing (fastest):</b></p><ol><li>Menu ⋮ → <b>Load floor plan</b> and pick a PDF or image. The <b>Underlay</b> panel in Details holds the controls. It opens when a drawing is loaded; to come back to it, use menu ⋮ → <b>Floor plan underlay</b>.</li><li>Set the scale: click two ends of a known length and type the length.</li><li>Click <b>Detect walls</b>. Columns, walls, windows and rooms are traced for you. Fix anything it missed by hand.</li></ol>
   <p><b>By hand:</b></p><ul><li><b>Room</b> <kbd>D</kbd>: drag rectangles. Drag a corner later and the room stays rectangular; hold <kbd>Alt</kbd> to move one corner on its own.</li><li><b>Walls</b> <kbd>W</kbd>: click corners. Type a number and press <kbd>Enter</kbd> for an exact length. Click the first corner to close the loop and make a room.</li><li><b>Curve</b> <kbd>U</kbd>: click points and the wall curves smoothly through them.</li></ul>
   <p><b>Changing a shape:</b> select it and drag its points. Click <b>Add points</b> in Details (or double-click the line) to put in a new point. <kbd>Alt</kbd>-click a point to remove it.</p>`],
- ['floors','2 · Floors and cores',`<h4>Floors and cores</h4><ul><li>The floor button at the top (L1) switches floors. <kbd>PageUp</kbd> and <kbd>PageDown</kbd> do the same.</li><li>Floors share one <i>typical</i> layout of walls and rooms. Make a floor <b>unique</b> in the Floors tab if its walls differ.</li><li>Furniture is always per floor. <b>Duplicate floor</b> makes a new floor that copies an existing one (its walls and rooms too, if it is unique); <b>Copy fit-out</b> repeats furniture onto floors you already have.</li><li>Stairs, lifts and shafts come from the <b>Core</b> section of the Library. Place one once and it runs through every floor, basements included. Set <b>From</b> and <b>To</b> in Details to limit it.</li><li>Column grids: Floors tab → Column grid. Type bays like <i>3x8400, 6000</i>.</li><li><b>Raised floor</b>: select a room and set its raised-floor height in Details. The floor lifts in 3D and when you walk.</li><li><b>Lifts</b>: in walk mode, step into a lift, then <kbd>PageUp</kbd> / <kbd>PageDown</kbd> to ride to another floor.</li></ul>`],
- ['fit','3 · Fit out',`<h4>Fit out</h4><ol><li>Open the <b>Library</b> (<kbd>L</kbd>) or press <kbd>Q</kbd> to search.</li><li>Click an item, then click the plan to place it. It snaps flush to walls and furniture.</li><li><b>Press and drag</b> instead of clicking to lay out a row or a grid. The count shows as you drag.</li><li><kbd>R</kbd> rotates while placing. Right-click or <kbd>Esc</kbd> stops.</li></ol>
-  <ul><li>Select several things with a drag box, then move, copy (<kbd>Ctrl C</kbd> / <kbd>Ctrl V</kbd>), align or array them from Details.</li><li><b>Sets</b> (workstation clusters, meeting sets) place as a group. <kbd>Alt</kbd>-click picks one item inside a group.</li><li><b>Ceiling</b> (<kbd>C</kbd>) shows the ceiling plan for lights, FCUs, sprinklers and CCTV. Select a CCTV to aim it and see what it sees.</li><li><b>Paint</b> (<kbd>P</kbd>): pick a colour, then click a wall, floor, door or item. Shift-click a room for its walls; Alt-click to pick up a colour. Tick <b>Paint one part only</b> to colour a single face in 3D (a table top, not its legs). Works in 2D and 3D.</li><li><b>Trunking</b>: the Trunk tool draws ceiling cable trunking along a path; set its width, height and drop in Details. It shows on the Ceiling layer and overlaps are allowed.</li></ul>`],
+ ['floors','2 · Floors and cores',`<h4>Floors and cores</h4><ul><li>The floor button at the top (L1) switches floors. <kbd>PageUp</kbd> and <kbd>PageDown</kbd> do the same.</li><li>Floors share one <i>typical</i> layout of walls and rooms. Make a floor <b>unique</b> in the Floors tab if its walls differ.</li><li>Furniture is always per floor. <b>Duplicate floor</b> makes a new floor that copies an existing one (its walls and rooms too, if it is unique); <b>Copy fit-out</b> repeats furniture onto floors you already have.</li><li>Stairs, lifts and shafts come from the <b>Core</b> section of the Library. Place one once and it runs through every floor, basements included. Set <b>From</b> and <b>To</b> in Details to limit it.</li><li>Column grids: Floors tab → Column grid. Type bays like <i>3x8400, 6000</i>.</li><li><b>Raised floor</b>: select a room and set its raised-floor height in Details. The floor lifts in 3D and when you walk.</li><li><b>Lifts</b>: in walk mode, step into a lift, then <kbd>PageUp</kbd> / <kbd>PageDown</kbd> to ride to another floor.</li><li><b>Roof</b>: the Floors tab has a Roof level. Go up to place roof items such as solar PV modules. They are checked against the Fire Code roof rules in the Checks tab.</li><li><b>Undo works across the building.</b> There is one history: Undo takes back the last change on whichever floor (or the roof) it was made, and the view jumps there and tells you.</li></ul>`],
+ ['fit','3 · Fit out',`<h4>Fit out</h4><ol><li>Open the <b>Library</b> (<kbd>L</kbd>) or press <kbd>Q</kbd> to search. Items are grouped by discipline (Architecture, C&amp;S, Mechanical, Electrical with Security, IT, Site), then by group. Click a heading to fold it; use the chips at the top to show one discipline.</li><li>Click an item, then click the plan to place it. It snaps flush to walls and furniture.</li><li><b>Press and drag</b> instead of clicking to lay out a row or a grid. The count shows as you drag.</li><li><kbd>R</kbd> rotates while placing. Right-click or <kbd>Esc</kbd> stops.</li></ol>
+  <ul><li>Select several things with a drag box, then move, copy (<kbd>Ctrl C</kbd> / <kbd>Ctrl V</kbd>), align or array them from Details.</li><li><b>Turn anything by any angle</b>: select it and drag the round grip above it. It turns in 15° steps; hold <kbd>Alt</kbd> to turn freely. Straight after, an angle box opens beside the grip: type the exact angle (e.g. 23.5, or -23.5 for anticlockwise) and press <kbd>Enter</kbd> or Turn. Double-click (double-tap) the grip to open the box without dragging. <kbd>R</kbd> still turns 90°. <b>Building at an angle on its site?</b> Menu ⋮ → <b>Design axes</b>: pick one of its walls and the whole plan turns so that wall is level, then draw square as usual. North and the campus position turn with it, so nothing moves on site.</li><li><b>A room takes its contents with it.</b> Moving, turning, copying, cutting or duplicating a room takes the furniture inside it and the doors and windows on its outline. Select the furniture itself to move it alone. <b>Deleting a room deletes only the room</b>; what stood in it stays.</li><li><b>Room templates</b> sit under each discipline in the Library. <b>Data hall</b> (IT) sizes a room from the number of racks, rack size, kW per rack, clear width around each row and the cooling needed, then places the room with its racks, cooling units and door. Select the room later and change the inputs to rebuild it. Any room can be saved with its contents as your own template: select it and use <b>Save this room and its contents as a template</b> in Details.</li><li><b>Sets</b> (workstation clusters, meeting sets) place as a group. <kbd>Alt</kbd>-click picks one item inside a group.</li><li><b>Ceiling</b> (<kbd>C</kbd>) shows the ceiling plan for lights, FCUs, sprinklers and CCTV. Select a CCTV to aim it and see what it sees.</li><li><b>Paint</b> (<kbd>P</kbd>): pick a colour, then click a wall, floor, door or item. Shift-click a room for its walls; Alt-click to pick up a colour. Tick <b>Paint one part only</b> to colour a single face in 3D (a table top, not its legs). Works in 2D and 3D.</li><li><b>Trunking</b>: in the <b>Library</b> under Electrical › Trunking and ducts (or search for <b>Trunk</b>), click <b>Trunking</b>, then click points along the run and press <kbd>Enter</kbd>. It draws ceiling cable trunking or a duct along a path; set its width, height and drop in Details. It shows on the Ceiling layer and overlaps are allowed.</li></ul>`],
  ['site','4 · Site: fence and roads',`<h4>Site: fence and roads</h4><p>The site sits on the ground floor (L1). Outside the building, everything is grass.</p><ol><li><b>Fence</b>: click points around the boundary and click the first point to close it. The area inside shows its size in Details. Change the height there.</li><li><b>Road</b>: click points along the road's centre line, then <kbd>Enter</kbd>. Change the width in Details.</li><li>From the Library's <b>Site</b> section, add gates, boom barriers, a guardhouse, car park lots and trees. Drag to lay out a row of car park lots.</li></ol><div class="tip">Leave a gap in the fence and put a sliding gate in it. The Site layer hides or shows all of it at once.</div>`],
- ['check','5 · Check',`<h4>Check</h4><ul><li><b>MIG</b>: put the rank in the room name (COL, ME5, 2x ME4). A room over its entitlement turns red. Change entitlements in menu ⋮ → MIG entitlements.</li><li><b>Clashes</b>: items that overlap walls or each other are outlined in red.</li><li><b>Schedule</b> tab: counts for every item, per floor and for the building, plus rooms, areas and MIG results. Export it as CSV.</li>
-  <li><b>Exits</b> tab (or menu ⋮ → Travel distance to exits): mark doors or exit stairs as <b>final exits</b>, then show the distances. It colours every point by its walking distance to the nearest exit (routed through doors, not walls), labels each room with its longest distance, and flags rooms over the limit or with no route. <b>Advisory only</b> — confirm all figures with your QP / fire consultant.</li></ul>`],
+ ['check','5 · Check',`<h4>Check</h4><p>The <b>Checks</b> tab in Details lists every check in one place, each with its state and a button to its detail.</p><ul><li><b>Travel distance to exits</b>: mark doors or exit stairs as <b>final exits</b>, then show the distances. It colours every point by its walking distance to the nearest exit (routed through doors, not walls), labels each room with its longest distance, and flags rooms over the limit or with no route.</li><li><b>Roof solar PV</b>: checks modules on the roof against Fire Code Cl. 10.2.1 (array size, aisles, reach, distance from the roof edge, the roof stair and vents).</li><li><b>Space entitlement (MIG)</b>: put the rank in the room name (COL, ME5, 2x ME4). A room over its entitlement turns red. Change entitlements in menu ⋮ → MIG entitlements.</li><li><b>Programme brief</b>: whether each space asked for in the requirements has been drawn.</li><li><b>Plan problems</b>: press Run to look on every floor for rooms lying on each other, furniture outside every room, doors not on a wall and clashes.</li><li><b>Security zones</b>: press its button to set rooms White, Green, Red or Black and show the zones as an overlay in 2D and 3D.</li></ul>
+  <ul><li><b>Clashes</b>: items that overlap walls or each other are outlined in red as you work.</li><li><b>Schedule</b> tab: counts for every item, per floor and for the building, plus rooms, areas and MIG results. Export it as CSV. It also holds the <b>cost estimate</b>: pick A&amp;A or New build, type a rate per m² and the total follows the measured GFA.</li><li><b>Review</b> tab: use the <b>Pin</b> tool to drop a numbered comment on the plan. Each shows who raised it and when, takes replies, and can be marked Resolved. Filter Open / Resolved / All and export the list.</li></ul><div class="tip">All checks are advisory. Confirm fire and code figures with your QP or fire consultant.</div>`],
  ['see','6 · See it in 3D',`<h4>See it in 3D</h4><ul><li><b>3D</b> (<kbd>Tab</kbd>): orbit with left drag, pan with right drag, zoom with the wheel.</li><li><b>Building</b>: every floor stacked. Tick <i>Exploded</i> to pull floors apart. Click a floor to open it.</li><li><b>Walk</b>: click where to start and drag to face a direction. <kbd>W A S D</kbd> to move, <kbd>Shift</kbd> to run, <kbd>E</kbd> opens doors and lift doors, <kbd>V</kbd> switches to third person. Walk up a stair to reach the next floor.</li>
   <li><b>Draw in 3D</b>: the drawing tools now work right in the 3D view. Pick Room, Walls, Curve, Road, Fence, a Shape, Measure or Section and draw on the floor — drag for rooms and shapes, click points for walls and roads (Enter, double-click or right-click to finish). Drag empty space to orbit while you draw. Snapping, <kbd>Ctrl</kbd> for a free angle and the live angle all work as in 2D.</li>
   <li><b>Section cut</b>: use the <b>Section</b> tool in 2D or 3D to drag a line across the plan, then view 3D — the model is sliced along that line. Use <b>Section</b> / <b>Flip</b> on the 3D bar to turn it off or flip which side is kept.</li>
   <li><b>Sun study</b>: in 3D press <b>Sun</b>. Pick a month (or Today / 21 Jun / equinox / 21 Dec), then drag the time or type it in. The model lights and shadows for that moment, and the readout shows the sun's direction and height. Screen-up is North by default — set <b>N↑</b> to the compass bearing of up if your site is turned, and <b>Lat</b> to the site latitude (Singapore ≈ 1.35). It's a design aid using local clock time, not an almanac.</li></ul>`],
- ['save','7 · Save and share',`<h4>Save and share</h4><ul><li>Work is <b>autosaved in this browser</b> as you go. The status under the plan name shows when. It stays on this computer and this browser only.</li><li><b>Save</b> writes a plan file (.json). This is the copy to keep and send. Anyone with StoreyBook can open it.</li><li>Export: <b>PNG</b> for slides, <b>CSV</b> schedule for costing, <b>STL</b> for 3D printing,, <b>DXF</b> (2D CAD, mm, current floor) for AutoCAD, and <b>IFC</b> (3D, all floors, metres) to hand the model to architects — it opens or links in Revit as walls, slabs, columns and levels.</li><li>The <b>Notes</b> tab keeps design notes with the plan and lists your <b>pinned comments</b>. Use the <b>Pin</b> tool to drop a review note where it belongs on the plan; tick it done when resolved.</li><li>Tabs along the top let you keep several plans open.</li></ul><div class="tip">Treat a plan file at the classification of the drawing inside it.</div>`],
- ['keys','Shortcuts',`<h4>Shortcuts</h4><p>Press <kbd>?</kbd> at any time for the full keyboard map.</p><ul><li><kbd>V</kbd> select · <kbd>D</kbd> room · <kbd>W</kbd> walls · <kbd>U</kbd> curve · <kbd>M</kbd> measure · <kbd>T</kbd> text</li><li><kbd>2</kbd> 2D view · <kbd>3</kbd> 3D view · <kbd>Tab</kbd> toggles them</li><li><kbd>Ctrl Z</kbd> undo · <kbd>Ctrl Y</kbd> redo · <kbd>Ctrl S</kbd> save</li><li><kbd>F</kbd> fit the plan to the screen · <kbd>Space</kbd> hold to pan</li></ul>`]];
+ ['save','7 · Save and share',`<h4>Save and share</h4><ul><li>Work is <b>autosaved in this browser</b> as you go. The status under the plan name shows when. It stays on this computer and this browser only.</li><li><b>Save</b> writes a plan file (.json). This is the copy to keep and send. Anyone with StoreyBook can open it.</li><li>Export: <b>PNG</b> for slides, <b>CSV</b> schedule for costing, <b>STL</b> for 3D printing,, <b>DXF</b> (2D CAD, mm, current floor) for AutoCAD, and <b>IFC</b> (3D, all floors, metres) to hand the model to architects — it opens or links in Revit as walls, slabs, columns and levels.</li><li><b>Snapshots</b> (menu ⋮): keep a named copy of the building at a point in time, compare it with now, or go back to it. <b>Issue revision</b> numbers a snapshot; comparing then draws revision clouds round what changed, and the PNG export carries the clouds and a revision table.</li><li>The <b>Review</b> tab keeps design notes with the plan and lists the pinned comments (section 5).</li><li>Messages at the bottom of the screen can be read again: search for <b>Recent messages</b>.</li><li>Tabs along the top let you keep several plans open.</li></ul><div class="tip">Treat a plan file at the classification of the drawing inside it.</div><p><b>Several windows.</b> StoreyBook open in two windows or tabs of the same browser shows the same plans and keeps them in step: a change in one appears in the others within about a second, changes made in both at once are both kept, and Undo takes back the latest change whichever window made it.</p><p><b>Coming from 4.6.</b> The first time 5.0 opens it brings across your open plans, settings and My plans from 4.6, and it picks up later changes made in a 4.6 window too. 4.6 keeps its own copy.</p>`],
+ ['prog','8 · From requirements',`<h4>From requirements to a building</h4><p>The <b>Programme</b> turns requirements into areas, GFA and storeys, then lays out a building. Open it by searching for <b>Programme</b>, or from the AI assistant panel.</p><ol><li><b>Bring in the requirements.</b> Open the Excel requirements form, or type the headcount and spaces into the Programme itself. Anything you change in the app is marked against the form.</li><li><b>Read the result.</b> StoreyBook works out workspace and named-space areas, circulation, cores, total GFA, the number of storeys, the area per person and which code rules are triggered. The sums are done by formula, not by AI.</li><li><b>Stack the floors.</b> A stacking table suggests which spaces go on which floor. Edit it per floor, or ask the AI for stacking and adjacency advice.</li><li><b>Build the building.</b> Each floor is laid out as rows of rooms on corridors, with a stair and lift core, a second stair, a door on every room, furniture from the seat counts, and windows. It appears as a preview you accept or undo. If the plan already has rooms, it builds in a new tab.</li></ol><ul><li>Norms and code rules are locked until you unlock them; changes are flagged.</li><li>The generator draws a rectangular block. Check the result in the Checks tab: fire travel distance and accessibility are not designed in.</li></ul>`],
+ ['ai','9 · AI assistant',`<h4>AI assistant</h4><p>Open it with the <b>AI</b> button at the top, or menu ⋮ → AI assistant. Type what you want in plain words, for example <i>add a pantry next to the meeting room</i>. Its changes appear as a <b>preview</b>: press Accept to keep them or Undo to throw them away.</p><ul><li><b>Three ways to connect</b> (tabs at the top of the panel): <b>Ollama</b> runs a model on your own machine; <b>Claude</b> uses an API key and sends the plan over the internet; <b>Copy &amp; paste</b> gives you a prompt to paste into any AI chat and a box to paste the answer back.</li><li><b>Attach files</b>: drag in a drawing (image or PDF) to have it traced into rooms, or a requirements document (PDF, Word, text) to have it read into a brief. The Excel requirements form goes to the Programme.</li><li>After it draws, StoreyBook checks the result and can send the problems back for the AI to fix, up to three rounds.</li><li>The (i) button in the panel gives the connection steps.</li></ul><div class="tip">Only the Ollama tab keeps everything on your machine. Claude and Copy &amp; paste send plan details outside. Use Ollama for work documents.</div>`],
+ ['campus','10 · Campus',`<h4>Campus: several buildings on one site</h4><p>Every plan tab is one building. <b>Campus</b> sets them out together. Open it from the Building view bar, or search for <b>Campus</b>.</p><ul><li><b>Site map</b>: drag a building to move it. Edges snap to neighbours so buildings touch or line up. Arrow keys nudge the selected building by 1 m (<kbd>Shift</kbd> for 10 m). Turn left / right rotates it 90°. Overlapping buildings are outlined in red.</li><li><b>Add building from file</b> opens a saved plan as a new building, set clear of the others.</li><li><b>Links</b> join chosen floors of two buildings and are drawn as bridges.</li><li>The table lists GFA per building and the site total. <b>Show every building in 3D</b> draws them together in the Building view. <b>Set out in a row</b> lines them up for you.</li><li><b>Save campus file</b> writes one file holding every building; opening that file brings them all back.</li></ul>`],
+['sketchup','11 · SketchUp tools',`<h4>SketchUp tools</h4><p>With SketchUp keys (the default) the tools work the way SketchUp's do: <b>click to pick up, click to put down</b>, and type an exact value straight after into the <b>Measurements box</b> at the bottom right. Red and green lines show you are on an axis; <kbd>Shift</kbd> locks it; <kbd>Alt</kbd> turns snapping off. Endpoint, Midpoint and On Edge show while you draw. Rooms and walls stay StoreyBook objects, so MIG, PSM, fire and cost checks keep working.</p><ul><li><kbd>Space</kbd> Select</li><li><kbd>L</kbd> Line (walls)</li><li><kbd>R</kbd> Rectangle (room)</li><li><kbd>M</kbd> Move · Ctrl copies, then x5 or /5</li><li><kbd>Q</kbd> Rotate · type an angle</li><li><kbd>E</kbd> Eraser</li><li><kbd>T</kbd> Tape measure guides</li><li><kbd>S</kbd> Scale · type a factor</li><li><kbd>P</kbd> Push/Pull · heights</li><li><kbd>F</kbd> Offset</li><li><kbd>A</kbd> Arc (curved wall)</li><li><kbd>C</kbd> Circle (round room) · type 12s for 12 sides</li><li><kbd>B</kbd> Paint bucket</li><li><kbd>G</kbd> Make component</li><li><kbd>H</kbd> Pan</li><li><kbd>O</kbd> Orbit (opens 3D)</li><li><kbd>Shift Z</kbd> Zoom extents</li><li><kbd>Ctrl K</kbd> Search every command</li></ul><p>Also: components and the <b>Outliner</b> (search Outliner), groups you double-click to enter, <b>scenes</b> that keep a view, and 3D styles (search Style: shaded, hidden line, sketchy edges), X-ray and section fill. Polygon and Rotated rectangle are in Search. <b>Settings › Key bindings</b> switches back to StoreyBook keys at any time.</p>`],
+ ['keys','Shortcuts',`<h4>Shortcuts</h4><p>Press <kbd>?</kbd> at any time for the full keyboard map. The keys below are StoreyBook keys; with SketchUp keys see section 11.</p><ul><li><kbd>Ctrl K</kbd> search everything (also <kbd>S</kbd> with StoreyBook keys)</li><li><kbd>V</kbd> select · <kbd>D</kbd> room · <kbd>W</kbd> walls · <kbd>U</kbd> curve · <kbd>G</kbd> shape · <kbd>M</kbd> measure · <kbd>T</kbd> text</li><li><kbd>2</kbd> 2D view · <kbd>3</kbd> 3D view · <kbd>Tab</kbd> toggles them</li><li><kbd>Ctrl Z</kbd> undo · <kbd>Ctrl Y</kbd> redo · <kbd>Ctrl S</kbd> save</li><li><kbd>F</kbd> fit the plan to the screen · <kbd>Space</kbd> hold to pan</li></ul>`]];
 let guideSec='start';
 function openGuide(id){if(id)guideSec=id;renderGuide();$('#guide-modal').hidden=false}
 function renderGuide(){const g=GUIDE.find(x=>x[0]===guideSec)||GUIDE[0];$('#guide-body').innerHTML=`<div class="guide-wrap"><nav class="guide-nav">${GUIDE.map(x=>`<button type="button" data-gs="${x[0]}" class="${x[0]===g[0]?'on':''}">${x[1]}</button>`).join('')}</nav><div class="guide-main">${g[2]}</div></div>`}
@@ -2689,9 +3607,9 @@ $('#keys-modal').addEventListener('click',e=>{const t=e.target.closest('[data-km
 $('#b-save').addEventListener('click',()=>savePlan(false));
 $('#b-undo').addEventListener('click',undo);$('#b-redo').addEventListener('click',redo);$('#b-del').addEventListener('click',()=>deleteAction());
 $('#b-lock').addEventListener('click',()=>{checkpoint();S.locked=!S.locked;if(S.locked)[...sel].forEach(id=>{const o=byId(id);if(o&&isWallish(o))sel.delete(id)});syncLock();render();renderInspector();toast(S.locked?'Rooms locked. Clicks pass through to furniture.':'Rooms unlocked')});
-function syncLock(){const b=$('#b-lock');b.classList.toggle('on',S.locked);b.setAttribute('aria-pressed',String(S.locked))}
-$('#pname').addEventListener('change',e=>{checkpoint();S.name=e.target.value.trim()||'Untitled plan';e.target.value=S.name;renderTabs()});
-function applyDrawers(){if(P.lib&&P.insp&&(window.innerWidth||W)<1100&&!PHONE())P.lib=false;$('#d-lib').hidden=!P.lib;$('#d-insp').hidden=!P.insp;$('#t-lib').classList.toggle('on',P.lib);$('#t-insp').classList.toggle('on',P.insp);mbarSync()}
+function syncLock(){const b=$('#b-lock');b.classList.toggle('on',S.locked);b.setAttribute('aria-pressed',String(S.locked));b.title=S.locked?'Unlock rooms and underlay (they are locked: nothing can move them)':'Lock rooms and underlay'}
+$('#pname').addEventListener('change',e=>{checkpoint();S.name=e.target.value.trim().slice(0,NAME_MAX)||'Untitled plan';e.target.value=S.name;renderTabs()});
+function applyDrawers(){if(P.lib&&P.insp&&(window.innerWidth||W)<1100&&!PHONE())P.lib=false;$('#d-lib').hidden=!P.lib;$('#d-insp').hidden=!P.insp;$('#t-lib').classList.toggle('on',P.lib);$('#t-insp').classList.toggle('on',P.insp);mbarSync();/* the corner readouts stand clear of the Details drawer: place them again now and once it has slid in */try{dockClear();setTimeout(()=>{try{dockClear();drawNorth()}catch(e){}},320)}catch(e){}}
 $('#t-lib').addEventListener('click',()=>{P.lib=!P.lib;if(P.lib&&W<1100)P.insp=false;savePrefs();applyDrawers()});
 $('#t-insp').addEventListener('click',()=>{P.insp=!P.insp;if(P.insp&&W<1100)P.lib=false;savePrefs();applyDrawers();if(P.insp)showTab('sel',true)});
 /* ===== phone shell: a five-slot bar and sheets that forward to the desktop controls ===== */
@@ -2699,22 +3617,25 @@ const DRAW_TOOLS=['room','poly','spline','road','fence','shape','measure','text'
 let msheetKind=null;
 function msheet(kind){const sh=$('#msheet'),b=$('#msheet-b');if(!sh)return;if(!kind||msheetKind===kind){sh.hidden=true;msheetKind=null;mbarSync();return}
   msheetKind=kind;let h='';
-  if(kind==='draw'){h='<h3>Draw</h3><div class="ptiles">'+$$('.dock [data-tool],.dock #t-shape').filter(b=>!['select','pan'].includes(b.dataset.tool)).map(b=>{const key=b.dataset.tool||'shape';const on=(key==='shape'?/^shape/.test(tool):tool===key);return `<button type="button" class="ptile${on?' on':''}" data-pt="${key}">${b.querySelector('svg').outerHTML}<span>${esc(b.textContent.trim())}</span></button>`}).join('')+'</div>'}
-  else{const items=[['t-rcp','Ceiling plan'],['t-layers','Layers'],['vbld','Building'],['__floors','Floors'],['m-snaps','Snapshots'],['m-fire','Exits check'],['b-lock',S.locked?'Unlock rooms':'Lock rooms'],['b-set','Settings'],['m-guide','Guide'],['m-plans','My plans'],['m-open','Open file'],['m-save','Save file']];
+  if(kind==='draw'){h='<h3>Draw</h3><div class="ptiles">'+$$('.dock [data-tool],.dock #t-shape').filter(b=>!['select','pan'].includes(b.dataset.tool)).map(b=>{const key=b.dataset.tool||'shape';const on=(key==='shape'?/^shape/.test(tool):tool===key);return `<button type="button" class="ptile${on?' on':''}" data-pt="${key}">${b.querySelector('svg').outerHTML}<span>${esc(b.textContent.trim())}</span></button>`}).join('')
+    /* four tools that have no button in the dock: on a phone Search was the only way to them (audit X8) */
+    +[['su-circle','Circle','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1"/>'],['su-scale','Scale','<rect x="4" y="11" width="9" height="9"/><path d="M13 11l7-7M15 4h5v5"/>'],['su-offset','Offset','<rect x="4" y="4" width="16" height="16"/><rect x="8" y="8" width="8" height="8"/>'],['su-tape','Tape measure','<path d="M3 8h18v8H3z"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/>']].map(([k,n,ic])=>`<button type="button" class="ptile${tool===k?' on':''}" data-pt="${k}"><svg class="ic" viewBox="0 0 24 24">${ic}</svg><span>${n}</span></button>`).join('')+'</div>'}
+  else{const items=[['t-rcp','Ceiling plan'],['t-layers','Layers'],['vbld','Building'],...(tabs.length>1?[['vcamp','Campus']]:[]),['__floors','Floors'],['m-snaps','Snapshots'],['m-undp','Underlay'],['m-fire','Exits check'],['m-ai','AI assistant'],['b-lock',S.locked?'Unlock rooms':'Lock rooms'],['b-set','Settings'],['m-guide','Guide'],['m-tut','Tutorial'],['m-plans','My plans'],['m-open','Open file'],['m-save','Save file'],['m-axes','Design axes']];
     h='<h3>More</h3><div class="ptiles">'+items.map(([id,lab])=>{const src=id.startsWith('__')?null:$('#'+id);if(!src&&!id.startsWith('__'))return '';const ic=src&&src.querySelector('svg')?src.querySelector('svg').outerHTML:'<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>';return `<button type="button" class="ptile" data-pm="${id}">${ic}<span>${lab}</span></button>`}).join('')+'</div>'}
   b.innerHTML=h;sh.hidden=false;if(P.lib||P.insp){P.lib=false;P.insp=false;savePrefs();applyDrawers()}mbarSync()}
 /* Esc, one step at a time: cancel the line being drawn, then the pick box, then the tool, then the selection. The phone Cancel chip and the Select slot run the same cascade. */
 function escapeAction(){
   if((polyTool()||tool==='shape-poly')&&polyPts&&polyPts.length){const one=tool==='shape-poly';cancelPoly();if(one)setTool('select');return}
-  if(walkPick){walkPick=false;hoverWalk=null;updateHint();render();return}
+  if(walkPick){walkPickEnd();updateHint();render();return}
   if(detBox){detBox=false;updateHint();render();return}
   if(calib){calib=null;renderUnderPanel()}else if(underMove){underMove=false;renderUnderPanel()}else if(tool!=='select')setTool('select');else{sel.clear();pinSel=null;secSel=false;render();renderInspector()}
   closePops();updateHint();escSync()}
 function escSync(){const ea=$('#esc-all');if(ea)ea.hidden=!(detBox&&PHONE());const c=$('#esc');if(!c)return;const drawing=polyPts&&polyPts.length>0;const live=tool!=='select'||drawing||walkPick||detBox||calib||underMove;
-  c.hidden=!(live&&PHONE()&&!WALK.on);if(!c.hidden)$('#esc span').textContent=drawing?'Cancel line':walkPick?'Cancel':tool==='place'?'Stop placing':'Done'}
+  /* a phone, and any other touch screen (an iPad has no Esc key either); there the walls bar already has Done and ✕ while a line is being drawn */
+  c.hidden=!(live&&(PHONE()||(TOUCH&&!drawing))&&!WALK.on);if(!c.hidden)$('#esc span').textContent=drawing?'Cancel line':walkPick?'Cancel':tool==='place'?'Stop placing':'Done';try{escPlace()}catch(e){}}
 function mbarSync(){escSync();const bar=$('#mbar');if(!bar)return;const drawOn=DRAW_TOOLS.includes(tool)||/^shape/.test(tool);
   bar.querySelectorAll('[data-m]').forEach(b=>{const k=b.dataset.m;b.classList.toggle('on',k==='select'?(tool==='select'&&!msheetKind&&!P.lib&&!P.insp):k==='draw'?((drawOn&&!P.lib&&!P.insp&&msheetKind!=='more')||msheetKind==='draw'):k==='lib'?P.lib:k==='insp'?P.insp:msheetKind==='more')});
-  const dl=bar.querySelector('[data-m=draw] span');if(dl){const src=drawOn?($$('.dock [data-tool],.dock #t-shape').find(b=>(b.dataset.tool||'shape')===(/^shape/.test(tool)?'shape':tool))):null;dl.textContent=src?src.textContent.trim():'Draw'}
+  const dl=bar.querySelector('[data-m=draw] span');if(dl){const src=drawOn?($$('.dock [data-tool],.dock #t-shape').find(b=>(b.dataset.tool||'shape')===(/^shape/.test(tool)?'shape':tool))):null;const lt=LIB_TOOLS.find(x=>x.tool===tool);dl.textContent=src?src.textContent.trim():lt?lt.name:'Draw'}
   const ps=$('#pstrip');if(ps){const on=tool==='place'&&placeLib&&PHONE();ps.hidden=!on;if(on)$('#pstrip-t').textContent='Placing '+placeLib.name+' · tap the plan'}
   const pp=$('#paintstrip');if(pp){const on=tool==='paint'&&PHONE();pp.hidden=!on;if(on){const pb=$('#paintstrip-part');if(pb){pb.hidden=!is3D;pb.classList.toggle('on',!!P.paintFace)}}}}
 /* phone paint strip: the same presets as the Details palette, scrolling sideways, plus the colour wheel */
@@ -2736,13 +3657,13 @@ $('#mbar')&&$('#mbar').addEventListener('click',e=>{const b=e.target.closest('[d
   if(k==='lib'){msheet(null);$('#t-lib').click();return}
   if(k==='insp'){msheet(null);$('#t-insp').click();return}});
 $('#msheet')&&$('#msheet').addEventListener('click',e=>{if(e.target.closest('[data-msheet-close]')){msheet(null);return}
-  const pt=e.target.closest('[data-pt]');if(pt){const key=pt.dataset.pt;const src=key==='shape'?$('#t-shape'):$(`.dock [data-tool="${key}"]`);msheet(null);if(src)src.click();if(key==='shape'){const pp=$('#pop-shape');if(pp&&!pp.hidden){pp.style.left='12px';pp.style.right='12px';pp.style.top='auto';pp.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))'}}return}
+  const pt=e.target.closest('[data-pt]');if(pt){const key=pt.dataset.pt;const src=key==='shape'?$('#t-shape'):$(`.dock [data-tool="${key}"]`);msheet(null);if(src)src.click();else if(/^su-/.test(key))setTool(key);if(key==='shape'){const pp=$('#pop-shape');if(pp&&!pp.hidden){pp.style.left='12px';pp.style.right='12px';pp.style.top='auto';pp.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))'}}return}
   const pm=e.target.closest('[data-pm]');if(pm){const id=pm.dataset.pm;msheet(null);if(id==='__floors'){openInsp();showTab('bld',true)}else{const src=$('#'+id);if(src)src.click()}}});
 $('#esc')&&$('#esc').addEventListener('click',()=>escapeAction());
 $('#pstrip-done')&&$('#pstrip-done').addEventListener('click',()=>setTool('select'));
 /* phones: pull a sheet down by its handle to dismiss it; a short pull springs back */
 $$('.grab[data-close]').forEach(g=>{let y0=null,dr=null;const dw=()=>g.closest('.drawer');
-  g.addEventListener('pointerdown',e=>{y0=e.clientY;dr=dw();dr.style.transition='none';g.setPointerCapture(e.pointerId)});
+  g.addEventListener('pointerdown',e=>{y0=e.clientY;dr=dw();dr.style.transition='none';capPtr(g,e.pointerId)});
   g.addEventListener('pointermove',e=>{if(y0==null||!dr)return;const dy=Math.max(0,e.clientY-y0);if(dy>4)g.dataset.swiped='1';dr.style.transform=`translateY(${dy}px)`;dr.style.opacity=String(Math.max(0.35,1-dy/400))});
   const end=e=>{if(y0==null||!dr)return;const dy=e.clientY-y0;const d=dr;y0=null;dr=null;d.style.transition='';d.style.transform='';d.style.opacity='';
     /* a real pull (over 70 px) dismisses; a shorter one springs back; a plain tap falls through to the click handler, which also dismisses */
@@ -2769,23 +3690,54 @@ window.addEventListener('resize',()=>mbarSync());
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>{P.lib=false;savePrefs();applyDrawers()}));
 function notice(title,lines,foot){const t=$('#toast');t.innerHTML=`<b>${esc(title)}</b>`+lines.map(l=>`<br>· ${esc(l)}`).join('')+(foot?`<br><span style="opacity:.8">${esc(foot)}</span>`:'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,9000)}
-let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+/* a message stays about as long as it takes to read (2.6 s at least, 12 s at most). It never takes clicks, so it cannot block what is under it. The last few are kept so one that was missed can be read again (Command search: Recent messages) */
+let toastT=null;const TOASTS=[];
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;TOASTS.push({m:String(m),at:Date.now()});if(TOASTS.length>12)TOASTS.shift();clearTimeout(toastT);const ms=Math.min(12000,Math.max(2600,String(m).length*65));toastT=setTimeout(()=>{t.hidden=true},ms)}
+function toastLog(){if(!TOASTS.length)return toast('No messages yet');const el=$('#tpl-body');delete $('#tpl-modal').dataset.keep;$('#tpl-title').textContent='Recent messages';$('#tpl-sub').textContent='newest first';TPLD.code=null;el.innerHTML=TOASTS.slice().reverse().map(x=>`<div class="pv-row na"><span class="mk" style="width:70px;font-weight:400">${new Date(x.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span>${esc(x.m)}</span></div>`).join('');$('#tpl-modal').hidden=false}
 
 /* ================= keyboard ================= */
+/* A click outside a dialog. One rule for every dialog, decided by what is in it (Jeff, 15 Nov 2026): if the dialog has anything to fill in or tick,
+   a stray click beside it must not throw that work away, so it closes only on its X or Esc. A dialog that is only read (Shortcuts, the User guide, Recent messages)
+   closes on a click outside. The dialog element itself is the backdrop, so a click whose target is the dialog is a click outside its card. */
+const DLG_FIELDS='input:not([type=hidden]):not([type=file]),textarea,select,[contenteditable="true"]';
+/* a dialog can also say so itself (data-keep), for the ones that are work surfaces even on a page with no field showing, such as the Programme's result page */
+const dlgBusy=m=>m.dataset.keep!=null||[...m.querySelectorAll(DLG_FIELDS)].some(f=>!f.closest('[hidden]')&&f.getClientRects().length>0);
+document.addEventListener('click',e=>{const m=e.target;if(!m||!m.matches||!m.matches('[role=dialog]')||m.id==='ai-panel'||m.id==='cmdk'||m.hidden)return;e.stopPropagation();if(dlgBusy(m)){e.preventDefault();return}m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false},true);
 document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   const mod=e.ctrlKey||e.metaKey;const k=e.key.toLowerCase();
+  /* Esc closes the dialog in front, from anywhere including inside one of its fields, and before it closes the AI panel behind it */
+  if(e.key==='Escape'&&!($('#cmdk')&&!$('#cmdk').hidden)){const m=['tut-menu','su-mats','su-outliner','su-modal','axes-modal','tpl-modal','campus-modal','prog-modal','keys-modal','snap-modal','plans-modal','guide-modal','mig-modal'].map(i=>document.getElementById(i)).find(x=>x&&!x.hidden);if(m){if(m.id==='su-modal')suSheetShut(m);m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false;e.preventDefault();return}}
+  /* a dialog is in front: the plan behind it takes no keys (Delete used to remove the selection). Esc still closes the dialog, ? still toggles Shortcuts, and typing in the dialog's own fields is left alone */
+  if(e.key!=='Escape'&&e.key!=='?'&&e.key!=='Tab'&&!(mod&&k==='s')&&document.querySelector('#tut-menu:not([hidden]),#su-mats:not([hidden]),#su-outliner:not([hidden]),#su-modal:not([hidden]),#axes-modal:not([hidden]),#keys-modal:not([hidden]),#tpl-modal:not([hidden]),#campus-modal:not([hidden]),#prog-modal:not([hidden]),#plans-modal:not([hidden]),#snap-modal:not([hidden]),#guide-modal:not([hidden]),#mig-modal:not([hidden])')){if(!typing&&!e.target.closest('#campus-map')&&(e.key==='Delete'||e.key==='Backspace'||mod))e.preventDefault();return}
   if(mod&&k==='s'){e.preventDefault();savePrefs();savePlan(e.shiftKey);return}
   if(mod&&k==='o'){e.preventDefault();openPlan();return}
+  if(mod&&k==='k'){e.preventDefault();cmdkOpen();return}
   /* Tab flips 2D and 3D from anywhere except form fields, including straight after Q put the cursor in the library search */
-  if(e.key==='Tab'&&!mod&&(!typing||e.target.id==='lib-q')){e.preventDefault();if(typing)e.target.blur();if(WALK.on)return;if(bldView){setView('2d');return}set3D(!is3D);return}
+  /* Tab switches 2D and 3D while you work on the plan with a pointer. It must also move focus for people who use the keyboard (audit B6: no button, menu or
+     dialog could be reached). So: Shift+Tab and F6 always belong to the keyboard, and from then on (until the pointer is used again) Tab moves focus; inside a
+     menu, a dialog or the tutorial card Tab always moves focus */
+  if(e.key==='F6'){e.preventDefault();KBNAV=true;const f=$('#pname');if(f)f.focus();return}
+  if(e.key==='Tab'&&!mod){const t=e.target,layer=t.closest&&t.closest('[role=dialog],.pop,.keys-modal,#tut,#cmdk'),canvas=t===document.body||t.id==='main'||t.id==='plan'||t.id==='lib-q';
+    if(!e.shiftKey&&!layer&&(canvas||(!KBNAV&&!typing))){e.preventDefault();if(typing)t.blur();if(WALK.on)return;if(bldView){setView('2d');return}set3D(!is3D);return}
+    KBNAV=true;return}
   /* Esc in a Details or Notes field leaves the field; the next Esc carries on out (deselect, close) */
+  /* Esc closes the command search wherever the focus is; other keys do nothing behind it */
+  if(axesPick&&e.key==='Escape'){axesPick=false;e.preventDefault();toast('Design axes: cancelled');return}
+  if($('#cmdk')&&!$('#cmdk').hidden){if(e.key==='Escape'){e.preventDefault();cmdkClose()}return}
+  /* Esc closes the AI panel even while typing in it */
+  if(e.key==='Escape'&&$('#ai-panel')&&!$('#ai-panel').hidden){/* closing the panel never stops the AI: only the Stop button does. It carries on and the preview bar appears when it is done */aiClose();return}
   if(typing&&e.key==='Escape'&&!e.target.closest('.modal,#ctxmenu')&&e.target.id!=='lib-q'){e.target.blur();return}
   if(typing)return;
+  if(!WALK.on&&SU&&suKey(e,k,mod))return;
   if(e.key==='?'){e.preventDefault();openKeys();return}
   if(!$('#keys-modal').hidden&&e.key==='Escape'){$('#keys-modal').hidden=true;return}
   if($('#snap-modal')&&!$('#snap-modal').hidden&&e.key==='Escape'){$('#snap-modal').hidden=true;return}
   if(!$('#plans-modal').hidden&&e.key==='Escape'){$('#plans-modal').hidden=true;return}
+  if($('#tpl-modal')&&!$('#tpl-modal').hidden&&e.key==='Escape'){$('#tpl-modal').hidden=true;return}
+  if($('#prog-modal')&&!$('#prog-modal').hidden&&e.key==='Escape'){$('#prog-modal').hidden=true;return}
+  if($('#tpl-modal')&&!$('#tpl-modal').hidden&&e.key==='Escape'){$('#tpl-modal').hidden=true;return}
+  if($('#campus-modal')&&!$('#campus-modal').hidden&&e.key==='Escape'){$('#campus-modal').hidden=true;return}
   if(!$('#mig-modal').hidden){if(e.key==='Escape')$('#mig-modal').hidden=true;return}
   if(!$('#guide-modal').hidden){if(e.key==='Escape')$('#guide-modal').hidden=true;return}
   if(WALK.on){
@@ -2803,18 +3755,23 @@ document.addEventListener('keydown',e=>{
     /* physical key positions, so an input method or Shift can never leave a key stuck down */
     const wk=walkKey(e);if(wk){WALK.keys.add(wk);e.preventDefault();return}
     if(!mod)return}
-  if(e.key===' '&&!spaceDown){spaceDown=true;svg.style.cursor='grab';e.preventDefault();return}
+  if(e.key===' '&&!spaceDown){if(SU)SU.spaceUsed=false;spaceDown=true;svg.style.cursor='grab';e.preventDefault();return}
   if(mod){
     if(k==='z'&&!e.shiftKey){e.preventDefault();undo();return}
     if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();redo();return}
     if(k==='c'){if(copySel())e.preventDefault();return}
-    if(k==='x'){if(copySel()){e.preventDefault();deleteSel()}return}
-    if(k==='v'){if(clip||store.get('osp-clip')){e.preventDefault();pasteClip(true)}return} /* furniture you copied here always wins; otherwise the paste event may carry a floor plan image */
+    if(k==='x'){if(copySel()){e.preventDefault();deleteSel(true)}return}
+    if(k==='v'){if(clip||store.get('osk-clip')){e.preventDefault();pasteClip(true)}return} /* furniture you copied here always wins; otherwise the paste event may carry a floor plan image */
     if(k==='d'){e.preventDefault();duplicateSel();return}
     if(k==='a'){e.preventDefault();setSel(S.objs.filter(o=>!isWallish(o)&&visible(o)&&pickable(o)).map(o=>o.id));return}
     if(k==='g'){e.preventDefault();e.shiftKey?ungroupSel():groupSel();return}
     return;
   }
+  if(rotLast&&!mod&&!polyPts&&rotTypedOK()){
+    if(/^[0-9.]$/.test(e.key)||(e.key==='-'&&!rotTyped)){rotTyped+=e.key;updateHint();e.preventDefault();return}
+    if(e.key==='Backspace'&&rotTyped){rotTyped=rotTyped.slice(0,-1);updateHint();e.preventDefault();return}
+    if(e.key==='Enter'&&rotTyped){e.preventDefault();rotApplyTyped();return}
+    if(e.key==='Escape'&&rotTyped){rotTyped='';updateHint();e.preventDefault();return}}
   if((tool==='road'||tool==='fence')&&(e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(tool==='road')P.roadCurve=!P.roadCurve;else P.fenceCurve=!P.fenceCurve;savePrefs();updateHint();drawOverlay();toast(siteCurve()?'Curved: the line bends smoothly through your points':'Straight: any angle · hold Shift to square up');return}
   if((polyTool()||tool==='shape-poly')&&polyPts&&polyPts.length){
     if(/^[0-9.]$/.test(e.key)){typed+=e.key;updateHint();drawOverlay();e.preventDefault();return}
@@ -2836,15 +3793,848 @@ document.addEventListener('keydown',e=>{
   if(e.key.startsWith('Arrow')){e.preventDefault();const s=e.shiftKey?10:(P.snap?P.snapSize:10);nudge(e.key==='ArrowLeft'?-s:e.key==='ArrowRight'?s:0,e.key==='ArrowUp'?-s:e.key==='ArrowDown'?s:0);return}
   const tk={v:'select',h:'pan',d:'room',w:'poly',u:'spline',m:'measure',t:'text',p:'paint'};
   /* tool keys work in 3D too: a tool that only exists on the plan switches back to 2D as it does from the dock */
-  if(is3D&&!['f','i','l','s'].includes(k)&&!tk[k])return;
+  if(is3D&&!['f','i','l','s','g'].includes(k)&&!tk[k])return;
   if(tk[k]){setTool(tk[k]);return}
-  if(k==='s'){setTool('shape-'+shapeKind);return}
+  if(k==='s'){e.preventDefault();cmdkOpen();return}
+  if(k==='g'){setTool('shape-'+shapeKind);return}
   if(k==='f'){if(is3D)frame3D('persp');else fit();return}
   if(k==='l'){$('#t-lib').click();return}
   if(k==='i'){$('#t-insp').click();return}
   if(e.key==='+'||e.key==='='){zoomAt(1.25,W/2,H/2);return}
   if(e.key==='-'){zoomAt(0.8,W/2,H/2);return}
 });
+/*@su-start*/
+/* ================= SketchUp way of working (fork: 5.0.0 sketchup) =================
+   Tools that behave like SketchUp's: Move (M) and Rotate (Q) pick up with one click and put down with the next;
+   a value typed straight after (or during) any of them goes into the Measurements box and Enter applies it:
+   a distance, an angle, "4000,3000" for a rectangle, "x5" or "/5" for copies. Ctrl while moving or rotating makes a copy.
+   Eraser (E) deletes what you click or drag across. The axes are coloured as in SketchUp: red along x, green along y. */
+var SU={hidden:new Set(),views:[],zw:null,mv:null,rt:null,rect:null,er:null,last:null,typed:'',cur:null,g:'',spaceUsed:false};
+function suOn(){return P.suKeys===undefined?(TESTHOOK?location.hash.endsWith('-debug-su'):true):!!P.suKeys}
+function suCancelAll(){if(!SU)return;if(SU.arc){SU.arc=null;render()}if(SU.cir||SU.rr){SU.cir=null;SU.rr=null;render()}SU.zw=null;if(SU.sc)suScaleCancel();if(SU.tp){SU.tp=null;render()}if(SU.of){SU.of=null;render()}if(SU.pp)suPPCancel();if(SU.mv)suMoveCancel();if(SU.rt)suRotCancel();SU.rect=null;SU.er=null;SU.typed=''}
+function suHint(){if(!SU)return'';const c=SU.mv?SU.mv.copy:SU.rt?SU.rt.copy:false;
+  if(SU.typed)return`<b>Measurements</b>${esc(SU.typed)} · Enter to apply · Esc to clear`;
+  if(SU.rect&&(tool==='room'||tool==='shape-rect'))return`<b>${tool==='room'?'Room':'Shape'}</b>Click the opposite corner, or type width,depth (e.g. 4000,3000) and press Enter`;
+  if(TOUCH&&SU.mv)return`<b>${c?'Copy':'Move'}</b>Tap where it goes · tap the Measurements box to type a distance · <b>Copy</b> in that box ${c?'stops copying':'makes a copy'}`;
+  if(TOUCH&&SU.rt)return SU.rt.stage===1?'<b>Rotate</b>Tap to set the starting direction':`<b>${c?'Rotate copy':'Rotate'}</b>Tap where it turns to · snaps every 15° · tap the Measurements box to type an angle · <b>Copy</b> in that box ${c?'stops copying':'makes a copy'}`;
+  if(SU.mv)return`<b>${c?'Copy':'Move'}</b>Click to put it down · type a distance and Enter · Ctrl ${c?'stops copying':'makes a copy'} · Shift locks the axis · Esc cancels`;
+  if(SU.rt)return SU.rt.stage===1?'<b>Rotate</b>Click to set the starting direction · Esc cancels':`<b>${c?'Rotate copy':'Rotate'}</b>Click to finish · snaps every 15° (Alt turns freely) · type an angle and Enter · Ctrl ${c?'stops copying':'makes a copy'}`;
+  if(tool==='su-move'||tool==='su-rotate'){if(suLastOK()){const L=SU.last;return L.copy?`<b>${L.kind==='move'?'Copy':'Rotate copy'}</b>Type x5 for five copies, /5 to spread five over the ${L.kind==='move'?'distance':'angle'}, or a new ${L.kind==='move'?'distance':'angle'}`:`<b>${L.kind==='move'?'Move':'Rotate'}</b>Type a new ${L.kind==='move'?'distance':'angle'} and press Enter to change it`}
+    if(is3D)return tool==='su-move'?'<b>Move</b>Press on furniture and drag on the floor, or click, move, click · ↑ locks the blue axis to lift it · Ctrl copies · type a distance':'<b>Rotate</b>Press on what to turn and drag round it · snaps every 15° · type an angle';
+    return tool==='su-move'?'<b>Move</b>Click what to move (or select first), then click where it goes · Ctrl copies · Shift locks the axis':'<b>Rotate</b>Select, or click the object, at the centre of rotation; then click a starting direction and turn'}
+  if(tool==='su-arc'){if(!SU.arc)return'<b>Arc</b>Click where the arc starts';if(!SU.arc.b)return'<b>Arc</b>Click where it ends';return`<b>Arc</b>Move out to bow it (${fmt(Math.abs(SU.arc.h||0))}) and click, or type the bulge · Esc cancels`}
+  if(tool==='su-circle'||tool==='su-polygon'){const nm=tool==='su-circle'?'Circle':'Polygon';if(SU.cir&&SU.cir.c)return`<b>${nm}</b>Radius ${fmt(SU.cir.r)}, ${SU.cir.n} sides · click to finish · type a radius, or 12s for 12 sides · Esc cancels`;if(suLastOK())return`<b>${nm}</b>Type a new radius, or 12s for 12 sides, and Enter to change it`;return`<b>${nm}</b>Click the centre of a round room · type 12s first to change the number of sides`}
+  if(tool==='su-rrect'){if(SU.rr)return SU.rr.stage===1?'<b>Rotated rectangle</b>Click the other end of the first side':'<b>Rotated rectangle</b>Move out for the depth and click, or type it · Esc cancels';return'<b>Rotated rectangle</b>Click one corner, then the other end of a side at any angle, then the depth'}
+  if(tool==='su-scale'){if(SU.sc)return`<b>Scale</b>${+SU.sc.f.toFixed(3)} · move away or towards the centre, click to finish · type a factor and Enter · Esc cancels`;if(suLastOK()&&SU.last.kind==='sc')return'<b>Scale</b>Type a new factor and Enter to change it';return'<b>Scale</b>Select, then click on it and pull · plan sizes scale about the centre; heights stay'}
+  if(tool==='su-tape'){if(SU.tp)return`<b>Tape measure</b>Guide ${fmt(Math.abs(SU.tp.d))} from the edge · click to place · type a distance and Enter · Esc cancels`;if(suLastOK()&&SU.last.kind==='tp')return'<b>Tape measure</b>Type a new distance and Enter to move the guide';return'<b>Tape measure</b>Click an edge and pull out a guide line parallel to it · right-click empty space › Delete guides'}
+  if(tool==='su-offset'){if(SU.of)return`<b>Offset</b>${fmt(Math.abs(SU.of.d))} ${SU.of.d<0?'inward':'outward'} · click to finish · type a distance and Enter · Esc cancels`;if(suLastOK()&&SU.last.kind==='off')return'<b>Offset</b>Type a new distance and Enter to change it';return'<b>Offset</b>Click a room or a wall, move in or out, click again · a new outline is made and the original stays'}
+  if(tool==='su-push'){if(SU.pp)return`<b>Push/Pull</b>${esc(SU.pp.t.label)} ${fmt(SU.pp.t.get())} · move up or down, click to finish · type a value and Enter · Esc cancels`;if(suLastOK()&&SU.last.kind==='pp')return`<b>Push/Pull</b>${esc(SU.last.t.label)} ${fmt(SU.last.t.get())} · type a new value and Enter to change it`;return is3D?'<b>Push/Pull</b>Press on an item and drag up or down to set its height, or on a wall or floor to set the floor-to-ceiling height · or click, move, click':'<b>Push/Pull</b>Click an item, room or wall, then type its height and press Enter (in 3D you can pull it)'}
+  if(tool==='su-zwin')return'<b>Zoom window</b>Drag a box, or click two corners, round what to zoom to · F8 goes back';
+  if(SU.gctx&&tool==='select')return'<b>Group</b>Editing inside the group: click its parts to select them · Esc or a click outside leaves';
+  if(SU.hidden.size&&tool==='select')return`<b>Hidden</b>${SU.hidden.size} hidden · right-click › Unhide all · hidden things are left out of the checks, as with a layer turned off`;
+  if(tool==='su-erase')return'<b>Eraser</b>Click, or drag across, what to delete · a room goes alone and its contents stay';return''}
+const SU_TOOLS=['su-arc','su-move','su-rotate','su-erase','su-zwin','su-push','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect'];
+function suBusy(){return !!(SU.arc||SU.mv||SU.rt||SU.rect||SU.er||SU.pp||SU.of||SU.sc||SU.tp||SU.cir||SU.rr)}
+/* a step taken when an operation starts; if the operation is cancelled the step goes and Redo comes back as it was */
+function suCP(){SU.fut=future;checkpoint()}
+function suPopPast(){const s=past.pop();if(s)pastBytes-=s.length;if(SU.fut){if(!future.length)future=SU.fut;SU.fut=null}}
+function suTargets(ev){let l=selList().filter(o=>!fixed(o));if(l.length)return l;
+  const el=ev&&ev.target&&ev.target.closest&&ev.target.closest('[data-id]');let o=el?byId(el.dataset.id):null;if(!o||fixed(o))return null;
+  l=groupOf(o).filter(x=>!fixed(x));sel=new Set(l.map(x=>x.id));renderInspector();return l}
+/* copies of a set of objects, with new ids and their own group and template links */
+function suClones(src){const gmap={};const out=src.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}return n});tpFix(src.map((o,i)=>[o,out[i]]));return out}
+function suRemove(ids){const g=new Set(ids);S.objs=S.objs.filter(o=>!g.has(o.id))}
+function suAxis(d){if(!d[0]&&!d[1])return'';if(Math.abs(d[1])<0.5)return'x';if(Math.abs(d[0])<0.5)return'y';return''}
+const SU_COL={x:'#d6332e',y:'#2f9a3a','':'var(--accent)'};
+
+/* ---- Move ---- */
+function suMoveStart(list,base){const kit=list.concat(carried(list));suCP();
+  SU.mv={base,ids:list.map(o=>o.id),orig:kit.map(o=>[o.id,clone(o)]),d:[0,0],copy:false,copies:[],lock:null};SU.typed='';rotLast=null;updateHint();drawOverlay()}
+function suMoveApply(d){const m=SU.mv;if(!m)return;m.d=d;
+  if(m.copy)m.copies.forEach(([n,o0])=>moveObj(n,o0,d[0],d[1]));else m.orig.forEach(([id,o0])=>{const o=byId(id);if(o)moveObj(o,o0,d[0],d[1])});
+  clashDirty=true;if(is3D)suB3();else render()}
+function suCopyToggle(){const m=SU.mv||SU.rt;if(!m)return;m.copy=!m.copy;
+  if(m.copy){/* originals go back; the copies follow the pointer */m.orig.forEach(([id,o0])=>{const o=byId(id);if(o)Object.assign(o,clone(o0))});const src=m.orig.map(x=>x[1]),cl=suClones(src);cl.forEach(n=>S.objs.push(n));m.copies=cl.map((n,i)=>[n,src[i]])}
+  else{suRemove(m.copies.map(c=>c[0].id));m.copies=[]}
+  if(SU.mv)suMoveApply(m.d);else suRotApply(m.deg||0);toast(m.copy?'Copy: the original stays · type x5 after placing for five copies':'Move: no copy');updateHint()}
+/* Move: furniture lines up with furniture. The moving items' outline snaps its edges and centre lines to the edges and centre lines of
+   the furniture around it (and to wall faces), within a few pixels, so desks butt up and line up as they do with a plain drag (Jeff, 1 Dec 2026) */
+function suBoxSnap(raw,ex){const m=SU.mv;if(!m)return raw;const its=m.orig.map(x=>x[1]).filter(o=>o&&o.t==='item'&&!isOpening(o));if(!its.length)return raw;
+  let x0=1e15,y0=1e15,x1=-1e15,y1=-1e15;its.forEach(o=>{const q=objBox(o);x0=Math.min(x0,q.x0);y0=Math.min(y0,q.y0);x1=Math.max(x1,q.x1);y1=Math.max(y1,q.y1)});
+  const L=snapLines(ex),tol=10/V.k,best=(vals,mine)=>{let b=null;mine.forEach(v=>vals.forEach(t=>{const d=t-v;if(Math.abs(d)<tol&&(!b||Math.abs(d)<Math.abs(b)))b=d}));return b};
+  const dx=best(L.xs.concat(L.cx),[x0+raw[0],x1+raw[0],(x0+x1)/2+raw[0]]),dy=best(L.ys.concat(L.cy),[y0+raw[1],y1+raw[1],(y0+y1)/2+raw[1]]);
+  return [raw[0]+(dx||0),raw[1]+(dy||0)]}
+function suMoveTo(raw,shift){const m=SU.mv;let d=raw.slice();
+  if(m.akey){if(m.akey==='x')d[1]=0;else d[0]=0}
+  else if(shift){if(!m.lock)m.lock=Math.abs(d[0])>=Math.abs(d[1])?'x':'y';if(m.lock==='x')d[1]=0;else d[0]=0}else{m.lock=null;if(Math.abs(d[1])*V.k<8)d[1]=0;else if(Math.abs(d[0])*V.k<8)d[0]=0}
+  suMoveApply(d)}
+function suMoveCommit(){const m=SU.mv;if(!m)return;SU.mv=null;SU.g='';
+  if(!m.d[0]&&!m.d[1]&&!m.copy&&!m.dz){suPopPast();if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}render();updateHint();return}
+  SU.last={kind:'move',copy:m.copy,d:m.d.slice(),n:1,src:m.orig.map(x=>clone(x[1])),ids:m.orig.map(x=>x[0]),copies:m.copies.map(c=>c[0].id),selIds:m.ids};
+  if(m.copy)sel=new Set(m.copies.filter(([n,o0])=>m.ids.includes(o0.id)).map(c=>c[0].id));
+  SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}}
+function suMoveCancel(){const m=SU.mv;if(!m)return;SU.mv=null;SU.g='';if(m.copy)suRemove(m.copies.map(c=>c[0].id));m.orig.forEach(([id,o0])=>{const o=byId(id);if(o){Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0))}});suPopPast();render();updateHint()}
+
+/* ---- Rotate (protractor: centre, then a reference direction, then the turn) ---- */
+function suRotStart(list,c){SU.rt={stage:1,c,list,a0:0,deg:0,copy:false,copies:[],orig:null,ids:list.map(o=>o.id)};SU.typed='';rotLast=null;updateHint();drawOverlay()}
+function suRotRef(w){const r=SU.rt;if(!r)return;const kit=r.list.concat(carried(r.list));r.a0=Math.hypot(w[0]-r.c[0],w[1]-r.c[1])*V.k<4?0:Math.atan2(w[1]-r.c[1],w[0]-r.c[0]);suCP();r.orig=kit.map(o=>[o.id,clone(o)]);r.stage=2;updateHint();drawOverlay()}
+function suRotApply(deg){const r=SU.rt;if(!r||!r.orig)return;r.deg=deg;
+  /* a copy keeps its own id and group: only the shape and place come from the original */const put=(o,o0)=>{const id=o.id,gid=o.gid,tp=o.tp,arr=o.arr;Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0));o.id=id;if(gid!==undefined)o.gid=gid;else delete o.gid;/* and its own room link: a copied item belongs to the copied room */if(tp!==undefined)o.tp=tp;else delete o.tp;if(arr!==undefined)o.arr=arr;else delete o.arr;if(deg)turnObj(o,r.c[0],r.c[1],deg)};
+  if(r.copy)r.copies.forEach(([n,o0])=>put(n,o0));else r.orig.forEach(([id,o0])=>{const o=byId(id);if(o)put(o,o0)});clashDirty=true;if(is3D)suB3();else render()}
+function suRotAngle(w,alt){const r=SU.rt;let a=(Math.atan2(w[1]-r.c[1],w[0]-r.c[0])-r.a0)*180/Math.PI;a=((a+180)%360+360)%360-180;if(alt)return Math.round(a*10)/10;const s=Math.round(a/15)*15;return Math.abs(a-s)<=4?s:Math.round(a*2)/2}
+function suRotCommit(){const r=SU.rt;if(!r)return;SU.rt=null;if(r.stage<2){render();updateHint();return}
+  if(!r.deg&&!r.copy){suPopPast();render();updateHint();return}
+  SU.last={kind:'rot',copy:r.copy,deg:r.deg,c:r.c.slice(),n:1,src:r.orig.map(x=>clone(x[1])),ids:r.orig.map(x=>x[0]),copies:r.copies.map(c=>c[0].id),selIds:r.ids};
+  if(r.copy)sel=new Set(r.copies.filter(([n,o0])=>r.ids.includes(o0.id)).map(c=>c[0].id));
+  SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();if(is3D){build3D();if(T3&&T3.controls)T3.controls.enabled=true}}
+function suRotCancel(){const r=SU.rt;if(!r)return;SU.rt=null;if(r.stage===2){if(r.copy)suRemove(r.copies.map(c=>c[0].id));else{r.deg=0;r.copy=false;r.orig.forEach(([id,o0])=>{const o=byId(id);if(o){Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0))}})}suPopPast()}render();updateHint()}
+
+/* ---- what was just done can still be changed by typing, as long as nothing else has touched it ---- */
+function suSig(){const L=SU.last;if(!L)return'';if(L.kind==='tp')return JSON.stringify(S.guides||[]);if(L.kind==='pp')return JSON.stringify([L.t.get(),L.t.key]);return JSON.stringify(L.ids.concat(L.copies).map(byId))}
+function suLastOK(){if(!SU.last)return false;if((SU.last.kind==='shape'?({circle:'su-circle',poly:'su-polygon',rr:'su-rrect'})[SU.last.shape&&SU.last.shape.k]:({move:'su-move',rot:'su-rotate',pp:'su-push',off:'su-offset',sc:'su-scale',tp:'su-tape'})[SU.last.kind])!==tool||suSig()!==SU.last.sig){SU.last=null;SU.typed='';return false}return true}
+/* redo the last move or turn with new numbers: one Undo step per change */
+/* a value typed straight after a move or turn changes that same step, as in SketchUp: one Undo takes back the whole operation */
+function suRedoLast(o){const L=SU.last;if(!(past.length===L.pl&&!future.length))checkpoint();
+  suRemove(L.copies);L.ids.forEach((id,i)=>{const o0=L.src[i],ob=byId(id);if(ob){Object.keys(ob).forEach(k=>{if(!(k in o0))delete ob[k]});Object.assign(ob,clone(o0))}});
+  Object.assign(L,o);L.copies=[];
+  const step=(obj,o0,k)=>{if(L.kind==='move')moveObj(obj,o0,L.d[0]*k,L.d[1]*k);else{const id=obj.id,gid=obj.gid,tp=obj.tp,arr=obj.arr;Object.keys(obj).forEach(q=>{if(!(q in o0))delete obj[q]});Object.assign(obj,clone(o0));obj.id=id;if(gid!==undefined)obj.gid=gid;else delete obj.gid;if(tp!==undefined)obj.tp=tp;else delete obj.tp;if(arr!==undefined)obj.arr=arr;else delete obj.arr;turnObj(obj,L.c[0],L.c[1],L.deg*k)}};
+  if(!L.copy)L.ids.forEach((id,i)=>{const ob=byId(id);if(ob)step(ob,L.src[i],1)});
+  else{const f=L.div?1/L.n:1;for(let k=1;k<=L.n;k++){const cl=suClones(L.src);cl.forEach((n,i)=>{step(n,L.src[i],k*f);S.objs.push(n);L.copies.push(n.id)})}}
+  L.sig=suSig();L.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint()}
+
+/* ---- Measurements box ---- */
+function suParse(t){t=String(t||'').trim();let m;
+  if((m=t.match(/^[x*]\s*(\d+)$/i)))return{n:Math.max(1,Math.min(500,+m[1])),div:false};
+  if((m=t.match(/^(\d+)\s*s$/i)))return{sides:Math.max(3,Math.min(200,+m[1]))};
+  if((m=t.match(/^\/\s*(\d+)$/)))return{n:Math.max(1,Math.min(500,+m[1])),div:true};
+  if((m=t.match(/^(-?\d*\.?\d+)\s*[,;]\s*(-?\d*\.?\d+)$/)))return{w:+m[1],d:+m[2]};
+  if((m=t.match(/^-?\d*\.?\d+$/)))return{v:+t};return null}
+function suApplyTyped(){const t=SU.typed;SU.typed='';const q=suParse(t);
+  const bad=msg=>{toast(msg);updateHint();vcbSync()};
+  if(!q)return bad('Type a number, a width and depth such as 4000,3000, or x5 or /5 for copies');
+  if(SU.rect){if(q.w==null)return bad('Type the width and depth with a comma between, e.g. 4000,3000');const a=SU.rect.a,c=SU.cur||[a[0]+1,a[1]+1];const sx=c[0]<a[0]?-1:1,sy=c[1]<a[1]?-1:1;SU.rect=null;rectFinish(a,[a[0]+sx*Math.abs(q.w),a[1]+sy*Math.abs(q.d)]);updateHint();return}
+  if(SU.mv&&SU.mv.akey==='z'){if(q.v==null)return bad('Type a height in mm');const m=SU.mv;m.dz=q.v;m.z0.forEach(([id,z])=>{const o=byId(id);if(o&&o.t==='item')o.z=Math.max(0,z+q.v)||undefined});suMoveCommit();return}
+  if(SU.mv){if(q.v==null)return bad('Type a distance in mm');const d=SU.mv.d,L=Math.hypot(d[0],d[1]);if(!L)return bad('Move the pointer the way to go, then type the distance');suMoveApply([d[0]/L*q.v,d[1]/L*q.v]);suMoveCommit();return}
+  if(SU.arc&&SU.arc.b){if(q.v==null)return bad('Type how far the arc bows, in mm');const A=SU.arc;SU.arc=null;checkpoint();const w=suArcWall(A.a,A.b,suArcSign(A.a,A.b,SU.cur||A.b,Math.abs(q.v)));S.objs.push(w);sel=new Set([w.id]);markDirty();clashDirty=true;render();renderInspector();updateHint();return}
+  if(SU.cir){if(q.sides){SU.cir.n=q.sides;P['su'+SU.cir.k+'N']=q.sides;savePrefs();drawOverlay();updateHint();vcbSync();return}if(!SU.cir.c){SU.cir=null;return bad('Click the centre first, then type the radius · 12s sets 12 sides')}if(q.v==null||q.v<=0)return bad('Type a radius in mm, or 12s for 12 sides');SU.cir.r=q.v;suCirFinish();return}
+  if(SU.rr&&SU.rr.stage===2){if(q.v==null)return bad('Type the depth in mm');const sg=SU.rr.d<0?-1:1;SU.rr.d=sg*Math.abs(q.v);const r=SU.rr;SU.rr=null;SU.lastShape={k:'rr'};suRoomAdd(suRRPts(r.a,r.b,r.d),'Room');return}
+  if(suLastOK()&&SU.last.kind==='shape'){const L=SU.last,sh=L.shape,o=byId(L.ids[0]);if(!o)return bad('Nothing to change');let pts=null;if(sh.k==='circle'||sh.k==='poly'){if(q.sides)sh.n=q.sides;else if(q.v>0)sh.r=q.v;else return bad('Type a radius or 12s');pts=suCirPts(sh.c,sh.r,sh.n,sh.a0)}else return bad('Nothing to change');if(!(past.length===L.pl&&!future.length))checkpoint();o.pts=pts;L.sig=suSig();L.pl=past.length;markDirty();clashDirty=true;render();updateHint();return}
+  if(SU.sc){if(q.v==null||q.v<=0)return bad('Type a scale factor, e.g. 1.5 or 0.5');suScaleApply(q.v);suScaleCommit();return}
+  if(suLastOK()&&SU.last.kind==='sc'){if(q.v==null||q.v<=0)return bad('Type a scale factor');const L=SU.last;if(!(past.length===L.pl&&!future.length))checkpoint();SU.sc=L.st;suScaleApply(q.v);SU.sc=null;L.f=q.v;L.sig=suSig();L.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();return}
+  if(SU.tp){if(q.v==null)return bad('Type a distance in mm');const sg=SU.tp.d<0?-1:1;SU.tp.d=sg*Math.abs(q.v)*(q.v<0?-1:1);suTapeCommit();return}
+  if(suLastOK()&&SU.last.kind==='tp'){if(q.v==null)return bad('Type a distance in mm');const L=SU.last,g=S.guides[S.guides.length-1];if(!g)return bad('Nothing to change');if(!(past.length===L.pl&&!future.length))checkpoint();const sg=L.d<0?-1:1,d=sg*Math.abs(q.v)*(q.v<0?-1:1);const ng=suGuideAt(L.base,d);g.a=ng.a;g.b=ng.b;L.d=d;L.sig=suSig();L.pl=past.length;markDirty();render();updateHint();return}
+  if(SU.of){if(q.v==null)return bad('Type a distance in mm');const sg=SU.of.d<0?-1:1;suOffPreview(sg*Math.abs(q.v)*(q.v<0?-1:1));suOffCommit();return}
+  if(suLastOK()&&SU.last.kind==='off'){if(q.v==null)return bad('Type a distance in mm');const L=SU.last,sg=L.d<0?-1:1,d=sg*Math.abs(q.v)*(q.v<0?-1:1),pts=suOffsetPts(L.src,d,L.closed);if(!pts)return bad('That distance folds the outline over itself');if(!(past.length===L.pl&&!future.length))checkpoint();const o=byId(L.ids[0]);if(o)o.pts=pts;L.d=d;L.sig=suSig();L.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();vcbSync();return}
+  if(SU.pp){if(q.v==null)return bad('Type a height in mm');suPPSet(q.v);suPPCommit();return}
+  if(suLastOK()&&SU.last.kind==='pp'){if(q.v==null)return bad('Type a height in mm');const L=SU.last;if(!(past.length===L.pl&&!future.length))checkpoint();L.t.set(q.v);L.v=L.t.get();L.sig=suSig();L.pl=past.length;suPPAfter();return}
+  if(SU.rt&&SU.rt.stage===2){if(q.v==null)return bad('Type an angle in degrees');if(Math.abs(q.v)>360)return bad('Type an angle between -360 and 360');suRotApply(q.v);suRotCommit();return}
+  if(suLastOK()){const L=SU.last;
+    if(q.n!=null){if(!L.copy)return bad('Hold Ctrl while moving or rotating to make a copy, then type x5');suRedoLast({n:q.n,div:q.div});toast(`${q.n} ${q.n===1?'copy':'copies'}${q.div?' spread over the distance':''}`);return}
+    if(q.v!=null){if(L.kind==='move'){const l=Math.hypot(L.d[0],L.d[1])/(L.div?1:1);if(!l)return bad('Nothing to change');suRedoLast({d:[L.d[0]/l*q.v,L.d[1]/l*q.v]})}else{if(Math.abs(q.v)>360)return bad('Type an angle between -360 and 360');suRedoLast({deg:q.v})}return}}
+  bad('Nothing to apply that to. Start a move, a turn or a rectangle first')}
+function vcbLabel(){if(SU.arc)return SU.arc.b?'Bulge':'Length';if(SU.cir)return SU.cir.c?'Radius':'Sides';if(SU.rr)return SU.rr.stage===2?'Depth':'Length';if(SU.sc||(SU.last&&SU.last.kind==='sc'&&tool==='su-scale'))return'Scale';if(SU.tp||(SU.last&&SU.last.kind==='tp'&&tool==='su-tape'))return'Distance';if(SU.of||(SU.last&&SU.last.kind==='off'&&tool==='su-offset'))return'Distance';if(SU.pp||(SU.last&&SU.last.kind==='pp'&&tool==='su-push'))return(SU.pp||SU.last).t.label;if(SU.rect)return'Dimensions';if(SU.mv)return'Distance';if(SU.rt)return SU.rt.stage===2?'Angle':'Angle';if(SU.last&&SU.last.copy&&(SU.last.kind==='move'||SU.last.kind==='rot'))return SU.last.kind==='move'?'Distance · copies':'Angle · copies';if(SU.last&&(SU.last.kind==='move'||SU.last.kind==='rot'))return SU.last.kind==='move'?'Distance':'Angle';if(tool==='poly'||tool==='spline')return'Length';if(tool==='room'||tool==='shape-rect')return'Dimensions';return'Position'}
+function vcbValue(){if(SU.typed)return SU.typed;if(SU.mv&&SU.mv.akey==='z')return'↑ '+fmt(SU.mv.dz||0);if(SU.cir)return SU.cir.c?fmt(SU.cir.r)+' · '+SU.cir.n+' sides':SU.cir.n+'';if(SU.rr)return SU.rr.stage===2?fmt(Math.abs(SU.rr.d)):SU.rr.b?fmt(Math.hypot(SU.rr.b[0]-SU.rr.a[0],SU.rr.b[1]-SU.rr.a[1])):'';if(SU.sc)return (+SU.sc.f.toFixed(3))+'';if(SU.last&&SU.last.kind==='sc'&&tool==='su-scale')return (+SU.last.f.toFixed(3))+'';if(SU.tp)return fmt(Math.abs(SU.tp.d));if(SU.last&&SU.last.kind==='tp'&&tool==='su-tape')return fmt(Math.abs(SU.last.d));if(SU.of)return fmt(Math.abs(SU.of.d));if(SU.last&&SU.last.kind==='off'&&tool==='su-offset')return fmt(Math.abs(SU.last.d));if(SU.pp)return fmt(SU.pp.t.get());if(SU.last&&SU.last.kind==='pp'&&tool==='su-push')return fmt(SU.last.t.get());if(SU.rect&&SU.cur)return fmt(Math.abs(SU.cur[0]-SU.rect.a[0]))+', '+fmt(Math.abs(SU.cur[1]-SU.rect.a[1]));if(SU.mv)return fmt(Math.hypot(SU.mv.d[0],SU.mv.d[1]));if(SU.rt)return SU.rt.stage===2?(+SU.rt.deg.toFixed(1))+'°':'';
+  if(SU.last&&(SU.last.kind==='move'||SU.last.kind==='rot')){const L=SU.last,base=L.kind==='move'?fmt(Math.hypot(L.d[0],L.d[1])):(+L.deg.toFixed(1))+'°';return base+(L.copy&&L.n>1?(L.div?' /':' x')+L.n:'')}/* walls: the box is labelled Length, so it shows the length of the segment being drawn, not where the pointer is (audit X5); nothing before the first click */
+  if(tool==='poly'||tool==='spline'){if(typed)return typed;if(polyPts&&polyPts.length&&lastW){try{const a=polyPts[polyPts.length-1],p=nextPolyPt(lastW);return fmt(Math.round(Math.hypot(p[0]-a[0],p[1]-a[1])))}catch(e){}}return''}
+  if(tool==='room'||tool==='shape-rect')return'';return($('#coords')||{}).textContent||''}
+let vcbEl=null;
+/* touch: tap the Measurements box to type a value into it (there is no keyboard to type it with otherwise), Done applies it, the same as typing then Enter */
+function suTypeLive(){return !!(suBusy()||suLastOK()||(SU.rect&&(tool==='room'||tool==='shape-rect')))}
+function vcbTouch(el){if(!TOUCH)return;el.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  el.querySelector('.cp').addEventListener('click',ev=>{ev.stopPropagation();suCopyToggle();updateHint();vcbSync()});
+  el.addEventListener('click',ev=>{if(ev.target.closest('.cp,input'))return;if(!suTypeLive()){toast('Start a move, a turn or a shape first, then tap here to type its size');return}
+    const v=el.querySelector('.v');const i=document.createElement('input');i.type='text';i.setAttribute('inputmode','decimal');i.setAttribute('enterkeyhint','done');i.setAttribute('aria-label','Type a value');i.placeholder='e.g. 1000';i.autocomplete='off';v.replaceWith(i);
+    let gone=false;const end=ok=>{if(gone)return;gone=true;const t=i.value.trim();const s=document.createElement('span');s.className='v';i.replaceWith(s);if(ok&&t){SU.typed=t;suApplyTyped()}vcbSync()};
+    i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();end(true)}else if(e.key==='Escape'){e.preventDefault();end(false)}});i.addEventListener('blur',()=>end(true));i.focus()})}
+function vcbSync(){if(!vcbEl){vcbEl=document.createElement('div');vcbEl.id='vcb';vcbEl.setAttribute('aria-live','polite');vcbEl.innerHTML='<span class="l"></span><span class="v"></span><button type="button" class="cp" hidden>Copy</button>';const m=$('#main');if(!m)return;m.appendChild(vcbEl);vcbTouch(vcbEl)}
+  document.documentElement.classList.toggle('su-on',suOn());vcbEl.hidden=!(suOn()||(TOUCH&&/^su-/.test(tool)))||(is3D&&!['su-push','su-move','su-rotate'].includes(tool))||WALK.on||bldView;if(vcbEl.hidden)return;vcbEl.querySelector('.l').textContent=vcbLabel();{const v=vcbEl.querySelector('.v');if(v)v.textContent=vcbValue()||' '}vcbEl.classList.toggle('typing',!!SU.typed);{const c=vcbEl.querySelector('.cp');if(c){const m=SU.mv||SU.rt;c.hidden=!TOUCH||!m;c.classList.toggle('on',!!(m&&m.copy))}}if(TOUCH&&!vcbEl.querySelector('input')){const v=vcbEl.querySelector('.v');if(v&&!SU.typed&&suTypeLive())v.textContent=(vcbValue()||'')+'  ✎'}try{dockClear()}catch(e){}}
+
+/* ---- drawing on the plan ---- */
+function suSVG(){/* runs as the plan's overlay is drawn, after the objects: fade what is outside an open group, keep the scenes bar current */try{suFade();const sg=(S.scenes||[]).map(c=>c.name).join('|')+suOn()+WALK.on+bldView;if(sg!==suBarSig){suBarSig=sg;suScenesBar()}}catch(e){}
+  if(!suOn()&&!(S.guides&&S.guides.length))return'';let s='';const st=(c,dash)=>`stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke" fill="none"${dash?' stroke-dasharray="6 4"':''}`;
+  const tag=(x,y,t)=>`<text class="dimtx" font-size="${fs(12)}" stroke-width="${fs(3)}" x="${x}" y="${y}" text-anchor="middle">${esc(t)}</text>`;
+  if(SU.mv){const m=SU.mv,b=m.base,e=[b[0]+m.d[0],b[1]+m.d[1]],ax=suAxis(m.d);s+=`<line x1="${b[0]}" y1="${b[1]}" x2="${e[0]}" y2="${e[1]}" ${st(SU_COL[ax],!ax)}/><circle cx="${b[0]}" cy="${b[1]}" r="${fs(4)}" fill="${SU_COL[ax]}"/><circle cx="${e[0]}" cy="${e[1]}" r="${fs(4)}" fill="none" stroke="${SU_COL[ax]}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+    if(m.d[0]||m.d[1])s+=tag((b[0]+e[0])/2,(b[1]+e[1])/2-fs(10),fmt(Math.hypot(m.d[0],m.d[1]))+(ax?ax==='x'?' · on red axis':' · on green axis':''))}
+  if(SU.rt){const r=SU.rt,c=r.c,R=fs(60),cur=SU.cur||c;s+=`<circle cx="${c[0]}" cy="${c[1]}" r="${R}" ${st('#3a6fd8',true)}/><circle cx="${c[0]}" cy="${c[1]}" r="${fs(3.5)}" fill="#3a6fd8"/>`;
+    if(r.stage===1){s+=`<line x1="${c[0]}" y1="${c[1]}" x2="${cur[0]}" y2="${cur[1]}" ${st('#3a6fd8',true)}/>`}
+    else{const a0=r.a0,a1=a0+r.deg*Math.PI/180,p=a=>[c[0]+Math.cos(a)*R*1.6,c[1]+Math.sin(a)*R*1.6],q0=p(a0),q1=p(a1),A=a=>[c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R],s0=A(a0),s1=A(a1);
+      s+=`<line x1="${c[0]}" y1="${c[1]}" x2="${q0[0]}" y2="${q0[1]}" ${st('#3a6fd8',true)}/><line x1="${c[0]}" y1="${c[1]}" x2="${q1[0]}" y2="${q1[1]}" ${st('#3a6fd8')}/>`;
+      if(r.deg)s+=`<path d="M${s0[0]} ${s0[1]}A${R} ${R} 0 ${Math.abs(r.deg)>180?1:0} ${r.deg>0?1:0} ${s1[0]} ${s1[1]}" ${st('#3a6fd8')}/>`;
+      const mid=a0+r.deg*Math.PI/360;s+=tag(c[0]+Math.cos(mid)*R*1.35,c[1]+Math.sin(mid)*R*1.35+fs(4),(+r.deg.toFixed(1))+'°')}}
+  if(SU.rect&&SU.cur){const a=SU.rect.a,b=SU.cur,x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1]),w=Math.abs(b[0]-a[0]),h=Math.abs(b[1]-a[1]);s+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" ${st('var(--accent)',true)}/><circle cx="${a[0]}" cy="${a[1]}" r="${fs(4)}" fill="var(--accent)"/>`;if(w&&h)s+=tag(x0+w/2,y0-fs(8),fmt(w)+' × '+fmt(h))}
+  if(S.guides&&S.guides.length){const ext=1e7;S.guides.forEach(g=>{const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1],L=Math.hypot(dx,dy)||1,ux=dx/L*ext,uy=dy/L*ext;s+=`<line class="suguide" x1="${g.a[0]-ux}" y1="${g.a[1]-uy}" x2="${g.a[0]+ux}" y2="${g.a[1]+uy}"/>`})}
+  if(SU.tp&&SU.tp.d){const g=suGuideAt(SU.tp.base,SU.tp.d),dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1],L=Math.hypot(dx,dy)||1,ext=1e7;s+=`<line class="suguide" style="stroke:var(--accent)" x1="${g.a[0]-dx/L*ext}" y1="${g.a[1]-dy/L*ext}" x2="${g.a[0]+dx/L*ext}" y2="${g.a[1]+dy/L*ext}"/>`+tag(SU.cur?SU.cur[0]:g.a[0],(SU.cur?SU.cur[1]:g.a[1])-fs(12),fmt(Math.abs(SU.tp.d)))}
+  if(SU.sc){const c=SU.sc.c;s+=`<circle cx="${c[0]}" cy="${c[1]}" r="${fs(4)}" fill="var(--accent)"/>`;if(SU.cur)s+=`<line x1="${c[0]}" y1="${c[1]}" x2="${SU.cur[0]}" y2="${SU.cur[1]}" ${st('var(--accent)',true)}/>`+tag(SU.cur[0],SU.cur[1]-fs(12),'× '+(+SU.sc.f.toFixed(3)))}
+  if(SU.arc){const A=SU.arc;if(!A.b)s+=`<line x1="${A.a[0]}" y1="${A.a[1]}" x2="${A.e[0]}" y2="${A.e[1]}" ${st('var(--accent)',true)}/>`;else{try{const q=wallPathPts(suArcWall(A.a,A.b,A.h));s+=`<path d="M${q.map(p=>p.join(' ')).join('L')}" ${st('var(--accent)',true)}/>`}catch(e){}}}
+  if(SU.cir&&SU.cir.c&&SU.cir.r){const q=suCirPts(SU.cir.c,SU.cir.r,SU.cir.n,SU.cir.a0);s+=`<path d="M${q.map(p=>p.join(' ')).join('L')}Z" ${st('var(--accent)',true)}/><circle cx="${SU.cir.c[0]}" cy="${SU.cir.c[1]}" r="${fs(3)}" fill="var(--accent)"/>`+tag(SU.cir.c[0],SU.cir.c[1]-fs(10),'r '+fmt(SU.cir.r))}
+  if(SU.rr&&SU.rr.b){const r=SU.rr;if(r.stage===1)s+=`<line x1="${r.a[0]}" y1="${r.a[1]}" x2="${r.b[0]}" y2="${r.b[1]}" ${st('var(--accent)',true)}/>`;else{const q=suRRPts(r.a,r.b,r.d);s+=`<path d="M${q.map(p=>p.join(' ')).join('L')}Z" ${st('var(--accent)',true)}/>`}}
+  if(SU.of&&SU.of.pts){const q=SU.of.pts;s+=`<path d="M${q.map(p=>p.join(' ')).join('L')}${SU.of.closed?'Z':''}" ${st('var(--accent)',true)}/>`;const c=SU.cur||q[0];s+=tag(c[0],c[1]-fs(14),fmt(Math.abs(SU.of.d))+(SU.of.d<0?' in':' out'))}
+  if(SU.zw){const a=SU.zw.a,b=SU.zw.b;s+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(b[0]-a[0])}" height="${Math.abs(b[1]-a[1])}" ${st('var(--accent)',true)}/>`}
+  if(SU.er)SU.er.ids.forEach(id=>{const o=byId(id);if(!o)return;const b=objBox(o);s+=`<rect x="${b.x0}" y="${b.y0}" width="${b.x1-b.x0}" height="${b.y1-b.y0}" ${st('#d6332e')}/>`});
+  return s+(SU.g||'')}
+
+/* ---- pointer: these tools run ahead of the plan's own pointer handling ---- */
+svg.addEventListener('pointerdown',ev=>{
+  const rectTool=(tool==='room'||tool==='shape-rect')&&SU.rect;if((SU_TOOLS.indexOf(tool)<0||tool==='su-push')&&!rectTool)return;
+  if(ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)});if(pointers.size>0){/* a second finger is a view gesture (pinch or pan), never a second click */SU.downAt=null;if(SU.er){SU.er=null;drawOverlay()}return}pointers.set(ev.pointerId,[ev.clientX,ev.clientY,now])}
+  ev.stopImmediatePropagation();ev.preventDefault();closePops();const w=pointerWorld(ev);SU.cur=w;SU.downAt=[ev.clientX,ev.clientY];
+  if(ev.pointerType!=='mouse'&&suBusy()&&!SU.er)suPtrMove(ev);
+  if(rectTool){const b=pointSnap(w,{alt:ev.altKey}).p;const a=SU.rect.a;SU.rect=null;rectFinish(a,b);updateHint();vcbSync();return}
+  if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.downAt=null;return}const l=suTargets(ev);if(!l){if(!lockedHit(ev))toast(tT('Click')+' the object to move, or select first');return}suMoveStart(l,pointSnap(w,{alt:ev.altKey,ids:new Set(l.concat(carried(l)).map(o=>o.id))}).p);return}
+  if(tool==='su-rotate'){if(!SU.rt){const l=suTargets(ev);if(!l){if(!lockedHit(ev))toast('Select what to rotate first, or '+tT('click')+' it');return}suRotStart(l,pointSnap(w,{alt:ev.altKey}).p);return}
+    if(SU.rt.stage===1){suRotRef(pointSnap(w,{alt:ev.altKey}).p);return}suRotCommit();SU.downAt=null;return}
+  if(tool==='su-erase'){SU.er={ids:[]};try{capPtr(svg,ev.pointerId)}catch(e){}suEraseAt(ev);return}
+  if(tool==='su-zwin'){if(SU.zw){suZoomWinEnd(w);return}SU.zw={a:w,b:w};return}
+  if(tool==='su-arc'){const p=pointSnap(w,{alt:ev.altKey}).p;if(!SU.arc){SU.arc={a:p,b:null,h:0,e:p};updateHint();return}if(!SU.arc.b){if(Math.hypot(p[0]-SU.arc.a[0],p[1]-SU.arc.a[1])<100)return;SU.arc.b=p;updateHint();return}const A=SU.arc;SU.arc=null;checkpoint();const wl=suArcWall(A.a,A.b,A.h);S.objs.push(wl);sel=new Set([wl.id]);markDirty();clashDirty=true;render();renderInspector();updateHint();return}
+  if(tool==='su-circle'||tool==='su-polygon'){const p=pointSnap(w,{alt:ev.altKey}).p;if(SU.cir&&SU.cir.c){suCirFinish();SU.downAt=null;return}const k=tool==='su-circle'?'circle':'poly';SU.cir={k,c:p,r:0,n:(SU.cir&&SU.cir.n)||+P['su'+k+'N']||(k==='circle'?24:6),a0:0};SU.typed='';updateHint();return}
+  if(tool==='su-rrect'){const p=pointSnap(w,{alt:ev.altKey}).p;if(!SU.rr){SU.rr={a:p,b:null,stage:1,d:0};updateHint();return}if(SU.rr.stage===1){if(!SU.rr.b||Math.hypot(SU.rr.b[0]-SU.rr.a[0],SU.rr.b[1]-SU.rr.a[1])<100)return;SU.rr.stage=2;updateHint();return}const r=SU.rr;SU.rr=null;SU.lastShape={k:'rr'};suRoomAdd(suRRPts(r.a,r.b,r.d),'Room');return}
+  if(tool==='su-scale'){if(SU.sc){suScaleCommit();SU.downAt=null;return}const l=suTargets(ev);if(!l){if(!lockedHit(ev))toast('Select what to scale, or '+tT('click')+' it');return}suScaleStart(l,w);return}
+  if(tool==='su-tape'){if(SU.tp){suTapeCommit();SU.downAt=null;return}suTapeStart(w);return}
+  if(tool==='su-offset'){if(SU.of){suOffCommit();return}const el=ev.target.closest&&ev.target.closest('[data-id]');suOffStart(el?byId(el.dataset.id):null);return}
+},true);
+function suEraseAt(ev){const el=document.elementFromPoint(ev.clientX,ev.clientY);const h=el&&el.closest&&el.closest('[data-id]');const o=h?byId(h.dataset.id):null;if(o&&fixed(o))lockMsg();if(!o||fixed(o)||SU.er.ids.includes(o.id))return;SU.er.ids.push(o.id);drawOverlay()}
+/* a named handler: a finger or Pencil does not hover, so a tap is passed through here first to say where it is (audit B5: tap, then tap did nothing on touch) */
+function suPtrMove(ev){if(vcbEl&&!vcbEl.hidden&&!suBusy()&&!SU.typed&&!SU.last)requestAnimationFrame(()=>{if(vcbEl&&!suBusy()&&!SU.last&&!SU.typed&&vcbEl.querySelector('.v'))vcbEl.querySelector('.v').textContent=vcbValue()||' '});if(!SU_TOOLS.includes(tool)&&!SU.rect)return;if(ev.pointerType==='touch'&&pointers.size>1)return;const w=toWorld(ev);SU.cur=w;
+  if(SU.er){suEraseAt(ev);return}
+  if(SU.zw){SU.zw.b=w;drawOverlay();return}
+  if(SU.of){suOffPreview(suOffDist(w));vcbSync();return}
+  if(SU.arc){const p=pointSnap(w,{alt:ev.altKey}).p;if(!SU.arc.b)SU.arc.e=p;else{const[a,b]=[SU.arc.a,SU.arc.b],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;const d=Math.abs(((p[0]-a[0])*-dy+(p[1]-a[1])*dx)/L);SU.arc.h=suArcSign(a,b,p,Math.round(Math.min(d,L/2)/10)*10)}drawOverlay();vcbSync();updateHint();return}
+  if(SU.cir&&SU.cir.c){const p=pointSnap(w,{alt:ev.altKey}).p;SU.cir.r=Math.round(Math.hypot(p[0]-SU.cir.c[0],p[1]-SU.cir.c[1]));SU.cir.a0=Math.atan2(p[1]-SU.cir.c[1],p[0]-SU.cir.c[0]);drawOverlay();vcbSync();updateHint();return}
+  if(SU.rr){const p=pointSnap(w,{alt:ev.altKey}).p;if(SU.rr.stage===1)SU.rr.b=p;else{const[a,b]=[SU.rr.a,SU.rr.b],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;SU.rr.d=Math.round(((p[0]-a[0])*-dy+(p[1]-a[1])*dx)/L/10)*10}drawOverlay();vcbSync();return}
+  if(SU.sc){const c=SU.sc.c,d=Math.hypot(w[0]-c[0],w[1]-c[1]);let f=d/SU.sc.r0;f=ev.altKey?Math.round(f*1000)/1000:Math.max(0.05,Math.round(f*20)/20);suScaleApply(f);vcbSync();return}
+  if(SU.tp){SU.tp.d=suTapeDist(w);drawOverlay();vcbSync();updateHint();return}
+  if(SU.mv){const ex=new Set(SU.mv.orig.map(x=>x[0]).concat(SU.mv.copies.map(c=>c[0].id)));const sn=pointSnap(w,{alt:ev.altKey,ids:ex});SU.mv.raw=[sn.p[0]-SU.mv.base[0],sn.p[1]-SU.mv.base[1]];SU.g=sn.g;if(!sn.g&&!ev.altKey)SU.mv.raw=suBoxSnap(SU.mv.raw,SU.mv.copy?new Set(SU.mv.copies.map(c=>c[0].id)):ex);suMoveTo(SU.mv.raw,ev.shiftKey);vcbSync();return}
+  if(SU.rt){if(SU.rt.stage===2)suRotApply(suRotAngle(w,ev.altKey));else drawOverlay();vcbSync();return}
+  if(SU.rect){SU.cur=pointSnap(w,{alt:ev.altKey}).p;vcbSync()}
+}
+svg.addEventListener('pointermove',suPtrMove,true);
+svg.addEventListener('pointerup',ev=>{if(SU.zw&&SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){suZoomWinEnd(toWorld(ev));SU.downAt=null;return}if(SU.er){const ids=SU.er.ids;SU.er=null;if(ids.length){sel=new Set(ids);deleteSel(false);toast(ids.length===1?'Erased':`Erased ${ids.length}`)}else render();return}
+  /* press, drag, release also works: the release puts it down */
+  if(SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){if(SU.sc)suScaleCommit();else if(SU.tp)suTapeCommit();else if(SU.mv)suMoveCommit();else if(SU.rt&&SU.rt.stage===2)suRotCommit()}SU.downAt=null},true);
+
+/* ---- keys ---- */
+function suKey(e,k,mod){
+  if(e.key==='Control'&&!e.repeat&&(SU.mv||(SU.rt&&SU.rt.stage===2))){e.preventDefault();suCopyToggle();return true}
+  if(mod)return false;
+  if(e.key==='Escape'&&SU.gctx&&!SU.typed&&!suBusy()){e.preventDefault();suGroupLeave();return true}
+  if(SU.mv&&/^Arrow/.test(e.key)){e.preventDefault();const m=SU.mv;if(e.key==='ArrowRight')m.akey=m.akey==='x'?null:'x';else if(e.key==='ArrowLeft')m.akey=m.akey==='y'?null:'y';else if(e.key==='ArrowUp'&&!is3D)toast('Blue axis is height: use Move in 3D');else if(e.key==='ArrowUp'&&is3D){m.akey=m.akey==='z'?null:'z';if(m.akey==='z'){m.d=[0,0];suMoveApply([0,0])}else m.z0.forEach(([id,z])=>{const o=byId(id);if(o){if(z)o.z=z;else delete o.z}});toast(m.akey==='z'?'Blue axis: move up or down to lift':'Blue axis off');updateHint();return true}else toast('Parallel lock comes with the full snap hints');if(m.raw)suMoveTo(m.raw,e.shiftKey);updateHint();return true}
+  if(e.key==='F8'&&suOn()){e.preventDefault();suPrevView();return true}
+  if((tool==='su-circle'||tool==='su-polygon')&&!SU.cir&&/^[0-9]$/.test(e.key)&&!suLastOK())SU.cir={k:tool==='su-circle'?'circle':'poly',c:null,r:0,n:+P['su'+(tool==='su-circle'?'circle':'poly')+'N']||(tool==='su-circle'?24:6),a0:0};
+  const live=suBusy()||suLastOK()||(SU.rect&&(tool==='room'||tool==='shape-rect'));
+  if(live&&!SU.er){
+    if(/^[0-9.,;]$/.test(e.key)||((e.key==='s'||e.key==='S')&&/^\d+$/.test(SU.typed)&&(tool==='su-circle'||tool==='su-polygon'))||(e.key==='-'&&!SU.typed)||((e.key==='x'||e.key==='X'||e.key==='*'||e.key==='/')&&!SU.typed&&!SU.rect)){SU.typed+=e.key;updateHint();vcbSync();e.preventDefault();return true}
+    if(SU.typed&&e.key==='Backspace'){SU.typed=SU.typed.slice(0,-1);updateHint();vcbSync();e.preventDefault();return true}
+    if(SU.typed&&e.key==='Enter'){e.preventDefault();suApplyTyped();vcbSync();return true}
+    if(e.key==='Escape'&&SU.arc&&!SU.typed){e.preventDefault();SU.arc=null;render();updateHint();return true}
+  if(e.key==='Escape'&&(SU.cir||SU.rr)&&!SU.typed){/* a circle with no centre yet is only a typed number of sides: Esc drops it and goes on to leave the tool */const ph=!SU.rr&&SU.cir&&!SU.cir.c;SU.cir=null;SU.rr=null;render();updateHint();if(ph)return false;e.preventDefault();return true}
+  if(e.key==='Escape'){e.preventDefault();if(SU.typed){SU.typed=''}else if(SU.sc)suScaleCancel();else if(SU.tp){SU.tp=null;render()}else if(SU.of){SU.of=null;render()}else if(SU.pp)suPPCancel();else if(SU.mv)suMoveCancel();else if(SU.rt)suRotCancel();else if(SU.rect){SU.rect=null;render()}else{SU.last=null;updateHint();vcbSync();return false}updateHint();vcbSync();return true}}
+  if(!suOn()||e.altKey)return false;
+  if(tool==='place'&&(k==='r'||k==='x'))return false;
+  /* SketchUp's default keys. StoreyBook's own keys that do not clash keep working */
+  const map={l:'poly',r:'room',m:'su-move',q:'su-rotate',e:'su-erase',t:'su-tape',b:'paint',h:'pan',f:'su-offset',s:'su-scale',c:'su-circle',a:'su-arc'};
+  if(map[k]&&!e.shiftKey){setTool(map[k]);return true}
+  if(k==='o'&&!e.shiftKey){if(!is3D)set3D(true);toast('Orbit: drag in the 3D view · Tab goes back to the plan');return true}
+  if(k==='p'&&!e.shiftKey){setTool('su-push');return true}
+  if(k==='z'&&e.shiftKey){if(is3D)frame3D('persp');else fit();return true}
+  if(k==='g'&&!e.shiftKey){suCompMake();return true}
+  if(k==='k'&&!e.shiftKey){$('#t-lib').click();return true}
+  return false}
+
+/* ---- the welcome card and cheat sheet ---- */
+const SU_SHEET=[['Select','Space','Space (tap)','select'],['Line','L','L · walls','poly'],['Rectangle','R','R · room, click two corners or type 4000,3000','room'],['Move','M','M · Ctrl copies, then x5','su-move'],['Rotate','Q','Q · protractor, type an angle','su-rotate'],['Eraser','E','E · click or drag across','su-erase'],['Tape measure','T','T · click an edge and pull out a guide line; type the distance','su-tape'],['Dimension','','Measure button in the toolbar','measure'],['Scale','S','S · click the selection, pull, type a factor such as 1.5','su-scale'],['Search','','Ctrl+K (S is Scale with SketchUp keys)',''],['Paint bucket','B','B · search Materials for named colours','paint'],['Styles','','search Style: shaded, hidden line, sketchy edges',''],['Pan','H','H, or hold Space and drag','pan'],['Orbit','O','O opens 3D','3d'],['Arc','A','A · click both ends, then how far it bows; type the bulge; makes a curved wall','su-arc'],['Circle','C','C · round room: click the centre, then the radius, or type it; type 12s for 12 sides','su-circle'],['Polygon','','Search Polygon · type 6s for six sides','su-polygon'],['Rotated rectangle','','Search Rotated rectangle · two clicks for one side, then the depth','su-rrect'],['Ceiling plan','','search Ceiling (C is Circle with SketchUp keys)',''],['Offset','F','F · room outline or wall in or out, type a distance','su-offset'],['Zoom extents','Shift+Z','Shift+Z','fit'],['Make component','G','G · copies share one definition; double-click a copy to edit them all','comp'],['Make group','','right-click › Make group','group'],['Outliner','','search Outliner · components, groups and rooms; Purge unused',''],['Push/Pull','P','P · item height; wall or floor sets floor to ceiling; type a value','su-push'],['Components','','Library: K, or the Library button','lib']];
+/* the StoreyBook key for each tool in the sheet ('' when it has no key: Search, the dock or the right-click menu reach it) */
+const SB_SHEET={'Select':['V','V · or tap Select'],'Line':['W','W · Walls'],'Rectangle':['D','D · Room, drag corner to corner'],'Move':['','drag the item, or Search "Move"'],'Rotate':['R','R turns it 90° · Search "Rotate" for any angle'],'Eraser':['Delete','Delete, or the bin button'],'Tape measure':['','Search "Tape measure"'],'Dimension':['M','M · Measure'],'Scale':['','Search "Scale"'],'Search':['S','S or Ctrl+K'],'Paint bucket':['P','P · Paint'],'Styles':['','Search "Style"'],'Pan':['H','H, or hold Space and drag'],'Orbit':['3','3 or Tab opens 3D'],'Arc':['','Search "Arc", or U for a curve'],'Circle':['','Search "Circle"'],'Polygon':['','Search "Polygon"'],'Rotated rectangle':['','Search "Rotated rectangle"'],'Ceiling plan':['C','C'],'Offset':['','Search "Offset"'],'Zoom extents':['F','F · Fit'],'Make component':['','Search "Make component"'],'Make group':['','right-click › Make group'],'Outliner':['','Search "Outliner"'],'Push/Pull':['','the Push/Pull button, or Search'],'Components':['L','L · Library']};
+/* the key-set card: two buttons show either set's keys for every tool; Confirm keeps the one on show (Jeff, 27 Nov 2026).
+   Audit X7: the choice is how the tools work (click, move, click or press and drag) as much as which keys, so the heading and buttons say that; a touch screen gets
+   one sentence for each choice and no keyboard table; a phone, where the tutorial does not run, is offered the user guide; and closing the first-run card with ✕ or Esc
+   says which way is on and where to change it */
+function suSheetShut(m,said){m.hidden=true;if(m.dataset.first&&!said){m.dataset.first='';toast((suOn()?'SketchUp-style tools are on':'StoreyBook tools are on')+'. Change this in Settings › Key bindings')}}
+function suSheetOpen(first){let m=$('#su-modal');if(!m){m=document.createElement('div');m.id='su-modal';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','su-h');document.body.appendChild(m);
+    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.su;if(a==='x'){suSheetShut(m);return}if(a==='tut'||a==='guide'){P.suWelcome=1;savePrefs();suSheetShut(m,true);if(a==='guide')openGuide();else tutOpen();return}
+      if(a==='su'||a==='sb'){m.dataset.pick=a;m._draw();return}
+      if(a==='ok'){P.suKeys=m.dataset.pick==='su';P.suWelcome=1;savePrefs();suTips();suSheetShut(m,true);toast(P.suKeys?'SketchUp keys on':'StoreyBook keys on');updateHint();vcbSync()}})}
+  m.dataset.pick=suOn()?'su':'sb';m.dataset.first=first?'1':'';
+  const td='padding:4px;border-top:1px solid var(--line)';
+  m._draw=function(){const su=m.dataset.pick==='su';
+    const rows=TOUCH?'':SU_SHEET.map(r=>{const k=su?[r[1],r[2]]:(SB_SHEET[r[0]]||['','Search "'+r[0]+'"']);return `<tr><td style="${td}">${esc(r[0])}</td><td style="${td}"><kbd>${esc(k[0]||'–')}</kbd></td><td style="${td}">${esc(k[1])}</td></tr>`}).join('');
+    const say=TOUCH?(su?'Tap to pick up, tap to put down, then tap the Measurements box to type an exact size.':'Press and drag to draw, move and resize. Sizes are typed in Details.')
+      :(su?"The tools work the way SketchUp's do: click to pick up, click to put down, and type a value straight after into the Measurements box at the bottom right. Rooms and walls are still StoreyBook objects, so the MIG, PSM, fire and cost checks keep working.":"StoreyBook's own tools and keys: press and drag to draw, move and resize; one letter per tool; R turns 90°. Every SketchUp tool is still there through Search.");
+    m.innerHTML=`<div class="keys-card" style="height:auto;max-width:560px"><div class="keys-head"><h3 id="su-h">${m.dataset.first?'How should the tools work?':'Keys and tools'}</h3><span style="flex:1"></span><button class="btn icon ghost sm" type="button" data-su="x" aria-label="Close">✕</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0" role="group" aria-label="How the tools work"><button class="btn${su?' primary':''}" type="button" data-su="su" aria-pressed="${su}">Like SketchUp (${TOUCH?'tap, then tap':'click, move, click'})</button><button class="btn${su?'':' primary'}" type="button" data-su="sb" aria-pressed="${!su}">StoreyBook (press and drag)</button></div>
+      <div style="padding:10px 16px 14px;max-height:52vh;overflow:auto">
+      <p class="muted" style="margin:0 0 8px">${say}</p>
+      ${TOUCH?`<p class="muted" style="margin:8px 0 0">You can change this later in Settings › Key bindings.</p>`:`<table class="kv-t" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:4px">Tool</th><th style="text-align:left;padding:4px">Key</th><th style="text-align:left;padding:4px">How</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="muted" style="margin:8px 0 0">${su?'Red and green lines show you are on an axis. Shift locks it. Alt turns snapping off. ':''}Search (<kbd>Ctrl K</kbd>${su?'':', or <kbd>S</kbd>'}) finds every command. You can change this later in Settings › Key bindings.</p>`}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 16px 14px">${PHONE()?'<button class="btn ghost" type="button" data-su="guide">Open the user guide</button>':'<button class="btn ghost" type="button" data-su="tut">Take the tutorial</button>'}<span style="flex:1"></span><button class="btn primary" type="button" data-su="ok">Confirm ${su?'SketchUp':'StoreyBook'} ${TOUCH?'tools':'keys and tools'}</button></div></div>`;
+    setTimeout(()=>{const b=m.querySelector('[data-su=ok]');if(b)b.focus()},0)};
+  m._draw();m.hidden=false;if(first&&!P.suWelcome){P.suWelcome=1;savePrefs()}}
+/* every tooltip names only keys that work in the key set in use (audit X2: "Search commands (S)" started Scale, "Text label (T)" the tape measure).
+   [StoreyBook keys, SketchUp keys]; the SketchUp word for a thing goes after a dot, so the names on the buttons stay the same for everyone (audit X6) */
+const TIPS={select:['Select and move (V)','Select and move (Space, or V)'],
+  room:['Rooms by dragging rectangles, one after another (D)','Room: click one corner, then the opposite one, or drag; one after another (R) · SketchUp: Rectangle'],
+  poly:['Walls, free-form. Click corners, type lengths, Enter to end (W)','Walls, free-form. Click corners, type lengths, Enter to end (L) · SketchUp: Line'],
+  shape:['Custom shape (G)','Custom shape · Search: Shape'],
+  measure:['Measure: a dimension that stays on the plan (M)','Measure: a dimension that stays on the plan · Search: Dimension'],
+  text:['Text label (T)','Text label · Search: Text'],
+  paint:['Paint: click a wall, floor, door or item to colour it (P). Alt-click to pick a colour','Paint: click a wall, floor, door or item to colour it (B). Alt-click to pick a colour · SketchUp: Paint bucket'],
+  'su-move':['Move: click what to move, then click where it goes · Search: Move','Move: click what to move, then click where it goes (M)'],
+  'su-rotate':['Rotate to any angle: click the centre, a starting direction, then turn · Search: Rotate','Rotate to any angle: click the centre, a starting direction, then turn (Q)'],
+  'su-erase':['Eraser: click, or drag across, what to delete · Search: Eraser','Eraser: click, or drag across, what to delete (E)'],
+  'su-push':['Push/Pull: the height of an item, a wall or a floor · Search: Push/Pull','Push/Pull: the height of an item, a wall or a floor (P)'],
+  '#b-find':['Search commands (S, or Ctrl+K)','Search commands (Ctrl+K)'],
+  '#t-lib':['Furniture library (Q to search and add, L to show or hide)','Furniture library (K to show or hide) · SketchUp: Components'],
+  '#t-rcp':['Ceiling plan: fade furniture and work on lights, services and cameras (C)','Ceiling plan: fade furniture and work on lights, services and cameras · Search: Ceiling'],
+  '#t-layers':['Layers: show or hide each kind of thing','Layers: show or hide each kind of thing · SketchUp: Tags'],
+  '#t-insp':['Details: the selection, floors, checks, schedule and review (I)','Details: the selection, floors, checks, schedule and review (I) · SketchUp: Entity Info']};
+function suTipTitles(){const i=suOn()?1:0;Object.keys(TIPS).forEach(k=>{const b=k[0]==='#'?$(k):$(`.dock [data-tool="${k}"]`);if(b)b.setAttribute('title',TIPS[k][i])})}
+function suTips(){suNames();try{suScenesBar()}catch(e){}{const sl=$('#s-keys');if(sl)sl.value=suOn()?'su':'sb'}suTipTitles()}
+/* the three SketchUp tools that StoreyBook did not have get dock buttons after Select */
+(()=>{const d=$('.dock [data-tool="select"]');if(!d)return;const ic={'su-move':'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>','su-rotate':'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>','su-erase':'<path d="M4 16l8-8 6 6-6 6H8z"/><path d="M14 20h6"/>'};
+  const lab={'su-move':'Move','su-rotate':'Rotate','su-erase':'Eraser'};let at=d;
+  ic['su-push']='<path d="M5 20h14"/><path d="M7 16V9h10v7"/><path d="M12 3v8M9 6l3-3 3 3"/>';lab['su-push']='Push/Pull';
+  ['su-move','su-rotate','su-erase','su-push'].forEach(t=>{const b=document.createElement('button');b.type='button';b.className=d.className.replace(/\bon\b/,'').trim();b.dataset.tool=t;b.setAttribute('title',TIPS[t][0]);b.innerHTML=`<svg class="ic" viewBox="0 0 24 24">${ic[t]}</svg>${{'su-move':'Move','su-rotate':'Rotate','su-erase':'Eraser','su-push':'Push/Pull'}[t]}`;b.addEventListener('click',()=>setTool(t));at.after(b);at=b})})();
+/* straight away, not only at the 600 ms pass below: the page's own tooltips name StoreyBook keys, and the right panel is Details, not Inspector */
+try{$('#d-insp').setAttribute('aria-label','Details');suTipTitles()}catch(e){}
+(()=>{const st=document.createElement('style');st.textContent=`#vcb{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;min-width:170px;max-width:240px;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}.su-on .coords{visibility:hidden}#vcb[hidden]{display:none}#vcb .l{color:var(--muted)}#vcb .v{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}#vcb.typing{border-color:var(--accent)}#vcb.typing .v{color:var(--accent)}.coords{pointer-events:none}/* iPad split view and small tablets held upright: the header wraps to a third row there, so sheets are capped lower to leave 45% of the screen for the plan */@media (min-width:481px) and (max-width:820px) and (orientation:portrait){#main .drawer,#main .psheet{max-height:max(130px,calc(55vh - 262px))!important}}@media (max-width:820px){#vcb{display:none}}/* on a touch screen the box is tapped to type a value (no keyboard is there to type into it otherwise), and Copy stands in for tapping Ctrl */html.touch #vcb{pointer-events:auto;cursor:pointer;min-height:40px;max-width:320px;font-size:13px}html.touch #vcb .v{min-width:60px;text-align:right}#vcb input{width:110px;font:inherit;padding:4px 6px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--fg)}#vcb .cp{pointer-events:auto;font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}#vcb .cp.on{background:var(--accent);color:#fff;border-color:var(--accent)}#vcb .cp[hidden]{display:none}`;document.head.appendChild(st)})();
+setTimeout(()=>{suTips();vcbSync();if(!TESTHOOK&&!P.suWelcome)suSheetOpen(true)},600);
+
+/* ---- test 2: selection rules, flip, zoom window, previous view, hide and isolate, SketchUp names ---- */
+/* Ctrl adds, Shift adds or removes, Ctrl+Shift removes (StoreyBook keys: Shift or Ctrl add or remove) */
+function suSelMode(ev){if(multiMode||!suOn())return'tog';const c=ev.ctrlKey||ev.metaKey,sh=ev.shiftKey;return c&&sh?'sub':c?'add':'tog'}
+function suPushView(){const v={x:V.x,y:V.y,k:V.k},l=SU.views[SU.views.length-1];if(l&&l.x===v.x&&l.y===v.y&&l.k===v.k)return;SU.views.push(v);if(SU.views.length>30)SU.views.shift()}
+function suPrevView(){if(is3D)return toast('Previous view works on the plan');const v=SU.views.pop();if(!v)return toast('No earlier view');V.x=v.x;V.y=v.y;V.k=v.k;applyView();render()}
+function suZoomWinEnd(w){const a=SU.zw.a;SU.zw=null;const b={x0:Math.min(a[0],w[0]),y0:Math.min(a[1],w[1]),x1:Math.max(a[0],w[0]),y1:Math.max(a[1],w[1])};if((b.x1-b.x0)*V.k<10||(b.y1-b.y0)*V.k<10){toast('Drag a larger box');render();return}fitBox(b);setTool('select')}
+function suZoomSel(){const l=selList();if(!l.length)return;const b=unionBox(l);if(!b)return;const p=Math.max(500,(b.x1-b.x0+b.y1-b.y0)*0.08);fitBox({x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p})}
+/* mirror the selection about its own centre: red flips x, green flips y. Rooms take their contents */
+function suFlip(axis){let l=selList().filter(o=>!fixed(o));if(!l.length)return;const b=unionBox(l);l=l.concat(carried(l));checkpoint();const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+  const n=d=>+(((d%360)+360)%360).toFixed(3),F=p=>axis==='x'?[Math.round(2*cx-p[0]),p[1]]:[p[0],Math.round(2*cy-p[1])];
+  l.forEach(o=>{if(o.t==='item'||o.t==='text'){const q=F([o.x,o.y]);o.x=q[0];o.y=q[1];o.r=n(axis==='x'?-(o.r||0):180-(o.r||0));if(o.t==='item'){if(o.flip)delete o.flip;else o.flip=true}else if(!o.r)delete o.r}
+    else if(o.t==='room'||o.t==='wall'||o.t==='trunk'){o.pts=o.pts.map(F);if(Array.isArray(o.bulge))o.bulge=o.bulge.map(v=>v?-v:v)}
+    else if(o.t==='dim'){o.a=F(o.a);o.b=F(o.b)}});
+  markDirty();clashDirty=true;render();renderInspector();if(is3D)build3D();toast(axis==='x'?'Flipped along red':'Flipped along green')}
+function suHide(iso){const keep=selList();if(!keep.length)return;const ids=new Set(keep.concat(carried(keep)).map(o=>o.id));
+  if(iso)S.objs.forEach(o=>{if(!ids.has(o.id))SU.hidden.add(o.id)});else ids.forEach(id=>SU.hidden.add(id));if(!iso)sel.clear();clashDirty=true;render();renderInspector();updateHint();if(is3D)build3D();toast(iso?'Everything else hidden · right-click › Unhide all':'Hidden · right-click › Unhide all')}
+function suUnhide(){SU.hidden.clear();clashDirty=true;render();renderInspector();updateHint();if(is3D)build3D();toast('Everything shown')}
+$('#ctxmenu').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b||!/^su-/.test(b.dataset.cm))return;const a=b.dataset.cm;$('#ctxmenu').hidden=true;
+  if(a==='su-comp')suCompMake();else if(a==='su-cedit'){const o=selList().find(x=>x.cmp);if(o)suGroupEnter(o.gid)}else if(a==='su-cuniq')suCompUnique();else if(a==='su-cexp')suCompExplode();else if(a==='su-scene')suSceneAdd();else if(a==='su-guidesx')suGuidesClear();else if(a==='su-offset'){const o=selList()[0];setTool('su-offset');suOffStart(o)}else if(a==='su-zsel')suZoomSel();else if(a==='su-flipx')suFlip('x');else if(a==='su-flipy')suFlip('y');else if(a==='su-hide')suHide(false);else if(a==='su-iso')suHide(true);else if(a==='su-unhide')suUnhide();else if(a==='su-zwin')setTool('su-zwin');else if(a==='su-prev')suPrevView()});
+/* one set of names for everyone: Details, Layers and Design axes (audit X6; the owner's decision). The SketchUp words (Entity Info, Tags, Axes tool) are in the
+   tooltips and are found by Search. Only the middle mouse button still follows the key set: it orbits in 3D with SketchUp keys */
+function suNames(){const on=suOn();if(T3&&T3.controls&&T3.THREE)T3.controls.mouseButtons.MIDDLE=on?T3.THREE.MOUSE.ROTATE:T3.THREE.MOUSE.PAN}
+/* 3D: a double click of the middle button centres the orbit on that point */
+$('#v3c')&&$('#v3c').addEventListener('auxclick',e=>{if(e.button!==1||e.detail<2||!suOn()||!T3||WALK.on)return;const p=floorAt(e);if(!p)return;const c=T3.controls,nx=p[0]*0.001,nz=p[1]*0.001,dx=nx-c.target.x,dz=nz-c.target.z;c.target.x+=dx;c.target.z+=dz;T3.camera.position.x+=dx;T3.camera.position.z+=dz;c.update();toast('Orbit centred here')});
+/* ---- inference: the point hints SketchUp users read without thinking ---- */
+const SU_IC={end:['#2f9a3a','Endpoint'],mid:['#0aa5c8','Midpoint'],edge:['#d6332e','On Edge'],par:['#c83ab4','Parallel to edge'],perp:['#c83ab4','Perpendicular to edge'],int:['#1b6fd1','Intersection']};
+function suSegs(ids){const out=[];S.objs.forEach(o=>{if(ids&&ids.has(o.id))return;if(!visible(o))return;if(o.t==='room'&&o.pts)o.pts.forEach((p,i)=>out.push([p,o.pts[(i+1)%o.pts.length]]));else if(o.t==='wall')wallSegs(o).forEach(sg=>out.push(sg))});(S.guides||[]).forEach(g=>{const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1],L=Math.hypot(dx,dy)||1,e=1e6;out.push([[g.a[0]-dx/L*e,g.a[1]-dy/L*e],[g.a[0]+dx/L*e,g.a[1]+dy/L*e]])});return out}
+function suMark(p,k){const [c,l]=SU_IC[k],r=fs(5);const shape=k==='end'?`<rect x="${p[0]-r}" y="${p[1]-r}" width="${2*r}" height="${2*r}" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`:k==='mid'?`<path d="M${p[0]} ${p[1]-r*1.3}L${p[0]+r*1.2} ${p[1]+r}L${p[0]-r*1.2} ${p[1]+r}Z" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`:k==='int'?`<path d="M${p[0]-r} ${p[1]-r}L${p[0]+r} ${p[1]+r}M${p[0]+r} ${p[1]-r}L${p[0]-r} ${p[1]+r}" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>`:`<path d="M${p[0]} ${p[1]-r}L${p[0]+r} ${p[1]}L${p[0]} ${p[1]+r}L${p[0]-r} ${p[1]}Z" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+  return shape+`<text class="sulab" x="${p[0]+fs(9)}" y="${p[1]-fs(9)}" font-size="${fs(11)}" fill="${c}" stroke="var(--bg)" stroke-width="${fs(3)}" paint-order="stroke">${l}</text>`}
+function suInfer(w,tol,T,opt){const ids=opt.ids||null;let verts=T.verts;if(polyPts&&polyPts.length>1)verts=verts.concat(polyPts.slice(0,-1));
+  let b=null;verts.forEach(v=>{const d=Math.hypot(v[0]-w[0],v[1]-w[1]);if(d<tol&&(!b||d<b.d))b={d,v}});if(b)return{p:[b.v[0],b.v[1]],g:suMark(b.v,'end'),k:'end'};
+  const segs=suSegs(ids).filter(([a,c])=>w[0]>=Math.min(a[0],c[0])-tol&&w[0]<=Math.max(a[0],c[0])+tol&&w[1]>=Math.min(a[1],c[1])-tol&&w[1]<=Math.max(a[1],c[1])+tol);
+  let m=null;segs.forEach(([a,c])=>{const q=[(a[0]+c[0])/2,(a[1]+c[1])/2],d=Math.hypot(q[0]-w[0],q[1]-w[1]);if(d<tol&&(!m||d<m.d))m={d,q}});if(m)return{p:[Math.round(m.q[0]),Math.round(m.q[1])],g:suMark(m.q,'mid'),k:'mid'};
+  /* two edges crossing near the pointer */
+  const near=segs.map(sg=>{const[a,c]=sg,dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return null;const t=Math.max(0,Math.min(1,((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L2)),q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(q[0]-w[0],q[1]-w[1]);return d<tol?{sg,q,d}:null}).filter(Boolean).sort((x,y)=>x.d-y.d);
+  for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){const X=suCross(near[i].sg,near[j].sg);if(X&&Math.hypot(X[0]-w[0],X[1]-w[1])<tol)return{p:[Math.round(X[0]),Math.round(X[1])],g:suMark(X,'int'),k:'int'}}
+  if(near.length){const q=near[0].q;return{p:[Math.round(q[0]),Math.round(q[1])],g:suMark(q,'edge'),k:'edge'}}
+  /* while drawing walls: parallel or perpendicular to an edge of the plan */
+  if(polyPts&&polyPts.length){const o=polyPts[polyPts.length-1],vx=w[0]-o[0],vy=w[1]-o[1],L=Math.hypot(vx,vy);if(L*V.k>20){const ang=Math.atan2(vy,vx);let best=null;
+    suSegs(ids).forEach(([a,c])=>{const sa=Math.atan2(c[1]-a[1],c[0]-a[0]);if(Math.abs(Math.sin(sa))<1e-6||Math.abs(Math.cos(sa))<1e-6)return;[[0,'par'],[Math.PI/2,'perp']].forEach(([off,k])=>{const t=sa+off;let dd=((ang-t)%Math.PI+Math.PI*1.5)%Math.PI-Math.PI/2;if(Math.abs(dd)<0.035&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={dd,t,k}})});
+    if(best){const ux=Math.cos(best.t),uy=Math.sin(best.t),pr=vx*ux+vy*uy,q=[Math.round(o[0]+ux*pr),Math.round(o[1]+uy*pr)];return{p:q,g:`<line x1="${o[0]}" y1="${o[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c83ab4" stroke-dasharray="6 4" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`+suMark(q,best.k),k:best.k}}}}
+  return null}
+function suCross(s1,s2){const[a,b]=s1,[c,d]=s2,r=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-9)return null;const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;if(t<-0.001||t>1.001||u<-0.001||u>1.001)return null;return[a[0]+r[0]*t,a[1]+r[1]*t]}
+
+/* ---- Offset (F): a new outline a set distance inside or outside a room, or beside a wall; the original stays ---- */
+function suOffsetPts(pts,d,closed){const n=pts.length;if(n<2)return null;let sg=1;if(closed){sg=polyArea(pts)>0?1:-1;if(polyArea(pts)===0)return null}
+  /* edge normals pointing out of the room (closed) or to the left (open) */
+  const off=[];for(let i=0;i<(closed?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(!L)return null;const nx=dy/L*sg,ny=-dx/L*sg;off.push([[a[0]+nx*d,a[1]+ny*d],[b[0]+nx*d,b[1]+ny*d]])}
+  const line=(s1,s2)=>{const[a,b]=s1,[c,e]=s2,r=[b[0]-a[0],b[1]-a[1]],q=[e[0]-c[0],e[1]-c[1]],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-9)return[b[0],b[1]];const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den;return[a[0]+r[0]*t,a[1]+r[1]*t]};
+  const out=[];if(closed){for(let i=0;i<n;i++)out.push(line(off[(i-1+n)%n],off[i]))}else{out.push(off[0][0]);for(let i=1;i<off.length;i++)out.push(line(off[i-1],off[i]));out.push(off[off.length-1][1])}
+  const r=out.map(p=>[Math.round(p[0]),Math.round(p[1])]);/* an edge that comes out pointing the other way means the outline has turned inside out */if(closed)for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],c=r[i],e=r[(i+1)%n];if((b[0]-a[0])*(e[0]-c[0])+(b[1]-a[1])*(e[1]-c[1])<=0)return null}if(closed&&(Math.sign(polyArea(r))!==Math.sign(polyArea(pts))||Math.abs(polyArea(r))<1e4))return null;return r}
+function suOffStart(o){if(o&&fixed(o)){lockMsg();return}if(!o||fixed(o)||!(o.t==='room'||(o.t==='wall'&&!o.spline&&!(Array.isArray(o.bulge)&&o.bulge.some(Boolean))))){toast('Click a room or a straight wall to offset');return}
+  const closed=o.t==='room'||!!o.closed;SU.of={o,closed,src:o.pts.map(p=>p.slice()),d:0,pts:null};SU.typed='';sel=new Set([o.id]);render();updateHint()}
+function suOffDist(w){const f=SU.of,P_=f.src,n=P_.length;let best=Infinity,side=1;for(let i=0;i<(f.closed?n:n-1);i++){const a=P_[i],b=P_[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)continue;const t=Math.max(0,Math.min(1,((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L2)),q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(w[0]-q[0],w[1]-q[1]);if(d<best){best=d;side=((dx*(w[1]-a[1])-dy*(w[0]-a[0]))<0)?1:-1}}
+  let d=f.closed?(pointInPoly(w[0],w[1],P_)?-best:best):best*side*(polyArea(P_)>0?1:1);const st=P.snap?(+P.snapSize||10):10;return Math.round(d/st)*st}
+function suOffPreview(d){const f=SU.of;f.d=d;f.pts=d?suOffsetPts(f.src,d,f.closed):null;drawOverlay();updateHint()}
+function suOffCommit(){const f=SU.of;if(!f)return;SU.of=null;if(!f.pts||!f.d){toast(f.d?'That distance folds the outline over itself':'Move in or out first, or type a distance');render();updateHint();return}
+  checkpoint();const n=clone(f.o);n.id=uid();n.pts=f.pts;if(n.arr)delete n.arr;n.gid=null;if(n.t==='room'){n.name=(f.o.name||'Room')+' (offset)';delete n.zone;delete n.tpl;delete n.tp;/* a room of its own: not one more part of the split its original belongs to, and it does not follow the original's wall */delete n.sg;delete n.sgP;delete n.sgL;delete n.link}S.objs.push(n);sel=new Set([n.id]);
+  SU.last={kind:'off',ids:[n.id],copies:[],src:f.src,d:f.d,closed:f.closed};SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();vcbSync()}
+
+/* ---- Scale (S): plan sizes scale about the selection's centre; heights stay ---- */
+function suScaleStart(list,w){const kit=list.concat(carried(list)),b=unionBox(list);if(!b)return;const c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];suCP();SU.sc={c,r0:Math.max(1/V.k*8,Math.hypot(w[0]-c[0],w[1]-c[1])),f:1,orig:kit.map(o=>[o.id,clone(o)]),w:b.x1-b.x0};SU.typed='';updateHint()}
+function suScaleApply(f){const z=SU.sc;if(!z)return;z.f=f;const c=z.c,S_=p=>[Math.round(c[0]+(p[0]-c[0])*f),Math.round(c[1]+(p[1]-c[1])*f)];
+  z.orig.forEach(([id,o0])=>{const o=byId(id);if(!o)return;Object.keys(o).forEach(k=>{if(!(k in o0))delete o[k]});Object.assign(o,clone(o0));
+    if(o.t==='item'||o.t==='text'){const q=S_([o.x,o.y]);o.x=q[0];o.y=q[1];if(o.t==='item'){o.w=Math.max(10,Math.round(o.w*f));o.d=Math.max(10,Math.round(o.d*f))}}
+    else if(o.pts){o.pts=o.pts.map(S_);/* a curved wall keeps its shape: the bow scales with the chord */if(Array.isArray(o.bulge))o.bulge=o.bulge.map(v=>v?Math.round(v*f):v)}else if(o.t==='dim'){o.a=S_(o.a);o.b=S_(o.b)}});clashDirty=true;render()}
+function suScaleCommit(){const z=SU.sc;if(!z)return;SU.sc=null;if(z.f===1){suPopPast();render();updateHint();return}SU.last={kind:'sc',f:z.f,st:z,ids:z.orig.map(x=>x[0]),copies:[]};SU.last.sig=suSig();SU.last.pl=past.length;markDirty();clashDirty=true;render();renderInspector();updateHint();vcbSync()}
+function suScaleCancel(){const z=SU.sc;if(!z)return;suScaleApply(1);SU.sc=null;suPopPast();render();updateHint()}
+/* ---- Tape measure (T): a guide line parallel to an edge, a set distance away; guides snap and are saved with the plan ---- */
+function suGuideAt(base,d){const[a,b]=base,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;return{a:[Math.round(a[0]+nx*d),Math.round(a[1]+ny*d)],b:[Math.round(b[0]+nx*d),Math.round(b[1]+ny*d)]}}
+function suTapeStart(w){const tol=10/V.k;let best=null;suSegs(null).concat((S.guides||[]).map(g=>[g.a,g.b])).forEach(sg=>{const[a,c]=sg,dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return;const t=((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L2,q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(q[0]-w[0],q[1]-w[1]);if(d<tol&&(!best||d<best.d))best={d,sg}});
+  if(!best){toast('Click on an edge to pull a guide from it');return}SU.tp={base:best.sg,d:0};SU.typed='';updateHint();drawOverlay()}
+function suTapeDist(w){const[a,b]=SU.tp.base,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,d=((w[0]-a[0])*-dy+(w[1]-a[1])*dx)/L;const st=P.snap?(+P.snapSize||10):10;return Math.round(d/st)*st}
+function suTapeCommit(){const t=SU.tp;if(!t)return;SU.tp=null;if(!t.d){toast('Pull away from the edge, or type a distance');render();updateHint();return}checkpoint();S.guides=(S.guides||[]).concat([suGuideAt(t.base,t.d)]);SU.last={kind:'tp',base:t.base,d:t.d,ids:[],copies:[]};SU.last.sig=suSig();SU.last.pl=past.length;markDirty();render();updateHint();vcbSync()}
+function suGuidesClear(){if(!S.guides||!S.guides.length)return toast('No guides to delete');checkpoint();delete S.guides;markDirty();render();toast('Guides deleted')}
+/* ---- 3D: standard views, parallel projection, X-ray ---- */
+function suView(k){if(!is3D){set3D(true);setTimeout(()=>suView(k),400);return}if(!T3)return;const{camera,controls}=T3;const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0,d=sp*(SU.par?40:1.4);controls.target.set(cx,cy,cz);
+  const P_={top:[cx,cy+d,cz+0.0001],front:[cx,cy+sp*0.15,cz+d],back:[cx,cy+sp*0.15,cz-d],right:[cx+d,cy+sp*0.15,cz],left:[cx-d,cy+sp*0.15,cz],iso:[cx+d*0.62,cy+d*0.62,cz+d*0.62]}[k];if(!P_)return;camera.position.set(P_[0],P_[1],P_[2]);
+  camera.near=Math.max(0.01,sp/2000)*(SU.par?20:1);camera.far=Math.max(sp*30,d*4);camera.updateProjectionMatrix();controls.update();T3.need=true;toast({top:'Top',front:'Front',back:'Back',right:'Right',left:'Left',iso:'Iso'}[k]+' view')}
+function suParallel(on){/* from the plan it opens 3D first, as the View commands do (it used to do nothing there) */if(!is3D){set3D(true);setTimeout(()=>suParallel(on),400);return}if(!T3){if(on!==undefined)SU.par=on;return}const{camera,controls}=T3;if(T3.fov0==null)T3.fov0=camera.fov;on=on===undefined?!SU.par:on;if(on===!!SU.par)return;
+  const t=controls.target,dir=camera.position.clone().sub(t),d=dir.length(),h=2*d*Math.tan(camera.fov*Math.PI/360),f2=on?2:T3.fov0,d2=h/(2*Math.tan(f2*Math.PI/360));
+  SU.par=on;camera.fov=f2;camera.position.copy(t.clone().add(dir.normalize().multiplyScalar(d2)));camera.near=Math.max(0.01,d2/400);camera.far=Math.max(T3.span*30,d2*4);camera.updateProjectionMatrix();controls.update();T3.need=true;toast(on?'Parallel projection (camera far away with a narrow lens)':'Perspective')}
+const suXmats=new Map();
+function suXrayApply(on){if(!T3)return;if(!on){suXmats.forEach((v,m)=>{m.transparent=v[0];m.opacity=v[1];m.depthWrite=v[2];m.needsUpdate=true});suXmats.clear();T3.need=true;return}
+  T3.group.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m||suXmats.has(m))return;suXmats.set(m,[m.transparent,m.opacity,m.depthWrite]);m.transparent=true;m.opacity=Math.min(m.opacity,0.45);m.depthWrite=false;m.needsUpdate=true})});T3.need=true}
+function suXray(on){SU.xray=on===undefined?!SU.xray:on;if(is3D)suXrayApply(SU.xray);toast(SU.xray?'X-ray on':'X-ray off')}
+
+
+/* ---- Scenes: saved views as tabs across the top of the plan, saved with the plan ---- */
+function suSceneGrab(){const sc={v:{x:V.x,y:V.y,k:V.k},d3:!!is3D};if(is3D&&T3){const c=T3.camera,t=T3.controls.target;sc.cam={p:[c.position.x,c.position.y,c.position.z],t:[t.x,t.y,t.z],fov:c.fov};sc.par=!!SU.par}if(SU.xray)sc.xray=true;if(SU.hidden.size)sc.hidden=[...SU.hidden];return sc}
+function suSceneAdd(){checkpoint();S.scenes=(S.scenes||[]).concat([Object.assign({name:'Scene '+((S.scenes||[]).length+1)},suSceneGrab())]);markDirty();suScenesBar();toast('Scene added · click its tab to come back to this view')}
+function suSceneGo(i){const sc=(S.scenes||[])[i];if(!sc)return;SU.hidden=new Set(sc.hidden||[]);const fin=()=>{if(sc.d3&&T3&&sc.cam){const c=T3.camera;if(T3.fov0==null)T3.fov0=c.fov;SU.par=!!sc.par;c.fov=sc.cam.fov||c.fov;c.position.set(...sc.cam.p);T3.controls.target.set(...sc.cam.t);c.updateProjectionMatrix();T3.controls.update();T3.need=true}SU.xray=!!sc.xray;if(is3D){build3D();suXrayApply(SU.xray)}render();suScenesBar(i)};
+  if(sc.d3&&!is3D){set3D(true);let n=0;const wt=()=>{if(T3&&is3D)fin();else if(n++<40)setTimeout(wt,100)};setTimeout(wt,100)}else{if(!sc.d3&&is3D)set3D(false);if(!sc.d3){V.x=sc.v.x;V.y=sc.v.y;V.k=sc.v.k;applyView()}fin()}}
+function suSceneUpdate(i){const sc=(S.scenes||[])[i];if(!sc)return;checkpoint();Object.assign(sc,suSceneGrab());if(!SU.hidden.size)delete sc.hidden;if(!SU.xray)delete sc.xray;markDirty();toast('Scene updated')}
+function suSceneDel(i){if(!(S.scenes||[])[i])return;checkpoint();S.scenes.splice(i,1);if(!S.scenes.length)delete S.scenes;markDirty();suScenesBar()}
+function suSceneRename(i){const sc=(S.scenes||[])[i];if(!sc)return;const n=prompt('Scene name',sc.name);if(n==null||!String(n).trim())return;checkpoint();sc.name=String(n).trim().slice(0,60);markDirty();suScenesBar()}
+let suBar=null,suBarSig='';
+function suScenesBar(on){if(!suBar){suBar=document.createElement('div');suBar.id='su-scenes';suBar.setAttribute('role','tablist');suBar.setAttribute('aria-label','Scenes');$('#main').appendChild(suBar);
+    suBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(b.dataset.a==='add')suSceneAdd();else if(b.dataset.a==='x')suSceneDel(i);else suSceneGo(i)});
+    suBar.addEventListener('dblclick',e=>{const b=e.target.closest('button[data-a=go]');if(b)suSceneRename(+b.dataset.i)});
+    suBar.addEventListener('contextmenu',e=>{const b=e.target.closest('button[data-a=go]');if(!b)return;e.preventDefault();suSceneUpdate(+b.dataset.i)})}
+  const L=S.scenes||[];suBar.hidden=!suOn()||!L.length||WALK.on||bldView;if(suBar.hidden)return;
+  suBar.innerHTML=L.map((sc,i)=>`<span class="sc${on===i?' on':''}"><button type="button" data-a="go" data-i="${i}" role="tab" title="Go to this scene · double-click to rename · right-click to update it to the current view">${esc(sc.name)}</button><button type="button" class="x" data-a="x" data-i="${i}" aria-label="Delete scene ${esc(sc.name)}">×</button></span>`).join('')+'<button type="button" class="add" data-a="add" aria-label="Add scene" title="Add a scene from the current view">+</button>'}
+/* ---- editing inside a group: double-click a group to work on its parts; the rest fades; Esc or a click outside leaves ---- */
+function suGroupEnter(gid){SU.gctx=gid;{const mem=S.objs.filter(o=>o.gid===gid),d=mem.find(o=>o.cmp)&&mem.find(o=>o.cmp).cmp;SU.cedit=d&&S.comps&&S.comps[d]?{gid,d,T:suInstT(mem.filter(o=>o.cmp===d),S.comps[d]),sig:JSON.stringify(mem)}:null}sel=new Set();render();renderInspector();updateHint();toast('Editing inside the group · Esc or a click outside leaves')}
+function suGroupLeave(){if(!SU.gctx)return;const ce=SU.cedit;SU.cedit=null;const g=SU.gctx;SU.gctx=null;if(ce&&JSON.stringify(S.objs.filter(o=>o.gid===g))!==ce.sig){checkpoint();const n=suCompPropagate(g,ce.d,ce.T);markDirty();clashDirty=true;if(n)toast(`Component updated: ${n} other ${n===1?'copy':'copies'} changed`)}render();updateHint()}
+function suFade(){const g=SU&&SU.gctx;$$('#L-rooms [data-id],#L-items [data-id],#L-anno [data-id]').forEach(el=>{const o=g?byId(el.dataset.id):null;el.classList.toggle('su-fade',!!g&&!!o&&o.gid!==g)})}
+
+/* a finger or pen on the plan leaves any text box, as a mouse click does: Safari on iPad can keep the box focused, and the keyboard up, when the plan is tapped */
+svg.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')return;const a=document.activeElement;if(a&&a!==document.body&&a.matches&&a.matches('input,textarea,select,[contenteditable]')&&a!==ev.target&&!a.contains(ev.target))a.blur()},true);
+svg.addEventListener('pointerdown',ev=>{if(!SU.gctx||ev.button!==0)return;const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;if(!o||o.gid!==SU.gctx)suGroupLeave()},true);
+
+/* ---- Circle (C), Polygon and Rotated rectangle: they draw rooms, so the checks see them ---- */
+function suCirPts(c,r,n,a0){const out=[];for(let i=0;i<n;i++){const a=a0+i*2*Math.PI/n;out.push([Math.round(c[0]+Math.cos(a)*r),Math.round(c[1]+Math.sin(a)*r)])}return out}
+function suRoomAdd(pts,name){if(!pts||pts.length<3||Math.abs(polyArea(pts))<2e5){toast('Too small to make a room');render();return}checkpoint();const o={id:uid(),t:'room',name,pts,gid:null};S.objs.push(o);sel=new Set([o.id]);markDirty();clashDirty=true;render();renderInspector();SU.last={kind:'shape',ids:[o.id],copies:[],shape:SU.lastShape};SU.last.sig=suSig();SU.last.pl=past.length;updateHint();vcbSync()}
+function suCirFinish(){const c=SU.cir;if(!c)return;SU.cir=null;if(!c.r){render();updateHint();return}SU.lastShape={k:c.k,c:c.c,r:c.r,n:c.n,a0:c.a0};suRoomAdd(suCirPts(c.c,c.r,c.n,c.a0),c.k==='circle'?'Round room':`${c.n}-sided room`)}
+function suRRPts(a,b,d){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*d,ny=dx/L*d;return[a,b,[Math.round(b[0]+nx),Math.round(b[1]+ny)],[Math.round(a[0]+nx),Math.round(a[1]+ny)]]}
+
+/* ---- Move and Rotate inside 3D. Move slides on the floor; the up arrow locks the blue (height) axis and lifts items off the floor ---- */
+let suB3raf=0;function suB3(){if(!suB3raf)suB3raf=requestAnimationFrame(()=>{suB3raf=0;build3D()})}
+function su3pick(e){if(!T3)return null;const cv=$('#v3c'),{THREE,camera,group}=T3,r=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);let lk1=null;SU.lk3=false;
+  for(const h of rc.intersectObjects(group.children,true)){let m=h.object;while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o)continue;if(fixed(o)){if(lk1==null)lk1=true;continue}if(lk1==null)lk1=false;return{o,p:h.point,wall:m.userData.paint==='wall'}}SU.lk3=!!lk1;return null}
+function su3ppm(p){const cv=$('#v3c'),r=cv.getBoundingClientRect(),a=p.clone().project(T3.camera),b=p.clone();b.y+=1;b.project(T3.camera);return Math.max(0.005,Math.abs(a.y-b.y)*r.height/2/1000)}
+(()=>{const cv=$('#v3c'),host=$('#v3');if(!cv||!host)return;/* on the 3D view's container, in the capture phase, so these tools act before anything listening on the canvas */
+  host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(!is3D||WALK.on||e.button!==0||(tool!=='su-move'&&tool!=='su-rotate'))return;e.stopImmediatePropagation();e.preventDefault();SU.d3down=[e.clientX,e.clientY];
+    if(e.pointerType!=='mouse'&&(SU.mv||(SU.rt&&SU.rt.stage===2)))su3PtrMove(e);
+    if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.d3down=null;if(T3.controls)T3.controls.enabled=true;return}const h=su3pick(e);let l=selList().filter(o=>!fixed(o));if(!l.length&&h){l=groupOf(h.o).filter(o=>!fixed(o));sel=new Set(l.map(o=>o.id))}if(!l.length){if(SU.lk3)lockMsg();else toast('Press on what to move');return}
+      const fp=floorAt(e)||[h?h.p.x*1000:0,h?h.p.z*1000:0];if(T3.controls)T3.controls.enabled=false;suMoveStart(l,[Math.round(fp[0]),Math.round(fp[1])]);SU.mv.y0=e.clientY;SU.mv.ppm=h?su3ppm(h.p):1;SU.mv.z0=l.map(o=>[o.id,+o.z||0]);try{capPtr(cv,e.pointerId)}catch(_){};return}
+    if(tool==='su-rotate'){if(SU.rt&&SU.rt.stage===2){suRotCommit();SU.d3down=null;if(T3.controls)T3.controls.enabled=true;return}const h=su3pick(e);let l=selList().filter(o=>!fixed(o));if(!l.length&&h){l=groupOf(h.o).filter(o=>!fixed(o));sel=new Set(l.map(o=>o.id))}if(!l.length){if(SU.lk3)lockMsg();else toast('Press on what to rotate');return}
+      const b=unionBox(l),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],fp=floorAt(e)||[c[0]+1000,c[1]];if(T3.controls)T3.controls.enabled=false;suRotStart(l,c);suRotRef([fp[0]+(Math.hypot(fp[0]-c[0],fp[1]-c[1])<100?1000:0),fp[1]]);try{capPtr(cv,e.pointerId)}catch(_){}}},true);
+  /* a named handler, as on the plan: a finger or Pencil does not hover, so the second tap is passed through here first to say where it is */
+  function su3PtrMove(e){if(!is3D||(tool!=='su-move'&&tool!=='su-rotate'))return;
+    if(SU.mv){e.stopImmediatePropagation();const m=SU.mv;if(m.akey==='z'){let dz=(m.y0-e.clientY)/m.ppm;dz=Math.round(dz/(e.altKey?10:50))*(e.altKey?10:50);m.dz=dz;m.z0.forEach(([id,z])=>{const o=byId(id);if(o&&o.t==='item')o.z=Math.max(0,z+dz)||undefined});m.d=[0,0];suB3();vcbSync();return}
+      const fp=floorAt(e);if(!fp)return;m.raw=[fp[0]-m.base[0],fp[1]-m.base[1]];suMoveTo(m.raw,e.shiftKey);vcbSync();return}
+    if(SU.rt&&SU.rt.stage===2){e.stopImmediatePropagation();const fp=floorAt(e);if(fp)suRotApply(suRotAngle(fp,e.altKey));vcbSync()}}
+  host.addEventListener('pointermove',su3PtrMove,true);
+  host.addEventListener('pointerup',e=>{if(!is3D||!SU.d3down)return;const far=Math.hypot(e.clientX-SU.d3down[0],e.clientY-SU.d3down[1])>8;SU.d3down=null;if(!far)return;e.stopImmediatePropagation();if(SU.mv)suMoveCommit();else if(SU.rt&&SU.rt.stage===2)suRotCommit();if(T3&&T3.controls)T3.controls.enabled=true},true);
+})();
+/* ---- Arc (A): two clicks for the ends, a third for how far it bows; makes a curved wall ---- */
+function suArcWall(a,b,h){const w={id:uid(),t:'wall',pts:[a,b],th:typeof newWallTh==='function'?newWallTh():100,closed:false,gid:null};if(h)w.bulge=[h];return w}
+function suArcSign(a,b,cur,h){/* bow towards the pointer whatever the sign convention of the wall drawing */const w=suArcWall(a,b,h);try{const q=wallPathPts(w),m=q[Math.floor(q.length/2)],side=p=>Math.sign((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]));return side(m)===side(cur)?h:-h}catch(e){return h}}
+/* ---- colour by tag: plan objects tinted by their library group ---- */
+function suTagColours(on){SU.tagcol=on===undefined?!SU.tagcol:on;let st=$('#su-tagcol');if(!st){st=document.createElement('style');st.id='su-tagcol';document.head.appendChild(st)}
+  if(!SU.tagcol){st.textContent='';toast('Colour by library group off');return}/* the class each item is drawn with (catCls), so every library group is tinted */const cats=[...new Set(S.objs.filter(o=>o.t==='item'&&o.cat).map(o=>catCls(o.cat)))];const cls=c=>c;
+  st.textContent=cats.map((c,i)=>`#L-items .${cls(c)} :is(rect,path,circle,ellipse,polygon){fill:hsl(${Math.round(i*137.5)%360},62%,72%)!important}`).join('');toast(`Colour by library group: ${cats.length} ${cats.length===1?'group':'groups'}`)}
+
+/* ---- Components: copies that share one definition. Edit inside any copy (double-click it); when you leave, every other copy takes the change ---- */
+function suPose(o){if(o.t==='item'||o.t==='text')return{p:[o.x,o.y],a:+o.r||0};if(o.pts&&o.pts.length>1)return{p:o.pts[0],a:Math.atan2(o.pts[1][1]-o.pts[0][1],o.pts[1][0]-o.pts[0][0])*180/Math.PI};if(o.pts)return{p:o.pts[0],a:0};if(o.t==='dim')return{p:o.a,a:Math.atan2(o.b[1]-o.a[1],o.b[0]-o.a[0])*180/Math.PI};return{p:[0,0],a:0}}
+function suXf(o,T,inv){if(inv){moveObj(o,clone(o),-T.t[0],-T.t[1]);turnObj(o,0,0,-T.r)}else{turnObj(o,0,0,T.r);moveObj(o,clone(o),T.t[0],T.t[1])}const R=v=>Math.round(v*1000)/1000;if(o.x!=null){o.x=R(o.x);o.y=R(o.y)}if(o.r!=null)o.r=R(((o.r%360)+360)%360);if(o.pts)o.pts=o.pts.map(p=>[R(p[0]),R(p[1])]);if(o.a&&o.b){o.a=[R(o.a[0]),R(o.a[1])];o.b=[R(o.b[0]),R(o.b[1])]}return o}
+function suInstT(members,def){const keys=members.map(m=>m.cmk).filter(k=>k!=null).sort((a,b)=>a-b);for(const k of keys){const m=members.find(x=>x.cmk===k),d=def.objs.find(x=>x.cmk===k);if(!m||!d)continue;const pm=suPose(m),pd=suPose(d),r=pm.a-pd.a,q=rotPt(pd.p[0],pd.p[1],0,0,r);return{r,t:[pm.p[0]-q[0],pm.p[1]-q[1]]}}return{r:0,t:[0,0]}}
+function suInstances(d){const by={};S.objs.forEach(o=>{if(o.cmp===d&&o.gid){(by[o.gid]=by[o.gid]||[]).push(o)}});return by}
+function suCompMake(){let l=selList().filter(o=>!fixed(o));if(!l.length)return toast('Select what to make into a component');l=l.concat(carried(l));const ids=new Set(l.map(o=>o.id));l=S.objs.filter(o=>ids.has(o.id));
+  if(l.some(o=>o.cmp))return toast('Part of that is already a component. Explode it first, or Make unique');
+  const n=Object.keys(S.comps||{}).length+1,name=prompt('Component name','Component '+n);if(name==null)return;checkpoint();const d=uid(),g=uid();S.comps=S.comps||{};
+  l.forEach((o,i)=>{o.gid=g;o.cmp=d;o.cmk=i});S.comps[d]={name:String(name).trim().slice(0,60)||'Component '+n,objs:l.map(o=>{const c=clone(o);delete c.id;delete c.gid;return c})};
+  markDirty();render();renderInspector();toast(`Component made: ${S.comps[d].name} · copy it to place more; edit any copy and the others follow`)}
+function suCompUnique(){const l=selList().filter(o=>o.cmp);if(!l.length)return;const d0=l[0].cmp,def=S.comps&&S.comps[d0];if(!def)return;checkpoint();const d=uid();const g=l[0].gid;const mem=S.objs.filter(o=>o.gid===g&&o.cmp===d0);
+  mem.forEach(o=>{o.cmp=d});S.comps[d]={name:def.name+' (unique)',objs:mem.map(o=>{const c=clone(o);delete c.id;delete c.gid;c.cmp=d;return suXf(c,suInstT(mem,def),true)})};markDirty();render();toast('This copy is now its own component')}
+function suCompExplode(){const l=selList().filter(o=>o.cmp);if(!l.length)return;checkpoint();const g=l[0].gid;S.objs.forEach(o=>{if(o.gid===g){delete o.cmp;delete o.cmk}});markDirty();render();renderInspector();toast('Exploded: now a plain group')}
+function suCompPropagate(gid,d,T0,why){const def=S.comps&&S.comps[d];if(!def)return 0;const mem=S.objs.filter(o=>o.gid===gid);let k=Math.max(-1,...def.objs.map(c=>+c.cmk||0))+1;mem.forEach(o=>{if(o.cmp!==d){o.cmp=d;o.cmk=k++}});
+  const src=mem.map(o=>o.id),nd=mem.map(o=>{const c=clone(o);delete c.id;delete c.gid;return suXf(c,T0,true)});const inst=suInstances(d);let n=0;
+  Object.keys(inst).forEach(g2=>{if(g2===gid)return;const m2=inst[g2],T2=suInstT(m2,def),gone=new Set(m2.map(o=>o.id));S.objs=S.objs.filter(o=>!gone.has(o.id));/* each part keeps the id it had in this copy, and items follow the room of their own copy */const used=new Set(),ids=nd.map(c=>{const old=m2.find(x=>x.cmk===c.cmk&&!used.has(x.id)),id=old?old.id:uid();used.add(id);return id});nd.forEach((c,i)=>{const o=clone(c);o.id=ids[i];o.gid=g2;if(o.tp){const j=src.indexOf(o.tp);if(j>=0)o.tp=ids[j];else delete o.tp}suXf(o,T2,false);S.objs.push(o)});n++});
+  def.objs=nd;return n}
+function suCompPurge(){const used=new Set(S.objs.map(o=>o.cmp).filter(Boolean));const dead=Object.keys(S.comps||{}).filter(d=>!used.has(d));if(!dead.length)return toast('Nothing to purge');checkpoint();dead.forEach(d=>delete S.comps[d]);if(!Object.keys(S.comps).length)delete S.comps;markDirty();toast(`Purged ${dead.length} unused ${dead.length===1?'component':'components'}`);suOutlinerUI()}
+/* ---- Outliner: components, groups and rooms in one list; click to select, double-click a component to rename ---- */
+function suOutlinerOpen(){let m=$('#su-outliner');if(!m){m=document.createElement('div');m.id='su-outliner';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','su-ol-h');document.body.appendChild(m);
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-ol]');if(!b)return;const a=b.dataset.ol,v=b.dataset.v;if(a==='x'){m.hidden=true;return}if(a==='purge')return suCompPurge();
+      if(a==='comp'){const ids=S.objs.filter(o=>o.cmp===v).map(o=>o.id);setSel(ids);suZoomSel()}else if(a==='grp'){setSel(S.objs.filter(o=>o.gid===v).map(o=>o.id));suZoomSel()}else if(a==='room'){setSel([v]);suZoomSel()}});
+    m.addEventListener('dblclick',e=>{const b=e.target.closest('[data-ol=comp]');if(!b)return;const def=S.comps[b.dataset.v];const n=prompt('Component name',def.name);if(n==null||!n.trim())return;checkpoint();def.name=n.trim().slice(0,60);markDirty();suOutlinerUI()});
+    m.addEventListener('input',e=>{if(e.target.id==='su-ol-f')suOutlinerUI(true)})}
+  m.innerHTML='<div class="keys-card" style="height:auto;max-width:440px"><div class="keys-head"><h3 id="su-ol-h">Outliner</h3><span style="flex:1"></span><button class="btn sm" type="button" data-ol="purge" title="Delete component definitions that have no copies left">Purge unused</button><button class="btn icon ghost sm" type="button" data-ol="x" aria-label="Close">✕</button></div><div style="padding:10px 14px"><input id="su-ol-f" type="search" placeholder="Filter" aria-label="Filter the outliner" style="width:100%;margin-bottom:8px"><div id="su-ol-list" style="max-height:55vh;overflow:auto;font-size:13px"></div></div></div>';m.hidden=false;suOutlinerUI()}
+function suOutlinerUI(keep){const box=$('#su-ol-list');if(!box)return;const f=(($('#su-ol-f')||{}).value||'').toLowerCase(),ok=t=>!f||String(t).toLowerCase().includes(f);let h='';
+  const comps=Object.entries(S.comps||{}).filter(([d,c])=>ok(c.name));if(comps.length)h+='<div class="grp">Components</div>'+comps.map(([d,c])=>{const n=Object.keys(suInstances(d)).length;return`<button type="button" class="ol-row" data-ol="comp" data-v="${d}" title="Select every copy · double-click to rename">◈ ${esc(c.name)} <span class="muted">${n} ${n===1?'copy':'copies'}</span></button>`}).join('');
+  const gs={};S.objs.forEach(o=>{if(o.gid&&!o.cmp)(gs[o.gid]=gs[o.gid]||[]).push(o)});const gl=Object.entries(gs).filter(([g,l])=>ok('group '+l.map(o=>o.name||'').join(' ')));if(gl.length)h+='<div class="grp">Groups</div>'+gl.map(([g,l])=>`<button type="button" class="ol-row" data-ol="grp" data-v="${g}">▣ Group of ${l.length} <span class="muted">${esc(l.slice(0,3).map(o=>o.name||o.t).join(', '))}</span></button>`).join('');
+  const rs=S.objs.filter(o=>o.t==='room'&&ok(o.name||'Room'));if(rs.length)h+='<div class="grp">Rooms</div>'+rs.map(o=>`<button type="button" class="ol-row" data-ol="room" data-v="${o.id}">▢ ${esc(o.name||'Room')} <span class="muted">${(Math.abs(polyArea(o.pts))/1e6).toFixed(1)} m²</span></button>`).join('');
+  box.innerHTML=h||'<p class="muted">Nothing here yet.</p>'}
+
+/* ---- 3D styles: hidden line (white faces, black edges) and sketchy edges; section fill on cut walls ---- */
+const suStyleMats=new Map();
+function suStyleApply(){if(!T3||!is3D)return;const{THREE,group}=T3;group.children.filter(c=>c.userData.suEdge).forEach(c=>{group.remove(c);c.geometry&&c.geometry.dispose()});suStyleMats.forEach((v,m)=>{m.color&&m.color.copy(v);m.needsUpdate=true});suStyleMats.clear();
+  const st=SU.style||'shaded';if(st==='shaded')return;const meshes=[];group.traverse(o=>{if(o.isMesh&&!o.userData.noExport&&!o.userData.suCap&&o.visible)meshes.push(o)});const cap=6000;if(meshes.length>cap)toast(`Edges drawn on the first ${cap} of ${meshes.length} parts`);
+  const lm=new THREE.LineBasicMaterial({color:0x222222});const sk=st==='sketchy';let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5};
+  meshes.slice(0,cap).forEach(o=>{(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m&&m.color&&!suStyleMats.has(m)){suStyleMats.set(m,m.color.clone());if(st==='hidden')m.color.set(0xffffff);m.needsUpdate=true}});
+    if(o.userData.suCap)return;let eg;try{eg=new THREE.EdgesGeometry(o.geometry,25)}catch(e){return}if(sk){const p=eg.attributes.position,a=p.array,j=0.012;for(let i=0;i<a.length;i+=6){const dx=a[i+3]-a[i],dy=a[i+4]-a[i+1],dz=a[i+5]-a[i+2],ext=0.06;a[i]-=dx*ext;a[i+1]-=dy*ext;a[i+2]-=dz*ext;a[i+3]+=dx*ext;a[i+4]+=dy*ext;a[i+5]+=dz*ext;for(let k=0;k<6;k++)a[i+k]+=rnd()*j}p.needsUpdate=true}
+    const L=new THREE.LineSegments(eg,lm);o.updateWorldMatrix(true,false);L.applyMatrix4(o.matrixWorld);const inv=new THREE.Matrix4().copy(group.matrixWorld).invert();L.applyMatrix4(inv);L.userData.suEdge=true;L.userData.noExport=true;L.raycast=()=>{};group.add(L)});T3.need=true}
+function suStyle(k){SU.style=k;if(is3D){build3D()}toast({shaded:'Shaded',hidden:'Hidden line',sketchy:'Sketchy edges'}[k])}
+function suSecFill(){if(T3&&T3.group)T3.group.children.filter(c=>c.userData.suCap).forEach(c=>{T3.group.remove(c);c.geometry&&c.geometry.dispose()});if(!T3||!is3D||!S.section||!S.section.on||WALK.on||bldView||SU.secfill===false)return;const{THREE,group}=T3,s=0.001,sec=S.section,a=sec.a,b=sec.b;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(sec.flip){nx=-nx;ny=-ny}
+  const wh=S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800,dx=b[0]-a[0],dy=b[1]-a[1],mat=new THREE.MeshBasicMaterial({color:0x2b2b2b,side:THREE.DoubleSide});let n=0;
+  (T3.cols||[]).forEach(c=>{if(!c||!Array.isArray(c.a)||!Array.isArray(c.b)||!(c.t>0))return;const X=suCross([a,b],[c.a,c.b]);if(!X)return;const ux=c.b[0]-c.a[0],uy=c.b[1]-c.a[1],ul=Math.hypot(ux,uy)||1,sin=Math.abs((ux*dy-uy*dx)/(ul*(Math.hypot(dx,dy)||1)));if(sin<0.05)return;const w=c.t/sin;
+    const g=new THREE.PlaneGeometry(w*s,wh*s),m=new THREE.Mesh(g,mat);m.position.set((X[0]+nx*2)*s,wh/2*s,(X[1]+ny*2)*s);m.rotation.y=-Math.atan2(dy,dx);m.userData.noExport=true;m.userData.suCap=true;m.raycast=()=>{};group.add(m);n++});T3.need=true;return n}
+function suAfter3D(){suXmats.clear();if(SU.xray)suXrayApply(true);suSecFill();suStyleApply()}
+/* ---- Materials: named colours for the paint bucket ---- */
+const SU_MATS=[['Brick','#a0522d'],['Concrete','#b8b8b0'],['Fair-face concrete','#cfcfc8'],['Plaster white','#f4f2ec'],['Timber, light','#d9b98c'],['Timber, dark','#7a5230'],['Carpet, grey','#8c8f94'],['Carpet, blue','#49648c'],['Vinyl, beige','#d8cdb4'],['Tile, white','#eeeeea'],['Marble','#e8e4dc'],['Granite','#6e6a66'],['Glass','#9ec9de'],['Steel','#8a9299'],['Aluminium','#c4c8cc'],['Grass','#6b9a43'],['Water','#5b9bc4'],['Asphalt','#4a4a4a'],['Paint, sage','#a9b8a0'],['Paint, terracotta','#c96f4a']];
+function suMatsOpen(){let m=$('#su-mats');if(!m){m=document.createElement('div');m.id='su-mats';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','su-mats-h');document.body.appendChild(m);
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='x'){m.hidden=true;return}P.paintCol=b.dataset.m;savePrefs();m.hidden=true;setTool('paint');toast(`${b.title}: click a wall, floor or item to paint it`)})}
+  m.innerHTML=`<div class="keys-card" style="height:auto;max-width:460px"><div class="keys-head"><h3 id="su-mats-h">Materials</h3><span style="flex:1"></span><button class="btn icon ghost sm" type="button" data-m="x" aria-label="Close">✕</button></div><div style="padding:12px 14px"><p class="muted" style="margin:0 0 8px">Pick one to paint with. Colours only: no textures yet.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">${SU_MATS.map(([n,c])=>`<button type="button" class="mat" data-m="${c}" title="${esc(n)}" style="border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px;cursor:pointer;font:inherit;font-size:12px;color:var(--fg);text-align:left"><span style="display:block;height:34px;border-radius:5px;background:${c};margin-bottom:4px"></span>${esc(n)}</button>`).join('')}</div></div></div>`;m.hidden=false}
+
+/* ---- Push/Pull (SketchUp's extrude). StoreyBook objects keep their type, so pulling sets a value:
+   an item's height; a wall or floor's floor-to-ceiling height (the building's walls share it per floor) ---- */
+function suPPTarget(o,wallHit){if(!o)return null;
+  /* looked up afresh each time: Undo replaces the plan's objects, and a kept reference would write to one that is gone */
+  if(o.t==='item'&&!isSite(o)){const id=o.id;return{key:'h:'+id,label:'Height',get:()=>{const q=byId(id);return q?+q.h||0:0},set:v=>{const q=byId(id);if(q)q.h=Math.round(Math.max(10,Math.min(30000,v)))},ids:[id]}}
+  if((o.t==='room'||o.t==='wall'||wallHit)&&S.bld)return suPPLevel(bldLevel(S).id);
+  if(o.t==='room'||o.t==='wall'||wallHit){toast('Walls take their height from the floor. Set up the building in Details › Floors to pull it');return null}
+  return null}
+/* a floor's height: pulling a room, a wall or (in the Building view) the storey itself sets that floor's floor-to-ceiling height, and the storey
+   grows or shrinks with it (floor to floor = ceiling + ceiling void + slab) */
+function suPPLevel(lid){if(!S.bld)return null;const L=()=>(S.bld&&S.bld.levels.find(x=>x.id===lid))||bldLevel(S);let nm='';try{nm=levelNames(S.bld)[lid]||''}catch(e){}
+  return{key:'c:'+lid,label:'Floor to ceiling'+(nm?' · '+nm:''),get:()=>lvVal(S.bld,L(),'ceiling'),set:v=>{L().ceiling=Math.round(Math.max(1000,Math.min(30000,v)))},ids:[]}}
+function suPPStart(t,ev,ppm){SU.pp={t,v0:t.get(),y0:ev?ev.clientY:0,ppm:ppm||0,moved:false,cp:false,armed:false};SU.typed='';updateHint();vcbSync()}
+let suPPraf=0;
+function suPPSet(v){const p=SU.pp;if(!p)return;if(!p.cp){suCP();p.cp=true}p.t.set(v);markDirty();clashDirty=true;if(is3D){if(!suPPraf)suPPraf=requestAnimationFrame(()=>{suPPraf=0;build3D()})}else render();vcbSync();updateHint()}
+function suPPCommit(){const p=SU.pp;if(!p)return;SU.pp=null;if(!p.cp||p.t.get()===p.v0){if(p.cp)suPopPast();suPPAfter();return}SU.last={kind:'pp',t:p.t,ids:p.t.ids,copies:[],v:p.t.get()};SU.last.sig=suSig();SU.last.pl=past.length;suPPAfter();suChipFor()}
+function suPPCancel(){const p=SU.pp;if(!p)return;SU.pp=null;if(p.cp){p.t.set(p.v0);suPopPast()}suPPAfter()}
+function suPPAfter(){if(T3&&T3.controls)T3.controls.enabled=true;markDirty();renderInspector();updateHint();vcbSync();if(is3D)build3D();else render()}
+/* a small value box for touch screens and for anyone who would rather type into a box */
+let suChip=null;
+function suChipFor(){const L=SU.last;if(!L||L.kind!=='pp')return;if(!suChip){suChip=document.createElement('div');suChip.id='su-chip';suChip.innerHTML='<label><span></span> <input type="text" inputmode="decimal" autocomplete="off"></label> mm<button class="btn sm primary" type="button">Set</button><button class="btn sm ghost icon" type="button" data-x aria-label="Close">✕</button>';$('#main').appendChild(suChip);
+    const inp=suChip.querySelector('input'),go=()=>{SU.typed=String(inp.value).replace(/[^0-9.\-]/g,'');if(!SU.typed)return;if(!suLastOK()){suChip.hidden=true;return}suApplyTyped();suChipFor()};
+    suChip.querySelector('.primary').addEventListener('click',go);suChip.querySelector('[data-x]').addEventListener('click',()=>{suChip.hidden=true});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();suChip.hidden=true}})}
+  suChip.querySelector('span').textContent=L.t.label;const inp=suChip.querySelector('input');inp.value=L.t.get();suChip.hidden=false;if(!PHONE())setTimeout(()=>{inp.focus();inp.select()},0)}
+/* 3D: press on an item, wall or floor and pull; or click, move, click */
+(()=>{const cv=$('#v3c'),host=$('#v3');if(!cv||!host)return;
+  const pick=e=>{if(!T3)return null;const{THREE,camera,group}=T3;const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
+    /* the Building view: the storey under the pointer */if(bldView&&T3.bldPick&&T3.bldPick.length){const hit=rc.intersectObjects(T3.bldPick.map(b=>b.mesh),false)[0];if(hit){const b=T3.bldPick.find(x=>x.mesh===hit.object);return b?{lvl:b.id,p:hit.point}:null}return null}
+    for(const h of rc.intersectObjects(group.children,true)){let m=h.object;while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o||fixed(o))continue;return{o,wall:m.userData.paint==='wall',p:h.point}}return null};
+  const ppm=(p)=>{const{camera}=T3,r=cv.getBoundingClientRect();const a=p.clone().project(camera),b=p.clone();b.y+=1;b.project(camera);return Math.max(0.005,Math.abs(a.y-b.y)*r.height/2/1000)};
+  host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(tool!=='su-push'||!is3D||WALK.on||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();
+    if(SU.pp){suPPCommit();return}const h=pick(e);if(!h){toast(bldView?'Press on a floor of the building':'Press on an item, a wall or a floor');return}const t=h.lvl?suPPLevel(h.lvl):suPPTarget(h.o,h.wall);if(!t)return;if(suChip)suChip.hidden=true;
+    if(T3.controls)T3.controls.enabled=false;suPPStart(t,e,ppm(h.p));SU.pp.down=[e.clientX,e.clientY];try{capPtr(cv,e.pointerId)}catch(_){}},true);
+  host.addEventListener('pointermove',e=>{const p=SU.pp;if(!p||!is3D||tool!=='su-push')return;e.stopImmediatePropagation();let v=p.v0+(p.y0-e.clientY)/p.ppm;const st=e.altKey?10:50;v=Math.round(v/st)*st;if(Math.abs(e.clientY-p.y0)>3)p.moved=true;if(v!==p.t.get())suPPSet(v)},true);
+  host.addEventListener('pointerup',e=>{const p=SU.pp;if(!p||tool!=='su-push')return;e.stopImmediatePropagation();if(p.down&&Math.hypot(e.clientX-p.down[0],e.clientY-p.down[1])>6){suPPCommit()}else{p.armed=true;p.down=null;updateHint()}},true);
+})();
+/* 2D: click what to set, then type the height */
+svg.addEventListener('pointerdown',ev=>{if(tool!=='su-push'||ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){if(pointers.size>0)return;pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()])}ev.stopImmediatePropagation();ev.preventDefault();const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;const t=suPPTarget(o,false);if(!t){if(!o)toast('Click an item, a room or a wall');return}
+  sel=new Set([o.id]);SU.last={kind:'pp',t,ids:t.ids,copies:[],v:t.get()};SU.last.sig=suSig();SU.last.pl=-1;render();renderInspector();updateHint();vcbSync();suChipFor()},true);
+/* Settings › Keys and tools: switch between StoreyBook's keys and SketchUp's */
+(()=>{const pop=$('#pop-set');if(!pop)return;const h=pop.querySelector('h3');const box=document.createElement('div');
+  box.innerHTML='<div class="grp">Keys and tools</div><div class="set"><span>Key bindings</span><select id="s-keys" aria-label="Key bindings"><option value="su">SketchUp</option><option value="sb">StoreyBook</option></select></div><div class="set"><span>SketchUp keys and tools</span><button class="btn sm" type="button" id="s-keys-sheet">Show…</button></div>';
+  box.innerHTML+='<div class="grp">3D view</div><div class="set"><span>Smooth edges in 3D</span><label class="sw"><input type="checkbox" id="s-aa" aria-label="Smooth edges in 3D"><span></span></label></div><div class="grp">Help</div><div class="set"><span>Offer the tutorial on an empty plan</span><label class="sw"><input type="checkbox" id="s-tut" aria-label="Offer the tutorial on an empty plan"><span></span></label></div>';
+  h.after(...box.childNodes);{const aa=$('#s-aa');aa.checked=!!P.aa3d;aa.title='Smoother edges, slower 3D. Off by default';
+    /* the browser fixes edge smoothing when the 3D view is first made, so a change after that needs the page loaded again (every plan is autosaved) */
+    aa.addEventListener('change',()=>{P.aa3d=aa.checked;savePrefs();if(!T3){toast(P.aa3d?'Smooth edges on':'Smooth edges off: 3D draws faster');return}if(confirm('Smooth edges '+(P.aa3d?'on':'off')+'.\n\nThe 3D view picks this up when the page loads. Reload now? Your plans are autosaved.'))location.reload();else toast('It takes effect the next time the page loads')})}
+  {const tt=$('#s-tut');tt.checked=P.tutCta!==false;tt.addEventListener('change',()=>{if(tt.checked)delete P.tutCta;else P.tutCta=false;savePrefs();tutCta();toast(tt.checked?'An empty plan offers the tutorial again':tutWhere())})}
+  const sl=$('#s-keys');const sync=()=>{sl.value=suOn()?'su':'sb';$('#s-tut').checked=P.tutCta!==false};sync();
+  sl.addEventListener('change',()=>{P.suKeys=sl.value==='su';P.suWelcome=1;savePrefs();suCancelAll();suTips();updateHint();vcbSync();toast(P.suKeys?'SketchUp keys and tools: L walls, R rectangle, M move, Q rotate, E eraser, Space select':'StoreyBook keys: W walls, D room, M measure, R turns 90°, V select')});
+  $('#s-keys-sheet').addEventListener('click',()=>suSheetOpen(false));
+  new MutationObserver(()=>{if(!pop.hidden)sync()}).observe(pop,{attributes:true,attributeFilter:['hidden']})})();
+/*@su-end*/
+/* ================= Tutorial =================
+   More › Tutorial (also in the command search and on the SketchUp welcome card). Ten short chapters that design one small office,
+   12 m by 8 m, and use every tool on the way: drawing, furniture, editing, the ceiling, floors and the site, 3D and the checks, then a drawing
+   to trace, templates, the AI and the programme, cost and review, and SketchUp's scenes and styles. It runs in its own plan tab, so no real plan is touched.
+   Each step says what to do, rings the button to press, draws a dashed guide on the plan where it helps, and moves on by itself
+   once the thing has actually been done. "Do it for me" does a step for anyone who is stuck; a chapter can be started on its own
+   (what earlier chapters would have drawn is put in first). Finished chapters are remembered in the settings (P.tut).
+   A step can also have btn:[label,fn] (an extra button on its card, such as loading the sample drawing), at and box as functions, and a chapter
+   an end() that tidies up once its last step is done (back to 2D, close the tabs it opened). */
+var LAST_PTR='mouse';addEventListener('pointerdown',e=>{LAST_PTR=e.pointerType||'mouse'},true);addEventListener('pointermove',e=>{if(e.pointerType==='mouse')LAST_PTR='mouse'},true);addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){LAST_PTR=e.pointerType;setTimeout(()=>{try{render()}catch(x){}},0)}},true);
+var TUT={on:false,ch:0,i:0,pid:null,b:null,f:{},wait:false,el:null,ring:null,timer:null,moved:false};
+const tN=f=>S.objs.filter(f).length,tRooms=()=>tN(o=>o.t==='room'),tWalls=()=>tN(o=>o.t==='wall'&&!o.site),tSites=()=>tN(isSite),tCat=c=>tN(o=>o.t==='item'&&o.cat===c),tType=t=>tN(o=>o.t===t),
+  /* every door sits on a wall and runs along it (not across it) */
+  tDoorOK=()=>S.objs.filter(o=>o.t==='item'&&o.cat==='Door').every(o=>{const q=objBox(o),c=[(q.x0+q.x1)/2,(q.y0+q.y1)/2],w=wallAt(c,400);if(!w)return false;const a=(+o.r||0)*Math.PI/180,ux=(w.b[0]-w.a[0])/w.L,uy=(w.b[1]-w.a[1])/w.L;return Math.abs(Math.cos(a)*ux+Math.sin(a)*uy)>0.996});
+const tLib=f=>LIB.find(l=>!l.missing&&f(l)),tPut=(l,x,y,r)=>{if(l)addObjs([itemFromLib(l,x,y,r||0)],true)};
+const tPoly=(t,pts)=>{setTool(t);polyPts=pts.map(p=>p.slice());finishPoly(false);setTool('select')};
+const tBig=()=>S.objs.filter(o=>o.t==='room').sort((a,b)=>Math.abs(polyArea(b.pts))-Math.abs(polyArea(a.pts)))[0];
+const tDesk=()=>S.objs.find(o=>o.t==='item'&&o.cat==='Workstation'&&!o.cmp&&!o.arr)||S.objs.find(o=>o.t==='item'&&o.cat==='Workstation'&&!o.cmp)||S.objs.find(o=>o.t==='item'&&o.cat==='Workstation')||S.objs.find(o=>o.t==='item'&&!isOpening(o)&&!isSite(o)&&!isCeil(o));
+/* key hints show on a touch screen too once a keyboard is seen: a key pressed outside a text box (the on-screen keyboard only types into boxes), or a trackpad or mouse attached */
+let KB_SEEN=!TOUCH;try{if(TOUCH&&matchMedia('(any-pointer:fine)').matches)KB_SEEN=true}catch(e){}
+addEventListener('keydown',e=>{if(KB_SEEN)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;KB_SEEN=true;try{if(typeof TUT!=='undefined'&&TUT.on)tutDraw()}catch(_){}},true);
+/* the key for an action in the key set in use: su = SketchUp keys, sb = StoreyBook keys ('' when that set has none: then the Search words, if given) */
+const tK=(su,sb,find)=>{if(!KB_SEEN)return '';const k=suOn()?su:(sb==null?'':sb);return k?` (key <kbd>${k}</kbd>)`:(find?` (or Search <kbd>${find}</kbd>)`:'')};
+/* a typed value: on a touch screen it goes in the Measurements box, which is tapped to type in */
+const tTy=(v,pre)=>TOUCH?`${pre||'tap the <b>Measurements</b> box at the bottom right, type'} <kbd>${v}</kbd> and tap <b>Done</b>`:`type <kbd>${v}</kbd> and press <kbd>Enter</kbd>`;
+const tEnd=()=>TOUCH?'tap <b>Done</b> in the bar above the tools':'press <kbd>Enter</kbd>';
+const tGo=()=>TOUCH?'tap the top result':'press <kbd>Enter</kbd>';
+const tLast=k=>b=>!!SU.last&&SU.last.kind===k&&SU.last!==b;
+const tColSig=()=>JSON.stringify(S.objs.map(o=>[o.col,o.floorCol,o.wallCol,o.faces]));
+/* the meeting room: the smallest room over its middle; a room's outline as a signature; the newest camera; PV modules on the roof */
+const tMeet=()=>S.objs.filter(o=>o.t==='room'&&o.pts&&pointInPoly(10000,2000,o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];
+const tSig=o=>o&&o.pts?JSON.stringify(o.pts.map(p=>p.map(Math.round))):'';
+const tCam=()=>S.objs.filter(isCCTV).pop();
+const tPV=()=>(roofMode?S.objs:((S.bld&&S.bld.roofFit)||[])).filter(o=>o.t==='item'&&o.cat==='Solar PV').length;
+const tLaySig=()=>LAYER_DEF.map(([k])=>LY(k)?1:0).join('')+'|'+P.hideCats.slice().sort().join(','),
+  tPick=o=>{if(!o)return;setTool('select');sel=new Set([o.id]);openInsp();showTab('sel');render();renderInspector()};
+/* words for the device in hand: tap on a touch screen, click with a mouse */
+const tT=w=>TOUCH?w.replace(/^click/,'tap').replace(/^Click/,'Tap').replace(/^double-click/,'double-tap').replace(/^Double-click/,'Double-tap'):w;
+/* the room the Name step renames; a typed name is still being entered while its box has the focus */
+const tNameRoom=()=>tMeet()||S.objs.filter(o=>o.t==='room').pop();
+const tNames=()=>S.objs.filter(o=>o.t==='room').map(o=>o.name).join('|');
+const tNaming=()=>{const a=document.activeElement;return !!a&&!!a.matches&&a.matches('.rename-in,#p-sel [data-f="name"]')};
+function tRename(){const r=tNameRoom();if(!r)return;tPick(r);const i=$('#p-sel [data-f="name"]');if(i){try{i.scrollIntoView({block:'nearest'})}catch(e){}i.focus();i.select()}}
+/* outlines that match to the millimetre; a room and what stands in it, as they were (for putting a turned room back) */
+const tSame=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((p,i)=>Math.abs(p[0]-b[i][0])<2&&Math.abs(p[1]-b[i][1])<2);
+const tSnap=m=>m?{id:m.id,pts:m.pts.map(p=>p.slice()),snap:[m].concat(carried([m],true)).map(o=>clone(o))}:{};
+function tRestore(b){if(!b||!b.snap)return;checkpoint();b.snap.forEach(c=>{const o=byId(c.id);if(o){Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,clone(c))}else S.objs.push(clone(c))});rotLast=null;rotChipHide();clashDirty=true;markDirty();render();renderInspector()}
+/* editable arrays: how many there are, a desk of the newest one, and an array's settings */
+const tArrs=()=>new Set(S.objs.filter(o=>o.arr).map(o=>o.arr.id)).size;
+const tArrOf=id=>S.objs.filter(o=>o.arr&&(!id||o.arr.id===id)).pop();
+const tArrSig=a=>a?[a.rows,a.cols,Math.round(a.gx),Math.round(a.gy),Math.round(a.w),Math.round(a.d)].join(','):'';
+/* chapter 7's sample drawing: a two-room plan 9 m by 6 m drawn at 15 mm a pixel, with a 9000 dimension along the top to set the scale from.
+   It is drawn here, so nothing is downloaded, and it goes through the same path as a picked file */
+const TUT_SAMPLE='Sample floor plan.png';
+function tutSampleFile(){const c=document.createElement('canvas');c.width=900;c.height=600;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,600);x.fillStyle='#000';
+  const T=13;x.fillRect(100,100,600,T);x.fillRect(100,500-T,600,T);x.fillRect(100,100,T,400);x.fillRect(700-T,100,T,400);x.fillRect(394,100,T,280);x.fillRect(394,440,T,60);
+  x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(100,60);x.lineTo(700,60);x.moveTo(100,46);x.lineTo(100,74);x.moveTo(700,46);x.lineTo(700,74);x.stroke();
+  x.font='22px sans-serif';x.textAlign='center';x.fillText('9000',400,48);x.font='18px sans-serif';x.fillText('Store',250,300);x.fillText('Workshop',550,300);
+  const d=atob(c.toDataURL('image/png').split(',')[1]),a=new Uint8Array(d.length);for(let i=0;i<d.length;i++)a[i]=d.charCodeAt(i);return new File([a],TUT_SAMPLE,{type:'image/png'})}
+const tIsSample=()=>!!(S.underlay&&S.underlay.src&&S.underlay.name===TUT_SAMPLE);
+/* a pixel of the sample drawing, on the plan */
+const tUP=(px,py)=>{const u=S.underlay;return u?[u.x+px*u.mpp,u.y+py*u.mpp]:[0,0]};
+const tUBox=()=>{const u=S.underlay;return u&&u.src?[u.x,u.y,u.x+u.w*u.mpp,u.y+u.h*u.mpp]:null};
+/* loads the sample to the right of the office (and clears what an earlier run traced from it) */
+async function tutSample(){if(S.objs.some(o=>o.det)){S.objs=S.objs.filter(o=>!o.det);clashDirty=true}calib=null;S.underlay=null;await loadUnderFile(tutSampleFile());const u=S.underlay;if(!u||!u.src)return;u.x=16000;u.y=-2000;syncUnder();renderUnderPanel();const b=tUBox();try{fitBox({x0:b[0]-(b[2]-b[0])*0.45,y0:b[1],x1:b[2],y1:b[3]})}catch(e){}render()}
+/* chapter 8: a canned answer, as an AI chat would give it for "a meeting room for 8 below the office", and a small brief for the Programme */
+const TUT_AI='{"reply":"Added an 8-person meeting room below the office, with a table and eight chairs.","commands":[{"do":"room","name":"Meeting 8","x":8000,"y":8000,"w":4500,"h":3500},{"do":"place","code":"MTS2412","x":10250,"y":9750}]}';
+const TUT_ANNEXE='Tutorial annexe';
+function tutProgFill(){progEdit(p=>{p.project.name=TUT_ANNEXE;p.people=[{rank:'Band 4',n:30,shift:'N',notes:''}];p.spaces=[{type:'Meeting room',name:'Meeting room',qty:2,seats:8,area:null,h24:'N',zone:'',notes:''},{type:'Pantry',name:'Pantry',qty:1,seats:12,area:null,h24:'N',zone:'',notes:''}]});progOpen('result')}
+/* dashed guides on the plan, in plan millimetres */
+const tgRect=(x0,y0,x1,y1,l)=>`<rect class="tutg" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}"/>`+tgLab((x0+x1)/2,y0-fs(10),l);
+const tgLine=(a,b,l)=>`<line class="tutg" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><circle class="tutd" cx="${a[0]}" cy="${a[1]}" r="${fs(5)}"/><circle class="tutd" cx="${b[0]}" cy="${b[1]}" r="${fs(5)}"/>`+tgLab((a[0]+b[0])/2,(a[1]+b[1])/2-fs(10),l);
+const tgDot=(p,l)=>`<circle class="tutg" cx="${p[0]}" cy="${p[1]}" r="${fs(14)}"/><circle class="tutd" cx="${p[0]}" cy="${p[1]}" r="${fs(4)}"/>`+tgLab(p[0],p[1]-fs(20),l);
+const tgRing=(c,rad)=>`<circle class="tutg" style="fill:none" cx="${c[0]}" cy="${c[1]}" r="${rad}"/>`,
+  tgLab=(x,y,l)=>l?`<text class="tutt" x="${x}" y="${y}" font-size="${fs(12)}" stroke-width="${fs(3)}" text-anchor="middle">${esc(l)}</text>`:'';
+function tutSVG(){if(!TUT.on||TUT.wait||S.pid!==TUT.pid||is3D)return'';const st=tutStep();try{return st&&st.ghost?st.ghost():''}catch(e){return''}}
+/* what earlier chapters would have left on the plan */
+function tutEnsure(ch){if(is3D)set3D(false);if(P.rcp)setRCP(false,true);if(roofMode){exitRoof();renderFloorUI()}if(S.locked){S.locked=false;syncLock()}if(S.bld&&S.bld.levels.length&&bldLevel(S)!==S.bld.levels.find(l=>l.kind!=='B'))switchFloor(S.bld.levels.find(l=>l.kind!=='B').id);setTool('select');sel=new Set();
+  const add=[];if(ch>0){if(!S.objs.some(o=>o.t==='room'&&Math.abs(polyArea(o.pts))>=4e7))add.push({id:uid(),t:'room',name:'Office',pts:rectP(0,0,12000,8000),gid:null});
+    /* the partition and the meeting room's wall: rooms follow the walls, so these split the office into its three rooms */
+    if(!tWalls())add.push({id:uid(),t:'wall',pts:[[8000,0],[8000,8000]],th:newWallTh(),closed:false,gid:null});
+    if(tWalls()+add.filter(o=>o.t==='wall').length<2)add.push({id:uid(),t:'wall',pts:[[8000,4000],[12000,4000]],th:newWallTh(),closed:false,gid:null})}
+  if(ch>1&&tCat('Workstation')<3){const l=tLib(x=>x.cat==='Workstation');if(l)for(let i=0;i<4;i++)add.push(itemFromLib(l,1500+i*(l.w+100),2000,0))}
+  if(add.length){addObjs(add,false)}fit()}
+const TUT_CH=[
+ {t:'Draw the shell',d:'Look around, then draw the outside of the office and split it into rooms with walls. Add a dimension and a label.',steps:[
+  {h:'Look around',say:()=>(TOUCH?`Pinch with two fingers to zoom, and drag with two fingers to pan.`:`Roll the mouse wheel to zoom. To pan, hold <kbd>Space</kbd> (or the middle button) and drag. On an iPad, pinch and drag with two fingers.`),base:()=>[V.x,V.y,V.k],done:b=>Math.abs(V.k-b[2])>b[2]*0.05||Math.hypot(V.x-b[0],V.y-b[1])*V.k>40,auto:()=>zoomAt(1.25,W/2,H/2)},
+  {h:'Draw the office',at:'.dock [data-tool="room"]',say:()=>`${tT('Click')} <b>Room</b>${tK('R','D')}. Then press at one corner of the dashed outline and drag to the opposite corner. It is 12 m by 8 m.${suOn()&&!TOUCH?' For an exact size, click one corner, type <kbd>12000,8000</kbd> and press <kbd>Enter</kbd>.':''}`,ghost:()=>tgRect(0,0,12000,8000,'12,000 × 8,000'),base:()=>tN(o=>o.t==='room'),done:b=>{const ok=S.objs.some(o=>o.t==='room'&&Math.abs(polyArea(o.pts))>=4e7);/* a room that does not fill the outline left the step waiting with no word (audit X13) */if(!ok&&tN(o=>o.t==='room')>b&&!TUT.f.rw){TUT.f.rw=1;toast(`That one is not on the dashed outline. Undo it, or ${tT('click')} Do it for me.`)}return ok},auto:()=>{addObjs([{id:uid(),t:'room',name:'Office',pts:rectP(0,0,12000,8000),gid:null}],true);setTool('select')}},
+  {h:'Fit it to the screen',at:['#pop-more:not([hidden]) #z-fit','#b-more'],say:()=>`${tT('Click')} <b>⋮</b> at the top right, then <b>Fit</b> in the zoom row${tK('Shift+Z','F')}. It brings the whole plan into view; use it whenever you lose your place.`,done:()=>!!TUT.f.fit,auto:()=>{fit();TUT.f.fit=1}},
+  {h:'Add a partition wall',at:'.dock [data-tool="poly"]',say:()=>TOUCH?`Tap <b>Walls</b>${tK('L','W')}. Tap the top end of the dashed line, then the bottom end, then tap <b>Done</b> in the bar that shows above the tools (or tap the last point again). Red and green lines show when you are square to the axes. The wall splits the office into two rooms.`:`Click <b>Walls</b>${tK('L','W')}. Click the top end of the dashed line, then the bottom end, then press <kbd>Enter</kbd> (or double-click) to finish. Red and green lines show when you are square to the axes. The wall splits the office into two rooms: each space walls close off is its own room.`,ghost:()=>tgLine([8000,0],[8000,8000],'partition'),base:tWalls,done:b=>tWalls()>b,auto:()=>tPoly('poly',[[8000,0],[8000,8000]])},
+  {h:'Split off the meeting room',at:'.dock [data-tool="poly"]',say:()=>`Rooms are the spaces walls close off. ${tT('Click')} <b>Walls</b>${tK('L','W')} again and draw the short dashed line across the right-hand room, from the partition to the outside wall, then ${tEnd()}. That room splits in two: the top half becomes the meeting room. Erase the wall later and the two join up again.`,ghost:()=>tgLine([8000,4000],[12000,4000],'4,000'),base:tRooms,done:b=>tRooms()>b,auto:()=>{tPoly('poly',[[8000,4000],[12000,4000]]);setTool('select')}},
+  {h:'Name the room',enter:()=>setTool('select'),btn:['Rename',tRename],say:()=>(TOUCH?`Tap inside the small room to select it. In <b>Details</b> on the right, type <kbd>COL</kbd> in <b>Name</b>, then tap the plan. <b>Rename</b> below selects the room and opens its name for you.`:`Double-click inside the small room, type <kbd>COL</kbd> and press <kbd>Enter</kbd>. Or click the room and type the name in <b>Details › Name</b>; <b>Rename</b> below does that for you.`)+` A rank in a room's name starts the <b>MIG check</b>: a colonel is entitled to 16 m², this room is 4 × 4 m, so the plan shows <b>MIG COL · 16 m² ✓</b> under the name. Make the room bigger or smaller and it says by how much it is over or under.`,ghost:()=>tgDot([10000,2000],TOUCH?'tap here':'double-click here'),base:tNames,done:b=>tNames()!==b&&tRooms()===b.split('|').length&&(!tNaming()||/^col\b/i.test((tNameRoom()||{}).name||'')),auto:()=>{const r=tNameRoom();if(r){if(tNaming())document.activeElement.blur();checkpoint();r.name='COL';markDirty();setTool('select');render();renderInspector()}}},
+  {h:'Measure it',at:'.dock [data-tool="measure"]',say:()=>`${tT('Click')} <b>Measure</b>${tK('','M','Measure')}, then press at one end of the dashed line and drag to the other. The dimension stays on the plan and follows the drawing.`,ghost:()=>tgLine([0,8700],[12000,8700],'measure here'),base:()=>tType('dim'),done:b=>tType('dim')>b,auto:()=>{addObjs([{id:uid(),t:'dim',a:[0,8700],b:[12000,8700],gid:null}],false);setTool('select')}},
+  {h:'Write a label',at:'.dock [data-tool="text"]',say:()=>`${tT('Click')} <b>Text</b>${tK('','T','Text')}, then ${tT('click')} in the big room. Type what it should say in the box that opens on the right.`,ghost:()=>tgDot([4000,7000],'click here'),base:()=>tType('text'),done:b=>tType('text')>b,auto:()=>{addObjs([{id:uid(),t:'text',x:4000,y:7000,text:'Open office',size:300,gid:null}],true);setTool('select')}},
+  {h:'Search for anything',at:'#b-find',say:()=>`${tT('Click')} <b>Search</b> at the top (the magnifier)${KB_SEEN?` or press <kbd>Ctrl K</kbd>${suOn()?'':' (or <kbd>S</kbd>)'}`:''}. Type <kbd>dark</kbd> and ${tGo()}: the app switches to dark mode. Then search <kbd>dark</kbd> again to switch back. Every tool, menu item, setting and library item is one search away.`,base:()=>isDark(),done:b=>{if(isDark()!==b)TUT.f.dk=1;return !!TUT.f.dk&&isDark()===b},auto:()=>{for(let k=0;k<2;k++){cmdkOpen();const i=$('#cmdk-in');i.value='dark mode';cmdkFilter();cmdkRun(0)}TUT.f.dk=1}}]},
+ {t:'Doors, windows and furniture',d:'Open the library, put in a door, a window, the front door and a row of desks, look at an item\'s details and paint a floor.',steps:[
+  {h:'Open the library',at:'#t-lib',enter:()=>{if(P.lib){P.lib=false;savePrefs();applyDrawers()}},say:()=>`${tT('Click')} <b>Library</b>${tK('K','L')}. Everything you can place is in here, grouped by discipline, with a search box at the top.`,done:()=>!!P.lib,auto:()=>{P.lib=true;savePrefs();applyDrawers()}},
+  {h:'Put in a door',say:()=>(TOUCH?`Type <kbd>door</kbd> in the library search and tap a door. Then tap on the partition wall near the dashed circle: the door turns to line up with the wall. Tap <b>Select</b> when you are done placing.`:`Type <kbd>door</kbd> in the library search and click a door. Then click on the partition wall near the dashed circle: on a wall it lines up by itself; <kbd>R</kbd> turns it a quarter turn if it is not. Press <kbd>Esc</kbd> when you are done placing.`),ghost:()=>tgDot([8000,6000],'door here'),base:()=>tCat('Door'),done:b=>{const n=tCat('Door')>b;if(n&&!tDoorOK()&&!TUT.f.dw){TUT.f.dw=1;toast(`That door runs across the wall, not along it: select it and press ${KB_SEEN?'R':'Rotate in Details'} to turn it a quarter turn.`)}return n&&tDoorOK()},auto:()=>tPut(tLib(l=>l.cat==='Door'),8000,6000,90)},
+  {h:'Put in a window',say:()=>`Search <kbd>window</kbd>, ${tT('click')} one, and ${tT('click')} on the top wall of the office near the dashed circle. Doors and windows snap onto walls.`,ghost:()=>tgDot([4000,0],'window here'),base:()=>tCat('Window'),done:b=>tCat('Window')>b,auto:()=>tPut(tLib(l=>l.cat==='Window'),4000,0,0)},
+  {h:'The front door',enter:()=>{const q=$('#lib-q');if(q&&q.value){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}))}},say:()=>`Every building needs a way in. Search <kbd>double door</kbd>, ${tT('click')} <b>Double door 1800</b>, and ${tT('click')} on the bottom outside wall at the dashed circle. This is the front door: the road in chapter 5 leads to it, and it is where you walk in from in chapter 6.`,ghost:()=>tgDot([3000,8000],'front door'),base:()=>tCat('Door'),done:b=>tCat('Door')>b,auto:()=>{tPut(tLib(l=>l.code==='DR1800')||tLib(l=>l.cat==='Door'),3000,8000,0);setTool('select')}},
+  {h:'Fill a row of desks',say:()=>`Search <kbd>workstation</kbd> and ${tT('click')} one. Then press in the big room and drag sideways: a whole row fills in as you drag. A single ${TOUCH?'tap':'click'} places just one.`,ghost:()=>tgLine([1500,2000],[6500,2000],'drag along here'),base:()=>tCat('Workstation'),done:b=>tCat('Workstation')>=b+2,auto:()=>{const l=tLib(x=>x.cat==='Workstation');if(l)addObjs([0,1,2,3].map(i=>itemFromLib(l,1500+i*(l.w+100),2000,0)),true);setTool('select')}},
+  {h:'Look at an item',at:'.dock [data-tool="select"]',say:()=>`${tT('Click')} <b>Select</b>${tK('Space','V')}, then ${tT('click')} one desk. The panel on the right shows its size, height, label and colour, and every number there can be typed over.`,enter:()=>{sel=new Set();openInsp();showTab('sel');render();renderInspector()},done:()=>sel.size===1&&!!P.insp&&selList()[0].t==='item',auto:()=>{const o=tDesk();if(o){setTool('select');setSel([o.id]);openInsp();showTab('sel')}}},
+  {h:'Paint a floor',at:'.dock [data-tool="paint"]',say:()=>`${tT('Click')} <b>Paint</b>${tK('B','P')}, pick a colour from the strip that appears, and ${tT('click')} the floor of the meeting room. Walls, doors and furniture take paint the same way, in 2D and 3D.`,base:tColSig,done:b=>tColSig()!==b,auto:()=>{const r=S.objs.filter(o=>o.t==='room').pop();if(r){checkpoint();r.floorCol='#d9c7a7';markDirty();render()}setTool('select')}}]},
+ {t:'Move, copy and change',d:'Lock the rooms so they cannot move by accident, move a desk an exact distance, make copies, turn, repeat a desk as an editable array, scale, offset an outline, pull out a guide, erase and undo.',steps:[
+  {h:'Lock the rooms',at:'#b-lock',say:()=>`Before you arrange furniture, ${tT('click')} the <b>padlock</b> at the top. It locks every room and wall, so a drag meant for a desk can never move a room by accident: ${TOUCH?'taps':'clicks'} go straight through to the furniture.`,base:()=>0,done:()=>!!S.locked,auto:()=>{if(!S.locked)$('#b-lock').click()}},
+  {h:'Move a desk',at:'.dock [data-tool="su-move"]',say:()=>(TOUCH?`Tap <b>Move</b>. Tap a desk to pick it up, then tap where it goes. Straight after, ${tTy('1000')} to make the move exactly 1,000 mm.`:`Click <b>Move</b>${tK('M','','Move')}. Click a desk to pick it up, move the pointer, and click again to put it down. Straight after, type <kbd>1000</kbd> and <kbd>Enter</kbd> to make the move exactly 1,000 mm.`),base:()=>SU.last,done:b=>!!SU.last&&SU.last.kind==='move'&&!SU.last.copy&&SU.last!==b,auto:()=>{const o=tDesk();if(!o)return;setTool('su-move');suMoveStart([o],[o.x,o.y]);suMoveApply([0,1000]);suMoveCommit()}},
+  {h:'Make copies',at:'.dock [data-tool="su-move"]',say:()=>(TOUCH?`Still in <b>Move</b>: tap a desk, tap <b>Copy</b> in the Measurements box at the bottom right, and tap where the copy goes. Then ${tTy('x3','tap the box again, type')} for three copies the same distance apart.`:`Still in <b>Move</b>: click a desk, tap <kbd>Ctrl</kbd> once (the hint changes to Copy), and click to put the copy down. Then type <kbd>x3</kbd> and <kbd>Enter</kbd> for three copies the same distance apart.`),base:()=>SU.last,done:b=>!!SU.last&&SU.last.kind==='move'&&!!SU.last.copy&&(SU.last!==b||!TUT.f.wasCopy),enter:()=>{TUT.f.wasCopy=!!(SU.last&&SU.last.copy)},auto:()=>{const o=tDesk();if(!o)return;setTool('su-move');suMoveStart([o],[o.x,o.y]);suCopyToggle();suMoveApply([0,1200]);suMoveCommit()}},
+  {h:'Turn it',at:'.dock [data-tool="su-rotate"]',say:()=>(TOUCH?`Tap <b>Rotate</b>. Tap a desk (that point is the centre), tap again to set a starting direction, then tap where it turns to. It snaps every 15°; or ${tTy('90')}.`:`Click <b>Rotate</b>${tK('Q','','Rotate')}. Click a desk (that point is the centre), click again to set a starting direction, then turn and click. It snaps every 15°; or type an angle such as <kbd>90</kbd> and <kbd>Enter</kbd>.`),base:()=>SU.last,done:tLast('rot'),auto:()=>{const o=tDesk();if(!o)return;setTool('su-rotate');suRotStart([o],[o.x,o.y]);suRotRef([o.x+1000,o.y]);suRotApply(90);suRotCommit()}},
+  {h:'Unlock the rooms',at:'#b-lock',say:()=>`Next you turn the meeting room itself, so unlock the rooms first: ${tT('click')} the padlock again. Locked rooms cannot be moved, turned or resized; lock them whenever you are only arranging furniture.`,base:()=>0,done:()=>!S.locked,auto:()=>{if(S.locked)$('#b-lock').click()}},
+  {h:'Turn a room with its grip',at:'.dock [data-tool="select"]',enter:()=>setTool('select'),say:()=>(TOUCH?`Tap <b>Select</b> and tap the meeting room. A round grip shows above it: drag the grip to turn the room in 15° steps. A box for the angle shows beside it; double-tap the grip to open it at any time. Then put the room back square: tap that box, type <kbd>0</kbd> and tap <b>Done</b>.`:`Click <b>Select</b>${tK('Space','V')} and click the meeting room. A round grip shows above it: drag the grip to turn the room in 15° steps (hold <kbd>Alt</kbd> to turn freely). A box for the angle shows beside it; double-click the grip to open it at any time. Then put the room back square: type <kbd>0</kbd> in that box and press <kbd>Enter</kbd>.`),ghost:()=>tgDot([10000,2000],'click the room'),base:()=>tSnap(tMeet()),done:b=>{const m=byId(b.id);if(!m||!m.pts)return false;const same=tSame(m.pts,b.pts);if(!same)TUT.f.turned=1;return !!TUT.f.turned&&same},
+   /* from wherever it was left: a room still turned (or taken away) is put back as it was when the step began; otherwise it is turned 30° and back */
+   auto:()=>{const b=TUT.b||{};if(S.locked){S.locked=false;syncLock()}if(drag&&drag.m==='rot')drag=null;let m=byId(b.id);
+     if(b.snap&&(!m||!m.pts||!tSame(m.pts,b.pts))){tRestore(b);TUT.f.turned=1;tPick(byId(b.id));rotChipHide();return}
+     m=m||tMeet();if(!m)return;tPick(m);if(!rotStartLast())return;rotTyped='30';rotApplyTyped();TUT.f.turned=1;rotTyped='0';rotApplyTyped();rotChipHide()}},
+  {h:'Repeat a desk as an array',at:['#p-sel [data-act="array"]','.dock [data-tool="select"]'],enter:()=>{setTool('select');openInsp();showTab('sel')},say:()=>`${tT('Click')} one desk with <b>Select</b>${tK('Space','V')}. Its <b>Details</b> open in the panel on the right${KB_SEEN?` (<kbd>I</kbd> opens and closes it)`:''}: scroll down to <b>Repeat as an array</b>, set <b>Rows</b> to <kbd>2</kbd> and <b>Columns</b> to <kbd>3</kbd>, then ${tT('click')} <b>Create array</b>. Six desks are laid out in a grid, and they stay one array that can be changed later.`,base:tArrs,done:b=>tArrs()>b,
+   auto:()=>{let o=S.objs.find(x=>x.t==='item'&&x.cat==='Workstation'&&!x.cmp&&!x.arr);if(!o){const l=tLib(x=>x.cat==='Workstation');if(!l)return;o=itemFromLib(l,1500,5000,0);addObjs([o],false)}tPick(o);makeColArray(o,2,3,0,WS_ROW_GAP);markDirty()}},
+  {h:'Change the array',at:'#p-sel [data-arrf="cols"]',enter:()=>{const o=tArrOf();if(o)tPick(o)},say:()=>`${tT('Click')} any desk of the array. <b>Details</b> shows <b>Array (2×3)</b>: change <b>Columns</b> to <kbd>4</kbd> and the whole array is laid out again. Rows, gaps and the cell size change the same way, at any time. The AI assistant can change an array too.`,
+   base:()=>{const o=tArrOf();return o?{id:o.arr.id,s:tArrSig(o.arr)}:{}},done:b=>{const o=tArrOf(b.id);return !!o&&tArrSig(o.arr)!==b.s},auto:()=>{const b=TUT.b||{};let o=tArrOf(b.id)||tArrOf();if(!o)return;tPick(o);editArray(o,{cols:o.arr.cols+1});tPick(tArrOf(o.arr.id))}},
+  {h:'Make a component',at:'#b-find',enter:()=>setTool('select'),say:()=>(TOUCH?`Tap a desk. Then make it a component: press and hold it and choose <b>Make component…</b>, or Search <kbd>Make component</kbd> and tap the top result, and give it a name. Copies of a component stay alike: double-tap one to change it and every copy follows.`:`Click a desk (<kbd>Shift</kbd>-click a chair beside it too, if it has one). Then make it a component: ${suOn()?'press <kbd>G</kbd>, or right-click it and choose <b>Make component…</b>, or ':''}Search <kbd>Make component</kbd> and press <kbd>Enter</kbd>, and give it a name. Copies of a component stay alike: double-click one to change it and every copy follows.`),base:()=>Object.keys(S.comps||{}).length,done:b=>Object.keys(S.comps||{}).length>b,auto:()=>{const o=tDesk();if(!o||o.cmp)return;tPick(o);const pr=window.prompt;window.prompt=()=>'Desk';try{suCompMake()}finally{window.prompt=pr}sel=new Set();render();renderInspector()}},
+  {h:'Scale it',tool:'su-scale',toolName:'Scale',at:'#tut [data-ta="tool"]',say:()=>`Scale has no button in the toolbar: ${tT('click')} the blue <b>Scale</b> button at the bottom of this card${tK('S','','Scale')}. ${TOUCH?`Tap a desk, then tap away from its centre; or ${tTy('1.5')}.`:'Click a desk and pull away from its centre, then click; or type a factor such as <kbd>1.5</kbd> and <kbd>Enter</kbd>.'} Plan sizes change, heights stay.`,base:()=>SU.last,done:tLast('sc'),auto:()=>{const o=tDesk();if(!o)return;setTool('su-scale');suScaleStart([o],[o.x+o.w/2,o.y]);suScaleApply(1.5);suScaleCommit()}},
+  {h:'Offset an outline',tool:'su-offset',toolName:'Offset',at:'#tut [data-ta="tool"]',say:()=>`${tT('Click')} the blue <b>Offset</b> button at the bottom of this card${tK('F','','Offset')}. ${TOUCH?`Tap the meeting room, then tap a little way inside it. A second outline appears a set distance inside; ${tTy('500')} to make it exactly 500 mm.`:'Click the meeting room, move the pointer inward and click. A second outline appears a set distance inside; type <kbd>500</kbd> and <kbd>Enter</kbd> to make it exactly 500 mm.'} The original stays.`,base:()=>SU.last,done:tLast('off'),auto:()=>{const r=S.objs.filter(o=>o.t==='room').sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];if(!r)return;setTool('su-offset');suOffStart(r);suOffPreview(-500);suOffCommit()}},
+  {h:'Pull out a guide line',tool:'su-tape',toolName:'Tape measure',at:'#tut [data-ta="tool"]',say:()=>`${tT('Click')} the blue <b>Tape measure</b> button at the bottom of this card${tK('T','','Tape measure')}. ${TOUCH?`Tap on the top wall of the office, then tap lower down: a dashed guide is left there, parallel to the wall. Or ${tTy('2000')}.`:'Click on the top wall of the office and move down: a dashed guide follows, parallel to the wall. Click to leave it, or type <kbd>2000</kbd> and <kbd>Enter</kbd>.'} Guides snap, and are saved with the plan.`,base:()=>(S.guides||[]).length,done:b=>(S.guides||[]).length>b,auto:()=>{setTool('su-tape');SU.tp={base:[[0,0],[12000,0]],d:2000};suTapeCommit()}},
+  {h:'Erase something',at:'.dock [data-tool="su-erase"]',say:()=>`${tT('Click')} <b>Eraser</b>${tK('E','Delete')} and ${tT('click')} the inner outline you just made with Offset. You can also drag across several things. A room erased this way leaves its contents behind.`,base:()=>S.objs.length,done:b=>S.objs.length<b,auto:()=>{const o=S.objs.filter(x=>x.t==='room').pop();if(o){sel=new Set([o.id]);deleteSel(false)}}},
+  {h:'Undo and redo',at:'#b-undo',say:()=>(TOUCH?`Tap <b>Undo</b> at the top: the outline comes back. Then tap <b>Redo</b> next to it. Every step can be taken back, all the way to the start.`:`Click <b>Undo</b> (<kbd>Ctrl+Z</kbd>): the outline comes back. Then click <b>Redo</b> next to it (<kbd>Ctrl+Y</kbd>). Every step can be taken back, all the way to the start.`),done:()=>{if(future.length)TUT.f.undid=1;return !!TUT.f.undid&&!future.length},auto:()=>{/* if Undo was already pressed, only redo: everything undone comes back */if(!future.length)undo();TUT.f.undid=1;let k=0;while(future.length&&k++<50)redo()}}]},
+ {t:'Round rooms, curves and the ceiling',d:'Draw a round room, a curved wall and a shape of your own, then switch to the ceiling plan for a light and trunking, and use Layers.',steps:[
+  {h:'A round room',tool:'su-circle',toolName:'Circle',at:'#tut [data-ta="tool"]',say:()=>`${tT('Click')} the blue <b>Circle</b> button at the bottom of this card${tK('C','','Circle')}. ${TOUCH?`Then make the circle with two taps: tap the dashed dot for the centre, then tap on the dashed ring to set the size. Or, after the first tap, ${tTy('900')}.`:'Then make the circle with two clicks: click once on the dashed dot for the centre, move the pointer out to the dashed ring (do not drag), and click again to set the size. Or, after the first click, type <kbd>900</kbd> and press <kbd>Enter</kbd> for a radius of exactly 900 mm.'} A round room is a room like any other, so the checks see it.`,ghost:()=>tgDot([10700,6900],'1 · centre')+tgRing([10700,6900],900)+tgLab(1900+fs(8),6000,'2 · size'),base:tRooms,done:b=>S.objs.filter(o=>o.t==='room'&&o.pts.length>=8).length>(TUT.f.r8||0),enter:()=>{TUT.f.r8=S.objs.filter(o=>o.t==='room'&&o.pts.length>=8).length},auto:()=>{SU.lastShape={k:'circle',c:[10700,6900],r:900,n:24,a0:0};suRoomAdd(suCirPts([10700,6900],900,24,0),'Round room');setTool('select')}},
+  {h:'A curved wall',at:'.dock [data-tool="spline"]',say:()=>`${tT('Click')} <b>Curve</b>${tK('U','U')}. ${tT('Click')} three or four points in the big room along the dashed line and ${tEnd()}: the wall bends smoothly through them.`,ghost:()=>tgLine([1000,6500],[4000,6500],'curve through here'),base:tWalls,done:b=>tWalls()>b,auto:()=>tPoly('spline',[[1000,6500],[2500,5800],[4000,6500]])},
+  {h:'A shape of your own',at:'#t-shape',say:()=>`${tT('Click')} <b>Shape</b>, choose Rectangle, and drag a small box in the big room. It is a custom item: give it a name, a height and a colour on the right, for anything the library does not have.`,ghost:()=>tgRect(5000,6000,6500,7000,''),base:()=>tN(o=>o.t==='item'&&o.code==='CUSTOM'),done:b=>tN(o=>o.t==='item'&&o.code==='CUSTOM')>b,auto:()=>{setTool('shape-rect');rectFinish([5000,6000],[6500,7000])}},
+  {h:'Go to the ceiling plan',at:'#t-rcp',say:()=>`${tT('Click')} <b>Ceiling</b>${tK('','C','Ceiling plan')}. Furniture fades, and lights, cameras and services become the things you work on.`,done:()=>!!P.rcp,auto:()=>setRCP(true,true)},
+  {h:'Hang a light',say:()=>`The library now shows ceiling items. ${tT('Click')} a light and ${tT('click')} in the big room to place it.`,enter:()=>{if(!P.lib){P.lib=true;savePrefs();applyDrawers()}},ghost:()=>tgDot([3000,3500],'light here'),base:()=>tCat('Ceiling'),done:b=>tCat('Ceiling')>b,auto:()=>tPut(tLib(l=>l.cat==='Ceiling'&&!/^cctv/.test(l.shape)),3000,3500,0)},
+  {h:'Run some trunking',at:['#lib-list [data-ltool="trunk"]','#t-lib'],enter:()=>{if(!P.lib){P.lib=true;savePrefs();applyDrawers()}const q=$('#lib-q');if(q&&q.value!=='trunk'){q.value='trunk';q.dispatchEvent(new Event('input',{bubbles:true}))}},say:()=>`Trunking is in the <b>Library</b>, under Electrical › Trunking and ducts: it is found for you here by searching <kbd>trunk</kbd>. ${tT('Click')} <b>Trunking</b>, then ${tT('click')} at each end of the dashed line and ${tEnd()}. Cable trunking and ducts hang below the ceiling and show in 3D.`,ghost:()=>tgLine([500,7600],[7500,7600],'trunking'),base:()=>tType('trunk'),done:b=>tType('trunk')>b,auto:()=>tPoly('trunk',[[500,7600],[7500,7600]])},
+  {h:'Place a CCTV camera',enter:()=>{if(!P.lib){P.lib=true;savePrefs();applyDrawers()}},say:()=>`Still in the ceiling plan: type <kbd>CCTV</kbd> in the library search and ${tT('click')} <b>CCTV dome camera</b>. Then ${tT('click')} near the top wall of the big room, at the dashed circle. The shaded cone on the plan is what it sees.`,ghost:()=>tgDot([5000,400],'camera here'),base:()=>tN(isCCTV),done:b=>tN(isCCTV)>b,auto:()=>{tPut(tLib(l=>l.cat==='Ceiling'&&l.shape==='cctv'),5000,400,0);setTool('select')}},
+  {h:'Widen its view',at:'#p-sel [data-f="fov"]',enter:()=>tPick(tCam()),say:()=>`${tT('Click')} the camera to select it. In <b>Details</b> on the right, drag <b>Field of view</b> to <b>120°</b> or more: the cone on the plan widens as you drag.`,base:()=>{const o=tCam();return o?o.id:null},done:b=>{const o=byId(b);return !!o&&(o.fov||90)>=120},auto:()=>{const o=tCam();if(!o)return;checkpoint();o.fov=120;markDirty();tPick(o)}},
+  {h:'Move it and watch the coverage',enter:()=>tPick(tCam()),say:()=>`Drag the camera towards the partition, to the dashed circle. Walls block the cone, and Details shows how much floor it sees (<i>Sees about … m² of floor</i>), changing as you move it.`,ghost:()=>tgDot([7300,2500],'move it here'),base:()=>{const o=tCam();return o?[o.id,o.x,o.y]:[null,0,0]},done:b=>{const o=byId(b[0]);return !!o&&Math.hypot(o.x-b[1],o.y-b[2])>500},auto:()=>{const o=tCam();if(!o)return;checkpoint();o.x=7300;o.y=2500;clashDirty=true;markDirty();tPick(o)}},
+  {h:'Back to the floor plan',at:'#t-rcp',say:()=>`${tT('Click')} <b>Ceiling</b>${tK('','C','Ceiling plan')} again to go back to the floor plan.`,done:()=>!P.rcp,auto:()=>setRCP(false,true)},
+  {h:'Layers',at:'#t-layers',say:()=>`${tT('Click')} <b>Layers</b>${tK('','','Layers')} and ${tT('click')} the eye beside <b>Furniture</b> to hide it, then again to show it. Each kind of thing can be hidden while you work on the rest; hidden things are left out of the checks.`,base:tLaySig,done:b=>{const s=tLaySig();if(s!==b)TUT.f.lay=1;return !!TUT.f.lay&&s===b},auto:()=>{TUT.f.lay=1;closePops()}}]},
+ {t:'Floors and the site',d:'Add a core with a stair and a lift, turn the plan into a building with a second floor and a column grid, move between floors, and add a road, a fence and north.',steps:[
+  {h:'Add a core',at:'.dock [data-tool="room"]',box:[-1500,-2600,18500,10200],say:()=>`A building with more than one floor needs stairs and a lift. Make room for them: ${tT('click')} <b>Room</b>${tK('R','D')} and drag over the dashed outline on the right of the office. This is the core, 5 m by 8 m.`,ghost:()=>tgRect(12000,0,17000,8000,'core · 5,000 × 8,000'),base:tRooms,done:b=>tRooms()>b&&S.objs.some(o=>o.t==='room'&&pointInPoly(14500,4000,o.pts)),auto:()=>{addObjs([{id:uid(),t:'room',name:'Core',pts:rectP(12000,0,17000,8000),gid:null}],true);setTool('select')}},
+  {h:'Put in a stair',box:[-1500,-2600,18500,10200],enter:()=>{if(!P.lib){P.lib=true;savePrefs();applyDrawers()}const q=$('#lib-q');if(q&&q.value!=='stair'){q.value='stair';q.dispatchEvent(new Event('input',{bubbles:true}))}},say:()=>`In the <b>Library</b>, search <kbd>stair</kbd>, ${tT('click')} <b>Stair dog-leg 2600 x 5400</b> and ${tT('click')} in the core at the dashed circle. A stair runs through every floor by itself and cuts its own hole in each slab; the exits check counts it as a way out.`,ghost:()=>tgDot([13700,3000],'stair here'),base:()=>tN(o=>o.t==='item'&&o.shape==='stair'),done:b=>tN(o=>o.t==='item'&&o.shape==='stair')>b,auto:()=>{tPut(tLib(l=>l.code==='ST2654')||tLib(l=>l.shape==='stair'),13700,3000,0);setTool('select')}},
+  {h:'Put in a lift',box:[-1500,-2600,18500,10200],enter:()=>{const q=$('#lib-q');if(q&&q.value!=='lift'){q.value='lift';q.dispatchEvent(new Event('input',{bubbles:true}))}},say:()=>`Search <kbd>lift</kbd>, ${tT('click')} <b>Lift 8-person</b> and ${tT('click')} in the corner below the stair, at the dashed circle. Like the stair, the lift serves every floor${TOUCH?'':': in a walk-through, stand in it and press <kbd>PageUp</kbd> or <kbd>PageDown</kbd> to ride it'}.`,ghost:()=>tgDot([16000,6800],'lift here'),base:()=>tN(o=>o.t==='item'&&o.shape==='lift'),done:b=>tN(o=>o.t==='item'&&o.shape==='lift')>b,auto:()=>{tPut(tLib(l=>l.code==='LF2022')||tLib(l=>l.shape==='lift'),16000,6800,0);setTool('select')}},
+  {h:'A door into the core',box:[-1500,-2600,18500,10200],enter:()=>{const q=$('#lib-q');if(q&&q.value!=='door'){q.value='door';q.dispatchEvent(new Event('input',{bubbles:true}))}},say:()=>`Search <kbd>door</kbd>, ${tT('click')} a single door, and ${tT('click')} on the wall between the office side and the core, at the dashed circle, so people can reach the stair and the lift.`,ghost:()=>tgDot([12000,6000],'door here'),base:()=>tCat('Door'),done:b=>tCat('Door')>b,auto:()=>{tPut(tLib(l=>l.cat==='Door'),12000,6000,90);setTool('select');const q=$('#lib-q');if(q&&q.value){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}))}}},
+  {h:'Open Floors',at:'#tab-bld',enter:()=>{openInsp();showTab('sel')},say:()=>`In the panel on the right, ${tT('click')} the <b>Floors</b> tab. This is where a plan becomes a building: floor heights, slabs, basements and the roof.`,done:()=>!$('#p-bld').hidden&&!!P.insp,auto:()=>showTab('bld',true)},
+  {h:'Add a floor',at:'#p-bld [data-bb="addL"]',say:()=>`${tT('Click')} <b>+ Floor on top</b>. The new floor repeats this one (a typical floor) until you change it.`,base:()=>S.bld?S.bld.levels.length:1,done:b=>!!S.bld&&S.bld.levels.length>b,auto:()=>{showTab('bld',true);const x=$('#p-bld [data-bb="addL"]');if(x)x.click()}},
+  {h:'A column grid',at:'#p-bld [data-bb="gridgo"]',enter:()=>{openInsp();showTab('bld',true)},say:()=>`Still in <b>Floors</b>, under <b>Column grid</b>: type <kbd>6000 x 2</kbd> for the bays across and <kbd>4000 x 2</kbd> for the bays down, put <b>Grid 1 / A</b> at X <kbd>0</kbd> and Y <kbd>0</kbd>, and ${tT('click')} <b>Apply grid</b>. Grid lines with numbered bubbles appear, with a column at every crossing inside the building, on every floor. A single column is in the Library too.`,
+   ghost:()=>[0,6000,12000].map(x=>tgLine([x,-700],[x,8700],'')).join('')+[0,4000,8000].map(y=>tgLine([-700,y],[12700,y],'')).join('')+tgLab(6000,-1000,'bays 6,000 × 2 across, 4,000 × 2 down'),box:[-3200,-3200,18500,10200],
+   base:()=>JSON.stringify((S.bld&&S.bld.grid)||null),done:b=>!!(S.bld&&S.bld.grid)&&JSON.stringify(S.bld.grid)!==b,auto:()=>{ensureBld(S);applyGrid(Object.assign(gridDefaults(),{xs:'6000 x 2',ys:'4000 x 2',ox:0,oy:0,size:400,round:false,cols:true,inside:true}));showTab('bld',true)}},
+  {h:'Move between floors',at:'#b-floor',say:()=>`Use the floor button at the top${TOUCH?'':' (or <kbd>PageUp</kbd> and <kbd>PageDown</kbd>)'} to go up to L2, then come back to L1.`,done:()=>{if(!S.bld)return false;const g=S.bld.levels.find(l=>l.kind!=='B'),here=bldLevel(S);if(here!==g)TUT.f.up=1;return !!TUT.f.up&&here===g},auto:()=>{const L=S.bld.levels.filter(l=>l.kind!=='B');if(L[1])switchFloor(L[1].id);TUT.f.up=1;switchFloor(L[0].id)}},
+  {h:'A road',at:'.dock [data-tool="road"]',say:()=>`${tT('Click')} <b>Road</b>. Follow the dashed line: ${tT('click')} where it starts on the street, at the corner where it turns into the site, and at the front door of the building, then ${tEnd()}. Roads, fences and landscape belong to the site and show on the ground floor.`,box:[-4500,-4000,21500,18500],ghost:()=>tgLine([-3000,16500],[3000,16500],'road')+tgLine([3000,16500],[3000,8600],''),base:tSites,done:b=>tSites()>b,auto:()=>tPoly('road',[[-3000,16500],[3000,16500],[3000,8600]])},
+  {h:'A fence',at:'.dock [data-tool="fence"]',say:()=>`${tT('Click')} <b>Fence</b> and go round the site along the dashed line: start at one side of the gate, ${TOUCH?'tap':'click'} each corner, and finish at the other side of the gate, then ${tEnd()}. The gap is where the road comes in.`,box:[-4500,-4000,21500,18500],ghost:()=>tgLine([500,12000],[-2500,12000],'fence')+tgLine([-2500,12000],[-2500,-2500],'')+tgLine([-2500,-2500],[19500,-2500],'')+tgLine([19500,-2500],[19500,12000],'')+tgLine([19500,12000],[5500,12000],'')+tgLab(3000,12000-fs(10),'gate'),base:tSites,done:b=>tSites()>b,auto:()=>tPoly('fence',[[500,12000],[-2500,12000],[-2500,-2500],[19500,-2500],[19500,12000],[5500,12000]])},
+  {h:'Set north',at:'#north',say:()=>`Drag the north arrow to turn it; ${tT('double-click')} sets it back to up. North drives the sun and shadows in 3D.`,base:()=>num(S.north,0),done:b=>num(S.north,0)!==b,auto:()=>setNorth(num(S.north,0)===30?45:30)},
+  {h:'Turn the plan with Design axes',at:['#axes-modal:not([hidden]) #axes-go','#pop-more:not([hidden]) #m-axes','#b-more'],say:()=>`For a building that sits at an angle on its site: ${tT('click')} <b>⋮</b>, then <b>Design axes: turn the plan</b>. Type <kbd>15</kbd> under <b>Or turn by</b> and ${tT('click')} <b>Turn</b>. The whole plan turns, and north turns with it, so nothing moves on site. Now put it back: close the box with <b>✕</b> and ${tT('click')} <b>Undo</b>.`,base:()=>[num(S.axes,0),num(S.north,0)],done:b=>{const a=num(S.axes,0);if(a!==b[0])TUT.f.ax=1;return !!TUT.f.ax&&a===b[0]&&num(S.north,0)===b[1]&&$('#axes-modal').hidden},auto:()=>{if(turnPlan(15,true))TUT.f.ax=1;undo();$('#axes-modal').hidden=true}}]},
+ {t:'3D, checks and saving',d:'See the building in 3D, pull a height, turn on the sun, walk through, cut a section, run the checks, leave a comment and save.',steps:[
+  {h:'Go to 3D',at:'#v3d',say:()=>`${tT('Click')} <b>3D</b> at the top${TOUCH?'; tap 2D to come back':' (<kbd>Tab</kbd> switches back and forth)'}.`,done:()=>is3D&&!bldView&&!!T3,auto:()=>set3D(true)},
+  {h:'Orbit',say:()=>TOUCH?`Drag with one finger to orbit. Pinch to zoom, and drag with two fingers to pan.`:`Drag on the floor to orbit, roll the wheel to zoom, and drag with the right button to pan.`,done:()=>{if(!T3)return false;const p=T3.camera.position;if(!TUT.f.cam){TUT.f.cam=[p.x,p.y,p.z];return false}return Math.hypot(p.x-TUT.f.cam[0],p.y-TUT.f.cam[1],p.z-TUT.f.cam[2])>T3.span*0.05},auto:()=>{if(!T3)return;const p=T3.camera.position;if(!TUT.f.cam)TUT.f.cam=[p.x,p.y,p.z];p.x+=T3.span*0.3;p.z-=T3.span*0.15;T3.controls.update();T3.need=true}},
+  {h:'Pull a height',at:'.dock [data-tool="su-push"]',say:()=>`${tT('Click')} <b>Push/Pull</b>${tK('P','','Push/Pull')}. Press on a desk and drag upward, then let go: its height changes. On a wall or floor the same pull sets the floor-to-ceiling height. ${TOUCH?'Tapping the Measurements box and typing a value sets it exactly.':'A typed value and <kbd>Enter</kbd> sets it exactly.'}`,base:()=>SU.last,done:tLast('pp'),auto:()=>{const o=tDesk();if(!o)return;setTool('su-push');const t=suPPTarget(o,false);if(!t)return;suPPStart(t,null,1);suPPSet(1100);suPPCommit();if(suChip)suChip.hidden=true}},
+  {h:'Turn on the sun',at:'#v3-sun',say:()=>`${tT('Click')} <b>Sun</b> in the bar at the top of the 3D view. Pick a date and drag the time: shadows follow, using the north you set.`,enter:()=>setTool('select'),done:()=>SUN.on,auto:()=>{const b=$('#v3-sun');if(b&&!SUN.on)b.click()}},
+  {h:'Walk through',at:'#b-walk',say:()=>`${tT('Click')} <b>Walk</b> at the top, then ${tT('click')} on the plan just outside the front door, at the dashed circle, and walk in. ${TOUCH?'':'<kbd>E</kbd> opens and closes a door in front of you. '}${TOUCH?'Move with the stick at the bottom and drag the view to look round.':'Move with <kbd>W A S D</kbd> or the arrow keys and look round with the mouse.'}`,enter:()=>{if(SUN.on){const b=$('#v3-sun');if(b)b.click()}},ghost:()=>is3D?'':tgDot([3000,9800],'stand here'),done:()=>WALK.on,auto:()=>walkStart({pos:[3000,9800],yaw:0})},
+  {h:'Leave the walk',at:'#b-walk',say:()=>(TOUCH?`Tap <b>Exit walk</b> to come out.`:`While you look round, the view holds the mouse pointer. Press <kbd>Esc</kbd> first to get the pointer back, then click <b>Exit walk</b> (or <b>Walk</b> at the top). Pressing <kbd>Esc</kbd> a second time also leaves the walk.`),done:()=>!WALK.on,auto:()=>walkStop()},
+  {h:'Cut a section',at:'.dock [data-tool="section"]',say:()=>`${tT('Click')} <b>Section</b> (it takes you back to the plan) and drag a line right across the building along the dashed line. In 3D the building is then sliced along it.`,ghost:()=>tgLine([-500,4000],[12500,4000],'section line'),enter:()=>{TUT.f.sec=S.section?JSON.stringify(S.section):''},done:()=>!!S.section&&JSON.stringify(S.section)!==TUT.f.sec,auto:()=>{if(is3D)set3D(false);checkpoint();S.section={a:[-500,4000],b:[12500,4000],on:true,flip:false};markDirty();setTool('select');render()}},
+  {h:'See the whole building',at:'#vbld',say:()=>`${tT('Click')} <b>Building</b> at the top: every floor stacked, with the site round it. ${tT('Click')} a floor there to open it.`,done:()=>bldView,auto:()=>{const b=$('#vbld');if(b)b.click()}},
+  {h:'Back to the plan',at:'#v2d',say:()=>`${tT('Click')} <b>2D</b>${tK('Tab','Tab')} to go back to the plan.`,done:()=>!is3D,auto:()=>{const b=$('#v2d');if(b)b.click()}},
+  {h:'Run the checks',at:'#tab-fire',enter:()=>{openInsp();showTab('sel')},say:()=>`In the panel on the right, ${tT('click')} <b>Checks</b>. Clashes, clearances, exits and the rest are all listed in one place, and each row takes you to the problem on the plan.`,done:()=>!$('#p-fire').hidden&&!!P.insp,auto:()=>showTab('fire',true)},
+  {h:'Leave a comment',at:'.dock [data-tool="pin"]',say:()=>`${tT('Click')} <b>Pin</b> and ${tT('click')} anywhere on the plan. A numbered pin drops, and you type the comment in the Review tab. Use pins for questions to the team.`,base:()=>(S.pins||[]).length,done:b=>(S.pins||[]).length>b,auto:()=>{checkpoint();S.pins=S.pins||[];S.pins.push(newPin(4000,4500));markDirty();setTool('select');render()}},
+  {h:'Save your work',at:'#b-save',next:true,say:()=>`Plans are saved in this browser as you go. <b>Save</b> writes a file you can keep, send or open on another machine. That is every tool: you have drawn, fitted out, checked and walked through a building.`}]},
+ {t:'Start from a drawing',d:'Load a floor plan drawing, set its scale from a dimension, let StoreyBook trace the walls and rooms, and lock the drawing.',steps:[
+  {h:'Load a floor plan',at:['#pop-more:not([hidden]) #m-under','#b-more'],btn:['Use the sample drawing',()=>tutSample()],say:()=>`${tT('Click')} <b>⋮</b>, then <b>Load floor plan</b>, and pick a PDF or a picture of a plan. You can also drag the file onto the plan, or paste a screenshot. To follow along here, ${tT('click')} <b>Use the sample drawing</b> below: a simple two-room plan shows faintly under the plan, to the right of the office.`,base:()=>S.underlay&&S.underlay.uid,done:b=>!!(S.underlay&&S.underlay.src&&S.underlay.uid!==b),auto:()=>tutSample()},
+  {h:'Set the scale',at:['#p-und [data-u="apply"]','#p-und [data-u="cal"]'],enter:()=>{openInsp();showTab('und')},say:()=>`A picture has no scale, so give it one. In <b>Details › Underlay</b>, ${tT('click')} <b>Calibrate from two points</b>. ${tT('Click')} the two dashed dots at the ends of the <b>9000</b> dimension, type <kbd>9000</kbd> as the real length and ${tT('click')} <b>Apply scale</b>. The drawing shrinks to its true size.`,box:tUBox,ghost:()=>tIsSample()?tgDot(tUP(100,60),'click here')+tgDot(tUP(700,60),'then here'):'',done:()=>!!(S.underlay&&S.underlay.calibrated),auto:async()=>{if(!tIsSample())await tutSample();openInsp();showTab('und');calib=[tUP(100,60),tUP(700,60)];renderUnderPanel();const i=$('#cal-len');if(i)i.value='9000';const b=$('#p-und [data-u="apply"]');if(b)b.click()}},
+  {h:'Trace the walls',at:['#p-und [data-u="detect"]'],enter:()=>{openInsp();showTab('und')},say:()=>`${tT('Click')} <b>Detect in a box…</b> and drag a box round the dashed outline, or ${tT('click')} <b>Detect whole sheet</b>. Walls, rooms and doors are drawn over the drawing for you to check. Undo takes them all away in one step.`,box:tUBox,ghost:()=>{if(!tIsSample())return'';const a=tUP(80,80),b=tUP(720,520);return tgRect(a[0],a[1],b[0],b[1],'detect in here')},base:()=>tN(o=>o.det),done:b=>tN(o=>o.det)>b,auto:async()=>{if(!tIsSample()){await tutSample();const u=S.underlay;if(u){calib=null;u.mpp=15;u.calibrated=true;syncUnder()}}const a=tUP(80,80),b=tUP(720,520);await runDetect({x0:a[0],y0:a[1],x1:b[0],y1:b[1]})}},
+  {h:'Lock the underlay',at:'#b-lock',enter:()=>{if(S.locked){S.locked=false;syncLock()}},say:()=>`${tT('Click')} the <b>padlock</b> at the top. It locks the drawing underneath as well as the rooms and walls, so nothing shifts while you work over it. ${tT('Click')} it again whenever you want to change them.`,done:()=>!!S.locked,auto:()=>{if(!S.locked)$('#b-lock').click()}}]},
+ {t:'Requirements, templates and the AI',d:'Build from a brief instead of by hand: a room from a template, a room from the AI assistant, a building from the Programme, and two buildings on one site.',end:()=>{aiClose();['#tpl-modal','#prog-modal','#campus-modal'].forEach(q=>{const m=$(q);if(m)m.hidden=true});CAMP.adding=false;try{if(bldView||is3D){const b=$('#v2d');if(b)b.click()}BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false}catch(e){}/* the annexe this chapter built in its own tab is closed again */tabs.filter(t=>t!==curTab&&t.S&&t.S.name===TUT_ANNEXE).forEach(t=>{t.dirty=false;closeTab(t)})},steps:[
+  {h:'A room from a template',at:['#tpl-modal:not([hidden]) [data-tp="go"]','#b-find'],say:()=>`${tT('Click')} <b>Search</b>${TOUCH?'':' (or press <kbd>Ctrl K</kbd>)'}, type <kbd>data hall</kbd> and ${tGo()}. Set the number of racks and their power: the room is sized and the racks and cooling are laid out for you. ${tT('Click')} <b>Place room</b>; it goes to the right of the plan.`,base:()=>tN(o=>o.t==='room'&&o.tpl&&o.tpl.code==='DH'),done:b=>tN(o=>o.t==='room'&&o.tpl&&o.tpl.code==='DH')>b,auto:()=>{$('#tpl-modal').hidden=true;tplPlace('DH',{n:12,kw:8});sel=new Set();render();renderInspector()}},
+  {h:'Ask the AI assistant',at:['#ai-bar:not([hidden]) [data-ai="accept"]','#ai-panel:not([hidden]) [data-ai="papply"]','#b-ai'],btn:['Use a sample answer',()=>{aiOpen();const t=$('#ai-pr');if(t)t.value=TUT_AI;aiPasteApply()}],say:()=>`${tT('Click')} <b>AI</b> at the top, then the <b>Copy &amp; paste</b> tab at the top of its panel: no account or key is needed. Type <kbd>a meeting room for 8 below the office</kbd>, ${tT('click')} <b>Copy prompt</b> and paste it into any AI chat. Paste its answer back and ${tT('click')} <b>Preview changes</b>. No AI chat to hand? ${tT('Click')} <b>Use a sample answer</b> below. The changes show highlighted: ${tT('click')} <b>Accept</b> to keep them.`,base:tRooms,done:b=>{if(AI.pending)TUT.f.ai=1;return !!TUT.f.ai&&!AI.pending&&tRooms()>b},auto:()=>{aiOpen();aiApply(aiParse(TUT_AI),'a meeting room for 8 below the office');TUT.f.ai=1;aiAccept()}},
+  {h:'Build from requirements',at:['#prog-modal:not([hidden]) #prog-build','#b-find'],btn:['Fill in a small brief',()=>tutProgFill()],say:()=>`${tT('Click')} <b>Search</b>, type <kbd>Programme</kbd> and ${tGo()}. Enter the people and the rooms you need, or ${tT('click')} <b>Fill in a small brief</b> below (30 officers, two meeting rooms and a pantry). The <b>Result</b> tab works out the areas and storeys. ${tT('Click')} <b>Build again in a new tab</b>: floors, rooms, doors and furniture are laid out in a new plan tab. Have a look, then ${tT('click')} the <b>Tutorial: small office</b> tab to carry on.`,base:()=>tabs.map(t=>t.id),done:b=>tabs.some(t=>!b.includes(t.id)&&t!==curTab&&t.S&&t.S.prog),auto:()=>{const home=curTab;tutProgFill();progBuild();if(curTab!==home)switchTab(home)}},
+  {h:'Put two buildings on a site',at:['#campus-modal:not([hidden]) [data-cg="arrange"]','#b-find'],say:()=>`Every open plan tab is one building. Search <kbd>Campus</kbd> and ${tGo()}: the office and the annexe both show on the site map. Drag the annexe next to the office, or ${tT('click')} <b>Set out in a row</b>. Covered links between them can be added below the map. <b>Show every building in 3D</b> shows them together: have a look, then ${tT('click')} <b>2D</b> at the top to come back. To finish, close the box with <b>✕</b>. The annexe tab closes again at the end of this chapter.`,done:()=>{if(!$('#campus-modal').hidden)TUT.f.cm=1;return !!TUT.f.cm&&$('#campus-modal').hidden&&tabs.length>1&&!bldView&&!is3D},auto:()=>{if(tabs.length<2){const home=curTab;tutProgFill();progBuild();if(curTab!==home)switchTab(home)}campusOpen();campusArrange();TUT.f.cm=1;$('#campus-modal').hidden=true;CAMP.adding=false}}]},
+ {t:'Checks, cost and review',d:'The checks a reviewer looks at, the cost, and the record of what changed: a security zone, a cost estimate, solar panels on the roof, a snapshot, a revision, an exported drawing and your list of plans.',end:()=>{['#snap-modal','#plans-modal'].forEach(q=>{const m=$(q);if(m)m.hidden=true})},steps:[
+  {h:'Set a security zone',at:'#p-sel [data-zone="red"]',enter:()=>{if(S.locked){S.locked=false;syncLock()}setTool('select');const m=tMeet();if(m&&m.zone==='red'){delete m.zone;render()}openInsp();showTab('sel')},say:()=>`${tT('Click')} the <b>COL</b> room in the top right corner (the meeting room from chapter 1) to select it. In <b>Details</b> on the right, on the <b>Selection</b> tab, scroll to <b>Security zone</b> and ${tT('click')} <b>Red</b>. Zones show as a coloured overlay with a legend, on the plan and in 3D.`,ghost:()=>tgDot([10000,2000],'click here'),done:()=>{const m=tMeet();return !!m&&m.zone==='red'},auto:()=>{if(S.locked){S.locked=false;syncLock()}const m=tMeet();if(!m)return;tPick(m);try{applyZone('red',[m.id])}catch(e){}if(m.zone!=='red'){checkpoint();m.zone='red';markDirty()}render();renderInspector()}},
+  {h:'Price the building',at:'#cost-rate',enter:()=>{sel=new Set();openInsp();showTab('sch');render();renderInspector()},say:()=>`Open the <b>Schedule</b> tab in Details. Under <b>Cost estimate</b>, ${tT('click')} <b>New build</b> and type a rate per m², such as <kbd>3500</kbd>. The total uses the floor area measured from the plan, over every floor.`,base:()=>JSON.stringify(S.cost||null),done:b=>{const c=costCalc();return c.total>0&&JSON.stringify(S.cost||null)!==b},auto:()=>{const c0=costCfg();checkpoint();setCost('type','nb');setCost('rate',c0.type==='nb'&&c0.rate.nb===3500?4000:3500);showTab('sch');renderSchedule()}},
+  {h:'Check roof solar panels',at:['#pop-floor:not([hidden]) [data-fl="roof"]','#b-floor'],say:()=>`${tT('Click')} the floor button at the top and choose <b>Roof</b>. Search <kbd>PV</kbd> in the library, ${tT('click')} <b>PV module</b> and drag across the roof: a whole array fills in. The <b>Checks</b> tab shows whether its size and the aisles round it meet the Fire Code. Then use the floor button to go back to <b>L1</b>.`,base:tPV,done:b=>!roofMode&&tPV()>b,auto:()=>{const l=tLib(x=>x.cat==='Solar PV');if(!l)return;enterRoof();const a=[];for(let i=0;i<4;i++)for(let j=0;j<3;j++)a.push(itemFromLib(l,2000+i*2300,2500+j*1150,0));addObjs(a,false);if(roofMode)switchFloor(S.bld.active);setTool('select');renderFloorUI();render()}},
+  {h:'Take a snapshot',at:['#snap-modal:not([hidden]) #snap-take','#pop-more:not([hidden]) #m-snaps','#b-more'],say:()=>`${tT('Click')} <b>⋮</b>, then <b>Snapshots &amp; compare</b>, and ${tT('click')} <b>Take snapshot now</b>. A snapshot keeps the plan as it is now. Later, <b>Compare</b> highlights everything that has changed since.`,base:()=>snaps().length,done:b=>snaps().length>b,auto:()=>{snapTake('Tutorial snapshot');renderSnaps()}},
+  {h:'Issue a revision',at:['#snap-modal:not([hidden]) #rev-issue','#pop-more:not([hidden]) #m-snaps','#b-more'],say:()=>`In the same box, ${tT('click')} <b>Issue revision</b> and type what it is for, such as <kbd>For comment</kbd>. It is numbered and kept as a snapshot. Compare with it later and tick <b>Revision clouds</b> to cloud every change made since.`,base:()=>revs().length,done:b=>revs().length>b,auto:()=>{revIssue('For comment');renderSnaps()}},
+  {h:'Export a drawing',at:['#pop-more:not([hidden]) #m-png','#b-more'],enter:()=>{$('#snap-modal').hidden=true},say:()=>`${tT('Click')} <b>⋮</b>, then <b>Plan as PNG image</b>: a picture of the whole plan downloads. The same menu saves DXF for CAD and IFC for BIM.`,done:()=>!!TUT.f.png,auto:()=>exportPNG()},
+  {h:'Find your plans again',at:['#pop-more:not([hidden]) #m-plans','#b-more'],say:()=>`${tT('Click')} <b>⋮</b>, then <b>My plans</b>. Every plan kept in this browser is listed, to open, copy or delete. Close the box when you have had a look.`,done:()=>{if(!$('#plans-modal').hidden)TUT.f.pl=1;return !!TUT.f.pl&&$('#plans-modal').hidden},auto:()=>{openPlans();TUT.f.pl=1;$('#plans-modal').hidden=true}}]},
+ {t:'SketchUp views and styles',d:'For people who know SketchUp: save a scene, change how the 3D view is drawn, and see through walls with X-ray.',end:()=>{if(SU.xray)suXray(false);if(is3D)set3D(false)},steps:[
+  {h:'Save a scene',at:()=>is3D?'#b-find':'#v3d',say:()=>`${tT('Click')} <b>3D</b> and orbit to a view you like. Then ${tT('click')} <b>Search</b>, type <kbd>Add scene</kbd> and ${tGo()}. Scenes are saved with the plan: Search <kbd>Scene</kbd> brings the view back${suOn()?', and so does its tab at the top of the view':''}.`,base:()=>(S.scenes||[]).length,done:b=>(S.scenes||[]).length>b,auto:()=>{if(!is3D)set3D(true);suSceneAdd()}},
+  {h:'Change the style',at:'#b-find',enter:()=>{if(!is3D)set3D(true)},say:()=>`Styles change how the 3D view is drawn. Search <kbd>Style</kbd> and pick <b>Style: hidden line</b>, then <b>Style: sketchy edges</b>, then <b>Style: shaded</b> to go back.`,base:()=>SU.style||'shaded',done:b=>{const k=SU.style||'shaded';if(k!==b)TUT.f.st=1;return !!TUT.f.st&&k===b},auto:()=>{const b=SU.style||'shaded';suStyle(b==='hidden'?'sketchy':'hidden');TUT.f.st=1;suStyle(b)}},
+  {h:'See through walls',at:'#b-find',enter:()=>{if(!is3D)set3D(true)},say:()=>`Search <kbd>X-ray</kbd> and ${tGo()}: walls and floors go see-through, so you can check what is behind them. Do it again to turn X-ray off. That is the whole tutorial: back in 2D, the plan in this tab is yours to keep.`,done:()=>{if(SU.xray)TUT.f.x=1;return !!TUT.f.x&&!SU.xray},auto:()=>{suXray(true);TUT.f.x=1;suXray(false)}}]}];
+/* an empty plan offers the tutorial, with an x to put the offer away for good (it stays in the ⋮ menu). Not on phones, not once every chapter is done.
+   Under the test hook it shows only when a test asks for it, so the gate's pictures of an empty plan stay as they are */
+let tutCtaEl=null,tutCtaOn=null;
+function tutCta(){if(!TUT)return;const want=!TUT.on&&P.tutCta!==false&&(TUT.cta||!TESTHOOK)&&!is3D&&!WALK.on&&!S.objs.length&&!(S.underlay&&S.underlay.src)&&!PHONE()&&Object.keys(tutDone()).length<TUT_CH.length;
+  if(want===tutCtaOn)return;tutCtaOn=want;if(!tutCtaEl){if(!want)return;const e=tutCtaEl=document.createElement('div');e.id='tut-cta';e.innerHTML='<button type="button" class="btn primary" data-c="go">Tutorial</button><span>New here? Design a small office and learn every tool.</span><button type="button" class="btn icon ghost sm" data-c="x" aria-label="Do not offer the tutorial again" title="Do not offer this again (the tutorial stays under the mortarboard button at the top)">✕</button>';$('#main').appendChild(e);
+    e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.c==='go')tutOpen();else{P.tutCta=false;savePrefs();tutCta();toast(tutWhere())}})}
+  tutCtaEl.hidden=!want}
+function tutStep(){const c=TUT_CH[TUT.ch];return c&&c.steps[TUT.i]}
+function tutDone(){return (P.tut&&P.tut.done)||{}}
+/* the chapter list */
+/* where the tutorial is once its offer has been put away: the mortarboard button at the top (hidden on phones, where it is in the More sheet) */
+function tutWhere(){return PHONE()?'The tutorial is still in the More sheet':'The tutorial is still there: under the mortarboard button at the top'}
+function tutOpen(){if(PHONE()){toast('The tutorial needs a larger screen (a tablet or a computer). Here is the user guide instead.');openGuide();return}
+  let m=$('#tut-menu');if(!m){m=document.createElement('div');m.id='tut-menu';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','tut-mh');document.body.appendChild(m);
+    m.addEventListener('click',e=>{if(e.target===m){m.hidden=true;return}const b=e.target.closest('button');if(!b)return;if(b.dataset.tc==='x'){m.hidden=true;return}if(b.dataset.tc==='go'){const l=tutLast();m.hidden=true;if(l)tutStart(l.ch,l.i);return}if(b.dataset.tc!=null){m.hidden=true;tutStart(+b.dataset.tc)}})}
+  const dn=tutDone(),nx=TUT_CH.findIndex((c,i)=>!dn[i]),l=tutLast(),ls=l&&TUT_CH[l.ch].steps[l.i];
+  /* the card is a column: its heading stays put and the list scrolls inside it, so it fits any screen (it was cut off at chapter 7 on an iPad) */
+  m.innerHTML=`<div class="keys-card tut-mc"><div class="keys-head"><h3 id="tut-mh">Tutorial: design a small office</h3><span style="flex:1"></span><button class="btn icon ghost sm" type="button" data-tc="x" aria-label="Close">✕</button></div><div class="tut-ml">
+    ${l?`<button type="button" class="btn primary tut-cont" data-tc="go"><b>Continue chapter ${l.ch+1}, step ${l.i+1}</b><span>${esc(TUT_CH[l.ch].t)}${ls?' · '+esc(ls.h):''}</span></button>`:''}
+    <p class="muted" style="margin:0 0 10px">${TUT_CH.length} short chapters, a few minutes each. You draw one small office and use every tool on the way. It opens in its own plan tab, so your plans are not touched. Each step waits until you have done it; <b>Do it for me</b> does a step for you.</p>
+    ${TUT_CH.map((c,i)=>`<button type="button" class="tut-ch" data-tc="${i}"><span class="n${dn[i]?' ok':''}">${dn[i]?'✓':i+1}</span><span><b>${esc(c.t)}</b><br><span class="muted">${esc(c.d)}</span></span><span class="go">${dn[i]?'Again':i===nx?'Start':'Open'}</span></button>`).join('')}</div></div>`;
+  m.hidden=false;const ml=m.querySelector('.tut-ml');if(ml)ml.scrollTop=0;setTimeout(()=>{const b=m.querySelector(l?'[data-tc="go"]':`[data-tc="${nx<0?0:nx}"]`);if(b)try{b.focus({preventScroll:true})}catch(e){b.focus()}},0)}
+/* where the tutorial was left: the chapter and step, kept in the settings with the finished chapters. Nothing to continue once the last chapter has ended */
+function tutLast(){const l=P.tut&&P.tut.last;if(!l||!(l.ch>=0)||l.ch>=TUT_CH.length||!(l.i>=0))return null;if(l.i>=TUT_CH[l.ch].steps.length)return l.ch+1<TUT_CH.length?{ch:l.ch+1,i:0,pid:l.pid}:null;return {ch:l.ch,i:l.i,pid:l.pid}}
+function tutSave(ch,i){P.tut=P.tut||{done:{}};P.tut.done=P.tut.done||{};P.tut.last={ch,i,pid:TUT.pid};savePrefs()}
+function tutStart(ch,at){closePops();if(WALK.on)walkStop(true);
+  /* its own tab: the tutorial tab if it is still open (also after a reload: its plan id is kept with where the tutorial was left), else a new one */
+  if(!TUT.pid&&P.tut&&P.tut.last&&P.tut.last.pid)TUT.pid=P.tut.last.pid;
+  const t=TUT.pid&&tabs.find(x=>(x===curTab?S:x.S).pid===TUT.pid);if(t){if(t!==curTab)switchTab(t)}else{newTab(Object.assign(blankPlan(),{name:'Tutorial: small office'}));TUT.pid=S.pid}
+  /* both drawers shut to give the plan room; the steps that need one open it */if(!TUT.on)TUT.pre={lib:!!P.lib,insp:!!P.insp};if(P.lib||P.insp){P.lib=false;P.insp=false;savePrefs();applyDrawers()}
+  TUT.on=true;TUT.ch=ch;TUT.wait=false;tutEnsure(ch);tutCard();if(!TUT.timer)TUT.timer=setInterval(tutTick,300);
+  at=Math.max(0,Math.min(at|0,TUT_CH[ch].steps.length-1));
+  /* picking up in a new tab: the chapter's earlier steps are done first, so the plan is as the step expects */
+  if(at>0&&!t){TUT.wait=true;TUT.i=0;if(TUT.el){TUT.el.hidden=false;TUT.el.innerHTML=`<div class="th"><b>${ch+1}. ${esc(TUT_CH[ch].t)}</b></div><div class="tb"><p>Getting the plan ready for step ${at+1}…</p></div>`}
+    (async()=>{for(let k=0;k<at;k++){if(!TUT.on||TUT.ch!==ch)return;const st=TUT_CH[ch].steps[k];TUT.i=k;TUT.f={};try{if(st.enter)st.enter()}catch(e){}try{TUT.b=st.base?st.base():null}catch(e){TUT.b=null}try{if(st.auto)await st.auto()}catch(e){console.warn(e)}await new Promise(r=>setTimeout(r,80))}
+      if(TUT.on&&TUT.ch===ch){TUT.wait=false;tutGo(at)}})();return}
+  TUT.i=-1;tutGo(at)}
+function tutExit(){if(!TUT.on)return;TUT.on=false;clearInterval(TUT.timer);TUT.timer=null;if(TUT.el)TUT.el.hidden=true;tutMark(null);/* the drawers go back to how they were before the tutorial */if(TUT.pre&&!PHONE()){P.lib=TUT.pre.lib;P.insp=TUT.pre.insp;savePrefs();applyDrawers()}render()}
+function tutGo(i){const c=TUT_CH[TUT.ch];TUT.wait=false;TUT.f={};
+  /* moving on from a step leaves Select on, so a tap in the next step does not draw another wall; Move stays, as the copies step carries on with it */
+  if(i===TUT.i+1&&tool!=='select'&&tool!=='su-move'&&!(polyPts&&polyPts.length))try{setTool('select')}catch(e){}
+  if(i>=c.steps.length){if(c.end&&TUT.i<c.steps.length)try{c.end()}catch(e){console.warn(e)}P.tut=P.tut||{done:{}};P.tut.done=P.tut.done||{};P.tut.done[TUT.ch]=1;tutSave(TUT.ch,c.steps.length);TUT.i=c.steps.length;tutDraw();render();return}
+  TUT.i=i;tutSave(TUT.ch,i);const st=c.steps[i];try{if(st.enter)st.enter()}catch(e){console.warn(e)}try{TUT.b=st.base?st.base():null}catch(e){TUT.b=null}
+  /* bring the dashed guide into view, clear of the drawers */if(st.ghost&&!is3D){let q=null;try{q=typeof st.box==='function'?st.box():st.box}catch(e){}q=q||[-1500,-1800,13500,10200];/* with spare ground on the left, where this card sits */try{fitBox({x0:q[0]-(TUT.moved?0:(q[2]-q[0])*0.45),y0:q[1],x1:q[2],y1:q[3]})}catch(e){}}tutDraw();render()}
+/* Do it for me always finishes the step: whatever was half done (a wall being drawn, a move under way, an open box) is dropped first, and if
+   the step's own check still is not met after it has run, the step moves on all the same (Jeff, 1 Dec 2026: it used to do nothing once a step had been tried) */
+function tutAuto(){const st=tutStep();if(!st||TUT.wait)return;const at=[TUT.ch,TUT.i];
+  try{if(polyPts){polyPts=null;typed=''}drag=null;if(typeof suCancelAll==='function')suCancelAll();if(tool==='place'){placeLib=null;setTool('select')}closePops()}catch(e){}
+  let p;try{if(st.auto)p=st.auto()}catch(e){console.warn(e)}
+  const fin=()=>{if(!TUT.on||TUT.ch!==at[0]||TUT.i!==at[1])return;if(st.next||!st.done){tutGo(TUT.i+1);return}let ok=false;try{ok=!!st.done(TUT.b)}catch(e){}
+    if(ok){tutTick();return}/* some steps finish a moment later (a picture being made): look once more before moving on regardless */setTimeout(()=>{if(!TUT.on||TUT.ch!==at[0]||TUT.i!==at[1]||TUT.wait)return;let ok2=false;try{ok2=!!st.done(TUT.b)}catch(e){}if(ok2){tutTick();return}(TUT.forced=TUT.forced||[]).push((at[0]+1)+'.'+(at[1]+1)+' '+st.h);TUT.wait=true;tutDraw();render();setTimeout(()=>{if(TUT.on&&TUT.ch===at[0]&&TUT.i===at[1])tutGo(TUT.i+1)},600)},700)};
+  if(p&&typeof p.then==='function')p.then(fin,fin);else fin()}
+function tutCard(){if(TUT.el)return;const el=TUT.el=document.createElement('div');el.id='tut';el.setAttribute('role','region');el.setAttribute('aria-label','Tutorial');el.setAttribute('aria-live','polite');$('#main').appendChild(el);
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.ta;if(a==='x')tutExit();else if(a==='auto')tutAuto();else if(a==='next')tutGo(TUT.i+1);else if(a==='back'){if(TUT.i>0)tutGo(TUT.i-1)}else if(a==='tool'){const st=tutStep();if(st&&st.tool)setTool(st.tool)}else if(a==='btn'){const st=tutStep();if(st&&st.btn)try{st.btn[1]()}catch(e){console.warn(e)}}else if(a==='menu'){tutExit();tutOpen()}else if(a==='nextch')tutStart(TUT.ch+1)});
+  /* the card can be dragged out of the way by its top bar */
+  let d=null;el.addEventListener('pointerdown',e=>{if(!e.target.closest('.th')||e.target.closest('button'))return;const r=el.getBoundingClientRect(),m=$('#main').getBoundingClientRect();d={x:e.clientX-(r.left-m.left),y:e.clientY-(r.top-m.top)};capPtr(el,e.pointerId);e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(!d)return;const m=$('#main').getBoundingClientRect();TUT.moved=true;el.style.left=Math.max(4,Math.min(m.width-el.offsetWidth-4,e.clientX-d.x))+'px';el.style.top=Math.max(4,Math.min(m.height-el.offsetHeight-4,e.clientY-d.y))+'px';el.style.bottom='auto'});
+  const up=()=>{d=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  /* fit, and any other step that is simply a press of one button */
+  }
+function tutDraw(){const el=TUT.el;if(!el)return;const c=TUT_CH[TUT.ch],n=c.steps.length,st=c.steps[TUT.i];el.hidden=false;
+  if(S.pid!==TUT.pid){el.innerHTML=`<div class="th"><b>Tutorial paused</b><span style="flex:1"></span><button type="button" class="btn icon ghost sm" data-ta="x" aria-label="Leave the tutorial">✕</button></div><div class="tb"><p>The tutorial is waiting in its own tab, <b>Tutorial: small office</b>. Switch back to that tab to carry on.</p></div>`;return}
+  if(!st){const last=TUT.ch>=TUT_CH.length-1;el.innerHTML=`<div class="th"><b>${esc(c.t)}</b><span style="flex:1"></span><button type="button" class="btn icon ghost sm" data-ta="x" aria-label="Leave the tutorial">✕</button></div><div class="tb"><h4>✓ Chapter ${TUT.ch+1} done</h4><p>${last?'That is the whole tutorial. The plan in this tab is yours to keep playing with, and the <b>Tutorial</b> button at the top brings any chapter back.':'Next: <b>'+esc(TUT_CH[TUT.ch+1].t)+'</b>. '+esc(TUT_CH[TUT.ch+1].d)}</p></div><div class="tf"><button type="button" class="btn sm ghost" data-ta="menu">Chapters</button><span style="flex:1"></span>${last?'<button type="button" class="btn sm primary" data-ta="x">Finish</button>':'<button type="button" class="btn sm primary" data-ta="nextch">Next chapter</button>'}</div><div class="tp"><i style="width:100%"></i></div>`;return}
+  el.innerHTML=`<div class="th"><b>${TUT.ch+1}. ${esc(c.t)}</b><span class="muted">${TUT.i+1} / ${n}</span><span style="flex:1"></span><button type="button" class="btn icon ghost sm" data-ta="x" aria-label="Leave the tutorial">✕</button></div>
+    <div class="tb"><h4>${TUT.wait?'✓ ':''}${esc(st.h)}</h4><p>${st.say()}</p></div>
+    <div class="tf">${TUT.i>0?'<button type="button" class="btn sm ghost" data-ta="back">Back</button>':''}${st.tool?`<button type="button" class="btn sm primary" data-ta="tool">${esc(st.toolName||'Choose the tool')}</button>`:''}${st.btn?`<button type="button" class="btn sm" data-ta="btn">${esc(st.btn[0])}</button>`:''}<span style="flex:1"></span>${st.next?'<button type="button" class="btn sm primary" data-ta="next">Finish chapter</button>':'<button type="button" class="btn sm" data-ta="auto">Do it for me</button>'}</div><div class="tp"><i style="width:${Math.round(TUT.i/n*100)}%"></i></div>`;
+  el.classList.toggle('ok',!!TUT.wait)}
+/* the control a step points at: the first of its selectors that is showing. One clipped by a bar or panel that scrolls (the dock scrolls
+   sideways on an iPad held upright) is brought into view once per step, by scrolling that bar or panel, never the page */
+function tutTarget(){const st=tutStep();if(!st||!st.at||!TUT.on||TUT.wait||S.pid!==TUT.pid)return null;let at=st.at;try{if(typeof at==='function')at=at()}catch(e){return null}
+  for(const q of [].concat(at||[])){const e=document.querySelector(q);if(!e)continue;let r=e.getBoundingClientRect();if(!r.width||!r.height)continue;
+    const key=TUT.ch+'.'+TUT.i+' '+q;if(TUT.shown!==key){TUT.shown=key;tutReveal(e);r=e.getBoundingClientRect()}
+    if(r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)return e}
+  return null}
+function tutReveal(e){for(let a=e.parentElement;a&&a!==document.body&&a!==document.documentElement;a=a.parentElement){const cs=getComputedStyle(a),r=e.getBoundingClientRect(),b=a.getBoundingClientRect();
+  if(/(auto|scroll)/.test(cs.overflowX)&&a.scrollWidth>a.clientWidth+1&&(r.left<b.left+4||r.right>b.right-4))a.scrollLeft+=(r.left+r.width/2)-(b.left+b.width/2);
+  if(/(auto|scroll)/.test(cs.overflowY)&&a.scrollHeight>a.clientHeight+1&&(r.top<b.top+4||r.bottom>b.bottom-4))a.scrollTop+=(r.top+r.height/2)-(b.top+b.height/2)}}
+/* the ring is drawn on the control itself (an outline), so it sits on it wherever the control is: an overlay placed from screen
+   coordinates landed beside the dock's Room button on an iPad */
+function tutMark(e){if(TUT.hl&&TUT.hl!==e)TUT.hl.classList.remove('tut-hl');if(e&&!e.classList.contains('tut-hl'))e.classList.add('tut-hl');TUT.hl=e||null}
+/* every 300 ms: has the step been done? keep the ring on its button, and the card clear of the Library drawer and of the bars at the bottom
+   (the Walls tool's Done bar, the hint) */
+function tutTick(){if(!TUT.on||!TUT.el)return;const el=TUT.el,paused=S.pid!==TUT.pid;if(paused!==!!TUT.paused){TUT.paused=paused;tutDraw()}
+  /* the app never scrolls as a page. Safari on an iPad scrolls it to show a field that takes the focus, and can leave it scrolled once the
+     keyboard has gone, taking the top bar (and Settings) out of sight; put it back whenever no field is being typed in */
+  {const se=document.scrollingElement||document.documentElement,a=document.activeElement;if(se&&(se.scrollTop||se.scrollLeft)&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){se.scrollTop=0;se.scrollLeft=0}}
+  const tg=paused?null:tutTarget();
+  if(!TUT.moved){const lib=$('#d-lib'),r=lib&&!lib.hidden?lib.getBoundingClientRect():null,m=$('#main').getBoundingClientRect();const left=r&&r.width?Math.round(r.right-m.left+10):12;el.style.left=left+'px';
+    let bottom=96;const w=el.offsetWidth||340;/* the compass too, with room for the degrees written above it (audit U7); a message moves clear of the card by itself */for(const q of ['#polybar','#esc','#multibar','#hint','#sun-bar','#pstrip','#north']){const b=$(q);if(!b||b.hidden)continue;const br=b.getBoundingClientRect();if(!br.width||!br.height||br.top<m.top+m.height*0.5)continue;
+      if(br.left<m.left+left+w&&br.right>m.left+left)bottom=Math.max(bottom,Math.round(m.bottom-br.top+(q==='#north'?22:8)))}
+    /* nor over the control it points at (the north arrow sits under it on an iPad held upright) */
+    if(tg){const tr=tg.getBoundingClientRect(),h=el.offsetHeight||240,top=m.bottom-bottom-h;if(tr.left<m.left+left+w&&tr.right>m.left+left&&tr.bottom>top&&tr.top<m.bottom-bottom)bottom=Math.max(bottom,Math.round(m.bottom-tr.top+10))}
+    el.style.bottom=bottom+'px'}
+  const st=tutStep();tutMark(tg);
+  if(!st||paused||TUT.wait||st.next||!st.done)return;let ok=false;try{ok=!!st.done(TUT.b)}catch(e){}
+  if(ok){TUT.wait=true;tutDraw();render();const at=[TUT.ch,TUT.i];setTimeout(()=>{if(TUT.on&&TUT.ch===at[0]&&TUT.i===at[1])tutGo(TUT.i+1)},900)}}
+(()=>{const st=document.createElement('style');st.textContent=`#tut{position:absolute;left:12px;bottom:96px;z-index:14;width:340px;max-width:calc(100% - 24px);background:var(--panel);border:1px solid var(--accent);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.45}#tut[hidden]{display:none}#tut .th{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none}#tut .tb{padding:10px 12px 4px}#tut h4{margin:0 0 4px;font-size:14px}#tut p{margin:0 0 8px}#tut kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);white-space:nowrap}#tut .tf{display:flex;gap:6px;align-items:center;padding:4px 10px 10px}#tut .tp{height:3px;background:var(--line);border-radius:0 0 12px 12px;overflow:hidden}#tut .tp i{display:block;height:100%;background:var(--accent);transition:width .3s}#tut.ok h4{color:#1f9d55}/* every hint of what to click is vermilion and pulses, on the controls and on the plan (Jeff, 1 Dec 2026) */:root{--tut:#e34234}.tut-hl{outline:3px solid var(--tut)!important;outline-offset:2px!important;animation:tutp 1.1s ease-in-out infinite}#tut{touch-action:pan-y}#tut .tb{max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}#tut-menu .tut-mc{display:flex;flex-direction:column;max-width:540px;height:auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden;padding:14px 0 0}#tut-menu .keys-head{flex:none;padding:0 12px 10px 18px;border-bottom:1px solid var(--line)}#tut-menu .tut-ml{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:12px 18px 16px}#tut-menu .tut-cont{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;height:auto;min-height:48px;padding:8px 14px;margin:0 0 12px;text-align:left;white-space:normal;line-height:1.3}#tut-menu .tut-cont span{font-size:12px;opacity:.85;font-weight:400}@media (max-width:600px),(max-height:560px){#tut-menu.keys-modal{padding:8px}#tut-menu .tut-mc{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}#tut-menu .tut-ch{padding:8px 10px}}@media (max-width:820px),(pointer:coarse) and (max-height:500px){#b-tut{display:none}}#tut-cta{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:8;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px 8px 8px 10px;font-size:13px;max-width:calc(100% - 24px)}#tut-cta[hidden]{display:none}.grab[data-msheet-close],.drawer .grab{position:relative}.grab[data-msheet-close]::before,.drawer .grab::before{content:'';position:absolute;left:-60px;right:-60px;top:-14px;bottom:-14px}@keyframes tutp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tut) 55%,transparent)}70%{box-shadow:0 0 0 12px color-mix(in srgb,var(--tut) 0%,transparent)}100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tut) 0%,transparent)}}@keyframes tutg{50%{stroke-width:4.5px;fill:color-mix(in srgb,var(--tut) 20%,transparent)}}@keyframes tutd{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.tut-hl,.tutg,.tutd{animation:none}}.tutg{fill:color-mix(in srgb,var(--tut) 8%,transparent);stroke:var(--tut);stroke-width:2.5px;stroke-dasharray:10 8;vector-effect:non-scaling-stroke;pointer-events:none;animation:tutg 1.1s ease-in-out infinite}.tutd{fill:var(--tut);pointer-events:none;animation:tutd 1.1s ease-in-out infinite}.tutt{fill:var(--tut-text,var(--tut));stroke:var(--bg);paint-order:stroke;font-weight:600;pointer-events:none}.tut-ch{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);padding:10px 12px;margin:0 0 8px;cursor:pointer;font:inherit;font-size:13px}.tut-ch:hover{border-color:var(--accent)}.tut-ch .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-weight:600}.tut-ch .n.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}.tut-ch .go{margin-left:auto;flex:none;font-weight:600;color:var(--accent)}`;document.head.appendChild(st);
+  /* More › Tutorial, straight after User guide */
+  const cap='<svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5"/><path d="M21 9v6"/></svg>';
+  const g=$('#m-guide');if(g){const b=document.createElement('button');b.type='button';b.className='mi';b.id='m-tut';b.innerHTML=cap+'Tutorial';g.after(b);b.addEventListener('click',e=>{e.stopPropagation();closePops();tutOpen()})}
+  /* and a Tutorial button in the top bar, beside Search, always in reach: it opens the chapter list, which offers to carry on where you left off (hidden on phones, where More has it) */
+  const f=$('#b-find');if(f){const b=document.createElement('button');b.type='button';b.className='btn icon';b.id='b-tut';b.title='Tutorial: pick up where you left off, or choose a chapter';b.setAttribute('aria-label','Tutorial');b.innerHTML=cap;f.before(b);b.addEventListener('click',e=>{e.stopPropagation();closePops();tutOpen()})}})();
 document.addEventListener('paste',e=>{
   const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||e.target.isContentEditable)return;
   const items=[...((e.clipboardData&&e.clipboardData.items)||[])];const im=items.find(i=>i.kind==='file'&&/^image\//.test(i.type));
@@ -2852,7 +4642,9 @@ document.addEventListener('paste',e=>{
   if(im){if(S.underlay&&S.underlay.src){toast('To replace the floor plan with the copied image, use Underlay › Paste image');return}const f=im.getAsFile();if(f){const named=new File([f],'Pasted floor plan.'+(f.type.split('/')[1]||'png').replace('jpeg','jpg'),{type:f.type});loadUnderFile(named);return}}
   pasteClip(true);
 });
-document.addEventListener('keyup',e=>{const wk=walkKey(e);if(wk)WALK.keys.delete(wk);if(e.key==='Shift'||!e.shiftKey)WALK.keys.delete('shift');if(e.key===' '){spaceDown=false;svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair')}});
+/* toolbar buttons let go of focus after a mouse click or tap (detail>0), so Space and the tool keys go to the plan, not to the last button pressed; a button reached with Tab keeps focus */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.dock button,.dock [data-tool]');if(b&&e.detail>0)setTimeout(()=>{if(document.activeElement===b)b.blur()},0)},true);
+document.addEventListener('keyup',e=>{const wk=walkKey(e);if(wk)WALK.keys.delete(wk);if(e.key==='Shift'||!e.shiftKey)WALK.keys.delete('shift');if(e.key===' '){if(SU&&suOn()&&spaceDown&&!SU.spaceUsed&&!WALK.on&&!['input','textarea','select'].includes((e.target.tagName||'').toLowerCase())&&!(e.target.matches&&e.target.matches('button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible')))setTool('select');spaceDown=false;svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair')}});
 
 /* ================= sample floor ================= */
 /*@dev-only*/function loadSample(){
@@ -2879,21 +4671,25 @@ document.addEventListener('keyup',e=>{const wk=walkKey(e);if(wk)WALK.keys.delete
 }/*@end-dev-only*/
 
 /* ================= layers ================= */
-const LAYER_DEF=[['walls','Walls and rooms'],['site','Site: roads, fences, outdoor items'],['doors','Doors and windows'],['furn','Furniture'],['labels','Room labels'],['areas','Room areas'],['walldims','Wall dimensions'],['measures','Measurements'],['texts','Text labels'],['zones','Clearance zones'],['gaps','Spacing guides'],['under','Floor plan underlay'],['grid','Grid'],['cgrid','Column grid'],['mig','MIG check'],['ceil','Ceiling items'],['cover','Coverage and camera views']];
+const LAYER_DEF=[['walls','Walls and rooms'],['site','Site: roads, fences, outdoor items'],['doors','Doors and windows'],['secz','Security zones'],['furn','Furniture'],['labels','Room labels'],['areas','Room areas'],['walldims','Wall dimensions'],['measures','Measurements'],['texts','Text labels'],['zones','Clearance zones'],['gaps','Spacing guides'],['under','Floor plan underlay'],['grid','Grid'],['cgrid','Column grid'],['mig','MIG check'],['ceil','Ceiling items'],['cover','Coverage and camera views']];
 const EYE='<svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg class="ic" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+/* a layer switched back to its default is removed from the prefs, so off-then-on leaves them exactly as they were */
+function lySet(k,on){on=!!on;if(on===(k!=='secz'))delete P.layers[k];else P.layers[k]=on}
+let lyKinds=false;
 function renderLayers(){
-  let h='';
+  let h='';const kindsOpen=lyKinds||P.hideCats.length>0;
   LAYER_DEF.forEach(([k,n])=>{const on=LY(k);
-    h+=`<div class="ly${on?'':' off'}"><span>${n}</span><button type="button" class="btn icon ghost sm" data-ly="${k}" aria-pressed="${on}" aria-label="${on?'Hide':'Show'} ${n}">${on?EYE:EYEOFF}</button></div>`;
-    if(k==='furn'){const cats=[...new Set(LIB.map(l=>l.cat).concat(S.objs.filter(o=>o.t==='item').map(o=>o.cat),S.objs.filter(o=>o.setCat).map(o=>o.setCat)))].filter(c=>c!=='Door'&&c!=='Window'&&c!=='Column'&&c!=='Ceiling'&&c!=='Core');
+    h+=`<div class="ly${on?'':' off'}"><span>${n}</span>${k==='furn'?`<button type="button" class="btn icon ghost sm lyx" data-lyx aria-expanded="${kindsOpen}" aria-label="${kindsOpen?'Fold away':'Show'} the kinds of furniture" title="${kindsOpen?'Fold away':'Show'} the kinds of furniture">${kindsOpen?'▾':'▸'}</button>`:''}<button type="button" class="btn icon ghost sm" data-ly="${k}" aria-pressed="${on}" aria-label="${on?'Hide':'Show'} ${n}">${on?EYE:EYEOFF}</button></div>`;
+    if(k==='furn'&&kindsOpen){const cats=[...new Set(LIB.map(l=>l.cat).concat(S.objs.filter(o=>o.t==='item').map(o=>o.cat),S.objs.filter(o=>o.setCat).map(o=>o.setCat)))].filter(c=>c!=='Door'&&c!=='Window'&&c!=='Column'&&c!=='Ceiling'&&c!=='Core');
       cats.forEach(c=>{const con=!P.hideCats.includes(c);h+=`<div class="ly sub${con&&on?'':' off'}"><span>${esc(c)}</span><button type="button" class="btn icon ghost sm" data-lycat="${esc(c)}" aria-pressed="${con}" aria-label="${con?'Hide':'Show'} ${esc(c)}">${con?EYE:EYEOFF}</button></div>`})}
   });
   $('#ly-list').innerHTML=h;
 }
 function layersChanged(){savePrefs();[...sel].forEach(id=>{const o=byId(id);if(o&&!visible(o))sel.delete(id)});clashDirty=true;renderLayers();render();renderInspector()}
-$('#ly-list').addEventListener('click',e=>{const b=e.target.closest('[data-ly],[data-lycat]');if(!b)return;
-  if(b.dataset.ly){const k=b.dataset.ly;P.layers[k]=!LY(k)}else{const c=b.dataset.lycat;const i=P.hideCats.indexOf(c);if(i<0)P.hideCats.push(c);else P.hideCats.splice(i,1)}
+$('#ly-list').addEventListener('click',e=>{if(e.target.closest('[data-lyx]')){e.stopPropagation();lyKinds=!(lyKinds||P.hideCats.length>0);if(!lyKinds&&P.hideCats.length)toast('Some kinds of furniture are hidden, so the list stays open');renderLayers();const x=$('#ly-list [data-lyx]');if(x)x.focus({preventScroll:true});return}
+  const b=e.target.closest('[data-ly],[data-lycat]');if(!b)return;
+  if(b.dataset.ly){const k=b.dataset.ly;lySet(k,!LY(k));if(k==='secz'){if(!$('#p-secz').hidden)renderSecz();if(is3D)build3D()}}else{const c=b.dataset.lycat;const i=P.hideCats.indexOf(c);if(i<0)P.hideCats.push(c);else P.hideCats.splice(i,1)}
   layersChanged()});
 $('#ly-all').addEventListener('click',()=>{P.layers={};P.hideCats=[];layersChanged()});
 $('#t-rcp').addEventListener('click',()=>{if(is3D)set3D(false);setRCP(!P.rcp)});$('#t-rcp').classList.toggle('on',!!P.rcp);
@@ -2909,7 +4705,9 @@ function placeUpPop(p,btn){p.style.overflowY='auto';const m=$('#main').getBoundi
 /* ================= 3D view ================= */
 let is3D=false,T3=null,t3Timer=null;
 /* ask the 3D loop for a frame (render on demand) */
-function kick3D(){if(T3){T3.need=true;T3.last=performance.now()}}
+function kick3D(){if(T3){T3.need=true;T3.sh=true;T3.last=performance.now()}}
+/* the light 3D mode: half sharpness, shadows left as they are. Used for big plans and whenever frames come slowly */
+function lightMode(){if(!T3||T3.slow)return;T3.slow=true;T3.renderer.setPixelRatio(T3.fullDpr*0.5);T3.need=true;if(!T3.slowTold){T3.slowTold=true;toast(T3.slowBig?"Large plan: the 3D view is drawn softer and without fresh shadows to keep it moving":"The 3D view is drawn softer here to keep it moving")}}
 function cssColor(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888888'}
 function isDark(){const th=document.documentElement.dataset.theme;return th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 /* the 3D and PDF libraries are separate files on the website and load the first time they are needed; in the single-file build they are already on the page */
@@ -2917,15 +4715,23 @@ const VEND=window.SB_VENDOR||{};const vendLoaded={};
 function loadScript(src){return vendLoaded[src]||(vendLoaded[src]=new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok();sc.onerror=()=>{delete vendLoaded[src];bad(new Error('could not load '+src))};document.head.appendChild(sc)}))}
 function ensureThree(){return (window.THREE&&window.THREE.OrbitControls)?Promise.resolve():(VEND.three?loadScript(VEND.three):Promise.reject(new Error('the 3D library is missing')))}
 function ensurePdf(){return (window.pdfjsLib||window['pdfjs-dist/build/pdf'])?Promise.resolve():(VEND.pdf?loadScript(VEND.pdf):Promise.reject(new Error('the PDF reader is missing')))}
-function init3D(){
+/* phones draw 3D with the simpler Lambert material: far quicker for a phone's graphics chip to prepare and to draw than the physically based one
+   (opening 3D on an iPhone was slow, 27 Nov 2026). iPads and computers keep the standard material */
+var LITE3D=false;
+function stdMat(o){const T=window.THREE;if(LITE3D){const p=Object.assign({},o);delete p.roughness;delete p.metalness;delete p.envMapIntensity;return new T.MeshLambertMaterial(p)}return new T.MeshStandardMaterial(o)}
+/* switching back to 3D reuses the scene when nothing that it shows has changed */
+var PLAN_REV=0;const sig3D=()=>[PLAN_REV,P.wall3d,JSON.stringify(P.layers||{}),(P.hideCats||[]).join(','),isDark()?1:0,bldView?1:0,roofMode?1:0,S.bld?S.bld.active:'',curTab?curTab.id:'',P.rcp?1:0,LY('furn')?1:0,[...sel].sort().join(',')].join('|');
+function init3D(){LITE3D=TOUCH&&PHONE();
   const THREE=window.THREE;if(!THREE||!THREE.OrbitControls)throw new Error('the 3D library did not load');
   const cv=$('#v3c');
   /* no preserveDrawingBuffer: the PNG export and camera views render immediately before reading pixels, so the buffer never has to be kept */
-  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:false});
+  const renderer=new THREE.WebGLRenderer({canvas:cv,/* edge smoothing costs frame rate: off unless Settings > Smooth edges in 3D is on */antialias:!!P.aa3d,preserveDrawingBuffer:false});
+  /* the browser can take the graphics away (driver reset, too many tabs): say so, and redraw when they come back */
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('3D has stopped: the browser reset the graphics. It restarts by itself; if it does not, go to 2D and back')});cv.addEventListener('webglcontextrestored',()=>{try{build3D()}catch(e){}toast('3D is back')});
   /* phones and tablets: cap the pixel ratio at 1.5, use the cheaper shadow filter and smaller shadow maps; a 390-px phone at 1.5× is still sharp and renders about half the pixels of 2× */
   const LOW_GPU=TOUCH||(navigator.deviceMemory&&navigator.deviceMemory<=4);
-  const fullDpr=Math.min(LOW_GPU?1.5:2,window.devicePixelRatio||1);
-  renderer.setPixelRatio(fullDpr);renderer.shadowMap.enabled=true;renderer.shadowMap.type=LOW_GPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+  /* speed comes first in 3D: one screen pixel per point at most, even on a high-density screen (a phone or a Retina display used to draw up to four times the pixels) */const fullDpr=Math.min(1,window.devicePixelRatio||1);
+  renderer.setPixelRatio(fullDpr);/* checking every shader for errors as it is built stalls on phone graphics chips; it is only useful while debugging */renderer.debug.checkShaderErrors=false;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=LOW_GPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(45,1,0.05,1000);
   /* picks right after a rebuild can come before the next frame has placed the new meshes: bring matrices up to date before every ray */
@@ -2933,6 +4739,7 @@ function init3D(){
   const controls=new THREE.OrbitControls(camera,cv);controls.enableDamping=true;controls.dampingFactor=0.12;controls.maxPolarAngle=Math.PI/2-0.03;controls.screenSpacePanning=true;
   /* same mouse as the 2D plan: left orbits, middle and right pan, wheel zooms */
   controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN};
+  /* SketchUp fork: the middle button orbits (Shift with it pans), as in SketchUp */if(suOn())controls.mouseButtons.MIDDLE=THREE.MOUSE.ROTATE;
   const hemi=new THREE.HemisphereLight(0xffffff,0x6f7884,0.8);scene.add(hemi);
   const dir=new THREE.DirectionalLight(0xffffff,0.7);dir.castShadow=true;dir.shadow.mapSize.set(LOW_GPU?1024:2048,LOW_GPU?1024:2048);dir.shadow.bias=-0.0006;scene.add(dir);scene.add(dir.target);
   const group=new THREE.Group();scene.add(group);
@@ -2941,11 +4748,16 @@ function init3D(){
   /* render on demand: a frame is drawn when something changed (need), within 0.7 s of input, while walking or a door is moving,
      and once a second as a safety net. A still scene costs almost nothing. */
   T3.loop=()=>{if(!is3D){T3.raf=null;return}const now=performance.now();if(WALK.on)walkStep();else controls.update();const anim=doorsAnimate();
-    if(T3.lowDpr&&WALK.on&&T3.walkMoved&&now-T3.walkMoved>500&&!T3.orbiting){T3.lowDpr=false;renderer.setPixelRatio(fullDpr);T3.walkMoved=0}
-    if(T3.orbiting||WALK.on||anim||T3.need)drawNorth();
-    if(WALK.on||T3.need||anim||now-T3.last<700||now-T3.lastRender>1000){if(bldView)bldLabelsMove();renderer.render(scene,camera);T3.need=false;T3.lastRender=now}
+    if(T3.lowDpr&&WALK.on&&T3.walkMoved&&now-T3.walkMoved>500&&!T3.orbiting){T3.lowDpr=false;renderer.setPixelRatio(T3.slow?fullDpr*0.5:fullDpr);T3.walkMoved=0}
+    /* frames that keep coming slowly (under five a second, four in a row) switch the view to the light mode for good: half sharpness and no shadow pass */
+    /* (not under the test hook: the release gate draws on a software renderer, which is always slow, and its pictures must not depend on when the switch happens) */if(!T3.slow&&T3.wasDrawn&&!TESTHOOK){if(now-T3.lastRender>200){if((T3.slowN=(T3.slowN||0)+1)>=4){T3.slowAuto=true;lightMode()}}else T3.slowN=0}
+    
+    /* in Walk mode the scene used to be redrawn every frame, standing still included, which kept the graphics card at full load. Now it is redrawn only while the view is changing (and once a second, as in orbit) */
+    const cs=WALK.on?camera.position.x.toFixed(4)+','+camera.position.y.toFixed(4)+','+camera.position.z.toFixed(4)+','+camera.quaternion.x.toFixed(5)+','+camera.quaternion.y.toFixed(5)+','+camera.quaternion.w.toFixed(5):'';const walking=WALK.on&&cs!==T3.camSig;T3.camSig=cs;if(walking)T3.last=now;
+    if(T3.orbiting||walking||anim||T3.need)drawNorth();
+    if(walking||T3.need||anim||now-T3.last<700||now-T3.lastRender>1000){if(renderer.getContext().isContextLost()){T3.lastRender=now}else{if(bldView)bldLabelsMove();/* shadows are drawn again only when something in the scene changed, not when the camera moved: that pass goes over every triangle */if(!T3.slow&&(T3.sh||anim||(T3.need&&!T3.camNeed)||(walking&&WALK.third)))renderer.shadowMap.needsUpdate=true;T3.sh=false;T3.camNeed=false;renderer.render(scene,camera);T3.need=false;T3.lastRender=now;T3.wasDrawn=true}}else T3.wasDrawn=false;
     T3.raf=requestAnimationFrame(T3.loop)};
-  controls.addEventListener('change',()=>{T3.need=true;T3.last=performance.now()});
+  controls.addEventListener('change',()=>{if(!T3.need)T3.camNeed=true;T3.need=true;T3.last=performance.now()});
   /* orbiting at a lower pixel ratio on high-density screens; full quality returns when the hand lifts */
   controls.addEventListener('start',()=>{T3.last=performance.now();T3.orbiting=true;if(fullDpr>1&&!T3.lowDpr){T3.lowDpr=true;renderer.setPixelRatio(1)}});
   controls.addEventListener('end',()=>{T3.last=performance.now();T3.orbiting=false;if(T3.lowDpr){T3.lowDpr=false;renderer.setPixelRatio(fullDpr)}T3.need=true;drawNorth()});
@@ -2965,7 +4777,7 @@ function init3D(){
   const vhAt=e=>{const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);const h=rc.intersectObjects(group.children.filter(c=>c.userData.vh),false)[0];return h?h.object:null};
   let vh3=null;
   $('#v3').addEventListener('pointerdown',e=>{if(e.target!==cv||WALK.on||bldView||tool==='paint'||d3Active()||e.button!==0)return;const hm=vhAt(e);if(!hm)return;e.stopPropagation();const o=byId(hm.userData.vh.id);if(!o)return;
-    vh3={o,i:hm.userData.vh.i,hm,sx:e.clientX,sy:e.clientY,moved:false,alt:e.altKey,old:clone(o.pts),rect:e.altKey?null:rectFrame(o,hm.userData.vh.i)};try{cv.setPointerCapture(e.pointerId)}catch(err){}},true);
+    vh3={o,i:hm.userData.vh.i,hm,sx:e.clientX,sy:e.clientY,moved:false,alt:e.altKey,old:clone(o.pts),rect:e.altKey?null:rectFrame(o,hm.userData.vh.i)};try{capPtr(cv,e.pointerId)}catch(err){}},true);
   cv.addEventListener('pointermove',e=>{if(!vh3)return;if(!vh3.moved&&Math.hypot(e.clientX-vh3.sx,e.clientY-vh3.sy)<4)return;const p=floorAt(e);if(!p)return;
     if(!vh3.moved){vh3.moved=true;checkpoint()}const q=vh3.o.site?(P.snap?[snapV(p[0]),snapV(p[1])]:p):pointSnap(p,{alt:e.altKey,exV:{o:vh3.o,i:vh3.i}}).p;
     if(vh3.rect){const R=vh3.rect,a=(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1],bb=(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1],pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];const P_=vh3.o.pts;P_[R.iB]=pt(a,0);P_[R.iD]=pt(0,bb);P_[vh3.i]=pt(a,bb)}
@@ -2976,24 +4788,27 @@ function init3D(){
     markDirty();clashDirty=true;render();renderInspector();build3D()};
   cv.addEventListener('pointerup',endVh,true);cv.addEventListener('pointercancel',endVh,true);
   /* touch and pen: holding still for half a second opens the menu (iOS sends no contextmenu event) */
-  {let lp3=null;const lpClear=()=>{if(lp3){clearTimeout(lp3.t);lp3=null}};
+  {let lp3=null,lpLast=null;const lpClear=()=>{if(lp3){clearTimeout(lp3.t);lp3=null}};
     /* on #v3, ahead of the item handler that stops the event before it reaches the canvas */
     const v3el=$('#v3');v3el.addEventListener('pointerdown',e=>{if(e.target!==cv)return;lpClear();if(e.pointerType==='mouse'||WALK.on||bldView||d3Active()||tool==='place'||tool==='paint')return;
       const ev={clientX:e.clientX,clientY:e.clientY,target:e.target,preventDefault(){}},pid=e.pointerId;
-      lp3={pid,x:e.clientX,y:e.clientY,t:setTimeout(()=>{if(!lp3||lp3.pid!==pid)return;lp3=null;
+      const ts=e.timeStamp;lp3={pid,x:e.clientX,y:e.clientY,t:setTimeout(()=>{if(!lp3||lp3.pid!==pid)return;lp3=null;lpLast={pid,ts,item:!!itemAt(ev)};
         if(mv3){mv3.orig.forEach(([id,o0])=>{const g=mv3.gs[id];if(g){g.position.set(o0.x*0.001,0,o0.y*0.001);g.rotation.y=-(o0.r||0)*Math.PI/180}});mv3=null}
         down=null;controls.enabled=false;setTimeout(()=>{controls.enabled=true},0);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);
         ctxFrom3D(ev,itemAt(ev),floorAt(ev))},480)}},true);
     v3el.addEventListener('pointermove',e=>{if(lp3&&e.pointerId===lp3.pid&&Math.hypot(e.clientX-lp3.x,e.clientY-lp3.y)>10)lpClear();else if(lp3&&e.pointerId!==lp3.pid)lpClear()},true);
-    ['pointerup','pointercancel'].forEach(t=>v3el.addEventListener(t,e=>{if(lp3&&e.pointerId===lp3.pid)lpClear()},true))}
-  $('#v3').addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||bldView)return;if(d3ClickPoly(tool)&&polyPts&&polyPts.length>=2){finishPoly(false);drawD3Overlay();return}if(d3Active()){setTool('select');return}const it=itemAt(e);const g=floorAt(e);ctxFrom3D(e,it,g)});
+    ['pointerup','pointercancel'].forEach(t=>v3el.addEventListener(t,e=>{if(lp3&&e.pointerId===lp3.pid)lpClear();
+      /* a busy 3D frame can run the long-press timer before a quick tap's lift is handled; the lift's own time stamp says when the finger really came up, so a tap shorter than the hold opens no menu and still clears the selection */
+      else if(lpLast&&e.pointerId===lpLast.pid&&e.timeStamp-lpLast.ts<440){const L=lpLast;lpLast=null;$('#ctxmenu').hidden=true;lpFired=false;if(!L.item&&tool==='select'&&!multiMode&&(sel.size||pinSel)){sel.clear();pinSel=null;render();renderInspector()}}
+      if(lpLast&&e.pointerId===lpLast.pid)lpLast=null},true))}
+  $('#v3').addEventListener('contextmenu',e=>{/* a long-press or right-click on a control over the 3D view (the Sun bar's fields, say) is not a press on the model behind it */if(e.target!==$('#v3c')){if(!e.target.closest('input,textarea,select'))e.preventDefault();return}e.preventDefault();if(WALK.on||bldView)return;if(d3ClickPoly(tool)&&polyPts&&polyPts.length>=2){finishPoly(false);drawD3Overlay();return}if(d3Active()){setTool('select');return}const it=itemAt(e);const g=floorAt(e);ctxFrom3D(e,it,g)});
   /* ---- draw on the ground plane in 3D ---- */
   $('#v3').addEventListener('pointerdown',e=>{if(e.target!==cv||WALK.on||bldView||e.button!==0||!d3Active())return;const w=floorAt(e);if(!w)return;
-    if(d3RectTool(tool)||tool==='measure'||tool==='section'){e.stopPropagation();controls.enabled=false;const a=(P.snap&&!altDown&&!ctrlDown&&tool!=='section')?[snapV(w[0]),snapV(w[1])]:[Math.round(w[0]),Math.round(w[1])];d3drag={mode:tool,a,b:a.slice()};try{cv.setPointerCapture(e.pointerId)}catch(x){}drawD3Overlay();return}
+    if(d3RectTool(tool)||tool==='measure'||tool==='section'){e.stopPropagation();controls.enabled=false;const a=(P.snap&&!altDown&&!ctrlDown&&tool!=='section')?[snapV(w[0]),snapV(w[1])]:[Math.round(w[0]),Math.round(w[1])];d3drag={mode:tool,a,b:a.slice()};try{capPtr(cv,e.pointerId)}catch(x){}drawD3Overlay();return}
     if(d3ClickPoly(tool)){d3down={x:e.clientX,y:e.clientY};/* decide click vs orbit on pointerup */}
   },true);
   $('#v3').addEventListener('pointermove',e=>{if(e.target===cv&&!WALK.on&&!bldView&&e.pointerType==='mouse'){const g=floorAt(e);if(g)lastW=[Math.round(g[0]),Math.round(g[1])]}if(!d3Active())return;const w=floorAt(e);if(w)lastW3=w;
-    if(d3drag){e.stopPropagation();d3drag.b=(tool==='measure'&&e.shiftKey)?(Math.abs(w[0]-d3drag.a[0])>Math.abs(w[1]-d3drag.a[1])?[Math.round(w[0]),d3drag.a[1]]:[d3drag.a[0],Math.round(w[1])]):((P.snap&&!altDown&&!ctrlDown&&tool!=='section')?[snapV(w[0]),snapV(w[1])]:[Math.round(w[0]),Math.round(w[1])]);drawD3Overlay();return}
+    if(d3drag){e.stopPropagation();/* pointer off the ground (sky, or outside the view): keep the last point */if(!w){drawD3Overlay();return}d3drag.b=(tool==='measure'&&e.shiftKey)?(Math.abs(w[0]-d3drag.a[0])>Math.abs(w[1]-d3drag.a[1])?[Math.round(w[0]),d3drag.a[1]]:[d3drag.a[0],Math.round(w[1])]):((P.snap&&!altDown&&!ctrlDown&&tool!=='section')?[snapV(w[0]),snapV(w[1])]:[Math.round(w[0]),Math.round(w[1])]);drawD3Overlay();return}
     drawD3Overlay();
   },true);
   const d3Up=e=>{if(e.button!==0)return;
@@ -3024,7 +4839,7 @@ function init3D(){
     if(addMod(e)){grp.forEach(x=>sel.has(x.id)?sel.delete(x.id):sel.add(x.id));renderInspector();build3D();return}
     if(!sel.has(it.id)){sel=new Set(grp.map(x=>x.id));renderInspector();build3D()}
     const list=selList().filter(o=>o.t==='item');const gs={};group.children.forEach(c=>{if(c.userData.id)gs[c.userData.id]=c});
-    mv3={p0:p,pid:e.pointerId,orig:list.map(o=>[o.id,clone(o)]),gs,dx:0,dy:0,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(err){}},true);
+    mv3={p0:p,pid:e.pointerId,orig:list.map(o=>[o.id,clone(o)]),gs,dx:0,dy:0,moved:false};try{capPtr(cv,e.pointerId)}catch(err){}},true);
   /* a second finger while a 3D move is under way locks it to one axis (as on the plan); it never reaches the orbit controls */
   cv.addEventListener('pointerdown',e=>{if(mv3&&e.pointerId!==mv3.pid&&e.pointerType!=='mouse'&&mv3.hold==null){mv3.hold=e.pointerId;e.stopPropagation();e.preventDefault();toast('Axis locked · lift the second finger to free')}},true);
   cv.addEventListener('pointermove',e=>{if(!mv3)return;if(e.pointerId!==mv3.pid){if(e.pointerId===mv3.hold)e.stopPropagation();return}const p=floorAt(e);if(!p)return;let dx=p[0]-mv3.p0[0],dy=p[1]-mv3.p0[1];
@@ -3042,15 +4857,15 @@ function init3D(){
   const arr3Off=()=>{if(!arr3)return;try{cv.releasePointerCapture(arr3.pid)}catch(err){}arr3=null;T3.controls.enabled=true;ghost3D(null)};
   v3w.addEventListener('pointerdown',e=>{if(e.target!==cv||tool!=='place'||!placeLib||WALK.on||bldView||e.button!==0)return;if(e.pointerType==='touch')return;
     if(placeLib.missing){e.stopPropagation();return toast('This set uses items that are not in the library.')}if(placeLib.shape==='window'||placeLib.shape==='fcuw')return;
-    const p=floorAt(e);if(!p)return;e.stopPropagation();e.preventDefault();const gh=ghostAt(p,e.altKey);arr3={pid:e.pointerId,gh,a:p,b:p,sx:e.clientX,sy:e.clientY,moved:false};T3.controls.enabled=false;try{cv.setPointerCapture(e.pointerId)}catch(err){}},true);
+    const p=floorAt(e);if(!p)return;e.stopPropagation();e.preventDefault();const gh=ghostAt(p,e.altKey);arr3={pid:e.pointerId,gh,a:p,b:p,sx:e.clientX,sy:e.clientY,moved:false};T3.controls.enabled=false;try{capPtr(cv,e.pointerId)}catch(err){}},true);
   v3w.addEventListener('pointermove',e=>{if(!arr3||e.pointerId!==arr3.pid)return;e.stopPropagation();const p=floorAt(e);if(!p)return;arr3.b=p;
     if(!arr3.moved&&Math.hypot(e.clientX-arr3.sx,e.clientY-arr3.sy)>6)arr3.moved=true;if(arr3.moved){const cs=arrCopies(arr3);ghost3D(cs.flat());$('#coords').textContent=`${cs.length} × ${placeLib.name}`}},true);
   v3w.addEventListener('pointerup',e=>{if(!arr3||e.pointerId!==arr3.pid)return;e.stopPropagation();const d=arr3;arr3Off();const list=d.moved?arrCopies(d).flat():d.gh.objs;addObjs(list,false);if(d.moved)toast(`Placed ${arrCopies(d).length} × ${placeLib?placeLib.name:'item'}`);build3D()},true);
   v3w.addEventListener('pointercancel',e=>{if(arr3&&e.pointerId===arr3.pid)arr3Off()},true);
   cv.addEventListener('pointerup',e=>{if(WALK.on){down=null;return}if(e.defaultPrevented)return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4||e.button!==0)return;down=null;
     if(d3TapTool(tool)){const w=floorAt(e);if(!w)return;const p=[Math.round(w[0]),Math.round(w[1])];
-      if(tool==='pin'){checkpoint();S.pins=S.pins||[];const pin={id:uid(),x:p[0],y:p[1],text:'',done:false,lv:(S.bld?bldLevel(S).id:null)};S.pins.push(pin);markDirty();setTool('select');build3D();openPin(pin.id);return}
-      const sw=P.snap?[snapV(p[0]),snapV(p[1])]:p;const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:250,gid:null};addObjs([o],true);setTool('select');showTab('sel');build3D();toast('Label added: type its text in Details. Labels show on the 2D plan and in exports');setTimeout(()=>{const i=$('#f-text');if(i){i.focus();i.select()}},30);return}
+      if(tool==='pin'){checkpoint();S.pins=S.pins||[];const pin=newPin(p[0],p[1]);S.pins.push(pin);markDirty();setTool('select');build3D();openPin(pin.id);return}
+      const sw=P.snap?[snapV(p[0]),snapV(p[1])]:p;const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:250,gid:null};addObjs([o],true);setTool('select');showTab('sel');build3D();toast('Label added: type its text in Details. Labels show on the 2D plan and in exports');focusLabelText();return}
     if(tool==='paint'){const rr=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-rr.left)/rr.width)*2-1,-((e.clientY-rr.top)/rr.height)*2+1),camera);
       const hits=rc.intersectObjects(group.children,true);let mesh=null,top=null,topHit=null;for(const h of hits){let m=h.object;while(m&&!m.userData.id&&!m.userData.paint)m=m.parent;if(m&&(m.userData.id||m.userData.paint)){mesh=m;top=h.object;topHit=h;break}}
       if(mesh&&P.paintFace&&top&&top.userData.fid!=null&&mesh.userData.id){const o=byId(mesh.userData.id),fi=fidAt(top,topHit);if(o){if(e.altKey){try{P.paintCol='#'+top.material.color.getHexString();savePrefs();renderInspector();updateHint();toast('Picked colour')}catch(err){}}else{checkpoint();o.faces=o.faces||{};o.faces[fi]=P.paintCol;markDirty();build3D();render();toast('Face painted')}}return}
@@ -3078,7 +4893,7 @@ function size3D(){if(!T3)return;const r=$('#v3').getBoundingClientRect();T3.rend
 function schedule3D(){if(!is3D)return;clearTimeout(t3Timer);t3Timer=setTimeout(build3D,60)}
 function clear3D(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3&&T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});group.clear()}
 /* tg/opts: the Building view builds each floor into its own group: no ground, grid, underlay or framing, walls up to the slab, furniture optional */
-function build3D(tg,opts){
+function build3D(tg,opts){/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
   if(!T3)return;if(bldView&&!tg)return buildBld3D();const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
   if(!sub){T3.cy=0;bldLabels(null)}
   if(!sub)group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});
@@ -3087,7 +4902,7 @@ function build3D(tg,opts){
   if(!sub){group.clear();T3.cols=[];T3.doorPiv={};T3.liftPiv={}}
   const dark=isDark();scene.background=new THREE.Color(WALK.on&&!sub?(dark?'#22313f':'#cfe3f2'):cssColor('--paper')).convertSRGBToLinear();
   const cache=sub?(opts.cache||{}):{};
-  const mat=(col,opt)=>{const k=col+'|'+(opt?JSON.stringify(opt):'');if(!cache[k]){const o=Object.assign({roughness:0.85,metalness:0.02},opt||{});o.color=new THREE.Color(col).convertSRGBToLinear();if(opt&&opt.emissive)o.emissive=new THREE.Color(opt.emissive).convertSRGBToLinear();cache[k]=new THREE.MeshStandardMaterial(o)}return cache[k]};
+  const mat=(col,opt)=>{const k=col+'|'+(opt?JSON.stringify(opt):'');if(!cache[k]){const o=Object.assign({roughness:0.85,metalness:0.02},opt||{});o.color=new THREE.Color(col).convertSRGBToLinear();if(opt&&opt.emissive)o.emissive=new THREE.Color(opt.emissive).convertSRGBToLinear();cache[k]=stdMat(o)}return cache[k]};
   const wallCol=dark?'#56626f':'#e9ecef',floorCol=cssColor('--room'),legCol=dark?'#a7b2bd':'#3d4855',accent=cssColor('--accent');
   const pts=[];S.objs.forEach(o=>{if(visible(o)){const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])}});
   const u=S.underlay,showU=!!(u&&u.src&&u.visible!==false&&LY('under'));
@@ -3098,20 +4913,23 @@ function build3D(tg,opts){
   const lvW=S.bld?S.bld.levels.indexOf(bldLevel(S)):0;const downs=(!sub&&WALK.on&&S.bld&&lvW>0)?S.objs.filter(c=>isCore(c)&&c.shape==='stair'&&coreUp(S.bld,c,lvW-1)):[];
   if(!sub){const gq=(WALK.on?gsz*4:gsz)/s/2,gpoly=[[cx-gq,cy-gq],[cx+gq,cy-gq],[cx+gq,cy+gq],[cx-gq,cy+gq]],gsh=new THREE.Shape(gpoly.map(p=>new THREE.Vector2((p[0]-cx)*s,-(p[1]-cy)*s)));if(downs.length)coreHoles(gsh,downs.map(c=>Object.assign({},c,{x:c.x-cx,y:c.y-cy})),gpoly.map(p=>[p[0]-cx,p[1]-cy]));const gg=new THREE.ShapeGeometry(gsh);gg.rotateX(-Math.PI/2);const ground=new THREE.Mesh(gg,mat(dark?'#3b4436':'#b9c4a4'));ground.position.set(cx*s,-0.03,cy*s);ground.userData.ground=true;ground.receiveShadow=true;ground.userData.noExport=true;group.add(ground)}
   if(!sub&&LY('grid')&&!(LY('site')&&S.objs.some(isSite))){const n=Math.max(2,Math.min(400,Math.round(gsz/(P.grid*s))));const gh=new THREE.GridHelper(n*P.grid*s,n,new THREE.Color(cssColor('--grid-major')).convertSRGBToLinear(),new THREE.Color(cssColor('--grid')).convertSRGBToLinear());gh.position.set(cx*s,-0.02,cy*s);group.add(gh)}
-  if(showU&&!sub){if(!T3.uTex||T3.uTex.src!==u.src){if(T3.uTex)T3.uTex.tex.dispose();const t=new THREE.TextureLoader().load(u.src,()=>kick3D());t.encoding=THREE.sRGBEncoding;T3.uTex={src:u.src,tex:t}}const tex=T3.uTex.tex;const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:u.op==null?0.6:u.op,depthWrite:false});const w=u.w*u.mpp*s,h=u.h*u.mpp*s;const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);pl.rotation.x=-Math.PI/2;pl.position.set(u.x*s+w/2,0.002,u.y*s+h/2);pl.renderOrder=1;pl.userData.noExport=true;group.add(pl)}
+  if(showU&&!sub){if(!T3.uTex||T3.uTex.src!==u.src){if(T3.uTex)T3.uTex.tex.dispose();const t=new THREE.TextureLoader().load(u.src,()=>kick3D());t.encoding=THREE.sRGBEncoding;T3.uTex={src:u.src,tex:t}}const tex=T3.uTex.tex;const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:u.op==null?0.6:u.op,depthWrite:false});const w=u.w*u.mpp*s,h=u.h*u.mpp*s;const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);pl.rotation.x=-Math.PI/2;if(u.rot)pl.rotation.z=-u.rot*Math.PI/180;pl.position.set(u.x*s+w/2,0.002,u.y*s+h/2);pl.renderOrder=1;pl.userData.noExport=true;group.add(pl)}
   const rooms=LY('walls')?S.objs.filter(o=>o.t==='room'):[];
   /* floor slab under the whole building in the plan floor colour, so corridors, doorways and spaces that are not rooms are coloured too */
   const customFloor=!!(S.style&&S.style.floor);
   floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,downs,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat(planFloorCol(),showU&&!customFloor&&!sub?{transparent:true,opacity:0.3}:null));m.position.y=0.0005;m.receiveShadow=true;if(!sub)m.userData.paint='basefloor';group.add(m)});
   /* room floors on top; a chosen colour stays solid even with the drawing showing */
-  rooms.forEach(o=>{const custom=!!(o.floorCol||customFloor);const sh=new THREE.Shape(o.pts.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,downs,o.pts);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const ry=o.raise>0?o.raise:0;const m=new THREE.Mesh(g,mat(o.floorCol||planFloorCol(),showU&&!custom&&!sub?{transparent:true,opacity:0.3}:null));m.position.y=ry*s+0.001;m.receiveShadow=true;if(!sub){m.userData.id=o.id;m.userData.paint='floor'}group.add(m);if(ry>0){const sc=mat(o.floorCol||(dark?'#5a636c':'#aeb4bb'));for(let i=0;i<o.pts.length;i++){const a=o.pts[i],bq=o.pts[(i+1)%o.pts.length],L=Math.hypot(bq[0]-a[0],bq[1]-a[1]);if(L<1)continue;const sk=new THREE.Mesh(new THREE.BoxGeometry(L*s,ry*s,40*s),sc);sk.position.set((a[0]+bq[0])/2*s,ry/2*s,(a[1]+bq[1])/2*s);sk.rotation.y=-Math.atan2(bq[1]-a[1],bq[0]-a[0]);sk.castShadow=true;sk.receiveShadow=true;group.add(sk)}}});
+  /* a room inside a larger one: its floor sits a hair higher so the two never flicker, and the smaller one shows (26 Nov 2026) */
+  const lift=new Map(rooms.map(o=>[o,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[1]-a[1]).map(([o],i)=>[o.id,i]));
+  rooms.forEach(o=>{const zc=zoneVis(o)?ZONE_BY[o.zone][o.zone==='white'?2:3]:null;const custom=!!(zc||o.floorCol||customFloor);const sh=new THREE.Shape(o.pts.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,downs,o.pts);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const ry=o.raise>0?o.raise:0;/* a room floor lies a millimetre over the floor slab: the graphics card is told to draw it in front (polygon offset), or the two flicker once the floor is painted another colour (iPad, 27 Nov 2026) */const m=new THREE.Mesh(g,mat(zc||o.floorCol||planFloorCol(),Object.assign({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2-Math.min(40,lift.get(o.id)||0)},showU&&!custom&&!sub?{transparent:true,opacity:0.3}:{})));m.position.y=ry*s+0.001+Math.min(40,lift.get(o.id)||0)*0.0003;m.receiveShadow=true;if(!sub){m.userData.id=o.id;m.userData.paint='floor'}group.add(m);if(ry>0){const sc=mat(o.floorCol||(dark?'#5a636c':'#aeb4bb'));for(let i=0;i<o.pts.length;i++){const a=o.pts[i],bq=o.pts[(i+1)%o.pts.length],L=Math.hypot(bq[0]-a[0],bq[1]-a[1]);if(L<1)continue;const sk=new THREE.Mesh(new THREE.BoxGeometry(L*s,ry*s,40*s),sc);sk.position.set((a[0]+bq[0])/2*s,ry/2*s,(a[1]+bq[1])/2*s);sk.rotation.y=-Math.atan2(bq[1]-a[1],bq[0]-a[0]);sk.castShadow=true;sk.receiveShadow=true;group.add(sk)}}});
   // walls, deduplicated, with door openings
   const doors=S.objs.filter(o=>isOpening(o)&&visible(o));
   const ceilH=opts.ceil!=null?opts.ceil:(S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800);
   const openV=d=>{if(!isWin(d))return[0,Math.min(ceilH,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,ceilH):ceilH]};
   const segMap=new Map();const key=p=>Math.round(p[0])+','+Math.round(p[1]);
   const addSeg=(a,b,th,col,id)=>{const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);if(!segMap.has(k1)&&!segMap.has(k2))segMap.set(k1,[a,b,th,col,id])};
-  rooms.forEach(o=>{if(o.nowall)return;for(let i=0;i<o.pts.length;i++)addSeg(o.pts[i],o.pts[(i+1)%o.pts.length],Math.max(P.wall||0,60),o.wallCol,o.id)});
+  const wsg=rooms.some(o=>o.sg)?rsWalls(S.objs).flatMap(w=>wallSegs(w)):[];
+  rooms.forEach(o=>{if(o.nowall)return;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],b=o.pts[(i+1)%o.pts.length];if(o.sg&&rsEdgeOnWall(a,b,wsg))continue;addSeg(a,b,Math.max(P.wall||0,60),o.wallCol,o.id)}});
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>wallSegs(o).forEach(([a,b])=>addSeg(a,b,Math.max(o.th||0,40),o.col,o.id)));
   const wallH=opts.wallH!=null?opts.wallH:P.wall3d==='full'&&S.bld?(WALK.on&&!sub?levelStack(S.bld)[S.bld.levels.indexOf(bldLevel(S))].ftf:lvVal(S.bld,bldLevel(S),'ceiling')):(P.wall3d==='half'?1200:(P.wall3d==='off'?0:2800));let wi=0;
   /* site: roads lie on the grass, fences stand on it */
@@ -3161,14 +4979,14 @@ function build3D(tg,opts){
   // furniture
   const showCeil=wallH>=ceilH-5;
   /* walking: a ceiling overhead, open where a stair or lift goes up */
-  if(!sub&&WALK.on&&!WALK.roof&&S.bld&&P.wall3d==='full'){const li=S.bld.levels.indexOf(bldLevel(S));const ups=S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,li));const cm=new THREE.MeshStandardMaterial({color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1});
+  if(!sub&&WALK.on&&!WALK.roof&&S.bld&&P.wall3d==='full'){const li=S.bld.levels.indexOf(bldLevel(S));const ups=S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,li));const cm=stdMat({color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1});
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,cm);m.position.y=ceilH*s;m.userData.noExport=true;group.add(m);
       /* the floor above, seen through a stair opening */const sh2=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh2,ups,poly);const g2=new THREE.ShapeGeometry(sh2);g2.rotateX(-Math.PI/2);const m2=new THREE.Mesh(g2,cm);m2.position.y=(levelStack(S.bld)[li].ftf-2)*s;m2.userData.noExport=true;group.add(m2)})}
   /* sun study: an invisible ceiling that still casts a shadow, so the interior is lit only through window and door openings and not from an open top. Stair and lift shafts stay open to the sky. */
   if(!sub&&!bldView&&SUN.on&&!WALK.on&&wallH>0){const ups=S.bld?S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,lvI)):[];const inv=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});const cyH=Math.min(ceilH,wallH);
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,inv);m.position.y=cyH*s;m.castShadow=true;m.receiveShadow=false;m.userData.noExport=true;group.add(m)})}
   S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)).forEach(o=>{
-    const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,0,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
+    const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,(+o.z||0)*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
     const isSel=sel.has(o.id);const col=o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));
     const m=mat(col,isSel?{emissive:accent,emissiveIntensity:0.45}:null),lm=mat(legCol,isSel?{emissive:accent,emissiveIntensity:0.45}:null);
     const H=Math.max(30,o.h||750),w=o.w,d=o.d,hw=w/2,hd=d/2;
@@ -3237,11 +5055,14 @@ function build3D(tg,opts){
   if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{const top=ceilH-(o.drop||0),hh=Math.max(20,o.h||100),ww=Math.max(20,o.w||150),y=top-hh/2;const mtl=mat(o.col||(dark?'#8a9097':'#b4b9bd'),sel.has(o.id)?{emissive:accent,emissiveIntensity:0.4}:null);
     for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],bq=o.pts[i+1],L=Math.hypot(bq[0]-a[0],bq[1]-a[1]);if(L<1)continue;const bx=new THREE.Mesh(new THREE.BoxGeometry((L+ww)*s,hh*s,ww*s),mtl);bx.position.set((a[0]+bq[0])/2*s,y*s,(a[1]+bq[1])/2*s);bx.rotation.y=-Math.atan2(bq[1]-a[1],bq[0]-a[0]);bx.castShadow=true;if(!sub)bx.userData.id=o.id;group.add(bx)}});
   if(sub)return{cx,cy,B};
+  try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}
+  T3.sh=true;
   if(WALK.on&&WALK.roof&&S.bld)buildRoofWalk(group,{s,mat,dark});
   const R=span*s*0.8;dir.position.set(cx*s+R*0.6,R*1.3,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*5;sc.updateProjectionMatrix();
   T3.center=[cx*s,cy*s];T3.span=span*s;
   if(!T3.framed){frame3D('persp');T3.framed=true}
   try{sectionApply();sectionBar();if(!sub)applySun();sunBar();if(!sub)d3Sync()}catch(e){}
+  /* SketchUp fork: X-ray, styles and section fill are laid over each fresh build */if(!sub&&typeof SU!=='undefined'&&SU)try{suAfter3D()}catch(e){console.warn(e)}
 }
 /* ================= 3D furniture models =================
    Local frame: x across the width, z across the depth with the front (user side, clearance side) at +z, y up. Millimetres. */
@@ -3283,6 +5104,23 @@ function buildRoofWalk(group,K){const{THREE}=T3,{s,mat,dark}=K,b=S.bld,li=b.leve
     const G=stairGeo(o,F);[rectP(-hw-t,-hd-t,hw+t,-hd),rectP(-hw-t,-hd,-hw,hd),rectP(hw,-hd,hw+t,hd),rectP(-hw,-hd,G.g0/2,hd),rectP(-hw,-hd,hw,-hd+G.Ld)].forEach(r=>T3.cols.push({poly:toW(o,r)}))});
   if(li>groundI(b))buildRoofSite(group,30-(st.ffl+F),{THREE,mat,s,dark});
   buildRoofFit(group,30,{THREE,mat,s,dark})}
+/* big plans: thousands of items mean tens of thousands of draw calls, and the frame rate goes with the number of calls, not the number of triangles.
+   Above BATCH_MIN meshes, the furniture that is not selected is drawn as one mesh per material. Each item keeps its own meshes, hidden, so a click
+   still finds the item and its painted face; a selected item is left out and drawn on its own, so it can be dragged and highlighted as before.
+   Doors, lifts and cameras keep their own meshes too (they move or are hidden on their own). */
+const BATCH_MIN=4000,BATCH_VERTS=1500000;
+function batchItems(group,THREE){T3.batched=0;const by=new Map();let n=0;
+  group.children.forEach(g=>{const id=g.userData.id;if(!g.isGroup||!id||!g.visible||sel.has(id)||T3.doorPiv[id]||T3.liftPiv[id])return;const o=byId(id);if(!o||o.t!=='item'||isOpening(o)||/^cctv/.test(o.shape||''))return;
+    g.children.forEach(m=>{if(!m.isMesh||!m.visible||m.children.length||m.renderOrder||Array.isArray(m.material)||!m.material||m.material.transparent||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal)return;n++;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push([g,m])})});
+  if(n<BATCH_MIN)return;const v=new THREE.Vector3(),M=new THREE.Matrix4(),nm=new THREE.Matrix3();
+  by.forEach((all,material)=>{if(all.length<2)return;const hasUv=all.every(x=>x[1].geometry.attributes.uv);if(material.map&&!hasUv)return;
+    /* in chunks, so one buffer never grows past what a phone will take */let i0=0;while(i0<all.length){let nv=0,ni=0,i1=i0;while(i1<all.length){const ge=all[i1][1].geometry,c=ge.attributes.position.count;if(i1>i0&&nv+c>BATCH_VERTS)break;nv+=c;ni+=ge.index?ge.index.count:c;i1++}
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+      for(let k=i0;k<i1;k++){const g=all[k][0],m=all[k][1];g.updateMatrix();m.updateMatrix();M.multiplyMatrices(g.matrix,m.matrix);nm.getNormalMatrix(M);const ge=m.geometry,Pa=ge.attributes.position,Na=ge.attributes.normal,Ua=ge.attributes.uv,c=Pa.count;
+        for(let i=0;i<c;i++){v.fromBufferAttribute(Pa,i).applyMatrix4(M);pos[(vo+i)*3]=v.x;pos[(vo+i)*3+1]=v.y;pos[(vo+i)*3+2]=v.z;v.fromBufferAttribute(Na,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=v.x;nor[(vo+i)*3+1]=v.y;nor[(vo+i)*3+2]=v.z;if(uv){uv[(vo+i)*2]=Ua.getX(i);uv[(vo+i)*2+1]=Ua.getY(i)}}
+        const cnt=ge.index?ge.index.count:c;if(ge.index){const ia=ge.index.array;for(let i=0;i<cnt;i++)idx[io+i]=ia[i]+vo}else{for(let i=0;i<cnt;i++)idx[io+i]=vo+i}vo+=c;io+=cnt;m.visible=false;T3.batched++}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(idx,1));
+      const me=new THREE.Mesh(geo,material);me.castShadow=true;me.receiveShadow=true;me.userData.batch=true;/* clicks go to the item's own hidden meshes */me.raycast=()=>{};group.add(me);i0=i1}})}
 /* fewer draw calls: the plain meshes of one item, grouped by material, become a single mesh per material.
    Each piece's face id survives as an index range, so painting one piece still works (see fidAt). */
 function mergeItemGroup(g,THREE){const by=new Map();
@@ -3508,27 +5346,38 @@ function set3D(on){
   if(on&&!T3&&!(window.THREE&&window.THREE.OrbitControls)){toast('Loading 3D…');ensureThree().then(()=>set3D(on)).catch(e=>toast('3D view is not available: '+e.message));return}
   if(on){try{if(!T3)init3D()}catch(e){toast('3D view is not available: '+e.message);return}}
   is3D=on;$('#main').classList.toggle('mode3d',on);if(typeof mbarSync==='function')setTimeout(mbarSync,0);{const vb=$('#b-view');if(vb){vb.textContent=on?'2D plan':'3D view';vb.title=(on?'Back to the 2D plan':'Switch to 3D')+' (Tab)'}}$('#v2d').classList.toggle('on',!on);$('#v3d').classList.toggle('on',on&&!bldView);$('#vbld').classList.toggle('on',on&&bldView);$('#main').classList.toggle('bldmode',on&&bldView);$('#v3').hidden=!on;if(!(on&&bldView))bldLabels(null);
-  if(on){if(tool!=='select'&&tool!=='place'&&tool!=='paint')setTool('select');closePops();size3D();T3.framed=false;build3D();if(!T3.raf)T3.loop()}else render();
+  if(on){if(tool!=='select'&&tool!=='place'&&tool!=='paint')setTool('select');closePops();size3D();const sg=sig3D();if(T3.sig3d!==sg||!T3.group||!T3.group.children.length){T3.framed=false;build3D();T3.sig3d=sg}else{T3.need=true}if(!T3.raf)T3.loop()}else render();
   sectionBar();sunBar();d3Sync();
   updateHint();
 }
-$('#v2d').addEventListener('click',()=>setView('2d'));$('#b-view').addEventListener('click',()=>{if(WALK.on)walkStop();if(bldView)return setView('2d');set3D(!is3D)});$('#v3d').addEventListener('click',()=>setView('3d'));$('#vbld').addEventListener('click',()=>setView('bld'));
+$('#v2d').addEventListener('click',()=>setView('2d'));$('#b-view').addEventListener('click',()=>{if(WALK.on)walkStop();if(bldView)return setView('2d');set3D(!is3D)});$('#v3d').addEventListener('click',()=>setView('3d'));$('#vbld').addEventListener('click',()=>{if(BV.campus){BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false;if(bldView&&is3D){T3.framed=false;build3D();campSync();return}}setView('bld');campSync()});
+/* Campus: every open plan is a building on one site. The button shows once two plans are open; buildings that were never set out on the
+   site are put side by side first, so they do not start on top of each other (Jeff, 1 Dec 2026) */
+function campusAutoPlace(){if(tabs.length<2)return;const R=campusRows(),bx=r=>{const b=r.box||{x0:0,y0:0,x1:20000,y1:20000},st=siteOf(r.t===curTab?S:r.t.S);return{x0:st.x+b.x0,y0:st.y+b.y0,x1:st.x+b.x1,y1:st.y+b.y1}},
+    placed=r=>!!(r.t===curTab?S.site:r.t.S&&r.t.S.site),hit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
+  /* only a building that was never placed and sits on top of another is moved: to the right of everything else, 20 m clear */
+  R.filter(r=>!placed(r)).forEach(r=>{const me=bx(r),others=R.filter(o=>o!==r).map(bx);if(!others.some(o=>hit(me,o)))return;const b=r.box||{x0:0,y0:0,x1:20000,y1:20000},x=Math.max(...others.map(o=>o.x1))+20000;campusSet(r.t,q=>{q.x=Math.round(x-b.x0);q.r=0})})}
+function campSync(){const b=$('#vcamp');if(!b)return;/* on a phone the bar has no room for it (it would wrap and shrink the view): Campus is in More there */b.hidden=tabs.length<2||PHONE();b.style.display=b.hidden?'none':'';if(tabs.length<2&&BV.campus){BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false;/* the last other building has gone: draw and frame the one left */if(is3D&&bldView&&T3)try{T3.framed=false;build3D()}catch(e){}}const on=is3D&&bldView&&BV.campus&&tabs.length>1;b.classList.toggle('on',on);if(is3D&&bldView)$('#vbld').classList.toggle('on',!on)}
+$('#vcamp').addEventListener('click',()=>{if(tabs.length<2)return;try{campusAutoPlace()}catch(e){console.warn(e)}BV.campus=true;const c=$('#v3-campus');if(c)c.checked=true;if(!(is3D&&bldView))setView('bld');else{T3.framed=false;build3D()}campSync()});
+['v2d','v3d','b-walk'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('click',()=>setTimeout(campSync,0))});addEventListener('resize',()=>{try{campSync()}catch(e){}});
 /* the selection is kept through Building view (it picks floors, not objects) and is still there when you come back */
 function setView(v){if(WALK.on)walkStop(true);
   if(v==='2d')return set3D(false);const was=bldView;bldView=v==='bld';if(bldView&&tool!=='select')setTool('select');if(is3D&&was===bldView)return;if(is3D){$('#v3d').classList.toggle('on',!bldView);$('#vbld').classList.toggle('on',bldView);$('#main').classList.toggle('bldmode',bldView);if(!bldView)bldLabels(null);T3.framed=false;build3D();updateHint();return}set3D(true)}
 /* ================= Building view =================
    Every floor stacked at its level. Typical floors are drawn from the shared layout, furniture on the open floor only (or all, or none).
    Click a floor to open it in 2D. */
-const BV={explode:false,cut:'',furn:'active',hover:null};
+const BV={explode:false,cut:'',furn:'active',hover:null,campus:false};
 function bldObjs(l,real){const b=S.bld;if(l.id===b.active)return real||S.objs;const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
 /* cut a core's footprint out of a slab outline (only when it sits inside that outline) */
 function coreHoles(sh,cores,poly){const{THREE}=T3;cores.forEach(c=>{const q=toW(c,rectP(-c.w/2,-c.d/2,c.w/2,c.d/2));if(!q.every(p=>pointInPoly(p[0],p[1],poly)))return;sh.holes.push(new THREE.Path(q.map(p=>new THREE.Vector2(p[0]*0.001,-p[1]*0.001))))})}
-function buildBld3D(){const{THREE,dir,scene}=T3,group=T3.group,s=0.001;clear3D(group);T3.cols=[];T3.doorPiv={};T3.bldPick=[];if(T3.renderer)T3.renderer.clippingPlanes=[];
-  ensureBld(S);syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),act=bldLevel(S);const dark=isDark();
+function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.cols=[];T3.doorPiv={};T3.bldPick=[];if(T3.renderer)T3.renderer.clippingPlanes=[];
+  const dark=isDark();let bb=null,top=0,bot=0,hasB=false;
   scene.background=new THREE.Color(cssColor('--paper')).convertSRGBToLinear();
-  const cache={};const conc=new THREE.MeshStandardMaterial({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95});
-  const cutI=BV.cut?L.findIndex(l=>l.id===BV.cut):L.length-1;const gapE=BV.explode?3500:0;
-  const trueObjs=S.objs,real=roofMode?activeStored():S.objs;let bb=null,top=0,bot=0;const plateOf=[];
+  const cache={};const conc=stdMat({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95});
+  /* one building (the plan in S) into a group. main = the plan being worked on: it alone honours the floor cut and takes clicks */
+  const one=(group,main)=>{ensureBld(S);syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),act=bldLevel(S);if(L.some(l=>l.kind==='B'))hasB=true;
+  const cutI=main&&BV.cut?L.findIndex(l=>l.id===BV.cut):L.length-1;const gapE=BV.explode?3500:0;
+  const trueObjs=S.objs,real=main&&roofMode?activeStored():S.objs;let lb=null;const plateOf=[];
   try{L.forEach((l,i)=>{if(i>cutI)return;S.objs=bldObjs(l,real);const r=st[i];const y=r.ffl+(i-L.findIndex(x=>x.kind!=='B'))*gapE;
     const g=new THREE.Group();g.position.y=y*s;group.add(g);
     const furn=BV.furn==='all'||(BV.furn==='active'&&l===act);
@@ -3537,11 +5386,13 @@ function buildBld3D(){const{THREE,dir,scene}=T3,group=T3.group,s=0.001;clear3D(g
     const below=i>0?st[i-1].slab:Math.max(+b.slab,200);
     const holes=i>0?(b.cores||[]).filter(c=>isCore(c)&&coreOn(b,c,i)&&coreOn(b,c,i-1)):[];
     plates.forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,holes,poly);const geo=new THREE.ExtrudeGeometry(sh,{depth:below*s,bevelEnabled:false});geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(geo,conc);m.position.y=-below*s-0.0002;m.castShadow=true;m.receiveShadow=true;g.add(m)});
-    if(info&&info.B){const B=info.B;bb=bb?{x0:Math.min(bb.x0,B.x0),y0:Math.min(bb.y0,B.y0),x1:Math.max(bb.x1,B.x1),y1:Math.max(bb.y1,B.y1)}:Object.assign({},B)}
+    /* a lid over every floor that has another above it: where the floor above is smaller (a step in the building, or a lower wing) the part left showing gets its roof. Under the floor above it sits inside that floor's own slab. Left off when the floors are pulled apart, where it would hide the rooms */
+    if(i<cutI&&i<L.length-1&&!BV.explode){const up=(b.cores||[]).filter(c=>isCore(c)&&coreOn(b,c,i)&&coreOn(b,c,i+1));plates.forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,up,poly);const geo=new THREE.ExtrudeGeometry(sh,{depth:r.slab*s,bevelEnabled:false});geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(geo,conc);m.position.y=(r.ceiling+r.void)*s-0.0001;m.castShadow=true;m.receiveShadow=true;g.add(m)})}
+    if(info&&info.B){const B=info.B;lb=lb?{x0:Math.min(lb.x0,B.x0),y0:Math.min(lb.y0,B.y0),x1:Math.max(lb.x1,B.x1),y1:Math.max(lb.y1,B.y1)}:Object.assign({},B)}
     const h=r.ceiling+r.void;top=Math.max(top,y+h+(i===L.length-1&&i===cutI?r.slab+ +b.parapet:0));bot=Math.min(bot,y-below);
     /* invisible box for hover and click */
-    const B=info?info.B:{x0:-5000,y0:-5000,x1:5000,y1:5000};const pk=new THREE.Mesh(new THREE.BoxGeometry((B.x1-B.x0+400)*s,(h+below)*s,(B.y1-B.y0+400)*s),new THREE.MeshBasicMaterial({color:new THREE.Color(cssColor('--accent')),transparent:true,opacity:0,depthWrite:false}));
-    pk.position.set((B.x0+B.x1)/2*s,(y+(h-below)/2)*s,(B.y0+B.y1)/2*s);pk.userData.level=l.id;group.add(pk);T3.bldPick.push({mesh:pk,id:l.id,name:nm[l.id],y:y+h/2,B,active:l===act})});
+    if(main){const B=info?info.B:{x0:-5000,y0:-5000,x1:5000,y1:5000};const pk=new THREE.Mesh(new THREE.BoxGeometry((B.x1-B.x0+400)*s,(h+below)*s,(B.y1-B.y0+400)*s),new THREE.MeshBasicMaterial({color:new THREE.Color(cssColor('--accent')),transparent:true,opacity:0,depthWrite:false}));
+    pk.position.set((B.x0+B.x1)/2*s,(y+(h-below)/2)*s,(B.y0+B.y1)/2*s);pk.userData.level=l.id;group.add(pk);T3.bldPick.push({mesh:pk,id:l.id,name:nm[l.id],y:y+h/2,B,active:l===act})}});
     /* RC roof and parapet over the top floor */
     const ti=L.length-1;if(cutI===ti&&plateOf[ti]){const r=st[ti],y=r.ffl+(ti-L.findIndex(x=>x.kind!=='B'))*gapE+r.ceiling+r.void;const rs=r.slab,par=+b.parapet;
       const rcs=(b.cores||[]).filter(c=>c.shape==='stair'&&coreUp(b,c,ti));
@@ -3549,21 +5400,112 @@ function buildBld3D(){const{THREE,dir,scene}=T3,group=T3.group,s=0.001;clear3D(g
       plateOf[ti].forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,rcs,poly);const geo=new THREE.ExtrudeGeometry(sh,{depth:rs*s,bevelEnabled:false});geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(geo,conc);m.position.y=y*s;m.castShadow=true;m.receiveShadow=true;group.add(m);
         if(par>0)poly.forEach((a,k)=>{const c=poly[(k+1)%poly.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1)return;const pm=new THREE.Mesh(new THREE.BoxGeometry((len+200)*s,par*s,200*s),conc);pm.position.set((a[0]+c[0])/2*s,(y+rs+par/2)*s,(a[1]+c[1])/2*s);pm.rotation.y=-Math.atan2(c[1]-a[1],c[0]-a[0]);pm.castShadow=true;group.add(pm)})});
       /* roof plant and M&E on top of the slab */
-      const matR=(col,opt)=>{const k='R'+col+'|'+(opt?JSON.stringify(opt):'');if(!cache[k]){const o2=Object.assign({roughness:0.85,metalness:0.02},opt||{});o2.color=new THREE.Color(col).convertSRGBToLinear();if(opt&&opt.emissive)o2.emissive=new THREE.Color(opt.emissive).convertSRGBToLinear();cache[k]=new THREE.MeshStandardMaterial(o2)}return cache[k]};
+      const matR=(col,opt)=>{const k='R'+col+'|'+(opt?JSON.stringify(opt):'');if(!cache[k]){const o2=Object.assign({roughness:0.85,metalness:0.02},opt||{});o2.color=new THREE.Color(col).convertSRGBToLinear();if(opt&&opt.emissive)o2.emissive=new THREE.Color(opt.emissive).convertSRGBToLinear();cache[k]=stdMat(o2)}return cache[k]};
       buildRoofFit(group,y+rs,{THREE,mat:matR,s,dark,sub:true})}
   }finally{S.objs=trueObjs}
+  return lb};
+  bb=one(root,true);
+  /* campus: every other open plan drawn where it stands on the site, relative to this one, and the links between buildings */
+  if(BV.campus&&tabs.length>1){const me=siteOf(S),rot=(x,y,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return[x*c-y*n,x*n+y*c]},boxes=[{t:curTab,p:S,b:bb,dx:0,dy:0,r:0}];
+    tabs.forEach(t=>{if(t===curTab||!t.S)return;const st=siteOf(t.S),[dx,dy]=rot(st.x-me.x,st.y-me.y,-me.r),r=st.r-me.r,sub=new THREE.Group();sub.userData.campus=t.id;sub.position.set(dx*s,0,dy*s);sub.rotation.y=-r*Math.PI/180;root.add(sub);
+      const lb=withPlan(t,()=>{try{return one(sub,false)}catch(e){console.warn("campus: a building could not be drawn",e);return null}});if(!lb)return;
+      const cs=[[lb.x0,lb.y0],[lb.x1,lb.y0],[lb.x1,lb.y1],[lb.x0,lb.y1]].map(q=>{const[x,y]=rot(q[0],q[1],r);return[x+dx,y+dy]}),wb={x0:Math.min(...cs.map(q=>q[0])),y0:Math.min(...cs.map(q=>q[1])),x1:Math.max(...cs.map(q=>q[0])),y1:Math.max(...cs.map(q=>q[1]))};
+      boxes.push({t,p:t.S,b:wb,dx,dy,r});bb=bb?{x0:Math.min(bb.x0,wb.x0),y0:Math.min(bb.y0,wb.y0),x1:Math.max(bb.x1,wb.x1),y1:Math.max(bb.y1,wb.y1)}:wb});
+    const lm=stdMat({color:new THREE.Color(dark?'#9fb4c7':'#8fa3b5').convertSRGBToLinear(),roughness:0.6,transparent:true,opacity:0.85});
+    boxes.forEach(A=>siteOf(A.p).links.forEach(k=>{const B=boxes.find(x=>x!==A&&x.p.name===k.to);if(!A.b||!B||!B.b)return;const g=campusLink(A.b,B.b,+k.w||3000);if(!g)return;
+      const lv=p=>{ensureBld(p);const nm=levelNames(p.bld),i=p.bld.levels.findIndex(l=>nm[l.id]===k.from);return i<0?null:levelStack(p.bld)[i]},r=lv(A.p);if(!r)return;
+      const m=new THREE.Mesh(new THREE.BoxGeometry(Math.max(g.w,200)*s,3000*s,Math.max(g.d,200)*s),lm);m.position.set(g.cx*s,(r.ffl+1500)*s,g.cy*s);m.castShadow=true;root.add(m);top=Math.max(top,r.ffl+3000)}))}
+  const L=S.bld.levels;
   bb=bb||{x0:-5000,y0:-5000,x1:5000,y1:5000};const cx=(bb.x0+bb.x1)/2,cy=(bb.y0+bb.y1)/2,span=Math.max(bb.x1-bb.x0,bb.y1-bb.y0,top-bot,6000);
   /* ground at L1, see-through so basements show below */
-  const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),new THREE.MeshStandardMaterial({color:new THREE.Color(isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:L.some(l=>l.kind==='B')?0.55:1,depthWrite:false,roughness:1}));
+  const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.set(cx*s,-0.004,cy*s);ground.receiveShadow=true;ground.renderOrder=-1;ground.userData.noExport=true;group.add(ground);
   const R=span*s;dir.position.set(cx*s+R*0.6,top*s+R*1.2,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*6;sc.updateProjectionMatrix();
   T3.center=[cx*s,cy*s];T3.span=span*s;T3.cy=(top+bot)/2*s;bldLabels(T3.bldPick);
   if(!T3.framed){frame3D('persp');T3.framed=true}
   try{applySun();sunBar();d3Sync()}catch(e){}}
+/* ================= campus: several buildings on one site (5.0.0 test 17)
+   Each building stays its own plan in its own tab, exactly as before: its own floors, heights, programme and cost. New here: where each stands on the site (S.site), a view that draws every open building together, links between them, and one file that holds them all. The plan format itself does not change. */
+const siteOf=p=>{const q=(p&&p.site)||{};return{x:+q.x||0,y:+q.y||0,r:+q.r||0,links:Array.isArray(q.links)?q.links:[]}};
+/* run something as if another tab's plan were the open one */
+function withPlan(t,fn){if(t===curTab)return fn();const S0=S,r0=roofMode;S=t.S;roofMode=false;try{return fn()}finally{S=S0;roofMode=r0}}
+function planBox(p){let b=null;ensureBld(p);p.bld.levels.forEach(l=>(floorObjsOf(p,l.id)||[]).forEach(o=>{if(o.t==='room'||o.t==='wall')(o.pts||[]).forEach(q=>{b=b?{x0:Math.min(b.x0,q[0]),y0:Math.min(b.y0,q[1]),x1:Math.max(b.x1,q[0]),y1:Math.max(b.y1,q[1])}:{x0:q[0],y0:q[1],x1:q[0],y1:q[1]}})}));return b}
+/* a straight link across the gap between two buildings' outlines, where they face each other */
+function campusLink(A,B,w){const ox=[Math.max(A.x0,B.x0),Math.min(A.x1,B.x1)],oy=[Math.max(A.y0,B.y0),Math.min(A.y1,B.y1)],mid=(o,a0,a1,b0,b1)=>o[1]-o[0]>=w?(o[0]+o[1])/2:((a0+a1)/2+(b0+b1)/2)/2;
+  const gx=Math.max(B.x0-A.x1,A.x0-B.x1),gy=Math.max(B.y0-A.y1,A.y0-B.y1);if(gx<=0&&gy<=0)return null;
+  if(gx>=gy){const x0=A.x1<B.x0?A.x1:B.x1,x1=A.x1<B.x0?B.x0:A.x0;return{cx:(x0+x1)/2,cy:mid(oy,A.y0,A.y1,B.y0,B.y1),w:x1-x0,d:w,len:x1-x0}}
+  const y0=A.y1<B.y0?A.y1:B.y1,y1=A.y1<B.y0?B.y0:A.y0;return{cx:mid(ox,A.x0,A.x1,B.x0,B.x1),cy:(y0+y1)/2,w,d:y1-y0,len:y1-y0}}
+function campusRows(){syncFloorOut(S);return tabs.map(t=>withPlan(t,()=>{const p=t===curTab?S:t.S;ensureBld(p);if(t!==curTab)syncFloorOut(p);let gfa=0,cost=null;try{const C=costCalc();gfa=C.gfa;cost=C.total}catch(e){}
+    const b=planBox(p);return{t,name:p.name||'Untitled',site:siteOf(p),st:p.bld.levels.filter(l=>l.kind!=='B').length,bas:p.bld.levels.filter(l=>l.kind==='B').length,gfa,cost,box:b,levels:Object.values(levelNames(p.bld))}}))}
+/* change where a plan stands, or its links: the open plan through Undo, another tab directly */
+function campusSet(t,fn){if(t===curTab){checkpoint();S.site=Object.assign({},siteOf(S));fn(S.site);markDirty()}else{try{const pre=withPlan(t,()=>snapState());if(pre){(t.past=t.past||[]).push(pre);t.future=[]}}catch(e){}t.S.site=Object.assign({},siteOf(t.S));fn(t.S.site);t.dirty=true;saveTabData(t,t.S)}campusUI();if(bldView&&BV.campus){T3.framed=false;build3D()}}
+function campusArrange(){const R=campusRows();let x=0;R.forEach(r=>{const b=r.box||{x0:0,y0:0,x1:20000,y1:20000};campusSet(r.t,q=>{q.x=Math.round(x-b.x0);q.y=Math.round(-b.y0);q.r=0});x+=b.x1-b.x0+20000});toast('Buildings set out in a row, 20 m apart')}
+function campusUI(){const el=$('#campus-body');if(!el||$('#campus-modal').hidden)return;const R=campusRows(),m=v=>(Math.round(v/100)/10),f0=v=>Math.round(v).toLocaleString(),names=R.map(r=>r.name),dup=names.some((n,i)=>names.indexOf(n)!==i);
+  const links=[];R.forEach((r,i)=>r.site.links.forEach((k,j)=>links.push({r,i,j,k})));
+  const opt=(list,v)=>list.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
+  el.innerHTML=`<p class="muted">Every open plan tab is one building. Give each its place on the site, then tick <b>Show every building</b> in the Building view. Each building keeps its own floors, floor heights, programme and cost.</p>
+  ${campusMap(R)}
+  <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-cg="add">Add building from file</button><button type="button" class="btn sm" data-cg="turnl"${CAMP.sel?'':' disabled'}>Turn left 90°</button><button type="button" class="btn sm" data-cg="turnr"${CAMP.sel?'':' disabled'}>Turn right 90°</button><span class="muted" id="campus-read">${CAMP.sel&&R.find(r=>r.t===CAMP.sel)?esc(R.find(r=>r.t===CAMP.sel).name)+' selected. Drag it, or use the arrow keys (1 m, Shift 10 m).':'Drag a building to move it. Edges snap to the buildings next to it.'}</span></div>
+  <div class="prog-tw"><table class="prog-t"><thead><tr><th>Building (plan tab)</th><th>East, m</th><th>South, m</th><th>Turn, °</th><th class="x">Storeys</th><th class="x">GFA m²</th><th class="x">Cost</th><th></th></tr></thead><tbody>${R.map((r,i)=>`<tr><td>${esc(r.name)}${r.t===curTab?' <span class="muted">(open)</span>':''}</td>${[['x',m(r.site.x)],['y',m(r.site.y)],['r',r.site.r]].map(([f,v])=>`<td><input type="number" step="any" data-ci="${i}" data-cf="${f}" value="${v}" aria-label="${esc(r.name)} ${f}"></td>`).join('')}<td class="x">${r.st}${r.bas?' + '+r.bas+'B':''}</td><td class="x">${f0(r.gfa)}</td><td class="x">${r.cost!=null?money(r.cost):''}</td><td>${r.t===curTab?'':`<button type="button" class="btn sm ghost" data-cg="go" data-ci="${i}">Open</button>`}</td></tr>`).join('')}<tr><td><b>Site total</b></td><td></td><td></td><td></td><td></td><td class="x"><b>${f0(R.reduce((a,r)=>a+r.gfa,0))}</b></td><td class="x"><b>${R.some(r=>r.cost!=null)?money(R.reduce((a,r)=>a+(r.cost||0),0)):''}</b></td><td></td></tr></tbody></table></div>
+  <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-cg="arrange">Set out in a row</button><button type="button" class="btn sm" data-cg="view">${bldView&&BV.campus?'Showing every building':'Show every building in 3D'}</button></div>
+  <h4>Links between buildings</h4><p class="muted">A link is a straight covered bridge across the gap, at the floor you choose, where the two buildings face each other.${dup?' <span class="no">Two plans share a name: links find buildings by name, so rename one.</span>':''}</p>
+  <div class="prog-tw"><table class="prog-t"><thead><tr><th>From</th><th>Floor</th><th>To</th><th>Width, m</th><th>Length</th><th></th></tr></thead><tbody>${links.map(({r,i,j,k})=>{const B=R.find(x=>x.name===k.to&&x!==r),g=B&&r.box&&B.box?campusLink(campusWorld(r),campusWorld(B),+k.w||3000):null;return`<tr><td>${esc(r.name)}</td><td><select data-ci="${i}" data-cl="${j}" data-cf="from" aria-label="Floor">${opt(r.levels,k.from)}</select></td><td><select data-ci="${i}" data-cl="${j}" data-cf="to" aria-label="To building">${opt(names.filter(n=>n!==r.name),k.to)}</select></td><td><input type="number" step="any" min="1" data-ci="${i}" data-cl="${j}" data-cf="w" value="${m(+k.w||3000)}" aria-label="Width"></td><td class="x">${!B?'<span class="no">Building not open</span>':g?m(g.len)+' m':'<span class="no">Buildings touch or overlap</span>'}</td><td><button type="button" class="btn icon ghost sm" data-cg="ldel" data-ci="${i}" data-cl="${j}" aria-label="Remove link">✕</button></td></tr>`}).join('')||'<tr><td colspan="6" class="muted">None yet.</td></tr>'}</tbody></table></div>
+  <button type="button" class="btn sm" data-cg="ladd"${R.length<2?' disabled':''}>Add link</button>`}
+/* a plan's outline in site coordinates (turned and moved) */
+function campusWorld(r){const b=r.box,a=r.site.r*Math.PI/180,c=Math.cos(a),n=Math.sin(a),cs=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].map(q=>[q[0]*c-q[1]*n+r.site.x,q[0]*n+q[1]*c+r.site.y]);return{x0:Math.min(...cs.map(q=>q[0])),y0:Math.min(...cs.map(q=>q[1])),x1:Math.max(...cs.map(q=>q[0])),y1:Math.max(...cs.map(q=>q[1]))}}
+/* the site map: every building as its turned outline, dragged with mouse or finger */
+const CAMP={sel:null,drag:null,adding:false};
+function campusPoly(r){const b=r.box||{x0:0,y0:0,x1:20000,y1:20000},a=r.site.r*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].map(q=>[q[0]*c-q[1]*n+r.site.x,q[0]*n+q[1]*c+r.site.y])}
+const campusBoxOf=P=>({x0:Math.min(...P.map(q=>q[0])),y0:Math.min(...P.map(q=>q[1])),x1:Math.max(...P.map(q=>q[0])),y1:Math.max(...P.map(q=>q[1]))});
+function campusMap(R){if(!R.length)return'';const P=R.map(campusPoly),B=P.map(campusBoxOf),hit=(a,b)=>a.x0<b.x1-1&&b.x0<a.x1-1&&a.y0<b.y1-1&&b.y0<a.y1-1;
+  let x0=Math.min(...B.map(b=>b.x0)),y0=Math.min(...B.map(b=>b.y0)),x1=Math.max(...B.map(b=>b.x1)),y1=Math.max(...B.map(b=>b.y1));const pad=Math.max(15000,(x1-x0)*.15,(y1-y0)*.15);x0-=pad;y0-=pad;x1+=pad;y1+=pad;
+  const W=x1-x0,H=y1-y0,u=Math.max(W/900,H/320),fs=13*u,bar=[100,50,20,10,5].find(v=>v*1000<W*.25)||5;
+  const links=[];R.forEach((r,i)=>r.site.links.forEach(k=>{const j=R.findIndex(x=>x.name===k.to&&x!==r);if(j<0)return;const g=campusLink(B[i],B[j],+k.w||3000);if(g)links.push(`<rect class="lk" x="${g.cx-g.w/2}" y="${g.cy-g.d/2}" width="${g.w}" height="${g.d}"/>`)}));
+  return`<svg id="campus-map" class="camp-map" tabindex="0" role="application" aria-label="Site map. Drag a building to move it; arrow keys move the selected building" viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="xMidYMid meet">${links.join('')}${R.map((r,i)=>{const over=B.some((b,j)=>j!==i&&hit(B[i],b)),cx=(B[i].x0+B[i].x1)/2,cy=(B[i].y0+B[i].y1)/2;return`<g data-cb="${i}" class="${r.t===CAMP.sel?'sel ':''}${over?'over':''}"><polygon points="${P[i].map(q=>q.join(',')).join(' ')}" stroke-width="${1.5*u}"${r.box?'':` stroke-dasharray="${6*u} ${5*u}" fill-opacity=".35"`}/><text x="${cx}" y="${cy}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle">${esc((n=>r.name.length>n?r.name.slice(0,Math.max(1,n-1))+'…':r.name)(Math.max(3,Math.min(26,Math.floor((B[i].x1-B[i].x0)/(fs*0.58))))))}</text><text x="${cx}" y="${cy+fs*1.3}" font-size="${fs*.8}" text-anchor="middle" dominant-baseline="middle" class="sub">${r.box?`${r.st} storey${r.st===1?'':'s'}`:'nothing drawn yet'}${over?' · overlaps':''}</text></g>`}).join('')}<g class="bar"><line x1="${x0+12*u}" y1="${y1-12*u}" x2="${x0+12*u+bar*1000}" y2="${y1-12*u}" stroke-width="${2*u}"/><text x="${x0+12*u}" y="${y1-18*u}" font-size="${fs*.8}">${bar} m</text><text x="${x1-12*u}" y="${y0+20*u}" font-size="${fs*.8}" text-anchor="end">North ↑</text></g></svg>`}
+/* turn a building about the middle of its outline, so it stays where it stands */
+function campusTurn(t,d){const r=campusRows().find(x=>x.t===t);if(!r)return;const c0=campusBoxOf(campusPoly(r)),r1=Object.assign({},r,{site:Object.assign({},r.site,{r:(((r.site.r+d)%360)+360)%360})}),c1=campusBoxOf(campusPoly(r1));
+  campusSet(t,q=>{q.r=r1.site.r;q.x=Math.round(q.x+(c0.x0+c0.x1-c1.x0-c1.x1)/2);q.y=Math.round(q.y+(c0.y0+c0.y1-c1.y0-c1.y1)/2)})}
+/* a building just opened from the Campus dialog with no place of its own goes to the right of the others */
+function campusPlaceNew(){const R=campusRows(),me=R.find(r=>r.t===curTab),oth=R.filter(r=>r.t!==curTab).map(r=>campusBoxOf(campusPoly(r)));if(!me||!oth.length)return;const b=me.box||{x0:0,y0:0};
+  S.site={x:Math.round(Math.max(...oth.map(o=>o.x1))+20000-b.x0),y:Math.round(Math.min(...oth.map(o=>o.y0))-b.y0),r:0,links:[]};markDirty();CAMP.sel=curTab}
+function campusDragStart(e){const g=e.target.closest('[data-cb]'),svg=$('#campus-map');if(!g||!svg)return;const R=campusRows(),r=R[+g.dataset.cb];if(!r)return;e.preventDefault();svg.focus();
+  const m=svg.getScreenCTM(),k=m&&m.a?1/m.a:100;svg.querySelectorAll('g.sel').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');CAMP.sel=r.t;
+  CAMP.drag={g,r,k,sx:e.clientX,sy:e.clientY,dx:0,dy:0,box:campusBoxOf(campusPoly(r)),oth:R.filter(x=>x!==r).map(x=>campusBoxOf(campusPoly(x))),id:e.pointerId};try{capPtr(svg,e.pointerId)}catch(_){}}
+function campusDragMove(e){const D=CAMP.drag;if(!D||e.pointerId!==D.id)return;let dx=(e.clientX-D.sx)*D.k,dy=(e.clientY-D.sy)*D.k;if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<4&&!D.on)return;D.on=true;
+  const grid=500,tol=14*D.k;dx=Math.round((D.r.site.x+dx)/grid)*grid-D.r.site.x;dy=Math.round((D.r.site.y+dy)/grid)*grid-D.r.site.y;
+  /* edges within reach of a neighbour's edges line up with them: touch, or share a face line */
+  let bx=null,by=null;D.oth.forEach(o=>{[o.x1-D.box.x0,o.x0-D.box.x1,o.x0-D.box.x0,o.x1-D.box.x1].forEach(c=>{const v=Math.abs(c-dx);if(v<tol&&(bx==null||v<Math.abs(bx-dx)))bx=c});[o.y1-D.box.y0,o.y0-D.box.y1,o.y0-D.box.y0,o.y1-D.box.y1].forEach(c=>{const v=Math.abs(c-dy);if(v<tol&&(by==null||v<Math.abs(by-dy)))by=c})});
+  if(bx!=null)dx=bx;if(by!=null)dy=by;D.dx=Math.round(dx);D.dy=Math.round(dy);D.g.setAttribute('transform',`translate(${D.dx} ${D.dy})`);
+  const rd=$('#campus-read');if(rd)rd.textContent=`${D.r.name}: East ${((D.r.site.x+D.dx)/1000).toFixed(1)} m, South ${((D.r.site.y+D.dy)/1000).toFixed(1)} m${bx!=null||by!=null?' · snapped to a neighbour':''}`}
+function campusDragEnd(e){const D=CAMP.drag;if(!D||(e&&e.pointerId!==D.id))return;CAMP.drag=null;try{$('#campus-map').releasePointerCapture(D.id)}catch(_){}
+  if(D.on&&(D.dx||D.dy)&&!(e&&e.type==='pointercancel'))campusSet(D.r.t,q=>{q.x=Math.round(q.x+D.dx);q.y=Math.round(q.y+D.dy)});else campusUI();const s=$('#campus-map');if(s)s.focus({preventScroll:true})}
+function campusOpen(){closePops();try{campusAutoPlace()}catch(e){}$('#campus-modal').hidden=false;campusUI()}
+/* one file for the whole site: every open plan, each complete */
+function campusFile(){captureTab();const plans=tabs.map(t=>withPlan(t,()=>JSON.parse(planJSON())));return JSON.stringify({app:'layout-planner',campus:1,appVersion:APP_VERSION,saved:new Date().toISOString(),plans})}
+/* links name their target building; when the open plan is renamed, links in the other open plans follow, unless another building still has the old name */
+function campusRenamed(a,b){if(tabs.some(t=>t!==curTab&&(t.S&&t.S.name)===a))return;tabs.forEach(t=>{if(t===curTab)return;const st=t.S&&t.S.site;if(st&&Array.isArray(st.links))st.links.forEach(k=>{if(k&&k.to===a)k.to=b})});}
+function campusOpenText(o,name){const list=(o.plans||[]).filter(x=>x&&typeof x==='object');if(!list.length)throw new Error('The campus file has no plans in it');{const open=new Set(tabs.map(t=>t===curTab?S.name:(t.S&&t.S.name))),dup=list.filter(pl=>open.has(pl.name)).map(pl=>pl.name);if(dup.length&&!confirm(`${dup.length===1?'A building':dup.length+' buildings'} in this campus file ${dup.length===1?'is':'are'} already open (${dup.slice(0,4).join(', ')}${dup.length>4?'…':''}).\n\nOpen the file anyway? The buildings will be added again as separate tabs.`))return}list.forEach((pl,i)=>openPlanText(JSON.stringify(pl),null,(pl.name||'Building '+(i+1))+'.json'));toast(`Opened ${list.length} buildings from ${name}`)}
+if($('#campus-modal')){
+  $('#campus-modal').addEventListener('click',e=>{const b=e.target.closest('[data-cg]');if(!b)return;const a=b.dataset.cg,R=campusRows(),r=R[+b.dataset.ci];
+    if(a==='close'){$('#campus-modal').hidden=true;CAMP.adding=false}else if(a==='arrange')campusArrange();
+    else if(a==='add'){CAMP.adding=true;$('#f-plan').click()}
+    else if((a==='turnl'||a==='turnr')&&CAMP.sel)campusTurn(CAMP.sel,a==='turnl'?-90:90);else if(a==='go'&&r){switchTab(r.t);campusUI()}
+    else if(a==='view'){$('#campus-modal').hidden=true;$('#vcamp').click()}
+    else if(a==='save')download((S.name||'Campus').replace(/[\\/:*?"<>|]+/g,'-')+' campus.json',campusFile(),'application/json');
+    else if(a==='ladd'){const A=R.find(x=>x.t===curTab)||R[0],B=R.find(x=>x!==A);if(A&&B)campusSet(A.t,q=>{q.links=q.links.concat([{to:B.name,from:A.levels.find(n=>/^L/.test(n))||A.levels[0],w:3000}])})}
+    else if(a==='ldel'&&r)campusSet(r.t,q=>{q.links=q.links.filter((k,j)=>j!==+b.dataset.cl)})});
+  $('#campus-modal').addEventListener('change',e=>{const t=e.target,f=t.dataset.cf;if(!f)return;const r=campusRows()[+t.dataset.ci];if(!r)return;
+    if(t.dataset.cl!=null)campusSet(r.t,q=>{q.links=q.links.map((k,j)=>j!==+t.dataset.cl?k:Object.assign({},k,{[f]:f==='w'?Math.max(1000,Math.min(30000,Math.round((+t.value||3)*1000))):t.value}))});
+    else{const v=+t.value||0;if(f!=='r'&&Math.abs(v)>5000){toast('A building can be at most 5,000 m from the site origin');campusUI();return}campusSet(r.t,q=>{q[f]=f==='r'?(v%360):Math.round(v*1000)})}});
+  $('#campus-modal').addEventListener('pointerdown',campusDragStart);$('#campus-modal').addEventListener('pointermove',campusDragMove);$('#campus-modal').addEventListener('pointerup',campusDragEnd);$('#campus-modal').addEventListener('pointercancel',campusDragEnd);
+  $('#campus-modal').addEventListener('keydown',e=>{if(!e.target.closest||!e.target.closest('#campus-map')||!CAMP.sel)return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();const st=e.shiftKey?10000:1000;
+    if(!tabs.includes(CAMP.sel)){CAMP.sel=null;return}campusSet(CAMP.sel,q=>{q.x+=d[0]*st;q.y+=d[1]*st});const s=$('#campus-map');if(s)s.focus({preventScroll:true})});
+  $('#f-plan').addEventListener('cancel',()=>{CAMP.adding=false});
+  $('#v3-campus').addEventListener('change',e=>{BV.campus=e.target.checked;if(BV.campus)try{campusAutoPlace()}catch(x){}T3.framed=false;build3D();campSync()})}
 /* floor names beside the building, kept in place every frame */
 function bldLabels(list){const host=$('#v3');host.querySelectorAll('.bld-lbl').forEach(e=>e.remove());T3&&(T3.bldLbl=null);if(!list||!T3)return;
   T3.bldLbl=list.map(p=>{const d=document.createElement('div');d.className='bld-lbl'+(p.active?' on':'');d.textContent=p.name;host.appendChild(d);return{el:d,p}})}
-function bldLabelsMove(){if(!T3||!T3.bldLbl)return;const{THREE,camera}=T3,r=$('#v3c').getBoundingClientRect(),h=$('#v3').getBoundingClientRect();
+function bldLabelsMove(){if(!T3||!T3.bldLbl||!T3.bldLbl.length||!T3.bldLbl[0].p||!T3.bldLbl[0].p.B)return;const{THREE,camera}=T3,r=$('#v3c').getBoundingClientRect(),h=$('#v3').getBoundingClientRect();
   /* labels sit at whichever corner of the building is furthest left on screen, so they stay on the visible side as you orbit */
   const B0=T3.bldLbl[0].p.B,cs=[[B0.x0,B0.y0],[B0.x1,B0.y0],[B0.x1,B0.y1],[B0.x0,B0.y1]];let ci=0,mx=1e9;cs.forEach((c,i)=>{const v=new THREE.Vector3(c[0]*0.001,T3.cy,c[1]*0.001).project(camera);if(v.x<mx){mx=v.x;ci=i}});const C=cs[ci];
   T3.bldLbl.forEach(({el,p})=>{const v=new THREE.Vector3(C[0]*0.001,p.y*0.001,C[1]*0.001).project(camera);if(v.z>1){el.style.display='none';return}el.style.display='';el.style.left=((v.x+1)/2*r.width+r.left-h.left-8)+'px';el.style.top=((1-v.y)/2*r.height+r.top-h.top)+'px';el.classList.toggle('hov',BV.hover===p.id)})}
@@ -3572,7 +5514,7 @@ function bldPickAt(e){if(!T3||!T3.bldPick)return null;const{THREE,camera}=T3,r=$
 function bldHover(id){if(BV.hover===id)return;BV.hover=id;kick3D();(T3.bldPick||[]).forEach(p=>{p.mesh.material.opacity=p.id===id?0.13:0});$('#v3c').style.cursor=id?'pointer':''}
 function renderBldBar(){const b=S.bld,nm=levelNames(b);const c=$('#v3-cut');if(c)c.innerHTML='<option value="">All floors</option>'+b.levels.slice().reverse().map(l=>`<option value="${l.id}"${BV.cut===l.id?' selected':''}>Up to ${nm[l.id]}</option>`).join('');}
 $('#v3-cut').addEventListener('change',e=>{BV.cut=e.target.value;build3D()});
-$('#v3-exp').addEventListener('change',e=>{BV.explode=e.target.checked;T3.framed=false;build3D()});
+$('#v3-exp').addEventListener('change',e=>{BV.explode=e.target.checked;T3.framed=false;build3D()});if($('#v3-campus-b'))$('#v3-campus-b').addEventListener('click',()=>campusOpen());
 $('#v3-furn').addEventListener('change',e=>{BV.furn=e.target.value;build3D()});
 $('#v3-persp').addEventListener('click',()=>{if(WALK.on)walkStop();else frame3D('persp')});$('#v3-top').addEventListener('click',()=>frame3D('top'));
 $('#v3-sec')&&$('#v3-sec').addEventListener('click',()=>{if(!S.section||!S.section.a)return;S.section.on=!S.section.on;markDirty();sectionApply();sectionBar();toast(S.section.on?'Section slice on':'Section slice off')});
@@ -3625,7 +5567,9 @@ const WALK={dist:3200,on:false,yaw:0,pitch:0,pos:[0,0],keys:new Set(),last:0,col
 /* the person marker used when picking the start: body circle and a view cone */
 function walkerSVG(a){const r=Math.max(260,fs(10));
   return `<ellipse class="walk-body" cx="${a[0]}" cy="${a[1]+r*0.5}" rx="${r*1.2}" ry="${r*1.65}"/><circle class="walk-head" cx="${a[0]}" cy="${a[1]-r*1.1}" r="${r}"/>`}
-function walkPickStart(){if(WALK.on)return;if(roofMode)exitRoof();if(is3D)set3D(false);calib=null;detBox=false;underMove=false;setTool('select');walkPick=true;svg.style.cursor='crosshair';updateHint();render();toast((TOUCH?'Tap where you want to stand. Drag to face a direction.':'Click where you want to stand. Drag to face a direction.'))}
+function walkPickStart(){if(WALK.on)return;if(!S.objs.length&&!roofMode){toast('Draw a room first, then walk through it');return}if(roofMode)exitRoof();if(is3D)set3D(false);calib=null;detBox=false;underMove=false;setTool('select');walkPick=true;svg.style.cursor='crosshair';updateHint();render();toast((TOUCH?'Tap where you want to stand. Drag to face a direction.':'Click where you want to stand. Drag to face a direction.'))}
+/* leaving the stand-here pick (Esc, the Walk button again, another plan tab) gives the plan back the cursor of the tool in use */
+function walkPickEnd(){walkPick=false;hoverWalk=null;svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair')}
 function walkStart(opt){
   if(roofMode)exitRoof();if(!is3D)set3D(true);if(!T3||!is3D)return;const{camera,controls,THREE}=T3;
   let st=opt&&opt.pos?opt.pos.slice():null;const r=selList().find(o=>o.t==='room');if(!st&&r)st=centroid(r.pts);
@@ -3647,15 +5591,15 @@ function walkHud(){const h=$('#walk-hud');if(!h)return;const locked=!!document.p
   if(TOUCH){const lift=liftHere();h.innerHTML='<b>Walkthrough</b> left stick to walk · drag the view to look · tap a door to open it'+(lift?'<div class="row" style="justify-content:center;margin-top:6px;gap:8px"><button class="btn sm" type="button" data-lift="1">▲ Floor up</button><button class="btn sm" type="button" data-lift="-1">▼ Floor down</button></div>':'');WALK.hudLift=!!lift;return}
   h.innerHTML=`<b>Walkthrough</b> ${locked?'Move the mouse to look around':'Click the view to look with the mouse'} · <span class="kbd">W A S D</span> move · <span class="kbd">Shift</span> run · <span class="kbd">Space</span> jump · <span class="kbd">E</span> open or close a door or lift · <span class="kbd">V</span> ${WALK.third?'first':'third'} person · <span class="kbd">C</span> walls ${WALK.collide?'solid':'walk-through'} · <span class="kbd">Esc</span> ${locked?'shows the cursor, again to exit':'exits'}`}
 /* doors swing towards open or shut a little each frame */
-function doorsAnimate(){if(!T3)return false;let moving=false;Object.entries(T3.doorPiv).forEach(([id,piv])=>{const ds=T3.doorState[id];if(!ds)return;const tg=ds.open?Math.PI/2:0;if(Math.abs(ds.a-tg)<0.002)return;moving=true;ds.a+=(tg-ds.a)*0.18;if(Math.abs(ds.a-tg)<0.01)ds.a=tg;piv.forEach(q=>q.pv.rotation.y=-q.dir*ds.a)});
-  Object.entries(T3.liftPiv).forEach(([id,lp])=>{const ds=T3.doorState[id];const tg=ds&&ds.open?1:0;if(ds&&ds.s==null)ds&&(ds.s=tg);const cur=ds?ds.s:0;if(Math.abs(cur-tg)<0.002)return;moving=true;const nv=cur+(tg-cur)*0.18,v=Math.abs(nv-tg)<0.01?tg:nv;if(ds)ds.s=v;lp.left.position.x=(lp.lx-v*lp.slide)*0.001;lp.right.position.x=(lp.rx+v*lp.slide)*0.001});return moving}
+function doorsAnimate(){if(!T3)return false;let moving=false;/* eased by the clock, not by the frame: a door takes the same time to swing on a slow graphics card as on a fast one (it used to move 18% of the way per frame, so at 3 frames a second a lift door took over six seconds and kept the view redrawing) */const now=performance.now(),dt=T3.doorMoving?Math.min(1000,Math.max(1,now-(T3.doorT||now))):16.7,K=1-Math.pow(0.82,dt/16.7);T3.doorT=now;Object.entries(T3.doorPiv).forEach(([id,piv])=>{const ds=T3.doorState[id];if(!ds)return;const tg=ds.open?Math.PI/2:0;if(Math.abs(ds.a-tg)<0.002)return;moving=true;ds.a+=(tg-ds.a)*K;if(Math.abs(ds.a-tg)<0.01)ds.a=tg;piv.forEach(q=>q.pv.rotation.y=-q.dir*ds.a)});
+  Object.entries(T3.liftPiv).forEach(([id,lp])=>{const ds=T3.doorState[id];const tg=ds&&ds.open?1:0;if(ds&&ds.s==null)ds&&(ds.s=tg);const cur=ds?ds.s:0;if(Math.abs(cur-tg)<0.002)return;moving=true;const nv=cur+(tg-cur)*K,v=Math.abs(nv-tg)<0.01?tg:nv;if(ds)ds.s=v;lp.left.position.x=(lp.lx-v*lp.slide)*0.001;lp.right.position.x=(lp.rx+v*lp.slide)*0.001});T3.doorMoving=moving;return moving}
 /* a shut door blocks the opening like a thin wall */
 function doorCols(){const out=[];if(!T3)return out;S.objs.forEach(o=>{if(o.t!=='item'||!visible(o))return;
   if(/^door/.test(o.shape)){const ds=T3.doorState[o.id];if(!ds||ds.open)return;const p=toW(o,[[-o.w/2,0],[o.w/2,0]]);out.push({a:p[0],b:p[1],t:60});return}
   if(isCore(o)&&o.shape==='lift'){const ds=T3.doorState[o.id];if(ds&&ds.open)return;const t=200,hd=o.d/2,oh=Math.min(550,Math.max(60,(o.w-2*t-200)/2));const p=toW(o,[[-oh,hd-t/2],[oh,hd-t/2]]);out.push({a:p[0],b:p[1],t:60})}});return out}
 /* the door you are looking at, within reach */
 function walkTarget(){const f=[-Math.sin(WALK.yaw),-Math.cos(WALK.yaw)];let best=null;
-  S.objs.forEach(o=>{if(o.t!=='item'||!(/^door/.test(o.shape)||o.shape==='lift')||!visible(o))return;const dx=o.x-WALK.pos[0],dy=o.y-WALK.pos[1],d=Math.hypot(dx,dy);if(d>2200)return;const dot=d<1?1:(dx*f[0]+dy*f[1])/d;if(dot<0.4&&d>800)return;const sc=d*(1.7-dot);if(!best||sc<best.sc)best={o,sc}});return best?best.o:null}
+  S.objs.forEach(o=>{if(o.t!=='item'||!(/^door/.test(o.shape)||o.shape==='lift')||!visible(o))return;/* a lift is reached at its doors, not its middle: measured from the middle, a deep lift car (2.5 m in generated buildings) was out of reach from the lobby */const at=o.shape==='lift'?toW(o,[[0,o.d/2-100]])[0]:[o.x,o.y];const dx=at[0]-WALK.pos[0],dy=at[1]-WALK.pos[1],d=Math.hypot(dx,dy);if(d>2200)return;const dot=d<1?1:(dx*f[0]+dy*f[1])/d;if(dot<0.4&&d>800)return;const sc=d*(1.7-dot);if(!best||sc<best.sc)best={o,sc}});return best?best.o:null}
 function walkInteract(){const o=walkTarget();if(!o)return toast('Nothing to open within reach. Walk up to a door or lift and look at it.');const isLift=o.shape==='lift';
   const ds=T3.doorState[o.id]||(T3.doorState[o.id]=isLift?{open:false,s:0}:{open:true,a:Math.PI/2});ds.open=!ds.open;if(!ds.open)walkResolve(WALK.pos);
   if(isLift)toast(ds.open?'Lift doors opening':'Lift doors closing')}
@@ -3673,7 +5617,7 @@ function walkResolve(p){
 /* the 1.75 m figure shown in third person: legs and arms hang from hip and shoulder pivots so they can swing */
 function avatarGet(){
   if(T3.avatar)return T3.avatar;const{THREE}=T3,s=0.001;const A=new THREE.Group(),body=new THREE.Group();A.add(body);
-  const M=c=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:0.8});
+  const M=c=>stdMat({color:new THREE.Color(c).convertSRGBToLinear(),roughness:0.8});
   const shirt=M('#5b7fa6'),pants=M('#2c3440'),skin=M('#d6a47c'),hair=M('#2a1f1a'),shoe=M('#16191d');
   const part=(parent,geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x*s,y*s,z*s);m.castShadow=true;parent.add(m);return m};
   const limb=(x,y,len,w,d,mat,end)=>{const pv=new THREE.Group();pv.position.set(x*s,y*s,0);body.add(pv);part(pv,new THREE.BoxGeometry(w*s,len*s,d*s),mat,0,-len/2,0);if(end)end(pv,len);return pv};
@@ -3765,7 +5709,7 @@ document.addEventListener('pointerup',()=>{WALK.look=null});
 /* virtual joystick (touch): drag the knob to walk; a short tap on the view opens the door or lift in front of you */
 {const jy=$('#joy');if(jy){const kn=jy.querySelector('.knob');let pid=null;const R=46;
   const setJ=(e)=>{const b=jy.getBoundingClientRect();let dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2);const L=Math.hypot(dx,dy)||1;if(L>R){dx=dx/L*R;dy=dy/L*R}kn.style.transform=`translate(${dx}px,${dy}px)`;WALK.joy={f:-dy/R,r:dx/R}};
-  jy.addEventListener('pointerdown',e=>{pid=e.pointerId;jy.setPointerCapture(pid);setJ(e);e.preventDefault()});
+  jy.addEventListener('pointerdown',e=>{pid=e.pointerId;capPtr(jy,pid);setJ(e);e.preventDefault()});
   jy.addEventListener('pointermove',e=>{if(e.pointerId===pid)setJ(e)});
   const end=e=>{if(e.pointerId!==pid)return;pid=null;WALK.joy=null;kn.style.transform=''};jy.addEventListener('pointerup',end);jy.addEventListener('pointercancel',end)}
  const c3=$('#v3c');let tapAt=null;c3.addEventListener('pointerdown',e=>{tapAt=(WALK.on&&e.pointerType==='touch')?[e.clientX,e.clientY,performance.now()]:null});
@@ -3774,7 +5718,7 @@ document.addEventListener('pointerlockchange',()=>{if(WALK.on)walkHud()});
 window.addEventListener('blur',()=>{WALK.keys.clear();WALK.look=null});document.addEventListener('visibilitychange',()=>{WALK.keys.clear();WALK.look=null});
 $('#v3-walk').addEventListener('click',()=>{WALK.on?walkStop():walkPickStart()});
 $('#v3-pov').addEventListener('click',()=>walkView());
-$('#b-walk').addEventListener('click',()=>{WALK.on?walkStop():walkPick?(walkPick=false,updateHint(),render()):walkPickStart()});
+$('#b-walk').addEventListener('click',()=>{WALK.on?walkStop():walkPick?(walkPickEnd(),updateHint(),render()):walkPickStart()});
 /* mini-map: the plan from above with you on it. Click it to jump there. */
 function mapBuild(){
   const cv=$('#walk-map canvas');const dpr=Math.min(2,window.devicePixelRatio||1);const Wm=240,Hm=180;cv.width=Wm*dpr;cv.height=Hm*dpr;
@@ -3799,6 +5743,725 @@ $('#walk-map').addEventListener('pointerdown',e=>{e.stopPropagation();const M=WA
   WALK.pos=[(e.clientX-r.left-M.ox)/M.sc,(e.clientY-r.top-M.oy)/M.sc];walkResolve(WALK.pos)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{render()});
 
+/* ================= on-prem AI (Ollama): the model answers with JSON commands, StoreyBook runs them, and the changes wait as a preview to accept or undo =================
+   Runs entirely on the user's machine: the page talks to Ollama at http://localhost:11434 (or another address on the user's network). Nothing leaves the network. */
+const AI={on:false,busy:false,ctrl:null,logs:{},pending:null,tab:null,wait:null,briefOpen:false};const AI_CLOSED='That plan was closed while the AI was working, so its answer was dropped.';
+/* each provider tab keeps its own conversation */
+Object.defineProperty(AI,'log',{get(){const k=aiCfg().prov;return AI.logs[k]||(AI.logs[k]=[])},set(v){AI.logs[aiCfg().prov]=v}});
+const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};
+const CLAUDE_MODELS=['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'];
+const aiIsC=c=>(c||aiCfg()).prov==='claude';
+const aiIsP=c=>(c||aiCfg()).prov==='paste';
+const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
+const aiCfg=()=>Object.assign({},AI_DEF,P.ai||{});
+const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase();return S.bld.levels.find(l=>nm[l.id]===k||l.id===n)||null};
+function aiRoomBy(ref){const r=String(ref||'').trim().toLowerCase();return S.objs.find(o=>o.t==='room'&&(o.id===ref||(o.name||'').toLowerCase()===r))||S.objs.find(o=>o.t==='room'&&(o.name||'').toLowerCase().includes(r))}
+/* numbers from a model are kept within 5 km, so one wild value cannot send the plan off the page */const aiNum=(v,d)=>{const n=+v;return isFinite(n)?Math.max(-5e6,Math.min(5e6,n)):d};
+const aiPts=a=>Array.isArray(a)?a.filter(p=>Array.isArray(p)&&p.length>=2&&isFinite(+p[0])&&isFinite(+p[1])).map(p=>[Math.round(aiNum(p[0],0)),Math.round(aiNum(p[1],0))]):[];
+function aiLib(code){const c=String(code||'').trim().toUpperCase();return LIB.find(l=>l.code.toUpperCase()===c)||null}
+/* the plan as the model sees it: compact, ids included so it can edit what is there */
+function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),act=bldLevel(S);
+  const rooms=S.objs.filter(o=>o.t==='room').map(o=>{const bb=bboxPts(o.pts);return{id:o.id,name:o.name,box:[Math.round(bb.x0),Math.round(bb.y0),Math.round(bb.x1),Math.round(bb.y1)],corners:o.pts.length,area_m2:+(Math.abs(polyArea(o.pts))/1e6).toFixed(1),zone:o.zone||undefined}});
+  const items=S.objs.filter(o=>o.t==='item'),walls=S.objs.filter(o=>o.t==='wall');const cnt={};items.forEach(o=>{cnt[o.code]=(cnt[o.code]||0)+1});
+  const all=[...rooms.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]]),...walls.flatMap(w=>w.pts||[])];const ext=all.length?bboxPts(all):null;
+  return{units:'mm, x to the right, y downwards',wall_thickness:P.wall||150,north_deg:num(S.north,0),name:S.name,
+    floors:b.levels.map((l,i)=>({name:nm[l.id],kind:l.kind==='B'?'basement':'floor',layout:l.unique?'unique':'typical',floor_to_floor:st[i].ftf,fitout_items:(l===act?items.length:(l.fit||[]).length)})).reverse(),open_floor:nm[act.id],
+    extents:ext?[Math.round(ext.x0),Math.round(ext.y0),Math.round(ext.x1),Math.round(ext.y1)]:null,rooms,walls:walls.map(w=>({id:w.id,pts:w.pts,kind:w.site||'wall'})).slice(0,60),
+    item_counts:cnt,items:items.slice(0,200).map(o=>({id:o.id,code:o.code,x:Math.round(o.x),y:Math.round(o.y),r:o.r||0})),items_listed:Math.min(200,items.length),items_total:items.length,
+    cost:costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
+function aiCatalogue(){return LIB.filter(l=>l.shape!=='set').map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
+function aiSystem(){return`You are the design assistant inside StoreyBook, a floor plan and building planner. You change the plan by returning JSON commands that StoreyBook runs. The user sees your changes as a preview and accepts or undoes them.
+Reply with one JSON object: {"reply":"one or two sentences for the user","commands":[ ... ]}. No other text.
+Units are millimetres. x grows to the right, y grows downwards. Start new buildings at x=0,y=0.
+Rooms are drawn with walls on their outline (${P.wall||150} mm thick), so rooms that share a wall should share an edge exactly. Doors go on a room edge, centred on the edge line.
+Items are placed by their centre. rotation is degrees clockwise; 0 means the item's width runs along x and its front faces +y (down). A door at rotation 0 sits in a horizontal wall; use 90 for a vertical wall.
+Walls, doors, windows, rooms and columns on typical floors are shared by every typical floor. Furniture, text and room names belong to each floor. Lifts, stairs and shafts (Core) run through every floor.
+Leave at least 1200 mm walkways between desk rows, and keep furniture inside rooms and clear of doors.
+Entrance doors in outside walls belong on the ground floor only: make the ground floor unique first ({"do":"floor","floor":"L1","unique":true}, then go_floor L1) and add them there, or they repeat on every floor.
+After your commands run, StoreyBook checks the plan (overlapping rooms, furniture outside rooms or clashing, doors off walls) and may send you the problems to fix.
+Commands (field "do" names the command; anything in [ ] is optional):
+- {"do":"plan","name":"..","north":deg}
+- {"do":"building","ceiling":2800,"void":900,"slab":250,"parapet":1000}  defaults for every floor, mm
+- {"do":"add_floor","count":n,["kind":"basement"]}  floors go on top, basements below; new floors use the typical layout
+- {"do":"go_floor","floor":"L2"}  later commands work on this floor
+- {"do":"floor","floor":"L1",["floor_to_floor":4500],["unique":true]}  unique = own walls and rooms
+- {"do":"copy_fitout","from":"L2","to":["L3","L4"]}
+- {"do":"room","name":"Meeting 1","x":0,"y":0,"w":6000,"h":4000,["zone":"white|green|red|black"],["walls":false]}  or "pts":[[x,y],...] instead of x,y,w,h
+- {"do":"wall","pts":[[x,y],[x,y],...],["closed":true],["thickness":200]}
+- {"do":"place","code":"WS1470","x":..,"y":..,["rotation":0],["label":".."]}
+- {"do":"array","code":"WS1470","x":..,"y":..,"rows":r,"cols":c,["dx":pitch along x],["dy":pitch along y],["rotation":0]}  x,y is the first item's centre
+- {"do":"door","x":..,"y":..,["rotation":0|90],["width":900|1000|1800],["exit":true]}
+- {"do":"windows",["width":1500],["gap":600],["sill":900],["height":1500],["full_height":false],["within":[x0,y0,x1,y1]]}  fills every outside wall of the open floor, or only walls inside the box
+- {"do":"grid","bays_x":"8400 x 4","bays_y":"8400 x 2",["x":0],["y":0],["column_size":600]}  structural grid with columns
+- {"do":"road","pts":[[x,y],...],["width":6000]}  {"do":"fence","pts":[[x,y],...]}
+- {"do":"text","x":..,"y":..,"text":"..",["size":300]}   {"do":"pin","x":..,"y":..,"text":"review comment"}
+- {"do":"zone","room":"name or id","zone":"white|green|red|black|none"}
+- {"do":"cost","type":"aa|new","rate":3200,["gfa":"internal|external"]}
+- {"do":"move","ids":[..],"dx":..,"dy":..}   {"do":"rotate","id":"..","rotation":90}
+- {"do":"set","id":"..",["name":".."],["w":..],["d":..],["label":".."]}
+- {"do":"delete","ids":[..]}   {"do":"delete_room","room":"name or id"}   {"do":"clear_floor"}  removes everything on the open floor
+- set also takes: "thickness" and "h" (walls), "sill", "leg" (L-desk return), "seats", "rate", "exit":true|false (doors, stairs), "text" and "size" (text), "entitlement":"rank code" and "raised_floor":mm (rooms)
+- wall also takes "curved":true (smooth curve through 3+ points) and "height":mm
+- {"do":"align","ids":[..],"how":"left|right|centre|top|bottom|middle|space_across|space_down"}
+- {"do":"group","ids":[..]}   {"do":"ungroup","ids":[..]}   {"do":"duplicate","ids":[..],"dx":..,"dy":..,["count":n]}
+- {"do":"edit_array","id":"any member","rows":r,"cols":c,["gap_x":mm],["gap_y":mm]}  arrays of one unrotated item are editable
+- {"do":"paint","ids":[..] or "room":"name","color":"#rrggbb",["part":"floor|walls"]}   {"do":"reset_colour","ids":[..]}
+- {"do":"trunk","pts":[[x,y],...],["width":150],["height":100]}  cable trunking
+- {"do":"dimension","a":[x,y],"b":[x,y]}   {"do":"section","a":[x,y],"b":[x,y]}  or {"do":"section","on":false}
+- {"do":"notes","text":".."}   {"do":"pin_resolve","no":n,["done":true]}   {"do":"lock",["on":true]}  locks rooms and walls
+- {"do":"go_floor","floor":"roof"} works on the roof: place roof plant, rooms become roof structures
+- {"do":"snapshot","name":".."}   {"do":"issue_revision","description":".."}
+- {"do":"library_add","code":"XX1200","name":"..","category":"..","w":..,"d":..,["h":750],["seats":0],["clear_front":0]}  then place it by its code
+- {"do":"view","mode":"2d|3d|building"}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
+- {"do":"sun","on":true,["month":1-12],["day":21],["hour":0-24],["latitude":1.35]}
+- {"do":"export","what":"png|dxf|ifc|schedule|review"}   {"do":"save"}
+- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all.
+Library items (code|name|category|width x depth). Use only these codes:
+${aiCatalogue()}`}
+/* ---- the command layer: every command a user could do by hand ---- */
+function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged) with its changes */const log=[],err=[],info=[];const IDS=c=>[].concat(c.ids||c.id||[]).map(byId).filter(Boolean);const withSel=(objs,fn)=>{const keep=sel;sel=new Set(objs.map(o=>o.id));try{fn()}finally{sel=new Set()}};const put=o=>{S.objs.push(o);return o};
+  const ITEM=(l,x,y,r)=>{const objs=placeObjs(l,Math.round(x),Math.round(y),((aiNum(r,0)%360)+360)%360);objs.forEach(put);return objs};
+  (Array.isArray(cmds)?cmds:[]).slice(0,600).forEach((c,i)=>{if(!c||typeof c!=='object')return;const d=String(c.do||c.cmd||c.command||'').toLowerCase();const at=`#${i+1} ${d}`;
+    try{switch(d){
+      case 'plan':if(c.name)S.name=String(c.name).slice(0,80),$('#pname').value=S.name;if(c.north!=null)setNorth(c.north,{quiet:true});log.push('plan');break;
+      case 'building':ensureBld(S);['ceiling','void','slab','slabB1','parapet','roofSlab'].forEach(k=>{if(c[k]!=null&&aiNum(c[k],-1)>=0)S.bld[k]=Math.min(30000,aiNum(c[k]))});log.push('building heights');break;
+      case 'add_floor':{ensureBld(S);syncFloorOut(S);const n=Math.max(1,Math.min(60,aiNum(c.count,1)|0)),B=/^b/i.test(c.kind||'');for(let k=0;k<n;k++){const lv={id:uid(),kind:B?'B':'L',unique:false,fit:[],names:{}};if(B)S.bld.levels.unshift(lv);else S.bld.levels.push(lv)}log.push(`${n} ${B?'basement':'floor'}${n>1?'s':''} added`);break}
+      case 'go_floor':{if(/^roof$/i.test(c.floor||'')){switchFloor('roof');log.push('on the roof');break}if(roofMode)switchFloor(S.bld.active);const l=aiLevelByName(c.floor);if(!l)throw new Error('no floor '+c.floor);switchFloor(l.id,true);log.push('on '+c.floor);break}
+      case 'floor':{const l=aiLevelByName(c.floor);if(!l)throw new Error('no floor '+c.floor);syncFloorOut(S);const b=S.bld,idx=b.levels.indexOf(l);
+        if(c.floor_to_floor!=null){const n=aiNum(c.floor_to_floor,0),v=lvVal(b,l,'void'),sl=slabAbove(b,idx);l.ceiling=Math.max(1000,Math.min(30000,Math.round(n-v-sl)))}
+        if(c.unique===true&&!l.unique){const base=clone(b.typical||[]);l.unique=true;l.base=base;l.names={}}if(l.id===b.active&&!roofMode)syncFloorIn(S);log.push('floor '+c.floor);break}
+      case 'copy_fitout':{syncFloorOut(S);const f=aiLevelByName(c.from);if(!f)throw new Error('no floor '+c.from);(Array.isArray(c.to)?c.to:[c.to]).forEach(t=>{const d2=aiLevelByName(t);if(!d2||d2===f)return;const gm={};d2.fit=clone(f.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d2.names=Object.assign({},f.names||{})});if(!roofMode)syncFloorIn(S);log.push('fit-out copied');break}
+      case 'room':{let pts=aiPts(c.pts);if(pts.length<3){const x=aiNum(c.x,NaN),y=aiNum(c.y,NaN),w=aiNum(c.w??c.width,NaN),h=aiNum(c.h??c.height??c.d,NaN);if(![x,y,w,h].every(isFinite)||w<300||h<300)throw new Error('room needs x, y, w, h (mm) or pts');if(w>1e6||h>1e6)throw new Error('room is over 1 km across: sizes are in mm');pts=rectP(Math.round(x),Math.round(y),Math.round(x+w),Math.round(y+h))}
+        const o=put({id:uid(),t:'room',name:String(c.name||'Room').slice(0,60),pts,gid:null});if(c.walls===false)o.nowall=true;if(c.zone&&ZONE_BY[c.zone])o.zone=c.zone;log.push('room '+o.name);break}
+      case 'wall':{const pts=aiPts(c.pts);if(pts.length<2)throw new Error('wall needs 2+ points');const w=put({id:uid(),t:'wall',pts,closed:!!(c.closed&&pts.length>=3),th:Math.max(50,aiNum(c.thickness,newWallTh())),gid:null});if(c.curved&&pts.length>=3)w.curve=true;if(c.height!=null&&aiNum(c.height,0)>0)w.h=aiNum(c.height);log.push('wall');break}
+      case 'road':case 'fence':{const pts=aiPts(c.pts);if(pts.length<2)throw new Error(d+' needs 2+ points');put({id:uid(),t:'wall',site:d,pts,closed:false,th:d==='road'?Math.max(2000,aiNum(c.width,+P.roadW||6000)):150,h:d==='fence'?aiNum(c.height,+P.fenceH||2400):undefined,gid:null});log.push(d);break}
+      case 'place':{const l=aiLib(c.code);if(!l)throw new Error('unknown code '+c.code);const o=ITEM(l,aiNum(c.x,0),aiNum(c.y,0),c.rotation);if(c.label&&o[0])o[0].label=String(c.label).slice(0,60);log.push(l.code);break}
+      case 'array':{const l=aiLib(c.code);if(!l)throw new Error('unknown code '+c.code);const R=Math.max(1,Math.min(40,aiNum(c.rows,1)|0)),C=Math.max(1,Math.min(40,aiNum(c.cols,1)|0));const rot=aiNum(c.rotation,0),turned=Math.abs(rot%180)===90;
+        const dx=aiNum(c.dx,(turned?l.d:l.w)+(l.cat==='Workstation'?0:600)),dy=aiNum(c.dy,(turned?l.w:l.d)+(l.cf||0)+(l.cat==='Workstation'?WS_ROW_GAP:600));
+        /* a plain, unrotated single item becomes a real editable array, the same as one made by hand */
+        if(l.shape!=='set'&&!(rot%360)&&R*C>1&&dx>=l.w&&dy>=l.d){const t=placeObjs(l,Math.round(aiNum(c.x,0)),Math.round(aiNum(c.y,0)),0);if(t.length===1){buildArray(t[0],{rows:R,cols:C,gx:dx-l.w,gy:dy-l.d,w:l.w,d:l.d,ox:t[0].x,oy:t[0].y}).forEach(put);log.push(`${R*C}× ${l.code} (editable array)`);break}}
+        for(let r=0;r<R;r++)for(let k=0;k<C;k++)ITEM(l,aiNum(c.x,0)+k*dx,aiNum(c.y,0)+r*dy,rot);log.push(`${R*C}× ${l.code}`);break}
+      case 'door':{const w=aiNum(c.width,900),l=aiLib(w>=1600?'DR1800':w>=1000?'DR1000':'DR900');const o=ITEM(l,aiNum(c.x,0),aiNum(c.y,0),c.rotation)[0];if(c.exit)o.exit=true;log.push('door');break}
+      case 'windows':{const W=Object.assign(winSpec(),{type:c.full_height?'full':'win'});['width','gap','sill','height'].forEach(k=>{if(c[k]!=null){const v=aiNum(c[k],NaN);if(isFinite(v))W[k==='width'?'w':k==='height'?'h':k]=v}});W.w=Math.max(300,W.w);
+        /* within: only the walls of rooms inside this box, so windows already on the rest of the floor are left alone */const only=Array.isArray(c.within)&&c.within.length>=4?S.objs.filter(o=>(o.t==='room'||o.t==='wall')&&o.pts&&o.pts.every(p=>p[0]>=c.within[0]&&p[0]<=c.within[2]&&p[1]>=c.within[1]&&p[1]<=c.within[3])):null;let runs=wallRuns(only,'fill');const pl=floorPlate();runs=runs.filter(r=>runIsOutside(r,pl));const{added,removed}=fillWindows(runs,W);S.objs=S.objs.filter(o=>!removed.has(o.id)).concat(added);log.push(`${added.length} windows`);break}
+      case 'grid':{ensureBld(S);const G=Object.assign(gridDefaults(),{xs:String(c.bays_x||'7200 x 4'),ys:String(c.bays_y||'7200 x 3')});if(c.x!=null)G.ox=aiNum(c.x,G.ox);if(c.y!=null)G.oy=aiNum(c.y,G.oy);if(c.column_size)G.size=Math.max(150,aiNum(c.column_size,600));applyGrid(G);log.push('grid');break}
+      case 'text':put({id:uid(),t:'text',x:Math.round(aiNum(c.x,0)),y:Math.round(aiNum(c.y,0)),text:String(c.text||'Label').slice(0,120),size:Math.max(100,aiNum(c.size,300)),gid:null});log.push('text');break;
+      case 'pin':{const p=newPin(Math.round(aiNum(c.x,0)),Math.round(aiNum(c.y,0)));p.text=String(c.text||'');p.by=(P.me?P.me+' · ':'')+'AI';S.pins=S.pins||[];S.pins.push(p);log.push('pin');break}
+      case 'zone':{const r=aiRoomBy(c.room);if(!r)throw new Error('no room '+c.room);if(c.zone&&ZONE_BY[c.zone])r.zone=c.zone;else delete r.zone;if(c.zone&&ZONE_BY[c.zone]){P.layers.secz=true;savePrefs()}log.push('zone '+r.name);break}
+      case 'cost':{const cc=costCfg();if(c.type)cc.type=/^n/i.test(c.type)?'nb':'aa';if(c.rate!=null)cc.rate[cc.type]=Math.max(0,aiNum(c.rate,0));if(c.gfa)cc.basis=/^i/i.test(c.gfa)?'int':'ext';S.cost=cc;log.push('cost');break}
+      case 'move':{const ids=new Set([].concat(c.ids||c.id||[]));const dx=Math.round(aiNum(c.dx,0)),dy=Math.round(aiNum(c.dy,0));let n=0;S.objs.forEach(o=>{if(!ids.has(o.id))return;n++;if(o.pts)o.pts=o.pts.map(p=>[p[0]+dx,p[1]+dy]);if(o.x!=null){o.x+=dx;o.y+=dy}if(Array.isArray(o.a)&&Array.isArray(o.b)){o.a=[o.a[0]+dx,o.a[1]+dy];o.b=[o.b[0]+dx,o.b[1]+dy]}});if(!n)throw new Error('nothing to move');log.push(`moved ${n}`);break}
+      case 'rotate':{const o=byId(c.id);if(!o||o.x==null)throw new Error('no item '+c.id);o.r=((aiNum(c.rotation,0)%360)+360)%360;log.push('rotated');break}
+      case 'set':{const o=byId(c.id);if(!o)throw new Error('no object '+c.id);if(c.name!=null)o.name=String(c.name).slice(0,60);if(c.label!=null)o.label=String(c.label).slice(0,60);['w','d','h'].forEach(k=>{if(c[k]!=null&&aiNum(c[k],0)>0)o[k]=aiNum(c[k])});if(c.thickness!=null&&o.t==='wall')o.th=Math.max(50,aiNum(c.thickness,o.th));if(c.sill!=null)o.sill=Math.max(0,aiNum(c.sill,0));if(c.leg!=null)o.a=Math.max(0,aiNum(c.leg,0));if(c.seats!=null)o.seats=Math.max(0,aiNum(c.seats,0)|0);if(c.rate!=null)o.rate=aiNum(c.rate,0);if(c.exit!=null)o.exit=!!c.exit;if(c.text!=null&&o.t==='text')o.text=String(c.text).slice(0,120);if(c.size!=null&&o.t==='text')o.size=Math.max(100,aiNum(c.size,300));if(c.entitlement!=null&&o.t==='room')o.ent=String(c.entitlement).toUpperCase().replace(/\s+/g,'')||undefined;if(c.raised_floor!=null&&o.t==='room')o.raised=Math.max(0,aiNum(c.raised_floor,0));log.push('edited');break}
+      case 'delete':{const ids=new Set([].concat(c.ids||c.id||[]));const n0=S.objs.length;S.objs=S.objs.filter(o=>!ids.has(o.id));log.push(`deleted ${n0-S.objs.length}`);break}
+      case 'delete_room':{const r=aiRoomBy(c.room);if(!r)throw new Error('no room '+c.room);S.objs=S.objs.filter(o=>o!==r);log.push('room deleted');break}
+      case 'clear_floor':S.objs=[];log.push('floor cleared');break;
+      /* ---- editing ---- */
+      case 'align':{const o=IDS(c);if(o.length<2)throw new Error('align needs 2+ ids');const how={left:'l',right:'r',centre:'c',center:'c',top:'t',bottom:'b',middle:'m',space_across:'dh',space_down:'dv'}[String(c.how||'').toLowerCase()];if(!how)throw new Error('how must be left, right, centre, top, bottom, middle, space_across or space_down');withSel(o,()=>alignSel(how));log.push('aligned '+o.length);break}
+      case 'group':{const o=IDS(c);if(o.length<2)throw new Error('group needs 2+ ids');const g=uid();o.forEach(x=>x.gid=g);log.push('grouped '+o.length);break}
+      case 'ungroup':{const o=IDS(c);o.forEach(x=>x.gid=null);log.push('ungrouped');break}
+      case 'duplicate':{const o=IDS(c);if(!o.length)throw new Error('nothing to duplicate');const n=Math.max(1,Math.min(50,aiNum(c.count,1)|0)),dx=Math.round(aiNum(c.dx,0)),dy=Math.round(aiNum(c.dy,0));if(!dx&&!dy)throw new Error('duplicate needs dx or dy');
+        for(let k=1;k<=n;k++){const gm={};o.forEach(x=>{const y=clone(x);y.id=uid();delete y.arr;if(y.gid){gm[y.gid]=gm[y.gid]||uid();y.gid=gm[y.gid]}if(y.pts)y.pts=y.pts.map(p=>[p[0]+dx*k,p[1]+dy*k]);if(y.x!=null){y.x+=dx*k;y.y+=dy*k}if(y.a&&y.b&&Array.isArray(y.a)){y.a=[y.a[0]+dx*k,y.a[1]+dy*k];y.b=[y.b[0]+dx*k,y.b[1]+dy*k]}S.objs.push(y)})}log.push(`${o.length*n} copies`);break}
+      case 'edit_array':{const m=byId(c.id);if(!m||!m.arr)throw new Error('id is not part of an editable array');const ch={};if(c.rows!=null)ch.rows=Math.max(1,Math.min(60,aiNum(c.rows,1)|0));if(c.cols!=null)ch.cols=Math.max(1,Math.min(60,aiNum(c.cols,1)|0));if(c.gap_x!=null)ch.gx=aiNum(c.gap_x,0);if(c.gap_y!=null)ch.gy=aiNum(c.gap_y,0);editArray(m,ch);sel.clear();log.push('array edited');break}
+      case 'paint':{const col=String(c.color||'');if(!/^#[0-9a-f]{6}$/i.test(col))throw new Error('color must be #rrggbb');const o=c.room?[aiRoomBy(c.room)].filter(Boolean):IDS(c);if(!o.length)throw new Error('nothing to paint');const wm=/^wall/i.test(c.part||'');o.forEach(x=>{if(x.t==='item')x.col=col;else applyPaint(x,col,wm)});log.push('painted '+o.length);break}
+      case 'reset_colour':{IDS(c).forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});log.push('colours reset');break}
+      /* ---- more things to draw ---- */
+      case 'trunk':{const pts=aiPts(c.pts);if(pts.length<2)throw new Error('trunk needs 2+ points');put({id:uid(),t:'trunk',pts,w:Math.max(25,aiNum(c.width,+P.trunkW||150)),h:Math.max(25,aiNum(c.height,+P.trunkH||100)),drop:aiNum(c.drop,30),gid:null});log.push('trunking');break}
+      case 'dimension':{const a=aiPts([c.a])[0],b2=aiPts([c.b])[0];if(!a||!b2)throw new Error('dimension needs a and b as [x,y]');put({id:uid(),t:'dim',a,b:b2,gid:null});log.push('dimension');break}
+      case 'section':{if(c.on===false){if(S.section)S.section.on=false;log.push('section off');break}const a=aiPts([c.a])[0],b2=aiPts([c.b])[0];if(!a||!b2)throw new Error('section needs a and b as [x,y]');S.section={a,b:b2,on:true,flip:!!c.flip};log.push('section line');break}
+      case 'notes':S.notes=String(c.text||'').slice(0,4000);log.push('notes');break;
+      case 'pin_resolve':{const p=(S.pins||[]).find(x=>pinNo(x)===aiNum(c.no,-1));if(!p)throw new Error('no pin '+c.no);p.done=c.done!==false;if(p.done){p.doneAt=new Date().toISOString();p.doneBy=(P.me?P.me+' · ':'')+'AI'}else{delete p.doneAt;delete p.doneBy}log.push('pin '+c.no);break}
+      case 'lock':S.locked=c.on!==false;log.push(S.locked?'rooms locked':'rooms unlocked');break;
+      /* ---- records ---- */
+      case 'snapshot':snapTake(String(c.name||'AI snapshot').slice(0,60),true);log.push('snapshot');break;
+      case 'issue_revision':{const no=revIssue(String(c.description||'').slice(0,80));log.push('revision '+no);break}
+      case 'library_add':{const code=String(c.code||'').trim().toUpperCase();if(!/^[A-Z0-9-]{2,12}$/.test(code))throw new Error('code must be 2 to 12 letters, digits or dashes');if(aiLib(code))throw new Error('code '+code+' is already in the library');const w=aiNum(c.w,0),d2=aiNum(c.d,0);if(w<50||d2<50)throw new Error('library_add needs w and d in mm');
+        LIB.push({code,name:String(c.name||code).slice(0,60),cat:String(c.category||'Equipment').slice(0,24),shape:String(c.shape||'rect'),w,d:d2,h:aiNum(c.h,750),a:0,seats:Math.max(0,aiNum(c.seats,0)|0),cf:Math.max(0,aiNum(c.clear_front,0)),cb:Math.max(0,aiNum(c.clear_back,0)),nests:!!c.nests,rate:c.rate!=null?aiNum(c.rate,0):undefined,pts:null});saveLib();renderLib();log.push('library item '+code+' (stays in the library even if you undo)');break}
+      /* ---- views, layers and files: these happen at once and are not part of the preview's Undo ---- */
+      case 'view':{const m=String(c.mode||'').toLowerCase();if(m==='2d'){if(WALK.on)walkStop(true);setView('2d')}else if(m==='3d'){if(!is3D)set3D(true)}else if(m==='building')setView('bld');else throw new Error('mode must be 2d, 3d or building');log.push('view '+m);break}
+      case 'layer':{const LM={items:'items',furniture:'items',rooms:'rooms',zones:'zones',clearances:'zones',dimensions:'dims',text:'text',grid:'grid',underlay:'under',mig:'mig',security:'secz',pins:'pins',names:'names'},nm=String(c.name||'').toLowerCase(),k=Object.prototype.hasOwnProperty.call(LM,nm)?LM[nm]:Object.values(LM).includes(String(c.name))?String(c.name):'';if(!k)throw new Error('no layer called '+c.name);P.layers[k]=c.on!==false;savePrefs();renderLayers();log.push(`layer ${k} ${c.on!==false?'on':'off'}`);break}
+      case 'sun':{if(c.on!=null)SUN.on=!!c.on;if(c.month!=null)SUN.month=Math.max(0,Math.min(11,(aiNum(c.month,1)|0)-1));if(c.day!=null)SUN.day=Math.max(1,Math.min(31,aiNum(c.day,21)|0));if(c.hour!=null)SUN.min=Math.max(0,Math.min(1439,Math.round(aiNum(c.hour,12)*60)));if(c.latitude!=null)SUN.lat=aiNum(c.latitude,1.35);if(!is3D)set3D(true);try{sunBar();applySun()}catch(e){}log.push('sun study');break}
+      case 'export':{const id={png:'m-png',dxf:'m-dxf',ifc:'m-ifc',schedule:'sch-csv',review:null}[String(c.what||'').toLowerCase()];if(id===undefined)throw new Error('what must be png, dxf, ifc, schedule or review');if(id==='sch-csv')exportSchedule();else if(id===null)saveText((S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+' review.csv','﻿'+toCSV(reviewRows()),'text/csv','.csv','CSV file');else $('#'+id).click();log.push('export '+c.what);break}
+      case 'save':savePlan(false);log.push('save');break;
+      /* ---- reading the plan: the answer goes back to the model on the next round ---- */
+      case 'check':{const w=String(c.what||'').toLowerCase();
+        if(w==='mig'){const rs=S.objs.filter(o=>o.t==='room').map(o=>({o,m:migRoom(o)})).filter(x=>x.m);info.push(rs.length?'MIG check, open floor: '+rs.map(x=>`"${x.o.name}" ${x.m.label}: ${x.m.area.toFixed(1)} m² against ${x.m.ent.toFixed(1)} m² entitlement, ${x.m.st==='ok'?'OK':x.m.st==='over'?'OVER by '+x.m.diff.toFixed(1)+' m²':'UNDER by '+(-x.m.diff).toFixed(1)+' m²'}`).join('; '):'MIG check: no room on the open floor is named with a rank or grade, so nothing was checked.')}
+        else if(w==='exits'){const r=egressCompute();info.push(r.err?'Exits check: '+r.err:`Exits check, open floor: ${r.exits} exit${r.exits===1?'':'s'}; worst travel distance ${(r.worst/1000).toFixed(1)} m against a ${(r.cfg.travel/1000).toFixed(0)} m limit; ${r.rooms.filter(x=>x.fail).length?'rooms failing: '+r.rooms.filter(x=>x.fail).map(x=>`"${x.name}" ${x.reach?(x.mx/1000).toFixed(1)+' m':'cannot reach an exit'}`).join(', '):'all rooms pass'}.`)}
+        else if(w==='clashes'){clashDirty=true;computeClash();const bad=[...clashCache.bad].map(byId).filter(Boolean);info.push(bad.length?`Clashes, open floor: ${bad.length} items: ${bad.slice(0,20).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}`:'Clashes, open floor: none.')}
+        else if(w==='schedule'||w==='cost'){const its=S.objs.filter(o=>o.t==='item'&&!isOpening(o)),cnt={};its.forEach(o=>cnt[o.code]=(cnt[o.code]||0)+1);const C=costCalc();info.push(`Schedule, open floor: ${S.objs.filter(o=>o.t==='room').length} rooms, ${its.reduce((a,o)=>a+(+o.seats||0),0)} seats, items ${Object.entries(cnt).map(([k,v])=>k+' x'+v).join(', ')||'none'}. Building: ${C.basis==='int'?'internal':'external'} GFA ${C.gfa.toFixed(0)} m²${C.total!=null?`, ${C.label} at S$${C.rate}/m² = S$${Math.round(C.total).toLocaleString('en-SG')}`:', no rate set'}.`)}
+        else if(w==='items'){const r=c.room?aiRoomBy(c.room):null;if(c.room&&!r)throw new Error('no room '+c.room);const its=S.objs.filter(o=>o.t==='item'&&(!r||pointInPoly(o.x,o.y,r.pts)));info.push(`Items${r?' in "'+r.name+'"':' on the open floor'} (${its.length}): ${its.slice(0,150).map(o=>`${o.code} id ${o.id} (${Math.round(o.x)},${Math.round(o.y)}) r${o.r||0}`).join('; ')}${its.length>150?' …':''}`)}
+        else if(w==='brief'){const k=briefCheck();info.push(S.brief?`Brief check: ${k.met} of ${k.n} met.${k.fails.length?' '+k.fails.join(' '):''}`:'There is no brief on this plan.')}
+        else throw new Error('what must be mig, exits, clashes, schedule, cost, items or brief');log.push('check '+w);break}
+      default:throw new Error('unknown command')}}catch(e){err.push(`${at}: ${e.message||e}`)}});
+  clashDirty=true;syncFloorOut(S);return{log,err,info}}
+/* ---- talking to Ollama ---- */
+/* model list: Ollama's /api/tags, or Anthropic's /v1/models (falls back to the known Claude models) */
+const aiCHead=c=>({'x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'});
+async function aiModels(){const c=aiCfg();
+  if(aiIsC(c)){if(!c.key)throw new Error('Paste your Anthropic API key in Settings');const r=await fetch(c.curl.replace(/\/+$/,'')+'/v1/models?limit=50',{headers:aiCHead(c)});if(r.status===401)throw new Error('Anthropic rejected the API key (401). Check it in Settings.');if(!r.ok)throw new Error('Anthropic said '+r.status);
+    const j=await r.json();const ms=(j.data||[]).map(m=>m.id).filter(id=>/^claude/.test(id));return ms.length?ms:CLAUDE_MODELS}
+  const r=await fetch(c.url.replace(/\/+$/,'')+'/api/tags');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.models||[]).map(m=>m.name)}
+const AI_SCHEMA={type:'object',properties:{reply:{type:'string'},commands:{type:'array',items:{type:'object'}}},required:['reply','commands']};
+async function aiChat(messages,onTok,schema){const c=aiCfg();if(!aiModel(c))throw new Error('Pick a model first (Settings in this panel)');AI.ctrl=new AbortController();
+  const out=await(aiIsC(c)?aiChatClaude(c,messages,onTok,schema):aiChatOllama(c,messages,onTok,schema));await aiHome();return out}
+/* the answer belongs to the plan the request was sent from. If another plan is open when it arrives, it waits until the user is back on that plan */
+function aiHome(){const t=AI.tab;if(!t||t===curTab)return Promise.resolve();if(!tabs.includes(t))return Promise.reject(new Error(AI_CLOSED));const nm=(t.S&&t.S.name)||'that plan';toast(`The AI has answered. Go back to “${nm}” to see it.`);aiState(`Answer ready. Go back to “${nm}” to see it.`);
+  return new Promise((res,rej)=>{AI.wait={tab:t,res,rej};if(AI.ctrl)AI.ctrl.signal.addEventListener('abort',()=>{if(AI.wait&&AI.wait.tab===t)AI.wait=null;rej(new DOMException('Stopped','AbortError'))},{once:true})})}
+/* stopped or failed part-way: put the plan back as it was, on the plan the request came from */
+function aiRoofBack(pre){roofMode=!!pre.roof;roofRefObjs=[];if(roofMode){S.objs=clone(S.bld.roofFit||[]);try{roofRefObjs=bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room')}catch(e){}}}
+function aiRestore(pre){const t=AI.tab||curTab;if(t!==curTab){if(tabs.includes(t)){t.S=pre.S;t.past=pre.past;t.future=pre.future;saveTabData(t,t.S)}return}
+  if(cmp&&cmp.snapId==null)cmp=null;AI.pending=null;S=pre.S;curTab.S=S;aiRoofBack(pre);past=pre.past;future=pre.future;pastBytes=pre.bytes;clashDirty=true;try{syncUnder()}catch(x){}try{aiBar()}catch(x){}$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D()}
+async function aiChatOllama(c,messages,onTok,schema){
+  const body={model:c.model,messages,stream:true,format:schema||AI_SCHEMA,options:{num_ctx:c.ctx,temperature:0.2}};if(c.think===false)body.think=false;
+  let r=await fetch(c.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AI.ctrl.signal});
+  if(r.status===400&&body.think===false){delete body.think;r=await fetch(c.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AI.ctrl.signal})}
+  if(!r.ok){let t='';try{t=(await r.json()).error||''}catch(e){}throw new Error(`Ollama said ${r.status}${t?': '+t:''}`)}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',n=0;
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line)continue;let j;try{j=JSON.parse(line)}catch(e){continue}if(j.error)throw new Error(j.error);if(j.message&&j.message.content){out+=j.message.content;n++;onTok&&onTok(n,out)}}}
+  return out}
+/* Claude: the Messages API straight from the browser; the answer is forced through one tool whose input is the {reply, commands} object, streamed as JSON pieces */
+async function aiChatClaude(c,messages,onTok,schema){if(!c.key)throw new Error('Paste your Anthropic API key in Settings');
+  const sys=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n\n');const msgs=[];messages.filter(m=>m.role!=='system').forEach(m=>{const last=msgs[msgs.length-1];if(last&&last.role===m.role){last.content+='\n\n'+m.content;if(m.images)last.images=(last.images||[]).concat(m.images)}else msgs.push(Object.assign({role:m.role,content:m.content},m.images?{images:m.images}:{}))});
+  /* pictures ride as image blocks ahead of the text */
+  msgs.forEach(m=>{if(m.images){m.content=m.images.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})).concat([{type:'text',text:m.content}]);delete m.images}});
+  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  const body={model:c.cmodel,max_tokens:16000,system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'tool',name:'apply_commands'}};
+  const r=await fetch(c.curl.replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:aiCHead(c),body:JSON.stringify(body),signal:AI.ctrl.signal});
+  if(!r.ok){let t='';try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(r.status===401?'Anthropic rejected the API key (401). Check it in Settings.':`Anthropic said ${r.status}${t?': '+t:''}`)}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',txt='',n=0,stop='';
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5).trim())}catch(e){continue}
+    if(j.type==='error')throw new Error((j.error&&j.error.message)||'Anthropic stream error');
+    if(j.type==='content_block_delta'&&j.delta){if(j.delta.type==='input_json_delta'){out+=j.delta.partial_json||'';n++;onTok&&onTok(n,out)}else if(j.delta.type==='text_delta')txt+=j.delta.text||''}
+    if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)stop=j.delta.stop_reason}}
+  if(stop==='max_tokens')throw new Error('The answer was too long and got cut off. Ask for less at a time, e.g. one floor per request.');
+  return out||txt}
+function aiParse(t){let s=String(t||'').trim();
+  /* tidy what comes back: a bare list of commands, a single command, or one command object where a list belongs are all usable */
+  const fin=j=>{if(Array.isArray(j))j={reply:'',commands:j};if(!j||typeof j!=='object')throw new Error('The model did not return JSON');if(j.do&&j.commands==null)j={reply:'',commands:[j]};if(j.commands&&!Array.isArray(j.commands)&&typeof j.commands==='object')j.commands=[j.commands];if(!Array.isArray(j.commands))j.commands=[];return j};
+  const s0=s.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();if(s0[0]==='['){try{const arr=JSON.parse(s0);if(Array.isArray(arr)&&arr.every(x=>x&&typeof x==='object'))return fin(arr)}catch(e){}}
+  /* start at the answer object itself, not at a brace in the chat around it */
+  const m=s.search(/\{\s*["“](?:reply|commands|brief|outline|rooms|width_m|stacking)["”]/),a=m>=0?m:s.indexOf('{');if(a<0)throw new Error('The model did not return JSON');
+  /* and stop where that object closes, so text after it does not matter */
+  const end=b=>{let d=0,q=false,es=false;for(let i=0;i<b.length;i++){const c=b[i];if(q){if(es)es=false;else if(c==='\\')es=true;else if(c==='"')q=false}else if(c==='"')q=true;else if(c==='{'||c==='[')d++;else if(c==='}'||c===']'){d--;if(!d)return i}}return -1};
+  let perr=null;const tryP=b=>{const e=end(b);if(e<0)return null;try{return JSON.parse(b.slice(0,e+1))}catch(x){perr=x;return null}};
+  let j=tryP(s.slice(a));if(!j&&/[“”]/.test(s))j=tryP(s.slice(a).replace(/[“”]/g,'"'));if(j)return fin(j);
+  {const e=perr||new Error('cut off');/* cut off or slightly broken: keep everything up to the last complete command */let body=s.slice(a),ok=null;for(let i=0,cut=body.length;i<400&&cut>0;i++){cut=body.lastIndexOf('}',cut-1);if(cut<0)break;const head=body.slice(0,cut+1);for(const tail of [']}','}',']}}','']){try{ok=JSON.parse(head+tail);break}catch(x){}}if(ok)break}if(!ok||typeof ok!=='object')throw new Error('The model’s answer was not valid JSON and could not be repaired ('+String(e.message).slice(0,80)+')');j=ok;j.cut=true}return fin(j)}
+/* ---- preview: changes are applied, highlighted against the plan before them, and wait for Accept or Undo ---- */
+function aiPre(){if(AI.pending)aiAccept();syncFloorOut(S);const base=aiIssues().keys;const s0=clone(S);if(roofMode)syncFloorIn(s0);return{base,roof:roofMode,S:s0,past:past.slice(),future:future.slice(),bytes:pastBytes,str:snapState(),data:snapData()}}
+function aiShow(pre,reply,log,err,prompt,issues,rounds){if(!log.length){aiAddMsg('ai',reply||'No changes.',err);return}
+  AI.pending={pre,n:log.length,prompt,issues:issues||[]};sel.clear();renderFloorUI();cmpWith(pre.data,'before AI',null);fit();renderInspector();if(is3D)build3D();
+  const chk=issues==null?'':issues.length?`\n\nChecked ${rounds?`and corrected ${rounds} time${rounds>1?'s':''}`:'once'}. ${issues.length} problem${issues.length>1?'s':''} left:\n• ${issues.slice(0,6).join('\n• ')}${issues.length>6?`\n• and ${issues.length-6} more`:''}`:`\n\nChecked${rounds?` and corrected ${rounds} time${rounds>1?'s':''}`:''}: no clashes, nothing outside its room, doors on walls.`;
+  aiAddMsg('ai',(reply||'Done.')+chk,err,log);aiBar();/* on a phone the panel covers the plan and the Accept bar, so it steps aside to show the preview */if(matchMedia('(max-width:820px)').matches&&!$('#ai-panel').hidden){aiClose();toast(`AI preview: ${log.length} change${log.length>1?'s':''}. Accept or Undo at the top. Open the assistant to read the reply.`)}}
+/* one answer applied as a preview, with the checks reported but no correction rounds */
+function aiApply(j,prompt){const pre=aiPre();const res=aiRun(j.commands);if(res.info.length)j.reply=(j.reply||'')+'\n\n'+res.info.join('\n');aiShow(pre,j.reply,res.log,res.err,prompt,res.log.length?aiIssues(pre.base):null,0)}
+/* ---- the checks the agent loop feeds back to the model: what StoreyBook can see is wrong with the plan as it now stands, floor by floor ---- */
+/* skip: problems the plan already had before the AI touched it, which are not the AI's to fix */
+const shoelace=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2};
+function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),out=[],seen=new Set(skip||[]),keep=S.objs,ground=b.levels.find(l=>l.kind!=='B');
+  const say=(key,t)=>{if(seen.has(key))return;seen.add(key);out.push(t)};
+  try{b.levels.forEach(l=>{const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const F=nm[l.id],rooms=objs.filter(o=>o.t==='room'),items=objs.filter(o=>o.t==='item');
+    /* rooms on top of each other */
+    /* measured on the real outlines, not their boxes: a corridor that turns, or an L-shaped room, wraps round its neighbours without lying on them */
+    for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){const A=bboxPts(rooms[i].pts),B=bboxPts(rooms[j].pts),x0=Math.max(A.x0,B.x0),y0=Math.max(A.y0,B.y0),w=Math.min(A.x1,B.x1)-x0,h=Math.min(A.y1,B.y1)-y0;if(w>300&&h>300){
+      const N=24,pa=rooms[i].pts,pb=rooms[j].pts;let hit=0,mx0=1e99,my0=1e99,mx1=-1e99,my1=-1e99;for(let a=0;a<N;a++)for(let c=0;c<N;c++){const x=x0+(a+.5)*w/N,y=y0+(c+.5)*h/N;if(pointInPoly(x,y,pa)&&pointInPoly(x,y,pb)){hit++;if(x<mx0)mx0=x;if(x>mx1)mx1=x;if(y<my0)my0=y;if(y>my1)my1=y}}
+      const area=hit/(N*N)*w*h,sm=Math.min(Math.abs(shoelace(pa)),Math.abs(shoelace(pb)));if(hit&&area>90000&&area>sm*0.05)say('ov'+rooms[i].id+rooms[j].id,`${F}: rooms "${rooms[i].name}" (id ${rooms[i].id}) and "${rooms[j].name}" (id ${rooms[j].id}) overlap by about ${Math.round(mx1-mx0+w/N)} x ${Math.round(my1-my0+h/N)} mm. Rooms may share an edge but must not overlap.`)}}
+    /* furniture outside every room */
+    if(rooms.length){const outI=items.filter(o=>!isOpening(o)&&!['Site','Column','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)));const fresh=outI.filter(o=>!seen.has('out'+o.id));fresh.forEach(o=>seen.add('out'+o.id));
+      if(fresh.length)out.push(`${F}: ${fresh.length} item${fresh.length>1?'s are':' is'} outside every room: ${fresh.slice(0,8).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}${fresh.length>8?` and ${fresh.length-8} more`:''}. Move them inside a room or delete them.`)}
+    /* doors: on a wall, and no outside doors above the ground */
+    const segs=[];rooms.filter(r=>!r.nowall).forEach(r=>r.pts.forEach((p,i)=>segs.push([p,r.pts[(i+1)%r.pts.length]])));objs.filter(o=>o.t==='wall'&&!o.site).forEach(w=>{for(let i=0;i<w.pts.length-1;i++)segs.push([w.pts[i],w.pts[i+1]]);if(w.closed)segs.push([w.pts[w.pts.length-1],w.pts[0]])});
+    const plate=floorPlate(),pseg=[];plate.forEach(p=>p.forEach((q,i)=>pseg.push([q,p[(i+1)%p.length]])));
+    items.filter(o=>o.cat==='Door').forEach(o=>{const d=segs.length?Math.min(...segs.map(sg=>segDist(o.x,o.y,sg[0],sg[1]))):1e9;if(d>250)say('dw'+o.id,`${F}: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is not on a wall (nearest wall is ${Math.round(d)} mm away). Move it onto a room edge.`);
+      else if(l.kind!=='B'&&l!==ground&&pseg.length&&Math.min(...pseg.map(sg=>segDist(o.x,o.y,sg[0],sg[1])))<400)say('dx'+o.id,`${F}: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is in an outside wall above the ground, so it opens into mid-air.${l.unique?' Delete it.':` It is on the typical layout shared by every floor. Fix: delete it, then make ${nm[ground.id]} unique with {"do":"floor","floor":"${nm[ground.id]}","unique":true}, go to ${nm[ground.id]} and add the entrance door there.`}`)});
+    /* furniture clashing with furniture */
+    clashDirty=true;computeClash();const bad=[...clashCache.bad].map(id=>objs.find(o=>o.id===id)).filter(o=>o&&!seen.has('cl'+o.id));bad.forEach(o=>seen.add('cl'+o.id));
+    if(bad.length)out.push(`${F}: ${bad.length} item${bad.length>1?'s clash':' clashes'} with other furniture: ${bad.slice(0,8).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}${bad.length>8?` and ${bad.length-8} more`:''}. Space them apart or delete the extras.`)})}
+  finally{S.objs=keep;clashDirty=true}
+  const r=out.slice(0,20);r.keys=[...seen];return r}
+const AI_ROUNDS=3;
+function aiFixMsg(issues,errs,info){info=info||[];if(!issues.length)return`StoreyBook ran your commands.${errs.length?`\nCommands that failed and were skipped:\n- ${errs.slice(0,10).join('\n- ')}`:''}\nResults of your checks:\n- ${info.join('\n- ')}\n\nThe plan as it now stands:\n${JSON.stringify(aiPlanSummary())}\n\nIf the results call for changes, return the commands. If not, return an empty commands list and put the answer for the user in reply.`;return`StoreyBook ran your commands and checked the result.${info.length?`\nResults of your checks:\n- ${info.join('\n- ')}`:''}${errs.length?`\nCommands that failed and were skipped:\n- ${errs.slice(0,10).join('\n- ')}`:''}\nProblems found:\n- ${issues.join('\n- ')}\n\nThe plan as it now stands:\n${JSON.stringify(aiPlanSummary())}\n\nReturn only the commands that fix these problems (move, delete, set, place, room, door...). Do not rebuild what is already right. Use the ids given.`}
+function aiAccept(){const p=AI.pending;if(!p)return;AI.pending=null;past=p.pre.past.concat([p.pre.str]);future=[];pastBytes=p.pre.bytes+p.pre.str.length;markDirty();if(cmp&&cmp.snapId==null)cmpClear();aiBar();autosave();toast('AI changes kept. Undo still takes them back.')}
+function aiReject(){const p=AI.pending;if(!p)return;AI.pending=null;if(cmp&&cmp.snapId==null)cmpClear();/* keep what the AI made as the Redo step, so undoing a preview is not a one-way door */let after=null;try{after=snapState()}catch(e){}S=p.pre.S;curTab.S=S;aiRoofBack(p.pre);past=p.pre.past;future=after?[after.slice(0,-1)+',"ai":1}']:p.pre.future;pastBytes=p.pre.bytes;sel.clear();clashDirty=true;$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D();aiBar();toast(after?'AI changes undone. Redo brings them back.':'AI changes undone')}
+function aiBar(){try{aiBriefUI()}catch(e){}const b=$('#ai-bar');if(!b)return;const p=AI.pending;b.hidden=!p;if(p)b.innerHTML=`<b>AI preview</b><span>${p.n} change${p.n>1?'s':''} · highlighted against the plan before</span>${p.issues&&p.issues.length?`<span class="ai-warn">${p.issues.length} problem${p.issues.length>1?'s':''} left</span>${aiIsP()?'<button type="button" class="btn sm" data-ai="pfix">Copy fix prompt</button>':''}`:''}<button type="button" class="btn sm primary" data-ai="accept">Accept</button><button type="button" class="btn sm" data-ai="reject">Undo</button>`}
+function aiAddMsg(who,text,err,log){AI.log.push({who,text,err:err||[],log:log||[],at:Date.now()});aiRenderLog();/* copy and paste keeps the chat under the three boxes: bring a new reply into view */if(who==='ai'&&aiIsP()){const el=$('#ai-log');if(el&&el.lastElementChild)try{el.lastElementChild.scrollIntoView({block:'nearest'})}catch(e){}}}
+function aiRenderLog(){const el=$('#ai-log');if(!el)return;/* copy and paste has its own three numbered boxes, so no intro text there */if(!AI.log.length&&aiIsP()){el.innerHTML='';return}if(!AI.log.length){el.innerHTML=`<div class="ai-empty"><b>Describe what to build or change.</b><span>For example: “A 4-storey office block 30 m by 18 m on a 8.4 m grid, with a lift and stair core, open-plan desks for 60 on each floor, two meeting rooms and a pantry. Make L1 a lobby.”</span><span class="muted">${aiIsP()?'Copy and paste mode: works with any AI chat you can paste into.':aiIsC()?'Using Claude through the Anthropic API: your request and this plan are sent over the internet.':'The model runs on your own machine through Ollama.'} Its changes show as a preview you accept or undo.</span></div>`;return}
+  el.innerHTML=AI.log.map(m=>`<div class="ai-m ${m.who}">${m.who==='me'?'':'<span class="ai-who">AI</span>'}<div>${esc(m.text)}</div>${m.log.length?`<div class="muted ai-sub">${esc(m.log.slice(0,12).join(' · '))}${m.log.length>12?` · and ${m.log.length-12} more`:''}</div>`:''}${m.err.length?`<div class="ai-err">${m.err.slice(0,6).map(esc).join('<br>')}${m.err.length>6?`<br>and ${m.err.length-6} more skipped`:''}</div>`:''}</div>`).join('');el.scrollTop=el.scrollHeight}
+async function aiSend(over,shown){if(AI.busy)return;const ta=$('#ai-in'),typed=typeof over==='string'?'':ta.value.trim(),q=typeof over==='string'?over:typed;if(typeof over!=='string')AI.briefOn=false;
+  const docs=AI.files.some(f=>f.kind==='doc'&&f.text),briefFirst=typeof over!=='string'&&docs&&$('#ai-briefchk').checked;if(!q&&!briefFirst){if(AI.files.length)toast('Say what to do with the attached file');return}
+  if(!aiIsP()&&!aiModel(aiCfg())){await aiTest();if(!aiModel(aiCfg())){aiAddMsg('ai',$('#ai-conn').textContent);return}}
+  if(briefFirst){ta.value='';return aiBriefExtract(q)}
+  const att=aiAttachText(aiTextLimit()),imgs=aiAttachImgs(),extra=att+(imgs.length||AI.files.some(f=>f.kind==='drawing')?AI_DRAW_NOTE:''),fnames=AI.files.map(f=>f.name);
+  /* a drawing is traced, not described: the model locates rooms on the picture and StoreyBook does the geometry */
+  {const dr=AI.files.find(f=>f.kind==='drawing'&&(f.images||[]).length);if(dr&&!aiIsP()&&typeof over!=='string')return aiTrace(q,imgs,fnames,dr.images[0])}
+  if(aiIsP()){aiPasteStart(q,extra,shown);return}ta.value='';aiAddMsg('me',(shown||q)+(fnames.length?'\n📎 '+fnames.join(', '):''));AI.busy=true;AI.tab=curTab;aiState('Thinking…');
+  const hist=AI.log.slice(-7,-1).filter(m=>m.text).map(m=>({role:m.who==='me'?'user':'assistant',content:m.who==='me'?m.text.slice(0,1500):JSON.stringify({reply:m.text.slice(0,1500),commands:[]})}));
+  const msgs=[{role:'system',content:aiSystem()},...hist,Object.assign({role:'user',content:`Current plan:\n${JSON.stringify(aiPlanSummary())}\n\nRequest: ${q}${extra}`},imgs.length?{images:imgs}:{})];AI.files=[];aiFilesUI();
+  const t0=performance.now();const secs=()=>((performance.now()-t0)/1000).toFixed(0);let pre=null;try{const out=await aiChat(msgs,(n)=>aiState(`Writing… ${n} tokens · ${secs()} s`));let j=aiParse(out);pre=aiPre();let res=aiRun(j.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):null,rounds=0;let reply=j.reply,info=res.info||[];
+    /* the agent loop: check the result, hand the problems back, apply the fixes, check again */
+    while(issues&&(issues.length||info.length)&&rounds<AI_ROUNDS&&aiCfg().loop!==false){rounds++;const n0=issues.length,asked=!n0;aiState(n0?`Check ${rounds} of ${AI_ROUNDS}: ${n0} problem${n0>1?'s':''} found, asking for fixes… ${secs()} s`:`Round ${rounds}: sending the check results back… ${secs()} s`);
+      msgs.push({role:'assistant',content:JSON.stringify(j)},{role:'user',content:aiFixMsg(issues,res.err,info)});
+      try{const o2=await aiChat(msgs,(n)=>aiState(`Check ${rounds} of ${AI_ROUNDS}: fixing ${n0} problem${n0>1?'s':''}… ${n} tokens · ${secs()} s`));j=aiParse(o2)}catch(e){if(e.name==='AbortError')break;err.push('Fix round stopped: '+aiErrText(e));break}
+      if(asked&&j.reply)reply=j.reply;info=[];if(!j.commands.length)break;res=aiRun(j.commands);log.push(...res.log);err.length=0;err.push(...res.err);info=res.info||[];issues=aiAllIssues(pre)}
+    if(info.length)reply=(reply||'')+'\n\n'+info.join('\n');
+    /* stopped while another plan was open: the preview still shows on its own plan */await aiHome();aiShow(pre,reply,log,err,q,issues,rounds);pre=null;aiState(`Done in ${secs()} s${rounds?` · ${rounds} correction round${rounds>1?'s':''}`:''}`)}
+  catch(e){/* stopped or failed part-way: put the plan back as it was */if(pre)aiRestore(pre);if(e.name==='AbortError')aiAddMsg('ai','Stopped.');else aiAddMsg('ai',aiErrText(e));aiState('')}finally{AI.busy=false;AI.ctrl=null;AI.tab=null;AI.wait=null;$('#ai-send').hidden=false;$('#ai-stop').hidden=true}}
+function aiErrText(e){const m=String(e&&e.message||e);if(/Failed to fetch|NetworkError|Load failed/i.test(m)&&aiIsC())return'Could not reach Anthropic. Check this computer is online and nothing blocks api.anthropic.com.';if(/Failed to fetch|NetworkError|Load failed/i.test(m))return`Could not reach Ollama at ${aiCfg().url}. Check that Ollama is running, and that it allows this page: set OLLAMA_ORIGINS=* (or this page's address) and restart Ollama. See Settings in this panel.`;return m}
+/* ---- copy and paste: works with any AI chat. StoreyBook writes the whole prompt, the user pastes it into their AI and pastes the answer back ---- */
+function aiPastePrompt(q){return aiSystem()+`\n\nCurrent plan:\n${JSON.stringify(aiPlanSummary())}\n\nRequest: ${q}\n\nAnswer with the JSON object only, in one code block.`}
+async function aiCopy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=$('#ai-pp');try{ta.focus();ta.select();return document.execCommand('copy')}catch(x){return false}}}
+async function aiPasteStart(q,extra,shown){/* the request stays in box 1 so it can be reworded and copied again */aiAddMsg('me',shown||q);AI.pasteQ=q;const t=aiPastePrompt(q+(extra||''));if(extra){AI.files=AI.files.filter(f=>(f.images||[]).length&&0);aiFilesUI()}$('.ai-set').open=false;$('#ai-pp').value=t;$('#ai-pr').value='';$('#ai-paste').hidden=false;$('#ai-perr').textContent='';
+  const ok=await aiCopy(t);$('#ai-pstat').textContent=ok?`Prompt copied (${Math.round(t.length/1000)}k characters). Paste it into your AI, then paste its answer below.`:'Copy was blocked here. Select the prompt below and copy it yourself, then paste the AI’s answer underneath.';if(!matchMedia('(pointer:coarse)').matches)$('#ai-pr').focus()}
+function aiPasteApply(){const t=$('#ai-pr').value.trim(),er=$('#ai-perr');er.textContent='';if(!t){er.textContent='Paste the AI’s answer first.';return}let j;try{j=aiParse(t)}catch(e){er.textContent='That does not look like the JSON answer. Copy the AI’s whole reply, including the { } block, and paste it again.';return}
+  if(j.brief&&Array.isArray(j.brief.rooms)&&j.brief.rooms.length){aiSetBrief(j.brief,AI.pasteSrc||[]);AI.pasteSrc=null;AI.files=[];aiFilesUI();$('#ai-pr').value='';$('#ai-pp').value='';$('#ai-pstat').textContent='Brief read. Check the table, then press Build from brief.';aiAddMsg('ai',(j.reply||'Brief read.')+`\n\n${S.brief.rooms.length} room types found. Check the brief table, then press Build from brief.`);return}
+  if(!j.commands.length&&!j.reply){er.textContent='The answer has no commands in it. Ask the AI to answer with the JSON object only.';return}$('#ai-pr').value='';$('#ai-pp').value='';$('#ai-pstat').textContent='Done. Type the next request in box 1.';
+  /* a fix answer goes on top of the preview already showing; a first answer starts a new preview */
+  let pre,log=[],rounds=0;if(AI.pasteFix&&AI.pending){pre=AI.pending.pre;log=AI.pending.log||[];rounds=(AI.pending.rounds||0)+1;AI.pending=null}else pre=aiPre();AI.pasteFix=false;
+  const res=aiRun(j.commands);if(res.info.length)j.reply=(j.reply||'')+'\n\n'+res.info.join('\n');log=log.concat(res.log);const issues=log.length?aiAllIssues(pre):null;aiShow(pre,j.reply,log,res.err,AI.pasteQ||'',issues,rounds);if(AI.pending){AI.pending.log=log;AI.pending.rounds=rounds;AI.pending.errs=res.err}aiBar()}
+async function aiPasteFix(){const p=AI.pending;if(!p||!p.issues.length)return;AI.pasteFix=true;const t=aiSystem()+'\n\n'+`The request was: ${AI.pasteQ||p.prompt||''}\n\n`+aiFixMsg(p.issues,p.errs||[])+'\n\nAnswer with the JSON object only, in one code block.';$('.ai-set').open=false;$('#ai-pp').value=t;$('#ai-pr').value='';$('#ai-perr').textContent='';$('#ai-paste').hidden=false;const ok=await aiCopy(t);$('#ai-pstat').textContent=ok?'Fix prompt copied. Paste it into your AI, then paste its answer below.':'Copy was blocked here. Select the prompt below and copy it yourself.'}
+function aiState(t){const s=$('#ai-state');if(s)s.textContent=t;const busy=AI.busy;$('#ai-send').hidden=busy;$('#ai-stop').hidden=!busy;const hb=$('#b-ai');if(hb){hb.classList.toggle('busy',busy);hb.title=busy?'AI assistant: working… '+(t||''):'AI assistant'}}
+/* tell "Ollama is not running" from "Ollama is running but refuses this page": a no-cors request gets through whenever something is listening */
+async function aiDiag(){const c=aiCfg();if(aiIsC(c)||aiIsP(c))return'';try{await fetch(c.url.replace(/\/+$/,'')+'/api/version',{mode:'no-cors'});return`Ollama is running at ${c.url}, but it is refusing this page. In PowerShell run: setx OLLAMA_ORIGINS "*" then quit Ollama from the system tray (right-click the llama icon, Quit) and start it again. Closing its window is not enough.`}catch(e){return`Nothing is answering at ${c.url}. Ollama is not running, or it is on a different address. Start Ollama (Start menu, Ollama), then press Test connection.`}}
+async function aiTest(){const st=$('#ai-conn');/* the old message stays, dimmed, while it checks, so the panel does not jump */st.classList.add('busy');if(!st.textContent)st.textContent='Connecting…';try{const ms=await aiModels();const c=aiCfg(),C=aiIsC(c),k=C?'cmodel':'model',cur=c[k];const sel2=$('#ai-model');sel2.innerHTML=ms.map(m=>`<option${m===cur?' selected':''}>${esc(m)}</option>`).join('');
+    if(!cur||!ms.includes(cur)){const pick=C?(ms.find(m=>/sonnet/i.test(m))||ms[0]):(ms.find(m=>/qwen/i.test(m))||ms[0]||'');P.ai=Object.assign(aiCfg(),{[k]:pick});savePrefs();sel2.value=pick}
+    P.ai=Object.assign(aiCfg(),C?{okC:true}:{ok:true});savePrefs();st.textContent=ms.length?`Connected · ${ms.length} model${ms.length>1?'s':''}`:'Connected, but no models. Run: ollama pull qwen3'}catch(e){st.textContent=aiErrText(e);if(/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message))){const d=await aiDiag();if(d)st.textContent=d}}finally{st.classList.remove('busy')}}
+function aiSetUI(){const c=aiCfg(),C=aiIsC(c),Pm=aiIsP(c);aiRenderLog();if(Pm){$('#ai-help').hidden=true;$('#ai-panel [data-ai=help]').setAttribute('aria-expanded','false')}$$('#ai-tabs [data-prov]').forEach(b=>{const on=b.dataset.prov===c.prov;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});$('#ai-loop').checked=c.loop!==false;$('#ai-prov').value=c.prov;$$('#ai-panel .ai-oll').forEach(e=>e.hidden=C||Pm);$$('#ai-panel .ai-cl').forEach(e=>e.hidden=!C);$$('#ai-panel .ai-net').forEach(e=>e.hidden=Pm);$$('#ai-panel .ai-pm').forEach(e=>e.hidden=!Pm);$('#ai-paste').hidden=!Pm;$('#ai-panel .ai-panel').classList.toggle('pm',Pm);if(Pm&&!$('#ai-pp').value)$('#ai-pstat').textContent='Type your request in box 1, then press Copy prompt.';$('#ai-sub').textContent=Pm?'copy and paste · any AI':C?'Claude API · online':'on-prem · Ollama';$('#ai-send').textContent=Pm?'Copy prompt':'Send';if(Pm){$('#ai-conn').textContent='No connection needed';return}
+  $('#ai-url').value=c.url;$('#ai-ctx').value=c.ctx;$('#ai-think').checked=!!c.think;$('#ai-loop').checked=c.loop!==false;$('#ai-key').value=c.key||'';const m=aiModel(c);$('#ai-model').innerHTML=m?`<option selected>${esc(m)}</option>`:'';
+  if(C?c.okC&&c.key:c.ok)aiTest();else $('#ai-conn').textContent=C&&!c.key?'Paste your API key':'Not connected yet'}
+/* closing also gives up the typing focus, so phones bring the bottom bar back */
+function aiClose(){const p=$('#ai-panel');if(p.contains(document.activeElement))document.activeElement.blur();p.hidden=true}
+function aiOpen(){const p=$('#ai-panel');p.hidden=false;aiRenderLog();aiBriefUI();aiFilesUI();/* only reconnect on open once it has worked here, so a machine without Ollama gets no failed request */aiSetUI();/* no automatic focus on touch screens: it would pop the keyboard up over the panel */if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('#ai-in').focus(),50)}
+$('#m-ai')&&$('#m-ai').addEventListener('click',()=>{closePops();aiOpen()});
+$('#b-ai')&&$('#b-ai').addEventListener('click',()=>{closePops();if($('#ai-panel').hidden)aiOpen();else aiClose()});
+$('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{const t=e.target.closest('[data-ai]');if(!t)return;const a=t.dataset.ai;
+  if(a==='close')aiClose();else if(a==='help'){const h=$('#ai-help');h.hidden=!h.hidden;t.setAttribute('aria-expanded',!h.hidden)}else if(a==='attach')$('#ai-file').click();else if(a==='prog')progOpen();else if(a==='bbuild')aiBriefBuild();else if(a==='btog'){AI.briefOpen=!AI.briefOpen;aiBriefUI()}else if(a==='badd'){if(S.brief){checkpoint();S.brief.rooms.push({name:'Room',qty:1,area:null,seats:null,zone:null,floor:null,notes:''});markDirty();aiBriefUI()}}else if(a==='bclear'){if(S.brief){checkpoint();delete S.brief;markDirty();aiBriefUI()}}else if(a==='pcopy'){aiCopy($('#ai-pp').value).then(ok=>{$('#ai-pstat').textContent=ok?'Prompt copied.':'Copy was blocked here. Select the prompt and copy it yourself.'})}else if(a==='papply')aiPasteApply();else if(a==='pcancel'){$('#ai-pr').value='';$('#ai-perr').textContent=''}else if(a==='send')aiSend();else if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='test')aiTest();else if(a==='clear'){AI.log=[];aiRenderLog()}});
+$('#ai-panel')&&$('#ai-panel').addEventListener('change',e=>{const t=e.target,c=aiCfg();if(t.id==='ai-prov')c.prov=['claude','paste'].includes(t.value)?t.value:'ollama';else if(t.id==='ai-url'){const u=t.value.trim();if(u&&!/^https?:\/\/[^\s<>"]+$/i.test(u)){t.value=c.url;toast('That is not a web address. It should look like http://localhost:11434');return}c.url=u||AI_DEF.url}else if(t.id==='ai-key')c.key=t.value.trim();else if(t.id==='ai-model'){if(aiIsC(c))c.cmodel=t.value;else c.model=t.value}else if(t.id==='ai-ctx')c.ctx=Math.max(4096,aiNum(t.value,16384)|0);else if(t.id==='ai-think')c.think=t.checked;else if(t.id==='ai-loop')c.loop=t.checked;else return;P.ai=c;savePrefs();if(t.id==='ai-prov'){aiSetUI();aiFilesUI();/* nothing more to set up for copy and paste, so Settings folds away and the three boxes show */if(aiIsP(c))$('.ai-set').open=false}else if(t.id==='ai-url'||t.id==='ai-key')aiTest()});
+$('#ai-in')&&$('#ai-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();aiSend()}});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#ai-bar [data-ai]');if(!t)return;if(t.dataset.ai==='accept')aiAccept();else if(t.dataset.ai==='pfix')aiPasteFix();else aiReject()});
+
+
+/* ---- attachments: drawings (images, drawing PDFs) go to the model as pictures; requirement documents (PDF, Word, text) go as text ---- */
+AI.files=[];const AI_MAXIMG=4;
+function aiImgScale(src,max){max=max||1600;return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.85))};im.onerror=()=>rej(new Error('could not read the image'));im.src=src})}
+/* a .docx is a zip: find word/document.xml, inflate it, keep the words */
+async function aiDocx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('that is not a Word .docx file');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const td=new TextDecoder();
+  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const method=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true),name=td.decode(u.subarray(p+46,p+46+nl));
+    if(name==='word/document.xml'){const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),data=u.subarray(off+30+lnl+lxl,off+30+lnl+lxl+csz);let xml;
+      if(method===0)xml=td.decode(data);else{if(typeof DecompressionStream==='undefined')throw new Error('this browser cannot open Word files. Save the document as PDF and attach that.');xml=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+      return xml.replace(/<w:tab\/>/g,'\t').replace(/<\/w:p>\s*<\/w:tc>/g,'\t').replace(/<\/w:p>|<w:br\/>|<\/w:tr>/g,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/\n{3,}/g,'\n\n').trim().slice(0,200000)}
+    p+=46+nl+xl+cl}
+  throw new Error('no text found in the Word file')}
+async function aiReadFile(file){const n=file.name||'file',ext=(n.split('.').pop()||'').toLowerCase();
+  if(/^image\//.test(file.type)||['png','jpg','jpeg','webp','gif','bmp'].includes(ext)){const url=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>j(new Error('could not read '+n));fr.readAsDataURL(file)});return{name:n,kind:'drawing',text:'',images:[await aiImgScale(url)]}}
+  if(ext==='pdf'||file.type==='application/pdf'){await ensurePdf();const doc=await pdfLib().getDocument({data:await file.arrayBuffer()}).promise;let text='';const images=[],np=Math.min(doc.numPages,30);
+    for(let i=1;i<=np;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();let last=null,line='';tc.items.forEach(it=>{const y=it.transform?Math.round(it.transform[5]):0;if(last!==null&&Math.abs(y-last)>2){text+=line.trim()+'\n';line=''}line+=it.str+' ';last=y});text+=line.trim()+'\n\n';
+      if(i<=3){const v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2.5,1600/Math.max(v0.width,v0.height))}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;images.push(c.toDataURL('image/jpeg',0.85))}}
+    text=text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    /* plenty of words per page: a document, sent as text. Few words: a drawing or a scan, sent as pictures of its first pages */
+    const wordy=text.replace(/\s/g,'').length>np*250;return{name:n,kind:wordy?'doc':'drawing',text:text.slice(0,200000),images:wordy?[]:images,pages:doc.numPages}}
+  if(ext==='docx')return{name:n,kind:'doc',text:await aiDocx(await file.arrayBuffer()),images:[]};
+  if(['txt','md','csv','json'].includes(ext)||/^text\//.test(file.type)){const tx=(await file.text()).slice(0,200000);if(!tx.trim())throw new Error(n+' is empty');{const h=tx.slice(0,4000);let bad=0;for(let i=0;i<h.length;i++){const c=h.charCodeAt(i);if(c===0xFFFD||(c<32&&c!==9&&c!==10&&c!==13))bad++}if(bad>h.length*0.02)throw new Error(n+' is not a text file, so it cannot be read')}return{name:n,kind:'doc',text:tx,images:[]}}
+  throw new Error(`${n}: not a type I can read. Attach a PDF, a Word .docx, a text file or an image.`)}
+async function aiAttach(files){for(const f of [...files]){/* the Excel requirements form is read by StoreyBook itself and goes to the Programme, not to the model */if(/\.xlsx$/i.test(f.name||'')){await progImportFile(f);continue}if(AI.files.length>=6){toast('Six files at most');break}try{aiState('Reading '+(f.name||'file')+'…');AI.files.push(await aiReadFile(f))}catch(e){toast(e.message||String(e))}}aiState('');aiFilesUI()}
+function aiFilesUI(){const el=$('#ai-files');if(!el)return;const docs=AI.files.some(f=>f.kind==='doc'&&f.text),pics=AI.files.some(f=>(f.images||[]).length),c=aiCfg();
+  el.innerHTML=AI.files.map((f,i)=>`<span class="ai-chip" title="${f.kind==='doc'?`Document: ${f.text.length.toLocaleString()} characters of text`:`Drawing: sent as ${(f.images||[]).length} picture${(f.images||[]).length===1?'':'s'}`}"><i>${f.kind==='doc'?'DOC':'IMG'}</i>${esc(f.name)}<button type="button" data-ai-rm="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join('');
+  $('#ai-briefrow').hidden=!docs;const w=$('#ai-fwarn');w.hidden=!AI.files.length||(!aiIsC(c)&&!aiIsP(c)&&!(pics&&0));
+  if(AI.files.length)w.textContent=aiIsP(c)?(pics?'Copy and paste: the document text goes into the prompt. Attach the drawing in your AI chat yourself. Only use an AI you may share these files with.':'The document text goes into the prompt you paste. Only use an AI you may share it with.'):aiIsC(c)?'These files will be sent to Anthropic over the internet. For work documents, use the Ollama tab.':''}
+function aiAttachText(limit){const docs=AI.files.filter(f=>f.text);if(!docs.length)return'';let room=limit;return'\n\n'+docs.map(f=>{const t=f.text.slice(0,Math.max(0,room));room-=t.length;return`Attached ${f.kind==='doc'?'document':'text found on the drawing'} "${f.name}"${t.length<f.text.length?' (cut short: too long to send whole)':''}:\n"""\n${t}\n"""`}).join('\n\n')}
+function aiAttachImgs(){return AI.files.flatMap(f=>f.images||[]).slice(0,AI_MAXIMG).map(d=>d.split(',')[1])}
+const AI_DRAW_NOTE='\n\nA floor plan drawing is attached as a picture. Recreate it in StoreyBook: every room with the name written on it, the doors and the windows, to the dimensions written on the drawing. If it shows no dimensions or scale, take a standard single door as 900 mm wide and size everything from that. Then do what the request says (for a building, add the floors asked for).';
+const aiTextLimit=()=>aiIsC()?120000:aiIsP()?60000:Math.max(6000,(aiCfg().ctx-7000)*3);
+/* ---- the brief: requirements read from a document, reviewed by the user, built from, and checked against ---- */
+const BRIEF_SCHEMA={type:'object',properties:{reply:{type:'string'},brief:{type:'object'}},required:['reply','brief']};
+function aiBriefSystem(){return`You read a client's requirements for a building or a floor and turn them into a brief for StoreyBook, a floor plan and building planner.
+Reply with one JSON object and no other text:
+{"reply":"two sentences: what the document asks for, and anything unclear or missing","brief":{"title":"short name","floors":storeys above ground or null,"rooms":[{"name":"room or space type","qty":how many,"area":area of each in m² or null,"seats":people or desks in each or null,"zone":"white|green|red|black" or null,"floor":"L1" or null,"notes":"adjacency, rank, special needs"}],"notes":"site, structure, cost and other requirements that are not rooms"}}
+Rules: one row for each kind of room. Use only what the document says: put null where it is silent and never invent a figure. An open-plan office is one room whose seats is its headcount. Include corridors, toilets, cores and plant rooms only if the document asks for them.`}
+function aiBriefNorm(b,src){const n=v=>v==null||v===''||!isFinite(+v)||+v<=0?null:+v;return{title:String(b.title||'Brief').slice(0,80),floors:n(b.floors),notes:String(b.notes||'').slice(0,2000),src:src||b.src||[],at:new Date().toISOString(),
+  rooms:(Array.isArray(b.rooms)?b.rooms:[]).slice(0,80).map(r=>({name:String(r&&r.name||'Room').slice(0,60),qty:Math.max(1,Math.round(n(r&&r.qty)||1)),area:n(r&&r.area),seats:n(r&&r.seats)?Math.round(+r.seats):null,zone:r&&ZONE_BY[String(r.zone||'').toLowerCase()]?String(r.zone).toLowerCase():null,floor:r&&r.floor?String(r.floor).toUpperCase().slice(0,6):null,notes:String(r&&r.notes||'').slice(0,200)}))}}
+function aiSetBrief(b,src){checkpoint();S.brief=aiBriefNorm(b,Array.isArray(src)?src:null);if(!Array.isArray(S.brief.src))S.brief.src=[];AI.briefOpen=true;markDirty();aiBriefUI()}
+/* how the plan measures up to the brief, over every floor */
+function briefCheck(){const b=S.brief;if(!b)return{n:0,met:0,rows:[],fails:[]};syncFloorOut(S);ensureBld(S);const nm=levelNames(S.bld),all=[];
+  S.bld.levels.forEach(l=>{const objs=floorObjsOf(S,l.id)||[],rooms=objs.filter(o=>o.t==='room'),seated=objs.filter(o=>o.t==='item'&&+o.seats>0);rooms.forEach(r=>all.push({name:r.name||'',area:Math.abs(polyArea(r.pts))/1e6,zone:r.zone||null,floor:nm[l.id],seats:seated.filter(i=>pointInPoly(i.x,i.y,r.pts)).reduce((a,i)=>a+(+i.seats||0),0)}))});
+  const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const rows=b.rooms.map(r=>{const key=norm(r.name).replace(/s$/,''),bareOf=x=>norm(x.name).replace(/\s*\d+$/,'').replace(/s$/,''),loose=all.filter(x=>{const nx=norm(x.name),bare=nx.replace(/\s*\d+$/,'');return(nx.includes(key)||(bare.length>2&&key.includes(bare)))&&(!r.floor||x.floor===r.floor)}),same=loose.filter(x=>norm(x.name)===key),exact=same.length?same:loose.filter(x=>bareOf(x)===key),/* "Manager office 3" belongs to "Manager office", not to "Senior manager office" */m=exact.length?exact:loose,qty=r.qty||1,pr=[];
+    if(m.length<qty)pr.push(`${m.length} of ${qty} drawn`);
+    if(r.area&&m.length){const small=m.filter(x=>x.area<r.area*0.9),big=m.filter(x=>x.area>r.area*1.25);if(small.length)pr.push(`${small.length} smaller than ${r.area} m² (smallest ${Math.min(...small.map(x=>x.area)).toFixed(1)} m²)`);if(big.length)pr.push(`${big.length} more than 25% over ${r.area} m² (largest ${Math.max(...big.map(x=>x.area)).toFixed(1)} m²)`)}
+    if(r.seats&&m.length){const short=m.filter(x=>x.seats<r.seats);if(short.length)pr.push(`${short.length} with fewer than ${r.seats} seats (fewest ${Math.min(...short.map(x=>x.seats))})`)}
+    if(r.zone&&m.length){const wz=m.filter(x=>x.zone!==r.zone).length;if(wz)pr.push(`${wz} not marked ${r.zone} zone`)}
+    return{ok:!pr.length,text:pr.length?pr.join('; '):'Met',found:m.length}});
+  const fl=S.bld.levels.filter(l=>l.kind!=='B').length,flBad=b.floors&&fl!==b.floors;
+  const fails=rows.map((x,i)=>x.ok?null:`Brief: "${b.rooms[i].name}" (${b.rooms[i].qty} wanted${b.rooms[i].area?`, ${b.rooms[i].area} m² each`:''}${b.rooms[i].seats?`, ${b.rooms[i].seats} seats each`:''}): ${x.text}.`).filter(Boolean);if(flBad)fails.push(`Brief: ${b.floors} floors above ground wanted; the plan has ${fl}.`);
+  return{n:rows.length+(b.floors?1:0),met:rows.filter(x=>x.ok).length+(b.floors&&!flBad?1:0),rows,fails,floors:fl,flBad:!!flBad}}
+function aiBriefUI(){const el=$('#ai-brief');if(!el)return;const b=S.brief;el.hidden=!b;if(!b)return;const chk=briefCheck(),all=chk.met===chk.n,open=!!AI.briefOpen;/* folded to one line by default so the chat keeps its room; Show opens the table */
+  el.innerHTML=`<div class="ai-bh"><b>Brief</b><span class="muted">${esc(b.title||'')}${b.src&&b.src.length?' · from '+esc(b.src.join(', ')):''}</span><span style="flex:1"></span><span class="ai-bm ${all?'ok':'no'}">${chk.met} of ${chk.n} met</span><button type="button" class="btn sm ghost" data-ai="btog" aria-expanded="${open}">${open?'Hide':'Show'}</button></div>
+  ${!open?`<div class="row ai-bf"><span style="flex:1"></span><button type="button" class="btn sm primary" data-ai="bbuild">Build from brief</button></div>`:`<div class="ai-bt"><table><thead><tr><th>Room</th><th>Qty</th><th>m² each</th><th>Seats</th><th>Zone</th><th></th><th></th></tr></thead><tbody>${b.rooms.map((r,i)=>`<tr><td><input type="text" data-bf="name" data-bi="${i}" value="${esc(r.name)}" aria-label="Room name"></td><td><input type="number" min="1" data-bf="qty" data-bi="${i}" value="${r.qty}" aria-label="Quantity"></td><td><input type="number" min="0" data-bf="area" data-bi="${i}" value="${r.area??''}" aria-label="Area each"></td><td><input type="number" min="0" data-bf="seats" data-bi="${i}" value="${r.seats??''}" aria-label="Seats each"></td><td><select data-bf="zone" data-bi="${i}" aria-label="Zone"><option value="">–</option>${ZONES.map(z=>`<option value="${z[0]}"${r.zone===z[0]?' selected':''}>${z[1]}</option>`).join('')}</select></td><td class="ai-bs ${chk.rows[i].ok?'ok':'no'}" title="${esc(chk.rows[i].text)}">${chk.rows[i].ok?'✓':'✗'}</td><td><button type="button" class="btn sm ghost" data-bdel="${i}" aria-label="Remove ${esc(r.name)}">✕</button></td></tr>${chk.rows[i].ok?'':`<tr class="ai-bw"><td colspan="7">${esc(chk.rows[i].text)}</td></tr>`}`).join('')}</tbody></table></div>
+  ${b.notes?`<p class="muted ai-bn">${esc(b.notes)}</p>`:''}
+  <div class="row ai-bf"><label class="muted">Floors <input type="number" min="1" data-bf="floors" value="${b.floors??''}" style="width:56px" aria-label="Floors above ground"></label>${chk.flBad?`<span class="ai-bs no">plan has ${chk.floors}</span>`:''}<button type="button" class="btn sm" data-ai="badd">Add row</button><span style="flex:1"></span><button type="button" class="btn sm ghost" data-ai="bclear">Clear</button><button type="button" class="btn sm primary" data-ai="bbuild">Build from brief</button></div>`}`}
+$('#ai-brief')&&$('#ai-brief').addEventListener('change',e=>{const t=e.target,f=t.dataset.bf,b=S.brief;if(!f||!b)return;checkpoint();const n=v=>v===''||!(+v>0)?null:+v;
+  if(f==='floors')b.floors=n(t.value);else{const r=b.rooms[+t.dataset.bi];if(!r)return;if(f==='name')r.name=t.value.trim().slice(0,60)||'Room';else if(f==='qty')r.qty=Math.max(1,Math.round(+t.value||1));else if(f==='zone')r.zone=t.value||null;else r[f]=n(t.value)}markDirty();aiBriefUI()});
+$('#ai-brief')&&$('#ai-brief').addEventListener('click',e=>{const d=e.target.closest('[data-bdel]');if(d&&S.brief){checkpoint();S.brief.rooms.splice(+d.dataset.bdel,1);markDirty();aiBriefUI()}});
+function aiBriefBuild(){if(S.prog&&progCalc(S.prog).rows)return progBuild();const b=S.brief;if(!b||!b.rooms.length){toast('The brief has no rooms yet');return}AI.briefOn=true;
+  aiSend(`Build what this brief asks for${b.floors?`, on ${b.floors} floors`:''}. Name every room exactly as the brief names it, adding a number when there are several (for example "Meeting room 1", "Meeting room 2"). Give each room at least its area, the seats asked for (desks or chairs placed inside it) and its security zone. Rooms share walls on shared edges; add a corridor where rooms need one, doors, and windows on the outside walls.\nBrief:\n${JSON.stringify({floors:b.floors,rooms:b.rooms,notes:b.notes})}`,'Build from brief'+(b.title?': '+b.title:''))}
+async function aiBriefExtract(q){const att=aiAttachText(aiTextLimit()),imgs=aiAttachImgs(),names=AI.files.map(f=>f.name);aiAddMsg('me',(q?q+'\n':'')+'Read the requirements: '+names.join(', '));
+  if(aiIsP()){const t=aiBriefSystem()+`\n\n${q?'Instruction: '+q:'Read the attached requirements and return the brief.'}${att}\n\nAnswer with the JSON object only, in one code block.`;AI.pasteSrc=names;$('.ai-set').open=false;$('#ai-pp').value=t;$('#ai-pr').value='';$('#ai-perr').textContent='';const ok=await aiCopy(t);$('#ai-pstat').textContent=ok?'Requirements prompt copied. Paste it into your AI, then paste its answer below.':'Copy was blocked here. Select the prompt below and copy it yourself.';return}
+  AI.busy=true;AI.tab=curTab;aiState('Reading the requirements…');const t0=performance.now();
+  try{const u={role:'user',content:(q?'Instruction: '+q:'Read the attached requirements and return the brief.')+att};if(imgs.length)u.images=imgs;const out=await aiChat([{role:'system',content:aiBriefSystem()},u],n=>aiState(`Reading the requirements… ${n} tokens · ${((performance.now()-t0)/1000).toFixed(0)} s`),BRIEF_SCHEMA);
+    const j=aiParse(out);if(!j.brief||!Array.isArray(j.brief.rooms)||!j.brief.rooms.length)throw new Error('The model found no rooms in the document. Check it is a requirements document, or type the rooms into the brief yourself.');
+    aiSetBrief(j.brief,names);AI.files=[];aiFilesUI();aiAddMsg('ai',(j.reply||'Brief read.')+`\n\n${S.brief.rooms.length} room types found. Check the brief table, correct anything that is wrong, then press Build from brief.`);aiState(`Done in ${((performance.now()-t0)/1000).toFixed(0)} s`)}
+  catch(e){aiAddMsg('ai',e.name==='AbortError'?'Stopped.':aiErrText(e));aiState('')}finally{AI.busy=false;AI.ctrl=null;AI.tab=null;AI.wait=null;$('#ai-send').hidden=false;$('#ai-stop').hidden=true}}
+/* problems for the loop: the plan's own checks, plus the brief when building from one */
+function aiAllIssues(pre){const a=aiIssues(pre.base);if(AI.briefOn&&S.brief)a.push(...briefCheck().fails.slice(0,14));return a}
+$('#ai-file')&&$('#ai-file').addEventListener('change',e=>{aiAttach(e.target.files);e.target.value=''});
+{const pn=$('#ai-panel');if(pn){const dragOK=e=>{const ty=[...e.dataTransfer.types];return ty.includes('Files')||ty.includes('text/uri-list')||ty.includes('text/html')};['dragenter','dragover'].forEach(t=>pn.addEventListener(t,e=>{if(dragOK(e)){e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy';$('.ai-panel').classList.add('dropping');/* the plan's own drop screen steps aside while the pointer is over the panel */dragDepth=0;$('#drop').hidden=true}}));pn.addEventListener('dragleave',e=>{if(!pn.contains(e.relatedTarget))$('.ai-panel').classList.remove('dropping')});
+  pn.addEventListener('drop',async e=>{if(!dragOK(e))return;e.preventDefault();e.stopPropagation();$('.ai-panel').classList.remove('dropping');dragDepth=0;$('#drop').hidden=true;
+    if(e.dataTransfer.files.length){aiAttach(e.dataTransfer.files);return}
+    /* a picture dragged straight from a web page or another app arrives as a link, not a file: fetch it if the browser lets us */
+    const html=e.dataTransfer.getData('text/html')||'',m=html.match(/<img[^>]+src=["']([^"']+)["']/i),url=(m&&m[1])||(e.dataTransfer.getData('text/uri-list')||'').split('\n').find(u=>u&&!u.startsWith('#'))||'';
+    if(!url){toast('Nothing to attach in that drop. Drag a file from a folder.');return}
+    try{aiState('Fetching the picture…');const r=await fetch(url);if(!r.ok)throw 0;const bl=await r.blob();if(!/^image\/|pdf/.test(bl.type))throw 0;await aiAttach([new File([bl],(url.split('/').pop()||'picture').split('?')[0].slice(0,60)||'picture',{type:bl.type})])}
+    catch(x){aiState('');toast('That picture could not be read from where it was dragged. Save it to a folder first, then drag the file in or use Attach.')}});
+  pn.addEventListener('click',e=>{const r=e.target.closest('[data-ai-rm]');if(r){AI.files.splice(+r.dataset.aiRm,1);aiFilesUI()}});
+  $('#ai-in').addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])];if(fs.length){e.preventDefault();aiAttach(fs)}})}}
+
+/* ---- tracing a drawing: the model only says where things are on the picture (boxes, as thousandths of its width and height, which vision models do well);
+   StoreyBook does the geometry: scales to the building's real width, lines shared walls up, puts doors on the nearest wall, and lays the picture under the plan to check against ---- */
+const TRACE_SCHEMA={type:'object',properties:{reply:{type:'string'},outline:{type:'array',items:{type:'number'}},width_m:{type:['number','null']},rooms:{type:'array',items:{type:'object'}},doors:{type:'array',items:{type:'array',items:{type:'number'}}}},required:['reply','outline','rooms']};
+function aiTraceSystem(){return`You locate the rooms on a floor plan picture. You do not design anything: you report where things are.
+Reply with one JSON object and no other text:
+{"reply":"one sentence on what the drawing shows","outline":[x0,y0,x1,y1],"width_m":overall building width in metres if the drawing shows a dimension or scale, otherwise null,"rooms":[{"name":"as written on the drawing","box":[x0,y0,x1,y1]}],"doors":[[x,y],...]}
+All coordinates are whole numbers from 0 to 1000: x is the fraction of the picture's width from its left edge, y the fraction of its height from its top edge.
+outline is the box round the whole building, wall to wall.
+rooms: one box for each space enclosed by walls, tight to the inside of its walls. Use the name written in it; if none, name it by what it is (Stairs, Lift, Toilet, Store, Corridor).
+A space that is not a rectangle (an L-shaped open area, a corridor that turns) is given as two or three boxes with the same name that touch.
+Boxes of different rooms must not overlap. Rooms that share a wall have boxes that meet on that wall. Together the boxes should fill the outline.
+doors: the centre of each door opening.
+Look at where each room really is on the picture. Do not arrange rooms in a tidy grid unless the drawing is one.`}
+function aiTraceBuild(j,img,widthMM){const iw=img.w,ih=img.h,px=v=>Math.max(0,Math.min(1000,+v||0));const o=Array.isArray(j.outline)&&j.outline.length>=4?j.outline.map(px):[0,0,1000,1000];
+  const ow=Math.max(1,(o[2]-o[0])/1000*iw),k=widthMM/ow,X=v=>((px(v)-o[0])/1000*iw)*k,Y=v=>((px(v)-o[1])/1000*ih)*k;
+  let boxes=(Array.isArray(j.rooms)?j.rooms:[]).map(r=>{const b=Array.isArray(r&&r.box)?r.box:null;if(!b||b.length<4)return null;const x0=Math.min(X(b[0]),X(b[2])),x1=Math.max(X(b[0]),X(b[2])),y0=Math.min(Y(b[1]),Y(b[3])),y1=Math.max(Y(b[1]),Y(b[3]));return x1-x0>400&&y1-y0>400?{name:String(r.name||'Room').slice(0,60),x0,y0,x1,y1}:null}).filter(Boolean).slice(0,80);
+  /* line the walls up: edges that are nearly on the same line become one line, so neighbours share a wall exactly */
+  const snap=keys=>{const vals=[];boxes.forEach(b=>keys.forEach(kk=>vals.push(b[kk])));vals.sort((a,b)=>a-b);const groups=[];vals.forEach(v=>{const g=groups[groups.length-1];if(g&&v-g[g.length-1]<=Math.max(350,widthMM*0.012))g.push(v);else groups.push([v])});const map=new Map();groups.forEach(g=>{const m=Math.round(g.reduce((a,b)=>a+b,0)/g.length/50)*50;g.forEach(v=>map.set(v,m))});boxes.forEach(b=>keys.forEach(kk=>b[kk]=map.get(b[kk])))};
+  snap(['x0','x1']);snap(['y0','y1']);boxes=boxes.filter(b=>b.x1-b.x0>=400&&b.y1-b.y0>=400);
+  /* a box that sits mostly inside a bigger one is a named corner of that room (a kitchen in a cafe, a reception in an open area), not a room with walls: it becomes a text label */
+  const labels=[],ar=b=>(b.x1-b.x0)*(b.y1-b.y0);boxes.slice().sort((a,b)=>ar(a)-ar(b)).forEach(sm=>{const host=boxes.find(bg=>bg!==sm&&bg.name!==sm.name&&ar(bg)>ar(sm)&&!labels.includes(bg)&&Math.max(0,Math.min(sm.x1,bg.x1)-Math.max(sm.x0,bg.x0))*Math.max(0,Math.min(sm.y1,bg.y1)-Math.max(sm.y0,bg.y0))>ar(sm)*0.6);if(host)labels.push(sm)});boxes=boxes.filter(b=>!labels.includes(b));
+  const cmds=boxes.map(b=>({do:'room',name:b.name,x:b.x0,y:b.y0,w:b.x1-b.x0,h:b.y1-b.y0})).concat(labels.map(b=>({do:'text',x:Math.round((b.x0+b.x1)/2),y:Math.round((b.y0+b.y1)/2),text:b.name,size:300})));const doorAt=[];
+  /* doors go onto the nearest room edge, turned to lie along it */
+  (Array.isArray(j.doors)?j.doors:[]).slice(0,80).forEach(d=>{if(!Array.isArray(d)||d.length<2)return;const x=X(d[0]),y=Y(d[1]);let best=null;boxes.forEach(b=>{[[b.x0,b.y0,b.x1,b.y0,0],[b.x0,b.y1,b.x1,b.y1,0],[b.x0,b.y0,b.x0,b.y1,90],[b.x1,b.y0,b.x1,b.y1,90]].forEach(e=>{const dd=segDist(x,y,[e[0],e[1]],[e[2],e[3]]);if(!best||dd<best.d)best={d:dd,e}})});
+    if(!best||best.d>1500)return;const e=best.e,hz=e[4]===0,cx=hz?Math.max(e[0]+600,Math.min(e[2]-600,x)):e[0],cy=hz?e[1]:Math.max(e[1]+600,Math.min(e[3]-600,y));if(hz?e[2]-e[0]<1300:e[3]-e[1]<1300)return;const dx=Math.round(cx/50)*50,dy=Math.round(cy/50)*50;if(doorAt.some(p=>Math.hypot(p[0]-dx,p[1]-dy)<1200))return;doorAt.push([dx,dy]);cmds.push({do:'door',x:dx,y:dy,rotation:e[4]})});
+  return{cmds,boxes,labels,k,origin:[o[0]/1000*iw*k,o[1]/1000*ih*k]}}
+function aiWidthFrom(q){const t=String(q||'').toLowerCase();let m=t.match(/(\d+(?:\.\d+)?)\s*(m|metres|meters)\s*(?:wide|in width|width|across|long)/)||t.match(/(?:width|wide)\D{0,12}(\d+(?:\.\d+)?)\s*(m|metres|meters)\b/)||t.match(/(\d+(?:\.\d+)?)\s*(?:m|metres|meters)?\s*(?:by|x|×)\s*\d+(?:\.\d+)?\s*(m|metres|meters)\b/);if(m)return +m[1]*1000;m=t.match(/(\d{4,6})\s*mm\s*(?:wide|width|across|long)/);return m?+m[1]:null}
+async function aiTrace(q,imgs,fnames,src){const ta=$('#ai-in');ta.value='';aiAddMsg('me',q+'\n📎 '+fnames.join(', '));AI.busy=true;AI.tab=curTab;aiState('Looking at the drawing…');const t0=performance.now(),secs=()=>((performance.now()-t0)/1000).toFixed(0);let pre=null;
+  try{const dim=await new Promise((r,jn)=>{const im=new Image();im.onload=()=>r({w:im.width,h:im.height});im.onerror=()=>jn(new Error('could not read the drawing'));im.src=src});
+    const out=await aiChat([{role:'system',content:aiTraceSystem()},{role:'user',content:'Locate the rooms and doors on this floor plan.'+(q?`\nThe user says: ${q}`:''),images:[imgs[0]]}],n=>aiState(`Locating rooms on the drawing… ${n} tokens · ${secs()} s`),TRACE_SCHEMA);
+    const j=aiParse(out);if(!Array.isArray(j.rooms)||j.rooms.length<1)throw new Error('The model did not find any rooms on the drawing. It may not be able to read pictures: check the model has vision, or use the Claude tab.');
+    const said=aiWidthFrom(q),read=+j.width_m>3&&+j.width_m<500?+j.width_m*1000:null,W=said||read||30000,T=aiTraceBuild(j,dim,W);if(!T.cmds.length)throw new Error('The room boxes the model returned could not be used. Try again, or use a clearer picture.');
+    pre=aiPre();/* a plan that already has things on this floor keeps them: the traced building goes to their right */let offX=0;{const pts=[];S.objs.forEach(o=>{if(o.pts)pts.push(...o.pts);else if(o.x!=null)pts.push([o.x,o.y])});if(pts.length)offX=Math.ceil((bboxPts(pts).x1+5000)/1000)*1000}T.cmds.forEach(c=>{c.x+=offX});
+    const id=uid();underCache[id]=src;S.underlay={uid:id,src,w:dim.w,h:dim.h,name:fnames[0],page:0,sc:0,mpp:T.k,x:offX-T.origin[0],y:-T.origin[1],op:0.45,visible:true,calibrated:true};syncUnder();
+    const bx=T.boxes.reduce((a,b)=>[Math.min(a[0],b.x0),Math.min(a[1],b.y0),Math.max(a[2],b.x1),Math.max(a[3],b.y1)],[1e12,1e12,-1e12,-1e12]);let res=aiRun(T.cmds.concat([{do:'windows',within:[bx[0]+offX-100,bx[1]-100,bx[2]+offX+100,bx[3]+100]}]));const log=res.log.slice(),err=res.err.slice();let reply=`${j.reply||'Traced the drawing.'}\n\nTraced ${T.boxes.length} rooms${T.labels.length?` and ${T.labels.length} named area${T.labels.length>1?'s':''} inside them`:''} at ${(W/1000).toFixed(1)} m overall width${said?' (your figure)':read?' (read off the drawing)':' (assumed: tell me the real width, e.g. "the building is 42 m wide", and trace again)'}. The drawing is laid under the plan so you can check the walls against it; hide it in Details › Underlay.${offX?' This floor already had a plan on it, so the traced floor is placed to its right.':''}`;
+    /* second pass, words only: furnish the traced rooms and do the rest of the request, with the usual checks */
+    let issues=aiAllIssues(pre),rounds=0;
+    if(aiCfg().loop!==false){aiState(`Rooms traced. Furnishing… ${secs()} s`);const msgs=[{role:'system',content:aiSystem()},{role:'user',content:`Current plan:\n${JSON.stringify(aiPlanSummary())}\n\nThe rooms and doors above were traced from the user's drawing: do not move, resize, rename or delete them, and do not add rooms. Now furnish each room to suit its name (desks, meeting table and chairs, sofas, pantry counter, stairs and lift in the core), keeping furniture inside its room and clear of doors. Then carry out the rest of the user's request (for example more floors, cost), ignoring the part about recreating the drawing, which is done.\nRequest: ${q}`}];
+      let j2=null;for(let tryN=0;tryN<2&&!j2;tryN++){try{j2=aiParse(await aiChat(msgs,n=>aiState(`Furnishing${tryN?' (second try)':''}… ${n} tokens · ${secs()} s`)))}catch(e){if(e.name==='AbortError')throw e;if(tryN)err.push('Furnishing stopped: '+aiErrText(e))}}
+      while(j2){res=aiRun(j2.commands);log.push(...res.log);err.length=0;err.push(...res.err);issues=aiAllIssues(pre);if(!issues.length||rounds>=AI_ROUNDS)break;rounds++;aiState(`Check ${rounds} of ${AI_ROUNDS}: ${issues.length} problem${issues.length>1?'s':''} found, asking for fixes… ${secs()} s`);msgs.push({role:'assistant',content:JSON.stringify(j2)},{role:'user',content:aiFixMsg(issues,res.err,res.info)});
+        try{j2=aiParse(await aiChat(msgs,n=>aiState(`Check ${rounds} of ${AI_ROUNDS}: fixing… ${n} tokens · ${secs()} s`)));if(!j2.commands.length)break}catch(e){if(e.name==='AbortError')break;err.push('Fix round stopped: '+aiErrText(e));break}}}
+    AI.files=[];aiFilesUI();/* stopped while another plan was open: the preview still shows on its own plan */await aiHome();aiShow(pre,reply,log,err,q,issues,rounds);pre=null;try{renderUnderPanel()}catch(e){}fitBox({x0:bx[0]+offX-1500,y0:bx[1]-1500,x1:bx[2]+offX+1500,y1:bx[3]+1500});aiState(`Done in ${secs()} s`)}
+  catch(e){if(pre)aiRestore(pre);aiAddMsg('ai',e.name==='AbortError'?'Stopped.':aiErrText(e));aiState('')}
+  finally{AI.busy=false;AI.ctrl=null;AI.tab=null;AI.wait=null;$('#ai-send').hidden=false;$('#ai-stop').hidden=true}}
+
+/* ================= command search (press S): type to find any tool, menu item, view, Details tab or library item, then Enter or click to use it ================= */
+let cmdkItems=[],cmdkHits=[],cmdkAt=0;
+function cmdkBuild(){const out=[],seen=new Set();const lab=e=>(e.getAttribute('aria-label')||e.title||e.textContent||'').replace(/\s*\([^)]*\)\s*$/,'').replace(/\s+/g,' ').trim();
+  /* the key beside a command is the one that works in the key set in use (audit X2: the list showed StoreyBook keys to people on SketchUp keys) */
+  const su=suOn(),toolKey=su?{select:'Space',poly:'L',room:'R','su-move':'M','su-rotate':'Q','su-erase':'E','su-tape':'T',paint:'B',pan:'H','su-offset':'F','su-scale':'S','su-circle':'C','su-arc':'A','su-push':'P',spline:'U'}:{select:'V',pan:'H',room:'D',poly:'W',spline:'U',measure:'M',text:'T',paint:'P',shape:'G'},
+    keyOf=Object.assign({'undo':'Ctrl+Z','redo':'Ctrl+Y','delete selection':'Delete','details panel':'I','2d view':'2','3d view':'3','building view':'1','keyboard shortcuts':'?'},su?{'library panel':'K','fit plan to screen':'Shift+Z','make component':'G'}:{'library panel':'L','fit plan to screen':'F','ceiling plan':'C'});
+  /* alias: other words people look for (SketchUp's names, the app's own older names), separated by | ; they find the row but are not shown (audit X8) */
+  const add=(name,group,run,key,alias)=>{const id=group+'|'+name.toLowerCase();if(!name||seen.has(id))return;seen.add(id);const al=alias?alias.toLowerCase().split('|'):[];out.push({name,group,run,al,key:key||keyOf[name.toLowerCase()]||'',q:(name+' '+group+' '+al.join(' ')).toLowerCase()})};
+  const ALIAS={select:'pointer|arrow|pick',pan:'hand|scroll the plan',room:'rectangle|space|box',poly:'line|wall|partition|pencil',spline:'curved wall|curve|bezier',road:'street|drive',fence:'boundary|site',shape:'custom shape|block|table',measure:'dimension|distance|length',text:'label|note|annotation|text label',paint:'paint bucket|colour|color|fill',section:'section cut|cut|slice|section plane',pin:'comment|review|markup|note',
+    'su-move':'move (sketchup)|drag|copy','su-rotate':'rotate (sketchup)|turn|protractor|angle','su-erase':'eraser (sketchup)|delete|erase|remove|rubber','su-push':'push/pull (sketchup)|push pull|extrude|height'};
+  /* tool rows carry the name on the button (Walls), not the whole tooltip */
+  $$('.dock .btn[data-tool]').forEach(b=>add(b.textContent.trim(),'Tool',()=>b.click(),toolKey[b.dataset.tool]||'',ALIAS[b.dataset.tool]));
+  [['v2d','2D view'],['v3d','3D view'],['vbld','Building view'],['b-walk','Walkthrough']].forEach(([id,n])=>{const b=$('#'+id);if(b)add(n,'View',()=>b.click())});
+  [['b-undo','Undo'],['b-redo','Redo'],['b-lock','Lock or unlock rooms','padlock|freeze'],['b-set','Settings','preferences|options'],['b-ai','AI assistant'],['b-floor','Floors','storeys|levels'],['t-lib','Library panel','components|furniture'],['t-insp','Details panel','entity info|inspector|properties'],['t-layers','Layers','tags|visibility|hide|show'],['t-rcp','Ceiling plan','rcp|reflected ceiling|lights']].forEach(([id,n,al])=>{const b=$('#'+id);if(b)add(n,'Command',()=>b.click(),'',al)});
+  add('Delete selection','Command',()=>deleteAction(),'','erase|remove|bin');add(roofMode?'Roof: back to the floor plan':'Roof: go to the roof plan','View',()=>{if(is3D)set3D(false);if(roofMode)switchFloor(S.bld.active);else enterRoof();render();renderFloorUI()},'','roof plant|pv|solar');
+  $$('#pop-more .mi[id],#pop-save .mi[id]').forEach(b=>add(lab(b),'Menu',()=>b.click()));
+  $$('#d-insp .tabs [data-tab]').forEach(b=>add('Details: '+lab(b),'Panel',()=>{openInsp();showTab(b.dataset.tab,true)},'',b.dataset.tab==='sel'?'entity info|inspector|properties':b.dataset.tab==='notes'?'notes|comments|pins':''));
+  add('Fit plan to screen','View',()=>{if(is3D)frame3D('persp');else fit()});add('Tutorial: learn every tool by designing a small office','Help',()=>tutOpen());add('Keyboard shortcuts','Help',()=>{$('#m-keys')&&$('#m-keys').click()});
+  add(isDark()?'Dark mode: off (light)':'Dark mode: on','View',()=>{P.theme=isDark()?'light':'dark';savePrefs();const t=$('#s-theme');if(t)t.value=P.theme;applyTheme();render();try{if(is3D&&T3)build3D()}catch(e){}toast(P.theme==='dark'?'Dark mode':'Light mode')});add('Recent messages','Help',()=>toastLog());add('Design axes: turn the whole plan','Command',()=>axesOpen(),'','axes tool|axes|rotate the plan');add('Keys and tools: SketchUp or StoreyBook','Help',()=>suSheetOpen(false),'','sketchup: keys and tools sheet|cheat sheet|key bindings');add(suOn()?'SketchUp keys: turn off (StoreyBook keys)':'SketchUp keys: turn on','Command',()=>{P.suKeys=!suOn();P.suWelcome=1;savePrefs();suTips();updateHint();toast(P.suKeys?'SketchUp keys on':'StoreyBook keys')});add('Style: shaded','View',()=>suStyle('shaded'));add('Style: hidden line','View',()=>suStyle('hidden'));add('Style: sketchy edges','View',()=>suStyle('sketchy'));add('Section fill on / off','View',()=>{SU.secfill=SU.secfill===false;if(is3D)build3D();toast(SU.secfill===false?'Section fill off':'Section fill on')});add('Materials (paint bucket)','Panel',()=>suMatsOpen());add('Outliner (components, groups, rooms)','Panel',()=>suOutlinerOpen());add('Make component','Command',()=>suCompMake());add('Purge unused components','Command',()=>suCompPurge());add('Arc: a curved wall','Tool',()=>setTool('su-arc'),toolKey['su-arc'],'arc (sketchup): curved wall|bow');add('Colour by library group on / off','View',()=>suTagColours(),'','colour by tag|color by tag');add('Circle: a round room','Tool',()=>setTool('su-circle'),toolKey['su-circle'],'circle (sketchup): round room');add('Polygon: a many-sided room','Tool',()=>setTool('su-polygon'),'','polygon (sketchup): many-sided room|hexagon');add('Rotated rectangle: a room at any angle','Tool',()=>setTool('su-rrect'),'','rotated rectangle (sketchup)');add('Add scene (saved view)','View',()=>suSceneAdd());(S.scenes||[]).forEach((sc,i)=>add('Scene: '+sc.name,'View',()=>suSceneGo(i)));add('Scale','Tool',()=>setTool('su-scale'),toolKey['su-scale'],'scale (sketchup)|resize|stretch');add('Tape measure: guide lines','Tool',()=>setTool('su-tape'),toolKey['su-tape'],'tape measure guides (sketchup)|guides');add('Delete guides','Command',()=>suGuidesClear());['top','front','back','right','left','iso'].forEach(k=>add('View: '+k[0].toUpperCase()+k.slice(1),'View',()=>suView(k)));add('Parallel projection / perspective','View',()=>suParallel());add('X-ray on / off','View',()=>suXray());add('Offset','Tool',()=>setTool('su-offset'),toolKey['su-offset'],'offset (sketchup)|parallel|inset');add('Zoom window','View',()=>setTool('su-zwin'));add('Previous view (F8)','View',()=>suPrevView());add('Zoom selection','View',()=>suZoomSel());add('Flip along red (x)','Command',()=>suFlip('x'));add('Flip along green (y)','Command',()=>suFlip('y'));add('Hide selection','Command',()=>suHide(false));add('Hide everything else','Command',()=>suHide(true));add('Unhide all','Command',()=>suUnhide());add('Design axes: pick a wall to square the plan to','Command',()=>axesPickStart());add('Room templates: save mine to a file','Command',()=>tplExport());add('Room templates: open a templates file','Command',()=>tplImport());if(tabs.length>1){add('Plan tab: move left','Command',()=>tabShift(-1));add('Plan tab: move right','Command',()=>tabShift(1))}add('Checks: every check in one place','Command',()=>{openInsp();showTab('fire',true)});add('Security zones: show or hide','Command',()=>setZoneLayer(!zoneOn()));add('Programme: requirements, areas and GFA','Command',()=>progOpen());add('Campus: several buildings on one site','Command',()=>campusOpen());add('Issue revision','Command',()=>{$('#m-snaps')&&$('#m-snaps').click()});
+  if(is3D)$$('.v3bar button[id]').forEach(b=>{const n=lab(b);if(n)add(n,'3D',()=>b.click())});
+  LIB_TOOLS.forEach(t=>add(t.name+': '+t.sub.toLowerCase(),'Draw · '+t.disc+' › '+t.grp,()=>setTool(t.tool)));
+  tplAll().forEach(t=>add(t.name+' (room template)','Place · '+t.disc,()=>tplOpen(t.code)));
+  LIB.forEach(l=>add(`${l.name}`,'Place · '+libAt(l).join(' › '),()=>{if(is3D&&l.cat==='Ceiling')set3D(false);if(!!P.rcp!==(l.cat==='Ceiling'))setRCP(l.cat==='Ceiling',true);placeLib=l;placeRot=0;placeFlip=false;setTool('place');renderLib()},l.code));
+  return out}
+function cmdkFilter(){const q=$('#cmdk-in').value.trim().toLowerCase(),ws=q.split(/\s+/).filter(Boolean);
+  let hits=cmdkItems.filter(it=>ws.every(w=>it.q.includes(w)||(it.key&&it.key.toLowerCase()===w)));
+  const score=it=>{const n=it.name.toLowerCase(),al=it.al||[];return(q&&n===q?0:q&&al.includes(q)?0.2:q&&n.startsWith(q)?1:q&&al.some(x=>x.startsWith(q))?1.2:q&&n.split(' ').some(x=>x.startsWith(ws[0]||''))?2:3)+(it.group.startsWith('Place')?0.5:0)};
+  hits=hits.map((it,i)=>[score(it),i,it]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).slice(0,q?14:10);cmdkHits=hits;cmdkAt=0;cmdkDraw()}
+function cmdkDraw(){const el=$('#cmdk-list');el.innerHTML=cmdkHits.length?cmdkHits.map((it,i)=>`<button type="button" class="cmdk-it${i===cmdkAt?' on':''}" data-ck="${i}" role="option" aria-selected="${i===cmdkAt}"><span class="nm">${esc(it.name)}</span><span class="gp">${esc(it.group)}</span>${it.key?`<kbd>${esc(it.key)}</kbd>`:''}</button>`).join(''):'<p class="muted" style="padding:10px 12px;margin:0">Nothing matches. Try a tool, a menu item or a furniture name.</p>';
+  const on=el.querySelector('.cmdk-it.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}
+function cmdkOpen(){const m=$('#cmdk');if(!m||!m.hidden)return;closePops();cmdkItems=cmdkBuild();/* where the focus was, so closing Search can hand it back (audit A3) */m._ret0=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;m.hidden=false;const i=$('#cmdk-in');i.value='';cmdkFilter();i.focus()}
+function cmdkClose(){const m=$('#cmdk');if(m.contains(document.activeElement))document.activeElement.blur();m.hidden=true}
+function cmdkRun(i){const it=cmdkHits[i];if(!it)return;cmdkClose();/* the tutorial's Search step waits for this */if(typeof TUT!=='undefined'&&TUT.on)TUT.f.cmdk=1;try{it.run()}catch(e){toast('Could not run: '+it.name)}}
+$('#cmdk-in').addEventListener('input',cmdkFilter);
+$('#cmdk-in').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();cmdkClose()}else if(e.key==='ArrowDown'){e.preventDefault();cmdkAt=Math.min(cmdkHits.length-1,cmdkAt+1);cmdkDraw()}else if(e.key==='ArrowUp'){e.preventDefault();cmdkAt=Math.max(0,cmdkAt-1);cmdkDraw()}else if(e.key==='Enter'){e.preventDefault();cmdkRun(cmdkAt)}});
+$('#cmdk').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b){cmdkRun(+b.dataset.ck);return}if(e.target.id==='cmdk'||e.target.closest('[data-ck-close]'))cmdkClose()});
+$('#b-find')&&$('#b-find').addEventListener('click',cmdkOpen);
+/* provider tabs in the AI panel drive the (hidden) provider field, so the settings underneath change with the tab */
+$('#ai-tabs')&&$('#ai-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-prov]');if(!b)return;const s=$('#ai-prov');if(s.value===b.dataset.prov)return;s.value=b.dataset.prov;s.dispatchEvent(new Event('change',{bubbles:true}))});
+
+/* ================= programme: requirements → areas, GFA, storeys (5.0.0)
+   The requirements form (Excel) is read by plain code and the sums are formulas, so nothing here needs a model. Norms and code rules are data the user can see; they stay locked until someone unlocks them on purpose. The result feeds the brief, which the AI builds from. */
+const PROG={tab:'project',tmp:null};
+const xmlTxt=s=>String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c)).replace(/&amp;/g,'&');
+async function zipRead(buf,want){const u=new Uint8Array(buf),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('that is not an Excel .xlsx file');
+  if(typeof DecompressionStream==='undefined')throw new Error('this browser cannot open Excel files');
+  const n=dv.getUint16(e+10,true),td=new TextDecoder(),out={};let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const method=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true),name=td.decode(u.subarray(p+46,p+46+nl));
+    if(want(name)){const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),data=u.subarray(off+30+lnl+lxl,off+30+lnl+lxl+csz);out[name]=method===0?td.decode(data):await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+    p+=46+nl+xl+cl}
+  return out}
+/* every sheet as rows of cell values (numbers stay numbers; formulas give the value Excel last worked out) */
+async function xlsxRead(buf){const z=await zipRead(buf,n=>/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(n)),wb=z['xl/workbook.xml'];if(!wb)throw new Error('that is not an Excel .xlsx file');
+  const at=(t,k)=>{const m=new RegExp('(?:^|\\s)'+k+'="([^"]*)"').exec(t);return m?xmlTxt(m[1]):''},ss=[],rel={},out={};
+  (z['xl/sharedStrings.xml']||'').replace(/<si>([\s\S]*?)<\/si>/g,(m,b)=>{let t='';b.replace(/<rPh[\s\S]*?<\/rPh>/g,'').replace(/<t\/>/g,'').replace(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g,(m2,x)=>{t+=x});ss.push(xmlTxt(t))});
+  (z['xl/_rels/workbook.xml.rels']||'').replace(/<Relationship\s[^>]*>/g,m=>{rel[at(m,'Id')]=at(m,'Target').replace(/^\/?(xl\/)?/,'xl/')});
+  wb.replace(/<sheet\s[^>]*>/g,m=>{const x=z[rel[at(m,'r:id')]],rows=[];if(!x)return;
+    x.replace(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,(m2,a,body)=>{const r=/^([A-Z]+)(\d+)$/.exec(at(' '+a,'r'));if(!r||body==null)return;let c=0;for(const ch of r[1])c=c*26+ch.charCodeAt(0)-64;const t=at(' '+a,'t'),v=/<v>([\s\S]*?)<\/v>/.exec(body),is=/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/.exec(body);
+      const val=t==='s'?ss[+(v&&v[1])]:t==='inlineStr'?(is?xmlTxt(is[1]):''):v?(t==='str'||t==='e'?xmlTxt(v[1]):+v[1]):null;if(val==null||val==='')return;(rows[+r[2]-1]=rows[+r[2]-1]||[])[c-1]=val});
+    out[at(m,'name')]=rows});
+  return out}
+/* a small .xlsx writer: stored (uncompressed) zip, inline strings. Enough for Excel and for xlsxRead above */
+function xlsxWrite(sheets){const te=new TextEncoder(),tb=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;tb[n]=c>>>0}
+  const crc=u=>{let c=~0;for(let i=0;i<u.length;i++)c=tb[(c^u[i])&255]^(c>>>8);return(~c)>>>0},col=i=>{let s='';for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s},names=Object.keys(sheets),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='http://schemas.openxmlformats.org/';
+  const files=[['[Content_Types].xml',H+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${names.map((n,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',H+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',H+`<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${esc(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${NS}package/2006/relationships">${names.map((n,i)=>`<Relationship Id="rId${i+1}" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`]];
+  names.forEach((n,i)=>files.push([`xl/worksheets/sheet${i+1}.xml`,H+`<worksheet xmlns="${NS}spreadsheetml/2006/main"><sheetData>${sheets[n].map((row,r)=>`<row r="${r+1}">${(row||[]).map((v,c)=>v==null||v===''?'':typeof v==='number'&&isFinite(v)?`<c r="${col(c)}${r+1}"><v>${v}</v></c>`:`<c r="${col(c)}${r+1}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`]));
+  const parts=[],cd=[];let off=0;
+  for(const [name,text] of files){const nm=te.encode(name),d=te.encode(text),c=crc(d),h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+    parts.push(h.buffer,nm,d);cd.push(e.buffer,nm);off+=30+nm.length+d.length}
+  const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cd.reduce((a,b)=>a+b.byteLength,0),true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cd,z.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+
+/* the figures below are PLACEHOLDERS so the sums have something to run on. They are not MIG or PSM figures: the real ones come in with the form, or are typed into the Norms tab */
+function progDefault(){return{src:'',ph:true,unlocked:false,base:null,
+  project:{name:'',type:'New Build',site:null,cover:0.4,hlimit:null,f2f:4.2,storeys:null,bas:0,basd:null,pg:'IV'},people:[],spaces:[],servers:[],accom:[],
+  norms:{ranks:[['Band 1','Head of department','Enclosed office',30],['Band 2','Senior manager','Enclosed office',20],['Band 3','Manager','Enclosed office',12],['Band 4','Officer','Open plan',8],['Band 5','Support staff','Open plan',6],['Band 6','Shift or hot desk','Open plan',5]].map(r=>({code:r[0],desc:r[1],ws:r[2],m2:r[3]})),
+    types:[['Auditorium',1.2,'N','White',7],['Operations room',6,'N','Red'],['Meeting room',2.5,'Y','Green'],['Training room',2.5,'Y','Green'],['Pantry',1.5,'Y','Green'],['Store',0,'Y','Green'],['Gym',0,'N','White'],['Other',0,'N','Green']].map(r=>({type:r[0],m2:r[1],cap:r[2],zone:r[3],ht:r[4]||null})),
+    beds:[['Single room',1,12,3],['Twin room',2,8,2],['4-bed bunk room',4,5,1.5]].map(r=>({type:r[0],per:r[1],m2:r[2],abl:r[3]})),
+    srv:{rack:3,kw:0.15,n:1,n1:1.25,n2:2},bld:{cap:13,circ:0.25,circCap:'Y',me:0.1,core:0.08}},
+  rules:[['Habitable height over 24 m','hh',24,'At least two fire lifts (purpose groups III to VIII). Purpose group II: at least one.','Cl. 6.6.4b','SCDF Fire Code 2023',0],['Basement deeper than 9 m below average ground level','basd',9,'At least two fire lifts (all except purpose group I).','Cl. 6.6.4b','SCDF Fire Code 2023',0],['Building above four storeys','st',4,'Standby generator to home or operate lifts (purpose groups III to VIII).','Cl. 6.6.3b','SCDF Fire Code 2023',0],['Habitable height over 24 m','hh',24,'Evacuation lift requirements apply; passenger lifts are designed to work with the fire lifts.','Cl. 6.6.5','SCDF Fire Code 2023',0],['More than one storey','st',1,'Passenger lift for accessibility. Requirement and clause to be entered by BI.','To be entered','BCA Code on Accessibility in the Built Environment 2025',1]].map(r=>({rule:r[0],src:r[1],th:r[2],req:r[3],clause:r[4],code:r[5],chk:r[6]}))}}
+const progGet=()=>S.prog||(PROG.tmp=PROG.tmp||progDefault());
+/* the sums: the same ones as sheet 8 of the form */
+function progCalc(p){const N=v=>+v>0?+v:0,nm=p.norms,rk=Object.fromEntries(nm.ranks.map(r=>[r.code,r])),ty=Object.fromEntries(nm.types.map(r=>[r.type,r])),bd=Object.fromEntries(nm.beds.map(r=>[r.type,r])),pj=p.project;
+  const people=p.people.map(r=>{const k=rk[r.rank]||{};return{ws:k.ws||(r.rank?'Not in the norms':''),m2:N(k.m2),area:N(r.n)*N(k.m2)}}),
+    spaces=p.spaces.map(r=>{const k=ty[r.type]||{},each=N(r.area)||N(r.seats)*N(k.m2);return{each,tot:N(r.qty)*each,cap:k.cap==='Y'?'Y':'N'}}),
+    servers=p.servers.map(r=>{const tkw=N(r.tkw)||N(r.racks)*N(r.kw);return{tkw,white:N(r.racks)*N(nm.srv.rack),plant:tkw*N(nm.srv.kw)*N(r.red==='2N'?nm.srv.n2:r.red==='N+1'?nm.srv.n1:nm.srv.n)}}),
+    accom=p.accom.map(r=>{const k=bd[r.type]||{};return{rooms:N(k.per)?Math.ceil(N(r.beds)/N(k.per)):0,room:N(r.beds)*N(k.m2),abl:N(r.beds)*N(k.abl),per:N(k.per),m2:N(k.m2)}}),sum=(a,f)=>a.reduce((s,x)=>s+x[f],0);
+  const pax=p.people.reduce((s,r)=>s+N(r.n),0),pax24=p.people.reduce((s,r)=>s+(r.shift==='Y'?N(r.n):0),0),work=sum(people,'area'),named=sum(spaces,'tot'),white=sum(servers,'white'),plant=sum(servers,'plant'),kw=sum(servers,'tkw'),acc=sum(accom,'room')+sum(accom,'abl'),beds=p.accom.reduce((s,r)=>s+N(r.beds),0);
+  const net=work+named+white+acc,circ=net*N(nm.bld.circ),pre=net+circ+plant,den=1-N(nm.bld.me)-N(nm.bld.core),gfa=den>0?pre/den:0,me=gfa*N(nm.bld.me),core=gfa*N(nm.bld.core);
+  const capBase=work+spaces.reduce((s,x)=>s+(x.cap==='Y'?x.tot:0),0),capArea=capBase+(nm.bld.circCap==='Y'&&net>0?circ*capBase/net:0),perPax=pax?capArea/pax:0,capOk=pax?perPax<=N(nm.bld.cap):null;
+  const plate=N(pj.site)*N(pj.cover),need=plate>0?Math.ceil(gfa/plate):0,st=N(pj.storeys)?Math.round(N(pj.storeys)):Math.max(1,need),fp=gfa/st,h=st*N(pj.f2f),hh=(st-1)*N(pj.f2f);
+  const rules=p.rules.map(r=>{const val=r.src==='hh'?hh:r.src==='basd'?N(pj.basd):st;return{val,trig:val>N(r.th)?(r.chk?'Check':'Yes'):'No'}});
+  return{people,spaces,servers,accom,rules,pax,pax24,work,named,white,plant,kw,acc,beds,net,circ,gfa,me,core,capArea,perPax,capOk,plate,need,st,fp,h,hh,hOk:N(pj.hlimit)?h<=N(pj.hlimit):null,siteOk:plate>0?fp<=plate:null,rows:p.people.length+p.spaces.length+p.servers.length+p.accom.length}}
+/* the programme as a brief: room types the AI can build and the brief check can count */
+function progBrief(p,c){const z=v=>String(v||'').toLowerCase(),rk=Object.fromEntries(p.norms.ranks.map(r=>[r.code,r])),rooms=[],R=Math.round,r1=v=>Math.round(v*10)/10;
+  p.people.forEach((r,i)=>{const k=rk[r.rank],n=+r.n||0;if(!k||!n)return;const nm=(k.desc||r.rank);
+    if(/enclosed/i.test(k.ws))rooms.push({k:'office',name:nm+' office',qty:n,area:k.m2,seats:1,notes:(r.shift==='Y'?'24/7 shift. ':'')+(r.notes||'')});
+    else rooms.push({k:'open',name:nm+' open office',qty:c.st,area:r1(n*k.m2/c.st),seats:Math.ceil(n/c.st),notes:`${n} desks in all, ${k.m2} m² each. `+(r.shift==='Y'?'24/7 shift. ':'')+(r.notes||'')})});
+  p.spaces.forEach((r,i)=>{if(!(+r.qty>0)||!c.spaces[i].each)return;rooms.push({k:'named',type:r.type,name:r.name||r.type,qty:R(r.qty),area:r1(c.spaces[i].each),seats:+r.seats>0?R(r.seats):null,zone:z(r.zone),notes:(r.h24==='Y'?'24/7. ':'')+(r.notes||'')})});
+  p.servers.forEach((r,i)=>{const x=c.servers[i];if(!x.white)return;rooms.push({k:'server',racks:+r.racks||0,name:r.name||'Server room',qty:1,area:r1(x.white),zone:z(r.zone),notes:`24/7. ${r.racks} racks, ${R(x.tkw)} kW, ${r.red||'N'}. `+(r.notes||'')});if(x.plant)rooms.push({k:'plant',name:(r.name||'Server room')+' plant',qty:1,area:r1(x.plant),zone:z(r.zone),notes:'UPS, switchgear and cooling for '+(r.name||'the server room')})});
+  p.accom.forEach((r,i)=>{const x=c.accom[i];if(!x.rooms)return;rooms.push({k:'bunk',name:r.type,qty:x.rooms,area:r1(x.per*x.m2),seats:null,zone:z(r.zone),notes:`${x.per} bed${x.per>1?'s':''} each, mechanically ventilated. `+(r.notes||'')});if(x.abl)rooms.push({k:'abl',name:p.accom.filter(q=>q.type).length>1?r.type+' ablutions':'Ablutions',qty:1,area:r1(x.abl),zone:z(r.zone),notes:'For '+r.type})});
+  if(c.me>0)rooms.push({k:'me',name:'M&E plant room',qty:c.st,area:r1(c.me/c.st),notes:'Base building plant'});
+  const tr=p.rules.map((r,i)=>c.rules[i].trig!=='No'?`${r.req} (${r.clause}, ${r.code})`:'').filter(Boolean);
+  return{title:p.project.name||'Programme',floors:c.st,rooms,notes:`From the programme. Interior GFA ${R(c.gfa)} m² on ${c.st} storey${c.st>1?'s':''}, about ${R(c.fp)} m² a floor, floor to floor ${p.project.f2f||'?'} m. Allow about ${R(c.circ)} m² of corridors and ${R(c.core)} m² for cores, stairs and toilets across the building. Keep security zones apart, with higher zones away from public areas, and group the 24/7 rooms so they work when the rest is shut.${tr.length?' Code: '+tr.join(' '):''}`.slice(0,2000)}}
+/* ---- programme → building, by code (5.0.0 test 12)
+   Geometry is not left to a model: 150 rooms that fit a floor, share walls and leave corridors is a packing problem. Stacking is a small table (suggested by rule, editable), each floor is laid out as rows of rooms along corridors with fixed cores, and rooms are furnished from their seat counts. The result goes through the same preview, checks and Undo as an AI answer. */
+const PL={cor:2000,spine:2400,cw:7000,sw:3400,sh:6200,toilets:60};
+/* which floor each room type goes on. Rule of thumb: public rooms low, offices in the middle, accommodation above, secure rooms at the top; one open office and one plant room on every floor. A row the user has typed wins while it still adds up */
+function progStack(p,c,units){const st=c.st,T=units.reduce((s,u)=>s+u.qty*u.area,0)/st,used=Array(st).fill(0),cnt={},auto={},rank=u=>(u.k==='open'||u.k==='me')&&u.qty===st?-1:u.zone==='white'?0:u.zone==='red'?4:u.zone==='black'?5:u.k==='bunk'||u.k==='abl'?3:u.k==='office'||u.k==='open'?2:1;
+  let f=0;units.map((u,i)=>i).sort((a,b)=>rank(units[a])-rank(units[b])||units[b].area-units[a].area).forEach(i=>{const u=units[i],n=Array(st).fill(0),user=p.stack&&p.stack[u.name];
+    if(Array.isArray(user)&&user.length===st&&user.reduce((a,b)=>a+(+b||0),0)===u.qty){user.forEach((v,k)=>{n[k]=+v||0;used[k]+=n[k]*u.area})}
+    else{auto[u.name]=1;if(rank(u)<0){n.fill(1);used.forEach((x,k)=>{used[k]+=u.area})}else for(let j=0;j<u.qty;j++){if(used[f]+u.area>T*1.05&&used[f]>0&&f<st-1)f++;n[f]++;used[f]+=u.area}}
+    cnt[u.name]=n});
+  return{cnt,used,T,auto}}
+/* one floor: rooms in rows ("shelves") across the width, a corridor at the top edge and then one between every pair of rows, so every room has a door on a corridor */
+function progFloor(rooms,Ws,adj,targetH){const zr=z=>z==='white'?0:z==='red'?2:z==='black'?3:1,cls=a=>a<=45?0:a<=160?1:2,BH=[5000,8000],shelves=[];let cur=null;
+  /* biggest first; rooms wide enough to take a whole row lead, so the rest of the large ones can share rows */const full=r=>r.area*1e6/Ws>=9000?1:0;
+  /* adjacencies: room types that should be near each other get the same group number, so they sit together in their row; a type that should be apart from the one before it goes to the end of its size band */
+  const grp={};let gn=0;(adj||[]).filter(a=>a.t==='near').forEach(a=>{const g=grp[a.a]||grp[a.b]||++gn;Object.keys(grp).forEach(k=>{if(grp[k]===grp[a.a]||grp[k]===grp[a.b])grp[k]=g});grp[a.a]=grp[a.b]=g});
+  const G=r=>grp[r.u]||99,gmax={};rooms.forEach(r=>{const g=grp[r.u];if(g)gmax[g]=Math.max(gmax[g]||0,cls(r.area))});/* a group sorts with its biggest member, so a small room can sit beside the large one it belongs with */const sc=r=>grp[r.u]?gmax[grp[r.u]]:cls(r.area),apart=(x,y)=>(adj||[]).some(a=>a.t==='apart'&&((a.a===x&&a.b===y)||(a.a===y&&a.b===x)));
+  const order=rooms.slice().sort((a,b)=>sc(b)-sc(a)||full(b)-full(a)||G(a)-G(b)||cls(b.area)-cls(a.area)||(cls(a.area)<2?zr(a.zone)-zr(b.zone):0)||b.area-a.area||(a.u<b.u?-1:a.u>b.u?1:0));
+  for(let i=1;i<order.length;i++){const a=order[i-1],b=order[i];if(a.u!==b.u&&cls(a.area)===cls(b.area)&&apart(a.u,b.u)){const mv=order.filter(r=>r.u===b.u&&cls(r.area)===cls(b.area)),rest=order.filter(r=>!mv.includes(r));let e=rest.length;while(e>0&&cls(rest[e-1].area)<cls(b.area))e--;if(e>0&&apart(rest[e-1].u,b.u))continue;order.length=0;order.push(...rest.slice(0,e),...mv,...rest.slice(e));break}}
+  /* does this room keep a usable shape in a row of depth h? Rooms that belong with a neighbour may be a little narrower */
+  const shape=(r,h)=>{const w=r.area*1e6/h;return grp[r.u]?w>=1800&&h/w<=4.5:w>=3000&&h/w<=3},seen={};
+  order.forEach(r=>{const k=cls(r.area),A=r.area*1e6,g=grp[r.u];let h=k<2?BH[k]:A/Ws>=9000?A/Ws:Math.max(10000,Math.min(24000,Math.sqrt(A/1.8)));if(A/h>Ws)h=A/Ws;
+    /* a group that cannot all fit in what is left of this row starts a row of its own, so its rooms stay side by side */
+    if(g&&!seen[g]){seen[g]=1;const mem=order.filter(x=>grp[x.u]===g);if(cur&&!(mem.every(x=>cls(x.area)===cur.k||shape(x,cur.h))&&cur.sum+mem.reduce((t,x)=>t+x.area*1e6/cur.h,0)<=Ws+1))cur=null}
+    if(cur&&cur.sum+A/cur.h<=Ws+1&&(cur.k===k||shape(r,cur.h))){cur.rooms.push(r);cur.sum+=A/cur.h}else{cur={k,h,rooms:[r],sum:A/h};shelves.push(cur)}});
+  const out=[],fingers=[[0,PL.cor]];let y=PL.cor,spare=0;
+  /* every floor is made the same depth as the deepest one, so the building is one block with a roof over all of it: rows are deepened by up to 15% (rooms get a little bigger), and anything still missing becomes a spare strip */
+  const h0=s=>Math.round(s.k===2&&s.rooms.length===1?s.h:s.h*Math.max(s.sum/Ws,0.6)),rowsH=shelves.reduce((t,s)=>t+h0(s),0),corH=PL.cor*(1+Math.ceil(Math.max(0,shelves.length-1)/2)),sf=targetH&&rowsH&&targetH>rowsH+corH?Math.min(1.15,(targetH-corH)/rowsH):1;
+  const lay=(s,side)=>{const hb=h0(s),h=Math.round(hb*sf);let x=0;
+    s.rooms.forEach((r,i)=>{let w=Math.round(r.area*1e6/hb);if(i===s.rooms.length-1&&Ws-(x+w)<600)w=Ws-x;out.push(Object.assign({},r,{x,y,w,h,side}));x+=w});
+    if(Ws-x>=600){out.push({name:'Spare',k:'spare',x,y,w:Ws-x,h,side,area:(Ws-x)*h/1e6});spare+=(Ws-x)*h/1e6}y+=h};
+  for(let i=0;i<shelves.length;i++){if(i===0){lay(shelves[i],'top');continue}
+    if(i+1<shelves.length){lay(shelves[i],'bottom');fingers.push([y,y+PL.cor]);y+=PL.cor;lay(shelves[++i],'top')}else{lay(shelves[i],'bottom');fingers.push([y,y+PL.cor]);y+=PL.cor}}
+  if(targetH&&targetH-y>=600){out.push({name:'Spare',k:'spare',x:0,y,w:Ws,h:targetH-y,side:'top',area:Ws*(targetH-y)/1e6});spare+=Ws*(targetH-y)/1e6;y=targetH}
+  else if(targetH&&targetH>y){const d=targetH-y,last=out.filter(r=>r.y+r.h===y);if(last.length){last.forEach(r=>{r.h+=d});y=targetH}}
+  return{rooms:out,fingers,H:y,spare}}
+/* the whole building as commands for the command layer, one list per floor */
+function progPlan(p,c){const units=progBrief(p,c).rooms,S_=progStack(p,c,units),st=c.st,pj=p.project,ty=Object.fromEntries(p.norms.types.map(t=>[t.type,t])),meA=0;
+  const per=[];for(let f=0;f<st;f++)per.push([]);const no={};
+  units.forEach(u=>{S_.cnt[u.name].forEach((n,f)=>{for(let j=0;j<n;j++){no[u.name]=(no[u.name]||0)+1;per[f].push(Object.assign({},u,{u:u.name,name:u.qty>1?u.name+' '+no[u.name]:u.name}))}})});
+  const big=Math.max(...per.map(r=>r.reduce((s,x)=>s+x.area,0)),1),Ws=Math.max(24000,Math.round(Math.sqrt(big*1.25*1.6)*1000/600)*600),lay0=per.map(r=>progFloor(r,Ws,p.adj)),Hall=Math.max(...lay0.map(L=>L.H)),lay=per.map(r=>progFloor(r,Ws,p.adj,Hall));
+  const cw=PL.cw,xs=cw+PL.spine,X=xs+Ws,warn=[],floors=[];let spare=0;
+  lay.forEach((L,f)=>{const cm=[],nm='L'+(f+1),H=L.H,rc=(name,x,y,w,h,zone)=>cm.push(Object.assign({do:'room',name,x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h)},zone?{zone}:{})),door=(x,y,rot,w,exit)=>cm.push(Object.assign({do:'door',x:Math.round(x),y:Math.round(y),rotation:rot,width:w},exit?{exit:true}:{}));
+    const ht=Math.max(+pj.f2f||4.2,...per[f].map(r=>+(ty[r.type]||{}).ht||0));cm.push({do:'floor',floor:nm,unique:true,floor_to_floor:Math.round(ht*1000)},{do:'go_floor',floor:nm});
+    /* cores: the same place on every floor */
+    rc('Stair 1',0,0,cw,3400);door(cw,1700,90,1000,true);rc('Lift lobby',0,3400,cw,3800);door(cw,5300,90,1800);
+    let yy=7200;const tH=Math.max(2500,Math.min(PL.toilets*1e6/cw,H-7200-meA*1e6/cw)),mH=meA*1e6/cw;
+    if(H-yy<tH+mH*0.9){warn.push(nm+': the core column is too short for its plant room')}
+    rc('Toilets '+nm,0,yy,cw,tH);door(cw,yy+tH/2,90,900);yy+=tH;if(meA){const h=Math.min(mH,H-yy);if(h>1500){rc('M&E plant room '+(st>1?f+1:'').toString().trim(),0,yy,cw,h);door(cw,yy+h/2,90,1800);yy+=h}}
+    if(H-yy>=1500){rc('Services '+nm,0,yy,cw,H-yy);door(cw,yy+(H-yy)/2,90,900)}else if(H-yy>0){cm[cm.length-2].h+=Math.round(H-yy)}
+    rc('Stair 2',X,0,PL.sw,PL.sh);door(X,PL.cor/2,90,1000,true);
+    if(f===0)cm.push({do:'place',code:'ST2654',x:Math.round(cw/2),y:1700,rotation:90},{do:'place',code:'LF2425',x:Math.round(cw/2-1400),y:3400+1900},{do:'place',code:'LF2425',x:Math.round(cw/2+1400),y:3400+1900},{do:'place',code:'ST2654',x:X+PL.sw/2,y:PL.sh/2});
+    /* corridor: a comb, the spine down the core side and a finger along each row */
+    const pts=[[cw,0],[X,0],[X,PL.cor],[xs,PL.cor]];L.fingers.slice(1).forEach(([a,b])=>{pts.push([xs,a],[X,a],[X,b]);if(b<H)pts.push([xs,b])});if(pts[pts.length-1][1]<H)pts.push([xs,H]);else pts.push([xs,H]);pts.push([cw,H]);
+    cm.push({do:'room',name:'Corridor '+nm,pts:pts.filter((q,i,a)=>!i||q[0]!==a[i-1][0]||q[1]!==a[i-1][1])});
+    L.rooms.forEach(r=>{const x=xs+r.x,y=r.y,w=r.w,h=r.h,dy=r.side==='top'?y:y+h;rc(r.name,x,y,w,h,r.zone||null);if(r.k==='spare')return;
+      if(r.area>300){door(x+w*0.25,dy,0,1800);door(x+w*0.75,dy,0,1800)}else door(x+w/2,dy,0,r.area>=100?1800:900);
+      /* a grid of one item that holds n: roomy first, then tighter spacing if the room is small for its seats */const grid=(code,iw,id,dx,dy2,n)=>{let best=null;for(const [m,px,py] of [[1500,dx,dy2],[1000,iw+100,id+1100],[700,iw+50,id+800],[400,iw,id+500]]){const cols=Math.max(1,Math.min(40,Math.floor((w-2*m-iw)/px)+1)),fit=Math.max(1,Math.min(40,Math.floor((h-2*m-id)/py)+1));best={m,px,py,cols,rows:Math.min(fit,Math.ceil(n/cols))};if(cols*fit>=n)break}
+        cm.push({do:'array',code,x:Math.round(x+best.m+iw/2),y:Math.round(y+best.m+id/2),rows:best.rows,cols:best.rows===1?Math.min(best.cols,n):best.cols,dx:best.px,dy:best.py})};
+      if(r.k==='office')cm.push({do:'place',code:w>=3000&&h>=3000?'WS1670':'WS1260',x:Math.round(x+w/2),y:Math.round(y+h/2)});
+      else if(r.k==='open'&&r.seats)grid('WS1470',1400,700,1600,2000,r.seats);
+      else if(r.k==='server'&&r.racks)grid('RK6010',600,1000,600,2400,r.racks);
+      else if(r.seats){const t=[['MT1680',4,1600,800],['MT1890',6,1800,900],['MT2412',8,2400,1200],['MT3612',12,3600,1200],['MT4815',16,4800,1500]].find(q=>q[1]>=r.seats&&q[2]+1600<=w&&q[3]+1600<=h);
+        if(t)cm.push({do:'place',code:t[0],x:Math.round(x+w/2),y:Math.round(y+h/2)});else grid('TR1260',1200,600,1300,1500,Math.ceil(r.seats/2))}});
+    cm.push({do:'windows'});spare+=L.spare;floors.push({name:nm,cm,rooms:L.rooms.length,H,ht})});
+  /* were the adjacencies honoured? Near = sharing a wall or facing across one corridor, on the same floor. Apart = not sharing a wall */
+  const gap=(a,b)=>Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w))+Math.max(0,Math.max(a.y,b.y)-Math.min(a.y+a.h,b.y+b.h)),over=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>300||Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>300;
+  const adj=(p.adj||[]).map(a=>{let best=Infinity,same=false;lay.forEach(L=>{const A=L.rooms.filter(r=>r.u===a.a),B=L.rooms.filter(r=>r.u===a.b);if(A.length&&B.length)same=true;A.forEach(x=>B.forEach(y=>{if(over(x,y))best=Math.min(best,gap(x,y))}))});
+    return a.t==='near'?{ok:best<=PL.cor+1,note:!same?'on different floors':best<=PL.cor+1?'':'same floor, not next to each other'}:{ok:best>1,note:best>1?'':'share a wall'}});
+  return{floors,units,stack:S_,Ws,W:X+PL.sw,H:Math.max(...lay.map(L=>L.H)),spare,warn,cw,adj}}
+/* the AI's part: choices, not geometry. It is asked one small question (which floor for each room type, and what should be near or apart) and answers with a short table that StoreyBook checks before using */
+const ADVISE_SCHEMA={type:'object',properties:{reply:{type:'string'},stacking:{type:'array',items:{type:'object',properties:{room:{type:'string'},floors:{type:'array',items:{type:'integer'}},why:{type:'string'}},required:['room','floors']}},near:{type:'array',items:{type:'object',properties:{a:{type:'string'},b:{type:'string'},why:{type:'string'}},required:['a','b']}},apart:{type:'array',items:{type:'object',properties:{a:{type:'string'},b:{type:'string'},why:{type:'string'}},required:['a','b']}}},required:['reply','stacking']};
+function progAdviseAsk(p,c){const u=progBrief(p,c).rooms,s=progStack(Object.assign({},p,{stack:null}),c,u);
+  return[{role:'system',content:`You advise on how to stack a building: which floor each room type goes on, and which room types should be near each other or kept apart. StoreyBook draws the building; you only make these choices.
+Reply with one JSON object and nothing else: {"reply":"two or three sentences on the main choices","stacking":[{"room":"exact name","floors":[rooms on L1, rooms on L2, ...],"why":"short reason"}],"near":[{"a":"name","b":"name","why":"short reason"}],"apart":[{"a":"name","b":"name","why":"short reason"}]}
+Rules:
+- Every room type appears once in "stacking". "floors" has exactly ${c.st} whole numbers, lowest floor first, and they add up to the room type's quantity.
+- Keep each floor's total room area near the target and never above 120% of it.
+- A room type marked every_floor keeps one on each floor.
+- Room types that must be near each other go on the same floor.
+- Use only the names given. At most 8 "near" and 8 "apart" pairs, only where it matters.
+Think about: public and heavy rooms low; security zones kept apart (white is public, green is staff, red is restricted, black is most restricted) with higher zones away from the entrance; 24/7 rooms together and with their plant; server rooms with their plant; accommodation away from noise and from restricted rooms.`},
+    {role:'user',content:JSON.stringify({storeys:c.st,target_room_area_per_floor_m2:Math.round(s.T),room_types:u.map(r=>Object.assign({name:r.name,quantity:r.qty,area_each_m2:r.area},r.zone?{zone:r.zone}:{},r.notes?{notes:String(r.notes).slice(0,120)}:{},(r.k==='open'||r.k==='me')&&r.qty===c.st?{every_floor:true}:{})),rule_based_suggestion:s.cnt})}]}
+/* use what is valid in the answer, say what was not */
+function progAdviceApply(j){const p=S.prog;if(!p)return'';const c=progCalc(p),u=progBrief(p,c).rooms,key=x=>String(x||'').trim().toLowerCase(),by=Object.fromEntries(u.map(r=>[key(r.name),r])),bad=[];let ok=0;const adj=[];
+  progEdit(p=>{p.stack=p.stack||{};p.why={};(Array.isArray(j.stacking)?j.stacking:[]).forEach(r=>{const t=by[key(r&&r.room)];if(!t)return;const fl=(Array.isArray(r.floors)?r.floors:[]).map(v=>Math.max(0,Math.round(+v||0)));
+      if(fl.length!==c.st||fl.reduce((a,b)=>a+b,0)!==t.qty||((t.k==='open'||t.k==='me')&&t.qty===c.st&&fl.some(v=>v!==1))){bad.push(t.name);return}p.stack[t.name]=fl;if(r.why)p.why[t.name]=String(r.why).slice(0,160);ok++});
+    [['near',j.near],['apart',j.apart]].forEach(([t,list])=>(Array.isArray(list)?list:[]).slice(0,8).forEach(x=>{const a=by[key(x&&x.a)],b=by[key(x&&x.b)];if(a&&b&&a!==b&&!adj.some(q=>(q.a===a.name&&q.b===b.name)||(q.a===b.name&&q.b===a.name)))adj.push({a:a.name,b:b.name,t,why:String(x.why||'').slice(0,160)})}));
+    if(adj.length||Array.isArray(j.near)||Array.isArray(j.apart))p.adj=adj;p.advice=String(j.reply||'').slice(0,600)});
+  return`${ok} of ${u.length} room types stacked by the AI${bad.length?`; ${bad.length} kept on the rule-based floors because the answer did not add up (${bad.slice(0,4).join(', ')}${bad.length>4?'…':''})`:''}. ${adj.length} adjacenc${adj.length===1?'y':'ies'}.`}
+async function progAdvise(){const p=S.prog;if(!p||AI.busy)return;const c=progCalc(p);if(!c.rows)return;if(aiIsP()){PROG.msg='Stacking advice needs the Ollama or Claude tab of the AI assistant. Copy and paste is not supported here yet.';progUI();return}
+  AI.busy=true;AI.tab=curTab;PROG.msg='Asking AI…';progUI();const t0=performance.now();
+  try{const out=await aiChat(progAdviseAsk(p,c),n=>{PROG.msg=`Asking AI… ${n} tokens · ${((performance.now()-t0)/1000).toFixed(0)} s`;const e=$('#prog-msg');if(e)e.textContent=PROG.msg},ADVISE_SCHEMA),j=aiParse(out);
+    if(!Array.isArray(j.stacking)||!j.stacking.length)throw new Error('The model did not return a stacking table');PROG.msg=progAdviceApply(j)+` Done in ${((performance.now()-t0)/1000).toFixed(0)} s.`}
+  catch(e){PROG.msg=e.name==='AbortError'?'Stopped.':aiErrText(e)}finally{AI.busy=false;AI.ctrl=null;AI.tab=null;AI.wait=null;try{aiState('')}catch(e){}progUI()}}
+function progBuild(){const p=S.prog;if(!p)return;const c=progCalc(p);if(!c.rows){toast('The programme has nothing in it yet');return}
+  if(planHasRooms()){const pr=clone(p),br=S.brief?clone(S.brief):null;newTab(Object.assign(blankPlan(),{name:p.project.name||'Programme building'}));S.prog=pr;if(br)S.brief=br;toast('Built in a new plan tab. Your drawing is still in its own tab.')}
+  $('#prog-modal').hidden=true;const pl=progPlan(S.prog,c),pre=aiPre(),log=[],err=[];
+  const run=cm=>{for(let i=0;i<cm.length;i+=500){const r=aiRun(cm.slice(i,i+500));log.push(...r.log);err.push(...r.err)}};
+  run([{do:'plan',name:p.project.name||S.name},...(c.st>1?[{do:'add_floor',count:c.st-1}]:[])]);pl.floors.forEach(f=>run(f.cm));run([{do:'go_floor',floor:'L1'}]);
+  AI.briefOn=true;aiOpen();const k=briefCheck(),R=v=>Math.round(v).toLocaleString();
+  aiShow(pre,`Built from the programme by StoreyBook (no model used): ${pl.floors.length} floor${pl.floors.length>1?'s':''}, ${pl.floors.reduce((s,f)=>s+f.rooms,0)} rooms plus cores and corridors, about ${R(pl.W/1000)} m × ${R(pl.H/1000)} m.\nBrief: ${k.met} of ${k.n} items met.${pl.spare>1?` Spare space left at the ends of rows: ${R(pl.spare)} m².`:''}${pl.adj.length?` Adjacencies: ${pl.adj.filter(a=>a.ok).length} of ${pl.adj.length} met.`:''}${pl.warn.length?'\n'+pl.warn.join('\n'):''}${(()=>{const w=[];if(c.capOk===false)w.push(`Office norm: ${(Math.round(c.perPax*10)/10)} m² per pax is over the cap of ${S.prog.norms.bld.cap}.`);if(c.hOk===false)w.push(`Height: ${(Math.round(c.h*10)/10)} m is over the limit of ${S.prog.project.hlimit} m.`);if(c.siteOk===false)w.push('Site: the floor plate the programme needs is larger than the site allows.');if(c.plate>0&&pl.W*pl.H/1e6>c.plate*1.02)w.push(`Site: the drawn floor is about ${R(pl.W*pl.H/1e6)} m², more than the ${R(c.plate)} m² the site allows. Corridors, cores and spare space take more than the programme's allowances.`);const t=S.prog.rules.filter((r,i)=>c.rules[i].trig!=='No');if(t.length)w.push(`Code rules that apply: ${t.map(r=>r.rule+' ('+r.clause+')').join('; ')}.`);return w.length?'\nChecks:\n• '+w.join('\n• '):''})()}\nThis is a block layout to test fit: rows of rooms on straight corridors, two stairs, a lift core. Fire travel distances and accessibility are not checked. Bunk rooms are left unfurnished.`,log,err,'Build from the programme',k.fails.slice(0,14),0)}
+
+function planHasRooms(){ensureBld(S);syncFloorOut(S);return S.bld.levels.some(l=>(floorObjsOf(S,l.id)||[]).some(o=>o.t==='room'))}
+/* keep the brief in step with the programme (only once the programme has something in it) */
+function progSync(){const p=S.prog;if(!p)return;const c=progCalc(p);if(!c.rows)return;S.brief=aiBriefNorm(progBrief(p,c),[p.src||'Programme']);try{aiBriefUI()}catch(e){}}
+/* read the requirements form. Tables are found by their header text, not by row number, so rows can be added to the form without breaking this */
+function progFromSheets(sh){const pick=re=>{const k=Object.keys(sh).find(n=>re.test(n));return k?sh[k]:null},lc=v=>String(v==null?'':v).trim().toLowerCase(),P=pick(/project/i),W=pick(/people/i);
+  if(!P||!W)throw new Error('This Excel file is not the StoreyBook requirements form');
+  const p=progDefault(),S_=v=>v==null?'':String(v).trim(),n=v=>v===''||v==null||!isFinite(+v)?null:+v;p.ph=false;
+  /* a header row is known by its first two cells, so the guidance block above a table (which repeats the first column's name) is not mistaken for it */const tbl=(rows,head,h2,f,gap)=>{const out=[];if(!rows)return null;const h=rows.findIndex(r=>r&&lc(r[0])===lc(head)&&lc(r[1]).startsWith(lc(h2)));if(h<0)return null;let miss=0;for(let i=h+1;i<rows.length&&miss<=gap&&out.length<200;i++){const r=rows[i]||[];if(S_(r[0])===''){miss++;continue}miss=0;out.push(f(r))}return out};
+  [['name',/project name/i,1],['type',/new build/i,1],['site',/site area/i],['cover',/coverage/i],['hlimit',/height limit/i],['f2f',/floor-to-floor/i],['storeys',/storeys wanted/i],['bas',/basement levels/i],['basd',/basement depth/i],['pg',/purpose group/i,1]].forEach(([k,re,str])=>{const r=P.find(x=>x&&re.test(S_(x[0])));if(r)p.project[k]=str?S_(r[1])||p.project[k]:n(r[1])});
+  p.people=tbl(W,'Rank or grade','Headcount',r=>({rank:S_(r[0]),n:n(r[1]),shift:S_(r[2])==='Y'?'Y':'N',notes:S_(r[3])}),3)||[];
+  p.spaces=tbl(pick(/spaces/i),'Space type','Name',r=>({type:S_(r[0]),name:S_(r[1]),qty:n(r[2]),seats:n(r[3]),area:n(r[4]),h24:S_(r[5])==='Y'?'Y':'N',zone:S_(r[6]),notes:S_(r[7])}),3)||[];
+  p.servers=tbl(pick(/servers/i),'Room name','Racks',r=>({name:S_(r[0]),racks:n(r[1]),kw:n(r[2]),tkw:n(r[3]),red:S_(r[4])||'N',zone:S_(r[5]),notes:S_(r[6])}),3)||[];
+  p.accom=tbl(pick(/accommodation/i),'Bed type','Beds',r=>({type:S_(r[0]),beds:n(r[1]),zone:S_(r[2]),notes:S_(r[3])}),3)||[];
+  const Nm=pick(/norms/i);if(Nm){const a=tbl(Nm,'Rank or grade','Description',r=>({code:S_(r[0]),desc:S_(r[1]),ws:S_(r[2]),m2:n(r[3])}),0),b=tbl(Nm,'Space type','Unit',r=>({type:S_(r[0]),m2:n(r[2])||0,cap:S_(r[3])==='Y'?'Y':'N',zone:S_(r[4]),ht:n(r[6])}),0),c=tbl(Nm,'Bed type','Beds per room',r=>({type:S_(r[0]),per:n(r[1]),m2:n(r[2]),abl:n(r[3])}),0);if(a&&a.length)p.norms.ranks=a;if(b&&b.length)p.norms.types=b;if(c&&c.length)p.norms.beds=c;
+    [['srv','rack',/white space per rack/i],['srv','kw',/plant area per kw/i],['srv','n1',/factor: n\+1/i],['srv','n2',/factor: 2n/i],['srv','n',/factor: n$/i],['bld','cap',/maximum area per person/i],['bld','circ',/circulation, as/i],['bld','circCap',/circulation counts/i,1],['bld','me',/m&e/i],['bld','core',/^core/i]].forEach(([g,k,re,str])=>{const r=Nm.find(x=>x&&re.test(S_(x[0])));if(r&&r[1]!=null)p.norms[g][k]=str?(S_(r[1])==='Y'?'Y':'N'):n(r[1])})}
+  const Ru=tbl(pick(/code|rule|trigger/i),'Rule','Value',r=>({rule:S_(r[0]),src:/habitable/i.test(r[0])?'hh':/basement/i.test(r[0])?'basd':'st',th:n(r[2])||0,req:S_(r[4]),clause:S_(r[5]),code:S_(r[6]),chk:/not verified/i.test(S_(r[7]))?1:0}),0);if(Ru&&Ru.length)p.rules=Ru;
+  return p}
+const progBaseOf=p=>JSON.stringify({project:p.project,people:p.people,spaces:p.spaces,servers:p.servers,accom:p.accom,norms:p.norms,rules:p.rules});
+async function progImportBuf(buf,name){const p=progFromSheets(await xlsxRead(buf));p.src=name||'requirements form';p.base=progBaseOf(p);checkpoint();S.prog=p;PROG.tmp=null;markDirty();progSync();const c=progCalc(p);toast(`Requirements read: ${c.pax} people, ${Math.round(c.gfa).toLocaleString()} m² GFA, ${c.st} storey${c.st>1?'s':''}`);progOpen('result');return c}
+async function progImportFile(f){try{await progImportBuf(await f.arrayBuffer(),f.name)}catch(e){toast(e.message||String(e))}}
+function progExportBlob(){const p=progGet(),c=progCalc(p),pj=p.project,R=Math.round,pc=v=>v==null?null:v;
+  return xlsxWrite({'1 Project':[['1 Project'],['Exported from StoreyBook '+APP_VERSION+'. Values only: the guidance and formulas are in the blank form.'],[],['Question','Answer'],['Project name',pj.name],['New build or A&A',pj.type],['Site area',pc(pj.site)],['Maximum site coverage',pc(pj.cover)],['Height limit',pc(pj.hlimit)],['Floor-to-floor height',pc(pj.f2f)],['Storeys wanted',pc(pj.storeys)],['Basement levels',pc(pj.bas)],['Basement depth below average ground level',pc(pj.basd)],['Fire Code purpose group',pj.pg]],
+    '2 People':[['2 People'],[],[],['Rank or grade','Headcount','Works a 24/7 shift (Y/N)','Notes','Workspace type','m² each','Area m²'],...p.people.map((r,i)=>[r.rank,r.n,r.shift,r.notes,c.people[i].ws,c.people[i].m2,c.people[i].area])],
+    '3 Spaces':[['3 Spaces'],[],[],['Space type','Name','Quantity','Seats each','Area each, override m²','24/7 (Y/N)','Security zone','Notes','','Area each m²','Total area m²','Counts toward office cap'],...p.spaces.map((r,i)=>[r.type,r.name,r.qty,r.seats,r.area,r.h24,r.zone,r.notes,null,c.spaces[i].each,c.spaces[i].tot,c.spaces[i].cap])],
+    '4 Servers':[['4 Servers'],[],[],['Room name','Racks','kW per rack','Total kW, override','Redundancy','Security zone','Notes','Total kW','White space m²','Plant m²'],...p.servers.map((r,i)=>[r.name,r.racks,r.kw,r.tkw,r.red,r.zone,r.notes,c.servers[i].tkw,c.servers[i].white,c.servers[i].plant])],
+    '5 Accommodation':[['5 Accommodation'],[],[],['Bed type','Beds','Security zone','Notes','Rooms','Room area m²','Ablution area m²'],...p.accom.map((r,i)=>[r.type,r.beds,r.zone,r.notes,c.accom[i].rooms,c.accom[i].room,c.accom[i].abl])],
+    '6 Norms':[['6 Norms'],[],['Rank or grade entitlements'],['Rank or grade','Description','Workspace type','m² each'],...p.norms.ranks.map(r=>[r.code,r.desc,r.ws,r.m2]),[],['Space types'],['Space type','Unit','m² per seat','Counts toward office cap (Y/N)','Default zone','Source','Floor-to-floor height m'],...p.norms.types.map(r=>[r.type,r.m2?'seat':'area only',r.m2,r.cap,r.zone,null,r.ht]),[],['Server rooms'],['Factor','Value'],['White space per rack, including aisles',p.norms.srv.rack],['Plant area per kW of IT load (UPS, switchgear, cooling)',p.norms.srv.kw],['Redundancy factor: N',p.norms.srv.n],['Redundancy factor: N+1',p.norms.srv.n1],['Redundancy factor: 2N',p.norms.srv.n2],[],['Accommodation (mechanically ventilated)'],['Bed type','Beds per room','Room m² per bed','Ablution m² per bed'],...p.norms.beds.map(r=>[r.type,r.per,r.m2,r.abl]),[],['Building factors'],['Factor','Value'],['Global office norm: maximum area per person',p.norms.bld.cap],['Circulation, as a share of net area',p.norms.bld.circ],['Circulation counts toward the office cap (Y/N)',p.norms.bld.circCap],['Base M&E plant, as a share of interior GFA',p.norms.bld.me],['Core, stairs and toilets, as a share of interior GFA',p.norms.bld.core]],
+    '7 Code triggers':[['7 Code triggers'],[],[],['Rule','Value now','Threshold','Triggered','Requirement','Clause','Code and edition','Status'],...p.rules.map((r,i)=>[r.rule,c.rules[i].val,r.th,c.rules[i].trig,r.req,r.clause,r.code,r.chk?'NOT VERIFIED':''])],
+    '8 Programme':[['8 Programme'],[],['Item','Value','Unit'],['Total headcount',c.pax,'pax'],['Headcount on 24/7 shift',c.pax24,'pax'],['Workspace area',R(c.work),'m²'],['Named spaces area',R(c.named),'m²'],['Server white space',R(c.white),'m²'],['Server plant',R(c.plant),'m²'],['Total IT load',R(c.kw),'kW'],['Accommodation area',R(c.acc),'m²'],['Net area',R(c.net),'m²'],['Circulation',R(c.circ),'m²'],['Interior GFA',R(c.gfa),'m²'],['Base M&E plant',R(c.me),'m²'],['Core, stairs and toilets',R(c.core),'m²'],['Area per person',Math.round(c.perPax*10)/10,'m² per pax'],['Cap',p.norms.bld.cap,'m² per pax'],['Storeys used',c.st,'storeys'],['Floor plate per storey',R(c.fp),'m²'],['Building height',Math.round(c.h*10)/10,'m'],['Norms changed in StoreyBook since import',progOver(p)?'Yes':'No']]})}
+/* have the norms or code rules been changed in the app since the form came in? */
+function progOver(p){if(!p.base)return false;const b=JSON.parse(p.base);return JSON.stringify(b.norms)!==JSON.stringify(p.norms)||JSON.stringify(b.rules)!==JSON.stringify(p.rules)}
+const PROG_T={people:{add:{rank:'',n:null,shift:'N',notes:''},c:[['rank','Rank or grade','ranks'],['n','Headcount','n'],['shift','24/7 shift','yn'],['notes','Notes','t']],x:[['ws','Workspace'],['m2','m² each'],['area','Area m²']]},
+  spaces:{add:{type:'',name:'',qty:1,seats:null,area:null,h24:'N',zone:'',notes:''},c:[['type','Space type','types'],['name','Name','t'],['qty','Qty','n'],['seats','Seats each','n'],['area','Area each, override','n'],['h24','24/7','yn'],['zone','Zone','zone'],['notes','Notes','t']],x:[['each','Area each'],['tot','Total m²'],['cap','In cap']]},
+  servers:{add:{name:'',racks:null,kw:null,tkw:null,red:'N',zone:'',notes:''},c:[['name','Room name','t'],['racks','Racks','n'],['kw','kW per rack','n'],['tkw','Total kW, override','n'],['red','Redundancy','red'],['zone','Zone','zone'],['notes','Notes','t']],x:[['tkw','Total kW'],['white','White space m²'],['plant','Plant m²']]},
+  accom:{add:{type:'',beds:null,zone:'',notes:''},c:[['type','Bed type','beds'],['beds','Beds','n'],['zone','Zone','zone'],['notes','Notes','t']],x:[['rooms','Rooms'],['room','Room m²'],['abl','Ablution m²']]},
+  ranks:{nm:1,add:{code:'',desc:'',ws:'Open plan',m2:null},c:[['code','Rank or grade','t'],['desc','Description','t'],['ws','Workspace type','ws'],['m2','m² each','n']]},
+  types:{nm:1,add:{type:'',m2:0,cap:'N',zone:'',ht:null},c:[['type','Space type','t'],['m2','m² per seat','n'],['cap','Counts toward cap','yn'],['zone','Default zone','zone'],['ht','Floor-to-floor (m), if taller','n']]},
+  beds:{nm:1,add:{type:'',per:1,m2:null,abl:null},c:[['type','Bed type','t'],['per','Beds per room','n'],['m2','Room m² per bed','n'],['abl','Ablution m² per bed','n']]},
+  rules:{nm:1,add:{rule:'',src:'st',th:0,req:'',clause:'',code:'',chk:1},c:[['rule','Rule','t'],['src','Measured by','src'],['th','Threshold','n'],['req','Requirement','t'],['clause','Clause','t'],['code','Code and edition','t']],x:[['val','Now'],['trig','Triggered']]}};
+const PROG_F={project:[['name','Project name','t'],['type','New build or A&A','ptype'],['site','Site area (m²)','n'],['cover','Maximum site coverage (%)','pct'],['hlimit','Height limit (m)','n'],['f2f','Floor-to-floor height (m)','n'],['storeys','Storeys wanted (blank to work it out)','n'],['bas','Basement levels','n'],['basd','Basement depth below ground (m)','n'],['pg','Fire Code purpose group','pg']],
+  srv:[['rack','White space per rack, including aisles (m²)','n'],['kw','Plant area per kW of IT load (m²)','n'],['n','Redundancy factor: N','n'],['n1','Redundancy factor: N+1','n'],['n2','Redundancy factor: 2N','n']],
+  bld:[['cap','Global office norm: maximum m² per pax','n'],['circ','Circulation, share of net area (%)','pct'],['circCap','Circulation counts toward the office cap','yn'],['me','Base M&E plant, share of interior GFA (%)','pct'],['core','Core, stairs and toilets, share of interior GFA (%)','pct']]};
+const progRows=(p,k)=>PROG_T[k]?(k==='rules'?p.rules:PROG_T[k].nm?p.norms[k]:p[k]):null,progObj=(p,k)=>k==='project'?p.project:p.norms[k];
+function progUI(){const el=$('#prog-body');if(!el||$('#prog-modal').hidden)return;const p=progGet(),c=progCalc(p),base=p.base?JSON.parse(p.base):null,tab=PROG.tab,f1=v=>(Math.round(v*10)/10).toLocaleString(),f0=v=>Math.round(v).toLocaleString();
+  const opts=ty=>ty==='ranks'?p.norms.ranks.map(r=>r.code):ty==='types'?p.norms.types.map(r=>r.type):ty==='beds'?p.norms.beds.map(r=>r.type):ty==='yn'?['Y','N']:ty==='zone'?['White','Green','Red','Black']:ty==='red'?['N','N+1','2N']:ty==='ws'?['Enclosed office','Open plan']:ty==='ptype'?['New Build','A&A']:ty==='pg'?['I','II','III','IV','V','VI','VII','VIII']:ty==='src'?[['hh','Habitable height (m)'],['basd','Basement depth (m)'],['st','Storeys']]:null;
+  const cell=(k,i,f,lab,ty,v,bv,lock)=>{const o=opts(ty),shown=ty==='pct'&&v!=null&&v!==''?Math.round(v*1000)/10:v,chg=base&&bv!==undefined&&String(bv??'')!==String(v??''),a=`data-pk="${k}" data-pi="${i}" data-pf="${f}" data-py="${ty}" aria-label="${esc(lab)}"${lock?' disabled':''}${chg?` class="chg" title="In the imported form: ${esc(ty==='pct'&&bv!=null?Math.round(bv*1000)/10:bv??'blank')}"`:''}`;
+    return o?`<select ${a}>${v==null||v===''||ty==='zone'?'<option value=""></option>':''}${o.map(x=>{const[val,tx]=Array.isArray(x)?x:[x,x];return`<option value="${esc(val)}"${String(v??'')===String(val)?' selected':''}>${esc(tx)}</option>`}).join('')}${v&&!o.some(x=>(Array.isArray(x)?x[0]:x)===v)?`<option selected>${esc(v)}</option>`:''}</select>`:`<input type="${ty==='t'?'text':'number'}" ${ty==='t'?'':'step="any" min="0" '}${a} value="${esc(shown??'')}">`};
+  const table=(k,title)=>{const T=PROG_T[k],rows=progRows(p,k),br=base?(k==='rules'?base.rules:T.nm?base.norms[k]:base[k]):null,lock=T.nm&&!p.unlocked,cx=c[k];
+    return`${title?`<h4>${title}</h4>`:''}<div class="prog-tw"><table class="prog-t"><thead><tr>${T.c.map(x=>`<th>${x[1]}</th>`).join('')}${(T.x||[]).map(x=>`<th class="x">${x[1]}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr${br&&!br[i]?' class="new" title="Added in StoreyBook"':''}>${T.c.map(x=>`<td>${cell(k,i,x[0],x[1],x[2],r[x[0]],br?(br[i]?br[i][x[0]]:undefined):undefined,lock)}</td>`).join('')}${(T.x||[]).map(x=>{const v=cx&&cx[i]?cx[i][x[0]]:'';return`<td class="x${v==='Yes'||v==='Check'?' no':''}">${typeof v==='number'?f1(v):esc(v)}</td>`}).join('')}<td>${lock?'':`<button type="button" class="btn icon ghost sm" data-pg="del" data-pk="${k}" data-pi="${i}" aria-label="Remove row">✕</button>`}</td></tr>`).join('')||`<tr><td colspan="${T.c.length+(T.x||[]).length+1}" class="muted">Nothing here yet.</td></tr>`}</tbody></table></div>${lock?'':`<button type="button" class="btn sm" data-pg="add" data-pk="${k}">Add row</button>`}`};
+  const fields=(k,title)=>{const o=progObj(p,k),bo=base?(k==='project'?base.project:base.norms[k]):null,lock=k!=='project'&&!p.unlocked;return`${title?`<h4>${title}</h4>`:''}<div class="prog-f">${PROG_F[k].map(x=>`<label><span>${x[1]}</span>${cell(k,0,x[0],x[1],x[2],o[x[0]],bo?bo[x[0]]:undefined,lock)}</label>`).join('')}</div>`};
+  const over=progOver(p),lockBar=`<div class="prog-lock ${p.unlocked?'open':''}"><span>${p.unlocked?'Norms and code rules are unlocked. Changes here change every area and check.':'Norms and code rules are locked so they are not changed by accident.'}${p.ph?' These are placeholder figures, not MIG or PSM: import the form or enter the approved figures.':''}${over?' <b>Changed since the form was imported.</b>':''}</span><button type="button" class="btn sm" data-pg="${p.unlocked?'lock':'unlock'}">${p.unlocked?'Lock':'Unlock to edit'}</button></div>`;
+  const trig=p.rules.map((r,i)=>c.rules[i].trig!=='No'?`<li class="${c.rules[i].trig==='Check'?'chk':''}"><b>${esc(r.rule)}</b> (${f1(c.rules[i].val)} against ${r.th}): ${esc(r.req)} <span class="muted">${esc(r.clause)}, ${esc(r.code)}${r.chk?' · not verified':''}</span></li>`:'').filter(Boolean);
+  const line=(a,b,u,how)=>`<tr><td>${a}</td><td class="x">${b}</td><td>${u}</td><td class="muted">${how}</td></tr>`,st=(ok,y,n,none)=>ok==null?`<span class="muted">${none}</span>`:ok?`<span class="ok">${y}</span>`:`<span class="no">${n}</span>`;
+  el.innerHTML=tab==='project'?fields('project'):tab==='norms'?lockBar+table('ranks','Rank or grade entitlements')+table('types','Space types')+fields('srv','Server rooms')+table('beds','Accommodation')+fields('bld','Building factors'):tab==='rules'?lockBar+table('rules')+'<p class="muted">Each rule is tested against the result. A rule marked not verified shows "Check" instead of "Yes".</p>'
+    :tab==='result'?`<div class="prog-tw"><table class="prog-t res"><tbody>${line('Total headcount',f0(c.pax),'pax',c.pax24?f0(c.pax24)+' on a 24/7 shift':'')+line('Workspace area',f0(c.work),'m²','Headcount × rank entitlement')+line('Named spaces',f0(c.named),'m²','Seats × m² per seat, or the area typed')+line('Server white space',f0(c.white),'m²','Racks × m² per rack')+line('Accommodation',f0(c.acc),'m²',f0(c.beds)+' beds, rooms plus ablutions')+line('<b>Net area</b>','<b>'+f0(c.net)+'</b>','m²','The four lines above')+line('Circulation',f0(c.circ),'m²','Net × circulation share')+line('Server plant',f0(c.plant),'m²',f0(c.kw)+' kW × m² per kW × redundancy')+line('Base M&E plant',f0(c.me),'m²','GFA × M&E share')+line('Core, stairs, toilets',f0(c.core),'m²','GFA × core share')+line('<b>Interior GFA</b>','<b>'+f0(c.gfa)+'</b>','m²','(Net + circulation + server plant) ÷ (1 − M&E share − core share)')+line('Storeys',c.st,'',N0(p.project.storeys)?'As asked. '+(c.need?c.need+' needed for the site':''):c.need?'GFA ÷ the largest floor plate the site allows ('+f0(c.plate)+' m²), rounded up':'No site area entered')+line('Floor plate',f0(c.fp),'m²','GFA ÷ storeys')+line('Building height',f1(c.h),'m','Storeys × floor-to-floor. Habitable height about '+f1(c.hh)+' m')}</tbody></table></div>
+      <div class="prog-chk"><div>Office norm: <b>${f1(c.perPax)}</b> m² per pax against ${p.norms.bld.cap}. ${st(c.capOk,'Within the cap','Over the cap','No headcount yet')}</div><div>Height: ${st(c.hOk,'Within the height limit','Over the height limit','No height limit entered')}</div><div>Site: ${st(c.siteOk,'Floor plate fits the site','Floor plate is larger than the site allows','No site area entered')}</div></div>
+      <h4>Code rules triggered</h4>${trig.length?`<ul class="prog-tr">${trig.join('')}</ul>`:'<p class="muted">None.</p>'}${over?'<p class="no">Norms or code rules were changed in StoreyBook after the form was imported.</p>':''}`
+    :tab==='stack'?(()=>{if(!c.rows)return'<p class="muted">Nothing to stack yet.</p>';const u=progBrief(p,c).rooms,pl=progPlan(p,c),s=pl.stack,fl=[...Array(c.st).keys()],adj=p.adj||[],sel=(i,f,v)=>`<select data-pa="${i}" data-pf="${f}" aria-label="Room type">${u.map(r=>`<option${r.name===v?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+      return`<div class="prog-lock"><span id="prog-msg">${esc(PROG.msg||'StoreyBook suggests a stacking by rule: public rooms low, secure rooms high, an open office and a plant room on every floor. The AI can propose a better one, with reasons and adjacencies.')}</span><button type="button" class="btn sm" data-pg="${AI.busy?'stopai':'advise'}">${AI.busy?'Stop':'Ask AI for stacking and adjacencies'}</button></div>${p.advice?`<p class="prog-adv"><b>AI:</b> ${esc(p.advice)}</p>`:''}
+      <h4>Which floor each room type goes on</h4><div class="prog-tw"><table class="prog-t"><thead><tr><th>Room type</th><th class="x">Qty</th><th class="x">m² each</th><th>Zone</th>${fl.map(f=>`<th class="x">L${f+1}</th>`).join('')}<th></th><th>Why</th></tr></thead><tbody>${u.map((r,i)=>{const row=(p.stack&&p.stack[r.name])||s.cnt[r.name],sum=row.reduce((a,b)=>a+(+b||0),0),own=!s.auto[r.name];return`<tr><td>${esc(r.name)}</td><td class="x">${r.qty}</td><td class="x">${f1(r.area)}</td><td>${esc(r.zone||'')}</td>${fl.map(f=>`<td><input type="number" min="0" step="1" data-ps="${i}" data-pf="${f}" value="${+row[f]||0}" aria-label="${esc(r.name)} on L${f+1}"${own?' class="chg" title="Set by you or the AI"':''}></td>`).join('')}<td class="${sum===r.qty?'x':'x no'}">${sum===r.qty?'':sum+' of '+r.qty}</td><td class="muted why">${esc(own&&p.why&&p.why[r.name]||'')}</td></tr>`}).join('')}<tr><td><b>Room area per floor</b></td><td></td><td></td><td></td>${fl.map(f=>`<td class="x${s.used[f]>s.T*1.25?' no':''}"><b>${f0(s.used[f])}</b> m²</td>`).join('')}<td></td><td class="muted">Target about ${f0(s.T)} m² a floor</td></tr></tbody></table></div><button type="button" class="btn sm" data-pg="restack">Use the rule-based stacking</button>
+      <h4>Adjacencies</h4><p class="muted">Rooms that should be near each other are placed together in their row. Near means sharing a wall or facing across one corridor, on the same floor. The layout is straight rows, so not every wish can be met.</p><div class="prog-tw"><table class="prog-t"><thead><tr><th>Room type</th><th></th><th>Room type</th><th>Why</th><th>In the layout</th><th></th></tr></thead><tbody>${adj.map((a,i)=>`<tr><td>${sel(i,'a',a.a)}</td><td><select data-pa="${i}" data-pf="t" aria-label="Near or apart"><option value="near"${a.t==='near'?' selected':''}>near</option><option value="apart"${a.t==='apart'?' selected':''}>apart from</option></select></td><td>${sel(i,'b',a.b)}</td><td><input type="text" data-pa="${i}" data-pf="why" value="${esc(a.why||'')}" aria-label="Reason"></td><td>${pl.adj[i]?(pl.adj[i].ok?'<span class="ok">Met</span>':`<span class="no">Not met</span> <span class="muted">${esc(pl.adj[i].note)}</span>`):''}</td><td><button type="button" class="btn icon ghost sm" data-pg="adel" data-pi="${i}" aria-label="Remove adjacency">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">None yet.</td></tr>'}</tbody></table></div><button type="button" class="btn sm" data-pg="aadd">Add adjacency</button>`})()
+    :table(tab);
+  $$('#prog-tabs button').forEach(b=>{const on=b.dataset.pt===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  $('#prog-src').textContent=p.src?'from '+p.src:S.prog?'entered in StoreyBook':'nothing entered yet';
+  $('#prog-sum').innerHTML=c.rows?`<b>${f0(c.gfa)}</b> m² GFA · <b>${c.st}</b> storey${c.st>1?'s':''} · ${f1(c.perPax)} m² per pax ${c.capOk===false?'<span class="no">over the cap</span>':''}${trig.length?` · <span class="no">${trig.length} code rule${trig.length>1?'s apply':' applies'}</span>`:''}`:'Import the requirements form, or fill in the tabs.';
+  const k=c.rows&&S.brief?briefCheck():null,has=c.rows&&planHasRooms(),ask=$('#prog-ask');ask.hidden=!has||!k||!k.fails.length;$('#prog-build').hidden=!c.rows;$('#prog-build').textContent=has?'Build again in a new tab':'Build the building';
+  $('#prog-st').textContent=!c.rows?'':has?(k&&k.fails.length?`The drawing does not meet ${k.fails.length} of ${k.n} brief items.`:'The drawing meets the brief.'):'Nothing drawn yet.'}
+const N0=v=>+v>0?+v:0;
+function progOpen(tab){closePops();if(typeof tab==='string')PROG.tab=tab;$('#prog-modal').hidden=false;progUI()}
+function progEdit(fn){checkpoint();if(!S.prog){S.prog=PROG.tmp||progDefault();PROG.tmp=null}fn(S.prog);markDirty();progSync();progUI()}
+function progAskAI(){const b=S.brief;if(!b)return;const k=briefCheck(),has=planHasRooms();if(!has)return progBuild();$('#prog-modal').hidden=true;aiOpen();
+  aiSend(`The requirements changed. Update the plan so it meets the brief again. Change as little as possible: keep rooms that still fit, resize or add only what is needed, and keep every name as the brief has it.\nNot met now:\n- ${k.fails.join('\n- ')}\nBrief:\n${JSON.stringify({floors:b.floors,rooms:b.rooms,notes:b.notes})}`,'Update the layout to the changed requirements')}
+if($('#prog-modal')){
+  $('#prog-tabs').innerHTML=[['project','Project'],['people','People'],['spaces','Spaces'],['servers','Servers'],['accom','Accommodation'],['result','Result'],['stack','Stacking'],['norms','Norms'],['rules','Code rules']].map(t=>`<button type="button" role="tab" data-pt="${t[0]}">${t[1]}</button>`).join('');
+  $('#prog-modal').addEventListener('click',e=>{const t=e.target;const tb=t.closest('[data-pt]');if(tb){PROG.tab=tb.dataset.pt;progUI();return}const b=t.closest('[data-pg]');if(!b)return;const a=b.dataset.pg,k=b.dataset.pk;
+    if(a==='close')$('#prog-modal').hidden=true;else if(a==='import')$('#prog-file').click();else if(a==='export')download((progGet().project.name||S.name||'Requirements').replace(/[\\/:*?"<>|]+/g,' ').trim()+' requirements.xlsx',progExportBlob());
+    else if(a==='ask')progAskAI();else if(a==='build')progBuild();else if(a==='restack')progEdit(p=>{delete p.stack;delete p.why;delete p.advice})
+    else if(a==='advise')progAdvise();else if(a==='stopai'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='adel')progEdit(p=>{(p.adj||[]).splice(+b.dataset.pi,1)});else if(a==='aadd')progEdit(p=>{const u=progBrief(p,progCalc(p)).rooms;if(u.length>1)(p.adj=p.adj||[]).push({a:u[0].name,b:u[1].name,t:'near',why:''})});else if(a==='add')progEdit(p=>progRows(p,k).push(Object.assign({},PROG_T[k].add)));else if(a==='del')progEdit(p=>progRows(p,k).splice(+b.dataset.pi,1));
+    else if(a==='lock')progEdit(p=>{p.unlocked=false});else if(a==='unlock'){if(confirm('Unlock the norms and code rules?\n\nThey are policy figures. Changing them changes every area and every check in this plan, and the plan is marked as changed from the imported form.'))progEdit(p=>{p.unlocked=true})}});
+  $('#prog-modal').addEventListener('change',e=>{const t=e.target,k=t.dataset.pk,f=t.dataset.pf,ty=t.dataset.py;if(t.id==='prog-file'){if(t.files[0])progImportFile(t.files[0]);t.value='';return}if(t.dataset.pa!=null){progEdit(p=>{const a=(p.adj||[])[+t.dataset.pa];if(a)a[f]=f==='why'?t.value.trim().slice(0,160):t.value});return}if(t.dataset.ps!=null){progEdit(p=>{const c=progCalc(p),u=progBrief(p,c).rooms,r=u[+t.dataset.ps];if(!r)return;const row=((p.stack&&p.stack[r.name])||progStack(p,c,u).cnt[r.name]).slice();row[+f]=Math.max(0,Math.round(+t.value||0));(p.stack=p.stack||{})[r.name]=row;if(p.why)delete p.why[r.name]});return}if(!k||!f)return;
+    const v=ty==='t'?t.value.trim().slice(0,200):ty==='n'||ty==='pct'?(t.value===''||!isFinite(+t.value)||+t.value<0?null:ty==='pct'?Math.min(+t.value,95)/100:Math.min(+t.value,1e7)):t.value;
+    progEdit(p=>{if(PROG_T[k]){const r=progRows(p,k)[+t.dataset.pi];if(r)r[f]=v}else{progObj(p,k)[f]=v;if(k!=='project')p.ph=false}if(PROG_T[k]&&PROG_T[k].nm)p.ph=false})})}
+
 /* ================= boot ================= */
 window.addEventListener('resize',()=>{resize();render()});
 /* re-measure whenever the drawing area changes size (tab bar, panels, window), so clicks always land where things are drawn */
@@ -3814,7 +6477,9 @@ function cctvPoly(o,runs){runs=runs||wallRuns();const segs=runs.map(r=>[r.a,r.b]
     segs.forEach(([p,q])=>{const ex=q[0]-p[0],ey=q[1]-p[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return;const wx=p[0]-o.x,wy=p[1]-o.y;const u=(wx*ey-wy*ex)/den,v=(wx*dy-wy*dx)/den;if(u>60&&u<t&&v>=0&&v<=1)t=u});
     pts.push([o.x+dx*t,o.y+dy*t])}
   return pts}
-/* the camera's own picture: the 3D scene rendered from the lens. Past 120° it is stitched from 2 or 3 views side by side */
+/* the camera's own picture: the 3D scene rendered from the lens. Past 100° it is a panorama: narrow strips of about 10°, all with the same
+   vertical angle, so straight lines bend gently the way a wide lens shows them (two or three wide views side by side made a straight row of
+   desks look broken at each seam, found on an iPad, 27 Nov 2026) */
 let povT=null;function schedulePOV(){clearTimeout(povT);povT=setTimeout(renderPOV,120)}
 function renderPOV(){const cv=$('#cctv-pov');if(!cv)return;const o=selList()[0];if(!isCCTV(o))return;const g2=cv.getContext('2d');
   const note=t=>{g2.fillStyle='#1b2026';g2.fillRect(0,0,cv.width,cv.height);g2.fillStyle='#c9d1d9';g2.font='13px sans-serif';g2.textAlign='center';g2.fillText(t,cv.width/2,cv.height/2)};
@@ -3825,15 +6490,16 @@ function renderPOV(){const cv=$('#cctv-pov');if(!cv)return;const o=selList()[0];
   if(!is3D){const keep=P.wall3d;P.wall3d='full';T3.framed=true;build3D();P.wall3d=keep}
   const me=group.children.filter(c=>c.userData.id===o.id);me.forEach(c=>c.visible=false);
   const ceil=S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800,y=(ceil-(o.drop||0)-(o.h||100)*0.6)*s;
-  const cam=T3.povCam||(T3.povCam=new THREE.PerspectiveCamera(60,1.6,0.05,200));const fov=o.fov||90,k=fov>120?Math.ceil(fov/90):1,slice=fov/k,tilt=(o.tilt||0)*Math.PI/180,base=((o.r||0)+90)*Math.PI/180;
+  const cam=T3.povCam||(T3.povCam=new THREE.PerspectiveCamera(60,1.6,0.05,200));const fov=o.fov||90,k=fov>100?Math.ceil(fov/10):1,slice=fov/k,tilt=(o.tilt||0)*Math.PI/180,base=((o.r||0)+90)*Math.PI/180;
+  /* above the walls the camera would see the empty background (black in dark mode, a bar across the top of the picture): it sees a ceiling colour instead */const bg0=scene.background;scene.background=new THREE.Color(isDark()?'#3a4048':'#eef0f2');
   const sz=R.getSize(new THREE.Vector2()),pr=R.getPixelRatio();const W=cv.width,H=cv.height;R.setPixelRatio(1);R.setSize(W,H,false);R.setScissorTest(true);
   for(let i=0;i<k;i++){const x0=Math.floor(i*W/k),w=Math.floor((i+1)*W/k)-x0;R.setViewport(x0,0,w,H);R.setScissor(x0,0,w,H);
-    cam.aspect=w/H;cam.fov=2*Math.atan(Math.tan(slice*Math.PI/360)/cam.aspect)*180/Math.PI;cam.updateProjectionMatrix();
+    if(k===1){cam.aspect=w/H;cam.fov=2*Math.atan(Math.tan(slice*Math.PI/360)/cam.aspect)*180/Math.PI}else{const V=Math.min(100,fov*H/W);cam.fov=V;cam.aspect=Math.tan(slice*Math.PI/360)/Math.tan(V*Math.PI/360)}cam.updateProjectionMatrix();
     const a=base+(-fov/2+slice*(i+0.5))*Math.PI/180;cam.position.set(o.x*s,y,o.y*s);cam.up.set(0,1,0);cam.lookAt(o.x*s+Math.cos(a)*Math.cos(tilt),y-Math.sin(tilt),o.y*s+Math.sin(a)*Math.cos(tilt));R.render(scene,cam)}
   R.setScissorTest(false);g2.drawImage(R.domElement,0,0,W,H,0,0,W,H);
-  me.forEach(c=>c.visible=true);R.setPixelRatio(pr);R.setViewport(0,0,sz.x,sz.y);if(is3D)size3D();else R.setSize(sz.x,sz.y,false);
-  g2.fillStyle='rgba(0,0,0,.55)';g2.fillRect(0,H-22,W,22);g2.fillStyle='#fff';g2.font='12px sans-serif';g2.textAlign='left';g2.fillText(`${o.label||o.name} · ${Math.round(fov)}° · tilt ${Math.round(o.tilt||0)}°${k>1?` · ${k} views stitched`:''}`,8,H-7);
-  if(k>1){g2.strokeStyle='rgba(255,255,255,.35)';for(let i=1;i<k;i++){const x=Math.floor(i*W/k)+0.5;g2.beginPath();g2.moveTo(x,0);g2.lineTo(x,H-22);g2.stroke()}}}
+  scene.background=bg0;me.forEach(c=>c.visible=true);R.setPixelRatio(pr);R.setViewport(0,0,sz.x,sz.y);if(is3D)size3D();else R.setSize(sz.x,sz.y,false);
+  g2.fillStyle='rgba(0,0,0,.55)';g2.fillRect(0,H-22,W,22);g2.fillStyle='#fff';g2.font='12px sans-serif';g2.textAlign='left';g2.fillText(`${o.label||o.name} · ${Math.round(fov)}° · tilt ${Math.round(o.tilt||0)}°${k>1?' · panorama':''}`,8,H-7);
+}
 
 /* ================= windows: wall segments, façade fill ================= */
 /* every wall run on this floor (room edges with walls, drawn walls), deduplicated */
@@ -3896,26 +6562,32 @@ function applyGrid(G){const xs=parseBays(G.xs),ys=parseBays(G.ys);if(!xs.length|
   /* the grid's own columns are replaced; columns traced from a drawing stay, and the grid skips points they already hold */
   S.objs=S.objs.filter(o=>!(o.t==='item'&&o.bldCol));b.cores=(b.cores||[]).filter(o=>!o.bldCol);let n=0;
   if(G.cols){const pl=G.inside?floorPlate():[];const have=S.objs.filter(isCol);
-    X.forEach(x=>Y.forEach(y=>{if(G.inside&&pl.length&&!pl.some(p=>pointInPoly(x,y,p)))return;if(have.some(c=>Math.hypot(c.x-x,c.y-y)<Math.max(300,c.w/2)))return;const c=makeColumn(G.round,G.size,G.size,x,y);c.bldCol=true;S.objs.push(c);n++}))}
-  clashDirty=true;markDirty();render();renderBldPanel();schedule3D();toast(`Grid ${X.length} x ${Y.length} set${n?`, ${n} columns placed on every floor`:''}`)}
+    /* "inside the building" takes in the outline itself: a crossing on an outside wall or a corner gets its column. The floor plate is traced on a coarse raster, so a point exactly on its edge can fall either way; the rooms and walls themselves settle it. */
+    const gRooms=S.objs.filter(o=>o.t==='room'&&visible(o)),gWalls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),gTol=Math.max(G.size/2,(P.wall||100)/2)+5;
+    const onBld=(x,y)=>pl.some(p=>pointInPoly(x,y,p))||gRooms.some(r=>pointInPoly(x,y,r.pts)||r.pts.some((p,i)=>segDist(x,y,p,r.pts[(i+1)%r.pts.length])<=gTol))||gWalls.some(w=>wallSegs(w).some(([a,b])=>segDist(x,y,a,b)<=Math.max(gTol,(w.th||100)/2+5)));
+    X.forEach(x=>Y.forEach(y=>{if(G.inside&&pl.length&&!onBld(x,y))return;if(have.some(c=>Math.hypot(c.x-x,c.y-y)<Math.max(300,c.w/2)))return;const c=makeColumn(G.round,G.size,G.size,x,y);c.bldCol=true;S.objs.push(c);n++}))}
+  clashDirty=true;markDirty();render();renderBldPanel();schedule3D();gridReveal();toast(`Grid ${X.length} x ${Y.length} set${n?`, ${n} columns placed on every floor`:''}`)}
+/* the grid's bubbles sit 2.4 m outside the first lines: if any is off the screen after the grid is set, zoom out to take the whole grid in */
+function gridBox(){const GR=S.bld&&S.bld.grid;if(!(GR&&LY('cgrid')&&GR.X&&GR.X.length&&GR.Y&&GR.Y.length))return null;return{x0:GR.X[0]-2820,y0:GR.Y[0]-2820,x1:GR.X.at(-1)+2400,y1:GR.Y.at(-1)+2400}}
+function gridReveal(){const g=gridBox();if(!g||is3D)return;const pr=svg.getBoundingClientRect();if(!pr.width||!pr.height)return;const padL=(P.lib&&!PHONE()?310:0),padR=(P.insp&&!PHONE()?330:0);
+  const sx0=(g.x0-V.x)*V.k,sy0=(g.y0-V.y)*V.k,sx1=(g.x1-V.x)*V.k,sy1=(g.y1-V.y)*V.k;if(sx0>=padL&&sy0>=0&&sx1<=pr.width-padR&&sy1<=pr.height)return;fit()}
 function removeGrid(){const b=S.bld;if(!b.grid&&!S.objs.some(o=>o.bldCol))return toast('No column grid yet');checkpoint();delete b.grid;S.objs=S.objs.filter(o=>!(o.t==='item'&&o.bldCol));b.cores=(b.cores||[]).filter(o=>!o.bldCol);clashDirty=true;markDirty();render();renderBldPanel();schedule3D();toast('Column grid and its columns removed')}
 
 /* ================= floors: switching, panel, copy fit-out ================= */
-const floorHist=new WeakMap();/* undo history per floor, kept while the planner is open */
 let roofMode=false,roofRefObjs=[],roofStash=null;
 function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[ls.length-1]||b.levels[b.levels.length-1]}
 function enterRoof(){if(roofMode)return;ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
   roofRefObjs=bldObjs(tl).filter(o=>(o.t==='wall'&&!o.site)||o.t==='room');
-  roofMode=true;S.objs=clone(b.roofFit||[]);sel.clear();secSel=false;pinSel=null;roofStash={past,future,bytes:pastBytes};past=[];future=[];pastBytes=0;clashDirty=true;
+  roofMode=true;S.objs=clone(b.roofFit||[]);sel.clear();secSel=false;pinSel=null;clashDirty=true;
   if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}toast('Roof — place plant & M&E (condensers, AHUs…). The grey outline is the building below.')}
 function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs.filter(o=>o.t==='item'))}
-function exitRoof(){if(!roofMode)return;saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true;if(roofStash){past=roofStash.past;future=roofStash.future;pastBytes=roofStash.bytes;roofStash=null}}
+function exitRoof(){if(!roofMode)return;saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
 function switchFloor(id,keepWalk){ensureBld(S);const b=S.bld;
   if(id==='roof'){if(roofMode)switchFloor(b.active);else enterRoof();return}
   if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();if(is3D&&T3)build3D();return}}
   if(id===b.active){renderFloorUI();return}const from=bldLevel(S),to=b.levels.find(l=>l.id===id);if(!to)return;
-  if(WALK.on&&!keepWalk)walkStop(true);WALK.roof=false;if(tool!=='select')setTool('select');syncFloorOut(S);floorHist.set(from,{past,future});
-  b.active=id;syncFloorIn(S);const h=floorHist.get(to);past=h?h.past:[];future=h?h.future:[];sel.clear();clashDirty=true;
+  if(WALK.on&&!keepWalk)walkStop(true);WALK.roof=false;if(tool!=='select')setTool('select');syncFloorOut(S);
+  b.active=id;syncFloorIn(S);sel.clear();clashDirty=true;
   render();renderInspector();renderFloorUI();autosave();if(is3D&&T3)build3D();toast(keepWalk?`Now on ${levelNames(b)[id]}`:`${levelNames(b)[id]} opened${to.unique?' (unique layout)':' (typical layout)'}`)}
 function stepFloor(d){ensureBld(S);const L=S.bld.levels,i=L.indexOf(bldLevel(S)),j=i+d;if(j<0||j>=L.length)return toast(d>0?'This is the top floor':'This is the lowest floor');switchFloor(L[j].id)}
 function renderFloorUI(){if(!S)return;ensureBld(S);const b=S.bld,l=bldLevel(S),nm=levelNames(b);const others=b.levels.filter(x=>!x.unique&&x!==l).length;
@@ -3929,7 +6601,7 @@ let copyFrom=null;
 function renderBldPanel(){const el=$('#p-bld');if(!el||el.hidden)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   ensureBld(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),act=bldLevel(S);const top=st[st.length-1];const height=(top.ffl+top.ftf+ +b.parapet)/1000;
   const fld=(k,lab)=>`<label>${lab}<input type="number" data-bk="${k}" value="${b[k]}"></label>`;
-  let h=`<p class="big">Building</p><p class="muted">${b.levels.filter(l=>l.kind!=='B').length} floors${b.levels.some(l=>l.kind==='B')?` + ${b.levels.filter(l=>l.kind==='B').length} basement${b.levels.filter(l=>l.kind==='B').length>1?'s':''}`:''} · ${height.toFixed(1)} m from L1 to top of parapet</p>
+  let h=`<p class="big">Building</p><p class="muted">${b.levels.filter(l=>l.kind!=='B').length} floor${b.levels.filter(l=>l.kind!=='B').length===1?'':'s'}${b.levels.some(l=>l.kind==='B')?` + ${b.levels.filter(l=>l.kind==='B').length} basement${b.levels.filter(l=>l.kind==='B').length>1?'s':''}`:''} · ${height.toFixed(1)} m from L1 to top of parapet</p>
   <div class="sec">Orientation</div><div class="fld"><label>North, ° clockwise from up <input type="number" id="bld-north" min="0" max="359" step="5" value="${num(S.north,0)}"></label><label>&nbsp;<button class="btn sm" type="button" id="bld-north-up">North up</button></label></div><p class="muted">Drag the arrow on the plan to rotate it. The sun study and the PNG export use this.</p>
   <div class="sec">Defaults for every floor (mm)</div><div class="fld">${fld('ceiling','Floor to ceiling')}${fld('void','Ceiling void')}${fld('slab','Slab')}${fld('slabB1','B1 to L1 slab')}${fld('roofSlab','Roof slab')}${fld('parapet','Parapet')}</div>
   <div class="sec">Floors</div><div class="row"><button class="btn sm primary" type="button" data-bb="addL">+ Floor on top</button><button class="btn sm" type="button" data-bb="addB">+ Basement</button></div>`;
@@ -3954,8 +6626,9 @@ $('#p-bld').addEventListener('dragstart',e=>{const r=e.target.closest('[data-lvi
 $('#p-bld').addEventListener('dragover',e=>{if(!dragLv)return;const r=e.target.closest('[data-lvid]');if(!r)return;e.preventDefault();$$('#p-bld .lvl.drop-above,#p-bld .lvl.drop-below').forEach(x=>x.classList.remove('drop-above','drop-below'));const rc=r.getBoundingClientRect();r.classList.add(e.clientY>rc.top+rc.height/2?'drop-below':'drop-above')});
 $('#p-bld').addEventListener('drop',e=>{if(!dragLv)return;const r=e.target.closest('[data-lvid]');$$('#p-bld .lvl.drop-above,#p-bld .lvl.drop-below').forEach(x=>x.classList.remove('drop-above','drop-below'));if(r){e.preventDefault();const rc=r.getBoundingClientRect();reorderLevel(dragLv,r.dataset.lvid,e.clientY>rc.top+rc.height/2)}dragLv=null});
 $('#p-bld').addEventListener('dragend',()=>{dragLv=null;$$('#p-bld .lvl.drop-above,#p-bld .lvl.drop-below').forEach(x=>x.classList.remove('drop-above','drop-below'))});
-$('#p-bld').addEventListener('change',e=>{const t=e.target;if(t.id==='bld-north'){setNorth(t.value);return}if(t.dataset.bk){const v=num(t.value,NaN);if(isFinite(v)&&v>=0){S.bld[t.dataset.bk]=v}bldChanged();return}
-  if(t.dataset.lv){const l=S.bld.levels.find(x=>x.id===t.dataset.lv);if(!l)return;const v=t.value.trim();
+$('#p-bld').addEventListener('change',e=>{const t=e.target;if(t.id==='bld-north'){setNorth(t.value);return}/* building and floor heights are plan changes: each one is an undo step (found by the chaos test: a floor-to-floor edit left no undo step, so undo all and redo all could not rebuild the plan) */
+  if(t.dataset.bk){const v=num(t.value,NaN);if(isFinite(v)&&v>=0&&S.bld[t.dataset.bk]!==v){checkpoint();S.bld[t.dataset.bk]=v}bldChanged();return}
+  if(t.dataset.lv){const l=S.bld.levels.find(x=>x.id===t.dataset.lv);if(!l)return;const v=t.value.trim();checkpoint();
     if(t.dataset.k==='ftf'){const n=num(v,NaN);if(isFinite(n)&&n>0){const b=S.bld,idx=b.levels.indexOf(l),effVoid=l.void??b.void,effSlab=slabAbove(b,idx),want=Math.round(n-effVoid-effSlab);l.ceiling=Math.max(1000,want);if(want<1000)toast(`Minimum floor to floor here is ${1000+effVoid+effSlab} mm (1000 ceiling + ${effVoid} void + ${effSlab} slab)`)}bldChanged();return}
     if(v==='')delete l[t.dataset.k];else{const n=num(v,NaN);if(isFinite(n)&&n>=0)l[t.dataset.k]=n}bldChanged()}});
 $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');if(!t)return;const a=t.dataset.bb,b=S.bld,nm=levelNames(b),l=b.levels.find(x=>x.id===t.dataset.id);
@@ -3978,22 +6651,31 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   else if(a==='nocopy'){copyFrom=null;renderBldPanel()}
   else if(a==='docopy'){const ids=[...$('#p-bld').querySelectorAll('[data-ct]:checked')].map(x=>x.dataset.ct);if(!ids.length)return toast('Tick at least one floor');
     ids.forEach(id=>{const d=b.levels.find(x=>x.id===id);if(!d)return;const gm={};d.fit=clone(l.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d.names=Object.assign({},l.names||{})});
-    copyFrom=null;if(ids.includes(b.active))syncFloorIn(S);clashDirty=true;render();bldChanged();toast(`Fit-out copied from ${nm[l.id]} to ${ids.map(i=>nm[i]).join(', ')}`)}
+    copyFrom=null;if(ids.includes(b.active)&&!roofMode)syncFloorIn(S);clashDirty=true;render();bldChanged();toast(`Fit-out copied from ${nm[l.id]} to ${ids.map(i=>nm[i]).join(', ')}`)}
   else if(a==='uniq'){if(!l.unique){const base=clone(b.typical||[]);base.forEach(o=>{if(o.t==='room'&&l.names&&l.names[o.id]!=null)o.name=l.names[o.id]});l.unique=true;l.base=base;l.names={};toast(`${nm[l.id]} now has its own walls, doors and rooms`)}
     else{if(!confirm(`${nm[l.id]}'s own walls, doors and rooms will be replaced by the typical layout. Continue?`))return;l.unique=false;delete l.base;l.names={};toast(`${nm[l.id]} uses the typical layout again`)}
-    if(l.id===b.active){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
+    if(l.id===b.active&&!roofMode){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
   else if(a==='del'){const hasFit=(l.fit||[]).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
-    const i=b.levels.indexOf(l);if(l.id===b.active){const nb=b.levels[i+1]||b.levels[i-1];b.active=nb.id;syncFloorIn(S);/* history kept: the checkpoint above brings the deleted floor back */sel.clear();clashDirty=true;render();renderInspector()}
+    const i=b.levels.indexOf(l);if(l.id===b.active){const nb=b.levels[i+1]||b.levels[i-1];b.active=nb.id;if(!roofMode)syncFloorIn(S);/* history kept: the checkpoint above brings the deleted floor back */sel.clear();clashDirty=true;render();renderInspector()}
     b.levels.splice(i,1);bldChanged();toast(`${nm[l.id]} deleted`)}});
-$('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';p.hidden=false}});
+$('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false}});
 $('#pop-floor').addEventListener('click',e=>{const t=e.target.closest('[data-fl]');if(!t)return;$('#pop-floor').hidden=true;if(t.dataset.fl==='__manage'){showTab('bld');return}switchFloor(t.dataset.fl)});
 
 /* ================= My plans: every plan ever edited in this browser, in IndexedDB =================
    Keyed by the plan's pid. Written on every autosave (debounced), listed in the My plans dialog. Independent of the tab autosave in localStorage, which only covers open tabs and is capped at ~5 MB. */
 const PLANS=(()=>{
-  let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const q=indexedDB.open('storeybook',1);q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains('plans'))db.createObjectStore('plans',{keyPath:'pid'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+  let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const q=indexedDB.open('storeybook-sku',1);q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains('plans'))db.createObjectStore('plans',{keyPath:'pid'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}).then(db=>fromOld(db).catch(e=>{console.warn('plan store: 4.6 copy',e)}).then(()=>db)));
+  /* each start: a plan in 4.6's My plans (database storeybook) saved since it was last brought across is copied in, unless this browser has it saved later.
+     4.6's database is only read; if it does not exist it is not created (the open is cancelled), so 4.6 still starts clean */
+  const fromOld=async db=>{let done={};try{done=JSON.parse(store.get('osk-from-osp-plans')||'{}')||{}}catch(e){}
+    const old=await new Promise(res=>{let q;try{q=indexedDB.open('storeybook',1)}catch(e){res(null);return}q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);q.onblocked=()=>res(null)});
+    if(old){try{if(old.objectStoreNames.contains('plans')){const rows=await new Promise((res,rej)=>{const r=old.transaction('plans','readonly').objectStore('plans').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)});
+      for(const r of rows){if(!r||!r.pid)continue;const have=await new Promise(res=>{const g=db.transaction('plans','readonly').objectStore('plans').get(r.pid);g.onsuccess=()=>res(g.result);g.onerror=()=>res(null)});
+        if((done[r.pid]||0)>=(r.updated||0))continue;/* already brought across (and perhaps deleted here since) */done[r.pid]=r.updated||0;
+        if(have&&(have.updated||0)>=(r.updated||0))continue;await new Promise((res,rej)=>{const t=db.transaction('plans','readwrite');t.objectStore('plans').put(r);t.oncomplete=res;t.onerror=()=>rej(t.error)});OSP_MOVED.plans++}}}finally{old.close()}}
+    store.set('osk-from-osp-plans',JSON.stringify(done));store.set('osk-from-osp-idb',new Date().toISOString())};
   const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('plans',mode),st=t.objectStore('plans');let out;try{out=fn(st)}catch(e){rej(e);return}t.oncomplete=()=>res(out&&typeof IDBRequest!=='undefined'&&out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
-  let putT=null,pending=null;
+  let putT=null,pending=new Map();
   /* a small picture of the plan: room fills, walls and item footprints, scaled into 160 x 100 */
   const thumb=p=>{try{const pts=[];p.objs.forEach(o=>{if((o.t==='room'||o.t==='wall')&&o.pts)o.pts.forEach(q=>pts.push(q));else if(o.t==='item'&&o.x!=null)pts.push([o.x-o.w/2,o.y-o.d/2],[o.x+o.w/2,o.y+o.d/2])});if(pts.length<2)return '';
       let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;pts.forEach(([x,y])=>{if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y});const W=160,H=100,k=Math.min((W-8)/Math.max(1,x1-x0),(H-8)/Math.max(1,y1-y0));
@@ -4006,13 +6688,13 @@ const PLANS=(()=>{
   return {
     ok:()=>'indexedDB' in window,
     /* debounced: the last plan wins; the whole plan goes in as JSON text so snapshots, notes and the underlay travel with it */
-    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending=plan;clearTimeout(putT);putT=setTimeout(()=>{const p=pending;pending=null;try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
-      tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))},1500)},
+    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
+      tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))})},1500)},
     async list(){if(!PLANS.ok())return[];const all=await tx('readonly',st=>st.getAll());return (all||[]).map(r=>{const{data,...m}=r;return m}).sort((a,b)=>b.updated-a.updated)},
     async get(pid){return tx('readonly',st=>st.get(pid))},
-    async del(pid){if(pending&&pending.pid===pid){clearTimeout(putT);pending=null}return tx('readwrite',st=>st.delete(pid))},
+    async del(pid){pending.delete(pid);return tx('readwrite',st=>st.delete(pid))},
     async clear(){if(!PLANS.ok())return;clearTimeout(putT);return tx('readwrite',st=>st.clear())},
-    flush(){if(pending){clearTimeout(putT);const p=pending;pending=null;try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)})))}catch(e){}}},
+    flush(){clearTimeout(putT);const l=[...pending.values()];pending.clear();for(const p of l){/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
     /* the whole store as one file, and back: records keep their pid and time, a newer copy in the browser is not overwritten */
     async exportAll(){const all=await tx('readonly',st=>st.getAll());return JSON.stringify({app:'storeybook-plans',v:1,exported:new Date().toISOString(),plans:(all||[]).map(r=>({pid:r.pid,name:r.name,updated:r.updated,data:r.data}))})},
     async importAll(text){const j=JSON.parse(text);if(!j||j.app!=='storeybook-plans'||!Array.isArray(j.plans))throw new Error('not a StoreyBook plans file');let added=0,skipped=0;
@@ -4028,7 +6710,7 @@ async function openPlans(){closePops();$('#plans-modal').hidden=false;$('#plans-
   const openIds=new Set(tabs.map(t=>(t===curTab?S:t.S).pid));
   $('#plans-list').innerHTML=rows.length?rows.map(r=>`<div class="plan-row${r.pid===S.pid?' cur':''}" data-pid="${esc(r.pid)}"><div class="pt">${r.thumb||''}</div><div class="pn">${esc(r.name)}${r.pid===S.pid?' <span class="muted">· open now</span>':openIds.has(r.pid)?' <span class="muted">· open in a tab</span>':''}</div><div class="pm">${r.floors} ${r.floors===1?'floor':'floors'} · ${r.rooms} rooms · ${r.items} items · ${fmtWhen(r.updated)} · ${Math.max(1,Math.round(r.size/1024))} KB</div><div class="pa"><button class="btn sm primary" type="button" data-pact="open">Open</button><button class="btn sm" type="button" data-pact="dup">Duplicate</button><button class="btn sm" type="button" data-pact="rename">Rename</button><button class="btn sm ghost" type="button" data-pact="del">Delete</button></div></div>`).join(''):'<div class="plans-empty">Nothing here yet. Plans are kept automatically as you work.</div>';
   const kb=Math.round(rows.reduce((a,r)=>a+(r.size||0),0)/1024);$('#plans-use').textContent=rows.length?`${rows.length} ${rows.length===1?'plan':'plans'} · ${kb.toLocaleString()} KB`:''}
-async function openStoredPlan(pid){const r=await PLANS.get(pid);if(!r){toast('That plan is no longer in this browser');return}
+async function openStoredPlan(pid){let r;try{r=await PLANS.get(pid)}catch(x){toast('Could not read that plan from this browser: '+(x&&x.message||x));return}if(!r){toast('That plan is no longer in this browser');return}
   const live=tabs.find(t=>(t===curTab?S:t.S).pid===pid);if(live){if(live!==curTab)switchTab(live);$('#plans-modal').hidden=true;toast(`Switched to "${r.name}"`);return}
   try{openPlanText(r.data,null,r.name)}catch(e){toast('Could not open: '+(e.message||e));return}
   $('#plans-modal').hidden=true}
@@ -4036,7 +6718,7 @@ $('#m-plans').addEventListener('click',()=>openPlans());
 $('#f-plans')&&$('#f-plans').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=await PLANS.importAll(await f.text());toast(`Imported ${r.added} ${r.added===1?'plan':'plans'}${r.skipped?`, ${r.skipped} already here and newer`:''}`);openPlans()}catch(err){toast('Could not import: '+(err.message||err))}});
 $('#plans-modal').addEventListener('click',async e=>{
   if(e.target.id==='plans-modal'||e.target.closest('[data-pclose]')){$('#plans-modal').hidden=true;return}
-  if(e.target.closest('[data-pnew]')){$('#plans-modal').hidden=true;newTab(blankPlan());toast('New blank plan');return}
+  if(e.target.closest('[data-pnew]')){$('#plans-modal').hidden=true;newTab(blankPlan(),true);toast('New blank plan');return}
   if(e.target.closest('[data-popen]')){$('#plans-modal').hidden=true;$('#m-open').click();return}
   if(e.target.closest('[data-pexport]')){try{PLANS.flush();const t=await PLANS.exportAll();const n=JSON.parse(t).plans.length;if(!n){toast('Nothing to export yet');return}const r=await saveText('storeybook-plans.json',t,'application/json','.json','StoreyBook plans');if(r)toast(`${n} ${n===1?'plan':'plans'} exported`)}catch(err){toast('Export failed: '+(err.message||err))}return}
   if(e.target.closest('[data-pimport]')){$('#f-plans').click();return}
@@ -4045,76 +6727,177 @@ $('#plans-modal').addEventListener('click',async e=>{
   if(act==='del'){const r=await PLANS.get(pid);if(!r)return;if(pid===S.pid){toast('This plan is open now: switch to another tab or start a new plan first');return}
     /* open in another tab: deleting it closes that tab too, so its autosave cannot bring it back */
     const other=tabs.find(t=>t!==curTab&&t.S&&t.S.pid===pid);if(!confirm(`Delete "${r.name}" from this browser?${other?' It is open in another tab, which will close.':''} Plan files you saved are not touched.`))return;
-    if(other){clearTimeout(other.asT);store.del('osp-tab-'+other.id);tabs.splice(tabs.indexOf(other),1);saveTabIndex();renderTabs()}await PLANS.del(pid);openPlans();return}
+    if(other){clearTimeout(other.asT);store.del('osk-tab-'+other.id);tabs.splice(tabs.indexOf(other),1);saveTabIndex();renderTabs()}await PLANS.del(pid);openPlans();return}
   if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=tabs.find(t=>(t===curTab?S:t.S).pid===pid);if(live){(live===curTab?S:live.S).name=p.name;if(live===curTab){$('#pname').value=p.name;renderTabs()}}PLANS.put(p);PLANS.flush();setTimeout(openPlans,120);return}
   if(act==='dup'){const r=await PLANS.get(pid);if(!r)return;const p=JSON.parse(r.data);p.pid=uid();p.name=(p.name||'Untitled plan')+' copy';delete p.saved;newTab(migratePlan(p).plan);$('#plans-modal').hidden=true;toast(`Opened "${p.name}"`);return}
 });
 /* ================= plan tabs =================
    Each tab is a whole plan with its own undo history, file, underlay and view. Each is autosaved under its own key. */
 var tabs=[],curTab=null;
-function captureTab(){if(!curTab)return;clearTimeout(asT);saveTabData(curTab,S);Object.assign(curTab,{S,sel,fileHandle,dirty,past,future,pdfDoc,pdfName,V:{x:V.x,y:V.y,k:V.k}})}
+/* Roof mode belongs to the plan on screen. Leave it before the screen shows another plan, or the next plan is taken for a roof and its rooms are lost (found by the rules layer, 15 Nov 2026; the fault dates from before 5.0.0) */
+function leaveRoof(){if(roofMode){try{exitRoof()}catch(e){roofMode=false;roofRefObjs=[]}}}
+function captureTab(){if(!curTab)return;clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);Object.assign(curTab,{S,sel,fileHandle,dirty,past,future,pdfDoc,pdfName,V:{x:V.x,y:V.y,k:V.k}})}
 function applyTab(t){
-  if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;walkPick=false;
-  curTab=t;S=t.S;sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;past=t.past||[];future=t.future||[];pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
+  /* whatever the caller did, the plan coming on screen is never opened as a roof */if(roofMode){roofMode=false;roofRefObjs=[]}
+  /* an AI preview belongs to the plan it was made on: it is parked with that tab and comes back with it */
+  if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
+  if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
+  /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
+  curTab=t;S=t.S;sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;past=t.past||[];pastBytes=past.reduce((n,s)=>n+s.length,0);future=t.future||[];pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
   if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
   $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;
   if(t.V){V.x=t.V.x;V.y=t.V.y;V.k=t.V.k;applyView();render()}else fit();
   AS.state='idle';AS.fileNote='';ensureBld(S);renderInspector();setStatus();renderTabs();saveTabIndex();updateHint();renderFloorUI();
+  if(t.aiPend){AI.pending=t.aiPend;t.aiPend=null;try{cmpWith(AI.pending.pre.data,'before AI',null)}catch(e){}}try{aiBar()}catch(e){}
   if(is3D&&T3){T3.framed=false;build3D()}
+  /* an AI answer that arrived while another plan was open has been waiting for this one */
+  if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.res()}
 }
 const curUntouched=()=>!S.objs.length&&!(S.underlay&&S.underlay.src)&&!past.length&&!fileHandle;
-function newTab(plan){
-  if(curTab&&curUntouched()){curTab.V=null;curTab.S=plan;applyTab(Object.assign(curTab,{S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,V:null}));autosave();return curTab}
-  captureTab();const t={id:uid(),S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,pdfName:'',V:null};
+/* always: a new tab is what the person asked for (the + button, New plan), so it is added even when the open plan is still empty.
+   Without it (opening a file, the sample), an empty untouched tab is reused instead of leaving a stray blank one behind */
+function newTab(plan,always){
+  leaveRoof();
+  if(always&&plan.name==='Untitled plan'){const used=new Set(tabs.map(t=>(t===curTab?S:t.S).name));let n=2;if(used.has(plan.name)){while(used.has('Untitled plan '+n))n++;plan.name='Untitled plan '+n}}
+  if(!always&&curTab&&curUntouched()){curTab.V=null;curTab.S=plan;applyTab(Object.assign(curTab,{S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,V:null}));autosave();return curTab}
+  leaveRoof();captureTab();const t={id:uid(),S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,pdfName:'',V:null};
   tabs.splice(tabs.indexOf(curTab)+1,0,t);saveTabData(t,plan);applyTab(t);return t;
 }
-function switchTab(t){if(!t||t===curTab)return;captureTab();applyTab(t)}
+function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
 function closeTab(t){
   const live=t===curTab?S:t.S,isDirty=t===curTab?dirty:t.dirty;
   if(isDirty&&live.objs.length&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
-  store.del('osp-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);
-  if(!tabs.length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);applyTab(n);autosave();return}
-  if(t===curTab)applyTab(tabs[Math.min(i,tabs.length-1)]);else{renderTabs();saveTabIndex()}
+  if(t===curTab){clearTimeout(asT);leaveRoof()}
+  store.del('osk-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
+  if(!tabs.length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
+  if(t===curTab)applyTab(tabs[Math.min(i,tabs.length-1)]);else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
 }
-function saveTabIndex(){store.set('osp-tabs',JSON.stringify({ids:tabs.map(t=>t.id),active:curTab&&curTab.id}))}
-function renderTabs(){const el=$('#ptabs');if(!el)return;el.classList.toggle('single',tabs.length<2);
+function saveTabIndex(){store.set('osk-tabs',JSON.stringify({ids:tabs.map(t=>t.id),active:curTab&&curTab.id}))}
+let tabDragging=false;
+function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */if(tabDragging)return;el.classList.toggle('single',tabs.length<2);
   el.innerHTML=tabs.map(t=>{const on=t===curTab,nm=on?S.name:t.S.name,dt=on?dirty:t.dirty;
-    return `<div class="ptab${on?' on':''}" data-tab="${t.id}" title="${esc(nm)}${dt?' · not saved to a file':''}"><span class="nm">${esc(nm||'Untitled plan')}</span>${dt?'<i class="dot" aria-label="Not saved to a file"></i>':''}<button type="button" class="x" data-tab-close="${t.id}" aria-label="Close ${esc(nm)}">×</button></div>`}).join('')+
+    return `<div class="ptab${on?' on':''}" data-tab="${t.id}" tabindex="0" role="tab" aria-selected="${on}" title="${esc(nm)}${dt?' · not saved to a file':''}${tabs.length>1?' · Alt+← / Alt+→ moves this tab':''}"><span class="nm">${esc(nm||'Untitled plan')}</span>${dt?'<i class="dot" aria-label="Not saved to a file"></i>':''}<button type="button" class="x" data-tab-close="${t.id}" aria-label="Close ${esc(nm)}">×</button></div>`}).join('')+
     `<button type="button" class="ptab-add" id="ptab-add" title="New blank plan in a new tab" aria-label="New tab">+</button>`}
 $('#ptabs').addEventListener('click',e=>{const c=e.target.closest('[data-tab-close]');if(c){e.stopPropagation();closeTab(tabs.find(t=>t.id===c.dataset.tabClose));return}
-  if(e.target.closest('#ptab-add')){newTab(blankPlan());return}const t=e.target.closest('[data-tab]');if(t)switchTab(tabs.find(x=>x.id===t.dataset.tab))});
+  if(e.target.closest('#ptab-add')){newTab(blankPlan(),true);return}const t=e.target.closest('[data-tab]');if(t)switchTab(tabs.find(x=>x.id===t.dataset.tab))});
+/* drag a plan tab sideways to reorder it, the way browser tabs move: the tab follows the pointer and swaps places as it passes a neighbour's middle */
+{let td=null,tabNoClick=false;const bar=$('#ptabs');
+  bar.addEventListener('pointerdown',e=>{if(e.button)return;const t=e.target.closest('.ptab');if(!t||e.target.closest('.x')||tabs.length<2)return;td={el:t,pid:e.pointerId,x0:e.clientX,on:false}});
+  addEventListener('pointermove',e=>{if(!td||e.pointerId!==td.pid)return;const dx=e.clientX-td.x0;if(!td.on){if(Math.abs(dx)<7)return;td.on=true;tabDragging=true;td.el.classList.add('dragging');try{capPtr(bar,td.pid)}catch(x){}}
+    const el=td.el,r=el.getBoundingClientRect(),mid=r.left+r.width/2;const prev=el.previousElementSibling,next=el.nextElementSibling;
+    if(prev&&prev.classList.contains('ptab')){const p=prev.getBoundingClientRect();if(mid<p.left+p.width/2){bar.insertBefore(el,prev);td.x0-=p.width+4}}
+    if(next&&next.classList.contains('ptab')){const n=next.getBoundingClientRect();if(mid>n.left+n.width/2){bar.insertBefore(next,el);td.x0+=n.width+4}}
+    el.style.transform=`translateX(${e.clientX-td.x0}px)`},true);
+  const end=e=>{if(!td||e.pointerId!==td.pid)return;const was=td;td=null;if(!was.on)return;tabDragging=false;was.el.classList.remove('dragging');was.el.style.transform='';const order=[...bar.querySelectorAll('.ptab')].map(x=>x.dataset.tab);tabs.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));tabNoClick=true;setTimeout(()=>tabNoClick=false,0);renderTabs();saveTabIndex()};
+  addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
+  bar.addEventListener('click',e=>{if(tabNoClick){e.stopPropagation();e.preventDefault()}},true)}
+/* keyboard and search alternative to dragging a tab (WCAG 2.5.7) */
+function tabShift(d){const i=tabs.indexOf(curTab),j=i+d;if(i<0||j<0||j>=tabs.length)return toast(d<0?'This plan is already the first tab':'This plan is already the last tab');tabs.splice(j,0,tabs.splice(i,1)[0]);renderTabs();saveTabIndex();const el=$('#ptabs .ptab.on');if(el)el.focus();toast(`${S.name||'Plan'} moved to tab ${j+1} of ${tabs.length}`)}
+$('#ptabs').addEventListener('keydown',e=>{const t=e.target.closest('.ptab');if(!t)return;if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.altKey){e.preventDefault();e.stopPropagation();if(t.classList.contains('on'))tabShift(e.key==='ArrowLeft'?-1:1)}else if((e.key==='Enter'||e.key===' ')&&e.target===t){e.preventDefault();switchTab(tabs.find(x=>x.id===t.dataset.tab))}});
 $('#ptabs').addEventListener('auxclick',e=>{if(e.button!==1)return;const t=e.target.closest('[data-tab]');if(t){e.preventDefault();closeTab(tabs.find(x=>x.id===t.dataset.tab))}});
 
 resize();
 let bootNotes=[];
 { /* restore every tab from the last session; fall back to the single autosave of older versions, then the sample */
-  let idx=null;try{idx=JSON.parse(store.get('osp-tabs')||'null')}catch(e){}
+  let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}
   const load=raw=>{try{const m=migratePlan(raw);m.notes.forEach(n=>{if(!bootNotes.includes(n))bootNotes.push(n)});return Object.assign(blankPlan(),m.plan)}catch(e){return null}};
-  if(idx&&Array.isArray(idx.ids))idx.ids.forEach(id=>{let raw=null;try{raw=JSON.parse(store.get('osp-tab-'+id)||'null')}catch(e){}const pl=raw&&Array.isArray(raw.objs)&&load(raw);if(pl)tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})});
-  if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osp-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
+  if(idx&&Array.isArray(idx.ids))idx.ids.forEach(id=>{let raw=null;try{raw=JSON.parse(store.get('osk-tab-'+id)||'null')}catch(e){}const pl=raw&&Array.isArray(raw.objs)&&load(raw);if(pl)tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})});
+  if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osk-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
-  tabs.forEach(t=>{if(!store.get('osp-tab-'+t.id))saveTabData(t,t.S)});
+  tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
-  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,S)}});
-  $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';p.hidden=false});
+  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S)}});
+  $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
   $('#m-wipe').addEventListener('click',()=>{closePops();wipeLocal()});
 }
 setTool('select');setStatus();renderInspector();
-document.title=`StoreyBook ${APP_VERSION}`;
+/* ================= several windows on one plan =================
+   Every window of StoreyBook in this browser shows the same tabs and the same plans. A change made in one window is written to this
+   browser's storage by autosave; the others hear of it (the storage event) and merge it in, object by object, so changes made in two
+   windows at once are both kept. A change from another window is a normal step: Undo in any window takes back the latest change,
+   whichever window made it (Jeff, 25 Nov 2026). The floor, the selection, the view and the open panels stay each window's own.
+   A change waits while this window is in the middle of something (a finger or button down, an operation in hand, typing, the roof,
+   an AI preview) and goes in as soon as it is free. Settings, the library, room templates and the clipboard follow too. */
+const SYNC={q:new Map(),down:new Set(),t:null,said:0};
+/* three-way merge of plain JSON: what this window had last agreed with the others (b), what it has now (m), what another window wrote (t).
+   Lists of things with ids merge per id; everything else takes whichever side changed it, and the other window's version when both did */
+const syncIdList=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&(typeof x.id==='string'||typeof x.id==='number'))&&new Set(a.map(x=>x.id)).size===a.length;
+function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSON.stringify(t);if(sm===sb||sm===st)return t;if(st===sb)return m;
+  if(syncIdList(m)&&syncIdList(t)&&(b===undefined||syncIdList(b))){const B=new Map((b||[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x])),out=[];
+    t.forEach(x=>{if(M.has(x.id))out.push(syncMerge(B.get(x.id),M.get(x.id),x));else if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added there, or changed there after this window deleted it */});
+    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});return out}
+  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)out[k]=v});return out}
+  return t}
+/* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
+function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
+function syncBusy(t){if(t!==curTab)return false;if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
+  const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
+function syncApply(t,text){
+  let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
+  const key='osk-tab-'+t.id,sy=raw._sync||null,h=SYNC_HIST[key];delete raw._sync;
+  /* already seen (this window's own save, or one merged in before) */if(sy&&sy.rev&&(sy.rev===SYNC_REV[key]||h&&h.has(sy.rev)))return;
+  let theirs;try{theirs=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}
+  const cur=t===curTab,plan=cur?S:t.S;try{syncFloorOut(plan)}catch(e){}
+  const mine=syncNorm(plan),bt=sy&&sy.par&&h&&h.get(sy.par)||SYNC_BASE[key];let base;try{base=bt?syncNorm(JSON.parse(bt)):mine}catch(e){base=mine}
+  /* another window put a different plan in this tab (it opened a file): show that plan, not a mix of the two. This window's plan is still in My plans */
+  const swapped=!!(theirs.pid&&plan.pid&&theirs.pid!==plan.pid);
+  const merged=swapped?syncNorm(theirs):syncMerge(base,mine,syncNorm(theirs));SYNC_BASE[key]=text;if(sy&&sy.rev){SYNC_REV[key]=sy.rev;syncSeen(key,sy.rev,text)}
+  /* the floor on screen is this window's own */if(merged.bld&&mine.bld&&Array.isArray(merged.bld.levels)&&merged.bld.levels.some(l=>l.id===mine.bld.active))merged.bld.active=mine.bld.active;
+  if(JSON.stringify(merged)===JSON.stringify(mine))return;
+  /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */
+  if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
+  const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
+  if(cur){pushPast(snapState());future=[];into(S);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
+  else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}t.past=t.past||[];t.past.push(snap);t.future=[];into(t.S);t.dirty=true;
+    if(JSON.stringify(syncNorm(t.S))!==JSON.stringify(syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
+  if(Date.now()-SYNC.said>15000){SYNC.said=Date.now();toast(cur?'Updated with changes from another window':`"${(t.S||S).name}" was changed in another window`)}}
+function syncTabs(){
+  let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}if(!idx||!Array.isArray(idx.ids))return;const ids=idx.ids;
+  if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
+  /* tabs opened in another window */
+  ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
+    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});
+  /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
+  const gone=tabs.filter(t=>!ids.includes(t.id)&&store.get('osk-tab-'+t.id)==null);let curGone=false;
+  gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
+  tabs.sort((a,b)=>{const i=ids.indexOf(a.id),j=ids.indexOf(b.id);return(i<0?1e9:i)-(j<0?1e9:j)});
+  /* the plan on screen closes only once another tab can take its place: the tab the other window opened instead may not be stored yet, and opening a blank one here would close that one there */
+  if(curGone&&tabs.length>1){const t=curTab,i=tabs.indexOf(t);leaveRoof();clearTimeout(asT);tabs.splice(i,1);delete SYNC_BASE['osk-tab-'+t.id];applyTab(tabs[Math.min(i,tabs.length-1)]);
+    toast(`"${t.S.name||'That plan'}" was closed in another window`)}
+  renderTabs()}
+function syncFlush(){clearTimeout(SYNC.t);SYNC.t=null;for(const[id,list]of[...SYNC.q]){const t=tabs.find(x=>x.id===id);if(!t){SYNC.q.delete(id);continue}if(syncBusy(t))continue;SYNC.q.delete(id);
+    /* every copy another window wrote, in order, then what storage holds now */const now=store.get('osk-tab-'+id);if(now&&!list.includes(now))list.push(now);for(const text of list){try{syncApply(t,text)}catch(e){console.error('sync',e)}}}
+  if(SYNC.q.size)SYNC.t=setTimeout(syncFlush,400)}
+addEventListener('storage',e=>{if(store.off)return;const k=e.key;
+  /* everything cleared in another window: this one must not write it all back */
+  if(k===null||(k==='osk-tabs'&&e.newValue==null)){store.off=true;clearTimeout(asT);toast('StoreyBook was cleared in another window. Reloading…');setTimeout(()=>location.reload(),800);return}
+  try{
+    if(k==='osk-tabs'){syncTabs();return}
+    if(k.startsWith('osk-tab-')){if(e.newValue==null)return;const id=k.slice(8);if(!tabs.some(t=>t.id===id)){syncTabs();return}{const l=SYNC.q.get(id)||[];l.push(e.newValue);SYNC.q.set(id,l)}syncFlush();return}
+    if(k==='osk-prefs'&&e.newValue){Object.assign(P,JSON.parse(e.newValue));render();return}
+    if(k==='osk-lib'&&e.newValue){LIB=libFromCSV(e.newValue);try{renderLib()}catch(x){}return}
+    if(k==='osk-rtpl'){const u=JSON.parse(e.newValue||'[]');if(Array.isArray(u))UTPL=u.filter(t=>t&&t.code&&Array.isArray(t.pts)&&Array.isArray(t.items));return}
+    if(k==='osk-clip'){clip=null/* what was copied last, in any window, is what pastes */;return}
+  }catch(err){console.error('sync',err)}});
+addEventListener('pointerdown',e=>SYNC.down.add(e.pointerId),true);
+{const up=e=>{SYNC.down.delete(e.pointerId);if(SYNC.q.size&&!SYNC.down.size)setTimeout(syncFlush,0)};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>SYNC.down.clear())}
+document.addEventListener('focusout',()=>{if(SYNC.q.size)setTimeout(syncFlush,50)});
+document.title=`StoreyBook ${APP_VERSION}${APP_FORK?' ('+APP_FORK+')':''}${APP_TEST?' · '+APP_TEST:''}`;
 /* on the website, a newer build shows a reload banner; the single file skips this */
 if(/^https?:$/.test(location.protocol)){const chk=()=>fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.v&&j.v!==APP_VERSION){const b=$('#upd');if(b){b.hidden=false;b.querySelector('b').textContent=j.v}}}).catch(()=>{});
   setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});$('#upd-go')&&$('#upd-go').addEventListener('click',()=>location.reload());$('#upd-x')&&$('#upd-x').addEventListener('click',()=>{$('#upd').hidden=true})}
-{const all=libNotes.concat(bootNotes);if(all.length)setTimeout(()=>notice('Updated to version '+APP_VERSION,all,''),400)}
+{const all=libNotes.concat(bootNotes);if(OSP_MOVED.tabs||OSP_MOVED.keys)all.unshift(`Your ${OSP_MOVED.tabs===1?'open plan':OSP_MOVED.tabs+' open plans'} and settings from StoreyBook 4.6 were brought across. 4.6 keeps its own copy.`.replace('Your 0 open plans and','Your'));if(OSP_MOVED.later)all.push(`Changes made in StoreyBook 4.6 to ${OSP_MOVED.later===1?'a plan':OSP_MOVED.later+' plans'} since the update were brought across.`);if(OSP_MOVED.both)all.push(`${OSP_MOVED.both===1?'A plan was':OSP_MOVED.both+' plans were'} changed both here and in StoreyBook 4.6. The 4.6 version is open as a tab of its own, marked (from 4.6).`);if(OSP_MOVED.missed)all.push(`${OSP_MOVED.missed} item${OSP_MOVED.missed===1?'':'s'} from 4.6 did not fit in this browser's storage and stayed with 4.6. My plans still lists every plan.`);if(all.length)setTimeout(()=>notice('Updated to version '+APP_VERSION,all,''),400)}
 /* on-screen keyboard: when it opens (the visual viewport shrinks) the field being typed in is scrolled into the part still visible */
 if(window.visualViewport){const vv=window.visualViewport;const keep=()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea,select'))return;const r=a.getBoundingClientRect(),bot=vv.offsetTop+vv.height;if(r.bottom>bot-8||r.top<vv.offsetTop)try{a.scrollIntoView({block:'center',inline:'nearest'})}catch(e){}};vv.addEventListener('resize',()=>{setTimeout(keep,50);setTimeout(keep,200)});window.addEventListener('resize',()=>setTimeout(keep,120));document.addEventListener('focusin',()=>setTimeout(keep,300))}
 /* accessibility: every control gets a name (from its label row, title or placeholder) as panels are drawn,
    and closing a dialog, sheet or popover hands the focus back to the control that opened it */
-{const nameOf=el=>{if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby'))return null;if(el.labels&&el.labels.length&&el.labels[0].textContent.trim())return null;
-    if(el.tagName==='BUTTON'&&el.textContent.trim())return null;const t=el.getAttribute('title')||el.getAttribute('placeholder');if(t)return t;
+{const named=new WeakSet();const nameOf=el=>{if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby'))return null;/* cheap test first: asking a control for its labels searches the whole page, which froze the app on a 20,000-row library */if(el.tagName==='BUTTON'&&el.textContent.trim())return null;if(el.labels&&el.labels.length&&el.labels[0].textContent.trim())return null;
+    const t=el.getAttribute('title')||el.getAttribute('placeholder');if(t)return t;
     const row=el.closest('.set,.fld label,label,.row,.ck');const txt=row?[...row.childNodes].filter(n=>n!==el&&!(n.nodeType===1&&n.matches('input,select,textarea,button'))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim():'';
     return txt||(el.type==='color'?'Colour':el.dataset&&el.dataset.f?el.dataset.f:null)};
-  const pass=root=>{(root.querySelectorAll?root:document).querySelectorAll('input:not([type=hidden]),select,textarea,button').forEach(el=>{const n=nameOf(el);if(n)el.setAttribute('aria-label',n.slice(0,80))})};
+  const pass=root=>{(root.querySelectorAll?root:document).querySelectorAll('input:not([type=hidden]),select,textarea,button').forEach(el=>{if(named.has(el))return;named.add(el);const n=nameOf(el);if(n)el.setAttribute('aria-label',n.slice(0,80))})};
   let qd=false;new MutationObserver(ms=>{if(qd||ms.every(m=>m.target.closest&&m.target.closest('svg,#v3c')))return;qd=true;requestAnimationFrame(()=>{qd=false;pass(document)})}).observe(document.body,{childList:true,subtree:true});pass(document);
   let opener=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,[role=button]');if(b)opener=b},true);document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const b=document.activeElement;if(b&&b.matches&&b.matches('button'))opener=b}},true);
   /* phones: while a text field has focus the on-screen keyboard is up; the bottom bar steps aside so it cannot cover the field */
@@ -4122,8 +6905,10 @@ if(window.visualViewport){const vv=window.visualViewport;const keep=()=>{const a
   document.addEventListener('focusin',e=>{if(TOUCH&&PHONE()&&kbdEl(e.target))document.documentElement.classList.add('kbd')});document.addEventListener('focusout',e=>{if(kbdEl(e.target))setTimeout(()=>{if(!kbdEl(document.activeElement))document.documentElement.classList.remove('kbd')},0)});
   /* switch toggles in Settings take their name from the row text */
   $$('.set .sw input').forEach(i=>{if(!i.getAttribute('aria-label')){const t=i.closest('.set').querySelector(':scope>span');if(t)i.setAttribute('aria-label',t.textContent.trim())}});
-  const dlg='.keys-modal,.pop,#msheet,#snap-modal,#plans-modal,#ctxmenu';const back=new Map();
-  new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!el.matches||!el.matches(dlg))return;if(!el.hidden){if(opener&&!el.contains(opener)){/* opened from inside a menu or sheet: focus goes back to what opened that menu */const d=opener.closest(dlg);back.set(el,d&&d!==el&&back.get(d)||opener)}}else{const o=back.get(el);if(o&&o.isConnected&&o.offsetParent&&(document.activeElement===document.body||el.contains(document.activeElement)))try{o.focus({preventScroll:true})}catch(x){}}})).observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true})}
-/*@dev-only*/if(location.hash==='#osp-debug')window.__osp={S:()=>S,envOf:o=>envOf(o),V,LIB:()=>LIB,APP_VERSION,PLAN_V,openPlanText:(t,n)=>openPlanText(t,null,n||'test'),migratePlan:o=>migratePlan(o),clash:()=>{computeClash();return clashCache},setNorth:v=>setNorth(v,{quiet:true}),PLANS,tabsRaw:()=>tabs,curTab:()=>curTab,isDirty:()=>dirty,markDirty,closeTab:t=>closeTab(t),sunVec:(a,e)=>sunVec(a,e),northSVG,migMap:()=>migMap(),sel:()=>[...sel],planJSON,WALK,walkStep:()=>walkStep(),insertCorner:(o,w)=>insertCorner(o,w),toWorld,floorPlate:()=>floorPlate(),T3:()=>T3,walkInteract:()=>walkInteract(),doorsAnimate:()=>doorsAnimate(),walkTarget:()=>walkTarget(),rideLift:d=>rideLift(d),walkLiftAt:p=>walkLiftAt(p),walkGround:p=>walkGround(p),walkResolve:p=>walkResolve(p),switchFloor:(id,k)=>switchFloor(id,k),exportDXF:()=>exportDXF(),exportIFC:()=>exportIFC(),pins:()=>S.pins,pinSel:()=>pinSel,reorderLevel:(a,t,bl)=>reorderLevel(a,t,bl),d3Active:()=>d3Active(),polyPts:()=>polyPts,migRoom:o=>migRoom(o),egressRun:s=>egressRun(s),egressCompute:()=>egressCompute(),sectionApply:()=>sectionApply(),EG:()=>EG,secSel:()=>secSel,setSecSel:v=>{secSel=v},makeColArray:(o,r,c,gx,gy)=>makeColArray(o,r,c,gx,gy),editArray:(o,ch)=>editArray(o,ch),undo:()=>undo(),redo:()=>redo(),setTool:t=>setTool(t),setSel:ids=>{sel=new Set(ids);renderInspector();render()},SUN:()=>SUN,sunPos:(la,doy,h)=>sunPos(la,doy,h),applySun:()=>applySun(),dayOfYear:(m,d)=>dayOfYear(m,d),snapNext:(tl,last,w)=>{const pt=tool;const pp=polyPts;tool=tl;polyPts=[last];const r=nextPolyPt(w,false);tool=pt;polyPts=pp;return r},tabs:()=>tabs.map(t=>({id:t.id,on:t===curTab,name:t===curTab?S.name:t.S.name,n:(t===curTab?S:t.S).objs.length})),roofMode:()=>roofMode,roofFit:()=>S.bld&&S.bld.roofFit,bldView:()=>bldView,syncFloorOut:()=>syncFloorOut(S),snapTake:n=>snapTake(n),snapCompare:id=>snapCompare(id),snaps:()=>snaps(),cmp:()=>cmp,pointersN:()=>pointers.size,dragM:()=>drag&&drag.m,lastDown:()=>lastDown,checkpoint:()=>checkpoint(),past:()=>past.length,future:()=>future.length,computeClash:m=>computeClash(m),clashCache:()=>clashCache,fidAt,byId:id=>byId(id),build3D:()=>build3D(),renderPOV:o=>renderPOV(o),render:()=>render(),kick3D,runDetect:b=>runDetect(b),loadUnder:f=>loadUnderFile(f),P:()=>P,fit:()=>fit(),toastOff:()=>{const t=$('#toast');if(t)t.hidden=true},detectPlan,traceWalls,findBands,detectColumns,roomsFromWalls,detectDoors,otsu,binarize,skewAngle,rotateBin,lineAngles,angledWalls,thinMask};/*@end-dev-only*/
+  const dlg='.keys-modal,.pop,#msheet,#snap-modal,#plans-modal,#ctxmenu,#ai-panel';const back=new Map();
+  new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!el.matches||!el.matches(dlg))return;if(!el.hidden){if(opener&&!el.contains(opener)){/* opened from inside a menu or sheet: focus goes back to what opened that menu */const d=opener.closest(dlg);back.set(el,d&&d!==el&&back.get(d)||opener)}}else{const o=back.get(el);if(o&&o.isConnected&&o.offsetParent&&(document.activeElement===document.body||el.contains(document.activeElement)))try{o.focus({preventScroll:true})}catch(x){}lost=performance.now()}})).observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true});
+  /* a menu or dialog closed by a tap on the plan: the tap itself then takes focus off the button that opened it and would leave it nowhere (on the page body), so it goes to the work area that was tapped. Keys keep working as before */
+  let lost=0;const mainEl2=$('#main');if(mainEl2){mainEl2.tabIndex=-1;mainEl2.style.outline='none';const keep=()=>setTimeout(()=>{if(lost&&performance.now()-lost<1200&&(document.activeElement===document.body||!document.activeElement)){try{mainEl2.focus({preventScroll:true})}catch(x){}}},0);document.addEventListener('pointerup',keep,true);document.addEventListener('click',keep,true)}}
+/*@dev-only*/if(/^#osp-debug(-su)?$/.test(location.hash))window.__osp={draw:()=>draw(),tool:()=>tool,is3D:()=>is3D,rsSplit:(p,w)=>rsSplit(p,w||rsWalls(S.objs)),rsUnion:l=>rsUnion(l),polyArea:p=>polyArea(p),toast:t=>toast(t),suSheet:f=>suSheetOpen(!!f),walkPick:()=>walkPick,fnInfo:()=>({cmds:cmdkBuild().map(it=>({name:it.name,group:it.group})),keymap:Object.keys(KEYMAP.plan),su:SU_SHEET.filter(r=>r[1]).map(r=>[r[0],r[1]])}),suReset:()=>{try{suCancelAll()}catch(e){}if(SU.gctx)suGroupLeave();SU.hidden.clear();SU.last=null;SU.typed='';render();renderInspector()},TUT:()=>TUT,tutCtaShow:v=>{TUT.cta=!!v;tutCta();render()},tutOpen:()=>tutOpen(),tutStart:c=>tutStart(c),tutAuto:()=>tutAuto(),tutTick:()=>tutTick(),tutExit:()=>tutExit(),tutChapters:()=>TUT_CH.map(c=>c.steps.length),tutTarget:()=>tutTarget(),tutLast:()=>tutLast(),tutStartAt:(c,i)=>tutStart(c,i),tutStepOk:()=>{const st=tutStep();try{return !st||!!st.next||!st.done||!!st.done(TUT.b)}catch(e){return "ERR "+e.message}},SU:()=>SU,isSel:id=>sel.has(id),suKeys:v=>{P.suKeys=v;suTips();updateHint()},suOn:()=>suOn(),suMoveStart:(ids,b)=>suMoveStart(ids.map(byId),b),suMoveApply:d=>suMoveApply(d),suMoveCommit:()=>suMoveCommit(),suCopyToggle:()=>suCopyToggle(),suRotStart:(ids,c)=>suRotStart(ids.map(byId),c),suRotRef:w=>suRotRef(w),suRotApply:d=>suRotApply(d),suRotCommit:()=>suRotCommit(),suType:t=>{SU.typed=t;suApplyTyped()},suStyle:k=>suStyle(k),suSecFill:()=>suSecFill(),suMatsOpen:()=>suMatsOpen(),suCompMake:()=>suCompMake(),suCompUnique:()=>suCompUnique(),suCompPurge:()=>suCompPurge(),suOutlinerOpen:()=>suOutlinerOpen(),suTagColours:o=>suTagColours(o),suSceneAdd:()=>suSceneAdd(),suSceneGo:i=>suSceneGo(i),suGroupEnter:g=>suGroupEnter(g),suGroupLeave:()=>suGroupLeave(),suScaleStart:(ids,w)=>suScaleStart(ids.map(byId),w),suScaleApply:f=>suScaleApply(f),suScaleCommit:()=>suScaleCommit(),suTapeStart:w=>suTapeStart(w),suTapeSet:d=>{SU.tp.d=d},suTapeCommit:()=>suTapeCommit(),suView:k=>suView(k),suParallel:o=>suParallel(o),suXray:o=>suXray(o),suXmatN:()=>suXmats.size,suOffStart:id=>suOffStart(byId(id)),suOffPreview:d=>suOffPreview(d),suOffCommit:()=>suOffCommit(),suInferAt:(x,y,ids)=>{const r=pointSnap([x,y],{ids:ids?new Set(ids):null});return{p:r.p,k:r.k||''}},suPPTarget:(id,w)=>suPPTarget(byId(id),w),suPPStart:(id,w)=>{const t=suPPTarget(byId(id),w);suPPStart(t,null,1)},suPPSet:v=>suPPSet(v),suPPCommit:()=>suPPCommit(),suFlip:a=>suFlip(a),suHide:i=>suHide(i),suUnhide:()=>suUnhide(),suPrevView:()=>suPrevView(),suZoomSel:()=>suZoomSel(),suSelMode:(c,s)=>suSelMode({ctrlKey:c,shiftKey:s}),ctxItems:()=>ctxItems(),suSheetOpen:f=>suSheetOpen(f),rectFinish:(a,b)=>rectFinish(a,b),zoomAt:(f,x,y)=>zoomAt(f,x,y),view:()=>({x:V.x,y:V.y,k:V.k}),turnPlan:(d,q)=>turnPlan(d,q),axesFromPoint:(w,t)=>axesFromPoint(w,t),axesPickStart:()=>axesPickStart(),axesOpen:()=>axesOpen(),renders:()=>T3&&T3.renderer?T3.renderer.info.render.frame:0,walkStart:o=>walkStart(o),set3D:v=>set3D(v),doorCols:()=>doorCols(),tplExport:()=>tplExport(),tplImportText:(t,n)=>tplImportText(t,n),UTPL:()=>UTPL,tabShift:d=>tabShift(d),clashRun:m=>{computeClash(m);return{bad:[...clashCache.bad].sort(),zbad:[...clashCache.zbad].sort()}},importLib:(t,n)=>importLib(t,n),roomKit:l=>roomKit(l),progImportBuf:(b,n)=>progImportBuf(b,n),progCalc:()=>progCalc(progGet()),progOpen:t=>progOpen(t),progExportBlob:()=>progExportBlob(),xlsxRead:b=>xlsxRead(b),progEdit:f=>progEdit(f),progBuild:()=>progBuild(),campusOpen:()=>campusOpen(),campusRows:()=>campusRows(),campusSet:(t,f)=>campusSet(t,f),campusFile:()=>campusFile(),campusTurn:(t,d)=>campusTurn(t,d),libAt:l=>libAt(l),addObjs:(l,sel)=>addObjs(l,!!sel),toastLog:()=>toastLog(),toast:m=>toast(m),toasts:()=>TOASTS.slice(),rotateSel:d=>rotateSel(d),libOpenAll:()=>{libShut.clear();libQ='';libCat='All';renderLib()},libHay:l=>libHay(l),tplPlace:(c,q)=>tplPlace(c,q),tplUpdate:(r,q)=>tplUpdate(r,q),tplOpen:(c,r)=>tplOpen(c,r),tplSave:(r,n,d)=>tplSave(r,n,d),tplAll:()=>tplAll(),dhBuild:q=>dhBuild(q),pvCheck:()=>pvCheck(),enterRoof:()=>enterRoof(),exitRoof:()=>exitRoof(),CAMP:()=>CAMP,openPlanText:(t,h,n)=>openPlanText(t,h,n),campusArrange:()=>campusArrange(),BV:()=>BV,newTab:p=>newTab(p),blankPlan:()=>blankPlan(),progAdvise:()=>progAdvise(),progAdviceApply:j=>progAdviceApply(j),progAdviseAsk:()=>progAdviseAsk(progGet(),progCalc(progGet())),progPlan:()=>progPlan(progGet(),progCalc(progGet())),briefCheck:()=>briefCheck(),S:()=>S,envOf:o=>envOf(o),V,LIB:()=>LIB,APP_VERSION,PLAN_V,openPlanText:(t,n)=>openPlanText(t,null,n||'test'),migratePlan:o=>migratePlan(o),clash:()=>{computeClash();return clashCache},setNorth:v=>setNorth(v,{quiet:true}),PLANS,tabsRaw:()=>tabs,curTab:()=>curTab,isDirty:()=>dirty,markDirty,closeTab:t=>closeTab(t),sunVec:(a,e)=>sunVec(a,e),northSVG,migMap:()=>migMap(),sel:()=>[...sel],planJSON,WALK,walkStep:()=>walkStep(),insertCorner:(o,w)=>insertCorner(o,w),toWorld,floorPlate:()=>floorPlate(),T3:()=>T3,walkInteract:()=>walkInteract(),doorsAnimate:()=>doorsAnimate(),walkTarget:()=>walkTarget(),rideLift:d=>rideLift(d),walkLiftAt:p=>walkLiftAt(p),walkGround:p=>walkGround(p),walkResolve:p=>walkResolve(p),switchFloor:(id,k)=>switchFloor(id,k),exportDXF:()=>exportDXF(),exportIFC:()=>exportIFC(),pins:()=>S.pins,pinSel:()=>pinSel,reorderLevel:(a,t,bl)=>reorderLevel(a,t,bl),d3Active:()=>d3Active(),polyPts:()=>polyPts,migRoom:o=>migRoom(o),aiRun:c=>aiRun(c),aiParse:t=>aiParse(t),aiTraceBuild:(j,i,w)=>aiTraceBuild(j,i,w),aiWidthFrom:q=>aiWidthFrom(q),aiAttach:f=>aiAttach(f),briefCheck:()=>briefCheck(),aiSetBrief:(b,s2)=>aiSetBrief(b,s2),aiDocx:b=>aiDocx(b),cmdkOpen:()=>cmdkOpen(),aiIssues:()=>aiIssues(AI.pending?AI.pending.pre.base:null),aiPastePrompt:q=>aiPastePrompt(q),aiApply:(j,q)=>aiApply(j,q),aiAccept:()=>aiAccept(),aiReject:()=>aiReject(),aiPlanSummary:()=>aiPlanSummary(),aiSystem:()=>aiSystem(),AI:()=>AI,revIssue:d=>revIssue(d),revs:()=>revs(),cloudBoxes:()=>cloudBoxes(),setClouds:v=>setClouds(v),cmpRevNo:()=>cmpRevNo(),plateInner:f=>plateInner(f),costCalc:()=>costCalc(),zoneSummary:()=>zoneSummary(),applyZone:(z,ids)=>applyZone(z,ids),setZoneLayer:v=>setZoneLayer(v),reviewRows:()=>reviewRows(),newPin:(x,y)=>newPin(x,y),egressRun:s=>egressRun(s),egressCompute:()=>egressCompute(),sectionApply:()=>sectionApply(),EG:()=>EG,secSel:()=>secSel,setSecSel:v=>{secSel=v},makeColArray:(o,r,c,gx,gy)=>makeColArray(o,r,c,gx,gy),editArray:(o,ch)=>editArray(o,ch),undo:()=>undo(),redo:()=>redo(),setTool:t=>setTool(t),setSel:ids=>{sel=new Set(ids);renderInspector();render()},SUN:()=>SUN,sunPos:(la,doy,h)=>sunPos(la,doy,h),applySun:()=>applySun(),dayOfYear:(m,d)=>dayOfYear(m,d),snapNext:(tl,last,w)=>{const pt=tool;const pp=polyPts;tool=tl;polyPts=[last];const r=nextPolyPt(w,false);tool=pt;polyPts=pp;return r},tabs:()=>tabs.map(t=>({id:t.id,on:t===curTab,name:t===curTab?S.name:t.S.name,n:(t===curTab?S:t.S).objs.length})),roofMode:()=>roofMode,roofFit:()=>S.bld&&S.bld.roofFit,bldView:()=>bldView,syncFloorOut:()=>syncFloorOut(S),snapTake:n=>snapTake(n),snapCompare:id=>snapCompare(id),snaps:()=>snaps(),cmp:()=>cmp,pointersN:()=>pointers.size,dragM:()=>drag&&drag.m,lastDown:()=>lastDown,checkpoint:()=>checkpoint(),past:()=>past.length,future:()=>future.length,computeClash:m=>computeClash(m),clashCache:()=>clashCache,fidAt,byId:id=>byId(id),build3D:()=>build3D(),renderPOV:o=>renderPOV(o),render:()=>render(),kick3D,runDetect:b=>runDetect(b),loadUnder:f=>loadUnderFile(f),P:()=>P,fit:()=>fit(),toastOff:()=>{const t=$('#toast');if(t)t.hidden=true},detectPlan,traceWalls,findBands,detectColumns,roomsFromWalls,detectDoors,otsu,binarize,skewAngle,rotateBin,lineAngles,angledWalls,thinMask};/*@end-dev-only*/
 })();
 </script>

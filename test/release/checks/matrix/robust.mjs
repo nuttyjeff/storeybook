@@ -8,7 +8,7 @@
    5 undo     one undo and one redo per action type restore the exact JSON.
    The debug hook only reads state and sets up preconditions; the OS file / save dialogs are the only things stubbed. */
 import fs from 'fs';import path from 'path';
-import {devices,devFile,row,ROOT} from '../../lib.mjs';
+import {devices,devFile,row,ROOT,turn90} from '../../lib.mjs';
 export const name='matrix-robust';
 const ID='mx-rb-';
 const URL_=()=>process.env.SB_URL||devFile();
@@ -93,11 +93,11 @@ const INV=()=>{const o=window.__osp,S=o.S(),out={};
   const ids=new Set(S.objs.map(x=>x.id));out.sel=o.sel().filter(id=>!ids.has(id)).slice(0,4);
   /* every open dialog / sheet has a way out the user can see and reach */
   const vis=e=>{if(!e||e.hidden)return false;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
-  /* reachable: on screen and on top, or only covered by a popover menu or the toast, which an outside tap / a moment clears */
-  const reach=e=>{if(!vis(e))return false;const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return false;const t=document.elementFromPoint(x,y);return !!t&&(t===e||e.contains(t)||!!t.closest('.pop,#toast'))};
+  /* reachable: on screen and on top, or only covered by a popover menu, the toast or the command search, which an outside tap / a moment / Esc clears (Search opened over the AI panel covers its Close until Search is closed) */
+  const reach=e=>{if(!vis(e))return false;const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return false;const t=document.elementFromPoint(x,y);/* or covered by another open dialog stacked on top, which has its own way out (checked too): closing it uncovers this one */return !!t&&(t===e||e.contains(t)||!!t.closest('.pop,#toast,#cmdk')||(!!t.closest('.keys-modal')&&!t.closest('.keys-modal').contains(e)&&!t.closest('.keys-modal').hidden))};
   const stuck=[];
   document.querySelectorAll('.keys-modal').forEach(m=>{if(vis(m)&&![...m.querySelectorAll('[aria-label=Close],[data-pclose],[data-kclose],[data-gclose]')].some(reach))stuck.push('#'+m.id)});
-  const ms=document.querySelector('#msheet');if(vis(ms)&&![...ms.querySelectorAll('[data-msheet-close]')].some(reach))stuck.push('#msheet');
+  /* a sheet under an open dialog is reachable again once the dialog (which has its own way out, checked above) closes */const ms=document.querySelector('#msheet');if(vis(ms)&&![...ms.querySelectorAll('[data-msheet-close]')].some(reach)&&![...document.querySelectorAll('.keys-modal')].some(vis))stuck.push('#msheet');
   document.querySelectorAll('.pop').forEach(p=>{if(!vis(p))return;const r=p.getBoundingClientRect();if(r.right<4||r.bottom<4||r.left>innerWidth-4||r.top>innerHeight-4)stuck.push('#'+p.id+' off screen')});
   if(o.WALK.on&&!reach(document.querySelector('#v3-walk')))stuck.push('walk with no Exit walk');
   out.stuck=stuck;
@@ -105,14 +105,14 @@ const INV=()=>{const o=window.__osp,S=o.S(),out={};
   const tl=[];const on=[...document.querySelectorAll('.dock [data-tool].on')];if(on.length>1)tl.push('dock lit: '+on.map(b=>b.dataset.tool).join('+'));
   const is3=!document.querySelector('#v3').hidden;const svg=document.querySelector('#plan');
   if(!is3&&!o.WALK.on&&o.dragM()==null){const cur=svg.style.cursor;
-    if(on.length===1){const t=on[0].dataset.tool,want=t==='select'?'default':t==='pan'?'grab':'crosshair';if(cur!==want)tl.push(`dock ${t} but cursor ${cur}`)}
+    if(on.length===1){const t=on[0].dataset.tool,want=o.walkPick&&o.walkPick()?'crosshair'/* picking where to stand for Walk: Select stays lit and the plan shows the crosshair */:t==='select'?'default':t==='pan'?'grab':'crosshair';if(cur!==want)tl.push(`dock ${t} but cursor ${cur}`)}
     /* no dock button lit is only right for the tools that have none (placing from the library, adding a point), which draw with the crosshair */
     else if(on.length===0&&cur!=='crosshair')tl.push(`no dock tool lit but cursor ${cur||'unset'}`)}
   if(innerWidth<=820){const dl=document.querySelector('#mbar [data-m=draw] span');const lab=dl?dl.textContent.trim():'';if(lab!=='Draw'&&!(on.length===1&&on[0].textContent.trim()===lab))tl.push(`mbar Draw says ${lab}, dock ${on.map(b=>b.dataset.tool)}`);
     const esc=document.querySelector('#esc');if(!o.WALK.on&&on.length===1&&on[0].dataset.tool!=='select'&&esc&&esc.hidden)tl.push(`tool ${on[0].dataset.tool} live with no Done chip`)}
   out.tool=tl;return out};
 const INVK=['err','json','fin','dup','sel','stuck','tool'];
-const INVN={err:'no console or page error',json:'planJSON parses and migratePlan accepts it',fin:'no NaN or Infinity in any coordinate or size',dup:'every object id is unique',sel:'the selection only holds existing objects',
+const INVN={recover:'after every injected fault is switched off the app draws, saves and stores again',err:'no console or page error',json:'planJSON parses and migratePlan accepts it',fin:'no NaN or Infinity in any coordinate or size',dup:'every object id is unique',sel:'the selection only holds existing objects',
   stuck:'no dialog, sheet or menu is left open without a reachable way out',tool:'the tool state matches the UI (dock highlight, cursor, phone Draw slot and Done chip)',undo:'undo all returns the exact starting plan',redo:'redo all returns the exact end plan'};
 /* controls a user can see and reach now; only the session-destroying ones are left out */
 const CANDS=()=>{const vis=e=>{const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return null;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.pointerEvents==='none')return null;
@@ -133,12 +133,35 @@ const CANVAS=(seedPts)=>{const is3=!document.querySelector('#v3').hidden;const h
 const FIELDV=['0','-5','1e9','abc','','12.5','-0','99999999','NaN','2500','.','-1e400','<b>x</b>','3000','45','1,5'];
 const KEYS=['v','h','d','w','u','m','t','p','r','R','x','s','c','q','l','i','f','+','-','2','Escape','Escape','Delete','Backspace','Enter','ArrowLeft','ArrowUp','PageUp','PageDown','?','5','0','Control+z','Control+y','Control+d','Control+a','Control+g','Control+Shift+G','Control+c','Control+v','Control+x','Control+s','Control+o'];
 
-async function fuzzOne(b,kind,seed,N,add){
-  const P=`${ID}fz-${kind}-`,S={desktop:'desktop',ipad:'iPad (Pencil + finger)',iphone:'iPhone'}[kind];const R=rng(seed),pick=a=>a[Math.floor(R()*a.length)];
-  const fail={};INVK.forEach(k=>fail[k]=null);let pg=null;const log=[];let step=0;
+/* ---- fault injection (chaos layer): things that go wrong around the app while someone uses it. Each fault is switched on for a few
+   random actions and then off again; while it is on, the app may report the problem (a console message is allowed) but must not throw,
+   corrupt the plan or get stuck, and once it is off it must work normally again. ---- */
+const FAULTS=[
+  {k:'storage-full',d:'browser storage refuses every write',on:pg=>ev(pg,()=>{const S=Storage.prototype;window.__fs=S.setItem;S.setItem=function(){throw new DOMException('The quota has been exceeded.','QuotaExceededError')}}),off:pg=>ev(pg,()=>{if(window.__fs){Storage.prototype.setItem=window.__fs;delete window.__fs}})},
+  {k:'plans-db-fails',d:'the browser database refuses every write (storage full or private mode)',on:pg=>ev(pg,()=>{const S=IDBObjectStore.prototype;window.__idb={put:S.put,add:S.add,del:S.delete};const no=function(){throw new DOMException('injected: the quota has been exceeded','QuotaExceededError')};S.put=no;S.add=no;S.delete=no}),off:pg=>ev(pg,()=>{const S=IDBObjectStore.prototype,o=window.__idb;if(o){S.put=o.put;S.add=o.add;S.delete=o.del;delete window.__idb}})},
+  {k:'network-down',d:'every network request fails (AI assistant, update check)',on:pg=>ev(pg,()=>{window.__ft=window.fetch;window.fetch=()=>Promise.reject(new TypeError('injected: network down'))}),off:pg=>ev(pg,()=>{if(window.__ft){window.fetch=window.__ft;delete window.__ft}})},
+  {k:'clipboard-denied',d:'the clipboard refuses reads and writes',on:pg=>ev(pg,()=>{const c=navigator.clipboard;if(!c)return;window.__cb={r:c.readText,w:c.writeText,ri:c.read,wi:c.write};const no=()=>Promise.reject(new DOMException('injected: denied','NotAllowedError'));c.readText=no;c.writeText=no;c.read=no;c.write=no}),off:pg=>ev(pg,()=>{const c=navigator.clipboard,o=window.__cb;if(c&&o){c.readText=o.r;c.writeText=o.w;c.read=o.ri;c.write=o.wi;delete window.__cb}})},
+  {k:'webgl-lost',d:'the 3D graphics context is lost, then restored',on:pg=>ev(pg,()=>{const T=window.__osp.T3();if(!T||!T.renderer)return 'no 3D yet';const x=T.renderer.getContext().getExtension('WEBGL_lose_context');if(!x)return 'no extension';window.__lc=x;x.loseContext()}),off:pg=>ev(pg,()=>{if(window.__lc){try{window.__lc.restoreContext()}catch(e){}delete window.__lc}})},
+  {k:'resize',d:'the window changes size in the middle of the work',on:async(pg,R)=>{pg.__vp=pg.viewportSize();const v=pg.__vp;await pg.setViewportSize({width:Math.max(320,Math.round(v.width*(0.55+R()*0.6))),height:Math.max(400,Math.round(v.height*(0.6+R()*0.5)))})},off:async pg=>{if(pg.__vp)await pg.setViewportSize(pg.__vp)}},
+  {k:'jank',d:'the page freezes for half a second',on:pg=>ev(pg,()=>{setTimeout(()=>{const t=performance.now();while(performance.now()-t<500){}},0)}),off:()=>{}},
+  {k:'hidden',d:'the tab is hidden and the page is put away (pagehide, visibilitychange, blur)',on:pg=>ev(pg,()=>{try{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'})}catch(e){}document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('blur'));window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))}),
+    off:pg=>ev(pg,()=>{try{delete document.hidden;delete document.visibilityState}catch(e){}document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('focus'));window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))})},
+  {k:'pointer-cancel',d:'the system cancels the pointer in the middle of a gesture',on:pg=>ev(pg,()=>{const t=document.querySelector('#v3')&&!document.querySelector('#v3').hidden?document.querySelector('#v3c'):document.querySelector('#plan');for(const id of [1,2,0])t.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:id,pointerType:id?'touch':'mouse'}));t.dispatchEvent(new PointerEvent('lostpointercapture',{bubbles:true,pointerId:1}))}),off:()=>{}},
+  {k:'stuck-modifier',d:'a modifier key goes down and the window loses focus before it comes up',on:async(pg,R)=>{pg.__mod=['Shift','Control','Alt'][Math.floor(R()*3)];await pg.keyboard.down(pg.__mod);await ev(pg,()=>window.dispatchEvent(new Event('blur')))},off:async pg=>{if(pg.__mod){await pg.keyboard.up(pg.__mod);pg.__mod=null}}},
+  {k:'garbage-paste',d:'something odd is pasted (random text or a broken image)',on:(pg,R)=>ev(pg,r=>{const dt=new DataTransfer();if(r<0.5)dt.setData('text/plain',Array.from({length:40+Math.floor(r*400)},(_,i)=>String.fromCharCode(32+((i*7919+Math.floor(r*1e6))%5000))).join(''));else dt.items.add(new File([new Uint8Array(64).map((_,i)=>(i*37+Math.floor(r*255))&255)],'broken.png',{type:'image/png'}));document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))},R()),off:()=>{}},
+  {k:'garbage-drop',d:'a broken file is dropped on the plan',on:(pg,R)=>ev(pg,r=>{const ext=['json','png','csv','pdf','dxf','xlsx','txt'][Math.floor(r*7)];const bytes=new Uint8Array(200+Math.floor(r*3000)).map((_,i)=>(i*131+Math.floor(r*997))&255);const dt=new DataTransfer();dt.items.add(new File([bytes],'dropped.'+ext));const m=document.querySelector('#main');for(const t of ['dragenter','dragover','drop'])m.dispatchEvent(new DragEvent(t,{dataTransfer:dt,bubbles:true,cancelable:true,clientX:600,clientY:400}))},R()),off:()=>{}},
+  {k:'key-storm',d:'a burst of random keys and shortcuts',on:async(pg,R)=>{const K=['a','z','y','c','v','x','d','g','k','s','o','Delete','Enter','Escape','Tab','ArrowLeft','ArrowUp','PageUp','PageDown','F8','1','0','?','/'];const M=['','Control+','Shift+','Alt+','Control+Shift+'];for(let i=0;i<8;i++)await pg.keyboard.press(M[Math.floor(R()*M.length)]+K[Math.floor(R()*K.length)]).catch(()=>{})},off:()=>{}},
+  {k:'long-text',d:'a very long or strange text is typed into a field',on:async(pg,R)=>{const f=await ev(pg,()=>{const l=[...document.querySelectorAll('input[type=text],input:not([type]),input[type=number],input[type=search],textarea')].filter(e=>{const r=e.getBoundingClientRect();return r.width>8&&r.height>8&&!e.disabled&&!e.readOnly&&getComputedStyle(e).visibility!=='hidden'});if(!l.length)return null;const e=l[Math.floor(Math.random()*l.length)];e.focus();return e.id||e.name||e.tagName});if(!f)return 'no field';
+    const t=R()<0.5?'W'.repeat(4000):'‮\u0000<script>x</script>\u{1F3D7}'+'9'.repeat(400)+'e999';await pg.keyboard.insertText(t);await pg.keyboard.press('Enter').catch(()=>{});await ev(pg,()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur());return f},off:()=>{}}];
+/* after a fault is switched off: the app still draws, the plan still saves, storage takes writes again */
+const RECOVER=()=>{const o=window.__osp,bad=[];try{o.render()}catch(e){bad.push('render throws: '+e.message)}try{JSON.parse(o.planJSON())}catch(e){bad.push('plan does not save: '+e.message)}
+  try{localStorage.setItem('__chaos','1');localStorage.removeItem('__chaos')}catch(e){bad.push('storage still refuses')}const T=o.T3();if(T&&T.renderer&&!document.querySelector('#v3').hidden&&T.renderer.getContext().isContextLost())bad.push('3D context still lost');return bad};
+export async function fuzzOne(b,kind,seed,N,add,opt={}){
+  const P=opt.prefix||`${ID}fz-${kind}-`,S={desktop:'desktop',ipad:'iPad (Pencil + finger)',iphone:'iPhone'}[kind]+(opt.faults?' chaos':'');const KEYSET=opt.faults?INVK.concat(['recover']):INVK;let flt=null;const faultsHit=[];const R=rng(seed),pick=a=>a[Math.floor(R()*a.length)];
+  const fail={};KEYSET.forEach(k=>fail[k]=null);let pg=null;const log=[];let step=0;
   const note=(k,v)=>{if(!fail[k])fail[k]={step,last:log.slice(-4),v}};
   try{pg=await openPage(b,kind);pg.confirmYes=false;
-    const tab0=await ev(pg,()=>window.__osp.curTab().id);const start=await canon(pg);const n0=await ev(pg,()=>window.__osp.S().objs.length);
+    const tab0=await ev(pg,()=>window.__osp.curTab().id);const start=await canon(pg);const floor0=await ev(pg,()=>window.__osp.S().bld?window.__osp.S().bld.active:null);const n0=await ev(pg,()=>window.__osp.S().objs.length);
     const how=()=>kind==='ipad'?(R()<0.5?'pen':'finger'):kind==='iphone'?'finger':'mouse';
     const gesture=async(k)=>{const sp=Array.from({length:6},()=>[R(),R()]);const c=await ev(pg,CANVAS,sp);const h=how();
       const a=(c.objs.length&&R()<0.55)?pick(c.objs):c.pts[0];const z=c.pts[1]||c.pts[0];if(!a||!z)return 'no canvas point';
@@ -159,7 +182,9 @@ async function fuzzOne(b,kind,seed,N,add){
     /* 3D: on swiftshader every 3D frame is expensive, so each run makes a fixed number of 3D visits at seeded steps: switch with the
        2D/3D button, act there (orbit drags, taps, 3D bar controls), switch back. Walk and the building view are left to the 3D slices. */
     const V3=+(process.env.SB_FUZZ_3D||2),v3at=new Set(Array.from({length:V3},(_,i)=>Math.floor(N*(i+1)/(V3+1))));let in3=0;
-    for(step=1;step<=N;step++){let k=choose();if(v3at.has(step))k='view';if(in3&&await ev(pg,()=>document.querySelector('#v3').hidden))in3=0;if(in3){k=in3>=3?'view':pick(['drag','tap','ctl','pinch']);in3++}let d='';const e0=pg.errs.length;
+    for(step=1;step<=N;step++){
+      if(opt.faults&&!flt&&R()<opt.faults){const F=pick(FAULTS);let r;try{r=await F.on(pg,R)}catch(e){r='could not switch on: '+String(e.message||e).slice(0,60)}flt={F,until:step+Math.floor(R()*4),e0:pg.errs.length};faultsHit.push(F.k);log.push(step+':FAULT '+F.k+(r?' ('+r+')':''))}
+      let k=choose();if(v3at.has(step))k='view';if(in3&&await ev(pg,()=>document.querySelector('#v3').hidden))in3=0;if(in3){k=in3>=3?'view':pick(['drag','tap','ctl','pinch']);in3++}let d='';const e0=pg.errs.length;
       try{if(['tap','drag','long','pinch','dbl'].includes(k))d=await gesture(k);
         else if(k==='ctl')d=await control();
         else if(k==='tool')d=await control(c=>/data-tool=|data-m=|data-shape=|data-mt=|data-tool/.test(c.label)||/^\[tool/.test(c.label));
@@ -170,14 +195,17 @@ async function fuzzOne(b,kind,seed,N,add){
           if(!c.err&&c.hit){await tapAt(pg,c.x,c.y,how());const ok=await waitF(pg,to3=>to3?(!document.querySelector('#v3').hidden&&window.__osp.T3()&&!!window.__osp.T3().renderer):document.querySelector('#v3').hidden,to3,30000);d=(to3?'to 3D':'to 2D')+(ok?'':' (did not switch)');in3=to3&&ok?1:0;if(to3&&ok)await sleep(400)}else{d='view button not reachable: '+(c.err||c.top);in3=0}}
         else if(k==='selslot'){const c=await where(pg,'#mbar [data-m=select]');if(!c.err&&c.hit){await tapAt(pg,c.x,c.y,'finger');d='Select slot'}}
       }catch(e){d=k+' threw '+String(e.message||e).slice(0,80)}
-      log.push(step+':'+d);if(process.env.SB_DEBUG)console.error(kind,step,Date.now()%100000,d);await sleep(30);
+      log.push(step+':'+d);await sleep(30);if(process.env.SB_DEBUG){/* trace for undo bugs: a step that changes the plan without growing the undo stack is the culprit */const c=await canon(pg).catch(()=>'');let h=0;for(let i=0;i<c.length;i++)h=(h*31+c.charCodeAt(i))|0;const st=await ev(pg,()=>{const o=window.__osp;return[o.past(),o.future(),o.curTab().id,o.S().objs.length,o.isDirty()?1:0]}).catch(()=>[]);console.error(kind,step,d,'| past',st[0],'fut',st[1],'tab',st[2],'n',st[3],'h',h)}
       let inv;try{inv=await ev(pg,INV)}catch(e){inv={json:'invariant eval threw '+String(e.message||e).slice(0,80)}}
-      if(pg.errs.length>e0)note('err',pg.errs.slice(e0,e0+2));
+      {/* the browser's own note that a server could not be reached (the AI assistant has none here) is not an app error */const ne=pg.errs.slice(e0).filter(x=>(!flt||/^PE:/.test(x))&&!/^Failed to load resource|net::ERR_/.test(x));if(ne.length)note('err',ne.slice(0,2))}
+      if(flt&&step>=flt.until){try{await flt.F.off(pg,R)}catch(e){}log.push(step+':fault off '+flt.F.k);await sleep(120);let bad;try{bad=await ev(pg,RECOVER)}catch(e){bad=['check threw '+String(e.message||e).slice(0,80)]}if(bad.length)note('recover',{fault:flt.F.k,bad});flt=null}
       if(inv.json)note('json',inv.json);for(const q of ['fin','dup','sel','stuck','tool'])if(inv[q]&&inv[q].length)note(q,inv[q]);}
     const end=await canon(pg);const nEnd=await ev(pg,()=>window.__osp.S().objs.length);
-    for(const k of INVK)add(P+k,`${S} fuzz: ${INVN[k]} after every one of ${N} random actions`,!fail[k],fail[k]?{seed,...fail[k]}:{seed,steps:N,objs:[n0,nEnd]});
+    if(flt){try{await flt.F.off(pg,R)}catch(e){}flt=null}
+    for(const k of KEYSET)add(P+k,`${S} fuzz: ${INVN[k]} after every one of ${N} random actions${opt.faults?' with faults injected':''}`,!fail[k],fail[k]?{seed,...fail[k],faults:faultsHit}:{seed,steps:N,objs:[n0,nEnd],faults:faultsHit});
     /* ---- undo everything, then redo everything, by the header buttons ---- */
-    const tidy=async()=>{for(let i=0;i<4;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden}));
+    const tidy=async()=>{for(let i=0;i<4;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden,find:!!document.querySelector('#cmdk')&&!document.querySelector('#cmdk').hidden,tutm:!!document.querySelector('#tut-menu')&&!document.querySelector('#tut-menu').hidden}));
+        /* Search or the tutorial's chapter list left open by the last step covers the plan tabs (found 1 Dec 2026, once the Tutorial button put the tutorial within the random session's reach) */if(st.find||st.tutm){await ev(pg,()=>{const c=document.querySelector('#cmdk');if(c)c.hidden=true;const t=document.querySelector('#tut-menu');if(t)t.hidden=true});if(i<2)continue}
         if(st.walk){await press(pg,'#v3-walk').catch(()=>{});continue}
         if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){const c=m.querySelector('[aria-label=Close]');if(c)c.click()}}));continue}
         if(st.sheet){await ev(pg,()=>{const g=document.querySelector('#msheet [data-msheet-close]');if(g)g.click()});continue}
@@ -185,16 +213,27 @@ async function fuzzOne(b,kind,seed,N,add){
       await ev(pg,()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();document.querySelectorAll('.pop').forEach(p=>p.hidden=true);window.__osp.toastOff()})};
     const eFz=pg.errs.length;await tidy();
     let back=true;const cur=await ev(pg,()=>window.__osp.curTab().id);
+    /* a session that closed the tab it started in took that tab's undo history with it (by design): there is nothing to walk back */const gone=cur!==tab0&&!(await ev(pg,t=>window.__osp.tabs().some(x=>x.id===t),tab0));
+    if(gone){const why='the random session closed the tab it started in, and its undo history with it: nothing to undo back to';add(P+'undo',`${S} fuzz: ${INVN.undo}`,true,{seed,skipped:why});add(P+'redo',`${S} fuzz: ${INVN.redo}`,true,{seed,skipped:why});add(P+'clean',`${S} fuzz: undo / redo phase had no console errors`,true,{seed,skipped:why});return}
     if(cur!==tab0){try{await press(pg,`#ptabs [data-tab="${tab0}"] .nm`)}catch(e){back=false}back=back&&await waitF(pg,t=>window.__osp.curTab().id===t,tab0,3000)}
     /* the end plan is the start tab's plan: if the session wandered into another tab, undo / redo history belongs to each tab */
     const endT=back?await canon(pg):end;
     /* how many steps undo will walk back; redo walks forward exactly that many (a session that ended with steps already undone keeps them on the redo stack, and redo-all would rightly go past the end) */
     const p0=back?await ev(pg,()=>window.__osp.past()):0;
     let pres=0;const t0=Date.now();
-    if(back){while(await ev(pg,()=>window.__osp.past())>0&&pres<N*3&&Date.now()-t0<40000){await press(pg,'#b-undo').catch(()=>{});pres++}}
+    /* each floor, and the roof, keeps its own undo history (by design), so "undo all" means undo all here, then on every other level the session touched, then come back to where it started. Found 11 Nov 2026: a session that ended on the roof left a desk move on L1 that the roof's Undo rightly could not reach */
+    /* each undo press is noted with the floor it left the plan on, so redo can mirror the undo phase exactly, press for press and floor for floor (found 27 Nov 2026: a session that ended on another floor than it started was redone on the start floor by the end floor's count) */
+    const undone=[];const flr=()=>ev(pg,()=>window.__osp.roofMode()?'roof':window.__osp.S().bld?window.__osp.S().bld.active:null);
+    const undoHere=async()=>{while(await ev(pg,()=>window.__osp.past())>0&&pres<N*3&&Date.now()-t0<40000){await press(pg,'#b-undo').catch(()=>{});pres++;undone.push(await flr())}};
+    const endFloor=back?await flr():null;
+    if(back){await undoHere();
+      if(await ev(pg,()=>window.__osp.roofMode())){await ev(pg,()=>window.__osp.switchFloor('roof'));await sleep(150);await undoHere()}
+      const here=await ev(pg,()=>window.__osp.S().bld.active);for(const id of await ev(pg,()=>window.__osp.S().bld.levels.map(l=>l.id))){if(id===here)continue;await ev(pg,id=>window.__osp.switchFloor(id),id);await sleep(150);await undoHere()}
+      await ev(pg,id=>{const o=window.__osp;if(o.S().bld.levels.some(l=>l.id===id))o.switchFloor(id)},floor0);await sleep(150)}
     const afterU=await canon(pg);
     add(P+'undo',`${S} fuzz: ${INVN.undo}`,back&&afterU===start,{seed,presses:pres,back,differs:afterU===start?[]:diffKeys(start,afterU)});
-    let rp=0;const t1=Date.now();if(back){while(await ev(pg,()=>window.__osp.future())>0&&rp<p0&&Date.now()-t1<40000){await press(pg,'#b-redo').catch(()=>{});rp++}}
+    let rp=0;const t1=Date.now();if(back){for(const f of undone.slice().reverse()){if(Date.now()-t1>40000)break;if(f!=null&&f!==await flr()){await ev(pg,f=>window.__osp.switchFloor(f),f);await sleep(120)}if(!(await ev(pg,()=>window.__osp.future())>0))break;await press(pg,'#b-redo').catch(()=>{});rp++}
+      if(endFloor!=null&&endFloor!==await flr()){await ev(pg,f=>window.__osp.switchFloor(f),endFloor);await sleep(150)}}
     const afterR=await canon(pg);
     add(P+'redo',`${S} fuzz: ${INVN.redo}`,back&&afterR===endT,{seed,presses:rp,differs:afterR===endT?[]:diffKeys(endT,afterR)});
     add(P+'clean',`${S} fuzz: undo / redo phase had no console errors`,pg.errs.length===eFz,pg.errs.slice(eFz,eFz+3));
@@ -202,7 +241,8 @@ async function fuzzOne(b,kind,seed,N,add){
   finally{if(pg)await closePage(pg)}}
 
 /* ======================= shared desktop helpers ======================= */
-const dock=(pg,t)=>press(pg,`.dock [data-tool="${t}"]`);
+/* trunking is started from its Library row (it left the dock in 5.0.0) */
+const dock=(pg,t)=>t==='trunk'?pg.evaluate(()=>document.querySelector('#lib-list [data-ltool="trunk"]').click()):press(pg,`.dock [data-tool="${t}"]`);
 /* frame the sample building in the middle of the plan with free ground below it (world y 19 000 – 25 000) */
 const frame=pg=>ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
 const frameSample=async pg=>{await ev(pg,()=>{const o=window.__osp,p=document.querySelector('#plan').getBoundingClientRect();const k=Math.min(p.width*0.62/30000,p.height*0.8/27000);o.V.k=k;o.V.x=15000-(p.width/2)/k;o.V.y=12000-(p.height/2)/k;o.render()});await frame(pg)};
@@ -214,7 +254,8 @@ async function dragW(pg,a,b,steps=8){const p=await w2s(pg,a[0],a[1]),q=await w2s
 const itemPt=async(pg,pred)=>{await frame(pg);return itemPt0(pg,pred)};
 const itemPt0=(pg,pred)=>ev(pg,pred=>{const o=window.__osp,S=o.S(),f=new Function('x','return ('+pred+')(x)');for(const it of S.objs){if(it.t!=='item'||!f(it))continue;const e=document.querySelector(`#plan [data-id="${it.id}"]`);if(!e)continue;const r=e.getBoundingClientRect();if(r.width<10||r.height<10)continue;
   const x=r.left+r.width/2,y=r.top+r.height/2;const h=document.elementFromPoint(x,y);const c=h&&h.closest('[data-id]');if(c&&c.dataset.id===it.id)return {id:it.id,x,y,ox:it.x,oy:it.y,gid:it.gid||null}}return null},String(pred));
-async function inspTab(pg,k){if(await ev(pg,()=>document.querySelector('#d-insp').hidden))await press(pg,'#t-insp');await press(pg,'#tab-'+k);if(!await waitF(pg,k=>!document.querySelector('#p-'+k).hidden,k,2000))throw new Error('tab '+k+' did not show')}
+async function inspTab(pg,k){/* 5.0.0 test 29: Underlay opens from the menu, not a tab */if(k==='und'){if(await ev(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden))return;await menu(pg,'m-undp');if(!await waitF(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden,null,3000))throw new Error('Underlay panel did not open from the menu');return}
+  if(await ev(pg,()=>document.querySelector('#d-insp').hidden))await press(pg,'#t-insp');await press(pg,'#tab-'+k);if(!await waitF(pg,k=>!document.querySelector('#p-'+k).hidden,k,2000))throw new Error('tab '+k+' did not show')}
 async function typeInto(pg,sel,text,key='Enter'){const c=await press(pg,sel);await ev(pg,s=>{const e=document.querySelector(s);if(e&&e.select)e.select()},sel);await pg.keyboard.type(text,{delay:0});if(key)await pg.keyboard.press(key);await sleep(80);return c}
 const blur=async pg=>{await ev(pg,()=>{const e=document.activeElement;if(e&&e.blur)e.blur()});await frame(pg)};
 const nObjs=pg=>ev(pg,()=>window.__osp.S().objs.length);
@@ -240,7 +281,7 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
   try{
     /* mutation: app.js:2365 openPlanText `throw new Error('The file is not valid JSON…')` → `o={objs:[]}` → corrupt + truncated + iPhone p-corrupt FAIL confirmed
        mutation: app.js:179 migratePlan `||!Array.isArray(raw.objs))throw…` → objs defaulted to [] → wrong-app FAIL confirmed */
-    for(const [k,nm,re] of [['corrupt','a damaged (unparseable) plan file',/not valid JSON/i],['wrong-app','a JSON file from another app',/not a plan file/i],['truncated','a truncated plan file',/not valid JSON/i]])
+    for(const [k,nm,re] of [['corrupt','a damaged (unparseable) plan file',/not a StoreyBook plan file|damaged/i],['wrong-app','a JSON file from another app',/not a plan file/i],['truncated','a truncated plan file',/not a StoreyBook plan file|damaged/i]])
       await T(k,`desktop: opening ${nm} shows a clear message and leaves the open plan untouched`,async()=>{const s0=await st();if(!(s0.n>100&&s0.dom>100))throw new Error('precondition: sample not open '+JSON.stringify(s0));
         const e0=pg.errs.length;await open(F[k]);const shown=await waitF(pg,re=>{const t=document.querySelector('#toast');return !t.hidden&&new RegExp(re,'i').test(t.textContent)},re.source,4000);
         const s1=await st();const msg=await toastText(pg);
@@ -273,14 +314,14 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
     await T('huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
       const t=Date.now();await press(pg,'#b-view');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;
       await press(pg,'#b-view').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
-      add(P+'huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',ok&&ms<10000,{buildMs:ms,ok})});
+      /* SB_TIME_FACTOR: slower machines (GitHub's) get proportionally more time; the target stays 10 s here */add(P+'huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',ok&&ms<10000*(+process.env.SB_TIME_FACTOR||1),{buildMs:ms,ok,factor:+process.env.SB_TIME_FACTOR||1})});
   /* mutation: app.js:2364 openPlanText starts with console.error('mutant') → FAIL confirmed */
   }finally{add(P+'clean','desktop files: no console or page errors',pg.errs.length===0,pg.errs.slice(0,4));await closePage(pg)}
   /* the phone reaches Open from its More sheet; a damaged file gets the same message there */
   const ph=await openPage(b,'iphone');
   try{await T('p-corrupt','iPhone: opening a damaged plan file from the More sheet shows a clear message and leaves the plan untouched',async()=>{
       const s0=await ev(ph,()=>window.__osp.S().objs.length);await chooseFile(ph,()=>menu(ph,'m-open'),F.corrupt);
-      const shown=await waitF(ph,()=>{const t=document.querySelector('#toast');return !t.hidden&&/not valid JSON/i.test(t.textContent)},null,4000);const s1=await ev(ph,()=>window.__osp.S().objs.length);
+      const shown=await waitF(ph,()=>{const t=document.querySelector('#toast');return !t.hidden&&/not a StoreyBook plan file|damaged/i.test(t.textContent)},null,4000);const s1=await ev(ph,()=>window.__osp.S().objs.length);
       add(P+'p-corrupt','iPhone: opening a damaged plan file from the More sheet shows a clear message and leaves the plan untouched',shown&&s0===s1&&s0>100&&ph.errs.length===0,{s0,s1,msg:await toastText(ph),errs:ph.errs.slice(0,2)})})}
   finally{await closePage(ph)}}
 
@@ -359,7 +400,7 @@ async function gInject(b,add){const P=ID+'xs-';const pg=await openPage(b,'deskto
   }finally{add(P+'clean','desktop injection: no console or page errors',pg.errs.length===0,pg.errs.slice(0,4));await closePage(pg)}}
 
 /* ======================= 4. persistence ======================= */
-const lsPlan=pg=>ev(pg,()=>{const o=window.__osp;try{return JSON.parse(localStorage.getItem('osp-tab-'+o.curTab().id)||'null')}catch(e){return null}});
+const lsPlan=pg=>ev(pg,()=>{const o=window.__osp;try{return JSON.parse(localStorage.getItem('osk-tab-'+o.curTab().id)||'null')}catch(e){return null}});
 const idbPlan=(pg,pid)=>ev(pg,async pid=>{const r=await window.__osp.PLANS.get(pid);return r?JSON.parse(r.data):null},pid);
 /* what must survive: objects, name, pins, notes, building */
 /* objects compared by id: the app stores each floor as walls/rooms then fit-out, so the order of plan.objs after a reload is that canonical order */
@@ -371,7 +412,7 @@ async function gPersist(b,add){const P=ID+'ps-';const pg=await openPage(b,'deskt
     const live=()=>ev(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,n:S.name,p:S.pins||[],no:S.notes||'',b:S.bld&&S.bld.levels.map(l=>[l.id,(l.fit||[]).length])})});
     const EDITS=[
       ['move','drag an item',async()=>{const it=await itemPt(pg,x=>!x.gid);await pg.mouse.move(it.x,it.y);await pg.mouse.down();for(let i=1;i<=6;i++)await pg.mouse.move(it.x+i*8,it.y+i*5);await pg.mouse.up()}],
-      ['rotate','R rotates the selection',async()=>{await pg.keyboard.press('r')}],
+      ['rotate','R rotates the selection',async()=>{await turn90(pg)}],
       ['dup','Ctrl+D duplicates',async()=>{await pg.keyboard.press('Control+d')}],
       ['del','Delete removes',async()=>{await pg.keyboard.press('Delete')}],
       ['name','rename the plan',async()=>{await typeInto(pg,'#pname','Autosave check')}],
@@ -383,7 +424,7 @@ async function gPersist(b,add){const P=ID+'ps-';const pg=await openPage(b,'deskt
     /* mutation: app.js:272 markDirty `autosave()` removed → all 10 FAIL confirmed; app.js:277 saveTabData `PLANS.put(plan);` removed → all 10 FAIL (idb) confirmed */
     for(const[k,nm,fn]of EDITS){await T('as-'+k,`desktop: autosave writes within 3 s after: ${nm}`,async()=>{const before=await live();await fn();await sleep(50);const after=await live();
       if(after===before)throw new Error('precondition: the edit changed nothing');
-      const t0=Date.now();const ls=await waitA(pg,want=>{const o=window.__osp;const p=JSON.parse(localStorage.getItem('osp-tab-'+o.curTab().id)||'null');const S=o.S();return !!p&&JSON.stringify(p.objs)===JSON.stringify(S.objs)&&p.name===S.name},null,3000);const lsMs=Date.now()-t0;
+      const t0=Date.now();const ls=await waitA(pg,want=>{const o=window.__osp;const p=JSON.parse(localStorage.getItem('osk-tab-'+o.curTab().id)||'null');const S=o.S();return !!p&&JSON.stringify(p.objs)===JSON.stringify(S.objs)&&p.name===S.name},null,3000);const lsMs=Date.now()-t0;
       const pid=await ev(pg,()=>window.__osp.S().pid);const idb=await waitA(pg,async pid=>{const r=await window.__osp.PLANS.get(pid);if(!r)return false;const p=JSON.parse(r.data),S=window.__osp.S();return JSON.stringify(p.objs)===JSON.stringify(S.objs)&&p.name===S.name},pid,3000);
       add(P+'as-'+k,`desktop: autosave writes this browser's copy (localStorage and My plans) within 3 s after: ${nm}`,ls&&idb,{ls,idb,lsMs,totalMs:Date.now()-t0})})}
     /* mutation: app.js:3962 boot restore `idx.ids.forEach(` → `[].forEach(` → FAIL confirmed */
@@ -412,7 +453,7 @@ async function gPersist(b,add){const P=ID+'ps-';const pg=await openPage(b,'deskt
   /* quota-toast FAILs on the real build (finding: only the status line warns), so it has no mutant to confirm.
      mutation: app.js:285 setStatus 'fail' text → 'Autosave on (this browser)' → quota-status FAIL confirmed; app.js:277 `PLANS.put(plan);` removed → quota-idb FAIL confirmed */
   const qp=await openPage(b,'desktop');
-  try{await ev(qp,()=>{const real=Storage.prototype.setItem;window.__quota=0;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('osp-')){window.__quota++;throw new DOMException('The quota has been exceeded.','QuotaExceededError')}return real.call(this,k,v)}});
+  try{await ev(qp,()=>{const real=Storage.prototype.setItem;window.__quota=0;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('osk-')){window.__quota++;throw new DOMException('The quota has been exceeded.','QuotaExceededError')}return real.call(this,k,v)}});
     await frameSample(qp);await ev(qp,()=>window.__osp.toastOff());const n0=await nObjs(qp);
     await dock(qp,'room');await dragW(qp,[2000,20000],[6000,23000]);await dock(qp,'select');const n1=await nObjs(qp);
     const toast=await waitF(qp,()=>{const t=document.querySelector('#toast');return !t.hidden&&/(storage|full|not (been )?(auto)?saved|save to a file|quota)/i.test(t.textContent)},null,3000);
@@ -452,7 +493,7 @@ async function gUndo(b,add){const P=ID+'un-';const pg=await openPage(b,'desktop'
     await C('pin','drop a review pin',async()=>{await dock(pg,'pin');await clickW(pg,28000,22000)});
     await C('place','place a library item',async()=>{if(await ev(pg,()=>document.querySelector('#d-lib').hidden))await press(pg,'#t-lib');const i=await ev(pg,()=>[...document.querySelectorAll('#lib-list .lib-row')].findIndex(r=>/task chair/i.test(r.textContent)));if(i<0)throw new Error('no Task chair row');await press(pg,'#lib-list .lib-row',i);await clickW(pg,23000,23000);await dock(pg,'select')});
     await C('move','drag an item',async()=>{const it=await itemPt(pg,x=>!x.gid&&!x.arr);await pg.mouse.move(it.x,it.y);await pg.mouse.down();for(let i=1;i<=6;i++)await pg.mouse.move(it.x+i*9,it.y+i*4);await pg.mouse.up()});
-    await C('rotate','rotate with R',async()=>{await selItem();await pg.keyboard.press('r')});
+    await C('rotate','rotate with R',async()=>{await selItem();await turn90(pg)});
     await C('dup','duplicate with Ctrl+D',async()=>{await selItem();await pg.keyboard.press('Control+d')});
     await C('delete','delete with the Delete key',async()=>{await selItem();await pg.keyboard.press('Delete')});
     await C('paint','paint a room floor',async()=>{await dock(pg,'paint');const p=await w2s(pg,16000,15000);await pg.mouse.click(p.x,p.y)});
