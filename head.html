@@ -142,8 +142,9 @@ main{position:relative;overflow:hidden;min-height:0}
 .cmdk-list{overflow:auto;padding:4px}.cmdk-it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:8px 12px;border-radius:8px;cursor:pointer}.cmdk-it.on,.cmdk-it:hover{background:var(--accent-soft)}.cmdk-it .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmdk-it .gp{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmdk kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--bg)}.cmdk-foot{display:flex;gap:14px;padding:7px 14px;border-top:1px solid var(--line);font-size:11.5px}.cmdk-foot kbd{margin-right:3px}
 .ai-paste{border-top:1px solid var(--line);padding:8px 12px;display:grid;gap:6px;font-size:13px;max-height:60%;overflow:auto}
-.ai-imp{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:8px;font-size:13px;max-height:75%;overflow:auto;flex:none}.ai-imp p{margin:0}.ai-imp .imp-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
-.ai-imp svg{display:block;width:100%;height:auto;max-height:340px;background:#fff;border:1px solid var(--line);border-radius:8px}.ai-imp.fixing svg{cursor:crosshair}
+.ai-imp{border-top:1px solid var(--line);padding:10px 12px 0;display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:75%;overflow:auto;flex:none}.ai-imp>*{flex:none}.ai-imp p{margin:0}
+.ai-imp .imp-act{position:sticky;bottom:0;background:var(--panel);display:grid;gap:8px;padding:8px 0 10px;border-top:1px solid var(--line)}.ai-imp .imp-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.ai-imp svg{display:block;flex:none;width:100%;height:auto;max-height:min(340px,38vh);background:#fff;border:1px solid var(--line);border-radius:8px}.ai-imp.fixing svg{cursor:crosshair}
 .ai-imp .imp-wall{stroke:#e34234;stroke-linecap:round;opacity:.85;fill:none}.ai-imp .imp-col{fill:#1d3557;opacity:.8}.ai-imp .imp-door{fill:#2f6fd0;opacity:.85}.ai-imp .imp-win{fill:#1f8a7d;opacity:.85}.ai-imp .imp-pt{fill:#ffb703;stroke:#000;stroke-width:1}.ai-imp .imp-ptl{stroke:#ffb703;stroke-dasharray:6 4}
 .ai-imp .imp-scale.warn{color:var(--warn,#b7791f)}.ai-imp .imp-issues{margin:0;padding-left:18px;color:var(--muted)}.ai-imp .imp-issues li{margin:2px 0}
 .ai-imp .imp-spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent,#2f6fd0);border-radius:50%;display:inline-block;animation:impspin .9s linear infinite}@keyframes impspin{to{transform:rotate(360deg)}}
@@ -1015,7 +1016,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
       <div class="row" style="margin:0;justify-content:flex-end"><button class="btn sm" type="button" data-ai="pcancel">Clear</button><button class="btn sm primary" type="button" data-ai="papply">Preview changes</button></div>
     </div>
     <div class="ai-brief" id="ai-brief" hidden></div>
-    <div class="ai-in"><div class="ai-pstep ai-pm" hidden><b>1</b><span><strong>Describe what to build or change</strong></span></div><textarea id="ai-in" rows="3" placeholder="Describe a building, or a change to this plan… (Ctrl+Enter sends)"></textarea>
+    <div class="ai-in"><div class="ai-pstep ai-pm" hidden><b>1</b><span><strong>Describe what to build or change</strong></span></div><textarea id="ai-in" rows="3" placeholder="Describe a building, or a change to this plan… (Enter sends, Ctrl+Enter for a new line)"></textarea>
       <div class="ai-files" id="ai-files"></div>
       <label class="ai-briefrow muted" id="ai-briefrow" hidden><input type="checkbox" id="ai-briefchk" checked style="width:auto"> Read it as requirements and show me the brief first</label>
       <p class="ai-fwarn" id="ai-fwarn" hidden></p>

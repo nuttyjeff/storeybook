@@ -195,6 +195,12 @@ async function desktop(b){
        &&b.model==='claude-sonnet-5-5'&&b.max_tokens===16000&&b.thinking&&b.thinking.type==='between_tools'&&up.h&&up.h['x-api-key']==='sk-test'&&msg.h['x-app-pass']==='letmein'&&!msg.h['x-api-key']&&!msg.h['anthropic-dangerous-direct-browser-access']
        &&rules.other===403&&rules.fileCopy===403&&rules.pre===204&&rules.forced.model==='claude-haiku-5-5'&&rules.forced.max_tokens===16000&&rules.forced.thinking==='disabled'&&!rules.forced.speed&&rules.checks===200&&rules.first50&&rules.n51===429,
        {...r,upstream:{model:b.model,max_tokens:b.max_tokens,thinking:b.thinking,key:up.h&&up.h['x-api-key']?'set':'none'},page:{pass:msg.h['x-app-pass']?'sent':'none',key:msg.h['x-api-key']?'sent':'none'},rules})}finally{F.close();X.close();for(let i=pg.errs.length-1;i>=eA;i--)if(/401 \(Unauthorized\)/.test(pg.errs[i]))pg.errs.splice(i,1)}}
+  /* 7 Dec 2026: in the AI chat box Enter sends and Ctrl+Enter starts a new line (owner's request); real key presses, in Copy and paste mode so nothing goes out */
+  {const r={};await ev(pg,()=>{const o=window.__osp,q=s=>document.querySelector(s);o.P().ai={prov:'paste'};q('#b-more').click();q('#m-ai').click()});await pg.waitForTimeout(150);
+   await pg.focus('#ai-in');await pg.keyboard.type('two lines');await pg.keyboard.press('Control+Enter');await pg.keyboard.type('second');r.lines=await ev(pg,()=>document.querySelector('#ai-in').value);r.notSent=await ev(pg,()=>!document.querySelector('#ai-pp').value);
+   await pg.keyboard.press('Enter');await pg.waitForTimeout(150);r.sent=await ev(pg,()=>/two lines\nsecond/.test(document.querySelector('#ai-pp').value));r.hint=await ev(pg,()=>document.querySelector('#ai-in').placeholder);
+   await ev(pg,()=>{const q=s=>document.querySelector(s);q('#ai-pp').value='';q('[data-ai=close]').click();window.__osp.P().ai={}});
+   add(R,'s-ai-enter','AI chat box: Enter sends, Ctrl+Enter starts a new line, and the box says so',r.lines==='two lines\nsecond'&&r.notSent&&r.sent&&/Enter sends, Ctrl\+Enter for a new line/.test(r.hint),r)}
   /* 7 Dec 2026: one prompt box, the drawing import decides itself. A drawing with "build" goes straight to the import job with no model call;
      the review shows the traced walls over the drawing with the scale read from its dimension; Fix scale rescales from two picked points;
      Looks right builds walls, columns, a door, the grid and three floors at 3.2 m, with the drawing under the plan. Without those words the model
