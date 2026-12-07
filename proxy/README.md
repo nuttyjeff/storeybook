@@ -18,7 +18,7 @@ same git pushes; there is no separate Worker to create or deploy.
 A "quick request" is one call to Claude. One question in StoreyBook makes 1 call, plus 1 more when the self-check finds
 problems (Settings > Check its own work, 1 round by default). Requests Anthropic rejects or fails are not counted.
 
-Everything here is on Cloudflare's free plan.
+Everything here is on Cloudflare's free plan. Claude usage is billed to your Anthropic account as usual.
 
 ## Set up (once), in the Cloudflare dashboard
 
@@ -55,15 +55,28 @@ In StoreyBook: open the AI assistant, choose the Claude tab, open Settings, type
 
 ## Drawing import (POST /api/ai/import)
 
-When someone attaches a floor plan drawing and asks StoreyBook to build it, the app sends the picture to `/api/ai/import`.
-The function reads it with Claude Sonnet 5.5 into walls, columns, doors and windows, grid lines and one dimension
-written on the drawing. It works out the scale itself from that dimension, checks the result, and runs a second Sonnet
-call that compares the trace with the drawing. The answer follows `docs/geometry-schema.md`. Each import counts once
-against `IMPORTS_PER_DAY`; an import that fails is not counted. One import makes two Sonnet calls with the picture.
+When someone attaches a floor plan drawing and asks StoreyBook to build it, the app sends a sharp copy of the picture
+(up to 3200 px) to `/api/ai/import`. By default a **drawing-reader agent** reads it: a Claude Managed Agent session on
+Claude Opus 5.5 at high effort, with a Python sandbox. It crops and zooms into the sheet, finds the floor plan among
+any elevations and sections, measures the wall lines and one written dimension in pixels with image tools, checks its
+own trace, and answers. The function then works out the scale from that dimension in code and checks the result. The
+answer follows `docs/geometry-schema.md`.
 
-Later, the reading step can run as a Claude Managed Agent session instead, without any change to StoreyBook: add
-`IMPORT_AGENT_ID` and `IMPORT_ENVIRONMENT_ID` as variables and fill in `extractWithManagedAgent` in the function file.
-Until that function is written, setting them makes imports fail with a clear message, so leave them unset.
+- **Nothing to set up by hand.** On the first import the function creates the agent ("StoreyBook drawing reader") and
+  its environment ("storeybook-drawing-reader") in your Anthropic account and keeps their ids in the `LIMITS` KV
+  namespace. If the agent's instructions change in a later release, it updates that agent in place.
+- **Managed Agents must be available to your API key's organization** (it is a beta). If it is not, imports fail with
+  a message saying the drawing reader could not start; set `IMPORT_MODE` below to keep imports working.
+- **It runs in the background.** The app starts the job, asks every 4 seconds how it is going, and shows the review
+  when it is done, usually within a few minutes. People can keep working meanwhile, and Stop ends the session.
+- **Cost:** each import is capped at **$3** at list price (`IMPORT_BUDGET_CENTS`), covering Opus 5.5 tokens and sandbox
+  time ($0.08 an hour). It counts once against the daily 5 imports; an import that fails is given back.
+- **Watching it work:** every import is a session you can open in the Claude Console under Managed Agents > Sessions,
+  with each crop, measurement and check it made. Sessions are kept until you delete them there.
+
+To read drawings with one direct Opus 5.5 call instead (thinking on, high effort, plus a second checking call), add
+the Pages variable `IMPORT_MODE` with the value `messages` and redeploy. It is quicker and cheaper but less exact on
+large sheets.
 
 ## Keep the bill in check
 

@@ -6073,7 +6073,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 
 
 /* ---- attachments: drawings (images, drawing PDFs) go to the model as pictures; requirement documents (PDF, Word, text) go as text ---- */
-AI.files=[];const AI_MAXIMG=4;
+AI.files=[];const AI_MAXIMG=4,AI_HIRES=3200;
 function aiImgScale(src,max){max=max||1600;return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.85))};im.onerror=()=>rej(new Error('could not read the image'));im.src=src})}
 /* a .docx is a zip: find word/document.xml, inflate it, keep the words */
 async function aiDocx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('that is not a Word .docx file');
@@ -6085,13 +6085,14 @@ async function aiDocx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let 
     p+=46+nl+xl+cl}
   throw new Error('no text found in the Word file')}
 async function aiReadFile(file){const n=file.name||'file',ext=(n.split('.').pop()||'').toLowerCase();
-  if(/^image\//.test(file.type)||['png','jpg','jpeg','webp','gif','bmp'].includes(ext)){const url=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>j(new Error('could not read '+n));fr.readAsDataURL(file)});return{name:n,kind:'drawing',text:'',images:[await aiImgScale(url)]}}
+  if(/^image\//.test(file.type)||['png','jpg','jpeg','webp','gif','bmp'].includes(ext)){const url=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>j(new Error('could not read '+n));fr.readAsDataURL(file)});return{name:n,kind:'drawing',text:'',images:[await aiImgScale(url)],hires:await aiImgScale(url,AI_HIRES)}}
   if(ext==='pdf'||file.type==='application/pdf'){await ensurePdf();const doc=await pdfLib().getDocument({data:await file.arrayBuffer()}).promise;let text='';const images=[],np=Math.min(doc.numPages,30);
-    for(let i=1;i<=np;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();let last=null,line='';tc.items.forEach(it=>{const y=it.transform?Math.round(it.transform[5]):0;if(last!==null&&Math.abs(y-last)>2){text+=line.trim()+'\n';line=''}line+=it.str+' ';last=y});text+=line.trim()+'\n\n';
-      if(i<=3){const v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2.5,1600/Math.max(v0.width,v0.height))}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;images.push(c.toDataURL('image/jpeg',0.85))}}
+    let hires=null;for(let i=1;i<=np;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();let last=null,line='';tc.items.forEach(it=>{const y=it.transform?Math.round(it.transform[5]):0;if(last!==null&&Math.abs(y-last)>2){text+=line.trim()+'\n';line=''}line+=it.str+' ';last=y});text+=line.trim()+'\n\n';
+      if(i<=3){const v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2.5,1600/Math.max(v0.width,v0.height))}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;images.push(c.toDataURL('image/jpeg',0.85));
+        /* the first page again, sharper, for the drawing reader */if(i===1){const vh=pg.getViewport({scale:Math.min(6,AI_HIRES/Math.max(v0.width,v0.height))}),c2=document.createElement('canvas');c2.width=Math.round(vh.width);c2.height=Math.round(vh.height);const x2=c2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,c2.width,c2.height);await pg.render({canvasContext:x2,viewport:vh}).promise;hires=c2.toDataURL('image/jpeg',0.88)}}}
     text=text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
     /* plenty of words per page: a document, sent as text. Few words: a drawing or a scan, sent as pictures of its first pages */
-    const wordy=text.replace(/\s/g,'').length>np*250;return{name:n,kind:wordy?'doc':'drawing',text:text.slice(0,200000),images:wordy?[]:images,pages:doc.numPages}}
+    const wordy=text.replace(/\s/g,'').length>np*250;return{name:n,kind:wordy?'doc':'drawing',text:text.slice(0,200000),images:wordy?[]:images,hires:wordy?null:hires,pages:doc.numPages}}
   if(ext==='docx')return{name:n,kind:'doc',text:await aiDocx(await file.arrayBuffer()),images:[]};
   if(['txt','md','csv','json'].includes(ext)||/^text\//.test(file.type)){const tx=(await file.text()).slice(0,200000);if(!tx.trim())throw new Error(n+' is empty');{const h=tx.slice(0,4000);let bad=0;for(let i=0;i<h.length;i++){const c=h.charCodeAt(i);if(c===0xFFFD||(c<32&&c!==9&&c!==10&&c!==13))bad++}if(bad>h.length*0.02)throw new Error(n+' is not a text file, so it cannot be read')}return{name:n,kind:'doc',text:tx,images:[]}}
   throw new Error(`${n}: not a type I can read. Attach a PDF, a Word .docx, a text file or an image.`)}
@@ -6121,15 +6122,21 @@ const aiImportTool=drs=>({name:'import_drawing',description:'Build the structure
 const aiImgSize=src=>new Promise((r,j)=>{const im=new Image();im.onload=()=>r({w:im.naturalWidth||im.width,h:im.naturalHeight||im.height});im.onerror=()=>j(new Error('could not read the drawing'));im.src=src});
 /* the import job: it runs while the user carries on with the plan, and its result waits in the AI panel for checking */
 async function aiImportStart(o){if(AI.busy)return;o.floors=Math.max(1,Math.min(60,(+o.floors|0)||1));const ta=$('#ai-in');if(ta)ta.value='';if(!o.quiet)aiAddMsg('me',(o.q||'Build this drawing')+'\n📎 '+o.file.name);AI.files=AI.files.filter(f=>f!==o.file);aiFilesUI();
-  AI.imp={st:'busy',o};AI.busy=true;aiImpUI();aiState('Reading your drawing…');const c=aiCfg();
-  try{const need=aiCNeed(c);if(need)throw new Error(need);const img=o.file.images[0],dim=await aiImgSize(img);AI.ctrl=new AbortController();
-    const r=await fetch(aiPurl(c)+'/import',{method:'POST',headers:aiCHead(c),body:JSON.stringify({image:img.split(',')[1],media_type:(img.match(/^data:([^;,]+)/)||[])[1]||'image/jpeg',w:dim.w,h:dim.h,floors:o.floors,notes:String(o.notes||'').slice(0,2000)}),signal:AI.ctrl.signal});
+  AI.imp={st:'busy',o,t0:Date.now()};AI.busy=true;aiImpUI();aiState('Reading your drawing…');const c=aiCfg();
+  try{const need=aiCNeed(c);if(need)throw new Error(need);const img=o.file.hires||o.file.images[0],dim=await aiImgSize(img);AI.ctrl=new AbortController();
+    const pic=await (await fetch(img)).blob(),qs=new URLSearchParams({w:dim.w,h:dim.h,floors:o.floors,notes:String(o.notes||'').slice(0,2000)});
+    const r=await fetch(aiPurl(c)+'/import?'+qs,{method:'POST',headers:Object.assign(aiCHead(c),{'content-type':pic.type||'image/jpeg'}),body:pic,signal:AI.ctrl.signal});
     let j=null;try{j=await r.json()}catch(e){}
     if(!r.ok)throw new Error(r.status===401?aiC401(c):(j&&j.error&&j.error.message)||`The shared AI said ${r.status}`);
-    if(!j||!j.geometry||!Array.isArray(j.geometry.walls))throw new Error('The answer from the shared AI could not be read. Try again.');
     {const lf=r.headers.get('x-limit-remaining');if(lf!=null&&AI.left)AI.left.import=+lf}
+    /* the drawing-reader agent works in the background: ask how it is going until it has an answer */
+    if(j&&j.job){AI.imp.job=j.job;aiImpUI();for(;;){await new Promise((res,rej)=>{const t=setTimeout(res,4000);AI.ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);rej(Object.assign(new Error('stopped'),{name:'AbortError'}))},{once:true})});
+        const r2=await fetch(aiPurl(c)+'/import/status',{method:'POST',headers:aiCHead(c),body:JSON.stringify({job:j.job}),signal:AI.ctrl.signal});let k=null;try{k=await r2.json()}catch(e){}
+        if(!r2.ok)throw new Error(r2.status===401?aiC401(c):(k&&k.error&&k.error.message)||`The shared AI said ${r2.status}`);
+        if(k.status==='running'){if(AI.imp)AI.imp.secs=k.seconds;aiImpUI();continue}if(k.status==='failed')throw new Error(k.message||'The drawing could not be read.');j=k;break}}
+    if(!j||!j.geometry||!Array.isArray(j.geometry.walls))throw new Error('The answer from the shared AI could not be read. Try again.');
     AI.imp={st:'review',o,img,geo:j.geometry,src:j.scale_source||(j.geometry.scale||{}).source,conf:j.confidence||'medium',issues:Array.isArray(j.issues)?j.issues:[],floors:o.floors,ftf:3.2}}
-  catch(e){AI.imp={st:'fail',o,msg:e.name==='AbortError'?'Stopped before the drawing was read.':aiErrText(e)}}
+  catch(e){const job=AI.imp&&AI.imp.job;if(e.name==='AbortError'&&job)fetch(aiPurl(c)+'/import/stop',{method:'POST',headers:aiCHead(c),body:JSON.stringify({job})}).catch(()=>{});AI.imp={st:'fail',o,msg:e.name==='AbortError'?'Stopped before the drawing was read.':aiErrText(e)}}
   finally{AI.busy=false;AI.ctrl=null;aiState('');aiImpUI();if(AI.imp&&AI.imp.st==='review'&&$('#ai-panel').hidden)toast('Your drawing is read. Open the AI assistant to check it.')}}
 /* the traced geometry over the drawing, in the drawing's own pixels */
 function aiImpSvg(I){const g=I.geo,im=g.image||{},k=im.m_per_px||1,o=im.origin_px||[0,0],X=p=>(o[0]+p[0]/k).toFixed(1),Y=p=>(o[1]+p[1]/k).toFixed(1),w=im.w||1000,h=im.h||1000,sw=Math.max(2,w/400);
@@ -6140,7 +6147,7 @@ function aiImpSvg(I){const g=I.geo,im=g.image||{},k=im.m_per_px||1,o=im.origin_p
   return`<svg id="ai-imp-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="The traced walls drawn over your drawing"><image href="${I.img}" width="${w}" height="${h}"/>${walls}${cols}${ops}${fp}</svg>`}
 const AI_IMP_SRC={dimension:'from a dimension written on the drawing',scale_bar:'from the scale bar on the drawing',overall:'from the overall size written on the drawing',assumed:'not found on the drawing, so the size is a placeholder',you:'set by you'};
 function aiImpUI(){const el=$('#ai-imp');if(!el)return;const I=AI.imp;el.hidden=!I;el.classList.toggle('fixing',!!(I&&I.fix));if(!I){el.innerHTML='';return}
-  if(I.st==='busy'){el.innerHTML=`<div class="imp-head"><span class="imp-spin" aria-hidden="true"></span><b>Reading your drawing…</b></div><p class="muted">Finding the walls, columns, doors and its scale. This takes a minute or two; you can keep working on the plan.</p><div class="row" style="margin:0"><button class="btn sm" type="button" data-imp="stop">Stop</button></div>`;return}
+  if(I.st==='busy'){el.innerHTML=`<div class="imp-head"><span class="imp-spin" aria-hidden="true"></span><b>Reading your drawing…</b>${I.job?`<span class="muted">${Math.max(0,Math.round((Date.now()-I.t0)/1000))} s</span>`:''}</div><p class="muted">${I.job?'The drawing reader is zooming in, measuring the walls and finding the scale. This usually takes a few minutes':'Sending the drawing'}; you can keep working on the plan.</p><div class="row" style="margin:0"><button class="btn sm" type="button" data-imp="stop">Stop</button></div>`;return}
   if(I.st==='fail'){el.innerHTML=`<div class="imp-head"><b>The drawing could not be read.</b></div><p>${esc(I.msg)}</p><div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="retry">Try again</button><button class="btn sm" type="button" data-imp="cancel">Cancel</button></div>`;return}
   const g=I.geo,sc=g.scale||{},n=(g.walls||[]).length,nc=(g.columns||[]).length,nd=(g.openings||[]).filter(d=>d.type==='door').length,f=I.fix;
   const xs=(g.walls||[]).flatMap(s=>[s.a[0],s.b[0]]),ys=(g.walls||[]).flatMap(s=>[s.a[1],s.b[1]]),bw=xs.length?Math.max(...xs)-Math.min(...xs):0,bd=ys.length?Math.max(...ys)-Math.min(...ys):0;

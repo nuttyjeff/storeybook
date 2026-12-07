@@ -3,8 +3,11 @@
 The AI proxy's `POST /api/ai/import` (`functions/api/ai/[[path]].js`, a Cloudflare Pages Function) reads a floor plan drawing and returns its structure as the JSON below.
 StoreyBook's importer (`geoCommands` in `app.js`) builds one floor from it and stacks it to the number of floors asked for.
 
-Whatever produces this JSON (the Messages API reader today, a Claude Managed Agent session later) must follow this schema.
-StoreyBook reads nothing else.
+Two readers produce this JSON: the drawing-reader agent (a Claude Managed Agent session, the default) and the direct
+Opus reader (`IMPORT_MODE=messages`). Both must follow this schema; StoreyBook reads nothing else. The agent's job is
+started by `POST /api/ai/import`, which answers `{ "job": "sesn_...", "status": "running" }`; `POST /api/ai/import/status`
+with `{ "job" }` answers `{ "status": "running" }` until it is done, then the response below with `"status": "done"`, or
+`{ "status": "failed", "message" }`.
 
 ## Response of POST /api/ai/import
 
@@ -22,7 +25,7 @@ StoreyBook reads nothing else.
 | `geometry` | object | The traced structure, below. |
 | `scale_source` | `"dimension"`, `"scale_bar"`, `"overall"`, `"assumed"` or `"you"` | Where the scale came from. `assumed` means no dimension, scale bar or written overall size was found and the size is a placeholder. StoreyBook sets `you` after Fix scale. |
 | `confidence` | `"high"`, `"medium"` or `"low"` | How clearly the drawing could be read. Always `low` when the scale is assumed. |
-| `issues` | string[] | Problems found by the geometry checks and by the second, validating model call. Empty when none. |
+| `issues` | string[] | Problems found by the geometry checks and by the reader's own check (the agent's, or the direct reader's second call). Empty when none. |
 
 ## geometry
 

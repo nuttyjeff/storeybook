@@ -7,8 +7,10 @@
    POST /api/ai/check        the passcode is right: lists the models and what is left today. Not counted.
    POST /api/ai/v1/messages  a quick request (chat, edits, the self-check rounds): relayed to Anthropic, streamed back.
                       Counted against QUICK_PER_DAY.
-   POST /api/ai/import  a drawing to build from: read into walls, columns, openings and grid lines in metres, with the
-                      scale taken from a dimension written on the drawing, then checked. Counted against IMPORTS_PER_DAY.
+   POST /api/ai/import  a drawing to build from (the picture itself as the body; w, h, floors and notes in the address).
+                      Starts a drawing-reader agent session on Opus 5.5 and answers {job} at once; counted against IMPORTS_PER_DAY.
+   POST /api/ai/import/status  {job}: running, or the result {geometry, scale_source, confidence, issues}.
+   POST /api/ai/import/stop    {job}: stops the agent.
    Anything else      404. Only POST (and its CORS preflight) from ALLOWED_ORIGINS. */
 
 /* the StoreyBook website addresses allowed to call this proxy. Copies of the HTML file opened from disk
@@ -171,22 +173,40 @@ export async function onRequest({ request, env }) {
   }
 
   if (path === '/import') {
-    const { body, err } = await readJson(request, origin);
-    if (err) return err;
-    const job = importJob(body);
+    const job = importJob(request);
     if (job.error) return fail(origin, 400, 'invalid_request_error', job.error);
+    const size = Number(request.headers.get('content-length') || 0);
+    if (size > MAX_BODY) return fail(origin, 413, 'request_too_large', 'The drawing is too large. Try a smaller picture.');
     const c = await counter(env, request, 'take', 'import');
     if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('import'), { 'x-limit-remaining': '0' });
     try {
-      const out = await importDrawing(env, job);
-      return new Response(JSON.stringify(out), {
-        headers: { ...cors(origin), 'content-type': 'application/json', 'cache-control': 'no-store', 'x-limit-remaining': String(c.left) },
-      });
+      const pic = await request.arrayBuffer();
+      if (pic.byteLength < 100 || pic.byteLength > MAX_BODY) throw importError('No drawing was sent.', 400, 'invalid_request_error');
+      job.file = await uploadFile(env, pic, job.media);
+      /* the agent reads the drawing in the background; the direct reader (IMPORT_MODE=messages) answers now */
+      const out = importMode(env) === 'agent' ? await startAgentImport(env, job) : await importDrawing(env, job);
+      return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
     } catch (e) {
-      /* an import that did not produce a result is not counted */
+      /* an import that did not start, or did not produce a result, is not counted */
       await counter(env, request, 'give', 'import');
-      const status = e.status || 502;
-      return fail(origin, status, e.type || 'import_failed', e.message || 'The drawing could not be read.');
+      return fail(origin, e.status || 502, e.type || 'import_failed', e.message || 'The drawing could not be read.');
+    }
+  }
+
+  if (path === '/import/status' || path === '/import/stop') {
+    const { body, err } = await readJson(request, origin);
+    if (err) return err;
+    const id = String((body && body.job) || '');
+    if (!/^sesn_[A-Za-z0-9_-]{6,}$/.test(id)) return fail(origin, 400, 'invalid_request_error', 'No import job was given.');
+    try {
+      if (path === '/import/stop') {
+        await agentApi(env, `/v1/sessions/${id}/events`, { events: [{ type: 'user.interrupt' }] });
+        return jsonOk(origin, { status: 'stopped' });
+      }
+      const st = await agentImportStatus(env, id, request);
+      return jsonOk(origin, st);
+    } catch (e) {
+      return fail(origin, e.status || 502, e.type || 'import_failed', e.message || 'The import job could not be checked.');
     }
   }
 
@@ -194,46 +214,49 @@ export async function onRequest({ request, env }) {
 }
 
 /* ---- POST /import: a drawing in, structure geometry out -------------------------------------------------------------------
-   Request:  { image: base64 JPEG or PNG, media_type, w, h (the picture's size in pixels), floors, notes }
-   Response: { geometry, scale_source, confidence, issues }   geometry follows docs/geometry-schema.md
+   Request:  the picture as the body (image/jpeg or image/png); ?w=&h= its size in pixels, &floors=, &notes=
+   Response: { job } for the agent, then from /import/status { status: "done", geometry, scale_source, confidence, issues }
+             (the direct reader answers { geometry, scale_source, confidence, issues } at once). geometry: docs/geometry-schema.md
 
-   Three steps:
-   1. extract: the drawing is read into walls, columns, openings, grid lines and ONE labelled dimension, all in picture
-      coordinates. Which extractor runs is set by config (IMPORT_EXTRACTORS), so it can move to a Claude Managed Agent
-      session later without any change to StoreyBook itself.
-   2. the scale is worked out here, in code, from that labelled dimension (never guessed by a model), and the picture
-      coordinates become metres. Plain geometry checks follow: wall ends that meet nothing, overall size against the
-      written one.
-   3. validate: a second model call compares the traced result with the drawing and lists problems. */
+   1. read: the drawing-reader agent (or, with IMPORT_MODE=messages, one direct call) reads walls, columns, openings, grid
+      lines and ONE written dimension, in picture coordinates.
+   2. the scale is worked out here, in code, from that dimension (never guessed by a model), and the picture coordinates
+      become metres. Plain geometry checks follow: wall ends that meet nothing, overall size against the written one.
+   3. check: the agent checks its own trace as it works; the direct reader makes a second call that compares the trace with
+      the drawing. */
 
-const IMPORT_MODEL = 'claude-sonnet-5-5';
+/* the import is the step that matters most, so it runs on Opus 5.5 with thinking on at high effort (owner's decision, 7 Dec 2026) */
+const IMPORT_MODEL = 'claude-opus-5-5';
+const IMPORT_EFFORT = 'high';
+const IMPORT_MAX_TOKENS = 32000;
+/* one import may cost at most this much, at list price, in US cents (agent sessions only) */
+const IMPORT_BUDGET_CENTS = '300';
 
-function importJob(b) {
-  if (!b || typeof b.image !== 'string' || b.image.length < 100) return { error: 'No drawing was sent.' };
-  const w = Number(b.w), h = Number(b.h);
+function importJob(request) {
+  const q = new URL(request.url).searchParams;
+  const w = Number(q.get('w')), h = Number(q.get('h'));
   if (!(w > 0 && h > 0)) return { error: 'The size of the drawing was not sent.' };
-  const media = /^image\/(png|jpeg|webp|gif)$/.test(b.media_type || '') ? b.media_type : 'image/jpeg';
+  const ct = (request.headers.get('content-type') || '').split(';')[0].trim();
   return {
-    image: b.image,
-    media,
+    media: /^image\/(png|jpeg|webp|gif)$/.test(ct) ? ct : 'image/jpeg',
     w,
     h,
-    floors: Math.max(1, Math.min(60, Number(b.floors) | 0 || 1)),
-    notes: String(b.notes || '').slice(0, 2000),
+    floors: Math.max(1, Math.min(60, Number(q.get('floors')) | 0 || 1)),
+    notes: String(q.get('notes') || '').slice(0, 2000),
   };
 }
 
+const jsonOk = (origin, obj, extra) =>
+  new Response(JSON.stringify(obj), { headers: { ...cors(origin), 'content-type': 'application/json', 'cache-control': 'no-store', ...(extra || {}) } });
+
 const importError = (message, status, type) => Object.assign(new Error(message), { status: status || 502, type });
 
-/* which extractor runs: a Managed Agent once IMPORT_AGENT_ID and IMPORT_ENVIRONMENT_ID are set, else the Messages API */
-const IMPORT_EXTRACTORS = {
-  messages: extractWithMessages,
-  managed_agent: extractWithManagedAgent,
-};
-const importMode = env => (env.IMPORT_AGENT_ID && env.IMPORT_ENVIRONMENT_ID ? 'managed_agent' : 'messages');
+/* which reader runs: the drawing-reader agent (a Claude Managed Agent session with a Python sandbox), unless the Pages
+   variable IMPORT_MODE is "messages", which reads the drawing with one direct Opus call instead */
+const importMode = env => (String(env.IMPORT_MODE || '').toLowerCase() === 'messages' ? 'messages' : 'agent');
 
 async function importDrawing(env, job) {
-  const raw = await IMPORT_EXTRACTORS[importMode(env)](env, job);
+  const raw = await extractWithMessages(env, job);
   const g = toGeometry(raw, job);
   if (!g.geometry.walls.length) throw importError('No walls were found on the drawing. Try a clearer picture of one floor plan.', 422, 'no_walls');
   const issues = checkGeometry(g, raw);
@@ -271,17 +294,10 @@ confidence: high when the dimension or scale bar is clear and the walls are clea
 
 async function extractWithMessages(env, job) {
   const content = [
-    { type: 'image', source: { type: 'base64', media_type: job.media, data: job.image } },
+    { type: 'image', source: { type: 'file', file_id: job.file } },
     { type: 'text', text: 'Read this floor plan.' + (job.notes ? `\nThe user says: ${job.notes}` : '') },
   ];
   return askJson(env, EXTRACT_SYSTEM, content, 'reading the drawing');
-}
-
-/* the later extractor: a Claude Managed Agent session (agent IMPORT_AGENT_ID, environment IMPORT_ENVIRONMENT_ID) given the same
-   picture and EXTRACT_SYSTEM's instructions. It must resolve to the same object extractWithMessages returns; nothing after
-   it changes. Not wired up yet */
-async function extractWithManagedAgent(env, job) {
-  throw importError('Drawing import through a Managed Agent is not set up yet. Remove IMPORT_AGENT_ID to use the standard reader.', 501, 'not_implemented');
 }
 
 const VALIDATE_SYSTEM = `You check a floor plan that was traced from a drawing, against that drawing.
@@ -295,33 +311,257 @@ Reply with one JSON object and no other text: {"issues":["one short sentence per
 async function validateWithMessages(env, job, geometry) {
   const plan = { walls: geometry.walls, columns: geometry.columns, openings: geometry.openings, scale: geometry.scale };
   const content = [
-    { type: 'image', source: { type: 'base64', media_type: job.media, data: job.image } },
+    { type: 'image', source: { type: 'file', file_id: job.file } },
     { type: 'text', text: 'The traced plan, in metres:\n' + JSON.stringify(plan) },
   ];
   const j = await askJson(env, VALIDATE_SYSTEM, content, 'checking the trace');
   return (Array.isArray(j.issues) ? j.issues : []).map(s => String(s).slice(0, 300)).filter(Boolean).slice(0, 10);
 }
 
-/* one non-streaming call that must answer with a JSON object */
+/* one Opus call that must answer with a JSON object. Streamed, because thinking at high effort can take minutes; a refusal on
+   Opus falls back to another model the server picks (server-side fallbacks) */
 async function askJson(env, system, content, what) {
-  const r = await anthropic(env, {
-    model: IMPORT_MODEL,
-    max_tokens: MAX_TOKENS,
-    thinking: THINKING_OFF[IMPORT_MODEL],
-    system,
-    messages: [{ role: 'user', content }],
+  const r = await fetch(ANTHROPIC, {
+    method: 'POST',
+    headers: {
+      'x-api-key': env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01',
+      'anthropic-beta': 'server-side-fallback-2026-07-01',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: IMPORT_MODEL,
+      max_tokens: IMPORT_MAX_TOKENS,
+      thinking: { type: 'adaptive' },
+      output_config: { effort: IMPORT_EFFORT },
+      fallbacks: 'default',
+      stream: true,
+      system,
+      messages: [{ role: 'user', content }],
+    }),
   });
   if (r.status === 401 || r.status === 403) throw importError('Anthropic rejected the shared key. It may have expired or run out of credit.', 502, 'shared_key_rejected');
-  const j = await r.json().catch(() => null);
-  if (!r.ok) throw importError(`Claude could not finish ${what}${j && j.error && j.error.message ? ': ' + j.error.message : ''}.`, r.status === 429 || r.status === 529 ? 503 : 502);
-  if (j.stop_reason === 'max_tokens') throw importError(`The drawing has too much on it to read in one go (${what}). Crop it to one floor and try again.`, 422, 'too_large');
-  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  if (!r.ok) {
+    const j = await r.json().catch(() => null);
+    throw importError(`Claude could not finish ${what}${j && j.error && j.error.message ? ': ' + j.error.message : ''}.`, r.status === 429 || r.status === 529 ? 503 : 502);
+  }
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', text = '', stop = '';
+  for (;;) {
+    const { value, done } = await rd.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let k;
+    while ((k = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, k).trim();
+      buf = buf.slice(k + 1);
+      if (!line.startsWith('data:')) continue;
+      let j;
+      try { j = JSON.parse(line.slice(5)); } catch (e) { continue; }
+      if (j.type === 'error') throw importError(`Claude stopped while ${what}: ${(j.error && j.error.message) || 'error'}.`, 502);
+      if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') text += j.delta.text || '';
+      if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
+    }
+  }
+  if (stop === 'refusal') throw importError(`Claude declined ${what}. Try a different picture.`, 422, 'refused');
+  if (stop === 'max_tokens') throw importError(`The drawing has too much on it to read in one go (${what}). Crop it to one floor and try again.`, 422, 'too_large');
+  return parseJsonText(text, what);
+}
+
+function parseJsonText(text, what) {
   const a = text.indexOf('{'), z = text.lastIndexOf('}');
   try {
     return JSON.parse(text.slice(a, z + 1));
   } catch (e) {
     throw importError(`Claude's answer could not be read (${what}). Try again.`, 502, 'bad_answer');
   }
+}
+
+/* the picture goes to the Files API once; both readers use it by its id */
+async function uploadFile(env, pic, media) {
+  const fd = new FormData();
+  fd.append('file', new Blob([pic], { type: media }), 'drawing.' + (media.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
+  const r = await fetch('https://api.anthropic.com/v1/files', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': AGENT_API_VERSION },
+    body: fd,
+  });
+  if (r.status === 401 || r.status === 403) throw importError('Anthropic rejected the shared key. It may have expired or run out of credit.', 502, 'shared_key_rejected');
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || !j.id) throw importError('The drawing could not be uploaded to Claude' + (j && j.error && j.error.message ? ': ' + j.error.message : '.'), 502);
+  return j.id;
+}
+
+/* ---- the drawing-reader agent --------------------------------------------------------------------------------------------
+   A Claude Managed Agent on Opus 5.5 with a Python sandbox. It crops and zooms into the drawing, finds the floor plan on the
+   sheet, measures wall lines and the written dimension in pixels with image tools, checks its own trace, and answers with
+   the same JSON as the direct reader, in the picture's pixels. The agent and its environment are created on first use and
+   their ids kept in KV (updated in place when AGENT_CONFIG changes), so there is nothing to set up by hand. */
+const AGENT_API_VERSION = '2026-10-21';
+const AGENT_NAME = 'StoreyBook drawing reader';
+const AGENT_SYSTEM = `You read architectural floor plan drawings for StoreyBook, a building planner, and report their structure precisely. You do not design or tidy anything.
+
+You have a sandbox with bash and Python. Install what you need first, for example: pip install -q opencv-python-headless numpy pillow
+The drawing is the one file under /mnt/session/uploads/. Its size in pixels is given in the request.
+
+How to work:
+1. Look at the whole sheet. It may hold several drawings (elevations, sections, details, a title block). Find the floor plan to build; if there are several floor plans, take the one the user names, else the ground floor or the largest. Note its box in pixels.
+2. Find the scale. Read one dimension written on the plan, preferably the longest (an overall size or a grid spacing), or a scale bar. Measure the two ends of that dimension line in pixels precisely: crop and zoom in, and locate the extension lines or ticks. Never estimate a scale from typical room or door sizes. If none can be read, give null.
+3. Trace the walls as straight centre-line segments, in pixels of the original picture. Use image tools (thresholding, line detection, morphology) for exact positions and check them against zoomed crops; do not guess positions from the overview. Walls that meet share their end point exactly, and the outside walls form a closed loop. Mark outside walls.
+4. Find columns (centres), doors and windows (centres, and widths where written), structural grid lines with their bubble labels, and room names.
+5. Check your trace: the outside walls close; inside walls reach the walls they meet; room sizes are plausible for their names; the overall size, worked out from your scale, matches any overall dimension written on the drawing. Fix what you can; list what you cannot as issues.
+
+Answer with one JSON object as your final message, and no other text in that message:
+{"plan_box":[x0,y0,x1,y1],
+ "dimension":{"a":[x,y],"b":[x,y],"text":"as written","metres":number} or null,
+ "scale_bar":{"a":[x,y],"b":[x,y],"metres":number} or null,
+ "overall":{"width_m":number or null,"depth_m":number or null},
+ "walls":[{"a":[x,y],"b":[x,y],"exterior":true|false,"thickness_m":number or null}],
+ "columns":[{"at":[x,y],"round":false}],
+ "openings":[{"type":"door"|"window","at":[x,y],"width_m":number or null}],
+ "grid":[{"label":"A","axis":"x"|"y","at":number}],
+ "rooms":[{"name":"as written","at":[x,y]}],
+ "confidence":"high"|"medium"|"low",
+ "scale_note":"one sentence naming the dimension or scale bar you used, or why there is none",
+ "issues":["one short sentence per problem you could not fix"]}
+All coordinates are in pixels of the original picture: x from its left edge, y from its top edge. metres: 8400 or 8,400 on a plan in millimetres is 8.4. overall: only sizes written on the drawing. grid: axis "x" for a vertical line (give its x), "y" for a horizontal line (give its y).`;
+const AGENT_CONFIG = {
+  name: AGENT_NAME,
+  description: 'Reads floor plan drawings into walls, columns, openings and grid lines for StoreyBook.',
+  model: { id: IMPORT_MODEL, effort: IMPORT_EFFORT },
+  system: AGENT_SYSTEM,
+  tools: [
+    {
+      type: 'agent_toolset_20260401',
+      default_config: { enabled: true, permission_policy: { type: 'always_allow' } },
+      configs: [
+        { name: 'web_fetch', enabled: false },
+        { name: 'web_search', enabled: false },
+      ],
+    },
+  ],
+  metadata: { app: 'storeybook' },
+};
+const AGENT_ENV = {
+  name: 'storeybook-drawing-reader',
+  description: 'Python sandbox for the StoreyBook drawing reader: package installs only, no other network.',
+  config: { type: 'cloud', networking: { type: 'limited', allow_package_managers: true } },
+  metadata: { app: 'storeybook' },
+};
+
+async function agentApi(env, path, body, method) {
+  const r = await fetch('https://api.anthropic.com' + path, {
+    method: method || (body ? 'POST' : 'GET'),
+    headers: {
+      'x-api-key': env.ANTHROPIC_API_KEY,
+      'anthropic-version': AGENT_API_VERSION,
+      'anthropic-beta': 'managed-agents-2026-04-01',
+      'content-type': 'application/json',
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401 || r.status === 403) throw importError('Anthropic rejected the shared key. It may have expired, run out of credit, or not have Managed Agents enabled.', 502, 'shared_key_rejected');
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw importError('The drawing reader could not start' + (j && j.error && j.error.message ? ': ' + j.error.message : ` (${r.status}).`), r.status === 429 || r.status === 529 ? 503 : 502, 'agent_error');
+  return j || {};
+}
+
+async function hashOf(obj) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(obj)));
+  return [...new Uint8Array(d)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* the agent and environment ids: from KV; else found by name in the account; else created. An agent whose config has
+   changed since is updated in place (a new version), never created again */
+async function agentIds(env) {
+  const want = await hashOf([AGENT_CONFIG, AGENT_ENV]);
+  let cfg = null;
+  try { cfg = await env.LIMITS.get('cfg:import-agent', 'json'); } catch (e) {}
+  if (cfg && cfg.agent && cfg.env && cfg.hash === want) return cfg;
+  const live = a => a && !a.archived_at;
+  let agent = cfg && cfg.agent;
+  if (!agent) {
+    const list = await agentApi(env, '/v1/agents?limit=100');
+    const found = (list.data || []).find(a => live(a) && a.name === AGENT_NAME);
+    agent = found ? found.id : null;
+  }
+  if (agent) await agentApi(env, `/v1/agents/${agent}`, AGENT_CONFIG);
+  else agent = (await agentApi(env, '/v1/agents', AGENT_CONFIG)).id;
+  let envId = cfg && cfg.env;
+  if (!envId) {
+    const list = await agentApi(env, '/v1/environments?limit=100');
+    const found = (list.data || []).find(e => live(e) && e.name === AGENT_ENV.name);
+    envId = found ? found.id : (await agentApi(env, '/v1/environments', AGENT_ENV)).id;
+  }
+  const out = { agent, env: envId, hash: want };
+  try { await env.LIMITS.put('cfg:import-agent', JSON.stringify(out)); } catch (e) {}
+  return out;
+}
+
+async function startAgentImport(env, job) {
+  const ids = await agentIds(env);
+  const ext = (job.media.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const text = `Read the floor plan drawing /mnt/session/uploads/drawing.${ext} (${job.w} x ${job.h} pixels). The user wants ${job.floors} floor${job.floors > 1 ? 's' : ''} built from it.` + (job.notes ? `\nThe user says: ${job.notes}` : '');
+  const s = await agentApi(env, '/v1/sessions', {
+    agent: ids.agent,
+    environment_id: ids.env,
+    title: 'StoreyBook drawing import',
+    resources: [{ type: 'file', file_id: job.file, mount_path: '/drawing.' + ext }],
+    budget: { type: 'limit', max_list_cost: { amount: IMPORT_BUDGET_CENTS, currency: 'USD' } },
+    metadata: { app: 'storeybook', w: String(job.w), h: String(job.h), floors: String(job.floors) },
+    initial_events: [{ type: 'user.message', content: [{ type: 'text', text }] }],
+  });
+  if (!s.id) throw importError('The drawing reader did not start. Try again.', 502, 'agent_error');
+  return { job: s.id, status: 'running', mode: 'agent' };
+}
+
+/* where the job is. A finished job's result is kept in KV for a day, so asking again gives the same answer and a failed
+   import is given back to the daily count only once */
+async function agentImportStatus(env, id, request) {
+  let kept = null;
+  try { kept = await env.LIMITS.get('job:' + id, 'json'); } catch (e) {}
+  if (kept) return kept;
+  const s = await agentApi(env, `/v1/sessions/${id}`);
+  const meta = s.metadata || {};
+  if (meta.app !== 'storeybook') throw importError('No such import job.', 404, 'not_found_error');
+  const secs = s.stats && s.stats.active_seconds ? Math.round(s.stats.active_seconds) : null;
+  if (s.status === 'running' || s.status === 'rescheduling') return { status: 'running', seconds: secs };
+  const evs = (await agentApi(env, `/v1/sessions/${id}/events?limit=1000`)).data || [];
+  const last = t => { for (let i = evs.length - 1; i >= 0; i--) if (evs[i].type === t) return evs[i]; return null; };
+  const idle = last('session.status_idle'), err = last('session.error'), msg = last('agent.message');
+  const why = idle && idle.stop_reason && idle.stop_reason.type;
+  if (s.status === 'idle' && !msg && !why) return { status: 'running', seconds: secs };
+  let out;
+  try {
+    if (why === 'budget_reached') throw importError('The drawing reader reached the cost cap for one import before finishing. Crop the drawing to one floor plan and try again.', 422, 'budget_reached');
+    if (why === 'requires_action') throw importError('The drawing reader stopped to ask for permission. Try again.', 502, 'agent_error');
+    if (!msg) throw importError('The drawing reader stopped without an answer' + (err && err.error && err.error.message ? ': ' + err.error.message : '.') + ' Try again.', 502, 'agent_error');
+    const text = (msg.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const raw = parseJsonText(text, 'reading the drawing');
+    const job = { w: Number(meta.w) || 1000, h: Number(meta.h) || 1000 };
+    const g = toGeometry(pixelsToThousandths(raw, job), job);
+    if (!g.geometry.walls.length) throw importError('No walls were found on the drawing. Try a clearer picture of one floor plan.', 422, 'no_walls');
+    const issues = checkGeometry(g, raw).concat((Array.isArray(raw.issues) ? raw.issues : []).map(x => String(x).slice(0, 300)));
+    out = { status: 'done', geometry: g.geometry, scale_source: g.geometry.scale.source, confidence: g.confidence, issues: issues.slice(0, 20) };
+  } catch (e) {
+    await counter(env, request, 'give', 'import');
+    out = { status: 'failed', message: e.message || 'The drawing could not be read.' };
+  }
+  try { await env.LIMITS.put('job:' + id, JSON.stringify(out), { expirationTtl: 86400 }); } catch (e) {}
+  return out;
+}
+
+/* the agent answers in the picture's pixels; the shared conversion takes 0-1000 */
+function pixelsToThousandths(raw, job) {
+  const P = p => (Array.isArray(p) && p.length >= 2 ? [(+p[0] / job.w) * 1000, (+p[1] / job.h) * 1000] : p);
+  const r = Object.assign({}, raw);
+  ['dimension', 'scale_bar'].forEach(k => { if (r[k]) r[k] = Object.assign({}, r[k], { a: P(r[k].a), b: P(r[k].b) }); });
+  r.walls = (raw.walls || []).map(w => Object.assign({}, w, { a: P(w && w.a), b: P(w && w.b) }));
+  r.columns = (raw.columns || []).map(c => Object.assign({}, c, { at: P(c && c.at) }));
+  r.openings = (raw.openings || []).map(o => Object.assign({}, o, { at: P(o && o.at) }));
+  r.rooms = (raw.rooms || []).map(o => Object.assign({}, o, { at: P(o && o.at) }));
+  r.grid = (raw.grid || []).map(g => Object.assign({}, g, { at: g && isFinite(+g.at) ? (+g.at / (g.axis === 'x' ? job.w : job.h)) * 1000 : g && g.at }));
+  return r;
 }
 
 /* ---- picture coordinates (0-1000) to metres, with the scale worked out from the drawing's own dimension ---- */
