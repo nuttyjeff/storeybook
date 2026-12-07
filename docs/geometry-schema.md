@@ -1,12 +1,12 @@
 # Geometry schema (drawing import)
 
-The AI proxy's `POST /import` (`proxy/worker.js`) reads a floor plan drawing and returns its structure as the JSON below.
+The AI proxy's `POST /api/ai/import` (`functions/api/ai/[[path]].js`, a Cloudflare Pages Function) reads a floor plan drawing and returns its structure as the JSON below.
 StoreyBook's importer (`geoCommands` in `app.js`) builds one floor from it and stacks it to the number of floors asked for.
 
 Whatever produces this JSON (the Messages API reader today, a Claude Managed Agent session later) must follow this schema.
 StoreyBook reads nothing else.
 
-## Response of POST /import
+## Response of POST /api/ai/import
 
 ```json
 {

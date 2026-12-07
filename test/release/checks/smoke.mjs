@@ -34,18 +34,18 @@ function fakeAnthropic(){return new Promise(res=>{const got=[];const s=http.crea
     const t=imp?JSON.stringify({file_ref:imp.input_schema.properties.file_ref.enum[0],floors:2,notes:'from the model'}):JSON.stringify({reply:'Added a lobby.',commands:[{do:'room',name:'Claude lobby',x:90000,y:0,w:6000,h:5000}]});for(let i=0;i<t.length;i+=30){ev('content_block_delta',{index:0,delta:{type:'input_json_delta',partial_json:t.slice(i,i+30)}});await new Promise(z=>setTimeout(z,5))}
     ev('content_block_stop',{index:0});ev('message_delta',{delta:{stop_reason:'tool_use'}});ev('message_stop',{});r.end()});return}
   r.statusCode=404;r.end()});s.listen(0,'127.0.0.1',()=>res({url:'http://127.0.0.1:'+s.address().port,got,close:()=>s.close()}))})}
-/* the AI proxy (proxy/worker.js) served from this process the way Cloudflare runs it: its Durable Object counters kept in memory, its calls
+/* the AI proxy (functions/api/ai/[[path]].js) served from this process the way Cloudflare Pages runs it: its KV counts kept in memory, its calls
    to api.anthropic.com sent to a stand-in. It holds the key sk-test and the passcode letmein. The page here is a file (origin "null"), which the
    proxy refuses, so this stand-in network presents the website's origin to it and lets the page read the answer */
-async function fakeProxy(anthropicUrl){const W=await import(new URL('../../../proxy/worker.js',import.meta.url).href);
-  const real=globalThis.fetch,seen=[],objs=new Map();
-  const ns={idFromName:n=>n,get:id=>{if(!objs.has(id)){const m=new Map();objs.set(id,new W.DailyCounter({storage:{get:async k=>m.get(k),put:async(k,v)=>{m.set(k,v)}}}))}const o=objs.get(id);return{fetch:(u,i)=>o.fetch(new Request(u,i))}}};
-  const env={ANTHROPIC_API_KEY:'sk-test',APP_PASS:'letmein',LIMITS:ns};
+async function fakeProxy(anthropicUrl){const W=await import(new URL('../../../functions/api/ai/[[path]].js',import.meta.url).href);
+  const real=globalThis.fetch,seen=[],kv=new Map();
+  const LIMITS={get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?JSON.parse(v):v},put:async(k,v)=>{kv.set(k,String(v))}};
+  const env={ANTHROPIC_API_KEY:'sk-test',APP_PASS:'letmein',LIMITS};
   const fwd=(u,o)=>String(u).startsWith('https://api.anthropic.com/')?real(anthropicUrl+String(u).slice('https://api.anthropic.com'.length),o):real(u,o);
-  const call=async request=>{const prev=globalThis.fetch;globalThis.fetch=fwd;try{return await W.default.fetch(request,env)}finally{globalThis.fetch=prev}};
+  const call=async request=>{const prev=globalThis.fetch;globalThis.fetch=fwd;try{return await W.onRequest({request,env,params:{}})}finally{globalThis.fetch=prev}};
   return new Promise(res=>{const s=http.createServer(async(q,r)=>{const chunks=[];for await(const d of q)chunks.push(d);const body=Buffer.concat(chunks);seen.push({method:q.method,url:q.url,h:q.headers});
     const hs=Object.entries(q.headers).filter(([k])=>!['host','connection','content-length','origin'].includes(k));hs.push(['origin','https://storeybook.pages.dev'],['cf-connecting-ip','203.0.113.7']);
-    const resp=await call(new Request('https://proxy'+q.url,{method:q.method,headers:hs,body:['GET','HEAD','OPTIONS'].includes(q.method)?undefined:body}));
+    const resp=await call(new Request('https://storeybook.pages.dev/api/ai'+q.url,{method:q.method,headers:hs,body:['GET','HEAD','OPTIONS'].includes(q.method)?undefined:body}));
     r.statusCode=resp.status;resp.headers.forEach((v,k)=>r.setHeader(k,v));r.setHeader('access-control-allow-origin','*');if(resp.body){for await(const c of resp.body)r.write(c)}r.end()});
     s.listen(0,'127.0.0.1',()=>res({url:'http://127.0.0.1:'+s.address().port,seen,call,env,close:()=>s.close()}))})}
 /* an Ollama stand-in for the agent loop: the first answer has two overlapping rooms and a desk outside them; when the problems come back it sends the fixes */

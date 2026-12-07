@@ -5897,18 +5897,18 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
   clashDirty=true;syncFloorOut(S);return{log,err,info}}
 /* ---- talking to Ollama ---- */
 /* model list: Ollama's /api/tags, or Anthropic's /v1/models (falls back to the known Claude models) */
-/* Claude through the StoreyBook AI proxy (proxy/worker.js): the owner's key stays in the proxy, people type a passcode, and the proxy
-   allows Haiku and Sonnet, 16,000 tokens per answer and a daily allowance per person (Jeff, 7 Dec 2026). The address is filled in once the
-   proxy is deployed (proxy/README.md) */
-const PROXY_URL='https://storeybook-ai.YOUR-SUBDOMAIN.workers.dev',PROXY_MODELS=['claude-haiku-5-5','claude-sonnet-5-5'],PROXY_MAX=16000;
+/* Claude through the StoreyBook AI proxy, a Pages Function on the site itself (functions/api/ai, setup in proxy/README.md): the owner's key
+   stays in the proxy, people type a passcode, and the proxy allows Haiku and Sonnet, 16,000 tokens per answer and a daily allowance per person
+   (Jeff, 7 Dec 2026). On the site, and its previews, the proxy is the site's own /api/ai */
+const PROXY_URL='https://storeybook.pages.dev/api/ai',PROXY_MODELS=['claude-haiku-5-5','claude-sonnet-5-5'],PROXY_MAX=16000;
 /* calls straight to Anthropic with a person's own key: a hidden developer setting (open the page with #ai-direct; #ai-proxy turns it off).
    It is left out of the website build, so the site itself never sends an API key header */
 let aiDirectHead=null;
 /*@dev-only*/aiDirectHead=c=>({'x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'});
 {const h=location.hash;if(/ai-direct|ai-proxy/.test(h)){P.ai=Object.assign({},P.ai||{},{direct:/ai-direct/.test(h),okC:false});savePrefs()}}/*@end-dev-only*/
 const aiDirect=c=>!!(aiDirectHead&&c.direct),
-  aiPurl=c=>(c.purl||PROXY_URL).replace(/\/+$/,''),
-  aiCNeed=c=>aiDirect(c)?(c.key?'':'Paste your Anthropic API key in Settings'):/YOUR-SUBDOMAIN/.test(aiPurl(c))?'The shared AI is not set up yet.':(c.pass?'':'Type the passcode in Settings. Contact Jeff for the passcode.'),
+  aiPurl=c=>(c.purl||(/^https?:$/.test(location.protocol)?location.origin+'/api/ai':PROXY_URL)).replace(/\/+$/,''),
+  aiCNeed=c=>aiDirect(c)?(c.key?'':'Paste your Anthropic API key in Settings'):!c.purl&&!/^https?:$/.test(location.protocol)?'A copy of StoreyBook opened from a file cannot use the shared AI. Open StoreyBook from its website, or use Ollama or Copy and paste.':(c.pass?'':'Type the passcode in Settings. Contact Jeff for the passcode.'),
   aiC401=c=>aiDirect(c)?'Anthropic rejected the API key (401). Check it in Settings.':'Wrong passcode. Contact Jeff for the passcode.',
   aiCSaid=c=>aiDirect(c)?'Anthropic said':'The shared AI said';
 const aiCHead=c=>aiDirect(c)?aiDirectHead(c):{'X-App-Pass':c.pass||'','content-type':'application/json'};
