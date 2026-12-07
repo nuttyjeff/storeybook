@@ -969,14 +969,17 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <details class="ai-set"><summary>Settings</summary>
       <div class="fld"><label class="full" hidden>Provider<select id="ai-prov"><option value="ollama">Ollama (on this machine or your network)</option><option value="claude">Claude (Anthropic API, online)</option><option value="paste">Copy and paste (any AI chat)</option></select></label>
       <label class="full ai-oll">Ollama address<input type="text" id="ai-url" spellcheck="false" placeholder="http://localhost:11434"></label>
-      <label class="full ai-cl" hidden>Anthropic API key<input type="password" id="ai-key" spellcheck="false" autocomplete="off" placeholder="sk-ant-…"></label>
+      <label class="full ai-cl" hidden>Connect with<select id="ai-cauth"><option value="team">Team passcode (shared key, Sonnet)</option><option value="own">My own API key</option></select></label>
+      <label class="full ai-cl ai-team" hidden>Team passcode<input type="password" id="ai-pass" spellcheck="false" autocomplete="off" placeholder="Contact Jeff for the passcode"></label>
+      <label class="full ai-cl ai-own" hidden>Anthropic API key<input type="password" id="ai-key" spellcheck="false" autocomplete="off" placeholder="sk-ant-…"></label>
       <label class="full ai-net">Model<select id="ai-model"></select></label>
       <label class="ai-oll">Context (tokens)<input type="number" id="ai-ctx" min="4096" step="4096"></label><label class="ai-oll" style="display:flex;align-items:flex-end;gap:6px;color:var(--ink)"><input type="checkbox" id="ai-think" style="width:auto"> Let the model think first (slower)</label></div>
       <label class="ai-net" style="display:flex;gap:6px;align-items:center;margin:6px 0;color:var(--ink)"><input type="checkbox" id="ai-loop" style="width:auto" checked> Check its own work and fix problems (up to 3 rounds)</label>
       <div class="row ai-net"><button class="btn sm" type="button" data-ai="test">Test connection</button></div>
       <p class="muted ai-pm" hidden>No connection or key. Type your request and press Copy prompt, paste it into any AI chat (Claude, ChatGPT, an on-prem model), then paste its answer back here. The prompt carries this plan, so only paste it into an AI you are allowed to share the plan with.</p>
       <p class="muted ai-oll">Runs on your own machine. If it cannot connect, allow this page in Ollama: set the environment variable <code>OLLAMA_ORIGINS=*</code>, then restart Ollama.</p>
-      <p class="muted ai-cl" hidden>Your request and this plan are sent to Anthropic. The key is kept only in this browser; anyone using this browser can use it. Get a key at console.anthropic.com.</p></details>
+      <p class="muted ai-cl ai-team" hidden>Uses the team's shared Claude key through the StoreyBook site. Contact Jeff for the passcode. Your request and this plan are sent to Anthropic.</p>
+      <p class="muted ai-cl ai-own" hidden>Your request and this plan are sent to Anthropic. The key is kept only in this browser; anyone using this browser can use it. Get a key at console.anthropic.com.</p></details>
     <div class="ai-connrow"><div class="ai-conn muted" id="ai-conn" role="status"></div><button type="button" class="ai-ibtn ai-net" data-ai="help" aria-label="How to connect" aria-expanded="false" title="How to connect">i</button></div>
     <div class="ai-help" id="ai-help" hidden>
       <div class="ai-oll"><b>Connect Ollama (runs on this computer, offline)</b><ol>
@@ -986,10 +989,14 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
         <li>Quit Ollama fully (right-click its icon in the system tray or menu bar, then Quit) and start it again. Closing the window is not enough.</li>
         <li>Press <b>Test connection</b> in Settings. It should say Connected and list your model.</li></ol>
         <p class="muted">Ollama on another computer on your network: put its address in Settings, for example <span class="mono">http://10.0.0.5:11434</span>, and set OLLAMA_ORIGINS on that computer. On the StoreyBook website this only works if that address is https; the single HTML file has no such limit. <span class="mono">*</span> lets any web page use your Ollama; to allow only StoreyBook, use this page’s address instead.</p></div>
-      <div class="ai-cl" hidden><b>Connect Claude (online, paid per use)</b><ol>
+      <div class="ai-cl" hidden><b>Use the team's shared Claude key</b><ol>
+        <li>In Settings, set <b>Connect with</b> to <b>Team passcode</b>.</li>
+        <li>Type the team passcode. <b>Contact Jeff for the passcode.</b></li>
+        <li>It uses Claude Sonnet. The key stays on the StoreyBook site and is never shown in this browser.</li></ol>
+        <b>Or use your own key (online, paid per use)</b><ol>
         <li>Sign in at <span class="mono">console.anthropic.com</span>. This is separate from a Claude app subscription, and usage is billed there.</li>
         <li>Add credit under Billing, then create a key under API keys.</li>
-        <li>Paste the key into <b>Anthropic API key</b> in Settings. It starts with <span class="mono">sk-ant-</span>.</li>
+        <li>Set <b>Connect with</b> to <b>My own API key</b> and paste the key into <b>Anthropic API key</b>. It starts with <span class="mono">sk-ant-</span>.</li>
         <li>Pick a model. Sonnet is a good balance of speed and quality; Opus draws the best layouts.</li></ol>
         <p class="muted">Your requests, the plan and any attached files are sent to Anthropic over the internet, so do not use this tab for work documents. The key is kept only in this browser; anyone using this browser can use it.</p></div>
     </div>
