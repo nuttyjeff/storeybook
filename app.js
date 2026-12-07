@@ -5792,7 +5792,8 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"array","code":"WS1470","x":..,"y":..,"rows":r,"cols":c,["dx":pitch along x],["dy":pitch along y],["rotation":0]}  x,y is the first item's centre
 - {"do":"door","x":..,"y":..,["rotation":0|90],["width":900|1000|1800],["exit":true]}
 - {"do":"windows",["width":1500],["gap":600],["sill":900],["height":1500],["full_height":false],["within":[x0,y0,x1,y1]]}  fills every outside wall of the open floor, or only walls inside the box
-- {"do":"grid","bays_x":"8400 x 4","bays_y":"8400 x 2",["x":0],["y":0],["column_size":600]}  structural grid with columns
+- {"do":"grid","bays_x":"8400 x 4","bays_y":"8400 x 2",["x":0],["y":0],["column_size":600],["columns":false]}  structural grid with columns
+- {"do":"column","x":..,"y":..,["size":600],["round":false]}  one structural column, on every floor
 - {"do":"road","pts":[[x,y],...],["width":6000]}  {"do":"fence","pts":[[x,y],...]}
 - {"do":"text","x":..,"y":..,"text":"..",["size":300]}   {"do":"pin","x":..,"y":..,"text":"review comment"}
 - {"do":"zone","room":"name or id","zone":"white|green|red|black|none"}
@@ -5844,7 +5845,8 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
       case 'door':{const w=aiNum(c.width,900),l=aiLib(w>=1600?'DR1800':w>=1000?'DR1000':'DR900');const o=ITEM(l,aiNum(c.x,0),aiNum(c.y,0),c.rotation)[0];if(c.exit)o.exit=true;log.push('door');break}
       case 'windows':{const W=Object.assign(winSpec(),{type:c.full_height?'full':'win'});['width','gap','sill','height'].forEach(k=>{if(c[k]!=null){const v=aiNum(c[k],NaN);if(isFinite(v))W[k==='width'?'w':k==='height'?'h':k]=v}});W.w=Math.max(300,W.w);
         /* within: only the walls of rooms inside this box, so windows already on the rest of the floor are left alone */const only=Array.isArray(c.within)&&c.within.length>=4?S.objs.filter(o=>(o.t==='room'||o.t==='wall')&&o.pts&&o.pts.every(p=>p[0]>=c.within[0]&&p[0]<=c.within[2]&&p[1]>=c.within[1]&&p[1]<=c.within[3])):null;let runs=wallRuns(only,'fill');const pl=floorPlate();runs=runs.filter(r=>runIsOutside(r,pl));const{added,removed}=fillWindows(runs,W);S.objs=S.objs.filter(o=>!removed.has(o.id)).concat(added);log.push(`${added.length} windows`);break}
-      case 'grid':{ensureBld(S);const G=Object.assign(gridDefaults(),{xs:String(c.bays_x||'7200 x 4'),ys:String(c.bays_y||'7200 x 3')});if(c.x!=null)G.ox=aiNum(c.x,G.ox);if(c.y!=null)G.oy=aiNum(c.y,G.oy);if(c.column_size)G.size=Math.max(150,aiNum(c.column_size,600));applyGrid(G);log.push('grid');break}
+      case 'grid':{ensureBld(S);const G=Object.assign(gridDefaults(),{xs:String(c.bays_x||'7200 x 4'),ys:String(c.bays_y||'7200 x 3')});if(c.x!=null)G.ox=aiNum(c.x,G.ox);if(c.y!=null)G.oy=aiNum(c.y,G.oy);if(c.column_size)G.size=Math.max(150,aiNum(c.column_size,600));if(c.columns===false)G.cols=false;applyGrid(G);log.push('grid');break}
+      case 'column':{const sz=Math.max(150,Math.min(3000,aiNum(c.size,600))),o=makeColumn(!!c.round,sz,sz,aiNum(c.x,0),aiNum(c.y,0));o.bldCol=true;put(o);log.push('column');break}
       case 'text':put({id:uid(),t:'text',x:Math.round(aiNum(c.x,0)),y:Math.round(aiNum(c.y,0)),text:String(c.text||'Label').slice(0,120),size:Math.max(100,aiNum(c.size,300)),gid:null});log.push('text');break;
       case 'pin':{const p=newPin(Math.round(aiNum(c.x,0)),Math.round(aiNum(c.y,0)));p.text=String(c.text||'');p.by=(P.me?P.me+' · ':'')+'AI';S.pins=S.pins||[];S.pins.push(p);log.push('pin');break}
       case 'zone':{const r=aiRoomBy(c.room);if(!r)throw new Error('no room '+c.room);if(c.zone&&ZONE_BY[c.zone])r.zone=c.zone;else delete r.zone;if(c.zone&&ZONE_BY[c.zone]){P.layers.secz=true;savePrefs()}log.push('zone '+r.name);break}
@@ -5918,8 +5920,8 @@ async function aiModels(){const c=aiCfg();
   const r=await fetch(c.url.replace(/\/+$/,'')+'/api/tags');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.models||[]).map(m=>m.name)}
 /* the most a Claude model may write in one answer, as its model list gives it */const AI_CAP={};
 const AI_SCHEMA={type:'object',properties:{reply:{type:'string'},commands:{type:'array',items:{type:'object'}}},required:['reply','commands']};
-async function aiChat(messages,onTok,schema){const c=aiCfg();if(!aiModel(c))throw new Error('Pick a model first (Settings in this panel)');AI.ctrl=new AbortController();
-  const out=await(aiIsC(c)?aiChatClaude(c,messages,onTok,schema):aiChatOllama(c,messages,onTok,schema));await aiHome();return out}
+async function aiChat(messages,onTok,schema,opt){const c=aiCfg();if(!aiModel(c))throw new Error('Pick a model first (Settings in this panel)');AI.ctrl=new AbortController();
+  const out=await(aiIsC(c)?aiChatClaude(c,messages,onTok,schema,opt):aiChatOllama(c,messages,onTok,schema));await aiHome();return out}
 /* the answer belongs to the plan the request was sent from. If another plan is open when it arrives, it waits until the user is back on that plan */
 function aiHome(){const t=AI.tab;if(!t||t===curTab)return Promise.resolve();if(!tabs.includes(t))return Promise.reject(new Error(AI_CLOSED));const nm=(t.S&&t.S.name)||'that plan';toast(`The AI has answered. Go back to “${nm}” to see it.`);aiState(`Answer ready. Go back to “${nm}” to see it.`);
   return new Promise((res,rej)=>{AI.wait={tab:t,res,rej};if(AI.ctrl)AI.ctrl.signal.addEventListener('abort',()=>{if(AI.wait&&AI.wait.tab===t)AI.wait=null;rej(new DOMException('Stopped','AbortError'))},{once:true})})}
@@ -5936,23 +5938,26 @@ async function aiChatOllama(c,messages,onTok,schema){
   for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line)continue;let j;try{j=JSON.parse(line)}catch(e){continue}if(j.error)throw new Error(j.error);if(j.message&&j.message.content){out+=j.message.content;n++;onTok&&onTok(n,out)}}}
   return out}
 /* Claude: the Messages API straight from the browser; the answer comes through one tool whose input is the {reply, commands} object, streamed as JSON pieces. The tool is asked for in the instructions, not forced: the current models (Sonnet 5.5, Opus 5.5 and the Fable line) answer a forced tool_choice with a 400 (found by Jeff, 7 Dec 2026) */
-async function aiChatClaude(c,messages,onTok,schema){{const need=aiCNeed(c);if(need)throw new Error(need)}
+async function aiChatClaude(c,messages,onTok,schema,opt){const imp=opt&&opt.importTool;{const need=aiCNeed(c);if(need)throw new Error(need)}
   const sys=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n\n');const msgs=[];messages.filter(m=>m.role!=='system').forEach(m=>{const last=msgs[msgs.length-1];if(last&&last.role===m.role){last.content+='\n\n'+m.content;if(m.images)last.images=(last.images||[]).concat(m.images)}else msgs.push(Object.assign({role:m.role,content:m.content},m.images?{images:m.images}:{}))});
   /* pictures ride as image blocks ahead of the text */
   msgs.forEach(m=>{if(m.images){m.content=m.images.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})).concat([{type:'text',text:m.content}]);delete m.images}});
   while(msgs.length&&msgs[0].role!=='user')msgs.shift();
   /* room for the answer: the current models think before they answer and the thinking counts against max_tokens, so 16,000 cut a whole-building answer off part-way (Jeff, 7 Dec 2026). 64,000, or the model's own limit where that is lower */
-  const body={model:c.cmodel,max_tokens:aiDirect(c)?Math.min(64000,AI_CAP[c.cmodel]||64000):PROXY_MAX,system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'auto',disable_parallel_tool_use:true}};body.system=(sys?sys+'\n\n':'')+'Always answer by calling the apply_commands tool, exactly once. Put everything you want to say to the user in its fields. Do not answer in plain text outside the tool call.';
+  const body={model:c.cmodel,max_tokens:aiDirect(c)?Math.min(64000,AI_CAP[c.cmodel]||64000):PROXY_MAX,system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'auto',disable_parallel_tool_use:true}};if(imp)body.tools.push(imp);body.system=(sys?sys+'\n\n':'')+(imp?'Always answer by calling exactly one tool, once: the import_drawing tool when the user wants an attached drawing built, otherwise the apply_commands tool. Put everything you want to say to the user in its fields. Do not answer in plain text outside the tool call.':'Always answer by calling the apply_commands tool, exactly once. Put everything you want to say to the user in its fields. Do not answer in plain text outside the tool call.');
   const post=()=>fetch((aiDirect(c)?c.curl.replace(/\/+$/,''):aiPurl(c))+'/v1/messages',{method:'POST',headers:aiCHead(c),body:JSON.stringify(body),signal:AI.ctrl.signal});let r=await post(),t='';
   /* an older model with a lower limit that the list did not give: once more with the old 16,000 */if(r.status===400&&body.max_tokens>16000){try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}if(/max_tokens/.test(t)){body.max_tokens=16000;t='';r=await post()}}
   if(!r.ok){if(!t)try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(r.status===401?aiC401(c):!aiDirect(c)&&t&&[403,413,429,502,503].includes(r.status)?t:`${aiCSaid(c)} ${r.status}${t?': '+t:''}`)}
   if(!aiDirect(c)){const lf=r.headers.get('x-limit-remaining');if(lf!=null&&AI.left)AI.left.quick=+lf}
-  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',txt='',n=0,stop='';
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',txt='',n=0,stop='',tname='';
   for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5).trim())}catch(e){continue}
     if(j.type==='error')throw new Error((j.error&&j.error.message)||'Anthropic stream error');
+    if(j.type==='content_block_start'&&j.content_block&&j.content_block.type==='tool_use')tname=j.content_block.name||'';
     if(j.type==='content_block_delta'&&j.delta){if(j.delta.type==='input_json_delta'){out+=j.delta.partial_json||'';n++;onTok&&onTok(n,out)}else if(j.delta.type==='text_delta')txt+=j.delta.text||''}
     if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)stop=j.delta.stop_reason}}
   if(stop==='max_tokens')throw new Error('The answer was too long and got cut off. Ask for less at a time, e.g. one floor per request.');
+  /* the model chose to import the drawing: StoreyBook starts the import job instead of running commands */
+  if(tname==='import_drawing'){let inp={};try{inp=JSON.parse(out||'{}')}catch(e){}return JSON.stringify({__tool:'import_drawing',input:inp,reply:'',commands:[]})}
   /* a model that answered in plain words all the same: the words are the reply, with nothing to run */
   return out||(txt&&!schema&&txt.indexOf('{')<0?JSON.stringify({reply:txt.trim(),commands:[]}):txt)}
 function aiParse(t){let s=String(t||'').trim();
@@ -6011,13 +6016,19 @@ async function aiSend(over,shown){if(AI.busy)return;const ta=$('#ai-in'),typed=t
   const docs=AI.files.some(f=>f.kind==='doc'&&f.text),briefFirst=typeof over!=='string'&&docs&&$('#ai-briefchk').checked;if(!q&&!briefFirst){if(AI.files.length)toast('Say what to do with the attached file');return}
   if(!aiIsP()&&!aiModel(aiCfg())){await aiTest();if(!aiModel(aiCfg())){aiAddMsg('ai',$('#ai-conn').textContent);return}}
   if(briefFirst){ta.value='';return aiBriefExtract(q)}
-  const att=aiAttachText(aiTextLimit()),imgs=aiAttachImgs(),extra=att+(imgs.length||AI.files.some(f=>f.kind==='drawing')?AI_DRAW_NOTE:''),fnames=AI.files.map(f=>f.name);
-  /* a drawing is traced, not described: the model locates rooms on the picture and StoreyBook does the geometry */
-  {const dr=AI.files.find(f=>f.kind==='drawing'&&(f.images||[]).length);if(dr&&!aiIsP()&&typeof over!=='string')return aiTrace(q,imgs,fnames,dr.images[0])}
+  const att=aiAttachText(aiTextLimit()),imgs=aiAttachImgs(),PX0=aiIsC()&&!aiDirect(aiCfg()),drs0=AI.files.filter(f=>f.kind==='drawing'&&(f.images||[]).length),extra=att+(PX0&&drs0.length?aiImportNote(drs0):imgs.length||AI.files.some(f=>f.kind==='drawing')?AI_DRAW_NOTE:''),fnames=AI.files.map(f=>f.name);
+  /* on the shared Claude credits a drawing to build from becomes an import job: decided here when the request says build, model, trace,
+     scale or layout, otherwise by the model, which gets the import_drawing tool (Jeff, 7 Dec 2026) */
+  const PX=aiIsC()&&!aiDirect(aiCfg()),drs=AI.files.filter(f=>f.kind==='drawing'&&(f.images||[]).length);
+  if(PX&&drs.length&&typeof over!=='string'&&AI_IMPORT_WORDS.test(q))return aiImportStart({q,file:drs[0],floors:aiFloorsFrom(q),notes:q});
+  /* elsewhere (Ollama, your own key) a drawing is traced, not described: the model locates rooms on the picture and StoreyBook does the geometry */
+  {const dr=drs[0];if(dr&&!PX&&!aiIsP()&&typeof over!=='string')return aiTrace(q,imgs,fnames,dr.images[0])}
   if(aiIsP()){aiPasteStart(q,extra,shown);return}ta.value='';aiAddMsg('me',(shown||q)+(fnames.length?'\n📎 '+fnames.join(', '):''));AI.busy=true;AI.tab=curTab;aiState('Thinking…');
   const hist=AI.log.slice(-7,-1).filter(m=>m.text).map(m=>({role:m.who==='me'?'user':'assistant',content:m.who==='me'?m.text.slice(0,1500):JSON.stringify({reply:m.text.slice(0,1500),commands:[]})}));
-  const msgs=[{role:'system',content:aiSystem()},...hist,Object.assign({role:'user',content:`Current plan:\n${JSON.stringify(aiPlanSummary())}\n\nRequest: ${q}${extra}`},imgs.length?{images:imgs}:{})];AI.files=[];aiFilesUI();
-  const t0=performance.now();const secs=()=>((performance.now()-t0)/1000).toFixed(0);let pre=null;try{const out=await aiChat(msgs,(n)=>aiState(`Writing… ${n} tokens · ${secs()} s`));let j=aiParse(out);pre=aiPre();let res=aiRun(j.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):null,rounds=0;let reply=j.reply,info=res.info||[];
+  const msgs=[{role:'system',content:aiSystem()+(PX&&drs.length?AI_ROUTE_RULES:'')},...hist,Object.assign({role:'user',content:`Current plan:\n${JSON.stringify(aiPlanSummary())}\n\nRequest: ${q}${extra}`},imgs.length?{images:imgs}:{})];AI.files=[];aiFilesUI();
+  const t0=performance.now();const secs=()=>((performance.now()-t0)/1000).toFixed(0);let pre=null;try{const out=await aiChat(msgs,(n)=>aiState(`Writing… ${n} tokens · ${secs()} s`),null,PX&&drs.length?{importTool:aiImportTool(drs)}:null);let j=aiParse(out);
+    if(j.__tool==='import_drawing'){const inp=j.input||{},f=drs.find(x=>x.name===inp.file_ref)||drs[0];aiState('');setTimeout(()=>aiImportStart({q,file:f,floors:inp.floors,notes:inp.notes||q,quiet:true}),0);return}
+    pre=aiPre();let res=aiRun(j.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):null,rounds=0;let reply=j.reply,info=res.info||[];
     /* the agent loop: check the result, hand the problems back, apply the fixes, check again */
     while(issues&&(issues.length||info.length)&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;const n0=issues.length,asked=!n0;aiState(n0?`Check ${rounds} of ${aiRounds()}: ${n0} problem${n0>1?'s':''} found, asking for fixes… ${secs()} s`:`Round ${rounds}: sending the check results back… ${secs()} s`);
       msgs.push({role:'assistant',content:JSON.stringify(j)},{role:'user',content:aiFixMsg(issues,res.err,info)});
@@ -6050,7 +6061,7 @@ function aiSetUI(){const c=aiCfg(),C=aiIsC(c),Pm=aiIsP(c);aiRenderLog();if(Pm){$
   if(C?c.okC&&!aiCNeed(c):c.ok)aiTest();else $('#ai-conn').textContent=C&&aiCNeed(c)?aiCNeed(c).replace(' in Settings',''):'Not connected yet'}
 /* closing also gives up the typing focus, so phones bring the bottom bar back */
 function aiClose(){const p=$('#ai-panel');if(p.contains(document.activeElement))document.activeElement.blur();p.hidden=true}
-function aiOpen(){const p=$('#ai-panel');p.hidden=false;aiRenderLog();aiBriefUI();aiFilesUI();/* only reconnect on open once it has worked here, so a machine without Ollama gets no failed request */aiSetUI();/* no automatic focus on touch screens: it would pop the keyboard up over the panel */if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('#ai-in').focus(),50)}
+function aiOpen(){const p=$('#ai-panel');p.hidden=false;aiRenderLog();aiImpUI();aiBriefUI();aiFilesUI();/* only reconnect on open once it has worked here, so a machine without Ollama gets no failed request */aiSetUI();/* no automatic focus on touch screens: it would pop the keyboard up over the panel */if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('#ai-in').focus(),50)}
 $('#m-ai')&&$('#m-ai').addEventListener('click',()=>{closePops();aiOpen()});
 $('#b-ai')&&$('#b-ai').addEventListener('click',()=>{closePops();if($('#ai-panel').hidden)aiOpen();else aiClose()});
 $('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{const t=e.target.closest('[data-ai]');if(!t)return;const a=t.dataset.ai;
@@ -6091,6 +6102,89 @@ function aiFilesUI(){const el=$('#ai-files');if(!el)return;const docs=AI.files.s
 function aiAttachText(limit){const docs=AI.files.filter(f=>f.text);if(!docs.length)return'';let room=limit;return'\n\n'+docs.map(f=>{const t=f.text.slice(0,Math.max(0,room));room-=t.length;return`Attached ${f.kind==='doc'?'document':'text found on the drawing'} "${f.name}"${t.length<f.text.length?' (cut short: too long to send whole)':''}:\n"""\n${t}\n"""`}).join('\n\n')}
 function aiAttachImgs(){return AI.files.flatMap(f=>f.images||[]).slice(0,AI_MAXIMG).map(d=>d.split(',')[1])}
 const AI_DRAW_NOTE='\n\nA floor plan drawing is attached as a picture. Recreate it in StoreyBook: every room with the name written on it, the doors and the windows, to the dimensions written on the drawing. If it shows no dimensions or scale, take a standard single door as 900 mm wide and size everything from that. Then do what the request says (for a building, add the floors asked for).';
+/* ---- drawing import on the shared credits (Jeff, 7 Dec 2026): the AI proxy reads the drawing into walls, columns, openings and grid lines
+   (docs/geometry-schema.md), the user checks the trace over the drawing and its scale, fixes the scale if needed, and StoreyBook builds the
+   structure and stacks it. The model never sets the scale: it comes from a dimension written on the drawing, or from the user */
+const AI_IMPORT_WORDS=/\b(build|builds|built|model|modell?ing|modell?ed|trace|traced|tracing|scale|scaled|layout|lay ?out)\b/i;
+const AI_NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,fifteen:15,twenty:20};
+function aiFloorsFrom(q){const t=String(q||'').toLowerCase(),m=t.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)[\s-]*(?:storey|storeys|story|stories|floors?|levels?)\b/);if(!m)return 1;const n=/^\d+$/.test(m[1])?+m[1]:AI_NUMW[m[1]];return Math.max(1,Math.min(60,n||1))}
+const AI_ROUTE_RULES=`
+
+How to answer:
+- The user wants a building or a floor built from an attached drawing or photo: call import_drawing. Do not trace or build the drawing yourself with apply_commands.
+- Edits to the current plan, and questions: use apply_commands. Answer a question in reply, with no commands.
+- Never estimate a drawing's scale from the picture yourself. import_drawing reads it from a dimension written on the drawing, and the user checks it.`;
+const aiImportNote=drs=>`\n\nAttached drawing${drs.length>1?'s':''}: ${drs.map(f=>`"${f.name}"`).join(', ')}. If the user wants it built, call import_drawing.`;
+const aiImportTool=drs=>({name:'import_drawing',description:'Build the structure of a building (walls, columns, doors and windows, floors) from an attached floor plan drawing or photo. Starts a job that reads the drawing and its scale; the user checks the result before anything is built. Use it whenever the user wants an attached drawing built, modelled or traced.',
+  input_schema:{type:'object',properties:{file_ref:{type:'string',enum:drs.map(f=>f.name),description:'the attached drawing to build from'},floors:{type:'integer',minimum:1,maximum:60,description:'how many floors to stack, 1 if the user did not say'},notes:{type:'string',description:'anything the user said about the drawing'}},required:['file_ref','floors']}});
+const aiImgSize=src=>new Promise((r,j)=>{const im=new Image();im.onload=()=>r({w:im.naturalWidth||im.width,h:im.naturalHeight||im.height});im.onerror=()=>j(new Error('could not read the drawing'));im.src=src});
+/* the import job: it runs while the user carries on with the plan, and its result waits in the AI panel for checking */
+async function aiImportStart(o){if(AI.busy)return;o.floors=Math.max(1,Math.min(60,(+o.floors|0)||1));const ta=$('#ai-in');if(ta)ta.value='';if(!o.quiet)aiAddMsg('me',(o.q||'Build this drawing')+'\n📎 '+o.file.name);AI.files=AI.files.filter(f=>f!==o.file);aiFilesUI();
+  AI.imp={st:'busy',o};AI.busy=true;aiImpUI();aiState('Reading your drawing…');const c=aiCfg();
+  try{const need=aiCNeed(c);if(need)throw new Error(need);const img=o.file.images[0],dim=await aiImgSize(img);AI.ctrl=new AbortController();
+    const r=await fetch(aiPurl(c)+'/import',{method:'POST',headers:aiCHead(c),body:JSON.stringify({image:img.split(',')[1],media_type:(img.match(/^data:([^;,]+)/)||[])[1]||'image/jpeg',w:dim.w,h:dim.h,floors:o.floors,notes:String(o.notes||'').slice(0,2000)}),signal:AI.ctrl.signal});
+    let j=null;try{j=await r.json()}catch(e){}
+    if(!r.ok)throw new Error(r.status===401?aiC401(c):(j&&j.error&&j.error.message)||`The shared AI said ${r.status}`);
+    if(!j||!j.geometry||!Array.isArray(j.geometry.walls))throw new Error('The answer from the shared AI could not be read. Try again.');
+    {const lf=r.headers.get('x-limit-remaining');if(lf!=null&&AI.left)AI.left.import=+lf}
+    AI.imp={st:'review',o,img,geo:j.geometry,src:j.scale_source||(j.geometry.scale||{}).source,conf:j.confidence||'medium',issues:Array.isArray(j.issues)?j.issues:[],floors:o.floors,ftf:3.2}}
+  catch(e){AI.imp={st:'fail',o,msg:e.name==='AbortError'?'Stopped before the drawing was read.':aiErrText(e)}}
+  finally{AI.busy=false;AI.ctrl=null;aiState('');aiImpUI();if(AI.imp&&AI.imp.st==='review'&&$('#ai-panel').hidden)toast('Your drawing is read. Open the AI assistant to check it.')}}
+/* the traced geometry over the drawing, in the drawing's own pixels */
+function aiImpSvg(I){const g=I.geo,im=g.image||{},k=im.m_per_px||1,o=im.origin_px||[0,0],X=p=>(o[0]+p[0]/k).toFixed(1),Y=p=>(o[1]+p[1]/k).toFixed(1),w=im.w||1000,h=im.h||1000,sw=Math.max(2,w/400);
+  const walls=(g.walls||[]).map(s=>`<line x1="${X(s.a)}" y1="${Y(s.a)}" x2="${X(s.b)}" y2="${Y(s.b)}" class="imp-wall" stroke-width="${(Math.max(sw,(s.thickness||0.2)/k)).toFixed(1)}"/>`).join('');
+  const cols=(g.columns||[]).map(c=>{const z=Math.max(sw*2,(c.size||0.6)/k);return`<rect x="${(X(c.at)-z/2).toFixed(1)}" y="${(Y(c.at)-z/2).toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}" class="imp-col"/>`}).join('');
+  const ops=(g.openings||[]).map(d=>`<circle cx="${X(d.at)}" cy="${Y(d.at)}" r="${(sw*2.5).toFixed(1)}" class="imp-${d.type==='door'?'door':'win'}"/>`).join('');
+  const f=I.fix||{},fp=(f.pts||[]).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${(sw*3).toFixed(1)}" class="imp-pt"/>`).join('')+((f.pts||[]).length===2?`<line x1="${f.pts[0][0]}" y1="${f.pts[0][1]}" x2="${f.pts[1][0]}" y2="${f.pts[1][1]}" class="imp-ptl" stroke-width="${sw}"/>`:'');
+  return`<svg id="ai-imp-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="The traced walls drawn over your drawing"><image href="${I.img}" width="${w}" height="${h}"/>${walls}${cols}${ops}${fp}</svg>`}
+const AI_IMP_SRC={dimension:'from a dimension written on the drawing',scale_bar:'from the scale bar on the drawing',overall:'from the overall size written on the drawing',assumed:'not found on the drawing, so the size is a placeholder',you:'set by you'};
+function aiImpUI(){const el=$('#ai-imp');if(!el)return;const I=AI.imp;el.hidden=!I;el.classList.toggle('fixing',!!(I&&I.fix));if(!I){el.innerHTML='';return}
+  if(I.st==='busy'){el.innerHTML=`<div class="imp-head"><span class="imp-spin" aria-hidden="true"></span><b>Reading your drawing…</b></div><p class="muted">Finding the walls, columns, doors and its scale. This takes a minute or two; you can keep working on the plan.</p><div class="row" style="margin:0"><button class="btn sm" type="button" data-imp="stop">Stop</button></div>`;return}
+  if(I.st==='fail'){el.innerHTML=`<div class="imp-head"><b>The drawing could not be read.</b></div><p>${esc(I.msg)}</p><div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="retry">Try again</button><button class="btn sm" type="button" data-imp="cancel">Cancel</button></div>`;return}
+  const g=I.geo,sc=g.scale||{},n=(g.walls||[]).length,nc=(g.columns||[]).length,nd=(g.openings||[]).filter(d=>d.type==='door').length,f=I.fix;
+  const xs=(g.walls||[]).flatMap(s=>[s.a[0],s.b[0]]),ys=(g.walls||[]).flatMap(s=>[s.a[1],s.b[1]]),bw=xs.length?Math.max(...xs)-Math.min(...xs):0,bd=ys.length?Math.max(...ys)-Math.min(...ys):0;
+  el.innerHTML=`<div class="imp-head"><b>Check the traced drawing</b><span class="muted">${n} wall${n===1?'':'s'}, ${nc} column${nc===1?'':'s'}, ${nd} door${nd===1?'':'s'} · ${bw.toFixed(1)} m × ${bd.toFixed(1)} m</span></div>
+    <p class="imp-scale${I.src==='assumed'?' warn':''}"><b>Scale</b> ${esc(AI_IMP_SRC[I.src]||I.src||'')}${sc.note&&I.src!=='you'?`: ${esc(sc.note)}`:''} · ${esc(I.conf)} confidence</p>
+    ${I.issues.length?`<ul class="imp-issues">${I.issues.slice(0,6).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+    ${aiImpSvg(I)}
+    ${f?`<p class="imp-fixmsg"><b>Fix scale:</b> ${(f.pts||[]).length<2?`click ${(f.pts||[]).length?'the second point':'two points on the drawing a known distance apart, such as the ends of a dimension or two grid lines'}.`:'enter the real distance between the two points.'}</p>
+      ${(f.pts||[]).length===2?`<div class="fld" style="margin:0"><label class="full">Real distance (mm)<input type="number" id="imp-mm" min="100" step="10" placeholder="e.g. 8400"></label></div>`:''}
+      <div class="row" style="margin:0">${(f.pts||[]).length===2?'<button class="btn sm primary" type="button" data-imp="fixok">Apply scale</button>':''}<button class="btn sm" type="button" data-imp="fixno">Cancel</button></div>`
+    :`<div class="fld" style="margin:0"><label>Floors<input type="number" id="imp-floors" min="1" max="60" step="1" value="${I.floors}"></label><label>Floor to floor (m)<input type="number" id="imp-ftf" min="2.4" max="12" step="0.1" value="${I.ftf}"></label></div>
+      <div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="ok">Looks right</button><button class="btn sm" type="button" data-imp="fix">Fix scale</button><button class="btn sm ghost" type="button" data-imp="cancel">Cancel</button></div>`}`;
+  if(f&&(f.pts||[]).length===2)setTimeout(()=>{const i=$('#imp-mm');if(i)i.focus()},0)}
+/* every length in the geometry times f: the scale was wrong by that much */
+function geoRescale(g,f){const P=p=>[Math.round(p[0]*f*100)/100,Math.round(p[1]*f*100)/100];(g.walls||[]).forEach(s=>{s.a=P(s.a);s.b=P(s.b)});(g.columns||[]).forEach(c=>{c.at=P(c.at)});(g.openings||[]).forEach(d=>{d.at=P(d.at)});(g.grid||[]).forEach(l=>{l.at=Math.round(l.at*f*100)/100});(g.rooms||[]).forEach(r=>{r.at=P(r.at)});g.image.m_per_px*=f;return g}
+/* the geometry as StoreyBook commands: walls, columns, doors along their walls, windows, the grid, and the floors stacked */
+function geoCommands(g,o){o=o||{};const MM=v=>Math.round(aiNum(v,0)*1000),dx=o.dx||0,dy=o.dy||0,P=p=>[MM(p[0])+dx,MM(p[1])+dy],cmds=[];
+  const W=(g.walls||[]).filter(s=>s&&Array.isArray(s.a)&&Array.isArray(s.b)).map(s=>({a:P(s.a),b:P(s.b),th:Math.max(50,MM(s.thickness||(s.exterior?0.25:0.15)))})).filter(s=>Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])>=100);
+  W.forEach(s=>cmds.push({do:'wall',pts:[s.a,s.b],thickness:s.th}));
+  /* the grid before the columns: setting a grid replaces the building's columns */
+  const gl=a=>(g.grid||[]).filter(l=>l&&l.axis===a&&isFinite(+l.at)).map(l=>+l.at).sort((p,q)=>p-q),gx=gl('x'),gy=gl('y'),bays=v=>v.slice(1).map((x,i)=>Math.round((x-v[i])*1000)).filter(b=>b>=500).join(', ');
+  if(gx.length>=2&&gy.length>=2&&bays(gx)&&bays(gy))cmds.push({do:'grid',bays_x:bays(gx),bays_y:bays(gy),x:MM(gx[0])+dx,y:MM(gy[0])+dy,columns:false});
+  (g.columns||[]).forEach(c=>{if(c&&Array.isArray(c.at)){const p=P(c.at);cmds.push({do:'column',x:p[0],y:p[1],size:Math.max(150,MM(c.size||0.6)),round:!!c.round})}});
+  (g.openings||[]).filter(d=>d&&d.type==='door'&&Array.isArray(d.at)).forEach(d=>{const p=P(d.at);let best=null;W.forEach(s=>{const dd=segDist(p[0],p[1],s.a,s.b);if(!best||dd<best.d)best={d:dd,s}});if(!best||best.d>1500)return;
+    const a=best.s.a,b=best.s.b,vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L)):0;cmds.push({do:'door',x:Math.round(a[0]+t*vx),y:Math.round(a[1]+t*vy),rotation:Math.abs(vx)>=Math.abs(vy)?0:90,width:MM(d.width||0.9)})});
+  if((g.openings||[]).some(d=>d&&d.type==='window'))cmds.push({do:'windows'});
+  const floors=Math.max(1,Math.min(60,(+o.floors|0)||1)),have=o.have||1;if(floors>have)cmds.push({do:'add_floor',count:floors-have});
+  const ftf=Math.max(2400,Math.min(12000,MM(o.ftf||3.2)));for(let k=1;k<=floors;k++)cmds.push({do:'floor',floor:'L'+k,floor_to_floor:ftf});
+  return cmds}
+/* Looks right: build it on the open floor (to the right of anything already there), lay the drawing under it, and show it as a preview */
+function aiImportBuild(){const I=AI.imp;if(!I||I.st!=='review')return;const fl=$('#imp-floors'),ft=$('#imp-ftf');I.floors=Math.max(1,Math.min(60,(fl?+fl.value:I.floors)|0||1));I.ftf=Math.max(2.4,Math.min(12,ft?+ft.value||3.2:I.ftf));
+  if(AI.pending)aiAccept();const pre=aiPre();ensureBld(S);let offX=0;{const pts=[];S.objs.forEach(o=>{if(o.pts)pts.push(...o.pts);else if(o.x!=null)pts.push([o.x,o.y])});if(pts.length)offX=Math.ceil((bboxPts(pts).x1+5000)/1000)*1000}
+  const g=I.geo,im=g.image,id=uid(),mpp=im.m_per_px*1000;underCache[id]=I.img;S.underlay={uid:id,src:I.img,w:im.w,h:im.h,name:I.o.file.name,page:0,sc:0,mpp,x:offX-im.origin_px[0]*mpp,y:-im.origin_px[1]*mpp,op:0.45,visible:true,calibrated:true};syncUnder();
+  const have=S.bld.levels.filter(l=>l.kind!=='B').length,res=aiRun(geoCommands(g,{floors:I.floors,ftf:I.ftf,dx:offX,dy:0,have}));
+  const nw=res.log.filter(x=>x==='wall').length,nc=res.log.filter(x=>x==='column').length;AI.imp=null;aiImpUI();
+  aiShow(pre,`Built the structure from ${I.o.file.name}: ${nw} walls, ${nc} columns${I.floors>1?`, ${I.floors} floors at ${I.ftf} m floor to floor`:''}. No furniture. The drawing is laid under the plan so you can check it; hide it in Details › Underlay.${offX?' This floor already had a plan on it, so the new building is placed to its right.':''}`,res.log,res.err,I.o.q,aiAllIssues(pre),0)}
+function aiImpSvgPt(e){const sv=$('#ai-imp-svg');if(!sv||!sv.getScreenCTM)return null;const m=sv.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return[Math.round(p.x*10)/10,Math.round(p.y*10)/10]}
+$('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{const I=AI.imp;if(!I)return;
+  if(I.fix&&e.target.closest&&e.target.closest('#ai-imp-svg')){const p=aiImpSvgPt(e);if(!p)return;I.fix.pts=(I.fix.pts||[]).length>=2?[p]:(I.fix.pts||[]).concat([p]);aiImpUI();return}
+  const b=e.target.closest&&e.target.closest('[data-imp]');if(!b)return;const a=b.dataset.imp;
+  if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='cancel'){AI.imp=null;aiImpUI()}else if(a==='retry'){const o=I.o;AI.imp=null;aiImportStart(Object.assign({},o,{quiet:true}))}
+  else if(a==='fix'){I.fix={pts:[]};aiImpUI()}else if(a==='fixno'){I.fix=null;aiImpUI()}
+  else if(a==='fixok'){const mm=+(($('#imp-mm')||{}).value||0),q=I.fix.pts;if(!(mm>0)||q.length<2){toast('Enter the real distance between the two points in mm');return}const d=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(d<4){toast('Pick two points further apart');return}
+    const f=(mm/1000/d)/I.geo.image.m_per_px;geoRescale(I.geo,f);I.geo.scale={source:'you',note:`${fmt(mm)} mm between the two points you picked.`,value_m:mm/1000};I.src='you';I.conf='high';I.issues=I.issues.filter(t=>!/placeholder|traced (width|depth)/i.test(t));I.fix=null;aiImpUI()}
+  else if(a==='ok')aiImportBuild()});
 const aiTextLimit=()=>aiIsC()?120000:aiIsP()?60000:Math.max(6000,(aiCfg().ctx-7000)*3);
 /* ---- the brief: requirements read from a document, reviewed by the user, built from, and checked against ---- */
 const BRIEF_SCHEMA={type:'object',properties:{reply:{type:'string'},brief:{type:'object'}},required:['reply','brief']};

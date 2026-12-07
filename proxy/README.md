@@ -84,6 +84,18 @@ It should print the two models and what is left today. A wrong passcode gives `W
 In StoreyBook: open the AI assistant, choose the Claude tab, open Settings, type the passcode. It should say
 `Connected · 2 models · 50 requests and 5 drawing imports left today`.
 
+## Drawing import (POST /import)
+
+When someone attaches a floor plan drawing and asks StoreyBook to build it, the app sends the picture to `/import`.
+The Worker reads it with Claude Sonnet 5.5 into walls, columns, doors and windows, grid lines and one dimension
+written on the drawing, works out the scale itself from that dimension, checks the result, and runs a second Sonnet
+call that compares the trace with the drawing. The answer follows `docs/geometry-schema.md`. Each import counts once
+against `IMPORTS_PER_DAY`; an import that fails is not counted. One import makes two Sonnet calls with the picture.
+
+Later, the reading step can run as a Claude Managed Agent session instead, without any change to StoreyBook: set
+`IMPORT_AGENT_ID` and `IMPORT_ENVIRONMENT_ID` (as variables or secrets) and fill in `extractWithManagedAgent` in
+`worker.js`. Until that function is written, setting them makes imports fail with a clear message, so leave them unset.
+
 ## Keep the bill in check
 
 - In the Anthropic Console (console.anthropic.com), set a monthly spend limit for the key you used.
