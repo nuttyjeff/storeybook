@@ -5918,13 +5918,13 @@ async function aiChatOllama(c,messages,onTok,schema){
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',n=0;
   for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line)continue;let j;try{j=JSON.parse(line)}catch(e){continue}if(j.error)throw new Error(j.error);if(j.message&&j.message.content){out+=j.message.content;n++;onTok&&onTok(n,out)}}}
   return out}
-/* Claude: the Messages API straight from the browser; the answer is forced through one tool whose input is the {reply, commands} object, streamed as JSON pieces */
+/* Claude: the Messages API straight from the browser; the answer comes through one tool whose input is the {reply, commands} object, streamed as JSON pieces. The tool is asked for in the instructions, not forced: the current models (Sonnet 5.5, Opus 5.5 and the Fable line) answer a forced tool_choice with a 400 (found by Jeff, 7 Dec 2026) */
 async function aiChatClaude(c,messages,onTok,schema){if(!c.key)throw new Error('Paste your Anthropic API key in Settings');
   const sys=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n\n');const msgs=[];messages.filter(m=>m.role!=='system').forEach(m=>{const last=msgs[msgs.length-1];if(last&&last.role===m.role){last.content+='\n\n'+m.content;if(m.images)last.images=(last.images||[]).concat(m.images)}else msgs.push(Object.assign({role:m.role,content:m.content},m.images?{images:m.images}:{}))});
   /* pictures ride as image blocks ahead of the text */
   msgs.forEach(m=>{if(m.images){m.content=m.images.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})).concat([{type:'text',text:m.content}]);delete m.images}});
   while(msgs.length&&msgs[0].role!=='user')msgs.shift();
-  const body={model:c.cmodel,max_tokens:16000,system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'tool',name:'apply_commands'}};
+  const body={model:c.cmodel,max_tokens:16000,system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'auto',disable_parallel_tool_use:true}};body.system=(sys?sys+'\n\n':'')+'Always answer by calling the apply_commands tool, exactly once. Put everything you want to say to the user in its fields. Do not answer in plain text outside the tool call.';
   const r=await fetch(c.curl.replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:aiCHead(c),body:JSON.stringify(body),signal:AI.ctrl.signal});
   if(!r.ok){let t='';try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(r.status===401?'Anthropic rejected the API key (401). Check it in Settings.':`Anthropic said ${r.status}${t?': '+t:''}`)}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',txt='',n=0,stop='';
@@ -5933,7 +5933,8 @@ async function aiChatClaude(c,messages,onTok,schema){if(!c.key)throw new Error('
     if(j.type==='content_block_delta'&&j.delta){if(j.delta.type==='input_json_delta'){out+=j.delta.partial_json||'';n++;onTok&&onTok(n,out)}else if(j.delta.type==='text_delta')txt+=j.delta.text||''}
     if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)stop=j.delta.stop_reason}}
   if(stop==='max_tokens')throw new Error('The answer was too long and got cut off. Ask for less at a time, e.g. one floor per request.');
-  return out||txt}
+  /* a model that answered in plain words all the same: the words are the reply, with nothing to run */
+  return out||(txt&&!schema&&txt.indexOf('{')<0?JSON.stringify({reply:txt.trim(),commands:[]}):txt)}
 function aiParse(t){let s=String(t||'').trim();
   /* tidy what comes back: a bare list of commands, a single command, or one command object where a list belongs are all usable */
   const fin=j=>{if(Array.isArray(j))j={reply:'',commands:j};if(!j||typeof j!=='object')throw new Error('The model did not return JSON');if(j.do&&j.commands==null)j={reply:'',commands:[j]};if(j.commands&&!Array.isArray(j.commands)&&typeof j.commands==='object')j.commands=[j.commands];if(!Array.isArray(j.commands))j.commands=[];return j};
