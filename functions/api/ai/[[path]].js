@@ -133,8 +133,10 @@ export async function onRequest({ request, env }) {
   if (!allowed) return fail('', 403, 'forbidden', 'This copy of StoreyBook cannot use the shared AI. Open StoreyBook from its website.');
   if (request.method !== 'POST') return fail(origin, 405, 'method_not_allowed', 'Only POST is accepted.');
 
-  if (!env.ANTHROPIC_API_KEY || !env.APP_PASS || !env.LIMITS)
-    return fail(origin, 503, 'not_configured', 'The shared AI is not set up yet.');
+  /* which settings this deployment cannot see, by name only, so the owner can tell which one to add (and to which environment) */
+  const missing = ['ANTHROPIC_API_KEY', 'APP_PASS', 'LIMITS'].filter(k => !env[k]);
+  if (missing.length)
+    return fail(origin, 503, 'not_configured', `The shared AI is not set up yet on this deployment: missing ${missing.join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} in the Pages project's settings for this environment (Production or Preview), then redeploy.`);
   const given = request.headers.get('X-App-Pass') || '';
   if (!given || !(await samePass(given, env.APP_PASS)))
     return fail(origin, 401, 'authentication_error', 'Wrong passcode.');
