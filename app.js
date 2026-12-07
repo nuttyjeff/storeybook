@@ -5898,8 +5898,9 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
 const aiCHead=c=>({'x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'});
 async function aiModels(){const c=aiCfg();
   if(aiIsC(c)){if(!c.key)throw new Error('Paste your Anthropic API key in Settings');const r=await fetch(c.curl.replace(/\/+$/,'')+'/v1/models?limit=50',{headers:aiCHead(c)});if(r.status===401)throw new Error('Anthropic rejected the API key (401). Check it in Settings.');if(!r.ok)throw new Error('Anthropic said '+r.status);
-    const j=await r.json();const ms=(j.data||[]).map(m=>m.id).filter(id=>/^claude/.test(id));return ms.length?ms:CLAUDE_MODELS}
+    const j=await r.json();(j.data||[]).forEach(m=>{if(m&&m.id&&m.max_tokens>0)AI_CAP[m.id]=m.max_tokens});const ms=(j.data||[]).map(m=>m.id).filter(id=>/^claude/.test(id));return ms.length?ms:CLAUDE_MODELS}
   const r=await fetch(c.url.replace(/\/+$/,'')+'/api/tags');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.models||[]).map(m=>m.name)}
+/* the most a Claude model may write in one answer, as its model list gives it */const AI_CAP={};
 const AI_SCHEMA={type:'object',properties:{reply:{type:'string'},commands:{type:'array',items:{type:'object'}}},required:['reply','commands']};
 async function aiChat(messages,onTok,schema){const c=aiCfg();if(!aiModel(c))throw new Error('Pick a model first (Settings in this panel)');AI.ctrl=new AbortController();
   const out=await(aiIsC(c)?aiChatClaude(c,messages,onTok,schema):aiChatOllama(c,messages,onTok,schema));await aiHome();return out}
@@ -5924,9 +5925,11 @@ async function aiChatClaude(c,messages,onTok,schema){if(!c.key)throw new Error('
   /* pictures ride as image blocks ahead of the text */
   msgs.forEach(m=>{if(m.images){m.content=m.images.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})).concat([{type:'text',text:m.content}]);delete m.images}});
   while(msgs.length&&msgs[0].role!=='user')msgs.shift();
-  const body={model:c.cmodel,max_tokens:16000,system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'auto',disable_parallel_tool_use:true}};body.system=(sys?sys+'\n\n':'')+'Always answer by calling the apply_commands tool, exactly once. Put everything you want to say to the user in its fields. Do not answer in plain text outside the tool call.';
-  const r=await fetch(c.curl.replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:aiCHead(c),body:JSON.stringify(body),signal:AI.ctrl.signal});
-  if(!r.ok){let t='';try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(r.status===401?'Anthropic rejected the API key (401). Check it in Settings.':`Anthropic said ${r.status}${t?': '+t:''}`)}
+  /* room for the answer: the current models think before they answer and the thinking counts against max_tokens, so 16,000 cut a whole-building answer off part-way (Jeff, 7 Dec 2026). 64,000, or the model's own limit where that is lower */
+  const body={model:c.cmodel,max_tokens:Math.min(64000,AI_CAP[c.cmodel]||64000),system:sys,messages:msgs,stream:true,tools:[{name:'apply_commands',description:schema?'Send the reply for the user and the brief read from the requirements.':'Send the reply for the user and the StoreyBook commands to run.',input_schema:schema||AI_SCHEMA}],tool_choice:{type:'auto',disable_parallel_tool_use:true}};body.system=(sys?sys+'\n\n':'')+'Always answer by calling the apply_commands tool, exactly once. Put everything you want to say to the user in its fields. Do not answer in plain text outside the tool call.';
+  const post=()=>fetch(c.curl.replace(/\/+$/,'')+'/v1/messages',{method:'POST',headers:aiCHead(c),body:JSON.stringify(body),signal:AI.ctrl.signal});let r=await post(),t='';
+  /* an older model with a lower limit that the list did not give: once more with the old 16,000 */if(r.status===400&&body.max_tokens>16000){try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}if(/max_tokens/.test(t)){body.max_tokens=16000;t='';r=await post()}}
+  if(!r.ok){if(!t)try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(r.status===401?'Anthropic rejected the API key (401). Check it in Settings.':`Anthropic said ${r.status}${t?': '+t:''}`)}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',txt='',n=0,stop='';
   for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5).trim())}catch(e){continue}
     if(j.type==='error')throw new Error((j.error&&j.error.message)||'Anthropic stream error');
