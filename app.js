@@ -6139,28 +6139,61 @@ async function aiImportStart(o){if(AI.busy)return;o.floors=Math.max(1,Math.min(6
   catch(e){const job=AI.imp&&AI.imp.job;if(e.name==='AbortError'&&job)fetch(aiPurl(c)+'/import/stop',{method:'POST',headers:aiCHead(c),body:JSON.stringify({job})}).catch(()=>{});AI.imp={st:'fail',o,msg:e.name==='AbortError'?'Stopped before the drawing was read.':aiErrText(e)}}
   finally{AI.busy=false;AI.ctrl=null;aiState('');aiImpUI();if(AI.imp&&AI.imp.st==='review'&&$('#ai-panel').hidden)toast('Your drawing is read. Open the AI assistant to check it.')}}
 /* the traced geometry over the drawing, in the drawing's own pixels */
-function aiImpSvg(I){const g=I.geo,im=g.image||{},k=im.m_per_px||1,o=im.origin_px||[0,0],X=p=>(o[0]+p[0]/k).toFixed(1),Y=p=>(o[1]+p[1]/k).toFixed(1),w=im.w||1000,h=im.h||1000,sw=Math.max(2,w/400);
-  const walls=(g.walls||[]).map(s=>`<line x1="${X(s.a)}" y1="${Y(s.a)}" x2="${X(s.b)}" y2="${Y(s.b)}" class="imp-wall" stroke-width="${(Math.max(sw,(s.thickness||0.2)/k)).toFixed(1)}"/>`).join('');
-  const cols=(g.columns||[]).map(c=>{const z=Math.max(sw*2,(c.size||0.6)/k);return`<rect x="${(X(c.at)-z/2).toFixed(1)}" y="${(Y(c.at)-z/2).toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}" class="imp-col"/>`}).join('');
-  const ops=(g.openings||[]).map(d=>`<circle cx="${X(d.at)}" cy="${Y(d.at)}" r="${(sw*2.5).toFixed(1)}" class="imp-${d.type==='door'?'door':'win'}"/>`).join('');
-  const f=I.fix||{},fp=(f.pts||[]).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${(sw*3).toFixed(1)}" class="imp-pt"/>`).join('')+((f.pts||[]).length===2?`<line x1="${f.pts[0][0]}" y1="${f.pts[0][1]}" x2="${f.pts[1][0]}" y2="${f.pts[1][1]}" class="imp-ptl" stroke-width="${sw}"/>`:'');
-  return`<svg id="ai-imp-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="The traced walls drawn over your drawing"><image href="${I.img}" width="${w}" height="${h}"/>${walls}${cols}${ops}${fp}</svg>`}
+/* the traced plan's box on the drawing, in the drawing's pixels, with a margin: what the card shows, and the large view at first */
+function aiImpPlanBox(I){const g=I.geo,im=g.image||{},k=im.m_per_px||1,o=im.origin_px||[0,0],w=im.w||1000,h=im.h||1000;const pts=[];(g.walls||[]).forEach(s=>pts.push(s.a,s.b));(g.columns||[]).forEach(c=>pts.push(c.at));
+  if(!pts.length)return[0,0,w,h];const xs=pts.map(p=>o[0]+p[0]/k),ys=pts.map(p=>o[1]+p[1]/k);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const m=Math.max(30,Math.max(x1-x0,y1-y0)*0.08);
+  x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w,x1+m);y1=Math.min(h,y1+m);return[x0,y0,Math.max(10,x1-x0),Math.max(10,y1-y0)]}
+/* the traced geometry over the drawing, in the drawing's own pixels. vb: the part of the drawing to show */
+function aiImpSvg(I,id,vb){const g=I.geo,im=g.image||{},k=im.m_per_px||1,o=im.origin_px||[0,0],X=p=>(o[0]+p[0]/k).toFixed(1),Y=p=>(o[1]+p[1]/k).toFixed(1),w=im.w||1000,h=im.h||1000,u=Math.max(vb[2],vb[3])/220;
+  const walls=(g.walls||[]).map(s=>`<line x1="${X(s.a)}" y1="${Y(s.a)}" x2="${X(s.b)}" y2="${Y(s.b)}" class="imp-wall"/>`).join('');
+  const cols=(g.columns||[]).map(c=>{const z=Math.max(u*2,(c.size||0.6)/k);return`<rect x="${(X(c.at)-z/2).toFixed(1)}" y="${(Y(c.at)-z/2).toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}" class="imp-col"/>`}).join('');
+  const ops=(g.openings||[]).map(d=>`<circle cx="${X(d.at)}" cy="${Y(d.at)}" r="${(u*1.6).toFixed(1)}" class="imp-${d.type==='door'?'door':'win'}"/>`).join('');
+  const f=I.fix||{},fp=((f.pts||[]).length===2?`<line x1="${f.pts[0][0]}" y1="${f.pts[0][1]}" x2="${f.pts[1][0]}" y2="${f.pts[1][1]}" class="imp-ptl"/>`:'')+(f.pts||[]).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${(u*1.4).toFixed(1)}" class="imp-pt"/>`).join('');
+  return`<svg id="${id}" class="imp-svg" viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" role="img" aria-label="The traced walls drawn over your drawing"><image class="imp-img" href="${I.img}" width="${w}" height="${h}"/>${walls}${cols}${ops}${fp}</svg>`}
 const AI_IMP_SRC={dimension:'from a dimension written on the drawing',scale_bar:'from the scale bar on the drawing',overall:'from the overall size written on the drawing',assumed:'not found on the drawing, so the size is a placeholder',you:'set by you'};
-function aiImpUI(){const el=$('#ai-imp');if(!el)return;const I=AI.imp;el.hidden=!I;el.classList.toggle('fixing',!!(I&&I.fix));if(!I){el.innerHTML='';return}
+function aiImpUI(){const el=$('#ai-imp');if(!el)return;const I=AI.imp;el.hidden=!I;aiImpBigUI();if(!I){el.innerHTML='';return}
   if(I.st==='busy'){el.innerHTML=`<div class="imp-head"><span class="imp-spin" aria-hidden="true"></span><b>Reading your drawing…</b>${I.job?`<span class="muted">${Math.max(0,Math.round((Date.now()-I.t0)/1000))} s</span>`:''}</div><p class="muted">${I.job?'The drawing reader is zooming in, measuring the walls and finding the scale. This usually takes a few minutes':'Sending the drawing'}; you can keep working on the plan.</p><div class="row" style="margin:0"><button class="btn sm" type="button" data-imp="stop">Stop</button></div>`;return}
   if(I.st==='fail'){el.innerHTML=`<div class="imp-head"><b>The drawing could not be read.</b></div><p>${esc(I.msg)}</p><div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="retry">Try again</button><button class="btn sm" type="button" data-imp="cancel">Cancel</button></div>`;return}
-  const g=I.geo,sc=g.scale||{},n=(g.walls||[]).length,nc=(g.columns||[]).length,nd=(g.openings||[]).filter(d=>d.type==='door').length,f=I.fix;
+  const g=I.geo,sc=g.scale||{},n=(g.walls||[]).length,nc=(g.columns||[]).length,nd=(g.openings||[]).filter(d=>d.type==='door').length,f=I.fix,iss=I.issues||[],showAll=I.allIss||iss.length<=2;
   const xs=(g.walls||[]).flatMap(s=>[s.a[0],s.b[0]]),ys=(g.walls||[]).flatMap(s=>[s.a[1],s.b[1]]),bw=xs.length?Math.max(...xs)-Math.min(...xs):0,bd=ys.length?Math.max(...ys)-Math.min(...ys):0;
   el.innerHTML=`<div class="imp-head"><b>Check the traced drawing</b><span class="muted">${n} wall${n===1?'':'s'}, ${nc} column${nc===1?'':'s'}, ${nd} door${nd===1?'':'s'} · ${bw.toFixed(1)} m × ${bd.toFixed(1)} m</span></div>
     <p class="imp-scale${I.src==='assumed'?' warn':''}"><b>Scale</b> ${esc(AI_IMP_SRC[I.src]||I.src||'')}${sc.note&&I.src!=='you'?`: ${esc(sc.note)}`:''} · ${esc(I.conf)} confidence</p>
-    ${I.issues.length?`<ul class="imp-issues">${I.issues.slice(0,6).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-    ${aiImpSvg(I)}
-    <div class="imp-act">${f?`<p class="imp-fixmsg"><b>Fix scale:</b> ${(f.pts||[]).length<2?`click ${(f.pts||[]).length?'the second point':'two points on the drawing a known distance apart, such as the ends of a dimension or two grid lines'}.`:'enter the real distance between the two points.'}</p>
-      ${(f.pts||[]).length===2?`<div class="fld" style="margin:0"><label class="full">Real distance (mm)<input type="number" id="imp-mm" min="100" step="10" placeholder="e.g. 8400"></label></div>`:''}
-      <div class="row" style="margin:0">${(f.pts||[]).length===2?'<button class="btn sm primary" type="button" data-imp="fixok">Apply scale</button>':''}<button class="btn sm" type="button" data-imp="fixno">Cancel</button></div>`
+    ${iss.length?`<ul class="imp-issues">${(showAll?iss:iss.slice(0,2)).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${showAll?'':`<button class="btn sm ghost imp-more" type="button" data-imp="iss">Show all ${iss.length} notes</button>`}`:''}
+    <div class="imp-pic" data-imp="big" title="Enlarge">${aiImpSvg(I,'ai-imp-svg',aiImpPlanBox(I))}<span class="imp-enl">Enlarge</span></div>
+    <div class="imp-act">${f?`<p class="imp-fixmsg"><b>Fix scale:</b> pick the two points in the large view.</p><div class="row" style="margin:0"><button class="btn sm" type="button" data-imp="fixno">Cancel</button></div>`
     :`<div class="fld" style="margin:0"><label>Floors<input type="number" id="imp-floors" min="1" max="60" step="1" value="${I.floors}"></label><label>Floor to floor (m)<input type="number" id="imp-ftf" min="2.4" max="12" step="0.1" value="${I.ftf}"></label></div>
-      <div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="ok">Looks right</button><button class="btn sm" type="button" data-imp="fix">Fix scale</button><button class="btn sm ghost" type="button" data-imp="cancel">Cancel</button></div>`}</div>`;
-  if(f&&(f.pts||[]).length===2)setTimeout(()=>{const i=$('#imp-mm');if(i)i.focus()},0)}
+      <div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="ok">Looks right</button><button class="btn sm" type="button" data-imp="fix">Fix scale</button><button class="btn sm ghost" type="button" data-imp="cancel">Cancel</button></div>`}</div>`;aiImpFit()}
+/* the picture takes the room left on the card, so the whole plan shows above the buttons without scrolling (at least 140 px of it) */
+function aiImpFit(){requestAnimationFrame(()=>{const el=$('#ai-imp'),sv=el&&el.querySelector('.imp-pic svg');if(!sv||el.hidden)return;sv.style.maxHeight='none';const over=el.scrollHeight-el.clientHeight;if(over>0)sv.style.maxHeight=Math.max(140,sv.getBoundingClientRect().height-over-2)+'px'})}
+addEventListener('resize',()=>{if(AI.imp&&AI.imp.st==='review')aiImpFit()});
+/* the large view: the whole window, scroll or pinch to zoom, drag to move; Fix scale picks its points here */
+function aiImpBigUI(){let el=$('#ai-imp-big');const I=AI.imp,on=!!(I&&I.st==='review'&&I.big);
+  if(!on){if(el){el.hidden=true;el.innerHTML=''}return}
+  if(!el){el=document.createElement('div');el.id='ai-imp-big';el.className='imp-big';el.setAttribute('role','dialog');el.setAttribute('aria-label','Traced drawing');document.body.appendChild(el);aiImpBigWire(el)}
+  const f=I.fix,np=f?(f.pts||[]).length:0;I.vb=I.vb||aiImpPlanBox(I);el.hidden=false;
+  el.innerHTML=`<div class="imp-big-bar"><b>Traced drawing</b><span class="muted imp-legend"><i class="lg-wall"></i>walls <i class="lg-col"></i>columns <i class="lg-door"></i>doors <i class="lg-win"></i>windows</span><span style="flex:1"></span><button class="btn sm" type="button" data-ib="plan">Fit to plan</button><button class="btn sm" type="button" data-ib="sheet">Whole sheet</button><button class="btn sm" type="button" data-ib="close" aria-label="Close the large view">Close</button></div>
+    <div class="imp-big-view${f?' fixing':''}">${aiImpSvg(I,'ai-imp-svg-big',I.vb)}</div>
+    <div class="imp-big-foot">${f?`<p><b>Fix scale:</b> ${np<2?`${np?'now the second point.':'tap two points a known distance apart, such as the two ends of a dimension, or two grid lines.'} Zoom in to place them exactly.`:'enter the real distance between the two points. Tap again to move them.'}</p>
+      ${np===2?`<label class="imp-mm">Real distance (mm)<input type="number" id="imp-mm" min="100" step="10" placeholder="e.g. 8400"></label><button class="btn sm primary" type="button" data-imp="fixok">Apply scale</button>`:''}<button class="btn sm" type="button" data-imp="fixno">Cancel</button>`
+    :`<p class="muted">Scroll or pinch to zoom, drag to move.</p><button class="btn sm primary" type="button" data-imp="ok">Looks right</button><button class="btn sm" type="button" data-imp="fix">Fix scale</button><button class="btn sm" type="button" data-ib="close">Close</button>`}</div>`;
+  if(f&&np===2)setTimeout(()=>{const i=$('#imp-mm');if(i)i.focus()},0)}
+function aiImpBigWire(el){const P=new Map();let start=null,moved=0,pinch=null;const sv=()=>el.querySelector('#ai-imp-svg-big');
+  const per=()=>{const s=sv(),I=AI.imp;if(!s||!I)return 1;const r=s.getBoundingClientRect();return Math.max(I.vb[2]/r.width,I.vb[3]/r.height)};
+  const setVb=vb=>{const I=AI.imp;if(!I)return;I.vb=vb;const s=sv();if(s)s.setAttribute('viewBox',vb.map(v=>v.toFixed(1)).join(' '))};
+  const zoomAt=(cx,cy,f)=>{const I=AI.imp,s=sv();if(!I||!s)return;const m=s.getScreenCTM();if(!m)return;const p=new DOMPoint(cx,cy).matrixTransform(m.inverse()),v=I.vb,w=Math.max(20,Math.min(v[2]*f,(I.geo.image.w||1000)*3)),h=v[3]*w/v[2];setVb([p.x-(p.x-v[0])*w/v[2],p.y-(p.y-v[1])*h/v[3],w,h])};
+  let redraw=0;const later=()=>{clearTimeout(redraw);redraw=setTimeout(aiImpBigUI,200)};
+  el.addEventListener('wheel',e=>{if(!e.target.closest('.imp-big-view'))return;e.preventDefault();zoomAt(e.clientX,e.clientY,Math.pow(1.0015,e.deltaY));later()},{passive:false});
+  el.addEventListener('pointerdown',e=>{if(!e.target.closest('.imp-big-view'))return;P.set(e.pointerId,[e.clientX,e.clientY]);capPtr(e.target,e.pointerId);if(P.size===1){start=[e.clientX,e.clientY];moved=0}else if(P.size===2){const q=[...P.values()];pinch={d:Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]),c:[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2]};moved=99}});
+  el.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const last=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);const I=AI.imp;if(!I)return;
+    if(P.size===2&&pinch){const q=[...P.values()],d=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);if(d>0){zoomAt(pinch.c[0],pinch.c[1],pinch.d/d);pinch.d=d}return}
+    moved=Math.max(moved,Math.hypot(e.clientX-start[0],e.clientY-start[1]));if(moved<5)return;const k=per(),v=I.vb;setVb([v[0]-(e.clientX-last[0])*k,v[1]-(e.clientY-last[1])*k,v[2],v[3]])});
+  const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size<2)pinch=null;const I=AI.imp;
+    if(!P.size&&I&&I.fix&&moved<5&&e.type==='pointerup'){const s=sv(),m=s&&s.getScreenCTM();if(m){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),pt=[Math.round(p.x*10)/10,Math.round(p.y*10)/10];I.fix.pts=(I.fix.pts||[]).length>=2?[pt]:(I.fix.pts||[]).concat([pt]);aiImpBigUI();return}}
+    if(!P.size&&moved>=5)later()};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-ib]');if(b){const a=b.dataset.ib,I=AI.imp;if(!I)return;if(a==='close'){I.big=false;I.fix=null;aiImpUI()}else if(a==='plan'){I.vb=aiImpPlanBox(I);aiImpBigUI()}else if(a==='sheet'){I.vb=[0,0,I.geo.image.w||1000,I.geo.image.h||1000];aiImpBigUI()}return}
+    const d=e.target.closest('[data-imp]');if(d)aiImpAct(d.dataset.imp)});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();const I=AI.imp;if(I){I.big=false;I.fix=null;aiImpUI()}}else if(e.key==='Enter'&&e.target.id==='imp-mm'){e.preventDefault();aiImpAct('fixok')}})}
 /* every length in the geometry times f: the scale was wrong by that much */
 function geoRescale(g,f){const P=p=>[Math.round(p[0]*f*100)/100,Math.round(p[1]*f*100)/100];(g.walls||[]).forEach(s=>{s.a=P(s.a);s.b=P(s.b)});(g.columns||[]).forEach(c=>{c.at=P(c.at)});(g.openings||[]).forEach(d=>{d.at=P(d.at)});(g.grid||[]).forEach(l=>{l.at=Math.round(l.at*f*100)/100});(g.rooms||[]).forEach(r=>{r.at=P(r.at)});g.image.m_per_px*=f;return g}
 /* the geometry as StoreyBook commands: walls, columns, doors along their walls, windows, the grid, and the floors stacked */
@@ -6184,15 +6217,14 @@ function aiImportBuild(){const I=AI.imp;if(!I||I.st!=='review')return;const fl=$
   const have=S.bld.levels.filter(l=>l.kind!=='B').length,res=aiRun(geoCommands(g,{floors:I.floors,ftf:I.ftf,dx:offX,dy:0,have}));
   const nw=res.log.filter(x=>x==='wall').length,nc=res.log.filter(x=>x==='column').length;AI.imp=null;aiImpUI();
   aiShow(pre,`Built the structure from ${I.o.file.name}: ${nw} walls, ${nc} columns${I.floors>1?`, ${I.floors} floors at ${I.ftf} m floor to floor`:''}. No furniture. The drawing is laid under the plan so you can check it; hide it in Details › Underlay.${offX?' This floor already had a plan on it, so the new building is placed to its right.':''}`,res.log,res.err,I.o.q,aiAllIssues(pre),0)}
-function aiImpSvgPt(e){const sv=$('#ai-imp-svg');if(!sv||!sv.getScreenCTM)return null;const m=sv.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return[Math.round(p.x*10)/10,Math.round(p.y*10)/10]}
-$('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{const I=AI.imp;if(!I)return;
-  if(I.fix&&e.target.closest&&e.target.closest('#ai-imp-svg')){const p=aiImpSvgPt(e);if(!p)return;I.fix.pts=(I.fix.pts||[]).length>=2?[p]:(I.fix.pts||[]).concat([p]);aiImpUI();return}
-  const b=e.target.closest&&e.target.closest('[data-imp]');if(!b)return;const a=b.dataset.imp;
+function aiImpAct(a){const I=AI.imp;if(!I)return;
   if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='cancel'){AI.imp=null;aiImpUI()}else if(a==='retry'){const o=I.o;AI.imp=null;aiImportStart(Object.assign({},o,{quiet:true}))}
-  else if(a==='fix'){I.fix={pts:[]};aiImpUI()}else if(a==='fixno'){I.fix=null;aiImpUI()}
-  else if(a==='fixok'){const mm=+(($('#imp-mm')||{}).value||0),q=I.fix.pts;if(!(mm>0)||q.length<2){toast('Enter the real distance between the two points in mm');return}const d=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(d<4){toast('Pick two points further apart');return}
+  else if(a==='big'){if(I.st==='review'){I.big=true;I.vb=null;aiImpUI();const c=$('#ai-imp-big [data-ib=close]');if(c)c.focus()}}else if(a==='iss'){I.allIss=true;aiImpUI()}
+  else if(a==='fix'){I.fix={pts:[]};I.big=true;aiImpUI()}else if(a==='fixno'){I.fix=null;aiImpUI()}
+  else if(a==='fixok'){const mm=+(($('#imp-mm')||{}).value||0),q=(I.fix||{}).pts||[];if(!(mm>0)||q.length<2){toast('Enter the real distance between the two points in mm');return}const d=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(d<4){toast('Pick two points further apart');return}
     const f=(mm/1000/d)/I.geo.image.m_per_px;geoRescale(I.geo,f);I.geo.scale={source:'you',note:`${fmt(mm)} mm between the two points you picked.`,value_m:mm/1000};I.src='you';I.conf='high';I.issues=I.issues.filter(t=>!/placeholder|traced (width|depth)/i.test(t));I.fix=null;aiImpUI()}
-  else if(a==='ok')aiImportBuild()});
+  else if(a==='ok'){I.big=false;aiImportBuild()}}
+$('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{if(!AI.imp)return;const b=e.target.closest&&e.target.closest('[data-imp]');if(b&&$('#ai-imp').contains(b))aiImpAct(b.dataset.imp)});
 const aiTextLimit=()=>aiIsC()?120000:aiIsP()?60000:Math.max(6000,(aiCfg().ctx-7000)*3);
 /* ---- the brief: requirements read from a document, reviewed by the user, built from, and checked against ---- */
 const BRIEF_SCHEMA={type:'object',properties:{reply:{type:'string'},brief:{type:'object'}},required:['reply','brief']};
