@@ -312,8 +312,8 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
       add(P+'huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms within 3 s',rnd<3000&&zoomed&&panned&&zoomMs<3000&&panMs<3000,{renderMs:Math.round(rnd),zoomMs,panMs,zoomed,panned})});
     /* mutation: app.js:2963 build3D() busy-waits 11 s when the plan has > 4 000 objects → FAIL confirmed */
     await T('huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
-      const t=Date.now();await press(pg,'#b-view');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;
-      await press(pg,'#b-view').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
+      const t=Date.now();await press(pg,'#v3d');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;
+      await press(pg,'#v2d').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
       /* SB_TIME_FACTOR: slower machines (GitHub's) get proportionally more time; the target stays 10 s here */add(P+'huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',ok&&ms<10000*(+process.env.SB_TIME_FACTOR||1),{buildMs:ms,ok,factor:+process.env.SB_TIME_FACTOR||1})});
   /* mutation: app.js:2364 openPlanText starts with console.error('mutant') → FAIL confirmed */
   }finally{add(P+'clean','desktop files: no console or page errors',pg.errs.length===0,pg.errs.slice(0,4));await closePage(pg)}
@@ -394,8 +394,8 @@ async function gInject(b,add){const P=ID+'xs-';const pg=await openPage(b,'deskto
       const plan=await waitF(pg,([a,b])=>{const t=[...document.querySelectorAll('#plan text,#plan tspan')].map(e=>e.textContent).join('\n');return t.includes(a)&&t.includes(b)},[XA,XB],4000);const tab=await lit('#ptabs .nm',XB);
       const r=await PWN(pg);add(P+'file','desktop: a plan file with payloads in every name renders literally in 2D, the inspector, schedule, Notes and tabs',!r.pwned&&r.live===base.live&&insp&&sch&&notes&&plan&&tab,{...r,insp,sch,notes,plan,tab})});
     /* the 3D view has no name sink today, so this guards a future one. mutation: app.js:3393 set3D(on) appends room names via innerHTML to #v3 → FAIL confirmed */
-    await T('3d','desktop: the payload-named plan in 3D runs no payload',async()=>{await press(pg,'#b-view');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return T&&T.renderer&&T.framed},null,30000);await sleep(300);
-      const r=await PWN(pg);await press(pg,'#b-view').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
+    await T('3d','desktop: the payload-named plan in 3D runs no payload',async()=>{await press(pg,'#v3d');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return T&&T.renderer&&T.framed},null,30000);await sleep(300);
+      const r=await PWN(pg);await press(pg,'#v2d').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
       add(P+'3d','desktop: the payload-named plan in 3D runs no payload',ok&&!r.pwned&&r.live===base.live,{...r,ok})});
   }finally{add(P+'clean','desktop injection: no console or page errors',pg.errs.length===0,pg.errs.slice(0,4));await closePage(pg)}}
 
