@@ -147,6 +147,7 @@ main{position:relative;overflow:hidden;min-height:0}
 .ai-bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:39;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--accent);box-shadow:var(--shadow);border-radius:12px;padding:6px 8px 6px 12px;font-size:13px;max-width:calc(100% - 24px);flex-wrap:wrap}
 .ai-bar .ai-warn{color:#b3301f;font-weight:600}.ai-m{white-space:pre-wrap}
 .ai-bar[hidden],.ai-modal[hidden],.ai-panel [hidden]{display:none!important}.ai-bar span{color:var(--muted)}
+/* phones: while a drawing is being read or checked, the AI sheet shows only its title bar and the import card, so the card's picture and buttons fit */@media (max-width:820px),(pointer:coarse) and (max-height:500px){.ai-panel:has(#ai-imp:not([hidden])) :is(.ai-tabs,.ai-connrow,.ai-help,.ai-log,.ai-brief,.ai-in,.ai-paste,.ai-set){display:none!important}.ai-panel:has(#ai-imp:not([hidden])) #ai-imp{max-height:none;flex:1 1 auto;min-height:0;border-top:0}}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){body:has(.psheet:not([hidden]),#paintstrip:not([hidden]),#pstrip:not([hidden]),.drawer:not([hidden]),.pop:not([hidden])) .ai-dot{display:none}.keys-modal.ai-modal{padding:0}.ai-panel{width:100%;max-width:none;height:min(78vh,620px);border-radius:16px 16px 0 0}.ai-bar{top:6px}}
 
 .gfa-b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px}
