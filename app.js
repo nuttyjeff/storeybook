@@ -6060,36 +6060,112 @@ function aiSetUI(){const c=aiCfg(),C=aiIsC(c),Pm=aiIsP(c);aiRenderLog();if(Pm){$
   $('#ai-url').value=c.url;$('#ai-ctx').value=c.ctx;$('#ai-think').checked=!!c.think;$('#ai-loop').checked=c.loop!==false;$('#ai-key').value=c.key||'';$('#ai-pass').value=c.pass||'';$('#ai-rounds').value=String(aiRounds());$$('#ai-panel .ai-team').forEach(e=>e.hidden=!C||aiDirect(c));$$('#ai-panel .ai-own').forEach(e=>e.hidden=!C||!aiDirect(c));const m=aiModel(c);$('#ai-model').innerHTML=m?`<option selected>${esc(m)}</option>`:'';
   if(C?c.okC&&!aiCNeed(c):c.ok)aiTest();else $('#ai-conn').textContent=C&&aiCNeed(c)?aiCNeed(c).replace(' in Settings',''):'Not connected yet'}
 /* closing also gives up the typing focus, so phones bring the bottom bar back */
-/* the AI assistant as a floating window (Jeff, 8 Dec 2026): bigger, moved by its title bar, resized from its corner, folded into a circle that
-   can be moved too and opens it again. Place and size are kept in the settings. Phones keep the bottom sheet, and fold to a circle above the bottom bar */
-const aiPhone=()=>matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)').matches;
+/* the AI assistant's own styles (the import card and its large view, the floating window, the bubble, the Settings sheet), kept here so the page itself stays inside its size budget */
+(()=>{const st=document.createElement('style');st.textContent=`.ai-imp{border-top:1px solid var(--line);padding:10px 12px 0;display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:75%;overflow:auto;flex:none}.ai-imp>*{flex:none}.ai-imp p{margin:0}
+.ai-imp .imp-act{position:sticky;bottom:0;background:var(--panel);display:grid;gap:8px;padding:8px 0 10px;border-top:1px solid var(--line)}.ai-imp .imp-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.ai-imp .imp-pic{position:relative;flex:none;cursor:zoom-in}.ai-imp .imp-pic svg{display:block;width:100%;height:auto;max-height:min(420px,45vh);background:#fff;border:1px solid var(--line);border-radius:8px}
+.ai-imp .imp-enl{position:absolute;right:8px;bottom:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;pointer-events:none}.ai-imp .imp-more{justify-self:start;align-self:flex-start;margin-top:-4px}
+.imp-svg .imp-img{opacity:.55}.imp-svg .imp-wall,.imp-svg .imp-ptl{vector-effect:non-scaling-stroke}.imp-svg .imp-wall{stroke-width:3px}.imp-svg .imp-ptl{stroke-width:2px}
+.imp-legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px}.imp-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-6px;vertical-align:-1px}.imp-legend .lg-wall{background:#e34234}.imp-legend .lg-col{background:#1d3557}.imp-legend .lg-door{background:#2f6fd0;border-radius:50%}.imp-legend .lg-win{background:#1f8a7d;border-radius:50%}
+.imp-big{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column}.imp-big[hidden]{display:none}
+.imp-big-bar,.imp-big-foot{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.imp-big-foot{border-bottom:0;border-top:1px solid var(--line);padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}.imp-big-foot p{margin:0;flex:1 1 260px}.imp-big-foot .imp-mm{display:flex;gap:6px;align-items:center;margin:0}.imp-big-foot .imp-mm input{width:120px}
+.imp-big-view{flex:1;min-height:0;background:#fff;touch-action:none;cursor:grab}.imp-big-view.fixing{cursor:crosshair}.imp-big-view svg{display:block;width:100%;height:100%}
+.imp-svg .imp-wall{stroke:#e34234;stroke-linecap:round;opacity:.9;fill:none}.imp-svg .imp-col{fill:#1d3557;opacity:.85}.imp-svg .imp-door{fill:#2f6fd0;opacity:.9}.imp-svg .imp-win{fill:#1f8a7d;opacity:.9}.imp-svg .imp-pt{fill:#ffb703;stroke:#000;stroke-width:1;vector-effect:non-scaling-stroke}.imp-svg .imp-ptl{stroke:#ffb703;stroke-dasharray:6 4;fill:none}
+.ai-imp .imp-scale.warn{color:var(--warn,#b7791f)}.ai-imp .imp-issues{margin:0;padding-left:18px;color:var(--muted)}.ai-imp .imp-issues li{margin:2px 0}
+.ai-imp .imp-spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent,#2f6fd0);border-radius:50%;display:inline-block;animation:impspin .9s linear infinite}@keyframes impspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ai-imp .imp-spin{animation:none}}
+/* a floating window you can move by its title bar and resize from its corner (computers and tablets; phones keep the bottom sheet) */
+@media (min-width:821px) and (min-height:501px),(pointer:fine) and (min-width:821px){.ai-panel.ai-float{position:fixed;resize:both;min-width:340px;min-height:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}.ai-panel.ai-float .ai-head{cursor:move;touch-action:none}.ai-panel.ai-float .ai-head button{cursor:pointer}.ai-panel.ai-moving{user-select:none;opacity:.96}}
+/* the AI bubble (Jeff, 8 Dec 2026): a dark core ringed by a slowly turning blue, orange and green edge; three lights orbit it while the AI
+   works; a red dot marks a new answer. Always on screen while the assistant is folded away; the window grows out of it */
+.ai-dot{--d-blue:#1f5fbf;--d-orange:#f28c28;--d-green:#2fa84f;position:fixed;z-index:28;width:56px;height:56px;border-radius:50%;border:0;padding:0;background:#0f1a2b;color:#fff;box-shadow:0 8px 24px rgba(15,26,43,.35);display:grid;place-items:center;cursor:pointer;touch-action:none;transition:transform .2s cubic-bezier(.32,.72,0,1)}
+.ai-dot[hidden]{display:none}.ai-dot:hover{transform:scale(1.06)}.ai-dot:active{transform:scale(.94)}.ai-dot:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ai-dot{background:#05080c;box-shadow:0 8px 28px rgba(0,0,0,.6)}}:root[data-theme="dark"] .ai-dot{background:#05080c;box-shadow:0 8px 28px rgba(0,0,0,.6)}
+.ai-dot svg{width:26px;height:26px;fill:#fff;position:relative;z-index:2}
+.ai-dot::before,.ai-dot::after{content:"";position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(var(--d-blue),var(--d-orange),var(--d-green),var(--d-blue));-webkit-mask:radial-gradient(circle,transparent 25px,#000 26px);mask:radial-gradient(circle,transparent 25px,#000 26px);animation:aispin 6s linear infinite;pointer-events:none}
+.ai-dot::after{filter:blur(8px);opacity:.55}
+.ai-dot .orb{position:absolute;inset:0;display:none;pointer-events:none;animation:aispin 1.5s linear infinite}.ai-dot.busy .orb{display:block}
+.ai-dot .orb i{position:absolute;left:50%;top:-2px;border-radius:50%;width:7px;height:7px;margin-left:-3.5px;background:var(--d-blue);box-shadow:0 0 8px var(--d-blue)}
+.ai-dot .orb.o2{animation-duration:2.2s}.ai-dot .orb.o2 i{width:6px;height:6px;margin-left:-3px;background:var(--d-orange);box-shadow:0 0 8px var(--d-orange)}
+.ai-dot .orb.o3{animation-duration:3s;animation-direction:reverse}.ai-dot .orb.o3 i{width:5px;height:5px;margin-left:-2.5px;background:var(--d-green);box-shadow:0 0 8px var(--d-green)}
+.ai-dot .badge{position:absolute;top:1px;right:1px;width:14px;height:14px;border-radius:50%;background:#ff3b30;border:2px solid var(--bg);z-index:3;display:none}.ai-dot.new .badge{display:block;animation:aipop .4s cubic-bezier(.32,.72,0,1.4)}
+@keyframes aispin{to{transform:rotate(360deg)}}@keyframes aipop{from{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.ai-dot::before,.ai-dot::after,.ai-dot .orb{animation:none}.ai-dot.busy .orb.o2,.ai-dot.busy .orb.o3{display:none}}
+/* the window folding into the bubble: a plain panel-coloured shape that shrinks while the real window is already put away */
+.ai-ghost{position:fixed;z-index:57;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);pointer-events:none}
+/* the bubble steps aside in Walk, and on phones while a sheet, the paint strip or a menu is open */
+body:has(#main.walking) .ai-dot{display:none}
+/* the AI is the bubble now; the top bar's AI button is no longer shown (Search and More still list the AI assistant) */
+#b-ai{display:none!important}
+/* Settings: a sheet that drops over the chat from the gear in the title bar, with Done; a click anywhere outside it closes it (Jeff, 8 Dec 2026) */
+.ai-set{font-size:13px}.ai-set>summary{display:none}.ai-set:not([open]){display:none}
+.ai-set[open]{position:absolute;left:0;right:0;top:var(--ai-sett,96px);z-index:6;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 14px 28px rgba(0,0,0,.18);max-height:calc(100% - var(--ai-sett,96px));overflow:auto;padding:10px 12px 12px;animation:aisheet .32s cubic-bezier(.32,.72,0,1)}
+@keyframes aisheet{from{transform:translateY(-10px);opacity:0}}
+.ai-setdim{position:absolute;left:0;right:0;bottom:0;top:var(--ai-sett,96px);z-index:5;background:rgba(10,16,22,.28)}.ai-setdim[hidden]{display:none}
+.ai-seth{display:flex;align-items:center;gap:8px;margin-bottom:6px}.ai-seth b{flex:1;font-size:15px;color:var(--ink)}
+.ai-gear[aria-expanded=true]{background:var(--accent-soft)}`;document.head.appendChild(st)})();
+/* the AI assistant as a floating window (Jeff, 8 Dec 2026): it grows out of the AI bubble, wherever the bubble is, and folds back into it.
+   It is moved by its title bar and resized from its corner; its size is kept. The bubble is always on screen while the window is away, beside the
+   toolbar unless it has been dragged somewhere else. Phones keep the bottom sheet, with the bubble above the bottom bar */
+const aiPhone=()=>matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)').matches,AI_DOT=56,aiCalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const aiVis=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+/* where the bubble goes when it has not been dragged: beside the toolbar, else above its end, else the corner; never on top of a control */
+function aiDotAuto(){const W=innerWidth,H=innerHeight,S=AI_DOT,g=12,c=[],dk=$('.dock'),mb=$('#mbar');
+  if(aiPhone()){const top=aiVis(mb)?mb.getBoundingClientRect().top:H;c.push([W-S-12,top-S-34],[W-S-12,top-S-90])}
+  else if(aiVis(dk)){const r=dk.getBoundingClientRect();c.push([r.right+g,r.top+r.height/2-S/2],[r.right-S,r.top-g-S])}
+  c.push([W-S-16,H-S-16],[W-S-16,H-S-100],[W-S-16,H/2]);
+  const obst=[...document.querySelectorAll('#main button,#main input,#main select,#main .coords,#main .credit,.dock,#mbar,header button,.compass,#north')].filter(e=>!e.closest('#ai-panel,#ai-dot')&&aiVis(e)).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
+  const hit=(x,y)=>obst.some(r=>x<r.right+6&&x+S>r.left-6&&y<r.bottom+6&&y+S>r.top-6);
+  for(const [x,y] of c)if(x>=8&&y>=8&&x+S<=W-8&&y+S<=H-8&&!hit(x,y))return[x,y];return[W-S-16,H-S-16]}
+function aiDotPlace(){const d=$('#ai-dot');if(!d)return;const W=innerWidth,H=innerHeight,p=P.aiDot,xy=p&&p.x!=null?[p.x,p.y]:aiDotAuto();d.style.left=Math.max(8,Math.min(W-AI_DOT-8,xy[0]))+'px';d.style.top=Math.max(8,Math.min(H-AI_DOT-8,xy[1]))+'px'}
+function aiDotUI(on){let d=$('#ai-dot');if(!on){if(d){d.hidden=true;d.classList.remove('new')}return}
+  if(!d){d=document.createElement('button');d.type='button';d.id='ai-dot';d.className='ai-dot';d.setAttribute('aria-label','Open the AI assistant');d.title='Open the AI assistant';
+    d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span class="orb"><i></i></span><span class="orb o2"><i></i></span><span class="orb o3"><i></i></span><span class="badge"></span>';document.body.appendChild(d);aiDotWire(d)}
+  d.classList.toggle('busy',!!AI.busy);d.hidden=false;aiDotPlace()}
+/* the window's place: grown out of the bubble, its nearest corner on the bubble's, kept on screen; its size as last left */
 function aiWinPlace(){const pn=$('#ai-panel .ai-panel');if(!pn)return;if(aiPhone()){pn.classList.remove('ai-float');['left','top','width','height'].forEach(k=>pn.style[k]='');return}
   pn.classList.add('ai-float');const W=innerWidth,H=innerHeight,w0=P.aiWin||{},w=Math.max(340,Math.min(W-16,w0.w||480)),h=Math.max(360,Math.min(H-16,w0.h||Math.min(860,H-80)));
-  const x=w0.x==null?W-w-16:w0.x,y=w0.y==null?H-h-16:w0.y;pn.style.width=w+'px';pn.style.height=h+'px';/* the same limits as dragging it: part of it may hang off an edge, but its title bar always stays on screen */pn.style.left=Math.max(8-w+120,Math.min(W-120,x))+'px';pn.style.top=Math.max(8,Math.min(H-48,y))+'px'}
-function aiWinSave(){const pn=$('#ai-panel .ai-panel');if(!pn||!pn.classList.contains('ai-float'))return;const r=pn.getBoundingClientRect();P.aiWin={x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};savePrefs()}
-function aiDotUI(on){let d=$('#ai-dot');if(!on){if(d){d.hidden=true;d.classList.remove('new')}return}
-  if(!d){d=document.createElement('button');d.type='button';d.id='ai-dot';d.className='ai-dot';d.textContent='AI';d.setAttribute('aria-label','Open the AI assistant');d.title='Open the AI assistant';document.body.appendChild(d);aiDotWire(d)}
-  const W=innerWidth,H=innerHeight,p=P.aiDot||{},bottom=aiPhone()?76:110;d.style.left=Math.max(8,Math.min(W-64,p.x==null?W-72:p.x))+'px';d.style.top=Math.max(8,Math.min(H-64,p.y==null?H-56-bottom:p.y))+'px';d.classList.toggle('busy',!!AI.busy);d.hidden=false}
-function aiFold(){const pn=$('#ai-panel .ai-panel'),p=$('#ai-panel');if(p.contains(document.activeElement))document.activeElement.blur();
-  /* the circle appears where the window's corner was, the first time */if(!P.aiDot&&pn&&!aiPhone()){const r=pn.getBoundingClientRect();P.aiDot={x:Math.round(r.right-64),y:Math.round(r.bottom-64)}}p.hidden=true;aiDotUI(true);const d=$('#ai-dot');if(d)d.focus({preventScroll:true})}
+  const d=$('#ai-dot'),b=d&&!d.hidden?d.getBoundingClientRect():null;let x,y;
+  if(b){const right=b.left+b.width/2>W/2,below=b.top+b.height/2>H/2;AI.anchor={right,below};x=right?b.right-w:b.left;y=below?b.bottom-h:b.top}else{x=W-w-16;y=H-h-16;AI.anchor={right:true,below:true}}
+  pn.style.width=w+'px';pn.style.height=h+'px';pn.style.left=Math.max(8,Math.min(W-w-8,x))+'px';pn.style.top=Math.max(8,Math.min(H-h-8,y))+'px';AI.winMoved=false}
+function aiWinSave(){const pn=$('#ai-panel .ai-panel');if(!pn||!pn.classList.contains('ai-float'))return;const r=pn.getBoundingClientRect();P.aiWin={w:Math.round(r.width),h:Math.round(r.height)};savePrefs()}
+/* the Apple spring, growing out of the bubble and folding back into it */
+const AI_SPRING='cubic-bezier(.32,.72,0,1)';
+function aiGrow(pn,b){if(!b||aiCalm()||!pn.animate)return;const r=pn.getBoundingClientRect(),dx=b.left+b.width/2-(r.left+r.width/2),dy=b.top+b.height/2-(r.top+r.height/2),s=AI_DOT/Math.max(r.width,r.height);
+  pn.animate([{transform:`translate(${dx}px,${dy}px) scale(${s})`,borderRadius:'50%',opacity:.4},{transform:'none',borderRadius:getComputedStyle(pn).borderRadius,opacity:1}],{duration:460,easing:AI_SPRING});
+  [...pn.children].forEach(c=>c.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:460}))}
+function aiShrink(r,b){if(!b||aiCalm()||!document.body.animate)return;const g=document.createElement('div');g.className='ai-ghost';Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:'14px'});document.body.appendChild(g);
+  const dx=b.left+b.width/2-(r.left+r.width/2),dy=b.top+b.height/2-(r.top+r.height/2),s=AI_DOT/Math.max(r.width,r.height);
+  g.animate([{transform:'none',borderRadius:'14px',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${s})`,borderRadius:'50%',opacity:0}],{duration:380,easing:AI_SPRING}).onfinish=()=>g.remove();
+  const d=$('#ai-dot');if(d&&d.animate)d.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(.6)',opacity:0,offset:.45},{transform:'scale(1)',opacity:1}],{duration:460,easing:AI_SPRING})}
+function aiFold(){aiClose()}
 function aiDotWire(d){let st=null;
   d.addEventListener('pointerdown',e=>{st={x:e.clientX,y:e.clientY,l:d.offsetLeft,t:d.offsetTop,m:0};capPtr(d,e.pointerId)});
-  d.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.m=Math.max(st.m,Math.hypot(dx,dy));if(st.m<5)return;d.style.left=Math.max(8,Math.min(innerWidth-64,st.l+dx))+'px';d.style.top=Math.max(8,Math.min(innerHeight-64,st.t+dy))+'px'});
+  d.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.m=Math.max(st.m,Math.hypot(dx,dy));if(st.m<5)return;d.style.left=Math.max(8,Math.min(innerWidth-AI_DOT-8,st.l+dx))+'px';d.style.top=Math.max(8,Math.min(innerHeight-AI_DOT-8,st.t+dy))+'px'});
   d.addEventListener('pointerup',()=>{if(!st)return;const moved=st.m>=5;st=null;if(moved){P.aiDot={x:d.offsetLeft,y:d.offsetTop};savePrefs();d.dataset.moved='1'}});
   d.addEventListener('click',()=>{if(d.dataset.moved){delete d.dataset.moved;return}aiOpen()})}
+/* Settings: the gear drops the sheet; Done, the gear again, or a click anywhere outside the sheet closes it */
+(()=>{const st=$('.ai-set'),dim=$('.ai-setdim'),pn=$('#ai-panel .ai-panel');if(!st||!pn)return;
+  st.addEventListener('toggle',()=>{const tb=$('#ai-tabs');if(st.open&&tb)pn.style.setProperty('--ai-sett',(tb.offsetTop+tb.offsetHeight)+'px');if(dim)dim.hidden=!st.open;const g=$('#ai-panel [data-ai=set]');if(g)g.setAttribute('aria-expanded',st.open)});
+  document.addEventListener('pointerdown',e=>{if(!st.open||st.contains(e.target)||e.target.closest('[data-ai=set]'))return;st.open=false},true)})();
+/* the bubble is there from the start, beside the toolbar */
+addEventListener('load',()=>setTimeout(()=>{if($('#ai-panel')&&$('#ai-panel').hidden)aiDotUI(true)},300));
 /* moving the window by its title bar */
 (()=>{const pn=$('#ai-panel .ai-panel'),hd=pn&&pn.querySelector('.ai-head');if(!hd)return;let st=null;
   hd.addEventListener('pointerdown',e=>{if(!pn.classList.contains('ai-float')||e.button!==0||e.target.closest('button,input,select,a'))return;const r=pn.getBoundingClientRect();st={x:e.clientX,y:e.clientY,l:r.left,t:r.top,w:r.width,h:r.height};capPtr(hd,e.pointerId);pn.classList.add('ai-moving')});
   hd.addEventListener('pointermove',e=>{if(!st)return;pn.style.left=Math.max(8-st.w+120,Math.min(innerWidth-120,st.l+e.clientX-st.x))+'px';pn.style.top=Math.max(8,Math.min(innerHeight-48,st.t+e.clientY-st.y))+'px'});
-  const end=()=>{if(!st)return;st=null;pn.classList.remove('ai-moving');aiWinSave()};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+  const end=()=>{if(!st)return;st=null;pn.classList.remove('ai-moving');AI.winMoved=true;aiWinSave()};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
   /* a resize from the corner is kept too */let rs=0;if(window.ResizeObserver)new ResizeObserver(()=>{if(!pn.classList.contains('ai-float')||$('#ai-panel').hidden||pn.classList.contains('ai-moving'))return;clearTimeout(rs);rs=setTimeout(aiWinSave,300)}).observe(pn);
-  addEventListener('resize',()=>{if(!$('#ai-panel').hidden)aiWinPlace();const d=$('#ai-dot');if(d&&!d.hidden)aiDotUI(true)})})();
-function aiClose(){const p=$('#ai-panel');if(p.contains(document.activeElement))document.activeElement.blur();p.hidden=true;aiDotUI(false)}
-function aiOpen(){const p=$('#ai-panel');p.hidden=false;aiDotUI(false);aiWinPlace();aiRenderLog();aiImpUI();aiBriefUI();aiFilesUI();/* only reconnect on open once it has worked here, so a machine without Ollama gets no failed request */aiSetUI();/* no automatic focus on touch screens: it would pop the keyboard up over the panel */if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('#ai-in').focus(),50)}
+  addEventListener('resize',()=>{if(!$('#ai-panel').hidden&&!AI.winMoved)aiWinPlace();const d=$('#ai-dot');if(d&&!d.hidden)aiDotPlace()});{const dk=$('.dock');if(dk&&window.ResizeObserver)new ResizeObserver(()=>{const d=$('#ai-dot');if(d&&!d.hidden&&!P.aiDot)aiDotPlace()}).observe(dk)}})();
+function aiClose(){const p=$('#ai-panel'),pn=$('#ai-panel .ai-panel');if(p.hidden)return;if(p.contains(document.activeElement))document.activeElement.blur();const st=$('.ai-set');if(st)st.open=false;
+  const r=pn.getBoundingClientRect();/* a window moved by its title bar leaves the bubble at its corner */if(AI.winMoved&&!aiPhone()&&AI.anchor){const a=AI.anchor;P.aiDot={x:Math.round(a.right?r.right-AI_DOT:r.left),y:Math.round(a.below?r.bottom-AI_DOT:r.top)};savePrefs()}
+  p.hidden=true;aiDotUI(true);const d=$('#ai-dot');aiShrink(r,d&&d.getBoundingClientRect());if(d)d.focus({preventScroll:true})}
+function aiOpen(){const p=$('#ai-panel'),d=$('#ai-dot'),b=d&&!d.hidden?d.getBoundingClientRect():null,wasHidden=p.hidden;aiWinPlace();p.hidden=false;aiDotUI(false);if(wasHidden)aiGrow($('#ai-panel .ai-panel'),b);aiRenderLog();aiImpUI();aiBriefUI();aiFilesUI();/* only reconnect on open once it has worked here, so a machine without Ollama gets no failed request */aiSetUI();/* no automatic focus on touch screens: it would pop the keyboard up over the panel */if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('#ai-in').focus(),50)}
 $('#m-ai')&&$('#m-ai').addEventListener('click',()=>{closePops();aiOpen()});
 $('#b-ai')&&$('#b-ai').addEventListener('click',()=>{closePops();if($('#ai-panel').hidden)aiOpen();else aiClose()});
 $('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{const t=e.target.closest('[data-ai]');if(!t)return;const a=t.dataset.ai;
-  if(a==='close')aiClose();else if(a==='fold')aiFold();else if(a==='help'){const h=$('#ai-help');h.hidden=!h.hidden;t.setAttribute('aria-expanded',!h.hidden)}else if(a==='attach')$('#ai-file').click();else if(a==='prog')progOpen();else if(a==='bbuild')aiBriefBuild();else if(a==='btog'){AI.briefOpen=!AI.briefOpen;aiBriefUI()}else if(a==='badd'){if(S.brief){checkpoint();S.brief.rooms.push({name:'Room',qty:1,area:null,seats:null,zone:null,floor:null,notes:''});markDirty();aiBriefUI()}}else if(a==='bclear'){if(S.brief){checkpoint();delete S.brief;markDirty();aiBriefUI()}}else if(a==='pcopy'){aiCopy($('#ai-pp').value).then(ok=>{$('#ai-pstat').textContent=ok?'Prompt copied.':'Copy was blocked here. Select the prompt and copy it yourself.'})}else if(a==='papply')aiPasteApply();else if(a==='pcancel'){$('#ai-pr').value='';$('#ai-perr').textContent=''}else if(a==='send')aiSend();else if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='test')aiTest();else if(a==='clear'){AI.log=[];aiRenderLog()}});
+  if(a==='close')aiClose();else if(a==='fold')aiFold();else if(a==='set'){const st=$('.ai-set');st.open=!st.open}else if(a==='setdone'){$('.ai-set').open=false}else if(a==='help'){const h=$('#ai-help');h.hidden=!h.hidden;t.setAttribute('aria-expanded',!h.hidden)}else if(a==='attach')$('#ai-file').click();else if(a==='prog')progOpen();else if(a==='bbuild')aiBriefBuild();else if(a==='btog'){AI.briefOpen=!AI.briefOpen;aiBriefUI()}else if(a==='badd'){if(S.brief){checkpoint();S.brief.rooms.push({name:'Room',qty:1,area:null,seats:null,zone:null,floor:null,notes:''});markDirty();aiBriefUI()}}else if(a==='bclear'){if(S.brief){checkpoint();delete S.brief;markDirty();aiBriefUI()}}else if(a==='pcopy'){aiCopy($('#ai-pp').value).then(ok=>{$('#ai-pstat').textContent=ok?'Prompt copied.':'Copy was blocked here. Select the prompt and copy it yourself.'})}else if(a==='papply')aiPasteApply();else if(a==='pcancel'){$('#ai-pr').value='';$('#ai-perr').textContent=''}else if(a==='send')aiSend();else if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='test')aiTest();else if(a==='clear'){AI.log=[];aiRenderLog()}});
 $('#ai-panel')&&$('#ai-panel').addEventListener('change',e=>{const t=e.target,c=aiCfg();if(t.id==='ai-prov')c.prov=['claude','paste'].includes(t.value)?t.value:'ollama';else if(t.id==='ai-url'){const u=t.value.trim();if(u&&!/^https?:\/\/[^\s<>"]+$/i.test(u)){t.value=c.url;toast('That is not a web address. It should look like http://localhost:11434');return}c.url=u||AI_DEF.url}else if(t.id==='ai-key')c.key=t.value.trim();else if(t.id==='ai-pass')c.pass=t.value.trim();else if(t.id==='ai-rounds')c.rounds=Math.max(1,Math.min(3,t.value|0||1));else if(t.id==='ai-model'){if(aiIsC(c))c.cmodel=t.value;else c.model=t.value}else if(t.id==='ai-ctx')c.ctx=Math.max(4096,aiNum(t.value,16384)|0);else if(t.id==='ai-think')c.think=t.checked;else if(t.id==='ai-loop')c.loop=t.checked;else return;P.ai=c;savePrefs();if(t.id==='ai-prov'){aiSetUI();aiFilesUI();/* nothing more to set up for copy and paste, so Settings folds away and the three boxes show */if(aiIsP(c))$('.ai-set').open=false}else if(t.id==='ai-url'||t.id==='ai-key'||t.id==='ai-pass')aiTest()});
 /* Enter sends; Ctrl+Enter (or Shift+Enter) starts a new line (Jeff, 7 Dec 2026). Enter while a word is still being composed (Chinese, Japanese input) finishes the word, not the message */
 $('#ai-in')&&$('#ai-in').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();if(e.ctrlKey||e.metaKey){const t=e.target;t.setRangeText('\n',t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}));return}aiSend()});
