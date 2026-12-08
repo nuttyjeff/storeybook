@@ -95,8 +95,9 @@ const INV=()=>{const o=window.__osp,S=o.S(),out={};
   const vis=e=>{if(!e||e.hidden)return false;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
   /* reachable: on screen and on top, or only covered by a popover menu, the toast or the command search, which an outside tap / a moment / Esc clears (Search opened over the AI panel covers its Close until Search is closed) */
   const reach=e=>{if(!vis(e))return false;const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return false;const t=document.elementFromPoint(x,y);/* or covered by another open dialog stacked on top, which has its own way out (checked too): closing it uncovers this one */return !!t&&(t===e||e.contains(t)||!!t.closest('.pop,#toast,#cmdk')||(!!t.closest('.keys-modal')&&!t.closest('.keys-modal').contains(e)&&!t.closest('.keys-modal').hidden))};
+  /* the AI window grows out of its bubble over about half a second: judge it at rest, not mid-animation */{const pn=document.querySelector('#ai-panel .ai-panel');if(pn&&pn.getAnimations)pn.getAnimations({subtree:true}).forEach(a=>{try{a.finish()}catch(e){}})}
   const stuck=[];
-  document.querySelectorAll('.keys-modal').forEach(m=>{if(vis(m)&&![...m.querySelectorAll('[aria-label=Close],[data-pclose],[data-kclose],[data-gclose]')].some(reach))stuck.push('#'+m.id)});
+  document.querySelectorAll('.keys-modal').forEach(m=>{if(vis(m)&&![...m.querySelectorAll('[aria-label=Close],[data-pclose],[data-kclose],[data-gclose],[data-ai=close]')].some(reach))stuck.push('#'+m.id)});
   /* a sheet under an open dialog is reachable again once the dialog (which has its own way out, checked above) closes */const ms=document.querySelector('#msheet');if(vis(ms)&&![...ms.querySelectorAll('[data-msheet-close]')].some(reach)&&![...document.querySelectorAll('.keys-modal')].some(vis))stuck.push('#msheet');
   document.querySelectorAll('.pop').forEach(p=>{if(!vis(p))return;const r=p.getBoundingClientRect();if(r.right<4||r.bottom<4||r.left>innerWidth-4||r.top>innerHeight-4)stuck.push('#'+p.id+' off screen')});
   if(o.WALK.on&&!reach(document.querySelector('#v3-walk')))stuck.push('walk with no Exit walk');
@@ -207,7 +208,7 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     const tidy=async()=>{for(let i=0;i<4;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden,find:!!document.querySelector('#cmdk')&&!document.querySelector('#cmdk').hidden,tutm:!!document.querySelector('#tut-menu')&&!document.querySelector('#tut-menu').hidden}));
         /* Search or the tutorial's chapter list left open by the last step covers the plan tabs (found 1 Dec 2026, once the Tutorial button put the tutorial within the random session's reach) */if(st.find||st.tutm){await ev(pg,()=>{const c=document.querySelector('#cmdk');if(c)c.hidden=true;const t=document.querySelector('#tut-menu');if(t)t.hidden=true});if(i<2)continue}
         if(st.walk){await press(pg,'#v3-walk').catch(()=>{});continue}
-        if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){const c=m.querySelector('[aria-label=Close]');if(c)c.click()}}));continue}
+        if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){const c=m.querySelector('[aria-label=Close],[data-ai=close]');if(c)c.click()}}));continue}
         if(st.sheet){await ev(pg,()=>{const g=document.querySelector('#msheet [data-msheet-close]');if(g)g.click()});continue}
         break}
       await ev(pg,()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();document.querySelectorAll('.pop').forEach(p=>p.hidden=true);window.__osp.toastOff()})};
@@ -312,8 +313,8 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
       add(P+'huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms within 3 s',rnd<3000&&zoomed&&panned&&zoomMs<3000&&panMs<3000,{renderMs:Math.round(rnd),zoomMs,panMs,zoomed,panned})});
     /* mutation: app.js:2963 build3D() busy-waits 11 s when the plan has > 4 000 objects → FAIL confirmed */
     await T('huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
-      const t=Date.now();await press(pg,'#b-view');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;
-      await press(pg,'#b-view').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
+      const t=Date.now();await press(pg,'#v3d');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;
+      await press(pg,'#v2d').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
       /* SB_TIME_FACTOR: slower machines (GitHub's) get proportionally more time; the target stays 10 s here */add(P+'huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',ok&&ms<10000*(+process.env.SB_TIME_FACTOR||1),{buildMs:ms,ok,factor:+process.env.SB_TIME_FACTOR||1})});
   /* mutation: app.js:2364 openPlanText starts with console.error('mutant') → FAIL confirmed */
   }finally{add(P+'clean','desktop files: no console or page errors',pg.errs.length===0,pg.errs.slice(0,4));await closePage(pg)}
@@ -394,8 +395,8 @@ async function gInject(b,add){const P=ID+'xs-';const pg=await openPage(b,'deskto
       const plan=await waitF(pg,([a,b])=>{const t=[...document.querySelectorAll('#plan text,#plan tspan')].map(e=>e.textContent).join('\n');return t.includes(a)&&t.includes(b)},[XA,XB],4000);const tab=await lit('#ptabs .nm',XB);
       const r=await PWN(pg);add(P+'file','desktop: a plan file with payloads in every name renders literally in 2D, the inspector, schedule, Notes and tabs',!r.pwned&&r.live===base.live&&insp&&sch&&notes&&plan&&tab,{...r,insp,sch,notes,plan,tab})});
     /* the 3D view has no name sink today, so this guards a future one. mutation: app.js:3393 set3D(on) appends room names via innerHTML to #v3 → FAIL confirmed */
-    await T('3d','desktop: the payload-named plan in 3D runs no payload',async()=>{await press(pg,'#b-view');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return T&&T.renderer&&T.framed},null,30000);await sleep(300);
-      const r=await PWN(pg);await press(pg,'#b-view').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
+    await T('3d','desktop: the payload-named plan in 3D runs no payload',async()=>{await press(pg,'#v3d');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return T&&T.renderer&&T.framed},null,30000);await sleep(300);
+      const r=await PWN(pg);await press(pg,'#v2d').catch(()=>{});await waitF(pg,()=>document.querySelector('#v3').hidden,null,15000);
       add(P+'3d','desktop: the payload-named plan in 3D runs no payload',ok&&!r.pwned&&r.live===base.live,{...r,ok})});
   }finally{add(P+'clean','desktop injection: no console or page errors',pg.errs.length===0,pg.errs.slice(0,4));await closePage(pg)}}
 

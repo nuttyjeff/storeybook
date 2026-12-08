@@ -367,7 +367,7 @@ async function tabletSuite(b,A,cfg,devName,land,full){const heavy=cfg==='ls';
   /* 8 dead buttons */
   // mutation: app.js ~2639 `$('#b-lock')` click handler → returns at once → FAIL confirmed (buttons-header ls/ph, dk)
   if(full)await id('buttons-header','Every visible header button does something (or is disabled)',async()=>{
-    await reset(pg);const r=await sweep(pg,'header.top .btn[id],#b-view',  'fin',async pg2=>{const f=(await findItems(pg2,1))[0];if(f)await ev(pg2,i=>window.__osp.setSel([i]),f.id)},heavy?[]:['#v3d','#b-walk','#vbld']);return {pass:r.bad.length===0,detail:r.bad.length?r.bad.join('; '):r.seen.join(',')}});
+    await reset(pg);const r=await sweep(pg,'header.top .btn[id]',  'fin',async pg2=>{const f=(await findItems(pg2,1))[0];if(f)await ev(pg2,i=>window.__osp.setSel([i]),f.id)},heavy?[]:['#v3d','#b-walk','#vbld']);return {pass:r.bad.length===0,detail:r.bad.length?r.bad.join('; '):r.seen.join(',')}});
   // mutation: app.js dock tool click handler → ignores data-tool="measure" → FAIL confirmed (ls, pt)
   if(vp.dock)await id('buttons-dock','Every dock button does something',async()=>{await reset(pg);const r=await sweep(pg,'.dock .btn[data-tool],.dock .btn[id]','fin');return {pass:r.bad.length===0,detail:r.bad.length?r.bad.join('; '):r.seen.length+' buttons'}});
   // mutation: app.js ~2681 mbar `if(k==='more'){msheet('more');return}` → `if(k==='more'){return}` → FAIL confirmed
@@ -492,7 +492,7 @@ async function desktopSuite(b,A){
   // fix-test: app.js ~2715 keydown: add `if(!$('#snap-modal').hidden&&e.key==='Escape'){$('#snap-modal').hidden=true;return}` beside the keys-modal line → PASS confirmed
   await id('menu-esc-closes-dialogs','Esc closes every dialog the ⋮ menu opens',async()=>({pass:escFail.length===0,detail:'Esc left open: '+escFail.join(',')}));
   // mutation: app.js ~2639 `$('#b-lock')` click handler → returns at once → FAIL confirmed
-  await id('buttons-header','every header button does something',async()=>{const p2=await openDesktop(b);await reset(p2);const r=await sweep(p2,'header.top .btn[id],#b-view','dk',async pg2=>{const f=(await findItems(pg2,1))[0];if(f)await ev(pg2,i=>window.__osp.setSel([i]),f.id)},['#v3d','#b-walk','#vbld']);await p2.ctx.close();return {pass:r.bad.length===0,detail:r.bad.length?r.bad.join('; '):r.seen.join(',')}});
+  await id('buttons-header','every header button does something',async()=>{const p2=await openDesktop(b);await reset(p2);const r=await sweep(p2,'header.top .btn[id]','dk',async pg2=>{const f=(await findItems(pg2,1))[0];if(f)await ev(pg2,i=>window.__osp.setSel([i]),f.id)},['#v3d','#b-walk','#vbld']);await p2.ctx.close();return {pass:r.bad.length===0,detail:r.bad.length?r.bad.join('; '):r.seen.join(',')}});
   // mutation: app.js ~975 multiSync() / render path → also `console.error('mutant')` → FAIL confirmed
   await id('no-console-errors','no console or page errors during the session',async()=>({pass:pg.errs.length===0,detail:pg.errs.slice(0,4).join(' | ')}));
   await pg.ctx.close();
