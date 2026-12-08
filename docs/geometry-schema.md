@@ -66,7 +66,7 @@ downwards, as in StoreyBook.
 | `columns[]` | `{at, size, round}` | Structural columns: centre point, side or diameter in metres (0.6 when not read), round or square. |
 | `openings[]` | `{type, at, width}` | Doors and windows: `"door"` or `"window"`, centre point, width in metres (0.9 for a door and 1.5 for a window when not written). |
 | `grid[]` | `{label, axis, at}` | Structural grid lines: bubble label, `"x"` for a vertical line at x = `at`, `"y"` for a horizontal line at y = `at`. |
-| `rooms[]` | `{name, at}` | Room names as written and where. Informative only: the importer builds structure, not rooms. |
+| `rooms[]` | `{name, at}` | Room names as written and where. They name the rooms StoreyBook makes from the enclosed spaces. |
 | `scale` | `{source, note, value_m}` | How the scale was set: the source, a sentence for the user, and the real length of the dimension or scale bar used. |
 | `image` | `{w, h, m_per_px, origin_px}` | How the geometry lies on the drawing: the picture's size in pixels, metres per pixel, and the pixel at the geometry's origin. A point `[x, y]` in metres is at pixel `origin_px + [x, y] / m_per_px`. StoreyBook uses this to draw the traced walls over the drawing, to lay the drawing under the plan, and to rescale after Fix scale. |
 
@@ -82,4 +82,6 @@ downwards, as in StoreyBook.
 - floors added on top until the building has `floors` floors, each `ftf` metres floor to floor (3.2 by default, editable
   before building). New floors are typical floors, so they share the walls, columns, doors and windows. No furniture.
 
-Slabs come with every floor. Rooms are not created; draw or name them afterwards.
+Slabs come with every floor. Rooms: StoreyBook traces the new building's outline, cuts it into the spaces its walls enclose (slivers along
+wall faces left out), and adds a room for each, named from the `rooms[]` labels that fall inside it (two or three labels in one space
+are joined, as in "Dining / family"; a space with none is named "Room"). A space whose walls were not all traced is part of its neighbour.

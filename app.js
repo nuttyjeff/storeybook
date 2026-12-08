@@ -6359,13 +6359,23 @@ function geoCommands(g,o){o=o||{};const MM=v=>Math.round(aiNum(v,0)*1000),dx=o.d
   const floors=Math.max(1,Math.min(60,(+o.floors|0)||1)),have=o.have||1;if(floors>have)cmds.push({do:'add_floor',count:floors-have});
   const ftf=Math.max(2400,Math.min(12000,MM(o.ftf||3.2)));for(let k=1;k<=floors;k++)cmds.push({do:'floor',floor:'L'+k,floor_to_floor:ftf});
   return cmds}
+/* the spaces the new walls enclose: the building's outline cut by its walls, slivers along wall faces left out, each named from the drawing's labels inside it */
+function geoRoomCmds(g,dx,wallIds){const ws=rsWalls(S.objs).filter(w=>wallIds.has(w.id));if(!ws.length)return[];const wb=bboxPts(ws.flatMap(w=>w.pts));let plates=[];try{plates=floorPlate()}catch(e){return[]}
+  const labels=(g.rooms||[]).filter(r=>r&&Array.isArray(r.at)).map(r=>({name:String(r.name||'').trim().replace(/\s+/g,' '),p:[Math.round(aiNum(r.at[0],0)*1000)+dx,Math.round(aiNum(r.at[1],0)*1000)]})).filter(l=>l.name);
+  const nice=t=>t.charAt(0).toUpperCase()+t.slice(1).toLowerCase(),perim=q=>q.reduce((a,p,i)=>a+Math.hypot(q[(i+1)%q.length][0]-p[0],q[(i+1)%q.length][1]-p[1]),0),out=[];
+  plates.forEach(pl=>{const b=bboxPts(pl);if(b.x1<wb.x0||b.x0>wb.x1||b.y1<wb.y0||b.y0>wb.y1)return;let parts=[];try{parts=rsSplit(pl,ws)}catch(e){parts=[]}
+    parts.forEach(q=>{const A=Math.abs(polyArea(q));if(A<1.5e6||2*A/perim(q)<500)return;const here=labels.filter(l=>pointInPoly(l.p[0],l.p[1],q)).map(l=>nice(l.name));const names=[...new Set(here)];
+      out.push({do:'room',name:names.length?names.slice(0,3).join(' / ').slice(0,60):'Room',pts:q.map(p=>[Math.round(p[0]),Math.round(p[1])]),walls:false})})});
+  return out.slice(0,120)}
 /* Looks right: build it on the open floor (to the right of anything already there), lay the drawing under it, and show it as a preview */
 function aiImportBuild(){const I=AI.imp;if(!I||I.st!=='review')return;const fl=$('#imp-floors'),ft=$('#imp-ftf');I.floors=Math.max(1,Math.min(60,(fl?+fl.value:I.floors)|0||1));I.ftf=Math.max(2.4,Math.min(12,ft?+ft.value||3.2:I.ftf));
   if(AI.pending)aiAccept();const pre=aiPre();ensureBld(S);let offX=0;{const pts=[];S.objs.forEach(o=>{if(o.pts)pts.push(...o.pts);else if(o.x!=null)pts.push([o.x,o.y])});if(pts.length)offX=Math.ceil((bboxPts(pts).x1+5000)/1000)*1000}
   const g=I.geo,im=g.image,id=uid(),mpp=im.m_per_px*1000;underCache[id]=I.img;S.underlay={uid:id,src:I.img,w:im.w,h:im.h,name:I.o.file.name,page:0,sc:0,mpp,x:offX-im.origin_px[0]*mpp,y:-im.origin_px[1]*mpp,op:0.45,visible:true,calibrated:true};syncUnder();
-  const have=S.bld.levels.filter(l=>l.kind!=='B').length,res=aiRun(geoCommands(g,{floors:I.floors,ftf:I.ftf,dx:offX,dy:0,have}));
+  const have=S.bld.levels.filter(l=>l.kind!=='B').length,before=new Set(S.objs.map(o=>o.id)),res=aiRun(geoCommands(g,{floors:I.floors,ftf:I.ftf,dx:offX,dy:0,have}));
+  /* rooms: each space the new walls enclose, named from the labels read on the drawing (Jeff, 8 Dec 2026) */
+  const rc=geoRoomCmds(g,offX,new Set(S.objs.filter(o=>!before.has(o.id)&&o.t==='wall').map(o=>o.id)));if(rc.length){const r2=aiRun(rc);res.log.push(...r2.log);res.err.push(...r2.err)}const nr=rc.length,named=rc.filter(c=>c.name!=='Room').length;
   const nw=res.log.filter(x=>x==='wall').length,nc=res.log.filter(x=>x==='column').length;AI.imp=null;aiImpUI();
-  aiShow(pre,`Built the structure from ${I.o.file.name}: ${nw} walls, ${nc} columns${I.floors>1?`, ${I.floors} floors at ${I.ftf} m floor to floor`:''}. No furniture. The drawing is laid under the plan so you can check it; hide it in Details › Underlay.${offX?' This floor already had a plan on it, so the new building is placed to its right.':''}`,res.log,res.err,I.o.q,aiAllIssues(pre),0)}
+  aiShow(pre,`Built the structure from ${I.o.file.name}: ${nw} walls, ${nc} columns, ${nr} room${nr===1?'':'s'}${nr?` (${named} named from the drawing)`:''}${I.floors>1?`, ${I.floors} floors at ${I.ftf} m floor to floor`:''}. No furniture. A space whose walls were not all traced shows as part of its neighbour: add the missing wall and the room splits. The drawing is laid under the plan so you can check it; hide it in Details › Underlay.${offX?' This floor already had a plan on it, so the new building is placed to its right.':''}`,res.log,res.err,I.o.q,aiAllIssues(pre),0)}
 /* undo and redo inside the import review (Jeff, 8 Dec 2026): a scale fix is not a change to the plan, so the plan's own history cannot take it back.
    While the review is open, Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) step through its scale changes; with none to step, the keys go to the plan as usual */
 const aiImpState=I=>JSON.stringify({geo:I.geo,src:I.src,conf:I.conf,issues:I.issues});
