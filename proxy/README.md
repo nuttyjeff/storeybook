@@ -13,7 +13,7 @@ same git pushes; there is no separate Worker to create or deploy.
 | Passcode in the `X-App-Pass` header | secret `APP_PASS` |
 | Models: Claude Haiku 5.5 and Claude Sonnet 5.5; anything else becomes Haiku | `MODELS`, `FALLBACK_MODEL` |
 | At most 16,000 tokens per answer, thinking off | `MAX_TOKENS`, `THINKING_OFF` |
-| Per IP address, per day (UTC): 50 quick requests, 5 drawing imports | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
+| Per IP address, per day (UTC): 50 quick requests, 5 agent jobs (drawing imports and designs) | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
 
 A "quick request" is one call to Claude. One question in StoreyBook makes 1 call, plus 1 more when the self-check finds
 problems (Settings > Check its own work, 1 round by default). Requests Anthropic rejects or fails are not counted.
@@ -53,6 +53,27 @@ binding gives `The shared AI is not set up yet.`
 In StoreyBook: open the AI assistant, choose the Claude tab, open Settings, type the passcode. It should say
 `Connected · 2 models · 50 requests and 5 drawing imports left today`.
 
+## Design from requirements (POST /api/ai/design)
+
+Attach requirements on the Claude tab, in any form (Excel, Word, PDF, text, several files, with or without drawings), and
+send. The app uploads the original files (`/api/ai/upload`) and starts a design job on the **design agent**: the same
+Claude Managed Agent as drawing import, on Claude Opus 5.5 at high effort with a Python sandbox.
+
+- It reads every file in full with Python (every Excel sheet, Word tables, PDF pages, pictures) and works out a brief:
+  spaces, quantities, areas, people, zones, floors, site limits, adjacencies.
+- If something that changes the design is missing or contradictory, it **asks in the chat first**: up to five short
+  questions, each with the assumption it would otherwise make. The answer typed in the chat box goes back to it
+  (`/api/ai/design/reply`); **Use its assumptions** tells it to carry on.
+- It then designs the building, works the layout out with Python and checks it, and answers with the brief and
+  StoreyBook commands. StoreyBook runs them as a preview, sets the Brief, checks the result against the brief and its own
+  rules, and sends the problems back for one round of fixes (Settings > Check its own work).
+- Each design counts once against the 5 agent jobs a day, shared with drawing imports, and is capped at **$5**
+  (`DESIGN_BUDGET_CENTS`). Sessions show in the Claude Console under Managed Agents > Sessions, titled
+  "StoreyBook design from requirements".
+
+StoreyBook's own Excel requirements form is still read by StoreyBook itself, into the Programme; any other Excel goes to
+the AI as its tables.
+
 ## Drawing import (POST /api/ai/import)
 
 When someone attaches a floor plan drawing and asks StoreyBook to build it, the app sends a sharp copy of the picture
@@ -62,7 +83,7 @@ any elevations and sections, measures the wall lines and one written dimension i
 own trace, and answers. The function then works out the scale from that dimension in code and checks the result. The
 answer follows `docs/geometry-schema.md`.
 
-- **Nothing to set up by hand.** On the first import the function creates the agent ("StoreyBook drawing reader") and
+- **Nothing to set up by hand.** On the first import the function creates the agent ("StoreyBook design agent"; an existing "StoreyBook drawing reader" is renamed and updated in place) and
   its environment ("storeybook-drawing-reader") in your Anthropic account and keeps their ids in the `LIMITS` KV
   namespace. If the agent's instructions change in a later release, it updates that agent in place.
 - **Managed Agents must be available to your API key's organization** (it is a beta). If it is not, imports fail with

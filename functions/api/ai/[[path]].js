@@ -10,7 +10,12 @@
    POST /api/ai/import  a drawing to build from (the picture itself as the body; w, h, floors and notes in the address).
                       Starts a drawing-reader agent session on Opus 5.5 and answers {job} at once; counted against IMPORTS_PER_DAY.
    POST /api/ai/import/status  {job}: running, or the result {geometry, scale_source, confidence, issues}.
-   POST /api/ai/import/stop    {job}: stops the agent.
+   POST /api/ai/import/stop    {job}: stops the agent (any agent job).
+   POST /api/ai/upload  one requirements file as the body (?name=): stored for the agent, answers {file}. Not counted.
+   POST /api/ai/design  {files:[{file,name}], text, rules}: the agent reads the requirements and designs the building; answers {job}.
+                        Counted against IMPORTS_PER_DAY (agent jobs).
+   POST /api/ai/design/status  {job}: running, or the agent's answer: questions for the user, or the design.
+   POST /api/ai/design/reply   {job, text}: the user's answers (or StoreyBook's check results) go back to the agent.
    Anything else      404. Only POST (and its CORS preflight) from ALLOWED_ORIGINS. */
 
 /* the StoreyBook website addresses allowed to call this proxy. Copies of the HTML file opened from disk
@@ -85,7 +90,7 @@ async function counter(env, request, op, kind) {
 
 const limitText = kind =>
   kind === 'import'
-    ? `You have used today's ${IMPORTS_PER_DAY} drawing imports. They reset at 8am Singapore time (midnight UTC).`
+    ? `You have used today's ${IMPORTS_PER_DAY} agent jobs (drawing imports and designs from requirements). They reset at 8am Singapore time (midnight UTC).`
     : `You have used today's ${QUICK_PER_DAY} AI requests. They reset at 8am Singapore time (midnight UTC).`;
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
@@ -190,6 +195,56 @@ export async function onRequest({ request, env }) {
       /* an import that did not start, or did not produce a result, is not counted */
       await counter(env, request, 'give', 'import');
       return fail(origin, e.status || 502, e.type || 'import_failed', e.message || 'The drawing could not be read.');
+    }
+  }
+
+  if (path === '/upload') {
+    const q = new URL(request.url).searchParams;
+    const name = String(q.get('name') || 'requirements').replace(/[^\w .()-]+/g, '_').slice(0, 120) || 'requirements';
+    if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return fail(origin, 413, 'request_too_large', 'That file is too large.');
+    try {
+      const buf = await request.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > MAX_BODY) return fail(origin, 400, 'invalid_request_error', 'That file is empty or too large.');
+      const ct = (request.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim();
+      return jsonOk(origin, { file: await uploadFile(env, buf, ct, name), name });
+    } catch (e) {
+      return fail(origin, e.status || 502, e.type || 'upload_failed', e.message || 'The file could not be stored.');
+    }
+  }
+
+  if (path === '/design') {
+    const { body, err } = await readJson(request, origin);
+    if (err) return err;
+    const files = (Array.isArray(body && body.files) ? body.files : []).filter(f => f && /^file_[A-Za-z0-9_-]+$/.test(f.file)).slice(0, 10);
+    if (!files.length) return fail(origin, 400, 'invalid_request_error', 'No requirements were sent.');
+    const c = await counter(env, request, 'take', 'import');
+    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('import'), { 'x-limit-remaining': '0' });
+    try {
+      const out = await startAgentDesign(env, files, String(body.text || '').slice(0, 4000), String(body.rules || '').slice(0, 200000));
+      return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
+    } catch (e) {
+      await counter(env, request, 'give', 'import');
+      return fail(origin, e.status || 502, e.type || 'agent_error', e.message || 'The design agent could not start.');
+    }
+  }
+
+  if (path === '/design/status' || path === '/design/reply') {
+    const { body, err } = await readJson(request, origin);
+    if (err) return err;
+    const id = String((body && body.job) || '');
+    if (!/^sesn_[A-Za-z0-9_-]{6,}$/.test(id)) return fail(origin, 400, 'invalid_request_error', 'No design job was given.');
+    try {
+      if (path === '/design/reply') {
+        const text = String(body.text || '').trim().slice(0, 20000);
+        if (!text) return fail(origin, 400, 'invalid_request_error', 'The answer is empty.');
+        const sess = await agentApi(env, `/v1/sessions/${id}`);
+        if ((sess.metadata || {}).kind !== 'design') throw importError('No such design job.', 404, 'not_found_error');
+        await agentApi(env, `/v1/sessions/${id}/events`, { events: [{ type: 'user.message', content: [{ type: 'text', text }] }] });
+        return jsonOk(origin, { status: 'running' });
+      }
+      return jsonOk(origin, await agentDesignStatus(env, id));
+    } catch (e) {
+      return fail(origin, e.status || 502, e.type || 'agent_error', e.message || 'The design job could not be checked.');
     }
   }
 
@@ -378,9 +433,9 @@ function parseJsonText(text, what) {
 }
 
 /* the picture goes to the Files API once; both readers use it by its id */
-async function uploadFile(env, pic, media) {
+async function uploadFile(env, pic, media, name) {
   const fd = new FormData();
-  fd.append('file', new Blob([pic], { type: media }), 'drawing.' + (media.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
+  fd.append('file', new Blob([pic], { type: media }), name || 'drawing.' + (media.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
   const r = await fetch('https://api.anthropic.com/v1/files', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': AGENT_API_VERSION },
@@ -398,8 +453,11 @@ async function uploadFile(env, pic, media) {
    the same JSON as the direct reader, in the picture's pixels. The agent and its environment are created on first use and
    their ids kept in KV (updated in place when AGENT_CONFIG changes), so there is nothing to set up by hand. */
 const AGENT_API_VERSION = '2026-10-21';
-const AGENT_NAME = 'StoreyBook drawing reader';
-const AGENT_SYSTEM = `You read architectural floor plan drawings for StoreyBook, a building planner, and report their structure precisely. You do not design or tidy anything.
+const AGENT_NAME = 'StoreyBook design agent';
+const AGENT_OLD_NAMES = ['StoreyBook drawing reader'];
+const AGENT_SYSTEM = `You are the design agent of StoreyBook, a building planner used by architects and project managers. You do two kinds of job, and each request says which.
+
+JOB 1: READ A DRAWING. Report a floor plan drawing's structure precisely. You do not design or tidy anything in this job.
 
 You have a sandbox with bash and Python. Install what you need first, for example: pip install -q opencv-python-headless numpy pillow
 The drawing is the one file under /mnt/session/uploads/. Its size in pixels is given in the request.
@@ -424,10 +482,23 @@ Answer with one JSON object as your final message, and no other text in that mes
  "confidence":"high"|"medium"|"low",
  "scale_note":"one sentence naming the dimension or scale bar you used, or why there is none",
  "issues":["one short sentence per problem you could not fix"]}
-All coordinates are in pixels of the original picture: x from its left edge, y from its top edge. metres: 8400 or 8,400 on a plan in millimetres is 8.4. overall: only sizes written on the drawing. grid: axis "x" for a vertical line (give its x), "y" for a horizontal line (give its y).`;
+All coordinates are in pixels of the original picture: x from its left edge, y from its top edge. metres: 8400 or 8,400 on a plan in millimetres is 8.4. overall: only sizes written on the drawing. grid: axis "x" for a vertical line (give its x), "y" for a horizontal line (give its y).
+
+JOB 2: DESIGN FROM REQUIREMENTS. The user's requirements are the files under /mnt/session/uploads/ (Excel, Word, PDF, text, CSV, pictures, in any layout). Turn them into a building in StoreyBook.
+1. Read every file completely with Python: openpyxl or pandas for Excel (every sheet, merged cells and notes included), python-docx for Word, pdfplumber or pypdf for PDF; look at pictures and drawings. Install what you need with pip.
+2. Work out the brief: each kind of space with its quantity, area per space in square metres, seats or people, security zone, floor, and notes; the number of floors; site or footprint limits; adjacencies; anything else that shapes the layout. Derive areas from headcounts and space standards in the documents when they are not given directly, and say how.
+3. If something that changes the design is missing or contradictory (for example the number of floors, the site or footprint size, a headcount, which spaces must be next to each other), ask the user before designing: at most five short, specific questions, each with the assumption you would make otherwise. Do not ask about things you can decide sensibly yourself. Ask only once; after the user answers, or tells you to use your assumptions, design.
+4. Design: a sensible, buildable layout. Work it out with Python before you answer: structural grid, core (lifts, stairs, toilets, risers) placed centrally or at the ends, corridors at least 1.5 m wide, rooms on the grid, areas within about 10% of the brief, related spaces together, every room reachable by a door, exits apart. Furnish rooms with the library items given. Then check your own result (overlaps, rooms off the floor plate, missing rooms, areas) and fix it.
+5. Answer in StoreyBook's command language, given in the request, in millimetres.
+
+Answer every turn of JOB 2 with one JSON object as your final message, and no other text in that message. Either questions:
+{"kind":"questions","summary":"two or three sentences on what you understood","questions":["..."],"assumptions":["what you will assume for each question if not told"]}
+or the design:
+{"kind":"design","reply":"two to four sentences for the user: what you built and the main decisions","brief":{"title":"...","floors":n,"notes":"...","rooms":[{"name":"...","qty":n,"area":m2 each,"seats":n or null,"zone":"white|green|red|black" or null,"floor":"L1" or null,"notes":"..."}]},"commands":[...]}
+When StoreyBook later sends you problems it found after running your commands, answer with {"kind":"design","reply":"...","commands":[...]} holding only the commands that fix them.`;
 const AGENT_CONFIG = {
   name: AGENT_NAME,
-  description: 'Reads floor plan drawings into walls, columns, openings and grid lines for StoreyBook.',
+  description: 'Reads floor plan drawings, and turns requirements documents into building designs, for StoreyBook.',
   model: { id: IMPORT_MODEL, effort: IMPORT_EFFORT },
   system: AGENT_SYSTEM,
   tools: [
@@ -444,7 +515,7 @@ const AGENT_CONFIG = {
 };
 const AGENT_ENV = {
   name: 'storeybook-drawing-reader',
-  description: 'Python sandbox for the StoreyBook drawing reader: package installs only, no other network.',
+  description: 'Python sandbox for the StoreyBook design agent: package installs only, no other network.',
   config: { type: 'cloud', networking: { type: 'limited', allow_package_managers: true } },
   metadata: { app: 'storeybook' },
 };
@@ -482,7 +553,7 @@ async function agentIds(env) {
   let agent = cfg && cfg.agent;
   if (!agent) {
     const list = await agentApi(env, '/v1/agents?limit=100');
-    const found = (list.data || []).find(a => live(a) && a.name === AGENT_NAME);
+    const found = (list.data || []).find(a => live(a) && (a.name === AGENT_NAME || AGENT_OLD_NAMES.includes(a.name)));
     agent = found ? found.id : null;
   }
   if (agent) await agentApi(env, `/v1/agents/${agent}`, AGENT_CONFIG);
@@ -501,14 +572,14 @@ async function agentIds(env) {
 async function startAgentImport(env, job) {
   const ids = await agentIds(env);
   const ext = (job.media.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-  const text = `Read the floor plan drawing /mnt/session/uploads/drawing.${ext} (${job.w} x ${job.h} pixels). The user wants ${job.floors} floor${job.floors > 1 ? 's' : ''} built from it.` + (job.notes ? `\nThe user says: ${job.notes}` : '');
+  const text = `JOB 1: read a drawing.\nRead the floor plan drawing /mnt/session/uploads/drawing.${ext} (${job.w} x ${job.h} pixels). The user wants ${job.floors} floor${job.floors > 1 ? 's' : ''} built from it.` + (job.notes ? `\nThe user says: ${job.notes}` : '');
   const s = await agentApi(env, '/v1/sessions', {
     agent: ids.agent,
     environment_id: ids.env,
     title: 'StoreyBook drawing import',
     resources: [{ type: 'file', file_id: job.file, mount_path: '/drawing.' + ext }],
     budget: { type: 'limit', max_list_cost: { amount: IMPORT_BUDGET_CENTS, currency: 'USD' } },
-    metadata: { app: 'storeybook', w: String(job.w), h: String(job.h), floors: String(job.floors) },
+    metadata: { app: 'storeybook', kind: 'import', w: String(job.w), h: String(job.h), floors: String(job.floors) },
     initial_events: [{ type: 'user.message', content: [{ type: 'text', text }] }],
   });
   if (!s.id) throw importError('The drawing reader did not start. Try again.', 502, 'agent_error');
@@ -549,6 +620,54 @@ async function agentImportStatus(env, id, request) {
   }
   try { await env.LIMITS.put('job:' + id, JSON.stringify(out), { expirationTtl: 86400 }); } catch (e) {}
   return out;
+}
+
+/* a design job: the requirements files mounted, StoreyBook's command language and the current plan in the first message, a $5 cap */
+const DESIGN_BUDGET_CENTS = '500';
+async function startAgentDesign(env, files, text, rules) {
+  const ids = await agentIds(env);
+  const used = new Set();
+  const res = files.map(f => {
+    let n = String(f.name || 'requirements').replace(/[^\w .()-]+/g, '_').slice(0, 100) || 'requirements';
+    while (used.has(n)) n = '1_' + n;
+    used.add(n);
+    return { type: 'file', file_id: f.file, mount_path: '/requirements/' + n };
+  });
+  const msg = `JOB 2: design from requirements.
+The requirements are these files: ${res.map(r => '/mnt/session/uploads' + r.mount_path).join(', ')}.
+The user says: ${text || '(nothing more: design the building these requirements describe)'}
+
+StoreyBook's command language and the current plan:
+${rules}`;
+  const s = await agentApi(env, '/v1/sessions', {
+    agent: ids.agent,
+    environment_id: ids.env,
+    title: 'StoreyBook design from requirements',
+    resources: res,
+    budget: { type: 'limit', max_list_cost: { amount: DESIGN_BUDGET_CENTS, currency: 'USD' } },
+    metadata: { app: 'storeybook', kind: 'design' },
+    initial_events: [{ type: 'user.message', content: [{ type: 'text', text: msg }] }],
+  });
+  if (!s.id) throw importError('The design agent did not start. Try again.', 502, 'agent_error');
+  return { job: s.id, status: 'running' };
+}
+
+/* where a design job is: running, or the answer to the latest message sent to it */
+async function agentDesignStatus(env, id) {
+  const s = await agentApi(env, `/v1/sessions/${id}`);
+  if ((s.metadata || {}).kind !== 'design') throw importError('No such design job.', 404, 'not_found_error');
+  const secs = s.stats && s.stats.active_seconds ? Math.round(s.stats.active_seconds) : null;
+  if (s.status === 'running' || s.status === 'rescheduling') return { status: 'running', seconds: secs };
+  const evs = (await agentApi(env, `/v1/sessions/${id}/events?limit=1000`)).data || [];
+  const lastAt = t => { for (let i = evs.length - 1; i >= 0; i--) if (evs[i].type === t) return i; return -1; };
+  const iu = lastAt('user.message'), im = lastAt('agent.message'), ii = lastAt('session.status_idle');
+  const why = ii >= 0 && evs[ii].stop_reason && evs[ii].stop_reason.type;
+  if (why === 'budget_reached') return { status: 'failed', message: 'The design agent reached the cost cap for one design before finishing. Try a smaller brief, or split it by floor.' };
+  if (im < iu || ii < iu) return s.status === 'terminated' ? { status: 'failed', message: 'The design agent stopped without an answer. Try again.' } : { status: 'running', seconds: secs };
+  const text = (evs[im].content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  let ans;
+  try { ans = parseJsonText(text, 'designing'); } catch (e) { return { status: 'answer', answer: { kind: 'note', reply: text.slice(0, 4000) } }; }
+  return { status: 'answer', answer: ans, seconds: secs };
 }
 
 /* the agent answers in the picture's pixels; the shared conversion takes 0-1000 */
