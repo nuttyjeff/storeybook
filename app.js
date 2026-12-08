@@ -6064,6 +6064,7 @@ function aiSetUI(){const c=aiCfg(),C=aiIsC(c),Pm=aiIsP(c);aiRenderLog();if(Pm){$
 (()=>{const st=document.createElement('style');st.textContent=`.ai-imp{border-top:1px solid var(--line);padding:10px 12px 0;display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:75%;overflow:auto;flex:none}.ai-imp>*{flex:none}.ai-imp p{margin:0}
 .ai-imp .imp-act{position:sticky;bottom:0;background:var(--panel);display:grid;gap:8px;padding:8px 0 10px;border-top:1px solid var(--line)}.ai-imp .imp-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .ai-imp .imp-pic{position:relative;flex:none;cursor:zoom-in}.ai-imp .imp-pic svg{display:block;width:100%;height:auto;max-height:min(420px,45vh);background:#fff;border:1px solid var(--line);border-radius:8px}
+/* the key, in the picture's top-left corner */.ai-imp .imp-key{position:absolute;left:8px;top:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;gap:2px 8px;pointer-events:none;max-width:calc(100% - 16px)}
 .ai-imp .imp-enl{position:absolute;right:8px;bottom:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;pointer-events:none}.ai-imp .imp-more{justify-self:start;align-self:flex-start;margin-top:-4px}
 .imp-svg .imp-img{opacity:.55}.imp-svg .imp-wall,.imp-svg .imp-ptl{vector-effect:non-scaling-stroke}.imp-svg .imp-wall{stroke-width:3px}.imp-svg .imp-ptl{stroke-width:2px}
 .imp-legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px}.imp-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-6px;vertical-align:-1px}.imp-legend .lg-wall{background:#e34234}.imp-legend .lg-col{background:#1d3557}.imp-legend .lg-door{background:#2f6fd0;border-radius:50%}.imp-legend .lg-win{background:#1f8a7d;border-radius:50%}
@@ -6125,10 +6126,11 @@ function aiDotUI(on){let d=$('#ai-dot');if(!on){if(d){d.hidden=true;d.classList.
   d.classList.toggle('busy',!!AI.busy);d.hidden=false;aiDotPlace()}
 /* the window's place: grown out of the bubble, its nearest corner on the bubble's, kept on screen; its size as last left */
 function aiWinPlace(){const pn=$('#ai-panel .ai-panel');if(!pn)return;if(aiPhone()){pn.classList.remove('ai-float');['left','top','width','height'].forEach(k=>pn.style[k]='');return}
-  pn.classList.add('ai-float');const W=innerWidth,H=innerHeight,w0=P.aiWin||{},w=Math.max(340,Math.min(W-16,w0.w||480)),h=Math.max(360,Math.min(H-16,w0.h||Math.min(860,H-80)));
+  pn.classList.add('ai-float');/* the window never covers the top bar, so Save, Undo and the rest stay usable */const T=aiTop(),W=innerWidth,H=innerHeight,w0=P.aiWin||{},w=Math.max(340,Math.min(W-16,w0.w||480)),h=Math.max(300,Math.min(H-T-8,w0.h||Math.min(860,H-T-24)));
   const d=$('#ai-dot'),b=d&&!d.hidden?d.getBoundingClientRect():null;let x,y;
   if(b){const right=b.left+b.width/2>W/2,below=b.top+b.height/2>H/2;AI.anchor={right,below};x=right?b.right-w:b.left;y=below?b.bottom-h:b.top}else{x=W-w-16;y=H-h-16;AI.anchor={right:true,below:true}}
-  pn.style.width=w+'px';pn.style.height=h+'px';pn.style.left=Math.max(8,Math.min(W-w-8,x))+'px';pn.style.top=Math.max(8,Math.min(H-h-8,y))+'px';AI.winMoved=false}
+  pn.style.width=w+'px';pn.style.height=h+'px';pn.style.left=Math.max(8,Math.min(W-w-8,x))+'px';pn.style.top=Math.max(T,Math.min(H-h-8,y))+'px';AI.winMoved=false}
+function aiTop(){const h=$('header.top');return (h&&aiVis(h)?Math.round(h.getBoundingClientRect().bottom):0)+8}
 function aiWinSave(){const pn=$('#ai-panel .ai-panel');if(!pn||!pn.classList.contains('ai-float'))return;const r=pn.getBoundingClientRect();P.aiWin={w:Math.round(r.width),h:Math.round(r.height)};savePrefs()}
 /* the Apple spring, growing out of the bubble and folding back into it */
 const AI_SPRING='cubic-bezier(.32,.72,0,1)';
@@ -6154,7 +6156,7 @@ addEventListener('load',()=>setTimeout(()=>{if($('#ai-panel')&&$('#ai-panel').hi
 /* moving the window by its title bar */
 (()=>{const pn=$('#ai-panel .ai-panel'),hd=pn&&pn.querySelector('.ai-head');if(!hd)return;let st=null;
   hd.addEventListener('pointerdown',e=>{if(!pn.classList.contains('ai-float')||e.button!==0||e.target.closest('button,input,select,a'))return;const r=pn.getBoundingClientRect();st={x:e.clientX,y:e.clientY,l:r.left,t:r.top,w:r.width,h:r.height};capPtr(hd,e.pointerId);pn.classList.add('ai-moving')});
-  hd.addEventListener('pointermove',e=>{if(!st)return;pn.style.left=Math.max(8-st.w+120,Math.min(innerWidth-120,st.l+e.clientX-st.x))+'px';pn.style.top=Math.max(8,Math.min(innerHeight-48,st.t+e.clientY-st.y))+'px'});
+  hd.addEventListener('pointermove',e=>{if(!st)return;pn.style.left=Math.max(8-st.w+120,Math.min(innerWidth-120,st.l+e.clientX-st.x))+'px';pn.style.top=Math.max(aiTop(),Math.min(innerHeight-48,st.t+e.clientY-st.y))+'px'});
   const end=()=>{if(!st)return;st=null;pn.classList.remove('ai-moving');AI.winMoved=true;aiWinSave()};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
   /* a resize from the corner is kept too */let rs=0;if(window.ResizeObserver)new ResizeObserver(()=>{if(!pn.classList.contains('ai-float')||$('#ai-panel').hidden||pn.classList.contains('ai-moving'))return;clearTimeout(rs);rs=setTimeout(aiWinSave,300)}).observe(pn);
   addEventListener('resize',()=>{if(!$('#ai-panel').hidden&&!AI.winMoved)aiWinPlace();const d=$('#ai-dot');if(d&&!d.hidden)aiDotPlace()});{const dk=$('.dock');if(dk&&window.ResizeObserver)new ResizeObserver(()=>{const d=$('#ai-dot');if(d&&!d.hidden&&!P.aiDot)aiDotPlace()}).observe(dk)}})();
@@ -6259,7 +6261,7 @@ function aiImpUI(){const el=$('#ai-imp');if(!el)return;const I=AI.imp;el.hidden=
   el.innerHTML=`<div class="imp-head"><b>Check the traced drawing</b><span class="muted">${n} wall${n===1?'':'s'}, ${nc} column${nc===1?'':'s'}, ${nd} door${nd===1?'':'s'} · ${bw.toFixed(1)} m × ${bd.toFixed(1)} m</span></div>
     <p class="imp-scale${I.src==='assumed'?' warn':''}"><b>Scale</b> ${esc(AI_IMP_SRC[I.src]||I.src||'')}${sc.note&&I.src!=='you'?`: ${esc(sc.note)}`:''} · ${esc(I.conf)} confidence</p>
     ${iss.length?`<ul class="imp-issues">${(showAll?iss:iss.slice(0,2)).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${showAll?'':`<button class="btn sm ghost imp-more" type="button" data-imp="iss">Show all ${iss.length} notes</button>`}`:''}
-    <div class="imp-pic" data-imp="big" title="Enlarge">${aiImpSvg(I,'ai-imp-svg',aiImpPlanBox(I))}<span class="imp-enl">Enlarge</span></div>
+    <div class="imp-pic" data-imp="big" title="Enlarge">${aiImpSvg(I,'ai-imp-svg',aiImpPlanBox(I))}<span class="imp-key imp-legend"><i class="lg-wall"></i>walls <i class="lg-door"></i>doors <i class="lg-win"></i>windows <i class="lg-col"></i>columns</span><span class="imp-enl">Enlarge</span></div>
     <div class="imp-act">${f?`<p class="imp-fixmsg"><b>Fix scale:</b> pick the two points in the large view.</p><div class="row" style="margin:0"><button class="btn sm" type="button" data-imp="fixno">Cancel</button></div>`
     :`<div class="fld" style="margin:0"><label>Floors<input type="number" id="imp-floors" min="1" max="60" step="1" value="${I.floors}"></label><label>Floor to floor (m)<input type="number" id="imp-ftf" min="2.4" max="12" step="0.1" value="${I.ftf}"></label></div>
       <div class="row" style="margin:0"><button class="btn sm primary" type="button" data-imp="ok">Looks right</button><button class="btn sm" type="button" data-imp="fix">Fix scale</button><button class="btn sm ghost" type="button" data-imp="cancel">Cancel</button></div>`}</div>`;aiImpFit()}
@@ -6317,12 +6319,20 @@ function aiImportBuild(){const I=AI.imp;if(!I||I.st!=='review')return;const fl=$
   const have=S.bld.levels.filter(l=>l.kind!=='B').length,res=aiRun(geoCommands(g,{floors:I.floors,ftf:I.ftf,dx:offX,dy:0,have}));
   const nw=res.log.filter(x=>x==='wall').length,nc=res.log.filter(x=>x==='column').length;AI.imp=null;aiImpUI();
   aiShow(pre,`Built the structure from ${I.o.file.name}: ${nw} walls, ${nc} columns${I.floors>1?`, ${I.floors} floors at ${I.ftf} m floor to floor`:''}. No furniture. The drawing is laid under the plan so you can check it; hide it in Details › Underlay.${offX?' This floor already had a plan on it, so the new building is placed to its right.':''}`,res.log,res.err,I.o.q,aiAllIssues(pre),0)}
+/* undo and redo inside the import review (Jeff, 8 Dec 2026): a scale fix is not a change to the plan, so the plan's own history cannot take it back.
+   While the review is open, Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) step through its scale changes; with none to step, the keys go to the plan as usual */
+const aiImpState=I=>JSON.stringify({geo:I.geo,src:I.src,conf:I.conf,issues:I.issues});
+function aiImpSnap(I){(I.undo=I.undo||[]).push(aiImpState(I));I.redo=[]}
+function aiImpHist(dir){const I=AI.imp;if(!I||I.st!=='review')return false;const from=dir<0?(I.undo||[]):(I.redo||[]),to=dir<0?(I.redo=I.redo||[]):(I.undo=I.undo||[]);if(!from.length)return false;to.push(aiImpState(I));Object.assign(I,JSON.parse(from.pop()));I.fix=null;aiImpUI();toast(dir<0?'Scale change undone':'Scale change redone');return true}
+document.addEventListener('keydown',e=>{const I=AI.imp;if(!I||I.st!=='review'||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=(e.key||'').toLowerCase(),dir=k==='z'?(e.shiftKey?1:-1):k==='y'?1:0;if(!dir)return;
+  const t=e.target,tag=(t.tagName||'').toLowerCase();if(tag==='textarea'||t.isContentEditable||(tag==='input'&&!/^(button|checkbox|radio|range)$/i.test(t.type||'')&&t.value!==''))return;
+  if($('#ai-panel').hidden&&!I.big)return;if(aiImpHist(dir)){e.preventDefault();e.stopPropagation()}},true);
 function aiImpAct(a){const I=AI.imp;if(!I)return;
   if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='cancel'){AI.imp=null;aiImpUI()}else if(a==='retry'){const o=I.o;AI.imp=null;aiImportStart(Object.assign({},o,{quiet:true}))}
   else if(a==='big'){if(I.st==='review'){I.big=true;I.vb=null;aiImpUI();const c=$('#ai-imp-big [data-ib=close]');if(c)c.focus()}}else if(a==='iss'){I.allIss=true;aiImpUI()}
   else if(a==='fix'){I.fix={pts:[]};I.big=true;aiImpUI()}else if(a==='fixno'){I.fix=null;aiImpUI()}
   else if(a==='fixok'){const mm=+(($('#imp-mm')||{}).value||0),q=(I.fix||{}).pts||[];if(!(mm>0)||q.length<2){toast('Enter the real distance between the two points in mm');return}const d=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(d<4){toast('Pick two points further apart');return}
-    const f=(mm/1000/d)/I.geo.image.m_per_px;geoRescale(I.geo,f);I.geo.scale={source:'you',note:`${fmt(mm)} mm between the two points you picked.`,value_m:mm/1000};I.src='you';I.conf='high';I.issues=I.issues.filter(t=>!/placeholder|traced (width|depth)/i.test(t));I.fix=null;aiImpUI()}
+    aiImpSnap(I);const f=(mm/1000/d)/I.geo.image.m_per_px;geoRescale(I.geo,f);I.geo.scale={source:'you',note:`${fmt(mm)} mm between the two points you picked.`,value_m:mm/1000};I.src='you';I.conf='high';I.issues=I.issues.filter(t=>!/placeholder|traced (width|depth)/i.test(t));I.fix=null;aiImpUI()}
   else if(a==='ok'){I.big=false;aiImportBuild()}}
 $('#ai-panel')&&$('#ai-panel').addEventListener('click',e=>{if(!AI.imp)return;const b=e.target.closest&&e.target.closest('[data-imp]');if(b&&$('#ai-imp').contains(b))aiImpAct(b.dataset.imp)});
 const aiTextLimit=()=>aiIsC()?120000:aiIsP()?60000:Math.max(6000,(aiCfg().ctx-7000)*3);
