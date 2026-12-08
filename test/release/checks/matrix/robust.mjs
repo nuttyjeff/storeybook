@@ -208,7 +208,7 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     const tidy=async()=>{for(let i=0;i<4;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden,find:!!document.querySelector('#cmdk')&&!document.querySelector('#cmdk').hidden,tutm:!!document.querySelector('#tut-menu')&&!document.querySelector('#tut-menu').hidden}));
         /* Search or the tutorial's chapter list left open by the last step covers the plan tabs (found 1 Dec 2026, once the Tutorial button put the tutorial within the random session's reach) */if(st.find||st.tutm){await ev(pg,()=>{const c=document.querySelector('#cmdk');if(c)c.hidden=true;const t=document.querySelector('#tut-menu');if(t)t.hidden=true});if(i<2)continue}
         if(st.walk){await press(pg,'#v3-walk').catch(()=>{});continue}
-        if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){const c=m.querySelector('[aria-label=Close]');if(c)c.click()}}));continue}
+        if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){const c=m.querySelector('[aria-label=Close],[data-ai=close]');if(c)c.click()}}));continue}
         if(st.sheet){await ev(pg,()=>{const g=document.querySelector('#msheet [data-msheet-close]');if(g)g.click()});continue}
         break}
       await ev(pg,()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();document.querySelectorAll('.pop').forEach(p=>p.hidden=true);window.__osp.toastOff()})};
