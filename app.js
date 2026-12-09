@@ -4334,6 +4334,20 @@ function suPPTarget(o,wallHit){if(!o)return null;
    grows or shrinks with it (floor to floor = ceiling + ceiling void + slab) */
 function suPPLevel(lid){if(!S.bld)return null;const L=()=>(S.bld&&S.bld.levels.find(x=>x.id===lid))||bldLevel(S);let nm='';try{nm=levelNames(S.bld)[lid]||''}catch(e){}
   return{key:'c:'+lid,label:'Floor to ceiling'+(nm?' · '+nm:''),get:()=>lvVal(S.bld,L(),'ceiling'),set:v=>{L().ceiling=Math.round(Math.max(1000,Math.min(30000,v)))},ids:[]}}
+/* a floor's side, in the Building view (Jeff, 10 Dec 2026: floors of different sizes, shaped as in SketchUp): pulling a face of one storey moves that
+   side of the floor out or in. The floor becomes its own layout, and the walls, rooms, doors and windows on that side move with it; the walls that meet it stretch.
+   h: the pick. Returns the side of the floor's outline that faces the way the pressed face does and is nearest the press, with how it lies on the screen */
+function suFaceAt(h,ev){const pk=h.pk,n=h.n;if(!pk||!n||!pk.plates||Math.abs(n.y)>0.5)return null;const s=0.001,P=[h.p.x/s,h.p.z/s],n2=[n.x,n.z];let best=null;
+  pk.plates.forEach(poly=>{let A2=0;poly.forEach((a,k)=>{const c=poly[(k+1)%poly.length];A2+=a[0]*c[1]-c[0]*a[1]});const sg=A2>0?1:-1;poly.forEach((a,k)=>{const c=poly[(k+1)%poly.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<300)return;const nx=(c[1]-a[1])/len*sg,ny=-(c[0]-a[0])/len*sg;if(nx*n2[0]+ny*n2[1]<0.7)return;const d=segDist(P[0],P[1],a,c);if(!best||d<best.d)best={d,a:a.slice(),c:c.slice(),n:[nx,ny]}})});
+  /* a side that is square to the axes moves exactly along one of them */if(best){const n=best.n;if(Math.abs(n[0])<0.03)best.n=[0,Math.sign(n[1])];else if(Math.abs(n[1])<0.03)best.n=[Math.sign(n[0]),0]}
+  if(!best)return null;const{THREE,camera}=T3,r=$('#v3c').getBoundingClientRect(),A=h.p.clone().project(camera),B=h.p.clone().add(new THREE.Vector3(best.n[0],0,best.n[1])).project(camera),vx=(B.x-A.x)*r.width/2,vy=-(B.y-A.y)*r.height/2,L=Math.hypot(vx,vy);
+  return{lid:h.lvl,a:best.a,c:best.c,n:best.n,x0:ev.clientX,y0:ev.clientY,nd:L>0?[vx/L,vy/L]:[1,0],px:L/1000}}
+function suPPFace(F){let cur=0,a=F.a.slice(),c=F.c.slice();const n=F.n;let nm='';try{nm=levelNames(S.bld)[F.lid]||''}catch(e){}
+  return{key:'f:'+F.lid+':'+a.join()+c.join(),label:'Face'+(nm?' · '+nm:''),get:()=>cur,ids:[],set:v=>{v=Math.round(Math.max(-60000,Math.min(60000,v)));const d=v-cur;if(!d)return;const b=S.bld,l=bldLevel(S);
+    /* a typical floor becomes its own layout first, so the other floors keep theirs */if(l&&!l.unique){syncFloorOut(S);l.unique=true;l.base=clone(b.typical||[]);l.names={};if(!roofMode)syncFloorIn(S);renderFloorUI()}
+    const len=Math.hypot(c[0]-a[0],c[1]-a[1])||1,ux=(c[0]-a[0])/len,uy=(c[1]-a[1])/len,on=(x,y,tol)=>{const px=x-a[0],py=y-a[1],al=px*ux+py*uy;return Math.abs(-px*uy+py*ux)<=tol&&al>=-tol&&al<=len+tol};
+    S.objs.forEach(o=>{if(o.site)return;if((o.t==='room'||o.t==='wall')&&Array.isArray(o.pts))o.pts.forEach(q=>{if(on(q[0],q[1],200)){q[0]=Math.round(q[0]+n[0]*d);q[1]=Math.round(q[1]+n[1]*d)}});else if(isOpening(o)&&on(o.x,o.y,420)){o.x=Math.round(o.x+n[0]*d);o.y=Math.round(o.y+n[1]*d)}});
+    a=[a[0]+n[0]*d,a[1]+n[1]*d];c=[c[0]+n[0]*d,c[1]+n[1]*d];cur=v}}}
 function suPPStart(t,ev,ppm){SU.pp={t,v0:t.get(),y0:ev?ev.clientY:0,ppm:ppm||0,moved:false,cp:false,armed:false};SU.typed='';updateHint();vcbSync()}
 let suPPraf=0;
 function suPPSet(v){const p=SU.pp;if(!p)return;if(!p.cp){suCP();p.cp=true}p.t.set(v);markDirty();clashDirty=true;if(is3D){if(!suPPraf)suPPraf=requestAnimationFrame(()=>{suPPraf=0;build3D()})}else render();vcbSync();updateHint()}
@@ -4349,13 +4363,16 @@ function suChipFor(){const L=SU.last;if(!L||L.kind!=='pp')return;if(!suChip){suC
 /* 3D: press on an item, wall or floor and pull; or click, move, click */
 (()=>{const cv=$('#v3c'),host=$('#v3');if(!cv||!host)return;
   const pick=e=>{if(!T3)return null;const{THREE,camera,group}=T3;const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
-    /* the Building view: the storey under the pointer */if(bldView&&T3.bldPick&&T3.bldPick.length){const hit=rc.intersectObjects(T3.bldPick.map(b=>b.mesh),false)[0];if(hit){const b=T3.bldPick.find(x=>x.mesh===hit.object);return b?{lvl:b.id,p:hit.point}:null}return null}
+    /* the Building view: the storey under the pointer */if(bldView&&T3.bldPick&&T3.bldPick.length){const hit=rc.intersectObjects(T3.bldPick.map(b=>b.mesh),false)[0];if(hit){const b=T3.bldPick.find(x=>x.mesh===hit.object);return b?{lvl:b.id,p:hit.point,n:hit.face?hit.face.normal:null,pk:b}:null}return null}
     for(const h of rc.intersectObjects(group.children,true)){let m=h.object;while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o||fixed(o))continue;return{o,wall:m.userData.paint==='wall',p:h.point}}return null};
   const ppm=(p)=>{const{camera}=T3,r=cv.getBoundingClientRect();const a=p.clone().project(camera),b=p.clone();b.y+=1;b.project(camera);return Math.max(0.005,Math.abs(a.y-b.y)*r.height/2/1000)};
   host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(tool!=='su-push'||!is3D||WALK.on||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();
-    if(SU.pp){suPPCommit();return}const h=pick(e);if(!h){toast(bldView?'Press on a floor of the building':'Press on an item, a wall or a floor');return}const t=h.lvl?suPPLevel(h.lvl):suPPTarget(h.o,h.wall);if(!t)return;if(suChip)suChip.hidden=true;
-    if(T3.controls)T3.controls.enabled=false;suPPStart(t,e,ppm(h.p));SU.pp.down=[e.clientX,e.clientY];try{capPtr(cv,e.pointerId)}catch(_){}},true);
-  host.addEventListener('pointermove',e=>{const p=SU.pp;if(!p||!is3D||tool!=='su-push')return;e.stopImmediatePropagation();let v=p.v0+(p.y0-e.clientY)/p.ppm;const st=e.altKey?10:50;v=Math.round(v/st)*st;if(Math.abs(e.clientY-p.y0)>3)p.moved=true;if(v!==p.t.get())suPPSet(v)},true);
+    if(SU.pp){suPPCommit();return}const h=pick(e);if(!h){toast(bldView?'Press on a floor of the building: drag a side out or in to resize that floor, or up or down for its height':'Press on an item, a wall or a floor');return}const t=h.lvl?suPPLevel(h.lvl):suPPTarget(h.o,h.wall);if(!t)return;if(suChip)suChip.hidden=true;
+    if(T3.controls)T3.controls.enabled=false;suPPStart(t,e,ppm(h.p));SU.pp.down=[e.clientX,e.clientY];/* pressed on a storey's side: the drag decides. Along the way the face looks, that side of the floor moves; straight up or down, the storey's height changes as before */if(h.lvl&&h.n)SU.pp.face=suFaceAt(h,e);try{capPtr(cv,e.pointerId)}catch(_){}},true);
+  host.addEventListener('pointermove',e=>{const p=SU.pp;if(!p||!is3D||tool!=='su-push')return;e.stopImmediatePropagation();
+    if(p.face&&!p.faceDone){const F=p.face,mx=e.clientX-F.x0,my=e.clientY-F.y0,dd=Math.hypot(mx,my);if(dd<6)return;p.faceDone=true;const cN=Math.abs((mx*F.nd[0]+my*F.nd[1])/dd),cV=Math.abs(my/dd);
+      if(F.px>0.004&&(cN>=cV||cV<0.8)){/* the pulled floor becomes the open one, without putting the tool down as opening a floor by hand does */if(roofMode)exitRoof();if(S.bld.active!==F.lid){syncFloorOut(S);S.bld.active=F.lid;syncFloorIn(S);sel.clear();clashDirty=true;renderFloorUI()}p.t=suPPFace(F);p.v0=0;p.dir=F.nd;p.ppm=F.px;p.x0=F.x0;p.y0=F.y0;updateHint();vcbSync()}}
+    let v=p.dir?p.v0+((e.clientX-p.x0)*p.dir[0]+(e.clientY-p.y0)*p.dir[1])/p.ppm:p.v0+(p.y0-e.clientY)/p.ppm;const st=e.altKey?10:50;v=Math.round(v/st)*st;if(Math.abs(e.clientY-p.y0)>3)p.moved=true;if(v!==p.t.get())suPPSet(v)},true);
   host.addEventListener('pointerup',e=>{const p=SU.pp;if(!p||tool!=='su-push')return;e.stopImmediatePropagation();if(p.down&&Math.hypot(e.clientX-p.down[0],e.clientY-p.down[1])>6){suPPCommit()}else{p.armed=true;p.down=null;updateHint()}},true);
 })();
 /* 2D: click what to set, then type the height */
@@ -5496,7 +5513,7 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
     const h=r.ceiling+r.void;top=Math.max(top,y+h+(i===L.length-1&&i===cutI?r.slab+ +b.parapet:0));bot=Math.min(bot,y-below);
     /* invisible box for hover and click */
     if(main){const B=info?info.B:{x0:-5000,y0:-5000,x1:5000,y1:5000};const pk=new THREE.Mesh(new THREE.BoxGeometry((B.x1-B.x0+400)*s,(h+below)*s,(B.y1-B.y0+400)*s),new THREE.MeshBasicMaterial({color:new THREE.Color(cssColor('--accent')),transparent:true,opacity:0,depthWrite:false}));
-    pk.position.set((B.x0+B.x1)/2*s,(y+(h-below)/2)*s,(B.y0+B.y1)/2*s);pk.userData.level=l.id;group.add(pk);T3.bldPick.push({mesh:pk,id:l.id,name:nm[l.id],y:y+h/2,B,active:l===act})}});
+    pk.position.set((B.x0+B.x1)/2*s,(y+(h-below)/2)*s,(B.y0+B.y1)/2*s);pk.userData.level=l.id;group.add(pk);T3.bldPick.push({mesh:pk,id:l.id,name:nm[l.id],y:y+h/2,B,active:l===act,plates})}});
     /* terraces: along each stretch of a floor's edge that the floor above does not cover, the chosen edge */
     {const tk=terraceOf(b);if(tk!=='none'&&!BV.explode)L.forEach((l,i)=>{if(i>=cutI||i>=L.length-1||l.kind==='B'||!plateOf[i]||!plateOf[i+1])return;const r=st[i],y=r.ffl+r.ceiling+r.void+r.slab,upP=plateOf[i+1],glass=facMat('glass',cache,1.1),gm=facMat('green',cache);
         plateOf[i].forEach(poly=>{let A2=0;poly.forEach((a,k)=>{const c=poly[(k+1)%poly.length];A2+=a[0]*c[1]-c[0]*a[1]});const sg=A2>0?1:-1;
