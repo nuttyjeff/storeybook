@@ -53,6 +53,16 @@ binding gives `The shared AI is not set up yet.`
 In StoreyBook: open the AI assistant, choose the Claude tab, open Settings, type the passcode. It should say
 `Connected · 2 models · 50 requests and 5 drawing imports left today`.
 
+## Reference builds (web search)
+
+When someone asks for a building modelled on a real one ("identical to the new CMPB building", "like this photo"), the
+app's quick request offers Claude Anthropic's **web search** tool, and any attached photos go along as reference
+pictures. The function allows that one server tool only and sets it itself: at most `WEB_SEARCHES` (4) searches a
+request. Anthropic bills each search on top of the tokens (about one US cent a search at list price), so a reference
+build costs a few cents more than an ordinary request. It counts as one of the 50 quick requests a day. Web search
+must be enabled for your organization in the Claude Console (Settings > Privacy); if it is off, Claude answers from the
+photos and what it already knows.
+
 ## Design from requirements (POST /api/ai/design)
 
 Attach requirements on the Claude tab, in any form (Excel, Word, PDF, text, several files, with or without drawings), and
