@@ -44,6 +44,8 @@ if(process.argv.includes("--web")){
   const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
   if(/osp-debug|m-sample|loadSample/.test(html+min))throw new Error('dev-only content leaked into the web build');
+  /* the website talks to Claude only through the AI proxy: no API key header, and no key, may reach it */
+  if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+min))throw new Error('a direct Anthropic call or an API key leaked into the web build');
   put('index.html',html);
   put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
   put('_headers',[
