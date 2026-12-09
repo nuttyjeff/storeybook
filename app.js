@@ -6143,7 +6143,7 @@ function aiSetUI(){const c=aiCfg(),C=aiIsC(c),Pm=aiIsP(c);aiRenderLog();if(Pm){$
 .ai-dot .orb.o2{animation-duration:2.2s}.ai-dot .orb.o2 i{width:6px;height:6px;margin-left:-3px;background:var(--d-orange);box-shadow:0 0 8px var(--d-orange)}
 .ai-dot .orb.o3{animation-duration:3s;animation-direction:reverse}.ai-dot .orb.o3 i{width:5px;height:5px;margin-left:-2.5px;background:var(--d-green);box-shadow:0 0 8px var(--d-green)}
 .ai-dot .badge{position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid var(--bg);z-index:3;display:none}.ai-dot.new .badge{display:block;animation:aipop .4s cubic-bezier(.32,.72,0,1.4)}
-/* phones keep the larger bubble above the bottom bar */@media (max-width:820px),(pointer:coarse) and (max-height:500px){.ai-dot{width:56px;height:56px}}@keyframes aispin{to{transform:rotate(360deg)}}@keyframes aipop{from{transform:scale(0)}}
+body.ai-home #b-floor{margin-left:50px}/* phones keep the larger bubble above the bottom bar */@media (max-width:820px),(pointer:coarse) and (max-height:500px){.ai-dot{width:56px;height:56px}body.ai-home #b-floor{margin-left:0}}@keyframes aispin{to{transform:rotate(360deg)}}@keyframes aipop{from{transform:scale(0)}}
 @media (prefers-reduced-motion:reduce){.ai-dot .ring::before,.ai-dot .orb{animation:none}.ai-dot.busy .orb.o2,.ai-dot.busy .orb.o3{display:none}}
 /* the window folding into the bubble: a plain panel-coloured shape that shrinks while the real window is already put away */
 .ai-ghost{position:fixed;z-index:57;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);pointer-events:none}
@@ -6179,7 +6179,7 @@ function aiDotAuto(){const W=innerWidth,H=innerHeight,S=aiDotS(),g=12,c=[],dk=$(
   for(const [x,y] of c)if(x>=8&&y>=8&&x+S<=W-8&&y+S<=H-8&&!hit(x,y))return[x,y];
   /* none of those is free: the nearest free spot to the bottom right, looking leftwards along rows above the toolbar */{const base=aiVis(dk)?dk.getBoundingClientRect().top-g-S:H-S-16;for(let y=base;y>H/3;y-=24)for(let x=W-S-12;x>W/3;x-=24)if(!hit(x,y))return[x,y]}
   return[W-S-16,H-S-16]}
-function aiDotPlace(){const d=$('#ai-dot');if(!d)return;const W=innerWidth,H=innerHeight,p=P.aiDot,xy=p&&p.x!=null?[p.x,p.y]:aiDotAuto();d.style.left=Math.max(8,Math.min(W-aiDotS()-8,xy[0]))+'px';d.style.top=Math.max(8,Math.min(H-aiDotS()-8,xy[1]))+'px'}
+function aiDotPlace(){const d=$('#ai-dot');if(!d)return;/* at home in the top bar, the bar keeps a slot for it just left of the floor button, so it fits however tight the bar is */document.body.classList.toggle('ai-home',!(P.aiDot&&P.aiDot.x!=null));const W=innerWidth,H=innerHeight,p=P.aiDot,xy=p&&p.x!=null?[p.x,p.y]:aiDotAuto();d.style.left=Math.max(8,Math.min(W-aiDotS()-8,xy[0]))+'px';d.style.top=Math.max(8,Math.min(H-aiDotS()-8,xy[1]))+'px'}
 function aiDotUI(on){let d=$('#ai-dot');if(!on){if(d){d.hidden=true;d.classList.remove('new')}return}
   if(!d){d=document.createElement('button');d.type='button';d.id='ai-dot';d.className='ai-dot';d.setAttribute('aria-label','Open the AI assistant');d.title='Open the AI assistant';
     d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span class="ring" aria-hidden="true"><span class="orb"><i></i></span><span class="orb o2"><i></i></span><span class="orb o3"><i></i></span></span><span class="badge"></span>';document.body.appendChild(d);aiDotWire(d)}
@@ -6205,7 +6205,7 @@ function aiFold(){aiClose()}
 function aiDotWire(d){let st=null;
   d.addEventListener('pointerdown',e=>{st={x:e.clientX,y:e.clientY,l:d.offsetLeft,t:d.offsetTop,m:0};capPtr(d,e.pointerId)});
   d.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.m=Math.max(st.m,Math.hypot(dx,dy));if(st.m<5)return;d.style.left=Math.max(8,Math.min(innerWidth-aiDotS()-8,st.l+dx))+'px';d.style.top=Math.max(8,Math.min(innerHeight-aiDotS()-8,st.t+dy))+'px'});
-  d.addEventListener('pointerup',()=>{if(!st)return;const moved=st.m>=5;st=null;if(moved){P.aiDot={x:d.offsetLeft,y:d.offsetTop};savePrefs();d.dataset.moved='1'}});
+  d.addEventListener('pointerup',()=>{if(!st)return;const moved=st.m>=5;st=null;if(moved){P.aiDot={x:d.offsetLeft,y:d.offsetTop};document.body.classList.remove('ai-home');savePrefs();d.dataset.moved='1'}});
   d.addEventListener('click',()=>{if(d.dataset.moved){delete d.dataset.moved;return}aiOpen()})}
 /* Settings: the gear drops the sheet; Done, the gear again, or a click anywhere outside the sheet closes it */
 (()=>{const st=$('.ai-set'),dim=$('.ai-setdim'),pn=$('#ai-panel .ai-panel');if(!st||!pn)return;
