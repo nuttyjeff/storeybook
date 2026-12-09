@@ -324,6 +324,17 @@ async function desktop(b){
        &&r.failed&&/No walls were found/.test(r.failCard)&&r.retry&&imports===3&&polls>=3&&r.left&&r.left.import===2&&agent.ok,
        {...r,card:r.card.slice(0,400),failCard:r.failCard.slice(0,200),imports,polls,msgCalls,agent,routedTools:(rb.tools||[]).map(t=>t.name)})}finally{F.close();X.close();for(let i=pg.errs.length-1;i>=eA;i--)if(/401 \(Unauthorized\)|422 \(/.test(pg.errs[i]))pg.errs.splice(i,1)}}
   /* tidy: drop the preview and the extra plan tab this check opened, so the next checks start on the first plan */await ev(pg,async()=>{const o=window.__osp,A=o.AI(),c0=window.confirm;if(A.pending)o.aiReject();A.imp=null;if(o.aiImpUI)o.aiImpUI();window.confirm=()=>true;try{for(const t of o.tabsRaw().slice(1))o.closeTab(t)}finally{window.confirm=c0}await new Promise(r=>setTimeout(r,200))});
+  /* 10 Dec 2026: a facade and a roof for the whole building. Chosen by the AI's building command or in the Floors panel; the Building view then has
+     the facade's textured skin and the pitched roof; the default (plain render, flat roof) adds neither */
+  {const r=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector(s);
+     const count=()=>{let tex=0,roof=0;o.T3().group.traverse(m=>{if(!m.isMesh)return;if(m.material&&m.material.map)tex++;if(m.geometry&&m.geometry.type==='BufferGeometry'&&m.geometry.attributes.uv&&m.material&&m.material.map)roof++});return {tex,roof}};
+     const b0=JSON.stringify([o.S().bld&&o.S().bld.facade,o.S().bld&&o.S().bld.roof]);q('#vbld').click();await w(1200);const plain=count();q('#v2d').click();await w(200);
+     o.aiRun([{do:'building',facade:'brick',roof:'tile',pitch:25}]);const set=[o.S().bld.facade,o.S().bld.roof,o.S().bld.pitch].join();q('#vbld').click();await w(1500);const brick=count();
+     /* the panel's own controls */q('#tab-bld').click();await w(150);const fs=q('[data-bs=facade]'),rs=q('[data-bs=roof]'),panel=!!fs&&!!rs&&fs.value==='brick'&&rs.value==='tile'&&!!q('[data-bk=pitch]')&&fs.options.length===9&&rs.options.length===7;
+     if(fs){fs.value='glass';fs.dispatchEvent(new Event('change',{bubbles:true}))}await w(100);if(q('[data-bs=roof]')){const r2=q('[data-bs=roof]');r2.value='flat0';r2.dispatchEvent(new Event('change',{bubbles:true}))}await w(1500);const glass=count(),set2=[o.S().bld.facade,o.S().bld.roof,o.S().bld.pitch].join();
+     /* back to how it was */delete o.S().bld.facade;delete o.S().bld.roof;delete o.S().bld.pitch;q('#v2d').click();await w(200);return {b0,plain,set,brick,panel,glass,set2}});
+   add(R,'s-facade-roof','Facade and roof: the default building has no facade skin; brick with a tiled roof at 25° (by the AI command) puts a textured skin and a pitched roof on the Building view; the Floors panel lists nine facades and seven roofs, and changing them there redraws the building',
+     r.plain.tex===0&&r.set==='brick,tile,25'&&r.brick.tex>=4&&r.brick.roof>=1&&r.panel&&r.set2==='glass,flat0,'&&r.glass.tex>=4&&r.glass.roof===0,r)}
   /* 9 Dec 2026: a set of drawings with a plan for each level. Two sheets go up, one job reads both; the review has a tab for each level; walls traced twice are merged;
      the checked answer is used (the draft only when the cost cap stops the job, and then the card says it was not fully checked); a room name outside the walls is flagged;
      the trace is fixed by hand (a window added, undone and redone); the build puts each plan on its own floor with windows only where the drawing has them */
