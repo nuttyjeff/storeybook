@@ -111,12 +111,14 @@ function cleanBody(b) {
     const tools = [];
     b.tools.slice(0, 8).forEach(t => {
       if (!t || typeof t !== 'object') return;
-      if (typeof t.type === 'string' && /^web_search/.test(t.type)) { if (!tools.some(x => x.name === 'web_search')) tools.push({ type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES }); }
+      if (typeof t.type === 'string' && /^web_search/.test(t.type)) { if (!tools.some(x => x.name === 'web_search')) /* called directly: without Anthropic's dynamic filtering, which runs the search through code execution and rules out some request settings */ tools.push({ type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES, allowed_callers: ['direct'] }); }
       else if (!t.type && typeof t.name === 'string' && t.input_schema) tools.push(t);
     });
     if (tools.length) out.tools = tools;
   }
   if (b.tool_choice && typeof b.tool_choice === 'object' && ['auto', 'none'].includes(b.tool_choice.type)) out.tool_choice = b.tool_choice;
+  /* Anthropic rejects disable_parallel_tool_use together with its web search (it runs through programmatic tool calling): with web search on, the choice is plain auto, whatever the app sent */
+  if (out.tool_choice && (out.tools || []).some(t => t.name === 'web_search' && t.type)) out.tool_choice = { type: out.tool_choice.type };
   return out;
 }
 
