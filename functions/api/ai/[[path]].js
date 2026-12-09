@@ -178,16 +178,26 @@ export async function onRequest({ request, env }) {
   }
 
   if (path === '/import') {
-    const job = importJob(request);
+    /* several sheets (the pages of a PDF, or several files), each already stored with /upload: a JSON body. One picture: the picture itself as the body, as before */
+    const many = /^application\/json/.test(request.headers.get('content-type') || '');
+    let job;
+    if (many) {
+      const { body, err } = await readJson(request, origin);
+      if (err) return err;
+      job = sheetsJob(body);
+    } else job = importJob(request);
     if (job.error) return fail(origin, 400, 'invalid_request_error', job.error);
     const size = Number(request.headers.get('content-length') || 0);
     if (size > MAX_BODY) return fail(origin, 413, 'request_too_large', 'The drawing is too large. Try a smaller picture.');
     const c = await counter(env, request, 'take', 'import');
     if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('import'), { 'x-limit-remaining': '0' });
     try {
-      const pic = await request.arrayBuffer();
-      if (pic.byteLength < 100 || pic.byteLength > MAX_BODY) throw importError('No drawing was sent.', 400, 'invalid_request_error');
-      job.file = await uploadFile(env, pic, job.media);
+      if (!many) {
+        const pic = await request.arrayBuffer();
+        if (pic.byteLength < 100 || pic.byteLength > MAX_BODY) throw importError('No drawing was sent.', 400, 'invalid_request_error');
+        job.file = await uploadFile(env, pic, job.media);
+        job.sheets = [{ file: job.file, w: job.w, h: job.h, media: job.media, name: 'drawing' }];
+      }
       /* the agent reads the drawing in the background; the direct reader (IMPORT_MODE=messages) answers now */
       const out = importMode(env) === 'agent' ? await startAgentImport(env, job) : await importDrawing(env, job);
       return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
@@ -284,8 +294,29 @@ export async function onRequest({ request, env }) {
 const IMPORT_MODEL = 'claude-opus-5-5';
 const IMPORT_EFFORT = 'high';
 const IMPORT_MAX_TOKENS = 32000;
-/* one import may cost at most this much, at list price, in US cents (agent sessions only) */
-const IMPORT_BUDGET_CENTS = '300';
+/* one import may cost at most this much for each sheet it is given, at list price, in US cents (agent sessions only).
+   At the cap the job still answers with the trace it had, marked as not fully checked (owner's decision, 9 Dec 2026) */
+const IMPORT_BUDGET_CENTS = 500;
+/* sheets (pictures) one import may read: the pages of a PDF and several files count alike */
+const MAX_SHEETS = 8;
+
+/* an import of several sheets: { sheets: [{ file, w, h, name }], floors, notes } */
+function sheetsJob(body) {
+  const sheets = (Array.isArray(body && body.sheets) ? body.sheets : [])
+    .filter(x => x && /^file_[A-Za-z0-9_-]+$/.test(x.file) && +x.w > 0 && +x.h > 0)
+    .slice(0, MAX_SHEETS)
+    .map(x => ({ file: x.file, w: Math.round(+x.w), h: Math.round(+x.h), media: 'image/jpeg', name: String(x.name || 'drawing').replace(/[^\w .()-]+/g, '_').slice(0, 80) }));
+  if (!sheets.length) return { error: 'No drawing was sent.' };
+  return {
+    sheets,
+    file: sheets[0].file,
+    media: 'image/jpeg',
+    w: sheets[0].w,
+    h: sheets[0].h,
+    floors: Math.max(1, Math.min(60, Number(body.floors) | 0 || 1)),
+    notes: String(body.notes || '').slice(0, 2000),
+  };
+}
 
 function importJob(request) {
   const q = new URL(request.url).searchParams;
@@ -321,7 +352,10 @@ async function importDrawing(env, job) {
   } catch (e) {
     issues.push('The second check of the traced plan could not run: ' + (e.message || 'no answer') + '.');
   }
-  return { geometry: g.geometry, scale_source: g.geometry.scale.source, confidence: g.confidence, issues: issues.concat(found).slice(0, 20) };
+  const all = issues.concat(found).slice(0, 20);
+  if ((job.sheets || []).length > 1) all.unshift('Only the first sheet was read: this reader takes one drawing at a time.');
+  const level = { name: 'L1', title: '', sheet: 1, count: 1, geometry: g.geometry, scale_source: g.geometry.scale.source, confidence: g.confidence, issues: all };
+  return { geometry: g.geometry, scale_source: level.scale_source, confidence: g.confidence, issues: all, checked: true, levels: [level] };
 }
 
 const EXTRACT_SYSTEM = `You read architectural floor plan drawings and report what is drawn on them. You do not design or tidy anything.
@@ -457,32 +491,40 @@ const AGENT_NAME = 'StoreyBook design agent';
 const AGENT_OLD_NAMES = ['StoreyBook drawing reader'];
 const AGENT_SYSTEM = `You are the design agent of StoreyBook, a building planner used by architects and project managers. You do two kinds of job, and each request says which.
 
-JOB 1: READ A DRAWING. Report a floor plan drawing's structure precisely. You do not design or tidy anything in this job.
+JOB 1: READ DRAWINGS. Report the structure of every floor plan in a set of drawings, precisely. You do not design or tidy anything in this job, and you never add something that is not drawn.
 
 You have a sandbox with bash and Python. Install what you need first, for example: pip install -q opencv-python-headless numpy pillow
-The drawing is the one file under /mnt/session/uploads/. Its size in pixels is given in the request.
+The drawings are the sheets under /mnt/session/uploads/ (sheet-1.jpg, sheet-2.jpg and so on: the pages of a PDF, or separate files). The request gives each sheet's size in pixels.
 
 How to work:
-1. Look at the whole sheet. It may hold several drawings (elevations, sections, details, a title block). Find the floor plan to build; if there are several floor plans, take the one the user names, else the ground floor or the largest. Note its box in pixels.
-2. Find the scale. Read one dimension written on the plan, preferably the longest (an overall size or a grid spacing), or a scale bar. Measure the two ends of that dimension line in pixels precisely: crop and zoom in, and locate the extension lines or ticks. Never estimate a scale from typical room or door sizes. If none can be read, give null.
-3. Trace the walls as straight centre-line segments, in pixels of the original picture. Use image tools (thresholding, line detection, morphology) for exact positions and check them against zoomed crops; do not guess positions from the overview. Walls that meet share their end point exactly, and the outside walls form a closed loop. Mark outside walls.
-4. Find columns (centres), doors and windows (centres, and widths where written), structural grid lines with their bubble labels, and room names.
-5. Check your trace: the outside walls close; inside walls reach the walls they meet; room sizes are plausible for their names; the overall size, worked out from your scale, matches any overall dimension written on the drawing. Fix what you can; list what you cannot as issues.
+1. Look at every sheet. A sheet may hold several drawings (floor plans, elevations, sections, details, schedules, a title block). Find every FLOOR PLAN in the set. Read each plan's title to learn its level (for example "BASEMENT", "1ST STOREY", "LEVEL 2", "TYPICAL FLOOR 3RD TO 10TH", "ROOF PLAN"). Leave out elevations, sections, details, site plans, reflected ceiling plans, and a second drawing of a level you already have (keep the architectural layout). Leave out roof plans unless they show rooms. If no plan has a title, put them in the order of the sheets. Note each plan's sheet and its box in pixels.
+2. For each plan, find its scale. Read one dimension written on that plan, preferably the longest (an overall size or a grid spacing), or a scale bar. Measure the two ends of that dimension line in pixels precisely: crop and zoom in, and locate the extension lines or ticks. Never estimate a scale from typical room or door sizes. If none can be read for a plan, give null for it.
+3. Trace each plan's walls ONCE, over the whole plan, as straight centre-line segments in pixels of its sheet. Use image tools (thresholding, line detection, morphology) for exact positions. Do not trace a plan in separate tiles and join the pieces: that makes doubled and overlapping walls. Every wall appears once. Walls that meet share their end point exactly, and the outside walls form a closed loop. Mark outside walls. Trace thin partitions and short walls too (toilets, stores, wash areas, risers, yards): small enclosed spaces matter as much as large ones.
+4. Find columns (centres), doors and windows, structural grid lines with their bubble labels, and room names. Report a door or a window ONLY where its symbol is drawn: a door is a leaf with a swing arc or a gap with a door tag; a window is the thin glazing lines drawn inside a wall. A plain stretch of wall has none. Give each one's centre, and its width measured along the wall.
+5. Send a DRAFT now: one message with the JSON below and "stage":"draft". Then carry on working in the same turn.
+6. CHECK every plan against its drawing. Draw your trace over the sheet (walls in red, doors blue, windows green, columns dark) and save the picture. Then go over the plan region by region with zoomed crops of that overlay (the crops are for checking only; fix the one trace, do not start another). In each region look for: a wall on the drawing with no red line (add it); a red line where the drawing has no wall (remove it); a wall end that stops short of the wall it meets (extend it); a doubled or overlapping wall (keep one); a door or window marked where no symbol is drawn (remove it), or drawn but not marked (add it).
+7. CHECK the room names, where the drawing has them: each name should sit inside a space closed by your walls. A name with no closed space round it means a wall is missing: find it on the drawing and add it. Two different names in one closed space usually mean a missing wall between them. A drawing with no room names skips this check.
+8. CHECK the size: the outside walls close, and the overall size worked out from your scale matches any overall dimension written on the drawing.
+9. Send the FINAL answer: the same JSON with "stage":"checked", every fix made, and one short issue for each problem you could not fix.
 
-Answer with one JSON object as your final message, and no other text in that message:
-{"plan_box":[x0,y0,x1,y1],
- "dimension":{"a":[x,y],"b":[x,y],"text":"as written","metres":number} or null,
- "scale_bar":{"a":[x,y],"b":[x,y],"metres":number} or null,
- "overall":{"width_m":number or null,"depth_m":number or null},
- "walls":[{"a":[x,y],"b":[x,y],"exterior":true|false,"thickness_m":number or null}],
- "columns":[{"at":[x,y],"round":false}],
- "openings":[{"type":"door"|"window","at":[x,y],"width_m":number or null}],
- "grid":[{"label":"A","axis":"x"|"y","at":number}],
- "rooms":[{"name":"as written","at":[x,y]}],
- "confidence":"high"|"medium"|"low",
- "scale_note":"one sentence naming the dimension or scale bar you used, or why there is none",
- "issues":["one short sentence per problem you could not fix"]}
-All coordinates are in pixels of the original picture: x from its left edge, y from its top edge. metres: 8400 or 8,400 on a plan in millimetres is 8.4. overall: only sizes written on the drawing. grid: axis "x" for a vertical line (give its x), "y" for a horizontal line (give its y).
+Both the draft and the final answer are one JSON object, with no other text in that message:
+{"stage":"draft"|"checked",
+ "plans":[{"level":"L1","title":"the plan's title as written, or empty","sheet":1,"count":1,
+  "plan_box":[x0,y0,x1,y1],
+  "dimension":{"a":[x,y],"b":[x,y],"text":"as written","metres":number} or null,
+  "scale_bar":{"a":[x,y],"b":[x,y],"metres":number} or null,
+  "overall":{"width_m":number or null,"depth_m":number or null},
+  "walls":[{"a":[x,y],"b":[x,y],"exterior":true|false,"thickness_m":number or null}],
+  "columns":[{"at":[x,y],"round":false}],
+  "openings":[{"type":"door"|"window","at":[x,y],"width_m":number or null}],
+  "grid":[{"label":"A","axis":"x"|"y","at":number}],
+  "rooms":[{"name":"as written","at":[x,y]}],
+  "confidence":"high"|"medium"|"low",
+  "scale_note":"one sentence naming the dimension or scale bar you used, or why there is none",
+  "issues":["one short sentence per problem on this plan you could not fix"]}],
+ "issues":["problems with the set as a whole, for example a level that is missing"]}
+plans: one entry for each floor plan, from the lowest level to the highest. level: B2, B1 for basements, then L1 (the ground or 1st storey), L2 and so on, numbered by position in the building. count: how many floors in a row this one plan stands for (a typical floor drawn once for the 3rd to 10th storey has count 8), else 1. sheet: the number of the sheet the plan is on.
+All coordinates are in pixels of that plan's sheet: x from its left edge, y from its top edge. metres: 8400 or 8,400 on a plan in millimetres is 8.4. overall: only sizes written on the drawing. grid: axis "x" for a vertical line (give its x), "y" for a horizontal line (give its y).
 
 JOB 2: DESIGN FROM REQUIREMENTS. The user's requirements are the files under /mnt/session/uploads/ (Excel, Word, PDF, text, CSV, pictures, in any layout). Turn them into a building in StoreyBook.
 1. Read every file completely with Python: openpyxl or pandas for Excel (every sheet, merged cells and notes included), python-docx for Word, pdfplumber or pypdf for PDF; look at pictures and drawings. Install what you need with pip.
@@ -571,19 +613,92 @@ async function agentIds(env) {
 
 async function startAgentImport(env, job) {
   const ids = await agentIds(env);
-  const ext = (job.media.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-  const text = `JOB 1: read a drawing.\nRead the floor plan drawing /mnt/session/uploads/drawing.${ext} (${job.w} x ${job.h} pixels). The user wants ${job.floors} floor${job.floors > 1 ? 's' : ''} built from it.` + (job.notes ? `\nThe user says: ${job.notes}` : '');
+  const sheets = job.sheets;
+  const list = sheets.map((x, i) => `sheet-${i + 1}.jpg (${x.w} x ${x.h} pixels${x.name && x.name !== 'drawing' ? ', from ' + x.name : ''})`).join('; ');
+  const text = `JOB 1: read drawings.\nRead the floor plans on ${sheets.length === 1 ? 'the sheet' : 'these ' + sheets.length + ' sheets'} under /mnt/session/uploads/: ${list}.` +
+    (sheets.length === 1 && job.floors > 1 ? `\nThe user wants ${job.floors} floors built from it.` : '') + (job.notes ? `\nThe user says: ${job.notes}` : '');
   const s = await agentApi(env, '/v1/sessions', {
     agent: ids.agent,
     environment_id: ids.env,
     title: 'StoreyBook drawing import',
-    resources: [{ type: 'file', file_id: job.file, mount_path: '/drawing.' + ext }],
-    budget: { type: 'limit', max_list_cost: { amount: IMPORT_BUDGET_CENTS, currency: 'USD' } },
-    metadata: { app: 'storeybook', kind: 'import', w: String(job.w), h: String(job.h), floors: String(job.floors) },
+    resources: sheets.map((x, i) => ({ type: 'file', file_id: x.file, mount_path: `/sheet-${i + 1}.jpg` })),
+    budget: { type: 'limit', max_list_cost: { amount: String(IMPORT_BUDGET_CENTS * sheets.length), currency: 'USD' } },
+    metadata: { app: 'storeybook', kind: 'import', w: String(job.w), h: String(job.h), floors: String(job.floors), sizes: sheets.map(x => x.w + 'x' + x.h).join(',') },
     initial_events: [{ type: 'user.message', content: [{ type: 'text', text }] }],
   });
   if (!s.id) throw importError('The drawing reader did not start. Try again.', 502, 'agent_error');
   return { job: s.id, status: 'running', mode: 'agent' };
+}
+
+/* the agent's answer as levels: each plan's pixels become metres with its own scale, walls drawn twice are merged, and the
+   plain checks run. A plan with no scale of its own takes the scale of another plan on a sheet of the same size, and says so */
+function plansToLevels(raw, sizes) {
+  const plans = (Array.isArray(raw && raw.plans) ? raw.plans : raw && Array.isArray(raw.walls) ? [raw] : []).filter(p => p && Array.isArray(p.walls)).slice(0, 24);
+  const levels = [];
+  plans.forEach((pl, i) => {
+    const sheet = Math.max(1, Math.min(sizes.length, Number(pl.sheet) | 0 || 1)), job = sizes[sheet - 1];
+    const g = toGeometry(pixelsToThousandths(pl, job), job);
+    if (!g.geometry.walls.length) return;
+    const merged = mergeWalls(g.geometry);
+    const issues = checkGeometry(g, pl).concat((Array.isArray(pl.issues) ? pl.issues : []).map(x => String(x).slice(0, 300)));
+    if (merged) issues.push(`${merged} wall${merged > 1 ? 's were' : ' was'} traced twice and merged into one.`);
+    levels.push({
+      name: /^[BL]\d{1,2}$/i.test(String(pl.level || '')) ? String(pl.level).toUpperCase() : 'L' + (i + 1),
+      title: String(pl.title || '').slice(0, 80),
+      sheet,
+      count: Math.max(1, Math.min(60, Number(pl.count) | 0 || 1)),
+      geometry: g.geometry,
+      scale_source: g.geometry.scale.source,
+      confidence: g.confidence,
+      issues: issues.slice(0, 20),
+    });
+  });
+  /* a plan with no scale of its own: the scale of a plan that has one, on a sheet of the same size (a set is drawn at one scale) */
+  levels.forEach(l => {
+    if (l.scale_source !== 'assumed') return;
+    const im = l.geometry.image, from = levels.find(o => o.scale_source !== 'assumed' && o.geometry.image.w === im.w && o.geometry.image.h === im.h);
+    if (!from) return;
+    const f = from.geometry.image.m_per_px / im.m_per_px, P = p => [r2(p[0] * f), r2(p[1] * f)], G = l.geometry;
+    G.walls.forEach(w => { w.a = P(w.a); w.b = P(w.b); });
+    G.columns.forEach(c => { c.at = P(c.at); });
+    G.openings.forEach(o => { o.at = P(o.at); });
+    G.rooms.forEach(r => { r.at = P(r.at); });
+    G.grid.forEach(x => { x.at = r2(x.at * f); });
+    im.m_per_px = from.geometry.image.m_per_px;
+    G.scale = { source: 'borrowed', note: `No dimension was found on this plan, so it uses the scale of ${from.name}.`, value_m: null };
+    l.scale_source = 'borrowed';
+    l.confidence = 'medium';
+    l.issues = l.issues.filter(t => !/placeholder/i.test(t)).concat([G.scale.note]);
+  });
+  return levels;
+}
+
+/* walls traced twice: a wall lying along another (same line, overlapping lengths) is folded into it. Returns how many went */
+function mergeWalls(G) {
+  const W = G.walls, tolOf = (a, b) => Math.max(0.12, (a.thickness + b.thickness) / 2);
+  let gone = 0;
+  for (let again = true; again; ) {
+    again = false;
+    outer: for (let i = 0; i < W.length; i++) {
+      for (let j = i + 1; j < W.length; j++) {
+        const a = W[i], b = W[j], dx = a.b[0] - a.a[0], dy = a.b[1] - a.a[1], L = Math.hypot(dx, dy);
+        if (L < 0.05) continue;
+        const ux = dx / L, uy = dy / L, tol = tolOf(a, b);
+        const off = p => Math.abs(-(p[0] - a.a[0]) * uy + (p[1] - a.a[1]) * ux), al = p => (p[0] - a.a[0]) * ux + (p[1] - a.a[1]) * uy;
+        if (off(b.a) > tol || off(b.b) > tol) continue;
+        const t0 = Math.min(al(b.a), al(b.b)), t1 = Math.max(al(b.a), al(b.b));
+        /* they must share some length: walls that only touch end to end are two walls of one line, and stay */
+        if (Math.min(L, t1) - Math.max(0, t0) < 0.2) continue;
+        const lo = Math.min(0, t0), hi = Math.max(L, t1);
+        W[i] = Object.assign({}, a, { a: [r2(a.a[0] + ux * lo), r2(a.a[1] + uy * lo)], b: [r2(a.a[0] + ux * hi), r2(a.a[1] + uy * hi)], exterior: a.exterior || b.exterior, thickness: Math.max(a.thickness, b.thickness) });
+        W.splice(j, 1);
+        gone++;
+        again = true;
+        break outer;
+      }
+    }
+  }
+  return gone;
 }
 
 /* where the job is. A finished job's result is kept in KV for a day, so asking again gives the same answer and a failed
@@ -604,16 +719,39 @@ async function agentImportStatus(env, id, request) {
   if (s.status === 'idle' && !msg && !why) return { status: 'running', seconds: secs };
   let out;
   try {
-    if (why === 'budget_reached') throw importError('The drawing reader reached the cost cap for one import before finishing. Crop the drawing to one floor plan and try again.', 422, 'budget_reached');
     if (why === 'requires_action') throw importError('The drawing reader stopped to ask for permission. Try again.', 502, 'agent_error');
-    if (!msg) throw importError('The drawing reader stopped without an answer' + (err && err.error && err.error.message ? ': ' + err.error.message : '.') + ' Try again.', 502, 'agent_error');
-    const text = (msg.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-    const raw = parseJsonText(text, 'reading the drawing');
-    const job = { w: Number(meta.w) || 1000, h: Number(meta.h) || 1000 };
-    const g = toGeometry(pixelsToThousandths(raw, job), job);
-    if (!g.geometry.walls.length) throw importError('No walls were found on the drawing. Try a clearer picture of one floor plan.', 422, 'no_walls');
-    const issues = checkGeometry(g, raw).concat((Array.isArray(raw.issues) ? raw.issues : []).map(x => String(x).slice(0, 300)));
-    out = { status: 'done', geometry: g.geometry, scale_source: g.geometry.scale.source, confidence: g.confidence, issues: issues.slice(0, 20) };
+    /* the answers it sent, newest first: the checked one, else the draft it sent before checking */
+    const sent = [];
+    for (let i = evs.length - 1; i >= 0; i--) {
+      if (evs[i].type !== 'agent.message') continue;
+      const text = (evs[i].content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      if (!/"walls"/.test(text)) continue;
+      try { sent.push(parseJsonText(text, 'reading the drawing')); } catch (e) {}
+    }
+    const capped = why === 'budget_reached';
+    const raw = sent[0];
+    /* it ended its turn on the draft: told once to carry on with the checking pass, which is never skipped (owner's decision, 9 Dec 2026) */
+    if (raw && raw.stage === 'draft' && why === 'end_turn' && evs.filter(e => e.type === 'user.message').length < 2) {
+      await agentApi(env, `/v1/sessions/${id}/events`, { events: [{ type: 'user.message', content: [{ type: 'text', text: 'That was the draft. Now carry on with steps 6 to 9: check every plan against its drawing, fix the trace, and send the final answer with "stage":"checked".' }] }] });
+      return { status: 'running', seconds: secs, stage: 'checking' };
+    }
+    if (!raw) {
+      if (capped) throw importError('The drawing reader reached the cost cap for one import before it had a draft. Send fewer sheets, or crop the drawing to the floor plans, and try again.', 422, 'budget_reached');
+      if (!msg) throw importError('The drawing reader stopped without an answer' + (err && err.error && err.error.message ? ': ' + err.error.message : '.') + ' Try again.', 502, 'agent_error');
+      const text = (msg.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      parseJsonText(text, 'reading the drawing');
+      throw importError('The drawing reader answered without a plan. Try again.', 502, 'agent_error');
+    }
+    const sizes = String(meta.sizes || '').split(',').map(t => t.split('x').map(Number)).filter(t => t[0] > 0 && t[1] > 0).map(t => ({ w: t[0], h: t[1] }));
+    if (!sizes.length) sizes.push({ w: Number(meta.w) || 1000, h: Number(meta.h) || 1000 });
+    const levels = plansToLevels(raw, sizes);
+    if (!levels.length) throw importError('No walls were found on the drawing. Try a clearer picture of a floor plan.', 422, 'no_walls');
+    /* checked: the agent finished its checking pass. A draft (the cap was reached, or it stopped early) says so on every level */
+    const checked = raw.stage !== 'draft' && !capped;
+    const general = (Array.isArray(raw.issues) ? raw.issues : []).map(x => String(x).slice(0, 300)).slice(0, 10);
+    if (!checked) general.unshift(capped ? 'The cost cap for one import was reached before the trace was fully checked against the drawing. Check it closely.' : 'The reader stopped before the trace was fully checked against the drawing. Check it closely.');
+    const first = levels[0];
+    out = { status: 'done', checked, levels, notes: general, geometry: first.geometry, scale_source: first.scale_source, confidence: first.confidence, issues: general.concat(first.issues).slice(0, 20) };
   } catch (e) {
     await counter(env, request, 'give', 'import');
     out = { status: 'failed', message: e.message || 'The drawing could not be read.' };
