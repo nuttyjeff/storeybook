@@ -33,6 +33,8 @@ const MAX_BODY = 24 * 1024 * 1024;
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
 
 /* thinking is off: it counts against max_tokens and doubles the cost of a simple edit. Each model has its own way to say so */
+/* web searches one quick request may make (Anthropic bills each search on top of tokens) */
+const WEB_SEARCHES = 4;
 const THINKING_OFF = { 'claude-haiku-5-5': { type: 'disabled' }, 'claude-sonnet-5-5': { type: 'between_tools' } };
 
 const cors = origin => ({
@@ -104,7 +106,16 @@ function cleanBody(b) {
     thinking: THINKING_OFF[model],
   };
   if (typeof b.system === 'string' || Array.isArray(b.system)) out.system = b.system;
-  if (Array.isArray(b.tools)) out.tools = b.tools;
+  /* the app's own tools pass through. Of Anthropic's server tools only web search is allowed, as this function sets it: a few searches for a reference build (owner's decision, 11 Dec 2026) */
+  if (Array.isArray(b.tools)) {
+    const tools = [];
+    b.tools.slice(0, 8).forEach(t => {
+      if (!t || typeof t !== 'object') return;
+      if (typeof t.type === 'string' && /^web_search/.test(t.type)) { if (!tools.some(x => x.name === 'web_search')) tools.push({ type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES }); }
+      else if (!t.type && typeof t.name === 'string' && t.input_schema) tools.push(t);
+    });
+    if (tools.length) out.tools = tools;
+  }
   if (b.tool_choice && typeof b.tool_choice === 'object' && ['auto', 'none'].includes(b.tool_choice.type)) out.tool_choice = b.tool_choice;
   return out;
 }
