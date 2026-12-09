@@ -76,11 +76,15 @@ the AI as its tables.
 
 ## Drawing import (POST /api/ai/import)
 
-When someone attaches a floor plan drawing and asks StoreyBook to build it, the app sends a sharp copy of the picture
-(up to 3200 px) to `/api/ai/import`. By default a **drawing-reader agent** reads it: a Claude Managed Agent session on
-Claude Opus 5.5 at high effort, with a Python sandbox. It crops and zooms into the sheet, finds the floor plan among
-any elevations and sections, measures the wall lines and one written dimension in pixels with image tools, checks its
-own trace, and answers. The function then works out the scale from that dimension in code and checks the result. The
+When someone attaches floor plan drawings and asks StoreyBook to build them, the app sends a sharp copy of each sheet
+(up to 3200 px; every page of a PDF and every picture, eight sheets at most) to `/api/ai/import`. By default a
+**drawing-reader agent** reads them: a Claude Managed Agent session on Claude Opus 5.5 at high effort, with a Python
+sandbox. It finds every floor plan among any elevations and sections, reads each plan's level from its title, measures
+the wall lines and one written dimension in pixels with image tools, and sends a draft. Then it always runs a
+**checking pass**: it draws its trace over the drawing, compares the two region by region with zoomed crops (missed
+walls, invented walls, doors and windows with no symbol), checks that every room name sits in a closed space, and
+answers. Each plan is traced once as a whole; crops are for checking only, so no walls are doubled at tile joins, and
+the function merges any wall that was still traced twice. Doors and windows are reported only where their symbol is drawn. The function then works out the scale from that dimension in code and checks the result. The
 answer follows `docs/geometry-schema.md`.
 
 - **Nothing to set up by hand.** On the first import the function creates the agent ("StoreyBook design agent"; an existing "StoreyBook drawing reader" is renamed and updated in place) and
@@ -90,8 +94,10 @@ answer follows `docs/geometry-schema.md`.
   a message saying the drawing reader could not start; set `IMPORT_MODE` below to keep imports working.
 - **It runs in the background.** The app starts the job, asks every 4 seconds how it is going, and shows the review
   when it is done, usually within a few minutes. People can keep working meanwhile, and Stop ends the session.
-- **Cost:** each import is capped at **$3** at list price (`IMPORT_BUDGET_CENTS`), covering Opus 5.5 tokens and sandbox
-  time ($0.08 an hour). It counts once against the daily 5 imports; an import that fails is given back.
+- **Cost:** each import is capped at **$5 for each sheet** at list price (`IMPORT_BUDGET_CENTS`, so at most $40 for
+  eight sheets), covering Opus 5.5 tokens and sandbox time ($0.08 an hour). It counts once against the daily 5 imports;
+  an import that fails is given back. **At the cap a draft still comes out:** the app shows the trace the agent sent
+  before checking, marked "not fully checked". Only a job that reached the cap before its first draft fails.
 - **Watching it work:** every import is a session you can open in the Claude Console under Managed Agents > Sessions,
   with each crop, measurement and check it made. Sessions are kept until you delete them there.
 

@@ -1,7 +1,7 @@
 # Geometry schema (drawing import)
 
 The AI proxy's `POST /api/ai/import` (`functions/api/ai/[[path]].js`, a Cloudflare Pages Function) reads a floor plan drawing and returns its structure as the JSON below.
-StoreyBook's importer (`geoCommands` in `app.js`) builds one floor from it and stacks it to the number of floors asked for.
+StoreyBook's importer (`geoCommands` in `app.js`) builds a floor from each plan found: one plan is stacked to the number of floors asked for; a set with a plan for each level becomes one floor per plan.
 
 Two readers produce this JSON: the drawing-reader agent (a Claude Managed Agent session, the default) and the direct
 Opus reader (`IMPORT_MODE=messages`). Both must follow this schema; StoreyBook reads nothing else. The agent's job is
@@ -11,19 +11,38 @@ with `{ "job" }` answers `{ "status": "running" }` until it is done, then the re
 
 ## Response of POST /api/ai/import
 
+A request is either one picture as the body (`?w=&h=&floors=&notes=` in the address), or, for a set of sheets (the
+pages of a PDF, or several files; eight at most), a JSON body `{ "sheets": [{ "file", "w", "h", "name" }], "floors", "notes" }`
+where each `file` is the id `POST /api/ai/upload` gave for that sheet's picture.
+
 ```json
 {
-  "geometry": { ... see below ... },
+  "checked": true,
+  "levels": [
+    { "name": "L1", "title": "1ST STOREY PLAN", "sheet": 1, "count": 1,
+      "geometry": { ... see below ... }, "scale_source": "dimension", "confidence": "high",
+      "issues": ["2 wall ends do not meet another wall, for example at 12.4 m, 0 m from the top-left corner."] }
+  ],
+  "notes": [],
+  "geometry": { ... the first level's, for older clients ... },
   "scale_source": "dimension",
   "confidence": "high",
-  "issues": ["2 wall ends do not meet another wall, for example at 12.4 m, 0 m from the top-left corner."]
+  "issues": []
 }
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
+| `checked` | boolean | `true` when the reader finished its checking pass (the trace drawn over the drawing and compared with it, region by region). `false` when the job stopped first, for example at the cost cap: the answer is then the draft the reader sent before checking, and `notes` says so. |
+| `levels[]` | object[] | One entry for each floor plan found, lowest level first. `name` is `B2`, `B1`, `L1`, `L2`...; `title` is the plan's title as written; `sheet` is the number of the sheet it is on; `count` is how many floors in a row the plan stands for (a typical floor). Each has its own `geometry`, `scale_source`, `confidence` and `issues`. |
+| `notes` | string[] | Remarks about the set as a whole. |
+
+The fields below describe one level (and, at the top of the response, the first level).
+
+| Field | Type | Meaning |
+|---|---|---|
 | `geometry` | object | The traced structure, below. |
-| `scale_source` | `"dimension"`, `"scale_bar"`, `"overall"`, `"assumed"` or `"you"` | Where the scale came from. `assumed` means no dimension, scale bar or written overall size was found and the size is a placeholder. StoreyBook sets `you` after Fix scale. |
+| `scale_source` | `"dimension"`, `"scale_bar"`, `"overall"`, `"borrowed"`, `"assumed"` or `"you"` | Where the scale came from. `assumed` means no dimension, scale bar or written overall size was found and the size is a placeholder. `borrowed` means the plan had no dimension of its own and uses the scale of another plan in the set (on a sheet of the same size). StoreyBook sets `you` after Fix scale. |
 | `confidence` | `"high"`, `"medium"` or `"low"` | How clearly the drawing could be read. Always `low` when the scale is assumed. |
 | `issues` | string[] | Problems found by the geometry checks and by the reader's own check (the agent's, or the direct reader's second call). Empty when none. |
 
@@ -77,10 +96,18 @@ downwards, as in StoreyBook.
 - one wall per `walls[]` item, at its thickness;
 - one column per `columns[]` item, shared by every typical floor;
 - a door at each door opening, turned to lie along its nearest wall;
-- windows along the outside walls when the drawing shows any (the standard window spacing, not each traced position);
+- a window at each window opening, set into its nearest wall at its width (owner's decision, 9 Dec 2026: windows are read from the plan, never filled along the walls). A window that lands on a column or a door is dropped;
 - the structural grid, when there are at least two lines in each direction (lines only; columns come from `columns[]`);
 - floors added on top until the building has `floors` floors, each `ftf` metres floor to floor (3.2 by default, editable
   before building). New floors are typical floors, so they share the walls, columns, doors and windows. No furniture.
+
+A set of several plans (`levels[]` with more than one entry, or a `count` above 1): every floor is made its own layout
+(`unique`), each plan is built on its floor (`go_floor`), basements below `L1`, and a typical plan is repeated on each floor
+it stands for. Columns and the grid come from the lowest floor above ground. A higher plan is placed over the first by a
+grid line the two share (same label), else by their top-left corners.
+
+Before building, the review card shows a tab for each level, the room names read from the drawing (one with no closed
+space round it is marked), and tools to add a wall, a door or a window, or to delete one, with undo.
 
 Slabs come with every floor. Rooms: StoreyBook traces the new building's outline, cuts it into the spaces its walls enclose (slivers along
 wall faces left out), and adds a room for each, named from the `rooms[]` labels that fall inside it (two or three labels in one space
