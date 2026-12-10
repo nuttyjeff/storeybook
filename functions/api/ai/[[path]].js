@@ -143,7 +143,19 @@ function anthropic(env, body) {
   });
 }
 
-export async function onRequest({ request, env }) {
+/* anything that goes wrong inside is answered as an error the app can show. Left uncaught, Cloudflare's own error page has no
+   cross-origin headers, and the app could only say that the service could not be reached (seen live, 11 Dec 2026) */
+export async function onRequest(ctx) {
+  try {
+    return await serve(ctx);
+  } catch (e) {
+    const origin = ctx.request.headers.get('Origin') || '';
+    const ok = ALLOWED_ORIGINS.includes(origin) || ALLOW_PREVIEWS.test(origin);
+    return fail(ok ? origin : '', 502, 'service_error', 'The AI service hit a problem of its own: ' + String((e && e.message) || e).slice(0, 300));
+  }
+}
+
+async function serve({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   const allowed = ALLOWED_ORIGINS.includes(origin) || ALLOW_PREVIEWS.test(origin);
   const path = new URL(request.url).pathname.replace(/^\/api\/ai/, '').replace(/\/+$/, '');
