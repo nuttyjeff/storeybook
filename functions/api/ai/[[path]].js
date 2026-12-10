@@ -170,8 +170,10 @@ async function serve({ request, env }) {
   if (missing.length)
     return fail(origin, 503, 'not_configured', `The shared AI is not set up yet on this deployment: missing ${missing.join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} in the Pages project's settings for this environment (Production or Preview), then redeploy.`);
   /* the passcode: the app sends X-App-Pass. A script that tests the service may send it as Authorization: Bearer instead (11 Dec 2026) */
-  const given = request.headers.get('X-App-Pass') || (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') || '';
-  if (!given || !(await samePass(given, env.APP_PASS)))
+  const given = request.headers.get('X-App-Pass') || '', bearer = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+
+  /* either one right is enough: a test that drives the app itself sends both, the app's own field holding a placeholder */
+  if (!((given && (await samePass(given, env.APP_PASS))) || (bearer && (await samePass(bearer, env.APP_PASS)))))
     return fail(origin, 401, 'authentication_error', 'Wrong passcode.');
 
   if (path === '/check') {
