@@ -216,7 +216,7 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     let back=true;const cur=await ev(pg,()=>window.__osp.curTab().id);
     /* a session that closed the tab it started in took that tab's undo history with it (by design): there is nothing to walk back */const gone=cur!==tab0&&!(await ev(pg,t=>window.__osp.tabs().some(x=>x.id===t),tab0));
     if(gone){const why='the random session closed the tab it started in, and its undo history with it: nothing to undo back to';add(P+'undo',`${S} fuzz: ${INVN.undo}`,true,{seed,skipped:why});add(P+'redo',`${S} fuzz: ${INVN.redo}`,true,{seed,skipped:why});add(P+'clean',`${S} fuzz: undo / redo phase had no console errors`,true,{seed,skipped:why});return}
-    if(cur!==tab0){try{await press(pg,`#ptabs [data-tab="${tab0}"] .nm`)}catch(e){back=false}back=back&&await waitF(pg,t=>window.__osp.curTab().id===t,tab0,3000)}
+    if(cur!==tab0){/* a session that opened several plans leaves the first tab scrolled out of the strip: brought into view first, as a person would scroll to it (the click then failed now and then on the gate machine) */await ev(pg,t=>{const e=document.querySelector(`#ptabs [data-tab="${t}"]`);if(e)e.scrollIntoView({inline:'center',block:'nearest'})},tab0);await sleep(150);try{await press(pg,`#ptabs [data-tab="${tab0}"] .nm`)}catch(e){back=false}back=back&&await waitF(pg,t=>window.__osp.curTab().id===t,tab0,3000)}
     /* the end plan is the start tab's plan: if the session wandered into another tab, undo / redo history belongs to each tab */
     const endT=back?await canon(pg):end;
     /* how many steps undo will walk back; redo walks forward exactly that many (a session that ended with steps already undone keeps them on the redo stack, and redo-all would rightly go past the end) */
