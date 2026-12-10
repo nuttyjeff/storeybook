@@ -143,7 +143,19 @@ function anthropic(env, body) {
   });
 }
 
-export async function onRequest({ request, env }) {
+/* anything that goes wrong inside is answered as an error the app can show. Left uncaught, Cloudflare's own error page has no
+   cross-origin headers, and the app could only say that the service could not be reached (seen live, 11 Dec 2026) */
+export async function onRequest(ctx) {
+  try {
+    return await serve(ctx);
+  } catch (e) {
+    const origin = ctx.request.headers.get('Origin') || '';
+    const ok = ALLOWED_ORIGINS.includes(origin) || ALLOW_PREVIEWS.test(origin);
+    return fail(ok ? origin : '', 502, 'service_error', 'The AI service hit a problem of its own: ' + String((e && e.message) || e).slice(0, 300));
+  }
+}
+
+async function serve({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   const allowed = ALLOWED_ORIGINS.includes(origin) || ALLOW_PREVIEWS.test(origin);
   const path = new URL(request.url).pathname.replace(/^\/api\/ai/, '').replace(/\/+$/, '');
@@ -157,7 +169,8 @@ export async function onRequest({ request, env }) {
   const missing = ['ANTHROPIC_API_KEY', 'APP_PASS', 'LIMITS'].filter(k => !env[k]);
   if (missing.length)
     return fail(origin, 503, 'not_configured', `The shared AI is not set up yet on this deployment: missing ${missing.join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} in the Pages project's settings for this environment (Production or Preview), then redeploy.`);
-  const given = request.headers.get('X-App-Pass') || '';
+  /* the passcode: the app sends X-App-Pass. A script that tests the service may send it as Authorization: Bearer instead (11 Dec 2026) */
+  const given = request.headers.get('X-App-Pass') || (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') || '';
   if (!given || !(await samePass(given, env.APP_PASS)))
     return fail(origin, 401, 'authentication_error', 'Wrong passcode.');
 
