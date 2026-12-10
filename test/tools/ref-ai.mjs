@@ -17,7 +17,7 @@ await pg.evaluate(async([imgs,names])=>{const P=JSON.parse(localStorage.getItem(
 /* connect: Claude tab, a placeholder passcode (the real one rides in a header the network adds) */
 await pg.click('#ai-dot');await pg.waitForTimeout(800);await pg.click('#ai-tabs [data-prov=claude]');await pg.waitForTimeout(300);
 await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.fill('#ai-pass','proxy-injected');await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);
-{const c=await pg.$('#ai-panel [data-ai=test]');if(c)await c.click()}await pg.waitForTimeout(400);{const d=await pg.$('#ai-panel [data-ai=setdone]');if(d)await d.click()}
+{const c=await pg.$('#ai-panel [data-ai=test]');/* greyed out once connected */if(c&&await c.isEnabled())await c.click()}await pg.waitForTimeout(400);{const d=await pg.$('#ai-panel [data-ai=setdone]');if(d)await d.click()}
 for(let i=0;i<40;i++){const t=await pg.textContent('#ai-conn');if(/Connected/.test(t||''))break;await pg.waitForTimeout(500)}
 const conn=await pg.textContent('#ai-conn');
 if(pics.length){const inp=await pg.$('#ai-file,input[type=file]#ai-attach,#ai-panel input[type=file]');await inp.setInputFiles(pics);await pg.waitForTimeout(2500)}
@@ -25,11 +25,16 @@ const chips=await pg.$$eval('#ai-files .ai-chip',e=>e.map(x=>x.textContent));
 await pg.fill('#ai-in',ask);const t0=Date.now();await pg.click('#ai-send');
 let state='';for(;;){await pg.waitForTimeout(3000);const s=await pg.evaluate(()=>({busy:!document.querySelector('#ai-stop').hidden,st:(document.querySelector('#ai-state')||{}).textContent||'',bar:!document.querySelector('#ai-bar').hidden}));if(s.st!==state){state=s.st;console.log(`${Math.round((Date.now()-t0)/1000)}s  ${state}`)}if(!s.busy||Date.now()-t0>600000)break}
 await pg.waitForTimeout(1500);
-const msgs=await pg.$$eval('#ai-log .ai-msg',e=>e.map(x=>x.textContent));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));
+const msgs=await pg.$$eval('#ai-log > *',e=>e.map(x=>x.innerText));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));
 const plan=await pg.evaluate(()=>window.__osp?window.__osp.planJSON():null);if(plan)fs.writeFileSync(out+'/plan.json',plan);
 /* photographs of the result */
 await pg.evaluate(()=>{const c=document.querySelector('[data-ai=close]');if(c)c.click()});await pg.waitForTimeout(600);
 if(!(await pg.evaluate(()=>window.__osp&&window.__osp.bldView&&window.__osp.bldView()))){await pg.click('#vbld');await pg.waitForTimeout(3000)}
 if(hook)for(const [nm,az,el,zoom] of [['front-right',24,11,2.3],['front-left',-38,6,2.6],['top',10,58,2]]){await pg.evaluate(([az,el,zoom])=>{document.querySelectorAll('.drawer,.hint,.dock,#ai-dot,.credit,#ai-bar,.cmpbar').forEach(e=>e.style.visibility='hidden');const T=window.__osp.T3(),c=T.controls.target.clone(),d0=T.d0||(T.d0=T.camera.position.distanceTo(c)),d=d0/zoom,a=az*Math.PI/180,e=el*Math.PI/180;T.camera.position.set(c.x+d*Math.cos(e)*Math.sin(a),c.y+d*Math.sin(e),c.z+d*Math.cos(e)*Math.cos(a));T.camera.lookAt(c);T.controls.update();T.renderer.render(T.scene,T.camera)},[az,el,zoom]);await pg.waitForTimeout(500);await pg.screenshot({path:`${out}/${nm}.png`})}
-else await pg.screenshot({path:out+'/result.png'});
+else{/* a deployed build has no test hook: put the panels away, then zoom and orbit with the mouse as a person would */
+  await pg.evaluate(()=>{document.querySelectorAll('.drawer,.hint,.dock,#ai-dot,.credit,#ai-bar,#v3-bar,.blabs').forEach(e=>e.style.visibility='hidden');document.querySelectorAll('#v3 [class*=lab]').forEach(e=>e.style.visibility='hidden')});
+  const bx=await pg.evaluate(()=>{const r=document.querySelector('#v3c').getBoundingClientRect();return{x:r.left,y:r.top,width:r.width,height:r.height}}),cx=bx.x+bx.width/2,cy=bx.y+bx.height/2;
+  await pg.mouse.move(cx,cy);for(let i=0;i<7;i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
+  const orbit=async(dx,dy)=>{await pg.mouse.move(cx,cy+150);await pg.mouse.down();for(let i=1;i<=10;i++){await pg.mouse.move(cx+dx*i/10,cy+150+dy*i/10);await pg.waitForTimeout(30)}await pg.mouse.up();await pg.waitForTimeout(900)};
+  await orbit(260,60);await pg.screenshot({path:out+'/view-2.png',clip:bx});await orbit(-520,-40);await pg.screenshot({path:out+'/view-3.png',clip:bx})}
 console.log(JSON.stringify({conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();
