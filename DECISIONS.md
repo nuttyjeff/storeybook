@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **11 Dec 2026 · Opus for building, with caching on.** Cost per build: Sonnet about US$0.12, Opus about US$0.34 (2.8 times). Judged score over all runs: Sonnet 49 (six runs), Opus 56 (four runs); the lead of about 7 points has held. Neither reaches 80. Options: (a) offer Opus as a choice for reference builds on the live site, Sonnet the default; (b) Opus the default for reference builds; (c) stay on Sonnet. Recommendation: (a). Meanwhile: Opus stays on preview sites only.
 
 ## Answered
 

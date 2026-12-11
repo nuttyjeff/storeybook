@@ -5,7 +5,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 ## Now
 
 - [x] **Rule files legible for discipline owners** (11 Dec): one layout, one block per rule, `test/tools/rules-check.mjs` passes on all five; 275 in use, 18 not read.
-- [ ] **Prompt caching in the AI service, then re-measure Sonnet and Opus** (owner, 11 Dec). Done when: the suite shows cache reads on the second and later requests of a build, and cost per build for both models is reported.
+- [x] **Prompt caching in the AI service** (11 Dec): Sonnet about US$0.12 a build (was 0.16), Opus about 0.34 (was 0.39).
+- [ ] **Make the cache carry from one build to the next.** Every build still writes about 12,000 tokens to the cache and reads about 19,000 back, so nothing is reused between builds. Find what differs in the instructions from build to build and move it after the cached part. Done when: the second build within five minutes shows no cache write for the instructions.
 - [ ] **Area for cost: relabel and add true URA GFA** (owner, 11 Dec; no GST line). The current "External" measure becomes "Construction floor area (outside face of walls)". Add "GFA (URA, middle of wall)" per circular DC22-09 with URA's exclusions as read in `docs/rules/quantity-surveying.md`. Done when: both show per floor and in the cost check, with a smoke check on a known plan.
 - [ ] **Facade proof for ten Singapore buildings.** Done when: a sheet per building shows the real photo, the result before and the result after, each graded match, close or not close, and every "not close" has a named missing function added to this backlog.
 - [ ] **Re-run NTU Gaia** (OCBC Centre and the shophouse row were re-run and fixed on 11 Dec, PR #31)
