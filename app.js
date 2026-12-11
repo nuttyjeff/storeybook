@@ -6130,7 +6130,7 @@ const aiCHead=c=>aiDirect(c)?aiDirectHead(c):{'X-App-Pass':c.pass||'','content-t
 /* what the proxy has left today for this person, from the last check */AI.left=null;
 async function aiModels(){const c=aiCfg();
   if(aiIsC(c)){const need=aiCNeed(c);if(need)throw new Error(need);const D=aiDirect(c),r=await fetch(D?c.curl.replace(/\/+$/,'')+'/v1/models?limit=50':aiPurl(c)+'/check',D?{headers:aiCHead(c)}:{method:'POST',headers:aiCHead(c),body:'{}'});if(r.status===401)throw new Error(aiC401(c));if(!r.ok){let t='';try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(t&&!D&&r.status!==500?t:aiCSaid(c)+' '+r.status+(t?': '+t:''))}
-    if(!D){const j=await r.json();AI.left=j.left||null;const ms=(j.models||[]).filter(m=>PROXY_MODELS.includes(m));return ms.length?ms:PROXY_MODELS}
+    if(!D){const j=await r.json();AI.left=j.left||null;/* the service decides which models it offers (a preview site may offer one more than the live site); the app shows what it is given */const ms=(j.models||[]).filter(m=>/^claude-[a-z0-9-]+$/.test(m));return ms.length?ms:PROXY_MODELS}
     const j=await r.json();(j.data||[]).forEach(m=>{if(m&&m.id&&m.max_tokens>0)AI_CAP[m.id]=m.max_tokens});const ms=(j.data||[]).map(m=>m.id).filter(id=>/^claude/.test(id));return ms.length?ms:CLAUDE_MODELS}
   const r=await fetch(c.url.replace(/\/+$/,'')+'/api/tags');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.models||[]).map(m=>m.name)}
 /* the most a Claude model may write in one answer, as its model list gives it */const AI_CAP={};

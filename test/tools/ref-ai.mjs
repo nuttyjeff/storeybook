@@ -21,12 +21,13 @@ await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.
 for(let i=0;i<40;i++){const t=await pg.textContent('#ai-conn');if(/Connected/.test(t||''))break;await pg.waitForTimeout(500)}
 const conn=await pg.textContent('#ai-conn');
 /* REF_MODEL=<model id> builds with that model, where the site offers it */let model='';if(process.env.REF_MODEL){model=await pg.evaluate(m=>{const s=document.querySelector('#ai-model');if(!s||![...s.options].some(o=>o.value===m))return 'not offered: '+[...(s?s.options:[])].map(o=>o.value).join(',');s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));return s.value},process.env.REF_MODEL);await pg.waitForTimeout(300)}
+if(/^not offered/.test(model)){console.error('REF_MODEL '+process.env.REF_MODEL+' is '+model+'. Nothing was built.');await b.close();process.exit(3)}
 if(pics.length){const inp=await pg.$('#ai-file,input[type=file]#ai-attach,#ai-panel input[type=file]');await inp.setInputFiles(pics);await pg.waitForTimeout(2500)}
 const chips=await pg.$$eval('#ai-files .ai-chip',e=>e.map(x=>x.textContent));
 await pg.fill('#ai-in',ask);const t0=Date.now();await pg.click('#ai-send');
 let state='';for(;;){await pg.waitForTimeout(3000);const s=await pg.evaluate(()=>({busy:!document.querySelector('#ai-stop').hidden,st:(document.querySelector('#ai-state')||{}).textContent||'',bar:!document.querySelector('#ai-bar').hidden}));if(s.st!==state){state=s.st;console.log(`${Math.round((Date.now()-t0)/1000)}s  ${state}`)}if(!s.busy||Date.now()-t0>600000)break}
 await pg.waitForTimeout(1500);
-const msgs=await pg.$$eval('#ai-log > *',e=>e.map(x=>x.innerText));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));
+const msgs=await pg.$$eval('#ai-log > *',e=>e.map(x=>x.innerText));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));fs.writeFileSync(out+'/model.txt',await pg.evaluate(()=>(document.querySelector('#ai-model')||{}).value||''));
 const plan=await pg.evaluate(()=>window.__osp?window.__osp.planJSON():null);if(plan)fs.writeFileSync(out+'/plan.json',plan);
 /* photographs of the result */
 await pg.evaluate(()=>{const c=document.querySelector('[data-ai=close]');if(c)c.click()});await pg.waitForTimeout(600);

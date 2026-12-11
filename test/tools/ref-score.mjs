@@ -14,6 +14,7 @@ const COLS=['as designed','white','cream','sand','orange','terracotta','red','gr
 const near=(v,[lo,hi])=>!isFinite(v)?0:v>=lo&&v<=hi?1:v<lo?Math.max(0,(v-lo/2)/(lo/2)):Math.max(0,(2*hi-v)/hi);
 const add=(what,score,got,want)=>out.checks.push({what,score:Math.round(score*100)/100,got,want});
 
+try{out.model=fs.readFileSync(path.join(run,'model.txt'),'utf8').trim()}catch(e){}
 const planFile=path.join(run,'plan.json');
 if(fs.existsSync(planFile)){
   const p=JSON.parse(fs.readFileSync(planFile,'utf8')),b=p.bld||{},levels=(b.levels||[]).filter(l=>l.kind!=='B');
