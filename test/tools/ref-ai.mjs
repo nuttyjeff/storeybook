@@ -7,7 +7,7 @@ import fs from 'fs';import path from 'path';import {createRequire} from 'module'
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
 const [,,site,out,ask,...pics]=process.argv;if(!site||!out||!ask){console.error('usage: ref-ai.mjs <site> <out dir> "<request>" [pictures]');process.exit(2)}
 fs.mkdirSync(out,{recursive:true});const proxy=process.env.HTTPS_PROXY||process.env.https_proxy;
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader'],proxy:proxy?{server:proxy}:undefined});
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader',/* the app looks up photos only when it is not under an automated test */'--disable-blink-features=AutomationControlled'],proxy:proxy?{server:proxy}:undefined});
 const pg=await(await b.newContext({viewport:{width:1400,height:800}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept().catch(()=>{}));
 await pg.goto(site.replace(/\/+$/,'')+'/#osp-debug',{waitUntil:'load',timeout:90000});
 const hook=await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000}).then(()=>true).catch(()=>false);
