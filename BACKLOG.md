@@ -5,13 +5,18 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 ## Now
 
 - [ ] **Facade proof for ten Singapore buildings.** Done when: a sheet per building shows the real photo, the result before and the result after, each graded match, close or not close, and every "not close" has a named missing function added to this backlog.
-- [ ] **Re-run the two that regressed (OCBC Centre, shophouse row) and NTU Gaia** on the build with rooms-on-a-run-of-floors and the floating-floor check. Done when: OCBC is one unbroken tower with side cores, the shophouse row has its tiled roof, Gaia is timber.
+- [ ] **Re-run NTU Gaia** (OCBC Centre and the shophouse row were re-run and fixed on 11 Dec, PR #31)
+- [ ] ~~Re-run the two that regressed (OCBC Centre, shophouse row) and NTU Gaia~~ on the build with rooms-on-a-run-of-floors and the floating-floor check. Done when: OCBC is one unbroken tower with side cores, the shophouse row has its tiled roof, Gaia is timber.
 - [ ] **Automated checks for rooms on a run of floors and the floating-floor report.** Done when: a smoke check covers both.
 - [ ] **Automated checks for balconies, piers, shutter colours and floor colour.** Done when: the facade check in `test/release/checks/smoke.mjs` covers each and the gate is green.
 - [ ] **Photo lookup waits for a connection.** Today it looks up photos before finding the passcode is missing. Done when: no request goes to Wikipedia unless the AI is connected.
 - [ ] **Floor labels on tall towers (phone).** The labels form their own column beside a 50-storey tower. Done when: labels thin out (every fifth floor, plus top and current) above 20 floors.
 - [ ] **Tinted textured facades look muddy.** A colour on timber or brick multiplies into a dark tone. Done when: the chosen colour reads as that colour on every facade.
 - [ ] **Pale hairlines at floor joints in distant views.** Done when: a 30-storey coloured facade shows no light lines between floors from any distance.
+
+- [ ] **Intermittent: redo after fuzz leaves one extra object (SketchUp keys).** `mx-rb-fz-desktop-redo@su`, seed 20261109, differs in bld and objs with one object added; failed once on a98242e in the gate, passed on the re-run and locally. Done when: the cause is found (a real undo/redo race, or the test), fixed, and the check passes 20 runs in a row.
+- [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
+- [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
 
 ## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
 
