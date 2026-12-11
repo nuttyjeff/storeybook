@@ -1,0 +1,79 @@
+/* ================= history ================= */
+let past=[],future=[];
+let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
+function snapState(){try{rsPending()}catch(e){console.error(e)}
+  const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
+  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,roof:!!roofMode});
+}
+/* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
+let pastBytes=0;const UNDO_BUDGET=96*1024*1024;
+function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length;rsArm()}
+function checkpoint(){pushPast(snapState());future=[];markDirty()}
+function restoreState(str){
+  RS=null;/* a restored step is already settled: rooms are not re-split or merged on the way back */const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
+  const wasFloor=S.bld?S.bld.active:null,wasRoof=roofMode,toRoof='roof' in o?!!o.roof:roofMode;
+  S.objs=o.objs;S.locked=o.locked;S.name=o.name;if(o.north!=null&&o.north!==num(S.north,0)){S.north=o.north;try{drawNorth();if(SUN.on)applySun()}catch(e){}}
+  S.style=o.style||undefined;S.section=o.section||undefined;S.fire=o.fire||undefined;S.notes=o.notes||'';S.pins=o.pins||[];if(o.bld)S.bld=o.bld;S.cost=o.cost||undefined;S.brief=o.brief||undefined;S.prog=o.prog||undefined;try{progUI()}catch(e){}pinSel=null;
+  /* the building's place on the campus site is part of the plan, so Undo takes it back too (steps saved before 5.0.0 test 23 have no site key and leave it alone) */
+  if('axes' in o){if(o.axes)S.axes=o.axes;else delete S.axes;try{axesUI()}catch(e){}}
+  if('guides' in o){if(Array.isArray(o.guides)&&o.guides.length)S.guides=o.guides;else delete S.guides}
+  if('comps' in o){if(o.comps&&Object.keys(o.comps).length)S.comps=o.comps;else delete S.comps}
+  if('scenes' in o){if(Array.isArray(o.scenes)&&o.scenes.length)S.scenes=o.scenes;else delete S.scenes;try{suScenesBar()}catch(e){}}
+  if('site' in o){S.site=o.site||undefined;try{campusUI();if(bldView&&BV.campus)buildBld3D()}catch(e){}}
+  if(toRoof!==wasRoof){roofMode=toRoof;try{roofRefObjs=toRoof?bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room'):[]}catch(e){roofRefObjs=[]}if(toRoof&&is3D)bldView=true;sel.clear();clashDirty=true}
+  {const nowFloor=S.bld?S.bld.active:null;if(toRoof!==wasRoof||(!toRoof&&nowFloor!==wasFloor)){sel.clear();clashDirty=true;try{const nm=levelNames(S.bld);toast(toRoof?'Back on the roof, where that change was made':`Back on ${nm[nowFloor]||'that floor'}, where that change was made`)}catch(e){}}}
+  if(o.u){S.underlay=Object.assign({},o.u,{src:underCache[o.u.uid]||null})}else S.underlay=null;
+  [...sel].forEach(id=>{if(!byId(id))sel.delete(id)});secSel=false;
+  $('#pname').value=S.name;markDirty();syncUnder();if(o.bld){try{renderFloorUI();if(!$('#p-bld').hidden)renderBldPanel();if(is3D&&T3)build3D()}catch(e){}}if(is3D)sectionApply();render();if(!$('#p-fire').hidden)renderFire();if(!$('#p-notes').hidden)renderNotes();
+  /* a redone step asks to be shown where it was made: go there without recording a step */
+  if(o.show&&S.bld){try{if(o.show.roof){if(!roofMode)enterRoof()}else{if(roofMode){exitRoof();render();renderFloorUI()}if(o.show.floor&&o.show.floor!==S.bld.active&&S.bld.levels.some(l=>l.id===o.show.floor))switchFloor(o.show.floor)}}catch(e){}}
+  return{floor:S.bld?S.bld.active:null,roof:!!roofMode};
+}
+function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
+function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
+
+function markDirty(){if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
+let asT=null;
+/* each save is tied to the tab it came from, so switching tabs mid-way can never write one plan over another */
+/* autosave: every change is written to this browser's local storage (not the cache) about half a second later, one entry per tab.
+   Returns 'full', 'lite' (saved without the drawing, which did not fit) or false (nothing saved) */
+/* SYNC_BASE: what each tab's entry held when this window last wrote or read it, the starting point for merging another window's change */
+var SYNC_BASE={};
+/* each stored copy carries its own revision and the revision it was made from, and each window remembers the last copies it has seen,
+   so a change from another window is always merged against the version both started from (Chrome hands storage between windows
+   with a delay, so two windows can each save before seeing the other's save) */
+var SYNC_REV={},SYNC_HIST={};
+function syncSeen(k,rev,txt){const h=SYNC_HIST[k]||(SYNC_HIST[k]=new Map());h.set(rev,txt);while(h.size>24)h.delete(h.keys().next().value)}
+function saveTabData(t,plan){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
+  if(t&&typeof syncApply==='function'&&!store.off){const k='osk-tab-'+t.id,now=store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k]){try{syncApply(t,now)}catch(e){console.error('sync',e)}if(t===curTab&&!AI.pending)plan=S;else if(t!==curTab)plan=t.S}}
+  try{syncFloorOut(plan)}catch(e){console.error(e)}PLANS.put(plan);const key=t?'osk-tab-'+t.id:'osk-plan';const sy=t?{_sync:{rev:uid(),par:SYNC_REV[key]||null}}:{};const done=txt=>{if(t){SYNC_BASE[key]=txt;SYNC_REV[key]=sy._sync.rev;syncSeen(key,sy._sync.rev,txt)}};
+  const txt=JSON.stringify(Object.assign({},plan,sy));if(store.set(key,txt)){done(txt);return'full'}
+  if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},plan,{underlay:Object.assign({},plan.underlay,{src:null})},sy));if(store.set(key,lite)){done(lite);return'lite'}}return false}
+const AS={state:'idle',at:0,fileAt:0,fileNote:''};
+function autosave(){clearTimeout(asT);const t=curTab,plan=S;AS.state='pending';setStatus();asT=setTimeout(function go(){/* while this window is in the middle of something, a change from another window cannot be merged in yet, so the save waits for it */if(typeof syncBusy==='function'&&t===curTab&&syncBusy(t)){const now=store.get('osk-tab-'+t.id);if(now&&SYNC_BASE['osk-tab-'+t.id]!=null&&now!==SYNC_BASE['osk-tab-'+t.id]){asT=setTimeout(go,400);return}}/* an AI preview that has not been accepted is not autosaved: the plan as it was before is */const r=saveTabData(t,t===curTab&&AI.pending?AI.pending.pre.S:plan);if(t===curTab){AS.state=r||'fail';AS.at=Date.now();
+    /* say it once when the browser stops taking autosaves (My plans in IndexedDB still keeps a copy) */
+    if(AS.state==='fail'&&!AS.warned){AS.warned=true;toast('Browser storage is full: this plan is no longer autosaved here. My plans still keeps a copy; Save to a file to be safe.')}else if(AS.state!=='fail')AS.warned=false}setStatus()},600)}
+const ago=t=>{const d=Math.round((Date.now()-t)/1000);return d<5?'just now':d<60?d+' s ago':d<3600?Math.round(d/60)+' min ago':new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+function storageUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-'))n+=(localStorage.getItem(k)||'').length+k.length}}catch(e){}return n*2}
+function setStatus(){if(typeof tabs!=='undefined'&&tabs&&tabs.length)renderTabs();
+  const el=$('#status');const st=AS.state;
+  el.className='status '+(st==='pending'?'pending':st==='fail'?'bad':st==='lite'?'dirty':'saved');
+  const a=st==='pending'?'Saving in this browser…':st==='fail'?'Not autosaved: browser storage is full or blocked. Save to a file':st==='lite'?'Autosaved without the drawing (too big) '+ago(AS.at):st==='full'?'Autosaved in this browser '+ago(AS.at):'Autosave on (this browser)';
+  const f=fileHandle?(dirty?' · Not yet saved to '+fileHandle.name:' · Saved to '+fileHandle.name):AS.fileNote?' · '+AS.fileNote:' · not saved to a file';
+  el.querySelector('span').textContent=a+f;el.title='Click for how saving works';
+}
+setInterval(()=>{if(AS.state==='full'||AS.state==='lite')setStatus()},15000);
+/* how saving works, from the status line */
+function renderSavePop(){const kb=Math.round(storageUse()/1024),pct=Math.min(100,Math.round(kb/5120*100));const st=AS.state;
+  $('#pop-save').innerHTML=`<h3 style="margin:0 0 6px">How saving works</h3>
+  <p style="margin:0 0 6px"><b>Autosave</b> writes every change to this browser's local storage about half a second later, one copy per tab. Close the browser and the tabs come back as you left them.</p>
+  <p style="margin:0 0 6px"><b>Several windows</b> of StoreyBook in this browser show the same tabs and stay in step: a change in one appears in the others within about a second, and changes made in two windows at once are both kept. Undo takes back the latest change, whichever window made it.</p>
+  <p class="muted" style="margin:0 0 6px">It stays on this computer, in this browser only. Clearing browsing data, a private window or a work-laptop clean-up removes it, and it is not encrypted.</p>
+  <p style="margin:0 0 6px"><b>My plans</b> (in the menu) lists every plan this browser has kept, including ones whose tab you closed. Open, duplicate, rename or delete them there.</p>
+  <p style="margin:0 0 6px"><b>Save</b> writes a .json file. That is your real record: keep it on approved storage, share it, open it on another computer.</p>
+  <div class="meter"><i style="width:${pct}%"></i></div><p class="muted" style="margin:4px 0 8px">Browser storage used: ${kb.toLocaleString()} KB of about 5,000 KB${st==='lite'?'. <b>The drawing did not fit</b>: the plan is autosaved, but load the drawing again next time, or save to a file':''}${st==='fail'?'. <b>Autosave is failing</b>: save to a file now':''}</p>
+  <div class="row"><button class="btn sm primary" type="button" data-sv="save">Save to a file</button><button class="btn sm ghost" type="button" data-sv="wipe">Clear data in this browser…</button></div>`}
+function wipeLocal(){if(!confirm('Remove everything StoreyBook keeps in this browser?\n\n· autosaved plans for every tab\n· your settings\n· your library changes\n\nPlan files you saved are not touched. Save any open plan you want to keep first.'))return;
+  store.off=true;clearTimeout(asT);try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-')&&!k.startsWith('osk-from-osp'))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
+  PLANS.clear().catch(e=>console.warn('plan store',e)).finally(()=>{toast('Cleared. Reloading…');setTimeout(()=>location.reload(),600)})}
+

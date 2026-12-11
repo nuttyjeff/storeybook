@@ -1,0 +1,108 @@
+/* ================= versions and migrations =================
+   APP_VERSION  what users see.
+   PLAN_V       plan file (.json) format. Bump it when the meaning of saved data changes, and add a step to PLAN_STEPS.
+   LIB_V        built-in library revision. Bump it when built-in items change, and add a step to LIB_STEPS.
+   Rules that keep old files opening:
+   - steps run in order from the file's version up to the current one; never edit or remove an old step
+   - each step must be safe to run twice
+   - only change values that still equal the old default, so users' own edits survive
+   - anything this version does not understand (new object types, new fields) is kept and written back on save */
+const APP_VERSION='5.0.0',PLAN_V=6,LIB_V=11;
+/* numbered test builds handed over before a release: shown in the tab title and the More menu. Empty for a release. */
+const APP_TEST='',APP_FORK='';
+const KNOWN_T=['room','wall','item','text','dim','trunk'];
+/* v1 rack clearances were service aisles; v2 stores door leaf widths */
+const OLD_RACK={RK6010:[1200,1000],RK6012:[1200,1000],RK8010:[1200,1000],IRC3012:[1200,1000],UPS6085:[1000,600],WMC6045:[900,0]};
+let DEF_LIB=null;const defLib=()=>DEF_LIB||(DEF_LIB=libFromCSV(DEFAULT_LIB_CSV));
+function rackSwingFix(o){const old=OLD_RACK[o.code];if(!old||o.shape!=='rack')return false;if(num(o.cf)!==old[0]||num(o.cb)!==old[1])return false;const d=defLib().find(l=>l.code===o.code);if(!d)return false;o.cf=d.cf;o.cb=d.cb;return true}
+const PLAN_STEPS={
+  /* v5 -> v6: a plan becomes a building with one floor (L1) */
+  5:(p,notes)=>{if(!p.bld)ensureBld(p)},
+  /* v4 -> v5: curved wall segments (bulge), plan, room and wall colours. All optional, so nothing to rewrite */
+  4:(p,notes)=>{},
+  /* v3 -> v4: height-adjustable desks show at seated height (740) instead of full rise (1250) */
+  3:(p,notes)=>{let n=0;p.objs.forEach(o=>{if(o&&o.t==='item'&&o.code==='HA1470'&&num(o.h)===1250){o.h=740;n++}});if(n)notes.push(`${n} height-adjustable ${n===1?'desk now shows':'desks now show'} at seated height`)},
+  /* v2 -> v3: chairs carry an arms flag, doors a flip flag. Both default safely, so nothing to rewrite; the bump lets 2.2 warn that the file is newer */
+  2:(p,notes)=>{},
+  1:(p,notes)=>{let n=0;p.objs.forEach(o=>{if(o&&o.t==='item'&&rackSwingFix(o))n++});if(n)notes.push(`${n} rack door ${n===1?'swing was':'swings were'} updated to the door width`)}
+};
+const LIB_STEPS={
+  10:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Solar PV'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: solar PV module (Mechanical)')},
+  9:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Site'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} site items (gates, barriers, trees, parking)`)},
+  8:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.shape==='fcuw'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} wall-mounted FCUs`)},
+  7:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Core'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} stairs, lifts and shafts`)},
+  6:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Ceiling'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} ceiling items (lights, services, sensors, cameras, acoustic panels)`)},
+  5:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Column'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} columns`)},
+  4:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Window'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} windows and glazing panels`)},
+  3:(lib,notes)=>{const l=lib.find(x=>x.code==='HA1470');if(l&&num(l.h)===1250){l.h=740;notes.push('Height-adjustable desk shows at seated height (740 mm)')}},
+  2:(lib,notes)=>{const def=defLib();const want=['WS1570','WSS1570','CH-PAN'];const add=def.filter(d=>want.includes(d.code)&&!lib.some(l=>l.code===d.code));
+    const after={'WS1570':'WS1470','WSS1570':'WSS1470','CH-PAN':'CH-VIS'};
+    add.forEach(d=>{const i=lib.findIndex(l=>l.code===after[d.code]);if(i>=0)lib.splice(i+1,0,clone(d));else lib.push(clone(d))});
+    if(add.length)notes.push(`Library updated: ${add.map(d=>d.name).join(', ')}`);resolveSets(lib)},
+  1:(lib,notes)=>{const def=defLib();let n=0;
+    lib.forEach(l=>{if(rackSwingFix(l))n++});
+    const add=def.filter(d=>(d.shape==='set'||d.code==='RK6008')&&!lib.some(l=>l.code===d.code));
+    add.forEach(d=>{const after=d.code==='RK6008'?lib.findIndex(l=>l.code==='RK6010'):lib.reduce((p,l,i)=>l.cat===d.cat?i:p,lib.findIndex(l=>l.code===(d.cat==='Meeting set'?'HT1860':'EX2018')));if(after>=0)lib.splice(after+(d.code==='RK6008'?0:1),0,clone(d));else lib.push(clone(d))});
+    if(n||add.length)notes.push('Library updated: '+[add.length?`${add.length} new items and sets`:'',n?`${n} rack swings`:''].filter(Boolean).join(', '));resolveSets(lib)}
+};
+/* nothing in a plan is further than 10 km from the origin or larger than that: beyond it the drawing maths breaks down */
+const LIM=1e7;const inLim=v=>typeof v!=='boolean'&&v!==null&&v!==''&&isFinite(v)&&Math.abs(v)<=LIM;
+const isPair=p=>Array.isArray(p)&&p.length>=2&&inLim(p[0])&&inLim(p[1]);
+/* clean one saved object; returns the object, 'unknown' for a type this version cannot show, or null if it is broken */
+function normObj(o,seen){
+  if(!o||typeof o!=='object')return null;
+  if(typeof o.t!=='string'||!o.t)return null;
+  if(!KNOWN_T.includes(o.t))return 'unknown';
+  const n=Object.assign({},o);
+  if(typeof n.id!=='string'||!n.id||seen.has(n.id))n.id=uid();seen.add(n.id);
+  if(n.gid!=null&&typeof n.gid!=='string')n.gid=String(n.gid);if(n.gid===undefined)n.gid=null;
+  const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
+  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name)}
+  else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
+  else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
+    n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
+    ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM)n[k]=k==='h'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
+    n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
+    if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
+    if(n.cat==='Ceiling'){n.drop=Math.max(0,num(n.drop,0));n.cov=Math.max(0,num(n.cov,0));if(/^cctv/.test(n.shape)){n.tilt=Math.max(0,Math.min(90,num(n.tilt,20)));n.fov=Math.max(50,Math.min(180,num(n.fov,90)));n.range=Math.max(500,num(n.range,15000))}}}
+  else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;if(n.r!=null){n.r=((Math.round(num(n.r,0))%360)+360)%360;if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
+  else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
+  else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));n.drop=Math.max(0,num(n.drop,30))}
+  return n;
+}
+/* any saved plan, any version -> current in-memory plan */
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved'];
+/* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
+function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
+function migratePlan(raw,asIs){
+  if(!raw||typeof raw!=='object'||!Array.isArray(raw.objs))throw new Error('Not a plan file.');
+  const p=clone(raw);const notes=[];const fileV=Math.max(1,Math.floor(num(p.v,1)));let v=fileV;
+  while(v<PLAN_V){if(PLAN_STEPS[v])PLAN_STEPS[v](p,notes);v++}
+  const seen=new Set(),objs=[],extra=Array.isArray(p.extraObjs)?p.extraObjs.slice():[];let bad=0;
+  p.objs.forEach(o=>{const n=normObj(o,seen);if(n==='unknown')extra.push(o);else if(n)objs.push(n);else bad++});
+  let u=p.underlay;
+  if(u&&typeof u==='object'){u=Object.assign({},u);['x','y','w','h','mpp'].forEach(k=>u[k]=num(u[k],k==='mpp'?10:0));if(!(u.mpp>0))u.mpp=10;if(u.src&&typeof u.src!=='string')u.src=null}else u=null;
+  if(fileV>PLAN_V)notes.unshift(`This file was saved by a newer version of the planner (plan format ${fileV}). Get the latest planner to see everything in it`);
+  if(extra.length)notes.push(`${extra.length} ${extra.length===1?'object':'objects'} from a newer version kept but not shown`);
+  if(bad)notes.push(`${bad} damaged ${bad===1?'object was':'objects were'} skipped`);
+  const out=Object.assign({},p,{v:Math.max(fileV,PLAN_V),name:String(p.name||'Untitled plan').slice(0,NAME_MAX),objs,underlay:u,locked:!!p.locked});
+  /* parts that must be lists or text: anything else is dropped, with a note */
+  {const dropped=[];if(out.guides!=null){if(!Array.isArray(out.guides)){delete out.guides;dropped.push('guides')}else out.guides=out.guides.filter(g=>g&&Array.isArray(g.a)&&Array.isArray(g.b)&&[g.a[0],g.a[1],g.b[0],g.b[1]].every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1e7)).map(g=>({a:[g.a[0],g.a[1]],b:[g.b[0],g.b[1]]}))}if(out.comps!=null){if(typeof out.comps!=='object'||Array.isArray(out.comps)){delete out.comps;dropped.push('comps')}else{const c2={};Object.keys(out.comps).slice(0,2000).forEach(k=>{const c=out.comps[k];if(c&&typeof c==='object'&&Array.isArray(c.objs))c2[k]={name:String(c.name||'Component').slice(0,60),objs:c.objs.filter(x=>x&&typeof x==='object'&&typeof x.t==='string').slice(0,5000)}});if(Object.keys(c2).length)out.comps=c2;else delete out.comps}}if(out.scenes!=null){if(!Array.isArray(out.scenes)){delete out.scenes;dropped.push('scenes')}else out.scenes=out.scenes.filter(c=>c&&typeof c==='object'&&c.v&&[c.v.x,c.v.y,c.v.k].every(v=>typeof v==='number'&&isFinite(v))).slice(0,100).map(c=>{const n={name:String(c.name||'Scene').slice(0,60),v:{x:c.v.x,y:c.v.y,k:c.v.k},d3:!!c.d3};if(c.cam&&Array.isArray(c.cam.p)&&Array.isArray(c.cam.t)&&c.cam.p.concat(c.cam.t).every(v=>typeof v==='number'&&isFinite(v)))n.cam={p:c.cam.p.slice(0,3),t:c.cam.t.slice(0,3),fov:+c.cam.fov||50};if(c.par)n.par=true;if(c.xray)n.xray=true;if(Array.isArray(c.hidden))n.hidden=c.hidden.filter(x=>typeof x==='string').slice(0,20000);return n})}['pins','snaps','revs'].forEach(k=>{if(out[k]!=null&&!Array.isArray(out[k])){delete out[k];dropped.push(k)}else if(Array.isArray(out[k]))out[k]=out[k].filter(x=>x&&typeof x==='object')});if(out.notes!=null&&typeof out.notes!=='string'){delete out.notes;dropped.push('notes')}
+    /* plan-level parts of the wrong shape break later code (a null campus link stopped every rename and with it the autosave): cleaned or left out here */
+    if(out.site!=null){if(typeof out.site!=='object'||Array.isArray(out.site)){delete out.site;dropped.push('site')}else out.site={x:num(out.site.x,0),y:num(out.site.y,0),r:num(out.site.r,0),links:(Array.isArray(out.site.links)?out.site.links:[]).filter(k=>k&&typeof k==='object'&&typeof k.to==='string'),paths:(Array.isArray(out.site.paths)?out.site.paths:[]).filter(k=>k&&typeof k==='object'&&Array.isArray(k.pts)&&k.pts.length>=2&&k.pts.every(q=>Array.isArray(q)&&isFinite(+q[0])&&isFinite(+q[1]))).slice(0,200)}}
+    ['brief','prog','cost','fire','style','section'].forEach(k=>{if(out[k]!=null&&(typeof out[k]!=='object'||Array.isArray(out[k]))){delete out[k];dropped.push(k)}});
+    if(out.brief&&!Array.isArray(out.brief.rooms)){delete out.brief;dropped.push('brief')}
+    if(Array.isArray(out.pins))out.pins.forEach(p=>{if(!p||typeof p!=='object')return;p.x=num(p.x,0);p.y=num(p.y,0);if(p.replies!=null&&!Array.isArray(p.replies))delete p.replies});
+    const known=new Set(PLAN_KEYS);Object.keys(out).forEach(k=>{if(!known.has(k)&&out[k]&&typeof out[k]==='object'&&tooDeep(out[k],12)){delete out[k];dropped.push(k)}});
+    if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
+  if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
+  /* building contents: clean every floor, then rebuild the active floor from them */
+  ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return(Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')};
+    b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:String(l.id||uid()),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
+    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
+    /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
+    if(!asIs)rsOnLoad(out,notes);syncFloorIn(out)}
+  out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
+  return{plan:out,notes,fileV};
+}
+

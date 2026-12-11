@@ -1,0 +1,89 @@
+/* ================= egress / fire check (advisory) =================
+   Geodesic travel distance to the nearest marked exit, corridor clear width, and single-route (dead-end) areas.
+   Numbers are editable defaults, NOT a compliance sign-off. */
+const FIRE_DEF={travel:30000,deadend:15000,corridor:1200};
+function fireCfg(){const f=S.fire||{};return{travel:num(f.travel,FIRE_DEF.travel),deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
+let EG={on:false,res:null,img:null,geo:null};
+function curLv(){return S.bld?bldLevel(S).id:null}
+function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!p.lv||!S.bld||p.lv===cl)}
+function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(240,fs(11));let s='';
+  ps.forEach((p,idx)=>{const cls='pin-m'+(p.done?' done':'')+(pinSel===p.id?' sel':'');
+    s+=`<g class="${cls}" data-pin="${p.id}" transform="translate(${p.x},${p.y})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${p.done?'✓':pinNo(p)}</text></g>`});
+  return s}
+function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
+function egressCompute(){
+  const cfg=fireCfg();
+  const rooms=S.objs.filter(o=>o.t==='room'&&visible(o));
+  const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
+  const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));
+  const exits=egressExits();
+  if(!rooms.length&&!walls.length)return{err:'Draw rooms or walls first, then mark an exit.'};
+  const plate=floorPlate();
+  if(!plate.length)return{err:'Could not trace the floor outline — make sure rooms or walls enclose the space.'};
+  if(!exits.length)return{err:'Mark at least one exit: select a door or an exit stair, then tick “Final exit (egress)”.'};
+  const pts=[];plate.forEach(poly=>poly.forEach(p=>pts.push(p)));const B=bboxPts(pts);
+  const pad=1500;let c=180;const gw=B.x1-B.x0+2*pad,gh=B.y1-B.y0+2*pad,maxCells=300000;
+  if(gw*gh/(c*c)>maxCells)c=Math.ceil(Math.sqrt(gw*gh/maxCells));
+  const gx0=B.x0-pad,gy0=B.y0-pad,GW=Math.ceil(gw/c)+1,GH=Math.ceil(gh/c)+1,N=GW*GH;
+  const CX=i=>gx0+(i+0.5)*c,CY=j=>gy0+(j+0.5)*c;
+  const inside=new Uint8Array(N),blocked=new Uint8Array(N),nearDoor=new Uint8Array(N);
+  const fill=(poly,arr)=>{for(let j=0;j<GH;j++){const y=CY(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);for(let t=0;t+1<xs.length;t+=2){const i0=Math.max(0,Math.ceil((xs[t]-gx0)/c-0.5)),i1=Math.min(GW-1,Math.floor((xs[t+1]-gx0)/c-0.5));for(let i=i0;i<=i1;i++)arr[j*GW+i]=1}}};
+  const line=(a,b,r)=>{r=Math.max(r,c*0.6);const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-gx0)/c)),i1=Math.min(GW-1,Math.ceil((Math.max(a[0],b[0])+r-gx0)/c)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-gy0)/c)),j1=Math.min(GH-1,Math.ceil((Math.max(a[1],b[1])+r-gy0)/c));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(segDist(CX(i),CY(j),a,b)<=r)blocked[j*GW+i]=1};
+  plate.forEach(poly=>fill(poly,inside));
+  rooms.forEach(r=>{if(!r.nowall)r.pts.forEach((p,i)=>line(p,r.pts[(i+1)%r.pts.length],(P.wall||100)/2))});
+  walls.forEach(w=>wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2)));
+  obst.forEach(o=>bodyLocal(o).forEach(poly=>fill(toW(o,poly),blocked)));
+  const doors=S.objs.filter(o=>isOpening(o)&&!isWin(o)&&visible(o));
+  const carve=o=>{const w=(o.w||900),dd=Math.max(o.d||200,(P.wall||150)+300),poly=toW(o,rectP(-w/2-c,-dd/2-(P.wall||150),w/2+c,dd/2+(P.wall||150)));
+    const bb=bboxPts(poly),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(pointInPoly(CX(i),CY(j),poly)){blocked[j*GW+i]=0;nearDoor[j*GW+i]=1}};
+  doors.forEach(carve);
+  const walk=new Uint8Array(N);for(let k=0;k<N;k++)walk[k]=(inside[k]&&!blocked[k])?1:0;
+  /* Dijkstra from all exit seeds */
+  const INF=Infinity,dist=new Float64Array(N);dist.fill(INF);
+  const heap=[];let hn=0;
+  const hpushq=(d,k)=>{heap[hn++]=[d,k];let i=hn-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;const t=heap[p];heap[p]=heap[i];heap[i]=t;i=p}};
+  const hpopq=()=>{const top=heap[0],last=heap[--hn];heap.length=hn;if(hn){heap[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,s=i;if(l<hn&&heap[l][0]<heap[s][0])s=l;if(r<hn&&heap[r][0]<heap[s][0])s=r;if(s===i)break;const t=heap[s];heap[s]=heap[i];heap[i]=t;i=s}}return top};
+  const seedAt=(wx,wy,R)=>{let any=false;const i0=Math.max(0,Math.floor((wx-R-gx0)/c)),i1=Math.min(GW-1,Math.ceil((wx+R-gx0)/c)),j0=Math.max(0,Math.floor((wy-R-gy0)/c)),j1=Math.min(GH-1,Math.ceil((wy+R-gy0)/c));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(walk[k]&&Math.hypot(CX(i)-wx,CY(j)-wy)<=R){if(dist[k]>0){dist[k]=0;hpushq(0,k)}any=true}}return any};
+  exits.forEach(o=>{const R=Math.max(o.w||1200,o.d||1200,1600)/2+2*c;if(!seedAt(o.x,o.y,R)){/* nudge: nearest walkable */let best=-1,bd=1e9;for(let k=0;k<N;k++)if(walk[k]){const d=Math.hypot(CX(k%GW)-o.x,CY((k/GW)|0)-o.y);if(d<bd){bd=d;best=k}}if(best>=0&&bd<8*c){dist[best]=0;hpushq(0,best)}}});
+  const D=c,Dd=c*1.4142136;
+  while(hn){const[d,k]=hpopq();if(d>dist[k])continue;const i=k%GW,j=(k/GW)|0;
+    const rel=(ni,nj,w)=>{if(ni<0||nj<0||ni>=GW||nj>=GH)return;const nk=nj*GW+ni;if(!walk[nk])return;const nd=d+w;if(nd<dist[nk]){dist[nk]=nd;hpushq(nd,nk)}};
+    const L=i>0&&walk[k-1],R=i<GW-1&&walk[k+1],U=j>0&&walk[k-GW],Dn=j<GH-1&&walk[k+GW];
+    rel(i-1,j,D);rel(i+1,j,D);rel(i,j-1,D);rel(i,j+1,D);
+    if(L&&U)rel(i-1,j-1,Dd);if(R&&U)rel(i+1,j-1,Dd);if(L&&Dn)rel(i-1,j+1,Dd);if(R&&Dn)rel(i+1,j+1,Dd);
+  }
+  /* per-room worst travel distance */
+  let worst=0,worstXY=null,unreached=0;
+  const roomRes=rooms.map(r=>{let mx=-1,mxXY=null,reach=false,cells=0;const bb=bboxPts(r.pts),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k]||!pointInPoly(CX(i),CY(j),r.pts))continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}
+    if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
+    return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
+  /* heatmap image */
+  const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d'),img=ctx.createImageData(GW,GH),px=img.data;
+  const lim=cfg.travel;
+  for(let k=0;k<N;k++){let r=0,g=0,b=0,a=0;if(walk[k]){if(dist[k]===INF){r=150;g=120;b=170;a=150}else{const t=Math.min(1.6,dist[k]/lim);if(t<=1){const u=t;r=Math.round(31+u*(245-31));g=Math.round(157+u*(179-157));b=Math.round(85+u*(1-85))}else{const u=Math.min(1,(t-1)/0.6);r=Math.round(245+u*(197-245));g=Math.round(179+u*(26-179));b=Math.round(1+u*(45-1))}a=150}}px[k*4]=r;px[k*4+1]=g;px[k*4+2]=b;px[k*4+3]=a}
+  ctx.putImageData(img,0,0);
+  return{cfg,GW,GH,c,gx0,gy0,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached,imgURL:cv.toDataURL(),geo:{x:gx0,y:gy0,w:GW*c,h:GH*c}};
+}
+function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;render();const res=egressCompute();EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}render();if(!$('#p-fire').hidden)renderFire();return res}
+function egressLayer(){let s='';
+  if(EG.on&&EG.res&&!EG.res.err){const r=EG.res,g=r.geo;
+    if(EG.img)s+=`<image href="${EG.img}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" opacity="0.55" preserveAspectRatio="none"/>`;
+    egressExits().forEach(o=>{s+=`<rect class="eg-exit" x="${o.x-220}" y="${o.y-220}" width="440" height="440" rx="60"/><text class="eg-exit-t" x="${o.x}" y="${o.y+fs(5)}" font-size="${fs(13)}" text-anchor="middle">EXIT</text>`});
+    r.rooms.forEach(rm=>{const o=byId(rm.id);if(!o)return;const ct=centroid(o.pts);if(!rm.reach)s+=`<text class="eg-fail" x="${ct[0]}" y="${ct[1]+fs(20)}" font-size="${fs(12)}" text-anchor="middle">no route to an exit</text>`;else s+=`<text class="${rm.fail?'eg-fail':'eg-ok'}" x="${ct[0]}" y="${ct[1]+fs(20)}" font-size="${fs(12)}" text-anchor="middle">${(rm.mx/1000).toFixed(1)} m${rm.fail?' ⚠':''}</text>`});
+  }
+  if(S.section&&S.section.a&&S.section.b){const a=S.section.a,b=S.section.b,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(S.section.flip){nx=-nx;ny=-ny}const al=fs(60);
+    if(secSel)s+=`<line class="selo" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+    s+=`<line class="sec-line" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><path class="sec-arr" d="M${mx} ${my}L${mx+nx*al-ny*al*0.3} ${my+ny*al+nx*al*0.3}L${mx+nx*al+ny*al*0.3} ${my+ny*al-nx*al*0.3}Z"/>`;
+    if(secSel){[a,b].forEach((p,i)=>{s+=`<circle class="vh" data-sech="${i}" cx="${p[0]}" cy="${p[1]}" r="${fs(7)}" style="pointer-events:all"/>`})}}
+  return s;
+}
+function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=S.section;
+  if(sec&&sec.on&&sec.a&&sec.b&&is3D&&!WALK.on&&!bldView){const{THREE}=T3,s=0.001,a=sec.a,b=sec.b;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(sec.flip){nx=-nx;ny=-ny}
+    const n=new THREE.Vector3(nx,0,ny),pt=new THREE.Vector3(a[0]*s,0,a[1]*s),pl=new THREE.Plane();pl.setFromNormalAndCoplanarPoint(n,pt);r.clippingPlanes=[pl]}
+  else r.clippingPlanes=[];
+  if(is3D&&T3.scene&&!T3.raf)r.render(T3.scene,T3.camera);
+}
+

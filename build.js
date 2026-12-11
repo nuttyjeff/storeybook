@@ -1,12 +1,18 @@
 /* StoreyBook build
    node build.js            -> single-file build (dev: keeps the sample plan and the #osp-debug hook) in /mnt/user-data/outputs
    node build.js --web      -> deploy/ folder for Cloudflare Pages: split, stripped, minified, hashed; plus a zip in outputs
+   Sources: head.html (markup, styles, vendored libraries), lib.js (the item library), src/app/NNN-name.js (the app's logic, joined in order).
 */
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const esbuild=require(fs.existsSync('/opt/npm-tools/node_modules/esbuild')?'/opt/npm-tools/node_modules/esbuild':'esbuild');
-const OUT=process.env.SB_OUT||(fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(__dirname,'out'));
+/* where the build goes: SB_OUT if set; the shared outputs folder only for the main checkout; any other checkout (a git worktree, where .git is a file) builds into its own out/ folder, so several agents can build and test at once without overwriting each other (audit, 11 Dec 2026) */
+const MAIN_CHECKOUT=(()=>{try{return fs.statSync(path.join(__dirname,'.git')).isDirectory()}catch(e){return false}})();
+const OUT=process.env.SB_OUT||(MAIN_CHECKOUT&&fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(__dirname,'out'));
 fs.mkdirSync(OUT,{recursive:true});
-const head=fs.readFileSync('head.html','utf8'),lib=fs.readFileSync('lib.js','utf8'),app=fs.readFileSync('app.js','utf8');
+/* the app's logic lives in src/app as one file to a section (owner's decision, 11 Dec 2026, so several people or agents can work at once). They are joined here in file-name order inside one function, exactly as the single app.js they were cut from, so what ships is unchanged. To add a section, add a file whose number puts it where it belongs. */
+const APP_DIR=path.join(__dirname,'src','app'),APP_PARTS=fs.readdirSync(APP_DIR).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort();
+if(APP_PARTS.length<10)throw new Error('src/app is missing or incomplete');
+const head=fs.readFileSync(path.join(__dirname,'head.html'),'utf8'),lib=fs.readFileSync(path.join(__dirname,'lib.js'),'utf8'),app="<script>(function(){\n'use strict';\n"+APP_PARTS.map(f=>fs.readFileSync(path.join(APP_DIR,f),'utf8')).join('')+"})();\n</script>\n";
 const ver=(app.match(/APP_VERSION='([0-9.]+)'/)||[])[1];if(!ver)throw new Error('no APP_VERSION');
 const inner=s=>s.replace(/^\s*<script>/,'').replace(/<\/script>\s*$/,'');
 const stripDev=s=>s.replace(/\/\*@dev-only\*\/[\s\S]*?\/\*@end-dev-only\*\//g,'').replace(/<!--@dev-only-->[\s\S]*?<!--@end-dev-only-->/g,'');

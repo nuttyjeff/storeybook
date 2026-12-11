@@ -6,8 +6,12 @@ export const TOOLS=process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_mod
 /* SB_ENGINE=webkit runs the same checks in Safari's engine (GitHub only: this container has Chromium alone) */
 export const ENGINE=process.env.SB_ENGINE||'chromium';
 const require=createRequire(TOOLS);const PW=require('playwright');export const { devices } = PW;export const chromium=PW[ENGINE];
-export const OUT=process.env.SB_OUT||(fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(ROOT,'out'));
-export const appVersion=()=>(fs.readFileSync(path.join(ROOT,'app.js'),'utf8').match(/APP_VERSION='([0-9.]+)'/)||[])[1];
+/* as build.js decides it: the shared outputs folder only for the main checkout, else the checkout's own out/ */
+const MAIN_CHECKOUT=(()=>{try{return fs.statSync(path.join(ROOT,'.git')).isDirectory()}catch(e){return false}})();
+export const OUT=process.env.SB_OUT||(MAIN_CHECKOUT&&fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(ROOT,'out'));
+/* the app's source: src/app/NNN-name.js joined in order (build.js does the same) */
+export const appSource=()=>{const d=path.join(ROOT,'src','app');return fs.readdirSync(d).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>fs.readFileSync(path.join(d,f),'utf8')).join('')};
+export const appVersion=()=>(appSource().match(/APP_VERSION='([0-9.]+)'/)||[])[1];
 /* SB_SUKEYS=1 opens the app with SketchUp keys on (#osp-debug-su); otherwise StoreyBook keys, as before */
 export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
 export const GL=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
