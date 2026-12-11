@@ -87,8 +87,8 @@ const exclTxt=e=>Object.entries(e||{}).filter(x=>x[1]>0.05).map(([k,v])=>`${GX_L
 const COST_T={aa:'A&A',nb:'New build'};
 function gfaMeasured(BS,basis){let T,excl,floors;if(BS){T=BS.tot;excl=BS.excl;floors=BS.rows.length}else{let l=null,row=null;try{if(S.bld&&S.bld.levels.length){l=bldLevel(S);row=levelStack(S.bld)[S.bld.levels.indexOf(l)]}}catch(e){}const F=floorAreas(l,row);T=F;excl=F.excl;floors=1}
   return{gfa:basis==='int'?T.inner:basis==='mid'?T.gfa:T.gross,cfa:T.gross,ura:T.gfa,excl,floors}}
-function costCalc(BS){if(BS===undefined)BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;const c=costCfg(),m=gfaMeasured(BS,c.basis),gfa=c.gfa!=null?c.gfa:m.gfa,rate=c.rate[c.type];
-  return{type:c.type,basis:c.basis,unit:AREA_B[c.basis].u,basisLabel:AREA_B[c.basis].l,label:COST_T[c.type],rate,gfa,measured:m.gfa,cfa:m.cfa,ura:m.ura,excl:m.excl,floors:m.floors,override:c.gfa!=null,total:rate!=null?rate*gfa:null}}
+function costCalc(BS){if(BS===undefined)BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;/* areas summed over floors carry float noise (1,667,999.70 showed where 1,668,000 was meant): the area is taken to 0.01 m² before the rate multiplies it, and the total to cents */const r2=v=>Math.round(v*100)/100,c=costCfg(),m=gfaMeasured(BS,c.basis),meas=r2(m.gfa),gfa=c.gfa!=null?c.gfa:meas,rate=c.rate[c.type];
+  return{type:c.type,basis:c.basis,unit:AREA_B[c.basis].u,basisLabel:AREA_B[c.basis].l,label:COST_T[c.type],rate,gfa,measured:meas,cfa:m.cfa,ura:m.ura,excl:m.excl,floors:m.floors,override:c.gfa!=null,total:rate!=null?r2(rate*gfa):null}}
 const money=v=>'S$ '+Math.round(v).toLocaleString('en-SG');
 const sqm=v=>v.toLocaleString('en-SG',{maximumFractionDigits:0});
 function costOut(C){const u=C.unit,ov=u==='internal area'?'internal area':u,ex=exclTxt(C.excl);
