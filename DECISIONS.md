@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **11 Dec 2026 · How long should the AI service keep its cached instructions?** Options: 5 minutes (today) or 1 hour. One hour costs 2x instead of 1.25x to write the cache but lets a user's second build within the hour read it cheaply. Recommendation: stay at 5 minutes until real usage shows builds commonly come 5 to 60 minutes apart. Meanwhile: 5 minutes.
 
 ## Answered
 
