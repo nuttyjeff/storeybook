@@ -1,0 +1,39 @@
+{
+ "name": "Old Hill Street Police Station",
+ "request": "Build me a building identical to the Old Hill Street Police Station in Singapore.",
+ "photos": [
+  "hillst/n2.jpg",
+  "hillst/n3.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   5,
+   7
+  ],
+  "plan_ratio": [
+   1.2,
+   2.6
+  ],
+  "slenderness": [
+   0.25,
+   0.6
+  ],
+  "facades_any": [
+   "colonial"
+  ],
+  "colours_any": [
+   "cream",
+   "white"
+  ],
+  "windows": true,
+  "roof_any": [
+   "flat",
+   "flat0",
+   "tile"
+  ],
+  "extras": [
+   "shutters"
+  ]
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

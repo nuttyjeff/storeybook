@@ -1,0 +1,38 @@
+{
+ "name": "OCBC Centre",
+ "request": "Build me a building identical to OCBC Centre in Singapore.",
+ "photos": [
+  "wp/ocbc.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   48,
+   54
+  ],
+  "height_m": [
+   170,
+   215
+  ],
+  "plan_ratio": [
+   1.2,
+   2.4
+  ],
+  "slenderness": [
+   3,
+   7
+  ],
+  "facades_any": [
+   "precast",
+   "stone"
+  ],
+  "colours_any": [
+   "white",
+   "grey",
+   "as designed",
+   "cream",
+   "sand"
+  ],
+  "windows": true
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}
