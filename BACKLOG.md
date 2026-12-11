@@ -4,7 +4,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## Now
 
-- [ ] **Rule files legible for discipline owners** (owner, 11 Dec): `docs/rules/<discipline>.md` in one fixed layout, one block per rule, with a checker (`test/tools/rules-check.mjs`). Done when: all five files pass the checker and the counts match the README.
+- [x] **Rule files legible for discipline owners** (11 Dec): one layout, one block per rule, `test/tools/rules-check.mjs` passes on all five; 275 in use, 18 not read.
 - [ ] **Prompt caching in the AI service, then re-measure Sonnet and Opus** (owner, 11 Dec). Done when: the suite shows cache reads on the second and later requests of a build, and cost per build for both models is reported.
 - [ ] **Area for cost: relabel and add true URA GFA** (owner, 11 Dec; no GST line). The current "External" measure becomes "Construction floor area (outside face of walls)". Add "GFA (URA, middle of wall)" per circular DC22-09 with URA's exclusions as read in `docs/rules/quantity-surveying.md`. Done when: both show per floor and in the cost check, with a smoke check on a known plan.
 - [ ] **Facade proof for ten Singapore buildings.** Done when: a sheet per building shows the real photo, the result before and the result after, each graded match, close or not close, and every "not close" has a named missing function added to this backlog.
@@ -38,6 +38,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 - [x] **Verify the discipline rule drafts at source** (11 Dec): `docs/rules/`, 116 confirmed, 39 corrected, 59 not found, 66 new rules confirmed.
 - [x] **Second pass on the not-found rules** (11 Dec): 59 down to 18. Totals in `docs/rules/README.md`: 148 confirmed, 48 corrected, 76 new, 18 not read.
+- [ ] **Owners to settle five cautions** listed in `docs/rules/README.md` (CNS-26, CNS-67, MEC-26, ARC-11, toilet counts).
 - [ ] **The 18 rules still not read** need the owner's copies of the paid standards or a second cost publisher.
 - [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
 
