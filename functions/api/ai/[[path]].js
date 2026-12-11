@@ -112,27 +112,53 @@ function cleanBody(b, origin) {
   };
   /* the instructions are the same on every request of a build and of a chat, so they are marked for Anthropic's prompt cache: the second and later requests
      within five minutes read them at a fraction of the input price (11 Dec 2026: 30 measured requests had no cache reads at all) */
+  /* The app (from 11 Dec 2026) sends the instructions as two text blocks, each marked: first the part that is the same on every request (the core instructions and the
+     item catalogue), then the part that depends on the kind of request. The cache is a prefix match over tools, then system, then messages, so the first block is read
+     from the cache by every request with the same model and tools, across builds and people. An older copy of the app sends one text: it is marked as one block, as before.
+     Only plain text blocks pass, and a mark is always the five-minute kind (a one-hour mark costs twice as much to write) */
   if (typeof b.system === 'string' && b.system) out.system = [{ type: 'text', text: b.system, cache_control: { type: 'ephemeral' } }];
   else if (Array.isArray(b.system) && b.system.length) {
-    const blocks = b.system.filter(x => x && typeof x === 'object').map(x => ({ ...x }));
+    const blocks = b.system
+      .filter(x => x && typeof x === 'object' && x.type === 'text' && typeof x.text === 'string' && x.text)
+      .map(x => (x.cache_control ? { type: 'text', text: x.text, cache_control: { type: 'ephemeral' } } : { type: 'text', text: x.text }));
     const last = blocks[blocks.length - 1];
-    if (last && last.type === 'text' && !blocks.some(x => x.cache_control)) last.cache_control = { type: 'ephemeral' };
+    if (last && !blocks.some(x => x.cache_control)) last.cache_control = { type: 'ephemeral' };
     if (blocks.length) out.system = blocks;
   }
-  /* the app's own tools pass through. Of Anthropic's server tools only web search is allowed, as this function sets it: a few searches for a reference build (owner's decision, 11 Dec 2026) */
+  /* the app's own tools pass through, in the order sent. Of Anthropic's server tools only web search is allowed, as this function sets it: a few searches for a reference
+     build (owner's decision, 11 Dec 2026). It always goes last, so the tools that every request shares come first in the cached prefix */
   if (Array.isArray(b.tools)) {
     const tools = [];
+    let web = null;
     b.tools.slice(0, 8).forEach(t => {
       if (!t || typeof t !== 'object') return;
-      if (typeof t.type === 'string' && /^web_search/.test(t.type)) { if (!tools.some(x => x.name === 'web_search')) /* called directly: without Anthropic's dynamic filtering, which runs the search through code execution and rules out some request settings */ tools.push({ type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES, allowed_callers: ['direct'] }); }
+      if (typeof t.type === 'string' && /^web_search/.test(t.type)) /* called directly: without Anthropic's dynamic filtering, which runs the search through code execution and rules out some request settings */ web = { type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES, allowed_callers: ['direct'] };
       else if (!t.type && typeof t.name === 'string' && t.input_schema) tools.push(t);
     });
+    if (web) tools.push(web);
     if (tools.length) out.tools = tools;
   }
+  /* Anthropic allows four cache marks in one request: any beyond the first four (tools, then system, then messages) are taken off rather than refused */
+  capMarks(out, 4);
   if (b.tool_choice && typeof b.tool_choice === 'object' && ['auto', 'none'].includes(b.tool_choice.type)) out.tool_choice = b.tool_choice;
   /* Anthropic rejects disable_parallel_tool_use together with its web search (it runs through programmatic tool calling): with web search on, the choice is plain auto, whatever the app sent */
   if (out.tool_choice && (out.tools || []).some(t => t.name === 'web_search' && t.type)) out.tool_choice = { type: out.tool_choice.type };
   return out;
+}
+
+/* keeps the first n cache_control marks in prompt order (tools, system, then the content blocks of each message) and drops the rest. Objects that carry a mark are copied, not changed */
+function capMarks(out, n) {
+  let seen = 0;
+  const keep = x => {
+    if (!x || typeof x !== 'object' || !x.cache_control) return x;
+    if (++seen <= n) return x;
+    const { cache_control, ...rest } = x;
+    return rest;
+  };
+  if (out.tools) out.tools = out.tools.map(keep);
+  if (out.system) out.system = out.system.map(keep);
+  if (Array.isArray(out.messages))
+    out.messages = out.messages.map(m => (m && Array.isArray(m.content) ? { ...m, content: m.content.map(keep) } : m));
 }
 
 async function readJson(request, origin) {
