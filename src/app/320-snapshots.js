@@ -1,0 +1,98 @@
+/* ================= version control: snapshots and whole-building compare ================= */
+let cmp=null; /* active comparison: {snapId,name,time,map:id->('add'|'mod'|'same'),removed:[o],counts,list} */
+function snaps(){if(!Array.isArray(S.snaps))S.snaps=[];return S.snaps}
+/* a snapshot holds geometry only: no earlier snapshots and no underlay image (that is carried back on restore), so files and autosave stay small */
+function snapData(){syncFloorOut(S);const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V))});
+  delete out.snaps;delete out.saved;delete out.extraObjs;out.objs=roofMode?activeStored():S.objs;
+  if(out.underlay&&out.underlay.src)out.underlay=Object.assign({},out.underlay,{src:null,imgKept:true});
+  return JSON.parse(JSON.stringify(out))}
+function snapTake(name,silent){const list=snaps();const n=(name||'').trim()||('Snapshot '+(list.length+1));const data=snapData();const s={id:uid(),name:n,time:Date.now(),kb:Math.round(JSON.stringify(data).length/1024),data};list.push(s);
+  const total=list.reduce((a,x)=>a+(x.kb||0),0);if(!silent){dirty=true;setStatus();toast('Snapshot saved: '+n+(total>2500?' · snapshots now '+(total/1024).toFixed(1)+' MB, consider deleting old ones':''))}return s}
+function snapDelete(id){const list=snaps();const i=list.findIndex(s=>s.id===id);if(i<0)return;const nm=list[i].name;if(cmp&&cmp.snapId===id)cmpClear();list.splice(i,1);dirty=true;setStatus();toast('Snapshot deleted: '+nm);renderSnaps()}
+function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!confirm('Restore "'+s.name+'"? This replaces the current layout with that snapshot. Your snapshots are kept, and Undo brings the current layout back.'))return;
+  const keep=clone(snaps());cmpClear();const data=Object.assign({},s.data);if(data.underlay&&data.underlay.imgKept&&!data.underlay.src&&S.underlay&&S.underlay.src)data.underlay=Object.assign({},data.underlay,{src:S.underlay.src});const text=JSON.stringify(Object.assign({},data,{snaps:keep,name:S.name,pid:S.pid}));
+  /* in place: same tab, same plan id, one undo step back to what was there */
+  let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return}
+  const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
+  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,roof:false}));
+  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+' · Undo brings the previous layout back')}
+/* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
+function floorObjsOf(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
+  const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});
+  return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]))}
+/* every object across the whole building, id -> {o,where} */
+function flattenPlan(p){const out=new Map();const add=(o,w)=>{if(o&&o.id!=null&&!out.has(o.id))out.set(o.id,{o,where:w})};const b=p.bld;
+  if(!b||!Array.isArray(b.levels)){(p.objs||[]).forEach(o=>add(o,''));return out}
+  const nm=levelNames(b);(b.typical||[]).forEach(o=>add(o,'typical'));
+  b.levels.forEach(l=>{if(l.unique&&l.base)l.base.forEach(o=>add(o,nm[l.id]));(l.fit||[]).forEach(o=>add(o,nm[l.id]))});
+  (b.cores||[]).forEach(o=>add(o,isSite(o)?'site':'cores'));(b.roofFit||[]).forEach(o=>add(o,'roof'));return out}
+const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt'];
+function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';for(const k of GEOK)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return'moved';return'changed'}
+function objLabel(o){return o.name||o.code||(o.t==='wall'?(o.site==='road'?'Road':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?'Trunking':o.t||'Object')}
+function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;cmpWith(s.data,s.name,s.id);toast('Comparing with: '+s.name)}
+/* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
+function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
+  const cur=flattenPlan(S),old=flattenPlan(s.data);
+  const added=[],removed=[],modified=[];
+  cur.forEach((v,k)=>{if(!old.has(k))added.push({o:v.o,where:v.where});else{const st=objStatus(v.o,old.get(k).o);if(st!=='same')modified.push({o:v.o,where:v.where,st})}});
+  old.forEach((v,k)=>{if(!cur.has(k))removed.push({o:v.o,where:v.where})});
+  const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
+  curA.forEach(o=>{if(!oldMap.has(o.id))map.set(o.id,'add');else map.set(o.id,objStatus(o,oldMap.get(o.id))==='same'?'same':'mod')});
+  const curIds=new Set(curA.map(o=>o.id));
+  cmp={snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.'};
+  render();renderSnaps()}
+function cmpClear(){if(!cmp)return;cmp=null;render();renderSnaps()}
+/* ---- revisions and revision clouds: issue a revision (a named snapshot with a number), then compare against it and the changes since are clouded and tagged with the next number ---- */
+function revs(){if(!Array.isArray(S.revs))S.revs=[];return S.revs}
+function revIssue(desc){const list=revs();const no=list.reduce((m,r)=>Math.max(m,r.no),0)+1;const sn=snapTake(`Rev ${no}${desc?' · '+desc:''}`,true);list.push({no,date:new Date().toISOString(),desc:desc||'',snapId:sn.id});dirty=true;markDirty();setStatus();toast(`Issued revision ${no}${desc?': '+desc:''}`);return no}
+function cmpRevNo(){const r=cmp&&revs().find(x=>x.snapId===cmp.snapId);return (r?r.no:revs().reduce((m,x)=>Math.max(m,x.no),0))+1}
+function cloudBoxes(){if(!cmp)return[];const pad=500,bx=[];const add=o=>{const pts=[];cmpOutline(o).forEach(sg=>pts.push(...sg.pts));if(!pts.length)return;const b=bboxPts(pts);bx.push({x0:b.x0-pad,y0:b.y0-pad,x1:b.x1+pad,y1:b.y1+pad})};
+  cmp.removed.forEach(add);S.objs.forEach(o=>{const st=cmp.map.get(o.id);if(st&&st!=='same')add(o)});
+  for(let again=true;again;){again=false;outer:for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++){const a=bx[i],b=bx[j];if(a.x0<=b.x1+pad&&b.x0<=a.x1+pad&&a.y0<=b.y1+pad&&b.y0<=a.y1+pad){bx[i]={x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)};bx.splice(j,1);again=true;break outer}}}
+  return bx}
+/* a scalloped outline round a box, arcs bulging outwards, with a revision triangle on its top-right corner */
+function cloudPath(b){const w=b.x1-b.x0,h=b.y1-b.y0,L=Math.max(fs(11),Math.min(1100,(w+h)/18)),side=(a,c)=>{const n=Math.max(2,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/L));const o=[];for(let i=1;i<=n;i++)o.push([a[0]+(c[0]-a[0])*i/n,a[1]+(c[1]-a[1])*i/n]);return o};
+  const C=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]];let pts=[];for(let i=0;i<4;i++)pts=pts.concat(side(C[i],C[(i+1)%4]));const r=L*0.53;
+  return 'M'+b.x0+' '+b.y0+pts.map(p=>`A${r} ${r} 0 0 1 ${p[0]} ${p[1]}`).join('')+'Z'}
+function cloudSVG(){if(!cmp||!P.clouds)return'';const no=cmpRevNo(),T=fs(13);let s='<g class="rev-clouds" style="pointer-events:none">';
+  cloudBoxes().forEach(b=>{s+=`<path class="rev-cloud" d="${cloudPath(b)}" fill="none" stroke="#d1453b" stroke-width="${fs(2.2)}" stroke-linejoin="round"/>`;const x=b.x1,y=b.y0;
+    s+=`<path d="M${x} ${y-T*1.6}L${x+T*0.95} ${y}L${x-T*0.95} ${y}Z" fill="#fff" stroke="#d1453b" stroke-width="${fs(1.8)}" stroke-linejoin="round"/><text x="${x}" y="${y-T*0.32}" font-size="${T*0.82}" font-weight="700" text-anchor="middle" fill="#d1453b">${no}</text>`});
+  return s+'</g>'}
+/* the revision table drawn on exports: issued revisions, then the one these clouds belong to */
+function revTableSVG(x,y,u){const rows=revs().slice().sort((a,b)=>a.no-b.no).map(r=>[r.no,dstr(r.date),r.desc||'']);const no=cmpRevNo();rows.push([no,dstr(new Date().toISOString()),`Changes since ${cmp?cmp.name:'last issue'} (clouded)`]);
+  const rh=u*1.5,W=u*28;let s=`<g font-family="Inter,Arial,sans-serif" font-size="${u*0.8}"><rect x="${x}" y="${y}" width="${W}" height="${rh*(rows.length+1)}" fill="#fff" stroke="#1d2a38" stroke-width="${u*0.06}"/><text x="${x+u*0.5}" y="${y+rh*0.68}" font-weight="700" fill="#1d2a38">REVISIONS</text>`;
+  rows.forEach((r,i)=>{const yy=y+rh*(i+1);s+=`<line x1="${x}" y1="${yy}" x2="${x+W}" y2="${yy}" stroke="#1d2a38" stroke-width="${u*0.04}"/><text x="${x+u*1.2}" y="${yy+rh*0.68}" text-anchor="middle" font-weight="700" fill="#d1453b">△${r[0]}</text><text x="${x+u*2.4}" y="${yy+rh*0.68}" fill="#1d2a38">${esc(r[1])}</text><text x="${x+u*8.4}" y="${yy+rh*0.68}" fill="#1d2a38">${esc(String(r[2]).slice(0,60))}</text>`});
+  return s+'</g>'}
+function setClouds(on){P.clouds=!!on;savePrefs();render();renderSnaps()}
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#cmp-cl'))setClouds(!P.clouds)});
+function cmpOutline(o){if(o.pts&&o.pts.length>=2)return[{pts:o.pts,closed:o.t==='room'||o.closed}];
+  if(o.t==='dim'&&o.a&&o.b)return[{pts:[o.a,o.b],closed:false}];
+  if(o.t!=='text'){try{const bl=bodyLocal(o);if(bl&&bl.length)return bl.map(p=>({pts:toW(o,p),closed:true}))}catch(e){}}
+  const b=objBox(o);return[{pts:[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]],closed:true}]}
+function cmpSVG(){if(!cmp)return'';const col={add:'#2e9e5b',mod:'#e0a008',same:'#9aa3ab',rem:'#d1453b'},sw=fs(2.6);let s='';
+  const path=(o,c,dash,fill)=>{cmpOutline(o).forEach(seg=>{if(!seg.pts||seg.pts.length<2)return;const d='M'+seg.pts.map(p=>p[0]+' '+p[1]).join('L')+(seg.closed?'Z':'');s+=`<path d="${d}" fill="${fill?c:'none'}" fill-opacity="${fill?0.1:0}" stroke="${c}" stroke-width="${sw}"${dash?` stroke-dasharray="${fs(9)} ${fs(6)}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`})};
+  cmp.removed.forEach(o=>path(o,col.rem,true,true));
+  S.objs.forEach(o=>{const st=cmp.map.get(o.id);if(!st||st==='same')return;path(o,col[st],st==='mod',false)});
+  return s+cloudSVG()}
+function cmpDetail(){if(!cmp)return'';const row=(title,arr,cls)=>{if(!arr.length)return'';const li=arr.slice(0,14).map(x=>`<li>${esc(objLabel(x.o))}${x.where?` <span class="muted">· ${esc(x.where)}</span>`:''}${x.st==='moved'?' — moved/resized':x.st==='changed'?' — edited':''}</li>`).join('');const more=arr.length>14?`<li class="muted">…and ${arr.length-14} more</li>`:'';return `<div class="cmp-grp ${cls}"><div class="cmp-h">${title} (${arr.length})</div><ul>${li}${more}</ul></div>`};
+  return `<div class="cmp-detail">${row('Added',cmp.list.added,'g-add')}${row('Changed',cmp.list.modified,'g-mod')}${row('Removed',cmp.list.removed,'g-rem')}</div>`}
+function renderSnaps(){const body=$('#snap-body');if(!body||$('#snap-modal').hidden)return;const list=snaps();
+  let h=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="row" style="gap:6px;margin:0"><button class="btn sm primary" id="snap-take">Take snapshot now</button><button class="btn sm" id="rev-issue" title="Save a numbered revision (a snapshot) to compare and cloud against later">Issue revision</button></span><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="snap-onsave" ${P.snapOnSave?'checked':''} style="width:auto"> Snapshot on every save</label></div>`;
+  if(cmp)h+=`<div class="snap-cmp"><b>Comparing with "${esc(cmp.name)}"</b> <button class="btn sm ghost" id="snap-exit">Exit compare</button><label class="rev-cl"><input type="checkbox" id="snap-clouds"${P.clouds?' checked':''}> Revision clouds round the changes, tagged △${cmpRevNo()}</label><div class="cmp-sum"><span class="cmp-add">${cmp.counts.added} added</span> · <span class="cmp-mod">${cmp.counts.modified} changed</span> · <span class="cmp-rem">${cmp.counts.removed} removed</span> across the building</div>${cmp.note?`<div class="muted" style="font-size:12px">${esc(cmp.note)}</div>`:''}${cmpDetail()}</div>`;
+  if(revs().length)h+=`<div class="sec">Revisions</div><table class="sch revs"><tbody>${revs().slice().sort((a,b)=>b.no-a.no).map(r=>`<tr><td style="color:#d1453b;font-weight:700">△${r.no}</td><td>${dstr(r.date)}</td><td>${esc(r.desc||'')}</td><td style="text-align:right">${snaps().some(x=>x.id===r.snapId)?`<button class="btn sm" data-snap-cmp="${r.snapId}">Compare</button>`:'<span class="muted">snapshot deleted</span>'}</td></tr>`).join('')}</tbody></table><div class="sec">Snapshots</div>`;
+  if(!list.length)h+=`<p class="muted" style="margin:12px 0">No snapshots yet. Take one to capture the building now, then compare after making changes.</p>`;
+  else h+='<div class="snap-list">'+list.slice().reverse().map(s=>`<div class="snap-row"><div class="snap-meta"><b>${esc(s.name)}</b><span class="muted">${new Date(s.time).toLocaleString()}${s.kb?' · '+(s.kb>=1024?(s.kb/1024).toFixed(1)+' MB':s.kb+' KB'):''}</span></div><div class="snap-acts"><button class="btn sm ${cmp&&cmp.snapId===s.id?'primary':''}" data-snap-cmp="${s.id}">${cmp&&cmp.snapId===s.id?'Comparing':'Compare'}</button><button class="btn sm ghost" data-snap-rest="${s.id}">Restore</button><button class="btn sm ghost" data-snap-del="${s.id}" aria-label="Delete snapshot">✕</button></div></div>`).join('')+'</div>';
+  body.innerHTML=h}
+$('#m-snaps')&&$('#m-snaps').addEventListener('click',()=>{closePops();$('#snap-modal').hidden=false;renderSnaps()});
+$('#snap-close')&&$('#snap-close').addEventListener('click',()=>{$('#snap-modal').hidden=true});
+$('#snap-modal')&&$('#snap-modal').addEventListener('click',e=>{if(e.target===$('#snap-modal'))$('#snap-modal').hidden=true});
+$('#snap-body')&&$('#snap-body').addEventListener('click',e=>{const t=e.target.closest('[data-snap-cmp],[data-snap-rest],[data-snap-del],#snap-take,#snap-exit,#rev-issue');if(!t)return;
+  if(t.id==='snap-take'){const nm=prompt('Name this snapshot:','Snapshot '+new Date().toLocaleString());if(nm===null)return;snapTake(nm);renderSnaps();return}
+  if(t.id==='snap-exit'){cmpClear();return}
+  if(t.id==='rev-issue'){const d=prompt(`Issue revision ${revs().reduce((m,r)=>Math.max(m,r.no),0)+1}. What is it for? (e.g. PDR issue, CDR comments incorporated)`,'');if(d===null)return;revIssue(d.trim());renderSnaps();return}
+  if(t.dataset.snapCmp){snapCompare(t.dataset.snapCmp);return}
+  if(t.dataset.snapRest){snapRestore(t.dataset.snapRest);return}
+  if(t.dataset.snapDel){const sn=snaps().find(s=>s.id===t.dataset.snapDel);if(confirm('Delete the snapshot "'+(sn&&sn.name||'')+'"? This cannot be undone.'))snapDelete(t.dataset.snapDel);return}});
+$('#snap-body')&&$('#snap-body').addEventListener('change',e=>{if(e.target.id==='snap-clouds'){setClouds(e.target.checked);return}if(e.target.id==='snap-onsave'){P.snapOnSave=e.target.checked;savePrefs();toast(P.snapOnSave?'A snapshot will be taken on each save':'Snapshot on save turned off')}});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='cmp-x')cmpClear()});
+

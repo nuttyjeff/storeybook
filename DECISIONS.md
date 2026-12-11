@@ -4,12 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **11 Dec 2026 · Opus for building, now with cost.** Measured on five photo-judged buildings, list prices of 3 Nov 2026, web searches not priced. Sonnet: about US$0.16 a build (five runs, judged mean 48). Opus: about US$0.39 a build (three runs, judged mean about 56). So Opus costs about 2.4 times as much for a lead of 6 to 8 points, just above the 6-point noise. Neither reaches the bar of 80. No request used prompt caching (cache reads were zero on all 30 requests), so both figures can probably come down. Options: (a) offer Opus as a choice for reference builds on the live site, Sonnet the default; (b) Opus the default for reference builds; (c) stay on Sonnet; (d) turn on prompt caching first, re-measure, then decide. Recommendation: (d), then (a). Meanwhile: Opus stays on preview sites only.
-- **11 Dec 2026 · Approve the discipline rules?** `docs/rules/` holds 272 rules read at source (148 confirmed, 48 corrected, 76 new) and 18 that could not be read (paid standards, or cost publishers out of reach). Options: (a) approve the read-at-source rules discipline by discipline as you review them; (b) approve them all for use with each rule's citation shown to the user; (c) hold everything until your own documents arrive. Recommendation: (a), starting with architecture and C&S, which have the most confirmed rules. Meanwhile: nothing is used by the app.
-- **11 Dec 2026 · How should the app measure and label area for cost?** Confirmed at source: the app's "External" area is construction floor area but is labelled GFA; URA has measured GFA to the middle of the wall since 1 Jun 2023 (circular DC22-09) and the app has no such basis, nor URA's exclusions; there are no GST, preliminaries or fees lines. Options: (a) relabel the current measure as construction floor area and add a true URA GFA basis with its exclusions, plus GST and fees lines; (b) relabel only; (c) leave as is. Recommendation: (a). Meanwhile: nothing changed. **Owner, 11 Dec: no GST line is needed.** Still open: relabel only, or relabel and add a true URA GFA basis.
+None.
 
 ## Answered
 
+- **11 Dec 2026 · Bring the parallel-coding work forward?** Yes: "this seems like the biggest change today, let's go with it." The split of app.js is done first; the single HTML file that ships is unchanged.
+- **11 Dec 2026 · Approve the discipline rules?** Approve all 272 read-at-source rules for now, with the option to change later; make the documentation legible for a discipline owner to read and edit.
+- **11 Dec 2026 · Area for cost?** Relabel the current measure as construction floor area and add a true URA GFA basis (mid-wall, URA's exclusions). No GST line.
+- **11 Dec 2026 · Opus for building?** Turn on prompt caching first, re-measure both models, then decide. Opus stays on preview sites only.
 - **11 Dec 2026 · Add Opus for building in the app?** Measure cost per build first, then decide. Opus stays on preview sites only meanwhile.
 - **11 Dec 2026 · Which model builds in the app?** Score first, then decide: add Opus on the preview only, run the suite on Sonnet and on Opus, bring the score difference and the cost per build.
 - **11 Dec 2026 · Reference photos in the repository?** Yes, with attribution (`test/tools/refs/photos/ATTRIBUTION.md`).

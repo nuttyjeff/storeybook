@@ -108,7 +108,15 @@ function cleanBody(b, origin) {
     stream: b.stream === true,
     thinking: THINKING_OFF[model],
   };
-  if (typeof b.system === 'string' || Array.isArray(b.system)) out.system = b.system;
+  /* the instructions are the same on every request of a build and of a chat, so they are marked for Anthropic's prompt cache: the second and later requests
+     within five minutes read them at a fraction of the input price (11 Dec 2026: 30 measured requests had no cache reads at all) */
+  if (typeof b.system === 'string' && b.system) out.system = [{ type: 'text', text: b.system, cache_control: { type: 'ephemeral' } }];
+  else if (Array.isArray(b.system) && b.system.length) {
+    const blocks = b.system.filter(x => x && typeof x === 'object').map(x => ({ ...x }));
+    const last = blocks[blocks.length - 1];
+    if (last && last.type === 'text' && !blocks.some(x => x.cache_control)) last.cache_control = { type: 'ephemeral' };
+    if (blocks.length) out.system = blocks;
+  }
   /* the app's own tools pass through. Of Anthropic's server tools only web search is allowed, as this function sets it: a few searches for a reference build (owner's decision, 11 Dec 2026) */
   if (Array.isArray(b.tools)) {
     const tools = [];

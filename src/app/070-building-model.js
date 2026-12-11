@@ -1,0 +1,53 @@
+/* ================= building: floors share a base layer =================
+   plan.bld = {ceiling, void, slab, slabB1, roofSlab, parapet, typical:[base objects], levels:[...bottom to top], active}
+   level = {id, kind:'B'|'L', unique, base (only when unique), fit:[fit-out objects], names:{roomId:name}, ceiling?, void?, slab?}
+   Base objects (walls, doors, rooms) come from the typical floor unless the floor is unique. Fit-out (furniture, text, dimensions) is per floor,
+   and room names can differ per floor. plan.objs always holds the active floor (base + fit-out) so every editing tool works unchanged;
+   it is split back into the building whenever the plan is saved, autosaved or another floor is opened. */
+const BLD_DEF={ceiling:2800,void:900,slab:250,slabB1:400,roofSlab:300,parapet:1000};
+const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o));
+function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null||(typeof BLD_DEF[k]==='number'&&!(num(plan.bld[k],-1)>=0)))plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
+  const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
+/* which floors a core runs through: from / to are level ids, empty = lowest / highest */
+function coreRange(b,c){const L=b.levels;let lo=c.from?L.findIndex(l=>l.id===c.from):0,hi=c.to?L.findIndex(l=>l.id===c.to):L.length-1;if(lo<0)lo=0;if(hi<0)hi=L.length-1;if(hi<lo)[lo,hi]=[hi,lo];return[lo,hi]}
+const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
+const coreOn=(b,c,i)=>{if(isSite(c))return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
+/* does the core carry on upward from this floor (stairs to the roof from the top floor) */
+const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i)};
+const coresOn=(b,i)=>(b.cores||[]).filter(c=>coreOn(b,c,i));
+const bldLevel=(plan,id)=>{const L=plan.bld.levels;return L.find(l=>l.id===(id||plan.bld.active))||L[L.findIndex(l=>l.kind!=='B')]||L[0]};
+/* basements count down from the ground and levels count up: B2 B1 L1 L2 */
+function levelNames(bld){const bs=bld.levels.filter(l=>l.kind==='B'),ls=bld.levels.filter(l=>l.kind!=='B'),m={};bs.forEach((l,i)=>m[l.id]='B'+(bs.length-i));ls.forEach((l,i)=>m[l.id]='L'+(i+1));return m}
+const lvVal=(bld,l,k)=>l[k]!=null&&l[k]!==''?+l[k]:+bld[k];
+/* the slab above a floor: B1 to L1 and the roof have their own defaults */
+function slabAbove(bld,i){const l=bld.levels[i],n=bld.levels[i+1];if(l.slab!=null&&l.slab!=='')return+l.slab;if(!n)return+bld.roofSlab;if(l.kind==='B'&&n.kind!=='B')return+bld.slabB1;return+bld.slab}
+/* finished floor levels in mm, L1 at 0; floor to floor = ceiling + void + slab above */
+function levelStack(bld){const L=bld.levels,out=[],i1=L.findIndex(l=>l.kind!=='B');const row=i=>{const l=L[i],c=lvVal(bld,l,'ceiling'),v=lvVal(bld,l,'void'),sl=slabAbove(bld,i);return{ceiling:c,void:v,slab:sl,ftf:c+v+sl}};
+  let z=0;if(i1>=0)for(let i=i1;i<L.length;i++){const r=row(i);r.ffl=z;out[i]=r;z+=r.ftf}
+  z=0;for(let i=(i1<0?L.length:i1)-1;i>=0;i--){const r=row(i);z-=r.ftf;r.ffl=z;out[i]=r}return out}
+/* active floor -> building (never changes the objects being edited) */
+function syncFloorOut(plan){if(!plan)return;if(roofMode&&plan===S){saveRoof();return}ensureBld(plan);const b=plan.bld,l=bldLevel(plan),base=[],fit=[],cores=[];(plan.objs||[]).forEach(o=>(isBldObj(o)?cores:isBaseObj(o)?base:fit).push(o));
+  const li=b.levels.indexOf(l);b.cores=(b.cores||[]).filter(c=>!coreOn(b,c,li)&&!cores.some(x=>x.id===c.id)).concat(cores);
+  if(l.unique){l.base=base}else{const prev=new Map((b.typical||[]).map(o=>[o.id,o]));const nm={};
+    b.typical=base.map(o=>{if(o.t!=='room')return o;const t=prev.get(o.id);if(t&&o.name!==t.name){nm[o.id]=o.name;return Object.assign({},o,{name:t.name})}return o});l.names=nm}
+  l.fit=fit}
+/* building -> active floor */
+function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});plan.objs=base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
+/* the active floor's stored objects, rebuilt without touching plan.objs (used while roof mode holds roof plant in plan.objs) */
+function activeStored(){const b=S.bld,l=bldLevel(S);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
+
+let LIB;const libNotes=[];
+try{LIB=libFromCSV(store.get('osk-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCSV(DEFAULT_LIB_CSV)}
+{const saved=store.get('osk-lib');let lv=saved?Math.floor(num(store.get('osk-lib-v'),1)):LIB_V;
+  /* the first build with sets marked its upgrade with osk-sets-added; it still needs the later steps, which are safe to rerun */
+  while(lv<LIB_V){try{if(LIB_STEPS[lv])LIB_STEPS[lv](LIB,libNotes)}catch(e){console.error(e)}lv++}
+  if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
+const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
+
+const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid()});
+let S=blankPlan();
+let sel=new Set();
+let fileHandle=null, dirty=false;
+const underCache={};
+const byId=id=>S.objs.find(o=>o.id===id);
+
