@@ -23,6 +23,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 - [ ] **Move more smoke checks out of the two big groups.** `desktop` holds 85 checks on one page and takes about 6 minutes to reach one check; each check needs its own setup first. The three tutorial checks take 7.8 of the 16.6 minutes.
 - [ ] **Coders must each build in their own folder.** Agents of one session share the scratch folder; one coder's run was spoiled by another's build. Put `SB_OUT=<worktree>/out` in every coder brief.
+- [ ] **Shophouse walkway reads as thin posts.** Judge, 11 Dec: "an open colonnade of thin posts, whereas the real shophouses have a solid shopfront with a covered five-foot-way and awnings". Done when: the walkway shows a shopfront wall set back behind wide piers, and the shophouse row scores 80 or more.
+- [ ] **Stepped and terraced massing** (Golden Mile Complex, People's Park podium): the judge's top difference on both. Done when: a floor can step back from the one below and the AI uses it.
 - [ ] **Intermittent: redo after fuzz leaves one extra object (SketchUp keys).** `mx-rb-fz-desktop-redo@su`, seed 20261109, differs in bld and objs with one object added; failed once on a98242e in the gate, passed on the re-run and locally. Done when: the cause is found (a real undo/redo race, or the test), fixed, and the check passes 20 runs in a row.
 - [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
 - [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
