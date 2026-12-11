@@ -4,7 +4,7 @@
    <run dir> holds plan.json, reply.txt and view-1.png, view-2.png as test/tools/ref-ai.mjs leaves them. The spec says what to expect.
    Two halves, each out of 100:
      measured  taken from the plan itself: storeys, height, proportions, cladding, colours, windows, roof, and faults (empty floors under others, overlapping rooms)
-     judged    with a site url and photos (REF_PHOTOS=<dir>, spec.photos): the real photo and the renders go to the shared AI with a fixed rubric. One quick request.
+     judged    with a site url and photos (spec.photos, in test/tools/refs/photos unless REF_PHOTOS names another folder): the real photo and the renders go to the shared AI with a fixed rubric. One quick request.
    Overall = 40% measured + 60% judged. 80 and up is a match, 60 to 79 close, under 60 not close. Without a judge the result is "measured only" and has no grade. */
 import fs from 'fs';import path from 'path';import {execFileSync} from 'child_process';
 const [,,run,specFile,site]=process.argv;if(!run||!specFile){console.error('usage: ref-score.mjs <run dir> <spec.json> [site url]');process.exit(2)}
@@ -42,7 +42,7 @@ if(fs.existsSync(planFile)){
 }else out.facts={error:'no plan.json in the run folder'};
 
 /* the judge: the same rubric every time, so scores can be compared from run to run */
-const photos=(spec.photos||[]).map(f=>path.join(process.env.REF_PHOTOS||'',f)).filter(f=>process.env.REF_PHOTOS&&fs.existsSync(f)),views=['view-1.png','view-2.png'].map(f=>path.join(run,f)).filter(f=>fs.existsSync(f));
+const PH=process.env.REF_PHOTOS||path.join(path.dirname(specFile),'photos'),photos=(spec.photos||[]).map(f=>path.join(PH,f)).filter(f=>fs.existsSync(f)),views=['view-1.png','view-2.png'].map(f=>path.join(run,f)).filter(f=>fs.existsSync(f));
 if(site&&photos.length&&views.length){
   const img=f=>({type:'image',source:{type:'base64',media_type:/\.png$/i.test(f)?'image/png':'image/jpeg',data:fs.readFileSync(f).toString('base64')}});
   const content=[{type:'text',text:`REFERENCE: ${photos.length} photo${photos.length>1?'s':''} of the real building (${spec.name}).`},...photos.slice(0,2).map(img),{type:'text',text:'MODEL: the building as built in a floor-plan app, from two sides.'},...views.map(img),{type:'text',text:'Score how closely the MODEL matches the REFERENCE as a simple block model seen from the street. Ignore signage, ornament, surroundings, people, the green ground, floor labels and camera angle. Give integers 0 to 5 for: massing (the blocks and how they stack), proportions (height to length to depth), cladding (material and pattern of each part), colour, windows (pattern and density), roof. 5 = a passer-by would name the building; 3 = the right kind of building with clear differences; 0 = unrelated. Reply with JSON only: {"massing":n,"proportions":n,"cladding":n,"colour":n,"windows":n,"roof":n,"differences":["three short phrases, biggest first"]}'}];

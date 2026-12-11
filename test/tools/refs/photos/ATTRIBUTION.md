@@ -1,0 +1,15 @@
+# Reference photos
+
+Photographs of real buildings, used only to judge AI-built look-alikes in `test/tools/ref-suite.mjs`. They are not part of the app and are not shipped to users. Each is from Wikimedia Commons, resized to at most 1280 px, otherwise unchanged, and stays under its own licence.
+
+| File | Title on Wikimedia Commons | Author | Licence | Source |
+|---|---|---|---|---|
+| `hillst/n2.jpg` | Old Hill Street Police Station, October 2025.jpg | GoAheadFan95 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Old_Hill_Street_Police_Station,_October_2025.jpg |
+| `hillst/n3.jpg` | Old hill street police station, Singapore.jpg | ProjectManhattan | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Old_hill_street_police_station,_Singapore.jpg |
+| `ppc/1.jpg` | People's Park Complex 2, Dec 05.jpg | Sengkang | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:People%27s_Park_Complex_2,_Dec_05.jpg |
+| `ppc/n2.jpg` | .00 3556 People's Park Complex in Singapore.jpg | W. Bulach | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:.00_3556_People%27s_Park_Complex_in_Singapore.jpg |
+| `gmc/n1.jpg` | Golden Mile Complex, Dec 05.JPG | Sengkang | Copyrighted free use | https://commons.wikimedia.org/wiki/File:Golden_Mile_Complex,_Dec_05.JPG |
+| `gmc/n2.jpg` | Golden Mile Complex 4, Aug 07.jpg | Sengkang | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Golden_Mile_Complex_4,_Aug_07.jpg |
+| `shophouse/n3.jpg` | Joo Chiat Place corner shophouse.JPG | Terence Ong | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Joo_Chiat_Place_corner_shophouse.JPG |
+| `shophouse/n4.jpg` | Joo-Chiat-1111.jpg | Vmenkov | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Joo-Chiat-1111.jpg |
+| `wp/ocbc.jpg` | OCBC Centre viewed from The Stamford 1.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:OCBC_Centre_viewed_from_The_Stamford_1.jpg |
