@@ -26,6 +26,9 @@ const ALLOW_PREVIEWS = /^https:\/\/[a-z0-9-]+\.storeybook\.pages\.dev$/;
 
 const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'];
 const FALLBACK_MODEL = 'claude-haiku-5-5';
+/* offered on preview sites only, never on the live site: for scoring a dearer model against Sonnet before the owner decides (11 Dec 2026) */
+const PREVIEW_MODELS = ['claude-opus-5-5'];
+const modelsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? MODELS : MODELS.concat(PREVIEW_MODELS));
 const MAX_TOKENS = 16000;
 const QUICK_PER_DAY = 50;
 const IMPORTS_PER_DAY = 5;
@@ -96,8 +99,8 @@ const limitText = kind =>
     : `You have used today's ${QUICK_PER_DAY} AI requests. They reset at 8am Singapore time (midnight UTC).`;
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
-function cleanBody(b) {
-  const model = MODELS.includes(b.model) ? b.model : FALLBACK_MODEL;
+function cleanBody(b, origin) {
+  const model = modelsFor(origin).includes(b.model) ? b.model : FALLBACK_MODEL;
   const out = {
     model,
     max_tokens: Math.min(MAX_TOKENS, Math.max(1, Number(b.max_tokens) || MAX_TOKENS)),
@@ -178,7 +181,7 @@ async function serve({ request, env }) {
 
   if (path === '/check') {
     const left = await counter(env, request, 'peek');
-    return ok(origin, { ok: true, models: MODELS, left });
+    return ok(origin, { ok: true, models: modelsFor(origin), left });
   }
 
   if (path === '/v1/messages') {
@@ -188,7 +191,7 @@ async function serve({ request, env }) {
       return fail(origin, 400, 'invalid_request_error', 'The request has no messages.');
     const c = await counter(env, request, 'take', 'quick');
     if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick'), { 'x-limit-remaining': '0' });
-    const r = await anthropic(env, cleanBody(body));
+    const r = await anthropic(env, cleanBody(body, origin));
     /* a request Anthropic did not answer is not counted */
     if (!r.ok) await counter(env, request, 'give', 'quick');
     if (r.status === 401 || r.status === 403)

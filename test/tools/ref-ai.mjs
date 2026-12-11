@@ -1,7 +1,7 @@
 /* Run a real reference build on a deployed StoreyBook: open the site, attach reference pictures, send the request to the shared AI, wait for the
    preview, and save what it said and photographs of what it built. For tuning reference builds against the real model (owner's request, 11 Dec 2026).
    The passcode is never in this script: the environment's network layer adds it to requests to the site.
-     node test/tools/ref-ai.mjs <site url> <out dir> "<request>" [picture ...]
+     node test/tools/ref-ai.mjs <site url> <out dir> "<request>" [picture ...]     (REF_MODEL=<model id> to choose the model)
    Each run spends real AI requests. */
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
@@ -20,6 +20,7 @@ await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.
 {const c=await pg.$('#ai-panel [data-ai=test]');/* greyed out once connected */if(c&&await c.isEnabled())await c.click()}await pg.waitForTimeout(400);{const d=await pg.$('#ai-panel [data-ai=setdone]');if(d)await d.click()}
 for(let i=0;i<40;i++){const t=await pg.textContent('#ai-conn');if(/Connected/.test(t||''))break;await pg.waitForTimeout(500)}
 const conn=await pg.textContent('#ai-conn');
+/* REF_MODEL=<model id> builds with that model, where the site offers it */let model='';if(process.env.REF_MODEL){model=await pg.evaluate(m=>{const s=document.querySelector('#ai-model');if(!s||![...s.options].some(o=>o.value===m))return 'not offered: '+[...(s?s.options:[])].map(o=>o.value).join(',');s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));return s.value},process.env.REF_MODEL);await pg.waitForTimeout(300)}
 if(pics.length){const inp=await pg.$('#ai-file,input[type=file]#ai-attach,#ai-panel input[type=file]');await inp.setInputFiles(pics);await pg.waitForTimeout(2500)}
 const chips=await pg.$$eval('#ai-files .ai-chip',e=>e.map(x=>x.textContent));
 await pg.fill('#ai-in',ask);const t0=Date.now();await pg.click('#ai-send');
@@ -39,4 +40,4 @@ else{/* a deployed build has no test hook: put the panels away, then zoom and or
   await orbit(260,60);await pg.screenshot({path:out+'/view-2.png',clip:bx});await orbit(-520,-40);await pg.screenshot({path:out+'/view-3.png',clip:bx})}
 /* a deployed build has no test hook: accept the result and press Save, so the plan itself can be measured (test/tools/ref-score.mjs) */
 if(!plan){try{await pg.evaluate(()=>{const a=document.querySelector('[data-ai=accept]');if(a)a.click()});await pg.waitForTimeout(800);const [dl]=await Promise.all([pg.waitForEvent('download',{timeout:15000}).catch(()=>null),pg.evaluate(()=>document.querySelector('#b-save').click())]);if(dl)fs.copyFileSync(await dl.path(),out+'/plan.json')}catch(e){}}
-console.log(JSON.stringify({plan:fs.existsSync(out+'/plan.json'),conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();
+console.log(JSON.stringify({plan:fs.existsSync(out+'/plan.json'),model,conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();
