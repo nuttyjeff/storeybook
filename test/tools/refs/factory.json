@@ -1,0 +1,32 @@
+{
+ "name": "JTC flatted factory",
+ "request": "Build me a typical Singapore JTC flatted factory block.",
+ "photos": [],
+ "expect": {
+  "storeys": [
+   5,
+   9
+  ],
+  "height_m": [
+   22,
+   50
+  ],
+  "plan_ratio": [
+   1.5,
+   6
+  ],
+  "facades_any": [
+   "precast",
+   "render",
+   "metal"
+  ],
+  "windows": true,
+  "roof_any": [
+   "flat",
+   "flat0",
+   "metal",
+   "metalmono"
+  ]
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

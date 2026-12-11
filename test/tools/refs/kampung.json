@@ -1,0 +1,27 @@
+{
+ "name": "Kampung Admiralty",
+ "request": "Build me a building identical to Kampung Admiralty in Singapore.",
+ "photos": [],
+ "expect": {
+  "storeys": [
+   10,
+   12
+  ],
+  "height_m": [
+   35,
+   55
+  ],
+  "facades_any": [
+   "render",
+   "precast",
+   "acp"
+  ],
+  "windows": true,
+  "roof_any": [
+   "green",
+   "flat",
+   "eaves"
+  ]
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

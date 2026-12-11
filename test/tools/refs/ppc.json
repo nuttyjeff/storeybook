@@ -1,0 +1,32 @@
+{
+ "name": "People's Park Complex",
+ "request": "Build me a building identical to People's Park Complex in Singapore.",
+ "photos": [
+  "ppc/1.jpg",
+  "ppc/n2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   28,
+   33
+  ],
+  "height_m": [
+   90,
+   125
+  ],
+  "plan_ratio": [
+   2.5,
+   7
+  ],
+  "facades_any": [
+   "render",
+   "precast"
+  ],
+  "colours_any": [
+   "orange",
+   "terracotta"
+  ],
+  "windows": true
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

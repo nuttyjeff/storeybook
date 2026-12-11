@@ -1,0 +1,31 @@
+{
+ "name": "Capital Tower",
+ "request": "Build me a building identical to Capital Tower in Singapore.",
+ "photos": [],
+ "expect": {
+  "storeys": [
+   50,
+   54
+  ],
+  "height_m": [
+   220,
+   270
+  ],
+  "plan_ratio": [
+   1,
+   1.5
+  ],
+  "slenderness": [
+   4,
+   8
+  ],
+  "facades_any": [
+   "glass",
+   "fins",
+   "stone",
+   "precast"
+  ],
+  "windows": true
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

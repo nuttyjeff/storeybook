@@ -1,0 +1,30 @@
+{
+ "name": "Shophouse row",
+ "request": "Build me a row of five traditional Singapore shophouses.",
+ "photos": [
+  "shophouse/n3.jpg",
+  "shophouse/n4.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   2,
+   3
+  ],
+  "height_m": [
+   7,
+   15
+  ],
+  "facades_any": [
+   "colonial"
+  ],
+  "windows": true,
+  "roof_any": [
+   "tile",
+   "tilegable"
+  ],
+  "extras": [
+   "shutters"
+  ]
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}
