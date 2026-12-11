@@ -230,25 +230,117 @@ function furnitureModel(o,g,K){
   bodyLocal(o).forEach(p=>{ext(p,40,H,M(col));ext(p,0,40,blk)});
 }
 
-/* the building's floor outline: rooms, walls and doors are painted on a grid, openings up to the door-gap setting are sealed,
-   the outside is flood-filled, and what is left is traced back into polygons. Cached until the geometry changes. */
-const PLATES=new Map();
+/* the building's floor outline, used for every area the app reports (construction floor area, URA GFA, the Floors panel) and for the 3D slab,
+   facade skins and roofs. It is the walls' outside faces: rooms and walls (each wall a box that runs half its thickness past its ends, as
+   drawn in 3D), the doors, windows and columns that stand in them, with openings up to the door-gap setting (at most 2.4 m) sealed,
+   and whatever they enclose.
+   Each outline is closed, has no repeated point, and runs with a positive polyArea (clockwise on the plan, y down). Cached by geometry. */
+const PLATES=new Map(),PLATE_MAX=64;let PLATE_HOW='';
 function floorPlate(){
   const rooms=S.objs.filter(o=>o.t==='room'&&visible(o)),walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),doors=S.objs.filter(o=>isOpening(o)||isCol(o));
   if(!rooms.length&&!walls.length)return[];
   const gap=Math.min(1200,((P.det&&P.det.gap)||1850)/2);
-  const key=JSON.stringify([rooms.map(r=>[r.pts,r.nowall?1:0]),walls.map(w=>[w.pts,w.th,w.bulge||0,w.closed?1:0,w.spline?1:0]),doors.map(d=>[d.x,d.y,d.w,d.d,d.r]),P.wall,gap]);
-  if(PLATES.has(key))return PLATES.get(key);
+  const key=JSON.stringify([rooms.map(r=>[r.pts,r.nowall?1:0]),walls.map(w=>[w.pts,w.th,w.bulge||0,w.closed?1:0,w.spline?1:0]),doors.map(d=>[d.x,d.y,d.w,d.d,d.r,d.shape,d.a]),P.wall,gap]);
+  /* least recently used goes first, so a tall building (one outline per floor) does not empty the cache on every build */
+  const hit=PLATES.get(key);if(hit){PLATES.delete(key);PLATES.set(key,hit);PLATE_HOW=hit.how;return hit}
+  let polys=null;try{polys=plateExact(rooms,walls,doors,gap)}catch(e){polys=null}
+  if(polys)polys.how='exact';else{polys=plateGrid(rooms,walls,doors,gap);polys.how='grid'}
+  PLATE_HOW=polys.how;if(PLATES.size>=PLATE_MAX)PLATES.delete(PLATES.keys().next().value);PLATES.set(key,polys);return polys;
+}
+/* Exact outline for plans whose walls, rooms and openings are all square to the axes (most plans). Everything is kept as rectangles on
+   grids whose lines are the plan's own coordinates, so no length is rounded:
+     M  = rooms, their walls, free walls, doors and columns            (grid of the faces)
+     A  = M grown by the seal distance R (a square, so square corners stay square)
+     OUT= the part of the plan outside A that the edge of the plan reaches
+     plate = what OUT grown back by R does not cover                   (the closing of M: gaps up to 2R sealed, enclosed space filled)
+   Returns null (the caller uses plateGrid) for curved or sloping walls and rooms, a round or turned column or door that sticks out of
+   the walls, or a plan too big for its grids. */
+function plateExact(rooms,walls,doors,R){
+  const EPS=1e-6,flat=v=>Math.abs(v)<EPS,E=[];
+  /* everything is a list of vertical edges [x,y0,y1,sign]; summed left to right they count how many shapes cover each cell */
+  const rect=(x0,y0,x1,y1,to)=>{if(x1-x0<EPS||y1-y0<EPS)return;to.push([x0,y0,y1,1],[x1,y0,y1,-1])};
+  const band=(a,b,h)=>{if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)return true;if(!flat(a[0]-b[0])&&!flat(a[1]-b[1]))return false;
+    rect(Math.min(a[0],b[0])-h,Math.min(a[1],b[1])-h,Math.max(a[0],b[0])+h,Math.max(a[1],b[1])+h,E);return true};
+  for(const r of rooms){const p=r.pts;if(!p||p.length<3)continue;const sg=polyArea(p)>0?1:-1;
+    for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if(flat(a[1]-b[1]))continue;if(!flat(a[0]-b[0]))return null;
+      E.push([a[0],Math.min(a[1],b[1]),Math.max(a[1],b[1]),(b[1]>a[1]?-1:1)*sg])}
+    if(!r.nowall){const h=(P.wall||100)/2;for(let i=0;i<p.length;i++)if(!band(p[i],p[(i+1)%p.length],h))return null}}
+  for(const w of walls){if(w.spline)return null;const h=(w.th||100)/2;for(const[a,b,i]of rawSegs(w)){if(segBulge(w,i)||!band(a,b,h))return null}}
+  if(!E.length)return null;
+  const axis=a=>{a.sort((p,q)=>p-q);const o=[];for(const v of a)if(!o.length||v-o[o.length-1]>EPS)o.push(v);return o};
+  const at=(A,v)=>{let lo=0,hi=A.length-1;while(lo<hi){const m=(lo+hi)>>1;if(A[m]<v-EPS)lo=m+1;else hi=m}return lo};
+  /* cells covered by the edges in L, on the grid X x Y (both include every edge's coordinates) */
+  const raster=(L,X,Y)=>{const NX=X.length-1,NY=Y.length-1,D=new Int32Array(NX*NY);
+    for(const[x,y0,y1,s]of L){const i=at(X,x);if(i>=NX)continue;const j0=at(Y,y0),j1=at(Y,y1);D[j0*NX+i]+=s;if(j1<NY)D[j1*NX+i]-=s}
+    for(let j=1;j<NY;j++)for(let i=0,k=j*NX;i<NX;i++,k++)D[k]+=D[k-NX];
+    const C=new Uint8Array(NX*NY);for(let j=0;j<NY;j++){let v=0;for(let i=0,k=j*NX;i<NX;i++,k++){v+=D[k];C[k]=v>0?1:0}}return C};
+  /* a plan with thousands of faces that line up with nothing could make these grids too big for a phone: then the grid method */
+  const grid=(L,pad)=>{const xs=[],ys=[];for(const e of L){xs.push(e[0]);ys.push(e[1],e[2])}const X=axis(xs),Y=axis(ys);
+    if(pad){X.unshift(X[0]-pad);X.push(X[X.length-1]+pad);Y.unshift(Y[0]-pad);Y.push(Y[Y.length-1]+pad)}if((X.length-1)*(Y.length-1)>5e6)throw new Error('too many cells');return{X,Y,C:raster(L,X,Y)}};
+  /* the set's cells as rectangles (runs along each row, joined with the identical run in the row above), grown by g */
+  const grow=({X,Y,C},want,g)=>{const NX=X.length-1,NY=Y.length-1,out=[];let open=new Map();
+    const close=r=>rect(X[r[0]]-g,Y[r[2]]-g,X[r[1]]+g,Y[r[3]]+g,out);
+    for(let j=0;j<NY;j++){const now=new Map();for(let i=0;i<NX;){if(C[j*NX+i]!==want){i++;continue}let i1=i;while(i1<NX&&C[j*NX+i1]===want)i1++;
+        const k=i*(NX+1)+i1,r=open.get(k);if(r){r[3]=j+1;open.delete(k);now.set(k,r)}else now.set(k,[i,i1,j,j+1]);i=i1}
+      open.forEach(close);open=now}
+    open.forEach(close);return out};
+  /* doors, windows and columns count where they stand in or against a room or wall (an opening fills its gap in the wall); one left standing
+     on its own, such as the windows of a room that was deleted, does not make floor. A round or turned one that sticks out of the walls
+     cannot be kept square, so the grid method takes the plan */
+  let G0=grid(E,0);const cover=(B,g)=>{const X=G0.X,Y=G0.Y,NX=X.length-1,NY=Y.length-1,cell=v=>{let i=at(X,v);if(X[i]>v)i--;return i},row=v=>{let j=at(Y,v);if(Y[j]>v)j--;return j};
+    const i0=Math.max(0,cell(B.x0-g)),i1=Math.min(NX-1,cell(B.x1+g)),j0=Math.max(0,row(B.y0-g)),j1=Math.min(NY-1,row(B.y1+g));let any=false,all=B.x0-g>=X[0]&&B.x1+g<=X[NX]&&B.y0-g>=Y[0]&&B.y1+g<=Y[NY];
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(X[i+1]<=B.x0-g||X[i]>=B.x1+g||Y[j+1]<=B.y0-g||Y[j]>=B.y1+g)continue;if(G0.C[j*NX+i])any=true;else all=false}return{any,all}};
+  const n0=E.length;
+  for(const d of doors)for(const q of bodyLocal(d).map(p=>toW(d,p))){const B=bboxPts(q);if(!cover(B,EPS*10).any)continue;
+    if(q.length===4&&q.every((a,i)=>{const b=q[(i+1)%4];return flat(a[0]-b[0])||flat(a[1]-b[1])}))rect(B.x0,B.y0,B.x1,B.y1,E);else if(!cover(B,-EPS*10).all)return null}
+  if(E.length>n0)G0=grid(E,0);
+  const A=grid(grow(G0,1,R),R+1000),NX1=A.X.length-1,NY1=A.Y.length-1;
+  /* outside: flood from the edge of the plan through cells A does not cover */
+  const out=new Uint8Array(NX1*NY1),st=[];const push=k=>{if(out[k]||A.C[k])return;out[k]=1;st.push(k)};
+  for(let i=0;i<NX1;i++){push(i);push((NY1-1)*NX1+i)}for(let j=0;j<NY1;j++){push(j*NX1);push(j*NX1+NX1-1)}
+  while(st.length){const k=st.pop(),i=k%NX1,j=(k/NX1)|0;if(i>0)push(k-1);if(i<NX1-1)push(k+1);if(j>0)push(k-NX1);if(j<NY1-1)push(k+NX1)}
+  const G2=grid(grow({X:A.X,Y:A.Y,C:out},1,R),0),X=G2.X,Y=G2.Y,NX=X.length-1,NY=Y.length-1,N=NX*NY,plate=G2.C.map(v=>v?0:1);
+  const lab=new Int32Array(N),polys=[];let id=0;
+  for(let k0=0;k0<N;k0++){if(!plate[k0]||lab[k0])continue;id++;const cells=[];st.push(k0);lab[k0]=id;let area=0;
+    while(st.length){const k=st.pop();cells.push(k);const i=k%NX,j=(k/NX)|0;area+=(X[i+1]-X[i])*(Y[j+1]-Y[j]);
+      if(i>0&&plate[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1)}if(i<NX-1&&plate[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1)}
+      if(j>0&&plate[k-NX]&&!lab[k-NX]){lab[k-NX]=id;st.push(k-NX)}if(j<NY-1&&plate[k+NX]&&!lab[k+NX]){lab[k+NX]=id;st.push(k+NX)}}
+    if(area<0.5e6)continue;
+    const loop=traceCells(cells,lab,id,NX,NY);if(loop)polys.push(loop.map(([i,j])=>[X[i],Y[j]]))}
+  return polys}
+/* the outer boundary of one labelled piece of a grid, as grid corners [i,j] with the piece on the right (y down), corners only.
+   Where two cells of the piece touch only at a corner the walk turns into the piece, so no corner is visited twice */
+function traceCells(cells,lab,id,NX,NY){const VW=NX+1,E=new Map(),deg=new Map();
+  const add=(x0,y0,x1,y1)=>{const kk=y0*VW+x0;let a=E.get(kk);if(!a){a=[];E.set(kk,a)}a.push(y1*VW+x1);deg.set(kk,a.length)};
+  for(const k of cells){const i=k%NX,j=(k/NX)|0;if(j===0||lab[k-NX]!==id)add(i,j,i+1,j);if(i===NX-1||lab[k+1]!==id)add(i+1,j,i+1,j+1);if(j===NY-1||lab[k+NX]!==id)add(i+1,j+1,i,j+1);if(i===0||lab[k-1]!==id)add(i,j+1,i,j)}
+  let best=null,bestA=0;
+  while(E.size){let start=null;for(const[kk,a]of E)if(deg.get(kk)===1){start=kk;break}if(start==null)start=E.keys().next().value;
+    const loop=[];let cur=start,prev=-1,guard=0;
+    do{loop.push(cur);const arr=E.get(cur);if(!arr)break;let pick=0;
+      if(arr.length>1&&prev>=0){const di=cur%VW-prev%VW,dj=((cur/VW)|0)-((prev/VW)|0);let bs=-9;arr.forEach((nx,q)=>{const ei=nx%VW-cur%VW,ej=((nx/VW)|0)-((cur/VW)|0),sc=2*(ei*-dj+ej*di)+(ei*di+ej*dj);if(sc>bs){bs=sc;pick=q}})}
+      const nx=arr.splice(pick,1)[0];if(!arr.length)E.delete(cur);prev=cur;cur=nx}while(cur!==start&&guard++<1e7);
+    /* corners only: a point stays where the walk turns */
+    const n=loop.length,pts=[];for(let q=0;q<n;q++){const a=loop[(q+n-1)%n],b=loop[q],c=loop[(q+1)%n];
+      const d1=[b%VW-a%VW,((b/VW)|0)-((a/VW)|0)],d2=[c%VW-b%VW,((c/VW)|0)-((b/VW)|0)];if(d1[0]!==d2[0]||d1[1]!==d2[1])pts.push([b%VW,(b/VW)|0])}
+    if(pts.length<3)continue;const A=Math.abs(polyArea(pts));if(A>bestA){bestA=A;best=pts}}
+  return best}
+/* the grid method, for curved or sloping walls: rooms, walls and doors are painted on a grid, openings up to the door-gap setting are sealed,
+   the outside is flood-filled, and what is left is traced back into polygons. Lengths are good to about one cell (100 mm, more on a very
+   large plan). The grid is laid on whole cells from the origin, and straight walls are painted as boxes, so square plans on 100 mm come out exact */
+function plateGrid(rooms,walls,doors,gap){
   const pts=[];rooms.forEach(r=>pts.push(...r.pts));walls.forEach(w=>pts.push(...wallPathPts(w)));const B=bboxPts(pts);
   let c=100;const pad=gap+400;const ar=(B.x1-B.x0+2*pad)*(B.y1-B.y0+2*pad);if(ar/(c*c)>2.5e6)c=Math.ceil(Math.sqrt(ar/2.5e6));
-  const gx0=B.x0-pad,gy0=B.y0-pad,GW=Math.ceil((B.x1-B.x0+2*pad)/c)+1,GH=Math.ceil((B.y1-B.y0+2*pad)/c)+1,N=GW*GH;const bar=new Uint8Array(N);
+  const gx0=Math.floor((B.x0-pad)/c)*c,gy0=Math.floor((B.y0-pad)/c)*c,GW=Math.ceil((B.x1+pad-gx0)/c)+1,GH=Math.ceil((B.y1+pad-gy0)/c)+1,N=GW*GH;const bar=new Uint8Array(N);
   const cx=i=>gx0+(i+0.5)*c,cy=j=>gy0+(j+0.5)*c;
   const fillPoly=poly=>{for(let j=0;j<GH;j++){const y=cy(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
     for(let t=0;t+1<xs.length;t+=2){const i0=Math.max(0,Math.ceil((xs[t]-gx0)/c-0.5)),i1=Math.min(GW-1,Math.floor((xs[t+1]-gx0)/c-0.5));for(let i=i0;i<=i1;i++)bar[j*GW+i]=1}}};
   const line=(a,b,r)=>{r=Math.max(r,c*0.75);const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-gx0)/c)),i1=Math.min(GW-1,Math.ceil((Math.max(a[0],b[0])+r-gx0)/c)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-gy0)/c)),j1=Math.min(GH-1,Math.ceil((Math.max(a[1],b[1])+r-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(segDist(cx(i),cy(j),a,b)<=r)bar[j*GW+i]=1};
-  rooms.forEach(r=>{fillPoly(r.pts);if(!r.nowall)r.pts.forEach((p,i)=>line(p,r.pts[(i+1)%r.pts.length],(P.wall||100)/2))});
-  walls.forEach(w=>wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2)));
+  /* a straight wall as the box it is drawn as in 3D: half its thickness past each end */
+  const box=(a,b,r)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1||r<c*0.75)return line(a,b,r);const ux=(b[0]-a[0])/L*r,uy=(b[1]-a[1])/L*r;
+    fillPoly([[a[0]-ux-uy,a[1]-uy+ux],[b[0]+ux-uy,b[1]+uy+ux],[b[0]+ux+uy,b[1]+uy-ux],[a[0]-ux+uy,a[1]-uy-ux]])};
+  rooms.forEach(r=>{fillPoly(r.pts);if(!r.nowall)r.pts.forEach((p,i)=>box(p,r.pts[(i+1)%r.pts.length],(P.wall||100)/2))});
+  walls.forEach(w=>{if(w.spline)return wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2));rawSegs(w).forEach(([a,b,i])=>{if(segBulge(w,i)){const q=arcPoints(a,b,segBulge(w,i));for(let k=0;k+1<q.length;k++)line(q[k],q[k+1],(w.th||100)/2)}else box(a,b,(w.th||100)/2)})});
   doors.forEach(d=>bodyLocal(d).forEach(p=>fillPoly(toW(d,p))));
   /* chamfer distance (in cells) from a set of seed cells */
   const dist=seed=>{const D=new Float32Array(N);for(let k=0;k<N;k++)D[k]=seed(k)?0:1e9;
@@ -264,13 +356,10 @@ function floorPlate(){
   for(let k0=0;k0<N;k0++){if(!plate[k0]||lab[k0])continue;id++;const cells=[];st.push(k0);lab[k0]=id;
     while(st.length){const k=st.pop();cells.push(k);const i=k%GW,j=(k/GW)|0;[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].forEach(([a,b])=>{if(a<0||b<0||a>=GW||b>=GH)return;const q=b*GW+a;if(!plate[q]||lab[q])return;lab[q]=id;st.push(q)})}
     if(cells.length*c*c<0.5e6)continue;
-    const E=new Map(),VW=GW+1;const add=(x0,y0,x1,y1)=>{const kk=y0*VW+x0;let a=E.get(kk);if(!a){a=[];E.set(kk,a)}a.push(y1*VW+x1)};
-    cells.forEach(k=>{const i=k%GW,j=(k/GW)|0;if(j===0||lab[k-GW]!==id)add(i,j,i+1,j);if(i===GW-1||lab[k+1]!==id)add(i+1,j,i+1,j+1);if(j===GH-1||lab[k+GW]!==id)add(i+1,j+1,i,j+1);if(i===0||lab[k-1]!==id)add(i,j+1,i,j)});
-    let best=null,bestA=0;while(E.size){const start=E.keys().next().value;let cur=start;const loop=[];let n=0;do{loop.push([cur%VW,(cur/VW)|0]);const arr=E.get(cur);if(!arr)break;const nx=arr.pop();if(!arr.length)E.delete(cur);cur=nx}while(cur!==start&&n++<1e6);
-      const A=Math.abs(polyArea(loop));if(A>bestA){bestA=A;best=loop}}
+    const best=traceCells(cells,lab,id,GW,GH);
     if(best)polys.push(simplifyClosed(best,1.1).map(p=>[gx0+p[0]*c,gy0+p[1]*c]));
   }
-  if(PLATES.size>40)PLATES.clear();PLATES.set(key,polys);return polys;
+  return polys;
 }
 function frame3D(kind){const{camera,controls}=T3;camera.rotation.order='XYZ';const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0;controls.target.set(cx,cy,cz);
   if(kind==='top')camera.position.set(cx,cy+sp*1.3,cz+0.0001);else if(bldView)camera.position.set(cx+sp*1.25,cy+sp*0.75,cz+sp*1.6);else camera.position.set(cx+sp*0.5,sp*0.62,cz+sp*0.8);
