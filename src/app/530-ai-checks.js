@@ -44,7 +44,7 @@ async function aiSend(over,shown){if(AI.busy)return;const ta=$('#ai-in'),typed=t
   /* on the shared Claude credits a drawing to build from becomes an import job: decided here when the request says build, model, trace,
      scale or layout, otherwise by the model, which gets the import_drawing tool (Jeff, 7 Dec 2026) */
   const PX=aiIsC()&&!aiDirect(aiCfg()),drs=AI.files.filter(f=>f.kind==='drawing'&&(f.images||[]).length);
-  const REF=PX&&typeof over!=='string'&&AI_REF_WORDS.test(q);
+  const REF=PX&&typeof over!=='string'&&AI_REF_WORDS.test(q);AI.refNow=REF;
   if(PX&&drs.length&&typeof over!=='string'&&AI_IMPORT_WORDS.test(q)&&!REF)return aiImportStart({q,files:drs,floors:aiFloorsFrom(q),notes:q});
   /* elsewhere (Ollama, your own key) a drawing is traced, not described: the model locates rooms on the picture and StoreyBook does the geometry */
   {const dr=drs[0];if(dr&&!PX&&!aiIsP()&&typeof over!=='string')return aiTrace(q,imgs,fnames,dr.images[0])}

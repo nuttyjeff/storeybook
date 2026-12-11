@@ -29,6 +29,8 @@ const FALLBACK_MODEL = 'claude-haiku-5-5';
 /* offered on preview sites only, never on the live site: for scoring a dearer model against Sonnet before the owner decides (11 Dec 2026) */
 const PREVIEW_MODELS = ['claude-opus-5-5'];
 const modelsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? MODELS : MODELS.concat(PREVIEW_MODELS));
+/* a building modelled on a real one is built by this model on every site (owner's decision, 11 Dec 2026: Opus scored about 7 points above Sonnet against photos, at about US$0.34 a build against US$0.12). The app asks for it by itself for such builds; it is not in the list the user picks from on the live site. */
+const REF_MODEL = 'claude-opus-5-5';
 const MAX_TOKENS = 16000;
 const QUICK_PER_DAY = 50;
 const IMPORTS_PER_DAY = 5;
@@ -100,7 +102,7 @@ const limitText = kind =>
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
 function cleanBody(b, origin) {
-  const model = modelsFor(origin).includes(b.model) ? b.model : FALLBACK_MODEL;
+  const model = modelsFor(origin).includes(b.model) || b.model === REF_MODEL ? b.model : FALLBACK_MODEL;
   const out = {
     model,
     max_tokens: Math.min(MAX_TOKENS, Math.max(1, Number(b.max_tokens) || MAX_TOKENS)),
@@ -189,7 +191,7 @@ async function serve({ request, env }) {
 
   if (path === '/check') {
     const left = await counter(env, request, 'peek');
-    return ok(origin, { ok: true, models: modelsFor(origin), left });
+    return ok(origin, { ok: true, models: modelsFor(origin), ref_model: REF_MODEL, left });
   }
 
   if (path === '/v1/messages') {
