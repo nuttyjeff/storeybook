@@ -34,7 +34,7 @@ if(hook)for(const [nm,az,el,zoom] of [['front-right',24,11,2.3],['front-left',-3
 else{/* a deployed build has no test hook: put the panels away, then zoom and orbit with the mouse as a person would */
   await pg.evaluate(()=>{document.querySelectorAll('.drawer,.hint,.dock,#ai-dot,.credit,#ai-bar,#v3-bar,.blabs').forEach(e=>e.style.visibility='hidden');document.querySelectorAll('#v3 [class*=lab]').forEach(e=>e.style.visibility='hidden')});
   const bx=await pg.evaluate(()=>{const r=document.querySelector('#v3c').getBoundingClientRect();return{x:r.left,y:r.top,width:r.width,height:r.height}}),cx=bx.x+bx.width/2,cy=bx.y+bx.height/2;
-  await pg.mouse.move(cx,cy);for(let i=0;i<7;i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
+  await pg.mouse.move(cx,cy);/* zoom in on a low building only: a tower already fills the view */const tall=await pg.evaluate(()=>document.querySelectorAll('.blabs > *, #v3 [class*=lab] > *').length>20).catch(()=>false);for(let i=0;i<(tall?0:7);i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
   const orbit=async(dx,dy)=>{await pg.mouse.move(cx,cy+150);await pg.mouse.down();for(let i=1;i<=10;i++){await pg.mouse.move(cx+dx*i/10,cy+150+dy*i/10);await pg.waitForTimeout(30)}await pg.mouse.up();await pg.waitForTimeout(900)};
   await orbit(260,60);await pg.screenshot({path:out+'/view-2.png',clip:bx});await orbit(-520,-40);await pg.screenshot({path:out+'/view-3.png',clip:bx})}
 console.log(JSON.stringify({conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();
