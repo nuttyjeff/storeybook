@@ -18,6 +18,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
 - [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
 
+- [ ] **Record token use per AI request in the service** (model, input and output tokens, no content), so cost per build can be reported. Done when: the scoring suite prints cost per build for each model. Note: a change to the Cloudflare function's code, not to its settings.
+
 ## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
 
 - [ ] **0. Stop the 3D scene rebuilding on every finger lift and every click.** Since 27 Nov (commit 31190fc) a pointer-up anywhere while 3D, Walk or Building is open redraws the plan and rebuilds the scene (app.js about 4403, 903, 4937); a click in 3D rebuilds because the highlight is baked into materials (about 4927). Done when: lifting a finger or clicking rebuilds nothing unless the plan changed, measured by a check that counts build3D calls. Pulled ahead of the rest of step 5 because users feel it today.
