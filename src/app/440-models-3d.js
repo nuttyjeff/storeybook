@@ -4,13 +4,13 @@ const PAL={wood:'#7a4a2c',woodD:'#8a5a3a',blk:'#1c2126',fab:'#2b2f34',mesh:'#333
 /* the roof's plant and M&E (condensers, AHUs, etc.), sitting on the roof slab at baseY (mm) */
 function roofItems(){return(S.bld&&Array.isArray(S.bld.roofFit))?S.bld.roofFit:[]}
 function buildRoofFit(group,baseY,K){const{THREE,mat,s,dark}=K,accent=cssColor('--accent');
-  roofItems().forEach(o=>{if(o.t!=='item'||!visible(o))return;const g=new THREE.Group();g.position.set(o.x*s,baseY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;const isSel=roofMode&&sel.has(o.id);if(!K.sub)g.userData.id=o.id;group.add(g);
-    try{furnitureModel(o,g,{THREE,mat,s,dark,isSel,accent});mergeItemGroup(g,THREE)}catch(e){}})}
+  roofItems().forEach(o=>{if(o.t!=='item'||!visible(o))return;const g=new THREE.Group();g.position.set(o.x*s,baseY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;if(!K.sub)g.userData.id=o.id;group.add(g);
+    try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}})}
 /* the ground-level site (fence, road, gates, trees) drawn at depth gY, so the perimeter is visible from a roof several storeys up */
 function buildRoofSite(group,gY,K){const{THREE,mat,s,dark}=K,b=S.bld;if(!b||!LY('site'))return;const accent=cssColor('--accent');
   const site=(b.cores||[]).filter(isSite),gates=site.filter(g=>g.t==='item'&&g.shape==='gate'&&visible(g));
   site.forEach(o=>{if(!visible(o))return;
-    if(o.t==='item'){const g=new THREE.Group();g.position.set(o.x*s,gY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;group.add(g);try{furnitureModel(o,g,{THREE,mat,s,dark,isSel:false,accent});mergeItemGroup(g,THREE)}catch(e){}return}
+    if(o.t==='item'){const g=new THREE.Group();g.position.set(o.x*s,gY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;group.add(g);try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}return}
     if(!o.pts||o.pts.length<2)return;const Pp=wallPathPts(o).slice();if(o.closed)Pp.push(Pp[0]);
     const put=(geo,m,x,y,z,ry)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,(y+gY)*s,z*s);if(ry)me.rotation.y=ry;me.receiveShadow=true;me.castShadow=o.site==='fence';group.add(me)};
     if(o.site==='road'){const wd=o.th||6000,asp=mat(o.col||(dark?'#3a3f45':'#5b6168'));
@@ -52,7 +52,7 @@ function batchItems(group,THREE){T3.batched=0;const by=new Map();let n=0;
       const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
       for(let k=i0;k<i1;k++){const g=all[k][0],m=all[k][1];g.updateMatrix();m.updateMatrix();M.multiplyMatrices(g.matrix,m.matrix);nm.getNormalMatrix(M);const ge=m.geometry,Pa=ge.attributes.position,Na=ge.attributes.normal,Ua=ge.attributes.uv,c=Pa.count;
         for(let i=0;i<c;i++){v.fromBufferAttribute(Pa,i).applyMatrix4(M);pos[(vo+i)*3]=v.x;pos[(vo+i)*3+1]=v.y;pos[(vo+i)*3+2]=v.z;v.fromBufferAttribute(Na,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=v.x;nor[(vo+i)*3+1]=v.y;nor[(vo+i)*3+2]=v.z;if(uv){uv[(vo+i)*2]=Ua.getX(i);uv[(vo+i)*2+1]=Ua.getY(i)}}
-        const cnt=ge.index?ge.index.count:c;if(ge.index){const ia=ge.index.array;for(let i=0;i<cnt;i++)idx[io+i]=ia[i]+vo}else{for(let i=0;i<cnt;i++)idx[io+i]=vo+i}vo+=c;io+=cnt;m.visible=false;T3.batched++}
+        const cnt=ge.index?ge.index.count:c;if(ge.index){const ia=ge.index.array;for(let i=0;i<cnt;i++)idx[io+i]=ia[i]+vo}else{for(let i=0;i<cnt;i++)idx[io+i]=vo+i}vo+=c;io+=cnt;m.visible=false;m.userData.batched=true;T3.batched++}
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(idx,1));
       const me=new THREE.Mesh(geo,material);me.castShadow=true;me.receiveShadow=true;me.userData.batch=true;/* clicks go to the item's own hidden meshes */me.raycast=()=>{};group.add(me);i0=i1}})}
 /* fewer draw calls: the plain meshes of one item, grouped by material, become a single mesh per material.
@@ -72,8 +72,8 @@ function mergeItemGroup(g,THREE){const by=new Map();
 /* the face id under a raycast hit, for merged meshes */
 function fidAt(obj,hit){const R=obj&&obj.userData.fidRanges;if(R&&hit&&hit.faceIndex!=null){const f=hit.faceIndex;for(const r of R)if(f>=r.start&&f<r.start+r.count)return r.fid}return obj?obj.userData.fid:null}
 function furnitureModel(o,g,K){
-  const{THREE,mat,s,dark,isSel,accent}=K;
-  const M=(c,opt)=>mat(c,Object.assign({},opt||{},isSel?{emissive:accent,emissiveIntensity:0.32}:{}));
+  const{THREE,mat,s,dark,accent}=K;
+  /* every piece glows when the item is selected (sel3DApply) */const M=(c,opt)=>mat(c,Object.assign({},opt||{},{__hl:0.32}));
   const add=(geo,mm,x,y,z)=>{const me=new THREE.Mesh(geo,mm);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.receiveShadow=true;g.add(me);return me};
   const box=(x0,z0,x1,z1,y0,y1,mm)=>add(new THREE.BoxGeometry(Math.max(1,x1-x0)*s,Math.max(1,y1-y0)*s,Math.max(1,z1-z0)*s),mm,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   const ext=(poly,y0,y1,mm)=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(1,y1-y0)*s,bevelEnabled:false,curveSegments:24});geo.rotateX(-Math.PI/2);return add(geo,mm,0,y0,0)};
@@ -280,7 +280,7 @@ function set3D(on){
   if(on&&!T3&&!(window.THREE&&window.THREE.OrbitControls)){toast('Loading 3D…');ensureThree().then(()=>set3D(on)).catch(e=>toast('3D view is not available: '+e.message));return}
   if(on){try{if(!T3)init3D()}catch(e){toast('3D view is not available: '+e.message);return}}
   is3D=on;$('#main').classList.toggle('mode3d',on);if(typeof mbarSync==='function')setTimeout(mbarSync,0);{const vb=$('#b-view');if(vb){vb.textContent=on?'2D plan':'3D view';vb.title=(on?'Back to the 2D plan':'Switch to 3D')+' (Tab)'}}$('#v2d').classList.toggle('on',!on);$('#v3d').classList.toggle('on',on&&!bldView);$('#vbld').classList.toggle('on',on&&bldView);$('#main').classList.toggle('bldmode',on&&bldView);$('#v3').hidden=!on;if(!(on&&bldView))bldLabels(null);
-  if(on){if(tool!=='select'&&tool!=='place'&&tool!=='paint')setTool('select');closePops();size3D();const sg=sig3D();if(T3.sig3d!==sg||!T3.group||!T3.group.children.length){T3.framed=false;build3D();T3.sig3d=sg}else{T3.need=true}if(!T3.raf)T3.loop()}else render();
+  if(on){if(tool!=='select'&&tool!=='place'&&tool!=='paint')setTool('select');closePops();size3D();const sg=sig3D();if(T3.sig3d!==sg||!T3.group||!T3.group.children.length){T3.framed=false;build3D();T3.sig3d=sg}else{/* the same scene: put back the Building view's floor labels (taken off when the view closed), and show a selection made in 2D */if(bldView&&T3.bldPick)bldLabels(T3.bldPick);sel3DApply()}if(!T3.raf)T3.loop()}else render();
   sectionBar();sunBar();d3Sync();
   updateHint();
 }
