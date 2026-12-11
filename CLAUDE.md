@@ -19,3 +19,14 @@ Whenever something is merged or pushed to main (owner's rule, 8 Dec 2026), give 
 that push so they can test it: every new feature, every change in behaviour, and every bug fix (so they can check it is
 fixed). For each item say where to find it and what to do to see it working. Include it with the merge prompt and again
 once the merge is done.
+
+## Working without the owner (owner's rules, 11 Dec 2026)
+
+The owner wants work to continue while they are away. These replace "always prompt me" for the cases they name.
+
+- **Backlog.** `BACKLOG.md` is the ranked list of work. Take the top item that is not blocked, finish it end to end (build, checks, pull request), tick it off, then take the next. Add items you find; do not reorder the owner's ranking.
+- **Decisions are queued, not blocking.** When a choice comes up that is the owner's to make, write it in `DECISIONS.md` (what, the options, your recommendation, what you did meanwhile), take the reversible default where there is one, and carry on with other work. Ask live only when the owner is in the conversation.
+- **Merge to main on a green gate.** When every job of the full GitHub gate passes on the pull request's head commit, merge it to main without asking, then give the owner the "what changed" and "what to test" lists. Main only feeds the preview site.
+- **Release is the owner's.** Never merge or push to `release` (the live site) without the owner's approval in that conversation.
+- **Never without the owner:** inventing building-code or cost rules (draft from cited public sources and queue for approval), handling keys or the passcode, changing Cloudflare settings or spending limits, deleting user-facing features.
+- **Nightly run.** A scheduled session runs once a night. It works the backlog under these rules and ends by writing a short digest at the top of `DIGEST.md`: what it finished, what it merged, what is queued for decision, what is blocked and why.

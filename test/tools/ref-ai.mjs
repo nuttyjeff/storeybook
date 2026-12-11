@@ -7,7 +7,7 @@ import fs from 'fs';import path from 'path';import {createRequire} from 'module'
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
 const [,,site,out,ask,...pics]=process.argv;if(!site||!out||!ask){console.error('usage: ref-ai.mjs <site> <out dir> "<request>" [pictures]');process.exit(2)}
 fs.mkdirSync(out,{recursive:true});const proxy=process.env.HTTPS_PROXY||process.env.https_proxy;
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader'],proxy:proxy?{server:proxy}:undefined});
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader',/* the app looks up photos only when it is not under an automated test */'--disable-blink-features=AutomationControlled'],proxy:proxy?{server:proxy}:undefined});
 const pg=await(await b.newContext({viewport:{width:1400,height:800}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept().catch(()=>{}));
 await pg.goto(site.replace(/\/+$/,'')+'/#osp-debug',{waitUntil:'load',timeout:90000});
 const hook=await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000}).then(()=>true).catch(()=>false);
@@ -34,7 +34,7 @@ if(hook)for(const [nm,az,el,zoom] of [['front-right',24,11,2.3],['front-left',-3
 else{/* a deployed build has no test hook: put the panels away, then zoom and orbit with the mouse as a person would */
   await pg.evaluate(()=>{document.querySelectorAll('.drawer,.hint,.dock,#ai-dot,.credit,#ai-bar,#v3-bar,.blabs').forEach(e=>e.style.visibility='hidden');document.querySelectorAll('#v3 [class*=lab]').forEach(e=>e.style.visibility='hidden')});
   const bx=await pg.evaluate(()=>{const r=document.querySelector('#v3c').getBoundingClientRect();return{x:r.left,y:r.top,width:r.width,height:r.height}}),cx=bx.x+bx.width/2,cy=bx.y+bx.height/2;
-  await pg.mouse.move(cx,cy);for(let i=0;i<7;i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
+  await pg.mouse.move(cx,cy);/* zoom in on a low building only: a tower already fills the view */const tall=await pg.evaluate(()=>document.querySelectorAll('.blabs > *, #v3 [class*=lab] > *').length>20).catch(()=>false);for(let i=0;i<(tall?0:7);i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
   const orbit=async(dx,dy)=>{await pg.mouse.move(cx,cy+150);await pg.mouse.down();for(let i=1;i<=10;i++){await pg.mouse.move(cx+dx*i/10,cy+150+dy*i/10);await pg.waitForTimeout(30)}await pg.mouse.up();await pg.waitForTimeout(900)};
   await orbit(260,60);await pg.screenshot({path:out+'/view-2.png',clip:bx});await orbit(-520,-40);await pg.screenshot({path:out+'/view-3.png',clip:bx})}
 console.log(JSON.stringify({conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();
