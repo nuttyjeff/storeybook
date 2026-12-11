@@ -53,7 +53,7 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"road","pts":[[x,y],...],["width":6000]}  {"do":"fence","pts":[[x,y],...]}
 - {"do":"text","x":..,"y":..,"text":"..",["size":300]}   {"do":"pin","x":..,"y":..,"text":"review comment"}
 - {"do":"zone","room":"name or id","zone":"white|green|red|black|none"}
-- {"do":"cost","type":"aa|new","rate":3200,["gfa":"internal|external"]}
+- {"do":"cost","type":"aa|new","rate":3200,["area":"cfa|gfa|internal"]}   area: cfa = construction floor area, outside face of walls (default, what cost rates are priced on); gfa = URA GFA, middle of wall, less voids, vehicle parking and M&E exclusions
 - {"do":"move","ids":[..],"dx":..,"dy":..}   {"do":"rotate","id":"..","rotation":90}
 - {"do":"set","id":"..",["name":".."],["w":..],["d":..],["label":".."]}
 - {"do":"delete","ids":[..]}   {"do":"delete_room","room":"name or id"}   {"do":"clear_floor"}  removes everything on the open floor
