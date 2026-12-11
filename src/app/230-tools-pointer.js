@@ -381,7 +381,7 @@ function showCtx(e){
 }
 function ctxFrom3D(e,o,ground){secSel=false;pinSel=null;if(ground)lastW=ground;
   if(o&&!fixed(o)){if(!sel.has(o.id))sel=new Set(groupOf(o).map(g=>g.id))}else sel.clear();
-  renderInspector();build3D();showMenu(e.clientX,e.clientY);
+  renderInspector();sel3DApply();showMenu(e.clientX,e.clientY);
 }
 $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt){e.stopImmediatePropagation();return}const b=e.target.closest('[data-cm]');if(!b)return;const a=b.dataset.cm;$('#ctxmenu').hidden=true;
   if(a==='sectoggle'){if(S.section){checkpoint();S.section.on=!S.section.on;markDirty();if(is3D){sectionApply();sectionBar()}render()}return}
