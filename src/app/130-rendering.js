@@ -151,7 +151,7 @@ function draw(){
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
-  if(is3D)schedule3D();
+  /* 3D is rebuilt only when what it shows has changed; a new selection is shown in place */if(is3D)plan3D();
 }
 function dimSVG(a,b,id){
   const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return'';

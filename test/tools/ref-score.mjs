@@ -18,7 +18,7 @@ try{out.model=fs.readFileSync(path.join(run,'model.txt'),'utf8').trim()}catch(e)
 /* cost of the build, from the tokens the service reported. Prices in US dollars per million tokens, Anthropic's first-party list prices as cached on 3 Nov 2026
    (input, output, cache read; a cache write is billed at 1.25 times input). Web searches are counted, not priced: check the current price before quoting one. */
 const PRICE={'claude-haiku-5-5':[0.10,0.50,0.01],'claude-sonnet-5-5':[2,10,0.10],'claude-opus-5-5':[4,20,0.20]};
-try{const u=JSON.parse(fs.readFileSync(path.join(run,'usage.json'),'utf8')),P=PRICE[out.model];out.usage=u;if(P&&u.requests)out.cost_usd=Math.round((u.input*P[0]+u.cache_write*P[0]*1.25+u.cache_read*P[2]+u.output*P[1])/1e6*1e4)/1e4}catch(e){}
+try{const u=JSON.parse(fs.readFileSync(path.join(run,'usage.json'),'utf8'));out.usage=u;/* price by the model that answered, where the service said */if(u.models&&u.models.length===1&&PRICE[u.models[0]])out.model=u.models[0];const P=PRICE[out.model];if(P&&u.requests)out.cost_usd=Math.round((u.input*P[0]+u.cache_write*P[0]*1.25+u.cache_read*P[2]+u.output*P[1])/1e6*1e4)/1e4}catch(e){}
 const planFile=path.join(run,'plan.json');
 if(fs.existsSync(planFile)){
   const p=JSON.parse(fs.readFileSync(planFile,'utf8')),b=p.bld||{},levels=(b.levels||[]).filter(l=>l.kind!=='B');

@@ -801,6 +801,8 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 ## Gaps
 
+- **For the QS owner to decide (asked 11 Dec 2026):** the app leaves rooms out of URA GFA by their name, because a plan has no room types: "Void" or "Open to below"; "Car park", "Parking"; "M&E", "Plant". A car park named "Zone B" would wrongly count. Options: keep names and show which rooms were left out; or give each room a type the user can correct. Say which you want.
+
 - No current public Singapore percentage for preliminaries, contingency or professional fees. The only one found is Arcadis's old "average expected preliminaries" on trade unit rates: 12 to 15% (4Q 2018) and 14 to 18% (4Q 2021) (see QS-A02).
 - No public Singapore rate per m2 for general A&A work (only RLB office refurbishment, QS-R09).
 - No Currie and Brown Singapore figures sought (no reachable host identified).
@@ -881,3 +883,4 @@ How the app could compute it (unchanged from the draft except where marked):
 - 11 Dec 2026 · Questions to ask the user: unchanged from the draft, with two updates.
 - 11 Dec 2026 · Rewritten into the standard layout. No figure changed.
 - 11 Dec 2026 · Owner's decision recorded: no GST line in the app's cost estimate; the app is to relabel its current area as construction floor area and add a URA GFA basis.
+- 11 Dec 2026 · The app now reports construction floor area and URA GFA side by side; exclusions go by room name pending the owner's decision above.

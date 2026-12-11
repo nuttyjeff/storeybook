@@ -1,12 +1,15 @@
 /* layer 4: one check per shipped feature. Add a row here whenever a backlog item ships; never delete one. */
-import {openApp,row,click,to3D,to2D,scr,touch,ENGINE,devFile,SUKEYS} from '../lib.mjs';
+import {openApp,row,click,to3D,to2D,scr,touch,ENGINE,devFile,SUKEYS,devices,flushShots} from '../lib.mjs';
 export const name='smoke';
 const ev=(pg,fn,arg)=>pg.evaluate(fn,arg);
 const n=pg=>ev(pg,()=>window.__osp.S().objs.length);
 const C=async(pg,fx,fy)=>ev(pg,([fx,fy])=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*fx,r.top+r.height*fy]},[fx,fy]);
 const mdrag=async(pg,a,b,steps=8)=>{await pg.mouse.move(a[0],a[1]);await pg.mouse.down();for(let i=1;i<=steps;i++){await pg.mouse.move(a[0]+(b[0]-a[0])*i/steps,a[1]+(b[1]-a[1])*i/steps);await pg.waitForTimeout(16)}await pg.mouse.up();await pg.waitForTimeout(150)};
 const libClick=(pg,re)=>ev(pg,re=>{const rows=[...document.querySelectorAll('#lib-list .lib-row')];const r=rows.find(x=>new RegExp(re,'i').test(x.textContent));if(!r)throw new Error('no library row '+re);r.click()},re);
-const ids=[];const add=(R,id,name,pass,detail)=>{if(ids.includes(id))throw new Error('duplicate smoke id '+id);ids.push(id);R.push(row(id,name,pass,detail))};
+/* every row records how long it took (ms): the time since the group started or since the group's previous row. SB_CHECK=<regex>: rows whose id does not match are not recorded */
+const ids=[];let lastT=Date.now(),cur=[];const ONLY=()=>process.env.SB_CHECK?new RegExp(process.env.SB_CHECK):null;
+const add=(R,id,name,pass,detail)=>{if(ids.includes(id))throw new Error('duplicate smoke id '+id);ids.push(id);const now=Date.now(),ms=now-lastT;lastT=now;const re=ONLY();if(re&&!re.test(id))return;
+  const r=row(id,name,pass,detail,{ms});R.push(r);cur.push(r)};
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -58,7 +61,7 @@ function fakeAnthropic(){return new Promise(res=>{const got=[];const s=http.crea
     ev('message_start',{message:{id:'m1',role:'assistant',content:[]}});
     if((B.tools||[]).some(x=>/^web_search/.test(x.type||''))){ev('content_block_start',{index:8,content_block:{type:'server_tool_use',id:'s1',name:'web_search',input:{}}});ev('content_block_delta',{index:8,delta:{type:'input_json_delta',partial_json:'{"query":"Foo Tower storeys"}'}});ev('content_block_stop',{index:8});ev('content_block_start',{index:9,content_block:{type:'web_search_tool_result',tool_use_id:'s1',content:[{type:'web_search_result',url:'https://example.com',title:'Foo Tower',encrypted_content:'x'}]}});ev('content_block_stop',{index:9})}
     ev('content_block_start',{index:0,content_block:{type:'tool_use',id:'t1',name:imp?'import_drawing':'apply_commands',input:{}}});
-    const t=imp?JSON.stringify({file_ref:imp.input_schema.properties.file_ref.enum[0],floors:2,notes:'from the model'}):JSON.stringify({reply:'Added a lobby.',commands:[{do:'room',name:'Claude lobby',x:90000,y:0,w:6000,h:5000}]});for(let i=0;i<t.length;i+=30){ev('content_block_delta',{index:0,delta:{type:'input_json_delta',partial_json:t.slice(i,i+30)}});await new Promise(z=>setTimeout(z,5))}
+    const t=imp?JSON.stringify({file_ref:((imp.input_schema.properties.file_ref.enum||[])[0]||'drawing'),floors:2,notes:'from the model'}):JSON.stringify({reply:'Added a lobby.',commands:[{do:'room',name:'Claude lobby',x:90000,y:0,w:6000,h:5000}]});for(let i=0;i<t.length;i+=30){ev('content_block_delta',{index:0,delta:{type:'input_json_delta',partial_json:t.slice(i,i+30)}});await new Promise(z=>setTimeout(z,5))}
     ev('content_block_stop',{index:0});ev('message_delta',{delta:{stop_reason:'tool_use'}});ev('message_stop',{});r.end()});return}
   r.statusCode=404;r.end()});s.listen(0,'127.0.0.1',()=>res({url:'http://127.0.0.1:'+s.address().port,got,close:()=>s.close()}))})}
 /* the AI proxy (functions/api/ai/[[path]].js) served from this process the way Cloudflare Pages runs it: its KV counts kept in memory, its calls
@@ -213,7 +216,7 @@ async function desktop(b){
      /* the proxy's own rules, straight at it: other websites and file copies refused, any other model becomes Haiku, the 51st request of the day refused */
      const H=(o,ip)=>({'content-type':'application/json','x-app-pass':'letmein','origin':o||'https://storeybook.pages.dev','cf-connecting-ip':ip||'198.51.100.9'});
      const other=(await X.call(new Request('https://proxy/v1/messages',{method:'POST',headers:H('https://evil.example'),body:'{}'}))).status,fileCopy=(await X.call(new Request('https://proxy/v1/messages',{method:'POST',headers:H('null'),body:'{}'}))).status,pre=(await X.call(new Request('https://proxy/v1/messages',{method:'OPTIONS',headers:{origin:'https://storeybook.pages.dev'}}))).status;
-     const n0=F.got.length;await X.call(new Request('https://proxy/v1/messages',{method:'POST',headers:H(0,'198.51.100.9'),body:JSON.stringify({model:'claude-opus-5-5',max_tokens:999999,speed:'fast',messages:[{role:'user',content:'hi'}]})}));const forced=(F.got[n0]||{}).b||{};
+     const n0=F.got.length;await X.call(new Request('https://proxy/v1/messages',{method:'POST',headers:H(0,'198.51.100.9'),body:JSON.stringify({model:'claude-fable-5-2',max_tokens:999999,speed:'fast',messages:[{role:'user',content:'hi'}]})}));const forced=(F.got[n0]||{}).b||{};
      let last=0;for(let i=0;i<50;i++)last=(await X.call(new Request('https://proxy/check',{method:'POST',headers:H(0,'198.51.100.10'),body:'{}'}))).status;
      const st=[];for(let i=0;i<51;i++){const rr=await X.call(new Request('https://proxy/v1/messages',{method:'POST',headers:H(0,'198.51.100.11'),body:JSON.stringify({messages:[{role:'user',content:'hi'}]})}));st.push(rr.status);try{await rr.text()}catch(e){}}
      const rules={other,fileCopy,pre,forced:{model:forced.model,max_tokens:forced.max_tokens,thinking:forced.thinking&&forced.thinking.type,speed:'speed' in forced},checks:last,first50:st.slice(0,50).every(x=>x===200),n51:st[50]};
@@ -270,9 +273,9 @@ async function desktop(b){
      q('[data-ai=close]').click();o.P().ai={};return {named,photo,imp,looked,found,said,ask:o.aiRefName('Build me a building identical to the Baz Tower in Singapore, with a green roof'),offd,offAsk}},X.url);
      const chats=F.got.filter(x=>x.b&&x.b.stream===true&&(x.b.tools||[]).some(t=>t.name==='apply_commands')),b1=(chats[0]||{b:{}}).b,b2=(chats[1]||{b:{}}).b,ws=b=>(b.tools||[]).find(t=>/^web_search/.test(t.type||'')),last=b=>((b.messages||[]).slice(-1)[0]||{}).content||[];
      const bz=(chats.find(c=>/Baz Tower/.test(JSON.stringify(last(c.b))))||{b:{}}).b,qx=(chats.find(c=>/Qux Tower/.test(JSON.stringify(last(c.b))))||{b:{}}).b;
-     const d={cached:chats.length>0&&chats.every(c=>c.b.sysCached===true),ph:{img:Array.isArray(last(bz))&&last(bz).filter(c=>c.type==='image').length,note:/Reference pictures: 1 photo found by searching Wikipedia/.test(JSON.stringify(last(bz))),offImg:Array.isArray(last(qx))&&last(qx).some(c=>c.type==='image')},n:chats.length,web1:ws(b1),ref1:/REFERENCE BUILD/.test(b1.system||''),tools2:(b2.tools||[]).map(t=>t.name).join(),img2:Array.isArray(last(b2))&&last(b2).some(c=>c.type==='image'),note2:/reference pictures of the building/.test(JSON.stringify(last(b2))),imports:X.seen.filter(x=>/^\/import/.test(x.url)&&x.method==='POST').length,looks:chats.filter(c=>{const l=last(c.b);return Array.isArray(l)&&l.some(x=>x.type==='image')&&/as you built it/.test(JSON.stringify(l))}).length};
-     add(R,'s-ai-reference','AI reference build: "identical to the Foo Tower" gives the model the reference rules and web search (four searches, set by the proxy), and its answer is not mixed up with the search\'s input; a photo with "build a building like this photo" goes to the model as a reference picture, with web search and the import tool on offer, and no drawing import starts by itself; with the check loop on, the result is photographed in the Building view and the pictures go back to the model, twice at most; a building named with no picture attached is looked up for photos first, which go to the model with a note, and not when that is switched off in the settings; every request carries its instructions marked for the prompt cache',
-       r.named.ok&&r.named.made&&d.ref1&&d.web1&&d.web1.type==='web_search_20260318'&&d.web1.max_uses===4&&r.photo.ok&&r.photo.made&&!r.imp&&d.img2&&d.note2&&/web_search/.test(d.tools2)&&/import_drawing/.test(d.tools2)&&d.imports===0&&r.looked.ok&&r.looked.bld&&d.looks===2&&r.found.ok&&r.said&&r.ask==='Baz Tower in Singapore'&&d.ph.img===1&&d.ph.note&&r.offd.ok&&r.offAsk===''&&!d.ph.offImg&&d.cached,{...r,...d})}finally{F.close();X.close();for(let i=pg.errs.length-1;i>=eA;i--)if(/401 \(Unauthorized\)/.test(pg.errs[i]))pg.errs.splice(i,1)}}
+     const d={refModel:b1.model,cached:chats.length>0&&chats.every(c=>c.b.sysCached===true),ph:{img:Array.isArray(last(bz))&&last(bz).filter(c=>c.type==='image').length,note:/Reference pictures: 1 photo found by searching Wikipedia/.test(JSON.stringify(last(bz))),offImg:Array.isArray(last(qx))&&last(qx).some(c=>c.type==='image')},n:chats.length,web1:ws(b1),ref1:/REFERENCE BUILD/.test(b1.system||''),tools2:(b2.tools||[]).map(t=>t.name).join(),img2:Array.isArray(last(b2))&&last(b2).some(c=>c.type==='image'),note2:/reference pictures of the building/.test(JSON.stringify(last(b2))),imports:X.seen.filter(x=>/^\/import/.test(x.url)&&x.method==='POST').length,looks:chats.filter(c=>{const l=last(c.b);return Array.isArray(l)&&l.some(x=>x.type==='image')&&/as you built it/.test(JSON.stringify(l))}).length};
+     add(R,'s-ai-reference','AI reference build: "identical to the Foo Tower" gives the model the reference rules and web search (four searches, set by the proxy), and its answer is not mixed up with the search\'s input; a photo with "build a building like this photo" goes to the model as a reference picture, with web search and the import tool on offer, and no drawing import starts by itself; with the check loop on, the result is photographed in the Building view and the pictures go back to the model, twice at most; a building named with no picture attached is looked up for photos first, which go to the model with a note, and not when that is switched off in the settings; every request carries its instructions marked for the prompt cache; a reference build goes to the model the service names for it (Opus), whatever the picker says',
+       r.named.ok&&r.named.made&&d.ref1&&d.web1&&d.web1.type==='web_search_20260318'&&d.web1.max_uses===4&&r.photo.ok&&r.photo.made&&!r.imp&&d.img2&&d.note2&&/web_search/.test(d.tools2)&&/import_drawing/.test(d.tools2)&&d.imports===0&&r.looked.ok&&r.looked.bld&&d.looks===2&&r.found.ok&&r.said&&r.ask==='Baz Tower in Singapore'&&d.ph.img===1&&d.ph.note&&r.offd.ok&&r.offAsk===''&&!d.ph.offImg&&d.cached&&d.refModel==='claude-opus-5-5',{...r,...d})}finally{F.close();X.close();for(let i=pg.errs.length-1;i>=eA;i--)if(/401 \(Unauthorized\)/.test(pg.errs[i]))pg.errs.splice(i,1)}}
   /* tidy */await ev(pg,async()=>{const o=window.__osp,A=o.AI(),c0=window.confirm;if(A.pending)o.aiReject();A.files.length=0;window.confirm=()=>true;try{for(const t of o.tabsRaw().slice(1))o.closeTab(t)}finally{window.confirm=c0}await new Promise(r=>setTimeout(r,200))});
   /* 7 Dec 2026: in the AI chat box Enter sends and Ctrl+Enter starts a new line (owner's request); real key presses, in Copy and paste mode so nothing goes out */
   {const r={};await ev(pg,()=>{const o=window.__osp,q=s=>document.querySelector(s);o.P().ai={prov:'paste'};q('#b-more').click();q('#m-ai').click()});await pg.waitForTimeout(150);
@@ -1418,17 +1421,6 @@ export async function creditShown(b){const R=[];const out={};
     await ev(pg,()=>{const o=window.__osp;if(o.walkStart)o.walkStart({pos:[0,0],yaw:0})});await pg.waitForTimeout(1200);await chk('walk');
   }catch(e){bad.push('error '+String(e).slice(0,120))}finally{await ctx.close()}out[vw+'x'+vh]=bad}
   add(R,'s-credit','The credit (Designed by Jeff Ying, BI) is shown, in view and not covered on desktop and iPad (landscape and upright): in 2D, with seven plan tabs, in 3D and while walking',Object.values(out).every(x=>!x.length),out);return R}
-/* Move (SketchUp tool): a desk moved near another snaps its edges to that desk's edges, so desks butt up and line up (Jeff, 1 Dec 2026) */
-export async function moveSnap(b){const R=[];const ctx=await b.newContext({viewport:{width:1300,height:850}});let d={};
-  try{const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.goto(devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
-    const ids=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const l=o.LIB().find(x=>x.cat==='Workstation');const mk=(x,y)=>{const it=JSON.parse(JSON.stringify(l));return Object.assign({},{id:'ms'+Math.random().toString(36).slice(2,8),t:'item',code:l.code,name:l.name,cat:l.cat,shape:l.shape,w:l.w,d:l.d,h:l.h,x,y,r:0,gid:null})};const A=mk(2000,2000),B=mk(5000,5000);o.addObjs([A,B],false);o.fit();return [A.id,B.id]});
-    await pg.waitForTimeout(300);const box=id=>ev(pg,id=>{const o=window.__osp.S().objs.find(x=>x.id===id);return {x:o.x,y:o.y,w:o.w,d:o.d}},id);const A=await box(ids[0]),B=await box(ids[1]);
-    const scr=(x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
-    await ev(pg,()=>window.__osp.setTool('su-move'));const a=await scr(B.x,B.y);await pg.mouse.click(a[0],a[1]);await pg.waitForTimeout(120);
-    const k=await ev(pg,()=>window.__osp.view().k);const off=4/k;/* aim a few pixels off: the desk's left edge just right of A's, its back edge just below A's front */
-    const t=await scr(A.x+off,A.y+A.d+off);await pg.mouse.move(t[0],t[1],{steps:8});await pg.waitForTimeout(80);await pg.mouse.click(t[0],t[1]);await pg.waitForTimeout(200);
-    const B2=await box(ids[1]);d={A,B,B2,errs};d.ok=Math.abs(B2.x-A.x)<1&&Math.abs(B2.y-(A.y+A.d))<1&&!errs.length}catch(e){d.err=String(e).slice(0,200)}finally{await ctx.close()}
-  add(R,'s-move-snap','Move: a desk moved to a few pixels off another desk snaps to it, edges in line and butted (no gap, no overlap)',!!d.ok,d);return R}
 /* rooms are the spaces the walls enclose: a wall across a room splits it, erasing it merges the parts back; each is one Undo step */
 export async function roomSplit(b){const R=[];const pg=await openApp(b);
   try{
@@ -1925,13 +1917,46 @@ export async function auditUx(b){const R=[];const base=devFile().replace(/#.*$/,
       !d.err&&d.file&&d.file.length===2&&/drawing, not a StoreyBook plan/.test(d.file[0])&&/Load floor plan/.test(d.file[0])&&/not a StoreyBook plan file/.test(d.file[1])&&!/JSON/.test(d.file.join())&&d.empty.length===3&&/Draw something first/.test(d.empty[0])&&/Draw something first/.test(d.empty[1])&&/Draw a room first/.test(d.empty[2])&&!d.walk&&/^1 floor( |$)/.test(d.floors||'')
       &&d.snap&&d.confirm===`Delete the snapshot "${d.snap}"? This cannot be undone.`&&d.fire.set===45000&&d.fire.steps===1&&d.fire.undone!==45000&&d.cost.set===3500&&d.cost.steps===1&&d.cost.undone!==3500&&/Draw the office/.test(d.step)&&d.stray.length===1&&d.stillOn===d.step&&d.cta.length===1&&/mortarboard/.test(d.cta[0])&&!d.errs.length,d)}
   return R}
-/* the last audit leftovers (3 Dec 2026): the Shortcuts dialog shows the key set in use; a campus label fits its building */
-export async function auditLeftovers(b){const R=[];
-  {const ctx=await b.newContext({viewport:{width:1400,height:900}});let d={};try{const pg=await ctx.newPage();await pg.goto(devFile().replace(/#.*$/,'')+'#osp-debug-su',{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await pg.waitForTimeout(400);
-      d=await ev(pg,()=>{const o=window.__osp;document.querySelector('#m-keys').click();const k=l=>{const e=[...document.querySelectorAll('#keys-body .kb-key')].find(x=>x.querySelector('.kb-cap').textContent===l);return e&&e.querySelector('.kb-act')?e.querySelector('.kb-act').textContent:null};const su={S:k('S'),M:k('M'),R:k('R'),Q:k('Q'),combos:document.querySelector('#keys-body .kb-cols').textContent.includes('Ctrl K')};
-        document.querySelector('#keys-modal').hidden=true;return su});
-      await pg.goto(devFile().replace(/#.*$/,'')+'#osp-debug',{waitUntil:'load'});await pg.reload();await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await pg.waitForTimeout(400);
-      d.sb=await ev(pg,()=>{document.querySelector('#m-keys').click();const k=l=>{const e=[...document.querySelectorAll('#keys-body .kb-key')].find(x=>x.querySelector('.kb-cap').textContent===l);return e&&e.querySelector('.kb-act')?e.querySelector('.kb-act').textContent:null};return {S:k('S'),R:k('R')}})}catch(e){d.err=String(e).slice(0,200)}finally{await ctx.close()}
-    add(R,'s-keys-dialog-set','Shortcuts dialog: with SketchUp keys it shows S Scale, M Move, R Room (Rectangle), Q Rotate and Ctrl K for Search; with StoreyBook keys it shows S Search and R Rotate',!d.err&&d.S==='Scale'&&d.M==='Move'&&/^Room/.test(d.R||'')&&d.Q==='Rotate'&&d.combos&&d.sb&&/^Search/.test(d.sb.S||'')&&d.sb.R==='Rotate',d)}
-  return R}
-export async function run(b){ids.length=0;const R=[];R.push(...await desktop(b));R.push(...await phone(b));R.push(...await from46(b));R.push(...await ipadSteppers(b));R.push(...await roomOrder(b));R.push(...await ppFloors(b));R.push(...await creditShown(b));R.push(...await moveSnap(b));R.push(...await auditLeftovers(b));R.push(...await auditBlockers(b));R.push(...await auditUiA11y(b));R.push(...await tutAutoAlways(b));R.push(...await roomSplit(b));R.push(...await roomGaps(b));R.push(...await ipadTutorial(b));R.push(...await ownerFixes(b));R.push(...await auditUx(b));return R}
+/* ---- running the layer ----
+   GROUPS: the checks in this file, a group at a time, in this order. A group shares one page (desktop has about 85 checks on one page), so SB_CHECK
+   runs every group that holds a matching id (found from the add(R,'id' literals in the group's source) and records only the matching rows.
+   A group that throws fails as one row, s-crash-<group>, and keeps the rows it recorded before; the other groups still run.
+   checks/smoke/<area>.mjs: checks that are independent by construction. Each file exports checks=[{id,name,run(page,helpers),open?,timeout?}];
+   each check gets a fresh context and page with the dev build at #osp-debug (open: {viewport, phone, sample (default false), hash}), runs
+   SB_SMOKE_PAR at a time (default 3), and passes when run returns true or {pass:true,detail}. A throw or a timeout (timeout ms, default 90000)
+   fails that check alone and names it. With SB_CHECK only matching ones are opened at all, so one of them takes seconds */
+const GROUPS=[['desktop',desktop],['phone',phone],['from46',from46],['ipadSteppers',ipadSteppers],['roomOrder',roomOrder],['ppFloors',ppFloors],['creditShown',creditShown],
+  ['auditBlockers',auditBlockers],['auditUiA11y',auditUiA11y],['tutAutoAlways',tutAutoAlways],['roomSplit',roomSplit],['roomGaps',roomGaps],['ipadTutorial',ipadTutorial],['ownerFixes',ownerFixes],['auditUx',auditUx]];
+/* an id built in code, add(R,'s-ux-keys-'+k,...), is kept as its prefix with a trailing '*': it matches when SB_CHECK matches the prefix or names it */
+const groupIds=fn=>[...new Set([...fn.toString().matchAll(/add\(R,'([^']+)'(\+?)/g)].map(m=>m[1]+(m[2]?'*':'')))];
+const idMatch=(re,id)=>id.endsWith('*')?(re.test(id.slice(0,-1))||re.source.replace(/\\/g,'').includes(id.slice(0,-1))):re.test(id);
+export function smokeIds(){return GROUPS.map(([g,fn])=>({group:g,ids:groupIds(fn)}))}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function loadFolder(){const dir=new URL('./smoke/',import.meta.url);let files=[];try{files=fs.readdirSync(dir).filter(f=>/\.mjs$/.test(f)).sort()}catch(e){return {checks:[],bad:[]}}
+  const checks=[],bad=[];for(const f of files){try{const m=await import(new URL(f,dir).href);if(!Array.isArray(m.checks))throw new Error('exports no checks list');
+      for(const c of m.checks){if(!c||typeof c.id!=='string'||typeof c.run!=='function')throw new Error('a check without an id or a run function');checks.push({...c,file:f})}}
+    catch(e){bad.push({file:f,err:String(e&&e.message||e).slice(0,300)})}}return {checks,bad}}
+/* a fresh page for one folder check: page.errs (page errors and console errors) and page.pe (page errors only) are collected from the start */
+async function openFresh(b,o={},hold={}){const ctx=hold.ctx=o.phone?await b.newContext({...devices['iPhone 13']}):await b.newContext({viewport:o.viewport||{width:1400,height:900}});
+  const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.pe=[];pg.on('pageerror',e=>{pg.pe.push(e.message);pg.errs.push('PE:'+e.message)});pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
+  await pg.goto(o.hash?devFile().replace(/#.*$/,'')+o.hash:devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
+  if(o.sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}return pg}
+async function runFolderCheck(b,c){const t0=Date.now();const H={b,ev,n,C,mdrag,libClick,sleep,click,to3D,to2D,scr,touch,ENGINE,devFile,SUKEYS,openApp};let pg=null,res,timer;const hold={};
+  try{res=await Promise.race([(async()=>{pg=await openFresh(b,c.open,hold);return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${(c.timeout||90000)/1000}s`)),c.timeout||90000)})]);
+    if(typeof res==='boolean')res={pass:res};if(!res||typeof res!=='object')throw new Error('run returned neither true/false nor {pass,detail}')}
+  catch(e){res={pass:false,detail:`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}}finally{clearTimeout(timer)}
+  const r=row(c.id,c.name||c.id,!!res.pass,res.detail==null?'':res.detail,{ms:Date.now()-t0,page:pg});r.file='smoke/'+c.file;
+  if(pg&&!r.pass)await flushShots()/* the picture before the page goes */;if(hold.ctx)try{await Promise.race([hold.ctx.close(),sleep(5000)])}catch(e){}return r}
+export async function run(b){ids.length=0;const R=[];const re=ONLY();const T=GROUPS.map(([g,fn])=>({g,fn,ids:groupIds(fn)}));
+  const {checks,bad}=await loadFolder();
+  /* ids are unique across this file and the folder */const seen=new Map();for(const t of T)for(const id of t.ids)seen.set(id,t.g);const pre=[...seen.keys()].filter(k=>k.endsWith('*')).map(k=>k.slice(0,-1));
+  for(const c of checks){if(seen.has(c.id)||pre.some(p=>c.id.startsWith(p)))bad.push({file:c.file,err:`duplicate smoke id ${c.id} (also in ${seen.get(c.id)||'smoke.mjs'})`});seen.set(c.id,c.file)}
+  for(const x of bad){const id='s-crash-file-'+x.file.replace(/\.mjs$/,'');if(!re||re.test(id)||checks.some(c=>c.file===x.file&&re.test(c.id)))R.push(row(id,`smoke/${x.file} could not be loaded: ${x.err}`,false,x.err,{ms:0}))}
+  const badFiles=new Set(bad.map(x=>x.file));const fc=checks.filter(c=>!badFiles.has(c.file)&&(!re||re.test(c.id)));
+  const gs=T.filter(t=>!re||re.test('s-crash-'+t.g)||t.ids.some(id=>idMatch(re,id)));
+  if(re&&!gs.length&&!fc.length&&!R.length)return [row('s-no-match',`no smoke check id matches SB_CHECK=${process.env.SB_CHECK}`,false,'',{ms:0})];
+  for(const t of gs){cur=[];lastT=Date.now();const t0=lastT;
+    try{R.push(...await t.fn(b))}catch(e){R.push(...cur);const id='s-crash-'+t.g;if(!re||re.test(id)||t.ids.some(x=>idMatch(re,x)))R.push(row(id,`smoke group ${t.g} crashed after ${cur.length} of its checks: ${String(e&&e.message||e).slice(0,200)}`,false,String(e&&e.stack||e).slice(0,400),{ms:Date.now()-t0}))}}
+  const par=Math.max(1,+process.env.SB_SMOKE_PAR||3);const out=new Array(fc.length);let next=0;
+  await Promise.all(Array.from({length:Math.min(par,fc.length)},async()=>{while(next<fc.length){const i=next++;out[i]=await runFolderCheck(b,fc[i])}}));
+  R.push(...out);return R}

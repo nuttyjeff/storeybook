@@ -7,7 +7,7 @@
    (what earlier chapters would have drawn is put in first). Finished chapters are remembered in the settings (P.tut).
    A step can also have btn:[label,fn] (an extra button on its card, such as loading the sample drawing), at and box as functions, and a chapter
    an end() that tidies up once its last step is done (back to 2D, close the tabs it opened). */
-var LAST_PTR='mouse';addEventListener('pointerdown',e=>{LAST_PTR=e.pointerType||'mouse'},true);addEventListener('pointermove',e=>{if(e.pointerType==='mouse')LAST_PTR='mouse'},true);addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){LAST_PTR=e.pointerType;setTimeout(()=>{try{render()}catch(x){}},0)}},true);
+var LAST_PTR='mouse';addEventListener('pointerdown',e=>{LAST_PTR=e.pointerType||'mouse'},true);addEventListener('pointermove',e=>{if(e.pointerType==='mouse')LAST_PTR='mouse'},true);/* a finger or pen lifting takes the placement preview off the plan: only the overlay is redrawn (a whole redraw also rebuilt the 3D scene on every lift in the 3D, Walk and Building views, 11 Dec 2026) */addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){LAST_PTR=e.pointerType;setTimeout(()=>{try{drawOverlay()}catch(x){}},0)}},true);
 var TUT={on:false,ch:0,i:0,pid:null,b:null,f:{},wait:false,el:null,ring:null,timer:null,moved:false};
 const tN=f=>S.objs.filter(f).length,tRooms=()=>tN(o=>o.t==='room'),tWalls=()=>tN(o=>o.t==='wall'&&!o.site),tSites=()=>tN(isSite),tCat=c=>tN(o=>o.t==='item'&&o.cat===c),tType=t=>tN(o=>o.t===t),
   /* every door sits on a wall and runs along it (not across it) */

@@ -4,10 +4,12 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **11 Dec 2026 · How long should the AI service keep its cached instructions?** Options: 5 minutes (today) or 1 hour. One hour costs 2x instead of 1.25x to write the cache but lets a user's second build within the hour read it cheaply. Recommendation: stay at 5 minutes until real usage shows builds commonly come 5 to 60 minutes apart. Meanwhile: 5 minutes.
 
 ## Answered
 
+- **11 Dec 2026 · Opus for building?** Opus is the default for reference builds (buildings modelled on a real one); everything else stays on Sonnet. About US$0.34 a build against US$0.12.
+- **11 Dec 2026 · How should rooms be identified for URA GFA?** Ask the discipline owner. Until the QS owner decides, rooms are left out of GFA by name (void, car park, M&E), and the cost note says which.
 - **11 Dec 2026 · Bring the parallel-coding work forward?** Yes: "this seems like the biggest change today, let's go with it." The split of app.js is done first; the single HTML file that ships is unchanged.
 - **11 Dec 2026 · Approve the discipline rules?** Approve all 272 read-at-source rules for now, with the option to change later; make the documentation legible for a discipline owner to read and edit.
 - **11 Dec 2026 · Area for cost?** Relabel the current measure as construction floor area and add a true URA GFA basis (mid-wall, URA's exclusions). No GST line.

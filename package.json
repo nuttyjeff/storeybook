@@ -8,6 +8,7 @@
     "build:web": "node build.js --web",
     "gate": "node test/release/runner.mjs",
     "gate:small": "node test/release/runner.mjs --quick",
+    "smoke": "node test/release/runner.mjs --only=build,smoke",
     "kit": "node test/release/kit.mjs quick",
     "kit:standard": "node test/release/kit.mjs standard",
     "kit:full": "node test/release/kit.mjs full"
