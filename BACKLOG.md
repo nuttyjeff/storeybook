@@ -13,12 +13,15 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **Tinted textured facades look muddy.** A colour on timber or brick multiplies into a dark tone. Done when: the chosen colour reads as that colour on every facade.
 - [ ] **Pale hairlines at floor joints in distant views.** Done when: a 30-storey coloured facade shows no light lines between floors from any distance.
 
-## Next (from the step-back audit; replace with its ranked plan when it reports)
+## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
 
-- [ ] **Run one check by itself.** Done when: `node test/release/runner.mjs --check=<id>` runs that check on a fresh page in under two minutes.
-- [ ] **Split app.js into modules that build.js joins.** Done when: the built file is byte-for-byte equivalent in behaviour (gate green, screenshots unchanged) and no module is over about 150 KB.
-- [ ] **Shorten the gate.** Done when: a typical change gets a verdict in under 15 minutes.
-- [ ] **A score for reference builds.** Done when: a script rates an AI-built building against its photos (massing ratio, storeys, cladding, colour) so runs can be compared without a person looking.
+- [ ] **0. Stop the 3D scene rebuilding on every finger lift and every click.** Since 27 Nov (commit 31190fc) a pointer-up anywhere while 3D, Walk or Building is open redraws the plan and rebuilds the scene (app.js about 4403, 903, 4937); a click in 3D rebuilds because the highlight is baked into materials (about 4927). Done when: lifting a finger or clicking rebuilds nothing unless the plan changed, measured by a check that counts build3D calls. Pulled ahead of the rest of step 5 because users feel it today.
+- [ ] **1. Test kit plumbing.** `--check=<regex>` in runner.mjs sets SB_CHECK and smoke honours it (run only the groups whose source holds a matching `add(R,'id'`); new checks go in `checks/smoke/<area>.mjs` as `{id,name,run(page)}` on a fresh page; `add()` records milliseconds; SB_NORETRY documented; a build output folder per checkout (build.js:7 and lib.mjs:9 default to one shared folder; ref-render.mjs:9 hard-codes it). Done when: one smoke check runs alone in under two minutes and two checkouts can build and test at once.
+- [ ] **2. Mechanical split.** app.js cut at its banners into about 31 files that build.js joins in order inside the same function, proven by the joined text hashing equal to today's app.js; head.html the same; the test hook one entry per line; library rows to `data/library/<discipline>.csv`, rule tables to `data/rules/<discipline>.json`, AI rules to `data/ai/<discipline>.md`, inlined by build.js, with a build-time validator. Done when: hash equal, gate green, screenshots unchanged. Land it when no other branch is open.
+- [ ] **3. Gate under 15 minutes.** Smoke split across three or four jobs, npm and browser caches with a lockfile, retry failed ids only, gate triggered on pull requests. Done when: a typical pull request has a verdict in under 15 minutes without a manual dispatch.
+- [ ] **4. Golden renders and budgets.** test/tools/ref-render.mjs promoted to a test layer: a commands file per facade, roof and reference building; a canvas-only picture plus storeys, bounding box, mesh and draw-call counts; Building-view numbers in perf.mjs. Done when: a reference build gets a score without a person looking.
+- [ ] **5. Building-view cost.** One rebuild per batch of AI commands (a room on a run of floors now rebuilds once per floor); slider ticks rebuild facade groups only and keep textures; identical typical floors built once and cloned; fins, piers and wall pieces merged or instanced; floor outline cached by level and revision. Done when: the budgets from step 4 hold on a 52-storey finned tower.
+- [ ] **Small fixes found by the audit.** build.js:41 minifies only `<style>` without attributes (3.6 KB recoverable against the 128 KB index budget); the facade material cache ignores the theme and never empties; dead code `doorVariants`, `doorVariantSVG`.
 
 ## Later
 
