@@ -4,6 +4,9 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## Now
 
+- [ ] **Rule files legible for discipline owners** (owner, 11 Dec): `docs/rules/<discipline>.md` in one fixed layout, one block per rule, with a checker (`test/tools/rules-check.mjs`). Done when: all five files pass the checker and the counts match the README.
+- [ ] **Prompt caching in the AI service, then re-measure Sonnet and Opus** (owner, 11 Dec). Done when: the suite shows cache reads on the second and later requests of a build, and cost per build for both models is reported.
+- [ ] **Area for cost: relabel and add true URA GFA** (owner, 11 Dec; no GST line). The current "External" measure becomes "Construction floor area (outside face of walls)". Add "GFA (URA, middle of wall)" per circular DC22-09 with URA's exclusions as read in `docs/rules/quantity-surveying.md`. Done when: both show per floor and in the cost check, with a smoke check on a known plan.
 - [ ] **Facade proof for ten Singapore buildings.** Done when: a sheet per building shows the real photo, the result before and the result after, each graded match, close or not close, and every "not close" has a named missing function added to this backlog.
 - [ ] **Re-run NTU Gaia** (OCBC Centre and the shophouse row were re-run and fixed on 11 Dec, PR #31)
 - [ ] ~~Re-run the two that regressed (OCBC Centre, shophouse row) and NTU Gaia~~ on the build with rooms-on-a-run-of-floors and the floating-floor check. Done when: OCBC is one unbroken tower with side cores, the shophouse row has its tiled roof, Gaia is timber.
