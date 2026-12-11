@@ -5,7 +5,7 @@
    Two halves, each out of 100:
      measured  taken from the plan itself: storeys, height, proportions, cladding, colours, windows, roof, and faults (empty floors under others, overlapping rooms)
      judged    with a site url and photos (REF_PHOTOS=<dir>, spec.photos): the real photo and the renders go to the shared AI with a fixed rubric. One quick request.
-   Overall = 40% measured + 60% judged (measured alone when there is no judge). 80 and up is a match, 60 to 79 close, under 60 not close. */
+   Overall = 40% measured + 60% judged. 80 and up is a match, 60 to 79 close, under 60 not close. Without a judge the result is "measured only" and has no grade. */
 import fs from 'fs';import path from 'path';import {execFileSync} from 'child_process';
 const [,,run,specFile,site]=process.argv;if(!run||!specFile){console.error('usage: ref-score.mjs <run dir> <spec.json> [site url]');process.exit(2)}
 const spec=JSON.parse(fs.readFileSync(specFile,'utf8')),E=spec.expect||{},out={name:spec.name,measured:null,judged:null,overall:null,grade:'',facts:{},checks:[],differences:[]};
@@ -52,6 +52,7 @@ if(site&&photos.length&&views.length){
   fs.rmSync(body,{force:true});
 }
 out.overall=out.judged!=null&&out.measured!=null?Math.round(0.4*out.measured+0.6*out.judged):out.measured!=null?out.measured:out.judged;
-out.grade=out.overall==null?'no score':out.overall>=80?'match':out.overall>=60?'close':'not close';
+/* the measured half alone only says the plan has the right size and parts; it cannot say the building looks right, so it earns no grade */
+out.grade=out.overall==null?'no score':out.judged==null?'measured only':out.overall>=80?'match':out.overall>=60?'close':'not close';
 fs.writeFileSync(path.join(run,'score.json'),JSON.stringify(out,null,1));
 console.log(`${spec.name}: overall ${out.overall} (${out.grade}) · measured ${out.measured??'-'} · judged ${out.judged??'-'}${out.differences.length?' · '+out.differences[0]:''}`);
