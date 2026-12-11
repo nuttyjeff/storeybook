@@ -47,13 +47,18 @@ The report shows:
 - **A chaos failure:** run its command (it has the seed) until you can see what happens, fix the app, then run it again. If the failure was
   in the test's own judgement rather than the app, fix the rule in `checks/matrix/robust.mjs` and say why in a comment.
 - **A screenshot changed on purpose:** look at the new picture in `test/release/out/` first, then `npm run kit -- --accept-visual`.
-- **You fixed a bug:** add a check that fails before the fix and passes after (in `checks/smoke.mjs`, or the slice it belongs to).
+- **You fixed a bug:** add a check that fails before the fix and passes after: a new smoke check goes in `checks/smoke/<area>.mjs`, where
+  each check gets its own fresh page and can be run alone in seconds (the file's header says the shape), or in the matrix slice it belongs to.
 - **You added a function:** a new Search command, right-click entry or setting is picked up by the functions layer by itself.
   A new shortcut needs a line in `SBKEY`/`SUKEY` in `checks/functions.mjs` (the layer fails until it has one, so it cannot be missed).
   A new checklist row needs a pattern in `coverage.json` if its checks do not carry the row code in their ids.
 - **Before a release:** run the release gate on GitHub (Actions › Release gate › Run workflow): 15 parts at once, about 20 minutes. Its parts are core (build, load, old files, smoke, detection, screenshots, deploy), functions and chaos and windows, rules and bad input and simulated users and speed, the device matrix (shell, tablet views, objects and editing, phone and 3D and data, robustness, five layout parts) and the device matrix again with SketchUp keys. `npm run kit:full` runs the same on one machine (about an hour), then work through
   `DEVICE-CHECKLIST.md` on a real iPad with Pencil, iPhone and laptop (about 10 minutes): the things a server browser cannot see.
 - **Narrow a run:** `npm run kit -- --only=build,functions` runs just those layers with the same report.
+- **Run one check:** `node test/release/runner.mjs --only=build,smoke --check='^s-move-snap$'` (any regex on ids; `--check` needs `--only`).
+  A check in `checks/smoke/` takes seconds. A check in `smoke.mjs` runs its whole group, because a group shares one page: the desktop group
+  (about 85 checks) takes minutes. A failing check is retried alone, not with its whole layer (smoke and functions).
+- **Timings:** every layer prints its ten slowest checks; `test/release/out/timings.json` has them all.
 
 ## Settings for a run
 
@@ -62,7 +67,8 @@ The report shows:
 | `SB_SEED=<n>` | replay a chaos run |
 | `SB_CHAOS_DEV`, `SB_CHAOS_N`, `SB_CHAOS_FAULTS` | chaos devices (`desktop,ipad,iphone`), actions per device, chance of a fault per action (0.12) |
 | `SB_FN=cmd,key,ctx,set` | which parts of the functions layer run |
-| `SB_CHECK=<regex>` | run matching checks only (functions, and matrix slices that support it) |
+| `SB_CHECK=<regex>` | run matching checks only (smoke, functions, and matrix slices that support it); `--check=` sets it for the `--only` layers |
+| `SB_SMOKE_PAR=<n>` | how many `checks/smoke/` checks run at once (default 3) |
 | `SB_SUKEYS=1` | open the app with SketchUp keys (`#osp-debug-su`) for any test |
 | `SB_NORETRY=1`, `SB_SHOTS=0` | no second run of a failing layer; no failure pictures |
 
