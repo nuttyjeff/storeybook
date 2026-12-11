@@ -9,6 +9,9 @@ const [,,site,out,ask,...pics]=process.argv;if(!site||!out||!ask){console.error(
 fs.mkdirSync(out,{recursive:true});const proxy=process.env.HTTPS_PROXY||process.env.https_proxy;
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader',/* the app looks up photos only when it is not under an automated test */'--disable-blink-features=AutomationControlled'],proxy:proxy?{server:proxy}:undefined});
 const ctx=await b.newContext({viewport:{width:1400,height:800},acceptDownloads:true});/* Save then gives a download this script can read, not the browser's own file dialog */await ctx.addInitScript(()=>{try{Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true})}catch(e){}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept().catch(()=>{}));
+/* what each AI request used, read from the answer the service streams back (no content kept): for cost per build */
+const use={requests:0,input:0,output:0,cache_read:0,cache_write:0,web_searches:0},pend=[];
+pg.on('response',r=>{if(!/\/api\/ai\/v1\/messages/.test(r.url())||r.request().method()!=='POST')return;pend.push(r.text().then(t=>{use.requests++;let out=0;for(const line of t.split('\n')){if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}const u=(j.message&&j.message.usage)||j.usage;if(!u)continue;if(j.type==='message_start'){use.input+=u.input_tokens||0;use.cache_read+=u.cache_read_input_tokens||0;use.cache_write+=u.cache_creation_input_tokens||0}if(u.output_tokens!=null)out=Math.max(out,u.output_tokens);if(j.type==='message_delta'){const w=u.server_tool_use&&u.server_tool_use.web_search_requests;if(w)use.web_searches+=w}}use.output+=out}).catch(()=>{}))});
 await pg.goto(site.replace(/\/+$/,'')+'/#osp-debug',{waitUntil:'load',timeout:90000});
 const hook=await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000}).then(()=>true).catch(()=>false);
 if(!hook){/* the deployed build has no test hook: drive it by its own controls only */}
@@ -27,6 +30,7 @@ const chips=await pg.$$eval('#ai-files .ai-chip',e=>e.map(x=>x.textContent));
 await pg.fill('#ai-in',ask);const t0=Date.now();await pg.click('#ai-send');
 let state='';for(;;){await pg.waitForTimeout(3000);const s=await pg.evaluate(()=>({busy:!document.querySelector('#ai-stop').hidden,st:(document.querySelector('#ai-state')||{}).textContent||'',bar:!document.querySelector('#ai-bar').hidden}));if(s.st!==state){state=s.st;console.log(`${Math.round((Date.now()-t0)/1000)}s  ${state}`)}if(!s.busy||Date.now()-t0>600000)break}
 await pg.waitForTimeout(1500);
+await Promise.all(pend);fs.writeFileSync(out+'/usage.json',JSON.stringify(use));
 const msgs=await pg.$$eval('#ai-log > *',e=>e.map(x=>x.innerText));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));fs.writeFileSync(out+'/model.txt',await pg.evaluate(()=>(document.querySelector('#ai-model')||{}).value||''));
 const plan=await pg.evaluate(()=>window.__osp?window.__osp.planJSON():null);if(plan)fs.writeFileSync(out+'/plan.json',plan);
 /* photographs of the result */

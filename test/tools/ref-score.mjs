@@ -15,6 +15,10 @@ const near=(v,[lo,hi])=>!isFinite(v)?0:v>=lo&&v<=hi?1:v<lo?Math.max(0,(v-lo/2)/(
 const add=(what,score,got,want)=>out.checks.push({what,score:Math.round(score*100)/100,got,want});
 
 try{out.model=fs.readFileSync(path.join(run,'model.txt'),'utf8').trim()}catch(e){}
+/* cost of the build, from the tokens the service reported. Prices in US dollars per million tokens, Anthropic's first-party list prices as cached on 3 Nov 2026
+   (input, output, cache read; a cache write is billed at 1.25 times input). Web searches are counted, not priced: check the current price before quoting one. */
+const PRICE={'claude-haiku-5-5':[0.10,0.50,0.01],'claude-sonnet-5-5':[2,10,0.10],'claude-opus-5-5':[4,20,0.20]};
+try{const u=JSON.parse(fs.readFileSync(path.join(run,'usage.json'),'utf8')),P=PRICE[out.model];out.usage=u;if(P&&u.requests)out.cost_usd=Math.round((u.input*P[0]+u.cache_write*P[0]*1.25+u.cache_read*P[2]+u.output*P[1])/1e6*1e4)/1e4}catch(e){}
 const planFile=path.join(run,'plan.json');
 if(fs.existsSync(planFile)){
   const p=JSON.parse(fs.readFileSync(planFile,'utf8')),b=p.bld||{},levels=(b.levels||[]).filter(l=>l.kind!=='B');
@@ -56,4 +60,4 @@ out.overall=out.judged!=null&&out.measured!=null?Math.round(0.4*out.measured+0.6
 /* the measured half alone only says the plan has the right size and parts; it cannot say the building looks right, so it earns no grade */
 out.grade=out.overall==null?'no score':out.judged==null?'measured only':out.overall>=80?'match':out.overall>=60?'close':'not close';
 fs.writeFileSync(path.join(run,'score.json'),JSON.stringify(out,null,1));
-console.log(`${spec.name}: overall ${out.overall} (${out.grade}) · measured ${out.measured??'-'} · judged ${out.judged??'-'}${out.differences.length?' · '+out.differences[0]:''}`);
+console.log(`${spec.name}: overall ${out.overall} (${out.grade}) · measured ${out.measured??'-'} · judged ${out.judged??'-'}${out.cost_usd!=null?' · US$'+out.cost_usd.toFixed(3)+' ('+out.usage.requests+' requests)':''}${out.differences.length?' · '+out.differences[0]:''}`);

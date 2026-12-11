@@ -18,7 +18,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
 - [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
 
-- [ ] **Record token use per AI request in the service** (model, input and output tokens, no content), so cost per build can be reported. Done when: the scoring suite prints cost per build for each model. Note: a change to the Cloudflare function's code, not to its settings.
+- [x] **Cost per AI build** (11 Dec): read from the token counts the service streams back; `ref-suite.mjs` prints US dollars per build. Sonnet about 0.16, Opus about 0.39.
+- [ ] **Turn on prompt caching in the AI service.** All 30 measured requests had zero cache reads although each build sends the same long instructions three or four times within a minute. Done when: the suite shows cache reads on the second and later requests of a build and the cost per build is re-measured. A change to the Cloudflare function's code, not its settings.
 
 ## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
 
@@ -33,7 +34,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **Small fixes found by the audit.** build.js:41 minifies only `<style>` without attributes (3.6 KB recoverable against the 128 KB index budget); the facade material cache ignores the theme and never empties; dead code `doorVariants`, `doorVariantSVG`.
 
 - [x] **Verify the discipline rule drafts at source** (11 Dec): `docs/rules/`, 116 confirmed, 39 corrected, 59 not found, 66 new rules confirmed.
-- [ ] **Read the documents still out of reach and settle the 59 not-found rules.** Blocked on: more sites allowed (listed in `docs/rules/README.md`) or the owner's copies of the paid standards.
+- [x] **Second pass on the not-found rules** (11 Dec): 59 down to 18. Totals in `docs/rules/README.md`: 148 confirmed, 48 corrected, 76 new, 18 not read.
+- [ ] **The 18 rules still not read** need the owner's copies of the paid standards or a second cost publisher.
 - [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
 
 ## Later
