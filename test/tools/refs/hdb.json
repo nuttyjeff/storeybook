@@ -1,9 +1,7 @@
 {
  "name": "HDB slab block",
  "request": "Build me a typical 12-storey HDB slab block with a void deck on the ground floor.",
- "photos": [
-  "wp/hdb.jpg"
- ],
+ "photos": [],
  "expect": {
   "storeys": [
    10,

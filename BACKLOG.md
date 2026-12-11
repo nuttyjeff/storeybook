@@ -18,6 +18,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
 - [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
 
+- [ ] **Record token use per AI request in the service** (model, input and output tokens, no content), so cost per build can be reported. Done when: the scoring suite prints cost per build for each model. Note: a change to the Cloudflare function's code, not to its settings.
+
 ## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
 
 - [ ] **0. Stop the 3D scene rebuilding on every finger lift and every click.** Since 27 Nov (commit 31190fc) a pointer-up anywhere while 3D, Walk or Building is open redraws the plan and rebuilds the scene (app.js about 4403, 903, 4937); a click in 3D rebuilds because the highlight is baked into materials (about 4927). Done when: lifting a finger or clicking rebuilds nothing unless the plan changed, measured by a check that counts build3D calls. Pulled ahead of the rest of step 5 because users feel it today.
@@ -29,6 +31,10 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **4. Golden renders and budgets.** test/tools/ref-render.mjs promoted to a test layer: a commands file per facade, roof and reference building; a canvas-only picture plus storeys, bounding box, mesh and draw-call counts; Building-view numbers in perf.mjs. Done when: a reference build gets a score without a person looking.
 - [ ] **5. Building-view cost.** One rebuild per batch of AI commands (a room on a run of floors now rebuilds once per floor); slider ticks rebuild facade groups only and keep textures; identical typical floors built once and cloned; fins, piers and wall pieces merged or instanced; floor outline cached by level and revision. Done when: the budgets from step 4 hold on a 52-storey finned tower.
 - [ ] **Small fixes found by the audit.** build.js:41 minifies only `<style>` without attributes (3.6 KB recoverable against the 128 KB index budget); the facade material cache ignores the theme and never empties; dead code `doorVariants`, `doorVariantSVG`.
+
+- [x] **Verify the discipline rule drafts at source** (11 Dec): `docs/rules/`, 116 confirmed, 39 corrected, 59 not found, 66 new rules confirmed.
+- [ ] **Read the documents still out of reach and settle the 59 not-found rules.** Blocked on: more sites allowed (listed in `docs/rules/README.md`) or the owner's copies of the paid standards.
+- [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
 
 ## Later
 
