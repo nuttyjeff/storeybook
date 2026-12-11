@@ -1,0 +1,3 @@
+/* ================= test hook: floor outline ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{plateHow:()=>PLATE_HOW,plateClear:()=>PLATES.clear(),plateCacheSize:()=>PLATES.size,plateSchedule:()=>{const B=buildingSchedule();return B&&B.rows.map(r=>({name:r.name,gross:r.gross,inner:r.inner}))},
+  plateGrid:()=>{const rooms=S.objs.filter(o=>o.t==='room'&&visible(o)),walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),doors=S.objs.filter(o=>isOpening(o)||isCol(o));return(rooms.length||walls.length)?plateGrid(rooms,walls,doors,Math.min(1200,((P.det&&P.det.gap)||1850)/2)):[]}});/*@end-dev-only*/
