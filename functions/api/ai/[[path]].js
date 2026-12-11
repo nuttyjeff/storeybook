@@ -31,6 +31,7 @@ const PREVIEW_MODELS = ['claude-opus-5-5'];
 const modelsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? MODELS : MODELS.concat(PREVIEW_MODELS));
 /* a building modelled on a real one is built by this model on every site (owner's decision, 11 Dec 2026: Opus scored about 7 points above Sonnet against photos, at about US$0.34 a build against US$0.12). The app asks for it by itself for such builds; it is not in the list the user picks from on the live site. */
 const REF_MODEL = 'claude-opus-5-5';
+const REF_MARK = /REFERENCE BUILD\. The user wants a building modelled on a real building/;
 const MAX_TOKENS = 16000;
 const QUICK_PER_DAY = 50;
 const IMPORTS_PER_DAY = 5;
@@ -102,7 +103,10 @@ const limitText = kind =>
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
 function cleanBody(b, origin) {
-  const model = modelsFor(origin).includes(b.model) || b.model === REF_MODEL ? b.model : FALLBACK_MODEL;
+  /* the reference model is for reference builds only (owner's decision, 11 Dec 2026): the request must carry the app's reference-build instructions. A request
+     that names it without them gets Sonnet. This raises the bar for a hand-made request; it is not proof, because the app writes its own instructions */
+  const sysText = typeof b.system === 'string' ? b.system : Array.isArray(b.system) ? b.system.map(x => (x && typeof x.text === 'string' ? x.text : '')).join('\n') : '';
+  const model = modelsFor(origin).includes(b.model) ? b.model : b.model === REF_MODEL ? (REF_MARK.test(sysText) ? REF_MODEL : 'claude-sonnet-5-5') : FALLBACK_MODEL;
   const out = {
     model,
     max_tokens: Math.min(MAX_TOKENS, Math.max(1, Number(b.max_tokens) || MAX_TOKENS)),
