@@ -55,4 +55,11 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 ## Later
 
 - [ ] **Agent team.** Role files for the orchestrator, five discipline agents (architecture, electrical and security, mechanical, C&S, QS), implementers, UI/UX, tester and performance. Blocked on: the module split.
-- [ ] **Discipline specialists in the in-app AI.** A router picks the discipline; each has its own rules and library. Blocked on: rules approved by the owner (see DECISIONS.md).
+- [ ] **Discipline specialists in the in-app AI.** Steps A1 to A7, the same list and words as sheet 09 of the StoreyBook Architecture page and the to-do list on the status page. Keep the three in step.
+  - [x] **A1 · Building agent.** Opus for reference builds, drawing import and design from requirements. On main; reference builds by Opus reach the live site at the next release.
+  - [x] **A2 · Discipline rules.** Five rule files read at source: 275 in use, 18 not read. Approved for use, open to change.
+  - [ ] **A3 · Five cautions in the rules.** Waiting on owners.
+  - [ ] **A4 · Router.** Reads a request and picks the discipline; falls back to today's assistant. Done when: it picks correctly on a test set of requests.
+  - [ ] **A5 · First specialist.** One discipline end to end, with its scoring set, on the preview only. Which discipline goes first is the owner's choice. Done when: it scores better than the plain assistant on its own set.
+  - [ ] **A6 · The other four**, one at a time, each scored before it is offered.
+  - [ ] **A7 · Design review panel.** All five review one design and report by discipline. Later.
