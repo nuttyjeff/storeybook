@@ -30,7 +30,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **5. Building-view cost.** One rebuild per batch of AI commands (a room on a run of floors now rebuilds once per floor); slider ticks rebuild facade groups only and keep textures; identical typical floors built once and cloned; fins, piers and wall pieces merged or instanced; floor outline cached by level and revision. Done when: the budgets from step 4 hold on a 52-storey finned tower.
 - [ ] **Small fixes found by the audit.** build.js:41 minifies only `<style>` without attributes (3.6 KB recoverable against the 128 KB index budget); the facade material cache ignores the theme and never empties; dead code `doorVariants`, `doorVariantSVG`.
 
-- [ ] **Verify the discipline rule drafts at source** (`docs/rules-drafts/`, 178 rules and 10 cost ranges, none read at source). Blocked on: the official sites being allowed in the environment. Done when: every rule kept is relabelled "read at source" with edition and clause, the rest are moved to Gaps, and the files are queued for the owner's approval.
+- [x] **Verify the discipline rule drafts at source** (11 Dec): `docs/rules/`, 116 confirmed, 39 corrected, 59 not found, 66 new rules confirmed.
+- [ ] **Read the documents still out of reach and settle the 59 not-found rules.** Blocked on: more sites allowed (listed in `docs/rules/README.md`) or the owner's copies of the paid standards.
 - [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
 
 ## Later

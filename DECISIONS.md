@@ -4,7 +4,8 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **11 Dec 2026 · Approve the discipline rules?** `docs/rules/` holds 221 rules read at source (116 confirmed, 39 corrected, 66 new) and 59 that could not be read. Options: (a) approve the read-at-source rules discipline by discipline as you review them; (b) approve them all for use with each rule's citation shown to the user; (c) hold everything until your own documents arrive. Recommendation: (a), starting with architecture and C&S, which have the most confirmed rules. Meanwhile: nothing is used by the app.
+- **11 Dec 2026 · How should the app measure and label area for cost?** Confirmed at source: the app's "External" area is construction floor area but is labelled GFA; URA has measured GFA to the middle of the wall since 1 Jun 2023 (circular DC22-09) and the app has no such basis, nor URA's exclusions; there are no GST, preliminaries or fees lines. Options: (a) relabel the current measure as construction floor area and add a true URA GFA basis with its exclusions, plus GST and fees lines; (b) relabel only; (c) leave as is. Recommendation: (a). Meanwhile: nothing changed.
 
 ## Answered
 
