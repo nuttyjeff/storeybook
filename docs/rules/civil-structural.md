@@ -8,11 +8,18 @@ How this was checked: each rule was compared with the primary Singapore document
 
 | Status | Count | Rules |
 |---|---|---|
-| CONFIRMED | 32 | CNS-02, 04, 05, 06, 08, 09, 11, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 35, 36, 38, 40, 41, 42, 43 |
-| CORRECTED | 7 | CNS-07, 10, 12, 19, 22, 33, 39 |
-| NOT FOUND | 4 | CNS-01, 03, 34, 37 |
-| New rules (CONFIRMED) | 26 | CNS-44 to CNS-69 |
+| CONFIRMED | 35 | CNS-01, 02, 04, 05, 06, 08, 09, 11, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 40, 41, 42, 43 |
+| CORRECTED | 8 | CNS-03, 07, 10, 12, 19, 22, 33, 39 |
+| NOT FOUND | 0 | none |
+| New rules (CONFIRMED) | 27 | CNS-44 to CNS-70 |
 | Not checked | 0 | none |
+
+Second pass (11 Dec 2026): the four NOT FOUND rules were rechecked with more hosts open. CNS-01 (Eurocodes) CONFIRMED from the Approved Document v7.08; CNS-03 (seismic trigger) CORRECTED from BC3:2013 (the 20 m trigger is right but applies only on certain ground types); CNS-34 (TRHS 2023 start date) CONFIRMED from SCDF's circular; CNS-37 (GFA to the middle of the wall) CONFIRMED from URA's GFA handbook. Minimum C-Scores were found in the Code of Practice on Buildability 2022 and added as CNS-70. Second-pass documents:
+- BCA, Approved Document, Version 7.08, October 2025 (85-page PDF; BCA's link is named "v7-07" but the file is v7.08). Linked from https://www1.bca.gov.sg/safety-and-standards/building-control-act/ : https://isomer-user-content.by.gov.sg/338/9b829cff-5743-47b1-8fbf-b4c8f426d6df/approved-document-v7-07.pdf
+- BCA, BC3:2013 Guidebook for Design of Buildings in Singapore to Requirements in SS EN 1998-1 (25 Apr 2013, 27-page PDF). Linked from BCA's "Guidelines for ST plan applications" page: https://isomer-user-content.by.gov.sg/338/d7092c1f-3b73-4e1c-a6ab-58a71a16d278/bc3-2013.pdf
+- SCDF, circular "Technical Requirements for Household Shelters 2023", 01 March 2023, ref CD/VCPD/12/02/03/01: https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/downloads/circulars/circular-technical-requirements-for-household-shelters-2023.pdf
+- URA, Development Control Handbook, Gross Floor Area, "GFA Related Matters" (last updated 6 June 2026): https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/gross-floor-area/gfa-related-matters/
+- BCA, Code of Practice on Buildability, 2022 Edition (April 2022, 108-page PDF), with Addenda No. 1 (30 June 2022), No. 2 (1 April 2023) and No. 3 (2026). Linked from the BCA Building Control Act page: https://isomer-user-content.by.gov.sg/338/7aecf16a-f0bf-4eca-8735-dd9c81b4510a/cop-on-buildability-20220f6b47e85361460a975ce6e3b54156ac.pdf
 
 The three rules the draft was least sure of:
 - CNS-29 (accessway gradient 1:15): CONFIRMED, Fire Code 2023 Clause 4.2.2d.
@@ -31,7 +38,7 @@ Main source documents read:
 - BCA, Code of Practice on Buildability 2022 Edition, Addendum No. 3; Guide to BDAS for COP 2022 (March 2026); circular APPBCA-2022-01 (1 Mar 2022); circular APPBCA-2023-01 (31 Jan 2023); Approved Document update circulars APPBCA-2025-03 (3 Mar 2025) and APPBCA-2025-22 (1 Oct 2025).
 - BCA web pages: Buildability and Constructability Framework; PPVC; PBU; Household and Storey Shelters. URA web page: GFA, Household Shelters.
 
-Not read (could not be reached): the BCA Approved Document itself, BCA BC3:2013, BCA "Modular Co-ordination", the main text of the Code of Practice on Buildability 2022, PUB's residential landed submission guideline and 3D BIM / 2D plan submission guide, SCDF's TRHS 2023 circular. See "Blocked or missing sources".
+Not read in the first pass (could not be reached; the Approved Document, BC3:2013 and the main Buildability Code were read in the second pass): the BCA Approved Document itself, BCA BC3:2013, BCA "Modular Co-ordination", the main text of the Code of Practice on Buildability 2022, PUB's residential landed submission guideline and 3D BIM / 2D plan submission guide, SCDF's TRHS 2023 circular. See "Blocked or missing sources".
 
 ## Rules
 
@@ -39,10 +46,12 @@ Fields per rule: rule; applies when; status; source; evidence. Status is one of 
 
 ### Design codes and loads
 
-**CNS-01** Structural design uses the Eurocodes as adopted in Singapore (prefix "SS EN") together with their Singapore National Annexes. The Eurocodes took effect in Singapore on 1 April 2013.
+**CNS-01** Structural design uses the Eurocodes as adopted in Singapore (prefix "SS EN") together with their Singapore National Annexes. The Eurocodes took effect in Singapore on 1 April 2013. Where there is no Singapore National Annex, the UK National Annex applies.
 - Applies: all new building structural design.
-- Status: NOT FOUND.
-- Why: the Approved Document could not be opened. The old BCA links (approveddoc.pdf, approved-document-v7-08.pdf) now return 404 after BCA moved its site, and no new link was found. The 1 April 2013 date was not seen in any document read. The v7.07 change table in circular APPBCA-2025-03 (Annex A, B.3.1a, PDF page 2) still speaks of the Eurocodes and the Singapore/British standards co-existing, with "either the current Singapore/British design standards or the Eurocodes" acceptable. Because that table shows tracked changes without strike-through, it is not clear whether the co-existence wording survives in v7.07. Do not tell users the Eurocodes are the only route until the Approved Document is read.
+- Status: CONFIRMED (second pass). The Eurocodes are now the only route: the current text says design "shall be based on the Eurocode design standards", so the co-existence question raised in the first pass is settled. 1 April 2013 is the revision date of Approved Document Ver 5.0, which first added the Eurocodes; at that time they were added "as part of the acceptable solutions" with transition provisions for the older standards. The UK National Annex fallback is added from B.3.1b.
+- Source: BCA, Approved Document, Version 7.08 (October 2025), Section B, paragraphs B.3.1a and B.3.1b, PDF page 26; History of Amendments, S/N 13 "Ver 5.0", PDF page 4. URL in the Summary.
+- Evidence: "B.3.1a Structural design standards shall be based on the Eurocode design standards. Mixing the Eurocode design standards with the old superseded Singapore/British design standards within the same building design is not acceptable." "B.3.1b Any reference to the Eurocodes must be taken to include reference to the relevant Singapore National Annex listed in Annex A. However, in the absence of Singapore National Annex, reference shall be made to the relevant UK National Annex." History: "13 Ver 5.0 – Revisions to Section B on Structural Design and Construction ... 01 Apr 2013"; "Paragraph B.3 – Addition of new paragraphs B.3.1a, B.3.1b and B.3.1c to incorporate the Eurocodes as part of the acceptable solutions."
+- First pass: not found because the old BCA links returned 404; the document is now linked from BCA's Building Control Act page (new host).
 
 **CNS-02** Mixing the Eurocode design standards with the older Singapore or British design standards within the same building design is not acceptable.
 - Applies: all building structural design.
@@ -50,10 +59,12 @@ Fields per rule: rule; applies when; status; source; evidence. Status is one of 
 - Source: BCA circular APPBCA-2025-03, "Updates to the Approved Document (1 March 2025)", Annex A, clause B.3.1a, PDF page 2. https://isomer-user-content.by.gov.sg/338/3a330cb4-865a-4f72-8c97-daa25ca6dcc4/circular-on-updates-to-the-approved-document.pdf
 - Evidence: "Mixing the new Eurocode design standards with the old superseded ... Singapore/British design standards within the same building design is ... not acceptable." Version 7.07 applies to projects whose first plans go to the Commissioner of Building Control on or after 1 September 2025. Version 7.08 (circular APPBCA-2025-22, 1 Oct 2025) changed Section B only editorially and applies immediately.
 
-**CNS-03** Seismic design to SS EN 1998-1 is to be considered for new buildings above 20 m in height and for existing buildings undergoing very major addition or alteration works.
-- Applies: new buildings taller than 20 m; very major A&A.
-- Status: NOT FOUND.
-- Why: BC3:2013 is no longer at its old BCA address (404) and no new link was found on the reachable BCA pages. The 20 m figure was seen only in search-result text. Keep it out of the app until BC3:2013 or the current Approved Document is read.
+**CNS-03** New buildings above 20 m in height, and existing buildings undergoing very major addition or alteration works, must be checked for seismic actions (BCA calls it an "enhanced robustness consideration") only where they stand on certain ground types: special buildings (hospitals, fire stations, civil defence installations, Government Ministry offices and institutional buildings) on Ground Type C, D or S1; ordinary buildings on Ground Type D or S1. Otherwise seismic action need not be considered. Height H is measured from the foundation, or the top of a rigid basement, to the topmost habitable structural floor. Very major A&A means: adding floors so the building goes above 20 m; structural works affecting key elements supporting more than 60% of the structural floor area of a building over 20 m; or adding new structural floor area of more than 60% of the existing area of a building over 20 m. Ductility Class Low (DCL) design and detailing may be used. Seismic loads are designed to SS EN 1998-1.
+- Applies: new buildings taller than 20 m; very major A&A; only on the ground types above (ground type comes from site investigation, so the app can only flag "check ground type").
+- Status: CORRECTED (second pass). The 20 m trigger and the A&A case are confirmed. Old wording applied the trigger to every building over 20 m; BC3:2013 applies it only to special buildings on Ground Types C, D, S1 and ordinary buildings on Ground Types D, S1, and defines how H is measured.
+- Source: BCA, BC3:2013 Guidebook for Design of Buildings in Singapore to Requirements in SS EN 1998-1 (25 Apr 2013), Clause 1.1, 1.2 and footnotes A to D, PDF page 7 (printed "Page 6 of 26"); Figure 1 flowchart, PDF page 8; Clause 2.1, PDF page 9. URL in the Summary. Approved Document v7.08, B.3.2.1(g), PDF page 27: "Seismic loads ... SS EN 1998-1".
+- Evidence: "1.1 New buildings that are above 20 metres in height and existing buildings undergoing very major addition or alteration works founded on certain Ground Types shall be checked for an enhanced robustness consideration to cater for impact of Seismic Actions due to distant earthquakes ... • Special buildings on Ground Types "C", "D" or "S1" and • Ordinary buildings on Ground Types "D" or "S1"". Flowchart: "Building height, H > 20 metres? ... N ... Seismic Action need not be considered in design". "2.1 The building height, H shall be taken from the foundation or top of a rigid basement to the topmost habitable structural floor level".
+- Note: BC3:2013 is a BCA guidebook, not the Approved Document itself; the Approved Document names SS EN 1998-1 for seismic loads but does not state the 20 m trigger. BCA still links BC3:2013 as current guidance.
 
 **CNS-04** Imposed roof loads are determined to SS EN 1991-1-1 (Actions on structures, densities, self-weight and imposed loads for buildings). The specialist must not quote kN/m2 values until the owner supplies them from the purchased National Annex.
 - Applies: all floors and roofs.
@@ -265,8 +276,10 @@ All rules here cite the SCDF Fire Code 2023 web edition (Clause 4.2 page and the
 
 **CNS-34** TRHS 2023 applies to residential projects whose first plans go to the Commissioner of Building Control on or after 1 October 2023.
 - Applies: new residential.
-- Status: NOT FOUND.
-- Why: the date is in SCDF's TRHS 2023 circular, which sits on info.corenet.gov.sg (blocked; www.corenet.gov.sg redirects there). The TRHS 2023 PDF itself does not state its effective date in the text read. The second half of the draft rule (shelter plans part of BP and ST submissions since 1 April 2023) is confirmed and now sits in CNS-33.
+- Status: CONFIRMED (second pass). Developers or QPs may also adopt any specific TRHS 2023 requirement earlier; if shelter plans were already approved, that needs an "amendment to approved shelter plans" to BCA.
+- Source: SCDF circular "Technical Requirements for Household Shelters 2023", 01 March 2023, ref CD/VCPD/12/02/03/01, paras 3 and 4, PDF page 2. URL in the Summary (on www.scdf.gov.sg, listed on SCDF's Acts, Codes and Regulations page).
+- Evidence: "The TRHS 2023 edition will be published on SCDF's website on 1 April 2023 ... and shall take effect from 1 October 2023, to provide industry with a grace period of 6 months." "The TRHS 2023 shall apply to residential projects for which the first set of plans is submitted to the Commissioner of Building Control, BCA for approval on or after 1 October 2023. However, developers or QPs may choose to adopt any of the specific requirements with immediate effect."
+- First pass: the circular was sought on info.corenet.gov.sg (blocked); SCDF hosts its own copy. The second half of the draft rule (shelter plans part of BP and ST submissions since 1 April 2023) is confirmed and sits in CNS-33.
 
 **CNS-35** HS minimum internal floor area and volume by GFA of the house (TRHS 2023 Table 2.2.1(b), rectangular or square HS):
 
@@ -289,10 +302,12 @@ All rules here cite the SCDF Fire Code 2023 web edition (Clause 4.2 page and the
 - Source: TRHS 2023, Clause 2.2.1(d), PDF page 15.
 - Evidence: "The maximum internal floor area of a HS shall be 4.8m2. Internal floor area exceeding 4.8m2 may be allowed subject to the approval from the relevant authority."
 
-**CNS-37** The dwelling GFA used to pick the HS size is measured to the middle of the wall; the HS area and volume are net.
+**CNS-37** The dwelling GFA used to pick the HS size is measured to the middle of the wall; the HS area and volume are net. In detail (URA): GFA is computed to the middle of external walls, excluding wall finishes, and to the middle of windows or doors in them; where railings, parapets or curtain walls replace the wall, to the middle of the outermost vertical element; where there is no wall, to the edge of the covered area; a wall between GFA space and non-GFA space (for example a unit and a common car park) is split at its middle; where wall thickness changes, a 50 mm offset joins the lines. Exception: a party wall on the common boundary of two separate developments is included in GFA for the thickness that is part of the building.
 - Applies: every HS.
-- Status: NOT FOUND.
-- Why: the URA page cited (https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/gross-floor-area/household-shelters/, last updated 6 June 2026) says only "Household shelters are included as GFA" and lists parts that may be excluded (core extending into the foundation, RC slab at an intermediate level or at roof level). It says nothing about measuring to the middle of the wall. TRHS 2023 uses "minimum internal floor area" and "internal volume", which supports net HS area, but the mid-wall GFA measure was not seen.
+- Status: CONFIRMED (second pass), with the URA detail and the party-wall exception added. TRHS 2023 takes the house GFA from URA guidelines ("The GFA refers to GFA of the house which shall be in accordance with URA guidelines", note to Table 2.2.1(b), PDF page 14) and sizes the HS by "minimum internal floor area" and internal volume (net).
+- Source: URA, Development Control Handbook, Gross Floor Area, "GFA Related Matters", section "Computation to the Middle of External Walls" (last updated 6 June 2026), URL in the Summary; URA GFA handbook main page, https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/gross-floor-area/ ; TRHS 2023, Table 2.2.1(b) note, PDF page 14.
+- Evidence: "GFA is computed to the middle of external walls (excluding the thickness of wall finishes)." "Where there are windows or doors along the external wall, GFA is likewise computed to the middle of these windows or doors." "Where a wall is between a GFA space and space that is not computed as GFA (e.g. shop space and common carpark) the extent of the GFA space will be computed to the middle of the wall." Footnote: "For buildings with party walls, which refer to the shared wall along the common boundary of two separate developments, GFA computation will include the thickness of the party wall that is part of the building". Main page: "GFA is the total area of covered floor space, including the half thickness of external walls or other building facade elements (e.g. windows, railings, curtain walls), but excluding voids."
+- Limit: URA's rule is written for a development's GFA. It does not say where the line falls on the wall between two dwelling units in the same block; the app should treat that wall as split at its middle only as an assumption, and say so.
 
 **CNS-38** For an HS beneath an internal staircase, only the part with clear height of at least 1,500 mm counts toward the minimum floor area; the whole enclosed space may count toward volume. The HS ceiling slab and staircase waist must be at least 300 mm thick.
 - Applies: HS under stairs (typical in landed houses).
@@ -351,7 +366,7 @@ All rules here cite the SCDF Fire Code 2023 web edition (Clause 4.2 page and the
 - Status: CONFIRMED.
 - Source: BCA circular APPBCA-2022-01, 1 Mar 2022, Annex A "New Minimum Buildable Design Score for Projects with GFA ≥ 25,000m2", PDF page 8, URL as CNS-06.
 - Evidence: rows as above; "*based on date of planning application made to URA".
-- Limits: this is from the circular that introduced COP 2022, not the Code's own Table; the main Code text was not reached. Minimum C-Scores were not found in any document read.
+- Limits: this is from the circular that introduced COP 2022, not the Code's own Table; the main Code text was not reached. Minimum C-Scores were not found in any document read. (Second pass: the main Code is now read; minimum C-Scores are in CNS-70. The B-Score table in the Code itself was not re-compared with this circular.)
 
 **CNS-45** Default B-Score and C-Score for superstructure works of developments adopting outcome-based (deemed acceptable) solutions: public or private residential non-landed 80 / 60 (prefabrication route) or 82 / 62 (PPVC route); commercial 70 / 60 or 72 / 62 (PPVC); industrial 70 / 60 or 72 / 62 (PPVC); institutional, school and others 66 / 60 or 68 / 62 (PPVC).
 - Applies: projects using outcome-based solutions.
@@ -517,7 +532,14 @@ All rules here cite the SCDF Fire Code 2023 web edition (Clause 4.2 page and the
 - Source: TRSS 2021, Clauses 2.1, 2.2.1(e), (g) and 2.2.2(a), PDF page 16.
 - Evidence: "The maximum internal length of any floor and roof slab of a SS shall be 10000mm. The minimum internal width of a SS or S/C SS shall be 1200mm." "The ratio of the internal length to the internal width shall not exceed 3:1." "The minimum SS clear height shall be 2400mm."
 
-Count: 69 rules. CONFIRMED 32 of the original 43, plus 26 new. CORRECTED 7. NOT FOUND 4.
+**CNS-70** Minimum Constructability Score (C-Score), for planning applications to URA on or after 30 April 2022, the same for every category (public and private residential non-landed, commercial, industrial, institutional, school and others, and MRT stations): buildings of more than 6 storeys (and MRT stations), 50 points with at least 35 from the Structural System component where 5,000 m2 ≤ GFA < 25,000 m2, and 60 points with at least 45 from Structural System where GFA ≥ 25,000 m2; buildings of 6 storeys and below, 50 points (at least 32 from Structural System) and 60 points (at least 42) respectively. The C-Score applies to new building works of 5,000 m2 GFA or more, and to A&A where new or reconstructed floor area totals 5,000 m2 or more. The builder is responsible for meeting it.
+- Applies: projects of 5,000 m2 GFA or more (fills the minimum C-Score gap).
+- Status: CONFIRMED (new in the second pass).
+- Source: BCA, Code of Practice on Buildability, 2022 Edition (April 2022), Clauses 7.2.1, 7.2.2, 7.3.1 to 7.3.3, Table J and Table K, PDF pages 20 to 22 (printed 17 to 19); Clause 3.2.3. URL in the Summary. Addenda No. 1 (effective 30 June 2022, GLS Section 7), No. 2 (effective 1 April 2023, PBU and PPVC) and No. 3 (Annex C, Section 9.2 and clarifications) were checked: none amends Table J or Table K.
+- Evidence: "The minimum Constructability Score requirement shall apply to new building works with Gross Floor Area (GFA) equals to or greater than 5,000 m2." Table J "Minimum Constructability Score for All Building Works comprising Buildings more than 6 Storeys and MRT Stations": "50 (Min 35 points from Structural System)" and "60 (Min 45 points from Structural System)". Table K "... comprising Buildings of 6 Storeys and below": "50 (Min 32 points from Structural System)" and "60 (Min 42 points from Structural System)". "The builder shall be responsible for ensuring that the Constructability Score requirement is met."
+- Note: projects adopting outcome-based solutions use the default C-Scores in CNS-45 instead.
+
+Count: 70 rules. CONFIRMED 35 of the original 43, plus 27 new. CORRECTED 8. NOT FOUND 0.
 
 ## What the specialist should ask the user
 
@@ -534,6 +556,7 @@ Count: 69 rules. CONFIRMED 32 of the original 43, plus 26 new. CORRECTED 7. NOT 
 
 ## How the app could check it
 
+- CNS-03 seismic: height from foundation or top of a rigid basement to the topmost habitable structural floor; over 20 m flag "seismic check needed if Ground Type D or S1 (or C, D, S1 for hospitals, fire stations, civil defence and Government or institutional buildings)".
 - CNS-46 floor heights: typical floor-to-floor heights repeated on at least 80% of floors and in multiples of 150 mm or 175 mm.
 - CNS-47 columns: share of columns in the three most common sizes, sizes in multiples of 50 mm (points only).
 - CNS-13 to CNS-16, CNS-63 excavation: lowest basement slab level below existing ground gives depth H; flag QP(ST) above 1.5 m (1 m for non-RC retaining), AC above 4 m, GBW above 6 m; flag pits over 2 m deep and their plan area against 10 m2.
@@ -572,12 +595,11 @@ No sourced sizes were found for beams, slabs, transfer girders, retaining walls,
 ## Gaps
 
 - Imposed loads by use from the NA to SS EN 1991-1-1: sold, not public. No reachable official document tabulates them. Owner to supply from a purchased copy.
-- Seismic trigger (20 m) and the current Approved Document wording on Eurocodes: BC3:2013 and the Approved Document v7.08 are not at their old BCA addresses; new links not found (CNS-01, CNS-03).
-- Minimum C-Scores, and the main text of the Code of Practice on Buildability 2022 (Table 1 by building category, Annex A): the main Code PDF is not at its old BCA address. B-Scores are in CNS-44 from the 2022 circular.
-- Whether 65% PBUs apply to all RNL projects or only GLS sites (CNS-10).
+- Filled by the second pass: seismic trigger (CNS-03, from BC3:2013), Approved Document wording on Eurocodes (CNS-01, v7.08), minimum C-Scores (CNS-70, from the Code of Practice on Buildability 2022), TRHS 2023 effective date (CNS-34), mid-wall GFA measurement (CNS-37).
+- Main text of the Code of Practice on Buildability 2022 is now reachable (URL in the Summary) but was read only for the C-Score tables; its own B-Score table and Annex A were not re-compared with CNS-44.
+- Whether 65% PBUs apply to all RNL projects or only GLS sites (CNS-10). Lead from the second pass, not applied to CNS-10: Addendum No. 2 (effective 1 April 2023), replacing note (c) of the Explanatory Notes to Table 2, reads "All residential non-landed projects are required to adopt a minimum of 65% Prefabricated Bathroom Units (PBU), of which 60% shall be of the industry standard sizes". Owner to decide whether to revise CNS-10.
 - PPVC module and PBU sizes, and the minimum off-site finishing percentage.
-- TRHS 2023 effective date (CNS-34): circular is on info.corenet.gov.sg.
-- Mid-wall GFA measurement for HS sizing (CNS-37).
+- Where the GFA line falls on the wall between two dwelling units in one block (CNS-37 limit): URA's handbook does not say.
 - Fire Code Clauses 4.2.2a.(4) to (7): accessway length for non-residential purpose groups.
 - Typical structural grids, span ranges and member size rules of thumb: no Singapore source seen.
 - Movement joint spacing and transfer structure rules: no Singapore source found.
@@ -592,3 +614,5 @@ Hosts that hold needed documents and could not be reached:
 - Not tried, needed for some items: www.singaporestandardseshop.sg (Eurocode national annexes), sso.agc.gov.sg (Civil Defence Shelter Act).
 
 Documents that moved: BCA's site migration means old www1.bca.gov.sg/docs/default-source/... links return 404 (Approved Document, BC3:2013, Code of Practice on Buildability 2022, Modular Co-ordination). Their new isomer-user-content.by.gov.sg links were not found from the reachable BCA pages or by search.
+
+Second pass (11 Dec 2026): the new links for the Approved Document (v7.08), BC3:2013 and the Code of Practice on Buildability 2022 were found on www1.bca.gov.sg pages (Building Control Act; Guidelines for ST plan applications) and read; URLs in the Summary. www.bca.gov.sg is reachable but only redirects to www1.bca.gov.sg. The TRHS 2023 circular was read from SCDF's own site (www.scdf.gov.sg). info.corenet.gov.sg now answers, but old www.corenet.gov.sg/media links redirect to a "Page Not Found" page there, and its circulars list is loaded by script. go.gov.sg now answers (it redirects to file.go.gov.sg). BCA "Modular Co-ordination" was not looked for again (not in this pass's scope).

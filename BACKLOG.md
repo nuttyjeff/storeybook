@@ -33,7 +33,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **Small fixes found by the audit.** build.js:41 minifies only `<style>` without attributes (3.6 KB recoverable against the 128 KB index budget); the facade material cache ignores the theme and never empties; dead code `doorVariants`, `doorVariantSVG`.
 
 - [x] **Verify the discipline rule drafts at source** (11 Dec): `docs/rules/`, 116 confirmed, 39 corrected, 59 not found, 66 new rules confirmed.
-- [ ] **Read the documents still out of reach and settle the 59 not-found rules.** Blocked on: more sites allowed (listed in `docs/rules/README.md`) or the owner's copies of the paid standards.
+- [x] **Second pass on the not-found rules** (11 Dec): 59 down to 18. Totals in `docs/rules/README.md`: 148 confirmed, 48 corrected, 76 new, 18 not read.
+- [ ] **The 18 rules still not read** need the owner's copies of the paid standards or a second cost publisher.
 - [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
 
 ## Later

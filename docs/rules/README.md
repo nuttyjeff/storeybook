@@ -10,15 +10,21 @@ For the in-app discipline specialists (architecture, electrical and security, me
 
 | File | Confirmed | Corrected | Not found | New rules confirmed |
 |---|---|---|---|---|
-| architecture.md | 20 | 5 | 15 | 18 |
-| electrical-security.md | 20 | 13 | 9 | 9 |
-| mechanical.md | 16 | 10 | 10 | 13 |
-| civil-structural.md | 32 | 7 | 4 | 26 |
-| quantity-surveying.md | 28 | 4 | 21 | 0 |
-| **Total** | **116** | **39** | **59** | **66** |
+| architecture.md | 33 | 6 | 1 | 26 |
+| electrical-security.md | 25 | 16 | 1 | 9 |
+| mechanical.md | 20 | 13 | 3 | 14 |
+| civil-structural.md | 35 | 8 | 0 | 27 |
+| quantity-surveying.md | 35 | 5 | 13 | 0 |
+| **Total** | **148** | **48** | **18** | **76** |
 
-How they were made: a first draft from web search snippets (none read at source), then a second pass that opened the official documents. Of the 155 first-draft rules that could be checked, 39 were wrong, about one in four. That is why nothing unverified is used.
+272 rules read at source; 18 not read.
+
+How they were made: a first draft from web search snippets (none read at source), then two passes that opened the official documents. Of the 196 first-draft rules that could be checked, 48 were wrong, about one in four. That is why nothing unverified is used.
 
 Before a rule goes into the app the owner approves it. The owner's own documents outrank these files wherever they differ. Codes change: each rule names its edition, and a rule is rechecked when its code is reissued.
 
-Still out of reach, and holding documents these files need: the 2025 Code on Accessibility (via go.gov.sg), NEA's Code of Practice on Environmental Health (assets.app.optical.gov.sg), SP Group's substation handbook (www.spgroup.com.sg), EMA, Singapore Statutes Online (sso.agc.gov.sg), CORENET's information host (info.corenet.gov.sg), and the paid Singapore Standards (SS 531, 553, 554, 555, 563 and the annex to SS EN 1991-1-1).
+Why 18 are not read:
+- **Paid Singapore Standards** (SS 531 lighting, SS 553 ventilation, SS 608, SS 636, CP 97, SS CP 80): about 6. Only the owner's copies settle these.
+- **Publisher's site not reachable or behind a login** (SJ Group, Turner and Townsend, JLL, Lee and Co, SISV's and BCA's quarterly tender price indices, EMA's licensing pages, ECDA): about 12, mostly cost figures.
+
+For cost, RLB is the only publisher whose current Singapore-dollar rates were read in full. Arcadis now publishes Singapore rates in US dollars only.
