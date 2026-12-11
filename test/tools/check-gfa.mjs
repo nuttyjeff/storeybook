@@ -60,13 +60,16 @@ try{
     const card=(()=>{q('#tab-bld')&&q('#tab-bld').click();return[...document.querySelectorAll('.lvl-h .muted')].map(e=>e.textContent)})();
     return {before,C:{basis:C.basis,measured:C.measured,total:C.total},lbl,on,note,G:{basis:G.basis,measured:G.measured,ura:G.ura,total:G.total},lbl2,card,
       map:['ext','External','external',undefined,'',null,'int','internal','gfa','mid','ura'].map(v=>o.areaBasis(v))}});
-  ok(s.C.basis==='ext'&&s.C.measured===s.before&&s.C.total===4000*s.before,'an old plan with basis "ext" opens with the same area and total',s.C);
+  ok(s.C.basis==='ext'&&Math.abs(s.C.measured-s.before)<0.006&&Math.abs(s.C.total-4000*s.before)<25,'an old plan with basis "ext" opens with the same area and total',s.C);
   ok(s.on==='CFA'&&s.lbl[0]==='Rate, S$ per m² CFA'&&s.lbl[1]==='CFA, m²','an old plan\'s basis shows as CFA, rate "S$ per m² CFA"',{on:s.on,lbl:s.lbl});
   ok(/Construction floor area \(outside face of walls\) [\d,]+ m² · GFA \(URA, middle of wall\) [\d,]+ m²/.test(s.note),'the cost note gives both figures under their full names',s.note);
-  ok(s.G.basis==='mid'&&s.G.measured===s.G.ura&&s.lbl2==='Rate, S$ per m² GFA'&&s.G.total===4000*s.G.ura,'choosing GFA applies the rate to URA GFA and the label follows',{...s.G,lbl:s.lbl2});
+  ok(s.G.basis==='mid'&&Math.abs(s.G.measured-s.G.ura)<0.006&&s.lbl2==='Rate, S$ per m² GFA'&&Math.abs(s.G.total-4000*s.G.ura)<25,'choosing GFA applies the rate to URA GFA and the label follows',{...s.G,lbl:s.lbl2});
   ok(s.map.join()==='ext,ext,ext,ext,ext,ext,int,int,mid,mid,mid','stored basis names map: old "ext"/"external"/none to CFA, "int" to internal, "gfa"/"mid"/"ura" to GFA',s.map);
   ok(s.card.length===4&&s.card.every(t=>/CFA [\d,]+ m² · GFA [\d,]+ m²/.test(t)),'each floor card in the Floors panel shows CFA and GFA',s.card[0]);
 
+  /* float noise: the area the cost is on is a whole 0.01 m², and the total a whole cent, on every basis */
+  {const n=await pg.evaluate(()=>{const o=window.__osp,whole=v=>Math.abs(v*100-Math.round(v*100))<1e-6;const p=JSON.parse(o.planJSON());const out=[];for(const basis of['ext','mid','int']){p.cost=Object.assign({},p.cost,{type:'nb',basis,gfa:null,rate:Object.assign({},(p.cost||{}).rate,{nb:3333.33})});o.S().cost=p.cost;const c=o.costNow();out.push({basis:c.basis,gfa:c.gfa,total:c.total,ok:whole(c.gfa)&&whole(c.total)&&Math.abs(c.total-Math.round(3333.33*c.gfa*100)/100)<1e-6})}return out});
+   ok(n.length===3&&n.every(x=>x.ok),'float noise: area to 0.01 m² and total to cents on CFA, GFA and internal',n)}
   /* phone: the cost box, the building table and the floor cards fit the narrow layout */
   const ph=await openApp(b,{phone:true,sample:false});
   const f=await ph.evaluate(async()=>{const o=window.__osp,q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().wall=200;
