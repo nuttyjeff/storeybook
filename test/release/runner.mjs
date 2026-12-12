@@ -6,8 +6,8 @@
    --check=<regex>      run only the checks whose id matches, in the layers named by --only (needs --only). It sets SB_CHECK for those layers.
                         Layers that read SB_CHECK: smoke, functions, and the matrix slices that support it; any other layer named runs in full.
                         Smoke: a check in checks/smoke/<area>.mjs (most of them since 12 Dec 2026) runs alone on a fresh page: seconds, the tutorial
-                        ones under a minute. A check still in smoke.mjs runs its whole group, because a group's checks share one page (the largest
-                        group left, auditUx, takes about a minute); only matching rows are reported. s-desktop-clean and p-phone-clean also run every
+                        ones under a minute. A check still in smoke.mjs runs its whole group, because a group's checks share one page (the groups
+                        left are small: ownerFixes, the largest, takes about 15 s); only matching rows are reported. s-desktop-clean and p-phone-clean also run every
                         check moved out of their group, because they count the console errors on those checks' pages.
                           node test/release/runner.mjs --only=build,smoke --check='^s-move-snap$'
                           node test/release/runner.mjs --only=build,smoke --check='^s-(room|keys-dialog-set)$'

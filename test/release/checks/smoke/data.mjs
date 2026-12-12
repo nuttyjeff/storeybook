@@ -52,6 +52,9 @@ export const checks=[
   /* My plans: a thumbnail per row, Export all round-trips through Import (a newer copy in the browser wins) */
 {id:'s-plans-export',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
+  /* setup: in the desktop group the saves of the plans opened at the start were long done by now; on a fresh page the first plan's save can land
+     after this check's own (a busy machine), and then the newest row is that empty plan with no thumbnail. So those saves are finished first */
+  await ev(pg,async()=>{const P=window.__osp.PLANS;await new Promise(r=>setTimeout(r,1800));P.flush();await new Promise(r=>setTimeout(r,300))});
   {const r=await ev(pg,async()=>{const o=window.__osp,P=o.PLANS;o.markDirty();await new Promise(r=>setTimeout(r,1800));P.flush();await new Promise(r=>setTimeout(r,300));const rows=await P.list();const t=await P.exportAll();const j=JSON.parse(t);const same=await P.importAll(t);
      const j2=JSON.parse(t);j2.plans=[Object.assign({},j2.plans[0],{pid:'gate-import',updated:Date.now()+5})];const imp=await P.importAll(JSON.stringify(j2));const got=await P.get('gate-import');await P.del('gate-import');
      document.querySelector('#m-plans').click();await new Promise(r=>setTimeout(r,300));const th=document.querySelectorAll('#plans-list .pt svg').length;const btns=!!document.querySelector('[data-pexport]')&&!!document.querySelector('[data-pimport]');document.querySelector('#plans-modal').hidden=true;
