@@ -18,7 +18,15 @@ export async function run(){
   const kb=f=>fs.statSync(path.join(dep,f)).size/1024;const sizes={index:kb('index.html'),app:kb(app),three:kb('vendor/'+vendor.find(f=>/^three/.test(f)))};
   R.push(/* app budget: 480 → 520 KB on 11 Nov 2026 (the AI assistant), then 1 MB (1,024 KB) on 12 Nov 2026 (Programme, building generator, AI stacking advice), then 1,280 KB on 12 Dec 2026 (it stood at 1,017 KB after the discipline specialists and stepped massing). All set by Jeff.
     index budget: 120 → 128 KB on 26 Nov 2026 for the 5.0.0 release (5.0.0 sat at 119.9 KB), agreed with Jeff */row('b7','size budget: index ≤ 128 KB, app ≤ 1,280 KB, three ≤ 700 KB',sizes.index<=128&&sizes.app<=1280&&sizes.three<=700,Object.fromEntries(Object.entries(sizes).map(([k,v])=>[k,Math.round(v)+' KB']))));
+  /* the book landing page (12 Dec 2026): its own hashed file, cached for a year, loaded by a small loader that comes before the app script and does not
+     hold it up; index.html stays within its budget; the single file has none of it */
+  {const land=files.find(f=>/^landing\.[0-9a-f]{8}\.js$/.test(f)),hd=fs.readFileSync(path.join(dep,'_headers'),'utf8'),iL=land?html.indexOf(land):-1,iA=html.indexOf(`<script defer src="${app}"`);
+    const lsz=land?Math.round(fs.statSync(path.join(dep,land)).size/1024):0,body=land?fs.readFileSync(path.join(dep,land),'utf8'):'';
+    R.push(row('b10','the book: landing.<hash>.js exists, index.html loads it before the app script (which stays deferred), it is cached for a year, index.html ≤ 128 KB',
+      !!land&&iL>0&&iA>iL&&/\/landing\.\*\.js\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hd)&&sizes.index<=128&&/storeybook\.openStraightAway/.test(html)&&/navigator\.webdriver/.test(html)&&body.includes('texElementSubImage2D'),
+      {landing:land,landingKB:lsz,indexKB:Math.round(sizes.index*10)/10}))}
   const dev=fs.readFileSync(path.join(OUT,`StoreyBook v${ver}.html`),'utf8');
+  R.push(row('b11','the single file has no book: no loader, no landing script',!/landing\.[0-9a-f]{8}\.js|sbbk|storeybook\.forceBook/.test(dev)));
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
   return R}

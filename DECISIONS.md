@@ -4,7 +4,15 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · The book's fonts come from Google Fonts. Keep that, or serve them from the site?** The book's four faces (Allerta Stencil,
+  Barlow Condensed, Barlow, Architects Daughter) load from fonts.googleapis.com, and only when the book shows. That tells Google each visit
+  that shows the book. Options: (a) keep Google Fonts; (b) copy the four font files (all SIL Open Font Licence) into the site, cached for a
+  year, about 150 KB, fetched only when the book shows. Recommendation: (b), for privacy and so the book does not depend on another service.
+  Meanwhile: (a), as the prototype had it.
+- **12 Dec 2026 · The book's soft focus on the far table: keep it?** On desktops the book softens the top fifth of the screen (the far table and
+  the room) while it is closed, and adds a warm glow to the brass and the lamp's light. Phones and slow screens get neither. Options: keep both;
+  keep the glow only; neither. Recommendation: keep both. They are faint, and they switch off by themselves on screens that cannot keep up.
+  Meanwhile: both on.
 
 ## Answered
 

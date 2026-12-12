@@ -74,6 +74,21 @@ The report shows:
   What each step does, its check, and when the tutorial moves on are unchanged.
 - **Timings:** every layer prints its ten slowest checks; `test/release/out/timings.json` has them all.
 
+## The book landing page
+
+The website (the web build, `deploy/`) opens with the book (`src/landing/`); the single file has no book. A small loader in `index.html`
+skips the book when the browser is driven by a test (`navigator.webdriver`), so every other check sees the app as before.
+The book's own checks, `smoke/landing.mjs`, serve `deploy/` themselves and turn it back on with a test-only switch:
+
+- `localStorage['storeybook.forceBook'] = '1'`, set before the page loads (`page.addInitScript`), shows the book under a test browser.
+  It does nothing for a person: without webdriver the book shows anyway, and it never overrides "Open StoreyBook straight away next time"
+  (`storeybook.openStraightAway = '1'`).
+- `window.__SB_FORCE_FALLBACK = true` turns HTML-in-Canvas off, for the CSS book.
+- `window.__SB_TIER = 'high' | 'low'` fixes the quality tier; `window.__SB_MEASURE = 1` times each frame's drawing (`sbLanding.perf.drawMs`).
+- `window.sbLanding` (the book's one global) has `state`, `skip()`, `latchRect()`, `fx` (effects on and off), `perf` and `gone`.
+
+The book's checks run on the web build, so they need `deploy/`: run them with the build layer (`--only=build,smoke`), or after `node build.js --web --nozip`.
+
 ## Settings for a run
 
 | Variable | What it does |

@@ -1,0 +1,15 @@
+/* The book's loader: build.js --web puts it, minified, in index.html before the app script (the single-file build has no book).
+   It shows the book unless the person ticked "Open StoreyBook straight away next time" (storeybook.openStraightAway = "1"), or the browser is driven
+   by a test (navigator.webdriver), so the test kit drives the app as before. A test that wants the book sets storeybook.forceBook = "1" first.
+   Storage that throws means the book shows. When it shows, the page gets the class sbbk (a plain cover in the book's colour, so the empty app never
+   flashes first) and the book's own script, loaded alongside the app script, never in its way. If that script fails, or has not arrived in 8 s,
+   the cover goes and the app shows; the book script then stays away. */
+(function(){
+  var d=document.documentElement,f,k;
+  try{var l=localStorage;f=l.getItem('storeybook.forceBook')=='1';k=l.getItem('storeybook.openStraightAway')=='1'}catch(e){}
+  if(k||navigator.webdriver&&!f)return;
+  d.classList.add('sbbk');
+  var s=document.createElement('script'),off=function(){d.classList.remove('sbbk')};
+  s.src='__LANDING__';s.onerror=off;setTimeout(off,8000);
+  document.head.appendChild(s);
+})();
