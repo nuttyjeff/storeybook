@@ -611,6 +611,8 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
 /* a phone on its side has no room for the two newer header buttons: the AI assistant is in More, and search is a keyboard feature */
 @media (pointer:coarse) and (max-height:500px){#b-ai,#b-find{display:none}}
 @media (max-width:480px){#b-lock,#b-set,#b-ai,#b-find{display:none}header.top{gap:5px 3px}.seg{padding:2px}.seg .btn{padding:0 4px;font-size:12px;min-height:28px}#b-floor{padding:0 6px;font-size:12.5px;gap:3px}.top .btn.icon{min-width:32px;width:32px;padding:0}.top .btn.icon .ic{width:17px;height:17px}}
+/* a phone: the floor chip puts "typical" or "unique" under the floor name, so the controls stay on one row in every view (12 Dec 2026) */
+@media (max-width:480px){#b-floor:has(.fl-tag:not(:empty)){display:inline-grid;grid-template-columns:auto auto;align-content:center;justify-items:center;gap:0 2px;line-height:1.1}#b-floor:has(.fl-tag:not(:empty)) b{grid-area:1/1}#b-floor .fl-tag:not(:empty){grid-area:2/1/3/3;font-size:9.5px}}
 @media (max-width:360px){.seg .btn{padding:0 2px;font-size:11px;min-width:0}.seg{padding:1px}#b-floor{padding:0 5px;font-size:12px}
   /* 320-px phones: two header rows, not three — Delete moves up beside Save, the segment tightens (40-px finger targets make every button 40 wide) */
   header.top{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));gap:4px 2px}
