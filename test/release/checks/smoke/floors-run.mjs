@@ -37,4 +37,14 @@ export const checks=[
     d.err2=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'room',name:'Tower',x:0,y:0,w:20000,h:12000,floors:'L1-L26'}]);
     d.stack=flo(await ev(pg,()=>window.__osp.aiIssues()));
     return {pass:!d.err.length&&!d.err2.length&&d.float.length===1&&/^L1, L2, L3: 3 floors/.test(d.float[0])&&!d.stack.length&&!pg.pe.length,detail:d}}},
+/* floor labels on a tall tower (12 Dec 2026): on a phone the 50 labels of a 50-storey tower piled into a column of their own beside it */
+{id:'s-run-labels-tall',name:'Building view on a phone: a 50-storey tower labels every fifth floor, the top and the current floor (a fifth floor within three of them gives way), none overlapping (by more than a pixel); a 12-storey building still labels every floor',
+  open:{phone:true},
+  run:async(pg,{ev})=>{const d={};const shown=()=>ev(pg,()=>{const v=[...document.querySelectorAll('#v3 .bld-lbl')].filter(e=>getComputedStyle(e).display!=='none');const r=v.map(e=>e.getBoundingClientRect());let ov=0;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[j].left<r[i].right-1&&r[i].top<r[j].bottom-1&&r[j].top<r[i].bottom-1)ov++;return{names:v.map(e=>e.textContent),ov,all:document.querySelectorAll('#v3 .bld-lbl').length}});
+    d.err=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'plan',name:'Tall'},{do:'building',ceiling:2800,void:900,slab:250,facade:'glass'},{do:'add_floor',total:50},{do:'room',name:'Tower',x:0,y:0,w:30000,h:20000,floors:'L1-L50'},{do:'go_floor',floor:'L12'}]);
+    await ev(pg,()=>document.querySelector('#vbld').click());await pg.waitForTimeout(2500);d.tall=await shown();
+    const want=['L5','L12','L20','L25','L30','L35','L40','L45','L50'];
+    d.err2=await ev(pg,c=>{const o=window.__osp;o.newTab(o.blankPlan());return o.aiRun(c).err},[{do:'building',ceiling:2800,void:900,slab:250,facade:'glass'},{do:'add_floor',total:12},{do:'room',name:'Block',x:0,y:0,w:30000,h:20000,floors:'L1-L12'}]);
+    /* a new plan keeps the old camera: Perspective frames the new building */await ev(pg,()=>document.querySelector('#vbld').click());await pg.waitForTimeout(1500);await ev(pg,()=>document.querySelector('#v3-persp').click());await pg.waitForTimeout(800);d.short=await shown();
+    return {pass:!d.err.length&&!d.err2.length&&d.tall.all===50&&[...d.tall.names].sort().join()===[...want].sort().join()&&d.tall.ov===0&&d.short.names.length===12&&d.short.ov===0&&!pg.pe.length,detail:d}}},
 ];

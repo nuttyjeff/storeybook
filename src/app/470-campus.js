@@ -94,11 +94,14 @@ if($('#campus-modal')){
   $('#v3-campus').addEventListener('change',e=>{BV.campus=e.target.checked;if(BV.campus)try{campusAutoPlace()}catch(x){}T3.framed=false;build3D();campSync()})}
 /* floor names beside the building, kept in place every frame */
 function bldLabels(list){const host=$('#v3');host.querySelectorAll('.bld-lbl').forEach(e=>e.remove());T3&&(T3.bldLbl=null);if(!list||!T3)return;
-  T3.bldLbl=list.map(p=>{const d=document.createElement('div');d.className='bld-lbl'+(p.active?' on':'');d.textContent=p.name;host.appendChild(d);return{el:d,p}})}
+  /* a tall tower (over 20 floors) labels every fifth floor, the top and the current floor; the others show only while the pointer is over them, so the labels do not pile into a column of their own on a phone (12 Dec 2026) */
+  /* a fifth floor within three of the current floor or the top gives way to it, so no two labels overlap */
+  const lv=id=>S.bld&&S.bld.levels.find(l=>l.id===id),up=list.filter(p=>{const l=lv(p.id);return !l||l.kind!=='B'}),thin=up.length>20,top=up.length-1,cur=up.findIndex(p=>p.active),near=i=>Math.abs(i-top)<4||(cur>=0&&Math.abs(i-cur)<4);
+  T3.bldLbl=list.map(p=>{const d=document.createElement('div');d.className='bld-lbl'+(p.active?' on':'');d.textContent=p.name;host.appendChild(d);const i=up.indexOf(p);return{el:d,p,thin:thin&&!p.active&&i!==top&&!(i>=0&&(i+1)%5===0&&!near(i))}})}
 function bldLabelsMove(){if(!T3||!T3.bldLbl||!T3.bldLbl.length||!T3.bldLbl[0].p||!T3.bldLbl[0].p.B)return;const{THREE,camera}=T3,r=$('#v3c').getBoundingClientRect(),h=$('#v3').getBoundingClientRect();
   /* labels sit at whichever corner of the building is furthest left on screen, so they stay on the visible side as you orbit */
   const B0=T3.bldLbl[0].p.B,cs=[[B0.x0,B0.y0],[B0.x1,B0.y0],[B0.x1,B0.y1],[B0.x0,B0.y1]];let ci=0,mx=1e9;cs.forEach((c,i)=>{const v=new THREE.Vector3(c[0]*0.001,T3.cy,c[1]*0.001).project(camera);if(v.x<mx){mx=v.x;ci=i}});const C=cs[ci];
-  T3.bldLbl.forEach(({el,p})=>{const v=new THREE.Vector3(C[0]*0.001,p.y*0.001,C[1]*0.001).project(camera);if(v.z>1){el.style.display='none';return}el.style.display='';el.style.left=((v.x+1)/2*r.width+r.left-h.left-8)+'px';el.style.top=((1-v.y)/2*r.height+r.top-h.top)+'px';el.classList.toggle('hov',BV.hover===p.id)})}
+  T3.bldLbl.forEach(({el,p,thin})=>{const v=new THREE.Vector3(C[0]*0.001,p.y*0.001,C[1]*0.001).project(camera);if(v.z>1||(thin&&BV.hover!==p.id)){el.style.display='none';return}el.style.display='';el.style.left=((v.x+1)/2*r.width+r.left-h.left-8)+'px';el.style.top=((1-v.y)/2*r.height+r.top-h.top)+'px';el.classList.toggle('hov',BV.hover===p.id)})}
 function bldPickAt(e){if(!T3||!T3.bldPick)return null;const{THREE,camera}=T3,r=$('#v3c').getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
   const h=rc.intersectObjects(T3.bldPick.map(p=>p.mesh),false)[0];return h?h.object.userData.level:null}
 function bldHover(id){if(BV.hover===id)return;BV.hover=id;kick3D();(T3.bldPick||[]).forEach(p=>{p.mesh.material.opacity=p.id===id?0.13:0});$('#v3c').style.cursor=id?'pointer':''}
