@@ -71,3 +71,10 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
   - [ ] **A5 · Five specialists** (owner, 12 Dec: "do all disciplines"): architecture, electrical and security, mechanical, C&S, QS, built together on the preview only. Done when: each answers from its own rules with every rule cited.
   - [ ] **A6 · Score each specialist** against the plain assistant on its own set of cases before it is offered on the live site.
   - [ ] **A7 · Design review panel.** All five review one design and report by discipline. Later.
+  - [ ] **A8 · Specialists that design, not only answer** (owner's vision, 12 Dec 2026). Each specialist places its own discipline's work in the model, in order, each starting from what the one before left:
+    - **Architecture:** the interior: rooms, partitions, doors, furniture and workstations.
+    - **Electrical:** cable trunking routes, a power point for each workstation and along walls, distribution boards, lighting; from the furniture layout.
+    - **Mechanical:** ACMV: duct runs, fan coil units, condensing units and their outdoor positions; plumbing and drainage to pantries and toilets.
+    - Then a coordination pass: clashes between services and with the structure (beams, columns), as a list to fix.
+    - Needs first: library items the app lacks (power points, distribution boards, light fittings, condensing units, duct and pipe runs, sanitary fittings); trunking already exists as a command and drawn runs. Design rules beyond what `docs/rules/` holds (for example how many power points per workstation) come from the owner's or the disciplines' own standards, never invented.
+    - Order of work: A5 to A6 (answer, scored) before A8; then one discipline at a time, electrical first, because trunking and workstations already exist in the app.
