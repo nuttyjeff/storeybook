@@ -4,13 +4,12 @@
    It is a layer over the real app: the app loads underneath while the book plays. At the hand-over the camera ends with the app page filling the
    screen, then the layer fades to the real app and is removed (loop stopped, WebGL context released, DOM dropped).
    index.html's loader decides whether to show it (see src/landing/loader.js) and loads this file. build.js wraps it in one function with CSS and HTML
-   (book.css, book.html with the drawings from drawings.js). The only global is window.sbLanding. The only storage key it writes is
+   (book.css, book.html with the drawings from drawings.js) and FONTCSS, the @font-face rules for the book's own fonts. The only global is window.sbLanding. The only storage key it writes is
    storeybook.openStraightAway ("Open StoreyBook straight away next time"); the app's Settings has the same switch. */
 var D=document,HTMLEL=D.documentElement;
 /* the loader marks the page while it waits for this file; if it gave up (slow network), the app is already showing and the book stays away */
 if(!HTMLEL.classList.contains('sbbk')){return;}
 var KEY='storeybook.openStraightAway';
-var FONTS='https://fonts.googleapis.com/css2?family=Allerta+Stencil&family=Architects+Daughter&family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap';
 var API=window.sbLanding={gone:false,state:null};
 function start(){
 'use strict';
@@ -20,7 +19,8 @@ var root=D.createElement('div');root.id='sbl-root';root.tabIndex=-1;root.setAttr
 root.style.outline='none';
 root.innerHTML='<style>'+CSS+'</style>'+HTML;
 D.body.appendChild(root);
-var fontLink=D.createElement('link');fontLink.rel='stylesheet';fontLink.href=FONTS;(D.head||HTMLEL).appendChild(fontLink);
+/* the book's fonts are served by StoreyBook's own site (fonts/, put there by build.js; owner's decision, 12 Dec 2026): nothing is asked of Google */
+var fontLink=D.createElement('style');fontLink.id='sbl-fonts';fontLink.textContent=FONTCSS;(D.head||HTMLEL).appendChild(fontLink);
 /* the loader's plain cover has done its job: the layer has the same background */
 HTMLEL.classList.remove('sbbk');
 try{root.focus({preventScroll:true});}catch(e){}
@@ -39,18 +39,21 @@ function ease(t){t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
 /* ---------- the saved setting: storage that throws simply means nothing is saved ---------- */
 function saveSkip(v){try{if(v){window.localStorage.setItem(KEY,'1');}else{window.localStorage.removeItem(KEY);}}catch(e){}}
 
-/* ---------- does this browser have HTML-in-Canvas? ---------- */
+/* ---------- how this browser draws the book ----------
+   "hic": WebGL with HTML-in-Canvas (Chrome): the texture elements are drawn straight into the 3D surfaces.
+   "raster": WebGL without HTML-in-Canvas (Safari, so every iPhone and iPad browser, and Firefox): the same scene, its textures painted into 2D
+   canvases by the painter (book-raster.js) and uploaded the ordinary way.
+   "css": no WebGL 2 at all: the CSS 3D book.
+   Test-only switches: window.__SB_FORCE_RASTER = true uses "raster" even where HTML-in-Canvas exists; window.__SB_FORCE_FALLBACK = true uses "css" */
 var gl=null;
-function detectHIC(){
-  if(window.__SB_FORCE_FALLBACK){return false;}
-  try{
-    if(typeof canvas.requestPaint!=='function'||!('onpaint' in canvas)){return false;}
-    if(typeof WebGL2RenderingContext==='undefined'||typeof WebGL2RenderingContext.prototype.texElementSubImage2D!=='function'){return false;}
-    gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
-    return !!gl;
-  }catch(e){return false;}
+function detectMode(){
+  if(window.__SB_FORCE_FALLBACK){return 'css';}
+  var hic=false;
+  try{hic=!window.__SB_FORCE_RASTER&&typeof canvas.requestPaint==='function'&&('onpaint' in canvas)&&typeof WebGL2RenderingContext!=='undefined'&&typeof WebGL2RenderingContext.prototype.texElementSubImage2D==='function';}catch(e){hic=false;}
+  try{if(typeof WebGL2RenderingContext==='undefined'){return 'css';}gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});}catch(e){gl=null;}
+  return gl?(hic?'hic':'raster'):'css';
 }
-var HIC=detectHIC();
+var MODE=detectMode(),HIC=MODE==='hic',RASTER=MODE==='raster';
 
 /* ---------- book dimensions (world units; the book lies on the table, y is up) ---------- */
 var W=1.5,HC=2.06,TC=0.035,HY=0.256,TMAX=188*DEG;
@@ -187,7 +190,8 @@ function update(dt){
   }else if(S.phase==='handover'){
     S.handT+=dt;S.hand=clamp(S.handT/2.5,0,1);
     /* the page now fills the screen, drawn in the canvas: only now does the layer fade to the real app */
-    if(S.hand>=1){S.phase='filled';finish(650);}
+    /* in the raster mode the last picture of the full-screen page may still be painting: wait for it (at most a second) */
+    if(S.hand>=1&&(!R.settled||R.settled()||S.handT>3.5)){S.phase='filled';finish(650);}
   }
 }
 /* the time since the last frame, in steps of at most 20 ms, so the cover's spring stays steady and a slow screen still sees the book move at its
@@ -199,7 +203,7 @@ function beginHandover(){
   /* the page ends filling the whole screen, where the real app is */
   handRect={x:0,y:0,w:vw,h:vh};
   handFrom=bookAppSize();
-  if(!HIC){R.handover();}
+  if(MODE==='css'){R.handover();}
 }
 function crossToApp(){ /* reduced motion: no camera move, a plain cross-fade to the app */
   S.phase='fading';finish(450);

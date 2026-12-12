@@ -83,9 +83,18 @@ The book's own checks, `smoke/landing.mjs`, serve `deploy/` themselves and turn 
 - `localStorage['storeybook.forceBook'] = '1'`, set before the page loads (`page.addInitScript`), shows the book under a test browser.
   It does nothing for a person: without webdriver the book shows anyway, and it never overrides "Open StoreyBook straight away next time"
   (`storeybook.openStraightAway = '1'`).
-- `window.__SB_FORCE_FALLBACK = true` turns HTML-in-Canvas off, for the CSS book.
+- The book is drawn one of three ways. **HTML-in-Canvas** (Chrome): the WebGL scene with the page's elements drawn straight into its textures.
+  **Painted textures** (Safari, so every browser on an iPhone or iPad, and Firefox): the same WebGL scene, its textures painted into 2D canvases
+  by `src/landing/book-raster.js` and uploaded the ordinary way. **The CSS book**: only for a browser without WebGL 2. `sbLanding.mode` says which.
+- `window.__SB_FORCE_RASTER = true` uses the painted textures even where HTML-in-Canvas exists, so Chromium (and the gate on GitHub) checks the
+  way an iPhone draws the book (`s-book-raster`, `p-book-raster`, `p-book-framing-painted-*`). In Safari's engine (`SB_ENGINE=webkit`, the
+  kit's Safari job on GitHub) every book check takes that way by itself. This container has no WebKit.
+- `window.__SB_FORCE_FALLBACK = true` gives the CSS book.
+- The book's fonts are served from the web build (`deploy/fonts/`, from `src/landing/fonts/`); `s-book-no-google` fails if the book asks
+  anything of Google Fonts.
 - `window.__SB_TIER = 'high' | 'low'` fixes the quality tier; `window.__SB_MEASURE = 1` times each frame's drawing (`sbLanding.perf.drawMs`).
-- `window.sbLanding` (the book's one global) has `state`, `skip()`, `latchRect()`, `fx` (effects on and off), `perf` and `gone`.
+- `window.sbLanding` (the book's one global) has `state`, `mode`, `skip()`, `latchRect()`, `bookRect()` (where the book is on screen), `fx` (effects on and off), `perf`, `gone`,
+  and in the WebGL book `textures()` and `probe(x, y)` (the scene's colour at a point on the next frame, read back from `probed`).
 
 The book's checks run on the web build, so they need `deploy/`: run them with the build layer (`--only=build,smoke`), or after `node build.js --web --nozip`.
 
