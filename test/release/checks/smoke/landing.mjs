@@ -159,8 +159,8 @@ export const checks=[
       await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
       const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
-      add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line; it opens and hands over to the real app`,
-        s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,
+      add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line, in Chrome no false drop from the high-quality path; it opens and hands over to the real app`,
+        s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
         {...s0,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,paint,probeAt:[Math.round(px),Math.round(py)],dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,'painted textures',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
