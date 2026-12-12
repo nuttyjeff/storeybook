@@ -190,6 +190,9 @@ function update(dt){
     if(S.hand>=1){S.phase='filled';finish(650);}
   }
 }
+/* the time since the last frame, in steps of at most 20 ms, so the cover's spring stays steady and a slow screen still sees the book move at its
+   real pace (up to a quarter of a second a frame) rather than in slow motion */
+function advance(total){var n=Math.max(1,Math.ceil(total/.02)),h=total/n;for(var i=0;i<n&&!API.gone&&!leaving;i++){update(h);}}
 function beginHandover(){
   S.phase='handover';S.handT=0;S.hand=0;
   stage.classList.add('is-quiet');

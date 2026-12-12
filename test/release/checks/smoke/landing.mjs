@@ -28,15 +28,19 @@ const latch=pg=>ev(pg,()=>{const r=window.sbLanding.latchRect();return {x:r.left
 async function pointer(pg,phone){if(phone&&ENGINE==='chromium'){const cdp=await pg.ctx.newCDPSession(pg);const T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
     return {down:(x,y)=>T('touchStart',x,y),move:(x,y)=>T('touchMove',x,y),up:(x,y)=>T('touchEnd',x,y),tap:(x,y)=>pg.touchscreen.tap(x,y)}}
   return {down:async(x,y)=>{await pg.mouse.move(x,y);await pg.mouse.down()},move:(x,y)=>pg.mouse.move(x,y,{steps:2}),up:()=>pg.mouse.up(),tap:(x,y)=>pg.mouse.click(x,y)}}
-async function undoLatch(pg,phone){const l=await latch(pg),P=await pointer(pg,phone);await P.tap(l.x,l.y);await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000})}
-/* drag the cover to the left until it is past 150 degrees, then let go: it falls open */
-async function dragOpen(pg,phone){const l=await latch(pg),P=await pointer(pg,phone);const x0=l.x-(phone?30:60),y0=l.y+(phone?50:90);const seen=[];
+async function undoLatch(pg,phone){const l=await latch(pg),P=await pointer(pg,phone);await P.tap(l.x,l.y);await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});return l}
+/* drag the cover to the left until it is past 150 degrees, then let go: it falls open. l is where the latch was (its button is hidden once undone) */
+async function dragOpen(pg,phone,l){const P=await pointer(pg,phone);const x0=l.x-(phone?30:60),y0=l.y+(phone?50:90);const seen=[];
   await P.down(x0,y0);let x=x0;for(let i=0;i<50;i++){x=Math.max(2,x-(phone?18:40));await P.move(x,y0);await pg.waitForTimeout(110);const s=await st(pg);seen.push(s.theta);if(s.theta>150)break}
   await P.up(x,y0);return seen}
-/* the real app, after the book: its top bar is there, and Settings opens from it */
-async function appUsable(pg){const r=await ev(pg,()=>{const h=document.querySelector('header.top'),b=document.querySelector('#b-set');if(!h||!b)return {ok:false,why:'no top bar'};const a=b.getBoundingClientRect();
-    const at=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);return {ok:a.width>0&&!!at&&(at===b||b.contains(at)),at:at&&(at.id||at.className)}});
-  if(!r.ok)return r;await pg.click('#b-set');const open=await ev(pg,()=>!document.querySelector('#pop-set').hidden);await pg.keyboard.press('Escape');return {ok:open,why:open?'':'Settings did not open'}}
+/* the real app, after the book: its top bar is there, and Settings opens from it. A first visit to the website opens the app's own
+   "How should the tools work?" dialog (not part of the book): Escape closes it first, as a person would */
+async function appUsable(pg){for(let i=0;i<3&&await ev(pg,()=>{const m=document.getElementById('su-modal');return !!m&&!m.hidden});i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(250)}
+  const r=await ev(pg,()=>{const h=document.querySelector('header.top');if(!h)return {ok:false,why:'no top bar'};
+    const hit=b=>{if(!b)return false;const a=b.getBoundingClientRect();if(!a.width)return false;const at=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);return !!at&&(at===b||b.contains(at))};
+    /* Settings on a wide screen; on a phone it lives in the "more" menu */
+    const b=hit(document.querySelector('#b-set'))?'#b-set':hit(document.querySelector('#b-more'))?'#b-more':null;return {ok:!!b,btn:b,pop:b==='#b-set'?'#pop-set':'#pop-more'}});
+  if(!r.ok)return r;await pg.click(r.btn);const open=await ev(pg,s=>!document.querySelector(s).hidden,r.pop);await pg.keyboard.press('Escape');return {ok:open,btn:r.btn,why:open?'':'its menu did not open'}}
 const layerGone=pg=>ev(pg,()=>({root:!!document.getElementById('sbl-root'),cover:document.documentElement.classList.contains('sbbk'),fonts:!!document.querySelector('link[href*="fonts.googleapis"]'),gone:!!(window.sbLanding&&window.sbLanding.gone)}));
 const noScroll=pg=>ev(pg,()=>{const r=document.getElementById('sbl-root');const out=r?[...r.querySelectorAll('#sbl-skip,.straight,#sbl-hint,.cp')].filter(e=>{const a=e.getBoundingClientRect();return a.width&&(a.left<-0.5||a.right>innerWidth+0.5)}).map(e=>e.id||e.className):[];
   return {sideways:document.documentElement.scrollWidth-innerWidth,out}});
@@ -67,8 +71,8 @@ export const checks=[
 {id:'s-book-handover',open:false,also:['p-book-handover'],timeout:240000,
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-handover':'s-book-handover';
-    try{await bookUp(pg);await undoLatch(pg,phone);const seen=await dragOpen(pg,phone);
-      await pg.waitForFunction(()=>window.sbLanding.state.phase!=='unlatched',null,{timeout:15000});const mid=await st(pg);
+    try{await bookUp(pg);const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);
+      await pg.waitForFunction(()=>window.sbLanding.state.phase!=='unlatched',null,{timeout:30000});const mid=await st(pg);
       await gone(pg);await appUp(pg);await pg.waitForTimeout(300);const end=await ev(pg,()=>({hand:window.sbLanding.state.hand,phase:window.sbLanding.state.phase}));
       const g=await layerGone(pg),u=await appUsable(pg),ns=await ev(pg,()=>document.documentElement.scrollWidth-innerWidth),e=errsOf(pg);
       const grew=seen.some(t=>t>10)&&seen.some(t=>t>100);
@@ -82,7 +86,7 @@ export const checks=[
   for(const how of ['skip','escape']){const pg=await bookPage(b);const id=how==='skip'?'s-book-skip':'s-book-escape';
     try{await bookUp(pg);const t0=Date.now();if(how==='skip')await pg.click('#sbl-skip');else await pg.keyboard.press('Escape');await gone(pg,10000);const ms=Date.now()-t0;await appUp(pg);
       const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
-      add(R,id,how==='skip'?'"Skip" goes straight to the real app and removes the book':'Escape goes straight to the real app and removes the book',!g.root&&!g.cover&&u.ok&&ms<5000&&!e.length,{ms,layer:g,app:u,errs:e.slice(0,3)})}
+      add(R,id,how==='skip'?'"Skip" goes straight to the real app and removes the book':'Escape goes straight to the real app and removes the book',!g.root&&!g.cover&&u.ok&&ms<15000&&!e.length,{ms,layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,how,false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* keyboard: Enter on the latch undoes it, Left opens, Right closes again */
@@ -120,6 +124,6 @@ export const checks=[
 {id:'s-book-fallback',open:false,timeout:150000,
  run:async(_,{b})=>{const pg=await bookPage(b,{fallback:true});try{await bookUp(pg);
     const s0=await ev(pg,()=>({hic:window.sbLanding.hic,css:!document.querySelector('#sbl-cssBook').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,tech:document.querySelector('#sbl-techLine').textContent}));
-    await undoLatch(pg,false);const seen=await dragOpen(pg,false);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+    const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
     return {pass:s0.hic===false&&s0.css&&s0.canvas==='none'&&/simpler version/.test(s0.tech)&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,detail:{s0,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 ];

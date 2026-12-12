@@ -602,13 +602,13 @@ var GLR=(function(){
   function frame(e){
     if(e&&e.changedElements){for(var i=0;i<e.changedElements.length;i++){for(var j=0;j<list.length;j++){if(list[j].el===e.changedElements[i]){list[j].seen=true;list[j].dirty=true;}}}}
     if(!running){return;}
-    var now=performance.now(),raw=now-lastNow,dt=Math.min(.05,raw/1000||0.016);lastNow=now;lastDt=dt;
+    var now=performance.now(),raw=now-lastNow,dt=Math.min(.25,raw/1000||0.016);lastNow=now;lastDt=Math.min(dt,.05);
     /* frame time: a screen that cannot keep up with the finishing passes (below about 25 frames a second for a second and more) drops to low quality */
     if(raw>0&&raw<1000){perf.frames++;perf.ms=perf.frames<5?raw:perf.ms+(raw-perf.ms)*.08;}
     if(TIER==='high'&&!window.__SB_TIER&&perf.frames>40&&perf.ms>40){setTier('low');}
     resize();
     var ok=true;list.forEach(function(T){if(T.dirty&&T.seen&&T.el.parentNode===canvas){refresh(T);}if(!T.ready){ok=false;}});
-    if(ok){update(dt);if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
+    if(ok){advance(dt);if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
     else{gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT);}
     if(running){canvas.requestPaint();}
   }
@@ -664,10 +664,10 @@ var CSSR=(function(){
   }
   function frame(){
     raf=0;if(!running){return;}
-    var now=performance.now(),dt=Math.min(.05,(now-lastNow)/1000||0.016);lastNow=now;
+    var now=performance.now(),dt=Math.min(.25,(now-lastNow)/1000||0.016);lastNow=now;
     if(S.phase==='handover'){S.handT+=dt;if(S.handT>.95){S.phase='filled';finish(450);}}
     if(S.phase==='filled'){if(running){raf=window.requestAnimationFrame(frame);}return;}
-    else{update(dt);}
+    else{advance(dt);}
     if(S.phase!=='app'){draw();}
     if(running){raf=window.requestAnimationFrame(frame);}
   }
