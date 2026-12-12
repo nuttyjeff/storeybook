@@ -60,6 +60,6 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
   - [x] **A2 · Discipline rules.** Five rule files read at source: 275 in use, 18 not read. Approved for use, open to change.
   - [ ] **A3 · Five cautions in the rules.** Waiting on owners.
   - [ ] **A4 · Router.** Reads a request and picks the discipline; falls back to today's assistant. Done when: it picks correctly on a test set of requests.
-  - [ ] **A5 · First specialist.** One discipline end to end, with its scoring set, on the preview only. Which discipline goes first is the owner's choice. Done when: it scores better than the plain assistant on its own set.
-  - [ ] **A6 · The other four**, one at a time, each scored before it is offered.
+  - [ ] **A5 · Five specialists** (owner, 12 Dec: "do all disciplines"): architecture, electrical and security, mechanical, C&S, QS, built together on the preview only. Done when: each answers from its own rules with every rule cited.
+  - [ ] **A6 · Score each specialist** against the plain assistant on its own set of cases before it is offered on the live site.
   - [ ] **A7 · Design review panel.** All five review one design and report by discipline. Later.

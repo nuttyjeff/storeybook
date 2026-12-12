@@ -4,10 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **12 Dec 2026 · Which discipline gets the first in-app specialist?** Options: architecture, electrical and security, mechanical, C&S, QS. Recommendation: architecture, because the app's commands are mostly architectural (rooms, floors, facades) and its 65 rules can be checked against a plan today. Meanwhile: building architecture first, on preview sites only; the router already recognises all five, so switching the first discipline is a change of rule file, not of design.
+None.
 
 ## Answered
 
+- **12 Dec 2026 · Which discipline gets the first in-app specialist?** "Do all disciplines": all five specialists are built together (architecture, electrical and security, mechanical, C&S, QS), on preview sites only, each scored before it is offered on the live site.
 - **11 Dec 2026 · Tie Opus strictly to reference builds?** Add the guard: the service allows Opus only when the request carries the app's reference-build instructions; otherwise Sonnet.
 - **11 Dec 2026 · How long should the AI service keep its cached instructions?** Keep 5 minutes. Revisit when real usage shows how far apart builds come.
 - **11 Dec 2026 · Opus for building?** Opus is the default for reference builds (buildings modelled on a real one); everything else stays on Sonnet. About US$0.34 a build against US$0.12.
