@@ -1,0 +1,40 @@
+/* smoke checks: AI commands that work on a run of floors (room "floors":"L4-L26", add_floor "total", the floating-floor check).
+   Each check gets its own fresh page (see the folder runner in ../smoke.mjs). Commands go through the app's own command runner (aiRun), as the AI's do */
+const TOWER=[{do:'plan',name:'Run'},{do:'building',ceiling:2800,void:900,slab:250,facade:'render'},{do:'add_floor',total:30}];
+/* rooms on each floor, by floor name: [{name,kind,rooms:[{name,x0,y0,x1,y1}]}] */
+const rooms=(pg,ev)=>ev(pg,()=>window.__osp.floorRooms());
+export const checks=[
+/* a room on a run of floors (11 Dec 2026: a tower came out as a base and a floating top) */
+{id:'s-run-room-floors',name:'AI room with "floors":"L4-L26": the room is drawn once on every floor from L4 to L26 and on no other; the same room sent again, and a slimmer one of the same name, replace it rather than stack up',
+  run:async(pg,{ev})=>{const d={};
+    d.err=await ev(pg,c=>window.__osp.aiRun(c).err,TOWER.concat([{do:'room',name:'Tower',x:0,y:0,w:20000,h:12000,floors:'L4-L26'}]));
+    const per=(F,nm)=>F.map(f=>f.rooms.filter(r=>r.name===nm).length);
+    const inRun=f=>{const n=+String(f.name).replace(/^L/,'');return n>=4&&n<=26};
+    let F=await rooms(pg,ev);d.floors=F.length;d.first=per(F,'Tower').join('');
+    d.once=F.every(f=>f.rooms.filter(r=>r.name==='Tower').length===(inRun(f)?1:0));
+    /* the same command again: still one on each floor */
+    d.err2=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'room',name:'Tower',x:0,y:0,w:20000,h:12000,floors:'L4-L26'}]);
+    F=await rooms(pg,ev);d.again=per(F,'Tower').join('');d.onceAgain=F.every(f=>f.rooms.filter(r=>r.name==='Tower').length===(inRun(f)?1:0));
+    /* redrawn slimmer over the same place: the new one takes the old one's place on every floor */
+    d.err3=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'room',name:'Tower',x:2000,y:0,w:16000,h:12000,floors:'L4-L26'}]);
+    F=await rooms(pg,ev);const run=F.filter(inRun);d.slim=per(F,'Tower').join('');
+    d.replaced=run.length===23&&run.every(f=>f.rooms.length===1&&f.rooms[0].x0===2000&&f.rooms[0].x1===18000)&&F.filter(f=>!inRun(f)).every(f=>!f.rooms.length);
+    d.errs=pg.pe;
+    return {pass:!d.err.length&&!d.err2.length&&!d.err3.length&&d.floors===30&&d.once&&d.onceAgain&&d.replaced&&!pg.pe.length,detail:d}}},
+/* add_floor total (11 Dec 2026: the Capital Tower came out at 103 floors after the model asked for its floors twice) */
+{id:'s-run-add-floor-total',name:'AI add_floor with "total": 12 gives 12 floors; asking for 12 again, or for fewer, adds none; asking for 15 adds 3',
+  run:async(pg,{ev})=>{const d={};const n=()=>ev(pg,()=>window.__osp.S().bld.levels.filter(l=>l.kind!=='B').length);
+    d.err=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'plan',name:'Total'},{do:'add_floor',total:12}]);d.a=await n();
+    await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'add_floor',total:12}]);d.b=await n();
+    await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'add_floor',total:5}]);d.c=await n();
+    await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'add_floor',total:15}]);d.d=await n();
+    return {pass:!d.err.length&&d.a===12&&d.b===12&&d.c===12&&d.d===15&&!pg.pe.length,detail:d}}},
+/* the floating-floor check the agent loop sends back to the model */
+{id:'s-run-issues-float',name:'AI checks: a tower drawn on L4-L26 over empty L1-L3 is reported as floating, naming L1 to L3; the same tower drawn from L1 up is not',
+  run:async(pg,{ev})=>{const d={};const flo=a=>a.filter(t=>/floats in mid-air/.test(t));
+    d.err=await ev(pg,c=>window.__osp.aiRun(c).err,TOWER.concat([{do:'room',name:'Tower',x:0,y:0,w:20000,h:12000,floors:'L4-L26'}]));
+    d.float=flo(await ev(pg,()=>window.__osp.aiIssues()));
+    d.err2=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'room',name:'Tower',x:0,y:0,w:20000,h:12000,floors:'L1-L26'}]);
+    d.stack=flo(await ev(pg,()=>window.__osp.aiIssues()));
+    return {pass:!d.err.length&&!d.err2.length&&d.float.length===1&&/^L1, L2, L3: 3 floors/.test(d.float[0])&&!d.stack.length&&!pg.pe.length,detail:d}}},
+];
