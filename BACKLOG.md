@@ -25,6 +25,12 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **Coders must each build in their own folder.** Agents of one session share the scratch folder; one coder's run was spoiled by another's build. Put `SB_OUT=<worktree>/out` in every coder brief.
 - [ ] **Shophouse walkway reads as thin posts.** Judge, 11 Dec: "an open colonnade of thin posts, whereas the real shophouses have a solid shopfront with a covered five-foot-way and awnings". Done when: the walkway shows a shopfront wall set back behind wide piers, and the shophouse row scores 80 or more.
 - [ ] **Stepped and terraced massing** (Golden Mile Complex, People's Park podium): the judge's top difference on both. Done when: a floor can step back from the one below and the AI uses it.
+- [ ] **The AI does not use stepping on reference builds.** 12 Dec scoring: Golden Mile and People's Park were built without `step` although it is available; the judge still names the missing stepping. Done when: both builds use it and neither score drops.
+- [ ] **Score the five specialists** with `test/tools/spec-suite.mjs` on the preview (architecture cases exist; write the case files for the other four to the format at the top of the tool).
+- [ ] **Router misses.** 18 of 24 fresh sentences routed correctly; the six misses are listed in the coder's report (exit discharge, clear height under beams, 13A points, bin point, "price the fit-out", parking lots as a plain edit).
+- [ ] **Shophouse roof and front.** Judge, 12 Dec: a bare gable with no parapet or pediment; the real row hides its roof behind a flat front.
+- [ ] **A door drawn on the plan shows on every upper floor in Building view.**
+- [ ] **Floor-joint speckle from about 650 m**: the camera's near plane should scale with distance.
 - [ ] **Intermittent: redo after fuzz leaves one extra object (SketchUp keys).** `mx-rb-fz-desktop-redo@su`, seed 20261109, differs in bld and objs with one object added; failed once on a98242e in the gate, passed on the re-run and locally. Done when: the cause is found (a real undo/redo race, or the test), fixed, and the check passes 20 runs in a row.
 - [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
 - [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.

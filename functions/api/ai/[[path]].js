@@ -38,6 +38,10 @@ const REF_MODEL = 'claude-opus-5-5';
 const REF_MARK = /REFERENCE BUILD\. The user wants a building modelled on a real building/;
 const MAX_TOKENS = 16000;
 const QUICK_PER_DAY = 50;
+/* preview sites only: a higher allowance, so the reference buildings and the discipline specialists can be scored in a day or two (owner's decision, 12 Dec 2026).
+   The live site keeps QUICK_PER_DAY */
+const PREVIEW_QUICK_PER_DAY = 300;
+const quickPerDay = request => (ALLOWED_ORIGINS.includes(request.headers.get('Origin') || '') ? QUICK_PER_DAY : PREVIEW_QUICK_PER_DAY);
 const IMPORTS_PER_DAY = 5;
 const MAX_BODY = 24 * 1024 * 1024;
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -88,9 +92,10 @@ async function counter(env, request, op, kind) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const key = new Date().toISOString().slice(0, 10) + ':' + ip;
   const c = Object.assign({ quick: 0, import: 0 }, (await env.LIMITS.get(key, 'json')) || {});
-  const left = () => ({ quick: Math.max(0, QUICK_PER_DAY - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) });
+  const quickMax = quickPerDay(request);
+  const left = () => ({ quick: Math.max(0, quickMax - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) });
   if (op === 'peek') return left();
-  const max = kind === 'import' ? IMPORTS_PER_DAY : QUICK_PER_DAY;
+  const max = kind === 'import' ? IMPORTS_PER_DAY : quickMax;
   if (op === 'take' && c[kind] >= max) return { ok: false, left: 0 };
   c[kind] = op === 'take' ? c[kind] + 1 : Math.max(0, c[kind] - 1);
   /* a write KV refuses (the free plan's daily write cap) lets the request through uncounted rather than stopping the AI for everyone */
@@ -100,10 +105,10 @@ async function counter(env, request, op, kind) {
   return { ok: true, left: max - c[kind] };
 }
 
-const limitText = kind =>
+const limitText = (kind, quickMax = QUICK_PER_DAY) =>
   kind === 'import'
     ? `You have used today's ${IMPORTS_PER_DAY} agent jobs (drawing imports and designs from requirements). They reset at 8am Singapore time (midnight UTC).`
-    : `You have used today's ${QUICK_PER_DAY} AI requests. They reset at 8am Singapore time (midnight UTC).`;
+    : `You have used today's ${quickMax} AI requests. They reset at 8am Singapore time (midnight UTC).`;
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
 function cleanBody(b, origin) {
@@ -234,7 +239,7 @@ async function serve({ request, env }) {
     if (!body || !Array.isArray(body.messages) || !body.messages.length)
       return fail(origin, 400, 'invalid_request_error', 'The request has no messages.');
     const c = await counter(env, request, 'take', 'quick');
-    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick'), { 'x-limit-remaining': '0' });
+    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick', quickPerDay(request)), { 'x-limit-remaining': '0' });
     const r = await anthropic(env, cleanBody(body, origin));
     /* a request Anthropic did not answer is not counted */
     if (!r.ok) await counter(env, request, 'give', 'quick');
