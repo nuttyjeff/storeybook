@@ -14,29 +14,29 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **Facade proof for ten Singapore buildings.** Done when: a sheet per building shows the real photo, the result before and the result after, each graded match, close or not close, and every "not close" has a named missing function added to this backlog.
 - [ ] **Re-run NTU Gaia** (OCBC Centre and the shophouse row were re-run and fixed on 11 Dec, PR #31)
 - [ ] ~~Re-run the two that regressed (OCBC Centre, shophouse row) and NTU Gaia~~ on the build with rooms-on-a-run-of-floors and the floating-floor check. Done when: OCBC is one unbroken tower with side cores, the shophouse row has its tiled roof, Gaia is timber.
-- [ ] **Automated checks for rooms on a run of floors and the floating-floor report.** Done when: a smoke check covers both.
-- [ ] **Automated checks for balconies, piers, shutter colours and floor colour.** Done when: the facade check in `test/release/checks/smoke.mjs` covers each and the gate is green.
+- [x] **Automated checks for rooms on a run of floors and the floating-floor report.** Done when: a smoke check covers both.
+- [x] **Automated checks for balconies, piers, shutter colours and floor colour.** Done when: the facade check in `test/release/checks/smoke.mjs` covers each and the gate is green.
 - [x] **Photo lookup waits for a connection.** Today it looks up photos before finding the passcode is missing. Done when: no request goes to Wikipedia unless the AI is connected. **Done 11 Dec (coder agent):** no lookup unless the AI is connected.
-- [ ] **Floor labels on tall towers (phone).** The labels form their own column beside a 50-storey tower. Done when: labels thin out (every fifth floor, plus top and current) above 20 floors.
-- [ ] **Tinted textured facades look muddy.** A colour on timber or brick multiplies into a dark tone. Done when: the chosen colour reads as that colour on every facade.
-- [ ] **Pale hairlines at floor joints in distant views.** Done when: a 30-storey coloured facade shows no light lines between floors from any distance.
+- [x] **Floor labels on tall towers (phone).** The labels form their own column beside a 50-storey tower. Done when: labels thin out (every fifth floor, plus top and current) above 20 floors.
+- [x] **Tinted textured facades look muddy.** A colour on timber or brick multiplies into a dark tone. Done when: the chosen colour reads as that colour on every facade.
+- [ ] **Pale hairlines at floor joints in distant views.** (12 Dec: fixed at normal distances; speckle from about 650 m is its own item below) Done when: a 30-storey coloured facade shows no light lines between floors from any distance.
 
-- [ ] **Move more smoke checks out of the two big groups.** `desktop` holds 85 checks on one page and takes about 6 minutes to reach one check; each check needs its own setup first. The three tutorial checks take 7.8 of the 16.6 minutes.
+- [x] **Move more smoke checks out of the two big groups.** `desktop` holds 85 checks on one page and takes about 6 minutes to reach one check; each check needs its own setup first. The three tutorial checks take 7.8 of the 16.6 minutes.
 - [ ] **Coders must each build in their own folder.** Agents of one session share the scratch folder; one coder's run was spoiled by another's build. Put `SB_OUT=<worktree>/out` in every coder brief.
-- [ ] **Shophouse walkway reads as thin posts.** Judge, 11 Dec: "an open colonnade of thin posts, whereas the real shophouses have a solid shopfront with a covered five-foot-way and awnings". Done when: the walkway shows a shopfront wall set back behind wide piers, and the shophouse row scores 80 or more.
-- [ ] **Stepped and terraced massing** (Golden Mile Complex, People's Park podium): the judge's top difference on both. Done when: a floor can step back from the one below and the AI uses it.
-- [ ] **The AI does not use stepping on reference builds.** 12 Dec scoring: Golden Mile and People's Park were built without `step` although it is available; the judge still names the missing stepping. Done when: both builds use it and neither score drops.
+- [x] **Shophouse walkway reads as thin posts.** Judge, 11 Dec: "an open colonnade of thin posts, whereas the real shophouses have a solid shopfront with a covered five-foot-way and awnings". Done when: the walkway shows a shopfront wall set back behind wide piers, and the shophouse row scores 80 or more.
+- [x] **Stepped and terraced massing** (Golden Mile Complex, People's Park podium): the judge's top difference on both. Done when: a floor can step back from the one below and the AI uses it.
+- [ ] **Stepped buildings still read as flat to the judge.** Correction (13 Dec): the 12 Dec Golden Mile build did step its floors (2 m a floor, L6 to L13), floor by floor rather than with `step`; the judge still names the missing stepping. Done when: both builds use it and neither score drops.
 - [ ] **Score the five specialists** with `test/tools/spec-suite.mjs` on the preview (architecture cases exist; write the case files for the other four to the format at the top of the tool).
 - [ ] **Router misses.** 18 of 24 fresh sentences routed correctly; the six misses are listed in the coder's report (exit discharge, clear height under beams, 13A points, bin point, "price the fit-out", parking lots as a plain edit).
 - [ ] **Shophouse roof and front.** Judge, 12 Dec: a bare gable with no parapet or pediment; the real row hides its roof behind a flat front.
 - [ ] **A door drawn on the plan shows on every upper floor in Building view.**
 - [ ] **Floor-joint speckle from about 650 m**: the camera's near plane should scale with distance.
 - [ ] **Intermittent: redo after fuzz leaves one extra object (SketchUp keys).** `mx-rb-fz-desktop-redo@su`, seed 20261109, differs in bld and objs with one object added; failed once on a98242e in the gate, passed on the re-run and locally. Done when: the cause is found (a real undo/redo race, or the test), fixed, and the check passes 20 runs in a row.
-- [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
-- [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
+- [x] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
+- [x] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
 
 - [x] **Cost per AI build** (11 Dec): read from the token counts the service streams back; `ref-suite.mjs` prints US dollars per build. Sonnet about 0.16, Opus about 0.39.
-- [ ] **Turn on prompt caching in the AI service.** All 30 measured requests had zero cache reads although each build sends the same long instructions three or four times within a minute. Done when: the suite shows cache reads on the second and later requests of a build and the cost per build is re-measured. A change to the Cloudflare function's code, not its settings.
+- [x] **Turn on prompt caching in the AI service.** All 30 measured requests had zero cache reads although each build sends the same long instructions three or four times within a minute. Done when: the suite shows cache reads on the second and later requests of a build and the cost per build is re-measured. A change to the Cloudflare function's code, not its settings.
 
 ## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
 
