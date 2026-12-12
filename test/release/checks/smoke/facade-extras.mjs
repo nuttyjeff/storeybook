@@ -52,4 +52,19 @@ export const checks=[
     d.fcol=await ev(pg,()=>{const r=window.__osp.floorRooms()[0].rooms;return window.__osp.S().objs.filter(o=>o.t==='room').map(o=>o.name+':'+(o.facade||'')+':'+(o.fcol||0))});
     /* the unit's three outside sides on each floor (the fourth is shared with the plain room) */
     return {pass:!d.err.length&&d.levels===3&&d.per.every(n=>n===3)&&!d.other.length&&d.fcol.includes('Unit:brick:5')&&!pg.pe.length,detail:d}}},
+/* look fix (12 Dec 2026): a sliver of a window showed at the end of some walls (colonial, mixed shutters, the left end of a long side): one window centred on a short stretch of wall
+   between the corner and a door was drawn a whole bay wide, so its shutters ran past the corner and over the door */
+{id:'s-facx-window-ends',name:'Facade windows: no part of a facade window (glass, frame or shutter) is drawn past the end of its wall or over a door, on a colonial facade with mixed shutters and doors near the corners',
+  run:async(pg,{ev})=>{const d={};d.err=await setup(pg,ev,[{do:'plan',name:'Ends'},{do:'building',ceiling:3200,void:800,slab:250,parapet:900,facade:'colonial',facade_options:{colonial:{win:1,shc:5}}},{do:'add_floor',total:2},
+      {do:'room',name:'Hall',x:1250,y:800,w:37400,h:14300,floors:'L1-L2'},{do:'go_floor',floor:'L1'},{do:'door',x:3750,y:15100,width:900},{do:'door',x:35900,y:15100,width:900},{do:'door',x:1250,y:3300,width:900}]);
+    Object.assign(d,await ev(pg,()=>{const T=window.__osp.T3(),THREE=window.THREE,cols=new Map(),bad=[];let n=0,seen=0;
+      /* which columns of a window picture have anything drawn in them */const opaque=c=>{if(cols.has(c))return cols.get(c);const px=c.getContext('2d').getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width);for(let x=0;x<c.width;x++)for(let y=0;y<c.height;y++)if(px[(y*c.width+x)*4+3]>127){o[x]=1;break}cols.set(c,o);return o};
+      T.group.traverse(m=>{if(!m.isMesh||!m.material||!m.material.map||!m.material.alphaTest||m.geometry.type!=='BufferGeometry'||!m.parent)return;n++;
+        const P=m.geometry.attributes.position,U=m.geometry.attributes.uv;if(!P||!U||P.count!==4)return;m.updateMatrixWorld(true);const w0=new THREE.Vector3(P.getX(0),P.getY(0),P.getZ(0)).applyMatrix4(m.matrixWorld),w1=new THREE.Vector3(P.getX(1),P.getY(1),P.getZ(1)).applyMatrix4(m.matrixWorld);
+        /* its wall: the skin it sits 14 mm in front of */let skin=null,l0,l1;m.parent.children.forEach(k=>{if(skin||!k.isMesh||k.geometry.type!=='ShapeGeometry')return;k.updateMatrixWorld(true);const a=k.worldToLocal(w0.clone()),b=k.worldToLocal(w1.clone());if(Math.abs(Math.abs(a.z)-0.014)<0.003&&Math.abs(Math.abs(b.z)-0.014)<0.003&&Math.abs(a.y-b.y)<0.01){skin=k;l0=a;l1=b}});if(!skin)return;seen++;
+        const sh=skin.geometry.parameters.shapes,S0=Array.isArray(sh)?sh[0]:sh,xs=S0.getPoints().map(p=>p.x),x0=Math.min(...xs)+0.17,x1=Math.max(...xs)-0.17,holes=S0.holes.map(h=>{const hx=h.getPoints().map(p=>p.x);return[Math.min(...hx),Math.max(...hx)]});
+        const c=m.material.map.image,op=opaque(c),u0=U.getX(0),u1=U.getX(1),W=c.width;for(let k=0;k<=Math.ceil(Math.abs(u1-u0)*W);k++){const u=u0+(u1-u0)*Math.min(1,k/(Math.abs(u1-u0)*W)),col=Math.min(W-1,Math.floor((((u%1)+1)%1)*W));if(!op[col])continue;const x=l0.x+(l1.x-l0.x)*(u-u0)/(u1-u0);
+          if(x<x0-0.01||x>x1+0.01||holes.some(h=>x>h[0]+0.01&&x<h[1]-0.01)){bad.push({x:+x.toFixed(3),wall:[+x0.toFixed(3),+x1.toFixed(3)],holes:holes.map(h=>h.map(v=>+v.toFixed(3)))});break}}});
+      return{windows:n,matched:seen,bad:bad.slice(0,6)}}));
+    return {pass:!d.err.length&&d.windows>=8&&d.matched===d.windows&&!d.bad.length&&!pg.pe.length,detail:d}}},
 ];
