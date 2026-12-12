@@ -57,7 +57,7 @@ async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
 export const checks=[
 /* the book shows on the web build, on desktop and on a phone: the scene, the latch, Skip, the "straight away" box and the tech line, nothing sideways */
-{id:'s-book-shows',open:false,also:['p-book-shows'],timeout:150000,
+{id:'s-book-shows',solo:true,open:false,also:['p-book-shows'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-shows':'s-book-shows';
     try{await bookUp(pg);const s=await ev(pg,()=>{const q=s=>document.querySelector(s),vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.5};
@@ -69,14 +69,14 @@ export const checks=[
     catch(err){add(R,id,'the book shows',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* pulling the cover while it is latched strains the hasp and does not open the book */
-{id:'s-book-strain',open:false,timeout:90000,
+{id:'s-book-strain',solo:true,open:false,timeout:90000,
  run:async(_,{b})=>{const pg=await bookPage(b);try{await bookUp(pg);const l=await latch(pg);
     await pg.mouse.move(l.x-60,l.y+90);await pg.mouse.down();for(let i=1;i<=6;i++){await pg.mouse.move(l.x-60-i*25,l.y+90);await pg.waitForTimeout(60)}await pg.waitForTimeout(500);
     const s=await st(pg),hint=await ev(pg,()=>document.querySelector('#sbl-hint').textContent);await pg.mouse.up();await pg.waitForTimeout(400);const s2=await st(pg);
     return {pass:s.phase==='closed'&&s.strain>.3&&s.theta===0&&/Undo the latch first/.test(hint)&&s2.phase==='closed'&&s2.theta===0,detail:{s,hint,after:s2}}}finally{await close(pg)}}},
 /* undo the latch, drag the cover left: it opens with weight, the camera ends with the page filling the screen, then the layer fades to the real app,
    which is there and usable, and the layer is gone from the page. Desktop and phone (touch) */
-{id:'s-book-handover',open:false,also:['p-book-handover'],timeout:240000,
+{id:'s-book-handover',solo:true,open:false,also:['p-book-handover'],timeout:240000,
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-handover':'s-book-handover';
     try{await bookUp(pg);const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);
@@ -89,7 +89,7 @@ export const checks=[
     catch(err){add(R,id,'the hand-over',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* Skip goes straight to the app; so does Escape */
-{id:'s-book-skip',open:false,also:['s-book-escape'],timeout:150000,
+{id:'s-book-skip',solo:true,open:false,also:['s-book-escape'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];
   for(const how of ['skip','escape']){const pg=await bookPage(b);const id=how==='skip'?'s-book-skip':'s-book-escape';
     try{await bookUp(pg);const t0=Date.now();if(how==='skip')await pg.click('#sbl-skip');else await pg.keyboard.press('Escape');await gone(pg,10000);const ms=Date.now()-t0;await appUp(pg);
@@ -98,7 +98,7 @@ export const checks=[
     catch(err){add(R,id,how,false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* keyboard: Enter on the latch undoes it, Left opens, Right closes again */
-{id:'s-book-keys',open:false,timeout:120000,
+{id:'s-book-keys',solo:true,open:false,timeout:120000,
  run:async(_,{b})=>{const pg=await bookPage(b);try{await bookUp(pg);await pg.focus('#sbl-latchButton');await pg.keyboard.press('Enter');
     await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
     await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.theta*57.3>40,null,{timeout:15000});await pg.keyboard.press('ArrowRight');
@@ -107,7 +107,7 @@ export const checks=[
     return {pass:back.phase==='unlatched'&&!g.root&&!e.length,detail:{back,layer:g,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* "Open StoreyBook straight away next time" is remembered: the next visit shows no book and loads nothing of it; the Settings switch
    "Show the book when StoreyBook opens" is off, and turning it on brings the book back */
-{id:'s-book-straight-away',open:false,also:['s-book-setting'],timeout:150000,
+{id:'s-book-straight-away',solo:true,open:false,also:['s-book-setting'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
   try{await bookUp(pg);await pg.click('.straight');const flag=await ev(pg,()=>localStorage.getItem('storeybook.openStraightAway'));await pg.click('#sbl-skip');await gone(pg,10000);
     pg.reqs.length=0;await pg.reload({waitUntil:'load'});await appUp(pg);await pg.waitForTimeout(800);
@@ -119,24 +119,24 @@ export const checks=[
     add(R,'s-book-setting','Settings: "Show the book when StoreyBook opens" is off after "straight away", and turning it on brings the book back on the next load',!!before&&before.checked===false&&/Show the book when StoreyBook opens/.test(before.label)&&after.checked&&after.flag===null&&back&&!e.length,{before,after,back,errs:e.slice(0,3)})}
   catch(err){add(R,'s-book-straight-away','straight away',false,String(err).slice(0,300))}finally{await close(pg)}return R}},
 /* under the test browser without the test key there is no book, and none of it (script or fonts) is fetched: a skipped book costs nothing */
-{id:'s-book-skipped-free',open:false,timeout:60000,
+{id:'s-book-skipped-free',solo:true,open:false,timeout:60000,
  run:async(_,{b})=>{const pg=await bookPage(b,{force:false});try{await appUp(pg);await pg.waitForTimeout(800);const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u)),e=errsOf(pg);
     return {pass:!g.root&&!g.cover&&!asked.length&&!e.length,detail:{layer:g,asked,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* reduced motion: undo the latch, then an "Open" button, then a plain cross-fade to the app (no drag, no camera move) */
-{id:'s-book-reduced',open:false,timeout:120000,
+{id:'s-book-reduced',solo:true,open:false,timeout:120000,
  run:async(_,{b})=>{const pg=await bookPage(b,{reduced:true});try{await bookUp(pg);await undoLatch(pg,false);
     const btn=await ev(pg,()=>{const e=document.querySelector('#sbl-openButton');return !!e&&!e.hidden&&e.getBoundingClientRect().width>0});
     await pg.click('#sbl-openButton');const s=await st(pg);await gone(pg,10000);await appUp(pg);const end=await ev(pg,()=>window.sbLanding.state.hand),g=await layerGone(pg),e=errsOf(pg);
     return {pass:btn&&s.phase==='fading'&&s.theta===0&&end===0&&!g.root&&!e.length,detail:{btn,s,hand:end,layer:g,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* without HTML-in-Canvas the CSS book shows (with its own tech line), opens, and hands over to the app */
-{id:'s-book-fallback',open:false,timeout:150000,
+{id:'s-book-fallback',solo:true,open:false,timeout:150000,
  run:async(_,{b})=>{const pg=await bookPage(b,{fallback:true});try{await bookUp(pg);
     const s0=await ev(pg,()=>({hic:window.sbLanding.hic,css:!document.querySelector('#sbl-cssBook').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,tech:document.querySelector('#sbl-techLine').textContent}));
     const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
     return {pass:s0.hic===false&&s0.css&&s0.canvas==='none'&&/simpler version/.test(s0.tech)&&!/does not have/i.test(s0.tech)&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,detail:{s0,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* the book's fonts come from StoreyBook's own site: nothing is asked of fonts.googleapis.com or fonts.gstatic.com, the eight font files come from
    fonts/ on the web build, and the book's faces are loaded (owner's decision, 12 Dec 2026). Desktop and phone */
-{id:'s-book-no-google',open:false,also:['p-book-no-google'],timeout:150000,
+{id:'s-book-no-google',solo:true,open:false,also:['p-book-no-google'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-no-google':'s-book-no-google';
     try{await bookUp(pg);await pg.waitForTimeout(500);
@@ -148,7 +148,7 @@ export const checks=[
 /* the painted textures (the way Safari and every iPhone browser draw the book, forced here in Chromium): the same WebGL scene (table, lamp, brass),
    every texture painted, the cover shows its blue cloth where it is, no tech line; undo the latch, drag it open, the hand-over to the real app.
    Desktop and phone (touch) */
-{id:'s-book-raster',open:false,also:['p-book-raster'],timeout:240000,
+{id:'s-book-raster',solo:true,open:false,also:['p-book-raster'],timeout:240000,
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone,raster:true});const id=phone?'p-book-raster':'s-book-raster';
     try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures&&window.sbLanding.textures();return t&&Object.values(t).every(x=>x.ready)},null,{timeout:30000});
@@ -156,17 +156,17 @@ export const checks=[
         css:!document.querySelector('#sbl-cssBook').hidden,tex:window.sbLanding.textures(),err:window.sbLanding.rasterError||window.sbLanding.initError||null}));
       /* a point on the cover, between the spine and the hasp: blue cloth, not the empty dark of a scene without textures */
       const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
-      await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);
+      await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({cover:window.sbLanding.texPixel&&window.sbLanding.texPixel('cover',.3,.5),dpr:devicePixelRatio,tier:window.sbLanding.tier||null,glErr:null}));
       const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
       add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line; it opens and hands over to the real app`,
         s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,
-        {...s0,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
+        {...s0,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,paint,probeAt:[Math.round(px),Math.round(py)],dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,'painted textures',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* phone framing (owner, 12 Dec 2026): on an iPhone 13 upright, an iPhone SE (375 x 667) and an iPhone 13 on its side, the closed book with its
    hasp, and the open book, sit fully on screen, in the painted-texture version and in the CSS book */
-{id:'p-book-framing-painted-iphone13',also:['p-book-framing-painted-iphonese','p-book-framing-painted-iphone13landscape','p-book-framing-css-iphone13','p-book-framing-css-iphonese','p-book-framing-css-iphone13landscape'],open:false,timeout:420000,
+{id:'p-book-framing-painted-iphone13',solo:true,also:['p-book-framing-painted-iphonese','p-book-framing-painted-iphone13landscape','p-book-framing-css-iphone13','p-book-framing-css-iphonese','p-book-framing-css-iphone13landscape'],open:false,timeout:420000,
  run:async(_,{b,add})=>{const R=[];
   for(const [mode,opt] of [['painted',{raster:true}],['css',{fallback:true}]])for(const device of ['iPhone 13','iPhone SE','iPhone 13 landscape']){
     const pg=await bookPage(b,{device,...opt});const id=`p-book-framing-${mode}-${device.replace(/\W+/g,'').toLowerCase()}`;

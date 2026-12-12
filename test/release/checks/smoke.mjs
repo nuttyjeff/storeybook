@@ -368,8 +368,11 @@ export async function run(b){ids.length=0;const R=[];const re=ONLY();const T=GRO
      so the long tutorial checks do not start last and hold up the end. Results are listed in file order */
   const last=(()=>{try{return new Map((JSON.parse(fs.readFileSync(new URL('../out/timings.json',import.meta.url),'utf8')).smoke||[]).map(x=>[x.id,x.ms]))}catch(e){return new Map()}})();
   const est=c=>Math.max(...idsOf(c).map(id=>last.get(id)||10000));const order=fc.map((c,i)=>i).sort((x,y)=>est(fc[y])-est(fc[x]));
-  const par=Math.max(1,+process.env.SB_SMOKE_PAR||3);const out=new Array(fc.length);let next=0;
-  await Promise.all(Array.from({length:Math.min(par,fc.length)},async()=>{while(next<order.length){const i=order[next++];out[i]=await runFolderCheck(b,fc[i],re)}}));
+  /* a check marked solo (the book's WebGL checks) runs on its own after the others: three WebGL scenes at once starved a two-core CI runner until
+     unrelated checks timed out (12 Dec 2026) */
+  const par=Math.max(1,+process.env.SB_SMOKE_PAR||3);const out=new Array(fc.length);let next=0;const shared=order.filter(i=>!fc[i].solo),solo=order.filter(i=>fc[i].solo);
+  await Promise.all(Array.from({length:Math.min(par,shared.length)},async()=>{while(next<shared.length){const i=shared[next++];out[i]=await runFolderCheck(b,fc[i],re)}}));
+  for(const i of solo)out[i]=await runFolderCheck(b,fc[i],re);
   /* a group's console-error check also fails on errors left on the pages of the checks moved out of it */
   for(const [g,cid] of Object.entries(CLEAN)){const r=R.find(x=>x.id===cid);if(!r)continue;const left=fc.map((c,i)=>c.from===g&&out[i]&&out[i].errs.length?`${c.id}: ${out[i].errs.join(' | ')}`:null).filter(Boolean);
     if(left.length){r.pass=false;r.detail=String(r.detail||'')+` · errors on the pages of checks moved out of the ${g} group: `+left.join(' ; ').slice(0,1200)}}

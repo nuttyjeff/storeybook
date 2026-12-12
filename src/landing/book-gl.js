@@ -323,6 +323,8 @@ var GLR=(function(){
     xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){var q=toPx([x,y,z]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});});});
     return{left:x0,top:y0,right:x1,bottom:y1,open:open};};
   API.textures=function(){var o={};Object.keys(tex).forEach(function(k){o[k]={ready:!!tex[k].ready,w:tex[k].w,h:tex[k].h};});return o;};
+  /* test hook: the colour of a painted texture's own picture at (u, v), and the WebGL error after its upload: tells a blank painting from a failed upload */
+  API.texPixel=function(k,u,v){var T=tex[k];if(!T||!T.cv)return null;try{var c=T.cv.getContext&&T.cv.getContext('2d');if(!c)return 'no 2d';var d=c.getImageData(Math.floor(u*T.cv.width),Math.floor(v*T.cv.height),1,1).data;return{px:[d[0],d[1],d[2],d[3]],glErr:T.glErr}}catch(e){return String(e).slice(0,120)}};
   function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   var TABLE=[.62,.02,2.75,1.5],FLOOR_Y=-2.1;
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -414,7 +416,7 @@ var GLR=(function(){
      still without its live parts, which drawLive adds over a copy of it whenever they change (about 15 times a second, as the stand-in steps) */
   var LIVE_SVG=['liveRoom','liveCursor','liveW','liveH','liveName','liveArea'],LIVE_TXT=['appMeas','appClock'];
   function uploadTex(T,cv){
-    gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);T.w=cv.width;T.h=cv.height;
+    gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);T.w=cv.width;T.h=cv.height;T.cv=cv;T.glErr=gl.getError();
   }
   function paintTex(T){
     if(T.busy){return;}
