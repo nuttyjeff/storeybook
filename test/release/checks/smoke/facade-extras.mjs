@@ -78,4 +78,18 @@ export const checks=[
         const key=(mt.userData.tint||mt.color.clone().convertLinearToSRGB().getHexString())+'|'+mt.metalness;out[key]=Math.max(out[key]||0,+off.toFixed(3))});return out},K);
     const offs=Object.entries(d.kinds);d.worst=Math.max(...offs.map(e=>e[1]));
     return {pass:!d.err.length&&offs.length>=2&&offs.every(e=>e[0].startsWith('3f6fa8|'))&&d.worst<=0.15&&!pg.pe.length,detail:d}}},
+/* look fix (12 Dec 2026): pale hairlines at the floor joints of a tall coloured facade seen from afar (the rooms' floors showed through the facade) */
+{id:'s-facx-joints',name:'Facade floor joints: a 30-storey teal facade seen whole from afar, straight on and at an angle, shows no pale hairline between floors',
+  timeout:120000,
+  run:async(pg,{ev})=>{const d={};
+    d.err=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'plan',name:'Joints'},{do:'building',ceiling:2800,void:900,slab:250,parapet:1000,facade:'render',facade_options:{render:{col:8,win:0}}},{do:'add_floor',total:30},{do:'room',name:'Tower',x:0,y:0,w:30000,h:20000,floors:'L1-L30'}]);
+    await pg.click('#vbld');await pg.waitForTimeout(2500);
+    /* a pale pixel with the facade's teal a few pixels above and below it: a hairline across the wall */
+    const lines=(az,el,zoom)=>ev(pg,([az,el,zoom])=>{const T=window.__osp.T3(),c=T.controls.target.clone(),dd=T.camera.position.distanceTo(c)/zoom,a=az*Math.PI/180,e=el*Math.PI/180;T.camera.position.set(c.x+dd*Math.cos(e)*Math.sin(a),c.y+dd*Math.sin(e),c.z+dd*Math.cos(e)*Math.cos(a));T.camera.lookAt(c);T.controls.update();
+      T.renderer.render(T.scene,T.camera);const src=T.renderer.domElement,cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);const W=cv.width,H=cv.height,p=x.getImageData(0,0,W,H).data;
+      const at=(i,j)=>{const k=(j*W+i)*4;return[p[k],p[k+1],p[k+2]]},teal=q=>q[1]>q[0]+25&&q[2]>q[0]+25&&q[1]<200,pale=q=>q[0]>170&&q[1]>170&&q[2]>170;let n=0,wall=0;
+      for(let j=6;j<H-6;j++)for(let i=0;i<W;i++){const q=at(i,j);if(teal(q))wall++;else if(pale(q)&&teal(at(i,j-5))&&teal(at(i,j+5)))n++}return{n,wall,dist:Math.round(dd)}},[az,el,zoom]);
+    d.views=[await lines(25,10,1),await lines(0,3,1),await lines(40,20,0.7)];
+    /* a hairline at every joint is thousands of pixels (5583, 4001, 4261 before the fix); a few stray ones are left from the depth buffer's precision at 370 m */
+    return {pass:!d.err.length&&d.views.every(v=>v.wall>3000&&v.n<=60)&&!pg.pe.length,detail:d}}},
 ];
