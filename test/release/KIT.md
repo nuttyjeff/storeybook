@@ -56,8 +56,22 @@ The report shows:
   `DEVICE-CHECKLIST.md` on a real iPad with Pencil, iPhone and laptop (about 10 minutes): the things a server browser cannot see.
 - **Narrow a run:** `npm run kit -- --only=build,functions` runs just those layers with the same report.
 - **Run one check:** `node test/release/runner.mjs --only=build,smoke --check='^s-move-snap$'` (any regex on ids; `--check` needs `--only`).
-  A check in `checks/smoke/` takes seconds. A check in `smoke.mjs` runs its whole group, because a group shares one page: the desktop group
-  (about 85 checks) takes minutes. A failing check is retried alone, not with its whole layer (smoke and functions).
+  Since 12 Dec 2026 almost every smoke check is in `checks/smoke/<area>.mjs` and runs alone on its own page: seconds for most, under about a
+  minute for the three tutorial checks (`s-tut-1`, `s-tut-auto`, `s-ipad-tut`). The few groups left in `smoke.mjs` (from46, ipadSteppers,
+  roomOrder, ppFloors, roomSplit, roomGaps, ownerFixes, and the two error checks below) are small; a check in one runs its whole group.
+  A failing check is retried alone, not with its whole layer (smoke and functions).
+- **Where a smoke check lives:** search for its id in `test/release/checks/smoke/`. Files are by area (edit, data, panels, view3d, ai-chat,
+  ai-import, programme, campus, library, audits, sketchup, tutorial, phone, audit-blockers, audit-ui, audit-ux, credit, keys, move).
+  `smoke/_lib.mjs` holds the shared helpers and the stand-in AI servers; files starting with `_` are not check files.
+  A check may record several ids (`also:`); asking for any one of them runs the check and reports only the ids asked for.
+- **The two console-error checks** `s-desktop-clean` and `p-phone-clean` also count the errors left on the pages of every check moved out of
+  the desktop and phone groups (marked `from:`), so asking for one of them alone runs all of those checks too (a few minutes).
+- **Order and speed of the smoke layer:** the groups run first, then the folder checks, `SB_SMOKE_PAR` at a time (default 3; keep it at 3
+  or lower on a shared machine), slowest first by the last run's `timings.json`. Several pages busy at once make short fixed waits
+  less reliable; a check that fails that way passes on its second run, alone, and is listed as flaky. Fix its wait if it keeps turning up.
+- **The tutorial checks are sped up:** they shorten only the tutorial's own pause after a finished step (the green tick, 0.9 s; 0.6 s after
+  a step it moved on without its check met) to 50 ms, with `tutQuick` in `smoke/_lib.mjs`, and look for the next step every 20 ms.
+  What each step does, its check, and when the tutorial moves on are unchanged.
 - **Timings:** every layer prints its ten slowest checks; `test/release/out/timings.json` has them all.
 
 ## Settings for a run
@@ -68,7 +82,7 @@ The report shows:
 | `SB_CHAOS_DEV`, `SB_CHAOS_N`, `SB_CHAOS_FAULTS` | chaos devices (`desktop,ipad,iphone`), actions per device, chance of a fault per action (0.12) |
 | `SB_FN=cmd,key,ctx,set` | which parts of the functions layer run |
 | `SB_CHECK=<regex>` | run matching checks only (smoke, functions, and matrix slices that support it); `--check=` sets it for the `--only` layers |
-| `SB_SMOKE_PAR=<n>` | how many `checks/smoke/` checks run at once (default 3) |
+| `SB_SMOKE_PAR=<n>` | how many `checks/smoke/` checks run at once, after the groups (default 3) |
 | `SB_SUKEYS=1` | open the app with SketchUp keys (`#osp-debug-su`) for any test |
 | `SB_NORETRY=1`, `SB_SHOTS=0` | no second run of a failing layer; no failure pictures |
 
