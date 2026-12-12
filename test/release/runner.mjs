@@ -5,8 +5,10 @@
    --quick              skip the slow matrix slices (layout, robust) for a fast check while working; a release always runs the full gate
    --check=<regex>      run only the checks whose id matches, in the layers named by --only (needs --only). It sets SB_CHECK for those layers.
                         Layers that read SB_CHECK: smoke, functions, and the matrix slices that support it; any other layer named runs in full.
-                        Smoke: a check in checks/smoke/<area>.mjs runs alone on a fresh page (seconds). A check in smoke.mjs runs its whole group,
-                        because a group's checks share one page (the desktop group has about 85 checks and takes minutes); only matching rows are reported.
+                        Smoke: a check in checks/smoke/<area>.mjs (most of them since 12 Dec 2026) runs alone on a fresh page: seconds, the tutorial
+                        ones under a minute. A check still in smoke.mjs runs its whole group, because a group's checks share one page (the groups
+                        left are small: ownerFixes, the largest, takes about 15 s); only matching rows are reported. s-desktop-clean and p-phone-clean also run every
+                        check moved out of their group, because they count the console errors on those checks' pages.
                           node test/release/runner.mjs --only=build,smoke --check='^s-move-snap$'
                           node test/release/runner.mjs --only=build,smoke --check='^s-(room|keys-dialog-set)$'
    known.json           open bugs that are logged in the backlog: their checks still run and still show, as KNOWN, but do not block.
@@ -59,7 +61,9 @@ for(const L of LAYERS){
     const kc=process.env.SB_CHECK;if(SINGLE.has(L))process.env.SB_CHECK='^('+bad.map(r=>r.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')$';
     let again;const tr=Date.now();try{again=new Map((await runLayer(L,false,true)).map(r=>[r.id,r]))}finally{if(kc==null)delete process.env.SB_CHECK;else process.env.SB_CHECK=kc}
     console.log(`  … ${L}: second run of ${SINGLE.has(L)?again.size+' check(s)':'the layer'} took ${((Date.now()-tr)/1000).toFixed(0)}s`);
-    rows=rows.map(r=>{const a=again.get(r.id);return !r.pass&&a&&a.pass?{...a,detail:'FLAKY (failed, then passed on a second run): '+String(r.detail||'').slice(0,300)}:r})}
+    /* a check that fails twice keeps its first result; the picture comes from the second run when the first had none (several pages were busy
+       the first time, as in layers that run checks side by side; the second run is of the failed checks only) */
+    rows=rows.map(r=>{const a=again.get(r.id);return !r.pass&&a&&a.pass?{...a,detail:'FLAKY (failed, then passed on a second run): '+String(r.detail||'').slice(0,300)}:!r.pass&&a&&!r.shot&&a.shot?{...r,shot:a.shot,shotNote:undefined}:r})}
   rows.forEach(r=>{if(r.pass&&/^FLAKY/.test(String(r.detail||'')))r.flaky=true;const k=knownOf(r.id);if(k){r.known=k.row;if(r.pass)fixedKnown.push(r.id)}});
   const fails=rows.filter(r=>!r.pass&&!r.known),kn=rows.filter(r=>!r.pass&&r.known),fl=rows.filter(r=>r.flaky);all.push(...rows.map(r=>({layer:L,...r})));
   const sec=Math.round((Date.now()-t)/1000);stats.push({layer:L,checks:rows.length,fail:fails.length,known:kn.length,flaky:fl.length,sec});

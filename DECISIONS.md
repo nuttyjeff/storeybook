@@ -4,10 +4,13 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · How should the specialists' rules ship?** With the rules inside the app script, the script passed the 1,024 KB cap the owner set and the build check failed. Options: each discipline's rules as its own file, fetched the first time a request needs it (29 to 44 KB each, cached for a year), or raise the cap. Recommendation: separate files. Meanwhile: separate files, as built.
+- **12 Dec 2026 · Raise the daily request limit on preview sites for scoring?** Scoring one specialist against the plain assistant takes about 40 to 60 requests; the service allows 50 quick requests a day per address, so five specialists take about a week. Options: leave it (one discipline a day), or a higher limit on preview sites only. This is a spending limit, so it is the owner's. Recommendation: 300 a day on preview sites only, live site unchanged. Meanwhile: unchanged; one discipline a day.
 
 ## Answered
 
+- **12 Dec 2026 · Should the ground-floor walkway run on chosen sides only?** "Choices of sides": front, back, left, right in the Floors panel and for the AI. New buildings default to the front; plans saved before the change keep every side.
+- **12 Dec 2026 · Which discipline gets the first in-app specialist?** "Do all disciplines": all five specialists are built together (architecture, electrical and security, mechanical, C&S, QS), on preview sites only, each scored before it is offered on the live site.
 - **11 Dec 2026 · Tie Opus strictly to reference builds?** Add the guard: the service allows Opus only when the request carries the app's reference-build instructions; otherwise Sonnet.
 - **11 Dec 2026 · How long should the AI service keep its cached instructions?** Keep 5 minutes. Revisit when real usage shows how far apart builds come.
 - **11 Dec 2026 · Opus for building?** Opus is the default for reference builds (buildings modelled on a real one); everything else stays on Sonnet. About US$0.34 a build against US$0.12.
