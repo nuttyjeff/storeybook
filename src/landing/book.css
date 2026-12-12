@@ -204,7 +204,7 @@
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.4) 0 1px,rgba(0,0,0,.5) 1px 2.6px),repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 1px,rgba(0,0,0,.45) 1px 2.4px)}
 #sbl-root .cb-latch{position:absolute;right:-16px;top:50%;width:150px;height:92px;margin-top:-46px;transform-origin:right center;transform-style:preserve-3d;border-radius:46px 8px 8px 46px;background:linear-gradient(160deg,#f3dc9c,#b98a35 45%,#7a5518 70%,#d9b463);box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 0 0 2px rgba(60,38,8,.55),inset 0 0 0 5px rgba(255,236,170,.25)}
 #sbl-root .cb-latch::after{content:"";position:absolute;left:30px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#b88a36 55%,#5c3f10)}
-@media (max-width:480px){#sbl-root .hintwrap{bottom:max(96px,calc(env(safe-area-inset-bottom,0px) + 90px))}#sbl-root .cp h1{font-size:21px}#sbl-root .cp p{font-size:12.5px}}
+@media (max-width:480px){#sbl-root .hintwrap{bottom:max(96px,calc(env(safe-area-inset-bottom,0px) + 90px))}#sbl-root .cp h1{font-size:21px}#sbl-root .cp p{font-size:12px;letter-spacing:.04em}}
 @media (prefers-reduced-motion:reduce){
   #sbl-root #sbl-hint span{animation:none}
   #sbl-root,#sbl-root .stage,#sbl-root .cb-cam{transition-duration:.35s}

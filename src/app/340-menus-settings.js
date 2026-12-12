@@ -19,6 +19,14 @@ $('#mig-edit').addEventListener('click',openMig);$('#mig-save').addEventListener
 $('#mig-reset').addEventListener('click',()=>{$('#mig-text').value=migText(MIG_DEF);$('#mig-tol').value=10;$('#mig-under').checked=true});
 $('#s-mig').checked=migCfg().on;$('#s-mig').addEventListener('change',e=>{P.mig=Object.assign(migCfg(),{on:e.target.checked});savePrefs();render();renderInspector();if(!$('#p-sch').hidden)renderSchedule()});
 bindSet('#s-grid','grid',Number);bindSet('#s-snap','snap');bindSet('#s-snapsz','snapSize',Number);bindSet('#s-osnap','osnap');bindSet('#s-ortho','ortho');bindSet('#s-dims','dims');bindSet('#s-clash','clash');bindSet('#s-wall','wall',Number);bindSet('#s-theme','theme');bindSet('#s-fill','fill');bindSet('#s-lbl','lbl');bindSet('#s-inv','inv');
+/* "Show the book when StoreyBook opens": the website's book landing page (web build only, where window.SB_VENDOR is set; the single file has no book).
+   It sets or clears the book's own flag, storeybook.openStraightAway, the one the book's "Open StoreyBook straight away next time" sets (owner, 12 Dec 2026).
+   Made here, not in the page, to keep the page inside its size budget; read again each time Settings opens, in case the book changed it */
+if(window.SB_VENDOR)(()=>{const K='storeybook.openStraightAway',g=document.createElement('div');g.className='grp';g.textContent='Start';
+  const row=document.createElement('div');row.className='set';row.innerHTML='<span>Show the book when StoreyBook opens</span><label class="sw"><input type="checkbox" id="s-book"><span></span></label>';
+  $('#pop-set').append(g,row);const cb=$('#s-book');const sync=()=>{let off=false;try{off=localStorage.getItem(K)==='1'}catch(e){}cb.checked=!off};sync();
+  $('#b-set').addEventListener('click',sync);
+  cb.addEventListener('change',()=>{try{if(cb.checked)localStorage.removeItem(K);else localStorage.setItem(K,'1')}catch(e){}toast(cb.checked?'The book will show when StoreyBook next opens':'StoreyBook will open straight away next time')})})();
 function applyTheme(){if(P.theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=P.theme;updateUnderImg()}
 $('#z-in').addEventListener('click',()=>zoomAt(1.25,W/2,H/2));$('#z-out').addEventListener('click',()=>zoomAt(0.8,W/2,H/2));$('#z-fit').addEventListener('click',fit);
 $('#m-new').addEventListener('click',()=>{closePops();newTab(blankPlan(),true);toast('New blank plan opened in its own tab')});

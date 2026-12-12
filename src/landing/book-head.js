@@ -61,7 +61,7 @@ var FOV=32*DEG;
 /* ---------- state ---------- */
 var S={phase:'closed',latchOpen:false,latchT:0,hasp:0,hover:0,hoverT:0,strain:0,strainT:0,
        theta:0,vel:0,target:0,flex:0,dragging:false,script:null,openT:0,hand:0,handT:0,t:0,fade:0,
-       px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false};
+       px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false,inside:false,pressN:0};
 API.state=S;
 var vw=1,vh=1,ratio=1,running=false,lastNow=0,coverPx=400,handRect=null,handFrom=null,appTimer=0,leaving=false;
 /* the hand-over: the camera is moving onto the page (handover), then the page fills the screen while the layer fades (filled) */
@@ -233,8 +233,10 @@ API.latchRect=function(){return latchBtn.getBoundingClientRect();};
 /* ---------- input ---------- */
 var drag={on:false,id:0,x0:0,th0:0};
 function ptr(e){var r=stage.getBoundingClientRect();S.px=clamp((e.clientX-r.left)/r.width*2-1,-1,1);S.py=clamp(1-(e.clientY-r.top)/r.height*2,-1,1);S.lastMove=S.t;}
+/* is the pointer over the book? A mouse while it is in the window; a finger only while it presses */
+stage.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch'){S.inside=false;}});
 stage.addEventListener('pointermove',function(e){
-  ptr(e);
+  ptr(e);if(e.pointerType!=='touch'||drag.on){S.inside=true;}
   if(!drag.on||e.pointerId!==drag.id){return;}
   var dx=drag.x0-e.clientX;
   if(S.phase==='closed'){
@@ -246,7 +248,7 @@ stage.addEventListener('pointermove',function(e){
 });
 function grabTarget(e){return e.target===canvas||e.target===stage||(e.target.closest&&e.target.closest('#sbl-cssBook'));}
 stage.addEventListener('pointerdown',function(e){
-  ptr(e);
+  ptr(e);S.inside=true;S.pressN++;
   if(e.button!==undefined&&e.button!==0){return;}
   if(!grabTarget(e)){return;}
   if(S.phase!=='closed'&&S.phase!=='unlatched'){return;}
@@ -257,6 +259,7 @@ stage.addEventListener('pointerdown',function(e){
   e.preventDefault();
 });
 function endDrag(e){
+  if(e&&e.pointerType==='touch'){S.inside=false;}
   if(!drag.on||(e&&e.pointerId!==drag.id)){return;}
   drag.on=false;S.strainT=0;S.nagged=false;canvas.classList.remove('is-pulling');
   if(S.phase==='closed'&&!S.latchOpen){window.setTimeout(function(){if(S.phase==='closed'&&!S.latchOpen){setHint('Undo the latch');}},1600);}
