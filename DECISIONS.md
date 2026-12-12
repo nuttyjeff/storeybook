@@ -4,10 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **12 Dec 2026 · Should the ground-floor walkway run on chosen sides only?** Today it runs round every side of the building, so a shophouse row also gets side and rear walkways; real shophouses have it on the street front only. Options: every side (today), or a choice of sides (front, back, left, right) in the Floors panel and for the AI. Recommendation: a choice of sides, defaulting to the front. Meanwhile: every side, as before.
+None.
 
 ## Answered
 
+- **12 Dec 2026 · Should the ground-floor walkway run on chosen sides only?** "Choices of sides": front, back, left, right in the Floors panel and for the AI. New buildings default to the front; plans saved before the change keep every side.
 - **12 Dec 2026 · Which discipline gets the first in-app specialist?** "Do all disciplines": all five specialists are built together (architecture, electrical and security, mechanical, C&S, QS), on preview sites only, each scored before it is offered on the live site.
 - **11 Dec 2026 · Tie Opus strictly to reference builds?** Add the guard: the service allows Opus only when the request carries the app's reference-build instructions; otherwise Sonnet.
 - **11 Dec 2026 · How long should the AI service keep its cached instructions?** Keep 5 minutes. Revisit when real usage shows how far apart builds come.
