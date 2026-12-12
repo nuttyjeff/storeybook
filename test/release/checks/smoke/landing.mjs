@@ -1,23 +1,28 @@
 /* smoke checks: the book landing page (web build only; owner's decisions, 12 Dec 2026). Each check opens its own pages (open:false) on the web build,
    deploy/, served over http by a small server here. The loader skips the book when the browser is driven by a test (navigator.webdriver), so every
    other check is unaffected; these checks set the test-only key storeybook.forceBook = "1" before the page loads to see it (KIT.md).
-   Google Fonts requests are answered with an empty stylesheet, so the checks do not depend on the network; fonts.reqs records that they were asked for */
+   The book's fonts come from the web build itself (deploy/fonts/, owner's decision, 12 Dec 2026); any request to Google Fonts is answered with
+   nothing and recorded, and s-book-no-google fails if there is one.
+   Three ways of drawing the book are covered: HTML-in-Canvas (this Chromium has it), the painted textures used by Safari and every iPhone browser
+   (forced here with the test-only window.__SB_FORCE_RASTER; in Safari's engine, SB_ENGINE=webkit, the book takes that way by itself), and the
+   CSS book for a browser without WebGL 2 (window.__SB_FORCE_FALLBACK) */
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
 import {ROOT} from '../../lib.mjs';
 import {ev,devices,ENGINE} from './_lib.mjs';
 let SRV=null;
 function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.join(ROOT,'deploy');
-  const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+  const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.woff2':'font/woff2','.json':'application/json','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.txt':'text/plain'};
   const s=http.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';const f=path.join(dir,path.normalize(u));
     if(!f.startsWith(dir)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;r.end();return}r.setHeader('Content-Type',T[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r)});
   s.on('connection',c=>c.unref());s.on('error',rej);s.listen(0,'127.0.0.1',()=>{s.unref();res('http://127.0.0.1:'+s.address().port+'/')})});return SRV}
-/* a page on the web build: force shows the book under the test browser; reduced asks for reduced motion; fallback turns HTML-in-Canvas off */
-async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false}={}){
+/* a page on the web build: force shows the book under the test browser; reduced asks for reduced motion; fallback gives the CSS book;
+   raster gives the painted textures (as in Safari); device names another Playwright device (phone is the iPhone 13) */
+async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null}={}){
   if(!fs.existsSync(path.join(ROOT,'deploy','index.html')))throw new Error('deploy/ is missing: run node build.js --web --nozip (the build layer does)');
-  const base=await serve();const o=phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
+  const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
-  await pg.addInitScript(([f,fb])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true},[force,fallback]);
+  await pg.addInitScript(([f,fb,ra])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true},[force,fallback,raster]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
 const bookUp=pg=>pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.getElementById('sbl-root'),null,{timeout:60000});
 const appUp=pg=>pg.waitForFunction(()=>document.querySelector('#plan')&&document.querySelector('#lib-list'),null,{timeout:30000});
@@ -41,7 +46,10 @@ async function appUsable(pg){for(let i=0;i<3&&await ev(pg,()=>{const m=document.
     /* Settings on a wide screen; on a phone it lives in the "more" menu */
     const b=hit(document.querySelector('#b-set'))?'#b-set':hit(document.querySelector('#b-more'))?'#b-more':null;return {ok:!!b,btn:b,pop:b==='#b-set'?'#pop-set':'#pop-more'}});
   if(!r.ok)return r;await pg.click(r.btn);const open=await ev(pg,s=>!document.querySelector(s).hidden,r.pop);await pg.keyboard.press('Escape');return {ok:open,btn:r.btn,why:open?'':'its menu did not open'}}
-const layerGone=pg=>ev(pg,()=>({root:!!document.getElementById('sbl-root'),cover:document.documentElement.classList.contains('sbbk'),fonts:!!document.querySelector('link[href*="fonts.googleapis"]'),gone:!!(window.sbLanding&&window.sbLanding.gone)}));
+const layerGone=pg=>ev(pg,()=>({root:!!document.getElementById('sbl-root'),cover:document.documentElement.classList.contains('sbbk'),fonts:!!document.querySelector('#sbl-fonts,link[href*="fonts.googleapis"]'),gone:!!(window.sbLanding&&window.sbLanding.gone)}));
+const GOOGLE=/fonts\.(googleapis|gstatic)\.com/;
+/* the tech line for each way of drawing: HTML-in-Canvas named only where it is used, nothing for the painted textures, "simpler version" for the CSS book */
+const techOk=s=>s.mode==='hic'?s.tech==='Drawn with HTML-in-Canvas':s.mode==='raster'?s.tech===''&&!/does not have/i.test(s.tech):/simpler version/.test(s.tech)&&!/does not have/i.test(s.tech);
 const noScroll=pg=>ev(pg,()=>{const r=document.getElementById('sbl-root');const out=r?[...r.querySelectorAll('#sbl-skip,.straight,#sbl-hint,.cp')].filter(e=>{const a=e.getBoundingClientRect();return a.width&&(a.left<-0.5||a.right>innerWidth+0.5)}).map(e=>e.id||e.className):[];
   return {sideways:document.documentElement.scrollWidth-innerWidth,out}});
 const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
@@ -53,10 +61,10 @@ export const checks=[
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-shows':'s-book-shows';
     try{await bookUp(pg);const s=await ev(pg,()=>{const q=s=>document.querySelector(s),vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.5};
-        return {hic:window.sbLanding.hic,tech:q('#sbl-techLine').textContent,skip:vis(q('#sbl-skip')),box:vis(q('#sbl-straight')),boxLabel:q('.straight').textContent.trim(),latch:vis(q('#sbl-latchButton')),hint:q('#sbl-hint').textContent,
+        return {hic:window.sbLanding.hic,mode:window.sbLanding.mode,tech:q('#sbl-techLine').textContent,skip:vis(q('#sbl-skip')),box:vis(q('#sbl-straight')),boxLabel:q('.straight').textContent.trim(),latch:vis(q('#sbl-latchButton')),hint:q('#sbl-hint').textContent,
           scene:vis(q('#sbl-scene'))||vis(q('#sbl-cssBook')),over:(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e&&!!e.closest('#sbl-root')})(),fontsAsked:performance.getEntriesByType('resource').some(r=>/fonts\.googleapis/.test(r.name))}});
       const ns=await noScroll(pg);const e=errsOf(pg);
-      const ok=s.scene&&s.over&&s.skip&&s.box&&/Open StoreyBook straight away next time/.test(s.boxLabel)&&s.latch&&/Undo the latch/.test(s.hint)&&(s.hic?s.tech==='Drawn with HTML-in-Canvas':/simpler version/.test(s.tech))&&ns.sideways<=0&&!ns.out.length&&!e.length;
+      const ok=s.scene&&s.over&&s.skip&&s.box&&/Open StoreyBook straight away next time/.test(s.boxLabel)&&s.latch&&/Undo the latch/.test(s.hint)&&techOk(s)&&ns.sideways<=0&&!ns.out.length&&!e.length;
       add(R,id,`${phone?'phone':'desktop'}: the book shows over the app on the web build: the scene, the latch, Skip, "Open StoreyBook straight away next time", the tech line; nothing sideways; no console errors`,ok,{...s,...ns,errs:e.slice(0,3)})}
     catch(err){add(R,id,'the book shows',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
@@ -103,7 +111,7 @@ export const checks=[
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
   try{await bookUp(pg);await pg.click('.straight');const flag=await ev(pg,()=>localStorage.getItem('storeybook.openStraightAway'));await pg.click('#sbl-skip');await gone(pg,10000);
     pg.reqs.length=0;await pg.reload({waitUntil:'load'});await appUp(pg);await pg.waitForTimeout(800);
-    const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|fonts\.googleapis/.test(u));
+    const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u));
     add(R,'s-book-straight-away','"Open StoreyBook straight away next time" is remembered: the next load shows no book and fetches none of it',flag==='1'&&!g.root&&!g.cover&&!asked.length,{flag,layer:g,asked});
     await pg.click('#b-set');await pg.waitForSelector('#pop-set:not([hidden])');const before=await ev(pg,()=>{const c=document.querySelector('#s-book');return c?{checked:c.checked,label:c.closest('.set').textContent.trim()}:null});
     await pg.click('#pop-set .set:has(#s-book) .sw');const after=await ev(pg,()=>({checked:document.querySelector('#s-book').checked,flag:localStorage.getItem('storeybook.openStraightAway')}));
@@ -112,7 +120,7 @@ export const checks=[
   catch(err){add(R,'s-book-straight-away','straight away',false,String(err).slice(0,300))}finally{await close(pg)}return R}},
 /* under the test browser without the test key there is no book, and none of it (script or fonts) is fetched: a skipped book costs nothing */
 {id:'s-book-skipped-free',open:false,timeout:60000,
- run:async(_,{b})=>{const pg=await bookPage(b,{force:false});try{await appUp(pg);await pg.waitForTimeout(800);const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|fonts\.googleapis/.test(u)),e=errsOf(pg);
+ run:async(_,{b})=>{const pg=await bookPage(b,{force:false});try{await appUp(pg);await pg.waitForTimeout(800);const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u)),e=errsOf(pg);
     return {pass:!g.root&&!g.cover&&!asked.length&&!e.length,detail:{layer:g,asked,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* reduced motion: undo the latch, then an "Open" button, then a plain cross-fade to the app (no drag, no camera move) */
 {id:'s-book-reduced',open:false,timeout:120000,
@@ -125,5 +133,50 @@ export const checks=[
  run:async(_,{b})=>{const pg=await bookPage(b,{fallback:true});try{await bookUp(pg);
     const s0=await ev(pg,()=>({hic:window.sbLanding.hic,css:!document.querySelector('#sbl-cssBook').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,tech:document.querySelector('#sbl-techLine').textContent}));
     const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
-    return {pass:s0.hic===false&&s0.css&&s0.canvas==='none'&&/simpler version/.test(s0.tech)&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,detail:{s0,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)}}}finally{await close(pg)}}},
+    return {pass:s0.hic===false&&s0.css&&s0.canvas==='none'&&/simpler version/.test(s0.tech)&&!/does not have/i.test(s0.tech)&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,detail:{s0,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)}}}finally{await close(pg)}}},
+/* the book's fonts come from StoreyBook's own site: nothing is asked of fonts.googleapis.com or fonts.gstatic.com, the eight font files come from
+   fonts/ on the web build, and the book's faces are loaded (owner's decision, 12 Dec 2026). Desktop and phone */
+{id:'s-book-no-google',open:false,also:['p-book-no-google'],timeout:150000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-no-google':'s-book-no-google';
+    try{await bookUp(pg);await pg.waitForTimeout(500);
+      const f=await ev(pg,()=>({faces:['66px "Allerta Stencil"','600 12px "Barlow Condensed"','500 21px "Barlow"','17px "Architects Daughter"'].map(x=>document.fonts.check(x)),style:!!document.getElementById('sbl-fonts')}));
+      const google=pg.reqs.filter(u=>GOOGLE.test(u)),own=pg.reqs.filter(u=>/\/fonts\/[a-z-]+-\d00\.[0-9a-f]{8}\.woff2$/.test(u)),e=errsOf(pg);
+      add(R,id,`${phone?'phone':'desktop'}: the book asks nothing of Google Fonts; its fonts come from fonts/ on StoreyBook's own site and are loaded`,!google.length&&own.length>=4&&f.style&&f.faces.every(Boolean)&&!e.length,{google,own:own.length,...f,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'own fonts',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* the painted textures (the way Safari and every iPhone browser draw the book, forced here in Chromium): the same WebGL scene (table, lamp, brass),
+   every texture painted, the cover shows its blue cloth where it is, no tech line; undo the latch, drag it open, the hand-over to the real app.
+   Desktop and phone (touch) */
+{id:'s-book-raster',open:false,also:['p-book-raster'],timeout:240000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const phone of [false,true]){const pg=await bookPage(b,{phone,raster:true});const id=phone?'p-book-raster':'s-book-raster';
+    try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures&&window.sbLanding.textures();return t&&Object.values(t).every(x=>x.ready)},null,{timeout:30000});
+      const s0=await ev(pg,()=>({mode:window.sbLanding.mode,tech:document.querySelector('#sbl-techLine').textContent,techShown:!document.querySelector('#sbl-techLine').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,
+        css:!document.querySelector('#sbl-cssBook').hidden,tex:window.sbLanding.textures(),err:window.sbLanding.rasterError||window.sbLanding.initError||null}));
+      /* a point on the cover, between the spine and the hasp: blue cloth, not the empty dark of a scene without textures */
+      const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
+      await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);
+      const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+      const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
+      add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line; it opens and hands over to the real app`,
+        s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,
+        {...s0,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'painted textures',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* phone framing (owner, 12 Dec 2026): on an iPhone 13 upright, an iPhone SE (375 x 667) and an iPhone 13 on its side, the closed book with its
+   hasp, and the open book, sit fully on screen, in the painted-texture version and in the CSS book */
+{id:'p-book-framing-painted-iphone13',also:['p-book-framing-painted-iphonese','p-book-framing-painted-iphone13landscape','p-book-framing-css-iphone13','p-book-framing-css-iphonese','p-book-framing-css-iphone13landscape'],open:false,timeout:420000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const [mode,opt] of [['painted',{raster:true}],['css',{fallback:true}]])for(const device of ['iPhone 13','iPhone SE','iPhone 13 landscape']){
+    const pg=await bookPage(b,{device,...opt});const id=`p-book-framing-${mode}-${device.replace(/\W+/g,'').toLowerCase()}`;
+    try{await bookUp(pg);await pg.waitForTimeout(400);const vp=pg.viewportSize();
+      const inside=r=>!!r&&r.left>=-1&&r.top>=-1&&r.right<=vp.width+1&&r.bottom<=vp.height+1;
+      const closed=await ev(pg,()=>window.sbLanding.bookRect()),l=await latch(pg);
+      const lo=await undoLatch(pg,true);await dragOpen(pg,true,lo);await pg.waitForFunction(()=>window.sbLanding.state.phase==='open'||window.sbLanding.state.phase==='handover',null,{timeout:20000});
+      const open=await ev(pg,()=>window.sbLanding.bookRect()),e=errsOf(pg);
+      const latchOn=l.x-l.w/2>=0&&l.x+l.w/2<=vp.width;
+      add(R,id,`${device}, ${mode}: the closed book, its hasp and the open book are fully on screen`,inside(closed)&&!closed.open&&inside(open)&&open.open&&latchOn&&!e.length,{vp,closed,open,latch:l,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'framing',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
 ];

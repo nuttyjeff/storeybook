@@ -4,12 +4,16 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · The endpaper's grid and the hatches on the book: show them?** The book's drawings ask for a faint grid over the endpaper's
+  cyanotype, a hatch inside "Proposed house" and an earth hatch under the cover's section. Chrome's HTML-in-Canvas has never drawn them (they
+  are SVG patterns kept outside the drawn elements), so the book you reviewed shows plain blue there. The new painted version (Safari, iPhone)
+  could draw them. Options: (a) leave them out everywhere, as reviewed; (b) show them everywhere (the patterns moved inside each drawing, which
+  should let Chrome draw them; not yet tried). Recommendation: (a) unless you want the grid back; the plain cyanotype reads well. Meanwhile: (a), both versions match.
 
 ## Answered
 
-- **12 Dec 2026 · The book's fonts?** Serve them from StoreyBook's own site, not Google Fonts.
-- **12 Dec 2026 · The book's soft focus and glow on desktop?** Keep both.
+- **12 Dec 2026 · The book's fonts: Google Fonts or our own site?** Our own site: the four families' Latin woff2 files (about 150 KB, SIL Open Font Licence) in `deploy/fonts/`, cached a year, loaded only when the book shows; nothing is asked of Google.
+- **12 Dec 2026 · The book's soft focus on the far table and the brass and lamp glow: keep them?** Keep both as they are.
 - **12 Dec 2026 · Should the book landing show on every visit?** Every visit, unless the person ticks "Open StoreyBook straight away next time".
 - **12 Dec 2026 · What goes inside the book on the real site?** The real app, loading inside the book; the book must not slow the app's start, and the first page keeps its 128 KB budget.
 - **12 Dec 2026 · Which book design?** The architect's folio for the book, with the green version's brass clasp and its table, lamp and background. A combined version is being made.
