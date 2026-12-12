@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · Should the ground-floor walkway run on chosen sides only?** Today it runs round every side of the building, so a shophouse row also gets side and rear walkways; real shophouses have it on the street front only. Options: every side (today), or a choice of sides (front, back, left, right) in the Floors panel and for the AI. Recommendation: a choice of sides, defaulting to the front. Meanwhile: every side, as before.
 
 ## Answered
 
