@@ -317,6 +317,12 @@ var GLR=(function(){
   var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4),hold=null,rafId=0,appLive=null,appSig='',paintN=0;
   /* where the texture elements live: inside the canvas for HTML-in-Canvas, in an invisible holder (laid out, never shown) for the painter */
   function home(){return RASTER?hold:canvas;}
+  /* test hooks: the colour of the scene at a point on the next frame (sbLanding.probe(x, y), then sbLanding.probed), and where the book is on screen */
+  var probeAt=null;API.probe=function(x,y){probeAt=[x,y];API.probed=null;req();};
+  API.bookRect=function(){if(!cam){return null;}var open=S.theta>TMAX/2,xs=open?[-1.52,1.66]:[-.06,1.62],x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){var q=toPx([x,y,z]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});});});
+    return{left:x0,top:y0,right:x1,bottom:y1,open:open};};
+  API.textures=function(){var o={};Object.keys(tex).forEach(function(k){o[k]={ready:!!tex[k].ready,w:tex[k].w,h:tex[k].h};});return o;};
   function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   var TABLE=[.62,.02,2.75,1.5],FLOOR_Y=-2.1;
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -471,7 +477,7 @@ var GLR=(function(){
   }
   /* the book must sit fully on screen on a phone too, upright or on its side (owner, 12 Dec 2026): closed with its hasp, and open with the cover
      laid on the left and the open hasp on the right. Starting from the usual distance, the camera backs away until the book's corners, as the
-     camera sees them in perspective, are inside the screen with a small margin; on a short screen (under 700 px) also clear of the title above
+     camera sees them in perspective, are inside the screen, with room for the camera's drift with the pointer; on a short screen (under 700 px) also clear of the title above
      and the hint (closed) or the "straight away" box (open) below. Worked out once per screen size. A large screen keeps its usual framing */
   var fits={};
   function fitD(which,d0,asp,el,tx,tz){
@@ -483,7 +489,7 @@ var GLR=(function(){
     xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){pts.push([x,y,z]);});});});
     for(i=0;i<60;i++){
       var eye=[tx,.12+d*Math.sin(el),tz+d*Math.cos(el)],M=mmul(P,lookAt(eye,[tx,.12,tz],[0,1,0]));ok=true;
-      for(j=0;j<pts.length;j++){var q=mproj(M,pts[j]);if(Math.abs(q[0])>.95||q[1]>top||q[1]<bot){ok=false;break;}}
+      for(j=0;j<pts.length;j++){var q=mproj(M,pts[j]);if(Math.abs(q[0])>.9||q[1]>top||q[1]<bot){ok=false;break;}}
       if(ok){break;}d*=1.03;
     }
     fits[key]=d;return d;
@@ -670,7 +676,9 @@ var GLR=(function(){
     if(RASTER){var A=tex.app;if(A.rw&&(Math.round(app.offsetWidth)!==A.rw||Math.round(app.offsetHeight)!==A.rh)){A.dirty=true;}
       if(A.ready&&(S.theta>0||handing())){composeApp();}}
     list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm){refresh(T);}if(!T.ready){ok=false;}});
-    if(ok){advance(dt);if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
+    if(ok){advance(dt);
+      if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*ratio),Math.round(canvas.height-probeAt[1]*ratio),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
+      else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
     else{gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT);}
     if(running){req();}
   }
@@ -737,6 +745,7 @@ var CSSR=(function(){
   }
   function draw(){
     var r=stage.getBoundingClientRect();vw=r.width;vh=r.height;
+    if(R===CSSR){API.bookRect=function(){var b=bounds(S.theta>TMAX/2);return{left:b.x0,top:b.y0,right:b.x1,bottom:b.y1,open:S.theta>TMAX/2};};}
     if(!fitting&&fitFor!==vw+'x'+vh){fitFor=vw+'x'+vh;refit();}
     var p=S.theta/TMAX,eo=smooth(0,1,p),wide=smooth(.55,1.45,vw/vh);
     var kC=Math.min(vw*.74/600,vh*.6/540),kO=Math.min(kC,vw*lerp(1.25,.94,wide)/1200);

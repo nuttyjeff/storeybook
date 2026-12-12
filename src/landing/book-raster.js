@@ -188,8 +188,17 @@ var Paint=(function(){
     texts.forEach(function(t){var M=self.toTex(t),r=self.rel(t.getBoundingClientRect());
       self.ops.push({k:'t',box:r,clip:clip,draw:function(ctx){svgText(ctx,t,M,o);}});});
   };
-  /* user units of an SVG element to texture pixels */
-  Job.prototype.toTex=function(el){var m=el.getScreenCTM();if(!m){return[this.s,0,0,this.s,0,0];}var M=mat(m);M[4]-=this.R0.left;M[5]-=this.R0.top;return mul([this.s,0,0,this.s,0,0],M);};
+  /* user units of an SVG element to texture pixels, worked out from the outer svg's box, its viewBox and preserveAspectRatio, and the transform
+     attributes on the way down (not getScreenCTM, whose results have differed between engines) */
+  Job.prototype.toTex=function(el){
+    var chain=[],e=el;while(e&&e.localName!=='svg'){chain.unshift(e);e=e.parentNode;}if(!e){return[this.s,0,0,this.s,0,0];}
+    var b=this.rel(e.getBoundingClientRect()),M=[1,0,0,1,b.x,b.y],vb=e.viewBox&&e.viewBox.baseVal;
+    if(vb&&vb.width>0&&vb.height>0){var sx=b.w/vb.width,sy=b.h/vb.height,pa=e.preserveAspectRatio.baseVal,al=pa.align,xf=0,yf=0;
+      if(al!==1){var k=pa.meetOrSlice===2?Math.max(sx,sy):Math.min(sx,sy);sx=sy=k;xf=(al-2)%3;yf=Math.floor((al-2)/3);}
+      M=[sx,0,0,sy,b.x+(b.w-vb.width*sx)*xf/2-vb.x*sx,b.y+(b.h-vb.height*sy)*yf/2-vb.y*sy];}
+    chain.forEach(function(n){var t=n.transform&&n.transform.baseVal;if(t&&t.numberOfItems){M=mul(M,mat(t.consolidate().matrix));}});
+    return mul([this.s,0,0,this.s,0,0],M);
+  };
   Job.prototype.walk=function(el,o,clip){
     var cs=getComputedStyle(el);if(cs.display==='none'){return;}
     var skip=this.opt.skip||[];if(skip.indexOf(el)>=0){return;}
