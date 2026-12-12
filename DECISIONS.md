@@ -4,10 +4,12 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · Should the book landing show on every visit?** Options: first visit only, with a "Show the book" control afterwards; every visit unless "Open straight away" is ticked; or never by default, with the book in Settings. Recommendation: first visit only. Meanwhile: nothing on the site changes; the prototypes show the book every time.
+- **12 Dec 2026 · What goes inside the book on the real site?** Options: the real app loading inside the book (more work, and the first page has a 128 KB budget), or a still picture of the app that hands over to the real app loading behind it. Recommendation: the real app. Meanwhile: nothing on the site changes.
 
 ## Answered
 
+- **12 Dec 2026 · Which book design?** The architect's folio for the book, with the green version's brass clasp and its table, lamp and background. A combined version is being made.
 - **12 Dec 2026 · App script size cap?** Raise it to 1,280 KB (it stood at 1,017 of 1,024).
 - **12 Dec 2026 · Daily request limit on preview sites?** 300 quick requests a day per address on preview sites only; the live site stays at 50.
 - **12 Dec 2026 · How should the specialists' rules ship?** Separate files, one per discipline, fetched on first use.
