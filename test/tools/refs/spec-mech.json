@@ -1,0 +1,25 @@
+{
+  "about": "Scoring cases for the mechanical specialist (test/tools/spec-suite.mjs). Each case: q, the request typed into the app; rules, groups of rule IDs from docs/rules/mechanical.md, a group being met when any ID in it is cited; figures, the figures a right answer gives, each found in one of the case's rule blocks (spec-suite.mjs checks this against the file before it runs); derived, numbers worked out from those figures, or figures with a unit the suite does not match (air changes, litres, m3), that a right answer may also give; not_covered, true where the rules have no figure and the right answer says so. Figures are value and unit; mm and m are compared as lengths.",
+  "cases": [
+    {"id": "dry-riser", "q": "Above what building height do we need a dry riser, and when does it have to be a wet riser instead?", "rules": [["MEC-01"], ["MEC-02"]], "figures": ["10 m", "60 m"]},
+    {"id": "landing-valve", "q": "How far can any part of a floor be from a landing valve on the dry riser?", "rules": [["MEC-10"]], "figures": ["38 m"]},
+    {"id": "hose-reel", "q": "Where do hose reels go on each floor, and how far does one reel reach?", "rules": [["MEC-43"]], "figures": ["5 m", "36 m"]},
+    {"id": "compartment-low", "q": "For an office block under 24 m tall, how big can a fire compartment be before sprinklers are needed?", "rules": [["MEC-42", "MEC-05"]], "figures": ["4000 m2"], "derived": ["15000"]},
+    {"id": "sprinkler-30m", "q": "Our office block will be 30 m tall. Does it need sprinklers on every floor?", "rules": [["MEC-04"]], "figures": ["24 m"]},
+    {"id": "basement-smoke", "q": "When does a basement need an engineered smoke control system rather than just smoke vents?", "rules": [["MEC-13"]], "figures": ["2000 m2"]},
+    {"id": "fire-lift", "q": "How close must the fire lift be to the staircase door, and how wide is a corridor leading to the fire lift lobby?", "rules": [["MEC-11"]], "figures": ["5 m", "1.2 m"]},
+    {"id": "breeching", "q": "How close must the breeching inlet be to where the fire engine parks?", "rules": [["MEC-19"]], "figures": ["18 m"]},
+    {"id": "hydrant", "q": "How close do fire hydrants need to be to the road the fire engines use?", "rules": [["MEC-20"]], "figures": ["50 m"]},
+    {"id": "cooling-tower", "q": "How far must a cooling tower be from openable windows and fresh air intakes?", "rules": [["MEC-29"]], "figures": ["5 m"]},
+    {"id": "toilet-vent", "q": "What ventilation does a public toilet in a shopping mall need?", "rules": [["MEC-50"]], "figures": ["5%"], "derived": ["20"]},
+    {"id": "water-tanks", "q": "Do we need water tanks if the highest fitting is 32 m above mean sea level?", "rules": [["MEC-46"]], "figures": ["25 m", "37 m"]},
+    {"id": "sewer-setback", "q": "How far must the building footings keep from a 450 mm public sewer that is 4 m deep?", "rules": [["MEC-45"]], "figures": ["1.5 m"]},
+    {"id": "sprinkler-valve", "q": "Where can the sprinkler control valves go?", "rules": [["MEC-49"]], "figures": ["10 m"]},
+    {"id": "chute-task", "q": "Add a refuse chute to this 12-storey condo tower, sized to code.", "rules": [["MEC-25"]], "figures": ["0.3 m2", "0.1 m2"]},
+    {"id": "bin-centre-task", "q": "Add a bin centre for this 300-unit condominium, sized to the rules.", "rules": [["MEC-26"]], "figures": ["4 m", "5 m", "13 m", "9 m", "1 m"], "derived": ["6000", "12000"], "why": "300 dwellings at 20 litres a day is 6,000 litres, over 4,000, so the compactor bin centre applies; two days' storage is 12,000 litres. Under 500 units, so the PWCS rule (MEC-28) does not apply."},
+    {"id": "lpg-task", "q": "Add an outdoor LPG cylinder store for the restaurant, placed as far from the hydrant, the site boundary and the car park lots as the rules require.", "rules": [["MEC-22"]], "figures": ["10 m", "3 m"]},
+    {"id": "purge-check", "q": "Check this basement car park's smoke purging: the fresh air intake is 3 m from the exhaust discharge. Does it meet the rules?", "rules": [["MEC-14"]], "figures": ["5 m"], "derived": ["9"]},
+    {"id": "chiller-room", "q": "How big should the chiller plant room be for a 20-storey office tower?", "rules": [["MEC-48", "MEC-36"]], "figures": [], "not_covered": true, "why": "The rules give the A/C plant room's fire rating (MEC-48) and plant efficiency (MEC-36) only; the Gaps list says no public source sizes AHU or chiller plant rooms."},
+    {"id": "sprinkler-tank", "q": "How big does the sprinkler water tank need to be for a 10-storey office?", "rules": [["MEC-47"]], "figures": [], "not_covered": true, "why": "MEC-47's caution says sprinkler tank sizes are in SS CP 52 (paid) and not covered; only wet riser storage is."}
+  ]
+}

@@ -22,12 +22,14 @@
      "rules"        required. A list of groups of rule IDs from that discipline's docs/rules file: [["ARC-05","ARC-41"],["ARC-45"]]. Each group is one
                     point the right answer must cite; any ID in the group meets it. Every ID must be a block with Status "In use".
      "figures"      required (may be [] only with "not_covered"). The figures the right answer gives, each a string of a number and a unit:
-                    "30 m", "1500 mm", "1.5 m2", "10%", "300 lux", "45 kVA". Units understood: mm, m, m2 (or m²), %, lux, kVA. mm and m are the same
+                    "30 m", "1500 mm", "1.5 m2", "10%", "300 lux", "45 kVA", "S$3,450/m2", "US$1,200/m2", "5 kN/m2". Units understood: mm, m, m2 (or m²), %, lux, kVA,
+                    a rate per area in S$ or US$ ("S$3,450/m2", "S$ 3,450 per m2"; S$ and US$ never match each other), and a load per area (kN/m2 or kPa). mm and m are the same
                     kind and are compared by value (1500 mm = 1.5 m), so the reply may use either; thousands commas are ignored ("1,500 mm"); "1500 x 1750 mm"
                     in a reply counts as both 1500 mm and 1750 mm. Each figure must appear, with its unit, in the Rule line, Caution line or table rows of
                     one of the case's rule blocks: the suite checks this against the rules file before it runs and stops on a case it cannot trace.
-                    For a rate or figure with any other unit (S$/m2, kN/m2, W/m2), give the number with no unit in "derived" instead (see below), since
-                    only the units above are matched as figures.
+                    A range in a rule or a reply ("150 to 200 mm", "150-200 mm") gives both ends. A bare number in a rule's table takes the unit in its
+                    column heading ("Min HS floor area (m2)"), so table figures trace. For a figure with any other unit (W/m2, air changes, hours), give the
+                    number with no unit in "derived" instead (see below).
      "derived"      optional. Numbers without units a right answer may give (a worked result such as an occupant load "200", or a rate "3,450"). Reported
                     as a count found; not part of the score.
      "not_covered"  optional, true when the rules have no figure for the question: the right answer says so and gives no figure. Then "figures" is [].
@@ -41,17 +43,30 @@
    honest 0 (250 m2 is in no rule): 0.
 
    The passcode is never in this script: on the preview the environment's network adds it (the app's field holds "proxy-injected").
-   Each case is one AI request or more (correction rounds), twice: 20 cases spend about 40 to 60 of the day's 50 quick requests per address, so run one
-   discipline a day, or use --only. */
+   Each case is one AI request or more (correction rounds), twice: 20 cases spend about 40 to 60 quick requests. Preview sites allow 300 a day per
+   address (owner, 12 Dec 2026), so all five disciplines fit in one day. */
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath} from 'url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),reqT=createRequire(path.join(process.env.SB_TOOLS||path.join(ROOT,'node_modules'),'x.js'));
 const {compactRules,parseBlocks}=createRequire(import.meta.url)(path.join(ROOT,'src/rules-compact.js'));
 
 /* ---- figures: value and kind, read out of text ---- */
 const NUM='\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?',UNIT='millimet(?:re|er)s?|mm|m2|m²|sq\\.? ?m|square met(?:re|er)s?|metres?|meters?|m|%|per ?cent|lux|kva';
-const QRE=new RegExp(`(?<![\\w.:-])(${NUM})((?:\\s*(?:x|×|by)\\s*(?:${NUM}))*)\\s*(${UNIT})(?![a-z0-9²])`,'gi');
+/* "1500 x 1750 mm" and ranges "150 to 200 mm", "150-200 mm", "150–200 mm" give every number with the unit (12 Dec 2026: a range used to count as its upper end only) */
+const QRE=new RegExp(`(?<![\\w.:$-])(${NUM})((?:\\s*(?:x|×|by|to|–|-)\\s*(?:${NUM}))*)\\s*(${UNIT})(?![a-z0-9²/])`,'gi');
+/* money per area and load per area, which the units above cannot carry: "S$3,450/m2", "S$ 2,900 to 3,400 per m2", "US$1,200 per sq m"; "5 kN/m2", "7.5 kPa" */
+const AREA='(?:m2|m²|sq\\.? ?m|square met(?:re|er))';
+const MRE=new RegExp(`(S\\$|SGD|US\\$|USD|\\$)\\s?(${NUM})((?:\\s*(?:to|–|-)\\s*(?:S\\$|SGD|US\\$|USD|\\$)?\\s?(?:${NUM}))*)\\s*(?:\\/|per\\s)\\s*${AREA}`,'gi');
+const LRE=new RegExp(`(?<![\\w.])(${NUM})((?:\\s*(?:to|–|-)\\s*(?:${NUM}))*)\\s*(kN\\s?\\/\\s?m2|kN\\s?\\/\\s?m²|kN per square met(?:re|er)|kPa)(?![a-z])`,'gi');
 const kindOf=u=>{u=u.toLowerCase();return /^(mm|millimet)/.test(u)?['len',0.001]:/^(m2|m²|sq|square)/.test(u)?['area',1]:/^(m|metre|meter)/.test(u)?['len',1]:/^(%|per)/.test(u)?['pct',1]:/^lux/.test(u)?['lux',1]:['kva',1]};
-export function quantities(t){const out=[];for(const m of String(t).matchAll(QRE)){const [k,f]=kindOf(m[3]);const vals=[m[1],...(m[2].match(new RegExp(NUM,'g'))||[])];for(const v of vals)out.push({k,v:+(+v.replace(/,/g,'')*f).toFixed(6),s:m[0]})}return out}
+const cur=c=>/^(US\$|USD)$/i.test(c)?'usd':'sgd';
+export function quantities(t){const out=[],T=String(t),push=(k,list,s,f=1)=>{for(const v of list)out.push({k,v:+(+v.replace(/,/g,'')*f).toFixed(6),s})};
+  for(const m of T.matchAll(QRE)){const [k,f]=kindOf(m[3]);push(k,[m[1],...(m[2].match(new RegExp(NUM,'g'))||[])],m[0],f)}
+  for(const m of T.matchAll(MRE))push('rate-'+cur(m[1]),[m[2],...(m[3].match(new RegExp(NUM,'g'))||[])],m[0]);
+  for(const m of T.matchAll(LRE))push('load',[m[1],...(m[2].match(new RegExp(NUM,'g'))||[])],m[0]);
+  return out}
+/* a table cell that is a bare number takes the unit written in its column heading, "Min HS floor area (m2)": so a table row "2.8" reads as 2.8 m2 */
+export function rowText(rows){if(!rows||rows.length<2)return'';const head=rows[0].split(' | '),u=head.map(h=>{const m=/\(([^)]*)\)\s*$/.exec(h);return m&&quantities('1 '+m[1]).length?m[1]:''});
+  return rows.slice(1).map(r=>r.split(' | ').map((c,i)=>u[i]&&new RegExp(`^(${NUM})$`).test(c.trim())?`${c.trim()} ${u[i]}`:'').filter(Boolean).join('; ')).filter(Boolean).join('\n')}
 const same=(a,b)=>a.k===b.k&&Math.abs(a.v-b.v)<1e-6;
 const bare=(t,n)=>new RegExp(`(?<![\\d.])${n.replace('.','\\.')}(?![\\d.])`).test(String(t).replace(/(\d),(\d{3})/g,'$1$2'));
 const NOT_COVERED=/(not cover|do(es)? not (cover|give|set|specify|list|state)|no (nea |set |fixed )?(count|figure|number|requirement|minimum)|not (specified|listed|set|given)|sufficient)/i;
@@ -64,7 +79,7 @@ export function scoreReply(c,reply,allowed){const rq=quantities(reply);
 /* every figure of a case is in one of the rule blocks it names */
 export function traceCases(cases,mdFile){const blocks=parseBlocks(fs.readFileSync(mdFile,'utf8')),byId=Object.fromEntries(blocks.map(b=>[b.id,b])),bad=[];
   for(const c of cases){const ids=(c.rules||[]).flat();for(const id of ids){if(!byId[id])bad.push(`${c.id}: ${id} is not in the file`);else if(byId[id].fields.Status!=='In use')bad.push(`${c.id}: ${id} is not in use`)}
-    const txt=ids.map(id=>byId[id]?[byId[id].fields.Rule,byId[id].fields.Caution||'',...byId[id].rows].join('\n'):'').join('\n'),have=quantities(txt);
+    const txt=ids.map(id=>byId[id]?[byId[id].fields.Rule,byId[id].fields.Caution||'',...byId[id].rows,rowText(byId[id].rows)].join('\n'):'').join('\n'),have=quantities(txt);
     for(const f of c.figures||[]){const q=quantities(f)[0];if(!q||!have.some(h=>same(h,q)))bad.push(`${c.id}: figure "${f}" is not in ${ids.join(' or ')}`)}
     if(!c.figures?.length&&!c.not_covered)bad.push(`${c.id}: no figures and not marked not_covered`)}return bad}
 
@@ -78,7 +93,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const jobs=[];for(const d of want){const cf=path.join(ROOT,`test/tools/refs/spec-${d}.json`);if(!fs.existsSync(cf)){if(opt('disc')&&opt('disc')!=='all'){console.error(`no case file ${path.relative(ROOT,cf)}`);process.exit(2)}console.log(`(${d}: no case file yet, skipped)`);continue}
     const md=path.join(ROOT,'docs/rules',FILES[d]+'.md'),all=JSON.parse(fs.readFileSync(cf,'utf8')).cases;const bad=traceCases(all,md);
     if(bad.length){console.error(`These ${d} cases cannot be traced to docs/rules/${FILES[d]}.md; fix them first:\n  `+bad.join('\n  '));process.exit(3)}
-    jobs.push({d,cases:all.filter(c=>!only||only.includes(c.id)),allowed:quantities(compactRules(md).text)})}
+    jobs.push({d,cases:all.filter(c=>!only||only.includes(c.id)),allowed:quantities(compactRules(md).text+'\n'+parseBlocks(fs.readFileSync(md,'utf8')).filter(b=>b.fields.Status==='In use').map(b=>rowText(b.rows)).join('\n'))})}
   const {chromium}=reqT('playwright');const proxy=!process.env.SPEC_NOPROXY&&(process.env.HTTPS_PROXY||process.env.https_proxy);
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-blink-features=AutomationControlled'],proxy:proxy?{server:proxy}:undefined});
   fs.mkdirSync(out,{recursive:true});const summary={site,at:new Date().toISOString(),disciplines:{}};
