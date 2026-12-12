@@ -7,7 +7,7 @@ const setup=async(pg,ev,cmds)=>{const err=await ev(pg,c=>window.__osp.aiRun(c).e
 const press=async(pg,kind,k,v)=>{const sel=`#p-bld button[data-bb="facset"][data-kind="${kind}"][data-k="${k}"][data-v="${v}"]`;await pg.waitForSelector(sel,{state:'visible',timeout:5000});await pg.click(sel);await pg.waitForTimeout(900)};
 /* every mesh Building view draws, in the page: its geometry type and size (mm), colour (sRGB hex), whether it has a picture, its level (0 = lowest floor drawn) */
 const scene=(pg,ev)=>ev(pg,()=>{const T=window.__osp.T3(),lv=T.group.children.filter(c=>c.isGroup&&c.children.length>5).sort((a,b)=>a.position.y-b.position.y),out=[];
-  lv.forEach((g,i)=>g.traverse(m=>{if(!m.isMesh||!m.material||!m.material.color)return;const p=m.geometry.parameters||{};out.push({lv:i,t:m.geometry.type,w:Math.round((p.width||0)*1000),h:Math.round((p.height||0)*1000),d:Math.round((p.depth||0)*1000),fac:!!m.userData.fac,col:m.material.color.clone().convertLinearToSRGB().getHexString(),map:!!m.material.map,win:!!(m.material.map&&m.material.alphaTest),bays:m.material.userData&&m.material.userData.bays||0})}));return{levels:lv.length,m:out}});
+  lv.forEach((g,i)=>g.traverse(m=>{if(!m.isMesh||!m.material||!m.material.color)return;const p=m.geometry.parameters||{};out.push({lv:i,t:m.geometry.type,w:Math.round((p.width||0)*1000),h:Math.round((p.height||0)*1000),d:Math.round((p.depth||0)*1000),fac:!!m.userData.fac,/* a tinted picture carries its colour by name (the material's own colour is scaled to the picture's brightness) */col:m.material.userData&&m.material.userData.tint||m.material.color.clone().convertLinearToSRGB().getHexString(),map:!!m.material.map,win:!!(m.material.map&&m.material.alphaTest),bays:m.material.userData&&m.material.userData.bays||0})}));return{levels:lv.length,m:out}});
 const hexes=a=>[...new Set(a.map(x=>x.col))];
 export const checks=[
 /* balconies (Jeff, 11 Dec 2026): a slab a stride out with a solid front, along every side of every floor */
@@ -67,4 +67,15 @@ export const checks=[
           if(x<x0-0.01||x>x1+0.01||holes.some(h=>x>h[0]+0.01&&x<h[1]-0.01)){bad.push({x:+x.toFixed(3),wall:[+x0.toFixed(3),+x1.toFixed(3)],holes:holes.map(h=>h.map(v=>+v.toFixed(3)))});break}}});
       return{windows:n,matched:seen,bad:bad.slice(0,6)}}));
     return {pass:!d.err.length&&d.windows>=8&&d.matched===d.windows&&!d.bad.length&&!pg.pe.length,detail:d}}},
+/* look fix (12 Dec 2026): a colour on a textured facade (brick, timber...) multiplied into a muddy dark tone */
+{id:'s-facx-tint',name:'Facade colour on textured facades: Blue on brick, timber, stone, precast, metal and aluminium panel units comes out Blue on average (the picture\'s light and shade times the colour), not a dark muddy tone',
+  run:async(pg,{ev})=>{const d={};const K=['brick','timber','stone','precast','metal','acp'];
+    d.err=await setup(pg,ev,[{do:'plan',name:'Tint'},{do:'building',ceiling:3000,void:800,slab:250,parapet:900,facade:'render'},{do:'add_floor',total:2}].concat(K.map((k,i)=>({do:'room',name:k,x:i*8000,y:0,w:8000,h:8000,facade:k,facade_colour:9,floors:'L1-L2'}))));
+    d.kinds=await ev(pg,K=>{const T=window.__osp.T3(),means=new Map(),lin=v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4),want=new window.THREE.Color('#3f6fa8').convertSRGBToLinear(),out={};
+      const mean=img=>{if(means.has(img))return means.get(img);const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);const p=x.getImageData(0,0,c.width,c.height).data,r=[0,0,0];for(let i=0;i<p.length;i+=4)for(let k=0;k<3;k++)r[k]+=lin(p[i+k]/255);const n=p.length/4,m=r.map(v=>v/n);means.set(img,m);return m};
+      T.group.traverse(o=>{if(!o.isMesh||o.geometry.type!=='ShapeGeometry'||!o.material||!o.material.map||o.material.alphaTest)return;const mt=o.material,m=mean(mt.map.image),eff=[mt.color.r*m[0],mt.color.g*m[1],mt.color.b*m[2]],
+        /* how far the wall's average colour is from the colour chosen, as a fraction of it, channel by channel; metal darkens what it is given by its metalness */off=Math.max(...[want.r,want.g,want.b].map((w,k)=>Math.abs(eff[k]*(1-mt.metalness)-w)/w));
+        const key=(mt.userData.tint||mt.color.clone().convertLinearToSRGB().getHexString())+'|'+mt.metalness;out[key]=Math.max(out[key]||0,+off.toFixed(3))});return out},K);
+    const offs=Object.entries(d.kinds);d.worst=Math.max(...offs.map(e=>e[1]));
+    return {pass:!d.err.length&&offs.length>=2&&offs.every(e=>e[0].startsWith('3f6fa8|'))&&d.worst<=0.15&&!pg.pe.length,detail:d}}},
 ];
