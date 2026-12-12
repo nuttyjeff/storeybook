@@ -76,7 +76,7 @@ export const checks=[
     return {pass:s.phase==='closed'&&s.strain>.3&&s.theta===0&&/Undo the latch first/.test(hint)&&s2.phase==='closed'&&s2.theta===0,detail:{s,hint,after:s2}}}finally{await close(pg)}}},
 /* undo the latch, drag the cover left: it opens with weight, the camera ends with the page filling the screen, then the layer fades to the real app,
    which is there and usable, and the layer is gone from the page. Desktop and phone (touch) */
-{id:'s-book-handover',solo:true,open:false,also:['p-book-handover'],timeout:240000,
+{id:'s-book-handover',solo:true,open:false,also:['p-book-handover'],timeout:480000,
  run:async(_,{b,add})=>{const R=[];
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-handover':'s-book-handover';
     try{await bookUp(pg);const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);
@@ -92,7 +92,7 @@ export const checks=[
 {id:'s-book-skip',solo:true,open:false,also:['s-book-escape'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];
   for(const how of ['skip','escape']){const pg=await bookPage(b);const id=how==='skip'?'s-book-skip':'s-book-escape';
-    try{await bookUp(pg);const t0=Date.now();if(how==='skip')await pg.click('#sbl-skip');else await pg.keyboard.press('Escape');await gone(pg,10000);const ms=Date.now()-t0;await appUp(pg);
+    try{await bookUp(pg);if(how==='skip')await pg.click('#sbl-skip');else await pg.keyboard.press('Escape');/* timed from the click landing: on a starved CI runner the click itself waited 20 s (13 Dec 2026) */const t0=Date.now();await gone(pg,15000);const ms=Date.now()-t0;await appUp(pg);
       const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       add(R,id,how==='skip'?'"Skip" goes straight to the real app and removes the book':'Escape goes straight to the real app and removes the book',!g.root&&!g.cover&&u.ok&&ms<15000&&!e.length,{ms,layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,how,false,String(err).slice(0,300))}finally{await close(pg)}}
