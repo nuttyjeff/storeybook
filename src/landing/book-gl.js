@@ -665,7 +665,7 @@ var CSSR=(function(){
   function frame(){
     raf=0;if(!running){return;}
     var now=performance.now(),dt=Math.min(.25,(now-lastNow)/1000||0.016);lastNow=now;
-    if(S.phase==='handover'){S.handT+=dt;if(S.handT>.95){S.phase='filled';finish(450);}}
+    if(S.phase==='handover'){S.handT+=dt;/* the simpler version's zoom runs 0.95 s: its progress is kept in the same place as the 3D one's */S.hand=Math.min(1,S.handT/.95);if(S.handT>.95){S.hand=1;S.phase='filled';finish(450);}}
     if(S.phase==='filled'){if(running){raf=window.requestAnimationFrame(frame);}return;}
     else{advance(dt);}
     if(S.phase!=='app'){draw();}
