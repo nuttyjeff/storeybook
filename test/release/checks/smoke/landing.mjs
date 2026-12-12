@@ -17,12 +17,12 @@ function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.jo
   s.on('connection',c=>c.unref());s.on('error',rej);s.listen(0,'127.0.0.1',()=>{s.unref();res('http://127.0.0.1:'+s.address().port+'/')})});return SRV}
 /* a page on the web build: force shows the book under the test browser; reduced asks for reduced motion; fallback gives the CSS book;
    raster gives the painted textures (as in Safari); device names another Playwright device (phone is the iPhone 13) */
-async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null}={}){
+async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null,tier='low'}={}){
   if(!fs.existsSync(path.join(ROOT,'deploy','index.html')))throw new Error('deploy/ is missing: run node build.js --web --nozip (the build layer does)');
   const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
-  await pg.addInitScript(([f,fb,ra])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true},[force,fallback,raster]);
+  await pg.addInitScript(([f,fb,ra,ti])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti},[force,fallback,raster,tier]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
 const bookUp=pg=>pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.getElementById('sbl-root'),null,{timeout:60000});
 const appUp=pg=>pg.waitForFunction(()=>document.querySelector('#plan')&&document.querySelector('#lib-list'),null,{timeout:30000});
@@ -57,9 +57,9 @@ async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
 export const checks=[
 /* the book shows on the web build, on desktop and on a phone: the scene, the latch, Skip, the "straight away" box and the tech line, nothing sideways */
-{id:'s-book-shows',solo:true,open:false,also:['p-book-shows'],timeout:150000,
+{id:'s-book-shows',solo:true,open:false,also:['p-book-shows'],timeout:300000,
  run:async(_,{b,add})=>{const R=[];
-  for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-shows':'s-book-shows';
+  for(const phone of [false,true]){const pg=await bookPage(b,{phone,tier:null});const id=phone?'p-book-shows':'s-book-shows';
     try{await bookUp(pg);const s=await ev(pg,()=>{const q=s=>document.querySelector(s),vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.5};
         return {hic:window.sbLanding.hic,mode:window.sbLanding.mode,tech:q('#sbl-techLine').textContent,skip:vis(q('#sbl-skip')),box:vis(q('#sbl-straight')),boxLabel:q('.straight').textContent.trim(),latch:vis(q('#sbl-latchButton')),hint:q('#sbl-hint').textContent,
           scene:vis(q('#sbl-scene'))||vis(q('#sbl-cssBook')),over:(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e&&!!e.closest('#sbl-root')})(),fontsAsked:performance.getEntriesByType('resource').some(r=>/fonts\.googleapis/.test(r.name))}});
@@ -148,9 +148,9 @@ export const checks=[
 /* the painted textures (the way Safari and every iPhone browser draw the book, forced here in Chromium): the same WebGL scene (table, lamp, brass),
    every texture painted, the cover shows its blue cloth where it is, no tech line; undo the latch, drag it open, the hand-over to the real app.
    Desktop and phone (touch) */
-{id:'s-book-raster',solo:true,open:false,also:['p-book-raster'],timeout:240000,
+{id:'s-book-raster',solo:true,open:false,also:['p-book-raster'],timeout:480000,
  run:async(_,{b,add})=>{const R=[];
-  for(const phone of [false,true]){const pg=await bookPage(b,{phone,raster:true});const id=phone?'p-book-raster':'s-book-raster';
+  for(const phone of [false,true]){const pg=await bookPage(b,{phone,raster:true,tier:null});const id=phone?'p-book-raster':'s-book-raster';
     try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures&&window.sbLanding.textures();return t&&Object.values(t).every(x=>x.ready)},null,{timeout:30000});
       const s0=await ev(pg,()=>({mode:window.sbLanding.mode,tech:document.querySelector('#sbl-techLine').textContent,techShown:!document.querySelector('#sbl-techLine').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,
         css:!document.querySelector('#sbl-cssBook').hidden,tex:window.sbLanding.textures(),err:window.sbLanding.rasterError||window.sbLanding.initError||null}));
@@ -159,11 +159,14 @@ export const checks=[
       await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
       const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
-      add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line; it opens and hands over to the real app`,
-        s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,
+      add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line, in Chrome no false drop from the high-quality path; it opens and hands over to the real app`,
+        s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
         {...s0,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,paint,probeAt:[Math.round(px),Math.round(py)],dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,'painted textures',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
+/* tier (13 Dec 2026): the book checks run on the plain tier (window.__SB_TIER='low': no antialiasing, glow or soft focus) unless they pass
+   tier:null. They test behaviour, and on GitHub's software graphics the finishing passes made them run past their time once the black-frame
+   check stopped dropping the tier by mistake. s-book-shows and s-book-raster keep the real tier, to see the real thing (raster gets 8 minutes) */
 /* phone framing (owner, 12 Dec 2026): on an iPhone 13 upright, an iPhone SE (375 x 667) and an iPhone 13 on its side, the closed book with its
    hasp, and the open book, sit fully on screen, in the painted-texture version and in the CSS book */
 {id:'p-book-framing-painted-iphone13',solo:true,also:['p-book-framing-painted-iphonese','p-book-framing-painted-iphone13landscape','p-book-framing-css-iphone13','p-book-framing-css-iphonese','p-book-framing-css-iphone13landscape'],open:false,timeout:420000,

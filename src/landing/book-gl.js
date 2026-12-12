@@ -680,8 +680,8 @@ var GLR=(function(){
     if(ok){advance(dt);
       if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*ratio),Math.round(canvas.height-probeAt[1]*ratio),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
       /* the high-quality path draws through an antialiased buffer and blits; if a browser draws nothing that way (a black frame: some WebGL engines refuse a
-         blit the others accept), drop to the direct path for good. Checked once, a few frames in, at the middle of the screen */
-      else if(TIER==='high'&&!postChecked&&perf.frames>=3){postChecked=true;draw();gl.readPixels(Math.round(canvas.width/2),Math.round(canvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var e=gl.getError();if(e||(PX1[0]+PX1[1]+PX1[2])===0){API.tierFallback=e?'gl error '+e:'black frame';setTier('low');}}
+         blit the others accept), drop to the direct path for good. Checked once, at the middle of the screen, after the fade-in (which starts from black) */
+      else if(TIER==='high'&&!postChecked&&(REDUCED||S.fade>=1)){postChecked=true;draw();gl.readPixels(Math.round(canvas.width/2),Math.round(canvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var e=gl.getError();if(e||(PX1[0]+PX1[1]+PX1[2])===0){API.tierFallback=e?'gl error '+e:'black frame';setTier('low');}}
 else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
     else{gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT);}
     if(running){req();}

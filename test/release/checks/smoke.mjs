@@ -359,7 +359,10 @@ export async function run(b){ids.length=0;const R=[];const re=ONLY();const T=GRO
   /* ids are unique across this file and the folder */const seen=new Map();for(const t of T)for(const id of t.ids)seen.set(id,t.g);const pre=[...seen.keys()].filter(k=>k.endsWith('*')).map(k=>k.slice(0,-1));
   for(const c of checks)for(const id of idsOf(c)){if(seen.has(id)||pre.some(p=>id.startsWith(p)))bad.push({file:c.file,err:`duplicate smoke id ${id} (also in ${seen.get(id)||'smoke.mjs'})`});seen.set(id,c.file)}
   for(const x of bad){const id='s-crash-file-'+x.file.replace(/\.mjs$/,'');if(!re||re.test(id)||checks.some(c=>c.file===x.file&&idsOf(c).some(i=>re.test(i))))R.push(row(id,`smoke/${x.file} could not be loaded: ${x.err}`,false,x.err,{ms:0}))}
-  const badFiles=new Set(bad.map(x=>x.file));const fc=checks.filter(c=>!badFiles.has(c.file)&&(!re||idsOf(c).some(id=>re.test(id))||(c.from&&CLEAN[c.from]&&re.test(CLEAN[c.from]))));
+  const badFiles=new Set(bad.map(x=>x.file));/* SB_SMOKE_SKIP=<regex>: folder checks whose ids all match are left out. The gate runs the book's WebGL checks as a job of their own
+     (SB_SMOKE_SKIP=book in core): on a slow GitHub runner they ran past their time and past core's 45 minutes (12 to 13 Dec 2026) */
+  const skip=process.env.SB_SMOKE_SKIP?new RegExp(process.env.SB_SMOKE_SKIP):null;
+  const fc=checks.filter(c=>!badFiles.has(c.file)&&!(skip&&idsOf(c).every(id=>skip.test(id)))&&(!re||idsOf(c).some(id=>re.test(id))||(c.from&&CLEAN[c.from]&&re.test(CLEAN[c.from]))));
   const gs=T.filter(t=>!re||re.test('s-crash-'+t.g)||t.ids.some(id=>idMatch(re,id)));
   if(re&&!gs.length&&!fc.length&&!R.length)return [row('s-no-match',`no smoke check id matches SB_CHECK=${process.env.SB_CHECK}`,false,'',{ms:0})];
   for(const t of gs){cur=[];lastT=Date.now();const t0=lastT;
