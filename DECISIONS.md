@@ -4,7 +4,8 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · How should the specialists' rules ship?** With the rules inside the app script, the script passed the 1,024 KB cap the owner set and the build check failed. Options: each discipline's rules as its own file, fetched the first time a request needs it (29 to 44 KB each, cached for a year), or raise the cap. Recommendation: separate files. Meanwhile: separate files, as built.
+- **12 Dec 2026 · Raise the daily request limit on preview sites for scoring?** Scoring one specialist against the plain assistant takes about 40 to 60 requests; the service allows 50 quick requests a day per address, so five specialists take about a week. Options: leave it (one discipline a day), or a higher limit on preview sites only. This is a spending limit, so it is the owner's. Recommendation: 300 a day on preview sites only, live site unchanged. Meanwhile: unchanged; one discipline a day.
 
 ## Answered
 
