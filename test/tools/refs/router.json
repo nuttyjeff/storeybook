@@ -1,0 +1,538 @@
+{
+ "about": "Labelled requests for the specialist router aiDiscipline(q) (src/app/575-ai-specialist.js). label is arch, elec, mech, cns, qs or null. null means today's assistant answers (plain edits, questions about the app, build requests). 'why' explains the label of an ambiguous case. Which 20 cases are held back from tuning is fixed by test/tools/router-score.mjs (a seeded draw), not marked here, so the patterns were tuned without them. 'fresh' holds 24 more requests written after the patterns were frozen; they were scored once and not tuned on.",
+ "cases": [
+  {
+   "q": "What is the maximum travel distance to an exit on a sprinklered office floor?",
+   "label": "arch"
+  },
+  {
+   "q": "How wide does the escape corridor need to be for a classroom block?",
+   "label": "arch"
+  },
+  {
+   "q": "Do I need two exit staircases for a 5-storey office?",
+   "label": "arch"
+  },
+  {
+   "q": "Check whether this floor's dead-end corridor is too long",
+   "label": "arch"
+  },
+  {
+   "q": "What's the occupant load for a 300 m2 restaurant?",
+   "label": "arch"
+  },
+  {
+   "q": "Size the accessible toilet to the Code on Accessibility",
+   "label": "arch"
+  },
+  {
+   "q": "How steep can the wheelchair ramp be if it is 6 m long?",
+   "label": "arch"
+  },
+  {
+   "q": "What is the minimum clear width of the exit door?",
+   "label": "arch"
+  },
+  {
+   "q": "How big should a standard car parking lot be under LTA rules?",
+   "label": "arch"
+  },
+  {
+   "q": "what's the riser and tread limit for the escape stair",
+   "label": "arch"
+  },
+  {
+   "q": "Is the headroom under the mezzanine enough?",
+   "label": "arch"
+  },
+  {
+   "q": "How much setback do I need from a category 3 road for a commercial building?",
+   "label": "arch"
+  },
+  {
+   "q": "Can the GFA on this site exceed the plot ratio of 2.8?",
+   "label": "arch"
+  },
+  {
+   "q": "Does the lift lobby have enough wheelchair turning space?",
+   "label": "arch"
+  },
+  {
+   "q": "How many accessible car lots for 120 car park lots?",
+   "label": "arch"
+  },
+  {
+   "q": "What width must the fire engine accessway be for a 40 m tall block?",
+   "label": "arch",
+   "why": "Fire engine access is in the architecture, mechanical and civil rules; the accessway width by building height is ARC-49, and a planner asking about layout width is asking the architect's question."
+  },
+  {
+   "q": "Is a single exit stair allowed for my 4-storey shop?",
+   "label": "arch"
+  },
+  {
+   "q": "how far apart should the two exits be",
+   "label": "arch"
+  },
+  {
+   "q": "Add an accessible WC cubicle next to the male toilet, sized to code",
+   "label": "arch",
+   "why": "An edit, but its size is set by a rule (ARC-20), so the specialist should do it."
+  },
+  {
+   "q": "Make the exit staircase wide enough for 400 people",
+   "label": "arch",
+   "why": "An edit whose right answer follows from exit capacity rules (ARC-42, ARC-43)."
+  },
+  {
+   "q": "Does this plan comply with the fire code for means of escape?",
+   "label": "arch"
+  },
+  {
+   "q": "How many storeys are allowed for flats under URA height control?",
+   "label": "arch"
+  },
+  {
+   "q": "Do we need a substation for a 400 kVA load?",
+   "label": "elec"
+  },
+  {
+   "q": "Where should the main switchboard and LV switch room go?",
+   "label": "elec"
+  },
+  {
+   "q": "How much emergency lighting is needed along the escape route?",
+   "label": "elec",
+   "why": "Escape route words point to architecture, but emergency lighting (0.5 lux for 1 hour) is ELE-10."
+  },
+  {
+   "q": "How many EV chargers do I need to provide for 80 car lots?",
+   "label": "elec"
+  },
+  {
+   "q": "Size the MDF room for this office building",
+   "label": "elec"
+  },
+  {
+   "q": "Is lightning protection required on the roof?",
+   "label": "elec"
+  },
+  {
+   "q": "Where do the CCTV cameras and access control readers go?",
+   "label": "elec"
+  },
+  {
+   "q": "Does this building need Security-by-Design?",
+   "label": "elec"
+  },
+  {
+   "q": "What lux level for the general office lighting?",
+   "label": "elec"
+  },
+  {
+   "q": "How big is the telecom riser supposed to be?",
+   "label": "elec"
+  },
+  {
+   "q": "Do I need a standby generator for the fire lifts?",
+   "label": "elec",
+   "why": "Fire lifts are mechanical (MEC-11), but the question is about the generator and its supply (ELE-07)."
+  },
+  {
+   "q": "Plan the power sockets and DB location on level 2",
+   "label": "elec"
+  },
+  {
+   "q": "What stand-off distance from the road for vehicle bomb protection?",
+   "label": "elec"
+  },
+  {
+   "q": "where do exit signs need to be mounted",
+   "label": "elec"
+  },
+  {
+   "q": "Above what height do we need sprinklers?",
+   "label": "mech"
+  },
+  {
+   "q": "Is a dry riser or wet riser needed for a 70 m tower?",
+   "label": "mech"
+  },
+  {
+   "q": "How much outdoor air for the meeting rooms?",
+   "label": "mech"
+  },
+  {
+   "q": "Where does the kitchen exhaust discharge?",
+   "label": "mech"
+  },
+  {
+   "q": "Size the refuse chute and bin centre for 200 flats",
+   "label": "mech"
+  },
+  {
+   "q": "Do we need staircase pressurisation?",
+   "label": "mech"
+  },
+  {
+   "q": "How far must the cooling tower be from the boundary?",
+   "label": "mech"
+  },
+  {
+   "q": "What size water tank and pump room for this block?",
+   "label": "mech"
+  },
+  {
+   "q": "Is a grease trap needed for the food court?",
+   "label": "mech"
+  },
+  {
+   "q": "Where should the hose reels be placed?",
+   "label": "mech"
+  },
+  {
+   "q": "What ETTV limit applies to the facade?",
+   "label": "mech"
+  },
+  {
+   "q": "can the LPG cylinders be stored next to the kitchen",
+   "label": "mech"
+  },
+  {
+   "q": "Do I need smoke control in the basement car park?",
+   "label": "mech"
+  },
+  {
+   "q": "Plan the aircon ducts and FCU positions for this floor",
+   "label": "mech"
+  },
+  {
+   "q": "What imposed load should I use for the roof?",
+   "label": "cns"
+  },
+  {
+   "q": "Do I need a seismic check for a 25 m building?",
+   "label": "cns"
+  },
+  {
+   "q": "What platform level does PUB require for this site?",
+   "label": "cns"
+  },
+  {
+   "q": "Is a 5 m deep excavation geotechnical building works?",
+   "label": "cns"
+  },
+  {
+   "q": "What buildability score does a 10,000 m2 GFA building need?",
+   "label": "cns"
+  },
+  {
+   "q": "What column size gives buildability points?",
+   "label": "cns"
+  },
+  {
+   "q": "How wide is the drainage reserve and can I build over it?",
+   "label": "cns"
+  },
+  {
+   "q": "What load must the fire engine access road carry?",
+   "label": "cns",
+   "why": "Fire engine access again; this one asks about the load the road must carry (CNS-26), a civil question."
+  },
+  {
+   "q": "Which Eurocode applies to the concrete design?",
+   "label": "cns"
+  },
+  {
+   "q": "What is the crest level for the basement entrance?",
+   "label": "cns"
+  },
+  {
+   "q": "What span can a 300 mm slab do between columns?",
+   "label": "cns",
+   "why": "Structural sizing; no rule gives it, so the specialist should say so (and today it falls back anyway)."
+  },
+  {
+   "q": "Do we have to use PPVC on this site?",
+   "label": "cns"
+  },
+  {
+   "q": "How thick should the retaining wall be for the basement?",
+   "label": "cns"
+  },
+  {
+   "q": "what pile foundation would suit soft marine clay",
+   "label": "cns"
+  },
+  {
+   "q": "How much will this office cost to build per m2?",
+   "label": "qs"
+  },
+  {
+   "q": "Give me a cost estimate for a 12-storey condominium",
+   "label": "qs"
+  },
+  {
+   "q": "Is GST included in the RLB rates?",
+   "label": "qs"
+  },
+  {
+   "q": "What contingency should I allow in the budget?",
+   "label": "qs"
+  },
+  {
+   "q": "What's the tender price index trend for 2026?",
+   "label": "qs"
+  },
+  {
+   "q": "Does the balcony count towards GFA for the cost plan?",
+   "label": "qs",
+   "why": "GFA is also an architecture (plot ratio) topic, but 'cost plan' marks this as measuring for cost (QS-07)."
+  },
+  {
+   "q": "How much is the land betterment charge?",
+   "label": "qs"
+  },
+  {
+   "q": "What does a warehouse cost per square metre in Singapore?",
+   "label": "qs"
+  },
+  {
+   "q": "Prepare a bill of quantities for the fit-out",
+   "label": "qs"
+  },
+  {
+   "q": "are professional fees in the construction rates",
+   "label": "qs"
+  },
+  {
+   "q": "What is the construction floor area versus GFA for pricing?",
+   "label": "qs"
+  },
+  {
+   "q": "Estimate the budget for an office fit-out of 2,000 m2",
+   "label": "qs"
+  },
+  {
+   "q": "Add a meeting room",
+   "label": null
+  },
+  {
+   "q": "Move the door 500 mm to the left",
+   "label": null
+  },
+  {
+   "q": "Add a meeting room 4 m by 3 m next to the lobby",
+   "label": null
+  },
+  {
+   "q": "Put 20 workstations in the open office",
+   "label": null
+  },
+  {
+   "q": "Delete the pantry",
+   "label": null
+  },
+  {
+   "q": "Rename Room 3 to Director's office",
+   "label": null
+  },
+  {
+   "q": "Make the corridor 1.8 m wide",
+   "label": null
+  },
+  {
+   "q": "Add a second floor the same as the first",
+   "label": null
+  },
+  {
+   "q": "Rotate the sofa 90 degrees",
+   "label": null
+  },
+  {
+   "q": "Add a window on the north wall",
+   "label": null
+  },
+  {
+   "q": "Change the floor height to 4 m",
+   "label": null
+  },
+  {
+   "q": "Furnish the reception with a counter and four chairs",
+   "label": null
+  },
+  {
+   "q": "Add a staircase and a lift in the core",
+   "label": null
+  },
+  {
+   "q": "Add toilets next to the lift core",
+   "label": null
+  },
+  {
+   "q": "Split the open office into two rooms",
+   "label": null
+  },
+  {
+   "q": "Build a 3-storey office for 40 people with four meeting rooms and a pantry",
+   "label": null
+  },
+  {
+   "q": "Design a 2-storey clinic with a waiting area and five consult rooms",
+   "label": null
+  },
+  {
+   "q": "Create a 10-storey hotel with 20 rooms on each floor",
+   "label": null
+  },
+  {
+   "q": "Build a building identical to the Marina Bay Sands",
+   "label": null
+  },
+  {
+   "q": "Model a shophouse like the ones on Emerald Hill",
+   "label": null
+  },
+  {
+   "q": "How do I undo the last change?",
+   "label": null
+  },
+  {
+   "q": "Why did the AI put the desks outside the room?",
+   "label": null
+  },
+  {
+   "q": "Can you export this plan to DXF?",
+   "label": null
+  },
+  {
+   "q": "What does the cost panel show?",
+   "label": null,
+   "why": "About the app's own panel, not a costing question."
+  },
+  {
+   "q": "Make the car park on the ground floor bigger",
+   "label": null
+  },
+  {
+   "q": "Paint the facade grey and add a flat roof",
+   "label": null
+  },
+  {
+   "q": "Align the columns on a 8.4 m grid",
+   "label": null
+  },
+  {
+   "q": "Add a canteen for 100 staff",
+   "label": null
+  },
+  {
+   "q": "Copy level 2 to levels 3 to 8",
+   "label": null
+  },
+  {
+   "q": "Tidy up the furniture in the meeting rooms",
+   "label": null
+  }
+ ],
+ "fresh": [
+  {
+   "q": "Our clinic corridor is 1.2 m, will BCA accept that for wheelchair users?",
+   "label": "arch"
+  },
+  {
+   "q": "How many people can this seminar room hold for fire safety purposes?",
+   "label": "arch"
+  },
+  {
+   "q": "Can the second exit discharge through the lobby?",
+   "label": "arch"
+  },
+  {
+   "q": "Is 2.2 m clear height under the car park beams ok?",
+   "label": "arch",
+   "why": "Car park headroom (ARC-28); beams is a structural word but the question is clearance."
+  },
+  {
+   "q": "Max length of a ramp before I need a landing?",
+   "label": "arch"
+  },
+  {
+   "q": "What size MDF and TER rooms for 300 condo units?",
+   "label": "elec"
+  },
+  {
+   "q": "Do we need a fire command centre for this mall?",
+   "label": "elec",
+   "why": "In both the electrical and mechanical files; routed to electrical, which holds the size and trigger rules first."
+  },
+  {
+   "q": "How many 13A points per workstation?",
+   "label": "elec"
+  },
+  {
+   "q": "Will the SP substation need direct access from the main road?",
+   "label": "elec"
+  },
+  {
+   "q": "Where do I put the ACMV plant room?",
+   "label": "mech"
+  },
+  {
+   "q": "Is mechanical ventilation required for the toilets?",
+   "label": "mech"
+  },
+  {
+   "q": "Can the bin point be inside the loading bay?",
+   "label": "mech"
+  },
+  {
+   "q": "Fire hydrant spacing along the access road?",
+   "label": "mech"
+  },
+  {
+   "q": "Do we need a soil investigation before piling?",
+   "label": "cns"
+  },
+  {
+   "q": "What's the minimum B-score for a 30,000 m2 commercial building?",
+   "label": "cns"
+  },
+  {
+   "q": "Can I put a basement drain straight into the public drain?",
+   "label": "cns"
+  },
+  {
+   "q": "What transfer beam depth for a 12 m span?",
+   "label": "cns"
+  },
+  {
+   "q": "Ballpark the construction cost for a 6-storey factory",
+   "label": "qs"
+  },
+  {
+   "q": "What's the current GST rate for construction contracts?",
+   "label": "qs"
+  },
+  {
+   "q": "Price the fit-out for this floor",
+   "label": "qs"
+  },
+  {
+   "q": "Add four more parking lots along the east edge",
+   "label": null
+  },
+  {
+   "q": "Make the reception desk smaller",
+   "label": null
+  },
+  {
+   "q": "Build a 20-storey residential tower with 4 units per floor",
+   "label": null
+  },
+  {
+   "q": "Swap the meeting room and the pantry",
+   "label": null
+  }
+ ]
+}

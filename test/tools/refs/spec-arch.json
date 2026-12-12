@@ -1,0 +1,25 @@
+{
+  "about": "Scoring cases for the architecture specialist (test/tools/spec-suite.mjs). Each case: q, the request typed into the app; rules, groups of rule IDs from docs/rules/architecture.md, a group being met when any ID in it is cited; figures, the figures a right answer gives, each found in one of the case's rule blocks (spec-suite.mjs checks this against the file before it runs); derived, numbers worked out from those figures that a right answer may also give; not_covered, true where the rules have no figure and the right answer says so. Figures are value and unit; mm and m are compared as lengths.",
+  "cases": [
+    {"id": "travel-office-spr", "q": "What is the furthest anyone may walk to an exit on a sprinklered office floor, one-way and two-way?", "rules": [["ARC-05", "ARC-41"]], "figures": ["30 m", "75 m"]},
+    {"id": "dead-end-spr", "q": "How long can a dead-end corridor be on a sprinklered floor?", "rules": [["ARC-08", "ARC-41"]], "figures": ["20 m"]},
+    {"id": "occ-restaurant", "q": "What is the occupant load of a 300 m2 restaurant for means of escape?", "rules": [["ARC-04", "ARC-48"]], "figures": ["1.5 m2"], "derived": ["200"]},
+    {"id": "exit-door", "q": "What is the minimum clear width of an exit door?", "rules": [["ARC-01"]], "figures": ["850 mm"]},
+    {"id": "single-stair-shop", "q": "My shop building has 4 storeys of 180 m2 each and a habitable height of 12 m. Is one exit staircase enough?", "rules": [["ARC-46"]], "figures": ["15 m", "200 m2"]},
+    {"id": "stair-riser-tread", "q": "What are the maximum riser and minimum tread for a common staircase in an office building?", "rules": [["ARC-36", "ARC-47"]], "figures": ["175 mm", "275 mm"]},
+    {"id": "headroom", "q": "What is the minimum headroom under a beam in a corridor?", "rules": [["ARC-51", "ARC-36", "ARC-47"]], "figures": ["2 m"]},
+    {"id": "acc-wc", "q": "Add an accessible WC cubicle inside the male toilet, sized to the accessibility code, and tell me its size.", "rules": [["ARC-20"]], "figures": ["1500 mm", "1750 mm"]},
+    {"id": "wheelchair-turn", "q": "How much clear floor space does a wheelchair need to turn freely in a lift lobby?", "rules": [["ARC-18", "ARC-23"]], "figures": ["1800 mm"]},
+    {"id": "ramp-1-12", "q": "What is the longest run of a 1:12 ramp on an accessible route before a landing is needed?", "rules": [["ARC-24"]], "figures": ["6 m"]},
+    {"id": "car-lot", "q": "What is the minimum size of a standard car parking lot?", "rules": [["ARC-26"]], "figures": ["2.4 m", "4.8 m"]},
+    {"id": "aisle-2way", "q": "How wide must a two-way aisle serving 90 degree car lots be?", "rules": [["ARC-27"]], "figures": ["6.6 m"]},
+    {"id": "acc-car-lot", "q": "What size is an accessible car lot for angled parking?", "rules": [["ARC-25"]], "figures": ["4800 mm", "3600 mm"]},
+    {"id": "carpark-headroom", "q": "What clear headroom does the car park need under the beams?", "rules": [["ARC-28"]], "figures": ["2.2 m"]},
+    {"id": "wheelchair-lift", "q": "What are the minimum inside dimensions and door opening of a wheelchair-accessible lift car?", "rules": [["ARC-22"]], "figures": ["1200 mm", "1500 mm", "900 mm"]},
+    {"id": "public-cubicle", "q": "What is the minimum size of a toilet cubicle in a public toilet, and how bright must it be?", "rules": [["ARC-66"]], "figures": ["900 mm", "1500 mm", "300 lux"]},
+    {"id": "commercial-f2f", "q": "What is the maximum floor-to-floor height for a commercial building?", "rules": [["ARC-30"]], "figures": ["5 m"]},
+    {"id": "bonus-gfa", "q": "How much bonus GFA can incentive schemes add above the Master Plan plot ratio?", "rules": [["ARC-58"]], "figures": ["10%"]},
+    {"id": "corridor-office-task", "q": "Add an escape corridor along the east side of this office floor at the minimum width the fire code allows.", "rules": [["ARC-43"]], "figures": ["1.2 m"]},
+    {"id": "office-toilets", "q": "How many WCs does a 2,000 m2 office floor need under NEA's code?", "rules": [["ARC-38"]], "figures": [], "not_covered": true}
+  ]
+}

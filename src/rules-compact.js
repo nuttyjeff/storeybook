@@ -1,0 +1,37 @@
+/* Discipline rules for the in-app specialists, read from docs/rules/<discipline>.md at build time (the only way rule text reaches the app: never hand-copied).
+   compactRules(file) returns {text, ids, notRead, bytes}: every block whose Status is "In use", as
+     ID · title
+     Rule: ...            (the rule's own words, figures unchanged)
+     Source: ...          (document and clause; the web links are left out)
+     Caution: ...         (where the block has one)
+     Owner note: ...      (where the owner wrote one; it outranks the source reading)
+     a | b | c            (the rows of a table that follows the block, header row kept, the |---| line dropped)
+   followed by the file's "Gaps" list, so the specialist can say plainly what the rules do not cover.
+   It throws when the layout is broken: test/tools/rules-check.mjs (the same check the owners run after editing) must pass on the file, and every block in use
+   must have its Rule, Source and Status lines. Labels and layout: docs/rules/README.md. */
+const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
+function parseBlocks(text){const out=[];let sec='',cur=null;for(const line of text.split('\n')){let m;
+  if((m=/^## (.+)$/.exec(line))){sec=m[1].trim();cur=null}else if(/^### /.test(line))cur=null;
+  else if((m=/^#### (\S+) · (.+)$/.exec(line))){cur={id:m[1],title:m[2].trim(),section:sec,fields:{},rows:[]};out.push(cur)}
+  else if(cur&&(m=/^- \*\*([^:*]+):\*\*\s?(.*)$/.exec(line)))cur.fields[m[1]]=m[2].trim();
+  else if(cur&&/^\|.*\|\s*$/.test(line)){if(!/^\|[\s:|-]+\|\s*$/.test(line))cur.rows.push(line.trim().replace(/^\|\s*|\s*\|$/g,'').split(/\s*\|\s*/).join(' | '))}}
+  return out}
+/* the source without its web links: every document, clause and date is kept; only the addresses go */
+const srcOnly=s=>s.replace(/(?:https?:\/\/|www\.)[^\s;]*/g,'').replace(/\s*·\s*(?=;|·|$)/g,'').replace(/^\s*;\s*/,'').replace(/\s+;/g,';').replace(/\s{2,}/g,' ').trim();
+function compactRules(file){const text=fs.readFileSync(file,'utf8');
+  /* the owners' own layout check: a broken file stops the build */
+  try{execFileSync(process.execPath,[path.join(__dirname,'..','test','tools','rules-check.mjs'),file],{stdio:'pipe'})}
+  catch(e){throw new Error(`${path.basename(file)}: the rule layout is broken, so the build stops. node test/tools/rules-check.mjs says:\n${String(e.stdout||e.message)}`)}
+  const blocks=parseBlocks(text),use=blocks.filter(b=>b.fields.Status==='In use'),notRead=blocks.filter(b=>b.fields.Status!=='In use').map(b=>b.id);
+  if(!use.length)throw new Error(`${path.basename(file)}: no rule is in use`);
+  for(const b of use){for(const k of ['Rule','Source'])if(!b.fields[k])throw new Error(`${path.basename(file)}: ${b.id} is in use but its ${k} line is empty`);if(b.section!=='Rules')throw new Error(`${path.basename(file)}: ${b.id} is in use but sits under "${b.section}"`)}
+  const out=use.map(b=>{const f=b.fields,L=[`${b.id} · ${b.title}`,`Rule: ${f.Rule}`,`Source: ${srcOnly(f.Source)}`];
+    if(f.Caution)L.push(`Caution: ${f.Caution}`);if(f['Owner note'])L.push(`Owner note (outranks the source reading): ${f['Owner note']}`);return L.concat(b.rows).join('\n')});
+  const gm=/^## Gaps\s*\n([\s\S]*?)(?=^## )/m.exec(text),gaps=gm?gm[1].split('\n').filter(l=>/^- /.test(l)).map(l=>l.trim()):[];
+  const all=out.join('\n\n')+(gaps.length?'\n\nNOT COVERED (no rule was sourced for these: say so and give no figure):\n'+gaps.join('\n'):'');
+  return {text:all,ids:use.map(b=>b.id),notRead,bytes:Buffer.byteLength(all)}}
+/* build.js: each placeholder in the app's source (the comment @rules:<discipline> directly followed by an empty string) becomes the compact rules of docs/rules/<discipline>.md, as a string literal.
+   With file(discipline, text) given (the web build), the text goes to a file of its own and the placeholder becomes {src: <its path>, bytes}, which the app fetches when first needed */
+function injectRules(src,root,log,file){const done={};const out=src.replace(/\/\*@rules:([a-z-]+)\*\/''/g,(_,d)=>{const f=path.join(root,'docs','rules',d+'.md');if(!fs.existsSync(f))throw new Error(`the app asks for the ${d} rules, but docs/rules/${d}.md is missing`);const r=done[d]||(done[d]=compactRules(f));return file?JSON.stringify({src:r.src||(r.src=file(d,r.text)),bytes:r.bytes}):JSON.stringify(r.text)});
+  for(const d in done)(log||console.log)(`  rules: ${d}.md, ${done[d].ids.length} in use (${done[d].notRead.length} not read, left out), ${(done[d].bytes/1024).toFixed(1)} KB${file?' in '+done[d].src:' into the app'}`);return out}
+module.exports={compactRules,parseBlocks,injectRules};
