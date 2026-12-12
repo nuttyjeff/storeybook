@@ -312,7 +312,7 @@ var GLR=(function(){
      A test may ask for one with window.__SB_TIER before the book starts; sbLanding.fx turns single effects on or off to measure them */
   var FX=API.fx={post:true,bloom:true,dof:true,ripple:!REDUCED,dust:true};
   var coarse=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
-  var TIER=window.__SB_TIER||(coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
+  var postChecked=false,TIER=window.__SB_TIER||(coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
   /* the coffee table: centre x, z, half length, half depth (about 1.2 m by 0.66 m at this folio's scale) */
   var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4),hold=null,rafId=0,appLive=null,appSig='',paintN=0;
   /* where the texture elements live: inside the canvas for HTML-in-Canvas, in an invisible holder (laid out, never shown) for the painter */
@@ -323,8 +323,7 @@ var GLR=(function(){
     xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){var q=toPx([x,y,z]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});});});
     return{left:x0,top:y0,right:x1,bottom:y1,open:open};};
   API.textures=function(){var o={};Object.keys(tex).forEach(function(k){o[k]={ready:!!tex[k].ready,w:tex[k].w,h:tex[k].h};});return o;};
-  /* test hook: the colour of a painted texture's own picture at (u, v), and the WebGL error after its upload: tells a blank painting from a failed upload */
-  API.texPixel=function(k,u,v){var T=tex[k];if(!T||!T.cv)return null;try{var c=T.cv.getContext&&T.cv.getContext('2d');if(!c)return 'no 2d';var d=c.getImageData(Math.floor(u*T.cv.width),Math.floor(v*T.cv.height),1,1).data;return{px:[d[0],d[1],d[2],d[3]],glErr:T.glErr}}catch(e){return String(e).slice(0,120)}};
+  API.tierNow=function(){return{tier:TIER,fallback:API.tierFallback||null};};
   function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   var TABLE=[.62,.02,2.75,1.5],FLOOR_Y=-2.1;
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -416,7 +415,7 @@ var GLR=(function(){
      still without its live parts, which drawLive adds over a copy of it whenever they change (about 15 times a second, as the stand-in steps) */
   var LIVE_SVG=['liveRoom','liveCursor','liveW','liveH','liveName','liveArea'],LIVE_TXT=['appMeas','appClock'];
   function uploadTex(T,cv){
-    gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);T.w=cv.width;T.h=cv.height;T.cv=cv;T.glErr=gl.getError();
+    gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);T.w=cv.width;T.h=cv.height;
   }
   function paintTex(T){
     if(T.busy){return;}
@@ -680,7 +679,10 @@ var GLR=(function(){
     list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm){refresh(T);}if(!T.ready){ok=false;}});
     if(ok){advance(dt);
       if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*ratio),Math.round(canvas.height-probeAt[1]*ratio),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
-      else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
+      /* the high-quality path draws through an antialiased buffer and blits; if a browser draws nothing that way (a black frame: some WebGL engines refuse a
+         blit the others accept), drop to the direct path for good. Checked once, a few frames in, at the middle of the screen */
+      else if(TIER==='high'&&!postChecked&&perf.frames>=3){postChecked=true;draw();gl.readPixels(Math.round(canvas.width/2),Math.round(canvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var e=gl.getError();if(e||(PX1[0]+PX1[1]+PX1[2])===0){API.tierFallback=e?'gl error '+e:'black frame';setTier('low');}}
+else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
     else{gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT);}
     if(running){req();}
   }
