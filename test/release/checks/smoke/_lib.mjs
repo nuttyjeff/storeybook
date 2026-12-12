@@ -7,6 +7,12 @@ export const C=async(pg,fx,fy)=>ev(pg,([fx,fy])=>{const r=document.querySelector
 export const mdrag=async(pg,a,b,steps=8)=>{await pg.mouse.move(a[0],a[1]);await pg.mouse.down();for(let i=1;i<=steps;i++){await pg.mouse.move(a[0]+(b[0]-a[0])*i/steps,a[1]+(b[1]-a[1])*i/steps);await pg.waitForTimeout(16)}await pg.mouse.up();await pg.waitForTimeout(150)};
 export const libClick=(pg,re)=>ev(pg,re=>{const rows=[...document.querySelectorAll('#lib-list .lib-row')];const r=rows.find(x=>new RegExp(re,'i').test(x.textContent));if(!r)throw new Error('no library row '+re);r.click()},re);
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* the tutorial's own pauses: after a step is done it shows the green tick for 0.9 s before the next step, and a step it moved on without its check met
+   waits 0.6 s. The tutorial checks walk through about 80 steps, so these pauses alone took over a minute per run. tutQuick(page) cuts those two pauses,
+   and only those (a 900 or 600 ms timer set while the step is marked done), to 50 ms. What each step does, its check, and the decision to move on are
+   unchanged. Call it on a page before the tutorial starts; tutQuickInit is the same as an init script, for a page about to open */
+export const TUT_QUICK=()=>{if(window.__tutQuick)return;window.__tutQuick=1;const st=window.setTimeout;window.setTimeout=function(f,ms,...a){try{if((ms===900||ms===600)&&window.__osp&&window.__osp.TUT().wait)ms=50}catch(e){}return st.call(this,f,ms,...a)}};
+export const tutQuick=pg=>pg.evaluate(TUT_QUICK);
 import http from 'node:http';
 import fs from 'node:fs';
 import {AsyncLocalStorage} from 'node:async_hooks';
