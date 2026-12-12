@@ -47,4 +47,14 @@ export const checks=[
     d.err2=await ev(pg,c=>{const o=window.__osp;o.newTab(o.blankPlan());return o.aiRun(c).err},[{do:'building',ceiling:2800,void:900,slab:250,facade:'glass'},{do:'add_floor',total:12},{do:'room',name:'Block',x:0,y:0,w:30000,h:20000,floors:'L1-L12'}]);
     /* a new plan keeps the old camera: Perspective frames the new building */await ev(pg,()=>document.querySelector('#vbld').click());await pg.waitForTimeout(1500);await ev(pg,()=>document.querySelector('#v3-persp').click());await pg.waitForTimeout(800);d.short=await shown();
     return {pass:!d.err.length&&!d.err2.length&&d.tall.all===50&&[...d.tall.names].sort().join()===[...want].sort().join()&&d.tall.ov===0&&d.short.names.length===12&&d.short.ov===0&&!pg.pe.length,detail:d}}},
+/* the phone top bar (12 Dec 2026): with "typical" in the floor chip, Delete wrapped onto a row of its own on an iPhone 13 (390 px) */
+{id:'s-run-topbar-typical',name:'Phone top bar (iPhone 13): with the floor chip reading "L12 typical" (and "L12 unique"), the floor chip, views, Undo, Redo and Delete stay on one row in 2D and Building view, and the chip still says typical or unique',
+  open:{phone:true},
+  run:async(pg,{ev})=>{const d={};const row=()=>ev(pg,()=>{const ids=['b-floor','b-undo','b-redo','b-del'],r=ids.map(i=>document.getElementById(i).getBoundingClientRect()),sg=document.querySelector('header.top .seg').getBoundingClientRect(),mid=x=>x.top+x.height/2,m0=mid(r[0]);
+      return{chip:document.getElementById('b-floor').textContent.replace(/\s+/g,' ').trim(),one:r.concat([sg]).every(x=>Math.abs(mid(x)-m0)<8),inside:r.concat([sg]).every(x=>x.right<=window.innerWidth&&x.left>=0),h:Math.round(document.querySelector('header.top').getBoundingClientRect().height)}});
+    d.err=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'plan',name:'Typical'},{do:'add_floor',total:12},{do:'go_floor',floor:'L12'},{do:'room',name:'A',x:0,y:0,w:12000,h:8000}]);await pg.waitForTimeout(300);
+    d.plan=await row();await ev(pg,()=>document.querySelector('#vbld').click());await pg.waitForTimeout(1500);d.bld=await row();
+    d.err2=await ev(pg,c=>window.__osp.aiRun(c).err,[{do:'floor',floor:'L12',unique:true},{do:'go_floor',floor:'L1'},{do:'go_floor',floor:'L12'}]);await pg.waitForTimeout(800);d.uni=await row();
+    const ok=x=>x.one&&x.inside;
+    return {pass:!d.err.length&&!d.err2.length&&/typical/.test(d.plan.chip)&&/typical/.test(d.bld.chip)&&/unique/.test(d.uni.chip)&&ok(d.plan)&&ok(d.bld)&&ok(d.uni)&&!pg.pe.length,detail:d}}},
 ];
