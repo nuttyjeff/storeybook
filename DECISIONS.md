@@ -4,10 +4,21 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · The book's fonts come from Google Fonts. Keep that, or serve them from the site?** The book's four faces (Allerta Stencil,
+  Barlow Condensed, Barlow, Architects Daughter) load from fonts.googleapis.com, and only when the book shows. That tells Google each visit
+  that shows the book. Options: (a) keep Google Fonts; (b) copy the four font files (all SIL Open Font Licence) into the site, cached for a
+  year, about 150 KB, fetched only when the book shows. Recommendation: (b), for privacy and so the book does not depend on another service.
+  Meanwhile: (a), as the prototype had it.
+- **12 Dec 2026 · The book's soft focus on the far table: keep it?** On desktops the book softens the top fifth of the screen (the far table and
+  the room) while it is closed, and adds a warm glow to the brass and the lamp's light. Phones and slow screens get neither. Options: keep both;
+  keep the glow only; neither. Recommendation: keep both. They are faint, and they switch off by themselves on screens that cannot keep up.
+  Meanwhile: both on.
 
 ## Answered
 
+- **12 Dec 2026 · Should the book landing show on every visit?** Every visit, unless the person ticks "Open StoreyBook straight away next time".
+- **12 Dec 2026 · What goes inside the book on the real site?** The real app, loading inside the book; the book must not slow the app's start, and the first page keeps its 128 KB budget.
+- **12 Dec 2026 · Which book design?** The architect's folio for the book, with the green version's brass clasp and its table, lamp and background. A combined version is being made.
 - **12 Dec 2026 · App script size cap?** Raise it to 1,280 KB (it stood at 1,017 of 1,024).
 - **12 Dec 2026 · Daily request limit on preview sites?** 300 quick requests a day per address on preview sites only; the live site stays at 50.
 - **12 Dec 2026 · How should the specialists' rules ship?** Separate files, one per discipline, fetched on first use.

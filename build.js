@@ -31,6 +31,22 @@ function splitHead(){
   return{page,pdfWorker,pdfMain,three,orbit};
 }
 
+/* the book landing page (web build only): book.css and book.html (with the drawings from drawings.js) go inside the book's script, which is
+   book-head.js and book-gl.js joined inside one function. Its CSS must be scoped to #sbl-root, so it cannot change the app's look: the build stops if not */
+const LANDING_DIR=path.join(__dirname,'src','landing');
+function landingCssScoped(css){const bad=[];let depth=[],buf='';for(const ch of css){if(ch==='{'){const pre=buf.trim();buf='';
+    if(pre.startsWith('@')){depth.push(/^@keyframes\s+sbl-/.test(pre)?'kf':'at');continue}
+    if(depth[depth.length-1]!=='kf')for(const sel of pre.split(','))if(!/^#sbl-root(?![\w-])/.test(sel.trim()))bad.push(sel.trim());depth.push('rule')}
+  else if(ch==='}'){buf='';depth.pop()}else if(ch===';'&&depth[depth.length-1]!=='rule'){buf=''}else buf+=ch}
+  if(/@keyframes\s+(?!sbl-)/.test(css))bad.push('a @keyframes name without the sbl- prefix');return bad}
+function buildLanding(){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');
+  const css=esbuild.transformSync(rd('book.css'),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
+  if(bad.length)throw new Error('src/landing/book.css: selectors outside #sbl-root: '+bad.slice(0,5).join(' | '));
+  const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html')).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
+  if(/<!--(COVER|SITE|SKETCH)-->/.test(html))throw new Error('book drawings missing');
+  const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]).filter(i=>!i.startsWith('sbl-'));if(ids.length)throw new Error('book.html: ids without the sbl- prefix: '+ids.join(' '));
+  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+';\n'+rd('book-head.js')+'\n'+rd('book-gl.js')+'\n})();\n';
+  return esbuild.transformSync(src,{minify:true,target:'es2017',legalComments:'none'}).code}
 const NOZIP=process.argv.includes("--nozip");
 if(process.argv.includes("--web")){
   const {page,pdfWorker,pdfMain,three,orbit}=splitHead();
@@ -51,7 +67,11 @@ if(process.argv.includes("--web")){
   let html=stripDev(page).replace(/<style>([\s\S]*?)<\/style>/g,(_,css)=>'<style>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
   fs.mkdirSync(path.join(dep,'icons'),{recursive:true});for(const s of [180,192,512])fs.copyFileSync(`icons/icon-${s}.png`,path.join(dep,'icons',`icon-${s}.png`));
   put('manifest.webmanifest',JSON.stringify({name:'StoreyBook',short_name:'StoreyBook',description:'A sketchbook for buildings.',start_url:'./',display:'standalone',background_color:'#0b0b0d',theme_color:'#0b0b0d',icons:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}));
-  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
+  /* the book landing page (owner's decisions, 12 Dec 2026): its own hashed script, cached for a year; a tiny loader in the page, before the app
+     script, decides whether the book shows and only then loads it, alongside the app (src/landing/loader.js). The single-file build has no book */
+  const vLanding=put(...(()=>{const L=buildLanding();return [`landing.${h8(L)}.js`,L]})());
+  const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding);
+  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
   if(/osp-debug|m-sample|loadSample/.test(html+min))throw new Error('dev-only content leaked into the web build');
   /* the website talks to Claude only through the AI proxy: no API key header, and no key, may reach it */
@@ -60,10 +80,11 @@ if(process.argv.includes("--web")){
   put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
   put('_headers',[
     '/index.html','  Cache-Control: no-cache','/','  Cache-Control: no-cache','/version.json','  Cache-Control: no-store',
-    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
+    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
   put('robots.txt','User-agent: *\nAllow: /\n');
   const sz=f=>(fs.statSync(path.join(dep,f)).size/1024).toFixed(0)+' KB';
   console.log(`WEB build v${ver} -> ${dep}/`);
+  console.log(`  ${vLanding} ${sz(vLanding)} (the book, loaded only when it shows)`);
   console.log(`  index.html ${sz('index.html')} | ${vApp} ${sz(vApp)} | ${vThree} ${sz(vThree)} | ${vPdf} ${sz(vPdf)} | ${vWorker} ${sz(vWorker)}`);
   if(!NOZIP){const zip=path.join(OUT,`storeybook-deploy-v${ver}.zip`);fs.rmSync(zip,{force:true});
   require('child_process').execSync(`cd ${dep} && zip -qr "${zip}" .`);console.log('  zip:',zip)}
