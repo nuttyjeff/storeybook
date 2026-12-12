@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **12 Dec 2026 · Which discipline gets the first in-app specialist?** Options: architecture, electrical and security, mechanical, C&S, QS. Recommendation: architecture, because the app's commands are mostly architectural (rooms, floors, facades) and its 65 rules can be checked against a plan today. Meanwhile: building architecture first, on preview sites only; the router already recognises all five, so switching the first discipline is a change of rule file, not of design.
 
 ## Answered
 
