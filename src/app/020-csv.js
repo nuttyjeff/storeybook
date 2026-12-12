@@ -1,0 +1,45 @@
+/* ================= CSV ================= */
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  text=String(text).replace(/^﻿/,'');
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);
+  return rows;
+}
+const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCSV=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+const LIB_COLS=['code','name','category','shape','width_mm','depth_mm','height_mm','leg_mm','seats','clear_front_mm','clear_back_mm','nests','unit_rate','components','arm_rests','discipline'];
+/* chairs have arm rests unless the library or the item says no; pantry chairs never do */
+const hasArms=o=>o.shape==='chair'&&(o.arms!=null?!!o.arms:!(o.cat==='Pantry'||/pantry/i.test(o.name||'')));
+/* sets: components "CODE@x,y,rot;CODE@x,y,rot" relative to the set centre */
+function parseComps(s){return String(s||'').split(';').map(t=>t.trim()).filter(Boolean).map(t=>{const m=t.split('@');const p=(m[1]||'0,0,0').split(',').map(v=>num(v,0));return{code:m[0].trim(),x:p[0]||0,y:p[1]||0,r:p[2]||0}})}
+const compsStr=c=>(c||[]).map(x=>`${x.code}@${Math.round(x.x)},${Math.round(x.y)},${Math.round(x.r)}`).join(';');
+function libFromCSV(text){
+  const rows=parseCSV(text);if(!rows.length)throw new Error('The file is empty.');
+  const h=rows[0].map(x=>x.trim().toLowerCase());
+  const ix=k=>h.indexOf(k);
+  if(ix('name')<0||ix('width_mm')<0||ix('depth_mm')<0)throw new Error('The CSV needs at least name, width_mm and depth_mm columns.');
+  const g=(r,k)=>{const i=ix(k);return i<0?'':(r[i]||'').trim()};
+  const out=[];
+  rows.slice(1).forEach((r,n)=>{
+    const comps=parseComps(g(r,'components'));const isSet=g(r,'shape').toLowerCase()==='set'||comps.length>0;
+    const w=num(g(r,'width_mm')),d=num(g(r,'depth_mm'));if(!g(r,'name'))return;if(!isSet&&!(w>0&&d>0))return;if(isSet&&!comps.length)return;
+    out.push({code:g(r,'code')||('ITEM'+(n+1)),name:g(r,'name'),cat:g(r,'category')||(isSet?'Workstation set':'Custom'),shape:isSet?'set':(g(r,'shape')||'rect'),w:w||1000,d:d||1000,h:num(g(r,'height_mm'),750),a:num(g(r,'leg_mm'),0),seats:num(g(r,'seats'),0),cf:num(g(r,'clear_front_mm'),0),cb:num(g(r,'clear_back_mm'),0),nests:/^(y|yes|true|1)$/i.test(g(r,'nests')),rate:g(r,'unit_rate')===''?null:num(g(r,'unit_rate'),null),pts:null,comps:isSet?comps:null,arms:g(r,'arm_rests')===''?null:/^(y|yes|true|1)$/i.test(g(r,'arm_rests')),disc:g(r,'discipline')||undefined});
+  });
+  if(!out.length)throw new Error('No usable rows found. Check width_mm and depth_mm are numbers.');
+  resolveSets(out);
+  return out;
+}
+/* work out each set's footprint and seat count from its components */
+function resolveSets(lib){
+  lib.forEach(l=>{if(l.shape!=='set')return;const pts=[];let seats=0,ok=true;
+    l.comps.forEach(c=>{const li=lib.find(z=>z.code===c.code&&z.shape!=='set');if(!li){ok=false;return}seats+=(+li.seats||0);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{const q=rotPt(sx*li.w/2,sy*li.d/2,0,0,c.r);pts.push([q[0]+c.x,q[1]+c.y])})});
+    l.missing=!ok;if(pts.length){const b=bboxPts(pts),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;if(Math.abs(cx)>1||Math.abs(cy)>1)l.comps.forEach(c=>{c.x-=cx;c.y-=cy});l.w=Math.round(b.x1-b.x0);l.d=Math.round(b.y1-b.y0);l.seats=seats}});
+}
+function libToCSV(lib){return toCSV([LIB_COLS].concat(lib.map(l=>[l.code,l.name,l.cat,l.shape,l.w,l.d,l.shape==='set'?'':l.h,l.a||'',l.seats,l.cf,l.cb,l.nests?'yes':'no',l.rate==null?'':l.rate,l.shape==='set'?compsStr(l.comps):'',l.shape==='chair'?(hasArms(l)?'yes':'no'):'',l.disc||''])))}
+

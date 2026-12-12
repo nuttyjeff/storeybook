@@ -1,0 +1,28 @@
+{
+ "name": "HDB slab block",
+ "request": "Build me a typical 12-storey HDB slab block with a void deck on the ground floor.",
+ "photos": [],
+ "expect": {
+  "storeys": [
+   10,
+   14
+  ],
+  "height_m": [
+   28,
+   45
+  ],
+  "plan_ratio": [
+   4,
+   12
+  ],
+  "facades_any": [
+   "render",
+   "precast"
+  ],
+  "windows": true,
+  "extras": [
+   "balconies"
+  ]
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

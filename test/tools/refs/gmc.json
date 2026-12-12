@@ -1,0 +1,37 @@
+{
+ "name": "Golden Mile Complex",
+ "request": "Build me a building identical to Golden Mile Complex in Singapore.",
+ "photos": [
+  "gmc/n1.jpg",
+  "gmc/n2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   14,
+   18
+  ],
+  "height_m": [
+   55,
+   95
+  ],
+  "plan_ratio": [
+   3,
+   10
+  ],
+  "facades_any": [
+   "precast",
+   "render"
+  ],
+  "colours_any": [
+   "white",
+   "grey",
+   "as designed",
+   "cream"
+  ],
+  "windows": true,
+  "extras": [
+   "balconies"
+  ]
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

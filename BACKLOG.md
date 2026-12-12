@@ -1,0 +1,73 @@
+# StoreyBook backlog
+
+Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and the commit or PR when finished. Rules for working this list are in CLAUDE.md.
+
+## Now
+
+- [x] **Rule files legible for discipline owners** (11 Dec): one layout, one block per rule, `test/tools/rules-check.mjs` passes on all five; 275 in use, 18 not read.
+- [x] **Prompt caching in the AI service** (11 Dec): Sonnet about US$0.12 a build (was 0.16), Opus about 0.34 (was 0.39).
+- [x] **Make the cache carry from one build to the next.** Every build still writes about 12,000 tokens to the cache and reads about 19,000 back, so nothing is reused between builds. Find what differs in the instructions from build to build and move it after the cached part. Done when: the second build within five minutes shows no cache write for the instructions. **Done 11 Dec (coder agent):** `test/tools/check-ai-cache.mjs`, 21 assertions.
+- [x] **Area for cost: CFA and URA GFA** (11 Dec, first job done by a coder agent in its own worktree): `test/tools/check-gfa.mjs`, 24 assertions.
+- [x] **Floor outline reads about 0.5% low.** The tracer in `src/app/440-models-3d.js` works on a 100 mm grid and misses a corner cell: 205.03 m2 where the hand figure is 206.04. It affects every area the app reports. Done when: a 20.2 m x 10.2 m outline reads 206.04 m2 to within 0.01. **Done 11 Dec (coder agent):** exact for plans square to the axes (206.04), `test/tools/check-floor-outline.mjs`.
+- [x] **Cost total shows float noise on the GFA basis** (1,667,999.70 where 1,668,000 is meant): round the area before multiplying. **Done 12 Dec:** area to 0.01 m², total to cents; assertion in `test/tools/check-gfa.mjs`.
+- [ ] **Room types for URA GFA**, if the QS owner asks for them (see Gaps in `docs/rules/quantity-surveying.md`).
+- [ ] **Facade proof for ten Singapore buildings.** Done when: a sheet per building shows the real photo, the result before and the result after, each graded match, close or not close, and every "not close" has a named missing function added to this backlog.
+- [ ] **Re-run NTU Gaia** (OCBC Centre and the shophouse row were re-run and fixed on 11 Dec, PR #31)
+- [ ] ~~Re-run the two that regressed (OCBC Centre, shophouse row) and NTU Gaia~~ on the build with rooms-on-a-run-of-floors and the floating-floor check. Done when: OCBC is one unbroken tower with side cores, the shophouse row has its tiled roof, Gaia is timber.
+- [ ] **Automated checks for rooms on a run of floors and the floating-floor report.** Done when: a smoke check covers both.
+- [ ] **Automated checks for balconies, piers, shutter colours and floor colour.** Done when: the facade check in `test/release/checks/smoke.mjs` covers each and the gate is green.
+- [x] **Photo lookup waits for a connection.** Today it looks up photos before finding the passcode is missing. Done when: no request goes to Wikipedia unless the AI is connected. **Done 11 Dec (coder agent):** no lookup unless the AI is connected.
+- [ ] **Floor labels on tall towers (phone).** The labels form their own column beside a 50-storey tower. Done when: labels thin out (every fifth floor, plus top and current) above 20 floors.
+- [ ] **Tinted textured facades look muddy.** A colour on timber or brick multiplies into a dark tone. Done when: the chosen colour reads as that colour on every facade.
+- [ ] **Pale hairlines at floor joints in distant views.** Done when: a 30-storey coloured facade shows no light lines between floors from any distance.
+
+- [ ] **Move more smoke checks out of the two big groups.** `desktop` holds 85 checks on one page and takes about 6 minutes to reach one check; each check needs its own setup first. The three tutorial checks take 7.8 of the 16.6 minutes.
+- [ ] **Coders must each build in their own folder.** Agents of one session share the scratch folder; one coder's run was spoiled by another's build. Put `SB_OUT=<worktree>/out` in every coder brief.
+- [ ] **Shophouse walkway reads as thin posts.** Judge, 11 Dec: "an open colonnade of thin posts, whereas the real shophouses have a solid shopfront with a covered five-foot-way and awnings". Done when: the walkway shows a shopfront wall set back behind wide piers, and the shophouse row scores 80 or more.
+- [ ] **Stepped and terraced massing** (Golden Mile Complex, People's Park podium): the judge's top difference on both. Done when: a floor can step back from the one below and the AI uses it.
+- [ ] **The AI does not use stepping on reference builds.** 12 Dec scoring: Golden Mile and People's Park were built without `step` although it is available; the judge still names the missing stepping. Done when: both builds use it and neither score drops.
+- [ ] **Score the five specialists** with `test/tools/spec-suite.mjs` on the preview (architecture cases exist; write the case files for the other four to the format at the top of the tool).
+- [ ] **Router misses.** 18 of 24 fresh sentences routed correctly; the six misses are listed in the coder's report (exit discharge, clear height under beams, 13A points, bin point, "price the fit-out", parking lots as a plain edit).
+- [ ] **Shophouse roof and front.** Judge, 12 Dec: a bare gable with no parapet or pediment; the real row hides its roof behind a flat front.
+- [ ] **A door drawn on the plan shows on every upper floor in Building view.**
+- [ ] **Floor-joint speckle from about 650 m**: the camera's near plane should scale with distance.
+- [ ] **Intermittent: redo after fuzz leaves one extra object (SketchUp keys).** `mx-rb-fz-desktop-redo@su`, seed 20261109, differs in bld and objs with one object added; failed once on a98242e in the gate, passed on the re-run and locally. Done when: the cause is found (a real undo/redo race, or the test), fixed, and the check passes 20 runs in a row.
+- [ ] **A sliver of a window at the end of some walls** with punched windows (seen on colonial with mixed shutters, left end of the long side). Done when: no partial window shows at any wall end.
+- [ ] **Phone top bar wraps to two rows** in Building view when the floor label reads "typical" (emulated iPhone 13). Done when: one row at 390 px.
+
+- [x] **Cost per AI build** (11 Dec): read from the token counts the service streams back; `ref-suite.mjs` prints US dollars per build. Sonnet about 0.16, Opus about 0.39.
+- [ ] **Turn on prompt caching in the AI service.** All 30 measured requests had zero cache reads although each build sends the same long instructions three or four times within a minute. Done when: the suite shows cache reads on the second and later requests of a build and the cost per build is re-measured. A change to the Cloudflare function's code, not its settings.
+
+## Next (the step-back audit's ranked plan, 11 Dec 2026; line numbers in it are for commit e3c4f3a)
+
+- [x] **0. Stop the 3D scene rebuilding on every finger lift and every click.** Since 27 Nov (commit 31190fc) a pointer-up anywhere while 3D, Walk or Building is open redraws the plan and rebuilds the scene (app.js about 4403, 903, 4937); a click in 3D rebuilds because the highlight is baked into materials (about 4927). Done when: lifting a finger or clicking rebuilds nothing unless the plan changed, measured by a check that counts build3D calls. Pulled ahead of the rest of step 5 because users feel it today. **Done 11 Dec (coder agent):** the scene rebuilds only when what it shows has changed; `test/tools/check-3d-rebuilds.mjs`.
+- [x] **1. Test kit plumbing.** `--check=<regex>` in runner.mjs sets SB_CHECK and smoke honours it (run only the groups whose source holds a matching `add(R,'id'`); new checks go in `checks/smoke/<area>.mjs` as `{id,name,run(page)}` on a fresh page; `add()` records milliseconds; SB_NORETRY documented; a build output folder per checkout (build.js:7 and lib.mjs:9 default to one shared folder; ref-render.mjs:9 hard-codes it). Done when: one smoke check runs alone in under two minutes and two checkouts can build and test at once. **Done 11 Dec (coder agent):** `--check=<regex>`, `checks/smoke/<area>.mjs`, timings, retry of failed checks only; see `test/release/KIT.md`.
+- [x] **Split app.js** (11 Dec, owner: "the biggest change today, let's go with it"): 70 files in `src/app/`, joined by `build.js`; dev and web builds byte for byte the same as before. Each checkout other than the main one now builds into its own `out/`. Line numbers quoted elsewhere in this file as `app.js:N` are from before the cut.
+- [ ] **Second cut and data files** (rest of the audit's step 2): head.html the same way; the test hook one entry to a line; library rows to `data/library/<discipline>.csv`; cut the five largest files along their sub-headings.
+- [ ] ~~2. Mechanical split.~~ Done above; original note: **2. Mechanical split.** app.js cut at its banners into about 31 files that build.js joins in order inside the same function, proven by the joined text hashing equal to today's app.js; head.html the same; the test hook one entry per line; library rows to `data/library/<discipline>.csv`, rule tables to `data/rules/<discipline>.json`, AI rules to `data/ai/<discipline>.md`, inlined by build.js, with a build-time validator. Done when: hash equal, gate green, screenshots unchanged. Land it when no other branch is open.
+- [ ] **3. Gate under 15 minutes.** Smoke split across three or four jobs, npm and browser caches with a lockfile, retry failed ids only, gate triggered on pull requests. Done when: a typical pull request has a verdict in under 15 minutes without a manual dispatch.
+- [x] **Scoring of reference builds** (11 Dec): `test/tools/ref-suite.mjs`, `ref-score.mjs`, specs in `test/tools/refs/`. Measured half from the plan, judged half by the shared AI against photos.
+- [ ] **Check the facts in `test/tools/refs/*.json`** (storeys, heights) against cited sources and note the source in each file.
+- [ ] **4. Golden renders and budgets.** test/tools/ref-render.mjs promoted to a test layer: a commands file per facade, roof and reference building; a canvas-only picture plus storeys, bounding box, mesh and draw-call counts; Building-view numbers in perf.mjs. Done when: a reference build gets a score without a person looking.
+- [ ] **5. Building-view cost.** One rebuild per batch of AI commands (a room on a run of floors now rebuilds once per floor); slider ticks rebuild facade groups only and keep textures; identical typical floors built once and cloned; fins, piers and wall pieces merged or instanced; floor outline cached by level and revision. Done when: the budgets from step 4 hold on a 52-storey finned tower.
+- [ ] **Small fixes found by the audit.** build.js:41 minifies only `<style>` without attributes (3.6 KB recoverable against the 128 KB index budget); the facade material cache ignores the theme and never empties; dead code `doorVariants`, `doorVariantSVG`.
+
+- [x] **Verify the discipline rule drafts at source** (11 Dec): `docs/rules/`, 116 confirmed, 39 corrected, 59 not found, 66 new rules confirmed.
+- [x] **Second pass on the not-found rules** (11 Dec): 59 down to 18. Totals in `docs/rules/README.md`: 148 confirmed, 48 corrected, 76 new, 18 not read.
+- [ ] **Owners to settle five cautions** listed in `docs/rules/README.md` (CNS-26, CNS-67, MEC-26, ARC-11, toilet counts).
+- [ ] **The 18 rules still not read** need the owner's copies of the paid standards or a second cost publisher.
+- [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
+
+- [ ] **Book landing page** (owner, 12 Dec): the site opens on a latched, intricate book. Click the latch, pull the cover to the left, and the app is inside as the book folds away. Drawn with HTML-in-Canvas, with a simpler version for browsers without it. A setting turns the book off for next time and is remembered. Prototype first, as a separate page; then the owner decides how it joins the site. Done when: the prototype is approved, the landing is on the main preview, the app loads no slower behind it, and phone, reduced motion and browsers without HTML-in-Canvas are covered.
+
+## Later
+
+- [ ] **Agent team.** Role files for the orchestrator, five discipline agents (architecture, electrical and security, mechanical, C&S, QS), implementers, UI/UX, tester and performance. Blocked on: the module split.
+- [ ] **Discipline specialists in the in-app AI.** Steps A1 to A7, the same list and words as sheet 09 of the StoreyBook Architecture page and the to-do list on the status page. Keep the three in step.
+  - [x] **A1 · Building agent.** Opus for reference builds, drawing import and design from requirements. On main; reference builds by Opus reach the live site at the next release.
+  - [x] **A2 · Discipline rules.** Five rule files read at source: 275 in use, 18 not read. Approved for use, open to change.
+  - [ ] **A3 · Five cautions in the rules.** Waiting on owners.
+  - [ ] **A4 · Router.** Reads a request and picks the discipline; falls back to today's assistant. Done when: it picks correctly on a test set of requests.
+  - [ ] **A5 · Five specialists** (owner, 12 Dec: "do all disciplines"): architecture, electrical and security, mechanical, C&S, QS, built together on the preview only. Done when: each answers from its own rules with every rule cited.
+  - [ ] **A6 · Score each specialist** against the plain assistant on its own set of cases before it is offered on the live site.
+  - [ ] **A7 · Design review panel.** All five review one design and report by discipline. Later.

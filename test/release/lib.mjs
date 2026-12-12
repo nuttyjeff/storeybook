@@ -6,8 +6,12 @@ export const TOOLS=process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_mod
 /* SB_ENGINE=webkit runs the same checks in Safari's engine (GitHub only: this container has Chromium alone) */
 export const ENGINE=process.env.SB_ENGINE||'chromium';
 const require=createRequire(TOOLS);const PW=require('playwright');export const { devices } = PW;export const chromium=PW[ENGINE];
-export const OUT=process.env.SB_OUT||(fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(ROOT,'out'));
-export const appVersion=()=>(fs.readFileSync(path.join(ROOT,'app.js'),'utf8').match(/APP_VERSION='([0-9.]+)'/)||[])[1];
+/* as build.js decides it: the shared outputs folder only for the main checkout, else the checkout's own out/ */
+const MAIN_CHECKOUT=(()=>{try{return fs.statSync(path.join(ROOT,'.git')).isDirectory()}catch(e){return false}})();
+export const OUT=process.env.SB_OUT||(MAIN_CHECKOUT&&fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(ROOT,'out'));
+/* the app's source: src/app/NNN-name.js joined in order (build.js does the same) */
+export const appSource=()=>{const d=path.join(ROOT,'src','app');return fs.readdirSync(d).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>fs.readFileSync(path.join(d,f),'utf8')).join('')};
+export const appVersion=()=>(appSource().match(/APP_VERSION='([0-9.]+)'/)||[])[1];
 /* SB_SUKEYS=1 opens the app with SketchUp keys on (#osp-debug-su); otherwise StoreyBook keys, as before */
 export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
 export const GL=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
@@ -21,7 +25,7 @@ export async function browser(){const b=await PW[ENGINE].launch(ENGINE==='chromi
   const nc=b.newContext.bind(b);b.newContext=async(...a)=>wctx(await nc(...a));const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
 /* a picture of the one page used in the last 3 s. When several pages were busy at once (slices that run devices side by side) no picture is taken
    rather than a wrong one. The runner waits for the pictures at the end of each layer (flushShots). At most 80 per run */
-function shoot(r){if(process.env.SB_SHOTS==='0')return;const now=Date.now(),live=[...PAGES].filter(p=>!p.isClosed()&&now-p.__act<3000);
+function shoot(r,page){if(process.env.SB_SHOTS==='0')return;const now=Date.now(),live=page&&!page.isClosed()?[page]:[...PAGES].filter(p=>!p.isClosed()&&now-p.__act<3000);
   if(live.length!==1){r.shotNote=live.length?'several pages were in use at once, so no picture':'no page was in use';return}if(shotN>=80){r.shotNote='picture limit reached';return}
   const f=String(r.id).replace(/[^a-z0-9@.-]+/gi,'_').slice(0,90)+'-'+(++shotN)+'.png';fs.mkdirSync(SHOT_DIR,{recursive:true});r.shot='shots/'+f;
   SHOTS.push(live[0].screenshot({path:path.join(SHOT_DIR,f),timeout:8000}).catch(()=>{r.shot=null;r.shotNote='the picture could not be taken'}))}
@@ -56,5 +60,6 @@ export async function turn90(pg,ccw){if(!SUKEYS())return pg.keyboard.press(ccw?'
   if(p){await pg.mouse.click(p[0],p[1],{button:'right'});const s=`#ctxmenu [data-cm="${ccw?'rotccw':'rotcw'}"]`;await pg.waitForSelector(s,{state:'visible',timeout:3000});await pg.click(s);await pg.mouse.move(5,5);return}
   await pg.evaluate(()=>{if(!window.__osp.P().insp)document.querySelector('#t-insp').click();if(document.querySelector('#p-sel').hidden)document.querySelector('#tab-sel').click()});
   const s=`#p-sel [data-act="${ccw?'ccw':'cw'}"]`;await pg.waitForSelector(s,{state:'visible',timeout:3000});await pg.click(s);await pg.mouse.move(5,5)}
-/* result row */
-export const row=(id,name,pass,detail='')=>{const r={id,name,pass:!!pass,detail:typeof detail==='string'?detail:JSON.stringify(detail)};if(!r.pass)shoot(r);return r};
+/* result row. opt.ms: how long the check took (the runner estimates it from the gaps between rows when a layer does not say);
+   opt.page: the page the check used, pictured on a failure even when other pages are busy at the same time */
+export const row=(id,name,pass,detail='',opt={})=>{const r={id,name,pass:!!pass,detail:typeof detail==='string'?detail:JSON.stringify(detail)};if(opt.ms!=null)r.ms=Math.round(opt.ms);r.at=Date.now();if(!r.pass)shoot(r,opt.page);return r};

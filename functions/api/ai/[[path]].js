@@ -4,7 +4,7 @@
    In the Pages project's settings:  secrets ANTHROPIC_API_KEY (the owner's key) and APP_PASS (the passcode people type),
    and a KV namespace bound as LIMITS for the per-IP daily counts.
 
-   POST /api/ai/check        the passcode is right: lists the models and what is left today. Not counted.
+   POST /api/ai/check        the passcode is right: lists the models, the discipline specialists that are on (preview sites only) and what is left today. Not counted.
    POST /api/ai/v1/messages  a quick request (chat, edits, the self-check rounds): relayed to Anthropic, streamed back.
                       Counted against QUICK_PER_DAY.
    POST /api/ai/import  a drawing to build from (the picture itself as the body; w, h, floors and notes in the address).
@@ -26,8 +26,22 @@ const ALLOW_PREVIEWS = /^https:\/\/[a-z0-9-]+\.storeybook\.pages\.dev$/;
 
 const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'];
 const FALLBACK_MODEL = 'claude-haiku-5-5';
+/* offered on preview sites only, never on the live site: for scoring a dearer model against Sonnet before the owner decides (11 Dec 2026) */
+const PREVIEW_MODELS = ['claude-opus-5-5'];
+const modelsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? MODELS : MODELS.concat(PREVIEW_MODELS));
+/* the in-app discipline specialists that are on, by the app's router labels (arch, elec, mech, cns, qs): preview sites only, none on the live site,
+   until the owner has scored them on a preview (plan steps A4 and A5; all five on previews, owner 12 Dec 2026). The app adds a specialist's rules only when it is listed here */
+const PREVIEW_SPECIALISTS = ['arch', 'elec', 'mech', 'cns', 'qs'];
+const specialistsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? [] : PREVIEW_SPECIALISTS.slice());
+/* a building modelled on a real one is built by this model on every site (owner's decision, 11 Dec 2026: Opus scored about 7 points above Sonnet against photos, at about US$0.34 a build against US$0.12). The app asks for it by itself for such builds; it is not in the list the user picks from on the live site. */
+const REF_MODEL = 'claude-opus-5-5';
+const REF_MARK = /REFERENCE BUILD\. The user wants a building modelled on a real building/;
 const MAX_TOKENS = 16000;
 const QUICK_PER_DAY = 50;
+/* preview sites only: a higher allowance, so the reference buildings and the discipline specialists can be scored in a day or two (owner's decision, 12 Dec 2026).
+   The live site keeps QUICK_PER_DAY */
+const PREVIEW_QUICK_PER_DAY = 300;
+const quickPerDay = request => (ALLOWED_ORIGINS.includes(request.headers.get('Origin') || '') ? QUICK_PER_DAY : PREVIEW_QUICK_PER_DAY);
 const IMPORTS_PER_DAY = 5;
 const MAX_BODY = 24 * 1024 * 1024;
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -78,9 +92,10 @@ async function counter(env, request, op, kind) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const key = new Date().toISOString().slice(0, 10) + ':' + ip;
   const c = Object.assign({ quick: 0, import: 0 }, (await env.LIMITS.get(key, 'json')) || {});
-  const left = () => ({ quick: Math.max(0, QUICK_PER_DAY - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) });
+  const quickMax = quickPerDay(request);
+  const left = () => ({ quick: Math.max(0, quickMax - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) });
   if (op === 'peek') return left();
-  const max = kind === 'import' ? IMPORTS_PER_DAY : QUICK_PER_DAY;
+  const max = kind === 'import' ? IMPORTS_PER_DAY : quickMax;
   if (op === 'take' && c[kind] >= max) return { ok: false, left: 0 };
   c[kind] = op === 'take' ? c[kind] + 1 : Math.max(0, c[kind] - 1);
   /* a write KV refuses (the free plan's daily write cap) lets the request through uncounted rather than stopping the AI for everyone */
@@ -90,14 +105,17 @@ async function counter(env, request, op, kind) {
   return { ok: true, left: max - c[kind] };
 }
 
-const limitText = kind =>
+const limitText = (kind, quickMax = QUICK_PER_DAY) =>
   kind === 'import'
     ? `You have used today's ${IMPORTS_PER_DAY} agent jobs (drawing imports and designs from requirements). They reset at 8am Singapore time (midnight UTC).`
-    : `You have used today's ${QUICK_PER_DAY} AI requests. They reset at 8am Singapore time (midnight UTC).`;
+    : `You have used today's ${quickMax} AI requests. They reset at 8am Singapore time (midnight UTC).`;
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
-function cleanBody(b) {
-  const model = MODELS.includes(b.model) ? b.model : FALLBACK_MODEL;
+function cleanBody(b, origin) {
+  /* the reference model is for reference builds only (owner's decision, 11 Dec 2026): the request must carry the app's reference-build instructions. A request
+     that names it without them gets Sonnet. This raises the bar for a hand-made request; it is not proof, because the app writes its own instructions */
+  const sysText = typeof b.system === 'string' ? b.system : Array.isArray(b.system) ? b.system.map(x => (x && typeof x.text === 'string' ? x.text : '')).join('\n') : '';
+  const model = modelsFor(origin).includes(b.model) ? b.model : b.model === REF_MODEL ? (REF_MARK.test(sysText) ? REF_MODEL : 'claude-sonnet-5-5') : FALLBACK_MODEL;
   const out = {
     model,
     max_tokens: Math.min(MAX_TOKENS, Math.max(1, Number(b.max_tokens) || MAX_TOKENS)),
@@ -105,21 +123,55 @@ function cleanBody(b) {
     stream: b.stream === true,
     thinking: THINKING_OFF[model],
   };
-  if (typeof b.system === 'string' || Array.isArray(b.system)) out.system = b.system;
-  /* the app's own tools pass through. Of Anthropic's server tools only web search is allowed, as this function sets it: a few searches for a reference build (owner's decision, 11 Dec 2026) */
+  /* the instructions are the same on every request of a build and of a chat, so they are marked for Anthropic's prompt cache: the second and later requests
+     within five minutes read them at a fraction of the input price (11 Dec 2026: 30 measured requests had no cache reads at all) */
+  /* The app (from 11 Dec 2026) sends the instructions as two text blocks, each marked: first the part that is the same on every request (the core instructions and the
+     item catalogue), then the part that depends on the kind of request. The cache is a prefix match over tools, then system, then messages, so the first block is read
+     from the cache by every request with the same model and tools, across builds and people. An older copy of the app sends one text: it is marked as one block, as before.
+     Only plain text blocks pass, and a mark is always the five-minute kind (a one-hour mark costs twice as much to write) */
+  if (typeof b.system === 'string' && b.system) out.system = [{ type: 'text', text: b.system, cache_control: { type: 'ephemeral' } }];
+  else if (Array.isArray(b.system) && b.system.length) {
+    const blocks = b.system
+      .filter(x => x && typeof x === 'object' && x.type === 'text' && typeof x.text === 'string' && x.text)
+      .map(x => (x.cache_control ? { type: 'text', text: x.text, cache_control: { type: 'ephemeral' } } : { type: 'text', text: x.text }));
+    const last = blocks[blocks.length - 1];
+    if (last && !blocks.some(x => x.cache_control)) last.cache_control = { type: 'ephemeral' };
+    if (blocks.length) out.system = blocks;
+  }
+  /* the app's own tools pass through, in the order sent. Of Anthropic's server tools only web search is allowed, as this function sets it: a few searches for a reference
+     build (owner's decision, 11 Dec 2026). It always goes last, so the tools that every request shares come first in the cached prefix */
   if (Array.isArray(b.tools)) {
     const tools = [];
+    let web = null;
     b.tools.slice(0, 8).forEach(t => {
       if (!t || typeof t !== 'object') return;
-      if (typeof t.type === 'string' && /^web_search/.test(t.type)) { if (!tools.some(x => x.name === 'web_search')) /* called directly: without Anthropic's dynamic filtering, which runs the search through code execution and rules out some request settings */ tools.push({ type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES, allowed_callers: ['direct'] }); }
+      if (typeof t.type === 'string' && /^web_search/.test(t.type)) /* called directly: without Anthropic's dynamic filtering, which runs the search through code execution and rules out some request settings */ web = { type: 'web_search_20260318', name: 'web_search', max_uses: WEB_SEARCHES, allowed_callers: ['direct'] };
       else if (!t.type && typeof t.name === 'string' && t.input_schema) tools.push(t);
     });
+    if (web) tools.push(web);
     if (tools.length) out.tools = tools;
   }
+  /* Anthropic allows four cache marks in one request: any beyond the first four (tools, then system, then messages) are taken off rather than refused */
+  capMarks(out, 4);
   if (b.tool_choice && typeof b.tool_choice === 'object' && ['auto', 'none'].includes(b.tool_choice.type)) out.tool_choice = b.tool_choice;
   /* Anthropic rejects disable_parallel_tool_use together with its web search (it runs through programmatic tool calling): with web search on, the choice is plain auto, whatever the app sent */
   if (out.tool_choice && (out.tools || []).some(t => t.name === 'web_search' && t.type)) out.tool_choice = { type: out.tool_choice.type };
   return out;
+}
+
+/* keeps the first n cache_control marks in prompt order (tools, system, then the content blocks of each message) and drops the rest. Objects that carry a mark are copied, not changed */
+function capMarks(out, n) {
+  let seen = 0;
+  const keep = x => {
+    if (!x || typeof x !== 'object' || !x.cache_control) return x;
+    if (++seen <= n) return x;
+    const { cache_control, ...rest } = x;
+    return rest;
+  };
+  if (out.tools) out.tools = out.tools.map(keep);
+  if (out.system) out.system = out.system.map(keep);
+  if (Array.isArray(out.messages))
+    out.messages = out.messages.map(m => (m && Array.isArray(m.content) ? { ...m, content: m.content.map(keep) } : m));
 }
 
 async function readJson(request, origin) {
@@ -178,7 +230,7 @@ async function serve({ request, env }) {
 
   if (path === '/check') {
     const left = await counter(env, request, 'peek');
-    return ok(origin, { ok: true, models: MODELS, left });
+    return ok(origin, { ok: true, models: modelsFor(origin), ref_model: REF_MODEL, specialists: specialistsFor(origin), left });
   }
 
   if (path === '/v1/messages') {
@@ -187,8 +239,8 @@ async function serve({ request, env }) {
     if (!body || !Array.isArray(body.messages) || !body.messages.length)
       return fail(origin, 400, 'invalid_request_error', 'The request has no messages.');
     const c = await counter(env, request, 'take', 'quick');
-    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick'), { 'x-limit-remaining': '0' });
-    const r = await anthropic(env, cleanBody(body));
+    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick', quickPerDay(request)), { 'x-limit-remaining': '0' });
+    const r = await anthropic(env, cleanBody(body, origin));
     /* a request Anthropic did not answer is not counted */
     if (!r.ok) await counter(env, request, 'give', 'quick');
     if (r.status === 401 || r.status === 403)

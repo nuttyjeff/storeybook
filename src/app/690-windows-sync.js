@@ -1,0 +1,97 @@
+/* ================= several windows on one plan =================
+   Every window of StoreyBook in this browser shows the same tabs and the same plans. A change made in one window is written to this
+   browser's storage by autosave; the others hear of it (the storage event) and merge it in, object by object, so changes made in two
+   windows at once are both kept. A change from another window is a normal step: Undo in any window takes back the latest change,
+   whichever window made it (Jeff, 25 Nov 2026). The floor, the selection, the view and the open panels stay each window's own.
+   A change waits while this window is in the middle of something (a finger or button down, an operation in hand, typing, the roof,
+   an AI preview) and goes in as soon as it is free. Settings, the library, room templates and the clipboard follow too. */
+const SYNC={q:new Map(),down:new Set(),t:null,said:0};
+/* three-way merge of plain JSON: what this window had last agreed with the others (b), what it has now (m), what another window wrote (t).
+   Lists of things with ids merge per id; everything else takes whichever side changed it, and the other window's version when both did */
+const syncIdList=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&(typeof x.id==='string'||typeof x.id==='number'))&&new Set(a.map(x=>x.id)).size===a.length;
+function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSON.stringify(t);if(sm===sb||sm===st)return t;if(st===sb)return m;
+  if(syncIdList(m)&&syncIdList(t)&&(b===undefined||syncIdList(b))){const B=new Map((b||[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x])),out=[];
+    t.forEach(x=>{if(M.has(x.id))out.push(syncMerge(B.get(x.id),M.get(x.id),x));else if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added there, or changed there after this window deleted it */});
+    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});return out}
+  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)out[k]=v});return out}
+  return t}
+/* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
+function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
+function syncBusy(t){if(t!==curTab)return false;if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
+  const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
+function syncApply(t,text){
+  let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
+  const key='osk-tab-'+t.id,sy=raw._sync||null,h=SYNC_HIST[key];delete raw._sync;
+  /* already seen (this window's own save, or one merged in before) */if(sy&&sy.rev&&(sy.rev===SYNC_REV[key]||h&&h.has(sy.rev)))return;
+  let theirs;try{theirs=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}
+  const cur=t===curTab,plan=cur?S:t.S;try{syncFloorOut(plan)}catch(e){}
+  const mine=syncNorm(plan),bt=sy&&sy.par&&h&&h.get(sy.par)||SYNC_BASE[key];let base;try{base=bt?syncNorm(JSON.parse(bt)):mine}catch(e){base=mine}
+  /* another window put a different plan in this tab (it opened a file): show that plan, not a mix of the two. This window's plan is still in My plans */
+  const swapped=!!(theirs.pid&&plan.pid&&theirs.pid!==plan.pid);
+  const merged=swapped?syncNorm(theirs):syncMerge(base,mine,syncNorm(theirs));SYNC_BASE[key]=text;if(sy&&sy.rev){SYNC_REV[key]=sy.rev;syncSeen(key,sy.rev,text)}
+  /* the floor on screen is this window's own */if(merged.bld&&mine.bld&&Array.isArray(merged.bld.levels)&&merged.bld.levels.some(l=>l.id===mine.bld.active))merged.bld.active=mine.bld.active;
+  if(JSON.stringify(merged)===JSON.stringify(mine))return;
+  /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */
+  if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
+  const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
+  if(cur){pushPast(snapState());future=[];into(S);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
+  else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}t.past=t.past||[];t.past.push(snap);t.future=[];into(t.S);t.dirty=true;
+    if(JSON.stringify(syncNorm(t.S))!==JSON.stringify(syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
+  if(Date.now()-SYNC.said>15000){SYNC.said=Date.now();toast(cur?'Updated with changes from another window':`"${(t.S||S).name}" was changed in another window`)}}
+function syncTabs(){
+  let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}if(!idx||!Array.isArray(idx.ids))return;const ids=idx.ids;
+  if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
+  /* tabs opened in another window */
+  ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
+    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});
+  /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
+  const gone=tabs.filter(t=>!ids.includes(t.id)&&store.get('osk-tab-'+t.id)==null);let curGone=false;
+  gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
+  tabs.sort((a,b)=>{const i=ids.indexOf(a.id),j=ids.indexOf(b.id);return(i<0?1e9:i)-(j<0?1e9:j)});
+  /* the plan on screen closes only once another tab can take its place: the tab the other window opened instead may not be stored yet, and opening a blank one here would close that one there */
+  if(curGone&&tabs.length>1){const t=curTab,i=tabs.indexOf(t);leaveRoof();clearTimeout(asT);tabs.splice(i,1);delete SYNC_BASE['osk-tab-'+t.id];applyTab(tabs[Math.min(i,tabs.length-1)]);
+    toast(`"${t.S.name||'That plan'}" was closed in another window`)}
+  renderTabs()}
+function syncFlush(){clearTimeout(SYNC.t);SYNC.t=null;for(const[id,list]of[...SYNC.q]){const t=tabs.find(x=>x.id===id);if(!t){SYNC.q.delete(id);continue}if(syncBusy(t))continue;SYNC.q.delete(id);
+    /* every copy another window wrote, in order, then what storage holds now */const now=store.get('osk-tab-'+id);if(now&&!list.includes(now))list.push(now);for(const text of list){try{syncApply(t,text)}catch(e){console.error('sync',e)}}}
+  if(SYNC.q.size)SYNC.t=setTimeout(syncFlush,400)}
+addEventListener('storage',e=>{if(store.off)return;const k=e.key;
+  /* everything cleared in another window: this one must not write it all back */
+  if(k===null||(k==='osk-tabs'&&e.newValue==null)){store.off=true;clearTimeout(asT);toast('StoreyBook was cleared in another window. Reloading…');setTimeout(()=>location.reload(),800);return}
+  try{
+    if(k==='osk-tabs'){syncTabs();return}
+    if(k.startsWith('osk-tab-')){if(e.newValue==null)return;const id=k.slice(8);if(!tabs.some(t=>t.id===id)){syncTabs();return}{const l=SYNC.q.get(id)||[];l.push(e.newValue);SYNC.q.set(id,l)}syncFlush();return}
+    if(k==='osk-prefs'&&e.newValue){Object.assign(P,JSON.parse(e.newValue));render();return}
+    if(k==='osk-lib'&&e.newValue){LIB=libFromCSV(e.newValue);try{renderLib()}catch(x){}return}
+    if(k==='osk-rtpl'){const u=JSON.parse(e.newValue||'[]');if(Array.isArray(u))UTPL=u.filter(t=>t&&t.code&&Array.isArray(t.pts)&&Array.isArray(t.items));return}
+    if(k==='osk-clip'){clip=null/* what was copied last, in any window, is what pastes */;return}
+  }catch(err){console.error('sync',err)}});
+addEventListener('pointerdown',e=>SYNC.down.add(e.pointerId),true);
+{const up=e=>{SYNC.down.delete(e.pointerId);if(SYNC.q.size&&!SYNC.down.size)setTimeout(syncFlush,0)};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>SYNC.down.clear())}
+document.addEventListener('focusout',()=>{if(SYNC.q.size)setTimeout(syncFlush,50)});
+document.title=`StoreyBook ${APP_VERSION}${APP_FORK?' ('+APP_FORK+')':''}${APP_TEST?' · '+APP_TEST:''}`;
+/* on the website, a newer build shows a reload banner; the single file skips this */
+if(/^https?:$/.test(location.protocol)){const chk=()=>fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.v&&j.v!==APP_VERSION){const b=$('#upd');if(b){b.hidden=false;b.querySelector('b').textContent=j.v}}}).catch(()=>{});
+  setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});$('#upd-go')&&$('#upd-go').addEventListener('click',()=>location.reload());$('#upd-x')&&$('#upd-x').addEventListener('click',()=>{$('#upd').hidden=true})}
+{const all=libNotes.concat(bootNotes);if(OSP_MOVED.tabs||OSP_MOVED.keys)all.unshift(`Your ${OSP_MOVED.tabs===1?'open plan':OSP_MOVED.tabs+' open plans'} and settings from StoreyBook 4.6 were brought across. 4.6 keeps its own copy.`.replace('Your 0 open plans and','Your'));if(OSP_MOVED.later)all.push(`Changes made in StoreyBook 4.6 to ${OSP_MOVED.later===1?'a plan':OSP_MOVED.later+' plans'} since the update were brought across.`);if(OSP_MOVED.both)all.push(`${OSP_MOVED.both===1?'A plan was':OSP_MOVED.both+' plans were'} changed both here and in StoreyBook 4.6. The 4.6 version is open as a tab of its own, marked (from 4.6).`);if(OSP_MOVED.missed)all.push(`${OSP_MOVED.missed} item${OSP_MOVED.missed===1?'':'s'} from 4.6 did not fit in this browser's storage and stayed with 4.6. My plans still lists every plan.`);if(all.length)setTimeout(()=>notice('Updated to version '+APP_VERSION,all,''),400)}
+/* on-screen keyboard: when it opens (the visual viewport shrinks) the field being typed in is scrolled into the part still visible */
+if(window.visualViewport){const vv=window.visualViewport;const keep=()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea,select'))return;const r=a.getBoundingClientRect(),bot=vv.offsetTop+vv.height;if(r.bottom>bot-8||r.top<vv.offsetTop)try{a.scrollIntoView({block:'center',inline:'nearest'})}catch(e){}};vv.addEventListener('resize',()=>{setTimeout(keep,50);setTimeout(keep,200)});window.addEventListener('resize',()=>setTimeout(keep,120));document.addEventListener('focusin',()=>setTimeout(keep,300))}
+/* accessibility: every control gets a name (from its label row, title or placeholder) as panels are drawn,
+   and closing a dialog, sheet or popover hands the focus back to the control that opened it */
+{const named=new WeakSet();const nameOf=el=>{if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby'))return null;/* cheap test first: asking a control for its labels searches the whole page, which froze the app on a 20,000-row library */if(el.tagName==='BUTTON'&&el.textContent.trim())return null;if(el.labels&&el.labels.length&&el.labels[0].textContent.trim())return null;
+    const t=el.getAttribute('title')||el.getAttribute('placeholder');if(t)return t;
+    const row=el.closest('.set,.fld label,label,.row,.ck');const txt=row?[...row.childNodes].filter(n=>n!==el&&!(n.nodeType===1&&n.matches('input,select,textarea,button'))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim():'';
+    return txt||(el.type==='color'?'Colour':el.dataset&&el.dataset.f?el.dataset.f:null)};
+  const pass=root=>{(root.querySelectorAll?root:document).querySelectorAll('input:not([type=hidden]),select,textarea,button').forEach(el=>{if(named.has(el))return;named.add(el);const n=nameOf(el);if(n)el.setAttribute('aria-label',n.slice(0,80))})};
+  let qd=false;new MutationObserver(ms=>{if(qd||ms.every(m=>m.target.closest&&m.target.closest('svg,#v3c')))return;qd=true;requestAnimationFrame(()=>{qd=false;pass(document)})}).observe(document.body,{childList:true,subtree:true});pass(document);
+  let opener=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,[role=button]');if(b)opener=b},true);document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const b=document.activeElement;if(b&&b.matches&&b.matches('button'))opener=b}},true);
+  /* phones: while a text field has focus the on-screen keyboard is up; the bottom bar steps aside so it cannot cover the field */
+  const kbdEl=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]');
+  document.addEventListener('focusin',e=>{if(TOUCH&&PHONE()&&kbdEl(e.target))document.documentElement.classList.add('kbd')});document.addEventListener('focusout',e=>{if(kbdEl(e.target))setTimeout(()=>{if(!kbdEl(document.activeElement))document.documentElement.classList.remove('kbd')},0)});
+  /* switch toggles in Settings take their name from the row text */
+  $$('.set .sw input').forEach(i=>{if(!i.getAttribute('aria-label')){const t=i.closest('.set').querySelector(':scope>span');if(t)i.setAttribute('aria-label',t.textContent.trim())}});
+  const dlg='.keys-modal,.pop,#msheet,#snap-modal,#plans-modal,#ctxmenu,#ai-panel';const back=new Map();
+  new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!el.matches||!el.matches(dlg))return;if(!el.hidden){if(opener&&!el.contains(opener)){/* opened from inside a menu or sheet: focus goes back to what opened that menu */const d=opener.closest(dlg);back.set(el,d&&d!==el&&back.get(d)||opener)}}else{const o=back.get(el);if(o&&o.isConnected&&o.offsetParent&&(document.activeElement===document.body||el.contains(document.activeElement)))try{o.focus({preventScroll:true})}catch(x){}lost=performance.now()}})).observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true});
+  /* a menu or dialog closed by a tap on the plan: the tap itself then takes focus off the button that opened it and would leave it nowhere (on the page body), so it goes to the work area that was tapped. Keys keep working as before */
+  let lost=0;const mainEl2=$('#main');if(mainEl2){mainEl2.tabIndex=-1;mainEl2.style.outline='none';const keep=()=>setTimeout(()=>{if(lost&&performance.now()-lost<1200&&(document.activeElement===document.body||!document.activeElement)){try{mainEl2.focus({preventScroll:true})}catch(x){}}},0);document.addEventListener('pointerup',keep,true);document.addEventListener('click',keep,true)}}

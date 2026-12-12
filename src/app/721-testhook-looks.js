@@ -1,0 +1,2 @@
+/* ================= test hook for the floors-run checks and the facade look checks (dev build only) ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{floorRooms:()=>{syncFloorOut(S);ensureBld(S);const nm=levelNames(S.bld);return S.bld.levels.map(l=>({name:nm[l.id],kind:l.kind,rooms:(floorObjsOf(S,l.id)||[]).filter(o=>o.t==='room').map(o=>{const b=bboxPts(o.pts);return{name:o.name,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1}})}))}});/*@end-dev-only*/

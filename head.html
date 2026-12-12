@@ -611,6 +611,8 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
 /* a phone on its side has no room for the two newer header buttons: the AI assistant is in More, and search is a keyboard feature */
 @media (pointer:coarse) and (max-height:500px){#b-ai,#b-find{display:none}}
 @media (max-width:480px){#b-lock,#b-set,#b-ai,#b-find{display:none}header.top{gap:5px 3px}.seg{padding:2px}.seg .btn{padding:0 4px;font-size:12px;min-height:28px}#b-floor{padding:0 6px;font-size:12.5px;gap:3px}.top .btn.icon{min-width:32px;width:32px;padding:0}.top .btn.icon .ic{width:17px;height:17px}}
+/* a phone: the floor chip puts "typical" or "unique" under the floor name, so the controls stay on one row in every view (12 Dec 2026) */
+@media (max-width:480px){#b-floor:has(.fl-tag:not(:empty)){display:inline-grid;grid-template-columns:auto auto;align-content:center;justify-items:center;gap:0 2px;line-height:1.1}#b-floor:has(.fl-tag:not(:empty)) b{grid-area:1/1}#b-floor .fl-tag:not(:empty){grid-area:2/1/3/3;font-size:9.5px}}
 @media (max-width:360px){.seg .btn{padding:0 2px;font-size:11px;min-width:0}.seg{padding:1px}#b-floor{padding:0 5px;font-size:12px}
   /* 320-px phones: two header rows, not three — Delete moves up beside Save, the segment tightens (40-px finger targets make every button 40 wide) */
   header.top{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));gap:4px 2px}
@@ -976,6 +978,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
       <label class="full ai-net">Model<select id="ai-model"></select></label>
       <label class="ai-oll">Context (tokens)<input type="number" id="ai-ctx" min="4096" step="4096"></label><label class="ai-oll" style="display:flex;align-items:flex-end;gap:6px;color:var(--ink)"><input type="checkbox" id="ai-think" style="width:auto"> Let the model think first (slower)</label></div>
       <div class="ai-net" style="display:flex;gap:6px;align-items:center;margin:6px 0;color:var(--ink)"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="ai-loop" style="width:auto" checked> Check its own work and fix problems</label><select id="ai-rounds" aria-label="How many check rounds" style="width:auto"><option value="1">1 round</option><option value="2">2 rounds</option><option value="3">3 rounds</option></select></div>
+      <div class="ai-team" style="margin:6px 0"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="ai-photos" style="width:auto" checked> Look up photos of a named building (Wikipedia, Wikimedia Commons)</label></div>
       <div class="row ai-net"><button class="btn sm" type="button" data-ai="test">Connect</button></div>
       <p class="muted ai-pm" hidden>No connection or key. Type your request and press Copy prompt, paste it into any AI chat (Claude, ChatGPT, an on-prem model), then paste its answer back here. The prompt carries this plan, so only paste it into an AI you are allowed to share the plan with.</p>
       <p class="muted ai-oll">Runs on your own machine. If it cannot connect, allow this page in Ollama: set the environment variable <code>OLLAMA_ORIGINS=*</code>, then restart Ollama.</p>

@@ -1,0 +1,23 @@
+/* ================= categories ================= */
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Custom:'custom'};
+/* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
+const isCeil=o=>!!o&&o.t==='item'&&o.cat==='Ceiling';
+/* cores: stairs, lifts and shafts belong to the building and show on every floor they run through */
+const isCore=o=>!!o&&o.t==='item'&&o.cat==='Core';
+/* objects kept once for the whole building: cores and the columns a column grid places */
+/* site: roads, fences and outdoor items live once for the building, on the ground floor */
+const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
+const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol);
+/* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
+const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw');
+const isCCTV=o=>isCeil(o)&&/^cctv/.test(o.shape||'');
+const ROUND_SHAPES=['round','colr','cctv','fan','det','spr','dl','pend','spk','wap','pir'];
+/* what can be clicked: the ceiling plan picks ceiling items, the floor plan everything else */
+const pickable=o=>isCeil(o)?!!P.rcp:!(P.rcp&&o.t==='item');
+const isCol=o=>!!o&&o.t==='item'&&(o.shape==='col'||o.shape==='colr');
+function makeColumn(round,w,d,x,y,det){const o={id:uid(),t:'item',code:round?'CR'+Math.round(w):'C'+Math.round(w)+(Math.abs(w-d)>5?'x'+Math.round(d):''),name:round?`Round column ${Math.round(w)}`:`Column ${Math.round(w)} x ${Math.round(d)}`,cat:'Column',shape:round?'colr':'col',w:Math.round(w),d:Math.round(round?w:d),h:0,a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(x),y:Math.round(y),r:0,gid:null,label:''};if(det)o.det=true;return o}
+/* doors and windows sit in walls, belong to the floor layout and live on the Doors and windows layer */
+const isOpening=o=>!!o&&o.t==='item'&&(o.cat==='Door'||o.cat==='Window'||/^door/.test(o.shape||'')||o.shape==='window');
+const isWin=o=>!!o&&o.t==='item'&&o.shape==='window';
+const catCls=c=>'cat-'+(CATS[c]||'custom');
+

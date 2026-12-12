@@ -1,0 +1,61 @@
+# Discipline rules
+
+For the discipline specialists in StoreyBook's AI assistant: architecture, electrical and security, mechanical, civil and structural, quantity surveying.
+
+**Status:** approved for use by the owner on 11 Dec 2026, open to change. Rules marked "Not read" are never used.
+
+| File | Rules in use | Not read |
+|---|---|---|
+| architecture.md | 65 | 1 |
+| electrical-security.md | 50 | 1 |
+| mechanical.md | 47 | 3 |
+| civil-structural.md | 70 | 0 |
+| quantity-surveying.md | 43 | 13 |
+| **Total** | **275** | **18** |
+
+## Who owns these files
+
+Each file belongs to its discipline owner. The owner's edit outranks what was read at source. Every file opens with a short "How to edit this file" note.
+
+## How a rule is laid out
+
+One block per rule:
+
+```
+#### ARC-07 · Short title
+
+- **Rule:** the rule in plain words, with its number and unit.
+- **Applies to:** building use, size, height or condition.
+- **Source:** document, edition, clause · link
+- **Quote:** "the exact words or figure read in the source"
+- **Checked:** Read at source, confirmed. / corrected: the first draft said … / added.
+- **Status:** In use / Not read
+- **App check:** what the app could measure on a plan, or "Advice only".
+- **Caution:** (only where there is one) an edition change, a conflict, something unclear.
+- **Owner note:** (for the owner to write in)
+```
+
+Keep the labels exactly as written: the app reads them. After editing, run `node test/tools/rules-check.mjs`. It checks the layout and the counts, and changes nothing.
+
+## How they were made, and how far to trust them
+
+1. A first draft from web search results. None of it was read at source.
+2. Two passes that opened the official documents and marked each rule confirmed, corrected or not found.
+3. A rewrite into this layout, with a count check that no rule was lost.
+
+About one in four first-draft rules was wrong when checked. "Read at source" means an AI agent read the document and quoted it. That is strong evidence, not a professional sign-off; the owner's review is the sign-off. Codes change: each rule names its edition and is rechecked when its code is reissued.
+
+## Why 18 are not read
+
+- **Paid Singapore Standards** (SS 531 lighting, SS 553 ventilation, SS 608, SS 636, CP 97, SS CP 80). Only the owner's copies settle these.
+- **Cost publishers out of reach or behind a login** (SJ Group, Turner and Townsend, JLL, Lee and Co, SISV's and BCA's quarterly tender price indices), EMA's licensing pages and ECDA.
+
+For cost, RLB is the only publisher whose current Singapore-dollar rates were read in full. Arcadis now publishes Singapore rates in US dollars only.
+
+## Cautions the owners should settle first
+
+- **CNS-26** fire engine access road load: stated only for buildings up to 10 m; the quoted table has higher loads for taller bands.
+- **CNS-67**: a more-than or less-than sign was lost when the text was taken from the PDF.
+- **MEC-26** refuse output: 30 for retail and 200 for restaurants, with no unit recorded.
+- **ARC-11**: called corridor widths in the notes, but the source table is titled "Minimum width of exits".
+- **Toilets (architecture):** NEA's text asks for at least one male and one female WC in every listed place; its tables allow one unisex WC for the smallest malls and food places.

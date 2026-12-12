@@ -1,0 +1,29 @@
+/* ================= keyboard shortcuts page =================
+   One list drives the keyboard map, so the page always matches what the keys actually do. */
+const KEYGROUPS={tool:['Tools','#2f9e8f'],edit:['Edit','#d08a2b'],view:['View','#3f7fd1'],walk:['Walkthrough','#7a5bd0']};
+let KBNAV=false;addEventListener('pointerdown',()=>{KBNAV=false},true);
+const KEYMAP={
+  plan:{v:['Select','tool'],h:['Pan','tool'],d:['Room','tool'],w:['Walls','tool'],s:['Search commands','view'],g:['Shape','tool'],m:['Measure','tool'],t:['Text','tool'],p:['Paint','tool'],
+    r:['Rotate','edit'],x:['Door hinge','edit'],del:['Delete','edit'],esc:['Cancel','edit'],'[':['Select previous','edit'],']':['Select next','edit'],
+    q:['Add furniture','view'],u:['Curve','tool'],c:['Ceiling plan','view'],l:['Library','view'],i:['Details','view'],f:['Fit plan','view'],tab:['2D / 3D','view'],'1':['Building','view'],'2':['2D view','view'],'3':['3D view','view'],space:['Hold to pan','view'],'/':['Shortcuts (?)','view']},
+  walk:{w:['Forward','walk'],a:['Left','walk'],s:['Back','walk'],d:['Right','walk'],shift:['Run','walk'],space:['Jump','walk'],e:['Open / close door','walk'],v:['1st / 3rd person','walk'],'=':['Zoom in','walk'],'-':['Zoom out','walk'],c:['Walls solid / ghost','walk'],'1':['Building','walk'],'2':['2D plan','walk'],'3':['Exit to 3D','walk'],esc:['Exit walk','walk']}};
+const KEYCOMBOS={plan:[['1 / 2 / 3','Building view / 2D / 3D'],['PageUp / PageDown','Floor above / below'],['Shift R','Rotate anticlockwise'],['Shift X','Door swings the other way'],['F6, then Tab','Move between the buttons with the keyboard (Shift Tab goes back)'],['Ctrl Z / Ctrl Y','Undo / redo'],['Ctrl C · X · V','Copy, cut, paste at the cursor'],['Ctrl D','Duplicate'],['Ctrl A','Select all furniture'],['Ctrl G / Ctrl Shift G','Group / ungroup'],['Ctrl S / Ctrl O','Save / open plan file'],['Arrows','Nudge by snap size (Shift: 10 mm)'],['Shift drag','Move along one axis only (touch: hold a second finger)'],['Shift or Ctrl click','Add to or remove from the selection'],['Alt','Place or draw without snapping'],['Alt click','Pick one item inside a group'],['Drag while placing','Fill a row or grid with copies'],['Alt click a point','Remove the point'],['Alt drag a room corner','Move one corner; without Alt the room stays rectangular'],['Enter / Esc','End the wall you are drawing'],['Type numbers','Set the next wall length while drawing walls']],
+  walk:[['PageUp / PageDown','Ride a lift to another floor'],['Mouse wheel','Zoom the third-person camera; all the way in is first person'],['Mouse','Look around (click the view first)'],['Arrows','Move and turn'],['Click the map','Jump to that spot']]};
+const KEYMOUSE=[['Wheel','Zoom at the cursor'],['Middle drag','Pan (2D and 3D)'],['Right drag','Pan in 3D'],['Left drag','Box select in 2D · orbit in 3D'],['Double-click a room or furniture','Rename it'],['Right-click','Stop placing or drawing; otherwise opens a menu (2D and 3D)']];
+let keysMode='plan';
+function openKeys(mode){if(mode)keysMode=mode;renderKeys();$('#keys-modal').hidden=false}
+/* the plan keys as they are with SketchUp keys on: SketchUp's own keys take over the letters they use, StoreyBook's other keys keep working */
+const SU_KEYMAP=()=>Object.assign({},KEYMAP.plan,{space:['Select · hold to pan','tool'],l:['Walls (Line)','tool'],r:['Room (Rectangle)','tool'],m:['Move','tool'],q:['Rotate','tool'],e:['Eraser','tool'],t:['Tape measure','tool'],b:['Paint bucket','tool'],h:['Pan','tool'],f:['Offset','tool'],s:['Scale','tool'],c:['Circle','tool'],a:['Arc','tool'],p:['Push/Pull','tool'],o:['Orbit (3D)','view'],g:['Make component','edit'],k:['Library','view']});
+const SU_KEYCOMBOS=[['Ctrl K','Search commands (S is Scale)'],['Shift Z','Fit the plan to the screen'],['Ctrl while moving','Make a copy; then type x5 for five'],['A number, then Enter','Exact distance, angle or size, straight after a move or shape']];
+function renderKeys(){
+  const su=keysMode==='plan'&&suOn();const map=su?SU_KEYMAP():KEYMAP[keysMode];const rows=[['1','2','3','4','5','6','7','8','9','0','-','='],['tab','q','w','e','r','t','y','u','i','o','p','[',']'],['caps','a','s','d','f','g','h','j','k','l',';',"'",'enter'],['shift','z','x','c','v','b','n','m',',','.','/','shift2'],['ctrl','alt','space','alt2','esc','del']];
+  const lab={tab:'Tab',caps:'Caps',enter:'Enter',shift:'Shift',shift2:'Shift',ctrl:'Ctrl',alt:'Alt',alt2:'Alt',space:'Space',esc:'Esc',del:'Delete'};
+  const wide={tab:1.5,caps:1.8,enter:2,shift:2.3,shift2:2.3,ctrl:1.5,alt:1.3,alt2:1.3,space:6,esc:1.3,del:1.6};
+  const kb=rows.map(r=>`<div class="kb-row">${r.map(k=>{const id=(k==='shift2'?'shift':k==='alt2'?'alt':k);const m=map[id];const g=m?KEYGROUPS[m[1]]:null;
+    return `<div class="kb-key${m?' on':''}" style="flex:${wide[k]||1}${g?`;--kc:${g[1]}`:''}"><span class="kb-cap">${esc(lab[k]||k.toUpperCase())}</span>${m?`<span class="kb-act">${esc(m[0])}</span>`:''}</div>`}).join('')}</div>`).join('');
+  const used=[...new Set(Object.values(map).map(m=>m[1]))];
+  $('#keys-body').innerHTML=`<div class="kb-tabs"><button type="button" data-km="plan" class="${keysMode==='plan'?'on':''}">Planning (2D and 3D)${su?' · SketchUp keys':''}</button><button type="button" data-km="walk" class="${keysMode==='walk'?'on':''}">Walkthrough</button></div>
+    <div class="kb">${kb}</div><div class="kb-legend">${used.map(u=>`<span><i style="background:${KEYGROUPS[u][1]}"></i>${KEYGROUPS[u][0]}</span>`).join('')}</div>
+    <div class="kb-cols"><div><h4>Key combinations</h4><dl>${(su?SU_KEYCOMBOS.concat(KEYCOMBOS.plan.filter(c=>!/^Shift R|^Shift X/.test(c[0]))):KEYCOMBOS[keysMode]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
+    <div><h4>Mouse</h4><dl>${KEYMOUSE.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div></div>`;
+}

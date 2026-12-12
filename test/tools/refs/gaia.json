@@ -1,0 +1,24 @@
+{
+ "name": "NTU Gaia",
+ "request": "Build me a building identical to Gaia, the mass timber building at Nanyang Technological University in Singapore.",
+ "photos": [],
+ "expect": {
+  "storeys": [
+   5,
+   7
+  ],
+  "height_m": [
+   20,
+   34
+  ],
+  "plan_ratio": [
+   4,
+   14
+  ],
+  "facades_any": [
+   "timber"
+  ],
+  "windows": true
+ },
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+}

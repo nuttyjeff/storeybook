@@ -1,14 +1,17 @@
 /* Run a real reference build on a deployed StoreyBook: open the site, attach reference pictures, send the request to the shared AI, wait for the
    preview, and save what it said and photographs of what it built. For tuning reference builds against the real model (owner's request, 11 Dec 2026).
    The passcode is never in this script: the environment's network layer adds it to requests to the site.
-     node test/tools/ref-ai.mjs <site url> <out dir> "<request>" [picture ...]
+     node test/tools/ref-ai.mjs <site url> <out dir> "<request>" [picture ...]     (REF_MODEL=<model id> to choose the model)
    Each run spends real AI requests. */
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
 const [,,site,out,ask,...pics]=process.argv;if(!site||!out||!ask){console.error('usage: ref-ai.mjs <site> <out dir> "<request>" [pictures]');process.exit(2)}
 fs.mkdirSync(out,{recursive:true});const proxy=process.env.HTTPS_PROXY||process.env.https_proxy;
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader'],proxy:proxy?{server:proxy}:undefined});
-const pg=await(await b.newContext({viewport:{width:1400,height:800}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept().catch(()=>{}));
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader',/* the app looks up photos only when it is not under an automated test */'--disable-blink-features=AutomationControlled'],proxy:proxy?{server:proxy}:undefined});
+const ctx=await b.newContext({viewport:{width:1400,height:800},acceptDownloads:true});/* Save then gives a download this script can read, not the browser's own file dialog */await ctx.addInitScript(()=>{try{Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true})}catch(e){}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept().catch(()=>{}));
+/* what each AI request used, read from the answer the service streams back (no content kept): for cost per build */
+const use={requests:0,input:0,output:0,cache_read:0,cache_write:0,web_searches:0},pend=[];
+pg.on('response',r=>{if(!/\/api\/ai\/v1\/messages/.test(r.url())||r.request().method()!=='POST')return;pend.push(r.text().then(t=>{use.requests++;let out=0;for(const line of t.split('\n')){if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}const u=(j.message&&j.message.usage)||j.usage;if(!u)continue;if(j.type==='message_start'){/* the model that really answered, as the service reports it */if(j.message&&j.message.model){use.models=use.models||[];if(!use.models.includes(j.message.model))use.models.push(j.message.model)}use.input+=u.input_tokens||0;use.cache_read+=u.cache_read_input_tokens||0;use.cache_write+=u.cache_creation_input_tokens||0}if(u.output_tokens!=null)out=Math.max(out,u.output_tokens);if(j.type==='message_delta'){const w=u.server_tool_use&&u.server_tool_use.web_search_requests;if(w)use.web_searches+=w}}use.output+=out}).catch(()=>{}))});
 await pg.goto(site.replace(/\/+$/,'')+'/#osp-debug',{waitUntil:'load',timeout:90000});
 const hook=await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000}).then(()=>true).catch(()=>false);
 if(!hook){/* the deployed build has no test hook: drive it by its own controls only */}
@@ -20,12 +23,15 @@ await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.
 {const c=await pg.$('#ai-panel [data-ai=test]');/* greyed out once connected */if(c&&await c.isEnabled())await c.click()}await pg.waitForTimeout(400);{const d=await pg.$('#ai-panel [data-ai=setdone]');if(d)await d.click()}
 for(let i=0;i<40;i++){const t=await pg.textContent('#ai-conn');if(/Connected/.test(t||''))break;await pg.waitForTimeout(500)}
 const conn=await pg.textContent('#ai-conn');
+/* REF_MODEL=<model id> builds with that model, where the site offers it */let model='';if(process.env.REF_MODEL){model=await pg.evaluate(m=>{const s=document.querySelector('#ai-model');if(!s||![...s.options].some(o=>o.value===m))return 'not offered: '+[...(s?s.options:[])].map(o=>o.value).join(',');s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));return s.value},process.env.REF_MODEL);await pg.waitForTimeout(300)}
+if(/^not offered/.test(model)){console.error('REF_MODEL '+process.env.REF_MODEL+' is '+model+'. Nothing was built.');await b.close();process.exit(3)}
 if(pics.length){const inp=await pg.$('#ai-file,input[type=file]#ai-attach,#ai-panel input[type=file]');await inp.setInputFiles(pics);await pg.waitForTimeout(2500)}
 const chips=await pg.$$eval('#ai-files .ai-chip',e=>e.map(x=>x.textContent));
 await pg.fill('#ai-in',ask);const t0=Date.now();await pg.click('#ai-send');
 let state='';for(;;){await pg.waitForTimeout(3000);const s=await pg.evaluate(()=>({busy:!document.querySelector('#ai-stop').hidden,st:(document.querySelector('#ai-state')||{}).textContent||'',bar:!document.querySelector('#ai-bar').hidden}));if(s.st!==state){state=s.st;console.log(`${Math.round((Date.now()-t0)/1000)}s  ${state}`)}if(!s.busy||Date.now()-t0>600000)break}
 await pg.waitForTimeout(1500);
-const msgs=await pg.$$eval('#ai-log > *',e=>e.map(x=>x.innerText));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));
+await Promise.all(pend);fs.writeFileSync(out+'/usage.json',JSON.stringify(use));
+const msgs=await pg.$$eval('#ai-log > *',e=>e.map(x=>x.innerText));fs.writeFileSync(out+'/reply.txt',msgs.join('\n\n-----\n\n'));fs.writeFileSync(out+'/model.txt',await pg.evaluate(()=>(document.querySelector('#ai-model')||{}).value||''));
 const plan=await pg.evaluate(()=>window.__osp?window.__osp.planJSON():null);if(plan)fs.writeFileSync(out+'/plan.json',plan);
 /* photographs of the result */
 await pg.evaluate(()=>{const c=document.querySelector('[data-ai=close]');if(c)c.click()});await pg.waitForTimeout(600);
@@ -34,7 +40,9 @@ if(hook)for(const [nm,az,el,zoom] of [['front-right',24,11,2.3],['front-left',-3
 else{/* a deployed build has no test hook: put the panels away, then zoom and orbit with the mouse as a person would */
   await pg.evaluate(()=>{document.querySelectorAll('.drawer,.hint,.dock,#ai-dot,.credit,#ai-bar,#v3-bar,.blabs').forEach(e=>e.style.visibility='hidden');document.querySelectorAll('#v3 [class*=lab]').forEach(e=>e.style.visibility='hidden')});
   const bx=await pg.evaluate(()=>{const r=document.querySelector('#v3c').getBoundingClientRect();return{x:r.left,y:r.top,width:r.width,height:r.height}}),cx=bx.x+bx.width/2,cy=bx.y+bx.height/2;
-  await pg.mouse.move(cx,cy);for(let i=0;i<7;i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
+  await pg.mouse.move(cx,cy);/* zoom in on a low building only: a tower already fills the view */const tall=await pg.evaluate(()=>document.querySelectorAll('.blabs > *, #v3 [class*=lab] > *').length>20).catch(()=>false);for(let i=0;i<(tall?0:7);i++){await pg.mouse.wheel(0,-300);await pg.waitForTimeout(120)}/* a tower: step back so its top is in the picture */for(let i=0;i<(tall?3:0);i++){await pg.mouse.wheel(0,300);await pg.waitForTimeout(120)}await pg.waitForTimeout(900);await pg.screenshot({path:out+'/view-1.png',clip:bx});
   const orbit=async(dx,dy)=>{await pg.mouse.move(cx,cy+150);await pg.mouse.down();for(let i=1;i<=10;i++){await pg.mouse.move(cx+dx*i/10,cy+150+dy*i/10);await pg.waitForTimeout(30)}await pg.mouse.up();await pg.waitForTimeout(900)};
   await orbit(260,60);await pg.screenshot({path:out+'/view-2.png',clip:bx});await orbit(-520,-40);await pg.screenshot({path:out+'/view-3.png',clip:bx})}
-console.log(JSON.stringify({conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();
+/* a deployed build has no test hook: accept the result and press Save, so the plan itself can be measured (test/tools/ref-score.mjs) */
+if(!plan){try{await pg.evaluate(()=>{const a=document.querySelector('[data-ai=accept]');if(a)a.click()});await pg.waitForTimeout(800);const [dl]=await Promise.all([pg.waitForEvent('download',{timeout:15000}).catch(()=>null),pg.evaluate(()=>document.querySelector('#b-save').click())]);if(dl)fs.copyFileSync(await dl.path(),out+'/plan.json')}catch(e){}}
+console.log(JSON.stringify({plan:fs.existsSync(out+'/plan.json'),model,conn,chips,secs:Math.round((Date.now()-t0)/1000),msgs:msgs.length,errs:errs.slice(0,3)}));await b.close();

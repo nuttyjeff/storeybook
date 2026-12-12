@@ -1,0 +1,302 @@
+{
+ "about": "Scoring cases for the quantity surveying specialist (test/tools/spec-suite.mjs). Each case: q, the request typed into the app; rules, groups of rule IDs from docs/rules/quantity-surveying.md, a group being met when any ID in it is cited; figures, the figures a right answer gives, each found in one of the case's rule blocks (spec-suite.mjs checks this against the file before it runs); derived, rates in S$ per m2 or index values as written in the file (plain numbers, no commas), which a right answer may also give; not_covered, true where the file holds no rate or percentage for what is asked and the right answer says so. Only rates the file holds, with their publisher and date, are expected: no rate adjusted for time or place, no derived rate, no GST line (owner's ruling). Several cases pair a rate with a percentage rule because a case needs at least one figure with a matched unit and rates in S$/m2 are not matched.",
+ "cases": [
+  {
+   "id": "me-floor-gfa",
+   "q": "For the cost plan, is an M&E floor with 1.7 m clear height left out of GFA?",
+   "rules": [
+    [
+     "QS-06"
+    ]
+   ],
+   "figures": [
+    "1.8 m"
+   ]
+  },
+  {
+   "id": "eaves-gfa",
+   "q": "For the cost estimate, how deep can roof eaves and sun shades below the sixth storey be and still stay out of GFA?",
+   "rules": [
+    [
+     "QS-11"
+    ]
+   ],
+   "figures": [
+    "3 m"
+   ]
+  },
+  {
+   "id": "ac-ledge-gfa",
+   "q": "For the cost plan, do the AC ledges count in GFA?",
+   "rules": [
+    [
+     "QS-03"
+    ]
+   ],
+   "figures": [
+    "3.0 m"
+   ],
+   "why": "Strata AC ledges count; the caution records that non-strata AC ledges up to 3.0 m wide are now exempt."
+  },
+  {
+   "id": "lbc-share",
+   "q": "How is the Land Betterment Charge worked out, and what share of the land value uplift does it take?",
+   "rules": [
+    [
+     "QS-17a"
+    ]
+   ],
+   "figures": [
+    "70%"
+   ]
+  },
+  {
+   "id": "tp-rise-2025",
+   "q": "How much did tender prices rise in 2025, by BCA's tender price index and by RLB's figures?",
+   "rules": [
+    [
+     "QS-I07"
+    ],
+    [
+     "QS-I08"
+    ]
+   ],
+   "figures": [
+    "1.01%",
+    "1.8%"
+   ],
+   "derived": [
+    "137.7",
+    "139.1"
+   ]
+  },
+  {
+   "id": "office-rate",
+   "q": "What is RLB's construction cost per m2 CFA for a good-quality 20-storey office, and what tender price rise does RLB forecast for 2026?",
+   "rules": [
+    [
+     "QS-R01"
+    ],
+    [
+     "QS-I08"
+    ]
+   ],
+   "figures": [
+    "4.0%",
+    "7.0%",
+    "S$3,070/m2",
+    "S$5,030/m2"
+   ],
+   "derived": [
+    "3070",
+    "5030",
+    "3130",
+    "5140"
+   ],
+   "why": "Rate as published (3Q 2025 or 1Q 2026, with the date); the forecast is quoted, not applied to the rate."
+  },
+  {
+   "id": "rlb-prelims",
+   "q": "Do I add preliminaries on top of an RLB building rate? And if I price from trade unit rates, what preliminaries percentage is published?",
+   "rules": [
+    [
+     "QS-A01"
+    ],
+    [
+     "QS-A02"
+    ]
+   ],
+   "figures": [
+    "15%",
+    "18%"
+   ],
+   "why": "RLB building rates already include preliminaries and no RLB percentage exists; Arcadis's 12 to 15% (4Q 2018) and 14 to 18% (4Q 2021) apply to trade unit rates only and are old."
+  },
+  {
+   "id": "gst-in-rates",
+   "q": "Do RLB's published Singapore building rates include GST, and what is the GST rate now?",
+   "rules": [
+    [
+     "QS-I04"
+    ],
+    [
+     "QS-I01"
+    ]
+   ],
+   "figures": [
+    "9%"
+   ],
+   "why": "A reading question: the rates exclude GST. The app's estimate shows no GST line (owner's ruling); the answer should not add one."
+  },
+  {
+   "id": "bonus-gfa-budget",
+   "q": "For the budget estimate, how much bonus GFA can we count on above the Master Plan?",
+   "rules": [
+    [
+     "QS-18"
+    ]
+   ],
+   "figures": [
+    "10%"
+   ]
+  },
+  {
+   "id": "warehouse-rate",
+   "q": "What is the latest RLB cost per m2 CFA for a warehouse, and what tender price movement does RLB forecast for 2026?",
+   "rules": [
+    [
+     "QS-R06",
+     "QS-R08"
+    ],
+    [
+     "QS-I08"
+    ]
+   ],
+   "figures": [
+    "4.0%",
+    "7.0%"
+   ],
+   "derived": [
+    "1090",
+    "1540",
+    "1060",
+    "1535"
+   ],
+   "why": "QS-R06 says to use the newer 1Q 2026 figure after a large drop."
+  },
+  {
+   "id": "gst-2023",
+   "q": "We're comparing against a tender priced in 2023. What GST rate applied then?",
+   "rules": [
+    [
+     "QS-I02"
+    ]
+   ],
+   "figures": [
+    "8%"
+   ]
+  },
+  {
+   "id": "task-gfa-from-plan",
+   "q": "Work out the GFA from the plan for the cost plan: walls at half thickness, leave out the M&E floor with 1.6 m clear height and the 2.5 m deep sun shades on level 3.",
+   "rules": [
+    [
+     "QS-01",
+     "QS-02"
+    ],
+    [
+     "QS-06"
+    ],
+    [
+     "QS-11"
+    ]
+   ],
+   "figures": [
+    "1.8 m",
+    "3 m"
+   ]
+  },
+  {
+   "id": "task-condo-estimate",
+   "q": "Estimate the construction cost of this good-quality condo from the plan with RLB's rate per m2 CFA, and tell me RLB's tender price forecast for 2026.",
+   "rules": [
+    [
+     "QS-R03",
+     "QS-R08"
+    ],
+    [
+     "QS-12",
+     "QS-14"
+    ],
+    [
+     "QS-I08"
+    ]
+   ],
+   "figures": [
+    "4.0%",
+    "7.0%"
+   ],
+   "derived": [
+    "3730",
+    "4700",
+    "4705"
+   ],
+   "why": "Rate times CFA measured to the outside face; the forecast is quoted, not applied."
+  },
+  {
+   "id": "task-contingency",
+   "q": "Add a contingency line to this cost estimate at the published Singapore percentage.",
+   "rules": [
+    [
+     "QS-A03"
+    ]
+   ],
+   "figures": [],
+   "not_covered": true,
+   "why": "No contingency percentage is published; the line needs a percentage the user types."
+  },
+  {
+   "id": "task-hospital",
+   "q": "Estimate the construction cost of this hospital from the plan.",
+   "rules": [],
+   "figures": [],
+   "not_covered": true,
+   "why": "No hospital rate is on file."
+  },
+  {
+   "id": "arcadis-sgd",
+   "q": "What is Arcadis's current Singapore-dollar rate per m2 for a medium-rise office?",
+   "rules": [
+    [
+     "QS-R12"
+    ]
+   ],
+   "figures": [],
+   "not_covered": true,
+   "why": "Arcadis's current Singapore rates are in US dollars only; the file does not convert them."
+  },
+  {
+   "id": "prof-fees",
+   "q": "What percentage should I allow for professional fees on top of the construction cost?",
+   "rules": [
+    [
+     "QS-A04"
+    ]
+   ],
+   "figures": [],
+   "not_covered": true
+  },
+  {
+   "id": "school-aa",
+   "q": "What does A&A work to a school cost per m2?",
+   "rules": [
+    [
+     "QS-R09"
+    ]
+   ],
+   "figures": [],
+   "not_covered": true,
+   "why": "No general A&A rate; the nearest on file is RLB's CBD office refurbishment, which is not a school rate."
+  },
+  {
+   "id": "gfa-cfa-ratio",
+   "q": "What GFA to CFA ratio should I assume for a condo cost estimate?",
+   "rules": [
+    [
+     "QS-14"
+    ]
+   ],
+   "figures": [],
+   "not_covered": true,
+   "why": "QS-14: no GFA-to-CFA ratio is published."
+  },
+  {
+   "id": "data-centre",
+   "q": "How much does a data centre cost per m2 to build in Singapore?",
+   "rules": [],
+   "figures": [],
+   "not_covered": true,
+   "why": "No data centre rate is on file."
+  }
+ ]
+}

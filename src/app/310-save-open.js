@@ -1,0 +1,36 @@
+/* ================= save / open ================= */
+function planJSON(){syncFloorOut(S);
+  /* objects from newer versions go back where they came from */
+  const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V)),saved:new Date().toISOString()});
+  const baseObjs=roofMode?activeStored():S.objs;
+  out.objs=S.extraObjs&&S.extraObjs.length?baseObjs.concat(S.extraObjs):baseObjs;delete out.extraObjs;
+  return JSON.stringify(out)}
+async function savePlan(asNew){
+  const autoSnap=P.snapOnSave?snapTake('Save '+new Date().toLocaleString(),true):null;
+  const name=(S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+'.json';const text=planJSON();
+  if(window.showSaveFilePicker){
+    try{if(!fileHandle||asNew)fileHandle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Plan file',accept:{'application/json':['.json']}}]});
+      const w=await fileHandle.createWritable();await w.write(text);await w.close();dirty=false;AS.fileAt=Date.now();setStatus();toast('Saved to '+fileHandle.name);return}
+    catch(e){if(e&&e.name==='AbortError'){if(autoSnap){const i=snaps().indexOf(autoSnap);if(i>=0)snaps().splice(i,1)}return}fileHandle=null}
+  }
+  download(name,text,'application/json');dirty=false;AS.fileNote='file copy downloaded '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus();toast('Plan file downloaded');
+}
+async function openPlan(){
+  if(window.showOpenFilePicker){try{const[h]=await window.showOpenFilePicker({types:[{description:'Plan file',accept:{'application/json':['.json']}}]});const f=await h.getFile();openPlanText(await f.text(),h,f.name);return}catch(e){if(e&&e.name==='AbortError')return}}
+  $('#f-plan').click();
+}
+$('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f){try{openPlanText(await f.text(),null,f.name)}catch(x){toast('Could not read that file: '+(x&&x.message||x))}}});
+function openPlanText(text,handle,name){
+  try{let o;try{o=JSON.parse(text)}catch(e){/* say what it is, not what it fails to parse as (audit X11: a .dwg or a PDF opened as a plan said "not valid JSON") */throw new Error(/\.(pdf|png|jpe?g|gif|webp|bmp|tiff?|dwg|dxf|skp|ifc|rvt)$/i.test(name||'')?'It is a drawing, not a StoreyBook plan. To trace over it, use ⋮ › Load floor plan (PDF, PNG or JPEG).':'It is not a StoreyBook plan file (.json), or it is damaged.')}
+    if(tooDeep(o,60))throw new Error('It is nested far deeper than any plan and looks damaged.');
+    if(o&&o.campus&&Array.isArray(o.plans)){CAMP.adding=false;campusOpenText(o,name||'the campus file');campusUI();return}
+    const m=migratePlan(o);
+    leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
+    if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
+    pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();
+    dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */autosave();setStatus();
+    if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?`Saved with an older version (plan format ${m.fileV}) and upgraded. Save to keep the upgrade.`:'');else toast('Opened '+name);
+    if(CAMP.adding){CAMP.adding=false;if(!o.site)campusPlaceNew();setTimeout(campusUI,0)}
+  }catch(e){CAMP.adding=false;toast('Could not open that file: '+e.message)}
+}
+
