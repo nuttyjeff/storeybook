@@ -2,6 +2,8 @@
    node build.js            -> single-file build (dev: keeps the sample plan and the #osp-debug hook) in /mnt/user-data/outputs
    node build.js --web      -> deploy/ folder for Cloudflare Pages: split, stripped, minified, hashed; plus a zip in outputs
    Sources: head.html (markup, styles, vendored libraries), lib.js (the item library), src/app/NNN-name.js (the app's logic, joined in order).
+   Discipline rules: each @rules:<discipline> placeholder in the app becomes the rules in use from docs/rules/<discipline>.md (src/rules-compact.js): written into the
+   page in the dev build, a hashed file deploy/rules/<discipline>.<hash>.txt in the web build. A broken rule file stops the build.
 */
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const esbuild=require(fs.existsSync('/opt/npm-tools/node_modules/esbuild')?'/opt/npm-tools/node_modules/esbuild':'esbuild');
@@ -12,7 +14,7 @@ fs.mkdirSync(OUT,{recursive:true});
 /* the app's logic lives in src/app as one file to a section (owner's decision, 11 Dec 2026, so several people or agents can work at once). They are joined here in file-name order inside one function, exactly as the single app.js they were cut from, so what ships is unchanged. To add a section, add a file whose number puts it where it belongs. */
 const APP_DIR=path.join(__dirname,'src','app'),APP_PARTS=fs.readdirSync(APP_DIR).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort();
 if(APP_PARTS.length<10)throw new Error('src/app is missing or incomplete');
-const head=fs.readFileSync(path.join(__dirname,'head.html'),'utf8'),lib=fs.readFileSync(path.join(__dirname,'lib.js'),'utf8'),app="<script>(function(){\n'use strict';\n"+APP_PARTS.map(f=>fs.readFileSync(path.join(APP_DIR,f),'utf8')).join('')+"})();\n</script>\n";
+const head=fs.readFileSync(path.join(__dirname,'head.html'),'utf8'),lib=fs.readFileSync(path.join(__dirname,'lib.js'),'utf8'),appParts=APP_PARTS.map(f=>fs.readFileSync(path.join(APP_DIR,f),'utf8')).join(''),RULES=require('./src/rules-compact.js'),wrapApp=s=>"<script>(function(){\n'use strict';\n"+s+"})();\n</script>\n",app=wrapApp(RULES.injectRules(appParts,__dirname,process.argv.includes('--web')?()=>{}:null));
 const ver=(app.match(/APP_VERSION='([0-9.]+)'/)||[])[1];if(!ver)throw new Error('no APP_VERSION');
 const inner=s=>s.replace(/^\s*<script>/,'').replace(/<\/script>\s*$/,'');
 const stripDev=s=>s.replace(/\/\*@dev-only\*\/[\s\S]*?\/\*@end-dev-only\*\//g,'').replace(/<!--@dev-only-->[\s\S]*?<!--@end-dev-only-->/g,'');
@@ -40,7 +42,9 @@ if(process.argv.includes("--web")){
   const vPdf=put(`vendor/pdf.${h8(pdfMain)}.js`,pdfMain);
   const vWorker=put(`vendor/pdf.worker.${h8(pdfWorker)}.js`,pdfWorker);
   /* app: library CSV + app logic, dev-only parts removed, minified */
-  const appSrc=inner(lib)+'\n'+stripDev(inner(app));
+  /* the discipline rules go in a file of their own, fetched the first time a specialist needs them, so the app script stays within its budget */
+  fs.mkdirSync(path.join(dep,'rules'),{recursive:true});const appW=wrapApp(RULES.injectRules(appParts,__dirname,null,(d,t)=>put(`rules/${d}.${h8(t)}.txt`,t)));
+  const appSrc=inner(lib)+'\n'+stripDev(inner(appW));
   const min=esbuild.transformSync(appSrc,{minify:true,target:'es2020',legalComments:'none'}).code;
   const vApp=put(`app.${h8(min)}.js`,min);
   /* page: dev-only markup removed, CSS minified, scripts wired */
@@ -56,7 +60,7 @@ if(process.argv.includes("--web")){
   put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
   put('_headers',[
     '/index.html','  Cache-Control: no-cache','/','  Cache-Control: no-cache','/version.json','  Cache-Control: no-store',
-    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
+    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
   put('robots.txt','User-agent: *\nAllow: /\n');
   const sz=f=>(fs.statSync(path.join(dep,f)).size/1024).toFixed(0)+' KB';
   console.log(`WEB build v${ver} -> ${dep}/`);
