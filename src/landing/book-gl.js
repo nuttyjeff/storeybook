@@ -1,5 +1,5 @@
 /* =====================================================================================
-   Renderer 1: WebGL scene with HTML-in-Canvas textures
+   Renderer 1: the WebGL scene. Its textures come from HTML-in-Canvas where the browser has it ("hic"), else from the painter ("raster")
    ===================================================================================== */
 /* Paper under the pointer (owner, 12 Dec 2026): where the pointer is, the sheet lifts a little, and moving it sends out a soft, damped ripple
    (up to six at once), like paper disturbed by a breath. Heights are in world units (1 unit is about 240 mm at this folio's scale), measured in the
@@ -314,7 +314,10 @@ var GLR=(function(){
   var coarse=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
   var TIER=window.__SB_TIER||(coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
   /* the coffee table: centre x, z, half length, half depth (about 1.2 m by 0.66 m at this folio's scale) */
-  var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4);
+  var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4),hold=null,rafId=0,appLive=null,appSig='',paintN=0;
+  /* where the texture elements live: inside the canvas for HTML-in-Canvas, in an invisible holder (laid out, never shown) for the painter */
+  function home(){return RASTER?hold:canvas;}
+  function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   var TABLE=[.62,.02,2.75,1.5],FLOOR_Y=-2.1;
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error('shader: '+gl.getShaderInfoLog(s));}return s;}
@@ -387,6 +390,7 @@ var GLR=(function(){
     tex[name]={el:el,t:t,w:0,h:0,scale:scale,seen:false,dirty:true,ready:false};list.push(tex[name]);
   }
   function refresh(T){
+    if(RASTER){paintTex(T);return;}
     var s=T.scale<0?ratio:Math.max(T.scale,ratio*1.5);
     var w=Math.round(T.el.offsetWidth*s),h=Math.round(T.el.offsetHeight*s),mx=4096;
     if(w<2||h<2){return;}
@@ -398,6 +402,40 @@ var GLR=(function(){
       gl.texElementSubImage2D(gl.TEXTURE_2D,0,0,0,T.el,{width:w,height:h});
       gl.generateMipmap(gl.TEXTURE_2D);T.dirty=false;T.ready=true;
     }catch(e){T.seen=false;}
+  }
+  /* ---- the raster mode: each texture element is painted into a 2D canvas (book-raster.js) and uploaded with texImage2D. The painting is
+     asynchronous (its SVG layers decode as images); a texture keeps its last picture until the next one is ready. The app page is painted as a
+     still without its live parts, which drawLive adds over a copy of it whenever they change (about 15 times a second, as the stand-in steps) */
+  var LIVE_SVG=['liveRoom','liveCursor','liveW','liveH','liveName','liveArea'],LIVE_TXT=['appMeas','appClock'];
+  function uploadTex(T,cv){
+    gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);T.w=cv.width;T.h=cv.height;
+  }
+  function paintTex(T){
+    if(T.busy){return;}
+    var s=T.scale<0?ratio:Math.max(T.scale,ratio*1.5),cw=T.el.offsetWidth,ch=T.el.offsetHeight,mx=TIER==='high'?2048:1600;
+    if(cw<2||ch<2){return;}
+    if(cw*s>mx||ch*s>mx){s=mx/Math.max(cw,ch);}
+    var isApp=T===tex.app,opt=isApp?{skip:LIVE_SVG.map($),skipText:LIVE_TXT.map($),capture:[$('planSvg')].concat(LIVE_TXT.map($))}:null;
+    T.busy=true;T.dirty=false;var n=++paintN,t0=performance.now();
+    Paint.paint(T.el,s,opt,isApp?T.base:null).then(function(r){
+      T.busy=false;if(API.gone||!gl){return;}
+      perf.paints=(perf.paints||0)+1;perf.paintMs=Math.round(performance.now()-t0);
+      T.rw=r.w;T.rh=r.h;
+      if(isApp){T.base=r.canvas;T.cap=r.cap;appSig='';composeApp();}
+      else{uploadTex(T,r.canvas);r.canvas.width=r.canvas.height=0;}
+      T.ready=true;req();
+    },function(err){T.busy=false;API.rasterError=String(err&&err.message||err);if(!T.ready){giveUp('the textures could not be painted: '+API.rasterError);}});
+  }
+  /* the app page: the still, then its live parts over it; uploaded only when they have changed */
+  function composeApp(){
+    var T=tex.app;if(!T.base){return;}
+    var sig=LIVE_SVG.map(function(k){var e=$(k);return e.getAttribute('class')+e.getAttribute('x')+e.getAttribute('y')+e.getAttribute('width')+e.getAttribute('height')+e.getAttribute('transform')+e.getAttribute('visibility')+e.getAttribute('opacity')+e.textContent;}).join('|')+LIVE_TXT.map(function(k){return $(k).textContent;}).join('|');
+    if(sig===appSig&&T.ready){return;}appSig=sig;
+    if(!appLive){appLive=D.createElement('canvas');}
+    if(appLive.width!==T.base.width||appLive.height!==T.base.height){appLive.width=T.base.width;appLive.height=T.base.height;}
+    var c=appLive.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,appLive.width,appLive.height);c.drawImage(T.base,0,0);
+    try{Paint.drawLive(c,T.cap,LIVE_SVG.map($),LIVE_TXT.map($));}catch(e){}
+    uploadTex(T,appLive);
   }
   function mkTex(w,h){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -426,15 +464,34 @@ var GLR=(function(){
   function resize(){
     var r=stage.getBoundingClientRect();vw=Math.max(1,Math.round(r.width));vh=Math.max(1,Math.round(r.height));
     var nr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(vw*nr),ch=Math.round(vh*nr);
-    if(canvas.width!==cw||canvas.height!==ch||nr!==ratio){ratio=nr;canvas.width=cw;canvas.height=ch;list.forEach(function(T){T.dirty=true;});setupPost();}
+    if(canvas.width!==cw||canvas.height!==ch||nr!==ratio){var dr=nr!==ratio;ratio=nr;canvas.width=cw;canvas.height=ch;if(!RASTER||dr){list.forEach(function(T){T.dirty=true;});}setupPost();}
     if(handing()){handRect={x:0,y:0,w:vw,h:vh};}
-    else if(app.parentNode===canvas){var s=bookAppSize();
+    else if(app.parentNode===home()){var s=bookAppSize();
       if(app.style.width!==s[0]+'px'){app.style.width=s[0]+'px';app.style.height=s[1]+'px';}}
+  }
+  /* the book must sit fully on screen on a phone too, upright or on its side (owner, 12 Dec 2026): closed with its hasp, and open with the cover
+     laid on the left and the open hasp on the right. Starting from the usual distance, the camera backs away until the book's corners, as the
+     camera sees them in perspective, are inside the screen with a small margin; on a short screen (under 700 px) also clear of the title above
+     and the hint (closed) or the "straight away" box (open) below. Worked out once per screen size. A large screen keeps its usual framing */
+  var fits={};
+  function fitD(which,d0,asp,el,tx,tz){
+    var key=which+vw+'x'+vh+' '+d0.toFixed(3);if(fits[key]){return fits[key];}
+    var top=.94,bot=-.94;
+    if(vh<700){try{var cp=root.querySelector('.cp').getBoundingClientRect(),lo=which==='open'?root.querySelector('.straight').getBoundingClientRect():hintEl.getBoundingClientRect();
+      top=Math.min(top,1-2*(cp.bottom+6)/vh);bot=Math.max(bot,1-2*(lo.top-6)/vh);}catch(e){}}
+    var P=persp(FOV,asp,.3,60),pts=[],d=d0,i,j,ok,xs=which==='open'?[-1.52,1.66]:[-.06,1.62];
+    xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){pts.push([x,y,z]);});});});
+    for(i=0;i<60;i++){
+      var eye=[tx,.12+d*Math.sin(el),tz+d*Math.cos(el)],M=mmul(P,lookAt(eye,[tx,.12,tz],[0,1,0]));ok=true;
+      for(j=0;j<pts.length;j++){var q=mproj(M,pts[j]);if(Math.abs(q[0])>.95||q[1]>top||q[1]<bot){ok=false;break;}}
+      if(ok){break;}d*=1.03;
+    }
+    fits[key]=d;return d;
   }
   function camera(){
     var asp=vw/vh,tn=Math.tan(FOV/2),wide=smooth(.55,1.45,asp),eo=smooth(0,1,S.theta/TMAX);
     var el=lerp(66,54,wide)*DEG;
-    var dC=Math.max(1.28/tn,lerp(.99,1.2,wide)/(tn*asp)),dO=Math.max(1.3/tn,lerp(1.42,1.92,wide)/(tn*asp));
+    var dC=fitD('closed',Math.max(1.28/tn,lerp(.99,1.2,wide)/(tn*asp)),asp,el,.76,lerp(.1,.02,wide)),dO=fitD('open',Math.max(1.3/tn,lerp(1.42,1.92,wide)/(tn*asp)),asp,el,lerp(.14,.02,wide),lerp(.1,.02,wide));
     var d=lerp(dC,dO,eo)*(1+.3*wide*Math.pow(Math.sin(clamp(S.theta,0,Math.PI)),2)),tx=lerp(.76,lerp(.14,.02,wide),eo);
     var target=[tx,.12,lerp(.1,.02,wide)],up=[0,1,0];
     var eye=[tx,.12+d*Math.sin(el),target[2]+d*Math.cos(el)];
@@ -448,7 +505,9 @@ var GLR=(function(){
       var dEnd=Math.max(PAGE_D,PAGE_W*handRect.h/handRect.w);
       page.m=MARGIN*(1-sm);page.g=.035*(1-sm);page.y=PAGE_Y+.012*sm;
       /* keep the texture area in step with the element: its size on the mesh follows the element's size */
-      var inner=lerp(PAGE_D*(1-2*MARGIN),dEnd,sm);page.d=inner/(1-2*page.m);page.w=(inner*cwp/chp)/(1-2*page.m);
+      /* the raster mode follows the size of the picture it has, which is a moment behind the element while the page grows */
+      var aw=cwp,ah=chp;if(RASTER&&tex.app.rw){aw=tex.app.rw;ah=tex.app.rh;}
+      var inner=lerp(PAGE_D*(1-2*MARGIN),dEnd,sm);page.d=inner/(1-2*page.m);page.w=(inner*aw/ah)/(1-2*page.m);
       var k=dEnd/handRect.h,wEnd=dEnd*handRect.w/handRect.h;
       var c=[PAGE_X+wEnd/2,page.y,0];
       var eye2=[c[0]+(vw/2-(handRect.x+handRect.w/2))*k,c[1]+(vh*k/2)/tn,c[2]+(vh/2-(handRect.y+handRect.h/2))*k];
@@ -607,11 +666,16 @@ var GLR=(function(){
     if(raw>0&&raw<1000){perf.frames++;perf.ms=perf.frames<5?raw:perf.ms+(raw-perf.ms)*.08;}
     if(TIER==='high'&&!window.__SB_TIER&&perf.frames>40&&perf.ms>40){setTier('low');}
     resize();
-    var ok=true;list.forEach(function(T){if(T.dirty&&T.seen&&T.el.parentNode===canvas){refresh(T);}if(!T.ready){ok=false;}});
+    var ok=true,hm=home();
+    if(RASTER){var A=tex.app;if(A.rw&&(Math.round(app.offsetWidth)!==A.rw||Math.round(app.offsetHeight)!==A.rh)){A.dirty=true;}
+      if(A.ready&&(S.theta>0||handing())){composeApp();}}
+    list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm){refresh(T);}if(!T.ready){ok=false;}});
     if(ok){advance(dt);if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
     else{gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT);}
-    if(running){canvas.requestPaint();}
+    if(running){req();}
   }
+  /* the raster mode cannot draw its textures (a browser that refuses the painted canvas): the CSS book takes over */
+  function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
       var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA']);
@@ -621,19 +685,27 @@ var GLR=(function(){
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
-      canvas.onpaint=frame;
-      on(window,'resize',function(){if(running){canvas.requestPaint();}});
+      if(RASTER){
+        /* the texture elements leave the canvas for a holder that is laid out but never seen, inside the layer so the book's styles reach them */
+        hold=D.createElement('div');hold.id='sbl-hold';hold.setAttribute('aria-hidden','true');
+        hold.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none;z-index:-1';
+        root.appendChild(hold);[texCover,texEnd,texTissue,texLatch,texStrip].forEach(function(e){hold.appendChild(e);});
+      }else{canvas.onpaint=frame;}
+      on(window,'resize',function(){if(running){req();}});
       /* the book's fonts arrive after the first paint: draw every texture again when they do */
       if(D.fonts&&D.fonts.addEventListener){on(D.fonts,'loadingdone',function(){list.forEach(function(T){T.dirty=true;T.seen=true;});});}
       canvas.addEventListener('webglcontextlost',function(ev){ev.preventDefault();running=false;});
     },
     adopt:function(){ /* bring the app element back onto the page of the book */
-      if(app.parentNode!==canvas){var s=bookAppSize();app.style.width=s[0]+'px';app.style.height=s[1]+'px';canvas.appendChild(app);tex.app.seen=false;tex.app.dirty=true;}
+      if(app.parentNode!==home()){var s=bookAppSize();app.style.width=s[0]+'px';app.style.height=s[1]+'px';home().appendChild(app);tex.app.seen=false;tex.app.dirty=true;}
     },
-    kick:function(){canvas.requestPaint();},
+    kick:function(){req();},
     handover:function(){},
+    /* the raster mode: is the picture of the page the size the page has now (the end of the hand-over waits for it)? */
+    settled:function(){if(!RASTER){return true;}var A=tex.app;return !A.busy&&!A.dirty&&A.rw===Math.round(app.offsetWidth)&&A.rh===Math.round(app.offsetHeight);},
     /* removing the layer: no more paints, and the WebGL context is given back at once rather than when it is collected */
-    stop:function(){canvas.onpaint=null;var x=gl.getExtension('WEBGL_lose_context');if(x){x.loseContext();}}
+    stop:function(){canvas.onpaint=null;if(rafId){window.cancelAnimationFrame(rafId);rafId=0;}var x=gl.getExtension('WEBGL_lose_context');if(x){x.loseContext();}
+      list.forEach(function(T){if(T.base){T.base.width=T.base.height=0;}});if(appLive){appLive.width=appLive.height=0;}if(hold&&hold.parentNode){hold.parentNode.removeChild(hold);}}
   };
 })();
 
@@ -642,13 +714,36 @@ var GLR=(function(){
    ===================================================================================== */
 var CSSR=(function(){
   var cssBook=$('cssBook'),cbBook=$('cbBook'),cbCover=$('cbCover'),cbLeaf=$('cbLeaf'),cbPage=$('cbPage'),cbLatch=$('cbLatch'),cbCam=$('cbCam'),raf=0;
+  /* framing (owner, 12 Dec 2026): the closed book with its hasp, and the open book, must sit fully on screen, clear of the title above and the
+     hint or the "straight away" box below, at any size (a phone upright or on its side). Each of the two poses is drawn once, measured, and
+     shrunk and moved until it fits; the book between them blends the two. Worked out again when the screen changes size */
+  var fitC={k:1,dx:0,dy:0},fitO={k:1,dx:0,dy:0},fitFor='',fitting=false;
+  function bounds(open){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    [cbPage,$('cbFront'),cbLatch,cbBook.querySelector('.cb-side'),cbBook.querySelector('.cb-fore'),cbBook.querySelector('.cb-block')].forEach(function(e){
+      if(!e||(open&&e===cbLatch)){return;}var b=e.getBoundingClientRect();if(!b.width){return;}x0=Math.min(x0,b.left);y0=Math.min(y0,b.top);x1=Math.max(x1,b.right);y1=Math.max(y1,b.bottom);});
+    return{x0:x0,y0:y0,x1:x1,y1:y1};}
+  function refit(){
+    var keep={th:S.theta,ph:S.phase,st:S.strain,h:S.hasp,sx:S.sx,sy:S.sy},r=stage.getBoundingClientRect();
+    var m=Math.max(10,r.width*.03),cp=root.querySelector('.cp').getBoundingClientRect(),lo=hintEl.getBoundingClientRect(),ft=root.querySelector('.straight').getBoundingClientRect();
+    fitting=true;S.sx=S.sy=0;S.strain=0;
+    [[fitC,0,'closed',lo.top],[fitO,TMAX,'unlatched',ft.top]].forEach(function(c){
+      var F=c[0];F.k=1;F.dx=0;F.dy=0;S.theta=c[1];S.phase=c[2];S.hasp=0;
+      var ax0=r.left+m,ax1=r.right-m,ay0=cp.bottom+8,ay1=c[3]-8;
+      for(var i=0;i<5;i++){draw();var b=bounds(c[1]>0),sc=Math.min(1,(ax1-ax0)/(b.x1-b.x0),(ay1-ay0)/(b.y1-b.y0));
+        if(sc<.999){F.k*=sc;continue;}
+        var dx=b.x0<ax0?ax0-b.x0:b.x1>ax1?ax1-b.x1:0,dy=b.y0<ay0?ay0-b.y0:b.y1>ay1?ay1-b.y1:0;if(Math.abs(dx)<.5&&Math.abs(dy)<.5){break;}F.dx+=dx;F.dy+=dy;}
+    });
+    S.theta=keep.th;S.phase=keep.ph;S.strain=keep.st;S.hasp=keep.h;S.sx=keep.sx;S.sy=keep.sy;fitting=false;
+  }
   function draw(){
     var r=stage.getBoundingClientRect();vw=r.width;vh=r.height;
+    if(!fitting&&fitFor!==vw+'x'+vh){fitFor=vw+'x'+vh;refit();}
     var p=S.theta/TMAX,eo=smooth(0,1,p),wide=smooth(.55,1.45,vw/vh);
-    var kC=Math.min(vw*.74/600,vh*.6/540),kO=Math.min(kC,vw*lerp(1.25,.94,wide)/1200),k=lerp(kC,kO,eo);
-    var tx=lerp(0,lerp(170,300,wide)*kO,eo);
-    var par=REDUCED?0:1;
-    cbBook.style.transform='translate3d('+(tx-S.sx*10*par).toFixed(1)+'px,'+(S.sy*6*par-10).toFixed(1)+'px,0) rotateX('+(50-S.sy*1.5*par).toFixed(2)+'deg) rotateZ('+(-S.sx*.8*par).toFixed(2)+'deg) scale('+k.toFixed(4)+')';
+    var kC=Math.min(vw*.74/600,vh*.6/540),kO=Math.min(kC,vw*lerp(1.25,.94,wide)/1200);
+    kC*=fitC.k;kO*=fitO.k;var k=lerp(kC,kO,eo);
+    var tx=lerp(0,lerp(170,300,wide)*kO,eo)+lerp(fitC.dx,fitO.dx,eo),ty=lerp(fitC.dy,fitO.dy,eo);
+    var par=REDUCED||fitting?0:1;
+    cbBook.style.transform='translate3d('+(tx-S.sx*10*par).toFixed(1)+'px,'+(ty+S.sy*6*par-10).toFixed(1)+'px,0) rotateX('+(50-S.sy*1.5*par).toFixed(2)+'deg) rotateZ('+(-S.sx*.8*par).toFixed(2)+'deg) scale('+k.toFixed(4)+')';
     var th=S.phase==='closed'?S.strain*3:S.theta/DEG*(178/188);
     cbCover.style.transform='translateZ(38px) rotateY('+(-th).toFixed(2)+'deg)';
     var tl=(S.theta/DEG)*smooth(.1,.95,p)*(177/188);
@@ -686,22 +781,30 @@ var CSSR=(function(){
 
 /* ---------- start ---------- */
 function kick(){if(API.gone||S.phase==='filled'){return;}if(!running){running=true;lastNow=performance.now();}R.kick();}
-R=HIC?GLR:CSSR;
-var TECH_HIC='Drawn with HTML-in-Canvas',TECH_CSS='Your browser does not have HTML-in-Canvas yet: showing the simpler version';
-techLine.textContent=HIC?TECH_HIC:TECH_CSS;
-API.hic=HIC;
+R=MODE==='css'?CSSR:GLR;
+/* the tech line names HTML-in-Canvas only where it is used; the painted textures show none; the CSS book says it is the simpler version */
+var TECH_HIC='Drawn with HTML-in-Canvas',TECH_CSS='Showing the simpler version of the book';
+function techFor(m){techLine.textContent=m==='hic'?TECH_HIC:m==='css'?TECH_CSS:'';techLine.hidden=!techLine.textContent;}
+techFor(MODE);
+API.hic=HIC;API.mode=MODE;
+/* to the CSS book from the WebGL one, if that cannot start or cannot draw */
+function toCss(){
+  if(R===CSSR){return;}
+  try{GLR.stop();}catch(e){}
+  R=CSSR;MODE='css';HIC=RASTER=false;API.hic=false;API.mode='css';techFor('css');
+  CSSR.init();CSSR.adopt();if(running){running=false;kick();}
+}
 startApp();
 if(REDUCED){canvas.classList.remove('can-pull');}
 try{R.init();}catch(err){
   API.initError=String(err&&err.message||err);
   /* if the WebGL scene cannot start, fall back to the CSS book */
-  if(R===GLR){R=CSSR;HIC=false;API.hic=false;techLine.textContent=TECH_CSS;R.init();}
+  if(R===GLR){R=CSSR;MODE='css';HIC=RASTER=false;API.hic=false;API.mode='css';techFor('css');R.init();}
 }
 R.adopt();
 /* wait for the book's fonts (at most 1.5 s) so the drawings are not first drawn in a stand-in face; the plain dark layer shows meanwhile */
 var begun=false;function begin(){if(!begun){begun=true;kick();}}
 window.setTimeout(begin,1500);
-fontLink.onload=function(){try{Promise.all(['66px "Allerta Stencil"','600 12px "Barlow Condensed"','500 21px "Barlow"','17px "Architects Daughter"'].map(function(f){return D.fonts.load(f);})).then(begin,begin);}catch(e){begin();}};
-fontLink.onerror=begin;
+try{Promise.all(['66px "Allerta Stencil"','600 12px "Barlow Condensed"','500 12px "Barlow Condensed"','400 12px "Barlow Condensed"','500 21px "Barlow"','600 17px "Barlow"','17px "Architects Daughter"'].map(function(f){return D.fonts.load(f);})).then(begin,begin);}catch(e){begin();}
 }
 if(D.body){start();}else{D.addEventListener('DOMContentLoaded',start,{once:true});}
