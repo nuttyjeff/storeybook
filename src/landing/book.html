@@ -1,0 +1,188 @@
+<!-- The book landing page markup (web build only). drawings.js fills COVER, SITE and SKETCH; every id starts with sbl- so none can clash with the app -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="sbl-brushFx" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.07" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="sbl-earth" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0V6" stroke="#cfd6dd" stroke-width=".8"/>
+    </pattern>
+    <pattern id="sbl-cyGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#eef6ff" stroke-width=".6" opacity=".22"/>
+    </pattern>
+    <pattern id="sbl-cyHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0V8" stroke="#eef6ff" stroke-width=".8" opacity=".55"/>
+    </pattern>
+    <symbol id="sbl-sbMark" viewBox="0 0 44 44">
+      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M8 36h28M11 36v-7h22v7M13 29v-7h18v7M15 22v-7h14v7M15 15l7-7 7 7"/>
+        <path d="M33 31.5h-4M31 24.5h-4M29 17.5h-4" stroke-width="1"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="stage" id="sbl-stage">
+  <canvas id="sbl-scene" content="drawable" tabindex="0" role="img" aria-label="A Prussian blue cloth architect's folio with a silver foil drawing on its cover and a brass hasp, lying on a dark wooden coffee table in lamp light">
+
+    <!-- 1. Front cover: real HTML and SVG, used as the bookcloth and foil texture -->
+    <div id="sbl-texCover" class="tex t-cover" drawable aria-hidden="true">
+      <svg viewBox="0 0 600 800"><!--COVER--></svg>
+    </div>
+
+    <!-- 2. Inside cover: cyanotype site plan on paper, with a pasted label -->
+    <div id="sbl-texEndpaper" class="tex t-end" drawable aria-hidden="true">
+      <div class="e-paper"></div>
+      <div class="e-cyan"></div>
+      <svg class="e-lines" viewBox="0 0 456 656"><!--SITE--></svg>
+      <div class="label">
+        <svg viewBox="0 0 44 44"><use href="#sbl-sbMark"/></svg>
+        <p class="lb-name">STOREYBOOK</p>
+        <div class="lb-rule"></div>
+        <p class="lb-credit">Designed by Jeff Ying, BI</p>
+      </div>
+    </div>
+
+    <!-- 3. The tracing sheet that lifts with the cover: a pencil sketch of the plan that is live underneath -->
+    <div id="sbl-texTissue" class="tex t-tissue" drawable aria-hidden="true">
+      <div class="ts-frame"></div>
+      <p class="ts-head">SK-01</p>
+      <p class="ts-sub">Ground storey, first sketch</p>
+      <svg viewBox="0 0 600 800"><!--SKETCH--></svg>
+      <p class="ts-sign">JY 12.12.26</p>
+    </div>
+
+    <!-- 4. Engraving for the brass hasp -->
+    <div id="sbl-texLatch" class="tex t-latch" drawable aria-hidden="true">
+      <svg viewBox="0 0 300 192" fill="none" stroke="#000" stroke-width="3">
+        <path d="M18 14v164M30 14v164" stroke-width="2.5"/>
+        <path d="M44 22C90 26 150 44 190 60M44 170C90 166 150 148 190 132" />
+        <path d="M60 96h56M88 70l28 26-28 26-28-26z"/>
+        <path d="M132 96c10-18 26-18 36 0c-10 18-26 18-36 0z"/>
+        <circle cx="236" cy="96" r="52"/><circle cx="236" cy="96" r="42" stroke-width="2" stroke-dasharray="3 6"/>
+      </svg>
+    </div>
+
+    <!-- 5. Title strip printed under the app on the drawing sheet -->
+    <div id="sbl-texStrip" class="t-strip" drawable aria-hidden="true">
+      <span>StoreyBook</span><span>Ying House</span><span class="grow">Ground storey plan</span><span>Scale NTS</span><span>Dwg SB-A-101</span><span>Rev A</span>
+    </div>
+
+    <!-- 5. The right-hand page: the app itself, live. This same element is shown full screen at the end. -->
+    <section id="sbl-app" class="ap" drawable inert aria-hidden="true">
+      <div class="a-top">
+        <div class="a-logo"><svg viewBox="0 0 44 44" style="color:#8fb7e6"><use href="#sbl-sbMark"/></svg><span>StoreyBook</span></div>
+        <div class="a-file">Ying House, ground storey</div>
+        <div class="a-views" role="group" aria-label="View">
+          <button type="button" id="sbl-view2d" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" id="sbl-view3d" data-view="3d" aria-pressed="false">3D</button>
+          <button type="button" id="sbl-viewWalk" data-view="walk" aria-pressed="false">Walk</button>
+          <button type="button" id="sbl-viewBuilding" data-view="building" aria-pressed="false">Building</button>
+        </div>
+        <div class="a-clock" id="sbl-appClock" aria-hidden="true">00:00:00</div>
+      </div>
+      <div class="a-body">
+        <div class="a-dock">
+          <button type="button" id="sbl-toolSelect" data-tool="Select" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M3.5 2l8.5 6.6-3.8.6 2.3 4.4-1.7.9-2.3-4.4L3.5 13z"/></svg>Select</button>
+          <button type="button" id="sbl-toolMove" data-tool="Move" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2"/></svg>Move</button>
+          <button type="button" id="sbl-toolRotate" data-tool="Rotate" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.7-3.8M13.3 1.6v3.3H10"/></svg>Rotate</button>
+          <button type="button" id="sbl-toolPushPull" data-tool="Push/Pull" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M2 9.5l6-2 6 2-6 2zM2 9.5v3l6 2 6-2v-3M8 7V1.5M6 3.5l2-2 2 2"/></svg>Push/Pull</button>
+          <button type="button" id="sbl-toolRoom" data-tool="Room" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M2.5 3.5h.01M13.5 12.5h.01" stroke-width="3.4"/></svg>Room</button>
+          <button type="button" id="sbl-toolWalls" data-tool="Walls" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M2.5 13.5v-11h11" stroke-width="2.6"/><path d="M6 13.5h7.5V6" stroke-dasharray="1.5 2"/></svg>Walls</button>
+        </div>
+        <div class="a-canvas" id="sbl-appCanvas">
+          <div class="a-planwrap">
+            <div class="a-plan" id="sbl-appPlan">
+              <div class="storey s0">
+                <svg id="sbl-planSvg" viewBox="-1700 -1500 19000 11500" preserveAspectRatio="xMidYMid meet">
+                  <g id="sbl-planRooms">
+                    <rect class="p-room" id="sbl-roomLiving" data-name="Living" x="0" y="0" width="5400" height="4800"/>
+                    <rect class="p-room" id="sbl-roomKitchen" data-name="Kitchen" x="5400" y="0" width="6600" height="3600"/>
+                    <rect class="p-room" id="sbl-roomHall" data-name="Hall" x="5400" y="3600" width="6600" height="1200"/>
+                    <rect class="p-room" id="sbl-roomBed1" data-name="Bed 1" x="0" y="4800" width="4200" height="3600"/>
+                    <rect class="p-room" id="sbl-roomBath" data-name="Bath" x="4200" y="4800" width="2400" height="3600"/>
+                    <rect class="p-room" id="sbl-roomBed2" data-name="Bed 2" x="6600" y="4800" width="5400" height="3600"/>
+                  </g>
+                  <rect id="sbl-liveRoom" class="p-live" x="12000" y="5200" width="0" height="0" visibility="hidden"/>
+                  <!-- the walls, drawn here rather than through <use>: the book's scoped styles do not reach inside a <use> copy -->
+                  <g>
+                      <path class="p-wall" d="M0 0H12000V8400H0Z"/>
+                      <path class="p-wall in" d="M5400 0V4800M0 4800H6600M5400 3600H12000M6600 4800V8400M4200 4800V8400"/>
+                    </g>
+                  <!-- door openings and swings -->
+                  <path class="p-gap" d="M5400 1700V2600M2400 4800H3300M4900 4800H5300M7200 4800H8100M9000 3600H9900M12000 3900V4500"/>
+                  <path class="p-door" d="M5400 1700H4500A900 900 0 0 0 5400 2600M2400 4800V5700A900 900 0 0 0 3300 4800M7200 4800V5700A900 900 0 0 0 8100 4800M9000 3600V2700A900 900 0 0 1 9900 3600"/>
+                  <path class="p-win" d="M1200 0H4200M6900 0H10500M0 1400V3400M0 5800V7400M8000 8400H10800M1000 8400H3200"/>
+                  <g>
+                    <text class="p-name" x="2700" y="2350">Living</text><text class="p-area" x="2700" y="2800">25.9 m²</text>
+                    <text class="p-name" x="8700" y="1750">Kitchen</text><text class="p-area" x="8700" y="2200">23.8 m²</text>
+                    <text class="p-name" x="8200" y="4340">Hall</text>
+                    <text class="p-name" x="2100" y="6550">Bed 1</text><text class="p-area" x="2100" y="7000">15.1 m²</text>
+                    <text class="p-name" x="5400" y="6550">Bath</text><text class="p-area" x="5400" y="7000">8.6 m²</text>
+                    <text class="p-name" x="9300" y="6550">Bed 2</text><text class="p-area" x="9300" y="7000">19.4 m²</text>
+                    <text class="p-name" id="sbl-liveName" x="13800" y="6700" visibility="hidden">Study</text>
+                    <text class="p-area" id="sbl-liveArea" x="13800" y="7150" visibility="hidden">10.1 m²</text>
+                  </g>
+                  <g class="p-dim">
+                    <path class="p-dimline" d="M0 -700H12000M0 -900V-500M12000 -900V-500M5400 -820V-580"/>
+                    <text class="p-dimtxt" x="2700" y="-820">5400</text><text class="p-dimtxt" x="8700" y="-820">6600</text>
+                    <path class="p-dimline" d="M-700 0V8400M-900 0H-500M-900 8400H-500M-820 4800H-580"/>
+                    <text class="p-dimtxt" transform="translate(-820 2400) rotate(-90)">4800</text><text class="p-dimtxt" transform="translate(-820 6600) rotate(-90)">3600</text>
+                    <text class="p-livetxt" id="sbl-liveW" x="13800" y="9000" visibility="hidden">0</text>
+                    <text class="p-livetxt" id="sbl-liveH" transform="translate(16250 6800) rotate(90)" visibility="hidden">0</text>
+                  </g>
+                  <!-- axes at the origin, SketchUp colours: red x, green y, blue z -->
+                  <g stroke-width="56" fill="none" stroke-linecap="round">
+                    <path d="M0 8400H17000" stroke="var(--ax-x)"/><path d="M0 8400H-1600" stroke="var(--ax-x)" stroke-dasharray="20 150"/>
+                    <path d="M0 8400V-1300" stroke="var(--ax-y)"/><path d="M0 8400V9900" stroke="var(--ax-y)" stroke-dasharray="20 150"/>
+                    <circle cx="0" cy="8400" r="120" fill="var(--ax-z)" stroke="none"/>
+                  </g>
+                  <path id="sbl-liveCursor" class="p-cursor" d="M0 0l0 620 170-150 140 300 120-60-140-290 230-20z" transform="translate(13200 3000)"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="a-levels" aria-hidden="true"><span>2</span><span>1</span><span class="lv-on">G</span></div>
+        </div>
+      </div>
+      <div class="a-status">
+        <span class="a-hint" id="sbl-appHint">Room: click a corner, move, click the opposite corner.</span>
+        <span class="a-meas"><label for="sbl-appMeas">Measurements</label><output id="sbl-appMeas">0, 0</output></span>
+      </div>
+    </section>
+  </canvas>
+
+  <!-- used only when the browser has no HTML-in-Canvas: the same elements are moved into this CSS 3D folio -->
+  <div id="sbl-cssBook" hidden>
+    <div class="cb-cam" id="sbl-cbCam">
+      <div class="cb-book" id="sbl-cbBook">
+        <div class="cb-shadow"></div>
+        <div class="cb-block"></div><div class="cb-side"></div><div class="cb-fore"></div>
+        <div class="cb-page" id="sbl-cbPage"></div>
+        <div class="cb-leaf" id="sbl-cbLeaf"></div>
+        <div class="cb-cover" id="sbl-cbCover">
+          <div class="cb-face cb-front" id="sbl-cbFront"></div>
+          <div class="cb-face cb-back" id="sbl-cbBack"></div>
+          <div class="cb-latch" id="sbl-cbLatch"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cp">
+    <h1>StoreyBook</h1>
+    <p>Floor plans and buildings, one storey at a time.</p>
+  </div>
+  <button type="button" id="sbl-latchButton" aria-label="Undo the latch">Undo the latch</button>
+  <div class="hintwrap">
+    <p id="sbl-hint" role="status" aria-live="polite"><span>Undo the latch</span></p>
+    <button type="button" id="sbl-openButton" hidden>Open</button>
+  </div>
+  <button type="button" id="sbl-skip" aria-label="Skip the book and open StoreyBook">Skip</button>
+  <div class="foot">
+    <label class="straight" for="sbl-straight"><input type="checkbox" id="sbl-straight">Open StoreyBook straight away next time</label>
+    <p id="sbl-techLine"></p>
+  </div>
+</div>
+
