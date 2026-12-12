@@ -156,7 +156,7 @@ export const checks=[
         css:!document.querySelector('#sbl-cssBook').hidden,tex:window.sbLanding.textures(),err:window.sbLanding.rasterError||window.sbLanding.initError||null}));
       /* a point on the cover, between the spine and the hasp: blue cloth, not the empty dark of a scene without textures */
       const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
-      await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({cover:window.sbLanding.texPixel&&window.sbLanding.texPixel('cover',.3,.5),dpr:devicePixelRatio,tier:window.sbLanding.tier||null,glErr:null}));
+      await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
       const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
       add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line; it opens and hands over to the real app`,
