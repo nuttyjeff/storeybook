@@ -52,6 +52,8 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 - [ ] **The 18 rules still not read** need the owner's copies of the paid standards or a second cost publisher.
 - [ ] **Confirm with the owner before changing: how the app measures and presents cost.** From the QS draft, unverified: published rates are per m2 of construction floor area (outside face of walls) while the app labels cost per m2 GFA; URA GFA has been measured to the middle of the wall since 1 Jun 2023 and the app has no such option; no GST, preliminaries, contingency or fees lines.
 
+- [ ] **Book landing page** (owner, 12 Dec): the site opens on a latched, intricate book. Click the latch, pull the cover to the left, and the app is inside as the book folds away. Drawn with HTML-in-Canvas, with a simpler version for browsers without it. A setting turns the book off for next time and is remembered. Prototype first, as a separate page; then the owner decides how it joins the site. Done when: the prototype is approved, the landing is on the main preview, the app loads no slower behind it, and phone, reduced motion and browsers without HTML-in-Canvas are covered.
+
 ## Later
 
 - [ ] **Agent team.** Role files for the orchestrator, five discipline agents (architecture, electrical and security, mechanical, C&S, QS), implementers, UI/UX, tester and performance. Blocked on: the module split.
