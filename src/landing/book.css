@@ -182,14 +182,10 @@
 }
 
 /* ---------- the simpler version, for browsers without HTML-in-Canvas: a CSS 3D folio made from the same elements ---------- */
-/* the floor: the cream "dune" rug, with drifts of lower taupe pile (owner's photos, 13 Dec 2026), in the lamp's pool of light */
+/* the floor: the rug, the same image the WebGL scene uses (build.js puts its address here), in the lamp's pool of light */
 #sbl-root #sbl-cssBook{position:absolute;inset:0;overflow:hidden;background:
-  radial-gradient(80% 70% at 40% 35%,rgba(255,190,120,.16),rgba(0,0,0,.45) 75%,rgba(0,0,0,.7) 100%),
-  radial-gradient(14% 9% at 82% 14%,rgba(110,104,90,.75),rgba(110,104,90,0) 100%),
-  radial-gradient(10% 16% at 93% 42%,rgba(110,104,90,.7),rgba(110,104,90,0) 100%),
-  radial-gradient(18% 7% at 64% 6%,rgba(110,104,90,.6),rgba(110,104,90,0) 100%),
-  radial-gradient(9% 12% at 88% 76%,rgba(110,104,90,.6),rgba(110,104,90,0) 100%),
-  repeating-radial-gradient(circle at 30% 40%,rgba(255,250,235,.06) 0 1px,transparent 1px 3px),
+  radial-gradient(80% 70% at 40% 35%,rgba(255,190,120,.14),rgba(0,0,0,.4) 75%,rgba(0,0,0,.66) 100%),
+  url(__RUG_ALBEDO__) 0 0/520px 520px repeat,
   #c9b998}
 #sbl-root #sbl-cssBook[hidden]{display:none}
 #sbl-root .cb-cam{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 20%;transition:transform 1s cubic-bezier(.6,0,.3,1)}

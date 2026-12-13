@@ -40,13 +40,13 @@ function landingCssScoped(css){const bad=[];let depth=[],buf='';for(const ch of 
     if(depth[depth.length-1]!=='kf')for(const sel of pre.split(','))if(!/^#sbl-root(?![\w-])/.test(sel.trim()))bad.push(sel.trim());depth.push('rule')}
   else if(ch==='}'){buf='';depth.pop()}else if(ch===';'&&depth[depth.length-1]!=='rule'){buf=''}else buf+=ch}
   if(/@keyframes\s+(?!sbl-)/.test(css))bad.push('a @keyframes name without the sbl- prefix');return bad}
-function buildLanding(fontCss){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');
-  const css=esbuild.transformSync(rd('book.css'),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
+function buildLanding(fontCss,rug){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');rug=rug||{albedo:'',normal:''};
+  const css=esbuild.transformSync(rd('book.css').replace(/__RUG_ALBEDO__/g,rug.albedo),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
   if(bad.length)throw new Error('src/landing/book.css: selectors outside #sbl-root: '+bad.slice(0,5).join(' | '));
   const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html'),{version:ver,released}).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
   if(/<!--(COVER|SITE|SKETCH)-->/.test(html))throw new Error('book drawings missing');
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]).filter(i=>!i.startsWith('sbl-'));if(ids.length)throw new Error('book.html: ids without the sbl- prefix: '+ids.join(' '));
-  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-gl.js')+'\n})();\n';
+  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+',RUG='+JSON.stringify(rug)+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-gl.js')+'\n})();\n';
   return esbuild.transformSync(src,{minify:true,target:'es2017',legalComments:'none'}).code}
 const NOZIP=process.argv.includes("--nozip");
 if(process.argv.includes("--web")){
@@ -78,7 +78,11 @@ if(process.argv.includes("--web")){
   let fontBytes=0;const fontCss=FONTS.map(([fam,w,f])=>{const b=fs.readFileSync(path.join(FD,f+'.woff2'));fontBytes+=b.length;const rel=put(`fonts/${f}.${h8(b)}.woff2`,b);
     return `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w};font-display:swap;src:url(${rel}) format("woff2");unicode-range:${LATIN}}`}).join('');
   for(const f of fs.readdirSync(FD).filter(f=>/^OFL-.*\.txt$/.test(f)))fs.copyFileSync(path.join(FD,f),path.join(dep,'fonts',f));
-  const vLanding=put(...(()=>{const L=buildLanding(fontCss);return [`landing.${h8(L)}.js`,L]})());
+  /* the rug under the book's table (owner, 13 Dec 2026): a colour image and its normal map, hashed and cached for a year, fetched only when the
+     book shows (made from an AI-generated pile image by the book-scene work; see src/landing/rug/README.txt) */
+  fs.mkdirSync(path.join(dep,'rug'),{recursive:true});const RD=path.join(LANDING_DIR,'rug'),rug={};let rugBytes=0;
+  for(const k of ['albedo','normal']){const b=fs.readFileSync(path.join(RD,`rug-${k}.webp`));rugBytes+=b.length;rug[k]=put(`rug/rug-${k}.${h8(b)}.webp`,b);}
+  const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug);return [`landing.${h8(L)}.js`,L]})());
   const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding);
   const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
@@ -89,11 +93,11 @@ if(process.argv.includes("--web")){
   put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
   put('_headers',[
     '/index.html','  Cache-Control: no-cache','/','  Cache-Control: no-cache','/version.json','  Cache-Control: no-store',
-    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
+    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rug/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
   put('robots.txt','User-agent: *\nAllow: /\n');
   const sz=f=>(fs.statSync(path.join(dep,f)).size/1024).toFixed(0)+' KB';
   console.log(`WEB build v${ver} -> ${dep}/`);
-  console.log(`  ${vLanding} ${sz(vLanding)} (the book, loaded only when it shows) | fonts/ ${(fontBytes/1024).toFixed(0)} KB (${FONTS.length} files)`);
+  console.log(`  ${vLanding} ${sz(vLanding)} (the book, loaded only when it shows) | fonts/ ${(fontBytes/1024).toFixed(0)} KB (${FONTS.length} files) | rug/ ${(rugBytes/1024).toFixed(0)} KB`);
   console.log(`  index.html ${sz('index.html')} | ${vApp} ${sz(vApp)} | ${vThree} ${sz(vThree)} | ${vPdf} ${sz(vPdf)} | ${vWorker} ${sz(vWorker)}`);
   if(!NOZIP){const zip=path.join(OUT,`storeybook-deploy-v${ver}.zip`);fs.rmSync(zip,{force:true});
   require('child_process').execSync(`cd ${dep} && zip -qr "${zip}" .`);console.log('  zip:',zip)}
