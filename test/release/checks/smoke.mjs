@@ -357,6 +357,9 @@ async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   /* a throw after some ids were recorded fails the check's first id too, so it is not lost */if(threw&&want.every(id=>got.some(g=>g.id===id)))rows[0]={...rows[0],pass:false,detail:threw};
   const out=rows.filter(x=>!re||re.test(x.id)).map(x=>{const r=row(x.id,x.name||x.id,x.pass,x.detail==null?'':x.detail,{ms:x.ms,page:pg});r.file='smoke/'+c.file;return r});
   const errs=pg?pg.errs.slice(0,5):[];if(pg&&out.some(r=>!r.pass))await flushShots()/* the picture before the page goes */;if(hold.ctx)try{await Promise.race([hold.ctx.close(),sleep(5000)])}catch(e){}
+  /* SB_PROGRESS=1 (the gate sets it): print each folder check's result as it finishes, with the start of its detail, so a job that is
+     cancelled for time still shows why its checks failed (13 Dec 2026) */
+  if(process.env.SB_PROGRESS)for(const r of out)console.log(`    ${r.pass?'pass':'FAIL'} ${r.id} ${Math.round((Date.now()-t0)/1000)}s${r.pass?'':' '+String(r.detail&&typeof r.detail==='object'?JSON.stringify(r.detail):r.detail||'').slice(0,500)}`);
   /* only for a solo check: it runs alone, so any context opened meanwhile is its own (shared checks run side by side) */
   if(c.solo&&b.contexts)for(const cx of b.contexts())if(!ctx0.has(cx))try{await Promise.race([cx.close(),sleep(5000)])}catch(e){}
   return {rows:out,errs}}

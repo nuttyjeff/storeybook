@@ -62,6 +62,7 @@ jobs:
       MX_FILES: ${{ matrix.shard.files }}
       MX_LY_DEV: ${{ matrix.shard.dev }}
       SB_SMOKE_SKIP: ${{ matrix.shard.skip }}
+      SB_PROGRESS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
