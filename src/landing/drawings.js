@@ -74,10 +74,11 @@ const tb=(x,y,l,v,cls,sz,id)=>`<text class="c-lab" x="${x}" y="${y}">${l}</text>
 function titleBlock(info){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(info&&info.released||'');if(!m||!info.version)throw new Error('drawings.js: the cover needs the version and its release date');
   const rel=`${+m[3]} ${MON[+m[2]-1]} ${m[1]}`;
-  let t=`<rect class="f-s" stroke-width="1.4" x="350" y="612" width="222" height="160"/><path class="f-s" stroke-width=".8" d="M350 652H572M350 684H572M350 712H572M350 740H572M440 684V712M490 712V740M500 740V772"/>`;
+  let t=`<rect class="f-s" stroke-width="1.4" x="350" y="612" width="222" height="160"/><path class="f-s" stroke-width=".8" d="M350 652H572M350 684H572M350 712H572M350 740H572M426 684V712M490 712V740M500 740V772"/>`;
   t+=tb(358,623,'PROJECT','STOREYBOOK','c-tbt',22);
   t+=tb(358,663,'DRAWING TITLE','SECTION A-A');
-  t+=tb(358,694,'SCALE','1:100 @ A3',null,14)+tb(448,694,'RELEASED',rel,'c-date',16,'sbl-cvReleased');
+  /* the release date in the largest lettering the cell takes, so it reads on a phone; the scale beside it gives up some width */
+  t+=tb(356,694,'SCALE','1:100 @ A3','c-tvs',14)+tb(432,694,'RELEASED',rel,'c-rel',17,'sbl-cvReleased');
   t+=tb(358,722,'DRAWN BY','Jeff Ying, BI',null,14)+tb(498,722,'VERSION',info.version,'c-date',15,'sbl-cvVersion');
   t+=tb(358,750,'DRAWING NO.','SB-A-301','c-tvb',18)+tb(508,750,'REV','A','c-tvb',18);
   return t;

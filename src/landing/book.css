@@ -81,6 +81,8 @@
 #sbl-root .c-tv{font:500 13px/1 var(--f-tech);letter-spacing:.05em;fill:var(--foil)}
 /* the date in the title block: a wider, heavier face than the condensed one, so 2026 cannot be read as 2028 (owner's review, 12 Dec 2026) */
 #sbl-root .c-date{font:600 17px/1 var(--f-text);letter-spacing:.06em;fill:var(--foil)}
+#sbl-root .c-rel{font:600 21px/1 var(--f-text);letter-spacing:.01em;fill:var(--foil)}
+#sbl-root .c-tvs{font:500 12px/1 var(--f-tech);letter-spacing:.03em;fill:var(--foil)}
 #sbl-root .c-tvb{font:600 17px/1 var(--f-tech);letter-spacing:.06em;fill:var(--foil)}
 #sbl-root .c-tbt{font:400 21px/1 var(--f-title);letter-spacing:.06em;fill:var(--foil)}
 
@@ -180,13 +182,15 @@
 }
 
 /* ---------- the simpler version, for browsers without HTML-in-Canvas: a CSS 3D folio made from the same elements ---------- */
-/* the floor: a sand-coloured cut-and-loop rug (a soft trellis of lower pile), in the lamp's pool of light */
+/* the floor: the cream "dune" rug, with drifts of lower taupe pile (owner's photos, 13 Dec 2026), in the lamp's pool of light */
 #sbl-root #sbl-cssBook{position:absolute;inset:0;overflow:hidden;background:
-  radial-gradient(80% 70% at 40% 35%,rgba(255,190,120,.18),rgba(0,0,0,.55) 75%,rgba(0,0,0,.78) 100%),
-  repeating-linear-gradient(45deg,rgba(90,70,40,.16) 0 2px,transparent 2px 30px),
-  repeating-linear-gradient(-45deg,rgba(90,70,40,.16) 0 2px,transparent 2px 30px),
-  repeating-linear-gradient(0deg,rgba(255,250,235,.05) 0 1px,transparent 1px 3px),
-  #a99273}
+  radial-gradient(80% 70% at 40% 35%,rgba(255,190,120,.16),rgba(0,0,0,.45) 75%,rgba(0,0,0,.7) 100%),
+  radial-gradient(14% 9% at 82% 14%,rgba(110,104,90,.75),rgba(110,104,90,0) 100%),
+  radial-gradient(10% 16% at 93% 42%,rgba(110,104,90,.7),rgba(110,104,90,0) 100%),
+  radial-gradient(18% 7% at 64% 6%,rgba(110,104,90,.6),rgba(110,104,90,0) 100%),
+  radial-gradient(9% 12% at 88% 76%,rgba(110,104,90,.6),rgba(110,104,90,0) 100%),
+  repeating-radial-gradient(circle at 30% 40%,rgba(255,250,235,.06) 0 1px,transparent 1px 3px),
+  #c9b998}
 #sbl-root #sbl-cssBook[hidden]{display:none}
 #sbl-root .cb-cam{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 20%;transition:transform 1s cubic-bezier(.6,0,.3,1)}
 #sbl-root .cb-cam.is-in{transform:scale(2.6)}
