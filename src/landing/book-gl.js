@@ -85,21 +85,23 @@ float lampAt(vec3 P){
 }
 /* the round walnut table in plan: centre and radius in uTable */
 float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
-/* the rug (owner, 13 Dec 2026): low-pile wool, cut and loop. A trellis of lower loop pile (and a small lozenge in each cell) in a field of
-   higher cut pile; the cut pile is soft and fibrous, the loops a fine grid of bumps. Returns the pile's height, 0 low to 1 high; fine is 0 where
-   the detail is smaller than a pixel, so it fades rather than shimmers */
-float rugMask(vec2 p){
-  vec2 q=p*3.1;float u=q.x+q.y,v=q.x-q.y;
-  float cu=fract(u+.11*sin(6.2832*v))-.5,cv=fract(v+.11*sin(6.2832*u))-.5;
-  float line=min(abs(cu),abs(cv));
-  return mix(.25,1.,smoothstep(.018,.045,line));
+/* the rug (owner, 13 Dec 2026, from photos of a "dune" rug): a high cream pile, tufty, with drifting patches of a lower, flatter taupe pile, like
+   eroded ground seen from above. The patches come from a domain-warped noise field; their edges break up into flecks and islands of high pile
+   (the tufts' own noise shifts the threshold). fw is the size of a pixel on the rug: tufts smaller than a pixel fade into their average, so the
+   speckle softens with distance instead of shimmering. Returns the pile height (about 0 low, 1 high) and how much of it is high pile */
+float fbm3(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+11.;a*=.5;}return s/.875;}
+vec2 rugField(vec2 p,float fw){
+  vec2 w=vec2(fbm3(p*.75),fbm3(p*.75+5.2));
+  float macro=fbm3(p*1.1+w*1.9+.7)*.75+.25*noise(p*4.+w);
+  float tv=1.-smoothstep(.15,.6,fw*55.);
+  float tuft=.6*noise(p*55.)+.4*noise(p*118.+3.);
+  float e=macro+(tuft-.5)*.3*tv;
+  float bw=.018+.12*(1.-tv);
+  float m=smoothstep(.41-bw,.41+bw,e);
+  float h=m*(.6+.4*tuft*tv)+(1.-m)*(.12+.1*noise(p*90.)*tv);
+  return vec2(h,m);
 }
-float rugH(vec2 p,float fine){
-  float m=rugMask(p);
-  float cut=.45*noise(p*70.)+.35*noise(p*170.+3.)+.2*noise(p*24.);
-  vec2 lp=p*vec2(190.,175.);float loop=abs(sin(lp.x))*abs(sin(lp.y+.6*sin(lp.x*.5)));
-  return mix(.35+.22*loop*fine,.75+.3*cut*fine,m);
-}
+
 vec3 irr(vec3 N,vec3 P,float sh){return AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*1.3*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 vec3 spec(vec3 N,vec3 V,vec3 P,float sh,float g,float k){vec3 H=normalize(normalize(uLight-P)+V);return BOOK*uLamp*lampAt(P)*pow(max(dot(N,H),0.),g)*sh*k;}
@@ -150,54 +152,53 @@ void main(){
   vec3 L=normalize(uLight-vW);
   vec3 T=normalize(vT)*uSU,B=vec3(0.,0.,-1.);
   vec3 col=vec3(0.),raw=vec3(0.);float alpha=1.,unlit=0.;
-  if(uMat==10){ /* the floor: the sand-coloured rug under the table, lit by the lamp's spill, the table's shadow on it */
-    vec2 p=vW.xz;float fw=length(fwidth(p))*240.;float fine=1.-smoothstep(.35,1.1,fw);
-    float e=.0035,h0=rugH(p,fine),hx=rugH(p+vec2(e,0.),fine),hz=rugH(p+vec2(0.,e),fine);
-    float m=rugMask(p);
-    vec3 Nr=normalize(vec3(-(hx-h0)/e*.012,1.,-(hz-h0)/e*.012));
-    /* the big steps between high and low, seen at a coarser scale so they read from across the room */
-    float E=.03,g0=rugMask(p),gx=rugMask(p+vec2(E,0.)),gz=rugMask(p+vec2(0.,E));
-    Nr=normalize(Nr+vec3(-(gx-g0)/E,0.,-(gz-g0)/E)*.01);
-    vec3 sand=lin(vec3(.84,.75,.6)),loopc=lin(vec3(.81,.72,.57));
-    vec3 fl=mix(loopc,sand,m)*(.92+.12*fbm(p*.6))*(.9+.16*(h0-.5)*fine);
-    float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.55,tableSD(q));
-    float d=tableSD(p),ao=mix(.3,1.,smoothstep(-.6,1.2,d))*mix(.78,1.,h0);
+  if(uMat==10){ /* the floor: the dune rug under the table, lit by the lamp's spill, the table's shadow on it */
+    vec2 p=vW.xz;float fw=length(fwidth(p));
+    float e=max(.004,fw*.8);vec2 r0=rugField(p,fw);float hx=rugField(p+vec2(e,0.),fw).x,hz=rugField(p+vec2(0.,e),fw).x;
+    vec3 Nr=normalize(vec3(-(hx-r0.x)/e*.032,1.,-(hz-r0.x)/e*.032));
+    /* the high pile stands up and shades the low pile beside it on the side away from the lamp */
+    vec2 ld=normalize(uLight.xz-p);float hl=rugField(p+ld*max(.012,fw*1.5),fw).x;float self=1.-.55*clamp((hl-r0.x)*2.5,0.,1.);
+    float m=r0.y,fine=1.-smoothstep(.3,1.2,fw*300.);
+    vec3 fl=mix(lin(vec3(.55,.54,.49)),lin(vec3(.9,.84,.72)),m);
+    fl*=(.96+.06*fbm(p*.5))*(1.+fine*.12*(noise(p*300.)-.5));
+    float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));
+    float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d))*mix(.78,1.,r0.x);
     float la=lampAt(vW),nl=max(dot(Nr,L),0.);
-    /* the lamp's spill reaches the floor broadly; a faint warm fill from the room keeps the far rug readable */
-    vec3 lit=AMB*3.2*ao+WARM*uLamp*(la*1.5+.05)*nl*mix(.08,1.,ts)*mix(.7,1.,h0)+vec3(.05,.036,.026)*max(dot(Nr,normalize(vec3(-.4,1.,.3))),0.)*ao;
+    /* the lamp's broad spill across the room, its pool where it falls, a soft warm fill: the rug is the palest large surface in the room */
+    vec3 lit=AMB*5.*ao+WARM*uLamp*(la*1.3+.3)*nl*mix(.15,1.,ts)*self+vec3(.06,.045,.032)*(.6+.4*Nr.y)*ao;
     col=fl*lit;
-    /* fibre tips catch the light at a grazing angle */
-    col+=fl*WARM*uLamp*(la+.04)*ts*pow(1.-max(dot(Nr,V),0.),3.)*.25*m;
-  }else if(uMat==0){ /* the round walnut table: book-matched boards, cathedral figure, open pores, a warm satin oil finish, a rounded edge */
+    /* the tops of the high pile catch the light at a grazing angle */
+    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),3.)*.3*m*self;
+  }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026: uniform grain): a rift-sawn walnut veneer, fine straight grain running one way
+                         across the whole top, a gentle low-frequency drift in tone, fine pores, no figure or knots; a warm satin oil finish */
     float top=step(.9,N.y);
     vec2 p=vW.xz-uTable.xy;
-    float pw=.82,pl=p.y/pw+.5,plank=floor(pl),fz=fract(pl),po=hash(vec2(plank,7.))*40.,sg=mod(plank,2.)*2.-1.;
-    float zc=(fz-.5)*pw*sg,xg=p.x+po;
-    float wv=fbm(vec2(xg*.45,zc*3.)+plank*3.);
-    /* the growth rings of the log, cut off-centre: arches along the board */
-    float dep=.22+.16*sin(xg*.55+wv*1.2)+.06*sin(xg*1.7);
-    float r=sqrt(zc*zc*1.6+dep*dep)*14.+wv*2.4;
-    float ring=fract(r),late=smoothstep(.55,.92,ring)*(1.-smoothstep(.92,1.,ring));
-    float pores=smoothstep(.62,.9,noise(vec2(xg*7.,zc*320.)))*.55+smoothstep(.7,.95,noise(vec2(xg*2.3,zc*140.+9.)))*.35;
-    float pf=1.-smoothstep(.4,1.4,fwidth(zc*320.));pores*=pf;
-    float streak=fbm(vec2(xg*.9,zc*30.)+po);
-    vec3 wood=mix(lin(vec3(.36,.22,.13)),lin(vec3(.22,.125,.07)),smoothstep(.25,.75,streak));
-    wood=mix(wood,lin(vec3(.13,.07,.04)),late*.75);
-    wood=mix(wood,lin(vec3(.47,.3,.17)),smoothstep(.62,.85,fbm(vec2(xg*.25,zc*1.5)+11.))*.35);
-    wood*=(1.-pores*.45*uFine)*(.92+.16*hash(vec2(plank,3.)));
-    /* the board joints: fine, closed */
-    wood*=mix(1.,.55,top*(1.-smoothstep(0.,.0025,fz)*smoothstep(0.,.0025,1.-fz)));
+    /* across the grain (z), with only the slightest slow wander, so the lines stay parallel */
+    float zc=p.y+.02*sin(p.x*.7+1.3)+.025*(fbm(vec2(p.x*.4,p.y*.9))-.5);
+    float gf=1.-smoothstep(.35,1.1,fwidth(zc*95.));
+    /* growth lines: spaced irregularly (2 to 6 mm), some bolder than others, fading in and out along their length */
+    float u1=zc*26.+.8*noise(vec2(p.x*.5,zc*6.)),c1=fract(u1),w1=.25+.35*hash(vec2(floor(u1),3.));
+    float band=smoothstep(1.-w1,1.-w1*.35,c1)*(1.-smoothstep(.97,1.,c1))*(.55+.45*noise(vec2(p.x*1.6,floor(u1))));
+    float u2=zc*95.+.6*noise(vec2(p.x*1.1,zc*20.)),c2=fract(u2);
+    float fineL=smoothstep(.7,.92,c2)*(1.-smoothstep(.92,1.,c2))*(.4+.6*noise(vec2(p.x*3.,floor(u2))))*gf;
+    float lines=band*.85+fineL*.35;
+    float pores=smoothstep(.72,.95,noise(vec2(p.x*9.,zc*420.)))*uFine*(1.-smoothstep(.4,1.3,fwidth(zc*420.)));
+    float tone=fbm(vec2(p.x*.2,zc*1.4)+3.);
+    vec3 wood=mix(lin(vec3(.24,.155,.105)),lin(vec3(.37,.255,.175)),smoothstep(.3,.75,tone));
+    wood=mix(wood,lin(vec3(.15,.095,.065)),lines*.55);
+    wood*=1.-.3*pores;
+    float xg=p.x;
     /* the edge: the same wood, its grain running round the table */
     if(top<.5){float an=atan(p.y,p.x)*uTable.z;wood=mix(lin(vec3(.27,.155,.085)),lin(vec3(.12,.065,.035)),smoothstep(.3,.75,fbm(vec2(an*3.,vW.y*40.))));}
     float la=lampAt(vW),shb=min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
     float sh=mix(1.,shb,top);
     vec2 dd=max(abs(vW.xz-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
     col=wood*(AMB*1.5*ao+WARM*uLamp*la*max(dot(N,L),0.)*sh);
-    /* satin oil finish: a broad soft sheen and a gentle highlight, the room faintly in it, broken a little by the pores */
-    vec3 Nw=normalize(N+vec3(noise(vec2(xg*3.,zc*60.))-.5,0.,noise(vec2(xg*2.,zc*90.)+5.)-.5)*.03*top);float fr=pow(1.-max(dot(Nw,V),0.),5.);
+    /* satin oil finish: a soft highlight and a faint reflection of the room; the grain and pores show through it (the oil sits in them) */
+    vec3 Nw=N;float fr=pow(1.-max(dot(Nw,V),0.),5.);
     vec3 H=normalize(L+V);float nh=max(dot(Nw,H),0.);
-    col+=WARM*uLamp*la*sh*(pow(nh,90.)*.5+pow(nh,14.)*.06)*(1.-pores*.5*uFine)*(.4+fr);
-    col+=env(reflect(-V,Nw))*(.012+.18*fr)*mix(1.,shb,.6)*top;
+    col+=WARM*uLamp*la*sh*(pow(nh,60.)*.28+pow(nh,10.)*.03)*(1.-pores*.6-lines*.45)*(.4+fr);
+    col+=env(reflect(-V,Nw))*(.01+.15*fr)*mix(1.,shb,.6)*top*(1.-lines*.4);
     /* the rounded edge: a soft sheen that runs along it, and a faint rim light so the table's outline holds against the rug */
     col+=(1.-top)*(WARM*uLamp*(la*.5+.05)*pow(max(dot(N,H),0.),8.)*.4+wood*.5*fr);
     col+=(1.-top)*vec3(1.,.72,.45)*.03*smoothstep(-.2,.7,N.y)*(.5+.5*fr);
@@ -285,7 +286,7 @@ void main(){
     vec3 H2=normalize(normalize(uGlint-vW)+V),H3=normalize(vec3(0.,1.,0.)+V);float t2=dot(Tn,H2),t3=dot(Tn,H3);
     col+=mix(base*3.,vec3(1.,.85,.8),.08)*(pow(sqrt(max(0.,1.-t2*t2)),90.)*.12+pow(sqrt(max(0.,1.-t3*t3)),24.)*.015)*max(dot(Ns,vec3(0.,1.,0.))*.5+.5,0.);
     if(uMat==9){
-      float band=smoothstep(.72,.74,vUV.x)*(1.-smoothstep(.91,.93,vUV.x));
+      float band=smoothstep(.73,.75,vUV.x)*(1.-smoothstep(.9,.92,vUV.x));
       float wr=.6+.4*sin(vUV.x*520.);
       vec3 g=metal(vec3(.85,.62,.24),normalize(Ns+Tn*(wr-.6)*.4),V,vW,1.,40.)*(.55+.45*wr);
       col=mix(col,min(g,vec3(.8,.58,.25)),band);
@@ -316,7 +317,7 @@ var VS_VIG=`#version 300 es
 out vec2 v;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));v=p*2.-1.;gl_Position=vec4(v,0.,1.);}`;
 var FS_VIG=`#version 300 es
 precision mediump float;in vec2 v;uniform float uK,uFade;out vec4 o;
-void main(){float r=length(v*vec2(.82,.9));float k=mix(1.,1.-.8*smoothstep(.35,1.3,r),uK);o=vec4(vec3(k*uFade),1.);}`;
+void main(){float r=length(v*vec2(.82,.9));float k=mix(1.,1.-.6*smoothstep(.4,1.35,r),uK);o=vec4(vec3(k*uFade),1.);}`;
 /* the finishing passes (high quality only): a 9-tap blur at quarter size, then the composite: a glow from the bright, saturated parts only (the lamp's
    light and the brass highlights, not the white paper), a gentle softening of the far table and room while the book is closed, and dither */
 var FS_BLUR=`#version 300 es
@@ -711,13 +712,13 @@ var GLR=(function(){
      that starts on it picks it up and drags it; let go, it settles back slowly. Reduced motion: no push and no idle sway (it can still be moved).
      The plain tier has fewer points and threads and a coarser step */
   var RB=(function(){
-    var lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?12:28,M=lowQ?4:5,HL=.1,SL=lowQ?.062:.05,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
+    var lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?14:34,M=lowQ?4:5,HL=.13,SL=lowQ?.075:.062,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
     var lastMv=0,pts=[],rib=[],head=null,strands=[],seg=0,acc=0,grabP=null,grabY=0,grabS=null,ref=null,calm=0,lastPx=null,vao=null,buf=null,data=null,nv=0,frame0=null;
     function P(x,y,z,w,r,isStrand){var p={x:x,y:y,z:z,px:x,py:y,pz:z,rx:x,ry:y,rz:z,w:w,r:r,s:!!isStrand};pts.push(p);return p;}
     /* the ribbon's resting line: out between the pages, down the foot of the book, then a lazy curve across the table to the left */
     /* (upright screens: down and a little to the left, below the book; wide screens: along the foot of the book and up its left side, where the
        table is) */
-    var CTRL,CTRL_UP=[[.56,.215,.962],[.561,.2,.985],[.562,.12,.99],[.564,.055,.996],[.566,.036,1.04],[.568,.012,1.07],[.56,.004,1.14],[.5,.004,1.25],[.42,.004,1.34],[.33,.004,1.41],[.26,.004,1.45]],
+    var CTRL,CTRL_UP=[[.56,.215,.962],[.561,.2,.985],[.562,.12,.99],[.564,.055,.996],[.566,.036,1.04],[.568,.012,1.07],[.56,.004,1.13],[.52,.004,1.19],[.45,.004,1.235],[.37,.004,1.275]],
       CTRL_WIDE=[[.34,.215,.962],[.341,.2,.985],[.342,.12,.99],[.344,.055,.996],[.346,.036,1.04],[.348,.012,1.07],[.33,.004,1.125],[.24,.004,1.16],[.1,.004,1.17],[-.04,.004,1.15],[-.16,.004,1.1]];
     function along(t){ /* the point at arc length t of the resting line */
       for(var i=0;i<CTRL.length-1;i++){var a=CTRL[i],b=CTRL[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(t<=l||i===CTRL.length-2){var u=Math.min(1,t/l);return[lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)];}t-=l;}}
@@ -727,20 +728,20 @@ var GLR=(function(){
       tot-=HL+.02;seg=tot/NR;
       for(i=0;i<=NR;i++){var q=along(i*seg);rib.push(P(q[0],q[1],q[2],i<2?0:1,.0035));}
       var e=rib[NR],dv=vnorm(vsub([e.x,e.y,e.z],[rib[NR-1].x,rib[NR-1].y,rib[NR-1].z]));
-      head=P(e.x+dv[0]*HL,.02,e.z+dv[2]*HL,.35,.02);
+      head=P(e.x+dv[0]*HL,.028,e.z+dv[2]*HL,.35,.028);
       var hd=vnorm([head.x-e.x,0,head.z-e.z]),side=[-hd[2],0,hd[0]];
       for(j=0;j<K;j++){var st=[],sp=(j/(K-1)-.5)*(.6+.4*Math.abs(Math.sin(j*12.9898)));
-        for(i=1;i<=M;i++){var f=i*SL,fan=sp*.026+sp*f*.12;st.push(P(head.x+hd[0]*f+side[0]*fan,.004,head.z+hd[2]*f+side[2]*fan,1,.003,true));}
+        for(i=1;i<=M;i++){var f=i*SL,fan=sp*.036+sp*f*.14;st.push(P(head.x+hd[0]*f+side[0]*fan,.004,head.z+hd[2]*f+side[2]*fan,1,.003,true));}
         strands.push(st);}
       var per=NR*6+K*M*6;data=new Float32Array(per*11);
       vao=gl.createVertexArray();gl.bindVertexArray(vao);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
       [[0,3,0],[1,3,12],[2,2,24],[3,3,32]].forEach(function(a){gl.enableVertexAttribArray(a[0]);gl.vertexAttribPointer(a[0],a[1],gl.FLOAT,false,44,a[2]);});
       gl.bindVertexArray(null);
-      var hm=new Mesh();hm.lathe([[0,.003],[.008,.014],[.022,.023],[.042,.0265],[.06,.0245],[.071,.0195],[.074,.0185],[.09,.0185],[.093,.022],[.1,.0235]],20);meshes.tHead=upload(hm);
+      var hm=new Mesh();hm.lathe([[0,.004],[.01,.018],[.029,.03],[.055,.0345],[.078,.032],[.092,.0255],[.096,.024],[.117,.024],[.121,.0285],[.13,.0305]],22);meshes.tHead=upload(hm);
     }
     /* the head's frame: along the ribbon's last stretch, with two directions across it */
     function headFrame(){var e=rib[NR],a=vnorm([head.x-e.x,head.y-e.y,head.z-e.z]),u=vcross(a,[0,1,0]);if(vdot(u,u)<1e-4){u=[1,0,0];}u=vnorm(u);var v=vcross(u,a);return{a:a,u:u,v:v};}
-    function rootOf(j,F){var t=j/K*Math.PI*2*2.39996,rr=.016*Math.sqrt((j+.5)/K);return[head.x-F.a[0]*.004+(F.u[0]*Math.cos(t)+F.v[0]*Math.sin(t))*rr,head.y-F.a[1]*.006+(F.u[1]*Math.cos(t)+F.v[1]*Math.sin(t))*rr,head.z-F.a[2]*.006+(F.u[2]*Math.cos(t)+F.v[2]*Math.sin(t))*rr];}
+    function rootOf(j,F){var t=j/K*Math.PI*2*2.39996,rr=.022*Math.sqrt((j+.5)/K);return[head.x-F.a[0]*.004+(F.u[0]*Math.cos(t)+F.v[0]*Math.sin(t))*rr,head.y-F.a[1]*.006+(F.u[1]*Math.cos(t)+F.v[1]*Math.sin(t))*rr,head.z-F.a[2]*.006+(F.u[2]*Math.cos(t)+F.v[2]*Math.sin(t))*rr];}
     function link(a,b,L,k){var dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,wa=a.w,wb=b.w,ws=wa+wb;if(!ws){return;}var f=(d-L)/d/ws*(k||1);
       a.x+=dx*f*wa;a.y+=dy*f*wa;a.z+=dz*f*wa;b.x-=dx*f*wb;b.y-=dy*f*wb;b.z-=dz*f*wb;}
     function spread(a,b,L){var dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;if(d<L){link(a,b,L,.25);}}
@@ -821,7 +822,7 @@ var GLR=(function(){
       for(i=0;i<NR;i++){var A=frames[i],B=frames[i+1];o=quadStrip(o,A.c,B.c,A.w,B.w,A.n,B.n,A.t,B.t,i/NR,(i+1)/NR);}
       var nRib=o/11,F=headFrame(),e=cam.eye;
       for(j=0;j<K;j++){var st=strands[j],r0=rootOf(j,F),chain=[r0].concat(st.map(function(p){return[p.x,p.y,p.z];}));
-        for(i=0;i<M;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),ka=.0055*(1-.3*i/M),kb=.0055*(1-.3*(i+1)/M),nn=vcross(ww,tt);
+        for(i=0;i<M;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),ka=.0075*(1-.3*i/M),kb=.0075*(1-.3*(i+1)/M),nn=vcross(ww,tt);
           o=quadStrip(o,p0,p1,[ww[0]*ka,ww[1]*ka,ww[2]*ka],[ww[0]*kb,ww[1]*kb,ww[2]*kb],nn,nn,tt,tt,i/M,(i+1)/M);}}
       nv=o/11;
       gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,o);
