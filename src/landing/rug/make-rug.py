@@ -2,9 +2,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 import sys
 # Makes rug-albedo.webp and rug-normal.webp (src/landing/rug) from a generated pile image.
-# Usage: python3 make-rug.py <source image> <output folder> [<preview folder>]   (needs numpy and Pillow)
+# Usage: python3 make-rug.py [<source image> <output folder> [<preview folder>]]   (needs numpy and Pillow; defaults: rug-source.webp here, this folder)
 import os
-SRC,OUT=sys.argv[1],sys.argv[2].rstrip('/')+'/';S=(sys.argv[3].rstrip('/')+'/') if len(sys.argv)>3 else None
+HERE=os.path.dirname(os.path.abspath(__file__));SRC=sys.argv[1] if len(sys.argv)>1 else os.path.join(HERE,'rug-source.webp');OUT=(sys.argv[2] if len(sys.argv)>2 else HERE).rstrip('/')+'/';S=(sys.argv[3].rstrip('/')+'/') if len(sys.argv)>3 else None
 os.makedirs(OUT,exist_ok=True)
 img=Image.open(SRC).convert('RGB')
 a=np.asarray(img).astype(np.float32)/255.
