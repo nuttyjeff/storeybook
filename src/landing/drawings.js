@@ -68,14 +68,20 @@ const m1=83.333/5;let sb=`<rect class="f-s" stroke-width=".8" x="222" y="722" wi
 for(let i=0;i<=5;i++){sb+=`<text class="c-lab" x="${r(222+i*m1)}" y="740" text-anchor="middle" style="font-size:8.5px">${i}</text>`;}
 sb+=`<text class="c-lab" x="311" y="740" style="font-size:8.5px">m</text><text class="c-lab" x="222" y="715">SCALE 1:100 @ A3</text>`;
 c+=sb;
-// title block
-c+=`<rect class="f-s" stroke-width="1.4" x="350" y="612" width="222" height="160"/><path class="f-s" stroke-width=".8" d="M350 652H572M350 684H572M350 712H572M350 740H572M460 684V712M500 740V772"/>`;
-const tb=(x,y,l,v,cls,sz)=>`<text class="c-lab" x="${x}" y="${y}">${l}</text><text class="${cls||'c-tv'}" x="${x}" y="${y+(sz||15)}">${v}</text>`;
-c+=tb(358,623,'PROJECT','STOREYBOOK','c-tbt',22);
-c+=tb(358,663,'DRAWING TITLE','SECTION A-A');
-c+=tb(358,694,'SCALE','1:100 @ A3',null,14)+tb(468,694,'DATE','DEC 2026','c-date',16);
-c+=tb(358,722,'DRAWN BY','Jeff Ying, BI',null,14);
-c+=tb(358,750,'DRAWING NO.','SB-A-301','c-tvb',18)+tb(508,750,'REV','A','c-tvb',18);
+// title block: the app's version and the day it was released come from the build (APP_VERSION and APP_RELEASED; owner, 13 Dec 2026)
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const tb=(x,y,l,v,cls,sz,id)=>`<text class="c-lab" x="${x}" y="${y}">${l}</text><text class="${cls||'c-tv'}" x="${x}" y="${y+(sz||15)}"${id?` id="${id}"`:''}>${v}</text>`;
+function titleBlock(info){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(info&&info.released||'');if(!m||!info.version)throw new Error('drawings.js: the cover needs the version and its release date');
+  const rel=`${+m[3]} ${MON[+m[2]-1]} ${m[1]}`;
+  let t=`<rect class="f-s" stroke-width="1.4" x="350" y="612" width="222" height="160"/><path class="f-s" stroke-width=".8" d="M350 652H572M350 684H572M350 712H572M350 740H572M440 684V712M490 712V740M500 740V772"/>`;
+  t+=tb(358,623,'PROJECT','STOREYBOOK','c-tbt',22);
+  t+=tb(358,663,'DRAWING TITLE','SECTION A-A');
+  t+=tb(358,694,'SCALE','1:100 @ A3',null,14)+tb(448,694,'RELEASED',rel,'c-date',16,'sbl-cvReleased');
+  t+=tb(358,722,'DRAWN BY','Jeff Ying, BI',null,14)+tb(498,722,'VERSION',info.version,'c-date',15,'sbl-cvVersion');
+  t+=tb(358,750,'DRAWING NO.','SB-A-301','c-tvb',18)+tb(508,750,'REV','A','c-tvb',18);
+  return t;
+}
 
 /* ---- endpaper: cyanotype site plan, white line on blue ---- */
 let e='';
@@ -114,4 +120,4 @@ tr+=`<text class="tr-t" x="124" y="596" style="font-size:19px">Add a study here,
 // north arrow
 tr+=`<g transform="translate(508 150)"><circle class="tr-s" stroke-width="1.2" cx="0" cy="0" r="17"/><path class="tr-s" stroke-width="1.6" d="M0 13V-24M-6 -15L0 -24L6 -15"/><text class="tr-t" x="0" y="-30" text-anchor="middle" style="font-size:14px">N</text></g>`;
 
-module.exports=html=>html.replace('<!--COVER-->',()=>c).replace('<!--SITE-->',()=>e).replace('<!--SKETCH-->',()=>tr);
+module.exports=(html,info)=>html.replace('<!--COVER-->',()=>c+titleBlock(info)).replace('<!--SITE-->',()=>e).replace('<!--SKETCH-->',()=>tr);

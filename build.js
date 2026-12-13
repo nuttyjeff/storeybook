@@ -16,6 +16,7 @@ const APP_DIR=path.join(__dirname,'src','app'),APP_PARTS=fs.readdirSync(APP_DIR)
 if(APP_PARTS.length<10)throw new Error('src/app is missing or incomplete');
 const head=fs.readFileSync(path.join(__dirname,'head.html'),'utf8'),lib=fs.readFileSync(path.join(__dirname,'lib.js'),'utf8'),appParts=APP_PARTS.map(f=>fs.readFileSync(path.join(APP_DIR,f),'utf8')).join(''),RULES=require('./src/rules-compact.js'),wrapApp=s=>"<script>(function(){\n'use strict';\n"+s+"})();\n</script>\n",app=wrapApp(RULES.injectRules(appParts,__dirname,process.argv.includes('--web')?()=>{}:null));
 const ver=(app.match(/APP_VERSION='([0-9.]+)'/)||[])[1];if(!ver)throw new Error('no APP_VERSION');
+const released=(app.match(/APP_RELEASED='(\d{4}-\d{2}-\d{2})'/)||[])[1];if(!released)throw new Error('no APP_RELEASED (YYYY-MM-DD) next to APP_VERSION');
 const inner=s=>s.replace(/^\s*<script>/,'').replace(/<\/script>\s*$/,'');
 const stripDev=s=>s.replace(/\/\*@dev-only\*\/[\s\S]*?\/\*@end-dev-only\*\//g,'').replace(/<!--@dev-only-->[\s\S]*?<!--@end-dev-only-->/g,'');
 const h8=s=>crypto.createHash('sha1').update(s).digest('hex').slice(0,8);
@@ -42,7 +43,7 @@ function landingCssScoped(css){const bad=[];let depth=[],buf='';for(const ch of 
 function buildLanding(fontCss){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');
   const css=esbuild.transformSync(rd('book.css'),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
   if(bad.length)throw new Error('src/landing/book.css: selectors outside #sbl-root: '+bad.slice(0,5).join(' | '));
-  const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html')).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
+  const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html'),{version:ver,released}).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
   if(/<!--(COVER|SITE|SKETCH)-->/.test(html))throw new Error('book drawings missing');
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]).filter(i=>!i.startsWith('sbl-'));if(ids.length)throw new Error('book.html: ids without the sbl- prefix: '+ids.join(' '));
   const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-gl.js')+'\n})();\n';

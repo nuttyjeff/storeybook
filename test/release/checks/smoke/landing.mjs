@@ -7,7 +7,7 @@
    (forced here with the test-only window.__SB_FORCE_RASTER; in Safari's engine, SB_ENGINE=webkit, the book takes that way by itself), and the
    CSS book for a browser without WebGL 2 (window.__SB_FORCE_FALLBACK) */
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
-import {ROOT} from '../../lib.mjs';
+import {ROOT,appSource} from '../../lib.mjs';
 import {ev,devices,ENGINE} from './_lib.mjs';
 let SRV=null;
 function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.join(ROOT,'deploy');
@@ -64,16 +64,16 @@ export const checks=[
         return {hic:window.sbLanding.hic,mode:window.sbLanding.mode,tech:q('#sbl-techLine').textContent,skip:vis(q('#sbl-skip')),box:vis(q('#sbl-straight')),boxLabel:q('.straight').textContent.trim(),latch:vis(q('#sbl-latchButton')),hint:q('#sbl-hint').textContent,
           scene:vis(q('#sbl-scene'))||vis(q('#sbl-cssBook')),over:(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e&&!!e.closest('#sbl-root')})(),fontsAsked:performance.getEntriesByType('resource').some(r=>/fonts\.googleapis/.test(r.name))}});
       const ns=await noScroll(pg);const e=errsOf(pg);
-      const ok=s.scene&&s.over&&s.skip&&s.box&&/Open StoreyBook straight away next time/.test(s.boxLabel)&&s.latch&&/Undo the latch/.test(s.hint)&&techOk(s)&&ns.sideways<=0&&!ns.out.length&&!e.length;
+      const ok=s.scene&&s.over&&s.skip&&s.box&&/Open StoreyBook straight away next time/.test(s.boxLabel)&&s.latch&&/Undo the bolt/.test(s.hint)&&techOk(s)&&ns.sideways<=0&&!ns.out.length&&!e.length;
       add(R,id,`${phone?'phone':'desktop'}: the book shows over the app on the web build: the scene, the latch, Skip, "Open StoreyBook straight away next time", the tech line; nothing sideways; no console errors`,ok,{...s,...ns,errs:e.slice(0,3)})}
     catch(err){add(R,id,'the book shows',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
-/* pulling the cover while it is latched strains the hasp and does not open the book */
+/* pulling the cover while it is bolted strains the bolt and does not open the book */
 {id:'s-book-strain',solo:true,open:false,timeout:90000,
  run:async(_,{b})=>{const pg=await bookPage(b);try{await bookUp(pg);const l=await latch(pg);
     await pg.mouse.move(l.x-60,l.y+90);await pg.mouse.down();for(let i=1;i<=6;i++){await pg.mouse.move(l.x-60-i*25,l.y+90);await pg.waitForTimeout(60)}await pg.waitForTimeout(500);
     const s=await st(pg),hint=await ev(pg,()=>document.querySelector('#sbl-hint').textContent);await pg.mouse.up();await pg.waitForTimeout(400);const s2=await st(pg);
-    return {pass:s.phase==='closed'&&s.strain>.3&&s.theta===0&&/Undo the latch first/.test(hint)&&s2.phase==='closed'&&s2.theta===0,detail:{s,hint,after:s2}}}finally{await close(pg)}}},
+    return {pass:s.phase==='closed'&&s.strain>.3&&s.theta===0&&/Undo the bolt first/.test(hint)&&s2.phase==='closed'&&s2.theta===0,detail:{s,hint,after:s2}}}finally{await close(pg)}}},
 /* undo the latch, drag the cover left: it opens with weight, the camera ends with the page filling the screen, then the layer fades to the real app,
    which is there and usable, and the layer is gone from the page. Desktop and phone (touch) */
 {id:'s-book-handover',solo:true,open:false,also:['p-book-handover'],timeout:480000,
@@ -154,7 +154,7 @@ export const checks=[
     try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures&&window.sbLanding.textures();return t&&Object.values(t).every(x=>x.ready)},null,{timeout:30000});
       const s0=await ev(pg,()=>({mode:window.sbLanding.mode,tech:document.querySelector('#sbl-techLine').textContent,techShown:!document.querySelector('#sbl-techLine').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,
         css:!document.querySelector('#sbl-cssBook').hidden,tex:window.sbLanding.textures(),err:window.sbLanding.rasterError||window.sbLanding.initError||null}));
-      /* a point on the cover, between the spine and the hasp: blue cloth, not the empty dark of a scene without textures */
+      /* a point on the cover, between the spine and the bolt: blue cloth, not the empty dark of a scene without textures */
       const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
       await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
       const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
@@ -168,7 +168,7 @@ export const checks=[
    tier:null. They test behaviour, and on GitHub's software graphics the finishing passes made them run past their time once the black-frame
    check stopped dropping the tier by mistake. s-book-shows and s-book-raster keep the real tier, to see the real thing (raster gets 8 minutes) */
 /* phone framing (owner, 12 Dec 2026): on an iPhone 13 upright, an iPhone SE (375 x 667) and an iPhone 13 on its side, the closed book with its
-   hasp, and the open book, sit fully on screen, in the painted-texture version and in the CSS book */
+   bolt, and the open book, sit fully on screen, in the painted-texture version and in the CSS book */
 {id:'p-book-framing-painted-iphone13',solo:true,also:['p-book-framing-painted-iphonese','p-book-framing-painted-iphone13landscape','p-book-framing-css-iphone13','p-book-framing-css-iphonese','p-book-framing-css-iphone13landscape'],open:false,timeout:420000,
  run:async(_,{b,add})=>{const R=[];
   for(const [mode,opt] of [['painted',{raster:true}],['css',{fallback:true}]])for(const device of ['iPhone 13','iPhone SE','iPhone 13 landscape']){
@@ -179,7 +179,83 @@ export const checks=[
       const lo=await undoLatch(pg,true);await dragOpen(pg,true,lo);await pg.waitForFunction(()=>window.sbLanding.state.phase==='open'||window.sbLanding.state.phase==='handover',null,{timeout:20000});
       const open=await ev(pg,()=>window.sbLanding.bookRect()),e=errsOf(pg);
       const latchOn=l.x-l.w/2>=0&&l.x+l.w/2<=vp.width;
-      add(R,id,`${device}, ${mode}: the closed book, its hasp and the open book are fully on screen`,inside(closed)&&!closed.open&&inside(open)&&open.open&&latchOn&&!e.length,{vp,closed,open,latch:l,errs:e.slice(0,3)})}
+      add(R,id,`${device}, ${mode}: the closed book, its bolt and the open book are fully on screen`,inside(closed)&&!closed.open&&inside(open)&&open.open&&latchOn&&!e.length,{vp,closed,open,latch:l,errs:e.slice(0,3)})}
     catch(err){add(R,id,'framing',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
+/* the brass door bolt (owner, 13 Dec 2026): undone by a click on it, by Enter (with nothing else focused), and by a tap on a phone; the rod slides
+   back (sbLanding.state.hasp goes to 1) and the hint asks for the cover */
+{id:'s-book-bolt-click',solo:true,open:false,also:['s-book-bolt-enter','p-book-bolt-touch'],timeout:240000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const how of ['click','enter','touch']){const phone=how==='touch';const pg=await bookPage(b,{phone});const id=how==='click'?'s-book-bolt-click':how==='enter'?'s-book-bolt-enter':'p-book-bolt-touch';
+    try{await bookUp(pg);const l=await latch(pg);const label=await ev(pg,()=>document.querySelector('#sbl-latchButton').getAttribute('aria-label'));
+      if(how==='enter'){await pg.keyboard.press('Enter');}else{const P=await pointer(pg,phone);await P.tap(l.x,l.y);}
+      await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});await pg.waitForTimeout(900);
+      const s=await ev(pg,()=>({hasp:+window.sbLanding.state.hasp.toFixed(2),hint:document.querySelector('#sbl-hint').textContent,btn:document.querySelector('#sbl-latchButton').hidden}));const e=errsOf(pg);
+      add(R,id,`${how==='touch'?'phone (touch): a tap on the bolt':how==='enter'?'desktop: Enter':'desktop: a click on the bolt'} undoes the bolt: the rod slides back and the hint asks for the cover`,label==='Undo the bolt'&&s.hasp>.9&&s.btn&&/Pull the cover/.test(s.hint)&&!e.length,{label,...s,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'the bolt',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* zoom (owner, 13 Dec 2026): the scroll wheel zooms towards the pointer, the book within about 0.8x to 1.4x of its size; + and - keys too; after
+   zooming in, the book still opens and, before the hand-over, eases back to the usual view */
+{id:'s-book-zoom',solo:true,open:false,also:['s-book-zoom-handover'],timeout:240000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
+  try{await bookUp(pg);const w=r=>r.right-r.left;const r0=await ev(pg,()=>window.sbLanding.bookRect());const l0=await latch(pg);
+    /* in, with the pointer on the bolt: the bolt stays near the pointer while the book grows */
+    await pg.mouse.move(l0.x,l0.y);for(let i=0;i<2;i++){await pg.mouse.wheel(0,-60);await pg.waitForTimeout(60)}await pg.waitForTimeout(1200);
+    const r1=await ev(pg,()=>window.sbLanding.bookRect()),z1=await ev(pg,()=>window.sbLanding.zoom()),l1=await latch(pg);
+    for(let i=0;i<20;i++){await pg.mouse.wheel(0,-240);await pg.waitForTimeout(30)}await pg.waitForTimeout(1200);const rMax=await ev(pg,()=>window.sbLanding.bookRect());
+    const zMax=await ev(pg,()=>window.sbLanding.zoom().z);
+    await pg.mouse.move(700,450);for(let i=0;i<30;i++){await pg.mouse.wheel(0,240);await pg.waitForTimeout(30)}await pg.waitForTimeout(1400);
+    const zMin=await ev(pg,()=>window.sbLanding.zoom().z),r2=await ev(pg,()=>window.sbLanding.bookRect());
+    await pg.keyboard.press('+');await pg.keyboard.press('+');await pg.waitForTimeout(900);const zKey=await ev(pg,()=>window.sbLanding.zoom().z);
+    const ratioIn=w(r1)/w(r0),ratioMax=w(rMax)/w(r0),ratioOut=w(r2)/w(r0),drift=Math.hypot(l1.x-l0.x,l1.y-l0.y),e=errsOf(pg);
+    add(R,'s-book-zoom','the scroll wheel zooms in towards the pointer and out, the book size clamped to about 0.8x..1.4x; + zooms in',z1.z>1.08&&z1.z<z1.max&&ratioIn>1.08&&drift<60&&Math.abs(zMax-z1.max)<.005&&ratioMax>1.3&&ratioMax<1.5&&Math.abs(zMin-z1.min)<.005&&ratioOut>.72&&ratioOut<.88&&zKey>zMin+.1&&!e.length,
+      {z1:+z1.z.toFixed(3),ratioIn:+ratioIn.toFixed(3),ratioMax:+ratioMax.toFixed(3),boltDrift:Math.round(drift),zMax,zMin,ratioOut:+ratioOut.toFixed(3),zKey:+zKey.toFixed(3),errs:e.slice(0,3)});
+    /* zoomed in, open the book: the view eases back to 1x before the hand-over, which then completes */
+    for(let i=0;i<6;i++){await pg.mouse.wheel(0,-200);await pg.waitForTimeout(40)}await pg.waitForTimeout(900);const zBefore=await ev(pg,()=>window.sbLanding.zoom().z);
+    await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
+    await pg.keyboard.press('ArrowLeft');const zAt=await (await pg.waitForFunction(()=>window.sbLanding.state.phase==='handover'&&window.sbLanding.zoom().z,null,{timeout:30000,polling:16})).jsonValue();
+    await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e2=errsOf(pg);
+    add(R,'s-book-zoom-handover','zoomed in, the book still opens: the view eases back to the usual zoom before the hand-over, which reaches the real app',zBefore>1.2&&Math.abs(zAt-1)<.01&&!g.root&&u.ok&&!e2.length,{zBefore:+zBefore.toFixed(3),zAtHandover:zAt,layer:g,app:u,errs:e2.slice(0,3)})}
+  catch(err){add(R,'s-book-zoom','zoom',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* a pinch with two fingers on a phone (Chrome's own touch input) zooms in, and does not open or pull the cover */
+{id:'p-book-pinch',solo:true,open:false,timeout:120000,
+ run:async(_,{b,add})=>{const R=[];
+  const pp=await bookPage(b,{phone:true});
+  try{await bookUp(pp);const cdp=await pp.ctx.newCDPSession(pp);const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+    const cx=195,cy=330,z0=await ev(pp,()=>window.sbLanding.zoom().z);
+    await T('touchStart',[{x:cx-40,y:cy,id:1},{x:cx+40,y:cy,id:2}]);for(let i=1;i<=8;i++){await T('touchMove',[{x:cx-40-i*6,y:cy,id:1},{x:cx+40+i*6,y:cy,id:2}]);await pp.waitForTimeout(40)}
+    await T('touchEnd',[]);await pp.waitForTimeout(1000);const s=await ev(pp,()=>({z:window.sbLanding.zoom().z,phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta}));const e=errsOf(pp);
+    add(R,'p-book-pinch','phone: spreading two fingers zooms in (the book does not open)',s.z>z0+.12&&s.z<=1.3+1e-6&&s.phase==='closed'&&s.theta===0&&!e.length,{z0,...s,errs:e.slice(0,3)})}
+  catch(err){add(R,'p-book-pinch','pinch',false,String(err).slice(0,300))}finally{await close(pp)}
+  return R}},
+/* the bookmark's silk tassel (owner, 13 Dec 2026): the pointer passing through it pushes it, and it settles back where it lay; a press that starts
+   on it picks it up and drags it without touching the cover, and let go it returns slowly */
+{id:'s-book-tassel',solo:true,open:false,also:['s-book-tassel-drag'],timeout:180000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
+  const tz=()=>ev(pg,()=>window.sbLanding.tassel());
+  const back=async(lim,ms)=>{try{await pg.waitForFunction(l=>{const t=window.sbLanding.tassel();return t&&t.disp!==null&&t.disp<l&&!t.held},lim,{timeout:ms});return true}catch(e){return false}};
+  try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.tassel&&window.sbLanding.tassel();return t&&t.settled},null,{timeout:20000});
+    const t0=await tz();const [hx,hy]=t0.head;
+    await pg.mouse.move(hx-90,hy+4);for(let i=0;i<=18;i++){await pg.mouse.move(hx-90+i*10,hy+4);await pg.waitForTimeout(25)}
+    await pg.waitForTimeout(150);const t1=await tz(),s1=await st(pg);const ret=await back(.025,30000);const t2=await tz();
+    add(R,'s-book-tassel','the pointer passing through the tassel pushes it gently, and it settles back where it lay; the cover does not move',t1.disp>.02&&t1.disp<.6&&ret&&s1.theta===0&&s1.phase==='closed',{pushed:+t1.disp.toFixed(3),after:+t2.disp.toFixed(3),returned:ret,cover:s1});
+    await pg.mouse.move(700,80);await back(.025,30000);const t3=await tz();const [gx,gy]=t3.head;
+    await pg.mouse.move(gx,gy);await pg.mouse.down();for(let i=1;i<=10;i++){await pg.mouse.move(gx+i*9,gy-i*6);await pg.waitForTimeout(40)}await pg.waitForTimeout(500);
+    const t4=await tz(),s4=await st(pg);const moved=Math.hypot(t4.head[0]-gx,t4.head[1]-gy);await pg.mouse.up();await pg.mouse.move(700,80);
+    const ret2=await back(.03,35000),t5=await tz(),e=errsOf(pg);
+    add(R,'s-book-tassel-drag','a press on the tassel picks it up and drags it (the cover stays shut and unstrained); let go, it settles back',t4.held&&moved>40&&s4.strain===0&&s4.theta===0&&ret2&&!t5.held&&!e.length,{moved:Math.round(moved),held:t4.held,cover:s4,returned:ret2,after:t5&&+(t5.disp||0).toFixed(3),errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-tassel','tassel',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* the cover's title block shows the app's version and the day it was released, as the build reads them (APP_VERSION, APP_RELEASED), in each way of
+   drawing the book (owner, 13 Dec 2026) */
+{id:'s-book-version',solo:true,open:false,timeout:120000,
+ run:async(_,{b})=>{const src=appSource(),ver=(src.match(/APP_VERSION='([0-9.]+)'/)||[])[1],rel=(src.match(/APP_RELEASED='(\d{4})-(\d{2})-(\d{2})'/)||[]);
+  const M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],want=rel[0]?`${+rel[3]} ${M[+rel[2]-1]} ${rel[1]}`:null;const seen={};
+  for(const [mode,opt] of [['hic',{}],['raster',{raster:true}],['css',{fallback:true}]]){const pg=await bookPage(b,opt);
+    try{await bookUp(pg);seen[mode]=await ev(pg,()=>{const v=document.getElementById('sbl-cvVersion'),r=document.getElementById('sbl-cvReleased'),c=document.getElementById('sbl-texCover');
+      return {mode:window.sbLanding.mode,version:v&&v.textContent,released:r&&r.textContent,inCover:!!(c&&v&&c.contains(v)&&c.contains(r)),dec:/DEC 2026/.test(c.textContent.replace((r&&r.textContent)||'',''))}});seen[mode].errs=errsOf(pg).slice(0,3);}
+    catch(err){seen[mode]={err:String(err).slice(0,200)}}finally{await close(pg)}}
+  const ok=!!ver&&!!want&&Object.entries(seen).every(([m,s])=>s.mode===m&&s.version===ver&&s.released===want&&s.inCover&&!s.dec&&!s.errs.length);
+  return {pass:ok,detail:{ver,want,seen}}}},
 ];

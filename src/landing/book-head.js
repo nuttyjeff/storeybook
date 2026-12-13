@@ -1,5 +1,6 @@
 /* The book landing page (web build only; owner's decisions, 12 Dec 2026).
-   An architect's folio on a coffee table, drawn with WebGL; the cover, endpaper, tracing sheet, hasp engraving, title strip and the app page are live
+   An architect's folio on a round walnut table over a sand-coloured rug (owner, 13 Dec 2026), drawn with WebGL; the cover, endpaper, tracing sheet,
+   bolt plate engraving, title strip and the app page are live
    HTML elements drawn onto the 3D surfaces with HTML-in-Canvas (gl.texElementSubImage2D), with a CSS 3D book for browsers without it.
    It is a layer over the real app: the app loads underneath while the book plays. At the hand-over the camera ends with the app page filling the
    screen, then the layer fades to the real app and is removed (loop stopped, WebGL context released, DOM dropped).
@@ -58,13 +59,19 @@ var MODE=detectMode(),HIC=MODE==='hic',RASTER=MODE==='raster';
 /* ---------- book dimensions (world units; the book lies on the table, y is up) ---------- */
 var W=1.5,HC=2.06,TC=0.035,HY=0.256,TMAX=188*DEG;
 var PAGE_X=0.03,PAGE_W=1.41,PAGE_D=1.94,PAGE_Y=0.2535,MARGIN=0.05;
-var TIS_L=1.39,HASP_X=1.53,HASP_Y=0.305,HASP_L=0.47,HASP_REST=217*DEG;
+var TIS_L=1.39;
+/* the brass door bolt (owner, 13 Dec 2026, from the shophouse prototype): a plate on the cover, a rod that slides out of it across the fore edge
+   into a keeper fixed to the edge of the book. BOLT_A..BOLT_B is the plate along the cover, BOLT_RUN how far the rod slides back */
+var BOLT_A=1.27,BOLT_B=1.47,BOLT_RUN=0.095,BOLT_Y=TC+0.03;
+/* zoom (owner, 13 Dec 2026): a little in and out, as in SketchUp: the scroll wheel zooms towards the pointer, a pinch on touch, + and - keys */
+var ZMIN=.82,ZMAX=1.3; /* camera distance: the book then looks about 0.8 to 1.4 times its usual size */
 var FOV=32*DEG;
 
 /* ---------- state ---------- */
+/* hasp: how far the bolt has slid back (0 shut, 1 free; the name kept from the earlier hasp) */
 var S={phase:'closed',latchOpen:false,latchT:0,hasp:0,hover:0,hoverT:0,strain:0,strainT:0,
        theta:0,vel:0,target:0,flex:0,dragging:false,script:null,openT:0,hand:0,handT:0,t:0,fade:0,
-       px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false,inside:false,pressN:0};
+       px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false,inside:false,pressN:0,z:1,zT:1,zAx:0,zAy:0};
 API.state=S;
 var vw=1,vh=1,ratio=1,running=false,lastNow=0,coverPx=400,handRect=null,handFrom=null,appTimer=0,leaving=false;
 /* the hand-over: the camera is moving onto the page (handover), then the page fills the screen while the layer fades (filled) */
@@ -93,7 +100,8 @@ function sound(kind){
   try{
     var a=audio();if(!a){return;}if(a.state==='suspended'){a.resume();}
     var t=a.currentTime+.005;
-    if(kind==='latch'){burst(t,3200,.04,.5,4);ping(t,2750,.22,.035);ping(t,4120,.12,.02);burst(t+.09,1500,.06,.3,2);burst(t+.62,700,.09,.22,1.2);}
+    /* the bolt: a tick as it unsticks, the rod running in its guides, the knock against its stop */
+    if(kind==='latch'){burst(t,2600,.03,.35,4);burst(t+.11,1100,.3,.05,1.4);burst(t+.42,1900,.05,.45,3);ping(t+.42,2350,.2,.03);ping(t+.42,3900,.1,.015);}
     else if(kind==='rattle'){burst(t,2400,.03,.16,5);burst(t+.05,1900,.03,.1,5);}
     else if(kind==='thud'){burst(t,140,.16,.7,.8);burst(t,900,.05,.08,1);}
   }catch(e){}
@@ -143,13 +151,11 @@ function startApp(){
 /* =====================================================================================
    Shared behaviour: latch, cover, hand-over. The two renderers only draw this state.
    ===================================================================================== */
-function haspAngle(t){
-  if(t<.09){return 11*DEG*(1-Math.pow(1-t/.09,2));}
-  if(t<.24){return (11-1.5*Math.sin((t-.09)/.15*Math.PI))*DEG;}
-  var u=(t-.24)/.5;
-  if(u<1){return lerp(11*DEG,HASP_REST,u*u*(1.6-.6*u));}
-  var v=(t-.74);
-  return HASP_REST-13*DEG*Math.exp(-v*7)*Math.abs(Math.sin(v*13));
+/* how far the bolt has slid back, 0 shut to 1 free (S.hasp): it sticks, gives, runs and knocks against its stop */
+function boltAt(t){
+  if(t<.1){return -.05*Math.sin(t/.1*Math.PI);}
+  if(t<.42){var u=(t-.1)/.32;return u*u*(3-2*u);}
+  var v=t-.42;return 1-.06*Math.exp(-v*9)*Math.sin(v*34);
 }
 function undoLatch(){
   if(S.latchOpen||S.phase!=='closed'){return;}
@@ -159,7 +165,7 @@ function undoLatch(){
   window.setTimeout(function(){if(S.phase==='closed'){S.phase='unlatched';setHint('Pull the cover to the left');canvas.classList.add('can-pull');}},620);
   if(D.activeElement===latchBtn||D.activeElement===D.body||D.activeElement===root){try{canvas.focus({preventScroll:true});}catch(e){}}
 }
-function nag(){setHint('Undo the latch first');if(!S.nagged){S.nagged=true;sound('rattle');}}
+function nag(){setHint('Undo the bolt first');if(!S.nagged){S.nagged=true;sound('rattle');}}
 function scriptTo(target,dur){S.script={a:S.theta,b:target,t:0,dur:dur};S.dragging=false;}
 function update(dt){
   S.t+=dt;
@@ -167,7 +173,10 @@ function update(dt){
   S.sx+=(S.px-S.sx)*(1-Math.exp(-dt*3));S.sy+=(S.py-S.sy)*(1-Math.exp(-dt*3));
   S.hover+=(S.hoverT-S.hover)*(1-Math.exp(-dt*8));
   S.strain+=(S.strainT-S.strain)*(1-Math.exp(-dt*(S.strainT>S.strain?16:7)));
-  if(S.latchOpen){S.latchT+=dt;S.hasp=haspAngle(S.latchT);}else{S.hasp=S.strain*3*DEG;}
+  if(S.latchOpen){S.latchT+=dt;S.hasp=boltAt(S.latchT);}else{S.hasp=-S.strain*.05*(1+.4*Math.sin(S.t*60));}
+  /* zoom eases to its target; once the book is open it eases back to the usual view before the hand-over */
+  if(S.phase!=='closed'&&S.phase!=='unlatched'){S.zT=1;}
+  S.z=REDUCED?S.zT:S.z+(S.zT-S.z)*(1-Math.exp(-dt*9));if(Math.abs(S.z-S.zT)<1e-4){S.z=S.zT;}
   if(S.phase==='unlatched'){
     var acc;
     if(S.script){
@@ -186,7 +195,7 @@ function update(dt){
     }
   }else if(S.phase==='open'){
     S.flex*=Math.exp(-dt*10);S.openT+=dt;
-    if(S.openT>1.5){beginHandover();}
+    if(S.openT>1.5&&(Math.abs(S.z-1)<.004||S.openT>3)){S.z=S.zT=1;beginHandover();}
   }else if(S.phase==='handover'){
     S.handT+=dt;S.hand=clamp(S.handT/2.5,0,1);
     /* the page now fills the screen, drawn in the canvas: only now does the layer fade to the real app */
@@ -238,13 +247,38 @@ API.skip=skip;
 API.latchRect=function(){return latchBtn.getBoundingClientRect();};
 
 /* ---------- input ---------- */
-var drag={on:false,id:0,x0:0,th0:0};
+var drag={on:false,id:0,x0:0,th0:0,tassel:false};
 function ptr(e){var r=stage.getBoundingClientRect();S.px=clamp((e.clientX-r.left)/r.width*2-1,-1,1);S.py=clamp(1-(e.clientY-r.top)/r.height*2,-1,1);S.lastMove=S.t;}
+/* zoom: only while the book is closed or being opened; the anchor is the point (in -1..1 screen units) that stays put, as SketchUp zooms
+   towards the pointer. Reduced motion takes the new zoom at once */
+function canZoom(){return !API.gone&&!leaving&&(S.phase==='closed'||S.phase==='unlatched');}
+function zoomTo(z,cx,cy){
+  if(!canZoom()){return;}
+  var r=stage.getBoundingClientRect();
+  if(cx===undefined){S.zAx=0;S.zAy=0;}else{S.zAx=clamp((cx-r.left)/r.width*2-1,-1,1);S.zAy=clamp(1-(cy-r.top)/r.height*2,-1,1);}
+  S.zT=clamp(z,ZMIN,ZMAX);kick();
+}
+API.zoom=function(){return{z:S.z,target:S.zT,min:ZMIN,max:ZMAX};};
+API.zoomTo=zoomTo;
+/* the scroll wheel (and a trackpad pinch, which the browser sends as the wheel with Ctrl): scrolling up zooms in. The layer covers the whole
+   window, so this takes no scrolling from anything else */
+stage.addEventListener('wheel',function(e){
+  if(API.gone){return;}e.preventDefault();
+  var dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);dy=clamp(dy,-240,240);
+  zoomTo(S.zT*Math.exp(-dy*(e.ctrlKey?.008:.0012)),e.clientX,e.clientY);
+},{passive:false});
+/* two fingers: a pinch zooms about the point between them; it ends any pull of the cover or the tassel the first finger began */
+var touches={},pinch=null;
+function touchN(){return Object.keys(touches).length;}
+function pinchDist(){var k=Object.keys(touches),a=touches[k[0]],b=touches[k[1]];return{d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
 /* is the pointer over the book? A mouse while it is in the window; a finger only while it presses */
 stage.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch'){S.inside=false;}});
 stage.addEventListener('pointermove',function(e){
+  if(e.pointerType==='touch'&&touches[e.pointerId]){touches[e.pointerId]={x:e.clientX,y:e.clientY};}
+  if(pinch){if(touchN()>=2){var q=pinchDist();zoomTo(pinch.z0*q.d/pinch.d0,q.x,q.y);}return;}
   ptr(e);if(e.pointerType!=='touch'||drag.on){S.inside=true;}
   if(!drag.on||e.pointerId!==drag.id){return;}
+  if(drag.tassel){var r=stage.getBoundingClientRect();if(R.grabMove){R.grabMove(e.clientX-r.left,e.clientY-r.top);}return;}
   var dx=drag.x0-e.clientX;
   if(S.phase==='closed'){
     if(S.latchOpen){return;}
@@ -255,10 +289,16 @@ stage.addEventListener('pointermove',function(e){
 });
 function grabTarget(e){return e.target===canvas||e.target===stage||(e.target.closest&&e.target.closest('#sbl-cssBook'));}
 stage.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='touch'){touches[e.pointerId]={x:e.clientX,y:e.clientY};
+    if(touchN()>=2){if(drag.on){endDrag({pointerId:drag.id,pointerType:'touch'});}var q=pinchDist();pinch={d0:q.d,z0:S.zT};try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();return;}}
   ptr(e);S.inside=true;S.pressN++;
   if(e.button!==undefined&&e.button!==0){return;}
   if(!grabTarget(e)){return;}
   if(S.phase!=='closed'&&S.phase!=='unlatched'){return;}
+  /* the bookmark's tassel: a press that starts on it moves the tassel, not the cover */
+  var r=stage.getBoundingClientRect();
+  if(R.grab&&R.grab(e.clientX-r.left,e.clientY-r.top,e.pointerType)){
+    drag.on=true;drag.tassel=true;drag.id=e.pointerId;try{stage.setPointerCapture(e.pointerId);}catch(err){}canvas.classList.add('is-pulling');e.preventDefault();return;}
   if(REDUCED&&S.phase==='closed'){return;}
   drag.on=true;drag.id=e.pointerId;drag.x0=e.clientX;drag.th0=S.theta;
   try{stage.setPointerCapture(e.pointerId);}catch(err){}
@@ -268,11 +308,14 @@ stage.addEventListener('pointerdown',function(e){
 function endDrag(e){
   if(e&&e.pointerType==='touch'){S.inside=false;}
   if(!drag.on||(e&&e.pointerId!==drag.id)){return;}
-  drag.on=false;S.strainT=0;S.nagged=false;canvas.classList.remove('is-pulling');
-  if(S.phase==='closed'&&!S.latchOpen){window.setTimeout(function(){if(S.phase==='closed'&&!S.latchOpen){setHint('Undo the latch');}},1600);}
+  drag.on=false;canvas.classList.remove('is-pulling');
+  if(drag.tassel){drag.tassel=false;if(R.release){R.release();}return;}
+  S.strainT=0;S.nagged=false;
+  if(S.phase==='closed'&&!S.latchOpen){window.setTimeout(function(){if(S.phase==='closed'&&!S.latchOpen){setHint('Undo the bolt');}},1600);}
   if(S.phase==='unlatched'&&S.dragging){S.dragging=false;S.target=S.theta+S.vel*.12>TMAX/2?TMAX:0;}
 }
-stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+function liftTouch(e){if(e.pointerType==='touch'){delete touches[e.pointerId];if(touchN()<2){pinch=null;}}}
+stage.addEventListener('pointerup',function(e){liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){liftTouch(e);endDrag(e);});
 latchBtn.addEventListener('click',undoLatch);
 latchBtn.addEventListener('pointerenter',function(){S.hoverT=1;});
 latchBtn.addEventListener('pointerleave',function(){S.hoverT=0;});
@@ -282,7 +325,7 @@ openBtn.addEventListener('click',function(){if(S.phase==='unlatched'){openBtn.hi
 skipBtn.addEventListener('click',skip);
 skipBox.addEventListener('change',function(){saveSkip(skipBox.checked);});
 /* keys: while the book shows, the app underneath sees none of them (this listener is on the window, in the capture phase).
-   Escape skips the book; Enter or Space undoes the latch; Left opens, Right closes. Buttons and the checkbox keep their own Enter and Space */
+   Escape skips the book; Enter or Space undoes the bolt; Left opens, Right closes; + and - zoom in and out. Buttons and the checkbox keep their own Enter and Space */
 function onKey(e){
   if(API.gone){return;}
   e.stopImmediatePropagation();
@@ -292,6 +335,8 @@ function onKey(e){
   var t=e.target;
   if(t===skipBtn||t===skipBox||t===openBtn){return;}
   if((e.key==='Enter'||e.key===' ')&&t!==latchBtn&&S.phase==='closed'&&!S.latchOpen){e.preventDefault();undoLatch();return;}
+  if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(S.zT*1.12);return;}
+  if(e.key==='-'||e.key==='_'){e.preventDefault();zoomTo(S.zT/1.12);return;}
   if(e.key==='ArrowLeft'){
     e.preventDefault();
     if(S.phase==='closed'&&!S.latchOpen){S.strainT=1;nag();window.setTimeout(function(){S.strainT=0;S.nagged=false;},380);}

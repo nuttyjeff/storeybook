@@ -112,7 +112,7 @@
 #sbl-root .t-tissue .ts-sub{position:absolute;left:72px;top:110px;margin:0;font:400 19px/1 var(--f-hand)}
 #sbl-root .t-tissue .ts-sign{position:absolute;right:76px;bottom:70px;margin:0;font:400 17px/1 var(--f-hand)}
 
-#sbl-root .t-latch{width:300px;height:192px;background:#fff}
+#sbl-root .t-latch{width:240px;height:240px;background:#fff}
 #sbl-root .t-latch svg{position:absolute;inset:0;width:100%;height:100%}
 
 #sbl-root .t-strip{position:relative;width:600px;height:25px;display:flex;align-items:stretch;background:transparent;font:600 12px/25px var(--f-tech);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:var(--sheet-ink)}
@@ -180,12 +180,29 @@
 }
 
 /* ---------- the simpler version, for browsers without HTML-in-Canvas: a CSS 3D folio made from the same elements ---------- */
+/* the floor: a sand-coloured cut-and-loop rug (a soft trellis of lower pile), in the lamp's pool of light */
 #sbl-root #sbl-cssBook{position:absolute;inset:0;overflow:hidden;background:
-  radial-gradient(90% 70% at 42% 30%,#5a3518 0%,#2a170a 45%,#0a0604 100%)}
+  radial-gradient(80% 70% at 40% 35%,rgba(255,190,120,.18),rgba(0,0,0,.55) 75%,rgba(0,0,0,.78) 100%),
+  repeating-linear-gradient(45deg,rgba(90,70,40,.16) 0 2px,transparent 2px 30px),
+  repeating-linear-gradient(-45deg,rgba(90,70,40,.16) 0 2px,transparent 2px 30px),
+  repeating-linear-gradient(0deg,rgba(255,250,235,.05) 0 1px,transparent 1px 3px),
+  #a99273}
 #sbl-root #sbl-cssBook[hidden]{display:none}
 #sbl-root .cb-cam{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 20%;transition:transform 1s cubic-bezier(.6,0,.3,1)}
 #sbl-root .cb-cam.is-in{transform:scale(2.6)}
 #sbl-root .cb-book{position:absolute;left:50%;top:50%;width:600px;height:800px;margin:-400px 0 0 -300px;transform-style:preserve-3d}
+/* the round walnut table under the book (its centre to the left of the book and towards the viewer), with its edge's thickness */
+#sbl-root .cb-table{position:absolute;left:-1180px;top:-500px;width:2160px;height:2160px;border-radius:50%;transform:translateZ(-3px);
+  background:radial-gradient(40% 35% at 50% 40%,rgba(255,200,140,.28),rgba(255,200,140,0) 70%),
+  repeating-linear-gradient(91deg,rgba(25,10,3,0) 0 7px,rgba(25,10,3,.22) 9px,rgba(25,10,3,0) 13px,rgba(25,10,3,0) 23px,rgba(25,10,3,.15) 26px,rgba(25,10,3,0) 31px),
+  repeating-linear-gradient(89.3deg,rgba(255,220,180,.05) 0 1px,transparent 1px 37px,rgba(255,215,170,.06) 41px,transparent 47px),
+  linear-gradient(170deg,#6b4226,#4a2a16 45%,#3a2010 70%,#5a3720);
+  box-shadow:0 0 0 2px #2b170b,0 18px 0 #24140a,0 26px 60px rgba(0,0,0,.7)}
+/* the bookmark: a red silk ribbon from the foot of the book, its tassel lying on the table (still, in this version) */
+#sbl-root .cb-ribbon{position:absolute;left:150px;top:796px;width:16px;height:64px;transform:translateZ(1px);border-radius:0 0 2px 2px;
+  background:linear-gradient(90deg,#5e0b12,#a51a24 30%,#c4303a 50%,#8f1520 75%,#5e0b12);box-shadow:2px 4px 6px rgba(0,0,0,.45)}
+#sbl-root .cb-ribbon i{position:absolute;left:-5px;top:60px;width:26px;height:64px;border-radius:12px 12px 4px 4px;
+  background:linear-gradient(#b8892e 0 5px,#7a1018 5px 22px,#c79a43 22px 26px,transparent 26px),repeating-linear-gradient(90deg,#8e1520 0 2px,#5a0a10 2px 3px)}
 #sbl-root .cb-shadow{position:absolute;inset:-10px -30px -40px -10px;background:#000;filter:blur(34px);opacity:.75;transform:translateZ(-2px)}
 #sbl-root .cb-block{position:absolute;left:8px;right:10px;top:10px;bottom:10px;background:#e7e8e3;transform:translateZ(1px);box-shadow:0 0 0 1px #a9aea9}
 #sbl-root .cb-side{position:absolute;left:8px;right:10px;bottom:10px;height:34px;transform-origin:bottom;transform:rotateX(-90deg);background:repeating-linear-gradient(#ddd8cb 0 1px,#a8a296 1px 2px)}
@@ -202,8 +219,11 @@
 #sbl-root .cb-front::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(90% 70% at 18% 22%,rgba(255,214,160,.3),rgba(255,200,140,.06) 55%,rgba(0,0,0,.5));mix-blend-mode:soft-light}
 #sbl-root .cb-front::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:soft-light;
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.4) 0 1px,rgba(0,0,0,.5) 1px 2.6px),repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 1px,rgba(0,0,0,.45) 1px 2.4px)}
-#sbl-root .cb-latch{position:absolute;right:-16px;top:50%;width:150px;height:92px;margin-top:-46px;transform-origin:right center;transform-style:preserve-3d;border-radius:46px 8px 8px 46px;background:linear-gradient(160deg,#f3dc9c,#b98a35 45%,#7a5518 70%,#d9b463);box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 0 0 2px rgba(60,38,8,.55),inset 0 0 0 5px rgba(255,236,170,.25)}
-#sbl-root .cb-latch::after{content:"";position:absolute;left:30px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#b88a36 55%,#5c3f10)}
+/* the brass door bolt: a plate on the cover, a rod that slides back out of the keeper on the fore edge */
+#sbl-root .cb-latch{position:absolute;left:518px;top:361px;width:76px;height:78px;transform:translateZ(3px);transform-style:preserve-3d;border-radius:8px;background:linear-gradient(160deg,#f3dc9c,#c99d45 38%,#7a5518 82%,#d9b463);box-shadow:0 2px 6px rgba(0,0,0,.5),inset 0 0 0 2px rgba(60,40,8,.45),inset 0 0 0 5px rgba(255,240,190,.25)}
+#sbl-root .cb-rod{position:absolute;left:4px;width:96px;top:31px;height:16px;border-radius:8px;background:linear-gradient(#fff3c8,#c99d45 45%,#7a5518);box-shadow:0 1px 3px rgba(0,0,0,.45)}
+#sbl-root .cb-rod::after{content:"";position:absolute;left:30px;top:-6px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff6d0 0 14%,#c99d45 45%,#7a5518 100%);box-shadow:0 3px 4px rgba(0,0,0,.4)}
+#sbl-root .cb-keep{position:absolute;left:592px;top:378px;width:30px;height:44px;transform:translateZ(38px);border-radius:5px;background:linear-gradient(#f3dc9c,#c99d45 40%,#7a5518);box-shadow:0 2px 5px rgba(0,0,0,.35),inset 0 0 0 1px rgba(60,40,8,.5)}
 @media (max-width:480px){#sbl-root .hintwrap{bottom:max(96px,calc(env(safe-area-inset-bottom,0px) + 90px))}#sbl-root .cp h1{font-size:21px}#sbl-root .cp p{font-size:12px;letter-spacing:.04em}}
 /* a phone on its side: a smaller title and the hint and box lower, so the book has the height it needs */
 @media (max-height:500px) and (orientation:landscape){#sbl-root .cp{top:max(12px,env(safe-area-inset-top,0px))}#sbl-root .cp h1{font-size:18px}#sbl-root .cp p{margin-top:5px;padding-top:4px;font-size:11px;letter-spacing:.05em}
