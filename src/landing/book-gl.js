@@ -835,8 +835,11 @@ var GLR=(function(){
     gl.bindFramebuffer(gl.FRAMEBUFFER,P.aoF);gl.bindTexture(gl.TEXTURE_2D,P.hT);gl.uniform2f(UB.uDir,0,1.6/P.hh);gl.drawArrays(gl.TRIANGLES,0,3);
     gl.enable(gl.DEPTH_TEST);return true;
   }
+  /* the plain tier (and the tests' forced plain tier): no shadow map and no room map, the cheap shading instead (13 Dec 2026: on GitHub's
+     software renderer each frame of the full shading took seconds and starved the book checks) */
+  function plain(){return BASE!=='high'&&!window.__SB_FULL;}
   function shadowPass(cc,th){
-    if(!SHM){return;}
+    if(!SHM||plain()){return;}
     var sig=[S.lampPress.toFixed(3),th.toFixed(4),cc[3].toFixed(4),S.hasp.toFixed(3),RB.calm()?'c':Math.random(),handing()?S.hand.toFixed(3):'',cam.page.w.toFixed(3),TBL[0],TBL[1],TABLE_R].join();
     if(sig===shSig){return;}shSig=sig;
     gl.bindFramebuffer(gl.FRAMEBUFFER,SHM.f);gl.viewport(0,0,SHM.n,SHM.n);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -1279,8 +1282,8 @@ var GLR=(function(){
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.strip.t);gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(U.uRugA,2);gl.uniform1i(U.uRugN,3);gl.uniform1f(U.uRugOn,rugN===2?1:0);
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);
-    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SHM?SHM.t:null);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,clothTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uClothT,5);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_CUBE_MAP,envCube);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uEnvC,6);gl.uniform1f(U.uEnvOn,envCube?1:0);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,walT);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uWal,7);gl.uniform1f(U.uWalOn,walOn);
-    gl.uniform1i(U.uShadow,4);if(LVP){gl.uniformMatrix4fv(U.uLVP,false,LVP);}gl.uniform4f(U.uShP,SHM&&FX.shadow!==false?1:0,SHM?1/SHM.n:0,BASE!=='high'?6:Q.level>=4?8:12,0); /* fewer taps down the quality ladder and on phones */
+    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SHM?SHM.t:null);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,clothTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uClothT,5);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_CUBE_MAP,envCube);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uEnvC,6);gl.uniform1f(U.uEnvOn,envCube&&!plain()?1:0);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,walT);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uWal,7);gl.uniform1f(U.uWalOn,walOn);
+    gl.uniform1i(U.uShadow,4);if(LVP){gl.uniformMatrix4fv(U.uLVP,false,LVP);}gl.uniform4f(U.uShP,SHM&&FX.shadow!==false&&!plain()?1:0,SHM?1/SHM.n:0,BASE!=='high'?6:Q.level>=4?8:12,0); /* fewer taps down the quality ladder and on phones */
     mk('clear');
     /* front to back, so the depth test spares the table and the rug every pixel the book and the table hide (the rug, drawn first, used to be
        shaded over the whole screen) */

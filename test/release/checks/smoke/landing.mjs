@@ -70,14 +70,16 @@ async function close(pg){try{await pg.ctx.close()}catch(e){}}
 const lampBtn=pg=>ev(pg,()=>{const bt=document.querySelector('#sbl-lampButton'),r=bt.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,top=document.elementFromPoint(x,y);
   return {x,y,w:r.width,label:bt.getAttribute('aria-label'),pressed:bt.getAttribute('aria-pressed'),onTop:top===bt,inView:x>0&&y>0&&x<innerWidth&&y<innerHeight,on:window.sbLanding.lamp().on,level:window.sbLanding.lamp().level}});
 async function coverLight(pg){const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
-  await ev(pg,()=>{window.sbLanding.probed=null});await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:15000});
+  await ev(pg,()=>{window.sbLanding.probed=null});await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:90000});
   const px=await ev(pg,()=>window.sbLanding.probed);return px[0]+px[1]+px[2]}
-const lampSettled=(pg,on)=>pg.waitForFunction(o=>{const l=window.sbLanding.lamp();return l.on===o&&l.level===o},on,{timeout:5000});
+const lampSettled=(pg,on)=>pg.waitForFunction(o=>{const l=window.sbLanding.lamp();return l.on===o&&l.level===o},on,{timeout:60000});
+/* the view has come to rest where it was sent (orbit, pan and zoom), however slowly the frames come */
+const viewRest=pg=>pg.waitForFunction(()=>{const v=window.sbLanding.view(),t=v.target,z=window.sbLanding.zoom();return Math.abs(v.yaw-t.yaw)+Math.abs(v.el-t.el)+Math.abs(v.x-t.x)+Math.abs(v.z-t.z)<2e-4&&Math.abs(z.z-z.target)<2e-4},null,{timeout:60000});
 export const checks=[
 /* the table lamp (owner, 13 Dec 2026): a click or tap on its knob turns it off (the button's label and state follow, the scene's light on the
    cover falls to under half) and on again (back to where it was); on a desktop Enter and Space on the focused switch do the same; and with the
    lamp there, the bolt still undoes and the cover still drags open. WebGL drawn with HTML-in-Canvas or painted, desktop and phone */
-{id:'s-book-lamp',solo:true,open:false,also:['p-book-lamp','s-book-lamp-raster'],timeout:300000,
+{id:'s-book-lamp',solo:true,open:false,also:['p-book-lamp','s-book-lamp-raster'],timeout:720000,
  run:async(_,{b,add})=>{const R=[];
   for(const [id,phone,raster] of [['s-book-lamp',false,false],['p-book-lamp',true,false],['s-book-lamp-raster',false,true]]){const pg=await bookPage(b,{phone,raster});
     try{await bookUp(pg);const res={};const P=await pointer(pg,phone);
@@ -97,19 +99,19 @@ export const checks=[
 /* turning and moving the view (owner, 13 Dec 2026), SketchUp's mouse: a middle-button drag orbits round the book, held within about 35 degrees
    one way and 20 the other (towards the lamp) and 30 to 80 degrees up; Shift and the middle button pans, within 0.4 of the book's width; the right button also orbits; a double
    click on the table or rug puts the view back; and after orbiting, the bolt still undoes and a left drag still opens the cover */
-{id:'s-book-orbit',solo:true,open:false,timeout:200000,
+{id:'s-book-orbit',solo:true,open:false,timeout:480000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{});
   const V=()=>ev(pg,()=>{const v=window.sbLanding.camView;return {yaw:+(v.yaw*57.3).toFixed(1),el:+(v.el*57.3).toFixed(1),x:+v.x.toFixed(3),z:+v.z.toFixed(3)}});
-  const settle=()=>pg.waitForTimeout(1300);
+  const settle=async()=>{await viewRest(pg);await pg.waitForTimeout(300)};
   async function mdrag(btn,dx,dy,shift){await pg.mouse.move(120,600);if(shift)await pg.keyboard.down('Shift');await pg.mouse.down({button:btn});
     for(let i=1;i<=12;i++){await pg.mouse.move(120+dx*i/12,600+dy*i/12);await pg.waitForTimeout(25)}await pg.mouse.up({button:btn});if(shift)await pg.keyboard.up('Shift');await settle();}
   try{await bookUp(pg);const res={};res.v0=await V();
     await mdrag('middle',300,0);res.mid=await V();
     await mdrag('middle',3000,0);res.yawMax=await V();await mdrag('middle',-6000,0);res.yawMin=await V();
     await mdrag('middle',0,-2000);res.elMin=await V();await mdrag('middle',0,4000);res.elMax=await V();
-    await pg.mouse.dblclick(120,600);await pg.waitForTimeout(2000);res.reset=await V();
+    await pg.mouse.dblclick(120,600);await settle();res.reset=await V();
     await mdrag('middle',250,180,true);res.pan=await V();await mdrag('middle',4000,4000,true);res.panMax=await V();
-    await pg.mouse.dblclick(120,600);await pg.waitForTimeout(2000);
+    await pg.mouse.dblclick(120,600);await settle();
     await mdrag('right',-250,60);res.right=await V();const menu=await ev(pg,()=>{const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});return !document.querySelector('#sbl-scene').dispatchEvent(e)});res.menuBlocked=menu;
     const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);res.dragged=seen.slice(-3);const e=errsOf(pg);
     const ok=Math.abs(res.mid.yaw-res.v0.yaw)>8&&Math.max(res.yawMax.yaw,res.yawMin.yaw)<=35.5&&Math.max(res.yawMax.yaw,res.yawMin.yaw)>28&&Math.min(res.yawMax.yaw,res.yawMin.yaw)>=-20.5&&Math.min(res.yawMax.yaw,res.yawMin.yaw)<-15&&res.elMin.el>=29.5&&res.elMin.el<36&&res.elMax.el<=80.5&&res.elMax.el>72&&
@@ -119,24 +121,24 @@ export const checks=[
   catch(err){add(R,'s-book-orbit','orbit and pan',false,String(err).slice(0,300))}finally{await close(pg)}
   return R}},
 /* on a phone: two fingers moved together orbit the view (a pinch still zooms) */
-{id:'p-book-orbit-touch',solo:true,open:false,timeout:120000,
+{id:'p-book-orbit-touch',solo:true,open:false,timeout:240000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{phone:true});
   try{await bookUp(pg);const v0=await ev(pg,()=>window.sbLanding.camView.yaw*57.3);const cdp=await pg.ctx.newCDPSession(pg);
     const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
     const P=(dx,dy)=>[{x:60+dx,y:640+dy,id:0},{x:140+dx,y:650+dy,id:1}];
-    await T('touchStart',P(0,0));for(let i=1;i<=12;i++){await T('touchMove',P(i*12,i*2));await pg.waitForTimeout(30)}await T('touchEnd',[]);await pg.waitForTimeout(1400);
+    await T('touchStart',P(0,0));for(let i=1;i<=12;i++){await T('touchMove',P(i*12,i*2));await pg.waitForTimeout(30)}await T('touchEnd',[]);await pg.waitForTimeout(300);await viewRest(pg);
     const v1=await ev(pg,()=>({yaw:window.sbLanding.camView.yaw*57.3,z:window.sbLanding.zoom().target}));const e=errsOf(pg);
     add(R,'p-book-orbit-touch','phone: two fingers moved together orbit the view round the book (a pinch still zooms: the zoom barely moves here)',Math.abs(v1.yaw-v0)>5&&Math.abs(v1.z-1)<.1&&!e.length,{v0,v1,errs:e.slice(0,3)})}
   catch(err){add(R,'p-book-orbit-touch','two-finger orbit',false,String(err).slice(0,300))}finally{await close(pg)}
   return R}},
 /* zoom is a dolly (owner's report, 13 Dec 2026: "zooming in and out seems to rotate the camera slightly"): wheel steps in and out leave the
    camera's direction unchanged (within 0.1 degree) and the point of the table under the pointer under it (within a few millimetres) */
-{id:'s-book-zoom-dolly',solo:true,open:false,timeout:120000,
+{id:'s-book-zoom-dolly',solo:true,open:false,timeout:300000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
   const f=()=>ev(pg,()=>window.sbLanding.camView.f),ang=(a,c)=>Math.acos(Math.min(1,a[0]*c[0]+a[1]*c[1]+a[2]*c[2]))*57.2958;
   try{await bookUp(pg);const r=await ev(pg,()=>window.sbLanding.bookRect());const x=Math.round(r.left+(r.right-r.left)*.3),y=Math.round(r.top+(r.bottom-r.top)*.6);
     await pg.mouse.move(x,y);await pg.waitForTimeout(3000);const f0=await f(),g0=await ev(pg,([x,y])=>window.sbLanding.groundAt(x,y),[x,y]);const out=[];
-    for(const dy of [-120,-120,-120,240,240,120,-120]){await pg.mouse.wheel(0,dy);await pg.waitForTimeout(1300);const f1=await f(),g1=await ev(pg,([x,y])=>window.sbLanding.groundAt(x,y),[x,y]);
+    for(const dy of [-120,-120,-120,240,240,120,-120]){await pg.mouse.wheel(0,dy);await pg.waitForTimeout(200);await viewRest(pg);await pg.waitForTimeout(300);const f1=await f(),g1=await ev(pg,([x,y])=>window.sbLanding.groundAt(x,y),[x,y]);
       out.push({z:+(await ev(pg,()=>window.sbLanding.zoom().z)).toFixed(3),turn:+ang(f0,f1).toFixed(3),slip:+Math.hypot(g1.x-g0.x,g1.z-g0.z).toFixed(4)});}
     const e=errsOf(pg);
     add(R,'s-book-zoom-dolly','the scroll wheel zooms in and out without turning the view (within 0.1 degree), the point under the pointer staying under it',out.every(o=>o.turn<.1&&o.slip<.012)&&out.some(o=>o.z>1.15)&&out.some(o=>o.z<.95)&&!e.length,{at:[x,y],steps:out,errs:e.slice(0,3)})}
@@ -144,10 +146,10 @@ export const checks=[
   return R}},
 /* smooth orbit (owner, 13 Dec 2026: "a little jerky"): during a steady middle-button drag every drawn frame turns the view (no frame stands
    still between moving ones) and none turns it by more than three times the median rate (the angle per second, so slow frames do not count) */
-{id:'s-book-orbit-smooth',solo:true,open:false,timeout:120000,
+{id:'s-book-orbit-smooth',solo:true,open:false,timeout:240000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
   try{await bookUp(pg);await pg.mouse.move(120,600);await pg.waitForTimeout(2500);await ev(pg,()=>{window.sbLanding.camLog=[]});
-    await pg.mouse.down({button:'middle'});for(let i=1;i<=40;i++){await pg.mouse.move(120+i*5,600);await pg.waitForTimeout(16)}await pg.mouse.up({button:'middle'});await pg.waitForTimeout(1500);
+    await pg.mouse.down({button:'middle'});for(let i=1;i<=40;i++){await pg.mouse.move(120+i*5,600);await pg.waitForTimeout(16)}await pg.mouse.up({button:'middle'});await viewRest(pg);
     const log=await ev(pg,()=>{const l=window.sbLanding.camLog;window.sbLanding.camLog=null;return l});
     const d=[];for(let i=1;i<log.length;i++){const dt=log[i][0]-log[i-1][0];if(dt>0)d.push({a:Math.abs(log[i][1]-log[i-1][1]),r:Math.abs(log[i][1]-log[i-1][1])/dt});}
     const mv=d.map((x,i)=>x.a>1e-6?i:-1).filter(i=>i>=0),first=mv[0],last=mv[mv.length-1],mid=d.slice(first,last+1);
@@ -156,7 +158,7 @@ export const checks=[
   catch(err){add(R,'s-book-orbit-smooth','smooth orbit',false,String(err).slice(0,300))}finally{await close(pg)}
   return R}},
 /* the table lamp in the simpler (CSS) version: its knob's switch turns the room dark and back */
-{id:'s-book-lamp-css',solo:true,open:false,timeout:120000,
+{id:'s-book-lamp-css',solo:true,open:false,timeout:240000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{fallback:true});
   try{await bookUp(pg);const k0=await lampBtn(pg);await pg.mouse.click(k0.x,k0.y);await lampSettled(pg,0);await pg.waitForTimeout(400);
     const dark=await ev(pg,()=>({cls:document.querySelector('#sbl-cssBook').classList.contains('lamp-off'),veil:+getComputedStyle(document.querySelector('#sbl-cssBook'),'::after').opacity}));
