@@ -27,7 +27,7 @@ HTMLEL.classList.remove('sbbk');
 try{root.focus({preventScroll:true});}catch(e){}
 
 var $=function(id){return D.getElementById('sbl-'+id);};
-var stage=$('stage'),canvas=$('scene'),app=$('app'),hintEl=$('hint'),latchBtn=$('latchButton'),openBtn=$('openButton'),
+var stage=$('stage'),canvas=$('scene'),app=$('app'),hintEl=$('hint'),latchBtn=$('latchButton'),lampBtn=$('lampButton'),openBtn=$('openButton'),
     techLine=$('techLine'),skipBtn=$('skip'),skipBox=$('straight'),
     texCover=$('texCover'),texEnd=$('texEndpaper'),texTissue=$('texTissue'),texLatch=$('texLatch'),texStrip=$('texStrip');
 var REDUCED=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -71,7 +71,9 @@ var FOV=32*DEG;
 /* hasp: how far the bolt has slid back (0 shut, 1 free; the name kept from the earlier hasp) */
 var S={pageHover:0,pageHoverT:0,phase:'closed',latchOpen:false,latchT:0,hasp:0,hover:0,hoverT:0,strain:0,strainT:0,
        theta:0,vel:0,target:0,flex:0,dragging:false,script:null,openT:0,hand:0,handT:0,t:0,fade:0,
-       px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false,inside:false,pressN:0,z:1,zT:1,zAx:0,zAy:0};
+       px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false,inside:false,pressN:0,z:1,zT:1,zAx:0,zAy:0,
+       lamp:1,lampK:1,lampPress:0,
+       ob:{y:0,e:0,x:0,z:0},ov:{y:0,e:0,x:0,z:0}}; /* the view turned round the book and moved: where it is going (ob), where it is (ov) */ /* the table lamp: on (1) or off (0), its light now (fading between them), the knob's dip */
 API.state=S;
 var vw=1,vh=1,ratio=1,running=false,lastNow=0,coverPx=400,handRect=null,handFrom=null,appTimer=0,leaving=false;
 /* the hand-over: the camera is moving onto the page (handover), then the page fills the screen while the layer fades (filled) */
@@ -115,6 +117,8 @@ function sound(kind){
     else if(kind==='rattle'){burst(t,2400,.03,.16,5);burst(t+.05,1900,.03,.1,5);}
     /* the bolt slid home: it unsticks, runs, and clicks into the keeper */
     else if(kind==='relatch'){burst(t,2200,.03,.3,4);burst(t+.1,1000,.28,.05,1.4);burst(t+.4,2900,.04,.55,4);ping(t+.4,3100,.16,.035);ping(t+.4,4700,.08,.02);}
+    /* the lamp's push switch: a soft two-part click, the press and the release */
+    else if(kind==='lamp'){burst(t,3200,.018,.22,6);ping(t,2100,.05,.02);burst(t+.07,2600,.015,.12,6);}
     else if(kind==='thud'){burst(t,140,.16,.7,.8);burst(t,900,.05,.08,1);}
   }catch(e){}
 }
@@ -205,6 +209,7 @@ function update(dt){
   S.sx+=(S.px-S.sx)*(1-Math.exp(-dt*3));S.sy+=(S.py-S.sy)*(1-Math.exp(-dt*3));
   S.hover+=(S.hoverT-S.hover)*(1-Math.exp(-dt*8));if(S.phase!=='open'){S.pageHoverT=0;}S.pageHover+=(S.pageHoverT-S.pageHover)*(1-Math.exp(-dt*8));
   S.strain+=(S.strainT-S.strain)*(1-Math.exp(-dt*(S.strainT>S.strain?16:7)));
+  if(S.lampK!==S.lamp){S.lampK=S.lamp>S.lampK?Math.min(S.lamp,S.lampK+dt/.25):Math.max(S.lamp,S.lampK-dt/.25);}S.lampPress=Math.max(0,S.lampPress-dt/.18);
   if(S.latchOpen){S.latchT+=dt;S.hasp=boltAt(S.latchT);}
   else{var home=0;if(S.relatchT!==undefined&&S.relatchT<2){S.relatchT+=dt;home=1-boltAt(S.relatchT);}S.hasp=home-S.strain*.05*(1+.4*Math.sin(S.t*60));}
   /* the bolt's button: there to undo the bolt, and again (to slide it home) whenever the unbolted cover rests shut */
@@ -212,8 +217,12 @@ function update(dt){
   /* (owner, 13 Dec 2026: also straight after undoing it. The button covers only the bolt; a press on it that moves is a pull of the cover) */
   if(S.phase==='unlatched'){if(relock&&latchBtn.hidden){latchLabel(RELOCK);latchBtn.hidden=false;}else if(!relock&&!latchBtn.hidden){latchBtn.hidden=true;}}
   /* zoom eases to its target; once the book is open it eases back to the usual view before the hand-over */
-  if(S.phase!=='closed'&&S.phase!=='unlatched'){S.zT=1;}
-  S.z=REDUCED?S.zT:S.z+(S.zT-S.z)*(1-Math.exp(-dt*9));if(Math.abs(S.z-S.zT)<1e-4){S.z=S.zT;}
+  if(S.phase!=='closed'&&S.phase!=='unlatched'){S.zT=1;S.ob.y=S.ob.e=S.ob.x=S.ob.z=0;}
+  /* the view eases after the pointer (smoothly damped); with reduced motion it goes at once */
+  ['y','e','x','z'].forEach(function(k){if(REDUCED){S.ov[k]=S.ob[k];return;}spring(S.ov,k,S.ob[k],dt);if(Math.abs(S.ov[k]-S.ob[k])<1e-5&&Math.abs(S.ov[k+'v'])<1e-4){S.ov[k]=S.ob[k];S.ov[k+'v']=0;}});
+  if(orbitMoving()||Math.abs(S.z-S.zT)>1e-4||orb||pinch){S.camT=S.t;}
+  /* zoom: a critically damped spring towards the wheel's target (smooth at any frame rate, no step per wheel event) */
+  if(REDUCED){S.z=S.zT;S.zv=0;}else{spring(S,'z',S.zT,dt);}if(Math.abs(S.z-S.zT)<1e-4&&Math.abs(S.zv||0)<1e-3){S.z=S.zT;S.zv=0;}
   if(S.phase==='unlatched'){
     var acc;
     if(S.script){
@@ -236,7 +245,7 @@ function update(dt){
   }else if(S.phase==='open'){
     /* (owner, 13 Dec 2026) the app starts only when the page is clicked or tapped (or Enter): the open book waits, and can still be closed */
     S.flex*=Math.exp(-dt*10);S.openT+=dt;
-    if(S.wantApp){S.wantT=(S.wantT||0)+dt;if(Math.abs(S.z-1)<.004||S.wantT>1.5){S.z=S.zT=1;S.wantApp=false;if(REDUCED){crossToApp();}else{beginHandover();}}}
+    if(S.wantApp){S.wantT=(S.wantT||0)+dt;if((Math.abs(S.z-1)<.004&&orbitNear())||S.wantT>1.5){S.z=S.zT=1;S.wantApp=false;if(REDUCED){crossToApp();}else{beginHandover();}}}
   }else if(S.phase==='handover'){
     S.handT+=dt;S.hand=clamp(S.handT/2.5,0,1);
     /* the page now fills the screen, drawn in the canvas: only now does the layer fade to the real app */
@@ -287,8 +296,39 @@ function destroy(){
 }
 API.skip=skip;
 API.latchRect=function(){return latchBtn.getBoundingClientRect();};
+/* the table lamp's switch (owner, 13 Dec 2026): the knob on its shade turns it off and on, with a short warm fade (none with reduced motion) and a
+   soft click; remembered only while the page is open */
+function toggleLamp(){S.lamp=S.lamp?0:1;S.lampPress=1;if(REDUCED){S.lampK=S.lamp;}sound('lamp');
+  var t=S.lamp?'Turn the lamp off':'Turn the lamp on';lampBtn.setAttribute('aria-label',t);lampBtn.textContent=t;lampBtn.setAttribute('aria-pressed',S.lamp?'true':'false');
+  if(R&&R.lampChanged){R.lampChanged();}kick();}
+API.lamp=function(on){if(on!==undefined&&!!on!==!!S.lamp){toggleLamp();}return{on:S.lamp,level:S.lampK};};
+API.lampRect=function(){return lampBtn.getBoundingClientRect();};
 
 /* ---------- input ---------- */
+/* turning and moving the view (owner, 13 Dec 2026: "panning around the space a little"), with SketchUp's mouse: the middle button orbits,
+   Shift and the middle button pans, the wheel zooms; the right button also orbits (for a mouse or trackpad without a middle button), and two
+   fingers moved together orbit on a touch screen (a pinch still zooms). The left button stays for the cover, the bolt, the tassel and the
+   lamp. Only while the book is shut or being opened; it stays where it is left, and goes back to the usual view before the hand-over or on a
+   double click on the table or rug */
+/* a critically damped spring (exact for the step, so the same at 30 or 144 frames a second): o[k] towards t, its speed in o[k+'v'] */
+function spring(o,k,t,dt){var w=13,v=o[k+'v']||0,d=o[k]-t,e=Math.exp(-w*dt),q=(v+w*d)*dt;o[k]=t+(d+q)*e;o[k+'v']=(v-w*q)*e;}
+/* the camera is moving, or was a moment ago (the scene then draws every frame: see the idle rule in book-gl.js) */
+function camBusy(){return S.t-(S.camT||-9)<.5||orbitMoving()||Math.abs(S.z-S.zT)>1e-4||!!orb||!!pinch;}
+function orbitMoving(){var o=S.ov,b=S.ob;return Math.abs(o.y-b.y)+Math.abs(o.e-b.e)+Math.abs(o.x-b.x)+Math.abs(o.z-b.z)>1e-4;}
+function orbitNear(){var o=S.ov;return Math.abs(o.y)+Math.abs(o.e)+Math.abs(o.x)+Math.abs(o.z)<.01;}
+var orb=null,OB_Y=.61*1.25,OB_P=.6*1.25;
+function orbitBy(dx,dy,pan){var b=S.ob;S.camT=S.t;
+  if(pan){var k=1.6/Math.max(320,stage.getBoundingClientRect().height)/Math.max(S.z,.5);b.x=clamp(b.x-dx*k,-OB_P,OB_P);b.z=clamp(b.z+dy*k,-OB_P,OB_P);}
+  else{b.y=clamp(b.y-dx*.0028,-OB_Y,OB_Y);b.e=clamp(b.e+dy*.0028,-1,1);}
+  kick();}
+function resetView(){S.ob.y=S.ob.e=S.ob.x=S.ob.z=0;S.zT=1;kick();}
+API.view=function(){return{yaw:S.ov.y,el:S.ov.e,x:S.ov.x,z:S.ov.z,target:{yaw:S.ob.y,el:S.ob.e,x:S.ob.x,z:S.ob.z}};};
+API.resetView=resetView;
+stage.addEventListener('contextmenu',function(e){if(grabTarget(e)){e.preventDefault();}});
+stage.addEventListener('mousedown',function(e){if(e.button===1){e.preventDefault();}}); /* no autoscroll on the middle button */
+stage.addEventListener('dblclick',function(e){if(!canZoom()||!grabTarget(e)){return;}
+  var b=API.bookRect&&API.bookRect(),r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(b&&x>b.left-10&&x<b.right+10&&y>b.top-10&&y<b.bottom+10){return;}resetView();});
 var drag={on:false,id:0,x0:0,th0:0,tassel:false};
 function ptr(e){var r=stage.getBoundingClientRect();S.px=clamp((e.clientX-r.left)/r.width*2-1,-1,1);S.py=clamp(1-(e.clientY-r.top)/r.height*2,-1,1);S.lastMove=S.t;}
 /* zoom: only while the book is closed or being opened; the anchor is the point (in -1..1 screen units) that stays put, as SketchUp zooms
@@ -298,7 +338,7 @@ function zoomTo(z,cx,cy){
   if(!canZoom()){return;}
   var r=stage.getBoundingClientRect();
   if(cx===undefined){S.zAx=0;S.zAy=0;}else{S.zAx=clamp((cx-r.left)/r.width*2-1,-1,1);S.zAy=clamp(1-(cy-r.top)/r.height*2,-1,1);}
-  S.zT=clamp(z,ZMIN,ZMAX);kick();
+  S.zT=clamp(z,ZMIN,ZMAX);S.camT=S.t;kick();
 }
 API.zoom=function(){return{z:S.z,target:S.zT,min:ZMIN,max:ZMAX};};
 API.zoomTo=zoomTo;
@@ -327,7 +367,8 @@ stage.addEventListener('pointermove',function(e){
     boltPress.moved=true;drag.on=true;drag.tassel=false;drag.id=e.pointerId;drag.x0=boltPress.x;drag.th0=S.theta;try{stage.setPointerCapture(e.pointerId);}catch(err){}
     S.dragging=true;S.script=null;S.target=S.theta;canvas.classList.add('is-pulling');}
   if(e.pointerType==='touch'&&touches[e.pointerId]){touches[e.pointerId]={x:e.clientX,y:e.clientY};}
-  if(pinch){if(touchN()>=2){var q=pinchDist();zoomTo(pinch.z0*q.d/pinch.d0,q.x,q.y);}return;}
+  if(pinch){if(touchN()>=2){var q=pinchDist();zoomTo(pinch.z0*q.d/pinch.d0,q.x,q.y);if(canZoom()){orbitBy(q.x-pinch.mx,q.y-pinch.my,false);}pinch.mx=q.x;pinch.my=q.y;}return;}
+  if(orb&&e.pointerId===orb.id){orbitBy(e.clientX-orb.x,e.clientY-orb.y,orb.pan||e.shiftKey&&orb.pan);orb.x=e.clientX;orb.y=e.clientY;return;}
   ptr(e);if(e.pointerType!=='touch'||drag.on){S.inside=true;}
   if(!drag.on||e.pointerId!==drag.id){return;}
   if(drag.tassel){var r=stage.getBoundingClientRect();if(R.grabMove){R.grabMove(e.clientX-r.left,e.clientY-r.top);}return;}
@@ -342,8 +383,9 @@ stage.addEventListener('pointermove',function(e){
 function grabTarget(e){return e.target===canvas||e.target===stage||(e.target.closest&&e.target.closest('#sbl-cssBook'));}
 stage.addEventListener('pointerdown',function(e){
   if(e.pointerType==='touch'){touches[e.pointerId]={x:e.clientX,y:e.clientY};
-    if(touchN()>=2){if(drag.on){endDrag({pointerId:drag.id,pointerType:'touch'});}var q=pinchDist();pinch={d0:q.d,z0:S.zT};try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();return;}}
+    if(touchN()>=2){if(drag.on){endDrag({pointerId:drag.id,pointerType:'touch'});}var q=pinchDist();pinch={d0:q.d,z0:S.zT,mx:q.x,my:q.y};try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();return;}}
   ptr(e);S.inside=true;S.pressN++;
+  if((e.button===1||e.button===2)&&canZoom()&&grabTarget(e)){orb={id:e.pointerId,x:e.clientX,y:e.clientY,pan:e.button===1&&e.shiftKey};try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();return;}
   if(e.button!==undefined&&e.button!==0){return;}
   if(!grabTarget(e)){return;}
   /* on the open book: a press that stays put and is on the page starts the app; one that moves pulls the cover back (to close it) */
@@ -370,8 +412,10 @@ function endDrag(e){
 }
 function openUp(e){if(openPress&&e.pointerId===openPress.id){var pg=openPress.page;openPress=null;if(pg&&e.type==='pointerup'){startApp2();}}}
 function liftTouch(e){if(e.pointerType==='touch'){delete touches[e.pointerId];if(touchN()<2){pinch=null;}}}
-stage.addEventListener('pointerup',function(e){openUp(e);liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){openUp(e);liftTouch(e);endDrag(e);});
+function endOrb(e){if(orb&&e.pointerId===orb.id){orb=null;}}
+stage.addEventListener('pointerup',function(e){endOrb(e);openUp(e);liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){endOrb(e);openUp(e);liftTouch(e);endDrag(e);});
 latchBtn.addEventListener('click',toggleBolt);
+lampBtn.addEventListener('click',toggleLamp);
 latchBtn.addEventListener('pointerdown',function(e){boltPress=canRelock()?{id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}:null;});
 latchBtn.addEventListener('pointerenter',function(){S.hoverT=1;});
 latchBtn.addEventListener('pointerleave',function(){S.hoverT=0;});
@@ -389,7 +433,7 @@ function onKey(e){
   if(e.key==='Escape'||e.key==='Esc'){e.preventDefault();skip();return;}
   if(e.altKey||e.ctrlKey||e.metaKey){return;}
   var t=e.target;
-  if(t===skipBtn||t===skipBox||t===openBtn){return;}
+  if(t===skipBtn||t===skipBox||t===openBtn||t===lampBtn){return;}
   if((e.key==='Enter'||e.key===' ')&&t!==latchBtn&&((S.phase==='closed'&&!S.latchOpen)||canRelock())){e.preventDefault();toggleBolt();return;}
   if((e.key==='Enter'||e.key===' ')&&S.phase==='open'){e.preventDefault();startApp2();return;}
   if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(S.zT*1.12);return;}

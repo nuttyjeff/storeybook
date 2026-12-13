@@ -40,7 +40,7 @@ in vec3 vW,vN,vT;in vec2 vUV,vL;
 uniform int uMat;uniform sampler2D uTex,uTex2;uniform vec2 uTexel;uniform float uHasTex,uSU;
 ${RIP}
 uniform vec3 uCam,uLight,uGlint,uAim;uniform float uLamp,uTime,uHand,uOpen,uMargin,uHover,uGlow;uniform vec4 uCover,uTable;uniform vec3 uHasp;
-uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform samplerCube uEnvC;uniform float uEnvOn,uWalOn;uniform sampler2D uWal;uniform sampler2D uShadow,uClothT;uniform mat4 uLVP;uniform vec4 uShP;uniform vec2 uDofP;uniform sampler2D uRugA,uRugN;uniform float uRugOn;
+uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform samplerCube uEnvC;uniform float uEnvOn,uWalOn;uniform sampler2D uWal;uniform sampler2D uShadow,uClothT;uniform mat4 uLVP;uniform vec4 uShP;uniform vec2 uDofP;uniform sampler2D uRugA,uRugN;uniform float uRugOn;uniform vec4 uLampP;
 out vec4 o;
 /* the lamp, the dark room, and the lamp as the book is seen under it (a little less orange, as the eye adapts),
    with a faint cool bounce from the room so the blue cloth stays blue */
@@ -87,12 +87,17 @@ float ribShadow(vec2 P){
 }
 /* the spot: its pool, soft-edged, on the book; very little spills past it */
 float lampAt(vec3 P){
-  vec3 d=uLight-P;float r2=dot(d,d);vec3 ax=normalize(uAim-uLight);
-  float c=dot(normalize(-d),ax);float k=smoothstep(.72,.985,c);return 64.*k*k*(1.6-.6*k)/r2+.25/r2; /* a large soft key: a broad pool fading to the table's edges */
+  /* the table lamp (owner, 13 Dec 2026): its bulb under the domed shade lights only what lies below the shade's rim, falling off with the
+     square of the distance; a little more towards the book (the bulb's reflector), so the table's far edges still fall to dark */
+  vec3 d=uLight-P;float r2=dot(d,d);vec3 l=normalize(-d);
+  float dn=smoothstep(.03,.2,-l.y),c=dot(l,normalize(uAim-uLight)),k=mix(.16,1.,smoothstep(.62,.96,c));
+  return 11.*dn*k/(r2+2.2); /* (the +1: a bulb of some size, so the lamp's own foot is not burnt white) */
 }
+/* with the lamp off: a faint cool moonlight from a window high on the right, so the book is still just there */
+vec3 moon(vec3 N){return (1.-uLampP.z)*vec3(.012,.018,.034)*(.4+.6*max(dot(N,normalize(vec3(.5,1.,.35))),0.));}
 /* the spot's shadow map: soft shadows whose penumbra widens with the distance from what casts them (PCSS: a blocker search, then a filter
    sized by it), from a lamp about 6 cm across. uShP: on, texel size, taps (low or high), the light's near and far planes are fixed */
-float lz(float z){float n=1.5,f=20.,zn=z*2.-1.;return 2.*n*f/(f+n-zn*(f-n));} /* depth in the map back to distance from the lamp */
+float lz(float z){float n=.2,f=12.,zn=z*2.-1.;return 2.*n*f/(f+n-zn*(f-n));} /* depth in the map back to distance from the lamp */
 float shadowAt(vec3 P,vec3 N){
   if(uShP.x<.5){return 1.;}
   vec4 c=uLVP*vec4(P+N*.006,1.);vec3 q=c.xyz/c.w*.5+.5;
@@ -103,7 +108,7 @@ float shadowAt(vec3 P,vec3 N){
   float sum=0.,n=0.;int T=int(uShP.z);
   for(int i=0;i<12;i++){if(i>=T){break;}float d=texture(uShadow,q.xy+rot*PD[i]*tx*22.).r;if(d<zr){sum+=d;n+=1.;}}
   if(n<.5){return 1.;}
-  float dr=lz(zr),db=lz(sum/n),penW=.9*(dr-db)/db,texW=2.*dr*.7*tx; /* a large source (about 20 cm): long soft penumbrae */
+  float dr=lz(zr),db=lz(sum/n),penW=.35*(dr-db)/db,texW=2.*dr*1.19*tx; /* a large source (about 20 cm): long soft penumbrae */
   float pen=clamp(penW/texW,1.5,30.);
   float lit=0.;
   for(int i=0;i<12;i++){if(i>=T){break;}vec2 o2=rot*PD[i]*tx*pen;lit+=step(zr,texture(uShadow,q.xy+o2).r);}
@@ -121,8 +126,8 @@ float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
 
 
 
-vec3 irr(vec3 N,vec3 P,float sh){return AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
-vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*.95*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
+vec3 irr(vec3 N,vec3 P,float sh){return moon(N)+AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
+vec3 irrB(vec3 N,vec3 P,float sh){return moon(N)*1.5+FILL*(.6+.4*N.y)+BOOK*.95*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 /* the lamp's specular on a dielectric (cloth, paper): g is the old glossiness, turned into a roughness; k scales it */
 vec3 spec(vec3 N,vec3 V,vec3 P,float sh,float g,float k){float r=clamp(sqrt(2./(g+2.))*1.2,.08,1.);
   return BOOK*uLamp*lampAt(P)*sh*ggx(N,V,normalize(uLight-P),r,vec3(.04))*3.14159*(k/.04)+KICK*ggx(N,V,KDIR,max(r,.35),vec3(.04))*3.14159*(k/.04)*.35;}
@@ -241,7 +246,7 @@ void main(){
     float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d));
     float la=lampAt(vW),nl=max(dot(Nr,L)*.8+.2,0.); /* wool scatters light: a soft, wrapped falloff */
     /* the lamp's broad spill across the room, its pool where it falls, a soft fill: the rug is the palest large surface in the room */
-    vec3 lit=AMB*1.*ao+WARM*uLamp*(la*.09+.004)*nl*mix(.15,1.,ts)+vec3(.022,.019,.016)*(.6+.4*Nr.y)*ao;
+    vec3 lit=moon(Nr)*.3*ao+AMB*1.*ao+WARM*uLamp*(la*.09+.004)*nl*mix(.15,1.,ts)+vec3(.022,.019,.016)*(.6+.4*Nr.y)*ao;
     col=fl*lit;
     /* a soft fibre sheen, stronger on the silky patches */
     col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*(.12+.25*silk);
@@ -260,7 +265,8 @@ void main(){
     float la=lampAt(vW),shb=uShP.x>.5?shadowAt(vW,N)*mix(1.,haspShadow(vW),.4):min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
     float sh=mix(1.,shb,top);
     vec2 dd=max(abs(vW.xz-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
-    col=wood*(AMB*1.5*ao+WARM*uLamp*la*.6*max(dot(N,L),0.)*sh);
+    float lr=length(vW.xz-uLampP.xy);ao*=(1.-.5*exp(-max(lr-.2,0.)*7.))*(1.-.5*smoothstep(.3,.215,lr)); /* the lamp's foot on the table */
+    col=wood*(AMB*1.5*ao+moon(N)*ao+WARM*uLamp*la*.6*max(dot(N,L),0.)*sh);
     /* satin oil finish, physically based: the wood's own sheen (rough, about 0.4) and a thin clear coat over it (smoother); the grain and pores
        show through (the oil sits in them) */
     vec3 Nw=N;float fr=pow(1.-max(dot(Nw,V),0.),5.),gp=1.-pores*.6-lines*.45;vec3 H=normalize(L+V);
@@ -340,7 +346,7 @@ void main(){
     float sh=uShP.x>.5?shadowAt(vW,N):min(coverShadow(vW),1.);
     /* paper seen edge-on: sheet lines, a fine fibrous tooth, the block a touch darker towards the board, and a rough paper sheen */
     float fib=noise(vec2((vW.x+vW.z)*260.,vW.y*1800.));
-    col=lin(vec3(.9,.9,.87))*(.8+.2*l)*(.93+.1*fib)*mix(.85,1.,smoothstep(.04,.12,vW.y))*(irrB(N,vW,sh)+vec3(.3,.26,.2))+spec(N,V,vW,sh,4.,.03); /* plus the warm light the table and room throw back */
+    col=lin(vec3(.9,.9,.87))*(.8+.2*l)*(.93+.1*fib)*mix(.85,1.,smoothstep(.04,.12,vW.y))*(irrB(N,vW,sh)+vec3(.3,.26,.2)*uLamp)+spec(N,V,vW,sh,4.,.03); /* plus the warm light the table and room throw back */
   }else if(uMat==5){ /* brass: the bolt (plate, guides, rod, keeper) and the corners */
     float e=1.;vec3 Nb=N;float pat=fbm(vW.xz*14.+vW.y*9.);
     if(uHasTex>.5){
@@ -369,6 +375,21 @@ void main(){
     vec3 sheet=lin(vec3(.95,.96,.955))*(irrB(N,vW,1.)+BOOK*uLamp*lampAt(vW)*max(dot(-N,L),0.)*.45)*(.94+.1*fbm(vUV*vec2(40.,52.)));
     col=mix(sheet,lin(vec3(.16,.18,.21))*irrB(N,vW,1.),ink*.9)+sp;
     alpha=clamp((.46+.1*fbm(vUV*vec2(9.,12.)))*(1.-.78*lay)+ink*.55+fr*.2*(1.-lay)+lum(sp)*.4*(1.-.7*lay),0.,1.);
+  }
+  else if(uMat>=11){ /* the table lamp: glossy opal lacquer (11 the stem and base, 12 the shade outside, 13 the shade inside), the polished ball (14) */
+    vec3 Nn=dot(N,V)<0.?-N:N;float nv=max(dot(Nn,V),0.),fr=.04+.96*pow(1.-nv,5.),on=uLampP.z;
+    vec3 base=lin(vec3(.88,.86,.79)),R=reflect(-V,Nn);
+    if(uMat==14){MW=0.;col=metal(vec3(.78,.79,.8),Nn,V,vW,1.,900.);MW=1.;col+=lin(vec3(1.,.85,.62))*on*.25*smoothstep(-.2,-.9,R.y);}
+    else if(uMat==13){ /* under the shade: lit by the bulb, a warm glow, brightest round the bulb */
+      float rr=length(vW.xz-uLampP.xy);col=base*(moon(Nn)+AMB)+lin(vec3(1.,.84,.6))*on*(1.1+2.4*exp(-rr*rr*30.));
+      raw=col;}
+    else{
+      float sh=uMat==11?.22:1.; /* the foot: the bulb's holder and the stem keep the light straight below off it */
+      col=base*irr(Nn,vW,sh)+envR(R,.08)*fr*.9+lampAt(vW)*uLamp*sh*ggx(Nn,V,L,.1,vec3(.04))*3.14159+KICK*ggx(Nn,V,KDIR,.12,vec3(.04))*1.5;
+      col+=base*(vec3(.012)+vec3(1.,.86,.66)*.09*on*uLamp)*(.5+.5*Nn.y); /* and the warm light the table throws back up onto it */
+      /* the opal shade glows from inside when the lamp is on: brighter towards the rim, where the light reaches it most */
+      if(uMat==12){float yy=clamp((vW.y-.83)/.28,0.,1.);col+=lin(vec3(1.,.83,.6))*on*(.05+.75*exp(-yy*5.))*(.6+.4*nv);}
+    }
   }
   else if(uMat==8||uMat==9){ /* silk: the bookmark ribbon and the tassel's threads (8), the tassel's head with its gold-thread collar (9) */
     if(uMat==8){float ed=min(vUV.x,1.-vUV.x)/max(fwidth(vUV.x),1e-4);alpha=clamp(ed*1.2,0.,1.);}
@@ -593,6 +614,7 @@ var GLR=(function(){
     var ft=fake||raw;if(!(ft>0)||ft>1000||!(raw>0)){return;}
     var h=Math.min(raw,250)/1000;Q.t+=h; /* timed by the clock, whatever the frame times say */
     Q.ema+=(ft-Q.ema)*.1;Q.vs=Math.max(6,Q.vs+(ft-Q.vs)*(ft<Q.vs?.05:.002)); /* the screen's own frame interval, learnt from the quicker frames */
+    if(camBusy()||S.dragging){return;} /* no change of quality while the view or the cover is moving: it would show as a hitch */
     var slow=Q.ema>Math.max(Q.vs*1.5,22),fast=Q.ema<Q.vs*1.2+.5;
     Q.slowT=slow?Q.slowT+h:0;Q.fastT=fast?Q.fastT+h:0;
     if(Q.slowT>.8&&Q.level<LADDER.length-1){
@@ -606,7 +628,7 @@ var GLR=(function(){
   /* the round walnut table (owner, 13 Dec 2026): its radius and thickness, and the floor (the rug) below. Its centre (TBL, in plan) is set with the
      framing in camera(): the table fills most of the screen with its curved edge, a small corner of rug at the top left and more of it on the right */
   /* the spot: where it hangs (above left of the book) and where it is aimed (the book) */
-  var LIGHT=[-4.4,3.9,.2],AIM=[.7,.15,.15],WARP=.007;
+  var LIGHT=lampBulb(),AIM=[.75,.12,.1],WARP=.007,LAMPM=[1,0,0,0,0,1,0,0,0,0,1,0,LAMP.x,0,LAMP.z,1]; /* the key light is the table lamp's bulb (book-lamp.js) */
   var TABLE_R0=2.7,TABLE_R=2.7,TABLE_T=.17,FLOOR_Y=-3,TBL=[-.35,.55],TMODEL=IDENT.slice();
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error('shader: '+gl.getShaderInfoLog(s));}return s;}
@@ -677,6 +699,8 @@ var GLR=(function(){
     m.box(KX+.004,HY+TC-.02,-.05,KX+.02,HY+TC+.06+HB,.05);
     m.rodX(KX+.018,KX+.072,HY+BOLT_Y+HB,0,.031);m.rodX(KX+.03,KX+.06,HY+BOLT_Y+HB,0,.034);
     meshes.keeper=upload(m);
+    /* the table lamp (book-lamp.js) */
+    var LM=lampMeshes();meshes.lampBody=upload(LM.body);meshes.lampOut=upload(LM.shadeOut);meshes.lampIn=upload(LM.shadeIn);meshes.lampKnob=upload(LM.knob);
     RB.build();
     if(dustN){var d=new Float32Array(dustN*4);for(i=0;i<d.length;i++){d[i]=Math.random();}
       dustVao=gl.createVertexArray();gl.bindVertexArray(dustVao);var b2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b2);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
@@ -769,7 +793,7 @@ var GLR=(function(){
       var f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);
       gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
       if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){throw new Error('shadow map incomplete');}
-      SHM={t:t,f:f,n:n};LVP=mmul(persp(70*DEG,1,1.5,20),lookAt(LIGHT,AIM,[0,1,0]));
+      SHM={t:t,f:f,n:n};LVP=mmul(persp(100*DEG,1,.2,12),lookAt(LIGHT,AIM,[0,1,0]));
     }catch(e){SHM=null;API.shadowError=String(e&&e.message||e);}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   }
@@ -801,7 +825,7 @@ var GLR=(function(){
     drawMesh(meshes.coverOut,1,1,null,{curve:cc,warp:WARP});if(th>.002){drawMesh(meshes.coverIn,1,2,null,{curve:cc,warp:WARP});drawMesh(meshes.page,2,3,null);}
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});
     drawMesh(meshes.boltPlate,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltGuides,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltRod,1,5,null,{curve:cc,warp:WARP,slide:S.hasp*BOLT_RUN});
-    drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);drawMesh(meshes.desk,0,0,null,{model:TMODEL});drawMesh(meshes.floor,0,10,null);
+    drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);drawLamp(true);drawMesh(meshes.desk,0,0,null,{model:TMODEL});drawMesh(meshes.floor,0,10,null);
     RB.draw(true);CU=U;
     gl.bindFramebuffer(gl.FRAMEBUFFER,P.aoF);gl.disable(gl.DEPTH_TEST);gl.useProgram(progA.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,P.aoD);
     gl.uniform1i(UA.uD,0);gl.uniform2f(UA.uPx,1/P.hw,1/P.hh);gl.uniform1f(UA.uTn,cam.tn);gl.uniform1f(UA.uAsp,cam.asp);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -813,7 +837,7 @@ var GLR=(function(){
   }
   function shadowPass(cc,th){
     if(!SHM){return;}
-    var sig=[th.toFixed(4),cc[3].toFixed(4),S.hasp.toFixed(3),RB.calm()?'c':Math.random(),handing()?S.hand.toFixed(3):'',cam.page.w.toFixed(3),TBL[0],TBL[1],TABLE_R].join();
+    var sig=[S.lampPress.toFixed(3),th.toFixed(4),cc[3].toFixed(4),S.hasp.toFixed(3),RB.calm()?'c':Math.random(),handing()?S.hand.toFixed(3):'',cam.page.w.toFixed(3),TBL[0],TBL[1],TABLE_R].join();
     if(sig===shSig){return;}shSig=sig;
     gl.bindFramebuffer(gl.FRAMEBUFFER,SHM.f);gl.viewport(0,0,SHM.n,SHM.n);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
@@ -823,6 +847,8 @@ var GLR=(function(){
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});
     drawMesh(meshes.boltPlate,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltGuides,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltRod,1,5,null,{curve:cc,warp:WARP,slide:S.hasp*BOLT_RUN});
     drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);
+    /* (not the lamp: its stem stands just under the bulb, and in the light's view it cast a false dark wedge on the table beside the shade,
+       owner's report 13 Dec 2026; the lamp's own foot is darkened by the contact shadow in the table's shading instead) */
     if(th>.002){drawMesh(meshes.page,2,3,null);}
     drawMesh(meshes.desk,0,0,null,{model:TMODEL});
     if(!handing()||S.hand<.6){RB.draw(true);}
@@ -918,11 +944,13 @@ var GLR=(function(){
   var fits={};
   function fitD(which,d0,asp,el,tx,tz){
     var key=which+vw+'x'+vh+' '+d0.toFixed(3);if(fits[key]){return fits[key];}
-    var top=.94,bot=-.94;
+    var top=.94,bot=-.94;try{top=Math.min(top,1-2*(root.querySelector('.cp').getBoundingClientRect().bottom+4)/vh);}catch(e){}
     if(vh<700){try{var cp=root.querySelector('.cp').getBoundingClientRect(),lo=which==='open'?root.querySelector('.straight').getBoundingClientRect():hintEl.getBoundingClientRect();
       top=Math.min(top,1-2*(cp.bottom+6)/vh);bot=Math.max(bot,1-2*(lo.top-6)/vh);}catch(e){}}
     var P=persp(FOV,asp,.3,60),pts=[],d=d0,i,j,ok,xs=which==='open'?[-1.52,1.66]:[-.06,1.62];
     xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){pts.push([x,y,z]);});});});
+    /* and the table lamp, up to its knob, so its switch is always on screen */
+    var kt=lampKnobTop(),sr=LAMP_SHADE.rx*lampS();pts.push(kt,[LAMP.x-sr,.86,LAMP.z],[LAMP.x+sr,.86,LAMP.z],[LAMP.x,.86,LAMP.z-sr]);
     for(i=0;i<60;i++){
       var eye=[tx+d*Math.cos(el)*Math.sin(AZ),.12+d*Math.sin(el),tz+d*Math.cos(el)*Math.cos(AZ)],M=mmul(P,lookAt(eye,[tx,.12,tz],[0,1,0]));ok=true;
       for(j=0;j<pts.length;j++){var q=mproj(M,pts[j]);if(Math.abs(q[0])>.9||q[1]>top||q[1]<bot){ok=false;break;}}
@@ -934,21 +962,35 @@ var GLR=(function(){
     var asp=vw/vh,tn=Math.tan(FOV/2),wide=smooth(.55,1.45,asp),eo=smooth(0,1,S.theta/TMAX);
     /* a three-quarter view, as in the sample picture (owner, 13 Dec 2026): from a little to the fore edge's side and lower, so the rolled edges
        and the page block show; less of it on a phone, where the cover must stay readable */
+    /* the lamp: beside the book's top left corner; on a narrow phone, just behind the top edge, so the book can stay large */
+    var lx=lerp(.25,-.3,wide),lz=lerp(-1.62,-1.75,wide); /* (and far enough back that, orbited, it never fills the view) */ /* behind the line the opening cover sweeps */if(lx!==LAMP.x||lz!==LAMP.z){LAMP.x=lx;LAMP.z=lz;LAMPM[12]=lx;LAMPM[14]=lz;LIGHT=lampBulb();if(SHM){LVP=mmul(persp(100*DEG,1,.2,12),lookAt(LIGHT,AIM,[0,1,0]));}shSig='';fits={};}
     var el=lerp(62,52,wide)*DEG;AZ=-lerp(8,14,wide)*DEG;
-    var dC=fitD('closed',Math.max(1.28/tn,lerp(.99,1.2,wide)/(tn*asp)),asp,el,.76,lerp(.1,.02,wide)),dO=fitD('open',Math.max(1.3/tn,lerp(1.42,1.92,wide)/(tn*asp)),asp,el,lerp(.14,.02,wide),lerp(.1,.02,wide));
+    /* the view's centre a little behind the book on a wide screen, so the lamp behind it and the book both fit below the title */
+    var TZ=lerp(-.3,-.22,wide);
+    var dC=fitD('closed',Math.max(1.28/tn,lerp(.99,1.2,wide)/(tn*asp)),asp,el,.76,TZ),dO=fitD('open',Math.max(1.3/tn,lerp(1.42,1.92,wide)/(tn*asp)),asp,el,lerp(.14,.02,wide),TZ);
     var d=lerp(dC,dO,eo)*(1+.3*wide*Math.pow(Math.sin(clamp(S.theta,0,Math.PI)),2)),tx=lerp(.76,lerp(.14,.02,wide),eo);
     /* the table: its centre to the left of the book and towards the viewer, so its far edge curves across the top of the picture */
     /* fitted (13 Dec 2026) to the owner's framing on a phone upright, a desktop and a phone on its side (whose wide view needs a larger table) */
-    var lw=smooth(1.6,2.2,asp);TABLE_R=lerp(lerp(2.7,2.65,wide),3.8,lw);TBL[0]=lerp(lerp(0,-.25,wide),.2,lw);TBL[1]=lerp(lerp(.5,.45,wide),-.8,lw);
+    var lw=smooth(1.6,2.2,asp);TABLE_R=lerp(lerp(2.7,2.65,wide),3.8,lw);TBL[0]=lerp(lerp(0,-.25,wide),.2,lw);TBL[1]=lerp(lerp(.3,.2,wide),-.8,lw); /* (13 Dec 2026: back a little, so the lamp stands well on the top) */
     TMODEL[0]=TMODEL[10]=TABLE_R/TABLE_R0;TMODEL[12]=TBL[0];TMODEL[14]=TBL[1];
     /* zoom: the camera moves in or out along its line of sight; the point under the pointer stays where it is (the target moves towards it, by
        the same proportion), and the farther from the usual view, the farther the view may move from the book (none when zoomed out) */
     var z=S.z;d/=z;
     if(z!==zPrev&&cam&&cam.tgt){var hit=rayPlane(S.zAx,S.zAy,.12);if(hit){var kz=1-zPrev/z;pan[0]+=(hit[0]-cam.tgt[0])*kz;pan[1]+=(hit[2]-cam.tgt[2])*kz;}}
-    zPrev=z;var lim=Math.max(0,(z-1)/(ZMAX-1))*1.1;pan[0]=clamp(pan[0],-lim,lim);pan[1]=clamp(pan[1],-lim,lim);
-    var target=[tx+pan[0],.12,lerp(.1,.02,wide)+pan[1]],up=[0,1,0];
-    var eye=[tx+d*Math.cos(el)*Math.sin(AZ),.12+d*Math.sin(el),target[2]+d*Math.cos(el)*Math.cos(AZ)];
-    if(!REDUCED){eye[0]+=S.sx*.2;eye[2]+=-S.sy*.12;eye[1]+=S.sy*.05;}
+    zPrev=z;var lim=.35+Math.max(0,(z-1)/(ZMAX-1))*.75;pan[0]=clamp(pan[0],-lim,lim);pan[1]=clamp(pan[1],-lim,lim);
+    /* orbit and pan (owner, 13 Dec 2026; SketchUp's mouse: book-head.js): round the book by up to about 35 degrees either way, between 30 and
+       80 degrees up, and the view moved by up to 0.4 of the book's width, each with soft edges */
+    var O=S.ov,a=AZ+softLim(O.y,-20*DEG,35*DEG),elo=softLim(el+O.e,30*DEG,80*DEG);
+    var fx=-Math.sin(a),fz=-Math.cos(a),PX=softLim(O.x,-.6,.6),PZ=softLim(O.z,-.6,.6),ox=Math.cos(a)*PX+fx*PZ,oz=-Math.sin(a)*PX+fz*PZ;
+    var target=[tx+pan[0]+ox,.12,TZ+pan[1]+oz],up=[0,1,0];
+    /* the eye keeps its direction to the target, so a zoom is a dolly along the ray under the pointer (owner's report, 13 Dec 2026: zoom
+       turned the view slightly): eye and target move together, the angle of view never changes, the point under the pointer stays put */
+    var eye=[target[0]+d*Math.cos(elo)*Math.sin(a),.12+d*Math.sin(elo),target[2]+d*Math.cos(elo)*Math.cos(a)];
+    /* the pointer's slight parallax, less while the view is turned */
+    if(API.camLog&&API.camLog.length<2000){API.camLog.push([S.t,a,elo]);} /* test hook: the view, frame by frame */
+    API.camView={yaw:a-AZ,el:elo,x:PX,z:PZ,f:[-Math.cos(elo)*Math.sin(a),-Math.sin(elo),-Math.cos(elo)*Math.cos(a)]};
+    var par=1-.6*Math.min(1,(Math.abs(O.y)+Math.abs(O.e))*5+Math.abs(PX)+Math.abs(PZ));
+    if(!REDUCED){eye[0]+=S.sx*.2*par;eye[2]+=-S.sy*.12*par;eye[1]+=S.sy*.05*par;}
     var page={w:PAGE_W,d:PAGE_D,g:.035,m:MARGIN,y:PAGE_Y};
     if(handing()&&handRect){
       var u=S.hand,sc=ease(clamp(u/.86,0,1)),sm=ease(clamp((u-.1)/.9,0,1));
@@ -972,6 +1014,8 @@ var GLR=(function(){
     VP=mmul(persp(FOV,asp,.3,60),lookAt(eye,target,up));
   }
   var pan=[0,0],zPrev=1,AZ=0;
+  /* a limit with a soft edge: the value runs freely in the middle and eases towards the limit over its last sixth */
+  function softLim(v,lo,hi){var m=(hi-lo)/6;if(v>hi-m){return hi-m+m*Math.tanh((v-hi+m)/m);}if(v<lo+m){return lo+m-m*Math.tanh((lo+m-v)/m);}return v;}
   /* the ray through a point of the screen (-1..1 each way, y up) and where it meets the level y */
   function rayDir(nx,ny){return[cam.f[0]+cam.r[0]*nx*cam.tn*cam.asp+cam.u[0]*ny*cam.tn,cam.f[1]+cam.r[1]*nx*cam.tn*cam.asp+cam.u[1]*ny*cam.tn,cam.f[2]+cam.r[2]*nx*cam.tn*cam.asp+cam.u[2]*ny*cam.tn];}
   function rayPlane(nx,ny,y){if(!cam){return null;}var d=rayDir(nx,ny),t=(y-cam.eye[1])/d[1];if(!(t>0)){return null;}return[cam.eye[0]+d[0]*t,y,cam.eye[2]+d[2]*t];}
@@ -989,6 +1033,18 @@ var GLR=(function(){
     var pad=vw<700?12:8,st=latchBtn.style;
     st.transform='translate('+Math.round(x0-pad)+'px,'+Math.round(y0-pad)+'px)';st.width=Math.round(x1-x0+pad*2)+'px';st.height=Math.round(y1-y0+pad*2)+'px';
   }
+  /* the lamp: its body, the shade outside and in, the knob (dipped while pressed); all, or for the depth pass the whole lamp */
+  function drawLamp(depth){
+    drawMesh(meshes.lampBody,0,11,null,{model:LAMPM});drawMesh(meshes.lampOut,0,12,null,{model:LAMPM});drawMesh(meshes.lampIn,0,13,null,{model:LAMPM});
+    var km=LAMPM.slice();km[13]=-.006*S.lampPress;drawMesh(meshes.lampKnob,0,14,null,{model:km});
+  }
+  /* the lamp's switch: a button over the knob, as the camera sees it (at least 44 px for a finger) */
+  function placeLamp(){
+    var k=lampKnobTop(),r=LAMP_KNOB.r*lampS(),a=toPx([k[0],k[1]-r,k[2]]),b=toPx([k[0]+r*1.6,k[1]-r,k[2]]),q=toPx([k[0],k[1]-r*1.6,k[2]]),q2=toPx([k[0],k[1]+r*.4,k[2]]);
+    var w=Math.max(44,Math.abs(b[0]-a[0])*2.4),h=Math.max(44,Math.abs(q2[1]-q[1])*2.2),st=lampBtn.style;
+    st.transform='translate('+Math.round(a[0]-w/2)+'px,'+Math.round(a[1]-h/2)+'px)';st.width=Math.round(w)+'px';st.height=Math.round(h)+'px';
+  }
+  API.lampKnob=function(){var k=lampKnobTop();return toPx([k[0],k[1]-LAMP_KNOB.r*lampS(),k[2]]);};
   function drawMesh(m,mode,mat,T,o){
     o=o||{};
     gl.uniform1i(CU.uMode,mode);gl.uniform1i(CU.uMat,mat);gl.uniform1f(CU.uSU,o.su===undefined?1:o.su);gl.uniform1f(CU.uSlide,o.slide||0);gl.uniform1f(CU.uWarp,o.warp||0);
@@ -1096,7 +1152,7 @@ var GLR=(function(){
         if(p.y<=p.r+.003){vx*=fr;vz*=fr;}
         p.px=p.x;p.py=p.y;p.pz=p.z;
         /* the silk's memory of where it lay: a soft pull back across the table */
-        var k=p.s?9:5,ax=k*(p.rx-p.x),az=k*(p.rz-p.z);
+        var k=p.s?12:7,ax=k*(p.rx-p.x),az=k*(p.rz-p.z);
         if(p.s&&!still&&p.y>p.r+.004){ax+=.35*Math.sin(t*.7+i*1.7);az+=.3*Math.cos(t*.53+i*2.3);} /* the faintest air in the room */
         p.x+=vx+ax*h*h;p.y+=vy+g*h*h;p.z+=vz+az*h*h;
       }
@@ -1213,9 +1269,9 @@ var GLR=(function(){
     gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
     gl.useProgram(prog.p);
-    gl.uniform2f(U.uDofP,Math.hypot(cam.eye[0]-.75,cam.eye[1]-.27,cam.eye[2]),2.4); /* focus on the book */
+    gl.uniform2f(U.uDofP,Math.hypot(cam.eye[0]-.75,cam.eye[1]-.27,cam.eye[2]),1.5); /* focus on the book (gentler since the lamp joined it, 13 Dec 2026) */
     gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3fv(U.uCam,cam.eye);gl.uniform3fv(U.uLight,light);gl.uniform3fv(U.uAim,AIM);gl.uniform3fv(U.uGlint,glint);
-    gl.uniform1f(U.uLamp,fl);gl.uniform1f(U.uTime,S.t);gl.uniform1f(U.uHand,handing()?S.hand:0);gl.uniform1f(U.uOpen,p);
+    gl.uniform1f(U.uLamp,fl*S.lampK);gl.uniform4f(U.uLampP,LAMP.x,LAMP.z,S.lampK,0);gl.uniform1f(U.uTime,S.t);gl.uniform1f(U.uHand,handing()?S.hand:0);gl.uniform1f(U.uOpen,p);
     gl.uniform1f(U.uGlow,smooth(.04,.5,p));gl.uniform4f(U.uTable,TBL[0],TBL[1],TABLE_R,0);gl.uniform1f(U.uFine,1);RB.shadow();
     gl.uniform4f(U.uCover,0,HY,chord,W);gl.uniform3f(U.uHasp,W+.05,.035,.6);
     gl.uniform4f(U.uPage,PAGE_X,cam.page.w,cam.page.d,cam.page.g);gl.uniform1f(U.uPageY,cam.page.y);gl.uniform1f(U.uMargin,cam.page.m);
@@ -1237,6 +1293,7 @@ var GLR=(function(){
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP,su:1});
     
     drawMesh(meshes.keeper,0,5,null);
+    drawLamp(false);
     gl.uniform1f(U.uHover,S.latchOpen?0:S.hover);
     drawMesh(meshes.boltPlate,1,5,tex.latch,{curve:cc,warp:WARP});
     gl.uniform1f(U.uHover,0);
@@ -1255,7 +1312,7 @@ var GLR=(function(){
     var k=handing()?1-smooth(0,.5,S.hand):1;
     if(dustN&&k>0&&FX.dust){
       gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.depthMask(false);gl.useProgram(progD.p);
-      gl.uniformMatrix4fv(UD.uVP,false,VP);gl.uniform1f(UD.uTime,S.t);gl.uniform1f(UD.uPx,canvas.height/900*4.2);gl.uniform3fv(UD.uLight,light);gl.uniform3fv(UD.uAim,AIM);gl.uniform1f(UD.uK,k*.5*fl);
+      gl.uniformMatrix4fv(UD.uVP,false,VP);gl.uniform1f(UD.uTime,S.t);gl.uniform1f(UD.uPx,canvas.height/900*4.2);gl.uniform3fv(UD.uLight,light);gl.uniform3fv(UD.uAim,AIM);gl.uniform1f(UD.uK,k*.5*fl*S.lampK);
       gl.bindVertexArray(dustVao);gl.drawArrays(gl.POINTS,0,dustN);
     }
     gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ZERO,gl.SRC_COLOR,gl.ZERO,gl.ONE);gl.useProgram(progV.p);
@@ -1279,7 +1336,7 @@ var GLR=(function(){
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.q0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,P.rT);
       gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);mk('post');
     }
-    placeLatch();
+    placeLatch();placeLamp();
   }
   var drewLast=true,idleN=0,lastDrawAt=0;
   function frame(e){
@@ -1300,8 +1357,8 @@ var GLR=(function(){
     mk('compose');list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm&&(T!==tex.app||pageSeen||!T.ready)){refresh(T);perf.refreshes=(perf.refreshes||0)+1;}if(!T.ready){ok=false;}});mk('tex');
     if(ok){advance(dt);mk('state');
       /* nothing moving: draw every other frame (the dust and the lamp's flicker are slow enough for that) */
-      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&Math.abs(S.z-S.zT)<1e-3&&
-        (!S.latchOpen||S.latchT>1.5)&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
+      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&
+        (!S.latchOpen||S.latchT>1.5)&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
       idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
       if(!drewLast){if(running){req();}return;}
       perf.drawn=(perf.drawn||0)+1;lastDt=Math.min(.05,(now-lastDrawAt)/1000||.016);lastDrawAt=now; /* the time since the last drawn frame, for the parts that move as they are drawn */
@@ -1317,7 +1374,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
-      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP','uClothT','uDofP','uEnvC','uEnvOn','uWal','uWalOn']);
+      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP','uClothT','uDofP','uEnvC','uEnvOn','uWal','uWalOn','uLampP']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK','uAim']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
       o=program(VS,FS_DEPTH,['uVP','uModel','uMode','uCurve','uPage','uPageY','uSlide','uWarp','uRipA','uImp','uPtr']);progS=o;US=o.u;CU=U;setupShadow();
       o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof','uDofR','uPx','uAO','uAOk']);progP=o;UP=o.u;
@@ -1359,7 +1416,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
    Renderer 2: the simpler version. The same elements, moved into a CSS 3D book.
    ===================================================================================== */
 var CSSR=(function(){
-  var cssBook=$('cssBook'),cbBook=$('cbBook'),cbCover=$('cbCover'),cbLeaf=$('cbLeaf'),cbPage=$('cbPage'),cbLatch=$('cbLatch'),cbRod=$('cbRod'),cbCam=$('cbCam'),raf=0,cpan=[0,0],czPrev=1;
+  var cssBook=$('cssBook'),cbBook=$('cbBook'),cbCover=$('cbCover'),cbLeaf=$('cbLeaf'),cbPage=$('cbPage'),cbLatch=$('cbLatch'),cbRod=$('cbRod'),cbCam=$('cbCam'),cbLamp=$('cbLamp'),raf=0,cpan=[0,0],czPrev=1;
   /* framing (owner, 12 Dec 2026): the closed book with its bolt, and the open book, must sit fully on screen, clear of the title above and the
      hint or the "straight away" box below, at any size (a phone upright or on its side). Each of the two poses is drawn once, measured, and
      shrunk and moved until it fits; the book between them blends the two. Worked out again when the screen changes size */
@@ -1402,6 +1459,8 @@ var CSSR=(function(){
     cbLeaf.style.transform='translateZ(36px) rotateY('+(-tl).toFixed(2)+'deg)';
     cbLeaf.style.opacity=p>.004?'1':'0';texTissue.style.opacity=tl>88?'0':'1';cbLeaf.style.background='rgba(240,243,242,'+lerp(.55,.1,smooth(.8,1,p)).toFixed(2)+')';
     cbRod.style.transform='translateX('+(-S.hasp*34).toFixed(1)+'px)';
+    /* the lamp's switch over its knob */
+    var kb=cbLamp.querySelector('.cb-knob');if(kb){var kr=kb.getBoundingClientRect(),ls=lampBtn.style,lw=Math.max(44,kr.width*2.2);ls.transform='translate('+Math.round((kr.left+kr.right)/2-r.left-lw/2)+'px,'+Math.round((kr.top+kr.bottom)/2-r.top-lw/2)+'px)';ls.width=ls.height=Math.round(lw)+'px';}
     cbLatch.style.opacity=(1-smooth(.3,.5,p)).toFixed(2);
     coverPx=600*k;
     var s=bookAppSize();
@@ -1422,8 +1481,19 @@ var CSSR=(function(){
     init:function(){
       root.classList.add('is-fallback');canvas.style.display='none';cssBook.hidden=false;
       $('cbFront').appendChild(texCover);$('cbBack').appendChild(texEnd);cbLeaf.appendChild(texTissue);texTissue.style.transform='scale(.96)';cbPage.appendChild(texStrip);texStrip.style.transform='scale('+(520/600)+')';texStrip.style.transformOrigin='0 100%';texStrip.style.width='600px';
-      texLatch.remove();
+      texLatch.remove();cssBook.classList.toggle('lamp-off',!S.lamp);
+      /* the lamp's side view, from book-lamp.js's outline (picture pixels, the lamp's axis at x 0) */
+      var P=function(a){return a.map(function(p){return p[0].toFixed(1)+' '+p[1];});},B=LAMP_BODY,SH=LAMP_SHADE,K=LAMP_KNOB;
+      var body='M'+P(B.slice(1).map(function(p){return[-p[0],p[1]];}).reverse()).join('L')+'L'+P(B.slice(1)).join('L')+'Z';
+      var shade='M'+(-SH.rx)+' '+(SH.cy+SH.lip)+'L'+(-SH.rx)+' '+SH.cy+'A'+SH.rx+' '+SH.ry+' 0 0 1 '+SH.rx+' '+SH.cy+'L'+SH.rx+' '+(SH.cy+SH.lip)+'Z';
+      cbLamp.innerHTML='<svg viewBox="-400 40 800 1070"><defs><linearGradient id="sbl-lpB" x1="0" x2="1"><stop offset="0" stop-color="#8f8a7c"/><stop offset=".35" stop-color="#e9e5d8"/><stop offset=".6" stop-color="#d4cfbf"/><stop offset="1" stop-color="#6f6a5e"/></linearGradient>'+
+        '<radialGradient id="sbl-lpS" cx=".38" cy=".25" r=".9"><stop offset="0" stop-color="#f4f1e6"/><stop offset=".6" stop-color="#d8d2c0"/><stop offset="1" stop-color="#8d8776"/></radialGradient>'+
+        '<radialGradient id="sbl-lpG" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>'+
+        '<radialGradient id="sbl-lpK" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#9aa0a6"/><stop offset="1" stop-color="#3a3e44"/></radialGradient></defs>'+
+        '<path d="'+body+'" fill="url(#sbl-lpB)"/><path d="'+shade+'" fill="url(#sbl-lpS)"/><path class="lg" d="'+shade+'" fill="url(#sbl-lpG)"/>'+
+        '<ellipse class="lg" cx="0" cy="'+(SH.cy+SH.lip)+'" rx="'+(SH.rx-SH.t)+'" ry="16" fill="#fff1d6"/><circle class="cb-knob" cx="0" cy="'+K.cy+'" r="'+K.r+'" fill="url(#sbl-lpK)"/></svg>';
     },
+    lampChanged:function(){cssBook.classList.toggle('lamp-off',!S.lamp);},
     adopt:function(){if(app.parentNode!==cbPage){cbPage.appendChild(app);}cbCam.classList.remove('is-in');},
     kick:function(){if(!raf){raf=window.requestAnimationFrame(frame);}},
     hitPage:function(x,y){var r=stage.getBoundingClientRect(),b=cbPage.getBoundingClientRect();x+=r.left;y+=r.top;return x>b.left&&x<b.right&&y>b.top&&y<b.bottom;},

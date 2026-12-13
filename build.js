@@ -46,7 +46,7 @@ function buildLanding(fontCss,rug){const rd=f=>fs.readFileSync(path.join(LANDING
   const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html'),{version:ver,released}).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
   if(/<!--(COVER|SITE|SKETCH)-->/.test(html))throw new Error('book drawings missing');
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]).filter(i=>!i.startsWith('sbl-'));if(ids.length)throw new Error('book.html: ids without the sbl- prefix: '+ids.join(' '));
-  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+',RUG='+JSON.stringify(rug)+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-shape.js')+'\n'+rd('book-gl.js')+'\n})();\n';
+  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+',RUG='+JSON.stringify(rug)+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-shape.js')+'\n'+rd('book-lamp.js')+'\n'+rd('book-gl.js')+'\n})();\n';
   return esbuild.transformSync(src,{minify:true,target:'es2017',legalComments:'none'}).code}
 const NOZIP=process.argv.includes("--nozip");
 if(process.argv.includes("--web")){
