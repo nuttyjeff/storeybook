@@ -24,7 +24,7 @@ jobs:
         run: |
           SMALL='[
             {"name":"core","args":"--only=build,load,golden,smoke,textfit,detect,visual,deploy","files":"","dev":"","skip":"book"},
-            {"name":"book","args":"--only=build,smoke --check=book","files":"","dev":"","skip":""},
+            {"name":"book","args":"--only=build,smoke --check=book","files":"","dev":"","skip":"^[sp]-book-(lamp|lamp-raster|orbit|orbit-touch|orbit-smooth|zoom-dolly|strain|handover|keys|raster|framing-.*|zoom|zoom-handover|pinch|tassel|tassel-drag|idle|idle-raster|quality|close|close-touch|close-keys|relock-now|page-start)$"},
             {"name":"functions-chaos","args":"--only=build,functions,sync,chaos","files":"","dev":""},
             {"name":"rules-users-speed","args":"--only=build,rules,except,users,perf","files":"","dev":""},
             {"name":"phone-3d-data","args":"--only=matrix","files":"phone2d,view3d,data","dev":""},
@@ -70,6 +70,9 @@ jobs:
       MX_LY_DEV: ${{ matrix.shard.dev }}
       SB_SMOKE_SKIP: ${{ matrix.shard.skip }}
       SB_PROGRESS: '1'
+      # GitHub's Chrome has no HTML-in-Canvas: the book draws with painted textures there
+      SB_BOOK_RASTER: '1'
+      # owner's decision 14 Dec 2026: the book's heavy interaction checks (the skip pattern on the book job) run locally before each merge, not here
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

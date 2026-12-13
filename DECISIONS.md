@@ -4,10 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **14 Dec 2026 · The book's heavy tests on GitHub: keep them in the gate, or run them here before each merge?** GitHub's free machines draw the new book scene in software, without HTML-in-Canvas, and single book checks take 4 to 12 minutes there (about 1 minute on one core here). Four gate runs on PR 48 ended with the book job failing or cut off at its 90-minute limit; every app job passed. Options: (a) keep the light book checks on GitHub (appears, skip, Escape, straight-away, setting, reduced motion, fallback, fonts, lamp fallback, bolt, version, sound) and run the heavy interaction ones (orbit, zoom, tassel, open and hand-over, framing, idle, quality, close and relock) here before each merge, with the result on the pull request; (b) keep them all on GitHub and give that job a paid larger runner (cost); (c) keep trying to make them fast enough on the free runner. Recommendation: (a), reversible. Meanwhile: nothing changed; PR 48 stays open and unmerged, nothing went live.
+None.
 
 ## Answered
 
+- **14 Dec 2026 · Where the book's heavy tests run?** Split (owner): the quick book checks stay in the GitHub gate; the heavy interaction checks (orbit, zoom, tassel, open and hand-over, framing, idle, quality, close and relock) run locally before every merge, on one core with painted textures forced, with the result posted on the pull request.
 - **13 Dec 2026 · The table lamp: an exact copy of a designer lamp, or an original in its spirit?** I flagged that the reference is a real designer product whose shape may be protected by registered design rights, and recommended an original in the same spirit. Owner: build the exact same lamp. Done that way, with no brand or product name anywhere on the site.
 - **13 Dec 2026 · The book's cover?** Cognac tan leather (owner: "the unique colour and texture hits the right spot"), with a shiny brass latch; the drawing debossed, the title in gold, and the credit, version and release date kept subtly on the cover. Table, tassel and light to match the generated blue-leather reference picture.
 - **13 Dec 2026 · Which book goes into the new scene?** The blue architect's folio (owner, 13 Dec).
