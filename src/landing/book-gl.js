@@ -39,7 +39,7 @@ in vec3 vW,vN,vT;in vec2 vUV,vL;
 uniform int uMat;uniform sampler2D uTex,uTex2;uniform vec2 uTexel;uniform float uHasTex,uSU;
 ${RIP}
 uniform vec3 uCam,uLight,uGlint;uniform float uLamp,uTime,uHand,uOpen,uMargin,uHover,uGlow;uniform vec4 uCover,uTable;uniform vec3 uHasp;
-uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;
+uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform sampler2D uRugA,uRugN;uniform float uRugOn;
 out vec4 o;
 /* the lamp, the dark room, and the lamp as the book is seen under it (a little less orange, as the eye adapts),
    with a faint cool bounce from the room so the blue cloth stays blue */
@@ -85,38 +85,7 @@ float lampAt(vec3 P){
 }
 /* the round walnut table in plan: centre and radius in uTable */
 float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
-/* the rug (owner, 13 Dec 2026, from photos of a "dune" rug): a high cream pile, tufty, with drifting patches of a lower, flatter taupe pile, like
-   eroded ground seen from above. The patches come from a domain-warped noise field; their edges break up into flecks and islands of high pile
-   (the tufts' own noise shifts the threshold). fw is the size of a pixel on the rug: tufts smaller than a pixel fade into their average, so the
-   speckle softens with distance instead of shimmering. Returns the pile height (about 0 low, 1 high) and how much of it is high pile */
-float fbm3(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+11.;a*=.5;}return s/.875;}
-float rugMacro(vec2 p){vec2 w=vec2(fbm3(p*.75),fbm3(p*.75+5.2));return fbm3(p*1.1+w*1.9+.7)*.75+.25*noise(p*4.+w);}
-/* the pile: x height (0 low to 1 high), yz its slope (per world unit), w how much of it is high pile. The high pile is wool: soft clumps that
-   merge into each other in irregular cauliflower masses (a sum of soft blobs on a jittered grid, each its own size and height, so neighbours
-   blend rather than meet at an edge), with a finer lumpiness over them. Each blob is high or low pile by the drift field, nudged per blob, so
-   the boundary crumbles. Between and in the drifts, a short velvety low pile. fw is the size of a pixel on the rug: detail smaller than a pixel
-   gives way to its average */
-vec4 rugPile(vec2 p,float fw,float macro){
-  float f=12.,tv=1.-smoothstep(.1,.4,fw*f);
-  float m=smoothstep(.36,.46,macro);
-  float low=.2+.08*noise(p*75.)*(1.-smoothstep(.2,.8,fw*75.));
-  if(tv<=0.){return vec4(mix(low,.7,m),0.,0.,m);}
-  vec2 g=p*f+(vec2(noise(p*18.),noise(p*18.+7.))-.5)*.7,c=floor(g),fr=fract(g);float H=0.,W=0.,C=0.;vec2 G=vec2(0.);
-  for(int j=-1;j<=1;j++){for(int i=-1;i<=1;i++){
-    vec2 o=vec2(float(i),float(j)),k=c+o;float h1=hash(k),h2=hash(k+17.31),h3=hash(k+5.7);
-    vec2 d=fr-(o+.15+.7*vec2(h1,h2));float r=.45+.45*h3,e=dot(d,d)/(r*r),w=exp(-e*2.6);
-    float hi=smoothstep(.37,.45,macro+(h3-.5)*.22),a=hi*(.55+.45*h1);
-    H+=a*w;G+=a*w*(-5.2*d/(r*r));W+=w;C+=hi*w;
-  }}
-  float hh=1.-exp(-H*1.1);vec2 gh=1.1*exp(-H*1.1)*G*f;
-  /* a finer lumpiness over the clumps */
-  float l0=noise(p*46.),lx=noise(p*46.+vec2(.05,0.)),lz=noise(p*46.+vec2(0.,.05));float lt=1.-smoothstep(.15,.6,fw*46.);
-  hh+=.3*(l0-.5)*lt*hh;gh+=.3*vec2(lx-l0,lz-l0)/.05*46.*lt*hh;
-  /* the colour follows the pile itself: cream where it stands up, taupe where it is low */
-  float cm=smoothstep(.05,.75,C/max(W,1e-3))*(.55+.45*smoothstep(.0,.2,hh));
-  float hp=max(low,.22+.78*hh);vec2 gg=hp>low?gh*.78:vec2(0.);
-  return vec4(mix(mix(low,.7,m),hp,tv),gg*tv,mix(m,cm,tv));
-}
+
 
 
 
@@ -170,31 +139,38 @@ void main(){
   vec3 L=normalize(uLight-vW);
   vec3 T=normalize(vT)*uSU,B=vec3(0.,0.,-1.);
   vec3 col=vec3(0.),raw=vec3(0.);float alpha=1.,unlit=0.;
-  if(uMat==10){ /* the floor: the dune rug under the table, lit by the lamp's spill, the table's shadow on it */
-    vec2 p=vW.xz;float fw=length(fwidth(p));
-    float mac=rugMacro(p);vec4 R0=rugPile(p,fw,mac);
-    /* fibre: a fine fuzz over everything, a slope too small to see as shape but enough to break up the light */
-    float ff=1.-smoothstep(.3,1.,fw*260.);vec2 fz=vec2(noise(p*260.),noise(p*260.+9.))-.5;
-    /* the low pile's short velvet: a gentle mottle of its own */
-    float lv=(1.-R0.w)*(1.-smoothstep(.2,.8,fw*75.));float n0=noise(p*75.),nx=noise(p*75.+vec2(.06,0.)),nz=noise(p*75.+vec2(0.,.06));
-    float fuzz=.3+.55*R0.w*(1.-smoothstep(.3,.9,R0.x));
-    vec3 Nr=normalize(vec3(-R0.y*.02+fz.x*fuzz*ff-(nx-n0)*4.*lv,1.,-R0.z*.02+fz.y*fuzz*ff-(nz-n0)*4.*lv));
-    float m=R0.w,h=R0.x;
-    /* a high clump next to the low pile shades it, on the side away from the lamp */
-    vec2 ld=normalize(uLight.xz-p);float mo=smoothstep(.37,.45,rugMacro(p+ld*.03));float self=1.-.28*max(mo-m,0.);
-    /* the clumps are lit on top and soft in their shaded undersides and in the crevices between them */
-    float crev=mix(.7,1.,smoothstep(.2,.85,h));
-    vec3 fl=mix(lin(vec3(.69,.665,.61)),lin(vec3(.9,.86,.77)),m);
-    fl*=(.97+.05*fbm(p*.5))*(1.+ff*.1*(noise(p*320.)-.5));
+  if(uMat==10){ /* the floor: the rug (owner, 13 Dec 2026): a seamless image of a warm sand pile with ivory speckle and its normal map (src/landing/rug),
+                     one tile about 1.3 m of rug. A second, rotated and larger sample blends in by a slow drift, so no repeat shows; a slow tint, a
+                     few pale silky patches and sparse thin ivory lines add the reference rug's character. The lamp's light shows the high and low pile */
+    vec2 p=vW.xz;
+    vec2 u1=p/5.6;mat2 rt=mat2(.799,.602,-.602,.799);vec2 u2=rt*p/6.7+vec2(.37,.71);
+    float dr=smoothstep(.3,.7,fbm(p*.11+4.));
+    vec3 alb=vec3(.8,.74,.65),tn=vec3(0.,0.,1.);
+    if(uRugOn>.5){
+      vec3 a1=texture(uRugA,u1).rgb,a2=texture(uRugA,u2).rgb;alb=mix(a1,a2,dr);
+      vec3 n1=texture(uRugN,u1).xyz*2.-1.,n2=texture(uRugN,u2).xyz*2.-1.;n2.xy=n2.xy*rt; /* the second sample's slope, turned back */
+      tn=normalize(mix(n1,n2,dr));
+    }
+    /* marbled cloud drifts, very low contrast: a domain-warped noise shifts the tone between a soft taupe and a paler sand */
+    vec2 wq=vec2(fbm(p*.3+1.),fbm(p*.3+7.));float marb=fbm(p*.62+wq*1.7)*.75+.25*fbm(p*1.6+wq);
+    vec3 fl=lin(alb*vec3(.99,1.,1.02))*mix(vec3(.8,.79,.8),vec3(1.1,1.09,1.07),smoothstep(.22,.78,marb));
+    /* pale silky patches: where the drift is palest, their edges broken up by the pile's own speckle */
+    float spk=dot(alb,vec3(.33))+.25*(noise(p*60.)-.5)*(1.-smoothstep(.2,.8,length(fwidth(p))*60.));
+    float silk=smoothstep(.53,.62,marb+(spk-.72)*.9);
+    fl=mix(fl,lin(vec3(.95,.92,.86)),silk*.6);
+    /* sparse, short, broken ivory threads wandering through the drifts */
+    float ln=abs(fbm(p*.5+wq*.8+21.)-.5),lw=.0035+fwidth(ln)*.7;
+    float lineM=(1.-smoothstep(lw*.3,lw,ln))*smoothstep(.5,.62,noise(p*2.2+3.))*smoothstep(.55,.7,noise(p*.3+5.))*(1.-smoothstep(.0,.02,fwidth(ln)));
+    fl=mix(fl,lin(vec3(.95,.93,.87)),lineM*.4);
+    vec3 Nr=normalize(vec3(tn.x*1.3,tn.z,-tn.y*1.3)*mix(1.,.6,silk));
     float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));
-    float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d))*crev;
-    float la=lampAt(vW),nl=max(dot(Nr,L)*.75+.25,0.); /* wool scatters light: a soft, wrapped falloff */
+    float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d));
+    float la=lampAt(vW),nl=max(dot(Nr,L)*.8+.2,0.); /* wool scatters light: a soft, wrapped falloff */
     /* the lamp's broad spill across the room, its pool where it falls, a soft fill: the rug is the palest large surface in the room */
-    vec3 lit=AMB*5.*ao+WARM*uLamp*(la*1.25+.3)*nl*mix(.15,1.,ts)*self*mix(.8,1.,crev)+vec3(.055,.048,.04)*(.6+.4*Nr.y)*ao;
+    vec3 lit=AMB*6.*ao+WARM*uLamp*(la*1.3+.42)*nl*mix(.15,1.,ts)+vec3(.07,.064,.058)*(.6+.4*Nr.y)*ao;
     col=fl*lit;
-    /* sheen: loose fibres on the clumps catch the light softly; the low pile's velvet brightens where it is seen along its lay */
-    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*.2*m*self;
-    col+=fl*WARM*uLamp*(la*.4+.1)*ts*(1.-m)*(.06+.1*pow(max(dot(normalize(L+V),normalize(vec3(.6,.5,.4))),0.),6.))*(.8+.4*noise(p*120.));
+    /* a soft fibre sheen, stronger on the silky patches */
+    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*(.12+.25*silk);
   }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026: uniform grain): a rift-sawn walnut veneer, fine straight grain running one way
                          across the whole top, a gentle low-frequency drift in tone, fine pores, no figure or knots; a warm satin oil finish */
     float top=step(.9,N.y);
@@ -602,6 +578,22 @@ var GLR=(function(){
     }catch(e){post=null;TIER=perf.tier='low';}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
   }
+  var rugT=null,rugN=0;API.rug='loading';
+  function loadRug(){
+    rugT=[gl.createTexture(),gl.createTexture()];
+    ['albedo','normal'].forEach(function(k,i){
+      var t=rugT[i];gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(i?[128,128,255,255]:[204,189,166,255]));
+      if(!RUG||!RUG[k]){API.rug='missing';return;}
+      var im=new Image();im.decoding='async';
+      im.onload=function(){if(API.gone||!gl){return;}gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);
+        if(++rugN===2){API.rug='loaded';}req();};
+      im.onerror=function(){API.rug='failed';};
+      im.src=RUG[k];
+    });
+  }
   function setTier(t){TIER=perf.tier=t;setupPost();}
   API.setTier=setTier;
   function resize(){
@@ -909,6 +901,8 @@ var GLR=(function(){
     gl.uniform1f(U.uHover,0);gl.uniform1i(U.uTex,0);gl.uniform1i(U.uTex2,1);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.strip.t);gl.activeTexture(gl.TEXTURE0);
     var cc=[0,HY,th,kc];
+    gl.uniform1i(U.uRugA,2);gl.uniform1i(U.uRugN,3);gl.uniform1f(U.uRugOn,rugN===2?1:0);
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);gl.activeTexture(gl.TEXTURE0);
     drawMesh(meshes.floor,0,10,null);
     drawMesh(meshes.desk,0,0,null,{model:TMODEL});
     drawMesh(meshes.body,0,6,null,{su:0});
@@ -985,12 +979,14 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
-      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine']);
+      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
       o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof']);progP=o;UP=o.u;
       aniso=gl.getExtension('EXT_texture_filter_anisotropic');anisoMax=aniso?Math.min(16,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||8):0;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
+      /* the rug's two images, fetched now (only the book loads them); a plain sand colour stands in until both have arrived */
+      loadRug();
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
       if(RASTER){
         /* the texture elements leave the canvas for a holder that is laid out but never seen, inside the layer so the book's styles reach them */

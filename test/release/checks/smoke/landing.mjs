@@ -11,7 +11,7 @@ import {ROOT,appSource} from '../../lib.mjs';
 import {ev,devices,ENGINE} from './_lib.mjs';
 let SRV=null;
 function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.join(ROOT,'deploy');
-  const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.woff2':'font/woff2','.json':'application/json','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+  const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.woff2':'font/woff2','.json':'application/json','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json','.txt':'text/plain'};
   const s=http.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';const f=path.join(dir,path.normalize(u));
     if(!f.startsWith(dir)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;r.end();return}r.setHeader('Content-Type',T[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r)});
   s.on('connection',c=>c.unref());s.on('error',rej);s.listen(0,'127.0.0.1',()=>{s.unref();res('http://127.0.0.1:'+s.address().port+'/')})});return SRV}
@@ -57,7 +57,9 @@ const noScroll=pg=>ev(pg,()=>{const r=document.getElementById('sbl-root');const 
 async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(mode!=='hic'&&mode!=='raster')return {ok:false,mode,err:await ev(pg,()=>window.sbLanding.initError||null)};
   const r=await ev(pg,()=>window.sbLanding.bookRect());const x=Math.max(6,r.left*.5),y=(r.top+r.bottom)/2;
   await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);let px=null;try{await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:15000});px=await ev(pg,()=>window.sbLanding.probed)}catch(e){}
-  return {ok:!!px&&px[0]>25&&px[0]>px[2]+8,mode,table:px,at:[Math.round(x),Math.round(y)]}}
+  /* and the rug's two images have arrived and are in use */
+  let rug=await ev(pg,()=>window.sbLanding.rug);if(rug==='loading'){try{await pg.waitForFunction(()=>window.sbLanding.rug!=='loading',null,{timeout:20000})}catch(e){}rug=await ev(pg,()=>window.sbLanding.rug)}
+  return {ok:!!px&&px[0]>25&&px[0]>px[2]+8&&rug==='loaded',mode,rug,table:px,at:[Math.round(x),Math.round(y)]}}
 const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
