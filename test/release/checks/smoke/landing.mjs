@@ -19,6 +19,8 @@ function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.jo
    raster gives the painted textures (as in Safari); device names another Playwright device (phone is the iPhone 13) */
 async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null,tier='low',fake=0}={}){
   if(!fs.existsSync(path.join(ROOT,'deploy','index.html')))throw new Error('deploy/ is missing: run node build.js --web --nozip (the build layer does)');
+  /* SB_BOOK_RASTER=1: every book page uses the painted textures, as on GitHub's Chrome for Testing (no HTML-in-Canvas) */
+  if(process.env.SB_BOOK_RASTER&&!fallback)raster=true;
   const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
@@ -307,7 +309,7 @@ export const checks=[
   return R}},
 /* zoom (owner, 13 Dec 2026): the scroll wheel zooms towards the pointer, the book within about 0.8x to 1.4x of its size; + and - keys too; after
    zooming in, the book still opens and, before the hand-over, eases back to the usual view */
-{id:'s-book-zoom',solo:true,open:false,also:['s-book-zoom-handover'],timeout:240000,
+{id:'s-book-zoom',solo:true,open:false,also:['s-book-zoom-handover'],timeout:600000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
   try{await bookUp(pg);const w=r=>r.right-r.left;const r0=await ev(pg,()=>window.sbLanding.bookRect());const l0=await latch(pg);
     /* in, with the pointer on the bolt: the bolt stays near the pointer while the book grows */
@@ -323,11 +325,11 @@ export const checks=[
       {z1:+z1.z.toFixed(3),ratioIn:+ratioIn.toFixed(3),ratioMax:+ratioMax.toFixed(3),boltDrift:Math.round(drift),zMax,zMin,ratioOut:+ratioOut.toFixed(3),zKey:+zKey.toFixed(3),errs:e.slice(0,3)});
     /* zoomed in, open the book: the view eases back to 1x before the hand-over, which then completes */
     for(let i=0;i<6;i++){await pg.mouse.wheel(0,-200);await pg.waitForTimeout(40)}await pg.waitForTimeout(900);const zBefore=await ev(pg,()=>window.sbLanding.zoom().z);
-    await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
-    await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:30000});await pg.keyboard.press('Enter');const zAt=await (await pg.waitForFunction(()=>window.sbLanding.state.phase==='handover'&&window.sbLanding.zoom().z,null,{timeout:30000,polling:16})).jsonValue();
-    await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e2=errsOf(pg);
+    await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:60000});
+    await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:90000});await pg.keyboard.press('Enter');
+    await gone(pg,120000);const zAt=await ev(pg,()=>window.sbLanding.zAtHandover);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e2=errsOf(pg);
     add(R,'s-book-zoom-handover','zoomed in, the book still opens: the view eases back to the usual zoom before the hand-over, which reaches the real app',zBefore>1.2&&Math.abs(zAt-1)<.01&&!g.root&&u.ok&&!e2.length,{zBefore:+zBefore.toFixed(3),zAtHandover:zAt,layer:g,app:u,errs:e2.slice(0,3)})}
-  catch(err){add(R,'s-book-zoom','zoom',false,String(err).slice(0,300))}finally{await close(pg)}
+  catch(err){add(R,R.some(x=>x.id==='s-book-zoom')?'s-book-zoom-handover':'s-book-zoom','zoom',false,String(err).slice(0,300))}finally{await close(pg)}
   return R}},
 /* a pinch with two fingers on a phone (Chrome's own touch input) zooms in, and does not open or pull the cover */
 {id:'p-book-pinch',solo:true,open:false,timeout:120000,
@@ -367,17 +369,18 @@ export const checks=[
     try{await bookUp(pg);seen[mode]=await ev(pg,()=>{const v=document.getElementById('sbl-cvVersion'),r=document.getElementById('sbl-cvReleased'),c=document.getElementById('sbl-texCover');
       return {mode:window.sbLanding.mode,version:v&&v.textContent,released:r&&r.textContent,inCover:!!(c&&v&&c.contains(v)&&c.contains(r)),dec:/DEC 2026/.test(c.textContent.replace((r&&r.textContent)||'',''))}});seen[mode].errs=errsOf(pg).slice(0,3);}
     catch(err){seen[mode]={err:String(err).slice(0,200)}}finally{await close(pg)}}
-  const ok=!!ver&&!!want&&Object.entries(seen).every(([m,s])=>s.mode===m&&s.version===ver&&s.released===want&&s.inCover&&!s.dec&&!s.errs.length);
+  const ok=!!ver&&!!want&&Object.entries(seen).every(([m,s])=>(s.mode===m||m==='hic'&&s.mode==='raster'&&process.env.SB_BOOK_RASTER)&&s.version===ver&&s.released===want&&s.inCover&&!s.dec&&!s.errs.length);
   return {pass:ok,detail:{ver,want,seen}}}},
 /* performance (owner's report, 13 Dec 2026): with the book shut and nothing moving, no texture is re-drawn (the live page under the cover is
-   left alone) and only every other frame is drawn; in the painted-texture mode nothing is re-painted either */
+   left alone) and, once it has rested two seconds, no frame is drawn at all (so input is never kept waiting; 13 Dec 2026, GitHub's software
+   renderer); in the painted-texture mode nothing is re-painted either */
 {id:'s-book-idle',solo:true,open:false,also:['s-book-idle-raster'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];
   for(const raster of [false,true]){const id=raster?'s-book-idle-raster':'s-book-idle';const pg=await bookPage(b,{raster});
     try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures();return Object.values(t).every(x=>x.ready)&&window.sbLanding.tassel()&&window.sbLanding.tassel().settled},null,{timeout:40000});
-      await pg.waitForTimeout(2500);const a=await ev(pg,()=>({...window.sbLanding.perf}));await pg.waitForTimeout(4000);const z=await ev(pg,()=>({...window.sbLanding.perf}));
+      await pg.waitForFunction(()=>window.sbLanding.perf.stopped>0,null,{timeout:60000});await pg.waitForTimeout(300);const a=await ev(pg,()=>({...window.sbLanding.perf}));await pg.waitForTimeout(4000);const z=await ev(pg,()=>({...window.sbLanding.perf}));
       const frames=z.frames-a.frames,drawn=(z.drawn||0)-(a.drawn||0),re=(z.refreshes||0)-(a.refreshes||0),pa=(z.paints||0)-(a.paints||0),e=errsOf(pg);
-      add(R,id,`${raster?'painted textures':'HTML-in-Canvas'}: idle with the book shut, no texture is re-drawn and only about every other frame is drawn`,frames>=4&&re===0&&pa===0&&z.idle===true&&drawn<=Math.ceil(frames*.6)&&!e.length,{frames,drawn,refreshes:re,paints:pa,idle:z.idle,errs:e.slice(0,3)})}
+      add(R,id,`${raster?'painted textures':'HTML-in-Canvas'}: idle with the book shut, no texture is re-drawn and, at rest, no frame is drawn`,re===0&&pa===0&&z.idle===true&&drawn===0&&!e.length,{frames,drawn,refreshes:re,paints:pa,idle:z.idle,errs:e.slice(0,3)})}
     catch(err){add(R,id,'idle',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* the quality ladder: slow frames (made up through the test hook window.__SB_FAKE_MS) step the scene down, the render scale first and the soft

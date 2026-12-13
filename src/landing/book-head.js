@@ -55,6 +55,13 @@ function detectMode(){
   return gl?(hic?'hic':'raster'):'css';
 }
 var MODE=detectMode(),HIC=MODE==='hic',RASTER=MODE==='raster';
+/* a software renderer (SwiftShader, llvmpipe, Windows' Basic Render Driver...): there each frame is drawn on the page's main thread and blocks
+   input for a long moment, so the book draws only when something changes, at most about 15 times a second, with the plain shading and no
+   ambience (13 Dec 2026: GitHub's test machines, and visitors without a graphics card). Also set if the first frames come slowly (book-gl.js) */
+var SOFTGL=false;
+try{if(gl){var dri=gl.getExtension('WEBGL_debug_renderer_info'),rn=String(gl.getParameter(dri?dri.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'');
+  SOFTGL=/swiftshader|llvmpipe|softpipe|basic render|software|microsoft basic/i.test(rn)&&!window.__SB_FAKE_MS; /* (the quality test fakes its frame times) */API.renderer=rn;}}catch(e){}
+API.soft=function(){return SOFTGL;};
 
 /* ---------- book dimensions (world units; the book lies on the table, y is up) ---------- */
 var W=1.5,HC=2.06,TC=0.035,HY=0.256,TMAX=188*DEG;
@@ -195,14 +202,14 @@ function relatch(){
   if(REDUCED){S.relatchT=5;}
   kick();
 }
-function toggleBolt(){if(boltPress&&boltPress.moved){boltPress=null;return;}boltPress=null;if(S.phase==='closed'&&!S.latchOpen){undoLatch();}else{relatch();}}
+function toggleBolt(){if(boltPress&&boltPress.moved){boltPress=null;return;}boltPress=null;if(S.phase==='closed'&&!S.latchOpen){undoLatch();}else{relatch();}kick();}
 var boltPress=null;
 var START=(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)?'Tap the page to start':'Click the page to start';
 /* a click, a tap or Enter on the open book's page: the page grows into the real app (once the view is back at its usual zoom) */
 function startApp2(){if(S.phase==='open'&&!S.wantApp){S.wantApp=true;S.wantT=0;S.zT=1;setHint('');canvas.classList.remove('can-start');kick();}}
 API.startApp=startApp2;
 function nag(){setHint('Undo the bolt first');if(!S.nagged){S.nagged=true;sound('rattle');}}
-function scriptTo(target,dur){S.script={a:S.theta,b:target,t:0,dur:dur};S.dragging=false;}
+function scriptTo(target,dur){S.script={a:S.theta,b:target,t:0,dur:dur};S.dragging=false;kick();}
 function update(dt){
   S.t+=dt;
   S.fade=Math.min(1,S.fade+dt/1.4);
@@ -256,7 +263,7 @@ function update(dt){
 /* the time since the last frame, in steps of at most 20 ms, so the cover's spring stays steady and a slow screen still sees the book move at its
    real pace (up to a quarter of a second a frame) rather than in slow motion */
 function advance(total){var n=Math.max(1,Math.ceil(total/.02)),h=total/n;for(var i=0;i<n&&!API.gone&&!leaving;i++){update(h);}}
-function beginHandover(){
+function beginHandover(){API.zAtHandover=S.z; /* (test hook: the zoom as the hand-over begins) */
   S.phase='handover';S.handT=0;S.hand=0;
   stage.classList.add('is-quiet');
   /* the page ends filling the whole screen, where the real app is */
@@ -357,6 +364,7 @@ function pinchDist(){var k=Object.keys(touches),a=touches[k[0]],b=touches[k[1]];
 stage.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch'){S.inside=false;}});
 var openPress=null;
 stage.addEventListener('pointermove',function(e){
+  if(e.pointerType!=='touch'||drag.on||orb||pinch){kick();} /* the scene may be resting (not drawing): the pointer's parallax and hover wake it */
   if(openPress&&e.pointerId===openPress.id&&Math.hypot(e.clientX-openPress.x,e.clientY-openPress.y)>6&&S.phase==='open'&&!REDUCED){
     S.phase='unlatched';canvas.classList.add('can-pull');canvas.classList.remove('can-start');drag.on=true;drag.tassel=false;drag.id=e.pointerId;drag.x0=openPress.x;drag.th0=S.theta;
     S.dragging=true;S.script=null;S.target=S.theta;canvas.classList.add('is-pulling');openPress=null;}
@@ -382,6 +390,7 @@ stage.addEventListener('pointermove',function(e){
 });
 function grabTarget(e){return e.target===canvas||e.target===stage||(e.target.closest&&e.target.closest('#sbl-cssBook'));}
 stage.addEventListener('pointerdown',function(e){
+  kick();
   if(e.pointerType==='touch'){touches[e.pointerId]={x:e.clientX,y:e.clientY};
     if(touchN()>=2){if(drag.on){endDrag({pointerId:drag.id,pointerType:'touch'});}var q=pinchDist();pinch={d0:q.d,z0:S.zT,mx:q.x,my:q.y};try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();return;}}
   ptr(e);S.inside=true;S.pressN++;
@@ -413,14 +422,14 @@ function endDrag(e){
 function openUp(e){if(openPress&&e.pointerId===openPress.id){var pg=openPress.page;openPress=null;if(pg&&e.type==='pointerup'){startApp2();}}}
 function liftTouch(e){if(e.pointerType==='touch'){delete touches[e.pointerId];if(touchN()<2){pinch=null;}}}
 function endOrb(e){if(orb&&e.pointerId===orb.id){orb=null;}}
-stage.addEventListener('pointerup',function(e){endOrb(e);openUp(e);liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){endOrb(e);openUp(e);liftTouch(e);endDrag(e);});
+stage.addEventListener('pointerup',function(e){kick();endOrb(e);openUp(e);liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){endOrb(e);openUp(e);liftTouch(e);endDrag(e);});
 latchBtn.addEventListener('click',toggleBolt);
 lampBtn.addEventListener('click',toggleLamp);
 latchBtn.addEventListener('pointerdown',function(e){boltPress=canRelock()?{id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}:null;});
-latchBtn.addEventListener('pointerenter',function(){S.hoverT=1;});
-latchBtn.addEventListener('pointerleave',function(){S.hoverT=0;});
-latchBtn.addEventListener('focus',function(){S.hoverT=1;});
-latchBtn.addEventListener('blur',function(){S.hoverT=0;});
+latchBtn.addEventListener('pointerenter',function(){S.hoverT=1;kick();});
+latchBtn.addEventListener('pointerleave',function(){S.hoverT=0;kick();});
+latchBtn.addEventListener('focus',function(){S.hoverT=1;kick();});
+latchBtn.addEventListener('blur',function(){S.hoverT=0;kick();});
 openBtn.addEventListener('click',function(){if(S.phase==='unlatched'){openBtn.hidden=true;S.theta=TMAX;S.vel=0;S.phase='open';S.openT=0;S.wantApp=false;setHint(START);kick();}});
 skipBtn.addEventListener('click',skip);
 skipBox.addEventListener('change',function(){saveSkip(skipBox.checked);});
@@ -430,6 +439,7 @@ function onKey(e){
   if(API.gone){return;}
   e.stopImmediatePropagation();
   if(e.type!=='keydown'){return;}
+  kick(); /* a key may change the scene, which may be resting (not drawing) */
   if(e.key==='Escape'||e.key==='Esc'){e.preventDefault();skip();return;}
   if(e.altKey||e.ctrlKey||e.metaKey){return;}
   var t=e.target;

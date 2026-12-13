@@ -582,9 +582,9 @@ var GLR=(function(){
   /* quality: "high" draws into a 4x multisampled buffer and adds the glow and the far softening; "low" (phones, and any screen that cannot keep up)
      draws straight to the screen with the browser's own antialiasing. Both keep the HTML textures, the shading, the ripple, the grade and the dither.
      A test may ask for one with window.__SB_TIER before the book starts; sbLanding.fx turns single effects on or off to measure them */
-  var FX=API.fx={post:true,bloom:true,dof:true,ripple:!REDUCED,dust:true};
+  var FX=API.fx={post:true,bloom:true,dof:true,ripple:!REDUCED,dust:!SOFTGL};
   var coarse=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
-  var postChecked=false,TIER=window.__SB_TIER||(coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
+  var postChecked=false,TIER=window.__SB_TIER||(SOFTGL||coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
   var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4),hold=null,rafId=0,appLive=null,appSig='',paintN=0;
   /* where the texture elements live: inside the canvas for HTML-in-Canvas, in an invisible holder (laid out, never shown) for the painter */
   function home(){return RASTER?hold:canvas;}
@@ -624,7 +624,11 @@ var GLR=(function(){
       applyLevel(Q.level-1);Q.lastUp=Q.level;Q.lastUpAt=Q.t;Q.fastT=0;Q.slowT=0;
     }
   }
-  function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
+  /* the next frame; on a software renderer after a pause of about 66 ms first, so input gets through between frames */
+  var softT=0;
+  function req(){if(stopped){stopped=false;woke=true;}
+    if(SOFTGL){if(!softT&&!rafId){softT=window.setTimeout(function(){softT=0;req2();},66);}return;}req2();}
+  function req2(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   /* the round walnut table (owner, 13 Dec 2026): its radius and thickness, and the floor (the rug) below. Its centre (TBL, in plan) is set with the
      framing in camera(): the table fills most of the screen with its curved edge, a small corner of rug at the top left and more of it on the right */
   /* the spot: where it hangs (above left of the book) and where it is aimed (the book) */
@@ -1233,7 +1237,7 @@ var GLR=(function(){
       var d=0;if(ref){pts.forEach(function(p,i){d=Math.max(d,Math.hypot(p.x-ref[i][0],p.y-ref[i][1],p.z-ref[i][2]));});}
       var hq=toPx([head.x,head.y,head.z]);return{left:x0,top:y0,right:x1,bottom:y1,head:hq,disp:ref?d:null,settled:!!ref,held:!!grabP,speed:lastMv};};
     return{
-      build:build,update:update,shadow:shadow,draw:draw,calm:function(){return calm>.3&&!grabP;},
+      build:build,update:update,shadow:shadow,draw:draw,calm:function(){return calm>.3&&!grabP;},still:function(){return calm>1&&!grabP;},
       grab:function(x,y,type){
         if(!cam||handing()||!head){return false;}var best=null,bd=type==='touch'?32:22;
         pts.forEach(function(p,i){if(!p.w||(!p.s&&rib.indexOf(p)>=0&&rib.indexOf(p)<4)){return;}var q=toPx([p.x,p.y,p.z]),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=p;}});
@@ -1255,9 +1259,9 @@ var GLR=(function(){
     ripUpdate(lastDt,th,kc,tb,tk,p);
     coverPx=Math.max(120,Math.abs(toPx([W,HY,0])[0]-toPx([0,HY,0])[0]));
     /* lamp, and a second small light that puts a glint under the pointer */
-    var fl=REDUCED?1:1+.07*(Math.sin(S.t*2.3)*Math.sin(S.t*3.7+1.3))+.03*Math.sin(S.t*11.3)*Math.sin(S.t*7.1);
+    var fl=REDUCED||SOFTGL?1:1+.07*(Math.sin(S.t*2.3)*Math.sin(S.t*3.7+1.3))+.03*Math.sin(S.t*11.3)*Math.sin(S.t*7.1);
     var light=LIGHT;
-    var gx=S.sx,gy=S.sy;if(S.t-S.lastMove>3&&!REDUCED){gx=Math.sin(S.t*.45)*.45;gy=Math.cos(S.t*.31)*.3-.05;}
+    var gx=S.sx,gy=S.sy;if(S.t-S.lastMove>3&&!REDUCED&&!SOFTGL){gx=Math.sin(S.t*.45)*.45;gy=Math.cos(S.t*.31)*.3-.05;}
     var rd=[cam.f[0]+cam.r[0]*gx*cam.tn*cam.asp+cam.u[0]*gy*cam.tn,cam.f[1]+cam.r[1]*gx*cam.tn*cam.asp+cam.u[1]*gy*cam.tn,cam.f[2]+cam.r[2]*gx*cam.tn*cam.asp+cam.u[2]*gy*cam.tn];
     var tp=(cam.eye[1]-.29)/-rd[1],hit=[cam.eye[0]+rd[0]*tp,.29,cam.eye[2]+rd[2]*tp];
     var gl2y=3.4,tm=(cam.eye[1]-.29)/((cam.eye[1]-.29)+(gl2y-.29));
@@ -1341,7 +1345,7 @@ var GLR=(function(){
     }
     placeLatch();placeLamp();
   }
-  var drewLast=true,idleN=0,lastDrawAt=0;
+  var drewLast=true,idleN=0,lastDrawAt=0,stopped=false,woke=false,idleAt=0;
   function frame(e){
     if(e&&e.changedElements){for(var i=0;i<e.changedElements.length;i++){for(var j=0;j<list.length;j++){if(list[j].el===e.changedElements[i]){list[j].seen=true;list[j].dirty=true;}}}}
     if(!running){return;}
@@ -1349,7 +1353,9 @@ var GLR=(function(){
     var now=performance.now(),raw=now-lastNow,dt=Math.min(.25,raw/1000||0.016);lastNow=now;lastDt=Math.min(dt,.05);
     /* frame time: a screen that cannot keep up with the finishing passes (below about 25 frames a second for a second and more) drops to low quality */
     if(raw>0&&raw<1000){perf.frames++;perf.ms=perf.frames<5?raw:perf.ms+(raw-perf.ms)*.08;}
-    adapt(drewLast?raw:0); /* a frame left out on purpose (below) says nothing about speed */
+    adapt(drewLast&&!woke?raw:0);woke=false;
+    /* frames that come slowly from the start: a software renderer the name did not give away */
+    if(!SOFTGL&&perf.frames>12&&perf.frames<40&&perf.ms>55&&!window.__SB_TIER&&!window.__SB_FAKE_MS){SOFTGL=true;FX.dust=false;if(TIER==='high'){setTier('low');}} /* a frame left out on purpose (below) says nothing about speed */
     resize();
     var ok=true,hm=home();
     if(RASTER){var A=tex.app;if(A.rw&&(Math.round(app.offsetWidth)!==A.rw||Math.round(app.offsetHeight)!==A.rh)){A.dirty=true;}
@@ -1360,9 +1366,13 @@ var GLR=(function(){
     mk('compose');list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm&&(T!==tex.app||pageSeen||!T.ready)){refresh(T);perf.refreshes=(perf.refreshes||0)+1;}if(!T.ready){ok=false;}});mk('tex');
     if(ok){advance(dt);mk('state');
       /* nothing moving: draw every other frame (the dust and the lamp's flicker are slow enough for that) */
-      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&
-        (!S.latchOpen||S.latchT>1.5)&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
+      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
+        (!S.latchOpen||S.latchT>1.5)&&!(S.relatchT<2)&&Math.abs(S.hover-S.hoverT)<.005&&Math.abs(S.pageHover-S.pageHoverT)<.005&&Math.abs(S.strain-S.strainT)<.002&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
       idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
+      /* nothing has changed for a while (two seconds; at once on a software renderer): stop drawing altogether until something does (an input,
+         a texture, the pointer). Input is never kept waiting by frames nobody needs */
+      if(!idle){idleAt=now;}
+      if(idle&&now-idleAt>(SOFTGL?150:2000)&&!window.__SB_FAKE_MS){stopped=true;perf.stopped=(perf.stopped||0)+1;return;}
       if(!drewLast){if(running){req();}return;}
       perf.drawn=(perf.drawn||0)+1;lastDt=Math.min(.05,(now-lastDrawAt)/1000||.016);lastDrawAt=now; /* the time since the last drawn frame, for the parts that move as they are drawn */
       if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*canvas.width/vw),Math.round(canvas.height-probeAt[1]*canvas.height/vh),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
