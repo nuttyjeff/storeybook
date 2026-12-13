@@ -95,7 +95,7 @@ export const checks=[
     catch(err){add(R,id,'the table lamp',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* turning and moving the view (owner, 13 Dec 2026), SketchUp's mouse: a middle-button drag orbits round the book, held within about 35 degrees
-   either way and 30 to 80 degrees up; Shift and the middle button pans, within 0.4 of the book's width; the right button also orbits; a double
+   one way and 20 the other (towards the lamp) and 30 to 80 degrees up; Shift and the middle button pans, within 0.4 of the book's width; the right button also orbits; a double
    click on the table or rug puts the view back; and after orbiting, the bolt still undoes and a left drag still opens the cover */
 {id:'s-book-orbit',solo:true,open:false,timeout:200000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{});
@@ -112,7 +112,7 @@ export const checks=[
     await pg.mouse.dblclick(120,600);await pg.waitForTimeout(2000);
     await mdrag('right',-250,60);res.right=await V();const menu=await ev(pg,()=>{const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});return !document.querySelector('#sbl-scene').dispatchEvent(e)});res.menuBlocked=menu;
     const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);res.dragged=seen.slice(-3);const e=errsOf(pg);
-    const ok=Math.abs(res.mid.yaw-res.v0.yaw)>8&&Math.abs(res.yawMax.yaw)<=35.5&&Math.abs(res.yawMax.yaw)>28&&Math.abs(res.yawMin.yaw)<=35.5&&Math.abs(res.yawMin.yaw)>28&&res.yawMax.yaw*res.yawMin.yaw<0&&res.elMin.el>=29.5&&res.elMin.el<36&&res.elMax.el<=80.5&&res.elMax.el>72&&
+    const ok=Math.abs(res.mid.yaw-res.v0.yaw)>8&&Math.max(res.yawMax.yaw,res.yawMin.yaw)<=35.5&&Math.max(res.yawMax.yaw,res.yawMin.yaw)>28&&Math.min(res.yawMax.yaw,res.yawMin.yaw)>=-20.5&&Math.min(res.yawMax.yaw,res.yawMin.yaw)<-15&&res.elMin.el>=29.5&&res.elMin.el<36&&res.elMax.el<=80.5&&res.elMax.el>72&&
       Math.abs(res.reset.yaw)<1&&Math.abs(res.reset.el-res.v0.el)<1&&(Math.abs(res.pan.x)+Math.abs(res.pan.z))>.05&&Math.abs(res.pan.yaw)<1&&Math.abs(res.panMax.x)<=.601&&Math.abs(res.panMax.z)<=.601&&
       Math.abs(res.right.yaw)>5&&menu&&seen.some(t=>t>100)&&!e.length;
     add(R,'s-book-orbit','desktop: the middle button orbits round the book within its limits, Shift and the middle button pans, the right button orbits (no menu), a double click on the table puts the view back, and the cover still opens by a left drag after orbiting',ok,{...res,errs:e.slice(0,3)})}
@@ -128,6 +128,32 @@ export const checks=[
     const v1=await ev(pg,()=>({yaw:window.sbLanding.camView.yaw*57.3,z:window.sbLanding.zoom().target}));const e=errsOf(pg);
     add(R,'p-book-orbit-touch','phone: two fingers moved together orbit the view round the book (a pinch still zooms: the zoom barely moves here)',Math.abs(v1.yaw-v0)>5&&Math.abs(v1.z-1)<.1&&!e.length,{v0,v1,errs:e.slice(0,3)})}
   catch(err){add(R,'p-book-orbit-touch','two-finger orbit',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* zoom is a dolly (owner's report, 13 Dec 2026: "zooming in and out seems to rotate the camera slightly"): wheel steps in and out leave the
+   camera's direction unchanged (within 0.1 degree) and the point of the table under the pointer under it (within a few millimetres) */
+{id:'s-book-zoom-dolly',solo:true,open:false,timeout:120000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
+  const f=()=>ev(pg,()=>window.sbLanding.camView.f),ang=(a,c)=>Math.acos(Math.min(1,a[0]*c[0]+a[1]*c[1]+a[2]*c[2]))*57.2958;
+  try{await bookUp(pg);const r=await ev(pg,()=>window.sbLanding.bookRect());const x=Math.round(r.left+(r.right-r.left)*.3),y=Math.round(r.top+(r.bottom-r.top)*.6);
+    await pg.mouse.move(x,y);await pg.waitForTimeout(3000);const f0=await f(),g0=await ev(pg,([x,y])=>window.sbLanding.groundAt(x,y),[x,y]);const out=[];
+    for(const dy of [-120,-120,-120,240,240,120,-120]){await pg.mouse.wheel(0,dy);await pg.waitForTimeout(1300);const f1=await f(),g1=await ev(pg,([x,y])=>window.sbLanding.groundAt(x,y),[x,y]);
+      out.push({z:+(await ev(pg,()=>window.sbLanding.zoom().z)).toFixed(3),turn:+ang(f0,f1).toFixed(3),slip:+Math.hypot(g1.x-g0.x,g1.z-g0.z).toFixed(4)});}
+    const e=errsOf(pg);
+    add(R,'s-book-zoom-dolly','the scroll wheel zooms in and out without turning the view (within 0.1 degree), the point under the pointer staying under it',out.every(o=>o.turn<.1&&o.slip<.012)&&out.some(o=>o.z>1.15)&&out.some(o=>o.z<.95)&&!e.length,{at:[x,y],steps:out,errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-zoom-dolly','zoom as a dolly',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* smooth orbit (owner, 13 Dec 2026: "a little jerky"): during a steady middle-button drag every drawn frame turns the view (no frame stands
+   still between moving ones) and none turns it by more than three times the median rate (the angle per second, so slow frames do not count) */
+{id:'s-book-orbit-smooth',solo:true,open:false,timeout:120000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
+  try{await bookUp(pg);await pg.mouse.move(120,600);await pg.waitForTimeout(2500);await ev(pg,()=>{window.sbLanding.camLog=[]});
+    await pg.mouse.down({button:'middle'});for(let i=1;i<=40;i++){await pg.mouse.move(120+i*5,600);await pg.waitForTimeout(16)}await pg.mouse.up({button:'middle'});await pg.waitForTimeout(1500);
+    const log=await ev(pg,()=>{const l=window.sbLanding.camLog;window.sbLanding.camLog=null;return l});
+    const d=[];for(let i=1;i<log.length;i++){const dt=log[i][0]-log[i-1][0];if(dt>0)d.push({a:Math.abs(log[i][1]-log[i-1][1]),r:Math.abs(log[i][1]-log[i-1][1])/dt});}
+    const mv=d.map((x,i)=>x.a>1e-6?i:-1).filter(i=>i>=0),first=mv[0],last=mv[mv.length-1],mid=d.slice(first,last+1);
+    const still=mid.filter(x=>x.a<=1e-6).length,rates=mid.map(x=>x.r).sort((p,q)=>p-q),med=rates[Math.floor(rates.length/2)]||0,max=rates[rates.length-1]||0,e=errsOf(pg);
+    add(R,'s-book-orbit-smooth','a steady orbit drag turns the view a little every drawn frame, with no frame left standing and no jump of more than 3x the median',mid.length>8&&still===0&&max<=3*med&&!e.length,{frames:mid.length,still,median:+(med*57.3).toFixed(2),max:+(max*57.3).toFixed(2),errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-orbit-smooth','smooth orbit',false,String(err).slice(0,300))}finally{await close(pg)}
   return R}},
 /* the table lamp in the simpler (CSS) version: its knob's switch turns the room dark and back */
 {id:'s-book-lamp-css',solo:true,open:false,timeout:120000,

@@ -219,8 +219,10 @@ function update(dt){
   /* zoom eases to its target; once the book is open it eases back to the usual view before the hand-over */
   if(S.phase!=='closed'&&S.phase!=='unlatched'){S.zT=1;S.ob.y=S.ob.e=S.ob.x=S.ob.z=0;}
   /* the view eases after the pointer (smoothly damped); with reduced motion it goes at once */
-  var ko=REDUCED?1:1-Math.exp(-dt*9);['y','e','x','z'].forEach(function(k){S.ov[k]+=(S.ob[k]-S.ov[k])*ko;if(Math.abs(S.ov[k]-S.ob[k])<1e-5){S.ov[k]=S.ob[k];}});
-  S.z=REDUCED?S.zT:S.z+(S.zT-S.z)*(1-Math.exp(-dt*9));if(Math.abs(S.z-S.zT)<1e-4){S.z=S.zT;}
+  ['y','e','x','z'].forEach(function(k){if(REDUCED){S.ov[k]=S.ob[k];return;}spring(S.ov,k,S.ob[k],dt);if(Math.abs(S.ov[k]-S.ob[k])<1e-5&&Math.abs(S.ov[k+'v'])<1e-4){S.ov[k]=S.ob[k];S.ov[k+'v']=0;}});
+  if(orbitMoving()||Math.abs(S.z-S.zT)>1e-4||orb||pinch){S.camT=S.t;}
+  /* zoom: a critically damped spring towards the wheel's target (smooth at any frame rate, no step per wheel event) */
+  if(REDUCED){S.z=S.zT;S.zv=0;}else{spring(S,'z',S.zT,dt);}if(Math.abs(S.z-S.zT)<1e-4&&Math.abs(S.zv||0)<1e-3){S.z=S.zT;S.zv=0;}
   if(S.phase==='unlatched'){
     var acc;
     if(S.script){
@@ -308,10 +310,14 @@ API.lampRect=function(){return lampBtn.getBoundingClientRect();};
    fingers moved together orbit on a touch screen (a pinch still zooms). The left button stays for the cover, the bolt, the tassel and the
    lamp. Only while the book is shut or being opened; it stays where it is left, and goes back to the usual view before the hand-over or on a
    double click on the table or rug */
+/* a critically damped spring (exact for the step, so the same at 30 or 144 frames a second): o[k] towards t, its speed in o[k+'v'] */
+function spring(o,k,t,dt){var w=13,v=o[k+'v']||0,d=o[k]-t,e=Math.exp(-w*dt),q=(v+w*d)*dt;o[k]=t+(d+q)*e;o[k+'v']=(v-w*q)*e;}
+/* the camera is moving, or was a moment ago (the scene then draws every frame: see the idle rule in book-gl.js) */
+function camBusy(){return S.t-(S.camT||-9)<.5||orbitMoving()||Math.abs(S.z-S.zT)>1e-4||!!orb||!!pinch;}
 function orbitMoving(){var o=S.ov,b=S.ob;return Math.abs(o.y-b.y)+Math.abs(o.e-b.e)+Math.abs(o.x-b.x)+Math.abs(o.z-b.z)>1e-4;}
 function orbitNear(){var o=S.ov;return Math.abs(o.y)+Math.abs(o.e)+Math.abs(o.x)+Math.abs(o.z)<.01;}
 var orb=null,OB_Y=.61*1.25,OB_P=.6*1.25;
-function orbitBy(dx,dy,pan){var b=S.ob;
+function orbitBy(dx,dy,pan){var b=S.ob;S.camT=S.t;
   if(pan){var k=1.6/Math.max(320,stage.getBoundingClientRect().height)/Math.max(S.z,.5);b.x=clamp(b.x-dx*k,-OB_P,OB_P);b.z=clamp(b.z+dy*k,-OB_P,OB_P);}
   else{b.y=clamp(b.y-dx*.0028,-OB_Y,OB_Y);b.e=clamp(b.e+dy*.0028,-1,1);}
   kick();}
@@ -332,7 +338,7 @@ function zoomTo(z,cx,cy){
   if(!canZoom()){return;}
   var r=stage.getBoundingClientRect();
   if(cx===undefined){S.zAx=0;S.zAy=0;}else{S.zAx=clamp((cx-r.left)/r.width*2-1,-1,1);S.zAy=clamp(1-(cy-r.top)/r.height*2,-1,1);}
-  S.zT=clamp(z,ZMIN,ZMAX);kick();
+  S.zT=clamp(z,ZMIN,ZMAX);S.camT=S.t;kick();
 }
 API.zoom=function(){return{z:S.z,target:S.zT,min:ZMIN,max:ZMAX};};
 API.zoomTo=zoomTo;

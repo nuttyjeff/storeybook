@@ -384,7 +384,7 @@ void main(){
       float rr=length(vW.xz-uLampP.xy);col=base*(moon(Nn)+AMB)+lin(vec3(1.,.84,.6))*on*(1.1+2.4*exp(-rr*rr*30.));
       raw=col;}
     else{
-      float sh=uMat==11?shadowAt(vW,Nn)*.22:1.; /* the foot: the bulb's holder and the stem keep the light straight below off it */
+      float sh=uMat==11?.22:1.; /* the foot: the bulb's holder and the stem keep the light straight below off it */
       col=base*irr(Nn,vW,sh)+envR(R,.08)*fr*.9+lampAt(vW)*uLamp*sh*ggx(Nn,V,L,.1,vec3(.04))*3.14159+KICK*ggx(Nn,V,KDIR,.12,vec3(.04))*1.5;
       col+=base*(vec3(.012)+vec3(1.,.86,.66)*.09*on*uLamp)*(.5+.5*Nn.y); /* and the warm light the table throws back up onto it */
       /* the opal shade glows from inside when the lamp is on: brighter towards the rim, where the light reaches it most */
@@ -614,6 +614,7 @@ var GLR=(function(){
     var ft=fake||raw;if(!(ft>0)||ft>1000||!(raw>0)){return;}
     var h=Math.min(raw,250)/1000;Q.t+=h; /* timed by the clock, whatever the frame times say */
     Q.ema+=(ft-Q.ema)*.1;Q.vs=Math.max(6,Q.vs+(ft-Q.vs)*(ft<Q.vs?.05:.002)); /* the screen's own frame interval, learnt from the quicker frames */
+    if(camBusy()||S.dragging){return;} /* no change of quality while the view or the cover is moving: it would show as a hitch */
     var slow=Q.ema>Math.max(Q.vs*1.5,22),fast=Q.ema<Q.vs*1.2+.5;
     Q.slowT=slow?Q.slowT+h:0;Q.fastT=fast?Q.fastT+h:0;
     if(Q.slowT>.8&&Q.level<LADDER.length-1){
@@ -845,7 +846,9 @@ var GLR=(function(){
     drawMesh(meshes.coverOut,1,1,null,{curve:cc,warp:WARP});drawMesh(meshes.coverIn,1,2,null,{curve:cc,warp:WARP});
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});
     drawMesh(meshes.boltPlate,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltGuides,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltRod,1,5,null,{curve:cc,warp:WARP,slide:S.hasp*BOLT_RUN});
-    drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);drawMesh(meshes.lampBody,0,11,null,{model:LAMPM});
+    drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);
+    /* (not the lamp: its stem stands just under the bulb, and in the light's view it cast a false dark wedge on the table beside the shade,
+       owner's report 13 Dec 2026; the lamp's own foot is darkened by the contact shadow in the table's shading instead) */
     if(th>.002){drawMesh(meshes.page,2,3,null);}
     drawMesh(meshes.desk,0,0,null,{model:TMODEL});
     if(!handing()||S.hand<.6){RB.draw(true);}
@@ -960,7 +963,7 @@ var GLR=(function(){
     /* a three-quarter view, as in the sample picture (owner, 13 Dec 2026): from a little to the fore edge's side and lower, so the rolled edges
        and the page block show; less of it on a phone, where the cover must stay readable */
     /* the lamp: beside the book's top left corner; on a narrow phone, just behind the top edge, so the book can stay large */
-    var lx=lerp(.25,-.2,wide),lz=lerp(-1.62,-1.56,wide); /* behind the line the opening cover sweeps */if(lx!==LAMP.x||lz!==LAMP.z){LAMP.x=lx;LAMP.z=lz;LAMPM[12]=lx;LAMPM[14]=lz;LIGHT=lampBulb();if(SHM){LVP=mmul(persp(100*DEG,1,.2,12),lookAt(LIGHT,AIM,[0,1,0]));}shSig='';fits={};}
+    var lx=lerp(.25,-.3,wide),lz=lerp(-1.62,-1.75,wide); /* (and far enough back that, orbited, it never fills the view) */ /* behind the line the opening cover sweeps */if(lx!==LAMP.x||lz!==LAMP.z){LAMP.x=lx;LAMP.z=lz;LAMPM[12]=lx;LAMPM[14]=lz;LIGHT=lampBulb();if(SHM){LVP=mmul(persp(100*DEG,1,.2,12),lookAt(LIGHT,AIM,[0,1,0]));}shSig='';fits={};}
     var el=lerp(62,52,wide)*DEG;AZ=-lerp(8,14,wide)*DEG;
     /* the view's centre a little behind the book on a wide screen, so the lamp behind it and the book both fit below the title */
     var TZ=lerp(-.3,-.22,wide);
@@ -974,15 +977,18 @@ var GLR=(function(){
        the same proportion), and the farther from the usual view, the farther the view may move from the book (none when zoomed out) */
     var z=S.z;d/=z;
     if(z!==zPrev&&cam&&cam.tgt){var hit=rayPlane(S.zAx,S.zAy,.12);if(hit){var kz=1-zPrev/z;pan[0]+=(hit[0]-cam.tgt[0])*kz;pan[1]+=(hit[2]-cam.tgt[2])*kz;}}
-    zPrev=z;var lim=Math.max(0,(z-1)/(ZMAX-1))*1.1;pan[0]=clamp(pan[0],-lim,lim);pan[1]=clamp(pan[1],-lim,lim);
+    zPrev=z;var lim=.35+Math.max(0,(z-1)/(ZMAX-1))*.75;pan[0]=clamp(pan[0],-lim,lim);pan[1]=clamp(pan[1],-lim,lim);
     /* orbit and pan (owner, 13 Dec 2026; SketchUp's mouse: book-head.js): round the book by up to about 35 degrees either way, between 30 and
        80 degrees up, and the view moved by up to 0.4 of the book's width, each with soft edges */
-    var O=S.ov,a=AZ+softLim(O.y,-35*DEG,35*DEG),elo=softLim(el+O.e,30*DEG,80*DEG);
+    var O=S.ov,a=AZ+softLim(O.y,-20*DEG,35*DEG),elo=softLim(el+O.e,30*DEG,80*DEG);
     var fx=-Math.sin(a),fz=-Math.cos(a),PX=softLim(O.x,-.6,.6),PZ=softLim(O.z,-.6,.6),ox=Math.cos(a)*PX+fx*PZ,oz=-Math.sin(a)*PX+fz*PZ;
     var target=[tx+pan[0]+ox,.12,TZ+pan[1]+oz],up=[0,1,0];
-    var eye=[tx+ox+d*Math.cos(elo)*Math.sin(a),.12+d*Math.sin(elo),TZ+pan[1]+oz+d*Math.cos(elo)*Math.cos(a)];
+    /* the eye keeps its direction to the target, so a zoom is a dolly along the ray under the pointer (owner's report, 13 Dec 2026: zoom
+       turned the view slightly): eye and target move together, the angle of view never changes, the point under the pointer stays put */
+    var eye=[target[0]+d*Math.cos(elo)*Math.sin(a),.12+d*Math.sin(elo),target[2]+d*Math.cos(elo)*Math.cos(a)];
     /* the pointer's slight parallax, less while the view is turned */
-    API.camView={yaw:a-AZ,el:elo,x:PX,z:PZ};
+    if(API.camLog&&API.camLog.length<2000){API.camLog.push([S.t,a,elo]);} /* test hook: the view, frame by frame */
+    API.camView={yaw:a-AZ,el:elo,x:PX,z:PZ,f:[-Math.cos(elo)*Math.sin(a),-Math.sin(elo),-Math.cos(elo)*Math.cos(a)]};
     var par=1-.6*Math.min(1,(Math.abs(O.y)+Math.abs(O.e))*5+Math.abs(PX)+Math.abs(PZ));
     if(!REDUCED){eye[0]+=S.sx*.2*par;eye[2]+=-S.sy*.12*par;eye[1]+=S.sy*.05*par;}
     var page={w:PAGE_W,d:PAGE_D,g:.035,m:MARGIN,y:PAGE_Y};
@@ -1351,7 +1357,7 @@ var GLR=(function(){
     mk('compose');list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm&&(T!==tex.app||pageSeen||!T.ready)){refresh(T);perf.refreshes=(perf.refreshes||0)+1;}if(!T.ready){ok=false;}});mk('tex');
     if(ok){advance(dt);mk('state');
       /* nothing moving: draw every other frame (the dust and the lamp's flicker are slow enough for that) */
-      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&Math.abs(S.z-S.zT)<1e-3&&!orbitMoving()&&
+      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&
         (!S.latchOpen||S.latchT>1.5)&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
       idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
       if(!drewLast){if(running){req();}return;}
