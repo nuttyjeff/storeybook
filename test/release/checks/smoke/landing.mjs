@@ -46,6 +46,9 @@ async function appUsable(pg){for(let i=0;i<3&&await ev(pg,()=>{const m=document.
     /* Settings on a wide screen; on a phone it lives in the "more" menu */
     const b=hit(document.querySelector('#b-set'))?'#b-set':hit(document.querySelector('#b-more'))?'#b-more':null;return {ok:!!b,btn:b,pop:b==='#b-set'?'#pop-set':'#pop-more'}});
   if(!r.ok)return r;await pg.click(r.btn);const open=await ev(pg,s=>!document.querySelector(s).hidden,r.pop);await pg.keyboard.press('Escape');return {ok:open,btn:r.btn,why:open?'':'its menu did not open'}}
+/* (owner, 13 Dec 2026) the app starts only when the open book's page is clicked or tapped: wait for the book to rest open, then press the page */
+async function pressPage(pg,phone){await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:30000});const r=await ev(pg,()=>window.sbLanding.pageRect());
+  const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;if(phone&&ENGINE==='chromium'){await pg.touchscreen.tap(x,y)}else{await pg.mouse.click(x,y)}}
 const layerGone=pg=>ev(pg,()=>({root:!!document.getElementById('sbl-root'),cover:document.documentElement.classList.contains('sbbk'),fonts:!!document.querySelector('#sbl-fonts,link[href*="fonts.googleapis"]'),gone:!!(window.sbLanding&&window.sbLanding.gone)}));
 const GOOGLE=/fonts\.(googleapis|gstatic)\.com/;
 /* the tech line for each way of drawing: HTML-in-Canvas named only where it is used, nothing for the painted textures, "simpler version" for the CSS book */
@@ -53,13 +56,13 @@ const techOk=s=>s.mode==='hic'?s.tech==='Drawn with HTML-in-Canvas':s.mode==='ra
 const noScroll=pg=>ev(pg,()=>{const r=document.getElementById('sbl-root');const out=r?[...r.querySelectorAll('#sbl-skip,.straight,#sbl-hint,.cp')].filter(e=>{const a=e.getBoundingClientRect();return a.width&&(a.left<-0.5||a.right>innerWidth+0.5)}).map(e=>e.id||e.className):[];
   return {sideways:document.documentElement.scrollWidth-innerWidth,out}});
 /* the WebGL scene is really drawing (not the CSS book it falls back to when the scene cannot start, e.g. a shader that does not compile):
-   the way of drawing is 'hic' or 'raster', and a point on the table beside the book reads back from the scene as lit walnut (warm, not black) */
+   the way of drawing is 'hic' or 'raster', and the middle of the cover reads back from the scene as lit blue cloth (the spot is on the book) */
 async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(mode!=='hic'&&mode!=='raster')return {ok:false,mode,err:await ev(pg,()=>window.sbLanding.initError||null)};
-  const r=await ev(pg,()=>window.sbLanding.bookRect());const x=Math.max(6,r.left*.5),y=(r.top+r.bottom)/2;
+  const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
   await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);let px=null;try{await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:15000});px=await ev(pg,()=>window.sbLanding.probed)}catch(e){}
   /* and the rug's two images have arrived and are in use */
   let rug=await ev(pg,()=>window.sbLanding.rug);if(rug==='loading'){try{await pg.waitForFunction(()=>window.sbLanding.rug!=='loading',null,{timeout:20000})}catch(e){}rug=await ev(pg,()=>window.sbLanding.rug)}
-  return {ok:!!px&&px[0]>25&&px[0]>px[2]+8&&rug==='loaded',mode,rug,table:px,at:[Math.round(x),Math.round(y)]}}
+  return {ok:!!px&&px[2]>40&&px[2]>px[0]+8&&rug==='loaded',mode,rug,cover:px,at:[Math.round(x),Math.round(y)]}}
 const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
@@ -89,7 +92,7 @@ export const checks=[
   for(const phone of [false,true]){const pg=await bookPage(b,{phone});const id=phone?'p-book-handover':'s-book-handover';
     try{await bookUp(pg);const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);
       await pg.waitForFunction(()=>window.sbLanding.state.phase!=='unlatched',null,{timeout:30000});const mid=await st(pg);
-      await gone(pg);await appUp(pg);await pg.waitForTimeout(300);const end=await ev(pg,()=>({hand:window.sbLanding.state.hand,phase:window.sbLanding.state.phase}));
+      await pressPage(pg,phone);await gone(pg);await appUp(pg);await pg.waitForTimeout(300);const end=await ev(pg,()=>({hand:window.sbLanding.state.hand,phase:window.sbLanding.state.phase}));
       const g=await layerGone(pg),u=await appUsable(pg),ns=await ev(pg,()=>document.documentElement.scrollWidth-innerWidth),e=errsOf(pg);
       const grew=seen.some(t=>t>10)&&seen.some(t=>t>100);
       add(R,id,`${phone?'phone (touch)':'desktop'}: undo the latch, drag left: the book opens, the page fills the screen, the layer fades to the real app (top bar usable) and is removed`,
@@ -111,7 +114,7 @@ export const checks=[
     await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
     await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.theta*57.3>40,null,{timeout:15000});await pg.keyboard.press('ArrowRight');
     await pg.waitForFunction(()=>window.sbLanding.state.theta*57.3<2&&window.sbLanding.state.phase==='unlatched',null,{timeout:15000});const back=await st(pg);
-    await pg.keyboard.press('ArrowLeft');await gone(pg);await appUp(pg);const g=await layerGone(pg),e=errsOf(pg);
+    await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:30000});await pg.keyboard.press('Enter');await gone(pg);await appUp(pg);const g=await layerGone(pg),e=errsOf(pg);
     return {pass:back.phase==='unlatched'&&!g.root&&!e.length,detail:{back,layer:g,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* "Open StoreyBook straight away next time" is remembered: the next visit shows no book and loads nothing of it; the Settings switch
    "Show the book when StoreyBook opens" is off, and turning it on brings the book back */
@@ -130,17 +133,17 @@ export const checks=[
 {id:'s-book-skipped-free',solo:true,open:false,timeout:60000,
  run:async(_,{b})=>{const pg=await bookPage(b,{force:false});try{await appUp(pg);await pg.waitForTimeout(800);const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u)),e=errsOf(pg);
     return {pass:!g.root&&!g.cover&&!asked.length&&!e.length,detail:{layer:g,asked,errs:e.slice(0,3)}}}finally{await close(pg)}}},
-/* reduced motion: undo the latch, then an "Open" button, then a plain cross-fade to the app (no drag, no camera move) */
+/* reduced motion: undo the latch, then an "Open" button opens the book; Enter (or a click on the page) then cross-fades to the app (no drag, no camera move) */
 {id:'s-book-reduced',solo:true,open:false,timeout:120000,
  run:async(_,{b})=>{const pg=await bookPage(b,{reduced:true});try{await bookUp(pg);await undoLatch(pg,false);
     const btn=await ev(pg,()=>{const e=document.querySelector('#sbl-openButton');return !!e&&!e.hidden&&e.getBoundingClientRect().width>0});
-    await pg.click('#sbl-openButton');const s=await st(pg);await gone(pg,10000);await appUp(pg);const end=await ev(pg,()=>window.sbLanding.state.hand),g=await layerGone(pg),e=errsOf(pg);
-    return {pass:btn&&s.phase==='fading'&&s.theta===0&&end===0&&!g.root&&!e.length,detail:{btn,s,hand:end,layer:g,errs:e.slice(0,3)}}}finally{await close(pg)}}},
+    await pg.click('#sbl-openButton');const s=await st(pg);await pg.waitForTimeout(1500);const still=await st(pg);await pg.keyboard.press('Enter');await gone(pg,10000);await appUp(pg);const end=await ev(pg,()=>window.sbLanding.state.hand),g=await layerGone(pg),e=errsOf(pg);
+    return {pass:btn&&s.phase==='open'&&still.phase==='open'&&end===0&&!g.root&&!e.length,detail:{btn,s,still,hand:end,layer:g,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* without HTML-in-Canvas the CSS book shows (with its own tech line), opens, and hands over to the app */
 {id:'s-book-fallback',solo:true,open:false,timeout:150000,
  run:async(_,{b})=>{const pg=await bookPage(b,{fallback:true});try{await bookUp(pg);
     const s0=await ev(pg,()=>({hic:window.sbLanding.hic,css:!document.querySelector('#sbl-cssBook').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,tech:document.querySelector('#sbl-techLine').textContent}));
-    const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+    const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);await pressPage(pg,false);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
     return {pass:s0.hic===false&&s0.css&&s0.canvas==='none'&&/simpler version/.test(s0.tech)&&!/does not have/i.test(s0.tech)&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length,detail:{s0,dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 /* the book's fonts come from StoreyBook's own site: nothing is asked of fonts.googleapis.com or fonts.gstatic.com, the eight font files come from
    fonts/ on the web build, and the book's faces are loaded (owner's decision, 12 Dec 2026). Desktop and phone */
@@ -165,7 +168,7 @@ export const checks=[
       /* a point on the cover, between the spine and the bolt: blue cloth, not the empty dark of a scene without textures */
       const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
       await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
-      const g3=await scene3d(pg);const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+      const g3=await scene3d(pg);const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await pressPage(pg,phone);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
       add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line, in Chrome no false drop from the high-quality path; it opens and hands over to the real app`,
         g3.ok&&s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
@@ -191,15 +194,15 @@ export const checks=[
     catch(err){add(R,id,'framing',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* the brass door bolt (owner, 13 Dec 2026): undone by a click on it, by Enter (with nothing else focused), and by a tap on a phone; the rod slides
-   back (sbLanding.state.hasp goes to 1) and the hint asks for the cover */
+   back (sbLanding.state.hasp goes to 1), the hint asks for the cover, and the bolt's button now offers to slide it back */
 {id:'s-book-bolt-click',solo:true,open:false,also:['s-book-bolt-enter','p-book-bolt-touch'],timeout:240000,
  run:async(_,{b,add})=>{const R=[];
   for(const how of ['click','enter','touch']){const phone=how==='touch';const pg=await bookPage(b,{phone});const id=how==='click'?'s-book-bolt-click':how==='enter'?'s-book-bolt-enter':'p-book-bolt-touch';
     try{await bookUp(pg);const l=await latch(pg);const label=await ev(pg,()=>document.querySelector('#sbl-latchButton').getAttribute('aria-label'));
       if(how==='enter'){await pg.keyboard.press('Enter');}else{const P=await pointer(pg,phone);await P.tap(l.x,l.y);}
       await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});await pg.waitForTimeout(900);
-      const s=await ev(pg,()=>({hasp:+window.sbLanding.state.hasp.toFixed(2),hint:document.querySelector('#sbl-hint').textContent,btn:document.querySelector('#sbl-latchButton').hidden}));const e=errsOf(pg);
-      add(R,id,`${how==='touch'?'phone (touch): a tap on the bolt':how==='enter'?'desktop: Enter':'desktop: a click on the bolt'} undoes the bolt: the rod slides back and the hint asks for the cover`,label==='Undo the bolt'&&s.hasp>.9&&s.btn&&/Pull the cover/.test(s.hint)&&!e.length,{label,...s,errs:e.slice(0,3)})}
+      const s=await ev(pg,()=>({hasp:+window.sbLanding.state.hasp.toFixed(2),hint:document.querySelector('#sbl-hint').textContent,btn:document.querySelector('#sbl-latchButton').hidden,btnLabel:document.querySelector('#sbl-latchButton').getAttribute('aria-label')}));const e=errsOf(pg);
+      add(R,id,`${how==='touch'?'phone (touch): a tap on the bolt':how==='enter'?'desktop: Enter':'desktop: a click on the bolt'} undoes the bolt: the rod slides back and the hint asks for the cover`,label==='Undo the bolt'&&s.hasp>.9&&!s.btn&&s.btnLabel==='Slide the bolt to lock'&&/Pull the cover/.test(s.hint)&&!e.length,{label,...s,errs:e.slice(0,3)})}
     catch(err){add(R,id,'the bolt',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* zoom (owner, 13 Dec 2026): the scroll wheel zooms towards the pointer, the book within about 0.8x to 1.4x of its size; + and - keys too; after
@@ -221,7 +224,7 @@ export const checks=[
     /* zoomed in, open the book: the view eases back to 1x before the hand-over, which then completes */
     for(let i=0;i<6;i++){await pg.mouse.wheel(0,-200);await pg.waitForTimeout(40)}await pg.waitForTimeout(900);const zBefore=await ev(pg,()=>window.sbLanding.zoom().z);
     await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
-    await pg.keyboard.press('ArrowLeft');const zAt=await (await pg.waitForFunction(()=>window.sbLanding.state.phase==='handover'&&window.sbLanding.zoom().z,null,{timeout:30000,polling:16})).jsonValue();
+    await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:30000});await pg.keyboard.press('Enter');const zAt=await (await pg.waitForFunction(()=>window.sbLanding.state.phase==='handover'&&window.sbLanding.zoom().z,null,{timeout:30000,polling:16})).jsonValue();
     await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e2=errsOf(pg);
     add(R,'s-book-zoom-handover','zoomed in, the book still opens: the view eases back to the usual zoom before the hand-over, which reaches the real app',zBefore>1.2&&Math.abs(zAt-1)<.01&&!g.root&&u.ok&&!e2.length,{zBefore:+zBefore.toFixed(3),zAtHandover:zAt,layer:g,app:u,errs:e2.slice(0,3)})}
   catch(err){add(R,'s-book-zoom','zoom',false,String(err).slice(0,300))}finally{await close(pg)}
@@ -305,7 +308,7 @@ export const checks=[
       const lr=await ev(pg,()=>{const r=window.sbLanding.latchRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}});await P.tap(lr.x,lr.y);
       await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed',null,{timeout:10000});await pg.waitForTimeout(1600);const bolted=await sx();
       add(R,id,`${phone?'phone (touch)':'desktop'}: the cover dragged part way open and back shuts; the bolt then slides home with a ${phone?'tap':'click'} and the book is bolted again`,
-        mid.theta>40&&shut.phase==='unlatched'&&shut.theta===0&&/Slide the bolt to lock/.test(shut.hint)&&shut.btn==='Slide the bolt to lock'&&bolted.phase==='closed'&&!bolted.latchOpen&&Math.abs(bolted.hasp)<.1&&/Undo the bolt/.test(bolted.hint)&&bolted.btn==='Undo the bolt',{mid,shut,bolted});
+        mid.theta>40&&shut.phase==='unlatched'&&shut.theta===0&&/slide the bolt back/.test(shut.hint)&&shut.btn==='Slide the bolt to lock'&&bolted.phase==='closed'&&!bolted.latchOpen&&Math.abs(bolted.hasp)<.1&&/Undo the bolt/.test(bolted.hint)&&bolted.btn==='Undo the bolt',{mid,shut,bolted});
       if(!phone){
         /* keyboard: Enter undoes, Enter slides it home again, Enter undoes; Left opens, Right closes even from fully open; Left again: the hand-over */
         await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
@@ -313,9 +316,43 @@ export const checks=[
         await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
         await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.theta*57.3>170,null,{timeout:20000});
         await pg.keyboard.press('ArrowRight');await restShut();const closedAgain=await sx();
-        await pg.keyboard.press('ArrowLeft');await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+        await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:30000});await pg.keyboard.press('Enter');await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
         add(R,'s-book-close-keys','keyboard: Enter undoes the bolt and slides it home again; Right closes the cover even when fully open; then Left opens it and the hand-over reaches the real app',
           relock.phase==='closed'&&!relock.latchOpen&&closedAgain.theta===0&&!g.root&&u.ok&&!e.length,{relock,closedAgain,layer:g,app:u,errs:e.slice(0,3)})}}
     catch(err){add(R,id,'close and bolt again',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
+/* the bolt slides back straight after it is undone, without opening the book (owner's report, 13 Dec 2026): by a click, by Enter, by a tap */
+{id:'s-book-relock-now',solo:true,open:false,also:['p-book-relock-now'],timeout:180000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const phone of [false,true]){const id=phone?'p-book-relock-now':'s-book-relock-now';const pg=await bookPage(b,{phone});
+    const locked=()=>pg.waitForFunction(()=>window.sbLanding.state.phase==='closed'&&!window.sbLanding.state.latchOpen,null,{timeout:10000});
+    try{await bookUp(pg);const P=await pointer(pg,phone);const res={};
+      await undoLatch(pg,phone);await pg.waitForTimeout(300);res.hint=await ev(pg,()=>document.querySelector('#sbl-hint').textContent);
+      const lr=await ev(pg,()=>{const bt=document.querySelector('#sbl-latchButton');const r=bt.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,shown:!bt.hidden,label:bt.getAttribute('aria-label')}});res.button=lr;
+      await P.tap(lr.x,lr.y);await locked();res.tap=true;
+      if(!phone){await pg.waitForTimeout(1200);await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
+        await pg.waitForTimeout(300);await pg.keyboard.press('Enter');await locked();res.enter=true;}
+      await pg.waitForTimeout(1500);const s=await ev(pg,()=>({phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta,hasp:+window.sbLanding.state.hasp.toFixed(2)}));const e=errsOf(pg);
+      add(R,id,`${phone?'phone: a tap':'desktop: a click, and Enter,'} slides the bolt back straight after it is undone, without opening the book`,/slide the bolt back/.test(res.hint)&&lr.shown&&lr.label==='Slide the bolt to lock'&&res.tap&&(phone||res.enter)&&s.phase==='closed'&&s.theta===0&&Math.abs(s.hasp)<.1&&!e.length,{...res,end:s,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'relock straight away',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* sound from the first interaction (owner's report, 13 Dec 2026): in a browser that, like Chrome, allows audio only after a user gesture, no
+   audio context exists before the first press; the first click on the bolt starts it running and schedules the bolt's sound */
+{id:'s-book-audio',solo:true,open:false,timeout:120000,
+ run:async(_,{b})=>{const b2=await b.browserType().launch({args:['--autoplay-policy=user-gesture-required']});const pg=await bookPage(b2,{});
+  try{await bookUp(pg);const before=await ev(pg,()=>({state:window.sbLanding.audioState(),sounds:window.sbLanding.sounds}));const l=await latch(pg);
+    await pg.mouse.move(l.x+200,l.y+100);await pg.mouse.move(l.x,l.y);await pg.mouse.click(l.x,l.y);
+    let after=null;try{await pg.waitForFunction(()=>window.sbLanding.audioState()==='running',null,{timeout:5000})}catch(e){}
+    after=await ev(pg,()=>({state:window.sbLanding.audioState(),sounds:window.sbLanding.sounds,phase:window.sbLanding.state.phase,latchOpen:window.sbLanding.state.latchOpen}));const e=errsOf(pg);
+    return {pass:before.state==='none'&&after.state==='running'&&after.sounds>=1&&after.latchOpen&&!e.length,detail:{before,after,errs:e.slice(0,3)}}}
+  finally{await close(pg);await b2.close()}}},
+/* the app starts only on a click on the page (owner, 13 Dec 2026): opened fully, the book waits (4 s here) with its hint; a click on the page
+   starts the hand-over to the real app */
+{id:'s-book-page-start',solo:true,open:false,timeout:150000,
+ run:async(_,{b})=>{const pg=await bookPage(b);try{await bookUp(pg);await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
+    await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.phase==='open',null,{timeout:30000});await pg.waitForTimeout(4000);
+    const wait=await ev(pg,()=>({phase:window.sbLanding.state.phase,hint:document.querySelector('#sbl-hint').textContent,gone:window.sbLanding.gone}));
+    await pressPage(pg,false);await pg.waitForFunction(()=>window.sbLanding.state.phase==='handover'||window.sbLanding.gone,null,{timeout:15000});
+    await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+    return {pass:wait.phase==='open'&&!wait.gone&&/(Click|Tap) the page to start/.test(wait.hint)&&!g.root&&u.ok&&!e.length,detail:{wait,layer:g,app:u,errs:e.slice(0,3)}}}finally{await close(pg)}}},
 ];

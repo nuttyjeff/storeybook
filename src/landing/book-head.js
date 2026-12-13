@@ -69,7 +69,7 @@ var FOV=32*DEG;
 
 /* ---------- state ---------- */
 /* hasp: how far the bolt has slid back (0 shut, 1 free; the name kept from the earlier hasp) */
-var S={phase:'closed',latchOpen:false,latchT:0,hasp:0,hover:0,hoverT:0,strain:0,strainT:0,
+var S={pageHover:0,pageHoverT:0,phase:'closed',latchOpen:false,latchT:0,hasp:0,hover:0,hoverT:0,strain:0,strainT:0,
        theta:0,vel:0,target:0,flex:0,dragging:false,script:null,openT:0,hand:0,handT:0,t:0,fade:0,
        px:0,py:0,sx:0,sy:0,lastMove:-10,nagged:false,inside:false,pressN:0,z:1,zT:1,zAx:0,zAy:0};
 API.state=S;
@@ -85,7 +85,17 @@ function setHint(s){if(s===hintNow){return;}hintNow=s;hintEl.textContent='';if(s
 
 /* ---------- sound: made with WebAudio, no files; silent if anything fails ---------- */
 var AC=null;
+/* (owner's report, 13 Dec 2026: no sound until a later click) the audio context is made and resumed only inside a real user gesture: the first
+   press, touch or key anywhere on the book (capture phase), with a silent buffer played at once to unlock iOS Safari as well. Until then sounds
+   are skipped; a sound asked for in the same gesture is scheduled and plays as soon as the context runs */
 function audio(){if(AC){return AC;}try{var C=window.AudioContext||window.webkitAudioContext;if(C){AC=new C();}}catch(e){AC=null;}return AC;}
+function unlockAudio(){
+  if(AC&&AC.state==='running'){return;}
+  var a=audio();if(!a){return;}
+  try{var r=a.resume();if(r&&r.catch){r.catch(function(){});}}catch(e){}
+  try{var b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0);}catch(e){}
+}
+API.audioState=function(){return AC?AC.state:'none';};API.sounds=0;
 function burst(t,freq,dur,vol,q){
   var a=AC,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0),i;
   for(i=0;i<n;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);}
@@ -98,7 +108,7 @@ function ping(t,freq,dur,vol){
 }
 function sound(kind){
   try{
-    var a=audio();if(!a){return;}if(a.state==='suspended'){a.resume();}
+    var a=AC;if(!a||a.state==='closed'){return;}API.sounds++;
     var t=a.currentTime+.005;
     /* the bolt: a tick as it unsticks, the rod running in its guides, the knock against its stop */
     if(kind==='latch'){burst(t,2600,.03,.35,4);burst(t+.11,1100,.3,.05,1.4);burst(t+.42,1900,.05,.45,3);ping(t+.42,2350,.2,.03);ping(t+.42,3900,.1,.015);}
@@ -166,7 +176,7 @@ function undoLatch(){
   S.latchOpen=true;S.latchT=0;S.strainT=0;sound('latch');
   latchBtn.hidden=true;
   if(REDUCED){S.latchT=5;S.phase='unlatched';setHint('Open the book');openBtn.hidden=false;openBtn.focus();kick();return;}
-  window.setTimeout(function(){if(S.phase==='closed'){S.phase='unlatched';setHint('Pull the cover to the left');canvas.classList.add('can-pull');}},620);
+  window.setTimeout(function(){if(S.phase==='closed'){S.phase='unlatched';setHint('Pull the cover to the left, or slide the bolt back');canvas.classList.add('can-pull');}},620);
   if(D.activeElement===latchBtn||D.activeElement===D.body||D.activeElement===root){try{canvas.focus({preventScroll:true});}catch(e){}}
 }
 /* closing and bolting again (owner, 13 Dec 2026): the cover can be pulled back to the right and shut at any time before the hand-over; once it
@@ -176,26 +186,31 @@ function latchLabel(t){if(latchBtn.getAttribute('aria-label')!==t){latchBtn.setA
 function canRelock(){return S.phase==='unlatched'&&S.latchOpen&&S.theta<.003&&!S.dragging&&!S.script&&Math.abs(S.vel)<.05;}
 function relatch(){
   if(!canRelock()){return;}
-  S.latchOpen=false;S.relatchT=0;S.phase='closed';S.wasOpen=false;S.reclosed=false;latchBtn.hidden=false;S.strainT=0;sound('relatch');
+  S.latchOpen=false;S.relatchT=0;S.phase='closed';S.wasOpen=false;latchBtn.hidden=false;S.strainT=0;sound('relatch');
   canvas.classList.remove('can-pull');openBtn.hidden=true;latchLabel('Undo the bolt');setHint('Undo the bolt');
   if(REDUCED){S.relatchT=5;}
   kick();
 }
-function toggleBolt(){if(S.phase==='closed'&&!S.latchOpen){undoLatch();}else{relatch();}}
+function toggleBolt(){if(boltPress&&boltPress.moved){boltPress=null;return;}boltPress=null;if(S.phase==='closed'&&!S.latchOpen){undoLatch();}else{relatch();}}
+var boltPress=null;
+var START=(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)?'Tap the page to start':'Click the page to start';
+/* a click, a tap or Enter on the open book's page: the page grows into the real app (once the view is back at its usual zoom) */
+function startApp2(){if(S.phase==='open'&&!S.wantApp){S.wantApp=true;S.wantT=0;S.zT=1;setHint('');canvas.classList.remove('can-start');kick();}}
+API.startApp=startApp2;
 function nag(){setHint('Undo the bolt first');if(!S.nagged){S.nagged=true;sound('rattle');}}
 function scriptTo(target,dur){S.script={a:S.theta,b:target,t:0,dur:dur};S.dragging=false;}
 function update(dt){
   S.t+=dt;
   S.fade=Math.min(1,S.fade+dt/1.4);
   S.sx+=(S.px-S.sx)*(1-Math.exp(-dt*3));S.sy+=(S.py-S.sy)*(1-Math.exp(-dt*3));
-  S.hover+=(S.hoverT-S.hover)*(1-Math.exp(-dt*8));
+  S.hover+=(S.hoverT-S.hover)*(1-Math.exp(-dt*8));if(S.phase!=='open'){S.pageHoverT=0;}S.pageHover+=(S.pageHoverT-S.pageHover)*(1-Math.exp(-dt*8));
   S.strain+=(S.strainT-S.strain)*(1-Math.exp(-dt*(S.strainT>S.strain?16:7)));
   if(S.latchOpen){S.latchT+=dt;S.hasp=boltAt(S.latchT);}
   else{var home=0;if(S.relatchT!==undefined&&S.relatchT<2){S.relatchT+=dt;home=1-boltAt(S.relatchT);}S.hasp=home-S.strain*.05*(1+.4*Math.sin(S.t*60));}
   /* the bolt's button: there to undo the bolt, and again (to slide it home) whenever the unbolted cover rests shut */
   var relock=canRelock();
-  /* (shown once the cover has been opened and shut again, so it is not in the way of the first pull) */
-  if(S.phase==='unlatched'){if(relock&&S.reclosed&&latchBtn.hidden){latchLabel(RELOCK);latchBtn.hidden=false;}else if((!relock||!S.reclosed)&&!latchBtn.hidden){latchBtn.hidden=true;}}
+  /* (owner, 13 Dec 2026: also straight after undoing it. The button covers only the bolt; a press on it that moves is a pull of the cover) */
+  if(S.phase==='unlatched'){if(relock&&latchBtn.hidden){latchLabel(RELOCK);latchBtn.hidden=false;}else if(!relock&&!latchBtn.hidden){latchBtn.hidden=true;}}
   /* zoom eases to its target; once the book is open it eases back to the usual view before the hand-over */
   if(S.phase!=='closed'&&S.phase!=='unlatched'){S.zT=1;}
   S.z=REDUCED?S.zT:S.z+(S.zT-S.z)*(1-Math.exp(-dt*9));if(Math.abs(S.z-S.zT)<1e-4){S.z=S.zT;}
@@ -213,15 +228,15 @@ function update(dt){
     S.flex+=(clamp(S.vel*.05,-.2,.2)-S.flex)*(1-Math.exp(-dt*10));
     if(S.theta>.3){S.wasOpen=true;}
     /* shut again after being opened: the hint offers both ways on */
-    if(S.wasOpen&&relock){S.wasOpen=false;S.reclosed=true;setHint(REDUCED?'Open the book':RELOCK+', or pull the cover open');canvas.classList.add('can-pull');}
+    if(S.wasOpen&&relock){S.wasOpen=false;setHint(REDUCED?'Open the book':'Pull the cover to the left, or slide the bolt back');canvas.classList.add('can-pull');}
     /* the hand-over starts only from a deliberate full open: the cover let go and come to rest wide open */
     if(!S.dragging&&!S.script&&S.theta>=TMAX&&S.vel===0){
-      S.phase='open';S.openT=0;canvas.classList.remove('can-pull');setHint('');
-      if(REDUCED){crossToApp();}
+      S.phase='open';S.openT=0;S.wantApp=false;canvas.classList.remove('can-pull');setHint(START);
     }
   }else if(S.phase==='open'){
+    /* (owner, 13 Dec 2026) the app starts only when the page is clicked or tapped (or Enter): the open book waits, and can still be closed */
     S.flex*=Math.exp(-dt*10);S.openT+=dt;
-    if(S.openT>1.5&&(Math.abs(S.z-1)<.004||S.openT>3)){S.z=S.zT=1;beginHandover();}
+    if(S.wantApp){S.wantT=(S.wantT||0)+dt;if(Math.abs(S.z-1)<.004||S.wantT>1.5){S.z=S.zT=1;S.wantApp=false;if(REDUCED){crossToApp();}else{beginHandover();}}}
   }else if(S.phase==='handover'){
     S.handT+=dt;S.hand=clamp(S.handT/2.5,0,1);
     /* the page now fills the screen, drawn in the canvas: only now does the layer fade to the real app */
@@ -258,6 +273,7 @@ function finish(ms){
 function skip(){if(!API.gone&&!leaving){S.phase=S.phase==='closed'||S.phase==='unlatched'||S.phase==='open'?'skipped':S.phase;stage.classList.add('is-quiet');finish(280);}}
 var listeners=[];
 function on(t,type,fn,opt){t.addEventListener(type,fn,opt);listeners.push([t,type,fn,opt]);}
+['pointerdown','touchstart','keydown','click'].forEach(function(t){on(window,t,unlockAudio,true);});
 function destroy(){
   if(API.gone){return;}
   API.gone=true;running=false;window.clearInterval(appTimer);
@@ -299,7 +315,17 @@ function touchN(){return Object.keys(touches).length;}
 function pinchDist(){var k=Object.keys(touches),a=touches[k[0]],b=touches[k[1]];return{d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
 /* is the pointer over the book? A mouse while it is in the window; a finger only while it presses */
 stage.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch'){S.inside=false;}});
+var openPress=null;
 stage.addEventListener('pointermove',function(e){
+  if(openPress&&e.pointerId===openPress.id&&Math.hypot(e.clientX-openPress.x,e.clientY-openPress.y)>6&&S.phase==='open'&&!REDUCED){
+    S.phase='unlatched';canvas.classList.add('can-pull');canvas.classList.remove('can-start');drag.on=true;drag.tassel=false;drag.id=e.pointerId;drag.x0=openPress.x;drag.th0=S.theta;
+    S.dragging=true;S.script=null;S.target=S.theta;canvas.classList.add('is-pulling');openPress=null;}
+  /* the page shows it can be clicked while the pointer is over it */
+  if(S.phase==='open'&&e.pointerType!=='touch'&&R.hitPage){var r2=stage.getBoundingClientRect(),hp=R.hitPage(e.clientX-r2.left,e.clientY-r2.top);S.pageHoverT=hp?1:0;canvas.classList.toggle('can-start',hp);}
+  /* a press on the bolt that moves more than a few pixels pulls the cover instead */
+  if(boltPress&&e.pointerId===boltPress.id&&!boltPress.moved&&Math.hypot(e.clientX-boltPress.x,e.clientY-boltPress.y)>6&&S.phase==='unlatched'&&!REDUCED){
+    boltPress.moved=true;drag.on=true;drag.tassel=false;drag.id=e.pointerId;drag.x0=boltPress.x;drag.th0=S.theta;try{stage.setPointerCapture(e.pointerId);}catch(err){}
+    S.dragging=true;S.script=null;S.target=S.theta;canvas.classList.add('is-pulling');}
   if(e.pointerType==='touch'&&touches[e.pointerId]){touches[e.pointerId]={x:e.clientX,y:e.clientY};}
   if(pinch){if(touchN()>=2){var q=pinchDist();zoomTo(pinch.z0*q.d/pinch.d0,q.x,q.y);}return;}
   ptr(e);if(e.pointerType!=='touch'||drag.on){S.inside=true;}
@@ -320,7 +346,8 @@ stage.addEventListener('pointerdown',function(e){
   ptr(e);S.inside=true;S.pressN++;
   if(e.button!==undefined&&e.button!==0){return;}
   if(!grabTarget(e)){return;}
-  if(S.phase==='open'){S.phase='unlatched';canvas.classList.add('can-pull');} /* caught before the hand-over: the cover can still be closed */
+  /* on the open book: a press that stays put and is on the page starts the app; one that moves pulls the cover back (to close it) */
+  if(S.phase==='open'){var rr=stage.getBoundingClientRect();openPress={id:e.pointerId,x:e.clientX,y:e.clientY,page:!!(R.hitPage&&R.hitPage(e.clientX-rr.left,e.clientY-rr.top))};try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();return;}
   if(S.phase!=='closed'&&S.phase!=='unlatched'){return;}
   /* the bookmark's tassel: a press that starts on it moves the tassel, not the cover */
   var r=stage.getBoundingClientRect();
@@ -341,14 +368,16 @@ function endDrag(e){
   if(S.phase==='closed'&&!S.latchOpen){window.setTimeout(function(){if(S.phase==='closed'&&!S.latchOpen){setHint('Undo the bolt');}},1600);}
   if(S.phase==='unlatched'&&S.dragging){S.dragging=false;S.target=S.theta+S.vel*.12>TMAX/2?TMAX:0;}
 }
+function openUp(e){if(openPress&&e.pointerId===openPress.id){var pg=openPress.page;openPress=null;if(pg&&e.type==='pointerup'){startApp2();}}}
 function liftTouch(e){if(e.pointerType==='touch'){delete touches[e.pointerId];if(touchN()<2){pinch=null;}}}
-stage.addEventListener('pointerup',function(e){liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){liftTouch(e);endDrag(e);});
+stage.addEventListener('pointerup',function(e){openUp(e);liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){openUp(e);liftTouch(e);endDrag(e);});
 latchBtn.addEventListener('click',toggleBolt);
+latchBtn.addEventListener('pointerdown',function(e){boltPress=canRelock()?{id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}:null;});
 latchBtn.addEventListener('pointerenter',function(){S.hoverT=1;});
 latchBtn.addEventListener('pointerleave',function(){S.hoverT=0;});
 latchBtn.addEventListener('focus',function(){S.hoverT=1;});
 latchBtn.addEventListener('blur',function(){S.hoverT=0;});
-openBtn.addEventListener('click',function(){if(S.phase==='unlatched'){openBtn.hidden=true;setHint('');S.phase='open';crossToApp();}});
+openBtn.addEventListener('click',function(){if(S.phase==='unlatched'){openBtn.hidden=true;S.theta=TMAX;S.vel=0;S.phase='open';S.openT=0;S.wantApp=false;setHint(START);kick();}});
 skipBtn.addEventListener('click',skip);
 skipBox.addEventListener('change',function(){saveSkip(skipBox.checked);});
 /* keys: while the book shows, the app underneath sees none of them (this listener is on the window, in the capture phase).
@@ -362,6 +391,7 @@ function onKey(e){
   var t=e.target;
   if(t===skipBtn||t===skipBox||t===openBtn){return;}
   if((e.key==='Enter'||e.key===' ')&&t!==latchBtn&&((S.phase==='closed'&&!S.latchOpen)||canRelock())){e.preventDefault();toggleBolt();return;}
+  if((e.key==='Enter'||e.key===' ')&&S.phase==='open'){e.preventDefault();startApp2();return;}
   if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(S.zT*1.12);return;}
   if(e.key==='-'||e.key==='_'){e.preventDefault();zoomTo(S.zT/1.12);return;}
   if(e.key==='ArrowLeft'){
