@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **13 Dec 2026 · Which book goes into the new scene?** Your message chose the green design's background and clasp. Options: (a) keep the architect's blue folio cover and put it in the new scene with the bolt; (b) switch to the green Peranakan-tile cover as well. Recommendation: (a), the cover you chose on 12 Dec. Meanwhile: building (a); the cover is a texture swap if you want (b).
 
 ## Answered
 

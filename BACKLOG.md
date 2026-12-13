@@ -62,6 +62,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 - [x] **Book checks are slow on GitHub** (12 to 13 Dec): fixed by the plain tier for behaviour checks and a gate job of their own; the full gate now takes about 13 minutes.
 - [ ] **Intermittent: mx-rb-ps-quota-toast** (robust job, 13 Dec): the storage-full message showed in the status bar but the check saw no toast; passed on re-run. Done when: cause found or the check made steady; 20 clean runs.
+- [ ] **Book: new scene, bolt, zoom, silk tassel** (owner, 13 Dec, with a screenshot of the shophouse design): round walnut table framed with a small corner of floor top-left and more floor on the right; floor a low-pile sand rug with highs and lows; the shophouse design's brass door bolt in place of the hasp; zoom a little in and out (wheel, pinch, + and -); a ribbon bookmark with a silk tassel the pointer pushes and can drag, moving smoothly and slowly. The architect's folio cover stays. In progress.
 - [ ] **Book: premium touches** (owner, 12 Dec), in this order once the iPhone fix is live: (1) a hand-held lamp that follows the pointer over the table, and a 360 degree turn of the book by dragging the table; (2) the real app usable on the page in 3D (HTML-in-Canvas hit testing, proof first); (3) feature pages that turn; (4) real text on the cover that find-in-page and translate can read.
 - [ ] **Book step 2:** the real app drawn inside the book as it opens.
 
