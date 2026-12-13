@@ -40,7 +40,7 @@ in vec3 vW,vN,vT;in vec2 vUV,vL;
 uniform int uMat;uniform sampler2D uTex,uTex2;uniform vec2 uTexel;uniform float uHasTex,uSU;
 ${RIP}
 uniform vec3 uCam,uLight,uGlint,uAim;uniform float uLamp,uTime,uHand,uOpen,uMargin,uHover,uGlow;uniform vec4 uCover,uTable;uniform vec3 uHasp;
-uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform sampler2D uRugA,uRugN;uniform float uRugOn;
+uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform sampler2D uShadow;uniform mat4 uLVP;uniform vec4 uShP;uniform sampler2D uRugA,uRugN;uniform float uRugOn;
 out vec4 o;
 /* the lamp, the dark room, and the lamp as the book is seen under it (a little less orange, as the eye adapts),
    with a faint cool bounce from the room so the blue cloth stays blue */
@@ -90,6 +90,25 @@ float lampAt(vec3 P){
   vec3 d=uLight-P;float r2=dot(d,d);vec3 ax=normalize(uAim-uLight);
   float c=dot(normalize(-d),ax);return 34.*smoothstep(.95,.993,c)/r2+.1/r2;
 }
+/* the spot's shadow map: soft shadows whose penumbra widens with the distance from what casts them (PCSS: a blocker search, then a filter
+   sized by it), from a lamp about 6 cm across. uShP: on, texel size, taps (low or high), the light's near and far planes are fixed */
+float lz(float z){float n=.8,f=14.,zn=z*2.-1.;return 2.*n*f/(f+n-zn*(f-n));} /* depth in the map back to distance from the lamp */
+float shadowAt(vec3 P,vec3 N){
+  if(uShP.x<.5){return 1.;}
+  vec4 c=uLVP*vec4(P+N*.006,1.);vec3 q=c.xyz/c.w*.5+.5;
+  if(q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z>=1.){return 1.;}
+  float zr=q.z-.0004,tx=uShP.y,ang=hash(gl_FragCoord.xy)*6.2832,ca=cos(ang),sa=sin(ang);mat2 rot=mat2(ca,sa,-sa,ca);
+  vec2 PD[12];PD[0]=vec2(-.613,.617);PD[1]=vec2(.17,-.04);PD[2]=vec2(-.299,-.792);PD[3]=vec2(.645,.494);PD[4]=vec2(-.651,-.112);PD[5]=vec2(.421,-.669);
+  PD[6]=vec2(-.05,.95);PD[7]=vec2(.95,-.12);PD[8]=vec2(-.94,.32);PD[9]=vec2(.21,.43);PD[10]=vec2(-.27,.15);PD[11]=vec2(.12,-.95);
+  float sum=0.,n=0.;int T=int(uShP.z);
+  for(int i=0;i<12;i++){if(i>=T){break;}float d=texture(uShadow,q.xy+rot*PD[i]*tx*14.).r;if(d<zr){sum+=d;n+=1.;}}
+  if(n<.5){return 1.;}
+  float dr=lz(zr),db=lz(sum/n),penW=.25*(dr-db)/db,texW=2.*dr*.404*tx;
+  float pen=clamp(penW/texW,1.2,24.);
+  float lit=0.;
+  for(int i=0;i<12;i++){if(i>=T){break;}vec2 o2=rot*PD[i]*tx*pen;lit+=step(zr,texture(uShadow,q.xy+o2).r);}
+  return lit/float(T);
+}
 /* physically based specular: GGX distribution, Smith visibility, Schlick Fresnel (returns the BRDF times N.L) */
 vec3 ggx(vec3 N,vec3 V,vec3 L,float r,vec3 F0){
   vec3 H=normalize(L+V);float NL=max(dot(N,L),0.),NV=max(dot(N,V),1e-3),NH=max(dot(N,H),0.),VH=max(dot(V,H),0.);
@@ -107,18 +126,29 @@ vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*1.3*uLamp*lampAt(
 /* the lamp's specular on a dielectric (cloth, paper): g is the old glossiness, turned into a roughness; k scales it */
 vec3 spec(vec3 N,vec3 V,vec3 P,float sh,float g,float k){float r=clamp(sqrt(2./(g+2.))*1.2,.08,1.);
   return BOOK*uLamp*lampAt(P)*sh*ggx(N,V,normalize(uLight-P),r,vec3(.04))*3.14159*(k/.04)+KICK*ggx(N,V,KDIR,max(r,.35),vec3(.04))*3.14159*(k/.04)*.35;}
+/* the room as a rough surface sees it: the lamp's lobe widened and the room averaged, by roughness (a cheap stand-in for a prefiltered map) */
+vec3 envR(vec3 r,float rg);
 vec3 env(vec3 r){
   float up=clamp(r.y*.5+.5,0.,1.);vec3 c=mix(vec3(.02,.014,.01),vec3(.42,.27,.13),up*up);
   c+=vec3(1.,.8,.5)*pow(max(dot(r,normalize(uLight-vW)),0.),9.)*.75*uLamp;
   c+=vec3(.5,.42,.3)*smoothstep(.2,.9,sin(r.x*5.+r.z*3.)*.5+.5)*up*.35;return c;
+}vec3 envR(vec3 r,float rg){
+  float up=clamp(r.y*.5+.5,0.,1.);vec3 dif=mix(vec3(.012,.01,.009),vec3(.16,.1,.05),up)+vec3(1.,.8,.5)*.05*uLamp;
+  vec3 sh=env(r);float w=smoothstep(.05,.6,rg);
+  vec3 lobe=vec3(1.,.8,.5)*pow(max(dot(r,normalize(uLight-vW)),0.),mix(9.,2.,w))*.75*uLamp;
+  return mix(sh,dif+lobe*.5,w);
 }
+
 /* brass: metallic, its roughness varying (wear, a few fingerprints, a slight patina in the hollows); the room, the lamp, the pointer's glint and
    the kick light in its reflection */
 vec3 metal(vec3 tint,vec3 N,vec3 V,vec3 P,float sh,float gloss){
   float r=clamp(sqrt(2./(gloss+2.))*1.4,.12,.6)+.1*(fbm2(P.xz*38.+P.y*11.)-.45)+.16*smoothstep(.6,.82,noise(P.xz*21.+P.y*7.+3.));
   vec3 R=reflect(-V,N),F0=tint*1.25;float NV=max(dot(N,V),1e-3);
   vec3 Fe=F0+(1.-F0)*pow(1.-NV,5.)*(1.-r);
-  vec3 c=env(R)*Fe*mix(1.,.45,r);
+  vec3 c=envR(R,r)*Fe;
+  /* brushed: a highlight stretched across the brushing (the board's length) */
+  vec3 Tb=normalize(vT),Hh=normalize(normalize(uLight-P)+V);float th=dot(Tb,Hh);
+  c+=tint*BOOK*uLamp*lampAt(P)*sh*pow(max(1.-th*th,0.),24./(r+.05))*max(dot(N,normalize(uLight-P)),0.)*.35;
   c+=BOOK*uLamp*lampAt(P)*sh*ggx(N,V,normalize(uLight-P),r,F0)*3.14159;
   c+=vec3(1.,.93,.8)*ggx(N,V,normalize(uGlint-P),r*.8,F0)*1.2;
   c+=KICK*ggx(N,V,KDIR,r,F0)*3.14159*.6;
@@ -182,7 +212,7 @@ void main(){
     float lineM=(1.-smoothstep(lw*.3,lw,ln))*smoothstep(.5,.62,noise(p*2.2+3.))*smoothstep(.55,.7,noise(p*.3+5.))*(1.-smoothstep(.0,.02,fwidth(ln)));
     fl=mix(fl,lin(vec3(.95,.93,.87)),lineM*.4);
     vec3 Nr=normalize(vec3(tn.x*1.3,tn.z,-tn.y*1.3)*mix(1.,.6,silk));
-    float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));
+    float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));if(uShP.x>.5){ts=min(ts,shadowAt(vW,vec3(0.,1.,0.)));}
     float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d));
     float la=lampAt(vW),nl=max(dot(Nr,L)*.8+.2,0.); /* wool scatters light: a soft, wrapped falloff */
     /* the lamp's broad spill across the room, its pool where it falls, a soft fill: the rug is the palest large surface in the room */
@@ -214,7 +244,7 @@ void main(){
     float xg=p.x;
     /* the edge: the same wood, its grain running round the table */
     if(top<.5){float an=atan(p.y,p.x)*uTable.z;wood=mix(lin(vec3(.27,.155,.085)),lin(vec3(.12,.065,.035)),smoothstep(.3,.75,fbm(vec2(an*3.,vW.y*40.))));}
-    float la=lampAt(vW),shb=min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
+    float la=lampAt(vW),shb=uShP.x>.5?shadowAt(vW,N)*mix(1.,haspShadow(vW),.4):min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
     float sh=mix(1.,shb,top);
     vec2 dd=max(abs(vW.xz-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
     col=wood*(AMB*1.5*ao+WARM*uLamp*la*.82*max(dot(N,L),0.)*sh);
@@ -225,7 +255,7 @@ void main(){
     col+=lampC*(ggx(Nw,V,L,.5,vec3(.04))*gp*.2+ggx(Nw,V,L,.24,vec3(.04))*.05);
     col+=KICK*ggx(Nw,V,KDIR,.4,vec3(.04))*3.14159*.25;
     /* the room in the clear coat; near the book the book itself is what it reflects (a dark blue, slightly darkening the reflection) */
-    vec3 R=reflect(-V,Nw),rc=env(R);
+    vec3 R=reflect(-V,Nw),rc=envR(R,.22);
     vec3 bi=1./(R+1e-5),t0=(vec3(-.06,0.,-1.04)-vW)*bi,t1=(vec3(1.52,.29,1.04)-vW)*bi,tn=min(t0,t1),tf=max(t0,t1);
     float tin=max(max(tn.x,tn.y),tn.z),tout=min(min(tf.x,tf.y),tf.z);
     if(top>.5&&tout>max(tin,0.)&&tin<2.5){rc=mix(rc,lin(vec3(.05,.13,.25))*(FILL*8.+BOOK*uLamp*.25),.85);}
@@ -241,10 +271,10 @@ void main(){
     float fD=smoothstep(.36,.66,lum(texture(uTex,vUV-vec2(0.,uTexel.y)).rgb)),fU=smoothstep(.36,.66,lum(texture(uTex,vUV+vec2(0.,uTexel.y)).rgb));
     vec2 ge=vec2(fR-fL,fU-fD);
     vec2 wp=vUV*vec2(176.,242.);vec4 wv=weave(wp);
-    float fw=length(fwidth(wp));float wk=1.-smoothstep(.4,.85,fw);
+    float fw=length(fwidth(wp));float wk=(1.-smoothstep(.3,.75,fw))*(.55+.25*noise(vUV*vec2(30.,40.)));
     vec3 Nc=normalize(N-(T*wv.y+B*wv.z)*.13*wk+(T*ge.x+B*ge.y)*.5);
     vec3 cloth=lin(vec3(.05,.15,.28))*(1.+wk*(.34*(wv.w-.5)+.55*(wv.x-.62)))*(.93+.12*fbm2(vUV*vec2(9.,12.)));
-    float sh=1.;
+    float sh=shadowAt(vW,N);
     vec3 cl=cloth*irrB(Nc,vW,sh)+spec(Nc,V,vW,sh,14.,.035)*(.3+wv.x*wk)+FILL*pow(1.-max(dot(Nc,V),0.),4.)*cloth*6.;
     vec3 Nf=normalize(N+(T*ge.x+B*ge.y)*.7-(T*wv.y+B*wv.z)*.035*wk+(T*(noise(wp*.7)-.5)+B*(noise(wp*.7+9.)-.5))*.05);
     vec3 cf=silver(Nf,V,vW,sh,110.)*(.86+.2*wv.x*wk);
@@ -252,7 +282,7 @@ void main(){
   }else if(uMat==2){ /* inside cover: cloth turn-ins, paper and cyanotype; samples the real HTML */
     vec3 t=texture(uTex,vUV).rgb;vec3 base=lin(t)*(.95+.09*fbm2(vUV*vec2(110.,150.)));
     float gut=mix(.55,1.,smoothstep(0.,.09,1.-vUV.x));
-    col=base*irrB(N,vW,1.)*gut+spec(N,V,vW,1.,20.,.025)*gut;
+    col=base*irrB(N,vW,shadowAt(vW,N))*gut+spec(N,V,vW,1.,20.,.008)*gut;
     col+=base*vec3(.3,.45,.8)*uGlow*.2*smoothstep(.0,.6,vUV.x);
   }else if(uMat==3){ /* the right-hand drawing sheet: paper margin, sheet border, title strip, the live app inside */
     float m=uMargin;vec2 q=(vUV-m)/(1.-2.*m);
@@ -266,14 +296,14 @@ void main(){
       if(sq.x>0.&&sq.x<1.&&sq.y>0.&&sq.y<1.){ink=max(ink,texture(uTex2,sq).a);}
     }
     paper=mix(paper,lin(vec3(.09,.14,.23)),ink*.9);
-    float sh=coverShadow(vW),gut=mix(.5,1.,smoothstep(0.,.15,vUV.x));
+    float sh=uShP.x>.5?shadowAt(vW,N):coverShadow(vW),gut=mix(.5,1.,smoothstep(0.,.15,vUV.x));
     vec3 lit=irrB(N,vW,sh)*gut;
     vec3 a=lin(ac);
     col=mix(paper*lit+spec(N,V,vW,sh,18.,.02),a*(lit*.62+vec3(.7)*uGlow)+spec(N,V,vW,sh,120.,.08),inside);
     raw=ac;unlit=smoothstep(.15,.8,uHand)*inside;
   }else if(uMat==4){ /* the stack of drawing sheets at the edges */
     float l=hash(vec2(floor(vW.y*900.),2.));
-    float sh=min(coverShadow(vW),1.);
+    float sh=uShP.x>.5?shadowAt(vW,N):min(coverShadow(vW),1.);
     /* paper seen edge-on: sheet lines, a fine fibrous tooth, the block a touch darker towards the board, and a rough paper sheen */
     float fib=noise(vec2((vW.x+vW.z)*260.,vW.y*1800.));
     col=lin(vec3(.9,.9,.87))*(.8+.2*l)*(.93+.1*fib)*mix(.85,1.,smoothstep(.04,.12,vW.y))*irrB(N,vW,sh)+spec(N,V,vW,sh,4.,.03);
@@ -284,14 +314,17 @@ void main(){
       e=c0;Nb=normalize(N+(T*(cx-c0)+B*(cy-c0))*.9*step(.5,abs(N.y)+abs(N.x)));
     }
     Nb=normalize(Nb+vec3(noise(vW.xz*90.)-.5,0.,noise(vW.zx*90.+5.)-.5)*.07);
-    col=metal(vec3(.74,.43,.12),Nb,V,vW,1.,46.)*(.3+.5*pat)*mix(.2,1.,e);col=min(col,vec3(.62,.4,.13));
+    /* fine scratches and brushing along the metal's length, seen only where they catch the light */
+    vec3 Tm=normalize(vT);float scr=noise(vec2(dot(vW,Tm)*6.,dot(vW,cross(N,Tm))*900.))-.5;float sx=smoothstep(.42,.5,noise(vec2(dot(vW,Tm)*40.,dot(vW,cross(N,Tm))*260.)));
+    Nb=normalize(Nb+cross(N,Tm)*(scr*.06+sx*.05));
+    col=metal(vec3(.74,.43,.12),Nb,V,vW,shadowAt(vW,N),46.)*(.3+.5*pat)*mix(.2,1.,e);col=min(col,vec3(.62,.4,.13));
     col+=vec3(.12,.08,.03)*AMB*3.;
     float band=exp(-pow((vUV.x-fract(uTime*.55)*1.8+.4)*5.,2.));
     col+=vec3(1.,.85,.55)*uHover*(.04+.5*band)*uHasTex*mix(.3,1.,e);
   }else if(uMat==6){ /* plain bookcloth: back board, spine, board edges */
     vec2 wp=(abs(N.y)>.5?vW.xz:(abs(N.x)>.5?vW.zy:vW.xy))*118.;vec4 wv=weave(wp);float wk=1.-smoothstep(.4,.85,length(fwidth(wp)));
     vec3 lt=lin(vec3(.05,.15,.28))*(1.+wk*(.3*(wv.w-.5)+.5*(wv.x-.62)));
-    float sh=mix(1.,coverShadow(vW),uSU>.5?0.:1.);
+    float sh=uShP.x>.5?shadowAt(vW,N):mix(1.,coverShadow(vW),uSU>.5?0.:1.);
     col=lt*irrB(N,vW,sh)+spec(N,V,vW,sh,14.,.03);
   }else if(uMat==7){ /* tracing paper: frosted, translucent, graphite on the drawn side */
     vec4 t=texture(uTex,vUV);
@@ -314,7 +347,7 @@ void main(){
     float nl=dot(Ns,L),dif=max(nl,0.)*.85+max(-nl,0.)*.12;
     vec3 H=normalize(L+V);float th=dot(Tn,H),sinth=sqrt(max(0.,1.-th*th));
     float an=pow(sinth,70.)*.9+pow(sinth,12.)*.12;
-    col=base*(AMB*2.4+FILL*.8+WARM*uLamp*la*dif)+WARM*uLamp*la*an*mix(base*3.,vec3(1.,.86,.8),.12)*.4;
+    float ssh=shadowAt(vW,Ns);col=base*(AMB*2.4+FILL*.8+WARM*uLamp*la*dif*ssh)+WARM*uLamp*la*ssh*an*mix(base*3.,vec3(1.,.86,.8),.12)*.4;
     col+=base*pow(1.-max(dot(Ns,V),0.),3.)*.06*uLamp;
     /* satin: the room's light along the threads as the silk bends, and the pointer's glint */
     vec3 H2=normalize(normalize(uGlint-vW)+V),H3=normalize(vec3(0.,1.,0.)+V);float t2=dot(Tn,H2),t3=dot(Tn,H3);
@@ -355,6 +388,8 @@ precision mediump float;in vec2 v;uniform float uK,uFade;out vec4 o;
 void main(){float r=length(v*vec2(.82,.9));float k=mix(1.,1.-.6*smoothstep(.4,1.35,r),uK);o=vec4(vec3(k*uFade),1.);}`;
 /* the finishing passes (high quality only): a 9-tap blur at quarter size, then the composite: a glow from the bright, saturated parts only (the lamp's
    light and the brass highlights, not the white paper), a gentle softening of the far table and room while the book is closed, and dither */
+var FS_DEPTH=`#version 300 es
+precision mediump float;out vec4 o;void main(){o=vec4(1.);}`;
 var FS_BLUR=`#version 300 es
 precision mediump float;in vec2 v;uniform sampler2D uS;uniform vec2 uDir;out vec4 o;
 void main(){vec2 q=v*.5+.5;vec3 c=texture(uS,q).rgb*.227;
@@ -364,9 +399,11 @@ var FS_POST=`#version 300 es
 precision mediump float;in vec2 v;uniform sampler2D uS,uB;uniform float uBloom,uDof;out vec4 o;
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){vec2 q=v*.5+.5;vec3 c=texture(uS,q).rgb,b=texture(uB,q).rgb;
+  /* a touch of lateral chromatic aberration towards the corners, as a real lens has */
+  vec2 ca=(q-.5)*dot(q-.5,q-.5)*.006;c.r=texture(uS,q+ca).r;c.b=texture(uS,q-ca).b;
   c=mix(c,b,uDof*smoothstep(.8,1.,q.y));
   float l=max(b.r,max(b.g,b.b)),s=(l-min(b.r,min(b.g,b.b)))/max(l,.001);
-  c+=b*smoothstep(.42,.85,l)*smoothstep(.3,.62,s)*smoothstep(.04,.16,b.r-b.b)*uBloom; /* warm light only: brass and lamp, never the blue cyanotype */
+  c+=b*smoothstep(.6,.95,l)*smoothstep(.3,.62,s)*smoothstep(.04,.16,b.r-b.b)*uBloom; /* warm light only: brass and lamp, never the blue cyanotype */
   c+=(hash(gl_FragCoord.xy*.913)-.5)/255.;o=vec4(c,1.);}`;
 
 /* small matrix kit */
@@ -442,7 +479,7 @@ Mesh.prototype.lathe=function(prof,seg){
 
 var R; /* the active renderer */
 var GLR=(function(){
-  var prog,U={},progD,UD={},progV,UV={},progB,UB={},progP,UP={},meshes={},tex={},list=[],aniso=null,dustN=REDUCED?0:520,dustVao=null,VP=IDENT,cam=null;
+  var progS,US={},CU={},SHM=null,shSig='',LVP=null,prog,U={},progD,UD={},progV,UV={},progB,UB={},progP,UP={},meshes={},tex={},list=[],aniso=null,dustN=REDUCED?0:520,dustVao=null,VP=IDENT,cam=null;
   /* quality: "high" draws into a 4x multisampled buffer and adds the glow and the far softening; "low" (phones, and any screen that cannot keep up)
      draws straight to the screen with the browser's own antialiasing. Both keep the HTML textures, the shading, the ripple, the grade and the dither.
      A test may ask for one with window.__SB_TIER before the book starts; sbLanding.fx turns single effects on or off to measure them */
@@ -651,6 +688,37 @@ var GLR=(function(){
     }catch(e){post=null;TIER=perf.tier='low';}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
   }
+  /* the spot's shadow map: depth from the lamp, 2048 px (1024 on the plain tier), re-drawn only when something that casts a shadow moves */
+  function setupShadow(){
+    try{
+      var n=TIER==='high'?2048:1024,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,n,n);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      var f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);
+      gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){throw new Error('shadow map incomplete');}
+      SHM={t:t,f:f,n:n};LVP=mmul(persp(44*DEG,1,.8,14),lookAt(LIGHT,AIM,[0,1,0]));
+    }catch(e){SHM=null;API.shadowError=String(e&&e.message||e);}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
+  API.shadows=function(){return !!SHM;};
+  function shadowPass(cc,th){
+    if(!SHM){return;}
+    var sig=[th.toFixed(4),cc[3].toFixed(4),S.hasp.toFixed(3),RB.calm()?'c':Math.random(),handing()?S.hand.toFixed(3):'',cam.page.w.toFixed(3),TBL[0],TBL[1],TABLE_R].join();
+    if(sig===shSig){return;}shSig=sig;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,SHM.f);gl.viewport(0,0,SHM.n,SHM.n);gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
+    gl.useProgram(progS.p);CU=US;gl.uniformMatrix4fv(US.uVP,false,LVP);
+    gl.uniform4f(US.uPage,PAGE_X,cam.page.w,cam.page.d,cam.page.g);gl.uniform1f(US.uPageY,cam.page.y);
+    drawMesh(meshes.coverOut,1,1,null,{curve:cc,warp:WARP});drawMesh(meshes.coverIn,1,2,null,{curve:cc,warp:WARP});
+    drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});drawMesh(meshes.coverBrass,1,5,null,{curve:cc,warp:WARP});
+    drawMesh(meshes.boltPlate,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltGuides,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltRod,1,5,null,{curve:cc,warp:WARP,slide:S.hasp*BOLT_RUN});
+    drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);
+    if(th>.002){drawMesh(meshes.page,2,3,null);}
+    drawMesh(meshes.desk,0,0,null,{model:TMODEL});
+    if(!handing()||S.hand<.6){RB.draw(true);}
+    gl.disable(gl.POLYGON_OFFSET_FILL);CU=U;
+  }
   var rugT=null,rugN=0;API.rug='loading';
   function loadRug(){
     rugT=[gl.createTexture(),gl.createTexture()];
@@ -775,12 +843,12 @@ var GLR=(function(){
   }
   function drawMesh(m,mode,mat,T,o){
     o=o||{};
-    gl.uniform1i(U.uMode,mode);gl.uniform1i(U.uMat,mat);gl.uniform1f(U.uSU,o.su===undefined?1:o.su);gl.uniform1f(U.uSlide,o.slide||0);gl.uniform1f(U.uWarp,o.warp||0);
-    gl.uniformMatrix4fv(U.uModel,false,o.model||IDENT);
-    if(o.curve){gl.uniform4fv(U.uCurve,o.curve);}
-    gl.uniform1f(U.uHasTex,T?1:0);
-    if(o.rip&&o.rip.a){gl.uniform1f(U.uRipA,o.rip.a);gl.uniform4fv(U.uImp,o.rip.arr);gl.uniform4f(U.uPtr,o.rip.pu,o.rip.pv,o.rip.lift,0);}else{gl.uniform1f(U.uRipA,0);}
-    if(T){gl.bindTexture(gl.TEXTURE_2D,T.t);gl.uniform2f(U.uTexel,1.5/Math.max(T.el.offsetWidth,1),1.5/Math.max(T.el.offsetHeight,1));}
+    gl.uniform1i(CU.uMode,mode);gl.uniform1i(CU.uMat,mat);gl.uniform1f(CU.uSU,o.su===undefined?1:o.su);gl.uniform1f(CU.uSlide,o.slide||0);gl.uniform1f(CU.uWarp,o.warp||0);
+    gl.uniformMatrix4fv(CU.uModel,false,o.model||IDENT);
+    if(o.curve){gl.uniform4fv(CU.uCurve,o.curve);}
+    gl.uniform1f(CU.uHasTex,T?1:0);
+    if(o.rip&&o.rip.a){gl.uniform1f(CU.uRipA,o.rip.a);gl.uniform4fv(CU.uImp,o.rip.arr);gl.uniform4f(CU.uPtr,o.rip.pu,o.rip.pv,o.rip.lift,0);}else{gl.uniform1f(CU.uRipA,0);}
+    if(T){gl.bindTexture(gl.TEXTURE_2D,T.t);gl.uniform2f(CU.uTexel,1.5/Math.max(T.el.offsetWidth,1),1.5/Math.max(T.el.offsetHeight,1));}
     gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);
   }
   /* ---- the pointer on the paper: a ray from the pointer to the nearest sheet under it, and the ripples it leaves ---- */
@@ -932,7 +1000,7 @@ var GLR=(function(){
        kink shows whatever the screen or the tier */
     function cr(a,b,c,d,t){var t2=t*t,t3=t2*t;return[0,1,2].map(function(k){return .5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3);});}
     function smoothLine(P,n){var out=[],L=P.length,i,j;for(i=0;i<L-1;i++){var a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(L-1,i+2)];for(j=0;j<n;j++){out.push(cr(a,b,c,d,j/n));}}out.push(P[L-1]);return out;}
-    function draw(){
+    function draw(sp){
       if(!rib.length){return;}
       var o=0,i,j,frames=[],C=smoothLine(rib.map(function(p){return[p.x,p.y,p.z];}),SUB),NC=C.length-1;
       for(i=0;i<=NC;i++){var a=C[Math.max(0,i-1)],b=C[Math.min(NC,i+1)],t=vnorm(vsub(b,a)),w=vcross(t,[0,1,0]);w=vnorm([w[0]-.04,w[1],w[2]]);w=vnorm(vsub(w,[t[0]*vdot(w,t),t[1]*vdot(w,t),t[2]*vdot(w,t)]));
@@ -944,13 +1012,13 @@ var GLR=(function(){
           o=quadStrip(o,p0,p1,[ww[0]*ka,ww[1]*ka,ww[2]*ka],[ww[0]*kb,ww[1]*kb,ww[2]*kb],nn,nn,tt,tt,i/NS,(i+1)/NS);}}
       nv=o/11;
       gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,o);
-      gl.uniform1i(U.uMode,3);gl.uniform1f(U.uRipA,0);gl.uniform1f(U.uSlide,0);gl.uniform1f(U.uSU,1);gl.bindVertexArray(vao);
+      gl.uniform1i(CU.uMode,3);gl.uniform1f(CU.uRipA,0);gl.uniform1f(CU.uSlide,0);gl.uniform1f(CU.uSU,1);gl.bindVertexArray(vao);
       /* soft edges: the shader fades the last pixel of each edge, blended over the table */
-      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform1i(U.uMat,8);gl.uniform1f(U.uHasTex,0);gl.drawArrays(gl.TRIANGLES,0,nRib);
-      gl.uniform1f(U.uHasTex,1);gl.drawArrays(gl.TRIANGLES,nRib,nv-nRib);gl.disable(gl.BLEND);
+      if(!sp){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);}
+      gl.uniform1i(CU.uMat,8);gl.uniform1f(CU.uHasTex,0);gl.drawArrays(gl.TRIANGLES,0,nRib);
+      gl.uniform1f(CU.uHasTex,1);gl.drawArrays(gl.TRIANGLES,nRib,nv-nRib);gl.disable(gl.BLEND);
       var E=rib[NR],ax=F.a,M4=[ax[0],ax[1],ax[2],0,F.u[0],F.u[1],F.u[2],0,F.v[0],F.v[1],F.v[2],0,E.x,E.y,E.z,1];
-      gl.uniform1f(U.uHasTex,0);drawMesh(meshes.tHead,0,9,null,{model:M4});
+      gl.uniform1f(CU.uHasTex,0);drawMesh(meshes.tHead,0,9,null,{model:M4});
     }
     /* screen box of the tassel (head and threads), how far anything is from where it settled, and whether it is held: for the checks */
     API.tassel=function(){if(!cam||!head){return null;}var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;[head].concat(strands.map(function(s){return s[s.length-1];}),strands.map(function(s){return s[0];})).forEach(function(p){var q=toPx([p.x,p.y,p.z]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
@@ -987,6 +1055,8 @@ var GLR=(function(){
     var gl2y=3.4,tm=(cam.eye[1]-.29)/((cam.eye[1]-.29)+(gl2y-.29));
     var glint=[cam.eye[0]+(hit[0]-cam.eye[0])/tm,gl2y,cam.eye[2]+(hit[2]-cam.eye[2])/tm];
     RB.update(lastDt,light);mk('cpu');
+    var cc=[0,HY,th,kc];
+    shadowPass(cc,th);mk('shadow');
     var usePost=!!(post&&FX.post);
     gl.bindFramebuffer(gl.FRAMEBUFFER,usePost?post.ms:null);
     gl.viewport(0,0,canvas.width,canvas.height);
@@ -1000,9 +1070,10 @@ var GLR=(function(){
     gl.uniform4f(U.uPage,PAGE_X,cam.page.w,cam.page.d,cam.page.g);gl.uniform1f(U.uPageY,cam.page.y);gl.uniform1f(U.uMargin,cam.page.m);
     gl.uniform1f(U.uHover,0);gl.uniform1i(U.uTex,0);gl.uniform1i(U.uTex2,1);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.strip.t);gl.activeTexture(gl.TEXTURE0);
-    var cc=[0,HY,th,kc];
     gl.uniform1i(U.uRugA,2);gl.uniform1i(U.uRugN,3);gl.uniform1f(U.uRugOn,rugN===2?1:0);
-    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);
+    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SHM?SHM.t:null);gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(U.uShadow,4);if(LVP){gl.uniformMatrix4fv(U.uLVP,false,LVP);}gl.uniform4f(U.uShP,SHM&&FX.shadow!==false?1:0,SHM?1/SHM.n:0,BASE!=='high'?6:Q.level>=3?8:12,0); /* fewer taps down the quality ladder and on phones */
     mk('clear');
     /* front to back, so the depth test spares the table and the rug every pixel the book and the table hide (the rug, drawn first, used to be
        shaded over the whole screen) */
@@ -1095,8 +1166,9 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
-      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp']);
+      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK','uAim']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
+      o=program(VS,FS_DEPTH,['uVP','uModel','uMode','uCurve','uPage','uPageY','uSlide','uWarp','uRipA','uImp','uPtr']);progS=o;US=o.u;CU=U;setupShadow();
       o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof']);progP=o;UP=o.u;
       aniso=gl.getExtension('EXT_texture_filter_anisotropic');anisoMax=aniso?Math.min(16,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||8):0;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
