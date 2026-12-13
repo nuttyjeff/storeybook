@@ -90,17 +90,29 @@ float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
    (the tufts' own noise shifts the threshold). fw is the size of a pixel on the rug: tufts smaller than a pixel fade into their average, so the
    speckle softens with distance instead of shimmering. Returns the pile height (about 0 low, 1 high) and how much of it is high pile */
 float fbm3(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+11.;a*=.5;}return s/.875;}
-vec2 rugField(vec2 p,float fw){
-  vec2 w=vec2(fbm3(p*.75),fbm3(p*.75+5.2));
-  float macro=fbm3(p*1.1+w*1.9+.7)*.75+.25*noise(p*4.+w);
-  float tv=1.-smoothstep(.15,.6,fw*55.);
-  float tuft=.6*noise(p*55.)+.4*noise(p*118.+3.);
-  float e=macro+(tuft-.5)*.3*tv;
-  float bw=.018+.12*(1.-tv);
-  float m=smoothstep(.41-bw,.41+bw,e);
-  float h=m*(.6+.4*tuft*tv)+(1.-m)*(.12+.1*noise(p*90.)*tv);
-  return vec2(h,m);
+float rugMacro(vec2 p){vec2 w=vec2(fbm3(p*.75),fbm3(p*.75+5.2));return fbm3(p*1.1+w*1.9+.7)*.75+.25*noise(p*4.+w);}
+/* the pile: x height (0 low to 1 high), yz its slope (per world unit), w how much of it is high pile. The high pile is a dense field of
+   rounded clumps (a jittered grid of domes, each with its own height); a clump is high pile when the drift field, nudged per clump, says so,
+   so the boundary is crumbly, clump by clump, at different heights. Between them, and in the drifts, a short velvety low pile. fw is the
+   size of a pixel on the rug: clumps smaller than a pixel give way to their average */
+vec4 rugPile(vec2 p,float fw,float macro){
+  float f=30.,tv=1.-smoothstep(.12,.45,fw*f);
+  float m=smoothstep(.36,.46,macro);
+  float low=.2+.1*noise(p*75.)*(1.-smoothstep(.2,.8,fw*75.));
+  if(tv<=0.){return vec4(mix(low,.66,m),0.,0.,m);}
+  /* the clumps are lumpy, not round: their distance is warped by a little noise */
+  vec2 g=p*f+(vec2(noise(p*55.),noise(p*55.+7.))-.5)*.55,c=floor(g),fr=fract(g);float h=0.,hiC=0.;vec2 gr=vec2(0.);
+  for(int j=-1;j<=1;j++){for(int i=-1;i<=1;i++){
+    vec2 o=vec2(float(i),float(j)),k=c+o;float h1=hash(k),h2=hash(k+17.31),h3=hash(k+5.7);
+    vec2 d=fr-(o+.15+.7*vec2(h1,h2));float r=.52+.45*h3,q=1.-dot(d,d)/(r*r);
+    float hi=smoothstep(.37,.45,macro+(h3-.5)*.14);
+    /* a rounded clump (a low paraboloid, height a q) */
+    if(q>0.&&hi>0.){float a=hi*(.55+.45*h1),dh=a*q;if(dh>h){h=dh;hiC=hi;gr=-a*2.*d/(r*r);}}
+  }}
+  float hp=max(low,.24+.76*h);vec2 gg=hp>low?gr*.76*f:vec2(0.);
+  return vec4(mix(mix(low,.66,m),hp,tv),gg*tv,mix(m,hiC,tv));
 }
+
 
 vec3 irr(vec3 N,vec3 P,float sh){return AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*1.3*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
@@ -154,21 +166,27 @@ void main(){
   vec3 col=vec3(0.),raw=vec3(0.);float alpha=1.,unlit=0.;
   if(uMat==10){ /* the floor: the dune rug under the table, lit by the lamp's spill, the table's shadow on it */
     vec2 p=vW.xz;float fw=length(fwidth(p));
-    float e=max(.004,fw*.8);vec2 r0=rugField(p,fw);float hx=rugField(p+vec2(e,0.),fw).x,hz=rugField(p+vec2(0.,e),fw).x;
-    vec3 Nr=normalize(vec3(-(hx-r0.x)/e*.032,1.,-(hz-r0.x)/e*.032));
-    /* the high pile stands up and shades the low pile beside it on the side away from the lamp */
-    vec2 ld=normalize(uLight.xz-p);float hl=rugField(p+ld*max(.012,fw*1.5),fw).x;float self=1.-.55*clamp((hl-r0.x)*2.5,0.,1.);
-    float m=r0.y,fine=1.-smoothstep(.3,1.2,fw*300.);
-    vec3 fl=mix(lin(vec3(.55,.54,.49)),lin(vec3(.9,.84,.72)),m);
-    fl*=(.96+.06*fbm(p*.5))*(1.+fine*.12*(noise(p*300.)-.5));
+    float mac=rugMacro(p);vec4 R0=rugPile(p,fw,mac);
+    /* fibre: a fine fuzz over everything, a slope too small to see as shape but enough to break up the light */
+    float ff=1.-smoothstep(.3,1.,fw*260.);vec2 fz=vec2(noise(p*260.),noise(p*260.+9.))-.5;
+    /* the low pile's short velvet: a gentle mottle of its own */
+    float lv=(1.-R0.w)*(1.-smoothstep(.2,.8,fw*75.));float n0=noise(p*75.),nx=noise(p*75.+vec2(.06,0.)),nz=noise(p*75.+vec2(0.,.06));
+    vec3 Nr=normalize(vec3(-R0.y*.016+fz.x*.3*ff-(nx-n0)*4.*lv,1.,-R0.z*.016+fz.y*.3*ff-(nz-n0)*4.*lv));
+    float m=R0.w,h=R0.x;
+    /* a high clump next to the low pile shades it, on the side away from the lamp */
+    vec2 ld=normalize(uLight.xz-p);float mo=smoothstep(.37,.45,rugMacro(p+ld*.03));float self=1.-.28*max(mo-m,0.);
+    /* the clumps are lit on top and soft in their shaded undersides and in the crevices between them */
+    float crev=mix(.55,1.,smoothstep(.2,.75,h));
+    vec3 fl=mix(lin(vec3(.69,.665,.61)),lin(vec3(.9,.86,.77)),m);
+    fl*=(.97+.05*fbm(p*.5))*(1.+ff*.1*(noise(p*320.)-.5));
     float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));
-    float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d))*mix(.78,1.,r0.x);
+    float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d))*crev;
     float la=lampAt(vW),nl=max(dot(Nr,L),0.);
-    /* the lamp's broad spill across the room, its pool where it falls, a soft warm fill: the rug is the palest large surface in the room */
-    vec3 lit=AMB*5.*ao+WARM*uLamp*(la*1.3+.3)*nl*mix(.15,1.,ts)*self+vec3(.06,.045,.032)*(.6+.4*Nr.y)*ao;
+    /* the lamp's broad spill across the room, its pool where it falls, a soft fill: the rug is the palest large surface in the room */
+    vec3 lit=AMB*5.*ao+WARM*uLamp*(la*1.25+.3)*nl*mix(.15,1.,ts)*self*mix(.8,1.,crev)+vec3(.055,.048,.04)*(.6+.4*Nr.y)*ao;
     col=fl*lit;
-    /* the tops of the high pile catch the light at a grazing angle */
-    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),3.)*.3*m*self;
+    /* loose fibres on the clumps' edges catch the light */
+    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*.22*m*self;
   }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026: uniform grain): a rift-sawn walnut veneer, fine straight grain running one way
                          across the whole top, a gentle low-frequency drift in tone, fine pores, no figure or knots; a warm satin oil finish */
     float top=step(.9,N.y);
@@ -176,16 +194,18 @@ void main(){
     /* across the grain (z), with only the slightest slow wander, so the lines stay parallel */
     float zc=p.y+.02*sin(p.x*.7+1.3)+.025*(fbm(vec2(p.x*.4,p.y*.9))-.5);
     float gf=1.-smoothstep(.35,1.1,fwidth(zc*95.));
-    /* growth lines: spaced irregularly (2 to 6 mm), some bolder than others, fading in and out along their length */
-    float u1=zc*26.+.8*noise(vec2(p.x*.5,zc*6.)),c1=fract(u1),w1=.25+.35*hash(vec2(floor(u1),3.));
-    float band=smoothstep(1.-w1,1.-w1*.35,c1)*(1.-smoothstep(.97,1.,c1))*(.55+.45*noise(vec2(p.x*1.6,floor(u1))));
-    float u2=zc*95.+.6*noise(vec2(p.x*1.1,zc*20.)),c2=fract(u2);
-    float fineL=smoothstep(.7,.92,c2)*(1.-smoothstep(.92,1.,c2))*(.4+.6*noise(vec2(p.x*3.,floor(u2))))*gf;
-    float lines=band*.85+fineL*.35;
+    /* growth lines: fine, irregular in spacing and weight, fading in and out along their length; a few broad darker streaks; the tone drifts
+       slowly along the grain. Uniform overall: no figure */
+    float u1=zc*44.+2.2*fbm(vec2(p.x*.12,zc*2.6)),c1=fract(u1),w1=.12+.4*hash(vec2(floor(u1),3.));
+    float band=smoothstep(1.-w1,1.-w1*.3,c1)*(1.-smoothstep(.96,1.,c1))*(.3+.7*noise(vec2(p.x*.9,floor(u1)*1.7)))*(1.-smoothstep(.35,1.,fwidth(u1)));
+    float u2=zc*130.+1.5*fbm(vec2(p.x*.3,zc*7.)),c2=fract(u2);
+    float fineL=smoothstep(.75,.93,c2)*(1.-smoothstep(.93,1.,c2))*(.3+.7*noise(vec2(p.x*2.,floor(u2))))*gf;
+    float streak=smoothstep(.6,.85,noise(vec2(p.x*.07,zc*5.5)+2.));
+    float lines=band*.6+fineL*.3;
     float pores=smoothstep(.72,.95,noise(vec2(p.x*9.,zc*420.)))*uFine*(1.-smoothstep(.4,1.3,fwidth(zc*420.)));
-    float tone=fbm(vec2(p.x*.2,zc*1.4)+3.);
+    float tone=fbm(vec2(p.x*.09,zc*1.1)+3.)*.8+.2*noise(vec2(p.x*.25,zc*3.));
     vec3 wood=mix(lin(vec3(.24,.155,.105)),lin(vec3(.37,.255,.175)),smoothstep(.3,.75,tone));
-    wood=mix(wood,lin(vec3(.15,.095,.065)),lines*.55);
+    wood=mix(wood,lin(vec3(.16,.1,.07)),lines*.4+streak*.3);
     wood*=1.-.3*pores;
     float xg=p.x;
     /* the edge: the same wood, its grain running round the table */
@@ -193,7 +213,7 @@ void main(){
     float la=lampAt(vW),shb=min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
     float sh=mix(1.,shb,top);
     vec2 dd=max(abs(vW.xz-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
-    col=wood*(AMB*1.5*ao+WARM*uLamp*la*max(dot(N,L),0.)*sh);
+    col=wood*(AMB*1.5*ao+WARM*uLamp*la*.82*max(dot(N,L),0.)*sh);
     /* satin oil finish: a soft highlight and a faint reflection of the room; the grain and pores show through it (the oil sits in them) */
     vec3 Nw=N;float fr=pow(1.-max(dot(Nw,V),0.),5.);
     vec3 H=normalize(L+V);float nh=max(dot(Nw,H),0.);
