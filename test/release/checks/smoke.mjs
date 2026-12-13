@@ -357,7 +357,8 @@ async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   /* a throw after some ids were recorded fails the check's first id too, so it is not lost */if(threw&&want.every(id=>got.some(g=>g.id===id)))rows[0]={...rows[0],pass:false,detail:threw};
   const out=rows.filter(x=>!re||re.test(x.id)).map(x=>{const r=row(x.id,x.name||x.id,x.pass,x.detail==null?'':x.detail,{ms:x.ms,page:pg});r.file='smoke/'+c.file;return r});
   const errs=pg?pg.errs.slice(0,5):[];if(pg&&out.some(r=>!r.pass))await flushShots()/* the picture before the page goes */;if(hold.ctx)try{await Promise.race([hold.ctx.close(),sleep(5000)])}catch(e){}
-  if(b.contexts)for(const cx of b.contexts())if(!ctx0.has(cx))try{await Promise.race([cx.close(),sleep(5000)])}catch(e){}
+  /* only for a solo check: it runs alone, so any context opened meanwhile is its own (shared checks run side by side) */
+  if(c.solo&&b.contexts)for(const cx of b.contexts())if(!ctx0.has(cx))try{await Promise.race([cx.close(),sleep(5000)])}catch(e){}
   return {rows:out,errs}}
 export async function run(b){ids.length=0;const R=[];const re=ONLY();const T=GROUPS.map(([g,fn])=>({g,fn,ids:groupIds(fn)}));
   const {checks,bad}=await loadFolder();

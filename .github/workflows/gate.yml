@@ -47,7 +47,8 @@ jobs:
   gate:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # the book's WebGL checks run alone, in software graphics, on one job: they need longer than the rest
+    timeout-minutes: ${{ matrix.shard.name == 'book' && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
