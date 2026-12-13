@@ -103,6 +103,8 @@ function sound(kind){
     /* the bolt: a tick as it unsticks, the rod running in its guides, the knock against its stop */
     if(kind==='latch'){burst(t,2600,.03,.35,4);burst(t+.11,1100,.3,.05,1.4);burst(t+.42,1900,.05,.45,3);ping(t+.42,2350,.2,.03);ping(t+.42,3900,.1,.015);}
     else if(kind==='rattle'){burst(t,2400,.03,.16,5);burst(t+.05,1900,.03,.1,5);}
+    /* the bolt slid home: it unsticks, runs, and clicks into the keeper */
+    else if(kind==='relatch'){burst(t,2200,.03,.3,4);burst(t+.1,1000,.28,.05,1.4);burst(t+.4,2900,.04,.55,4);ping(t+.4,3100,.16,.035);ping(t+.4,4700,.08,.02);}
     else if(kind==='thud'){burst(t,140,.16,.7,.8);burst(t,900,.05,.08,1);}
   }catch(e){}
 }
@@ -167,6 +169,19 @@ function undoLatch(){
   window.setTimeout(function(){if(S.phase==='closed'){S.phase='unlatched';setHint('Pull the cover to the left');canvas.classList.add('can-pull');}},620);
   if(D.activeElement===latchBtn||D.activeElement===D.body||D.activeElement===root){try{canvas.focus({preventScroll:true});}catch(e){}}
 }
+/* closing and bolting again (owner, 13 Dec 2026): the cover can be pulled back to the right and shut at any time before the hand-over; once it
+   rests shut, the bolt slides home again (its motion reversed, a click) by a click or tap on it, or Enter, and the book is as it began */
+var RELOCK='Slide the bolt to lock';
+function latchLabel(t){if(latchBtn.getAttribute('aria-label')!==t){latchBtn.setAttribute('aria-label',t);latchBtn.textContent=t;}}
+function canRelock(){return S.phase==='unlatched'&&S.latchOpen&&S.theta<.003&&!S.dragging&&!S.script&&Math.abs(S.vel)<.05;}
+function relatch(){
+  if(!canRelock()){return;}
+  S.latchOpen=false;S.relatchT=0;S.phase='closed';S.wasOpen=false;S.reclosed=false;latchBtn.hidden=false;S.strainT=0;sound('relatch');
+  canvas.classList.remove('can-pull');openBtn.hidden=true;latchLabel('Undo the bolt');setHint('Undo the bolt');
+  if(REDUCED){S.relatchT=5;}
+  kick();
+}
+function toggleBolt(){if(S.phase==='closed'&&!S.latchOpen){undoLatch();}else{relatch();}}
 function nag(){setHint('Undo the bolt first');if(!S.nagged){S.nagged=true;sound('rattle');}}
 function scriptTo(target,dur){S.script={a:S.theta,b:target,t:0,dur:dur};S.dragging=false;}
 function update(dt){
@@ -175,7 +190,12 @@ function update(dt){
   S.sx+=(S.px-S.sx)*(1-Math.exp(-dt*3));S.sy+=(S.py-S.sy)*(1-Math.exp(-dt*3));
   S.hover+=(S.hoverT-S.hover)*(1-Math.exp(-dt*8));
   S.strain+=(S.strainT-S.strain)*(1-Math.exp(-dt*(S.strainT>S.strain?16:7)));
-  if(S.latchOpen){S.latchT+=dt;S.hasp=boltAt(S.latchT);}else{S.hasp=-S.strain*.05*(1+.4*Math.sin(S.t*60));}
+  if(S.latchOpen){S.latchT+=dt;S.hasp=boltAt(S.latchT);}
+  else{var home=0;if(S.relatchT!==undefined&&S.relatchT<2){S.relatchT+=dt;home=1-boltAt(S.relatchT);}S.hasp=home-S.strain*.05*(1+.4*Math.sin(S.t*60));}
+  /* the bolt's button: there to undo the bolt, and again (to slide it home) whenever the unbolted cover rests shut */
+  var relock=canRelock();
+  /* (shown once the cover has been opened and shut again, so it is not in the way of the first pull) */
+  if(S.phase==='unlatched'){if(relock&&S.reclosed&&latchBtn.hidden){latchLabel(RELOCK);latchBtn.hidden=false;}else if((!relock||!S.reclosed)&&!latchBtn.hidden){latchBtn.hidden=true;}}
   /* zoom eases to its target; once the book is open it eases back to the usual view before the hand-over */
   if(S.phase!=='closed'&&S.phase!=='unlatched'){S.zT=1;}
   S.z=REDUCED?S.zT:S.z+(S.zT-S.z)*(1-Math.exp(-dt*9));if(Math.abs(S.z-S.zT)<1e-4){S.z=S.zT;}
@@ -191,6 +211,10 @@ function update(dt){
     if(S.theta<=0){S.theta=0;if(S.vel<-2.4){sound('thud');}S.vel=S.vel<-2.4?-S.vel*.22:0;}
     if(S.theta>=TMAX){S.theta=TMAX;if(S.vel>2.4){sound('thud');}S.vel=S.vel>2.4?-S.vel*.22:0;}
     S.flex+=(clamp(S.vel*.05,-.2,.2)-S.flex)*(1-Math.exp(-dt*10));
+    if(S.theta>.3){S.wasOpen=true;}
+    /* shut again after being opened: the hint offers both ways on */
+    if(S.wasOpen&&relock){S.wasOpen=false;S.reclosed=true;setHint(REDUCED?'Open the book':RELOCK+', or pull the cover open');canvas.classList.add('can-pull');}
+    /* the hand-over starts only from a deliberate full open: the cover let go and come to rest wide open */
     if(!S.dragging&&!S.script&&S.theta>=TMAX&&S.vel===0){
       S.phase='open';S.openT=0;canvas.classList.remove('can-pull');setHint('');
       if(REDUCED){crossToApp();}
@@ -296,6 +320,7 @@ stage.addEventListener('pointerdown',function(e){
   ptr(e);S.inside=true;S.pressN++;
   if(e.button!==undefined&&e.button!==0){return;}
   if(!grabTarget(e)){return;}
+  if(S.phase==='open'){S.phase='unlatched';canvas.classList.add('can-pull');} /* caught before the hand-over: the cover can still be closed */
   if(S.phase!=='closed'&&S.phase!=='unlatched'){return;}
   /* the bookmark's tassel: a press that starts on it moves the tassel, not the cover */
   var r=stage.getBoundingClientRect();
@@ -318,7 +343,7 @@ function endDrag(e){
 }
 function liftTouch(e){if(e.pointerType==='touch'){delete touches[e.pointerId];if(touchN()<2){pinch=null;}}}
 stage.addEventListener('pointerup',function(e){liftTouch(e);endDrag(e);});stage.addEventListener('pointercancel',function(e){liftTouch(e);endDrag(e);});
-latchBtn.addEventListener('click',undoLatch);
+latchBtn.addEventListener('click',toggleBolt);
 latchBtn.addEventListener('pointerenter',function(){S.hoverT=1;});
 latchBtn.addEventListener('pointerleave',function(){S.hoverT=0;});
 latchBtn.addEventListener('focus',function(){S.hoverT=1;});
@@ -336,7 +361,7 @@ function onKey(e){
   if(e.altKey||e.ctrlKey||e.metaKey){return;}
   var t=e.target;
   if(t===skipBtn||t===skipBox||t===openBtn){return;}
-  if((e.key==='Enter'||e.key===' ')&&t!==latchBtn&&S.phase==='closed'&&!S.latchOpen){e.preventDefault();undoLatch();return;}
+  if((e.key==='Enter'||e.key===' ')&&t!==latchBtn&&((S.phase==='closed'&&!S.latchOpen)||canRelock())){e.preventDefault();toggleBolt();return;}
   if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(S.zT*1.12);return;}
   if(e.key==='-'||e.key==='_'){e.preventDefault();zoomTo(S.zT/1.12);return;}
   if(e.key==='ArrowLeft'){
@@ -344,7 +369,7 @@ function onKey(e){
     if(S.phase==='closed'&&!S.latchOpen){S.strainT=1;nag();window.setTimeout(function(){S.strainT=0;S.nagged=false;},380);}
     else if(S.phase==='unlatched'){if(REDUCED){openBtn.click();}else{scriptTo(TMAX,1.5);}}
   }else if(e.key==='ArrowRight'){
-    e.preventDefault();if(S.phase==='unlatched'&&!REDUCED){scriptTo(0,1.1);}
+    e.preventDefault();if(S.phase==='open'&&!REDUCED){S.phase='unlatched';canvas.classList.add('can-pull');}if(S.phase==='unlatched'&&!REDUCED){scriptTo(0,1.1);}
   }
 }
 on(window,'keydown',onKey,true);on(window,'keyup',onKey,true);on(window,'keypress',onKey,true);

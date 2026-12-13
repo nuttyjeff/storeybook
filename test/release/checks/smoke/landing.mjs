@@ -290,4 +290,32 @@ export const checks=[
     const qu=await ev(pg,()=>window.sbLanding.quality());const e=errsOf(pg);
     return {pass:q0.level===0&&q0.msaa===true&&qd.level>=3&&qd.scale<1&&qd.dof===false&&qd.msaa===true&&qd.canvas[0]<q0.canvas[0]&&qu.level===0&&qu.scale===1&&qu.canvas[0]===q0.canvas[0]&&!e.length,detail:{q0,down:qd,up:qu,errs:e.slice(0,3)}}}
   finally{await close(pg)}}},
+/* closing and bolting again (owner, 13 Dec 2026): drag the cover open part way and back to the right: it shuts; the bolt's button offers to
+   slide the bolt home and a click does it; Enter undoes and slides it home too; Left opens, Right (even once fully open) closes again; and in the
+   end the book still opens and hands over to the real app. Desktop (mouse) and phone (touch) */
+{id:'s-book-close',solo:true,open:false,also:['p-book-close-touch','s-book-close-keys'],timeout:300000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const phone of [false,true]){const id=phone?'p-book-close-touch':'s-book-close';const pg=await bookPage(b,{phone});const sx=()=>ev(pg,()=>{const s=window.sbLanding.state,bt=document.querySelector('#sbl-latchButton');return {phase:s.phase,theta:Math.round(s.theta*57.3),hasp:+s.hasp.toFixed(2),latchOpen:s.latchOpen,hint:document.querySelector('#sbl-hint').textContent,btn:bt.hidden?null:bt.getAttribute('aria-label')}});
+    const restShut=()=>pg.waitForFunction(()=>{const s=window.sbLanding.state;return s.phase==='unlatched'&&s.theta<.003&&Math.abs(s.vel)<.05},null,{timeout:20000});
+    try{await bookUp(pg);const l=await undoLatch(pg,phone);const P=await pointer(pg,phone);
+      const x0=l.x-(phone?30:60),y0=l.y+(phone?50:90);let x=x0;await P.down(x0,y0);
+      for(let i=0;i<30;i++){x-= phone?12:24;await P.move(x,y0);await pg.waitForTimeout(90);if(await ev(pg,()=>window.sbLanding.state.theta*57.3>60))break}
+      const mid=await sx();for(let i=0;i<40&&x<x0+40;i++){x+=phone?16:32;await P.move(x,y0);await pg.waitForTimeout(70)}await P.up(x,y0);
+      await restShut();await pg.waitForTimeout(400);const shut=await sx();
+      const lr=await ev(pg,()=>{const r=window.sbLanding.latchRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}});await P.tap(lr.x,lr.y);
+      await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed',null,{timeout:10000});await pg.waitForTimeout(1600);const bolted=await sx();
+      add(R,id,`${phone?'phone (touch)':'desktop'}: the cover dragged part way open and back shuts; the bolt then slides home with a ${phone?'tap':'click'} and the book is bolted again`,
+        mid.theta>40&&shut.phase==='unlatched'&&shut.theta===0&&/Slide the bolt to lock/.test(shut.hint)&&shut.btn==='Slide the bolt to lock'&&bolted.phase==='closed'&&!bolted.latchOpen&&Math.abs(bolted.hasp)<.1&&/Undo the bolt/.test(bolted.hint)&&bolted.btn==='Undo the bolt',{mid,shut,bolted});
+      if(!phone){
+        /* keyboard: Enter undoes, Enter slides it home again, Enter undoes; Left opens, Right closes even from fully open; Left again: the hand-over */
+        await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
+        await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed'&&!window.sbLanding.state.latchOpen,null,{timeout:10000});const relock=await sx();
+        await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
+        await pg.keyboard.press('ArrowLeft');await pg.waitForFunction(()=>window.sbLanding.state.theta*57.3>170,null,{timeout:20000});
+        await pg.keyboard.press('ArrowRight');await restShut();const closedAgain=await sx();
+        await pg.keyboard.press('ArrowLeft');await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+        add(R,'s-book-close-keys','keyboard: Enter undoes the bolt and slides it home again; Right closes the cover even when fully open; then Left opens it and the hand-over reaches the real app',
+          relock.phase==='closed'&&!relock.latchOpen&&closedAgain.theta===0&&!g.root&&u.ok&&!e.length,{relock,closedAgain,layer:g,app:u,errs:e.slice(0,3)})}}
+    catch(err){add(R,id,'close and bolt again',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
 ];
