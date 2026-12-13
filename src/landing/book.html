@@ -24,9 +24,9 @@
 </svg>
 
 <div class="stage" id="sbl-stage">
-  <canvas id="sbl-scene" content="drawable" tabindex="0" role="img" aria-label="A Prussian blue cloth architect's folio with a silver foil drawing on its cover and a brass hasp, lying on a dark wooden coffee table in lamp light">
+  <canvas id="sbl-scene" content="drawable" tabindex="0" role="img" aria-label="A cognac leather architect's folio with a drawing pressed into its cover and its title in gold foil, held shut by a brass door bolt, a red silk bookmark with a tassel at its foot, lying on a round walnut table over a sand-coloured rug in lamp light">
 
-    <!-- 1. Front cover: real HTML and SVG, used as the bookcloth and foil texture -->
+    <!-- 1. Front cover: real HTML and SVG, used for the leather's pressed drawing and gold title -->
     <div id="sbl-texCover" class="tex t-cover" drawable aria-hidden="true">
       <svg viewBox="0 0 600 800"><!--COVER--></svg>
     </div>
@@ -53,14 +53,14 @@
       <p class="ts-sign">JY 12.12.26</p>
     </div>
 
-    <!-- 4. Engraving for the brass hasp -->
+    <!-- 4. Engraving for the brass bolt's plate (from the shophouse prototype): a border, a dotted line inside it, screw rings, a leaf at each end -->
     <div id="sbl-texLatch" class="tex t-latch" drawable aria-hidden="true">
-      <svg viewBox="0 0 300 192" fill="none" stroke="#000" stroke-width="3">
-        <path d="M18 14v164M30 14v164" stroke-width="2.5"/>
-        <path d="M44 22C90 26 150 44 190 60M44 170C90 166 150 148 190 132" />
-        <path d="M60 96h56M88 70l28 26-28 26-28-26z"/>
-        <path d="M132 96c10-18 26-18 36 0c-10 18-26 18-36 0z"/>
-        <circle cx="236" cy="96" r="52"/><circle cx="236" cy="96" r="42" stroke-width="2" stroke-dasharray="3 6"/>
+      <svg viewBox="0 0 240 240" fill="none" stroke="#000" stroke-width="3">
+        <rect x="14" y="14" width="212" height="212" rx="22"/>
+        <rect x="26" y="26" width="188" height="188" rx="14" stroke-width="2" stroke-dasharray="2 6"/>
+        <circle cx="44" cy="44" r="10"/><circle cx="196" cy="44" r="10"/><circle cx="44" cy="196" r="10"/><circle cx="196" cy="196" r="10"/>
+        <path d="M80 40C100 56 140 56 160 40M80 200C100 184 140 184 160 200" stroke-width="2.4"/>
+        <path d="M120 46c-6 6-6 12 0 16 6-4 6-10 0-16zM120 194c-6-6-6-12 0-16 6 4 6 10 0 16z" stroke-width="2"/>
       </svg>
     </div>
 
@@ -157,14 +157,19 @@
   <div id="sbl-cssBook" hidden>
     <div class="cb-cam" id="sbl-cbCam">
       <div class="cb-book" id="sbl-cbBook">
+        <div class="cb-table" aria-hidden="true"></div>
+        <div class="cb-lamppool" aria-hidden="true"></div>
+        <div class="cb-lamp" id="sbl-cbLamp" aria-hidden="true"></div>
+        <div class="cb-ribbon" aria-hidden="true"><i></i></div>
         <div class="cb-shadow"></div>
         <div class="cb-block"></div><div class="cb-side"></div><div class="cb-fore"></div>
         <div class="cb-page" id="sbl-cbPage"></div>
         <div class="cb-leaf" id="sbl-cbLeaf"></div>
+        <div class="cb-keep" aria-hidden="true"></div>
         <div class="cb-cover" id="sbl-cbCover">
           <div class="cb-face cb-front" id="sbl-cbFront"></div>
           <div class="cb-face cb-back" id="sbl-cbBack"></div>
-          <div class="cb-latch" id="sbl-cbLatch"></div>
+          <div class="cb-latch" id="sbl-cbLatch"><div class="cb-rod" id="sbl-cbRod"></div></div>
         </div>
       </div>
     </div>
@@ -174,9 +179,10 @@
     <h1>StoreyBook</h1>
     <p>Floor plans and buildings, one storey at a time.</p>
   </div>
-  <button type="button" id="sbl-latchButton" aria-label="Undo the latch">Undo the latch</button>
+  <button type="button" id="sbl-latchButton" aria-label="Undo the bolt">Undo the bolt</button>
+  <button type="button" id="sbl-lampButton" aria-label="Turn the lamp off" aria-pressed="true">Turn the lamp off</button>
   <div class="hintwrap">
-    <p id="sbl-hint" role="status" aria-live="polite"><span>Undo the latch</span></p>
+    <p id="sbl-hint" role="status" aria-live="polite"><span>Undo the bolt</span></p>
     <button type="button" id="sbl-openButton" hidden>Open</button>
   </div>
   <button type="button" id="sbl-skip" aria-label="Skip the book and open StoreyBook">Skip</button>

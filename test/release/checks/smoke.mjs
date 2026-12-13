@@ -345,6 +345,9 @@ async function openFresh(b,o={},hold={}){const ctx=hold.ctx=o.phone?await b.newC
 async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   const add=(R,id,name,pass,detail)=>{const x={id,name,pass:!!pass,detail,ms:Date.now()-t0};if(R&&R!==got)R.push(x);got.push(x)};
   const H={b,ev,n,C,mdrag,libClick,sleep,click,to3D,to2D,scr,touch,ENGINE,devFile,SUKEYS,openApp,add};let pg=null,res,timer,threw=null;const hold={};
+  /* every browser context the check opens of its own is closed when it ends, also when it ran past its time (its own finally never ran:
+     a heavy WebGL page left open starved the checks after it on GitHub, 13 Dec 2026) */
+  const ctx0=new Set(b.contexts?b.contexts():[]);
   try{res=await Promise.race([(async()=>{if(c.open!==false)pg=await openFresh(b,c.open,hold);return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${(c.timeout||90000)/1000}s`)),c.timeout||90000)})]);
     if(!Array.isArray(res)){if(typeof res==='boolean')res={pass:res};if(!res||typeof res!=='object')throw new Error('run returned neither true/false nor {pass,detail}');if(!got.some(x=>x.id===c.id))got.push({id:c.id,name:c.name||c.id,pass:!!res.pass,detail:res.detail,ms:Date.now()-t0})}}
   catch(e){threw=`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}finally{clearTimeout(timer)}
@@ -353,7 +356,13 @@ async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   for(const x of got)if(!want.includes(x.id))rows.push({...x,pass:false,detail:`${c.id} (${c.file}) recorded ${x.id}, which it does not name in id or also`});
   /* a throw after some ids were recorded fails the check's first id too, so it is not lost */if(threw&&want.every(id=>got.some(g=>g.id===id)))rows[0]={...rows[0],pass:false,detail:threw};
   const out=rows.filter(x=>!re||re.test(x.id)).map(x=>{const r=row(x.id,x.name||x.id,x.pass,x.detail==null?'':x.detail,{ms:x.ms,page:pg});r.file='smoke/'+c.file;return r});
-  const errs=pg?pg.errs.slice(0,5):[];if(pg&&out.some(r=>!r.pass))await flushShots()/* the picture before the page goes */;if(hold.ctx)try{await Promise.race([hold.ctx.close(),sleep(5000)])}catch(e){}return {rows:out,errs}}
+  const errs=pg?pg.errs.slice(0,5):[];if(pg&&out.some(r=>!r.pass))await flushShots()/* the picture before the page goes */;if(hold.ctx)try{await Promise.race([hold.ctx.close(),sleep(5000)])}catch(e){}
+  /* SB_PROGRESS=1 (the gate sets it): print each folder check's result as it finishes, with the start of its detail, so a job that is
+     cancelled for time still shows why its checks failed (13 Dec 2026) */
+  if(process.env.SB_PROGRESS)for(const r of out)console.log(`    ${r.pass?'pass':'FAIL'} ${r.id} ${Math.round((Date.now()-t0)/1000)}s${r.pass?'':' '+String(r.detail&&typeof r.detail==='object'?JSON.stringify(r.detail):r.detail||'').slice(0,500)}`);
+  /* only for a solo check: it runs alone, so any context opened meanwhile is its own (shared checks run side by side) */
+  if(c.solo&&b.contexts)for(const cx of b.contexts())if(!ctx0.has(cx))try{await Promise.race([cx.close(),sleep(5000)])}catch(e){}
+  return {rows:out,errs}}
 export async function run(b){ids.length=0;const R=[];const re=ONLY();const T=GROUPS.map(([g,fn])=>({g,fn,ids:groupIds(fn)}));
   const {checks,bad}=await loadFolder();
   /* ids are unique across this file and the folder */const seen=new Map();for(const t of T)for(const id of t.ids)seen.set(id,t.g);const pre=[...seen.keys()].filter(k=>k.endsWith('*')).map(k=>k.slice(0,-1));

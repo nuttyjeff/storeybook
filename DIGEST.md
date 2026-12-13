@@ -2,6 +2,14 @@
 
 Newest first. One entry per unattended run.
 
+## 14 Dec 2026, 02:23 run
+
+- **Finished:** no backlog item. The run went to the open work instead: PR 48 (the new book scene the owner asked to merge and put live) could not pass the gate.
+- **Found and fixed on the branch:** (1) the book kept drawing when nothing moved; in software graphics each frame blocks clicks. The book now stops drawing after 2 s of stillness, and a software-renderer mode (no dust, flicker or idle motion, at most 15 frames a second) starts on machines without a working graphics card, as the owner's PC was on Windows' Basic Render Driver earlier. (2) a harness change closed other checks' pages; now only after solo checks. (3) the gate prints each check's result as it finishes, and has a diagnose-only input for the book job.
+- **Merged:** nothing. **Live:** unchanged (12 Dec release).
+- **Blocked:** PR 48's book job on GitHub: single checks take 4 to 12 minutes there; it fails or is cut off at 90 minutes. All other gate jobs pass. Here, on one core with painted textures forced, all 50 book checks pass.
+- **Queued for decision:** 1 (how to test the book's heavy checks; see DECISIONS.md).
+
 ## 13 Dec 2026, 02:23 run (12 Dec 18:23 UTC)
 
 - **Finished:** the five in-app specialists are scored (A6). Out of 100, specialist on / plain assistant: architecture 88 / 29, electrical and security 88 / 22, mechanical 92 / 34, C&S 89 / 27, QS 55 / 27. Scoring was only valid after the fix below; the first run is discarded.

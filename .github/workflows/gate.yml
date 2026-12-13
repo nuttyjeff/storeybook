@@ -9,6 +9,10 @@ on:
         type: choice
         options: [small, full]
         default: full
+      book_check:
+        description: Diagnose only - run just the book job with this --check regex (leave empty for a normal gate)
+        type: string
+        default: ''
 
 jobs:
   plan:
@@ -20,7 +24,7 @@ jobs:
         run: |
           SMALL='[
             {"name":"core","args":"--only=build,load,golden,smoke,textfit,detect,visual,deploy","files":"","dev":"","skip":"book"},
-            {"name":"book","args":"--only=build,smoke --check=book","files":"","dev":"","skip":""},
+            {"name":"book","args":"--only=build,smoke --check=book","files":"","dev":"","skip":"^[sp]-book-(lamp|lamp-raster|orbit|orbit-touch|orbit-smooth|zoom-dolly|strain|handover|keys|raster|framing-.*|zoom|zoom-handover|pinch|tassel|tassel-drag|idle|idle-raster|quality|close|close-touch|close-keys|relock-now|page-start)$"},
             {"name":"functions-chaos","args":"--only=build,functions,sync,chaos","files":"","dev":""},
             {"name":"rules-users-speed","args":"--only=build,rules,except,users,perf","files":"","dev":""},
             {"name":"phone-3d-data","args":"--only=matrix","files":"phone2d,view3d,data","dev":""},
@@ -38,7 +42,10 @@ jobs:
             {"name":"layout-split-desktop","args":"--only=matrix","files":"layout","dev":"^(split678|split981|d1440|d1920|lap1280)$"},
             {"name":"layout-other","args":"--only=matrix","files":"layout","dev":"^(?!(se|13mini|w320|15pm|px7|s8|13|ipmini|ip7|ipp11|ipp13|split678|split981|d1440|d1920|lap1280)$).*"}
           ]'
-          if [ "${{ inputs.gate }}" = "full" ]; then
+          BC='${{ inputs.book_check }}'
+          if [ -n "$BC" ]; then
+            echo "shards=$(jq -c -n --arg c "$BC" '[{"name":"book","args":("--only=build,smoke --check="+$c),"files":"","dev":"","skip":""}]')" >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.gate }}" = "full" ]; then
             echo "shards=$(jq -c -n --argjson a "$SMALL" --argjson b "$FULL" '$a+$b')" >> "$GITHUB_OUTPUT"
           else
             echo "shards=$(jq -c -n --argjson a "$SMALL" '$a')" >> "$GITHUB_OUTPUT"
@@ -47,7 +54,8 @@ jobs:
   gate:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # the book's WebGL checks run alone, in software graphics, on one job: they need longer than the rest
+    timeout-minutes: ${{ matrix.shard.name == 'book' && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -61,6 +69,10 @@ jobs:
       MX_FILES: ${{ matrix.shard.files }}
       MX_LY_DEV: ${{ matrix.shard.dev }}
       SB_SMOKE_SKIP: ${{ matrix.shard.skip }}
+      SB_PROGRESS: '1'
+      # GitHub's Chrome has no HTML-in-Canvas: the book draws with painted textures there
+      SB_BOOK_RASTER: '1'
+      # owner's decision 14 Dec 2026: the book's heavy interaction checks (the skip pattern on the book job) run locally before each merge, not here
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
