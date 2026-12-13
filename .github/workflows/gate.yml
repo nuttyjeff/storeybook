@@ -9,6 +9,10 @@ on:
         type: choice
         options: [small, full]
         default: full
+      book_check:
+        description: Diagnose only - run just the book job with this --check regex (leave empty for a normal gate)
+        type: string
+        default: ''
 
 jobs:
   plan:
@@ -38,7 +42,10 @@ jobs:
             {"name":"layout-split-desktop","args":"--only=matrix","files":"layout","dev":"^(split678|split981|d1440|d1920|lap1280)$"},
             {"name":"layout-other","args":"--only=matrix","files":"layout","dev":"^(?!(se|13mini|w320|15pm|px7|s8|13|ipmini|ip7|ipp11|ipp13|split678|split981|d1440|d1920|lap1280)$).*"}
           ]'
-          if [ "${{ inputs.gate }}" = "full" ]; then
+          BC='${{ inputs.book_check }}'
+          if [ -n "$BC" ]; then
+            echo "shards=$(jq -c -n --arg c "$BC" '[{"name":"book","args":("--only=build,smoke --check="+$c),"files":"","dev":"","skip":""}]')" >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.gate }}" = "full" ]; then
             echo "shards=$(jq -c -n --argjson a "$SMALL" --argjson b "$FULL" '$a+$b')" >> "$GITHUB_OUTPUT"
           else
             echo "shards=$(jq -c -n --argjson a "$SMALL" '$a')" >> "$GITHUB_OUTPUT"
