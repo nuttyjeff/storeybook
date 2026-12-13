@@ -91,27 +91,33 @@ float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
    speckle softens with distance instead of shimmering. Returns the pile height (about 0 low, 1 high) and how much of it is high pile */
 float fbm3(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+11.;a*=.5;}return s/.875;}
 float rugMacro(vec2 p){vec2 w=vec2(fbm3(p*.75),fbm3(p*.75+5.2));return fbm3(p*1.1+w*1.9+.7)*.75+.25*noise(p*4.+w);}
-/* the pile: x height (0 low to 1 high), yz its slope (per world unit), w how much of it is high pile. The high pile is a dense field of
-   rounded clumps (a jittered grid of domes, each with its own height); a clump is high pile when the drift field, nudged per clump, says so,
-   so the boundary is crumbly, clump by clump, at different heights. Between them, and in the drifts, a short velvety low pile. fw is the
-   size of a pixel on the rug: clumps smaller than a pixel give way to their average */
+/* the pile: x height (0 low to 1 high), yz its slope (per world unit), w how much of it is high pile. The high pile is wool: soft clumps that
+   merge into each other in irregular cauliflower masses (a sum of soft blobs on a jittered grid, each its own size and height, so neighbours
+   blend rather than meet at an edge), with a finer lumpiness over them. Each blob is high or low pile by the drift field, nudged per blob, so
+   the boundary crumbles. Between and in the drifts, a short velvety low pile. fw is the size of a pixel on the rug: detail smaller than a pixel
+   gives way to its average */
 vec4 rugPile(vec2 p,float fw,float macro){
-  float f=30.,tv=1.-smoothstep(.12,.45,fw*f);
+  float f=12.,tv=1.-smoothstep(.1,.4,fw*f);
   float m=smoothstep(.36,.46,macro);
-  float low=.2+.1*noise(p*75.)*(1.-smoothstep(.2,.8,fw*75.));
-  if(tv<=0.){return vec4(mix(low,.66,m),0.,0.,m);}
-  /* the clumps are lumpy, not round: their distance is warped by a little noise */
-  vec2 g=p*f+(vec2(noise(p*55.),noise(p*55.+7.))-.5)*.55,c=floor(g),fr=fract(g);float h=0.,hiC=0.;vec2 gr=vec2(0.);
+  float low=.2+.08*noise(p*75.)*(1.-smoothstep(.2,.8,fw*75.));
+  if(tv<=0.){return vec4(mix(low,.7,m),0.,0.,m);}
+  vec2 g=p*f+(vec2(noise(p*18.),noise(p*18.+7.))-.5)*.7,c=floor(g),fr=fract(g);float H=0.,W=0.,C=0.;vec2 G=vec2(0.);
   for(int j=-1;j<=1;j++){for(int i=-1;i<=1;i++){
     vec2 o=vec2(float(i),float(j)),k=c+o;float h1=hash(k),h2=hash(k+17.31),h3=hash(k+5.7);
-    vec2 d=fr-(o+.15+.7*vec2(h1,h2));float r=.52+.45*h3,q=1.-dot(d,d)/(r*r);
-    float hi=smoothstep(.37,.45,macro+(h3-.5)*.14);
-    /* a rounded clump (a low paraboloid, height a q) */
-    if(q>0.&&hi>0.){float a=hi*(.55+.45*h1),dh=a*q;if(dh>h){h=dh;hiC=hi;gr=-a*2.*d/(r*r);}}
+    vec2 d=fr-(o+.15+.7*vec2(h1,h2));float r=.45+.45*h3,e=dot(d,d)/(r*r),w=exp(-e*2.6);
+    float hi=smoothstep(.37,.45,macro+(h3-.5)*.22),a=hi*(.55+.45*h1);
+    H+=a*w;G+=a*w*(-5.2*d/(r*r));W+=w;C+=hi*w;
   }}
-  float hp=max(low,.24+.76*h);vec2 gg=hp>low?gr*.76*f:vec2(0.);
-  return vec4(mix(mix(low,.66,m),hp,tv),gg*tv,mix(m,hiC,tv));
+  float hh=1.-exp(-H*1.1);vec2 gh=1.1*exp(-H*1.1)*G*f;
+  /* a finer lumpiness over the clumps */
+  float l0=noise(p*46.),lx=noise(p*46.+vec2(.05,0.)),lz=noise(p*46.+vec2(0.,.05));float lt=1.-smoothstep(.15,.6,fw*46.);
+  hh+=.3*(l0-.5)*lt*hh;gh+=.3*vec2(lx-l0,lz-l0)/.05*46.*lt*hh;
+  /* the colour follows the pile itself: cream where it stands up, taupe where it is low */
+  float cm=smoothstep(.05,.75,C/max(W,1e-3))*(.55+.45*smoothstep(.0,.2,hh));
+  float hp=max(low,.22+.78*hh);vec2 gg=hp>low?gh*.78:vec2(0.);
+  return vec4(mix(mix(low,.7,m),hp,tv),gg*tv,mix(m,cm,tv));
 }
+
 
 
 vec3 irr(vec3 N,vec3 P,float sh){return AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
@@ -171,22 +177,24 @@ void main(){
     float ff=1.-smoothstep(.3,1.,fw*260.);vec2 fz=vec2(noise(p*260.),noise(p*260.+9.))-.5;
     /* the low pile's short velvet: a gentle mottle of its own */
     float lv=(1.-R0.w)*(1.-smoothstep(.2,.8,fw*75.));float n0=noise(p*75.),nx=noise(p*75.+vec2(.06,0.)),nz=noise(p*75.+vec2(0.,.06));
-    vec3 Nr=normalize(vec3(-R0.y*.016+fz.x*.3*ff-(nx-n0)*4.*lv,1.,-R0.z*.016+fz.y*.3*ff-(nz-n0)*4.*lv));
+    float fuzz=.3+.55*R0.w*(1.-smoothstep(.3,.9,R0.x));
+    vec3 Nr=normalize(vec3(-R0.y*.02+fz.x*fuzz*ff-(nx-n0)*4.*lv,1.,-R0.z*.02+fz.y*fuzz*ff-(nz-n0)*4.*lv));
     float m=R0.w,h=R0.x;
     /* a high clump next to the low pile shades it, on the side away from the lamp */
     vec2 ld=normalize(uLight.xz-p);float mo=smoothstep(.37,.45,rugMacro(p+ld*.03));float self=1.-.28*max(mo-m,0.);
     /* the clumps are lit on top and soft in their shaded undersides and in the crevices between them */
-    float crev=mix(.55,1.,smoothstep(.2,.75,h));
+    float crev=mix(.7,1.,smoothstep(.2,.85,h));
     vec3 fl=mix(lin(vec3(.69,.665,.61)),lin(vec3(.9,.86,.77)),m);
     fl*=(.97+.05*fbm(p*.5))*(1.+ff*.1*(noise(p*320.)-.5));
     float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));
     float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d))*crev;
-    float la=lampAt(vW),nl=max(dot(Nr,L),0.);
+    float la=lampAt(vW),nl=max(dot(Nr,L)*.75+.25,0.); /* wool scatters light: a soft, wrapped falloff */
     /* the lamp's broad spill across the room, its pool where it falls, a soft fill: the rug is the palest large surface in the room */
     vec3 lit=AMB*5.*ao+WARM*uLamp*(la*1.25+.3)*nl*mix(.15,1.,ts)*self*mix(.8,1.,crev)+vec3(.055,.048,.04)*(.6+.4*Nr.y)*ao;
     col=fl*lit;
-    /* loose fibres on the clumps' edges catch the light */
-    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*.22*m*self;
+    /* sheen: loose fibres on the clumps catch the light softly; the low pile's velvet brightens where it is seen along its lay */
+    col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*.2*m*self;
+    col+=fl*WARM*uLamp*(la*.4+.1)*ts*(1.-m)*(.06+.1*pow(max(dot(normalize(L+V),normalize(vec3(.6,.5,.4))),0.),6.))*(.8+.4*noise(p*120.));
   }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026: uniform grain): a rift-sawn walnut veneer, fine straight grain running one way
                          across the whole top, a gentle low-frequency drift in tone, fine pores, no figure or knots; a warm satin oil finish */
     float top=step(.9,N.y);
