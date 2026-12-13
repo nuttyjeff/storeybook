@@ -10,7 +10,7 @@
 const APP_VERSION='5.0.0',PLAN_V=6,LIB_V=11;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
-const APP_RELEASED='2026-12-12';
+const APP_RELEASED='2026-12-13';
 /* numbered test builds handed over before a release: shown in the tab title and the More menu. Empty for a release. */
 const APP_TEST='',APP_FORK='';
 const KNOWN_T=['room','wall','item','text','dim','trunk'];
