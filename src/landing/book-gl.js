@@ -154,19 +154,14 @@ void main(){
     /* marbled cloud drifts, very low contrast: a domain-warped noise shifts the tone between a soft taupe and a paler sand */
     vec2 wq=vec2(fbm(p*.3+1.),fbm(p*.3+7.));float marb=fbm(p*.62+wq*1.7)*.75+.25*fbm(p*1.6+wq);
     vec3 fl=lin(alb*vec3(.99,1.,1.02))*mix(vec3(.8,.79,.8),vec3(1.1,1.09,1.07),smoothstep(.22,.78,marb));
-    /* a coarse speckle (about a centimetre) that still shows from across the room: pale flecks over the taupe */
-    float sf=1.-smoothstep(.35,.9,length(fwidth(p))*42.);
-    float spk=dot(alb,vec3(.33))+.35*(noise(p*42.)-.5)*sf+.15*(noise(p*95.)-.5)*(1.-smoothstep(.3,.9,length(fwidth(p))*95.));
-    /* the ivory patches: scattered, irregular, where the drift is palest, their edges broken up by the speckle */
-    float pf=fbm(p*1.3+wq*1.4+31.)*.6+marb*.4;
-    float silk=smoothstep(.555,.6,pf+(spk-.7)*1.25);
-    fl=mix(fl,lin(vec3(.96,.93,.87)),silk*.72);
-    /* a few broad, soft, ragged ivory veins with speckled edges */
-    float vn=abs(fbm(p*.38+wq*.9+21.)-.5);float vein=(1.-smoothstep(.02,.055,vn+(spk-.7)*.06))*smoothstep(.55,.7,noise(p*.25+5.));
-    fl=mix(fl,lin(vec3(.95,.92,.86)),vein*.5);
-    float fleck=smoothstep(.66,.8,noise(p*42.+3.))*sf*(1.-silk);
-    fl=mix(fl,lin(vec3(.93,.9,.84)),fleck*.4);
-    silk=max(silk,vein*.6);
+    /* pale silky patches: where the drift is palest, their edges broken up by the pile's own speckle */
+    float spk=dot(alb,vec3(.33))+.25*(noise(p*60.)-.5)*(1.-smoothstep(.2,.8,length(fwidth(p))*60.));
+    float silk=smoothstep(.53,.62,marb+(spk-.72)*.9);
+    fl=mix(fl,lin(vec3(.95,.92,.86)),silk*.6);
+    /* sparse, short, broken ivory threads wandering through the drifts */
+    float ln=abs(fbm(p*.5+wq*.8+21.)-.5),lw=.0035+fwidth(ln)*.7;
+    float lineM=(1.-smoothstep(lw*.3,lw,ln))*smoothstep(.5,.62,noise(p*2.2+3.))*smoothstep(.55,.7,noise(p*.3+5.))*(1.-smoothstep(.0,.02,fwidth(ln)));
+    fl=mix(fl,lin(vec3(.95,.93,.87)),lineM*.4);
     vec3 Nr=normalize(vec3(tn.x*1.3,tn.z,-tn.y*1.3)*mix(1.,.6,silk));
     float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.6,tableSD(q));
     float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d));
@@ -179,7 +174,8 @@ void main(){
   }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026: uniform grain): a rift-sawn walnut veneer, fine straight grain running one way
                          across the whole top, a gentle low-frequency drift in tone, fine pores, no figure or knots; a warm satin oil finish */
     float top=step(.9,N.y);
-    vec2 p=vW.xz-uTable.xy;
+    /* the grain runs diagonally to the book, at 45 degrees (owner, 13 Dec 2026) */
+    vec2 p=mat2(.7071,.7071,-.7071,.7071)*(vW.xz-uTable.xy);
     /* across the grain (z), with only the slightest slow wander, so the lines stay parallel */
     float zc=p.y+.02*sin(p.x*.7+1.3)+.025*(fbm(vec2(p.x*.4,p.y*.9))-.5);
     float gf=1.-smoothstep(.35,1.1,fwidth(zc*95.));
