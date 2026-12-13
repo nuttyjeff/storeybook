@@ -79,7 +79,7 @@ function titleBlock(info){
   t+=tb(358,663,'DRAWING TITLE','SECTION A-A');
   /* the release date in the largest lettering the cell takes, so it reads on a phone; the scale beside it gives up some width */
   t+=tb(356,694,'SCALE','1:100 @ A3','c-tvs',14)+tb(432,694,'RELEASED',rel,'c-rel',17,'sbl-cvReleased');
-  t+=tb(358,722,'DRAWN BY','Jeff Ying, BI',null,14)+tb(498,722,'VERSION',info.version,'c-date',15,'sbl-cvVersion');
+  t+=tb(358,722,'DESIGNED BY','Jeff Ying, BI',null,14)+tb(498,722,'VERSION',info.version,'c-date',15,'sbl-cvVersion');
   t+=tb(358,750,'DRAWING NO.','SB-A-301','c-tvb',18)+tb(508,750,'REV','A','c-tvb',18);
   return t;
 }
