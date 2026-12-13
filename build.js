@@ -82,6 +82,8 @@ if(process.argv.includes("--web")){
      book shows (made from an AI-generated pile image by the book-scene work; see src/landing/rug/README.txt) */
   fs.mkdirSync(path.join(dep,'rug'),{recursive:true});const RD=path.join(LANDING_DIR,'rug'),rug={};let rugBytes=0;
   for(const k of ['albedo','normal']){const b=fs.readFileSync(path.join(RD,`rug-${k}.webp`));rugBytes+=b.length;rug[k]=put(`rug/rug-${k}.${h8(b)}.webp`,b);}
+  /* the table's walnut veneer (procedural, src/landing/walnut/make-walnut.py) goes with them */
+  {const b=fs.readFileSync(path.join(LANDING_DIR,'walnut','walnut.webp'));rugBytes+=b.length;rug.walnut=put(`rug/walnut.${h8(b)}.webp`,b);}
   const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug);return [`landing.${h8(L)}.js`,L]})());
   const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding);
   const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;

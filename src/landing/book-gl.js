@@ -40,13 +40,13 @@ in vec3 vW,vN,vT;in vec2 vUV,vL;
 uniform int uMat;uniform sampler2D uTex,uTex2;uniform vec2 uTexel;uniform float uHasTex,uSU;
 ${RIP}
 uniform vec3 uCam,uLight,uGlint,uAim;uniform float uLamp,uTime,uHand,uOpen,uMargin,uHover,uGlow;uniform vec4 uCover,uTable;uniform vec3 uHasp;
-uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform samplerCube uEnvC;uniform float uEnvOn;uniform sampler2D uShadow,uClothT;uniform mat4 uLVP;uniform vec4 uShP;uniform vec2 uDofP;uniform sampler2D uRugA,uRugN;uniform float uRugOn;
+uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;uniform samplerCube uEnvC;uniform float uEnvOn,uWalOn;uniform sampler2D uWal;uniform sampler2D uShadow,uClothT;uniform mat4 uLVP;uniform vec4 uShP;uniform vec2 uDofP;uniform sampler2D uRugA,uRugN;uniform float uRugOn;
 out vec4 o;
 /* the lamp, the dark room, and the lamp as the book is seen under it (a little less orange, as the eye adapts),
    with a faint cool bounce from the room so the blue cloth stays blue */
 /* (owner, 13 Dec 2026: more dramatic, the light on the book) a warm spot of about 2800 K from above left, aimed at the book; a very low,
    cool fill for the rest of the room; a faint cool kick from behind right that catches the cover's edges and the brass */
-const vec3 WARM=vec3(1.,.74,.47);const vec3 AMB=vec3(.011,.012,.017);
+const vec3 WARM=vec3(1.,.8,.6);const vec3 AMB=vec3(.016,.015,.018);
 const vec3 BOOK=vec3(1.,.88,.76);const vec3 FILL=vec3(.018,.026,.05);
 const vec3 KICK=vec3(.42,.5,.66);const vec3 KDIR=vec3(.62,.36,-.7);
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -88,11 +88,11 @@ float ribShadow(vec2 P){
 /* the spot: its pool, soft-edged, on the book; very little spills past it */
 float lampAt(vec3 P){
   vec3 d=uLight-P;float r2=dot(d,d);vec3 ax=normalize(uAim-uLight);
-  float c=dot(normalize(-d),ax);float k=smoothstep(.955,.999,c);return 34.*k*k*(1.6-.6*k)/r2+.08/r2;
+  float c=dot(normalize(-d),ax);float k=smoothstep(.72,.985,c);return 64.*k*k*(1.6-.6*k)/r2+.25/r2; /* a large soft key: a broad pool fading to the table's edges */
 }
 /* the spot's shadow map: soft shadows whose penumbra widens with the distance from what casts them (PCSS: a blocker search, then a filter
    sized by it), from a lamp about 6 cm across. uShP: on, texel size, taps (low or high), the light's near and far planes are fixed */
-float lz(float z){float n=.8,f=14.,zn=z*2.-1.;return 2.*n*f/(f+n-zn*(f-n));} /* depth in the map back to distance from the lamp */
+float lz(float z){float n=1.5,f=20.,zn=z*2.-1.;return 2.*n*f/(f+n-zn*(f-n));} /* depth in the map back to distance from the lamp */
 float shadowAt(vec3 P,vec3 N){
   if(uShP.x<.5){return 1.;}
   vec4 c=uLVP*vec4(P+N*.006,1.);vec3 q=c.xyz/c.w*.5+.5;
@@ -101,10 +101,10 @@ float shadowAt(vec3 P,vec3 N){
   vec2 PD[12];PD[0]=vec2(-.613,.617);PD[1]=vec2(.17,-.04);PD[2]=vec2(-.299,-.792);PD[3]=vec2(.645,.494);PD[4]=vec2(-.651,-.112);PD[5]=vec2(.421,-.669);
   PD[6]=vec2(-.05,.95);PD[7]=vec2(.95,-.12);PD[8]=vec2(-.94,.32);PD[9]=vec2(.21,.43);PD[10]=vec2(-.27,.15);PD[11]=vec2(.12,-.95);
   float sum=0.,n=0.;int T=int(uShP.z);
-  for(int i=0;i<12;i++){if(i>=T){break;}float d=texture(uShadow,q.xy+rot*PD[i]*tx*14.).r;if(d<zr){sum+=d;n+=1.;}}
+  for(int i=0;i<12;i++){if(i>=T){break;}float d=texture(uShadow,q.xy+rot*PD[i]*tx*22.).r;if(d<zr){sum+=d;n+=1.;}}
   if(n<.5){return 1.;}
-  float dr=lz(zr),db=lz(sum/n),penW=.25*(dr-db)/db,texW=2.*dr*.404*tx;
-  float pen=clamp(penW/texW,1.2,24.);
+  float dr=lz(zr),db=lz(sum/n),penW=.9*(dr-db)/db,texW=2.*dr*.7*tx; /* a large source (about 20 cm): long soft penumbrae */
+  float pen=clamp(penW/texW,1.5,30.);
   float lit=0.;
   for(int i=0;i<12;i++){if(i>=T){break;}vec2 o2=rot*PD[i]*tx*pen;lit+=step(zr,texture(uShadow,q.xy+o2).r);}
   return lit/float(T);
@@ -122,7 +122,7 @@ float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
 
 
 vec3 irr(vec3 N,vec3 P,float sh){return AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
-vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*1.75*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
+vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*.95*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 /* the lamp's specular on a dielectric (cloth, paper): g is the old glossiness, turned into a roughness; k scales it */
 vec3 spec(vec3 N,vec3 V,vec3 P,float sh,float g,float k){float r=clamp(sqrt(2./(g+2.))*1.2,.08,1.);
   return BOOK*uLamp*lampAt(P)*sh*ggx(N,V,normalize(uLight-P),r,vec3(.04))*3.14159*(k/.04)+KICK*ggx(N,V,KDIR,max(r,.35),vec3(.04))*3.14159*(k/.04)*.35;}
@@ -143,8 +143,9 @@ vec3 envR0(vec3 r,float rg){
 
 /* brass: metallic, its roughness varying (wear, a few fingerprints, a slight patina in the hollows); the room, the lamp, the pointer's glint and
    the kick light in its reflection */
+float MW=1.; /* how worn the metal is: 1 aged, near 0 freshly polished (the bolt and corners, owner 13 Dec 2026) */
 vec3 metal(vec3 tint,vec3 N,vec3 V,vec3 P,float sh,float gloss){
-  float r=clamp(sqrt(2./(gloss+2.))*1.4,.12,.6)+.1*(fbm2(P.xz*38.+P.y*11.)-.45)+.16*smoothstep(.6,.82,noise(P.xz*21.+P.y*7.+3.));
+  float r=clamp(sqrt(2./(gloss+2.))*1.4,.07,.6)+MW*(.1*(fbm2(P.xz*38.+P.y*11.)-.45)+.16*smoothstep(.6,.82,noise(P.xz*21.+P.y*7.+3.)));
   vec3 R=reflect(-V,N),F0=tint*1.25;float NV=max(dot(N,V),1e-3);
   vec3 Fe=F0+(1.-F0)*pow(1.-NV,5.)*(1.-r);
   vec3 c=envR(R,r)*Fe;
@@ -154,7 +155,9 @@ vec3 metal(vec3 tint,vec3 N,vec3 V,vec3 P,float sh,float gloss){
   c+=BOOK*uLamp*lampAt(P)*sh*ggx(N,V,normalize(uLight-P),r,F0)*3.14159;
   c+=vec3(1.,.93,.8)*ggx(N,V,normalize(uGlint-P),r*.8,F0)*1.2;
   c+=KICK*ggx(N,V,KDIR,r,F0)*3.14159*.6;
-  return c*(1.-.25*smoothstep(.55,.85,noise(P.xz*9.+5.))*vec3(1.,.9,.95)); /* patina */
+  /* polished metal shows the bright room above it (a soft overhead glow), so fresh brass reads as bright metal, not bronze */
+  c+=F0*F0*vec3(1.,.82,.6)*smoothstep(.1,.85,R.y)*(1.-MW)*.55*uLamp;
+  return c*(1.-.25*MW*smoothstep(.55,.85,noise(P.xz*9.+5.))*vec3(1.,.9,.95)); /* patina */
 }
 /* silver foil: a paler, greyer reflection of the room than brass gets, a broad sheen and a highlight. Toned down (owner's review, 12 Dec 2026):
    a dimmer, greyer reflection and a darker body, so between highlights it reads as metal rather than white print */
@@ -172,6 +175,23 @@ vec3 silver(vec3 N,vec3 V,vec3 P,float sh,float gloss){
 vec3 grade(vec3 c){c=mix(c,c*c*(3.-2.*c),.12);return c*.988+vec3(.011,.0085,.0075);}
 float ridged(vec2 p){return 1.-abs(2.*noise(p)-1.);}
 float pebble(vec2 p){return ridged(p)*.6+ridged(p*2.3+7.)*.3+noise(p*6.)*.1;}
+/* cognac leather (owner, 13 Dec 2026): full-grain saddle tan with a natural patina (a mottle of darker and lighter areas, lighter worn highs),
+   a fine pebble grain, a few soft creases; q is in the book's units (about 20 cm) */
+float LCR;
+vec3 leaCol(vec2 q,float wear){
+  float m=fbm(q*1.6+3.),m2=fbm2(q*6.+11.),m3=noise(q*24.);
+  vec3 c=mix(lin(vec3(.27,.135,.075)),lin(vec3(.47,.27,.155)),smoothstep(.22,.78,m));
+  c*=.84+.24*m2+.07*m3;
+  return mix(c,lin(vec3(.58,.37,.22)),clamp(wear,0.,1.)*.55);
+}
+vec3 leaN(vec3 N,vec3 T,vec3 B,vec2 q,float k){
+  vec2 g=q*150.;float h=pebble(g),hx=pebble(g+vec2(.3,0.))-h,hy=pebble(g+vec2(0.,.3))-h;
+  vec2 c=q*vec2(2.2,4.6)+vec2(fbm2(q*2.6),fbm2(q*2.6+5.))*1.6;float c0=ridged(c),cx=ridged(c+vec2(.015,0.))-c0,cy=ridged(c+vec2(0.,.015))-c0;
+  LCR=smoothstep(.94,.99,c0)*smoothstep(.55,.75,noise(q*1.5+2.))*.6;
+  return normalize(N-(T*hx+B*hy)*.22*k-(T*cx+B*cy)*LCR*2.*k);
+}
+/* the cover texture's three tones: gold foil (bright), leather (middle), the pressed drawing (dark) */
+vec2 lmask(vec3 c){float l=lum(c);return vec2(smoothstep(.56,.7,l),smoothstep(.3,.17,l));}
 vec3 tone(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 /* plain weave of bookcloth: height, its slope, and a per-thread shade */
 /* the bookcloth's weave from its detail texture (made at start-up, clothTexture in book-gl.js): height, slope across and along, and the
@@ -217,34 +237,22 @@ void main(){
     float d=tableSD(p),ao=mix(.45,1.,smoothstep(-.6,1.,d));
     float la=lampAt(vW),nl=max(dot(Nr,L)*.8+.2,0.); /* wool scatters light: a soft, wrapped falloff */
     /* the lamp's broad spill across the room, its pool where it falls, a soft fill: the rug is the palest large surface in the room */
-    vec3 lit=AMB*6.*ao+WARM*uLamp*(la*1.3+.05)*nl*mix(.15,1.,ts)+vec3(.07,.064,.058)*(.6+.4*Nr.y)*ao;
+    vec3 lit=AMB*1.*ao+WARM*uLamp*(la*.09+.004)*nl*mix(.15,1.,ts)+vec3(.022,.019,.016)*(.6+.4*Nr.y)*ao;
     col=fl*lit;
     /* a soft fibre sheen, stronger on the silky patches */
     col+=fl*WARM*uLamp*(la*.5+.12)*ts*pow(1.-max(dot(Nr,V),0.),2.)*(.12+.25*silk);
-  }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026: uniform grain): a rift-sawn walnut veneer, fine straight grain running one way
-                         across the whole top, a gentle low-frequency drift in tone, fine pores, no figure or knots; a warm satin oil finish */
+  }else if(uMat==0){ /* the round walnut table (owner, 13 Dec 2026, from the leather-folio picture): figured walnut, rich chocolate brown, long
+                         gently wavy grain with darker streaks (a seamless veneer image, src/landing/walnut), under a deep satin-gloss finish */
     float top=step(.9,N.y);
-    /* the grain runs diagonally to the book, at 45 degrees (owner, 13 Dec 2026) */
+    /* the grain runs diagonally to the book, at 45 degrees (owner, 13 Dec 2026); one tile of the veneer is about a metre of table */
     vec2 p=mat2(.7071,.7071,-.7071,.7071)*(vW.xz-uTable.xy);
-    /* across the grain (z), with only the slightest slow wander, so the lines stay parallel */
-    float zc=p.y+.02*sin(p.x*.7+1.3)+.025*(fbm2(vec2(p.x*.4,p.y*.9))-.5);
-    float gf=1.-smoothstep(.35,1.1,fwidth(zc*95.));
-    /* growth lines: fine, irregular in spacing and weight, fading in and out along their length; a few broad darker streaks; the tone drifts
-       slowly along the grain. Uniform overall: no figure */
-    float u1=zc*44.+2.2*fbm2(vec2(p.x*.12,zc*2.6)),c1=fract(u1),w1=.12+.4*hash(vec2(floor(u1),3.));
-    float band=smoothstep(1.-w1,1.-w1*.3,c1)*(1.-smoothstep(.96,1.,c1))*(.3+.7*noise(vec2(p.x*.9,floor(u1)*1.7)))*(1.-smoothstep(.35,1.,fwidth(u1)));
-    float u2=zc*130.+1.5*fbm2(vec2(p.x*.3,zc*7.)),c2=fract(u2);
-    float fineL=smoothstep(.75,.93,c2)*(1.-smoothstep(.93,1.,c2))*(.3+.7*noise(vec2(p.x*2.,floor(u2))))*gf;
-    float streak=smoothstep(.6,.85,noise(vec2(p.x*.07,zc*5.5)+2.));
-    float lines=band*.6+fineL*.3;
-    float pores=smoothstep(.72,.95,noise(vec2(p.x*9.,zc*420.)))*uFine*(1.-smoothstep(.4,1.3,fwidth(zc*420.)));
-    float tone=fbm2(vec2(p.x*.09,zc*1.1)+3.)*.8+.2*noise(vec2(p.x*.25,zc*3.));
-    vec3 wood=mix(lin(vec3(.24,.155,.105)),lin(vec3(.37,.255,.175)),smoothstep(.3,.75,tone));
-    wood=mix(wood,lin(vec3(.16,.1,.07)),lines*.4+streak*.3);
-    wood*=1.-.3*pores;
+    float zc=p.y;
+    vec3 wt=uWalOn>.5?texture(uWal,p/2.8+vec2(.31,.17)).rgb:vec3(.27,.16,.09);
+    vec3 wood=lin(wt);float wl=dot(wt,vec3(.3,.59,.11));
+    float lines=clamp((.2-wl)*5.,0.,1.),pores=0.;
     float xg=p.x;
     /* the edge: the same wood, its grain running round the table */
-    if(top<.5){float an=atan(p.y,p.x)*uTable.z;wood=mix(lin(vec3(.27,.155,.085)),lin(vec3(.12,.065,.035)),smoothstep(.3,.75,fbm(vec2(an*3.,vW.y*40.))));}
+    if(top<.5){float an=atan(p.y,p.x)*uTable.z;wood=uWalOn>.5?lin(texture(uWal,vec2(an/4.2,vW.y*2.)).rgb)*.85:lin(vec3(.2,.11,.06));}
     float la=lampAt(vW),shb=uShP.x>.5?shadowAt(vW,N)*mix(1.,haspShadow(vW),.4):min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
     float sh=mix(1.,shb,top);
     vec2 dd=max(abs(vW.xz-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
@@ -253,35 +261,49 @@ void main(){
        show through (the oil sits in them) */
     vec3 Nw=N;float fr=pow(1.-max(dot(Nw,V),0.),5.),gp=1.-pores*.6-lines*.45;vec3 H=normalize(L+V);
     vec3 lampC=WARM*uLamp*la*sh*3.14159;
-    col+=lampC*(ggx(Nw,V,L,.5,vec3(.04))*gp*.2+ggx(Nw,V,L,.24,vec3(.04))*.05);
+    col+=lampC*(ggx(Nw,V,L,.6,vec3(.04))*gp*.8+ggx(Nw,V,L,.34,vec3(.04))*.12); /* a broad satin sheen where the light falls (the cognac picture's table) */
     col+=KICK*ggx(Nw,V,KDIR,.4,vec3(.04))*3.14159*.25;
     /* the room in the clear coat; near the book the book itself is what it reflects (a dark blue, slightly darkening the reflection) */
     vec3 R=reflect(-V,Nw),rc=envR(R,.22);
     vec3 bi=1./(R+1e-5),t0=(vec3(-.06,0.,-1.04)-vW)*bi,t1=(vec3(1.52,.29,1.04)-vW)*bi,tn=min(t0,t1),tf=max(t0,t1);
     float tin=max(max(tn.x,tn.y),tn.z),tout=min(min(tf.x,tf.y),tf.z);
-    if(top>.5&&tout>max(tin,0.)&&tin<2.5){rc=mix(rc,lin(vec3(.05,.13,.25))*(FILL*8.+BOOK*uLamp*.25),.85);}
+    if(top>.5&&tout>max(tin,0.)&&tin<2.5){rc=mix(rc,lin(vec3(.45,.22,.1))*(FILL*8.+BOOK*uLamp*.25),.85);}
     col+=rc*(.01+.15*fr)*mix(1.,shb,.6)*top*(1.-lines*.4);
     /* the rounded edge: a soft sheen that runs along it, and a faint rim light so the table's outline holds against the rug */
     col+=(1.-top)*(lampC*ggx(N,V,L,.35,vec3(.04))+wood*.5*fr);
     col+=(1.-top)*vec3(1.,.72,.45)*.03*smoothstep(-.2,.7,N.y)*(.5+.5*fr);
     col+=wood*vec3(.2,.3,.5)*uGlow*.5*exp(-dot(vW.xz-vec2(.75,0.),vW.xz-vec2(.75,0.))*.5);
-  }else if(uMat==1){ /* bookcloth cover with foil-blocked drawing; samples the real HTML */
-    vec3 t=texture(uTex,vUV).rgb;
-    float fm=smoothstep(.36,.66,lum(t));
-    float fL=smoothstep(.36,.66,lum(texture(uTex,vUV-vec2(uTexel.x,0.)).rgb)),fR=smoothstep(.36,.66,lum(texture(uTex,vUV+vec2(uTexel.x,0.)).rgb));
-    float fD=smoothstep(.36,.66,lum(texture(uTex,vUV-vec2(0.,uTexel.y)).rgb)),fU=smoothstep(.36,.66,lum(texture(uTex,vUV+vec2(0.,uTexel.y)).rgb));
-    vec2 ge=vec2(fR-fL,fU-fD);
-    vec2 wp=vUV*vec2(176.,242.);vec4 wv=clothT(wp);
-    float wk=.8;
-    vec3 Nc=normalize(N-(T*wv.y+B*wv.z)*.13*wk+(T*ge.x+B*ge.y)*.5);
-    vec3 cloth=lin(vec3(.05,.15,.28))*(1.+wk*(.34*(wv.w-.5)+.55*(wv.x-.62)))*(.93+.12*fbm2(vUV*vec2(9.,12.)));
-    float sh=shadowAt(vW,N);
-    /* buckram: a dull, rough cloth whose sheen rises at grazing angles and runs along the threads */
-    float nv=max(dot(Nc,V),0.);
-    vec3 cl=cloth*irrB(Nc,vW,sh)+spec(Nc,V,vW,sh,8.,.03)*(.4+wv.x*wk)+FILL*pow(1.-nv,4.)*cloth*6.+cloth*BOOK*uLamp*lampAt(vW)*sh*pow(1.-nv,3.)*.6;
-    vec3 Nf=normalize(N+(T*ge.x+B*ge.y)*.7-(T*wv.y+B*wv.z)*.035*wk+(T*(noise(wp*.7)-.5)+B*(noise(wp*.7+9.)-.5))*.05);
-    vec3 cf=silver(Nf,V,vW,sh,110.)*(.86+.2*wv.x*wk);
-    col=mix(cl,cf,fm);
+  }else if(uMat==1){ /* the cognac leather cover (owner, 13 Dec 2026). The real HTML cover gives three tones: leather, the drawing (debossed:
+                         pressed in and burned dark brown) and the title (gold foil, slightly raised); the leather itself is drawn here */
+    vec2 m0=lmask(texture(uTex,vUV).rgb),mL=lmask(texture(uTex,vUV-vec2(uTexel.x,0.)).rgb),mR=lmask(texture(uTex,vUV+vec2(uTexel.x,0.)).rgb);
+    vec2 mD=lmask(texture(uTex,vUV-vec2(0.,uTexel.y)).rgb),mU=lmask(texture(uTex,vUV+vec2(0.,uTexel.y)).rgb);
+    vec2 gg=vec2(mR.x-mL.x,mU.x-mD.x),gi=vec2(mR.y-mL.y,mU.y-mD.y);
+    vec2 q=vUV*vec2(1.49,2.04);
+    float ex=min(vUV.x,1.-vUV.x)*.73,ey=min(vUV.y,1.-vUV.y),ed=min(ex,ey);
+    /* hand stitching a few millimetres in from the edge, in matching tan thread: slanted stitches, the holes between them */
+    float side=step(ex,ey),al=mix(vUV.x*.73,vUV.y,side)/.0105,fa=fract(al),dl=(ed-.0125)/.0017;
+    float st=smoothstep(.9,.45,abs(dl+(fa-.4)*.5))*smoothstep(.02,.1,fa)*smoothstep(.76,.66,fa)*step(.006,ed);
+    float hole=smoothstep(.75,.25,length(vec2((fa-.86)*6.2,dl)))*(1.-st);
+    float wear=smoothstep(.014,.0,ed)*(.55+.45*noise(q*60.))+.45*smoothstep(.58,.86,fbm(q*1.1+7.));
+    vec3 alb=leaCol(q,wear);
+    vec3 Nl=leaN(N,T,B,q,1.);
+    alb*=(1.-LCR*.12)*(1.-.18*smoothstep(3.,0.,abs(dl))*step(.006,ed));
+    /* the drawing: pressed in, its walls catching the light; burned to a dark brown */
+    Nl=normalize(Nl-(T*gi.x+B*gi.y)*.28);
+    alb=mix(alb,lin(vec3(.15,.065,.03))*(.85+.3*noise(q*90.)),m0.y*.9);
+    float sh=shadowAt(vW,N),nv=max(dot(Nl,V),0.);
+    vec3 L1=normalize(uLight-vW),lc=BOOK*uLamp*lampAt(vW)*sh*3.14159;
+    /* a soft waxy sheen (rough, about 0.55) and a slight oily highlight over it */
+    vec3 cl=alb*irrB(Nl,vW,sh)+lc*(ggx(Nl,V,L1,.55,vec3(.04))*.8+ggx(Nl,V,L1,.3,vec3(.04))*.3)*(1.-m0.y*.4)
+      +KICK*vec3(1.,.8,.6)*ggx(Nl,V,KDIR,.5,vec3(.04))*3.14159*.12+envR(reflect(-V,Nl),.55)*vec3(1.,.86,.72)*pow(1.-nv,4.)*.3;
+    /* the thread: round, waxed linen */
+    vec3 Nt=normalize(N+(side>.5?T*sign(.5-vUV.x):B*sign(.5-vUV.y))*clamp(dl,-1.,1.)*.6);
+    vec3 th=lin(vec3(.6,.42,.25))*irrB(Nt,vW,sh)+lc*ggx(Nt,V,L1,.4,vec3(.04))*.6;
+    cl=mix(cl,th,st)*(1.-hole*.55);
+    /* the title: gold foil, slightly raised, polished */
+    vec3 Ng=normalize(N+(T*gg.x+B*gg.y)*.7+(T*(noise(q*300.)-.5)+B*(noise(q*300.+9.)-.5))*.05);
+    MW=.4;vec3 cg=metal(vec3(.92,.68,.3),Ng,V,vW,sh,260.);MW=1.;
+    col=mix(cl,cg,m0.x);
   }else if(uMat==2){ /* inside cover: cloth turn-ins, paper and cyanotype; samples the real HTML */
     vec3 t=texture(uTex,vUV).rgb;vec3 base=lin(t)*(.95+.09*fbm2(vUV*vec2(110.,150.)));
     float gut=mix(.55,1.,smoothstep(0.,.09,1.-vUV.x));
@@ -321,16 +343,17 @@ void main(){
     Nb=normalize(Nb+vec3(noise(vW.xz*90.)-.5,0.,noise(vW.zx*90.+5.)-.5)*.07);
     /* fine scratches and brushing along the metal's length, seen only where they catch the light */
     vec3 Tm=normalize(vT);float scr=noise(vec2(dot(vW,Tm)*6.,dot(vW,cross(N,Tm))*900.))-.5;float sx=smoothstep(.42,.5,noise(vec2(dot(vW,Tm)*40.,dot(vW,cross(N,Tm))*260.)));
-    Nb=normalize(Nb+cross(N,Tm)*(scr*.06+sx*.05));
-    col=metal(vec3(.74,.43,.12),Nb,V,vW,shadowAt(vW,N),46.)*(.3+.5*pat)*mix(.2,1.,e);col=min(col,vec3(.62,.4,.13));
+    Nb=normalize(Nb+cross(N,Tm)*(scr*.06+sx*.05)*.25);
+    MW=.15;col=metal(vec3(.8,.58,.24),Nb,V,vW,shadowAt(vW,N),220.)*(.8+.2*pat)*mix(.2,1.,e);MW=1.;
     col+=vec3(.12,.08,.03)*AMB*3.;
     float band=exp(-pow((vUV.x-fract(uTime*.55)*1.8+.4)*5.,2.));
     col+=vec3(1.,.85,.55)*uHover*(.04+.5*band)*uHasTex*mix(.3,1.,e);
-  }else if(uMat==6){ /* plain bookcloth: back board, spine, board edges */
-    vec2 wp=(abs(N.y)>.5?vW.xz:(abs(N.x)>.5?vW.zy:vW.xy))*118.;vec4 wv=clothT(wp);float wk=.8;
-    vec3 lt=lin(vec3(.05,.15,.28))*(1.+wk*(.3*(wv.w-.5)+.5*(wv.x-.62)));
+  }else if(uMat==6){ /* the same cognac leather: back board, spine, board edges (the rolled edges a little worn and lighter) */
+    vec2 q=abs(N.y)>.5?vW.xz:(abs(N.x)>.5?vW.zy:vW.xy);
+    vec3 Nl=leaN(N,T,B,q,.8);vec3 alb=leaCol(q,.45*(1.-abs(N.y))+.3*smoothstep(.58,.86,fbm(q*1.1+7.)))*(1.-LCR*.12);
     float sh=uShP.x>.5?shadowAt(vW,N):mix(1.,coverShadow(vW),uSU>.5?0.:1.);
-    col=lt*irrB(N,vW,sh)+spec(N,V,vW,sh,14.,.03);
+    vec3 L1=normalize(uLight-vW),lc=BOOK*uLamp*lampAt(vW)*sh*3.14159;
+    col=alb*irrB(Nl,vW,sh)+lc*(ggx(Nl,V,L1,.55,vec3(.04))*.8+ggx(Nl,V,L1,.3,vec3(.04))*.3);
   }else if(uMat==7){ /* tracing paper: frosted, translucent, graphite on the drawn side */
     vec4 t=texture(uTex,vUV);
     float ink=t.a*front;float lay=smoothstep(.8,1.,uOpen);
@@ -349,7 +372,7 @@ void main(){
     float rb=.5+.5*sin(vUV.y*900.);base*=uMat==8&&uHasTex<.5?.94+.06*rb*uFine:1.;
     if(uMat==8&&uHasTex>.5){float th=abs(sin(across*6.2832*2.5+vUV.y*.7));base*=(.45+.5*sqrt(th))*.85;}
     /* the head: silk laid lengthwise over the mould, thread by thread */
-    if(uMat==9){float rid=sin(vUV.y*6.2832*90.+sin(vUV.x*30.)*.6);Ns=normalize(Ns+cross(Tn,Ns)*rid*.22);base*=.9+.1*rid;}
+    if(uMat==9){float rid=sin(vUV.y*6.2832*7.+vUV.x*6.2832*9.)*.6+.4*sin(vUV.y*6.2832*7.-vUV.x*6.2832*9.);Ns=normalize(Ns+cross(Tn,Ns)*rid*.5);base*=.82+.18*rid;} /* braided: crossing ridges */
     float la=lampAt(vW);
     float nl=dot(Ns,L),dif=max(nl,0.)*.85+max(-nl,0.)*.12;
     vec3 H=normalize(L+V);float th=dot(Tn,H),sinth=sqrt(max(0.,1.-th*th));
@@ -360,7 +383,7 @@ void main(){
     vec3 H2=normalize(normalize(uGlint-vW)+V),H3=normalize(vec3(0.,1.,0.)+V);float t2=dot(Tn,H2),t3=dot(Tn,H3);
     col+=mix(base*3.,vec3(1.,.85,.8),.08)*(pow(sqrt(max(0.,1.-t2*t2)),90.)*.12+pow(sqrt(max(0.,1.-t3*t3)),24.)*.015)*max(dot(Ns,vec3(0.,1.,0.))*.5+.5,0.);
     if(uMat==9){
-      float band=smoothstep(.73,.75,vUV.x)*(1.-smoothstep(.9,.92,vUV.x));
+      float band=0.;
       float wr=.6+.4*sin(vUV.x*520.);
       vec3 g=metal(vec3(.85,.62,.24),normalize(Ns+Tn*(wr-.6)*.4),V,vW,1.,40.)*(.55+.45*wr);
       col=mix(col,min(g,vec3(.8,.58,.25)),band);
@@ -420,6 +443,8 @@ precision highp float;in vec2 v;uniform int uFace;uniform float uRough;uniform v
 vec3 dirOf(vec2 p){if(uFace==0)return vec3(1.,-p.y,-p.x);if(uFace==1)return vec3(-1.,-p.y,p.x);if(uFace==2)return vec3(p.x,1.,p.y);if(uFace==3)return vec3(p.x,-1.,-p.y);if(uFace==4)return vec3(p.x,-p.y,1.);return vec3(-p.x,-p.y,-1.);}
 vec3 room(vec3 r){float up=clamp(r.y*.5+.5,0.,1.);vec3 c=mix(vec3(.012,.009,.007),vec3(.09,.06,.035),up*up);
   float g=pow(max(dot(r,uLd),0.),mix(900.,8.,uRough));c+=vec3(1.,.8,.55)*g*mix(30.,1.2,sqrt(uRough));
+  /* the key light is a large soft source (owner, 13 Dec 2026): a broad warm glow round it, which polished brass shows as a bright sheen */
+  c+=vec3(1.,.84,.62)*smoothstep(.72,.95-uRough*.15,dot(r,uLd))*1.6;
   vec3 wd=normalize(vec3(-.85,.25,.45));float w=smoothstep(.86,.97-uRough*.2,dot(r,wd));c+=vec3(.08,.1,.14)*w;
   c+=vec3(.05,.035,.02)*smoothstep(.2,.9,sin(r.x*5.+r.z*3.)*.5+.5)*up*(1.-uRough);return c;}
 void main(){vec3 d=normalize(dirOf(v));vec3 acc=vec3(0.);
@@ -574,7 +599,7 @@ var GLR=(function(){
   /* the round walnut table (owner, 13 Dec 2026): its radius and thickness, and the floor (the rug) below. Its centre (TBL, in plan) is set with the
      framing in camera(): the table fills most of the screen with its curved edge, a small corner of rug at the top left and more of it on the right */
   /* the spot: where it hangs (above left of the book) and where it is aimed (the book) */
-  var LIGHT=[-1.3,5.2,-1.6],AIM=[.72,.2,.05],WARP=.007;
+  var LIGHT=[-4.4,3.9,.2],AIM=[.7,.15,.15],WARP=.007;
   var TABLE_R0=2.7,TABLE_R=2.7,TABLE_T=.17,FLOOR_Y=-3,TBL=[-.35,.55],TMODEL=IDENT.slice();
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error('shader: '+gl.getShaderInfoLog(s));}return s;}
@@ -743,7 +768,7 @@ var GLR=(function(){
       var f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);
       gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
       if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){throw new Error('shadow map incomplete');}
-      SHM={t:t,f:f,n:n};LVP=mmul(persp(44*DEG,1,.8,14),lookAt(LIGHT,AIM,[0,1,0]));
+      SHM={t:t,f:f,n:n};LVP=mmul(persp(70*DEG,1,1.5,20),lookAt(LIGHT,AIM,[0,1,0]));
     }catch(e){SHM=null;API.shadowError=String(e&&e.message||e);}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   }
@@ -829,6 +854,16 @@ var GLR=(function(){
     if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);
   }
   var rugT=null,rugN=0;API.rug='loading';
+  var walT=null,walOn=0;
+  function loadWalnut(){
+    walT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,walT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([70,41,23,255]));
+    if(!RUG||!RUG.walnut){return;}var im=new Image();im.decoding='async';
+    im.onload=function(){if(API.gone||!gl){return;}gl.bindTexture(gl.TEXTURE_2D,walT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);walOn=1;req();};
+    im.src=RUG.walnut;
+  }
   function loadRug(){
     rugT=[gl.createTexture(),gl.createTexture()];
     ['albedo','normal'].forEach(function(k,i){
@@ -1004,7 +1039,7 @@ var GLR=(function(){
      that starts on it picks it up and drags it; let go, it settles back slowly. Reduced motion: no push and no idle sway (it can still be moved).
      The plain tier has fewer points and threads and a coarser step */
   var RB=(function(){
-    var SUB=4,SUBS=2,lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?16:52,M=lowQ?4:6,HL=.13,SL=lowQ?.08:.064,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
+    var SUB=4,SUBS=2,lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?20:80,M=lowQ?4:6,HL=.075,SL=lowQ?.085:.07,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
     var lastMv=0,pts=[],rib=[],head=null,strands=[],seg=0,acc=0,grabP=null,grabY=0,grabS=null,ref=null,calm=0,lastPx=null,vao=null,buf=null,data=null,nv=0,frame0=null;
     function P(x,y,z,w,r,isStrand){var p={x:x,y:y,z:z,px:x,py:y,pz:z,rx:x,ry:y,rz:z,w:w,r:r,s:!!isStrand};pts.push(p);return p;}
     /* the ribbon's resting line: out between the pages, down the foot of the book, then a lazy curve across the table to the left */
@@ -1029,11 +1064,11 @@ var GLR=(function(){
       vao=gl.createVertexArray();gl.bindVertexArray(vao);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
       [[0,3,0],[1,3,12],[2,2,24],[3,3,32]].forEach(function(a){gl.enableVertexAttribArray(a[0]);gl.vertexAttribPointer(a[0],a[1],gl.FLOAT,false,44,a[2]);});
       gl.bindVertexArray(null);
-      var hm=new Mesh();hm.lathe([[0,.004],[.01,.018],[.029,.03],[.055,.0345],[.078,.032],[.092,.0255],[.096,.024],[.117,.024],[.121,.0285],[.13,.0305]],22);meshes.tHead=upload(hm);
+      var hm=new Mesh();hm.lathe([[0,.006],[.006,.016],[.016,.022],[.026,.019],[.034,.022],[.044,.019],[.052,.021],[.062,.017],[.07,.019],[.075,.02]],22) /* a short braided knot */;meshes.tHead=upload(hm);
     }
     /* the head's frame: along the ribbon's last stretch, with two directions across it */
     function headFrame(){var e=rib[NR],a=vnorm([head.x-e.x,head.y-e.y,head.z-e.z]),u=vcross(a,[0,1,0]);if(vdot(u,u)<1e-4){u=[1,0,0];}u=vnorm(u);var v=vcross(u,a);return{a:a,u:u,v:v};}
-    function rootOf(j,F){var t=j/K*Math.PI*2*2.39996,rr=.022*Math.sqrt((j+.5)/K);return[head.x-F.a[0]*.004+(F.u[0]*Math.cos(t)+F.v[0]*Math.sin(t))*rr,head.y-F.a[1]*.006+(F.u[1]*Math.cos(t)+F.v[1]*Math.sin(t))*rr,head.z-F.a[2]*.006+(F.u[2]*Math.cos(t)+F.v[2]*Math.sin(t))*rr];}
+    function rootOf(j,F){var t=j/K*Math.PI*2*2.39996,rr=.019*Math.sqrt((j+.5)/K);return[head.x-F.a[0]*.004+(F.u[0]*Math.cos(t)+F.v[0]*Math.sin(t))*rr,head.y-F.a[1]*.006+(F.u[1]*Math.cos(t)+F.v[1]*Math.sin(t))*rr,head.z-F.a[2]*.006+(F.u[2]*Math.cos(t)+F.v[2]*Math.sin(t))*rr];}
     function link(a,b,L,k){var dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,wa=a.w,wb=b.w,ws=wa+wb;if(!ws){return;}var f=(d-L)/d/ws*(k||1);
       a.x+=dx*f*wa;a.y+=dy*f*wa;a.z+=dz*f*wa;b.x-=dx*f*wb;b.y-=dy*f*wb;b.z-=dz*f*wb;}
     function spread(a,b,L){var dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;if(d<L){link(a,b,L,.25);}}
@@ -1119,7 +1154,7 @@ var GLR=(function(){
       for(i=0;i<NC;i++){var A=frames[i],B=frames[i+1];o=quadStrip(o,A.c,B.c,A.w,B.w,A.n,B.n,A.t,B.t,i/NC,(i+1)/NC);}
       var nRib=o/11,F=headFrame(),e=cam.eye;
       for(j=0;j<K;j++){var st=strands[j],r0=rootOf(j,F),chain=smoothLine([r0].concat(st.map(function(p){return[p.x,p.y,p.z];})),SUBS),NS=chain.length-1;
-        for(i=0;i<NS;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),tw=.0045+.004*hash1(j),ka=tw*(1-.35*i/NS),kb=tw*(1-.35*(i+1)/NS),nn=vcross(ww,tt);
+        for(i=0;i<NS;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),tw=.0026+.0028*hash1(j),ka=tw*(1-.35*i/NS),kb=tw*(1-.35*(i+1)/NS),nn=vcross(ww,tt);
           o=quadStrip(o,p0,p1,[ww[0]*ka,ww[1]*ka,ww[2]*ka],[ww[0]*kb,ww[1]*kb,ww[2]*kb],nn,nn,tt,tt,i/NS,(i+1)/NS);}}
       nv=o/11;
       gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,o);
@@ -1185,7 +1220,7 @@ var GLR=(function(){
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.strip.t);gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(U.uRugA,2);gl.uniform1i(U.uRugN,3);gl.uniform1f(U.uRugOn,rugN===2?1:0);
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);
-    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SHM?SHM.t:null);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,clothTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uClothT,5);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_CUBE_MAP,envCube);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uEnvC,6);gl.uniform1f(U.uEnvOn,envCube?1:0);
+    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SHM?SHM.t:null);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,clothTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uClothT,5);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_CUBE_MAP,envCube);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uEnvC,6);gl.uniform1f(U.uEnvOn,envCube?1:0);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,walT);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uWal,7);gl.uniform1f(U.uWalOn,walOn);
     gl.uniform1i(U.uShadow,4);if(LVP){gl.uniformMatrix4fv(U.uLVP,false,LVP);}gl.uniform4f(U.uShP,SHM&&FX.shadow!==false?1:0,SHM?1/SHM.n:0,BASE!=='high'?6:Q.level>=4?8:12,0); /* fewer taps down the quality ladder and on phones */
     mk('clear');
     /* front to back, so the depth test spares the table and the rug every pixel the book and the table hide (the rug, drawn first, used to be
@@ -1279,7 +1314,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
-      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP','uClothT','uDofP','uEnvC','uEnvOn']);
+      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP','uClothT','uDofP','uEnvC','uEnvOn','uWal','uWalOn']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK','uAim']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
       o=program(VS,FS_DEPTH,['uVP','uModel','uMode','uCurve','uPage','uPageY','uSlide','uWarp','uRipA','uImp','uPtr']);progS=o;US=o.u;CU=U;setupShadow();
       o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof','uDofR','uPx','uAO','uAOk']);progP=o;UP=o.u;
@@ -1288,7 +1323,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
       /* the rug's two images, fetched now (only the book loads them); a plain sand colour stands in until both have arrived */
-      loadRug();makeCloth();startStats();
+      loadRug();loadWalnut();makeCloth();startStats();
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
       if(RASTER){
         /* the texture elements leave the canvas for a holder that is laid out but never seen, inside the layer so the book's styles reach them */

@@ -56,13 +56,13 @@ const techOk=s=>s.mode==='hic'?s.tech==='Drawn with HTML-in-Canvas':s.mode==='ra
 const noScroll=pg=>ev(pg,()=>{const r=document.getElementById('sbl-root');const out=r?[...r.querySelectorAll('#sbl-skip,.straight,#sbl-hint,.cp')].filter(e=>{const a=e.getBoundingClientRect();return a.width&&(a.left<-0.5||a.right>innerWidth+0.5)}).map(e=>e.id||e.className):[];
   return {sideways:document.documentElement.scrollWidth-innerWidth,out}});
 /* the WebGL scene is really drawing (not the CSS book it falls back to when the scene cannot start, e.g. a shader that does not compile):
-   the way of drawing is 'hic' or 'raster', and the middle of the cover reads back from the scene as lit blue cloth (the spot is on the book) */
+   the way of drawing is 'hic' or 'raster', and the middle of the cover reads back from the scene as lit cognac leather (red well above blue; owner, 13 Dec 2026) */
 async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(mode!=='hic'&&mode!=='raster')return {ok:false,mode,err:await ev(pg,()=>window.sbLanding.initError||null)};
   const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
   await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);let px=null;try{await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:15000});px=await ev(pg,()=>window.sbLanding.probed)}catch(e){}
   /* and the rug's two images have arrived and are in use */
   let rug=await ev(pg,()=>window.sbLanding.rug);if(rug==='loading'){try{await pg.waitForFunction(()=>window.sbLanding.rug!=='loading',null,{timeout:20000})}catch(e){}rug=await ev(pg,()=>window.sbLanding.rug)}
-  return {ok:!!px&&px[2]>40&&px[2]>px[0]+8&&rug==='loaded',mode,rug,cover:px,at:[Math.round(x),Math.round(y)]}}
+  return {ok:!!px&&px[0]>40&&px[0]>px[2]+15&&rug==='loaded',mode,rug,cover:px,at:[Math.round(x),Math.round(y)]}}
 const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
@@ -157,7 +157,7 @@ export const checks=[
     catch(err){add(R,id,'own fonts',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* the painted textures (the way Safari and every iPhone browser draw the book, forced here in Chromium): the same WebGL scene (table, lamp, brass),
-   every texture painted, the cover shows its blue cloth where it is, no tech line; undo the latch, drag it open, the hand-over to the real app.
+   every texture painted, the cover shows its cognac leather where it is, no tech line; undo the latch, drag it open, the hand-over to the real app.
    Desktop and phone (touch) */
 {id:'s-book-raster',solo:true,open:false,also:['p-book-raster'],timeout:480000,
  run:async(_,{b,add})=>{const R=[];
@@ -165,13 +165,13 @@ export const checks=[
     try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures&&window.sbLanding.textures();return t&&Object.values(t).every(x=>x.ready)},null,{timeout:30000});
       const s0=await ev(pg,()=>({mode:window.sbLanding.mode,tech:document.querySelector('#sbl-techLine').textContent,techShown:!document.querySelector('#sbl-techLine').hidden,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display,
         css:!document.querySelector('#sbl-cssBook').hidden,tex:window.sbLanding.textures(),err:window.sbLanding.rasterError||window.sbLanding.initError||null}));
-      /* a point on the cover, between the spine and the bolt: blue cloth, not the empty dark of a scene without textures */
+      /* a point on the cover, between the spine and the bolt: cognac leather, not the empty dark of a scene without textures */
       const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
       await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
       const g3=await scene3d(pg);const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await pressPage(pg,phone);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
       add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line, in Chrome no false drop from the high-quality path; it opens and hands over to the real app`,
-        g3.ok&&s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
+        g3.ok&&s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[0]>cover[2]+15&&cover[0]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
         {...s0,scene3d:g3,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,paint,probeAt:[Math.round(px),Math.round(py)],dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,'painted textures',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
