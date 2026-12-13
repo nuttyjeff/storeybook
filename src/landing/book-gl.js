@@ -14,19 +14,21 @@ float ripH(vec2 p){
   return h*uRipA*smoothstep(0.,.18,p.x);
 }`;
 var VS=`#version 300 es
-layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNrm;layout(location=2) in vec2 aUV;
-uniform mat4 uVP,uModel;uniform int uMode;uniform vec4 uCurve,uPage;uniform float uPageY;
+layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNrm;layout(location=2) in vec2 aUV;layout(location=3) in vec3 aTan;
+uniform mat4 uVP,uModel;uniform int uMode;uniform vec4 uCurve,uPage;uniform float uPageY,uSlide;
 out vec3 vW,vN,vT;out vec2 vUV,vL;
 ${RIP}
 void main(){
   vec3 w,n,t,ap=aPos,an=aNrm;vec2 L=vec2(0.);
-  if(uMode==1){ /* a sheet hinged on the spine whose angle changes along its width: the cover and the tracing sheet */
-    float s=ap.x,a=uCurve.z+uCurve.w*s,h=uCurve.w*s*.5,sc=abs(h)<1e-4?1.:sin(h)/h,am=uCurve.z+h;
+  if(uMode==1){ /* a sheet hinged on the spine whose angle changes along its width: the cover, the tracing sheet, and the bolt riding on the cover
+                 (its rod drawn slid back towards the spine by uSlide) */
+    float s=ap.x-uSlide,a=uCurve.z+uCurve.w*s,h=uCurve.w*s*.5,sc=abs(h)<1e-4?1.:sin(h)/h,am=uCurve.z+h;
     vec2 c=s*sc*vec2(cos(am),sin(am)),T=vec2(cos(a),sin(a)),N=vec2(-T.y,T.x);
     c+=ap.y*N;w=vec3(uCurve.xy+c,ap.z);n=vec3(an.x*T+an.y*N,an.z);t=vec3(T,0.);L=vec2(s,ap.z);
   }else if(uMode==2){ /* the right-hand sheet: dips into the gutter, flattens and grows at the hand-over */
     float x=ap.x*uPage.y,sl=uPage.w/.16*exp(-x/.16);
     w=vec3(uPage.x+x,uPageY-uPage.w*exp(-x/.16),ap.z*uPage.z);n=normalize(vec3(-sl,1.,0.));t=normalize(vec3(1.,sl,0.));L=vec2(x,ap.z*uPage.z);
+  }else if(uMode==3){w=ap;n=an;t=aTan; /* the bookmark ribbon and its tassel: moved every frame, in world coordinates, with their own thread direction */
   }else{w=(uModel*vec4(ap,1.)).xyz;n=mat3(uModel)*an;t=mat3(uModel)*vec3(1.,0.,0.);}
   if(uRipA!=0.){w+=n*ripH(L);}
   vW=w;vN=n;vT=t;vUV=aUV;vL=L;gl_Position=uVP*vec4(w,1.);
@@ -37,6 +39,7 @@ in vec3 vW,vN,vT;in vec2 vUV,vL;
 uniform int uMat;uniform sampler2D uTex,uTex2;uniform vec2 uTexel;uniform float uHasTex,uSU;
 ${RIP}
 uniform vec3 uCam,uLight,uGlint;uniform float uLamp,uTime,uHand,uOpen,uMargin,uHover,uGlow;uniform vec4 uCover,uTable;uniform vec3 uHasp;
+uniform vec4 uRib[24];uniform int uRibN;uniform vec4 uRibBB;uniform float uFine;
 out vec4 o;
 /* the lamp, the dark room, and the lamp as the book is seen under it (a little less orange, as the eye adapts),
    with a faint cool bounce from the room so the blue cloth stays blue */
@@ -63,15 +66,40 @@ float bookShadow(vec3 P){
   float inx=smoothstep(-.045-soft,-.045+soft,q.x)*(1.-smoothstep(1.5-soft,1.5+soft,q.x));
   return 1.-inx*(1.-smoothstep(1.03-soft,1.03+soft,abs(q.z)))*.8;
 }
-float haspShadow(vec3 P){ /* the open hasp hanging off the fore edge */
-  vec2 d=max(abs(P.xz-vec2(uHasp.x,0.))-vec2(uHasp.y,.13),0.);float l=length(d);return 1.-uHasp.z*(.5*exp(-l*16.)+.3*exp(-l*70.));
+float haspShadow(vec3 P){ /* the bolt's keeper on the fore edge, where it stands on the table */
+  vec2 d=max(abs(P.xz-vec2(uHasp.x,0.))-vec2(uHasp.y,.05),0.);float l=length(d);return 1.-uHasp.z*(.4*exp(-l*20.)+.3*exp(-l*80.));
+}
+/* the bookmark ribbon's shadow on the table: the ribbon's line as the lamp throws it (worked out per point on the CPU: where it lands, its height,
+   its width), softer and fainter the higher the silk is */
+float ribShadow(vec2 P){
+  if(uRibN<2||length(P-uRibBB.xy)>uRibBB.z){return 1.;}
+  float k=1.;
+  for(int i=0;i<23;i++){if(i>=uRibN-1)break;vec4 a=uRib[i],b=uRib[i+1];
+    vec2 ab=b.xy-a.xy,ap=P-a.xy;float t=clamp(dot(ap,ab)/max(dot(ab,ab),1e-6),0.,1.);float d=length(ap-ab*t),h=mix(a.z,b.z,t),w=mix(a.w,b.w,t)*.5;
+    float soft=.006+.3*h;k*=1.-smoothstep(w+soft,w-soft*.5,d)*.62*exp(-h*5.);}
+  return k;
 }
 float lampAt(vec3 P){
   vec3 d=uLight-P;float r2=dot(d,d);vec3 ax=normalize(vec3(.55,0.,.15)-uLight);
   float c=dot(normalize(-d),ax);return 21.*smoothstep(.80,.975,c)/r2+.7/r2;
 }
-/* the coffee table: a rounded rectangle in plan (centre, half size, corner radius in uTable) */
-float tableSD(vec2 p){vec2 q=abs(p-uTable.xy)-(uTable.zw-.45);return length(max(q,0.))+min(max(q.x,q.y),0.)-.45;}
+/* the round walnut table in plan: centre and radius in uTable */
+float tableSD(vec2 p){return length(p-uTable.xy)-uTable.z;}
+/* the rug (owner, 13 Dec 2026): low-pile wool, cut and loop. A trellis of lower loop pile (and a small lozenge in each cell) in a field of
+   higher cut pile; the cut pile is soft and fibrous, the loops a fine grid of bumps. Returns the pile's height, 0 low to 1 high; fine is 0 where
+   the detail is smaller than a pixel, so it fades rather than shimmers */
+float rugMask(vec2 p){
+  vec2 q=p*3.1;float u=q.x+q.y,v=q.x-q.y;
+  float cu=fract(u+.11*sin(6.2832*v))-.5,cv=fract(v+.11*sin(6.2832*u))-.5;
+  float line=min(abs(cu),abs(cv));
+  return mix(.25,1.,smoothstep(.018,.045,line));
+}
+float rugH(vec2 p,float fine){
+  float m=rugMask(p);
+  float cut=.45*noise(p*70.)+.35*noise(p*170.+3.)+.2*noise(p*24.);
+  vec2 lp=p*vec2(190.,175.);float loop=abs(sin(lp.x))*abs(sin(lp.y+.6*sin(lp.x*.5)));
+  return mix(.35+.22*loop*fine,.75+.3*cut*fine,m);
+}
 vec3 irr(vec3 N,vec3 P,float sh){return AMB*(.7+.3*N.y)+WARM*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 vec3 irrB(vec3 N,vec3 P,float sh){return FILL*(.6+.4*N.y)+BOOK*1.3*uLamp*lampAt(P)*max(dot(N,normalize(uLight-P)),0.)*sh;}
 vec3 spec(vec3 N,vec3 V,vec3 P,float sh,float g,float k){vec3 H=normalize(normalize(uLight-P)+V);return BOOK*uLamp*lampAt(P)*pow(max(dot(N,H),0.),g)*sh*k;}
@@ -122,33 +150,58 @@ void main(){
   vec3 L=normalize(uLight-vW);
   vec3 T=normalize(vT)*uSU,B=vec3(0.,0.,-1.);
   vec3 col=vec3(0.),raw=vec3(0.);float alpha=1.,unlit=0.;
-  if(uMat==0&&vW.y<-1.){ /* the floor of the room, well below the table, falling into shadow */
-    vec2 p=vW.xz;float pl=p.x/1.7,plank=floor(pl),po=hash(vec2(plank,5.))*30.;
-    float g=fbm(vec2(p.x*.5+po,p.y*3.)),fz=fract(pl);
-    vec3 fl=mix(vec3(.03,.017,.009),vec3(.1,.055,.026),g)*(.75+.45*hash(vec2(plank,9.)))*mix(.4,1.,smoothstep(0.,.01,fz)*smoothstep(0.,.01,1.-fz));
-    float a=(-.07-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.35,.5,tableSD(q));
-    float d=tableSD(p),ao=mix(.35,1.,smoothstep(-.4,1.4,d));
-    col=fl*(AMB*(1.4+5.*exp(-max(d,0.)*.9))*ao+WARM*uLamp*lampAt(vW)*max(dot(N,L),0.)*mix(.06,1.,ts)*1.3)*exp(-max(d,0.)*.3);
-    /* the room beyond the table, lifted a little so the table's edge stands out against it (owner's review, 12 Dec 2026) */
-    col=col*1.6+fl*vec3(.06,.05,.05)*exp(-max(d,0.)*.25);
-  }else if(uMat==0){ /* the coffee table: the green book's dark wood, with a rounded edge */
+  if(uMat==10){ /* the floor: the sand-coloured rug under the table, lit by the lamp's spill, the table's shadow on it */
+    vec2 p=vW.xz;float fw=length(fwidth(p))*240.;float fine=1.-smoothstep(.35,1.1,fw);
+    float e=.0035,h0=rugH(p,fine),hx=rugH(p+vec2(e,0.),fine),hz=rugH(p+vec2(0.,e),fine);
+    float m=rugMask(p);
+    vec3 Nr=normalize(vec3(-(hx-h0)/e*.012,1.,-(hz-h0)/e*.012));
+    /* the big steps between high and low, seen at a coarser scale so they read from across the room */
+    float E=.03,g0=rugMask(p),gx=rugMask(p+vec2(E,0.)),gz=rugMask(p+vec2(0.,E));
+    Nr=normalize(Nr+vec3(-(gx-g0)/E,0.,-(gz-g0)/E)*.01);
+    vec3 sand=lin(vec3(.84,.75,.6)),loopc=lin(vec3(.81,.72,.57));
+    vec3 fl=mix(loopc,sand,m)*(.92+.12*fbm(p*.6))*(.9+.16*(h0-.5)*fine);
+    float a=(-.08-vW.y)/(uLight.y-vW.y);vec2 q=p+a*(uLight.xz-p);float ts=smoothstep(-.25,.55,tableSD(q));
+    float d=tableSD(p),ao=mix(.3,1.,smoothstep(-.6,1.2,d))*mix(.78,1.,h0);
+    float la=lampAt(vW),nl=max(dot(Nr,L),0.);
+    /* the lamp's spill reaches the floor broadly; a faint warm fill from the room keeps the far rug readable */
+    vec3 lit=AMB*3.2*ao+WARM*uLamp*(la*1.5+.05)*nl*mix(.08,1.,ts)*mix(.7,1.,h0)+vec3(.05,.036,.026)*max(dot(Nr,normalize(vec3(-.4,1.,.3))),0.)*ao;
+    col=fl*lit;
+    /* fibre tips catch the light at a grazing angle */
+    col+=fl*WARM*uLamp*(la+.04)*ts*pow(1.-max(dot(Nr,V),0.),3.)*.25*m;
+  }else if(uMat==0){ /* the round walnut table: book-matched boards, cathedral figure, open pores, a warm satin oil finish, a rounded edge */
     float top=step(.9,N.y);
-    vec2 p=vW.xz+(1.-top)*vec2(0.,vW.y*.2);float pl=p.y/1.15+.37,plank=floor(pl),po=hash(vec2(plank,7.))*40.;
-    vec2 gq=vec2(p.x*.55+po,p.y*3.2);float wv=fbm(gq),g1=fbm(vec2(p.x*1.1+po,p.y*7.)+wv*2.),g2=noise(vec2(p.x*5.+po,p.y*150.));
-    float ring=.5+.5*sin(p.y*34.+wv*26.+po);ring=mix(ring,ring*ring,.6);
-    vec3 wood=mix(vec3(.045,.018,.008),vec3(.19,.088,.034),clamp(.2+.55*smoothstep(.3,.7,g1)+.32*ring,0.,1.));
-    wood*=(.74+.4*g2)*(.8+.4*hash(vec2(plank,3.)));
-    float fz=fract(pl);wood*=mix(mix(1.,.3,top),1.,smoothstep(0.,.006,fz)*smoothstep(0.,.006,1.-fz));
-    float la=lampAt(vW),sh=mix(1.,min(bookShadow(vW),coverShadow(vW))*haspShadow(vW),top);
-    vec2 dd=max(abs(p-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
-    col=wood*(AMB*1.3*ao+WARM*uLamp*la*max(dot(N,L),0.)*sh);
-    vec3 Nw=normalize(N+vec3(g2-.5,0.,g1-.5)*.05);float fr=pow(1.-max(dot(N,V),0.),4.);
-    vec3 H=normalize(L+V);col+=WARM*uLamp*la*sh*pow(max(dot(Nw,H),0.),80.)*(.25+fr);
-    /* the rounded edge: a soft waxed sheen that runs along it, so the table reads as a table */
-    col+=(1.-top)*(WARM*uLamp*(la*.5+.05)*pow(max(dot(N,H),0.),6.)*.5+wood*.6*fr);
-    /* a faint rim light along the edge, so the table's outline is visible against the dark room (owner's review, 12 Dec 2026) */
-    col+=(1.-top)*vec3(1.,.72,.45)*.05*smoothstep(-.2,.7,N.y)*(.5+.5*fr);
-    col+=wood*vec3(.2,.3,.5)*uGlow*.5*exp(-dot(p-vec2(.75,0.),p-vec2(.75,0.))*.5);
+    vec2 p=vW.xz-uTable.xy;
+    float pw=.82,pl=p.y/pw+.5,plank=floor(pl),fz=fract(pl),po=hash(vec2(plank,7.))*40.,sg=mod(plank,2.)*2.-1.;
+    float zc=(fz-.5)*pw*sg,xg=p.x+po;
+    float wv=fbm(vec2(xg*.45,zc*3.)+plank*3.);
+    /* the growth rings of the log, cut off-centre: arches along the board */
+    float dep=.22+.16*sin(xg*.55+wv*1.2)+.06*sin(xg*1.7);
+    float r=sqrt(zc*zc*1.6+dep*dep)*14.+wv*2.4;
+    float ring=fract(r),late=smoothstep(.55,.92,ring)*(1.-smoothstep(.92,1.,ring));
+    float pores=smoothstep(.62,.9,noise(vec2(xg*7.,zc*320.)))*.55+smoothstep(.7,.95,noise(vec2(xg*2.3,zc*140.+9.)))*.35;
+    float pf=1.-smoothstep(.4,1.4,fwidth(zc*320.));pores*=pf;
+    float streak=fbm(vec2(xg*.9,zc*30.)+po);
+    vec3 wood=mix(lin(vec3(.36,.22,.13)),lin(vec3(.22,.125,.07)),smoothstep(.25,.75,streak));
+    wood=mix(wood,lin(vec3(.13,.07,.04)),late*.75);
+    wood=mix(wood,lin(vec3(.47,.3,.17)),smoothstep(.62,.85,fbm(vec2(xg*.25,zc*1.5)+11.))*.35);
+    wood*=(1.-pores*.45*uFine)*(.92+.16*hash(vec2(plank,3.)));
+    /* the board joints: fine, closed */
+    wood*=mix(1.,.55,top*(1.-smoothstep(0.,.0025,fz)*smoothstep(0.,.0025,1.-fz)));
+    /* the edge: the same wood, its grain running round the table */
+    if(top<.5){float an=atan(p.y,p.x)*uTable.z;wood=mix(lin(vec3(.27,.155,.085)),lin(vec3(.12,.065,.035)),smoothstep(.3,.75,fbm(vec2(an*3.,vW.y*40.))));}
+    float la=lampAt(vW),shb=min(bookShadow(vW),coverShadow(vW))*haspShadow(vW)*ribShadow(vW.xz);
+    float sh=mix(1.,shb,top);
+    vec2 dd=max(abs(vW.xz-vec2(.72,0.))-vec2(.78,1.03),0.);float ao=(1.-.8*exp(-length(dd)*10.))*(1.-.4*exp(-length(dd)*60.)); /* plus a tight contact shadow where the book meets the table */
+    col=wood*(AMB*1.5*ao+WARM*uLamp*la*max(dot(N,L),0.)*sh);
+    /* satin oil finish: a broad soft sheen and a gentle highlight, the room faintly in it, broken a little by the pores */
+    vec3 Nw=normalize(N+vec3(noise(vec2(xg*3.,zc*60.))-.5,0.,noise(vec2(xg*2.,zc*90.)+5.)-.5)*.03*top);float fr=pow(1.-max(dot(Nw,V),0.),5.);
+    vec3 H=normalize(L+V);float nh=max(dot(Nw,H),0.);
+    col+=WARM*uLamp*la*sh*(pow(nh,90.)*.5+pow(nh,14.)*.06)*(1.-pores*.5*uFine)*(.4+fr);
+    col+=env(reflect(-V,Nw))*(.012+.18*fr)*mix(1.,shb,.6)*top;
+    /* the rounded edge: a soft sheen that runs along it, and a faint rim light so the table's outline holds against the rug */
+    col+=(1.-top)*(WARM*uLamp*(la*.5+.05)*pow(max(dot(N,H),0.),8.)*.4+wood*.5*fr);
+    col+=(1.-top)*vec3(1.,.72,.45)*.03*smoothstep(-.2,.7,N.y)*(.5+.5*fr);
+    col+=wood*vec3(.2,.3,.5)*uGlow*.5*exp(-dot(vW.xz-vec2(.75,0.),vW.xz-vec2(.75,0.))*.5);
   }else if(uMat==1){ /* bookcloth cover with foil-blocked drawing; samples the real HTML */
     vec3 t=texture(uTex,vUV).rgb;
     float fm=smoothstep(.36,.66,lum(t));
@@ -190,7 +243,7 @@ void main(){
     float l=hash(vec2(floor(vW.y*900.),2.));
     float sh=min(coverShadow(vW),1.);
     col=lin(vec3(.9,.91,.89))*(.8+.2*l)*irrB(N,vW,sh);
-  }else if(uMat==5){ /* brass: hasp, its hinge strap, the catch plate and the corners (the green book's) */
+  }else if(uMat==5){ /* brass: the bolt (plate, guides, rod, keeper) and the corners */
     float e=1.;vec3 Nb=N;float pat=fbm(vW.xz*14.+vW.y*9.);
     if(uHasTex>.5){
       float c0=texture(uTex,vUV).r,cx=texture(uTex,vUV+vec2(uTexel.x*2.,0.)).r,cy=texture(uTex,vUV+vec2(0.,uTexel.y*2.)).r;
@@ -214,6 +267,29 @@ void main(){
     vec3 sheet=lin(vec3(.95,.96,.955))*(irrB(N,vW,1.)+BOOK*uLamp*lampAt(vW)*max(dot(-N,L),0.)*.45)*(.94+.1*fbm(vUV*vec2(40.,52.)));
     col=mix(sheet,lin(vec3(.16,.18,.21))*irrB(N,vW,1.),ink*.9)+sp;
     alpha=clamp((.46+.1*fbm(vUV*vec2(9.,12.)))*(1.-.78*lay)+ink*.55+fr*.2*(1.-lay)+lum(sp)*.4*(1.-.7*lay),0.,1.);
+  }
+  else if(uMat==8||uMat==9){ /* silk: the bookmark ribbon and the tassel's threads (8), the tassel's head with its gold-thread collar (9) */
+    vec3 Ns=dot(N,V)<0.?-N:N;vec3 Tn=normalize(vT);
+    float across=vUV.x,edge=smoothstep(.0,.08,across)*smoothstep(1.,.92,across);
+    vec3 base=lin(vec3(.56,.07,.1))*(uMat==8?mix(.72,1.,edge):1.);
+    if(uMat==8&&uHasTex>.5){Ns=normalize(Ns+cross(Tn,Ns)*(across-.5)*1.6);} /* a thread is round: its normal turns across it */
+    float rb=.5+.5*sin(vUV.y*900.);base*=uMat==8&&uHasTex<.5?.94+.06*rb*uFine:1.;
+    if(uMat==8&&uHasTex>.5){float th=abs(sin(across*6.2832*2.5+vUV.y*.7));base*=(.45+.5*sqrt(th))*.85;}
+    float la=lampAt(vW);
+    float nl=dot(Ns,L),dif=max(nl,0.)*.85+max(-nl,0.)*.12;
+    vec3 H=normalize(L+V);float th=dot(Tn,H),sinth=sqrt(max(0.,1.-th*th));
+    float an=pow(sinth,70.)*.9+pow(sinth,12.)*.12;
+    col=base*(AMB*2.4+FILL*.8+WARM*uLamp*la*dif)+WARM*uLamp*la*an*mix(base*3.,vec3(1.,.86,.8),.12)*.4;
+    col+=base*pow(1.-max(dot(Ns,V),0.),3.)*.06*uLamp;
+    /* satin: the room's light along the threads as the silk bends, and the pointer's glint */
+    vec3 H2=normalize(normalize(uGlint-vW)+V),H3=normalize(vec3(0.,1.,0.)+V);float t2=dot(Tn,H2),t3=dot(Tn,H3);
+    col+=mix(base*3.,vec3(1.,.85,.8),.08)*(pow(sqrt(max(0.,1.-t2*t2)),90.)*.12+pow(sqrt(max(0.,1.-t3*t3)),24.)*.015)*max(dot(Ns,vec3(0.,1.,0.))*.5+.5,0.);
+    if(uMat==9){
+      float band=smoothstep(.72,.74,vUV.x)*(1.-smoothstep(.91,.93,vUV.x));
+      float wr=.6+.4*sin(vUV.x*520.);
+      vec3 g=metal(vec3(.85,.62,.24),normalize(Ns+Tn*(wr-.6)*.4),V,vW,1.,40.)*(.55+.45*wr);
+      col=mix(col,min(g,vec3(.8,.58,.25)),band);
+    }
   }
   /* the ripple as moving light: the change in the lamp's light that the bent normal makes, and a soft sheen on the side that turns towards it.
      It also reaches the app page, which is drawn mostly as its own light */
@@ -304,6 +380,21 @@ Mesh.prototype.barrel=function(cx,cy,r,z0,z1){
     this.quad([ax,ay,z0],[bx,by,z0],[bx,by,z1],[ax,ay,z1],[Math.cos(m),Math.sin(m),0]);
     this.tri([cx,cy,z1],[ax,ay,z1],[bx,by,z1],[0,0,1],[0,0],[0,0],[0,0]);this.tri([cx,cy,z0],[ax,ay,z0],[bx,by,z0],[0,0,-1],[0,0],[0,0],[0,0]);}};
 
+Mesh.prototype.rodX=function(x0,x1,cy,cz,r){
+  var seg=16,i;for(i=0;i<seg;i++){var a=i/seg*Math.PI*2,b=(i+1)/seg*Math.PI*2,m=(a+b)/2;
+    var ay=cy+Math.cos(a)*r,az=cz+Math.sin(a)*r,by=cy+Math.cos(b)*r,bz=cz+Math.sin(b)*r;
+    this.quad([x0,ay,az],[x1,ay,az],[x1,by,bz],[x0,by,bz],[0,Math.cos(m),Math.sin(m)]);
+    this.tri([x1,cy,cz],[x1,ay,az],[x1,by,bz],[1,0,0],[0,0],[0,0],[0,0]);this.tri([x0,cy,cz],[x0,ay,az],[x0,by,bz],[-1,0,0],[0,0],[0,0],[0,0]);}};
+/* a solid of revolution about the x axis: prof is a list of [x, radius]; uv.x runs along it, uv.y round it */
+Mesh.prototype.lathe=function(prof,seg){
+  var i,j,L=prof[prof.length-1][0]-prof[0][0]||1;
+  for(j=0;j<prof.length-1;j++){var a=prof[j],b=prof[j+1],sl=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    for(i=0;i<seg;i++){var t0=i/seg*Math.PI*2,t1=(i+1)/seg*Math.PI*2;
+      var n0=[-Math.sin(sl),Math.cos(sl)*Math.cos(t0),Math.cos(sl)*Math.sin(t0)],n1=[-Math.sin(sl),Math.cos(sl)*Math.cos(t1),Math.cos(sl)*Math.sin(t1)];
+      var P=function(q,t){return[q[0],q[1]*Math.cos(t),q[1]*Math.sin(t)];},ua=(a[0]-prof[0][0])/L,ub=(b[0]-prof[0][0])/L;
+      this.v(P(a,t0),n0,ua,i/seg);this.v(P(b,t0),n0,ub,i/seg);this.v(P(b,t1),n1,ub,(i+1)/seg);
+      this.v(P(a,t0),n0,ua,i/seg);this.v(P(b,t1),n1,ub,(i+1)/seg);this.v(P(a,t1),n1,ua,(i+1)/seg);}}};
+
 var R; /* the active renderer */
 var GLR=(function(){
   var prog,U={},progD,UD={},progV,UV={},progB,UB={},progP,UP={},meshes={},tex={},list=[],aniso=null,dustN=REDUCED?0:520,dustVao=null,VP=IDENT,cam=null;
@@ -313,7 +404,6 @@ var GLR=(function(){
   var FX=API.fx={post:true,bloom:true,dof:true,ripple:!REDUCED,dust:true};
   var coarse=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
   var postChecked=false,TIER=window.__SB_TIER||(coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
-  /* the coffee table: centre x, z, half length, half depth (about 1.2 m by 0.66 m at this folio's scale) */
   var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4),hold=null,rafId=0,appLive=null,appSig='',paintN=0;
   /* where the texture elements live: inside the canvas for HTML-in-Canvas, in an invisible holder (laid out, never shown) for the painter */
   function home(){return RASTER?hold:canvas;}
@@ -325,7 +415,9 @@ var GLR=(function(){
   API.textures=function(){var o={};Object.keys(tex).forEach(function(k){o[k]={ready:!!tex[k].ready,w:tex[k].w,h:tex[k].h};});return o;};
   API.tierNow=function(){return{tier:TIER,fallback:API.tierFallback||null};};
   function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
-  var TABLE=[.62,.02,2.75,1.5],FLOOR_Y=-2.1;
+  /* the round walnut table (owner, 13 Dec 2026): its radius and thickness, and the floor (the rug) below. Its centre (TBL, in plan) is set with the
+     framing in camera(): the table fills most of the screen with its curved edge, a small corner of rug at the top left and more of it on the right */
+  var TABLE_R0=2.7,TABLE_R=2.7,TABLE_T=.17,FLOOR_Y=-3,TBL=[-.35,.55],TMODEL=IDENT.slice();
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error('shader: '+gl.getShaderInfoLog(s));}return s;}
   function program(vs,fs,names){var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
@@ -337,17 +429,24 @@ var GLR=(function(){
     gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);gl.bindVertexArray(null);return{vao:vao,n:m.d.length/8};}
   function build(){
     var m,i,k,hz=HC/2;
-    /* the table top in plan (a rounded rectangle), its half-round edge, and the floor below */
-    var ol=[],on=[],rc=.45,cx2=TABLE[0],cz2=TABLE[1],hx=TABLE[2]-rc,hz2=TABLE[3]-rc;
-    [[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]].forEach(function(c){for(k=0;k<=8;k++){var an=(c[2]+90*k/8)*DEG;on.push([Math.cos(an),Math.sin(an)]);ol.push([cx2+c[0]*hx+Math.cos(an)*rc,cz2+c[1]*hz2+Math.sin(an)*rc]);}});
+    /* the round walnut table, built about its own centre (placed by uModel): the top, a rounded edge with a softened underside, the underside,
+       and a turned pedestal down to the floor */
+    var TR=TABLE_R0,seg=160,prof=[],k;
     m=new Mesh();
-    for(i=0;i<ol.length;i++){var a0=ol[i],a1=ol[(i+1)%ol.length];m.tri([cx2,0,cz2],[a0[0],0,a0[1]],[a1[0],0,a1[1]],[0,1,0],[0,0],[0,0],[0,0]);}
-    var er=.075,prof=[];for(k=0;k<=8;k++){var pa=(90-180*k/8)*DEG;prof.push([er*Math.cos(pa),-er+er*Math.sin(pa),Math.cos(pa),Math.sin(pa)]);}
-    for(i=0;i<ol.length;i++){var i1=(i+1)%ol.length,o0=ol[i],o1=ol[i1],n0=on[i],n1=on[i1];
-      for(k=0;k<8;k++){var p0=prof[k],p1=prof[k+1],nn=vnorm([(n0[0]+n1[0])*(p0[2]+p1[2])/4,(p0[3]+p1[3])/2,(n0[1]+n1[1])*(p0[2]+p1[2])/4]);
-        m.quad([o0[0]+n0[0]*p0[0],p0[1],o0[1]+n0[1]*p0[0]],[o1[0]+n1[0]*p0[0],p0[1],o1[1]+n1[1]*p0[0]],[o1[0]+n1[0]*p1[0],p1[1],o1[1]+n1[1]*p1[0]],[o0[0]+n0[0]*p1[0],p1[1],o0[1]+n0[1]*p1[0]],nn);}}
+    for(i=0;i<seg;i++){var t0=i/seg*Math.PI*2,t1=(i+1)/seg*Math.PI*2;m.tri([0,0,0],[Math.cos(t1)*(TR-.05),0,Math.sin(t1)*(TR-.05)],[Math.cos(t0)*(TR-.05),0,Math.sin(t0)*(TR-.05)],[0,1,0],[0,0],[0,0],[0,0]);}
+    /* the edge profile (radius out from the centre, height): a quarter round on top, a straight side, a small round underneath */
+    for(k=0;k<=8;k++){var q=k/8*Math.PI/2;prof.push([TR-.05+Math.sin(q)*.05,-.05+Math.cos(q)*.05,Math.sin(q),Math.cos(q)]);}
+    prof.push([TR,-TABLE_T+.025,1,0]);
+    for(k=1;k<=5;k++){var q2=k/5*Math.PI/2;prof.push([TR-.025+Math.cos(q2)*.025,-TABLE_T+.025-Math.sin(q2)*.025,Math.cos(q2),-Math.sin(q2)]);}
+    prof.push([TR-.3,-TABLE_T,0,-1]);prof.push([.6,-TABLE_T-.06,0,-1]);
+    /* the pedestal: a column flaring to a round foot on the floor */
+    var ped=[[.6,-TABLE_T-.06],[.26,-TABLE_T-.12],[.2,-.7],[.17,FLOOR_Y+.9],[.24,FLOOR_Y+.5],[.55,FLOOR_Y+.14],[.62,FLOOR_Y+.06],[.62,FLOOR_Y]];
+    for(k=0;k<ped.length-1;k++){var e0=ped[k],e1=ped[k+1],dx=e1[0]-e0[0],dy=e1[1]-e0[1],ll=Math.hypot(dx,dy)||1;prof.push([e1[0],e1[1],-dy/ll,dx/ll]);}
+    for(i=0;i<seg;i++){var c0=Math.cos(i/seg*Math.PI*2),s0=Math.sin(i/seg*Math.PI*2),c1=Math.cos((i+1)/seg*Math.PI*2),s1=Math.sin((i+1)/seg*Math.PI*2);
+      for(k=0;k<prof.length-1;k++){var A=prof[k],B=prof[k+1];
+        m.quad([c0*A[0],A[1],s0*A[0]],[c1*A[0],A[1],s1*A[0]],[c1*B[0],B[1],s1*B[0]],[c0*B[0],B[1],s0*B[0]],vnorm([(c0+c1)/2*(A[2]+B[2]),A[3]+B[3],(s0+s1)/2*(A[2]+B[2])]));}}
     meshes.desk=upload(m);
-    m=new Mesh();m.quad([-40,FLOOR_Y,-40],[40,FLOOR_Y,-40],[40,FLOOR_Y,40],[-40,FLOOR_Y,40],[0,1,0]);meshes.floor=upload(m);
+    m=new Mesh();m.quad([-60,FLOOR_Y,-60],[60,FLOOR_Y,-60],[60,FLOOR_Y,60],[-60,FLOOR_Y,60],[0,1,0]);meshes.floor=upload(m);
     m=new Mesh();m.box(0,0,-hz,W,TC,hz);m.box(-.045,0,-hz,0,.25,hz);meshes.body=upload(m);
     m=new Mesh();var bx=PAGE_X+PAGE_W,bz=PAGE_D/2;
     m.quad([bx,TC,-bz],[bx,TC,bz],[bx,.252,bz],[bx,.252,-bz],[1,0,0]);m.quad([PAGE_X,TC,bz],[bx,TC,bz],[bx,.252,bz],[PAGE_X,.252,bz],[0,0,1]);
@@ -358,7 +457,7 @@ var GLR=(function(){
     m=new Mesh();m.quad([W,0,-hz],[W,0,hz],[W,TC,hz],[W,TC,-hz],[1,0,0]);
     for(i=0;i<24;i++){var a=W*i/24,b=W*(i+1)/24;m.quad([a,0,hz],[b,0,hz],[b,TC,hz],[a,TC,hz],[0,0,1]);m.quad([a,0,-hz],[b,0,-hz],[b,TC,-hz],[a,TC,-hz],[0,0,-1]);}
     meshes.coverEdge=upload(m);
-    /* brass on the cover: four corner pieces with studs, and the catch plate under the hasp */
+    /* brass on the cover: four corner pieces with studs */
     m=new Mesh();
     [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(c){
       var cs=c[0]>0?W+.004:-.004,cz=c[1]*(hz+.004),A=.17,pts=[],k;
@@ -368,22 +467,30 @@ var GLR=(function(){
       var cen=[cs-c[0]*A*.2,cz-c[1]*A*.2];m.prism(pts,cen,TC,TC+.007);
       m.dome(cs-c[0]*.05,cz-c[1]*.05,TC+.007,.019,.012);m.dome(cs-c[0]*.12,cz-c[1]*.022,TC+.007,.009,.006);m.dome(cs-c[0]*.022,cz-c[1]*.12,TC+.007,.009,.006);
     });
-    var cs0=HASP_X-.37,pl=[],k;for(k=0;k<20;k++){var an=k/20*Math.PI*2,ca=Math.cos(an),sa=Math.sin(an);
-      pl.push([cs0+Math.sign(ca)*Math.pow(Math.abs(ca),.5)*.125,Math.sign(sa)*Math.pow(Math.abs(sa),.5)*.135]);}
-    m.prism(pl,[cs0,0],TC,TC+.005);m.dome(cs0,0,TC+.005,.03,.014);
-    [[-.095,-.1],[-.095,.1],[.095,-.1],[.095,.1]].forEach(function(p){m.dome(cs0+p[0],p[1],TC+.005,.011,.007);});
     meshes.coverBrass=upload(m);
     m=new Mesh();m.sheet(0,TIS_L,0,-.965,.965,36,1,function(x,z){return[x/TIS_L,.5-z/1.93];},36);meshes.tissue=upload(m);
-    /* fixed strap up the fore edge, with the hinge barrel */
-    m=new Mesh();m.box(W+.012,.0,-.12,W+.03,HASP_Y,.12);m.barrel(HASP_X,HASP_Y,.021,-.15,.15);
-    m.barrel(HASP_X,HASP_Y,.027,-.165,-.15);m.barrel(HASP_X,HASP_Y,.027,.15,.165);meshes.strap=upload(m);
-    /* the hasp: local x runs from the hinge to the tip */
-    m=new Mesh();var hp=[[.012,.14],[.1,.14],[.2,.1],[.29,.082]];
-    for(k=0;k<=12;k++){var a2=(-110+220*k/12)*DEG;hp.push([.365+Math.cos(a2)*.105,-Math.sin(a2)*.105]);}
-    hp=hp.concat([[.29,-.082],[.2,-.1],[.1,-.14],[.012,-.14]]);
-    m.prism(hp,[.2,0],-.008,.016,function(x,z){return[x/HASP_L,.5+z/.3];});
-    m.dome(.365,0,.016,.034,.022);m.dome(.06,.09,.016,.014,.009);m.dome(.06,-.09,.016,.014,.009);
-    meshes.hasp=upload(m);
+    /* the brass door bolt (from the shophouse prototype), in the cover's own frame (x along the board, y off its face): a shaped back plate with a
+       raised, engraved face, two guides the rod runs in, four screws; the rod with its turned knob (drawn slid back by the bolt's travel); and the
+       keeper, a strap up the fore edge with a box the rod runs into */
+    m=new Mesh();var bpl=[],bpl2=[],bc=(BOLT_A+BOLT_B)/2,bh=(BOLT_B-BOLT_A)/2;
+    for(k=0;k<36;k++){var an=k/36*Math.PI*2,ca=Math.cos(an),sa=Math.sin(an);
+      bpl.push([bc+Math.sign(ca)*Math.pow(Math.abs(ca),.35)*bh,Math.sign(sa)*Math.pow(Math.abs(sa),.35)*.1]);
+      bpl2.push([bc+Math.sign(ca)*Math.pow(Math.abs(ca),.35)*(bh-.008),Math.sign(sa)*Math.pow(Math.abs(sa),.35)*.092]);}
+    var buv=function(x,z){return[(x-BOLT_A)/(BOLT_B-BOLT_A),.5-z/.2];};
+    m.prism(bpl,[bc,0],TC,TC+.004,buv);m.prism(bpl2,[bc,0],TC+.004,TC+.008,buv);meshes.boltPlate=upload(m);
+    m=new Mesh();m.box(BOLT_A+.02,TC+.008,-.036,BOLT_A+.052,TC+.06,.036);m.box(BOLT_B-.05,TC+.008,-.036,BOLT_B-.018,TC+.06,.036);
+    m.rodX(BOLT_A+.02,BOLT_A+.052,BOLT_Y,0,.03);m.rodX(BOLT_B-.05,BOLT_B-.018,BOLT_Y,0,.03);
+    [[-.07,-.072],[-.07,.072],[.07,-.072],[.07,.072]].forEach(function(p){m.dome(bc+p[0]*1.12,p[1],TC+.008,.011,.006);});
+    meshes.boltGuides=upload(m);
+    m=new Mesh();m.rodX(BOLT_A+.008,W+.075,BOLT_Y,0,.021);
+    var kx=bc-.005;m.rodX(kx-.011,kx+.011,BOLT_Y,0,.026);
+    m.box(kx-.008,BOLT_Y,-.008,kx+.008,BOLT_Y+.058,.008);m.dome(kx,0,BOLT_Y+.05,.03,.03);m.dome(kx,0,BOLT_Y+.048,.031,-.012);
+    meshes.boltRod=upload(m);
+    m=new Mesh();m.box(W+.004,.012,-.048,W+.016,HY+TC-.004,.048);m.rodX(W+.004,W+.014,HY+TC-.004,0,.048);
+    m.box(W+.004,HY+TC-.02,-.05,W+.02,HY+TC+.06,.05);
+    m.rodX(W+.018,W+.072,HY+BOLT_Y,0,.031);m.rodX(W+.03,W+.06,HY+BOLT_Y,0,.034);
+    meshes.keeper=upload(m);
+    RB.build();
     if(dustN){var d=new Float32Array(dustN*4);for(i=0;i<d.length;i++){d[i]=Math.random();}
       dustVao=gl.createVertexArray();gl.bindVertexArray(dustVao);var b2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b2);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
@@ -476,8 +583,8 @@ var GLR=(function(){
     else if(app.parentNode===home()){var s=bookAppSize();
       if(app.style.width!==s[0]+'px'){app.style.width=s[0]+'px';app.style.height=s[1]+'px';}}
   }
-  /* the book must sit fully on screen on a phone too, upright or on its side (owner, 12 Dec 2026): closed with its hasp, and open with the cover
-     laid on the left and the open hasp on the right. Starting from the usual distance, the camera backs away until the book's corners, as the
+  /* the book must sit fully on screen on a phone too, upright or on its side (owner, 12 Dec 2026): closed with its bolt, and open with the cover
+     laid on the left and the bolt's keeper on the right. Starting from the usual distance, the camera backs away until the book's corners, as the
      camera sees them in perspective, are inside the screen, with room for the camera's drift with the pointer; on a short screen (under 700 px) also clear of the title above
      and the hint (closed) or the "straight away" box (open) below. Worked out once per screen size. A large screen keeps its usual framing */
   var fits={};
@@ -500,7 +607,16 @@ var GLR=(function(){
     var el=lerp(66,54,wide)*DEG;
     var dC=fitD('closed',Math.max(1.28/tn,lerp(.99,1.2,wide)/(tn*asp)),asp,el,.76,lerp(.1,.02,wide)),dO=fitD('open',Math.max(1.3/tn,lerp(1.42,1.92,wide)/(tn*asp)),asp,el,lerp(.14,.02,wide),lerp(.1,.02,wide));
     var d=lerp(dC,dO,eo)*(1+.3*wide*Math.pow(Math.sin(clamp(S.theta,0,Math.PI)),2)),tx=lerp(.76,lerp(.14,.02,wide),eo);
-    var target=[tx,.12,lerp(.1,.02,wide)],up=[0,1,0];
+    /* the table: its centre to the left of the book and towards the viewer, so its far edge curves across the top of the picture */
+    /* fitted (13 Dec 2026) to the owner's framing on a phone upright, a desktop and a phone on its side (whose wide view needs a larger table) */
+    var lw=smooth(1.6,2.2,asp);TABLE_R=lerp(lerp(2.7,2.65,wide),3.8,lw);TBL[0]=lerp(lerp(0,-.25,wide),.2,lw);TBL[1]=lerp(lerp(.5,.45,wide),-.8,lw);
+    TMODEL[0]=TMODEL[10]=TABLE_R/TABLE_R0;TMODEL[12]=TBL[0];TMODEL[14]=TBL[1];
+    /* zoom: the camera moves in or out along its line of sight; the point under the pointer stays where it is (the target moves towards it, by
+       the same proportion), and the farther from the usual view, the farther the view may move from the book (none when zoomed out) */
+    var z=S.z;d/=z;
+    if(z!==zPrev&&cam&&cam.tgt){var hit=rayPlane(S.zAx,S.zAy,.12);if(hit){var kz=1-zPrev/z;pan[0]+=(hit[0]-cam.tgt[0])*kz;pan[1]+=(hit[2]-cam.tgt[2])*kz;}}
+    zPrev=z;var lim=Math.max(0,(z-1)/(ZMAX-1))*1.1;pan[0]=clamp(pan[0],-lim,lim);pan[1]=clamp(pan[1],-lim,lim);
+    var target=[tx+pan[0],.12,lerp(.1,.02,wide)+pan[1]],up=[0,1,0];
     var eye=[tx,.12+d*Math.sin(el),target[2]+d*Math.cos(el)];
     if(!REDUCED){eye[0]+=S.sx*.2;eye[2]+=-S.sy*.12;eye[1]+=S.sy*.05;}
     var page={w:PAGE_W,d:PAGE_D,g:.035,m:MARGIN,y:PAGE_Y};
@@ -522,23 +638,29 @@ var GLR=(function(){
       eye=vlerp(eye,eye2,sc);target=vlerp(target,tgt2,sc);up=vnorm(vlerp([0,1,0],[0,0,-1],sc));
     }
     var f=vnorm(vsub(target,eye)),rt=vnorm(vcross(f,up)),uu=vcross(rt,f);
-    cam={eye:eye,f:f,r:rt,u:uu,tn:tn,asp:asp,page:page};
+    cam={eye:eye,f:f,r:rt,u:uu,tn:tn,asp:asp,page:page,tgt:target};
     VP=mmul(persp(FOV,asp,.3,60),lookAt(eye,target,up));
   }
+  var pan=[0,0],zPrev=1;
+  /* the ray through a point of the screen (-1..1 each way, y up) and where it meets the level y */
+  function rayDir(nx,ny){return[cam.f[0]+cam.r[0]*nx*cam.tn*cam.asp+cam.u[0]*ny*cam.tn,cam.f[1]+cam.r[1]*nx*cam.tn*cam.asp+cam.u[1]*ny*cam.tn,cam.f[2]+cam.r[2]*nx*cam.tn*cam.asp+cam.u[2]*ny*cam.tn];}
+  function rayPlane(nx,ny,y){if(!cam){return null;}var d=rayDir(nx,ny),t=(y-cam.eye[1])/d[1];if(!(t>0)){return null;}return[cam.eye[0]+d[0]*t,y,cam.eye[2]+d[2]*t];}
+  /* test hook: where a point of the screen (CSS px) meets the table's level, and the table (centre x, z, radius) */
+  API.groundAt=function(x,y){var h=rayPlane(x/vw*2-1,1-y/vh*2,0);return h&&{x:+h[0].toFixed(3),z:+h[2].toFixed(3),onTable:Math.hypot(h[0]-TBL[0],h[2]-TBL[1])<TABLE_R};};
+  API.table=function(){return{x:TBL[0],z:TBL[1],r:TABLE_R};};
   function toPx(p){var q=mproj(VP,p);return[(q[0]*.5+.5)*vw,(1-(q[1]*.5+.5))*vh];}
-  function haspModel(){var c=Math.cos(S.hasp),s=Math.sin(S.hasp);return[-c,s,0,0,s,c,0,0,0,0,-1,0,HASP_X,HASP_Y,0,1];}
-  function placeLatch(M){
+  /* the button over the bolt: the plate, the rod across the fore edge and the keeper, as the camera sees them */
+  function placeLatch(){
     if(latchBtn.hidden){return;}
-    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-    [[0,.02,-.15],[0,.02,.15],[HASP_L,.02,-.12],[HASP_L,.02,.12]].forEach(function(p){
-      var w=[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]],q=toPx(w);
-      x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
-    var pad=vw<700?10:6,st=latchBtn.style;
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,yt=HY+TC;
+    [[BOLT_A,yt,-.1],[BOLT_A,yt,.1],[W+.09,yt,-.1],[W+.09,yt,.1],[(BOLT_A+BOLT_B)/2,yt+.09,0],[W+.09,yt+.06,-.05]].forEach(function(p){
+      var q=toPx(p);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
+    var pad=vw<700?12:8,st=latchBtn.style;
     st.transform='translate('+Math.round(x0-pad)+'px,'+Math.round(y0-pad)+'px)';st.width=Math.round(x1-x0+pad*2)+'px';st.height=Math.round(y1-y0+pad*2)+'px';
   }
   function drawMesh(m,mode,mat,T,o){
     o=o||{};
-    gl.uniform1i(U.uMode,mode);gl.uniform1i(U.uMat,mat);gl.uniform1f(U.uSU,o.su===undefined?1:o.su);
+    gl.uniform1i(U.uMode,mode);gl.uniform1i(U.uMat,mat);gl.uniform1f(U.uSU,o.su===undefined?1:o.su);gl.uniform1f(U.uSlide,o.slide||0);
     gl.uniformMatrix4fv(U.uModel,false,o.model||IDENT);
     if(o.curve){gl.uniform4fv(U.uCurve,o.curve);}
     gl.uniform1f(U.uHasTex,T?1:0);
@@ -583,6 +705,147 @@ var GLR=(function(){
       R.a=FX.ripple&&!REDUCED&&(R.imp.length||Math.abs(R.lift)>.002)?A*(1-smooth(0,.25,S.hand)):0;
     });
   }
+  /* ---- the bookmark: a silk ribbon from between the pages at the foot of the book, lying on the table, ending in a silk tassel (owner, 13 Dec 2026).
+     Simulated as chains of points (Verlet): the ribbon, the tassel's head (heavier), and the tassel's threads hanging from it. Silk is heavy and
+     slow here: strong air drag, a soft pull back to where it lay, friction on the wood. The pointer passing through it pushes it gently; a press
+     that starts on it picks it up and drags it; let go, it settles back slowly. Reduced motion: no push and no idle sway (it can still be moved).
+     The plain tier has fewer points and threads and a coarser step */
+  var RB=(function(){
+    var lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?12:28,M=lowQ?4:5,HL=.1,SL=lowQ?.062:.05,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
+    var lastMv=0,pts=[],rib=[],head=null,strands=[],seg=0,acc=0,grabP=null,grabY=0,grabS=null,ref=null,calm=0,lastPx=null,vao=null,buf=null,data=null,nv=0,frame0=null;
+    function P(x,y,z,w,r,isStrand){var p={x:x,y:y,z:z,px:x,py:y,pz:z,rx:x,ry:y,rz:z,w:w,r:r,s:!!isStrand};pts.push(p);return p;}
+    /* the ribbon's resting line: out between the pages, down the foot of the book, then a lazy curve across the table to the left */
+    /* (upright screens: down and a little to the left, below the book; wide screens: along the foot of the book and up its left side, where the
+       table is) */
+    var CTRL,CTRL_UP=[[.56,.215,.962],[.561,.2,.985],[.562,.12,.99],[.564,.055,.996],[.566,.036,1.04],[.568,.012,1.07],[.56,.004,1.14],[.5,.004,1.25],[.42,.004,1.34],[.33,.004,1.41],[.26,.004,1.45]],
+      CTRL_WIDE=[[.34,.215,.962],[.341,.2,.985],[.342,.12,.99],[.344,.055,.996],[.346,.036,1.04],[.348,.012,1.07],[.33,.004,1.125],[.24,.004,1.16],[.1,.004,1.17],[-.04,.004,1.15],[-.16,.004,1.1]];
+    function along(t){ /* the point at arc length t of the resting line */
+      for(var i=0;i<CTRL.length-1;i++){var a=CTRL[i],b=CTRL[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(t<=l||i===CTRL.length-2){var u=Math.min(1,t/l);return[lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)];}t-=l;}}
+    function build(){
+      var sr=stage.getBoundingClientRect();CTRL=sr.height>sr.width?CTRL_UP:CTRL_WIDE;
+      var tot=0,i,j;for(i=0;i<CTRL.length-1;i++){tot+=Math.hypot(CTRL[i+1][0]-CTRL[i][0],CTRL[i+1][1]-CTRL[i][1],CTRL[i+1][2]-CTRL[i][2]);}
+      tot-=HL+.02;seg=tot/NR;
+      for(i=0;i<=NR;i++){var q=along(i*seg);rib.push(P(q[0],q[1],q[2],i<2?0:1,.0035));}
+      var e=rib[NR],dv=vnorm(vsub([e.x,e.y,e.z],[rib[NR-1].x,rib[NR-1].y,rib[NR-1].z]));
+      head=P(e.x+dv[0]*HL,.02,e.z+dv[2]*HL,.35,.02);
+      var hd=vnorm([head.x-e.x,0,head.z-e.z]),side=[-hd[2],0,hd[0]];
+      for(j=0;j<K;j++){var st=[],sp=(j/(K-1)-.5)*(.6+.4*Math.abs(Math.sin(j*12.9898)));
+        for(i=1;i<=M;i++){var f=i*SL,fan=sp*.026+sp*f*.12;st.push(P(head.x+hd[0]*f+side[0]*fan,.004,head.z+hd[2]*f+side[2]*fan,1,.003,true));}
+        strands.push(st);}
+      var per=NR*6+K*M*6;data=new Float32Array(per*11);
+      vao=gl.createVertexArray();gl.bindVertexArray(vao);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+      [[0,3,0],[1,3,12],[2,2,24],[3,3,32]].forEach(function(a){gl.enableVertexAttribArray(a[0]);gl.vertexAttribPointer(a[0],a[1],gl.FLOAT,false,44,a[2]);});
+      gl.bindVertexArray(null);
+      var hm=new Mesh();hm.lathe([[0,.003],[.008,.014],[.022,.023],[.042,.0265],[.06,.0245],[.071,.0195],[.074,.0185],[.09,.0185],[.093,.022],[.1,.0235]],20);meshes.tHead=upload(hm);
+    }
+    /* the head's frame: along the ribbon's last stretch, with two directions across it */
+    function headFrame(){var e=rib[NR],a=vnorm([head.x-e.x,head.y-e.y,head.z-e.z]),u=vcross(a,[0,1,0]);if(vdot(u,u)<1e-4){u=[1,0,0];}u=vnorm(u);var v=vcross(u,a);return{a:a,u:u,v:v};}
+    function rootOf(j,F){var t=j/K*Math.PI*2*2.39996,rr=.016*Math.sqrt((j+.5)/K);return[head.x-F.a[0]*.004+(F.u[0]*Math.cos(t)+F.v[0]*Math.sin(t))*rr,head.y-F.a[1]*.006+(F.u[1]*Math.cos(t)+F.v[1]*Math.sin(t))*rr,head.z-F.a[2]*.006+(F.u[2]*Math.cos(t)+F.v[2]*Math.sin(t))*rr];}
+    function link(a,b,L,k){var dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,wa=a.w,wb=b.w,ws=wa+wb;if(!ws){return;}var f=(d-L)/d/ws*(k||1);
+      a.x+=dx*f*wa;a.y+=dy*f*wa;a.z+=dz*f*wa;b.x-=dx*f*wb;b.y-=dy*f*wb;b.z-=dz*f*wb;}
+    function spread(a,b,L){var dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;if(d<L){link(a,b,L,.25);}}
+    /* the table, the book (as a block, the cover lying on it while closed), and the edge of the table */
+    function box(p,x0,x1,z0,z1,top){
+      if(p.x>x0&&p.x<x1&&p.z>z0-p.r&&p.z<z1+p.r&&p.y<top+p.r){
+        var m=[top+p.r-p.y,z1+p.r-p.z,p.z-z0+p.r,x1+p.r-p.x,p.x-x0+p.r],i=m.indexOf(Math.min.apply(null,m));
+        if(i===0){p.y=top+p.r;}else if(i===1){p.z=z1+p.r;}else if(i===2){p.z=z0-p.r;}else if(i===3){p.x=x1+p.r;}else{p.x=x0-p.r;}}
+    }
+    function collide(p){
+      if(!p.w){return;}
+      /* two blocks: the pages with the cover on them, and the back board, which stands out past the pages at the foot */
+      var top=S.theta<Math.PI/2?HY+TC+.004:PAGE_Y+.004;
+      box(p,-.06,W+.09,-HC/2-.004,PAGE_D/2+.006,top);box(p,-.06,W+.01,-HC/2-.004,HC/2+.006,TC+.004);
+      var dx=p.x-TBL[0],dz=p.z-TBL[1];if(dx*dx+dz*dz<TABLE_R*TABLE_R&&p.y<p.r){p.y=p.r;}
+    }
+    function step(h){
+      var drag=Math.exp(-2.4*h),fr=Math.exp(-4*h),g=-7,t=S.t,still=REDUCED;
+      for(var i=0;i<pts.length;i++){var p=pts[i];if(!p.w){continue;}
+        var vx=(p.x-p.px)*drag,vy=(p.y-p.py)*drag,vz=(p.z-p.pz)*drag;
+        var mx=.06;vx=clamp(vx,-mx,mx);vy=clamp(vy,-mx,mx);vz=clamp(vz,-mx,mx);
+        if(p.y<=p.r+.003){vx*=fr;vz*=fr;}
+        p.px=p.x;p.py=p.y;p.pz=p.z;
+        /* the silk's memory of where it lay: a soft pull back across the table */
+        var k=p.s?9:5,ax=k*(p.rx-p.x),az=k*(p.rz-p.z);
+        if(p.s&&!still&&p.y>p.r+.004){ax+=.35*Math.sin(t*.7+i*1.7);az+=.3*Math.cos(t*.53+i*2.3);} /* the faintest air in the room */
+        p.x+=vx+ax*h*h;p.y+=vy+g*h*h;p.z+=vz+az*h*h;
+      }
+      if(grabP){var tg=grabTarget();if(tg){var f=1-Math.exp(-h*16);grabP.x+=(tg[0]-grabP.x)*f;grabP.y+=(tg[1]-grabP.y)*f;grabP.z+=(tg[2]-grabP.z)*f;}}
+      for(var it=0;it<IT;it++){
+        for(i=0;i<NR;i++){link(rib[i],rib[i+1],seg);}link(rib[NR],head,HL);
+        for(i=0;i<NR-1;i++){spread(rib[i],rib[i+2],seg*1.75);}spread(rib[NR-1],head,(seg+HL)*.9);
+        var F=headFrame();
+        for(var j=0;j<K;j++){var st=strands[j],r0=rootOf(j,F),R0={x:r0[0],y:r0[1],z:r0[2],w:0};
+          link(R0,st[0],SL);for(i=0;i<M-1;i++){link(st[i],st[i+1],SL);}for(i=0;i<M-2;i++){spread(st[i],st[i+2],SL*1.5);}spread(R0,st[1],SL*1.6);}
+        for(i=0;i<pts.length;i++){collide(pts[i]);}
+        if(grabP){var tg2=grabTarget();if(tg2&&IT-it<2){grabP.x=lerp(grabP.x,tg2[0],.3);grabP.y=lerp(grabP.y,tg2[1],.3);grabP.z=lerp(grabP.z,tg2[2],.3);}}
+      }
+    }
+    /* the pointer passing through: each point near the pointer's path on screen is pushed along with it, the threads more than the ribbon */
+    function stir(){
+      if(REDUCED||grabP||!S.inside||handing()||!cam){lastPx=null;return;}
+      var px=(S.px*.5+.5)*vw,py=(1-(S.py*.5+.5))*vh;
+      if(!lastPx){lastPx=[px,py,S.px,S.py];return;}
+      var ax=lastPx[0],ay=lastPx[1],bx=px-ax,by=py-ay,l2=bx*bx+by*by;if(l2<.25){return;}
+      var wa=rayPlane(lastPx[2],lastPx[3],.01),wb=rayPlane(S.px,S.py,.01);lastPx=[px,py,S.px,S.py];if(!wa||!wb){return;}
+      var dx=clamp(wb[0]-wa[0],-.06,.06),dz=clamp(wb[2]-wa[2],-.06,.06),Rp=coarse?38:28;
+      for(var i=0;i<pts.length;i++){var p=pts[i];if(!p.w){continue;}var q=toPx([p.x,p.y,p.z]),t=clamp(((q[0]-ax)*bx+(q[1]-ay)*by)/l2,0,1),ex=q[0]-ax-bx*t,ey=q[1]-ay-by*t,d=Math.sqrt(ex*ex+ey*ey);
+        if(d<Rp){var f=1-d/Rp;f=f*f*(p.s?.55:.3);p.x+=dx*f;p.z+=dz*f;p.y+=Math.min(.012,Math.hypot(dx,dz)*.12)*f;}}
+    }
+    function grabTarget(){if(!grabS){return null;}var h=rayPlane(grabS[0],grabS[1],grabY);if(!h){return null;}
+      var dx=h[0]-TBL[0],dz=h[2]-TBL[1],l=Math.hypot(dx,dz),mx=TABLE_R-.2;if(l>mx){h[0]=TBL[0]+dx/l*mx;h[2]=TBL[1]+dz/l*mx;}return h;}
+    function update(dt,light){
+      if(!rib.length){return;}
+      stir();acc=Math.min(acc+dt,.25);var n=0;while(acc>=STEP&&n<24){step(STEP);acc-=STEP;n++;} /* real time, even on a slow screen */
+      var mv=0;pts.forEach(function(p){mv=Math.max(mv,Math.abs(p.x-p.px)+Math.abs(p.y-p.py)+Math.abs(p.z-p.pz));});
+      lastMv=mv;calm=mv<.0004&&!grabP?calm+dt:0;if(!ref&&calm>.8){ref=pts.map(function(p){return[p.x,p.y,p.z];});}
+      frame0=light;
+    }
+    /* the ribbon's shadow, as the lamp throws it onto the table */
+    function shadow(){
+      var L=frame0||[-1.7,4,-2.3],arr=new Float32Array(96),line=rib.concat([head]),n=0,cx=0,cz=0,i;
+      var st=strands.map(function(s){return s[s.length-1];}),tip={x:0,y:0,z:0};st.forEach(function(p){tip.x+=p.x/K;tip.y+=p.y/K;tip.z+=p.z/K;});line.push(tip);
+      for(i=2;i<line.length&&n<24;i++){var p=line[i],a=Math.max(0,p.y)/(L[1]-p.y),x=p.x+(p.x-L[0])*a,z=p.z+(p.z-L[2])*a;
+        arr[n*4]=x;arr[n*4+1]=z;arr[n*4+2]=Math.max(0,p.y-.004);arr[n*4+3]=p===head?.04:p===tip?.05:RW*.92;cx+=x;cz+=z;n++;}
+      cx/=n;cz/=n;var rr=0;for(i=0;i<n;i++){rr=Math.max(rr,Math.hypot(arr[i*4]-cx,arr[i*4+1]-cz));}
+      gl.uniform4fv(U.uRib,arr);gl.uniform1i(U.uRibN,n);gl.uniform4f(U.uRibBB,cx,cz,rr+.4,0);
+    }
+    function put(o,p,nm,u,v,t){data[o]=p[0];data[o+1]=p[1];data[o+2]=p[2];data[o+3]=nm[0];data[o+4]=nm[1];data[o+5]=nm[2];data[o+6]=u;data[o+7]=v;data[o+8]=t[0];data[o+9]=t[1];data[o+10]=t[2];return o+11;}
+    function quadStrip(o,A,B,wa,wb,na,nb,ta,tb,va,vb){ /* one piece of a strip: centres A, B; half widths along wa, wb */
+      var a0=[A[0]-wa[0],A[1]-wa[1],A[2]-wa[2]],a1=[A[0]+wa[0],A[1]+wa[1],A[2]+wa[2]],b0=[B[0]-wb[0],B[1]-wb[1],B[2]-wb[2]],b1=[B[0]+wb[0],B[1]+wb[1],B[2]+wb[2]];
+      o=put(o,a0,na,0,va,ta);o=put(o,a1,na,1,va,ta);o=put(o,b1,nb,1,vb,tb);o=put(o,a0,na,0,va,ta);o=put(o,b1,nb,1,vb,tb);return put(o,b0,nb,0,vb,tb);}
+    function draw(){
+      if(!rib.length){return;}
+      var o=0,i,j,frames=[];
+      for(i=0;i<=NR;i++){var a=rib[Math.max(0,i-1)],b=rib[Math.min(NR,i+1)],t=vnorm([b.x-a.x,b.y-a.y,b.z-a.z]),w=vcross(t,[0,1,0]);w=vnorm([w[0]-.04,w[1],w[2]]);w=vnorm(vsub(w,[t[0]*vdot(w,t),t[1]*vdot(w,t),t[2]*vdot(w,t)]));
+        frames.push({c:[rib[i].x,rib[i].y,rib[i].z],t:t,w:[w[0]*RW/2,w[1]*RW/2,w[2]*RW/2],n:vcross(w,t)});}
+      for(i=0;i<NR;i++){var A=frames[i],B=frames[i+1];o=quadStrip(o,A.c,B.c,A.w,B.w,A.n,B.n,A.t,B.t,i/NR,(i+1)/NR);}
+      var nRib=o/11,F=headFrame(),e=cam.eye;
+      for(j=0;j<K;j++){var st=strands[j],r0=rootOf(j,F),chain=[r0].concat(st.map(function(p){return[p.x,p.y,p.z];}));
+        for(i=0;i<M;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),ka=.0055*(1-.3*i/M),kb=.0055*(1-.3*(i+1)/M),nn=vcross(ww,tt);
+          o=quadStrip(o,p0,p1,[ww[0]*ka,ww[1]*ka,ww[2]*ka],[ww[0]*kb,ww[1]*kb,ww[2]*kb],nn,nn,tt,tt,i/M,(i+1)/M);}}
+      nv=o/11;
+      gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,o);
+      gl.uniform1i(U.uMode,3);gl.uniform1f(U.uRipA,0);gl.uniform1f(U.uSlide,0);gl.uniform1f(U.uSU,1);gl.bindVertexArray(vao);
+      gl.uniform1i(U.uMat,8);gl.uniform1f(U.uHasTex,0);gl.drawArrays(gl.TRIANGLES,0,nRib);
+      gl.uniform1f(U.uHasTex,1);gl.drawArrays(gl.TRIANGLES,nRib,nv-nRib);
+      var E=rib[NR],ax=F.a,M4=[ax[0],ax[1],ax[2],0,F.u[0],F.u[1],F.u[2],0,F.v[0],F.v[1],F.v[2],0,E.x,E.y,E.z,1];
+      gl.uniform1f(U.uHasTex,0);drawMesh(meshes.tHead,0,9,null,{model:M4});
+    }
+    /* screen box of the tassel (head and threads), how far anything is from where it settled, and whether it is held: for the checks */
+    API.tassel=function(){if(!cam||!head){return null;}var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;[head].concat(strands.map(function(s){return s[s.length-1];}),strands.map(function(s){return s[0];})).forEach(function(p){var q=toPx([p.x,p.y,p.z]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
+      var d=0;if(ref){pts.forEach(function(p,i){d=Math.max(d,Math.hypot(p.x-ref[i][0],p.y-ref[i][1],p.z-ref[i][2]));});}
+      var hq=toPx([head.x,head.y,head.z]);return{left:x0,top:y0,right:x1,bottom:y1,head:hq,disp:ref?d:null,settled:!!ref,held:!!grabP,speed:lastMv};};
+    return{
+      build:build,update:update,shadow:shadow,draw:draw,
+      grab:function(x,y,type){
+        if(!cam||handing()||!head){return false;}var best=null,bd=type==='touch'?32:22;
+        pts.forEach(function(p,i){if(!p.w||(!p.s&&rib.indexOf(p)>=0&&rib.indexOf(p)<4)){return;}var q=toPx([p.x,p.y,p.z]),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=p;}});
+        if(!best){return false;}if(best.s){best=head;}
+        grabP=best;grabY=Math.max(best.y,0)+.08;grabS=[x/vw*2-1,1-y/vh*2];return true;},
+      grabMove:function(x,y){grabS=[x/vw*2-1,1-y/vh*2];},
+      release:function(){grabP=null;grabS=null;}
+    };
+  })();
   function draw(){
     camera();
     var p=S.theta/TMAX,th,kc;
@@ -602,7 +865,7 @@ var GLR=(function(){
     var tp=(cam.eye[1]-.29)/-rd[1],hit=[cam.eye[0]+rd[0]*tp,.29,cam.eye[2]+rd[2]*tp];
     var gl2y=3.4,tm=(cam.eye[1]-.29)/((cam.eye[1]-.29)+(gl2y-.29));
     var glint=[cam.eye[0]+(hit[0]-cam.eye[0])/tm,gl2y,cam.eye[2]+(hit[2]-cam.eye[2])/tm];
-    var hk=smooth(.2,.9,S.hasp/HASP_REST),hm=haspModel();
+    RB.update(lastDt,light);
     var usePost=!!(post&&FX.post);
     gl.bindFramebuffer(gl.FRAMEBUFFER,usePost?post.ms:null);
     gl.viewport(0,0,canvas.width,canvas.height);
@@ -611,14 +874,14 @@ var GLR=(function(){
     gl.useProgram(prog.p);
     gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3fv(U.uCam,cam.eye);gl.uniform3fv(U.uLight,light);gl.uniform3fv(U.uGlint,glint);
     gl.uniform1f(U.uLamp,fl);gl.uniform1f(U.uTime,S.t);gl.uniform1f(U.uHand,handing()?S.hand:0);gl.uniform1f(U.uOpen,p);
-    gl.uniform1f(U.uGlow,smooth(.04,.5,p));gl.uniform4fv(U.uTable,TABLE);
-    gl.uniform4f(U.uCover,0,HY,chord,W);gl.uniform3f(U.uHasp,HASP_X+.2,.2,hk);
+    gl.uniform1f(U.uGlow,smooth(.04,.5,p));gl.uniform4f(U.uTable,TBL[0],TBL[1],TABLE_R,0);gl.uniform1f(U.uFine,1);RB.shadow();
+    gl.uniform4f(U.uCover,0,HY,chord,W);gl.uniform3f(U.uHasp,W+.05,.035,.6);
     gl.uniform4f(U.uPage,PAGE_X,cam.page.w,cam.page.d,cam.page.g);gl.uniform1f(U.uPageY,cam.page.y);gl.uniform1f(U.uMargin,cam.page.m);
     gl.uniform1f(U.uHover,0);gl.uniform1i(U.uTex,0);gl.uniform1i(U.uTex2,1);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.strip.t);gl.activeTexture(gl.TEXTURE0);
     var cc=[0,HY,th,kc];
-    drawMesh(meshes.floor,0,0,null);
-    drawMesh(meshes.desk,0,0,null);
+    drawMesh(meshes.floor,0,10,null);
+    drawMesh(meshes.desk,0,0,null,{model:TMODEL});
     drawMesh(meshes.body,0,6,null,{su:0});
     drawMesh(meshes.edges,0,4,null);
     if(!handing()){drawMesh(meshes.page,2,3,tex.app,{rip:RIPS.page});}
@@ -626,15 +889,18 @@ var GLR=(function(){
     drawMesh(meshes.coverIn,1,2,tex.end,{curve:cc,su:-1,rip:th>=Math.PI/2?RIPS.cover:null});
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,su:1});
     drawMesh(meshes.coverBrass,1,5,null,{curve:cc});
-    drawMesh(meshes.strap,0,5,null);
+    drawMesh(meshes.keeper,0,5,null);
     gl.uniform1f(U.uHover,S.latchOpen?0:S.hover);
-    drawMesh(meshes.hasp,0,5,tex.latch,{model:hm});
+    drawMesh(meshes.boltPlate,1,5,tex.latch,{curve:cc});
     gl.uniform1f(U.uHover,0);
+    drawMesh(meshes.boltGuides,1,5,null,{curve:cc});
+    drawMesh(meshes.boltRod,1,5,null,{curve:cc,slide:S.hasp*BOLT_RUN});
+    if(!handing()||S.hand<.6){RB.draw();}
     if(p>.004){
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
       drawMesh(meshes.tissue,1,7,tex.tissue,{curve:[0,HY+.0015,tb,tk],rip:RIPS.tissue});
     }
-    /* at the hand-over the page rises towards the camera over everything else on the table (the open hasp stands taller than the page) */
+    /* at the hand-over the page rises towards the camera over everything else on the table (the bolt's keeper stands taller than the page) */
     if(handing()){gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.depthMask(true);gl.useProgram(prog.p);drawMesh(meshes.page,2,3,tex.app);gl.enable(gl.DEPTH_TEST);}
     var k=handing()?1-smooth(0,.5,S.hand):1;
     if(dustN&&k>0&&FX.dust){
@@ -663,7 +929,7 @@ var GLR=(function(){
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.q0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,P.rT);
       gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
     }
-    placeLatch(hm);
+    placeLatch();
   }
   function frame(e){
     if(e&&e.changedElements){for(var i=0;i<e.changedElements.length;i++){for(var j=0;j<list.length;j++){if(list[j].el===e.changedElements[i]){list[j].seen=true;list[j].dirty=true;}}}}
@@ -690,7 +956,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
-      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA']);
+      var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
       o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof']);progP=o;UP=o.u;
       aniso=gl.getExtension('EXT_texture_filter_anisotropic');anisoMax=aniso?Math.min(16,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||8):0;
@@ -708,6 +974,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
       if(D.fonts&&D.fonts.addEventListener){on(D.fonts,'loadingdone',function(){list.forEach(function(T){T.dirty=true;T.seen=true;});});}
       canvas.addEventListener('webglcontextlost',function(ev){ev.preventDefault();running=false;});
     },
+    grab:function(x,y,t){return RB.grab(x,y,t);},grabMove:function(x,y){RB.grabMove(x,y);},release:function(){RB.release();},
     adopt:function(){ /* bring the app element back onto the page of the book */
       if(app.parentNode!==home()){var s=bookAppSize();app.style.width=s[0]+'px';app.style.height=s[1]+'px';home().appendChild(app);tex.app.seen=false;tex.app.dirty=true;}
     },
@@ -725,8 +992,8 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
    Renderer 2: the simpler version. The same elements, moved into a CSS 3D book.
    ===================================================================================== */
 var CSSR=(function(){
-  var cssBook=$('cssBook'),cbBook=$('cbBook'),cbCover=$('cbCover'),cbLeaf=$('cbLeaf'),cbPage=$('cbPage'),cbLatch=$('cbLatch'),cbCam=$('cbCam'),raf=0;
-  /* framing (owner, 12 Dec 2026): the closed book with its hasp, and the open book, must sit fully on screen, clear of the title above and the
+  var cssBook=$('cssBook'),cbBook=$('cbBook'),cbCover=$('cbCover'),cbLeaf=$('cbLeaf'),cbPage=$('cbPage'),cbLatch=$('cbLatch'),cbRod=$('cbRod'),cbCam=$('cbCam'),raf=0,cpan=[0,0],czPrev=1;
+  /* framing (owner, 12 Dec 2026): the closed book with its bolt, and the open book, must sit fully on screen, clear of the title above and the
      hint or the "straight away" box below, at any size (a phone upright or on its side). Each of the two poses is drawn once, measured, and
      shrunk and moved until it fits; the book between them blends the two. Worked out again when the screen changes size */
   var fitC={k:1,dx:0,dy:0},fitO={k:1,dx:0,dy:0},fitFor='',fitting=false;
@@ -755,6 +1022,11 @@ var CSSR=(function(){
     var kC=Math.min(vw*.74/600,vh*.6/540),kO=Math.min(kC,vw*lerp(1.25,.94,wide)/1200);
     kC*=fitC.k;kO*=fitO.k;var k=lerp(kC,kO,eo);
     var tx=lerp(0,lerp(170,300,wide)*kO,eo)+lerp(fitC.dx,fitO.dx,eo),ty=lerp(fitC.dy,fitO.dy,eo);
+    /* zoom, as in the WebGL book: the book grows about the point under the pointer */
+    var z=fitting?1:S.z;
+    if(!fitting&&z!==czPrev){var ax=(S.zAx*.5+.5)*vw,ay=(.5-S.zAy*.5)*vh,cx=vw/2+tx+cpan[0],cy=vh/2+ty+cpan[1],kz=1-z/czPrev;cpan[0]+=(ax-cx)*kz;cpan[1]+=(ay-cy)*kz;}
+    if(!fitting){czPrev=z;var lim=Math.max(0,(z-1)/(ZMAX-1))*Math.min(vw,vh)*.35;cpan[0]=clamp(cpan[0],-lim,lim);cpan[1]=clamp(cpan[1],-lim,lim);tx+=cpan[0];ty+=cpan[1];}
+    k*=z;
     var par=REDUCED||fitting?0:1;
     cbBook.style.transform='translate3d('+(tx-S.sx*10*par).toFixed(1)+'px,'+(ty+S.sy*6*par-10).toFixed(1)+'px,0) rotateX('+(50-S.sy*1.5*par).toFixed(2)+'deg) rotateZ('+(-S.sx*.8*par).toFixed(2)+'deg) scale('+k.toFixed(4)+')';
     var th=S.phase==='closed'?S.strain*3:S.theta/DEG*(178/188);
@@ -762,7 +1034,7 @@ var CSSR=(function(){
     var tl=(S.theta/DEG)*smooth(.1,.95,p)*(177/188);
     cbLeaf.style.transform='translateZ(36px) rotateY('+(-tl).toFixed(2)+'deg)';
     cbLeaf.style.opacity=p>.004?'1':'0';texTissue.style.opacity=tl>88?'0':'1';cbLeaf.style.background='rgba(240,243,242,'+lerp(.55,.1,smooth(.8,1,p)).toFixed(2)+')';
-    cbLatch.style.transform='translateZ(3px) rotateY('+(S.hasp/DEG*.8).toFixed(1)+'deg)';
+    cbRod.style.transform='translateX('+(-S.hasp*34).toFixed(1)+'px)';
     cbLatch.style.opacity=(1-smooth(.3,.5,p)).toFixed(2);
     coverPx=600*k;
     var s=bookAppSize();
