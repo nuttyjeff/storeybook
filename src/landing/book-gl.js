@@ -156,7 +156,7 @@ vec3 metal(vec3 tint,vec3 N,vec3 V,vec3 P,float sh,float gloss){
   c+=vec3(1.,.93,.8)*ggx(N,V,normalize(uGlint-P),r*.8,F0)*1.2;
   c+=KICK*ggx(N,V,KDIR,r,F0)*3.14159*.6;
   /* polished metal shows the bright room above it (a soft overhead glow), so fresh brass reads as bright metal, not bronze */
-  c+=F0*F0*vec3(1.,.82,.6)*smoothstep(.1,.85,R.y)*(1.-MW)*.55*uLamp;
+  c+=mix(F0*F0,vec3(.9,.8,.6),.3)*smoothstep(.1,.85,R.y)*(1.-MW)*.45*uLamp;
   return c*(1.-.25*MW*smoothstep(.55,.85,noise(P.xz*9.+5.))*vec3(1.,.9,.95)); /* patina */
 }
 /* silver foil: a paler, greyer reflection of the room than brass gets, a broad sheen and a highlight. Toned down (owner's review, 12 Dec 2026):
@@ -177,17 +177,21 @@ float ridged(vec2 p){return 1.-abs(2.*noise(p)-1.);}
 float pebble(vec2 p){return ridged(p)*.6+ridged(p*2.3+7.)*.3+noise(p*6.)*.1;}
 /* cognac leather (owner, 13 Dec 2026): full-grain saddle tan with a natural patina (a mottle of darker and lighter areas, lighter worn highs),
    a fine pebble grain, a few soft creases; q is in the book's units (about 20 cm) */
-float LCR;
+float LCR,LSC;
 vec3 leaCol(vec2 q,float wear){
   float m=fbm(q*1.6+3.),m2=fbm2(q*6.+11.),m3=noise(q*24.);
-  vec3 c=mix(lin(vec3(.27,.135,.075)),lin(vec3(.47,.27,.155)),smoothstep(.22,.78,m));
-  c*=.84+.24*m2+.07*m3;
-  return mix(c,lin(vec3(.58,.37,.22)),clamp(wear,0.,1.)*.55);
+  vec3 c=mix(lin(vec3(.23,.095,.05)),lin(vec3(.47,.235,.13)),smoothstep(.15,.85,m));
+  c*=.8+.3*m2+.07*m3;
+  /* fine scuffs: short pale scratches in two directions, where the grain has been rubbed */
+  vec2 s1=mat2(.8,.6,-.6,.8)*q,s2=mat2(.5,-.87,.87,.5)*q;
+  float sc=smoothstep(.95,.995,ridged(s1*vec2(14.,140.)))*smoothstep(.72,.86,noise(s1*vec2(9.,3.)+3.))+smoothstep(.95,.995,ridged(s2*vec2(12.,150.)))*smoothstep(.74,.88,noise(s2*vec2(8.,3.)+9.));
+  LSC=clamp(sc,0.,1.)*.7;c=mix(c,lin(vec3(.6,.4,.27)),LSC*.4);
+  return mix(c,lin(vec3(.56,.33,.2)),clamp(wear,0.,1.)*.5);
 }
 vec3 leaN(vec3 N,vec3 T,vec3 B,vec2 q,float k){
   vec2 g=q*150.;float h=pebble(g),hx=pebble(g+vec2(.3,0.))-h,hy=pebble(g+vec2(0.,.3))-h;
   vec2 c=q*vec2(2.2,4.6)+vec2(fbm2(q*2.6),fbm2(q*2.6+5.))*1.6;float c0=ridged(c),cx=ridged(c+vec2(.015,0.))-c0,cy=ridged(c+vec2(0.,.015))-c0;
-  LCR=smoothstep(.94,.99,c0)*smoothstep(.55,.75,noise(q*1.5+2.))*.6;
+  LCR=smoothstep(.93,.99,c0)*smoothstep(.5,.72,noise(q*1.5+2.))*.8;
   return normalize(N-(T*hx+B*hy)*.22*k-(T*cx+B*cy)*LCR*2.*k);
 }
 /* the cover texture's three tones: gold foil (bright), leather (middle), the pressed drawing (dark) */
@@ -248,7 +252,7 @@ void main(){
     vec2 p=mat2(.7071,.7071,-.7071,.7071)*(vW.xz-uTable.xy);
     float zc=p.y;
     vec3 wt=uWalOn>.5?texture(uWal,p/2.8+vec2(.31,.17)).rgb:vec3(.27,.16,.09);
-    vec3 wood=lin(wt);float wl=dot(wt,vec3(.3,.59,.11));
+    vec3 wood=lin(max(mix(vec3(.19,.104,.074),wt,1.6),0.));float wl=dot(wt,vec3(.3,.59,.11));
     float lines=clamp((.2-wl)*5.,0.,1.),pores=0.;
     float xg=p.x;
     /* the edge: the same wood, its grain running round the table */
@@ -279,25 +283,28 @@ void main(){
     vec2 mD=lmask(texture(uTex,vUV-vec2(0.,uTexel.y)).rgb),mU=lmask(texture(uTex,vUV+vec2(0.,uTexel.y)).rgb);
     vec2 gg=vec2(mR.x-mL.x,mU.x-mD.x),gi=vec2(mR.y-mL.y,mU.y-mD.y);
     vec2 q=vUV*vec2(1.49,2.04);
-    float ex=min(vUV.x,1.-vUV.x)*.73,ey=min(vUV.y,1.-vUV.y),ed=min(ex,ey);
-    /* hand stitching a few millimetres in from the edge, in matching tan thread: slanted stitches, the holes between them */
-    float side=step(ex,ey),al=mix(vUV.x*.73,vUV.y,side)/.0105,fa=fract(al),dl=(ed-.0125)/.0017;
-    float st=smoothstep(.9,.45,abs(dl+(fa-.4)*.5))*smoothstep(.02,.1,fa)*smoothstep(.76,.66,fa)*step(.006,ed);
+    /* the board's rounded outline (book-shape.js: corners of 0.075), in the book's units: ed is how far inside it this point is */
+    vec2 pp=vec2((vUV.x-.5)*1.5,(vUV.y-.5)*2.06),qq=abs(pp)-vec2(.675,.955);
+    float ed=.075-length(max(qq,0.))-min(max(qq.x,qq.y),0.);
+    /* hand stitching a few millimetres in from the rolled edge, following it round the corners, in matching tan thread: slanted stitches,
+       the holes between them */
+    float al=(qq.x>0.&&qq.y>0.?atan(qq.y,qq.x)*.045+pp.x+pp.y:(qq.x>qq.y?pp.y:pp.x))/.022,fa=fract(al),dl=(ed-.03)/.0035;
+    float st=smoothstep(.9,.45,abs(dl+(fa-.4)*.5))*smoothstep(.02,.1,fa)*smoothstep(.76,.66,fa);
     float hole=smoothstep(.75,.25,length(vec2((fa-.86)*6.2,dl)))*(1.-st);
-    float wear=smoothstep(.014,.0,ed)*(.55+.45*noise(q*60.))+.45*smoothstep(.58,.86,fbm(q*1.1+7.));
+    float wear=smoothstep(.03,.0,ed)*(.55+.45*noise(q*60.))+.45*smoothstep(.58,.86,fbm(q*1.1+7.));
     vec3 alb=leaCol(q,wear);
-    vec3 Nl=leaN(N,T,B,q,1.);
-    alb*=(1.-LCR*.12)*(1.-.18*smoothstep(3.,0.,abs(dl))*step(.006,ed));
+    vec3 Nl=leaN(N,T,B,q,smoothstep(.05,.45,abs(dot(N,V)))); /* the grain fades out seen edge-on, where it would only alias into stripes */
+    alb*=(1.-LCR*.12)*(1.-.18*smoothstep(3.,0.,abs(dl)));
     /* the drawing: pressed in, its walls catching the light; burned to a dark brown */
     Nl=normalize(Nl-(T*gi.x+B*gi.y)*.28);
     alb=mix(alb,lin(vec3(.15,.065,.03))*(.85+.3*noise(q*90.)),m0.y*.9);
     float sh=shadowAt(vW,N),nv=max(dot(Nl,V),0.);
     vec3 L1=normalize(uLight-vW),lc=BOOK*uLamp*lampAt(vW)*sh*3.14159;
     /* a soft waxy sheen (rough, about 0.55) and a slight oily highlight over it */
-    vec3 cl=alb*irrB(Nl,vW,sh)+lc*(ggx(Nl,V,L1,.55,vec3(.04))*.8+ggx(Nl,V,L1,.3,vec3(.04))*.3)*(1.-m0.y*.4)
+    vec3 cl=alb*irrB(Nl,vW,sh)+lc*(ggx(Nl,V,L1,.55,vec3(.04))*.8+ggx(Nl,V,L1,.3,vec3(.04))*(.25+.5*clamp(wear,0.,1.)))*(1.-m0.y*.4)*(1.-LSC*.5)
       +KICK*vec3(1.,.8,.6)*ggx(Nl,V,KDIR,.5,vec3(.04))*3.14159*.12+envR(reflect(-V,Nl),.55)*vec3(1.,.86,.72)*pow(1.-nv,4.)*.3;
     /* the thread: round, waxed linen */
-    vec3 Nt=normalize(N+(side>.5?T*sign(.5-vUV.x):B*sign(.5-vUV.y))*clamp(dl,-1.,1.)*.6);
+    vec2 od=sign(pp)*(qq.x>0.&&qq.y>0.?normalize(qq):(qq.x>qq.y?vec2(1.,0.):vec2(0.,1.)));vec3 Nt=normalize(N+(T*od.x+B*od.y)*clamp(dl,-1.,1.)*.6);
     vec3 th=lin(vec3(.6,.42,.25))*irrB(Nt,vW,sh)+lc*ggx(Nt,V,L1,.4,vec3(.04))*.6;
     cl=mix(cl,th,st)*(1.-hole*.55);
     /* the title: gold foil, slightly raised, polished */
@@ -333,7 +340,7 @@ void main(){
     float sh=uShP.x>.5?shadowAt(vW,N):min(coverShadow(vW),1.);
     /* paper seen edge-on: sheet lines, a fine fibrous tooth, the block a touch darker towards the board, and a rough paper sheen */
     float fib=noise(vec2((vW.x+vW.z)*260.,vW.y*1800.));
-    col=lin(vec3(.9,.9,.87))*(.8+.2*l)*(.93+.1*fib)*mix(.85,1.,smoothstep(.04,.12,vW.y))*irrB(N,vW,sh)+spec(N,V,vW,sh,4.,.03);
+    col=lin(vec3(.9,.9,.87))*(.8+.2*l)*(.93+.1*fib)*mix(.85,1.,smoothstep(.04,.12,vW.y))*(irrB(N,vW,sh)+vec3(.3,.26,.2))+spec(N,V,vW,sh,4.,.03); /* plus the warm light the table and room throw back */
   }else if(uMat==5){ /* brass: the bolt (plate, guides, rod, keeper) and the corners */
     float e=1.;vec3 Nb=N;float pat=fbm(vW.xz*14.+vW.y*9.);
     if(uHasTex>.5){
@@ -350,7 +357,7 @@ void main(){
     col+=vec3(1.,.85,.55)*uHover*(.04+.5*band)*uHasTex*mix(.3,1.,e);
   }else if(uMat==6){ /* the same cognac leather: back board, spine, board edges (the rolled edges a little worn and lighter) */
     vec2 q=abs(N.y)>.5?vW.xz:(abs(N.x)>.5?vW.zy:vW.xy);
-    vec3 Nl=leaN(N,T,B,q,.8);vec3 alb=leaCol(q,.45*(1.-abs(N.y))+.3*smoothstep(.58,.86,fbm(q*1.1+7.)))*(1.-LCR*.12);
+    vec3 Nl=leaN(N,T,B,q,.8*smoothstep(.05,.45,abs(dot(N,V))));vec3 alb=leaCol(q,.45*(1.-abs(N.y))+.3*smoothstep(.58,.86,fbm(q*1.1+7.)))*(1.-LCR*.12);
     float sh=uShP.x>.5?shadowAt(vW,N):mix(1.,coverShadow(vW),uSU>.5?0.:1.);
     vec3 L1=normalize(uLight-vW),lc=BOOK*uLamp*lampAt(vW)*sh*3.14159;
     col=alb*irrB(Nl,vW,sh)+lc*(ggx(Nl,V,L1,.55,vec3(.04))*.8+ggx(Nl,V,L1,.3,vec3(.04))*.3);
@@ -631,50 +638,44 @@ var GLR=(function(){
     meshes.desk=upload(m);
     m=new Mesh();m.quad([-60,FLOOR_Y,-60],[60,FLOOR_Y,-60],[60,FLOOR_Y,60],[-60,FLOOR_Y,60],[0,1,0]);meshes.floor=upload(m);
     /* the back board and the spine, their edges shaded as rounded (the spine fully: a rounded back) */
-    m=new Mesh();m.bevelBox(0,0,-hz,W,TC,hz,.9);m.bevelBox(-.045,0,-hz,0,.25,hz,1.2);meshes.body=upload(m);
+    /* the soft leather book (book-shape.js): the back board with its rolled edge, and the round spine */
+    m=new Mesh();softFace(m,TC,1,false,function(){return[0,0];});softFace(m,0,-1,false,function(){return[0,0];});softRim(m);softSpine(m);meshes.body=upload(m);
     m=new Mesh();var bx=PAGE_X+PAGE_W,bz=PAGE_D/2;
-    m.quad([bx,TC,-bz],[bx,TC,bz],[bx,.252,bz],[bx,.252,-bz],[1,0,0]);m.quad([PAGE_X,TC,bz],[bx,TC,bz],[bx,.252,bz],[PAGE_X,.252,bz],[0,0,1]);
-    m.quad([PAGE_X,TC,-bz],[bx,TC,-bz],[bx,.252,-bz],[PAGE_X,.252,-bz],[0,0,-1]);meshes.edges=upload(m);
+    /* the page block's edges, set back inside the covers' overhang, shaded softly rounded (a book block is never quite square) */
+    var pe=function(n,s){return vnorm([n[0],s,n[2]]);};
+    m.quadN([bx,TC,-bz],[bx,TC,bz],[bx,.252,bz],[bx,.252,-bz],pe([1,0,0],-.45),pe([1,0,0],-.45),pe([1,0,0],.45),pe([1,0,0],.45));
+    for(i=0;i<16;i++){var pa=lerp(PAGE_X,bx,i/16),pb=lerp(PAGE_X,bx,(i+1)/16);
+      m.quadN([pa,TC,bz],[pb,TC,bz],[pb,.252,bz],[pa,.252,bz],pe([0,0,1],-.45),pe([0,0,1],-.45),pe([0,0,1],.45),pe([0,0,1],.45));
+      m.quadN([pa,TC,-bz],[pb,TC,-bz],[pb,.252,-bz],[pa,.252,-bz],pe([0,0,-1],-.45),pe([0,0,-1],-.45),pe([0,0,-1],.45),pe([0,0,-1],.45));}
+    meshes.edges=upload(m);
     m=new Mesh();m.sheet(0,1,0,-.5,.5,32,1,function(x,z){return[x,.5-z];},40);meshes.page=upload(m);
-    m=new Mesh();m.sheet(0,W,TC,-hz,hz,28,1,function(x,z){return[x/W,.5-z/HC];},36);meshes.coverOut=upload(m);
-    m=new Mesh();m.sheet(0,W,0,-hz,hz,28,-1,function(x,z){return[1-x/W,.5-z/HC];},36);meshes.coverIn=upload(m);
-    /* the cover board's edges, shaded as rounded over (a soft highlight runs along them) */
-    m=new Mesh();var eb=vnorm([1,-.6,0]),et=vnorm([1,.9,0]);m.quadN([W,0,-hz],[W,0,hz],[W,TC,hz],[W,TC,-hz],eb,eb,et,et);
-    var zb=vnorm([0,-.6,1]),zt=vnorm([0,.9,1]),zb2=vnorm([0,-.6,-1]),zt2=vnorm([0,.9,-1]);
-    for(i=0;i<24;i++){var a=W*i/24,b=W*(i+1)/24;m.quadN([a,0,hz],[b,0,hz],[b,TC,hz],[a,TC,hz],zb,zb,zt,zt);m.quadN([a,0,-hz],[b,0,-hz],[b,TC,-hz],[a,TC,-hz],zb2,zb2,zt2,zt2);}
-    meshes.coverEdge=upload(m);
-    /* brass on the cover: four corner pieces with studs */
-    m=new Mesh();
-    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(c){
-      var cs=c[0]>0?W+.004:-.004,cz=c[1]*(hz+.004),A=.17,pts=[],k;
-      pts.push([cs,cz]);pts.push([cs-c[0]*A,cz]);
-      for(k=1;k<10;k++){var t=k/10,q=1-t;pts.push([cs-c[0]*(q*q*A+2*q*t*A*.34),cz-c[1]*(2*q*t*A*.34+t*t*A)]);}
-      pts.push([cs,cz-c[1]*A]);
-      var cen=[cs-c[0]*A*.2,cz-c[1]*A*.2];m.prism(pts,cen,TC,TC+.007);
-      m.dome(cs-c[0]*.05,cz-c[1]*.05,TC+.007,.019,.012);m.dome(cs-c[0]*.12,cz-c[1]*.022,TC+.007,.009,.006);m.dome(cs-c[0]*.022,cz-c[1]*.12,TC+.007,.009,.006);
-    });
-    meshes.coverBrass=upload(m);
+    /* the cover: its padded outer face (the leather, with the pressed drawing), its inner face (the endpaper), its rolled edge */
+    m=new Mesh();softFace(m,TC,1,true,function(x,z){return[x/W,.5-z/HC];});meshes.coverOut=upload(m);
+    m=new Mesh();softFace(m,0,-1,false,function(x,z){return[1-x/W,.5-z/HC];});meshes.coverIn=upload(m);
+    m=new Mesh();softRim(m);meshes.coverEdge=upload(m);
+    /* no brass corners (owner, 13 Dec 2026: no hard brass edges); the bolt is the only brass */
     m=new Mesh();m.sheet(0,TIS_L,0,-.965,.965,36,1,function(x,z){return[x/TIS_L,.5-z/1.93];},36);meshes.tissue=upload(m);
     /* the brass door bolt (from the shophouse prototype), in the cover's own frame (x along the board, y off its face): a shaped back plate with a
        raised, engraved face, two guides the rod runs in, four screws; the rod with its turned knob (drawn slid back by the bolt's travel); and the
        keeper, a strap up the fore edge with a box the rod runs into */
     m=new Mesh();var bpl=[],bpl2=[],bc=(BOLT_A+BOLT_B)/2,bh=(BOLT_B-BOLT_A)/2;
     for(k=0;k<36;k++){var an=k/36*Math.PI*2,ca=Math.cos(an),sa=Math.sin(an);
-      bpl.push([bc+Math.sign(ca)*Math.pow(Math.abs(ca),.35)*bh,Math.sign(sa)*Math.pow(Math.abs(sa),.35)*.1]);
-      bpl2.push([bc+Math.sign(ca)*Math.pow(Math.abs(ca),.35)*(bh-.008),Math.sign(sa)*Math.pow(Math.abs(sa),.35)*.092]);}
+      bpl.push([bc+Math.sign(ca)*Math.pow(Math.abs(ca),.6)*bh,Math.sign(sa)*Math.pow(Math.abs(sa),.6)*.1]);
+      bpl2.push([bc+Math.sign(ca)*Math.pow(Math.abs(ca),.6)*(bh-.01),Math.sign(sa)*Math.pow(Math.abs(sa),.6)*.09]);}
     var buv=function(x,z){return[(x-BOLT_A)/(BOLT_B-BOLT_A),.5-z/.2];};
-    m.prism(bpl,[bc,0],TC,TC+.004,buv);m.prism(bpl2,[bc,0],TC+.004,TC+.008,buv);meshes.boltPlate=upload(m);
+    m.prism(bpl,[bc,0],TC-.002,TC+.004,buv);m.prism(bpl2,[bc,0],TC+.004,TC+.008,buv);meshes.boltPlate=upload(softSit(m));var HB=softH(bc,0);
     m=new Mesh();m.box(BOLT_A+.02,TC+.008,-.036,BOLT_A+.052,TC+.06,.036);m.box(BOLT_B-.05,TC+.008,-.036,BOLT_B-.018,TC+.06,.036);
     m.rodX(BOLT_A+.02,BOLT_A+.052,BOLT_Y,0,.03);m.rodX(BOLT_B-.05,BOLT_B-.018,BOLT_Y,0,.03);
-    [[-.07,-.072],[-.07,.072],[.07,-.072],[.07,.072]].forEach(function(p){m.dome(bc+p[0]*1.12,p[1],TC+.008,.011,.006);});
-    meshes.boltGuides=upload(m);
-    m=new Mesh();m.rodX(BOLT_A+.008,W+.075,BOLT_Y,0,.021);
+    [[-.07,-.072],[-.07,.072],[.07,-.072],[.07,.072]].forEach(function(p){m.dome(bc+p[0]*1.12,p[1],TC+.008,.012,.008);});
+    meshes.boltGuides=upload(softSit(m,HB));
+    m=new Mesh();m.rodX(BOLT_A+.008,W+.075+SOFT.rr,BOLT_Y,0,.021);
     var kx=bc-.005;m.rodX(kx-.011,kx+.011,BOLT_Y,0,.026);
     m.box(kx-.008,BOLT_Y,-.008,kx+.008,BOLT_Y+.058,.008);m.dome(kx,0,BOLT_Y+.05,.03,.03);m.dome(kx,0,BOLT_Y+.048,.031,-.012);
-    meshes.boltRod=upload(m);
-    m=new Mesh();m.box(W+.004,.012,-.048,W+.016,HY+TC-.004,.048);m.rodX(W+.004,W+.014,HY+TC-.004,0,.048);
-    m.box(W+.004,HY+TC-.02,-.05,W+.02,HY+TC+.06,.05);
-    m.rodX(W+.018,W+.072,HY+BOLT_Y,0,.031);m.rodX(W+.03,W+.06,HY+BOLT_Y,0,.034);
+    meshes.boltRod=upload(softSit(m,HB));
+    /* the keeper stands off the fore edge by the rolled edge's depth */
+    var KX=W+SOFT.rr;m=new Mesh();m.box(KX+.004,.012,-.048,KX+.016,HY+TC-.004,.048);m.rodX(KX+.004,KX+.014,HY+TC-.004,0,.048);
+    m.box(KX+.004,HY+TC-.02,-.05,KX+.02,HY+TC+.06+HB,.05);
+    m.rodX(KX+.018,KX+.072,HY+BOLT_Y+HB,0,.031);m.rodX(KX+.03,KX+.06,HY+BOLT_Y+HB,0,.034);
     meshes.keeper=upload(m);
     RB.build();
     if(dustN){var d=new Float32Array(dustN*4);for(i=0;i<d.length;i++){d[i]=Math.random();}
@@ -798,7 +799,7 @@ var GLR=(function(){
     gl.bindFramebuffer(gl.FRAMEBUFFER,P.aoDF);gl.viewport(0,0,P.hw,P.hh);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
     gl.useProgram(progS.p);CU=US;gl.uniformMatrix4fv(US.uVP,false,VP);gl.uniform4f(US.uPage,PAGE_X,cam.page.w,cam.page.d,cam.page.g);gl.uniform1f(US.uPageY,cam.page.y);
     drawMesh(meshes.coverOut,1,1,null,{curve:cc,warp:WARP});if(th>.002){drawMesh(meshes.coverIn,1,2,null,{curve:cc,warp:WARP});drawMesh(meshes.page,2,3,null);}
-    drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});drawMesh(meshes.coverBrass,1,5,null,{curve:cc,warp:WARP});
+    drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});
     drawMesh(meshes.boltPlate,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltGuides,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltRod,1,5,null,{curve:cc,warp:WARP,slide:S.hasp*BOLT_RUN});
     drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);drawMesh(meshes.desk,0,0,null,{model:TMODEL});drawMesh(meshes.floor,0,10,null);
     RB.draw(true);CU=U;
@@ -819,7 +820,7 @@ var GLR=(function(){
     gl.useProgram(progS.p);CU=US;gl.uniformMatrix4fv(US.uVP,false,LVP);
     gl.uniform4f(US.uPage,PAGE_X,cam.page.w,cam.page.d,cam.page.g);gl.uniform1f(US.uPageY,cam.page.y);
     drawMesh(meshes.coverOut,1,1,null,{curve:cc,warp:WARP});drawMesh(meshes.coverIn,1,2,null,{curve:cc,warp:WARP});
-    drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});drawMesh(meshes.coverBrass,1,5,null,{curve:cc,warp:WARP});
+    drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP});
     drawMesh(meshes.boltPlate,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltGuides,1,5,null,{curve:cc,warp:WARP});drawMesh(meshes.boltRod,1,5,null,{curve:cc,warp:WARP,slide:S.hasp*BOLT_RUN});
     drawMesh(meshes.body,0,6,null);drawMesh(meshes.edges,0,4,null);drawMesh(meshes.keeper,0,5,null);
     if(th>.002){drawMesh(meshes.page,2,3,null);}
@@ -923,15 +924,17 @@ var GLR=(function(){
     var P=persp(FOV,asp,.3,60),pts=[],d=d0,i,j,ok,xs=which==='open'?[-1.52,1.66]:[-.06,1.62];
     xs.forEach(function(x){[0,.32].forEach(function(y){[-1.06,1.06].forEach(function(z){pts.push([x,y,z]);});});});
     for(i=0;i<60;i++){
-      var eye=[tx,.12+d*Math.sin(el),tz+d*Math.cos(el)],M=mmul(P,lookAt(eye,[tx,.12,tz],[0,1,0]));ok=true;
+      var eye=[tx+d*Math.cos(el)*Math.sin(AZ),.12+d*Math.sin(el),tz+d*Math.cos(el)*Math.cos(AZ)],M=mmul(P,lookAt(eye,[tx,.12,tz],[0,1,0]));ok=true;
       for(j=0;j<pts.length;j++){var q=mproj(M,pts[j]);if(Math.abs(q[0])>.9||q[1]>top||q[1]<bot){ok=false;break;}}
       if(ok){break;}d*=1.03;
     }
-    fits[key]=d;return d;
+    d*=1+Math.abs(AZ)*.25;fits[key]=d;return d; /* a little room round the turned book */
   }
   function camera(){
     var asp=vw/vh,tn=Math.tan(FOV/2),wide=smooth(.55,1.45,asp),eo=smooth(0,1,S.theta/TMAX);
-    var el=lerp(66,54,wide)*DEG;
+    /* a three-quarter view, as in the sample picture (owner, 13 Dec 2026): from a little to the fore edge's side and lower, so the rolled edges
+       and the page block show; less of it on a phone, where the cover must stay readable */
+    var el=lerp(62,52,wide)*DEG;AZ=-lerp(8,14,wide)*DEG;
     var dC=fitD('closed',Math.max(1.28/tn,lerp(.99,1.2,wide)/(tn*asp)),asp,el,.76,lerp(.1,.02,wide)),dO=fitD('open',Math.max(1.3/tn,lerp(1.42,1.92,wide)/(tn*asp)),asp,el,lerp(.14,.02,wide),lerp(.1,.02,wide));
     var d=lerp(dC,dO,eo)*(1+.3*wide*Math.pow(Math.sin(clamp(S.theta,0,Math.PI)),2)),tx=lerp(.76,lerp(.14,.02,wide),eo);
     /* the table: its centre to the left of the book and towards the viewer, so its far edge curves across the top of the picture */
@@ -944,7 +947,7 @@ var GLR=(function(){
     if(z!==zPrev&&cam&&cam.tgt){var hit=rayPlane(S.zAx,S.zAy,.12);if(hit){var kz=1-zPrev/z;pan[0]+=(hit[0]-cam.tgt[0])*kz;pan[1]+=(hit[2]-cam.tgt[2])*kz;}}
     zPrev=z;var lim=Math.max(0,(z-1)/(ZMAX-1))*1.1;pan[0]=clamp(pan[0],-lim,lim);pan[1]=clamp(pan[1],-lim,lim);
     var target=[tx+pan[0],.12,lerp(.1,.02,wide)+pan[1]],up=[0,1,0];
-    var eye=[tx,.12+d*Math.sin(el),target[2]+d*Math.cos(el)];
+    var eye=[tx+d*Math.cos(el)*Math.sin(AZ),.12+d*Math.sin(el),target[2]+d*Math.cos(el)*Math.cos(AZ)];
     if(!REDUCED){eye[0]+=S.sx*.2;eye[2]+=-S.sy*.12;eye[1]+=S.sy*.05;}
     var page={w:PAGE_W,d:PAGE_D,g:.035,m:MARGIN,y:PAGE_Y};
     if(handing()&&handRect){
@@ -968,7 +971,7 @@ var GLR=(function(){
     cam={eye:eye,f:f,r:rt,u:uu,tn:tn,asp:asp,page:page,tgt:target};
     VP=mmul(persp(FOV,asp,.3,60),lookAt(eye,target,up));
   }
-  var pan=[0,0],zPrev=1;
+  var pan=[0,0],zPrev=1,AZ=0;
   /* the ray through a point of the screen (-1..1 each way, y up) and where it meets the level y */
   function rayDir(nx,ny){return[cam.f[0]+cam.r[0]*nx*cam.tn*cam.asp+cam.u[0]*ny*cam.tn,cam.f[1]+cam.r[1]*nx*cam.tn*cam.asp+cam.u[1]*ny*cam.tn,cam.f[2]+cam.r[2]*nx*cam.tn*cam.asp+cam.u[2]*ny*cam.tn];}
   function rayPlane(nx,ny,y){if(!cam){return null;}var d=rayDir(nx,ny),t=(y-cam.eye[1])/d[1];if(!(t>0)){return null;}return[cam.eye[0]+d[0]*t,y,cam.eye[2]+d[2]*t];}
@@ -1232,7 +1235,7 @@ var GLR=(function(){
     drawMesh(meshes.body,0,6,null,{su:0});
     drawMesh(meshes.edges,0,4,null);
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,warp:WARP,su:1});
-    drawMesh(meshes.coverBrass,1,5,null,{curve:cc,warp:WARP});
+    
     drawMesh(meshes.keeper,0,5,null);
     gl.uniform1f(U.uHover,S.latchOpen?0:S.hover);
     drawMesh(meshes.boltPlate,1,5,tex.latch,{curve:cc,warp:WARP});
