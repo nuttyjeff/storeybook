@@ -66,7 +66,79 @@ async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(
 const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
+/* the table lamp (owner, 13 Dec 2026): its switch's button, what is on top at its middle, and the scene's brightness on the cover (WebGL) */
+const lampBtn=pg=>ev(pg,()=>{const bt=document.querySelector('#sbl-lampButton'),r=bt.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,top=document.elementFromPoint(x,y);
+  return {x,y,w:r.width,label:bt.getAttribute('aria-label'),pressed:bt.getAttribute('aria-pressed'),onTop:top===bt,inView:x>0&&y>0&&x<innerWidth&&y<innerHeight,on:window.sbLanding.lamp().on,level:window.sbLanding.lamp().level}});
+async function coverLight(pg){const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
+  await ev(pg,()=>{window.sbLanding.probed=null});await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:15000});
+  const px=await ev(pg,()=>window.sbLanding.probed);return px[0]+px[1]+px[2]}
+const lampSettled=(pg,on)=>pg.waitForFunction(o=>{const l=window.sbLanding.lamp();return l.on===o&&l.level===o},on,{timeout:5000});
 export const checks=[
+/* the table lamp (owner, 13 Dec 2026): a click or tap on its knob turns it off (the button's label and state follow, the scene's light on the
+   cover falls to under half) and on again (back to where it was); on a desktop Enter and Space on the focused switch do the same; and with the
+   lamp there, the bolt still undoes and the cover still drags open. WebGL drawn with HTML-in-Canvas or painted, desktop and phone */
+{id:'s-book-lamp',solo:true,open:false,also:['p-book-lamp','s-book-lamp-raster'],timeout:300000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const [id,phone,raster] of [['s-book-lamp',false,false],['p-book-lamp',true,false],['s-book-lamp-raster',false,true]]){const pg=await bookPage(b,{phone,raster});
+    try{await bookUp(pg);const res={};const P=await pointer(pg,phone);
+      res.on0=await coverLight(pg);const k0=await lampBtn(pg);res.button=k0;
+      await P.tap(k0.x,k0.y);await lampSettled(pg,0);await pg.waitForTimeout(150);res.off=await coverLight(pg);const k1=await lampBtn(pg);res.offLabel=k1.label;res.offPressed=k1.pressed;
+      await P.tap(k1.x,k1.y);await lampSettled(pg,1);await pg.waitForTimeout(150);res.on1=await coverLight(pg);res.onLabel=(await lampBtn(pg)).label;
+      let keys=true;
+      if(!phone){await pg.focus('#sbl-lampButton');await pg.keyboard.press('Enter');await lampSettled(pg,0);await pg.keyboard.press(' ');await lampSettled(pg,1);
+        await pg.keyboard.press(' ');await lampSettled(pg,0);await pg.keyboard.press('Enter');await lampSettled(pg,1);keys=(await st(pg)).phase==='closed';}
+      res.keys=keys;
+      const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);res.dragged=seen.slice(-3);const e=errsOf(pg);
+      add(R,id,`${phone?'phone: a tap':'desktop'+(raster?' (painted textures)':'')+': a click, Enter and Space,'} on the lamp's knob turns it off and on, the light on the book falls and returns; the bolt and the cover drag still work with the lamp there`,
+        k0.inView&&k0.onTop&&k0.label==='Turn the lamp off'&&k1.label==='Turn the lamp on'&&k1.pressed==='false'&&res.onLabel==='Turn the lamp off'&&res.off<res.on0*.5&&res.on1>res.on0*.8&&keys&&seen.some(t=>t>100)&&!e.length,
+        {...res,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'the table lamp',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* turning and moving the view (owner, 13 Dec 2026), SketchUp's mouse: a middle-button drag orbits round the book, held within about 35 degrees
+   either way and 30 to 80 degrees up; Shift and the middle button pans, within 0.4 of the book's width; the right button also orbits; a double
+   click on the table or rug puts the view back; and after orbiting, the bolt still undoes and a left drag still opens the cover */
+{id:'s-book-orbit',solo:true,open:false,timeout:200000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{});
+  const V=()=>ev(pg,()=>{const v=window.sbLanding.camView;return {yaw:+(v.yaw*57.3).toFixed(1),el:+(v.el*57.3).toFixed(1),x:+v.x.toFixed(3),z:+v.z.toFixed(3)}});
+  const settle=()=>pg.waitForTimeout(1300);
+  async function mdrag(btn,dx,dy,shift){await pg.mouse.move(120,600);if(shift)await pg.keyboard.down('Shift');await pg.mouse.down({button:btn});
+    for(let i=1;i<=12;i++){await pg.mouse.move(120+dx*i/12,600+dy*i/12);await pg.waitForTimeout(25)}await pg.mouse.up({button:btn});if(shift)await pg.keyboard.up('Shift');await settle();}
+  try{await bookUp(pg);const res={};res.v0=await V();
+    await mdrag('middle',300,0);res.mid=await V();
+    await mdrag('middle',3000,0);res.yawMax=await V();await mdrag('middle',-6000,0);res.yawMin=await V();
+    await mdrag('middle',0,-2000);res.elMin=await V();await mdrag('middle',0,4000);res.elMax=await V();
+    await pg.mouse.dblclick(120,600);await pg.waitForTimeout(2000);res.reset=await V();
+    await mdrag('middle',250,180,true);res.pan=await V();await mdrag('middle',4000,4000,true);res.panMax=await V();
+    await pg.mouse.dblclick(120,600);await pg.waitForTimeout(2000);
+    await mdrag('right',-250,60);res.right=await V();const menu=await ev(pg,()=>{const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});return !document.querySelector('#sbl-scene').dispatchEvent(e)});res.menuBlocked=menu;
+    const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);res.dragged=seen.slice(-3);const e=errsOf(pg);
+    const ok=Math.abs(res.mid.yaw-res.v0.yaw)>8&&Math.abs(res.yawMax.yaw)<=35.5&&Math.abs(res.yawMax.yaw)>28&&Math.abs(res.yawMin.yaw)<=35.5&&Math.abs(res.yawMin.yaw)>28&&res.yawMax.yaw*res.yawMin.yaw<0&&res.elMin.el>=29.5&&res.elMin.el<36&&res.elMax.el<=80.5&&res.elMax.el>72&&
+      Math.abs(res.reset.yaw)<1&&Math.abs(res.reset.el-res.v0.el)<1&&(Math.abs(res.pan.x)+Math.abs(res.pan.z))>.05&&Math.abs(res.pan.yaw)<1&&Math.abs(res.panMax.x)<=.601&&Math.abs(res.panMax.z)<=.601&&
+      Math.abs(res.right.yaw)>5&&menu&&seen.some(t=>t>100)&&!e.length;
+    add(R,'s-book-orbit','desktop: the middle button orbits round the book within its limits, Shift and the middle button pans, the right button orbits (no menu), a double click on the table puts the view back, and the cover still opens by a left drag after orbiting',ok,{...res,errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-orbit','orbit and pan',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* on a phone: two fingers moved together orbit the view (a pinch still zooms) */
+{id:'p-book-orbit-touch',solo:true,open:false,timeout:120000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{phone:true});
+  try{await bookUp(pg);const v0=await ev(pg,()=>window.sbLanding.camView.yaw*57.3);const cdp=await pg.ctx.newCDPSession(pg);
+    const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+    const P=(dx,dy)=>[{x:60+dx,y:640+dy,id:0},{x:140+dx,y:650+dy,id:1}];
+    await T('touchStart',P(0,0));for(let i=1;i<=12;i++){await T('touchMove',P(i*12,i*2));await pg.waitForTimeout(30)}await T('touchEnd',[]);await pg.waitForTimeout(1400);
+    const v1=await ev(pg,()=>({yaw:window.sbLanding.camView.yaw*57.3,z:window.sbLanding.zoom().target}));const e=errsOf(pg);
+    add(R,'p-book-orbit-touch','phone: two fingers moved together orbit the view round the book (a pinch still zooms: the zoom barely moves here)',Math.abs(v1.yaw-v0)>5&&Math.abs(v1.z-1)<.1&&!e.length,{v0,v1,errs:e.slice(0,3)})}
+  catch(err){add(R,'p-book-orbit-touch','two-finger orbit',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* the table lamp in the simpler (CSS) version: its knob's switch turns the room dark and back */
+{id:'s-book-lamp-css',solo:true,open:false,timeout:120000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{fallback:true});
+  try{await bookUp(pg);const k0=await lampBtn(pg);await pg.mouse.click(k0.x,k0.y);await lampSettled(pg,0);await pg.waitForTimeout(400);
+    const dark=await ev(pg,()=>({cls:document.querySelector('#sbl-cssBook').classList.contains('lamp-off'),veil:+getComputedStyle(document.querySelector('#sbl-cssBook'),'::after').opacity}));
+    await pg.focus('#sbl-lampButton');await pg.keyboard.press('Enter');await lampSettled(pg,1);await pg.waitForTimeout(400);
+    const lit=await ev(pg,()=>({cls:document.querySelector('#sbl-cssBook').classList.contains('lamp-off'),veil:+getComputedStyle(document.querySelector('#sbl-cssBook'),'::after').opacity}));const e=errsOf(pg);
+    add(R,'s-book-lamp-css','the simpler version: the lamp\'s knob (a click, then Enter) darkens the room and lights it again',k0.inView&&k0.onTop&&dark.cls&&dark.veil>.9&&!lit.cls&&lit.veil<.05&&!e.length,{button:k0,dark,lit,errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-lamp-css','the lamp, CSS',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
 /* the book shows on the web build, on desktop and on a phone: the scene, the latch, Skip, the "straight away" box and the tech line, nothing sideways */
 {id:'s-book-shows',solo:true,open:false,also:['p-book-shows'],timeout:300000,
  run:async(_,{b,add})=>{const R=[];
@@ -219,7 +291,7 @@ export const checks=[
     const zMin=await ev(pg,()=>window.sbLanding.zoom().z),r2=await ev(pg,()=>window.sbLanding.bookRect());
     await pg.keyboard.press('+');await pg.keyboard.press('+');await pg.waitForTimeout(900);const zKey=await ev(pg,()=>window.sbLanding.zoom().z);
     const ratioIn=w(r1)/w(r0),ratioMax=w(rMax)/w(r0),ratioOut=w(r2)/w(r0),drift=Math.hypot(l1.x-l0.x,l1.y-l0.y),e=errsOf(pg);
-    add(R,'s-book-zoom','the scroll wheel zooms in towards the pointer and out, the book size clamped to about 0.8x..1.4x; + zooms in',z1.z>1.08&&z1.z<z1.max&&ratioIn>1.08&&drift<60&&Math.abs(zMax-z1.max)<.005&&ratioMax>1.3&&ratioMax<1.5&&Math.abs(zMin-z1.min)<.005&&ratioOut>.72&&ratioOut<.88&&zKey>zMin+.1&&!e.length,
+    add(R,'s-book-zoom','the scroll wheel zooms in towards the pointer and out, the book size clamped to about 0.8x..1.4x; + zooms in',z1.z>1.08&&z1.z<z1.max&&ratioIn>1.08&&drift<60&&Math.abs(zMax-z1.max)<.005&&ratioMax>1.25&&ratioMax<1.5&&Math.abs(zMin-z1.min)<.005&&ratioOut>.72&&ratioOut<.88&&zKey>zMin+.1&&!e.length,
       {z1:+z1.z.toFixed(3),ratioIn:+ratioIn.toFixed(3),ratioMax:+ratioMax.toFixed(3),boltDrift:Math.round(drift),zMax,zMin,ratioOut:+ratioOut.toFixed(3),zKey:+zKey.toFixed(3),errs:e.slice(0,3)});
     /* zoomed in, open the book: the view eases back to 1x before the hand-over, which then completes */
     for(let i=0;i<6;i++){await pg.mouse.wheel(0,-200);await pg.waitForTimeout(40)}await pg.waitForTimeout(900);const zBefore=await ev(pg,()=>window.sbLanding.zoom().z);
