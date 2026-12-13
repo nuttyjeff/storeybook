@@ -52,6 +52,12 @@ const GOOGLE=/fonts\.(googleapis|gstatic)\.com/;
 const techOk=s=>s.mode==='hic'?s.tech==='Drawn with HTML-in-Canvas':s.mode==='raster'?s.tech===''&&!/does not have/i.test(s.tech):/simpler version/.test(s.tech)&&!/does not have/i.test(s.tech);
 const noScroll=pg=>ev(pg,()=>{const r=document.getElementById('sbl-root');const out=r?[...r.querySelectorAll('#sbl-skip,.straight,#sbl-hint,.cp')].filter(e=>{const a=e.getBoundingClientRect();return a.width&&(a.left<-0.5||a.right>innerWidth+0.5)}).map(e=>e.id||e.className):[];
   return {sideways:document.documentElement.scrollWidth-innerWidth,out}});
+/* the WebGL scene is really drawing (not the CSS book it falls back to when the scene cannot start, e.g. a shader that does not compile):
+   the way of drawing is 'hic' or 'raster', and a point on the table beside the book reads back from the scene as lit walnut (warm, not black) */
+async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(mode!=='hic'&&mode!=='raster')return {ok:false,mode,err:await ev(pg,()=>window.sbLanding.initError||null)};
+  const r=await ev(pg,()=>window.sbLanding.bookRect());const x=Math.max(6,r.left*.5),y=(r.top+r.bottom)/2;
+  await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);let px=null;try{await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:15000});px=await ev(pg,()=>window.sbLanding.probed)}catch(e){}
+  return {ok:!!px&&px[0]>25&&px[0]>px[2]+8,mode,table:px,at:[Math.round(x),Math.round(y)]}}
 const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
@@ -63,9 +69,9 @@ export const checks=[
     try{await bookUp(pg);const s=await ev(pg,()=>{const q=s=>document.querySelector(s),vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.5};
         return {hic:window.sbLanding.hic,mode:window.sbLanding.mode,tech:q('#sbl-techLine').textContent,skip:vis(q('#sbl-skip')),box:vis(q('#sbl-straight')),boxLabel:q('.straight').textContent.trim(),latch:vis(q('#sbl-latchButton')),hint:q('#sbl-hint').textContent,
           scene:vis(q('#sbl-scene'))||vis(q('#sbl-cssBook')),over:(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e&&!!e.closest('#sbl-root')})(),fontsAsked:performance.getEntriesByType('resource').some(r=>/fonts\.googleapis/.test(r.name))}});
-      const ns=await noScroll(pg);const e=errsOf(pg);
-      const ok=s.scene&&s.over&&s.skip&&s.box&&/Open StoreyBook straight away next time/.test(s.boxLabel)&&s.latch&&/Undo the bolt/.test(s.hint)&&techOk(s)&&ns.sideways<=0&&!ns.out.length&&!e.length;
-      add(R,id,`${phone?'phone':'desktop'}: the book shows over the app on the web build: the scene, the latch, Skip, "Open StoreyBook straight away next time", the tech line; nothing sideways; no console errors`,ok,{...s,...ns,errs:e.slice(0,3)})}
+      const ns=await noScroll(pg);const g3=await scene3d(pg);const e=errsOf(pg);
+      const ok=g3.ok&&s.scene&&s.over&&s.skip&&s.box&&/Open StoreyBook straight away next time/.test(s.boxLabel)&&s.latch&&/Undo the bolt/.test(s.hint)&&techOk(s)&&ns.sideways<=0&&!ns.out.length&&!e.length;
+      add(R,id,`${phone?'phone':'desktop'}: the book shows over the app on the web build: the WebGL scene drawing (not the CSS fallback), the bolt, Skip, "Open StoreyBook straight away next time", the tech line; nothing sideways; no console errors`,ok,{...s,...ns,scene3d:g3,errs:e.slice(0,3)})}
     catch(err){add(R,id,'the book shows',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* pulling the cover while it is bolted strains the bolt and does not open the book */
@@ -157,11 +163,11 @@ export const checks=[
       /* a point on the cover, between the spine and the bolt: blue cloth, not the empty dark of a scene without textures */
       const l=await latch(pg),bx=await ev(pg,()=>window.sbLanding.bookRect());const px=(bx.left+l.x)/2,py=(bx.top+bx.bottom)/2;
       await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[px,py]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:10000});const cover=await ev(pg,()=>window.sbLanding.probed);const paint=await ev(pg,()=>({dpr:devicePixelRatio,...(window.sbLanding.tierNow?window.sbLanding.tierNow():{})}));
-      const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+      const g3=await scene3d(pg);const lo=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,lo);await gone(pg);await appUp(pg);const g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
       const texOk=Object.values(s0.tex).every(t=>t.ready&&t.w>1&&t.h>1);
       add(R,id,`${phone?'phone (touch)':'desktop'}: the painted textures (as in Safari): the WebGL book with every texture painted, no tech line, in Chrome no false drop from the high-quality path; it opens and hands over to the real app`,
-        s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
-        {...s0,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,paint,probeAt:[Math.round(px),Math.round(py)],dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
+        g3.ok&&s0.mode==='raster'&&s0.tech===''&&!s0.techShown&&s0.canvas!=='none'&&!s0.css&&!s0.err&&texOk&&cover[2]>cover[0]+8&&cover[2]>25&&seen.some(t=>t>100)&&!g.root&&u.ok&&!e.length&&(phone||b.browserType().name()!=='chromium'||!paint.fallback),
+        {...s0,scene3d:g3,tex:Object.fromEntries(Object.entries(s0.tex).map(([k,v])=>[k,v.w+'x'+v.h])),cover,paint,probeAt:[Math.round(px),Math.round(py)],dragged:seen.slice(-3),layer:g,app:u,errs:e.slice(0,3)})}
     catch(err){add(R,id,'painted textures',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* tier (13 Dec 2026): the book checks run on the plain tier (window.__SB_TIER='low': no antialiasing, glow or soft focus) unless they pass
