@@ -17,12 +17,12 @@ function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.jo
   s.on('connection',c=>c.unref());s.on('error',rej);s.listen(0,'127.0.0.1',()=>{s.unref();res('http://127.0.0.1:'+s.address().port+'/')})});return SRV}
 /* a page on the web build: force shows the book under the test browser; reduced asks for reduced motion; fallback gives the CSS book;
    raster gives the painted textures (as in Safari); device names another Playwright device (phone is the iPhone 13) */
-async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null,tier='low'}={}){
+async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null,tier='low',fake=0}={}){
   if(!fs.existsSync(path.join(ROOT,'deploy','index.html')))throw new Error('deploy/ is missing: run node build.js --web --nozip (the build layer does)');
   const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
-  await pg.addInitScript(([f,fb,ra,ti])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti},[force,fallback,raster,tier]);
+  await pg.addInitScript(([f,fb,ra,ti,fk])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti;if(fk)window.__SB_FAKE_MS=fk},[force,fallback,raster,tier,fake]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
 const bookUp=pg=>pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.getElementById('sbl-root'),null,{timeout:60000});
 const appUp=pg=>pg.waitForFunction(()=>document.querySelector('#plan')&&document.querySelector('#lib-list'),null,{timeout:30000});
@@ -266,4 +266,28 @@ export const checks=[
     catch(err){seen[mode]={err:String(err).slice(0,200)}}finally{await close(pg)}}
   const ok=!!ver&&!!want&&Object.entries(seen).every(([m,s])=>s.mode===m&&s.version===ver&&s.released===want&&s.inCover&&!s.dec&&!s.errs.length);
   return {pass:ok,detail:{ver,want,seen}}}},
+/* performance (owner's report, 13 Dec 2026): with the book shut and nothing moving, no texture is re-drawn (the live page under the cover is
+   left alone) and only every other frame is drawn; in the painted-texture mode nothing is re-painted either */
+{id:'s-book-idle',solo:true,open:false,also:['s-book-idle-raster'],timeout:150000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const raster of [false,true]){const id=raster?'s-book-idle-raster':'s-book-idle';const pg=await bookPage(b,{raster});
+    try{await bookUp(pg);await pg.waitForFunction(()=>{const t=window.sbLanding.textures();return Object.values(t).every(x=>x.ready)&&window.sbLanding.tassel()&&window.sbLanding.tassel().settled},null,{timeout:40000});
+      await pg.waitForTimeout(2500);const a=await ev(pg,()=>({...window.sbLanding.perf}));await pg.waitForTimeout(4000);const z=await ev(pg,()=>({...window.sbLanding.perf}));
+      const frames=z.frames-a.frames,drawn=(z.drawn||0)-(a.drawn||0),re=(z.refreshes||0)-(a.refreshes||0),pa=(z.paints||0)-(a.paints||0),e=errsOf(pg);
+      add(R,id,`${raster?'painted textures':'HTML-in-Canvas'}: idle with the book shut, no texture is re-drawn and only about every other frame is drawn`,frames>=4&&re===0&&pa===0&&z.idle===true&&drawn<=Math.ceil(frames*.6)&&!e.length,{frames,drawn,refreshes:re,paints:pa,idle:z.idle,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'idle',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* the quality ladder: slow frames (made up through the test hook window.__SB_FAKE_MS) step the scene down, the render scale first and the soft
+   focus before the antialiasing, and quick frames bring it back up to full quality */
+{id:'s-book-quality',solo:true,open:false,timeout:150000,
+ run:async(_,{b})=>{const pg=await bookPage(b,{tier:null,fake:8});try{await bookUp(pg);await pg.waitForFunction(()=>window.sbLanding.quality().level===0,null,{timeout:30000,polling:200});
+    const q0=await ev(pg,()=>window.sbLanding.quality());
+    await ev(pg,()=>{window.__SB_FAKE_MS=70});const seen=[];
+    await pg.waitForFunction(()=>window.sbLanding.quality().level>=3,null,{timeout:60000,polling:200});
+    const qd=await ev(pg,()=>window.sbLanding.quality());
+    await ev(pg,()=>{window.__SB_FAKE_MS=8});
+    await pg.waitForFunction(()=>window.sbLanding.quality().level===0,null,{timeout:60000,polling:200});
+    const qu=await ev(pg,()=>window.sbLanding.quality());const e=errsOf(pg);
+    return {pass:q0.level===0&&q0.msaa===true&&qd.level>=3&&qd.scale<1&&qd.dof===false&&qd.msaa===true&&qd.canvas[0]<q0.canvas[0]&&qu.level===0&&qu.scale===1&&qu.canvas[0]===q0.canvas[0]&&!e.length,detail:{q0,down:qd,up:qu,errs:e.slice(0,3)}}}
+  finally{await close(pg)}}},
 ];

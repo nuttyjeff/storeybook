@@ -119,6 +119,8 @@ function startApp(){
   function step(){
     var d=new Date(),c=two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds());
     if(c!==lastClock){lastClock=c;clock.textContent=c;}
+    /* under a shut cover nobody sees the page: leave its drawing still, so the page is not re-drawn for nothing */
+    if(S.theta<.002&&S.phase!=='handover'&&S.phase!=='filled'&&!REDUCED&&lastClock&&cur.getAttribute('transform')){return;}
     var t=((performance.now()-t0)/1000)%10.5,cx,cy,e;
     if(REDUCED){t=6;}
     if(t<1.4){

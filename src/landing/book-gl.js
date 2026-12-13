@@ -48,6 +48,8 @@ const vec3 BOOK=vec3(1.,.9,.8);const vec3 FILL=vec3(.045,.065,.125);
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+17.;a*=.5;}return s;}
+/* two octaves: enough for slow wander and tone, at half the cost */
+float fbm2(vec2 p){return .5*noise(p)+.25*noise(p*2.03+17.)+.2;}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 /* shadow of the turning cover: a ray to the lamp against the cover, solved in the plane across the spine */
@@ -177,18 +179,18 @@ void main(){
     /* the grain runs diagonally to the book, at 45 degrees (owner, 13 Dec 2026) */
     vec2 p=mat2(.7071,.7071,-.7071,.7071)*(vW.xz-uTable.xy);
     /* across the grain (z), with only the slightest slow wander, so the lines stay parallel */
-    float zc=p.y+.02*sin(p.x*.7+1.3)+.025*(fbm(vec2(p.x*.4,p.y*.9))-.5);
+    float zc=p.y+.02*sin(p.x*.7+1.3)+.025*(fbm2(vec2(p.x*.4,p.y*.9))-.5);
     float gf=1.-smoothstep(.35,1.1,fwidth(zc*95.));
     /* growth lines: fine, irregular in spacing and weight, fading in and out along their length; a few broad darker streaks; the tone drifts
        slowly along the grain. Uniform overall: no figure */
-    float u1=zc*44.+2.2*fbm(vec2(p.x*.12,zc*2.6)),c1=fract(u1),w1=.12+.4*hash(vec2(floor(u1),3.));
+    float u1=zc*44.+2.2*fbm2(vec2(p.x*.12,zc*2.6)),c1=fract(u1),w1=.12+.4*hash(vec2(floor(u1),3.));
     float band=smoothstep(1.-w1,1.-w1*.3,c1)*(1.-smoothstep(.96,1.,c1))*(.3+.7*noise(vec2(p.x*.9,floor(u1)*1.7)))*(1.-smoothstep(.35,1.,fwidth(u1)));
-    float u2=zc*130.+1.5*fbm(vec2(p.x*.3,zc*7.)),c2=fract(u2);
+    float u2=zc*130.+1.5*fbm2(vec2(p.x*.3,zc*7.)),c2=fract(u2);
     float fineL=smoothstep(.75,.93,c2)*(1.-smoothstep(.93,1.,c2))*(.3+.7*noise(vec2(p.x*2.,floor(u2))))*gf;
     float streak=smoothstep(.6,.85,noise(vec2(p.x*.07,zc*5.5)+2.));
     float lines=band*.6+fineL*.3;
     float pores=smoothstep(.72,.95,noise(vec2(p.x*9.,zc*420.)))*uFine*(1.-smoothstep(.4,1.3,fwidth(zc*420.)));
-    float tone=fbm(vec2(p.x*.09,zc*1.1)+3.)*.8+.2*noise(vec2(p.x*.25,zc*3.));
+    float tone=fbm2(vec2(p.x*.09,zc*1.1)+3.)*.8+.2*noise(vec2(p.x*.25,zc*3.));
     vec3 wood=mix(lin(vec3(.24,.155,.105)),lin(vec3(.37,.255,.175)),smoothstep(.3,.75,tone));
     wood=mix(wood,lin(vec3(.16,.1,.07)),lines*.4+streak*.3);
     wood*=1.-.3*pores;
@@ -217,14 +219,14 @@ void main(){
     vec2 wp=vUV*vec2(176.,242.);vec4 wv=weave(wp);
     float fw=length(fwidth(wp));float wk=1.-smoothstep(.4,.85,fw);
     vec3 Nc=normalize(N-(T*wv.y+B*wv.z)*.13*wk+(T*ge.x+B*ge.y)*.5);
-    vec3 cloth=lin(vec3(.05,.15,.28))*(1.+wk*(.34*(wv.w-.5)+.55*(wv.x-.62)))*(.93+.12*fbm(vUV*vec2(9.,12.)));
+    vec3 cloth=lin(vec3(.05,.15,.28))*(1.+wk*(.34*(wv.w-.5)+.55*(wv.x-.62)))*(.93+.12*fbm2(vUV*vec2(9.,12.)));
     float sh=1.;
     vec3 cl=cloth*irrB(Nc,vW,sh)+spec(Nc,V,vW,sh,14.,.035)*(.3+wv.x*wk)+FILL*pow(1.-max(dot(Nc,V),0.),4.)*cloth*6.;
     vec3 Nf=normalize(N+(T*ge.x+B*ge.y)*.7-(T*wv.y+B*wv.z)*.035*wk+(T*(noise(wp*.7)-.5)+B*(noise(wp*.7+9.)-.5))*.05);
     vec3 cf=silver(Nf,V,vW,sh,110.)*(.86+.2*wv.x*wk);
     col=mix(cl,cf,fm);
   }else if(uMat==2){ /* inside cover: cloth turn-ins, paper and cyanotype; samples the real HTML */
-    vec3 t=texture(uTex,vUV).rgb;vec3 base=lin(t)*(.95+.09*fbm(vUV*vec2(110.,150.)));
+    vec3 t=texture(uTex,vUV).rgb;vec3 base=lin(t)*(.95+.09*fbm2(vUV*vec2(110.,150.)));
     float gut=mix(.55,1.,smoothstep(0.,.09,1.-vUV.x));
     col=base*irrB(N,vW,1.)*gut+spec(N,V,vW,1.,20.,.025)*gut;
     col+=base*vec3(.3,.45,.8)*uGlow*.2*smoothstep(.0,.6,vUV.x);
@@ -232,7 +234,7 @@ void main(){
     float m=uMargin;vec2 q=(vUV-m)/(1.-2.*m);
     vec2 ib=smoothstep(vec2(0.),vec2(.003),q)*smoothstep(vec2(0.),vec2(.003),1.-q);float inside=mix(ib.x*ib.y,1.,step(m,.0005));
     vec3 ac=texture(uTex,clamp(q,0.,1.)).rgb;
-    vec3 paper=lin(vec3(.93,.94,.92))*(.95+.08*fbm(vUV*vec2(50.,66.)));
+    vec3 paper=lin(vec3(.93,.94,.92))*(.95+.08*fbm2(vUV*vec2(50.,66.)));
     float ink=0.;
     if(m>.0005){
       vec2 pm=abs(q-.5)-.5;ink=smoothstep(.0045,.0015,abs(max(pm.x,pm.y)-.012));
@@ -275,6 +277,7 @@ void main(){
     alpha=clamp((.46+.1*fbm(vUV*vec2(9.,12.)))*(1.-.78*lay)+ink*.55+fr*.2*(1.-lay)+lum(sp)*.4*(1.-.7*lay),0.,1.);
   }
   else if(uMat==8||uMat==9){ /* silk: the bookmark ribbon and the tassel's threads (8), the tassel's head with its gold-thread collar (9) */
+    if(uMat==8){float ed=min(vUV.x,1.-vUV.x)/max(fwidth(vUV.x),1e-4);alpha=clamp(ed*1.2,0.,1.);}
     vec3 Ns=dot(N,V)<0.?-N:N;vec3 Tn=normalize(vT);
     float across=vUV.x,edge=smoothstep(.0,.08,across)*smoothstep(1.,.92,across);
     vec3 base=lin(vec3(.56,.07,.1))*(uMat==8?mix(.72,1.,edge):1.);
@@ -420,6 +423,34 @@ var GLR=(function(){
     return{left:x0,top:y0,right:x1,bottom:y1,open:open};};
   API.textures=function(){var o={};Object.keys(tex).forEach(function(k){o[k]={ready:!!tex[k].ready,w:tex[k].w,h:tex[k].h};});return o;};
   API.tierNow=function(){return{tier:TIER,fallback:API.tierFallback||null};};
+  /* ---- quality, scaled gracefully (owner's report, 13 Dec 2026: laggy and pixelated on a large desktop screen) ----
+     The drawing buffer is the screen's size at its pixel ratio, capped at 2 and at about 3.7 million pixels. When frames come too slowly the
+     scene steps down a ladder: first the render scale (the browser smooths the smaller picture up to the screen), then the soft focus, then the
+     glow, and only last the antialiased buffer; with headroom again it steps back up, one rung at a time, and a rung that just failed waits
+     longer before it is tried again. Phones (the plain tier) only use the scale rungs. A test may fix the tier (window.__SB_TIER) or feed
+     made-up frame times (window.__SB_FAKE_MS) to see the ladder move */
+  var BASE=TIER,LADDER=BASE==='high'?[[1,1,1,1],[.85,1,1,1],[.72,1,1,1],[.72,0,1,1],[.72,0,0,1],[.62,0,0,0]]:[[1,0,0,0],[.85,0,0,0],[.72,0,0,0]];
+  var Q={level:0,ema:16.7,vs:16.7,slowT:0,fastT:0,failUntil:{},lastUp:-1,lastUpAt:-99,t:0,scale:1};
+  API.quality=function(){var r=LADDER[Q.level];return{level:Q.level,levels:LADDER.length,scale:r[0],dof:!!r[1]&&FX.dof,bloom:!!r[2]&&FX.bloom,msaa:!!post,frameMs:+Q.ema.toFixed(1),vsync:+Q.vs.toFixed(1),canvas:[canvas.width,canvas.height],dpr:window.devicePixelRatio||1};};
+  function applyLevel(l){
+    Q.level=clamp(l,0,LADDER.length-1);var r=LADDER[Q.level];Q.scale=r[0];
+    var wantPost=BASE==='high'&&r[3]===1;if(wantPost!==(TIER==='high')){TIER=perf.tier=wantPost?'high':'low';}
+    resize(true);
+  }
+  function adapt(raw){
+    var fake=window.__SB_FAKE_MS;if(window.__SB_TIER&&!fake){return;}
+    var ft=fake||raw;if(!(ft>0)||ft>1000||!(raw>0)){return;}
+    var h=Math.min(raw,250)/1000;Q.t+=h; /* timed by the clock, whatever the frame times say */
+    Q.ema+=(ft-Q.ema)*.1;Q.vs=Math.max(6,Q.vs+(ft-Q.vs)*(ft<Q.vs?.05:.002)); /* the screen's own frame interval, learnt from the quicker frames */
+    var slow=Q.ema>Math.max(Q.vs*1.5,22),fast=Q.ema<Q.vs*1.2+.5;
+    Q.slowT=slow?Q.slowT+h:0;Q.fastT=fast?Q.fastT+h:0;
+    if(Q.slowT>.8&&Q.level<LADDER.length-1){
+      if(Q.lastUp===Q.level&&Q.t-Q.lastUpAt<4){Q.failUntil[Q.level]=Q.t+30;} /* the rung we just climbed to was too much: wait before trying it again */
+      applyLevel(Q.level+1);Q.slowT=0;Q.fastT=0;
+    }else if(Q.fastT>3&&Q.level>0&&!(Q.failUntil[Q.level-1]>Q.t)){
+      applyLevel(Q.level-1);Q.lastUp=Q.level;Q.lastUpAt=Q.t;Q.fastT=0;Q.slowT=0;
+    }
+  }
   function req(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   /* the round walnut table (owner, 13 Dec 2026): its radius and thickness, and the floor (the rug) below. Its centre (TBL, in plan) is set with the
      framing in camera(): the table fills most of the screen with its curved edge, a small corner of rug at the top left and more of it on the right */
@@ -595,12 +626,33 @@ var GLR=(function(){
       im.src=RUG[k];
     });
   }
+  /* profiling (a test and diagnostics hook, off unless asked): sbLanding.prof(true) times each part of a frame, waiting for the GPU (gl.finish)
+     at each mark so the time is the part's own; sbLanding.prof() reads the totals (ms) and the frame count */
+  var PR=null;API.prof=function(on){if(on===true){PR={n:0};}else if(on===false){PR=null;}return PR;};
+  var PXS=new Uint8Array(4);function gsync(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PXS);} /* waits for the GPU (finish alone does not, in every engine) */
+  function mk(n){if(!PR){return;}gsync();var t=performance.now();if(PR._t){PR[n]=(PR[n]||0)+(t-PR._t);}PR._t=t;}
+  /* diagnostics (owner's report, 13 Dec 2026), off unless the address has ?bookstats or storage has storeybook.bookStats = "1": frames a
+     second, frame time, the quality rung and scale, the drawing buffer, the pixel ratio and the graphics card, for a screenshot */
+  var statsEl=null,statsTimer=0;
+  function startStats(){
+    var on=false;try{on=/[?&]bookstats\b/.test(location.search)||window.localStorage.getItem('storeybook.bookStats')==='1';}catch(e){}
+    if(!on){return;}
+    var gpu='';try{var x=gl.getExtension('WEBGL_debug_renderer_info');gpu=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);}catch(e){}
+    statsEl=D.createElement('pre');statsEl.id='sbl-stats';statsEl.setAttribute('aria-hidden','true');root.appendChild(statsEl);
+    var f0=perf.frames,t0=performance.now(),d0=perf.drawn||0;
+    statsTimer=window.setInterval(function(){
+      var t=performance.now(),q=API.quality(),fps=((perf.drawn||0)-d0)/((t-t0)/1000);f0=perf.frames;t0=t;d0=perf.drawn||0;
+      statsEl.textContent='StoreyBook book stats\n'+fps.toFixed(0)+' fps drawn   frame '+q.frameMs+' ms (screen '+q.vsync+' ms)\nmode '+MODE+'  tier '+TIER+'  rung '+q.level+'/'+(q.levels-1)+'  scale '+q.scale+
+        '\nbuffer '+canvas.width+' x '+canvas.height+'  css '+vw+' x '+vh+'  dpr '+(window.devicePixelRatio||1)+'\nmsaa '+(q.msaa?'on':'off')+'  glow '+(q.bloom?'on':'off')+'  soft focus '+(q.dof?'on':'off')+(perf.idle?'  idle (half rate)':'')+'\n'+gpu;
+    },500);
+  }
   function setTier(t){TIER=perf.tier=t;setupPost();}
   API.setTier=setTier;
-  function resize(){
+  function resize(force){
     var r=stage.getBoundingClientRect();vw=Math.max(1,Math.round(r.width));vh=Math.max(1,Math.round(r.height));
-    var nr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(vw*nr),ch=Math.round(vh*nr);
-    if(canvas.width!==cw||canvas.height!==ch||nr!==ratio){var dr=nr!==ratio;ratio=nr;canvas.width=cw;canvas.height=ch;if(!RASTER||dr){list.forEach(function(T){T.dirty=true;});}setupPost();}
+    /* the textures follow the screen's pixel ratio (capped at 2); the drawing buffer also keeps within about 3.7 million pixels, times the scale */
+    var nr=Math.min(window.devicePixelRatio||1,2),bud=Math.min(1,Math.sqrt(3.7e6/(vw*vh*nr*nr))),k=nr*bud*Q.scale,cw=Math.max(1,Math.round(vw*k)),ch=Math.max(1,Math.round(vh*k));
+    if(canvas.width!==cw||canvas.height!==ch||nr!==ratio||force){var dr=nr!==ratio;ratio=nr;canvas.width=cw;canvas.height=ch;if(dr){list.forEach(function(T){T.dirty=true;});}setupPost();}
     if(handing()){handRect={x:0,y:0,w:vw,h:vh};}
     else if(app.parentNode===home()){var s=bookAppSize();
       if(app.style.width!==s[0]+'px'){app.style.width=s[0]+'px';app.style.height=s[1]+'px';}}
@@ -733,7 +785,7 @@ var GLR=(function(){
      that starts on it picks it up and drags it; let go, it settles back slowly. Reduced motion: no push and no idle sway (it can still be moved).
      The plain tier has fewer points and threads and a coarser step */
   var RB=(function(){
-    var lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?14:34,M=lowQ?4:5,HL=.13,SL=lowQ?.075:.062,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
+    var SUB=4,SUBS=2,lowQ=TIER!=='high',NR=lowQ?11:16,K=lowQ?14:34,M=lowQ?4:5,HL=.13,SL=lowQ?.075:.062,RW=.042,STEP=lowQ?1/60:1/90,IT=lowQ?4:7;
     var lastMv=0,pts=[],rib=[],head=null,strands=[],seg=0,acc=0,grabP=null,grabY=0,grabS=null,ref=null,calm=0,lastPx=null,vao=null,buf=null,data=null,nv=0,frame0=null;
     function P(x,y,z,w,r,isStrand){var p={x:x,y:y,z:z,px:x,py:y,pz:z,rx:x,ry:y,rz:z,w:w,r:r,s:!!isStrand};pts.push(p);return p;}
     /* the ribbon's resting line: out between the pages, down the foot of the book, then a lazy curve across the table to the left */
@@ -754,7 +806,7 @@ var GLR=(function(){
       for(j=0;j<K;j++){var st=[],sp=(j/(K-1)-.5)*(.6+.4*Math.abs(Math.sin(j*12.9898)));
         for(i=1;i<=M;i++){var f=i*SL,fan=sp*.036+sp*f*.14;st.push(P(head.x+hd[0]*f+side[0]*fan,.004,head.z+hd[2]*f+side[2]*fan,1,.003,true));}
         strands.push(st);}
-      var per=NR*6+K*M*6;data=new Float32Array(per*11);
+      var per=NR*SUB*6+K*M*SUBS*6;data=new Float32Array(per*11);
       vao=gl.createVertexArray();gl.bindVertexArray(vao);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
       [[0,3,0],[1,3,12],[2,2,24],[3,3,32]].forEach(function(a){gl.enableVertexAttribArray(a[0]);gl.vertexAttribPointer(a[0],a[1],gl.FLOAT,false,44,a[2]);});
       gl.bindVertexArray(null);
@@ -835,21 +887,27 @@ var GLR=(function(){
     function quadStrip(o,A,B,wa,wb,na,nb,ta,tb,va,vb){ /* one piece of a strip: centres A, B; half widths along wa, wb */
       var a0=[A[0]-wa[0],A[1]-wa[1],A[2]-wa[2]],a1=[A[0]+wa[0],A[1]+wa[1],A[2]+wa[2]],b0=[B[0]-wb[0],B[1]-wb[1],B[2]-wb[2]],b1=[B[0]+wb[0],B[1]+wb[1],B[2]+wb[2]];
       o=put(o,a0,na,0,va,ta);o=put(o,a1,na,1,va,ta);o=put(o,b1,nb,1,vb,tb);o=put(o,a0,na,0,va,ta);o=put(o,b1,nb,1,vb,tb);return put(o,b0,nb,0,vb,tb);}
+    /* the drawn ribbon and threads follow a smooth curve through the simulated points (Catmull-Rom, several pieces between two points), so no
+       kink shows whatever the screen or the tier */
+    function cr(a,b,c,d,t){var t2=t*t,t3=t2*t;return[0,1,2].map(function(k){return .5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3);});}
+    function smoothLine(P,n){var out=[],L=P.length,i,j;for(i=0;i<L-1;i++){var a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(L-1,i+2)];for(j=0;j<n;j++){out.push(cr(a,b,c,d,j/n));}}out.push(P[L-1]);return out;}
     function draw(){
       if(!rib.length){return;}
-      var o=0,i,j,frames=[];
-      for(i=0;i<=NR;i++){var a=rib[Math.max(0,i-1)],b=rib[Math.min(NR,i+1)],t=vnorm([b.x-a.x,b.y-a.y,b.z-a.z]),w=vcross(t,[0,1,0]);w=vnorm([w[0]-.04,w[1],w[2]]);w=vnorm(vsub(w,[t[0]*vdot(w,t),t[1]*vdot(w,t),t[2]*vdot(w,t)]));
-        frames.push({c:[rib[i].x,rib[i].y,rib[i].z],t:t,w:[w[0]*RW/2,w[1]*RW/2,w[2]*RW/2],n:vcross(w,t)});}
-      for(i=0;i<NR;i++){var A=frames[i],B=frames[i+1];o=quadStrip(o,A.c,B.c,A.w,B.w,A.n,B.n,A.t,B.t,i/NR,(i+1)/NR);}
+      var o=0,i,j,frames=[],C=smoothLine(rib.map(function(p){return[p.x,p.y,p.z];}),SUB),NC=C.length-1;
+      for(i=0;i<=NC;i++){var a=C[Math.max(0,i-1)],b=C[Math.min(NC,i+1)],t=vnorm(vsub(b,a)),w=vcross(t,[0,1,0]);w=vnorm([w[0]-.04,w[1],w[2]]);w=vnorm(vsub(w,[t[0]*vdot(w,t),t[1]*vdot(w,t),t[2]*vdot(w,t)]));
+        frames.push({c:C[i],t:t,w:[w[0]*RW/2,w[1]*RW/2,w[2]*RW/2],n:vcross(w,t)});}
+      for(i=0;i<NC;i++){var A=frames[i],B=frames[i+1];o=quadStrip(o,A.c,B.c,A.w,B.w,A.n,B.n,A.t,B.t,i/NC,(i+1)/NC);}
       var nRib=o/11,F=headFrame(),e=cam.eye;
-      for(j=0;j<K;j++){var st=strands[j],r0=rootOf(j,F),chain=[r0].concat(st.map(function(p){return[p.x,p.y,p.z];}));
-        for(i=0;i<M;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),ka=.0075*(1-.3*i/M),kb=.0075*(1-.3*(i+1)/M),nn=vcross(ww,tt);
-          o=quadStrip(o,p0,p1,[ww[0]*ka,ww[1]*ka,ww[2]*ka],[ww[0]*kb,ww[1]*kb,ww[2]*kb],nn,nn,tt,tt,i/M,(i+1)/M);}}
+      for(j=0;j<K;j++){var st=strands[j],r0=rootOf(j,F),chain=smoothLine([r0].concat(st.map(function(p){return[p.x,p.y,p.z];})),SUBS),NS=chain.length-1;
+        for(i=0;i<NS;i++){var p0=chain[i],p1=chain[i+1],tt=vnorm(vsub(p1,p0)),ww=vnorm(vcross(tt,vsub(e,p0))),ka=.0075*(1-.3*i/NS),kb=.0075*(1-.3*(i+1)/NS),nn=vcross(ww,tt);
+          o=quadStrip(o,p0,p1,[ww[0]*ka,ww[1]*ka,ww[2]*ka],[ww[0]*kb,ww[1]*kb,ww[2]*kb],nn,nn,tt,tt,i/NS,(i+1)/NS);}}
       nv=o/11;
       gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,o);
       gl.uniform1i(U.uMode,3);gl.uniform1f(U.uRipA,0);gl.uniform1f(U.uSlide,0);gl.uniform1f(U.uSU,1);gl.bindVertexArray(vao);
+      /* soft edges: the shader fades the last pixel of each edge, blended over the table */
+      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform1i(U.uMat,8);gl.uniform1f(U.uHasTex,0);gl.drawArrays(gl.TRIANGLES,0,nRib);
-      gl.uniform1f(U.uHasTex,1);gl.drawArrays(gl.TRIANGLES,nRib,nv-nRib);
+      gl.uniform1f(U.uHasTex,1);gl.drawArrays(gl.TRIANGLES,nRib,nv-nRib);gl.disable(gl.BLEND);
       var E=rib[NR],ax=F.a,M4=[ax[0],ax[1],ax[2],0,F.u[0],F.u[1],F.u[2],0,F.v[0],F.v[1],F.v[2],0,E.x,E.y,E.z,1];
       gl.uniform1f(U.uHasTex,0);drawMesh(meshes.tHead,0,9,null,{model:M4});
     }
@@ -858,7 +916,7 @@ var GLR=(function(){
       var d=0;if(ref){pts.forEach(function(p,i){d=Math.max(d,Math.hypot(p.x-ref[i][0],p.y-ref[i][1],p.z-ref[i][2]));});}
       var hq=toPx([head.x,head.y,head.z]);return{left:x0,top:y0,right:x1,bottom:y1,head:hq,disp:ref?d:null,settled:!!ref,held:!!grabP,speed:lastMv};};
     return{
-      build:build,update:update,shadow:shadow,draw:draw,
+      build:build,update:update,shadow:shadow,draw:draw,calm:function(){return calm>.3&&!grabP;},
       grab:function(x,y,type){
         if(!cam||handing()||!head){return false;}var best=null,bd=type==='touch'?32:22;
         pts.forEach(function(p,i){if(!p.w||(!p.s&&rib.indexOf(p)>=0&&rib.indexOf(p)<4)){return;}var q=toPx([p.x,p.y,p.z]),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=p;}});
@@ -887,7 +945,7 @@ var GLR=(function(){
     var tp=(cam.eye[1]-.29)/-rd[1],hit=[cam.eye[0]+rd[0]*tp,.29,cam.eye[2]+rd[2]*tp];
     var gl2y=3.4,tm=(cam.eye[1]-.29)/((cam.eye[1]-.29)+(gl2y-.29));
     var glint=[cam.eye[0]+(hit[0]-cam.eye[0])/tm,gl2y,cam.eye[2]+(hit[2]-cam.eye[2])/tm];
-    RB.update(lastDt,light);
+    RB.update(lastDt,light);mk('cpu');
     var usePost=!!(post&&FX.post);
     gl.bindFramebuffer(gl.FRAMEBUFFER,usePost?post.ms:null);
     gl.viewport(0,0,canvas.width,canvas.height);
@@ -904,13 +962,15 @@ var GLR=(function(){
     var cc=[0,HY,th,kc];
     gl.uniform1i(U.uRugA,2);gl.uniform1i(U.uRugN,3);gl.uniform1f(U.uRugOn,rugN===2?1:0);
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);gl.activeTexture(gl.TEXTURE0);
-    drawMesh(meshes.floor,0,10,null);
-    drawMesh(meshes.desk,0,0,null,{model:TMODEL});
+    mk('clear');
+    /* front to back, so the depth test spares the table and the rug every pixel the book and the table hide (the rug, drawn first, used to be
+       shaded over the whole screen) */
+    drawMesh(meshes.coverOut,1,1,tex.cover,{curve:cc,rip:th<Math.PI/2?RIPS.cover:null});
+    if(th>.002){drawMesh(meshes.coverIn,1,2,tex.end,{curve:cc,su:-1,rip:th>=Math.PI/2?RIPS.cover:null});}
+    /* the page under a shut cover cannot be seen: it is not drawn */
+    if(!handing()&&th>.002){drawMesh(meshes.page,2,3,tex.app,{rip:RIPS.page});}
     drawMesh(meshes.body,0,6,null,{su:0});
     drawMesh(meshes.edges,0,4,null);
-    if(!handing()){drawMesh(meshes.page,2,3,tex.app,{rip:RIPS.page});}
-    drawMesh(meshes.coverOut,1,1,tex.cover,{curve:cc,rip:th<Math.PI/2?RIPS.cover:null});
-    drawMesh(meshes.coverIn,1,2,tex.end,{curve:cc,su:-1,rip:th>=Math.PI/2?RIPS.cover:null});
     drawMesh(meshes.coverEdge,1,6,null,{curve:cc,su:1});
     drawMesh(meshes.coverBrass,1,5,null,{curve:cc});
     drawMesh(meshes.keeper,0,5,null);
@@ -919,7 +979,10 @@ var GLR=(function(){
     gl.uniform1f(U.uHover,0);
     drawMesh(meshes.boltGuides,1,5,null,{curve:cc});
     drawMesh(meshes.boltRod,1,5,null,{curve:cc,slide:S.hasp*BOLT_RUN});
-    if(!handing()||S.hand<.6){RB.draw();}
+    mk('book');
+    drawMesh(meshes.desk,0,0,null,{model:TMODEL});mk('table');
+    drawMesh(meshes.floor,0,10,null);mk('rug');
+    if(!handing()||S.hand<.6){RB.draw();}mk('ribbon');
     if(p>.004){
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
       drawMesh(meshes.tissue,1,7,tex.tissue,{curve:[0,HY+.0015,tb,tk],rip:RIPS.tissue});
@@ -935,40 +998,51 @@ var GLR=(function(){
     gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);gl.useProgram(progV.p);
     gl.uniform1f(UV.uK,k);gl.uniform1f(UV.uFade,REDUCED?1:smooth(0,1,S.fade));
     gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
-    gl.disable(gl.BLEND);gl.depthMask(true);
+    gl.disable(gl.BLEND);gl.depthMask(true);mk('fx');
     if(usePost){
       /* resolve the multisampled picture, shrink it to a quarter in two smooth steps, blur it, and lay the glow and the far softening over it */
       var P=post;gl.disable(gl.DEPTH_TEST);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,P.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.rF);gl.blitFramebuffer(0,0,P.w,P.h,0,0,P.w,P.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
-      var glow=FX.bloom?.6*k:0,soft=FX.dof?.75*k*(1-smooth(0,.3,p)):0;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,P.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.rF);gl.blitFramebuffer(0,0,P.w,P.h,0,0,P.w,P.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);mk('resolve');
+      var LV=LADDER[Q.level],glow=FX.bloom&&LV[2]?.6*k:0,soft=FX.dof&&LV[1]?.75*k*(1-smooth(0,.3,p)):0;
       if(glow>0||soft>0){
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,P.rF);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.hF);gl.blitFramebuffer(0,0,P.w,P.h,0,0,P.hw,P.hh,gl.COLOR_BUFFER_BIT,gl.LINEAR);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,P.hF);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.q0F);gl.blitFramebuffer(0,0,P.hw,P.hh,0,0,P.qw,P.qh,gl.COLOR_BUFFER_BIT,gl.LINEAR);
         gl.useProgram(progB.p);gl.uniform1i(UB.uS,0);gl.viewport(0,0,P.qw,P.qh);gl.activeTexture(gl.TEXTURE0);
         gl.bindFramebuffer(gl.FRAMEBUFFER,P.q1F);gl.bindTexture(gl.TEXTURE_2D,P.q0);gl.uniform2f(UB.uDir,1/P.qw,0);gl.drawArrays(gl.TRIANGLES,0,3);
         gl.bindFramebuffer(gl.FRAMEBUFFER,P.q0F);gl.bindTexture(gl.TEXTURE_2D,P.q1);gl.uniform2f(UB.uDir,0,1/P.qh);gl.drawArrays(gl.TRIANGLES,0,3);
-      }
+      }mk('blur');
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
       gl.useProgram(progP.p);gl.uniform1i(UP.uS,0);gl.uniform1i(UP.uB,1);gl.uniform1f(UP.uBloom,glow);gl.uniform1f(UP.uDof,soft);
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.q0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,P.rT);
-      gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+      gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);mk('post');
     }
     placeLatch();
   }
+  var drewLast=true,idleN=0,lastDrawAt=0;
   function frame(e){
     if(e&&e.changedElements){for(var i=0;i<e.changedElements.length;i++){for(var j=0;j<list.length;j++){if(list[j].el===e.changedElements[i]){list[j].seen=true;list[j].dirty=true;}}}}
     if(!running){return;}
+    if(PR){gsync();PR._t=performance.now();PR.n++;}
     var now=performance.now(),raw=now-lastNow,dt=Math.min(.25,raw/1000||0.016);lastNow=now;lastDt=Math.min(dt,.05);
     /* frame time: a screen that cannot keep up with the finishing passes (below about 25 frames a second for a second and more) drops to low quality */
     if(raw>0&&raw<1000){perf.frames++;perf.ms=perf.frames<5?raw:perf.ms+(raw-perf.ms)*.08;}
-    if(TIER==='high'&&!window.__SB_TIER&&perf.frames>40&&perf.ms>40){setTier('low');}
+    adapt(drewLast?raw:0); /* a frame left out on purpose (below) says nothing about speed */
     resize();
     var ok=true,hm=home();
     if(RASTER){var A=tex.app;if(A.rw&&(Math.round(app.offsetWidth)!==A.rw||Math.round(app.offsetHeight)!==A.rh)){A.dirty=true;}
       if(A.ready&&(S.theta>0||handing())){composeApp();}}
-    list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm){refresh(T);}if(!T.ready){ok=false;}});
-    if(ok){advance(dt);
-      if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*ratio),Math.round(canvas.height-probeAt[1]*ratio),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
+    /* the app page is re-drawn into its texture only while it can be seen (the cover open or opening, or the hand-over): its live stand-in
+       changes fifteen times a second, and re-drawing it under a shut cover was a large part of an idle frame's cost */
+    var pageSeen=S.theta>.002||handing();
+    mk('compose');list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm&&(T!==tex.app||pageSeen||!T.ready)){refresh(T);perf.refreshes=(perf.refreshes||0)+1;}if(!T.ready){ok=false;}});mk('tex');
+    if(ok){advance(dt);mk('state');
+      /* nothing moving: draw every other frame (the dust and the lamp's flicker are slow enough for that) */
+      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&Math.abs(S.z-S.zT)<1e-3&&
+        (!S.latchOpen||S.latchT>1.5)&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
+      idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
+      if(!drewLast){if(running){req();}return;}
+      perf.drawn=(perf.drawn||0)+1;lastDt=Math.min(.05,(now-lastDrawAt)/1000||.016);lastDrawAt=now; /* the time since the last drawn frame, for the parts that move as they are drawn */
+      if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*canvas.width/vw),Math.round(canvas.height-probeAt[1]*canvas.height/vh),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
       /* the high-quality path draws through an antialiased buffer and blits; if a browser draws nothing that way (a black frame: some WebGL engines refuse a
          blit the others accept), drop to the direct path for good. Checked once, at the middle of the screen, after the fade-in (which starts from black) */
       else if(TIER==='high'&&!postChecked&&(REDUCED||S.fade>=1)){postChecked=true;draw();gl.readPixels(Math.round(canvas.width/2),Math.round(canvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var e=gl.getError();if(e||(PX1[0]+PX1[1]+PX1[2])===0){API.tierFallback=e?'gl error '+e:'black frame';setTier('low');}}
@@ -987,7 +1061,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
       /* the rug's two images, fetched now (only the book loads them); a plain sand colour stands in until both have arrived */
-      loadRug();
+      loadRug();startStats();
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
       if(RASTER){
         /* the texture elements leave the canvas for a holder that is laid out but never seen, inside the layer so the book's styles reach them */
@@ -1009,7 +1083,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
     /* the raster mode: is the picture of the page the size the page has now (the end of the hand-over waits for it)? */
     settled:function(){if(!RASTER){return true;}var A=tex.app;return !A.busy&&!A.dirty&&A.rw===Math.round(app.offsetWidth)&&A.rh===Math.round(app.offsetHeight);},
     /* removing the layer: no more paints, and the WebGL context is given back at once rather than when it is collected */
-    stop:function(){canvas.onpaint=null;if(rafId){window.cancelAnimationFrame(rafId);rafId=0;}var x=gl.getExtension('WEBGL_lose_context');if(x){x.loseContext();}
+    stop:function(){canvas.onpaint=null;if(statsTimer){window.clearInterval(statsTimer);statsTimer=0;}if(rafId){window.cancelAnimationFrame(rafId);rafId=0;}var x=gl.getExtension('WEBGL_lose_context');if(x){x.loseContext();}
       list.forEach(function(T){if(T.base){T.base.width=T.base.height=0;}});if(appLive){appLive.width=appLive.height=0;}if(hold&&hold.parentNode){hold.parentNode.removeChild(hold);}}
   };
 })();
