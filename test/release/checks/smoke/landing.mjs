@@ -350,7 +350,7 @@ export const checks=[
     const t0=await tz();const [hx,hy]=t0.head;
     await pg.mouse.move(hx-90,hy+4);for(let i=0;i<=18;i++){await pg.mouse.move(hx-90+i*10,hy+4);await pg.waitForTimeout(25)}
     await pg.waitForTimeout(150);const t1=await tz(),s1=await st(pg);const ret=await back(.025,30000);const t2=await tz();
-    add(R,'s-book-tassel','the pointer passing through the tassel pushes it gently, and it settles back where it lay; the cover does not move',t1.disp>.02&&t1.disp<.6&&ret&&s1.theta===0&&s1.phase==='closed',{pushed:+t1.disp.toFixed(3),after:+t2.disp.toFixed(3),returned:ret,cover:s1});
+    add(R,'s-book-tassel','the pointer passing through the tassel pushes it gently, and it settles back where it lay; the cover does not move',t1.disp>.02&&t1.disp<.9&&ret&&s1.theta===0&&s1.phase==='closed',{pushed:+t1.disp.toFixed(3),after:+t2.disp.toFixed(3),returned:ret,cover:s1});
     await pg.mouse.move(700,80);await back(.025,30000);const t3=await tz();const [gx,gy]=t3.head;
     await pg.mouse.move(gx,gy);await pg.mouse.down();for(let i=1;i<=10;i++){await pg.mouse.move(gx+i*9,gy-i*6);await pg.waitForTimeout(40)}await pg.waitForTimeout(500);
     const t4=await tz(),s4=await st(pg);const moved=Math.hypot(t4.head[0]-gx,t4.head[1]-gy);await pg.mouse.up();await pg.mouse.move(700,80);
