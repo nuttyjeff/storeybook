@@ -38,6 +38,10 @@
 #sbl-root .stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .6s ease}
 #sbl-root .stage.is-out{opacity:0;pointer-events:none}
 #sbl-root #sbl-scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;cursor:default}
+/* the still picture: over the scene until its first whole frame, then it fades out (14 Dec 2026, faster start) */
+#sbl-root #sbl-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .45s ease;opacity:1}
+#sbl-root #sbl-poster.is-off{opacity:0}
+#sbl-root #sbl-poster[hidden]{display:none}
 #sbl-root #sbl-scene.can-pull{cursor:grab}
 #sbl-root #sbl-scene.is-pulling{cursor:grabbing}
 #sbl-root #sbl-scene.can-start{cursor:pointer}

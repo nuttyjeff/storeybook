@@ -17,14 +17,16 @@ function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.jo
   s.on('connection',c=>c.unref());s.on('error',rej);s.listen(0,'127.0.0.1',()=>{s.unref();res('http://127.0.0.1:'+s.address().port+'/')})});return SRV}
 /* a page on the web build: force shows the book under the test browser; reduced asks for reduced motion; fallback gives the CSS book;
    raster gives the painted textures (as in Safari); device names another Playwright device (phone is the iPhone 13) */
-async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null,tier='low',fake=0}={}){
+/* profile (14 Dec 2026): the book's device profile; the checks of the 3D book ask for 'high' (else the test machine's software renderer would get the
+   still picture and the CSS book); null lets the book choose; extra: more set-up run in the page first (a function's source) */
+async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,raster=false,device=null,tier='low',fake=0,profile='high',renderer=null,gfx=null}={}){
   if(!fs.existsSync(path.join(ROOT,'deploy','index.html')))throw new Error('deploy/ is missing: run node build.js --web --nozip (the build layer does)');
   /* SB_BOOK_RASTER=1: every book page uses the painted textures, as on GitHub's Chrome for Testing (no HTML-in-Canvas) */
   if(process.env.SB_BOOK_RASTER&&!fallback)raster=true;
   const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
-  await pg.addInitScript(([f,fb,ra,ti,fk])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1')}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti;if(fk)window.__SB_FAKE_MS=fk},[force,fallback,raster,tier,fake]);
+  await pg.addInitScript(([f,fb,ra,ti,fk,pr,rn,gx])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1');if(gx)localStorage.setItem('storeybook.bookGraphics',gx)}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti;if(fk)window.__SB_FAKE_MS=fk;if(pr)window.__SB_PROFILE=pr;if(rn)window.__SB_FAKE_RENDERER=rn},[force,fallback,raster,tier,fake,profile,renderer,gfx]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
 const bookUp=pg=>pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.getElementById('sbl-root'),null,{timeout:60000});
 const appUp=pg=>pg.waitForFunction(()=>document.querySelector('#plan')&&document.querySelector('#lib-list'),null,{timeout:30000});
@@ -158,6 +160,42 @@ export const checks=[
     const still=mid.filter(x=>x.a<=1e-6).length,rates=mid.map(x=>x.r).sort((p,q)=>p-q),med=rates[Math.floor(rates.length/2)]||0,max=rates[rates.length-1]||0,e=errsOf(pg);
     add(R,'s-book-orbit-smooth','a steady orbit drag turns the view a little every drawn frame, with no frame left standing and no jump of more than 3x the median',mid.length>8&&still===0&&max<=3*med&&!e.length,{frames:mid.length,still,median:+(med*57.3).toFixed(2),max:+(max*57.3).toFixed(2),errs:e.slice(0,3)})}
   catch(err){add(R,'s-book-orbit-smooth','smooth orbit',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* faster start (owner, 14 Dec 2026): the still picture shows first, before the 3D scene is whole, and goes once it is */
+{id:'s-book-poster',solo:true,open:false,timeout:180000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{});
+  try{await pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.marks&&window.sbLanding.marks.poster,null,{timeout:30000});
+    const early=await ev(pg,()=>{const p=document.getElementById('sbl-poster'),r=p&&p.getBoundingClientRect();return {src:p&&p.currentSrc,shown:!!p&&!p.hidden&&+getComputedStyle(p).opacity>.9&&r.width>200&&p.naturalWidth>0,scene:!!window.sbLanding.marks.scene}});
+    await bookUp(pg);await pg.waitForTimeout(900);const m=await ev(pg,()=>window.sbLanding.marks),gone=await ev(pg,()=>!document.getElementById('sbl-poster'));const e=errsOf(pg);
+    add(R,'s-book-poster','the still picture of the shut book shows at once, before the 3D scene is whole, and goes when it is',early.shown&&/poster-wide/.test(early.src)&&m.poster<m.scene&&gone&&!e.length,{early,marks:m,gone,errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-poster','poster',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* the device profile from the renderer's name (faked): a software renderer gets "lite" (no WebGL, the CSS book), an integrated chip "medium" */
+{id:'s-book-profile',solo:true,open:false,also:['s-book-profile-medium'],timeout:180000,
+ run:async(_,{b,add})=>{const R=[];
+  for(const [id,rn,want,mode] of [['s-book-profile','Google SwiftShader','lite',/^css$/],['s-book-profile-medium','ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','medium',/^(hic|raster)$/]]){const pg=await bookPage(b,{profile:null,renderer:rn,tier:null});
+    try{await bookUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),mode:window.sbLanding.mode,tier:window.sbLanding.perf&&window.sbLanding.perf.tier}));const e=errsOf(pg);
+      add(R,id,`a renderer named "${rn}" gets the ${want} profile`,s.p.p===want&&s.p.why==='measured'&&mode.test(s.mode)&&(want!=='medium'||s.tier==='low')&&!e.length,{...s,errs:e.slice(0,3)})}
+    catch(err){add(R,id,'profile',false,String(err).slice(0,300))}finally{await close(pg)}}
+  return R}},
+/* the lite profile (Settings: Book graphics, Low): no WebGL is used; the bolt undoes, the CSS book opens and hands over to the app */
+{id:'s-book-lite',solo:true,open:false,timeout:240000,
+ run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{profile:null,gfx:'low',tier:null});
+  try{await bookUp(pg);const s0=await ev(pg,()=>({p:window.sbLanding.profile(),mode:window.sbLanding.mode,canvas:getComputedStyle(document.querySelector('#sbl-scene')).display}));
+    const l=await undoLatch(pg,false);const seen=await dragOpen(pg,false,l);await pressPage(pg,false);await gone(pg);await appUp(pg);const e=errsOf(pg);
+    add(R,'s-book-lite','Book graphics Low: no WebGL, the still picture and the CSS book; it opens and hands over to the real app',s0.p.p==='lite'&&s0.p.why==='setting'&&s0.mode==='css'&&s0.canvas==='none'&&seen.some(t=>t>100)&&!e.length,{...s0,dragged:seen.slice(-3),errs:e.slice(0,3)})}
+  catch(err){add(R,'s-book-lite','lite',false,String(err).slice(0,300))}finally{await close(pg)}
+  return R}},
+/* the setting forces a profile; with Auto, the profile measured on the first visit is used at once on the next */
+{id:'s-book-gfx-setting',solo:true,open:false,also:['s-book-gfx-remembered'],timeout:240000,
+ run:async(_,{b,add})=>{const R=[];
+  {const pg=await bookPage(b,{profile:null,gfx:'medium',tier:null});
+   try{await bookUp(pg);const p=await ev(pg,()=>window.sbLanding.profile());const e=errsOf(pg);add(R,'s-book-gfx-setting','Book graphics Medium is used as chosen',p.p==='medium'&&p.why==='setting'&&!e.length,{p,errs:e.slice(0,3)})}
+   catch(err){add(R,'s-book-gfx-setting','setting',false,String(err).slice(0,300))}finally{await close(pg)}}
+  {const pg=await bookPage(b,{profile:null,tier:null});
+   try{await bookUp(pg);const p1=await ev(pg,()=>window.sbLanding.profile());await pg.reload({waitUntil:'load'});await bookUp(pg);const p2=await ev(pg,()=>window.sbLanding.profile());const e=errsOf(pg);
+     add(R,'s-book-gfx-remembered','Auto: the profile measured on the first visit is remembered and used at once on the next',p1.why==='measured'&&p2.why==='remembered'&&p2.p===p1.p&&!e.length,{p1,p2,errs:e.slice(0,3)})}
+   catch(err){add(R,'s-book-gfx-remembered','remembered',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* the table lamp in the simpler (CSS) version: its knob's switch turns the room dark and back */
 {id:'s-book-lamp-css',solo:true,open:false,timeout:240000,
