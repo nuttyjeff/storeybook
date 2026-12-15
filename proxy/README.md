@@ -63,6 +63,17 @@ build costs a few cents more than an ordinary request. It counts as one of the 5
 must be enabled for your organization in the Claude Console (Settings > Privacy); if it is off, Claude answers from the
 photos and what it already knows.
 
+## Photos from the open web (POST /api/ai/photos)
+
+When a reference build names a building and Wikipedia and Wikimedia Commons (looked up in the user's own browser) have
+no photo that names it, the app asks `/api/ai/photos` with the building's name. The function runs one small request on
+Claude Haiku 5.5 with web search (at most `PHOTO_SEARCHES`, 2, searches) for pages about that building, reads up to five
+of them itself (http and https only, public addresses only, robots.txt obeyed, 8 seconds and 800 KB a page, a
+StoreyBook User-Agent), and answers with up to four photos (JPEG, PNG or WebP, at least 700 px wide, under 3 MB) whose
+page title, heading, caption or alt text names the building, each with its page. About US$0.02 a lookup (the searches;
+Haiku's tokens cost a fraction of a cent). It counts as one quick request. Nothing is cached or stored: the photos go to
+the model for that one request, and the user sees a small thumbnail and a link to each page in their own chat.
+
 ## Design from requirements (POST /api/ai/design)
 
 Attach requirements on the Claude tab, in any form (Excel, Word, PDF, text, several files, with or without drawings), and
