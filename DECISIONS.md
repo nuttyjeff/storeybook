@@ -4,7 +4,9 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **15 Dec 2026 · Photos of a building from the open web: on the AI service, and as reference input to the model?** On 11 Dec you chose to keep the photo lookup in the user's browser. Wikipedia and Commons still are looked up there, but a browser cannot read other sites' pages (they do not allow it), so the open-web lookup you asked for today has to run on the AI service: one Haiku web search (about US$0.02 a lookup, counted as one AI request), then the service reads up to five pages about the building and passes up to four photos to the model for that one request. Nothing is stored or published; the user sees a small thumbnail and a link to the page in their own chat. Pages are read with a StoreyBook User-Agent and robots.txt is obeyed; stock photo libraries, social sites and Wikipedia are never read.
+  Options: (a) as built: the web lookup runs on the service, only when Wikipedia and Commons found nothing; (b) the same, but only from official, architect and award sites (fewer photos); (c) no open-web lookup: ask the user to attach photos.
+  Recommendation: (a). Meanwhile: built as (a) on branch `web-photos`; the settings switch that turns photo lookup off turns this off too.
 
 ## Answered
 
