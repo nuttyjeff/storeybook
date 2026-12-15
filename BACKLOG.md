@@ -4,6 +4,11 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## Now
 
+- [ ] **Standing: the AI builds facades from a prompt** (owner, 15 Dec 2026: "a core aspect of this app"). Every nightly run: run the reference suite on the preview with the real AI, add at least one new reference building with photos we may use, fix the biggest gap the judge names, report the mean and movers. Never ticked.
+- [ ] **Glass missing between fins** (owner, 15 Dec): a fins facade shows the fins with nothing between them. In progress.
+- [ ] **Wrong reference photo** (owner, 15 Dec): "CMPB building" fetched an aerial photo of the old Kallang Airport terminal; only use photos whose page or file names the building, else none and ask. In progress.
+- [ ] **Build within a plot drawn on a map** (owner, 15 Dec): upload a map image with a plot outlined in red, "build a building similar to the new CMPB ... bounded by this plot". Being tested; design to follow.
+
 - [x] **Rule files legible for discipline owners** (11 Dec): one layout, one block per rule, `test/tools/rules-check.mjs` passes on all five; 275 in use, 18 not read.
 - [x] **Prompt caching in the AI service** (11 Dec): Sonnet about US$0.12 a build (was 0.16), Opus about 0.34 (was 0.39).
 - [x] **Make the cache carry from one build to the next.** Every build still writes about 12,000 tokens to the cache and reads about 19,000 back, so nothing is reused between builds. Find what differs in the instructions from build to build and move it after the cached part. Done when: the second build within five minutes shows no cache write for the instructions. **Done 11 Dec (coder agent):** `test/tools/check-ai-cache.mjs`, 21 assertions.
