@@ -2,6 +2,11 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, 08:00 release (owner's go-ahead)
+
+- **Live:** only the web photo failure reason (commit 09ff5b0 on release, from 1ad77c1). When the web photo search fails, the chat now says why: the status and message, or "no answer within 60 s". Nothing else from PR 54 is live. Release is one commit ahead of main until PR 54 merges.
+- **Checked:** build and the photo checks 18/18 here; the live app is byte for byte the build.
+
 ## 16 Dec 2026, 02:23 run (15 Dec 18:23 UTC)
 
 - **Finished:** the standing facade item, one round. New: a pitched roof behind a parapet (front or all sides), crowns on flat roofs (band, lantern, dome, pyramid, spire), sky bridges drawn as open decks, and the AI's own check photos now frame the whole tower so it can see its top. Two new reference buildings: Raffles Hotel and Empire State Building (Wikimedia Commons photos, credited).
