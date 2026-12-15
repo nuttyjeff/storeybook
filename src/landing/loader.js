@@ -8,6 +8,9 @@
   var d=document.documentElement,f,k;
   try{var l=localStorage;f=l.getItem('storeybook.forceBook')=='1';k=l.getItem('storeybook.openStraightAway')=='1'}catch(e){}
   if(k||navigator.webdriver&&!f)return;
+  /* no graphics card (owner, 15 Dec 2026: "on a pc with no GPU maybe just remove the entire landing page"): the browser refuses a WebGL context that
+     would only run in software, so the app opens straight away. Book graphics set by hand (Settings) still show the book; tests force it */
+  if(!f){var g;try{g=localStorage.getItem('storeybook.bookGraphics')}catch(e){}if(!g||g=='auto'){var c=document.createElement('canvas');try{if(!c.getContext('webgl2',{failIfMajorPerformanceCaveat:true}))return}catch(e){return}}}
   d.classList.add('sbbk');
   var s=document.createElement('script'),off=function(){d.classList.remove('sbbk')};
   /* the book's still picture (wide or tall screen), asked for now so it is there the moment the book's script shows it */
