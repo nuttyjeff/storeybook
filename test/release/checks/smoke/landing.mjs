@@ -268,7 +268,7 @@ export const checks=[
     await pg.click('#pop-set .set:has(#s-book) .sw');const after=await ev(pg,()=>({checked:document.querySelector('#s-book').checked,flag:localStorage.getItem('storeybook.openStraightAway')}));
     await pg.reload({waitUntil:'load'});let back=false;try{await bookUp(pg);back=true}catch(e){}const e=errsOf(pg);
     add(R,'s-book-setting','Settings: "Show the book when StoreyBook opens" is off after "straight away", and turning it on brings the book back on the next load',!!before&&before.checked===false&&/Show the book when StoreyBook opens/.test(before.label)&&after.checked&&after.flag===null&&back&&!e.length,{before,after,back,errs:e.slice(0,3)})}
-  catch(err){add(R,'s-book-straight-away','straight away',false,String(err).slice(0,300))}finally{await close(pg)}return R}},
+  catch(err){add(R,'s-book-straight-away','straight away',false,String(err).slice(0,3000).replace(/\n/g,' | '))}finally{await close(pg)}return R}},
 /* under the test browser without the test key there is no book, and none of it (script or fonts) is fetched: a skipped book costs nothing */
 {id:'s-book-skipped-free',solo:true,open:false,timeout:60000,
  run:async(_,{b})=>{const pg=await bookPage(b,{force:false});try{await appUp(pg);await pg.waitForTimeout(800);const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u)),e=errsOf(pg);
