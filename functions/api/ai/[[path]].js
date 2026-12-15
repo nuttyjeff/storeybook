@@ -4,7 +4,7 @@
    In the Pages project's settings:  secrets ANTHROPIC_API_KEY (the owner's key) and APP_PASS (the passcode people type),
    and a KV namespace bound as LIMITS for the per-IP daily counts.
 
-   POST /api/ai/check        the passcode is right: lists the models, the discipline specialists that are on (preview sites only) and what is left today. Not counted.
+   POST /api/ai/check        the passcode is right: lists the models, the discipline specialists that are on (four on the live site, all five on previews) and what is left today. Not counted.
    POST /api/ai/v1/messages  a quick request (chat, edits, the self-check rounds): relayed to Anthropic, streamed back.
                       Counted against QUICK_PER_DAY.
    POST /api/ai/import  a drawing to build from (the picture itself as the body; w, h, floors and notes in the address).
@@ -35,7 +35,10 @@ const modelsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? MODELS : MODELS.
 /* the in-app discipline specialists that are on, by the app's router labels (arch, elec, mech, cns, qs): preview sites only, none on the live site,
    until the owner has scored them on a preview (plan steps A4 and A5; all five on previews, owner 12 Dec 2026). The app adds a specialist's rules only when it is listed here */
 const PREVIEW_SPECIALISTS = ['arch', 'elec', 'mech', 'cns', 'qs'];
-const specialistsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? [] : PREVIEW_SPECIALISTS.slice());
+/* on the live site (owner, 15 Dec 2026): the four that scored well on a preview (architecture 88, electrical and security 88, mechanical 92, C&S 89 against the plain
+   assistant's 22 to 34). QS (55) stays on previews until it is fixed (backlog A6b) */
+const LIVE_SPECIALISTS = ['arch', 'elec', 'mech', 'cns'];
+const specialistsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? LIVE_SPECIALISTS.slice() : PREVIEW_SPECIALISTS.slice());
 /* a building modelled on a real one is built by this model on every site (owner's decision, 11 Dec 2026: Opus scored about 7 points above Sonnet against photos, at about US$0.34 a build against US$0.12). The app asks for it by itself for such builds; it is not in the list the user picks from on the live site. */
 const REF_MODEL = 'claude-opus-5-5';
 const REF_MARK = /REFERENCE BUILD\. The user wants a building modelled on a real building/;
