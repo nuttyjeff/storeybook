@@ -13,3 +13,11 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `shophouse/n3.jpg` | Joo Chiat Place corner shophouse.JPG | Terence Ong | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Joo_Chiat_Place_corner_shophouse.JPG |
 | `shophouse/n4.jpg` | Joo-Chiat-1111.jpg | Vmenkov | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Joo-Chiat-1111.jpg |
 | `wp/ocbc.jpg` | OCBC Centre viewed from The Stamford 1.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:OCBC_Centre_viewed_from_The_Stamford_1.jpg |
+| `seagram/1.jpg` | Seagrambuilding.JPG | Max Hermus at Dutch Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Seagrambuilding.JPG |
+| `seagram/2.jpg` | Seagram Building-NewYork-3.jpg | dandeluca | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Seagram_Building-NewYork-3.jpg |
+| `capital/1.jpg` | Capital Tower, Jan 06.JPG | Sengkang | Copyrighted free use | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Jan_06.JPG |
+| `capital/2.jpg` | Capital Tower, Singapore - 20100828.jpg | William Cho | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Singapore_-_20100828.jpg |
+| `trellick/1.jpg` | Trellick Tower - geograph.org.uk - 3255078.jpg | Andrew Wilson | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower_-_geograph.org.uk_-_3255078.jpg |
+| `trellick/2.jpg` | Trellick Tower, North Kensington - geograph.org.uk - 7636452.jpg | David Howard | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower,_North_Kensington_-_geograph.org.uk_-_7636452.jpg |
+| `pinnacle/1.jpg` | Singapore The Pinnacle@Duxton 04.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Singapore_The_Pinnacle@Duxton_04.jpg |
+| `pinnacle/2.jpg` | The Pinnacle@Duxton, Singapore.jpg | Johan Jönsson (Julle) | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Pinnacle@Duxton,_Singapore.jpg |

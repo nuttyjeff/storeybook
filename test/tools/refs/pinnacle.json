@@ -1,0 +1,30 @@
+{
+ "name": "Pinnacle@Duxton",
+ "request": "Build something like the Pinnacle@Duxton in Tanjong Pagar.",
+ "photos": [
+  "pinnacle/1.jpg",
+  "pinnacle/2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   48,
+   52
+  ],
+  "height_m": [
+   145,
+   165
+  ],
+  "facades_any": [
+   "precast",
+   "render"
+  ],
+  "colours_any": [
+   "white",
+   "cream",
+   "grey",
+   "as designed"
+  ],
+  "windows": true
+ },
+ "sources": "Wikipedia, The Pinnacle@Duxton (read 15 Dec 2026): 156 m to the roof, 50 storeys, seven residential towers linked by sky gardens at the 26th and 50th storeys, completed 2009. No published tower size was found, so no plan proportions are checked; cladding and colour are from the photos. HDB public housing tower cluster with sky bridges: a type the set lacked."
+}

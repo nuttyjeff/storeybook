@@ -1,7 +1,10 @@
 {
  "name": "Capital Tower",
  "request": "Build me a building identical to Capital Tower in Singapore.",
- "photos": [],
+ "photos": [
+  "capital/1.jpg",
+  "capital/2.jpg"
+ ],
  "expect": {
   "storeys": [
    50,
@@ -27,5 +30,5 @@
   ],
   "windows": true
  },
- "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos."
+ "sources": "Storey counts and heights are from general published figures and want checking against a cited source; cladding and colour are from the photographs named in photos. Photos added 15 Dec 2026 (Wikimedia Commons, credits in photos/ATTRIBUTION.md): glass tower with grey stone-banded lower half, tapering glazed upper half and an open-frame crown."
 }

@@ -7,6 +7,9 @@ function kick3D(){if(T3){T3.need=true;T3.sh=true;T3.last=performance.now()}}
 /* the light 3D mode: half sharpness, shadows left as they are. Used for big plans and whenever frames come slowly */
 function lightMode(){if(!T3||T3.slow)return;T3.slow=true;T3.renderer.setPixelRatio(T3.fullDpr*0.5);T3.need=true;if(!T3.slowTold){T3.slowTold=true;toast(T3.slowBig?"Large plan: the 3D view is drawn softer and without fresh shadows to keep it moving":"The 3D view is drawn softer here to keep it moving")}}
 function cssColor(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888888'}
+/* the near clipping plane follows the distance to what the camera looks at (15 Dec 2026): it was set once, for the whole building, so seen from a long way off the depth buffer
+   could not tell a window from the wall 14 mm behind it and the two flickered into slanted dashes. Orbit views only: Walk sets its own */
+function nearFit3D(){if(!T3||WALK.on||!T3.controls)return;const c=T3.camera,d=c.position.distanceTo(T3.controls.target),n=Math.max(0.01,d/300);if(Math.abs(n-c.near)>n*0.05){c.near=n;c.updateProjectionMatrix()}}
 function isDark(){const th=document.documentElement.dataset.theme;return th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 /* the 3D and PDF libraries are separate files on the website and load the first time they are needed; in the single-file build they are already on the page */
 const VEND=window.SB_VENDOR||{};const vendLoaded={};
@@ -59,7 +62,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     /* in Walk mode the scene used to be redrawn every frame, standing still included, which kept the graphics card at full load. Now it is redrawn only while the view is changing (and once a second, as in orbit) */
     const cs=WALK.on?camera.position.x.toFixed(4)+','+camera.position.y.toFixed(4)+','+camera.position.z.toFixed(4)+','+camera.quaternion.x.toFixed(5)+','+camera.quaternion.y.toFixed(5)+','+camera.quaternion.w.toFixed(5):'';const walking=WALK.on&&cs!==T3.camSig;T3.camSig=cs;if(walking)T3.last=now;
     if(T3.orbiting||walking||anim||T3.need)drawNorth();
-    if(walking||T3.need||anim||now-T3.last<700||now-T3.lastRender>1000){if(renderer.getContext().isContextLost()){T3.lastRender=now}else{if(bldView)bldLabelsMove();/* shadows are drawn again only when something in the scene changed, not when the camera moved: that pass goes over every triangle */if(!T3.slow&&(T3.sh||anim||(T3.need&&!T3.camNeed)||(walking&&WALK.third)))renderer.shadowMap.needsUpdate=true;T3.sh=false;T3.camNeed=false;renderer.render(scene,camera);T3.need=false;T3.lastRender=now;T3.wasDrawn=true}}else T3.wasDrawn=false;
+    if(walking||T3.need||anim||now-T3.last<700||now-T3.lastRender>1000){if(renderer.getContext().isContextLost()){T3.lastRender=now}else{if(bldView)bldLabelsMove();/* shadows are drawn again only when something in the scene changed, not when the camera moved: that pass goes over every triangle */if(!T3.slow&&(T3.sh||anim||(T3.need&&!T3.camNeed)||(walking&&WALK.third)))renderer.shadowMap.needsUpdate=true;T3.sh=false;T3.camNeed=false;nearFit3D();renderer.render(scene,camera);T3.need=false;T3.lastRender=now;T3.wasDrawn=true}}else T3.wasDrawn=false;
     T3.raf=requestAnimationFrame(T3.loop)};
   controls.addEventListener('change',()=>{if(!T3.need)T3.camNeed=true;T3.need=true;T3.last=performance.now()});
   /* orbiting at a lower pixel ratio on high-density screens; full quality returns when the hand lifts */
@@ -267,6 +270,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
   /* site: roads lie on the grass, fences stand on it */
   if(LY('site'))S.objs.filter(o=>o.t==='wall'&&o.site&&o.pts&&o.pts.length>=2).forEach(o=>{const Pp=wallPathPts(o).slice();if(o.closed)Pp.push(Pp[0]);const em={__hl:0.35};
     const sg=new THREE.Group();sg.userData.id=o.id;group.add(sg);const put=(geo,m,x,y,z,ry)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,y*s,z*s);if(ry)me.rotation.y=ry;me.receiveShadow=true;me.castShadow=o.site==='fence';sg.add(me);return me};
+    if(o.site==='boundary'){const bm=mat(o.col||'#2e8b57',em);spBnd3D(o,(L,w,x,z,ry)=>put(new THREE.BoxGeometry(L*s,30*s,w*s),bm,x,16,z,ry));return}
     if(o.site==='road'){const wd=o.th||6000,asp=mat(o.col||(dark?'#3a3f45':'#5b6168'),em),wl=mat('#f2f2ee');
       for(let i=0;i<Pp.length-1;i++){const a=Pp[i],b=Pp[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,ry=-Math.atan2(uy,ux);
         put(new THREE.BoxGeometry(L*s,25*s,wd*s),asp,(a[0]+b[0])/2,2.5,(a[1]+b[1])/2,ry);

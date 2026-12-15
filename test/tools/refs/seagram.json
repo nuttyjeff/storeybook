@@ -1,0 +1,31 @@
+{
+ "name": "Seagram Building",
+ "request": "Build me a copy of the Seagram Building in New York.",
+ "photos": [
+  "seagram/1.jpg",
+  "seagram/2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   36,
+   41
+  ],
+  "height_m": [
+   145,
+   170
+  ],
+  "plan_ratio": [
+   1.2,
+   2
+  ],
+  "slenderness": [
+   2.8,
+   4.5
+  ],
+  "facades_any": [
+   "glass"
+  ],
+  "windows": true
+ },
+ "sources": "Wikipedia, Seagram Building (read 15 Dec 2026): roof 516 ft (157 m), 38 office storeys and a triple-height mechanical floor; slab 95 x 145 ft (29 x 44 m) as planned; four- or five-storey rear wings and a ten-storey bustle; bronze mullions, pinkish-grey glass, set about 90 ft back behind a granite plaza. Ranges allow for the mechanical floor and the rear wings. Glass curtain wall tower, abroad: a type the set lacked."
+}
