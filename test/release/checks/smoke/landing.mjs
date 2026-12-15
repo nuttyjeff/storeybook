@@ -260,7 +260,9 @@ export const checks=[
    "Show the book when StoreyBook opens" is off, and turning it on brings the book back */
 {id:'s-book-straight-away',solo:true,open:false,also:['s-book-setting'],timeout:150000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b);
-  try{await bookUp(pg);await pg.click('.straight');const flag=await ev(pg,()=>localStorage.getItem('storeybook.openStraightAway'));await pg.click('#sbl-skip');await gone(pg,10000);
+  try{await bookUp(pg);const snap=async(w)=>{try{return await Promise.race([pg.evaluate(()=>{const L=window.sbLanding,S=L.state;return {t:Math.round(performance.now()),perf:L.perf,marks:L.marks,fade:S.fade,lastMove:+(S.t-S.lastMove).toFixed(2),phase:S.phase,tassel:L.tassel&&L.tassel(),z:[S.z,S.zT],lamp:[S.lamp,S.lampK,S.lampPress]}}),new Promise(r=>setTimeout(()=>r('eval hung'),8000))])}catch(e){return String(e)}};
+    const s1=await snap();await pg.waitForTimeout(3000);const s2=await snap();let clk='ok';try{await pg.click('.straight',{timeout:30000})}catch(e){clk='timeout'}const s3=await snap();
+    if(clk!=='ok')throw new Error('DIAG '+JSON.stringify({s1,s2,s3}));const flag=await ev(pg,()=>localStorage.getItem('storeybook.openStraightAway'));await pg.click('#sbl-skip');await gone(pg,10000);
     pg.reqs.length=0;await pg.reload({waitUntil:'load'});await appUp(pg);await pg.waitForTimeout(800);
     const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u));
     add(R,'s-book-straight-away','"Open StoreyBook straight away next time" is remembered: the next load shows no book and fetches none of it',flag==='1'&&!g.root&&!g.cover&&!asked.length,{flag,layer:g,asked});
@@ -268,7 +270,7 @@ export const checks=[
     await pg.click('#pop-set .set:has(#s-book) .sw');const after=await ev(pg,()=>({checked:document.querySelector('#s-book').checked,flag:localStorage.getItem('storeybook.openStraightAway')}));
     await pg.reload({waitUntil:'load'});let back=false;try{await bookUp(pg);back=true}catch(e){}const e=errsOf(pg);
     add(R,'s-book-setting','Settings: "Show the book when StoreyBook opens" is off after "straight away", and turning it on brings the book back on the next load',!!before&&before.checked===false&&/Show the book when StoreyBook opens/.test(before.label)&&after.checked&&after.flag===null&&back&&!e.length,{before,after,back,errs:e.slice(0,3)})}
-  catch(err){add(R,'s-book-straight-away','straight away',false,String(err).slice(0,300))}finally{await close(pg)}return R}},
+  catch(err){add(R,'s-book-straight-away','straight away',false,String(err).slice(0,4000))}finally{await close(pg)}return R}},
 /* under the test browser without the test key there is no book, and none of it (script or fonts) is fetched: a skipped book costs nothing */
 {id:'s-book-skipped-free',solo:true,open:false,timeout:60000,
  run:async(_,{b})=>{const pg=await bookPage(b,{force:false});try{await appUp(pg);await pg.waitForTimeout(800);const g=await layerGone(pg),asked=pg.reqs.filter(u=>/landing\.|\/fonts\/|fonts\.googleapis/.test(u)),e=errsOf(pg);
