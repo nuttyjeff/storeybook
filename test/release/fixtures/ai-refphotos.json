@@ -1,0 +1,17 @@
+{
+  "_note": "Answers shaped as Wikipedia's and Wikimedia Commons' search APIs give them (generator=search with pageimages; namespace 6 with imageinfo and extmetadata), cut down to the fields StoreyBook reads. The first Commons file is the photo that was sent for 'a building identical to the CMPB building in Singapore' on 15 Dec 2026: an aerial view of the old Kallang Airport terminal. URLs point nowhere: the check never fetches them.",
+  "query": "CMPB building in Singapore",
+  "wp": {"query": {"pages": {
+    "101": {"pageid": 101, "ns": 0, "title": "Kallang Airport", "index": 1, "pageimage": "Kafv210117.jpg", "thumbnail": {"source": "https://upload.example/kallang/Kafv210117.jpg", "width": 1024, "height": 683}},
+    "102": {"pageid": 102, "ns": 0, "title": "Central Manpower Base", "index": 2, "pageimage": "CMPB_main_entrance.jpg", "thumbnail": {"source": "https://upload.example/cmpb/CMPB_main_entrance.jpg", "width": 1024, "height": 768}},
+    "103": {"pageid": 103, "ns": 0, "title": "List of buildings in Singapore", "index": 3, "pageimage": "Singapore_skyline_2019.jpg", "thumbnail": {"source": "https://upload.example/sky/Singapore_skyline_2019.jpg", "width": 1024, "height": 576}}
+  }}},
+  "cm": {"query": {"pages": {
+    "201": {"pageid": 201, "ns": 6, "title": "File:Kafv210117.jpg", "index": 1, "imageinfo": [{"width": 2400, "height": 1600, "url": "https://upload.example/kallang/Kafv210117.jpg", "thumburl": "https://upload.example/kallang/1024px-Kafv210117.jpg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Kafv210117.jpg",
+      "extmetadata": {"ImageDescription": {"value": "Aerial view of the old terminal building, Singapore"}, "Categories": {"value": "Kallang Airport|Aerial photographs of Singapore"}, "ObjectName": {"value": "Kafv210117"}}}]},
+    "202": {"pageid": 202, "ns": 6, "title": "File:Depot Road 2018.jpg", "index": 2, "imageinfo": [{"width": 3000, "height": 2000, "url": "https://upload.example/depot/Depot_Road_2018.jpg", "thumburl": "https://upload.example/depot/1024px-Depot_Road_2018.jpg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Depot_Road_2018.jpg",
+      "extmetadata": {"ImageDescription": {"value": "<p>A block on Depot Road</p>"}, "Categories": {"value": "Central Manpower Base|Buildings in Bukit Merah"}, "ObjectName": {"value": "Depot Road 2018"}}}]},
+    "203": {"pageid": 203, "ns": 6, "title": "File:Marina Bay at night.jpg", "index": 3, "imageinfo": [{"width": 4000, "height": 2600, "url": "https://upload.example/mb/Marina_Bay_at_night.jpg", "thumburl": "https://upload.example/mb/1024px-Marina_Bay_at_night.jpg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Marina_Bay_at_night.jpg",
+      "extmetadata": {"ImageDescription": {"value": "Marina Bay, Singapore, at night"}, "Categories": {"value": "Marina Bay|Night views of Singapore"}, "ObjectName": {"value": "Marina Bay at night"}}}]}
+  }}}
+}

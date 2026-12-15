@@ -533,6 +533,14 @@
   {
    "q": "Swap the meeting room and the pantry",
    "label": null
+  },
+  {
+   "q": "What imposed floor load should I design an office floor for in Singapore?",
+   "label": "cns"
+  },
+  {
+   "q": "What floor loading do I need for a compactus storage room?",
+   "label": "cns"
   }
  ]
 }

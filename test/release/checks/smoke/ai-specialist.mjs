@@ -59,15 +59,15 @@ export const checks=[
         return {...r,n:sys.length,spec:!!sb,specAt:sys.indexOf(sb),specMarked:!!(sb&&sb.cache_control),core0:!!B&&sys[0].text===core&&!!sys[0].cache_control,marks:B?marks(B):-1,heads,bodies:F.got.length-n0}};
       const only=(r,k)=>r.spec&&r.heads.length===ids[k].length&&r.heads.every(h=>ids[k].includes(h));
       const AQ=Q.arch;
-      /* the live site: no specialists */X.origin=LIVE;d.live=await ev(pg,u=>window.__sp.connect(u),X.url);d.liveArch=await send(AQ);d.liveQs=await send(Q.qs);
+      /* the live site (owner, 15 Dec 2026): architecture, electrical, mechanical and C&S; QS stays on previews */X.origin=LIVE;d.live=await ev(pg,u=>window.__sp.connect(u),X.url);d.liveArch=await send(AQ);d.liveQs=await send(Q.qs);
       /* the dev override on the live setting */await ev(pg,()=>window.__osp.aiSpecForce(['arch']));d.forced=await send(AQ);await ev(pg,()=>window.__osp.aiSpecForce(null));
       /* a preview site: one request for each discipline, and a plain edit */X.origin=PREVIEW;d.prev=await ev(pg,u=>window.__sp.connect(u),X.url);
       /* a check in flight (the panel's Test, the start-up check) must not empty the list: a request sent meanwhile still gets its specialist */d.race=await ev(pg,q=>{const b=document.querySelector('#ai-panel [data-ai=test]');b.disabled=false;b.click();return window.__osp.aiSpecFor(q)},AQ);await ev(pg,()=>new Promise(r=>setTimeout(r,600)));
       d.per={};for(const k of Object.keys(FILES))d.per[k]=await send(Q[k]);d.prevEdit=await send('Add a meeting room 4 m by 3 m next to the lobby');
       d.check=X.checks.map(c=>({origin:c.origin,specialists:c.j.specialists}));
       const all=[d.liveArch,d.liveQs,d.forced,d.prevEdit,...Object.values(d.per)];d.errs=pg.errs.filter(e=>!/favicon|net::/i.test(e));
-      d.ok={race:d.race==='arch',check:d.check.length>=2&&JSON.stringify(d.check[0].specialists)==='[]'&&JSON.stringify(d.check[1].specialists)===JSON.stringify(Object.keys(FILES)),
-        live:/Connected/.test(d.live.conn)&&d.live.specs.length===0&&!d.liveArch.spec&&d.liveArch.n===2&&d.liveArch.label==='AI'&&!d.liveQs.spec,
+      d.ok={race:d.race==='arch',check:d.check.length>=2&&JSON.stringify(d.check[0].specialists)===JSON.stringify(['arch','elec','mech','cns'])&&JSON.stringify(d.check[1].specialists)===JSON.stringify(Object.keys(FILES)),
+        live:/Connected/.test(d.live.conn)&&d.live.specs.join()==='arch,elec,mech,cns'&&only(d.liveArch,'arch')&&d.liveArch.label===names.arch&&!d.liveQs.spec&&d.liveQs.label==='AI',
         forced:only(d.forced,'arch')&&d.forced.label===names.arch,
         names:JSON.stringify(Object.values(names))===JSON.stringify(['Architecture specialist','Electrical and security specialist','Mechanical specialist','Civil and structural specialist','Quantity surveying specialist']),
         prev:/Connected/.test(d.prev.conn)&&d.prev.specs.join()===Object.keys(FILES).join(),

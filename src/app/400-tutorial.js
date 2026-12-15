@@ -62,7 +62,7 @@ const tIsSample=()=>!!(S.underlay&&S.underlay.src&&S.underlay.name===TUT_SAMPLE)
 const tUP=(px,py)=>{const u=S.underlay;return u?[u.x+px*u.mpp,u.y+py*u.mpp]:[0,0]};
 const tUBox=()=>{const u=S.underlay;return u&&u.src?[u.x,u.y,u.x+u.w*u.mpp,u.y+u.h*u.mpp]:null};
 /* loads the sample to the right of the office (and clears what an earlier run traced from it) */
-async function tutSample(){if(S.objs.some(o=>o.det)){S.objs=S.objs.filter(o=>!o.det);clashDirty=true}calib=null;S.underlay=null;await loadUnderFile(tutSampleFile());const u=S.underlay;if(!u||!u.src)return;u.x=16000;u.y=-2000;syncUnder();renderUnderPanel();const b=tUBox();try{fitBox({x0:b[0]-(b[2]-b[0])*0.45,y0:b[1],x1:b[2],y1:b[3]})}catch(e){}render()}
+async function tutSample(){if(S.objs.some(o=>o.det)){S.objs=S.objs.filter(o=>!o.det);clashDirty=true}calib=null;S.underlay=null;await loadUnderFile(tutSampleFile(),{noSite:true});const u=S.underlay;if(!u||!u.src)return;u.x=16000;u.y=-2000;syncUnder();renderUnderPanel();const b=tUBox();try{fitBox({x0:b[0]-(b[2]-b[0])*0.45,y0:b[1],x1:b[2],y1:b[3]})}catch(e){}render()}
 /* chapter 8: a canned answer, as an AI chat would give it for "a meeting room for 8 below the office", and a small brief for the Programme */
 const TUT_AI='{"reply":"Added an 8-person meeting room below the office, with a table and eight chairs.","commands":[{"do":"room","name":"Meeting 8","x":8000,"y":8000,"w":4500,"h":3500},{"do":"place","code":"MTS2412","x":10250,"y":9750}]}';
 const TUT_ANNEXE='Tutorial annexe';
