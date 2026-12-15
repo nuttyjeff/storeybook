@@ -13,3 +13,5 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `shophouse/n3.jpg` | Joo Chiat Place corner shophouse.JPG | Terence Ong | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Joo_Chiat_Place_corner_shophouse.JPG |
 | `shophouse/n4.jpg` | Joo-Chiat-1111.jpg | Vmenkov | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Joo-Chiat-1111.jpg |
 | `wp/ocbc.jpg` | OCBC Centre viewed from The Stamford 1.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:OCBC_Centre_viewed_from_The_Stamford_1.jpg |
+| `seagram/1.jpg` | Seagrambuilding.JPG | Max Hermus at Dutch Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Seagrambuilding.JPG |
+| `seagram/2.jpg` | Seagram Building-NewYork-3.jpg | dandeluca | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Seagram_Building-NewYork-3.jpg |
