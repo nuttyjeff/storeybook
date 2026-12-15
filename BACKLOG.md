@@ -4,7 +4,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## Now
 
-- [ ] **Standing: the AI builds facades from a prompt** (owner, 15 Dec 2026: "a core aspect of this app"). Every nightly run: run the reference suite on the preview with the real AI, add at least one new reference building with photos we may use, fix the biggest gap the judge names, report the mean and movers. Never ticked.
+- [ ] **Standing: the AI builds facades from a prompt** (owner, 15 Dec 2026: "a core aspect of this app"). Monday nights only (owner, 16 Dec): run the reference suite on the preview with the real AI, add at least one new reference building with photos we may use, fix the biggest gap the judge names, report the mean and movers. Never ticked.
 - [ ] **Glass missing between fins** (owner, 15 Dec): a fins facade shows the fins with nothing between them. In progress.
 - [ ] **Wrong reference photo** (owner, 15 Dec): "CMPB building" fetched an aerial photo of the old Kallang Airport terminal; only use photos whose page or file names the building, else none and ask. In progress.
 - [ ] **Photos from the open web** (owner, 15 Dec: "why cant it find photos ... it should search the web for photos of the building"): when Wikipedia and Commons have nothing that names the building, the AI service's `/photos` runs a small Haiku web search, reads the pages and sends up to four photos that the page or caption names the building for. Done when: "the new CMPB building in Singapore" on a preview gets photos from pages about it (architect, BCA, news), each named with its page in the chat. Built on branch `web-photos`; waiting for a preview deploy to try with the real AI.
