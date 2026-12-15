@@ -1374,7 +1374,7 @@ var GLR=(function(){
     mk('compose');list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm&&(T!==tex.app||pageSeen||!T.ready)){refresh(T);perf.refreshes=(perf.refreshes||0)+1;}if(!T.ready){ok=false;}});mk('tex');
     if(ok){advance(dt);mk('state');
       /* nothing moving: draw every other frame (the dust and the lamp's flicker are slow enough for that) */
-      var idle=!REDUCED&&(S.fade>=1||posterOn())&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
+      var idle=(S.fade>=1||posterOn())&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
         (!S.latchOpen||S.latchT>1.5)&&!(S.relatchT<2)&&Math.abs(S.hover-S.hoverT)<.005&&Math.abs(S.pageHover-S.pageHoverT)<.005&&Math.abs(S.strain-S.strainT)<.002&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
       /* the scene is whole: draw it now (whatever the rest rules say), then let the still picture go */
       var swap=posterOn()&&heavy&&(rugN===2&&walOn||now-heavy>8000); /* the picture stays until the heavy textures are in (GitHub, 14 Dec 2026: going early left their upload to land on the first click) */if(swap){idle=false;}
