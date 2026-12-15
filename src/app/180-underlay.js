@@ -13,7 +13,7 @@ function pdfLib(){
   if(!lib.GlobalWorkerOptions.workerSrc){if(VEND.pdfWorker)lib.GlobalWorkerOptions.workerSrc=VEND.pdfWorker;else{const src=$('#pdfjs-worker-src').textContent;lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))}}
   return lib;
 }
-async function loadUnderFile(file){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
+async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
   try{
     if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name)){
       toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
@@ -26,6 +26,8 @@ async function loadUnderFile(file){/* the drawing belongs to the plan it was pic
       if(!w||!h)throw new Error('the image has no size');
       /* very large scans: keep up to 8000 px on the long side so the plan file stays a sensible size */
       if(Math.max(w,h)>8000){const f=8000/Math.max(w,h);const cv=document.createElement('canvas');cv.width=Math.round(w*f);cv.height=Math.round(h*f);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);src=cv.toDataURL('image/jpeg',0.9);w=cv.width;h=cv.height}
+      /* a map with a plot drawn round in colour is asked about first: a site plan goes through the site dialog (292-site-plot.js) */
+      if(!(opt&&opt.noSite)&&await spMaybeSite(src,w,h,file.name||'Pasted image',()=>{if(back()){pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0)}}))return;
       if(!back())return;pdfDoc=null;setUnder(src,w,h,file.name||'Pasted image',0,0);
     }else if(/\.(heic|heif|tiff?|dwg|dxf)$/i.test(file.name||''))toast('That format cannot be read here. Save or export it as PDF, PNG or JPEG first.');
     else toast('Pick a PDF, PNG or JPEG file.');

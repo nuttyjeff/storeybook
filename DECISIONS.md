@@ -4,7 +4,9 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **15 Dec 2026 · Site plot: may basements sit in the setback?** The new check keeps every room inside the site boundary and, when a setback is typed, inside the setback. For basements I check the boundary only, because whether a basement may extend into a setback is a site rule, and no approved rule in `docs/rules/` says. Options: (a) basements inside the boundary only (what I built); (b) basements inside the setback too; (c) a tick box per site. Recommendation: (a) until a discipline owner adds a cited rule. Meanwhile: (a), one line in `src/app/530-ai-checks.js` to change.
+- **15 Dec 2026 · Site plot: offer the road buffer from ARC-33 as a choice?** The setback is only ever typed by the user; the AI says "setback not set" rather than choosing one. ARC-33 (commercial road buffer by road category) and ARC-34 (multi-storey car park) are approved rules, so the site dialog could offer "road category 1 to 5" and fill in the buffer for the side the user marks as the road. Options: (a) typed only (what I built); (b) add the road-category pick per side, from ARC-33/34 only. Recommendation: (b) as a follow-up, the user still choosing the category and the side. Meanwhile: (a).
+- **15 Dec 2026 · Site plot: where it differs from SketchUp.** SketchUp has no site boundary object and no outline finder, so this has no SketchUp twin. What follows SketchUp: the scale is set like the Tape Measure (click two points, type the real length, as SketchUp's "resize the model"), corners are dragged like vertices with Move, the boundary is a selectable, editable object on its layer (tag), x red and y green are unchanged. What differs: the outline, scale, north and setback are confirmed in one dialog over the picture, not in the Measurements box, because the picture is not in the model yet; north is a typed angle in that dialog (SketchUp's Solar North is a separate tool). Recommendation: keep. Meanwhile: built this way.
 
 ## Answered
 
