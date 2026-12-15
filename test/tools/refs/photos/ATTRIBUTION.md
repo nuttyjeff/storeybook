@@ -19,3 +19,5 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `capital/2.jpg` | Capital Tower, Singapore - 20100828.jpg | William Cho | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Singapore_-_20100828.jpg |
 | `trellick/1.jpg` | Trellick Tower - geograph.org.uk - 3255078.jpg | Andrew Wilson | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower_-_geograph.org.uk_-_3255078.jpg |
 | `trellick/2.jpg` | Trellick Tower, North Kensington - geograph.org.uk - 7636452.jpg | David Howard | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower,_North_Kensington_-_geograph.org.uk_-_7636452.jpg |
+| `pinnacle/1.jpg` | Singapore The Pinnacle@Duxton 04.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Singapore_The_Pinnacle@Duxton_04.jpg |
+| `pinnacle/2.jpg` | The Pinnacle@Duxton, Singapore.jpg | Johan Jönsson (Julle) | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Pinnacle@Duxton,_Singapore.jpg |
