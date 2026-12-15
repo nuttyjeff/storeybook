@@ -111,8 +111,11 @@ function spMerge(C,idx,gap){let ch=true;while(ch&&idx.length>3){ch=false;const n
 function spFit(P){const n=P.length;if(n<2)return null;let mx=0,my=0;P.forEach(p=>{mx+=p[0];my+=p[1]});mx/=n;my/=n;let sxx=0,syy=0,sxy=0;P.forEach(p=>{const a=p[0]-mx,b=p[1]-my;sxx+=a*a;syy+=b*b;sxy+=a*b});
   const th=0.5*Math.atan2(2*sxy,sxx-syy);return{x:mx,y:my,ux:Math.cos(th),uy:Math.sin(th)}}
 /* a picture's pixels at up to 2400 px on its long side; the outline found comes back in the picture's own pixels */
+const SP_LINE_MAX=20,SP_AREA_MIN=0.02;
 async function spFindURL(src){const im=await loadImg(src),w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)return null;const k=Math.min(1,2400/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
-  const cx=cv.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);let r=null;try{r=spFind(cx.getImageData(0,0,cv.width,cv.height))}catch(e){console.error(e)}
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);let r=null;try{const id=cx.getImageData(0,0,cv.width,cv.height);r=spFind(id);/* a photograph is no site plan (15 Dec 2026: a painted shophouse front asked "Is this a site plan?"): a plot is drawn as a thin line round a sizeable
+     area. Measured: maps 6 to 8 px of line per px of outline, enclosing about a tenth of the picture; the photos that tripped it 33 and 437, enclosing under 3%.
+     Flat colour is no test, as a satellite view is a photograph too */if(r){let per=0;for(let i=0;i<r.pts.length;i++){const p=r.pts[i],q=r.pts[(i+1)%r.pts.length];per+=Math.hypot(q[0]-p[0],q[1]-p[1])}if(!(per>0&&r.px/per<=SP_LINE_MAX&&r.area>=SP_AREA_MIN*id.width*id.height))r=null}}catch(e){console.error(e)}
   if(r){r.pts=r.pts.map(p=>[p[0]/k,p[1]/k]);r.area/=k*k;r.width/=k}return{w,h,find:r}}
 const spHueName=h=>h==null?'coloured':h<15||h>=340?'red':h<45?'orange':h<70?'yellow':h<165?'green':h<255?'blue':h<290?'purple':'pink';
 const SP={};

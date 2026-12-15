@@ -13,7 +13,7 @@ async function importSite(pg,f){await pg.setInputFiles('#f-under',FX(f));await p
 const stagePt=(pg,x,y)=>ev(pg,([x,y])=>{const s=document.querySelector('#sp-stage svg'),p=new DOMPoint(x,y).matrixTransform(s.getScreenCTM());return[p.x,p.y]},[x,y]);
 export const checks=[
   /* 1. the outline finder on the three test maps, and a black-and-white floor plan it must leave alone */
-{id:'s-site-find',also:['s-site-find-b','s-site-find-c','s-site-find-none'],open:{sample:false},
+{id:'s-site-find',also:['s-site-find-b','s-site-find-c','s-site-find-none','s-site-find-photo'],open:{sample:false},
  run:async(pg,{add})=>{const R=[];
   for(const [id,f,truth,n] of [['s-site-find','A-map-red-hexagon-scalebar.png',HEX,6],['s-site-find-b','B-map-red-rectangle-noscale.png',RECT,4],['s-site-find-c','C-map-red-handdrawn-noscale.png',HEX,6]]){
     const r=await ev(pg,async u=>{const t0=performance.now(),x=await window.__osp.spFindURL(u);return{pts:x&&x.find&&x.find.pts,corners:x&&x.find&&x.find.corners,colour:x&&x.find&&x.find.colour,ms:Math.round(performance.now()-t0)}},URL64(f));
@@ -23,6 +23,10 @@ export const checks=[
     else add(R,id,`outline finder, ${f[0]}: ${r.corners} corners, every corner within 1% of its side (worst ${worst}%), area ${aErr.toFixed(2)}% off`,r.corners===n&&worst<1&&aErr<1&&r.ms<3000,{e,aErr,ms:r.ms,colour:r.colour})}
   {const r=await ev(pg,async()=>{const c=document.createElement('canvas');c.width=1200;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,800);x.strokeStyle='#111';x.lineWidth=8;x.strokeRect(100,100,900,550);x.beginPath();x.moveTo(500,100);x.lineTo(500,650);x.stroke();x.fillStyle='#555';x.font='30px sans-serif';x.fillText('MEETING',200,300);const f=await window.__osp.spFindURL(c.toDataURL('image/png'));return!!(f&&f.find)});
    add(R,'s-site-find-none','a black-and-white floor plan has no coloured outline, so no "Is this a site plan?" question',r===false,{found:r})}
+  /* a photograph is no site plan, even with a strong-coloured shape in it (15 Dec 2026: a painted shophouse front asked the question): every reference photo */
+  {const ph=fs.readdirSync(new URL('../../../tools/refs/photos/',import.meta.url).pathname,{withFileTypes:true}).filter(x=>x.isDirectory()).flatMap(x=>fs.readdirSync(new URL('../../../tools/refs/photos/'+x.name+'/',import.meta.url).pathname).filter(f=>/\.jpe?g$/i.test(f)).map(f=>x.name+'/'+f));
+   const hits=[];for(const f of ph){const u='data:image/jpeg;base64,'+fs.readFileSync(new URL('../../../tools/refs/photos/'+f,import.meta.url).pathname).toString('base64');if(await ev(pg,async u=>{const x=await window.__osp.spFindURL(u);return!!(x&&x.find)},u))hits.push(f)}
+   add(R,'s-site-find-photo',`no "Is this a site plan?" for a photograph: none of the ${ph.length} reference photos is taken for a site plan`,ph.length>=5&&!hits.length,{photos:ph.length,hits})}
   return R}},
   /* 2. the scale: never guessed; a side measured and typed, or the plot area */
 {id:'s-site-scale',also:['s-site-scale-area'],open:{sample:false},

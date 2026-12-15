@@ -6,7 +6,7 @@ const AI_NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,te
 function aiFloorsFrom(q){const t=String(q||'').toLowerCase(),m=t.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)[\s-]*(?:storey|storeys|story|stories|floors?|levels?)\b/);if(!m)return 1;const n=/^\d+$/.test(m[1])?+m[1]:AI_NUMW[m[1]];return Math.max(1,Math.min(60,n||1))}
 /* a building modelled on a real or pictured one (Jeff, 11 Dec 2026): "identical to the new CMPB building", "like this photo". On the shared Claude the model then sees the attached
    pictures as references (not as plans to trace), may search the web for facts about a named building, and builds a look-alike: the outside from what it saw and found, the inside as a plausible layout */
-const AI_REF_WORDS=/\b(identical|replica|replicate|copy of|same as|just like|like the|like this|like that|looks? like|look-?alike|similar to|resembl\w+|based on|inspired by|modell?ed on|reference|photos?|pictures?|renders?|rendering|site plan|map)\b/i;
+const AI_REF_WORDS=/\b(identical|replica|replicate|recreate|model of|copy of|same as|just like|like the|like this|like that|looks? like|look-?alike|similar to|resembl\w+|based on|inspired by|modell?ed on|reference|photos?|pictures?|renders?|rendering|site plan|map)\b/i;
 const AI_REF_RULES=`
 
 REFERENCE BUILD. The user wants a building modelled on a real building, or on the attached pictures. Work like this:
@@ -26,7 +26,8 @@ A picture that is a floor plan drawing to be traced is still a job for import_dr
 /* what the model is told with the photographs of its own result */
 /* reference photos by name (Jeff, 11 Dec 2026: "why can't you search for the photos?"). When a reference build names a building and no picture is attached, the user's own browser asks
    Wikipedia for the article's lead photo and Wikimedia Commons for more, and up to four go to the model with the request. Free, no key; a failure of any kind just means no photos. */
-const aiRefName=q=>{const m=/\b(?:identical to|replica of|copy of|same as|just like|looks? like|similar to|resembl\w+|based on|inspired by|modell?ed on|like)\s+(?:the\s+|an?\s+)?(.{3,90}?)(?:[.,;!?]|\s+(?:using|with|but|from the|bounded|within|inside|on|for|in red|at|located|sited)\b|$)/i.exec(q||'');return m?m[1].replace(/\s+/g,' ').trim():''};
+/* the building's name after the words that ask for a look-alike (15 Dec 2026: "Build an identical building to the new CMPB building" and "a model of Trellick Tower" found no name, so no photos were looked for) */
+const aiRefName=q=>{const m=/\b(?:identical(?:\s+(?:building|copy|replica|version|model))?\s+to|replica of|replicate|recreate|copy of|same as|just like|looks? like|similar to|resembl\w+|based on|inspired by|modell?ed on|(?:a\s+)?(?:3d\s+)?model of|like)\s+(?:the\s+|an?\s+)?(.{3,90}?)(?:[.,;!?]|\s+(?:using|with|but|from the|bounded|within|inside|on|for|in red|at|located|sited)\b|$)/i.exec(q||'');return m?m[1].replace(/\s+/g,' ').trim():''};
 let aiRefPhotoFetch=null;
 /* is a found photo of the building asked for? (15 Dec 2026: "a building identical to the CMPB building in Singapore" sent one photo, an aerial view of the old
    Kallang Airport terminal, and the model faithfully built the airport.) A photo is kept only when the Wikipedia page it leads, or the Commons file's own name,
