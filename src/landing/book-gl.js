@@ -1377,7 +1377,7 @@ var GLR=(function(){
       var idle=!REDUCED&&(S.fade>=1||posterOn())&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
         (!S.latchOpen||S.latchT>1.5)&&!(S.relatchT<2)&&Math.abs(S.hover-S.hoverT)<.005&&Math.abs(S.pageHover-S.pageHoverT)<.005&&Math.abs(S.strain-S.strainT)<.002&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
       /* the scene is whole: draw it now (whatever the rest rules say), then let the still picture go */
-      var swap=posterOn()&&heavy&&(rugN===2&&walOn||now-heavy>2500);if(swap){idle=false;}
+      var swap=posterOn()&&heavy&&(rugN===2&&walOn||now-heavy>8000); /* the picture stays until the heavy textures are in (GitHub, 14 Dec 2026: going early left their upload to land on the first click) */if(swap){idle=false;}
       idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
       /* nothing has changed for a while (two seconds; at once on a software renderer): stop drawing altogether until something does (an input,
          a texture, the pointer). Input is never kept waiting by frames nobody needs */
@@ -1385,7 +1385,7 @@ var GLR=(function(){
       if(idle&&now-idleAt>(SOFTGL||posterOn()?150:2000)&&!window.__SB_FAKE_MS){stopped=true;perf.stopped=(perf.stopped||0)+1;return;}
       if(!drewLast){if(running){req();}return;}
       perf.drawn=(perf.drawn||0)+1;
-      if(!heavy){heavy=now;API.marks.first=now;window.setTimeout(function(){loadRug();loadWalnut();makeCloth();},30);window.setTimeout(req,2600);}
+      if(!heavy){heavy=now;API.marks.first=now;window.setTimeout(function(){loadRug();loadWalnut();},30);window.setTimeout(req,8100);} /* (the cloth detail is no longer used by any surface: not made) */
       /* the still picture goes once the scene is whole (its textures, the rug and the walnut), or after 4 s whatever */
 lastDt=Math.min(.05,(now-lastDrawAt)/1000||.016);lastDrawAt=now; /* the time since the last drawn frame, for the parts that move as they are drawn */
       if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*canvas.width/vw),Math.round(canvas.height-probeAt[1]*canvas.height/vh),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
@@ -1413,7 +1413,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
       /* the rug's two images, fetched now (only the book loads them); a plain sand colour stands in until both have arrived */
-      if(window.__SB_EAGER){heavy=-1;loadRug();loadWalnut();makeCloth();}
+      if(window.__SB_EAGER){heavy=-1;loadRug();loadWalnut();}
       startStats(); /* the rug, the walnut and the cloth detail come after the first frame (heavy) */
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
       if(RASTER){
