@@ -67,11 +67,17 @@ photos and what it already knows.
 
 When a reference build names a building and Wikipedia and Wikimedia Commons (looked up in the user's own browser) have
 no photo that names it, the app asks `/api/ai/photos` with the building's name. The function runs one small request on
-Claude Haiku 5.5 with web search (at most `PHOTO_SEARCHES`, 2, searches) for pages about that building, reads up to five
-of them itself (http and https only, public addresses only, robots.txt obeyed, 8 seconds and 800 KB a page, a
-StoreyBook User-Agent), and answers with up to four photos (JPEG, PNG or WebP, at least 700 px wide, under 3 MB) whose
-page title, heading, caption or alt text names the building, each with its page. About US$0.02 a lookup (the searches;
-Haiku's tokens cost a fraction of a cent). It counts as one quick request. Nothing is cached or stored: the photos go to
+Claude Haiku 5.5 with web search (at most `PHOTO_SEARCHES`, 2, searches) for pages about that building, puts them in
+order (architecture and design sites and award pages first, the architect's own site next, news and event pages last),
+and reads up to eight of them itself, four at a time, until it has enough pictures (http and https only, public
+addresses only, robots.txt obeyed, 8 seconds and 800 KB a page, a StoreyBook User-Agent). It keeps pictures (JPEG, PNG
+or WebP, at least 700 px wide, under 3 MB) whose page title, heading, caption or alt text names the building, drops
+pictures of people, an event or the inside by their alt text, caption or file name, and fetches at most two from one
+page. One more Haiku call looks at up to eight of them together and keeps the ones that show the OUTSIDE of the
+building, most of the building first. The answer has up to four photos, each with its page, and `dropped`: every
+picture left out with the reason. If that look fails, the photos that passed the text checks are sent as before. About
+US$0.025 a lookup (the searches are US$0.02; the tokens of both Haiku calls, the photos at about 1,600 tokens each, cost
+a fraction of a cent). It counts as one quick request. Nothing is cached or stored: the photos go to
 the model for that one request, and the user sees a small thumbnail and a link to each page in their own chat.
 
 ## Design from requirements (POST /api/ai/design)

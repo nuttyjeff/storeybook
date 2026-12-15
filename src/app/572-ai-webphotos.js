@@ -1,8 +1,10 @@
 /* ---- reference photos from the open web (owner, 15 Dec 2026: "why cant it find photos ... it should search the web for photos of the building") ----
    When a reference build names a building and Wikipedia and Wikimedia Commons have nothing that names it (aiRefPhotos in 570-ai-import.js answers [] or null),
    the shared AI service's /photos looks on the open web: a small web search for pages about the building (the architect's project page, the owner's site,
-   news, award pages), then up to four large photos from those pages whose page title, heading, caption or alt text names it (functions/api/ai, webPhotos).
-   One AI request from the daily allowance; about two US cents to the owner.
+   news, award pages; architecture sites first, news last), then up to four large photos from those pages whose page title, heading, caption or alt text
+   names it, at most two a page, that one look by Haiku judged to show the OUTSIDE of the building (functions/api/ai, webPhotos). Pictures of people, an event
+   or the inside are left out; the service lists each one left out with the reason, kept here in AI.webLog for the log.
+   One AI request from the daily allowance; about two and a half US cents to the owner.
    Copyright and privacy: the photos are fetched for this one request and go to the model only as reference input for it. StoreyBook stores none of them
    (not in the plan, not in the browser, not on the service) and publishes none: the user sees a small thumbnail and a link to the page each came from, in
    their own chat, which is not saved. Only the building's name goes to the service; nothing about the user is sent to any site. */
@@ -11,9 +13,9 @@ let aiRefWebFetch=null;
 async function aiRefWebPhotos(name){if(aiRefWebFetch)return aiRefWebFetch(name);const c=aiCfg();if(!name||!aiIsC(c)||aiDirect(c)||navigator.webdriver||(!c.purl&&!/^https?:$/.test(location.protocol)))return null;
   aiState(`Looking on the web for photos of ${name}…`);const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
   try{const r=await fetch(aiPurl(c)+'/photos',{method:'POST',headers:aiCHead(c),body:JSON.stringify({name}),signal:ctl.signal});const lf=r.headers.get('x-limit-remaining');if(lf!=null&&AI.left)AI.left.quick=+lf;if(!r.ok)return null;
-    const j=await r.json(),out=[];for(const p of(Array.isArray(j.photos)?j.photos:[]).slice(0,AI_MAXIMG)){const d=await aiRefJpeg(p.data,p.media);if(!d)continue;let host='the web';try{host=new URL(p.page).hostname.replace(/^www\./,'')}catch(e){}
+    const j=await r.json(),out=[];AI.webLog={name,pages:j.pages||[],dropped:j.dropped||[],check:j.check||null};try{console.info('StoreyBook web photos',name,AI.webLog)}catch(e){}for(const p of(Array.isArray(j.photos)?j.photos:[]).slice(0,AI_MAXIMG)){const d=await aiRefJpeg(p.data,p.media);if(!d)continue;let host='the web';try{host=new URL(p.page).hostname.replace(/^www\./,'')}catch(e){}
       const file=(()=>{try{return decodeURIComponent(new URL(p.url).pathname.split('/').pop()||'')}catch(e){return ''}})();
-      out.push({data:d.data,thumb:d.thumb,title:String(p.alt||file||'photo').slice(0,120),from:host,page:String(p.page_title||host).slice(0,160),pageUrl:p.page,url:p.url,web:true})}
+      out.push({data:d.data,thumb:d.thumb,title:String(p.alt||p.view||file||'photo').slice(0,120),from:host,page:String(p.page_title||host).slice(0,160),pageUrl:p.page,url:p.url,web:true})}
     return out}catch(e){return null}finally{clearTimeout(tm)}}
 /* a found picture as the JPEG the app sends (at most 1600 px), and a small thumbnail for the chat. Null if the browser cannot read it */
 async function aiRefJpeg(b64,media){try{const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=`data:${/^image\/(png|webp|jpeg)$/.test(media)?media:'image/jpeg'};base64,${b64}`});
