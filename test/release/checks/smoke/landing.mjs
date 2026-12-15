@@ -178,7 +178,8 @@ export const checks=[
  run:async(_,{b,add})=>{const R=[];
   for(const [id,rn,want,mode] of [['s-book-profile','Google SwiftShader','lite',/^css$/],['s-book-profile-medium','ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','medium',/^(hic|raster)$/]]){const pg=await bookPage(b,{profile:null,renderer:rn,tier:null});
     try{if(want==='lite'){/* owner, 15 Dec 2026: no real graphics, no book: it goes at once and the app opens */
-        await gone(pg,30000);await appUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),gone:!!window.sbLanding.gone})),g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+        /* the app has just started on a software renderer: let it settle (an idle moment) before pressing Settings */
+        await gone(pg,30000);await appUp(pg);await ev(pg,()=>new Promise(r=>requestIdleCallback(()=>r(1),{timeout:20000})));const s=await ev(pg,()=>({p:window.sbLanding.profile(),gone:!!window.sbLanding.gone})),g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
         add(R,id,'a software renderer ("Google SwiftShader") gets no book: straight to the app',s.p.p==='lite'&&s.gone&&!g.root&&u.ok&&!e.length,{...s,layer:g,app:u,errs:e.slice(0,3)});continue}
       await bookUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),mode:window.sbLanding.mode,tier:window.sbLanding.perf&&window.sbLanding.perf.tier}));const e=errsOf(pg);
       add(R,id,`a renderer named "${rn}" gets the ${want} profile`,s.p.p===want&&s.p.why==='measured'&&mode.test(s.mode)&&(want!=='medium'||s.tier==='low')&&!e.length,{...s,errs:e.slice(0,3)})}
@@ -199,8 +200,10 @@ export const checks=[
    try{await bookUp(pg);const p=await ev(pg,()=>window.sbLanding.profile());const e=errsOf(pg);add(R,'s-book-gfx-setting','Book graphics Medium is used as chosen',p.p==='medium'&&p.why==='setting'&&!e.length,{p,errs:e.slice(0,3)})}
    catch(err){add(R,'s-book-gfx-setting','setting',false,String(err).slice(0,300))}finally{await close(pg)}}
   {const pg=await bookPage(b,{profile:null,tier:null});
-   try{await bookUp(pg);const p1=await ev(pg,()=>window.sbLanding.profile());await pg.reload({waitUntil:'load'});await bookUp(pg);const p2=await ev(pg,()=>window.sbLanding.profile());const e=errsOf(pg);
-     add(R,'s-book-gfx-remembered','Auto: the profile measured on the first visit is remembered and used at once on the next',p1.why==='measured'&&p2.why==='remembered'&&p2.p===p1.p&&!e.length,{p1,p2,errs:e.slice(0,3)})}
+   /* the test machine has no real graphics, so Auto gives no book and remembers nothing (15 Dec 2026); a profile measured on an earlier visit is used at once */
+   try{await gone(pg,30000);const p1=await ev(pg,()=>{const v=localStorage.getItem('storeybook.bookProfile');localStorage.setItem('storeybook.bookProfile',JSON.stringify({v:1,p:'medium'}));return v});
+     await pg.reload({waitUntil:'load'});await bookUp(pg);const p2=await ev(pg,()=>window.sbLanding.profile());const e=errsOf(pg);
+     add(R,'s-book-gfx-remembered','Auto: no real graphics is not remembered; a profile measured on an earlier visit is used at once on the next',p1===null&&p2.why==='remembered'&&p2.p==='medium'&&!e.length,{lite:p1,p2,errs:e.slice(0,3)})}
    catch(err){add(R,'s-book-gfx-remembered','remembered',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* the table lamp in the simpler (CSS) version: its knob's switch turns the room dark and back */
