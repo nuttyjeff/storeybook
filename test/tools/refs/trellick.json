@@ -1,0 +1,33 @@
+{
+ "name": "Trellick Tower",
+ "request": "Make me a model of Trellick Tower in London.",
+ "photos": [
+  "trellick/1.jpg",
+  "trellick/2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   30,
+   34
+  ],
+  "height_m": [
+   88,
+   110
+  ],
+  "facades_any": [
+   "precast",
+   "render"
+  ],
+  "colours_any": [
+   "grey",
+   "charcoal",
+   "sand",
+   "as designed"
+  ],
+  "windows": true,
+  "extras": [
+   "balconies"
+  ]
+ },
+ "sources": "Wikipedia, Trellick Tower (read 15 Dec 2026): 98 m to the roof (120 m with the mast), 31 floors, exposed concrete, a balcony to every flat, a separate lift and service tower rising two floors above the block and linked to it at every third storey; Historic England's list entry calls it a 30-floor block. No published plan size was found, so no plan proportions are checked. Brutalist slab with a detached service tower: a type the set lacked."
+}

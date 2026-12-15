@@ -17,3 +17,5 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `seagram/2.jpg` | Seagram Building-NewYork-3.jpg | dandeluca | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Seagram_Building-NewYork-3.jpg |
 | `capital/1.jpg` | Capital Tower, Jan 06.JPG | Sengkang | Copyrighted free use | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Jan_06.JPG |
 | `capital/2.jpg` | Capital Tower, Singapore - 20100828.jpg | William Cho | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Singapore_-_20100828.jpg |
+| `trellick/1.jpg` | Trellick Tower - geograph.org.uk - 3255078.jpg | Andrew Wilson | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower_-_geograph.org.uk_-_3255078.jpg |
+| `trellick/2.jpg` | Trellick Tower, North Kensington - geograph.org.uk - 7636452.jpg | David Howard | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower,_North_Kensington_-_geograph.org.uk_-_7636452.jpg |
