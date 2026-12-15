@@ -1,0 +1,17 @@
+{
+ "name": "6-storey office on a red plot",
+ "request": "Build a 6 storey office inside the red plot.",
+ "site": {
+  "map": "../../release/fixtures/site/A-map-red-hexagon-scalebar.png",
+  "area_m2": 11028,
+  "setback_m": 5
+ },
+ "photos": [],
+ "expect": {
+  "storeys": [6, 6],
+  "plot_area_m2": 11028,
+  "inside_site": true,
+  "windows": true
+ },
+ "sources": "A test map, not a real site: test/release/fixtures/site/mkmaps.py draws it at 4 px a metre with a hexagonal plot of 11,028 m². The 5 m setback is a test value typed into the site dialog, not a rule. Scored on the plan alone (no photos to judge against)."
+}

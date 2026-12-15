@@ -23,7 +23,7 @@ function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelName
     floors:b.levels.map((l,i)=>({name:nm[l.id],kind:l.kind==='B'?'basement':'floor',layout:l.unique?'unique':'typical',floor_to_floor:st[i].ftf,fitout_items:(l===act?items.length:(l.fit||[]).length)})).reverse(),open_floor:nm[act.id],
     extents:ext?[Math.round(ext.x0),Math.round(ext.y0),Math.round(ext.x1),Math.round(ext.y1)]:null,rooms,walls:walls.map(w=>({id:w.id,pts:w.pts,kind:w.site||'wall'})).slice(0,60),
     item_counts:cnt,items:items.slice(0,200).map(o=>({id:o.id,code:o.code,x:Math.round(o.x),y:Math.round(o.y),r:o.r||0})),items_listed:Math.min(200,items.length),items_total:items.length,
-    cost:costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
+    site:spAISummary(),cost:costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
 function aiCatalogue(){return LIB.filter(l=>l.shape!=='set').map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
 function aiSystem(){return`You are the design assistant inside StoreyBook, a floor plan and building planner. You change the plan by returning JSON commands that StoreyBook runs. The user sees your changes as a preview and accepts or undoes them.
 Reply with one JSON object: {"reply":"one or two sentences for the user","commands":[ ... ]}. No other text.
@@ -33,6 +33,7 @@ Items are placed by their centre. rotation is degrees clockwise; 0 means the ite
 Walls, doors, windows, rooms and columns on typical floors are shared by every typical floor. Furniture, text and room names belong to each floor. Lifts, stairs and shafts (Core) run through every floor.
 Leave at least 1200 mm walkways between desk rows, and keep furniture inside rooms and clear of doors.
 Entrance doors in outside walls belong on the ground floor only: make the ground floor unique first ({"do":"floor","floor":"L1","unique":true}, then go_floor L1) and add them there, or they repeat on every floor.
+When the plan has a site (site in the plan): keep every block on every floor inside site.boundary, and inside site.buildable when a setback is set. Use only a setback the user typed or the plan already has: never choose one yourself, and if setback_mm is null say "setback not set" in reply. Road buffers and plot ratio limits likewise come only from the user.
 After your commands run, StoreyBook checks the plan (overlapping rooms, furniture outside rooms or clashing, doors off walls) and may send you the problems to fix.
 Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"plan","name":"..","north":deg}
@@ -51,6 +52,7 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"grid","bays_x":"8400 x 4","bays_y":"8400 x 2",["x":0],["y":0],["column_size":600],["columns":false]}  structural grid with columns
 - {"do":"column","x":..,"y":..,["size":600],["round":false]}  one structural column, on every floor
 - {"do":"road","pts":[[x,y],...],["width":6000]}  {"do":"fence","pts":[[x,y],...]}
+- {"do":"site_boundary","pts":[[x,y],...],["setback":mm]}  the site (plot) boundary: a closed outline on the ground floor, not a fence. {"do":"site_boundary","setback":mm} changes only the setback. Draw one only from a plot size or outline the user gave; never invent one
 - {"do":"text","x":..,"y":..,"text":"..",["size":300]}   {"do":"pin","x":..,"y":..,"text":"review comment"}
 - {"do":"zone","room":"name or id","zone":"white|green|red|black|none"}
 - {"do":"cost","type":"aa|new","rate":3200,["area":"cfa|gfa|internal"]}   area: cfa = construction floor area, outside face of walls (default, what cost rates are priced on); gfa = URA GFA, middle of wall, less voids, vehicle parking and M&E exclusions

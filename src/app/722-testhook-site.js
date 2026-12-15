@@ -1,0 +1,3 @@
+/* ================= test hook: the site plot, dev build only ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{spFindURL:src=>spFindURL(src),siteBnd:()=>siteBnd(),spOpen:o=>spOpen(o),SP:()=>SP,spSetback:o=>spSetback(o),spRoomCheck:(rooms,b)=>spRoomCheck(rooms,b),spSched:()=>spSchedRows(S.bld&&S.bld.levels.length>1?buildingSchedule():null),
+  aiRoute:(q,files)=>{const r=aiRoute(q,files);return{sites:r.sites.map(f=>f.name),drs:r.drs.map(f=>f.name),ref:r.ref,importNow:r.importNow}},aiSystem:()=>aiSystem(),aiFiles:()=>AI.files,showTab:t=>showTab(t),selectIds:ids=>{sel=new Set(ids);render();renderInspector();showTab("sel")},spAINote:()=>spAINote([])});/*@end-dev-only*/

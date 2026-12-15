@@ -16,6 +16,9 @@
                         Counted against IMPORTS_PER_DAY (agent jobs).
    POST /api/ai/design/status  {job}: running, or the agent's answer: questions for the user, or the design.
    POST /api/ai/design/reply   {job, text}: the user's answers (or StoreyBook's check results) go back to the agent.
+   POST /api/ai/photos  {name}: photos of a named real building from pages on the open web, for a reference build that Wikipedia and
+                        Commons had nothing for. One small Haiku web search, then the pages are read here; answers {photos, pages}.
+                        Counted against QUICK_PER_DAY.
    Anything else      404. Only POST (and its CORS preflight) from ALLOWED_ORIGINS. */
 
 /* the StoreyBook website addresses allowed to call this proxy. Copies of the HTML file opened from disk
@@ -355,8 +358,394 @@ async function serve({ request, env }) {
     }
   }
 
+  if (path === '/photos') {
+    const { body, err } = await readJson(request, origin);
+    if (err) return err;
+    const name = String((body && body.name) || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    if (name.length < 2) return fail(origin, 400, 'invalid_request_error', 'No building was named.');
+    const c = await counter(env, request, 'take', 'quick');
+    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick', quickPerDay(request)), { 'x-limit-remaining': '0' });
+    try {
+      const out = await webPhotos(env, name);
+      return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
+    } catch (e) {
+      /* a search Anthropic did not answer is not counted */
+      await counter(env, request, 'give', 'quick');
+      return fail(origin, e.status || 502, e.type || 'photo_search_failed', e.message || 'The web search for photos did not work.');
+    }
+  }
+
   return fail(origin, 404, 'not_found_error', 'Not found.');
 }
+
+/* ---- POST /photos: reference photos of a named building from the open web (owner, 15 Dec 2026: "it should search the web for photos of the building") ----
+   The app looks on Wikipedia and Wikimedia Commons first, from the user's own browser. When nothing there names the building (the new CMPB building in Singapore
+   has neither an article nor a Commons photo), it asks here:
+   1. one small web search on Haiku, the cheapest model, for pages about that one building that show photos of it (the architect's project page, the owner's
+      site, news, award pages). At most PHOTO_SEARCHES searches; Haiku reads only the search results, so a lookup costs about two US cents (the searches) plus
+      a fraction of a cent in tokens.
+   2. up to PHOTO_PAGES of those pages are read here (http and https only, public host names only, robots.txt obeyed, time and size capped), and the pictures
+      on them listed: the page's share picture (og:image, twitter:image) and the pictures in its body, the largest of each srcset.
+   3. only pictures the page names the building for are kept: the page's title, heading or share title, or the picture's own alt text or caption, must name
+      it (the same test as the app's: every distinctive word, or for a word in capitals such as CMPB the words it stands for). Logos, icons, maps and portraits
+      are dropped where the address, alt text or size gives them away.
+   4. the pictures are fetched (JPEG, PNG or WebP, at least PHOTO_MIN_W pixels wide, under PHOTO_MAX_BYTES) and up to PHOTO_MAX go back as base64, each with the
+      page it came from.
+   Copyright and privacy: the photos are fetched for this one request and passed to the model only as reference input for it. Nothing is stored here or
+   anywhere else (no cache, no KV, no log of them), and nothing is published: the user sees only a small thumbnail and a link to the source page in their own
+   chat. Only the building's name is searched for and the pages are fetched with a StoreyBook User-Agent; nothing about the user goes to any site. */
+const PHOTO_MODEL = 'claude-haiku-5-5';
+const PHOTO_SEARCHES = 2;
+const PHOTO_PAGES = 5;
+const PHOTO_MAX = 4;
+const PHOTO_MIN_W = 700;
+const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+const PAGE_MAX_BYTES = 800 * 1024;
+const PHOTO_UA = 'StoreyBook-reference-photos/1.0 (building planner; looks up photos of a named building for one AI request; +https://storeybook.pages.dev)';
+/* sites that are never read for photos: Wikipedia and Commons (the app has looked there already), social sites (log-in walls), stock photo libraries
+   (watermarked, and licensed per use), and maps */
+const PHOTO_SKIP_HOSTS = /(^|\.)(wikipedia\.org|wikimedia\.org|facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|youtube\.com|linkedin\.com|pinterest\.[a-z.]+|reddit\.com|shutterstock\.com|gettyimages\.[a-z.]+|alamy\.com|istockphoto\.com|dreamstime\.com|123rf\.com|depositphotos\.com|stock\.adobe\.com|maps\.google\.[a-z.]+|google\.[a-z.]+)$/i;
+const PHOTO_SEARCH_SYSTEM = `You find web pages that show photographs of one specific real building, for an architect who wants to model its outside.
+Search the web (at most ${PHOTO_SEARCHES} searches). Then reply with only this JSON and no other text:
+{"pages":[{"url":"https://...","title":"the page's title"}]}
+List up to 6 pages, best first, that are about this exact building and are likely to show photos of its outside: the architect's or designer's project page, the owner's or official site, the government agency's page, reputable news articles about it, award pages (for example BCA, URA, WAF), architecture sites (for example ArchDaily, Dezeen).
+Never list pages about a different building with a similar name, the building's old or previous site unless the user asks for it, maps, social media, image search results, stock photo libraries, PDF files, or Wikipedia. If you find no such page, reply {"pages":[]}.`;
+
+async function webPhotos(env, name) {
+  const pages = await photoSearch(env, name);
+  const robots = new Map();
+  const read = await Promise.all(pages.slice(0, PHOTO_PAGES).map(p => photoPage(p, name, robots).catch(() => null)));
+  /* the candidates of every page, best first: a picture whose own alt text names the building, then a page's share picture, then the rest; at most four a page */
+  const cands = [];
+  read.forEach((r, i) => {
+    if (!r) return;
+    r.keep.slice(0, 4).forEach((c, k) => cands.push(Object.assign({ page: pages[i].url, pageTitle: r.title || pages[i].title, rank: c.score * 10 - k - i * 0.5 }, c)));
+  });
+  cands.sort((a, b) => b.rank - a.rank);
+  const seen = new Set(), photos = [];
+  /* at most twelve pictures are tried: with the search, robots.txt and the pages that keeps a lookup under fifty fetches (Cloudflare's limit on the free plan) */
+  for (let i = 0; i < Math.min(cands.length, 12) && photos.length < PHOTO_MAX; i += 4) {
+    const got = await Promise.all(cands.slice(i, Math.min(i + 4, 12)).map(c => (seen.has(c.url) ? null : (seen.add(c.url), photoFetch(c.url).catch(() => null)))));
+    got.forEach((g, k) => {
+      const c = cands[i + k];
+      if (!g || photos.length >= PHOTO_MAX) return;
+      /* the same picture under two addresses (a page's share picture is often one of its own) is sent once: a fingerprint of its bytes */
+      let fp = 2166136261;
+      for (let q = 0, st = Math.max(1, Math.floor(g.bytes.length / 4096)); q < g.bytes.length; q += st) fp = Math.imul(fp ^ g.bytes[q], 16777619) >>> 0;
+      const key = g.bytes.length + ':' + fp;
+      if (seen.has(key)) return;
+      seen.add(key);
+      photos.push({ data: b64(g.bytes), media: g.media, w: g.w, h: g.h, url: c.url, alt: c.alt || '', page: c.page, page_title: c.pageTitle || '' });
+    });
+  }
+  return { name, photos, pages: pages.map((p, i) => ({ url: p.url, title: (read[i] && read[i].title) || p.title, read: !!read[i], names: !!(read[i] && read[i].names) })) };
+}
+
+/* step 1: the web search, on Haiku. The pages it lists come first, then any search result whose title names the building */
+async function photoSearch(env, name) {
+  const r = await anthropic(env, {
+    model: PHOTO_MODEL,
+    max_tokens: 1024,
+    thinking: THINKING_OFF[PHOTO_MODEL],
+    system: PHOTO_SEARCH_SYSTEM,
+    messages: [{ role: 'user', content: `The building: ${name}` }],
+    tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: PHOTO_SEARCHES, allowed_callers: ['direct'] }],
+  });
+  if (r.status === 401 || r.status === 403) throw importError('Anthropic rejected the shared key. It may have expired or run out of credit.', 502, 'shared_key_rejected');
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw importError('The web search for photos did not work' + (j && j.error && j.error.message ? ': ' + j.error.message : '.'), r.status === 429 || r.status === 529 ? 503 : 502, 'photo_search_failed');
+  return photoPagesFrom(j, name);
+}
+
+/* the pages to read, from Anthropic's answer: what the model listed, then search results whose title names the building. Never the same page twice */
+function photoPagesFrom(j, name) {
+  const blocks = Array.isArray(j && j.content) ? j.content : [];
+  const text = blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join('');
+  let listed = [];
+  try {
+    const a = text.indexOf('{'), z = text.lastIndexOf('}');
+    if (a >= 0 && z > a) listed = (JSON.parse(text.slice(a, z + 1)).pages || []).filter(p => p && typeof p.url === 'string');
+  } catch (e) {}
+  const results = [];
+  blocks.forEach(b => {
+    if (b && b.type === 'web_search_tool_result' && Array.isArray(b.content))
+      b.content.forEach(x => { if (x && x.type === 'web_search_result' && typeof x.url === 'string' && refMatch(name, x.title)) results.push({ url: x.url, title: x.title }); });
+  });
+  const out = [], seen = new Set();
+  listed.concat(results).forEach(p => {
+    const u = safeUrl(p.url);
+    if (!u || /\.pdf($|\?)/i.test(u.pathname) || PHOTO_SKIP_HOSTS.test(u.hostname)) return;
+    const k = u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '');
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push({ url: u.href, title: String(p.title || '').slice(0, 200) });
+  });
+  return out.slice(0, 8);
+}
+
+/* step 2: one page read, and its pictures listed and judged (step 3). Null when it could not be read or robots.txt asks us not to */
+async function photoPage(p, name, robots) {
+  if (!(await robotsAllow(p.url, robots))) return null;
+  const r = await capFetch(p.url, PAGE_MAX_BYTES, 8000, 'text/html,application/xhtml+xml', true);
+  if (!r || !/html|xml/i.test(r.type)) return null;
+  const html = new TextDecoder('utf-8', { fatal: false }).decode(r.bytes);
+  return photoPick(name, html, r.url);
+}
+
+/* the pictures on a page that are worth fetching, best first: { title, names, keep:[{url, alt, how, score}], dropped } */
+function photoPick(name, html, base) {
+  const P = pageImages(html, base);
+  const names = [P.title, P.ogTitle].concat(P.headings).some(t => t && refMatch(name, t));
+  const keep = [], dropped = [], seen = new Set();
+  P.images.forEach(c => {
+    if (seen.has(c.url)) return;
+    seen.add(c.url);
+    const why = photoJunk(c);
+    if (why) return dropped.push({ url: c.url, why });
+    const own = !!(c.alt && refMatch(name, c.alt));
+    if (!own && !names) return dropped.push({ url: c.url, why: 'neither the page nor the picture names the building' });
+    keep.push({ url: c.url, alt: c.alt, how: c.how, score: (own ? 3 : 0) + (c.how === 'share' ? 2 : 0) + (names ? 1 : 0) + (c.big ? 1 : 0) });
+  });
+  keep.sort((a, b) => b.score - a.score);
+  return { title: P.title || P.ogTitle, names, keep, dropped };
+}
+
+/* what a page holds: its title, share title, headings, and its pictures: the share picture (og:image, twitter:image, image_src) and each <img> or <source>
+   in the body (header, navigation, footer and side bars left out), with alt text or the figure's caption, and the largest picture of a srcset */
+function pageImages(html, base) {
+  html = String(html || '').slice(0, PAGE_MAX_BYTES);
+  const bm = /<base\s[^>]*href\s*=\s*["']([^"']+)["']/i.exec(html);
+  const abs = u => { try { const x = new URL(ent(u).trim(), bm ? new URL(ent(bm[1]), base) : base); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
+  const text = s => ent(String(s || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const title = text((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1]).slice(0, 200);
+  const headings = [];
+  html.replace(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/gi, (m, t) => { if (headings.length < 4) headings.push(text(t).slice(0, 200)); return m; });
+  const metas = [];
+  html.replace(/<meta\s[^>]*>/gi, m => { metas.push(attrs(m)); return m; });
+  const meta = k => { const x = metas.find(a => (a.property || a.name || '').toLowerCase() === k); return x ? x.content || '' : ''; };
+  const ogTitle = text(meta('og:title') || meta('twitter:title')).slice(0, 200);
+  const images = [];
+  const shareAlt = text(meta('og:image:alt') || meta('twitter:image:alt'));
+  ['og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src'].forEach(k => {
+    metas.filter(a => (a.property || a.name || '').toLowerCase() === k && a.content).forEach(a => {
+      const u = abs(a.content);
+      if (u) images.push({ url: u, alt: shareAlt, how: 'share', w: +meta('og:image:width') || 0, h: +meta('og:image:height') || 0, cls: '' });
+    });
+  });
+  html.replace(/<link\s[^>]*>/gi, m => { const a = attrs(m); if (/\bimage_src\b/i.test(a.rel || '') && a.href) { const u = abs(a.href); if (u) images.push({ url: u, alt: shareAlt, how: 'share', w: 0, h: 0, cls: '' }); } return m; });
+  /* the body without its header, navigation, footer, side bars, scripts and styles */
+  let body = (/<body[^>]*>([\s\S]*)<\/body>/i.exec(html) || [0, html])[1];
+  body = body.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<(header|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ');
+  /* a figure's caption names the pictures in it */
+  const caps = new Map();
+  body.replace(/<figure\b[\s\S]*?<\/figure>/gi, f => {
+    const cap = text((/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i.exec(f) || [])[1]);
+    if (cap) f.replace(/<(img|source)\s[^>]*>/gi, t => { caps.set(t, cap); return t; });
+    return f;
+  });
+  body.replace(/<(img|source)\s[^>]*>/gi, t => {
+    const a = attrs(t);
+    const best = srcsetBest(a.srcset || a['data-srcset'] || a['data-lazy-srcset'] || '');
+    const src = best.url || a['data-src'] || a['data-lazy-src'] || a['data-original'] || a.src || '';
+    const u = src && !/^data:/i.test(src) ? abs(src) : null;
+    if (!u) return t;
+    const alt = text([a.alt, a.title, caps.get(t)].filter(Boolean).join(' — ')).slice(0, 300);
+    images.push({ url: u, alt, how: 'img', w: +a.width || best.w || 0, h: +a.height || 0, cls: (a.class || '') + ' ' + (a.id || ''), big: best.w >= 1000 });
+    return t;
+  });
+  return { title, ogTitle, headings, images };
+}
+
+/* the attributes of one tag, lower-case names */
+function attrs(tag) {
+  const out = {};
+  String(tag).replace(/([a-zA-Z_:][-\w:.]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g, (m, k, v, a, b, c) => { out[k.toLowerCase()] = a != null ? a : b != null ? b : c; return m; });
+  return out;
+}
+
+/* the largest picture of a srcset: by width (1200w), else by density (2x) */
+function srcsetBest(s) {
+  let best = { url: '', w: 0, d: 0 };
+  ent(String(s || '')).split(/,\s+(?=\S)/).forEach(part => {
+    const [u, d] = part.trim().split(/\s+/);
+    if (!u || /^data:/i.test(u)) return;
+    const mw = /^(\d+)w$/i.exec(d || ''), mx = /^([\d.]+)x$/i.exec(d || ''), w = mw ? +mw[1] : 0, x = mx ? +mx[1] : !d ? 1 : 0;
+    if (w > best.w || (!best.w && x > best.d)) best = { url: u, w, d: x };
+  });
+  return best;
+}
+
+const ent = s => String(s || '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|#39);/gi, (m, e) => {
+  const k = e.toLowerCase();
+  if (k[0] === '#') { const n = k[1] === 'x' ? parseInt(k.slice(2), 16) : +k.slice(1); try { return String.fromCodePoint(n); } catch (x) { return ' '; } }
+  return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }[k] || m;
+});
+
+/* a picture that is not a photo of a building, where its address, alt text, class or size gives it away: a logo, an icon, a map, a portrait, an advert, a drawing */
+const PHOTO_JUNK = /(^|[^a-z])(logos?|icons?|favicons?|sprites?|avatars?|badges?|emoji|flags?|qr|placeholder|spinner|loader|loading|pixel|tracking|ads?|advert\w*|banner-?ads?|maps?|location|directions|profiles?|portraits?|headshots?|team|staff|people|person|author|signature|buttons?|arrows?|social|share|facebook|twitter|instagram|linkedin|youtube|whatsapp|plans?|sections?|diagrams?|charts?)([^a-z]|$)/i;
+function photoJunk(c) {
+  let path = '';
+  try { path = decodeURIComponent(new URL(c.url).pathname); } catch (e) { path = c.url; }
+  if (/\.(svg|gif|ico|bmp|tiff?)$/i.test(path)) return 'not a photo format';
+  const file = path.split('/').pop() || '';
+  if (PHOTO_JUNK.test(file) || PHOTO_JUNK.test(c.cls || '')) return 'a logo, icon, map or portrait by its name';
+  if (c.alt && PHOTO_JUNK.test(c.alt) && !/\b(view|facade|façade|exterior|building|aerial|elevation)\b/i.test(c.alt)) return 'a logo, icon, map or portrait by its alt text';
+  if (c.w && c.w < 300) return 'too small';
+  if (c.h && c.h < 200) return 'too small';
+  if (c.w && c.h && (c.w / c.h > 3.2 || c.w / c.h < 0.45)) return 'a strip or a portrait by its shape';
+  return '';
+}
+
+/* step 4: one picture, fetched and checked by its own bytes: JPEG, PNG or WebP, wide enough, not a strip or a tall portrait */
+async function photoFetch(url) {
+  const r = await capFetch(url, PHOTO_MAX_BYTES, 8000, 'image/jpeg,image/png,image/webp', false);
+  if (!r) return null;
+  const s = imageSize(r.bytes);
+  if (!s || s.w < PHOTO_MIN_W || s.w / s.h > 2.8 || s.w / s.h < 0.5) return null;
+  return { bytes: r.bytes, media: s.media, w: s.w, h: s.h };
+}
+
+/* the type and size of a picture from its first bytes */
+function imageSize(b) {
+  if (!b || b.length < 30) return null;
+  const be16 = i => (b[i] << 8) | b[i + 1], le16 = i => b[i] | (b[i + 1] << 8), le24 = i => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { media: 'image/png', w: ((b[16] << 24) | (b[17] << 16) | be16(18)) >>> 0, h: ((b[20] << 24) | (b[21] << 16) | be16(22)) >>> 0 };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      if ((m >= 0xc0 && m <= 0xc3) || (m >= 0xc5 && m <= 0xc7) || (m >= 0xc9 && m <= 0xcb) || (m >= 0xcd && m <= 0xcf)) return { media: 'image/jpeg', h: be16(i + 5), w: be16(i + 7) };
+      i += 2 + be16(i + 2);
+    }
+    return null;
+  }
+  const tag = (i, n) => String.fromCharCode(...b.slice(i, i + n));
+  if (tag(0, 4) === 'RIFF' && tag(8, 4) === 'WEBP') {
+    const k = tag(12, 4);
+    if (k === 'VP8 ') return { media: 'image/webp', w: le16(26) & 0x3fff, h: le16(28) & 0x3fff };
+    if (k === 'VP8L') { const v = (b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24)) >>> 0; return { media: 'image/webp', w: (v & 0x3fff) + 1, h: ((v >>> 14) & 0x3fff) + 1 }; }
+    if (k === 'VP8X') return { media: 'image/webp', w: le24(24) + 1, h: le24(27) + 1 };
+  }
+  return null;
+}
+
+/* an address that may be fetched: http or https, the usual ports, a public host name (no IP address on a private network, no localhost or internal name) */
+function safeUrl(s) {
+  let u;
+  try { u = new URL(String(s || '')); } catch (e) { return null; }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.port && u.port !== '80' && u.port !== '443')) return null;
+  const h = u.hostname.toLowerCase().replace(/\.$/, '');
+  if (!h.includes('.') || /^\[|:/.test(h) || /(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa)$/.test(h)) return null;
+  const ip = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (ip) {
+    const [a, b2] = [+ip[1], +ip[2]];
+    if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b2 === 254) || (a === 172 && b2 >= 16 && b2 <= 31) || (a === 192 && b2 === 168) || (a === 100 && b2 >= 64 && b2 <= 127)) return null;
+  }
+  if (/^\d+$/.test(h) || /^0x/i.test(h)) return null;
+  return u;
+}
+
+/* a GET with a time limit, a size limit and a StoreyBook User-Agent. Redirects are followed by hand, at most three, each to a safe address.
+   cut: true keeps the first `max` bytes of a longer answer (a page); false gives up on it (a picture) */
+async function capFetch(url, max, ms, accept, cut) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
+  try {
+    let u = safeUrl(url);
+    for (let hop = 0; u && hop < 4; hop++) {
+      const r = await fetch(u.href, { method: 'GET', redirect: 'manual', signal: ctl.signal, headers: { 'user-agent': PHOTO_UA, accept, 'accept-language': 'en' } });
+      if (r.status >= 300 && r.status < 400) {
+        const to = r.headers.get('location');
+        try { if (r.body) await r.body.cancel(); } catch (e) {}
+        u = to ? safeUrl(new URL(to, u).href) : null;
+        continue;
+      }
+      if (!r.ok || !r.body) return null;
+      if (Number(r.headers.get('content-length') || 0) > max && !cut) { try { await r.body.cancel(); } catch (e) {} return null; }
+      const rd = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) {
+        const { value, done } = await rd.read();
+        if (done) break;
+        parts.push(value);
+        n += value.length;
+        if (n > max) { try { await rd.cancel(); } catch (e) {} if (!cut) return null; break; }
+      }
+      const bytes = new Uint8Array(Math.min(n, max));
+      let o = 0;
+      for (const p of parts) { if (o >= bytes.length) break; bytes.set(p.subarray(0, bytes.length - o), o); o += p.length; }
+      return { bytes, type: (r.headers.get('content-type') || '').toLowerCase(), url: u.href };
+    }
+    return null;
+  } finally {
+    clearTimeout(tm);
+  }
+}
+
+/* robots.txt, read once a request for each site: a page it disallows for StoreyBook (or for every robot) is not read. One that cannot be read allows all */
+async function robotsAllow(url, cache) {
+  const u = safeUrl(url);
+  if (!u) return false;
+  if (!cache.has(u.origin)) cache.set(u.origin, capFetch(u.origin + '/robots.txt', 100 * 1024, 3000, 'text/plain', true).then(r => (r && !/html/i.test(r.type) ? robotsRules(new TextDecoder().decode(r.bytes)) : [])).catch(() => []));
+  const rules = await cache.get(u.origin), p = u.pathname + u.search;
+  let best = null;
+  rules.forEach(x => { if (x.re.test(p) && (!best || x.len > best.len || (x.len === best.len && x.allow))) best = x; });
+  return !best || best.allow;
+}
+function robotsRules(txt) {
+  const groups = [];
+  let g = null, lastUa = false;
+  String(txt).split(/\r?\n/).forEach(line => {
+    const m = /^\s*([a-z-]+)\s*:\s*(.*?)\s*(#.*)?$/i.exec(line);
+    if (!m) return;
+    const k = m[1].toLowerCase(), v = m[2];
+    if (k === 'user-agent') { if (!lastUa || !g) groups.push((g = { ua: [], rules: [] })); g.ua.push(v.toLowerCase()); lastUa = true; return; }
+    lastUa = false;
+    if (g && (k === 'allow' || k === 'disallow') && v) g.rules.push({ allow: k === 'allow', len: v.length, re: new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')) });
+  });
+  const mine = groups.filter(x => x.ua.some(a => a && a !== '*' && 'storeybook-reference-photos'.includes(a.replace(/\/.*$/, ''))));
+  return (mine.length ? mine : groups.filter(x => x.ua.includes('*'))).flatMap(x => x.rules);
+}
+
+/* base64 of a picture, in pieces (a whole picture at once is too long an argument list) */
+function b64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/* does a text name the building? The same test as the app's own (src/app/570-ai-import.js, aiRefMatch): every distinctive word of the name (the place after
+   "in", and words such as "building", left aside), or for a word in capitals such as CMPB the words it stands for (Central ManPower Base). Keep the two alike */
+const REF_STOP = new Set('the a an of in at on and for to by de la le du building buildings block blocks complex structure site photo photos image picture view old new former'.split(' '));
+const refWords = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/<[^>]*>/g, ' ').replace(/['’]s\b/gi, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const refTokens = name => {
+  const core = String(name || '').split(/\s+(?:in|at|near)\s+|,/i)[0], raw = core.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const all = raw.map(w => ({ w: w.toLowerCase(), acr: /^[A-Z]{2,6}$/.test(w) })), d = all.filter(t => !REF_STOP.has(t.w));
+  return d.length ? d : all;
+};
+const refAcr = (a, words) => {
+  const W = words.filter(w => !/^(of|the|and|de|for)$/.test(w));
+  const f = (ai, wi, n) => {
+    if (ai === a.length) return n > 0;
+    if (wi >= W.length || W[wi][0] !== a[ai]) return false;
+    const w = W[wi];
+    let pos = 1;
+    if (f(ai + 1, wi + 1, n + 1)) return true;
+    for (let j = ai + 1; j < a.length; j++) { const k = w.indexOf(a[j], pos); if (k < 0) break; pos = k + 1; if (f(j + 1, wi + 1, n + 1)) return true; }
+    return false;
+  };
+  for (let i = 0; i < W.length; i++) if (f(0, i, 0)) return true;
+  return false;
+};
+const refMatch = (name, text) => {
+  const T = refTokens(name), W = refWords(text);
+  return T.length > 0 && T.every(t => W.some(w => w === t.w || w === t.w + 's' || w + 's' === t.w) || (t.acr && refAcr(t.w, W)));
+};
+
+/* the parts of the photo lookup, for the release checks (test/release/checks/smoke/ai-webphotos.mjs): no network, saved pages */
+export const webPhotoParts = { pageImages, photoPick, photoJunk, photoPagesFrom, imageSize, safeUrl, robotsRules, refMatch, srcsetBest };
 
 /* ---- POST /import: a drawing in, structure geometry out -------------------------------------------------------------------
    Request:  the picture as the body (image/jpeg or image/png); ?w=&h= its size in pixels, &floors=, &notes=
