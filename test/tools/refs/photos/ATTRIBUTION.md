@@ -15,3 +15,5 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `wp/ocbc.jpg` | OCBC Centre viewed from The Stamford 1.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:OCBC_Centre_viewed_from_The_Stamford_1.jpg |
 | `seagram/1.jpg` | Seagrambuilding.JPG | Max Hermus at Dutch Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Seagrambuilding.JPG |
 | `seagram/2.jpg` | Seagram Building-NewYork-3.jpg | dandeluca | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Seagram_Building-NewYork-3.jpg |
+| `capital/1.jpg` | Capital Tower, Jan 06.JPG | Sengkang | Copyrighted free use | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Jan_06.JPG |
+| `capital/2.jpg` | Capital Tower, Singapore - 20100828.jpg | William Cho | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Capital_Tower,_Singapore_-_20100828.jpg |
