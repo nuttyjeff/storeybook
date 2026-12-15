@@ -40,13 +40,13 @@ function landingCssScoped(css){const bad=[];let depth=[],buf='';for(const ch of 
     if(depth[depth.length-1]!=='kf')for(const sel of pre.split(','))if(!/^#sbl-root(?![\w-])/.test(sel.trim()))bad.push(sel.trim());depth.push('rule')}
   else if(ch==='}'){buf='';depth.pop()}else if(ch===';'&&depth[depth.length-1]!=='rule'){buf=''}else buf+=ch}
   if(/@keyframes\s+(?!sbl-)/.test(css))bad.push('a @keyframes name without the sbl- prefix');return bad}
-function buildLanding(fontCss,rug){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');rug=rug||{albedo:'',normal:''};
+function buildLanding(fontCss,rug,poster){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');rug=rug||{albedo:'',normal:''};
   const css=esbuild.transformSync(rd('book.css').replace(/__RUG_ALBEDO__/g,rug.albedo),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
   if(bad.length)throw new Error('src/landing/book.css: selectors outside #sbl-root: '+bad.slice(0,5).join(' | '));
   const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html'),{version:ver,released}).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
   if(/<!--(COVER|SITE|SKETCH)-->/.test(html))throw new Error('book drawings missing');
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]).filter(i=>!i.startsWith('sbl-'));if(ids.length)throw new Error('book.html: ids without the sbl- prefix: '+ids.join(' '));
-  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+',RUG='+JSON.stringify(rug)+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-shape.js')+'\n'+rd('book-lamp.js')+'\n'+rd('book-gl.js')+'\n})();\n';
+  const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+',RUG='+JSON.stringify(rug)+',POSTER='+JSON.stringify(poster||{d:'',p:''})+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-shape.js')+'\n'+rd('book-lamp.js')+'\n'+rd('book-gl.js')+'\n})();\n';
   return esbuild.transformSync(src,{minify:true,target:'es2017',legalComments:'none'}).code}
 const NOZIP=process.argv.includes("--nozip");
 if(process.argv.includes("--web")){
@@ -84,8 +84,11 @@ if(process.argv.includes("--web")){
   for(const k of ['albedo','normal']){const b=fs.readFileSync(path.join(RD,`rug-${k}.webp`));rugBytes+=b.length;rug[k]=put(`rug/rug-${k}.${h8(b)}.webp`,b);}
   /* the table's walnut veneer (procedural, src/landing/walnut/make-walnut.py) goes with them */
   {const b=fs.readFileSync(path.join(LANDING_DIR,'walnut','walnut.webp'));rugBytes+=b.length;rug.walnut=put(`rug/walnut.${h8(b)}.webp`,b);}
-  const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug);return [`landing.${h8(L)}.js`,L]})());
-  const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding);
+  /* the still picture of the shut book (14 Dec 2026, faster start): one for wide screens, one for tall ones, made by src/landing/poster/make-poster.cjs;
+     hashed and cached with the rug; the loader asks for the right one at once, before the book's script has arrived */
+  const poster={d:'',p:''};{const PD=path.join(LANDING_DIR,'poster');for(const [k,f] of [['d','poster-wide.webp'],['p','poster-tall.webp']]){const fp=path.join(PD,f);if(fs.existsSync(fp)){const b=fs.readFileSync(fp);rugBytes+=b.length;poster[k]=put(`rug/${f.replace('.webp','')}.${h8(b)}.webp`,b);}}}
+  const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug,poster);return [`landing.${h8(L)}.js`,L]})());
+  const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding).replace('__POSTER_D__',poster.d).replace('__POSTER_P__',poster.p);
   const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
   if(/osp-debug|m-sample|loadSample/.test(html+min))throw new Error('dev-only content leaked into the web build');

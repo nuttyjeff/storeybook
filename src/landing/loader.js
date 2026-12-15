@@ -10,6 +10,8 @@
   if(k||navigator.webdriver&&!f)return;
   d.classList.add('sbbk');
   var s=document.createElement('script'),off=function(){d.classList.remove('sbbk')};
+  /* the book's still picture (wide or tall screen), asked for now so it is there the moment the book's script shows it */
+  var pp=innerWidth>=innerHeight?'__POSTER_D__':'__POSTER_P__';if(pp){var lk=document.createElement('link');lk.rel='preload';lk.as='image';lk.href=pp;document.head.appendChild(lk)}
   s.src='__LANDING__';s.onerror=off;setTimeout(off,8000);
   document.head.appendChild(s);
 })();

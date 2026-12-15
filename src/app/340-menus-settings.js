@@ -26,7 +26,13 @@ if(window.SB_VENDOR)(()=>{const K='storeybook.openStraightAway',g=document.creat
   const row=document.createElement('div');row.className='set';row.innerHTML='<span>Show the book when StoreyBook opens</span><label class="sw"><input type="checkbox" id="s-book"><span></span></label>';
   $('#pop-set').append(g,row);const cb=$('#s-book');const sync=()=>{let off=false;try{off=localStorage.getItem(K)==='1'}catch(e){}cb.checked=!off};sync();
   $('#b-set').addEventListener('click',sync);
-  cb.addEventListener('change',()=>{try{if(cb.checked)localStorage.removeItem(K);else localStorage.setItem(K,'1')}catch(e){}toast(cb.checked?'The book will show when StoreyBook next opens':'StoreyBook will open straight away next time')})})();
+  cb.addEventListener('change',()=>{try{if(cb.checked)localStorage.removeItem(K);else localStorage.setItem(K,'1')}catch(e){}toast(cb.checked?'The book will show when StoreyBook next opens':'StoreyBook will open straight away next time')});
+  /* "Book graphics" (owner, 14 Dec 2026): Auto (the book measures the computer), High, Medium, or Low (a still picture and a simple book, no 3D);
+     read by the book from storeybook.bookGraphics the next time it opens */
+  const G='storeybook.bookGraphics',gr=document.createElement('div');gr.className='set';
+  gr.innerHTML='<span>Book graphics</span><select id="s-bookgfx"><option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (still picture)</option></select>';
+  $('#pop-set').append(gr);const sel=$('#s-bookgfx');const syncG=()=>{let v='auto';try{v=localStorage.getItem(G)||'auto'}catch(e){}sel.value=v};syncG();$('#b-set').addEventListener('click',syncG);
+  sel.addEventListener('change',()=>{try{if(sel.value==='auto')localStorage.removeItem(G);else localStorage.setItem(G,sel.value)}catch(e){}toast('Book graphics: '+sel.options[sel.selectedIndex].text+', from the next time the book opens')})})();
 function applyTheme(){if(P.theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=P.theme;updateUnderImg()}
 $('#z-in').addEventListener('click',()=>zoomAt(1.25,W/2,H/2));$('#z-out').addEventListener('click',()=>zoomAt(0.8,W/2,H/2));$('#z-fit').addEventListener('click',fit);
 $('#m-new').addEventListener('click',()=>{closePops();newTab(blankPlan(),true);toast('New blank plan opened in its own tab')});
