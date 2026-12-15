@@ -1400,7 +1400,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
-      KPC=gl.getExtension('KHR_parallel_shader_compile');API.parallelCompile=!!KPC;API.rug='loading';
+      KPC=window.__SB_NOKPC?null:gl.getExtension('KHR_parallel_shader_compile');API.parallelCompile=!!KPC;API.rug='loading';
       var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP','uClothT','uDofP','uEnvC','uEnvOn','uWal','uWalOn','uLampP']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK','uAim']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
       /* the shadow map, the finishing passes, the occlusion and the room map only where the tier uses them (the plain tier compiles none of them) */
@@ -1413,6 +1413,7 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
       /* the rug's two images, fetched now (only the book loads them); a plain sand colour stands in until both have arrived */
+      if(window.__SB_EAGER){heavy=-1;loadRug();loadWalnut();makeCloth();}
       startStats(); /* the rug, the walnut and the cloth detail come after the first frame (heavy) */
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
       if(RASTER){
