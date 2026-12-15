@@ -1058,6 +1058,7 @@ var GLR=(function(){
     var w=Math.max(44,Math.abs(b[0]-a[0])*2.4),h=Math.max(44,Math.abs(q2[1]-q[1])*2.2),st=lampBtn.style;
     st.transform='translate('+Math.round(a[0]-w/2)+'px,'+Math.round(a[1]-h/2)+'px)';st.width=Math.round(w)+'px';st.height=Math.round(h)+'px';
   }
+  API.resting=function(){return R!==GLR||stopped;}; /* test hook: the scene has come to rest (draws nothing until something changes) */
   API.lampKnob=function(){var k=lampKnobTop();return toPx([k[0],k[1]-LAMP_KNOB.r*lampS(),k[2]]);};
   function drawMesh(m,mode,mat,T,o){
     o=o||{};

@@ -28,7 +28,10 @@ async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,r
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
   await pg.addInitScript(([f,fb,ra,ti,fk,pr,rn,gx])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1');if(gx)localStorage.setItem('storeybook.bookGraphics',gx)}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti;if(fk)window.__SB_FAKE_MS=fk;if(pr)window.__SB_PROFILE=pr;if(rn)window.__SB_FAKE_RENDERER=rn},[force,fallback,raster,tier,fake,profile,renderer,gfx]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
-const bookUp=pg=>pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.getElementById('sbl-root'),null,{timeout:60000});
+/* the book is up: faded in and, where it gets there within 30 s, at rest (no frames being drawn), so a first click is not queued behind frames on a
+   slow software renderer (GitHub, 15 Dec 2026: clicks right after the fade waited past 30 s) */
+const bookUp=async pg=>{await pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.getElementById('sbl-root'),null,{timeout:60000});
+  try{await pg.waitForFunction(()=>!window.sbLanding.resting||window.sbLanding.resting()||window.sbLanding.gone,null,{timeout:30000,polling:250})}catch(e){}};
 const appUp=pg=>pg.waitForFunction(()=>document.querySelector('#plan')&&document.querySelector('#lib-list'),null,{timeout:30000});
 const gone=(pg,ms=60000)=>pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.gone,null,{timeout:ms});
 const st=pg=>ev(pg,()=>{const s=window.sbLanding.state;return {phase:s.phase,theta:Math.round(s.theta*57.3),strain:+s.strain.toFixed(2),hand:+s.hand.toFixed(2),latchOpen:s.latchOpen}});
