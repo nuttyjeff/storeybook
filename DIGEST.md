@@ -2,6 +2,18 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, 02:23 run (15 Dec 18:23 UTC)
+
+- **Finished:** the standing facade item, one round. New: a pitched roof behind a parapet (front or all sides), crowns on flat roofs (band, lantern, dome, pyramid, spire), sky bridges drawn as open decks, and the AI's own check photos now frame the whole tower so it can see its top. Two new reference buildings: Raffles Hotel and Empire State Building (Wikimedia Commons photos, credited).
+- **Found and fixed in the test tool:** the judge never recognised a tower, so every tower was judged from a zoomed-in view with its top cut off. Towers are now framed whole. Tower scores before and after are not comparable; a fresh baseline is in the backlog.
+- **Scores (Opus, 11 judged):** mean 73.7 before, 73.6 after, no change beyond noise. Roof mark (the judge's lowest) 2.18 to 2.45. Moved more than 5: ESB 70 to 82 (judge-view fix), People's Park 71 to 80 (not targeted, noise), OCBC 80 to 68 then 79, Pinnacle 80 to 74 to 76 (a linked-blocks rule, taken back). About US$11.36 over 31 builds.
+- **New in the Floors panel:** "Parapet in front of the roof", "Crown", "Crown height". SketchUp has no such controls; they are StoreyBook's own building parts, like the existing floor settings.
+- **Also on the PR:** web photo search now says why it failed (status and message, or no answer in 60 s), for the owner's live iPhone failure.
+- **Merged:** nothing. PR 54 holds all of it. Every gate job passes except the book job, whose quick checks (skip, straight-away, reduced motion, bolt, version) time out on clicks on GitHub four runs out of four. The same 9 checks pass here on one core in 4 minutes. The book is untouched by this PR.
+- **Queued for decision:** 1 new evidence on the open one (book quick checks on GitHub). Open in total: 6.
+- **Blocked:** the merge to main, on that decision. The live web photo failure is still undiagnosed until the reason message is live or a live passcode is available to this session.
+- **Live:** unchanged (15 Dec release).
+
 ## 14 Dec 2026, 02:23 run
 
 - **Finished:** no backlog item. The run went to the open work instead: PR 48 (the new book scene the owner asked to merge and put live) could not pass the gate.
