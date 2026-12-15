@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **15 Dec 2026 · Fins drawn no closer than they can read as fins?** The owner's AI build of the CMPB building asked for fins 600 mm apart, 300 mm wide and 900 mm deep, and the long side read as a plain white wall. Fins are now drawn at least 3 fin widths apart, and at least the fin depth plus width less a fifth (so 600/300/900 draws at 1,020 mm; the default 1,500/420/1,200 is unchanged). The Fin spacing slider still offers 600 mm and keeps the value stored. Options: (a) keep the minimum as a drawing rule (recommended: it can only stop a white-wall result); (b) raise the slider's own minimum to match, so the panel never shows a spacing that is not drawn; (c) remove the minimum and trust the setting. Meanwhile: (a), and the AI is told to keep spacing at least 3 widths and more than the depth.
 
 ## Answered
 
