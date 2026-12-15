@@ -98,7 +98,8 @@ function pickProfile(){
   var integ=/intel|uhd|iris|mali|adreno|powervr|videocore|vivante|mesa/i.test(rn)&&!/arc /i.test(rn);
   r.bench=fake?0:Math.round(gpuBench());
   r.p=soft||r.bench>80?'lite':integ||cores<=4||mem<=4||save||r.bench>20?'medium':'high';
-  if(!fake){try{window.localStorage.setItem(PROFKEY,JSON.stringify({v:PROF_V,p:r.p}));}catch(e){}}
+  /* lite is never remembered: a machine whose graphics come back (a driver fixed) should get the book again */
+  if(!fake&&r.p!=='lite'){try{window.localStorage.setItem(PROFKEY,JSON.stringify({v:PROF_V,p:r.p}));}catch(e){}}
   return r;
 }
 var PROF=pickProfile();API.profile=function(){return PROF;};
@@ -153,6 +154,13 @@ function burst(t,freq,dur,vol,q){
   var s=a.createBufferSource();s.buffer=b;var f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q||3;
   var g=a.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);
 }
+/* a soft rustle: filtered noise whose band drifts from f0 to f1, faded in and out (paper and leather moving, owner 15 Dec 2026: "soft", not a chest) */
+function swish(t,dur,vol,f0,f1){
+  var a=AC,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0),i;
+  for(i=0;i<n;i++){var x=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*x)*(.6+.4*Math.random());}
+  var s=a.createBufferSource();s.buffer=b;var f=a.createBiquadFilter();f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+dur);
+  var h=a.createBiquadFilter();h.type='lowpass';h.frequency.value=5200;var g=a.createGain();g.gain.value=vol;s.connect(f);f.connect(h);h.connect(g);g.connect(a.destination);s.start(t);
+}
 function ping(t,freq,dur,vol){
   var a=AC,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=freq;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.02);
@@ -162,13 +170,16 @@ function sound(kind){
     var a=AC;if(!a||a.state==='closed'){return;}API.sounds++;
     var t=a.currentTime+.005;
     /* the bolt: a tick as it unsticks, the rod running in its guides, the knock against its stop */
-    if(kind==='latch'){burst(t,2600,.03,.35,4);burst(t+.11,1100,.3,.05,1.4);burst(t+.42,1900,.05,.45,3);ping(t+.42,2350,.2,.03);ping(t+.42,3900,.1,.015);}
+    if(kind==='latch'){burst(t,2600,.03,.2,4);burst(t+.11,1100,.3,.03,1.4);burst(t+.42,1900,.05,.22,3);ping(t+.42,2350,.12,.012);}
     else if(kind==='rattle'){burst(t,2400,.03,.16,5);burst(t+.05,1900,.03,.1,5);}
     /* the bolt slid home: it unsticks, runs, and clicks into the keeper */
-    else if(kind==='relatch'){burst(t,2200,.03,.3,4);burst(t+.1,1000,.28,.05,1.4);burst(t+.4,2900,.04,.55,4);ping(t+.4,3100,.16,.035);ping(t+.4,4700,.08,.02);}
+    else if(kind==='relatch'){burst(t,2200,.03,.18,4);burst(t+.1,1000,.28,.03,1.4);burst(t+.4,2900,.04,.28,4);ping(t+.4,3100,.1,.014);}
     /* the lamp's push switch: a soft two-part click, the press and the release */
     else if(kind==='lamp'){burst(t,3200,.018,.22,6);ping(t,2100,.05,.02);burst(t+.07,2600,.015,.12,6);}
-    else if(kind==='thud'){burst(t,140,.16,.7,.8);burst(t,900,.05,.08,1);}
+    /* the cover coming to rest: a soft leather flap, not a knock */
+    else if(kind==='thud'){burst(t,210,.12,.16,.6);swish(t,.14,.035,2600,1800);}
+    /* the cover lifting or settling: leather and the tissue sheet brushing past */
+    else if(kind==='rustle'){swish(t,.55,.045,1600,3400);swish(t+.12,.4,.025,3800,2600);}
   }catch(e){}
 }
 
@@ -285,6 +296,8 @@ function update(dt){
     if(S.theta>=TMAX){S.theta=TMAX;if(S.vel>2.4){sound('thud');}S.vel=S.vel>2.4?-S.vel*.22:0;}
     S.flex+=(clamp(S.vel*.05,-.2,.2)-S.flex)*(1-Math.exp(-dt*10));
     if(S.theta>.3){S.wasOpen=true;}
+    /* a soft rustle as the cover first lifts, once per opening */
+    if(S.theta>.06&&!S.rustled){S.rustled=true;sound('rustle');}else if(S.theta<.015){S.rustled=false;}
     /* shut again after being opened: the hint offers both ways on */
     if(S.wasOpen&&relock){S.wasOpen=false;setHint(REDUCED?'Open the book':'Pull the cover to the left, or slide the bolt back');canvas.classList.add('can-pull');}
     /* the hand-over starts only from a deliberate full open: the cover let go and come to rest wide open */
@@ -474,6 +487,8 @@ latchBtn.addEventListener('focus',function(){S.hoverT=1;kick();});
 latchBtn.addEventListener('blur',function(){S.hoverT=0;kick();});
 openBtn.addEventListener('click',function(){if(S.phase==='unlatched'){openBtn.hidden=true;S.theta=TMAX;S.vel=0;S.phase='open';S.openT=0;S.wantApp=false;setHint(START);kick();}});
 skipBtn.addEventListener('click',skip);
+/* measured as a machine without real graphics (owner, 15 Dec 2026): no book, straight to the app. Chosen by hand in Settings, it still shows */
+if(PROF.p==='lite'&&PROF.why!=='setting'&&PROF.why!=='test'){skip();}
 skipBox.addEventListener('change',function(){saveSkip(skipBox.checked);});
 /* keys: while the book shows, the app underneath sees none of them (this listener is on the window, in the capture phase).
    Escape skips the book; Enter or Space undoes the bolt; Left opens, Right closes; + and - zoom in and out. Buttons and the checkbox keep their own Enter and Space */

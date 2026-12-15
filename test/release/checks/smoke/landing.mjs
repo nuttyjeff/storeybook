@@ -173,11 +173,14 @@ export const checks=[
     add(R,'s-book-poster','the still picture of the shut book shows at once, before the 3D scene is whole, and goes when it is',early.shown&&/poster-wide/.test(early.src)&&m.poster<m.scene&&gone&&!e.length,{early,marks:m,gone,errs:e.slice(0,3)})}
   catch(err){add(R,'s-book-poster','poster',false,String(err).slice(0,300))}finally{await close(pg)}
   return R}},
-/* the device profile from the renderer's name (faked): a software renderer gets "lite" (no WebGL, the CSS book), an integrated chip "medium" */
+/* the device profile from the renderer's name (faked): a software renderer gets no book at all (owner, 15 Dec 2026), an integrated chip "medium" */
 {id:'s-book-profile',solo:true,open:false,also:['s-book-profile-medium'],timeout:180000,
  run:async(_,{b,add})=>{const R=[];
   for(const [id,rn,want,mode] of [['s-book-profile','Google SwiftShader','lite',/^css$/],['s-book-profile-medium','ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','medium',/^(hic|raster)$/]]){const pg=await bookPage(b,{profile:null,renderer:rn,tier:null});
-    try{await bookUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),mode:window.sbLanding.mode,tier:window.sbLanding.perf&&window.sbLanding.perf.tier}));const e=errsOf(pg);
+    try{if(want==='lite'){/* owner, 15 Dec 2026: no real graphics, no book: it goes at once and the app opens */
+        await gone(pg,30000);await appUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),gone:!!window.sbLanding.gone})),g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+        add(R,id,'a software renderer ("Google SwiftShader") gets no book: straight to the app',s.p.p==='lite'&&s.gone&&!g.root&&u.ok&&!e.length,{...s,layer:g,app:u,errs:e.slice(0,3)});continue}
+      await bookUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),mode:window.sbLanding.mode,tier:window.sbLanding.perf&&window.sbLanding.perf.tier}));const e=errsOf(pg);
       add(R,id,`a renderer named "${rn}" gets the ${want} profile`,s.p.p===want&&s.p.why==='measured'&&mode.test(s.mode)&&(want!=='medium'||s.tier==='low')&&!e.length,{...s,errs:e.slice(0,3)})}
     catch(err){add(R,id,'profile',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
