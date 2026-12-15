@@ -1,0 +1,31 @@
+{
+ "name": "Empire State Building",
+ "request": "Build something like the Empire State Building in New York.",
+ "photos": [
+  "esb/1.jpg",
+  "esb/2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   100,
+   104
+  ],
+  "height_m": [
+   360,
+   400
+  ],
+  "facades_any": [
+   "stone",
+   "precast"
+  ],
+  "colours_any": [
+   "cream",
+   "sand",
+   "grey",
+   "white",
+   "as designed"
+  ],
+  "windows": true
+ },
+ "sources": "Wikipedia, Empire State Building (read 15 Dec 2026, citing the Skyscraper Center and the Landmarks Preservation Commission 1981): 102 storeys, 381 m (1,250 ft) to the roof, 443 m to the tip with a 62 m antenna spire, Art Deco by Shreve, Lamb and Harmon; a five-storey base filling the lot (about 425 by 200 ft) and a shaft set back 60 ft from it on all sides, with further setbacks at the 21st, 25th, 30th, 72nd, 81st and 85th storeys. Cladding colour (pale limestone with vertical bands) from the photographs. A tower whose setbacks and spire are its look: the stepped-massing and crown type the set lacked."
+}
