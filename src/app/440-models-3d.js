@@ -13,6 +13,7 @@ function buildRoofSite(group,gY,K){const{THREE,mat,s,dark}=K,b=S.bld;if(!b||!LY(
     if(o.t==='item'){const g=new THREE.Group();g.position.set(o.x*s,gY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;group.add(g);try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}return}
     if(!o.pts||o.pts.length<2)return;const Pp=wallPathPts(o).slice();if(o.closed)Pp.push(Pp[0]);
     const put=(geo,m,x,y,z,ry)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,(y+gY)*s,z*s);if(ry)me.rotation.y=ry;me.receiveShadow=true;me.castShadow=o.site==='fence';group.add(me)};
+    if(o.site==='boundary'){const bm=mat(o.col||'#2e8b57');spBnd3D(o,(L,w,x,z,ry)=>put(new THREE.BoxGeometry(L*s,30*s,w*s),bm,x,16,z,ry));return}
     if(o.site==='road'){const wd=o.th||6000,asp=mat(o.col||(dark?'#3a3f45':'#5b6168'));
       for(let i=0;i<Pp.length-1;i++){const a=Pp[i],bp=Pp[i+1],L=Math.hypot(bp[0]-a[0],bp[1]-a[1]);if(L<1)continue;const ry=-Math.atan2(bp[1]-a[1],bp[0]-a[0]);put(new THREE.BoxGeometry(L*s,25*s,wd*s),asp,(a[0]+bp[0])/2,2.5,(a[1]+bp[1])/2,ry)}return}
     const H=+o.h||2400,post=mat(o.col||(dark?'#5a6a5a':'#3f5545')),mesh=mat(o.col||(dark?'#6f8a77':'#4d6b57'),{transparent:true,opacity:0.45,side:THREE.DoubleSide});

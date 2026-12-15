@@ -9,7 +9,9 @@ fs.mkdirSync(out,{recursive:true});const refs=path.join(here,'refs'),names=fs.re
 const prevFile=path.join(out,'scores.json'),prev=fs.existsSync(prevFile)?JSON.parse(fs.readFileSync(prevFile,'utf8')):{},now={};
 for(const n of names){const spec=JSON.parse(fs.readFileSync(path.join(refs,n+'.json'),'utf8')),dir=path.join(out,n),P=process.env.REF_PHOTOS||path.join(refs,'photos'),photos=(spec.photos||[]).map(f=>path.join(P,f)).filter(f=>fs.existsSync(f));
   fs.rmSync(dir,{recursive:true,force:true});const ask=spec.request+(photos.length?' Use the attached photos as reference.':'');
-  spawnSync('node',[path.join(here,'ref-ai.mjs'),site,dir,ask,...photos],{stdio:['ignore','ignore','inherit'],timeout:900000});
+  /* a site plot case (15 Dec 2026): its map is attached too, and ref-ai.mjs answers the site dialog with the area and setback the spec gives */
+  const map=spec.site&&spec.site.map?path.resolve(refs,spec.site.map):null,env=Object.assign({},process.env,map?{REF_SITE:JSON.stringify(spec.site)}:{});
+  spawnSync('node',[path.join(here,'ref-ai.mjs'),site,dir,ask,...(map?[map]:[]),...photos],{stdio:['ignore','ignore','inherit'],timeout:900000,env});
   const r=spawnSync('node',[path.join(here,'ref-score.mjs'),dir,path.join(refs,n+'.json'),site],{encoding:'utf8',timeout:300000});process.stdout.write(r.stdout||'');
   try{now[n]=JSON.parse(fs.readFileSync(path.join(dir,'score.json'),'utf8'))}catch(e){now[n]={name:spec.name,overall:null,grade:'no result'}}}
 const all=Object.assign({},prev,now),rows=Object.keys(all).sort().map(n=>{const s=all[n],p=prev[n],d=now[n]&&p&&s.overall!=null&&p.overall!=null?s.overall-p.overall:null;return `| ${s.name} | ${s.overall??'-'} | ${s.grade} | ${s.measured??'-'} | ${s.judged??'-'} | ${d==null?'':(d>0?'+':'')+d} | ${(s.differences||[])[0]||(s.checks||[]).filter(c=>c.score<1).map(c=>c.what).slice(0,3).join(', ')} |`});
