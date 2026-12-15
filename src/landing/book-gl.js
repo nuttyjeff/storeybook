@@ -582,9 +582,9 @@ var GLR=(function(){
   /* quality: "high" draws into a 4x multisampled buffer and adds the glow and the far softening; "low" (phones, and any screen that cannot keep up)
      draws straight to the screen with the browser's own antialiasing. Both keep the HTML textures, the shading, the ripple, the grade and the dither.
      A test may ask for one with window.__SB_TIER before the book starts; sbLanding.fx turns single effects on or off to measure them */
-  var FX=API.fx={post:true,bloom:true,dof:true,ripple:!REDUCED,dust:!SOFTGL};
+  var FX=API.fx={post:true,bloom:true,dof:true,ripple:!REDUCED,dust:!SOFTGL&&PROF.p==='high'};
   var coarse=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
-  var postChecked=false,TIER=window.__SB_TIER||(SOFTGL||coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
+  var postChecked=false,TIER=window.__SB_TIER||(SOFTGL||PROF.p!=='high'||coarse||Math.min(screen.width||9999,screen.height||9999)<700?'low':'high'),post=null,perf=API.perf={tier:TIER,ms:0,frames:0};
   var lastDt=.016,anisoMax=8,PX1=new Uint8Array(4),hold=null,rafId=0,appLive=null,appSig='',paintN=0;
   /* where the texture elements live: inside the canvas for HTML-in-Canvas, in an invisible holder (laid out, never shown) for the painter */
   function home(){return RASTER?hold:canvas;}
@@ -603,6 +603,8 @@ var GLR=(function(){
      made-up frame times (window.__SB_FAKE_MS) to see the ladder move */
   var BASE=TIER,LADDER=BASE==='high'?[[1,1,1,1,1],[.85,1,1,1,1],[.85,0,1,1,1],[.85,0,1,1,0],[.72,0,1,1,0],[.72,0,0,1,0],[.62,0,0,0,0]]:[[1,0,0,0,0],[.85,0,0,0,0],[.72,0,0,0,0]]; /* scale, soft focus, glow, antialiasing, ambient occlusion: depth of field goes first, then occlusion, then scale and shadow taps, the antialiasing last */
   var Q={level:0,ema:16.7,vs:16.7,slowT:0,fastT:0,failUntil:{},lastUp:-1,lastUpAt:-99,t:0,scale:1};
+  /* the medium profile starts a little smaller (render scale about 0.75); the ladder still moves from there */
+  if(PROF.p==='medium'&&!window.__SB_TIER&&LADDER.length>2){Q.level=2;Q.scale=LADDER[2][0];}
   API.quality=function(){var r=LADDER[Q.level];return{level:Q.level,levels:LADDER.length,scale:r[0],dof:!!r[1]&&FX.dof,bloom:!!r[2]&&FX.bloom,msaa:!!post,frameMs:+Q.ema.toFixed(1),vsync:+Q.vs.toFixed(1),canvas:[canvas.width,canvas.height],dpr:window.devicePixelRatio||1};};
   function applyLevel(l){
     Q.level=clamp(l,0,LADDER.length-1);var r=LADDER[Q.level];Q.scale=r[0];
@@ -626,7 +628,7 @@ var GLR=(function(){
   }
   /* the next frame; on a software renderer after a pause of about 66 ms first, so input gets through between frames */
   var softT=0;
-  function req(){if(stopped){stopped=false;woke=true;}
+  function req(){if(stopped){stopped=false;woke=true;idleAt=performance.now();} /* woken: draw at least a moment before resting again */
     if(SOFTGL){if(!softT&&!rafId){softT=window.setTimeout(function(){softT=0;req2();},66);}return;}req2();}
   function req2(){if(RASTER){if(!rafId){rafId=window.requestAnimationFrame(function(){rafId=0;frame();});}}else{canvas.requestPaint();}}
   /* the round walnut table (owner, 13 Dec 2026): its radius and thickness, and the floor (the rug) below. Its centre (TBL, in plan) is set with the
@@ -634,11 +636,16 @@ var GLR=(function(){
   /* the spot: where it hangs (above left of the book) and where it is aimed (the book) */
   var LIGHT=lampBulb(),AIM=[.75,.12,.1],WARP=.007,LAMPM=[1,0,0,0,0,1,0,0,0,0,1,0,LAMP.x,0,LAMP.z,1]; /* the key light is the table lamp's bulb (book-lamp.js) */
   var TABLE_R0=2.7,TABLE_R=2.7,TABLE_T=.17,FLOOR_Y=-3,TBL=[-.35,.55],TMODEL=IDENT.slice();
-  function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error('shader: '+gl.getShaderInfoLog(s));}return s;}
-  function program(vs,fs,names){var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
-    if(!gl.getProgramParameter(p,gl.LINK_STATUS)){throw new Error('link: '+gl.getProgramInfoLog(p));}
-    var u={};names.forEach(function(n){u[n]=gl.getUniformLocation(p,n);});return{p:p,u:u};}
+  /* programs: with KHR_parallel_shader_compile the driver compiles them on its own threads while the page goes on (fonts, textures); the first
+     frame waits until they are done (14 Dec 2026, faster start). Without it, or when asked (now=true), it waits at once as before */
+  var KPC=null,pendingP=[];
+  function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+  function program(vs,fs,names,now){var p=gl.createProgram(),a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
+    var o={p:p,u:{},names:names,sh:[a,b],done:false};if(KPC&&!now){pendingP.push(o);}else{linked(o);}return o;}
+  function linked(o){if(o.done){return;}
+    if(!gl.getProgramParameter(o.p,gl.LINK_STATUS)){var why=gl.getShaderInfoLog(o.sh[0])||gl.getShaderInfoLog(o.sh[1])||gl.getProgramInfoLog(o.p);throw new Error('shader: '+why);}
+    o.names.forEach(function(n){o.u[n]=gl.getUniformLocation(o.p,n);});o.done=true;}
+  function programsReady(){for(var i=0;i<pendingP.length;i++){var o=pendingP[i];if(o.done){continue;}if(!gl.getProgramParameter(o.p,KPC.COMPLETION_STATUS_KHR)){return false;}linked(o);}pendingP=[];return true;}
   function upload(m){var vao=gl.createVertexArray();gl.bindVertexArray(vao);var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.d),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
@@ -895,7 +902,7 @@ var GLR=(function(){
     im.onload=function(){if(API.gone||!gl){return;}gl.bindTexture(gl.TEXTURE_2D,walT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);walOn=1;req();};
+      if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);walOn=1;API.marks.walnut=performance.now();req();};
     im.src=RUG.walnut;
   }
   function loadRug(){
@@ -908,7 +915,7 @@ var GLR=(function(){
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);
-        if(++rugN===2){API.rug='loaded';}req();};
+        if(++rugN===2){API.rug='loaded';API.marks.rug=performance.now();}req();};
       im.onerror=function(){API.rug='failed';};
       im.src=RUG[k];
     });
@@ -1051,6 +1058,7 @@ var GLR=(function(){
     var w=Math.max(44,Math.abs(b[0]-a[0])*2.4),h=Math.max(44,Math.abs(q2[1]-q[1])*2.2),st=lampBtn.style;
     st.transform='translate('+Math.round(a[0]-w/2)+'px,'+Math.round(a[1]-h/2)+'px)';st.width=Math.round(w)+'px';st.height=Math.round(h)+'px';
   }
+  API.resting=function(){return R!==GLR||stopped;}; /* test hook: the scene has come to rest (draws nothing until something changes) */
   API.lampKnob=function(){var k=lampKnobTop();return toPx([k[0],k[1]-LAMP_KNOB.r*lampS(),k[2]]);};
   function drawMesh(m,mode,mat,T,o){
     o=o||{};
@@ -1285,7 +1293,7 @@ var GLR=(function(){
     gl.uniform1f(U.uHover,0);gl.uniform1i(U.uTex,0);gl.uniform1i(U.uTex2,1);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.strip.t);gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(U.uRugA,2);gl.uniform1i(U.uRugN,3);gl.uniform1f(U.uRugOn,rugN===2?1:0);
-    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT[0]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT[1]);
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rugT?rugT[0]:null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rugT?rugT[1]:null);
     gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SHM?SHM.t:null);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,clothTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uClothT,5);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_CUBE_MAP,envCube);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uEnvC,6);gl.uniform1f(U.uEnvOn,envCube&&!plain()?1:0);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,walT);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.uWal,7);gl.uniform1f(U.uWalOn,walOn);
     gl.uniform1i(U.uShadow,4);if(LVP){gl.uniformMatrix4fv(U.uLVP,false,LVP);}gl.uniform4f(U.uShP,SHM&&FX.shadow!==false&&!plain()?1:0,SHM?1/SHM.n:0,BASE!=='high'?6:Q.level>=4?8:12,0); /* fewer taps down the quality ladder and on phones */
     mk('clear');
@@ -1345,11 +1353,12 @@ var GLR=(function(){
     }
     placeLatch();placeLamp();
   }
-  var drewLast=true,idleN=0,lastDrawAt=0,stopped=false,woke=false,idleAt=0;
+  var heavy=0,drewLast=true,idleN=0,lastDrawAt=0,stopped=false,woke=false,idleAt=0;
   function frame(e){
     if(e&&e.changedElements){for(var i=0;i<e.changedElements.length;i++){for(var j=0;j<list.length;j++){if(list[j].el===e.changedElements[i]){list[j].seen=true;list[j].dirty=true;}}}}
     if(!running){return;}
     if(PR){gsync();PR._t=performance.now();PR.n++;}
+    if(pendingP.length){try{if(!programsReady()){req();return;}}catch(err){giveUp(String(err&&err.message||err));return;}}
     var now=performance.now(),raw=now-lastNow,dt=Math.min(.25,raw/1000||0.016);lastNow=now;lastDt=Math.min(dt,.05);
     /* frame time: a screen that cannot keep up with the finishing passes (below about 25 frames a second for a second and more) drops to low quality */
     if(raw>0&&raw<1000){perf.frames++;perf.ms=perf.frames<5?raw:perf.ms+(raw-perf.ms)*.08;}
@@ -1366,20 +1375,25 @@ var GLR=(function(){
     mk('compose');list.forEach(function(T){if(T.dirty&&(T.seen||RASTER)&&T.el.parentNode===hm&&(T!==tex.app||pageSeen||!T.ready)){refresh(T);perf.refreshes=(perf.refreshes||0)+1;}if(!T.ready){ok=false;}});mk('tex');
     if(ok){advance(dt);mk('state');
       /* nothing moving: draw every other frame (the dust and the lamp's flicker are slow enough for that) */
-      var idle=!REDUCED&&S.fade>=1&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
+      var idle=(S.fade>=1||posterOn())&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
         (!S.latchOpen||S.latchT>1.5)&&!(S.relatchT<2)&&Math.abs(S.hover-S.hoverT)<.005&&Math.abs(S.pageHover-S.pageHoverT)<.005&&Math.abs(S.strain-S.strainT)<.002&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
+      /* the scene is whole: draw it now (whatever the rest rules say), then let the still picture go */
+      var swap=posterOn()&&heavy&&(rugN===2&&walOn||now-heavy>8000); /* the picture stays until the heavy textures are in (GitHub, 14 Dec 2026: going early left their upload to land on the first click) */if(swap){idle=false;}
       idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
       /* nothing has changed for a while (two seconds; at once on a software renderer): stop drawing altogether until something does (an input,
          a texture, the pointer). Input is never kept waiting by frames nobody needs */
       if(!idle){idleAt=now;}
-      if(idle&&now-idleAt>(SOFTGL?150:2000)&&!window.__SB_FAKE_MS){stopped=true;perf.stopped=(perf.stopped||0)+1;return;}
+      if(idle&&now-idleAt>(SOFTGL||posterOn()?150:2000)&&!window.__SB_FAKE_MS){stopped=true;perf.stopped=(perf.stopped||0)+1;return;}
       if(!drewLast){if(running){req();}return;}
-      perf.drawn=(perf.drawn||0)+1;lastDt=Math.min(.05,(now-lastDrawAt)/1000||.016);lastDrawAt=now; /* the time since the last drawn frame, for the parts that move as they are drawn */
+      perf.drawn=(perf.drawn||0)+1;
+      if(!heavy){heavy=now;API.marks.first=now;window.setTimeout(function(){loadRug();loadWalnut();},30);window.setTimeout(req,8100);} /* (the cloth detail is no longer used by any surface: not made) */
+      /* the still picture goes once the scene is whole (its textures, the rug and the walnut), or after 4 s whatever */
+lastDt=Math.min(.05,(now-lastDrawAt)/1000||.016);lastDrawAt=now; /* the time since the last drawn frame, for the parts that move as they are drawn */
       if(probeAt){draw();gl.readPixels(Math.round(probeAt[0]*canvas.width/vw),Math.round(canvas.height-probeAt[1]*canvas.height/vh),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);API.probed=[PX1[0],PX1[1],PX1[2]];probeAt=null;}
       /* the high-quality path draws through an antialiased buffer and blits; if a browser draws nothing that way (a black frame: some WebGL engines refuse a
          blit the others accept), drop to the direct path for good. Checked once, at the middle of the screen, after the fade-in (which starts from black) */
       else if(TIER==='high'&&!postChecked&&(REDUCED||S.fade>=1)){postChecked=true;draw();gl.readPixels(Math.round(canvas.width/2),Math.round(canvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var e=gl.getError();if(e||(PX1[0]+PX1[1]+PX1[2])===0){API.tierFallback=e?'gl error '+e:'black frame';setTier('low');}}
-else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}}
+else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PX1);var dm=performance.now()-t0;perf.drawMs=perf.drawMs?perf.drawMs+(dm-perf.drawMs)*.1:dm;}else{draw();}if(swap){posterDone();}}
     else{gl.clearColor(.012,.009,.007,1);gl.clear(gl.COLOR_BUFFER_BIT);}
     if(running){req();}
   }
@@ -1387,16 +1401,21 @@ else if(window.__SB_MEASURE){var t0=performance.now();draw();gl.readPixels(0,0,1
   function giveUp(why){if(API.gone||R!==GLR){return;}API.initError=why;toCss();}
   return{
     init:function(){
+      KPC=window.__SB_NOKPC?null:gl.getExtension('KHR_parallel_shader_compile');API.parallelCompile=!!KPC;API.rug='loading';
       var o=program(VS,FS,['uVP','uModel','uMode','uCurve','uPage','uPageY','uMat','uTex','uTex2','uTexel','uHasTex','uSU','uCam','uLight','uLamp','uGlint','uTime','uHand','uOpen','uMargin','uHover','uGlow','uCover','uTable','uHasp','uImp','uPtr','uRipA','uSlide','uRib','uRibN','uRibBB','uFine','uRugA','uRugN','uRugOn','uAim','uWarp','uShadow','uLVP','uShP','uClothT','uDofP','uEnvC','uEnvOn','uWal','uWalOn','uLampP']);
       prog=o;U=o.u;o=program(VS_DUST,FS_DUST,['uVP','uTime','uPx','uLight','uK','uAim']);progD=o;UD=o.u;o=program(VS_VIG,FS_VIG,['uK','uFade']);progV=o;UV=o.u;
-      o=program(VS,FS_DEPTH,['uVP','uModel','uMode','uCurve','uPage','uPageY','uSlide','uWarp','uRipA','uImp','uPtr']);progS=o;US=o.u;CU=U;setupShadow();
-      o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof','uDofR','uPx','uAO','uAOk']);progP=o;UP=o.u;
-      o=program(VS_VIG,FS_SAO,['uD','uPx','uTn','uAsp']);progA=o;UA=o.u;o=program(VS_VIG,FS_ENV,['uFace','uRough','uLd']);progE=o;UE=o.u;bakeEnv();o=progP;progP=o;UP=o.u;
+      /* the shadow map, the finishing passes, the occlusion and the room map only where the tier uses them (the plain tier compiles none of them) */
+      if(!plain()){
+        o=program(VS,FS_DEPTH,['uVP','uModel','uMode','uCurve','uPage','uPageY','uSlide','uWarp','uRipA','uImp','uPtr']);progS=o;US=o.u;CU=U;setupShadow();
+        o=program(VS_VIG,FS_BLUR,['uS','uDir']);progB=o;UB=o.u;o=program(VS_VIG,FS_POST,['uS','uB','uBloom','uDof','uDofR','uPx','uAO','uAOk']);progP=o;UP=o.u;
+        o=program(VS_VIG,FS_SAO,['uD','uPx','uTn','uAsp']);progA=o;UA=o.u;o=program(VS_VIG,FS_ENV,['uFace','uRough','uLd'],true);progE=o;UE=o.u;bakeEnv();
+      }else{CU=U;}
       aniso=gl.getExtension('EXT_texture_filter_anisotropic');anisoMax=aniso?Math.min(16,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||8):0;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       build();
       /* the rug's two images, fetched now (only the book loads them); a plain sand colour stands in until both have arrived */
-      loadRug();loadWalnut();makeCloth();startStats();
+      if(window.__SB_EAGER){heavy=-1;loadRug();loadWalnut();}
+      startStats(); /* the rug, the walnut and the cloth detail come after the first frame (heavy) */
       addTex('cover',texCover,2);addTex('end',texEnd,2);addTex('tissue',texTissue,2);addTex('latch',texLatch,2);addTex('strip',texStrip,3);addTex('app',app,-1);
       if(RASTER){
         /* the texture elements leave the canvas for a holder that is laid out but never seen, inside the layer so the book's styles reach them */
@@ -1451,7 +1470,7 @@ var CSSR=(function(){
     });
     S.theta=keep.th;S.phase=keep.ph;S.strain=keep.st;S.hasp=keep.h;S.sx=keep.sx;S.sy=keep.sy;fitting=false;
   }
-  function draw(){
+  function draw(){if(posterOn()){posterDone();}if(!API.marks.scene){API.marks.scene=performance.now();}
     var r=stage.getBoundingClientRect();vw=r.width;vh=r.height;
     if(R===CSSR){API.bookRect=function(){var b=bounds(S.theta>TMAX/2);return{left:b.x0,top:b.y0,right:b.x1,bottom:b.y1,open:S.theta>TMAX/2};};}
     if(!fitting&&fitFor!==vw+'x'+vh){fitFor=vw+'x'+vh;refit();}
@@ -1540,7 +1559,7 @@ try{R.init();}catch(err){
 }
 R.adopt();
 /* wait for the book's fonts (at most 1.5 s) so the drawings are not first drawn in a stand-in face; the plain dark layer shows meanwhile */
-var begun=false;function begin(){if(!begun){begun=true;kick();}}
+var begun=false;function begin(){if(!begun){begun=true;API.marks.begin=performance.now();kick();}}
 window.setTimeout(begin,1500);
 try{Promise.all(['66px "Allerta Stencil"','600 12px "Barlow Condensed"','500 12px "Barlow Condensed"','400 12px "Barlow Condensed"','500 21px "Barlow"','600 17px "Barlow"','17px "Architects Daughter"'].map(function(f){return D.fonts.load(f);})).then(begin,begin);}catch(e){begin();}
 }

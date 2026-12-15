@@ -11,7 +11,7 @@ var D=document,HTMLEL=D.documentElement;
 /* the loader marks the page while it waits for this file; if it gave up (slow network), the app is already showing and the book stays away */
 if(!HTMLEL.classList.contains('sbbk')){return;}
 var KEY='storeybook.openStraightAway';
-var API=window.sbLanding={gone:false,state:null};
+var API=window.sbLanding={gone:false,state:null,marks:{start:performance.now()}}; /* marks: when the book's stages happened (for timing) */
 function start(){
 'use strict';
 if(!HTMLEL.classList.contains('sbbk')){return;}
@@ -31,6 +31,13 @@ var stage=$('stage'),canvas=$('scene'),app=$('app'),hintEl=$('hint'),latchBtn=$(
     techLine=$('techLine'),skipBtn=$('skip'),skipBox=$('straight'),
     texCover=$('texCover'),texEnd=$('texEndpaper'),texTissue=$('texTissue'),texLatch=$('texLatch'),texStrip=$('texStrip');
 var REDUCED=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* the still picture of the shut book (build.js: POSTER, one for wide screens and one for tall ones; the loader has already asked for it): shown at
+   once, the scene starting behind it; it fades out when the scene's first whole frame is drawn, the scene then already in full light */
+var poster=$('poster'),posterSt=null;
+if(poster&&typeof POSTER!=='undefined'&&POSTER.d&&!window.__SB_NOPOSTER){poster.src=(window.innerWidth>=window.innerHeight?POSTER.d:POSTER.p);poster.hidden=false;posterSt='on';API.poster=poster.src;
+  var shown=function(){API.marks.poster=performance.now();};if(poster.complete&&poster.naturalWidth){shown();}else{poster.addEventListener('load',shown,{once:true});}}
+function posterOn(){return posterSt==='on';}
+function posterDone(){if(posterSt!=='on'){return;}posterSt='done';if(S){S.fade=1;}API.marks.scene=performance.now();poster.classList.add('is-off');window.setTimeout(function(){if(poster.parentNode){poster.parentNode.removeChild(poster);}},700);}
 var DEG=Math.PI/180;
 function clamp(x,a,b){return x<a?a:x>b?b:x;}
 function lerp(a,b,t){return a+(b-a)*t;}
@@ -62,6 +69,41 @@ var SOFTGL=false;
 try{if(gl){var dri=gl.getExtension('WEBGL_debug_renderer_info'),rn=String(gl.getParameter(dri?dri.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'');
   SOFTGL=/swiftshader|llvmpipe|softpipe|basic render|software|microsoft basic/i.test(rn)&&!window.__SB_FAKE_MS; /* (the quality test fakes its frame times) */API.renderer=rn;}}catch(e){}
 API.soft=function(){return SOFTGL;};
+/* ---------- the device's profile (owner, 14 Dec 2026: "it takes forever to load on a PC with no GPU or integrated GPU") ----------
+   "lite": no graphics card worth the name (a software renderer, or a very slow test draw): no WebGL at all, the still picture and then the CSS book.
+   "medium": an integrated graphics chip, few cores or little memory, or Save-Data: the plain 3D scene at a lower render scale.
+   "high": a proper graphics card: the full scene. The person's choice in Settings (storeybook.bookGraphics: auto, high, medium, low) wins; otherwise
+   the profile measured last time (storeybook.bookProfile, with a version) is used at once; otherwise it is measured now: the renderer's name, the
+   cores, memory and screen, Save-Data, and a tiny test draw of about 50 ms at most. Test hooks: window.__SB_PROFILE, window.__SB_FAKE_RENDERER */
+var GFXKEY='storeybook.bookGraphics',PROFKEY='storeybook.bookProfile',PROF_V=1;
+function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
+function gpuBench(){
+  if(!gl){return 999;}
+  try{var t0=performance.now(),c=function(t,src){var x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);return x;},p=gl.createProgram();
+    gl.attachShader(p,c(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}'));
+    gl.attachShader(p,c(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;out vec4 o;void main(){vec2 q=gl_FragCoord.xy;float a=0.;for(int i=0;i<24;i++){a+=sin(q.x*.01*float(i)+a)*cos(q.y*.013+a);}o=vec4(a);}'));
+    gl.linkProgram(p);gl.useProgram(p);gl.viewport(0,0,256,128);var px=new Uint8Array(4);
+    for(var i=0;i<3;i++){gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);}
+    gl.useProgram(null);gl.deleteProgram(p);return performance.now()-t0;}catch(e){return 999;}
+}
+function pickProfile(){
+  var set=lsGet(GFXKEY);
+  if(set==='high'||set==='medium'){return {p:set,why:'setting'};}if(set==='low'){return {p:'lite',why:'setting'};}
+  if(window.__SB_PROFILE){return {p:window.__SB_PROFILE,why:'test'};}
+  if(!gl){return {p:'lite',why:'no WebGL 2'};}
+  var rn=window.__SB_FAKE_RENDERER||API.renderer||'',fake=!!window.__SB_FAKE_RENDERER;
+  if(!fake){try{var m=JSON.parse(lsGet(PROFKEY)||'null');if(m&&m.v===PROF_V&&/^(lite|medium|high)$/.test(m.p)){return {p:m.p,why:'remembered'};}}catch(e){}}
+  var r={why:'measured',rn:rn},soft=/swiftshader|llvmpipe|softpipe|basic render|software|microsoft basic/i.test(rn);
+  var cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||8,save=!!(navigator.connection&&navigator.connection.saveData);
+  var integ=/intel|uhd|iris|mali|adreno|powervr|videocore|vivante|mesa/i.test(rn)&&!/arc /i.test(rn);
+  r.bench=fake?0:Math.round(gpuBench());
+  r.p=soft||r.bench>80?'lite':integ||cores<=4||mem<=4||save||r.bench>20?'medium':'high';
+  if(!fake){try{window.localStorage.setItem(PROFKEY,JSON.stringify({v:PROF_V,p:r.p}));}catch(e){}}
+  return r;
+}
+var PROF=pickProfile();API.profile=function(){return PROF;};
+/* the lite profile draws no WebGL at all: the context made to look at the renderer is let go */
+if(PROF.p==='lite'&&MODE!=='css'){try{var lc=gl.getExtension('WEBGL_lose_context');if(lc){lc.loseContext();}}catch(e){}gl=null;MODE='css';HIC=RASTER=false;}
 
 /* ---------- book dimensions (world units; the book lies on the table, y is up) ---------- */
 var W=1.5,HC=2.06,TC=0.035,HY=0.256,TMAX=188*DEG;
@@ -212,7 +254,7 @@ function nag(){setHint('Undo the bolt first');if(!S.nagged){S.nagged=true;sound(
 function scriptTo(target,dur){S.script={a:S.theta,b:target,t:0,dur:dur};S.dragging=false;kick();}
 function update(dt){
   S.t+=dt;
-  S.fade=Math.min(1,S.fade+dt/1.4);
+  S.fade=posterSt==='on'?0:Math.min(1,S.fade+dt/1.4);
   S.sx+=(S.px-S.sx)*(1-Math.exp(-dt*3));S.sy+=(S.py-S.sy)*(1-Math.exp(-dt*3));
   S.hover+=(S.hoverT-S.hover)*(1-Math.exp(-dt*8));if(S.phase!=='open'){S.pageHoverT=0;}S.pageHover+=(S.pageHoverT-S.pageHover)*(1-Math.exp(-dt*8));
   S.strain+=(S.strainT-S.strain)*(1-Math.exp(-dt*(S.strainT>S.strain?16:7)));
