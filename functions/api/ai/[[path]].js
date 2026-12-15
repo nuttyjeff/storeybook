@@ -382,22 +382,38 @@ async function serve({ request, env }) {
    The app looks on Wikipedia and Wikimedia Commons first, from the user's own browser. When nothing there names the building (the new CMPB building in Singapore
    has neither an article nor a Commons photo), it asks here:
    1. one small web search on Haiku, the cheapest model, for pages about that one building that show photos of it (the architect's project page, the owner's
-      site, news, award pages). At most PHOTO_SEARCHES searches; Haiku reads only the search results, so a lookup costs about two US cents (the searches) plus
-      a fraction of a cent in tokens.
-   2. up to PHOTO_PAGES of those pages are read here (http and https only, public host names only, robots.txt obeyed, time and size capped), and the pictures
-      on them listed: the page's share picture (og:image, twitter:image) and the pictures in its body, the largest of each srcset.
+      site, news, award pages). At most PHOTO_SEARCHES searches; Haiku reads only the search results. The pages are then put in order by kind (owner's
+      request, 15 Dec 2026, after a lookup for the new CMPB building came back with four photos of a minister at its opening, all from one news page):
+      architecture and design sites and award pages first, then the architect's own site, then other pages, news and event pages last.
+   2. up to PHOTO_PAGES of those pages are read here, four at a time and best first, until there are enough pictures to choose from (http and https only,
+      public host names only, robots.txt obeyed, time and size capped), and the pictures on them listed: the page's share picture (og:image, twitter:image)
+      and the pictures in its body, the largest of each srcset.
    3. only pictures the page names the building for are kept: the page's title, heading or share title, or the picture's own alt text or caption, must name
       it (the same test as the app's: every distinctive word, or for a word in capitals such as CMPB the words it stands for). Logos, icons, maps and portraits
-      are dropped where the address, alt text or size gives them away.
-   4. the pictures are fetched (JPEG, PNG or WebP, at least PHOTO_MIN_W pixels wide, under PHOTO_MAX_BYTES) and up to PHOTO_MAX go back as base64, each with the
-      page it came from.
+      are dropped where the address, alt text or size gives them away, and so are pictures of people or an event (a minister, a ceremony, a plaque, guests)
+      and of the inside (a lobby, a hall, a room) where the alt text, caption or file name says so.
+   4. the pictures are fetched (JPEG, PNG or WebP, at least PHOTO_MIN_W pixels wide, under PHOTO_MAX_BYTES), at most PHOTO_PER_PAGE from one page, until
+      PHOTO_CHECK are in hand.
+   5. one call to Haiku looks at all of them together: does each show the OUTSIDE of a building (not an interior, not mainly people, not a map, plan or logo),
+      is it plausibly this building, and how much of it does it show. Up to PHOTO_MAX outside views go back as base64, most of the building first, each with
+      the page it came from; every picture left out is listed with the reason, for the log. If the check does not answer, the pictures that passed steps 3
+      and 4 go back as before.
+   Cost: the searches are about two US cents (US$10 for 1,000 searches); the tokens of the search on Haiku 5.5 (US$0.10 a million in) and the check (up to
+   eight photos, which Anthropic scales down to about 1,600 tokens each, so about 13,000 tokens) are a fraction of a cent more. One AI request from the
+   user's daily allowance covers the lookup and the check. The photos cannot be made smaller here first: a Cloudflare Function has no picture library and
+   Cloudflare's image resizing is a paid setting.
    Copyright and privacy: the photos are fetched for this one request and passed to the model only as reference input for it. Nothing is stored here or
    anywhere else (no cache, no KV, no log of them), and nothing is published: the user sees only a small thumbnail and a link to the source page in their own
    chat. Only the building's name is searched for and the pages are fetched with a StoreyBook User-Agent; nothing about the user goes to any site. */
 const PHOTO_MODEL = 'claude-haiku-5-5';
 const PHOTO_SEARCHES = 2;
-const PHOTO_PAGES = 5;
+const PHOTO_PAGES = 8;
 const PHOTO_MAX = 4;
+/* pictures from one page at most, pictures given to the check at most, pictures fetched at most, and the most bytes the check is sent */
+const PHOTO_PER_PAGE = 2;
+const PHOTO_CHECK = 8;
+const PHOTO_TRIES = 12;
+const PHOTO_CHECK_BYTES = 10 * 1024 * 1024;
 const PHOTO_MIN_W = 700;
 const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 const PAGE_MAX_BYTES = 800 * 1024;
@@ -408,37 +424,99 @@ const PHOTO_SKIP_HOSTS = /(^|\.)(wikipedia\.org|wikimedia\.org|facebook\.com|ins
 const PHOTO_SEARCH_SYSTEM = `You find web pages that show photographs of one specific real building, for an architect who wants to model its outside.
 Search the web (at most ${PHOTO_SEARCHES} searches). Then reply with only this JSON and no other text:
 {"pages":[{"url":"https://...","title":"the page's title"}]}
-List up to 6 pages, best first, that are about this exact building and are likely to show photos of its outside: the architect's or designer's project page, the owner's or official site, the government agency's page, reputable news articles about it, award pages (for example BCA, URA, WAF), architecture sites (for example ArchDaily, Dezeen).
+List up to 8 pages, best first, that are about this exact building and are likely to show photographs of its OUTSIDE (its facades and massing, not its interior or an event held in it). Best: architecture and design sites (for example ArchDaily, Dezeen, designboom, e-architect, Architizer, World-Architects), award pages (for example Good Design Award, World Architecture Festival, BCA, URA), and the architect's or designer's own project page. Then the owner's or official site and the government agency's page. News articles last, and only if they show the building itself.
 Never list pages about a different building with a similar name, the building's old or previous site unless the user asks for it, maps, social media, image search results, stock photo libraries, PDF files, or Wikipedia. If you find no such page, reply {"pages":[]}.`;
 
 async function webPhotos(env, name) {
   const pages = await photoSearch(env, name);
-  const robots = new Map();
-  const read = await Promise.all(pages.slice(0, PHOTO_PAGES).map(p => photoPage(p, name, robots).catch(() => null)));
-  /* the candidates of every page, best first: a picture whose own alt text names the building, then a page's share picture, then the rest; at most four a page */
+  const robots = new Map(), read = [], dropped = [];
+  const drop = (url, page, why) => { if (dropped.length < 80) dropped.push({ url, page, why }); };
+  /* step 2: the pages, best first, four at a time, until there are enough pictures for the check (at most PHOTO_PER_PAGE counted from a page) */
+  let enough = 0;
+  for (let i = 0; i < Math.min(pages.length, PHOTO_PAGES) && enough < PHOTO_CHECK; i += 4) {
+    const got = await Promise.all(pages.slice(i, Math.min(i + 4, PHOTO_PAGES)).map(p => photoPage(p, name, robots).catch(() => null)));
+    got.forEach((r, k) => { read[i + k] = r; if (r) enough += Math.min(PHOTO_PER_PAGE, r.keep.length); });
+  }
+  /* the candidates of every page read, best first: the page's kind first (an architecture site or award page before the architect's own page, before news),
+     then a picture whose own alt text names the building, then a page's share picture, then the rest; at most four tried from a page */
   const cands = [];
   read.forEach((r, i) => {
     if (!r) return;
-    r.keep.slice(0, 4).forEach((c, k) => cands.push(Object.assign({ page: pages[i].url, pageTitle: r.title || pages[i].title, rank: c.score * 10 - k - i * 0.5 }, c)));
+    r.dropped.forEach(d => drop(d.url, pages[i].url, d.why));
+    r.keep.forEach((c, k) => {
+      if (k >= 4) return drop(c.url, pages[i].url, 'more pictures on this page than are tried');
+      cands.push(Object.assign({ page: pages[i].url, pageTitle: r.title || pages[i].title, rank: pages[i].tier * 20 + c.score * 10 - k - i * 0.5 }, c));
+    });
   });
   cands.sort((a, b) => b.rank - a.rank);
-  const seen = new Set(), photos = [];
-  /* at most twelve pictures are tried: with the search, robots.txt and the pages that keeps a lookup under fifty fetches (Cloudflare's limit on the free plan) */
-  for (let i = 0; i < Math.min(cands.length, 12) && photos.length < PHOTO_MAX; i += 4) {
-    const got = await Promise.all(cands.slice(i, Math.min(i + 4, 12)).map(c => (seen.has(c.url) ? null : (seen.add(c.url), photoFetch(c.url).catch(() => null)))));
-    got.forEach((g, k) => {
-      const c = cands[i + k];
-      if (!g || photos.length >= PHOTO_MAX) return;
+  /* step 4: the pictures fetched, at most PHOTO_TRIES tried (with the search, robots.txt and the pages that keeps a lookup under fifty fetches, Cloudflare's
+     limit on the free plan), until PHOTO_CHECK are in hand; at most PHOTO_PER_PAGE from one page, so one page cannot fill all four */
+  const seen = new Set(), got = [], per = new Map();
+  let tried = 0, bytes = 0, q = 0;
+  while (q < cands.length && tried < PHOTO_TRIES && got.length < PHOTO_CHECK) {
+    const batch = [], busy = new Map();
+    while (q < cands.length && batch.length < 4 && tried + batch.length < PHOTO_TRIES) {
+      const c = cands[q++];
+      if (seen.has(c.url)) { drop(c.url, c.page, 'the same picture again'); continue; }
+      const n = (per.get(c.page) || 0) + (busy.get(c.page) || 0);
+      if (n >= PHOTO_PER_PAGE) { drop(c.url, c.page, `${PHOTO_PER_PAGE} photos from this page already`); continue; }
+      seen.add(c.url);
+      busy.set(c.page, (busy.get(c.page) || 0) + 1);
+      batch.push(c);
+    }
+    if (!batch.length) break;
+    tried += batch.length;
+    const res = await Promise.all(batch.map(c => photoFetch(c.url).catch(() => null)));
+    res.forEach((g, k) => {
+      const c = batch[k];
+      if (!g) return drop(c.url, c.page, `could not be fetched, or not a JPEG, PNG or WebP photo at least ${PHOTO_MIN_W} px wide`);
+      if (got.length >= PHOTO_CHECK) return drop(c.url, c.page, 'enough photos for the check already');
       /* the same picture under two addresses (a page's share picture is often one of its own) is sent once: a fingerprint of its bytes */
       let fp = 2166136261;
-      for (let q = 0, st = Math.max(1, Math.floor(g.bytes.length / 4096)); q < g.bytes.length; q += st) fp = Math.imul(fp ^ g.bytes[q], 16777619) >>> 0;
+      for (let i = 0, st = Math.max(1, Math.floor(g.bytes.length / 4096)); i < g.bytes.length; i += st) fp = Math.imul(fp ^ g.bytes[i], 16777619) >>> 0;
       const key = g.bytes.length + ':' + fp;
-      if (seen.has(key)) return;
+      if (seen.has(key)) return drop(c.url, c.page, 'the same picture again');
+      if (bytes + g.bytes.length > PHOTO_CHECK_BYTES) return drop(c.url, c.page, 'too large to check with the others');
       seen.add(key);
-      photos.push({ data: b64(g.bytes), media: g.media, w: g.w, h: g.h, url: c.url, alt: c.alt || '', page: c.page, page_title: c.pageTitle || '' });
+      bytes += g.bytes.length;
+      per.set(c.page, (per.get(c.page) || 0) + 1);
+      got.push(Object.assign({ g, data: b64(g.bytes) }, c));
     });
   }
-  return { name, photos, pages: pages.map((p, i) => ({ url: p.url, title: (read[i] && read[i].title) || p.title, read: !!read[i], names: !!(read[i] && read[i].names) })) };
+  /* step 5: one look at all of them on Haiku: outside or not, this building or not, how much of it shows. Kept: the outside views, most of the building first */
+  let check = { checked: false, photos: got.length }, order = got.map((c, i) => i);
+  if (got.length) {
+    try {
+      const v = await photoVision(env, name, got);
+      check = { checked: true, photos: got.length, model: PHOTO_MODEL };
+      order = [];
+      got.forEach((c, i) => {
+        const x = v[i];
+        c.view = x ? x.why : '';
+        if (!x) return drop(c.url, c.page, 'the check gave no answer for it');
+        if (!x.outside) return drop(c.url, c.page, 'not an outside view' + (x.why ? ': ' + x.why : ''));
+        if (x.building === 'no') return drop(c.url, c.page, 'not this building' + (x.why ? ': ' + x.why : ''));
+        order.push(i);
+      });
+      order.sort((a, b) => v[b].shows - v[a].shows || (v[b].building === 'yes') - (v[a].building === 'yes') || a - b);
+    } catch (e) {
+      /* the check did not answer: the pictures that passed the text checks go back as before, in their order */
+      check = { checked: false, photos: got.length, why: String((e && e.message) || e).slice(0, 200) };
+    }
+  }
+  const photos = [];
+  order.forEach(i => {
+    const c = got[i];
+    if (photos.length >= PHOTO_MAX) return drop(c.url, c.page, `only ${PHOTO_MAX} photos are sent`);
+    photos.push({ data: c.data, media: c.g.media, w: c.g.w, h: c.g.h, url: c.url, alt: c.alt || '', page: c.page, page_title: c.pageTitle || '', view: c.view || '' });
+  });
+  return {
+    name,
+    photos,
+    pages: pages.map((p, i) => ({ url: p.url, title: (read[i] && read[i].title) || p.title, kind: p.kind, read: !!read[i], names: !!(read[i] && read[i].names) })),
+    dropped,
+    check,
+  };
 }
 
 /* step 1: the web search, on Haiku. The pages it lists come first, then any search result whose title names the building */
@@ -480,7 +558,28 @@ function photoPagesFrom(j, name) {
     seen.add(k);
     out.push({ url: u.href, title: String(p.title || '').slice(0, 200) });
   });
-  return out.slice(0, 8);
+  /* best kind first; the model's own order within a kind */
+  out.forEach((p, i) => Object.assign(p, pageKind(p), { at: i }));
+  out.sort((a, b) => b.tier - a.tier || a.at - b.at);
+  return out.slice(0, PHOTO_PAGES).map(({ at, ...p }) => p);
+}
+
+/* what kind of page it is, from its address and title, for the order pages are read in: 3 an architecture or design site or an award page, 2 the
+   architect's or designer's own site, 1 any other page (the owner's, an engineer's, a directory), 0 a news, magazine or event page */
+const PAGE_ARCH_HOSTS = /(^|\.)(e-architect\.com|architizer\.com|archdaily\.[a-z.]+|dezeen\.com|designboom\.com|world-architects\.com|gooddesignawards\.org|worldarchitecturefestival\.com|archello\.com|divisare\.com|architectandinteriorsindia\.com|architecturaldigest\.com|architectmagazine\.com|architecturalrecord\.com|architectureau\.com|worldarchitecture\.org|amazingarchitecture\.com|arch2o\.com|aasarchitecture\.com|archinect\.com|metalocus\.es|afasiaarchzine\.com|architectural-review\.com|wallpaper\.com|leafawards\.com|g-mark\.org|ifdesign\.com|red-dot\.org|dsg\.gov\.sg|designsingapore\.org|president-design-award\.sg|sia\.org\.sg|skyscrapercenter\.com|emporis\.com)$/i;
+const PAGE_AWARD = /(^|\.)(bca\.gov\.sg|ura\.gov\.sg)$/i;
+const PAGE_ARCHITECT = /architect|archi|arkitek|atelier|studio|design|partnership/i;
+const PAGE_NEWS_HOSTS = /(^|\.)(straitstimes\.com|channelnewsasia\.com|cna\.asia|todayonline\.com|mothership\.sg|asiaone\.com|zaobao\.com\.sg|businesstimes\.com\.sg|theindependent\.sg|yahoo\.com|msn\.com|bbc\.(com|co\.uk)|cnn\.com|reuters\.com|apnews\.com|theguardian\.com|nytimes\.com|defencepioneer\.sg|pioneer\.mindef\.gov\.sg|stomp\.sg|8world\.com|tnp\.sg|edgeprop\.sg|theedgesingapore\.com|medium\.com)$/i;
+const PAGE_NEWS_PATH = /(^|\/)(news|newsroom|press|press-?releases?|media-?releases?|media|events?|speeches|speech|stories|story|articles?|blogs?|forum|what-?s-?on|happenings)(\/|$|-)/i;
+function pageKind(p) {
+  let u;
+  try { u = new URL(p.url); } catch (e) { return { tier: 1, kind: 'other' }; }
+  const h = u.hostname.toLowerCase().replace(/^www\./, ''), path = u.pathname.toLowerCase(), t = String(p.title || '');
+  if (PAGE_ARCH_HOSTS.test(h)) return { tier: 3, kind: 'architecture site' };
+  if (PAGE_AWARD.test(h) && /award|winner|gallery|project/.test(path)) return { tier: 3, kind: 'award page' };
+  if (PAGE_NEWS_HOSTS.test(h) || /(^|\.)(news|times|post|herald|press|magazine|pioneer)[.-]|news\./.test(h) || PAGE_NEWS_PATH.test(path) || /what you need to know|officially opens|opens? (its|the|a) new|unveil|ceremony|minister/i.test(t)) return { tier: 0, kind: 'news or event' };
+  if (PAGE_ARCHITECT.test(h.split('.').slice(0, -1).join('.')) || /\b(architects?|architecture|designers?)\b/i.test(t)) return { tier: 2, kind: "architect's site" };
+  return { tier: 1, kind: 'other' };
 }
 
 /* step 2: one page read, and its pictures listed and judged (step 3). Null when it could not be read or robots.txt asks us not to */
@@ -500,7 +599,7 @@ function photoPick(name, html, base) {
   P.images.forEach(c => {
     if (seen.has(c.url)) return;
     seen.add(c.url);
-    const why = photoJunk(c);
+    const why = photoJunk(c) || photoPeople(c, name);
     if (why) return dropped.push({ url: c.url, why });
     const own = !!(c.alt && refMatch(name, c.alt));
     if (!own && !names) return dropped.push({ url: c.url, why: 'neither the page nor the picture names the building' });
@@ -596,12 +695,70 @@ function photoJunk(c) {
   return '';
 }
 
+/* a picture of people or an event, or of the inside, by its alt text, caption or file name (owner, 15 Dec 2026: the lookup for the new CMPB building sent four
+   photos of a minister unveiling a plaque and of the inside). The building's own name is taken out first, so "Zed Hall" is not taken for a hall inside */
+const PHOTO_EVENT = /\b(mr|mrs|ms|mdm|minister\w*|unveil\w*|ceremon\w*|officiat\w*|opening|guests?|guest of honou?r|speech\w*|plaque\w*|award presentation|group photo|groupphoto|students?|staff|enlistees?|attendees?|participants?|dignitar\w*|ribbon cutting|handshake)\b/i;
+const PHOTO_INSIDE = /\b(lobby|lobbies|halls?|interiors?|rooms?|inside|indoors?|counters?|corridors?|foyer|auditorium|canteen|classrooms?|reception)\b/i;
+const PHOTO_OUTSIDE = /\b(facade|façade|exterior|aerial|elevation|street view)\b/i;
+function photoPeople(c, name) {
+  let file = '';
+  try { file = decodeURIComponent(new URL(c.url).pathname.split('/').pop() || ''); } catch (e) {}
+  const own = new Set(refWords(name));
+  const text = refWords([c.alt, file.replace(/\.[a-z0-9]+$/i, '')].join(' ')).filter(w => !own.has(w)).join(' ');
+  const ev = PHOTO_EVENT.exec(text);
+  if (ev) return `people or an event, by its alt text, caption or file name ("${ev[1]}")`;
+  const ins = PHOTO_INSIDE.exec(text);
+  if (ins && !PHOTO_OUTSIDE.test(text)) return `the inside, by its alt text, caption or file name ("${ins[1]}")`;
+  return '';
+}
+
+/* step 5: one look at the pictures on Haiku, all in one call: for each, is it the outside of a building, is it plausibly this one, how much of it shows.
+   The answer, one entry for each picture in the order given: { outside, building: 'yes'|'unsure'|'no', shows: 0-10, why } */
+const PHOTO_VISION_SYSTEM = `You check photos for an architect who wants to model the OUTSIDE of one real building. For each numbered photo decide:
+- outside: true only if the photo shows the outside of a building, with its facades or its massing clearly visible (from the street, from the air, or from a courtyard or garden). false if it is an interior, if it is mainly of people (an event, a ceremony, a speech, a plaque, a portrait, a group), or if it is a map, plan, section, drawing, diagram, logo, poster or document.
+- building: "yes" if it is plausibly the named building (it fits the page and caption given with it), "no" if it is clearly a different building, "unsure" otherwise.
+- shows: 0 to 10, how much of the building's outside it shows: 10 the whole building from outside, 6 one whole facade or most of it, 3 an entrance or a corner, 1 a detail; 0 if outside is false.
+- why: at most 12 words on what the photo shows.
+Reply with only this JSON and no other text, one entry for every photo in order:
+{"photos":[{"n":1,"outside":true,"building":"yes","shows":8,"why":"..."}]}`;
+async function photoVision(env, name, got) {
+  const content = [];
+  got.forEach((c, i) => {
+    let host = '', file = '';
+    try { const u = new URL(c.page); host = u.hostname.replace(/^www\./, ''); file = decodeURIComponent(new URL(c.url).pathname.split('/').pop() || ''); } catch (e) {}
+    const said = String(c.alt || '').replace(/\s+/g, ' ').slice(0, 160);
+    content.push({ type: 'text', text: `Photo ${i + 1}: from ${host}, page "${String(c.pageTitle || '').slice(0, 120)}", file ${file.slice(0, 80)}${said ? `, caption "${said}"` : ''}` });
+    content.push({ type: 'image', source: { type: 'base64', media_type: c.g.media, data: c.data } });
+  });
+  content.push({ type: 'text', text: `The building: ${name}. Judge each of the ${got.length} photos.` });
+  const r = await anthropic(env, { model: PHOTO_MODEL, max_tokens: 1500, thinking: THINKING_OFF[PHOTO_MODEL], system: PHOTO_VISION_SYSTEM, messages: [{ role: 'user', content }] });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw new Error('the photo check did not answer' + (j && j.error && j.error.message ? ': ' + j.error.message : ` (${r.status})`));
+  return photoVerdicts(j, got.length);
+}
+/* the check's answer read leniently: one verdict a picture, by its number; null for a picture it did not answer for */
+function photoVerdicts(j, n) {
+  const text = (Array.isArray(j && j.content) ? j.content : []).filter(b => b && b.type === 'text').map(b => b.text || '').join('');
+  const a = text.indexOf('{'), z = text.lastIndexOf('}');
+  if (a < 0 || z <= a) throw new Error('the photo check gave no answer');
+  const list = JSON.parse(text.slice(a, z + 1)).photos;
+  if (!Array.isArray(list)) throw new Error('the photo check gave no answer');
+  const out = new Array(n).fill(null);
+  list.forEach((x, k) => {
+    const i = x && Number.isInteger(+x.n) && +x.n >= 1 && +x.n <= n ? +x.n - 1 : k;
+    if (!x || i >= n || out[i]) return;
+    const b = String(x.building || '').toLowerCase();
+    out[i] = { outside: x.outside === true, building: b === 'yes' || b === 'no' ? b : 'unsure', shows: Math.max(0, Math.min(10, +x.shows || 0)), why: String(x.why || '').replace(/\s+/g, ' ').slice(0, 120) };
+  });
+  return out;
+}
+
 /* step 4: one picture, fetched and checked by its own bytes: JPEG, PNG or WebP, wide enough, not a strip or a tall portrait */
 async function photoFetch(url) {
   const r = await capFetch(url, PHOTO_MAX_BYTES, 8000, 'image/jpeg,image/png,image/webp', false);
   if (!r) return null;
   const s = imageSize(r.bytes);
-  if (!s || s.w < PHOTO_MIN_W || s.w / s.h > 2.8 || s.w / s.h < 0.5) return null;
+  if (!s || s.w < PHOTO_MIN_W || s.w > 8000 || s.h > 8000 || s.w / s.h > 2.8 || s.w / s.h < 0.5) return null;
   return { bytes: r.bytes, media: s.media, w: s.w, h: s.h };
 }
 
@@ -745,7 +902,7 @@ const refMatch = (name, text) => {
 };
 
 /* the parts of the photo lookup, for the release checks (test/release/checks/smoke/ai-webphotos.mjs): no network, saved pages */
-export const webPhotoParts = { pageImages, photoPick, photoJunk, photoPagesFrom, imageSize, safeUrl, robotsRules, refMatch, srcsetBest };
+export const webPhotoParts = { pageImages, photoPick, photoJunk, photoPeople, photoPagesFrom, pageKind, photoVerdicts, imageSize, safeUrl, robotsRules, refMatch, srcsetBest };
 
 /* ---- POST /import: a drawing in, structure geometry out -------------------------------------------------------------------
    Request:  the picture as the body (image/jpeg or image/png); ?w=&h= its size in pixels, &floors=, &notes=
