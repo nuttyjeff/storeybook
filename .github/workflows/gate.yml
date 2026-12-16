@@ -73,6 +73,8 @@ jobs:
       # GitHub's Chrome has no HTML-in-Canvas: the book draws with painted textures there
       SB_BOOK_RASTER: '1'
       # owner's decision 14 Dec 2026: the book's heavy interaction checks (the skip pattern on the book job) run locally before each merge, not here
+      # owner's decision 16 Dec 2026: on GitHub's slow machines the book's checks get twice the click wait and time, and the book job runs once more if it fails
+      SB_BOOK_SLOW: '2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,7 +84,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: mkdir -p out && node build.js
       - name: Run gate part
-        run: node test/release/runner.mjs ${{ matrix.shard.args }}
+        run: |
+          node test/release/runner.mjs ${{ matrix.shard.args }} && exit 0
+          [ "${{ matrix.shard.name }}" = book ] || exit 1
+          echo "::warning::book job failed; one more try (owner's decision 16 Dec 2026)"
+          node test/release/runner.mjs ${{ matrix.shard.args }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

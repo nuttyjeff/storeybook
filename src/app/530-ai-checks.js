@@ -10,8 +10,8 @@ function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames
     for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){const A=bboxPts(rooms[i].pts),B=bboxPts(rooms[j].pts),x0=Math.max(A.x0,B.x0),y0=Math.max(A.y0,B.y0),w=Math.min(A.x1,B.x1)-x0,h=Math.min(A.y1,B.y1)-y0;if(w>300&&h>300){
       const N=24,pa=rooms[i].pts,pb=rooms[j].pts;let hit=0,mx0=1e99,my0=1e99,mx1=-1e99,my1=-1e99;for(let a=0;a<N;a++)for(let c=0;c<N;c++){const x=x0+(a+.5)*w/N,y=y0+(c+.5)*h/N;if(pointInPoly(x,y,pa)&&pointInPoly(x,y,pb)){hit++;if(x<mx0)mx0=x;if(x>mx1)mx1=x;if(y<my0)my0=y;if(y>my1)my1=y}}
       const area=hit/(N*N)*w*h,sm=Math.min(Math.abs(shoelace(pa)),Math.abs(shoelace(pb)));if(hit&&area>90000&&area>sm*0.05)say('ov'+rooms[i].id+rooms[j].id,`${F}: rooms "${rooms[i].name}" (id ${rooms[i].id}) and "${rooms[j].name}" (id ${rooms[j].id}) overlap by about ${Math.round(mx1-mx0+w/N)} x ${Math.round(my1-my0+h/N)} mm. Rooms may share an edge but must not overlap.`)}}
-    /* the site: every block inside the boundary and its setback (basements inside the boundary only: DECISIONS.md, 15 Dec 2026) */
-    if(SBND&&rooms.length)spAIIssues(F,rooms,l.kind==='B'?Object.assign({},SBND,{setback:0}):SBND,say);
+    /* the site: every block, basements included, inside the boundary and its setback (owner, 16 Dec 2026) */
+    if(SBND&&rooms.length)spAIIssues(F,rooms,SBND,say);
     /* furniture outside every room */
     if(rooms.length){const outI=items.filter(o=>!isOpening(o)&&!['Site','Column','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)));const fresh=outI.filter(o=>!seen.has('out'+o.id));fresh.forEach(o=>seen.add('out'+o.id));
       if(fresh.length)out.push(`${F}: ${fresh.length} item${fresh.length>1?'s are':' is'} outside every room: ${fresh.slice(0,8).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}${fresh.length>8?` and ${fresh.length-8} more`:''}. Move them inside a room or delete them.`)}
