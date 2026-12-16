@@ -3,6 +3,7 @@
    wall whiteboards and a lectern. They are ordinary library items (lib.js) with their own shapes; where each one goes (floor, wall, ceiling) is the
    general mounting in 040-categories.js. Nothing here checks a design: no sightline, coverage or acoustic rules.
    Every shape faces +y on the plan (the long room side of a wall item), which is +z in its 3D group.
+   Sizes and default heights are product sizes, not rules; where they come from is in docs/geometry-schema.md.
    To add a shape: name it in AV_SHAPES, draw its plan symbol in avSVG and its model in avModel. */
 const AV_SHAPES=['tv','wboard','screen','proj','spkbox','apan','cam','micarr','tmic','tbox','lectern'];
 function avSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,m=Math.min(hw,hd),R=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
