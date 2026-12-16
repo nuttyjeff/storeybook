@@ -196,3 +196,76 @@ The user changes them in Details while the tool is on (kept per type in `P.carp.
 | TV niche | 150 | to the ceiling | Recess 1800 wide x 1100 high, sill 900, 100 deep. |
 
 The 3D model's own proportions (door widths of about 500, shelf spacing of about 350, a 100 plinth) are drawing choices of the same kind.
+
+## Conference room preset (16 Dec 2026)
+
+Stage 3 of the conference room work. Code: `src/app/446-conference.js`. It is a room template (`TPL.CONF`, see `src/app/190-room-templates.js`):
+the room carries `tpl:{code:'CONF',p:{seats,disp,bench,acou}}` and every item or carpentry run it places carries `tp:<room id>`. Fitting out again
+removes everything with that `tp` and places the kit afresh, so it never stacks. The placed things are ordinary items and runs; no new item
+fields and no change to the plan format.
+
+- New room: Library, Architecture, Room templates, Conference room (inputs: clear width and depth, seats, screen, back bench, acoustic panels). A door is placed in the bottom wall.
+- Drawn room: select it, Details, "Fit out as conference room". Only a rectangular room with square-on walls; any other shape is refused in plain words.
+- `confEnv(room)` reads the room's clear inside size, its doors and windows and the furniture already in it; `confLayout(env,q)` works out the pieces;
+  `confFit(room,q)` places them (one undo step); `confMeasure(room)` returns the measurements shown in Details.
+- Seats: `0` (the default) means worked out from the room: the seat count of the largest table arrangement that fits with `front` and `walk` clear,
+  or failing that the largest that fits with `frontMin` and `sideMin`. Any other number is used as typed; if it does not fit, as many as fit are placed and the dialog says so.
+- The display goes on a short wall: the one with fewer doors and windows; on a tie, the one further from the door.
+- A piece that would overlap another, cross a door or window, or leave the room is left out, and the dialog lists what was left out and why.
+
+### Conference room layout defaults
+
+Every number below is a layout default chosen for this preset by the developer. None is a building, AV or joinery rule and nothing checks a design
+against them. They are the fields of `CONF` at the top of `src/app/446-conference.js`; change them there.
+
+| Name | Value | What it does |
+|---|---|---|
+| `walk` | 900 mm | Clear walkway left behind the chairs before a back bench, low cabinet or whiteboard is added. |
+| `sideMin` | 300 mm | Least clear space behind the chairs (sides and far end) for a table to be used at all. |
+| `front` | 1500 mm | Space between the display wall and the table when the seat count is worked out from the room. |
+| `frontMin` | 900 mm | Least space between the display wall and the table, or the chair at its head. |
+| `chairPitch` | 650 mm | Table length taken by one chair along a long side (so 3600 seats 5 a side). |
+| `chairOut` | 350 mm | A chair's centre stands this far out from the table edge. |
+| `endMinW` | 900 mm | A table this wide or wider takes a chair at each end. Ends are filled last, the display end last of all. |
+| `benchMin` | 1200 mm | Shortest back bench worth placing. The bench takes the longest clear stretch of the back wall. |
+| `credLen`, `credMin` | 2400, 1200 mm | Length of the low cabinet, and the shortest worth placing. |
+| `edge` | 150 mm | Nothing on a wall starts closer than this to the room corner. |
+| `gap` | 100 mm | Gap between things on the same wall, and beside a door or window. |
+| `doorClear` | 900 mm | Depth kept clear inside a door (the door's own width when that is more). |
+| `panelGap` | 600 mm | Gap between acoustic wall panels. One panel for each 1800 of table length. |
+| `spkSpacing` | 2400 mm | One pair of ceiling speakers for about this much table length. |
+| `spkOff` | 450 mm | The two rows of ceiling speakers are this far outside the table's long edges. |
+| `projDist` | 1.5 | The ceiling projector hangs this many screen widths from the screen. |
+| `seatsMax` | 60 | Most seats one fit-out places. |
+| `dispMinW` | 600 mm | Measurements only: a wall display narrower than this counts as a control panel, not the room's display. |
+| `display` | up to 5 m: 55 in; 7 m: 65 in; 9 m: 75 in; 12 m: 86 in; longer: 98 in | Which wall display for which room length (the longer clear inside size). A plain choice, not a viewing rule. A smaller one is used when the wall has no clear stretch for it. |
+| `screen` | up to 7 m: 2400; 10 m: 3000; longer: 3600 | The same choice for a projector screen. A screen taller than the ceiling allows is passed over. |
+| `tables`, `runs`, `runMax` | the five library meeting tables; 3600 and 4800 end to end, up to 4 | The tables a fit-out chooses from. |
+| library codes | `CH-MTG`, `SBAR`, `CAM-C`, `PRJ-C`, `SPK`, `MIC-C`, `MIC-T`, `TCB`, `TCP`, `RBP`, `AWP1206`, `ACP1212`, `WBW2412`, `WBW1812` | What each piece is. Heights come from each item's library mounting height. |
+
+Other placing choices, of the same kind: the soundbar sits under the display at its library height (left out when a projector screen leaves less than
+300 above the floor for it); the camera sits 20 above the display, or beside a screen that reaches too near the ceiling; the low cabinet and whiteboard
+go on the side wall away from the door, acoustic wall panels on the other; the ceiling microphone hangs over the table's centre with acoustic ceiling
+panels along the centre line either side; each table gets a connection box at its middle and one or two table microphones; the control and booking
+panels go inside the room beside the door, or with no door on a side wall at the display end. The back bench and low cabinet use the Carpentry sizes above.
+
+### Conference room measurements
+
+Shown in a room's Details when the room holds a wall display at least `dispMinW` wide or a projector screen (the widest one counts). They are
+measurements only: no pass or fail, no colour, no recommended range.
+
+| Row | How it is measured |
+|---|---|
+| Display width, height, diagonal | The item's outside size (`w`, `h`); the diagonal also in inches. A projector screen's size includes its case. |
+| Seats (chairs) | Chairs (shape `chair`) whose centre is in the room. Bench seats are not counted. |
+| Display to nearest and farthest seat | Plan distance from the display's centre to each chair's centre. |
+| Farthest seat distance ÷ display height | That distance over the item's height. |
+| Speakers, ceiling speaker spacing | All speakers in the room; for ceiling speakers, each one's distance to its nearest neighbour (smallest to largest). |
+| Acoustic wall and ceiling panels | Wall panels: width x height. Ceiling panels: width x depth. Share of wall area (perimeter x ceiling height, doors and windows not taken out) and of the room's floor area. |
+
+### AI commands added with it
+
+- `{"do":"conference_room","room":"name or id",["seats":12],["screen":"display|projector"],["bench":true],["acoustic":true]}` runs the same fit-out;
+  `"x","y","w","h","name"` instead of `"room"` draws the room first. Doors issued before it are read.
+- `{"do":"carpentry","type":"bench|low|tall|table|shelf|panel|niche","pts":[[x,y],[x,y]],["flip":true]}` calls `carpMake`.
+- `place` of a library item whose mounting is `wall` seats it on the nearest wall face (`seatWindow`), with optional `"height"` for `z`.

@@ -45,6 +45,9 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"room","name":"Meeting 1","x":0,"y":0,"w":6000,"h":4000,["zone":"white|green|red|black"],["walls":false],["bridge":true]}  or "pts":[[x,y],...] instead of x,y,w,h; bridge true = a sky bridge, link deck or walkway spanning between blocks with nothing under it (no columns, not reported as floating)
 - {"do":"wall","pts":[[x,y],[x,y],...],["closed":true],["thickness":200]}
 - {"do":"place","code":"WS1470","x":..,"y":..,["rotation":0],["label":".."]}
+  a wall item (display, projector screen, wall panel, whiteboard) goes on the nearest wall face to x,y, with ["height":mm above the floor]; a ceiling item hangs at x,y
+- {"do":"carpentry","type":"bench|low|tall|table|shelf|panel|niche","pts":[[x,y],[x,y]],["flip":true]}  built-in joinery along a line on a wall face, drawn like a wall; flip puts it on the other side
+- {"do":"conference_room","room":"name or id",["seats":12],["screen":"display|projector"],["bench":true],["acoustic":true]}  fits out a rectangular room as a conference room in one command: table, chairs, display or projector, sound, camera, panels, a back bench when it fits. Add the room's doors first. Use this, not item-by-item placing; "x","y","w","h","name" instead of "room" draws the room too. seats left out = worked out from the room size
 - {"do":"array","code":"WS1470","x":..,"y":..,"rows":r,"cols":c,["dx":pitch along x],["dy":pitch along y],["rotation":0]}  x,y is the first item's centre
 - {"do":"door","x":..,"y":..,["rotation":0|90],["width":900|1000|1800],["exit":true]}
 - {"do":"window","x":..,"y":..,["width":1500],["full_height":false]}  one window, set into the wall at that point
