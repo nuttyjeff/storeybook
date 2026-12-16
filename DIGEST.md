@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, PR 55 merged to main (Feedback button)
+
+- **Merged:** PR 55 after a full green gate on aa37aa3. Three earlier runs failed on the new Feedback check: GitHub's wider fonts showed the button cutting the save status at 1280 px. Fixed in the app: the button steps aside whenever it makes the cut any worse.
+- **In it:** a Feedback button in the top bar (QR code to scan or click, and a link to the form), "Give feedback" in the ⋮ menu, in Search and in the phone's More; GitHub's stored screenshots refreshed.
+- **Self-test on the main preview:** desktop 1500 px: button with label, menu opens, QR and link point to the form, Escape closes: pass. Laptop 1280 px and iPad 1024 px: button steps aside, menu entry present: pass. Emulated iPhone 13: More › Give feedback opens the form: pass. No errors, no sideways scroll.
+- **Open decisions:** 1 (Feedback button on narrower screens). **Started:** conference room, stage 1 (owner: "ok build all"). **Not live:** PR 54 and PR 55.
+
 ## 16 Dec 2026, PR 54 merged to main (owner's decisions applied)
 
 - **Merged:** PR 54 after a full green gate (18 of 18 jobs). The book job passed first time with twice the click wait (owner's decision); one job failed once on GitHub's browser install and passed on re-run.

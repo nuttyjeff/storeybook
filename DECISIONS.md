@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **16 Dec 2026 · Feedback button on narrower screens: step aside, or always show?** You asked for it "in the top bar where people can easily see". Measured on the main preview: the button shows from about 1366 px wide (with the word Feedback from 1440 px). At 1280 px laptops and on iPads (1024 px) the bar is full, so the button steps aside into the ⋮ menu as "Give feedback"; on phones it is in More. Options: (1) always show the icon on laptops and iPads and let the save status under the plan name be cut a little shorter (about 20 to 45 px of text) (my recommendation: it matches what you asked for, and the full status is still in its tooltip); (2) keep as built; (3) move it out of the top bar to a fixed corner tab that is always visible. Meanwhile: (2), as built.
 
 ## Answered
 
