@@ -175,7 +175,7 @@ async function reset(pg,{keep3D=false}={}){
     if(o.WALK.on)g('#v3-walk').click();
     document.querySelectorAll('.keys-modal').forEach(m=>m.hidden=true);
     if(!g('#multibar').hidden)g('#multi-done').click();
-    ['#pop-set','#pop-more','#pop-shape','#pop-layers','#pop-floor','#pop-stl','#pop-save','#ctxmenu'].forEach(s=>{const e=g(s);if(e)e.hidden=true});
+    ['#pop-set','#pop-fb','#pop-more','#pop-shape','#pop-layers','#pop-floor','#pop-stl','#pop-save','#ctxmenu'].forEach(s=>{const e=g(s);if(e)e.hidden=true});
     if(!g('#msheet').hidden)g('#msheet [data-msheet-close]').click();
     if(o.SUN().on)g('#v3-sun').click();
     o.setTool('select');o.setSel([]);

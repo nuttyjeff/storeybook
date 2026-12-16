@@ -4,6 +4,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## Now
 
+- [ ] **Conference room, fully kitted** (owner, 16 Dec 2026: "ok build all"). Stage 1: AV and acoustic library items with a general mount (floor, wall, ceiling) and mounting height. Stage 2: a Carpentry tool drawn like a wall (bench seat, full-height cabinet, low cabinet, built-in table, shelving, wall panelling, TV niche), Push/Pull, schedule by length and front area. Stage 3: a conference room preset, the AI builds one from a prompt, measurements shown. No AV design rules or cost rates without the owner. Done when: all three stages are on main with checks, self-tested on desktop and phone. Stage 1 in progress.
 - [ ] **Standing: the AI builds facades from a prompt** (owner, 15 Dec 2026: "a core aspect of this app"). Monday nights only (owner, 16 Dec): run the reference suite on the preview with the real AI, add at least one new reference building with photos we may use, fix the biggest gap the judge names, report the mean and movers. Never ticked.
 - [ ] **Glass missing between fins** (owner, 15 Dec): a fins facade shows the fins with nothing between them. In progress.
 - [ ] **Wrong reference photo** (owner, 15 Dec): "CMPB building" fetched an aerial photo of the old Kallang Airport terminal; only use photos whose page or file names the building, else none and ask. In progress.

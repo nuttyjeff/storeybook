@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, PR 54 merged to main (owner's decisions applied)
+
+- **Merged:** PR 54 after a full green gate (18 of 18 jobs). The book job passed first time with twice the click wait (owner's decision); one job failed once on GitHub's browser install and passed on re-run.
+- **In it:** roof behind a parapet, crowns, sky bridges, whole-tower check photos, the judge-view fix, Raffles Hotel and Empire State references, web photo failure reason, basements held inside the setback (owner), Monday-only AI training with a US$10 API cap (owner).
+- **Self-test on the main preview:** Crown (spire) and "Parapet in front of the roof" (front, tiled gable) through the real Floors panel, desktop and emulated iPhone 13: pass, no errors, no sideways scroll. Not run: anything needing a real AI build (Mondays only now).
+- **Open decisions:** none. **Not live:** all of PR 54 except the web photo failure reason.
+
 ## 16 Dec 2026, 08:00 release (owner's go-ahead)
 
 - **Live:** only the web photo failure reason (commit 09ff5b0 on release, from 1ad77c1). When the web photo search fails, the chat now says why: the status and message, or "no answer within 60 s". Nothing else from PR 54 is live. Release is one commit ahead of main until PR 54 merges.
