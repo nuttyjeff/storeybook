@@ -12,8 +12,8 @@ function feedbackQR(px){const h=FEEDBACK_QR,N=Math.floor(Math.sqrt(h.length*4)),
 function feedbackOpen(){window.open(FEEDBACK_URL,'_blank','noopener')}
 (()=>{const b=$('#b-fb'),p=$('#pop-fb');if(!b||!p)return;
   b.addEventListener('click',e=>{e.stopPropagation();
-    /* a phone: the button beside Save, More › Give feedback, the menu and Search all open the form at once */
-    if(PHONE()){closePops();feedbackOpen();return}
+    /* a phone in the hand: the button beside Save, More › Give feedback, the menu and Search all open the form at once. An iPad held upright has the phone's bars but is big enough to scan: it gets the menu with the code */
+    if(matchMedia('(max-width:480px), (pointer:coarse) and (max-height:500px)').matches){closePops();feedbackOpen();return}
     if(!p.firstChild){const a=`href="${esc(FEEDBACK_URL)}" target="_blank" rel="noopener"`;
       p.innerHTML=`<h3>Give feedback</h3><p style="margin:0 8px 8px;font-size:13px;color:var(--muted)">Scan with your phone, or click the code</p><a id="fb-qr" ${a} aria-label="Open the feedback form" style="display:block;width:182px;margin:0 auto 8px;border:1px solid var(--line);border-radius:7px;overflow:hidden">${feedbackQR(180)}</a><p style="margin:0 8px 6px;text-align:center;font-size:13.5px"><a id="fb-link" ${a} style="color:inherit;text-decoration:underline">Open the feedback form</a></p>`}
     togglePop('#pop-fb')});
