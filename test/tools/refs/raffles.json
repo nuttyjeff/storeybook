@@ -1,0 +1,29 @@
+{
+ "name": "Raffles Hotel",
+ "request": "Build something like the Raffles Hotel main building in Singapore.",
+ "photos": [
+  "raffles/1.jpg",
+  "raffles/2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   3,
+   3
+  ],
+  "facades_any": [
+   "colonial",
+   "render"
+  ],
+  "colours_any": [
+   "white",
+   "cream",
+   "as designed"
+  ],
+  "windows": true,
+  "roof_any": [
+   "tile",
+   "tilegable"
+  ]
+ },
+ "sources": "Wikipedia, Raffles Hotel (read 15 Dec 2026): 3 storeys (floor_count), colonial style, main building by Regent Alfred John Bidwell of Swan and Maclaren, completed 1899. No published height or plan size was found, so neither is checked; the white walls, the red tiled roofs above a parapet and pediment, the arched upper windows and the cast-iron porch are from the photographs. A building whose roof is a large part of its look: the type the set lacked (the judge's roof mark is the lowest)."
+}

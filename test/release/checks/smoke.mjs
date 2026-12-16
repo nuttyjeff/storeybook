@@ -348,9 +348,13 @@ async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   /* every browser context the check opens of its own is closed when it ends, also when it ran past its time (its own finally never ran:
      a heavy WebGL page left open starved the checks after it on GitHub, 13 Dec 2026) */
   const ctx0=new Set(b.contexts?b.contexts():[]);
-  try{res=await Promise.race([(async()=>{if(c.open!==false)pg=await openFresh(b,c.open,hold);return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${(c.timeout||90000)/1000}s`)),c.timeout||90000)})]);
+  /* SB_BOOK_SLOW=k (GitHub's book job, owner's decision 16 Dec 2026): the book's checks get k times the click and wait time
+     (Playwright's 30 s default) and k times their own time limit, on every context they open */
+  const slow=/landing/.test(c.file||'')&&+process.env.SB_BOOK_SLOW>1?+process.env.SB_BOOK_SLOW:1,lim=(c.timeout||90000)*slow,nc0=b.newContext;
+  if(slow>1)b.newContext=async(...a)=>{const x=await nc0.apply(b,a);x.setDefaultTimeout(30000*slow);return x};
+  try{res=await Promise.race([(async()=>{if(c.open!==false){pg=await openFresh(b,c.open,hold);if(slow>1)pg.setDefaultTimeout(30000*slow)}return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${lim/1000}s`)),lim)})]);
     if(!Array.isArray(res)){if(typeof res==='boolean')res={pass:res};if(!res||typeof res!=='object')throw new Error('run returned neither true/false nor {pass,detail}');if(!got.some(x=>x.id===c.id))got.push({id:c.id,name:c.name||c.id,pass:!!res.pass,detail:res.detail,ms:Date.now()-t0})}}
-  catch(e){threw=`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}finally{clearTimeout(timer)}
+  catch(e){threw=`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}finally{clearTimeout(timer);b.newContext=nc0}
   const want=idsOf(c),rows=[];
   for(const id of want){const x=got.find(g=>g.id===id);rows.push(x||{id,name:id===c.id&&c.name||id,pass:false,detail:threw||`${c.id} (${c.file}) did not record ${id}`,ms:Date.now()-t0})}
   for(const x of got)if(!want.includes(x.id))rows.push({...x,pass:false,detail:`${c.id} (${c.file}) recorded ${x.id}, which it does not name in id or also`});

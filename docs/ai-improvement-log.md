@@ -33,3 +33,29 @@ Over all 8 buildings: c2 73.5, c3 74.1. New in c3b: Pinnacle@Duxton 72 (judged 5
 **Harness.** `test/tools/ref-ai.mjs` now answers "No" when a reference photo is asked about as a site plan: since the site-plot feature, the shophouse street photo (a painted front with a closed outline) raises "Is this a site plan?" on attach, which blocked Send and lost the build in c3.
 
 **Cost.** About US$0.30 an Opus build plus a few cents to judge. This session: about 40 builds, roughly US$13 including judging.
+
+## 15 Dec 2026, night run (SGT 16 Dec, 02:24 to 04:15)
+
+Preview: https://claude-clever-curie-5kb34m.storeybook.pages.dev, branch `claude/clever-curie-5kb34m`; work on branch `nightly-facade`. Opus builds (`REF_MODEL=claude-opus-5-5`), 11 judged buildings (9 as before, plus Raffles Hotel and the Empire State Building, new tonight).
+
+| Run | Code | Capital | ESB | GMC | Hill St | OCBC | Pinnacle | PPC | Raffles | Seagram | Shophouse | Trellick | Mean of 11 (judged) | Mean of the old 9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b, 02:24 | preview 1ad77c1 (main + web photo failure reason) | 68 | 70 | 70 | 74 | 80 | 80 | 71 | 74 | 78 | 70 | 76 | 73.7 (57.7) | 74.1 |
+| c1, 03:03 | + roof behind a parapet, crowns, bridge rooms, rules for the top, shophouse parapet and linked blocks (efdcae9) | 68 | 70 | 68 | 74 | 78 | 76 | 80 | 76 | 76 | 72 | 72 | 73.6 (56.7) | 73.8 |
+| c2, 03:42 (6 only) | + bridges drawn as open decks, look-again photos framed on the whole building (90e021c) | | 66 | | | 68 | 74 | | 70 | | 74 | 77 | | |
+| c3, 04:00 (3 only) | same code; judge views of towers framed whole (harness fix, below) | | 82 | | | 79 | 76 | | | | | | | |
+
+Judge's six marks, mean over 11: b massing 3.09, proportions 3.00, cladding 2.82, colour 3.09, windows 3.09, roof 2.18; c1 3.09, 2.91, 2.73, 2.91, 2.91, roof 2.45.
+
+**Change 1 (kept, except the linked-blocks rule): the top of the building.** New in the app and the AI's commands: `roof_parapet` (a pitched roof with no overhang behind a parapet on the front, or all sides, each unit's parapet in its own colour, with a coping; also "Parapet in front of the roof" in the Floors panel); `crown` on a flat roof (band = a screen of fins with a rim, lantern, dome, pyramid, spire; height and colour; "Crown" and "Crown height" in the Floors panel); a room with `"bridge":true` (a sky bridge or link deck) is not reported as floating and gets no columns under it, and from c2 is drawn as an open planted deck with a railing and an edge beam on its open sides, with no walls, facade or roof across the gap. Rules: THE TOP (draw how the building ends against the sky; roof_parapet; crown kinds) and a shophouse row's roof as a tiled gable behind a front parapet. Smoke checks `s-factop-parapet`, `s-factop-crown`, `s-factop-bridge`.
+Effect: mean 73.7 to 73.6 over 11, inside the noise; the roof mark rose 2.18 to 2.45. The builds used what they were aimed at: the shophouse row and Raffles took the parapet, Pinnacle drew six bridge rooms (c1), the ESB took a 62 m spire. Shophouse 70 to 72 and 74 (roof mark 2 to 3); Raffles 74 to 76 and 70 (mixed); ESB unchanged while the judge could not see its top (below), 82 with it framed (roof mark 1 to 4).
+**The linked-blocks rule (taken back).** It told the model to draw linked towers as separate blocks with gaps and bridge rooms between; Pinnacle fell 80 to 76, 74 and 76 in three builds, and the judge said "seven separate slim towers instead of blocks fused into two slabs". Removed after c3; the bridge command and its deck drawing stay, documented in the command list only.
+OCBC fell 80 to 68 in c2 without using any new command (no crown, no bridge), and was 79 in c3: build-to-build noise, the size the earlier log records.
+
+**Change 2 (kept): the AI's look-again photos frame the whole building.** The Building view had been framed on the empty plan, so after a tall build the three photos the model gets of its own result showed the foot of the tower; the ESB model replied "the top and the antenna are cropped out of these views, so I couldn't check them". `aiRefShots` now aims at the building's middle, far enough back for its full height, with the camera's depth range opened to suit. Smoke check `s-factop-shots` (fails before the fix). In c2 the model then discussed and corrected its mast and needle.
+
+**Harness finding: the judge never saw the top of a tower.** `test/tools/ref-ai.mjs` decided "tower" by counting floor labels with selectors that match nothing in the app (`.blabs`, `[class*=lab]`; the labels are `#v3 .bld-lbl`), so every tower was zoomed in seven steps like a low building, its top cut off. That is part of why the roof mark is lowest on towers (OCBC, ESB, Pinnacle, Capital all 1 or 2). Fixed: towers are found by their labels and framed whole with Perspective first; low buildings keep their old views; `REF_FRAME=0` keeps the old tower views. ESB with the fix: 82 (roof 4) against 66 to 70 (roof 1). **Scores for towers before and after this fix are not comparable: the next run needs a fresh baseline.**
+
+**Reference set.** Added Raffles Hotel (3 storeys, white colonial with red tiled hip roofs over a parapet and pediment; 2 photos) and the Empire State Building (102 storeys, 381 m to the roof, setbacks at the 6th, 21st, 25th, 30th, 72nd, 81st and 85th storeys, 62 m spire; 2 photos). Photos from Wikimedia Commons (credited in `test/tools/refs/photos/ATTRIBUTION.md`), facts from the cited Wikipedia articles. Commons' API rate-limited this network again; file pages read as raw wikitext and thumbnails from thumb.wikimedia.org still worked.
+
+**Cost.** b US$4.27 (11 builds), c1 US$3.87 (11), c2 US$2.07 (6), c3 US$1.15 (3): US$11.36, about US$0.37 a build including judging.
