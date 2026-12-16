@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=12;
+const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=13;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-13';
@@ -35,7 +35,11 @@ const PLAN_STEPS={
 };
 /* the built-in items added with the conference room kit (LIB_V 12) */
 const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060|WBW\d{4}|LECT)$/;
+/* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
+const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* only the category moves, and only on a row still filed under IT: a user's own sizes, names, rates and heights on those rows are kept */
+  12:(lib,notes)=>{let n=0;lib.forEach(l=>{if(AV_ELEC.test(l.code)&&l.cat==='IT'){l.cat='Electrical';if(!l.grp)l.grp='Audio visual';n++}});if(n)notes.push(`Library updated: ${n} audio visual items are now under Electrical › Audio visual`)},
   /* the conference room kit: displays, projectors and screens, speakers, cameras and microphones, acoustic panels, whiteboards, a lectern */
   11:(lib,notes)=>{const def=defLib();const add=def.filter(d=>AV_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} conference room items (displays, projectors, screens, speakers, microphones, acoustic panels)`)},
   10:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Solar PV'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: solar PV module (Mechanical)')},
@@ -75,6 +79,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM)n[k]=k==='h'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
+    /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
     if(n.z!=null){n.z=num(n.z,0);if(!n.z||Math.abs(n.z)>LIM)delete n.z}
     if(isCeil(n)){n.drop=Math.max(0,num(n.drop,0));n.cov=Math.max(0,num(n.cov,0));if(/^cctv/.test(n.shape)){n.tilt=Math.max(0,Math.min(90,num(n.tilt,20)));n.fov=Math.max(50,Math.min(180,num(n.fov,90)));n.range=Math.max(500,num(n.range,15000))}}}
@@ -84,7 +89,7 @@ function normObj(o,seen){
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -114,7 +119,10 @@ function migratePlan(raw,asIs){
     b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:String(l.id||uid()),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
     if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
-    if(!asIs)rsOnLoad(out,notes);syncFloorIn(out)}
+    /* a plan that carries the mark rs was saved by a StoreyBook that splits rooms as walls are drawn: its rooms are already what the session made of them, and they open
+       exactly as saved. That includes a room the user moved across a wall, which the session leaves whole; splitting it on open gave back a different plan from the one
+       saved (random user engineer-2, 16 Dec 2026). A file without the mark (older, or written by something else) has its rooms split along its walls as before */
+    if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;syncFloorIn(out)}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

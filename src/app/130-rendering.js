@@ -13,7 +13,7 @@ function computeClash(moving){
   const pairs=new Set(),zpairs=new Set();
   if(!full){clashCache.pairs.forEach(k=>{const[a,b]=k.split('|');if(alive.has(a)&&alive.has(b)&&!moving.has(a)&&!moving.has(b))pairs.add(k)});
     clashCache.zpairs.forEach(k=>{const[a,b]=k.split('|'),ai=a.split(':')[0];if(alive.has(ai)&&alive.has(b)&&!moving.has(ai)&&!moving.has(b))zpairs.add(k)})}
-  const test=(A,B)=>{if(zApart(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
+  const test=(A,B)=>{if(zApart(A.o,B.o)||carpPair(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
   const ztest=(A,B)=>{if(!A.zb||zApart(A.o,B.o)||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
   if(full){/* a grid finds the neighbours, so a plan with tens of thousands of items is not tested pair by pair */
     const CS=4000,grid=new Map(),big=[],cx=v=>Math.floor(v/CS);const three=(A,B)=>{test(A,B);ztest(A,B);ztest(B,A)};
@@ -71,6 +71,7 @@ function shapeSVG(o){
     case 'acp':case 'baffle':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><rect class="d" x="${-hw*0.85}" y="${-hd*0.85}" width="${w*0.85}" height="${d*0.85}" style="fill:none"/>`;break;
     case 'window':{const g=Math.max(8,d*0.14);s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-g}H${hw}M${-hw} ${g}H${hw}"/>`;break}
     case 'poly':s=`<path class="b" d="M${(o.pts||[]).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;break;
+    case 'carp':s=carpSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;

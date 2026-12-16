@@ -31,6 +31,9 @@ function rsPending(){if(!RS||RS.S!==S||RS.roof!==roofMode||RS.fl!==(S.bld?S.bld.
   RS.map=cur;return boxes.length||fresh.size?roomsFollowWalls(boxes,fresh):false}
 /* the same outline (same corners, any start or direction) */
 function rsSame(a,b){if(!a||!b||a.length!==b.length)return false;if(Math.abs(Math.abs(polyArea(a))-Math.abs(polyArea(b)))>1)return false;return a.every(p=>b.some(q=>Math.abs(p[0]-q[0])<0.01&&Math.abs(p[1]-q[1])<0.01))}
+/* the same outline, whether or not a corner is marked where a wall meets a straight side. A room that already has the shape the walls give it is left exactly as it is:
+   re-forming it on open put that extra corner in, so a saved plan came back with a room that had changed (found by the random users, 16 Dec 2026) */
+const rsAlike=(a,b)=>rsSame(a,b)||(!!a&&!!b&&rsSame(dropCollinear(a.map(p=>p.slice())),dropCollinear(b.map(p=>p.slice()))));
 const rsStraight=(a,b,d)=>Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))/(Math.hypot(d[0]-a[0],d[1]-a[1])||1)<0.5;
 /* the parts a room outline is divided into by the walls' centrelines, largest first; [base] when nothing divides it */
 function rsSplit(base,walls){
@@ -127,7 +130,7 @@ function rsApply(objs,boxes,ids,only){
   const gone=new Map(),added=[],lost=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
   units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m;
     if(m.length===1&&parts.length===1)return;
-    if(parts.length===m.length&&parts.every(p=>m.some(r=>rsSame(r.pts,p))))return;/* the walls that changed leave these parts as they were */
+    if(parts.length===m.length&&parts.every(p=>m.some(r=>rsAlike(r.pts,p))))return;/* the walls that changed leave these parts as they were */
     /* which part each room overlaps most: sample the outline on a grid */
     const bb=bboxPts(u.base),A=Math.abs(polyArea(u.base))||1,st=Math.max(10,Math.sqrt(A/3000));const ov=m.map(()=>parts.map(()=>0));
     for(let y=bb.y0+st/2;y<bb.y1;y+=st)for(let x=bb.x0+st/2;x<bb.x1;x+=st){const pi=parts.findIndex(p=>pointInPoly(x,y,p));if(pi<0)continue;const mi=m.findIndex(r=>pointInPoly(x,y,r.pts));if(mi>=0)ov[mi][pi]++}
@@ -137,7 +140,7 @@ function rsApply(objs,boxes,ids,only){
     const g=parts.length>1?(u.g||ids.sg(m[0])):null;const keepP=m.map(r=>r.sgP).find(Boolean);const into=[],owner=parts.map((p,pi)=>mOf[pi]>=0?m[mOf[pi]]:null);
     m.forEach((r,mi)=>{if(pOf[mi]<0){let bp=0,bv=-1;parts.forEach((p,pi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];bp=pi}});into.push([r,bp]);return}const p=parts[pOf[mi]];
       if(parts.length===1){r.pts=keepP&&rsSame(keepP,p)?keepP.map(q=>q.slice()):p;delete r.sg;delete r.sgP;delete r.sgL;if(u.L){/* one room again: it follows its wall as before */r.link=u.L;if('_lk' in r)r._lk=null}}
-      else{if(!rsSame(r.pts,p))r.pts=p;r.sg=g;if(!u.g&&!r.sgP)r.sgP=u.base.map(q=>q.slice());if(u.L){delete r.link;r.sgL=u.L}}});
+      else{if(!rsAlike(r.pts,p))r.pts=p;r.sg=g;if(!u.g&&!r.sgP)r.sgP=u.base.map(q=>q.slice());if(u.L){delete r.link;r.sgL=u.L}}});
     /* the outline before the split stays with the group when the room that held it merges away */
     if(parts.length>1&&keepP&&!m.some(r=>pOf[m.indexOf(r)]>=0&&r.sgP)){const k=m.find((r,mi)=>pOf[mi]>=0);if(k)k.sgP=keepP}
     parts.forEach((p,pi)=>{if(mOf[pi]>=0)return;let src=0,bv=-1;m.forEach((r,mi)=>{if(ov[mi][pi]>bv){bv=ov[mi][pi];src=mi}});const from=m[src];
@@ -165,6 +168,7 @@ function roomsFollowWalls(boxes,only){
   clashDirty=true;render();setTimeout(()=>{try{renderInspector()}catch(e){}},0);return true}
 /* a plan being opened: on every floor, rooms that walls already divide are split as they would be had the walls just been drawn. Part of loading:
    no Undo step. New rooms get ids made from the room they came from, so two windows opening the same saved plan end up with the same rooms */
+/* Only for a plan without the mark rs (migratePlan): one saved since rooms began to follow walls opens exactly as it was saved */
 function rsOnLoad(plan,notes){let n=0;
   try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);b.levels.forEach(l=>{all(l.base);all(l.fit)});
     const ids={id:from=>{let k=1,id;do{id=from.id+'-'+(++k)}while(used.has(id));used.add(id);return id},sg:r=>'sg-'+r.id};

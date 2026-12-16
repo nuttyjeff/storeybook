@@ -1,5 +1,5 @@
 /* ================= layers ================= */
-const LAYER_DEF=[['walls','Walls and rooms'],['site','Site: roads, fences, outdoor items'],['doors','Doors and windows'],['secz','Security zones'],['furn','Furniture'],['labels','Room labels'],['areas','Room areas'],['walldims','Wall dimensions'],['measures','Measurements'],['texts','Text labels'],['zones','Clearance zones'],['gaps','Spacing guides'],['under','Floor plan underlay'],['grid','Grid'],['cgrid','Column grid'],['mig','MIG check'],['ceil','Ceiling items'],['cover','Coverage and camera views']];
+const LAYER_DEF=[['walls','Walls and rooms'],['site','Site: roads, fences, outdoor items'],['doors','Doors and windows'],['secz','Security zones'],['furn','Furniture'],['carp','Carpentry'],['labels','Room labels'],['areas','Room areas'],['walldims','Wall dimensions'],['measures','Measurements'],['texts','Text labels'],['zones','Clearance zones'],['gaps','Spacing guides'],['under','Floor plan underlay'],['grid','Grid'],['cgrid','Column grid'],['mig','MIG check'],['ceil','Ceiling items'],['cover','Coverage and camera views']];
 const EYE='<svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg class="ic" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 /* a layer switched back to its default is removed from the prefs, so off-then-on leaves them exactly as they were */
@@ -9,7 +9,7 @@ function renderLayers(){
   let h='';const kindsOpen=lyKinds||P.hideCats.length>0;
   LAYER_DEF.forEach(([k,n])=>{const on=LY(k);
     h+=`<div class="ly${on?'':' off'}"><span>${n}</span>${k==='furn'?`<button type="button" class="btn icon ghost sm lyx" data-lyx aria-expanded="${kindsOpen}" aria-label="${kindsOpen?'Fold away':'Show'} the kinds of furniture" title="${kindsOpen?'Fold away':'Show'} the kinds of furniture">${kindsOpen?'▾':'▸'}</button>`:''}<button type="button" class="btn icon ghost sm" data-ly="${k}" aria-pressed="${on}" aria-label="${on?'Hide':'Show'} ${n}">${on?EYE:EYEOFF}</button></div>`;
-    if(k==='furn'&&kindsOpen){const cats=[...new Set(LIB.map(l=>l.cat).concat(S.objs.filter(o=>o.t==='item').map(o=>o.cat),S.objs.filter(o=>o.setCat).map(o=>o.setCat)))].filter(c=>c!=='Door'&&c!=='Window'&&c!=='Column'&&c!=='Ceiling'&&c!=='Core');
+    if(k==='furn'&&kindsOpen){const cats=[...new Set(LIB.map(l=>l.cat).concat(S.objs.filter(o=>o.t==='item').map(o=>o.cat),S.objs.filter(o=>o.setCat).map(o=>o.setCat)))].filter(c=>c!=='Door'&&c!=='Window'&&c!=='Column'&&c!=='Ceiling'&&c!=='Core'&&c!=='Carpentry');
       cats.forEach(c=>{const con=!P.hideCats.includes(c);h+=`<div class="ly sub${con&&on?'':' off'}"><span>${esc(c)}</span><button type="button" class="btn icon ghost sm" data-lycat="${esc(c)}" aria-pressed="${con}" aria-label="${con?'Hide':'Show'} ${esc(c)}">${con?EYE:EYEOFF}</button></div>`})}
   });
   $('#ly-list').innerHTML=h;

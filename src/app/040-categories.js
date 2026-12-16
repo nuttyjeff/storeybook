@@ -1,5 +1,7 @@
 /* ================= categories ================= */
-const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Custom:'custom'};
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Custom:'custom'};
+/* built-in joinery drawn with the Carpentry tool (stage 2 of the conference room work): an ordinary item with shape 'carp'; see 444-carpentry.js */
+const isCarp=o=>!!o&&o.t==='item'&&o.shape==='carp';
 /* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
 const isCeil=o=>!!o&&o.t==='item'&&(o.cat==='Ceiling'||o.mount==='ceiling');
 /* mounting (stage 1 of the conference room work, 16 Dec 2026): any item can stand on the floor (the default), hang on a wall face or hang from the ceiling.

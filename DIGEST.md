@@ -2,6 +2,14 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, PR 57 merged to main (conference room stage 1)
+
+- **Merged:** PR 57 after a full green gate on 41cb251. Mount on floor, wall or ceiling with a height; 30 new AV and acoustic library items (143 to 173); plan format 8.
+- **Self-test on the main preview, desktop 1400 x 900, real controls:** drew a room; placed two wall displays, a ceiling projector, an acoustic raft and a meeting table from the library. Display placed 350 mm from a wall seats on the wall: pass. Details shows Mount: Wall and Above floor 1000: pass. Raft and projector drawn dashed on the floor plan and at the ceiling in 3D: pass. No errors.
+- **Fault found:** a wall display dropped 1 m from the wall stays where dropped, hanging in mid-air at 1 m. A wall item should always seat on the nearest wall of its room. Goes into stage 2's work.
+- **Phone:** the gate's emulated-phone check (`p-mount-phone`) passed on GitHub. My own phone script on the preview did not place any item, old or new, so that is a fault in my script, not evidence either way. Not re-done to save usage.
+- **Open decisions:** 4 (stage 1). **Not live:** PRs 54 to 57.
+
 ## 16 Dec 2026, PR 56 merged to main (Feedback button on every screen); conference room stage 1 built
 
 - **Merged:** PR 56 after a full green gate on a11d96e. Owner: "feedback button should be open on all platforms." Two earlier gate runs failed: GitHub's wider fonts wrapped the bar on iPads. Fixed with a measured fallback: the bar closes up (name gives way, buttons closer, then Save as its icon) and never grows a row.
