@@ -168,6 +168,7 @@ function roomsFollowWalls(boxes,only){
   clashDirty=true;render();setTimeout(()=>{try{renderInspector()}catch(e){}},0);return true}
 /* a plan being opened: on every floor, rooms that walls already divide are split as they would be had the walls just been drawn. Part of loading:
    no Undo step. New rooms get ids made from the room they came from, so two windows opening the same saved plan end up with the same rooms */
+/* Only for a plan without the mark rs (migratePlan): one saved since rooms began to follow walls opens exactly as it was saved */
 function rsOnLoad(plan,notes){let n=0;
   try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);b.levels.forEach(l=>{all(l.base);all(l.fit)});
     const ids={id:from=>{let k=1,id;do{id=from.id+'-'+(++k)}while(used.has(id));used.add(id);return id},sg:r=>'sg-'+r.id};

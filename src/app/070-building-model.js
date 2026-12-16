@@ -44,7 +44,8 @@ try{LIB=libFromCSV(store.get('osk-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCS
   if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
 const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
 
-const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid()});
+/* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad) */
+const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1});
 let S=blankPlan();
 let sel=new Set();
 let fileHandle=null, dirty=false;
