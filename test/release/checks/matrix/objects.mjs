@@ -105,7 +105,7 @@ const rotDims=(w,d,r)=>((((r||0)%180)+180)%180)===90?[d,w]:[w,d];
      clash / clearance checks use the plan outline), and it fills at least 75 % of each plan size (a model ignoring w or d fails).
      Round things are judged on their swept diameter; doors on their leaf span (leaves stand open in 3D); windows on width along the
      wall and thickness within the wall;
-   - height: floor items run 0..h; h = 0 columns and cores run to the 3D wall height; windows sill..sill+h (full height: floor to
+   - height: floor items run 0..h, wall items and lifted items z..z+h; h = 0 columns and cores run to the 3D wall height; windows sill..sill+h (full height: floor to
      ceiling); ceiling items hang with the body's underside at ceiling - drop - h; desk screens stand on a 730 mm desk top.
    TOL = max(30 mm, 3 %): handles and trims may stand proud by that much. */
 const TOL=v=>Math.max(30,Math.abs(v)*0.03);
@@ -123,10 +123,10 @@ function check3D(o,m,H,env){const f=[],c=o.code,eb=envBox(o,env&&env.grown?env:n
     if(sx<0.75*W)f.push(`3D: ${c} only ${q(sx)} of ${W} across`);if(sz<0.75*D)f.push(`3D: ${c} only ${q(sz)} of ${D} deep`)}
   let bot=null,top=null;
   if(o.shape==='window'){bot=o.h>0?(o.sill||0):0;top=o.h>0?bot+o.h:H.ceil}
-  else if(o.cat==='Ceiling'){bot=H.ceil-(o.drop||0)-Math.max(10,env&&env.under||o.h||50);if(m.y1>H.ceil+5)f.push(`3D: ${c} pokes ${q(m.y1-H.ceil)} above the ceiling`)}
+  else if(o.cat==='Ceiling'||o.mount==='ceiling'){bot=H.ceil-(o.drop||0)-Math.max(10,env&&env.under||o.h||50);if(m.y1>H.ceil+5)f.push(`3D: ${c} pokes ${q(m.y1-H.ceil)} above the ceiling`)}
   else if(o.cat==='Core'||o.shape==='col'||o.shape==='colr'){bot=0;top=o.h>0?o.h:H.wallH}
   else if(/desk screen/i.test(o.name||'')){top=730+o.h}
-  else{bot=0;top=Math.max(30,env&&env.top>(o.h||0)?env.top:(o.h||0))}
+  else{/* a wall item, or one lifted off the floor, has its underside o.z above the floor (mounting, 16 Dec 2026) */bot=+o.z||0;top=bot+Math.max(30,env&&env.top>(o.h||0)?env.top:(o.h||0))}
   if(bot!=null&&Math.abs(m.y0-bot)>TOL(o.h||100))f.push(`3D: ${c} underside at ${q(m.y0)} ≠ ${bot}`);
   if(top!=null&&Math.abs(m.y1-top)>TOL(top))f.push(`3D: ${c} top at ${q(m.y1)} ≠ ${top}`);
   return f}
