@@ -1,5 +1,5 @@
 /* ===== phone shell: a five-slot bar and sheets that forward to the desktop controls ===== */
-const DRAW_TOOLS=['room','poly','spline','road','fence','shape','measure','text','paint','trunk','section','pin'];
+const DRAW_TOOLS=['room','poly','spline','road','fence','shape','measure','text','paint','trunk','carp','section','pin'];
 let msheetKind=null;
 function msheet(kind){const sh=$('#msheet'),b=$('#msheet-b');if(!sh)return;if(!kind||msheetKind===kind){sh.hidden=true;msheetKind=null;mbarSync();return}
   msheetKind=kind;let h='';
@@ -19,7 +19,7 @@ function escapeAction(){
 function escSync(){const ea=$('#esc-all');if(ea)ea.hidden=!(detBox&&PHONE());const c=$('#esc');if(!c)return;const drawing=polyPts&&polyPts.length>0;const live=tool!=='select'||drawing||walkPick||detBox||calib||underMove;
   /* a phone, and any other touch screen (an iPad has no Esc key either); there the walls bar already has Done and ✕ while a line is being drawn */
   c.hidden=!(live&&(PHONE()||(TOUCH&&!drawing))&&!WALK.on);if(!c.hidden)$('#esc span').textContent=drawing?'Cancel line':walkPick?'Cancel':tool==='place'?'Stop placing':'Done';try{escPlace()}catch(e){}}
-function mbarSync(){escSync();const bar=$('#mbar');if(!bar)return;const drawOn=DRAW_TOOLS.includes(tool)||/^shape/.test(tool);
+function mbarSync(){escSync();carpStrip();const bar=$('#mbar');if(!bar)return;const drawOn=DRAW_TOOLS.includes(tool)||/^shape/.test(tool);
   bar.querySelectorAll('[data-m]').forEach(b=>{const k=b.dataset.m;b.classList.toggle('on',k==='select'?(tool==='select'&&!msheetKind&&!P.lib&&!P.insp):k==='draw'?((drawOn&&!P.lib&&!P.insp&&msheetKind!=='more')||msheetKind==='draw'):k==='lib'?P.lib:k==='insp'?P.insp:msheetKind==='more')});
   const dl=bar.querySelector('[data-m=draw] span');if(dl){const src=drawOn?($$('.dock [data-tool],.dock #t-shape').find(b=>(b.dataset.tool||'shape')===(/^shape/.test(tool)?'shape':tool))):null;const lt=LIB_TOOLS.find(x=>x.tool===tool);dl.textContent=src?src.textContent.trim():lt?lt.name:'Draw'}
   const ps=$('#pstrip');if(ps){const on=tool==='place'&&placeLib&&PHONE();ps.hidden=!on;if(on)$('#pstrip-t').textContent='Placing '+placeLib.name+' · tap the plan'}

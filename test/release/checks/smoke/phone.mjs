@@ -14,7 +14,7 @@ export const checks=[
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;const t=await touch(pg);const vis=s=>ev(pg,s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&!e.hidden&&r.width>0&&r.right<=innerWidth+0.5},s);
   {await click(pg,'#mbar [data-m=draw]');await pg.waitForTimeout(100);const tiles=await ev(pg,()=>document.querySelectorAll('#msheet [data-pt]').length);await click(pg,'#mbar [data-m=more]');await pg.waitForTimeout(100);
    const more=await ev(pg,()=>[...document.querySelectorAll('#msheet [data-pm]')].map(e=>e.dataset.pm));await click(pg,'#mbar [data-m=select]');
-   add(R,'p-draw-sheet','Draw sheet lists 19 tools (SketchUp fork adds Move, Rotate, Eraser and Push/Pull; Trunking moved to the Library in 5.0.0; Circle, Scale, Offset and Tape measure added after the 5.0.0 audit, X8)',tiles===19,{tiles});add(R,'p-more-sheet','More sheet has Floors, Lock, Settings, Open, Save',['__floors','b-lock','b-set','m-open','m-save'].every(x=>more.includes(x)),more)}
+   add(R,'p-draw-sheet','Draw sheet lists 20 tools (SketchUp fork adds Move, Rotate, Eraser and Push/Pull; Trunking moved to the Library in 5.0.0; Carpentry joined the dock with the conference room work; Circle, Scale, Offset and Tape measure added after the 5.0.0 audit, X8)',tiles===20,{tiles});add(R,'p-more-sheet','More sheet has Floors, Lock, Settings, Open, Save',['__floors','b-lock','b-set','m-open','m-save'].every(x=>more.includes(x)),more)}
   return R}},
   /* Cancel chip and Select-as-Esc */
 {id:'p-esc-chip',from:'phone',open:{phone:true,sample:true},
