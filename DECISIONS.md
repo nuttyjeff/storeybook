@@ -4,10 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **16 Dec 2026 · Feedback button on narrower screens: step aside, or always show?** You asked for it "in the top bar where people can easily see". Measured on the main preview: the button shows from about 1366 px wide (with the word Feedback from 1440 px). At 1280 px laptops and on iPads (1024 px) the bar is full, so the button steps aside into the ⋮ menu as "Give feedback"; on phones it is in More. Options: (1) always show the icon on laptops and iPads and let the save status under the plan name be cut a little shorter (about 20 to 45 px of text) (my recommendation: it matches what you asked for, and the full status is still in its tooltip); (2) keep as built; (3) move it out of the top bar to a fixed corner tab that is always visible. Meanwhile: (2), as built.
+None.
 
 ## Answered
 
+- **16 Dec 2026 · Feedback button on narrower screens?** Owner: "feedback button should be open on all platforms." Done: always in the top bar, on phones beside Save (a tap opens the form), on iPads and laptops with the bar's buttons a little closer; it no longer steps aside into the menu.
 - **16 Dec 2026 · The book's quick checks on GitHub?** Longer wait and one retry (owner): on GitHub the book's checks get twice the click wait and time (`SB_BOOK_SLOW=2`), and the book job runs once more if it fails.
 - **16 Dec 2026 · Monday API spend?** Owner: "cap API credits to $10". The Monday task stops real AI builds before US$10 and reports the total.
 - **16 Dec 2026 · Other nights?** Keep (owner): about 90 minutes, no AI calls.
