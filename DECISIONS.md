@@ -4,7 +4,10 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **16 Dec 2026 · Conference room preset: the layout defaults?** Stage 3 lays a room out from about twenty named, editable numbers chosen by the coder, not from any standard. The ones that shape the result most: display size by the room's longer clear side (to 5 m 55 inch, 7 m 65, 9 m 75, 12 m 86, longer 98); projector screen (to 7 m 2400 wide, 10 m 3000, longer 3600); 1500 mm from the display wall to the table; 900 mm walkway behind chairs before a bench or cabinet is added; 650 mm of table per chair; projector at 1.5 screen widths. All listed in `docs/geometry-schema.md`. Options: (1) keep as layout defaults (my recommendation: they only place things, they do not judge a room); (2) give me your office standards and I replace them. Meanwhile: (1).
+- **16 Dec 2026 · Room booking panel: inside the room or outside by the door?** As built it goes inside beside the door, because the fit-out keeps everything inside the room. Booking panels usually sit outside in the corridor. Options: (1) outside on the corridor face of the wall beside the door (my recommendation); (2) keep inside. Meanwhile: (2), as built.
+- **16 Dec 2026 · Fitting out a room a second time?** As built, "Change conference room inputs" removes the previous kit and lays it out again, including pieces the user has since moved or edited; deleted pieces come back. Undo restores. Options: (1) replace, with a plain warning first that moved pieces will be reset (my recommendation); (2) replace without warning, as built; (3) refuse a second fit-out. Meanwhile: (2).
+- **16 Dec 2026 · Seats field shows 0 for "work it out from the room"?** The worked-out number shows live in the summary beside it (12 x 9 m gives 24). Options: (1) show the word "Auto" instead of 0 (my recommendation); (2) keep 0. Meanwhile: (2), as built.
 
 ## Answered
 
