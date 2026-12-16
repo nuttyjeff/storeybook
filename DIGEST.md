@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, PR 58 merged to main (conference room stages 2 and 3)
+
+- **Merged:** PR 58 on a green gate on d1c623f (17 jobs green first time; the core job's iPad tutorial check failed with an "element not found" error, the same flake seen in the first PR 55 run, and passed 257/257 on a re-run of that job alone). Three earlier gate runs failed and were fixed: the Carpentry dock label 2 px too wide on GitHub's fonts; a saved plan reopening with extra rooms (an older fault in room splitting on open, surfaced by the random users; plans now carry a mark that their rooms are as the session left them); a storage-full check racing its own toast.
+- **In it:** Carpentry tool (seven types, Details, Push/Pull, schedule by length and front area); wall items seat on the nearest wall at any distance; AV items under Electrical, Audio visual (owner); conference room preset and "Fit out as conference room" on a drawn room; measurements in Details (numbers only); AI commands conference_room, carpentry, and place seating wall items (no AI calls made).
+- **Self-test on the main preview, desktop, real controls:** display dropped 1 m from a wall seats on it: pass. Carpentry tool shows its types and sizes; a bench seat drawn along a wall sits against it, 6,000 x 500: pass. Fit out a 12 x 9 m room: dialog shows 24 seats, 86 inch display, back bench; 56 items placed; one Undo removes all 56, Redo restores, a second fit-out does not stack (still 56): pass. Measurements listed with no judgement words: pass. 3D shows table, chairs, display, panels, cabinet, whiteboard: pass. No errors.
+- **Phone (emulated iPhone 13):** Carpentry tile in the Draw sheet, type strip shows, no sideways scroll: pass. Drawing a run and fitting out a room by touch were not done by hand; the gate's phone checks for both passed.
+- **Not tested:** the AI building a conference room from a prompt (Monday night only).
+- **Open decisions:** 4 (preset layout defaults, booking panel inside or outside, refit warning, Seats 0 or Auto). **Not live:** PRs 54 to 58.
+
 ## 16 Dec 2026, PR 57 merged to main (conference room stage 1)
 
 - **Merged:** PR 57 after a full green gate on 41cb251. Mount on floor, wall or ceiling with a height; 30 new AV and acoustic library items (143 to 173); plan format 8.
