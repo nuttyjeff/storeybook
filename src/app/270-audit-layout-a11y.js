@@ -36,7 +36,7 @@ html.touch #main .view-toggle{bottom:44px}
      closed() below only covers what that misses (Search, and the save status, which is not a button element), and only for someone working by keyboard */
   let tKey=0,tPtr=0;addEventListener('keydown',()=>{tKey=performance.now()},true);addEventListener('pointerdown',()=>{tPtr=performance.now()},true);const byKeys=()=>tKey>=tPtr;
   /* --- menus and dialogs take the focus when they open and hand it back when they close (A2, A3) --- */
-  const POPS={'pop-set':'#b-set','pop-more':'#b-more','pop-shape':'#t-shape','pop-layers':'#t-layers','pop-floor':'#b-floor','pop-stl':'#v3-stl','pop-save':'#status'};
+  const POPS={'pop-set':'#b-set','pop-fb':'#b-fb','pop-more':'#b-more','pop-shape':'#t-shape','pop-layers':'#t-layers','pop-floor':'#b-floor','pop-stl':'#v3-stl','pop-save':'#status'};
   const isDlg=m=>m&&m.nodeType===1&&m.matches('.keys-modal,#cmdk')&&m.id!=='ai-panel';
   const shown=e=>!!(e&&e.getClientRects().length);
   const stops=m=>[...m.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&shown(x));

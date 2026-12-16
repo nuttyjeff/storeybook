@@ -1,11 +1,11 @@
 /* ================= menus & settings ================= */
-function closePops(except){if(except!=='#pop-layers'&&$('#t-layers'))$('#t-layers').classList.remove('on');['#pop-set','#pop-more','#pop-shape','#pop-layers','#pop-floor','#pop-stl','#pop-save','#ctxmenu'].forEach(s=>{if(s!==except)$(s).hidden=true})}
+function closePops(except){if(except!=='#pop-layers'&&$('#t-layers'))$('#t-layers').classList.remove('on');['#pop-set','#pop-fb','#pop-more','#pop-shape','#pop-layers','#pop-floor','#pop-stl','#pop-save','#ctxmenu'].forEach(s=>{if(s!==except)$(s).hidden=true})}
 function togglePop(s,anchor){const p=$(s);const open=p.hidden;closePops(s);/* the AI panel sits above every menu, so a menu opened while it shows would open underneath it (found on an iPad, 26 Nov 2026): the panel closes; its conversation is kept */if(open){const ai=$('#ai-panel');if(ai&&!ai.hidden)aiClose()}p.hidden=!open;if(open&&anchor){const r=anchor.getBoundingClientRect(),m=$('#main').getBoundingClientRect();if(s==='#pop-shape'){p.style.left=Math.max(8,r.left-m.left-60)+'px';p.style.bottom=(m.bottom-r.top+8)+'px';p.style.top='auto'}}}
 $('#b-set').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-set');renderSetColors()});
 $('#b-more').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-more')});
 $('#t-shape').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-shape',e.currentTarget)});
 $('#pop-shape').addEventListener('click',e=>{const b=e.target.closest('[data-shape]');if(!b)return;shapeKind=b.dataset.shape;setTool('shape-'+shapeKind)});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')&&!e.target.closest('#b-set,#b-more,#t-shape,#t-layers,#b-floor,#v3-stl,#status'))closePops()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')&&!e.target.closest('#b-set,#b-fb,#b-more,#t-shape,#t-layers,#b-floor,#v3-stl,#status'))closePops()});
 $$('.dock [data-tool]').forEach(b=>{if(b.dataset.tool!=='shape')b.addEventListener('click',()=>setTool(b.dataset.tool))});
 const bindSet=(id,key,parse)=>{const el=$(id);const isCb=el.type==='checkbox';const val=P[key];if(isCb)el.checked=!!val;else el.value=String(val);el.addEventListener('change',()=>{P[key]=isCb?el.checked:(parse?parse(el.value):el.value);savePrefs();clashDirty=true;applyTheme();render()})};
 /* MIG table editor */
