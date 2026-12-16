@@ -126,6 +126,23 @@ export const checks=[
    await ev(pg,id=>{window.__osp.setTool('select');window.__osp.selectIds([id]);/* the keys go to the plan, not to a box the steps above left the cursor in */if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()},a.id);await pg.mouse.move(700,450);const mod=process.platform==='darwin'?'Meta':'Control';await pg.keyboard.press(mod+'+c');await w(pg,150);await pg.keyboard.press(mod+'+v');await w(pg,300);
    d.cp=await ev(pg,()=>window.__osp.S().objs.filter(x=>x.code==='DSP65').map(x=>[x.mount,x.z,x.h].join(':')));const ok4=d.cp.length===2&&d.cp.every(x=>x==='wall:1500:1200');
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-mount-far',name:'A wall item never hangs in mid-air: dropped 1,000 mm and 3,000 mm from a wall it seats on the nearest wall of its room, as it does when dragged or pasted far from a wall or moved on a floor with no room; a window dropped far from a wall still lands where it was dropped',
+ open:{sample:false},timeout:120000,
+ run:async(pg)=>{const d={};try{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'cr1',t:'room',name:'Conference',pts:[[0,0],[12000,0],[12000,9000],[0,9000]]}],false);o.fit()});await w(pg,350);const t=await ev(pg,()=>+window.__osp.P().wall||150);
+   /* the face of the top wall is t/2 below the room's edge: 1,000 and 3,000 from it */
+   await place(pg,'Wall display 65',5000,t/2+1000);const a=await item(pg,'DSP65');d.a=a&&[a.x,a.y,a.r,a.z];const off=t/2+a.d/2+5;const ok1=!!a&&near(a.y,off)&&near(a.x,5000,60)&&facing(a,0,1)>0.99&&a.z===1000;
+   await place(pg,'Wall display 55',7500,t/2+3000);const b=await item(pg,'DSP55');d.b=b&&[b.x,b.y,b.r];const ok2=!!b&&near(b.y,t/2+b.d/2+5)&&near(b.x,7500,60)&&facing(b,0,1)>0.99;
+   /* dragged to 1,500 from the right-hand wall, far from the others */
+   await dragTo(pg,[a.x,a.y],[10500,4000]);const c=await item(pg,'DSP65');d.c=[c.x,c.y,c.r];const ok3=near(c.x,12000-off)&&near(c.y,4000,120)&&facing(c,-1,0)>0.99;
+   /* pasted 1,500 from the bottom wall */
+   await ev(pg,id=>{window.__osp.setTool('select');window.__osp.selectIds([id]);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()},c.id);const mod=process.platform==='darwin'?'Meta':'Control';await pg.keyboard.press(mod+'+c');await w(pg,150);const pp=await scr(pg,3000,7500);await pg.mouse.move(pp[0],pp[1]);await w(pg,100);await pg.keyboard.press(mod+'+v');await w(pg,300);
+   const e=await ev(pg,id=>{const o=window.__osp.S().objs.find(x=>x.code==='DSP65'&&x.id!==id);return o?JSON.parse(JSON.stringify(o)):null},c.id);d.e=e&&[e.x,e.y,e.r];const ok4=!!e&&near(e.y,9000-off)&&near(e.x,3000,120)&&facing(e,0,-1)>0.99;
+   /* a window is not a face item: far from a wall it stays where it was dropped, as before */
+   await place(pg,'Window 1200',8000,4500);const win=await item(pg,'WN1200');d.win=win&&[win.x,win.y];const ok5=!!win&&near(win.y,4500,60)&&near(win.x,8000,60);
+   /* a floor with one wall and no room: the nearest wall on the floor, on the side the item is */
+   const f=await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));o.newTab(o.blankPlan());o.addObjs([{id:'w1',t:'wall',pts:[[0,0],[8000,0]],th:200,closed:false,gid:null}],false);const it=o.itemFromLib(o.LIB().find(l=>l.code==='DSP65'),4000,2500);o.addObjs([it],false);o.setTool('su-move');o.suMoveStart([it.id],[it.x,it.y]);o.suMoveApply([500,300]);o.suMoveCommit();await w(150);o.setTool('select');return JSON.parse(JSON.stringify(o.byId(it.id)))});
+   d.f=[f.x,f.y,f.r];const ok6=near(f.y,100+f.d/2+5)&&near(f.x,4500,60)&&facing(f,0,1)>0.99;
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'p-mount-phone',name:'Phone: a wall display picked in the library and tapped near a wall lands on the wall at its height, and its Details show Mount and the height above the floor without running off the screen',
  open:{phone:true,sample:false},timeout:120000,
  run:async(pg)=>{const d={};try{await room(pg);

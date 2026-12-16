@@ -206,7 +206,7 @@ async function drawSection(pg){const r=await roomPt(pg);if(!r)throw new Error('n
   await pg.waitForFunction(()=>window.__osp.S().section&&window.__osp.S().section.a,null,{timeout:3000});return [a,b2]}
 async function exitToSelectByUI(pg){if(isPhone(pg)){if(await visible(pg,'#esc'))await tapEl(pg,'#esc');else await tapEl(pg,'#mbar [data-m=select]')}else await tapEl(pg,'.dock [data-tool=select]')}
 
-const TOOLS=['pan','room','poly','spline','road','fence','shape-rect','shape-round','shape-L','shape-poly','measure','text','paint','trunk','section','pin'];
+const TOOLS=['pan','room','poly','spline','road','fence','carp','shape-rect','shape-round','shape-L','shape-poly','measure','text','paint','trunk','section','pin'];
 const toolOn=t=>t==='trunk'?`!!document.querySelector('#lib-list .lib-row.on[data-ltool="trunk"]')`:`(()=>{const b=document.querySelector('.dock .btn.on[data-tool]');return !!b&&b.dataset.tool===${JSON.stringify(/^shape/.test(t)?'shape':t)}})()`;
 const has=x=>`window.__LIVE().some(l=>l===${JSON.stringify(x)}||l.startsWith(${JSON.stringify(x)}))`;
 /* the state inventory. where(su) says on which setups the state can exist; in3D:true runs it in 3D even on T. */

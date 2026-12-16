@@ -29,7 +29,7 @@ function setTool(t){detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCanc
   typed='';tool=t;drag=null;
   $$('.dock [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t||(t.startsWith('shape')&&b.dataset.tool==='shape')));
   svg.style.cursor=t==='pan'?'grab':(t==='select'?'default':'crosshair');
-  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}updateHint();render();mbarSync();
+  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}/* Carpentry's type and sizes are in Details, as Paint's colours are */else if(t==='carp'&&!PHONE()){showTab('sel',true);renderInspector()}updateHint();render();mbarSync();
   if(typeof d3Sync==='function')d3Sync();
 }
 function setRCP(on,quiet){P.rcp=!!on;savePrefs();sel=new Set([...sel].filter(id=>{const o=byId(id);return o&&pickable(o)}));const b=$('#t-rcp');if(b)b.classList.toggle('on',P.rcp);
@@ -449,7 +449,7 @@ function finishPoly(closed){
     if(tool==='road'||tool==='fence'){const site=tool,o={id:uid(),t:'wall',site,spline:siteCurve()||undefined,pts,closed:!!(closed&&pts.length>=3),th:site==='road'?(+P.roadW||6000):150,gid:null};if(site==='fence')o.h=+P.fenceH||2400;
       addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();
       if(S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld))toast(`${site==='road'?'Road':'Fence'} saved to the ground floor: the site shows on ${levelNames(S.bld)[S.bld.levels[groundI(S.bld)].id]} only`);return}
-    if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry layer (currently hidden)')}updateHint();render();renderInspector();if(is3D)build3D();return}
+    if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry layer (currently hidden)')}/* X turned this one run over; the next goes on the room side again */carpSide=1;updateHint();render();renderInspector();if(is3D)build3D();return}
     if(tool==='trunk'){const o={id:uid(),t:'trunk',pts,w:+P.trunkW||150,h:+P.trunkH||100,drop:30,gid:null};addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();if(!LY('ceil'))toast('Trunking is on the Ceiling layer (currently hidden)');return}
     const out=[{id:uid(),t:'wall',pts,closed:!!(closed&&pts.length>=3),th:newWallTh(),gid:null}];
     if(tool==='spline')out[0].spline=true;

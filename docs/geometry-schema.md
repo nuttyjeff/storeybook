@@ -151,3 +151,46 @@ These are product sizes and default heights that the user can edit. They are not
 
 Default heights (underside above the floor): displays 1000, soundbar 850, whiteboards 900, wall speaker 2200, camera 1900, touch panel 1200,
 booking panel 1300, short-throw projector 2300, small wall panels 1200, tall wall panel 300, screens 900 / 600 / 300 so that the top stays under a 2.8 m ceiling.
+
+## Carpentry: built-in joinery (16 Dec 2026)
+
+Stage 2 of the conference room work. The Carpentry tool draws a line the way Walls does; each straight piece of the line becomes one run.
+A run is an ordinary item, so every tool that works on furniture works on it and the plan format stays at version 8: nothing in an older file
+changes, and an older StoreyBook that opens a newer file shows each run as a plain box of the same size.
+
+| Field | Meaning |
+|---|---|
+| `t`, `cat`, `shape` | `item`, `Carpentry`, `carp`. `isCarp` in `src/app/040-categories.js` tests the shape. |
+| `carp` | The type: `bench`, `low`, `tall`, `table`, `shelf`, `panel`, `niche`. |
+| `w`, `d`, `h` | Length along the wall, depth out from the wall, height, in mm. |
+| `x`, `y`, `r` | Centre and angle, as for any item. The back edge (local y = -d/2) is the line that was drawn; the front faces local +y. |
+| `z` | Underside above the floor, mm. Absent means it stands on the floor. |
+| `fullh` | `true`: the top follows the floor's ceiling height (`h` then only holds the last worked-out value). Setting a height clears it. |
+| `back` | Bench seat only: it has a back rest. Set when the bench is drawn against a wall. |
+| `nw`, `nh`, `nz`, `nd` | TV niche only: the recess's width, height, sill above the underside and depth. The recess is centred along the run. |
+| `col` | Finish colour, as for any painted item. |
+
+There is no stored side: the side a run sits on is in its position and angle, and Flip mirrors it across its back edge.
+A run drawn along a wall sits on the wall face, inside the room. At a corner one piece butts into the next.
+Carpentry has its own layer (`P.layers.carp`) and its own part of the schedule (type, depth, height, runs, length in m, front area in m2 = length x height); it carries no cost rate.
+A wall-mounted item seats on the face of wall panelling that covers the wall there, or on the back of a TV niche's recess when it fits inside the recess.
+
+To make runs from code (a room preset, an AI command): `carpMake([[x,y],[x,y],...],type)` returns the items for a drawn line (side and corners worked out),
+and `carpItem(type,length,x,y,r)` returns one run. Both are in `src/app/444-carpentry.js`.
+
+### Carpentry defaults
+
+These starting sizes were chosen for this tool as product-style defaults. They are not rules and not taken from a standard; nothing checks a design against them.
+The user changes them in Details while the tool is on (kept per type in `P.carp.def`) and on any run afterwards.
+
+| Type | Depth mm | Height mm | Notes |
+|---|---|---|---|
+| Bench seat | 500 | 450 | Back rest when drawn against a wall. |
+| Low cabinet | 600 | 900 | |
+| Full-height cabinet | 600 | to the ceiling | |
+| Built-in table (counter) | 600 | 750 | |
+| Shelving | 350 | 2100 | |
+| Wall panelling | 50 | to the ceiling | |
+| TV niche | 150 | to the ceiling | Recess 1800 wide x 1100 high, sill 900, 100 deep. |
+
+The 3D model's own proportions (door widths of about 500, shelf spacing of about 350, a 100 plinth) are drawing choices of the same kind.

@@ -46,7 +46,7 @@ const isNone=d=>!d.add.length&&!d.rem.length&&!d.chg.length;
 const dsum=d=>({add:d.add.length,rem:d.rem.length,chg:d.chg.length});
 const grpOf=(pg,id)=>ev(pg,id=>{const S=window.__osp.S(),o=S.objs.find(x=>x.id===id);return o.gid?S.objs.filter(x=>x.gid===o.gid).map(x=>x.id):[id]},id);
 const sel=pg=>ev(pg,()=>window.__osp.sel());
-const DRAW3D=['room','poly','spline','road','fence','trunk','measure','text','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
+const DRAW3D=['room','poly','spline','road','fence','trunk','carp','measure','text','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
 /* every drawing tool now works in 3D (trunk, text and pin joined after 4.5.0); a tool listed here would be one that still drops to 2D */
 const ONLY2D=[];
 const SHAPEKIND={'shape-rect':'rect','shape-round':'round','shape-L':'L','shape-poly':'poly'};
@@ -225,7 +225,7 @@ async function suite(b,phone){
   for(const t of DRAW3D){
     await chk('tool-'+t,`tool "${t}" starts in 3D and ${phone?'Cancel chip/Select slot':'Esc'} leaves no tool live`,async()=>{
       await startTool(t);const l1=await live();const badge=await ev(pg,()=>{const b=document.querySelector('#d3-badge');return !!b&&!b.hidden});const still3D=await ev(pg,()=>!document.querySelector('#v3').hidden);
-      const poly=['poly','spline','road','fence','trunk','shape-poly'].includes(t);if(poly){const e=await H(pg,h=>h.rect());const cx=e.left+e.width/2,cy=e.top+e.height/2;await tap(cx-40,cy-20);await tap(cx+40,cy-10)}
+      const poly=['poly','spline','road','fence','trunk','carp','shape-poly'].includes(t);if(poly){const e=await H(pg,h=>h.rect());const cx=e.left+e.width/2,cy=e.top+e.height/2;await tap(cx-40,cy-20);await tap(cx+40,cy-10)}
       const lp=poly?await live():null;const steps=await cancel();const l2=await live();const nowIn3D=await ev(pg,()=>!document.querySelector('#v3').hidden);
       return {pass:l1.d3&&badge&&still3D&&(!poly||lp.polyPts>=1)&&cleanLive(l2)&&nowIn3D,detail:{started:l1,badge,still3D,polyPtsAfterClicks:lp&&lp.polyPts,cancelSteps:steps,after:l2,nowIn3D}}})}
   // mutation: app.js ~989 setTool `if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);` → removed → FAIL confirmed (all tool2d-* rows)

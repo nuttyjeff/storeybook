@@ -154,4 +154,3 @@ function carpStrip(){if(tool!=='carp'&&!carpStripEl)return;/* while a line is be
   if(!carpStripEl)return;carpStripEl.hidden=!on;if(on){const s=carpStripEl.querySelector('select'),cur=carpType();if(s.dataset.cur!==cur||!s.options.length){s.innerHTML=carpTypeOpts(cur);s.dataset.cur=cur}}}
 /* plan colours for the Carpentry category (kept out of the first page) */
 {const st=document.createElement('style');st.textContent=':root{--c-carp:#c9aa80}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-carp:#8f7250}}:root[data-theme="dark"]{--c-carp:#8f7250}.cat-carp .b{fill:var(--c-carp)}';document.head.appendChild(st)}
-/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{carpMake:(p,t,f)=>carpMake(p,t,f),carpItem:(t,w,x,y,r)=>carpItem(t,w,x,y,r),carpH:o=>carpH(o),carpSpec:t=>carpSpec(t),carpTypes:()=>CARP_TYPES,carpSched:()=>carpSched(),carpFlip:o=>carpFlip(o),carpSide:()=>carpSide,isCarp:o=>isCarp(o)});/*@end-dev-only*/
