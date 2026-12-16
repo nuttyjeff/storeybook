@@ -47,7 +47,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-b
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;min-width:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--accent)}
 .btn:disabled{opacity:.4;cursor:default;border-color:var(--line)}
-.btn.icon{padding:0;width:38px}#b-fb span{display:none}@media (min-width:1440px){#b-fb{width:auto;padding:0 10px}#b-fb span{display:inline}}
+.btn.icon{padding:0;width:38px}#b-fb span{display:none}@media (min-width:1440px){#b-fb{width:auto;padding:0 10px}#b-fb span{display:inline}}/* the Feedback button shows on every screen (owner, 16 Dec 2026): below 1366 px the bar's buttons sit a little closer to make its room */@media (max-width:1365px){header.top{column-gap:4px}.top .tb{gap:3px}}@media (min-width:821px) and (max-width:900px){.top .seg .btn{padding:0 7px}}header.top.fb-tight .brand{flex-basis:56px}header.top.fb-tight .tb{gap:1px}header.top.fb-tight .seg .btn{padding:0 6px}header.top.fb-tight2 #b-save{font-size:0;gap:0;padding:0 11px}header.top.fb-tight2 .seg .btn{padding:0 3px}
 .btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.ghost{border-color:transparent;background:transparent}
@@ -535,13 +535,13 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   header.top{padding-block:5px;gap:5px 5px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
   .top .tb{display:contents}
   .top .spacer{display:none}
-  .brand{order:0;flex:1 1 calc(100% - 118px);gap:8px}
+  .brand{order:0;flex:1 1 calc(100% - 158px);gap:8px}
   .brand .logo{width:34px;height:34px}
   .top .status span{display:none}.top .status{min-height:0}
   #pname{font-size:15px;max-width:none}
   #b-save{order:1;font-size:0;gap:0;padding:0 11px;min-height:36px}
   #b-more{order:2}
-  #b-floor{order:3}.seg{order:4}#b-undo{order:5}#b-redo{order:6}#b-del{order:7;display:inline-flex}#b-find{order:8}#b-ai{order:8}#b-set,#b-fb{order:8}#b-lock{order:9}
+  #b-floor{order:3}.seg{order:4}#b-undo{order:5}#b-redo{order:6}#b-del{order:7;display:inline-flex}#b-find{order:8}#b-ai{order:8}#b-set{order:8}#b-fb{order:1}#b-lock{order:9}
   #b-del:disabled{opacity:.35}#b-del:not(:disabled){color:var(--danger,#b3261e)}
   .top .btn{min-height:36px}.top .btn.icon{min-width:34px;padding:0 7px}
   #main .walk-hud{top:58px;left:8px;right:152px;bottom:auto;transform:none;font-size:12px;padding:6px 9px;text-align:left}
@@ -609,14 +609,14 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .toast{top:8px}
 }
 /* a phone on its side has no room for the two newer header buttons: the AI assistant is in More, and search is a keyboard feature */
-@media (pointer:coarse) and (max-height:500px){#b-ai,#b-find,#b-fb{display:none}}
-@media (max-width:480px){#b-lock,#b-set,#b-fb,#b-ai,#b-find{display:none}header.top{gap:5px 3px}.seg{padding:2px}.seg .btn{padding:0 4px;font-size:12px;min-height:28px}#b-floor{padding:0 6px;font-size:12.5px;gap:3px}.top .btn.icon{min-width:32px;width:32px;padding:0}.top .btn.icon .ic{width:17px;height:17px}}
+@media (pointer:coarse) and (max-height:500px){#b-ai,#b-find{display:none}}
+@media (max-width:480px){#b-lock,#b-set,#b-ai,#b-find{display:none}header.top{gap:5px 3px}.seg{padding:2px}.seg .btn{padding:0 4px;font-size:12px;min-height:28px}#b-floor{padding:0 6px;font-size:12.5px;gap:3px}.top .btn.icon{min-width:32px;width:32px;padding:0}.top .btn.icon .ic{width:17px;height:17px}}
 /* a phone: the floor chip puts "typical" or "unique" under the floor name, so the controls stay on one row in every view (12 Dec 2026) */
 @media (max-width:480px){#b-floor:has(.fl-tag:not(:empty)){display:inline-grid;grid-template-columns:auto auto;align-content:center;justify-items:center;gap:0 2px;line-height:1.1}#b-floor:has(.fl-tag:not(:empty)) b{grid-area:1/1}#b-floor .fl-tag:not(:empty){grid-area:2/1/3/3;font-size:9.5px}}
 @media (max-width:360px){.seg .btn{padding:0 2px;font-size:11px;min-width:0}.seg{padding:1px}#b-floor{padding:0 5px;font-size:12px}
   /* 320-px phones: two header rows, not three — Delete moves up beside Save, the segment tightens (40-px finger targets make every button 40 wide) */
   header.top{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));gap:4px 2px}
-  .brand{flex:1 1 calc(100% - 164px);gap:6px}#b-del{order:1}}
+  .brand{flex:1 1 calc(100% - 200px);gap:6px}#b-del{order:1}}
 .upd #upd-x{border:none;background:transparent;color:var(--ink);cursor:pointer;opacity:.7;font-size:14px}
 .snap-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .snap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
