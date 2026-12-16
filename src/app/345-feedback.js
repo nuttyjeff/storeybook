@@ -20,11 +20,16 @@ function feedbackOpen(){window.open(FEEDBACK_URL,'_blank','noopener')}
   /* the form opens in its own tab; the menu has done its job */
   p.addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(()=>closePops(),0)});
   /* always in the menu too, after Guide: the top bar has no room for the button at some widths (below) */
-  const g=$('#m-guide');if(g){const m=document.createElement('button');m.type='button';m.className='mi';m.dataset.fb='1';m.innerHTML=b.querySelector('svg').outerHTML+'Give feedback';g.after(m);m.addEventListener('click',e=>{e.stopPropagation();closePops();b.click()})}
+  const g=$('#m-guide');if(g){const m=document.createElement('button');m.type='button';m.className='mi';m.id='m-fb';m.innerHTML=b.querySelector('svg').outerHTML+'Give feedback';g.after(m);m.addEventListener('click',e=>{e.stopPropagation();closePops();b.click()})}
   /* the button never costs the top bar a row: where it would push the bar onto another row (measured: an iPad lying down at 1024 px, upright at 834 px,
      a window about 910 to 950 px wide, more with the Campus button showing) it steps aside and the menu's Give feedback is the way in.
      Measured, not a list of widths, so it holds for any font and any later button */
-  const bar=$('header.top'),fit=()=>{b.style.display='';if(!shown())return;const h=bar.offsetHeight;b.style.display='none';if(bar.offsetHeight>=h)b.style.display=''};
-  /* again whenever the bar changes size or one of its buttons appears, goes or changes (the Campus button, the touch sizes set at start-up) */
-  const later=()=>requestAnimationFrame(fit);fit();addEventListener('load',later);addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(later).observe(bar);
+  /* nor does it cut the save status short: on a laptop about 1280 px wide the bar is full, and the button's 44 px would come out of the plan name's block.
+     Judged against the two statuses of a plan not yet saved to a file (the longest that fit there today), not the one showing, so the button does not come and go as the status changes */
+  const bar=$('header.top'),sp=$('#status span'),NEED=['Autosave on (this browser) · not saved to a file','Saving in this browser… · not saved to a file'];
+  /* would either be cut short as the bar stands? Tried with the words themselves (the name block's width follows its words), then put back, all before the next paint */
+  const cut=()=>{if(!sp||!sp.getClientRects().length)return false;const t=sp.textContent;let c=false;for(const n of NEED){sp.textContent=n;if(sp.scrollWidth>sp.clientWidth+1)c=true}sp.textContent=t;return c};
+  const fit=()=>{b.style.display='';if(!shown())return;const h=bar.offsetHeight,c=cut();b.style.display='none';if(bar.offsetHeight>=h&&!(c&&!cut()))b.style.display=''};
+  /* again whenever the bar or its row of buttons changes size, or one of its buttons appears, goes or changes (the Campus button, the floor's name, the touch sizes set at start-up) */
+  const later=()=>requestAnimationFrame(fit);fit();addEventListener('load',later);addEventListener('resize',fit);if(window.ResizeObserver){const ro=new ResizeObserver(later);ro.observe(bar);ro.observe(b.parentElement)}
   new MutationObserver(rs=>{if(rs.some(r=>r.target!==b))fit()}).observe(bar,{subtree:true,attributes:true,attributeFilter:['hidden','style','class']})})();
