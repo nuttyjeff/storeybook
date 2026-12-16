@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, 02:23 nightly run (no AI calls)
+
+- **Merged:** PR 59 on a green gate (64e2aee): the iPad tutorial check waits for the menu and logs a miss.
+- **Item worked:** the unstable check `s-ipad-tut` (top of the backlog). The log line caught it on the first gate run: on GitHub, upright iPad, the top bar was on two rows when the check measured the Tutorial button and on one row moments later, so the tap landed on the plan tabs. The bar closes up to fit the Feedback button; the closing-up came late.
+- **Second change, pull request open:** in the app, a bar measure asked for while another is under way is no longer dropped. Honest limit: I could not make the old code stay on two rows here, so this is a sound fix for one way it can happen, not a proven cure. A check I wrote for it passed on the old code too, so I removed it instead of keeping a check that proves nothing.
+- **Not reproduced locally:** 7 runs of the check, 4 with every core busy.
+- **Backlog:** the item stays open until GitHub runs stay clean.
+- **Open decisions:** 4, all from the conference room preset (layout defaults, booking panel inside or outside, refit warning, Seats 0 or Auto). **Not live:** PRs 54 to 59.
+
 ## 16 Dec 2026, PR 58 merged to main (conference room stages 2 and 3)
 
 - **Merged:** PR 58 on a green gate on d1c623f (17 jobs green first time; the core job's iPad tutorial check failed with an "element not found" error, the same flake seen in the first PR 55 run, and passed 257/257 on a re-run of that job alone). Three earlier gate runs failed and were fixed: the Carpentry dock label 2 px too wide on GitHub's fonts; a saved plan reopening with extra rooms (an older fault in room splitting on open, surfaced by the random users; plans now carry a mark that their rooms are as the session left them); a storage-full check racing its own toast.
