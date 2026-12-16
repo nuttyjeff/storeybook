@@ -59,7 +59,7 @@ export const checks=[
   add(R,'s-site-edit','the boundary edits like other objects: setback typed in Details (8,000), cleared to "setback not set", moved',e.sb===8000&&e.cleared===undefined&&/setback not set/.test(e.lab)&&e.moved===1000,e);
   /* save and open: the boundary and its setback come back; the plan format is 7 */
   const s=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t));o.aiRun([{do:'site_boundary',setback:5000}]);const j=o.planJSON(),p=JSON.parse(j);o.openPlanText(j,'site.json');await w(400);const B=o.siteBnd();return{v:p.v,inCores:(p.bld.cores||[]).filter(x=>x.site==='boundary').length,B:B&&{n:B.pts.length,sb:B.setback},u:!!o.S().underlay}});
-  add(R,'s-site-save','save and open: the site boundary and its 5,000 mm setback come back with the map; plan format 7',s.v===7&&s.inCores===1&&s.B&&s.B.n===6&&s.B.sb===5000&&s.u,s);
+  add(R,'s-site-save','save and open: the site boundary and its 5,000 mm setback come back with the map; plan format 8 (7 when the boundary came in; 8 since items carry a mounting)',s.v===8&&s.inCores===1&&s.B&&s.B.n===6&&s.B.sb===5000&&s.u,s);
   /* the Schedule: site area, GFA and gross plot ratio; a block across the boundary is flagged */
   const g=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t)),B=o.siteBnd(),c=B.pts.reduce((a,p)=>[a[0]+p[0]/B.pts.length,a[1]+p[1]/B.pts.length],[0,0]);
     o.aiRun([{do:'room',name:'Block',x:Math.round(c[0]-20000),y:Math.round(c[1]-15000),w:40000,h:30000},{do:'add_floor',count:2}]);await w(100);const r1=o.spSched();

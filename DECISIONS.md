@@ -4,7 +4,10 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **16 Dec 2026 · Save file format 7 to 8 for mounting?** Conference room stage 1 stores Mount (wall, ceiling) on items. Old plans load unchanged. A new plan opened in an older StoreyBook (the live site until release) warns that the file is newer. Options: (1) keep format 8 (my recommendation: the warning is the honest behaviour, and an old build would otherwise draw wall items on the floor without saying so); (2) stay on 7 and let older builds ignore the mount silently. Meanwhile: (1).
+- **16 Dec 2026 · Default mounting heights and sizes of the new AV items?** The coder chose typical product sizes and heights (displays underside 1000 mm, soundbar 850, whiteboards 900, camera 1900, wall speaker 2200; listed in `docs/geometry-schema.md`). They are editable defaults, not rules, and not from a named catalogue. Options: (1) keep as defaults (my recommendation); (2) give me your office standard heights and I replace them. Meanwhile: (1).
+- **16 Dec 2026 · Where the new items sit in the library?** AV under IT in a new group "Audio visual"; acoustic wall panels under Architecture (Partition); acoustic raft under Architecture (Acoustic ceiling); whiteboards and lectern under Architecture (Equipment). Options: (1) keep (my recommendation); (2) a new top-level "AV" discipline chip. Meanwhile: (1).
+- **16 Dec 2026 · Four changes to existing behaviour that came with mounting?** (a) wall fan coil units now seat on the wall under the Move tool and on paste or Duplicate; (b) a raised item no longer clashes with one wholly beneath it; (c) items 2 m or more above the floor do not block you in Walk; (d) the schedule CSV has a new last column, "Mount". Options: (1) keep all four (my recommendation; (d) matters if anyone feeds the CSV into a spreadsheet with fixed columns: the new column is last, so existing columns do not move); (2) tell me which to undo. Meanwhile: (1). SketchUp difference to know: Move seats wall items on the nearest wall face; SketchUp's Move is free. Alt-drag or an arrow-key axis lock moves freely here.
 
 ## Answered
 

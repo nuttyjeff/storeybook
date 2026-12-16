@@ -2,6 +2,9 @@
 let renderQ=false;
 function render(){try{syncLinkedRooms()}catch(e){console.error(e)}try{rsPending()}catch(e){console.error(e)}if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;draw()})}
 let clashCache={bad:new Set(),zbad:new Set()},clashDirty=true;
+/* two items that overlap on the plan do not clash when one is wholly above the other: a display on the wall over a credenza, a soundbar under a display,
+   a microphone on a table. Only asked when one of them is lifted off the floor (o.z), so items standing on the floor are tested as before */
+const zApart=(a,b)=>{const za=+a.z||0,zb=+b.z||0;if(!za&&!zb)return false;return za>=zb+Math.max(30,+b.h||750)-1||zb>=za+Math.max(30,+a.h||750)-1};
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
 function computeClash(moving){
   const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o));
@@ -10,8 +13,8 @@ function computeClash(moving){
   const pairs=new Set(),zpairs=new Set();
   if(!full){clashCache.pairs.forEach(k=>{const[a,b]=k.split('|');if(alive.has(a)&&alive.has(b)&&!moving.has(a)&&!moving.has(b))pairs.add(k)});
     clashCache.zpairs.forEach(k=>{const[a,b]=k.split('|'),ai=a.split(':')[0];if(alive.has(ai)&&alive.has(b)&&!moving.has(ai)&&!moving.has(b))zpairs.add(k)})}
-  const test=(A,B)=>{if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
-  const ztest=(A,B)=>{if(!A.zb||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
+  const test=(A,B)=>{if(zApart(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
+  const ztest=(A,B)=>{if(!A.zb||zApart(A.o,B.o)||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
   if(full){/* a grid finds the neighbours, so a plan with tens of thousands of items is not tested pair by pair */
     const CS=4000,grid=new Map(),big=[],cx=v=>Math.floor(v/CS);const three=(A,B)=>{test(A,B);ztest(A,B);ztest(B,A)};
     info.forEach((A,i)=>{const u=A.u=A.zb?{x0:Math.min(A.bb.x0,A.zb.x0),y0:Math.min(A.bb.y0,A.zb.y0),x1:Math.max(A.bb.x1,A.zb.x1),y1:Math.max(A.bb.y1,A.zb.y1)}:A.bb;A.i=i;
@@ -68,7 +71,7 @@ function shapeSVG(o){
     case 'acp':case 'baffle':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><rect class="d" x="${-hw*0.85}" y="${-hd*0.85}" width="${w*0.85}" height="${d*0.85}" style="fill:none"/>`;break;
     case 'window':{const g=Math.max(8,d*0.14);s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-g}H${hw}M${-hw} ${g}H${hw}"/>`;break}
     case 'poly':s=`<path class="b" d="M${(o.pts||[]).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;break;
-    default:s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
+    default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
@@ -133,7 +136,7 @@ function draw(){
     if(isCeil(o)&&LY('cover')){if(isCCTV(o)){const cp=cctvPoly(o,camWalls);zs+=`<path class="cctv-fov${sel.has(o.id)?' on':''}" d="M${cp.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;}else if(o.cov>0)zs+=`<circle class="cov" cx="${o.x}" cy="${o.y}" r="${o.cov}"/>`}
     if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="${tr}" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
-    is+=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;
+    is+=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;
     const lb=itemLabel(o);
     if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });

@@ -21,7 +21,7 @@ function cmdkBuild(){const out=[],seen=new Set();const lab=e=>(e.getAttribute('a
   if(is3D)$$('.v3bar button[id]').forEach(b=>{const n=lab(b);if(n)add(n,'3D',()=>b.click())});
   LIB_TOOLS.forEach(t=>add(t.name+': '+t.sub.toLowerCase(),'Draw · '+t.disc+' › '+t.grp,()=>setTool(t.tool)));
   tplAll().forEach(t=>add(t.name+' (room template)','Place · '+t.disc,()=>tplOpen(t.code)));
-  LIB.forEach(l=>add(`${l.name}`,'Place · '+libAt(l).join(' › '),()=>{if(is3D&&l.cat==='Ceiling')set3D(false);if(!!P.rcp!==(l.cat==='Ceiling'))setRCP(l.cat==='Ceiling',true);placeLib=l;placeRot=0;placeFlip=false;setTool('place');renderLib()},l.code));
+  LIB.forEach(l=>add(`${l.name}`,'Place · '+libAt(l).join(' › '),()=>{if(is3D&&libCeil(l))set3D(false);if(!!P.rcp!==libCeil(l))setRCP(libCeil(l),true);placeLib=l;placeRot=0;placeFlip=false;setTool('place');renderLib()},l.code));
   return out}
 function cmdkFilter(){const q=$('#cmdk-in').value.trim().toLowerCase(),ws=q.split(/\s+/).filter(Boolean);
   let hits=cmdkItems.filter(it=>ws.every(w=>it.q.includes(w)||(it.key&&it.key.toLowerCase()===w)));

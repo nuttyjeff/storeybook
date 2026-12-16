@@ -112,3 +112,42 @@ space round it is marked), and tools to add a wall, a door or a window, or to de
 Slabs come with every floor. Rooms: StoreyBook traces the new building's outline, cuts it into the spaces its walls enclose (slivers along
 wall faces left out), and adds a room for each, named from the `rooms[]` labels that fall inside it (two or three labels in one space
 are joined, as in "Dining / family"; a space with none is named "Room"). A space whose walls were not all traced is part of its neighbour.
+
+## Mounting and the conference room kit (16 Dec 2026)
+
+An item stands on the floor unless it says otherwise.
+
+| Field | On | Meaning |
+|---|---|---|
+| `mount` | item, library entry | `wall` or `ceiling`. Absent means floor. Windows and wall FCUs are wall items by shape, the Ceiling category is on the ceiling by category, as before. |
+| `z` | item | Height of the item's underside above the floor, mm. Used by floor and wall items. The same field Move along the blue axis sets in 3D. |
+| `drop` | ceiling item | How far its top hangs below the ceiling, mm (unchanged). |
+| `mh` | library entry | CSV column `mount_height_mm`. Becomes `z` for a floor or wall item and `drop` for an item with `mount` ceiling. |
+| `grp` | library entry | CSV column `group`: the heading the item sits under in the library tree. |
+
+Files saved before this have none of these fields and open unchanged. A library CSV without the three columns loads with every item on the floor.
+Plan files are version 8; an older StoreyBook warns that the file is newer.
+
+Code: `mountOf`, `isCeil`, `isWallMount`, `isFaceMount`, `libCeil`, `libWall` in `src/app/040-categories.js`; plan symbols and 3D models for the
+kit's shapes (`tv`, `wboard`, `screen`, `proj`, `spkbox`, `apan`, `cam`, `micarr`, `tmic`, `tbox`, `lectern`) in `src/app/442-av-kit.js`.
+
+### Where the sizes come from
+
+These are product sizes and default heights that the user can edit. They are not rules, and nothing in the app checks a design against them.
+
+| Items | Size basis |
+|---|---|
+| Wall displays 55 to 98 inch | 16:9 panel worked out from the diagonal (width = diagonal x 0.8716, height = diagonal x 0.4903) plus a 7 to 15 mm bezel each side; depth 60 to 80 mm as typical for commercial flat panels. |
+| Projector screens 2400, 3000, 3600 | 16:10 picture (height = width x 0.625). The item is the case: picture width plus 200 mm (wall) or 300 mm (ceiling recessed), height = picture height plus 150 mm for the case and top border. |
+| Projectors | Body sizes typical of 5,000 to 7,000 lumen installation projectors (about 450 x 350 x 130 mm) and of ultra short throw projectors (about 370 x 400 x 150 mm). |
+| Ceiling microphone array | A 600 x 600 mm ceiling tile module, 50 mm deep, as the common ceiling array microphones are. |
+| Table microphone, connection box | Boundary microphone about 135 mm across and 36 mm high; flip-up table box about 270 x 150 mm. Both default to 730 mm above the floor, the height of the library's meeting tables. |
+| Soundbar, wall speaker, subwoofer | Video bar about 900 x 110 x 110 mm; compact two-way wall speaker about 220 x 200 x 350 mm; 450 mm cube subwoofer. |
+| Acoustic wall panels, ceiling raft | Common panel modules: 600 x 600, 1200 x 600, 1200 x 2400 mm at 50 mm thick; raft 2400 x 1200 x 40 mm hung 300 mm below the ceiling. |
+| Conference camera | Pan-tilt-zoom camera body about 180 x 170 x 180 mm. |
+| Touch control panel, room booking panel | 10 inch and 8 inch class touch panels, 30 mm deep. |
+| AV equipment rack | 24U rack: 600 x 600 mm footprint, 1300 mm high. |
+| Wall whiteboards, lectern | 1800 x 1200 and 2400 x 1200 mm boards; lectern 600 x 500 x 1150 mm. |
+
+Default heights (underside above the floor): displays 1000, soundbar 850, whiteboards 900, wall speaker 2200, camera 1900, touch panel 1200,
+booking panel 1300, short-throw projector 2300, small wall panels 1200, tall wall panel 300, screens 900 / 600 / 300 so that the top stays under a 2.8 m ceiling.

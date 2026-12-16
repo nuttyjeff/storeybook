@@ -121,6 +121,7 @@ function renderInspector(){if(multiMode)multiSync();{const bd=$('#b-del');if(bd)
       <label>Angle (°)<input type="number" data-f="r" value="${r1(o.r||0)}" step="15"></label><label>Height (mm)<input type="number" data-f="h" value="${r1(o.h||0)}"></label>
       <label>Centre X (mm)<input type="number" data-f="x" value="${r1(o.x)}"></label><label>Centre Y (mm)<input type="number" data-f="y" value="${r1(o.y)}"></label>
       ${o.shape==='L'?`<label>Leg width (mm)<input type="number" data-f="a" value="${r1(o.a||0)}"></label><span></span>`:''}
+      ${canMount(o)?`<label style="align-self:start">Mount<select data-f="mount">${Object.keys(MOUNT_L).map(m=>`<option value="${m}"${m===mountOf(o)?' selected':''}>${MOUNT_L[m]}</option>`).join('')}</select></label>${isCeil(o)?'<span></span>':`<label>Above floor (mm)<input type="number" data-f="z" min="0" step="50" value="${r1(o.z||0)}"></label>`}`:''}
 ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate==null?'':o.rate}" placeholder="optional"></label><span></span>`:`      <label>Seats<input type="number" data-f="seats" value="${o.seats||0}"></label><label>Unit rate<input type="number" data-f="rate" value="${o.rate==null?'':o.rate}" placeholder="optional"></label>
       <label>Clear front (mm)<input type="number" data-f="cf" value="${r1(o.cf||0)}"></label><label>Clear back (mm)<input type="number" data-f="cb" value="${r1(o.cb||0)}"></label>`}
       <label>Category<select data-f="cat">${Object.keys(CATS).map(c=>`<option${c===o.cat?' selected':''}>${c}</option>`).join('')}</select></label><label>Code<input data-f="code" value="${esc(o.code)}"></label>
@@ -175,8 +176,10 @@ $('#p-sel').addEventListener('input',e=>{
     if(f==='exit'){o.exit=e.target.checked;markDirty();render();renderInspector();if(EG.on)egressRun(true);if(!$('#p-fire').hidden)renderFire();return}
     if(f==='cfrom'||f==='cto'||f==='croof'){if(f==='croof')o.roof=e.target.checked;else o[f==='cfrom'?'from':'to']=e.target.value||null;
       syncFloorOut(S);syncFloorIn(S);if(!S.objs.some(x=>x.id===o.id)){sel.clear();toast('It no longer runs through this floor')}markDirty();clashDirty=true;render();renderInspector();schedule3D();return}
+    if(f==='mount'){const note=setMount(o,v);/* the panel is redrawn here, so the box that was changed is gone before its change event: end the edit now, so the next edit is its own undo step */editSession=false;markDirty();clashDirty=true;render();renderInspector();schedule3D();if(note)toast(note);return}
+    if(f==='z'&&!(num(v,NaN)>=0))return;
     if(f==='fullh'){if(e.target.checked){o.h=0;o.sill=0}else{o.h=1500;o.sill=900}markDirty();clashDirty=true;render();renderInspector();schedule3D();return}
-    if(['w','d','h','x','y','r','a','cf','cb','seats','sill','drop','cov','tilt','fov','range'].includes(f)){let n=num(v,NaN);if(!isFinite(n))return;if(f==='fov'){n=Math.max(50,Math.min(180,n));const fv=$('#fov-v');if(fv)fv.textContent=Math.round(n)+'°'}if(f==='tilt')n=Math.max(0,Math.min(90,n));if((f==='drop'||f==='cov'||f==='range')&&n<0)return;
+    if(['w','d','h','x','y','r','a','cf','cb','seats','sill','drop','cov','tilt','fov','range','z'].includes(f)){let n=num(v,NaN);if(!isFinite(n))return;if(f==='fov'){n=Math.max(50,Math.min(180,n));const fv=$('#fov-v');if(fv)fv.textContent=Math.round(n)+'°'}if(f==='tilt')n=Math.max(0,Math.min(90,n));if((f==='drop'||f==='cov'||f==='range')&&n<0)return;
       if(o.shape==='poly'&&(f==='w'||f==='d')&&n>0&&o.pts){const s=n/(f==='w'?o.w:o.d);o.pts=o.pts.map(p=>f==='w'?[p[0]*s,p[1]]:[p[0],p[1]*s])}
       if((f==='w'||f==='d')&&n<=0)return;o[f]=n}
     else if(f==='arms')o.arms=e.target.checked;
@@ -210,7 +213,7 @@ $('#p-sel').addEventListener('click',e=>{const zb=e.target.closest('[data-zone]'
   else if(a==='tpledit'){const o=selList()[0];if(o&&o.tpl)tplOpen(o.tpl.code,o)}
   else if(a==='tplsave'){const o=selList()[0];if(o)tplSave(o,($('#rt-name')||{}).value,($('#rt-disc')||{}).value)}
   else if(a==='tolib'){const o=selList()[0];if(!o)return;checkpoint();const code=o.code&&o.code!=='CUSTOM'&&!LIB.some(l=>l.code===o.code&&(l.w!==o.w||l.d!==o.d))?o.code:('CUS-'+uid().slice(0,4).toUpperCase());
-    const ex=LIB.findIndex(l=>l.code===code);const rec={code,name:o.label||o.name,cat:o.cat,shape:o.shape,w:o.w,d:o.d,h:o.h||750,a:o.a||0,seats:o.seats||0,cf:o.cf||0,cb:o.cb||0,nests:!!o.nests,rate:o.rate,pts:o.pts?clone(o.pts):null};
+    const ex=LIB.findIndex(l=>l.code===code);const rec={code,name:o.label||o.name,cat:o.cat,shape:o.shape,w:o.w,d:o.d,h:o.h||750,a:o.a||0,seats:o.seats||0,cf:o.cf||0,cb:o.cb||0,nests:!!o.nests,rate:o.rate,pts:o.pts?clone(o.pts):null,disc:ex>=0?LIB[ex].disc:undefined,grp:ex>=0?LIB[ex].grp:undefined,mount:o.mount||undefined,mh:o.mount==='ceiling'?(o.drop||0):!isCeil(o)&&o.z>0?o.z:undefined};
     if(o.shape==='poly')toast('Polygon outlines stay in this browser only. The CSV keeps the size as a rectangle.');
     if(ex>=0)LIB[ex]=rec;else LIB.push(rec);o.code=code;saveLib();renderLib();renderInspector();if(o.shape!=='poly')toast(`Saved ${rec.name} to the library`)}
 });
