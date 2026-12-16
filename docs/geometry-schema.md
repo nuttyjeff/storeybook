@@ -125,6 +125,8 @@ An item stands on the floor unless it says otherwise.
 | `mh` | library entry | CSV column `mount_height_mm`. Becomes `z` for a floor or wall item and `drop` for an item with `mount` ceiling. |
 | `grp` | library entry | CSV column `group`: the heading the item sits under in the library tree. |
 
+The audio visual kit (displays, projectors, screens, speakers, camera, microphones, connection box, control and booking panels, AV rack) has category `Electrical` and group `Audio visual` (owner, 16 Dec 2026; it was `IT` for a day). Library revision 13 moves a stored library's rows across, changing only the category, and an item already placed in a plan follows when the plan opens. The acoustic panels, raft, whiteboards and lectern stay under Architecture.
+
 Files saved before this have none of these fields and open unchanged. A library CSV without the three columns loads with every item on the floor.
 Plan files are version 8; an older StoreyBook warns that the file is newer.
 

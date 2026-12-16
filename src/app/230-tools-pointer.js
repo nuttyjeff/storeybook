@@ -257,7 +257,7 @@ function seatWindow(o,p,tol,cur){let h=null;
    or the nearest wall on the floor when the point is in no room. Distance is to the wall itself, so a wall that only lines up with the point from far off does not win */
 function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInPoly(p[0],p[1],o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];
   const c=wallRuns().filter(r=>!r.curve&&(!r.src||visible(r.src))).map(r=>{const ux=(r.b[0]-r.a[0])/r.L,uy=(r.b[1]-r.a[1])/r.L,al=Math.max(0,Math.min(r.L,(p[0]-r.a[0])*ux+(p[1]-r.a[1])*uy)),q=[r.a[0]+ux*al,r.a[1]+uy*al],dist=Math.hypot(p[0]-q[0],p[1]-q[1]);return{r,al,q,dist}});
-  let l=c;if(rm){const own=c.filter(x=>{const f=Math.min(1,30/(x.dist||1));return pointInPoly(x.q[0]+(p[0]-x.q[0])*f,x.q[1]+(p[1]-x.q[1])*f,rm.pts)});if(own.length)l=own}
+  let l=c;if(rm){const own=c.filter(x=>{/* just clear of the wall's own thickness, towards the point */const f=Math.min(1,(x.r.t/2+30)/(x.dist||1));return pointInPoly(x.q[0]+(p[0]-x.q[0])*f,x.q[1]+(p[1]-x.q[1])*f,rm.pts)});if(own.length)l=own}
   const b=l.sort((a,b)=>a.dist-b.dist)[0];return b?Object.assign({},b.r,{along:b.al,pd:b.dist}):null}
 function seatWindows(orig,dx,dy){const l=orig.map(([id,o0])=>[byId(id),o0]).filter(([o])=>o);
   /* only when windows are moved on their own; moving walls or rooms with them carries them along unchanged */

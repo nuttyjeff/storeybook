@@ -80,7 +80,7 @@ export const checks=[
    d.cp=(await carps(pg)).map(x=>[x.carp,x.w,x.d,x.h].join(':'));const ok3=d.cp.length===3&&d.cp.every(x=>x==='tall:3000:750:1800');
    await ev(pg,id=>{window.__osp.selectIds([id]);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()},id);await pg.keyboard.press('Delete');await w(pg,200);const ok4=(await carps(pg)).length===2&&!(await get(pg,id));
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-carp-save',name:'Carpentry is kept: saving and opening a plan keeps every run with its type and sizes and the plan format is still 8; the Carpentry layer hides and shows the runs on its own; a snapshot of the plan lists them',
+{id:'s-carp-save',name:'Carpentry is kept: saving and opening a plan keeps every run with its type and sizes and the plan format is still 8; the Carpentry layer hides and shows the runs on its own',
  open:{sample:false},timeout:120000,
  run:async(pg)=>{const d={};try{await room(pg);
    const sv=await ev(pg,async()=>{const o=window.__osp,its=[...o.carpMake([[1000,6000],[8000,6000]],'bench'),...o.carpMake([[0,4000],[0,0],[3000,0]],'tall'),...o.carpMake([[9000,1500],[9000,4500]],'niche')];its[0].z=0;its[1].col='#6b4a32';o.addObjs(its,false);

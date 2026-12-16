@@ -57,7 +57,7 @@ export const checks=[
    await to3D(pg);d.s3=await span3(pg,p.id);const ceil=await ev(pg,()=>{const T=window.__osp.T3();return T.ceilH||null});
    /* the body is 130 high, 300 below the ceiling, with a pole up to the ceiling */const ok10=!!d.s3&&d.s3.lo>2000&&near(d.s3.hi-d.s3.lo,430,12);
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7,ok8,ok9,ok10];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-av-lib',name:'Library: the 30 conference room items are there once each with their mounting, under IT › Audio visual and Architecture; the CSV carries mount, height and group and an old CSV without them still loads as floor items; each one draws on the plan and in 3D; the schedule shows the mount',
+{id:'s-av-lib',name:'Library: the 30 conference room items are there once each with their mounting, under Electrical › Audio visual and Architecture (a stored library and items already placed move there from IT, keeping what the user changed on them); the CSV carries mount, height and group and an old CSV without them still loads as floor items; each one draws on the plan and in 3D; the schedule shows the mount',
  open:{sample:false},timeout:150000,
  run:async(pg)=>{const d={};try{await room(pg);
    const r=await ev(pg,AV=>{const o=window.__osp,L=o.LIB(),by=c=>L.find(l=>l.code===c),out={};
@@ -69,6 +69,7 @@ export const checks=[
      out.old=old.map(l=>[l.mount===undefined,o.mountOf(l)].join(':')).join(',');
      const it=o.itemFromLib(old[0],0,0);out.oldItem=[it.mount,it.z,it.drop].map(String).join(',');
      const noAV=L.filter(l=>!AV.includes(l.code)).map(l=>Object.assign({},l)),notes=o.libStep(11,noAV);out.step=[noAV.length,notes.length,o.libStep(11,noAV).length];
+     {/* a library stored before the move: the row goes to Electrical with the user's own width kept, a row the user refiled stays, and a placed item follows */const old=[Object.assign({},by('DSP65'),{cat:'IT',w:1500}),Object.assign({},by('SBAR'),{cat:'Custom'}),Object.assign({},by('RK6008'))],nt=o.libStep(12,old),m=o.migratePlan({app:'layout-planner',v:8,name:'p',objs:[Object.assign(o.itemFromLib(by('DSP65'),0,0),{cat:'IT'}),Object.assign(o.itemFromLib(by('RK6008'),0,0),{})]});out.move=[old[0].cat,old[0].w,old[1].cat,old[2].cat,nt.length,o.libStep(12,old).length,m.plan.objs.map(x=>x.cat).join(),by('DSP65').cat,by('MIC-C').cat,by('AWP0606').cat,o.LIB_V].join()}
      out.svg=AV.filter(c=>{const l=by(c);return l&&!['rack','acp'].includes(l.shape)&&!o.avSVG(Object.assign({},l,{x:0,y:0,r:0}))});
      /* one of each in the room, in a grid */
      const its=AV.map((c,i)=>by(c)&&o.itemFromLib(by(c),700+(i%8)*1050,900+Math.floor(i/8)*1300)).filter(Boolean);o.addObjs(its,false);out.ids=its.map(x=>x.id);
@@ -79,8 +80,8 @@ export const checks=[
    Object.assign(d,r);
    const ok1=r.n===173&&!r.missing.length&&!r.dup.length;
    const ok2=r.mount==='wall,wall,wall,wall,wall,ceiling,wall,wall,wall,wall,ceiling,ceiling,ceiling,wall,wall,floor,wall,ceiling,floor,floor,wall,wall,floor,wall,wall,wall,ceiling,wall,wall,floor';
-   const ok3=r.at.join()==='IT>Audio visual,Architecture>Acoustic wall panels,Architecture>Acoustic ceiling,Electrical>Public address,IT>Racks and cooling,Architecture>Equipment';
-   const ok4=/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
+   const ok3=r.at.join()==='Electrical>Audio visual,Architecture>Acoustic wall panels,Architecture>Acoustic ceiling,Electrical>Public address,IT>Racks and cooling,Architecture>Equipment';
+   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,13'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
    const ok5=r.step[0]===173&&r.step[1]===1&&r.step[2]===0&&!r.svg.length&&r.rows===173;
    const ok6=r.sch[0]==='wall'&&r.sch[1]==='ceiling'&&r.sch[2]==='floor'&&r.sch[3]>=5&&/\|Mount$/.test(r.csvHead)&&/\|Wall$/.test(r.csvRow)&&r.schTxt;
    await w(pg,200);await to3D(pg);const sp=[];for(const id of r.ids)sp.push(await span3(pg,id));d.bad3=r.ids.filter((id,i)=>!sp[i]||!sp[i].meshes||!(sp[i].hi>sp[i].lo));

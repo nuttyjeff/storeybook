@@ -11,7 +11,7 @@ function libIcon(l){
 const DISC=['Architecture','C&S','Mechanical','Electrical','IT','Site','Custom'];
 const CEIL_AT={cctv:['Electrical','Security'],cctvb:['Electrical','Security'],fan:['Mechanical','ACMV'],fcu:['Mechanical','ACMV'],fcuw:['Mechanical','ACMV'],grille:['Mechanical','ACMV'],grillr:['Mechanical','ACMV'],spr:['Mechanical','Fire protection'],det:['Electrical','Fire alarm'],panel:['Electrical','Lighting'],linear:['Electrical','Lighting'],dl:['Electrical','Lighting'],pend:['Electrical','Lighting'],pir:['Electrical','Lighting'],spk:['Electrical','Public address'],wap:['IT','Network'],acp:['Architecture','Acoustic ceiling'],baffle:['Architecture','Acoustic ceiling']};
 const CAT_GRP={IT:'Racks and cooling',Site:'Site works',Core:'Stairs, lifts and shafts'};
-const CAT_DISC={Column:'C&S',IT:'IT',Site:'Site',Custom:'Custom','Solar PV':'Mechanical'};
+const CAT_DISC={Column:'C&S',IT:'IT',Electrical:'Electrical',Site:'Site',Custom:'Custom','Solar PV':'Mechanical'};
 function libAt(l){if(l.disc)return[l.disc,l.grp||l.cat];if(l.cat==='Ceiling'&&CEIL_AT[l.shape])return l.grp?[CEIL_AT[l.shape][0],l.grp]:CEIL_AT[l.shape];return[CAT_DISC[l.cat]||'Architecture',l.grp||CAT_GRP[l.cat]||l.cat]}
 const libHay=l=>{const a=libAt(l);return(l.name+' '+l.code+' '+l.cat+' '+a[1]+' '+a[0]).toLowerCase()};
 /* tools that live in the library beside the items they belong with: a row that starts a drawing tool instead of placing an item */
