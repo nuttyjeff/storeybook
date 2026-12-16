@@ -6,7 +6,8 @@ Newest first. One entry per unattended run.
 
 - **Merged:** PR 59 on a green gate (64e2aee): the iPad tutorial check waits for the menu and logs a miss.
 - **Item worked:** the unstable check `s-ipad-tut` (top of the backlog). The log line caught it on the first gate run: on GitHub, upright iPad, the top bar was on two rows when the check measured the Tutorial button and on one row moments later, so the tap landed on the plan tabs. The bar closes up to fit the Feedback button; the closing-up came late.
-- **Second change, pull request open:** in the app, a bar measure asked for while another is under way is no longer dropped. Honest limit: I could not make the old code stay on two rows here, so this is a sound fix for one way it can happen, not a proven cure. A check I wrote for it passed on the old code too, so I removed it instead of keeping a check that proves nothing.
+- **Merged:** PR 60 on a green gate (c61bb6c; a phone two-finger drag check `mx-p2-axis-lock` threw once in one job and passed on a single re-run of that job). **The fix in it did not cure the flake:** the `menuLate` line showed again on PR 60's own gate run, same numbers. So a dropped measure is not the cause, or not all of it.
+- **The change in PR 60:** in the app, a bar measure asked for while another is under way is no longer dropped. Honest limit: I could not make the old code stay on two rows here, so this is a sound fix for one way it can happen, not a proven cure. A check I wrote for it passed on the old code too, so I removed it instead of keeping a check that proves nothing.
 - **Not reproduced locally:** 7 runs of the check, 4 with every core busy.
 - **Backlog:** the item stays open until GitHub runs stay clean.
 - **Open decisions:** 4, all from the conference room preset (layout defaults, booking panel inside or outside, refit warning, Seats 0 or Auto). **Not live:** PRs 54 to 59.
