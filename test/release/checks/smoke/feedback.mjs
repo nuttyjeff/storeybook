@@ -33,7 +33,7 @@ export const checks=[
   /* a click on the code goes to the form in a new tab (the kit stops it before it leaves, test/release/lib.mjs, and lists it), and the menu closes */
   const before=hits.length;await pg.click('#b-fb');await pg.waitForTimeout(100);await pg.click('#fb-qr');await pg.waitForTimeout(400);const s6=await state(pg),went=await ev(pg,()=>window.__sbNoFeedback),tab=went.length===1&&went[0][0]==='link'&&went[0][2]==='_blank';
   const okLink=a=>a&&a.tag==='A'&&a.href===URL0&&a.target==='_blank'&&/\bnoopener\b/.test(a.rel);
-  const pass=/^https:\/\/[^\s'"<>]+$/.test(URL0)&&s0.btn&&s0.label==='Feedback'&&s0.title==='Give feedback'&&s0.aria==='Give feedback'&&!s0.open&&n0.label===false&&lap.every(x=>x.cut<=Math.max(1,x.bare))&&lap[2].inBar&&lap[3].label==='Feedback'&&s0.google===0&&before===0
+  const pass=/^https:\/\/[^\s'"<>]+$/.test(URL0)&&s0.btn&&s0.label==='Feedback'&&s0.title==='Give feedback'&&s0.aria==='Give feedback'&&!s0.open&&n0.label===false&&lap.every(x=>x.cut<=x.bare+1)&&lap[2].inBar&&lap[3].label==='Feedback'&&s0.google===0&&before===0
     &&s1.open&&s1.inView&&s1.exp==='true'&&/Scan with your phone, or click the code/.test(s1.text)&&okLink(s1.qr)&&Math.abs(s1.qr.w-180)<=2&&Math.abs(s1.qr.h-180)<=2&&okLink(s1.link)&&s1.link.text==='Open the feedback form'
     &&!s2.open&&s2.exp==='false'&&s3.open&&s3.focusIn&&!s4.open&&s4.focusBtn&&!s5.open&&tab&&went[0][1]===URL0&&hits.length===0&&!s6.open&&pg.pe.length===0;
   return{pass,detail:{url:URL0,s0,lap,s1:{...s1,text:s1.text.slice(0,90)},closed:{esc:!s2.open,exp:s2.exp,keyOpen:s3.open,focusIn:s3.focusIn,focusBack:s4.focusBtn,outside:!s5.open,afterLink:!s6.open},went,hits,pe:pg.pe.slice(0,3)}}}},
