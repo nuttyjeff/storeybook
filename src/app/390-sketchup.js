@@ -495,6 +495,7 @@ function suMatsOpen(){let m=$('#su-mats');if(!m){m=document.createElement('div')
    an item's height; a wall or floor's floor-to-ceiling height (the building's walls share it per floor) ---- */
 function suPPTarget(o,wallHit){if(!o)return null;
   /* looked up afresh each time: Undo replaces the plan's objects, and a kept reference would write to one that is gone */
+  if(isCarp(o))return carpPP(o);
   if(o.t==='item'&&!isSite(o)){const id=o.id;return{key:'h:'+id,label:'Height',get:()=>{const q=byId(id);return q?+q.h||0:0},set:v=>{const q=byId(id);if(q)q.h=Math.round(Math.max(10,Math.min(30000,v)))},ids:[id]}}
   if((o.t==='room'||o.t==='wall'||wallHit)&&S.bld)return suPPLevel(bldLevel(S).id);
   if(o.t==='room'||o.t==='wall'||wallHit){toast('Walls take their height from the floor. Set up the building in Details › Floors to pull it');return null}

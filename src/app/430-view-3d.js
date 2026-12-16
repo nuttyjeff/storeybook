@@ -305,7 +305,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
   /* the facade's skin in the 3D and Walk views, as high as the walls are shown (the Building view adds its own, floor by floor, over the slabs too) */if(!sub&&fPl.length){const fc=T3.facCache=T3.facCache||{},gi=S.bld.levels.findIndex(x=>x.kind!=='B'),here=S.bld.levels.indexOf(bldLevel(S));fPl.forEach(poly=>facSkin(group,poly,doors,0,Math.max(wallH,1),fk+(fCol?'#'+fCol:''),fc,here===gi,S.objs))}
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
-  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||isCol(o)||isCore(o))){
+  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||isCol(o)||isCore(o)||(isCarp(o)&&carpH(o)>=300))){
     if(isCore(o)&&o.shape==='stair'){const G=stairGeo(o,ftfH);if(S.bld&&coreUp(S.bld,o,lvI)){const hw=G.hw,hd=G.hd,t=150;[rectP(-G.g0/2,-G.hd+G.Ld,G.g0/2,G.hd),rectP(-hw-t,-hd-t,hw+t,-hd),rectP(-hw-t,-hd,-hw,hd),rectP(hw,-hd,hw+t,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}))}return}
     if(isCore(o)&&o.shape==='lift'){const t=200,hw=o.w/2,hd=o.d/2,oh=Math.min(550,Math.max(60,(o.w-2*t-200)/2));[rectP(-hw,-hd,hw,-hd+t),rectP(-hw,-hd,-hw+t,hd),rectP(hw-t,-hd,hw,hd),rectP(-hw,hd-t,-oh,hd),rectP(oh,hd-t,hw,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}));return}
     /* trees: only the trunk blocks the walker, so you can walk under the canopy (shrubs under 1.5 m stay solid) */
@@ -356,6 +356,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
           T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide}}
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
+    else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH)}
     else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?ceilH-(o.drop||0)-Math.max(10,o.h||50):0,ceilH)){}
     else if(isCeil(o)){const top=ceilH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
         dk=mat('#23282e',{__hl:0.4}),glow=mat('#fffbe8',{emissive:'#fff3c4',emissiveIntensity:0.9,__hl:['#fff3c4',0.5]});
