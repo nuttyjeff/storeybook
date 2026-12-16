@@ -1,5 +1,5 @@
 /* ================= object creation ================= */
-function itemFromLib(l,x,y,r){return{id:uid(),t:'item',arms:l.shape==='chair'?hasArms(l):undefined,code:l.code,name:l.name,cat:l.cat,shape:l.shape,w:l.w,d:l.d,h:l.h,a:l.a,seats:l.seats,cf:l.cf,cb:l.cb,nests:!!l.nests,rate:l.rate,pts:l.pts?clone(l.pts):null,x,y,r:r||0,gid:null,label:'',sill:l.shape==='window'?(+l.a||0):undefined,drop:l.cat==='Ceiling'?(+l.a||0):undefined,from:l.cat==='Core'?null:undefined,to:l.cat==='Core'?null:undefined,roof:l.cat==='Core'?l.shape==='stair':undefined,cov:l.cat==='Ceiling'?0:undefined,tilt:/^cctv/.test(l.shape)?20:undefined,fov:/^cctv/.test(l.shape)?90:undefined,range:/^cctv/.test(l.shape)?15000:undefined}}
+function itemFromLib(l,x,y,r){return{id:uid(),t:'item',arms:l.shape==='chair'?hasArms(l):undefined,code:l.code,name:l.name,cat:l.cat,shape:l.shape,w:l.w,d:l.d,h:l.h,a:l.a,seats:l.seats,cf:l.cf,cb:l.cb,nests:!!l.nests,rate:l.rate,pts:l.pts?clone(l.pts):null,x,y,r:r||0,gid:null,label:'',sill:l.shape==='window'?(+l.a||0):undefined,drop:libCeil(l)?(l.mount==='ceiling'&&l.mh!=null?+l.mh||0:(+l.a||0)):undefined,mount:l.mount||undefined,z:!libCeil(l)&&l.mh>0?+l.mh:undefined,from:l.cat==='Core'?null:undefined,to:l.cat==='Core'?null:undefined,roof:l.cat==='Core'?l.shape==='stair':undefined,cov:libCeil(l)?0:undefined,tilt:/^cctv/.test(l.shape)?20:undefined,fov:/^cctv/.test(l.shape)?90:undefined,range:/^cctv/.test(l.shape)?15000:undefined}}
 function snapV(v){return P.snap?Math.round(v/P.snapSize)*P.snapSize:Math.round(v)}
 /* a library entry becomes one item, or a grouped set of items */
 function placeObjs(l,x,y,r){
@@ -10,7 +10,7 @@ function placeObjs(l,x,y,r){
 }
 /* where the next placement lands: grid first, then flush to wall faces and item edges */
 function ghostAt(w,alt){
-  if(placeLib&&(placeLib.shape==='window'||placeLib.shape==='fcuw')&&!alt&&!altDown){const o=itemFromLib(placeLib,0,0,0);if(seatWindow(o,w,Math.max(700,fs(24))))return{objs:[o],g:''}}
+  if(placeLib&&libWall(placeLib)&&!alt&&!altDown){const o=itemFromLib(placeLib,0,0,0);if(seatWindow(o,w,Math.max(700,fs(24))))return{objs:[o],g:''}}
   const objs=placeObjs(placeLib,snapV(w[0]),snapV(w[1]),placeRot);if(placeFlip)objs.forEach(o=>{if(o.shape==='door')o.flip=true});
   if(!P.osnap||alt||altDown)return{objs,g:''};
   const r=objSnap(objs.map(o=>[o.id,o]),0,0);
