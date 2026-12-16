@@ -2,6 +2,14 @@
 
 Newest first. One entry per unattended run.
 
+## 16 Dec 2026, PR 56 merged to main (Feedback button on every screen); conference room stage 1 built
+
+- **Merged:** PR 56 after a full green gate on a11d96e. Owner: "feedback button should be open on all platforms." Two earlier gate runs failed: GitHub's wider fonts wrapped the bar on iPads. Fixed with a measured fallback: the bar closes up (name gives way, buttons closer, then Save as its icon) and never grows a row.
+- **Self-test on the main preview:** 1500, 1280, 1024 (touch), 834 (touch), 390 and 320 px: button in the bar, bar no taller, QR menu on desktop and iPad, form opens on phones, no errors: pass.
+- **Built, not merged:** conference room stage 1 (mount on floor, wall or ceiling with a height; 30 new AV and acoustic items, library 143 to 173). Coder's run 4962 of 4963; the one failure (`p-book-lamp`) also fails on unchanged code here (a heavy book check that needs the one-core settings).
+- **Stopped once:** the 5-hour Claude usage limit cut the coder off; resumed after the reset.
+- **Open decisions:** 4, all from stage 1 (file format 8, default heights, library categories, four behaviour changes). **Not live:** PRs 54, 55, 56.
+
 ## 16 Dec 2026, PR 55 merged to main (Feedback button)
 
 - **Merged:** PR 55 after a full green gate on aa37aa3. Three earlier runs failed on the new Feedback check: GitHub's wider fonts showed the button cutting the save status at 1280 px. Fixed in the app: the button steps aside whenever it makes the cut any worse.
