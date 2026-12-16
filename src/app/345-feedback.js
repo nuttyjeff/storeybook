@@ -26,7 +26,9 @@ function feedbackOpen(){window.open(FEEDBACK_URL,'_blank','noopener')}
      the name block gives way and the buttons sit closer (header.top.fb-tight in head.html). Measured, not a list of widths, so it holds for any font and any later button */
   const bar=$('header.top');let busy=false;
   const fit=()=>{bar.classList.remove('fb-tight','fb-tight2');b.style.display='none';const h0=bar.offsetHeight;b.style.display='';if(bar.offsetHeight>h0)bar.classList.add('fb-tight');/* still a row too many (an iPad upright with two plans open, so the Campus button shows): Save is its icon alone, as on a phone */if(bar.offsetHeight>h0)bar.classList.add('fb-tight2')};
-  const later=()=>{if(busy)return;busy=true;requestAnimationFrame(()=>{fit();requestAnimationFrame(()=>{busy=false})})};
+  /* a change that comes while a measure is under way is not dropped: it is measured once that one is done. (17 Dec 2026: on GitHub's machines an iPad held upright showed the bar on two rows
+     when a check measured it and on one row moments later, so a tap aimed at the Tutorial button landed on the plan tabs. A dropped measure is one way that can happen; it was not reproduced here) */
+  let again=false;const later=()=>{if(busy){again=true;return}busy=true;requestAnimationFrame(()=>{fit();requestAnimationFrame(()=>{busy=false;if(again){again=false;later()}})})};
   fit();addEventListener('load',later);addEventListener('resize',fit);if(window.ResizeObserver){const ro=new ResizeObserver(later);ro.observe(bar);ro.observe(b.parentElement)}
   new MutationObserver(rs=>{if(rs.some(r=>r.target!==b&&r.target!==bar))later()}).observe(bar,{subtree:true,attributes:true,attributeFilter:['hidden','style','class']});
 })();
