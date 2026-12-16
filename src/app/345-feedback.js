@@ -22,4 +22,11 @@ function feedbackOpen(){window.open(FEEDBACK_URL,'_blank','noopener')}
   /* in the menu too, after Guide */
   const g=$('#m-guide');if(g){const m=document.createElement('button');m.type='button';m.className='mi';m.id='m-fb';m.innerHTML=b.querySelector('svg').outerHTML+'Give feedback';g.after(m);m.addEventListener('click',e=>{e.stopPropagation();closePops();b.click()})}
   /* the button shows on every screen (owner, 16 Dec 2026: "feedback button should be open on all platforms"): head.html makes its room, closer buttons below 1366 px and a place beside Save on a phone */
+  /* where it would still push the bar onto another row (wider fonts, the Campus button showing, a window about 900 px wide) the bar closes up further instead:
+     the name block gives way and the buttons sit closer (header.top.fb-tight in head.html). Measured, not a list of widths, so it holds for any font and any later button */
+  const bar=$('header.top');let busy=false;
+  const fit=()=>{bar.classList.remove('fb-tight','fb-tight2');b.style.display='none';const h0=bar.offsetHeight;b.style.display='';if(bar.offsetHeight>h0)bar.classList.add('fb-tight');/* still a row too many (an iPad upright with two plans open, so the Campus button shows): Save is its icon alone, as on a phone */if(bar.offsetHeight>h0)bar.classList.add('fb-tight2')};
+  const later=()=>{if(busy)return;busy=true;requestAnimationFrame(()=>{fit();requestAnimationFrame(()=>{busy=false})})};
+  fit();addEventListener('load',later);addEventListener('resize',fit);if(window.ResizeObserver){const ro=new ResizeObserver(later);ro.observe(bar);ro.observe(b.parentElement)}
+  new MutationObserver(rs=>{if(rs.some(r=>r.target!==b&&r.target!==bar))later()}).observe(bar,{subtree:true,attributes:true,attributeFilter:['hidden','style','class']});
 })();
