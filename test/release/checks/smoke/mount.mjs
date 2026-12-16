@@ -109,6 +109,23 @@ export const checks=[
    const ok4=sv.v===8&&sv.PLAN_V===8&&sv.same&&/DSP65:wall:1000/.test(sv.before)&&/PRJ-C:ceiling:0:300/.test(sv.before)&&/MIC-T::730/.test(sv.before);
    const ok5=sv.n===5&&sv.old==='floor,wall,ceiling,750,undefined,floor,false';
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-mount-move',name:'Tools on a wall item: Move takes a wall display to another wall and seats it there facing the room, Move on the blue axis lifts it, Push/Pull changes its height, Rotate turns it, and copy and paste keep its mounting',
+ open:{sample:false},timeout:120000,
+ run:async(pg)=>{const d={};try{await room(pg);const t=await ev(pg,()=>+window.__osp.P().wall||150);
+   await place(pg,'Wall display 65',3000,450);const a=await item(pg,'DSP65');
+   const r=await ev(pg,async id=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms)),g=()=>JSON.parse(JSON.stringify(o.byId(id))),out={};
+     o.setTool('su-move');o.suMoveStart([id],[o.byId(id).x,o.byId(id).y]);o.suMoveApply([8600-o.byId(id).x,3000-o.byId(id).y]);o.suMoveCommit();await w(150);out.east=g();
+     o.suMoveStart([id],[o.byId(id).x,o.byId(id).y]);const m=o.SU().mv;m.akey='z';m.z0=[[id,o.byId(id).z||0]];o.suType('500');await w(250);out.lift=g().z;
+     o.setTool('select');o.suPPStart(id);o.suPPSet(1200);o.suPPCommit();await w(200);out.h=g().h;out.zAfter=g().z;
+     o.selectIds([id]);o.rotateSel(90);await w(100);out.rot=g().r;o.undo();await w(100);out.rotUndo=g().r;return out},a.id);
+   d.r={east:[r.east.x,r.east.y,r.east.r,r.east.z,r.east.mount],lift:r.lift,h:r.h,zAfter:r.zAfter,rot:r.rot,rotUndo:r.rotUndo};
+   const ok1=near(r.east.x,9000-t/2-a.d/2-5)&&near(r.east.y,3000,60)&&facing(r.east,-1,0)>0.99&&r.east.z===1000&&r.east.mount==='wall';
+   const ok2=r.lift===1500&&r.h===1200&&r.zAfter===1500;
+   const ok3=near(((r.rot-r.east.r)%360+360)%360,90)&&near(r.rotUndo,r.east.r);
+   /* copy and paste with the keyboard */
+   await ev(pg,id=>{window.__osp.setTool('select');window.__osp.selectIds([id]);/* the keys go to the plan, not to a box the steps above left the cursor in */if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()},a.id);await pg.mouse.move(700,450);const mod=process.platform==='darwin'?'Meta':'Control';await pg.keyboard.press(mod+'+c');await w(pg,150);await pg.keyboard.press(mod+'+v');await w(pg,300);
+   d.cp=await ev(pg,()=>window.__osp.S().objs.filter(x=>x.code==='DSP65').map(x=>[x.mount,x.z,x.h].join(':')));const ok4=d.cp.length===2&&d.cp.every(x=>x==='wall:1500:1200');
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'p-mount-phone',name:'Phone: a wall display picked in the library and tapped near a wall lands on the wall at its height, and its Details show Mount and the height above the floor without running off the screen',
  open:{phone:true,sample:false},timeout:120000,
  run:async(pg)=>{const d={};try{await room(pg);
