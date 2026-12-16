@@ -4,7 +4,9 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **16 Dec 2026 · Carpentry default sizes and finishes?** The coder chose per-type defaults (for example bench seat 450 high x 500 deep, low cabinet 900 x 600, full-height cabinet to the ceiling x 600, built-in table 750 x 600, shelving 2100 x 350, wall panelling full height x 50, TV niche full height x 150 with a recess 1800 x 1100, sill 900, 100 deep) and eight finish swatches. Editable per run and per type; listed in `docs/geometry-schema.md`. Options: (1) keep as defaults (my recommendation); (2) give me your office joinery standards and I replace them. Meanwhile: (1).
+- **16 Dec 2026 · Should the padlock (Lock rooms) also lock carpentry runs?** As built, runs behave as furniture: the padlock does not hold them. Built-ins are closer to walls than to chairs. Options: (1) lock them with the rooms (my recommendation); (2) leave as furniture. Meanwhile: (2), as built.
+- **16 Dec 2026 · A drawn carpentry line with corners: one object or one per straight piece?** As built, each straight piece is its own run (its own length, type and line in the schedule); the user can group them. SketchUp would leave you with loose geometry either way. Options: (1) keep one run per straight piece (my recommendation: lengths and schedule stay exact); (2) group a drawn line automatically. Meanwhile: (1).
 
 ## Answered
 
