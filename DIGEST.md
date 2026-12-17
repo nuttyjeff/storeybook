@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, 16:55: PR 64 merged to main (seven conference room sizes)
+
+- **Merged:** PR 64 on a green gate (ab4901e). First attempt 16 of 18 jobs: one job was refused a browser install by GitHub (403), and the SketchUp-keys Text tool check `mx-ec-d2-c7-text@su` failed its undo and redo part twice in one job; both passed on a single re-run. Neither touches this change; the Text check goes on the backlog as unstable.
+- **In it (owner's decisions, 17 Dec):** seven sizes in the Conference room template; from 60 sqm a U with its mouth to a long wall, three projector screens on that wall sized as farthest viewer / 6 (approved as drafted from public sources; the paid AVIXA standard not read), the Chairman at the middle of the base, a back bench counted in the headcount; no door placed; benches and all pieces editable.
+- **Self-test on the main preview, desktop, real controls:** the Size list shows the seven sizes: pass. 26 sqm: one table, 12 seats, 0 doors. 60 sqm: U, "Seats 31: 15 at the table, 16 on the back bench", 3 x 80 inch, 0 doors. 100 sqm: "Seats 45: 25 at the table, 20 on the back bench", 3 x 100 inch, 0 doors. Each dialog says no door is placed: pass. On the 60 sqm room the back bench was selected (Details: Bench seat, 10,000 long), dragged 900 mm off the wall, shortened to 6,000 in Details, and deleted: pass. No errors.
+- **Not tested by hand:** adding a door and refitting (the gate's check covers a door on the back wall and one on a side wall); phone; the AI command with the real AI (Monday).
+- **Caught by my local run, not the coder's:** `s-av-lib` still expected 173 library items; it is 179 now. Fixed before the gate.
+- **Open decisions:** 3 (Auto giving the U to any room that seats 24 or more; the Screen choice ignored in a U; a hand-added door can flip the room). **Not live:** PRs 54 to 62 and 64.
+
 ## 17 Dec 2026, 15:01: Accept fix merged (PR 63) and released (owner's go-ahead)
 
 - **Owner's report:** "after building it with AI assistant i can't seem to accept the build", on an iPhone.
