@@ -4,8 +4,9 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-
-None.
+- **17 Dec 2026 · Should "Auto" give the U to rooms that were not made from a preset?** As built, a fit-out on Auto uses the U whenever the U would seat 24 or more in that room, bench included: a drawn 9 x 6 m or 12 x 9 m room now gets the U and three projector screens where it got one long table before. Choosing Arrangement: One table restores the old layout. Options: (1) keep Auto as built (my recommendation: it follows your "24 and above, U with back benches"); (2) Auto gives the U only to the five preset sizes, and one table to any other room unless the user picks U. Meanwhile: (1).
+- **17 Dec 2026 · In a U room the Screen choice is ignored.** A U always gets projector screens, three if they fit, never wall displays. Options: (1) keep (my recommendation: it is what you asked for from 60 sqm up); (2) let the user pick three wall displays for a U instead. Meanwhile: (1).
+- **17 Dec 2026 · A door added by hand can flip the room.** When a door is added in a side wall near one long wall, a refit puts the screens on the far long wall (the rule "the screen wall is the long wall further from the door"), so the U and bench swap sides. Options: (1) keep the screens on the wall they were on at the first fit-out unless that wall now has the door (my recommendation); (2) keep as built. Meanwhile: (2), as built.
 
 ## Answered
 
