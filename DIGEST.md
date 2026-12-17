@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, 15:01: Accept fix merged (PR 63) and released (owner's go-ahead)
+
+- **Owner's report:** "after building it with AI assistant i can't seem to accept the build", on an iPhone.
+- **Cause, reproduced on the live site with a stored answer and no AI call:** on a phone the assistant steps aside after a preview and the bar on the plan works, but once the assistant is opened again to read the reply it covers that bar and had no Accept of its own. On a computer the assistant window opens on top of the bar from the start.
+- **Fix:** the assistant carries Accept and Undo itself, pinned at its top while an answer waits.
+- **Main:** PR 63 merged on a green gate (2d6dd05). First attempt: 17 of 18 jobs green; the book job's two landing checks timed out on a slow GitHub machine and passed on one re-run of that job.
+- **Live:** only this fix (release a5ffa24 = 09ff5b0 plus the fix and its check). The release copy passed build 11/11, load 16/16, golden 7/7, deploy 10/10, smoke 30/31 (`s-ai-preview`, the known unstable check). The live index is byte for byte the build.
+- **Checked on the live site after the push:** emulated iPhone 13 upright and sideways, assistant reopened: its Accept is on screen, not covered, and keeps the build. Desktop 1400, laptop 1280, iPad 1024: the same. No errors. Not checked: a real iPhone, and a real AI answer.
+- **Why the checks missed it:** they accepted an answer by calling the app, not by pressing the button. Three new checks press it.
+- **Open decisions:** 2 (seven conference room layouts; projector screen sizing rule). **Not live:** PRs 54 to 62.
+
 ## 17 Dec 2026, PR 62 merged to main (tutorial chapter 11: a building from a prompt)
 
 - **Merged:** PR 62 on a green gate first time (303e557). Eleventh tutorial chapter, six steps. Step 1 tells the learner to ask Jeff Ying for the passcode and is a stop until the AI panel is connected (owner). A real AI request goes out only on Send; "Do it for me" on the prompt steps uses a stored answer. No AI call was made in building or testing it.
