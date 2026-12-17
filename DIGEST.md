@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, PR 62 merged to main (tutorial chapter 11: a building from a prompt)
+
+- **Merged:** PR 62 on a green gate first time (303e557). Eleventh tutorial chapter, six steps. Step 1 tells the learner to ask Jeff Ying for the passcode and is a stop until the AI panel is connected (owner). A real AI request goes out only on Send; "Do it for me" on the prompt steps uses a stored answer. No AI call was made in building or testing it.
+- **Self-test on the main preview, no passcode:** desktop 1400 x 900 and emulated iPad 1194 x 834: 11 chapters in the menu; step 1 card reads as written, fits the screen, has only "Do it for me" and close; "Do it for me" opens the AI panel with the cursor in the Passcode box, shows the toast, and the step stays at 1 / 6; no request left the page; no link, address or number on the card; no errors: pass. Touch wording says "tap": pass. Emulated iPhone 13: the tutorial hands over to the user guide, as it does for every chapter: pass.
+- **Not tested:** steps 2 to 6 on the preview (they need a connection; I do not handle the passcode), and the real AI (Monday night). The gate's checks cover steps 2 to 6 against a stand-in.
+- **Open decisions:** 1 (seven conference room layouts, preview with the owner). **Not live:** PRs 54 to 62.
+
 ## 17 Dec 2026, PR 61 merged to main (owner's three decisions on the conference room)
 
 - **Merged:** PR 61 on a green gate first time (1b1b64c; no `menuLate` line in this run). Room booking panel outside by the door; a warning before a second fit-out; Seats shows Auto. Layout defaults untouched: that decision stays open until the owner sends their layouts.
