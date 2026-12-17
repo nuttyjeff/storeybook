@@ -2,6 +2,20 @@
 
 Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and the commit or PR when finished. Rules for working this list are in CLAUDE.md.
 
+## The goal (owner, 18 Dec 2026)
+
+Prompt the AI to design a whole building; AI agents as the consultants produce the schematic and detailed design. See CLAUDE.md. The steps below are the product manager's proposed order, for the owner to change. Each needs no AI spend to build unless it says so.
+
+- [ ] **G1. Services as real objects.** Ducts, pipes, sprinkler heads and mains, cable trays and plant as drawable, typed runs with sizes and heights, in plan, 3D and the schedule (the Carpentry run is the pattern). Done when: a person can draw each by hand on every floor and schedule it by length.
+- [ ] **G2. Clash check between services, structure and ceilings.** Done when: a pipe through a duct or a tray across a grille is found, listed and shown, with a count per floor.
+- [ ] **G3. Design commands per discipline.** The commands an agent needs to place and size its own system, each refusing what its rule file forbids. No AI calls to build or check.
+- [ ] **G4. One discipline agent end to end (needs AI spend).** Proposed first: sprinklers, since the rules are the most spatial and checkable. Scored against a reference set like the facade suite.
+- [ ] **G5. A reviewer agent and the rounds (needs AI spend).** It runs the clash and rule checks, hands issues back, and the round count and issues closed are reported.
+- [ ] **G6. The other discipline agents in parallel (needs AI spend).** Mechanical, electrical, plumbing, structure, cost.
+- [ ] **G7. Stage 1 and stage 2 deliverables.** Drawings sheets, a design report, schedules and a bill of quantities, exported.
+- [ ] **G8. Security review of the app and the AI service.** A written review and fixes; repeated before each release.
+- [ ] **G9. Standing: speed, bugs and ease of use.** The unstable checks, the gate, a first-run that teaches the AI path.
+
 ## Now
 
 - [ ] **Resize a fitted conference room, kit stays centred** (owner, 17 Dec 2026: "pick a corner of the conference room and adjust the size, while keeping the items inside centred ... almost like it's a box containing the furniture and i just tightening the walkways"). Dragging a corner or typing a size keeps every piece as it is: free-standing kit moves as a block and stays centred, wall pieces stay on their walls, no re-layout. Done when: on main with checks, self-tested on desktop and phone. In progress.
