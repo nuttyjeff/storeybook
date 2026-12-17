@@ -19,4 +19,16 @@ const run=async pg=>{const d={};
 export const checks=[
 {id:'s-ai-accept-reach',name:'AI preview on a desktop screen: with the assistant window open, an Accept button can be pressed (on screen and not covered) and keeps the answer; Undo likewise puts the plan back; the buttons in the window go once the answer is settled',open:{viewport:{width:1400,height:900}},run},
 {id:'s-ai-accept-laptop',name:'AI preview on a 1280 px laptop: with the assistant window open, Accept and Undo can each be pressed and work',open:{viewport:{width:1280,height:720}},run},
+{id:'p-ai-accept-reopen',name:'Phone (iPhone 13): after an AI preview the assistant steps aside and the bar on the plan can be pressed; when the assistant is opened again to read the reply it covers that bar, and its own Accept can be pressed and keeps the answer',open:{phone:true},
+ run:async pg=>{const d={};
+  await ev(pg,a=>{if(document.querySelector('#ai-panel').hidden)(document.querySelector('#ai-dot')||document.querySelector('#b-ai')).click();document.querySelector('#ai-tabs [data-prov="paste"]').click();document.querySelector('#ai-pr').value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(900);
+  const hit=q=>ev(pg,q=>{const e=document.querySelector(q);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{on:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,hit:t===e||e.contains(t),at:[Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]}},q);
+  d.aside={panel:await ev(pg,()=>!document.querySelector('#ai-panel').hidden),bar:await hit('#ai-bar [data-ai="accept"]')};
+  /* opened again, as a person does to read the reply */
+  await ev(pg,()=>{const b=[...document.querySelectorAll('#ai-dot,#b-ai')].find(e=>e.getClientRects().length);b.click()});await pg.waitForTimeout(900);
+  d.open={panel:await ev(pg,()=>!document.querySelector('#ai-panel').hidden),bar:await hit('#ai-bar [data-ai="accept"]'),win:await hit('#ai-pend [data-aip="accept"]'),undo:await hit('#ai-pend [data-aip="reject"]')};
+  if(d.open.win&&d.open.win.hit){await pg.touchscreen.tap(d.open.win.at[0],d.open.win.at[1]);await pg.waitForTimeout(600)}
+  d.after=await ev(pg,()=>({pending:!!window.__osp.AI().pending,floors:window.__osp.S().bld.levels.length,side:document.documentElement.scrollWidth-innerWidth}));
+  const pass=!d.aside.panel&&!!d.aside.bar&&d.aside.bar.on&&d.aside.bar.hit&&d.open.panel&&!!d.open.win&&d.open.win.on&&d.open.win.hit&&!!d.open.undo&&d.open.undo.on&&d.open.undo.hit&&!d.after.pending&&d.after.floors===3&&d.after.side<=0&&pg.pe.length===0;
+  return{pass,detail:{...d,pe:pg.pe.slice(0,3)}}}},
 ];
