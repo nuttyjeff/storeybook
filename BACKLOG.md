@@ -4,6 +4,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## Now
 
+- [ ] **Resize a fitted conference room, kit stays centred** (owner, 17 Dec 2026: "pick a corner of the conference room and adjust the size, while keeping the items inside centred ... almost like it's a box containing the furniture and i just tightening the walkways"). Dragging a corner or typing a size keeps every piece as it is: free-standing kit moves as a block and stays centred, wall pieces stay on their walls, no re-layout. Done when: on main with checks, self-tested on desktop and phone. In progress.
 - [ ] **The book job times out on GitHub** (17 Dec: PR 63 and PR 66, two to five landing checks each waiting past 10 s, the job taking 30 minutes; both passed on one re-run; neither change touched the book). The 16 Dec remedy (twice the wait, one retry inside the job) is no longer enough. Options to put to the owner: a longer wait for these checks on GitHub; or all book checks local only. Done when: ten gate runs in a row with the book job green first time, or the owner chooses otherwise.
 - [x] **Seven conference room sizes** (owner, 17 Dec 2026): 26, 40, 60, 70, 80, 90, 100 sqm; U with three projector screens from 60 sqm; no door placed. PR 64.
 - [ ] **Unstable check: mx-ec-d2-c7-text@su** (Text tool with SketchUp keys: after placing a label, undo then redo did not bring the same state back; failed twice in one GitHub job on 17 Dec, passed on re-run). Done when: cause found or 20 clean runs.
