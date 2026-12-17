@@ -13,6 +13,10 @@ export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    unchanged. Call it on a page before the tutorial starts; tutQuickInit is the same as an init script, for a page about to open */
 export const TUT_QUICK=()=>{if(window.__tutQuick)return;window.__tutQuick=1;const st=window.setTimeout;window.setTimeout=function(f,ms,...a){try{if((ms===900||ms===600)&&window.__osp&&window.__osp.TUT().wait)ms=50}catch(e){}return st.call(this,f,ms,...a)}};
 export const tutQuick=pg=>pg.evaluate(TUT_QUICK);
+/* Do it for me, as the sweeps through every step of every chapter press it. Chapter 11 stops at its first step until the AI assistant is connected, and
+   Do it for me cannot connect anyone (owner, 17 Dec 2026), so on that one step the sweep gives the tutorial a stand-in connection through the test hook
+   (tutAiFake, in the test build only) and the step ends by its own check. Run in the page: ev(pg,TUT_AUTO) */
+export const TUT_AUTO=()=>{const o=window.__osp,T=o.TUT();if(T.ch===10&&T.i===0)o.tutAiFake(true);else o.tutAuto()};
 import http from 'node:http';
 import fs from 'node:fs';
 import {AsyncLocalStorage} from 'node:async_hooks';

@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, PR 61 merged to main (owner's three decisions on the conference room)
+
+- **Merged:** PR 61 on a green gate first time (1b1b64c; no `menuLate` line in this run). Room booking panel outside by the door; a warning before a second fit-out; Seats shows Auto. Layout defaults untouched: that decision stays open until the owner sends their layouts.
+- **Self-test on the main preview, desktop, real controls:** placed the Conference room template (6 x 4 m, door in the bottom wall). Seats box reads "Auto": pass. On the plan one panel sits inside beside the door and one outside on the corridor face: pass. "Change conference room inputs" shows the warning with "Replace the fit-out" and "Cancel": pass. Cancel leaves 21 items; Replace leaves 21 (no stacking); Undo brings back the previous fit-out, 21: pass. No errors.
+- **Not confirmed:** the outside panel in 3D. The 3D view opened zoomed in on the door corner, so the panel was not in the picture. Framing after placing a template room is on the backlog. Phone: the gate's emulated-phone check for the warning and the Auto box passed; not done by hand.
+- **Open decisions:** 1 (the preset's layout defaults, waiting for the owner's layouts). **Not live:** PRs 54 to 61.
+
 ## 17 Dec 2026, 02:23 nightly run (no AI calls)
 
 - **Merged:** PR 59 on a green gate (64e2aee): the iPad tutorial check waits for the menu and logs a miss.
