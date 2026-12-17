@@ -11,6 +11,8 @@ function cmdkBuild(){const out=[],seen=new Set();const lab=e=>(e.getAttribute('a
   /* tool rows carry the name on the button (Walls), not the whole tooltip */
   $$('.dock .btn[data-tool]').forEach(b=>add(b.textContent.trim(),'Tool',()=>b.click(),toolKey[b.dataset.tool]||'',ALIAS[b.dataset.tool]));
   [['v2d','2D view'],['v3d','3D view'],['vbld','Building view'],['b-walk','Walkthrough']].forEach(([id,n])=>{const b=$('#'+id);if(b)add(n,'View',()=>b.click())});
+  /* the tutorial's last chapter, found by what people would type for it (on a phone the tutorial is the user guide) */
+  add('Tutorial: a building from a prompt','Command',()=>{if(PHONE())tutOpen();else tutStart(TUT_CH.length-1)},'','generate|prompt|passcode|describe a building');
   [['b-undo','Undo'],['b-redo','Redo'],['b-lock','Lock or unlock rooms','padlock|freeze'],['b-set','Settings','preferences|options'],['b-ai','AI assistant'],['b-floor','Floors','storeys|levels'],['t-lib','Library panel','components|furniture'],['t-insp','Details panel','entity info|inspector|properties'],['t-layers','Layers','tags|visibility|hide|show'],['t-rcp','Ceiling plan','rcp|reflected ceiling|lights']].forEach(([id,n,al])=>{const b=$('#'+id);if(b)add(n,'Command',()=>b.click(),'',al)});
   add('Delete selection','Command',()=>deleteAction(),'','erase|remove|bin');add(roofMode?'Roof: back to the floor plan':'Roof: go to the roof plan','View',()=>{if(is3D)set3D(false);if(roofMode)switchFloor(S.bld.active);else enterRoof();render();renderFloorUI()},'','roof plant|pv|solar');
   $$('#pop-more .mi[id],#pop-save .mi[id]').forEach(b=>add(lab(b),'Menu',()=>b.click()));
