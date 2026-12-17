@@ -4,12 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **17 Dec 2026 · Should "Auto" give the U to rooms that were not made from a preset?** As built, a fit-out on Auto uses the U whenever the U would seat 24 or more in that room, bench included: a drawn 9 x 6 m or 12 x 9 m room now gets the U and three projector screens where it got one long table before. Choosing Arrangement: One table restores the old layout. Options: (1) keep Auto as built (my recommendation: it follows your "24 and above, U with back benches"); (2) Auto gives the U only to the five preset sizes, and one table to any other room unless the user picks U. Meanwhile: (1).
-- **17 Dec 2026 · In a U room the Screen choice is ignored.** A U always gets projector screens, three if they fit, never wall displays. Options: (1) keep (my recommendation: it is what you asked for from 60 sqm up); (2) let the user pick three wall displays for a U instead. Meanwhile: (1).
-- **17 Dec 2026 · A door added by hand can flip the room.** When a door is added in a side wall near one long wall, a refit puts the screens on the far long wall (the rule "the screen wall is the long wall further from the door"), so the U and bench swap sides. Options: (1) keep the screens on the wall they were on at the first fit-out unless that wall now has the door (my recommendation); (2) keep as built. Meanwhile: (2), as built.
+None.
 
 ## Answered
 
+- **17 Dec 2026 · Auto arrangement.** Keep (owner): a fit-out on Auto gives the U to any room where it seats 24 or more, bench included.
+- **17 Dec 2026 · Screens in a U.** Owner: "Let the user choose displays". The Screen choice applies to a U as well: three wall displays in place of three projector screens. Projector screens stay the default and the presets keep them. Given to the coder.
+- **17 Dec 2026 · Refit after a door is added by hand.** Keep the screens where they were (owner), unless that wall now has the door where the screens go. Given to the coder.
+- **17 Dec 2026 · Red dot fix live?** No, main only (owner). It waits for the next release.
 - **17 Dec 2026 · Door position in the conference room presets.** Owner: "don't make a door - let the user choose where they want the door to be at by adding a door manually. ensure backbenches can be moved etc". The presets place no door; the back bench runs the whole back wall; benches and the rest of the kit must stay movable and editable; a refit reads a door added by hand and keeps clear of it. Given to the coder building the presets.
 - **17 Dec 2026 · Projector screen sizing for the 60 to 100 sqm conference rooms.** Approved as drafted (owner): image height = farthest viewer (the back bench) / 6; three 16:10 screens on the long wall the U faces, 80 inch for 60 and 70 sqm, 90 inch for 80 sqm, 100 inch for 90 and 100 sqm; image bottom 1200 mm above the floor. Drafted from public sources (AVIXA's DISCAS calculator pages, Draper, Epson); the paid AVIXA standard was not read. To be marked so in the docs.
 - **17 Dec 2026 · Nearest seat to the screens.** Keep 1.5 image heights (owner). A third-party rule of thumb, not AVIXA.
