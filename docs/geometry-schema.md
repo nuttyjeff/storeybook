@@ -200,12 +200,14 @@ The 3D model's own proportions (door widths of about 500, shelf spacing of about
 ## Conference room preset (16 Dec 2026)
 
 Stage 3 of the conference room work. Code: `src/app/446-conference.js`. It is a room template (`TPL.CONF`, see `src/app/190-room-templates.js`):
-the room carries `tpl:{code:'CONF',p:{seats,disp,bench,acou}}` and every item or carpentry run it places carries `tp:<room id>`. Fitting out again
+the room carries `tpl:{code:'CONF',p:{seats,disp,bench,acou,arr}}` and every item or carpentry run it places carries `tp:<room id>`. Fitting out again
 removes everything with that `tp` and places the kit afresh, so it never stacks. From the dialog a second fit-out warns first (owner, 17 Dec 2026): pieces moved or
 edited since are reset and deleted pieces come back, with Replace the fit-out or Cancel; the AI command replaces without asking and says so in its info line. The placed things are ordinary items and runs; no new item
 fields and no change to the plan format.
 
-- New room: Library, Architecture, Room templates, Conference room (inputs: clear width and depth, seats, screen, back bench, acoustic panels). A door is placed in the bottom wall.
+- New room: Library, Architecture, Room templates, Conference room (inputs: size, clear width and depth, seats, arrangement, screen, back bench, acoustic panels). No door is placed
+  (owner, 17 Dec 2026: "don't make a door - let the user choose where they want the door to be at by adding a door manually"): the dialog says so, the user adds a door with the Door item,
+  and Change conference room inputs then fits out again clear of it. With no door the room booking panel is left out.
 - Drawn room: select it, Details, "Fit out as conference room". Only a rectangular room with square-on walls; any other shape is refused in plain words.
 - `confEnv(room)` reads the room's clear inside size, its doors and windows and the furniture already in it; `confLayout(env,q)` works out the pieces;
   `confFit(room,q)` places them (one undo step); `confMeasure(room)` returns the measurements shown in Details.
@@ -243,7 +245,7 @@ against them. They are the fields of `CONF` at the top of `src/app/446-conferenc
 | `dispMinW` | 600 mm | Measurements only: a wall display narrower than this counts as a control panel, not the room's display. |
 | `display` | up to 5 m: 55 in; 7 m: 65 in; 9 m: 75 in; 12 m: 86 in; longer: 98 in | Which wall display for which room length (the longer clear inside size). A plain choice, not a viewing rule. A smaller one is used when the wall has no clear stretch for it. |
 | `screen` | up to 7 m: 2400; 10 m: 3000; longer: 3600 | The same choice for a projector screen. A screen taller than the ceiling allows is passed over. |
-| `tables`, `runs`, `runMax` | the five library meeting tables; 3600 and 4800 end to end, up to 4 | The tables a fit-out chooses from. |
+| `tables`, `runs`, `runMax` | the six library meeting tables (4800 x 1200 added 17 Dec 2026, chosen before the 4800 x 1500 boardroom table); 3600 and 4800 x 1500 end to end, up to 4 | The tables a fit-out chooses from. |
 | library codes | `CH-MTG`, `SBAR`, `CAM-C`, `PRJ-C`, `SPK`, `MIC-C`, `MIC-T`, `TCB`, `TCP`, `RBP`, `AWP1206`, `ACP1212`, `WBW2412`, `WBW1812` | What each piece is. Heights come from each item's library mounting height. |
 
 Other placing choices, of the same kind: the soundbar sits under the display at its library height (left out when a projector screen leaves less than
@@ -255,6 +257,58 @@ face of the wall beside the door, at its library height, facing away from the ro
 never across the door or a window nor where something already stands against that face (`confEnv` reads those as `outs`). It still carries `tp:<room id>`,
 so undo and a refit take it with the rest. With no door, or no clear place on either side, it is left out and the dialog's "Left out" list says so. The back bench and low cabinet use the Carpentry sizes above.
 
+### The seven sizes, the U arrangement and its screens (17 Dec 2026)
+
+Owner, 17 Dec 2026: "for larger conference rooms - 24ppl and abv - we typically have a U shaped layout, with back benches"; "the mouth U shape should
+always face the longer side of the room"; "target count includes backbenches"; "multiple projectors should be provided for 60sqm meeting rooms and
+above (ideally 3)"; "place the projector screens accordingly on the wall the U shape faces".
+
+- Size (new rooms only) fills in the width, depth, seats, back bench and screen; typing a width or depth goes back to "Your own size". `CONF.sizes`:
+
+| Size | Clear room | People | As laid out with no door |
+|---|---|---|---|
+| 26 sqm | 4.0 x 6.5 m | 12 | one table 3600 x 1200, 12 chairs, wall display on the short wall |
+| 40 sqm | 5.0 x 8.0 m | 16 | one table 4800 x 1200, 16 chairs, wall display on the short wall |
+| 60 sqm | 10.0 x 6.0 m | 24 | U, 15 at the table + 16 on the bench = 31, three 80 inch screens |
+| 70 sqm | 10.8 x 6.5 m | 28 | U, 19 + 18 = 37, three 80 inch screens |
+| 80 sqm | 11.4 x 7.0 m | 32 | U, 19 + 19 = 38, three 90 inch screens |
+| 90 sqm | 12.0 x 7.5 m | 36 | U, 23 + 20 = 43, three 100 inch screens |
+| 100 sqm | 12.5 x 8.0 m | 40 | U, 25 + 20 = 45, three 100 inch screens |
+
+- Arrangement: Auto, One table or U shape (`p.arr`). Auto uses the U when the room is fitted for `uFrom` (24) people or more: the number typed, or with
+  seats on Auto what the U itself seats in the room, bench included. A U that does not fit (fewer than 3 chairs behind the base, or legs shorter than
+  one table depth plus one chair) falls back to one table; when the U was asked for by name the dialog says so.
+- The U: the screen wall is a long wall (the one with fewer doors and windows; on a tie the one further from the door). The base runs parallel to it and
+  two legs run toward it. Tables are `uDepth` deep; the outer edge of each leg is `walk` + `chairOut` + half a chair from the side wall, and the base's
+  outer edge the same from the bench front (or the back wall). Chairs are on the outside only, one per `chairPitch`, an odd number behind the base; the
+  middle one carries the label `Chairman`.
+- The U's three tables are ordinary items made to length (`code` `CT<length>`, name "Conference table <length> x 750", category Meeting, shape
+  `rect`, `seats` = the chairs placed at it), like the library meeting tables; they are not carpentry.
+- Back bench: counted as seats, one person for each `benchSeat` of its length (in a one-table room too). In the U it runs the whole clear back wall;
+  a door in the back wall within `uDoorEnd` of a corner stops it `uDoorEnd` short of that corner. Seats asked for are compared with table plus bench.
+- Ceiling and table kit for the U: a ceiling microphone over the middle of each table, a speaker row inside the U along each table (a speaker that would
+  hang where a projector is moves 400 or 800 along its row), acoustic ceiling panels over the base where the ceiling is free, a connection box for
+  about every `uBox` of each table with a microphone beside it. The low cabinet is left out (it would leave less than `walk` behind the chairs).
+
+Projector screens for the U. **Approved by the owner as drafted, 17 Dec 2026.** Drafted from public sources: AVIXA's DISCAS calculator pages, and Draper
+and Epson guides. **The paid AVIXA standard ANSI/INFOCOMM V202.01 was not read.** Nothing checks a room against these values; all are fields of `CONF`.
+
+| Name | Value | What it does |
+|---|---|---|
+| `uFrom` | 24 | Owner: a room fitted for this many or more gets the U on Auto. |
+| `uDepth`, `uTableH` | 750, 730 mm | Depth and height of the U's tables. Layout defaults. |
+| `uBox` | 2400 mm | One connection box for about this much of each table of the U. Layout default. |
+| `benchSeat` | 600 mm | Bench length taken by one person. Layout default. |
+| `uDoorEnd` | 1500 mm | With a door in the back wall at a corner, the U's bench stops this far short of that corner. Layout default. |
+| `scrN` | 3 | Screens side by side (owner: "ideally 3"). Two, then one, where three do not fit the wall; the summary says so. |
+| `scrGap` | 300 mm | Gap between screens. |
+| `scrBottom` | 1200 mm | Bottom of the image above the floor. |
+| `scrFar` | 6 | Image height = farthest viewer distance / 6. The farthest viewer is the back bench (room depth less half the bench depth); with no bench, the chairs behind the base. |
+| `scrSpare` | 1.02 | The smallest stock size whose height meets that with 2 percent to spare. |
+| `scrNear` | 1.5 | The U's legs start no closer to the screen wall than 1.5 image heights (rounded up to 50 mm), and never closer than `front`. A third-party rule of thumb. |
+| `scrStock` | 80 in 1723 x 1077, 90 in 1939 x 1212, 100 in 2154 x 1346, 110 in 2369 x 1481, 120 in 2585 x 1615 | 16:10 stock sizes (image width x height). Library items `SCR80` to `SCR120`, "Projector screen N inch 16:10 (wall)"; the item's size is the image size. A size that does not fit under the ceiling is passed over and the summary says which is used. |
+| `projDist` | 1.5 | As above: each screen's ceiling projector hangs 1.5 screen widths from the screen wall. |
+
 ### Conference room measurements
 
 Shown in a room's Details when the room holds a wall display at least `dispMinW` wide or a projector screen (the widest one counts). They are
@@ -263,7 +317,9 @@ measurements only: no pass or fail, no colour, no recommended range.
 | Row | How it is measured |
 |---|---|
 | Display width, height, diagonal | The item's outside size (`w`, `h`); the diagonal also in inches. A projector screen's size includes its case. |
-| Seats (chairs) | Chairs (shape `chair`) whose centre is in the room. Bench seats are not counted. |
+| Screens, Each screen | The number of projector screens (or the one display) and each one's outside size, with the diagonal in inches. With several screens the distances below are to the middle one. |
+| Seats at the table, on the back bench, in all | Chairs (shape `chair`) whose centre is in the room; bench runs in the room at one person for each `benchSeat` (600 mm) of length; the two added. |
+| Chairman to the centre screen, Chairman distance ÷ screen height | Shown when a chair is labelled `Chairman`: plan distance from its centre to the middle screen's centre, and that over the screen's height. |
 | Display to nearest and farthest seat | Plan distance from the display's centre to each chair's centre. |
 | Farthest seat distance ÷ display height | That distance over the item's height. |
 | Speakers, ceiling speaker spacing | All speakers in the room; for ceiling speakers, each one's distance to its nearest neighbour (smallest to largest). |
@@ -271,7 +327,7 @@ measurements only: no pass or fail, no colour, no recommended range.
 
 ### AI commands added with it
 
-- `{"do":"conference_room","room":"name or id",["seats":12],["screen":"display|projector"],["bench":true],["acoustic":true]}` runs the same fit-out;
-  `"x","y","w","h","name"` instead of `"room"` draws the room first. Doors issued before it are read.
+- `{"do":"conference_room","room":"name or id",["seats":12],["arrangement":"auto|table|u"],["size":60],["screen":"display|projector"],["bench":true],["acoustic":true]}` runs the same fit-out;
+  `"x","y","w","h","name"` instead of `"room"` draws the room first, and `"x","y","size"` draws one of the seven set rooms. Doors issued before it are read; the command adds no door.
 - `{"do":"carpentry","type":"bench|low|tall|table|shelf|panel|niche","pts":[[x,y],[x,y]],["flip":true]}` calls `carpMake`.
 - `place` of a library item whose mounting is `wall` seats it on the nearest wall face (`seatWindow`), with optional `"height"` for `z`.
