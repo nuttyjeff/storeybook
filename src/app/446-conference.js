@@ -55,7 +55,7 @@ const CONF={
   scrStock:[[80,1723,1077],[90,1939,1212],[100,2154,1346],[110,2369,1481],[120,2585,1615]] /* 16:10 stock sizes: [inches, image width, image height] */};
 const confLib=c=>LIB.find(l=>l.code===c&&l.shape!=='set');
 function confP(q){q=q||{};const yn=(v,d)=>v==null||v===''?d:!(v===false||/^(no|false|0|off)$/i.test(String(v))),lim=(v,d)=>Math.max(2500,Math.min(40000,Math.round(num(v,d))));
-  const sz=confSize(q.size);return{w:lim(q.w,sz?sz[1]:6000),h:lim(q.h,sz?sz[2]:4000),seats:Math.max(0,Math.min(CONF.seatsMax,Math.round(num(q.seats,q.seats==null&&sz?sz[3]:0)))),disp:/^proj/i.test(q.disp||'')?'projector':'display',bench:yn(q.bench,!sz||sz[3]>=CONF.uFrom)?'yes':'no',acou:yn(q.acou,true)?'yes':'no',
+  const sz=confSize(q.size);return{w:lim(q.w,sz?sz[1]:6000),h:lim(q.h,sz?sz[2]:4000),seats:Math.max(0,Math.min(CONF.seatsMax,Math.round(num(q.seats,q.seats==null&&sz?sz[3]:0)))),disp:/^proj/i.test(q.disp||'')?'projector':/^(disp|wall)/i.test(q.disp||'')?'display':'auto',front:/^[nsew]$/.test(q.front||'')?q.front:undefined,bench:yn(q.bench,!sz||sz[3]>=CONF.uFrom)?'yes':'no',acou:yn(q.acou,true)?'yes':'no',
     arr:/^u/i.test(q.arr||'')?'u':/^(t|one)/i.test(q.arr||'')?'table':'auto'}}
 /* one of the seven room sizes, by its square metres ("60", 60, "60 sqm") */
 const confSize=v=>CONF.sizes.find(s=>String(s[0])===String(v==null?'':v).replace(/\D/g,''));
@@ -83,15 +83,22 @@ function confEnv(room){const b=bboxPts(room.pts),t=room.nowall?0:(+P.wall||150);
    It works in a frame of its own: u runs from the display wall to the back wall, v across the room; sides are front (display), back, a (v = 0) and b */
 /* which arrangement: the U when it is asked for, or (Auto) when the room is fitted for uFrom people or more: the number typed, or with seats on Auto
    what the U itself seats in this room, bench included. A U that does not fit falls back to one table */
-function confLayout(env,q){const p=confP(q),C=CONF;let pre='';
+/* A refit keeps the screen wall of the first fit-out (owner, 17 Dec 2026: "Keep the screens where they were"), so a door added by hand does not flip
+   the room. p.front is that wall. When a door or window now stands where the screens go, so fewer fit there than on the wall the fit-out would
+   choose afresh, the screens move and the summary says so */
+function confLayout(env,q){const p=confP(q),B=confArr(env,p);
+  if(p.front&&!B.tooBig&&B.front===p.front&&B.nDisp<(B.u?CONF.scrN:1)){const p2=Object.assign({},p,{front:undefined}),B2=confArr(env,p2);
+    if(!B2.tooBig&&B2.u===B.u&&B2.front!==p.front&&B2.nDisp>B.nDisp){B2.notes.unshift(B.u?'The screens moved to the opposite wall: a door or window is now where they were.':'The display moved to the opposite wall: a door or window is now where it was.');return B2}}
+  return B}
+function confArr(env,p){const C=CONF;let pre='';
   if(p.arr==='u'||(p.arr==='auto'&&(!p.seats||p.seats>=C.uFrom))){const B=confLay(env,p,true);if(B&&(B.tooBig?p.arr==='u':p.arr==='u'||p.seats||B.seats>=C.uFrom))return B;if(p.arr==='u')pre='The U arrangement does not fit this room, so one table is used.'}
   return confLay(env,p,false,pre)}
 /* U: the screen wall is a long wall and u runs across the room's short size; otherwise the display wall is a short wall and u runs along the room */
-function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,L=along?env.iw:env.ih,Wd=along?env.ih:env.iw,notes=pre?[pre]:[],left=[],pieces=[];
+function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,L=along?env.iw:env.ih,Wd=along?env.ih:env.iw,notes=pre?[pre]:[],left=[],pieces=[],eff=p.disp==='auto'?(U?'projector':'display'):p.disp,dispU=U&&eff==='display';
   const m1=v=>(v/1000).toFixed(1),fail=why=>({p,name:'Conference room',iw:env.iw,ih:env.ih,items:[],tooBig:true,sum:[['Clear room size',`${m1(env.iw)} × ${m1(env.ih)} m`]],notes:[why]});
   /* the display goes on a short wall (the U's screens on a long wall): the one with fewer doors and windows, and when that is a tie the one further from the door */
   const ends=along?['w','e']:['n','s'],cnt=s=>env.ops.filter(o=>o.side===s).length,door0=env.ops.find(o=>o.door);let D=ends[0];
-  if(cnt(ends[0])!==cnt(ends[1]))D=cnt(ends[0])<cnt(ends[1])?ends[0]:ends[1];else if(door0&&(along?door0.cx:door0.cy)<L/2)D=ends[1];
+  if(ends.includes(p.front))D=p.front;else if(cnt(ends[0])!==cnt(ends[1]))D=cnt(ends[0])<cnt(ends[1])?ends[0]:ends[1];else if(door0&&(along?door0.cx:door0.cy)<L/2)D=ends[1];
   const inn=(x,y)=>D==='w'?[x,y]:D==='e'?[env.iw-x,y]:D==='n'?[y,x]:[env.ih-y,x],out=(u,v)=>D==='w'?[u,v]:D==='e'?[env.iw-u,v]:D==='n'?[v,u]:[v,env.ih-u],dirW=(fu,fv)=>D==='w'?[fu,fv]:D==='e'?[-fu,fv]:D==='n'?[fv,fu]:[fv,-fu];
   const LS={w:{w:'front',e:'back',n:'a',s:'b'},e:{e:'front',w:'back',n:'a',s:'b'},n:{n:'front',s:'back',w:'a',e:'b'},s:{s:'front',n:'back',w:'a',e:'b'}}[D];
   /* what is taken along each wall (and along the ceiling's centre line, c), and on the floor */
@@ -121,7 +128,10 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
   if(U){/* ---- the U: its base parallel to the screen wall, two legs toward it, chairs on the outside only ---- */
     if(!ch)return null;const sd=C.uDepth,ux0=C.walk+cd,uw=Wd-2*ux0;let nb=Math.floor(uw/C.chairPitch);if(nb%2===0)nb--;if(nb<3)return null;
     /* the screen size comes from the farthest viewer (the back bench; with no bench, the chairs behind the base), and the legs start scrNear image heights back */
-    const lay=b=>{const far=b?L-bsp.d/2:L-C.walk-ch.d/2,need=far/C.scrFar*C.scrSpare,st=C.scrStock.filter(s=>C.scrBottom+s[2]<=env.ceil),s=st.find(s=>s[2]>=need)||st[st.length-1]||null,FR=Math.max(C.front,s?Math.ceil(C.scrNear*s[2]/50)*50:0),y1=L-(b?bsp.d:0)-C.walk-cd,leg=y1-FR;return leg>=sd+C.chairPitch?{s,FR,y1,leg,need}:null};
+    /* what the wall carries: the 16:10 projector screens, or with Screen = Wall display (owner, 17 Dec 2026: "Let the user choose displays") the library's wall
+       displays, sized by the same rule from each one's picture height (16:9, from its inches). h is the image or picture height the rule uses */
+    const st=(dispU?C.display.map(r=>confLib(r[1])).filter(Boolean).map(l=>{const inch=+(/(\d+)/.exec(l.code)||[])[1]||Math.round(Math.hypot(l.w,l.h)/25.4);return{inch,h:Math.round(inch*25.4*9/Math.hypot(16,9)),l}}):C.scrStock.map(s=>({inch:s[0],h:s[2],l:confScr(s)}))).filter(s=>C.scrBottom+s.l.h<=env.ceil);
+    const lay=b=>{const far=b?L-bsp.d/2:L-C.walk-ch.d/2,need=far/C.scrFar*C.scrSpare,s=st.find(s=>s.h>=need)||st[st.length-1]||null,FR=Math.max(C.front,s?Math.ceil(C.scrNear*s.h/50)*50:0),y1=L-(b?bsp.d:0)-C.walk-cd,leg=y1-FR;return leg>=sd+C.chairPitch?{s,FR,y1,leg,need}:null};
     ut=(p.bench==='yes'&&lay(true))||lay(false);if(!ut)return null;benchOn=p.bench==='yes'&&!!lay(true);if(p.bench==='yes'&&!benchOn)left.push(`back bench (the room is not deep enough to leave a ${fmt(C.walk)} mm walkway)`);
     const {FR,y1,leg}=ut,n=Math.floor(leg/C.chairPitch),base=confUTable(uw),legA=confUTable(leg-sd),legB=confUTable(leg-sd),lc=FR+(leg-sd)/2;
     if(!add(base,y1-sd/2,vc,-1,0,'floor')||!add(legA,lc,ux0+sd/2,0,1,'floor')||!add(legB,lc,Wd-ux0-sd/2,0,-1,'floor'))return fail('Furniture already in the room is where the tables would go. Move it or delete it, then fit out again.');
@@ -130,9 +140,9 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
     for(let i=0;i<nb;i++)if(add(ch,y1+C.chairOut,ux0+(uw-nb*C.chairPitch)/2+(i+.5)*C.chairPitch,-1,0,'floor',i===(nb-1)/2?{label:'Chairman'}:null))base.seats++;
     placed=base.seats+legA.seats+legB.seats;tLen=leg;tu=FR+leg/2;G=C.walk;ut.ux0=ux0;ut.uw=uw;ut.lc=lc;ut.sd=sd;tableTxt=`U of three tables ${fmt(sd)} deep: base ${fmt(uw)}, legs ${fmt(leg-sd)} mm; ${base.seats} behind the base, ${legA.seats} and ${legB.seats} outside the legs`;
     /* the screens: side by side on the wall the U faces, centred on the U, each with its own projector */
-    const s=ut.s,pj=confLib(C.proj);if(!s)left.push('projector screens (the ceiling is too low for the smallest)');else{const l=confScr(s);let c=null,k=C.scrN;for(;k>=1;k--){c=alloc('front',k*l.w+(k-1)*C.scrGap,vc,50);if(c!=null)break}
-      if(c==null)left.push('projector screens (no clear stretch of wall for one)');else{scrN=k;scr=s;dc=c;for(let i=0;i<k;i++){const v=c+(i-(k-1)/2)*(l.w+C.scrGap);disp=onWall('front',l,v,{z:C.scrBottom});if(pj)addC(pj,Math.min(L-400,C.projDist*l.w),v)}
-        if(s[2]<ut.need)notes.push(`Screens: the room depth works out at an image ${fmt(Math.ceil(ut.need))} mm high; the ${s[0]} inch (${fmt(s[2])} mm) is the largest that is stocked and fits under the ceiling, so it is used.`)
+    const s=ut.s,pj=dispU?null:confLib(C.proj),nm=dispU?'wall displays':'projector screens';if(!s)left.push(nm+' (the ceiling is too low for the smallest)');else{const l=s.l;let c=null,k=C.scrN;for(;k>=1;k--){c=alloc('front',k*l.w+(k-1)*C.scrGap,vc,50);if(c!=null)break}
+      if(c==null)left.push(nm+' (no clear stretch of wall for one)');else{scrN=k;scr=s;dc=c;for(let i=0;i<k;i++){const v=c+(i-(k-1)/2)*(l.w+C.scrGap);disp=onWall('front',l,v,{z:C.scrBottom});if(pj)addC(pj,Math.min(L-400,C.projDist*l.w),v)}
+        if(s.h<ut.need)notes.push(dispU?`${s.inch} inch is the largest display in the library that fits under the ceiling; the rule asks for ${fmt(Math.ceil(ut.need))} mm of picture height, this gives ${fmt(s.h)} mm.`:`Screens: the room depth works out at an image ${fmt(Math.ceil(ut.need))} mm high; the ${s.inch} inch (${fmt(s.h)} mm) is the largest that is stocked and fits under the ceiling, so it is used.`)
         const sb=confLib(C.sbar),cam=confLib(C.cam);if(sb)onWall('front',sb,dc,{z:Math.min(+sb.mh||850,C.scrBottom-sb.h-40)});
         if(cam){const z=C.scrBottom+l.h+20,up=z+cam.h<=env.ceil-100;if(k===2||(k===3&&!up))onWall('front',cam,k===2?dc:dc+(l.w+C.scrGap)/2);else if(up)onWall('front',cam,dc,{z});else{const cc=alloc('front',cam.w,dc+l.w/2+300);if(cc!=null)onWall('front',cam,cc);else left.push('camera (no space beside the screen)')}}}}
   }else{
@@ -151,12 +161,12 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
   if(ch){const va=vc-T.tw/2-C.chairOut,vb=vc+T.tw/2+C.chairOut;for(let i=0;i<nA;i++)if(add(ch,t0+(i+.5)*T.len/nA,va,0,1,'floor'))placed++;for(let i=0;i<nB;i++)if(add(ch,t0+(i+.5)*T.len/nB,vb,0,-1,'floor'))placed++;
     if(far&&add(ch,t1+C.chairOut,vc,-1,0,'floor'))placed++;if(head&&add(ch,t0-C.chairOut,vc,1,0,'floor'))placed++}else left.push('chairs (the meeting chair is not in the library)');
   /* the display wall */
-  {const tab=p.disp==='projector'?C.screen:C.display,i=tab.findIndex(r=>L<=r[0]);for(const l of tab.slice(0,i+1).map(r=>confLib(r[1])).filter(Boolean).reverse()){if((+l.mh||0)+l.h>env.ceil)continue;const c=alloc('front',l.w,vc);if(c!=null){disp=onWall('front',l,c);dc=c;break}}}
-  if(!disp)left.push(p.disp==='projector'?'projector screen (no clear stretch of wall for it)':'wall display (no clear stretch of wall for it)');
+  {const tab=eff==='projector'?C.screen:C.display,i=tab.findIndex(r=>L<=r[0]);for(const l of tab.slice(0,i+1).map(r=>confLib(r[1])).filter(Boolean).reverse()){if((+l.mh||0)+l.h>env.ceil)continue;const c=alloc('front',l.w,vc);if(c!=null){disp=onWall('front',l,c);dc=c;break}}}
+  if(!disp)left.push(eff==='projector'?'projector screen (no clear stretch of wall for it)':'wall display (no clear stretch of wall for it)');
   if(disp){const dl=disp.l,sb=confLib(C.sbar),cam=confLib(C.cam),pj=confLib(C.proj),z0=+dl.mh||0;
     if(sb){const z=Math.min(+sb.mh||850,z0-sb.h-40);if(z>=300)onWall('front',sb,dc,{z});else left.push('soundbar (no space under the screen)')}
     if(cam){const z=z0+dl.h+20;if(z+cam.h<=env.ceil-100)onWall('front',cam,dc,{z});else{const c=alloc('front',cam.w,dc+dl.w/2+300);if(c!=null)onWall('front',cam,c);else left.push('camera (no space beside the screen)')}}
-    if(p.disp==='projector'&&pj){const c=alloc('c',pj.d,Math.min(L-400,C.projDist*dl.w),50);if(c!=null)add(pj,c,dc,-1,0,'ceil')}}
+    if(eff==='projector'&&pj){const c=alloc('c',pj.d,Math.min(L-400,C.projDist*dl.w),50);if(c!=null)add(pj,c,dc,-1,0,'ceil')}}
   }
   /* touch control panel: inside, beside the door, or with no door on a side wall at the display end */
   {const s=doorAt?doorAt.s:'b',pref=doorAt?doorAt.a1+C.gap+300:500,tp=confLib(C.tcp);if(tp){const c=alloc(s,tp.w,pref,50);if(c!=null)onWall(s,tp,c)}}
@@ -195,20 +205,24 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
   {const tb=confLib(C.tbox),tm=confLib(C.tmic);for(let i=0;i<T.k;i++){const uc=t0+T.l.w*(i+.5);if(tb)add(tb,uc,vc,0,1,'top');if(tm){add(tm,uc+T.l.w/4,vc,0,1,'top');if(T.l.w>=2400)add(tm,uc-T.l.w/4,vc,0,1,'top')}}}}
   const has=f=>pieces.some(f),yes=(b)=>b?'yes':'left out';
   const sum=[['Clear room size',`${m1(env.iw)} × ${m1(env.ih)} m`],['Arrangement',U?'U, its mouth to the long wall':'One table'],['Seats',`${total}${benchSeats?`: ${placed} at the table, ${benchSeats} on the back bench`:''}${p.seats?'':' (worked out from the room size)'}`],['Table',tableTxt],
-    U?['Projector screens',scrN?`${scrN} × ${scr[0]} inch, each ${fmt(scr[1])} × ${fmt(scr[2])} mm${scrN<C.scrN?` (${C.scrN} do not fit the wall)`:''}`:'left out']:[p.disp==='projector'?'Projector screen':'Wall display',disp?disp.l.name:'left out'],
+    U?[dispU?'Wall displays':'Projector screens',scrN?`${scrN} × ${scr.inch} inch, each ${fmt(scr.l.w)} × ${fmt(scr.l.h)} mm${scrN<C.scrN?` (${C.scrN} do not fit the wall)`:''}`:'left out']:[eff==='projector'?'Projector screen':'Wall display',disp?disp.l.name:'left out'],
     ['Back bench',p.bench==='yes'?yes(has(x=>x.l.carp==='bench')):'not asked for'],['Low cabinet',yes(has(x=>x.l.carp==='low'))],['Whiteboard',yes(has(x=>x.l.shape==='wboard'))],['Acoustic panels',p.acou==='yes'?`${pieces.filter(x=>x.l.shape==='apan').length} on the wall, ${pieces.filter(x=>x.l.shape==='acp').length} on the ceiling`:'not asked for']];
   if(left.length)notes.push('Left out: '+left.join('; ')+'.');notes.push('Everything placed is an ordinary item or carpentry run: move, change or delete any of it afterwards.');
-  return{p,name:'Conference room',iw:env.iw,ih:env.ih,items:pieces,seats:total,tableSeats:placed,benchSeats,u:!!U,front:D,scr:scr?{n:scrN,inch:scr[0],w:scr[1],h:scr[2]}:null,sum,notes}}
+  return{p,name:'Conference room',iw:env.iw,ih:env.ih,items:pieces,seats:total,tableSeats:placed,benchSeats,u:!!U,front:D,nDisp:U?scrN:(disp?1:0),scr:scr?{n:scrN,inch:scr.inch,w:scr.l.w,h:scr.l.h,pic:scr.h,kind:dispU?'display':'projector'}:null,sum,notes}}
 /* the template's build: for a room not drawn yet the size comes from the inputs; for a drawn room, from the room. A new room gets no door (owner,
    17 Dec 2026: "don't make a door - let the user choose where they want the door to be at by adding a door manually") */
 const CONF_NODOOR='No door is placed. Add one with the Door item where you want it, then use Change conference room inputs to fit out again clear of it.';
-function confBuild(q,room){if(room){const env=confEnv(room);if(!env.ok)return{p:confP(q),name:'Conference room',iw:0,ih:0,items:[],tooBig:true,sum:[],notes:[env.why]};const B=confLayout(env,q);B.items=B.items.filter(x=>x.layer!=='ceil'&&x.layer!=='top'&&x.layer!=='out');return B}
+/* the screen wall a refit keeps: the one stored at the last fit-out, or for a fit-out made before that was stored, the wall its screen or display is on now */
+function confQ(room,q,env){q=Object.assign({},q||{});if(q.front!=null||!room.tpl||room.tpl.code!=='CONF')return q;let f=room.tpl.p&&room.tpl.p.front;
+  if(!f){const o=S.objs.find(o=>o.tp===room.id&&(o.shape==='screen'||(o.shape==='tv'&&o.w>=CONF.dispMinW)));if(o)f=[['w',o.x-env.x0],['e',env.x0+env.iw-o.x],['n',o.y-env.y0],['s',env.y0+env.ih-o.y]].sort((a,b)=>a[1]-b[1])[0][0]}
+  if(f)q.front=f;return q}
+function confBuild(q,room){if(room){const env=confEnv(room);if(!env.ok)return{p:confP(q),name:'Conference room',iw:0,ih:0,items:[],tooBig:true,sum:[],notes:[env.why]};const B=confLayout(env,confQ(room,q,env));B.items=B.items.filter(x=>x.layer!=='ceil'&&x.layer!=='top'&&x.layer!=='out');return B}
   const p=confP(q),B=confLayout({iw:p.w,ih:p.h,t:+P.wall||150,ops:[],obs:[],outs:[],ceil:carpCeil()},q);B.items=B.items.filter(x=>x.layer!=='ceil'&&x.layer!=='top'&&x.layer!=='out');if(!B.tooBig)B.notes.unshift(CONF_NODOOR);return B}
 /* the layout's pieces as real objects, the room's inside corner at (x0,y0) */
 function confObjs(B,x0,y0,roomId){return B.items.map(it=>{const x=Math.round(x0+it.x),y=Math.round(y0+it.y);let o;if(it.l.carp){o=carpItem(it.l.carp,it.l.w,x,y,it.r);if(it.back)o.back=true}else{o=itemFromLib(it.l,x,y,it.r);if(it.z!=null)o.z=Math.round(it.z);if(it.label)o.label=it.label}o.tp=roomId;return o})}
 /* fit out a drawn room. The last fit-out of the same room is replaced, so doing it twice does not stack. opt.quiet: no undo step, no redraw (the AI command) */
-function confFit(room,q,opt){opt=opt||{};const env=confEnv(room);if(!env.ok){if(!opt.quiet)toast(env.why);return{err:env.why}}const B=confLayout(env,q);if(B.tooBig){if(!opt.quiet)toast(B.notes[0]);return{err:B.notes[0]}}
-  if(!opt.quiet)checkpoint();S.objs=S.objs.filter(o=>o.tp!==room.id);const objs=confObjs(B,env.x0,env.y0,room.id);objs.forEach(o=>S.objs.push(o));const p=Object.assign({},B.p);delete p.w;delete p.h;room.tpl={code:'CONF',p};clashDirty=true;
+function confFit(room,q,opt){opt=opt||{};const env=confEnv(room);if(!env.ok){if(!opt.quiet)toast(env.why);return{err:env.why}}const B=confLayout(env,confQ(room,q,env));if(B.tooBig){if(!opt.quiet)toast(B.notes[0]);return{err:B.notes[0]}}
+  if(!opt.quiet)checkpoint();S.objs=S.objs.filter(o=>o.tp!==room.id);const objs=confObjs(B,env.x0,env.y0,room.id);objs.forEach(o=>S.objs.push(o));const p=Object.assign({},B.p);delete p.w;delete p.h;p.front=B.front;room.tpl={code:'CONF',p};clashDirty=true;
   if(!opt.quiet){sel=new Set([room.id]);markDirty();render();renderInspector();schedule3D();toast(`Conference room fitted out: ${B.seats} seats${B.benchSeats?` (${B.tableSeats} at the table, ${B.benchSeats} on the back bench)`:''}, ${objs.length} items. Undo takes it all out in one step.`)}return{B,objs}}
 /* a new conference room, placed the way every room template is, to the right of the plan, but with no door (see confBuild) */
 function confPlace(q,x0,y0){const p=confP(q),wt=+P.wall||150,id=uid(),room={id,t:'room',name:'Conference room',pts:rectP(Math.round(x0),Math.round(y0),Math.round(x0+p.w+wt),Math.round(y0+p.h+wt)),gid:null,tpl:{code:'CONF',p:{}}},objs=[room];
@@ -218,7 +232,7 @@ TPL.CONF={code:'CONF',name:'Conference room',disc:'Architecture',sub:'fitted out
   {k:'w',l:'Room width, clear inside (mm)',d:6000,min:2500,max:40000,step:100,newOnly:1},{k:'h',l:'Room depth, clear inside (mm)',d:4000,min:2500,max:40000,step:100,newOnly:1},
   {k:'seats',l:'Seats',d:0,min:0,max:CONF.seatsMax,int:1,auto:1,note:'Auto = worked out from the room size. Or type a number'},
   {k:'arr',l:'Arrangement',d:'auto',opts:[['auto','Auto'],['table','One table'],['u','U shape']],note:`Auto = U shape for ${CONF.uFrom} people or more`},
-  {k:'disp',l:'Screen',d:'display',opts:[['display','Wall display'],['projector','Projector and screen']]},
+  {k:'disp',l:'Screen',d:'auto',opts:[['auto','Auto'],['display','Wall display'],['projector','Projector and screen']],note:'Auto = a wall display for one table, projector screens for a U shape'},
   {k:'bench',l:'Back bench',d:'yes',opts:[['yes','With a back bench'],['no','No back bench']]},
   {k:'acou',l:'Acoustic panels',d:'yes',opts:[['yes','With acoustic panels'],['no','No acoustic panels']]}],build:confBuild,fit:(room,q)=>!confFit(room,q).err,place:confPlace,
   /* the dialog: choosing a Size fills in the room and the seats; typing a width or depth goes back to Your own size */
@@ -229,7 +243,7 @@ function confHas(room){return!!(room&&room.tpl&&room.tpl.code==='CONF'&&S.objs.s
 /* ---- measurements: plain numbers taken from what is drawn in the room. No pass or fail, no ranges ---- */
 function confMeasure(room){const its=S.objs.filter(o=>o.t==='item'&&visible(o)&&pointInPoly(o.x,o.y,room.pts)),scrs=its.filter(o=>o.shape==='screen').sort((a,b)=>a.x-b.x||a.y-b.y);let disp=its.filter(o=>o.shape==='screen'||(o.shape==='tv'&&o.w>=CONF.dispMinW)).sort((a,b)=>b.w-a.w)[0];if(!disp)return null;
   /* several projector screens: the middle one is the one measured to */
-  if(scrs.length>1)disp=scrs[Math.floor((scrs.length-1)/2)];const list=scrs.length>1?scrs:[disp],chm=its.find(o=>o.shape==='chair'&&o.label==='Chairman'),chD=chm?Math.hypot(chm.x-disp.x,chm.y-disp.y):null,benchSeats=its.filter(o=>o.carp==='bench').reduce((a,o)=>a+Math.floor(o.w/CONF.benchSeat),0);
+  const tvs=its.filter(o=>o.shape==='tv'&&o.w>=CONF.dispMinW).sort((a,b)=>a.x-b.x||a.y-b.y),grp=scrs.length>1?scrs:!scrs.length&&tvs.length>1?tvs:null;if(grp)disp=grp[Math.floor((grp.length-1)/2)];const list=grp||[disp],chm=its.find(o=>o.shape==='chair'&&o.label==='Chairman'),chD=chm?Math.hypot(chm.x-disp.x,chm.y-disp.y):null,benchSeats=its.filter(o=>o.carp==='bench').reduce((a,o)=>a+Math.floor(o.w/CONF.benchSeat),0);
   const chairs=its.filter(o=>o.shape==='chair'),dist=chairs.map(o=>Math.hypot(o.x-disp.x,o.y-disp.y)),spk=its.filter(o=>o.shape==='spk'||o.shape==='spkbox'),cs=spk.filter(isCeil);
   const nn=cs.length>1?cs.map(a=>Math.min(...cs.filter(b=>b!==a).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))):[],sum=(l,f)=>l.reduce((a,o)=>a+f(o),0);
   const wallP=sum(its.filter(o=>o.shape==='apan'&&!isCeil(o)),o=>o.w*(+o.h||0))/1e6,ceilP=sum(its.filter(o=>o.shape==='acp'&&isCeil(o)),o=>o.w*o.d)/1e6;
@@ -242,4 +256,4 @@ function confMeasureHTML(room){const m=confMeasure(room);if(!m)return'';const mm
   if(m.near!=null)R.push(['Display to nearest seat',mm(m.near)],['Display to farthest seat',mm(m.far)]);if(m.ratio!=null)R.push(['Farthest seat distance ÷ display height',m.ratio.toFixed(1)]);
   R.push(['Speakers',`${m.speakers}${m.ceilSpeakers?` (${m.ceilSpeakers} in the ceiling)`:''}`]);if(m.spMin!=null)R.push(['Ceiling speaker spacing',Math.abs(m.spMax-m.spMin)<1?mm(m.spMin):`${fmt(m.spMin)} to ${fmt(m.spMax)} mm`]);
   R.push(['Acoustic wall panels',`${m.wallP.toFixed(2)} m² (${m.wallShare.toFixed(1)} % of ${m.wallA.toFixed(1)} m² of wall)`],['Acoustic ceiling panels',`${m.ceilP.toFixed(2)} m² (${m.ceilShare.toFixed(1)} % of ${m.ceilA.toFixed(1)} m² of ceiling)`]);
-  return`<div class="sec">Conference room measurements</div><p class="muted" id="conf-disp" style="margin:2px 0 6px">${esc(m.name)}</p><dl class="kv" id="conf-meas">${R.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><p class="muted">Measured from the plan as drawn, to the centre of each chair. A bench seats one person for each ${fmt(CONF.benchSeat)} mm of its length. With several projector screens the distances are to the middle one. Sizes are the items' outside sizes; wall area is the room's perimeter times the ceiling height, doors and windows not taken out. These are measurements only.</p>`}
+  return`<div class="sec">Conference room measurements</div><p class="muted" id="conf-disp" style="margin:2px 0 6px">${esc(m.name)}</p><dl class="kv" id="conf-meas">${R.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><p class="muted">Measured from the plan as drawn, to the centre of each chair. A bench seats one person for each ${fmt(CONF.benchSeat)} mm of its length. With several screens or displays the distances are to the middle one. Sizes are the items' outside sizes; wall area is the room's perimeter times the ceiling height, doors and windows not taken out. These are measurements only.</p>`}
