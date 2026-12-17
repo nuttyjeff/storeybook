@@ -173,7 +173,7 @@ svg.addEventListener('pointerdown',ev=>{
       {const sh=ev.target.closest('[data-sh]');if(sh&&!S.locked){const o=selList()[0];if(sizable(o)){drag={m:'size',o,h:sh.dataset.sh,o0:clone(o),sx:ev.clientX,sy:ev.clientY,moved:false};return}}}
       const vh=ev.target.closest('[data-vh]');
       if(vh){const o=selList()[0],i=+vh.dataset.vh;
-        checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
+        checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),/* a room with a conference fit-out keeps its kit as it is and carries it (447-conf-resize.js) */conf:o&&o.t==='room'&&!ev.altKey?confRsStart(o,true):null,alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
       if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(9)){sel.clear();secSel=true;renderInspector();render();return}
       const hitEl=ev.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;
       let lk='';if(o&&fixed(o)){lk=o.t;o=null}
@@ -224,8 +224,8 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
       let nw=o0.w,nd=o0.d,cx=0,cy=0;if(h[1]){nw=sn(h[1]>0?lx+o0.w/2:o0.w/2-lx);cx=h[1]*(nw-o0.w)/2}if(h[2]){nd=sn(h[2]>0?ly+o0.d/2:o0.d/2-ly);cy=h[2]*(nd-o0.d)/2}
       const c=rotPt(o0.x+cx,o0.y+cy,o0.x,o0.y,r);o.w=nw;o.d=nd;o.x=Math.round(c[0]);o.y=Math.round(c[1]);o.name=sizeName(o0.name,o0.w,o0.d,nw,nd);if(o0.label)o.label=sizeName(o0.label,o0.w,o0.d,nw,nd);if(o0.pts)o.pts=o0.pts.map(p=>[p[0]*nw/o0.w,p[1]*nd/o0.d]);clashDirty=true;render();return}
     case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,{alt:ev.altKey,exV:{o:drag.o,i:drag.i}});
-      if(drag.rect&&!ev.altKey){const R=drag.rect,q=sn.p,a=(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1],b=(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1],pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];
-        const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);guideSVG=sn.g;clashDirty=true;render();return}
+      if(drag.rect&&!ev.altKey){const R=drag.rect,q=sn.p,cf=drag.conf,a=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1]),b=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1]),pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];
+        const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);if(cf)confRsDrag(cf);guideSVG=sn.g;clashDirty=true;render();return}
       drag.o.pts[drag.i]=sn.p;guideSVG=sn.g;clashDirty=true;render();return}
     case 'marq':drag.b=w;{const x0=Math.min(drag.a[0],w[0]),x1=Math.max(drag.a[0],w[0]),y0=Math.min(drag.a[1],w[1]),y1=Math.max(drag.a[1],w[1]),cross=w[0]<drag.a[0];const box={x0,y0,x1,y1};const ns=new Set(drag.base);
       S.objs.forEach(o=>{if(fixed(o))return;if(!visible(o)||!pickable(o))return;const b=objBox(o);const hit=cross?boxHit(b,box):(b.x0>=x0&&b.x1<=x1&&b.y0>=y0&&b.y1<=y1);if(hit)groupOf(o).forEach(g=>drag.mode==='sub'?ns.delete(g.id):drag.mode==='tog'?(drag.base.has(g.id)?ns.delete(g.id):ns.add(g.id)):ns.add(g.id))});sel=ns;render()}return;
@@ -345,7 +345,7 @@ function rectFinish(a,b){{const d={a,b};
   }}
 /* the rest of the pointer-up cases, split out so the rectangle can also be finished by a second click */
 function SUREST(d){
-  if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old);render()}
+  if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old,d.conf?x=>x.tp===d.o.id:null);if(d.conf)schedule3D();render()}
   if(d.m==='size'){if(d.moved){markDirty();clashDirty=true;schedule3D&&schedule3D()}render();renderInspector();return}
   if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();return}
   if(d.m==='marq'){/* a press on a locked wall, or a drag begun on a locked room, that picked nothing up: say why */if(d.lk&&!sel.size&&(d.lk!=='room'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k>8))lockMsg();renderInspector();render();return}
