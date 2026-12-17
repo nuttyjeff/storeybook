@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, 18:44: PR 65 merged to main (the AI bubble's red dot)
+
+- **Owner's report:** on a phone the red dot at the top right of the AI icon is clipped off.
+- **Cause:** the bubble clipped at its round edge and the dot sits on that edge; a general `.badge` rule also stretched it to an oval (18 x 12).
+- **Fix:** the bubble does not clip (its ring cuts itself); the dot is a 14 px circle shown in full. Same on desktop.
+- **Merged:** PR 65 on a gate green first time (731d579). New check `p-ai-dot-badge` fails on the old code.
+- **Self-test on the main preview:** emulated iPhone 13, iPhone SE and desktop: the dot is 14 x 14, whole, on screen: pass. The dot was switched on by hand for the test, since a real new answer needs the AI.
+- **Not live** (owner: main only). The live site still shows the clipped dot.
+- **Owner's decisions today:** Auto keeps the U for 24 and above; a U may take wall displays; a refit keeps its screen wall. The last two are with the coder.
+- **Open decisions:** none. **Not live:** PRs 54 to 62, 64, 65.
+
 ## 17 Dec 2026, 16:55: PR 64 merged to main (seven conference room sizes)
 
 - **Merged:** PR 64 on a green gate (ab4901e). First attempt 16 of 18 jobs: one job was refused a browser install by GitHub (403), and the SketchUp-keys Text tool check `mx-ec-d2-c7-text@su` failed its undo and redo part twice in one job; both passed on a single re-run. Neither touches this change; the Text check goes on the backlog as unstable.
