@@ -5,10 +5,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 ## Open
 
 
-- **17 Dec 2026 · Door position in the U-shaped conference rooms?** Owner: "show me what this means first". Three options drawn in the preview (https://claude.ai/artifact/QkmA2NZoosR9JosV1yFoNe): (A) back wall at a corner, people enter behind the audience, the bench stops 1.5 m short (my recommendation as the default); (B) side wall near the back, behind the U's leg, the bench runs the whole back wall and gains two seats; (C) side wall beside the screens, late arrivals cross the front. Meanwhile: presets built with all three as an option, A the default. No fire code or exit rule applied to the number or width of doors.
+None.
 
 ## Answered
 
+- **17 Dec 2026 · Door position in the conference room presets.** Owner: "don't make a door - let the user choose where they want the door to be at by adding a door manually. ensure backbenches can be moved etc". The presets place no door; the back bench runs the whole back wall; benches and the rest of the kit must stay movable and editable; a refit reads a door added by hand and keeps clear of it. Given to the coder building the presets.
 - **17 Dec 2026 · Projector screen sizing for the 60 to 100 sqm conference rooms.** Approved as drafted (owner): image height = farthest viewer (the back bench) / 6; three 16:10 screens on the long wall the U faces, 80 inch for 60 and 70 sqm, 90 inch for 80 sqm, 100 inch for 90 and 100 sqm; image bottom 1200 mm above the floor. Drafted from public sources (AVIXA's DISCAS calculator pages, Draper, Epson); the paid AVIXA standard was not read. To be marked so in the docs.
 - **17 Dec 2026 · Nearest seat to the screens.** Keep 1.5 image heights (owner). A third-party rule of thumb, not AVIXA.
 - **17 Dec 2026 · The seven conference room layouts.** Build as drawn (owner): 26 sqm for 12 and 40 sqm for 16 with one table; 60, 70, 80, 90, 100 sqm with a U whose mouth faces the long wall, three projector screens on it, the chairman at the middle of the base, a back bench counted in the headcount (targets 24, 28, 32, 36, 40).
