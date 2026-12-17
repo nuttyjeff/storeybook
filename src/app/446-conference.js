@@ -84,7 +84,7 @@ function confEnv(room){const b=bboxPts(room.pts),t=room.nowall?0:(+P.wall||150);
 /* which arrangement: the U when it is asked for, or (Auto) when the room is fitted for uFrom people or more: the number typed, or with seats on Auto
    what the U itself seats in this room, bench included. A U that does not fit falls back to one table */
 function confLayout(env,q){const p=confP(q),C=CONF;let pre='';
-  if(p.arr==='u'||(p.arr==='auto'&&(!p.seats||p.seats>=C.uFrom))){const B=confLay(env,p,true);if(B&&(B.tooBig||p.arr==='u'||p.seats||B.seats>=C.uFrom))return B;if(p.arr==='u')pre='The U arrangement does not fit this room, so one table is used.'}
+  if(p.arr==='u'||(p.arr==='auto'&&(!p.seats||p.seats>=C.uFrom))){const B=confLay(env,p,true);if(B&&(B.tooBig?p.arr==='u':p.arr==='u'||p.seats||B.seats>=C.uFrom))return B;if(p.arr==='u')pre='The U arrangement does not fit this room, so one table is used.'}
   return confLay(env,p,false,pre)}
 /* U: the screen wall is a long wall and u runs across the room's short size; otherwise the display wall is a short wall and u runs along the room */
 function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,L=along?env.iw:env.ih,Wd=along?env.ih:env.iw,notes=pre?[pre]:[],left=[],pieces=[];
@@ -111,13 +111,13 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
   const onWall=(s,l,c,extra,off,layer)=>{const d2=l.d/2+(off==null?5:off);layer=layer||'wall';return s==='front'?add(l,d2,c,1,0,layer,extra):s==='back'?add(l,L-d2,c,-1,0,layer,extra):s==='a'?add(l,c,d2,0,1,layer,extra):add(l,c,Wd-d2,0,-1,layer,extra)};
   /* doors and windows: nothing on the wall across them, and the floor inside a door stays clear */
   let doorAt=null;env.ops.forEach(o=>{const hz=o.side==='n'||o.side==='s',A=inn(hz?o.cx-o.hl:o.cx,hz?o.cy:o.cy-o.hl),B=inn(hz?o.cx+o.hl:o.cx,hz?o.cy:o.cy+o.hl),s=LS[o.side],k=s==='front'||s==='back'?1:0,a0=Math.min(A[k],B[k]),a1=Math.max(A[k],B[k]);
-    block(s,a0-C.gap,a1+C.gap);opsL.push({s,a0,a1});if(!o.door)return;if(!doorAt)doorAt={s,a0,a1};const dc=Math.max(C.doorClear,o.hl*2);floor.push(s==='front'?[0,a0,dc,a1]:s==='back'?[L-dc,a0,L,a1]:s==='a'?[a0,0,a1,dc]:[a0,Wd-dc,a1,Wd])});
+    block(s,a0-C.gap,a1+C.gap);opsL.push({s,a0,a1,door:o.door});if(!o.door)return;if(!doorAt)doorAt={s,a0,a1};const dc=Math.max(C.doorClear,o.hl*2);floor.push(s==='front'?[0,a0,dc,a1]:s==='back'?[L-dc,a0,L,a1]:s==='a'?[a0,0,a1,dc]:[a0,Wd-dc,a1,Wd])});
   env.obs.forEach(o=>{const A=inn(o[0],o[1]),B=inn(o[2],o[3]);floor.push([Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.max(A[0],B[0]),Math.max(A[1],B[1])])});
   /* the table: the smallest that seats the number asked for, or the largest that fits */
   const ch=confLib(C.chair),cd=C.chairOut+(ch?ch.d:600)/2,bsp=carpSpec('bench'),csp=carpSpec('low'),vc=Wd/2,cands=U?[]:confTables(),ceilR=[];
   let benchOn,placed=0,tLen,tu,t0,t1,G,T=null,disp=null,dc=vc,ut=null,scr=null,scrN=0,tableTxt='';
   /* a ceiling piece of the U, left out when it would overlap one already there */
-  const addC=(l,u,v)=>{const r=[u-l.d/2-50,v-l.w/2-50,u+l.d/2+50,v+l.w/2+50];if(ceilR.some(f=>r[0]<f[2]&&r[2]>f[0]&&r[1]<f[3]&&r[3]>f[1]))return null;const it=add(l,u,v,-1,0,'ceil');if(it)ceilR.push(r);return it};
+  const addC=(l,u,v)=>{const r=[u-l.d/2-25,v-l.w/2-25,u+l.d/2+25,v+l.w/2+25];if(ceilR.some(f=>r[0]<f[2]&&r[2]>f[0]&&r[1]<f[3]&&r[3]>f[1]))return null;const it=add(l,u,v,-1,0,'ceil');if(it)ceilR.push(r);return it};
   if(U){/* ---- the U: its base parallel to the screen wall, two legs toward it, chairs on the outside only ---- */
     if(!ch)return null;const sd=C.uDepth,ux0=C.walk+cd,uw=Wd-2*ux0;let nb=Math.floor(uw/C.chairPitch);if(nb%2===0)nb--;if(nb<3)return null;
     /* the screen size comes from the farthest viewer (the back bench; with no bench, the chairs behind the base), and the legs start scrNear image heights back */
@@ -181,7 +181,8 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
   if(U){const {ux0,uw,y1,FR,leg,lc,sd}=ut,mc=confLib(C.cmic),cp=confLib(C.ceilPanel),sk=confLib(C.spk),tb=confLib(C.tbox),tm=confLib(C.tmic),bu=y1-sd/2,in0=ux0+sd+C.spkOff,inW=Wd-2*in0;
     /* a ceiling microphone over the middle of each table; a speaker row inside the U along each table; acoustic panels over the base where the ceiling is free */
     if(mc)[[bu,vc],[lc,ux0+sd/2],[lc,Wd-ux0-sd/2]].forEach(a=>addC(mc,a[0],a[1]));
-    if(sk){const nB=Math.max(1,Math.round(inW/C.spkSpacing)),nL=Math.max(1,Math.round((leg-sd)/C.spkSpacing));for(let i=0;i<nB;i++)addC(sk,y1-sd-C.spkOff,in0+(i+.5)*inW/nB);for(let i=0;i<nL;i++){const u=FR+(i+.5)*(leg-sd)/nL;addC(sk,u,in0);addC(sk,u,Wd-in0)}}
+    if(sk){const nB=Math.max(1,Math.round(inW/C.spkSpacing)),nL=Math.max(1,Math.round((leg-sd)/C.spkSpacing));/* a speaker that would hang where a projector is moves along its row */const spk=(u,v,du,dv)=>[0,-1,1,-2,2].some(k=>addC(sk,u+k*400*du,v+k*400*dv));
+      for(let i=0;i<nB;i++)spk(y1-sd-C.spkOff,in0+(i+.5)*inW/nB,0,1);for(let i=0;i<nL;i++){const u=FR+(i+.5)*(leg-sd)/nL;spk(u,in0,1,0);spk(u,Wd-in0,1,0)}}
     if(p.acou==='yes'&&cp){const n=Math.max(1,Math.floor((uw+50)/(cp.w+50)));for(let i=0;i<n;i++)addC(cp,bu,vc+(i-(n-1)/2)*(cp.w+50))}
     /* on each table: a connection box for about every uBox of its length, a microphone beside each */
     const top=(len,at)=>{const n=Math.max(1,Math.round(len/C.uBox)),sg=len/n;for(let i=0;i<n;i++){const c=(i+.5)*sg-len/2;if(tb)at(tb,c);if(tm){at(tm,c+sg/4);if(sg>=2400)at(tm,c-sg/4)}}};
