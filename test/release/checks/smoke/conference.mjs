@@ -18,8 +18,8 @@ export const checks=[
  open:{sample:false},timeout:120000,
  run:async(pg)=>{const d={};try{const id=await mk(pg,12000,9000,[[11000,9000,0]]);await pick(pg,id);
    const btn=await ev(pg,()=>{const b=document.querySelector('#p-sel [data-act="conffit"]');return b?b.textContent.trim():null});await pg.click('#p-sel [data-act="conffit"]');await w(pg,300);
-   d.dlg=await ev(pg,()=>({open:!document.querySelector('#tpl-modal').hidden,title:document.querySelector('#tpl-title').textContent,fields:[...document.querySelectorAll('#tpl-body [data-tf]')].map(e=>e.dataset.tf),go:document.querySelector('#tpl-body [data-tp=go]').textContent.trim(),sum:document.querySelector('#tpl-sum').textContent}));
-   const ok1=/^Fit out as conference room/.test(btn||'')&&d.dlg.open&&d.dlg.title==='Conference room'&&d.dlg.fields.join()==='seats,disp,bench,acou'&&d.dlg.go==='Fit out room'&&/24 \(worked out from the room size\)/.test(d.dlg.sum);
+   d.dlg=await ev(pg,()=>({open:!document.querySelector('#tpl-modal').hidden,title:document.querySelector('#tpl-title').textContent,fields:[...document.querySelectorAll('#tpl-body [data-tf]')].map(e=>e.dataset.tf),go:document.querySelector('#tpl-body [data-tp=go]').textContent.trim(),seats:document.querySelector('#tpl-body [data-tf=seats]').value,seatsType:document.querySelector('#tpl-body [data-tf=seats]').type,note:document.querySelector('#tpl-body [data-tf=seats]').parentElement.textContent,sum:document.querySelector('#tpl-sum').textContent}));
+   const ok1=/^Fit out as conference room/.test(btn||'')&&d.dlg.open&&d.dlg.title==='Conference room'&&d.dlg.fields.join()==='seats,disp,bench,acou'&&d.dlg.go==='Fit out room'&&d.dlg.seats==='Auto'&&d.dlg.seatsType==='text'&&/Auto = worked out from the room size/.test(d.dlg.note)&&!/out of range/i.test(d.dlg.sum)&&/24 \(worked out from the room size\)/.test(d.dlg.sum);
    await pg.click('#tpl-body [data-tp=go]');await w(pg,400);const a=d.a=await audit(pg,id),K=await kit(pg,id);
    const tv=K.find(x=>x.shape==='tv'&&x.w>1000),bench=K.find(x=>x.carp==='bench'),chairs=K.filter(x=>x.shape==='chair'),tabs=K.filter(x=>x.cat==='Meeting');
    /* the display is on the west wall face, the bench on the east wall, the chairs all round the tables and none inside one */
@@ -27,7 +27,7 @@ export const checks=[
    const ok2=clean(a)&&a.tpl&&a.tpl.code==='CONF'&&tabs.length===2&&chairs.length===24&&chairs.every(c=>c.x<tb.x0-40||c.x>tb.x1+40||c.y<tb.y0-40||c.y>tb.y1+40)&&!!tv&&tv.mount==='wall'&&tv.z===1000&&Math.abs(tv.x-(a.in[0]+tv.d/2+5))<=2&&Math.abs(tv.y-4500)<=2
      &&!!bench&&bench.back===true&&Math.abs(bench.x-(a.in[2]-bench.d/2))<=2&&has(a,/^CARP-LOW$/)===1&&has(a,/^SBAR$/)===1&&has(a,/^CAM-C$/)===1&&has(a,/^AWP/)>=2&&has(a,/^ACP/)>=2&&has(a,/^SPK$/)>=4&&has(a,/^MIC-C$/)===1&&has(a,/^MIC-T$/)>=2&&has(a,/^TCB$/)===2&&has(a,/^TCP$/)===1&&has(a,/^RBP$/)===1&&has(a,/^WBW/)===1;
    /* change the inputs: 12 seats, projector, no bench, no acoustic panels */
-   await pick(pg,id);await pg.click('#p-sel [data-act="tpledit"]');await w(pg,300);await setT(pg,'seats','12');await setT(pg,'disp','projector');await setT(pg,'bench','no');await setT(pg,'acou','no');await w(pg,150);await pg.click('#tpl-body [data-tp=go]');await w(pg,400);
+   await pick(pg,id);await pg.click('#p-sel [data-act="tpledit"]');await w(pg,300);await setT(pg,'seats','12');await setT(pg,'disp','projector');await setT(pg,'bench','no');await setT(pg,'acou','no');await w(pg,150);await pg.click('#tpl-body [data-tp=go]');await w(pg,250);await pg.click('#tpl-body [data-tp=yes]');await w(pg,400);
    const b=d.b=await audit(pg,id),K2=await kit(pg,id),pj=K2.find(x=>x.code==='PRJ-C');
    const ok3=clean(b)&&has(b,/^CH-MTG$/)===12&&has(b,/^SCRW/)===1&&!!pj&&pj.mount==='ceiling'&&has(b,/^DSP/)===0&&has(b,/^CARP-BENCH$/)===0&&has(b,/^AWP|^ACP/)===0&&b.tpl.p.seats===12&&b.tpl.p.disp==='projector';
    /* the template places a new room, fitted out, with a door */
@@ -64,7 +64,32 @@ export const checks=[
    /* an ordinary item: a chair deletes on its own, and the next fit-out puts the full kit back */
    await ev(pg,id=>{const o=window.__osp,c=o.S().objs.find(x=>x.tp===id&&x.shape==='chair');o.setTool('select');o.selectIds([c.id])},id);await w(pg,150);await pg.keyboard.press('Delete');await w(pg,200);const e=await audit(pg,id);
    d.det=await ev(pg,()=>!!document.querySelector('#p-sel'));await fit(pg,id,{});const f=await audit(pg,id);const ok4=e.n===a.n-1&&f.n===a.n;
-   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+   /* through the dialog, a second fit-out warns first: Cancel changes nothing, Replace the fit-out resets a moved chair, does not stack, and is one undo step */
+   const chair=await ev(pg,id=>{const o=window.__osp,c=o.S().objs.find(x=>x.tp===id&&x.shape==='chair');c.x+=70;return{id:c.id,x:c.x}},id);const snap=()=>ev(pg,id=>{const o=window.__osp;return{n:o.S().objs.filter(x=>x.tp===id).length,all:o.S().objs.length,past:o.past(),key:o.S().objs.filter(x=>x.tp===id).map(x=>x.id+':'+x.x+':'+x.y).join()}},id);
+   const s0=await snap();await pick(pg,id);await pg.click('#p-sel [data-act="tpledit"]');await w(pg,300);await pg.click('#tpl-body [data-tp=go]');await w(pg,300);
+   d.warn=await ev(pg,()=>{const p=document.querySelector('#tpl-warn'),m=document.querySelector('#tpl-modal');return{open:!m.hidden,text:p?p.textContent:null,btns:[...document.querySelectorAll('#tpl-body button')].map(b=>b.textContent.trim())}});const s1=await snap();
+   await pg.click('#tpl-body [data-tp=close]');await w(pg,250);const s2=await snap(),shut=await ev(pg,()=>document.querySelector('#tpl-modal').hidden);
+   const ok5=d.warn.open&&/already has a conference room fit-out/.test(d.warn.text||'')&&/moved or edited/.test(d.warn.text)&&/deleted come back/.test(d.warn.text)&&d.warn.btns.join('|')==='Replace the fit-out|Cancel'&&JSON.stringify(s1)===JSON.stringify(s0)&&JSON.stringify(s2)===JSON.stringify(s0)&&shut;
+   await pick(pg,id);await pg.click('#p-sel [data-act="tpledit"]');await w(pg,300);await pg.click('#tpl-body [data-tp=go]');await w(pg,300);await pg.click('#tpl-body [data-tp=yes]');await w(pg,400);const s3=await snap(),moved=await ev(pg,c=>!!window.__osp.byId(c.id),chair);
+   await ev(pg,()=>window.__osp.undo());await w(pg,200);const s4=await snap();d.s=[s0.n,s3.n,s3.past-s0.past,s4.key===s0.key];
+   const ok6=s3.n===s0.n&&s3.all===s0.all&&!moved&&s3.past===s0.past+1&&s4.key===s0.key&&(await ev(pg,()=>document.querySelector('#tpl-modal').hidden));
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-conf-outside',name:'Conference room: the room booking panel goes outside, on the corridor face of the wall beside the door, at its library height, facing away from the room, clear of the door opening; it is part of the fit-out (counted, removed by undo and on refit) and is not an overlap; wall seating keeps it on the outer face; something standing there sends it to the other side of the door, and with both sides taken or no door it is left out and the dialog says so; the touch control panel stays inside',
+ open:{sample:false},timeout:120000,
+ run:async(pg)=>{const d={};try{let id=await mk(pg,9000,6000,[[6000,6000,0]]);const n0=await ev(pg,()=>window.__osp.S().objs.length);d.f=await fit(pg,id,{});const a=d.a=await audit(pg,id),r=a.rbp,t=a.t,K=await kit(pg,id),tcp=K.find(x=>x.code==='TCP');
+   const side=820,ok1=!!r&&!r.inRoom&&r.mount==='wall'&&r.z===1300&&r.r===0&&Math.abs(r.y-(6000+t/2+r.d/2+5))<=2&&Math.abs(Math.abs(r.x-6000)-side)<=2&&Math.abs(r.x-6000)-r.w/2>=450+99&&clean(a)&&has(a,/^RBP$/)===1&&a.n===d.f.n
+     &&Math.abs(r.reseat[1]-r.y)<=2&&Math.abs(r.reseat[0]-r.x)<=60&&r.reseat[2]===r.r&&!!tcp&&tcp.y<6000-t/2&&tcp.y>5800&&(await ev(pg,()=>{const o=window.__osp;o.computeClash();return[...o.clashCache().bad].length}))===0;
+   await ev(pg,()=>window.__osp.undo());await w(pg,200);const ok2=(await ev(pg,()=>window.__osp.S().objs.length))===n0&&(await ev(pg,()=>window.__osp.S().objs.filter(x=>x.code==='RBP').length))===0;
+   await fit(pg,id,{});await fit(pg,id,{seats:8});const ok3=(await ev(pg,()=>window.__osp.S().objs.filter(x=>x.code==='RBP').length))===1;
+   /* a cabinet standing against the outer face where the panel went: it goes to the other side of the door. One on each side: left out */
+   const y=6000+t/2+25+225;id=await mk(pg,9000,6000,[[6000,6000,0]]);await ev(pg,([x,y])=>window.__osp.aiRun([{do:'place',code:'CR1645',x,y}]),[r.x>6000?6820:5180,y]);await fit(pg,id,{});const b=await audit(pg,id);d.b=b.rbp&&[b.rbp.x,b.rbp.y];
+   const ok4=!!b.rbp&&Math.abs(b.rbp.x-(12000-r.x))<=2&&Math.abs(b.rbp.y-r.y)<=2&&b.clash.length===0;
+   id=await mk(pg,9000,6000,[[6000,6000,0]]);await ev(pg,y=>window.__osp.aiRun([{do:'place',code:'CR1645',x:6820,y},{do:'place',code:'CR1645',x:5180,y}]),y);d.f5=await fit(pg,id,{});const c=await audit(pg,id);
+   const ok5=!c.rbp&&has(c,/^TCP$/)===1&&/room booking panel \(no clear stretch of wall outside, beside the door\)/.test(d.f5.notes.join(' '));
+   /* no door: no booking panel, and the dialog says so before anything is placed */
+   id=await mk(pg,9000,6000,[]);await pick(pg,id);await pg.click('#p-sel [data-act="conffit"]');await w(pg,300);d.sum=await ev(pg,()=>document.querySelector('#tpl-sum').textContent);await pg.click('#tpl-body [data-tp=go]');await w(pg,400);const e=await audit(pg,id);
+   const ok6=/Left out:[^.]*room booking panel \(the room has no door to put it beside\)/.test(d.sum)&&!e.rbp&&has(e,/^RBP$/)===0&&has(e,/^TCP$/)===1&&clean(e)&&e.n>20;
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-conf-measure',name:'Conference room measurements: a room with a display shows, in its Details, the display width, height and diagonal, the distance to the nearest and farthest seat, that distance over the display height, seats, speakers and ceiling speaker spacing, acoustic panel areas and their share of wall and ceiling. Each number matches the geometry; there is no judgement word and no colour; with no display nothing is shown',
  open:{sample:false},timeout:120000,
  run:async(pg)=>{const d={};try{const id=await mk(pg,12000,9000,[[11000,9000,0]]);await pick(pg,id);const none=await ev(pg,()=>!!document.querySelector('#conf-meas'));
@@ -86,7 +111,7 @@ export const checks=[
    id=await mk(pg,10000,7000,[[9000,7000,0]],[],'Board');d.r=await ev(pg,()=>window.__osp.aiRun([{do:'conference_room',room:'Board',seats:12,screen:'projector',bench:true,acoustic:true}]));const b=d.b=await audit(pg,id);
    const ok1=!d.r.err.length&&/conference room Board: 12 seats/.test(d.r.log.join())&&JSON.stringify(b.codes)===JSON.stringify(a.codes)&&clean(b)&&has(b,/^CH-MTG$/)===12&&has(b,/^SCRW/)===1&&has(b,/^PRJ-C$/)===1&&has(b,/^CARP-BENCH$/)===1&&b.tpl.code==='CONF';
    /* asked for twice: still one kit. No bench, no panels: left out. Then undo takes the AI's work away */
-   d.r2=await ev(pg,()=>window.__osp.aiRun([{do:'conference_room',room:'Board',seats:8,bench:false,acoustic:false}]));const c=await audit(pg,id);const ok2=!d.r2.err.length&&has(c,/^CH-MTG$/)===8&&has(c,/^DSP/)===1&&has(c,/^SCRW|^CARP-BENCH$|^AWP|^ACP/)===0&&clean(c);
+   d.r2=await ev(pg,()=>window.__osp.aiRun([{do:'conference_room',room:'Board',seats:8,bench:false,acoustic:false}]));const c=await audit(pg,id);const ok2=!d.r.info.some(x=>/replaced without asking/.test(x))&&d.r2.info.some(x=>/Conference room "Board": it already had a fit-out, which was replaced without asking/.test(x))&&!d.r2.err.length&&has(c,/^CH-MTG$/)===8&&has(c,/^DSP/)===1&&has(c,/^SCRW|^CARP-BENCH$|^AWP|^ACP/)===0&&clean(c);
    /* the room drawn by the command, the door given first */
    d.r3=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());return o.aiRun([{do:'door',x:20000,y:1000,rotation:90},{do:'conference_room',name:'Town hall',x:20000,y:0,w:9000,h:6000,seats:10},{do:'conference_room',room:'nowhere'},{do:'conference_room'},{do:'conference_room',name:'Tiny',x:40000,y:0,w:2000,h:2000}])});
    const id3=await ev(pg,()=>{const r=window.__osp.S().objs.find(x=>x.t==='room'&&x.name==='Town hall');return r&&r.id}),e=id3?await audit(pg,id3):null;d.e=e;
@@ -105,9 +130,14 @@ export const checks=[
    d.b1=await inView(['#p-sel [data-act="conffit"]']);await pg.tap('#p-sel [data-act="conffit"]');await w(pg,400);
    d.b2=await inView(['#tpl-body [data-tf="seats"]','#tpl-body [data-tf="disp"]','#tpl-body [data-tf="bench"]','#tpl-body [data-tf="acou"]','#tpl-body [data-tp="go"]']);
    d.m=await ev(pg,()=>{const m=document.querySelector('#tpl-modal .keys-card')||document.querySelector('#tpl-modal').firstElementChild,r=m.getBoundingClientRect(),b=document.querySelector('#tpl-body');return{l:Math.round(r.left),r:Math.round(r.right),vw:innerWidth,sw:b.scrollWidth,cw:b.clientWidth}});
-   const ok1=!d.b1.length&&!d.b2.length&&d.m.l>=0&&d.m.r<=d.m.vw&&d.m.sw<=d.m.cw+1;
+   d.auto=await ev(pg,()=>{const i=document.querySelector('#tpl-body [data-tf=seats]'),r=i.getBoundingClientRect();return{v:i.value,w:Math.round(r.width),fits:i.scrollWidth<=i.clientWidth+1}});
+   const ok1=d.auto.v==='Auto'&&d.auto.w>=60&&d.auto.fits&&!d.b1.length&&!d.b2.length&&d.m.l>=0&&d.m.r<=d.m.vw&&d.m.sw<=d.m.cw+1;
    await setT(pg,'seats','8');await ev(pg,()=>document.querySelector('#tpl-body [data-tp="go"]').scrollIntoView({block:'center'}));await pg.tap('#tpl-body [data-tp="go"]');await w(pg,500);const a=d.a=await audit(pg,id);const ok2=clean(a)&&has(a,/^CH-MTG$/)===8&&has(a,/^DSP/)===1;
    await pick(pg,id);d.f=await ev(pg,()=>{const dl=document.querySelector('#conf-meas');if(!dl)return null;dl.scrollIntoView({block:'center'});const vw=innerWidth,bad=[];[...dl.querySelectorAll('dt,dd')].forEach(e=>{const r=e.getBoundingClientRect();if(r.left<-0.5||r.right>vw+0.5||e.scrollWidth>e.clientWidth+1)bad.push(e.textContent.slice(0,30))});const p=document.querySelector('#p-sel');return{bad,disp:!!document.querySelector('#conf-disp'),rows:dl.querySelectorAll('dt').length,sw:p.scrollWidth,cw:p.clientWidth}});
    const ok3=!!d.f&&!d.f.bad.length&&d.f.rows>=10&&d.f.disp&&d.f.sw<=d.f.cw+1;
-   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+   /* fitting out again: the warning and its two buttons fit the screen, and Replace the fit-out works by touch */
+   await ev(pg,()=>document.querySelector('#p-sel [data-act="tpledit"]').scrollIntoView({block:'center'}));await pg.tap('#p-sel [data-act="tpledit"]');await w(pg,400);await ev(pg,()=>document.querySelector('#tpl-body [data-tp="go"]').scrollIntoView({block:'center'}));await pg.tap('#tpl-body [data-tp="go"]');await w(pg,400);
+   d.b4=await inView(['#tpl-warn','#tpl-body [data-tp="yes"]','#tpl-body [data-tp="close"]']);d.w=await ev(pg,()=>{const b=document.querySelector('#tpl-body'),p=document.querySelector('#tpl-warn');return{sw:b.scrollWidth,cw:b.clientWidth,ok:!!p&&p.scrollWidth<=p.clientWidth+1}});
+   await pg.tap('#tpl-body [data-tp="yes"]');await w(pg,500);const a4=await audit(pg,id);const ok4=!d.b4.length&&d.w.ok&&d.w.sw<=d.w.cw+1&&a4.n===a.n&&clean(a4)&&(await ev(pg,()=>document.querySelector('#tpl-modal').hidden));
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];

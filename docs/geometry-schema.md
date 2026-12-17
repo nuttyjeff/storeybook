@@ -201,14 +201,15 @@ The 3D model's own proportions (door widths of about 500, shelf spacing of about
 
 Stage 3 of the conference room work. Code: `src/app/446-conference.js`. It is a room template (`TPL.CONF`, see `src/app/190-room-templates.js`):
 the room carries `tpl:{code:'CONF',p:{seats,disp,bench,acou}}` and every item or carpentry run it places carries `tp:<room id>`. Fitting out again
-removes everything with that `tp` and places the kit afresh, so it never stacks. The placed things are ordinary items and runs; no new item
+removes everything with that `tp` and places the kit afresh, so it never stacks. From the dialog a second fit-out warns first (owner, 17 Dec 2026): pieces moved or
+edited since are reset and deleted pieces come back, with Replace the fit-out or Cancel; the AI command replaces without asking and says so in its info line. The placed things are ordinary items and runs; no new item
 fields and no change to the plan format.
 
 - New room: Library, Architecture, Room templates, Conference room (inputs: clear width and depth, seats, screen, back bench, acoustic panels). A door is placed in the bottom wall.
 - Drawn room: select it, Details, "Fit out as conference room". Only a rectangular room with square-on walls; any other shape is refused in plain words.
 - `confEnv(room)` reads the room's clear inside size, its doors and windows and the furniture already in it; `confLayout(env,q)` works out the pieces;
   `confFit(room,q)` places them (one undo step); `confMeasure(room)` returns the measurements shown in Details.
-- Seats: `0` (the default) means worked out from the room: the seat count of the largest table arrangement that fits with `front` and `walk` clear,
+- Seats: the box shows `Auto` (owner, 17 Dec 2026); Auto or empty means worked out from the room (stored as `seats:0`): the seat count of the largest table arrangement that fits with `front` and `walk` clear,
   or failing that the largest that fits with `frontMin` and `sideMin`. Any other number is used as typed; if it does not fit, as many as fit are placed and the dialog says so.
 - The display goes on a short wall: the one with fewer doors and windows; on a tie, the one further from the door.
 - A piece that would overlap another, cross a door or window, or leave the room is left out, and the dialog lists what was left out and why.
@@ -236,6 +237,8 @@ against them. They are the fields of `CONF` at the top of `src/app/446-conferenc
 | `spkSpacing` | 2400 mm | One pair of ceiling speakers for about this much table length. |
 | `spkOff` | 450 mm | The two rows of ceiling speakers are this far outside the table's long edges. |
 | `projDist` | 1.5 | The ceiling projector hangs this many screen widths from the screen. |
+| `rbpBeside` | 150 mm | The room booking panel, outside, starts this far past the `gap` beside the door. |
+| `rbpSlide` | 600 mm | It may slide this far along the wall to find a clear place before the other side of the door is tried. |
 | `seatsMax` | 60 | Most seats one fit-out places. |
 | `dispMinW` | 600 mm | Measurements only: a wall display narrower than this counts as a control panel, not the room's display. |
 | `display` | up to 5 m: 55 in; 7 m: 65 in; 9 m: 75 in; 12 m: 86 in; longer: 98 in | Which wall display for which room length (the longer clear inside size). A plain choice, not a viewing rule. A smaller one is used when the wall has no clear stretch for it. |
@@ -246,8 +249,11 @@ against them. They are the fields of `CONF` at the top of `src/app/446-conferenc
 Other placing choices, of the same kind: the soundbar sits under the display at its library height (left out when a projector screen leaves less than
 300 above the floor for it); the camera sits 20 above the display, or beside a screen that reaches too near the ceiling; the low cabinet and whiteboard
 go on the side wall away from the door, acoustic wall panels on the other; the ceiling microphone hangs over the table's centre with acoustic ceiling
-panels along the centre line either side; each table gets a connection box at its middle and one or two table microphones; the control and booking
-panels go inside the room beside the door, or with no door on a side wall at the display end. The back bench and low cabinet use the Carpentry sizes above.
+panels along the centre line either side; each table gets a connection box at its middle and one or two table microphones; the touch control panel goes
+inside the room beside the door, or with no door on a side wall at the display end. The room booking panel goes outside (owner, 17 Dec 2026): on the corridor
+face of the wall beside the door, at its library height, facing away from the room, on the control panel's side of the door first and then the other side,
+never across the door or a window nor where something already stands against that face (`confEnv` reads those as `outs`). It still carries `tp:<room id>`,
+so undo and a refit take it with the rest. With no door, or no clear place on either side, it is left out and the dialog's "Left out" list says so. The back bench and low cabinet use the Carpentry sizes above.
 
 ### Conference room measurements
 
