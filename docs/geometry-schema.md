@@ -200,7 +200,7 @@ The 3D model's own proportions (door widths of about 500, shelf spacing of about
 ## Conference room preset (16 Dec 2026)
 
 Stage 3 of the conference room work. Code: `src/app/446-conference.js`. It is a room template (`TPL.CONF`, see `src/app/190-room-templates.js`):
-the room carries `tpl:{code:'CONF',p:{seats,disp,bench,acou,arr}}` and every item or carpentry run it places carries `tp:<room id>`. Fitting out again
+the room carries `tpl:{code:'CONF',p:{seats,disp,bench,acou,arr,front}}` and every item or carpentry run it places carries `tp:<room id>`. Fitting out again
 removes everything with that `tp` and places the kit afresh, so it never stacks. From the dialog a second fit-out warns first (owner, 17 Dec 2026): pieces moved or
 edited since are reset and deleted pieces come back, with Replace the fit-out or Cancel; the AI command replaces without asking and says so in its info line. The placed things are ordinary items and runs; no new item
 fields and no change to the plan format.
@@ -308,6 +308,24 @@ and Epson guides. **The paid AVIXA standard ANSI/INFOCOMM V202.01 was not read.*
 | `scrNear` | 1.5 | The U's legs start no closer to the screen wall than 1.5 image heights (rounded up to 50 mm), and never closer than `front`. A third-party rule of thumb. |
 | `scrStock` | 80 in 1723 x 1077, 90 in 1939 x 1212, 100 in 2154 x 1346, 110 in 2369 x 1481, 120 in 2585 x 1615 | 16:10 stock sizes (image width x height). Library items `SCR80` to `SCR120`, "Projector screen N inch 16:10 (wall)"; the item's size is the image size. A size that does not fit under the ceiling is passed over and the summary says which is used. |
 | `projDist` | 1.5 | As above: each screen's ceiling projector hangs 1.5 screen widths from the screen wall. |
+
+### Wall displays in a U, and the screen wall kept on a refit (17 Dec 2026)
+
+- Screen (`p.disp`) is Auto, Wall display or Projector and screen. Auto = a wall display for one table and projector screens for a U; the seven sizes
+  set it outright (display for 26 and 40 sqm, projector for the U sizes).
+- Owner, 17 Dec 2026: "Let the user choose displays". With Screen = Wall display a U gets the library's wall displays (`CONF.display`: 55, 65, 75, 86,
+  98 inch) in place of projector screens: `scrN` side by side, then two, then one, `scrGap` apart on the wall the U faces, no projectors, with the
+  soundbar and camera as for the screens. The size is the smallest whose picture height meets the same approved rule (farthest viewer / `scrFar`, with
+  `scrSpare`). Picture height is taken as 16:9 from the display's inches (86 inch = 1,071 mm, 98 inch = 1,220 mm), not the item's outside height.
+  When the largest display that fits under the ceiling is under the rule, it is used and the summary gives both numbers. The legs start `scrNear`
+  picture heights back. The display's bottom edge is `scrBottom` (1200) above the floor, as for the screens; the library mounting height (1000) is not
+  used in a U. With the five U sizes: 60 and 70 sqm get 3 x 86 inch, 80 sqm 3 x 98 inch, 90 and 100 sqm 3 x 98 inch with the summary line
+  (the rule asks for 1,233 and 1,318 mm).
+- Owner, 17 Dec 2026: "Keep the screens where they were". A fit-out stores its screen wall (display wall for one table) as `p.front` (`n`, `s`, `e`
+  or `w`) and a refit uses it, so a door added by hand does not flip the room. A fit-out made before this has no `front`: the wall its screen or
+  display stands on now is used (`confQ`). The stored wall gives way only when a door or window now stands where the screens go, so that fewer fit
+  there than on the wall a fresh choice gives; the screens then move and the summary says "The screens moved to the opposite wall: a door or window is
+  now where they were." A change of arrangement (one table to U or back) chooses the wall afresh.
 
 ### Conference room measurements
 
