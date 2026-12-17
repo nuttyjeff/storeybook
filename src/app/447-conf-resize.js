@@ -35,7 +35,7 @@ function confRsStart(room,follow){if(!room||room.t!=='room'||!confHas(room)||!co
     /* by a door: the booking panel outside, and a control panel close to the door, go where the door goes */
     if(it.kind==='wall'&&(it.out||(o.shape==='tv'&&o.w<CONF.dispMinW))){const hz=it.s==='n'||it.s==='s',d=ops.filter(p=>p.door&&p.s===it.s).map(p=>[p,Math.abs(hz?p.x-o.x:p.y-o.y)]).sort((a,c)=>a[1]-c[1])[0];if(d&&(it.out||d[1]<=K.nearDoor))it.door=d[0]}
     it.slide=it.kind==='wall'&&!it.out&&!it.door&&!(o.shape==='screen'||(o.shape==='tv'&&o.w>=CONF.dispMinW));return it});
-  const B={room,t,R0,front,items,ops,follow:!!follow,pts0:clone(room.pts),last:R0,told:false};B.pairs0=confRsPairs(confRsBoxes(B,R0));return B}
+  const B={room,t,R0,front,items,ops,/* not snapped to while the corner is dragged: the kit, and the room's own moving edges */ids:new Set(items.map(it=>it.o.id).concat(room.id)),follow:!!follow,pts0:clone(room.pts),last:R0,told:false};B.pairs0=confRsPairs(confRsBoxes(B,R0));return B}
 /* where an opening will be for inside rectangle R: a dragged corner carries it along its wall in proportion (followWall); a typed size leaves it */
 function confRsOp(B,p,R){if(!B.follow)return{x:p.x,y:p.y};const t=B.t,a=B.R0,L0x=a.x1-a.x0+t,L0y=a.y1-a.y0+t,L1x=R.x1-R.x0+t,L1y=R.y1-R.y0+t,X0=a.x0-t/2,Y0=a.y0-t/2,X1=R.x0-t/2,Y1=R.y0-t/2;
   return p.s==='n'||p.s==='s'?{x:X1+(p.x-X0)/L0x*L1x,y:p.s==='n'?Y1:Y1+L1y}:{x:p.s==='w'?X1:X1+L1x,y:Y1+(p.y-Y0)/L0y*L1y}}

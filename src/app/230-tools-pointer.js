@@ -223,7 +223,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
     case 'size':{if(!drag.moved){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;checkpoint();drag.moved=true}const o=drag.o,o0=drag.o0,r=o0.r||0,h=SIZE_H.find(x=>x[0]===drag.h),l=rotPt(w[0],w[1],o0.x,o0.y,-r),lx=l[0]-o0.x,ly=l[1]-o0.y,sn=v=>Math.max(50,ev.altKey?Math.round(v):snapV(v));
       let nw=o0.w,nd=o0.d,cx=0,cy=0;if(h[1]){nw=sn(h[1]>0?lx+o0.w/2:o0.w/2-lx);cx=h[1]*(nw-o0.w)/2}if(h[2]){nd=sn(h[2]>0?ly+o0.d/2:o0.d/2-ly);cy=h[2]*(nd-o0.d)/2}
       const c=rotPt(o0.x+cx,o0.y+cy,o0.x,o0.y,r);o.w=nw;o.d=nd;o.x=Math.round(c[0]);o.y=Math.round(c[1]);o.name=sizeName(o0.name,o0.w,o0.d,nw,nd);if(o0.label)o.label=sizeName(o0.label,o0.w,o0.d,nw,nd);if(o0.pts)o.pts=o0.pts.map(p=>[p[0]*nw/o0.w,p[1]*nd/o0.d]);clashDirty=true;render();return}
-    case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,{alt:ev.altKey,exV:{o:drag.o,i:drag.i}});
+    case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,{alt:ev.altKey,exV:{o:drag.o,i:drag.i},ids:drag.conf?drag.conf.ids:null});
       if(drag.rect&&!ev.altKey){const R=drag.rect,q=sn.p,cf=drag.conf,a=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1]),b=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1]),pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];
         const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);if(cf)confRsDrag(cf);guideSVG=sn.g;clashDirty=true;render();return}
       drag.o.pts[drag.i]=sn.p;guideSVG=sn.g;clashDirty=true;render();return}
