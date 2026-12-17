@@ -31,4 +31,10 @@ export const checks=[
   d.after=await ev(pg,()=>({pending:!!window.__osp.AI().pending,floors:window.__osp.S().bld.levels.length,side:document.documentElement.scrollWidth-innerWidth}));
   const pass=!d.aside.panel&&!!d.aside.bar&&d.aside.bar.on&&d.aside.bar.hit&&d.open.panel&&!!d.open.win&&d.open.win.on&&d.open.win.hit&&!!d.open.undo&&d.open.undo.on&&d.open.undo.hit&&!d.after.pending&&d.after.floors===3&&d.after.side<=0&&pg.pe.length===0;
   return{pass,detail:{...d,pe:pg.pe.slice(0,3)}}}},
+{id:'p-ai-dot-badge',name:'Phone (iPhone 13): the red dot for a new AI answer shows whole on the edge of the AI bubble: a 14 px circle, on screen, and not cut by the bubble (it was cut to a sliver)',open:{phone:true},
+ run:async pg=>{await pg.waitForSelector('#ai-dot:not([hidden])',{state:'attached',timeout:8000});const d=await ev(pg,async()=>{const b=document.querySelector('#ai-dot');b.classList.add('new');await new Promise(r=>setTimeout(r,700));const e=b.querySelector('.badge'),q=e.getBoundingClientRect(),br=b.getBoundingClientRect();
+    /* the middle and four points just inside its edge: each must be the dot itself, not the bubble under it or nothing */
+    const c=[q.left+q.width/2,q.top+q.height/2],R=q.width/2-2,pts=[[0,0],[R,0],[-R,0],[0,R],[0,-R]].map(([dx,dy])=>document.elementFromPoint(c[0]+dx,c[1]+dy)===e);
+    const out={w:Math.round(q.width),h:Math.round(q.height),pts,on:q.left>=0&&q.top>=0&&q.right<=innerWidth&&q.bottom<=innerHeight,onEdge:q.right>=br.right-3&&q.top<=br.top+3,overflow:getComputedStyle(b).overflow};b.classList.remove('new');return out});
+  return{pass:d.w===14&&d.h===14&&d.pts.every(Boolean)&&d.on&&d.onEdge&&pg.pe.length===0,detail:d}}},
 ];
