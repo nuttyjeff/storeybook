@@ -4,12 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **18 Dec 2026 · Should rooms start with an open ceiling?** You said most buildings are now open-ceiling. The model has always given every floor a ceiling at 2,800 mm with a 900 mm void above it, and every existing room uses it. As built, nothing changes for existing rooms: a room keeps the floor's ceiling, and "Open ceiling" is one press per room. Options: (1) new plans start open, existing plans untouched (my recommendation: it matches what you said and changes nothing anyone already has); (2) keep as built, open by one press per room; (3) set the default ceiling void to 0 for new plans, which also changes floor-to-floor heights. Meanwhile: (2), as built. With (1) there is a follow-on question: in 3D the walls of an open room stop at the old ceiling height today; they should probably rise to the soffit.
-- **18 Dec 2026 · Risers now reach the slab soffit.** You confirmed "stops at the top ceiling" and then said levels are always measured from the slab soffit. The coder took the second as overriding: a riser now ends at its top floor's soffit (a three-floor riser is 11.60 m, was 10.70 m). Options: (1) keep at the soffit (my recommendation: it is where that floor's services are); (2) back to the ceiling plane. Meanwhile: (1).
-- **18 Dec 2026 · False ceiling details.** (a) A new false ceiling starts at the floor's own ceiling height (2,800 by default). (b) It cannot be pushed below 1,000 mm or above the soffit; both are drawing limits. (c) "Remove false ceiling" makes the room open to the soffit; "Use the floor's ceiling" is a separate button. (d) The schedule lists only rooms with their own false ceiling, not the floor-wide one. My recommendation: keep all four. Meanwhile: as built.
+None.
 
 ## Answered
 
+- **18 Dec 2026 · Open ceilings by default.** New plans start open (owner); existing plans untouched. With the coder.
+- **18 Dec 2026 · Walls of an open room in 3D.** Rise to the soffit (owner). With the coder.
+- **18 Dec 2026 · Riser top.** Ends at the soffit (owner).
+- **18 Dec 2026 · False ceiling details.** Keep all four (owner): starts at the floor's ceiling height; limits 1,000 mm to the soffit; Remove means open, with Use the floor's ceiling separate; the schedule lists only rooms with their own false ceiling.
 - **18 Dec 2026 · Where services sit.** Owner: "most buildings now are designed with open ceilings, so always measured down from slab soffit, have a function to add false ceiling and to be able to push and pull where required." So: the slab soffit is the datum for every service level; a false ceiling is an optional thing the user adds to a room and raises or lowers with Push/Pull; services stay under the soffit and sit in the void when a false ceiling is added. With the coder.
 - **18 Dec 2026 · Services starting bands and gaps.** Keep as drawing defaults (owner).
 - **18 Dec 2026 · Risers.** Keep all three as built (owner): stops at the top of its top floor, delete removes it on every floor, section with a diagonal on plan.
