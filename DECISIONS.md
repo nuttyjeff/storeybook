@@ -4,13 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **18 Dec 2026 · Services tool: stay on after each run?** As built it returns to Select after one run, as trunking always did. Walls and Carpentry stay on. Options: (1) stay on until Esc or another tool (my recommendation: services are drawn many runs at a time); (2) keep returning to Select. Meanwhile: (2), as built.
-- **18 Dec 2026 · A service line with bends: one object, or one per straight piece?** As built a whole drawn line is one object with its points, as trunking was. For carpentry you chose one run per straight piece. Options: (1) one per straight piece (my recommendation: the clash check and later sizing work piece by piece, and each piece can then have its own size and level); (2) keep one object per line. Meanwhile: (2), as built. Changing it later means converting saved runs.
-- **18 Dec 2026 · Services starting sizes, colours and codes.** The coder's drawing defaults, not engineering sizes and not a drawing standard: SA and RA 400 x 300, EA 300 x 250, CHW 100 dia, SPM 100 dia, SPB 40 dia, DW 50 dia, DR 100 dia, CT 300 x 100, TR 150 x 100; one colour per system; codes as listed. All editable. Options: (1) keep (my recommendation); (2) give me your office convention for colours and codes. Meanwhile: (1).
-- **18 Dec 2026 · Old trunking keeps its old look.** Trunking in saved plans stays grey with round ends and a bare size label; trunking drawn with the Services tool gets the TR code and square ends. Options: (1) keep both (my recommendation: saved plans look exactly as they did); (2) convert all old trunking to the new look. Meanwhile: (1).
+None.
 
 ## Answered
 
+- **18 Dec 2026 · Services: a line with bends.** One run per straight piece (owner). Saved multi-point service runs convert on load; legacy trunking is left as it is. With the coder.
+- **18 Dec 2026 · Services tool after a run.** Stay on until Esc or another tool (owner). With the coder.
+- **18 Dec 2026 · Services starting sizes, colours and codes.** Keep (owner).
+- **18 Dec 2026 · Old trunking.** Keep both looks (owner): saved trunking is unchanged.
 - **18 Dec 2026 · The whole-building goal.** Owner's answers: (a) codes: Singapore only; (b) AI spend: keep the US$10 Monday cap and go slower; (c) the owner approves all engineering rules; (d) stage 1 (schematic) is done when one prompt gives floor plans, sections and a 3D model, a services concept per discipline (plant, risers, main routes), area and room schedules, a design report citing the rules used, and a cost estimate, each exported; stage 2 (detailed) is done when the app gives coordinated services layouts on every floor with sizes, a clash report at zero, equipment and material schedules, a bill of quantities, and drawing sheets per discipline.
 - **18 Dec 2026 · Resizing a fitted conference room.** Keep all three as built (owner): the back bench follows its wall; the resize stops at the furniture with a message; the kit stays centred.
 - **17 Dec 2026 · Auto arrangement.** Keep (owner): a fit-out on Auto gives the U to any room where it seats 24 or more, bench included.
