@@ -507,9 +507,26 @@ No stored number changed meaning, and the plan format stays at version 8.
 
 | `fc` on a room | Meaning |
 |---|---|
-| absent | The room has its floor's ceiling, exactly as before. Every room in every plan saved before this. |
+| absent | The plan's default. In a plan without the `oc` mark (every plan made before 18 Dec 2026): the floor's ceiling, exactly as before. In a plan with `oc: 1`: open to the slab soffit. |
 | a number above 0 | The room has its own false ceiling at that height above the floor, mm. Never above the soffit. |
 | `0` | The room has no ceiling: it is open to the slab soffit. |
+| `"floor"` | The room has the floor's ceiling, at the height set in Floors and following it. Only written in a plan with open ceilings, where absent means open. |
+
+**New plans start open** (owner, 18 Dec 2026). A plan carries `oc: 1` at plan level when it was made from then on: `blankPlan()` sets it, so every
+way of making a plan gets it (the first plan of a session, New, the + tab, My plans, the tutorial's plan, the Programme's "build again in a new tab";
+the sample floor sets it itself). Opening a file keeps what the file says: a file without the mark never gets it (`migratePlan` writes the key with no
+value, so a plan laid over a blank one does not pick the mark up, and nothing is written to the file). The AI's commands draw into the plan that is open,
+so they follow that plan; importing a drawing does the same. Undo and redo do not touch the mark.
+In a plan with open ceilings Walk draws no ceiling over the whole floor; a room on the floor's ceiling gets its own plane, and the plan writes
+"Ceiling 2,800" under such a room (and nothing under an open one).
+
+**Walls of an open room rise to the slab soffit.** In the 3D view with walls shown to the ceiling, a wall beside a room that is open is drawn to the
+soffit; a wall whose rooms all have a ceiling stops at the floor's ceiling height as before; a wall shared by an open room and a room with a ceiling
+takes the higher (`fcWallOpen` in `449-ceilings.js`). Walk already drew every wall floor to floor, and the Building view to the soffit; neither changed.
+
+**The conference room preset in an open room.** Its layout is worked out for the floor's ceiling height. What it puts on the ceiling (projector,
+speakers, microphone, acoustic panels) is given a `drop` of the difference, so it hangs at that height from the soffit and every piece is where it
+would be under a ceiling. If the room is later given a false ceiling, that drop stays until the room is fitted out again.
 
 - **Add false ceiling** (a room's Details, and Search): the room gets its own at the floor's ceiling height (the building's own setting, so no new
   number; on a floor with no ceiling void it starts 300 below the soffit). **Remove false ceiling** opens the room to the soffit. **Use the floor's ceiling** deletes `fc`. Each is one undo step.
@@ -523,5 +540,6 @@ No stored number changed meaning, and the plan format stays at version 8.
   "False ceiling 2,400" or "Open ceiling" under the room's name. The schedule has a False ceilings part: the area in m2 at each height (rooms with their own), and the CSV the same.
 - A room is copied, split and saved with its `fc`. A false ceiling over part of a room is not built; it would be its own outline later.
 
-Not changed, and worth knowing: walls in the 3D view still stop at the floor's ceiling height, full-height carpentry still follows the floor's ceiling, and
-new rooms still start with the floor's ceiling (making new rooms open by default is the owner's decision).
+Still following the floor's ceiling height, whatever the room's own ceiling is: door and window heads, full-height carpentry, the conference preset's
+layout rules and its wall-area measure, the facade skin and the sun study's shadow ceiling in the 3D view, the Half and Hidden wall choices, and
+Push/Pull on a room that has no ceiling of its own (it sets the floor's ceiling height).
