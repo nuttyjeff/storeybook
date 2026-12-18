@@ -396,8 +396,9 @@ value for drawing that the coder chose, not a size, level or clearance from any 
 | `pts` | The line on plan, mm. A run drawn with the Services tool is one straight piece: exactly two points (owner, 18 Dec 2026). A line drawn with bends makes one run per straight piece; the pieces are loose objects, not grouped (as Carpentry's are not). |
 | `sys` | The system: one of the keys below. Absent means old cable trunking, drawn exactly as trunking was before this work (grey, round ends, its bare size as the label, all its points in one object). |
 | `w`, `h` | The section, mm. A pipe holds its diameter in both and is drawn round in 3D. |
-| `drop` | The level as the top's distance below the floor's ceiling, mm. This is what trunking always had and is the default. |
-| `z` | The level as the underside's height above the floor, mm. A run stores `drop` or `z`, never both: `z` wins when it is a number, and loading removes the other. Details shows the level both ways (top and underside, below the ceiling and above the floor). |
+| `sd` | The level as the top's distance below the **slab soffit**, mm (owner, 18 Dec 2026: services are always measured down from the soffit, never from a ceiling). The soffit is the underside of the slab above: the floor's ceiling height plus its ceiling void. This is what a new run stores. |
+| `z` | The level as the underside's height above the floor, mm. |
+| `drop` | Old data only: the top's distance below the floor's ceiling, mm, as trunking always had. Old trunking with no `sys` keeps it. A typed run saved with it (the first services build) stays exactly where it was; Details shows it from the soffit and writes `sd` when its level is next changed. A run stores one of `z`, `sd`, `drop`, never more: `z` wins, then `sd`; loading removes the others. Details shows the level both ways (top and underside, below the soffit and above the floor), and how far the run is above or below the ceiling of the room it is in. |
 | `col` | The user's own colour. Absent means the system's colour. |
 | `label` | The user's own text on the plan in place of the code and size. |
 
@@ -405,7 +406,7 @@ value for drawing that the coder chose, not a size, level or clearance from any 
 `migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
 Old trunking with no `sys` is never split and is written back unchanged. The AI command `trunk` still makes old trunking.
 A StoreyBook from before this work that opens a newer file draws each run as grey trunking of the same section (it ignores `sys` and `label`;
-a run whose level is held as `z` is put 30 mm below the ceiling there).
+a run whose level is held as `sd` or `z` is put 30 mm below the ceiling there).
 
 **Joins are worked out, not stored** (`svcJoints`), each time the plan or the 3D view is drawn:
 
@@ -423,13 +424,13 @@ The table `SVC_SYS` at the top of `src/app/448-services.js`; edit it there. The 
 the last system in `P.svc.sys`, and whether the level is typed as a drop or a height in `P.svc.by`.
 
 The starting levels are three bands, 50 mm apart, so that the three kinds of service do not land on top of each other when first drawn:
-air ducts with their top 30 below the ceiling, pipes 380 (below the deepest duct, 300, plus 50), cable tray and trunking 530 (below the largest pipe,
+air ducts with their top 30 below the slab soffit, pipes 380 (below the deepest duct, 300, plus 50), cable tray and trunking 530 (below the largest pipe,
 100, plus 50). With the starting sizes the three bands are 630 mm deep in all. Systems in one band share a starting level; two of them that cross are
 separated by hand with Pass under or Pass over. The bands, their order and the gaps are the coder's choice for drawing, **not a coordination standard**;
 they are the owner's to approve as rules later. (The first build gave each of the ten systems its own band. That came to 1,920 mm, more than a ceiling
-space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with no `sys` keeps the 30 it always had.
+space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with no `sys` keeps the 30 below the floor's ceiling it always had.
 
-| Key | System | Code | Starting section mm | Starting level: top below ceiling mm | Colour |
+| Key | System | Code | Starting section mm | Starting level (`sd`): top below soffit mm | Colour |
 |---|---|---|---|---|---|
 | `sa` | Supply air duct | SA | 400 x 300 | 30 | `#1b9aaa` |
 | `ra` | Return air duct | RA | 400 x 300 | 30 | `#b89b14` |
@@ -448,7 +449,7 @@ space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with
   the upper one, and lower runs are drawn first. Runs that overlap in height cross with no break, as before. (`svcBreaks`; one pass over the pairs of pieces, with a box test first.)
 - **Pass under, Pass over.** With one piece selected, Details lists each run it crosses on plan and offers both. The piece is cut in three about the
   crossing and the middle piece is put below or above the other run; the sets join it. One undo step. It is refused, with a message, when the piece
-  would go below the floor or through the ceiling. It never happens by itself and there is no warning about crossings.
+  would go below the floor or above the slab soffit. It never happens by itself and there is no warning about crossings.
   The two numbers are in `SVC_PASS` and are **not clearances from a code**: `gap` 50 mm between the two runs, and `side` 150 mm that the moved stretch
   carries on past each side of the other run (measured to the near face of the vertical piece). The user changes them in Details (`P.svc.gap`, `P.svc.side`).
 
@@ -468,7 +469,7 @@ on the phone's strip), with one click.
 
 It is a building object (`isBldObj`): stored once in `bld.cores` and shown on every floor from `from` to `to`, so an edit on any floor edits the one
 riser. On plan it is its section at true size in the system colour with one diagonal across it, and its code beside it. It runs from the bottom
-floor's finished level to the top floor's ceiling (not through the slab above the last floor it serves). It is left out of the furniture schedule,
+floor's finished level to the top floor's slab soffit (not through the slab above the last floor it serves). It is left out of the furniture schedule,
 the furniture count and the furniture overlap check.
 A StoreyBook from before this work shows it as a plain box on each floor, and if a floor is edited there it becomes a loose item of that floor.
 
@@ -491,3 +492,36 @@ The 3D view, Walk and the Building view draw their solids from these boxes.
 A Services part: one line per system and section with the number of runs (pieces) and the length in metres. A run's length is its length on plan
 plus the vertical pieces that join it: a set adds the step between the two levels (its height less one section). The CSV has the vertical part in its own column.
 Risers have their own lines ("Supply air duct riser"): system, section, how many, and the total height in metres. No rates.
+
+## Ceilings: the slab soffit, the floor's ceiling and a room's false ceiling (18 Dec 2026)
+
+Owner: "most buildings now are designed with open ceilings, so always measured down from slab soffit, have a function to add false ceiling and
+to be able to push and pull where required."
+
+**What the building model already had, unchanged.** Every floor has a ceiling height (`bld.ceiling`, or the floor's own), a ceiling void over it
+(`bld.void`) and a slab. Floor to floor = ceiling + void + slab. Walk draws a ceiling at the ceiling height and ceiling items hang from it.
+The **slab soffit** is the underside of the slab above: ceiling + void above the floor. Nothing was measured from it before; service runs now are (`sd`, above).
+No stored number changed meaning, and the plan format stays at version 8.
+
+**What is new: one room can differ from its floor.** One optional field on a room:
+
+| `fc` on a room | Meaning |
+|---|---|
+| absent | The room has its floor's ceiling, exactly as before. Every room in every plan saved before this. |
+| a number above 0 | The room has its own false ceiling at that height above the floor, mm. Never above the soffit. |
+| `0` | The room has no ceiling: it is open to the slab soffit. |
+
+- **Add false ceiling** (a room's Details, and Search): the room gets its own at the floor's ceiling height (the building's own setting, so no new
+  number; on a floor with no ceiling void it starts 300 below the soffit). **Remove false ceiling** opens the room to the soffit. **Use the floor's ceiling** deletes `fc`. Each is one undo step.
+- **Height**: a number in Details, and Push/Pull: on the plan a click on the room and a typed value; in 3D press the ceiling and drag.
+  Limits (drawing limits, not rules): not above the soffit, not below 1,000 mm, the same floor a storey's own ceiling has in Floors (`FC_DEF` in `449-ceilings.js`).
+  A room without its own ceiling still sets its floor's ceiling height with Push/Pull, as before.
+- **What follows it**: anything on the ceiling (the Ceiling category and items mounted on the ceiling) hangs from the ceiling of the room it is in:
+  that room's false ceiling, else the floor's ceiling, else the soffit where the room is open (`ceilAt`). **Services do not**: they stay under the soffit.
+- **Drawing**: Walk draws a room's false ceiling as a solid plane (it hides what is above it) and leaves the floor's ceiling out over a room that is
+  open or whose own ceiling is higher. The 3D and Building views, which show rooms open from above, draw it see-through. The plan writes
+  "False ceiling 2,400" or "Open ceiling" under the room's name. The schedule has a False ceilings part: the area in m2 at each height (rooms with their own), and the CSV the same.
+- A room is copied, split and saved with its `fc`. A false ceiling over part of a room is not built; it would be its own outline later.
+
+Not changed, and worth knowing: walls in the 3D view still stop at the floor's ceiling height, full-height carpentry still follows the floor's ceiling, and
+new rooms still start with the floor's ceiling (making new rooms open by default is the owner's decision).

@@ -496,6 +496,7 @@ function suMatsOpen(){let m=$('#su-mats');if(!m){m=document.createElement('div')
 function suPPTarget(o,wallHit){if(!o)return null;
   /* looked up afresh each time: Undo replaces the plan's objects, and a kept reference would write to one that is gone */
   if(isCarp(o))return carpPP(o);
+  /* on the plan, a room that has its own false ceiling: that ceiling's height (in 3D the ceiling itself is pressed) */if(o.t==='room'&&!wallHit&&!is3D&&o.fc>0)return fcPP(o);
   if(o.t==='item'&&!isSite(o)){const id=o.id;return{key:'h:'+id,label:'Height',get:()=>{const q=byId(id);return q?+q.h||0:0},set:v=>{const q=byId(id);if(q)q.h=Math.round(Math.max(10,Math.min(30000,v)))},ids:[id]}}
   if((o.t==='room'||o.t==='wall'||wallHit)&&S.bld)return suPPLevel(bldLevel(S).id);
   if(o.t==='room'||o.t==='wall'||wallHit){toast('Walls take their height from the floor. Set up the building in Details › Floors to pull it');return null}
@@ -534,10 +535,10 @@ function suChipFor(){const L=SU.last;if(!L||L.kind!=='pp')return;if(!suChip){suC
 (()=>{const cv=$('#v3c'),host=$('#v3');if(!cv||!host)return;
   const pick=e=>{if(!T3)return null;const{THREE,camera,group}=T3;const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
     /* the Building view: the storey under the pointer */if(bldView&&T3.bldPick&&T3.bldPick.length){const hit=rc.intersectObjects(T3.bldPick.map(b=>b.mesh),false)[0];if(hit){const b=T3.bldPick.find(x=>x.mesh===hit.object);return b?{lvl:b.id,p:hit.point,n:hit.face?hit.face.normal:null,pk:b}:null}return null}
-    for(const h of rc.intersectObjects(group.children,true)){let m=h.object;while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o||fixed(o))continue;return{o,wall:m.userData.paint==='wall',p:h.point}}return null};
+    for(const h of rc.intersectObjects(group.children,true)){let m=h.object;/* a room's false ceiling */if(m.userData.fcRoom){const r=byId(m.userData.fcRoom);if(r)return{o:r,fc:true,p:h.point}}while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o||fixed(o))continue;return{o,wall:m.userData.paint==='wall',p:h.point}}return null};
   const ppm=(p)=>{const{camera}=T3,r=cv.getBoundingClientRect();const a=p.clone().project(camera),b=p.clone();b.y+=1;b.project(camera);return Math.max(0.005,Math.abs(a.y-b.y)*r.height/2/1000)};
   host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(tool!=='su-push'||!is3D||WALK.on||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();
-    if(SU.pp){suPPCommit();return}const h=pick(e);if(!h){toast(bldView?'Press on a floor of the building: drag a side out or in to resize that floor, or up or down for its height':'Press on an item, a wall or a floor');return}const t=h.lvl?suPPLevel(h.lvl):suPPTarget(h.o,h.wall);if(!t)return;if(suChip)suChip.hidden=true;
+    if(SU.pp){suPPCommit();return}const h=pick(e);if(!h){toast(bldView?'Press on a floor of the building: drag a side out or in to resize that floor, or up or down for its height':'Press on an item, a wall or a floor');return}const t=h.lvl?suPPLevel(h.lvl):h.fc?fcPP(h.o):suPPTarget(h.o,h.wall);if(!t)return;if(suChip)suChip.hidden=true;
     if(T3.controls)T3.controls.enabled=false;suPPStart(t,e,ppm(h.p));SU.pp.down=[e.clientX,e.clientY];/* pressed on a storey's side: the drag decides. Along the way the face looks, that side of the floor moves; straight up or down, the storey's height changes as before */if(h.lvl&&h.n)SU.pp.face=suFaceAt(h,e);try{capPtr(cv,e.pointerId)}catch(_){}},true);
   host.addEventListener('pointermove',e=>{const p=SU.pp;if(!p||!is3D||tool!=='su-push')return;e.stopImmediatePropagation();
     if(p.face&&!p.faceDone){const F=p.face,mx=e.clientX-F.x0,my=e.clientY-F.y0,dd=Math.hypot(mx,my);if(dd<6)return;p.faceDone=true;const cN=Math.abs((mx*F.nd[0]+my*F.nd[1])/dd),cV=Math.abs(my/dd);
