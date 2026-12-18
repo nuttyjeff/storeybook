@@ -4,7 +4,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 
 ## The goal (owner, 18 Dec 2026)
 
-Prompt the AI to design a whole building; AI agents as the consultants produce the schematic and detailed design. See CLAUDE.md. The steps below are the product manager's proposed order, for the owner to change. Each needs no AI spend to build unless it says so.
+Prompt the AI to design a whole building; AI agents as the consultants produce the schematic and detailed design. See CLAUDE.md. The steps below are the product manager's proposed order, for the owner to change. Each needs no AI spend to build unless it says so. Settled by the owner on 18 Dec: Singapore codes only; AI spend stays at the US$10 Monday cap, so the agent steps (G4 to G6) go a little each Monday; the owner approves all engineering rules; stage 1 and stage 2 deliverables as listed in DECISIONS.md.
 
 - [ ] **G1. Services as real objects.** Ducts, pipes, sprinkler heads and mains, cable trays and plant as drawable, typed runs with sizes and heights, in plan, 3D and the schedule (the Carpentry run is the pattern). Done when: a person can draw each by hand on every floor and schedule it by length.
 - [ ] **G2. Clash check between services, structure and ceilings.** Done when: a pipe through a duct or a tray across a grille is found, listed and shown, with a count per floor.
@@ -18,7 +18,7 @@ Prompt the AI to design a whole building; AI agents as the consultants produce t
 
 ## Now
 
-- [ ] **Resize a fitted conference room, kit stays centred** (owner, 17 Dec 2026: "pick a corner of the conference room and adjust the size, while keeping the items inside centred ... almost like it's a box containing the furniture and i just tightening the walkways"). Dragging a corner or typing a size keeps every piece as it is: free-standing kit moves as a block and stays centred, wall pieces stay on their walls, no re-layout. Done when: on main with checks, self-tested on desktop and phone. In progress.
+- [x] **Resize a fitted conference room, kit stays centred** (owner, 17 Dec 2026). PR 67.
 - [ ] **The book job times out on GitHub** (17 Dec: PR 63 and PR 66, two to five landing checks each waiting past 10 s, the job taking 30 minutes; both passed on one re-run; neither change touched the book). The 16 Dec remedy (twice the wait, one retry inside the job) is no longer enough. Options to put to the owner: a longer wait for these checks on GitHub; or all book checks local only. Done when: ten gate runs in a row with the book job green first time, or the owner chooses otherwise.
 - [x] **Seven conference room sizes** (owner, 17 Dec 2026): 26, 40, 60, 70, 80, 90, 100 sqm; U with three projector screens from 60 sqm; no door placed. PR 64.
 - [ ] **Unstable check: mx-ec-d2-c7-text@su** (Text tool with SketchUp keys: after placing a label, undo then redo did not bring the same state back; failed twice in one GitHub job on 17 Dec, passed on re-run). Done when: cause found or 20 clean runs.
