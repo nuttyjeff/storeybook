@@ -72,7 +72,7 @@ function normObj(o,seen){
   if(typeof n.id!=='string'||!n.id||seen.has(n.id))n.id=uid();seen.add(n.id);
   if(n.gid!=null&&typeof n.gid!=='string')n.gid=String(n.gid);if(n.gid===undefined)n.gid=null;
   const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
-  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name);/* a room's own false ceiling height (0: open to the soffit); see 449-ceilings.js */if(n.fc!=null&&!(typeof n.fc==='number'&&isFinite(n.fc)&&n.fc>=0&&n.fc<LIM))delete n.fc}
+  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name);/* a room's own false ceiling height (0: open to the soffit); see 449-ceilings.js */if(n.fc!=null&&n.fc!=='floor'&&!(typeof n.fc==='number'&&isFinite(n.fc)&&n.fc>=0&&n.fc<LIM))delete n.fc}
   else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(n.site==='boundary'){if(n.pts.length<3)return null;n.closed=true;const sb=num(n.setback,0);if(sb>0&&sb<LIM)n.setback=sb;else delete n.setback}if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
   else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
     n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
@@ -90,7 +90,7 @@ function normObj(o,seen){
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -124,7 +124,7 @@ function migratePlan(raw,asIs){
     /* a plan that carries the mark rs was saved by a StoreyBook that splits rooms as walls are drawn: its rooms are already what the session made of them, and they open
        exactly as saved. That includes a room the user moved across a wall, which the session leaves whole; splitting it on open gave back a different plan from the one
        saved (random user engineer-2, 16 Dec 2026). A file without the mark (older, or written by something else) has its rooms split along its walls as before */
-    if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;syncFloorIn(out)}
+    if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;/* open ceilings: only a plan that carries the mark has them. A plan without it gets the key with no value, so that it is not picked up from a blank plan it is laid over, and is not written to the file */out.oc=num(raw.oc,0)===1?1:undefined;syncFloorIn(out)}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

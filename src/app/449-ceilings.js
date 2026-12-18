@@ -7,9 +7,12 @@
      its ceiling void    bld.void, or a floor's own: the space between that ceiling and the slab above
      the slab soffit     the underside of the slab above = ceiling + void above the floor. Nothing used to be measured from it; services now are (448-services.js)
    So every floor has always had a ceiling with a void over it. What is new is that ONE ROOM can differ from its floor:
-     room.fc absent   the room has the floor's ceiling, exactly as before (every room in every plan saved before this)
+     room.fc absent   the plan's default. In a plan made before 18 Dec 2026 (no S.oc): the floor's ceiling, exactly as before.
+                      In a plan made since (S.oc 1; owner: "New plans start open"): open to the slab soffit
      room.fc > 0      the room has its own false ceiling at that height above the floor (never above the soffit)
      room.fc === 0    the room has no ceiling: it is open to the slab soffit
+     room.fc 'floor'  the room has the floor's ceiling, at the height set in Floors and following it (only written in a plan with open ceilings,
+                      where absent means open)
    One per room; a false ceiling over part of a room would be drawn as its own room-shaped piece later (the room is the outline today).
    What follows a room's ceiling: anything ON the ceiling (the Ceiling category and items mounted on the ceiling: lights, speakers, microphones,
    acoustic panels, a projector) hangs from it and moves when it is pushed or pulled. What does not: services, which stay under the soffit.
@@ -17,7 +20,7 @@
 const FC_DEF={/* the lowest a false ceiling can be pushed: the same floor a storey's own ceiling has in Floors */min:1000,/* how far under the soffit a new false ceiling starts on a floor that has no ceiling void to take its height from */gap:300};
 /* (functions, so that code in earlier files can call them while the app is still starting) */
 function roomCeil(r,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+svcVoid():sof;const v=r?r.fc:undefined;
-  if(typeof v==='number'&&isFinite(v))return v>0?{kind:'own',h:Math.min(v,sof)}:{kind:'open',h:sof};return{kind:'floor',h:ceil}}
+  if(typeof v==='number'&&isFinite(v))return v>0?{kind:'own',h:Math.min(v,sof)}:{kind:'open',h:sof};return v!=='floor'&&S.oc===1?{kind:'open',h:sof}:{kind:'floor',h:ceil}}
 /* the room a point is in: the smallest one, so a room inside a room wins */
 function roomAt(x,y){let best=null,ba=Infinity;S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3||!pointInPoly(x,y,o.pts))return;const a=Math.abs(polyArea(o.pts));if(a<ba){ba=a;best=o}});return best}
 /* the height of the ceiling over a point: what a ceiling item there hangs from */
@@ -29,8 +32,8 @@ const fcRooms=ids=>(ids?ids.map(byId):selList()).filter(o=>o&&o.t==='room');
 function fcDone(msg){markDirty();clashDirty=true;render();renderInspector();schedule3D();if(msg)toast(msg)}
 /* each of these is one undo step */
 function fcAdd(ids){const L=fcRooms(ids);if(!L.length){toast('Select a room first, then Add false ceiling');return false}checkpoint();const h=fcStart();L.forEach(o=>{o.fc=h});fcDone(`False ceiling at ${fmt(h)} mm. Push/Pull or Details changes its height`);return true}
-function fcRemove(ids){const L=fcRooms(ids).filter(o=>o.fc!==0);if(!L.length){toast('Select a room that has a ceiling first');return false}checkpoint();L.forEach(o=>{o.fc=0});fcDone('Ceiling removed: the room is open to the slab soffit');return true}
-function fcFollow(ids){const L=fcRooms(ids).filter(o=>o.fc!=null);if(!L.length)return false;checkpoint();L.forEach(o=>{delete o.fc});fcDone('The room has the floor\'s ceiling again');return true}
+function fcRemove(ids){const L=fcRooms(ids).filter(o=>roomCeil(o).kind!=='open');if(!L.length){toast('Select a room that has a ceiling first');return false}checkpoint();L.forEach(o=>{o.fc=0});fcDone('Ceiling removed: the room is open to the slab soffit');return true}
+function fcFollow(ids){const L=fcRooms(ids).filter(o=>roomCeil(o).kind!=='floor');if(!L.length)return false;checkpoint();L.forEach(o=>{if(S.oc===1)o.fc='floor';else delete o.fc});fcDone('The room has the floor\'s ceiling again');return true}
 /* ---- Details for a room ---- */
 function fcRoomHTML(o){const c=roomCeil(o),sof=svcSoffit(),fl=svcCeil();
   const say=c.kind==='own'?`This room's own false ceiling. The slab soffit is ${fmt(sof-c.h)} mm above it, at ${fmt(sof)}.`:c.kind==='open'?`Open ceiling: the room goes up to the slab soffit, ${fmt(sof)} mm above the floor.`:`The floor's ceiling, ${fmt(fl)} mm above the floor (set in Floors). The slab soffit is ${fmt(sof-fl)} mm above it.`;
@@ -41,7 +44,7 @@ $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');i
 /* ---- Push/Pull: a false ceiling's height, between the lowest it can go and the soffit ---- */
 function fcPP(o){const id=o.id;return{key:'fc:'+id,label:'False ceiling',get:()=>{const q=byId(id);return q?roomCeil(q).h:0},set:v=>{const q=byId(id);if(q)q.fc=fcClamp(v)},ids:[id]}}
 /* ---- plan: a line under the room's name where the room differs from its floor ---- */
-function fcPlanLabel(o,c,dy){if(o.fc==null)return'';const k=roomCeil(o);if(k.kind==='floor')return'';return`<text class="room-area fc-lbl" x="${c[0]}" y="${c[1]+dy}" font-size="${fs(10.5)}" text-anchor="middle">${k.kind==='own'?'False ceiling '+fmt(k.h):'Open ceiling'}</text>`}
+function fcPlanLabel(o,c,dy){if(o.fc==null)return'';const k=roomCeil(o);if(k.kind==='floor')return'';/* only what differs from the plan's own default is written */const t=k.kind==='own'?'False ceiling '+fmt(k.h):k.kind==='open'?(S.oc===1?'':'Open ceiling'):(S.oc===1?'Ceiling '+fmt(k.h):'');return t?`<text class="room-area fc-lbl" x="${c[0]}" y="${c[1]+dy}" font-size="${fs(10.5)}" text-anchor="middle">${t}</text>`:''}
 /* ---- schedule: the area of false ceiling at each height (rooms that have their own) ---- */
 function fcSched(){const g=new Map();S.objs.forEach(o=>{if(o.t!=='room'||!o.pts)return;const c=roomCeil(o);if(c.kind!=='own')return;const h=r1(c.h);if(!g.has(h))g.set(h,{h,rooms:0,area:0});const e=g.get(h);e.rooms++;e.area+=Math.abs(polyArea(o.pts))/1e6});return[...g.values()].sort((a,b)=>a.h-b.h)}
 function fcSchedHTML(L){if(!L||!L.length)return'';return`<div class="sec">False ceilings</div><table class="sch"><thead><tr><th>Height above floor</th><th style="text-align:right">Rooms</th><th style="text-align:right">Area m²</th></tr></thead><tbody>${L.map(c=>`<tr><td>${fmt(c.h)} mm</td><td class="n">${c.rooms}</td><td class="n">${c.area.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.rooms,0)}</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.area,0).toFixed(2)}</b></td></tr></tfoot></table>`}
@@ -53,8 +56,12 @@ function fcHoles(sh,ceilH,sofH){const{THREE}=T3;S.objs.forEach(o=>{if(o.t!=='roo
 /* a room's own false ceiling as a plane at its height. Walking, it is solid, so it hides what is above it. Looking from outside it is see-through,
    as the 3D view shows rooms open from above; it carries the room's id for Push/Pull but is not something Select picks */
 function fcModel(group,K,ceilH,sofH,sub){const{THREE,dark,s,stdMat}=K,walk=WALK.on&&!sub&&!bldView;let m0=null;
-  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const c=roomCeil(o,ceilH,sofH);if(c.kind!=='own')return;
+  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const c=roomCeil(o,ceilH,sofH);/* in a plan with open ceilings there is no ceiling over the whole floor, so a room on the floor's ceiling gets its own plane too */if(c.kind!=='own'&&!(c.kind==='floor'&&S.oc===1))return;
     if(!m0)m0=stdMat(walk?{color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1}:{color:new THREE.Color(dark?'#aeb6bf':'#8e99a5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1,transparent:true,opacity:0.28,depthWrite:false});
-    const g=new THREE.ShapeGeometry(new THREE.Shape(fcPath(THREE,o,s)));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,m0);m.position.y=c.h*s;m.userData.noExport=true;m.userData.fcH=c.h;if(!sub)m.userData.fcRoom=o.id;group.add(m)})}
+    const g=new THREE.ShapeGeometry(new THREE.Shape(fcPath(THREE,o,s)));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,m0);m.position.y=c.h*s;m.userData.noExport=true;m.userData.fcH=c.h;m.userData.fcKind=c.kind;if(!sub&&c.kind==='own')m.userData.fcRoom=o.id;group.add(m)})}
+/* is a wall beside a room that is open to the soffit? a, b: its ends; t: its thickness. Such a wall is drawn up to the soffit (owner, 18 Dec 2026);
+   a wall shared with a room that has a ceiling goes to the higher of the two, so it still closes the open room */
+function fcWallOpen(a,b,t,ceilH,sofH){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return false;const nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,k=t/2+60;
+  return[1,-1].some(sg=>{const r=roomAt(mx+nx*k*sg,my+ny*k*sg);return!!r&&roomCeil(r,ceilH,sofH).kind==='open'})}
 /* plan style for the ceiling line (kept out of the first page) */
 {const st=document.createElement('style');st.textContent='.fc-lbl{font-style:italic}';document.head.appendChild(st)}
