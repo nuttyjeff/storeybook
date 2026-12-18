@@ -4,12 +4,13 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **18 Dec 2026 · Where do services sit: below the ceiling, or above it in the void?** Every level is measured from the ceiling down into the room, as trunking always was, so ducts, pipes and trays hang exposed below the ceiling. In most buildings they run above a false ceiling under the slab. Options: (1) measure from the slab soffit down, so services sit in the void above the ceiling, and show them when the ceiling is hidden (my recommendation for the whole-building goal; it needs each floor to know its slab and ceiling levels); (2) keep below the ceiling, as exposed services; (3) let each run choose. Meanwhile: (2), as built. This changes where every level is measured from, so it is best settled before the clash check.
-- **18 Dec 2026 · Services starting bands and gaps.** Three bands measured from the ceiling down to the run's top: air ducts 30, pipes 380, cable tray and trunking 530, 50 mm between bands, 630 mm in all. Pass under and Pass over use a 50 mm gap and carry the lowered stretch 150 mm either side. All are drawing defaults, not clearances from any code. Options: (1) keep as drawing defaults until engineering rules are approved (my recommendation); (2) give me your coordination standard. Meanwhile: (1). Known effects: a duct passed under another duct drops into the pipe band, and a pipe passed over another rises into the duct band; nothing warns about it until the clash check exists. Pass over is refused for ducts at the starting level, since there are only 30 mm above them.
-- **18 Dec 2026 · Risers.** (a) A riser runs from the bottom floor's finished level to the top floor's ceiling, not through the slab above. (b) Deleting a riser on one floor deletes it on every floor, as lifts and stairs do. (c) Its plan mark is its section with one diagonal and "SA riser" beside it. My recommendation: keep all three. Meanwhile: as built.
+None.
 
 ## Answered
 
+- **18 Dec 2026 · Where services sit.** Owner: "most buildings now are designed with open ceilings, so always measured down from slab soffit, have a function to add false ceiling and to be able to push and pull where required." So: the slab soffit is the datum for every service level; a false ceiling is an optional thing the user adds to a room and raises or lowers with Push/Pull; services stay under the soffit and sit in the void when a false ceiling is added. With the coder.
+- **18 Dec 2026 · Services starting bands and gaps.** Keep as drawing defaults (owner).
+- **18 Dec 2026 · Risers.** Keep all three as built (owner): stops at the top of its top floor, delete removes it on every floor, section with a diagonal on plan.
 - **18 Dec 2026 · Services: a line with bends.** One run per straight piece (owner). Saved multi-point service runs convert on load; legacy trunking is left as it is. With the coder.
 - **18 Dec 2026 · Services tool after a run.** Stay on until Esc or another tool (owner). With the coder.
 - **18 Dec 2026 · Services starting sizes, colours and codes.** Keep (owner).
