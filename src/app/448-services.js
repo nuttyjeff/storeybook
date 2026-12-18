@@ -25,20 +25,25 @@
    DRAWING ONLY. Nothing here sizes, spaces, slopes or checks a service. Every number below is a starting value for drawing chosen for this tool:
    the sizes are NOT engineering sizes, the colours are NOT a drawing standard, the starting levels are NOT a coordination standard, and the gap and
    length used by Pass under and Pass over are NOT clearances from any code. They are plain tables so they can be edited; all are listed in docs/geometry-schema.md. */
-/* drop: the level a new run of that system starts at, as the distance from the ceiling down to its top. With the starting sizes no two systems
-   overlap in height: they are stacked largest first, nearest the ceiling (ducts, then pipes by diameter, then tray, then trunking), 50 apart. */
+/* drop: the level a new run of that system starts at, as the distance from the ceiling down to its top. THREE BANDS, 50 apart, so that the
+   three kinds of service do not land on top of each other when first drawn: air ducts 30, pipes 380 (below the deepest duct, 300, plus 50),
+   cable tray and trunking 530 (below the largest pipe, 100, plus 50). With the starting sizes that is 630 deep in all. Systems in one band share a
+   starting level; two of them that cross are separated by hand with Pass under or Pass over. These are drawing defaults chosen for this app,
+   NOT a coordination standard: the order and the gaps are the owner's to approve as rules later. (The first build gave each of the ten systems
+   its own band; that came to 1,920 deep, more than a ceiling space holds, and put trunking 1.8 m below the ceiling, so it was changed on 18 Dec 2026.)
+   Old trunking with no system keeps the 30 it always had. */
 const SVC_SYS={
   sa:{n:'Supply air duct',code:'SA',w:400,h:300,col:'#1b9aaa',drop:30},
-  ra:{n:'Return air duct',code:'RA',w:400,h:300,col:'#b89b14',drop:380},
-  ea:{n:'Exhaust air duct',code:'EA',w:300,h:250,col:'#9a6a3c',drop:730},
-  chw:{n:'Chilled water pipe',code:'CHW',w:100,h:100,round:true,col:'#7a5fd0',drop:1030},
-  spm:{n:'Sprinkler main',code:'SPM',w:100,h:100,round:true,col:'#d2478f',drop:1180},
-  spb:{n:'Sprinkler branch',code:'SPB',w:40,h:40,round:true,col:'#dd77aa',drop:1580},
-  dw:{n:'Domestic water pipe',code:'DW',w:50,h:50,round:true,col:'#4f7fa8',drop:1480},
-  dr:{n:'Drainage pipe',code:'DR',w:100,h:100,round:true,col:'#6e7a2e',drop:1330},
-  ct:{n:'Cable tray',code:'CT',w:300,h:100,col:'#e8711a',drop:1670},
+  ra:{n:'Return air duct',code:'RA',w:400,h:300,col:'#b89b14',drop:30},
+  ea:{n:'Exhaust air duct',code:'EA',w:300,h:250,col:'#9a6a3c',drop:30},
+  chw:{n:'Chilled water pipe',code:'CHW',w:100,h:100,round:true,col:'#7a5fd0',drop:380},
+  spm:{n:'Sprinkler main',code:'SPM',w:100,h:100,round:true,col:'#d2478f',drop:380},
+  spb:{n:'Sprinkler branch',code:'SPB',w:40,h:40,round:true,col:'#dd77aa',drop:380},
+  dw:{n:'Domestic water pipe',code:'DW',w:50,h:50,round:true,col:'#4f7fa8',drop:380},
+  dr:{n:'Drainage pipe',code:'DR',w:100,h:100,round:true,col:'#6e7a2e',drop:380},
+  ct:{n:'Cable tray',code:'CT',w:300,h:100,col:'#e8711a',drop:530},
   /* cable trunking keeps the grey it always had (col null: the theme's grey on the plan and in 3D) */
-  tr:{n:'Cable trunking',code:'TR',w:150,h:100,col:null,drop:1820}};
+  tr:{n:'Cable trunking',code:'TR',w:150,h:100,col:null,drop:530}};
 /* Pass under and Pass over: the gap left between the two runs, and how far the lowered or raised stretch carries on past each side of the run it passes.
    Starting values for drawing, not clearances; the user changes them in Details (kept in P.svc.gap and P.svc.side) */
 const SVC_PASS={gap:50,side:150};
@@ -243,7 +248,7 @@ function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys],riser=svcKind()==='r
     <label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st',riser?'h':'')}
     ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcLevelFields(sp.by,sp.drop,sp.z,'data-st')}</div>
     <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size and level</button></div>
-    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Each system starts at its own level so that different systems do not land on top of each other. Change anything afterwards in Details.</p>`}
+    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Ducts, pipes and cable containment each start in their own band of the ceiling space; two runs in one band that cross are separated with Pass under or Pass over. Change anything afterwards in Details.</p>`}
 function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);
   if(k==='kind'){svcMode=v==='riser'?'riser':'run';if(polyPts&&polyPts.length)cancelPoly()}else if(k==='rfrom')svcRise.from=v||'';else if(k==='rto')svcRise.to=v||'';
   else if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'drop';

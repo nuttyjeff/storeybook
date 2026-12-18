@@ -422,23 +422,25 @@ Moving one piece does not move its neighbours: nothing ties them together yet (t
 The table `SVC_SYS` at the top of `src/app/448-services.js`; edit it there. The user's own size and level for a system are kept in `P.svc.def`,
 the last system in `P.svc.sys`, and whether the level is typed as a drop or a height in `P.svc.by`.
 
-The starting levels put each system in its own band so that runs of different systems do not land on top of each other when first drawn. With the
-starting sizes no two bands overlap. They are stacked largest first, nearest the ceiling (ducts, then pipes by diameter, then tray, then trunking),
-50 mm apart. This order and these gaps are the coder's choice for drawing, **not a coordination standard**. Note that the ten bands together are
-1,920 mm deep, more than a real ceiling space holds: the stack is there so that nothing overlaps when first drawn, and the levels are meant to be changed.
+The starting levels are three bands, 50 mm apart, so that the three kinds of service do not land on top of each other when first drawn:
+air ducts with their top 30 below the ceiling, pipes 380 (below the deepest duct, 300, plus 50), cable tray and trunking 530 (below the largest pipe,
+100, plus 50). With the starting sizes the three bands are 630 mm deep in all. Systems in one band share a starting level; two of them that cross are
+separated by hand with Pass under or Pass over. The bands, their order and the gaps are the coder's choice for drawing, **not a coordination standard**;
+they are the owner's to approve as rules later. (The first build gave each of the ten systems its own band. That came to 1,920 mm, more than a ceiling
+space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with no `sys` keeps the 30 it always had.
 
 | Key | System | Code | Starting section mm | Starting level: top below ceiling mm | Colour |
 |---|---|---|---|---|---|
 | `sa` | Supply air duct | SA | 400 x 300 | 30 | `#1b9aaa` |
-| `ra` | Return air duct | RA | 400 x 300 | 380 | `#b89b14` |
-| `ea` | Exhaust air duct | EA | 300 x 250 | 730 | `#9a6a3c` |
-| `chw` | Chilled water pipe | CHW | diameter 100 | 1030 | `#7a5fd0` |
-| `spm` | Sprinkler main | SPM | diameter 100 | 1180 | `#d2478f` |
-| `dr` | Drainage pipe | DR | diameter 100 | 1330 | `#6e7a2e` |
-| `dw` | Domestic water pipe | DW | diameter 50 | 1480 | `#4f7fa8` |
-| `spb` | Sprinkler branch | SPB | diameter 40 | 1580 | `#dd77aa` |
-| `ct` | Cable tray | CT | 300 x 100 | 1670 | `#e8711a` |
-| `tr` | Cable trunking | TR | 150 x 100 | 1820 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+| `ra` | Return air duct | RA | 400 x 300 | 30 | `#b89b14` |
+| `ea` | Exhaust air duct | EA | 300 x 250 | 30 | `#9a6a3c` |
+| `chw` | Chilled water pipe | CHW | diameter 100 | 380 | `#7a5fd0` |
+| `spm` | Sprinkler main | SPM | diameter 100 | 380 | `#d2478f` |
+| `dr` | Drainage pipe | DR | diameter 100 | 380 | `#6e7a2e` |
+| `dw` | Domestic water pipe | DW | diameter 50 | 380 | `#4f7fa8` |
+| `spb` | Sprinkler branch | SPB | diameter 40 | 380 | `#dd77aa` |
+| `ct` | Cable tray | CT | 300 x 100 | 530 | `#e8711a` |
+| `tr` | Cable trunking | TR | 150 x 100 | 530 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
 
 ### Crossings
 
