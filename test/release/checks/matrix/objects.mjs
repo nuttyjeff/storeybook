@@ -47,7 +47,7 @@ function ratedCSV(text){const R=csvRows(text);const hd=R[0];const ri=hd.indexOf(
 /* ---------- part 1: library items ---------- */
 const PITCH=14000;/* each item gets its own 14 m cell, far beyond any snap distance */
 async function libSetup(b){
-  const pg=await openApp(b,Object.assign({sample:false},URLO()));
+  const pg=await openApp(b,Object.assign({sample:false},URLO()));/* the library sweep measures every ceiling item against a ceiling at 2,800, so its plan is one with ceilings (no oc mark); open ceilings have their own checks in smoke/open-ceilings.mjs */await ev(pg,()=>{delete window.__osp.S().oc});
   await ev(pg,()=>{const o=window.__osp;o.toastOff();if(!o.P().lib)document.querySelector('#t-lib').click()});
   const csv=await ev(pg,()=>DEFAULT_LIB_CSV);
   await pg.setInputFiles('#f-lib',{name:'rated-library.csv',mimeType:'text/csv',buffer:Buffer.from(ratedCSV(csv))});

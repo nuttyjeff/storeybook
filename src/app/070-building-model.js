@@ -44,8 +44,10 @@ try{LIB=libFromCSV(store.get('osk-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCS
   if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
 const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
 
-/* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad) */
-const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1});
+/* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad).
+   oc 1: open ceilings (owner, 18 Dec 2026: "New plans start open"): in a plan made from now on a room is open to the slab soffit unless it is given a ceiling.
+   A plan without the mark (every plan made before) keeps its rooms on the floor's ceiling; see 449-ceilings.js */
+const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1,oc:1});
 let S=blankPlan();
 let sel=new Set();
 let fileHandle=null, dirty=false;
