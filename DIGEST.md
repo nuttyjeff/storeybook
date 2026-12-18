@@ -2,6 +2,18 @@
 
 Newest first. One entry per unattended run.
 
+## 19 Dec 2026, 04:59: nightly run. PR 72 (services slice 3) built and left open: gate failed twice on the book job
+
+- **Built:** services slice 3, devices on runs and plant (backlog G1). Six devices that snap to a run of their system and follow it (sprinkler head, supply diffuser, return grille, exhaust grille, valve, cleanout); five plant items (air handling unit, pump set, sprinkler tank, main switchboard, distribution board); plan symbols, 3D and Walk solids, a Devices table in the schedule. Drawing only. No AI calls.
+- **Not merged.** PR 72, head 2a2f78c. Every gate job passed except book, on the first run and on the one allowed re-run. Timeouts in a different set of book checks each time.
+- **Is it the change? Evidence says no.** The six checks that failed on GitHub pass locally on the PR's build, 6 of 6, with the same timings as on main's code (17 to 51 s). On GitHub the book checks take 75 to 230 s each even on a passing run (PR 71). Slice 3 does not touch the book's code. Not proven: I cannot run GitHub's runner myself.
+- **Before the gate:** six new checks 0 of 6 on main's code, 6 of 6 here; local build, load, golden, smoke 317/317, textfit 84/84, visual 12/12, deploy 10/10. Coder: users 14/14, chaos 11/11, whole matrix 4,248/4,249 (mx-ly-split507-p-2d-touch, which also fails locally on main), shell matrix with SketchUp keys 625/625.
+- **Stops:** the coder was refused once with "You've hit your 5-hour limit · resets 5:40pm (UTC)" and resumed after that time. One local book run was stopped by its time limit after reporting 55 of 56.
+- **Faults seen, not fixed:** p-book-lamp fails locally on main's code as well as on the PR; a device's system code is drawn over its run's label. Both on the backlog.
+- **Ran long:** about two and a half hours against the ninety minutes asked, most of it waiting on the book job.
+- **Next run:** lengthen the waits in the book checks (test only), gate PR 72 again, merge on green, self-test.
+- **Open decisions:** 8 (new: the book job; device and plant starting sizes; duplicate sprinkler heads and grilles in the library; floor trap; four device details). **Not live:** PRs 54 to 62 and 64 to 71.
+
 ## 19 Dec 2026, 00:38: PR 71 merged to main (services, slice 2c: new plans start with open ceilings)
 
 - **Merged:** PR 71 (9542b66), gate green on the second run. New plans carry a plan mark and start open; a room there goes to the slab soffit. "Use the floor's ceiling" and "Add false ceiling" per room. In 3D, a wall beside an open room rises to the soffit. Plans made before are untouched; format stays 8.
