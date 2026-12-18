@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 18 Dec 2026, 14:17: PR 69 merged to main (services, slice 2 of 4)
+
+- **Merged:** PR 69 on a gate green first time (3c65ad4). One run per straight piece and the tool stays on (owner). Separation in the ceiling space (owner): three starting bands 630 mm deep, a vertical piece where joined pieces differ in level, Pass under and Pass over, a break on the lower run on plan. Round pipes. Risers through floors.
+- **Sent back once before the gate:** my instruction to start every system at its own level gave a 1.92 m stack; changed to three shared bands.
+- **Self-test on the main preview, desktop, real controls:** the tool stays on between runs: pass. A tray drawn with one bend gives two labelled pieces: pass. A return duct across a supply duct: Details says "Crosses Supply air duct SA 400×300, now at its level" with both buttons: pass. Pass over is refused with "No room to pass over: the piece would go through the ceiling.": pass. Pass under: in 3D the return duct dips under the supply duct on two vertical pieces, and the plan marks both level changes: pass. No errors.
+- **Not tested by hand:** risers and round pipes on the preview (the coder's screenshots were checked, and the gate's checks cover three floors); Undo after Pass under (my label count could not tell; the gate's check covers it); phone.
+- **My script's fault, not the app's:** the first run picked the wrong control and drew everything as trunking.
+- **Open decisions:** 3 (services below the ceiling or in the void; bands and gaps; risers). **Not live:** PRs 54 to 62 and 64 to 69.
+
 ## 18 Dec 2026, 11:39: PR 68 merged to main (services, slice 1 of 4; goal step G1)
 
 - **Merged:** PR 68 on a gate green first time (a43f05c). The Trunking tool is now Services: ten typed systems, section, level, colour, plan band with code and size, a solid in 3D and Walk, a Services section in the schedule. Old trunking unchanged; plan format stays 8. Drawing only: no sizing rules, no clash check, no AI calls.
