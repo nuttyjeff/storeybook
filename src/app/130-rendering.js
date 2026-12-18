@@ -7,7 +7,8 @@ let clashCache={bad:new Set(),zbad:new Set()},clashDirty=true;
 const zApart=(a,b)=>{const za=+a.z||0,zb=+b.z||0;if(!za&&!zb)return false;return za>=zb+Math.max(30,+b.h||750)-1||zb>=za+Math.max(30,+a.h||750)-1};
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
 function computeClash(moving){
-  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o));
+  /* service risers are drawing only: they are not part of the furniture overlap check */
+  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
   const alive=new Set(items.map(o=>o.id)),/* a large moving set (every opening counts as moving during a drag) is quicker done whole: 40 to 66 ms a move against 4.6 ms at 2,000 objects (audit P7) */full=!moving||!clashCache.pairs||moving.size>16;
   const pairs=new Set(),zpairs=new Set();
@@ -72,11 +73,13 @@ function shapeSVG(o){
     case 'window':{const g=Math.max(8,d*0.14);s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-g}H${hw}M${-hw} ${g}H${hw}"/>`;break}
     case 'poly':s=`<path class="b" d="M${(o.pts||[]).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;break;
     case 'carp':s=carpSVG(o);break;
+    case 'riser':s=svcRiserSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
 function itemLabel(o){
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o))return'';
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
@@ -141,7 +144,7 @@ function draw(){
     const lb=itemLabel(o);
     if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
-  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{is+=svcPlanSVG(o,sel.has(o.id));if(LY('labels'))an+=svcPlanLabel(o)});
+  if(LY('ceil')){const sv=svcPlanAll(LY('labels'));is+=sv.is;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()}
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
   // texts and dims
   S.objs.forEach(o=>{

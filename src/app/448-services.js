@@ -1,95 +1,203 @@
-/* ================= services: typed service runs ================= */
-/* Goal step G1, slice 1 (owner, 18 Dec 2026): building services as real, typed objects that a person can draw by hand.
-   The object is the one ceiling trunking always was: t 'trunk', one object per drawn line, with its points. A run now also says which system it is.
-     pts    the line that was drawn, on plan (mm); each pair of neighbouring points is one straight piece
-     sys    the system, a key of SVC_SYS below. Absent means cable trunking, drawn exactly as trunking was before services
-     w h    the section: width and height in mm. A pipe keeps its diameter in both (round sections come in slice 2; it is drawn square until then)
+/* ================= services: typed service runs and risers ================= */
+/* Goal step G1, slices 1 and 2 (owner, 18 Dec 2026): building services as real, typed objects that a person can draw by hand.
+
+   A RUN is the object ceiling trunking always was, t 'trunk', and now also says which system it is.
+     pts    the line on plan (mm). A run drawn with the Services tool is ONE STRAIGHT PIECE: exactly two points (owner, 18 Dec 2026: one run per
+            straight piece, as Carpentry). A saved typed run with more points is split into its pieces when the plan is opened (svcSplit).
+            Old trunking with no system keeps all its points and its old look: it is never split.
+     sys    the system, a key of SVC_SYS below. Absent means old cable trunking, drawn exactly as trunking was before services
+     w h    the section: width and height in mm. A pipe keeps its diameter in both and is drawn round in 3D
      drop   the level, as the top's distance below the floor's ceiling (as trunking always had), OR
      z      the level, as the underside's height above the floor. A run stores one of the two, never both: z when it is there, otherwise drop
      col    a colour of the user's own; absent means the system's colour
      label  the user's own text on the plan in place of the code and size
-   Everything else (select, move, rotate, copy, eraser, groups, snapshots, save) treats it as it treated trunking, so a plan is still plan format 8.
+   Pieces are loose objects (not grouped, as Carpentry's are not). What joins them is worked out each time the plan is drawn, never stored (svcJoints):
+     a bend     two or more pieces of one system that end on the same point at the same level: the corner is closed on plan and in 3D
+     a set      the same, but at different levels: a short vertical piece at that point joins them. It appears when a level is changed and goes when the levels match
 
-   DRAWING ONLY. Nothing here sizes, spaces, slopes or checks a service. The sizes below are starting sizes for drawing, NOT engineering sizes,
-   and the colours are this tool's own choice, NOT a drawing standard. Both are plain tables so they can be edited; they are listed in docs/geometry-schema.md. */
+   A RISER is a vertical run through floors: an ordinary item (t 'item', cat 'Services', shape 'riser') kept once for the building in bld.cores with
+   from / to floors, exactly as lifts, stairs and shafts are, so it shows on every floor it passes and an edit on any floor edits the one riser.
+     sys    the system        w d   the section on plan (a pipe keeps its diameter in both)        x y r   where it stands
+     from to   the bottom and top floors (level ids; empty means the lowest and the highest floor)   label   the user's own text
+   It runs from the bottom floor's finished floor level to the top floor's ceiling: it ends where that floor's horizontal runs are, below the ceiling,
+   and does not break through the slab above the last floor it serves.
+
+   DRAWING ONLY. Nothing here sizes, spaces, slopes or checks a service. Every number below is a starting value for drawing chosen for this tool:
+   the sizes are NOT engineering sizes, the colours are NOT a drawing standard, the starting levels are NOT a coordination standard, and the gap and
+   length used by Pass under and Pass over are NOT clearances from any code. They are plain tables so they can be edited; all are listed in docs/geometry-schema.md. */
+/* drop: the level a new run of that system starts at, as the distance from the ceiling down to its top. With the starting sizes no two systems
+   overlap in height: they are stacked largest first, nearest the ceiling (ducts, then pipes by diameter, then tray, then trunking), 50 apart. */
 const SVC_SYS={
-  sa:{n:'Supply air duct',code:'SA',w:400,h:300,col:'#1b9aaa'},
-  ra:{n:'Return air duct',code:'RA',w:400,h:300,col:'#b89b14'},
-  ea:{n:'Exhaust air duct',code:'EA',w:300,h:250,col:'#9a6a3c'},
-  chw:{n:'Chilled water pipe',code:'CHW',w:100,h:100,round:true,col:'#7a5fd0'},
-  spm:{n:'Sprinkler main',code:'SPM',w:100,h:100,round:true,col:'#d2478f'},
-  spb:{n:'Sprinkler branch',code:'SPB',w:40,h:40,round:true,col:'#dd77aa'},
-  dw:{n:'Domestic water pipe',code:'DW',w:50,h:50,round:true,col:'#4f7fa8'},
-  dr:{n:'Drainage pipe',code:'DR',w:100,h:100,round:true,col:'#6e7a2e'},
-  ct:{n:'Cable tray',code:'CT',w:300,h:100,col:'#e8711a'},
+  sa:{n:'Supply air duct',code:'SA',w:400,h:300,col:'#1b9aaa',drop:30},
+  ra:{n:'Return air duct',code:'RA',w:400,h:300,col:'#b89b14',drop:380},
+  ea:{n:'Exhaust air duct',code:'EA',w:300,h:250,col:'#9a6a3c',drop:730},
+  chw:{n:'Chilled water pipe',code:'CHW',w:100,h:100,round:true,col:'#7a5fd0',drop:1030},
+  spm:{n:'Sprinkler main',code:'SPM',w:100,h:100,round:true,col:'#d2478f',drop:1180},
+  spb:{n:'Sprinkler branch',code:'SPB',w:40,h:40,round:true,col:'#dd77aa',drop:1580},
+  dw:{n:'Domestic water pipe',code:'DW',w:50,h:50,round:true,col:'#4f7fa8',drop:1480},
+  dr:{n:'Drainage pipe',code:'DR',w:100,h:100,round:true,col:'#6e7a2e',drop:1330},
+  ct:{n:'Cable tray',code:'CT',w:300,h:100,col:'#e8711a',drop:1670},
   /* cable trunking keeps the grey it always had (col null: the theme's grey on the plan and in 3D) */
-  tr:{n:'Cable trunking',code:'TR',w:150,h:100,col:null}};
-/* the level a new run starts at: 30 below the ceiling (as trunking always did), or this high when the level is set from the floor */
-const SVC_LEVEL={drop:30,z:2400};
-var svcStripEl=null;
-const svcHas=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(SVC_SYS,k);
-const svcSys=o=>o&&svcHas(o.sys)?o.sys:'tr';
+  tr:{n:'Cable trunking',code:'TR',w:150,h:100,col:null,drop:1820}};
+/* Pass under and Pass over: the gap left between the two runs, and how far the lowered or raised stretch carries on past each side of the run it passes.
+   Starting values for drawing, not clearances; the user changes them in Details (kept in P.svc.gap and P.svc.side) */
+const SVC_PASS={gap:50,side:150};
+var svcStripEl=null,svcMode='run',svcRise={from:'',to:''};
+/* (declared as functions so that code in earlier files can call them while the app is still starting) */
+function svcHas(k){return typeof k==='string'&&Object.prototype.hasOwnProperty.call(SVC_SYS,k)}
+function svcSys(o){return o&&svcHas(o.sys)?o.sys:'tr'}
+function isRiser(o){return !!o&&o.t==='item'&&o.shape==='riser'}
+function svcRun(o){return !!o&&o.t==='trunk'&&!!o.pts&&o.pts.length>=2}
+/* a piece: a typed run of exactly two points */
+function svcPiece(o){return svcRun(o)&&svcHas(o.sys)&&o.pts.length===2}
 const svcCeil=()=>S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800;
 /* the finished floor level of the floor being edited, in mm (L1 is 0) */
 const svcFloor=()=>{if(!S.bld)return 0;const r=levelStack(S.bld)[S.bld.levels.indexOf(bldLevel(S))];return r?r.ffl:0};
 const svcKey=()=>svcHas(P.svc&&P.svc.sys)?P.svc.sys:'tr';
-/* what the next drawn run will be: the system, its section (the user's own size for that system if they set one) and the level */
+const svcKind=()=>svcMode==='riser'?'riser':'run';
+const svcPassNum=k=>{const v=P.svc&&P.svc[k];return v>=0&&v!==''&&v!=null?+v:SVC_PASS[k]};
+/* what the next drawn run will be: the system, its section and its level (the user's own for that system if they set them, otherwise the table's) */
 function svcSpec(sys){sys=svcHas(sys)?sys:svcKey();const T=SVC_SYS[sys],u=(P.svc&&P.svc.def&&P.svc.def[sys])||{};
   let w=u.w>0?u.w:sys==='tr'?(+P.trunkW||T.w):T.w,h=u.h>0?u.h:sys==='tr'?(+P.trunkH||T.h):T.h;if(T.round)h=w;
-  const v=P.svc||{};return{sys,w,h,by:v.by==='z'?'z':'drop',drop:v.drop>=0?+v.drop:SVC_LEVEL.drop,z:v.z>=0?+v.z:SVC_LEVEL.z}}
+  const drop=u.drop>=0?+u.drop:T.drop;return{sys,w,h,by:P.svc&&P.svc.by==='z'?'z':'drop',drop,z:u.z>=0?+u.z:Math.max(0,svcCeil()-T.drop-h)}}
 const svcSize=(sys,w,h)=>SVC_SYS[sys].round?'ø'+r1(w):r1(w)+'×'+r1(h);
-/* a new run. Trunking made without a system (the AI's trunk command, an old plan) stays as it was */
+/* one new piece, or (more than two points) one object for the whole line, which only old code paths and tests still make */
 function svcNew(pts,sys){const sp=svcSpec(sys),o={id:uid(),t:'trunk',sys:sp.sys,pts,w:sp.w,h:sp.h,gid:null};if(sp.by==='z')o.z=sp.z;else o.drop=sp.drop;return o}
+/* a drawn line: one run per straight piece */
+function svcMake(pts,sys){const out=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)continue;out.push(svcNew([a.slice(),b.slice()],sys))}return out}
+/* a saved typed run with more than two points becomes its pieces: the first keeps the id, each keeps the system, section, level, colour, label and group.
+   Old trunking with no system is left exactly as it is */
+function svcSplit(list,seen){if(!Array.isArray(list)||!list.some(o=>o&&o.t==='trunk'&&typeof o.sys==='string'&&o.sys&&Array.isArray(o.pts)&&o.pts.length>2))return list;const out=[];
+  list.forEach(o=>{if(!(o&&o.t==='trunk'&&typeof o.sys==='string'&&o.sys&&Array.isArray(o.pts)&&o.pts.length>2)){out.push(o);return}
+    for(let i=0;i<o.pts.length-1;i++){const n=Object.assign({},o,{pts:[o.pts[i].slice(),o.pts[i+1].slice()]});if(i){let id=o.id+'-'+(i+1);if(seen&&seen.has(id))id=uid();n.id=id}if(seen)seen.add(n.id);out.push(n)}});return out}
 /* where a run sits on its floor: underside and top above the floor, and the top's drop below the ceiling */
 function svcLevel(o,ceil){ceil=ceil==null?svcCeil():ceil;const h=Math.max(20,+o.h||100);
   if(typeof o.z==='number'&&isFinite(o.z))return{by:'z',bot:o.z,top:o.z+h,drop:ceil-o.z-h,ceil};
   const drop=+o.drop||0;return{by:'drop',bot:ceil-drop-h,top:ceil-drop,drop,ceil}}
 const svcLen=o=>{let t=0;for(let i=0;i<o.pts.length-1;i++)t+=Math.hypot(o.pts[i+1][0]-o.pts[i][0],o.pts[i+1][1]-o.pts[i][1]);return t};
 const svcColor=(o,dark)=>o.col||SVC_SYS[svcSys(o)].col||(dark?'#8a9097':'#b4b9bd');
-/* ---- the true 3D box of one straight piece (for the 3D view now, and for a clash check later) ----
+/* ---- the true 3D box of one piece (for the 3D view now, and for a clash check later) ----
    a, b    the piece's start and end on plan, mm          w, h   its section
    zb      its underside above its floor, mm              floor  that floor's finished level in the building, mm (0 for a single floor)
+   opt     {shape:'round'} for a pipe: the box is then the bounding box and dia is the diameter.
+           {vert:true,d,ang} for a vertical piece (a set, a riser): a and b are the same point, w by d is its section on plan turned by ang, h is how tall it is
    Gives the centre line, the length, the plan corners and the levels: z0 z1 above the floor, wz0 wz1 in the building. */
-function svcBox(a,b,w,h,zb,floor){floor=+floor||0;const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),u=len?[dx/len,dy/len]:[1,0],n=[-u[1],u[0]],k=w/2;
-  return{a:[a[0],a[1]],b:[b[0],b[1]],len,w,h,ang:Math.atan2(dy,dx),u,n,cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,z0:zb,z1:zb+h,floor,wz0:floor+zb,wz1:floor+zb+h,
+function svcBox(a,b,w,h,zb,floor,opt){floor=+floor||0;opt=opt||{};const shape=opt.shape==='round'?'round':'rect';
+  if(opt.vert){const g=+opt.ang||0,d=opt.d>0?+opt.d:w,u=[Math.cos(g),Math.sin(g)],n=[-u[1],u[0]],kx=d/2,ky=w/2,c=(i,j)=>[a[0]+u[0]*kx*i+n[0]*ky*j,a[1]+u[1]*kx*i+n[1]*ky*j];
+    return{vert:true,shape,dia:shape==='round'?w:0,a:[a[0],a[1]],b:[a[0],a[1]],len:h,w,d,h,ang:g,u,n,cx:a[0],cy:a[1],z0:zb,z1:zb+h,floor,wz0:floor+zb,wz1:floor+zb+h,plan:[c(-1,1),c(1,1),c(1,-1),c(-1,-1)]}}
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),u=len?[dx/len,dy/len]:[1,0],n=[-u[1],u[0]],k=w/2;
+  return{vert:false,shape,dia:shape==='round'?w:0,a:[a[0],a[1]],b:[b[0],b[1]],len,w,h,ang:Math.atan2(dy,dx),u,n,cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,z0:zb,z1:zb+h,floor,wz0:floor+zb,wz1:floor+zb+h,
     plan:[[a[0]+n[0]*k,a[1]+n[1]*k],[b[0]+n[0]*k,b[1]+n[1]*k],[b[0]-n[0]*k,b[1]-n[1]*k],[a[0]-n[0]*k,a[1]-n[1]*k]]}}
-/* every straight piece of a run as a box. e0 and e1 say how far the drawn solid carries on past the piece's start and end:
-   half a width at a bend, so the corner closes; nothing at a free end. Old trunking with no system keeps its half width at both ends, as it was always drawn */
-function svcBoxes(o,ceil,floor){if(!o||!o.pts||o.pts.length<2)return[];const lv=svcLevel(o,ceil),w=Math.max(20,+o.w||150),h=Math.max(20,+o.h||100),old=!svcHas(o.sys),out=[],n=o.pts.length;
-  for(let i=0;i<n-1;i++){const a=o.pts[i],b=o.pts[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)continue;const bx=svcBox(a,b,w,h,lv.bot,floor==null?svcFloor():floor);
-    bx.id=o.id;bx.sys=svcSys(o);bx.i=i;bx.e0=old||i>0?w/2:0;bx.e1=old||i<n-2?w/2:0;out.push(bx)}return out}
+/* ---- what joins the pieces on this floor: worked out from the runs, never stored ----
+   ends   'id:0' or 'id:1' (a piece's start or end) -> how far its drawn solid carries on past that end (half a width at a bend of a duct, tray or trunking)
+   bends  the points where pieces of one system meet at one level        sets   the points where they meet at different levels, with the vertical piece's size */
+function svcJoints(ceil){ceil=ceil==null?svcCeil():ceil;const at=new Map(),ends=new Map(),bends=[],sets=[];
+  S.objs.forEach(o=>{if(!svcRun(o)||!svcHas(o.sys))return;[0,o.pts.length-1].forEach((pi,e)=>{const p=o.pts[pi],k=o.sys+'|'+Math.round(p[0])+'|'+Math.round(p[1]);let L=at.get(k);if(!L)at.set(k,L=[]);L.push({o,e,p})})});
+  at.forEach(L=>{if(L.length<2||new Set(L.map(x=>x.o.id)).size<2)return;const lv=L.map(x=>svcLevel(x.o,ceil)),o0=L[0].o,round=!!SVC_SYS[o0.sys].round,p=L[0].p,z0=Math.min(...lv.map(v=>v.bot)),z1=Math.max(...lv.map(v=>v.top)),w=Math.max(...L.map(x=>Math.max(20,+x.o.w||150))),ids=L.map(x=>x.o.id),col=svcColor(o0);
+    if(lv.every(v=>Math.abs(v.bot-lv[0].bot)<0.5)){bends.push({p,sys:o0.sys,round,w,z0,z1,ids,col:o0.col||SVC_SYS[o0.sys].col});if(!round)L.forEach(x=>ends.set(x.o.id+':'+x.e,Math.max(20,+x.o.w||150)/2))}
+    else{const q=o0.pts[L[0].e?0:o0.pts.length-1],d=round?w:Math.max(...L.map(x=>Math.max(20,+x.o.h||100)));sets.push({p,sys:o0.sys,round,w,d,ang:Math.atan2(p[1]-q[1],p[0]-q[0]),z0,z1,ids,col:o0.col||SVC_SYS[o0.sys].col,lv:L.map((x,i)=>({id:x.o.id,bot:lv[i].bot,top:lv[i].top}))})}});
+  return{ends,bends,sets}}
+/* every straight piece of a run as a box. e0 and e1 say how far the drawn solid carries on past the piece's start and end: half a width at a bend,
+   so the corner closes (a bend inside one object, or with another piece that ends on the same point); nothing at a free end or at a set.
+   Old trunking with no system keeps its half width at both ends, as it was always drawn */
+function svcBoxes(o,ceil,floor,J){if(!svcRun(o))return[];const lv=svcLevel(o,ceil),w=Math.max(20,+o.w||150),h=Math.max(20,+o.h||100),old=!svcHas(o.sys),out=[],n=o.pts.length,round=!old&&!!SVC_SYS[o.sys].round;if(!old&&!J)J=svcJoints(ceil);
+  for(let i=0;i<n-1;i++){const a=o.pts[i],b=o.pts[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)continue;const bx=svcBox(a,b,w,h,lv.bot,floor==null?svcFloor():floor,round?{shape:'round'}:null);
+    bx.id=o.id;bx.sys=svcSys(o);bx.i=i;bx.e0=old?w/2:i>0?(round?0:w/2):(J.ends.get(o.id+':0')||0);bx.e1=old?w/2:i<n-2?(round?0:w/2):(J.ends.get(o.id+':1')||0);out.push(bx)}return out}
+/* the vertical piece of every set on this floor, as boxes from the same function */
+function svcSetBoxes(ceil,floor,J){J=J||svcJoints(ceil);const f=floor==null?svcFloor():floor;return J.sets.map(s=>{const b=svcBox(s.p,s.p,s.w,s.z1-s.z0,s.z0,f,{vert:true,d:s.d,ang:s.ang,shape:s.round?'round':'rect'});b.set=true;b.sys=s.sys;b.ids=s.ids;b.id=s.ids[0];return b})}
+/* how much of a set is vertical run: the step between the levels (its whole height less one section) */
+const svcSetRise=s=>Math.max(0,s.z1-s.z0-s.d);
+/* ---- risers ---- */
+function svcRiserNew(p,sys){const sp=svcSpec(sys),T=SVC_SYS[sp.sys];return{id:uid(),t:'item',code:'RISER-'+T.code,name:T.n+' riser',cat:'Services',shape:'riser',sys:sp.sys,w:sp.w,d:sp.h,h:0,a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(p[0]),y:Math.round(p[1]),r:0,gid:null,label:'',from:svcRise.from||null,to:svcRise.to||null}}
+/* the floors a riser passes: indexes into the building's levels, bottom and top */
+const svcRiserRange=(o,b)=>{b=b||S.bld;return b?coreRange(b,o):[0,0]};
+/* one box per floor a riser passes, each on that floor's own level: floor to floor below the top floor, floor to ceiling on the top floor */
+function svcRiserBoxes(o,b){b=b||S.bld;const sys=svcSys(o),opt={vert:true,d:o.d,ang:(o.r||0)*Math.PI/180,shape:SVC_SYS[sys].round?'round':'rect'},mk=(h,ffl,i,id)=>{const x=svcBox([o.x,o.y],[o.x,o.y],o.w,h,0,ffl,opt);x.riser=true;x.id=o.id;x.sys=sys;x.lv=i;x.level=id;return x};
+  if(!b)return[mk(svcCeil(),0,0,null)];const st=levelStack(b),[lo,hi]=coreRange(b,o),out=[];for(let i=lo;i<=hi;i++)out.push(mk(i<hi?st[i].ftf:st[i].ceiling,st[i].ffl,i,b.levels[i].id));return out}
+const svcRiserHeight=(o,b)=>svcRiserBoxes(o,b).reduce((a,x)=>a+x.h,0);
+/* every service box on the floor being edited: runs, sets, and this floor's piece of each riser */
+function svcAllBoxes(){const ceil=svcCeil(),f=svcFloor(),J=svcJoints(ceil),out=[],li=S.bld?S.bld.levels.indexOf(bldLevel(S)):0;S.objs.forEach(o=>{if(svcRun(o))out.push(...svcBoxes(o,ceil,f,J));else if(isRiser(o))out.push(...svcRiserBoxes(o).filter(x=>x.lv===li))});return out.concat(svcSetBoxes(ceil,f,J))}
+/* ---- crossings on plan ---- */
+function svcSegs(ceil){ceil=ceil==null?svcCeil():ceil;const out=[];S.objs.forEach(o=>{if(!svcRun(o))return;const lv=svcLevel(o,ceil),w=Math.max(20,+o.w||150);for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],b=o.pts[i+1];out.push({o,i,a,b,w,bot:lv.bot,top:lv.top,x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),y0:Math.min(a[1],b[1]),y1:Math.max(a[1],b[1])})}});return out}
+/* where two pieces cross inside both (not at an end): how far along each (0 to 1), their lengths and the sine of the angle between them */
+function svcCross(A,B){if(A.x1<B.x0||B.x1<A.x0||A.y1<B.y0||B.y1<A.y0)return null;const rx=A.b[0]-A.a[0],ry=A.b[1]-A.a[1],sx=B.b[0]-B.a[0],sy=B.b[1]-B.a[1],den=rx*sy-ry*sx;if(Math.abs(den)<1e-9)return null;
+  const qx=B.a[0]-A.a[0],qy=B.a[1]-A.a[1],t=(qx*sy-qy*sx)/den,u=(qx*ry-qy*rx)/den,LA=Math.hypot(rx,ry),LB=Math.hypot(sx,sy);if(t*LA<1||(1-t)*LA<1||u*LB<1||(1-u)*LB<1)return null;return{t,u,LA,LB,sin:Math.abs(den)/(LA*LB)}}
+/* the breaks to draw: where two runs cross and one is wholly below the other, the lower one is drawn with a small gap either side of the upper one
+   (the drafting convention for "passes under"). Runs at the same level, or overlapping in height, are drawn through as before. id -> [[from,to] along the piece, 0 to 1] */
+function svcBreaks(segs){const br=new Map(),g=Math.max(60,fs(3)),n=segs.length;if(n<2)return br;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=segs[i],B=segs[j];if(A.o===B.o||A.x1<B.x0||B.x1<A.x0||A.y1<B.y0||B.y1<A.y0)continue;const lowA=A.top<=B.bot+0.5,lowB=B.top<=A.bot+0.5;if(!lowA&&!lowB)continue;const c=svcCross(A,B);if(!c)continue;
+    const lo=lowA?A:B,up=lowA?B:A;if(!svcPiece(lo.o))continue;const L=lowA?c.LA:c.LB,t=lowA?c.t:c.u,half=(up.w/2/Math.max(0.2,c.sin)+g)/L;let a=br.get(lo.o.id);if(!a)br.set(lo.o.id,a=[]);a.push([Math.max(0,t-half),Math.min(1,t+half)])}
+  return br}
 /* ---- plan ---- */
-function svcPlanSVG(o,isSel){const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L'),typed=svcHas(o.sys),col=o.col||SVC_SYS[svcSys(o)].col;
+function svcPlanSVG(o,isSel,cuts){const typed=svcHas(o.sys),col=o.col||SVC_SYS[svcSys(o)].col,full='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L');let d=full;
+  if(cuts&&cuts.length&&o.pts.length===2){const a=o.pts[0],b=o.pts[1],P2=t=>(a[0]+(b[0]-a[0])*t)+' '+(a[1]+(b[1]-a[1])*t),cs=cuts.slice().sort((x,y)=>x[0]-y[0]);let t=0;d='';cs.forEach(c=>{if(c[0]>t+1e-6)d+=`M${P2(t)}L${P2(c[0])}`;t=Math.max(t,c[1])});if(t<1-1e-6)d+=`M${P2(t)}L${P2(1)}`;if(!d)d=`M${P2(0)}L${P2(0)}`}
   return`<path data-id="${o.id}" class="trunk${typed?' svc':''}${isSel?' sel':''}" d="${d}" stroke-width="${o.w}"${col&&!isSel?` style="stroke:${col}"`:''}/><path class="trunk-c" d="${d}" style="pointer-events:none"/>`}
 /* the code and size along the longest piece (the user's label in its place when there is one); old trunking keeps its bare size at its middle point */
 function svcPlanLabel(o){if(!svcHas(o.sys)&&!o.label){const c=o.pts[Math.floor(o.pts.length/2)];return`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`}
   let best=null;for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],b=o.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!best||L>best.L)best={a,b,L}}
-  const sys=svcSys(o),cx=(best.a[0]+best.b[0])/2,cy=(best.a[1]+best.b[1])/2;let g=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;if(g>90)g-=180;else if(g<=-90)g+=180;
-  return`<text class="it-lbl svc-lbl" x="${cx}" y="${cy}" font-size="${fs(10)}" stroke-width="${fs(3)}" text-anchor="middle" dominant-baseline="central"${Math.abs(g)>0.01?` transform="rotate(${Math.round(g*100)/100} ${cx} ${cy})"`:''}>${esc(o.label||SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h))}</text>`}
+  const sys=svcSys(o),txt=o.label||SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h);/* a piece too short for its text carries none (a line with many short pieces would be all text) */if(!o.label&&best.L*V.k<txt.length*6.2)return'';
+  const cx=(best.a[0]+best.b[0])/2,cy=(best.a[1]+best.b[1])/2;let g=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;if(g>90)g-=180;else if(g<=-90)g+=180;
+  return`<text class="it-lbl svc-lbl" x="${cx}" y="${cy}" font-size="${fs(10)}" stroke-width="${fs(3)}" text-anchor="middle" dominant-baseline="central"${Math.abs(g)>0.01?` transform="rotate(${Math.round(g*100)/100} ${cx} ${cy})"`:''}>${esc(txt)}</text>`}
+/* all the runs of the plan: lower ones first so an upper run is drawn over a lower one, then the closed corners and the marks of the sets.
+   A set's mark is a ring with a dot at the point where the run changes level */
+function svcPlanAll(labels){const ceil=svcCeil(),R=S.objs.filter(svcRun);if(!R.length)return{is:'',an:''};const br=svcBreaks(svcSegs(ceil)),J=svcJoints(ceil);let is='',an='';
+  R.map((o,i)=>[o,svcLevel(o,ceil).bot,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([o])=>{is+=svcPlanSVG(o,sel.has(o.id),br.get(o.id));if(labels)an+=svcPlanLabel(o)});
+  J.bends.forEach(b=>{is+=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`});
+  J.sets.forEach(s=>{const r=Math.max(s.w/2,fs(5));is+=`<circle class="svc-set" cx="${s.p[0]}" cy="${s.p[1]}" r="${r}" stroke-width="${fs(1.5)}" style="stroke:${s.col||'#9aa1a8'}"/><circle class="svc-set-d" cx="${s.p[0]}" cy="${s.p[1]}" r="${Math.max(r*0.3,fs(1.6))}"/>`});
+  return{is,an}}
+/* a riser on plan: its section at true size in the system colour with one diagonal across it (the mark for "passes through the floor") */
+function svcRiserSVG(o){const sys=svcSys(o),hw=o.w/2,hd=o.d/2,col=o.col||SVC_SYS[sys].col||'#9aa1a8',k=Math.SQRT1_2;
+  return SVC_SYS[sys].round?`<ellipse class="b svc-r" rx="${hw}" ry="${hd}" style="fill:${col}"/><path class="d" d="M${-hw*k} ${hd*k}L${hw*k} ${-hd*k}"/>`:`<rect class="b svc-r" x="${-hw}" y="${-hd}" width="${o.w}" height="${o.d}" style="fill:${col}"/><path class="d" d="M${-hw} ${hd}L${hw} ${-hd}"/>`}
+/* its code beside it: "SA riser", or the user's label */
+function svcRiserLabels(){let an='';S.objs.forEach(o=>{if(!isRiser(o)||!visible(o))return;const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2;an+=`<text class="it-lbl svc-lbl" x="${o.x+ex+fs(4)}" y="${o.y}" font-size="${fs(10)}" stroke-width="${fs(3)}" text-anchor="start" dominant-baseline="central">${esc(o.label||SVC_SYS[svcSys(o)].code+' riser')}</text>`});return an}
 /* the band under the pointer while a run is being drawn */
 function svcGhost(all){const sp=svcSpec(),c=SVC_SYS[sp.sys].col||'#9aa1a8';return`<path d="M${all.map(p=>p[0]+' '+p[1]).join('L')}" fill="none" stroke="${c}" stroke-width="${sp.w}" stroke-linejoin="round" opacity=".35" style="pointer-events:none"/>`}
+function svcRiseText(o){const b=S.bld;if(!b||b.levels.length<2)return'floor to ceiling';const nm=levelNames(b),[lo,hi]=coreRange(b,o);return lo===hi?nm[b.levels[lo].id]:nm[b.levels[lo].id]+' to '+nm[b.levels[hi].id]}
 function svcHint(){const sp=svcSpec(),n=polyPts?polyPts.length:0,T=SVC_SYS[sp.sys];
+  if(svcKind()==='riser')return`<b>Services · ${T.n} riser</b>${tT('Click')} where the riser stands · ${svcSize(sp.sys,sp.w,sp.h)} mm · ${svcRiseText(svcRise)} (change in Details) · Esc to stop`;
   return`<b>Services · ${T.n}</b>`+(n===0?`${tT('Click')} where the run starts · ${svcSize(sp.sys,sp.w,sp.h)} mm, ${sp.by==='z'?fmt(sp.z)+' above the floor':fmt(sp.drop)+' below the ceiling'} (change in Details) · shown on the Ceiling layer`:`${tT('Click')} the next point · type a length and Enter · Enter, double-click or right-click to end`)}
-/* ---- 3D: one solid per straight piece, from the same boxes a clash check will use ---- */
-function svcModel(o,group,K,ceilH,sub){const{THREE,mat,s,dark}=K,mtl=mat(svcColor(o,dark),{__hl:0.4});
-  svcBoxes(o,ceilH,0).forEach(b=>{const m=new THREE.Mesh(new THREE.BoxGeometry((b.len+b.e0+b.e1)*s,b.h*s,b.w*s),mtl),k=(b.e1-b.e0)/2;
-    m.position.set((b.cx+b.u[0]*k)*s,(b.z0+b.z1)/2*s,(b.cy+b.u[1]*k)*s);m.rotation.y=-b.ang;m.castShadow=true;if(!sub)m.userData.id=o.id;group.add(m)})}
+/* a click with the tool in Riser mode: one riser where it was clicked; the tool stays on */
+function svcPlaceRiser(p){const o=svcRiserNew(p);if(S.bld){const[lo,hi]=coreRange(S.bld,o),li=S.bld.levels.indexOf(bldLevel(S));if(li<lo||li>hi){toast('This floor is not between the riser\'s bottom and top floors. Change them in Details, or go to a floor it passes.');return}}
+  addObjs([o],false);sel=new Set([o.id]);updateHint();render();renderInspector();if(is3D)build3D();if(!LY('ceil'))toast('Services are on the Ceiling layer (currently hidden)')}
+/* ---- 3D: one solid per straight piece, a ball at a pipe's bend, a vertical piece at a set; all from the boxes a clash check will use ---- */
+function svcSolid(K,b,mtl){const{THREE,s}=K;let geo;
+  if(b.vert)geo=b.shape==='round'?new THREE.CylinderGeometry(b.w/2*s,b.w/2*s,b.h*s,24):new THREE.BoxGeometry(b.d*s,b.h*s,b.w*s);
+  else{const L=(b.len+(b.e0||0)+(b.e1||0))*s;if(b.shape==='round'){geo=new THREE.CylinderGeometry(b.w/2*s,b.w/2*s,L,24);geo.rotateZ(Math.PI/2)}else geo=new THREE.BoxGeometry(L,b.h*s,b.w*s)}
+  const m=new THREE.Mesh(geo,mtl),k=b.vert?0:((b.e1||0)-(b.e0||0))/2;m.position.set((b.cx+b.u[0]*k)*s,(b.z0+b.z1)/2*s,(b.cy+b.u[1]*k)*s);m.rotation.y=-b.ang;m.castShadow=true;return m}
+function svcModelAll(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=c=>{let m=mats.get(c);if(!m)mats.set(c,m=mat(c,{__hl:0.4}));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
+  S.objs.forEach(o=>{if(!svcRun(o))return;const mtl=M(svcColor(o,dark));svcBoxes(o,ceilH,0,J).forEach(b=>tag(svcSolid(K,b,mtl),o.id))});
+  J.bends.forEach(b=>{if(!b.round)return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
+  svcSetBoxes(ceilH,0,J).forEach((b,i)=>tag(svcSolid(K,b,M(J.sets[i].col||(dark?'#8a9097':'#b4b9bd'))),b.id,'set'))}
+/* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
+   carries it up to the next floor, so the pieces stack into one solid; on a single floor it stops at the ceiling */
+function svcRiserModel(o,g,K,ceilH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:ceilH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcColor(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}
 /* ---- Details for a selected run ---- */
 const svcSysOpts=cur=>Object.keys(SVC_SYS).map(k=>`<option value="${k}"${k===cur?' selected':''}>${SVC_SYS[k].n} (${SVC_SYS[k].code})</option>`).join('');
 /* the level the user did not type, worked out from the floor's ceiling height */
 function svcLevelNote(o){const lv=svcLevel(o),d=Math.round(lv.drop);
   return lv.by==='z'?`Top ${d>=0?fmt(d)+' mm below':fmt(-d)+' mm above'} the ceiling (ceiling at ${fmt(lv.ceil)}).`:`Underside ${fmt(lv.bot)} mm above the floor (ceiling at ${fmt(lv.ceil)}).`}
-function svcSizeFields(sys,w,h,attr){return SVC_SYS[sys].round?`<label>Diameter (mm)<input type="number" ${attr}="dia" value="${r1(w)}" min="1" step="5"></label><span></span>`:`<label>Width (mm)<input type="number" ${attr}="w" value="${r1(w)}" step="25"></label><label>Height (mm)<input type="number" ${attr}="h" value="${r1(h)}" step="25"></label>`}
+/* the level both ways, top and underside, so two runs can be compared */
+function svcLevelRows(o){const lv=svcLevel(o),bl=v=>{const d=Math.round(lv.ceil-v);return d>=0?fmt(d)+' below ceiling':fmt(-d)+' above ceiling'};
+  return`<dt>Top</dt><dd>${bl(lv.top)} · ${fmt(lv.top)} above floor</dd><dt>Underside</dt><dd>${bl(lv.bot)} · ${fmt(lv.bot)} above floor</dd>`}
+function svcSizeFields(sys,w,h,attr,second){return SVC_SYS[sys].round?`<label>Diameter (mm)<input type="number" ${attr}="dia" value="${r1(w)}" min="1" step="5"></label><span></span>`:`<label>Width (mm)<input type="number" ${attr}="w" value="${r1(w)}" step="25"></label><label>${second?'Depth':'Height'} (mm)<input type="number" ${attr}="${second||'h'}" value="${r1(h)}" step="25"></label>`}
 function svcLevelFields(by,drop,z,attr){return`<label class="full">Level set by<select ${attr}="lvlby"><option value="drop"${by==='drop'?' selected':''}>Drop below ceiling</option><option value="z"${by==='z'?' selected':''}>Height above floor</option></select></label>`+(by==='z'?`<label>Underside above floor (mm)<input type="number" ${attr}="z" value="${r1(z)}" step="25" min="0"></label>`:`<label>Drop below ceiling (mm)<input type="number" ${attr}="drop" value="${r1(drop)}" step="25" min="0"></label>`)+'<span></span>'}
-function svcDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],lv=svcLevel(o),n=o.pts.length-1,base=T.col||'#b4b9bd';
-  return`<p class="big">${T.n}</p><p class="muted">${T.code} · ${n} ${n===1?'run':'runs'} · overlaps allowed${T.round?' · drawn square for now':''}</p>
+/* the other runs a piece crosses on plan, for Pass under and Pass over */
+function svcCrossings(o){if(!svcPiece(o))return[];const segs=svcSegs(),A=segs.find(s=>s.o===o),out=[];if(!A)return out;segs.forEach(B=>{if(B.o===o)return;const c=svcCross(A,B);if(c)out.push({B,c,rel:A.top<=B.bot+0.5?'below it':B.top<=A.bot+0.5?'above it':'at its level'})});return out.sort((x,y)=>x.c.t-y.c.t)}
+const svcRunName=o=>{const sys=svcSys(o);return SVC_SYS[sys].n+' '+SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h)};
+function svcDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],lv=svcLevel(o),n=o.pts.length-1,base=T.col||'#b4b9bd',typed=svcHas(o.sys),X=svcCrossings(o),J=typed?svcJoints():null,mySets=J?J.sets.filter(s=>s.ids.includes(o.id)):[];
+  return`<p class="big">${T.n}</p><p class="muted">${T.code} · ${n} ${n===1?'run':'runs'} · overlaps allowed</p>
     <div class="fld" style="margin-top:8px"><label class="full">System<select data-f="sys">${svcSysOpts(sys)}</select></label>${svcSizeFields(sys,o.w,o.h,'data-f')}${svcLevelFields(lv.by,lv.drop,lv.bot,'data-f')}
     <label class="full">Label<input type="text" data-f="label" value="${esc(o.label||'')}" placeholder="${esc(T.code+' '+svcSize(sys,o.w,o.h))}"></label></div>
     <p class="muted" data-svcout>${svcLevelNote(o)}</p>
-    <div class="sec">Measures</div><dl class="kv"><dt>Total length</dt><dd>${fmt(svcLen(o))} mm</dd></dl>
+    <div class="sec">Level</div><dl class="kv" data-svclv>${svcLevelRows(o)}</dl>
+    ${mySets.map(s=>{const other=s.lv.filter(v=>v.id!==o.id);return`<p class="muted" data-svcset>Changes level here: a vertical piece joins it to a run with its underside ${fmt(other.length?other[0].bot:s.z0)} above the floor (this one ${fmt(lv.bot)}).</p>`}).join('')}
+    ${X.length?`<div class="sec">Crossings</div>${X.map(x=>`<div class="svc-x"><p class="muted">Crosses ${esc(svcRunName(x.B.o))}, now ${x.rel}.</p><div class="row"><button class="btn sm" type="button" data-svcpass="under" data-oid="${x.B.o.id}" data-seg="${x.B.i}">Pass under</button><button class="btn sm" type="button" data-svcpass="over" data-oid="${x.B.o.id}" data-seg="${x.B.i}">Pass over</button></div></div>`).join('')}
+    <div class="fld"><label>Gap (mm)<input type="number" data-sp="gap" value="${r1(svcPassNum('gap'))}" min="0" step="10"></label><label>Carry on each side (mm)<input type="number" data-sp="side" value="${r1(svcPassNum('side'))}" min="0" step="10"></label></div>
+    <p class="muted">Pass under and Pass over cut this run in three about the crossing and move the middle piece below or above the other run by the gap. The numbers are starting values for drawing, not clearances from a code.</p>`:''}
+    <div class="sec">Measures</div><dl class="kv"><dt>${typed&&n===1?'Length':'Total length'}</dt><dd>${fmt(svcLen(o))} mm</dd></dl>
     <div class="sec">Colour</div><div class="paintpal">${TRUNK_COLORS.map(([nm,c])=>`<button type="button" class="psw${(o.col||'').toLowerCase()===c.toLowerCase()?' on':''}" data-trunkc="${c}" title="${esc(nm)}" style="background:${c}"></button>`).join('')}<label class="psw pcustom" title="Any colour" style="background:${o.col||base}"><input type="color" value="${o.col||base}" data-trunkwheel></label></div>
-    <div class="row">${o.col?'<button class="btn sm" type="button" data-svc="syscol">System colour</button>':''}<button class="btn sm" type="button" data-act="addpt">Add points</button></div>
-    <p class="muted" style="margin-top:8px">Drag a point to move it. Alt-click a point to remove it. Shown on the Ceiling layer.</p>`}
+    <div class="row">${o.col?'<button class="btn sm" type="button" data-svc="syscol">System colour</button>':''}${typed?'':'<button class="btn sm" type="button" data-act="addpt">Add points</button>'}</div>
+    <p class="muted" style="margin-top:8px">${typed?'Drag an end to move it. Each straight piece is its own run.':'Drag a point to move it. Alt-click a point to remove it.'} Shown on the Ceiling layer.</p>`}
 /* one Details field. 1: changed; 2: changed and the panel must be drawn again; 0: not a value to take */
 function svcField(o,f,v,el){const n=num(v,NaN);
   switch(f){
@@ -101,29 +209,63 @@ function svcField(o,f,v,el){const n=num(v,NaN);
     case 'lvlby':{const lv=svcLevel(o);if(v==='z'){o.z=Math.max(0,Math.round(lv.bot));delete o.drop}else{o.drop=Math.max(0,Math.round(lv.drop));delete o.z}return 2}
     case 'label':if(v)o.label=String(v).slice(0,60);else delete o.label;break;
     default:return 0}
-  const out=$('#p-sel [data-svcout]');if(out)out.textContent=svcLevelNote(o);return 1}
-/* ---- Details while the tool is on: what the next run will be, kept per system ---- */
-function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys];return`<p class="big">Services</p><p class="muted">Ducts, pipes, cable tray and trunking, drawn like a wall: ${tT('click')} points along the run. ${TOUCH?'':'Enter or double-click ends it. '}One drawn line is one run.</p>
-    <div class="fld" style="margin-top:10px"><label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st')}${svcLevelFields(sp.by,sp.drop,sp.z,'data-st')}</div>
-    <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size</button></div>
-    <p class="muted">A starting size for drawing ${esc(T.n.toLowerCase())}, kept for the next run. It is not an engineering size: nothing here works out what a service needs. Change any run afterwards in Details.</p>`}
+  const out=$('#p-sel [data-svcout]');if(out)out.textContent=svcLevelNote(o);const lr=$('#p-sel [data-svclv]');if(lr)lr.innerHTML=svcLevelRows(o);return 1}
+/* ---- Pass under, Pass over: this run is cut in three about the crossing and the middle piece goes below or above the other run by the gap.
+   The vertical pieces that join it are the sets the levels then make. One undo step. Nothing is done unless the user asks for it ---- */
+function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return false;const ceil=svcCeil(),segs=svcSegs(ceil),A=segs.find(s=>s.o===o),B=segs.find(s=>s.o===q&&s.i===seg),c=A&&B&&svcCross(A,B);
+  if(!c){toast('These two runs no longer cross');return false}
+  const gap=svcPassNum('gap'),side=svcPassNum('side'),hA=A.top-A.bot,nb=dir<0?B.bot-gap-hA:B.top+gap;
+  if(dir<0&&nb<0){toast('No room to pass under: the piece would go below the floor.');return false}
+  if(dir>0&&nb+hA>ceil+0.5){toast('No room to pass over: the piece would go through the ceiling.');return false}
+  const thick=SVC_SYS[o.sys].round?A.w:hA,L=c.LA,half=B.w/2/Math.max(0.2,c.sin)+side+thick/2,d0=Math.max(0,c.t*L-half),d1=Math.min(L,c.t*L+half),a=o.pts[0],b=o.pts[1],u=[(b[0]-a[0])/L,(b[1]-a[1])/L],at=d=>[Math.round((a[0]+u[0]*d)*1000)/1000,Math.round((a[1]+u[1]*d)*1000)/1000];
+  checkpoint();const by=svcLevel(o,ceil).by,copy=pts=>{const n=JSON.parse(JSON.stringify(o));n.id=uid();n.pts=pts;return n},p0=at(d0),p1=at(d1),mid=copy([d0>1?p0:a.slice(),L-d1>1?p1:b.slice()]),add=[mid];
+  if(by==='z'){mid.z=Math.round(nb*10)/10;delete mid.drop}else{mid.drop=Math.max(0,Math.round((ceil-nb-hA)*10)/10);delete mid.z}
+  if(L-d1>1)add.push(copy([p1,b.slice()]));if(d0>1)o.pts=[a.slice(),p0];else{/* the stretch starts at this run's own start: the run itself is the middle piece */o.pts=mid.pts;if(by==='z')o.z=mid.z;else o.drop=mid.drop;add.shift()}
+  add.forEach(n=>S.objs.push(n));sel=new Set([d0>1?mid.id:o.id]);clashDirty=true;render();renderInspector();schedule3D();return true}
+/* ---- Details for a riser ---- */
+function svcRiserDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],b=S.bld,many=b&&b.levels.length>1,nm=b?levelNames(b):{},opt=(v,emp)=>`<option value="">${emp}</option>`+b.levels.map(l=>`<option value="${l.id}"${v===l.id?' selected':''}>${nm[l.id]}</option>`).join('');
+  return`<p class="big">${T.n} riser</p><p class="muted">${T.code} riser · ${svcRiseText(o)} · ${(svcRiserHeight(o)/1000).toFixed(2)} m high</p>
+    <div class="fld" style="margin-top:8px"><label class="full">System<select data-f="sys">${svcSysOpts(sys)}</select></label>${svcSizeFields(sys,o.w,o.d,'data-f','d')}
+    ${many?`<label>From floor<select data-f="cfrom">${opt(o.from,'Lowest floor')}</select></label><label>To floor<select data-f="cto">${opt(o.to,'Top floor')}</select></label>`:''}
+    <label class="full">Label<input type="text" data-f="label" value="${esc(o.label||'')}" placeholder="${esc(T.code+' riser')}"></label></div>
+    <p class="muted">${many?'One riser for the whole building: moving or changing it here changes it on every floor it passes. ':''}It runs from the bottom floor's level to the top floor's ceiling. Shown on the Ceiling layer.</p>`}
+function svcRiserField(o,f,v){const n=num(v,NaN),T=()=>SVC_SYS[svcSys(o)];
+  switch(f){
+    case 'sys':{if(!svcHas(v)||v===o.sys)return 0;const sp=svcSpec(v);o.sys=v;o.w=sp.w;o.d=sp.h;o.name=T().n+' riser';o.code='RISER-'+T().code;return 2}
+    case 'w':case 'd':if(!(n>0))return 0;o[f]=n;if(T().round)o.w=o.d=n;return 1;
+    case 'dia':if(!(n>0))return 0;o.w=o.d=n;return 1;
+    case 'label':o.label=String(v||'').slice(0,60);return 1}
+  return 0}
+/* ---- Details while the tool is on: what the next run or riser will be, kept per system ---- */
+function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys],riser=svcKind()==='riser',b=S.bld,many=b&&b.levels.length>1,nm=b?levelNames(b):{},opt=(v,emp)=>`<option value="">${emp}</option>`+b.levels.map(l=>`<option value="${l.id}"${v===l.id?' selected':''}>${nm[l.id]}</option>`).join('');
+  return`<p class="big">Services</p><p class="muted">${riser?`A riser is a vertical run through floors: ${tT('click')} where it stands. It shows on every floor it passes.`:`Ducts, pipes, cable tray and trunking, drawn like a wall: ${tT('click')} points along the run. ${TOUCH?'':'Enter or double-click ends it. '}Each straight piece is its own run.`} The tool stays on${TOUCH?'':' until Esc'}.</p>
+    <div class="fld" style="margin-top:10px"><label class="full">Draw<select data-st="kind"><option value="run"${riser?'':' selected'}>Run (along the ceiling)</option><option value="riser"${riser?' selected':''}>Riser (up through floors)</option></select></label>
+    <label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st',riser?'h':'')}
+    ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcLevelFields(sp.by,sp.drop,sp.z,'data-st')}</div>
+    <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size and level</button></div>
+    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Each system starts at its own level so that different systems do not land on top of each other. Change anything afterwards in Details.</p>`}
 function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);
-  if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'drop';else if(k==='drop'){if(n>=0)s.drop=Math.round(n)}else if(k==='z'){if(n>=0)s.z=Math.round(n)}
-  else if(n>0){const def=s.def=s.def||{},u=def[sys]=def[sys]||{};if(k==='dia')u.w=u.h=Math.round(n);else if(k==='w'||k==='h')u[k]=Math.round(n)}
+  if(k==='kind'){svcMode=v==='riser'?'riser':'run';if(polyPts&&polyPts.length)cancelPoly()}else if(k==='rfrom')svcRise.from=v||'';else if(k==='rto')svcRise.to=v||'';
+  else if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'drop';
+  else{const def=s.def=s.def||{},u=def[sys]=def[sys]||{};if(k==='drop'||k==='z'){if(n>=0)u[k]=Math.round(n)}else if(n>0){if(k==='dia')u.w=u.h=Math.round(n);else if(k==='w'||k==='h')u[k]=Math.round(n)}}
   savePrefs();updateHint();drawOverlay();svcStrip()}
-$('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(!b)return;const a=b.dataset.svc;
+$('#p-sel').addEventListener('click',e=>{const ps=e.target.closest('[data-svcpass]');if(ps){const o=selList()[0];if(o)svcPass(o.id,ps.dataset.oid,+ps.dataset.seg,ps.dataset.svcpass==='under'?-1:1);return}
+  const b=e.target.closest('[data-svc]');if(!b)return;const a=b.dataset.svc;
   if(a==='reset'){if(P.svc&&P.svc.def)delete P.svc.def[svcKey()];savePrefs();updateHint();drawOverlay();renderInspector()}
-  else if(a==='syscol'){const l=selList().filter(o=>o.t==='trunk'&&o.col);if(l.length){checkpoint();l.forEach(o=>{delete o.col});markDirty();render();schedule3D();renderInspector()}}});
-$('#p-sel').addEventListener('input',e=>{const t=e.target;if(t.dataset.st&&tool==='trunk'){svcToolSet(t.dataset.st,t.value);if(t.tagName==='SELECT'){t.blur();renderInspector()}}});
-/* ---- schedule: one line per system and size, by total length; no rates ---- */
-function svcSched(){const g=new Map();S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{const sys=svcSys(o),w=r1(o.w),h=r1(o.h),k=sys+'|'+w+'|'+h;if(!g.has(k))g.set(k,{sys,name:SVC_SYS[sys].n,code:SVC_SYS[sys].code,round:!!SVC_SYS[sys].round,w,h,size:svcSize(sys,w,h),runs:0,len:0});const e=g.get(k);e.runs++;e.len+=svcLen(o)/1000});
-  const order=Object.keys(SVC_SYS);return[...g.values()].sort((a,b)=>order.indexOf(a.sys)-order.indexOf(b.sys)||a.w-b.w||a.h-b.h)}
-function svcSchedHTML(L){if(!L||!L.length)return'';return`<div class="sec">Services</div><table class="sch"><thead><tr><th>System</th><th style="text-align:right">Runs</th><th style="text-align:right">Length m</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${c.code} · ${c.size} mm</span></td><td class="n">${c.runs}</td><td class="n">${c.len.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.runs,0)}</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.len,0).toFixed(2)}</b></td></tr></tfoot></table>`}
-function svcSchedCSV(L,rows){if(!L||!L.length)return;rows.push([],['Services'],['System','Code','Width mm','Height mm','Runs','Length m']);L.forEach(c=>rows.push([c.name,c.code,c.w,c.h,c.runs,c.len.toFixed(2)]))}
-/* ---- phone: Details is shut while drawing, so the system is on a strip above the bottom bar ---- */
-function svcStrip(){if(tool!=='trunk'&&!svcStripEl)return;/* while a line is being drawn the walls bar (points, length, Done) has that place */const on=tool==='trunk'&&PHONE()&&!(polyPts&&polyPts.length);
-  if(on&&!svcStripEl){const el=svcStripEl=document.createElement('div');el.id='svcstrip';el.className='paintstrip';el.innerHTML='<select aria-label="Service system" style="flex:1;min-width:0"></select><button class="btn sm" type="button" data-ss="done">Done</button>';$('#main').appendChild(el);
-    el.addEventListener('change',e=>{if(e.target.tagName==='SELECT')svcToolSet('sys',e.target.value)});el.addEventListener('click',e=>{if(e.target.closest('[data-ss]'))setTool('select')})}
-  if(!svcStripEl)return;svcStripEl.hidden=!on;if(on){const s=svcStripEl.querySelector('select'),cur=svcKey();if(s.dataset.cur!==cur||!s.options.length){s.innerHTML=svcSysOpts(cur);s.dataset.cur=cur}}}
-/* plan styles for typed runs (kept out of the first page): square ends at the true length, a stronger tint than old trunking, a halo behind the code */
-{const st=document.createElement('style');st.textContent='.trunk.svc{opacity:.8;stroke-linecap:butt}.trunk.svc.sel{opacity:.85}.svc-lbl{paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;pointer-events:none}';document.head.appendChild(st)}
+  else if(a==='syscol'){const l=selList().filter(o=>(o.t==='trunk'||isRiser(o))&&o.col);if(l.length){checkpoint();l.forEach(o=>{delete o.col});markDirty();render();schedule3D();renderInspector()}}});
+$('#p-sel').addEventListener('input',e=>{const t=e.target;if(t.dataset.st&&tool==='trunk'){svcToolSet(t.dataset.st,t.value);if(t.tagName==='SELECT'){t.blur();renderInspector()}}
+  else if(t.dataset.sp){const n=num(t.value,NaN);if(n>=0){P.svc=P.svc||{};P.svc[t.dataset.sp]=Math.round(n);savePrefs()}}});
+/* ---- schedule: one line per system and section; a run's length is its length on plan plus the vertical pieces that join it; risers have their own lines, by height. No rates ---- */
+function svcSched(){const g=new Map(),get=(kind,sys,w,h)=>{const k=kind+'|'+sys+'|'+w+'|'+h;if(!g.has(k))g.set(k,{kind,sys,name:SVC_SYS[sys].n+(kind==='riser'?' riser':''),code:SVC_SYS[sys].code,round:!!SVC_SYS[sys].round,w,h,size:svcSize(sys,w,h),runs:0,len:0,vert:0});return g.get(k)};
+  S.objs.forEach(o=>{if(svcRun(o)){const e=get('run',svcSys(o),r1(o.w),r1(o.h));e.runs++;e.len+=svcLen(o)/1000}else if(isRiser(o)){const e=get('riser',svcSys(o),r1(o.w),r1(o.d)),H=svcRiserHeight(o)/1000;e.runs++;e.len+=H;e.vert+=H}});
+  svcJoints().sets.forEach(s=>{const e=get('run',s.sys,r1(s.w),r1(s.d)),v=svcSetRise(s)/1000;e.len+=v;e.vert+=v});
+  const order=Object.keys(SVC_SYS);return[...g.values()].sort((a,b)=>(a.kind==='riser')-(b.kind==='riser')||order.indexOf(a.sys)-order.indexOf(b.sys)||a.w-b.w||a.h-b.h)}
+function svcSchedHTML(L){if(!L||!L.length)return'';return`<div class="sec">Services</div><table class="sch"><thead><tr><th>System</th><th style="text-align:right">Runs</th><th style="text-align:right">Length m</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${c.code} · ${c.size} mm${c.kind==='riser'?' · height':c.vert>0?' · '+(c.len-c.vert).toFixed(2)+' on plan + '+c.vert.toFixed(2)+' vertical':''}</span></td><td class="n">${c.runs}</td><td class="n">${c.len.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.runs,0)}</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.len,0).toFixed(2)}</b></td></tr></tfoot></table>`}
+function svcSchedCSV(L,rows){if(!L||!L.length)return;rows.push([],['Services'],['System','Code','Width mm','Height mm','Runs','Length m','Of which vertical m']);L.forEach(c=>rows.push([c.name,c.code,c.w,c.h,c.runs,c.len.toFixed(2),c.vert.toFixed(2)]))}
+/* ---- phone: Details is shut while drawing, so the system and the run or riser choice are on a strip above the bottom bar ---- */
+function svcStrip(){/* leaving the tool puts it back to runs: Riser is chosen each time it is wanted */if(tool!=='trunk'&&svcMode==='riser')svcMode='run';if(tool!=='trunk'&&!svcStripEl)return;/* while a line is being drawn the walls bar (points, length, Done) has that place */const on=tool==='trunk'&&PHONE()&&!(polyPts&&polyPts.length);
+  if(on&&!svcStripEl){const el=svcStripEl=document.createElement('div');el.id='svcstrip';el.className='paintstrip';el.innerHTML='<select aria-label="Service system" style="flex:1;min-width:0"></select><button class="btn sm" type="button" data-ss="kind" aria-pressed="false">Riser</button><button class="btn sm" type="button" data-ss="done">Done</button>';$('#main').appendChild(el);
+    el.addEventListener('change',e=>{if(e.target.tagName==='SELECT')svcToolSet('sys',e.target.value)});el.addEventListener('click',e=>{const b=e.target.closest('[data-ss]');if(!b)return;if(b.dataset.ss==='kind'){svcToolSet('kind',svcKind()==='riser'?'run':'riser');toast(svcKind()==='riser'?'Riser: tap where it stands':'Run: tap points along it')}else setTool('select')})}
+  if(!svcStripEl)return;svcStripEl.hidden=!on;if(on){const s=svcStripEl.querySelector('select'),cur=svcKey();if(s.dataset.cur!==cur||!s.options.length){s.innerHTML=svcSysOpts(cur);s.dataset.cur=cur}const k=svcStripEl.querySelector('[data-ss="kind"]'),r=svcKind()==='riser';k.classList.toggle('on',r);k.setAttribute('aria-pressed',r?'true':'false')}}
+/* plan styles for typed runs (kept out of the first page): square ends at the true length, solid colour so pieces that meet read as one run, a halo behind the code */
+{const st=document.createElement('style');st.textContent='.trunk.svc{opacity:1;stroke-linecap:butt}.trunk.svc.sel{opacity:.9}.svc-lbl{paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;pointer-events:none}.svc-j{pointer-events:none}.svc-set{fill:var(--paper);pointer-events:none}.svc-set-d{fill:var(--ink);pointer-events:none}.it .svc-r{fill-opacity:.9}';document.head.appendChild(st)}

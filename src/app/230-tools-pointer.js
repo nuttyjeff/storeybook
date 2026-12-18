@@ -153,6 +153,7 @@ svg.addEventListener('pointerdown',ev=>{
     case 'pin':{checkpoint();S.pins=S.pins||[];const pin=newPin(Math.round(w[0]),Math.round(w[1]));S.pins.push(pin);markDirty();openPin(pin.id);return}
     case 'poly':case 'spline':case 'road':case 'fence':case 'trunk':case 'carp':case 'shape-poly':{
       const p=nextPolyPt(w,ev.altKey);
+      /* Services in Riser mode: one click places a riser */if(tool==='trunk'&&svcKind()==='riser'){svcPlaceRiser(p);return}
       if(polyPts&&polyPts.length>=3){const f=polyPts[0];if(Math.hypot(f[0]-p[0],f[1]-p[1])*V.k<12||Math.hypot(f[0]-w[0],f[1]-w[1])*V.k<12){finishPoly(true);return}}
       if(polyTool()&&polyPts&&polyPts.length>=2){const l=polyPts[polyPts.length-1];if(Math.hypot(l[0]-p[0],l[1]-p[1])*V.k<4){finishPoly(false);return}}
       if(!polyPts)polyPts=[];polyPts.push(p);typed='';updateHint();render();return}
@@ -450,7 +451,7 @@ function finishPoly(closed){
       addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();
       if(S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld))toast(`${site==='road'?'Road':'Fence'} saved to the ground floor: the site shows on ${levelNames(S.bld)[S.bld.levels[groundI(S.bld)].id]} only`);return}
     if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry layer (currently hidden)')}/* X turned this one run over; the next goes on the room side again */carpSide=1;updateHint();render();renderInspector();if(is3D)build3D();return}
-    if(tool==='trunk'){/* one drawn line is one run, as trunking always was; the system, section and level are the ones in Details while the tool is on */const o=svcNew(pts);addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();if(!LY('ceil'))toast('Services are on the Ceiling layer (currently hidden)');return}
+    if(tool==='trunk'){/* one run per straight piece, and the tool stays on for the next line, as Walls and Carpentry do (owner, 18 Dec 2026) */const out=svcMake(pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('ceil'))toast('Services are on the Ceiling layer (currently hidden)')}updateHint();render();renderInspector();if(is3D)build3D();return}
     const out=[{id:uid(),t:'wall',pts,closed:!!(closed&&pts.length>=3),th:newWallTh(),gid:null}];
     if(tool==='spline')out[0].spline=true;
     if(closed&&pts.length>=3){const n=S.objs.filter(o=>o.t==='room').length+1;out.push({id:uid(),t:'room',name:'Room '+n,pts:insetPoly(pts,newWallTh()/2),nowall:true,link:out[0].id,gid:null})}
