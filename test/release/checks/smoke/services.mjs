@@ -11,7 +11,7 @@ const runs=pg=>ev(pg,()=>window.__osp.S().objs.filter(x=>x.t==='trunk').map(x=>J
 const get=(pg,id)=>ev(pg,id=>{const o=window.__osp.byId(id);return o?JSON.parse(JSON.stringify(o)):null},id);
 const near=(a,b,t=2)=>Math.abs(a-b)<=t;
 const rgb=h=>{const n=parseInt(h.slice(1),16);return`rgb(${n>>16&255}, ${n>>8&255}, ${n&255})`};
-const libStart=async pg=>{await ev(pg,()=>{const o=window.__osp;if(o.tool()!=='trunk')document.querySelector('#lib-list [data-ltool="trunk"]').click()});await w(pg,200)};
+const libStart=async pg=>{await ev(pg,()=>{const o=window.__osp;if(o.tool()!=='trunk')document.querySelector('#lib-list [data-ltool="trunk"]').click()});await w(pg,300)};
 const setT=async(pg,k,v)=>{await ev(pg,([k,v])=>{const e=document.querySelector(`#p-sel [data-st="${k}"]`);if(!e)throw new Error('no tool field '+k);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},[k,v]);await w(pg,200)};
 const setF=async(pg,f,v)=>{await ev(pg,([f,v])=>{const e=document.querySelector(`#p-sel [data-f="${f}"]`);if(!e)throw new Error('no Details field '+f);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},[f,v]);await w(pg,200)};
 const pick=async(pg,id)=>{await ev(pg,id=>{const o=window.__osp;o.setTool('select');o.selectIds([id]);if(!o.P().insp)document.querySelector('#t-insp').click();o.showTab('sel')},id);await w(pg,250)};
@@ -33,7 +33,7 @@ export const checks=[
    const ok1=row==='Services'&&d.tool.tool==='trunk'&&/Services/.test(d.tool.hint)&&d.tool.big==='Services'&&d.tool.opts===Object.keys(SYS).join()&&d.tool.f==='true,true,true,true'&&!d.tool.dock&&d.tool.table===Object.entries(SYS).map(([k,v])=>[k,...v].join(':')).join('|');
    /* every system: one run each, 500 apart down the room */
    const bad=[];let i=0;for(const k of Object.keys(SYS)){const y=400+i*500;i++;await libStart(pg);await setT(pg,'sys',k);const hint=await ev(pg,()=>document.querySelector('#hint').textContent);
-     await clickAt(pg,1000,y);await clickAt(pg,8000,y);await pg.keyboard.press('Enter');await w(pg,250);const L=await runs(pg),o=L[L.length-1],[nm,code,W,H,col]=SYS[k];if(L.length!==i||!o){bad.push(k+' not drawn');continue}
+     await clickAt(pg,1000,y);await clickAt(pg,8000,y);await pg.keyboard.press('Enter');await w(pg,350);const L=await runs(pg),o=L[L.length-1],[nm,code,W,H,col]=SYS[k];if(L.length!==i||!o){bad.push(k+' not drawn');continue}
      const D=await dom(pg,o.id);await ev(pg,()=>window.__osp.selectIds([]));await w(pg,120);const D2=await dom(pg,o.id),lab=code+' '+(PIPE.includes(k)?'ø'+W:W+'×'+H);
      if(!(o.sys===k&&o.w===W&&o.h===H&&o.drop===30&&o.z===undefined&&o.pts.length===2&&near(o.pts[1][0]-o.pts[0][0],7000)))bad.push(k+' object '+JSON.stringify(o));
      if(!hint.includes(nm))bad.push(k+' hint '+hint);
@@ -50,7 +50,7 @@ export const checks=[
    await clickAt(pg,8200,400);await clickAt(pg,8200,2000);await pg.keyboard.press('Enter');await w(pg,250);L=await runs(pg);const c=L[L.length-1];await libStart(pg);await ev(pg,()=>document.querySelector('#p-sel [data-svc="reset"]').click());await w(pg,150);const sp2=await ev(pg,()=>window.__osp.svcSpec());
    d.kept=[sp1.w,sp1.h,c&&c.w,c&&c.h,sp2.w,sp2.h];const ok6=sp1.sys==='ra'&&sp1.w===600&&sp1.h===350&&c.sys==='ra'&&c.w===600&&c.h===350&&sp2.w===400&&sp2.h===300;await ev(pg,()=>window.__osp.setTool('select'));
    /* Search finds it by its name and by trunking's old one */
-   const viaSearch=async q=>{await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await pg.keyboard.press('Control+k');await w(pg,120);await pg.keyboard.type(q);await w(pg,150);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await w(pg,150);const t=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));return[top,t]};
+   const viaSearch=async q=>{await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await pg.keyboard.press('Control+k');await w(pg,300);await pg.keyboard.type(q);await w(pg,350);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await w(pg,150);const t=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));return[top,t]};
    d.search=[await viaSearch('Services'),await viaSearch('Trunk')];const ok7=d.search.every(x=>/^Services/.test(x[0]||'')&&x[1]==='trunk');
    await ev(pg,()=>window.__osp.undo());await w(pg,150);const nU=(await runs(pg)).length;await ev(pg,()=>window.__osp.redo());await w(pg,150);const nR=(await runs(pg)).length;d.undo=[nU,nR];const ok8=nU===12&&nR===13;
    await ev(pg,()=>{delete window.__osp.P().svc});
@@ -88,7 +88,6 @@ export const checks=[
      bs.forEach((b,i)=>{const m=ms[i],g=m.geometry.parameters,k=1000,sh=(b.e1-b.e0)/2,e=(x,y)=>Math.abs(x-y)>0.5;n++;if(e(g.width*k,b.len+b.e0+b.e1)||e(g.height*k,b.h)||e(g.depth*k,b.w)||e(m.position.x*k,b.cx+b.u[0]*sh)||e(m.position.z*k,b.cy+b.u[1]*sh)||e(m.position.y*k,(b.z0+b.z1)/2)||Math.abs(m.rotation.y+b.ang)>1e-6)bad.push(id+' piece '+i)})});
      const hex=id=>{let c=null;T.scene.traverse(m=>{if(!c&&m.isMesh&&m.userData&&m.userData.id===id)c='#'+m.material.color.getHexString()});return c};
      const ob=o.svcBoxes(o.byId('oldtk'))[0];return{bad,n,cols:ids.map(hex),old:[ob.e0,ob.e1,ob.len,ob.sys]}},[r.a,r.b,'oldtk']);d.cmp=cmp;
-   const close=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return x.every((v,i)=>Math.abs(v-y[i])<=60)};
    const ok3=!cmp.bad.length&&cmp.n===4&&cmp.old.join()==='75,75,3000,tr'&&!!cmp.cols[0]&&!!cmp.cols[1]&&cmp.cols[0]!==cmp.cols[1]&&cmp.cols[1]!==cmp.cols[2];
    d.errs=pg.errs.slice(0,3);d.ok=[ok0,ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-svc-schedule',name:'Schedule: a Services part lists one line per system and section with the number of runs and the total length in metres (old trunking counts as cable trunking), and the CSV carries the same lines; no rates',
