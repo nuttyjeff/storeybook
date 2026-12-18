@@ -213,9 +213,10 @@ function confLay(env,p,U,pre){const C=CONF,horiz=env.iw>=env.ih,along=horiz!==U,
    17 Dec 2026: "don't make a door - let the user choose where they want the door to be at by adding a door manually") */
 const CONF_NODOOR='No door is placed. Add one with the Door item where you want it, then use Change conference room inputs to fit out again clear of it.';
 /* the screen wall a refit keeps: the one stored at the last fit-out, or for a fit-out made before that was stored, the wall its screen or display is on now */
-function confQ(room,q,env){q=Object.assign({},q||{});if(q.front!=null||!room.tpl||room.tpl.code!=='CONF')return q;let f=room.tpl.p&&room.tpl.p.front;
-  if(!f){const o=S.objs.find(o=>o.tp===room.id&&(o.shape==='screen'||(o.shape==='tv'&&o.w>=CONF.dispMinW)));if(o)f=[['w',o.x-env.x0],['e',env.x0+env.iw-o.x],['n',o.y-env.y0],['s',env.y0+env.ih-o.y]].sort((a,b)=>a[1]-b[1])[0][0]}
-  if(f)q.front=f;return q}
+function confQ(room,q,env){q=Object.assign({},q||{});if(q.front!=null||!room.tpl||room.tpl.code!=='CONF')return q;let f=null,st=room.tpl.p&&room.tpl.p.front;
+  /* where the screens stand now comes first (a room turned as a whole takes its screens with it); the stored wall when there are none */
+  {const o=S.objs.find(o=>o.tp===room.id&&(o.shape==='screen'||(o.shape==='tv'&&o.w>=CONF.dispMinW)));if(o)f=[['w',o.x-env.x0],['e',env.x0+env.iw-o.x],['n',o.y-env.y0],['s',env.y0+env.ih-o.y]].sort((a,b)=>a[1]-b[1])[0][0]}
+  f=f||st;if(f)q.front=f;return q}
 function confBuild(q,room){if(room){const env=confEnv(room);if(!env.ok)return{p:confP(q),name:'Conference room',iw:0,ih:0,items:[],tooBig:true,sum:[],notes:[env.why]};const B=confLayout(env,confQ(room,q,env));B.items=B.items.filter(x=>x.layer!=='ceil'&&x.layer!=='top'&&x.layer!=='out');return B}
   const p=confP(q),B=confLayout({iw:p.w,ih:p.h,t:+P.wall||150,ops:[],obs:[],outs:[],ceil:carpCeil()},q);B.items=B.items.filter(x=>x.layer!=='ceil'&&x.layer!=='top'&&x.layer!=='out');if(!B.tooBig)B.notes.unshift(CONF_NODOOR);return B}
 /* the layout's pieces as real objects, the room's inside corner at (x0,y0) */

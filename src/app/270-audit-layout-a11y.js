@@ -170,6 +170,8 @@ $('#p-sel').addEventListener('input',e=>{
   if(e.target.matches('[data-paintwheel]')){P.paintCol=e.target.value;savePrefs();updateHint();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;$$('#p-sel .psw').forEach(x=>x.classList.toggle('on',x.dataset.paintc&&x.dataset.paintc.toLowerCase()===e.target.value.toLowerCase()));return}
   if(e.target.matches('[data-trunkwheel]')){const l=selList().filter(o=>o.t==='trunk');if(!l.length)return;if(!editSession){pushPast(snapState());future=[];editSession=true}l.forEach(o=>o.col=e.target.value);markDirty();render();if(is3D)build3D();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;return}
   const f=e.target.dataset.f;if(!f)return;const l=selList();if(l.length!==1)return;const o=l[0];
+  /* Width or Depth of a room with a conference fit-out: applied when the box is left or Enter is pressed (the change handler below), kit and all */
+  if(o.t==='room'&&(f==='rw'||f==='rd')&&confRsStart(o))return;
   if(!editSession){pushPast(snapState());future=[];editSession=true}
   const v=e.target.value;
   if(f==='curve'&&o.t==='wall'){if(e.target.checked){o.spline=true;o.bulge=[]}else delete o.spline;markDirty();clashDirty=true;render();renderInspector();return}
@@ -200,6 +202,7 @@ $('#p-sel').addEventListener('input',e=>{
   markDirty();clashDirty=true;render();if(isCCTV(o))schedulePOV();schedule3D();
 });
 $('#p-sel').addEventListener('change',e=>{
+  {const f=e.target.dataset&&e.target.dataset.f,l=selList(),o=l.length===1?l[0]:null;if(o&&o.t==='room'&&(f==='rw'||f==='rd')&&confRsField(o,f,num(e.target.value,NaN))){editSession=false;e.target.blur();render();renderInspector();schedule3D();return}}
   if(e.target.matches('[data-arrf]')){const l=selList();if(l.length===1&&l[0].arr){const k=e.target.dataset.arrf;let v=num(e.target.value,NaN);if(!isFinite(v))return;if((k==='rows'||k==='cols')){v=Math.max(1,Math.min(200,v|0))}else if((k==='w'||k==='d')&&v<1)return;editArray(l[0],{[k]:v})}return}
   if(e.target.matches('[data-f]')){editSession=false;const a=document.activeElement;if(e.target.tagName==='SELECT')renderInspector()}});
 /* leaving a field redraws the panel, but not when the user has just pressed something else in the panel: on browsers where a click does not move the focus (Safari, iPad) that redraw threw away the control being pressed, so a colour picked in the colour dialog was lost */

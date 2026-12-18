@@ -327,6 +327,34 @@ and Epson guides. **The paid AVIXA standard ANSI/INFOCOMM V202.01 was not read.*
   there than on the wall a fresh choice gives; the screens then move and the summary says "The screens moved to the opposite wall: a door or window is
   now where they were." A change of arrangement (one table to U or back) chooses the wall afresh.
 
+### Resizing a fitted-out conference room (17 Dec 2026)
+
+Owner, 17 Dec 2026: "i want to be able to pick a corner of the conference room and adjust the size, while keeping the items inside centred ... almost
+like it's a box containing the furniture and i just tightening the walkways/white space". Code: `src/app/447-conf-resize.js`. It applies only to a
+square-on rectangular room that carries a conference fit-out (`tpl.code` `CONF` with pieces tagged `tp`), when a corner is dragged with Select (mouse
+or touch) or Width or Depth is typed in the room's Details. Nothing is laid out again and no piece is added or removed.
+
+| Piece | What it does when the room's size changes |
+|---|---|
+| Tables, chairs, table microphones and connection boxes, ceiling speakers, ceiling microphones, acoustic ceiling panels | Move as one block. The block keeps its offset from the room's centre in both directions, so the space each side changes equally. |
+| Ceiling projectors | Keep their distance from the screen wall and stay in line with their screen. |
+| Screens, wall displays, soundbar, camera | Stay on their wall, move with it, keep their place along it measured from the wall's middle. So the screens stay in line with the U. |
+| Wall acoustic panels, whiteboard, control panel, low cabinet | The same, but each slides along its wall as far as it must to stay between the room corner and the bench. |
+| Back bench | The one piece whose size changes. Each end keeps its distance from the room corner nearer to it, so its length follows the wall (and a bench stopped short of a door's corner keeps that distance). Depth and seat width are unchanged; seats are recounted at `benchSeat`. |
+| Booking panel (outside), and a control panel within `CONF_RS.nearDoor` (1500) of a door | Move with that door. |
+| Doors and windows | Not changed by this: a dragged corner carries them along their wall in proportion when the pointer is let go; a typed Width or Depth leaves them where they are. |
+
+- The size stops where a table or chair would touch a wall, a piece on a wall, the bench or the space kept clear inside a door (`doorClear`), where
+  a screen or display would run past the end of its wall, or where the bench would be shorter than `benchMin`. A message says which, once per drag.
+  Overlaps that were there before the resize are not counted. Growing is always allowed.
+- A typed Width or Depth is applied when the box is left or Enter is pressed (for other rooms it is applied as each digit is typed, as before).
+- A dragged corner does not snap to the room's own moving edges or to its kit.
+- One undo step puts back the room and every piece. The stored inputs (`tpl.p`) are not changed: they hold no size, and the screen wall stays.
+- `confQ` now reads the screen wall from where the screens stand, and falls back to the stored wall only when there are none, so a room turned as a
+  whole keeps its screens where they are on the next fit-out.
+- Smallest clear size each set room can be pulled to (width alone, depth alone): 26 sqm 2.608 x 5.100 m; 40 sqm 2.608 x 6.448; 60 sqm 8.308 x 4.200;
+  70 sqm 9.108 x 4.700; 80 sqm 9.708 x 5.200; 90 sqm 10.308 x 5.700; 100 sqm 10.808 x 6.200.
+
 ### Conference room measurements
 
 Shown in a room's Details when the room holds a wall display at least `dispMinW` wide or a projector screen (the widest one counts). They are

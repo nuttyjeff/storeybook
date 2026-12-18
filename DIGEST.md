@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 17 Dec 2026, 20:16: PR 66 merged to main (wall displays in a U; a refit keeps its screen wall)
+
+- **Merged:** PR 66 on a green gate (3e3e90f). First attempt 17 of 18 jobs: the book job's landing checks timed out again on a slow GitHub machine (five checks, 30 minutes) and passed on one re-run. Second such case today (also PR 63); on the backlog.
+- **In it (owner's decisions):** Screen is Auto, Wall display, or Projector and screen. A U with Wall display gets three wall displays sized by the approved rule on picture height. A fit-out stores its screen wall and a refit keeps it, moving only when fewer screens fit there.
+- **Self-test on the main preview, desktop, real dialog:** 60 sqm with Wall display: "Wall displays 3 x 86 inch": pass. 100 sqm with Wall display: "3 x 98 inch", and the line "98 inch is the largest display in the library that fits under the ceiling; the rule asks for 1,318 mm of picture height, this gives 1,220 mm": pass. 60 sqm on Auto: "Projector screens 3 x 80 inch", unchanged: pass. Seats unchanged (31, 45). No errors.
+- **Not tested by hand:** the refit keeping its side after a door is added (the gate's check `s-conf-u-keep` covers it).
+- **Known side effect:** a U fitted out on the preview between PR 64 and this one has "Wall display" stored and gets wall displays at its next refit unless Screen is set back to Auto.
+- **Open decisions:** none. **Not live:** PRs 54 to 62, 64, 65, 66.
+
 ## 17 Dec 2026, 18:44: PR 65 merged to main (the AI bubble's red dot)
 
 - **Owner's report:** on a phone the red dot at the top right of the AI icon is clipped off.
