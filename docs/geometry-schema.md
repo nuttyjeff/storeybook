@@ -378,54 +378,116 @@ measurements only: no pass or fail, no colour, no recommended range.
 - `{"do":"carpentry","type":"bench|low|tall|table|shelf|panel|niche","pts":[[x,y],[x,y]],["flip":true]}` calls `carpMake`.
 - `place` of a library item whose mounting is `wall` seats it on the nearest wall face (`seatWindow`), with optional `"height"` for `z`.
 
-## Services: typed service runs (18 Dec 2026)
+## Services: typed service runs and risers (18 Dec 2026)
 
-Goal step G1, slice 1. Ceiling trunking has grown into a typed service run that a person draws by hand with the Services tool
-(Library › Electrical › Services, command search, and the phone's Draw sheet). The object type is still `trunk`, one object per drawn line,
-so every tool that worked on trunking works on every system, old plans load unchanged, and the plan format stays at version 8:
-the new fields are optional, and a StoreyBook from before this work that opens a newer file draws each run as grey trunking of the same section
-(it ignores `sys` and `label`; a run whose level is held as `z` is put 30 mm below the ceiling there).
+Goal step G1, slices 1 and 2. Ceiling trunking has grown into typed service runs that a person draws by hand with the Services tool
+(Library › Electrical › Services, command search, and the phone's Draw sheet), and risers that pass through floors.
+The plan format stays at version 8: a run is still the object type `trunk` with optional fields, and a riser is an ordinary item kept in the
+building's existing list of through-floor objects (`bld.cores`, where lifts, stairs and shafts are).
 
-**Drawing only.** Nothing sizes, spaces, slopes or checks a service. No engineering rule is in this code.
+**Drawing only.** Nothing sizes, spaces, slopes or checks a service. No engineering rule is in this code. Every number in this section is a starting
+value for drawing that the coder chose, not a size, level or clearance from any standard; the owner approves engineering rules later.
+
+### A run
 
 | Field | Meaning |
 |---|---|
 | `t` | `trunk`. |
-| `pts` | The drawn line on plan, mm. Each pair of neighbouring points is one straight piece. |
-| `sys` | The system: one of the keys below. Absent means cable trunking, drawn exactly as trunking was before this work (grey, round ends, its bare size as the label). A run drawn with the Services tool always carries `sys`, `tr` included. |
-| `w`, `h` | The section, mm. A pipe holds its diameter in both; round sections are slice 2, so a pipe is drawn square for now. |
+| `pts` | The line on plan, mm. A run drawn with the Services tool is one straight piece: exactly two points (owner, 18 Dec 2026). A line drawn with bends makes one run per straight piece; the pieces are loose objects, not grouped (as Carpentry's are not). |
+| `sys` | The system: one of the keys below. Absent means old cable trunking, drawn exactly as trunking was before this work (grey, round ends, its bare size as the label, all its points in one object). |
+| `w`, `h` | The section, mm. A pipe holds its diameter in both and is drawn round in 3D. |
 | `drop` | The level as the top's distance below the floor's ceiling, mm. This is what trunking always had and is the default. |
-| `z` | The level as the underside's height above the floor, mm. A run stores `drop` or `z`, never both: `z` wins when it is a number, and loading removes the other. Details shows the one that is not stored, worked out from the floor's ceiling height. |
+| `z` | The level as the underside's height above the floor, mm. A run stores `drop` or `z`, never both: `z` wins when it is a number, and loading removes the other. Details shows the level both ways (top and underside, below the ceiling and above the floor). |
 | `col` | The user's own colour. Absent means the system's colour. |
 | `label` | The user's own text on the plan in place of the code and size. |
 
-### Systems, codes, starting sizes and colours
+**Opening an older file.** A saved run that has `sys` and more than two points is split into its pieces (`svcSplit` in `448-services.js`, called from
+`migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
+Old trunking with no `sys` is never split and is written back unchanged. The AI command `trunk` still makes old trunking.
+A StoreyBook from before this work that opens a newer file draws each run as grey trunking of the same section (it ignores `sys` and `label`;
+a run whose level is held as `z` is put 30 mm below the ceiling there).
 
-The sizes are starting sizes for drawing, **not engineering sizes**. The colours are this tool's own choice, **not a drawing standard**; they were picked to read
-on the light and the dark plan and to stay clear of the colours that carry meaning (red, green and blue axes, clash red). Both are in the table `SVC_SYS`
-at the top of `src/app/448-services.js` and can be edited there. The user's own size for a system is kept in `P.svc.def`, the last system in `P.svc.sys`,
-and the level for the next run in `P.svc.by`, `P.svc.drop` (30) and `P.svc.z` (2400).
+**Joins are worked out, not stored** (`svcJoints`), each time the plan or the 3D view is drawn:
 
-| Key | System | Code | Starting section mm | Colour |
-|---|---|---|---|---|
-| `sa` | Supply air duct | SA | 400 x 300 | `#1b9aaa` |
-| `ra` | Return air duct | RA | 400 x 300 | `#b89b14` |
-| `ea` | Exhaust air duct | EA | 300 x 250 | `#9a6a3c` |
-| `chw` | Chilled water pipe | CHW | diameter 100 | `#7a5fd0` |
-| `spm` | Sprinkler main | SPM | diameter 100 | `#d2478f` |
-| `spb` | Sprinkler branch | SPB | diameter 40 | `#dd77aa` |
-| `dw` | Domestic water pipe | DW | diameter 50 | `#4f7fa8` |
-| `dr` | Drainage pipe | DR | diameter 100 | `#6e7a2e` |
-| `ct` | Cable tray | CT | 300 x 100 | `#e8711a` |
-| `tr` | Cable trunking | TR | 150 x 100 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+- a **bend**: two or more pieces of one system that end on the same point with their undersides at the same level. On plan a disc of the run's
+  width closes the corner; in 3D each duct, tray or trunking solid carries on half a width past the shared end, and a pipe gets a ball at the bend.
+- a **set**: the same, with the undersides at different levels. A short vertical piece at that point joins them, from the lowest underside to the
+  highest top, with the section of the largest piece. It appears when a piece's level is changed and goes when the levels match again.
+  On plan it is a ring with a dot at the point. Details says both levels.
 
-### The 3D box of a piece
+Moving one piece does not move its neighbours: nothing ties them together yet (that is for the step where devices and runs connect).
 
-`svcBox(a, b, w, h, zb, floor)` gives the true box of one straight piece: start and end on plan, section, underside above its floor, and the floor's finished
-level in the building (0 for a single floor). It returns the centre (`cx`, `cy`), `len`, the direction `u` and normal `n`, the angle `ang`, the four plan corners `plan`,
-the levels above the floor `z0`, `z1` and in the building `wz0`, `wz1`.
-`svcBoxes(o, ceiling, floor)` gives that box for every piece of a run (ceiling and floor default to the floor being edited), each with `id`, `sys`, `i`, and
-`e0`, `e1`: how far the drawn solid carries on past the piece's start and end (half a width at a bend so the corner closes, nothing at a free end;
-old trunking with no `sys` keeps half a width at both ends, as it was always drawn). The 3D view draws its solids from these boxes, so a clash check can use them as they are.
+### Systems, codes, starting sizes, starting levels and colours
 
-The schedule has a Services part: one line per system and section with the number of runs and the total length in metres, and the CSV carries the same. No rates.
+The table `SVC_SYS` at the top of `src/app/448-services.js`; edit it there. The user's own size and level for a system are kept in `P.svc.def`,
+the last system in `P.svc.sys`, and whether the level is typed as a drop or a height in `P.svc.by`.
+
+The starting levels are three bands, 50 mm apart, so that the three kinds of service do not land on top of each other when first drawn:
+air ducts with their top 30 below the ceiling, pipes 380 (below the deepest duct, 300, plus 50), cable tray and trunking 530 (below the largest pipe,
+100, plus 50). With the starting sizes the three bands are 630 mm deep in all. Systems in one band share a starting level; two of them that cross are
+separated by hand with Pass under or Pass over. The bands, their order and the gaps are the coder's choice for drawing, **not a coordination standard**;
+they are the owner's to approve as rules later. (The first build gave each of the ten systems its own band. That came to 1,920 mm, more than a ceiling
+space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with no `sys` keeps the 30 it always had.
+
+| Key | System | Code | Starting section mm | Starting level: top below ceiling mm | Colour |
+|---|---|---|---|---|---|
+| `sa` | Supply air duct | SA | 400 x 300 | 30 | `#1b9aaa` |
+| `ra` | Return air duct | RA | 400 x 300 | 30 | `#b89b14` |
+| `ea` | Exhaust air duct | EA | 300 x 250 | 30 | `#9a6a3c` |
+| `chw` | Chilled water pipe | CHW | diameter 100 | 380 | `#7a5fd0` |
+| `spm` | Sprinkler main | SPM | diameter 100 | 380 | `#d2478f` |
+| `dr` | Drainage pipe | DR | diameter 100 | 380 | `#6e7a2e` |
+| `dw` | Domestic water pipe | DW | diameter 50 | 380 | `#4f7fa8` |
+| `spb` | Sprinkler branch | SPB | diameter 40 | 380 | `#dd77aa` |
+| `ct` | Cable tray | CT | 300 x 100 | 530 | `#e8711a` |
+| `tr` | Cable trunking | TR | 150 x 100 | 530 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+
+### Crossings
+
+- **Reading the order on plan.** Where two runs cross and one is wholly below the other, the lower one is drawn with a small break either side of
+  the upper one, and lower runs are drawn first. Runs that overlap in height cross with no break, as before. (`svcBreaks`; one pass over the pairs of pieces, with a box test first.)
+- **Pass under, Pass over.** With one piece selected, Details lists each run it crosses on plan and offers both. The piece is cut in three about the
+  crossing and the middle piece is put below or above the other run; the sets join it. One undo step. It is refused, with a message, when the piece
+  would go below the floor or through the ceiling. It never happens by itself and there is no warning about crossings.
+  The two numbers are in `SVC_PASS` and are **not clearances from a code**: `gap` 50 mm between the two runs, and `side` 150 mm that the moved stretch
+  carries on past each side of the other run (measured to the near face of the vertical piece). The user changes them in Details (`P.svc.gap`, `P.svc.side`).
+
+### A riser
+
+A vertical run through floors. It is placed with the Services tool set to "Riser" (a choice in the tool's Details beside the system, and a button
+on the phone's strip), with one click.
+
+| Field | Meaning |
+|---|---|
+| `t`, `cat`, `shape` | `item`, `Services`, `riser`. `isRiser` in `448-services.js` tests the shape. |
+| `sys` | The system. |
+| `w`, `d` | The section on plan, mm (a pipe holds its diameter in both and is drawn as a circle). |
+| `x`, `y`, `r` | Where it stands and its turn, as for any item. |
+| `from`, `to` | The bottom and top floors: level ids, as a lift or stair has. Empty means the lowest and the highest floor. |
+| `label` | The user's own text in place of "SA riser". |
+
+It is a building object (`isBldObj`): stored once in `bld.cores` and shown on every floor from `from` to `to`, so an edit on any floor edits the one
+riser. On plan it is its section at true size in the system colour with one diagonal across it, and its code beside it. It runs from the bottom
+floor's finished level to the top floor's ceiling (not through the slab above the last floor it serves). It is left out of the furniture schedule,
+the furniture count and the furniture overlap check.
+A StoreyBook from before this work shows it as a plain box on each floor, and if a floor is edited there it becomes a loose item of that floor.
+
+### The boxes (for the 3D view now and a clash check later)
+
+- `svcBox(a, b, w, h, zb, floor, opt)`: the true box of one piece. It returns the centre (`cx`, `cy`), `len`, the direction `u` and normal `n`, the
+  angle `ang`, the four plan corners `plan`, the levels above the floor `z0`, `z1` and in the building `wz0`, `wz1`, and `shape` (`rect` or `round`;
+  for `round`, `dia` is the diameter and the box is the bounding box). With `opt.vert` it is a vertical piece: `a` is the point, `w` by `opt.d` the
+  section on plan turned by `opt.ang`, and `h` its height.
+- `svcBoxes(o, ceiling, floor)`: that box for every piece of a run, each with `id`, `sys`, `i`, and `e0`, `e1`: how far the drawn solid carries on
+  past the piece's start and end (half a width at a bend of a duct, tray or trunking; nothing at a free end, at a set, or for a pipe; old trunking
+  with no `sys` keeps half a width at both ends).
+- `svcSetBoxes()`: the vertical piece of every set on the floor. `svcRiserBoxes(riser)`: one box per floor the riser passes, each on that floor's own
+  level (`lv`, `level`). `svcAllBoxes()`: every run, set and riser piece on the floor being edited.
+
+The 3D view, Walk and the Building view draw their solids from these boxes.
+
+### Schedule
+
+A Services part: one line per system and section with the number of runs (pieces) and the length in metres. A run's length is its length on plan
+plus the vertical pieces that join it: a set adds the step between the two levels (its height less one section). The CSV has the vertical part in its own column.
+Risers have their own lines ("Supply air duct riser"): system, section, how many, and the total height in metres. No rates.

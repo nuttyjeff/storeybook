@@ -1,7 +1,7 @@
 /* ================= schedule ================= */
 function scheduleData(){
   /* built-in joinery has its own section, measured by length and front area */
-  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)),rooms=S.objs.filter(o=>o.t==='room');
+  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)),rooms=S.objs.filter(o=>o.t==='room');
   const g=new Map();items.forEach(o=>{const mt=isOpening(o)||isCore(o)||isCol(o)||isSite(o)?'':mountOf(o),k=(o.code||'')+'|'+(o.label||o.name)+'|'+r1(o.w)+'x'+r1(o.d)+(mt&&mt!=='floor'?'|'+mt:'');if(!g.has(k))g.set(k,{code:o.code,name:o.label||o.name,cat:o.cat,w:r1(o.w),d:r1(o.d),qty:0,seats:0,rate:o.rate,mount:mt});const e=g.get(k);e.grp=isCeil(o)?'ceil':(isOpening(o)||isCol(o)||isCore(o))?'build':'furn';e.qty++;e.seats+=(+o.seats||0);if(e.rate==null&&o.rate!=null)e.rate=o.rate});
   const CO=Object.keys(CATS);const ci=c=>{const i=CO.indexOf(c);return i<0?99:i};
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));

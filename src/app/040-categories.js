@@ -19,7 +19,8 @@ const isCore=o=>!!o&&o.t==='item'&&o.cat==='Core';
 /* objects kept once for the whole building: cores and the columns a column grid places */
 /* site: roads, fences and outdoor items live once for the building, on the ground floor */
 const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
-const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol);
+/* service risers too (448-services.js): one object for the building, shown on every floor it passes */
+const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
 /* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */

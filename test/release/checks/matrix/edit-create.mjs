@@ -331,7 +331,8 @@ add(C,'c7-text','Text tool: click places a label and puts the cursor in its text
   const r=await created(pg,s0,nw=>{const o=nw[0]||{};return {ok:nw.length===1&&o.t==='text'&&o.text==='Label'&&nearP([o.x,o.y],[9500,4200]),at:[o.x,o.y]}});r.detail.in3D=await in3D(pg);if(pg.d3&&!r.detail.in3D)r.pass=false;return r});
 /* C8 */
 // mutation [trunk]: app.js:1341 `drop:30,gid:null};addObjs([o],false)` → `drop:30,gid:null};void([o],false)` → FAIL confirmed (2D; 3D is a parity gap)
-add(C,'c8-trunk','Trunk tool: click three points and Enter makes a ceiling trunk run',polyCheck('trunk',P3,nw=>{const o=nw[0]||{};return {ok:nw.length===1&&o.t==='trunk'&&o.w===150&&ptsEq(o.pts,P3),pts:o.pts}}));
+/* one run per straight piece since the services work (owner, 18 Dec 2026): three points make two runs */
+add(C,'c8-trunk','Trunk tool: click three points and Enter makes a ceiling trunk run for each straight piece',polyCheck('trunk',P3,nw=>{const o=nw[0]||{},q=nw[1]||{};return {ok:nw.length===2&&o.t==='trunk'&&q.t==='trunk'&&o.w===150&&q.w===150&&ptsEq(o.pts,P3.slice(0,2))&&ptsEq(q.pts,P3.slice(1)),pts:[o.pts,q.pts]}}));
 // mutation: none — fails on the real build on every setup it runs (a finding), so there is no passing behaviour to break
 add(C,'c8-trunk-esc','Trunk tool: Esc half-way cancels the run',polyEsc('trunk',P3.slice(0,2)));
 /* C9 */
