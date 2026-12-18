@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 18 Dec 2026, 08:16: PR 67 merged to main (conference room resize; the goal recorded). Also the nightly run.
+
+- **Owner's direction, 18 Dec:** the app is to design a whole building from a prompt, with AI agents as the consultants, to schematic and detailed design (stages 1 and 2); I am the product manager. Written into CLAUDE.md. Owner's choices: Singapore codes only; AI spend stays at the US$10 Monday cap; the owner approves all engineering rules; stage 1 and 2 deliverables agreed. Goal steps G1 to G9 are on the backlog.
+- **Merged:** PR 67 on a gate green first time (d1935c1). A room with a conference fit-out, resized by a corner or by Width or Depth in Details, keeps its kit as it is and centred; wall pieces stay on their walls; the bench follows its wall; the resize stops at the furniture.
+- **How it was finished:** the coder was stopped by the weekly usage limit for this model (resets 22 Dec) after committing the work. I ran its checks, confirmed the four new ones fail on the old code, ran the wider layers and took it through the gate. The nightly run's top backlog item was this same work. No AI calls.
+- **Self-test on the main preview, desktop, real controls:** 80 sqm room (Details Width 11,550, walls included) typed 400 narrower: still 58 items, 19 at the table, chairman still 5,235 mm from the centre screen, bench 19 to 18 seats: pass. One Undo: width back to 11,550 and bench back to 19: pass. Typed 3,000 narrower: stops at 9,858 with "The room stops here: the furniture would touch a wall...": pass. No errors.
+- **Fault seen, not fixed:** right after Undo, with the room still selected, Details went on showing the old width and bench count until the room was clicked again. The plan itself was right. On the backlog.
+- **Not tested by hand:** dragging a corner (the gate's checks cover mouse and touch); phone.
+- **Open decisions:** none. **Not live:** PRs 54 to 62 and 64 to 67.
+
 ## 17 Dec 2026, 20:16: PR 66 merged to main (wall displays in a U; a refit keeps its screen wall)
 
 - **Merged:** PR 66 on a green gate (3e3e90f). First attempt 17 of 18 jobs: the book job's landing checks timed out again on a slow GitHub machine (five checks, 30 minutes) and passed on one re-run. Second such case today (also PR 63); on the backlog.
