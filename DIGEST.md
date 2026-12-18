@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 19 Dec 2026, 00:38: PR 71 merged to main (services, slice 2c: new plans start with open ceilings)
+
+- **Merged:** PR 71 (9542b66), gate green on the second run. New plans carry a plan mark and start open; a room there goes to the slab soffit. "Use the floor's ceiling" and "Add false ceiling" per room. In 3D, a wall beside an open room rises to the soffit. Plans made before are untouched; format stays 8.
+- **First gate run failed, 8 checks, all phone 3D in the shell matrix** (mx-sh-i1-*-p3). Cause: the checks tapped a fixed spot assumed empty; the taller walls now cover it. Second cause found while fixing: a finger tap 7 px from an open menu is handed to the menu by the browser. Fixed in the test (spot chosen by what is under it, 30 px clear of an open menu). App code not changed for this. The coder had not run the shell matrix; neither had I before the first gate run. My miss.
+- **Before the gate:** six new checks 0 of 6 on main's code, 6 of 6 here. Local build, load, golden, smoke 311/311 (s-su-5 passed on its second run), textfit 84/84, visual 12/12, deploy 10/10. Four sample pictures re-accepted locally and for GitHub's fonts (3D and Walk: taller walls, no ceiling overhead).
+- **Self-test on the main preview, desktop, real controls:** new room's Details reads "Open ceiling: the room goes up to the slab soffit, 3,700 mm above the floor", no ceiling label on plan: pass. "Use the floor's ceiling": plan label "Ceiling 2,800": pass. One Undo: back to open: pass. "Add false ceiling": "False ceiling 2,800": pass. 3D: walls of the open room visibly taller than with the floor's ceiling: pass. No errors.
+- **Emulated iPhone 13:** room drawn by touch; Details shows the open ceiling text and both buttons inside the screen; no sideways scroll; no errors: pass.
+- **Seen, not fixed:** in 3D the open room's taller walls run off the top of the default view on desktop. Same family as the 3D framing item on the backlog.
+- **Not tested by hand:** opening a plan saved before this change (the gate's s-oc-old covers it); the conference preset in an open room (s-oc-conf covers it); Walk; a real iPhone.
+- **Open decisions:** 3 (conference room in an open plan; "Floor to ceiling" in an open plan; doors and full-height carpentry in an open room). **Not live:** PRs 54 to 62 and 64 to 71.
+
 ## 18 Dec 2026, 22:50: PR 70 merged to main (services, slice 2b: slab soffit and false ceilings)
 
 - **Merged:** PR 70 on a gate green first time (9ee29c5). Owner's decision: service levels are measured down from the slab soffit. A room can be given its own false ceiling, set by number or by Push/Pull, and removed; ceiling items follow the room's ceiling; services stay under the soffit. Run Details states where the run sits against a false ceiling.
