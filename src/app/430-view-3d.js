@@ -126,6 +126,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
       drawD3Overlay();return}
     if(d3down&&d3ClickPoly(tool)){const moved=Math.hypot(e.clientX-d3down.x,e.clientY-d3down.y)>5;d3down=null;if(moved)return;/* was an orbit */
       const w=floorAt(e);if(!w)return;
+      if(tool==='trunk'&&svcKind()==='riser'){svcPlaceRiser(d3Next(w));drawD3Overlay();return}
       if(polyPts&&polyPts.length>=2){const p0=projG(polyPts[0][0],polyPts[0][1]),cur=[e.clientX-$('#v3c').getBoundingClientRect().left,e.clientY-$('#v3c').getBoundingClientRect().top];if(Math.hypot(p0[0]-cur[0],p0[1]-cur[1])<12){finishPoly(true);drawD3Overlay();return}}
       const np=d3Next(w);if(!polyPts)polyPts=[np];else polyPts.push(np);lastW3=w;drawD3Overlay();polyBar();escSync()}
   };
@@ -356,6 +357,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
           T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide}}
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
+    else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},ceilH,sub?ftfH:null,lvI)}
     else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH)}
     else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?ceilH-(o.drop||0)-Math.max(10,o.h||50):0,ceilH)){}
     else if(isCeil(o)){const top=ceilH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
@@ -389,7 +391,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
     if(!/^door/.test(shp))mergeItemGroup(g,THREE);
     group.add(g);
   });
-  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>svcModel(o,group,{THREE,mat,s,dark},ceilH,sub));
+  if(LY('ceil'))svcModelAll(group,{THREE,mat,s,dark},ceilH,sub);
   if(sub)return{cx,cy,B};
   try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}
   T3.sh=true;
