@@ -2,6 +2,18 @@
 
 Newest first. One entry per unattended run.
 
+## 18 Dec 2026, 22:50: PR 70 merged to main (services, slice 2b: slab soffit and false ceilings)
+
+- **Merged:** PR 70 on a gate green first time (9ee29c5). Owner's decision: service levels are measured down from the slab soffit. A room can be given its own false ceiling, set by number or by Push/Pull, and removed; ceiling items follow the room's ceiling; services stay under the soffit. Run Details states where the run sits against a false ceiling.
+- **Before the gate:** local build 11/11, load 16/16, golden 8/8, smoke 305/305, textfit 84/84, visual 12/12, deploy 10/10. Coder: users 14/14, chaos 11/11, matrix 672/672.
+- **Self-test on the main preview, desktop, real controls:** room Details shows the Ceiling section with "The slab soffit is 900 mm above it": pass. "Add false ceiling" puts "False ceiling 2,800" on the plan: pass. Typed 2,400: plan label follows: pass. A trunking run in the room: Details reads "Top 530 below soffit · 3,170 above floor ... False ceiling at 2,400 this run is 670 above it": pass. "Remove false ceiling": plan reads "Open ceiling": pass. One Undo brings the 2,400 ceiling back: pass. 3D shows the run under the soffit. No errors.
+- **Emulated iPhone 13:** room drawn by touch, Details sheet, "Add false ceiling" (120 by 40, in view), label on plan, remove: pass. No sideways scroll, no errors.
+- **Not tested by hand:** Push/Pull drag on the ceiling (typed value only; the gate's checks cover the drag); a ceiling light following the ceiling; Walk; a real iPhone.
+- **My script's fault, not the app's:** three phone runs failed on my own selectors before the fourth reached Details.
+- **Stop in between:** the services coder was refused once with "You've hit your 5-hour limit · resets 9:20am (UTC)". Resumed after that time on slice 2c.
+- **Owner's answers recorded (109a48a):** new plans start open; open-room walls rise to the soffit; risers end at the soffit; false ceiling details kept.
+- **Open decisions:** 0. **Not live:** PRs 54 to 62 and 64 to 70.
+
 ## 18 Dec 2026, 14:17: PR 69 merged to main (services, slice 2 of 4)
 
 - **Merged:** PR 69 on a gate green first time (3c65ad4). One run per straight piece and the tool stays on (owner). Separation in the ceiling space (owner): three starting bands 630 mm deep, a vertical piece where joined pieces differ in level, Pass under and Pass over, a break on the lower run on plan. Round pipes. Risers through floors.

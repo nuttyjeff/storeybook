@@ -3,7 +3,8 @@
    Every check fails on the code before this work: there was no soffit, no room ceiling of its own, no svcSoffit, roomCeil or fcAdd, and no Ceiling part in a room's Details. */
 import {ev,to3D} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
-const rooms=async pg=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'r1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]],gid:null},{id:'r2',t:'room',name:'Store',pts:[[9000,0],[13000,0],[13000,6000],[9000,6000]],gid:null}],false);o.fit()});await w(pg,350)};
+/* these checks are about a plan made before open ceilings became the start for new plans (no oc mark): its rooms are on the floor's ceiling. New plans are in open-ceilings.mjs */
+const rooms=async pg=>{await ev(pg,()=>{const o=window.__osp,p=o.blankPlan();delete p.oc;o.newTab(p);o.addObjs([{id:'r1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]],gid:null},{id:'r2',t:'room',name:'Store',pts:[[9000,0],[13000,0],[13000,6000],[9000,6000]],gid:null}],false);o.fit()});await w(pg,350)};
 const get=(pg,id)=>ev(pg,id=>{const o=window.__osp.byId(id);return o?JSON.parse(JSON.stringify(o)):null},id);
 const near=(a,b,t=2)=>Math.abs(a-b)<=t;
 const pick=async(pg,id)=>{await ev(pg,id=>{const o=window.__osp;o.setTool('select');o.selectIds([id]);if(!o.P().insp)document.querySelector('#t-insp').click();o.showTab('sel')},id);await w(pg,250)};
