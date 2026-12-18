@@ -1,2 +1,0 @@
-/* ================= test hook: services ================= */
-/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{svcSys:()=>SVC_SYS,svcSysOf:o=>svcSys(o),svcSpec:k=>svcSpec(k),svcNew:(p,k)=>svcNew(p,k),svcLevel:(o,c)=>svcLevel(o,c),svcBox:(a,b,w,h,z,f)=>svcBox(a,b,w,h,z,f),svcBoxes:(o,c,f)=>svcBoxes(o,c,f),svcSched:()=>svcSched(),svcCeil:()=>svcCeil(),svcFloor:()=>svcFloor(),svcColor:(o,d)=>svcColor(o,d)});/*@end-dev-only*/
