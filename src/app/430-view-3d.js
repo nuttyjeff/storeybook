@@ -389,8 +389,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
     if(!/^door/.test(shp))mergeItemGroup(g,THREE);
     group.add(g);
   });
-  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{const top=ceilH-(o.drop||0),hh=Math.max(20,o.h||100),ww=Math.max(20,o.w||150),y=top-hh/2;const mtl=mat(o.col||(dark?'#8a9097':'#b4b9bd'),{__hl:0.4});
-    for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],bq=o.pts[i+1],L=Math.hypot(bq[0]-a[0],bq[1]-a[1]);if(L<1)continue;const bx=new THREE.Mesh(new THREE.BoxGeometry((L+ww)*s,hh*s,ww*s),mtl);bx.position.set((a[0]+bq[0])/2*s,y*s,(a[1]+bq[1])/2*s);bx.rotation.y=-Math.atan2(bq[1]-a[1],bq[0]-a[0]);bx.castShadow=true;if(!sub)bx.userData.id=o.id;group.add(bx)}});
+  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>svcModel(o,group,{THREE,mat,s,dark},ceilH,sub));
   if(sub)return{cx,cy,B};
   try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}
   T3.sh=true;

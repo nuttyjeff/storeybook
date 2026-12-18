@@ -1,0 +1,153 @@
+/* smoke checks: the Services tool (goal step G1, slice 1, 18 Dec 2026): ceiling trunking grown into typed service runs.
+   Each check gets its own fresh page (see the folder runner in ../smoke.mjs). Every check fails on the code before this work: there was no system,
+   no level from the floor, no Services part of the schedule, no svcBox, and the Library row and the tool's Details did not exist. */
+import {ev,to3D,mdrag} from './_lib.mjs';
+const w=(pg,ms)=>pg.waitForTimeout(ms);
+const room=async pg=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'sr1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.fit()});await w(pg,350)};
+const scr=(pg,x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
+const clickAt=async(pg,x,y)=>{const p=await scr(pg,x,y);await pg.mouse.move(p[0],p[1]);await pg.mouse.click(p[0],p[1]);await w(pg,200)};
+const moveTo=async(pg,x,y)=>{const p=await scr(pg,x,y);await pg.mouse.move(p[0],p[1]);await w(pg,120)};
+const runs=pg=>ev(pg,()=>window.__osp.S().objs.filter(x=>x.t==='trunk').map(x=>JSON.parse(JSON.stringify(x))));
+const get=(pg,id)=>ev(pg,id=>{const o=window.__osp.byId(id);return o?JSON.parse(JSON.stringify(o)):null},id);
+const near=(a,b,t=2)=>Math.abs(a-b)<=t;
+const rgb=h=>{const n=parseInt(h.slice(1),16);return`rgb(${n>>16&255}, ${n>>8&255}, ${n&255})`};
+const libStart=async pg=>{await ev(pg,()=>{const o=window.__osp;if(o.tool()!=='trunk')document.querySelector('#lib-list [data-ltool="trunk"]').click()});await w(pg,300)};
+const setT=async(pg,k,v)=>{await ev(pg,([k,v])=>{const e=document.querySelector(`#p-sel [data-st="${k}"]`);if(!e)throw new Error('no tool field '+k);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},[k,v]);await w(pg,200)};
+const setF=async(pg,f,v)=>{await ev(pg,([f,v])=>{const e=document.querySelector(`#p-sel [data-f="${f}"]`);if(!e)throw new Error('no Details field '+f);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},[f,v]);await w(pg,200)};
+const pick=async(pg,id)=>{await ev(pg,id=>{const o=window.__osp;o.setTool('select');o.selectIds([id]);if(!o.P().insp)document.querySelector('#t-insp').click();o.showTab('sel')},id);await w(pg,250)};
+/* what the plan draws for a run: the band's class, width, colour and ends, and the text along it */
+const dom=(pg,id)=>ev(pg,id=>{const p=document.querySelector(`#plan path.trunk[data-id="${id}"]`);if(!p)return null;const cs=getComputedStyle(p),o=window.__osp.byId(id);
+  const txt=[...document.querySelectorAll('#plan text.it-lbl')].map(t=>t.textContent);return{cls:p.getAttribute('class'),sw:p.getAttribute('stroke-width'),stroke:cs.stroke,cap:cs.strokeLinecap,style:p.getAttribute('style'),txt}},id);
+/* every solid the 3D view drew for a run: centre, size along its own axes and turn, in mm */
+const solids=(pg,id)=>ev(pg,id=>{const T=window.__osp.T3(),out=[];T.scene.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.id===id&&m.geometry&&m.geometry.parameters){const g=m.geometry.parameters,k=1000;m.updateWorldMatrix(true,false);const p=new T.THREE.Vector3();m.getWorldPosition(p);
+  out.push({len:g.width*k,h:g.height*k,w:g.depth*k,y:p.y*k,ry:m.rotation.y,x:m.position.x*k,z:m.position.z*k})}});return out},id);
+const SYS={sa:['Supply air duct','SA',400,300,'#1b9aaa'],ra:['Return air duct','RA',400,300,'#b89b14'],ea:['Exhaust air duct','EA',300,250,'#9a6a3c'],chw:['Chilled water pipe','CHW',100,100,'#7a5fd0'],spm:['Sprinkler main','SPM',100,100,'#d2478f'],
+  spb:['Sprinkler branch','SPB',40,40,'#dd77aa'],dw:['Domestic water pipe','DW',50,50,'#4f7fa8'],dr:['Drainage pipe','DR',100,100,'#6e7a2e'],ct:['Cable tray','CT',300,100,'#e8711a'],tr:['Cable trunking','TR',150,100,null]};
+const PIPE=['chw','spm','spb','dw','dr'];
+export const checks=[
+{id:'s-svc-draw',name:'Services tool: the Library row "Services" and Search start it and Details shows the system, section and level for the next run; each of the ten systems is drawn with two clicks and Enter and comes out with its system, starting section, colour and code on the plan; a typed length, a double-click end and Esc work as for walls; a size set for a system is kept for the next run and Reset size puts it back; undo and redo',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:180000,
+ run:async(pg)=>{const d={};try{await room(pg);
+   const row=await ev(pg,()=>{const r=document.querySelector('#lib-list [data-ltool="trunk"]');return r?r.querySelector('.nm').textContent:null});await libStart(pg);
+   d.tool=await ev(pg,()=>({tool:window.__osp.tool(),hint:(document.querySelector('#hint')||{}).textContent||'',big:(document.querySelector('#p-sel .big')||{}).textContent,opts:[...document.querySelectorAll('#p-sel [data-st="sys"] option')].map(x=>x.value).join(),f:['w','h','lvlby','drop'].map(k=>!!document.querySelector(`#p-sel [data-st="${k}"]`)).join(),dock:!!document.querySelector('.dock [data-tool="trunk"]'),table:Object.entries(window.__osp.svcSys()).map(([k,v])=>[k,v.n,v.code,v.w,v.h,v.col].join(':')).join('|')}));
+   const ok1=row==='Services'&&d.tool.tool==='trunk'&&/Services/.test(d.tool.hint)&&d.tool.big==='Services'&&d.tool.opts===Object.keys(SYS).join()&&d.tool.f==='true,true,true,true'&&!d.tool.dock&&d.tool.table===Object.entries(SYS).map(([k,v])=>[k,...v].join(':')).join('|');
+   /* every system: one run each, 500 apart down the room */
+   const bad=[];let i=0;for(const k of Object.keys(SYS)){const y=400+i*500;i++;await libStart(pg);await setT(pg,'sys',k);const hint=await ev(pg,()=>document.querySelector('#hint').textContent);
+     await clickAt(pg,1000,y);await clickAt(pg,8000,y);await pg.keyboard.press('Enter');await w(pg,350);const L=await runs(pg),o=L[L.length-1],[nm,code,W,H,col]=SYS[k];if(L.length!==i||!o){bad.push(k+' not drawn');continue}
+     const D=await dom(pg,o.id);await ev(pg,()=>window.__osp.selectIds([]));await w(pg,120);const D2=await dom(pg,o.id),lab=code+' '+(PIPE.includes(k)?'ø'+W:W+'×'+H);
+     if(!(o.sys===k&&o.w===W&&o.h===H&&o.drop===30&&o.z===undefined&&o.pts.length===2&&near(o.pts[1][0]-o.pts[0][0],7000)))bad.push(k+' object '+JSON.stringify(o));
+     if(!hint.includes(nm))bad.push(k+' hint '+hint);
+     if(!(D2&&/\bsvc\b/.test(D2.cls)&&D2.sw===String(W)&&D2.cap==='butt'&&(col?D2.stroke===rgb(col):D2.stroke===rgb('#9aa1a8'))&&D2.txt.includes(lab)))bad.push(k+' plan '+JSON.stringify(D2));
+     if(!(D&&/\bsel\b/.test(D.cls)))bad.push(k+' not selected after drawing')}
+   d.bad=bad;const ok2=!bad.length&&(await ev(pg,()=>window.__osp.tool()))==='select';
+   /* a typed length: 2,500 along the way the pointer went; then a double-click end; then Esc half-way */
+   await libStart(pg);await setT(pg,'sys','sa');await clickAt(pg,1000,5600);await moveTo(pg,4000,5600);await pg.keyboard.type('2500');await pg.keyboard.press('Enter');await w(pg,150);await pg.keyboard.press('Enter');await w(pg,250);
+   let L=await runs(pg);const a=L[L.length-1];d.typed=a&&a.pts;const ok3=L.length===11&&a.sys==='sa'&&near(Math.hypot(a.pts[1][0]-a.pts[0][0],a.pts[1][1]-a.pts[0][1]),2500,1)&&near(a.pts[1][1],5600,1);
+   await libStart(pg);await clickAt(pg,5000,5600);await clickAt(pg,5000,5000);await clickAt(pg,7000,5000);await clickAt(pg,7000,5000);await w(pg,250);L=await runs(pg);const b=L[L.length-1];d.dbl=b&&b.pts;const ok4=L.length===12&&b.pts.length===3&&b.sys==='sa';
+   await libStart(pg);await clickAt(pg,8500,5600);await moveTo(pg,8500,5000);await pg.keyboard.press('Escape');await w(pg,200);const nEsc=(await runs(pg)).length;await ev(pg,()=>window.__osp.setTool('select'));const ok5=nEsc===12;
+   /* the size for a system is kept, per system, and Reset size puts the table's back */
+   await libStart(pg);await setT(pg,'sys','ra');await setT(pg,'w','600');await setT(pg,'h','350');await setT(pg,'sys','ct');await setT(pg,'sys','ra');const sp1=await ev(pg,()=>window.__osp.svcSpec());
+   await clickAt(pg,8200,400);await clickAt(pg,8200,2000);await pg.keyboard.press('Enter');await w(pg,250);L=await runs(pg);const c=L[L.length-1];await libStart(pg);await ev(pg,()=>document.querySelector('#p-sel [data-svc="reset"]').click());await w(pg,150);const sp2=await ev(pg,()=>window.__osp.svcSpec());
+   d.kept=[sp1.w,sp1.h,c&&c.w,c&&c.h,sp2.w,sp2.h];const ok6=sp1.sys==='ra'&&sp1.w===600&&sp1.h===350&&c.sys==='ra'&&c.w===600&&c.h===350&&sp2.w===400&&sp2.h===300;await ev(pg,()=>window.__osp.setTool('select'));
+   /* Search finds it by its name and by trunking's old one */
+   const viaSearch=async q=>{await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await pg.keyboard.press('Control+k');await w(pg,300);await pg.keyboard.type(q);await w(pg,350);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await w(pg,150);const t=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));return[top,t]};
+   d.search=[await viaSearch('Services'),await viaSearch('Trunk')];const ok7=d.search.every(x=>/^Services/.test(x[0]||'')&&x[1]==='trunk');
+   await ev(pg,()=>window.__osp.undo());await w(pg,150);const nU=(await runs(pg)).length;await ev(pg,()=>window.__osp.redo());await w(pg,150);const nR=(await runs(pg)).length;d.undo=[nU,nR];const ok8=nU===12&&nR===13;
+   await ev(pg,()=>{delete window.__osp.P().svc});
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7,ok8];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-svc-level',name:'Service level: a run holds either its drop below the ceiling or its underside above the floor; Details switches between the two without moving the run, shows the other one worked out from the floor\'s ceiling height, and a change of ceiling height moves a run set by drop but not one set from the floor; a level set from the floor can be picked for the next run',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:async(pg)=>{const d={};try{await room(pg);const ceil=await ev(pg,()=>window.__osp.svcCeil());
+   const id=await ev(pg,()=>{const o=window.__osp,r=o.svcNew([[1000,1000],[8000,1000]],'sa');o.addObjs([r],false);return r.id});await w(pg,200);
+   let o=await get(pg,id),lv=await ev(pg,id=>window.__osp.svcLevel(window.__osp.byId(id)),id);d.a=[o.drop,o.z,lv,ceil];const ok1=o.drop===30&&o.z===undefined&&lv.by==='drop'&&lv.top===ceil-30&&lv.bot===ceil-330;
+   await pick(pg,id);const note=()=>ev(pg,()=>(document.querySelector('#p-sel [data-svcout]')||{}).textContent||'');const n1=await note(),f1=await ev(pg,()=>[!!document.querySelector('#p-sel [data-f="drop"]'),!!document.querySelector('#p-sel [data-f="z"]')].join());
+   const ok2=f1==='true,false'&&n1.includes((ceil-330).toLocaleString('en-SG'))&&/above the floor/.test(n1);
+   await setF(pg,'lvlby','z');o=await get(pg,id);const f2=await ev(pg,()=>[!!document.querySelector('#p-sel [data-f="drop"]'),!!document.querySelector('#p-sel [data-f="z"]'),(document.querySelector('#p-sel [data-f="z"]')||{}).value].join()),n2=await note();d.b=[o.drop,o.z,f2,n2];
+   const ok3=o.z===ceil-330&&o.drop===undefined&&f2==='false,true,'+(ceil-330)&&/30 mm below the ceiling/.test(n2);
+   await setF(pg,'z','2000');o=await get(pg,id);const n3=await note();lv=await ev(pg,id=>window.__osp.svcLevel(window.__osp.byId(id)),id);d.c=[o.z,n3,lv];const ok4=o.z===2000&&lv.bot===2000&&lv.top===2300&&lv.drop===ceil-2300&&n3.includes((ceil-2300).toLocaleString('en-SG')+' mm below');
+   await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await w(pg,150);await pick(pg,id);await setF(pg,'lvlby','drop');o=await get(pg,id);d.e=[o.drop,o.z];const ok5=o.drop===ceil-2300&&o.z===undefined;
+   /* a second run set from the floor; then the floor's ceiling goes up 400 */
+   const id2=await ev(pg,()=>{const o=window.__osp,r=o.svcNew([[1000,2000],[8000,2000]],'ct');delete r.drop;r.z=2200;o.addObjs([r],false);return r.id});
+   const mv=await ev(pg,([a,b])=>{const o=window.__osp,S=o.S();if(!S.bld)return null;const c0=o.svcCeil();S.bld.levels.forEach(l=>{l.ceiling=c0+400});const c1=o.svcCeil();return{c0,c1,A:o.svcLevel(o.byId(a)),B:o.svcLevel(o.byId(b))}},[id,id2]);d.mv=mv;
+   const ok6=!!mv&&mv.c1===mv.c0+400&&mv.A.top===mv.c1-(ceil-2300)&&mv.A.bot===2000+400&&mv.B.bot===2200&&mv.B.top===2300&&mv.B.drop===mv.c1-2300;
+   /* the level for the next run: from the floor, 2,100 */
+   await libStart(pg);await setT(pg,'lvlby','z');await setT(pg,'z','2100');await setT(pg,'sys','dw');await clickAt(pg,1000,3000);await clickAt(pg,5000,3000);await pg.keyboard.press('Enter');await w(pg,250);const L=await runs(pg),n=L[L.length-1];d.n=[n.sys,n.z,n.drop];const ok7=n.sys==='dw'&&n.z===2100&&n.drop===undefined;
+   await ev(pg,()=>{delete window.__osp.P().svc});
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-svc-3d',name:'Services in 3D: a supply duct is a solid of its width and height with its top at its drop below the ceiling and its ends where it was drawn; a cable tray set from the floor has its underside at that height, one solid per straight piece, closed at the bend; each takes its system colour; and every solid is the box svcBoxes gives for that piece (old trunking with no system too)',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:async(pg)=>{const d={};try{await room(pg);
+   const r=await ev(pg,()=>{const o=window.__osp,a=o.svcNew([[1000,1000],[8000,1000]],'sa'),b=o.svcNew([[2000,2000],[2000,5000],[7000,5000]],'ct');delete b.drop;b.z=2200;const c={id:'oldtk',t:'trunk',pts:[[1000,5500],[4000,5500]],w:150,h:100,drop:30,gid:null};o.addObjs([a,b,c],false);
+     /* the pure box: a diagonal piece on a floor 4,000 up */
+     const bx=o.svcBox([0,0],[3000,4000],400,300,2500,4000);return{a:a.id,b:b.id,ceil:o.svcCeil(),bx}});await w(pg,200);const ceil=r.ceil;
+   const bx=r.bx;d.bx=bx;const ok0=bx.len===5000&&bx.w===400&&bx.h===300&&bx.cx===1500&&bx.cy===2000&&bx.z0===2500&&bx.z1===2800&&bx.wz0===6500&&bx.wz1===6800&&near(bx.u[0],0.6,0.001)&&near(bx.u[1],0.8,0.001)&&near(bx.plan[0][0],-160,0.01)&&near(bx.plan[0][1],120,0.01)&&near(bx.plan[2][0],3160,0.01)&&near(bx.plan[2][1],3880,0.01);
+   await to3D(pg);await w(pg,600);const A=await solids(pg,r.a),B=await solids(pg,r.b);d.A=A;d.B=B;
+   const ok1=A.length===1&&near(A[0].len,7000,1)&&near(A[0].w,400,1)&&near(A[0].h,300,1)&&near(A[0].y+150,ceil-30,1)&&near(A[0].y-150,ceil-330,1);
+   const ok2=B.length===2&&B.every(m=>near(m.w,300,1)&&near(m.h,100,1)&&near(m.y-50,2200,1)&&near(m.y+50,2300,1))&&near(B[0].len,3150,1)&&near(B[1].len,5150,1);
+   const cmp=await ev(pg,ids=>{const o=window.__osp,T=o.T3(),bad=[];let n=0;ids.forEach(id=>{const bs=o.svcBoxes(o.byId(id)),ms=[];T.scene.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.id===id&&m.geometry&&m.geometry.parameters)ms.push(m)});if(ms.length!==bs.length){bad.push(id+' '+ms.length+' solids, '+bs.length+' boxes');return}
+     bs.forEach((b,i)=>{const m=ms[i],g=m.geometry.parameters,k=1000,sh=(b.e1-b.e0)/2,e=(x,y)=>Math.abs(x-y)>0.5;n++;if(e(g.width*k,b.len+b.e0+b.e1)||e(g.height*k,b.h)||e(g.depth*k,b.w)||e(m.position.x*k,b.cx+b.u[0]*sh)||e(m.position.z*k,b.cy+b.u[1]*sh)||e(m.position.y*k,(b.z0+b.z1)/2)||Math.abs(m.rotation.y+b.ang)>1e-6)bad.push(id+' piece '+i)})});
+     const hex=id=>{let c=null;T.scene.traverse(m=>{if(!c&&m.isMesh&&m.userData&&m.userData.id===id)c='#'+m.material.color.getHexString()});return c};
+     const ob=o.svcBoxes(o.byId('oldtk'))[0];return{bad,n,cols:ids.map(hex),old:[ob.e0,ob.e1,ob.len,ob.sys]}},[r.a,r.b,'oldtk']);d.cmp=cmp;
+   const ok3=!cmp.bad.length&&cmp.n===4&&cmp.old.join()==='75,75,3000,tr'&&!!cmp.cols[0]&&!!cmp.cols[1]&&cmp.cols[0]!==cmp.cols[1]&&cmp.cols[1]!==cmp.cols[2];
+   d.errs=pg.errs.slice(0,3);d.ok=[ok0,ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-svc-schedule',name:'Schedule: a Services part lists one line per system and section with the number of runs and the total length in metres (old trunking counts as cable trunking), and the CSV carries the same lines; no rates',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:async(pg)=>{const d={};try{await room(pg);
+   const r=await ev(pg,()=>{const o=window.__osp,a=o.svcNew([[500,500],[8500,500]],'sa'),b=o.svcNew([[500,1000],[3500,1000],[3500,5000]],'sa'),c=o.svcNew([[500,1500],[2500,1500]],'sa');c.w=500;const e=o.svcNew([[500,2000],[6500,2000]],'spm'),t={id:'oldtk',t:'trunk',pts:[[500,5500],[1500,5500]],w:150,h:100,drop:30,gid:null};
+     o.addObjs([a,b,c,e,t],false);if(!o.P().insp)document.querySelector('#t-insp').click();o.showTab('sch');return{L:o.svcSched().map(x=>[x.sys,x.code,x.name,x.w,x.h,x.runs,x.len.toFixed(2)].join(':')),rows:o.svcRows(),csv:o.svcCSV()}});await w(pg,300);
+   d.L=r.L;const ok1=r.L.join('|')==='sa:SA:Supply air duct:400:300:2:15.00|sa:SA:Supply air duct:500:300:1:2.00|spm:SPM:Sprinkler main:100:100:1:6.00|tr:TR:Cable trunking:150:100:1:1.00';
+   const html=await ev(pg,()=>{const p=document.querySelector('#p-sch');const sec=[...p.querySelectorAll('.sec')].find(s=>s.textContent.trim()==='Services');const t=sec&&sec.nextElementSibling;return t?{rows:[...t.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(c=>c.textContent.trim()).join('/')),foot:[...t.querySelectorAll('tfoot td')].map(c=>c.textContent.trim()).join('/'),head:[...t.querySelectorAll('th')].map(c=>c.textContent.trim()).join('/')}:null});d.html=html;
+   const ok2=!!html&&html.head==='System/Runs/Length m'&&html.rows.length===4&&/^Supply air duct.*SA · 400×300 mm\/2\/15\.00$/.test(html.rows[0])&&/^Sprinkler main.*SPM · ø100 mm\/1\/6\.00$/.test(html.rows[2])&&html.foot==='Total/5/24.00';
+   const i=r.rows.findIndex(x=>x[0]==='Services'&&x.length===1),rr=i<0?[]:r.rows.slice(i+1,i+6).map(x=>x.join(','));d.rows=rr;
+   const ok3=rr[0]==='System,Code,Width mm,Height mm,Runs,Length m'&&rr[1]==='Supply air duct,SA,400,300,2,15.00'&&rr[2]==='Supply air duct,SA,500,300,1,2.00'&&rr[3]==='Sprinkler main,SPM,100,100,1,6.00'&&rr[4]==='Cable trunking,TR,150,100,1,1.00'&&/Services\r?\nSystem,Code,Width mm,Height mm,Runs,Length m\r?\nSupply air duct,SA,400,300,2,15\.00/.test(r.csv);
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-svc-old',name:'An old plan with plain trunking loads as cable trunking, is drawn as it always was (grey, round ends, its bare size as the label, half a width past each end in 3D) and saves back with not one field changed; the same file with typed runs keeps their system, level from the floor and label through save and reload',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:async(pg)=>{const d={};try{await room(pg);
+   const OLD=[{id:'tkA',t:'trunk',pts:[[1000,1000],[8000,1000]],w:150,h:100,drop:30,gid:null},{id:'tkB',t:'trunk',pts:[[1000,2000],[4000,2000],[4000,4000]],w:300,h:75,drop:250,gid:null,col:'#1f7a4d'}];
+   const NEW=[{id:'svA',t:'trunk',sys:'sa',pts:[[1000,3000],[3000,3000]],w:400,h:300,gid:null,z:2400},{id:'svB',t:'trunk',sys:'chw',pts:[[1000,5000],[8000,5000]],w:100,h:100,gid:null,drop:120,label:'CHW flow'}];
+   const r=await ev(pg,async([OLD,NEW])=>{const o=window.__osp,pick=p=>p.objs.filter(x=>x.t==='trunk');o.addObjs(OLD.concat(NEW).map(x=>JSON.parse(JSON.stringify(x))),false);const j0=o.planJSON(),v=JSON.parse(j0).v;
+     o.openPlanText(j0,'svc-old');await new Promise(r=>setTimeout(r,300));const j1=o.planJSON();o.openPlanText(j1,'svc-old2');await new Promise(r=>setTimeout(r,300));const p2=JSON.parse(o.planJSON());o.fit();
+     return{v,t0:pick(JSON.parse(j0)),t1:pick(JSON.parse(j1)),t2:pick(p2),sys:['tkA','svA','svB'].map(id=>o.svcSysOf(o.byId(id))).join()}},[OLD,NEW]);await w(pg,300);
+   const all=JSON.stringify(OLD.concat(NEW));d.v=r.v;d.t2=r.t2;const ok1=r.v===8&&JSON.stringify(r.t0)===all&&JSON.stringify(r.t1)===all&&JSON.stringify(r.t2)===all&&r.sys==='tr,sa,chw';
+   await ev(pg,()=>window.__osp.selectIds([]));await w(pg,150);const A=await dom(pg,'tkA'),B=await dom(pg,'tkB'),N=await dom(pg,'svB');d.dom=[A,B&&B.style,N&&N.txt];
+   const ok2=!!A&&A.cls==='trunk'&&A.sw==='150'&&A.style===null&&A.stroke===rgb('#9aa1a8')&&A.cap==='round'&&A.txt.includes('150×100')&&!A.txt.some(t=>/^TR /.test(t))&&/#1f7a4d/.test(B.style||'')&&B.cls==='trunk'&&N.txt.includes('CHW flow')&&N.txt.includes('SA 400×300');
+   await to3D(pg);await w(pg,600);const M=await solids(pg,'tkA'),ceil=await ev(pg,()=>window.__osp.svcCeil()),S=await solids(pg,'svA');d.M=M;d.S=S;
+   const ok3=M.length===1&&near(M[0].len,7150,1)&&near(M[0].w,150,1)&&near(M[0].h,100,1)&&near(M[0].y+50,ceil-30,1)&&S.length===1&&near(S[0].len,2000,1)&&near(S[0].y-150,2400,1);
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-svc-edit',name:'A service run is edited as trunking was: Details changes the system (a pipe takes one diameter), the section, the label and the colour, and System colour takes the colour off again; dragging moves it, Rotate turns it, copy and paste and Delete work, each step undoes and redoes, and the run keeps its system through all of it',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
+ run:async(pg)=>{const d={};try{await room(pg);
+   const id=await ev(pg,()=>{const o=window.__osp,r=o.svcNew([[2000,2000],[7000,2000]],'ea');o.addObjs([r],false);return r.id});await w(pg,200);await pick(pg,id);
+   d.f=await ev(pg,()=>({f:['sys','w','h','lvlby','drop','label'].map(f=>!!document.querySelector(`#p-sel [data-f="${f}"]`)).join(),big:document.querySelector('#p-sel .big').textContent,len:(document.querySelector('#p-sel .kv dd')||{}).textContent}));
+   const ok1=d.f.f==='true,true,true,true,true,true'&&d.f.big==='Exhaust air duct'&&/5,000 mm/.test(d.f.len||'');
+   await setF(pg,'w','450');await setF(pg,'h','200');let o=await get(pg,id);const ok2=o.w===450&&o.h===200&&(await dom(pg,id)).sw==='450';
+   await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await w(pg,150);await pick(pg,id);await setF(pg,'sys','chw');o=await get(pg,id);d.pipe=[o.sys,o.w,o.h,await ev(pg,()=>[!!document.querySelector('#p-sel [data-f="dia"]'),!!document.querySelector('#p-sel [data-f="w"]')].join())];
+   const ok3=o.sys==='chw'&&o.w===100&&o.h===100&&d.pipe[3]==='true,false';await setF(pg,'dia','80');o=await get(pg,id);const ok4=o.w===80&&o.h===80;
+   await setF(pg,'label','CHW return');await ev(pg,()=>{if(document.activeElement)document.activeElement.blur();window.__osp.selectIds([])});await w(pg,200);let D=await dom(pg,id);o=await get(pg,id);d.lab=[o.label,D.stroke];const ok5=o.label==='CHW return'&&D.txt.includes('CHW return')&&D.stroke===rgb('#7a5fd0');
+   await pick(pg,id);await ev(pg,()=>document.querySelector('#p-sel [data-trunkc="#1f7a4d"]').click());await w(pg,200);o=await get(pg,id);const c1=o.col,hasBtn=await ev(pg,()=>!!document.querySelector('#p-sel [data-svc="syscol"]'));await ev(pg,()=>document.querySelector('#p-sel [data-svc="syscol"]').click());await w(pg,200);o=await get(pg,id);d.col=[c1,hasBtn,o.col];const ok6=c1==='#1f7a4d'&&hasBtn&&o.col===undefined;
+   /* drag it 1,000 down the plan */
+   await ev(pg,()=>window.__osp.selectIds([]));const p0=o.pts.map(p=>p.slice()),a=await scr(pg,4500,2000),b=await scr(pg,4500,3000);await mdrag(pg,a,b,10);await w(pg,250);o=await get(pg,id);d.mv=o.pts;
+   const dx=o.pts[0][0]-p0[0][0],dy=o.pts[0][1]-p0[0][1],ok7=near(dy,1000,60)&&near(dx,0,60)&&near(o.pts[1][0]-p0[1][0],dx,0.5)&&near(o.pts[1][1]-p0[1][1],dy,0.5)&&o.sys==='chw';
+   await ev(pg,()=>window.__osp.undo());await w(pg,150);const u=await get(pg,id);await ev(pg,()=>window.__osp.redo());await w(pg,150);const ok8=u.pts[0][1]===p0[0][1]&&(await get(pg,id)).pts[0][1]===o.pts[0][1];
+   /* a quarter turn about its middle */
+   await ev(pg,id=>{const q=window.__osp;q.selectIds([id]);q.rotateSel(90)},id);await w(pg,200);const t=await get(pg,id);d.rot=t.pts;const ok9=near(t.pts[0][0],t.pts[1][0],1)&&near(Math.abs(t.pts[1][1]-t.pts[0][1]),5000,1)&&t.sys==='chw'&&t.label==='CHW return';
+   /* copy, paste, delete */
+   await ev(pg,id=>{window.__osp.selectIds([id]);if(document.activeElement)document.activeElement.blur()},id);await pg.keyboard.press('Control+c');await w(pg,150);await pg.keyboard.press('Control+v');await w(pg,300);let L=await runs(pg);const cp=L.find(x=>x.id!==id);d.cp=cp;
+   const ok10=L.length===2&&!!cp&&cp.sys==='chw'&&cp.w===80&&cp.h===80&&cp.label==='CHW return'&&cp.drop===t.drop;
+   await ev(pg,id=>window.__osp.selectIds([id]),cp&&cp.id);await pg.keyboard.press('Delete');await w(pg,200);const nD=(await runs(pg)).length;await ev(pg,()=>window.__osp.undo());await w(pg,150);const nU=(await runs(pg)).length;await ev(pg,()=>window.__osp.redo());await w(pg,150);const nR=(await runs(pg)).length;d.del=[nD,nU,nR];const ok11=nD===1&&nU===2&&nR===1;
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7,ok8,ok9,ok10,ok11];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'p-svc-phone',name:'Phone: Services is a tile in the Draw sheet; a strip above the bar picks the system and fits the screen; two taps and Done make the run; its Details (system, diameter, level, label, colour) fit an iPhone 13',
+ open:{phone:true,sample:false},timeout:120000,
+ run:async(pg)=>{const d={};try{await room(pg);const tap=async(x,y)=>{const p=await scr(pg,x,y);await pg.touchscreen.tap(p[0],p[1]);await w(pg,300)};
+   await pg.tap('#mbar [data-m="draw"]');await w(pg,250);const tile=await ev(pg,()=>{const b=document.querySelector('#msheet [data-pt="trunk"]');if(!b)return null;b.scrollIntoView({block:'center'});return b.textContent.trim()});await w(pg,150);await pg.tap('#msheet [data-pt="trunk"]');await w(pg,300);
+   d.st=await ev(pg,()=>{const s=document.querySelector('#svcstrip'),r=s&&s.getBoundingClientRect(),bar=document.querySelector('#mbar').getBoundingClientRect();return{tool:window.__osp.tool(),lab:document.querySelector('#mbar [data-m=draw] span').textContent,sheet:!document.querySelector('#msheet').hidden,strip:!!s&&!s.hidden,l:r&&Math.round(r.left),r:r&&Math.round(r.right),b:r&&Math.round(r.bottom),barTop:Math.round(bar.top),vw:innerWidth,opts:s?s.querySelectorAll('option').length:0}});
+   const ok1=tile==='Services'&&d.st.tool==='trunk'&&d.st.lab==='Services'&&!d.st.sheet&&d.st.strip&&d.st.l>=0&&d.st.r<=d.st.vw&&d.st.b<=d.st.barTop+1&&d.st.opts===10;
+   await ev(pg,()=>{const s=document.querySelector('#svcstrip select');s.value='spm';s.dispatchEvent(new Event('change',{bubbles:true}))});await w(pg,150);
+   await tap(1000,3000);await tap(6000,3000);const mid=await ev(pg,()=>({strip:!document.querySelector('#svcstrip').hidden,bar:!document.querySelector('#polybar').hidden}));await pg.tap('#polybar [data-pb="done"]');await w(pg,350);
+   const a=(await runs(pg))[0];d.a=a&&[a.sys,a.w,a.h,a.pts];const ok2=!mid.strip&&mid.bar&&!!a&&a.sys==='spm'&&a.w===100&&a.h===100&&near(Math.hypot(a.pts[1][0]-a.pts[0][0],a.pts[1][1]-a.pts[0][1]),5000,120);
+   await pick(pg,a.id);await w(pg,300);
+   d.f=await ev(pg,()=>{const vw=innerWidth,bad=[];['[data-f="sys"]','[data-f="dia"]','[data-f="lvlby"]','[data-f="drop"]','[data-f="label"]','[data-trunkc]','[data-act="addpt"]'].forEach(s=>{const e=document.querySelector('#p-sel '+s);if(!e){bad.push(s+' missing');return}e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();if(r.width<30||r.left<0||r.right>vw+0.5)bad.push(s+' '+Math.round(r.left)+'..'+Math.round(r.right))});return{bad,vw,sw:document.querySelector('#p-sel').scrollWidth,cw:document.querySelector('#p-sel').clientWidth}});
+   const ok3=!d.f.bad.length&&d.f.sw<=d.f.cw+1&&d.f.vw<=400;await ev(pg,()=>{delete window.__osp.P().svc});
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+];
