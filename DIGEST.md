@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 18 Dec 2026, 11:39: PR 68 merged to main (services, slice 1 of 4; goal step G1)
+
+- **Merged:** PR 68 on a gate green first time (a43f05c). The Trunking tool is now Services: ten typed systems, section, level, colour, plan band with code and size, a solid in 3D and Walk, a Services section in the schedule. Old trunking unchanged; plan format stays 8. Drawing only: no sizing rules, no clash check, no AI calls.
+- **Verified before the gate:** the seven new checks fail on main's app code (0 of 7); local build, load, golden, smoke 290/290, screenshots, deploy all pass.
+- **Self-test on the main preview, desktop, real controls:** Library search "Services", picked Supply air duct, Sprinkler main and Cable tray in turn and drew each across a room: Details names each system; the plan shows "SA 400×300", "SPM ø100" and "CT 300×100"; the Schedule tab has a Services section; one Undo removes the last run: pass. No errors.
+- **Emulated iPhone 13:** Services tile in the Draw sheet; the strip shows all ten systems and fits; a run drawn by two taps and Done appears on the plan; no sideways scroll: pass.
+- **Not looked at by hand:** the 3D picture on the preview (the coder's 3D screenshot was checked); Walk; a real iPhone.
+- **Open decisions:** 4 (tool stays on after a run; one object per line or per straight piece; sizes, colours and codes; old trunking keeps its look). **Not live:** PRs 54 to 62 and 64 to 68.
+
 ## 18 Dec 2026, 08:16: PR 67 merged to main (conference room resize; the goal recorded). Also the nightly run.
 
 - **Owner's direction, 18 Dec:** the app is to design a whole building from a prompt, with AI agents as the consultants, to schematic and detailed design (stages 1 and 2); I am the product manager. Written into CLAUDE.md. Owner's choices: Singapore codes only; AI spend stays at the US$10 Monday cap; the owner approves all engineering rules; stage 1 and 2 deliverables agreed. Goal steps G1 to G9 are on the backlog.
