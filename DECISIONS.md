@@ -4,7 +4,9 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **18 Dec 2026 · Conference room placed in an open plan.** Its projector, ceiling speakers, microphone and acoustic panels need something to hang from at 2,800. Options: (a) the preset gives its room a false ceiling at the floor's ceiling height; (b) the kit hangs 900 down from the soffit on drops, room stays open. Recommendation: (a). A room with acoustic ceiling panels has a ceiling in practice, and (b) has a fault: add a false ceiling later and the kit hangs 900 below it until the room is refitted. Meanwhile: (b) is what is built.
+- **18 Dec 2026 · "Floor to ceiling" in an open plan.** The Floors panel height (2,800) and Push/Pull on a plain room now set a height that nothing shows in an open plan, unless a room uses the floor's ceiling. Options: (a) keep the number and reword it as the height a false ceiling starts at, and Push/Pull on an open room does nothing but say "This room has an open ceiling. Add a false ceiling first"; (b) leave as is. Recommendation: (a). Meanwhile: (b).
+- **18 Dec 2026 · Doors, windows and full-height carpentry in an open room.** They still stop at the floor's ceiling height (2,800), not the soffit (3,700). Options: (a) keep; (b) rise to the soffit. Recommendation: (a). Door and window heads do not follow the slab, and joinery to 3,700 is unusual. Meanwhile: (a).
 
 ## Answered
 
