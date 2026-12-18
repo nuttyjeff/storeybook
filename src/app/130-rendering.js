@@ -108,6 +108,7 @@ function draw(){
     const c=centroid(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     if((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){
       if(LY('labels'))an+=`<text class="room-lbl" x="${c[0]}" y="${c[1]-fs(3)}" font-size="${fs(13)}" text-anchor="middle">${esc(o.name||'Room')}</text>`;if(LY('areas'))an+=`<text class="room-area" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)}" font-size="${fs(11)}" text-anchor="middle">${area.toFixed(1)} m²</text>`;
+      /* a room whose ceiling differs from its floor's says so under its name */if(LY('labels'))an+=fcPlanLabel(o,c,(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)+(mg?fs(13):0));
       if(mg)an+=`<text class="mig-lbl mig-${mg.st}" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)}" font-size="${fs(10.5)}" text-anchor="middle">MIG ${esc(mg.label)} · ${mg.ent} m²${mg.st==='ok'?' ✓':` · ${mg.diff>0?'+':''}${mg.diff.toFixed(1)} m²`}</text>`;
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
