@@ -377,3 +377,55 @@ measurements only: no pass or fail, no colour, no recommended range.
   `"x","y","w","h","name"` instead of `"room"` draws the room first, and `"x","y","size"` draws one of the seven set rooms. Doors issued before it are read; the command adds no door.
 - `{"do":"carpentry","type":"bench|low|tall|table|shelf|panel|niche","pts":[[x,y],[x,y]],["flip":true]}` calls `carpMake`.
 - `place` of a library item whose mounting is `wall` seats it on the nearest wall face (`seatWindow`), with optional `"height"` for `z`.
+
+## Services: typed service runs (18 Dec 2026)
+
+Goal step G1, slice 1. Ceiling trunking has grown into a typed service run that a person draws by hand with the Services tool
+(Library › Electrical › Services, command search, and the phone's Draw sheet). The object type is still `trunk`, one object per drawn line,
+so every tool that worked on trunking works on every system, old plans load unchanged, and the plan format stays at version 8:
+the new fields are optional, and a StoreyBook from before this work that opens a newer file draws each run as grey trunking of the same section
+(it ignores `sys` and `label`; a run whose level is held as `z` is put 30 mm below the ceiling there).
+
+**Drawing only.** Nothing sizes, spaces, slopes or checks a service. No engineering rule is in this code.
+
+| Field | Meaning |
+|---|---|
+| `t` | `trunk`. |
+| `pts` | The drawn line on plan, mm. Each pair of neighbouring points is one straight piece. |
+| `sys` | The system: one of the keys below. Absent means cable trunking, drawn exactly as trunking was before this work (grey, round ends, its bare size as the label). A run drawn with the Services tool always carries `sys`, `tr` included. |
+| `w`, `h` | The section, mm. A pipe holds its diameter in both; round sections are slice 2, so a pipe is drawn square for now. |
+| `drop` | The level as the top's distance below the floor's ceiling, mm. This is what trunking always had and is the default. |
+| `z` | The level as the underside's height above the floor, mm. A run stores `drop` or `z`, never both: `z` wins when it is a number, and loading removes the other. Details shows the one that is not stored, worked out from the floor's ceiling height. |
+| `col` | The user's own colour. Absent means the system's colour. |
+| `label` | The user's own text on the plan in place of the code and size. |
+
+### Systems, codes, starting sizes and colours
+
+The sizes are starting sizes for drawing, **not engineering sizes**. The colours are this tool's own choice, **not a drawing standard**; they were picked to read
+on the light and the dark plan and to stay clear of the colours that carry meaning (red, green and blue axes, clash red). Both are in the table `SVC_SYS`
+at the top of `src/app/448-services.js` and can be edited there. The user's own size for a system is kept in `P.svc.def`, the last system in `P.svc.sys`,
+and the level for the next run in `P.svc.by`, `P.svc.drop` (30) and `P.svc.z` (2400).
+
+| Key | System | Code | Starting section mm | Colour |
+|---|---|---|---|---|
+| `sa` | Supply air duct | SA | 400 x 300 | `#1b9aaa` |
+| `ra` | Return air duct | RA | 400 x 300 | `#b89b14` |
+| `ea` | Exhaust air duct | EA | 300 x 250 | `#9a6a3c` |
+| `chw` | Chilled water pipe | CHW | diameter 100 | `#7a5fd0` |
+| `spm` | Sprinkler main | SPM | diameter 100 | `#d2478f` |
+| `spb` | Sprinkler branch | SPB | diameter 40 | `#dd77aa` |
+| `dw` | Domestic water pipe | DW | diameter 50 | `#4f7fa8` |
+| `dr` | Drainage pipe | DR | diameter 100 | `#6e7a2e` |
+| `ct` | Cable tray | CT | 300 x 100 | `#e8711a` |
+| `tr` | Cable trunking | TR | 150 x 100 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+
+### The 3D box of a piece
+
+`svcBox(a, b, w, h, zb, floor)` gives the true box of one straight piece: start and end on plan, section, underside above its floor, and the floor's finished
+level in the building (0 for a single floor). It returns the centre (`cx`, `cy`), `len`, the direction `u` and normal `n`, the angle `ang`, the four plan corners `plan`,
+the levels above the floor `z0`, `z1` and in the building `wz0`, `wz1`.
+`svcBoxes(o, ceiling, floor)` gives that box for every piece of a run (ceiling and floor default to the floor being edited), each with `id`, `sys`, `i`, and
+`e0`, `e1`: how far the drawn solid carries on past the piece's start and end (half a width at a bend so the corner closes, nothing at a free end;
+old trunking with no `sys` keeps half a width at both ends, as it was always drawn). The 3D view draws its solids from these boxes, so a clash check can use them as they are.
+
+The schedule has a Services part: one line per system and section with the number of runs and the total length in metres, and the CSV carries the same. No rates.

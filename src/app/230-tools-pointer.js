@@ -29,14 +29,14 @@ function setTool(t){detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCanc
   typed='';tool=t;drag=null;
   $$('.dock [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t||(t.startsWith('shape')&&b.dataset.tool==='shape')));
   svg.style.cursor=t==='pan'?'grab':(t==='select'?'default':'crosshair');
-  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}/* Carpentry's type and sizes are in Details, as Paint's colours are */else if(t==='carp'&&!PHONE()){showTab('sel',true);renderInspector()}updateHint();render();mbarSync();
+  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}/* Carpentry's type and sizes are in Details, as Paint's colours are */else if((t==='carp'||t==='trunk')&&!PHONE()){showTab('sel',true);renderInspector()}updateHint();render();mbarSync();
   if(typeof d3Sync==='function')d3Sync();
 }
 function setRCP(on,quiet){P.rcp=!!on;savePrefs();sel=new Set([...sel].filter(id=>{const o=byId(id);return o&&pickable(o)}));const b=$('#t-rcp');if(b)b.classList.toggle('on',P.rcp);
   render();renderInspector();updateHint();if(!quiet)toast(P.rcp?'Ceiling plan: furniture faded, ceiling items can be picked':'Floor plan: ceiling items shown faintly')}
 function applyPaint(o,col,wallMode){if(!o)return false;if(o.t==='wall'){o.col=col;return true}if(o.t==='room'){if(wallMode)o.wallCol=col;else o.floorCol=col;return true}if(o.t==='item'){o.col=col;if(o.faces)delete o.faces;return true}return false}
 function paintColorOf(o,wallMode){if(!o)return null;if(o.t==='wall')return o.col||(o.site?(o.site==='road'?'#8a9097':'#3f6a4a'):planWallCol());if(o.t==='room')return wallMode?(o.wallCol||planWallCol()):(o.floorCol||planFloorCol());if(o.t==='item')return o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));return null}
-function polyBar(){carpStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
+function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
   if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
   if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
@@ -67,7 +67,7 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(tool==='room')t='<b>Room</b>'+(suOn()?'Click one corner, then the opposite corner (or drag), one room after another':'Drag rectangles, one after another')+' · corners snap to walls · Esc to stop';
   else if(tool==='spline'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Curve</b>Click where the curved wall starts · Esc to stop':'<b>Curve</b>Click points the wall curves through · Enter, double-click or right-click ends it · click the first point to close a loop (a room follows the curve)'}
   else if(tool==='carp')t=carpHint();
-  else if(tool==='trunk'){const n=polyPts?polyPts.length:0;t=`<b>Ceiling trunking</b>`+(n===0?`Click where the run starts · ${(+P.trunkW||150)}×${(+P.trunkH||100)} mm (change in Details) · shown on the Ceiling layer`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end');}
+  else if(tool==='trunk')t=svcHint();
   else if(tool==='road'||tool==='fence'){const n=polyPts?polyPts.length:0,R=tool==='road';t=`<b>${R?'Road':'Fence'} · ${siteCurve()?'curved':'straight'}</b>`+(n===0?`Click where the ${R?'road':'fence'} starts · ${R?'width '+fmt(+P.roadW||6000)+' mm':'height '+fmt(+P.fenceH||2400)+' mm'} (change it in Details after)`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end'+(R?'':' · click the first point to close the boundary'))+` · <kbd>C</kbd> ${siteCurve()?'straight':'curved'}${siteCurve()?'':' · Shift squares up'}`}
   else if(tool==='addpt'){t='<b>Add point</b>Click on the line or outline to add a point there · Esc to stop'}
   else if(tool==='poly'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Walls</b>Click where the wall starts · Esc to stop':(`<b>Walls</b>${typed?('Length '+esc(typed)+' mm · Enter to place'):'Click the next corner, or type a length'} · Enter or double-click ends the wall · click the first point to close a room`)}
@@ -450,7 +450,7 @@ function finishPoly(closed){
       addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();
       if(S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld))toast(`${site==='road'?'Road':'Fence'} saved to the ground floor: the site shows on ${levelNames(S.bld)[S.bld.levels[groundI(S.bld)].id]} only`);return}
     if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry layer (currently hidden)')}/* X turned this one run over; the next goes on the room side again */carpSide=1;updateHint();render();renderInspector();if(is3D)build3D();return}
-    if(tool==='trunk'){const o={id:uid(),t:'trunk',pts,w:+P.trunkW||150,h:+P.trunkH||100,drop:30,gid:null};addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();if(!LY('ceil'))toast('Trunking is on the Ceiling layer (currently hidden)');return}
+    if(tool==='trunk'){/* one drawn line is one run, as trunking always was; the system, section and level are the ones in Details while the tool is on */const o=svcNew(pts);addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();if(!LY('ceil'))toast('Services are on the Ceiling layer (currently hidden)');return}
     const out=[{id:uid(),t:'wall',pts,closed:!!(closed&&pts.length>=3),th:newWallTh(),gid:null}];
     if(tool==='spline')out[0].spline=true;
     if(closed&&pts.length>=3){const n=S.objs.filter(o=>o.t==='room').length+1;out.push({id:uid(),t:'room',name:'Room '+n,pts:insetPoly(pts,newWallTh()/2),nowall:true,link:out[0].id,gid:null})}
@@ -470,6 +470,7 @@ function liveSVG(){
   if(drag&&drag.m==='marq'){const x0=Math.min(drag.a[0],drag.b[0]),y0=Math.min(drag.a[1],drag.b[1]);s+=`<rect class="marq${drag.b[0]<drag.a[0]?' cross':''}" x="${x0}" y="${y0}" width="${Math.abs(drag.b[0]-drag.a[0])}" height="${Math.abs(drag.b[1]-drag.a[1])}"/>`}
   if(polyPts&&polyPts.length){const nx=typedPoint()||nextPolyPt(lastW);const all=polyPts.concat([nx]);
     if(tool==='carp')s+=carpGhost(all);
+    if(tool==='trunk')s+=svcGhost(all);
     if(tool==='poly')s+=`<path class="wall-ghost" d="M${all.map(p=>p[0]+' '+p[1]).join('L')}" stroke-width="${newWallTh()}"/>`;
     if(tool==='road'||tool==='fence'){const gp=siteCurve()&&all.length>=3?splinePts(all,false):all;s+=`<path class="${tool==='road'?'road-ghost':'fence-ghost'}" d="M${gp.map(p=>p[0]+' '+p[1]).join('L')}" stroke-width="${tool==='road'?(+P.roadW||6000):fs(3)}"/>`}
     if(tool==='spline'){const cl=all.length>=4&&hoverSnap&&Math.hypot(all[0][0]-all.at(-1)[0],all[0][1]-all.at(-1)[1])*V.k<12;const q=splinePts(cl?all.slice(0,-1):all,cl);s+=`<path class="wall-ghost" d="M${q.map(p=>p[0]+' '+p[1]).join('L')}${cl?'Z':''}" stroke-width="${newWallTh()}"/>`}
