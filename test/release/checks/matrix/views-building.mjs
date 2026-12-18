@@ -70,7 +70,7 @@ async function openDesk(b){const pg=await openApp(b,{...(process.env.SB_URL?{url
 /* phones and tablets have no pointer lock: the browser here grants it to a touch pointer, which real iOS / Android do not, so take it away */
 const NO_LOCK=()=>{Element.prototype.requestPointerLock=function(){return Promise.reject(new DOMException('Pointer lock is not available on this device','NotSupportedError'))}};
 async function openTouch(b,dev){const ctx=await b.newContext({...dev,hasTouch:true});await ctx.addInitScript(NO_LOCK);const pg=await ctx.newPage();pg.ctx=ctx;await wire(pg);
-  await pg.goto(URL_(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,null,{timeout:20000});await ev(pg,()=>document.querySelector('#m-sample').click());await sleep(400);return pg}
+  await pg.goto(URL_(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,null,{timeout:20000});/* these checks were written for a floor with ceilings (walls 2,800 high leave room on a phone to put two fingers on empty ground), so the sample is used as a plan made before open ceilings: without the oc mark */await ev(pg,()=>{document.querySelector('#m-sample').click();delete window.__osp.S().oc});await sleep(400);return pg}
 const openPhone=b=>openTouch(b,devices['iPhone 13']);
 const openTab=b=>openTouch(b,devices['iPad Pro 11 landscape']);
 
@@ -123,7 +123,7 @@ async function suite(b,kind){
   const reset=async()=>{await ev(pg,()=>{const o=window.__osp,q=s=>document.querySelector(s);if(o.suReset)o.suReset();if(o.WALK.on)q('#v3-walk').click();if(o.roofMode())o.switchFloor('roof');if(!q('#v3').hidden)q('#v2d').click();
     const P=o.P();P.layers={};P.hideCats=[];if(P.rcp)q('#t-rcp').click();P.wall3d='full';q('#v3-walls').value='full';const SU=o.SUN();SU.on=false;SU.lat=1.35;q('#sun-bar').hidden=true;
     o.setTool('select');document.querySelectorAll('.pop').forEach(p=>p.hidden=true);const ms=q('#msheet');if(ms&&!ms.hidden)q('[data-msheet-close]').click();
-    q('#m-sample').click();o.syncFloorOut();o.render();o.setSel([]);P.lib=false;P.insp=false;q('#d-lib').hidden=true;q('#d-insp').hidden=true;o.toastOff()});
+    q('#m-sample').click();delete o.S().oc;o.syncFloorOut();o.render();o.setSel([]);P.lib=false;P.insp=false;q('#d-lib').hidden=true;q('#d-insp').hidden=true;o.toastOff()});
     await sleep(200);await ev(pg,()=>{window.__osp.fit()});await sleep(150)};
   const openFloors=async()=>{if(phone){await press('#mbar [data-m=more]');await sleep(150);await press('#msheet [data-pm="__floors"]')}else{if(await ev(pg,()=>document.querySelector('#d-insp').hidden))await press('#t-insp');await press('[data-tab=bld]')}await wait(()=>!document.querySelector('#p-bld').hidden&&document.querySelector('#p-bld [data-bb=addL]'));await sleep(100)};
   const closeFloors=async()=>{await ev(pg,()=>{const P=window.__osp.P();P.insp=false;document.querySelector('#d-insp').hidden=true})};
