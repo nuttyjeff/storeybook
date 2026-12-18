@@ -543,3 +543,63 @@ would be under a ceiling. If the room is later given a false ceiling, that drop 
 Still following the floor's ceiling height, whatever the room's own ceiling is: door and window heads, full-height carpentry, the conference preset's
 layout rules and its wall-area measure, the facade skin and the sun study's shadow ceiling in the 3D view, the Half and Hidden wall choices, and
 Push/Pull on a room that has no ceiling of its own (it sets the floor's ceiling height).
+
+## Service devices and plant (18 Dec 2026)
+
+Goal step G1, slice 3. Devices are placed by hand from the Library and counted in the schedule. **Drawing only**: nothing spaces devices, sizes them,
+or checks what a room needs. Every size below is a drawing default chosen for this app, not an equipment size and not from any code.
+The plan format stays at version 8: a device is an ordinary item with optional fields, and plant is plain items.
+
+### A device on a run
+
+| Field | Meaning |
+|---|---|
+| `t`, `cat`, `shape` | `item`, `Services`, and one of `dsp`, `ddf`, `drg`, `deg`, `dvl`, `dco`. `isDev` in `040-categories.js` tests the shape. |
+| `sys` | The system it belongs to: its run's while it is on one; otherwise the first it can sit on, or the user's choice in Details. |
+| `on` | The id of the run it sits on. Absent when it is on no run. |
+| `at` | How far along that run it is, 0 to 1. |
+| `sd` | Its level: how far its fixing point is below the slab soffit, mm. On a run it is the run's underside (a device that hangs under) or centre line (a device in the line of a pipe), brought up to date whenever the plan is drawn. Off a run it starts at the system's starting level (as if under, or in, a run of the starting size) and can be typed in Details. |
+| `p` | `[x, y]` where it was when last looked at. This is how a move by hand is told from a move of its run. |
+
+| Library code | Device | Shape | Sits on | How | Drawing size mm (w x d x h) | Plan symbol |
+|---|---|---|---|---|---|---|
+| `SPRH` | Sprinkler head on a pipe | `dsp` | sprinkler branch, sprinkler main | under | 80 x 80 x 60 | a ring with a dot |
+| `DIFS` | Supply diffuser on a duct | `ddf` | supply air duct | under | 600 x 600 x 150 | a square with both diagonals |
+| `GRLR` | Return grille on a duct | `drg` | return air duct | under | 600 x 600 x 100 | a square with one diagonal |
+| `GRLE` | Exhaust grille on a duct | `deg` | exhaust air duct | under | 300 x 300 x 100 | a square with two louvre lines |
+| `VLV` | Valve on a pipe | `dvl` | chilled water, domestic water, sprinkler main | in the line, turned along the pipe | 250 x 120 x 250 | two triangles point to point |
+| `CLNO` | Cleanout on a drain pipe | `dco` | drainage pipe | in the line | 150 x 150 x 150 | a ring with a square plug |
+
+Symbols are drawn in the system's colour, never smaller on screen than can be seen and picked, on top of the runs. The system code is written beside a
+device once it is large enough on screen (a diffuser always; a sprinkler head when zoomed in), and the user's own label always.
+A floor trap is not included: it sits in the floor and drains to a pipe under the slab, which is the floor below's run.
+The library's older ceiling items (`SPR` sprinkler head, `GRS600` and `GRR600` grilles, the fan coil units) are unchanged: they hang from the room's ceiling and do not go onto runs.
+
+**Keeping a device with its run** (`devSync` in `451-devices.js`, called before the plan and the 3D view are drawn; it never makes an undo step of its own,
+so one undo takes back the action and what it did to the devices):
+
+- placed, or moved by hand: it snaps onto the nearest run of a system it can sit on within reach (`SVC_DEV_REACH`, 300 mm from the run's edge, a drawing default); otherwise it is left where it is, on no run;
+- its run moved, turned or had an end dragged aside: it keeps its place along the run;
+- its run was cut in three (Pass under, Pass over): it stays where it is, on the piece under it, and goes down or up with that piece;
+- its run's level changed: it takes the new level;
+- its run was deleted: it stays where it was, at the level it had, on no run.
+
+Details says which run it is on, its level both ways (below the soffit, above the floor), and how far it is above or below the ceiling of the room it is in
+(a measured number, no judgement). A room's ceiling never moves a device.
+The schedule's Services part has a Devices table: one line per device, system and label with the count and how many are on no run; the CSV has the same.
+Devices are left out of the furniture schedule, the furniture count and the furniture overlap check. They are on the Ceiling layer.
+
+### Plant
+
+Plain library items: no new object kind. Category `Plant` (filed under Mechanical) and two boards under Electrical › Switchgear.
+
+| Code | Item | Drawing size mm (w x d x h) | Stands |
+|---|---|---|---|
+| `AHU` | Air handling unit | 2400 x 1200 x 1800 | on the floor |
+| `PUMP` | Pump set | 1200 x 600 x 900 | on the floor |
+| `TANK` | Sprinkler tank | 3000 x 2000 x 2400 | on the floor |
+| `SWB` | Main switchboard | 2000 x 800 x 2100 | on the floor |
+| `DB` | Distribution board | 600 x 200 x 800 | on the wall, underside 1200 above the floor |
+
+These eleven rows are in `src/app/025-services-library.js` (not in the first page's list) and are joined to the built-in library by `libBuiltIn()`.
+A library saved before them gains them once (library step 13 to 14).

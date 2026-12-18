@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=13;
+const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=14;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-13';
@@ -16,7 +16,7 @@ const APP_TEST='',APP_FORK='';
 const KNOWN_T=['room','wall','item','text','dim','trunk'];
 /* v1 rack clearances were service aisles; v2 stores door leaf widths */
 const OLD_RACK={RK6010:[1200,1000],RK6012:[1200,1000],RK8010:[1200,1000],IRC3012:[1200,1000],UPS6085:[1000,600],WMC6045:[900,0]};
-let DEF_LIB=null;const defLib=()=>DEF_LIB||(DEF_LIB=libFromCSV(DEFAULT_LIB_CSV));
+let DEF_LIB=null;const defLib=()=>DEF_LIB||(DEF_LIB=libFromCSV(libBuiltIn()));
 function rackSwingFix(o){const old=OLD_RACK[o.code];if(!old||o.shape!=='rack')return false;if(num(o.cf)!==old[0]||num(o.cb)!==old[1])return false;const d=defLib().find(l=>l.code===o.code);if(!d)return false;o.cf=d.cf;o.cb=d.cb;return true}
 const PLAN_STEPS={
   /* v7 -> v8: items carry a mounting (mount: 'wall' or 'ceiling'; none means floor) and a height above the floor (z), 16 Dec 2026. Both optional, so nothing to rewrite; the bump lets an older StoreyBook warn that the file is newer, as it would stand a wall display on the floor */
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* service devices that sit on runs, and plant (goal step G1, slice 3) */
+  13:(lib,notes)=>{const add=defLib().filter(d=>SVC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} service devices and plant items (sprinkler head, diffuser, grilles, valve, cleanout, air handling unit, pump, tank, switchboards)`)},
   /* only the category moves, and only on a row still filed under IT: a user's own sizes, names, rates and heights on those rows are kept */
   12:(lib,notes)=>{let n=0;lib.forEach(l=>{if(AV_ELEC.test(l.code)&&l.cat==='IT'){l.cat='Electrical';if(!l.grp)l.grp='Audio visual';n++}});if(n)notes.push(`Library updated: ${n} audio visual items are now under Electrical › Audio visual`)},
   /* the conference room kit: displays, projectors and screens, speakers, cameras and microphones, acoustic panels, whiteboards, a lectern */

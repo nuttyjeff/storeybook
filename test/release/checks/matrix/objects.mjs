@@ -125,6 +125,7 @@ function check3D(o,m,H,env){const f=[],c=o.code,eb=envBox(o,env&&env.grown?env:n
   if(o.shape==='window'){bot=o.h>0?(o.sill||0):0;top=o.h>0?bot+o.h:H.ceil}
   else if(o.cat==='Ceiling'||o.mount==='ceiling'){bot=H.ceil-(o.drop||0)-Math.max(10,env&&env.under||o.h||50);if(m.y1>H.ceil+5)f.push(`3D: ${c} pokes ${q(m.y1-H.ceil)} above the ceiling`)}
   else if(o.cat==='Core'||o.shape==='col'||o.shape==='colr'){bot=0;top=o.h>0?o.h:H.wallH}
+  else if(/^d(sp|df|rg|eg|vl|co)$/.test(o.shape)){/* a service device sits at its run's level, or under the soffit at its system's starting level: smoke/devices.mjs checks that */}
   else if(/desk screen/i.test(o.name||'')){top=730+o.h}
   else{/* a wall item, or one lifted off the floor, has its underside o.z above the floor (mounting, 16 Dec 2026) */bot=+o.z||0;top=bot+Math.max(30,env&&env.top>(o.h||0)?env.top:(o.h||0))}
   if(bot!=null&&Math.abs(m.y0-bot)>TOL(o.h||100))f.push(`3D: ${c} underside at ${q(m.y0)} ≠ ${bot}`);
