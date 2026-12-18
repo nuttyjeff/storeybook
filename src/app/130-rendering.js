@@ -141,7 +141,7 @@ function draw(){
     const lb=itemLabel(o);
     if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
-  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L');is+=`<path data-id="${o.id}" class="trunk${sel.has(o.id)?' sel':''}" d="${d}" stroke-width="${o.w}"${o.col&&!sel.has(o.id)?` style="stroke:${o.col}"`:''}/><path class="trunk-c" d="${d}" style="pointer-events:none"/>`;const c=o.pts[Math.floor(o.pts.length/2)];if(LY('labels'))an+=`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`});
+  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{is+=svcPlanSVG(o,sel.has(o.id));if(LY('labels'))an+=svcPlanLabel(o)});
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
   // texts and dims
   S.objs.forEach(o=>{

@@ -74,7 +74,7 @@ html.touch #main .view-toggle{bottom:44px}
     const l=S.objs.filter(o=>visible(o)&&pickable(o));if(!l.length)return;e.preventDefault();const fwd=e.key===']';let i=-1;l.forEach((o,k)=>{if(sel.has(o.id)&&(fwd||i<0))i=k});
     const k=i<0?(fwd?0:l.length-1):(i+(fwd?1:l.length-1))%l.length,o=l[k];setSel([o.id]);toast(objLabel(o)+' · '+(k+1)+' of '+l.length)});
   /* --- a message never lands on the tool hint, a legend, the tutorial card or the Sun bar: it moves clear of whatever is showing where it would sit (U7, U8) --- */
-  const AVOID=['#hint','#cmp-legend','#sz-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip'];let tcT=null;
+  const AVOID=['#hint','#cmp-legend','#sz-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip'];let tcT=null;
   function toastClear(){const t=$('#toast'),m=$('#main');if(!t||!m)return;if(t.style.top||t.style.bottom){t.style.top='';t.style.bottom=''}if(t.hidden){clearInterval(tcT);tcT=null;return}
     const mr=m.getBoundingClientRect(),r=t.getBoundingClientRect();if(!r.width)return;const h=r.height;
     const obs=AVOID.map(q=>$(q)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
@@ -104,6 +104,7 @@ function renderInspector(){if(multiMode)multiSync();{const bd=$('#b-del');if(bd)
   const el=$('#p-sel');if(el.hidden)return;
   if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   if(tool==='carp'){el.innerHTML=carpToolHTML();return}
+  if(tool==='trunk'){el.innerHTML=svcToolHTML();return}
   if(tool==='paint'){const pc=P.paintCol||'#d9c7a7';el.innerHTML=`<p class="big">Paint</p><p class="muted">Pick a colour, then click a wall, floor, door or item. Alt-click to pick up a colour. Shift-click a room to paint its walls.</p><div class="sec">Colour</div><div class="paintpal">${COLOR_PRESETS.map(([n,c])=>`<button type="button" class="psw${c.toLowerCase()===pc.toLowerCase()?' on':''}" data-paintc="${c}" title="${esc(n)}" style="background:${c}"></button>`).join('')}<label class="psw pcustom" title="Any colour" style="background:${pc}"><input type="color" value="${pc}" data-paintwheel></label></div><label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-paintface ${P.paintFace?'checked':''}> Paint one part only (3D) — e.g. a table top, not its legs</label><p class="muted">Works in 2D and in 3D. In 3D, click a wall face or the floor. Alt-click picks a colour.</p>`;return}
   if(secSel&&S.section){el.innerHTML=`<p class="big">Section cut</p><p class="muted">Slices the 3D model along this line. Drag its end handles to move it.</p><div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-sec="toggle">${S.section.on?'Turn off':'Turn on'}</button><button class="btn sm" type="button" data-sec="flip">Flip side</button></div><div class="row"><button class="btn sm" type="button" data-sec="del">Delete section</button></div><p class="muted" style="margin-top:8px">In the 3D view you can also use the Section and Flip buttons on the top bar.</p>`;return}
   const l=selList();
@@ -148,8 +149,7 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
       <div class="sec">Measures</div><dl class="kv"><dt>Total length</dt><dd>${fmt(tot)} mm</dd></dl>${rawSegs(o).length===1?`<div class="fld"><label class="full">Curve (mm, how far the middle bows out; 0 is straight)<input type="number" data-f="bulge" value="${r1(segBulge(o,0))}" step="50"></label></div>`:''}<div class="row"><button class="btn sm" type="button" data-act="addpt">Add points</button></div><p class="muted" style="margin-top:8px">Drag a corner handle to reshape. Add points, or double-click the wall, to put in a new corner. Alt-click a corner to remove it. Drag the diamond in the middle of a segment to curve it; double-click the diamond to straighten.</p>
       <div class="sec">Colour</div>${colorRow('wall-col',o.col,planWallCol(),'Wall')}<div class="sec">Windows along this wall</div>${winForm('sel')}<div class="row"><button class="btn sm primary" type="button" data-act="winfill">Add windows</button></div>${rotRow}${cmdRow}`}
     else if(o.t==='text'){h=`<p class="big">Text label</p><div class="fld" style="margin-top:10px"><label class="full">Text<input id="f-text" data-f="text" value="${esc(o.text)}"></label><label>Size (mm)<input type="number" data-f="size" value="${r1(o.size)}"></label></div>${cmdRow}`}
-    else if(o.t==='trunk'){let tot=0;for(let i=0;i<o.pts.length-1;i++)tot+=Math.hypot(o.pts[i+1][0]-o.pts[i][0],o.pts[i+1][1]-o.pts[i][1]);
-      h=`<p class="big">Ceiling trunking</p><p class="muted">${o.pts.length-1} ${o.pts.length-1===1?'run':'runs'} · overlaps allowed</p><div class="fld" style="margin-top:8px"><label>Width (mm)<input type="number" data-f="w" value="${r1(o.w)}" step="25"></label><label>Height (mm)<input type="number" data-f="h" value="${r1(o.h)}" step="25"></label></div><div class="fld"><label>Drop below ceiling (mm)<input type="number" data-f="drop" value="${r1(o.drop||0)}" step="25" min="0"></label><span></span></div><div class="sec">Measures</div><dl class="kv"><dt>Total length</dt><dd>${fmt(tot)} mm</dd></dl><div class="sec">Colour</div><div class="paintpal">${TRUNK_COLORS.map(([n,c])=>`<button type="button" class="psw${(o.col||'').toLowerCase()===c.toLowerCase()?' on':''}" data-trunkc="${c}" title="${esc(n)}" style="background:${c}"></button>`).join('')}<label class="psw pcustom" title="Any colour" style="background:${o.col||'#b4b9bd'}"><input type="color" value="${o.col||'#b4b9bd'}" data-trunkwheel></label></div><div class="row"><button class="btn sm" type="button" data-act="addpt">Add points</button></div><p class="muted" style="margin-top:8px">Drag a point to move it. Alt-click a point to remove it. Shown on the Ceiling layer.</p>${rotRow}${cmdRow}`}
+    else if(o.t==='trunk'){h=svcDetails(o)+rotRow+cmdRow}
     else if(o.t==='dim'){h=`<p class="big">Measurement</p><dl class="kv"><dt>Length</dt><dd>${fmt(Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1]))} mm</dd></dl>${cmdRow}`}
   }else{
     const items=l.filter(o=>o.t==='item');const b=unionBox(l);
@@ -197,7 +197,7 @@ $('#p-sel').addEventListener('input',e=>{
     if(f==='th')o.th=n;
     else if(f==='h')o.h=n;
     else if(f==='len'&&o.pts.length===2){const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;o.pts[1]=[Math.round(a[0]+(b[0]-a[0])/L*n),Math.round(a[1]+(b[1]-a[1])/L*n)]}
-  }else if(o.t==='trunk'){if(f==='drop'){o.drop=Math.max(0,num(v,0))}else{const n=num(v,NaN);if(!(n>0))return;o[f]=n}
+  }else if(o.t==='trunk'){const r=svcField(o,f,v,e.target);if(!r)return;if(r===2){markDirty();clashDirty=true;render();schedule3D();editSession=false;e.target.blur();renderInspector();return}
   }else if(o.t==='text'){if(f==='size'){const n=num(v,NaN);if(n>0)o.size=n}else o.text=v}
   markDirty();clashDirty=true;render();if(isCCTV(o))schedulePOV();schedule3D();
 });
