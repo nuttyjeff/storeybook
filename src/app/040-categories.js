@@ -1,5 +1,5 @@
 /* ================= categories ================= */
-const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Custom:'custom'};
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
 /* built-in joinery drawn with the Carpentry tool (stage 2 of the conference room work): an ordinary item with shape 'carp'; see 444-carpentry.js */
 const isCarp=o=>!!o&&o.t==='item'&&o.shape==='carp';
 /* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
@@ -20,6 +20,8 @@ const isCore=o=>!!o&&o.t==='item'&&o.cat==='Core';
 /* site: roads, fences and outdoor items live once for the building, on the ground floor */
 const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
 /* service risers too (448-services.js): one object for the building, shown on every floor it passes */
+/* a service device that sits on a run (451-devices.js). Written with its shapes spelled out so it can be called before that file has run */
+function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co)$/.test(o.shape||'')}
 const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
