@@ -63,19 +63,22 @@ export const checks=[
    await lay(pg,'sv_sa',true);const q2=await ev(pg,()=>{const o=window.__osp,x=o.byId('f2');x.x=5000;x.y=1160;o.draw();const y=o.byId('f2');return{on:y.on||null,y:y.y}});d.q=[q,q2];
    const ok2=q.on===null&&q.y===1150&&q2.on==='sa1'&&q2.y===1000;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-s4-legend',name:'The legend on the plan lists the systems drawn on the floor and on show, each with its colour, code and name; it follows a system hidden or added, goes when Services is hidden or the floor has none, folds to its title and stays folded, is not shown in 3D, and keeps clear of the Library and Details',
+{id:'s-s4-legend',name:'The legend on the plan lists the systems drawn on the floor and on show, each with its colour, code and name; it follows a system hidden or added, goes when Services is hidden or the floor has none, folds to its title and stays folded, is not shown in 3D, and keeps clear of the Library, Details and the tool\'s hint',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);const e0=await legend(pg);await put(pg);const L1=await legend(pg);
    await lay(pg,'sv_ra',false);const L2=await legend(pg);await lay(pg,'sv_ra',true);await ev(pg,()=>{const o=window.__osp,r=o.svcNew([[500,5800],[8500,5800]],'chw');o.addObjs([r],false);o.draw()});const L3=await legend(pg);
-   await lay(pg,'svc',false);const L4=await legend(pg);await lay(pg,'svc',true);d.L=[e0,L1,L2,L3,L4];
+   await lay(pg,'svc',false);const L4=await legend(pg);await lay(pg,'svc',true);d.L=[e0,L1&&L1.rows.length,L2&&L2.rows.length,L3&&L3.rows.length,L4];
    const ok1=e0===null&&!!L1&&L1.rows.join('|')==='SA Supply air duct|RA Return air duct|SPB Sprinkler branch|DR Drainage pipe|TR Cable trunking'&&L1.sw[0]==='rgb(27, 154, 170)'&&!!L2&&!L2.rows.some(r=>/^RA/.test(r))&&L2.rows.length===4&&!!L3&&L3.rows.includes('CHW Chilled water pipe')&&L3.rows.length===6&&L4===null;
    /* placement: inside the plan, clear of the open Library and Details */
    const box=await ev(pg,()=>{const g=q=>{const e=document.querySelector(q);if(!e||e.hidden||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]};return{lib:g('#d-lib'),insp:g('#d-insp'),main:g('#main'),leg:g('#svc-legend')}});d.box=box;
    const clear=(a,b)=>!b||a[2]<=b[0]||a[0]>=b[2]||a[3]<=b[1]||a[1]>=b[3];const ok2=!!box.leg&&clear(box.leg,box.lib)&&clear(box.leg,box.insp)&&box.leg[0]>=box.main[0]&&box.leg[1]>=box.main[1]&&box.leg[3]<=box.main[3];
+   /* and clear of the tool's hint at the top of the plan, with the Services tool on */
+   await ev(pg,()=>window.__osp.setTool('trunk'));await w(pg,200);const hb=await ev(pg,()=>{const g=q=>{const e=document.querySelector(q);if(!e||e.hidden||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]};return{hint:g('#hint'),leg:g('#svc-legend')}});await ev(pg,()=>window.__osp.setTool('select'));d.hb=hb;
+   const ok2b=!!hb.hint&&!!hb.leg&&clear(hb.leg,hb.hint);
    await pg.click('#svc-legend .svl-h');await w(pg,150);const F=await legend(pg);await ev(pg,()=>window.__osp.draw());const F2=await legend(pg);await pg.click('#svc-legend .svl-h');await w(pg,150);const U=await legend(pg);d.F=[F,F2,U];
    const ok3=!!F&&F.open==='false'&&F.rows.length===0&&/Services/.test(F.text)&&F2.open==='false'&&!!U&&U.open==='true'&&U.rows.length===6;
    await to3D(pg);await w(pg,300);const L5=await legend(pg);d.L5=L5;const ok4=L5===null;
-   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+   d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok2b,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-s4-png',name:'Plan as PNG image carries the services legend in a column beside the drawing, with the systems on show only, and the picture is wider for it; a plan with no services has no legend and the same width as before',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{
@@ -98,7 +101,7 @@ export const checks=[
    const ok2=on(A2,['sa1','rs1','f1','t1'])&&A3.L.svc!==false&&A3.L.ceil===false&&on(A3.m,['sa1','rs1','f1','t1','tr0'])&&!A3.m.lt1;
    const B=await start({grid:1000,layers:{walldims:false,texts:false},hideCats:['Chair']});const ok3=B.L.svc!==false&&B.L.walldims===false&&B.L.texts===false&&on(B.m,ALL);d.r=[A,A2,A3,B];
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'p-s4-phone',name:'Phone: More, Layers reaches the Services layer and each system, a tap hides one and its run leaves the plan and the legend; the legend fits an iPhone 13 beside the plan, under the top bar and clear of the bottom bar, its words whole, and folds with a tap',
+{id:'p-s4-phone',name:'Phone: More, Layers reaches the Services layer and each system, a tap hides one and its run leaves the plan and the legend; the legend fits an iPhone 13 beside the plan, under the top bar and clear of the bottom bar, its words whole, and folds with a tap; it is not over an open drawer such as Details',
  open:{phone:true,sample:false},timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg);
    const L0=await legend(pg);const fit=await ev(pg,()=>{const e=document.querySelector('#svc-legend'),r=e.getBoundingClientRect(),bar=document.querySelector('#mbar').getBoundingClientRect(),m=document.querySelector('#main').getBoundingClientRect();return{r:[r.left,r.top,r.right,r.bottom],vw:innerWidth,bar:bar.top,mt:m.top,cut:[...e.querySelectorAll('li span')].some(s=>s.scrollWidth>s.clientWidth+1),sw:e.scrollWidth-e.clientWidth}});d.fit=[L0,fit];
@@ -107,7 +110,7 @@ export const checks=[
    await ev(pg,()=>document.querySelector('#ly-list [data-lysx]').scrollIntoView({block:'center'}));await pg.tap('#ly-list [data-lysx]');await w(pg,200);
    const row=await ev(pg,()=>{const b=document.querySelector('#ly-list [data-ly="sv_ra"]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),p=document.querySelector('#pop-layers').getBoundingClientRect();return{r:[r.left,r.top,r.right,r.bottom],p:[p.left,p.top,p.right,p.bottom],vw:innerWidth,h:r.height}});await w(pg,150);
    await pg.tap('#ly-list [data-ly="sv_ra"]');await w(pg,250);const after=await ev(pg,()=>({P:window.__osp.P().layers.sv_ra,ra:!!document.querySelector('#plan [data-id="ra1"]')}));
-   await ev(pg,()=>document.querySelector('#pop-layers').hidden=true);await w(pg,150);const L1=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,200);const L2=await legend(pg);d.ph=[vis,row,after,L1,L2];
-   const ok2=vis&&row.r[0]>=row.p[0]&&row.r[2]<=row.p[2]&&row.r[2]<=row.vw&&row.h>=28&&after.P===false&&!after.ra&&!!L1&&L1.rows.length===4&&!L1.rows.some(r=>/^RA/.test(r))&&!!L2&&L2.open==='false'&&(L2.r[2]-L2.r[0])<=160;
+   await ev(pg,()=>document.querySelector('#pop-layers').hidden=true);await w(pg,150);const L1=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,200);const L2=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,150);await pg.tap('#mbar [data-m=insp]');await w(pg,400);const L3=await legend(pg),dr=await ev(pg,()=>!!document.querySelector('.drawer:not([hidden])'));d.ph=[vis,row,after,L1,L2,L3,dr];
+   const ok2=vis&&row.r[0]>=row.p[0]&&row.r[2]<=row.p[2]&&row.r[2]<=row.vw&&row.h>=28&&after.P===false&&!after.ra&&!!L1&&L1.rows.length===4&&!L1.rows.some(r=>/^RA/.test(r))&&!!L2&&L2.open==='false'&&(L2.r[2]-L2.r[0])<=160&&dr&&L3===null;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];
