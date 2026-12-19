@@ -20,8 +20,15 @@ jobs:
     outputs:
       shards: ${{ steps.s.outputs.shards }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: s
         run: |
+          # owner's decision 19 Dec 2026: the book job runs only when the book's own files differ from main; otherwise the book checks are run locally before the merge
+          BOOK=no
+          if ! git diff --quiet origin/main...HEAD -- src/landing test/release/checks/smoke/landing.mjs; then BOOK=yes; fi
+          echo "book job: $BOOK"
           SMALL='[
             {"name":"core","args":"--only=build,load,golden,smoke,textfit,detect,visual,deploy","files":"","dev":"","skip":"book"},
             {"name":"book","args":"--only=build,smoke --check=book","files":"","dev":"","skip":"^[sp]-book-(lamp|lamp-raster|orbit|orbit-touch|orbit-smooth|zoom-dolly|strain|handover|keys|raster|framing-.*|zoom|zoom-handover|pinch|tassel|tassel-drag|idle|idle-raster|quality|close|close-touch|close-keys|relock-now|page-start)$"},
@@ -46,9 +53,9 @@ jobs:
           if [ -n "$BC" ]; then
             echo "shards=$(jq -c -n --arg c "$BC" '[{"name":"book","args":("--only=build,smoke --check="+$c),"files":"","dev":"","skip":""}]')" >> "$GITHUB_OUTPUT"
           elif [ "${{ inputs.gate }}" = "full" ]; then
-            echo "shards=$(jq -c -n --argjson a "$SMALL" --argjson b "$FULL" '$a+$b')" >> "$GITHUB_OUTPUT"
+            echo "shards=$(jq -c -n --argjson a "$SMALL" --argjson b "$FULL" --arg book "$BOOK" '$a+$b|map(select(.name!="book" or $book=="yes"))')" >> "$GITHUB_OUTPUT"
           else
-            echo "shards=$(jq -c -n --argjson a "$SMALL" '$a')" >> "$GITHUB_OUTPUT"
+            echo "shards=$(jq -c -n --argjson a "$SMALL" --arg book "$BOOK" '$a|map(select(.name!="book" or $book=="yes"))')" >> "$GITHUB_OUTPUT"
           fi
 
   gate:
@@ -74,7 +81,8 @@ jobs:
       SB_BOOK_RASTER: '1'
       # owner's decision 14 Dec 2026: the book's heavy interaction checks (the skip pattern on the book job) run locally before each merge, not here
       # owner's decision 16 Dec 2026: on GitHub's slow machines the book's checks get twice the click wait and time, and the book job runs once more if it fails
-      SB_BOOK_SLOW: '2'
+      # owner's decision 19 Dec 2026: longer waits; the factor now also applies to the waits written inside the book's checks
+      SB_BOOK_SLOW: '3'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
