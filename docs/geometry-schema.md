@@ -589,7 +589,7 @@ so one undo takes back the action and what it did to the devices):
 Details says which run it is on, its level both ways (below the soffit, above the floor), and how far it is above or below the ceiling of the room it is in
 (a measured number, no judgement). A room's ceiling never moves a device.
 The schedule's Services part has a Devices table: one line per device, system and label with the count and how many are on no run; the CSV has the same.
-Devices are left out of the furniture schedule, the furniture count and the furniture overlap check. They are on the Ceiling layer.
+Devices are left out of the furniture schedule, the furniture count and the furniture overlap check. They are on the Services layer (on the Ceiling layer until slice 4).
 
 ### Plant
 
@@ -622,6 +622,24 @@ A library saved before them gains them once (library step 13 to 14).
 - **The older ceiling items** `SPR`, `GRS600` and `GRR600` are no longer offered in the Library panel or in Search (`libHidden`), as long as the library
   has the device that replaces each (`SPRH`, `DIFS`, `GRLR`). The rows stay in the library and in its CSV, so plans that use them, the AI's `place`
   command and an import of a saved library are as before; a library without the replacement still offers the old row.
-- **Floor trap** `FTRP` (shape `dft`, 150 x 150 x 50 mm, a drawing default): a device that stands on the floor and sits on no run. It is on the furniture
-  layer, not the Ceiling layer, and is counted in the schedule's Devices table under drainage. Library step 14 to 15 adds it to a saved library.
+- **Floor trap** `FTRP` (shape `dft`, 150 x 150 x 50 mm, a drawing default): a device that stands on the floor and sits on no run. It was on the furniture
+  layer; since slice 4 it is on the Services layer with the other devices (under Drainage pipe), and is counted in the schedule's Devices table under drainage. Library step 14 to 15 adds it to a saved library.
 - **Labels.** A device's code is written beside its run, clear of the band; the run's own text moves along the run to a place with no device under it, or is left out when there is none.
+
+## The Services layer, the systems and the legend (slice 4, 19 Dec 2026)
+
+- **Layer.** Service runs (t `trunk`, old trunking with no system counts as Cable trunking `tr`), risers and devices (the floor trap too) are on
+  their own layer, `P.layers.svc`, listed in Layers under Ceiling items. Ceiling items keeps lights, speakers, panels and cameras. False ceilings are
+  on no layer, as before.
+- **Systems.** Each system of `SVC_SYS` is shown or hidden on its own: `P.layers['sv_<system>']` false hides it. `svcShown(k)` is the Services
+  layer and the system together. `visible(o)` uses it for runs, risers (their `sys`) and devices (`devSysOf`), so a hidden system is not drawn on
+  the plan, in 3D, in the Building view or in Walk, cannot be clicked, boxed or Select-all'd, and is not snapped to: a device placed or moved by
+  hand snaps only to runs on show. A hidden run makes no break in a run under it, and its corners and level changes go with it. The schedule
+  still counts everything. Like every layer setting it is kept per browser in the settings (`osk-prefs`), not in the plan file, so plan format 8
+  is unchanged.
+- **Older settings.** The first time this version reads settings with Ceiling items hidden and no Services setting, Services starts hidden too, so
+  what the person saw does not change; `P.lySvc` marks that this was done once.
+- **Legend** (`452-services-legend.js`). On the plan, top-left of the free width (right of the Library when it is open), a key lists the systems on
+  show that have a run, riser or device on this floor: colour swatch, code, name, in `SVC_SYS` order. It shows only with the Services layer on and
+  something to list, not in 3D or Walk. Its title folds it to one small button (`P.svcLegShut`, per browser). Plan as PNG image adds the same key
+  in a column right of the drawing (the picture is wider by that column). DXF export and the 3D view's Save image carry no legend.
