@@ -13,7 +13,7 @@ Newest first. One entry per unattended run.
 - Ran over the 90 minutes by about 45, to finish the second gate rather than leave the pull request open.
 - Next: G3, design commands per discipline.
 
-## 19 Dec 2026, 01:06 SGT · PR 75 merged: owner's answers on slice 4
+## 20 Dec 2026, 01:06 SGT · PR 75 merged: owner's answers on slice 4
 
 - Merged: PR 75 to main (32694795). "Layers" is now "Tags" wherever a person sees it; the Services tag always starts shown. The other five answers kept slice 4 as built. AI rules unchanged.
 - Checks: s-s4-old, s-ux-names and s-su-2 updated, all three fail on main's old code. Local 564/564; shell matrix 625/625 in both key sets; views-building 107/107; full gate green.
