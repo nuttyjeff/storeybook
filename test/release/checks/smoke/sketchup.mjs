@@ -58,7 +58,7 @@ export const checks=[
 {id:'s-su-5',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
    {const errs0=pg.errs.length;const onD=d=>d.accept().catch(()=>{});pg.on('dialog',onD);
-    await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));o.newTab(o.blankPlan());await w(250);o.suKeys(true);if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+    await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms));/* this check pulls a room's floor to ceiling height, so its plan is one with ceilings (no oc mark); an open room's Push/Pull is in slab-3000.mjs */{const p=o.blankPlan();delete p.oc;o.newTab(p)}await w(250);o.suKeys(true);if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
       o.addObjs([{id:'pd',t:'item',name:'Desk',code:'D',cat:'Custom',shape:'rect',w:1600,d:800,h:750,a:0,seats:0,cf:0,cb:0,x:4000,y:3000,r:0,gid:null},{id:'pr',t:'room',name:'Hall',pts:[[0,0],[8000,0],[8000,6000],[0,6000]],gid:null}]);o.fit();o.setSel([]);await w(200)});
     const st=()=>ev(pg,()=>{const o=window.__osp,S=o.S(),l=S.bld?(S.bld.levels.find(l=>l.id===S.bld.active)||S.bld.levels[0]):null;return{h:o.byId('pd').h,ceil:l?(l.ceiling!=null&&l.ceiling!==''?+l.ceiling:+S.bld.ceiling):null,past:o.past(),chip:!!document.querySelector('#su-chip')&&!document.querySelector('#su-chip').hidden}});
     const p0=await st();const a=await ev(pg,()=>{const o=window.__osp,V=o.view(),pb=document.querySelector('#plan').getBoundingClientRect();return[pb.left+(4000-V.x)*V.k,pb.top+(3000-V.y)*V.k]});

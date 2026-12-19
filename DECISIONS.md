@@ -4,10 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **19 Dec 2026 · Where a false ceiling starts in a 3 m plan.** What it is: when you press "Add false ceiling" on a room, the ceiling appears at a starting height, today 2,800 mm above the floor. Why it comes up: you set the slab at 3,000 mm for new plans. Ducts, pipes and trays are drawn in three bands that reach 630 mm below the slab, so their underside is at 2,370 mm. A false ceiling at 2,800 would sit above most of the services instead of hiding them. Options: (a) keep 2,800: familiar number, but a new false ceiling cuts through the services until the user pulls it down; (b) start it just under the lowest service band, 2,350 in a new plan: services are hidden at once, but the room is low; (c) start it under whatever services are actually in that room, or 2,800 if there are none. Recommendation: (c), it never cuts a service and never lowers a room without reason. Can be changed later; no saved plan is affected. Meanwhile: (a).
+None.
 
 ## Answered
 
+- **19 Dec 2026 · Where a false ceiling starts.** Under the room's services (owner): just below the lowest duct, pipe or tray in that room, 2,800 if the room has none. The ceiling does not move by itself when services are added later; Details says which runs pass through it.
 - **19 Dec 2026 · Book tests on GitHub.** Both fixes (owner): the book job runs in the gate only when the book's files changed, and its waits are lengthened; I run the book checks locally when it is skipped.
 - **19 Dec 2026 · Conference room in an open plan, and the slab height.** Owner: "have the floor to slab height at 3M from now on. all services hang from the open ceiling". So: new plans have the slab soffit 3,000 mm above the floor (was 3,700); the conference kit hangs from the slab, room stays open (as built). My reading, to confirm: 3,000 is floor to the underside of the slab, and plans made before keep their heights.
 - **19 Dec 2026 · "Floor to ceiling" in an open plan.** Reword and guide (owner): the number is labelled as the height a false ceiling starts at; Push/Pull on an open room says "This room has an open ceiling. Add a false ceiling first".

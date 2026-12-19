@@ -60,6 +60,8 @@ const ICON={ccw:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.
 const PARAM_INFO={
   'floor to ceiling':'Clear height inside the room, from the finished floor up to the ceiling.',
   'ceiling void':'Hidden space above the ceiling for ducts, pipes and cabling.',
+  'false ceiling height':'Rooms in this plan are open to the slab. This is the height above the floor at which a false ceiling starts when you add one to a room, and the ceiling of a room set to use the floor\'s ceiling.',
+  'void above it, to the slab':'The space between that height and the underside of the slab. The two together are the floor to slab height: services hang from the slab.',
   'slab':'Thickness of the concrete floor slab for each storey.',
   'slab above':'Thickness of the concrete slab sitting on top of this floor.',
   'b1 to l1 slab':'Thickness of the slab between the first basement and the ground floor (L1).',

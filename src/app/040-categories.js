@@ -21,7 +21,9 @@ const isCore=o=>!!o&&o.t==='item'&&o.cat==='Core';
 const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
 /* service risers too (448-services.js): one object for the building, shown on every floor it passes */
 /* a service device that sits on a run (451-devices.js). Written with its shapes spelled out so it can be called before that file has run */
-function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co)$/.test(o.shape||'')}
+function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.shape||'')}
+/* a floor trap is a device that stands on the floor and sits on no run */
+function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
 const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');

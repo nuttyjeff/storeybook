@@ -17,7 +17,7 @@
    What follows a room's ceiling: anything ON the ceiling (the Ceiling category and items mounted on the ceiling: lights, speakers, microphones,
    acoustic panels, a projector) hangs from it and moves when it is pushed or pulled. What does not: services, which stay under the soffit.
    No engineering rule is here: no minimum void, no ceiling height from any code. The two numbers below are drawing limits only. */
-const FC_DEF={/* the lowest a false ceiling can be pushed: the same floor a storey's own ceiling has in Floors */min:1000,/* how far under the soffit a new false ceiling starts on a floor that has no ceiling void to take its height from */gap:300};
+const FC_DEF={/* the lowest a false ceiling can be pushed: the same floor a storey's own ceiling has in Floors */min:1000,/* how far under the soffit a new false ceiling starts on a floor that has no ceiling void to take its height from */gap:300,/* how far under the lowest service in the room a new false ceiling starts (owner, 19 Dec 2026: "under the room's services"): a drawing default, not a clearance */under:50};
 /* (functions, so that code in earlier files can call them while the app is still starting) */
 function roomCeil(r,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+svcVoid():sof;const v=r?r.fc:undefined;
   if(typeof v==='number'&&isFinite(v))return v>0?{kind:'own',h:Math.min(v,sof)}:{kind:'open',h:sof};return v!=='floor'&&S.oc===1?{kind:'open',h:sof}:{kind:'floor',h:ceil}}
@@ -25,13 +25,22 @@ function roomCeil(r,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+
 function roomAt(x,y){let best=null,ba=Infinity;S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3||!pointInPoly(x,y,o.pts))return;const a=Math.abs(polyArea(o.pts));if(a<ba){ba=a;best=o}});return best}
 /* the height of the ceiling over a point: what a ceiling item there hangs from */
 function ceilAt(x,y,ceil,sof){return roomCeil(roomAt(x,y),ceil,sof).h}
-/* a new false ceiling starts at the floor's own ceiling height (the building's setting, so no new number), kept under the soffit */
-function fcStart(){const c=svcCeil(),s=svcSoffit();return Math.max(Math.min(FC_DEF.min,s),c<s?c:s-FC_DEF.gap)}
+/* how high something that goes "to the ceiling" goes at a point: the slab soffit in a room that is open to it, otherwise the floor's ceiling height as
+   it always was (a room's own false ceiling does not change it). Full-height carpentry uses it (owner, 19 Dec 2026) */
+function fcCap(x,y,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+svcVoid():sof;const r=roomAt(x,y);return r&&roomCeil(r,ceil,sof).kind==='open'?sof:ceil}
+/* the same for a door or window, which stands in a wall: the soffit when the room on either side of it is open */
+function fcCapAt(x,y,r,ceil,sof){const g=(+r||0)*Math.PI/180,nx=-Math.sin(g)*300,ny=Math.cos(g)*300;return[1,-1].some(k=>{const q=roomAt(x+nx*k,y+ny*k);return!!q&&roomCeil(q,ceil,sof).kind==='open'})?sof:ceil}
+/* the service runs and devices that are in a room, each with its underside and top above the floor (a run counts when any part of it is over the room) */
+function fcRoomSvc(r){const out=[],ceil=svcCeil(),sof=svcSoffit(),inR=(x,y)=>pointInPoly(x,y,r.pts);S.objs.forEach(o=>{if(svcRun(o)){let hit=false;for(let i=0;i<o.pts.length-1&&!hit;i++){const a=o.pts[i],b=o.pts[i+1];for(let k=0;k<=8&&!hit;k++)hit=inR(a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8)}if(hit){const lv=svcLevel(o,ceil);out.push({o,name:svcRunName(o),bot:lv.bot,top:lv.top})}}
+  else if(isDev(o)&&!isDevFloor(o)&&inR(o.x,o.y)){const lv=devLevel(o,sof);out.push({o,name:o.label||o.name,bot:lv.bot,top:lv.top})}});return out}
+/* a new false ceiling starts just under the lowest service in the room, so it hides them; in a room with no services, at the floor's own false ceiling
+   height (the building's setting), kept under the soffit. It does not move afterwards when services are added or changed */
+function fcStart(r){const c=svcCeil(),s=svcSoffit(),base=Math.max(Math.min(FC_DEF.min,s),c<s?c:s-FC_DEF.gap);if(!r)return base;const L=fcRoomSvc(r);return L.length?fcClamp(Math.min(...L.map(x=>x.bot))-FC_DEF.under):base}
 function fcClamp(v){return Math.round(Math.max(Math.min(FC_DEF.min,svcSoffit()),Math.min(svcSoffit(),v)))}
 const fcRooms=ids=>(ids?ids.map(byId):selList()).filter(o=>o&&o.t==='room');
 function fcDone(msg){markDirty();clashDirty=true;render();renderInspector();schedule3D();if(msg)toast(msg)}
 /* each of these is one undo step */
-function fcAdd(ids){const L=fcRooms(ids);if(!L.length){toast('Select a room first, then Add false ceiling');return false}checkpoint();const h=fcStart();L.forEach(o=>{o.fc=h});fcDone(`False ceiling at ${fmt(h)} mm. Push/Pull or Details changes its height`);return true}
+function fcAdd(ids){const L=fcRooms(ids);if(!L.length){toast('Select a room first, then Add false ceiling');return false}checkpoint();let h=0;L.forEach(o=>{h=o.fc=fcStart(o)});fcDone(L.length>1?'False ceilings added. Push/Pull or Details changes their height':`False ceiling at ${fmt(h)} mm. Push/Pull or Details changes its height`);return true}
 function fcRemove(ids){const L=fcRooms(ids).filter(o=>roomCeil(o).kind!=='open');if(!L.length){toast('Select a room that has a ceiling first');return false}checkpoint();L.forEach(o=>{o.fc=0});fcDone('Ceiling removed: the room is open to the slab soffit');return true}
 function fcFollow(ids){const L=fcRooms(ids).filter(o=>roomCeil(o).kind!=='floor');if(!L.length)return false;checkpoint();L.forEach(o=>{if(S.oc===1)o.fc='floor';else delete o.fc});fcDone('The room has the floor\'s ceiling again');return true}
 /* ---- Details for a room ---- */
@@ -39,6 +48,7 @@ function fcRoomHTML(o){const c=roomCeil(o),sof=svcSoffit(),fl=svcCeil();
   const say=c.kind==='own'?`This room's own false ceiling. The slab soffit is ${fmt(sof-c.h)} mm above it, at ${fmt(sof)}.`:c.kind==='open'?`Open ceiling: the room goes up to the slab soffit, ${fmt(sof)} mm above the floor.`:`The floor's ceiling, ${fmt(fl)} mm above the floor (set in Floors). The slab soffit is ${fmt(sof-fl)} mm above it.`;
   return`<div class="sec">Ceiling</div><p class="muted" data-fcsay="${c.kind}" style="margin:2px 0 6px">${say}</p>${c.kind==='own'?`<div class="fld"><label>False ceiling height (mm)<input type="number" data-f="fc" value="${r1(c.h)}" step="50" min="${FC_DEF.min}" max="${r1(sof)}"></label><span></span></div>`:''}
     <div class="row">${c.kind==='own'?'':'<button class="btn sm" type="button" data-fc="add">Add false ceiling</button>'}${c.kind==='own'?'<button class="btn sm" type="button" data-fc="remove">Remove false ceiling</button>':c.kind==='floor'?'<button class="btn sm" type="button" data-fc="remove">Open ceiling</button>':''}${c.kind==='floor'?'':'<button class="btn sm" type="button" data-fc="follow">Use the floor\'s ceiling</button>'}</div>
+    ${c.kind==='own'?(()=>{const L=fcRoomSvc(o),thr=L.filter(x=>x.bot<c.h-0.5&&x.top>c.h+0.5),bel=L.filter(x=>x.top<=c.h+0.5),nm=a=>[...new Set(a.map(x=>x.name))].map(esc).join(', ');return(thr.length?`<p class="muted" data-fcthrough="${thr.length}" style="margin-top:6px">Pass through this ceiling: ${nm(thr)}.</p>`:'')+(bel.length?`<p class="muted" data-fcbelow="${bel.length}" style="margin-top:6px">Below this ceiling: ${nm(bel)}.</p>`:'')+(L.length&&!thr.length&&!bel.length?`<p class="muted" data-fcabove="${L.length}" style="margin-top:6px">Every service in this room is above this ceiling.</p>`:'')})():''}
     <p class="muted" style="margin-top:6px">Ceiling lights, speakers and panels hang from the room's ceiling. Services stay under the slab soffit${c.kind==='own'?', above this ceiling unless they are set lower. Push/Pull moves it':''}.</p>`}
 $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const a=b.dataset.fc;if(a==='add')fcAdd();else if(a==='remove')fcRemove();else if(a==='follow')fcFollow()});
 /* ---- Push/Pull: a false ceiling's height, between the lowest it can go and the soffit ---- */

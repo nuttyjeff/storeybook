@@ -2,6 +2,18 @@
 
 Newest first. One entry per unattended run.
 
+## 19 Dec 2026, 08:52: PR 72 merged to main (services slice 3: devices on runs, and plant)
+
+- **Owner's eight answers recorded** (DECISIONS.md). Owner's new rule: explain each decision in detail (CLAUDE.md).
+- **Gate change (owner's decision):** the book job runs only when the book's files differ from main; waits inside the book's checks are three times longer on GitHub. Tried locally: four book checks pass with it.
+- **Merged:** PR 72 (77a7cc2) on a green full gate, book job skipped as the book was unchanged. Book checks run by me on this code: 55 of 56 earlier (p-book-lamp, which also fails on main's code) and the six that failed on GitHub pass 6 of 6.
+- **Main preview did not update at first:** Cloudflare's build for main failed at its first step (copying the code from GitHub); the same commit built for the branch. I retried that one build through Cloudflare (a retry of the failed build, no setting changed); main now serves the PR 72 build.
+- **Self-test, desktop, real controls (branch preview, same commit as main):** drew a sprinkler branch; a sprinkler head dropped on it reads "On Sprinkler branch SPB ø40 ... takes the run's level" at 420 below the soffit: pass. A head dropped away reads "Not on a run" with a system choice: pass. Schedule shows "Devices: Sprinkler head on a pipe, Sprinkler branch, 2 (1 not on a run)": pass. Deleting the pipe leaves the head, off any run: pass. One Undo puts the pipe back and the head back on it: pass. 3D shows the pipe and the head under it: pass. No errors.
+- **Emulated iPhone 13, main preview:** Library, search "drain", tap "Cleanout on a drain pipe", tap the plan: placed, no sideways scroll, no errors: pass. Three earlier phone runs failed on my own script (a row off screen, the wrong search box).
+- **Not tested by hand:** diffusers, grilles and valves one by one, plant items, Walk (the gate's checks cover them); a real iPhone.
+- **Next:** the coder is on the owner's answers (slab at 3,000 for new plans, wording for the ceiling height, doors and joinery to the slab, old sprinkler head and grilles hidden, floor trap, the label overlap).
+- **Open decisions:** 1 (where a false ceiling starts in a 3 m plan). **Not live:** PRs 54 to 62 and 64 to 72.
+
 ## 19 Dec 2026, 04:59: nightly run. PR 72 (services slice 3) built and left open: gate failed twice on the book job
 
 - **Built:** services slice 3, devices on runs and plant (backlog G1). Six devices that snap to a run of their system and follow it (sprinkler head, supply diffuser, return grille, exhaust grille, valve, cleanout); five plant items (air handling unit, pump set, sprinkler tank, main switchboard, distribution board); plan symbols, 3D and Walk solids, a Devices table in the schedule. Drawing only. No AI calls.

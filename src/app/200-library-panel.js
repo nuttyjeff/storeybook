@@ -13,6 +13,10 @@ const CEIL_AT={cctv:['Electrical','Security'],cctvb:['Electrical','Security'],fa
 const CAT_GRP={IT:'Racks and cooling',Site:'Site works',Core:'Stairs, lifts and shafts'};
 const CAT_DISC={Services:'Mechanical',Plant:'Mechanical',Column:'C&S',IT:'IT',Electrical:'Electrical',Site:'Site',Custom:'Custom','Solar PV':'Mechanical'};
 function libAt(l){if(l.disc)return[l.disc,l.grp||l.cat];if(l.cat==='Ceiling'&&CEIL_AT[l.shape])return l.grp?[CEIL_AT[l.shape][0],l.grp]:CEIL_AT[l.shape];return[CAT_DISC[l.cat]||'Architecture',l.grp||CAT_GRP[l.cat]||l.cat]}
+/* the ceiling sprinkler head and grilles the library had before devices that sit on runs: no longer offered for new placements (owner, 19 Dec 2026), as long as
+   the library has the device that replaces each. The rows stay in the library, so plans that use them, the AI's place command and a CSV export are as before */
+const LIB_OLD={SPR:'SPRH',GRS600:'DIFS',GRR600:'GRLR'};
+const libHidden=l=>!!LIB_OLD[l.code]&&LIB.some(x=>x.code===LIB_OLD[l.code]);
 const libHay=l=>{const a=libAt(l);return(l.name+' '+l.code+' '+l.cat+' '+a[1]+' '+a[0]).toLowerCase()};
 /* tools that live in the library beside the items they belong with: a row that starts a drawing tool instead of placing an item */
 const LIB_TOOLS=[{tool:'trunk',name:'Services',sub:'Ducts, pipes, cable tray, trunking · draw a run',disc:'Electrical',grp:'Services',/* other words Search finds it by (not shown) */al:'trunk|trunking|cable trunking|duct|ducts|ducting|pipe|pipes|pipework|sprinkler|cable tray|containment|chilled water|drainage',hay:'trunk trunking duct ducts ducting pipe pipes pipework sprinkler chilled water drainage cable tray containment ceiling services run mechanical plumbing',icon:'<svg viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-13" y="-4.5" width="26" height="9" rx="1.5" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><path d="M-13 0h26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3"/></svg>',title:'Services: pick the system in Details (ducts, pipes, cable tray, trunking), then click points along the run on the plan; Enter to end.'}];
@@ -27,7 +31,7 @@ function renderLib(){
   $('#lib-cats').innerHTML=['All'].concat(ds).map(c=>`<button type="button" class="chip${c===libCat?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   const q=libQ.toLowerCase();let html='';
   ds.forEach(d=>{if(libCat!=='All'&&d!==libCat)return;const groups=new Map();
-    LIB.forEach((l,i)=>{if(at[i][0]!==d)return;if(q&&!libHay(l).includes(q))return;const g=at[i][1];if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i)});
+    LIB.forEach((l,i)=>{if(at[i][0]!==d||libHidden(l))return;if(q&&!libHay(l).includes(q))return;const g=at[i][1];if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i)});
     const tp=T.filter(t=>t.disc===d&&(!q||(t.name+' room template '+d).toLowerCase().includes(q)));
     const lt=LIB_TOOLS.filter(t=>t.disc===d&&(!q||libToolHay(t).includes(q)));
     if(!groups.size&&!tp.length&&!lt.length)return;let n=tp.length+lt.length;groups.forEach(ix=>n+=ix.length);

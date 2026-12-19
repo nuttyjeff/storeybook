@@ -146,15 +146,17 @@ function svcPlanSVG(o,isSel,cuts){const typed=svcHas(o.sys),col=o.col||SVC_SYS[s
   if(cuts&&cuts.length&&o.pts.length===2){const a=o.pts[0],b=o.pts[1],P2=t=>(a[0]+(b[0]-a[0])*t)+' '+(a[1]+(b[1]-a[1])*t),cs=cuts.slice().sort((x,y)=>x[0]-y[0]);let t=0;d='';cs.forEach(c=>{if(c[0]>t+1e-6)d+=`M${P2(t)}L${P2(c[0])}`;t=Math.max(t,c[1])});if(t<1-1e-6)d+=`M${P2(t)}L${P2(1)}`;if(!d)d=`M${P2(0)}L${P2(0)}`}
   return`<path data-id="${o.id}" class="trunk${typed?' svc':''}${isSel?' sel':''}" d="${d}" stroke-width="${o.w}"${col&&!isSel?` style="stroke:${col}"`:''}/><path class="trunk-c" d="${d}" style="pointer-events:none"/>`}
 /* the code and size along the longest piece (the user's label in its place when there is one); old trunking keeps its bare size at its middle point */
-function svcPlanLabel(o){if(!svcHas(o.sys)&&!o.label){const c=o.pts[Math.floor(o.pts.length/2)];return`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`}
+function svcPlanLabel(o,devs){if(!svcHas(o.sys)&&!o.label){const c=o.pts[Math.floor(o.pts.length/2)];return`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`}
   let best=null;for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],b=o.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!best||L>best.L)best={a,b,L}}
   const sys=svcSys(o),txt=o.label||SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h);/* a piece too short for its text carries none (a line with many short pieces would be all text) */if(!o.label&&best.L*V.k<txt.length*6.2)return'';
-  const cx=(best.a[0]+best.b[0])/2,cy=(best.a[1]+best.b[1])/2;let g=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;if(g>90)g-=180;else if(g<=-90)g+=180;
+  /* the text is put where no device on this run is under it: the middle if it is free, else a place either side, else it is left out (the devices carry the code) */let f=0.5;if(devs&&devs.length&&best.L>0){const half=txt.length*fs(3.3),clear=t=>devs.every(q=>{const al=((q.x-best.a[0])*(best.b[0]-best.a[0])+(q.y-best.a[1])*(best.b[1]-best.a[1]))/best.L;return Math.abs(al-t*best.L)>half+Math.max(q.w,q.d,fs(10))/2+fs(4)});f=[0.5,0.3,0.7,0.18,0.82].find(t=>t*best.L>half&&(1-t)*best.L>half&&clear(t));if(f==null)return''}
+  const cx=best.a[0]+(best.b[0]-best.a[0])*f,cy=best.a[1]+(best.b[1]-best.a[1])*f;let g=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;if(g>90)g-=180;else if(g<=-90)g+=180;
   return`<text class="it-lbl svc-lbl" x="${cx}" y="${cy}" font-size="${fs(10)}" stroke-width="${fs(3)}" text-anchor="middle" dominant-baseline="central"${Math.abs(g)>0.01?` transform="rotate(${Math.round(g*100)/100} ${cx} ${cy})"`:''}>${esc(txt)}</text>`}
 /* all the runs of the plan: lower ones first so an upper run is drawn over a lower one, then the closed corners and the marks of the sets.
    A set's mark is a ring with a dot at the point where the run changes level */
 function svcPlanAll(labels){const ceil=svcCeil(),R=S.objs.filter(svcRun);if(!R.length)return{is:'',an:''};const br=svcBreaks(svcSegs(ceil)),J=svcJoints(ceil);let is='',an='';
-  R.map((o,i)=>[o,svcLevel(o,ceil).bot,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([o])=>{is+=svcPlanSVG(o,sel.has(o.id),br.get(o.id));if(labels)an+=svcPlanLabel(o)});
+  /* the devices on each run, so the run's text keeps clear of them */const dv=new Map();if(labels)S.objs.forEach(q=>{if(isDev(q)&&q.on){let a=dv.get(q.on);if(!a)dv.set(q.on,a=[]);a.push(q)}});
+  R.map((o,i)=>[o,svcLevel(o,ceil).bot,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([o])=>{is+=svcPlanSVG(o,sel.has(o.id),br.get(o.id));if(labels)an+=svcPlanLabel(o,dv.get(o.id))});
   J.bends.forEach(b=>{is+=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`});
   J.sets.forEach(s=>{const r=Math.max(s.w/2,fs(5));is+=`<circle class="svc-set" cx="${s.p[0]}" cy="${s.p[1]}" r="${r}" stroke-width="${fs(1.5)}" style="stroke:${s.col||'#9aa1a8'}"/><circle class="svc-set-d" cx="${s.p[0]}" cy="${s.p[1]}" r="${Math.max(r*0.3,fs(1.6))}"/>`});
   return{is,an}}

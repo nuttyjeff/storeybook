@@ -21,7 +21,8 @@ const carpCeil=()=>S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800;
 const carpType=()=>CARP_TYPES[P.carp&&P.carp.type]?P.carp.type:'bench';
 /* the sizes a new run of this type gets: the user's own (Details, while the tool is on) or the defaults above. h 0 means up to the ceiling */
 function carpSpec(type){type=CARP_TYPES[type]?type:carpType();const T=CARP_TYPES[type],u=(P.carp&&P.carp.def&&P.carp.def[type])||{};return{type,d:u.d>0?u.d:T.d,h:u.h>=0?u.h:T.h,z:u.z>0?u.z:0}}
-function carpH(o,ceil){return o.fullh?Math.max(50,(ceil||carpCeil())-(+o.z||0)):Math.max(10,+o.h||0)}
+/* full height: to the floor's ceiling height, or to the slab soffit in a room that is open to it */
+function carpH(o,ceil,sof){return o.fullh?Math.max(50,fcCap(+o.x||0,+o.y||0,ceil||carpCeil(),sof)-(+o.z||0)):Math.max(10,+o.h||0)}
 function carpNiche(o,H){H=H||carpH(o);const nw=Math.max(50,Math.min(+o.nw||CARP_NICHE.nw,o.w-100>50?o.w-100:o.w*0.8)),nd=Math.max(5,Math.min(+o.nd||CARP_NICHE.nd,o.d-10)),nz=Math.max(0,Math.min(o.nz==null?CARP_NICHE.nz:+o.nz,H-100)),nh=Math.max(50,Math.min(+o.nh||CARP_NICHE.nh,H-nz));return{nw,nd,nz,nh}}
 function carpItem(type,w,x,y,r,sp){sp=sp||carpSpec(type);type=sp.type;const o={id:uid(),t:'item',code:'CARP-'+type.toUpperCase(),name:CARP_TYPES[type].n,cat:'Carpentry',shape:'carp',carp:type,w:Math.round(w),d:sp.d,h:sp.h>0?sp.h:Math.max(50,carpCeil()-sp.z),a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(x),y:Math.round(y),r:r||0,gid:null,label:''};
   if(sp.z>0)o.z=sp.z;if(!(sp.h>0))o.fullh=true;if(type==='niche')Object.assign(o,CARP_NICHE);return o}
@@ -61,7 +62,7 @@ function carpSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,every=(st,f)=>{let t='';cons
   return`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`+(p?`<path class="d" d="${p}"/>`:'')}
 /* ---- in 3D: a carcass and a few boxes that say what it is ---- */
 function carpShade(hex,f){const m=/^#([0-9a-f]{6})$/i.exec(hex||'');if(!m)return hex;const n=parseInt(m[1],16),c=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return'#'+[n>>16&255,n>>8&255,n&255].map(v=>c(v).toString(16).padStart(2,'0')).join('')}
-function carpModel(o,g,K,ceilH){const{THREE,mat,s,dark}=K,H=carpH(o,ceilH),w=o.w,d=o.d,hw=w/2,hd=d/2;
+function carpModel(o,g,K,ceilH,sofH){const{THREE,mat,s,dark}=K,H=carpH(o,ceilH,sofH),w=o.w,d=o.d,hw=w/2,hd=d/2;
   const base=o.col||(dark?'#8f7250':'#b9976b'),M=c=>mat(c,{__hl:0.4}),m=M(base),dk=M(carpShade(base,-0.3)),lt=M(carpShade(base,0.14));
   const box=(x0,z0,x1,z1,y0,y1,mm)=>{if(x1-x0<1||y1-y0<1||z1-z0<1)return;const me=new THREE.Mesh(new THREE.BoxGeometry((x1-x0)*s,(y1-y0)*s,(z1-z0)*s),mm||m);me.position.set((x0+x1)/2*s,(y0+y1)/2*s,(z0+z1)/2*s);me.castShadow=true;me.receiveShadow=true;g.add(me)};
   const bays=st=>Math.max(1,Math.round(w/st)),onFloor=!(+o.z>0);
