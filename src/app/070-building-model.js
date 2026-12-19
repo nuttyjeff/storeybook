@@ -37,7 +37,7 @@ function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);con
 function activeStored(){const b=S.bld,l=bldLevel(S);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
 
 let LIB;const libNotes=[];
-try{LIB=libFromCSV(store.get('osk-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCSV(DEFAULT_LIB_CSV)}
+try{LIB=libFromCSV(store.get('osk-lib')||libBuiltIn())}catch(e){LIB=libFromCSV(libBuiltIn())}
 {const saved=store.get('osk-lib');let lv=saved?Math.floor(num(store.get('osk-lib-v'),1)):LIB_V;
   /* the first build with sets marked its upgrade with osk-sets-added; it still needs the later steps, which are safe to rerun */
   while(lv<LIB_V){try{if(LIB_STEPS[lv])LIB_STEPS[lv](LIB,libNotes)}catch(e){console.error(e)}lv++}

@@ -11,7 +11,7 @@ function libIcon(l){
 const DISC=['Architecture','C&S','Mechanical','Electrical','IT','Site','Custom'];
 const CEIL_AT={cctv:['Electrical','Security'],cctvb:['Electrical','Security'],fan:['Mechanical','ACMV'],fcu:['Mechanical','ACMV'],fcuw:['Mechanical','ACMV'],grille:['Mechanical','ACMV'],grillr:['Mechanical','ACMV'],spr:['Mechanical','Fire protection'],det:['Electrical','Fire alarm'],panel:['Electrical','Lighting'],linear:['Electrical','Lighting'],dl:['Electrical','Lighting'],pend:['Electrical','Lighting'],pir:['Electrical','Lighting'],spk:['Electrical','Public address'],wap:['IT','Network'],acp:['Architecture','Acoustic ceiling'],baffle:['Architecture','Acoustic ceiling']};
 const CAT_GRP={IT:'Racks and cooling',Site:'Site works',Core:'Stairs, lifts and shafts'};
-const CAT_DISC={Column:'C&S',IT:'IT',Electrical:'Electrical',Site:'Site',Custom:'Custom','Solar PV':'Mechanical'};
+const CAT_DISC={Services:'Mechanical',Plant:'Mechanical',Column:'C&S',IT:'IT',Electrical:'Electrical',Site:'Site',Custom:'Custom','Solar PV':'Mechanical'};
 function libAt(l){if(l.disc)return[l.disc,l.grp||l.cat];if(l.cat==='Ceiling'&&CEIL_AT[l.shape])return l.grp?[CEIL_AT[l.shape][0],l.grp]:CEIL_AT[l.shape];return[CAT_DISC[l.cat]||'Architecture',l.grp||CAT_GRP[l.cat]||l.cat]}
 const libHay=l=>{const a=libAt(l);return(l.name+' '+l.code+' '+l.cat+' '+a[1]+' '+a[0]).toLowerCase()};
 /* tools that live in the library beside the items they belong with: a row that starts a drawing tool instead of placing an item */
@@ -53,5 +53,5 @@ $('#lib-imp').addEventListener('click',()=>$('#f-lib').click());
 $('#f-lib').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importLib(await f.text(),f.name)});
 function importLib(text,name){try{LIB=libFromCSV(text);if(LIB.some(l=>l.missing))toast('Some sets list items that are not in this CSV');saveLib();libCat='All';renderLib();toast(`Loaded ${LIB.length} items from ${name}`)}catch(err){toast(err.message)}}
 $('#lib-exp').addEventListener('click',async()=>{const r=await saveText('furniture-library.csv',libToCSV(LIB),'text/csv','.csv','CSV file');if(r)toast('Library exported')});
-$('#lib-reset').addEventListener('click',()=>{{const def=new Set(defLib().map(l=>l.code)),mine=LIB.filter(l=>!def.has(l.code)).length;if(mine&&!confirm(`Reset the library to the built-in list?\n\n${mine} item${mine>1?'s':''} you added or imported will be removed. This cannot be undone. Export CSV first if you want to keep them.`))return}LIB=libFromCSV(DEFAULT_LIB_CSV);store.del('osk-lib');renderLib();toast('Library reset to the built-in list')});
+$('#lib-reset').addEventListener('click',()=>{{const def=new Set(defLib().map(l=>l.code)),mine=LIB.filter(l=>!def.has(l.code)).length;if(mine&&!confirm(`Reset the library to the built-in list?\n\n${mine} item${mine>1?'s':''} you added or imported will be removed. This cannot be undone. Export CSV first if you want to keep them.`))return}LIB=libFromCSV(libBuiltIn());store.del('osk-lib');renderLib();toast('Library reset to the built-in list')});
 

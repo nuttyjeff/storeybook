@@ -1,0 +1,8 @@
+/* ================= services: the devices and plant the library gains ================= */
+/* Goal step G1, slice 3 (18 Dec 2026). These rows are part of the built-in library, kept in the app's own file so the first page stays within its size.
+   Devices (category Services) sit on a service run and take its level: see 451-devices.js. Plant (category Plant, and two Electrical boards) is plain items.
+   Every size here is a DRAWING default chosen for this app so the thing can be seen and placed: not an equipment size, not from a catalogue or a code. */
+const SVC_LIB_CSV="\nSPRH,Sprinkler head on a pipe,Services,dsp,80,80,60,,0,0,0,no,,,,Devices on runs,,\nDIFS,Supply diffuser on a duct,Services,ddf,600,600,150,,0,0,0,no,,,,Devices on runs,,\nGRLR,Return grille on a duct,Services,drg,600,600,100,,0,0,0,no,,,,Devices on runs,,\nGRLE,Exhaust grille on a duct,Services,deg,300,300,100,,0,0,0,no,,,,Devices on runs,,\nVLV,Valve on a pipe,Services,dvl,250,120,250,,0,0,0,no,,,,Devices on runs,,\nCLNO,Cleanout on a drain pipe,Services,dco,150,150,150,,0,0,0,no,,,,Devices on runs,,\nAHU,Air handling unit,Plant,rect,2400,1200,1800,,0,0,0,no,,,,Plant,,\nPUMP,Pump set,Plant,rect,1200,600,900,,0,0,0,no,,,,Plant,,\nTANK,Sprinkler tank,Plant,rect,3000,2000,2400,,0,0,0,no,,,,Plant,,\nSWB,Main switchboard,Electrical,rect,2000,800,2100,,0,0,0,no,,,,Switchgear,,\nDB,Distribution board,Electrical,rect,600,200,800,,0,0,0,no,,,,Switchgear,wall,1200";
+const SVC_LIB_CODES=/^(SPRH|DIFS|GRLR|GRLE|VLV|CLNO|AHU|PUMP|TANK|SWB|DB)$/;
+/* the whole built-in library: the first page's list and these */
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV;

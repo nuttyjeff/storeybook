@@ -228,6 +228,7 @@ function clear3D(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if
 /* tg/opts: the Building view builds each floor into its own group: no ground, grid, underlay or framing, walls up to the slab, furniture optional */
 function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
   if(!T3)return;if(bldView&&!tg){const r=buildBld3D();sel3DApply();T3.csig=sig3C();return r}const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
+  if(!sub&&!bldView)devSync();
   if(!sub){T3.cy=0;bldLabels(null)}
   if(!sub)group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});
   /* shadow detail follows the sun study: 2048 for a study, 1024 for everyday depth cues (half the shadow-pass cost) */
@@ -361,6 +362,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
           T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide}}
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
+    else if(isDev(o)){devModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}
     else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH)}
     else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?cH-(o.drop||0)-Math.max(10,o.h||50):0,cH)){}

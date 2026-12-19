@@ -351,8 +351,10 @@ async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   /* SB_BOOK_SLOW=k (GitHub's book job, owner's decision 16 Dec 2026): the book's checks get k times the click and wait time
      (Playwright's 30 s default) and k times their own time limit, on every context they open */
   const slow=/landing/.test(c.file||'')&&+process.env.SB_BOOK_SLOW>1?+process.env.SB_BOOK_SLOW:1,lim=(c.timeout||90000)*slow,nc0=b.newContext;
-  if(slow>1)b.newContext=async(...a)=>{const x=await nc0.apply(b,a);x.setDefaultTimeout(30000*slow);return x};
-  try{res=await Promise.race([(async()=>{if(c.open!==false){pg=await openFresh(b,c.open,hold);if(slow>1)pg.setDefaultTimeout(30000*slow)}return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${lim/1000}s`)),lim)})]);
+  /* 19 Dec 2026: the waits written inside the book's checks (waitForFunction with its own timeout of a minute or less) get the same factor; they were the ones timing out on GitHub */
+  const slowPg=p=>{if(p.__slow)return p;p.__slow=true;const w=p.waitForFunction.bind(p);p.waitForFunction=(fn,arg,o)=>w(fn,arg,o&&o.timeout&&o.timeout<=60000?{...o,timeout:o.timeout*slow}:o);return p};
+  if(slow>1)b.newContext=async(...a)=>{const x=await nc0.apply(b,a);x.setDefaultTimeout(30000*slow);const np=x.newPage.bind(x);x.newPage=async(...q)=>slowPg(await np(...q));return x};
+  try{res=await Promise.race([(async()=>{if(c.open!==false){pg=await openFresh(b,c.open,hold);if(slow>1){pg.setDefaultTimeout(30000*slow);slowPg(pg)}}return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${lim/1000}s`)),lim)})]);
     if(!Array.isArray(res)){if(typeof res==='boolean')res={pass:res};if(!res||typeof res!=='object')throw new Error('run returned neither true/false nor {pass,detail}');if(!got.some(x=>x.id===c.id))got.push({id:c.id,name:c.name||c.id,pass:!!res.pass,detail:res.detail,ms:Date.now()-t0})}}
   catch(e){threw=`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}finally{clearTimeout(timer);b.newContext=nc0}
   const want=idsOf(c),rows=[];

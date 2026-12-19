@@ -4,12 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **18 Dec 2026 · Conference room placed in an open plan.** Its projector, ceiling speakers, microphone and acoustic panels need something to hang from at 2,800. Options: (a) the preset gives its room a false ceiling at the floor's ceiling height; (b) the kit hangs 900 down from the soffit on drops, room stays open. Recommendation: (a). A room with acoustic ceiling panels has a ceiling in practice, and (b) has a fault: add a false ceiling later and the kit hangs 900 below it until the room is refitted. Meanwhile: (b) is what is built.
-- **18 Dec 2026 · "Floor to ceiling" in an open plan.** The Floors panel height (2,800) and Push/Pull on a plain room now set a height that nothing shows in an open plan, unless a room uses the floor's ceiling. Options: (a) keep the number and reword it as the height a false ceiling starts at, and Push/Pull on an open room does nothing but say "This room has an open ceiling. Add a false ceiling first"; (b) leave as is. Recommendation: (a). Meanwhile: (b).
-- **18 Dec 2026 · Doors, windows and full-height carpentry in an open room.** They still stop at the floor's ceiling height (2,800), not the soffit (3,700). Options: (a) keep; (b) rise to the soffit. Recommendation: (a). Door and window heads do not follow the slab, and joinery to 3,700 is unusual. Meanwhile: (a).
+- **19 Dec 2026 · Where a false ceiling starts in a 3 m plan.** What it is: when you press "Add false ceiling" on a room, the ceiling appears at a starting height, today 2,800 mm above the floor. Why it comes up: you set the slab at 3,000 mm for new plans. Ducts, pipes and trays are drawn in three bands that reach 630 mm below the slab, so their underside is at 2,370 mm. A false ceiling at 2,800 would sit above most of the services instead of hiding them. Options: (a) keep 2,800: familiar number, but a new false ceiling cuts through the services until the user pulls it down; (b) start it just under the lowest service band, 2,350 in a new plan: services are hidden at once, but the room is low; (c) start it under whatever services are actually in that room, or 2,800 if there are none. Recommendation: (c), it never cuts a service and never lowers a room without reason. Can be changed later; no saved plan is affected. Meanwhile: (a).
 
 ## Answered
 
+- **19 Dec 2026 · Book tests on GitHub.** Both fixes (owner): the book job runs in the gate only when the book's files changed, and its waits are lengthened; I run the book checks locally when it is skipped.
+- **19 Dec 2026 · Conference room in an open plan, and the slab height.** Owner: "have the floor to slab height at 3M from now on. all services hang from the open ceiling". So: new plans have the slab soffit 3,000 mm above the floor (was 3,700); the conference kit hangs from the slab, room stays open (as built). My reading, to confirm: 3,000 is floor to the underside of the slab, and plans made before keep their heights.
+- **19 Dec 2026 · "Floor to ceiling" in an open plan.** Reword and guide (owner): the number is labelled as the height a false ceiling starts at; Push/Pull on an open room says "This room has an open ceiling. Add a false ceiling first".
+- **19 Dec 2026 · Doors, windows and full-height carpentry in an open room.** Owner: "change accordingly. now to 3m". They follow the slab soffit in an open room, 3,000 in a new plan.
+- **19 Dec 2026 · Service devices and plant: starting sizes.** Keep as starting sizes (owner). The list is in the entry of 19 Dec in git history and in docs/geometry-schema.md.
+- **19 Dec 2026 · Old ceiling sprinkler head and grilles.** Hide from the Library for new placements (owner); ones in saved plans stay as they are.
+- **19 Dec 2026 · Floor trap.** A plain floor item now, counted in the schedule, no link to a pipe (owner); the link through the slab comes with the clash check.
+- **19 Dec 2026 · Device details.** Keep all four (owner).
 - **18 Dec 2026 · Open ceilings by default.** New plans start open (owner); existing plans untouched. With the coder.
 - **18 Dec 2026 · Walls of an open room in 3D.** Rise to the soffit (owner). With the coder.
 - **18 Dec 2026 · Riser top.** Ends at the soffit (owner).
