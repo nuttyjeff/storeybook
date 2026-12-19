@@ -147,7 +147,7 @@ function draw(){
     const lb=itemLabel(o);
     if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
-  if(LY('ceil')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}else if(LY('labels'))an+=devLabels(true);
+  /* service runs, risers and devices are on the Services layer, each system shown or hidden on its own (visible) */if(LY('svc')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
   // texts and dims
   S.objs.forEach(o=>{
@@ -158,7 +158,7 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()}zoneLegend();
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()}zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
