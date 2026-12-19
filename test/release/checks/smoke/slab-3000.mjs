@@ -93,6 +93,12 @@ export const checks=[
      for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],c=all[j];if(a.k==='sym'&&c.k==='sym')continue;if(a.b[0]<c.b[2]-1&&c.b[0]<a.b[2]-1&&a.b[1]<c.b[3]-1&&c.b[1]<a.b[3]-1)hit.push(a.k+' '+a.t+' / '+c.k+' '+c.t)}return{hit,codes:T.filter(x=>x.k==='code').map(x=>x.t).sort().join(),runs:T.filter(x=>x.k==='run').map(x=>x.t).sort().join('|')}});d.r=r;
    const ok1=!r.hit.length&&r.codes==='EA,RA,SA,SA'&&r.runs==='RA 400×300|SA 400×300';
    d.errs=pg.errs.slice(0,3);d.ok=[ok1];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-s3-tutpp',name:'The tutorial\'s Push/Pull step says what a new plan does: a room with a false ceiling has its ceiling pulled, a room open to the slab has no ceiling to pull; it no longer promises a floor-to-ceiling pull on a wall or floor',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
+ run:async(pg)=>{const d={};try{
+   /* chapter 6 (3D, checks and saving), step 3: from its first step, each step played by the tutorial's own auto until Pull a height shows */
+   d.txt=await ev(pg,async()=>{const o=window.__osp;o.tutStart(5,0);for(let k=0;k<6;k++){await new Promise(r=>setTimeout(r,2500));const e=document.querySelector('#tut');const t=e?e.innerText.replace(/\s+/g,' '):'';if(/Pull a height/.test(t))return t;o.tutAuto()}return null});
+   d.errs=pg.errs.slice(0,3);return{pass:!!d.txt&&/false ceiling/.test(d.txt)&&/open to the slab has no ceiling to pull/.test(d.txt)&&!/floor-to-ceiling height/.test(d.txt)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-s3-fcstart',name:'A new false ceiling starts under the room\'s services: in a room with a supply duct, 50 below the duct\'s underside; with a sprinkler head lower still, 50 below the head; in a room with no services, at the floor\'s false ceiling height of 2,800; always inside its limits; it does not move when a run is changed afterwards, and the room\'s Details names the runs that pass through it and those below it; the same in a plan made before',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);const h=await H(pg);

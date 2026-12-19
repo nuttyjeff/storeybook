@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 19 Dec 2026, 01:06 SGT · PR 75 merged: owner's answers on slice 4
+
+- Merged: PR 75 to main (32694795). "Layers" is now "Tags" wherever a person sees it; the Services tag always starts shown. The other five answers kept slice 4 as built. AI rules unchanged.
+- Checks: s-s4-old, s-ux-names and s-su-2 updated, all three fail on main's old code. Local 564/564; shell matrix 625/625 in both key sets; views-building 107/107; full gate green.
+- Self-test on the main preview: dock, tooltip, panel title, Search for "layers", phone More menu and panel all read Tags; with old settings hiding Ceiling items, Ceiling items stays hidden and Services is shown. All pass.
+- Open decisions: 0. Next: G2 clash check.
+
 ## 19 Dec 2026, 20:50 SGT · PR 74 merged: services slice 4
 
 - Finished: a Services layer separate from Ceiling items; each of the ten systems shown or hidden on its own; a legend on the plan and in Plan as PNG image. 7 new checks (0/7 on main's code). Local 564/564; shell matrix 625/625 in both key sets; full gate green on c6dc247.
