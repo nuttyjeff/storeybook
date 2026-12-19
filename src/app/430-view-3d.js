@@ -398,7 +398,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
     if(!/^door/.test(shp))mergeItemGroup(g,THREE);
     group.add(g);
   });
-  if(LY('ceil'))svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);
+  if(LY('svc'))svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);
   fcModel(group,{THREE,mat,s,dark,stdMat},ceilH,sofH,sub);
   if(sub)return{cx,cy,B};
   try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}
