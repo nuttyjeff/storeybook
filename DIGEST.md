@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 19 Dec 2026, 20:50 SGT · PR 74 merged: services slice 4
+
+- Finished: a Services layer separate from Ceiling items; each of the ten systems shown or hidden on its own; a legend on the plan and in Plan as PNG image. 7 new checks (0/7 on main's code). Local 564/564; shell matrix 625/625 in both key sets; full gate green on c6dc247.
+- Merged: PR 74 to main (872d6d4). Main preview serves app.7a0f66e1.js.
+- Self-test on the main preview: legend lists drawn systems, hiding Chilled water removes it from plan, legend and 3D, a click on the hidden pipe picks the room, the choice survives a reload, PNG has the legend column, no legend in 3D; iPhone 13: More, Layers, Services list, every system row reachable and tappable. All pass.
+- Queued: 7 decisions (DECISIONS.md), recommended option built for each.
+- Found: service run labels sit on the room name and area (backlog).
+- Next: G2 clash check.
+
 ## 19 Dec 2026, 15:15: PR 73 merged to main (owner's answers of 19 Dec)
 
 - **Merged:** PR 73 (a76d303), gate green on the second run. New plans: slab underside 3,000 above the floor; "False ceiling height" in Floors for open-ceiling plans; Push/Pull on an open room refused with "This room has an open ceiling. Add a false ceiling first"; full-height carpentry and door and window heads follow the slab in an open room; old ceiling sprinkler head and grilles hidden from the Library; floor trap; a new false ceiling starts 50 under the lowest service in the room; device codes kept off run labels.
