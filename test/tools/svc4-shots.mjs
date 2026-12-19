@@ -12,4 +12,7 @@ for(const phone of [false,true]){const pg=await openApp(b,{phone,sample:false});
     await pg.screenshot({path:`${out}/layers-${phone?'phone':'desktop'}.png`});await pg.evaluate(()=>{document.querySelector('#pop-layers').hidden=true});await pg.waitForTimeout(200);await pg.screenshot({path:`${out}/plan-ra-hidden-${phone?'phone':'desktop'}.png`});
     if(!phone){await pg.click('#v3d');await pg.waitForTimeout(2500);await pg.screenshot({path:`${out}/3d-ra-hidden.png`})}}
   await pg.ctx.close()}
+/* Plan as PNG image, with Return air hidden */
+{const pg=await openApp(b,{sample:false});await setup(pg);await pg.evaluate(()=>{const P=window.__osp.P();P.layers.sv_ra=false;window.__osp.draw()});const dl=pg.waitForEvent('download');await pg.evaluate(()=>document.querySelector('#m-png').click());const f=await dl;await f.saveAs(`${out}/export-plan.png`);
+ /* the services tool on: the legend under its hint */await pg.evaluate(()=>{window.__osp.P().layers.sv_ra=true;window.__osp.setTool('trunk')});await pg.waitForTimeout(400);await pg.screenshot({path:`${out}/plan-tool-hint-desktop.png`});await pg.ctx.close()}
 await b.close();
