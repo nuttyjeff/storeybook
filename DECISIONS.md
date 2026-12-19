@@ -4,7 +4,51 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **19 Dec 2026 · Services layer: people who had "Ceiling items" hidden.**
+  - What it is: the Layers panel (the eye list that shows and hides kinds of things on the plan, like SketchUp's Tags) used to have one row, "Ceiling items", that covered lights, speakers, panels and also every duct, pipe and cable tray. Slice 4 gives ducts, pipes, trays, risers and service devices a row of their own, "Services", right under "Ceiling items".
+  - Where it shows: Layers panel (desktop: the Layers button; phone: More, then Layers).
+  - Why it came up: anyone who had hidden "Ceiling items" before was also hiding their ducts and pipes. After the split, their pipes would suddenly reappear unless we carry the old choice over.
+  - Option A (recommended, built): the first time they open this version, Services starts hidden for them too, so their screen looks exactly as before. They switch Services on in Layers when they want it. This happens once only; after that Services remembers its own setting.
+  - Option B: Services always starts shown. Their ducts and pipes appear on first open, which may surprise them but makes the new row obvious.
+  - Cost or risk: none either way; it is a browser setting, not part of the plan file. Can be changed later.
+  - Why A: nothing a person sees should change without them doing something.
+- **19 Dec 2026 · Services layer: which row the floor trap belongs to.**
+  - What it is: the floor trap is the drain grate in the floor (added in PR 73, Library code FTRP). It was on the Furniture row because it sits on the floor.
+  - Where it shows: Layers panel; the trap hides with whichever row it is on.
+  - Why it came up: it is a drainage device, but it is not on the ceiling.
+  - Option A (recommended, built): on Services, under the Drainage pipe system, so hiding drainage hides the traps too. A plumbing engineer switching drainage off sees all of drainage go.
+  - Option B: back on Furniture, so it hides with the furniture and stays when drainage is hidden.
+  - Cost or risk: none. Can be changed later.
+- **19 Dec 2026 · Services layer: plant.**
+  - What it is: plant means the big floor-standing equipment in the Library: air handling unit, pump, tank, switchboard, distribution board. They are on the Furniture row now, filed under the furniture kind "Services".
+  - Why it came up: they belong to the services trades, so they could move to the Services row.
+  - Option A (recommended, built): leave them on Furniture until there is a plant system to switch. The ten systems in the Services list are runs (ducts, pipes, trays); plant is not one of them, so a plant row would have nothing to group with yet.
+  - Option B: move plant to the Services row now, so hiding Services hides plant too.
+  - Cost or risk: none. Can be changed later.
+- **19 Dec 2026 · "Layers" or "Tags".**
+  - What it is: the name of the panel that shows and hides kinds of things. SketchUp calls these Tags (it called them Layers before 2020), and puts tags into tag folders. Our Services row with ten systems inside behaves like a tag folder.
+  - Why it came up: users come from SketchUp, where the word is now Tags.
+  - Option A (recommended, built): keep "Layers". The app already says Layers everywhere, the tutorial and guide use it, and with SketchUp keys on its tooltip already says "SketchUp: Tags". Most SketchUp users know both words.
+  - Option B: rename to "Tags" throughout, including the tutorial, guide and tests.
+  - Cost or risk: B touches many words and the AI's layer command, which would need a scored AI run on a Monday. Can be changed later.
+- **19 Dec 2026 · Services legend on a phone: open or folded at start.**
+  - What it is: the legend is the small box at the top left of the plan listing each service system drawn on this floor and switched on, with its colour, code and name (for example "SA Supply air duct"). Tapping its title folds it to one line ("Services · 5 ▸"); it stays folded in that browser.
+  - Why it came up: a phone screen is small, and the legend covers part of the plan.
+  - Option A (recommended, built): open at start on every screen, compact on a phone (under 60% of the width). It only appears on floors that have services, and hides while a drawer such as Details is open. A person learns what the colours mean without looking for it.
+  - Option B: start folded on phones only; one tap opens it.
+  - Cost or risk: none. Can be changed later.
+- **19 Dec 2026 · Services legend in 3D and Walk.**
+  - What it is: the legend shows on the plan only.
+  - Why it came up: in 3D the ducts and pipes are coloured too, so a key could help there.
+  - Option A (recommended, built): plan only. In 3D a key would cover the 3D toolbar on a phone, and the colours are the same as on the plan.
+  - Option B: add a key in 3D as well, placed clear of the 3D toolbar.
+  - Cost or risk: B is a small extra piece of work. Can be changed later.
+- **19 Dec 2026 · Services legend in "Plan as PNG image".**
+  - What it is: File, export the plan as a picture. The legend is drawn in its own column to the right of the drawing, so the picture is a little wider. Only the systems switched on are listed.
+  - Option A (recommended, built): a column beside the drawing. It never covers any of the plan.
+  - Option B: inside the drawing's margin, keeping the picture the same size, but it can cover part of the plan on a crowded floor.
+  - Cost or risk: none. Can be changed later.
+  - Note: the app has no PDF export, so there is no PDF to put the legend on; my brief asked for one in error.
 
 ## Answered
 
