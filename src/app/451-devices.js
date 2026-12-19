@@ -22,7 +22,9 @@ const SVC_DEV={
   drg:{n:'Return grille',sys:['ra'],at:'under'},
   deg:{n:'Exhaust grille',sys:['ea'],at:'under'},
   dvl:{n:'Valve',sys:['chw','dw','spm'],at:'in'},
-  dco:{n:'Cleanout',sys:['dr'],at:'in'}};
+  dco:{n:'Cleanout',sys:['dr'],at:'in'},
+  /* a floor trap stands on the floor and drains to a pipe under the slab, which is the floor below's: it sits on no run (owner, 19 Dec 2026: a plain floor item) */
+  dft:{n:'Floor trap',sys:['dr'],at:'floor'}};
 /* how far from a run's edge a device still snaps onto it when it is placed or moved, mm */
 const SVC_DEV_REACH=300;
 const devSys=o=>{const K=SVC_DEV[o.shape];return K.sys.includes(o.sys)?o.sys:K.sys[0]};
@@ -30,7 +32,7 @@ const devSys=o=>{const K=SVC_DEV[o.shape];return K.sys.includes(o.sys)?o.sys:K.s
 function devNear(r,x,y){let best=null,done=0;const tot=svcLen(r)||1;for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],b=r.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<1)continue;const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(L*L))),px=a[0]+dx*t,py=a[1]+dy*t,d=Math.hypot(x-px,y-py);if(!best||d<best.d)best={d,x:px,y:py,at:(done+L*t)/tot,ang:Math.atan2(dy,dx)};done+=L}return best}
 function devAt(r,at){const tot=svcLen(r);let want=Math.max(0,Math.min(1,+at||0))*tot;for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],b=r.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;if(want<=L+1e-6||i===r.pts.length-2){const t=Math.min(1,want/L);return{d:0,x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,at,ang:Math.atan2(b[1]-a[1],b[0]-a[0])}}want-=L}return null}
 function devSync(){let devs=null;for(const o of S.objs)if(isDev(o)){(devs=devs||[]).push(o)}if(!devs)return;const ceil=svcCeil(),sof=svcSoffit(),runs=S.objs.filter(r=>svcRun(r)&&svcHas(r.sys)),r1d=v=>Math.round(v*10)/10;
-  devs.forEach(o=>{const K=SVC_DEV[o.shape],moved=!Array.isArray(o.p)||o.p[0]!==o.x||o.p[1]!==o.y,fits=r=>K.sys.includes(r.sys);let run=o.on?runs.find(r=>r.id===o.on&&fits(r)):null,hit=null;
+  devs.forEach(o=>{const K=SVC_DEV[o.shape];if(K.at==='floor'){if(o.sys!=='dr')o.sys='dr';return}const moved=!Array.isArray(o.p)||o.p[0]!==o.x||o.p[1]!==o.y,fits=r=>K.sys.includes(r.sys);let run=o.on?runs.find(r=>r.id===o.on&&fits(r)):null,hit=null;
     if(run){const n=devNear(run,o.x,o.y);if(n&&n.d<=1)hit={run,n}}
     /* on another piece of the same line (its run was cut in three) */if(!hit&&o.on)for(const r of runs){if(r===run||!fits(r))continue;const n=devNear(r,o.x,o.y);if(n&&n.d<=1){hit={run:r,n};break}}
     /* its run moved: the same place along it */if(!hit&&run&&!moved){const n=devAt(run,o.at);if(n)hit={run,n}}
@@ -39,7 +41,7 @@ function devSync(){let devs=null;for(const o of S.objs)if(isDev(o)){(devs=devs||
     else{if(o.on!=null){delete o.on;delete o.at}o.sys=devSys(o);if(!(typeof o.sd==='number'&&isFinite(o.sd))){const T=SVC_SYS[o.sys];o.sd=T.sd+(K.at==='under'?T.h:T.h/2)}}
     o.p=[o.x,o.y]})}
 /* where a device is on its floor: its fixing point, and its underside and top, above the floor */
-function devLevel(o,sof){sof=sof==null?svcSoffit():sof;const K=SVC_DEV[o.shape],h=Math.max(10,+o.h||50),a=sof-(typeof o.sd==='number'&&isFinite(o.sd)?o.sd:0);return K.at==='under'?{fix:a,bot:a-h,top:a,sof}:{fix:a,bot:a-h/2,top:a+h/2,sof}}
+function devLevel(o,sof){sof=sof==null?svcSoffit():sof;const K=SVC_DEV[o.shape],h=Math.max(10,+o.h||50);if(K.at==='floor')return{fix:0,bot:0,top:h,sof};const a=sof-(typeof o.sd==='number'&&isFinite(o.sd)?o.sd:0);return K.at==='under'?{fix:a,bot:a-h,top:a,sof}:{fix:a,bot:a-h/2,top:a+h/2,sof}}
 /* ---- plan: a symbol in the system colour, never smaller on screen than can be seen and picked ---- */
 function devSVG(o){const K=SVC_DEV[o.shape],col=o.col||SVC_SYS[devSys(o)].col||'#9aa1a8',m=fs(5),hw=Math.max(o.w/2,m),hd=Math.max(o.d/2,m),r=Math.max(hw,hd),sw=`stroke-width="${fs(1.4)}"`,st=`style="stroke:${col}"`,hit=`<circle r="${r+fs(3)}" fill="#000" fill-opacity="0"/>`;
   switch(o.shape){
@@ -48,19 +50,24 @@ function devSVG(o){const K=SVC_DEV[o.shape],col=o.col||SVC_SYS[devSys(o)].col||'
     /* a return grille: a square with one diagonal */case 'drg':return hit+`<rect class="b dev" x="${-hw}" y="${-hd}" width="${2*hw}" height="${2*hd}" ${st} ${sw}/><path class="dev-l" ${st} ${sw} d="M${-hw} ${hd}L${hw} ${-hd}"/>`;
     /* an exhaust grille: a square with louvre lines */case 'deg':return hit+`<rect class="b dev" x="${-hw}" y="${-hd}" width="${2*hw}" height="${2*hd}" ${st} ${sw}/><path class="dev-l" ${st} ${sw} d="M${-hw} ${-hd/3}H${hw}M${-hw} ${hd/3}H${hw}"/>`;
     /* a valve: two triangles point to point, in the line of the pipe */case 'dvl':return hit+`<path class="b dev" ${st} ${sw} d="M${-hw} ${-hd}L${hw} ${hd}V${-hd}L${-hw} ${hd}Z"/>`;
+    /* a floor trap: a square with a ring in it */case 'dft':return hit+`<rect class="b dev" x="${-hw}" y="${-hd}" width="${2*hw}" height="${2*hd}" ${st} ${sw}/><circle class="dev-l" r="${Math.min(hw,hd)*0.6}" ${st} ${sw}/>`;
     /* a cleanout: a ring with a square plug */default:return hit+`<circle class="b dev" r="${r}" ${st} ${sw}/><rect class="dev-f" x="${-r*0.4}" y="${-r*0.4}" width="${r*0.8}" height="${r*0.8}" style="fill:${col}"/>`}}
 /* the system code beside it, once it is large enough on screen not to crowd its neighbours (the user's label always shows) */
-function devLabels(){let an='';S.objs.forEach(o=>{if(!isDev(o)||!visible(o))return;if(!o.label&&Math.max(o.w,o.d)*V.k<12&&V.k<0.07)return;const g=(o.r||0)*Math.PI/180,ex=Math.max(Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,fs(5));an+=`<text class="it-lbl svc-lbl" x="${o.x+ex+fs(4)}" y="${o.y}" font-size="${fs(9)}" stroke-width="${fs(3)}" text-anchor="start" dominant-baseline="central">${esc(o.label||SVC_SYS[devSys(o)].code)}</text>`});return an}
+function devLabels(floorOnly){let an='';S.objs.forEach(o=>{if(!isDev(o)||!visible(o)||(floorOnly&&!isDevFloor(o)))return;if(!o.label&&Math.max(o.w,o.d)*V.k<12&&V.k<0.07)return;const txt=esc(o.label||SVC_SYS[devSys(o)].code),run=o.on?byId(o.on):null,T=(x,y,a)=>{an+=`<text class="it-lbl svc-lbl dev-lbl" data-dev="${o.id}" x="${x}" y="${y}" font-size="${fs(9)}" stroke-width="${fs(3)}" text-anchor="${a}" dominant-baseline="central">${txt}</text>`};
+    /* on a run: beside the run, clear of the band and of the run's own text along it */if(run&&svcRun(run)){const n=devNear(run,o.x,o.y);let sx=-Math.sin(n.ang),sy=Math.cos(n.ang);if(sy<-1e-6||(Math.abs(sy)<=1e-6&&sx<0)){sx=-sx;sy=-sy}const off=Math.max((+run.w||0)/2,Math.max(o.w,o.d)/2,fs(5))+fs(9);T(o.x+sx*off,o.y+sy*off,Math.abs(sx)>0.7?(sx>0?'start':'end'):'middle');return}
+    const g=(o.r||0)*Math.PI/180,ex=Math.max(Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,fs(5));T(o.x+ex+fs(4),o.y,'start')});return an}
 /* ---- 3D and Walk: g stands at the device's place on the floor ---- */
 function devModel(o,g,K,ceilH,sofH){const{THREE,mat,s,dark}=K,lv=devLevel(o,sofH),w=o.w,d=o.d,h=lv.top-lv.bot,col=mat(svcColor({sys:devSys(o),col:o.col},dark),{__hl:0.4}),pale=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),dk=mat('#4a5058',{__hl:0.4});
   const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.userData.dev=o.shape;g.add(me);return me},box=(x,y,z,m,cy)=>add(new THREE.BoxGeometry(x*s,y*s,z*s),m,0,cy,0),cyl=(r,y,m,cy)=>add(new THREE.CylinderGeometry(r*s,r*s,y*s,20),m,0,cy,0);
   switch(o.shape){
     case 'dsp':cyl(Math.min(w,d)*0.2,h*0.75,col,lv.top-h*0.375);cyl(Math.min(w,d)/2,h*0.25,dk,lv.bot+h*0.125);break;
     case 'ddf':case 'drg':case 'deg':box(w*0.5,h-20,d*0.5,col,lv.top-(h-20)/2);box(w,20,d,pale,lv.bot+10);break;
+    case 'dft':box(w,h,d,dk,h/2);break;
     case 'dvl':{box(w,h*0.4,d,col,lv.fix);cyl(Math.min(w,d)*0.12,h*0.4,dk,lv.fix+h*0.3);cyl(Math.min(w,d)*0.5,h*0.1,dk,lv.top-h*0.05);break}
     default:{const m=cyl(Math.min(w,d)/2,h,col,lv.fix);m.userData.dev=o.shape}}}
 /* ---- Details ---- */
-function devDetails(o){const K=SVC_DEV[o.shape],sys=devSys(o),T=SVC_SYS[sys],run=o.on?byId(o.on):null,lv=devLevel(o),bl=v=>{const q=Math.round(lv.sof-v);return q>=0?fmt(q)+' below soffit':fmt(-q)+' above soffit'},r=roomAt(o.x,o.y),c=roomCeil(r),nm=c.kind==='own'?'False ceiling':'Ceiling';
+function devDetails(o){if(isDevFloor(o))return`<p class="big">${esc(o.name)}</p><p class="muted">DR · Floor trap${o.gid?' · in a group':''}</p><p class="muted" data-devon="floor">It stands on the floor and is counted with the drainage devices. It is not joined to a pipe: the pipe it drains to is under the slab, on the floor below.</p><div class="fld" style="margin-top:8px"><label class="full">Label<input type="text" data-f="label" value="${esc(o.label||'')}" placeholder="DR"></label></div>`;
+  const K=SVC_DEV[o.shape],sys=devSys(o),T=SVC_SYS[sys],run=o.on?byId(o.on):null,lv=devLevel(o),bl=v=>{const q=Math.round(lv.sof-v);return q>=0?fmt(q)+' below soffit':fmt(-q)+' above soffit'},r=roomAt(o.x,o.y),c=roomCeil(r),nm=c.kind==='own'?'False ceiling':'Ceiling';
   const cl=c.kind==='open'?`<dt>Ceiling</dt><dd data-devfc="open">none: the room is open to the soffit</dd>`:`<dt>${nm} at ${fmt(c.h)}</dt><dd data-devfc="${lv.bot>=c.h-0.5?'above':lv.top<=c.h+0.5?'below':'across'}">this is ${lv.bot>=c.h-0.5?fmt(lv.bot-c.h)+' above it':lv.top<=c.h+0.5?fmt(c.h-lv.top)+' below it':`across it: underside ${fmt(c.h-lv.bot)} below, top ${fmt(lv.top-c.h)} above`}</dd>`;
   return`<p class="big">${esc(o.name)}</p><p class="muted">${T.code} · ${esc(K.n)}${o.gid?' · in a group':''}</p>
     <p class="muted" data-devon="${run?'on':'off'}">${run?`On ${esc(svcRunName(run))}. It takes the run's level and moves with it; move it off the run to free it.`:`Not on a run. Move it onto a ${K.sys.map(k=>SVC_SYS[k].n.toLowerCase()).join(' or ')} and it takes that run's level.`}</p>
@@ -76,7 +83,7 @@ function devField(o,f,v){const n=num(v,NaN),K=SVC_DEV[o.shape];
     case 'label':o.label=String(v||'').slice(0,60);return 1}
   return 0}
 /* ---- schedule: devices counted by type and system, inside the Services part ---- */
-function devSched(){const g=new Map();S.objs.forEach(o=>{if(!isDev(o))return;const sys=devSys(o),k=o.shape+'|'+sys+'|'+(o.label||o.name);if(!g.has(k))g.set(k,{shape:o.shape,type:SVC_DEV[o.shape].n,name:o.label||o.name,sys,code:SVC_SYS[sys].code,system:SVC_SYS[sys].n,qty:0,on:0});const e=g.get(k);e.qty++;if(o.on)e.on++});
+function devSched(){const g=new Map();S.objs.forEach(o=>{if(!isDev(o))return;const sys=devSys(o),k=o.shape+'|'+sys+'|'+(o.label||o.name);if(!g.has(k))g.set(k,{shape:o.shape,type:SVC_DEV[o.shape].n,name:o.label||o.name,sys,code:SVC_SYS[sys].code,system:SVC_SYS[sys].n,qty:0,on:0});const e=g.get(k);e.qty++;if(o.on||isDevFloor(o))e.on++});
   const od=Object.keys(SVC_DEV),os=Object.keys(SVC_SYS);return[...g.values()].sort((a,b)=>od.indexOf(a.shape)-od.indexOf(b.shape)||os.indexOf(a.sys)-os.indexOf(b.sys)||a.name.localeCompare(b.name))}
 function devSchedHTML(L,head){if(!L||!L.length)return'';return`${head?'<div class="sec">Services</div>':''}<table class="sch" data-devsch><thead><tr><th>Devices</th><th style="text-align:right">Qty</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${c.code} · ${esc(c.system)}${c.on<c.qty?` · ${c.qty-c.on} not on a run`:''}</span></td><td class="n">${c.qty}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.qty,0)}</b></td></tr></tfoot></table>`}
 function devSchedCSV(L,rows,head){if(!L||!L.length)return;if(head)rows.push([],['Services']);rows.push([],['Devices'],['Device','Type','System','Code','Qty','On a run']);L.forEach(c=>rows.push([c.name,c.type,c.system,c.code,c.qty,c.on]))}

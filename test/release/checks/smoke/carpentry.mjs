@@ -3,7 +3,8 @@
    button in the dock, no 'carp' shape and no carpentry part of the schedule. */
 import {ev,to3D} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
-const room=async pg=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'cr1',t:'room',name:'Conference',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.fit()});await w(pg,350)};
+/* these checks measure full-height carpentry against a ceiling at 2,800, so their plan is one with ceilings (no oc mark); full height in an open room is in slab-3000.mjs */
+const room=async pg=>{await ev(pg,()=>{const o=window.__osp,p=o.blankPlan();delete p.oc;o.newTab(p);o.addObjs([{id:'cr1',t:'room',name:'Conference',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.fit()});await w(pg,350)};
 const scr=(pg,x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
 const clickAt=async(pg,x,y)=>{const p=await scr(pg,x,y);await pg.mouse.move(p[0],p[1]);await pg.mouse.click(p[0],p[1]);await w(pg,200)};
 const moveTo=async(pg,x,y)=>{const p=await scr(pg,x,y);await pg.mouse.move(p[0],p[1]);await w(pg,120)};
