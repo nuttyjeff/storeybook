@@ -91,6 +91,8 @@ const svcLen=o=>{let t=0;for(let i=0;i<o.pts.length-1;i++)t+=Math.hypot(o.pts[i+
 /* a toast when something just drawn or placed is hidden in Layers, so it does not seem to vanish */
 function svcHiddenNote(o){const k=isDev(o)?devSysOf(o):svcSys(o);if(!LY('svc'))toast('Services are hidden: show the Services tag in Tags to see it');else if(!LY('sv_'+k))toast(SVC_SYS[k].n+' ('+SVC_SYS[k].code+') is hidden in Tags, under Services')}
 const svcColor=(o,dark)=>o.col||SVC_SYS[svcSys(o)].col||(dark?'#8a9097':'#b4b9bd');
+/* in 3D a piece that clashes is tinted red (453-services-clash.js) */
+const svcClr=(o,dark)=>svc3DIds.has(o.id)?svcRed(svcColor(o,dark)):svcColor(o,dark);
 /* ---- the true 3D box of one piece (for the 3D view now, and for a clash check later) ----
    a, b    the piece's start and end on plan, mm          w, h   its section
    zb      its underside above its floor, mm              floor  that floor's finished level in the building, mm (0 for a single floor)
@@ -184,12 +186,12 @@ function svcSolid(K,b,mtl){const{THREE,s}=K;let geo;
   const m=new THREE.Mesh(geo,mtl),k=b.vert?0:((b.e1||0)-(b.e0||0))/2;m.position.set((b.cx+b.u[0]*k)*s,(b.z0+b.z1)/2*s,(b.cy+b.u[1]*k)*s);m.rotation.y=-b.ang;m.castShadow=true;return m}
 function svcModelAll(group,K,ceilH,sub,sofH){const keep=svcDatum;svcDatum={ceil:ceilH,sof:sofH==null?ceilH+svcVoid():sofH};try{svcModelAll2(group,K,ceilH,sub)}finally{svcDatum=keep}}
 function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=c=>{let m=mats.get(c);if(!m)mats.set(c,m=mat(c,{__hl:0.4}));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
-  S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const mtl=M(svcColor(o,dark));svcBoxes(o,ceilH,0,J).forEach(b=>tag(svcSolid(K,b,mtl),o.id))});
+  S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const mtl=M(svcClr(o,dark));svcBoxes(o,ceilH,0,J).forEach(b=>tag(svcSolid(K,b,mtl),o.id))});
   J.bends.forEach(b=>{if(!b.round||!svcShown(b.sys))return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
-  svcSetBoxes(ceilH,0,J).forEach((b,i)=>svcShown(J.sets[i].sys)&&tag(svcSolid(K,b,M(J.sets[i].col||(dark?'#8a9097':'#b4b9bd'))),b.id,'set'))}
+  svcSetBoxes(ceilH,0,J).forEach((b,i)=>{const c=J.sets[i].col||(dark?'#8a9097':'#b4b9bd');svcShown(J.sets[i].sys)&&tag(svcSolid(K,b,M(J.sets[i].ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'set')})}
 /* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
    carries it up to the next floor, so the pieces stack into one solid; on its top floor, and on a single floor, it stops at the slab soffit */
-function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcColor(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}
+function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}
 /* ---- Details for a selected run ---- */
 const svcSysOpts=cur=>Object.keys(SVC_SYS).map(k=>`<option value="${k}"${k===cur?' selected':''}>${SVC_SYS[k].n} (${SVC_SYS[k].code})</option>`).join('');
 /* the level the user did not type, worked out from the floor's ceiling height */
