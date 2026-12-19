@@ -817,7 +817,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <span class="sep"></span>
     <button class="btn" type="button" id="t-lib" title="Furniture library (Q to search and add, L to show or hide)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7"/><rect x="14" y="4" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Library</button>
     <button class="btn" type="button" id="t-rcp" title="Ceiling plan: fade furniture and work on lights, services and cameras (C)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M12 5v3"/><path d="M5 19h14"/></svg>Ceiling</button>
-    <button class="btn" type="button" id="t-layers" title="Layers"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Layers</button>
+    <button class="btn" type="button" id="t-layers" title="Tags"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Tags</button>
     <button class="btn" type="button" id="t-insp" title="Inspector and schedule (I)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Details</button>
   </nav>
   <div class="coords" id="coords">0, 0 mm</div>
@@ -835,7 +835,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   <div class="pop" id="pop-stl" hidden style="position:fixed;width:250px"><h3 style="margin:0 0 8px">Save STL</h3><label class="fld" style="display:block">Scale<select id="stl-scale" style="width:100%"><option value="1">Full size (1:1)</option><option value="50">1:50</option><option value="100" selected>1:100</option><option value="200">1:200</option><option value="500">1:500</option></select></label><label style="display:flex;gap:6px;align-items:center;margin:8px 0"><input type="checkbox" id="stl-print" checked style="width:auto"> Printable: skip glass and thin floors, add a base slab</label><p class="muted" style="font-size:12px;margin:0 0 8px">Exports what the 3D view shows now, in millimetres with Z up.</p><button class="btn primary sm" type="button" id="stl-go" style="width:100%">Download STL</button></div>
   <div class="pop" id="pop-floor" hidden style="min-width:230px;position:fixed"></div>
   <div class="pop" id="pop-layers" hidden style="width:290px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 4px 6px 8px"><h3 style="margin:0">Layers</h3><button class="btn sm" type="button" id="ly-all">Show all</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 4px 6px 8px"><h3 style="margin:0">Tags</h3><button class="btn sm" type="button" id="ly-all">Show all</button></div>
     <div id="ly-list"></div>
   </div>
   <div id="v3" hidden>

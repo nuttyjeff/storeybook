@@ -91,15 +91,14 @@ export const checks=[
    /* the drawing's own width: the room is 9,000 wide, plus 1,000 each side; the services stay inside the room */
    const ok1=!!A&&!A.has&&A.vb[2]===11000&&!!B&&B.has&&B.codes.join()==='SA,SPB,DR,TR'&&B.vb[2]>11000+1500&&B.w>A.w&&B.sa>4&&/* the duct itself is drawn in the solid colour the legend shows (it came out faded) */B.run>200;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-s4-old',name:'Layer settings saved before Services had a layer still load: someone who had Ceiling items hidden finds Services hidden too (what they saw does not change), once; shown again it stays shown after the page is opened again; settings with other layers hidden load as they were and leave Services on',
+{id:'s-s4-old',name:'Tag settings saved before Services had a tag of its own still load: someone who had Ceiling items hidden finds Services shown (owner, 19 Dec: always start shown), their ceiling items still hidden, and this holds after the page is opened again; settings with other tags hidden load as they were and leave Services on',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{
-   const start=async prefs=>{await ev(pg,p=>{localStorage.setItem('osk-prefs',JSON.stringify(p))},prefs);await pg.reload({waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await w(pg,500);await plan(pg);await put(pg);return{m:await drawn(pg),L:await ev(pg,()=>JSON.parse(JSON.stringify(window.__osp.P().layers)))}};
-   const A=await start({grid:1000,layers:{ceil:false,furn:false},hideCats:[]});const ok1=A.L.svc===false&&A.L.ceil===false&&A.L.furn===false&&off(A.m,['sa1','rs1','f1','t1','tr0'])&&!A.m.lt1;
-   await openLayers(pg);await pg.click('#ly-list [data-ly="svc"]');await w(pg,200);const A2=await drawn(pg);
-   await pg.reload({waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await w(pg,500);await plan(pg);await put(pg);const A3={m:await drawn(pg),L:await ev(pg,()=>JSON.parse(JSON.stringify(window.__osp.P().layers)))};
-   const ok2=on(A2,['sa1','rs1','f1','t1'])&&A3.L.svc!==false&&A3.L.ceil===false&&on(A3.m,['sa1','rs1','f1','t1','tr0'])&&!A3.m.lt1;
-   const B=await start({grid:1000,layers:{walldims:false,texts:false},hideCats:['Chair']});const ok3=B.L.svc!==false&&B.L.walldims===false&&B.L.texts===false&&on(B.m,ALL);d.r=[A,A2,A3,B];
+   const reopen=async()=>{await pg.reload({waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await w(pg,500);await plan(pg);await put(pg);return{m:await drawn(pg),L:await ev(pg,()=>JSON.parse(JSON.stringify(window.__osp.P().layers)))}};
+   const start=async prefs=>{await ev(pg,p=>{localStorage.setItem('osk-prefs',JSON.stringify(p))},prefs);return reopen()};
+   const A=await start({grid:1000,layers:{ceil:false,furn:false},hideCats:[]});const ok1=A.L.svc!==false&&A.L.ceil===false&&A.L.furn===false&&on(A.m,['sa1','rs1','f1','t1','tr0'])&&!A.m.lt1;
+   const A2=await reopen();const ok2=A2.L.svc!==false&&A2.L.ceil===false&&on(A2.m,['sa1','rs1','f1','t1','tr0'])&&!A2.m.lt1;
+   const B=await start({grid:1000,layers:{walldims:false,texts:false},hideCats:['Chair']});const ok3=B.L.svc!==false&&B.L.walldims===false&&B.L.texts===false&&on(B.m,ALL);d.r=[A,A2,B];
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'p-s4-phone',name:'Phone: More, Layers reaches the Services layer and each system, a tap hides one and its run leaves the plan and the legend; the legend fits an iPhone 13 beside the plan, under the top bar and clear of the bottom bar, its words whole, and folds with a tap; it is not over an open drawer such as Details',
  open:{phone:true,sample:false},timeout:150000,
