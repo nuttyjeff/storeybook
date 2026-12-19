@@ -62,13 +62,13 @@ export const checks=[
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-fc-pushpull',name:'Push/Pull on a false ceiling: on the plan a click on the room and a typed value sets its height, kept between 1,000 and the soffit, in one undo step; in 3D pressing the ceiling and dragging up raises it and the light on it, in one undo step; the duct above does not move; a room without its own ceiling still sets the floor\'s ceiling height, as before',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
- run:async(pg)=>{const d={};try{await rooms(pg);const h=await H(pg);await fit(pg);await ev(pg,()=>{window.__osp.fcAdd(['r1']);window.__osp.selectIds([])});await w(pg,200);
+ run:async(pg)=>{const d={};try{await rooms(pg);const h=await H(pg);await fit(pg);await ev(pg,()=>{window.__osp.fcAdd(['r1']);window.__osp.selectIds([])});await w(pg,200);/* the room has runs in it, so the new ceiling starts 50 under the lowest of them (19 Dec 2026) */const fc0=(await get(pg,'r1')).fc;
    const at=(x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
    const chip=async v=>{await ev(pg,v=>{const c=document.querySelector('#su-chip');if(!c||c.hidden)throw new Error('no value box');const i=c.querySelector('input');i.value=v;c.querySelector('.primary').click()},v);await w(pg,300)};
    await ev(pg,()=>window.__osp.setTool('su-push'));await w(pg,150);let p=await at(7000,5200);await pg.mouse.click(p[0],p[1]);await w(pg,300);const lab=await ev(pg,()=>{const c=document.querySelector('#su-chip');return c&&!c.hidden?c.querySelector('span').textContent+'='+c.querySelector('input').value:null});
    const p0=(await H(pg)).past;await chip('2300');const a=(await get(pg,'r1')).fc,p1=(await H(pg)).past;await chip('9000');const b=(await get(pg,'r1')).fc;await chip('100');const c=(await get(pg,'r1')).fc;await chip('2300');d.plan=[lab,a,b,c,p0,p1];
-   const ok1=lab==='False ceiling='+h.ceil&&a===2300&&p1===p0+1&&b===h.sof&&c===1000;
-   await ev(pg,()=>window.__osp.undo());await w(pg,200);const un=(await get(pg,'r1')).fc;await ev(pg,()=>window.__osp.redo());await w(pg,200);d.un=un;/* a value typed again replaces the last one, as in SketchUp: the whole of it is one undo step */const ok2=un===h.ceil&&(await get(pg,'r1')).fc===2300;
+   const ok1=lab==='False ceiling='+fc0&&fc0===h.sof-630-50&&a===2300&&p1===p0+1&&b===h.sof&&c===1000;
+   await ev(pg,()=>window.__osp.undo());await w(pg,200);const un=(await get(pg,'r1')).fc;await ev(pg,()=>window.__osp.redo());await w(pg,200);d.un=un;/* a value typed again replaces the last one, as in SketchUp: the whole of it is one undo step */const ok2=un===fc0&&(await get(pg,'r1')).fc===2300;
    /* a room with the floor's ceiling: Push/Pull is the floor's height, as it always was */
    p=await at(11000,3000);await pg.mouse.click(p[0],p[1]);await w(pg,300);const lab2=await ev(pg,()=>{const c=document.querySelector('#su-chip');return c&&!c.hidden?c.querySelector('span').textContent:null});const ok3=/^Floor to ceiling/.test(lab2||'')&&(await get(pg,'r2')).fc===undefined;
    /* 3D: press on the ceiling plane over the Office and drag up */

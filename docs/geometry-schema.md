@@ -528,8 +528,10 @@ takes the higher (`fcWallOpen` in `449-ceilings.js`). Walk already drew every wa
 speakers, microphone, acoustic panels) is given a `drop` of the difference, so it hangs at that height from the soffit and every piece is where it
 would be under a ceiling. If the room is later given a false ceiling, that drop stays until the room is fitted out again.
 
-- **Add false ceiling** (a room's Details, and Search): the room gets its own at the floor's ceiling height (the building's own setting, so no new
-  number; on a floor with no ceiling void it starts 300 below the soffit). **Remove false ceiling** opens the room to the soffit. **Use the floor's ceiling** deletes `fc`. Each is one undo step.
+- **Add false ceiling** (a room's Details, and Search): the room gets its own, starting 50 mm under the underside of the lowest service run or device
+  in the room (`FC_DEF.under`, a drawing default, not a clearance; owner, 19 Dec 2026), so the ceiling hides them. In a room with no services it starts at the
+  floor's false ceiling height (2,800; on a floor with no ceiling void, 300 below the soffit). It stays within the limits and does not move afterwards when
+  services are added or changed: the room's Details names the runs that pass through the ceiling and those below it. **Remove false ceiling** opens the room to the soffit. **Use the floor's ceiling** deletes `fc`. Each is one undo step.
 - **Height**: a number in Details, and Push/Pull: on the plan a click on the room and a typed value; in 3D press the ceiling and drag.
   Limits (drawing limits, not rules): not above the soffit, not below 1,000 mm, the same floor a storey's own ceiling has in Floors (`FC_DEF` in `449-ceilings.js`).
   A room without its own ceiling still sets its floor's ceiling height with Push/Pull, as before.
