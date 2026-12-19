@@ -18,7 +18,7 @@ Prompt the AI to design a whole building; AI agents as the consultants produce t
 
 ## Now
 
-- [ ] **Details shows the old size right after Undo** (seen 18 Dec on a fitted conference room after a typed Width: the plan was restored, but Details kept the old width and bench count until the room was clicked again). Done when: Details refreshes on Undo and Redo while a room stays selected, with a check; find out whether it is only fitted rooms.
+- [x] **Details shows the old size right after Undo** Fixed 20 Dec: Undo and Redo now refresh Details; it was every selected room, not only fitted ones (check s-undo-details). (seen 18 Dec on a fitted conference room after a typed Width: the plan was restored, but Details kept the old width and bench count until the room was clicked again). Done when: Details refreshes on Undo and Redo while a room stays selected, with a check; find out whether it is only fitted rooms.
 - [x] **Resize a fitted conference room, kit stays centred** (owner, 17 Dec 2026). PR 67.
 - [ ] **The book job times out on GitHub** (17 Dec: PR 63 and PR 66, two to five landing checks each waiting past 10 s, the job taking 30 minutes; both passed on one re-run; neither change touched the book). The 16 Dec remedy (twice the wait, one retry inside the job) is no longer enough. Options to put to the owner: a longer wait for these checks on GitHub; or all book checks local only. Done when: ten gate runs in a row with the book job green first time, or the owner chooses otherwise.
 - [x] **Seven conference room sizes** (owner, 17 Dec 2026): 26, 40, 60, 70, 80, 90, 100 sqm; U with three projector screens from 60 sqm; no door placed. PR 64.
