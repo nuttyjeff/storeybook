@@ -498,13 +498,14 @@ function suPPTarget(o,wallHit){if(!o)return null;
   if(isCarp(o))return carpPP(o);
   /* on the plan, a room that has its own false ceiling: that ceiling's height (in 3D the ceiling itself is pressed) */if(o.t==='room'&&!wallHit&&!is3D&&o.fc>0)return fcPP(o);
   if(o.t==='item'&&!isSite(o)){const id=o.id;return{key:'h:'+id,label:'Height',get:()=>{const q=byId(id);return q?+q.h||0:0},set:v=>{const q=byId(id);if(q)q.h=Math.round(Math.max(10,Math.min(30000,v)))},ids:[id]}}
+  /* a room that is open to the slab has no ceiling to pull (owner, 19 Dec 2026). A plan made before open ceilings never gets here: its rooms have the floor's ceiling */if(o.t==='room'&&roomCeil(o).kind==='open'){toast('This room has an open ceiling. Add a false ceiling first');return null}
   if((o.t==='room'||o.t==='wall'||wallHit)&&S.bld)return suPPLevel(bldLevel(S).id);
   if(o.t==='room'||o.t==='wall'||wallHit){toast('Walls take their height from the floor. Set up the building in Details › Floors to pull it');return null}
   return null}
 /* a floor's height: pulling a room, a wall or (in the Building view) the storey itself sets that floor's floor-to-ceiling height, and the storey
    grows or shrinks with it (floor to floor = ceiling + ceiling void + slab) */
 function suPPLevel(lid){if(!S.bld)return null;const L=()=>(S.bld&&S.bld.levels.find(x=>x.id===lid))||bldLevel(S);let nm='';try{nm=levelNames(S.bld)[lid]||''}catch(e){}
-  return{key:'c:'+lid,label:'Floor to ceiling'+(nm?' · '+nm:''),get:()=>lvVal(S.bld,L(),'ceiling'),set:v=>{L().ceiling=Math.round(Math.max(1000,Math.min(30000,v)))},ids:[]}}
+  return{key:'c:'+lid,label:(S.oc===1?'False ceiling height':'Floor to ceiling')+(nm?' · '+nm:''),get:()=>lvVal(S.bld,L(),'ceiling'),set:v=>{L().ceiling=Math.round(Math.max(1000,Math.min(30000,v)))},ids:[]}}
 /* a floor's side, in the Building view (Jeff, 10 Dec 2026: floors of different sizes, shaped as in SketchUp): pulling a face of one storey moves that
    side of the floor out or in. The floor becomes its own layout, and the walls, rooms, doors and windows on that side move with it; the walls that meet it stretch.
    h: the pick. Returns the side of the floor's outline that faces the way the pressed face does and is nearest the press, with how it lies on the screen */

@@ -25,6 +25,11 @@ function roomCeil(r,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+
 function roomAt(x,y){let best=null,ba=Infinity;S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3||!pointInPoly(x,y,o.pts))return;const a=Math.abs(polyArea(o.pts));if(a<ba){ba=a;best=o}});return best}
 /* the height of the ceiling over a point: what a ceiling item there hangs from */
 function ceilAt(x,y,ceil,sof){return roomCeil(roomAt(x,y),ceil,sof).h}
+/* how high something that goes "to the ceiling" goes at a point: the slab soffit in a room that is open to it, otherwise the floor's ceiling height as
+   it always was (a room's own false ceiling does not change it). Full-height carpentry uses it (owner, 19 Dec 2026) */
+function fcCap(x,y,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+svcVoid():sof;const r=roomAt(x,y);return r&&roomCeil(r,ceil,sof).kind==='open'?sof:ceil}
+/* the same for a door or window, which stands in a wall: the soffit when the room on either side of it is open */
+function fcCapAt(x,y,r,ceil,sof){const g=(+r||0)*Math.PI/180,nx=-Math.sin(g)*300,ny=Math.cos(g)*300;return[1,-1].some(k=>{const q=roomAt(x+nx*k,y+ny*k);return!!q&&roomCeil(q,ceil,sof).kind==='open'})?sof:ceil}
 /* a new false ceiling starts at the floor's own ceiling height (the building's setting, so no new number), kept under the soffit */
 function fcStart(){const c=svcCeil(),s=svcSoffit();return Math.max(Math.min(FC_DEF.min,s),c<s?c:s-FC_DEF.gap)}
 function fcClamp(v){return Math.round(Math.max(Math.min(FC_DEF.min,svcSoffit()),Math.min(svcSoffit(),v)))}

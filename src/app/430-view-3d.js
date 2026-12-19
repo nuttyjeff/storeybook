@@ -263,7 +263,8 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
   const ceilH=opts.ceil!=null?opts.ceil:(S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800);
   /* the slab soffit above this floor: its ceiling plus its ceiling void (the Building view passes both as its wall height) */
   const sofH=opts.ceil!=null&&opts.wallH!=null?Math.max(ceilH,opts.wallH):ceilH+Math.max(0,S.bld?lvVal(S.bld,bldLevel(S),'void'):BLD_DEF.void);
-  const openV=d=>{if(!isWin(d))return[0,Math.min(ceilH,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,ceilH):ceilH]};
+  /* a door or window head is capped at the floor's ceiling height, or at the slab soffit where the room on either side is open to it */
+  const openV=d=>{const cap=fcCapAt(d.x,d.y,d.r,ceilH,sofH);if(!isWin(d))return[0,Math.min(cap,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,cap):cap]};
   const segMap=new Map();const key=p=>Math.round(p[0])+','+Math.round(p[1]);
   const addSeg=(a,b,th,col,id)=>{const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);if(!segMap.has(k1)&&!segMap.has(k2))segMap.set(k1,[a,b,th,col,id])};
   const wsg=rooms.some(o=>o.sg)?rsWalls(S.objs).flatMap(w=>wallSegs(w)):[];
@@ -364,7 +365,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
     else if(isDev(o)){devModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}
-    else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH)}
+    else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?cH-(o.drop||0)-Math.max(10,o.h||50):0,cH)){}
     else if(isCeil(o)){const top=cH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
         dk=mat('#23282e',{__hl:0.4}),glow=mat('#fffbe8',{emissive:'#fff3c4',emissiveIntensity:0.9,__hl:['#fff3c4',0.5]});
