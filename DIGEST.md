@@ -2,6 +2,18 @@
 
 Newest first. One entry per unattended run.
 
+## 19 Dec 2026, 15:15: PR 73 merged to main (owner's answers of 19 Dec)
+
+- **Merged:** PR 73 (a76d303), gate green on the second run. New plans: slab underside 3,000 above the floor; "False ceiling height" in Floors for open-ceiling plans; Push/Pull on an open room refused with "This room has an open ceiling. Add a false ceiling first"; full-height carpentry and door and window heads follow the slab in an open room; old ceiling sprinkler head and grilles hidden from the Library; floor trap; a new false ceiling starts 50 under the lowest service in the room; device codes kept off run labels.
+- **Who built it:** the coder was stopped by "You've hit your Fable limit · resets Dec 22, 12am (UTC)" after committing all of it. I ran the checks and took it through the gate.
+- **First gate run failed, one check:** rule-undo-su-push. It Push/Pulled the only room in a new plan, which is now open and refused by design. Test fixed to use a placed item; rules 66/66 locally. I had not run the rules layer locally before the gate; it is now in my pre-gate run.
+- **Before the gate:** eight new checks 0 of 8 on main's code, 8 of 8 here; build, load, golden, smoke 325/325 (s-svc-draw passed on its second run), users 14, chaos 11, textfit 84, visual 12, deploy 10; shell matrix 625/625 in both key sets.
+- **Self-test on the main preview, desktop, real controls:** new room "Open ceiling ... 3,000 mm above the floor": pass. Floors panel reads "False ceiling height" and "Void above it, to the slab": pass. Push/Pull on the open room shows the message and changes nothing: pass. With a supply duct in the room, Add false ceiling puts it at 2,620 (duct underside 2,670 less 50), Details "Every service in this room is above this ceiling": pass. Library "sprinkler" shows only the head on a pipe; "grille" only the on-duct grilles: pass. Floor trap placed, schedule Devices "Floor trap DR 1": pass. No errors.
+- **Emulated iPhone 13:** room drawn by touch, Details shows the 3,000 open ceiling, no sideways scroll, no errors: pass.
+- **Not tested by hand:** a door head or full-height cupboard reaching the slab in 3D; an old plan opening at its old heights (the gate's s-s3-old covers it); a false ceiling drawn in 3D; a real iPhone.
+- **Logged:** the tutorial's Push/Pull step still says a wall or floor pull sets the floor height.
+- **Open decisions:** 0. **Not live:** PRs 54 to 62 and 64 to 73.
+
 ## 19 Dec 2026, 08:52: PR 72 merged to main (services slice 3: devices on runs, and plant)
 
 - **Owner's eight answers recorded** (DECISIONS.md). Owner's new rule: explain each decision in detail (CLAUDE.md).
