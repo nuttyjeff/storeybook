@@ -603,3 +603,23 @@ Plain library items: no new object kind. Category `Plant` (filed under Mechanica
 
 These eleven rows are in `src/app/025-services-library.js` (not in the first page's list) and are joined to the built-in library by `libBuiltIn()`.
 A library saved before them gains them once (library step 13 to 14).
+
+## The owner's answers of 19 Dec 2026: slab at 3,000, open rooms, the older ceiling items, the floor trap
+
+- **New plans have the slab soffit 3,000 mm above the floor.** `ensureBld` gives a plan that carries the open-ceilings mark (`oc: 1`) a ceiling void
+  of 200 (`BLD_OPEN_VOID`) over the 2,800 a false ceiling starts at, the first time its building is made: 2,800 + 200 = 3,000 to the soffit, and 3,250
+  floor to floor with the 250 slab. The numbers are stored in the plan's own building, so a plan made before keeps the 900 it was saved with (soffit 3,700),
+  a file with no building in it still gets 900, and a plan with open ceilings saved before this keeps its 900 too. No migration and no new mark.
+  Everything measured from the soffit follows: the service bands (top of ducts 2,970, underside of tray 2,370), risers, devices, the conference kit (it hangs 200 down).
+- **Floors panel wording.** In a plan with open ceilings the two numbers read "False ceiling height" and "Void above it, to the slab" (each with its
+  explanation on the i). A plan made before still reads "Floor to ceiling" and "Ceiling void".
+- **Push/Pull on a room that is open** changes nothing and says "This room has an open ceiling. Add a false ceiling first". A room on the floor's ceiling
+  sets that height; a room with its own false ceiling sets that ceiling. Plans made before are unchanged.
+- **To the ceiling means to the slab in an open room** (`fcCap`, `fcCapAt` in `449-ceilings.js`): full-height carpentry, and the cap on a door or
+  window head (a full-height window runs to it). A door or window keeps its own height. In a room with a ceiling, and in plans made before, the floor's ceiling height as before.
+- **The older ceiling items** `SPR`, `GRS600` and `GRR600` are no longer offered in the Library panel or in Search (`libHidden`), as long as the library
+  has the device that replaces each (`SPRH`, `DIFS`, `GRLR`). The rows stay in the library and in its CSV, so plans that use them, the AI's `place`
+  command and an import of a saved library are as before; a library without the replacement still offers the old row.
+- **Floor trap** `FTRP` (shape `dft`, 150 x 150 x 50 mm, a drawing default): a device that stands on the floor and sits on no run. It is on the furniture
+  layer, not the Ceiling layer, and is counted in the schedule's Devices table under drainage. Library step 14 to 15 adds it to a saved library.
+- **Labels.** A device's code is written beside its run, clear of the band; the run's own text moves along the run to a place with no device under it, or is left out when there is none.
