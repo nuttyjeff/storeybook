@@ -89,7 +89,7 @@ function svcLevel(o,ceil){ceil=ceil==null?svcCeil():ceil;const sof=ceil+svcVoid(
     top=by==='z'?o.z+h:by==='sd'?sof-o.sd:ceil-(+o.drop||0);return{by,bot:top-h,top,sd:sof-top,drop:ceil-top,ceil,sof}}
 const svcLen=o=>{let t=0;for(let i=0;i<o.pts.length-1;i++)t+=Math.hypot(o.pts[i+1][0]-o.pts[i][0],o.pts[i+1][1]-o.pts[i][1]);return t};
 /* a toast when something just drawn or placed is hidden in Layers, so it does not seem to vanish */
-function svcHiddenNote(o){const k=isDev(o)?devSysOf(o):svcSys(o);if(!LY('svc'))toast('Services are hidden: show the Services layer in Layers to see it');else if(!LY('sv_'+k))toast(SVC_SYS[k].n+' ('+SVC_SYS[k].code+') is hidden in Layers, under Services')}
+function svcHiddenNote(o){const k=isDev(o)?devSysOf(o):svcSys(o);if(!LY('svc'))toast('Services are hidden: show the Services tag in Tags to see it');else if(!LY('sv_'+k))toast(SVC_SYS[k].n+' ('+SVC_SYS[k].code+') is hidden in Tags, under Services')}
 const svcColor=(o,dark)=>o.col||SVC_SYS[svcSys(o)].col||(dark?'#8a9097':'#b4b9bd');
 /* ---- the true 3D box of one piece (for the 3D view now, and for a clash check later) ----
    a, b    the piece's start and end on plan, mm          w, h   its section
@@ -173,7 +173,7 @@ function svcGhost(all){const sp=svcSpec(),c=SVC_SYS[sp.sys].col||'#9aa1a8';retur
 function svcRiseText(o){const b=S.bld;if(!b||b.levels.length<2)return'floor to ceiling';const nm=levelNames(b),[lo,hi]=coreRange(b,o);return lo===hi?nm[b.levels[lo].id]:nm[b.levels[lo].id]+' to '+nm[b.levels[hi].id]}
 function svcHint(){const sp=svcSpec(),n=polyPts?polyPts.length:0,T=SVC_SYS[sp.sys];
   if(svcKind()==='riser')return`<b>Services · ${T.n} riser</b>${tT('Click')} where the riser stands · ${svcSize(sp.sys,sp.w,sp.h)} mm · ${svcRiseText(svcRise)} (change in Details) · Esc to stop`;
-  return`<b>Services · ${T.n}</b>`+(n===0?`${tT('Click')} where the run starts · ${svcSize(sp.sys,sp.w,sp.h)} mm, ${sp.by==='z'?fmt(sp.z)+' above the floor':fmt(sp.sd)+' below the soffit'} (change in Details) · shown on the Services layer`:`${tT('Click')} the next point · type a length and Enter · Enter, double-click or right-click to end`)}
+  return`<b>Services · ${T.n}</b>`+(n===0?`${tT('Click')} where the run starts · ${svcSize(sp.sys,sp.w,sp.h)} mm, ${sp.by==='z'?fmt(sp.z)+' above the floor':fmt(sp.sd)+' below the soffit'} (change in Details) · shown on the Services tag`:`${tT('Click')} the next point · type a length and Enter · Enter, double-click or right-click to end`)}
 /* a click with the tool in Riser mode: one riser where it was clicked; the tool stays on */
 function svcPlaceRiser(p){const o=svcRiserNew(p);if(S.bld){const[lo,hi]=coreRange(S.bld,o),li=S.bld.levels.indexOf(bldLevel(S));if(li<lo||li>hi){toast('This floor is not between the riser\'s bottom and top floors. Change them in Details, or go to a floor it passes.');return}}
   addObjs([o],false);sel=new Set([o.id]);updateHint();render();renderInspector();if(is3D)build3D();svcHiddenNote(o)}
@@ -222,7 +222,7 @@ function svcDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],lv=svcLevel(o),n=o.pts
     <div class="sec">Measures</div><dl class="kv"><dt>${typed&&n===1?'Length':'Total length'}</dt><dd>${fmt(svcLen(o))} mm</dd></dl>
     <div class="sec">Colour</div><div class="paintpal">${TRUNK_COLORS.map(([nm,c])=>`<button type="button" class="psw${(o.col||'').toLowerCase()===c.toLowerCase()?' on':''}" data-trunkc="${c}" title="${esc(nm)}" style="background:${c}"></button>`).join('')}<label class="psw pcustom" title="Any colour" style="background:${o.col||base}"><input type="color" value="${o.col||base}" data-trunkwheel></label></div>
     <div class="row">${o.col?'<button class="btn sm" type="button" data-svc="syscol">System colour</button>':''}${typed?'':'<button class="btn sm" type="button" data-act="addpt">Add points</button>'}</div>
-    <p class="muted" style="margin-top:8px">${typed?'Drag an end to move it. Each straight piece is its own run.':'Drag a point to move it. Alt-click a point to remove it.'} Shown on the Services layer.</p>`}
+    <p class="muted" style="margin-top:8px">${typed?'Drag an end to move it. Each straight piece is its own run.':'Drag a point to move it. Alt-click a point to remove it.'} Shown on the Services tag.</p>`}
 /* one Details field. 1: changed; 2: changed and the panel must be drawn again; 0: not a value to take */
 function svcField(o,f,v,el){const n=num(v,NaN);
   switch(f){
@@ -254,7 +254,7 @@ function svcRiserDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],b=S.bld,many=b&&b
     <div class="fld" style="margin-top:8px"><label class="full">System<select data-f="sys">${svcSysOpts(sys)}</select></label>${svcSizeFields(sys,o.w,o.d,'data-f','d')}
     ${many?`<label>From floor<select data-f="cfrom">${opt(o.from,'Lowest floor')}</select></label><label>To floor<select data-f="cto">${opt(o.to,'Top floor')}</select></label>`:''}
     <label class="full">Label<input type="text" data-f="label" value="${esc(o.label||'')}" placeholder="${esc(T.code+' riser')}"></label></div>
-    <p class="muted">${many?'One riser for the whole building: moving or changing it here changes it on every floor it passes. ':''}It runs from the bottom floor's level to the top floor's slab soffit. Shown on the Services layer.</p>`}
+    <p class="muted">${many?'One riser for the whole building: moving or changing it here changes it on every floor it passes. ':''}It runs from the bottom floor's level to the top floor's slab soffit. Shown on the Services tag.</p>`}
 function svcRiserField(o,f,v){const n=num(v,NaN),T=()=>SVC_SYS[svcSys(o)];
   switch(f){
     case 'sys':{if(!svcHas(v)||v===o.sys)return 0;const sp=svcSpec(v);o.sys=v;o.w=sp.w;o.d=sp.h;o.name=T().n+' riser';o.code='RISER-'+T().code;return 2}

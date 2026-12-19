@@ -280,7 +280,7 @@ const TIPS={select:['Select and move (V)','Select and move (Space, or V)'],
   '#b-find':['Search commands (S, or Ctrl+K)','Search commands (Ctrl+K)'],
   '#t-lib':['Furniture library (Q to search and add, L to show or hide)','Furniture library (K to show or hide) · SketchUp: Components'],
   '#t-rcp':['Ceiling plan: fade furniture and work on lights, services and cameras (C)','Ceiling plan: fade furniture and work on lights, services and cameras · Search: Ceiling'],
-  '#t-layers':['Layers: show or hide each kind of thing','Layers: show or hide each kind of thing · SketchUp: Tags'],
+  '#t-layers':['Tags: show or hide each kind of thing','Tags: show or hide each kind of thing'],
   '#t-insp':['Details: the selection, floors, checks, schedule and review (I)','Details: the selection, floors, checks, schedule and review (I) · SketchUp: Entity Info']};
 function suTipTitles(){const i=suOn()?1:0;Object.keys(TIPS).forEach(k=>{const b=k[0]==='#'?$(k):$(`.dock [data-tool="${k}"]`);if(b)b.setAttribute('title',TIPS[k][i])})}
 function suTips(){suNames();try{suScenesBar()}catch(e){}{const sl=$('#s-keys');if(sl)sl.value=suOn()?'su':'sb'}suTipTitles()}
@@ -313,7 +313,7 @@ function suHide(iso){const keep=selList();if(!keep.length)return;const ids=new S
 function suUnhide(){SU.hidden.clear();clashDirty=true;render();renderInspector();updateHint();if(is3D)build3D();toast('Everything shown')}
 $('#ctxmenu').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b||!/^su-/.test(b.dataset.cm))return;const a=b.dataset.cm;$('#ctxmenu').hidden=true;
   if(a==='su-comp')suCompMake();else if(a==='su-cedit'){const o=selList().find(x=>x.cmp);if(o)suGroupEnter(o.gid)}else if(a==='su-cuniq')suCompUnique();else if(a==='su-cexp')suCompExplode();else if(a==='su-scene')suSceneAdd();else if(a==='su-guidesx')suGuidesClear();else if(a==='su-offset'){const o=selList()[0];setTool('su-offset');suOffStart(o)}else if(a==='su-zsel')suZoomSel();else if(a==='su-flipx')suFlip('x');else if(a==='su-flipy')suFlip('y');else if(a==='su-hide')suHide(false);else if(a==='su-iso')suHide(true);else if(a==='su-unhide')suUnhide();else if(a==='su-zwin')setTool('su-zwin');else if(a==='su-prev')suPrevView()});
-/* one set of names for everyone: Details, Layers and Design axes (audit X6; the owner's decision). The SketchUp words (Entity Info, Tags, Axes tool) are in the
+/* one set of names for everyone: Details, Tags and Design axes (audit X6; the owner's decision; Layers renamed Tags as in SketchUp, owner 19 Dec 2026). The SketchUp words (Entity Info, Tags, Axes tool) are in the
    tooltips and are found by Search. Only the middle mouse button still follows the key set: it orbits in 3D with SketchUp keys */
 function suNames(){const on=suOn();if(T3&&T3.controls&&T3.THREE)T3.controls.mouseButtons.MIDDLE=on?T3.THREE.MOUSE.ROTATE:T3.THREE.MOUSE.PAN}
 /* 3D: a double click of the middle button centres the orbit on that point */
