@@ -27,7 +27,9 @@ const SVC_DEV={
   dft:{n:'Floor trap',sys:['dr'],at:'floor'}};
 /* how far from a run's edge a device still snaps onto it when it is placed or moved, mm */
 const SVC_DEV_REACH=300;
-const devSys=o=>{const K=SVC_DEV[o.shape];return K.sys.includes(o.sys)?o.sys:K.sys[0]};
+const devSys=o=>devSysOf(o);
+/* (a function, so visible() in an earlier file can call it) */
+function devSysOf(o){const K=SVC_DEV[o.shape];return !K?svcSys(o):K.sys.includes(o.sys)?o.sys:K.sys[0]}
 /* the nearest point of a run to a point: how far, where, how far along (0 to 1 of its whole length) and which way the run goes there */
 function devNear(r,x,y){let best=null,done=0;const tot=svcLen(r)||1;for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],b=r.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<1)continue;const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(L*L))),px=a[0]+dx*t,py=a[1]+dy*t,d=Math.hypot(x-px,y-py);if(!best||d<best.d)best={d,x:px,y:py,at:(done+L*t)/tot,ang:Math.atan2(dy,dx)};done+=L}return best}
 function devAt(r,at){const tot=svcLen(r);let want=Math.max(0,Math.min(1,+at||0))*tot;for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],b=r.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;if(want<=L+1e-6||i===r.pts.length-2){const t=Math.min(1,want/L);return{d:0,x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,at,ang:Math.atan2(b[1]-a[1],b[0]-a[0])}}want-=L}return null}
@@ -36,7 +38,7 @@ function devSync(){let devs=null;for(const o of S.objs)if(isDev(o)){(devs=devs||
     if(run){const n=devNear(run,o.x,o.y);if(n&&n.d<=1)hit={run,n}}
     /* on another piece of the same line (its run was cut in three) */if(!hit&&o.on)for(const r of runs){if(r===run||!fits(r))continue;const n=devNear(r,o.x,o.y);if(n&&n.d<=1){hit={run:r,n};break}}
     /* its run moved: the same place along it */if(!hit&&run&&!moved){const n=devAt(run,o.at);if(n)hit={run,n}}
-    /* placed or moved by hand: the nearest run it can sit on, within reach */if(!hit&&moved){let bd=Infinity;runs.forEach(r=>{if(!fits(r))return;const n=devNear(r,o.x,o.y);if(n&&n.d<=Math.max(20,+r.w||0)/2+SVC_DEV_REACH&&n.d<bd){bd=n.d;hit={run:r,n}}})}
+    /* placed or moved by hand: the nearest run it can sit on, within reach, among the runs on show (a run hidden in Layers is not snapped to) */if(!hit&&moved){let bd=Infinity;runs.forEach(r=>{if(!fits(r)||!visible(r))return;const n=devNear(r,o.x,o.y);if(n&&n.d<=Math.max(20,+r.w||0)/2+SVC_DEV_REACH&&n.d<bd){bd=n.d;hit={run:r,n}}})}
     if(hit){const lv=svcLevel(hit.run,ceil);o.on=hit.run.id;o.at=Math.round(hit.n.at*1e5)/1e5;o.x=r1d(hit.n.x);o.y=r1d(hit.n.y);o.sys=hit.run.sys;o.sd=r1d(sof-(K.at==='under'?lv.bot:(lv.bot+lv.top)/2));if(K.at==='in')o.r=Math.round(hit.n.ang*1800/Math.PI)/10}
     else{if(o.on!=null){delete o.on;delete o.at}o.sys=devSys(o);if(!(typeof o.sd==='number'&&isFinite(o.sd))){const T=SVC_SYS[o.sys];o.sd=T.sd+(K.at==='under'?T.h:T.h/2)}}
     o.p=[o.x,o.y]})}
@@ -75,7 +77,7 @@ function devDetails(o){if(isDevFloor(o))return`<p class="big">${esc(o.name)}</p>
     ${run?'':`<label>Fixing point below soffit (mm)<input type="number" data-f="sd" value="${r1(o.sd||0)}" step="25" min="0"></label><span></span>`}
     <label class="full">Label<input type="text" data-f="label" value="${esc(o.label||'')}" placeholder="${T.code}"></label></div>
     <div class="sec">Level</div><dl class="kv" data-devlv><dt>Top</dt><dd>${bl(lv.top)} · ${fmt(lv.top)} above floor</dd><dt>Underside</dt><dd>${bl(lv.bot)} · ${fmt(lv.bot)} above floor</dd>${cl}</dl>
-    <p class="muted" style="margin-top:8px">Drawing only: nothing here spaces devices or checks what a room needs. Shown on the Ceiling layer.</p>`}
+    <p class="muted" style="margin-top:8px">Drawing only: nothing here spaces devices or checks what a room needs. Shown on the Services layer.</p>`}
 function devField(o,f,v){const n=num(v,NaN),K=SVC_DEV[o.shape];
   switch(f){
     case 'sys':if(o.on||!K.sys.includes(v)||v===o.sys)return 0;o.sys=v;{const T=SVC_SYS[v];o.sd=T.sd+(K.at==='under'?T.h:T.h/2)}return 2;
@@ -88,4 +90,4 @@ function devSched(){const g=new Map();S.objs.forEach(o=>{if(!isDev(o))return;con
 function devSchedHTML(L,head){if(!L||!L.length)return'';return`${head?'<div class="sec">Services</div>':''}<table class="sch" data-devsch><thead><tr><th>Devices</th><th style="text-align:right">Qty</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${c.code} · ${esc(c.system)}${c.on<c.qty?` · ${c.qty-c.on} not on a run`:''}</span></td><td class="n">${c.qty}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.qty,0)}</b></td></tr></tfoot></table>`}
 function devSchedCSV(L,rows,head){if(!L||!L.length)return;if(head)rows.push([],['Services']);rows.push([],['Devices'],['Device','Type','System','Code','Qty','On a run']);L.forEach(c=>rows.push([c.name,c.type,c.system,c.code,c.qty,c.on]))}
 /* plan styles for device symbols (kept out of the first page) */
-{const st=document.createElement('style');st.textContent='.it .dev{fill:var(--paper);fill-opacity:.85}.it .dev-l{fill:none;pointer-events:none}.it .dev-f{pointer-events:none}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.id='dev-style';st.textContent='.it .dev{fill:var(--paper);fill-opacity:.85}.it .dev-l{fill:none;pointer-events:none}.it .dev-f{pointer-events:none}';document.head.appendChild(st)}
