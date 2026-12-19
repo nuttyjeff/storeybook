@@ -6,7 +6,7 @@ let clashCache={bad:new Set(),zbad:new Set()},clashDirty=true;
    a microphone on a table. Only asked when one of them is lifted off the floor (o.z), so items standing on the floor are tested as before */
 const zApart=(a,b)=>{const za=+a.z||0,zb=+b.z||0;if(!za&&!zb)return false;return za>=zb+Math.max(30,+b.h||750)-1||zb>=za+Math.max(30,+a.h||750)-1};
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
-function computeClash(moving){
+function computeClash(moving){svcClashDirty=true;
   /* service risers are drawing only: they are not part of the furniture overlap check */
   const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
@@ -86,6 +86,7 @@ function itemLabel(o){
 let DRAW_ALL=false;
 function draw(){
   /* devices on service runs follow their run before anything is drawn */devSync();
+  if(clashDirty)svcClashDirty=true;
   if(clashDirty&&P.clash){const mv=(drag&&drag.m==='move'&&drag.moved&&drag.orig)?new Set(drag.orig.map(x=>x[0]).concat(S.objs.filter(isOpening).map(o=>o.id))):null;computeClash(mv)}
   const k=V.k;
   document.body.classList.toggle('fill-outline',P.fill==='outline');document.body.classList.toggle('rcp',!!P.rcp);
@@ -158,7 +159,7 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()}zoneLegend();svcLegend();
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();

@@ -59,7 +59,7 @@ function devLabels(floorOnly){let an='';S.objs.forEach(o=>{if(!isDev(o)||!visibl
     /* on a run: beside the run, clear of the band and of the run's own text along it */if(run&&svcRun(run)){const n=devNear(run,o.x,o.y);let sx=-Math.sin(n.ang),sy=Math.cos(n.ang);if(sy<-1e-6||(Math.abs(sy)<=1e-6&&sx<0)){sx=-sx;sy=-sy}const off=Math.max((+run.w||0)/2,Math.max(o.w,o.d)/2,fs(5))+fs(9);T(o.x+sx*off,o.y+sy*off,Math.abs(sx)>0.7?(sx>0?'start':'end'):'middle');return}
     const g=(o.r||0)*Math.PI/180,ex=Math.max(Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,fs(5));T(o.x+ex+fs(4),o.y,'start')});return an}
 /* ---- 3D and Walk: g stands at the device's place on the floor ---- */
-function devModel(o,g,K,ceilH,sofH){const{THREE,mat,s,dark}=K,lv=devLevel(o,sofH),w=o.w,d=o.d,h=lv.top-lv.bot,col=mat(svcColor({sys:devSys(o),col:o.col},dark),{__hl:0.4}),pale=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),dk=mat('#4a5058',{__hl:0.4});
+function devModel(o,g,K,ceilH,sofH){const{THREE,mat,s,dark}=K,lv=devLevel(o,sofH),w=o.w,d=o.d,h=lv.top-lv.bot,col=mat(svc3DIds.has(o.id)?svcRed(svcColor({sys:devSys(o),col:o.col},dark)):svcColor({sys:devSys(o),col:o.col},dark),{__hl:0.4}),pale=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),dk=mat('#4a5058',{__hl:0.4});
   const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.userData.dev=o.shape;g.add(me);return me},box=(x,y,z,m,cy)=>add(new THREE.BoxGeometry(x*s,y*s,z*s),m,0,cy,0),cyl=(r,y,m,cy)=>add(new THREE.CylinderGeometry(r*s,r*s,y*s,20),m,0,cy,0);
   switch(o.shape){
     case 'dsp':cyl(Math.min(w,d)*0.2,h*0.75,col,lv.top-h*0.375);cyl(Math.min(w,d)/2,h*0.25,dk,lv.bot+h*0.125);break;

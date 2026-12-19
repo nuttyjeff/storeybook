@@ -643,3 +643,29 @@ A library saved before them gains them once (library step 13 to 14).
   show that have a run, riser or device on this floor: colour swatch, code, name, in `SVC_SYS` order. It shows only with the Services layer on and
   something to list, not in 3D or Walk. Its title folds it to one small button (`P.svcLegShut`, per browser). Plan as PNG image adds the same key
   in a column right of the drawing (the picture is wider by that column). DXF export and the 3D view's Save image carry no legend.
+
+## Hard clashes between services (goal step G2, 19 Dec 2026)
+
+`453-services-clash.js`. Geometry only: two solids clash when they overlap by more than `SVC_CLASH_TOL` (1 mm) in every direction. That number
+is a tolerance for rounding, not a clearance; nothing asks for a gap between services and no rule from any code is used.
+
+- **Solids.** A run piece is its `svcBoxes` box (with `e0`, `e1` at a bend); a pipe is the cylinder round its centre line, so two pipes side by side
+  whose boxes touch at a corner do not clash. A set is its `svcSetBoxes` box. A riser is its outline on the plan (`w` along its own x, `d` along its
+  own y, turned by `r`, as the plan draws it) from the floor to the next floor, or to the slab soffit on its top floor. A device is its outline on the
+  plan from `devLevel`'s underside to its top (a sprinkler head is a small upright cylinder). Columns (`col`, round `colr`) and cores (stairs and
+  lifts) stand from the floor to the slab soffit (a column with its own height `h` to that height). Services shafts (`shape:'shaft'`) are left out.
+- **The slab and the ceilings.** A run or device (not the floor trap) whose top is above the slab soffit clashes with the slab above. A run that a
+  room's ceiling cuts (underside below it, top above it, over the room) clashes with that ceiling: the room's own false ceiling, or the floor's
+  ceiling where the room has it. Rooms open to the soffit have none. Devices are not tested against ceilings: they sit in them.
+- **Not clashes.** A device and its run (`on`), or the piece of the same line it touches at a bend. Two pieces of one system that meet end to end,
+  or where one ends inside the other's outline (a bend, a set, a branch); a set and its pieces; a riser and a run of its own system that ends inside
+  the riser's outline. Sprinkler main and branch count as one system for these joints. Two structure solids are never tested.
+- **Result.** `svcClashFloor()` lists `{a, b, x, y, z, kind, txt, hidden}` for the floor in `S.objs`: `kind` is `svc`, `col`, `core`, `slab` or
+  `ceil`; `b` is the other piece, the column or core, or the room (absent for the slab); `txt` names both, the smaller first ("Chilled water pipe ø100
+  through Supply air duct 400×300"). Systems hidden in Tags still count; `hidden` marks them and the row says so. Neighbours are found with a 2 m
+  grid. `svcClashActive()` keeps the floor being edited and works it out again only when `clashDirty` was set or the plan's revision changed;
+  `svcClashAll()` adds every other floor, worked out again when the revision or the floor being edited changes.
+- **Shown.** Checks: "Clashes · services" with the count per floor and a row per clash; a click goes to its floor, selects both and zooms to them
+  (on a phone the Details drawer closes so the plan shows). Plan: a red ring with a cross at each clash on the floor, with the Show clashes setting.
+  3D, Walk and the Building view: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
+  floor and the open floor's clashes with their ids.
