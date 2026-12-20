@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 20 Dec 2026, 14:25 SGT · PR 78 merged: services designed properly
+
+- Owner's review of the demo ("work on your shortcomings and design accordingly"). Merged to main (09448db): One zone with automatic U-bend offsets (smaller dips, drainage never; owner's rule), Pass under next to a tee fixed, headroom check (ARC-51), open ends and connections (plant, risers, fittings, through the slab), WC, basin and urinal, riser labels listed, run labels clear of room names, services see-through, shared-floor notice, Building view facade only, legend lets clicks through, new plans 3,600 to the slab.
+- Rules: 26 services criteria approved by the owner, in docs/rules/services.md.
+- Demo redesigned (docs/demo): 0 clashes, 0 open ends, lowest service 3,120 above the floor, 25 U-bends; review page updated.
+- Checks: 20 new, each failed on the code before it; 13 updated for 3,600. Local 600/600 and every matrix group; CI screenshots accepted; gate green first time.
+- Self-test on the main preview, desktop: One zone made a U-bend on its own (toast, 3D); Checks shows clashes none, headroom clear, open ends listed; WC in the Library; Building view facade only. Phone: the three new Checks rows show. Pass.
+- Owner's six answers recorded; services at 50 percent (follow-up PR).
+- Next: drainage falls.
+
 ## 20 Dec 2026, 10:40 SGT · PR 77 merged: fix a clash where it is listed
 
 - Owner's request ("ok"): each clash row of the open floor offers Pass under, Pass over and Set level. Merged to main (dfc5f10).
