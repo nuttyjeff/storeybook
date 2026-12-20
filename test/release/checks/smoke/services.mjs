@@ -131,7 +131,9 @@ export const checks=[
  run:async(pg)=>{const d={};try{await room(pg);
    const id=await ev(pg,()=>{const o=window.__osp,r=o.svcNew([[2000,2000],[7000,2000]],'ea');o.addObjs([r],false);return r.id});await w(pg,200);await pick(pg,id);
    d.f=await ev(pg,()=>({f:['sys','w','h','lvlby','sd','label'].map(f=>!!document.querySelector(`#p-sel [data-f="${f}"]`)).join(),big:document.querySelector('#p-sel .big').textContent,len:(document.querySelector('#p-sel dl.kv:not([data-svclv]) dd')||{}).textContent,lv:(document.querySelector('#p-sel [data-svclv]')||{}).textContent}));
-   /* the level reads both ways: top and underside, below the ceiling and above the floor */const ok1=d.f.f==='true,true,true,true,true,true'&&d.f.big==='Exhaust air duct'&&/5,000 mm/.test(d.f.len||'')&&/Top30 below soffit · 2,970 above floorUnderside280 below soffit · 2,720 above floor/.test(d.f.lv||'');
+   /* the level reads both ways: top and underside, below the soffit and above the floor (worked out from the plan's soffit, 3,600 in a new plan) */
+   const sof=await ev(pg,()=>window.__osp.svcSoffit()),th=n=>n.toLocaleString('en-US');d.sof=sof;
+   const ok1=d.f.f==='true,true,true,true,true,true'&&d.f.big==='Exhaust air duct'&&/5,000 mm/.test(d.f.len||'')&&(d.f.lv||'').includes(`Top30 below soffit · ${th(sof-30)} above floorUnderside280 below soffit · ${th(sof-280)} above floor`);
    await setF(pg,'w','450');await setF(pg,'h','200');let o=await get(pg,id);const ok2=o.w===450&&o.h===200&&(await dom(pg,id)).sw==='450';
    await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await w(pg,150);await pick(pg,id);await setF(pg,'sys','chw');o=await get(pg,id);d.pipe=[o.sys,o.w,o.h,await ev(pg,()=>[!!document.querySelector('#p-sel [data-f="dia"]'),!!document.querySelector('#p-sel [data-f="w"]')].join())];
    const ok3=o.sys==='chw'&&o.w===100&&o.h===100&&d.pipe[3]==='true,false';await setF(pg,'dia','80');o=await get(pg,id);const ok4=o.w===80&&o.h===80;
@@ -277,24 +279,24 @@ export const checks=[
    await floorTo(pg,B.ids[2]);const f3=await seen();await floorTo(pg,B.ids[0]);const f1b=await seen();d.f=[f1,f2,f3,f1b,big];
    const ok2=[f1,f2,f3,f1b].every(f=>f.has&&f.sym&&f.rect==='rect'&&f.txt==='SA riser')&&f1.w===400&&f2.w===400&&f3.w===500&&f1b.w===500&&big.big==='Supply air duct riser'&&big.f==='true,true,true,true,true,true'&&/L1 to L3/.test(big.sub);
    /* the boxes, one per floor */
-   const bx=await ev(pg,id=>{const o=window.__osp,b=o.S().bld,st=o.levelStack?o.levelStack(b):null;return{bx:o.svcRiserBoxes(o.byId(id)),H:o.svcRiserHeight(o.byId(id)),cores:b.cores.filter(c=>c.id===id).length,fits:b.levels.map(l=>(l.fit||[]).filter(c=>c.id===id).length).join()}},o.id);const X=bx.bx;d.bx=X.map(b=>[b.lv,b.wz0,b.wz1,b.w,b.d,b.vert,b.shape]);
-   const ok3=X.length===3&&X[0].wz0===0&&X[0].wz1===X[1].wz0&&X[1].wz1===X[2].wz0&&X[2].wz1===X[2].floor+3000&&X.every(b=>b.vert&&b.shape==='rect'&&b.w===500&&b.d===300&&b.riser&&b.cx===7000&&b.cy===1000)&&bx.H===X[2].wz1&&/* a new plan: 2,800 + 200 to the slab soffit + a 250 slab */X[0].h===3250&&X[2].h===3000;
+   const bx=await ev(pg,id=>{const o=window.__osp,b=o.S().bld,st=o.levelStack?o.levelStack(b):null;return{sof:o.svcSoffit(),slab:b.slab,bx:o.svcRiserBoxes(o.byId(id)),H:o.svcRiserHeight(o.byId(id)),cores:b.cores.filter(c=>c.id===id).length,fits:b.levels.map(l=>(l.fit||[]).filter(c=>c.id===id).length).join()}},o.id);const X=bx.bx;d.bx=X.map(b=>[b.lv,b.wz0,b.wz1,b.w,b.d,b.vert,b.shape]);
+   const ok3=X.length===3&&X[0].wz0===0&&X[0].wz1===X[1].wz0&&X[1].wz1===X[2].wz0&&X[2].wz1===X[2].floor+bx.sof&&X.every(b=>b.vert&&b.shape==='rect'&&b.w===500&&b.d===300&&b.riser&&b.cx===7000&&b.cy===1000)&&bx.H===X[2].wz1&&/* a new plan: 2,800 + 800 to the slab soffit + a 250 slab */bx.sof===3600&&bx.slab===250&&X[0].h===3850&&X[2].h===3600;
    const sc=await ev(pg,()=>{const o=window.__osp;return{L:o.svcSched().map(x=>[x.kind,x.name,x.code,x.w,x.h,x.runs,x.len.toFixed(2)].join(':')).join('|'),row:o.svcRows().filter(r=>/riser/.test(r[0]||'')).map(r=>r.join(',')).join('|'),items:o.svcRows().some(r=>r.includes('RISER-SA'))}});d.sc=sc;
-   const Hm=(bx.H/1000).toFixed(2),ok4=sc.L===`riser:Supply air duct riser:SA:500:300:1:${Hm}`&&sc.row===`Supply air duct riser,SA,500,300,1,${Hm},${Hm}`&&!sc.items&&Hm==='9.50';
+   const Hm=(bx.H/1000).toFixed(2),ok4=sc.L===`riser:Supply air duct riser:SA:500:300:1:${Hm}`&&sc.row===`Supply air duct riser,SA,500,300,1,${Hm},${Hm}`&&!sc.items&&Hm==='11.30';
    /* the Building view shows the facade only (owner, 20 Dec 2026): no riser there; the 3D view of a floor keeps it (services-zone.mjs) */
    await ev(pg,()=>document.querySelector('#vbld').click());await w(pg,2500);const M=await meshes(pg,'riser');d.M=M.length;
    const ok5=M.length===0;
    await ev(pg,()=>document.querySelector('#v2d').click());await w(pg,600);
    /* To floor L2: gone from L3, shorter */
    await pick(pg,o.id);await setF(pg,'cto',B.ids[1]);await w(pg,200);const H2=await ev(pg,id=>window.__osp.svcRiserHeight(window.__osp.byId(id)),o.id);await floorTo(pg,B.ids[2]);const on3=(await risers(pg)).length;await floorTo(pg,B.ids[1]);const on2=(await risers(pg)).length;d.to=[H2,on3,on2];
-   const ok6=H2===3250+3000&&on3===0&&on2===1&&bx.cores===1&&bx.fits==='0,0,0';
+   const ok6=H2===3850+3600&&on3===0&&on2===1&&bx.cores===1&&bx.fits==='0,0,0';
    d.errs=pg.errs.slice(0,3);d.ok=[ok0,ok1,ok2,ok3,ok4,ok5,ok6];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-svc-riser-edit',name:'A riser is handled like any other object: a round one (a pipe) is drawn as a circle and is a cylinder in 3D from the floor to the slab soffit, the solid its box gives; dragging moves it on every floor, copy and paste makes a second riser, Delete removes it, each step undoes; saving and opening the file brings it back on every floor, once in the building',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:180000,
  run:async(pg)=>{const d={};try{const B=await three(pg);
    await libStart(pg);await setT(pg,'kind','riser');await setT(pg,'sys','dr');await clickAt(pg,3000,3000);await ev(pg,()=>{window.__osp.setTool('select');window.__osp.svcKind('run');window.__osp.selectIds([])});await w(pg,200);let R=await risers(pg);const id=R[0]&&R[0].id;
    const sym=await ev(pg,id=>{const g=document.querySelector(`#plan g[data-id="${id}"]`);return g?g.querySelector('.svc-r').tagName:null},id);const ok1=R.length===1&&R[0].sys==='dr'&&R[0].w===100&&R[0].d===100&&sym==='ellipse';
-   await to3D(pg);await w(pg,600);const M=await meshes(pg,'riser'),b=await ev(pg,id=>window.__osp.svcRiserBoxes(window.__osp.byId(id)),id);d.M=M;const ok2=M.length===1&&M[0].type==='CylinderGeometry'&&M[0].r===50&&near(M[0].y0,0,1)&&near(M[0].y1,3000,1)&&b.length===3&&b[0].shape==='round'&&b[0].dia===100&&b[0].lv===0;
+   await to3D(pg);await w(pg,600);const M=await meshes(pg,'riser'),b=await ev(pg,id=>window.__osp.svcRiserBoxes(window.__osp.byId(id)),id);d.M=M;const sof=await ev(pg,()=>window.__osp.svcSoffit());d.sof=sof;const ok2=sof===3600&&M.length===1&&M[0].type==='CylinderGeometry'&&M[0].r===50&&near(M[0].y0,0,1)&&near(M[0].y1,sof,1)&&b.length===3&&b[0].shape==='round'&&b[0].dia===100&&b[0].lv===0;
    await ev(pg,()=>document.querySelector('#v2d').click());await w(pg,500);
    const a=await scr(pg,3000,3000),c=await scr(pg,4000,3500);await mdrag(pg,a,c,10);await w(pg,250);R=await risers(pg);d.mv=[R[0].x,R[0].y];const ok3=near(R[0].x,4000,60)&&near(R[0].y,3500,60);const X=R[0].x,Y=R[0].y;
    await floorTo(pg,B.ids[2]);const up=(await risers(pg))[0];const ok4=!!up&&up.id===id&&up.x===X&&up.y===Y;await floorTo(pg,B.ids[0]);

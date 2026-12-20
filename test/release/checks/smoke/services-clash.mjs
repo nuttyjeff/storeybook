@@ -1,8 +1,8 @@
 /* smoke checks: hard clashes between services (goal step G2, 19 Dec 2026).
    Geometry only: two solids that overlap by more than 1 mm. Each check gets its own fresh page (see the folder runner in ../smoke.mjs). Every check
    fails on the code before this work, which had no clash check for services: no list, no markers, nothing in 3D or in the AI's check.
-   A new plan: ceiling 2,800 and a 200 void, so the slab soffit is at 3,000 above the floor. A supply duct starts 30 below the soffit (400 x 300:
-   underside 2,670, top 2,970), a pipe 380 below it, a tray 530 below it. Rooms are open to the soffit unless given a false ceiling. */
+   A new plan: ceiling 2,800 and an 800 void, so the slab soffit is at 3,600 above the floor (owner, 20 Dec 2026). A supply duct starts 30 below the soffit
+   (400 x 300: underside 3,270, top 3,570), a pipe 380 below it, a tray 530 below it. Rooms are open to the soffit unless given a false ceiling. */
 import {ev,to3D,touch} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
 const ROOM={id:'r1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]],gid:null};
@@ -58,8 +58,10 @@ export const checks=[
    return fin(pg,d,[ok1])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-g2-ceiling',name:'A supply duct that a room\'s false ceiling cuts is found ("through the false ceiling of Office"), with no clash once the ceiling is lowered under it; a run raised above the slab soffit is "through the slab above"',
  open:DESK,timeout:120000,
- run:async(pg)=>{const d={};try{await plan(pg,[Object.assign({},ROOM,{fc:2750})]);await put(pg,[{run:['sa1','sa',[500,1000],[8500,1000]]}]);const L0=await clashes(pg);
-   await ev(pg,()=>{const o=window.__osp;o.byId('r1').fc=2600;o.markDirty();o.draw()});const L1=await clashes(pg);
+ run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['sa1','sa',[500,1000],[8500,1000]]}]);
+   /* the ceiling 80 above the duct's underside (the soffit less 330), then 70 under it: from the plan's soffit, not a fixed number */
+   const at=k=>ev(pg,k=>{const o=window.__osp,b=o.svcLevel(o.byId('sa1')).bot;o.byId('r1').fc=b+k;o.markDirty();o.draw();return b+k},k);d.fc=[await at(80)];const L0=await clashes(pg);
+   d.fc.push(await at(-70));const L1=await clashes(pg);
    await ev(pg,()=>{const o=window.__osp;o.byId('sa1').sd=-50;o.byId('r1').fc=2000;o.markDirty();o.draw()});const L2=await clashes(pg);d.L=[L0,L1,L2];
    const ok1=L0.length===1&&L0[0].a==='sa1'&&L0[0].b==='r1'&&L0[0].kind==='ceil'&&L0[0].txt==='Supply air duct 400×300 through the false ceiling of Office';
    return fin(pg,d,[ok1,L1.length===0,L2.length===1&&L2[0].kind==='slab'&&/through the slab above/.test(L2[0].txt)])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
