@@ -13,6 +13,13 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - Option C: keep 5.0.0.
   - Meanwhile: nothing released. The release waits for your answer in a conversation (releases are yours). A security review of everything going live is being done tonight so it is ready.
 
+- **21 Dec 2026 · The Feedback link inside the app.**
+  - What it is: the Feedback button you asked for on 16 Dec (top bar, the More menu, Search) opens your Google form through a Google Apps Script web address, and shows a QR code for the same address.
+  - Why it came up: the security review before the release found it is the only link in the app, and your rule is "no passcode, link or contact detail in the app (only the name Jeff Ying)". No exception is written down. It sends no plan data; it only opens the address.
+  - Option A (recommended): keep it as an approved exception, recorded here; and on your side make sure the script runs as "Anyone, execute as me" so it shows no account email, with a simple spam check if spam arrives.
+  - Option B: remove the link and QR code; feedback goes by another route.
+  - Can be changed later. Meanwhile: kept (it is your own request), not yet live.
+
 ## Answered
 
 - **20 Dec 2026 · Drops made by themselves.** Automatic (owner), as built.
