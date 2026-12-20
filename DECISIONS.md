@@ -4,7 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **20 Dec 2026 · Starting fall for new drainage pipes.**
+  - What it is: a pipe can now fall along its length. In a run's Details there is a "Fall (1 in N)" box, and a new Checks row "Drainage falls · SVC-D18" lists any drain that is level or outside 1:20 to 1:60 (the approved PUB rule).
+  - Why it came up: a new drainage pipe drawn with the Services tool starts level, so it always shows in that Checks row until someone types a fall.
+  - Option A (recommended): new drainage pipes start at 1:60, the shallowest the rule allows, so they pass the rule and lose the least height. The low end moves down by itself as you draw.
+  - Option B: start level (as built now) and let the Checks row remind the person.
+  - Option C: start at 1:40.
+  - Cost or risk: none. Can be changed later. Meanwhile: level (B).
+- **20 Dec 2026 · Drainage and U-bends; condensate; tolerances (three small ones, built).**
+  - (a) A falling drain refuses to dip under or rise over another pipe, because water would sit in the bend; the other service moves instead. Option: allow it and leave it to the person. Recommended: keep refusing (a design convention, not a code rule).
+  - (b) A condensate drain (checked at 1:100, SVC-D23) is a drainage pipe labelled "condensate" or one ending at an air handling unit; pipes further downstream count as ordinary drains (1:20 to 1:60). Option: follow the whole line from the air handling unit. Recommended: keep it simple now.
+  - (c) Drawing tolerances: a falling pipe is clash-checked in short lengths that drop at most 4 mm, and two pieces that meet more than 5 mm apart in height get a "step" warning with a "Line up with it" button. Recommended: keep.
+  - Cost or risk: none; all changeable later.
 
 ## Answered
 
