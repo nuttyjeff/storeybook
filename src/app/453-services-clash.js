@@ -102,8 +102,8 @@ function svcClashActive(){if(roofMode)return[];const k=svcCcKey();if(svcClashDir
 function svcClashAll(){ensureBld(S);const b=S.bld,nm=levelNames(b),act=roofMode?null:b.active,k=svcCcKey();
   if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashFloor())})}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
   return b.levels.map(l=>({lid:l.id,name:nm[l.id],list:l.id===act?svcClashActive():svcCC.oth.get(l.id)||[]}))}
-/* the ids the 3D view tints red: the floor being edited, or every floor in the Building view */
-function svcClashIdSet(){const s=new Set(),put=L=>L.forEach(c=>{s.add(c.a);if(c.kind==='svc')s.add(c.b)});if(bldView)svcClashAll().forEach(f=>put(f.list));else put(svcClashActive());return s}
+/* the ids the 3D view tints red, on the floor being edited. The Building view draws no services, so it tints nothing */
+function svcClashIdSet(){const s=new Set(),put=L=>L.forEach(c=>{s.add(c.a);if(c.kind==='svc')s.add(c.b)});if(!bldView)put(svcClashActive());return s}
 /* a red version of a colour, for a clashing piece in 3D */
 function svcRed(c){try{const h=String(c).replace('#',''),f=h.length===3?h.split('').map(x=>x+x).join(''):h,v=[0,2,4].map(i=>parseInt(f.slice(i,i+2),16)),m=[229,72,77];return'#'+v.map((x,i)=>Math.round(x*0.15+m[i]*0.85).toString(16).padStart(2,'0')).join('')}catch(e){return'#e5484d'}}
 /* ---- the plan: a red ring with a cross at each clash on this floor ---- */
@@ -115,8 +115,9 @@ function svcClashHTML(){let F;try{F=svcClashAll()}catch(e){console.error(e);retu
   if(!tot)return h;h+='<div class="svcc-list" data-svcc-list>';
   F.forEach(f=>{if(!f.list.length)return;h+=`<div class="sec" data-svcc-floor="${f.lid}">${esc(f.name)} · ${f.list.length} clash${f.list.length>1?'es':''}</div>`;
     const here=!roofMode&&f.lid===S.bld.active;
-    f.list.forEach((c,i)=>{h+=`<button type="button" class="svcc-row" data-svcc-row="${i}" data-svcc-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #e5484d;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}${c.hidden?' <span class="muted">· hidden in Tags</span>':''}</button>`+(here?svcClashFixHTML(c):'')})});
-  return h+`</div><p class="muted" style="margin-top:6px">Hard clashes only: solids that overlap. Nothing here checks a gap between services. Systems hidden in Tags still count. Click a row to select both and zoom to them. Pass under and Pass over move the first piece named, at that crossing only; Set level opens its level in Details.</p>`}
+    f.list.forEach((c,i)=>{h+=`<button type="button" class="svcc-row" data-svcc-row="${i}" data-svcc-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #e5484d;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}${c.hidden?' <span class="muted">· hidden in Tags</span>':''}</button>`+(here?svcOffWhyHTML(c)+svcClashFixHTML(c):'')})});
+  const act=F.find(f=>!roofMode&&f.lid===S.bld.active);if(act&&act.list.some(c=>c.kind==='svc'))h+=svcOffsetBtnHTML();
+  return h+`</div><p class="muted" style="margin-top:6px">Hard clashes only: solids that overlap. Nothing here checks a gap between services. Systems hidden in Tags still count. Click a row to select both and zoom to them. Pass under and Pass over move the first piece named, at that crossing only; Set level opens its level in Details. Offset all crossings does that for every pair of crossing runs on this floor: the smaller run dips under the other (drainage keeps its line), one Undo takes it all back.</p>`}
 /* the fixes offered on a clash row of the open floor (owner, 20 Dec 2026: "ok" to fix buttons on each clash row): where the first piece is a run
    crossing a service run, Pass under and Pass over (the same as in the run's Details, svcPass); for any first piece that has a level, Set level */
 function svcClashFixHTML(c){const A=byId(c.a),B=c.b&&byId(c.b);if(!A)return'';let seg=null;
@@ -128,7 +129,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(k==='level'){if(!byId(a))return;sel=new Set([a]);showTab('sel',true);if(PHONE()&&!P.insp){P.insp=true;applyDrawers()}render();renderInspector();const i=$('#p-sel [data-f="sd"],#p-sel [data-f="z"],#p-sel [data-f="drop"]');if(i){i.focus();try{i.select()}catch(e){}}return}
   sel=new Set([a]);if(svcPass(a,b.dataset.b,+b.dataset.seg,k==='under'?-1:1)){clashDirty=true;render();renderInspector();svcClashPanel()}});
 /* the list follows the plan while the Checks tab is open */
-function svcClashPanel(){const el=document.getElementById('chk-svc');if(!el||$('#p-fire').hidden)return;const h=svcClashHTML();if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
+function svcClashPanel(){try{svcHeadPanel()}catch(e){console.error(e)}const el=document.getElementById('chk-svc');if(!el||$('#p-fire').hidden)return;const h=svcClashHTML();if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function svcClashGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFloor(lid);const c=svcClashActive()[i];if(!c)return;const ids=[c.a,c.b].filter(id=>id&&byId(id));sel=new Set(ids);
   const bs=ids.map(id=>objBox(byId(id))),u=bs.length?{x0:Math.min(...bs.map(b=>b.x0)),y0:Math.min(...bs.map(b=>b.y0)),x1:Math.max(...bs.map(b=>b.x1)),y1:Math.max(...bs.map(b=>b.y1))}:{x0:c.x,y0:c.y,x1:c.x,y1:c.y};
   /* close in on the clash: at most 6 m round it, so a long run does not zoom the whole floor out */const R=3000,b={x0:Math.max(u.x0,c.x-R)-600,y0:Math.max(u.y0,c.y-R)-600,x1:Math.min(u.x1,c.x+R)+600,y1:Math.min(u.y1,c.y+R)+600};

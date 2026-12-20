@@ -73,7 +73,7 @@ const svcPassNum=k=>{const v=P.svc&&P.svc[k];return v>=0&&v!==''&&v!=null?+v:SVC
 /* what the next drawn run will be: the system, its section and its level (the user's own for that system if they set them, otherwise the table's) */
 function svcSpec(sys){sys=svcHas(sys)?sys:svcKey();const T=SVC_SYS[sys],u=(P.svc&&P.svc.def&&P.svc.def[sys])||{};
   let w=u.w>0?u.w:sys==='tr'?(+P.trunkW||T.w):T.w,h=u.h>0?u.h:sys==='tr'?(+P.trunkH||T.h):T.h;if(T.round)h=w;
-  const sd=u.sd>=0?+u.sd:T.sd;return{sys,w,h,by:P.svc&&P.svc.by==='z'?'z':'sd',sd,z:u.z>=0?+u.z:Math.max(0,svcSoffit()-T.sd-h)}}
+  /* in One zone (455-services-zone.js) every system starts at the same level */const sd0=svcZoneOn()?SVC_ZONE.sd:T.sd,sd=u.sd>=0?+u.sd:sd0;return{sys,w,h,by:P.svc&&P.svc.by==='z'?'z':'sd',sd,z:u.z>=0?+u.z:Math.max(0,svcSoffit()-sd0-h)}}
 const svcSize=(sys,w,h)=>SVC_SYS[sys].round?'ø'+r1(w):r1(w)+'×'+r1(h);
 /* one new piece, or (more than two points) one object for the whole line, which only old code paths and tests still make */
 function svcNew(pts,sys){const sp=svcSpec(sys),o={id:uid(),t:'trunk',sys:sp.sys,pts,w:sp.w,h:sp.h,gid:null};if(sp.by==='z')o.z=sp.z;else o.sd=sp.sd;return o}
@@ -240,16 +240,40 @@ function svcField(o,f,v,el){const n=num(v,NaN);
   const out=$('#p-sel [data-svcout]');if(out)out.textContent=svcLevelNote(o);const lr=$('#p-sel [data-svclv]');if(lr)lr.innerHTML=svcLevelRows(o);return 1}
 /* ---- Pass under, Pass over: this run is cut in three about the crossing and the middle piece goes below or above the other run by the gap.
    The vertical pieces that join it are the sets the levels then make. One undo step. Nothing is done unless the user asks for it ---- */
-function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return false;const ceil=svcCeil(),sof=svcSoffit(),segs=svcSegs(ceil),A=segs.find(s=>s.o===o),B=segs.find(s=>s.o===q&&s.i===seg),c=A&&B&&svcCross(A,B);
-  if(!c){toast('These two runs no longer cross');return false}
-  const gap=svcPassNum('gap'),side=svcPassNum('side'),hA=A.top-A.bot,nb=dir<0?B.bot-gap-hA:B.top+gap;
-  if(dir<0&&nb<0){toast('No room to pass under: the piece would go below the floor.');return false}
-  if(dir>0&&nb+hA>sof+0.5){toast('No room to pass over: the piece would go above the slab soffit.');return false}
-  const thick=SVC_SYS[o.sys].round?A.w:hA,L=c.LA,half=B.w/2/Math.max(0.2,c.sin)+side+thick/2,d0=Math.max(0,c.t*L-half),d1=Math.min(L,c.t*L+half),a=o.pts[0],b=o.pts[1],u=[(b[0]-a[0])/L,(b[1]-a[1])/L],at=d=>[Math.round((a[0]+u[0]*d)*1000)/1000,Math.round((a[1]+u[1]*d)*1000)/1000];
-  checkpoint();const by=svcLevel(o,ceil).by,copy=pts=>{const n=JSON.parse(JSON.stringify(o));n.id=uid();n.pts=pts;return n},p0=at(d0),p1=at(d1),mid=copy([d0>1?p0:a.slice(),L-d1>1?p1:b.slice()]),add=[mid];
+/* how far the solid a piece's end joins reaches along the piece: the main a branch comes off, the next piece at a bend, its own riser (one system;
+   sprinkler main and branch count as one). [start, end] in mm, 0 at a free end. A dip near a joint starts clear of it, or there would be a new clash
+   between the joined solid and the vertical piece (owner's report, 20 Dec 2026: a return branch passed under a supply main next to its tee) */
+function svcJoinReach(o){const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),out=[0,0],who=[null,null];if(L<1)return{reach:out,who};const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],fam=svcFam(svcSys(o));
+  const take=(e,r,q)=>{if(r>out[e]){out[e]=r;who[e]=q}};
+  S.objs.forEach(q=>{if(q===o)return;
+    if(svcRun(q)&&svcHas(q.sys)&&svcFam(q.sys)===fam){const qw=Math.max(20,+q.w||150)/2;for(let i=0;i<q.pts.length-1;i++){const qa=q.pts[i],qb=q.pts[i+1],ql=Math.hypot(qb[0]-qa[0],qb[1]-qa[1]);if(ql<1)continue;const qu=[(qb[0]-qa[0])/ql,(qb[1]-qa[1])/ql],qn=[-qu[1],qu[0]];
+      [a,b].forEach((p,e)=>{const dir=e?[-u[0],-u[1]]:u,al=(p[0]-qa[0])*qu[0]+(p[1]-qa[1])*qu[1],ac=(p[0]-qa[0])*qn[0]+(p[1]-qa[1])*qn[1];if(al<-qw-1||al>ql+qw+1||Math.abs(ac)>qw+1)return;
+        /* across the other piece: the distance to its far side along this one; along it (an end to end bend): its half width, the corner */const r=dir[0]*qn[0]+dir[1]*qn[1];take(e,Math.abs(r)>0.2?(r>0?qw-ac:qw+ac)/Math.abs(r):qw,q)})}}
+    else if(isRiser(q)&&svcFam(svcSys(q))===fam){const P=svcCcItemPoly(q);[a,b].forEach((p,e)=>{if(!svcCcIn(p,{P}))return;const dir=e?[-u[0],-u[1]]:u;take(e,Math.max(0,...P.map(v=>(v[0]-p[0])*dir[0]+(v[1]-p[1])*dir[1])),q)})}});
+  return{reach:out,who}}
+/* the work of Pass under or Pass over, with no undo step and nothing redrawn: {ok, why} and, when done, what changed so it can be put back
+   (svcPassUndo). Offset crossings (455-services-zone.js) tries one and puts it back when it would make a new clash */
+function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return{ok:false,why:'Only a straight service run can pass under or over another run.'};const ceil=svcCeil(),sof=svcSoffit(),segs=svcSegs(ceil),A=segs.find(s=>s.o===o),B=segs.find(s=>s.o===q&&s.i===seg),c=A&&B&&svcCross(A,B);
+  if(!c)return{ok:false,why:'These two runs no longer cross'};
+  const gap=svcPassNum('gap'),side=svcPassNum('side'),hA=A.top-A.bot,nb=dir<0?B.bot-gap-hA:B.top+gap,act=dir<0?'pass under':'pass over';
+  if(dir<0&&nb<0)return{ok:false,why:'No room to pass under: the piece would go below the floor.'};
+  if(dir>0&&nb+hA>sof+0.5)return{ok:false,why:'No room to pass over: the piece would go above the slab soffit.'};
+  const thick=SVC_SYS[o.sys].round?A.w:hA,L=c.LA,tL=c.t*L,Bh=B.w/2/Math.max(0.2,c.sin),half=Bh+side+thick/2;let d0=Math.max(0,tL-half),d1=Math.min(L,tL+half);
+  /* next to a joint the vertical piece goes between the joined solid and the run crossed: the side gap is kept where there is length for it,
+     shared out where there is less, and the pass is refused where the vertical piece does not fit at all */
+  const J=svcJoinReach(o),jn=q2=>q2?(isRiser(q2)?SVC_SYS[svcSys(q2)].n+' riser':svcRunName(q2)):'';
+  if(J.reach[0]>0){const lo=J.reach[0]+thick/2,hi=tL-Bh-thick/2;if(lo>hi+0.5)return{ok:false,why:`No room to ${act} here: the crossing is ${fmt(Math.max(0,tL-Bh-J.reach[0]))} mm clear of where this run joins the ${jn(J.who[0])}, and the drop needs ${fmt(thick)} mm. Move the crossing, or set this run's level.`};d0=Math.max(tL-half,Math.min(lo+side,(lo+hi)/2))}
+  if(J.reach[1]>0){const hi=L-J.reach[1]-thick/2,lo=tL+Bh+thick/2;if(lo>hi+0.5)return{ok:false,why:`No room to ${act} here: the crossing is ${fmt(Math.max(0,L-J.reach[1]-tL-Bh))} mm clear of where this run joins the ${jn(J.who[1])}, and the drop needs ${fmt(thick)} mm. Move the crossing, or set this run's level.`};d1=Math.min(tL+half,Math.max(hi-side,(lo+hi)/2))}
+  const a=o.pts[0],b=o.pts[1],u=[(b[0]-a[0])/L,(b[1]-a[1])/L],at=d=>[Math.round((a[0]+u[0]*d)*1000)/1000,Math.round((a[1]+u[1]*d)*1000)/1000];
+  const keep={pts:JSON.parse(JSON.stringify(o.pts)),z:o.z,sd:o.sd,drop:o.drop};
+  const by=svcLevel(o,ceil).by,copy=pts=>{const n=JSON.parse(JSON.stringify(o));n.id=uid();n.pts=pts;return n},p0=at(d0),p1=at(d1),mid=copy([d0>1?p0:a.slice(),L-d1>1?p1:b.slice()]),add=[mid];
   if(by==='z'){mid.z=Math.round(nb*10)/10;delete mid.drop;delete mid.sd}else{mid.sd=Math.max(0,Math.round((sof-nb-hA)*10)/10);delete mid.z;delete mid.drop}
   if(L-d1>1)add.push(copy([p1,b.slice()]));if(d0>1)o.pts=[a.slice(),p0];else{/* the stretch starts at this run's own start: the run itself is the middle piece */o.pts=mid.pts;delete o.z;delete o.drop;delete o.sd;if(by==='z')o.z=mid.z;else o.sd=mid.sd;add.shift()}
-  add.forEach(n=>S.objs.push(n));sel=new Set([d0>1?mid.id:o.id]);clashDirty=true;render();renderInspector();schedule3D();return true}
+  add.forEach(n=>S.objs.push(n));clashDirty=true;svcClashDirty=true;return{ok:true,o,keep,added:add.map(n=>n.id),mid:d0>1?mid.id:o.id,dir}}
+/* put back what svcPassDo changed */
+function svcPassUndo(r){if(!r||!r.ok)return;const o=r.o,k=r.keep,gone=new Set(r.added);S.objs=S.objs.filter(x=>!gone.has(x.id));o.pts=k.pts;['z','sd','drop'].forEach(f=>{if(k[f]===undefined)delete o[f];else o[f]=k[f]});clashDirty=true;svcClashDirty=true}
+function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return false;const snap=snapState(),r=svcPassDo(id,oid,seg,dir);if(!r.ok){toast(r.why);return false}
+  pushPast(snap);future=[];markDirty();sel=new Set([r.mid]);render();renderInspector();schedule3D();return true}
 /* ---- Details for a riser ---- */
 function svcRiserDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],b=S.bld,many=b&&b.levels.length>1,nm=b?levelNames(b):{},opt=(v,emp)=>`<option value="">${emp}</option>`+b.levels.map(l=>`<option value="${l.id}"${v===l.id?' selected':''}>${nm[l.id]}</option>`).join('');
   return`<p class="big">${T.n} riser</p><p class="muted">${T.code} riser · ${svcRiseText(o)} · ${(svcRiserHeight(o)/1000).toFixed(2)} m high</p>
@@ -269,10 +293,10 @@ function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys],riser=svcKind()==='r
   return`<p class="big">Services</p><p class="muted">${riser?`A riser is a vertical run through floors: ${tT('click')} where it stands. It shows on every floor it passes.`:`Ducts, pipes, cable tray and trunking, drawn like a wall: ${tT('click')} points along the run. ${TOUCH?'':'Enter or double-click ends it. '}Each straight piece is its own run.`} The tool stays on${TOUCH?'':' until Esc'}.</p>
     <div class="fld" style="margin-top:10px"><label class="full">Draw<select data-st="kind"><option value="run"${riser?'':' selected'}>Run (along the ceiling)</option><option value="riser"${riser?' selected':''}>Riser (up through floors)</option></select></label>
     <label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st',riser?'h':'')}
-    ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcLevelFields(sp.by,sp.sd,sp.z,'data-st')}</div>
+    ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcZoneHTML()+svcLevelFields(sp.by,sp.sd,sp.z,'data-st')}</div>
     <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size and level</button></div>
-    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). Ducts, pipes and cable containment each start in their own band under it; two runs in one band that cross are separated with Pass under or Pass over. Change anything afterwards in Details.</p>`}
-function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);
+    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). ${esc(svcZoneNote())} Change anything afterwards in Details.</p>`}
+function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);/* the plan's own setting, not a preference */if(k==='zone'){svcZoneSet(v);return}
   if(k==='kind'){svcMode=v==='riser'?'riser':'run';if(polyPts&&polyPts.length)cancelPoly()}else if(k==='rfrom')svcRise.from=v||'';else if(k==='rto')svcRise.to=v||'';
   else if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'sd';
   else{const def=s.def=s.def||{},u=def[sys]=def[sys]||{};if(k==='sd'||k==='z'){if(n>=0)u[k]=Math.round(n)}else if(n>0){if(k==='dia')u.w=u.h=Math.round(n);else if(k==='w'||k==='h')u[k]=Math.round(n)}}

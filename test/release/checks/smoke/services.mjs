@@ -264,7 +264,7 @@ export const checks=[
    const ok2=P0.length===1&&P0[0].type==='CylinderGeometry'&&P0[0].r===50&&near(P0[0].x1-P0[0].x0,4000,1)&&near(P0[0].y1-P0[0].y0,100,1)&&near(P0[0].z1-P0[0].z0,100,1)&&near(P0[0].y0,ceil-480,1)&&P1.length===1&&P1[0].type==='CylinderGeometry'&&near(P1[0].z1-P1[0].z0,3000,1)&&near(P1[0].x1-P1[0].x0,100,1);
    const ok3=B.length===1&&B[0].type==='SphereGeometry'&&B[0].r===50&&near((B[0].y0+B[0].y1)/2,ceil-430,1)&&D.length===1&&D[0].type==='BoxGeometry'&&near(D[0].y1-D[0].y0,300,1);
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-svc-riser',name:'A riser in a three-floor building: the Services tool in Riser mode places it with one click and stays on; it is one object for the building, shows on L1, L2 and L3 with its code, and a change of size on L2 is there on L1 and L3; its boxes, one per floor, stack without a gap from L1\'s floor to L3\'s slab soffit and the Building view draws exactly those as one continuous solid; the schedule has one riser line with that height; To floor shortens it',
+{id:'s-svc-riser',name:'A riser in a three-floor building: the Services tool in Riser mode places it with one click and stays on; it is one object for the building, shows on L1, L2 and L3 with its code, and a change of size on L2 is there on L1 and L3; its boxes, one per floor, stack without a gap from L1\'s floor to L3\'s slab soffit and the Building view, which shows the facade only, draws no riser; the schedule has one riser line with that height; To floor shortens it',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:180000,
  run:async(pg)=>{const d={};try{const B=await three(pg);const ok0=B.n===3&&B.act===B.ids[0];
    await libStart(pg);await setT(pg,'kind','riser');await setT(pg,'sys','sa');const th=await ev(pg,()=>({hint:document.querySelector('#hint').textContent,f:['kind','sys','w','h','rfrom','rto'].map(k=>!!document.querySelector(`#p-sel [data-st="${k}"]`)).join(),lvl:!!document.querySelector('#p-sel [data-st="lvlby"]')}));
@@ -281,9 +281,9 @@ export const checks=[
    const ok3=X.length===3&&X[0].wz0===0&&X[0].wz1===X[1].wz0&&X[1].wz1===X[2].wz0&&X[2].wz1===X[2].floor+3000&&X.every(b=>b.vert&&b.shape==='rect'&&b.w===500&&b.d===300&&b.riser&&b.cx===7000&&b.cy===1000)&&bx.H===X[2].wz1&&/* a new plan: 2,800 + 200 to the slab soffit + a 250 slab */X[0].h===3250&&X[2].h===3000;
    const sc=await ev(pg,()=>{const o=window.__osp;return{L:o.svcSched().map(x=>[x.kind,x.name,x.code,x.w,x.h,x.runs,x.len.toFixed(2)].join(':')).join('|'),row:o.svcRows().filter(r=>/riser/.test(r[0]||'')).map(r=>r.join(',')).join('|'),items:o.svcRows().some(r=>r.includes('RISER-SA'))}});d.sc=sc;
    const Hm=(bx.H/1000).toFixed(2),ok4=sc.L===`riser:Supply air duct riser:SA:500:300:1:${Hm}`&&sc.row===`Supply air duct riser,SA,500,300,1,${Hm},${Hm}`&&!sc.items&&Hm==='9.50';
-   /* the Building view: every floor's piece, on that floor's level */
-   await ev(pg,()=>document.querySelector('#vbld').click());await w(pg,2500);const M=(await meshes(pg,'riser')).sort((a,b)=>a.y0-b.y0);d.M=M.map(m=>[Math.round(m.y0),Math.round(m.y1),Math.round(m.x1-m.x0),Math.round(m.z1-m.z0)]);
-   const ok5=M.length===3&&M.every((m,i)=>near(m.y0,X[i].wz0,1)&&near(m.y1,X[i].wz1,1)&&/* the Building view turns the plan, so the section is compared without regard to which way it lies */near(Math.max(m.x1-m.x0,m.z1-m.z0),500,1)&&near(Math.min(m.x1-m.x0,m.z1-m.z0),300,1))&&near(M[0].y1,M[1].y0,1)&&near(M[1].y1,M[2].y0,1)&&near(M[2].y1-M[0].y0,bx.H,1);
+   /* the Building view shows the facade only (owner, 20 Dec 2026): no riser there; the 3D view of a floor keeps it (services-zone.mjs) */
+   await ev(pg,()=>document.querySelector('#vbld').click());await w(pg,2500);const M=await meshes(pg,'riser');d.M=M.length;
+   const ok5=M.length===0;
    await ev(pg,()=>document.querySelector('#v2d').click());await w(pg,600);
    /* To floor L2: gone from L3, shorter */
    await pick(pg,o.id);await setF(pg,'cto',B.ids[1]);await w(pg,200);const H2=await ev(pg,id=>window.__osp.svcRiserHeight(window.__osp.byId(id)),o.id);await floorTo(pg,B.ids[2]);const on3=(await risers(pg)).length;await floorTo(pg,B.ids[1]);const on2=(await risers(pg)).length;d.to=[H2,on3,on2];
