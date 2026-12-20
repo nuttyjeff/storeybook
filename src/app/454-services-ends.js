@@ -114,7 +114,7 @@ function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.le
 /* what a run's label keeps clear of: room text and the riser labels. The run labels add themselves as they are placed */
 function svcLblAvoid(){try{return svcRoomLblBoxes().concat(svcRiserLay().boxes)}catch(e){console.error(e);return[]}}
 /* ---- runs drawn see-through on the plan: the outline solid, the fill at SVC_SEE so the furniture under a duct shows ---- */
-const SVC_SEE=0.6;
+const SVC_SEE=0.5;
 /* the two long sides of a piece (and its ends where they are not cut), in the run's colour */
 function svcOutline(o,cuts,col){if(o.pts.length!==2)return'';const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)return'';const w=Math.max(20,+o.w||150);if(w*V.k<4)return'';
   const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1]*w/2,u[0]*w/2],P=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];let spans=[[0,1]];
