@@ -2,6 +2,11 @@
 
 Newest first. One entry per unattended run.
 
+## 20 Dec 2026, 14:53 SGT · PR 79 merged: services at 50 percent
+
+- Owner's six answers recorded; services see-through at 50 percent (was 60). Gate green first time; on the main preview a drawn duct's fill opacity reads 0.5. Pass.
+- Next: drainage falls (backlog), with a coder.
+
 ## 20 Dec 2026, 14:25 SGT · PR 78 merged: services designed properly
 
 - Owner's review of the demo ("work on your shortcomings and design accordingly"). Merged to main (09448db): One zone with automatic U-bend offsets (smaller dips, drainage never; owner's rule), Pass under next to a tee fixed, headroom check (ARC-51), open ends and connections (plant, risers, fittings, through the slab), WC, basin and urinal, riser labels listed, run labels clear of room names, services see-through, shared-floor notice, Building view facade only, legend lets clicks through, new plans 3,600 to the slab.
