@@ -87,11 +87,12 @@ export const checks=[
    if(T&&T.rows.length)await pg.click('#chk-fall [data-svcf-row]');await w(pg,400);const sel=await ev(pg,()=>window.__osp.sel());d.sel=sel;
    return fin(pg,d,[!!T&&T.rows.length===3,has(/^Drainage pipe ø100, level, no fall \(SVC-D18\), L1$/),has(/^Drainage pipe ø100, falls 1:100, shallower than 1:60 \(SVC-D18\), L1$/),has(/^Condensate drain ø100, falls 1:120, shallower than 1:100 \(SVC-D23\), L1$/),
      !!T&&/Drainage falls · SVC-D18/.test(T.text)&&/Table 7/.test(T.text)&&/SVC-D23/.test(T.text)&&/3 drainage pipes with a fall outside the rule: L1 3/.test(T.text),sel.length===1&&['dlev','d100','cnd'].includes(sel[0])])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-fall-save',name:'Save and open keep the fall: a drain at 1:40 falling toward its start comes back with fall 40, low 0 and the same level; the file holds them',
+{id:'s-fall-save',name:'Save and open keep the fall: a drain at 1:40 falling toward its start comes back with fall 40, low 0 and the same level, and Details says it falls 1:40 toward the start; the file holds them',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['d1','dr',[1000,1000],[9000,1000],{sd:30,fall:40,low:0}]}]);
    const v=await ev(pg,()=>{const o=window.__osp,t=o.planJSON(),j=JSON.parse(t),f=(j.objs||[]).concat(...((j.bld&&j.bld.levels)||[]).map(l=>l.objs||[])).find(x=>x&&x.id==='d1');o.openPlanText(t,'fall');const r=o.byId('d1');return{file:f?[f.fall,f.low]:null,back:r?[r.fall,r.low,r.sd]:null}});d.v=v;
-   return fin(pg,d,[!!v.file&&v.file[0]===40&&v.file[1]===0,!!v.back&&v.back[0]===40&&v.back[1]===0&&v.back[2]===30])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+   await details(pg,'d1');const note=await ev(pg,()=>(document.querySelector('#p-sel [data-svcfall]')||{}).textContent||'');d.note=note;
+   return fin(pg,d,[!!v.file&&v.file[0]===40&&v.file[1]===0,!!v.back&&v.back[0]===40&&v.back[1]===0&&v.back[2]===30,/Falls 1:40 toward the start: 200 mm lower/.test(note)])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-fall-old',name:'A plan saved before falls opens level: its drain has no fall, its Fall box reads level, its plan label has no fall, and its clash and headroom are as they were',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['d1','dr',[1000,1000],[9000,1000],{sd:30}]}]);

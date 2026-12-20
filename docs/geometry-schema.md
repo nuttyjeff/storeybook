@@ -401,6 +401,8 @@ value for drawing that the coder chose, not a size, level or clearance from any 
 | `drop` | Old data only: the top's distance below the floor's ceiling, mm, as trunking always had. Old trunking with no `sys` keeps it. A typed run saved with it (the first services build) stays exactly where it was; Details shows it from the soffit and writes `sd` when its level is next changed. A run stores one of `z`, `sd`, `drop`, never more: `z` wins, then `sd`; loading removes the others. Details shows the level both ways (top and underside, below the soffit and above the floor), and how far the run is above or below the ceiling of the room it is in. |
 | `col` | The user's own colour. Absent means the system's colour. |
 | `label` | The user's own text on the plan in place of the code and size. |
+| `fall` | A fall along a typed straight piece, as 1 in `fall` (40 is 1:40), from 1 to 10,000. Absent means level. With it, `z`, `sd` or `drop` is the level of the **high end**, so changing the fall keeps the upstream end where it is. |
+| `low` | With a fall: which end is lower, `0` the start, absent the end. |
 
 **Opening an older file.** A saved run that has `sys` and more than two points is split into its pieces (`svcSplit` in `448-services.js`, called from
 `migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
@@ -698,13 +700,41 @@ is a tolerance for rounding, not a clearance; nothing asks for a gap between ser
   3D, Walk and the Building view: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
   floor and the open floor's clashes with their ids.
 
+## Falls on service runs (backlog item "Drainage falls", 20 Dec 2026)
+
+`448-services.js` and `456-services-fall.js`. A typed straight piece may fall (`fall`, `low` above). No plan format change: a plan from before has
+neither and opens level; an older StoreyBook ignores both and draws the run level at its high end's level.
+
+- **Details.** "Fall (1 in N)" takes 1:40, 1 in 40, 1/40 or 40, and level (or 0, or nothing) for none; "Lower end" is Start or End. The level box
+  then reads as the high end's, and a line says how much lower the low end is, the drop and the length along the slope. A new run is level (the
+  owner has set no default for drainage).
+- **Levels.** `svcLevel` gives the stored level (the high end's), `e` (each end's underside and top), `dz` (the drop) and `mbot` (the lowest
+  underside). `svcLvAt(o, t)` gives the level at a place along the piece.
+- **3D and Walk.** One solid per piece, tilted by the fall, its length along the slope.
+- **Plan label.** The fall is added to the code and size: `DR ø100 1:40`.
+- **Schedule.** A falling run counts its length along the slope; its line says how much is along the slope and the total drop. The CSV gains a
+  `Fall m` column when any run falls.
+- **Clash check.** A falling piece is cut along its length into solids that each drop no more than `SVC_CLASH_STEP` (4 mm), so a clash near its low
+  end is found and one near its high end is not. A branch that ends on it is a joint, judged on the whole piece's outline.
+- **Headroom.** A falling piece is measured at its low end, and its row points there.
+- **Pass under, Pass over** (and Offset crossings). On a falling piece every cut piece keeps the fall: the outer pieces stay on the piece's own line
+  and the dip is parallel to it, clear of the other run by the gap over the whole crossing. A drainage pipe that falls is never dipped (the bend
+  would hold water): the button says so. Drainage still never moves for Offset crossings.
+- **Joins.** Bends and level changes (sets) compare the level at the end that is on the point, so a falling run cut in pieces still meets as a bend.
+  Where two pieces of one system meet end to end at levels more than `SVC_STEP` (5 mm) apart and one of them falls, Details warns of a step with
+  both levels and offers "Line up with it" (moves the piece, its fall kept).
+- **Drainage falls · SVC-D18** in Checks, every floor (`svcFallAll`). A drainage piece is listed when it is level or falls outside 1:20 to 1:60
+  (SVC-D18, PUB Code of Practice on Sewerage and Sanitary Works 3rd ed., Table 7); a condensate drain (a drainage piece labelled condensate, or one
+  with an end on an `AHU`) when it is level or shallower than 1:100 (SVC-D23, BCA Green Mark 2021 Maintainability Technical Guide). A click goes
+  to the floor, selects the pipe and zooms to it. An `AHU` now also takes drainage (its condensate drain) as a connection.
+
 ## Connections, open ends, labels and the shared-layout notice (owner's review, 20 Dec 2026)
 
 `454-services-ends.js`. Design completeness only: nothing here is a code rule, and nothing is stored in the plan.
 
 - **Connected.** An end of a typed run piece is connected when its end point, on plan, touches (within half the run's width, at least 50 mm):
   another piece of its system (an end of it, or along it: a tee; sprinkler main and branch count as one system), a riser of its system, a device of
-  its system, plant that serves it (`SVC_PLANT` by library code: `AHU` sa ra chw, `PUMP` spm dw chw, `TANK` spm dw, `SWB` and `DB` ct tr), a
+  its system, plant that serves it (`SVC_PLANT` by library code: `AHU` sa ra chw dr, `PUMP` spm dw chw, `TANK` spm dw, `SWB` and `DB` ct tr), a
   sanitary fitting (shape `wc`, `basin`, `urinal` or `sink`: dw and dr) or a floor trap (dr). A drainage end also connects to a fitting or floor
   trap on the floor above whose footprint is over it. Levels are not compared.
 - **Open ends.** `svcEndsAll()` lists every unconnected end on every floor (`{id, e, x, y, txt}`, `e` 0 for the start, 1 for the end). Checks shows

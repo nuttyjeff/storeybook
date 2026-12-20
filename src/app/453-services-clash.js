@@ -4,7 +4,8 @@
    rounding in the arithmetic, not a clearance: nothing here asks for a gap between services, and no rule from any code is used.
    The solids are the ones the 3D view draws (448-services.js svcBoxes, svcSetBoxes; 451-devices.js devLevel):
      a run       a straight piece: a box, or for a pipe a cylinder along its centre line, from its underside to its top. A piece that falls is cut
-                 along its length into short solids that each drop no more than SVC_CLASH_STEP, so a clash at its low end is found and one at its high end is not
+                 along its length into short solids that each drop no more than SVC_CLASH_STEP, so a clash at its low end is found and one at its high end is not;
+                 a joint (a branch that ends on it) is judged on the whole piece's outline (PJ)
      a set       the short vertical piece where two pieces of one system meet at different levels
      a riser     this floor's piece of it, floor to floor (floor to slab soffit on its top floor), as drawn on the plan
      a device    its box on the plan, from its underside to its top (a sprinkler head is a small upright cylinder)
@@ -41,10 +42,10 @@ function svcCcItemPoly(o){const g=(o.r||0)*Math.PI/180,c=Math.cos(g),s=Math.sin(
 function svcCcSolids(){const ceil=svcCeil(),sof=svcSoffit(),J=svcJoints(ceil),out=[];
   S.objs.forEach(o=>{
     if(svcRun(o)){const sys=svcSys(o);svcBoxes(o,ceil,0,J).forEach(b=>{const k=b.w/2,n=b.n,rnd=b.shape==='round',rise=b.rise||0,d0=-(b.e0||0),d1=b.len+(b.e1||0),pt=d=>[b.a[0]+b.u[0]*d,b.a[1]+b.u[1]*d],bot=d=>b.za+(b.len?rise*d/b.len:0),
-      N=rise?Math.max(1,Math.min(200,Math.ceil(Math.abs(rise)*(d1-d0)/Math.max(1,b.len)/SVC_CLASH_STEP))):1;
+      N=rise?Math.max(1,Math.min(200,Math.ceil(Math.abs(rise)*(d1-d0)/Math.max(1,b.len)/SVC_CLASH_STEP))):1,A0=pt(d0),E0=pt(d1),PJ=N>1?[[A0[0]+n[0]*k,A0[1]+n[1]*k],[E0[0]+n[0]*k,E0[1]+n[1]*k],[E0[0]-n[0]*k,E0[1]-n[1]*k],[A0[0]-n[0]*k,A0[1]-n[1]*k]]:null;
       for(let i=0;i<N;i++){const s0=d0+(d1-d0)*i/N,s1=d0+(d1-d0)*(i+1)/N,a=pt(s0),e=pt(s1),P=[[a[0]+n[0]*k,a[1]+n[1]*k],[e[0]+n[0]*k,e[1]+n[1]*k],[e[0]-n[0]*k,e[1]-n[1]*k],[a[0]-n[0]*k,a[1]-n[1]*k]],
         z0=rise?Math.min(bot(s0),bot(s1)):b.z0,z1=rise?Math.max(bot(s0),bot(s1))+b.h:b.z1;
-        out.push({k:'run',o,id:o.id,sys,P,z0,z1,r:rnd?b.w/2:0,C:rnd?{t:'seg',a,b:e,z0:z0+b.h/2,z1:z1-b.h/2}:{t:'poly',P,z0,z1},ends:[o.pts[0],o.pts[o.pts.length-1]],seg:rise?[a,e]:null,area:b.w*b.h})}})}
+        out.push({k:'run',o,id:o.id,sys,P,z0,z1,r:rnd?b.w/2:0,C:rnd?{t:'seg',a,b:e,z0:z0+b.h/2,z1:z1-b.h/2}:{t:'poly',P,z0,z1},ends:[o.pts[0],o.pts[o.pts.length-1]],seg:rise?[a,e]:null,PJ,area:b.w*b.h})}})}
     else if(isRiser(o)){const sys=svcSys(o),rnd=!!SVC_SYS[sys].round,st=S.bld?levelStack(S.bld):null,li=S.bld?S.bld.levels.indexOf(svcCcLv||bldLevel(S)):0,[,hi]=S.bld?coreRange(S.bld,o):[0,0],h=st&&st[li]&&li<hi?st[li].ftf:sof,P=svcCcItemPoly(o);
       out.push({k:'riser',o,id:o.id,sys,P,z0:0,z1:h,r:rnd?o.w/2:0,C:rnd?{t:'pt',p:[o.x,o.y],z0:0,z1:h}:{t:'poly',P,z0:0,z1:h},area:o.w*o.d})}
     else if(isDev(o)){const sys=devSysOf(o),lv=devLevel(o,sof),P=svcCcItemPoly(o),rnd=o.shape==='dsp';
@@ -62,7 +63,7 @@ function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[
     /* a device and its run, or the piece of the same line it touches at a bend */
     if(X.k==='dev'&&Y.k==='run'){const on=X.o.on;if(on===Y.id)return true;if(on&&svcFam(Y.sys)===svcFam(X.sys)){const E=runEnds.get(on);if(E&&Y.ends.some(p=>E.has(key(p))))return true}}
     /* a run that ends in or on another solid of its own system: a bend, a set, a branch, its riser */
-    if(X.k==='run'&&(Y.k==='run'||Y.k==='set'||Y.k==='riser')&&svcFam(X.sys)===svcFam(Y.sys)&&X.ends.some(p=>Y.k==='run'&&Y.ends.some(q=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1)||svcCcIn(p,Y)))return true}
+    if(X.k==='run'&&(Y.k==='run'||Y.k==='set'||Y.k==='riser')&&svcFam(X.sys)===svcFam(Y.sys)&&X.ends.some(p=>Y.k==='run'&&Y.ends.some(q=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1)||svcCcIn(p,Y.PJ?{P:Y.PJ}:Y)))return true}
   return false}
 const svcCcIn=(p,Y)=>pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL);
 /* the overlap test: levels, outlines on plan, and for anything round the true distance between centre lines */
