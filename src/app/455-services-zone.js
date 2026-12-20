@@ -67,7 +67,8 @@ const svcZoneNote=()=>svcZoneOn()?`One zone: every new run starts with its top $
 function svcZoneSet(v){const on=v==='one';if(on===svcZoneOn())return;checkpoint();if(on)S.svz=1;else delete S.svz;markDirty();updateHint();drawOverlay();toast(on?'Levels: one zone. New runs start at the same level, and crossings offset as each run is finished':'Levels: separate bands for ducts, pipes and cable containment')}
 /* ---- headroom ---- */
 function svcHeadFloor(){const ceil=svcCeil(),sof=svcSoffit(),out=[],lim=SVC_HEAD.min-0.5;
-  S.objs.forEach(o=>{if(svcRun(o)){const lv=svcLevel(o,ceil);if(lv.bot<lim){const a=o.pts[0],b=o.pts[o.pts.length-1];out.push({id:o.id,h:lv.bot,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,txt:svcHas(o.sys)?SVC_SYS[o.sys].n+' '+svcSize(o.sys,o.w,o.h):'Cable trunking '+o.w+'×'+o.h})}}
+  /* a piece that falls is measured at its low end, and its row points there */
+  S.objs.forEach(o=>{if(svcRun(o)){const lv=svcLevel(o,ceil);if(lv.mbot<lim){const a=o.pts[0],b=o.pts[o.pts.length-1],q=lv.dz?(lv.low?b:a):null;out.push({id:o.id,h:lv.mbot,x:q?q[0]:(a[0]+b[0])/2,y:q?q[1]:(a[1]+b[1])/2,txt:svcHas(o.sys)?SVC_SYS[o.sys].n+' '+svcSize(o.sys,o.w,o.h):'Cable trunking '+o.w+'×'+o.h})}}
     else if(isDev(o)&&!isDevFloor(o)){const lv=devLevel(o,sof);if(lv.bot<lim)out.push({id:o.id,h:lv.bot,x:o.x,y:o.y,txt:SVC_DEV[o.shape].n+' ('+SVC_SYS[devSysOf(o)].code+')'})}});
   return out.sort((p,q)=>p.h-q.h||p.y-q.y||p.x-q.x)}
 const svcHC={key:'',oth:null};
