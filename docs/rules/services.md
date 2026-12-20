@@ -4,7 +4,7 @@
 **For:** the Mechanical, Electrical and Plumbing/Fire specialists in StoreyBook, for sizing and spacing the services of a small office.
 **Status:** Draft, awaiting owner approval. Nothing in this file is used by the app until the owner approves it. Blocks marked "Not read" are never used, even after approval.
 **Drafted:** 20 Dec 2026, from public Singapore sources read at source on that day.
-**Test case kept in mind:** a two-storey sprinklered office in Singapore, chilled-water air handling units (AHUs), open ceilings (no false ceiling), 3,000 mm from floor to slab soffit.
+**Test case kept in mind:** a two-storey sprinklered office in Singapore, chilled-water air handling units (AHUs), open ceilings (no false ceiling), 3,600 mm from floor to slab soffit (owner, 20 Dec 2026; was 3,000).
 
 ## How to read this file
 
@@ -423,7 +423,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 
 #### SVC-D34 · Headroom under services
 
-- **Rule:** Already covered: ARC-51 (every room, access route and circulation space has at least 2.0 m headroom to the underside of any beam, duct, pipe or fitting). Restated here only so the services agents apply it: with a 3,000 mm floor to soffit height, every service and its supports must sit within the top 1,000 mm, less any beam depth, over occupied areas and routes.
+- **Rule:** Already covered: ARC-51 (every room, access route and circulation space has at least 2.0 m headroom to the underside of any beam, duct, pipe or fitting). Restated here only so the services agents apply it: with the 3,600 mm floor to soffit height of new plans, every service and its supports must sit within the top 1,600 mm, less any beam depth, over occupied areas and routes.
 - **Applies to:** All buildings.
 - **Source:** ARC-51 (BCA Approved Document V7.08, cl. C.3.2.1, p. 14). Green Mark Maintainability guide v2.1 footnote 42 (page 141) quotes the same clause.
 - **Quote:** "shall not be less than 2.0 metres." (ARC-51)
@@ -502,3 +502,4 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 ## Change log
 
 - 20 Dec 2026: drafted from cited sources (docs/rules-drafts); read-at-source criteria approved for use by the owner, except SVC-D06 (second-hand).
+- 20 Dec 2026: test case and the SVC-D34 restatement updated for the owner's 3,600 mm floor to soffit (was 3,000); the rule itself (ARC-51, 2.0 m) is unchanged.
