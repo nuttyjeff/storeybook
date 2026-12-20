@@ -112,4 +112,11 @@ export const checks=[
    await ev(pg,()=>document.querySelector('#pop-layers').hidden=true);await w(pg,150);const L1=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,200);const L2=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,150);await pg.tap('#mbar [data-m=insp]');await w(pg,400);const L3=await legend(pg),dr=await ev(pg,()=>!!document.querySelector('.drawer:not([hidden])'));d.ph=[vis,row,after,L1,L2,L3,dr];
    const ok2=vis&&row.r[0]>=row.p[0]&&row.r[2]<=row.p[2]&&row.r[2]<=row.vw&&row.h>=28&&after.P===false&&!after.ra&&!!L1&&L1.rows.length===4&&!L1.rows.some(r=>/^RA/.test(r))&&!!L2&&L2.open==='false'&&(L2.r[2]-L2.r[0])<=160&&dr&&L3===null;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-s4-legend-through',name:'Clicks pass through the services legend to the plan below it, except on its title, which still folds it (backlog, 20 Dec 2026: the first click of a run drawn under the legend was lost)',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:async(pg)=>{const d={};try{await plan(pg);await put(pg);await w(pg,300);
+   d.r=await ev(pg,()=>{const L=document.querySelector('.svc-legend');if(!L||L.hidden)return null;const b=L.getBoundingClientRect(),li=L.querySelector('li').getBoundingClientRect(),h=L.querySelector('.svl-h').getBoundingClientRect();
+     const at=(x,y)=>{const e=document.elementFromPoint(x,y);return e?(e.closest('.svc-legend')?(e.closest('.svl-h')?'title':'legend'):(e.closest('#plan')?'plan':e.tagName)):null};
+     return{body:at(li.left+li.width/2,li.top+li.height/2),title:at(h.left+h.width/2,h.top+h.height/2)}});
+   d.errs=pg.errs.slice(0,3);return{pass:!!d.r&&d.r.body==='plan'&&d.r.title==='title'&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];

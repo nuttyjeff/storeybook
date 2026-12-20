@@ -32,9 +32,9 @@ function svcLegendSVG(x,y,f){const L=svcLegendSys();if(!L.length)return null;con
 /* styles (kept out of the first page): top-left of the plan, right of the Library when it is open, under menus; folded it is one small button.
    On a phone a drawer (Library, Details) covers the plan, and the key with it */
 {const st=document.createElement('style');st.textContent=`
-.svc-legend{position:absolute;left:calc(var(--dl,0px) + 12px);top:10px;z-index:26;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;font-size:12px;max-width:calc(100% - var(--dl,0px) - var(--dr,0px) - 24px);max-height:calc(100% - 140px);overflow:auto;padding:2px 0 4px}
+.svc-legend{pointer-events:none;position:absolute;left:calc(var(--dl,0px) + 12px);top:10px;z-index:26;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;font-size:12px;max-width:calc(100% - var(--dl,0px) - var(--dr,0px) - 24px);max-height:calc(100% - 140px);overflow:auto;padding:2px 0 4px}
 .svc-legend[hidden],#main.mode3d .svc-legend,#main.walking .svc-legend{display:none}
-.svc-legend .svl-h{display:flex;align-items:center;gap:6px;width:100%;border:none;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:5px 10px 3px;min-height:28px;text-align:left}
+.svc-legend .svl-h{pointer-events:auto;display:flex;align-items:center;gap:6px;width:100%;border:none;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:5px 10px 3px;min-height:28px;text-align:left}
 .svc-legend .svl-h>span:last-child{margin-left:auto;color:var(--muted);font-size:11px}.svc-legend .svl-n{color:var(--muted);font-weight:400}
 .svc-legend ul{list-style:none;margin:0;padding:0 10px}.svc-legend li{display:flex;align-items:center;gap:7px;line-height:20px;white-space:nowrap}
 .svc-legend li i{flex:none;width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}.svc-legend li b{min-width:32px;font-weight:600}
