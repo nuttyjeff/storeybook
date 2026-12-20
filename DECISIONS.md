@@ -20,6 +20,19 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - Option B: remove the link and QR code; feedback goes by another route.
   - Can be changed later. Meanwhile: kept (it is your own request), not yet live.
 
+- **21 Dec 2026 · App script size limit (blocks G3, the AI's services commands).**
+  - What it is: the release gate limits the size of the app's main script, the file every visitor downloads before the app starts. You set the limit at 1,280 KB on 12 Dec.
+  - Why it came up: main is at about 1,277 KB. The first slice of G3 (commands that let an AI agent draw ducts, pipes, risers and devices, refusing what the approved rules forbid, plus an exhaust fan and roof outlet) adds about 9 KB, so the gate fails on size alone. For a visitor, 9 KB is under a hundredth of a second and cached after the first visit.
+  - Option A: raise it to 1,312 KB now, and again for each later G3 slice.
+  - Option B (recommended): raise it once to about 1,408 KB, enough for the rest of G3 (five disciplines' commands), and put "load the AI code only when the AI is used" on the backlog before the app nears 1.5 MB.
+  - Option C: keep 1,280 KB and first move the AI code into a file loaded only when the AI is used (a few days, with phone and offline testing).
+  - Meanwhile: G3 slice 1 is built and tested (7 new checks; every gate layer passes with the raise), parked as patches in docs/pending/g3-slice1, not merged. It also changes the AI's commands, so it is scored on Monday night after it merges.
+- **21 Dec 2026 · Should the AI's riser command refuse a drainage riser under 100 mm?**
+  - What it is: the approved rule SVC-D18 (PUB Table 7) gives 100 mm as the smallest discharge pipe and the smallest stack. The AI's new "service" command refuses a drain under 100 mm; the question is the "riser" command too.
+  - Option A (recommended): refuse a drainage riser under 100 mm as well, naming SVC-D18, since a riser is a stack. Small condensate or vent lines are drawn as pipes labelled condensate instead.
+  - Option B: refuse only horizontal drains.
+  - Only the AI's commands; the hand tool refuses nothing. Can be changed later.
+
 ## Answered
 
 - **20 Dec 2026 · Drops made by themselves.** Automatic (owner), as built.

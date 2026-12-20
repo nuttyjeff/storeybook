@@ -1,0 +1,26 @@
+From 31f3d4903334a04641d13331bb9cf38a6681d31a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:06:13 +0000
+Subject: [PATCH 3/3] Check s-s3-library: library revision 17
+
+Claude-Session: https://claude.ai/code/session_01KMMb9LFfrbrWfQGBBnBvLo
+---
+ test/release/checks/smoke/slab-3000.mjs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/test/release/checks/smoke/slab-3000.mjs b/test/release/checks/smoke/slab-3000.mjs
+index e188d0a..83689d6 100644
+--- a/test/release/checks/smoke/slab-3000.mjs
++++ b/test/release/checks/smoke/slab-3000.mjs
+@@ -78,7 +78,7 @@ export const checks=[
+    const find=async q=>{await ev(pg,q=>{const o=window.__osp;if(!o.P().lib)document.querySelector('#t-lib').click();const i=document.querySelector('#lib-q');i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}))},q);await w(pg,250);return ev(pg,()=>[...document.querySelectorAll('#lib-list .lib-row .nm')].map(x=>x.textContent).join('|'))};
+    const f1=await find('sprinkler'),f2=await find('grille');const st=await ev(pg,()=>{const o=window.__osp;return{hid:['SPR','GRS600','GRR600','SPRH','FCU4W'].map(c=>o.libHidden(c)).join(),has:['SPR','GRS600','GRR600','FTRP'].map(c=>o.libCodes().includes(c)).join(),csv:['SPR,','GRS600,','GRR600,','FTRP,'].map(c=>o.libToCSV().includes('\n'+c)).join(),v:o.libV()}});
+    await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await pg.keyboard.press('Control+k');await w(pg,300);await pg.keyboard.type('sprinkler head');await w(pg,350);const ck=await ev(pg,()=>[...document.querySelectorAll('#cmdk-list .cmdk-it .nm')].map(x=>x.textContent).join('|'));await pg.keyboard.press('Escape');await w(pg,200);d.f=[f1,f2,st,ck];
+-   /* (Services is the drawing tool's row) */const ok1=f1==='Sprinkler head on a pipe|Sprinkler tank|Services'&&f2==='Return grille on a duct|Exhaust grille on a duct'&&st.hid==='true,true,true,false,false'&&st.has==='true,true,true,true'&&st.csv==='true,true,true,true'&&st.v===16&&/Sprinkler head on a pipe/.test(ck)&&!/(^|\|)Sprinkler head(\||$)/.test(ck);
++   /* (Services is the drawing tool's row) */const ok1=f1==='Sprinkler head on a pipe|Sprinkler tank|Services'&&f2==='Return grille on a duct|Exhaust grille on a duct'&&st.hid==='true,true,true,false,false'&&st.has==='true,true,true,true'&&st.csv==='true,true,true,true'&&st.v===17&&/Sprinkler head on a pipe/.test(ck)&&!/(^|\|)Sprinkler head(\||$)/.test(ck);
+    const back=await ev(pg,()=>{const o=window.__osp,L=o.LIB(),i=L.findIndex(l=>l.code==='SPRH'),row=L.splice(i,1)[0],v=[o.libHidden('SPR'),o.libHidden('GRS600')].join();L.splice(i,0,row);return v});const ok2=back==='false,true';
+    /* the floor trap, beside a drain pipe */
+    await ev(pg,()=>{const o=window.__osp,r=o.svcNew([[500,3000],[8500,3000]],'dr');r.id='dr1';o.addObjs([r],false);o.selectIds([])});const f3=await find('floor trap');
+-- 
+2.43.0
+
