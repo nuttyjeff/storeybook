@@ -150,26 +150,35 @@ function svcPlanSVG(o,isSel,cuts){const typed=svcHas(o.sys),col=o.col||SVC_SYS[s
   if(cuts&&cuts.length&&o.pts.length===2){const a=o.pts[0],b=o.pts[1],P2=t=>(a[0]+(b[0]-a[0])*t)+' '+(a[1]+(b[1]-a[1])*t),cs=cuts.slice().sort((x,y)=>x[0]-y[0]);let t=0;d='';cs.forEach(c=>{if(c[0]>t+1e-6)d+=`M${P2(t)}L${P2(c[0])}`;t=Math.max(t,c[1])});if(t<1-1e-6)d+=`M${P2(t)}L${P2(1)}`;if(!d)d=`M${P2(0)}L${P2(0)}`}
   return`<path data-id="${o.id}" class="trunk${typed?' svc':''}${isSel?' sel':''}" d="${d}" stroke-width="${o.w}"${col&&!isSel?` style="stroke:${col}"`:''}/><path class="trunk-c" d="${d}" style="pointer-events:none"/>`}
 /* the code and size along the longest piece (the user's label in its place when there is one); old trunking keeps its bare size at its middle point */
-function svcPlanLabel(o,devs){if(!svcHas(o.sys)&&!o.label){const c=o.pts[Math.floor(o.pts.length/2)];return`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`}
+function svcPlanLabel(o,devs,avoid){if(!svcHas(o.sys)&&!o.label){const c=o.pts[Math.floor(o.pts.length/2)];return`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`}
   let best=null;for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],b=o.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!best||L>best.L)best={a,b,L}}
   const sys=svcSys(o),txt=o.label||SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h);/* a piece too short for its text carries none (a line with many short pieces would be all text) */if(!o.label&&best.L*V.k<txt.length*6.2)return'';
   /* the text is put where no device on this run is under it: the middle if it is free, else a place either side, else it is left out (the devices carry the code) */let f=0.5;if(devs&&devs.length&&best.L>0){const half=txt.length*fs(3.3),clear=t=>devs.every(q=>{const al=((q.x-best.a[0])*(best.b[0]-best.a[0])+(q.y-best.a[1])*(best.b[1]-best.a[1]))/best.L;return Math.abs(al-t*best.L)>half+Math.max(q.w,q.d,fs(10))/2+fs(4)});f=[0.5,0.3,0.7,0.18,0.82].find(t=>t*best.L>half&&(1-t)*best.L>half&&clear(t));if(f==null)return''}
-  const cx=best.a[0]+(best.b[0]-best.a[0])*f,cy=best.a[1]+(best.b[1]-best.a[1])*f;let g=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;if(g>90)g-=180;else if(g<=-90)g+=180;
+  let g=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;if(g>90)g-=180;else if(g<=-90)g+=180;
+  /* and clear of room names and areas, riser labels and the run labels already placed (454-services-ends.js): the first free place along the piece, else none */
+  if(avoid){const at=t=>svcTxtBox(best.a[0]+(best.b[0]-best.a[0])*t,best.a[1]+(best.b[1]-best.a[1])*t,txt,fs(10),g),half=txt.length*fs(3.3),dc=t=>!devs||devs.every(q=>{const al=((q.x-best.a[0])*(best.b[0]-best.a[0])+(q.y-best.a[1])*(best.b[1]-best.a[1]))/best.L;return Math.abs(al-t*best.L)>half+Math.max(q.w,q.d,fs(10))/2+fs(4)}),ok=t=>t*best.L>half&&(1-t)*best.L>half&&dc(t)&&!avoid.some(b=>svcHitBox(at(t),b));
+    if(!ok(f)){const f0=f;f=[0.3,0.7,0.4,0.6,0.18,0.82,0.1,0.9,0.25,0.75].find(ok);if(f==null){if(!o.label)return'';f=f0}}avoid.push(at(f))}
+  const cx=best.a[0]+(best.b[0]-best.a[0])*f,cy=best.a[1]+(best.b[1]-best.a[1])*f;
   return`<text class="it-lbl svc-lbl" x="${cx}" y="${cy}" font-size="${fs(10)}" stroke-width="${fs(3)}" text-anchor="middle" dominant-baseline="central"${Math.abs(g)>0.01?` transform="rotate(${Math.round(g*100)/100} ${cx} ${cy})"`:''}>${esc(txt)}</text>`}
 /* all the runs of the plan: lower ones first so an upper run is drawn over a lower one, then the closed corners and the marks of the sets.
    A set's mark is a ring with a dot at the point where the run changes level */
 /* a system hidden in Layers (and anything hidden by SketchUp's Hide) is left out: its runs, its corners and level changes, and the breaks it would make in a run under it */
 function svcPlanAll(labels){const ceil=svcCeil(),R=S.objs.filter(o=>svcRun(o)&&visible(o));if(!R.length)return{is:'',an:''};const br=svcBreaks(svcSegs(ceil).filter(x=>visible(x.o))),J=svcJoints(ceil);let is='',an='';
   /* the devices on each run, so the run's text keeps clear of them */const dv=new Map();if(labels)S.objs.forEach(q=>{if(isDev(q)&&q.on){let a=dv.get(q.on);if(!a)dv.set(q.on,a=[]);a.push(q)}});
-  R.map((o,i)=>[o,svcLevel(o,ceil).bot,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([o])=>{is+=svcPlanSVG(o,sel.has(o.id),br.get(o.id));if(labels)an+=svcPlanLabel(o,dv.get(o.id))});
-  J.bends.forEach(b=>{if(!svcShown(b.sys))return;is+=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`});
+  /* see-through (owner's review, 20 Dec 2026): the runs and their corners in one group drawn at SVC_SEE, so desks under a duct show; each piece's outline solid on top. A run too thin on screen to show an outline stays solid */
+  const avoid=labels?svcLblAvoid():null;let fill='',ol='';const thin=w=>w*V.k<4;
+  R.map((o,i)=>[o,svcLevel(o,ceil).bot,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([o])=>{const sv=svcPlanSVG(o,sel.has(o.id),br.get(o.id));if(thin(Math.max(20,+o.w||150)))is+=sv;else{fill+=sv;ol+=svcOutline(o,br.get(o.id),sel.has(o.id)?'var(--accent)':svcColor(o))}});
+  /* labels in order of length, so the longest runs get the first choice of place */if(labels)R.map(o=>[o,svcLen(o)]).sort((a,b)=>b[1]-a[1]).forEach(([o])=>{an+=svcPlanLabel(o,dv.get(o.id),avoid)});
+  J.bends.forEach(b=>{if(!svcShown(b.sys))return;const c=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`;if(thin(b.w))is+=c;else fill+=c});
+  if(fill)is+=`<g class="svc-see" opacity="${SVC_SEE}">${fill}</g>`+ol;
   J.sets.forEach(s=>{if(!svcShown(s.sys))return;const r=Math.max(s.w/2,fs(5));is+=`<circle class="svc-set" cx="${s.p[0]}" cy="${s.p[1]}" r="${r}" stroke-width="${fs(1.5)}" style="stroke:${s.col||'#9aa1a8'}"/><circle class="svc-set-d" cx="${s.p[0]}" cy="${s.p[1]}" r="${Math.max(r*0.3,fs(1.6))}"/>`});
   return{is,an}}
 /* a riser on plan: its section at true size in the system colour with one diagonal across it (the mark for "passes through the floor") */
 function svcRiserSVG(o){const sys=svcSys(o),hw=o.w/2,hd=o.d/2,col=o.col||SVC_SYS[sys].col||'#9aa1a8',k=Math.SQRT1_2;
   return SVC_SYS[sys].round?`<ellipse class="b svc-r" rx="${hw}" ry="${hd}" style="fill:${col}"/><path class="d" d="M${-hw*k} ${hd*k}L${hw*k} ${-hd*k}"/>`:`<rect class="b svc-r" x="${-hw}" y="${-hd}" width="${o.w}" height="${o.d}" style="fill:${col}"/><path class="d" d="M${-hw} ${hd}L${hw} ${-hd}"/>`}
 /* its code beside it: "SA riser", or the user's label */
-function svcRiserLabels(){let an='';S.objs.forEach(o=>{if(!isRiser(o)||!visible(o))return;const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2;an+=`<text class="it-lbl svc-lbl" x="${o.x+ex+fs(4)}" y="${o.y}" font-size="${fs(10)}" stroke-width="${fs(3)}" text-anchor="start" dominant-baseline="central">${esc(o.label||SVC_SYS[svcSys(o)].code+' riser')}</text>`});return an}
+/* (laid out in 454-services-ends.js so that labels in a shaft never run into each other) */
+function svcRiserLabels(){return svcRiserLay().an}
 /* the band under the pointer while a run is being drawn */
 function svcGhost(all){const sp=svcSpec(),c=SVC_SYS[sp.sys].col||'#9aa1a8';return`<path d="M${all.map(p=>p[0]+' '+p[1]).join('L')}" fill="none" stroke="${c}" stroke-width="${sp.w}" stroke-linejoin="round" opacity=".35" style="pointer-events:none"/>`}
 function svcRiseText(o){const b=S.bld;if(!b||b.levels.length<2)return'floor to ceiling';const nm=levelNames(b),[lo,hi]=coreRange(b,o);return lo===hi?nm[b.levels[lo].id]:nm[b.levels[lo].id]+' to '+nm[b.levels[hi].id]}
