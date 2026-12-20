@@ -79,17 +79,17 @@ export const checks=[
    const ok3=!!F&&F.open==='false'&&F.rows.length===0&&/Services/.test(F.text)&&F2.open==='false'&&!!U&&U.open==='true'&&U.rows.length===6;
    await to3D(pg);await w(pg,300);const L5=await legend(pg);d.L5=L5;const ok4=L5===null;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok2b,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-s4-png',name:'Plan as PNG image carries the services legend in a column beside the drawing, with the systems on show only, and the picture is wider for it; the runs in the picture have the same solid colour as on screen and in the legend; a plan with no services has no legend and the same width as before',
+{id:'s-s4-png',name:'Plan as PNG image carries the services legend in a column beside the drawing, with the systems on show only, and the picture is wider for it; the runs in the picture are see-through as on screen (the colour of the legend at 60 percent), the legend swatches solid; a plan with no services has no legend and the same width as before',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{
    const shot=async()=>{await ev(pg,()=>{window.__pngs=[];if(!window.__pngHook){window.__pngHook=1;const di=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(img,...a){try{if(img&&img.src&&/^data:image\/svg/.test(img.src))window.__pngs.push({svg:decodeURIComponent(img.src.split(',')[1]),cv:this.canvas})}catch(e){}return di.call(this,img,...a)}}});
      const dl=pg.waitForEvent('download',{timeout:20000});await ev(pg,()=>{document.querySelector('#b-more').click()});await w(pg,150);await ev(pg,()=>document.querySelector('#m-png').click());await dl;await w(pg,200);
      return ev(pg,()=>{const x=window.__pngs[window.__pngs.length-1];if(!x)return null;const vb=(x.svg.match(/viewBox="([^"]+)"/)||[])[1].split(' ').map(Number),g=(x.svg.match(/<g class="svc-legend-x"[\s\S]*?<\/g>/)||[''])[0],codes=[...g.matchAll(/font-weight="700"[^>]*>([A-Z]+)</g)].map(m=>m[1]);
-       /* the legend's Supply air swatch in the picture itself */const cv=x.cv,c=cv.getContext('2d'),dat=c.getImageData(0,0,cv.width,cv.height).data;let sa=0,run=0;const x0=Math.round(cv.width*0.7);for(let y=0;y<cv.height;y+=2)for(let i=0;i<cv.width;i+=2){const k=(y*cv.width+i)*4;if(Math.abs(dat[k]-27)<12&&Math.abs(dat[k+1]-154)<12&&Math.abs(dat[k+2]-170)<12){if(i>=x0)sa++;else run++}}
+       /* the legend's Supply air swatch in the picture itself */const cv=x.cv,c=cv.getContext('2d'),dat=c.getImageData(0,0,cv.width,cv.height).data;let sa=0,run=0;const x0=Math.round(cv.width*0.7);for(let y=0;y<cv.height;y+=2)for(let i=0;i<cv.width;i+=2){const k=(y*cv.width+i)*4;if(Math.abs(dat[k]-27)<12&&Math.abs(dat[k+1]-154)<12&&Math.abs(dat[k+2]-170)<12){if(i>=x0)sa++}else if(i<x0&&Math.abs(dat[k]-118)<14&&Math.abs(dat[k+1]-194)<14&&Math.abs(dat[k+2]-204)<14)run++}
        return{vb,w:cv.width,h:cv.height,has:!!g,codes,sa,run}})};
    await plan(pg);const A=await shot();await put(pg);await lay(pg,'sv_ra',false);const B=await shot();d.AB=[A,B];
    /* the drawing's own width: the room is 9,000 wide, plus 1,000 each side; the services stay inside the room */
-   const ok1=!!A&&!A.has&&A.vb[2]===11000&&!!B&&B.has&&B.codes.join()==='SA,SPB,DR,TR'&&B.vb[2]>11000+1500&&B.w>A.w&&B.sa>4&&/* the duct itself is drawn in the solid colour the legend shows (it came out faded) */B.run>200;
+   const ok1=!!A&&!A.has&&A.vb[2]===11000&&!!B&&B.has&&B.codes.join()==='SA,SPB,DR,TR'&&B.vb[2]>11000+1500&&B.w>A.w&&B.sa>4&&/* the duct itself is drawn see-through, as on screen (owner's review, 20 Dec 2026): the legend's colour at 60 percent over white */B.run>200;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-s4-old',name:'Tag settings saved before Services had a tag of its own still load: someone who had Ceiling items hidden finds Services shown (owner, 19 Dec: always start shown), their ceiling items still hidden, and this holds after the page is opened again; settings with other tags hidden load as they were and leave Services on',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
@@ -112,4 +112,11 @@ export const checks=[
    await ev(pg,()=>document.querySelector('#pop-layers').hidden=true);await w(pg,150);const L1=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,200);const L2=await legend(pg);await pg.tap('#svc-legend .svl-h');await w(pg,150);await pg.tap('#mbar [data-m=insp]');await w(pg,400);const L3=await legend(pg),dr=await ev(pg,()=>!!document.querySelector('.drawer:not([hidden])'));d.ph=[vis,row,after,L1,L2,L3,dr];
    const ok2=vis&&row.r[0]>=row.p[0]&&row.r[2]<=row.p[2]&&row.r[2]<=row.vw&&row.h>=28&&after.P===false&&!after.ra&&!!L1&&L1.rows.length===4&&!L1.rows.some(r=>/^RA/.test(r))&&!!L2&&L2.open==='false'&&(L2.r[2]-L2.r[0])<=160&&dr&&L3===null;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-s4-legend-through',name:'Clicks pass through the services legend to the plan below it, except on its title, which still folds it (backlog, 20 Dec 2026: the first click of a run drawn under the legend was lost)',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:async(pg)=>{const d={};try{await plan(pg);await put(pg);await w(pg,300);
+   d.r=await ev(pg,()=>{const L=document.querySelector('.svc-legend');if(!L||L.hidden)return null;const b=L.getBoundingClientRect(),li=L.querySelector('li').getBoundingClientRect(),h=L.querySelector('.svl-h').getBoundingClientRect();
+     const at=(x,y)=>{const e=document.elementFromPoint(x,y);return e?(e.closest('.svc-legend')?(e.closest('.svl-h')?'title':'legend'):(e.closest('#plan')?'plan':e.tagName)):null};
+     return{body:at(li.left+li.width/2,li.top+li.height/2),title:at(h.left+h.width/2,h.top+h.height/2)}});
+   d.errs=pg.errs.slice(0,3);return{pass:!!d.r&&d.r.body==='plan'&&d.r.title==='title'&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];

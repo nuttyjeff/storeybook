@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=15;
+const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=16;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-13';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* sanitary fittings: WC, wash basin, urinal (owner's review, 20 Dec 2026) */
+  15:(lib,notes)=>{const add=defLib().filter(d=>SAN_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: sanitary fittings (WC, wash basin, urinal)')},
   /* service devices that sit on runs, and plant (goal step G1, slice 3) */
   /* the floor trap */
   14:(lib,notes)=>{const add=defLib().filter(d=>d.code==='FTRP'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: floor trap')},
@@ -94,7 +96,7 @@ function normObj(o,seen){
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -129,6 +131,7 @@ function migratePlan(raw,asIs){
        exactly as saved. That includes a room the user moved across a wall, which the session leaves whole; splitting it on open gave back a different plan from the one
        saved (random user engineer-2, 16 Dec 2026). A file without the mark (older, or written by something else) has its rooms split along its walls as before */
     if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;/* open ceilings: only a plan that carries the mark has them. A plan without it gets the key with no value, so that it is not picked up from a blank plan it is laid over, and is not written to the file */out.oc=num(raw.oc,0)===1?1:undefined;syncFloorIn(out)}
+  /* services in one zone (455-services-zone.js): only the mark 1 counts, and a plan without it is not given the key */if(num(out.svz,0)===1)out.svz=1;else delete out.svz;
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

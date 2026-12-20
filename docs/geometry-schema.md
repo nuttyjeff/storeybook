@@ -452,6 +452,10 @@ space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with
   would go below the floor or above the slab soffit. It never happens by itself and there is no warning about crossings.
   The two numbers are in `SVC_PASS` and are **not clearances from a code**: `gap` 50 mm between the two runs, and `side` 150 mm that the moved stretch
   carries on past each side of the other run (measured to the near face of the vertical piece). The user changes them in Details (`P.svc.gap`, `P.svc.side`).
+- **Next to a joint (20 Dec 2026).** Where the piece's end joins another solid of its own system (the main a branch comes off, the next piece at a
+  bend, its riser; sprinkler main and branch count as one), the vertical piece is put between that solid and the run crossed: `side` is kept where
+  there is length for it, shared out where there is less, and the pass is refused, with the distances in the message, where the vertical piece does
+  not fit at all (`svcJoinReach`). Before, the drop could start inside the main and make a new clash.
 
 ### A riser
 
@@ -667,5 +671,55 @@ is a tolerance for rounding, not a clearance; nothing asks for a gap between ser
   `svcClashAll()` adds every other floor, worked out again when the revision or the floor being edited changes.
 - **Shown.** Checks: "Clashes · services" with the count per floor and a row per clash; a click goes to its floor, selects both and zooms to them
   (on a phone the Details drawer closes so the plan shows). Plan: a red ring with a cross at each clash on the floor, with the Show clashes setting.
+  3D and Walk: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
+  floor and the open floor's clashes with their ids. The Building view draws no services (owner, 20 Dec 2026: it shows the facade), so it tints nothing.
+
+## One services zone, offset crossings and headroom (20 Dec 2026)
+
+`455-services-zone.js`. Owner: in a tight ceiling void services share one zone and the smaller one offsets under or over the other at each crossing.
+
+| Name | Value | Meaning |
+|---|---|---|
+| `svz` (plan key) | absent or `1` | Levels for new runs. Absent: **Separate bands**, the `sd` of each system in `SVC_SYS` (every plan made before this). `1`: **One zone**. Saved in the plan, part of Undo; only the value 1 is read. |
+| `SVC_ZONE.sd` | 30 | One zone: a new run of any system starts with its top this far below the slab soffit, unless the user typed a level for that system. A drawing default, not a coordination standard. |
+| `SVC_GIVE.never` | `['dr']` | Systems that never offset (drainage keeps its fall). The other run moves. |
+| `SVC_GIVE.then` | smaller section, then the later | Otherwise the piece with the smaller section (a pipe's is its circle) gives way; with equal sections the one drawn later. **The app's default, not a code rule**, awaiting the owner's approval. |
+| `SVC_HEAD.min` | 2,000 | Rule ARC-51 (`docs/rules/architecture.md`), BCA Approved Document v7.08 cl. C.3.2.1: 2.0 m headroom to the underside of any duct, pipe or fitting. |
+
+- **Offset crossings** (`svcOffsetDo`). For each hard clash between two service pieces that cross on plan, the piece that gives way gets Pass under,
+  else Pass over (the same cut as the buttons, `svcPassDo`). After each try the floor's clashes are worked out again: a try is kept only when there
+  are fewer clashes and none that was not there before (a piece cut from a run counts as that run); otherwise it is put back and the other way tried.
+  A clash neither way fixes stays listed, with the reason under its row. Pieces that run side by side (not across) and two drainage pipes are left
+  with the reason. It runs in One zone on the pieces of a run as it is finished (its own undo step after the one that drew it), and on the whole
+  floor from the Checks button "Offset all crossings on this floor" in either mode (one undo step). The moved pieces are selected.
+- **Headroom under services** (`svcHeadFloor`, every floor). Checks lists each run and device whose underside is below 2,000 above its floor's
+  finished level, with the floor and the height; a click selects it and zooms to it. Floor items (the floor trap) and plant are left out. A vertical
+  piece is never listed on its own: its underside is that of the lower run it joins, which is listed.
   3D, Walk and the Building view: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
   floor and the open floor's clashes with their ids.
+
+## Connections, open ends, labels and the shared-layout notice (owner's review, 20 Dec 2026)
+
+`454-services-ends.js`. Design completeness only: nothing here is a code rule, and nothing is stored in the plan.
+
+- **Connected.** An end of a typed run piece is connected when its end point, on plan, touches (within half the run's width, at least 50 mm):
+  another piece of its system (an end of it, or along it: a tee; sprinkler main and branch count as one system), a riser of its system, a device of
+  its system, plant that serves it (`SVC_PLANT` by library code: `AHU` sa ra chw, `PUMP` spm dw chw, `TANK` spm dw, `SWB` and `DB` ct tr), a
+  sanitary fitting (shape `wc`, `basin`, `urinal` or `sink`: dw and dr) or a floor trap (dr). A drainage end also connects to a fitting or floor
+  trap on the floor above whose footprint is over it. Levels are not compared.
+- **Open ends.** `svcEndsAll()` lists every unconnected end on every floor (`{id, e, x, y, txt}`, `e` 0 for the start, 1 for the end). Checks shows
+  "Open ends · services" with a row per end; a click goes to its floor, selects the run and zooms to the end.
+- **Details.** A run: "Connects: ..." and which end is open; a drain on the floor below a fitting: "Under WC on L2: drains it through the slab".
+  Plant, a fitting, a floor trap or a riser: the runs whose ends touch it, and for a fitting or trap the drains under it on the floor below. The
+  schedule has "Plant and fittings" with the number of connections of each (CSV: Item, Connections, Code).
+- **Labels.** Room names and areas are boxes that service labels keep clear of (`svcRoomLblBoxes`). Risers whose labels would touch another riser
+  or label are listed one under another to the right of the group (outside a services shaft they stand in), with a thin leader to each
+  (`svcRiserLay`). A run's code and size takes the middle of its longest piece if that is clear of room text, riser labels and run labels already
+  placed (longest runs first), else the first clear place along it, else it is left out; a label the user typed is kept where it was.
+- **See-through.** On the plan (and in Plan as PNG image) the runs and their corners are one group at opacity `SVC_SEE` (0.6) with each piece's
+  outline solid on top, so furniture under a duct shows. A run narrower than 4 px on screen is drawn solid. Devices, labels and the legend are solid.
+- **Shared layout.** The first time the walls, doors, windows, rooms or columns of a typical floor change in a session (`typWatch`, after each
+  change; Undo and Redo do not count, room names do not), a notice names the other typical floors. "Make this floor unique" gives the floor its own
+  layout with the change in it and puts the shared layout back as it was before the change; "Keep shared" closes it. Once per floor per session.
+- **Sanitary fittings.** Library group Sanitary (category `Sanitary`): `WC4070` WC 400 x 700 on the floor, `WB6045` wash basin 600 x 450 on the
+  wall at 650, `UR4035` urinal 400 x 350 on the wall at 400 (LIB_V 16). Drawing sizes chosen for this app, not product sizes or code rules.

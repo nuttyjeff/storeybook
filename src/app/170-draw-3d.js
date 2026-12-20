@@ -110,6 +110,10 @@ function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,tx
   {const z=rooms.filter(o=>o.zone).length;h+=row('Security zones (PSM)',!rooms.length||!z?'na':z<rooms.length?'bad':'ok',!rooms.length?'No rooms on this floor.':`${z} of ${rooms.length} rooms have a zone · this floor`,B('secz','Open'))}
   /* 7 service clashes, every floor (453-services-clash.js) */
   h+=`<div id="chk-svc">${svcClashHTML()}</div>`;
+  /* 8 headroom under services, rule ARC-51 (455-services-zone.js) */
+  h+=`<div id="chk-head">${svcHeadHTML()}</div>`;
+  /* 9 open ends of service runs, every floor (454-services-ends.js) */
+  h+=`<div id="chk-ends">${svcEndsHTML()}</div>`;
   return h+`<div id="chk-pv"></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-chk]');if(!b)return;const a=b.dataset.chk;
   if(a==='fire'){const r=egressRun();renderFire();const t=document.querySelector('#p-fire [data-sec=travel]');if(t)t.scrollIntoView({block:'start'})}

@@ -5,10 +5,11 @@
    and room names can differ per floor. plan.objs always holds the active floor (base + fit-out) so every editing tool works unchanged;
    it is split back into the building whenever the plan is saved, autosaved or another floor is opened. */
 const BLD_DEF={ceiling:2800,void:900,slab:250,slabB1:400,roofSlab:300,parapet:1000};
-/* a plan made with open ceilings (oc 1) starts with the slab soffit 3,000 above the floor (owner, 19 Dec 2026: "have the floor to slab height at 3M from now on"):
+/* a plan made with open ceilings (oc 1) starts with the slab soffit 3,600 above the floor (owner, 20 Dec 2026: "3,600 everywhere", replacing 3,000 of 19 Dec;
+   doors keep their own 2,100 and windows their own head, only full-height joinery and glazing rise to the slab):
    its ceiling void is what is left above the 2,800 a false ceiling starts at. The numbers are written into the plan's own building the first time it is made,
    so a plan made before keeps the 900 it was saved with, and a file that has no number for it still gets 900 */
-const BLD_OPEN_VOID=200;
+const BLD_OPEN_VOID=800;
 const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o));
 function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null||(typeof BLD_DEF[k]==='number'&&!(num(plan.bld[k],-1)>=0)))plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
   const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,plan.oc===1?{void:BLD_OPEN_VOID}:null,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}

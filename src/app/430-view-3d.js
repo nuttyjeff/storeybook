@@ -326,7 +326,8 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
   /* sun study: an invisible ceiling that still casts a shadow, so the interior is lit only through window and door openings and not from an open top. Stair and lift shafts stay open to the sky. */
   if(!sub&&!bldView&&SUN.on&&!WALK.on&&wallH>0){const ups=S.bld?S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,lvI)):[];const inv=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});const cyH=Math.min(ceilH,wallH);
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,inv);m.position.y=cyH*s;m.castShadow=true;m.receiveShadow=false;m.userData.noExport=true;group.add(m)})}
-  S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)).forEach(o=>{
+  /* the Building view shows the building's outside: no service runs, risers or devices (owner, 20 Dec 2026: "building is mainly to show the facade"); the 3D and Walk views keep them */
+  S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)&&!(sub&&(isDev(o)||isRiser(o)))).forEach(o=>{
     const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,(+o.z||0)*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
     /* a ceiling item hangs from the ceiling of the room it is in: that room's false ceiling, the floor's ceiling, or the soffit where the room is open */const cH=isCeil(o)?ceilAt(o.x,o.y,ceilH,sofH):ceilH;
     const col=o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));
@@ -398,7 +399,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
     if(!/^door/.test(shp))mergeItemGroup(g,THREE);
     group.add(g);
   });
-  if(LY('svc'))svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);
+  if(LY('svc')&&!sub)svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);
   fcModel(group,{THREE,mat,s,dark,stdMat},ceilH,sofH,sub);
   if(sub)return{cx,cy,B};
   try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}

@@ -3,6 +3,12 @@
    Devices (category Services) sit on a service run and take its level: see 451-devices.js. Plant (category Plant, and two Electrical boards) is plain items.
    Every size here is a DRAWING default chosen for this app so the thing can be seen and placed: not an equipment size, not from a catalogue or a code. */
 const SVC_LIB_CSV="\nSPRH,Sprinkler head on a pipe,Services,dsp,80,80,60,,0,0,0,no,,,,Devices on runs,,\nDIFS,Supply diffuser on a duct,Services,ddf,600,600,150,,0,0,0,no,,,,Devices on runs,,\nGRLR,Return grille on a duct,Services,drg,600,600,100,,0,0,0,no,,,,Devices on runs,,\nGRLE,Exhaust grille on a duct,Services,deg,300,300,100,,0,0,0,no,,,,Devices on runs,,\nVLV,Valve on a pipe,Services,dvl,250,120,250,,0,0,0,no,,,,Devices on runs,,\nCLNO,Cleanout on a drain pipe,Services,dco,150,150,150,,0,0,0,no,,,,Devices on runs,,\nFTRP,Floor trap,Services,dft,150,150,50,,0,0,0,no,,,,Drainage,,\nAHU,Air handling unit,Plant,rect,2400,1200,1800,,0,0,0,no,,,,Plant,,\nPUMP,Pump set,Plant,rect,1200,600,900,,0,0,0,no,,,,Plant,,\nTANK,Sprinkler tank,Plant,rect,3000,2000,2400,,0,0,0,no,,,,Plant,,\nSWB,Main switchboard,Electrical,rect,2000,800,2100,,0,0,0,no,,,,Switchgear,,\nDB,Distribution board,Electrical,rect,600,200,800,,0,0,0,no,,,,Switchgear,wall,1200";
+/* sanitary fittings (owner's review, 20 Dec 2026): the Library had a sink unit only. Ordinary items, counted in the schedule; a run of domestic water or
+   drainage that ends on one is connected to it (454-services-ends.js). Sizes are DRAWING defaults chosen for this app so each can be seen and placed,
+   in the range of the sink unit and the other pantry items: not product sizes and not from a code. The basin and urinal hang on a wall (mount height
+   is the underside above the floor) */
+const SAN_LIB_CSV="\nWC4070,WC (water closet),Sanitary,wc,400,700,400,,0,0,0,no,,,,Sanitary,,\nWB6045,Wash basin,Sanitary,basin,600,450,200,,0,0,0,no,,,,Sanitary,wall,650\nUR4035,Urinal,Sanitary,urinal,400,350,650,,0,0,0,no,,,,Sanitary,wall,400";
+const SAN_LIB_CODES=/^(WC4070|WB6045|UR4035)$/;
 const SVC_LIB_CODES=/^(SPRH|DIFS|GRLR|GRLE|VLV|CLNO|FTRP|AHU|PUMP|TANK|SWB|DB)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV;
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV;
