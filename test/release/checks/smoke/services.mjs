@@ -45,8 +45,8 @@ export const checks=[
    /* every system: one run each, 500 apart down the room */
    const bad=[];let i=0;for(const k of Object.keys(SYS)){const y=400+i*500;i++;await libStart(pg);await setT(pg,'sys',k);const hint=await ev(pg,()=>document.querySelector('#hint').textContent);
      await clickAt(pg,1000,y);await clickAt(pg,8000,y);await pg.keyboard.press('Enter');await w(pg,350);const L=await runs(pg),o=L[L.length-1],[nm,code,W,H,col,DROP]=SYS[k];if(L.length!==i||!o){bad.push(k+' not drawn');continue}
-     const D=await dom(pg,o.id);await ev(pg,()=>window.__osp.selectIds([]));await w(pg,120);const D2=await dom(pg,o.id),lab=code+' '+(PIPE.includes(k)?'ø'+W:W+'×'+H);
-     if(!(o.sys===k&&o.w===W&&o.h===H&&o.sd===DROP&&o.drop===undefined&&o.z===undefined&&o.pts.length===2&&near(o.pts[1][0]-o.pts[0][0],7000)))bad.push(k+' object '+JSON.stringify(o));
+     const D=await dom(pg,o.id);await ev(pg,()=>window.__osp.selectIds([]));await w(pg,120);const D2=await dom(pg,o.id),lab=code+' '+(PIPE.includes(k)?'ø'+W:W+'×'+H)+(k==='dr'?' 1:60':'');/* a new drainage pipe starts at 1:60 (owner, 20 Dec 2026), its label shows the fall */
+     if(!(o.sys===k&&o.w===W&&o.h===H&&o.sd===DROP&&(k==='dr'?o.fall===60:!o.fall)&&o.drop===undefined&&o.z===undefined&&o.pts.length===2&&near(o.pts[1][0]-o.pts[0][0],7000)))bad.push(k+' object '+JSON.stringify(o));
      if(!hint.includes(nm))bad.push(k+' hint '+hint);
      if(!(D2&&/\bsvc\b/.test(D2.cls)&&D2.sw===String(W)&&D2.cap==='butt'&&(col?D2.stroke===rgb(col):D2.stroke===rgb('#9aa1a8'))&&D2.txt.includes(lab)))bad.push(k+' plan '+JSON.stringify(D2));
      if(!(D&&/\bsel\b/.test(D.cls)))bad.push(k+' not selected after drawing')}

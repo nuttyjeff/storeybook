@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 20 Dec 2026, 19:09 SGT · PR 81 merged: drops to plant and fittings
+
+- Fixes the fault from the second test building: ducts and pipes now drop from the ceiling to the plant and fittings they serve; a connection needs the drop; new Checks row "Connected on plan only" with Drop to it. Merged to main (4738cfa); gate green first time; 8 new checks, all failed on the old code.
+- Clinic re-checked on the new code: 18 ends connected on plan only found; Drop to it fixed all 18; then 0 clashes, 0 open ends, headroom clear. In 3D the supply, return and chilled water drop onto the AHU.
+- Self-test on the main preview, real controls: AHU placed, a supply duct drawn to end over it: the drop is made by itself ("A drop joins the run to Air handling unit. Undo takes it back"), plan mark "drops to Air handling unit", 3D shows the duct dropping onto the unit. Pass.
+- Open decisions: 3 (starting fall; fall defaults; drop defaults, most important: automatic drops).
+
 ## 20 Dec 2026, 17:01 SGT · PR 80 merged: drainage falls; a second test building
 
 - Second test building (owner: "check to see if the services look correct"): a two-storey clinic drawn in One zone: 0 clashes, 0 open ends, headroom clear, 22 U-bends; but in 3D, ducts and pipes stop at ceiling height above the air handling unit and the fittings they "connect" to. Backlog item "Drops to plant and fittings"; a coder started on it after this merge.
