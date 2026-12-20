@@ -4,7 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **21 Dec 2026 · Version number for the release you asked for (20 Dec: "make whatever PR i had since the last live, live").**
+  - What it is: the live site (storeybook.pages.dev) runs 5.0.0 plus two small fixes. Main has pull requests 54 to 62 and 64 to 82 that are not live: the services system (draw, Tags, legend, clash check, U-bends, headroom, open ends, falls, drops), conference rooms, roofs and crowns, the Feedback button, the AI tutorial chapter, new plans at 3,600 mm to the slab. Plans saved in 5.0.0 open unchanged.
+  - Where it shows: the number in the app and in a saved file's name.
+  - Why it came up: you asked me to suggest a number; my question was cut off by a restart before you answered. Your rule so far has been "version stays 5.0.0".
+  - Option A (recommended): 5.1.0. A feature release: much new, nothing removed, old plans open unchanged. Keeps 6.0 for when the AI agents start designing services (G4 to G6).
+  - Option B: 6.0.0, marking the services system as the first step of the whole-building goal.
+  - Option C: keep 5.0.0.
+  - Meanwhile: nothing released. The release waits for your answer in a conversation (releases are yours). A security review of everything going live is being done tonight so it is ready.
 
 ## Answered
 
