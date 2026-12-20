@@ -403,6 +403,7 @@ value for drawing that the coder chose, not a size, level or clearance from any 
 | `label` | The user's own text on the plan in place of the code and size. |
 | `fall` | A fall along a typed straight piece, as 1 in `fall` (40 is 1:40), from 1 to 10,000. Absent means level. With it, `z`, `sd` or `drop` is the level of the **high end**, so changing the fall keeps the upstream end where it is. |
 | `low` | With a fall: which end is lower, `0` the start, absent the end. |
+| `dn` | The ends that drop to the unit under them: `[1]`, `[0]` or `[0,1]` (0 the start, 1 the end). Absent means none. The drop itself is never stored: it is drawn from whatever unit is under that end now (see "Drops to plant and fittings" below). |
 
 **Opening an older file.** A saved run that has `sys` and more than two points is split into its pieces (`svcSplit` in `448-services.js`, called from
 `migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
@@ -753,3 +754,24 @@ neither and opens level; an older StoreyBook ignores both and draws the run leve
   layout with the change in it and puts the shared layout back as it was before the change; "Keep shared" closes it. Once per floor per session.
 - **Sanitary fittings.** Library group Sanitary (category `Sanitary`): `WC4070` WC 400 x 700 on the floor, `WB6045` wash basin 600 x 450 on the
   wall at 650, `UR4035` urinal 400 x 350 on the wall at 400 (LIB_V 16). Drawing sizes chosen for this app, not product sizes or code rules.
+
+## Drops to plant and fittings (backlog items "Drops to plant and fittings" and "Connections compare heights too", 20 Dec 2026)
+
+`457-services-drops.js`. A run end over a unit that serves its system (plant by code: `AHU`, `PUMP`, `TANK`, `SWB`, `DB`; a WC, basin, urinal or sink;
+a floor trap) comes down to it through a vertical piece, the drop. A run stores only which ends drop (`dn`, above); a plan from before has none, and
+an older StoreyBook ignores it (the run stops in mid-air above the unit, as it always did).
+
+- **Where a drop meets the unit** (`SVC_DROP_AT`, drawing defaults chosen for this app, not product or code heights): plant and boards, their top;
+  a WC, 400 above the floor; a basin or urinal, its mounted height plus half its own height; a sink unit, its top; a floor trap, the floor.
+- **Made at once** when a run end comes to lie over a unit it serves, or such a unit is placed or moved under a run end: its own undo step, and a
+  message says so. Not on Undo or Redo, on opening a plan, on going to another floor, or while the AI's preview is showing. Details on the run:
+  "Drop to <unit>" and "Remove drop". A drain never drops to a sanitary fitting on its own floor: the fitting drains through the slab to the pipe on
+  the floor below, as before.
+- **Drawn** in 3D and Walk as one vertical solid of the run's section, from the unit up to the run's top; on the plan as a ring with an arrow at the
+  run end ("drops to <unit>"). Pass under and Pass over keep a drop on the piece that keeps that end.
+- **Schedule.** Its height less the run's own section counts as vertical length on its run's line.
+- **Clash check.** A vertical piece of its run ("... drop to Air handling unit"); the run and the drop are a joint, not a clash. **Headroom** leaves
+  drops out: they stand over the unit they come down to.
+- **Connections compare heights.** A run end over a unit it serves is connected when its own level meets the unit's connection height (within 25 mm,
+  rounding only) or through a drop. Otherwise Checks lists it under **Connected on plan only · services** (every floor), with "Drop to it"; a drain
+  over a fitting on its own floor is listed there with no button. Open ends is unchanged.

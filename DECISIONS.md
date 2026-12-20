@@ -4,6 +4,12 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **20 Dec 2026 · Drops to plant and fittings (three small ones, built).**
+  - What it is: a duct, pipe or tray that ends over an air handling unit, pump set, tank, switchboard, distribution board, WC, basin, urinal, sink or floor trap now comes down to it with a short vertical piece (a "drop"), drawn in 3D and Walk, marked on the plan with a ring and an arrow, counted in the schedule and in the clash check. A new Checks row "Connected on plan only" lists run ends that sit over a unit with no drop, with a "Drop to it" button.
+  - (a) Where a drop meets each unit. Built: plant and boards at their top; a WC 400 above the floor; a basin or urinal half way up it; a sink at its top; a floor trap at the floor. These are drawing defaults chosen to look right, not product data and not a code rule; they sit in one table and can be changed later. Option: read them from each product's data later. Recommended: keep.
+  - (b) Made by itself. Built: when a run end comes to lie over a unit it serves, or a unit is placed or moved under a run end, the drop is made at once as its own undo step (one Undo takes it away, the run stays), with a message. Plans opened from before get none; Checks lists them instead. Option: only offer it (a button) and never make it by itself. Recommended: keep automatic, as One zone's U-bends are.
+  - (c) Drains over a fitting on their own floor. Built: a drainage pipe under the slab never drops to a WC or basin on the same floor (the fitting drains down through the slab to the floor below, as before), so such an end is listed under Connected on plan only with no button. A floor trap can take a drop (a condensate pipe into the trap). Recommended: keep.
+  - Cost or risk: none; all changeable later.
 - **20 Dec 2026 · Starting fall for new drainage pipes.**
   - What it is: a pipe can now fall along its length. In a run's Details there is a "Fall (1 in N)" box, and a new Checks row "Drainage falls · SVC-D18" lists any drain that is level or outside 1:20 to 1:60 (the approved PUB rule).
   - Why it came up: a new drainage pipe drawn with the Services tool starts level, so it always shows in that Checks row until someone types a fall.

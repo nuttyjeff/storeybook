@@ -128,7 +128,8 @@ function svcJoints(ceil){ceil=ceil==null?svcCeil():ceil;const at=new Map(),ends=
   at.forEach(L=>{if(L.length<2||new Set(L.map(x=>x.o.id)).size<2)return;/* the level at the end that is on this point (a piece that falls is lower at one end) */const lv=L.map(x=>svcLevel(x.o,ceil).e[x.e]),o0=L[0].o,round=!!SVC_SYS[o0.sys].round,p=L[0].p,z0=Math.min(...lv.map(v=>v.bot)),z1=Math.max(...lv.map(v=>v.top)),w=Math.max(...L.map(x=>Math.max(20,+x.o.w||150))),ids=L.map(x=>x.o.id),col=svcColor(o0);
     if(lv.every(v=>Math.abs(v.bot-lv[0].bot)<0.5)){bends.push({p,sys:o0.sys,round,w,z0,z1,ids,col:o0.col||SVC_SYS[o0.sys].col});if(!round)L.forEach(x=>ends.set(x.o.id+':'+x.e,Math.max(20,+x.o.w||150)/2))}
     else{const q=o0.pts[L[0].e?0:o0.pts.length-1],d=round?w:Math.max(...L.map(x=>Math.max(20,+x.o.h||100)));sets.push({p,sys:o0.sys,round,w,d,ang:Math.atan2(p[1]-q[1],p[0]-q[0]),z0,z1,ids,col:o0.col||SVC_SYS[o0.sys].col,lv:L.map((x,i)=>({id:x.o.id,bot:lv[i].bot,top:lv[i].top}))})}});
-  return{ends,bends,sets}}
+  /* drops: a run end that comes down to the unit under it (457-services-drops.js) */
+  return{ends,bends,sets,drops:svcDropsOf(S.objs,ceil,at)}}
 /* every straight piece of a run as a box. e0 and e1 say how far the drawn solid carries on past the piece's start and end: half a width at a bend,
    so the corner closes (a bend inside one object, or with another piece that ends on the same point); nothing at a free end or at a set.
    Old trunking with no system keeps its half width at both ends, as it was always drawn */
@@ -189,6 +190,7 @@ function svcPlanAll(labels){const ceil=svcCeil(),R=S.objs.filter(o=>svcRun(o)&&v
   J.bends.forEach(b=>{if(!svcShown(b.sys))return;const c=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`;if(thin(b.w))is+=c;else fill+=c});
   if(fill)is+=`<g class="svc-see" opacity="${SVC_SEE}">${fill}</g>`+ol;
   J.sets.forEach(s=>{if(!svcShown(s.sys))return;const r=Math.max(s.w/2,fs(5));is+=`<circle class="svc-set" cx="${s.p[0]}" cy="${s.p[1]}" r="${r}" stroke-width="${fs(1.5)}" style="stroke:${s.col||'#9aa1a8'}"/><circle class="svc-set-d" cx="${s.p[0]}" cy="${s.p[1]}" r="${Math.max(r*0.3,fs(1.6))}"/>`});
+  is+=svcDropSVG(J);
   return{is,an}}
 /* a riser on plan: its section at true size in the system colour with one diagonal across it (the mark for "passes through the floor") */
 function svcRiserSVG(o){const sys=svcSys(o),hw=o.w/2,hd=o.d/2,col=o.col||SVC_SYS[sys].col||'#9aa1a8',k=Math.SQRT1_2;
@@ -215,7 +217,8 @@ function svcModelAll(group,K,ceilH,sub,sofH){const keep=svcDatum;svcDatum={ceil:
 function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=c=>{let m=mats.get(c);if(!m)mats.set(c,m=mat(c,{__hl:0.4}));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
   S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const mtl=M(svcClr(o,dark));svcBoxes(o,ceilH,0,J).forEach(b=>tag(svcSolid(K,b,mtl),o.id))});
   J.bends.forEach(b=>{if(!b.round||!svcShown(b.sys))return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
-  svcSetBoxes(ceilH,0,J).forEach((b,i)=>{const c=J.sets[i].col||(dark?'#8a9097':'#b4b9bd');svcShown(J.sets[i].sys)&&tag(svcSolid(K,b,M(J.sets[i].ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'set')})}
+  svcSetBoxes(ceilH,0,J).forEach((b,i)=>{const c=J.sets[i].col||(dark?'#8a9097':'#b4b9bd');svcShown(J.sets[i].sys)&&tag(svcSolid(K,b,M(J.sets[i].ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'set')});
+  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i],c=s.col||(dark?'#8a9097':'#b4b9bd');svcShown(s.sys)&&tag(svcSolid(K,b,M(s.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'drop')})}
 /* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
    carries it up to the next floor, so the pieces stack into one solid; on its top floor, and on a single floor, it stops at the slab soffit */
 function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}
@@ -309,14 +312,15 @@ function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)|
   const a=o.pts[0],b=o.pts[1],u=[(b[0]-a[0])/L,(b[1]-a[1])/L],at=d=>[Math.round((a[0]+u[0]*d)*1000)/1000,Math.round((a[1]+u[1]*d)*1000)/1000];
   /* a piece that falls: the dipped piece falls with it, parallel to it, its underside at the crossing at nb; it must stay above the floor and under the soffit at both its ends */
   const botA=d=>A.b0+sA*d,dip=nb-botA(tL);if(FA){const m0=botA(d0)+dip,m1=botA(d1)+dip;if(dir<0&&Math.min(m0,m1)<0)return{ok:false,why:'No room to pass under: the low end of the dip would go below the floor.'};if(dir>0&&Math.max(m0,m1)+hA>sof+0.5)return{ok:false,why:'No room to pass over: the high end of the dip would go above the slab soffit.'}}
-  const keep={pts:JSON.parse(JSON.stringify(o.pts)),z:o.z,sd:o.sd,drop:o.drop};
+  const keep={pts:JSON.parse(JSON.stringify(o.pts)),z:o.z,sd:o.sd,drop:o.drop,dn:o.dn};
   const by=svcLevel(o,ceil).by,copy=pts=>{const n=JSON.parse(JSON.stringify(o));n.id=uid();n.pts=pts;return n},p0=at(d0),p1=at(d1),mid=copy([d0>1?p0:a.slice(),L-d1>1?p1:b.slice()]),add=[mid];
   /* each piece's stored level is its high end's: on a piece that falls, the level the whole run has at that place (the dip's, lowered by the dip) */const hiAt=(d0p,d1p)=>FA.low?d0p:d1p;
   if(FA)svcSetHi(mid,botA(hiAt(d0>1?d0:0,L-d1>1?d1:L))+dip,by,sof);else if(by==='z'){mid.z=Math.round(nb*10)/10;delete mid.drop;delete mid.sd}else{mid.sd=Math.max(0,Math.round((sof-nb-hA)*10)/10);delete mid.z;delete mid.drop}
   if(L-d1>1){const n=copy([p1,b.slice()]);if(FA)svcSetHi(n,botA(hiAt(d1,L)),by,sof);add.push(n)}if(d0>1){o.pts=[a.slice(),p0];if(FA)svcSetHi(o,botA(hiAt(0,d0)),by,sof)}else{/* the stretch starts at this run's own start: the run itself is the middle piece */o.pts=mid.pts;delete o.z;delete o.drop;delete o.sd;if(mid.z!=null)o.z=mid.z;else o.sd=mid.sd;add.shift()}
+  /* a drop stays with the piece that keeps that end of the run */const P0=keep.pts,tidy=n=>{if(!keep.dn)return;const d=keep.dn.filter(e=>{const p=n.pts[e?n.pts.length-1:0],q=P0[e?P0.length-1:0];return Math.abs(p[0]-q[0])<0.5&&Math.abs(p[1]-q[1])<0.5});if(d.length)n.dn=d;else delete n.dn};tidy(o);add.forEach(tidy);
   add.forEach(n=>S.objs.push(n));clashDirty=true;svcClashDirty=true;return{ok:true,o,keep,added:add.map(n=>n.id),mid:d0>1?mid.id:o.id,dir}}
 /* put back what svcPassDo changed */
-function svcPassUndo(r){if(!r||!r.ok)return;const o=r.o,k=r.keep,gone=new Set(r.added);S.objs=S.objs.filter(x=>!gone.has(x.id));o.pts=k.pts;['z','sd','drop'].forEach(f=>{if(k[f]===undefined)delete o[f];else o[f]=k[f]});clashDirty=true;svcClashDirty=true}
+function svcPassUndo(r){if(!r||!r.ok)return;const o=r.o,k=r.keep,gone=new Set(r.added);S.objs=S.objs.filter(x=>!gone.has(x.id));o.pts=k.pts;['z','sd','drop','dn'].forEach(f=>{if(k[f]===undefined)delete o[f];else o[f]=k[f]});clashDirty=true;svcClashDirty=true}
 function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return false;const snap=snapState(),r=svcPassDo(id,oid,seg,dir);if(!r.ok){toast(r.why);return false}
   pushPast(snap);future=[];markDirty();sel=new Set([r.mid]);render();renderInspector();schedule3D();return true}
 /* ---- Details for a riser ---- */
@@ -356,7 +360,7 @@ $('#p-sel').addEventListener('input',e=>{const t=e.target;if(t.dataset.st&&tool=
    risers have their own lines, by height. fall: how much the runs that fall drop, in all. No rates ---- */
 function svcSched(){const g=new Map(),get=(kind,sys,w,h)=>{const k=kind+'|'+sys+'|'+w+'|'+h;if(!g.has(k))g.set(k,{kind,sys,name:SVC_SYS[sys].n+(kind==='riser'?' riser':''),code:SVC_SYS[sys].code,round:!!SVC_SYS[sys].round,w,h,size:svcSize(sys,w,h),runs:0,len:0,vert:0,fall:0,slope:0});return g.get(k)};
   S.objs.forEach(o=>{if(svcRun(o)){const e=get('run',svcSys(o),r1(o.w),r1(o.h)),L=svcLen(o),F=svcFall(o),dz=F?L/F.n:0;e.runs++;e.len+=Math.hypot(L,dz)/1000;if(dz){e.fall+=dz/1000;e.slope+=Math.hypot(L,dz)/1000}}else if(isRiser(o)){const e=get('riser',svcSys(o),r1(o.w),r1(o.d)),H=svcRiserHeight(o)/1000;e.runs++;e.len+=H;e.vert+=H}});
-  svcJoints().sets.forEach(s=>{const e=get('run',s.sys,r1(s.w),r1(s.d)),v=svcSetRise(s)/1000;e.len+=v;e.vert+=v});
+  svcJoints().sets.forEach(s=>{const e=get('run',s.sys,r1(s.w),r1(s.d)),v=svcSetRise(s)/1000;e.len+=v;e.vert+=v});svcDropSched(get);
   const order=Object.keys(SVC_SYS);return[...g.values()].sort((a,b)=>(a.kind==='riser')-(b.kind==='riser')||order.indexOf(a.sys)-order.indexOf(b.sys)||a.w-b.w||a.h-b.h)}
 function svcSchedHTML(L){if(!L||!L.length)return'';return`<div class="sec">Services</div><table class="sch"><thead><tr><th>System</th><th style="text-align:right">Runs</th><th style="text-align:right">Length m</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${c.code} · ${c.size} mm${c.kind==='riser'?' · height':c.vert>0?' · '+(c.len-c.vert).toFixed(2)+' on plan + '+c.vert.toFixed(2)+' vertical':''}${c.fall>0?`<br><span data-schfall>${c.slope.toFixed(2)} along the slope, falling ${c.fall.toFixed(3)}</span>`:''}</span></td><td class="n">${c.runs}</td><td class="n">${c.len.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.runs,0)}</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.len,0).toFixed(2)}</b></td></tr></tfoot></table>`}
 /* (a plan with runs that fall has one more column: the drop) */
