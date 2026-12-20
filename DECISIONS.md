@@ -26,6 +26,16 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - Option B: solid as now; hide them with Tags when looking at furniture.
   - Cost or risk: none. Can be changed later.
 
+- **20 Dec 2026 · Approve the draft services design criteria (docs/rules-drafts/services-design-criteria.md).**
+  - What it is: 36 draft criteria (SVC-D01 to D36) for designing a small office's services, each with its source, clause and a verbatim quote. 27 were read at source; 9 were not, because the numbers sit only in paid standards (sprinkler spacing SS CP 52, outdoor air SS 553, indoor conditions SS 554, water pipe sizing SS 636, drainage discharge units BS EN 12056-2, cable containment SS 638) or have no public source at all (duct velocity, gaps between services, insulation thickness).
+  - Where it would show: the app's checks and, later, the discipline agents (backlog G3, G4) use approved criteria to size and place services. Examples it would allow: drainage pipes at least 100 mm at 1:20 to 1:60 and stacks at least 100 mm (PUB Code of Practice on Sewerage and Sanitary Works, 3rd ed. 2025, Table 7; I checked this one against the PDF myself); no sanitary pipe over a water tank or switchgear; AHU condensate at 1:100; red bands on fire protection pipes and trays; 1.2 m routes to plant rooms; occupants at 10 m2 each for an outdoor air estimate.
+  - Why it came up: you asked for the demo to be designed, not only drawn. Sizing needs approved numbers; I may not invent them.
+  - Option A (recommended): approve the 27 read-at-source criteria for use "for now, with options to change later", as you did for the discipline rules on 11 Dec; the 9 not read stay unused. Two cautions in the file: the office outdoor air figure (0.6 L/s per m2) is second-hand from a Green Mark example and should be checked against SS 553 first, so it stays unused too; Green Mark and ES Code figures are good practice for a small office, not requirements.
+  - Option B: approve item by item (tell me which).
+  - Option C: hold all until a discipline owner reviews them.
+  - What stays unknown either way: sprinkler head spacing, duct and chilled water pipe sizes, cooling load and cable tray sizes need the M&E engineer or the paid standards. The demo will mark those as "engineer to confirm".
+  - Meanwhile: nothing is used; the redesigned demo applies only the already approved rules (2.0 m headroom ARC-51; toilet exhaust MEC-50) and labels the rest as drafts.
+
 ## Answered
 
 - **20 Dec 2026 · Clash check: which ceilings count.** Both kinds (owner): a run through a room's own false ceiling or through the floor's ceiling is a clash. As built.
