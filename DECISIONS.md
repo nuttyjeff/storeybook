@@ -4,7 +4,27 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **20 Dec 2026 · When two services cross in one zone, which one gives way.**
+  - What it is: the new "One zone" setting draws all services at the same height, as is usual in a tight ceiling. Where two cross, one makes a short U-shaped dip under (or over) the other. "Offset crossings" does this for every crossing on the floor in one go.
+  - Where it shows: the Services tool's Details (Levels: Separate bands / One zone), and an "Offset all crossings" button in Checks.
+  - Why it came up: something has to decide which service dips. This is a design convention, not a code rule, so it is yours to set.
+  - Option A (recommended, being built): drainage never dips (it falls by gravity); otherwise the smaller section dips; if equal, the one drawn later. Under first, over if under does not fit.
+  - Option B: a fixed order by system, for example ducts hold their line, then sprinkler mains, chilled water, cable tray, sprinkler branches, water; drainage never moves.
+  - Cost or risk: A is simple and predictable but can dip a sprinkler main under a small duct; B follows trade priority but needs an order you approve. The table is editable and can be changed later.
+  - Meanwhile: A is built as an editable default marked "not a code rule".
+- **20 Dec 2026 · Floor to slab soffit of 3,000 mm: keep, or change.**
+  - What it is: your decision of 19 Dec set new plans to 3,000 mm from floor to the underside of the slab, with services hung in the open ceiling.
+  - Why it came up: the demo showed that two duct levels plus pipes and a tray in a 1.8 m corridor do not fit. With one duct level the cable tray hangs 630 mm below the slab, 2,370 mm above the floor. The approved headroom rule (ARC-51, BCA Approved Document cl. C.3.2.1) needs at least 2,000 mm under any duct or pipe.
+  - Option A (recommended): keep 3,000 for offices and design to it: one services zone with U-bend offsets at crossings, ducts side by side not stacked, flatter ducts (wider and shallower), and a lower ceiling only in the corridor where mains run. The app now has the tools and the 2.0 m headroom check.
+  - Option B: 3,300 to slab for floors with central air handling units and corridor mains; 3,000 elsewhere.
+  - Option C: 3,600 to slab everywhere: easiest for services, adds building height and cost.
+  - Cost or risk: A keeps the building lowest but needs careful routing; B and C cost height. Can be changed per plan later (Floors panel).
+  - Meanwhile: 3,000 stays; the redesigned demo is routed to fit it.
+- **20 Dec 2026 · Services drawn see-through on the plan.**
+  - What it is: ducts and pipes drawn on the plan with a see-through fill so desks and tables under them still show.
+  - Option A (recommended, being built): see-through fill, solid outline, solid labels and devices.
+  - Option B: solid as now; hide them with Tags when looking at furniture.
+  - Cost or risk: none. Can be changed later.
 
 ## Answered
 
