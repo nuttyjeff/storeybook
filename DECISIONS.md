@@ -4,36 +4,15 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **20 Dec 2026 · Clash check: what counts as a ceiling clash.**
-  - What it is: the new clash check (Checks tab, row "Clashes · services") lists every place where two service pieces physically overlap, or where a service hits a column, a stair or lift core, the slab or a ceiling. One kind is a duct or pipe that passes through a ceiling plane.
-  - Where it shows: Checks tab list, a red ring on the plan, red tint in 3D.
-  - Why it came up: a room can have its own false ceiling, use the floor's ceiling height (plans made before open ceilings, or rooms set to "Use the floor's ceiling"), or be open to the slab. The question is which of the first two count.
-  - Option A (recommended, built): both. A run cutting through either kind of ceiling is listed. Walk and 3D draw both kinds, so the clash is real in the model.
-  - Option B: only rooms with their own false ceiling. Rooms on the floor's ceiling are never flagged; fewer clashes in older plans, but a duct drawn through a ceiling there would go unreported.
-  - Cost or risk: none. Can be changed later.
-- **20 Dec 2026 · Clash check: systems hidden in Tags.**
-  - What it is: in Tags each of the ten service systems can be hidden. The question is whether a hidden system's clashes still count.
-  - Option A (recommended, built): still counted and marked, and the row says "hidden in Tags". Hiding a system can never make a clash look solved.
-  - Option B: left out of the count and the list while hidden, so the list shows only what is on screen.
-  - Cost or risk: none. Can be changed later.
-- **20 Dec 2026 · Clash check: sprinkler branch meeting the sprinkler main.**
-  - What it is: sprinkler branch (SPB) and sprinkler main (SPM) are two of the ten systems. Where a branch ends on the main, the two overlap by design: it is a tee.
-  - Option A (recommended, built): treat them as one network for this check, so a branch ending on the main is a joint, not a clash. A branch that crosses through a main without ending there is still not flagged, since they are one network; that is a known limit.
-  - Option B: treat them as separate systems, which lists every branch-to-main tee as a clash.
-  - Cost or risk: B floods the list with joints. Can be changed later.
-- **20 Dec 2026 · Clash check: services shafts.**
-  - What it is: the Library has services shafts (codes SH0606, SH1015, SH2010), the vertical voids where risers go. Stairs and lift cores are solid and a service through them is a clash.
-  - Option A (recommended, built): shafts are left out, so a riser or run inside a shaft is never a clash; services belong there.
-  - Option B: shafts count like cores.
-  - Cost or risk: none. Can be changed later.
-- **20 Dec 2026 · Clash check: minimum gaps between services (soft clashes).**
-  - What it is: today the check finds only true overlaps (more than 1 mm, a rounding tolerance). Many clash tools also flag pieces that are too close, for insulation or maintenance access, called soft clashes.
-  - Why it came up: those gaps are engineering rules and need numbers from a cited Singapore source, which you approve. Nothing was invented.
-  - Option A (recommended, nothing built): keep hard clashes only for now; I draft gap rules from cited sources (for example SS 553 for air ducts, the PUB and SCDF codes for pipes and sprinklers) into docs/rules/ for your approval when the discipline agents (backlog G3, G4) need them.
-  - Option B: start drafting the gap rules now, before G3.
-  - Cost or risk: A delays soft clashes; B takes time from G3. Either can be changed later.
+None.
 
 ## Answered
+
+- **20 Dec 2026 · Clash check: which ceilings count.** Both kinds (owner): a run through a room's own false ceiling or through the floor's ceiling is a clash. As built.
+- **20 Dec 2026 · Clash check: systems hidden in Tags.** Still count (owner), marked "hidden in Tags". As built.
+- **20 Dec 2026 · Clash check: sprinkler branch on the main.** One network, a joint (owner). As built; a branch crossing a main without ending there is not flagged (known limit).
+- **20 Dec 2026 · Clash check: services shafts.** Left out (owner). As built.
+- **20 Dec 2026 · Minimum gaps between services (soft clashes).** Later, with the agents (owner): hard clashes only for now; cited gap rules drafted for approval when G3 and G4 need them.
 
 - **19 Dec 2026 · Services tag for people who had "Ceiling items" hidden.** Always start shown (owner). Services starts shown for everyone; their lights and other ceiling items stay hidden. Changed in the follow-up to PR 74.
 - **19 Dec 2026 · "Layers" or "Tags".** Rename to "Tags" (owner), as in SketchUp. The dock button, the panel title, the phone menu, Search, the tutorial step, the user guide and the messages now say Tags; Search still finds it by "layers". The AI's internal command name ("layer") is not shown to anyone and is unchanged, so the AI's rules did not change and no scored AI run was needed.
