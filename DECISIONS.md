@@ -4,15 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **20 Dec 2026 · Door and window heads with a 3,600 mm slab.**
-  - What it is: your rule of 19 Dec ("change accordingly. now to 3m") makes doors, windows and full-height joinery in a room open to the slab rise to the slab soffit. With your new slab height of 3,600 mm, new doors would be 3.6 m tall.
-  - Where it shows: any door or window placed in a new plan's open room, in 3D and the schedule.
-  - Option A (recommended): doors stop at a standard head height (2,100, the Library door's own height), windows keep their own head; only full-height joinery and glazing marked full height go to the slab.
-  - Option B: keep the 19 Dec rule: everything in an open room rises to the slab, so 3.6 m doors.
-  - Cost or risk: B gives oversized doors in every new plan; A changes your 19 Dec rule for doors only. Can be changed later.
-  - Meanwhile: your 19 Dec rule stands (B) until you answer; the slab change waits for this answer so doors are not changed twice.
+None.
 
 ## Answered
+
+- **20 Dec 2026 · Door and window heads with a 3,600 mm slab.** Doors at 2,100 (owner): doors stop at their Library height, windows keep their own head; only full-height joinery and glazing marked full height rise to the slab. Changes the 19 Dec rule for doors and windows.
 
 - **20 Dec 2026 · Which service gives way when two cross.** Smaller dips (owner): drainage never dips; otherwise the smaller section; equal sizes, the one drawn later; under first, over if under does not fit. Editable table, the app's default, not a code rule.
 - **20 Dec 2026 · Floor to slab soffit.** 3,600 everywhere (owner), replacing 3,000 for new plans; plans made before keep their heights.
