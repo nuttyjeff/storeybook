@@ -79,7 +79,7 @@ export const checks=[
    const ok3=!!F&&F.open==='false'&&F.rows.length===0&&/Services/.test(F.text)&&F2.open==='false'&&!!U&&U.open==='true'&&U.rows.length===6;
    await to3D(pg);await w(pg,300);const L5=await legend(pg);d.L5=L5;const ok4=L5===null;
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok2b,ok3,ok4];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-s4-png',name:'Plan as PNG image carries the services legend in a column beside the drawing, with the systems on show only, and the picture is wider for it; the runs in the picture are see-through as on screen (the legend's colour at 60 percent), the legend swatches solid; a plan with no services has no legend and the same width as before',
+{id:'s-s4-png',name:'Plan as PNG image carries the services legend in a column beside the drawing, with the systems on show only, and the picture is wider for it; the runs in the picture are see-through as on screen (the colour of the legend at 60 percent), the legend swatches solid; a plan with no services has no legend and the same width as before',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{
    const shot=async()=>{await ev(pg,()=>{window.__pngs=[];if(!window.__pngHook){window.__pngHook=1;const di=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(img,...a){try{if(img&&img.src&&/^data:image\/svg/.test(img.src))window.__pngs.push({svg:decodeURIComponent(img.src.split(',')[1]),cv:this.canvas})}catch(e){}return di.call(this,img,...a)}}});
