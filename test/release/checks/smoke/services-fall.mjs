@@ -115,4 +115,17 @@ export const checks=[
    const{tap}=await touch(pg);if(b){await tap((b.l+b.r)/2,(b.t+b.b)/2);await w(pg,300);await ev(pg,()=>{const e=document.activeElement;if(e&&e.select)e.select()});await pg.keyboard.type('1:40');await w(pg,300)}
    const f=await ev(pg,()=>window.__osp.byId('d1').fall);d.f=f;
    return fin(pg,d,[!!b&&b.l>=0&&b.r<=b.vw+0.5&&b.t>=0&&b.b<=b.vh&&b.h>=32,f===40])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-fall-new',name:'A drainage pipe drawn with the Services tool starts at 1:60 (owner, 20 Dec 2026: the shallowest fall SVC-D18 allows): drawn as two pieces by real clicks, both fall 1:60 toward the last point, the second starts where the first ends with no step, and the Drainage falls row lists nothing; a supply duct drawn the same way stays level',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
+ run:async(pg)=>{const d={};try{await plan(pg);
+   const scr=async(x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
+   const draw=async(sys,P)=>{await ev(pg,s=>{const o=window.__osp;o.setTool('trunk')},null);await w(pg,300);
+     {const sel=pg.locator('#p-sel select').filter({hasText:/Cable trunking/}).first();const v=await sel.locator('option').evaluateAll((os,s)=>os.find(o=>new RegExp(s).test(o.textContent)).value,sys);await sel.selectOption(v);await w(pg,250)}
+     for(const q of P){const c=await scr(q[0],q[1]);await pg.mouse.click(c[0],c[1]);await w(pg,150)}await pg.keyboard.press('Enter');await w(pg,400);await pg.keyboard.press('Escape');await w(pg,200)};
+   await draw('Drainage',[[1000,3000],[7000,3000],[7000,8000]]);await draw('Supply air',[[1000,1000],[9000,1000]]);
+   const R=await runs(pg);const dr=R.filter(r=>r.sys==='dr'),sa=R.filter(r=>r.sys==='sa');d.dr=dr.map(r=>({pts:r.pts,fall:r.fall,low:r.low,sd:r.sd,z:r.z,lv:lvl(r)}));d.sa=sa.map(r=>({fall:r.fall||0}));
+   const a=dr.find(r=>r.pts[0][0]===1000),b=dr.find(r=>r.pts[0][0]===7000&&r.pts[1][1]===8000);
+   d.row=await ev(pg,()=>{window.__osp.showTab('fire');const t=document.querySelector('#p-fire').innerText.replace(/\s+/g,' ');return(t.match(/Drainage falls.{0,80}/)||[''])[0]});
+   const ok=dr.length===2&&dr.every(r=>r.fall===60&&r.low===undefined)&&!!a&&!!b&&Math.abs(lvl(a).e[1]-lvl(b).e[0])<=1&&sa.length===1&&!sa[0].fall&&/Every drainage pipe falls within the rule/.test(d.row);
+   d.errs=pg.errs.slice(0,3);return{pass:ok&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];

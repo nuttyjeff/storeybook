@@ -48,3 +48,9 @@ function svcStepHTML(o){const L=svcSteps(o),nm=['start','end'];
 /* move this piece up or down, its fall kept, so its end meets the other piece's level there */
 function svcStepFix(o,e,qid){const x=svcSteps(o).find(s=>s.e===e&&s.q.id===qid);if(!x)return false;const lv=svcLevel(o);checkpoint();svcSetHi(o,lv.bot+x.d,lv.by,lv.sof);markDirty();clashDirty=true;svcClashDirty=true;render();renderInspector();schedule3D();return true}
 $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-svcstep]');if(!b)return;const o=selList()[0];if(o&&svcStepFix(o,+b.dataset.svcstep,b.dataset.q))toast('Lined up: the underside of its high end is now '+fmt(Math.round(svcLevel(o).bot))+' above the floor')});
+
+/* new drainage pipes drawn with the Services tool start at 1:60 (owner, 20 Dec 2026), the shallowest fall the approved rule SVC-D18 allows (PUB COP Sewerage and Sanitary Works, Table 7: 1:20 to 1:60).
+   The stored level is the high end, so each later piece starts where the one before ended */
+const SVC_FALL_NEW=60;
+function svcFallNew(out){let acc=0;out.forEach(o=>{if(!o||o.sys!=='dr'||!Array.isArray(o.pts)||o.pts.length!==2)return;const L=Math.hypot(o.pts[1][0]-o.pts[0][0],o.pts[1][1]-o.pts[0][1]);o.fall=SVC_FALL_NEW;delete o.low;
+  if(acc){if(o.z!=null)o.z=Math.round((o.z-acc)*10)/10;else if(o.sd!=null)o.sd=Math.round((o.sd+acc)*10)/10;else if(o.drop!=null)o.drop=Math.round((o.drop+acc)*10)/10}acc+=L/SVC_FALL_NEW})}
