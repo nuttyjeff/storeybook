@@ -4,7 +4,12 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **20 Dec 2026 · One services zone: three small defaults (built, reversible).**
+  - What it is: the new "Levels: One zone" setting in the Services tool's Details draws every service at the same height and makes a U-bend where two cross.
+  - (a) Offset as you draw: in One zone, finishing a run offsets its crossings at once (one Undo takes it back; a toast says what moved). Other options: a tick box "Offset crossings as I draw", or only the Checks button "Offset all crossings on this floor". Recommended: keep automatic, since that is the point of the zone.
+  - (b) Zone height: the top of every new run 30 mm below the slab (the duct band's height today). Other option: a value you type per plan. Recommended: keep 30 now; it is a drawing default.
+  - (c) Tight tees: where a U-bend must sit next to a tee, the 150 mm side gap is shared out down to 0 rather than refused (refusing blocked the case from the demo). Recommended: keep.
+  - Cost or risk: none; all can be changed later. Meanwhile: built as recommended.
 
 ## Answered
 
