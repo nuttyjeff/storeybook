@@ -47,7 +47,7 @@ function svcDropsOf(objs,ceil,at){const out=new Map();
 function svcDropBoxes(ceil,floor,J){J=J||svcJoints(ceil);const f=floor==null?svcFloor():floor;return(J.drops||[]).map(s=>{const b=svcBox(s.p,s.p,s.w,s.z1-s.z0,s.z0,f,{vert:true,d:s.d,ang:s.ang,shape:s.round?'round':'rect'});b.set=true;b.drop=true;b.sys=s.sys;b.ids=s.ids;b.id=s.id;b.qn=s.qn;return b})}
 /* ---- the plan: a ring in the run's colour with an arrow pointing the way it goes, at the run end ---- */
 function svcDropSVG(J){let h='';(J.drops||[]).forEach(s=>{if(!svcShown(s.sys))return;const r=Math.max(Math.min(s.w,s.d)/2*0.8,fs(5)),c=s.col||'#9aa1a8',a=r*0.55,[x,y]=s.p,tip=s.down?a:-a;
-  h+=`<g class="svc-drop" data-drop="${s.id}:${s.e}"><title>${s.down?'drops':'rises'} to ${esc(s.qn)}</title><circle cx="${x}" cy="${y}" r="${r}" stroke-width="${fs(1.5)}" style="stroke:${c}"/><path d="M${x-a} ${y-tip*0.6}L${x+a} ${y-tip*0.6}L${x} ${y+tip}Z" style="fill:${c}"/></g>`});return h}
+  h+=`<g class="svc-drop" style="pointer-events:none" data-drop="${s.id}:${s.e}"><title>${s.down?'drops':'rises'} to ${esc(s.qn)}</title><circle cx="${x}" cy="${y}" r="${r}" stroke-width="${fs(1.5)}" style="fill:var(--paper);stroke:${c}"/><path d="M${x-a} ${y-tip*0.6}L${x+a} ${y-tip*0.6}L${x} ${y+tip}Z" style="fill:${c}"/></g>`});return h}
 /* ---- the ends of a run, as Details and Checks tell them ---- */
 /* {e, q, qn, state: 'drop' (it has one), 'reach' (its level meets the unit), 'plan' (on plan only), 'nodrop' (a drain over a fitting on its own floor), zc, v} */
 function svcDropEnd(o,e,objs,ceil){objs=objs||S.objs;const U=svcDropUnit(objs,o,e);if(!U)return null;const q=U.q,zc=svcDropAt(q),v=svcLevel(o,ceil).e[e];
@@ -83,9 +83,11 @@ function svcDropSig(){const m=new Map();S.objs.forEach(o=>{if(svcPiece(o))m.set(
 function svcDropWatch(){try{if(roofMode||(typeof AI!=='undefined'&&AI.pending)){DW.key='';return}if((typeof drag!=='undefined'&&drag)||(typeof SU!=='undefined'&&SU&&suBusy()))return;
     const k=(curTab?curTab.id:'')+'|'+(S.bld?S.bld.active:'');if(DW.key!==k||DW.S!==S){DW.key=k;DW.S=S;DW.rev=PLAN_REV;DW.sig=svcDropSig();return}
     if(PLAN_REV===DW.rev)return;DW.rev=PLAN_REV;const old=DW.sig,now=svcDropSig();DW.sig=now;const ch=new Set();now.forEach((v,id)=>{if(old.get(id)!==v)ch.add(id)});if(!ch.size)return;
-    const up=(svcNbrs(S.bld?S.bld.active:'')||{}).above,todo=[];
-    S.objs.forEach(o=>{if(!svcPiece(o))return;[0,1].forEach(e=>{if(svcDn(o).includes(e))return;const U=svcDropUnit(S.objs,o,e);if(!U||U.nodrop||(!ch.has(o.id)&&!ch.has(U.q.id)))return;const h=svcEndHit(S.objs,o,e,up);if(!h||!h.plan||h.q!==U.q)return;todo.push({o,e,q:U.q})})});
-    if(!todo.length)return;const snap=snapState();todo.forEach(({o,e})=>{o.dn=[...new Set(svcDn(o).concat(e))].sort()});pushPast(snap);future=[];markDirty();DW.rev=PLAN_REV;clashDirty=true;svcClashDirty=true;try{schedule3D()}catch(e){}
+    const todo=svcDropTodo(ch);if(!todo.length)return;const snap=snapState();svcDropApply(todo);pushPast(snap);future=[];markDirty();DW.rev=PLAN_REV;clashDirty=true;svcClashDirty=true;try{schedule3D()}catch(e){}
     const nm=[...new Set(todo.map(t=>svcItemName(t.q)))];toast(`${todo.length===1?'A drop joins the run':todo.length+' drops join the runs'} to ${nm.slice(0,3).join(', ')}${nm.length>3?' and more':''}. Undo takes ${todo.length===1?'it':'them'} back`)}catch(e){console.error(e)}}
+/* the run ends on the floor being edited that are over a unit they serve on plan only, among the runs and units in ch (a Set of ids; null: all) */
+function svcDropTodo(ch){const up=(svcNbrs(S.bld?S.bld.active:'')||{}).above,todo=[];
+  S.objs.forEach(o=>{if(!svcPiece(o))return;[0,1].forEach(e=>{if(svcDn(o).includes(e))return;const U=svcDropUnit(S.objs,o,e);if(!U||U.nodrop||(ch&&!ch.has(o.id)&&!ch.has(U.q.id)))return;const h=svcEndHit(S.objs,o,e,up);if(!h||!h.plan||h.q!==U.q)return;todo.push({o,e,q:U.q})})});return todo}
+const svcDropApply=todo=>todo.forEach(({o,e})=>{o.dn=[...new Set(svcDn(o).concat(e))].sort()});
 /* the schedule: the drops' vertical length, on the line of their run's system and section */
 function svcDropSched(get){(svcJoints().drops||[]).forEach(s=>{const o=byId(s.id);if(!o)return;const e=get('run',s.sys,r1(o.w),r1(o.h)),v=Math.max(0,s.len)/1000;e.len+=v;e.vert+=v})}

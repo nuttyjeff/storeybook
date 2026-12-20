@@ -53,17 +53,19 @@ const out=await p.evaluate(()=>{const o=window.__osp,log=[];o.newTab(o.blankPlan
   /* cable tray from the switchboard (L1) or the floor's board (L2) along the corridor to the distribution board */
   if(risers)R('ct','ct',[[14600,12100],[14600,6550],[1600,6550]]);else{/* the board is a wall item and seats on the nearest wall: start the tray where it really is */const db=o.S().objs.filter(x=>x.code==='DB').sort((p,q)=>Math.hypot(p.x-14600,p.y-12400)-Math.hypot(q.x-14600,q.y-12400))[0];R('ct','ct',[[db.x,db.y],[db.x,6550],[1600,6550]])};
   o.addObjs(L,false);const D2=DL.map(([i,c,x,y])=>{const d=o.devFromLib(c,x,y);d.id=i;return d});o.addObjs(D2,false);o.devSync();
-  const off=o.svcOffsetFloor();return {n:L.length+D2.length,off}};
+  /* every run end over the plant or fitting it serves drops to it (as drawing it with the Services tool does), before the crossings are offset */
+  const drops=o.svcDropAll();const off=o.svcOffsetFloor();return {n:L.length+D2.length,off,drops}};
  const n1=svc(0,true);
  shell(1,[['Open office',0,0,18000,5000],['Conference',0,6800,4500,6200],['Toilets',4500,6800,3500,6200],['Plant room',8000,6800,7200,6200]]);
  run([{do:'door',x:3000,y:5000},{do:'door',x:12000,y:5000},{do:'array',code:'WS1470',x:2000,y:1200,rows:2,cols:9,dx:1600,dy:2200},{do:'place',code:'MTS2412',x:2250,y:9900,rotation:90},{do:'place',code:'AHU',x:12600,y:10600},{do:'place',code:'DB',x:14600,y:12400},{do:'place',code:'DB',x:1600,y:6550}]);SAN();
  const n2=svc(1,false);
- const ends=[0,1].map(lv=>{o.switchFloor(ids[lv]);return o.svcEndsAll().map(f=>[f.name,f.list.map(e=>e.txt||JSON.stringify(e).slice(0,120))])})[0];
+ const ends=[0,1].map(lv=>{o.switchFloor(ids[lv]);return o.svcEndsAll().map(f=>[f.name,f.list.map(e=>e.txt||JSON.stringify(e).slice(0,120)),'plan only:',(f.plan||[]).map(e=>e.txt)])})[0];const dropsMade=[n1.drops,n2.drops];
+ const dropsDrawn=o.S().bld.levels.map(l=>{o.switchFloor(l.id);return o.svcDrops().map(d=>d.id+'>'+d.q+' '+Math.round(d.z0)+'-'+Math.round(d.z1))});
  const head=o.svcHeadAll?o.svcHeadAll().map(f=>[f.name,f.list.length]):null;const falls=o.svcFallAll?o.svcFallAll().map(f=>[f.name,f.n,f.list.map(x=>x.txt)]):null;
  const drs=o.S().bld.levels.map(l=>{o.switchFloor(l.id);return o.S().objs.filter(x=>x.t==='trunk'&&x.sys==='dr').map(x=>[x.id,x.sd,x.fall,x.low,x.pts.map(p=>p.join(',')).join(' ')])});
  o.switchFloor(ids[1]);const dbs=o.S().objs.filter(x=>x.code==='DB').map(x=>[x.id,x.x,x.y,x.w,x.d,x.r]);const ctL2=o.S().objs.filter(x=>x.t==='trunk'&&x.sys==='ct').map(x=>JSON.stringify(x.pts));
  const passed=[n1.off,n2.off].map(x=>typeof x==='object'?JSON.stringify(x).slice(0,300):x);const dev=[];
  o.switchFloor(ids[0]);o.fit();o.draw();
- return {dbs,ctL2,log:log.slice(0,40),n1:n1.n,n2:n2.n,passed,ends,head,falls,drs,clashes:o.svcClashAll().map(f=>[f.name,f.list.map(c=>c.txt+" | "+c.a+" x "+c.b+" @"+Math.round(c.x)+","+Math.round(c.y)+" z"+Math.round(c.z||0))]),json:o.planJSON()}});
+ return {dropsMade,dropsDrawn,dbs,ctL2,log:log.slice(0,40),n1:n1.n,n2:n2.n,passed,ends,head,falls,drs,clashes:o.svcClashAll().map(f=>[f.name,f.list.map(c=>c.txt+" | "+c.a+" x "+c.b+" @"+Math.round(c.x)+","+Math.round(c.y)+" z"+Math.round(c.z||0))]),json:o.planJSON()}});
 fs.writeFileSync(require('path').join(__dirname,'../../docs/demo/demo-office-services.storeybook'),typeof out.json==='string'?out.json:JSON.stringify(out.json));delete out.json;
 console.log(JSON.stringify(out,null,1));console.log('errs',errs);await b.close()})();

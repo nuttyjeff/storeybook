@@ -68,6 +68,12 @@ export const checks=[
    d.dr=(await drops(pg)).length;d.cl=await ev(pg,()=>window.__osp.svcClashAll?window.__osp.svcClashAll()[0].list.map(c=>c.txt):null);
    if(!d.cl)d.cl=await ev(pg,()=>{window.__osp.showTab('fire');return[...document.querySelectorAll('#chk-svc [data-svcc-row]')].map(b=>b.textContent)});
    return fin(pg,d,[d.dr===1,d.cl.some(t=>/drop to Air handling unit/.test(t)&&/Chilled water/.test(t)),!d.cl.some(t=>/Supply air duct.*through Supply air duct/.test(t))])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-drop-drain',name:'Connections compare heights: a drainage pipe under the slab that ends over a WC on its own floor is not connected to it and gets no drop (a fitting drains down through the slab); Checks lists it under Connected on plan only with no Drop to it button',
+ open:DESK,timeout:120000,
+ run:async(pg)=>{const d={};try{await plan(pg,[{lib:['wc','WC4070',3000,3000]}]);await put(pg,[{run:['dr1','dr',[3000,500],[3000,3100]]}]);
+   d.dr=(await drops(pg)).length;d.hit=await ev(pg,()=>window.__osp.svcEndHit('dr1',1));d.plan=await ev(pg,()=>window.__osp.svcEndsAll()[0].plan);await checksTab(pg);
+   d.fix=await ev(pg,()=>document.querySelectorAll('#chk-ends [data-svcp-fix]').length);d.rows=await ev(pg,()=>[...document.querySelectorAll('#chk-ends [data-svcp-row]')].map(b=>b.textContent));
+   return fin(pg,d,[d.dr===0,!!d.hit&&d.hit.k==='plan',d.plan.length===1&&d.plan[0].nodrop===true,d.fix===0,d.rows.length===1&&/drains through the slab/.test(d.rows[0])])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'p-drop-phone',name:'Phone (iPhone 13): an old plan\'s duct over an air handling unit is listed under Connected on plan only in Checks; tapping Drop to it makes the drop',
  open:PHONE,timeout:150000,
  run:async(pg)=>{const d={};try{await oldPlan(pg,[AHU,SA]);d.d0=(await drops(pg)).length;await checksTab(pg);
