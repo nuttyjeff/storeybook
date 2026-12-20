@@ -112,5 +112,30 @@ export const checks=[
    const{tap}=await touch(pg);if(b)await tap((b.l+b.r)/2,(b.t+b.b)/2);await w(pg,500);
    const r=await ev(pg,()=>{const o=window.__osp,m=document.querySelector('#plan .svcc-m circle'),mr=m?m.getBoundingClientRect():null;return{sel:o.sel().sort(),m:mr?[mr.left,mr.top,mr.right,mr.bottom]:null,vw:innerWidth,vh:innerHeight}});d.r=r;
    const onScreen=!!r.m&&r.m[0]>=0&&r.m[2]<=r.vw&&r.m[1]>=0&&r.m[3]<=r.vh;
-   return fin(pg,d,[ok1,r.sel.join()==='chw1,sa1',onScreen])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}}
+   return fin(pg,d,[ok1,r.sel.join()==='chw1,sa1',onScreen])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+/* fixes on the clash row (owner, 20 Dec 2026): Pass under, Pass over and Set level, fixed where the clash is listed */
+{id:'s-g2-fix-pass',name:'A clash row offers Pass under and Pass over: Pass under drops the chilled water pipe under the supply duct at that crossing and the clash is gone; Undo brings it back; Pass over is refused where there is no room under the slab and the clash stays',
+ open:DESK,timeout:120000,
+ run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['sa1','sa',[500,1000],[8500,1000]]},{run:['chw1','chw',[4000,200],[4000,2500],{sd:100}]}]);await checksTab(pg);
+   d.btns=await ev(pg,()=>[...document.querySelectorAll('#chk-svc [data-svcc-fix]')].map(b=>b.textContent));
+   const n0=await ev(pg,()=>window.__osp.S().objs.length);
+   await pg.click('#chk-svc [data-svcc-fix="over"]');await w(pg,400);d.over=await clashes(pg);d.toast=await ev(pg,()=>[...document.querySelectorAll('.toast,#toast')].map(e=>e.textContent).join(' | '));
+   await pg.click('#chk-svc [data-svcc-fix="under"]');await w(pg,400);d.under=await clashes(pg);d.n1=(await ev(pg,()=>window.__osp.S().objs.length))-n0;
+   d.rows=await ev(pg,()=>document.querySelectorAll('#chk-svc [data-svcc-row]').length);
+   await ev(pg,()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur());await pg.keyboard.press('Control+z');await w(pg,400);d.undo=await clashes(pg);
+   return fin(pg,d,[d.btns.join()==='Pass under,Pass over,Set level',d.over.length===1&&/No room to pass over/.test(d.toast),d.under.length===0&&d.n1>=2&&d.rows===0,d.undo.length===1&&pair(d.undo,'sa1','chw1')])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-g2-fix-level',name:'Set level on a clash row selects the first piece, opens Details on its level box ready to type, and a new drop typed there moves it clear: a supply duct 2,900 below the soffit through a desk-height pipe is fixed by typing 30',
+ open:DESK,timeout:120000,
+ run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['sa1','sa',[500,1000],[8500,1000],{sd:2300}]},{run:['chw1','chw',[4000,200],[4000,2500],{sd:2350}]}]);d.L0=await clashes(pg);await checksTab(pg);
+   const first=d.L0[0]&&d.L0[0].a;await pg.click('#chk-svc [data-svcc-fix="level"]');await w(pg,400);
+   d.st=await ev(pg,()=>{const a=document.activeElement;return{sel:window.__osp.sel(),f:a&&a.getAttribute('data-f'),tab:!document.querySelector('#p-sel').hidden}});
+   await pg.keyboard.type('30');await pg.keyboard.press('Enter');await w(pg,400);d.L1=await clashes(pg);
+   return fin(pg,d,[d.L0.length===1,d.st.sel.length===1&&d.st.sel[0]===first&&d.st.f==='sd'&&d.st.tab,d.L1.length===0])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'p-g2-fix-phone',name:'Phone (iPhone 13): the clash row\'s Pass under button is on screen, at least 32 px high, and a tap fixes the clash',
+ open:{phone:true,sample:false},timeout:120000,
+ run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['sa1','sa',[500,1000],[8500,1000]]},{run:['chw1','chw',[4000,200],[4000,2500],{sd:100}]}]);
+   await pg.tap('#mbar [data-m="insp"]');await w(pg,400);await pg.tap('#tab-fire');await w(pg,400);
+   const b=await ev(pg,()=>{const e=document.querySelector('#chk-svc [data-svcc-fix="under"]');if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,h:r.height,vw:innerWidth,vh:innerHeight}});d.b=b;
+   const{tap}=await touch(pg);if(b)await tap((b.l+b.r)/2,(b.t+b.b)/2);await w(pg,500);d.L=await clashes(pg);
+   return fin(pg,d,[!!b&&b.l>=0&&b.r<=b.vw+0.5&&b.t>=0&&b.b<=b.vh&&b.h>=32,d.L.length===0])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];

@@ -2,7 +2,18 @@
 
 Newest first. One entry per unattended run.
 
-## 19 Dec 2026, 01:06 SGT · PR 75 merged: owner's answers on slice 4
+## 20 Dec 2026, 04:35 SGT · Nightly run: PR 76 merged (clash check, two fixes)
+
+- Finished: G2, a hard clash check for services (true overlap only, no clearance rules): runs, risers and devices against each other, columns, stair and lift cores, the slab and ceilings; Checks row with a count per floor, plain-words list, row click zooms and selects, red ring on the plan, red tint in 3D. Also: Details now refreshes on Undo and Redo (it was every room, not only fitted ones); the tutorial's Push/Pull step matches what a new plan does. G1 ticked.
+- Merged: PR 76 to main (08a3f71). 14 new checks, 0/14 on main's old code. Local 578/578; shell matrix 625/625 in both key sets; every other matrix group passed.
+- Gate: failed once (two trunking colour checks: their test plan ran the trunking through a stair, which the clash check rightly tints red). Fixed the test plan; I had not run that matrix group locally. Second gate green.
+- Self-test on the main preview, desktop: a column and a run through it give "Cable trunking 150×100 through Column 400 × 400, L1", the row zooms to it with a red ring, Undo clears it. Pass. Phone not tested by hand (main has no test hooks to set up a clash quickly); the phone check p-g2-phone passed in the gate.
+- Queued: 5 decisions on the clash check (DECISIONS.md).
+- Found: a riser that is not square is drawn turned 90 degrees in 3D; s-svc-draw unstable under load (backlog).
+- Ran over the 90 minutes by about 45, to finish the second gate rather than leave the pull request open.
+- Next: G3, design commands per discipline.
+
+## 20 Dec 2026, 01:06 SGT · PR 75 merged: owner's answers on slice 4
 
 - Merged: PR 75 to main (32694795). "Layers" is now "Tags" wherever a person sees it; the Services tag always starts shown. The other five answers kept slice 4 as built. AI rules unchanged.
 - Checks: s-s4-old, s-ux-names and s-su-2 updated, all three fail on main's old code. Local 564/564; shell matrix 625/625 in both key sets; views-building 107/107; full gate green.
