@@ -46,12 +46,12 @@ export const checks=[
    d.l2wall=await ev(pg,()=>{const o=window.__osp;return o.S().bld.levels[1].unique===false&&!!o.byId('w3')});
    return fin(pg,d,[d.n0===null,d.nF===null,!!d.n1&&/L1 shares its layout/.test(d.n1)&&/change on L2, L3 too/.test(d.n1)&&/Make this floor unique/.test(d.n1)&&/Keep shared/.test(d.n1),
      d.u.l1===true&&d.u.l2===false&&d.u.inL1&&!d.u.inTyp&&d.u.hidden,!!d.n2&&/L2 shares its layout/.test(d.n2)&&/L3 too/.test(d.n2)&&!/L1/.test(d.n2.replace('L2 shares','')),d.n3===null,d.l2wall])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
-{id:'s-ends-see',name:'A supply duct over a desk is drawn see-through on the plan: the duct\'s fill shows at 0.55 to 0.65 opacity, its outline solid, the desk under it is drawn; the services legend swatches stay solid',
+{id:'s-ends-see',name:'A supply duct over a desk is drawn see-through on the plan: the duct\'s fill shows at 0.45 to 0.55 opacity (owner, 20 Dec 2026: 50 percent), its outline solid, the desk under it is drawn; the services legend swatches stay solid',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{lib:['d1','WS1470',4000,3000]},{run:['sa1','sa',[500,3000],[8500,3000]]}]);await w(pg,200);
    d.v=await ev(pg,()=>{const eff=e=>{let a=1;for(let n=e;n&&n.id!=='plan';n=n.parentElement)a*=+getComputedStyle(n).opacity;return a};const p=document.querySelector('#plan path.trunk.svc[data-id="sa1"]'),ol=document.querySelector('#plan .svc-ol'),desk=document.querySelector('#plan [data-id="d1"]'),sw=document.querySelector('#svc-legend li i');
      return{fill:p?eff(p):null,ol:ol?eff(ol):null,desk:!!desk,sw:sw?eff(sw)*+getComputedStyle(sw).opacity:null}});
-   return fin(pg,d,[d.v.fill>=0.55&&d.v.fill<=0.65,d.v.ol===1,d.v.desk,d.v.sw===1])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+   return fin(pg,d,[d.v.fill>=0.45&&d.v.fill<=0.55,d.v.ol===1,d.v.desk,d.v.sw===1])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-ends-sanitary',name:'The Library has WC, wash basin and urinal under Sanitary, beside the sink unit; a WC placed from the Library is on the plan and in the schedule',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);
