@@ -1,6 +1,7 @@
 /* ================= services: labels that keep clear, connections, open ends, and the shared-layout notice ================= */
 /* Owner's review of the demo office (20 Dec 2026). DESIGN COMPLETENESS ONLY: nothing here is a code rule. A run end "touches" something when its end
-   point is on it on plan; levels are not compared (a duct that reaches an air handling unit on plan is taken as connected to it).
+   point is on it on plan. For plant, a fitting or a floor trap the levels are compared too (457-services-drops.js): the end meets the unit at its own
+   level or through a drop, or it is connected on plan only.
 
    Labels. Each label on the plan is a box (world mm, axis-aligned). Room names and areas are boxes the service labels keep clear of; risers in a
    shaft are listed one under another beside the group with a thin leader to each, so their names never run into one string; a run's code and size
@@ -32,16 +33,18 @@ function svcNbrs(lid){const b=S.bld;if(!b||roofMode)return{};const ck=(typeof PL
 function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);const get=j=>{const l=b.levels[j];if(!l)return null;return l.id===b.active?S.objs:floorObjsOf(S,l.id)};
   return{below:i>0?get(i-1):null,above:i>=0&&i<b.levels.length-1?get(i+1):null,nb:i>0?levelNames(b)[b.levels[i-1].id]:'',na:i>=0&&i<b.levels.length-1?levelNames(b)[b.levels[i+1].id]:''}}
 /* what one end of a typed piece touches: {k, q, txt} or null (open). objs: that floor's objects; up: the floor above's objects */
-function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],tol=Math.max(50,(+o.w||0)/2),fam=svcFam(sys);
+function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],tol=Math.max(50,(+o.w||0)/2),fam=svcFam(sys);let pl=null;
   for(const q of objs){if(q===o||!svcRun(q)||!svcHas(q.sys)||svcFam(q.sys)!==fam)continue;const n=q.pts.length;
     if([q.pts[0],q.pts[n-1]].some(r=>Math.hypot(r[0]-p[0],r[1]-p[1])<=Math.max(5,tol*0.2)))return{k:'run',q,txt:svcRunName(q)};
     for(let i=0;i<n-1;i++)if(segDist(p[0],p[1],q.pts[i],q.pts[i+1])<=Math.max(+q.w||0,+o.w||0)/2+5)return{k:'run',q,txt:svcRunName(q)}}
   for(const q of objs){if(q.t!=='item')continue;
     if(isRiser(q)){if(svcSys(q)===sys&&svcInItem(q,p,tol))return{k:'riser',q,txt:SVC_SYS[sys].n+' riser'};continue}
     if(isDev(q)){if(devSysOf(q)===sys&&!isDevFloor(q)&&Math.hypot(q.x-p[0],q.y-p[1])<=Math.max(q.w,q.d)/2+tol)return{k:'dev',q,txt:SVC_DEV[q.shape].n};if(!isDevFloor(q))continue}
-    const t=svcTakes(q);if(t&&t.includes(sys)&&svcInItem(q,p,tol))return{k:'item',q,txt:svcItemName(q)}}
+    const t=svcTakes(q);if(t&&t.includes(sys)&&svcInItem(q,p,tol)){if(!svcPiece(o)){return{k:'item',q,txt:svcItemName(q)}}
+      /* heights too: at its own level, or through a drop; a drain over a fitting on its own floor is never joined to it there */const x=svcDropEnd(o,e,objs);
+      if(x&&(x.state==='reach'||x.state==='drop'))return{k:'item',q,txt:svcItemName(q),drop:x.state==='drop'};if(!pl&&x)pl={k:'plan',plan:true,nodrop:x.state==='nodrop',q:x.q,txt:x.qn,zc:x.zc,bot:x.v.bot}}}
   if(sys==='dr'&&up)for(const q of up){const t=svcTakes(q);if(t&&t.includes('dr')&&!SVC_PLANT[q.code]&&svcInItem(q,p,tol))return{k:'above',q,txt:svcItemName(q)+(na?' on '+na:' on the floor above')+', through the slab'}}
-  return null}
+  return pl}
 /* every typed piece of a floor with what each end touches: [{o, ends:[hit|null, hit|null]}] */
 function svcEndsOf(objs,up,na){const out=[];objs.forEach(o=>{if(!svcRun(o)||!svcHas(o.sys)||!visibleOk(o))return;out.push({o,ends:[svcEndHit(objs,o,0,up,na),svcEndHit(objs,o,1,up,na)]})});return out}
 /* hidden by SketchUp's Hide is still a run; only a broken object is left out */
@@ -50,28 +53,32 @@ const visibleOk=o=>!!o&&Array.isArray(o.pts)&&o.pts.length>=2;
 const svcEC={key:'',v:null};
 function svcEndsAll(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
   const b=S.bld,nm=levelNames(b),out=[];if(!roofMode)syncFloorOut(S);
-  b.levels.forEach(l=>{const objs=!roofMode&&l.id===b.active?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[]});return}const N=svcNbrs(l.id),list=[];
-    svcEndsOf(objs,N.above,N.na).forEach(r=>r.ends.forEach((h,e)=>{if(h)return;const p=r.o.pts[e?r.o.pts.length-1:0];list.push({id:r.o.id,e,x:p[0],y:p[1],txt:`${svcRunName(r.o)}, ${e?'end':'start'} touches nothing`})}));
-    out.push({lid:l.id,name:nm[l.id],list})});
+  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id),list=[],plan=[];
+    /* each floor's own ceiling and soffit, so a run's level is that floor's (heights are compared with the units') */const keep=svcDatum;if(!here){const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))}}
+    let drops=0;try{svcEndsOf(objs,N.above,N.na).forEach(r=>r.ends.forEach((h,e)=>{const p=r.o.pts[e?r.o.pts.length-1:0];if(h&&h.drop)drops++;if(h&&h.plan){plan.push({id:r.o.id,e,x:p[0],y:p[1],nodrop:h.nodrop,q:h.q.id,txt:h.nodrop?`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} on this floor: a fitting drains through the slab, so draw its drain on the floor below`:`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} with no drop: underside ${fmt(Math.round(h.bot))} above the floor, the ${h.txt} met at ${fmt(Math.round(h.zc))}`});return}if(h)return;list.push({id:r.o.id,e,x:p[0],y:p[1],txt:`${svcRunName(r.o)}, ${e?'end':'start'} touches nothing`})}))}finally{svcDatum=keep}
+    out.push({lid:l.id,name:nm[l.id],list,plan,drops})});
   svcEC.key=k;svcEC.v=out;return out}
 /* ---- Details ---- */
 /* a run: what each end connects to, and for drainage the fittings on the floor above it passes under */
 function svcConnRunHTML(o){if(!svcPiece(o))return'';const lid=S.bld&&!roofMode?S.bld.active:null,N=lid?svcNbrs(lid):{},hit=[0,1].map(e=>svcEndHit(S.objs,o,e,N.above,N.na));
-  const names=[...new Set(hit.filter(Boolean).map(h=>h.txt))],open=hit.map((h,e)=>h?null:e?'end':'start').filter(Boolean);
+  const names=[...new Set(hit.filter(h=>h&&!h.plan).map(h=>h.txt))],open=hit.map((h,e)=>h?null:e?'end':'start').filter(Boolean);
   let under=[];if(o.sys==='dr'&&N.above)under=N.above.filter(q=>{const t=svcTakes(q);return t&&t.includes('dr')&&!SVC_PLANT[q.code]&&svcSegItem(q,o.pts[0],o.pts[1],Math.max(0,(+o.w||0)/2))}).map(q=>svcItemName(q));
-  return`<div class="sec">Connections</div><p class="muted" data-svcconn>${names.length?'Connects: '+esc(names.join(', '))+'.':'Connects to nothing yet.'}${open.length?` Open ${open.length>1?'ends: the start and the end touch':'end: the '+open[0]+' touches'} nothing.`:''}</p>${under.length?`<p class="muted" data-svcunder>Under ${esc([...new Set(under)].join(', '))} on ${esc(N.na)}: drains ${under.length>1?'them':'it'} through the slab.</p>`:''}`}
+  return`<div class="sec">Connections</div><p class="muted" data-svcconn>${names.length?'Connects: '+esc(names.join(', '))+'.':'Connects to nothing yet.'}${open.length?` Open ${open.length>1?'ends: the start and the end touch':'end: the '+open[0]+' touches'} nothing.`:''}</p>${under.length?`<p class="muted" data-svcunder>Under ${esc([...new Set(under)].join(', '))} on ${esc(N.na)}: drains ${under.length>1?'them':'it'} through the slab.</p>`:''}${svcDropRunHTML(o)}`}
 /* the runs that touch an item (plant, a fitting, a floor trap, a riser), and for a fitting or trap the drainage under it on the floor below */
 function svcConnItem(o){const t=isRiser(o)?[svcSys(o)]:svcTakes(o);if(!t)return null;const lid=S.bld&&!roofMode?S.bld.active:null,N=lid?svcNbrs(lid):{},here=[],below=[];
-  S.objs.forEach(q=>{if(!svcPiece(q)||!t.includes(q.sys))return;const tol=Math.max(50,(+q.w||0)/2);if(svcInItem(o,q.pts[0],tol)||svcInItem(o,q.pts[1],tol))here.push(q)});
-  if(t.includes('dr')&&!SVC_PLANT[o.code]&&!isRiser(o)&&N.below)N.below.forEach(q=>{if(svcPiece(q)&&q.sys==='dr'&&svcSegItem(o,q.pts[0],q.pts[1],Math.max(0,(+q.w||0)/2)))below.push(q)});return{here,below,nb:N.nb}}
+  const plan=[];S.objs.forEach(q=>{if(!svcPiece(q)||!t.includes(q.sys))return;const tol=Math.max(50,(+q.w||0)/2),E=[0,1].filter(e=>svcInItem(o,q.pts[e],tol));if(!E.length)return;
+    /* plant, a fitting or a trap: the end meets it at its level or through a drop (457-services-drops.js); a riser is floor to slab */if(isRiser(o)){here.push(q);return}
+    const x=E.map(e=>svcDropEnd(q,e)).filter(v=>v&&v.q===o);if(!x.length||x.some(v=>v.state==='reach'||v.state==='drop'))here.push(q);else if(x.some(v=>v.state==='plan'))plan.push(q)});
+  if(t.includes('dr')&&!SVC_PLANT[o.code]&&!isRiser(o)&&N.below)N.below.forEach(q=>{if(svcPiece(q)&&q.sys==='dr'&&svcSegItem(o,q.pts[0],q.pts[1],Math.max(0,(+q.w||0)/2)))below.push(q)});return{here,below,plan,nb:N.nb}}
 function svcConnItemHTML(o){const c=svcConnItem(o);if(!c)return'';const n=c.here.length+c.below.length;
-  return`<div class="sec">Connections · ${n}</div><p class="muted" data-svcconn>${c.here.length?'Runs connected: '+esc(c.here.map(svcRunName).join(', '))+'.':'No run touches it on this floor.'}</p>${c.below.length?`<p class="muted" data-svcunder>Drains to ${esc([...new Set(c.below.map(svcRunName))].join(', '))} on ${esc(c.nb)}, under the slab.</p>`:''}`}
+  return`<div class="sec">Connections · ${n}</div><p class="muted" data-svcconn>${c.here.length?'Runs connected: '+esc(c.here.map(svcRunName).join(', '))+'.':'No run touches it on this floor.'}</p>${c.plan.length?`<p class="muted" data-svcplan style="color:var(--bad,#c0392b)">Over it on plan only, with no drop: ${esc(c.plan.map(svcRunName).join(', '))}. Select the run for Drop to it.</p>`:''}${c.below.length?`<p class="muted" data-svcunder>Drains to ${esc([...new Set(c.below.map(svcRunName))].join(', '))} on ${esc(c.nb)}, under the slab.</p>`:''}`}
 /* ---- Schedule: each plant item and fitting with the runs connected to it ---- */
 function svcConnSched(){return S.objs.filter(o=>o.t==='item'&&(SVC_PLANT[o.code]||isSan(o))).map(o=>{const c=svcConnItem(o);return{name:svcItemName(o),code:o.code,n:c?c.here.length+c.below.length:0}})}
 function svcConnSchedHTML(L){if(!L||!L.length)return'';return`<div class="sec">Plant and fittings</div><table class="sch" data-connsch><thead><tr><th>Item</th><th style="text-align:right">Connections</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${esc(c.code||'')}</span></td><td class="n">${c.n}</td></tr>`).join('')}</tbody></table>`}
 function svcConnSchedCSV(L,rows){if(!L||!L.length)return;rows.push([],['Plant and fittings'],['Item','Connections','Code']);L.forEach(c=>rows.push([c.name,c.n,c.code]))}
 /* ---- Checks: the open ends ---- */
-function svcEndsHTML(){let F;try{F=svcEndsAll()}catch(e){console.error(e);return''}const tot=F.reduce((a,f)=>a+f.list.length,0),has=S.objs.some(o=>svcPiece(o))||tot>0;/* shown like the clash and headroom rows, also with no services yet */if(!has)return'<div class="pv-row na"><span class="mk">?</span><span style="flex:1"><b>Open ends · services</b><br><span class="muted">No services on this floor.</span></span></div>';
+function svcEndsHTML(){let F;try{F=svcEndsAll()}catch(e){console.error(e);return''}return svcEndsHTML2(F)+svcPlanOnlyHTML(F)}
+function svcEndsHTML2(F){const tot=F.reduce((a,f)=>a+f.list.length,0),has=S.objs.some(o=>svcPiece(o))||tot>0;/* shown like the clash and headroom rows, also with no services yet */if(!has)return'<div class="pv-row na"><span class="mk">?</span><span style="flex:1"><b>Open ends · services</b><br><span class="muted">No services on this floor.</span></span></div>';
   let h=`<div class="pv-row ${tot?'bad':'ok'}"><span class="mk">${tot?'✗':'✓'}</span><span style="flex:1"><b>Open ends · services</b><br><span class="muted">${tot?`${tot} run end${tot>1?'s':''} touching nothing: ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(' · ')}`:'Every run end is connected.'}</span></span></div>`;
   if(!tot)return h;h+='<div class="svce-list">';
   F.forEach(f=>{if(!f.list.length)return;h+=`<div class="sec" data-svce-floor="${f.lid}">${esc(f.name)} · ${f.list.length} open end${f.list.length>1?'s':''}</div>`;

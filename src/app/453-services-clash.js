@@ -53,6 +53,7 @@ function svcCcSolids(){const ceil=svcCeil(),sof=svcSoffit(),J=svcJoints(ceil),ou
     else if(isCol(o)||(isCore(o)&&o.shape!=='shaft')){const P=svcCcItemPoly(o),top=isCol(o)&&o.h>0?+o.h:sof,rnd=o.shape==='colr';
       out.push({k:isCol(o)?'col':'core',o,id:o.id,P,z0:0,z1:top,r:rnd?o.w/2:0,C:rnd?{t:'pt',p:[o.x,o.y],z0:0,z1:top}:{t:'poly',P,z0:0,z1:top},area:Infinity})}});
   svcSetBoxes(ceil,0,J).forEach(b=>{const P=b.plan,rnd=b.shape==='round';out.push({k:'set',id:b.ids[0],ids:b.ids,sys:b.sys,P,z0:b.z0,z1:b.z1,r:rnd?b.w/2:0,C:rnd?{t:'pt',p:[b.cx,b.cy],z0:b.z0,z1:b.z1}:{t:'poly',P,z0:b.z0,z1:b.z1},area:b.w*b.d})});
+  /* a drop is a vertical piece of its run (457-services-drops.js) */svcDropBoxes(ceil,0,J).forEach(b=>{const P=b.plan,rnd=b.shape==='round';out.push({k:'set',drop:true,qn:b.qn,id:b.ids[0],ids:b.ids,sys:b.sys,P,z0:b.z0,z1:b.z1,r:rnd?b.w/2:0,C:rnd?{t:'pt',p:[b.cx,b.cy],z0:b.z0,z1:b.z1}:{t:'poly',P,z0:b.z0,z1:b.z1},area:b.w*b.d})});
   out.forEach(s=>{s.bb=svcCcBB(s.P)});return{out,ceil,sof}}
 var svcCcLv=null;
 /* is this pair a joint rather than a clash */
@@ -75,7 +76,7 @@ function svcCcHit(A,B){const T=SVC_CLASH_TOL;if(Math.min(A.z1,B.z1)-Math.max(A.z
 /* plain names, as the user sees them */
 function svcCcName(X){const T=X.sys?SVC_SYS[X.sys]:null;
   if(X.k==='run'){const o=X.o;return T.n+' '+svcSize(X.sys,Math.max(20,+o.w||150),Math.max(20,+o.h||100))}
-  if(X.k==='set'){const o=byId(X.id);return T.n+(o?' '+svcSize(X.sys,Math.max(20,+o.w||150),Math.max(20,+o.h||100)):'')+', vertical piece'}
+  if(X.k==='set'){const o=byId(X.id);return T.n+(o?' '+svcSize(X.sys,Math.max(20,+o.w||150),Math.max(20,+o.h||100)):'')+(X.drop?', drop to '+X.qn:', vertical piece')}
   if(X.k==='riser')return T.n.replace(/ (duct|pipe)$/,'')+' riser '+svcSize(X.sys,X.o.w,X.o.d);
   if(X.k==='dev')return SVC_DEV[X.o.shape].n+' ('+T.code+')';
   return X.o.name||(X.k==='col'?'Column':'Core')}

@@ -89,7 +89,7 @@ function itemLabel(o){
 }
 let DRAW_ALL=false;
 function draw(){
-  /* devices on service runs follow their run before anything is drawn */devSync();
+  /* devices on service runs follow their run before anything is drawn */devSync();/* a run end that came to lie over a unit it serves drops to it (457-services-drops.js) */svcDropWatch();
   if(clashDirty)svcClashDirty=true;
   if(clashDirty&&P.clash){const mv=(drag&&drag.m==='move'&&drag.moved&&drag.orig)?new Set(drag.orig.map(x=>x[0]).concat(S.objs.filter(isOpening).map(o=>o.id))):null;computeClash(mv)}
   const k=V.k;
