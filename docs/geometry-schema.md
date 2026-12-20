@@ -452,6 +452,10 @@ space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with
   would go below the floor or above the slab soffit. It never happens by itself and there is no warning about crossings.
   The two numbers are in `SVC_PASS` and are **not clearances from a code**: `gap` 50 mm between the two runs, and `side` 150 mm that the moved stretch
   carries on past each side of the other run (measured to the near face of the vertical piece). The user changes them in Details (`P.svc.gap`, `P.svc.side`).
+- **Next to a joint (20 Dec 2026).** Where the piece's end joins another solid of its own system (the main a branch comes off, the next piece at a
+  bend, its riser; sprinkler main and branch count as one), the vertical piece is put between that solid and the run crossed: `side` is kept where
+  there is length for it, shared out where there is less, and the pass is refused, with the distances in the message, where the vertical piece does
+  not fit at all (`svcJoinReach`). Before, the drop could start inside the main and make a new clash.
 
 ### A riser
 
@@ -667,5 +671,27 @@ is a tolerance for rounding, not a clearance; nothing asks for a gap between ser
   `svcClashAll()` adds every other floor, worked out again when the revision or the floor being edited changes.
 - **Shown.** Checks: "Clashes · services" with the count per floor and a row per clash; a click goes to its floor, selects both and zooms to them
   (on a phone the Details drawer closes so the plan shows). Plan: a red ring with a cross at each clash on the floor, with the Show clashes setting.
-  3D, Walk and the Building view: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
-  floor and the open floor's clashes with their ids.
+  3D and Walk: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
+  floor and the open floor's clashes with their ids. The Building view draws no services (owner, 20 Dec 2026: it shows the facade), so it tints nothing.
+
+## One services zone, offset crossings and headroom (20 Dec 2026)
+
+`455-services-zone.js`. Owner: in a tight ceiling void services share one zone and the smaller one offsets under or over the other at each crossing.
+
+| Name | Value | Meaning |
+|---|---|---|
+| `svz` (plan key) | absent or `1` | Levels for new runs. Absent: **Separate bands**, the `sd` of each system in `SVC_SYS` (every plan made before this). `1`: **One zone**. Saved in the plan, part of Undo; only the value 1 is read. |
+| `SVC_ZONE.sd` | 30 | One zone: a new run of any system starts with its top this far below the slab soffit, unless the user typed a level for that system. A drawing default, not a coordination standard. |
+| `SVC_GIVE.never` | `['dr']` | Systems that never offset (drainage keeps its fall). The other run moves. |
+| `SVC_GIVE.then` | smaller section, then the later | Otherwise the piece with the smaller section (a pipe's is its circle) gives way; with equal sections the one drawn later. **The app's default, not a code rule**, awaiting the owner's approval. |
+| `SVC_HEAD.min` | 2,000 | Rule ARC-51 (`docs/rules/architecture.md`), BCA Approved Document v7.08 cl. C.3.2.1: 2.0 m headroom to the underside of any duct, pipe or fitting. |
+
+- **Offset crossings** (`svcOffsetDo`). For each hard clash between two service pieces that cross on plan, the piece that gives way gets Pass under,
+  else Pass over (the same cut as the buttons, `svcPassDo`). After each try the floor's clashes are worked out again: a try is kept only when there
+  are fewer clashes and none that was not there before (a piece cut from a run counts as that run); otherwise it is put back and the other way tried.
+  A clash neither way fixes stays listed, with the reason under its row. Pieces that run side by side (not across) and two drainage pipes are left
+  with the reason. It runs in One zone on the pieces of a run as it is finished (its own undo step after the one that drew it), and on the whole
+  floor from the Checks button "Offset all crossings on this floor" in either mode (one undo step). The moved pieces are selected.
+- **Headroom under services** (`svcHeadFloor`, every floor). Checks lists each run and device whose underside is below 2,000 above its floor's
+  finished level, with the floor and the height; a click selects it and zooms to it. Floor items (the floor trap) and plant are left out. A vertical
+  piece is never listed on its own: its underside is that of the lower run it joins, which is listed.
