@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 20 Dec 2026, 17:01 SGT · PR 80 merged: drainage falls; a second test building
+
+- Second test building (owner: "check to see if the services look correct"): a two-storey clinic drawn in One zone: 0 clashes, 0 open ends, headroom clear, 22 U-bends; but in 3D, ducts and pipes stop at ceiling height above the air handling unit and the fittings they "connect" to. Backlog item "Drops to plant and fittings"; a coder started on it after this merge.
+- PR 80 merged (79380d3): pipes can fall (Fall 1 in N); 3D, plan label, schedule; clash, headroom and U-bends use the slope; Checks row Drainage falls (SVC-D18 1:20 to 1:60, SVC-D23 1:100). 11 new checks, all failed on the old code. Gate green first time.
+- Self-test on the main preview: a level drain is listed; typing 1:40 in Details gives "Falls 1:40 ... 250 mm lower over 10,000 mm", label "DR ø100 1:40", row clear. Pass.
+- Open decisions: 2 (starting fall for new drains, recommended 1:60; three small defaults).
+
 ## 20 Dec 2026, 14:53 SGT · PR 79 merged: services at 50 percent
 
 - Owner's six answers recorded; services see-through at 50 percent (was 60). Gate green first time; on the main preview a drawn duct's fill opacity reads 0.5. Pass.
