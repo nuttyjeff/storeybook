@@ -70,11 +70,22 @@ const LIB_STEPS={
 const LIM=1e7;const inLim=v=>typeof v!=='boolean'&&v!==null&&v!==''&&isFinite(v)&&Math.abs(v)<=LIM;
 const isPair=p=>Array.isArray(p)&&p.length>=2&&inLim(p[0])&&inLim(p[1]);
 /* clean one saved object; returns the object, 'unknown' for a type this version cannot show, or null if it is broken */
+/* ---- untrusted plan files (security review, 21 Dec 2026) ---- */
+const SAFE_ID=/^[A-Za-z0-9_.:-]{1,64}$/,SAFE_COL=/^#[0-9a-fA-F]{3,8}$/,UNSAFE_CH=/[<>"'`\\]/,FREE_TEXT=new Set(['name','label','text','note','notes','title','desc','brand']);
+const ID_KEYS=['id','gid','on','from','to'];
+function planSafe(n){for(const k of Object.keys(n)){const v=n[k];
+  if(ID_KEYS.includes(k)){if(v!=null&&!(typeof v==='string'&&SAFE_ID.test(v))){if(k==='id')delete n.id;else if(k==='gid')n.gid=null;else delete n[k]}continue}
+  if(/col(ou)?r?$|^col|fill$|stroke$/i.test(k)){if(v!=null&&!(typeof v==='string'&&SAFE_COL.test(v)))delete n[k];continue}
+  if(typeof v==='string'&&!FREE_TEXT.has(k)&&UNSAFE_CH.test(v))n[k]=v.replace(/[<>"'`\\]/g,'')}
+  return n}
 function normObj(o,seen){
   if(!o||typeof o!=='object')return null;
   if(typeof o.t!=='string'||!o.t)return null;
   if(!KNOWN_T.includes(o.t))return 'unknown';
   const n=Object.assign({},o);
+  /* a plan file is untrusted (security review G8, 21 Dec 2026: a crafted colour or id ran script when written into the page). Ids are plain names,
+     colours are hex, and no other field may carry the characters that break out of markup; names, labels and text are escaped where they are shown */
+  planSafe(n);
   if(typeof n.id!=='string'||!n.id||seen.has(n.id))n.id=uid();seen.add(n.id);
   if(n.gid!=null&&typeof n.gid!=='string')n.gid=String(n.gid);if(n.gid===undefined)n.gid=null;
   const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
@@ -125,7 +136,7 @@ function migratePlan(raw,asIs){
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
   ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
-    b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:String(l.id||uid()),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
+    b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
     if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
     /* a plan that carries the mark rs was saved by a StoreyBook that splits rooms as walls are drawn: its rooms are already what the session made of them, and they open

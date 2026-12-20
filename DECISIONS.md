@@ -4,7 +4,34 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **21 Dec 2026 · Version number for the release you asked for (20 Dec: "make whatever PR i had since the last live, live").**
+  - What it is: the live site (storeybook.pages.dev) runs 5.0.0 plus two small fixes. Main has pull requests 54 to 62 and 64 to 82 that are not live: the services system (draw, Tags, legend, clash check, U-bends, headroom, open ends, falls, drops), conference rooms, roofs and crowns, the Feedback button, the AI tutorial chapter, new plans at 3,600 mm to the slab. Plans saved in 5.0.0 open unchanged.
+  - Where it shows: the number in the app and in a saved file's name.
+  - Why it came up: you asked me to suggest a number; my question was cut off by a restart before you answered. Your rule so far has been "version stays 5.0.0".
+  - Option A (recommended): 5.1.0. A feature release: much new, nothing removed, old plans open unchanged. Keeps 6.0 for when the AI agents start designing services (G4 to G6).
+  - Option B: 6.0.0, marking the services system as the first step of the whole-building goal.
+  - Option C: keep 5.0.0.
+  - Meanwhile: nothing released. The release waits for your answer in a conversation (releases are yours). A security review of everything going live is being done tonight so it is ready.
+
+- **21 Dec 2026 · The Feedback link inside the app.**
+  - What it is: the Feedback button you asked for on 16 Dec (top bar, the More menu, Search) opens your Google form through a Google Apps Script web address, and shows a QR code for the same address.
+  - Why it came up: the security review before the release found it is the only link in the app, and your rule is "no passcode, link or contact detail in the app (only the name Jeff Ying)". No exception is written down. It sends no plan data; it only opens the address.
+  - Option A (recommended): keep it as an approved exception, recorded here; and on your side make sure the script runs as "Anyone, execute as me" so it shows no account email, with a simple spam check if spam arrives.
+  - Option B: remove the link and QR code; feedback goes by another route.
+  - Can be changed later. Meanwhile: kept (it is your own request), not yet live.
+
+- **21 Dec 2026 · App script size limit (blocks G3, the AI's services commands).**
+  - What it is: the release gate limits the size of the app's main script, the file every visitor downloads before the app starts. You set the limit at 1,280 KB on 12 Dec.
+  - Why it came up: main is at about 1,277 KB. The first slice of G3 (commands that let an AI agent draw ducts, pipes, risers and devices, refusing what the approved rules forbid, plus an exhaust fan and roof outlet) adds about 9 KB, so the gate fails on size alone. For a visitor, 9 KB is under a hundredth of a second and cached after the first visit.
+  - Option A: raise it to 1,312 KB now, and again for each later G3 slice.
+  - Option B (recommended): raise it once to about 1,408 KB, enough for the rest of G3 (five disciplines' commands), and put "load the AI code only when the AI is used" on the backlog before the app nears 1.5 MB.
+  - Option C: keep 1,280 KB and first move the AI code into a file loaded only when the AI is used (a few days, with phone and offline testing).
+  - Meanwhile: G3 slice 1 is built and tested (7 new checks; every gate layer passes with the raise), parked as patches in docs/pending/g3-slice1, not merged. It also changes the AI's commands, so it is scored on Monday night after it merges.
+- **21 Dec 2026 · Should the AI's riser command refuse a drainage riser under 100 mm?**
+  - What it is: the approved rule SVC-D18 (PUB Table 7) gives 100 mm as the smallest discharge pipe and the smallest stack. The AI's new "service" command refuses a drain under 100 mm; the question is the "riser" command too.
+  - Option A (recommended): refuse a drainage riser under 100 mm as well, naming SVC-D18, since a riser is a stack. Small condensate or vent lines are drawn as pipes labelled condensate instead.
+  - Option B: refuse only horizontal drains.
+  - Only the AI's commands; the hand tool refuses nothing. Can be changed later.
 
 ## Answered
 

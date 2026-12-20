@@ -1,0 +1,400 @@
+From ea136badc817ab141815482dcad917af59c9ec3e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:33:07 +0000
+Subject: [PATCH 1/3] G3 slice 1: the AI's services design commands, refusals
+ by approved rules, exhaust fan and roof outlet
+
+Commands for aiRun: service (one run per straight piece, size or dia, level below the soffit or above the floor, drainage at 1:60 by default),
+riser, device (on a run of its system, refused when none is in reach), services_zone, offset_crossings, drop, and check services (clashes,
+headroom, open ends, connected on plan only, drainage falls as text). Refused by SVC-D18 (drainage under 100 mm or outside 1:20 to 1:60),
+SVC-D23 (condensate drain under 1:100) and ARC-51 (underside under 2,000). Library 17: exhaust fan EXF and roof exhaust outlet ROUT, both
+taking exhaust air ducts; a duct meets the fan at its centre. AI prompt lists the commands. Checks s-cmd-*.
+
+Claude-Session: https://claude.ai/code/session_01KMMb9LFfrbrWfQGBBnBvLo
+---
+ BACKLOG.md                                  |  2 +-
+ DECISIONS.md                                | 18 ++++-
+ docs/geometry-schema.md                     | 19 +++++
+ src/app/025-services-library.js             |  8 +-
+ src/app/060-migrations.js                   |  4 +-
+ src/app/454-services-ends.js                |  3 +-
+ src/app/456-services-fall.js                |  5 +-
+ src/app/457-services-drops.js               |  5 +-
+ src/app/458-services-ai.js                  | 83 +++++++++++++++++++++
+ src/app/490-ai-core.js                      |  7 +-
+ src/app/500-ai-commands.js                  |  6 +-
+ test/release/checks/smoke/mount.mjs         |  6 +-
+ test/release/checks/smoke/services-cmds.mjs | 53 +++++++++++++
+ 13 files changed, 205 insertions(+), 14 deletions(-)
+ create mode 100644 src/app/458-services-ai.js
+ create mode 100644 test/release/checks/smoke/services-cmds.mjs
+
+diff --git a/BACKLOG.md b/BACKLOG.md
+index 42b3b3a..6307469 100644
+--- a/BACKLOG.md
++++ b/BACKLOG.md
+@@ -16,7 +16,7 @@ Prompt the AI to design a whole building; AI agents as the consultants produce t
+ - [x] **Connections compare heights too** (redesigned demo, 20 Dec): a drain under the slab counted as connected to a WC on the same floor because they overlap on plan. Done when: a connection needs the run end within reach in height as well, except the through-slab link to the floor above.
+ - [ ] **Demo leftovers (20 Dec):** L2 board not fed from the main switchboard (no cable riser drawn); chilled water flow and return as one line; furniture and device labels over room names; sanitary fittings are boxes in 3D; no exhaust fan or roof outlet in the Library.
+ - [ ] **Owner, 20 Dec: design the demo properly.** In progress: (1) coder: Building view without services, Pass under next to a tee, One zone with automatic U-bend offsets, 2.0 m headroom check (ARC-51); (2) coder: labels, typical-floor notice, see-through services, sanitary fittings, connections and open ends; (3) research: sizing and spacing criteria from cited sources for approval (docs/rules-drafts). Then: new plans to 3,600 floor to slab with doors at 2,100 and windows at their own head (owner, 20 Dec; done after the two coders merge, so their checks are not changed under them); then redesign the demo with all of it and the 26 approved criteria in docs/rules/services.md.
+-- [ ] **G3. Design commands per discipline.** Includes (owner, 20 Dec) an exhaust fan and roof outlet in the Library so exhaust ducts end connected. Includes (owner, 20 Dec): draft the minimum gaps between services (soft clashes) from cited Singapore sources into docs/rules/ for approval, then add them to the clash check. The commands an agent needs to place and size its own system, each refusing what its rule file forbids. No AI calls to build or check.
++- [ ] **G3. Design commands per discipline.** Includes (owner, 20 Dec) an exhaust fan and roof outlet in the Library so exhaust ducts end connected. Includes (owner, 20 Dec): draft the minimum gaps between services (soft clashes) from cited Singapore sources into docs/rules/ for approval, then add them to the clash check. The commands an agent needs to place and size its own system, each refusing what its rule file forbids. No AI calls to build or check. *Slice 1 done (20 Dec 2026, branch g3-cmds):* the AI commands service, riser, device, services_zone, offset_crossings, drop and check services, refusing by SVC-D18, SVC-D23 and ARC-51; the exhaust fan and roof exhaust outlet in the Library. Left: commands per discipline beyond services (structure, architecture, cost); the soft-clash gaps (draft from cited sources, owner approval); a roof check that a riser ends at a roof outlet; scoring with the reference suite.
+ - [ ] **G4. One discipline agent end to end (needs AI spend).** Proposed first: sprinklers, since the rules are the most spatial and checkable. Scored against a reference set like the facade suite.
+ - [ ] **G5. A reviewer agent and the rounds (needs AI spend).** It runs the clash and rule checks, hands issues back, and the round count and issues closed are reported.
+ - [ ] **G6. The other discipline agents in parallel (needs AI spend).** Mechanical, electrical, plumbing, structure, cost.
+diff --git a/DECISIONS.md b/DECISIONS.md
+index 7371ff7..5e14770 100644
+--- a/DECISIONS.md
++++ b/DECISIONS.md
+@@ -4,7 +4,23 @@ Newest first. Each entry: the question, the options, my recommendation, and what
+ 
+ ## Open
+ 
+-None.
++- **20 Dec 2026 · App script size cap, again.** *What it is:* the release gate has a size limit on the app's main script file (the code every
++  visitor downloads before the app starts; check b7 in the build layer). You set it at 1,280 KB on 12 Dec 2026. *Why it came up:* main now stands at
++  1,277 KB, and the AI's services design commands (backlog G3, first slice: the AI can draw service runs, risers and devices, offset crossings, make
++  drops and read the services checks) add about 9 KB, so the gate would fail on size alone. More G3 slices (one set of commands per discipline) will
++  add more. *Options:* (a) raise the cap to 1,312 KB now, and again when later slices need it; (b) raise it once to about 1,408 KB to cover the rest
++  of G3; (c) keep 1,280 KB and first move code out of the main script into a file loaded only when the AI is used (a few days of work, and it has to
++  be tested on phones and offline). *For a user:* 9 KB is under a hundredth of a second on a normal connection and is cached after the first visit;
++  nothing they can see changes. *Can it change later:* yes, it is one number in the gate. *Recommendation:* (b), with (c) as a backlog item before
++  the app nears 1.5 MB, because the goal adds commands for five disciplines and a cap raised slice by slice will stop the nightly work each time.
++  *Meanwhile:* the branch raises the cap to 1,312 KB in its own commit, so it can be dropped if you choose (c).
++- **20 Dec 2026 · Should the 100 mm minimum also refuse a drainage riser?** *What it is:* the approved rule SVC-D18 (PUB sewerage code, Table 7)
++  sets 100 mm as the smallest discharge pipe and also the smallest discharge stack. A drainage riser in StoreyBook is a stack: the vertical drain
++  through floors. *Where it shows:* only when the AI asks for a drainage riser (the "riser" command); the Services tool by hand refuses nothing.
++  *Why it came up:* the brief for this work named the pipe part of the rule; the stack part is in the same approved rule. *Options:* (a) refuse a
++  drainage riser under 100 mm too, naming SVC-D18 (as built); (b) refuse only horizontal drainage pipes and let any riser size through. *Risk:* (a)
++  could refuse a small riser that is really a condensate or vent line drawn as drainage. *Can it change later:* yes, one line. *Recommendation:* (a),
++  because the rule's text covers stacks and a condensate line is better drawn as a pipe labelled condensate.
+ 
+ ## Answered
+ 
+diff --git a/docs/geometry-schema.md b/docs/geometry-schema.md
+index bfeade8..44b9e8a 100644
+--- a/docs/geometry-schema.md
++++ b/docs/geometry-schema.md
+@@ -775,3 +775,22 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
+ - **Connections compare heights.** A run end over a unit it serves is connected when its own level meets the unit's connection height (within 25 mm,
+   rounding only) or through a drop. Otherwise Checks lists it under **Connected on plan only · services** (every floor), with "Drop to it"; a drain
+   over a fitting on its own floor is listed there with no button. Open ends is unchanged.
++
++## The AI's services commands (backlog G3, slice 1, 20 Dec 2026)
++
++`458-services-ai.js`, run by `aiRun` (500-ai-commands.js). They make the same objects the tools make by hand; nothing new is stored.
++
++- **service** `{"system","pts",["size":"WxH"|"dia"],["level":{"below_soffit"}|{"above_floor"}],["fall"],["label"]}`: one run per straight piece (`svcMake`).
++  `below_soffit` sets `sd`, `above_floor` sets `z` (the underside). Drainage falls 1:60 toward its last point unless `fall` says otherwise (`0` is
++  level); a fall on another system is allowed. In One zone the new pieces' crossings are offset at once, as the tool does.
++- **riser** `{"system","x","y",["size"|"dia"],["from"],["to"]}` (`svcRiserNew`); **device** `{"code","x","y"}`: on the nearest run of its system
++  within `SVC_DEV_REACH` of the run's edge, refused when there is none (a floor trap needs no run); **services_zone** `{"mode":"one|bands"}` (`svz`);
++  **offset_crossings** (`svcOffsetDo`); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
++- **check services**: the clash, headroom, open ends, connected on plan only and drainage falls checks as text lines, every floor.
++- **Refusals** (approved rules only, named in the message; the whole command is refused and nothing is drawn): SVC-D18, a drainage discharge pipe or
++  stack under 100 mm, or a fall outside 1:20 to 1:60; SVC-D23, a condensate drain (labelled condensate, or ending on an AHU) falling less than 1:100;
++  ARC-51, a run whose lowest underside is under 2,000 above its floor (a drop is not a run).
++
++Library revision 17 adds the **exhaust fan** `EXF` (Plant, a wall item, 400 x 200 x 400, underside 2,300) and the **roof exhaust outlet** `ROUT`
++(Plant, 600 x 600 x 600, placed on the roof). Both take exhaust air ducts (`SVC_PLANT`); a duct meets the fan at its centre (`SVC_DROP_AT`). A
++ceiling-hung unit's connection height is now worked from the ceiling and its `drop`. Sizes and heights are drawing defaults chosen for this app.
+diff --git a/src/app/025-services-library.js b/src/app/025-services-library.js
+index cc9b1c3..a29144b 100644
+--- a/src/app/025-services-library.js
++++ b/src/app/025-services-library.js
+@@ -8,7 +8,13 @@ const SVC_LIB_CSV="\nSPRH,Sprinkler head on a pipe,Services,dsp,80,80,60,,0,0,0,
+    in the range of the sink unit and the other pantry items: not product sizes and not from a code. The basin and urinal hang on a wall (mount height
+    is the underside above the floor) */
+ const SAN_LIB_CSV="\nWC4070,WC (water closet),Sanitary,wc,400,700,400,,0,0,0,no,,,,Sanitary,,\nWB6045,Wash basin,Sanitary,basin,600,450,200,,0,0,0,no,,,,Sanitary,wall,650\nUR4035,Urinal,Sanitary,urinal,400,350,650,,0,0,0,no,,,,Sanitary,wall,400";
++/* exhaust (backlog G3, 20 Dec 2026): an exhaust fan, a wall item by default (it can be set to hang from the ceiling), that an exhaust air duct ends on and
++   is connected to at the fan's centre; and a roof exhaust outlet, a plain item placed on the roof at the top of an exhaust riser. Plant, so the schedule
++   counts them and 454-services-ends.js connects exhaust ducts to them. Sizes and the fan's mounting height are DRAWING defaults chosen for this app:
++   not product sizes and not from a code */
++const EXH_LIB_CSV="\nEXF,Exhaust fan,Plant,rect,400,200,400,,0,0,0,no,,,,Plant,wall,2300\nROUT,Roof exhaust outlet,Plant,rect,600,600,600,,0,0,0,no,,,,Plant,,";
++const EXH_LIB_CODES=/^(EXF|ROUT)$/;
+ const SAN_LIB_CODES=/^(WC4070|WB6045|UR4035)$/;
+ const SVC_LIB_CODES=/^(SPRH|DIFS|GRLR|GRLE|VLV|CLNO|FTRP|AHU|PUMP|TANK|SWB|DB)$/;
+ /* the whole built-in library: the first page's list and these */
+-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV;
++const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV;
+diff --git a/src/app/060-migrations.js b/src/app/060-migrations.js
+index 78b95f0..ea13ba4 100644
+--- a/src/app/060-migrations.js
++++ b/src/app/060-migrations.js
+@@ -7,7 +7,7 @@
+    - each step must be safe to run twice
+    - only change values that still equal the old default, so users' own edits survive
+    - anything this version does not understand (new object types, new fields) is kept and written back on save */
+-const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=16;
++const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=17;
+ /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
+    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
+ const APP_RELEASED='2026-12-13';
+@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
+ /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
+ const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
+ const LIB_STEPS={
++  /* the exhaust fan and the roof exhaust outlet (backlog G3, 20 Dec 2026) */
++  16:(lib,notes)=>{const add=defLib().filter(d=>EXH_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: exhaust fan and roof exhaust outlet')},
+   /* sanitary fittings: WC, wash basin, urinal (owner's review, 20 Dec 2026) */
+   15:(lib,notes)=>{const add=defLib().filter(d=>SAN_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: sanitary fittings (WC, wash basin, urinal)')},
+   /* service devices that sit on runs, and plant (goal step G1, slice 3) */
+diff --git a/src/app/454-services-ends.js b/src/app/454-services-ends.js
+index 8db3e04..e27c9ed 100644
+--- a/src/app/454-services-ends.js
++++ b/src/app/454-services-ends.js
+@@ -16,7 +16,8 @@
+    Anything else is an open end, listed in Checks under "Open ends · services". */
+ /* the plant that serves each system, by library code. A copy keeps its code, so it keeps its connections */
+ /* an air handling unit also takes its condensate drain (rule SVC-D23) */
+-const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr']};
++/* an exhaust fan and a roof exhaust outlet take exhaust air ducts (backlog G3) */
++const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr'],EXF:['ea'],ROUT:['ea']};
+ /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
+ const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink)$/.test(o.shape||'');
+ /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
+diff --git a/src/app/456-services-fall.js b/src/app/456-services-fall.js
+index 2e617e0..4761bef 100644
+--- a/src/app/456-services-fall.js
++++ b/src/app/456-services-fall.js
+@@ -52,5 +52,6 @@ $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-svcstep
+ /* new drainage pipes drawn with the Services tool start at 1:60 (owner, 20 Dec 2026), the shallowest fall the approved rule SVC-D18 allows (PUB COP Sewerage and Sanitary Works, Table 7: 1:20 to 1:60).
+    The stored level is the high end, so each later piece starts where the one before ended */
+ const SVC_FALL_NEW=60;
+-function svcFallNew(out){let acc=0;out.forEach(o=>{if(!o||o.sys!=='dr'||!Array.isArray(o.pts)||o.pts.length!==2)return;const L=Math.hypot(o.pts[1][0]-o.pts[0][0],o.pts[1][1]-o.pts[0][1]);o.fall=SVC_FALL_NEW;delete o.low;
+-  if(acc){if(o.z!=null)o.z=Math.round((o.z-acc)*10)/10;else if(o.sd!=null)o.sd=Math.round((o.sd+acc)*10)/10;else if(o.drop!=null)o.drop=Math.round((o.drop+acc)*10)/10}acc+=L/SVC_FALL_NEW})}
++/* n: another fall (the AI's "fall"); any: every system, not only drainage */
++function svcFallNew(out,n,any){n=n>0?n:SVC_FALL_NEW;let acc=0;out.forEach(o=>{if(!o||(!any&&o.sys!=='dr')||!Array.isArray(o.pts)||o.pts.length!==2)return;const L=Math.hypot(o.pts[1][0]-o.pts[0][0],o.pts[1][1]-o.pts[0][1]);o.fall=n;delete o.low;
++  if(acc){if(o.z!=null)o.z=Math.round((o.z-acc)*10)/10;else if(o.sd!=null)o.sd=Math.round((o.sd+acc)*10)/10;else if(o.drop!=null)o.drop=Math.round((o.drop+acc)*10)/10}acc+=L/n})}
+diff --git a/src/app/457-services-drops.js b/src/app/457-services-drops.js
+index 54af9e3..c14bb72 100644
+--- a/src/app/457-services-drops.js
++++ b/src/app/457-services-drops.js
+@@ -18,6 +18,8 @@
+ /* where a drop meets each kind of unit, mm above its floor. DRAWING DEFAULTS chosen for this app so a drop meets the unit where it looks right:
+    NOT connection heights from a product, a manufacturer or any code. b is the unit's underside above the floor (its z), h its height. Edit here. */
+ const SVC_DROP_AT=[
++  /* an exhaust fan is met at its centre (backlog G3) */
++  {k:'fan',say:'its centre',test:q=>q.code==='EXF',at:(b,h)=>b+h/2},
+   {k:'plant',say:'its top',test:q=>!!SVC_PLANT[q.code],at:(b,h)=>b+h},
+   {k:'wc',say:'400 above the floor',test:q=>q.shape==='wc',at:b=>b+400},
+   {k:'wall',say:'half way up it',test:q=>q.shape==='basin'||q.shape==='urinal',at:(b,h)=>b+h/2},
+@@ -26,7 +28,8 @@ const SVC_DROP_AT=[
+ /* how near a run's own level must be to a unit's connection height to meet it without a drop: rounding only, not a clearance */
+ const SVC_DROP_TOL=25;
+ const svcDropRow=q=>SVC_DROP_AT.find(r=>r.test(q))||null;
+-function svcDropAt(q){const r=svcDropRow(q);if(!r)return null;return r.at(Math.max(0,+q.z||0),Math.max(0,+q.h||0))}
++/* b: a floor or wall item's underside is its z; a ceiling item's top is its drop below the ceiling */
++function svcDropAt(q){const r=svcDropRow(q);if(!r)return null;const h=Math.max(0,+q.h||0),b=mountOf(q)==='ceiling'?svcCeil()-Math.max(0,+q.drop||0)-h:Math.max(0,+q.z||0);return r.at(Math.max(0,b),h)}
+ const svcDn=o=>Array.isArray(o&&o.dn)?o.dn:[];
+ const svcEndPt=(o,e)=>o.pts[e?o.pts.length-1:0];
+ /* the unit under a run end that the run's system serves, a drop can go to: {q, nodrop} or null. nodrop: a drain over a sanitary fitting on its own floor */
+diff --git a/src/app/458-services-ai.js b/src/app/458-services-ai.js
+new file mode 100644
+index 0000000..9b2d038
+--- /dev/null
++++ b/src/app/458-services-ai.js
+@@ -0,0 +1,83 @@
++/* ================= services: the AI's design commands ================= */
++/* Goal step G3, slice 1 (backlog, 20 Dec 2026): the commands a services agent needs, run by aiRun (500-ai-commands.js) exactly as the tools run them by
++   hand, so the AI's runs, risers and devices are the same objects a person draws.
++     service           one run per straight piece, as the Services tool draws it. Drainage falls 1:60 toward its last point unless "fall" says otherwise
++     riser             a vertical run through floors                  device   a device from the Library, on a run of its system
++     services_zone     the plan's level setting (One zone or Separate bands, 455-services-zone.js)
++     offset_crossings  Offset all crossings on this floor               drop     a run end over plant or a fitting it serves, joined to it
++     check services    the five services checks as text lines
++   REFUSALS. A command is refused only by an approved rule ("In use" in docs/rules/), and the refusal names it. Nothing else is checked here:
++     SVC-D18  a drainage discharge pipe (or stack) under 100 mm, or laid at a fall outside 1:20 to 1:60 (services.md)
++     SVC-D23  a condensate drain from an AHU that falls less than 1:100 (services.md; the same reading as the Drainage falls check, 456-services-fall.js)
++     ARC-51   a run whose underside is below 2,000 above its floor (architecture.md); a drop down to a unit is not a run and is not refused
++   A device with no run of its system within reach is refused too: that is not a code rule, it is where the device would sit. */
++const SVC_D18_DIA=100;
++/* a system named by its key (sa), its code (SA) or its name (Supply air duct) */
++function svcAiSys(v){const s=String(v||'').trim().toLowerCase();if(svcHas(s))return s;const k=Object.keys(SVC_SYS).find(k=>SVC_SYS[k].code.toLowerCase()===s||SVC_SYS[k].n.toLowerCase()===s);
++  if(!k)throw new Error('system must be one of '+Object.keys(SVC_SYS).join(', '));return k}
++/* "size":"400x300" (a duct, tray or trunking) or "dia":100 (a pipe): {w, h} or null */
++function svcAiSize(sys,c){const T=SVC_SYS[sys];
++  if(c.dia!=null){const v=aiNum(c.dia,NaN);if(!(v>=10&&v<=3000))throw new Error('dia must be 10 to 3000 mm');if(!T.round)throw new Error(T.n+' is rectangular: give "size":"WxH" in mm');return{w:Math.round(v),h:Math.round(v)}}
++  if(c.size!=null){const m=/^\s*(\d+(?:\.\d+)?)\s*(?:[x×*]\s*(\d+(?:\.\d+)?))?\s*$/i.exec(String(c.size));if(!m)throw new Error('size must be "WxH" in mm, as "400x300"');const w=Math.round(+m[1]),h=T.round?w:Math.round(m[2]!=null?+m[2]:w);
++    if(!(w>=10&&w<=5000&&h>=10&&h<=5000))throw new Error('size must be 10 to 5000 mm each way');return{w,h}}
++  return null}
++/* "level":{"below_soffit":30} (its top below the slab soffit) or {"above_floor":2700} (its underside above the floor) */
++function svcAiLevel(o,lv){if(lv==null)return;if(typeof lv!=='object')throw new Error('level must be {"below_soffit":mm} or {"above_floor":mm}');
++  if(lv.below_soffit!=null){const v=aiNum(lv.below_soffit,NaN);if(!(v>=0&&v<=30000))throw new Error('below_soffit must be 0 or more, in mm');o.sd=Math.round(v);delete o.z;delete o.drop;return}
++  if(lv.above_floor!=null){const v=aiNum(lv.above_floor,NaN);if(!(v>=0&&v<=30000))throw new Error('above_floor must be 0 or more, in mm');o.z=Math.round(v);delete o.sd;delete o.drop;return}
++  throw new Error('level must be {"below_soffit":mm} or {"above_floor":mm}')}
++/* "fall":60 or "1:60": the n of 1 in n; 0 is level */
++function svcAiFall(v){if(v==null)return null;const m=/^\s*1\s*:\s*(\d+(?:\.\d+)?)\s*$/.exec(String(v)),n=m?+m[1]:aiNum(v,NaN);if(!(n>=0&&isFinite(n)))throw new Error('fall must be a number, 60 for 1:60, or 0 for level');return n}
++/* why the rules refuse one piece, or '' */
++function svcAiRefuse(o){const out=[];
++  if(o.sys==='dr'){const cond=svcIsCond(o,S.objs);if(!cond&&o.w<SVC_D18_DIA-0.5)out.push(`refused by rule SVC-D18 (${SVC_FALLS.dr.cite}): a drainage discharge pipe is at least ${SVC_D18_DIA} mm, this one is ${r1(o.w)}`);
++    const why=svcFallWhy(o,S.objs);if(why)out.push(cond?`refused by rule ${SVC_FALLS.cond.rule} (${SVC_FALLS.cond.cite}): a condensate drain falls at least 1:${SVC_FALLS.cond.max}; this one ${why}`:`refused by rule SVC-D18 (${SVC_FALLS.dr.cite}): a drainage discharge pipe is laid at a fall of 1:${SVC_FALLS.dr.min} to 1:${SVC_FALLS.dr.max}; this one ${why}`)}
++  const lv=svcLevel(o);if(lv.mbot<SVC_HEAD.min-0.5)out.push(`refused by rule ${SVC_HEAD.rule} (${SVC_HEAD.cite}): headroom is at least ${fmt(SVC_HEAD.min)} to the underside of any duct or pipe; this run's underside is ${fmt(Math.round(lv.mbot))} above the floor. Raise it, or use "drop" to come down to a unit`);
++  return out.join('; ')}
++/* {"do":"service","system","pts",["size"|"dia"],["level"],["fall"],["label"]}: the pieces, made and checked, none added if any is refused */
++function svcAiService(c){if(roofMode)throw new Error('services are drawn on a floor, not on the roof');const sys=svcAiSys(c.system),pts=aiPts(c.pts);if(pts.length<2)throw new Error('service needs pts: 2 or more [x,y]');
++  const out=svcMake(pts,sys);if(!out.length)throw new Error('service needs 2 points at least 1 mm apart');const sz=svcAiSize(sys,c),F=svcAiFall(c.fall),lab=c.label!=null?String(c.label).slice(0,60):'';
++  out.forEach(o=>{if(sz){o.w=sz.w;o.h=sz.h}svcAiLevel(o,c.level);if(lab)o.label=lab});
++  /* drainage starts at 1:60, the shallowest fall SVC-D18 allows, as the tool draws it; each piece carries on from the one before */
++  const n=F!=null?F:sys==='dr'?SVC_FALL_NEW:0;if(n>0)svcFallNew(out,n,true);
++  const why=out.map(svcAiRefuse).find(Boolean);if(why)throw new Error(why);
++  out.forEach(o=>S.objs.push(o));clashDirty=true;svcClashDirty=true;let txt='';
++  /* One zone: the new pieces' crossings offset at once, as the tool does */if(svcZoneOn()){const R=svcOffsetDo(new Set(out.map(o=>o.id)));if(R.moved.length)txt=`, ${R.moved.length} crossing${R.moved.length>1?'s':''} offset`}
++  return`service ${SVC_SYS[sys].code} ${svcSize(sys,out[0].w,out[0].h)}, ${out.length} piece${out.length>1?'s':''}${n>0?' at 1:'+r1(n):''}${txt} (ids ${out.map(o=>o.id).join(', ')})`}
++/* {"do":"riser","system","x","y",["size"|"dia"],["from"],["to"]} */
++function svcAiRiser(c){if(roofMode)throw new Error('a riser is placed on a floor it passes, not on the roof');const sys=svcAiSys(c.system),x=aiNum(c.x,NaN),y=aiNum(c.y,NaN);if(!isFinite(x)||!isFinite(y))throw new Error('riser needs x and y (mm)');
++  const o=svcRiserNew([x,y],sys),sz=svcAiSize(sys,c);if(sz){o.w=sz.w;o.d=sz.h}o.from=null;o.to=null;
++  ['from','to'].forEach(k=>{if(c[k]==null)return;const l=aiLevelByName(c[k]);if(!l)throw new Error('no floor '+c[k]);o[k]=l.id});
++  if(sys==='dr'&&o.w<SVC_D18_DIA-0.5)throw new Error(`refused by rule SVC-D18 (${SVC_FALLS.dr.cite}): a discharge stack is at least ${SVC_D18_DIA} mm, this one is ${r1(o.w)}`);
++  if(S.bld){const[lo,hi]=coreRange(S.bld,o),li=S.bld.levels.indexOf(bldLevel(S));if(li<lo||li>hi)throw new Error('this floor is not between the riser\'s from and to floors: go_floor to a floor it passes first')}
++  S.objs.push(o);clashDirty=true;svcClashDirty=true;return`riser ${SVC_SYS[sys].code} ${svcSize(sys,o.w,o.d)} (id ${o.id})`}
++/* {"do":"device","code","x","y"}: on the nearest run of its system within reach, or refused */
++function svcAiDevice(c,ITEM){if(roofMode)throw new Error('devices are placed on a floor, not on the roof');const l=aiLib(c.code);if(!l)throw new Error('unknown code '+c.code);const K=SVC_DEV[l.shape];
++  if(!K)throw new Error(l.code+' is not a service device: use place');const x=aiNum(c.x,NaN),y=aiNum(c.y,NaN);if(!isFinite(x)||!isFinite(y))throw new Error('device needs x and y (mm)');
++  if(K.at==='floor'){const o=ITEM(l,x,y,c.rotation)[0];devSync();return`${l.code} (id ${o.id})`}
++  let hit=null,bd=Infinity;S.objs.forEach(r=>{if(!svcRun(r)||!svcHas(r.sys)||!K.sys.includes(r.sys))return;const n=devNear(r,x,y);if(n&&n.d<=Math.max(20,+r.w||0)/2+SVC_DEV_REACH&&n.d<bd){bd=n.d;hit={r,n}}});
++  if(!hit)throw new Error(`refused: a ${K.n.toLowerCase()} sits on a ${K.sys.map(s=>SVC_SYS[s].n.toLowerCase()).join(' or ')}, and there is none within ${SVC_DEV_REACH} mm of the run's edge at (${Math.round(x)},${Math.round(y)}). Draw the run first`);
++  const o=ITEM(l,hit.n.x,hit.n.y,0)[0];o.x=Math.round(hit.n.x*10)/10;o.y=Math.round(hit.n.y*10)/10;o.on=hit.r.id;o.at=hit.n.at;delete o.p;devSync();return`${l.code} on ${SVC_SYS[hit.r.sys].code} run ${hit.r.id} (id ${o.id})`}
++/* {"do":"drop","id",["end":0|1]}: each end of the run over a unit it serves on plan only is joined to it */
++function svcAiDrop(c){const o=byId(c.id);if(!svcPiece(o))throw new Error('drop needs the id of a service run');const E=c.end!=null?[aiNum(c.end,-1)]:[0,1],done=[];
++  E.forEach(e=>{if(e!==0&&e!==1)return;const x=svcDropEnd(o,e);if(x&&x.state==='plan'){o.dn=[...new Set(svcDn(o).concat(e))].sort();done.push(x.qn)}});
++  if(!done.length)throw new Error('no end of run '+o.id+' is over plant or a fitting it serves without meeting it, so there is nothing to drop to');clashDirty=true;svcClashDirty=true;return'drop to '+done.join(', ')}
++/* {"do":"check","what":"services"}: clashes, headroom, open ends, connected on plan only and drainage falls, every floor, as text lines */
++function svcCheckText(){ensureBld(S);svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';const L=[],cap=(a,n)=>a.slice(0,n).join('; ')+(a.length>n?`; and ${a.length-n} more`:''),
++    per=(F,txt)=>{const a=[];F.forEach(f=>(f.list||[]).forEach(c=>a.push(`${f.name}: ${txt(c)}`)));return a};
++  try{L.push(svcClashText())}catch(e){console.error(e)}
++  try{const a=per(svcHeadAll(),c=>`${c.txt} (id ${c.id}) underside ${fmt(Math.round(c.h))} above the floor`);L.push(`Headroom under services (rule ${SVC_HEAD.rule}, at least ${fmt(SVC_HEAD.min)}): ${a.length?a.length+' below: '+cap(a,20):'none below'}.`)}catch(e){console.error(e)}
++  try{const F=svcEndsAll(),a=per(F,c=>`${c.txt} (id ${c.id})`),p=[];F.forEach(f=>(f.plan||[]).forEach(c=>p.push(`${f.name}: ${c.txt} (id ${c.id})${c.nodrop?'':'; use drop'}`)));
++    L.push(`Open ends: ${a.length?a.length+': '+cap(a,20):'none'}.`);L.push(`Connected on plan only (over a unit, not meeting it): ${p.length?p.length+': '+cap(p,20):'none'}.`)}catch(e){console.error(e)}
++  try{const a=per(svcFallAll(),c=>`${c.txt} (id ${c.id})`);L.push(`Drainage falls (rule ${SVC_FALLS.dr.rule}, 1:${SVC_FALLS.dr.min} to 1:${SVC_FALLS.dr.max}): ${a.length?a.length+' outside: '+cap(a,20):'none outside'}.`)}catch(e){console.error(e)}
++  return L.join('\n')}
++/* the service commands, for aiRun's switch: the log line, or null when d is not one of them */
++function svcAiCmd(d,c,ITEM,info){switch(d){
++  case 'service':return svcAiService(c);
++  case 'riser':return svcAiRiser(c);
++  case 'device':return svcAiDevice(c,ITEM);
++  case 'services_zone':{const m=String(c.mode||'').toLowerCase();if(m!=='one'&&m!=='bands')throw new Error('mode must be one or bands');if(m==='one')S.svz=1;else delete S.svz;return'services levels: '+(m==='one'?'one zone':'separate bands')}
++  case 'offset_crossings':{if(roofMode)throw new Error('offset_crossings works on a floor, not on the roof');const R=svcOffsetDo(null);
++    info.push(`Offset crossings: ${R.moved.length} moved${R.moved.length?' ('+R.moved.map(m=>m.txt+', id '+m.id).slice(0,20).join('; ')+')':''}${R.left.length?`; ${R.left.length} left: `+R.left.slice(0,20).map(x=>x.key.replace('|',' and ')+': '+x.why).join('; '):''}.`);return'offset crossings: '+R.moved.length+' moved'}
++  case 'drop':return svcAiDrop(c);
++  default:return null}}
+diff --git a/src/app/490-ai-core.js b/src/app/490-ai-core.js
+index ea29b1c..804ba40 100644
+--- a/src/app/490-ai-core.js
++++ b/src/app/490-ai-core.js
+@@ -69,6 +69,11 @@ Commands (field "do" names the command; anything in [ ] is optional):
+ - {"do":"edit_array","id":"any member","rows":r,"cols":c,["gap_x":mm],["gap_y":mm]}  arrays of one unrotated item are editable
+ - {"do":"paint","ids":[..] or "room":"name","color":"#rrggbb",["part":"floor|walls"]}   {"do":"reset_colour","ids":[..]}
+ - {"do":"trunk","pts":[[x,y],...],["width":150],["height":100]}  cable trunking
++- Building services. system is one of sa ra ea (supply, return, exhaust air ducts) chw spm spb dw dr (chilled water, sprinkler main and branch, domestic water, drainage pipes) ct tr (cable tray, trunking):
++  {"do":"service","system":"sa","pts":[[x,y],...],["size":"400x300"] or ["dia":100],["level":{"below_soffit":30} or {"above_floor":2700}],["fall":60],["label":".."]}  one run per straight piece; drainage falls 1:60 toward its last point unless fall says (0 is level)
++  {"do":"riser","system":"dr","x":..,"y":..,["dia":100],["from":"L1"],["to":"L8"]}   {"do":"device","code":"SPRH","x":..,"y":..}  a Services library device, placed on the nearest run of its system
++  {"do":"services_zone","mode":"one|bands"}   {"do":"offset_crossings"}  crossing runs dip under or over each other   {"do":"drop","id":"run id"}  joins a run end to the plant or fitting under it
++  Refused by the approved rules: drainage under 100 mm or falling outside 1:20 to 1:60 (SVC-D18), a run with its underside under 2,000 above the floor (ARC-51). Exhaust ducts end on an exhaust fan (EXF); a roof exhaust outlet (ROUT) goes on the roof.
+ - {"do":"dimension","a":[x,y],"b":[x,y]}   {"do":"section","a":[x,y],"b":[x,y]}  or {"do":"section","on":false}
+ - {"do":"notes","text":".."}   {"do":"pin_resolve","no":n,["done":true]}   {"do":"lock",["on":true]}  locks rooms and walls
+ - {"do":"go_floor","floor":"roof"} works on the roof: place roof plant, rooms become roof structures
+@@ -77,6 +82,6 @@ Commands (field "do" names the command; anything in [ ] is optional):
+ - {"do":"view","mode":"2d|3d|building"}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
+ - {"do":"sun","on":true,["month":1-12],["day":21],["hour":0-24],["latitude":1.35]}
+ - {"do":"export","what":"png|dxf|ifc|schedule|review"}   {"do":"save"}
+-- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all.
++- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief|services",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all; services lists clashes, headroom, open ends, ends over a unit with no drop and drainage falls.
+ Library items (code|name|category|width x depth). Use only these codes:
+ ${aiCatalogue()}`}
+diff --git a/src/app/500-ai-commands.js b/src/app/500-ai-commands.js
+index 2a4fad9..6642941 100644
+--- a/src/app/500-ai-commands.js
++++ b/src/app/500-ai-commands.js
+@@ -94,6 +94,8 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
+         else if(w==='schedule'||w==='cost'){const its=S.objs.filter(o=>o.t==='item'&&!isOpening(o)),cnt={};its.forEach(o=>cnt[o.code]=(cnt[o.code]||0)+1);const C=costCalc();info.push(`Schedule, open floor: ${S.objs.filter(o=>o.t==='room').length} rooms, ${its.reduce((a,o)=>a+(+o.seats||0),0)} seats, items ${Object.entries(cnt).map(([k,v])=>k+' x'+v).join(', ')||'none'}. Building: CFA ${C.cfa.toFixed(0)} m², GFA (URA) ${C.ura.toFixed(0)} m², cost on ${C.unit} ${C.gfa.toFixed(0)} m²${C.total!=null?`, ${C.label} at S$${C.rate}/m² = S$${Math.round(C.total).toLocaleString('en-SG')}`:', no rate set'}.`)}
+         else if(w==='items'){const r=c.room?aiRoomBy(c.room):null;if(c.room&&!r)throw new Error('no room '+c.room);const its=S.objs.filter(o=>o.t==='item'&&(!r||pointInPoly(o.x,o.y,r.pts)));info.push(`Items${r?' in "'+r.name+'"':' on the open floor'} (${its.length}): ${its.slice(0,150).map(o=>`${o.code} id ${o.id} (${Math.round(o.x)},${Math.round(o.y)}) r${o.r||0}`).join('; ')}${its.length>150?' …':''}`)}
+         else if(w==='brief'){const k=briefCheck();info.push(S.brief?`Brief check: ${k.met} of ${k.n} met.${k.fails.length?' '+k.fails.join(' '):''}`:'There is no brief on this plan.')}
+-        else throw new Error('what must be mig, exits, clashes, schedule, cost, items or brief');log.push('check '+w);break}
+-      default:throw new Error('unknown command')}}catch(e){err.push(`${at}: ${e.message||e}`)}});
++        else if(w==='services')info.push(svcCheckText());
++        else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief or services');log.push('check '+w);break}
++      /* the services commands (458-services-ai.js) */
++      default:{const t=svcAiCmd(d,c,ITEM,info);if(t==null)throw new Error('unknown command');log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
+   clashDirty=true;syncFloorOut(S);err.push(...aiStepNote);return{log,err,info}}
+diff --git a/test/release/checks/smoke/mount.mjs b/test/release/checks/smoke/mount.mjs
+index 70b03fd..461d11a 100644
+--- a/test/release/checks/smoke/mount.mjs
++++ b/test/release/checks/smoke/mount.mjs
+@@ -78,11 +78,11 @@ export const checks=[
+      const rows=o.schedRows(),hi=rows.findIndex(x=>x[0]==='Group'&&x[1]==='Code');out.csvHead=rows[hi].join('|');out.csvRow=(rows.find(x=>x[1]==='DSP65')||[]).join('|');
+      o.showTab('sch');out.schTxt=/DSP65 · [\d,]+×[\d,]+ · wall/.test(document.querySelector('#p-sch').textContent);o.showTab('sel');return out},AV);
+    Object.assign(d,r);
+-   /* 179 before the service devices and plant joined the library (12 more, with the floor trap), and 3 sanitary fittings on 20 Dec 2026 */const ok1=r.n===194&&!r.missing.length&&!r.dup.length;
++   /* 179 before the service devices and plant joined the library (12 more, with the floor trap), and 3 sanitary fittings on 20 Dec 2026, and the exhaust fan and roof exhaust outlet (G3) */const ok1=r.n===196&&!r.missing.length&&!r.dup.length;
+    const ok2=r.mount==='wall,wall,wall,wall,wall,ceiling,wall,wall,wall,wall,ceiling,ceiling,ceiling,wall,wall,floor,wall,ceiling,floor,floor,wall,wall,floor,wall,wall,wall,ceiling,wall,wall,floor';
+    const ok3=r.at.join()==='Electrical>Audio visual,Architecture>Acoustic wall panels,Architecture>Acoustic ceiling,Electrical>Public address,IT>Racks and cooling,Architecture>Equipment';
+-   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,16'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
+-   const ok5=r.step[0]===194&&r.step[1]===1&&r.step[2]===0&&!r.svg.length&&/* the panel offers three fewer than the library holds: the older ceiling sprinkler head and grilles */r.rows===191;
++   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,17'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
++   const ok5=r.step[0]===196&&r.step[1]===1&&r.step[2]===0&&!r.svg.length&&/* the panel offers three fewer than the library holds: the older ceiling sprinkler head and grilles */r.rows===193;
+    const ok6=r.sch[0]==='wall'&&r.sch[1]==='ceiling'&&r.sch[2]==='floor'&&r.sch[3]>=5&&/\|Mount$/.test(r.csvHead)&&/\|Wall$/.test(r.csvRow)&&r.schTxt;
+    await w(pg,200);await to3D(pg);const sp=[];for(const id of r.ids)sp.push(await span3(pg,id));d.bad3=r.ids.filter((id,i)=>!sp[i]||!sp[i].meshes||!(sp[i].hi>sp[i].lo));
+    /* the table microphone sits at table height, the wall panel at its height, the ceiling microphone under the ceiling */
+diff --git a/test/release/checks/smoke/services-cmds.mjs b/test/release/checks/smoke/services-cmds.mjs
+new file mode 100644
+index 0000000..f3b8343
+--- /dev/null
++++ b/test/release/checks/smoke/services-cmds.mjs
+@@ -0,0 +1,53 @@
++/* smoke checks: the AI's services commands (backlog G3, slice 1, 20 Dec 2026). Each command is run through window.__osp.aiRun, the command layer the AI's
++   answers go through, with no network and no AI: service, riser, device, services_zone, offset_crossings, drop and check services; the refusals by the
++   approved rules SVC-D18 and ARC-51; and the exhaust fan that an exhaust duct ends on. Every check fails on the code before this work: the commands were
++   unknown and the library had no exhaust fan. */
++import {ev} from './_lib.mjs';
++const w=(pg,ms)=>pg.waitForTimeout(ms);
++const ROOM={id:'r1',t:'room',name:'Office',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],gid:null};
++const plan=async pg=>{await ev(pg,R=>{const o=window.__osp,p=o.blankPlan();o.newTab(p);o.addObjs(R,false);o.fit()},[ROOM]);await w(pg,300)};
++/* run commands; give back the log, the errors, the info and the typed runs, risers and devices made */
++const run=(pg,cmds)=>ev(pg,cmds=>{const o=window.__osp,before=new Set(o.S().objs.map(x=>x.id)),r=o.aiRun(cmds),made=o.S().objs.filter(x=>!before.has(x.id)).map(x=>({id:x.id,t:x.t,sys:x.sys,code:x.code,shape:x.shape,pts:x.pts,w:x.w,h:x.h,d:x.d,sd:x.sd,z:x.z,fall:x.fall,low:x.low,on:x.on,x:x.x,y:x.y,label:x.label}));
++  return{log:r.log,err:r.err,info:r.info,made}},cmds);
++const fin=(pg,d,ok)=>{d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}};
++const DESK={sample:false,viewport:{width:1400,height:900}};
++const T=(id,name,fn)=>({id,name,open:DESK,timeout:120000,run:async pg=>{const d={};try{await plan(pg);return fin(pg,d,await fn(pg,d))}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}});
++export const checks=[
++T('s-cmd-service','AI command "service": a supply duct along three points is two runs (one per straight piece) with the size and level asked for; a drainage pipe falls 1:60 toward its last point by default, each piece carrying on from the one before; "above_floor" sets the underside',
++ async(pg,d)=>{d.a=await run(pg,[{do:'service',system:'sa',pts:[[1000,1000],[6000,1000],[6000,5000]],size:'500x250',level:{below_soffit:100}}]);
++   d.b=await run(pg,[{do:'service',system:'dr',pts:[[1000,3000],[7000,3000],[7000,6000]],dia:150}]);
++   d.c=await run(pg,[{do:'service',system:'chw',pts:[[2000,6000],[9000,6000]],dia:80,level:{above_floor:2400}}]);
++   d.lv=await ev(pg,ids=>ids.map(id=>{const o=window.__osp;return o.svcLevel(o.byId(id))}),d.b.made.map(x=>x.id));
++   const A=d.a.made,B=d.b.made,C=d.c.made[0]||{};
++   return[!d.a.err.length&&A.length===2&&A.every(x=>x.t==='trunk'&&x.sys==='sa'&&x.pts.length===2&&x.w===500&&x.h===250&&x.sd===100&&x.z==null),
++     !d.b.err.length&&B.length===2&&B.every(x=>x.sys==='dr'&&x.w===150&&x.h===150&&x.fall===60&&x.low==null),
++     d.lv.length===2&&Math.abs(d.lv[0].e[1].bot-d.lv[1].e[0].bot)<0.2&&Math.abs(d.lv[0].dz-100)<0.2,
++     !d.c.err.length&&C.z===2400&&C.sd==null&&C.w===80,/service SA 500×250, 2 pieces/.test(d.a.log[0]||'')]}),
++T('s-cmd-refuse','AI command "service" is refused, naming the rule, and nothing is drawn: drainage at 1:80, 1:10 or level (SVC-D18, 1:20 to 1:60), a drainage pipe of 75 mm (SVC-D18, at least 100), a duct whose underside is 1,500 above the floor (ARC-51, 2,000 headroom); a drainage pipe at 1:40 and 100 mm is drawn',
++ async(pg,d)=>{const R=[];for(const c of[{fall:80},{fall:10},{fall:0},{dia:75}])R.push(await run(pg,[Object.assign({do:'service',system:'dr',pts:[[1000,2000],[6000,2000]]},c)]));
++   d.r=R.map(x=>({n:x.made.length,e:x.err[0]||''}));d.h=await run(pg,[{do:'service',system:'sa',pts:[[1000,4000],[6000,4000]],level:{above_floor:1500}}]);
++   d.ok=await run(pg,[{do:'service',system:'dr',pts:[[1000,6000],[6000,6000]],fall:'1:40',dia:100}]);
++   return[d.r.every(x=>x.n===0&&/refused by rule SVC-D18/.test(x.e)),/1:20 to 1:60/.test(d.r[0].e)&&/shallower/.test(d.r[0].e)&&/steeper/.test(d.r[1].e)&&/level/.test(d.r[2].e),/at least 100 mm/.test(d.r[3].e),
++     d.h.made.length===0&&/refused by rule ARC-51/.test(d.h.err[0]||'')&&/1,500 above the floor/.test(d.h.err[0]||''),!d.ok.err.length&&d.ok.made.length===1&&d.ok.made[0].fall===40]}),
++T('s-cmd-riser','AI command "riser": a 150 mm drainage riser stands where asked, on every floor (one object kept for the building); one of 80 mm is refused by SVC-D18 (a discharge stack is at least 100 mm)',
++ async(pg,d)=>{d.a=await run(pg,[{do:'riser',system:'dr',x:3000,y:3000,dia:150}]);d.b=await run(pg,[{do:'riser',system:'DR',x:5000,y:3000,dia:80}]);d.c=await run(pg,[{do:'riser',system:'ea',x:8000,y:3000,size:'400x300'}]);
++   const r=d.a.made[0]||{},e=d.c.made[0]||{};return[!d.a.err.length&&r.shape==='riser'&&r.sys==='dr'&&r.w===150&&r.x===3000&&r.y===3000,d.b.made.length===0&&/refused by rule SVC-D18/.test(d.b.err[0]||''),e.sys==='ea'&&e.w===400&&e.d===300]}),
++T('s-cmd-device','AI command "device": a supply diffuser asked for 200 mm off a supply duct sits on the duct; a sprinkler head with no sprinkler pipe within reach is refused with the reason, and a code that is not a device is refused',
++ async(pg,d)=>{d.s=await run(pg,[{do:'service',system:'sa',pts:[[1000,2000],[9000,2000]]}]);d.a=await run(pg,[{do:'device',code:'DIFS',x:4000,y:2200}]);d.b=await run(pg,[{do:'device',code:'SPRH',x:4000,y:6000}]);d.c=await run(pg,[{do:'device',code:'AHU',x:4000,y:6000}]);
++   const run1=d.s.made[0]||{},v=d.a.made[0]||{};return[!d.a.err.length&&v.shape==='ddf'&&v.on===run1.id&&Math.abs(v.y-2000)<1&&Math.abs(v.x-4000)<1,d.b.made.length===0&&/refused: a sprinkler head sits on a sprinkler/i.test(d.b.err[0]||''),d.c.made.length===0&&/not a service device/.test(d.c.err[0]||'')]}),
++T('s-cmd-zone','AI commands "services_zone" and "offset_crossings": One zone and Separate bands set the plan\'s setting; two water pipes that cross at one level are a clash, and offset_crossings dips the one that gives way, leaving no clash',
++ async(pg,d)=>{d.z1=await run(pg,[{do:'services_zone',mode:'one'}]);d.v1=await ev(pg,()=>window.__osp.S().svz);d.z2=await run(pg,[{do:'services_zone',mode:'bands'}]);d.v2=await ev(pg,()=>window.__osp.S().svz);
++   await run(pg,[{do:'service',system:'chw',pts:[[1000,3000],[9000,3000]]},{do:'service',system:'dw',pts:[[5000,1000],[5000,6000]]}]);d.c0=await ev(pg,()=>window.__osp.svcClashAll()[0].list.length);
++   d.o=await run(pg,[{do:'offset_crossings'}]);d.c1=await ev(pg,()=>window.__osp.svcClashAll()[0].list.length);
++   return[d.v1===1&&d.v2==null&&!d.z1.err.length&&!d.z2.err.length,d.c0===1,!d.o.err.length&&/Offset crossings: 1 moved/.test(d.o.info.join(' ')),d.c1===0]}),
++T('s-cmd-exhaust','Exhaust fan: the Library has an exhaust fan (EXF, a wall item) and a roof exhaust outlet (ROUT), library revision 17; an exhaust duct drawn by the AI to end on the fan is over it on plan only, the AI command "drop" joins it at the fan\'s centre (2,500 above the floor) and the end is then connected',
++ async(pg,d)=>{d.lib=await ev(pg,()=>{const o=window.__osp,L=o.LIB(),f=L.find(l=>l.code==='EXF'),r=L.find(l=>l.code==='ROUT');return[f&&f.mount,f&&f.mh,!!r,o.libV()]});
++   await ev(pg,()=>{const o=window.__osp,f=o.devFromLib('EXF',9000,4000);f.id='fan';o.addObjs([f],false)});await w(pg,200);
++   d.s=await run(pg,[{do:'service',system:'ea',pts:[[2000,4000],[9000,4000]]}]);const id=(d.s.made[0]||{}).id;
++   d.h0=await ev(pg,id=>window.__osp.svcEndHit(id,1),id);d.dr=await run(pg,[{do:'drop',id}]);d.h1=await ev(pg,id=>window.__osp.svcEndHit(id,1),id);d.dd=await ev(pg,()=>window.__osp.svcDrops().map(x=>x.id+':'+x.q+':'+Math.round(x.z0)));d.at=await ev(pg,()=>window.__osp.svcDropAt('fan'));
++   d.again=await run(pg,[{do:'drop',id}]);
++   return[d.lib.join()==='wall,2300,true,17',!!d.h0&&d.h0.k==='plan',!d.dr.err.length&&/drop to Exhaust fan/.test(d.dr.log[0]||''),!!d.h1&&d.h1.k==='item'&&d.dd.join()===id+':fan:2500',d.at===2500,/nothing to drop to/.test(d.again.err[0]||'')]}),
++T('s-cmd-check','AI command "check" with "what":"services" answers with the five services checks as text: clashes, headroom, open ends, connected on plan only and drainage falls, naming what it found',
++ async(pg,d)=>{await run(pg,[{do:'service',system:'chw',pts:[[1000,3000],[9000,3000]]},{do:'service',system:'dw',pts:[[5000,1000],[5000,6000]]}]);d.c=await run(pg,[{do:'check',what:'services'}]);const t=d.c.info.join('\n');d.t=t.slice(0,1500);
++   return[!d.c.err.length,/Service clashes/.test(t)&&/Chilled water pipe/.test(t),/Headroom under services \(rule ARC-51/.test(t)&&/none below/.test(t),/Open ends: 4:/.test(t),/Connected on plan only.*none/.test(t),/Drainage falls \(rule SVC-D18.*none outside/.test(t)]}),
++];
+-- 
+2.43.0
+

@@ -11,7 +11,8 @@ function parseCSV(text){
   row.push(f);if(row.some(x=>x!==''))rows.push(row);
   return rows;
 }
-const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+/* a cell that starts with = + - @ (or a tab or return) is a formula in a spreadsheet: text the user typed is written with a leading apostrophe so it stays text (security review, 21 Dec 2026); numbers stay numbers */
+const csvCell=v=>{const isNum=typeof v==='number';v=v==null?'':String(v);if(!isNum&&/^[=+\-@\t\r]/.test(v)&&!/^[-+]?\d[\d,]*(\.\d+)?$/.test(v))v="'"+v;return /[",\n\r]/.test(v)||/^'[=+\-@]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const toCSV=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 const LIB_COLS=['code','name','category','shape','width_mm','depth_mm','height_mm','leg_mm','seats','clear_front_mm','clear_back_mm','nests','unit_rate','components','arm_rests','discipline','group','mount','mount_height_mm'];
 /* mount: floor (or blank), wall or ceiling. mount_height_mm: for a floor or wall item, its bottom above the floor; for a ceiling item, its top below the ceiling.

@@ -2,6 +2,11 @@
 
 Newest first. One entry per unattended run.
 
+## 20 Dec 2026, 22:38 SGT · PR 82 merged: new drains at 1:60
+
+- Owner's four answers on drops and falls recorded; new drainage pipes start at 1:60, each piece carrying on from the one before. Gate green first time. On the main preview a drain drawn by hand is labelled "DR ø100 1:60" and the Drainage falls row reads clear. Pass.
+- Next: design commands per discipline (G3), with the exhaust fan and roof outlet.
+
 ## 20 Dec 2026, 19:09 SGT · PR 81 merged: drops to plant and fittings
 
 - Fixes the fault from the second test building: ducts and pipes now drop from the ceiling to the plant and fittings they serve; a connection needs the drop; new Checks row "Connected on plan only" with Drop to it. Merged to main (4738cfa); gate green first time; 8 new checks, all failed on the old code.
