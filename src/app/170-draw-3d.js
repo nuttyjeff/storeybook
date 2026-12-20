@@ -114,6 +114,8 @@ function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,tx
   h+=`<div id="chk-head">${svcHeadHTML()}</div>`;
   /* 9 open ends of service runs, every floor (454-services-ends.js) */
   h+=`<div id="chk-ends">${svcEndsHTML()}</div>`;
+  /* 10 drainage falls, rules SVC-D18 and SVC-D23 (456-services-fall.js) */
+  h+=`<div id="chk-fall">${svcFallHTML()}</div>`;
   return h+`<div id="chk-pv"></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-chk]');if(!b)return;const a=b.dataset.chk;
   if(a==='fire'){const r=egressRun();renderFire();const t=document.querySelector('#p-fire [data-sec=travel]');if(t)t.scrollIntoView({block:'start'})}

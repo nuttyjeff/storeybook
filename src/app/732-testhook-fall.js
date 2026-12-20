@@ -1,0 +1,2 @@
+/* test hooks for the falls of service runs (448-services.js, 456-services-fall.js; dev build only) */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{svcFall:id=>svcFall(byId(id)),svcLvAt:(id,t)=>svcLvAt(byId(id),t),svcFallAll:()=>svcFallAll(),svcSteps:id=>svcSteps(byId(id)).map(x=>({e:x.e,q:x.q.id,d:x.d})),svcIsCond:id=>svcIsCond(byId(id)),svcCcSolids:()=>svcCcSolids().out.filter(s=>s.k==='run').map(s=>({id:s.id,z0:s.z0,z1:s.z1,P:s.P}))});/*@end-dev-only*/

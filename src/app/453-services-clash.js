@@ -3,7 +3,8 @@
    GEOMETRY ONLY. A hard clash is two solids that really overlap, by more than SVC_CLASH_TOL in every direction. That number is a tolerance for
    rounding in the arithmetic, not a clearance: nothing here asks for a gap between services, and no rule from any code is used.
    The solids are the ones the 3D view draws (448-services.js svcBoxes, svcSetBoxes; 451-devices.js devLevel):
-     a run       a straight piece: a box, or for a pipe a cylinder along its centre line, from its underside to its top
+     a run       a straight piece: a box, or for a pipe a cylinder along its centre line, from its underside to its top. A piece that falls is cut
+                 along its length into short solids that each drop no more than SVC_CLASH_STEP, so a clash at its low end is found and one at its high end is not
      a set       the short vertical piece where two pieces of one system meet at different levels
      a riser     this floor's piece of it, floor to floor (floor to slab soffit on its top floor), as drawn on the plan
      a device    its box on the plan, from its underside to its top (a sprinkler head is a small upright cylinder)
@@ -15,7 +16,7 @@
    or where one ends on the other (a bend, a set, a branch); a riser and a run of its own system that ends in it. Sprinkler main and branch count as
    one system for these joints. Everything else that overlaps is listed, systems hidden in Tags included (the row says so).
    Worked out only when the plan has changed (svcCC), with a grid so that a floor with 300 runs takes a few milliseconds. */
-const SVC_CLASH_TOL=1;
+const SVC_CLASH_TOL=1,SVC_CLASH_STEP=4;
 var svcClashDirty=true,svc3DIds=new Set();
 const svcCC={act:null,actKey:'',oth:null,othKey:''};
 const svcFam=k=>k==='spb'||k==='spm'?'sp':k;
@@ -39,9 +40,11 @@ function svcCcItemPoly(o){const g=(o.r||0)*Math.PI/180,c=Math.cos(g),s=Math.sin(
 /* ---- the solids on one floor (the objects in S.objs, at the levels svcCeil and svcSoffit give) ---- */
 function svcCcSolids(){const ceil=svcCeil(),sof=svcSoffit(),J=svcJoints(ceil),out=[];
   S.objs.forEach(o=>{
-    if(svcRun(o)){const sys=svcSys(o);svcBoxes(o,ceil,0,J).forEach(b=>{const a=[b.a[0]-b.u[0]*(b.e0||0),b.a[1]-b.u[1]*(b.e0||0)],e=[b.b[0]+b.u[0]*(b.e1||0),b.b[1]+b.u[1]*(b.e1||0)],k=b.w/2,n=b.n,
-      P=[[a[0]+n[0]*k,a[1]+n[1]*k],[e[0]+n[0]*k,e[1]+n[1]*k],[e[0]-n[0]*k,e[1]-n[1]*k],[a[0]-n[0]*k,a[1]-n[1]*k]],rnd=b.shape==='round';
-      out.push({k:'run',o,id:o.id,sys,P,z0:b.z0,z1:b.z1,r:rnd?b.w/2:0,C:rnd?{t:'seg',a,b:e,z0:(b.z0+b.z1)/2,z1:(b.z0+b.z1)/2}:{t:'poly',P,z0:b.z0,z1:b.z1},ends:[o.pts[0],o.pts[o.pts.length-1]],area:b.w*b.h})})}
+    if(svcRun(o)){const sys=svcSys(o);svcBoxes(o,ceil,0,J).forEach(b=>{const k=b.w/2,n=b.n,rnd=b.shape==='round',rise=b.rise||0,d0=-(b.e0||0),d1=b.len+(b.e1||0),pt=d=>[b.a[0]+b.u[0]*d,b.a[1]+b.u[1]*d],bot=d=>b.za+(b.len?rise*d/b.len:0),
+      N=rise?Math.max(1,Math.min(200,Math.ceil(Math.abs(rise)*(d1-d0)/Math.max(1,b.len)/SVC_CLASH_STEP))):1;
+      for(let i=0;i<N;i++){const s0=d0+(d1-d0)*i/N,s1=d0+(d1-d0)*(i+1)/N,a=pt(s0),e=pt(s1),P=[[a[0]+n[0]*k,a[1]+n[1]*k],[e[0]+n[0]*k,e[1]+n[1]*k],[e[0]-n[0]*k,e[1]-n[1]*k],[a[0]-n[0]*k,a[1]-n[1]*k]],
+        z0=rise?Math.min(bot(s0),bot(s1)):b.z0,z1=rise?Math.max(bot(s0),bot(s1))+b.h:b.z1;
+        out.push({k:'run',o,id:o.id,sys,P,z0,z1,r:rnd?b.w/2:0,C:rnd?{t:'seg',a,b:e,z0:z0+b.h/2,z1:z1-b.h/2}:{t:'poly',P,z0,z1},ends:[o.pts[0],o.pts[o.pts.length-1]],seg:rise?[a,e]:null,area:b.w*b.h})}})}
     else if(isRiser(o)){const sys=svcSys(o),rnd=!!SVC_SYS[sys].round,st=S.bld?levelStack(S.bld):null,li=S.bld?S.bld.levels.indexOf(svcCcLv||bldLevel(S)):0,[,hi]=S.bld?coreRange(S.bld,o):[0,0],h=st&&st[li]&&li<hi?st[li].ftf:sof,P=svcCcItemPoly(o);
       out.push({k:'riser',o,id:o.id,sys,P,z0:0,z1:h,r:rnd?o.w/2:0,C:rnd?{t:'pt',p:[o.x,o.y],z0:0,z1:h}:{t:'poly',P,z0:0,z1:h},area:o.w*o.d})}
     else if(isDev(o)){const sys=devSysOf(o),lv=devLevel(o,sof),P=svcCcItemPoly(o),rnd=o.shape==='dsp';
@@ -89,9 +92,9 @@ function svcClashFloor(){const t0=performance.now(),{out:L,sof,ceil}=svcCcSolids
   /* the slab above, and the ceilings of the rooms */
   const rooms=S.objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2).map(r=>({r,c:roomCeil(r,ceil,sof),bb:bboxPts(r.pts)})).filter(x=>x.c.kind!=='open');
   L.forEach(A=>{if(!(A.k==='run'||(A.k==='dev'&&!isDevFloor(A.o))))return;const nm=svcCcName(A),hid=!svcShown(A.sys);
-    if(A.z1>sof+SVC_CLASH_TOL&&!seen.has(A.id+'|slab')){seen.add(A.id+'|slab');const c=A.k==='run'?[(A.ends[0][0]+A.ends[1][0])/2,(A.ends[0][1]+A.ends[1][1])/2]:[A.o.x,A.o.y];res.push({a:A.id,x:c[0],y:c[1],z:sof,kind:'slab',txt:nm+' through the slab above',hidden:hid})}
+    if(A.z1>sof+SVC_CLASH_TOL&&!seen.has(A.id+'|slab')){seen.add(A.id+'|slab');const E=A.seg||A.ends,c=A.k==='run'?[(E[0][0]+E[1][0])/2,(E[0][1]+E[1][1])/2]:[A.o.x,A.o.y];res.push({a:A.id,x:c[0],y:c[1],z:sof,kind:'slab',txt:nm+' through the slab above',hidden:hid})}
     if(A.k!=='run')return;rooms.forEach(R=>{const h=R.c.h;if(!(A.z0<h-SVC_CLASH_TOL&&A.z1>h+SVC_CLASH_TOL))return;if(A.bb.x1<R.bb.x0||A.bb.x0>R.bb.x1||A.bb.y1<R.bb.y0||A.bb.y0>R.bb.y1)return;
-      const a=A.ends[0],b=A.ends[1],N=32,inn=[];for(let i=0;i<=N;i++){const p=[a[0]+(b[0]-a[0])*i/N,a[1]+(b[1]-a[1])*i/N];if(pointInPoly(p[0],p[1],R.r.pts))inn.push(p)}if(!inn.length)return;const k=A.id+'|'+R.r.id;if(seen.has(k))return;seen.add(k);
+      const a=(A.seg||A.ends)[0],b=(A.seg||A.ends)[1],N=32,inn=[];for(let i=0;i<=N;i++){const p=[a[0]+(b[0]-a[0])*i/N,a[1]+(b[1]-a[1])*i/N];if(pointInPoly(p[0],p[1],R.r.pts))inn.push(p)}if(!inn.length)return;const k=A.id+'|'+R.r.id;if(seen.has(k))return;seen.add(k);
       const c=inn[Math.floor(inn.length/2)];res.push({a:A.id,b:R.r.id,x:c[0],y:c[1],z:h,kind:'ceil',txt:nm+' through the '+(R.c.kind==='own'?'false ceiling':'ceiling')+' of '+(R.r.name||'a room'),hidden:hid})})});
   res.sort((p,q)=>p.y-q.y||p.x-q.x);res.ms=performance.now()-t0;return res}
 /* ---- caching: the floor being edited is worked out again when anything changed on it (clashDirty, or a new plan revision); the other floors
