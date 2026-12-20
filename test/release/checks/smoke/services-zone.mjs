@@ -1,7 +1,8 @@
 /* smoke checks: one services zone and offset crossings, the Building view without services, Pass under next to a tee, and headroom under services
    (owner, 20 Dec 2026). Each check gets its own fresh page (see the folder runner in ../smoke.mjs). Every check fails on the code before this work:
    the Building view drew every service, a pass next to a tee made a new clash, there was no Levels setting, no Offset crossings and no headroom row.
-   A new plan: ceiling 2,800 and a 200 void, so the slab soffit is at 3,000 above the floor. */
+   A new plan: ceiling 2,800 and an 800 void, so the slab soffit is at 3,600 above the floor (owner, 20 Dec 2026). Levels are worked out from the plan's
+   soffit (window.__osp.svcSoffit()), so a supply duct 30 below it has its top at SOF-30 and its underside at SOF-330. */
 import {ev,to3D,touch} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
 const ROOM={id:'r1',t:'room',name:'Office',pts:[[0,0],[12000,0],[12000,9000],[0,9000]],gid:null};
@@ -24,6 +25,7 @@ const setT=async(pg,k,v)=>{await ev(pg,([k,v])=>{const e=document.querySelector(
 const draw=async(pg,sys,a,b)=>{await toolOn(pg);await setT(pg,'sys',sys);await clickAt(pg,a[0],a[1]);await clickAt(pg,b[0],b[1]);await pg.keyboard.press('Enter');await w(pg,350);const t=await toastLast(pg),sel=await ev(pg,()=>window.__osp.sel());await ev(pg,()=>window.__osp.selectIds([]));await w(pg,150);return{t,sel}};
 /* the solid of the piece of a run that is over a point on plan */
 const at=(R,x,y)=>R.find(r=>{const[a,b]=r.pts,t=((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);return t>0&&t<1&&Math.abs((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1])<1});
+const SOF=pg=>ev(pg,()=>window.__osp.svcSoffit());
 const fin=(pg,d,ok)=>{d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}};
 const DESK={sample:false,viewport:{width:1400,height:900}};
 /* every mesh the 3D scene holds, counted with its triangles */
@@ -46,8 +48,8 @@ export const checks=[
    const L0=await clashes(pg);d.L0=L0;await checksTab(pg);
    /* the first row's Pass under: the branch under the supply main */
    d.btn=await ev(pg,()=>{const b=document.querySelector('#chk-svc [data-svcc-fix="under"][data-a="rab"]');return b?b.dataset.b:null});
-   await pg.click('#chk-svc [data-svcc-fix="under"][data-a="rab"]');await w(pg,400);const L1=await clashes(pg);d.L1=L1;const R=await runs(pg);
-   const drop=R.filter(r=>r.sys==='ra'&&r.pts[0][0]===6000&&r.bot<2670-1);d.drop=drop;
+   await pg.click('#chk-svc [data-svcc-fix="under"][data-a="rab"]');await w(pg,400);const L1=await clashes(pg);d.L1=L1;const R=await runs(pg),sof=await SOF(pg);
+   const drop=R.filter(r=>r.sys==='ra'&&r.pts[0][0]===6000&&r.bot<sof-330-1);d.drop=drop;
    const ok1=L0.length===2&&pair(L0,'rab','sam')&&pair(L0,'rab2','sam2')&&L1.length===1&&pair(L1,'rab2','sam2')&&drop.length===1&&Math.max(drop[0].pts[0][1],drop[0].pts[1][1])<=6100-150+0.5;
    const n0=await ev(pg,()=>window.__osp.S().objs.length);await ev(pg,()=>window.__osp.svcPass('rab2','sam2',0,-1));await w(pg,300);const t=await toastLast(pg),n1=await ev(pg,()=>window.__osp.S().objs.length);d.t=t;d.n=[n0,n1];
    return fin(pg,d,[ok1,/No room to pass under here/.test(t)&&/where this run joins the Return air duct RA 400×300/.test(t)&&n0===n1,(await clashes(pg)).length===1])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
@@ -55,7 +57,7 @@ export const checks=[
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await toolOn(pg);const s0=await ev(pg,()=>{const o=window.__osp;return{zone:document.querySelector('#p-sel [data-st="zone"]').value,chw:o.svcSpec('chw').sd,on:o.svcZoneOn()}});
    await setT(pg,'zone','one');const s1=await ev(pg,()=>{const o=window.__osp;return{zone:document.querySelector('#p-sel [data-st="zone"]').value,on:o.svcZoneOn(),svz:o.S().svz,sa:o.svcSpec('sa').sd,chw:o.svcSpec('chw').sd,ct:o.svcSpec('ct').sd,note:document.querySelector('#p-sel').textContent.includes('One zone: every new run starts')}});
-   await draw(pg,'sa',[500,1000],[8500,1000]);await draw(pg,'chw',[500,3000],[8500,3000]);await draw(pg,'ct',[500,5000],[8500,5000]);const R=await runs(pg);d.R=R.map(r=>[r.sys,r.top]);
+   await draw(pg,'sa',[500,1000],[8500,1000]);await draw(pg,'chw',[500,3000],[8500,3000]);await draw(pg,'ct',[500,5000],[8500,5000]);const R=await runs(pg),sof=await SOF(pg);d.R=R.map(r=>[r.sys,r.top]);d.sof=sof;
    /* a typed level still wins */
    await setT(pg,'sys','dw');await setT(pg,'sd','380');const typed=await ev(pg,()=>window.__osp.svcSpec('dw').sd);await ev(pg,()=>{const o=window.__osp;delete o.P().svc.def.dw});
    const file=await ev(pg,()=>JSON.parse(window.__osp.planJSON()).svz);
@@ -64,14 +66,14 @@ export const checks=[
    await plan(pg);await toolOn(pg);await setT(pg,'zone','one');await ev(pg,()=>{const o=window.__osp;o.setTool('select');document.activeElement&&document.activeElement.blur&&document.activeElement.blur()});await w(pg,200);
    await pg.keyboard.press('Control+z');await w(pg,300);const un=await ev(pg,()=>window.__osp.svcZoneOn());d.s=[s0,s1,typed,file,back,old,un];
    return fin(pg,d,[s0.zone==='bands'&&s0.chw===380&&!s0.on,s1.zone==='one'&&s1.on&&s1.svz===1&&s1.sa===30&&s1.chw===30&&s1.ct===30&&s1.note,
-     R.length===3&&R.every(r=>r.top===2970),typed===380,file===1&&back.on&&back.svz===1,!old.on&&!old.has&&old.chw===380,un===false])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+     sof===3600&&R.length===3&&R.every(r=>r.top===sof-30),typed===380,file===1&&back.on&&back.svz===1,!old.on&&!old.has&&old.chw===380,un===false])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-zone-auto',name:'One zone: drawing a chilled water pipe and then a cable tray across a supply duct with the Services tool offsets each at the crossing as the run is finished: the pipe and the tray dip under the duct, the duct does not move, no clash is left, the toast says what moved, and the moved piece is selected',
  open:DESK,timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);await toolOn(pg);await setT(pg,'zone','one');/* clear of the services legend at the top left of the plan */await draw(pg,'sa',[500,5000],[11500,5000]);
    const D1=await draw(pg,'chw',[6000,3500],[6000,7000]),t1=D1.t,sel1=D1.sel;
    const t2=(await draw(pg,'ct',[9000,3500],[9000,7000])).t;const R=await runs(pg),L=await clashes(pg);
-   const sa=R.filter(r=>r.sys==='sa'),pc=at(R.filter(r=>r.sys==='chw'),6000,5000),tc=at(R.filter(r=>r.sys==='ct'),9000,5000);d.v={t1,t2,sel1,sa,pc,tc,L};
-   return fin(pg,d,[sa.length===1&&sa[0].top===2970&&sa[0].bot===2670,!!pc&&pc.top===2670-50,!!tc&&tc.top===2670-50,L.length===0,
+   const sa=R.filter(r=>r.sys==='sa'),pc=at(R.filter(r=>r.sys==='chw'),6000,5000),tc=at(R.filter(r=>r.sys==='ct'),9000,5000),sof=await SOF(pg);d.v={t1,t2,sel1,sa,pc,tc,L,sof};
+   return fin(pg,d,[sa.length===1&&sa[0].top===sof-30&&sa[0].bot===sof-330,!!pc&&pc.top===sof-330-50,!!tc&&tc.top===sof-330-50,L.length===0,
      /Offset crossings: 1 piece moved \(Chilled water pipe under Supply air duct\)/.test(t1)&&/Cable tray under Supply air duct/.test(t2),!!pc&&sel1.includes(pc.id)])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-zone-drain',name:'Offset all crossings in Checks, by a real click: drainage keeps its line, so the supply duct dips under the drain and a chilled water pipe of the same size as the drain gives way too; two drain pipes that cross are left listed with the reason',
  open:DESK,timeout:150000,
@@ -80,8 +82,9 @@ export const checks=[
    const has=await ev(pg,()=>{const b=document.querySelector('#chk-svc [data-svc-offset]');return b?b.textContent:null});await pg.click('#chk-svc [data-svc-offset]');await w(pg,500);
    const L1=await clashes(pg),R=await runs(pg),dr1=await ev(pg,()=>JSON.stringify(['dr1','dr2'].map(i=>window.__osp.byId(i)))),t=await toastLast(pg),sel=await ev(pg,()=>window.__osp.sel());
    const why=await ev(pg,()=>[...document.querySelectorAll('#chk-svc [data-svc-why]')].map(e=>e.textContent));
-   const sa=at(R.filter(r=>r.sys==='sa'),6000,1000),ch=at(R.filter(r=>r.sys==='chw'),6000,4000);d.v={L0,L1,t,sel,why,sa,ch,has};
-   return fin(pg,d,[L0.length===3,has==='Offset all crossings on this floor',dr0===dr1,!!sa&&sa.top===2870-50,!!ch&&ch.top===2870-50,L1.length===1&&pair(L1,'dr1','dr2'),
+   const sa=at(R.filter(r=>r.sys==='sa'),6000,1000),ch=at(R.filter(r=>r.sys==='chw'),6000,4000),sof=await SOF(pg);d.v={L0,L1,t,sel,why,sa,ch,has,sof};
+   /* the drain's underside is 130 below the soffit (30 down, ø100): what gives way dips 50 under it */
+   return fin(pg,d,[L0.length===3,has==='Offset all crossings on this floor',dr0===dr1,!!sa&&sa.top===sof-130-50,!!ch&&ch.top===sof-130-50,L1.length===1&&pair(L1,'dr1','dr2'),
      why.length===1&&/Both are drainage pipes/.test(why[0]),/2 pieces moved/.test(t)&&/1 left in Checks/.test(t),!!sa&&!!ch&&sel.includes(sa.id)&&sel.includes(ch.id)])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-zone-undo',name:'One Undo takes back every dip that Offset all crossings made: three crossings on the floor (two pipes and a tray through a duct, at one level) are offset together, and one Undo gives back the plan exactly as it was, with the three clashes',
  open:DESK,timeout:150000,
@@ -96,8 +99,9 @@ export const checks=[
      {run:['sa1','sa',[500,1000],[8500,1000],{sd:200}]},{run:['ct1','ct',[1000,1000],[3000,1000],{sd:540}]},{run:['p1','chw',[2000,200],[2000,2500],{sd:230}]},
      {run:['sa2','sa',[500,5000],[8500,5000],{sd:30}]},{run:['ct2','ct',[1000,5000],[3000,5000],{sd:370}]},{run:['p2','chw',[2000,4200],[2000,6500],{sd:30}]}]);
    const L0=await clashes(pg);await checksTab(pg);await pg.click('#chk-svc [data-svc-offset]');await w(pg,500);const L1=await clashes(pg),R=await runs(pg),p2=await ev(pg,()=>JSON.stringify(window.__osp.byId('p2')));
-   const why=await ev(pg,()=>[...document.querySelectorAll('#chk-svc [data-svc-why]')].map(e=>e.textContent));const pc=at(R.filter(r=>r.sys==='chw'),2000,1000);d.v={L0,L1,why,pc,p2};
-   return fin(pg,d,[L0.length===2,!!pc&&pc.bot===2800+50,L1.length===1&&pair(L1,'p2','sa2'),JSON.parse(p2).pts[0][1]===4200&&JSON.parse(p2).sd===30,why.length===1&&/make a new clash/.test(why[0])&&/No room to pass over/.test(why[0])])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+   const why=await ev(pg,()=>[...document.querySelectorAll('#chk-svc [data-svc-why]')].map(e=>e.textContent));const pc=at(R.filter(r=>r.sys==='chw'),2000,1000),sof=await SOF(pg);d.v={L0,L1,why,pc,p2,sof};
+   /* the first duct's top is 200 below the soffit: the pipe passes 50 over it */
+   return fin(pg,d,[L0.length===2,!!pc&&pc.bot===sof-200+50,L1.length===1&&pair(L1,'p2','sa2'),JSON.parse(p2).pts[0][1]===4200&&JSON.parse(p2).sd===30,why.length===1&&/make a new clash/.test(why[0])&&/No room to pass over/.test(why[0])])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-zone-head',name:'Headroom under services (rule ARC-51, BCA Approved Document cl. C.3.2.1): a pipe with its underside 1,900 above the floor is listed with its floor and height, one at 2,100 is not, nor is a floor trap; the note cites the clause; clicking the row selects the pipe',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['lo','chw',[500,1000],[8500,1000],{z:1900}]},{run:['hi','chw',[500,3000],[8500,3000],{z:2100}]},{run:['sa1','sa',[500,5000],[8500,5000]]},{dev:['ft','FTRP',4000,7000]}]);
