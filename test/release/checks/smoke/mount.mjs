@@ -78,11 +78,11 @@ export const checks=[
      const rows=o.schedRows(),hi=rows.findIndex(x=>x[0]==='Group'&&x[1]==='Code');out.csvHead=rows[hi].join('|');out.csvRow=(rows.find(x=>x[1]==='DSP65')||[]).join('|');
      o.showTab('sch');out.schTxt=/DSP65 · [\d,]+×[\d,]+ · wall/.test(document.querySelector('#p-sch').textContent);o.showTab('sel');return out},AV);
    Object.assign(d,r);
-   /* 179 before the service devices and plant joined the library (12 more, with the floor trap), and 3 sanitary fittings on 20 Dec 2026 */const ok1=r.n===194&&!r.missing.length&&!r.dup.length;
+   /* 179 before the service devices and plant joined the library (12 more, with the floor trap), and 3 sanitary fittings on 20 Dec 2026, and the exhaust fan and roof exhaust outlet (G3) */const ok1=r.n===196&&!r.missing.length&&!r.dup.length;
    const ok2=r.mount==='wall,wall,wall,wall,wall,ceiling,wall,wall,wall,wall,ceiling,ceiling,ceiling,wall,wall,floor,wall,ceiling,floor,floor,wall,wall,floor,wall,wall,wall,ceiling,wall,wall,floor';
    const ok3=r.at.join()==='Electrical>Audio visual,Architecture>Acoustic wall panels,Architecture>Acoustic ceiling,Electrical>Public address,IT>Racks and cooling,Architecture>Equipment';
-   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,16'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
-   const ok5=r.step[0]===194&&r.step[1]===1&&r.step[2]===0&&!r.svg.length&&/* the panel offers three fewer than the library holds: the older ceiling sprinkler head and grilles */r.rows===191;
+   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,17'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
+   const ok5=r.step[0]===196&&r.step[1]===1&&r.step[2]===0&&!r.svg.length&&/* the panel offers three fewer than the library holds: the older ceiling sprinkler head and grilles */r.rows===193;
    const ok6=r.sch[0]==='wall'&&r.sch[1]==='ceiling'&&r.sch[2]==='floor'&&r.sch[3]>=5&&/\|Mount$/.test(r.csvHead)&&/\|Wall$/.test(r.csvRow)&&r.schTxt;
    await w(pg,200);await to3D(pg);const sp=[];for(const id of r.ids)sp.push(await span3(pg,id));d.bad3=r.ids.filter((id,i)=>!sp[i]||!sp[i].meshes||!(sp[i].hi>sp[i].lo));
    /* the table microphone sits at table height, the wall panel at its height, the ceiling microphone under the ceiling */

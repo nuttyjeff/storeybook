@@ -775,3 +775,22 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
 - **Connections compare heights.** A run end over a unit it serves is connected when its own level meets the unit's connection height (within 25 mm,
   rounding only) or through a drop. Otherwise Checks lists it under **Connected on plan only · services** (every floor), with "Drop to it"; a drain
   over a fitting on its own floor is listed there with no button. Open ends is unchanged.
+
+## The AI's services commands (backlog G3, slice 1, 20 Dec 2026)
+
+`458-services-ai.js`, run by `aiRun` (500-ai-commands.js). They make the same objects the tools make by hand; nothing new is stored.
+
+- **service** `{"system","pts",["size":"WxH"|"dia"],["level":{"below_soffit"}|{"above_floor"}],["fall"],["label"]}`: one run per straight piece (`svcMake`).
+  `below_soffit` sets `sd`, `above_floor` sets `z` (the underside). Drainage falls 1:60 toward its last point unless `fall` says otherwise (`0` is
+  level); a fall on another system is allowed. In One zone the new pieces' crossings are offset at once, as the tool does.
+- **riser** `{"system","x","y",["size"|"dia"],["from"],["to"]}` (`svcRiserNew`); **device** `{"code","x","y"}`: on the nearest run of its system
+  within `SVC_DEV_REACH` of the run's edge, refused when there is none (a floor trap needs no run); **services_zone** `{"mode":"one|bands"}` (`svz`);
+  **offset_crossings** (`svcOffsetDo`); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
+- **check services**: the clash, headroom, open ends, connected on plan only and drainage falls checks as text lines, every floor.
+- **Refusals** (approved rules only, named in the message; the whole command is refused and nothing is drawn): SVC-D18, a drainage discharge pipe or
+  stack under 100 mm, or a fall outside 1:20 to 1:60; SVC-D23, a condensate drain (labelled condensate, or ending on an AHU) falling less than 1:100;
+  ARC-51, a run whose lowest underside is under 2,000 above its floor (a drop is not a run).
+
+Library revision 17 adds the **exhaust fan** `EXF` (Plant, a wall item, 400 x 200 x 400, underside 2,300) and the **roof exhaust outlet** `ROUT`
+(Plant, 600 x 600 x 600, placed on the roof). Both take exhaust air ducts (`SVC_PLANT`); a duct meets the fan at its centre (`SVC_DROP_AT`). A
+ceiling-hung unit's connection height is now worked from the ceiling and its `drop`. Sizes and heights are drawing defaults chosen for this app.

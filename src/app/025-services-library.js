@@ -8,7 +8,13 @@ const SVC_LIB_CSV="\nSPRH,Sprinkler head on a pipe,Services,dsp,80,80,60,,0,0,0,
    in the range of the sink unit and the other pantry items: not product sizes and not from a code. The basin and urinal hang on a wall (mount height
    is the underside above the floor) */
 const SAN_LIB_CSV="\nWC4070,WC (water closet),Sanitary,wc,400,700,400,,0,0,0,no,,,,Sanitary,,\nWB6045,Wash basin,Sanitary,basin,600,450,200,,0,0,0,no,,,,Sanitary,wall,650\nUR4035,Urinal,Sanitary,urinal,400,350,650,,0,0,0,no,,,,Sanitary,wall,400";
+/* exhaust (backlog G3, 20 Dec 2026): an exhaust fan, a wall item by default (it can be set to hang from the ceiling), that an exhaust air duct ends on and
+   is connected to at the fan's centre; and a roof exhaust outlet, a plain item placed on the roof at the top of an exhaust riser. Plant, so the schedule
+   counts them and 454-services-ends.js connects exhaust ducts to them. Sizes and the fan's mounting height are DRAWING defaults chosen for this app:
+   not product sizes and not from a code */
+const EXH_LIB_CSV="\nEXF,Exhaust fan,Plant,rect,400,200,400,,0,0,0,no,,,,Plant,wall,2300\nROUT,Roof exhaust outlet,Plant,rect,600,600,600,,0,0,0,no,,,,Plant,,";
+const EXH_LIB_CODES=/^(EXF|ROUT)$/;
 const SAN_LIB_CODES=/^(WC4070|WB6045|UR4035)$/;
 const SVC_LIB_CODES=/^(SPRH|DIFS|GRLR|GRLE|VLV|CLNO|FTRP|AHU|PUMP|TANK|SWB|DB)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV;
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV;

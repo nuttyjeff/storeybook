@@ -4,7 +4,23 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **20 Dec 2026 · App script size cap, again.** *What it is:* the release gate has a size limit on the app's main script file (the code every
+  visitor downloads before the app starts; check b7 in the build layer). You set it at 1,280 KB on 12 Dec 2026. *Why it came up:* main now stands at
+  1,277 KB, and the AI's services design commands (backlog G3, first slice: the AI can draw service runs, risers and devices, offset crossings, make
+  drops and read the services checks) add about 9 KB, so the gate would fail on size alone. More G3 slices (one set of commands per discipline) will
+  add more. *Options:* (a) raise the cap to 1,312 KB now, and again when later slices need it; (b) raise it once to about 1,408 KB to cover the rest
+  of G3; (c) keep 1,280 KB and first move code out of the main script into a file loaded only when the AI is used (a few days of work, and it has to
+  be tested on phones and offline). *For a user:* 9 KB is under a hundredth of a second on a normal connection and is cached after the first visit;
+  nothing they can see changes. *Can it change later:* yes, it is one number in the gate. *Recommendation:* (b), with (c) as a backlog item before
+  the app nears 1.5 MB, because the goal adds commands for five disciplines and a cap raised slice by slice will stop the nightly work each time.
+  *Meanwhile:* the branch raises the cap to 1,312 KB in its own commit, so it can be dropped if you choose (c).
+- **20 Dec 2026 · Should the 100 mm minimum also refuse a drainage riser?** *What it is:* the approved rule SVC-D18 (PUB sewerage code, Table 7)
+  sets 100 mm as the smallest discharge pipe and also the smallest discharge stack. A drainage riser in StoreyBook is a stack: the vertical drain
+  through floors. *Where it shows:* only when the AI asks for a drainage riser (the "riser" command); the Services tool by hand refuses nothing.
+  *Why it came up:* the brief for this work named the pipe part of the rule; the stack part is in the same approved rule. *Options:* (a) refuse a
+  drainage riser under 100 mm too, naming SVC-D18 (as built); (b) refuse only horizontal drainage pipes and let any riser size through. *Risk:* (a)
+  could refuse a small riser that is really a condensate or vent line drawn as drainage. *Can it change later:* yes, one line. *Recommendation:* (a),
+  because the rule's text covers stacks and a condensate line is better drawn as a pipe labelled condensate.
 
 ## Answered
 
