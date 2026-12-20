@@ -31,7 +31,7 @@ function fcCap(x,y,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+s
 /* the same for a door or window, which stands in a wall: the soffit when the room on either side of it is open */
 function fcCapAt(x,y,r,ceil,sof){const g=(+r||0)*Math.PI/180,nx=-Math.sin(g)*300,ny=Math.cos(g)*300;return[1,-1].some(k=>{const q=roomAt(x+nx*k,y+ny*k);return!!q&&roomCeil(q,ceil,sof).kind==='open'})?sof:ceil}
 /* the service runs and devices that are in a room, each with its underside and top above the floor (a run counts when any part of it is over the room) */
-function fcRoomSvc(r){const out=[],ceil=svcCeil(),sof=svcSoffit(),inR=(x,y)=>pointInPoly(x,y,r.pts);S.objs.forEach(o=>{if(svcRun(o)){let hit=false;for(let i=0;i<o.pts.length-1&&!hit;i++){const a=o.pts[i],b=o.pts[i+1];for(let k=0;k<=8&&!hit;k++)hit=inR(a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8)}if(hit){const lv=svcLevel(o,ceil);out.push({o,name:svcRunName(o),bot:lv.bot,top:lv.top})}}
+function fcRoomSvc(r){const out=[],ceil=svcCeil(),sof=svcSoffit(),inR=(x,y)=>pointInPoly(x,y,r.pts);S.objs.forEach(o=>{if(svcRun(o)){let hit=false;for(let i=0;i<o.pts.length-1&&!hit;i++){const a=o.pts[i],b=o.pts[i+1];for(let k=0;k<=8&&!hit;k++)hit=inR(a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8)}if(hit){const lv=svcLevel(o,ceil);out.push({o,name:svcRunName(o),bot:lv.mbot,top:lv.top})}}
   else if(isDev(o)&&!isDevFloor(o)&&inR(o.x,o.y)){const lv=devLevel(o,sof);out.push({o,name:o.label||o.name,bot:lv.bot,top:lv.top})}});return out}
 /* a new false ceiling starts just under the lowest service in the room, so it hides them; in a room with no services, at the floor's own false ceiling
    height (the building's setting), kept under the soffit. It does not move afterwards when services are added or changed */

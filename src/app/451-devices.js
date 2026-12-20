@@ -39,7 +39,7 @@ function devSync(){let devs=null;for(const o of S.objs)if(isDev(o)){(devs=devs||
     /* on another piece of the same line (its run was cut in three) */if(!hit&&o.on)for(const r of runs){if(r===run||!fits(r))continue;const n=devNear(r,o.x,o.y);if(n&&n.d<=1){hit={run:r,n};break}}
     /* its run moved: the same place along it */if(!hit&&run&&!moved){const n=devAt(run,o.at);if(n)hit={run,n}}
     /* placed or moved by hand: the nearest run it can sit on, within reach, among the runs on show (a run hidden in Layers is not snapped to) */if(!hit&&moved){let bd=Infinity;runs.forEach(r=>{if(!fits(r)||!visible(r))return;const n=devNear(r,o.x,o.y);if(n&&n.d<=Math.max(20,+r.w||0)/2+SVC_DEV_REACH&&n.d<bd){bd=n.d;hit={run:r,n}}})}
-    if(hit){const lv=svcLevel(hit.run,ceil);o.on=hit.run.id;o.at=Math.round(hit.n.at*1e5)/1e5;o.x=r1d(hit.n.x);o.y=r1d(hit.n.y);o.sys=hit.run.sys;o.sd=r1d(sof-(K.at==='under'?lv.bot:(lv.bot+lv.top)/2));if(K.at==='in')o.r=Math.round(hit.n.ang*1800/Math.PI)/10}
+    if(hit){/* the level where it sits: a run that falls is lower toward one end */const lv=svcLvAt(hit.run,hit.n.at,ceil);o.on=hit.run.id;o.at=Math.round(hit.n.at*1e5)/1e5;o.x=r1d(hit.n.x);o.y=r1d(hit.n.y);o.sys=hit.run.sys;o.sd=r1d(sof-(K.at==='under'?lv.bot:(lv.bot+lv.top)/2));if(K.at==='in')o.r=Math.round(hit.n.ang*1800/Math.PI)/10}
     else{if(o.on!=null){delete o.on;delete o.at}o.sys=devSys(o);if(!(typeof o.sd==='number'&&isFinite(o.sd))){const T=SVC_SYS[o.sys];o.sd=T.sd+(K.at==='under'?T.h:T.h/2)}}
     o.p=[o.x,o.y]})}
 /* where a device is on its floor: its fixing point, and its underside and top, above the floor */

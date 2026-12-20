@@ -14,7 +14,8 @@
      and, for drainage, a floor trap or fitting on the floor above whose footprint is over the end: the pipe under the slab that drains it.
    Anything else is an open end, listed in Checks under "Open ends · services". */
 /* the plant that serves each system, by library code. A copy keeps its code, so it keeps its connections */
-const SVC_PLANT={AHU:['sa','ra','chw'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr']};
+/* an air handling unit also takes its condensate drain (rule SVC-D23) */
+const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr']};
 /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
 const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink)$/.test(o.shape||'');
 /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
