@@ -1,5 +1,5 @@
 /* ================= categories ================= */
-const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',Sanitary:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
 /* built-in joinery drawn with the Carpentry tool (stage 2 of the conference room work): an ordinary item with shape 'carp'; see 444-carpentry.js */
 const isCarp=o=>!!o&&o.t==='item'&&o.shape==='carp';
 /* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
