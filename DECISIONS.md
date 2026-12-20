@@ -4,39 +4,20 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **20 Dec 2026 · When two services cross in one zone, which one gives way.**
-  - What it is: the new "One zone" setting draws all services at the same height, as is usual in a tight ceiling. Where two cross, one makes a short U-shaped dip under (or over) the other. "Offset crossings" does this for every crossing on the floor in one go.
-  - Where it shows: the Services tool's Details (Levels: Separate bands / One zone), and an "Offset all crossings" button in Checks.
-  - Why it came up: something has to decide which service dips. This is a design convention, not a code rule, so it is yours to set.
-  - Option A (recommended, being built): drainage never dips (it falls by gravity); otherwise the smaller section dips; if equal, the one drawn later. Under first, over if under does not fit.
-  - Option B: a fixed order by system, for example ducts hold their line, then sprinkler mains, chilled water, cable tray, sprinkler branches, water; drainage never moves.
-  - Cost or risk: A is simple and predictable but can dip a sprinkler main under a small duct; B follows trade priority but needs an order you approve. The table is editable and can be changed later.
-  - Meanwhile: A is built as an editable default marked "not a code rule".
-- **20 Dec 2026 · Floor to slab soffit of 3,000 mm: keep, or change.**
-  - What it is: your decision of 19 Dec set new plans to 3,000 mm from floor to the underside of the slab, with services hung in the open ceiling.
-  - Why it came up: the demo showed that two duct levels plus pipes and a tray in a 1.8 m corridor do not fit. With one duct level the cable tray hangs 630 mm below the slab, 2,370 mm above the floor. The approved headroom rule (ARC-51, BCA Approved Document cl. C.3.2.1) needs at least 2,000 mm under any duct or pipe.
-  - Option A (recommended): keep 3,000 for offices and design to it: one services zone with U-bend offsets at crossings, ducts side by side not stacked, flatter ducts (wider and shallower), and a lower ceiling only in the corridor where mains run. The app now has the tools and the 2.0 m headroom check.
-  - Option B: 3,300 to slab for floors with central air handling units and corridor mains; 3,000 elsewhere.
-  - Option C: 3,600 to slab everywhere: easiest for services, adds building height and cost.
-  - Cost or risk: A keeps the building lowest but needs careful routing; B and C cost height. Can be changed per plan later (Floors panel).
-  - Meanwhile: 3,000 stays; the redesigned demo is routed to fit it.
-- **20 Dec 2026 · Services drawn see-through on the plan.**
-  - What it is: ducts and pipes drawn on the plan with a see-through fill so desks and tables under them still show.
-  - Option A (recommended, being built): see-through fill, solid outline, solid labels and devices.
-  - Option B: solid as now; hide them with Tags when looking at furniture.
-  - Cost or risk: none. Can be changed later.
-
-- **20 Dec 2026 · Approve the draft services design criteria (docs/rules-drafts/services-design-criteria.md).**
-  - What it is: 36 draft criteria (SVC-D01 to D36) for designing a small office's services, each with its source, clause and a verbatim quote. 27 were read at source; 9 were not, because the numbers sit only in paid standards (sprinkler spacing SS CP 52, outdoor air SS 553, indoor conditions SS 554, water pipe sizing SS 636, drainage discharge units BS EN 12056-2, cable containment SS 638) or have no public source at all (duct velocity, gaps between services, insulation thickness).
-  - Where it would show: the app's checks and, later, the discipline agents (backlog G3, G4) use approved criteria to size and place services. Examples it would allow: drainage pipes at least 100 mm at 1:20 to 1:60 and stacks at least 100 mm (PUB Code of Practice on Sewerage and Sanitary Works, 3rd ed. 2025, Table 7; I checked this one against the PDF myself); no sanitary pipe over a water tank or switchgear; AHU condensate at 1:100; red bands on fire protection pipes and trays; 1.2 m routes to plant rooms; occupants at 10 m2 each for an outdoor air estimate.
-  - Why it came up: you asked for the demo to be designed, not only drawn. Sizing needs approved numbers; I may not invent them.
-  - Option A (recommended): approve the 27 read-at-source criteria for use "for now, with options to change later", as you did for the discipline rules on 11 Dec; the 9 not read stay unused. Two cautions in the file: the office outdoor air figure (0.6 L/s per m2) is second-hand from a Green Mark example and should be checked against SS 553 first, so it stays unused too; Green Mark and ES Code figures are good practice for a small office, not requirements.
-  - Option B: approve item by item (tell me which).
-  - Option C: hold all until a discipline owner reviews them.
-  - What stays unknown either way: sprinkler head spacing, duct and chilled water pipe sizes, cooling load and cable tray sizes need the M&E engineer or the paid standards. The demo will mark those as "engineer to confirm".
-  - Meanwhile: nothing is used; the redesigned demo applies only the already approved rules (2.0 m headroom ARC-51; toilet exhaust MEC-50) and labels the rest as drafts.
+- **20 Dec 2026 · Door and window heads with a 3,600 mm slab.**
+  - What it is: your rule of 19 Dec ("change accordingly. now to 3m") makes doors, windows and full-height joinery in a room open to the slab rise to the slab soffit. With your new slab height of 3,600 mm, new doors would be 3.6 m tall.
+  - Where it shows: any door or window placed in a new plan's open room, in 3D and the schedule.
+  - Option A (recommended): doors stop at a standard head height (2,100, the Library door's own height), windows keep their own head; only full-height joinery and glazing marked full height go to the slab.
+  - Option B: keep the 19 Dec rule: everything in an open room rises to the slab, so 3.6 m doors.
+  - Cost or risk: B gives oversized doors in every new plan; A changes your 19 Dec rule for doors only. Can be changed later.
+  - Meanwhile: your 19 Dec rule stands (B) until you answer; the slab change waits for this answer so doors are not changed twice.
 
 ## Answered
+
+- **20 Dec 2026 · Which service gives way when two cross.** Smaller dips (owner): drainage never dips; otherwise the smaller section; equal sizes, the one drawn later; under first, over if under does not fit. Editable table, the app's default, not a code rule.
+- **20 Dec 2026 · Floor to slab soffit.** 3,600 everywhere (owner), replacing 3,000 for new plans; plans made before keep their heights.
+- **20 Dec 2026 · Services on the plan.** See-through (owner).
+- **20 Dec 2026 · Services design criteria.** Approve the 27 read at source (owner). Moved to docs/rules/services.md: 26 in use; SVC-D06 (office outdoor air, second-hand) and the 9 not read are kept but not used.
 
 - **20 Dec 2026 · Clash check: which ceilings count.** Both kinds (owner): a run through a room's own false ceiling or through the floor's ceiling is a clash. As built.
 - **20 Dec 2026 · Clash check: systems hidden in Tags.** Still count (owner), marked "hidden in Tags". As built.

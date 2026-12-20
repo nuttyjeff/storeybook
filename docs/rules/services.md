@@ -1,3 +1,4 @@
+<!-- Approved by the owner on 20 Dec 2026: the criteria read at source are in use "for now with options to change later"; the rest are kept for reference and not used. Owner edits outrank the source reading; record changes in the change log. -->
 # Services design criteria (draft)
 
 **For:** the Mechanical, Electrical and Plumbing/Fire specialists in StoreyBook, for sizing and spacing the services of a small office.
@@ -40,7 +41,7 @@ Three cautions apply to the whole file:
 - **Source:** SCDF Fire Code 2023, Cl.6.4.2 "Standard" (web page marked "Updated 3 Sep 2026") · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.4-fire-sprinkler-installation
 - **Quote:** "Installation of the sprinkler system and its associated water supply, and control and testing requirements shall comply with the SS CP 52."
 - **Checked:** Read at source. The whole of clause 6.4 (6.4.1 to 6.4.7 and its tables) was read; no spacing, coverage or wall-distance figure appears.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only.
 - **Owner note:**
 
@@ -51,7 +52,7 @@ Three cautions apply to the whole file:
 - **Source:** SS CP 52, Code of Practice for Automatic Fire Sprinkler System (paid Singapore Standard; Green Mark Maintainability guide v2.1 footnote 28 cites "CP 52: 2004")
 - **Quote:** none (not read).
 - **Checked:** Not read: paid standard, not reachable (www.singaporestandardseshop.sg is not on the allowed network and is paid).
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified.
 - **Caution:** The Fire Code's only sprinkler water figures, Table 6.4.7a.(2) and (3) (Ordinary Hazard groups OH1 540 L/min, OH2 1000 L/min, OH3 1350 L/min; tanks 12.5 to 40.5 m3; incoming main not less than 150 mm), are stated to be "only applicable to existing buildings of habitable height not exceeding 60m ... It shall not apply to new buildings". Do not use them for a new design. They do show that SS CP 52 classes ordinary-hazard occupancies as OH1 to OH3, but the Fire Code does not say which class an office is. The general Wikipedia article on sprinklers describes US NFPA 13 practice only and is not a Singapore source.
 - **Owner note:**
@@ -63,7 +64,7 @@ Three cautions apply to the whole file:
 - **Source:** SCDF Fire Code 2023, Cl.6.7.1 and Cl.6.7.2 (web page marked "Updated 3 Sep 2026") · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.7-colour-scheme-of-fire-protection-systems
 - **Quote:** "For fire protection systems pipework, conduits, trunkings and cable trays which are not required to be painted in red, red colour bands of width not less than 20mm and labelling shall be provided at an interval of not more than 6m apart."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only. In 3D, sprinkler mains and branches (SPM, SPB) could show red bands at 6 m.
 - **Owner note:**
 
@@ -74,7 +75,7 @@ Three cautions apply to the whole file:
 - **Source:** SCDF Fire Code 2023, Cl.6.3.1a.(1) and its explanation "Office/Shop"; Cl.6.3.3 b. and c. (manual call points); Cl.6.3 explanation on detectors (web page marked "Updated 3 Sep 2026") · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
 - **Quote:** "Building of 2 to 4 storeys and having a total floor area (per storey) of greater than 200m 2 is required to be provided with manual type of fire alarm system. This manual fire alarm system (break glass type) is not required to be connected to an approved alarm monitoring company."; "Manual call points shall be located between 800mm and 1.2m above the finished floor level"; "the type, location, spacing and installation of the detectors shall comply with the requirements in SS 645."
 - **Checked:** Read at source, added. The office figures are in the clause's explanation text, which applies Table 6.3A column (3) and (4); the table itself was not re-read.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** From storeys and floor area per storey, state the fire alarm type needed. Call point height on the Library item.
 - **Caution:** Clause sub-letters for the call point text (b. and c.) were read in the page body; confirm the clause number when approving.
 - **Owner note:**
@@ -88,7 +89,7 @@ Three cautions apply to the whole file:
 - **Source:** BCA Approved Document, Acceptable Solutions V7.08, cl. G.2.1, G.2.3, G.3.1, G.3.2.1 and its Note, pp. 25 to 26 of 62 · https://isomer-user-content.by.gov.sg/338/9b829cff-5743-47b1-8fbf-b4c8f426d6df/approved-document-v7-07.pdf
 - **Quote:** "mechanical ventilation that complies with the ventilation rates given in SS 553"; "(for new erections of non-residential buildings) (i) the ventilation rates given in SS 553 ... and (ii) the Minimum Efficiency Reporting Value (MERV) for cleaning the air given in SS 553"; "an aggregate effective open area of not less than – (a) 5% of the floor area of the room or space required to be ventilated"; "The effective open area of any opening installed with fixed louvers shall be assumed to be 50% of the area of the opening."
 - **Checked:** Read at source, added. The file name says v7-07; the document inside is V7.08, the same copy ARC-51 cites.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** For a room with no AHU or exhaust serving it, openable window area at least 5 % of floor area. Otherwise, mark it as served by an AHU or fan.
 - **Caution:** The SS 553 rates themselves are in MEC-33 (Not read) and SVC-D06.
 - **Owner note:**
@@ -100,7 +101,7 @@ Three cautions apply to the whole file:
 - **Source:** BCA Green Mark 2021, Health and Wellbeing Technical Guide, R2 (2nd edition, effective 1 Jan 2024), HW1.3b(i) Enhanced Outdoor Air Provision, PDF page 15 (criteria) and PDF page 17 (worked example) · https://isomer-user-content.by.gov.sg/338/11e6b7cf-25d1-4c34-8853-83324fa405a8/20240101_healthwellbeing_technical_guide_r2.pdf
 - **Quote:** Worked example table, columns "Area type / Area served (m2) / SS553 table 1 (l/s/m2) / Min. OA amount (l/s)": "AHU 1-1 Lobby 300 0.3 90"; "AHU 1-2 Office 500 0.6 300". Criteria: "greater than the minimum ventilation rate required within SS553 Table 1 (air-conditioned spaces) or Table 5 (mechanically ventilated spaces"; "CO2 levels should not exceed; For (a) 800ppm or For (b) 600ppm".
 - **Checked:** Read at source (the Green Mark guide). The figure belongs to SS 553, which was not read; it was seen only in BCA's worked example.
-- **Status:** Draft, awaiting owner approval
+- **Status:** Not used (second-hand figure: check against SS 553 first)
 - **App check:** Outdoor air in L/s for each AHU zone from zone floor area and room use; show it on the AHU's label. Advice only until SS 553 is read.
 - **Caution:** SS 553 may also give a per-person component, other room types, and minimums the example does not show. The owner should check this figure against a copy of SS 553 before approval. MEC-33 (Not read) stays as it is until then.
 - **Owner note:**
@@ -112,7 +113,7 @@ Three cautions apply to the whole file:
 - **Source:** BCA Green Mark 2021 Energy Modelling Guideline R2 (effective 1 Jan 2024), item 3.1 Receptacle and Process Loads, p. 9; item 3.2 and Table 1 "Occupancy Load for Office Building", p. 22 · https://isomer-user-content.by.gov.sg/338/1631faa3-e215-478c-8016-4076f3ffd65b/20240101_energymodellingguideline_r2.pdf
 - **Quote:** "a. Computer intensive offices 22.0 W/m2"; "b. General office areas ... 16.0 W/m2"; Table 1: "Admin Office 10", "Meeting/ Seminar Room 1.5", "Toilets 0", "Mechanical Plant Room 30"; "(i) Occupancy load reference from Singapore Fire Code Chapter 1 – Schedule 4".
 - **Checked:** Read at source, added. The occupancy values match ARC-04 and ARC-48, as the guideline itself says they come from the Fire Code.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only. Lets the Mechanical agent state an estimated cooling load for each AHU with its assumptions.
 - **Caution:** Heat gain per person, lighting load (SS 530, paid) and solar gain are not in this file. A cooling load from these figures is an estimate for the agent, not an engineer's calculation.
 - **Owner note:**
@@ -124,7 +125,7 @@ Three cautions apply to the whole file:
 - **Source:** SS 554:2016 Code of Practice for Indoor Air Quality for Air-Conditioned Buildings; SS 553 (both paid). BCA Energy Modelling Guideline R2 item 3.4 names SS 554 for "Indoor Thermal Comfort Conditions" and says only "Same as proposed design".
 - **Quote:** none (not read).
 - **Checked:** Not read: paid standards. The Green Mark energy guideline, ES Code 4.1 and the Health and Wellbeing guide were searched; none states a design temperature. The Health and Wellbeing guide uses comfort criteria only (PMV between -0.5 and 0.5 for non-air-conditioned spaces).
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified.
 - **Owner note:**
 
@@ -135,7 +136,7 @@ Three cautions apply to the whole file:
 - **Source:** BCA Green Mark 2021, Health and Wellbeing Technical Guide R2, HW1.3a(i) Thermal Comfort, printed page 11 · https://isomer-user-content.by.gov.sg/338/11e6b7cf-25d1-4c34-8853-83324fa405a8/20240101_healthwellbeing_technical_guide_r2.pdf
 - **Quote:** "Control zones shall not exceed 100m2"
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Count the air terminals or VAV zones on a floor against floor area / 100 m2. Advice only.
 - **Owner note:**
 
@@ -146,7 +147,7 @@ Three cautions apply to the whole file:
 - **Source:** BCA Code for Environmental Sustainability of Buildings, Edition 4.1 (Dec 2026), Appendix D, D5 "(ii) Default Chiller Efficiency Curve", page 147 of 183 · https://file.go.gov.sg/es-code-ed4-1.pdf
 - **Quote:** "The standard rating conditions are to be based on chilled water supply temperature at 7.0°C, chilled water return temperature at 12.0°C, condenser water entering temperature at 30.0°C and condenser water leaving temperature at 35.0°C as stipulated in AHRI 551/591."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only.
 - **Caution:** The engineer chooses the real design temperatures. Pipe sizes from this flow still need a velocity or pressure-drop limit, which no public source gives (SVC-D12).
 - **Owner note:**
@@ -160,7 +161,7 @@ Three cautions apply to the whole file:
 - **Source:** SS 553 (paid), via BCA Approved Document V7.08 cl. G.3.1(b) (SVC-D05); MEC-50 (COPEH 2025 Cl.2.2.1 and 2.6)
 - **Quote:** none for the rate (not read).
 - **Checked:** Not read: paid standard SS 553. COPEH 2025's figure is limited to public toilets by its own definition (MEC-50).
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified. The app may say "20 air changes per hour if this toilet is open to the public (MEC-50)".
 - **Caution:** Owner decision: whether to adopt MEC-50's 20 air changes per hour for all office toilets as a house rule. That would be the owner's choice, not a code figure.
 - **Owner note:**
@@ -174,7 +175,7 @@ Three cautions apply to the whole file:
 - **Source:** SS 553 (paid). ES Code 4.1 Appendix D refers to SS 553 Table 2b for "fan power limitation pressure drop adjustment" without quoting it.
 - **Quote:** none (not read).
 - **Checked:** Not read: paid standard. Searched ES Code 4.1, the Green Mark Energy Modelling Guideline R2, the Green Mark Health and Wellbeing and Maintainability guides, Fire Code chapter 7. The only pressure figure found is "2Pa/m run" for duct pressure adjustment in transit stations and underground spaces with horizontal ducts of 70 m or more (ES Code 4.1, Appendix D, p. 141), which does not apply to an office.
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified.
 - **Owner note:**
 
@@ -185,7 +186,7 @@ Three cautions apply to the whole file:
 - **Source:** BCA ES Code Edition 4.1 (Dec 2026), Appendix D, D5, item 2.5 Air Conditioning Fan Systems, page 141 of 183 · https://file.go.gov.sg/es-code-ed4-1.pdf
 - **Quote:** "(b) For fan system having a motor nameplate power < 4 kW, the allowable fan system input power shall be ≤ 0.6 kW/m3/s (0.17 W/CMH) of supply air."; "(c) Constant volume shall not exceed 1.5 kW/m3/s (or 0.42 W/CMH + A) of supply air."; "(d) Variable volume shall not exceed 2.1 kW/m3/s (or 0.58 W/CMH + A) of supply air."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only.
 - **Owner note:**
 
@@ -196,7 +197,7 @@ Three cautions apply to the whole file:
 - **Source:** SCDF Fire Code 2023, Cl.7.1.5, 7.1.5a., 7.1.5b.(7) and (8), 7.1.5c. (web page marked "Updated 3 Sep 2026") · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-7-mechanical-ventilation-smoke-control-systems/clause-7.1-air-conditioning-and-mechanical-ventilation-systems
 - **Quote:** "where the ventilation duct does not form a protected shaft or is not contained within a protecting structure, the duct shall be fitted with a fire damper where it passes through the compartment wall or compartment floor"; "(a) not less than 1m when such parts are made of materials with fusing temperatures less than 1000oC; (b) not less than three times the diagonal or diameter of the damper; and (c) not less than 2m when such parts are made of materials that are combustible"; "The access door dimension shall measure 450mm (length) X 450mm (width)".
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Flag any duct run that crosses a compartment wall or floor (plant room walls in MEC-48, exit stair walls) without a damper marked at the crossing. Flag a fitting, flexible joint or other service within 1 m of a damper on the same duct.
 - **Caution:** Reading (a), (b) and (c) together as "the largest of the three that applies" is this draft's reading; the clause joins them with "and".
 - **Owner note:**
@@ -208,7 +209,7 @@ Three cautions apply to the whole file:
 - **Source:** SCDF Fire Code 2023, Cl.7.1.2a. to d. and Cl.7.1.3a. and b. (web page marked "Updated 3 Sep 2026") · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-7-mechanical-ventilation-smoke-control-systems/clause-7.1-air-conditioning-and-mechanical-ventilation-systems
 - **Quote:** "Flexible connections at the ends of ventilation ductwork connecting terminal units, extract units and ventilation grilles shall not exceed 4m."; "Flexible joints, which are normally provided to prevent and/or allow for thermal movements in the duct system, shall not exceed 250mm in length."; "be at least 1m away from a fire damper."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Flexible duct pieces longer than 4 m. Otherwise advice only.
 - **Caution:** The Fire Code states the fire class of insulation, not its thickness. Thickness is not in any public source found (SVC-D35).
 - **Owner note:**
@@ -220,7 +221,7 @@ Three cautions apply to the whole file:
 - **Source:** SCDF Fire Code 2023, Cl.7.1.2f., 7.1.2g., 7.1.2h.(3) (web page marked "Updated 3 Sep 2026") · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-7-mechanical-ventilation-smoke-control-systems/clause-7.1-air-conditioning-and-mechanical-ventilation-systems
 - **Quote:** "Ventilation ducts should not pass through smoke-free or fire lift lobbies."; "No air-conditioning or ventilation duct shall penetrate separating walls."; "Running of non-fire-rated duct and/ or other building services above the proprietary fire-rated duct should be avoided. When unavoidable ... the tensile stress generated on the supports shall not exceed 10N/mm 2".
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Flag a duct drawn through a room marked fire lift lobby or smoke-free lobby, or across a separating wall. Flag any service run drawn directly above a duct marked fire-rated.
 - **Owner note:**
 
@@ -235,7 +236,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.1a.(i) to (iii) and 4.3.1b., page 19
 - **Quote:** "“Fully Ventilated System” for all building heights ... e.g. common toilets in office buildings or malls."; "“Single Stack System” for landed housing or non-residential buildings up to 6 storey."; "Only 2 connections are allowed per discharge pipe. The length of the discharge pipe shall not be more than 2.5m."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** The Plumbing agent states which system it chose. For a single stack: each WC or floor trap branch not over 2.5 m to the stack and not more than 2 connections on it.
 - **Owner note:**
 
@@ -246,7 +247,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.3a. to d. and Table 7, page 20; Cl.4.3.8a., page 23
 - **Quote:** Table 7: "Fully ventilated plumbing system ... 100"; "Single stack plumbing system 100 / 100 (up to 4 storeys high) 150 (up to 6 storeys high) / 1:20 to 1:60"; "Ventilated stack plumbing system 150 (Main stack) 100 (Secondary stack)"; "The size of the pipe shall not be reduced in the direction of flow."; "All junctions, whether equal or unequal, shall be of the 45° or sweep type."
 - **Checked:** Read at source, added. Table 7's column layout was flattened in the PDF text; the reading "minimum discharge pipe 100 mm, grade 1:20 to 1:60" for all three systems follows the table's merged cells and should be confirmed by eye on page 20.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Every horizontal sanitary pipe (WC, floor trap branches) at least 100 mm (or 75 mm for one ultra-low WC within 10 m) and falling between 1:20 and 1:60 toward the stack; every stack at least the Table 7 size; no reduction downstream. This gives the drawn services real fall, which matters for clash checking in a 3,000 mm storey.
 - **Owner note:**
 
@@ -257,7 +258,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.2.1a. and Table 6, page 16; Cl.4.2.1b., d. and e., page 17
 - **Quote:** "Low capacity WC (3.5L to 4.0L per flush) 100 15 Minimum 1:50"; "subject to a minimum size of 150mm diameter. The maximum length shall be 50m."; "The last IC shall be located not more than 2.5m from the boundary."; "ICs shall have a minimum depth of 750mm".
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** On the site plan: IC at each bend and junction of a drawn drain line; drain lines at least 150 mm and runs between ICs not over 50 m; last IC within 2.5 m of the boundary.
 - **Owner note:**
 
@@ -268,7 +269,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.5b. to d., pages 21 to 22; Cl.4.3.6a. and b., page 22
 - **Quote:** "The size of the vent pipes shall not be smaller than 50mm."; "not more than 300mm away"; "The ventilating stack shall not be smaller than 75mm in diameter"; "shall not be located within 3m from any window or building opening."; "The header vent shall be at least one size larger than the individual ventilating stack."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Vent stack at least 75 mm and carried to the top roof; its roof outlet at least 3 m from any window or opening drawn on the facade or roof.
 - **Owner note:**
 
@@ -279,7 +280,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.2a., page 19; Cl.4.3.2c., Cl.4.3.4a., b., d., page 20 to 21; Cl.4.3.7c., page 23
 - **Quote:** "Sanitary pipes shall not be placed above potable water storage tank, electrical transformer/switchgear or above swimming pools"; "no pipes from WC shall be located at the ceiling of a commercial unit."; "No discharge pipe shall be connected to the discharge stack within 500mm of the vertical bends or to the horizontal offset pipe within 2.5m of the vertical bends."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Flag a drawn sanitary pipe over a room marked water tank, switch room, transformer or substation. Flag a WC branch from an upper floor running in the ceiling of an office room below rather than in the toilet's own floor zone or a shaft. Flag a stack offset outside a toilet.
 - **Caution:** "Commercial unit" is not defined in the part read. Whether an owner-occupied office floor counts as a "commercial unit" is for the owner or PUB to confirm. Reading it strictly, the first-storey office ceiling of the test building must carry no WC pipes from the second-storey toilets; those must drop in the toilet stack position.
 - **Owner note:**
@@ -291,7 +292,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.3h., page 21; Cl.4.3.9a. to d., pages 23 to 24
 - **Quote:** "Access for rodding and testing shall be provided at or near the foot of the discharge stack and at junctions of discharge pipe/stack."; "Sanitary pipes and fittings may be concealed provided the inspection openings at the pipes/fittings are accessible."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only.
 - **Owner note:**
 
@@ -302,7 +303,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BCA Green Mark 2021, Maintainability Section, New Non-Residential Buildings Technical Guide, Version 2.1 (12 Aug 2024), 3.3.2a., page 105; 3.3.3a. and b., page 106; 3.5.2a., page 112 · https://isomer-user-content.by.gov.sg/338/56b5007a-8b6b-4262-b01a-7ae03075fdb2/20240812_mt-section-nrb-technical-guide_version-2-1.pdf
 - **Quote:** "AHU drain pipe must be terminated directly above the floor trap to avoid any water spillage. Note: The drain pipe must have minimum 1:100 slope to avoid any water choke."; "The horizontal drain pipes must have minimum slope of 1:100 for easy flow of condensate drain."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** A condensate pipe from each AHU, falling at least 1:100, ending over a floor trap in the AHU room.
 - **Owner note:**
 
@@ -313,7 +314,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB Handbook on Application for Water Supply (2022), Cl.7.2.1 and 7.2.2, page 24 · https://www.pub.gov.sg/-/media/PUB/PDF/Handbook_on_Application_for_Water_Supply_2022.pdf
 - **Quote:** "Basin Taps & Mixers (litres/minute) > 2 to 4 / 2 or less"; "Water Closet (WC) Flush Valves (litres per flush) >3.5 to 4.0 / 3.5 or less"; "From 1 Apr 2019, only fittings rated 2-tick and more are allowed for supply and installation."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only. Library fixtures can carry their flow rate and flush volume.
 - **Owner note:**
 
@@ -324,7 +325,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** PUB Handbook on Application for Water Supply (2022), Cl.6.3, page 22; Cl.6.4, page 22 · https://www.pub.gov.sg/-/media/PUB/PDF/Handbook_on_Application_for_Water_Supply_2022.pdf
 - **Quote:** "Size of Meter (mm) 15 25 50 100 150 / Recommended Maximum Consumption (cubic metres/month) 130 700 5,000 20,000 45,000"; "Water meters shall be installed above ground."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Advice only (needs a monthly demand, which no public source gives for offices; see Unknowns).
 - **Owner note:**
 
@@ -335,7 +336,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** SS 636 (paid); the PUB Handbook (2022) cites SS 636 for supply modes and tank security only.
 - **Quote:** none (not read).
 - **Checked:** Not read: paid standard SS 636.
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified.
 - **Owner note:**
 
@@ -346,7 +347,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BS EN 12056-2 (paid European standard), named in PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.2.1b.(i), page 17 and Cl.4.3.3a., page 20
 - **Quote:** none (not read).
 - **Checked:** Not read: paid standard.
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified. For a small office the SVC-D18 minimums will usually govern, but that is the engineer's judgement.
 - **Owner note:**
 
@@ -359,7 +360,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** SP Group, "How to Apply For Electricity Connection", Nov 2026, para 6.1.11 and 6.1.13, page 37; para 6.2.1 to 6.2.5, page 38; para 6.3.4(f) and 6.3.5(a) to (e), page 40 · https://www.spgroup.com.sg/dam/jcr%3A66289889-80d2-4559-a479-a804d5323f19/How%20to%20Apply%20for%20Electricity%20Connection.pdf
 - **Quote:** "the height of the meter register must be between 0.8m and 1.8m above ground level, and the depth of the compartment for installation of meters must be between 200mm and 300mm."; "(a) 600mm width for meter rooms (b) 500mm width for meter riser ducts (c) 450mm width for meter compartment / cupboards"; "There must be standing space of at least 600mm in front of the meter panel. However, if the meters are mounted on a free-standing panel, a clearance of 600mm all-round panel is required."
 - **Checked:** Read at source, added. Page numbers are the handbook's printed numbers, as in ELE-01.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** A meter room or compartment on the plan with door at least the width above and 600 mm clear in front of the board.
 - **Owner note:**
 
@@ -370,7 +371,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BCA Green Mark 2021, Maintainability Section, New Non-Residential Buildings Technical Guide v2.1, 4.2.1a., page 120 · https://isomer-user-content.by.gov.sg/338/56b5007a-8b6b-4262-b01a-7ae03075fdb2/20240812_mt-section-nrb-technical-guide_version-2-1.pdf
 - **Quote:** "Electrical room must be raised by minimum 100 mm against the outside passageway."; "Provide minimum 100 mm plinth for floor mounted electrical switchboard."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Electrical room floor level 100 mm above the corridor (a room property).
 - **Owner note:**
 
@@ -381,7 +382,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** SS 638 (paid). Related public rule: Fire Code Cl.7.1.4a. lists the only cable types allowed in a ceiling void used as a return-air plenum (metal-sheathed cable, rigid metal conduit, enclosed metal trunking and others); an open ceiling has no plenum, so it does not apply to the test building.
 - **Quote:** none (not read).
 - **Checked:** Not read: paid standard.
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified.
 - **Owner note:**
 
@@ -394,7 +395,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BCA Green Mark 2021, Maintainability Section, New Non-Residential Buildings Technical Guide v2.1, 3.3.1a. and b.(iv), pages 103 to 104; 3.7.1a. and b., page 115 · https://isomer-user-content.by.gov.sg/338/56b5007a-8b6b-4262-b01a-7ae03075fdb2/20240812_mt-section-nrb-technical-guide_version-2-1.pdf
 - **Quote:** "Provide ceiling access panel with minimum 600 mm x 600 mm to access filter, cooling coil, and fan section"; "Cooling coil pipe connection access – Provide minimum 450 mm clear space after pipe connection from any obstacle."; "FCU side clearance - Provide minimum 200 mm access space from any obstacle."; "Locate FCU less than 3 m from FFL for easy access and maintenance."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** For each FCU, the 200 mm side and 450 mm connection-side clear zones checked against other services (a soft clash with a source).
 - **Owner note:**
 
@@ -405,7 +406,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BCA Green Mark 2021, Maintainability Section, New Non-Residential Buildings Technical Guide v2.1, 3.1.2c., page 87; 3.1.2d., page 88; 3.4.1a., page 110 · https://isomer-user-content.by.gov.sg/338/56b5007a-8b6b-4262-b01a-7ae03075fdb2/20240812_mt-section-nrb-technical-guide_version-2-1.pdf
 - **Quote:** "Provide minimum 1.2 m wide clear access route from the nearest lift lobby or staircase to the M&E plant rooms for regular maintenance"; "Provide minimum clear width of 1.2 m access walkway to water tank from the nearest staircase or lift."; "The stepover platform must have minimum width of 600 mm with both sides protected by a handrail with a vertical height of at least 1 m."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Route of at least 1.2 m clear width from a stair or lift to each plant room door (the app's corridor width check can measure it).
 - **Owner note:**
 
@@ -416,7 +417,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BCA Green Mark 2021, Maintainability Section, New Non-Residential Buildings Technical Guide v2.1, 3.7.2a., page 116 · https://isomer-user-content.by.gov.sg/338/56b5007a-8b6b-4262-b01a-7ae03075fdb2/20240812_mt-section-nrb-technical-guide_version-2-1.pdf; SCDF Fire Code 2023, Cl.7.1.2h.(5) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-7-mechanical-ventilation-smoke-control-systems/clause-7.1-air-conditioning-and-mechanical-ventilation-systems
 - **Quote:** "The top of the control panels must be maximum 1.8 m from the finished floor level (FFL) to facilitate direct access."; "Provide minimum 800 mm clear access space in front of the control panels."; "with a mounting height of not less than 1.5m or more than 1.8m from the finished floor level."
 - **Checked:** Read at source, added.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Library panels mounted with top at or below 1.8 m; an 800 mm clear zone in front of each panel that other items must not enter.
 - **Owner note:**
 
@@ -427,7 +428,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** ARC-51 (BCA Approved Document V7.08, cl. C.3.2.1, p. 14). Green Mark Maintainability guide v2.1 footnote 42 (page 141) quotes the same clause.
 - **Quote:** "shall not be less than 2.0 metres." (ARC-51)
 - **Checked:** Read at source (via ARC-51, already approved); the Green Mark footnote was read on 20 Dec 2026 and matches.
-- **Status:** Draft, awaiting owner approval
+- **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** Underside of every drawn service at least 2.0 m above the finished floor of the room below it (the existing headroom check, extended to services).
 - **Caution:** This is not a new rule; approve it only as an instruction to the services agents.
 - **Owner note:**
@@ -439,7 +440,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** None public. Searched: Fire Code 2023 chapters 6 and 7, PUB COP Sewerage and Sanitary Works 2025, PUB Water Supply Handbook 2022, BCA Approved Document V7.08, ES Code 4.1, Green Mark 2021 Health and Wellbeing R2, Energy Modelling Guideline R2 and Maintainability NRB v2.1, SP connection handbook Nov 2026.
 - **Quote:** none.
 - **Checked:** Not read: no public source.
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified. The only source-backed clear zones are those in SVC-D14 (fire dampers), SVC-D16 (nothing above a fire-rated duct), SVC-D21 (no sanitary pipe over tanks or switchgear), SVC-D28 (600 mm in front of meters), SVC-D31 (FCU clearances) and SVC-D33 (800 mm in front of panels).
 - **Caution:** If the owner wants soft clash gaps before an engineer supplies them, they would be the owner's house rule, recorded as such in this file, not a code figure.
 - **Owner note:**
@@ -451,7 +452,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Source:** BCA Green Mark 2021, Maintainability Section, New Non-Residential Buildings Technical Guide v2.1, 3.1 and Figure 23, page 83 · https://isomer-user-content.by.gov.sg/338/56b5007a-8b6b-4262-b01a-7ae03075fdb2/20240812_mt-section-nrb-technical-guide_version-2-1.pdf
 - **Quote:** "Shared maintenance space is applicable if the adjacent equipment is not maintained simultaneously."; "The shared clearance must be equal or greater than the larger of those required." (dimensions in Figure 23 not read)
 - **Checked:** Not read: the figure's numbers are an image. The two quoted sentences were read at source. MEC "Gaps" already lists AHU and chiller plant room sizes as having no public Singapore source.
-- **Status:** Not read
+- **Status:** Not used (not read at source)
 - **App check:** Do not check until verified.
 - **Caution:** The owner could read Figure 23 by eye on page 83 and enter the clearances here as an owner's edit.
 - **Owner note:**
@@ -496,3 +497,8 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 ## Change log
 
 - 20 Dec 2026 · Drafted from public sources read at source; 27 blocks read, 9 not read. Awaiting owner approval.
+
+
+## Change log
+
+- 20 Dec 2026: drafted from cited sources (docs/rules-drafts); read-at-source criteria approved for use by the owner, except SVC-D06 (second-hand).
