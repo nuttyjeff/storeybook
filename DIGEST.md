@@ -2,6 +2,13 @@
 
 Newest first. One entry per unattended run.
 
+## 20 Dec 2026, 10:40 SGT · PR 77 merged: fix a clash where it is listed
+
+- Owner's request ("ok"): each clash row of the open floor offers Pass under, Pass over and Set level. Merged to main (dfc5f10).
+- Checks: s-g2-fix-pass, s-g2-fix-level, p-g2-fix-phone; 0/3 on main's old code. Local 581/581 and every matrix group (first time all groups ran before the gate); gate green first time.
+- Self-test on the main preview, desktop, real controls: duct and pipe drawn, pipe set to the duct's level gives one clash with three buttons; Pass under clears it; Undo brings it back; Set level opens the pipe's drop box, 600 typed clears it. Pass. Phone covered by the gate's phone check, not by hand.
+- Backlog G2b added: resolve a whole floor, waiting on a cited priority order for approval.
+
 ## 20 Dec 2026, 04:35 SGT · Nightly run: PR 76 merged (clash check, two fixes)
 
 - Finished: G2, a hard clash check for services (true overlap only, no clearance rules): runs, risers and devices against each other, columns, stair and lift cores, the slab and ceilings; Checks row with a count per floor, plain-words list, row click zooms and selects, red ring on the plan, red tint in 3D. Also: Details now refreshes on Undo and Redo (it was every room, not only fitted ones); the tutorial's Push/Pull step matches what a new plan does. G1 ticked.
