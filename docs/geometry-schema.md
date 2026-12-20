@@ -669,3 +669,29 @@ is a tolerance for rounding, not a clearance; nothing asks for a gap between ser
   (on a phone the Details drawer closes so the plan shows). Plan: a red ring with a cross at each clash on the floor, with the Show clashes setting.
   3D, Walk and the Building view: the clashing runs, sets, risers and devices are tinted red. The AI's `check clashes` adds a line with the count per
   floor and the open floor's clashes with their ids.
+
+## Connections, open ends, labels and the shared-layout notice (owner's review, 20 Dec 2026)
+
+`454-services-ends.js`. Design completeness only: nothing here is a code rule, and nothing is stored in the plan.
+
+- **Connected.** An end of a typed run piece is connected when its end point, on plan, touches (within half the run's width, at least 50 mm):
+  another piece of its system (an end of it, or along it: a tee; sprinkler main and branch count as one system), a riser of its system, a device of
+  its system, plant that serves it (`SVC_PLANT` by library code: `AHU` sa ra chw, `PUMP` spm dw chw, `TANK` spm dw, `SWB` and `DB` ct tr), a
+  sanitary fitting (shape `wc`, `basin`, `urinal` or `sink`: dw and dr) or a floor trap (dr). A drainage end also connects to a fitting or floor
+  trap on the floor above whose footprint is over it. Levels are not compared.
+- **Open ends.** `svcEndsAll()` lists every unconnected end on every floor (`{id, e, x, y, txt}`, `e` 0 for the start, 1 for the end). Checks shows
+  "Open ends · services" with a row per end; a click goes to its floor, selects the run and zooms to the end.
+- **Details.** A run: "Connects: ..." and which end is open; a drain on the floor below a fitting: "Under WC on L2: drains it through the slab".
+  Plant, a fitting, a floor trap or a riser: the runs whose ends touch it, and for a fitting or trap the drains under it on the floor below. The
+  schedule has "Plant and fittings" with the number of connections of each (CSV: Item, Connections, Code).
+- **Labels.** Room names and areas are boxes that service labels keep clear of (`svcRoomLblBoxes`). Risers whose labels would touch another riser
+  or label are listed one under another to the right of the group (outside a services shaft they stand in), with a thin leader to each
+  (`svcRiserLay`). A run's code and size takes the middle of its longest piece if that is clear of room text, riser labels and run labels already
+  placed (longest runs first), else the first clear place along it, else it is left out; a label the user typed is kept where it was.
+- **See-through.** On the plan (and in Plan as PNG image) the runs and their corners are one group at opacity `SVC_SEE` (0.6) with each piece's
+  outline solid on top, so furniture under a duct shows. A run narrower than 4 px on screen is drawn solid. Devices, labels and the legend are solid.
+- **Shared layout.** The first time the walls, doors, windows, rooms or columns of a typical floor change in a session (`typWatch`, after each
+  change; Undo and Redo do not count, room names do not), a notice names the other typical floors. "Make this floor unique" gives the floor its own
+  layout with the change in it and puts the shared layout back as it was before the change; "Keep shared" closes it. Once per floor per session.
+- **Sanitary fittings.** Library group Sanitary (category `Sanitary`): `WC4070` WC 400 x 700 on the floor, `WB6045` wash basin 600 x 450 on the
+  wall at 650, `UR4035` urinal 400 x 350 on the wall at 400 (LIB_V 16). Drawing sizes chosen for this app, not product sizes or code rules.

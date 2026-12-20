@@ -106,7 +106,7 @@ function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.le
     L.sort((a,b)=>a.o.y-b.o.y||a.o.x-b.o.x);const cy=L.reduce((a,x)=>a+x.o.y,0)/L.length,cx=L.reduce((a,x)=>a+x.o.x,0)/L.length;let lx=Math.max(...L.map(x=>x.o.x+x.ex))+fs(14);
     /* risers standing in a services shaft: the list goes outside the shaft, clear of the shaft's own name */S.objs.forEach(q=>{if(q.t==='item'&&q.shape==='shaft'&&svcInItem(q,[cx,cy],0)){const g=(q.r||0)*Math.PI/180;lx=Math.max(lx,q.x+Math.abs(Math.cos(g))*q.w/2+Math.abs(Math.sin(g))*q.d/2+fs(10))}});
     const y0=cy-(L.length-1)*lh/2;
-    L.forEach((x,i)=>{const y=y0+i*lh,sx=x.o.x+x.ex;an+=`<path class="svc-ldr" d="M${sx} ${x.o.y}L${lx-fs(8)} ${y}H${lx-fs(2)}" stroke-width="${fs(0.9)}"/>`+T(lx,y,x.txt);boxes.push({g:gk,x0:lx,y0:y-lh/2,x1:lx+x.tw,y1:y+lh/2})})});
+    L.forEach((x,i)=>{const y=y0+i*lh,sx=x.o.x+x.ex;an+=`<path class="svc-ldr" d="M${sx} ${x.o.y}L${lx-fs(8)} ${y}H${lx-fs(2)}" fill="none" stroke-opacity=".55" stroke-width="${fs(0.9)}" style="stroke:var(--ink)"/>`+T(lx,y,x.txt);boxes.push({g:gk,x0:lx,y0:y-lh/2,x1:lx+x.tw,y1:y+lh/2})})});
   let merged=false;for(let a=0;a<boxes.length&&!merged;a++){const A=boxes[a];for(let b=a+1;b<boxes.length;b++){const B=boxes[b];if(A.g!==B.g&&svcHitBox(A,B)){grp[find(A.g)]=find(B.g);merged=true;break}}
     if(!merged)for(let k=0;k<it.length;k++){if(find(k)!==find(A.g)&&svcHitBox(A,it[k].body)){grp[find(k)]=find(A.g);merged=true;break}}}
   if(!merged)break}
@@ -120,7 +120,7 @@ function svcOutline(o,cuts,col){if(o.pts.length!==2)return'';const a=o.pts[0],b=
   const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1]*w/2,u[0]*w/2],P=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];let spans=[[0,1]];
   if(cuts&&cuts.length){spans=[];let t=0;cuts.slice().sort((x,y)=>x[0]-y[0]).forEach(c=>{if(c[0]>t+1e-6)spans.push([t,c[0]]);t=Math.max(t,c[1])});if(t<1-1e-6)spans.push([t,1])}
   let d='';spans.forEach(([t0,t1])=>{const p=P(t0),q=P(t1);d+=`M${p[0]+n[0]} ${p[1]+n[1]}L${q[0]+n[0]} ${q[1]+n[1]}M${p[0]-n[0]} ${p[1]-n[1]}L${q[0]-n[0]} ${q[1]-n[1]}`;if(t0<1e-6)d+=`M${p[0]+n[0]} ${p[1]+n[1]}L${p[0]-n[0]} ${p[1]-n[1]}`;if(t1>1-1e-6)d+=`M${q[0]+n[0]} ${q[1]+n[1]}L${q[0]-n[0]} ${q[1]-n[1]}`});
-  return d?`<path class="svc-ol" d="${d}" stroke-width="${fs(1.3)}" style="stroke:${col||'#7d858c'}"/>`:''}
+  return d?`<path class="svc-ol" d="${d}" fill="none" stroke-width="${fs(1.3)}" style="stroke:${col||'#7d858c'}"/>`:''}
 /* ---- a floor whose layout is shared: a notice the first time its walls, doors or rooms change (owner's review, 20 Dec 2026) ----
    Typical floors share one layout of walls, doors, windows, rooms and columns; furniture and services are each floor's own. Drawing on one changes
    every floor that shares it, which is what typical floors are for, so nothing about that changes here: the first time a person changes the shared
