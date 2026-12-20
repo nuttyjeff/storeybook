@@ -136,19 +136,22 @@ function typWatch(){try{if(roofMode||!S.bld||S.bld.levels.length<2){TYP.key='';r
     /* a change to the plan: a new edit, or Undo and Redo (which leave steps to redo, and are not a person drawing: the layout they bring back is the new starting point) */
     if(PLAN_REV!==TYP.rev){TYP.rev=PLAN_REV;if(future.length){TYP.pend=false;snap();return}TYP.pend=true}
     if(!TYP.pend)return;const now=Date.now();if(now-TYP.at<250){clearTimeout(typT);typT=setTimeout(typWatch,300);return}TYP.at=now;
-    const B=typBase(),sg=typSig(B);if(sg===TYP.sig)return;typSeen.add(fk);TYP.pend=false;typShow(l)}catch(e){console.error(e)}}
+    const B=typBase(),sg=typSig(B);if(sg===TYP.sig)return;typSeen.add(fk);TYP.pend=false;/* not while the tutorial leads: it says what typical floors do itself */if(typeof TUT!=='undefined'&&TUT.on){TYP.sig=sg;TYP.old=clone(B);return}typShow(l)}catch(e){console.error(e)}}
 function typOthers(l){const b=S.bld,nm=levelNames(b);return b.levels.filter(x=>x!==l&&!x.unique).map(x=>nm[x.id])}
 function typShow(l){let el=document.getElementById('typ-note');const m=$('#main');if(!m)return;
   if(!el){el=document.createElement('div');el.id='typ-note';el.className='typ-note';el.setAttribute('role','status');m.appendChild(el);
     el.addEventListener('click',e=>{const t=e.target.closest('[data-typ]');if(!t)return;e.stopPropagation();if(t.dataset.typ==='uniq')typUnique();el.hidden=true});
     ['pointerdown','mousedown','touchstart','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
   const nm=levelNames(S.bld)[l.id],o=typOthers(l);el.dataset.lid=l.id;
-  el.innerHTML=`<span>${esc(nm)} shares its layout: walls, doors and rooms you change here change on ${esc(o.join(', '))} too.</span><button type="button" class="btn sm primary" data-typ="uniq">Make this floor unique</button><button type="button" class="btn sm" data-typ="keep">Keep shared</button>`;el.hidden=false}
+  el.innerHTML=`<span>${esc(nm)} shares its layout: walls, doors and rooms you change here change on ${esc(o.join(', '))} too.</span><button type="button" class="btn sm primary" data-typ="uniq">Make this floor unique</button><button type="button" class="btn sm" data-typ="keep">Keep shared</button>`;el.hidden=false;typPlace()}
+/* at the top of the plan, under the tool's hint when that is there, so it never covers the Measurements box or the bar at the bottom */
+function typPlace(){const el=document.getElementById('typ-note'),m=$('#main');if(!el||el.hidden||!m)return;el.style.top='';const r=el.getBoundingClientRect(),mr=m.getBoundingClientRect();let top=r.top;
+  const h=$('#hint');if(h&&!h.hidden&&h.getClientRects().length){const b=h.getBoundingClientRect();if(b.width&&b.right>r.left&&b.left<r.right&&b.bottom>top-4&&b.top<top+r.height)top=b.bottom+8}if(top!==r.top)el.style.top=Math.round(top-mr.top)+'px'}
 /* this floor takes its own copy of the layout with the change in it; the shared layout goes back to what it was before the change */
 function typUnique(){const b=S.bld,el=document.getElementById('typ-note'),l=b&&b.levels.find(x=>x.id===(el&&el.dataset.lid));if(!l||l.unique||l.id!==b.active||roofMode)return;checkpoint();
   const prev=new Map((b.typical||[]).map(o=>[o.id,o])),old=TYP.old;l.unique=true;l.names={};syncFloorOut(S);
   if(old)b.typical=old.map(o=>o.t==='room'&&prev.has(o.id)?Object.assign({},o,{name:prev.get(o.id).name}):o);
   clashDirty=true;render();renderInspector();bldChanged();toast(`${levelNames(b)[l.id]} now has its own walls, doors and rooms; the other floors keep theirs`)}
 {const st=document.createElement('style');st.textContent=`.svc-ldr{fill:none;stroke:var(--ink);stroke-opacity:.55;pointer-events:none}.svc-ol{fill:none;pointer-events:none;stroke-linecap:butt}
-.typ-note{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;width:max-content;z-index:30;display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100% - 32px);box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid #d08a12;box-shadow:var(--shadow);border-radius:10px;padding:8px 10px;font-size:13px}
+.typ-note{position:absolute;left:50%;transform:translateX(-50%);top:10px;width:max-content;z-index:30;display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100% - 32px);box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid #d08a12;box-shadow:var(--shadow);border-radius:10px;padding:8px 10px;font-size:13px}
 .typ-note[hidden],#main.mode3d .typ-note,#main.walking .typ-note{display:none}.typ-note>span{flex:1 1 220px}.typ-note .btn{min-height:36px}`;document.head.appendChild(st)}
