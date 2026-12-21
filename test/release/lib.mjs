@@ -43,14 +43,32 @@ export async function openApp(b,{phone=false,url=devFile(),sample=true}={}){
   await pg.goto(url,{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
   if(sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}
   pg.ctx=ctx;return pg}
-/* fingers: Chrome's own touch input; in Safari's engine (no such channel) touch and pointer events are sent to the element under each finger */
-const SYNTH=([type,pts,prev])=>{const kind={touchStart:'start',touchMove:'move',touchEnd:'end',touchEndDrag:'end',touchCancel:'cancel'}[type];const list=kind==='end'||kind==='cancel'?prev:pts;
-  for(const [i,p] of list.entries()){const x=p[0],y=p[1],id=(p.length>2?p[2]:i)+1;const t=document.elementFromPoint(x,y)||document.body;const o={bubbles:true,cancelable:true,composed:true,pointerId:id,pointerType:'touch',isPrimary:i===0,clientX:x,clientY:y,button:kind==='move'?-1:0,buttons:kind==='end'||kind==='cancel'?0:1};
-    t.dispatchEvent(new PointerEvent({start:'pointerdown',move:'pointermove',end:'pointerup',cancel:'pointercancel'}[kind],o));if(kind==='end'&&type!=='touchEndDrag'){t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y}))}}};
+/* fingers: Chrome's own touch input; in Safari's engine (no such channel) each finger is sent as the events a phone sends, to the element under it:
+   a pointer event, then a touch event where the page has touch events (Safari's engine with a touch screen, as on an iPhone or iPad: made with
+   document.createTouch, its own way). The fingers down are kept in the page, so a sequence behaves as Chrome's channel does: touchStart and touchMove
+   list the fingers now down, and a finger not down before is pressed, one already down is moved; touchEnd and touchCancel lift the fingers they list,
+   or all of them when they list none. As on a phone, a finger's moves and its lift go to the element it pressed (a touch is held by what it pressed
+   while that is on the page), and a tap ends with a click: touchEnd (not touchEndDrag), one finger alone, moved less than 10 px */
+const SYNTH=([type,pts])=>{const kind={touchStart:'start',touchMove:'move',touchEnd:'end',touchEndDrag:'end',touchCancel:'cancel'}[type];const F=window.__sbFingers||(window.__sbFingers=new Map());
+  const TOUCH=typeof TouchEvent==='function'&&typeof document.createTouch==='function';const held=f=>f.target.isConnected?f.target:document.elementFromPoint(f.x,f.y)||document.body;const idOf=(p,i)=>(p.length>2?p[2]:i)+1;
+  const ptr=(t,ty,f,i,down)=>t.dispatchEvent(new PointerEvent(ty,{bubbles:true,cancelable:true,composed:true,pointerId:f.id,pointerType:'touch',isPrimary:f.primary,clientX:f.x,clientY:f.y,button:ty==='pointermove'?-1:0,buttons:down?1:0}));
+  const tev=(ty,changed)=>{if(!TOUCH||!changed.length)return;try{const mk=f=>document.createTouch(window,f.target,f.id,f.x+scrollX,f.y+scrollY,f.x,f.y);const all=[...F.values()].map(mk),ch=changed.map(mk);
+    const tl=l=>document.createTouchList(...l);const tgt=changed[0].target;const tt=all.filter((t,i)=>[...F.values()][i].target===tgt);
+    tgt.dispatchEvent(new TouchEvent(ty,{bubbles:true,cancelable:true,composed:true,touches:tl(all),targetTouches:tl(tt),changedTouches:tl(ch)}))}catch(e){}};
+  if(kind==='start'||kind==='move'){const pressed=[],moved=[];pts.forEach((p,i)=>{const id=idOf(p,i),x=p[0],y=p[1],f=F.get(id);
+      if(!f){const t=document.elementFromPoint(x,y)||document.body,nf={id,x,y,sx:x,sy:y,target:t,primary:!F.size,alone:!F.size};F.forEach(g=>{g.alone=false});F.set(id,nf);ptr(t,'pointerdown',nf,i,true);pressed.push(nf)}
+      else if(f.x!==x||f.y!==y){f.x=x;f.y=y;ptr(held(f),'pointermove',f,i,true);moved.push(f)}});
+    pressed.forEach(f=>tev('touchstart',[f]));const by=new Map();moved.forEach(f=>{if(!by.has(f.target))by.set(f.target,[]);by.get(f.target).push(f)});by.forEach(g=>tev('touchmove',g));return}
+  const ids=pts&&pts.length?pts.map(idOf):[...F.keys()];for(const id of ids){const f=F.get(id);if(!f)continue;
+    ptr(held(f),kind==='end'?'pointerup':'pointercancel',f,0,false);F.delete(id);tev(kind==='end'?'touchend':'touchcancel',[f]);
+    if(kind==='end'&&type!=='touchEndDrag'&&f.alone&&Math.hypot(f.x-f.sx,f.y-f.sy)<10)(document.elementFromPoint(f.x,f.y)||document.body).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:f.x,clientY:f.y}))}};
 export async function touch(pg){let T;if(ENGINE==='chromium'&&!process.env.SB_SYNTH){const cdp=await pg.ctx.newCDPSession(pg);T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type:type==='touchEndDrag'?'touchEnd':type,touchPoints:pts.map(p=>Object.assign({x:p[0],y:p[1]},p.length>2?{id:p[2]}:{}))})}
-  else{let prev=[];T=async(type,pts)=>{await pg.evaluate(SYNTH,[type,pts,prev]);prev=type==='touchEnd'||type==='touchEndDrag'||type==='touchCancel'?[]:pts}}
+  else T=(type,pts)=>pg.evaluate(SYNTH,[type,pts])
   /* a drag ends without a click, as a finger that scrolled or dragged does (the made-up touch of the other engines sent one) */
-  return {T,tap:async(x,y)=>{await T('touchStart',[[x,y]]);await T('touchEnd',[])},drag:async(a,b,n=12)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await pg.waitForTimeout(16)}await T(Math.hypot(b[0]-a[0],b[1]-a[1])>10?'touchEndDrag':'touchEnd',[])}}}
+  /* a tap in Safari's engine on a touch screen is its own real tap (Playwright's touchscreen), which also gives a field the focus as a finger does;
+     the made-up one above cannot (a page cannot focus a field from its own events). Without a touch screen, the made-up tap */
+  const real=ENGINE==='webkit'&&!process.env.SB_SYNTH;
+  return {T,tap:async(x,y)=>{if(real){try{await pg.touchscreen.tap(x,y);return}catch(e){if(!/touch/i.test(String(e&&e.message)))throw e}}await T('touchStart',[[x,y]]);await T('touchEnd',[])},drag:async(a,b,n=12)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await pg.waitForTimeout(16)}await T(Math.hypot(b[0]-a[0],b[1]-a[1])>10?'touchEndDrag':'touchEnd',[])}}}
 /* world -> screen */
 export const scr=(pg,wx,wy)=>pg.evaluate(([wx,wy])=>{const o=window.__osp,V=o.V,r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(wx-V.x)*V.k,r.top+(wy-V.y)*V.k]},[wx,wy]);
 export const click=(pg,sel)=>pg.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('no element '+s);e.click()},sel);
