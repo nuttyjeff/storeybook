@@ -223,7 +223,8 @@ function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(c
   J.bends.forEach(b=>{if(!svcShown(b.sys))return;if(b.fit){tag(svcFitMesh(K,b.fit,fc(b)),b.ids[0],'bend');return}if(!b.round)return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
   J.sets.forEach(x=>{if(x.fit&&svcShown(x.sys))tag(svcFitMesh(K,x.fit,fc(x)),x.ids[0],'offset')});
   svcSetBoxes(ceilH,0,J).forEach(b=>{const x=b.s;svcShown(x.sys)&&tag(svcSolid(K,b,fc(x)),b.id,'set')});
-  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i],c=s.col||(dark?'#8a9097':'#b4b9bd');svcShown(s.sys)&&tag(svcSolid(K,b,M(s.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'drop')})}
+  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i],c=s.col||(dark?'#8a9097':'#b4b9bd');svcShown(s.sys)&&tag(svcSolid(K,b,M(s.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'drop')})
+  /* hanger rods, clamps, bearers, flanges and couplings: 3D only, never in the checks (461-services-supports.js); the Tags option Supports and joints */if(LY('sv_sup'))svcSupports(group,K,ceilH,J)}
 /* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
    carries it up to the next floor, so the pieces stack into one solid; on its top floor, and on a single floor, it stops at the slab soffit */
 function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}

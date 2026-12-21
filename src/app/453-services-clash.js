@@ -83,7 +83,10 @@ function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[
   return false}
 const svcCcIn=(p,Y)=>pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL);
 /* the overlap test: levels, outlines on plan, and for anything round the true distance between centre lines */
-function svcCcHit(A,B){const T=SVC_CLASH_TOL;if(Math.min(A.z1,B.z1)-Math.max(A.z0,B.z0)<=T)return null;if(Math.min(A.bb.x1,B.bb.x1)-Math.max(A.bb.x0,B.bb.x0)<=T||Math.min(A.bb.y1,B.bb.y1)-Math.max(A.bb.y0,B.bb.y0)<=T)return null;
+/* a fitting (459-services-bends.js) is one solid made of slices: where the whole is near, each slice is tested */
+function svcCcHit(A,B){if(!A.parts&&!B.parts)return svcCcHit1(A,B);const T=SVC_CLASH_TOL;if(Math.min(A.z1,B.z1)-Math.max(A.z0,B.z0)<=T||Math.min(A.bb.x1,B.bb.x1)-Math.max(A.bb.x0,B.bb.x0)<=T||Math.min(A.bb.y1,B.bb.y1)-Math.max(A.bb.y0,B.bb.y0)<=T)return null;
+  for(const a of A.parts||[A])for(const b of B.parts||[B]){const h=svcCcHit1(a,b);if(h)return h}return null}
+function svcCcHit1(A,B){const T=SVC_CLASH_TOL;if(Math.min(A.z1,B.z1)-Math.max(A.z0,B.z0)<=T)return null;if(Math.min(A.bb.x1,B.bb.x1)-Math.max(A.bb.x0,B.bb.x0)<=T||Math.min(A.bb.y1,B.bb.y1)-Math.max(A.bb.y0,B.bb.y0)<=T)return null;
   if(svcCcDepth(A.P,B.P)<=T)return null;
   if(A.r||B.r){const dz=Math.max(0,A.C.z0-B.C.z1,B.C.z0-A.C.z1),d=Math.hypot(svcCcDist(A.C,B.C),dz);if(A.r+B.r-d<=T)return null}
   const Q=svcCcClip(A.P,B.P),c=Q.length?Q.reduce((s,p)=>[s[0]+p[0]/Q.length,s[1]+p[1]/Q.length],[0,0]):[(Math.max(A.bb.x0,B.bb.x0)+Math.min(A.bb.x1,B.bb.x1))/2,(Math.max(A.bb.y0,B.bb.y0)+Math.min(A.bb.y1,B.bb.y1))/2];

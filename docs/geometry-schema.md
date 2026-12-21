@@ -416,6 +416,13 @@ Drawing values, not fitting sizes and not rules: `SVC_BEND_DEF` (pipes and drain
 `SVC_BEND.r` = 1 x the size across the bend (centre line 1.5 x), 45° turn cut-back `SVC_BEND.x45` = 1 x the size. The plan format stays at
 version 8: `bend` is optional, and a StoreyBook from before draws a run with it as square steps.
 
+**Supports and joints** (`461-services-supports.js`, owner, 21 Dec 2026). In the 3D view only, each run gets hanger rods from the slab soffit (a
+band clamp and one rod on a pipe, a bearer and a rod each side under a duct, cable tray or trunking), flanges round air ducts and couplings round
+pipes. Drawing values, not support spacings or fixing sizes from any code (`SVC_SUP`): rods 2,000 apart on pipes and 2,400 on the rest, plus one
+300 from each end (so near every bend) and one at the middle of each curved turn; flanges every 1,200, couplings every 6,000. Nothing is stored;
+they are never on the plan, in the clash check or in the headroom check. Tags › Services › "Supports and joints (3D)" (`P.layers.sv_sup`) turns
+them off. They are merged into one mesh per material per floor.
+
 **Opening an older file.** A saved run that has `sys` and more than two points is split into its pieces (`svcSplit` in `448-services.js`, called from
 `migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
 Old trunking with no `sys` is never split and is written back unchanged. The AI command `trunk` still makes old trunking.

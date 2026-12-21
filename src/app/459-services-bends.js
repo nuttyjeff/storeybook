@@ -49,7 +49,7 @@ function svcFillet(P,r){if(!(r>0)||P.length<3)return P;const out=[P[0]];
   for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);if(l1<1e-6||l2<1e-6){out.push(b);continue}
     const u1=[(b[0]-a[0])/l1,(b[1]-a[1])/l1],u2=[(c[0]-b[0])/l2,(c[1]-b[1])/l2],cr=u1[0]*u2[1]-u1[1]*u2[0],dt=Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])),d=Math.acos(dt);if(d<1e-3){out.push(b);continue}
     let t=r*Math.tan(d/2);const lim=Math.min(i===1?l1:l1/2,i===P.length-2?l2:l2/2)*0.98;if(t>lim)t=lim;const R=t/Math.tan(d/2),s=cr>0?1:-1,n1=[-u1[1]*s,u1[0]*s],p0=[b[0]-u1[0]*t,b[1]-u1[1]*t],C=[p0[0]+n1[0]*R,p0[1]+n1[1]*R],
-      g0=Math.atan2(p0[1]-C[1],p0[0]-C[0]),m=Math.max(2,Math.ceil(d/(Math.PI/16)));for(let k=0;k<=m;k++){const g=g0+s*d*k/m;out.push([C[0]+R*Math.cos(g),C[1]+R*Math.sin(g)])}}
+      g0=Math.atan2(p0[1]-C[1],p0[0]-C[0]),m=Math.max(2,Math.ceil(d/(Math.PI/10)));for(let k=0;k<=m;k++){const g=g0+s*d*k/m;out.push([C[0]+R*Math.cos(g),C[1]+R*Math.sin(g)])}}
   out.push(P[P.length-1]);return out}
 /* ---- the fittings on this floor (called by svcJoints with the pieces at each point) ----
    C: [{kind:'bend'|'set', J: the bend or set, L: [{o, e, p}]}]. Each that gets a fitting has J.fit = {style, path: [[x, y, z]] the centre line
@@ -89,7 +89,7 @@ function svcFitFrames(path){const V=path.map(p=>[p[0],p[2],p[1]]),n=V.length,T=[
   for(let i=0;i<T.length;i++){if(i){const t=T[i];sd=nz([sd[0]-dt(sd,t)*t[0],sd[1]-dt(sd,t)*t[1],sd[2]-dt(sd,t)*t[2]])}F.push({t:T[i],sd,up:cr(sd,T[i])})}
   return{V,T,F,dt}}
 /* the section's corners (or ring) at each point of the centre line, mitred: [[x, y, z], ...] per point, with the outward normals */
-function svcFitRings(fit){const{V,T,F,dt}=svcFitFrames(fit.path),n=V.length,hw=fit.w/2,hh=fit.h/2,K=fit.round?12:4,
+function svcFitRings(fit){const{V,T,F,dt}=svcFitFrames(fit.path),n=V.length,hw=fit.w/2,hh=fit.h/2,K=fit.round?10:4,
     off=k=>fit.round?[Math.cos(k/K*2*Math.PI)*hw,Math.sin(k/K*2*Math.PI)*hw]:[[hw,hh],[-hw,hh],[-hw,-hh],[hw,-hh]][k],rings=[],nors=[];
   for(let i=0;i<n;i++){const f=F[Math.min(i,F.length-1)],g=F[Math.max(0,i-1)],tin=g.t,tout=f.t,mi=[tin[0]+tout[0],tin[1]+tout[1],tin[2]+tout[2]],ml=Math.hypot(...mi)||1,m=[mi[0]/ml,mi[1]/ml,mi[2]/ml],R=[],N=[];
     for(let k=0;k<K;k++){const[a,b]=off(k),v=[g.sd[0]*a+g.up[0]*b,g.sd[1]*a+g.up[1]*b,g.sd[2]*a+g.up[2]*b];let s=0;if(i>0&&i<n-1){const tm=dt(tin,m);s=Math.abs(tm)>1e-6?dt(v,m)/tm:0}
@@ -113,15 +113,22 @@ function svcHull(P){const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,
   for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
   lo.pop();up.pop();return lo.concat(up)}
 /* (the corners are the mitred ones the 3D view draws, so a slice never reaches past the solid: at a kink, or where an arc meets the straight) */
-function svcFitSlices(fit){const{rings}=svcFitRings(fit),V=fit.path,out=[];let tot=0;for(let i=0;i<V.length-1;i++)tot+=Math.hypot(V[i+1][0]-V[i][0],V[i+1][1]-V[i][1],V[i+1][2]-V[i][2]);
-  const step=Math.max(20,tot/160),lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-  for(let i=0;i<V.length-1;i++){const a=V[i],b=V[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(1,Math.ceil(l/step)),Ra=rings[i],Rb=rings[i+1];
+/* (kept by shape: the same fitting is sliced once, however often the check runs; a round section is sliced as its square, the round test is on its centre line) */
+const svcSliceCache=new Map();
+function svcFitSlices(fit){const key=fit.w+'|'+fit.h+'|'+(fit.round?1:0)+'|'+fit.path.map(p=>Math.round(p[0])+','+Math.round(p[1])+','+Math.round(p[2])).join(';');let hit=svcSliceCache.get(key);if(hit)return hit;
+  if(svcSliceCache.size>4000)svcSliceCache.clear();const r=fit.round?fit.w/2:0,parts=svcFitSlices1(fit.round?Object.assign({},fit,{round:false}):fit).map(x=>({P:x.P,bb:bboxPts(x.P),z0:x.z0,z1:x.z1,r,C:r?{t:'seg',a:x.a,b:x.b,z0:x.c0,z1:x.c1}:{t:'poly',P:x.P,z0:x.z0,z1:x.z1}}));
+  hit={parts,r,P:parts.length?svcHull([].concat(...parts.map(x=>x.P))):[],z0:Math.min(...parts.map(x=>x.z0)),z1:Math.max(...parts.map(x=>x.z1))};svcSliceCache.set(key,hit);return hit}
+function svcFitSlices1(fit){const{rings}=svcFitRings(fit),V=fit.path,out=[];let tot=0;for(let i=0;i<V.length-1;i++)tot+=Math.hypot(V[i+1][0]-V[i][0],V[i+1][1]-V[i][1],V[i+1][2]-V[i][2]);
+  /* a level stretch is exact in one slice (its corners at both ends); a sloped one is cut so that each slice rises no more than 10 mm */
+  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  for(let i=0;i<V.length-1;i++){const a=V[i],b=V[i+1],n=Math.max(1,Math.min(80,Math.ceil(Math.abs(b[2]-a[2])/10))),Ra=rings[i],Rb=rings[i+1];
     for(let j=0;j<n;j++){const t0=j/n,t1=(j+1)/n,C=[];Ra.forEach((c,k)=>{C.push(lerp(c,Rb[k],t0));C.push(lerp(c,Rb[k],t1))});const p0=lerp(a,b,t0),p1=lerp(a,b,t1),z=C.map(c=>c[1]);
       out.push({P:svcHull(C.map(c=>[c[0],c[2]])),z0:Math.min(...z),z1:Math.max(...z),a:[p0[0],p0[1]],b:[p1[0],p1[1]],c0:Math.min(p0[2],p1[2]),c1:Math.max(p0[2],p1[2])})}}
   return out}
-/* the clash solids of every fitting on the floor (453-services-clash.js): each is a short piece of the run, so it is a joint with both pieces it joins */
-function svcFitSolids(J){const out=[];J.bends.concat(J.sets).forEach(b=>{if(!b.fit)return;const r=b.fit.round?b.fit.w/2:0;svcFitSlices(b.fit).forEach(x=>out.push({k:'set',fit:b.fit.kind,id:b.ids[0],ids:b.ids,sys:b.sys,P:x.P,z0:x.z0,z1:x.z1,r,
-  C:r?{t:'seg',a:x.a,b:x.b,z0:x.c0,z1:x.c1}:{t:'poly',P:x.P,z0:x.z0,z1:x.z1},area:b.fit.w*b.fit.h}))});return out}
+/* the clash solids of every fitting on the floor (453-services-clash.js): one solid each, a short piece of the run (so a joint with both pieces it
+   joins), whose outline is the hull of its slices and whose parts are the slices: the check tests the parts only where the whole is near */
+function svcFitSolids(J){const out=[];J.bends.concat(J.sets).forEach(b=>{if(!b.fit)return;const S1=svcFitSlices(b.fit);if(!S1.parts.length)return;
+  out.push({k:'set',fit:b.fit.kind,id:b.ids[0],ids:b.ids,sys:b.sys,P:S1.P,z0:S1.z0,z1:S1.z1,r:S1.r,C:{t:'poly',P:S1.P,z0:S1.z0,z1:S1.z1},parts:S1.parts,area:b.fit.w*b.fit.h})});return out}
 /* ---- the plan: a fitting at a turn is drawn as it is, its fill with the runs' and its two sides as outlines; a change of level keeps the ring mark ---- */
 function svcFitPlan(b,col,thin){const P=b.fit.path,hw=b.fit.w/2,L=[],R=[];
   for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],c=P[Math.min(P.length-1,i+1)],d=[c[0]-a[0],c[1]-a[1]],l=Math.hypot(d[0],d[1])||1,n=[-d[1]/l,d[0]/l];
