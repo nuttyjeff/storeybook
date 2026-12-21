@@ -2,6 +2,14 @@
 
 Newest first. One entry per unattended run.
 
+## 21 Dec 2026, 18:45 SGT · Released 5.1.1 (owner's go-ahead): the iPhone AI Accept fix
+
+- Owner's report and screen recording: on an iPhone (Chrome), after an AI build, Accept did nothing and then no button acted. Not reproduced in emulation. Shipped on main in PR 86: the page put back after the on-screen keyboard closes, Accept and Undo acting when the finger lifts, and a #taplog diagnostic. The owner then confirmed on the preview site that it works, with the tap log.
+- PR 86 also: the Safari engine (WebKit) checks green, 457 of 457 (red on main since 27 Nov); app fixes for Option+Tab and a drop-down widening a dialog on phones. PR 87: tap log buttons readable.
+- 5.1.1 = 5.1.0 plus those fixes only (owner's choice). The AI services commands and the projector stay on main for scoring. Gate green after the size limit (owner's 1,408 KB) was carried over; live serves app.8963c638.js, the tested build; checked on desktop, an emulated iPhone and WebKit.
+- Owner: the app script limit is 5 MB from now on (DECISIONS.md).
+- Queued: opening a plan file already open in another tab gives two tabs one plan id (BACKLOG).
+
 ## 21 Dec 2026, 12:50 SGT · PR 85 merged: AI services commands, bigger ceiling projector
 
 - PR 85 merged to main on a green full gate (first run: s-svc-draw flaked twice; passed 3 of 3 locally; one re-run, all jobs green). G3 slice 1 (the AI's services commands with refusals by SVC-D18, SVC-D23 and ARC-51; exhaust fan and roof outlet) and the ceiling projector at 545 x 436 x 164 mm (owner: "scale them way up"; Epson Pro L1070U body size).
