@@ -107,8 +107,13 @@ export const checks=[
    const ok1=Math.abs(b1.x-(bn.x-300))<=150&&Math.abs(b1.y-(bn.y-700))<=150&&Math.abs(b2.x-(b1.x+200))<=60&&Math.abs(b2.y-(b1.y-300))<=60&&b2b.x===b2.x&&b2b.y===b2.y&&b3.w===6000&&b4.w===8200&&(b5.r!==b4.r||b5.x!==b4.x||b5.y!==b4.y)&&b6.r!==b5.r&&bdel&&b2.tp===id;
    /* a chair, a table (held where nothing lies on it), a screen (it slides along its wall) and a ceiling projector */
    const tbl=K.filter(x=>/^CT/.test(x.code)).sort((p,q)=>q.w-p.w)[0],parts=[['chair',K.find(x=>x.shape==='chair'),0,0,-300,-500,0,0],['table',tbl,450,250,300,-400,-2000,-300],['screen',K.filter(x=>x.shape==='screen')[0],0,0,-500,0,0,0],['projector',K.filter(x=>x.code==='PRJ-C')[2],0,0,400,-500,0,0]];d.parts=[];let ok2=true;
+   /* a dragged item lands where it is let go, or flush with an edge or centre line of the kit around it: the app snaps to those within 10 screen pixels
+      (objSnap), after the 25 mm step. The U is dense, so the chair usually ends on a neighbour's edge, and which one depends on the pointer's position to
+      a fraction of a pixel (Safari's engine reports whole pixels, Chrome fractions): 55 mm off in Chrome, 90 mm in Safari's engine, both correct snaps.
+      So the drag is allowed that reach; a fit-out that snaps back would leave it 300 to 500 mm short, well outside it */
+   const reach=await ev(pg,()=>10/window.__osp.view().k+25);d.reach=Math.round(reach);
    for(const[nm,o,gx,gy,dx,dy,mx,my]of parts){const o1=await drag(o,gx,gy,dx,dy),o2=await move(o1,mx,my,-dx/2,nm==='screen'?0:200);await w(pg,400);const o3=await by(pg,o.id),dl=await del(o);
-     const good=!!o1&&Math.abs(o1.x-(o.x+dx))<=60&&(nm==='screen'?Math.abs(o1.y-o.y)<=2:Math.abs(o1.y-(o.y+dy))<=60)&&Math.abs(o2.x-(o1.x-dx/2))<=60&&o3.x===o2.x&&o3.y===o2.y&&dl;d.parts.push([nm,[o.x,o.y],[o1.x,o1.y],[o2.x,o2.y],dl]);if(!good)ok2=false}
+     const good=!!o1&&Math.abs(o1.x-(o.x+dx))<=reach&&(nm==='screen'?Math.abs(o1.y-o.y)<=2:Math.abs(o1.y-(o.y+dy))<=reach)&&Math.abs(o2.x-(o1.x-dx/2))<=60&&o3.x===o2.x&&o3.y===o2.y&&dl;d.parts.push([nm,[o.x,o.y],[o1.x,o1.y],[o2.x,o2.y],dl]);if(!good)ok2=false}
    const left=await kit(pg,id);const ok3=left.length===n0&&left.every(x=>!x.lock&&!x.locked);
    /* one undo removes a whole fit-out; fitting out twice does not stack */
    const id2=await mk(pg,10150,6150,[[9475,6150,0]]),all0=await ev(pg,()=>window.__osp.S().objs.length);const f1=await fit(pg,id2,{}),a1=await audit(pg,id2);await ev(pg,()=>window.__osp.undo());await w(pg,200);const u=await audit(pg,id2),all1=await ev(pg,()=>window.__osp.S().objs.length);

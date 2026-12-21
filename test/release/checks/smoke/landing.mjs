@@ -8,7 +8,7 @@
    CSS book for a browser without WebGL 2 (window.__SB_FORCE_FALLBACK) */
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
 import {ROOT,appSource} from '../../lib.mjs';
-import {ev,devices,ENGINE} from './_lib.mjs';
+import {ev,devices,ENGINE,touch} from './_lib.mjs';
 let SRV=null;
 function serve(){if(SRV)return SRV;SRV=new Promise((res,rej)=>{const dir=path.join(ROOT,'deploy');
   const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.woff2':'font/woff2','.json':'application/json','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json','.txt':'text/plain'};
@@ -130,9 +130,8 @@ export const checks=[
 /* on a phone: two fingers moved together orbit the view (a pinch still zooms) */
 {id:'p-book-orbit-touch',solo:true,open:false,timeout:240000,
  run:async(_,{b,add})=>{const R=[];const pg=await bookPage(b,{phone:true});
-  try{await bookUp(pg);const v0=await ev(pg,()=>window.sbLanding.camView.yaw*57.3);const cdp=await pg.ctx.newCDPSession(pg);
-    const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
-    const P=(dx,dy)=>[{x:60+dx,y:640+dy,id:0},{x:140+dx,y:650+dy,id:1}];
+  try{await bookUp(pg);const v0=await ev(pg,()=>window.sbLanding.camView.yaw*57.3);/* the fingers: Chrome's own touch input, or in Safari's engine the events a phone sends (lib.mjs touch) */const {T}=await touch(pg);
+    const P=(dx,dy)=>[[60+dx,640+dy,0],[140+dx,650+dy,1]];
     await T('touchStart',P(0,0));for(let i=1;i<=12;i++){await T('touchMove',P(i*12,i*2));await pg.waitForTimeout(30)}await T('touchEnd',[]);await pg.waitForTimeout(300);await viewRest(pg);
     const v1=await ev(pg,()=>({yaw:window.sbLanding.camView.yaw*57.3,z:window.sbLanding.zoom().target}));const e=errsOf(pg);
     add(R,'p-book-orbit-touch','phone: two fingers moved together orbit the view round the book (a pinch still zooms: the zoom barely moves here)',Math.abs(v1.yaw-v0)>5&&Math.abs(v1.z-1)<.1&&!e.length,{v0,v1,errs:e.slice(0,3)})}
@@ -179,7 +178,7 @@ export const checks=[
   for(const [id,rn,want,mode] of [['s-book-profile','Google SwiftShader','lite',/^css$/],['s-book-profile-medium','ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','medium',/^(hic|raster)$/]]){const pg=await bookPage(b,{profile:null,renderer:rn,tier:null});
     try{if(want==='lite'){/* owner, 15 Dec 2026: no real graphics, no book: it goes at once and the app opens */
         /* the app has just started on a software renderer: let it settle (an idle moment) before pressing Settings */
-        await gone(pg,30000);await appUp(pg);await ev(pg,()=>new Promise(r=>requestIdleCallback(()=>r(1),{timeout:20000})));const s=await ev(pg,()=>({p:window.sbLanding.profile(),gone:!!window.sbLanding.gone})),g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
+        await gone(pg,30000);await appUp(pg);/* Safari has no requestIdleCallback: there, half a second after two frames */await ev(pg,()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(()=>r(1),{timeout:20000}):requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>r(1),500)))));const s=await ev(pg,()=>({p:window.sbLanding.profile(),gone:!!window.sbLanding.gone})),g=await layerGone(pg),u=await appUsable(pg),e=errsOf(pg);
         add(R,id,'a software renderer ("Google SwiftShader") gets no book: straight to the app',s.p.p==='lite'&&s.gone&&!g.root&&u.ok&&!e.length,{...s,layer:g,app:u,errs:e.slice(0,3)});continue}
       await bookUp(pg);const s=await ev(pg,()=>({p:window.sbLanding.profile(),mode:window.sbLanding.mode,tier:window.sbLanding.perf&&window.sbLanding.perf.tier}));const e=errsOf(pg);
       add(R,id,`a renderer named "${rn}" gets the ${want} profile`,s.p.p===want&&s.p.why==='measured'&&mode.test(s.mode)&&(want!=='medium'||s.tier==='low')&&!e.length,{...s,errs:e.slice(0,3)})}
@@ -201,9 +200,13 @@ export const checks=[
    catch(err){add(R,'s-book-gfx-setting','setting',false,String(err).slice(0,300))}finally{await close(pg)}}
   {const pg=await bookPage(b,{profile:null,tier:null});
    /* the test machine has no real graphics, so Auto gives no book and remembers nothing (15 Dec 2026); a profile measured on an earlier visit is used at once */
-   try{await gone(pg,30000);const p1=await ev(pg,()=>{const v=localStorage.getItem('storeybook.bookProfile');localStorage.setItem('storeybook.bookProfile',JSON.stringify({v:1,p:'medium'}));return v});
+   /* Safari's engine names every graphics chip "Apple GPU", as Safari does, and its test draw is quick here: there the first visit measures a real
+      profile (medium on this machine), which must be remembered as measured. In Chrome the software renderer is named and gives lite, never remembered */
+   try{await pg.waitForFunction(()=>window.sbLanding&&(window.sbLanding.gone||window.sbLanding.state&&window.sbLanding.state.fade>=1),null,{timeout:30000});const p0=await ev(pg,()=>window.sbLanding.profile());
+     if(p0.p==='lite')await gone(pg,30000);const p1=await ev(pg,()=>{const v=localStorage.getItem('storeybook.bookProfile');localStorage.setItem('storeybook.bookProfile',JSON.stringify({v:1,p:'medium'}));return v});
+     const first=p0.why==='measured'&&(p0.p==='lite'?p1===null:ENGINE!=='chromium'&&p1===JSON.stringify({v:1,p:p0.p}));
      await pg.reload({waitUntil:'load'});await bookUp(pg);const p2=await ev(pg,()=>window.sbLanding.profile());const e=errsOf(pg);
-     add(R,'s-book-gfx-remembered','Auto: no real graphics is not remembered; a profile measured on an earlier visit is used at once on the next',p1===null&&p2.why==='remembered'&&p2.p==='medium'&&!e.length,{lite:p1,p2,errs:e.slice(0,3)})}
+     add(R,'s-book-gfx-remembered','Auto: no real graphics is not remembered (a profile measured as real graphics is); a profile measured on an earlier visit is used at once on the next',first&&p2.why==='remembered'&&p2.p==='medium'&&!e.length,{first:p0,stored:p1,p2,errs:e.slice(0,3)})}
    catch(err){add(R,'s-book-gfx-remembered','remembered',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
 /* the table lamp in the simpler (CSS) version: its knob's switch turns the room dark and back */
@@ -382,9 +385,9 @@ export const checks=[
 {id:'p-book-pinch',solo:true,open:false,timeout:120000,
  run:async(_,{b,add})=>{const R=[];
   const pp=await bookPage(b,{phone:true});
-  try{await bookUp(pp);const cdp=await pp.ctx.newCDPSession(pp);const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+  try{await bookUp(pp);/* the fingers: Chrome's own touch input, or in Safari's engine the events a phone sends (lib.mjs touch) */const {T}=await touch(pp);
     const cx=195,cy=330,z0=await ev(pp,()=>window.sbLanding.zoom().z);
-    await T('touchStart',[{x:cx-40,y:cy,id:1},{x:cx+40,y:cy,id:2}]);for(let i=1;i<=8;i++){await T('touchMove',[{x:cx-40-i*6,y:cy,id:1},{x:cx+40+i*6,y:cy,id:2}]);await pp.waitForTimeout(40)}
+    await T('touchStart',[[cx-40,cy,1],[cx+40,cy,2]]);for(let i=1;i<=8;i++){await T('touchMove',[[cx-40-i*6,cy,1],[cx+40+i*6,cy,2]]);await pp.waitForTimeout(40)}
     await T('touchEnd',[]);await pp.waitForTimeout(1000);const s=await ev(pp,()=>({z:window.sbLanding.zoom().z,phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta}));const e=errsOf(pp);
     add(R,'p-book-pinch','phone: spreading two fingers zooms in (the book does not open)',s.z>z0+.12&&s.z<=1.3+1e-6&&s.phase==='closed'&&s.theta===0&&!e.length,{z0,...s,errs:e.slice(0,3)})}
   catch(err){add(R,'p-book-pinch','pinch',false,String(err).slice(0,300))}finally{await close(pp)}
@@ -416,7 +419,7 @@ export const checks=[
     try{await bookUp(pg);seen[mode]=await ev(pg,()=>{const v=document.getElementById('sbl-cvVersion'),r=document.getElementById('sbl-cvReleased'),c=document.getElementById('sbl-texCover');
       return {mode:window.sbLanding.mode,version:v&&v.textContent,released:r&&r.textContent,inCover:!!(c&&v&&c.contains(v)&&c.contains(r)),dec:/DEC 2026/.test(c.textContent.replace((r&&r.textContent)||'',''))}});seen[mode].errs=errsOf(pg).slice(0,3);}
     catch(err){seen[mode]={err:String(err).slice(0,200)}}finally{await close(pg)}}
-  const ok=!!ver&&!!want&&Object.entries(seen).every(([m,s])=>(s.mode===m||m==='hic'&&s.mode==='raster'&&process.env.SB_BOOK_RASTER)&&s.version===ver&&s.released===want&&s.inCover&&!s.dec&&!s.errs.length);
+  const ok=!!ver&&!!want&&Object.entries(seen).every(([m,s])=>(s.mode===m||m==='hic'&&s.mode==='raster'&&(process.env.SB_BOOK_RASTER||ENGINE==='webkit'))&&s.version===ver&&s.released===want&&s.inCover&&!s.dec&&!s.errs.length);
   return {pass:ok,detail:{ver,want,seen}}}},
 /* performance (owner's report, 13 Dec 2026): with the book shut and nothing moving, no texture is re-drawn (the live page under the cover is
    left alone) and, once it has rested two seconds, no frame is drawn at all (so input is never kept waiting; 13 Dec 2026, GitHub's software
@@ -489,7 +492,8 @@ export const checks=[
 /* sound from the first interaction (owner's report, 13 Dec 2026): in a browser that, like Chrome, allows audio only after a user gesture, no
    audio context exists before the first press; the first click on the bolt starts it running and schedules the bolt's sound */
 {id:'s-book-audio',solo:true,open:false,timeout:120000,
- run:async(_,{b})=>{const b2=await b.browserType().launch({args:['--autoplay-policy=user-gesture-required']});const pg=await bookPage(b2,{});
+ run:async(_,{b})=>{/* Chrome is told to allow sound only after a gesture, as it does for a site visited the first time. Safari's engine takes no such switch (it will not
+   start with one); what is checked is the same there: no audio context before the first press, and one running after it */const b2=await b.browserType().launch(ENGINE==='chromium'?{args:['--autoplay-policy=user-gesture-required']}:{});const pg=await bookPage(b2,{});
   try{await bookUp(pg);const before=await ev(pg,()=>({state:window.sbLanding.audioState(),sounds:window.sbLanding.sounds}));const l=await latch(pg);
     await pg.mouse.move(l.x+200,l.y+100);await pg.mouse.move(l.x,l.y);await pg.mouse.click(l.x,l.y);
     let after=null;try{await pg.waitForFunction(()=>window.sbLanding.audioState()==='running',null,{timeout:5000})}catch(e){}
