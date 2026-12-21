@@ -73,6 +73,7 @@ Commands (field "do" names the command; anything in [ ] is optional):
   {"do":"service","system":"sa","pts":[[x,y],...],["size":"400x300"] or ["dia":100],["level":{"below_soffit":30} or {"above_floor":2700}],["fall":60],["label":".."]}  one run per straight piece; drainage falls 1:60 toward its last point unless fall says (0 is level)
   {"do":"riser","system":"dr","x":..,"y":..,["dia":100],["from":"L1"],["to":"L8"]}   {"do":"device","code":"SPRH","x":..,"y":..}  a Services library device, placed on the nearest run of its system
   {"do":"services_zone","mode":"one|bands"}   {"do":"offset_crossings"}  crossing runs dip under or over each other   {"do":"drop","id":"run id"}  joins a run end to the plant or fitting under it
+  To change a run, move it, or delete it ({"do":"delete","ids":[..]}) and draw the new one: never draw a second run over the first (Checks lists it as "drawn over", and a crossing then cannot dip).
   Refused by the approved rules: drainage under 100 mm or falling outside 1:20 to 1:60 (SVC-D18), a run with its underside under 2,000 above the floor (ARC-51). Exhaust ducts end on an exhaust fan (EXF); a roof exhaust outlet (ROUT) goes on the roof.
 - {"do":"dimension","a":[x,y],"b":[x,y]}   {"do":"section","a":[x,y],"b":[x,y]}  or {"do":"section","on":false}
 - {"do":"notes","text":".."}   {"do":"pin_resolve","no":n,["done":true]}   {"do":"lock",["on":true]}  locks rooms and walls

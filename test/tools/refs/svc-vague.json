@@ -1,0 +1,12 @@
+{
+ "name": "Services: put the services in",
+ "request": "put the services in",
+ "start_plan": "plans/svc-office-2st.json",
+ "expect": {
+  "services": {
+   "systems_min": 3,
+   "risers": true
+  }
+ },
+ "sources": "The start plan is a 2-storey office with toilets on both floors, a lift and a stair (made through the AI commands in the dev build: test/tools/svc-score.mjs --make-start). The request names no system, so the case asks for at least three different systems (a choice of this test, not a code rule), services on both floors and a riser for each system on both. The checks are the app's Checks tab rows (ARC-51, SVC-D18)."
+}

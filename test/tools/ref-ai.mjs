@@ -2,6 +2,8 @@
    preview, and save what it said and photographs of what it built. For tuning reference builds against the real model (owner's request, 11 Dec 2026).
    The passcode is never in this script: the environment's network layer adds it to requests to the site.
      node test/tools/ref-ai.mjs <site url> <out dir> "<request>" [picture ...]     (REF_MODEL=<model id> to choose the model)
+   REF_PLAN=<plan.json> opens that saved plan first, with the app's own Open (its file input), as a user opens their plan before asking: the request then works on it.
+   REF_STOP_BEFORE_AI=1 stops after the page and the start plan are open, before the AI is connected or anything is sent (a dry run of the steps that cost nothing).
    Each run spends real AI requests. */
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
@@ -15,6 +17,9 @@ pg.on('response',r=>{if(!/\/api\/ai\/v1\/messages/.test(r.url())||r.request().me
 await pg.goto(site.replace(/\/+$/,'')+'/#osp-debug',{waitUntil:'load',timeout:90000});
 const hook=await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000}).then(()=>true).catch(()=>false);
 if(!hook){/* the deployed build has no test hook: drive it by its own controls only */}
+/* a start plan (21 Dec 2026, for the services cases): opened through #f-plan, the input the Open command reads */
+if(process.env.REF_PLAN){await pg.setInputFiles('#f-plan',process.env.REF_PLAN);await pg.waitForTimeout(1500);console.error('start plan: '+await pg.evaluate(()=>(document.querySelector('#pname')||{}).value||''))}
+if(process.env.REF_STOP_BEFORE_AI){/* a check of this script's own steps up to the AI: nothing is connected or sent */fs.writeFileSync(out+'/start.txt',await pg.evaluate(()=>window.__osp?window.__osp.planJSON():(document.querySelector('#pname')||{}).value||''));await b.close();process.exit(0)}
 const imgs=pics.map(f=>'data:image/jpeg;base64,'+fs.readFileSync(f).toString('base64'));
 await pg.evaluate(async([imgs,names])=>{const P=JSON.parse(localStorage.getItem('osk-prefs')||'{}');},[imgs,pics.map(f=>path.basename(f))]);
 /* connect: Claude tab, a placeholder passcode (the real one rides in a header the network adds) */

@@ -1,0 +1,19 @@
+{
+ "name": "Layout: GP clinic",
+ "request": "Design a single-storey GP clinic, 24 m by 14 m. I need a reception with a waiting area for about 20 people next to it, 4 consult rooms of about 12 m² each, a treatment room of 16 m², a small pharmacy next to the reception, an accessible toilet and a staff room.",
+ "expect": {
+  "floor_m": [24, 14],
+  "storeys": [1, 1],
+  "rooms": [
+   {"label": "Reception", "match": "recep", "count": 1},
+   {"label": "Waiting", "match": "wait", "count": 1},
+   {"label": "Consult room", "match": "consult", "count": 4, "area_m2": 12, "tol": 0.2},
+   {"label": "Treatment room", "match": "treat", "count": 1, "area_m2": 16, "tol": 0.2},
+   {"label": "Pharmacy", "match": "pharm|dispens", "count": 1},
+   {"label": "Toilet", "match": "toilet|\\bwc\\b|washroom|restroom", "count": 1},
+   {"label": "Staff room", "match": "staff", "count": 1}
+  ],
+  "adjacent": [["Waiting", "Reception"], ["Pharmacy", "Reception"]]
+ },
+ "sources": "Every number and adjacency is from the request. No corridor width is stated, so none is checked."
+}

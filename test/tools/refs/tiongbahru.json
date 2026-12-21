@@ -1,0 +1,26 @@
+{
+ "name": "Tiong Bahru walk-up flats",
+ "request": "make me a tiong bahru style walk up flat block, the old art deco ones",
+ "photos": [
+  "tiongbahru/1.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   4,
+   4
+  ],
+  "facades_any": [
+   "render",
+   "colonial"
+  ],
+  "colours_any": [
+   "white",
+   "cream",
+   "sand",
+   "orange",
+   "as designed"
+  ],
+  "windows": true
+ },
+ "sources": "Wikipedia, Tiong Bahru (read 21 Dec 2026): the pre-war flats by the Singapore Improvement Trust, architect Alfred G. Church, first block (Block 55) done by 1936, late Art Deco in the Streamline Moderne style with curved horizontal lines; the estate's blocks include four-storey walk-up flats; 54 walk-up blocks with over 900 units. Storeys checked at four: the photographed block and the blocks the article names are four-storey walk-ups. No published height or plan size, so neither is checked; the cream and peach rendered walls, orange columns, rounded corner balconies and porthole windows are from the photograph. A low, long, horizontal block with rounded ends and a loose request."
+}

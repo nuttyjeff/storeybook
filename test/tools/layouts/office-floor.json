@@ -1,0 +1,19 @@
+{
+ "name": "Layout: office floor",
+ "request": "Lay out one office floor, 30 m by 18 m. I need an open office of about 200 m², 4 meeting rooms of 15 m² each, a pantry of 20 m² next to the meeting rooms, male and female toilets, a store, one lift and one stair, and a 1.8 m wide corridor linking everything.",
+ "expect": {
+  "floor_m": [30, 18],
+  "rooms": [
+   {"label": "Open office", "match": "open|office", "count": 1, "area_m2": 200, "tol": 0.15},
+   {"label": "Meeting room", "match": "meet", "count": 4, "area_m2": 15, "tol": 0.2},
+   {"label": "Pantry", "match": "pantry|kitchen", "count": 1, "area_m2": 20, "tol": 0.2},
+   {"label": "Toilets", "match": "toilet|\\bwc\\b|washroom|restroom|lavator", "count": 2},
+   {"label": "Store", "match": "store|storage", "count": 1},
+   {"label": "Corridor", "match": "corridor|passage", "count": 1}
+  ],
+  "cores": {"lift": 1, "stair": 1},
+  "adjacent": [["Pantry", "Meeting room"], ["Toilets", "Corridor"]],
+  "corridor_min_m": 1.8
+ },
+ "sources": "Every number is from the request: the floor size, the room list and areas, the cores and the corridor width the request states. Areas within 15 to 20 percent (a choice of this test)."
+}

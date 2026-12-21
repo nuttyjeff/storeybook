@@ -1,0 +1,18 @@
+{
+ "name": "Layout: 3-bedroom apartment",
+ "request": "Plan a 3-bedroom apartment of about 110 m²: a master bedroom of 16 m² with its own bathroom, two bedrooms of 12 m² each, a common bathroom, a kitchen next to the dining area, and a living room of about 25 m².",
+ "expect": {
+  "storeys": [1, 1],
+  "gfa_m2": [99, 121],
+  "rooms": [
+   {"label": "Bathroom", "match": "bath|en-?suite|shower|toilet|\\bwc\\b", "count": 2},
+   {"label": "Master bedroom", "match": "master", "count": 1, "area_m2": 16, "tol": 0.2},
+   {"label": "Bedroom", "match": "bed", "count": 2, "area_m2": 12, "tol": 0.2},
+   {"label": "Kitchen", "match": "kitchen", "count": 1},
+   {"label": "Dining", "match": "dining", "count": 1},
+   {"label": "Living room", "match": "living|lounge", "count": 1, "area_m2": 25, "tol": 0.2}
+  ],
+  "adjacent": [["Master bedroom", "Bathroom"], ["Kitchen", "Dining"]]
+ },
+ "sources": "From the request: the room list, the areas, the total of about 110 m² (rooms on the wall centre line, within 10 percent), the master bedroom's own bathroom and the kitchen next to the dining area. A room named living and dining together counts as the dining area (the first item its name matches)."
+}
