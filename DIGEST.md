@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 21 Dec 2026, 23:45 SGT · Monday night AI run
+
+- Spend about US$9.23 of the US$10 cap (11 baseline buildings US$5.69, services cases US$0.90 then US$1.11, two new buildings US$0.78, three layout cases US$0.76). Real AI builds stopped there.
+- Buildings: mean 76 over 11 judged (judged 60), up from 73.6 on 16 Dec. Lowest: Seagram 68, Golden Mile 72.
+- Services, scored for the first time (the AI services commands of PR 85): mean 81, then 94 after two fixes (a clash-check gap and two AI instruction lines). Clinic 82 to 100, crossing 91 to 100, "put the services in" 70 to 81.
+- New: services and layout scoring tools; Pearl Bank (63) and Tiong Bahru (68) in the reference set; layout baseline 96 over 3 cases.
+- PR 89 holds tonight's work; merged on a green gate.
+- Realistic services (owner, with the car-park photo): bend styles 90, 45 and Curved for dips and turns, drawn and clash-checked as real shapes; hanger rods, clamps, bearers, flanges and couplings in 3D with a Tags switch. 10 new checks, all failing on the old code. In PR 90. The AI's new `bend` field is scored at next Monday's run (tonight's budget was spent).
+- Open decisions: 0.
+
 ## 21 Dec 2026, 18:45 SGT · Released 5.1.1 (owner's go-ahead): the iPhone AI Accept fix
 
 - Owner's report and screen recording: on an iPhone (Chrome), after an AI build, Accept did nothing and then no button acted. Not reproduced in emulation. Shipped on main in PR 86: the page put back after the on-screen keyboard closes, Accept and Undo acting when the finger lifts, and a #taplog diagnostic. The owner then confirmed on the preview site that it works, with the tap log.
