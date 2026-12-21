@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StoreyBook earlier releases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#12324F}a:hover{color:#0A1E31}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 44px 52px 36px; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #1B2430; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: #C8641E">EARLIER RELEASES</p>
+<p style="margin: 0; font-size: 12px; color: #4A5562">Newest first · summarised</p>
+</div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.05; font-weight: 700; color: #12324F; letter-spacing: -0.02em">What came before 5.1.0</h1>
+</header>
+
+<sc-for list="{{rel}}" as="r" hint-placeholder-count="3">
+<section style="background: #FFFFFF; border: 1px solid #D6DBE2; border-left: 0; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 150px minmax(0, 1fr)">
+<div style="background: {{r.c}}; color: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 30px; font-weight: 700; line-height: 1">{{r.v}}</p>
+<p style="margin: 0; font-size: 12px; line-height: 1.35">{{r.d}}</p>
+<p style="margin: 0; font-size: 11.5px; line-height: 1.35; opacity: 0.85">{{r.pr}}</p>
+</div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #12324F">{{r.t}}</h2>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px">
+<sc-for list="{{r.items}}" as="t" hint-placeholder-count="5">
+<li style="font-size: 12.5px; line-height: 1.4; color: #3A4552">{{t}}</li>
+</sc-for>
+</ul>
+</div>
+</section>
+</sc-for>
+
+<footer style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6DBE2; padding-top: 12px; font-size: 12px; color: #4A5562">
+<span>Designed by Jeff Ying, BI</span>
+<span>3 / 3 · Earlier releases</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() {
+const rel=[
+{v:'5.0.x',d:'7 to 17 Dec 2026',pr:'Updates to 5.0.0, pull requests 18 to 53 and 63',c:'#6A4FB0',t:'Whole buildings, and AI that builds them',items:[
+'Shared AI through StoreyBook\u2019s own service, with a passcode; the AI bubble in the top bar',
+'Drawing import with levels; reference builds modelled on a real building from web photos',
+'Four discipline specialists check the AI\u2019s work; floor loads go to structure',
+'Facades and roofs with sliders, fins and balconies; stepped massing; five-foot way; campus roads and bridges',
+'Exact floor areas, CFA and GFA; the book landing page on the website']},
+{v:'5.0.0',d:'5 Dec 2026',pr:'Compared with 4.6.0, pull requests 1 to 17',c:'#1F6FB2',t:'The SketchUp way, and an AI assistant',items:[
+'SketchUp key set and tools: Move, Rotate, Scale, Push/Pull, Arc, Tape, Measurements box, snaps',
+'Components, Outliner, scenes and 3D styles',
+'AI assistant (Ollama, Claude or copy and paste) whose answers are checked, then previewed to Accept or Undo',
+'Programme from the Excel form; campus; Checks tab, PSM zones, roof PV check, cost estimate',
+'Review pins and revisions; command search; one undo for the building; six-chapter tutorial']},
+{v:'4.6.0',d:'10 Nov 2026',pr:'The starting point of this book',c:'#6B7684',t:'The floor planner',items:[
+'Rooms, walls, doors, windows and furniture from a library on a plan',
+'3D, walk-through, sun and shadow, and sections',
+'Schedules and exports, including PDF and DXF',
+'One HTML file that runs offline in the browser']}];
+return { rel };
+}
+}
+</script>
+</body>
+</html>

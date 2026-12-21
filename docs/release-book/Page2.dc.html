@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StoreyBook 5.1.0 release notes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E3354}a:hover{color:#12213A}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 34px 48px 24px; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #1B2430; display: flex; flex-direction: column; gap: 11px">
+
+<section style="background: #1E3354; border-radius: 18px; padding: 20px 24px; color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 16px">
+<svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><rect x="1" y="1" width="56" height="56" rx="12" fill="#0E1116"></rect><rect x="20" y="12" width="18" height="34" rx="2" fill="#FFFFFF"></rect><rect x="24" y="17" width="4" height="4" fill="#0E1116"></rect><rect x="30" y="17" width="4" height="4" fill="#0E1116"></rect><rect x="24" y="24" width="4" height="4" fill="#0E1116"></rect><rect x="30" y="24" width="4" height="4" fill="#0E1116"></rect><rect x="24" y="31" width="4" height="4" fill="#0E1116"></rect><rect x="30" y="31" width="4" height="4" fill="#0E1116"></rect><rect x="27" y="39" width="4" height="7" fill="#0E1116"></rect></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<p style="margin: 0; font-size: 11px; letter-spacing: 0.12em; color: #B8C5D8">RELEASE NOTES · CHANGES SINCE 5.0.x</p>
+<h1 style="margin: 0; font-size: 38px; line-height: 1.05; font-weight: 700">StoreyBook 5.1.0</h1>
+<p style="margin: 0; font-size: 15px; color: #DCE4EE">The services edition</p>
+</div>
+</div>
+<p style="margin: 0; font-size: 13.5px; line-height: 1.5; color: #E6ECF3">Draw a building's services in one ceiling zone and have them checked as you go. New plans open to the slab, conference rooms lay out from a size, and a security hole in plan files is closed.</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<div style="background: #33476A; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<p style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.1">{{s.n}}</p>
+<p style="margin: 0; font-size: 11.5px; line-height: 1.35; color: #DCE4EE">{{s.l}}</p>
+</div>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; align-items: center; gap: 10px">
+<p style="margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: #2E8B6E; background: #E3F2EE; padding: 3px 9px; border-radius: 999px">NEW</p>
+<h2 style="margin: 0; font-size: 19px; font-weight: 700; color: #1E3354">Draw building services</h2>
+</div>
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{svc}}" as="c" hint-placeholder-count="4">
+<div style="border: 1px solid #DCE2EA; border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px">
+<div style="width: 30px; height: 30px; border-radius: 8px; background: #E8EFFC; display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3B6FD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.ic}}"></path></svg></div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #1B2430">{{c.h}}</h3>
+<p style="margin: 0; font-size: 12px; line-height: 1.45; color: #4A5562">{{c.t}}</p>
+</div>
+</div>
+</sc-for>
+</section>
+
+<div style="display: flex; align-items: center; gap: 10px">
+<p style="margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: #2E8B6E; background: #E3F2EE; padding: 3px 9px; border-radius: 999px">NEW</p>
+<h2 style="margin: 0; font-size: 19px; font-weight: 700; color: #1E3354">Checked as you draw</h2>
+</div>
+<section style="background: #E3F2EE; border-radius: 14px; padding: 14px 18px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: start">
+<div style="width: 44px; height: 44px; border-radius: 10px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B6E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #1B2430"><b>Five services rows in Checks.</b> A clash row offers <b>Pass under</b>, <b>Pass over</b> or <b>Set level</b> to fix it in one click.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{checks}}" as="k" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 6px; background: #FFFFFF; border-radius: 999px; padding: 3px 10px 3px 3px">
+<p style="margin: 0; width: 18px; height: 18px; border-radius: 50%; background: #2E8B6E; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{k.n}}</p>
+<p style="margin: 0; font-size: 11.5px; color: #1B2430">{{k.t}}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<div style="display: flex; align-items: center; gap: 10px">
+<p style="margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: #2E8B6E; background: #E3F2EE; padding: 3px 9px; border-radius: 999px">NEW</p>
+<h2 style="margin: 0; font-size: 19px; font-weight: 700; color: #1E3354">Rooms and the building</h2>
+</div>
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{rooms}}" as="c" hint-placeholder-count="6">
+<div style="border: 1px solid #DCE2EA; border-radius: 12px; padding: 11px 12px; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px">
+<div style="width: 26px; height: 26px; border-radius: 7px; background: #E8EFFC; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3B6FD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.ic}}"></path></svg></div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 700; color: #1B2430">{{c.h}}</h3>
+<p style="margin: 0; font-size: 11.5px; line-height: 1.4; color: #4A5562">{{c.t}}</p>
+</div>
+</div>
+</sc-for>
+</section>
+
+<section style="border: 1.5px solid #1E3354; border-radius: 14px; padding: 14px 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px">
+<p style="margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: #B4690E; background: #FCEFD9; padding: 3px 9px; border-radius: 999px">FIXED</p>
+<h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #1E3354">Bugs fixed</h3>
+</div>
+<sc-for list="{{fixed}}" as="t" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px; align-items: start">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E8B6E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px"><path d="M5 12l5 5L20 7"></path></svg>
+<p style="margin: 0; font-size: 11.5px; line-height: 1.4; color: #3A4552">{{t}}</p>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #1E3354; line-height: 22px">Good to know before you update</h3>
+<sc-for list="{{know}}" as="k" hint-placeholder-count="4">
+<p style="margin: 0; font-size: 11.5px; line-height: 1.4; color: #3A4552"><b style="color: #1B2430">{{k.b}}</b> {{k.t}}</p>
+</sc-for>
+</div>
+</section>
+
+<footer style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #DCE2EA; padding-top: 10px; font-size: 11px; color: #4A5562">
+<span>StoreyBook 5.1.0 · Release notes · Designed by Jeff Ying, BI</span>
+<span>2 / 3</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() {
+const stats=[{n:'10',l:'service systems to draw'},{n:'5',l:'services checks'},{n:'7',l:'conference room sizes'},{n:'3,600',l:'mm to the slab'}];
+const svc=[
+{h:'Ten systems, one Services tool',ic:'M3 7h18M3 12h12M3 17h18',t:'Air ducts, chilled and domestic water, sprinklers, drainage, cable tray and trunking. Risers, devices and plant.'},
+{h:'One zone, with U-bends',ic:'M3 8h6c2 0 2 8 4 8h0c2 0 2-8 4-8h4',t:'Crossing runs share the zone: the smaller dips under in a U-bend. Drainage never dips.'},
+{h:'Falls and drops',ic:'M3 6l14 6v7M13 19h8',t:'Drains fall 1:20 to 1:60. A run drops to the plant or fitting it serves in one click.'},
+{h:'Tags and see-through',ic:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6',t:'An eye for each system and a legend. Services show 50% see-through on the plan.'}];
+const checks=[{n:1,t:'Clashes'},{n:2,t:'Headroom 2.0 m'},{n:3,t:'Open ends'},{n:4,t:'Meets on plan only'},{n:5,t:'Drainage falls'}];
+const rooms=[
+{h:'Open ceilings',ic:'M3 6h18M6 6v12M18 6v12M3 18h18',t:'Open to the slab; false ceilings you push and pull.'},
+{h:'Conference rooms',ic:'M4 7h16v10H4zM8 21h8M12 17v4',t:'Seven sizes, a U layout with three screens.'},
+{h:'Mount and carpentry',ic:'M4 20l6-6M14 4l6 6-8 8-6-6z',t:'Wall and ceiling mounting; joinery and benches.'},
+{h:'Roofs and towers',ic:'M3 20h18M5 20V9l7-5 7 5v11',t:'Parapet roofs, crowns and sky bridges.'},
+{h:'Tutorial chapter 11',ic:'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',t:'A building from a prompt with the AI.'},
+{h:'Library and Feedback',ic:'M4 5h16v14H4zM8 9h8M8 13h5',t:'Sanitary fittings; Feedback with a QR code.'}];
+const fixed=['A crafted plan file could run script in the app. Closed.','Exports no longer turn names into formulas.','Details updates after Undo.','Clicks pass through the services legend.'];
+const know=[{b:'Your plans are kept.',t:'Saved plans and plan files open as before.'},{b:'New plans start open to the slab',t:'at 3,600 mm.'},{b:'Layers is now Tags.',t:'Same switches, a row per system.'},{b:'Drawn drains start at 1:60.',t:'Change it in Details.'}];
+return { stats, svc, checks, rooms, fixed, know };
+}
+}
+</script>
+</body>
+</html>

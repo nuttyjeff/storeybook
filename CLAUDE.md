@@ -26,6 +26,13 @@ Whenever something is merged or pushed to main or to release (owner's rule, 9 De
 what changed since the previous main or the previous release: features, changes in behaviour, bug fixes, and anything
 that changes cost or settings (Cloudflare, API). Work it out from the commits between the two points, not from memory.
 
+## Every release updates the release book (owner, 21 Dec 2026)
+
+At every release to `release`, update the infographic release book (the Design artifact "StoreyBook release book",
+https://claude.ai/artifact/C37rTsShkENMgM5TSggaFP) and make its PDF. Follow the `release-notes` skill
+(`.claude/skills/release-notes/SKILL.md`): page 1 is always the timeline since 4.6.0; the newest version gets a whole
+detailed page in the style of the 5.0.0 release notes; earlier versions stay in the book as summaries.
+
 ## Every push to main comes with a "what to test" list
 
 Whenever something is merged or pushed to main (owner's rule, 8 Dec 2026), give the owner a breakdown of what is new in
