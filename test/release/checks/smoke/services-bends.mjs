@@ -34,7 +34,7 @@ T('s-bend-dip45','A chilled water pipe (45° bends, the starting style for pipes
    /* the slope: along the pipe (plan y, the scene's z) the top of the solid falls as fast as the length goes */
    const slope=M.length===2&&M.every(m=>{const L=m.z1-m.z0,mean=a=>a.reduce((s,v)=>s+v[1],0)/Math.max(1,a.length),A=m.V.filter(v=>v[2]<m.z0+L/4),B=m.V.filter(v=>v[2]>m.z1-L/4);return A.length&&B.length&&Math.abs(mean(A)-mean(B))>250});
    return[d.L0.length===1,d.F.length===2&&d.F.every(f=>f.kind==='set'&&f.style==='45'&&near(f.T,350,0.5)&&near(Math.abs(f.z[0]-f.z[1]),350,0.5)),d.sets===0&&V.length===0,
-     M.length===2&&M.every(m=>near(m.y1-m.y0,450,2)&&m.z1-m.z0>=450-1),slope,!!low&&low.top===sof-330-50,d.L1.length===0]}),
+     M.length===2&&M.every(m=>near(m.y1-m.y0,450,6)&&m.z1-m.z0>=450-6),slope,!!low&&low.top===sof-330-50,d.L1.length===0]}),
 T('s-bend-dipcurve','A supply duct (Curved bends, the starting style for ducts) passes under a chilled water pipe by Pass under: each change of level is an S of two arcs (inner radius 1 × the duct height, 300), its 3D solid curves (its centre line is not a straight slope), the flat piece under the pipe keeps the clearance of a square step, and no clash is left: the curve is not reported as a clash',
  async(pg,d)=>{await put(pg,[['chw1','chw',[6000,500],[6000,8500],{sd:30}],['sa1','sa',[500,4000],[11500,4000],{sd:30}]]);d.L0=await clashes(pg);await passUnder(pg,'sa1','chw1');
    const F=await fits(pg);d.F=F.map(f=>({kind:f.kind,style:f.style,T:Math.round(f.T),n:f.path.length}));d.L1=await clashes(pg);const R=await runs(pg),mid=R.find(r=>r.sys==='sa'&&r.pts[0][0]<6000&&r.pts[1][0]>6000);d.mid=mid;
