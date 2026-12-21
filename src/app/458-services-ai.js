@@ -28,6 +28,8 @@ function svcAiLevel(o,lv){if(lv==null)return;if(typeof lv!=='object')throw new E
   throw new Error('level must be {"below_soffit":mm} or {"above_floor":mm}')}
 /* "fall":60 or "1:60": the n of 1 in n; 0 is level */
 function svcAiFall(v){if(v==null)return null;const m=/^\s*1\s*:\s*(\d+(?:\.\d+)?)\s*$/.exec(String(v)),n=m?+m[1]:aiNum(v,NaN);if(!(n>=0&&isFinite(n)))throw new Error('fall must be a number, 60 for 1:60, or 0 for level');return n}
+/* "bend":"90", "45" or "curved" (459-services-bends.js): the run's bend style, or null for the system's default */
+function svcAiBend(v){if(v==null)return null;const t=String(v).trim().toLowerCase().replace(/°|deg(rees?)?/g,'');const k=t==='90'?'90':t==='45'?'45':t==='curved'||t==='curve'||t==='c'?'c':null;if(!k)throw new Error('bend must be "90", "45" or "curved"');return k}
 /* why the rules refuse one piece, or '' */
 function svcAiRefuse(o){const out=[];
   if(o.sys==='dr'){const cond=svcIsCond(o,S.objs);if(!cond&&o.w<SVC_D18_DIA-0.5)out.push(`refused by rule SVC-D18 (${SVC_FALLS.dr.cite}): a drainage discharge pipe is at least ${SVC_D18_DIA} mm, this one is ${r1(o.w)}`);
@@ -36,8 +38,8 @@ function svcAiRefuse(o){const out=[];
   return out.join('; ')}
 /* {"do":"service","system","pts",["size"|"dia"],["level"],["fall"],["label"]}: the pieces, made and checked, none added if any is refused */
 function svcAiService(c){if(roofMode)throw new Error('services are drawn on a floor, not on the roof');const sys=svcAiSys(c.system),pts=aiPts(c.pts);if(pts.length<2)throw new Error('service needs pts: 2 or more [x,y]');
-  const out=svcMake(pts,sys);if(!out.length)throw new Error('service needs 2 points at least 1 mm apart');const sz=svcAiSize(sys,c),F=svcAiFall(c.fall),lab=c.label!=null?String(c.label).slice(0,60):'';
-  out.forEach(o=>{if(sz){o.w=sz.w;o.h=sz.h}svcAiLevel(o,c.level);if(lab)o.label=lab});
+  const out=svcMake(pts,sys);if(!out.length)throw new Error('service needs 2 points at least 1 mm apart');const sz=svcAiSize(sys,c),F=svcAiFall(c.fall),lab=c.label!=null?String(c.label).slice(0,60):'',bd=svcAiBend(c.bend);
+  out.forEach(o=>{if(sz){o.w=sz.w;o.h=sz.h}svcAiLevel(o,c.level);if(lab)o.label=lab;if(bd)o.bend=bd});
   /* drainage starts at 1:60, the shallowest fall SVC-D18 allows, as the tool draws it; each piece carries on from the one before */
   const n=F!=null?F:sys==='dr'?SVC_FALL_NEW:0;if(n>0)svcFallNew(out,n,true);
   const why=out.map(svcAiRefuse).find(Boolean);if(why)throw new Error(why);
@@ -77,7 +79,7 @@ function svcAiCmd(d,c,ITEM,info){switch(d){
   case 'riser':return svcAiRiser(c);
   case 'device':return svcAiDevice(c,ITEM);
   case 'services_zone':{const m=String(c.mode||'').toLowerCase();if(m!=='one'&&m!=='bands')throw new Error('mode must be one or bands');if(m==='one')S.svz=1;else delete S.svz;return'services levels: '+(m==='one'?'one zone':'separate bands')}
-  case 'offset_crossings':{if(roofMode)throw new Error('offset_crossings works on a floor, not on the roof');const R=svcOffsetDo(null);
+  case 'offset_crossings':{if(roofMode)throw new Error('offset_crossings works on a floor, not on the roof');const R=svcOffsetDo(null,svcAiBend(c.bend));
     info.push(`Offset crossings: ${R.moved.length} moved${R.moved.length?' ('+R.moved.map(m=>m.txt+', id '+m.id).slice(0,20).join('; ')+')':''}${R.left.length?`; ${R.left.length} left: `+R.left.slice(0,20).map(x=>x.key.replace('|',' and ')+': '+x.why).join('; '):''}.`);return'offset crossings: '+R.moved.length+' moved'}
   case 'drop':return svcAiDrop(c);
   default:return null}}

@@ -4,7 +4,10 @@
    no level from the floor, no Services part of the schedule, no svcBox, and the Library row and the tool's Details did not exist. */
 import {ev,to3D,mdrag} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
-const room=async pg=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'sr1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.fit()});await w(pg,350)};
+/* these checks are about square steps and corners: every system's next run is set to 90° bends, as every run was before bend styles (21 Dec 2026).
+   The 45° and curved styles have their own checks in services-bends.mjs */
+const SQUARE=o=>{const v=o.P();v.svc=v.svc||{};v.svc.def=v.svc.def||{};Object.keys(o.svcSys()).forEach(k=>{v.svc.def[k]=Object.assign(v.svc.def[k]||{},{bend:'90'})})};
+const room=async pg=>{await ev(pg,SQ=>{const o=window.__osp;new Function('o','('+SQ+')(o)')(o);o.newTab(o.blankPlan());o.addObjs([{id:'sr1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.fit()},SQUARE.toString());await w(pg,350)};
 const scr=(pg,x,y)=>ev(pg,([x,y])=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(x-v.x)*v.k,r.top+(y-v.y)*v.k]},[x,y]);
 const clickAt=async(pg,x,y)=>{const p=await scr(pg,x,y);await pg.mouse.move(p[0],p[1]);await pg.mouse.click(p[0],p[1]);await w(pg,200)};
 const moveTo=async(pg,x,y)=>{const p=await scr(pg,x,y);await pg.mouse.move(p[0],p[1]);await w(pg,120)};
@@ -29,7 +32,7 @@ const joints=pg=>ev(pg,()=>window.__osp.svcJoints());
 const toastLast=pg=>ev(pg,()=>{const t=window.__osp.toasts();return t.length?String(t[t.length-1].m):''});
 /* two boxes from svcBoxes and the like share no space (their plan outlines here are square to the axes) */
 const apart=(a,b)=>{const ex=q=>[Math.min(...q.plan.map(p=>p[0])),Math.max(...q.plan.map(p=>p[0])),Math.min(...q.plan.map(p=>p[1])),Math.max(...q.plan.map(p=>p[1]))],A=ex(a),B=ex(b);return A[1]<=B[0]+0.01||B[1]<=A[0]+0.01||A[3]<=B[2]+0.01||B[3]<=A[2]+0.01||a.z1<=b.z0+0.01||b.z1<=a.z0+0.01};
-const three=async pg=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'sr1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.aiRun([{do:'add_floor',total:3}]);o.fit()});await w(pg,400);return ev(pg,()=>{const o=window.__osp,b=o.S().bld;return{ids:b.levels.map(l=>l.id),act:b.active,n:b.levels.length}})};
+const three=async pg=>{await ev(pg,SQ=>{const o=window.__osp;new Function('o','('+SQ+')(o)')(o);o.newTab(o.blankPlan());o.addObjs([{id:'sr1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}],false);o.aiRun([{do:'add_floor',total:3}]);o.fit()},SQUARE.toString());await w(pg,400);return ev(pg,()=>{const o=window.__osp,b=o.S().bld;return{ids:b.levels.map(l=>l.id),act:b.active,n:b.levels.length}})};
 const floorTo=async(pg,id)=>{await ev(pg,id=>window.__osp.switchFloor(id),id);await w(pg,400)};
 const risers=pg=>ev(pg,()=>window.__osp.S().objs.filter(x=>window.__osp.isRiser(x)).map(x=>JSON.parse(JSON.stringify(x))));
 const SYS={sa:['Supply air duct','SA',400,300,'#1b9aaa',30],ra:['Return air duct','RA',400,300,'#b89b14',30],ea:['Exhaust air duct','EA',300,250,'#9a6a3c',30],chw:['Chilled water pipe','CHW',100,100,'#7a5fd0',380],spm:['Sprinkler main','SPM',100,100,'#d2478f',380],
@@ -64,7 +67,7 @@ export const checks=[
    const viaSearch=async q=>{await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});await pg.keyboard.press('Control+k');await w(pg,300);await pg.keyboard.type(q);await w(pg,350);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await w(pg,150);const t=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));return[top,t]};
    d.search=[await viaSearch('Services'),await viaSearch('Trunk')];const ok7=d.search.every(x=>/^Services/.test(x[0]||'')&&x[1]==='trunk');
    await ev(pg,()=>window.__osp.undo());await w(pg,150);const nU=(await runs(pg)).length;await ev(pg,()=>window.__osp.redo());await w(pg,150);const nR=(await runs(pg)).length;d.undo=[nU,nR];const ok8=nU===13&&nR===14;
-   await ev(pg,()=>{delete window.__osp.P().svc});
+   await ev(pg,()=>{(()=>{const o_=window.__osp;delete o_.P().svc;o_.P().svc={def:Object.fromEntries(Object.keys(o_.svcSys()).map(k=>[k,{bend:'90'}]))}})()});
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7,ok8];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-svc-level',name:'Service level: a run holds either its drop below the slab soffit or its underside above the floor; Details switches between the two without moving the run, shows the other one worked out from the soffit (the floor\'s ceiling plus its void), and raising the soffit moves a run set by drop but not one set from the floor; a level set from the floor can be picked for the next run',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
@@ -83,7 +86,7 @@ export const checks=[
    const ok6=!!mv&&mv.c1===mv.c0+400&&mv.A.top===mv.c1-(ceil-2300)&&mv.A.bot===2000+400&&mv.B.bot===2200&&mv.B.top===2300&&mv.B.sd===mv.c1-2300;
    /* the level for the next run: from the floor, 2,100 */
    await libStart(pg);await setT(pg,'sys','dw');await setT(pg,'lvlby','z');await setT(pg,'z','2100');await clickAt(pg,1000,3000);await clickAt(pg,5000,3000);await pg.keyboard.press('Enter');await w(pg,250);const L=await runs(pg),n=L[L.length-1];d.n=[n.sys,n.z,n.sd];const ok7=n.sys==='dw'&&n.z===2100&&n.sd===undefined&&n.drop===undefined;
-   await ev(pg,()=>{delete window.__osp.P().svc});
+   await ev(pg,()=>{(()=>{const o_=window.__osp;delete o_.P().svc;o_.P().svc={def:Object.fromEntries(Object.keys(o_.svcSys()).map(k=>[k,{bend:'90'}]))}})()});
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-svc-3d',name:'Services in 3D: a supply duct is a solid of its width and height with its top at its drop below the ceiling and its ends where it was drawn; a cable tray set from the floor has its underside at that height, one solid per straight piece, closed at the bend; each takes its system colour; and every solid is the box svcBoxes gives for that piece (old trunking with no system too)',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
@@ -161,7 +164,7 @@ export const checks=[
    const a=(await runs(pg))[0];d.a=a&&[a.sys,a.w,a.h,a.pts];const ok2=!mid.strip&&mid.bar&&!!a&&a.sys==='spm'&&a.w===100&&a.h===100&&near(Math.hypot(a.pts[1][0]-a.pts[0][0],a.pts[1][1]-a.pts[0][1]),5000,120);
    await pick(pg,a.id);await w(pg,300);
    d.f=await ev(pg,()=>{const vw=innerWidth,bad=[];['[data-f="sys"]','[data-f="dia"]','[data-f="lvlby"]','[data-f="sd"]','[data-f="label"]','[data-trunkc]','[data-svclv]'].forEach(s=>{const e=document.querySelector('#p-sel '+s);if(!e){bad.push(s+' missing');return}e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();if(r.width<30||r.left<0||r.right>vw+0.5)bad.push(s+' '+Math.round(r.left)+'..'+Math.round(r.right))});return{bad,vw,sw:document.querySelector('#p-sel').scrollWidth,cw:document.querySelector('#p-sel').clientWidth}});
-   const ok3=!d.f.bad.length&&d.f.sw<=d.f.cw+1&&d.f.vw<=400;await ev(pg,()=>{delete window.__osp.P().svc});
+   const ok3=!d.f.bad.length&&d.f.sw<=d.f.cw+1&&d.f.vw<=400;await ev(pg,()=>{(()=>{const o_=window.__osp;delete o_.P().svc;o_.P().svc={def:Object.fromEntries(Object.keys(o_.svcSys()).map(k=>[k,{bend:'90'}]))}})()});
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-svc-pieces',name:'One run per straight piece: a line drawn with two bends gives three runs of two points each, loose, and the tool stays on until Esc; the bends read as one run, closed on the plan and in 3D (each solid carries on half a width past a shared end, none past a free end); one piece is changed in Details without touching the others',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
@@ -241,7 +244,7 @@ export const checks=[
    await ev(pg,()=>{const o=window.__osp,q=o.byId('duct');delete q.sd;q.z=100;o.selectIds([])});await pick(pg,id);await press('under');s=await state();const m2=await toastLast(pg);d.refuse2=[m2,s.T.length];const ok8=/^No room to pass under/.test(m2)&&s.T.length===1;
    /* the gap is the user's number */
    await ev(pg,()=>{const o=window.__osp,q=o.byId('duct');delete q.z;q.sd=600;o.selectIds([])});await pick(pg,id);await ev(pg,()=>{const e=document.querySelector('#p-sel [data-sp="gap"]');e.value='80';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));e.blur()});await w(pg,200);await pick(pg,id);await press('over');s=await state();const mid3=s.tray.find(b=>!b.set&&near(b.len,800,0.1));
-   const ok9=!!mid3&&near(mid3.z0-s.duct.z1,80,0.01);await ev(pg,()=>{delete window.__osp.P().svc});
+   const ok9=!!mid3&&near(mid3.z0-s.duct.z1,80,0.01);await ev(pg,()=>{(()=>{const o_=window.__osp;delete o_.P().svc;o_.P().svc={def:Object.fromEntries(Object.keys(o_.svcSys()).map(k=>[k,{bend:'90'}]))}})()});
    /* two runs of one band, at one level (three bands since 18 Dec 2026, so this is the usual case): a return duct across a supply duct. No break on plan before;
       Pass over is refused (both are 30 below the soffit); Pass under puts the middle piece wholly below by the gap, and on plan that piece then shows the break */
    await ev(pg,()=>document.querySelector('#v2d').click());await w(pg,500);
@@ -317,6 +320,6 @@ export const checks=[
    const ok2=R.length===1&&R[0].sys==='sa'&&R[0].w===400&&R[0].d===300&&near(R[0].x,4500,150)&&near(R[0].y,1500,150)&&tl==='trunk';
    await ev(pg,()=>window.__osp.svcKind('run'));await pick(pg,R[0].id);await w(pg,300);
    d.f=await ev(pg,()=>{const vw=innerWidth,bad=[];['[data-f="sys"]','[data-f="w"]','[data-f="d"]','[data-f="label"]'].forEach(s=>{const e=document.querySelector('#p-sel '+s);if(!e){bad.push(s+' missing');return}e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();if(r.width<30||r.left<0||r.right>vw+0.5)bad.push(s+' '+Math.round(r.left)+'..'+Math.round(r.right))});return{bad,big:document.querySelector('#p-sel .big').textContent,sw:document.querySelector('#p-sel').scrollWidth,cw:document.querySelector('#p-sel').clientWidth}});
-   const ok3=!d.f.bad.length&&d.f.sw<=d.f.cw+1&&d.f.big==='Supply air duct riser';await ev(pg,()=>{delete window.__osp.P().svc});
+   const ok3=!d.f.bad.length&&d.f.sw<=d.f.cw+1&&d.f.big==='Supply air duct riser';await ev(pg,()=>{(()=>{const o_=window.__osp;delete o_.P().svc;o_.P().svc={def:Object.fromEntries(Object.keys(o_.svcSys()).map(k=>[k,{bend:'90'}]))}})()});
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];

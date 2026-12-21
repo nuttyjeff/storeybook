@@ -33,17 +33,20 @@ const svcShort=o=>SVC_SYS[svcSys(o)].n;
 const svcClashFresh=()=>{svcClashDirty=true;return svcClashActive()};
 /* ---- offset crossings on the floor being edited. only: a Set of ids (the pieces of a run just drawn), or null for every crossing on the floor.
    Gives {moved:[{id, txt}], left:[{key, why}]}, with no undo step and nothing redrawn ---- */
-function svcOffsetDo(only){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
+/* bend: a style for the pieces that dip ('90', '45', 'c'), or null to keep each run's own (the AI's offset_crossings can ask for one) */
+function svcOffsetDo(only,bend){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
   const cand=c=>{if(c.kind!=='svc'||tried.has(key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!svcPiece(B))return false;return !only||only.has(A.id)||only.has(B.id)};
   for(let guard=0;guard<400;guard++){const c=L.find(cand);if(!c)break;const k=key(c);tried.add(k);const A=byId(c.a),B=byId(c.b);
     if(!svcCrossings(A).some(x=>x.B.o===B)){out.left.push({key:k,why:'They run side by side here, not across, so neither can dip under the other: move one, or set its level.'});continue}
     const G=svcGiver(A,B);if(!G.g){out.left.push({key:k,why:G.why});continue}
     const n0=L.length,before=new Set(L.map(key)),whys=[];let done=null;
+    const bk=G.g.bend;if(bend&&svcBendOk(bend))G.g.bend=bend;const unb=()=>{if(bk===undefined)delete G.g.bend;else G.g.bend=bk};
     for(const dir of[-1,1]){const r=svcPassDo(G.g.id,G.h.id,0,dir);if(!r.ok){whys.push(r.why);continue}
       /* a piece made by the cut is the run it came from, so a clash that run had elsewhere is not counted as new */
       const was=new Set(r.added),canon=id=>was.has(id)?G.g.id:id,ck=x=>[canon(x.a),canon(x.b)].sort().join('|'),L2=svcClashFresh(),fresh=L2.filter(x=>!before.has(ck(x)));
       if(L2.length<n0&&!fresh.length){done={r,L2};break}
       svcPassUndo(r);const f=fresh[0],nm=f?(f.txt||'another piece'):'';whys.push(`${dir<0?'Under':'Over'} it, the dip would ${f?'make a new clash: '+nm:'not clear the crossing'}.`)}
+    if(!done)unb();
     if(done){L=done.L2;if(only){only.add(done.r.mid);done.r.added.forEach(i=>only.add(i))}out.moved.push({id:done.r.mid,txt:`${svcShort(G.g)} ${done.r.dir<0?'under':'over'} ${svcShort(G.h)}`})}
     else{L=svcClashFresh();out.left.push({key:k,why:`The ${svcShort(G.g).toLowerCase()} gives way here and cannot: ${whys.join(' ')}`})}}
   /* the reasons stay on the rows of the clashes still there */
