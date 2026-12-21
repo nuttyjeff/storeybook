@@ -76,10 +76,11 @@ const svcPassNum=k=>{const v=P.svc&&P.svc[k];return v>=0&&v!==''&&v!=null?+v:SVC
 /* what the next drawn run will be: the system, its section and its level (the user's own for that system if they set them, otherwise the table's) */
 function svcSpec(sys){sys=svcHas(sys)?sys:svcKey();const T=SVC_SYS[sys],u=(P.svc&&P.svc.def&&P.svc.def[sys])||{};
   let w=u.w>0?u.w:sys==='tr'?(+P.trunkW||T.w):T.w,h=u.h>0?u.h:sys==='tr'?(+P.trunkH||T.h):T.h;if(T.round)h=w;
-  /* in One zone (455-services-zone.js) every system starts at the same level */const sd0=svcZoneOn()?SVC_ZONE.sd:T.sd,sd=u.sd>=0?+u.sd:sd0;return{sys,w,h,by:P.svc&&P.svc.by==='z'?'z':'sd',sd,z:u.z>=0?+u.z:Math.max(0,svcSoffit()-sd0-h)}}
+  /* in One zone (455-services-zone.js) every system starts at the same level */const sd0=svcZoneOn()?SVC_ZONE.sd:T.sd,sd=u.sd>=0?+u.sd:sd0;return{sys,w,h,by:P.svc&&P.svc.by==='z'?'z':'sd',sd,z:u.z>=0?+u.z:Math.max(0,svcSoffit()-sd0-h),bend:svcBendNew(sys)}}
 const svcSize=(sys,w,h)=>SVC_SYS[sys].round?'ø'+r1(w):r1(w)+'×'+r1(h);
 /* one new piece, or (more than two points) one object for the whole line, which only old code paths and tests still make */
-function svcNew(pts,sys){const sp=svcSpec(sys),o={id:uid(),t:'trunk',sys:sp.sys,pts,w:sp.w,h:sp.h,gid:null};if(sp.by==='z')o.z=sp.z;else o.sd=sp.sd;return o}
+/* a new run carries its bend style (459-services-bends.js); a run with none, as every run before, is square */
+function svcNew(pts,sys){const sp=svcSpec(sys),o={id:uid(),t:'trunk',sys:sp.sys,pts,w:sp.w,h:sp.h,bend:sp.bend,gid:null};if(sp.by==='z')o.z=sp.z;else o.sd=sp.sd;return o}
 /* a drawn line: one run per straight piece */
 function svcMake(pts,sys){const out=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)continue;out.push(svcNew([a.slice(),b.slice()],sys))}return out}
 /* a saved typed run with more than two points becomes its pieces: the first keeps the id, each keeps the system, section, level, colour, label and group.
@@ -123,11 +124,12 @@ function svcBox(a,b,w,h,zb,floor,opt){floor=+floor||0;opt=opt||{};const shape=op
 /* ---- what joins the pieces on this floor: worked out from the runs, never stored ----
    ends   'id:0' or 'id:1' (a piece's start or end) -> how far its drawn solid carries on past that end (half a width at a bend of a duct, tray or trunking)
    bends  the points where pieces of one system meet at one level        sets   the points where they meet at different levels, with the vertical piece's size */
-function svcJoints(ceil){ceil=ceil==null?svcCeil():ceil;const at=new Map(),ends=new Map(),bends=[],sets=[];
+function svcJoints(ceil){ceil=ceil==null?svcCeil():ceil;const at=new Map(),ends=new Map(),bends=[],sets=[],C=[];
   S.objs.forEach(o=>{if(!svcRun(o)||!svcHas(o.sys))return;[0,o.pts.length-1].forEach((pi,e)=>{const p=o.pts[pi],k=o.sys+'|'+Math.round(p[0])+'|'+Math.round(p[1]);let L=at.get(k);if(!L)at.set(k,L=[]);L.push({o,e,p})})});
   at.forEach(L=>{if(L.length<2||new Set(L.map(x=>x.o.id)).size<2)return;/* the level at the end that is on this point (a piece that falls is lower at one end) */const lv=L.map(x=>svcLevel(x.o,ceil).e[x.e]),o0=L[0].o,round=!!SVC_SYS[o0.sys].round,p=L[0].p,z0=Math.min(...lv.map(v=>v.bot)),z1=Math.max(...lv.map(v=>v.top)),w=Math.max(...L.map(x=>Math.max(20,+x.o.w||150))),ids=L.map(x=>x.o.id),col=svcColor(o0);
-    if(lv.every(v=>Math.abs(v.bot-lv[0].bot)<0.5)){bends.push({p,sys:o0.sys,round,w,z0,z1,ids,col:o0.col||SVC_SYS[o0.sys].col});if(!round)L.forEach(x=>ends.set(x.o.id+':'+x.e,Math.max(20,+x.o.w||150)/2))}
-    else{const q=o0.pts[L[0].e?0:o0.pts.length-1],d=round?w:Math.max(...L.map(x=>Math.max(20,+x.o.h||100)));sets.push({p,sys:o0.sys,round,w,d,ang:Math.atan2(p[1]-q[1],p[0]-q[0]),z0,z1,ids,col:o0.col||SVC_SYS[o0.sys].col,lv:L.map((x,i)=>({id:x.o.id,bot:lv[i].bot,top:lv[i].top}))})}});
+    const es=L.map(x=>x.e);if(lv.every(v=>Math.abs(v.bot-lv[0].bot)<0.5)){const b={p,sys:o0.sys,round,w,z0,z1,ids,es,col:o0.col||SVC_SYS[o0.sys].col};bends.push(b);C.push({kind:'bend',J:b,L});if(!round)L.forEach(x=>ends.set(x.o.id+':'+x.e,Math.max(20,+x.o.w||150)/2))}
+    else{const q=o0.pts[L[0].e?0:o0.pts.length-1],d=round?w:Math.max(...L.map(x=>Math.max(20,+x.o.h||100)));const st={p,sys:o0.sys,round,w,d,ang:Math.atan2(p[1]-q[1],p[0]-q[0]),z0,z1,ids,es,col:o0.col||SVC_SYS[o0.sys].col,lv:L.map((x,i)=>({id:x.o.id,bot:lv[i].bot,top:lv[i].top}))};sets.push(st);C.push({kind:'set',J:st,L})}});
+  /* the fittings of runs with 45° or Curved bends: the pieces are cut back and the fitting fills the gap (459-services-bends.js) */svcFits(C,{ends},ceil);
   /* drops: a run end that comes down to the unit under it (457-services-drops.js) */
   return{ends,bends,sets,drops:svcDropsOf(S.objs,ceil,at)}}
 /* every straight piece of a run as a box. e0 and e1 say how far the drawn solid carries on past the piece's start and end: half a width at a bend,
@@ -137,9 +139,10 @@ function svcBoxes(o,ceil,floor,J){if(!svcRun(o))return[];const lv=svcLevel(o,cei
   for(let i=0;i<n-1;i++){const a=o.pts[i],b=o.pts[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)continue;const rise=lv.dz?lv.e[1].bot-lv.e[0].bot:0,bx=svcBox(a,b,w,h,lv.dz?lv.e[0].bot:lv.bot,floor==null?svcFloor():floor,round||rise?{shape:round?'round':'rect',rise}:null);
     bx.id=o.id;bx.sys=svcSys(o);bx.i=i;bx.e0=old?w/2:i>0?(round?0:w/2):(J.ends.get(o.id+':0')||0);bx.e1=old?w/2:i<n-2?(round?0:w/2):(J.ends.get(o.id+':1')||0);out.push(bx)}return out}
 /* the vertical piece of every set on this floor, as boxes from the same function */
-function svcSetBoxes(ceil,floor,J){J=J||svcJoints(ceil);const f=floor==null?svcFloor():floor;return J.sets.map(s=>{const b=svcBox(s.p,s.p,s.w,s.z1-s.z0,s.z0,f,{vert:true,d:s.d,ang:s.ang,shape:s.round?'round':'rect'});b.set=true;b.sys=s.sys;b.ids=s.ids;b.id=s.ids[0];return b})}
+/* (a set with a 45° or curved fitting has no vertical piece: the fitting is its solid) */
+function svcSetBoxes(ceil,floor,J){J=J||svcJoints(ceil);const f=floor==null?svcFloor():floor;return J.sets.filter(s=>!s.fit).map(s=>{const b=svcBox(s.p,s.p,s.w,s.z1-s.z0,s.z0,f,{vert:true,d:s.d,ang:s.ang,shape:s.round?'round':'rect'});b.set=true;b.sys=s.sys;b.ids=s.ids;b.id=s.ids[0];b.s=s;return b})}
 /* how much of a set is vertical run: the step between the levels (its whole height less one section) */
-const svcSetRise=s=>Math.max(0,s.z1-s.z0-s.d);
+const svcSetRise=s=>s.fit?0:Math.max(0,s.z1-s.z0-s.d);
 /* ---- risers ---- */
 function svcRiserNew(p,sys){const sp=svcSpec(sys),T=SVC_SYS[sp.sys];return{id:uid(),t:'item',code:'RISER-'+T.code,name:T.n+' riser',cat:'Services',shape:'riser',sys:sp.sys,w:sp.w,d:sp.h,h:0,a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(p[0]),y:Math.round(p[1]),r:0,gid:null,label:'',from:svcRise.from||null,to:svcRise.to||null}}
 /* the floors a riser passes: indexes into the building's levels, bottom and top */
@@ -181,13 +184,13 @@ function svcPlanLabel(o,devs,avoid){if(!svcHas(o.sys)&&!o.label){const c=o.pts[M
 /* all the runs of the plan: lower ones first so an upper run is drawn over a lower one, then the closed corners and the marks of the sets.
    A set's mark is a ring with a dot at the point where the run changes level */
 /* a system hidden in Layers (and anything hidden by SketchUp's Hide) is left out: its runs, its corners and level changes, and the breaks it would make in a run under it */
-function svcPlanAll(labels){const ceil=svcCeil(),R=S.objs.filter(o=>svcRun(o)&&visible(o));if(!R.length)return{is:'',an:''};const br=svcBreaks(svcSegs(ceil).filter(x=>visible(x.o))),J=svcJoints(ceil);let is='',an='';
+function svcPlanAll(labels){const ceil=svcCeil(),R=S.objs.filter(o=>svcRun(o)&&visible(o));if(!R.length)return{is:'',an:''};const J=svcJoints(ceil),br=svcFitCuts(J,svcBreaks(svcSegs(ceil).filter(x=>visible(x.o))));let is='',an='';
   /* the devices on each run, so the run's text keeps clear of them */const dv=new Map();if(labels)S.objs.forEach(q=>{if(isDev(q)&&q.on){let a=dv.get(q.on);if(!a)dv.set(q.on,a=[]);a.push(q)}});
   /* see-through (owner's review, 20 Dec 2026): the runs and their corners in one group drawn at SVC_SEE, so desks under a duct show; each piece's outline solid on top. A run too thin on screen to show an outline stays solid */
   const avoid=labels?svcLblAvoid():null;let fill='',ol='';const thin=w=>w*V.k<4;
   R.map((o,i)=>[o,svcLevel(o,ceil).bot,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([o])=>{const sv=svcPlanSVG(o,sel.has(o.id),br.get(o.id));if(thin(Math.max(20,+o.w||150)))is+=sv;else{fill+=sv;ol+=svcOutline(o,br.get(o.id),sel.has(o.id)?'var(--accent)':svcColor(o))}});
   /* labels in order of length, so the longest runs get the first choice of place */if(labels)R.map(o=>[o,svcLen(o)]).sort((a,b)=>b[1]-a[1]).forEach(([o])=>{an+=svcPlanLabel(o,dv.get(o.id),avoid)});
-  J.bends.forEach(b=>{if(!svcShown(b.sys))return;const c=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`;if(thin(b.w))is+=c;else fill+=c});
+  J.bends.forEach(b=>{if(!svcShown(b.sys))return;if(b.fit){const f=svcFitPlan(b,b.col||'#9aa1a8',thin(b.w));if(thin(b.w))is+=f.fill;else{fill+=f.fill;ol+=f.ol}return}const c=`<circle class="svc-j" cx="${b.p[0]}" cy="${b.p[1]}" r="${b.w/2}" fill="${b.col||'#9aa1a8'}"/>`;if(thin(b.w))is+=c;else fill+=c});
   if(fill)is+=`<g class="svc-see" opacity="${SVC_SEE}">${fill}</g>`+ol;
   J.sets.forEach(s=>{if(!svcShown(s.sys))return;const r=Math.max(s.w/2,fs(5));is+=`<circle class="svc-set" cx="${s.p[0]}" cy="${s.p[1]}" r="${r}" stroke-width="${fs(1.5)}" style="stroke:${s.col||'#9aa1a8'}"/><circle class="svc-set-d" cx="${s.p[0]}" cy="${s.p[1]}" r="${Math.max(r*0.3,fs(1.6))}"/>`});
   is+=svcDropSVG(J);
@@ -216,9 +219,12 @@ function svcSolid(K,b,mtl){const{THREE,s}=K;let geo;
 function svcModelAll(group,K,ceilH,sub,sofH){const keep=svcDatum;svcDatum={ceil:ceilH,sof:sofH==null?ceilH+svcVoid():sofH};try{svcModelAll2(group,K,ceilH,sub)}finally{svcDatum=keep}}
 function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=c=>{let m=mats.get(c);if(!m)mats.set(c,m=mat(c,{__hl:0.4}));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
   S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const mtl=M(svcClr(o,dark));svcBoxes(o,ceilH,0,J).forEach(b=>tag(svcSolid(K,b,mtl),o.id))});
-  J.bends.forEach(b=>{if(!b.round||!svcShown(b.sys))return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
-  svcSetBoxes(ceilH,0,J).forEach((b,i)=>{const c=J.sets[i].col||(dark?'#8a9097':'#b4b9bd');svcShown(J.sets[i].sys)&&tag(svcSolid(K,b,M(J.sets[i].ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'set')});
-  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i],c=s.col||(dark?'#8a9097':'#b4b9bd');svcShown(s.sys)&&tag(svcSolid(K,b,M(s.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'drop')})}
+  /* a fitting (45° or curved, 459-services-bends.js) is one swept solid in the run's colour, red when a piece it joins clashes */const fc=x=>{const c=x.col||(dark?'#8a9097':'#b4b9bd');return M(x.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)};
+  J.bends.forEach(b=>{if(!svcShown(b.sys))return;if(b.fit){tag(svcFitMesh(K,b.fit,fc(b)),b.ids[0],'bend');return}if(!b.round)return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
+  J.sets.forEach(x=>{if(x.fit&&svcShown(x.sys))tag(svcFitMesh(K,x.fit,fc(x)),x.ids[0],'offset')});
+  svcSetBoxes(ceilH,0,J).forEach(b=>{const x=b.s;svcShown(x.sys)&&tag(svcSolid(K,b,fc(x)),b.id,'set')});
+  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i],c=s.col||(dark?'#8a9097':'#b4b9bd');svcShown(s.sys)&&tag(svcSolid(K,b,M(s.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'drop')})
+  /* hanger rods, clamps, bearers, flanges and couplings: 3D only, never in the checks (461-services-supports.js); the Tags option Supports and joints */if(LY('sv_sup'))svcSupports(group,K,ceilH,J)}
 /* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
    carries it up to the next floor, so the pieces stack into one solid; on its top floor, and on a single floor, it stops at the slab soffit */
 function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}
@@ -250,11 +256,11 @@ function svcCrossings(o){if(!svcPiece(o))return[];const segs=svcSegs(),A=segs.fi
 const svcRunName=o=>{const sys=svcSys(o);return SVC_SYS[sys].n+' '+SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h)};
 function svcDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],lv=svcLevel(o),n=o.pts.length-1,base=T.col||'#b4b9bd',typed=svcHas(o.sys),X=svcCrossings(o),J=typed?svcJoints():null,mySets=J?J.sets.filter(s=>s.ids.includes(o.id)):[];
   return`<p class="big">${T.n}</p><p class="muted">${T.code} · ${n} ${n===1?'run':'runs'} · overlaps allowed</p>
-    <div class="fld" style="margin-top:8px"><label class="full">System<select data-f="sys">${svcSysOpts(sys)}</select></label>${svcSizeFields(sys,o.w,o.h,'data-f')}${svcLevelFields(lv.by,typed?lv.sd:lv.drop,lv.bot,'data-f',!typed,!!lv.dz)}${svcPiece(o)?svcFallFields(o):''}
+    <div class="fld" style="margin-top:8px"><label class="full">System<select data-f="sys">${svcSysOpts(sys)}</select></label>${svcSizeFields(sys,o.w,o.h,'data-f')}${svcLevelFields(lv.by,typed?lv.sd:lv.drop,lv.bot,'data-f',!typed,!!lv.dz)}${svcPiece(o)?svcFallFields(o)+svcBendField('data-f',svcBendOf(o),true):''}
     <label class="full">Label<input type="text" data-f="label" value="${esc(o.label||'')}" placeholder="${esc(T.code+' '+svcSize(sys,o.w,o.h))}"></label></div>
-    <p class="muted" data-svcout>${svcLevelNote(o)}</p>${svcPiece(o)?`<p class="muted" data-svcfall>${svcFallNote(o)}</p>${svcStepHTML(o)}`:''}${typed?'<p class="muted">The soffit is the underside of the slab above. Services are measured down from it, never from a ceiling.</p>':''}
+    <p class="muted" data-svcout>${svcLevelNote(o)}</p>${svcPiece(o)?`<p class="muted" data-svcfall>${svcFallNote(o)}</p>${svcStepHTML(o)}<p class="muted" data-svcbend>${svcBendNote()}</p>`:''}${typed?'<p class="muted">The soffit is the underside of the slab above. Services are measured down from it, never from a ceiling.</p>':''}
     <div class="sec">Level</div><dl class="kv" data-svclv>${svcLevelRows(o)}</dl>
-    ${mySets.map(s=>{const other=s.lv.filter(v=>v.id!==o.id);return`<p class="muted" data-svcset>Changes level here: a vertical piece joins it to a run with its underside ${fmt(other.length?other[0].bot:s.z0)} above the floor (this one ${fmt(lv.bot)}).</p>`}).join('')}
+    ${mySets.map(s=>{const other=s.lv.filter(v=>v.id!==o.id);return`<p class="muted" data-svcset>Changes level here: ${s.fit?(s.fit.style==='45'?'a 45° piece':'a curved offset'):'a vertical piece'} joins it to a run with its underside ${fmt(other.length?other[0].bot:s.z0)} above the floor (this one ${fmt(lv.bot)}).</p>`}).join('')}
     ${X.length?`<div class="sec">Crossings</div>${X.map(x=>`<div class="svc-x"><p class="muted">Crosses ${esc(svcRunName(x.B.o))}, now ${x.rel}.</p><div class="row"><button class="btn sm" type="button" data-svcpass="under" data-oid="${x.B.o.id}" data-seg="${x.B.i}">Pass under</button><button class="btn sm" type="button" data-svcpass="over" data-oid="${x.B.o.id}" data-seg="${x.B.i}">Pass over</button></div></div>`).join('')}
     <div class="fld"><label>Gap (mm)<input type="number" data-sp="gap" value="${r1(svcPassNum('gap'))}" min="0" step="10"></label><label>Carry on each side (mm)<input type="number" data-sp="side" value="${r1(svcPassNum('side'))}" min="0" step="10"></label></div>
     <p class="muted">Pass under and Pass over cut this run in three about the crossing and move the middle piece below or above the other run by the gap. The numbers are starting values for drawing, not clearances from a code.</p>`:''}
@@ -273,6 +279,8 @@ function svcField(o,f,v,el){const n=num(v,NaN);
     case 'z':if(!(n>=0))return 0;o.z=n;delete o.drop;delete o.sd;break;
     case 'lvlby':{const lv=svcLevel(o);if(v==='z'){o.z=Math.max(0,Math.round(lv.bot));delete o.drop;delete o.sd}else if(v==='sd'){o.sd=Math.max(0,Math.round(lv.sd));delete o.z;delete o.drop}else{o.drop=Math.max(0,Math.round(lv.drop));delete o.z;delete o.sd}return 2}
     case 'label':if(v)o.label=String(v).slice(0,60);else delete o.label;break;
+    /* the bend style, for the whole run: every piece joined end to end in this system (459-services-bends.js) */
+    case 'bend':return svcBendSet(o,v);
     /* the fall: 1:40, 1 in 40, 1/40 or 40; level, 0 or nothing for none. The high end stays where it is (the stored level is the high end's) */
     case 'fall':{if(!svcPiece(o))return 0;const t=String(v||'').trim().toLowerCase();if(t===''||t==='level'||t==='0'||t==='none'){if(o.fall==null)return 0;delete o.fall;delete o.low;break}
       const m=t.match(/^(?:1\s*(?::|in|\/)\s*)?(\d+(?:\.\d+)?)$/);if(!m)return 0;const N=+m[1];if(!(N>=1&&N<=10000))return 0;o.fall=Math.round(N*10)/10;if(o.low!==0)o.low=1;break}
@@ -303,12 +311,19 @@ function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)|
   const gap=svcPassNum('gap'),side=svcPassNum('side'),hA=A.h,nb=dir<0?lb.bot-mB-gap-hA-mA:lb.top+mB+gap+mA,act=dir<0?'pass under':'pass over';
   if(dir<0&&nb<0)return{ok:false,why:'No room to pass under: the piece would go below the floor.'};
   if(dir>0&&nb+hA>sof+0.5)return{ok:false,why:'No room to pass over: the piece would go above the slab soffit.'};
-  const thick=SVC_SYS[o.sys].round?A.w:hA,L=c.LA,tL=c.t*L,Bh=B.w/2/Math.max(0.2,c.sin),half=Bh+side+thick/2;let d0=Math.max(0,tL-half),d1=Math.min(L,tL+half);
+  const thick=SVC_SYS[o.sys].round?A.w:hA,L=c.LA,tL=c.t*L,Bh=B.w/2/Math.max(0.2,c.sin),half=Bh+side+thick/2;
+  /* a 45° or curved bend (459-services-bends.js) takes length along the run for the change of level: the fitting is centred on the cut, so the cut moves
+     out by half its length and the dipped piece keeps the clearance it had with a square step. Next to a joint it is made tighter to fit (a steeper slope,
+     a smaller radius), down to a square step; the fitting the plan then draws is never longer than the one allowed for here */
+  const Ti=svcBendT(svcBendOf(o),nb-botA0(A,c),thick);let T0=Ti,T1=Ti;
   /* next to a joint the vertical piece goes between the joined solid and the run crossed: the side gap is kept where there is length for it,
      shared out where there is less, and the pass is refused where the vertical piece does not fit at all */
   const J=svcJoinReach(o),jn=q2=>q2?(isRiser(q2)?SVC_SYS[svcSys(q2)].n+' riser':svcRunName(q2)):'';
-  if(J.reach[0]>0){const lo=J.reach[0]+thick/2,hi=tL-Bh-thick/2;if(lo>hi+0.5)return{ok:false,why:`No room to ${act} here: the crossing is ${fmt(Math.max(0,tL-Bh-J.reach[0]))} mm clear of where this run joins the ${jn(J.who[0])}, and the drop needs ${fmt(thick)} mm. Move the crossing, or set this run's level.`};d0=Math.max(tL-half,Math.min(lo+side,(lo+hi)/2))}
-  if(J.reach[1]>0){const hi=L-J.reach[1]-thick/2,lo=tL+Bh+thick/2;if(lo>hi+0.5)return{ok:false,why:`No room to ${act} here: the crossing is ${fmt(Math.max(0,L-J.reach[1]-tL-Bh))} mm clear of where this run joins the ${jn(J.who[1])}, and the drop needs ${fmt(thick)} mm. Move the crossing, or set this run's level.`};d1=Math.min(tL+half,Math.max(hi-side,(lo+hi)/2))}
+  let d0=Math.max(0,tL-half-T0/2),d1=Math.min(L,tL+half+T1/2);
+  if(J.reach[0]>0){let lo=J.reach[0]+thick/2,hi=tL-Bh-thick/2;if(lo>hi+0.5)return{ok:false,why:`No room to ${act} here: the crossing is ${fmt(Math.max(0,tL-Bh-J.reach[0]))} mm clear of where this run joins the ${jn(J.who[0])}, and the drop needs ${fmt(thick)} mm. Move the crossing, or set this run's level.`};
+    T0=Math.min(Ti,Math.max(0,hi-lo));lo+=T0/2;hi-=T0/2;d0=Math.max(tL-half-T0/2,Math.min(lo+side,(lo+hi)/2))}
+  if(J.reach[1]>0){let hi=L-J.reach[1]-thick/2,lo=tL+Bh+thick/2;if(lo>hi+0.5)return{ok:false,why:`No room to ${act} here: the crossing is ${fmt(Math.max(0,L-J.reach[1]-tL-Bh))} mm clear of where this run joins the ${jn(J.who[1])}, and the drop needs ${fmt(thick)} mm. Move the crossing, or set this run's level.`};
+    T1=Math.min(Ti,Math.max(0,hi-lo));lo+=T1/2;hi-=T1/2;d1=Math.min(tL+half+T1/2,Math.max(hi-side,(lo+hi)/2))}
   const a=o.pts[0],b=o.pts[1],u=[(b[0]-a[0])/L,(b[1]-a[1])/L],at=d=>[Math.round((a[0]+u[0]*d)*1000)/1000,Math.round((a[1]+u[1]*d)*1000)/1000];
   /* a piece that falls: the dipped piece falls with it, parallel to it, its underside at the crossing at nb; it must stay above the floor and under the soffit at both its ends */
   const botA=d=>A.b0+sA*d,dip=nb-botA(tL);if(FA){const m0=botA(d0)+dip,m1=botA(d1)+dip;if(dir<0&&Math.min(m0,m1)<0)return{ok:false,why:'No room to pass under: the low end of the dip would go below the floor.'};if(dir>0&&Math.max(m0,m1)+hA>sof+0.5)return{ok:false,why:'No room to pass over: the high end of the dip would go above the slab soffit.'}}
@@ -319,6 +334,8 @@ function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)|
   if(L-d1>1){const n=copy([p1,b.slice()]);if(FA)svcSetHi(n,botA(hiAt(d1,L)),by,sof);add.push(n)}if(d0>1){o.pts=[a.slice(),p0];if(FA)svcSetHi(o,botA(hiAt(0,d0)),by,sof)}else{/* the stretch starts at this run's own start: the run itself is the middle piece */o.pts=mid.pts;delete o.z;delete o.drop;delete o.sd;if(mid.z!=null)o.z=mid.z;else o.sd=mid.sd;add.shift()}
   /* a drop stays with the piece that keeps that end of the run */const P0=keep.pts,tidy=n=>{if(!keep.dn)return;const d=keep.dn.filter(e=>{const p=n.pts[e?n.pts.length-1:0],q=P0[e?P0.length-1:0];return Math.abs(p[0]-q[0])<0.5&&Math.abs(p[1]-q[1])<0.5});if(d.length)n.dn=d;else delete n.dn};tidy(o);add.forEach(tidy);
   add.forEach(n=>S.objs.push(n));clashDirty=true;svcClashDirty=true;return{ok:true,o,keep,added:add.map(n=>n.id),mid:d0>1?mid.id:o.id,dir}}
+/* the underside of a piece at the crossing (for the height a dip changes) */
+const botA0=(A,c)=>A.b0+(A.b1-A.b0)*c.t;
 /* put back what svcPassDo changed */
 function svcPassUndo(r){if(!r||!r.ok)return;const o=r.o,k=r.keep,gone=new Set(r.added);S.objs=S.objs.filter(x=>!gone.has(x.id));o.pts=k.pts;['z','sd','drop','dn'].forEach(f=>{if(k[f]===undefined)delete o[f];else o[f]=k[f]});clashDirty=true;svcClashDirty=true}
 function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return false;const snap=snapState(),r=svcPassDo(id,oid,seg,dir);if(!r.ok){toast(r.why);return false}
@@ -342,12 +359,13 @@ function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys],riser=svcKind()==='r
   return`<p class="big">Services</p><p class="muted">${riser?`A riser is a vertical run through floors: ${tT('click')} where it stands. It shows on every floor it passes.`:`Ducts, pipes, cable tray and trunking, drawn like a wall: ${tT('click')} points along the run. ${TOUCH?'':'Enter or double-click ends it. '}Each straight piece is its own run.`} The tool stays on${TOUCH?'':' until Esc'}.</p>
     <div class="fld" style="margin-top:10px"><label class="full">Draw<select data-st="kind"><option value="run"${riser?'':' selected'}>Run (along the ceiling)</option><option value="riser"${riser?' selected':''}>Riser (up through floors)</option></select></label>
     <label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st',riser?'h':'')}
-    ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcZoneHTML()+svcLevelFields(sp.by,sp.sd,sp.z,'data-st')}</div>
+    ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcZoneHTML()+svcLevelFields(sp.by,sp.sd,sp.z,'data-st')+svcBendField('data-st',sp.bend,true)}</div>
     <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size and level</button></div>
     <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). ${esc(svcZoneNote())} Change anything afterwards in Details.</p>`}
 function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);/* the plan's own setting, not a preference */if(k==='zone'){svcZoneSet(v);return}
   if(k==='kind'){svcMode=v==='riser'?'riser':'run';if(polyPts&&polyPts.length)cancelPoly()}else if(k==='rfrom')svcRise.from=v||'';else if(k==='rto')svcRise.to=v||'';
   else if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'sd';
+  else if(k==='bend'){if(svcBendOk(v)){const def=s.def=s.def||{},u=def[sys]=def[sys]||{};u.bend=v}}
   else{const def=s.def=s.def||{},u=def[sys]=def[sys]||{};if(k==='sd'||k==='z'){if(n>=0)u[k]=Math.round(n)}else if(n>0){if(k==='dia')u.w=u.h=Math.round(n);else if(k==='w'||k==='h')u[k]=Math.round(n)}}
   savePrefs();updateHint();drawOverlay();svcStrip()}
 $('#p-sel').addEventListener('click',e=>{const ps=e.target.closest('[data-svcpass]');if(ps){const o=selList()[0];if(o)svcPass(o.id,ps.dataset.oid,+ps.dataset.seg,ps.dataset.svcpass==='under'?-1:1);return}
@@ -360,7 +378,8 @@ $('#p-sel').addEventListener('input',e=>{const t=e.target;if(t.dataset.st&&tool=
    risers have their own lines, by height. fall: how much the runs that fall drop, in all. No rates ---- */
 function svcSched(){const g=new Map(),get=(kind,sys,w,h)=>{const k=kind+'|'+sys+'|'+w+'|'+h;if(!g.has(k))g.set(k,{kind,sys,name:SVC_SYS[sys].n+(kind==='riser'?' riser':''),code:SVC_SYS[sys].code,round:!!SVC_SYS[sys].round,w,h,size:svcSize(sys,w,h),runs:0,len:0,vert:0,fall:0,slope:0});return g.get(k)};
   S.objs.forEach(o=>{if(svcRun(o)){const e=get('run',svcSys(o),r1(o.w),r1(o.h)),L=svcLen(o),F=svcFall(o),dz=F?L/F.n:0;e.runs++;e.len+=Math.hypot(L,dz)/1000;if(dz){e.fall+=dz/1000;e.slope+=Math.hypot(L,dz)/1000}}else if(isRiser(o)){const e=get('riser',svcSys(o),r1(o.w),r1(o.d)),H=svcRiserHeight(o)/1000;e.runs++;e.len+=H;e.vert+=H}});
-  svcJoints().sets.forEach(s=>{const e=get('run',s.sys,r1(s.w),r1(s.d)),v=svcSetRise(s)/1000;e.len+=v;e.vert+=v});svcDropSched(get);
+  const J=svcJoints();J.sets.forEach(s=>{const e=get('run',s.sys,r1(s.w),r1(s.d)),v=svcSetRise(s)/1000;e.len+=v;e.vert+=v});
+  /* a fitting: what it adds to (or, an arc at a turn, takes from) the length on plan */J.sets.concat(J.bends).forEach(s=>{if(!s.fit)return;const o=byId(s.ids[0]);if(!o)return;const e=get('run',s.sys,r1(o.w),r1(o.h));e.len+=s.fit.extra/1000});svcDropSched(get);
   const order=Object.keys(SVC_SYS);return[...g.values()].sort((a,b)=>(a.kind==='riser')-(b.kind==='riser')||order.indexOf(a.sys)-order.indexOf(b.sys)||a.w-b.w||a.h-b.h)}
 function svcSchedHTML(L){if(!L||!L.length)return'';return`<div class="sec">Services</div><table class="sch"><thead><tr><th>System</th><th style="text-align:right">Runs</th><th style="text-align:right">Length m</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.name)}<br><span class="muted" style="font-size:11px">${c.code} · ${c.size} mm${c.kind==='riser'?' · height':c.vert>0?' · '+(c.len-c.vert).toFixed(2)+' on plan + '+c.vert.toFixed(2)+' vertical':''}${c.fall>0?`<br><span data-schfall>${c.slope.toFixed(2)} along the slope, falling ${c.fall.toFixed(3)}</span>`:''}</span></td><td class="n">${c.runs}</td><td class="n">${c.len.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.runs,0)}</b></td><td class="n"><b>${L.reduce((a,c)=>a+c.len,0).toFixed(2)}</b></td></tr></tfoot></table>`}
 /* (a plan with runs that fall has one more column: the drop) */

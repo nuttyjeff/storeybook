@@ -4,6 +4,47 @@ Each cycle changes the AI's instructions (or its commands) once, rebuilds the re
 
 The measured half sits at 99 to 100 on every building, so it no longer tells builds apart: every movement below is in the judged half.
 
+## 21 Dec 2026, Monday night run (SGT 21:22 to about 23:40)
+
+Preview: https://claude-clever-curie-5kb34m.storeybook.pages.dev, branch `claude/clever-curie-5kb34m`. Opus builds (`REF_MODEL`), US$10 cap; spent about US$9.23.
+
+**Buildings, baseline (main with the AI services commands, PR 85):** mean 76 over 11 judged (judged half 60), up from 73.6 on 16 Dec.
+
+| Building | Overall | Judged | Biggest difference the judge named |
+|---|---|---|---|
+| Capital Tower | 76 | 60 | upper glass shaft lacks the bulging taper |
+| Empire State | 78 | 63 | blotchy facade colours instead of uniform limestone |
+| Golden Mile | 72 | 53 | no stepped terrace profile or diagonal struts |
+| Hill Street | 78 | 63 | shutters in mixed colours instead of the real ones |
+| OCBC | 78 | 63 | window bands too small and uniform |
+| Pinnacle | 80 | 67 | sky bridges thin and flat |
+| People's Park | 76 | 60 | tower too thin; no wide slab on a podium |
+| Raffles | 76 | 60 | one big hipped roof instead of stepped roofs and a pediment |
+| Seagram | 68 | 47 | adds a side annex and rooftop pieces the tower does not have |
+| Shophouse row | 74 | 57 | gabled tiled roof instead of low roofs behind parapets |
+| Trellick | 80 | 67 | lift tower too thin and too tall |
+
+Measured-only cases: factory 100, Gaia 85, HDB 100, Kampung Admiralty 100, site office 100.
+
+**New reference buildings (first scores, on tonight's code):** Pearl Bank Apartments 63 (judged 47: a near-closed cylinder instead of an open horseshoe), Tiong Bahru walk-up flats 68 (judged 47: solid drums instead of open curved balcony bays). Both are curved-plan buildings: the AI has no command for a curved or C-shaped plan, which is the next gap to work on.
+
+**Services cases (new tool, `test/tools/svc-score.mjs`, measured from the app's own services checks):**
+
+| Case | Before | After | What changed it |
+|---|---|---|---|
+| 2-storey clinic | 82 | 100 | 6 clashes to 0 |
+| Office duct and sprinkler crossing | 91 | 100 | open ends fixed |
+| "put the services in" | 70 | 81 | clashes fixed; still only 1 of 2 floors served |
+| Mean | 81 | 94 | |
+
+Fixes kept:
+1. App, clash check: a doubled run (one piece of a system drawn over another along its length) is now listed as "drawn over". Before, it counted as joined: the AI had redrawn five sprinkler branches over the old ones, and every automatic dip under the duct then hit the copy and was refused (12 crossings left). A vertical piece at its own riser or fitting, and a fitting on its own system, are now joints. That took 6 false clashes off tonight's plans.
+2. AI instructions: the last correction round says it is the last (the model had promised "another check is queued" on the last round); to change a run, move it or delete it, never draw over it.
+
+**Layout cases (new tool, `test/tools/layout-suite.mjs`), first baseline:** office floor 94 (2 overlapping rooms), GP clinic 98, 3-bedroom apartment 97 (1 overlap); mean 96 over 3. Not run tonight to stay inside the cap: the school floor, the attached drawing and the Programme form.
+
+**Next:** a curved or C-shaped plan for the AI (Pearl Bank, Tiong Bahru); services on every floor when the request does not say which; Seagram's extra annex.
+
 ## 15 Dec 2026 (SGT)
 
 Preview: https://claude-clever-curie-5kb34m.storeybook.pages.dev, branch `claude/clever-curie-5kb34m`.

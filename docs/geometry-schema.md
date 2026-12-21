@@ -404,6 +404,24 @@ value for drawing that the coder chose, not a size, level or clearance from any 
 | `fall` | A fall along a typed straight piece, as 1 in `fall` (40 is 1:40), from 1 to 10,000. Absent means level. With it, `z`, `sd` or `drop` is the level of the **high end**, so changing the fall keeps the upstream end where it is. |
 | `low` | With a fall: which end is lower, `0` the start, absent the end. |
 | `dn` | The ends that drop to the unit under them: `[1]`, `[0]` or `[0,1]` (0 the start, 1 the end). Absent means none. The drop itself is never stored: it is drawn from whatever unit is under that end now (see "Drops to plant and fittings" below). |
+| `bend` | The bend style (21 Dec 2026): `90` square steps and corners (vertical pieces, closed corners, a ball on a pipe), `45` angled fittings, `c` curved. Absent means `90`: every run saved before this opens unchanged. New runs get their system's starting style (`SVC_BEND_DEF`, see "Bend styles" below). |
+
+**Bend styles** (`459-services-bends.js`, owner, 21 Dec 2026). The fittings are worked out each time the plan is drawn, never stored. Where two
+pieces of one run meet in a line at different levels, a `45` run changes level with one 45° piece taking as much length along the run as the
+height it changes (pipes with rounded elbows, ducts mitred), a `c` run with an S of two arcs. Where they meet at one level at an angle, a `c` run
+turns on one arc; a `45` run turning more than 50° turns with two 45° elbows and a short straight. The fitting takes its length from both pieces
+(their solids are cut back); where a piece is too short the fitting is made tighter, down to the square step. Pass under and Pass over move their
+cuts out by half the fitting's length so the dipped piece keeps the clearance of a square step. The clash check reads the fitting in short slices.
+Drawing values, not fitting sizes and not rules: `SVC_BEND_DEF` (pipes and drainage `45`; ducts, cable tray and trunking `c`), inner radius
+`SVC_BEND.r` = 1 x the size across the bend (centre line 1.5 x), 45° turn cut-back `SVC_BEND.x45` = 1 x the size. The plan format stays at
+version 8: `bend` is optional, and a StoreyBook from before draws a run with it as square steps.
+
+**Supports and joints** (`461-services-supports.js`, owner, 21 Dec 2026). In the 3D view only, each run gets hanger rods from the slab soffit (a
+band clamp and one rod on a pipe, a bearer and a rod each side under a duct, cable tray or trunking), flanges round air ducts and couplings round
+pipes. Drawing values, not support spacings or fixing sizes from any code (`SVC_SUP`): rods 2,000 apart on pipes and 2,400 on the rest, plus one
+300 from each end (so near every bend) and one at the middle of each curved turn; flanges every 1,200, couplings every 6,000. Nothing is stored;
+they are never on the plan, in the clash check or in the headroom check. Tags › Services › "Supports and joints (3D)" (`P.layers.sv_sup`) turns
+them off. They are merged into one mesh per material per floor.
 
 **Opening an older file.** A saved run that has `sys` and more than two points is split into its pieces (`svcSplit` in `448-services.js`, called from
 `migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
@@ -780,12 +798,12 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
 
 `458-services-ai.js`, run by `aiRun` (500-ai-commands.js). They make the same objects the tools make by hand; nothing new is stored.
 
-- **service** `{"system","pts",["size":"WxH"|"dia"],["level":{"below_soffit"}|{"above_floor"}],["fall"],["label"]}`: one run per straight piece (`svcMake`).
+- **service** `{"system","pts",["size":"WxH"|"dia"],["level":{"below_soffit"}|{"above_floor"}],["fall"],["label"],["bend"]}`: one run per straight piece (`svcMake`). `bend` is `90`, `45` or `curved` (default: the system's starting style).
   `below_soffit` sets `sd`, `above_floor` sets `z` (the underside). Drainage falls 1:60 toward its last point unless `fall` says otherwise (`0` is
   level); a fall on another system is allowed. In One zone the new pieces' crossings are offset at once, as the tool does.
 - **riser** `{"system","x","y",["size"|"dia"],["from"],["to"]}` (`svcRiserNew`); **device** `{"code","x","y"}`: on the nearest run of its system
   within `SVC_DEV_REACH` of the run's edge, refused when there is none (a floor trap needs no run); **services_zone** `{"mode":"one|bands"}` (`svz`);
-  **offset_crossings** (`svcOffsetDo`); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
+  **offset_crossings** `{["bend"]}` (`svcOffsetDo`; `bend` sets the style of the pieces that dip); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
 - **check services**: the clash, headroom, open ends, connected on plan only and drainage falls checks as text lines, every floor.
 - **Refusals** (approved rules only, named in the message; the whole command is refused and nothing is drawn): SVC-D18, a drainage discharge pipe or
   stack under 100 mm, or a fall outside 1:20 to 1:60; SVC-D23, a condensate drain (labelled condensate, or ending on an AHU) falling less than 1:100;
