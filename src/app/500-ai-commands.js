@@ -94,6 +94,8 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
         else if(w==='schedule'||w==='cost'){const its=S.objs.filter(o=>o.t==='item'&&!isOpening(o)),cnt={};its.forEach(o=>cnt[o.code]=(cnt[o.code]||0)+1);const C=costCalc();info.push(`Schedule, open floor: ${S.objs.filter(o=>o.t==='room').length} rooms, ${its.reduce((a,o)=>a+(+o.seats||0),0)} seats, items ${Object.entries(cnt).map(([k,v])=>k+' x'+v).join(', ')||'none'}. Building: CFA ${C.cfa.toFixed(0)} m², GFA (URA) ${C.ura.toFixed(0)} m², cost on ${C.unit} ${C.gfa.toFixed(0)} m²${C.total!=null?`, ${C.label} at S$${C.rate}/m² = S$${Math.round(C.total).toLocaleString('en-SG')}`:', no rate set'}.`)}
         else if(w==='items'){const r=c.room?aiRoomBy(c.room):null;if(c.room&&!r)throw new Error('no room '+c.room);const its=S.objs.filter(o=>o.t==='item'&&(!r||pointInPoly(o.x,o.y,r.pts)));info.push(`Items${r?' in "'+r.name+'"':' on the open floor'} (${its.length}): ${its.slice(0,150).map(o=>`${o.code} id ${o.id} (${Math.round(o.x)},${Math.round(o.y)}) r${o.r||0}`).join('; ')}${its.length>150?' …':''}`)}
         else if(w==='brief'){const k=briefCheck();info.push(S.brief?`Brief check: ${k.met} of ${k.n} met.${k.fails.length?' '+k.fails.join(' '):''}`:'There is no brief on this plan.')}
-        else throw new Error('what must be mig, exits, clashes, schedule, cost, items or brief');log.push('check '+w);break}
-      default:throw new Error('unknown command')}}catch(e){err.push(`${at}: ${e.message||e}`)}});
+        else if(w==='services')info.push(svcCheckText());
+        else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief or services');log.push('check '+w);break}
+      /* the services commands (458-services-ai.js) */
+      default:{const t=svcAiCmd(d,c,ITEM,info);if(t==null)throw new Error('unknown command');log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
   clashDirty=true;syncFloorOut(S);err.push(...aiStepNote);return{log,err,info}}

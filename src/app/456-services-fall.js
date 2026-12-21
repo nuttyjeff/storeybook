@@ -52,5 +52,6 @@ $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-svcstep
 /* new drainage pipes drawn with the Services tool start at 1:60 (owner, 20 Dec 2026), the shallowest fall the approved rule SVC-D18 allows (PUB COP Sewerage and Sanitary Works, Table 7: 1:20 to 1:60).
    The stored level is the high end, so each later piece starts where the one before ended */
 const SVC_FALL_NEW=60;
-function svcFallNew(out){let acc=0;out.forEach(o=>{if(!o||o.sys!=='dr'||!Array.isArray(o.pts)||o.pts.length!==2)return;const L=Math.hypot(o.pts[1][0]-o.pts[0][0],o.pts[1][1]-o.pts[0][1]);o.fall=SVC_FALL_NEW;delete o.low;
-  if(acc){if(o.z!=null)o.z=Math.round((o.z-acc)*10)/10;else if(o.sd!=null)o.sd=Math.round((o.sd+acc)*10)/10;else if(o.drop!=null)o.drop=Math.round((o.drop+acc)*10)/10}acc+=L/SVC_FALL_NEW})}
+/* n: another fall (the AI's "fall"); any: every system, not only drainage */
+function svcFallNew(out,n,any){n=n>0?n:SVC_FALL_NEW;let acc=0;out.forEach(o=>{if(!o||(!any&&o.sys!=='dr')||!Array.isArray(o.pts)||o.pts.length!==2)return;const L=Math.hypot(o.pts[1][0]-o.pts[0][0],o.pts[1][1]-o.pts[0][1]);o.fall=n;delete o.low;
+  if(acc){if(o.z!=null)o.z=Math.round((o.z-acc)*10)/10;else if(o.sd!=null)o.sd=Math.round((o.sd+acc)*10)/10;else if(o.drop!=null)o.drop=Math.round((o.drop+acc)*10)/10}acc+=L/n})}

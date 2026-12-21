@@ -69,6 +69,11 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"edit_array","id":"any member","rows":r,"cols":c,["gap_x":mm],["gap_y":mm]}  arrays of one unrotated item are editable
 - {"do":"paint","ids":[..] or "room":"name","color":"#rrggbb",["part":"floor|walls"]}   {"do":"reset_colour","ids":[..]}
 - {"do":"trunk","pts":[[x,y],...],["width":150],["height":100]}  cable trunking
+- Building services. system is one of sa ra ea (supply, return, exhaust air ducts) chw spm spb dw dr (chilled water, sprinkler main and branch, domestic water, drainage pipes) ct tr (cable tray, trunking):
+  {"do":"service","system":"sa","pts":[[x,y],...],["size":"400x300"] or ["dia":100],["level":{"below_soffit":30} or {"above_floor":2700}],["fall":60],["label":".."]}  one run per straight piece; drainage falls 1:60 toward its last point unless fall says (0 is level)
+  {"do":"riser","system":"dr","x":..,"y":..,["dia":100],["from":"L1"],["to":"L8"]}   {"do":"device","code":"SPRH","x":..,"y":..}  a Services library device, placed on the nearest run of its system
+  {"do":"services_zone","mode":"one|bands"}   {"do":"offset_crossings"}  crossing runs dip under or over each other   {"do":"drop","id":"run id"}  joins a run end to the plant or fitting under it
+  Refused by the approved rules: drainage under 100 mm or falling outside 1:20 to 1:60 (SVC-D18), a run with its underside under 2,000 above the floor (ARC-51). Exhaust ducts end on an exhaust fan (EXF); a roof exhaust outlet (ROUT) goes on the roof.
 - {"do":"dimension","a":[x,y],"b":[x,y]}   {"do":"section","a":[x,y],"b":[x,y]}  or {"do":"section","on":false}
 - {"do":"notes","text":".."}   {"do":"pin_resolve","no":n,["done":true]}   {"do":"lock",["on":true]}  locks rooms and walls
 - {"do":"go_floor","floor":"roof"} works on the roof: place roof plant, rooms become roof structures
@@ -77,6 +82,6 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"view","mode":"2d|3d|building"}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
 - {"do":"sun","on":true,["month":1-12],["day":21],["hour":0-24],["latitude":1.35]}
 - {"do":"export","what":"png|dxf|ifc|schedule|review"}   {"do":"save"}
-- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all.
+- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief|services",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all; services lists clashes, headroom, open ends, ends over a unit with no drop and drainage falls.
 Library items (code|name|category|width x depth). Use only these codes:
 ${aiCatalogue()}`}

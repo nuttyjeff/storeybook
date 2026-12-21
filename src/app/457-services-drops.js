@@ -18,6 +18,8 @@
 /* where a drop meets each kind of unit, mm above its floor. DRAWING DEFAULTS chosen for this app so a drop meets the unit where it looks right:
    NOT connection heights from a product, a manufacturer or any code. b is the unit's underside above the floor (its z), h its height. Edit here. */
 const SVC_DROP_AT=[
+  /* an exhaust fan is met at its centre (backlog G3) */
+  {k:'fan',say:'its centre',test:q=>q.code==='EXF',at:(b,h)=>b+h/2},
   {k:'plant',say:'its top',test:q=>!!SVC_PLANT[q.code],at:(b,h)=>b+h},
   {k:'wc',say:'400 above the floor',test:q=>q.shape==='wc',at:b=>b+400},
   {k:'wall',say:'half way up it',test:q=>q.shape==='basin'||q.shape==='urinal',at:(b,h)=>b+h/2},
@@ -26,7 +28,8 @@ const SVC_DROP_AT=[
 /* how near a run's own level must be to a unit's connection height to meet it without a drop: rounding only, not a clearance */
 const SVC_DROP_TOL=25;
 const svcDropRow=q=>SVC_DROP_AT.find(r=>r.test(q))||null;
-function svcDropAt(q){const r=svcDropRow(q);if(!r)return null;return r.at(Math.max(0,+q.z||0),Math.max(0,+q.h||0))}
+/* b: a floor or wall item's underside is its z; a ceiling item's top is its drop below the ceiling */
+function svcDropAt(q){const r=svcDropRow(q);if(!r)return null;const h=Math.max(0,+q.h||0),b=mountOf(q)==='ceiling'?svcCeil()-Math.max(0,+q.drop||0)-h:Math.max(0,+q.z||0);return r.at(Math.max(0,b),h)}
 const svcDn=o=>Array.isArray(o&&o.dn)?o.dn:[];
 const svcEndPt=(o,e)=>o.pts[e?o.pts.length-1:0];
 /* the unit under a run end that the run's system serves, a drop can go to: {q, nodrop} or null. nodrop: a drain over a sanitary fitting on its own floor */
