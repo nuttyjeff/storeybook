@@ -4,3 +4,4 @@ deploy/
 test/release/out/
 test/detect/out/
 *.zip
+.claude/worktrees/

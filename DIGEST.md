@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 21 Dec 2026, 12:50 SGT · PR 85 merged: AI services commands, bigger ceiling projector
+
+- PR 85 merged to main on a green full gate (first run: s-svc-draw flaked twice; passed 3 of 3 locally; one re-run, all jobs green). G3 slice 1 (the AI's services commands with refusals by SVC-D18, SVC-D23 and ARC-51; exhaust fan and roof outlet) and the ceiling projector at 545 x 436 x 164 mm (owner: "scale them way up"; Epson Pro L1070U body size).
+- Caught in review: the projector's library step was numbered so it would never run on a saved library; fixed, and its check now holds the step below LIB_V.
+- Preview checked: Library lists Exhaust fan, Roof exhaust outlet and Projector (ceiling) 545 x 436; no errors on desktop or an emulated iPhone 13, no sideways scroll.
+- Not live: G3 is scored at tonight's Monday AI run first.
+- Found: the Test kit's Safari (WebKit) job has failed on main since 27 Nov, about 15 checks. WebKit now runs in this environment (owner allowed Playwright's download host); a coder is fixing the failures.
+- Release book: the infographic release notes (timeline, latest release in detail, earlier releases summarised) made, emailed as a PDF to the address the owner gave, and kept as the release-notes skill.
+
 ## 21 Dec 2026, 09:44 SGT · Released 5.1.0 (owner's go-ahead)
 
 - Owner: 20 Dec "make whatever PR i had since the last live, live"; 21 Dec version 5.1.0. PR 84 (version 5.1.0) merged to main with a green gate; release branch merged from main (commit 0d9f44b, its code identical to main; one test file conflict resolved to main's copy; every earlier live fix was already on main).

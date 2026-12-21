@@ -35,7 +35,7 @@ async function openMx(b,{phone=false,sample=true}={}){
   await pg.goto(URL_(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
   if(sample){await ev(pg,()=>document.querySelector('#m-sample').click());await sleep(pg,300);
     /* the dev sample loader skips ensureBld, so reopen it the way a user opens a file */
-    await ev(pg,()=>{const o=window.__osp;o.openPlanText(o.planJSON(),'sample.json');o.toastOff()});await sleep(pg,200)}
+    /* as a file from elsewhere: without the sample tab's plan id (the sample has one from the start since 21 Dec), or the two tabs would hold one plan id */await ev(pg,()=>{const o=window.__osp,j=JSON.parse(o.planJSON());delete j.pid;o.openPlanText(JSON.stringify(j),'sample.json');o.toastOff()});await sleep(pg,200)}
   pg.ctx=ctx;pg.phone=phone;pg.t=phone?await touch(pg):null;return pg}
 async function closeMx(pg){try{await Promise.race([pg.ctx.close(),new Promise(r=>{const h=setTimeout(r,6000);h.unref&&h.unref()})])}catch(e){}}
 
