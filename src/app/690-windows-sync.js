@@ -83,8 +83,10 @@ if(/^https?:$/.test(location.protocol)){const chk=()=>fetch('version.json',{cach
   const home=()=>{if(typing())return;const r=document.scrollingElement||document.documentElement;if(r.scrollTop||r.scrollLeft||window.scrollY||window.scrollX){r.scrollTop=0;r.scrollLeft=0;try{window.scrollTo(0,0)}catch(e){}}
     if(document.body.scrollTop||document.body.scrollLeft){document.body.scrollTop=0;document.body.scrollLeft=0}};
   const vv=window.visualViewport;const keep=()=>{if(!vv)return;const a=document.activeElement;if(!typing())return;const r=a.getBoundingClientRect(),top=vv.offsetTop,bot=vv.offsetTop+vv.height;if(r.bottom<=bot-8&&r.top>=top)return;
-    /* the nearest panel that scrolls, below the page itself */let sc=a.parentElement;while(sc&&sc!==document.body&&sc!==document.documentElement){const o=getComputedStyle(sc).overflowY;if(/(auto|scroll)/.test(o)&&sc.scrollHeight>sc.clientHeight+1)break;sc=sc.parentElement}
-    if(!sc||sc===document.body||sc===document.documentElement)return;sc.scrollTop+=(r.top+r.height/2)-(top+vv.height/2)};
+    /* scrollIntoView finds every panel or sheet that has to scroll to show the field; the page's own scroll that it also makes is taken back at once,
+       so only the panels move (the check mx-ly-*-kbd-det: a Details field must stay above the keyboard on small iPads and phones) */
+    const R=document.scrollingElement||document.documentElement,x0=R.scrollLeft,y0=R.scrollTop,bx=document.body.scrollLeft,by=document.body.scrollTop;
+    try{a.scrollIntoView({block:'center',inline:'nearest'})}catch(e){}R.scrollTop=y0;R.scrollLeft=x0;document.body.scrollTop=by;document.body.scrollLeft=bx};
   if(vv){vv.addEventListener('resize',()=>{setTimeout(keep,50);setTimeout(keep,200);setTimeout(home,250)});vv.addEventListener('scroll',()=>setTimeout(home,250))}
   window.addEventListener('resize',()=>{setTimeout(keep,120);setTimeout(home,250)});document.addEventListener('focusin',()=>setTimeout(keep,300));document.addEventListener('focusout',()=>setTimeout(home,300))}
 /* accessibility: every control gets a name (from its label row, title or placeholder) as panels are drawn,
