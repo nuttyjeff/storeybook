@@ -57,10 +57,22 @@ function svcCcSolids(){const ceil=svcCeil(),sof=svcSoffit(),J=svcJoints(ceil),ou
   out.forEach(s=>{s.bb=svcCcBB(s.P)});return{out,ceil,sof}}
 var svcCcLv=null;
 /* is this pair a joint rather than a clash */
-function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[1]);
+/* two pieces of one system lying along each other for more than a short stretch: a doubled run (one drawn over another), never a joint
+   (Monday AI run, 21 Dec 2026: the AI redrew five sprinkler branches without deleting the old ones; each pair counted as joined, so nothing was
+   listed, and every dip under the duct then hit the copy) */
+function svcCcDoubled(A,B){if(A.k!=='run'||B.k!=='run'||svcFam(A.sys)!==svcFam(B.sys))return false;const a0=A.o.pts[0],a1=A.o.pts[A.o.pts.length-1],b0=B.o.pts[0],b1=B.o.pts[B.o.pts.length-1];
+  const dx=a1[0]-a0[0],dy=a1[1]-a0[1],L=Math.hypot(dx,dy);if(L<1)return false;const ux=dx/L,uy=dy/L,ex=b1[0]-b0[0],ey=b1[1]-b0[1],M=Math.hypot(ex,ey);if(M<1)return false;
+  if(Math.abs(ux*ey-uy*ex)/M>0.02)return false;const off=p=>Math.abs((p[0]-a0[0])*uy-(p[1]-a0[1])*ux),w=Math.max(+A.o.w||0,+B.o.w||0,25);if(off(b0)>w/2||off(b1)>w/2)return false;
+  const t=p=>(p[0]-a0[0])*ux+(p[1]-a0[1])*uy,s0=Math.min(t(b0),t(b1)),s1=Math.max(t(b0),t(b1)),ov=Math.min(L,s1)-Math.max(0,s0);return ov>Math.max(2*w,100)}
+function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[1]);if(svcCcDoubled(A,B))return false;
   if(A.k==='set'&&B.k==='set'&&A.ids.some(i=>B.ids.includes(i)))return true;
   for(const[X,Y]of[[A,B],[B,A]]){
     if(X.k==='set'&&Y.k==='run'&&X.ids.includes(Y.id))return true;
+    /* a vertical piece (a set or a drop) that meets its own system's riser or its own system's fitting: that is where it connects (Monday AI run,
+       21 Dec 2026: the services cases listed a sprinkler main's vertical piece through its own riser, and a drain's drop through its own cleanout) */
+    if(X.k==='set'&&(Y.k==='riser'||Y.k==='dev')&&svcFam(X.sys)===svcFam(Y.sys))return true;
+    /* a fitting on a run of its own system, linked or not: a return grille on the return air duct is connected, not a clash */
+    if(X.k==='dev'&&Y.k==='run'&&svcFam(Y.sys)===svcFam(X.sys))return true;
     /* a device and its run, or the piece of the same line it touches at a bend */
     if(X.k==='dev'&&Y.k==='run'){const on=X.o.on;if(on===Y.id)return true;if(on&&svcFam(Y.sys)===svcFam(X.sys)){const E=runEnds.get(on);if(E&&Y.ends.some(p=>E.has(key(p))))return true}}
     /* a run that ends in or on another solid of its own system: a bend, a set, a branch, its riser */
@@ -84,7 +96,7 @@ function svcCcName(X){const T=X.sys?SVC_SYS[X.sys]:null;
 function svcClashFloor(){const t0=performance.now(),{out:L,sof,ceil}=svcCcSolids(),res=[],seen=new Set(),runEnds=new Map(),key=p=>Math.round(p[0])+'|'+Math.round(p[1]);
   L.forEach(s=>{if(s.k==='run'){let E=runEnds.get(s.id);if(!E)runEnds.set(s.id,E=new Set());s.ends.forEach(p=>E.add(key(p)))}});
   const svc=s=>s.k!=='col'&&s.k!=='core',shown=s=>!svc(s)||svcShown(s.sys),add=(A,B,h)=>{if(!svc(A)||(svc(B)&&B.area<A.area)){const t=A;A=B;B=t}const k=[A.id,B.id].sort().join('|');if(seen.has(k))return;seen.add(k);
-    res.push({a:A.id,b:B.id,x:h.x,y:h.y,z:h.z,kind:svc(B)?'svc':B.k,txt:svcCcName(A)+' through '+svcCcName(B),hidden:!shown(A)||!shown(B)})};
+    res.push({a:A.id,b:B.id,x:h.x,y:h.y,z:h.z,kind:svc(B)?'svc':B.k,txt:svcCcName(A)+(svcCcDoubled(A,B)?' drawn over ':' through ')+svcCcName(B),hidden:!shown(A)||!shown(B)})};
   const test=(A,B)=>{if(A.id===B.id||(!svc(A)&&!svc(B))||svcCcJoint(A,B,runEnds))return;const h=svcCcHit(A,B);if(h)add(A,B,h)};
   /* a grid finds the neighbours; each pair is tested once, in the cell where their overlap starts */
   const CS=2000,cx=v=>Math.floor(v/CS),grid=new Map(),big=[];
