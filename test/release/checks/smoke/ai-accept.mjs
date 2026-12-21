@@ -1,7 +1,7 @@
 /* smoke checks: an AI preview can always be accepted (owner, 17 Dec 2026: "after building ... i can't seem to accept the build").
    On a computer the assistant's window opens over the top of the plan, where the AI preview bar is, and covered the bar's Accept button.
    The window now carries Accept and Undo itself while an answer waits. Nothing here calls an AI: the answer goes in by the Copy & paste tab */
-import {ev,touch} from './_lib.mjs';
+import {ev,touch,devFile} from './_lib.mjs';
 const ANS=JSON.stringify({reply:'A test building.',commands:[{do:'clear_floor'},{do:'room',name:'Office',x:0,y:0,w:24000,h:12000},{do:'add_floor',total:3},{do:'building',facade:'glass',roof:'flat'}]});
 const run=async pg=>{const d={};
   const preview=async()=>{await ev(pg,a=>{const o=window.__osp;if(document.querySelector('#ai-panel').hidden)document.querySelector('#b-ai').click();document.querySelector('#ai-tabs [data-prov="paste"]').click();const t=document.querySelector('#ai-pr');t.value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(700)};
@@ -79,5 +79,19 @@ export const checks=[
   d.undo=await ev(pg,()=>({pending:!!window.__osp.AI().pending,floors:window.__osp.S().bld.levels.length}));d.blocked=await ev(pg,()=>window.__noClick);
   const pass=!!d.bar&&!d.acc.pending&&d.acc.floors===3&&d.acc.past===s0.past+1&&d.acc.sel===0&&!!d.pend&&!d.undo.pending&&d.undo.floors===f0&&pg.pe.length===0;
   return{pass,detail:{...d,s0,f0,pe:pg.pe.slice(0,3)}}}},
+
+/* the tap log for a phone (src/app/695-taplog.js): on only with #taplog in the address; it lists an error, a finger's tap and its click, and the
+   state of the AI preview; without #taplog the page has no trace of it */
+{id:'p-taplog',name:'Phone (iPhone 13): with #taplog in the address a small log at the top left lists a page error and a finger\'s tap with its click on the Menu button, newest first, and whether an AI preview is waiting; without #taplog it is not there',open:{phone:true},
+ run:async pg=>{const d={};const {tap}=await touch(pg);
+  d.off=await ev(pg,()=>!!document.getElementById('taplog'));
+  /* the same file with another address after the #: a fresh load, not a jump within the page */await pg.goto('about:blank');await pg.goto(devFile().replace(/#.*$/,'')+'#taplog',{waitUntil:'load'});await pg.waitForSelector('#taplog',{state:'attached',timeout:20000});await pg.waitForTimeout(800);
+  for(let i=0;i<3&&await ev(pg,()=>{const m=document.getElementById('su-modal');return !!m&&!m.hidden});i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(250)}
+  await ev(pg,()=>{setTimeout(()=>{throw new Error('taplog check')},0)});await pg.waitForTimeout(200);
+  const b=await ev(pg,()=>{const e=[...document.querySelectorAll('#b-more')].find(x=>x.getClientRects().length);if(!e)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]});if(b){await tap(b[0],b[1]);await pg.waitForTimeout(500)}
+  d.on=await ev(pg,()=>{const e=document.getElementById('taplog'),r=e.getBoundingClientRect();return{head:e.querySelector('b').textContent,text:e.querySelector('pre').textContent,pe:getComputedStyle(e).pointerEvents,left:Math.round(r.left),top:Math.round(r.top),h:r.height,vh:innerHeight}});
+  const lines=d.on.text.split('\n');d.first=lines[0];
+  const pass=!d.off&&!!b&&/AI preview waiting: no/.test(d.on.head)&&/ERROR /.test(d.on.text)&&/touchstart  (button#b-more|.* in button#b-more)/.test(d.on.text)&&/click  (button#b-more|.* in button#b-more)/.test(d.on.text)&&/tap log on/.test(lines[lines.length-1])&&d.on.pe==='none'&&d.on.left<=8&&d.on.top<=8&&d.on.h<=d.on.vh*0.41;
+  return{pass,detail:d}}},
 
 ];
