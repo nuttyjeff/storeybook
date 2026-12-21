@@ -7,10 +7,10 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.0.0',PLAN_V=8,LIB_V=16;
+const APP_VERSION='5.1.0',PLAN_V=8,LIB_V=16;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
-const APP_RELEASED='2026-12-13';
+const APP_RELEASED='2026-12-21';
 /* numbered test builds handed over before a release: shown in the tab title and the More menu. Empty for a release. */
 const APP_TEST='',APP_FORK='';
 const KNOWN_T=['room','wall','item','text','dim','trunk'];
