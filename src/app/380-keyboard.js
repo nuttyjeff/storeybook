@@ -21,6 +21,8 @@ document.addEventListener('keydown',e=>{
      dialog could be reached). So: Shift+Tab and F6 always belong to the keyboard, and from then on (until the pointer is used again) Tab moves focus; inside a
      menu, a dialog or the tutorial card Tab always moves focus */
   if(e.key==='F6'){e.preventDefault();KBNAV=true;const f=$('#pname');if(f)f.focus();return}
+  /* Option+Tab is Safari's key for moving to every control (plain Tab reaches text boxes only there): it always moves the focus and never switches the view */
+  if(e.key==='Tab'&&!mod&&e.altKey){KBNAV=true;return}
   if(e.key==='Tab'&&!mod){const t=e.target,layer=t.closest&&t.closest('[role=dialog],.pop,.keys-modal,#tut,#cmdk'),canvas=t===document.body||t.id==='main'||t.id==='plan'||t.id==='lib-q';
     if(!e.shiftKey&&!layer&&(canvas||(!KBNAV&&!typing))){e.preventDefault();if(typing)t.blur();if(WALK.on)return;if(bldView){setView('2d');return}set3D(!is3D);return}
     KBNAV=true;return}
