@@ -1,0 +1,17 @@
+{
+ "name": "Layout: school classroom floor",
+ "request": "Lay out a typical classroom floor for a primary school, 60 m by 20 m: six classrooms of about 56 m² each, a staff room, boys' and girls' toilets, a stair at each end, a lift, and a 2.4 m wide corridor joining everything.",
+ "expect": {
+  "floor_m": [60, 20],
+  "rooms": [
+   {"label": "Classroom", "match": "class", "count": 6, "area_m2": 56, "tol": 0.15},
+   {"label": "Staff room", "match": "staff", "count": 1},
+   {"label": "Toilets", "match": "toilet|\\bwc\\b|washroom|restroom", "count": 2},
+   {"label": "Corridor", "match": "corridor|passage", "count": 1}
+  ],
+  "cores": {"lift": 1, "stair": 2},
+  "adjacent": [["Classroom", "Corridor"], ["Toilets", "Corridor"]],
+  "corridor_min_m": 2.4
+ },
+ "sources": "From the request: floor size, six classrooms of 56 m², the stair at each end (two), one lift, the toilets for boys and girls (two rooms) and the stated 2.4 m corridor width."
+}

@@ -1,0 +1,11 @@
+{
+ "name": "Services: office duct and sprinkler crossing",
+ "request": "Make a one-floor open office, 30 m by 15 m. Run a supply air duct the length of the office and a sprinkler main across it, so they have to cross in the middle, and sort out the crossing so nothing clashes.",
+ "expect": {
+  "services": {
+   "systems": ["sa", "spm|spb"],
+   "cross": [["sa", "ra", "ea"], ["spm", "spb"]]
+  }
+ },
+ "sources": "Systems and the crossing are what the request asks for. Clashes must be 0 at the crossing (the Checks tab's hard clash count). Headroom is rule ARC-51 (2.0 m). No other code value is used."
+}
