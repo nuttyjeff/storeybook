@@ -53,7 +53,7 @@ a{color:#12324F}a:hover{color:#0A1E31}
 
 <section style="position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 34px">
 <div style="position: absolute; left: 11px; top: 10px; bottom: 10px; width: 3px; background: #C9D1DB"></div>
-<sc-for list="{{rel}}" as="r" hint-placeholder-count="4">
+<sc-for list="{{rel}}" as="r" hint-placeholder-count="5">
 <div style="position: relative; display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: start">
 <div style="position: absolute; left: -31px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: {{r.dot}}; border: 3px solid #F6F7F9; box-shadow: 0 0 0 2px {{r.c}}"></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
@@ -84,15 +84,16 @@ class Component extends DCLogic {
 renderVals() {
 const A=this.props.accent ?? '#C8641E';
 const bar=(rows,f)=>{const m=Math.max(...rows.map(r=>r[1]));return rows.map((r,i)=>({v:r[0],w:(r[1]/m*100).toFixed(1)+'%',n:f(r[1]),c:i===rows.length-1?A:'#8C96A3'}))};
-const checks=bar([['4.6.0',48],['5.0.0',99],['5.1.0',390]],n=>String(n));
-const code=bar([['4.6.0',533311],['5.0.0',981041],['5.1.0',1766779]],b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB');
+const checks=bar([['4.6.0',48],['5.0.0',99],['5.1.0',390],['5.1.1',393]],n=>String(n));
+const code=bar([['4.6.0',533311],['5.0.0',981041],['5.1.0',1766779],['5.1.1',1774409]],b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB');
 const R=(v,d,t,s,c,live)=>({v,d,t,s,c,dot:live?c:'#FFFFFF',bg:live?'#12324F':'#FFFFFF',bd:live?'#12324F':'#D6DBE2',hc:live?'#FFFFFF':'#12324F',tc:live?'#DCE4EC':'#3A4552'});
 const rel=[
 R('4.6.0','10 Nov 2026','The floor planner','Rooms, walls, doors and furniture on a plan, with 3D, walk-through, sun and sections, schedules and exports. One file that runs offline.','#6B7684'),
 R('5.0.0','5 Dec 2026','The SketchUp way, and an AI assistant','SketchUp tools and keys, components and scenes. An AI assistant that turns a prompt into a checked plan. Programme from Excel, campus, checks, review pins, a six-chapter tutorial.','#1F6FB2'),
 R('5.0.x','7 to 17 Dec 2026','Whole buildings, and AI that builds them','Shared AI with no key in the browser. Facades and roofs, stepped massing, campus roads. Buildings modelled on a real one from photos. Four discipline specialists check the AI\u2019s work.','#6A4FB0'),
-R('5.1.0','21 Dec 2026 · live','Building services, drawn and checked','Ten service systems in one ceiling zone, with U-bends, falls and drops. Clash, headroom and drainage checks. Open ceilings at 3,600 mm. Conference rooms from a set size. A security fix.',A,true)];
-return { accent: A, latest: '5.1.0, 21 Dec 2026', checks, code, rel };
+R('5.1.0','21 Dec 2026','Building services, drawn and checked','Ten service systems in one ceiling zone, with U-bends, falls and drops. Clash, headroom and drainage checks. Open ceilings at 3,600 mm. Conference rooms from a set size. A security fix.','#2E7D5B'),
+R('5.1.1','21 Dec 2026 · live','The iPhone fix','Accepting an AI build on an iPhone no longer freezes the app. The checks failing in Safari\u2019s engine, which every iPhone browser uses, are fixed.',A,true)];
+return { accent: A, latest: '5.1.1, 21 Dec 2026', checks, code, rel };
 }
 }
 </script>
