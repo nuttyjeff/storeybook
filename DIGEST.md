@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 21 Dec 2026, 03:57 SGT · Nightly run: security fix merged; release waits on the owner
+
+- Release: the owner asked on 20 Dec to put everything since the last live release live and for a version number; the version question was cut off by a restart. Not released (nightly runs never touch release; the version is the owner's). Queued: version, recommended 5.1.0.
+- Security review of everything going live (G8): one high finding, already live since 5.0.0: a crafted plan file ran script on open through an object's colour or id (could read the shared AI passcode; autosave replays it). Fixed in PR 83 (merged, 0da7283): ids, colours and markup characters cleaned on load; CSV formula cells as text. Checks s-sec-plan (old code: script ran 12 times; now none) and s-sec-csv, both failed on the old code. Gate green first time. On the main preview a hostile file opened through the file picker ran no script, before or after reload. Follow-ups on the backlog (CSP header, plan size cap, AI service Origin and rate-limit writes). Feedback link exception queued for the owner.
+- G3 slice 1 (AI services commands with rule refusals, exhaust fan, roof outlet): built and tested, parked in docs/pending/g3-slice1: it needs the app size limit raised, which is the owner's. Queued.
+- Backlog: G2b, the demo findings and the demo redesign ticked (done by PRs 78 to 82).
+- Open decisions: 4 (release version; Feedback link; app size limit; drainage riser minimum). Most important: the release version.
+- Note: s-plan-keys fails in this container on main's code too (one of its two pages every run); passes on GitHub.
+
 ## 20 Dec 2026, 22:38 SGT · PR 82 merged: new drains at 1:60
 
 - Owner's four answers on drops and falls recorded; new drainage pipes start at 1:60, each piece carrying on from the one before. Gate green first time. On the main preview a drain drawn by hand is labelled "DR ø100 1:60" and the Drainage falls row reads clear. Pass.
