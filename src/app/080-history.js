@@ -3,19 +3,20 @@ let past=[],future=[];
 let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
 function snapState(){try{rsPending()}catch(e){console.error(e)}
   const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
-  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,roof:!!roofMode});
+  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,roof:!!roofMode});
 }
 /* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
 let pastBytes=0;const UNDO_BUDGET=96*1024*1024;
 function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length;rsArm()}
 function checkpoint(){pushPast(snapState());future=[];markDirty()}
 function restoreState(str){
-  RS=null;/* a restored step is already settled: rooms are not re-split or merged on the way back */const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
+  /* Undo and Redo make no drops: what they bring back is the new starting point (457-services-drops.js) */svcDropRebase();RS=null;/* a restored step is already settled: rooms are not re-split or merged on the way back */const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
   const wasFloor=S.bld?S.bld.active:null,wasRoof=roofMode,toRoof='roof' in o?!!o.roof:roofMode;
   S.objs=o.objs;S.locked=o.locked;S.name=o.name;if(o.north!=null&&o.north!==num(S.north,0)){S.north=o.north;try{drawNorth();if(SUN.on)applySun()}catch(e){}}
   S.style=o.style||undefined;S.section=o.section||undefined;S.fire=o.fire||undefined;S.notes=o.notes||'';S.pins=o.pins||[];if(o.bld)S.bld=o.bld;S.cost=o.cost||undefined;S.brief=o.brief||undefined;S.prog=o.prog||undefined;try{progUI()}catch(e){}pinSel=null;
   /* the building's place on the campus site is part of the plan, so Undo takes it back too (steps saved before 5.0.0 test 23 have no site key and leave it alone) */
   if('axes' in o){if(o.axes)S.axes=o.axes;else delete S.axes;try{axesUI()}catch(e){}}
+  if('svz' in o){if(o.svz===1)S.svz=1;else delete S.svz}
   if('guides' in o){if(Array.isArray(o.guides)&&o.guides.length)S.guides=o.guides;else delete S.guides}
   if('comps' in o){if(o.comps&&Object.keys(o.comps).length)S.comps=o.comps;else delete S.comps}
   if('scenes' in o){if(Array.isArray(o.scenes)&&o.scenes.length)S.scenes=o.scenes;else delete S.scenes;try{suScenesBar()}catch(e){}}
@@ -24,7 +25,7 @@ function restoreState(str){
   {const nowFloor=S.bld?S.bld.active:null;if(toRoof!==wasRoof||(!toRoof&&nowFloor!==wasFloor)){sel.clear();clashDirty=true;try{const nm=levelNames(S.bld);toast(toRoof?'Back on the roof, where that change was made':`Back on ${nm[nowFloor]||'that floor'}, where that change was made`)}catch(e){}}}
   if(o.u){S.underlay=Object.assign({},o.u,{src:underCache[o.u.uid]||null})}else S.underlay=null;
   [...sel].forEach(id=>{if(!byId(id))sel.delete(id)});secSel=false;
-  $('#pname').value=S.name;markDirty();syncUnder();if(o.bld){try{renderFloorUI();if(!$('#p-bld').hidden)renderBldPanel();if(is3D&&T3)build3D()}catch(e){}}if(is3D)sectionApply();render();if(!$('#p-fire').hidden)renderFire();if(!$('#p-notes').hidden)renderNotes();
+  $('#pname').value=S.name;markDirty();syncUnder();if(o.bld){try{renderFloorUI();if(!$('#p-bld').hidden)renderBldPanel();if(is3D&&T3)build3D()}catch(e){}}if(is3D)sectionApply();render();/* Details shows the restored plan, not the values from before Undo or Redo (backlog, 18 Dec) */renderInspector();if(!$('#p-fire').hidden)renderFire();if(!$('#p-notes').hidden)renderNotes();
   /* a redone step asks to be shown where it was made: go there without recording a step */
   if(o.show&&S.bld){try{if(o.show.roof){if(!roofMode)enterRoof()}else{if(roofMode){exitRoof();render();renderFloorUI()}if(o.show.floor&&o.show.floor!==S.bld.active&&S.bld.levels.some(l=>l.id===o.show.floor))switchFloor(o.show.floor)}}catch(e){}}
   return{floor:S.bld?S.bld.active:null,roof:!!roofMode};

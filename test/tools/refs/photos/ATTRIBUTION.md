@@ -21,3 +21,7 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `trellick/2.jpg` | Trellick Tower, North Kensington - geograph.org.uk - 7636452.jpg | David Howard | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Trellick_Tower,_North_Kensington_-_geograph.org.uk_-_7636452.jpg |
 | `pinnacle/1.jpg` | Singapore The Pinnacle@Duxton 04.jpg | Zairon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Singapore_The_Pinnacle@Duxton_04.jpg |
 | `pinnacle/2.jpg` | The Pinnacle@Duxton, Singapore.jpg | Johan Jönsson (Julle) | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Pinnacle@Duxton,_Singapore.jpg |
+| `raffles/1.jpg` | Hotel Raffles, Singapur, 2023-08-16, DD 153-155 HDR.jpg | Diego Delso | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hotel_Raffles,_Singapur,_2023-08-16,_DD_153-155_HDR.jpg |
+| `raffles/2.jpg` | RafflesHotel-Singapore-20041025.jpg | Velela | Public domain | https://commons.wikimedia.org/wiki/File:RafflesHotel-Singapore-20041025.jpg |
+| `esb/1.jpg` | Empire State Building (aerial view).jpg | Sam Valadi | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Empire_State_Building_(aerial_view).jpg |
+| `esb/2.jpg` | Empire State Building from the Top of the Rock.jpg | Jiuguang Wang | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Empire_State_Building_from_the_Top_of_the_Rock.jpg |

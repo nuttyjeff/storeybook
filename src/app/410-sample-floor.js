@@ -19,6 +19,6 @@
   put('MT-R1200',10500,15000,0);[[0,-1],[1,0],[0,1],[-1,0]].forEach(([dx,dy],i)=>put('CH-MTG',10500+dx*850,15000+dy*850,[0,90,180,270][i]));
   put('SF3',17000,16900,180);put('SF3',17000,13600,0);put('CT1050',17000,15250,0);put('ARM',15300,15250,270);put('POD1',27500,15000,0);put('POD4',23500,15000,0);put('PLANT',13500,17500,0);
   put('DR900',19000,4500,270);put('DR900',25000,2250,270);put('DR900',25000,6750,270);put('DR1000',24500,9000,0);put('DR900',25000,10500,270);put('DR1800',10500,12000,0);put('DR900',6000,12000,0);put('DR1800',16500,12000,0);
-  S={v:PLAN_V,name:'Sample office floor',objs,underlay:null,locked:false};fileHandle=null;pdfDoc=null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();markDirty();
+  S={v:PLAN_V,name:'Sample office floor',objs,underlay:null,locked:false,/* made fresh, so it is a new plan: open ceilings */oc:1};fileHandle=null;pdfDoc=null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();markDirty();
 }/*@end-dev-only*/
 

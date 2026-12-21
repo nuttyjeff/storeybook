@@ -2,16 +2,20 @@
 let renderQ=false;
 function render(){try{syncLinkedRooms()}catch(e){console.error(e)}try{rsPending()}catch(e){console.error(e)}if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;draw()})}
 let clashCache={bad:new Set(),zbad:new Set()},clashDirty=true;
+/* two items that overlap on the plan do not clash when one is wholly above the other: a display on the wall over a credenza, a soundbar under a display,
+   a microphone on a table. Only asked when one of them is lifted off the floor (o.z), so items standing on the floor are tested as before */
+const zApart=(a,b)=>{const za=+a.z||0,zb=+b.z||0;if(!za&&!zb)return false;return za>=zb+Math.max(30,+b.h||750)-1||zb>=za+Math.max(30,+a.h||750)-1};
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
-function computeClash(moving){
-  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o));
+function computeClash(moving){svcClashDirty=true;
+  /* service risers are drawing only: they are not part of the furniture overlap check */
+  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
   const alive=new Set(items.map(o=>o.id)),/* a large moving set (every opening counts as moving during a drag) is quicker done whole: 40 to 66 ms a move against 4.6 ms at 2,000 objects (audit P7) */full=!moving||!clashCache.pairs||moving.size>16;
   const pairs=new Set(),zpairs=new Set();
   if(!full){clashCache.pairs.forEach(k=>{const[a,b]=k.split('|');if(alive.has(a)&&alive.has(b)&&!moving.has(a)&&!moving.has(b))pairs.add(k)});
     clashCache.zpairs.forEach(k=>{const[a,b]=k.split('|'),ai=a.split(':')[0];if(alive.has(ai)&&alive.has(b)&&!moving.has(ai)&&!moving.has(b))zpairs.add(k)})}
-  const test=(A,B)=>{if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
-  const ztest=(A,B)=>{if(!A.zb||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
+  const test=(A,B)=>{if(zApart(A.o,B.o)||carpPair(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
+  const ztest=(A,B)=>{if(!A.zb||zApart(A.o,B.o)||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
   if(full){/* a grid finds the neighbours, so a plan with tens of thousands of items is not tested pair by pair */
     const CS=4000,grid=new Map(),big=[],cx=v=>Math.floor(v/CS);const three=(A,B)=>{test(A,B);ztest(A,B);ztest(B,A)};
     info.forEach((A,i)=>{const u=A.u=A.zb?{x0:Math.min(A.bb.x0,A.zb.x0),y0:Math.min(A.bb.y0,A.zb.y0),x1:Math.max(A.bb.x1,A.zb.x1),y1:Math.max(A.bb.y1,A.zb.y1)}:A.bb;A.i=i;
@@ -45,6 +49,10 @@ function shapeSVG(o){
     case 'sofa':{const bk=d*0.25,ar=Math.min(w*0.12,180);s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}" rx="${Math.min(60,d*0.1)}"/><path class="d" d="M${-hw} ${-hd+bk}H${hw}M${-hw+ar} ${-hd+bk}V${hd}M${hw-ar} ${-hd+bk}V${hd}"/>`;break}
     case 'rack':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-hd}L${hw} ${hd}M${hw} ${-hd}L${-hw} ${hd}M${-hw} ${hd-d*0.08}H${hw}"/>`;break;
     case 'sink':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><rect class="d" x="${-w*0.3}" y="${-d*0.3}" width="${w*0.6}" height="${d*0.55}" rx="${d*0.1}"/>`;break;
+    /* sanitary fittings: the wall side is the top edge (-d/2), as the sink unit's */
+    case 'wc':{const t=d*0.26;s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${t}" rx="${t*0.2}"/><ellipse class="b" cx="0" cy="${-hd+t+(d-t)/2}" rx="${hw*0.88}" ry="${(d-t)/2}"/><ellipse class="d" cx="0" cy="${-hd+t+(d-t)*0.52}" rx="${hw*0.55}" ry="${(d-t)*0.32}"/>`;break}
+    case 'basin':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}" rx="${Math.min(w,d)*0.12}"/><ellipse class="d" cx="0" cy="${d*0.06}" rx="${w*0.32}" ry="${d*0.3}"/>`;break;
+    case 'urinal':s=`<path class="b" d="M${-hw} ${-hd}H${hw}V${hd-hw}A${hw} ${hw} 0 0 1 ${-hw} ${hd-hw}Z"/><path class="d" d="M${-hw*0.6} ${-hd+d*0.15}V${hd-hw}A${hw*0.6} ${hw*0.6} 0 0 0 ${hw*0.6} ${hd-hw}V${-hd+d*0.15}"/>`;break;
     case 'door':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${hd}V${hd+w}M${hw} ${hd}A${w} ${w} 0 0 1 ${-hw} ${hd+w}"/>`;break;
     case 'door2':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${hd}V${hd+hw}M0 ${hd}A${hw} ${hw} 0 0 1 ${-hw} ${hd+hw}M${hw} ${hd}V${hd+hw}M0 ${hd}A${hw} ${hw} 0 0 0 ${hw} ${hd+hw}"/>`;break;
     case 'col':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-hd}L${hw} ${hd}M${hw} ${-hd}L${-hw} ${hd}"/>`;break;
@@ -68,15 +76,21 @@ function shapeSVG(o){
     case 'acp':case 'baffle':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><rect class="d" x="${-hw*0.85}" y="${-hd*0.85}" width="${w*0.85}" height="${d*0.85}" style="fill:none"/>`;break;
     case 'window':{const g=Math.max(8,d*0.14);s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-g}H${hw}M${-hw} ${g}H${hw}"/>`;break}
     case 'poly':s=`<path class="b" d="M${(o.pts||[]).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;break;
-    default:s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
+    case 'carp':s=carpSVG(o);break;
+    case 'riser':s=svcRiserSVG(o);break;
+    case 'dsp':case 'ddf':case 'drg':case 'deg':case 'dvl':case 'dco':case 'dft':s=devSVG(o);break;
+    default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
 function itemLabel(o){
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
 function draw(){
+  /* devices on service runs follow their run before anything is drawn */devSync();/* a run end that came to lie over a unit it serves drops to it (457-services-drops.js) */svcDropWatch();
+  if(clashDirty)svcClashDirty=true;
   if(clashDirty&&P.clash){const mv=(drag&&drag.m==='move'&&drag.moved&&drag.orig)?new Set(drag.orig.map(x=>x[0]).concat(S.objs.filter(isOpening).map(o=>o.id))):null;computeClash(mv)}
   const k=V.k;
   document.body.classList.toggle('fill-outline',P.fill==='outline');document.body.classList.toggle('rcp',!!P.rcp);
@@ -101,6 +115,7 @@ function draw(){
     const c=centroid(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     if((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){
       if(LY('labels'))an+=`<text class="room-lbl" x="${c[0]}" y="${c[1]-fs(3)}" font-size="${fs(13)}" text-anchor="middle">${esc(o.name||'Room')}</text>`;if(LY('areas'))an+=`<text class="room-area" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)}" font-size="${fs(11)}" text-anchor="middle">${area.toFixed(1)} m²</text>`;
+      /* a room whose ceiling differs from its floor's says so under its name */if(LY('labels'))an+=fcPlanLabel(o,c,(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)+(mg?fs(13):0));
       if(mg)an+=`<text class="mig-lbl mig-${mg.st}" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)}" font-size="${fs(10.5)}" text-anchor="middle">MIG ${esc(mg.label)} · ${mg.ent} m²${mg.st==='ok'?' ✓':` · ${mg.diff>0?'+':''}${mg.diff.toFixed(1)} m²`}</text>`;
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
@@ -124,7 +139,7 @@ function draw(){
     GR.Y.forEach((y,i)=>{zs+=`<line class="cgl" x1="${x0+r}" y1="${y}" x2="${x1}" y2="${y}"/><circle class="cgb" cx="${x0}" cy="${y}" r="${r}"/><text class="cgt" x="${x0}" y="${y}" font-size="${r}">${gridLetter(i)}</text>`})}
   const camWalls=LY('cover')&&S.objs.some(o=>isCCTV(o)&&visible(o))?wallRuns():null;
   /* fixed order: doors, windows and columns (the building's own parts), then furniture, then ceiling items. The list order of those parts changes when a floor is stored and brought back, so drawing by list order made a window jump under or over a desk after reopening */
-  const zOf=o=>isCeil(o)?2:isBaseObj(o)?0:1;
+  const zOf=o=>isCeil(o)?2:isBaseObj(o)?0:1;let devG='';
   /* furniture outside the view is not drawn (audit P8: every pan, zoom and drag frame rebuilt the whole plan, 121 ms a frame at 2,000 objects). The margin takes in
      clearance zones and labels; whatever is selected or being dragged is always drawn; a picture of the whole plan (DRAW_ALL) draws everything */
   const _cv=DRAW_ALL?null:(()=>{const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;const m=Math.max(3000,60/V.k);return{x0:V.x-m,y0:V.y-m,x1:V.x+r.width/V.k+m,y1:V.y+r.height/V.k+m}})();
@@ -133,11 +148,11 @@ function draw(){
     if(isCeil(o)&&LY('cover')){if(isCCTV(o)){const cp=cctvPoly(o,camWalls);zs+=`<path class="cctv-fov${sel.has(o.id)?' on':''}" d="M${cp.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;}else if(o.cov>0)zs+=`<circle class="cov" cx="${o.x}" cy="${o.y}" r="${o.cov}"/>`}
     if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="${tr}" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
-    is+=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;
+    {const gs=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;/* a device is drawn after the service runs, so it is on top of its run and is what a click there picks */if(isDev(o)&&!isDevFloor(o))devG+=gs;else is+=gs}
     const lb=itemLabel(o);
     if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
-  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L');is+=`<path data-id="${o.id}" class="trunk${sel.has(o.id)?' sel':''}" d="${d}" stroke-width="${o.w}"${o.col&&!sel.has(o.id)?` style="stroke:${o.col}"`:''}/><path class="trunk-c" d="${d}" style="pointer-events:none"/>`;const c=o.pts[Math.floor(o.pts.length/2)];if(LY('labels'))an+=`<text class="it-lbl" x="${c[0]}" y="${c[1]}" font-size="${fs(10)}" text-anchor="middle" dominant-baseline="central">${o.w}×${o.h}</text>`});
+  /* service runs, risers and devices are on the Services layer, each system shown or hidden on its own (visible) */if(LY('svc')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
   // texts and dims
   S.objs.forEach(o=>{
@@ -148,7 +163,7 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()}zoneLegend();
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();typWatch();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();

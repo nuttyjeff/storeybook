@@ -249,8 +249,8 @@ export async function ownerFixes(b){const R=[];let pg=await openApp(b);
   await pg.fill('#lib-q','');await pg.keyboard.press('Escape');await ev(pg,()=>{if(document.activeElement)document.activeElement.blur()});
   await pg.keyboard.press('Control+k');await pg.waitForTimeout(80);await pg.keyboard.type('Trunk');await pg.waitForTimeout(80);const top=await ev(pg,()=>(document.querySelector('#cmdk-list .cmdk-it.on .nm')||{}).textContent);await pg.keyboard.press('Enter');await pg.waitForTimeout(80);
   const viaSearch=await ev(pg,()=>window.__osp.tool());await ev(pg,()=>window.__osp.setTool('select'));
-  add(R,'s-trunk-library','Trunking is a Library row (found by "trunk", "trunking" and "duct"), not a dock button: clicking it starts the run tool, two clicks and Enter make a run, and Search "Trunk" starts it too',
-    !t0.dock&&t0.row&&fTrunk.includes('trunk')&&fTrunking.includes('trunk')&&fDuct.includes('trunk')&&live.tool==='trunk'&&live.lit&&t1.n===t0.n+1&&t1.tool==='select'&&/^Trunking/.test(top||'')&&viaSearch==='trunk',{t0,fTrunk,fTrunking,fDuct,live,t1,top,viaSearch});
+  add(R,'s-trunk-library','Trunking is drawn from the Library row Services (found by "trunk", "trunking" and "duct"), not a dock button: clicking it starts the run tool, two clicks and Enter make a run and the tool stays on, and Search "Trunk" starts it too',
+    !t0.dock&&t0.row&&fTrunk.includes('trunk')&&fTrunking.includes('trunk')&&fDuct.includes('trunk')&&live.tool==='trunk'&&live.lit&&t1.n===t0.n+1&&/* the tool stays on after a run (owner, 18 Dec 2026) */t1.tool==='trunk'&&/^Services/.test(top||'')&&viaSearch==='trunk',{t0,fTrunk,fTrunking,fDuct,live,t1,top,viaSearch});
   /* 4. Layers: Security zones can be reached without scrolling, hides the overlay and its legend in 2D and 3D, and leaves the zones on the rooms; a layer switched off and on again leaves the prefs as they were */
   await ev(pg,()=>{const o=window.__osp;o.addObjs([{id:'ofZ',t:'room',name:'Zone room',pts:[[0,40000],[6000,40000],[6000,44000],[0,44000]],gid:null}],false);o.setZoneLayer(false);o.setSel(['ofZ']);o.applyZone('red');o.setSel([])});await pg.waitForTimeout(100);
   const zs=()=>ev(pg,()=>{const o=window.__osp,q=s=>document.querySelector(s);let m3=null;try{const T=o.T3();if(T&&o.is3D()){m3=0;T.group.traverse(m=>{const c=m.material&&m.material.color;if(m.isMesh&&c&&c.getHexString&&m.userData&&m.userData.id==='ofZ')m3++})}}catch(e){}
@@ -301,13 +301,13 @@ export async function ownerFixes(b){const R=[];let pg=await openApp(b);
   add(R,'s-campus-3d','Campus: "Show every building in 3D" draws both buildings in the Building view with no errors, plain 3D and back through the Campus button keeps them, closing the other tab redraws and reframes the one left, and back in 2D the plan still takes and draws a new room',
     hasView&&c1.bld&&c1.campus&&!c1.modal&&c1.subs===1&&c2.subs===1&&c2.meshes>10&&c3.tabs===1&&c3.subs===0&&c3.meshes>0&&c3.span<c2.span&&n1===n0+1&&drawn.el&&!drawn.bld&&!drawn.d3&&errs.length===0,{c1,c2,c3,drew:n1-n0,drawn,errs:errs.slice(0,3)});
   }finally{await pg.ctx.close()}
-  /* phone: the Draw sheet has no Trunk tile; the Library row starts the tool and the sheet gets out of the way */
+  /* phone: the Library row starts the tool and the sheet gets out of the way (since the Services work the Draw sheet has a Services tile too) */
   pg=await openApp(b,{phone:true});
   try{const t=await touch(pg);const tap=async q=>{const r=await ev(pg,q=>{const e=document.querySelector(q);e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]},q);await t.tap(r[0],r[1]);await pg.waitForTimeout(250)};
     await tap('#mbar [data-m="draw"]');const tiles=await ev(pg,()=>[...document.querySelectorAll('#msheet [data-pt]')].map(x=>x.dataset.pt));await tap('#mbar [data-m="draw"]');
     await tap('#mbar [data-m="lib"]');await ev(pg,()=>{const i=document.querySelector('#lib-q');i.value='trunk';i.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(150);await tap('#lib-list [data-ltool="trunk"]');
     const r=await ev(pg,()=>({tool:window.__osp.tool(),lib:window.__osp.P().lib,label:document.querySelector('#mbar [data-m="draw"] span').textContent,esc:!document.querySelector('#esc').hidden}));await ev(pg,()=>window.__osp.setTool('select'));
-    add(R,'s-trunk-library-phone','phone: the Draw sheet has no Trunk tile; the Library\'s Trunking row starts the tool, closes the sheet and the bar says Trunking',!tiles.includes('trunk')&&tiles.includes('room')&&r.tool==='trunk'&&!r.lib&&r.label==='Trunking'&&r.esc&&pg.errs.length===0,{tiles,r,errs:pg.errs.slice(0,3)});
+    add(R,'s-trunk-library-phone','phone: the Draw sheet has a Services tile; the Library\'s Services row starts the tool, closes the sheet and the bar says Services',tiles.includes('trunk')&&tiles.includes('room')&&r.tool==='trunk'&&!r.lib&&r.label==='Services'&&r.esc&&pg.errs.length===0,{tiles,r,errs:pg.errs.slice(0,3)});
   }finally{await pg.ctx.close()}
   return R}
 /* ---- running the layer ----
@@ -348,9 +348,15 @@ async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
   /* every browser context the check opens of its own is closed when it ends, also when it ran past its time (its own finally never ran:
      a heavy WebGL page left open starved the checks after it on GitHub, 13 Dec 2026) */
   const ctx0=new Set(b.contexts?b.contexts():[]);
-  try{res=await Promise.race([(async()=>{if(c.open!==false)pg=await openFresh(b,c.open,hold);return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${(c.timeout||90000)/1000}s`)),c.timeout||90000)})]);
+  /* SB_BOOK_SLOW=k (GitHub's book job, owner's decision 16 Dec 2026): the book's checks get k times the click and wait time
+     (Playwright's 30 s default) and k times their own time limit, on every context they open */
+  const slow=/landing/.test(c.file||'')&&+process.env.SB_BOOK_SLOW>1?+process.env.SB_BOOK_SLOW:1,lim=(c.timeout||90000)*slow,nc0=b.newContext;
+  /* 19 Dec 2026: the waits written inside the book's checks (waitForFunction with its own timeout of a minute or less) get the same factor; they were the ones timing out on GitHub */
+  const slowPg=p=>{if(p.__slow)return p;p.__slow=true;const w=p.waitForFunction.bind(p);p.waitForFunction=(fn,arg,o)=>w(fn,arg,o&&o.timeout&&o.timeout<=60000?{...o,timeout:o.timeout*slow}:o);return p};
+  if(slow>1)b.newContext=async(...a)=>{const x=await nc0.apply(b,a);x.setDefaultTimeout(30000*slow);const np=x.newPage.bind(x);x.newPage=async(...q)=>slowPg(await np(...q));return x};
+  try{res=await Promise.race([(async()=>{if(c.open!==false){pg=await openFresh(b,c.open,hold);if(slow>1){pg.setDefaultTimeout(30000*slow);slowPg(pg)}}return c.run(pg,H)})(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error(`timed out after ${lim/1000}s`)),lim)})]);
     if(!Array.isArray(res)){if(typeof res==='boolean')res={pass:res};if(!res||typeof res!=='object')throw new Error('run returned neither true/false nor {pass,detail}');if(!got.some(x=>x.id===c.id))got.push({id:c.id,name:c.name||c.id,pass:!!res.pass,detail:res.detail,ms:Date.now()-t0})}}
-  catch(e){threw=`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}finally{clearTimeout(timer)}
+  catch(e){threw=`${c.id} (${c.file}) threw: `+String(e&&e.stack||e).slice(0,400)}finally{clearTimeout(timer);b.newContext=nc0}
   const want=idsOf(c),rows=[];
   for(const id of want){const x=got.find(g=>g.id===id);rows.push(x||{id,name:id===c.id&&c.name||id,pass:false,detail:threw||`${c.id} (${c.file}) did not record ${id}`,ms:Date.now()-t0})}
   for(const x of got)if(!want.includes(x.id))rows.push({...x,pass:false,detail:`${c.id} (${c.file}) recorded ${x.id}, which it does not name in id or also`});

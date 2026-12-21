@@ -26,9 +26,9 @@ function flattenPlan(p){const out=new Map();const add=(o,w)=>{if(o&&o.id!=null&&
   const nm=levelNames(b);(b.typical||[]).forEach(o=>add(o,'typical'));
   b.levels.forEach(l=>{if(l.unique&&l.base)l.base.forEach(o=>add(o,nm[l.id]));(l.fit||[]).forEach(o=>add(o,nm[l.id]))});
   (b.cores||[]).forEach(o=>add(o,isSite(o)?'site':'cores'));(b.roofFit||[]).forEach(o=>add(o,'roof'));return out}
-const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt'];
+const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt','z'];
 function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';for(const k of GEOK)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return'moved';return'changed'}
-function objLabel(o){return o.name||o.code||(o.t==='wall'?(o.site==='road'?'Road':o.site==='boundary'?'Site boundary':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?'Trunking':o.t||'Object')}
+function objLabel(o){return o.name||o.code||(o.t==='wall'?(o.site==='road'?'Road':o.site==='boundary'?'Site boundary':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?SVC_SYS[svcSys(o)].n:o.t||'Object')}
 function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;cmpWith(s.data,s.name,s.id);toast('Comparing with: '+s.name)}
 /* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
 function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);

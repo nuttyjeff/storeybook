@@ -4,16 +4,98 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **15 Dec 2026 · Fins drawn no closer than they can read as fins?** The owner's AI build of the CMPB building asked for fins 600 mm apart, 300 mm wide and 900 mm deep, and the long side read as a plain white wall. Fins are now drawn at least 3 fin widths apart, and at least the fin depth plus width less a fifth (so 600/300/900 draws at 1,020 mm; the default 1,500/420/1,200 is unchanged). The Fin spacing slider still offers 600 mm and keeps the value stored. Options: (a) keep the minimum as a drawing rule (recommended: it can only stop a white-wall result); (b) raise the slider's own minimum to match, so the panel never shows a spacing that is not drawn; (c) remove the minimum and trust the setting. Meanwhile: (a), and the AI is told to keep spacing at least 3 widths and more than the depth.
-- **15 Dec 2026 · Site plot: may basements sit in the setback?** The new check keeps every room inside the site boundary and, when a setback is typed, inside the setback. For basements I check the boundary only, because whether a basement may extend into a setback is a site rule, and no approved rule in `docs/rules/` says. Options: (a) basements inside the boundary only (what I built); (b) basements inside the setback too; (c) a tick box per site. Recommendation: (a) until a discipline owner adds a cited rule. Meanwhile: (a), one line in `src/app/530-ai-checks.js` to change.
-- **15 Dec 2026 · Site plot: offer the road buffer from ARC-33 as a choice?** The setback is only ever typed by the user; the AI says "setback not set" rather than choosing one. ARC-33 (commercial road buffer by road category) and ARC-34 (multi-storey car park) are approved rules, so the site dialog could offer "road category 1 to 5" and fill in the buffer for the side the user marks as the road. Options: (a) typed only (what I built); (b) add the road-category pick per side, from ARC-33/34 only. Recommendation: (b) as a follow-up, the user still choosing the category and the side. Meanwhile: (a).
-- **15 Dec 2026 · Site plot: where it differs from SketchUp.** SketchUp has no site boundary object and no outline finder, so this has no SketchUp twin. What follows SketchUp: the scale is set like the Tape Measure (click two points, type the real length, as SketchUp's "resize the model"), corners are dragged like vertices with Move, the boundary is a selectable, editable object on its layer (tag), x red and y green are unchanged. What differs: the outline, scale, north and setback are confirmed in one dialog over the picture, not in the Measurements box, because the picture is not in the model yet; north is a typed angle in that dialog (SketchUp's Solar North is a separate tool). Recommendation: keep. Meanwhile: built this way.
-- **15 Dec 2026 · Photos of a building from the open web: on the AI service, and as reference input to the model?** On 11 Dec you chose to keep the photo lookup in the user's browser. Wikipedia and Commons still are looked up there, but a browser cannot read other sites' pages (they do not allow it), so the open-web lookup you asked for today has to run on the AI service: one Haiku web search (about US$0.02 a lookup, counted as one AI request), then the service reads up to five pages about the building and passes up to four photos to the model for that one request. Nothing is stored or published; the user sees a small thumbnail and a link to the page in their own chat. Pages are read with a StoreyBook User-Agent and robots.txt is obeyed; stock photo libraries, social sites and Wikipedia are never read.
-  Options: (a) as built: the web lookup runs on the service, only when Wikipedia and Commons found nothing; (b) the same, but only from official, architect and award sites (fewer photos); (c) no open-web lookup: ask the user to attach photos.
-  Recommendation: (a). Meanwhile: built as (a) on branch `web-photos`; the settings switch that turns photo lookup off turns this off too.
+None.
 
 ## Answered
 
+- **21 Dec 2026 · Release version.** 5.1.0 (owner). Released with PRs 54 to 62 and 64 to 83 on the owner's instruction of 20 Dec ("make whatever PR i had since the last live, live"); replaces the rule "version stays 5.0.0".
+- **21 Dec 2026 · Feedback link.** Kept as the owner's approved exception to "no link in the app"; the owner checks the Google script shows no account email.
+- **21 Dec 2026 · App script size limit.** Raised once to 1,408 KB (owner) for the rest of G3; "load the AI code only when the AI is used" goes on the backlog before 1.5 MB.
+- **21 Dec 2026 · Drainage riser minimum.** The AI's riser command refuses a drainage riser under 100 mm, naming SVC-D18 (owner).
+
+- **20 Dec 2026 · Drops made by themselves.** Automatic (owner), as built.
+- **20 Dec 2026 · Starting fall for new drainage pipes.** 1:60 (owner): a drainage pipe drawn with the Services tool starts at 1:60 toward its last point, each piece carrying on from the one before.
+- **20 Dec 2026 · Where a drop meets each unit; drains over a fitting on their own floor.** Keep both as built (owner).
+- **20 Dec 2026 · Falling drains: no U-bends, condensate by label or AHU end, 4 mm and 5 mm tolerances.** Keep all three (owner).
+
+- **20 Dec 2026 · "Make this floor unique" on the shared-layout notice.** The change stays on this floor only (owner), as built.
+- **20 Dec 2026 · One services zone defaults.** Keep all three (owner): U-bends as you draw, top of the zone 30 mm below the slab, shared side gap at tight tees.
+- **20 Dec 2026 · Sanitary fittings.** Under Architecture, drawing sizes kept (owner).
+- **20 Dec 2026 · Riser labels in a crowded shaft.** Listed with leader lines (owner), as built.
+- **20 Dec 2026 · How see-through services are.** 50 percent (owner); changed from the 60 built.
+- **20 Dec 2026 · Open ends.** Keep as built; add an exhaust fan and roof outlet with the design commands, G3 (owner).
+
+- **20 Dec 2026 · Door and window heads with a 3,600 mm slab.** Doors at 2,100 (owner): doors stop at their Library height, windows keep their own head; only full-height joinery and glazing marked full height rise to the slab. Changes the 19 Dec rule for doors and windows.
+
+- **20 Dec 2026 · Which service gives way when two cross.** Smaller dips (owner): drainage never dips; otherwise the smaller section; equal sizes, the one drawn later; under first, over if under does not fit. Editable table, the app's default, not a code rule.
+- **20 Dec 2026 · Floor to slab soffit.** 3,600 everywhere (owner), replacing 3,000 for new plans; plans made before keep their heights.
+- **20 Dec 2026 · Services on the plan.** See-through (owner).
+- **20 Dec 2026 · Services design criteria.** Approve the 27 read at source (owner). Moved to docs/rules/services.md: 26 in use; SVC-D06 (office outdoor air, second-hand) and the 9 not read are kept but not used.
+
+- **20 Dec 2026 · Clash check: which ceilings count.** Both kinds (owner): a run through a room's own false ceiling or through the floor's ceiling is a clash. As built.
+- **20 Dec 2026 · Clash check: systems hidden in Tags.** Still count (owner), marked "hidden in Tags". As built.
+- **20 Dec 2026 · Clash check: sprinkler branch on the main.** One network, a joint (owner). As built; a branch crossing a main without ending there is not flagged (known limit).
+- **20 Dec 2026 · Clash check: services shafts.** Left out (owner). As built.
+- **20 Dec 2026 · Minimum gaps between services (soft clashes).** Later, with the agents (owner): hard clashes only for now; cited gap rules drafted for approval when G3 and G4 need them.
+
+- **19 Dec 2026 · Services tag for people who had "Ceiling items" hidden.** Always start shown (owner). Services starts shown for everyone; their lights and other ceiling items stay hidden. Changed in the follow-up to PR 74.
+- **19 Dec 2026 · "Layers" or "Tags".** Rename to "Tags" (owner), as in SketchUp. The dock button, the panel title, the phone menu, Search, the tutorial step, the user guide and the messages now say Tags; Search still finds it by "layers". The AI's internal command name ("layer") is not shown to anyone and is unchanged, so the AI's rules did not change and no scored AI run was needed.
+- **19 Dec 2026 · Floor trap.** On Services, with Drainage (owner), as built.
+- **19 Dec 2026 · Plant.** Leave on Furniture (owner), as built.
+- **19 Dec 2026 · Services legend on a phone.** Open at start (owner), as built.
+- **19 Dec 2026 · Services legend in 3D and Walk.** Plan only (owner), as built.
+- **19 Dec 2026 · Services legend in Plan as PNG image.** Column beside the plan (owner), as built.
+
+- **19 Dec 2026 · Where a false ceiling starts.** Under the room's services (owner): just below the lowest duct, pipe or tray in that room, 2,800 if the room has none. The ceiling does not move by itself when services are added later; Details says which runs pass through it.
+- **19 Dec 2026 · Book tests on GitHub.** Both fixes (owner): the book job runs in the gate only when the book's files changed, and its waits are lengthened; I run the book checks locally when it is skipped.
+- **19 Dec 2026 · Conference room in an open plan, and the slab height.** Owner: "have the floor to slab height at 3M from now on. all services hang from the open ceiling". So: new plans have the slab soffit 3,000 mm above the floor (was 3,700); the conference kit hangs from the slab, room stays open (as built). My reading, to confirm: 3,000 is floor to the underside of the slab, and plans made before keep their heights.
+- **19 Dec 2026 · "Floor to ceiling" in an open plan.** Reword and guide (owner): the number is labelled as the height a false ceiling starts at; Push/Pull on an open room says "This room has an open ceiling. Add a false ceiling first".
+- **19 Dec 2026 · Doors, windows and full-height carpentry in an open room.** Owner: "change accordingly. now to 3m". They follow the slab soffit in an open room, 3,000 in a new plan.
+- **19 Dec 2026 · Service devices and plant: starting sizes.** Keep as starting sizes (owner). The list is in the entry of 19 Dec in git history and in docs/geometry-schema.md.
+- **19 Dec 2026 · Old ceiling sprinkler head and grilles.** Hide from the Library for new placements (owner); ones in saved plans stay as they are.
+- **19 Dec 2026 · Floor trap.** A plain floor item now, counted in the schedule, no link to a pipe (owner); the link through the slab comes with the clash check.
+- **19 Dec 2026 · Device details.** Keep all four (owner).
+- **18 Dec 2026 · Open ceilings by default.** New plans start open (owner); existing plans untouched. With the coder.
+- **18 Dec 2026 · Walls of an open room in 3D.** Rise to the soffit (owner). With the coder.
+- **18 Dec 2026 · Riser top.** Ends at the soffit (owner).
+- **18 Dec 2026 · False ceiling details.** Keep all four (owner): starts at the floor's ceiling height; limits 1,000 mm to the soffit; Remove means open, with Use the floor's ceiling separate; the schedule lists only rooms with their own false ceiling.
+- **18 Dec 2026 · Where services sit.** Owner: "most buildings now are designed with open ceilings, so always measured down from slab soffit, have a function to add false ceiling and to be able to push and pull where required." So: the slab soffit is the datum for every service level; a false ceiling is an optional thing the user adds to a room and raises or lowers with Push/Pull; services stay under the soffit and sit in the void when a false ceiling is added. With the coder.
+- **18 Dec 2026 · Services starting bands and gaps.** Keep as drawing defaults (owner).
+- **18 Dec 2026 · Risers.** Keep all three as built (owner): stops at the top of its top floor, delete removes it on every floor, section with a diagonal on plan.
+- **18 Dec 2026 · Services: a line with bends.** One run per straight piece (owner). Saved multi-point service runs convert on load; legacy trunking is left as it is. With the coder.
+- **18 Dec 2026 · Services tool after a run.** Stay on until Esc or another tool (owner). With the coder.
+- **18 Dec 2026 · Services starting sizes, colours and codes.** Keep (owner).
+- **18 Dec 2026 · Old trunking.** Keep both looks (owner): saved trunking is unchanged.
+- **18 Dec 2026 · The whole-building goal.** Owner's answers: (a) codes: Singapore only; (b) AI spend: keep the US$10 Monday cap and go slower; (c) the owner approves all engineering rules; (d) stage 1 (schematic) is done when one prompt gives floor plans, sections and a 3D model, a services concept per discipline (plant, risers, main routes), area and room schedules, a design report citing the rules used, and a cost estimate, each exported; stage 2 (detailed) is done when the app gives coordinated services layouts on every floor with sizes, a clash report at zero, equipment and material schedules, a bill of quantities, and drawing sheets per discipline.
+- **18 Dec 2026 · Resizing a fitted conference room.** Keep all three as built (owner): the back bench follows its wall; the resize stops at the furniture with a message; the kit stays centred.
+- **17 Dec 2026 · Auto arrangement.** Keep (owner): a fit-out on Auto gives the U to any room where it seats 24 or more, bench included.
+- **17 Dec 2026 · Screens in a U.** Owner: "Let the user choose displays". The Screen choice applies to a U as well: three wall displays in place of three projector screens. Projector screens stay the default and the presets keep them. Given to the coder.
+- **17 Dec 2026 · Refit after a door is added by hand.** Keep the screens where they were (owner), unless that wall now has the door where the screens go. Given to the coder.
+- **17 Dec 2026 · Red dot fix live?** No, main only (owner). It waits for the next release.
+- **17 Dec 2026 · Door position in the conference room presets.** Owner: "don't make a door - let the user choose where they want the door to be at by adding a door manually. ensure backbenches can be moved etc". The presets place no door; the back bench runs the whole back wall; benches and the rest of the kit must stay movable and editable; a refit reads a door added by hand and keeps clear of it. Given to the coder building the presets.
+- **17 Dec 2026 · Projector screen sizing for the 60 to 100 sqm conference rooms.** Approved as drafted (owner): image height = farthest viewer (the back bench) / 6; three 16:10 screens on the long wall the U faces, 80 inch for 60 and 70 sqm, 90 inch for 80 sqm, 100 inch for 90 and 100 sqm; image bottom 1200 mm above the floor. Drafted from public sources (AVIXA's DISCAS calculator pages, Draper, Epson); the paid AVIXA standard was not read. To be marked so in the docs.
+- **17 Dec 2026 · Nearest seat to the screens.** Keep 1.5 image heights (owner). A third-party rule of thumb, not AVIXA.
+- **17 Dec 2026 · The seven conference room layouts.** Build as drawn (owner): 26 sqm for 12 and 40 sqm for 16 with one table; 60, 70, 80, 90, 100 sqm with a U whose mouth faces the long wall, three projector screens on it, the chairman at the middle of the base, a back bench counted in the headcount (targets 24, 28, 32, 36, 40).
+- **17 Dec 2026 · AI tutorial chapter.** Owner: last chapter, the eleventh; "stop them at step 1 until they connect" (no sample path); two real AI builds per learner are acceptable ("Do it for me" uses a stored answer).
+- **17 Dec 2026 · Room booking panel?** Outside by the door (owner): on the corridor face of the wall beside the door.
+- **17 Dec 2026 · Fitting out a room a second time?** Replace, with a warning first that moved or edited pieces will be reset (owner).
+- **17 Dec 2026 · Seats field?** Show "Auto" instead of 0 (owner).
+- **16 Dec 2026 · Carpentry default sizes and finishes?** Keep as editable defaults (owner).
+- **16 Dec 2026 · Should the padlock also lock carpentry runs?** Leave as furniture (owner): runs stay movable when rooms are locked.
+- **16 Dec 2026 · A carpentry line with corners?** One run per straight piece (owner).
+- **16 Dec 2026 · Save file format 7 to 8 for mounting?** Keep format 8 (owner). Older builds warn on plans saved from the new version.
+- **16 Dec 2026 · Default mounting heights and sizes of the AV items?** Keep as editable defaults (owner).
+- **16 Dec 2026 · Where the new items sit in the library?** Owner: "AV items under electrical - sub category Audio Visual". The 20 AV items move from IT to Electrical, group "Audio visual"; acoustic panels, raft, whiteboards and lectern stay under Architecture. Given to the stage 2 coder.
+- **16 Dec 2026 · Four behaviour changes that came with mounting?** Keep all four (owner): wall fan coil units snap under Move and paste; a raised item does not clash with one wholly beneath it; items 2 m up do not block Walk; a Mount column in the schedule CSV.
+- **16 Dec 2026 · Feedback button on narrower screens?** Owner: "feedback button should be open on all platforms." Done: always in the top bar, on phones beside Save (a tap opens the form), on iPads and laptops with the bar's buttons a little closer; it no longer steps aside into the menu.
+- **16 Dec 2026 · The book's quick checks on GitHub?** Longer wait and one retry (owner): on GitHub the book's checks get twice the click wait and time (`SB_BOOK_SLOW=2`), and the book job runs once more if it fails.
+- **16 Dec 2026 · Monday API spend?** Owner: "cap API credits to $10". The Monday task stops real AI builds before US$10 and reports the total.
+- **16 Dec 2026 · Other nights?** Keep (owner): about 90 minutes, no AI calls.
+- **16 Dec 2026 · Fin spacing minimum?** Keep as a drawing rule (owner): the stored value stays as typed.
+- **16 Dec 2026 · Basements and the setback?** Inside the setback too (owner): basements are held to the same line as the rest of the building. Check `s-site-ai` covers B1.
+- **16 Dec 2026 · Road buffer from ARC-33/34 in the site dialog?** Add as a follow-up (owner): the user picks the road category and the side; the buffer comes from ARC-33/34 only. In BACKLOG.md.
+- **16 Dec 2026 · Site plot where it differs from SketchUp?** Keep (owner).
+- **16 Dec 2026 · When the AI agents are trained?** Owner: "only train and run the design and layout agents every monday night. my credits reset on tuesday morning, so it doesn't matter if you use all my credits." Done: a Monday task at 21:17 Singapore time runs the design and layout training until about 07:00 Tuesday or until limits stop it; the other nightly runs (not Tuesday) make no AI calls.
 - **15 Dec 2026 · Photos from the open web?** Allowed as a fallback (owner): on the server, only when Wikipedia and Commons find nothing; up to 5 pages, up to 4 photos, not stored, each named with its source link.
 - **14 Dec 2026 · Where the book's heavy tests run?** Split (owner): the quick book checks stay in the GitHub gate; the heavy interaction checks (orbit, zoom, tassel, open and hand-over, framing, idle, quality, close and relock) run locally before every merge, on one core with painted textures forced, with the result posted on the pull request.
 - **13 Dec 2026 · The table lamp: an exact copy of a designer lamp, or an original in its spirit?** I flagged that the reference is a real designer product whose shape may be protected by registered design rights, and recommended an original in the same spirit. Owner: build the exact same lamp. Done that way, with no brand or product name anywhere on the site.

@@ -47,7 +47,7 @@ function ratedCSV(text){const R=csvRows(text);const hd=R[0];const ri=hd.indexOf(
 /* ---------- part 1: library items ---------- */
 const PITCH=14000;/* each item gets its own 14 m cell, far beyond any snap distance */
 async function libSetup(b){
-  const pg=await openApp(b,Object.assign({sample:false},URLO()));
+  const pg=await openApp(b,Object.assign({sample:false},URLO()));/* the library sweep measures every ceiling item against a ceiling at 2,800, so its plan is one with ceilings (no oc mark); open ceilings have their own checks in smoke/open-ceilings.mjs */await ev(pg,()=>{delete window.__osp.S().oc});
   await ev(pg,()=>{const o=window.__osp;o.toastOff();if(!o.P().lib)document.querySelector('#t-lib').click()});
   const csv=await ev(pg,()=>DEFAULT_LIB_CSV);
   await pg.setInputFiles('#f-lib',{name:'rated-library.csv',mimeType:'text/csv',buffer:Buffer.from(ratedCSV(csv))});
@@ -105,7 +105,7 @@ const rotDims=(w,d,r)=>((((r||0)%180)+180)%180)===90?[d,w]:[w,d];
      clash / clearance checks use the plan outline), and it fills at least 75 % of each plan size (a model ignoring w or d fails).
      Round things are judged on their swept diameter; doors on their leaf span (leaves stand open in 3D); windows on width along the
      wall and thickness within the wall;
-   - height: floor items run 0..h; h = 0 columns and cores run to the 3D wall height; windows sill..sill+h (full height: floor to
+   - height: floor items run 0..h, wall items and lifted items z..z+h; h = 0 columns and cores run to the 3D wall height; windows sill..sill+h (full height: floor to
      ceiling); ceiling items hang with the body's underside at ceiling - drop - h; desk screens stand on a 730 mm desk top.
    TOL = max(30 mm, 3 %): handles and trims may stand proud by that much. */
 const TOL=v=>Math.max(30,Math.abs(v)*0.03);
@@ -123,10 +123,11 @@ function check3D(o,m,H,env){const f=[],c=o.code,eb=envBox(o,env&&env.grown?env:n
     if(sx<0.75*W)f.push(`3D: ${c} only ${q(sx)} of ${W} across`);if(sz<0.75*D)f.push(`3D: ${c} only ${q(sz)} of ${D} deep`)}
   let bot=null,top=null;
   if(o.shape==='window'){bot=o.h>0?(o.sill||0):0;top=o.h>0?bot+o.h:H.ceil}
-  else if(o.cat==='Ceiling'){bot=H.ceil-(o.drop||0)-Math.max(10,env&&env.under||o.h||50);if(m.y1>H.ceil+5)f.push(`3D: ${c} pokes ${q(m.y1-H.ceil)} above the ceiling`)}
+  else if(o.cat==='Ceiling'||o.mount==='ceiling'){bot=H.ceil-(o.drop||0)-Math.max(10,env&&env.under||o.h||50);if(m.y1>H.ceil+5)f.push(`3D: ${c} pokes ${q(m.y1-H.ceil)} above the ceiling`)}
   else if(o.cat==='Core'||o.shape==='col'||o.shape==='colr'){bot=0;top=o.h>0?o.h:H.wallH}
+  else if(/^d(sp|df|rg|eg|vl|co)$/.test(o.shape)){/* a service device sits at its run's level, or under the soffit at its system's starting level: smoke/devices.mjs checks that */}
   else if(/desk screen/i.test(o.name||'')){top=730+o.h}
-  else{bot=0;top=Math.max(30,env&&env.top>(o.h||0)?env.top:(o.h||0))}
+  else{/* a wall item, or one lifted off the floor, has its underside o.z above the floor (mounting, 16 Dec 2026) */bot=+o.z||0;top=bot+Math.max(30,env&&env.top>(o.h||0)?env.top:(o.h||0))}
   if(bot!=null&&Math.abs(m.y0-bot)>TOL(o.h||100))f.push(`3D: ${c} underside at ${q(m.y0)} ≠ ${bot}`);
   if(top!=null&&Math.abs(m.y1-top)>TOL(top))f.push(`3D: ${c} top at ${q(m.y1)} ≠ ${top}`);
   return f}
@@ -218,7 +219,7 @@ function fixture(){const L=window.__osp.LIB();const lib=c=>L.find(l=>l.code===c)
     {id:'r1',t:'room',name:'Office',pts:rect(0,15000,5000,19000),gid:null},
     {id:'tx',t:'text',x:9000,y:8500,text:'Label',size:300,gid:null},
     {id:'dm',t:'dim',a:[12000,8500],b:[16000,8500],gid:null},
-    {id:'tk',t:'trunk',pts:[[14000,6500],[20000,6500]],w:150,h:100,drop:30,gid:null},
+    {id:'tk',t:'trunk',pts:[[14000,7300],[20000,7300]],w:150,h:100,drop:30,gid:null},/* clear of the stair (y up to about 6,700): through it, the clash check would tint it red in 3D */
     {id:'fe',t:'wall',site:'fence',pts:[[-3000,-3000],[30000,-3000],[30000,22000]],closed:false,th:150,h:2400,gid:null},
     {id:'rd',t:'wall',site:'road',pts:[[-3000,25000],[30000,25000]],closed:false,th:6000,gid:null}],
     pins:[{id:'p1',x:9000,y:17000,text:'',done:false}],section:{a:[-2000,10000],b:[28000,10000],on:true,flip:false}}}
@@ -489,7 +490,7 @@ async function opsGroup(b){const out=[];let pg;
       await pg.keyboard.press('Control+z');if(!(await until(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,p:S.pins||[],s:S.section||null,st:S.style||null})},null,v=>v===st0)).ok)f.push('Ctrl+Z did not restore the pin');
       out.push(row('mx-ob-op-del-pin','pin: click selects it, Delete removes it and Ctrl+Z restores it exactly',!f.length,f.join('; ')))}
     /* Add points: Details button, then a real click on an edge adds one corner; Ctrl+Z removes it */
-    for(const [id,nm,mx,my] of [['r1','room',2500,15000],['w1','wall',3000,8000],['fe','fence',13500,-3000],['tk','trunking',17000,6500],['rd','road',10000,25000]]){const f=[];const e1=pg.errs.length;
+    for(const [id,nm,mx,my] of [['r1','room',2500,15000],['w1','wall',3000,8000],['fe','fence',13500,-3000],['tk','trunking',17000,7300],['rd','road',10000,25000]]){const f=[];const e1=pg.errs.length;
       await viewAt(pg,mx,my,0.045);const st0=await STATE(pg);const n0=await ev(pg,id=>window.__osp.byId(id).pts.length,id);
       await selectObj(pg,id);const btn=loc_('#p-sel [data-act=addpt]');if(!await cnt(pg,btn))f.push('no Add points button');else await clickEl(pg,btn);
       const [x,y]=await W2S(pg,mx,my);await pg.mouse.move(x-10,y-10);await pg.mouse.click(x,y);

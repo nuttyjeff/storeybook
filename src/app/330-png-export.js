@@ -33,15 +33,18 @@ function exportDXF(){syncFloorOut(S);
 
 async function exportPNG(){
   const pts=[];S.objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});if(!pts.length)return toast('Draw something first');
-  const b=bboxPts(pts),m=1000,x0=b.x0-m,y0=b.y0-m,w=b.x1-b.x0+2*m,h=b.y1-b.y0+2*m;const sc=Math.min(0.12,8000/Math.max(w,h));
+  const b=bboxPts(pts),m=1000,x0=b.x0-m,y0=b.y0-m,w=b.x1-b.x0+2*m,h0=b.y1-b.y0+2*m;
+  /* the services legend, as a drawing sheet has one: a column right of the drawing, listing the systems on show on this floor (services slice 4) */
+  const lg=svcLegendSVG(x0+w,y0+m*0.5,Math.max(220,Math.min(w,h0)*0.018)),W=w+(lg?lg.w+m*0.5:0),h=lg?Math.max(h0,lg.h+m):h0;
+  const sc=Math.min(0.12,8000/Math.max(W,h));
   const keep={x:V.x,y:V.y,k:V.k};V.k=sc;V.x=x0;V.y=y0;const ss=new Set(sel);sel.clear();DRAW_ALL=true;try{draw()}finally{DRAW_ALL=false}
   const cs=getComputedStyle(document.documentElement);const vars=['--paper','--ink','--muted','--grid','--grid-major','--wall','--room','--room-sel','--clear','--clash','--accent','--panel','--f-ui','--f-mono'].concat(Object.values(CATS).map(c=>'--c-'+c));
-  const css=':root{'+vars.map(v=>v+':'+cs.getPropertyValue(v)).join(';')+'}'+$('#plan-style').textContent+(P.fill==='outline'?'.it .b{fill:none!important}':'');
+  const css=':root{'+vars.map(v=>v+':'+cs.getPropertyValue(v)).join(';')+'}'+$('#plan-style').textContent+/* the services' and devices' own plan styles, so runs keep their solid colour and square ends, as on screen and in the legend */['#svc-style','#dev-style'].map(q=>{const e=$(q);return e?e.textContent:''}).join('')+(P.fill==='outline'?'.it .b{fill:none!important}':'');
   const parts=['L-under','L-rooms','L-zones','L-items','L-egress','L-anno'].concat(cmp&&P.clouds?['L-cmp']:[]).map(id=>{const g=$('#'+id).cloneNode(true);return g.outerHTML}).join('')+(cmp&&P.clouds?revTableSVG(x0+m*0.4,y0+h-m*0.4-Math.max(260,Math.min(w,h)*0.018)*1.5*(revs().length+2),Math.max(260,Math.min(w,h)*0.018)):'');
   const nr=Math.max(350,Math.min(w,h)*0.03);const north=northSVG(x0+w-m*0.5-nr*0.2,y0+m*0.5+nr*0.2,nr,num(S.north,0));
-  const out=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w*sc)}" height="${Math.round(h*sc)}"><style>${css}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${cs.getPropertyValue('--paper')}"/>${parts}${north}</svg>`;
+  const out=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${x0} ${y0} ${W} ${h}" width="${Math.round(W*sc)}" height="${Math.round(h*sc)}"><style>${css}</style><rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="${cs.getPropertyValue('--paper')}"/>${parts}${north}${lg?lg.svg:''}</svg>`;
   V.x=keep.x;V.y=keep.y;V.k=keep.k;sel=ss;applyView();draw();
-  try{const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out));const cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);cv.getContext('2d').drawImage(img,0,0);
+  try{const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out));const cv=document.createElement('canvas');cv.width=Math.round(W*sc);cv.height=Math.round(h*sc);cv.getContext('2d').drawImage(img,0,0);
     cv.toBlob(bl=>{if(!bl)return toast('PNG export failed');download((S.name||'plan')+'.png',bl);/* the tutorial's Export step waits for this */if(typeof TUT!=='undefined'&&TUT.on)TUT.f.png=1;toast('PNG exported')},'image/png')}catch(e){toast('PNG export failed: '+e.message)}
 }
 

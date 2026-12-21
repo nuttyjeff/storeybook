@@ -7,18 +7,20 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.0.0',PLAN_V=7,LIB_V=11;
+const APP_VERSION='5.1.0',PLAN_V=8,LIB_V=16;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
-const APP_RELEASED='2026-12-13';
+const APP_RELEASED='2026-12-21';
 /* numbered test builds handed over before a release: shown in the tab title and the More menu. Empty for a release. */
 const APP_TEST='',APP_FORK='';
 const KNOWN_T=['room','wall','item','text','dim','trunk'];
 /* v1 rack clearances were service aisles; v2 stores door leaf widths */
 const OLD_RACK={RK6010:[1200,1000],RK6012:[1200,1000],RK8010:[1200,1000],IRC3012:[1200,1000],UPS6085:[1000,600],WMC6045:[900,0]};
-let DEF_LIB=null;const defLib=()=>DEF_LIB||(DEF_LIB=libFromCSV(DEFAULT_LIB_CSV));
+let DEF_LIB=null;const defLib=()=>DEF_LIB||(DEF_LIB=libFromCSV(libBuiltIn()));
 function rackSwingFix(o){const old=OLD_RACK[o.code];if(!old||o.shape!=='rack')return false;if(num(o.cf)!==old[0]||num(o.cb)!==old[1])return false;const d=defLib().find(l=>l.code===o.code);if(!d)return false;o.cf=d.cf;o.cb=d.cb;return true}
 const PLAN_STEPS={
+  /* v7 -> v8: items carry a mounting (mount: 'wall' or 'ceiling'; none means floor) and a height above the floor (z), 16 Dec 2026. Both optional, so nothing to rewrite; the bump lets an older StoreyBook warn that the file is newer, as it would stand a wall display on the floor */
+  7:(p,notes)=>{},
   /* v6 -> v7: the site boundary (a closed wall with site:'boundary' and an optional setback, 15 Dec 2026). Optional, so nothing to rewrite; the bump lets an older StoreyBook warn that the file is newer, as it would otherwise draw the boundary as a 2.4 m fence */
   6:(p,notes)=>{},
   /* v5 -> v6: a plan becomes a building with one floor (L1) */
@@ -31,7 +33,21 @@ const PLAN_STEPS={
   2:(p,notes)=>{},
   1:(p,notes)=>{let n=0;p.objs.forEach(o=>{if(o&&o.t==='item'&&rackSwingFix(o))n++});if(n)notes.push(`${n} rack door ${n===1?'swing was':'swings were'} updated to the door width`)}
 };
+/* the built-in items added with the conference room kit (LIB_V 12) */
+const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060|WBW\d{4}|LECT)$/;
+/* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
+const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* sanitary fittings: WC, wash basin, urinal (owner's review, 20 Dec 2026) */
+  15:(lib,notes)=>{const add=defLib().filter(d=>SAN_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: sanitary fittings (WC, wash basin, urinal)')},
+  /* service devices that sit on runs, and plant (goal step G1, slice 3) */
+  /* the floor trap */
+  14:(lib,notes)=>{const add=defLib().filter(d=>d.code==='FTRP'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: floor trap')},
+  13:(lib,notes)=>{const add=defLib().filter(d=>SVC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} service devices and plant items (sprinkler head, diffuser, grilles, valve, cleanout, air handling unit, pump, tank, switchboards)`)},
+  /* only the category moves, and only on a row still filed under IT: a user's own sizes, names, rates and heights on those rows are kept */
+  12:(lib,notes)=>{let n=0;lib.forEach(l=>{if(AV_ELEC.test(l.code)&&l.cat==='IT'){l.cat='Electrical';if(!l.grp)l.grp='Audio visual';n++}});if(n)notes.push(`Library updated: ${n} audio visual items are now under Electrical › Audio visual`)},
+  /* the conference room kit: displays, projectors and screens, speakers, cameras and microphones, acoustic panels, whiteboards, a lectern */
+  11:(lib,notes)=>{const def=defLib();const add=def.filter(d=>AV_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} conference room items (displays, projectors, screens, speakers, microphones, acoustic panels)`)},
   10:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Solar PV'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: solar PV module (Mechanical)')},
   9:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.cat==='Site'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} site items (gates, barriers, trees, parking)`)},
   8:(lib,notes)=>{const def=defLib();const add=def.filter(d=>d.shape==='fcuw'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} wall-mounted FCUs`)},
@@ -54,37 +70,54 @@ const LIB_STEPS={
 const LIM=1e7;const inLim=v=>typeof v!=='boolean'&&v!==null&&v!==''&&isFinite(v)&&Math.abs(v)<=LIM;
 const isPair=p=>Array.isArray(p)&&p.length>=2&&inLim(p[0])&&inLim(p[1]);
 /* clean one saved object; returns the object, 'unknown' for a type this version cannot show, or null if it is broken */
+/* ---- untrusted plan files (security review, 21 Dec 2026) ---- */
+const SAFE_ID=/^[A-Za-z0-9_.:-]{1,64}$/,SAFE_COL=/^#[0-9a-fA-F]{3,8}$/,UNSAFE_CH=/[<>"'`\\]/,FREE_TEXT=new Set(['name','label','text','note','notes','title','desc','brand']);
+const ID_KEYS=['id','gid','on','from','to'];
+function planSafe(n){for(const k of Object.keys(n)){const v=n[k];
+  if(ID_KEYS.includes(k)){if(v!=null&&!(typeof v==='string'&&SAFE_ID.test(v))){if(k==='id')delete n.id;else if(k==='gid')n.gid=null;else delete n[k]}continue}
+  if(/col(ou)?r?$|^col|fill$|stroke$/i.test(k)){if(v!=null&&!(typeof v==='string'&&SAFE_COL.test(v)))delete n[k];continue}
+  if(typeof v==='string'&&!FREE_TEXT.has(k)&&UNSAFE_CH.test(v))n[k]=v.replace(/[<>"'`\\]/g,'')}
+  return n}
 function normObj(o,seen){
   if(!o||typeof o!=='object')return null;
   if(typeof o.t!=='string'||!o.t)return null;
   if(!KNOWN_T.includes(o.t))return 'unknown';
   const n=Object.assign({},o);
+  /* a plan file is untrusted (security review G8, 21 Dec 2026: a crafted colour or id ran script when written into the page). Ids are plain names,
+     colours are hex, and no other field may carry the characters that break out of markup; names, labels and text are escaped where they are shown */
+  planSafe(n);
   if(typeof n.id!=='string'||!n.id||seen.has(n.id))n.id=uid();seen.add(n.id);
   if(n.gid!=null&&typeof n.gid!=='string')n.gid=String(n.gid);if(n.gid===undefined)n.gid=null;
   const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
-  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name)}
+  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name);/* a room's own false ceiling height (0: open to the soffit); see 449-ceilings.js */if(n.fc!=null&&n.fc!=='floor'&&!(typeof n.fc==='number'&&isFinite(n.fc)&&n.fc>=0&&n.fc<LIM))delete n.fc}
   else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(n.site==='boundary'){if(n.pts.length<3)return null;n.closed=true;const sb=num(n.setback,0);if(sb>0&&sb<LIM)n.setback=sb;else delete n.setback}if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
   else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
     n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM)n[k]=k==='h'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
+    /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
-    if(n.cat==='Ceiling'){n.drop=Math.max(0,num(n.drop,0));n.cov=Math.max(0,num(n.cov,0));if(/^cctv/.test(n.shape)){n.tilt=Math.max(0,Math.min(90,num(n.tilt,20)));n.fov=Math.max(50,Math.min(180,num(n.fov,90)));n.range=Math.max(500,num(n.range,15000))}}}
+    /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
+    if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
+    if(n.z!=null){n.z=num(n.z,0);if(!n.z||Math.abs(n.z)>LIM)delete n.z}
+    if(isCeil(n)){n.drop=Math.max(0,num(n.drop,0));n.cov=Math.max(0,num(n.cov,0));if(/^cctv/.test(n.shape)){n.tilt=Math.max(0,Math.min(90,num(n.tilt,20)));n.fov=Math.max(50,Math.min(180,num(n.fov,90)));n.range=Math.max(500,num(n.range,15000))}}}
   else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;if(n.r!=null){n.r=((Math.round(num(n.r,0))%360)+360)%360;if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
   else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
-  else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));n.drop=Math.max(0,num(n.drop,30))}
+  else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));/* a service run's level is one of three: z (underside above the floor) when it is there, otherwise sd (top below the slab soffit), otherwise drop (below the floor's ceiling, old data) */if(typeof n.z==='number'&&isFinite(n.z)&&n.z>=0){delete n.drop;delete n.sd}else if(typeof n.sd==='number'&&isFinite(n.sd)&&n.sd>=0){delete n.z;delete n.drop}else{delete n.z;delete n.sd;n.drop=Math.max(0,num(n.drop,30))}if(n.sys!=null&&typeof n.sys!=='string')delete n.sys;if(n.label!=null&&typeof n.label!=='string')delete n.label;
+    /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}}
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.objs))throw new Error('Not a plan file.');
   const p=clone(raw);const notes=[];const fileV=Math.max(1,Math.floor(num(p.v,1)));let v=fileV;
   while(v<PLAN_V){if(PLAN_STEPS[v])PLAN_STEPS[v](p,notes);v++}
-  const seen=new Set(),objs=[],extra=Array.isArray(p.extraObjs)?p.extraObjs.slice():[];let bad=0;
+  const seen=new Set(),extra=Array.isArray(p.extraObjs)?p.extraObjs.slice():[];let bad=0,objs=[];
   p.objs.forEach(o=>{const n=normObj(o,seen);if(n==='unknown')extra.push(o);else if(n)objs.push(n);else bad++});
+  /* a typed service run is one straight piece: a saved one with bends becomes its pieces (old trunking with no system is left whole) */objs=svcSplit(objs,seen);
   let u=p.underlay;
   if(u&&typeof u==='object'){u=Object.assign({},u);['x','y','w','h','mpp'].forEach(k=>u[k]=num(u[k],k==='mpp'?10:0));if(!(u.mpp>0))u.mpp=10;if(u.src&&typeof u.src!=='string')u.src=null}else u=null;
   if(fileV>PLAN_V)notes.unshift(`This file was saved by a newer version of the planner (plan format ${fileV}). Get the latest planner to see everything in it`);
@@ -102,11 +135,15 @@ function migratePlan(raw,asIs){
     if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
-  ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return(Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')};
-    b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:String(l.id||uid()),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
+  ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
+    b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
     if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
-    if(!asIs)rsOnLoad(out,notes);syncFloorIn(out)}
+    /* a plan that carries the mark rs was saved by a StoreyBook that splits rooms as walls are drawn: its rooms are already what the session made of them, and they open
+       exactly as saved. That includes a room the user moved across a wall, which the session leaves whole; splitting it on open gave back a different plan from the one
+       saved (random user engineer-2, 16 Dec 2026). A file without the mark (older, or written by something else) has its rooms split along its walls as before */
+    if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;/* open ceilings: only a plan that carries the mark has them. A plan without it gets the key with no value, so that it is not picked up from a blank plan it is laid over, and is not written to the file */out.oc=num(raw.oc,0)===1?1:undefined;syncFloorIn(out)}
+  /* services in one zone (455-services-zone.js): only the mark 1 counts, and a plan without it is not given the key */if(num(out.svz,0)===1)out.svz=1;else delete out.svz;
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

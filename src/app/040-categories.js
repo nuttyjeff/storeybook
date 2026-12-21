@@ -1,17 +1,36 @@
 /* ================= categories ================= */
-const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',IT:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Custom:'custom'};
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',Sanitary:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
+/* built-in joinery drawn with the Carpentry tool (stage 2 of the conference room work): an ordinary item with shape 'carp'; see 444-carpentry.js */
+const isCarp=o=>!!o&&o.t==='item'&&o.shape==='carp';
 /* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
-const isCeil=o=>!!o&&o.t==='item'&&o.cat==='Ceiling';
+const isCeil=o=>!!o&&o.t==='item'&&(o.cat==='Ceiling'||o.mount==='ceiling');
+/* mounting (stage 1 of the conference room work, 16 Dec 2026): any item can stand on the floor (the default), hang on a wall face or hang from the ceiling.
+   o.mount is 'wall' or 'ceiling'; no mount means floor, so plans and libraries saved before this open unchanged. Windows and wall FCUs are wall items by
+   their shape and everything in the Ceiling category is a ceiling item, as before.
+   Height: a wall or floor item's bottom is o.z above the floor (the same lift that Move along the blue axis sets in 3D);
+   a ceiling item's top is o.drop below the ceiling. Ceiling items use the ceiling plan, the Ceiling layer and the ceiling part of the schedule. */
+const mountOf=o=>!o?'floor':(o.mount==='wall'||o.mount==='ceiling')?o.mount:(o.shape==='window'||o.shape==='fcuw')?'wall':o.cat==='Ceiling'?'ceiling':'floor';
+const MOUNT_L={floor:'Floor',wall:'Wall',ceiling:'Ceiling'};
+/* the same two questions asked of a library entry, which has no t */
+const libCeil=l=>!!l&&(l.cat==='Ceiling'||l.mount==='ceiling');
+const libWall=l=>!!l&&(l.shape==='window'||l.shape==='fcuw'||(l.mount==='wall'&&l.shape!=='set'));
 /* cores: stairs, lifts and shafts belong to the building and show on every floor they run through */
 const isCore=o=>!!o&&o.t==='item'&&o.cat==='Core';
 /* objects kept once for the whole building: cores and the columns a column grid places */
 /* site: roads, fences and outdoor items live once for the building, on the ground floor */
 const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
-const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol);
+/* service risers too (448-services.js): one object for the building, shown on every floor it passes */
+/* a service device that sits on a run (451-devices.js). Written with its shapes spelled out so it can be called before that file has run */
+function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.shape||'')}
+/* a floor trap is a device that stands on the floor and sits on no run */
+function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
+const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
-const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw');
+const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
+/* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */
+const isFaceMount=o=>isWallMount(o)&&o.shape!=='window';
 const isCCTV=o=>isCeil(o)&&/^cctv/.test(o.shape||'');
-const ROUND_SHAPES=['round','colr','cctv','fan','det','spr','dl','pend','spk','wap','pir'];
+const ROUND_SHAPES=['round','colr','cctv','fan','det','spr','dl','pend','spk','wap','pir','tmic'];
 /* what can be clicked: the ceiling plan picks ceiling items, the floor plan everything else */
 const pickable=o=>isCeil(o)?!!P.rcp:!(P.rcp&&o.t==='item');
 const isCol=o=>!!o&&o.t==='item'&&(o.shape==='col'||o.shape==='colr');

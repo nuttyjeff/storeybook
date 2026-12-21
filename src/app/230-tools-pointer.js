@@ -12,11 +12,11 @@ let polyPts=null,typed='',lastW=[0,0],calib=null,underMove=false,guideSVG='',det
 let addPtFor=null,shiftDown=false,ctrlDown=false,secSel=false,pinSel=null,drawAngle=0,drawAngleShow=false;
 /* roads and fences draw straight or curved; C switches while drawing */
 const siteCurve=()=>(tool==='road'&&!!P.roadCurve)||(tool==='fence'&&!!P.fenceCurve);
-const polyTool=()=>tool==='poly'||tool==='spline'||tool==='road'||tool==='fence'||tool==='trunk';
-const DRAW2D=['su-arc','su-erase','su-zwin','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect','room','poly','spline','road','fence','trunk','measure','text','addpt','section','pin','shape','shape-rect','shape-round','shape-L','shape-poly'];
+const polyTool=()=>tool==='poly'||tool==='spline'||tool==='road'||tool==='fence'||tool==='trunk'||tool==='carp';
+const DRAW2D=['su-arc','su-erase','su-zwin','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect','room','poly','spline','road','fence','trunk','carp','measure','text','addpt','section','pin','shape','shape-rect','shape-round','shape-L','shape-poly'];
 /* tools usable directly in the 3D view (draw on the ground plane). Others still drop to 2D. */
-const DRAW3D=['room','poly','spline','road','fence','trunk','measure','text','addpt','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
-const d3ClickPoly=t=>['poly','spline','road','fence','trunk','shape-poly'].includes(t);
+const DRAW3D=['room','poly','spline','road','fence','trunk','carp','measure','text','addpt','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
+const d3ClickPoly=t=>['poly','spline','road','fence','trunk','carp','shape-poly'].includes(t);
 /* tools that act on a single tap of the floor in 3D */
 const d3TapTool=t=>t==='text'||t==='pin';
 const d3RectTool=t=>['room','shape-rect','shape-round','shape-L'].includes(t);
@@ -24,19 +24,19 @@ function setTool(t){detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCanc
   if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);
   if(t!=='place'){placeLib=null;$$('.lib-row.on').forEach(b=>b.classList.remove('on'));if(typeof ghost3D==='function')ghost3D(null)}
   $$('.lib-row[data-ltool]').forEach(b=>b.classList.toggle('on',b.dataset.ltool===t));
-  if(t!=='poly'&&t!=='spline'&&t!=='road'&&t!=='fence'&&t!=='trunk'&&t!=='shape-poly')polyPts=null;
+  if(t!=='poly'&&t!=='spline'&&t!=='road'&&t!=='fence'&&t!=='trunk'&&t!=='carp'&&t!=='shape-poly')polyPts=null;if(t==='carp'&&tool!=='carp')carpSide=1;
   if(t!=='addpt')addPtFor=null;
   typed='';tool=t;drag=null;
   $$('.dock [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t||(t.startsWith('shape')&&b.dataset.tool==='shape')));
   svg.style.cursor=t==='pan'?'grab':(t==='select'?'default':'crosshair');
-  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}updateHint();render();mbarSync();
+  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}/* Carpentry's type and sizes are in Details, as Paint's colours are */else if((t==='carp'||t==='trunk')&&!PHONE()){showTab('sel',true);renderInspector()}updateHint();render();mbarSync();
   if(typeof d3Sync==='function')d3Sync();
 }
 function setRCP(on,quiet){P.rcp=!!on;savePrefs();sel=new Set([...sel].filter(id=>{const o=byId(id);return o&&pickable(o)}));const b=$('#t-rcp');if(b)b.classList.toggle('on',P.rcp);
   render();renderInspector();updateHint();if(!quiet)toast(P.rcp?'Ceiling plan: furniture faded, ceiling items can be picked':'Floor plan: ceiling items shown faintly')}
 function applyPaint(o,col,wallMode){if(!o)return false;if(o.t==='wall'){o.col=col;return true}if(o.t==='room'){if(wallMode)o.wallCol=col;else o.floorCol=col;return true}if(o.t==='item'){o.col=col;if(o.faces)delete o.faces;return true}return false}
 function paintColorOf(o,wallMode){if(!o)return null;if(o.t==='wall')return o.col||(o.site?(o.site==='road'?'#8a9097':'#3f6a4a'):planWallCol());if(o.t==='room')return wallMode?(o.wallCol||planWallCol()):(o.floorCol||planFloorCol());if(o.t==='item')return o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));return null}
-function polyBar(){const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
+function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
   if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
   if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
@@ -66,7 +66,8 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(detBox)t='<b>Detect walls</b>Drag a box around the floor plan · '+(PHONE()?'Whole sheet button for all of it':TOUCH?'Detect whole sheet in Details takes all of it':'Enter for the whole sheet')+' · Esc cancels';
   else if(tool==='room')t='<b>Room</b>'+(suOn()?'Click one corner, then the opposite corner (or drag), one room after another':'Drag rectangles, one after another')+' · corners snap to walls · Esc to stop';
   else if(tool==='spline'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Curve</b>Click where the curved wall starts · Esc to stop':'<b>Curve</b>Click points the wall curves through · Enter, double-click or right-click ends it · click the first point to close a loop (a room follows the curve)'}
-  else if(tool==='trunk'){const n=polyPts?polyPts.length:0;t=`<b>Ceiling trunking</b>`+(n===0?`Click where the run starts · ${(+P.trunkW||150)}×${(+P.trunkH||100)} mm (change in Details) · shown on the Ceiling layer`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end');}
+  else if(tool==='carp')t=carpHint();
+  else if(tool==='trunk')t=svcHint();
   else if(tool==='road'||tool==='fence'){const n=polyPts?polyPts.length:0,R=tool==='road';t=`<b>${R?'Road':'Fence'} · ${siteCurve()?'curved':'straight'}</b>`+(n===0?`Click where the ${R?'road':'fence'} starts · ${R?'width '+fmt(+P.roadW||6000)+' mm':'height '+fmt(+P.fenceH||2400)+' mm'} (change it in Details after)`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end'+(R?'':' · click the first point to close the boundary'))+` · <kbd>C</kbd> ${siteCurve()?'straight':'curved'}${siteCurve()?'':' · Shift squares up'}`}
   else if(tool==='addpt'){t='<b>Add point</b>Click on the line or outline to add a point there · Esc to stop'}
   else if(tool==='poly'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Walls</b>Click where the wall starts · Esc to stop':(`<b>Walls</b>${typed?('Length '+esc(typed)+' mm · Enter to place'):'Click the next corner, or type a length'} · Enter or double-click ends the wall · click the first point to close a room`)}
@@ -143,15 +144,16 @@ svg.addEventListener('pointerdown',ev=>{
   const ps=pointSnap(w,{alt:ev.altKey}).p;
   switch(tool){
     case 'place':{if(!placeLib)return;if(placeLib.missing)return toast('This set uses items that are not in the library.');const gh=ghostAt(w,ev.altKey);
-      if(placeLib.shape==='window'||placeLib.shape==='fcuw'){addObjs(gh.objs,false);return}
+      if(libWall(placeLib)){addObjs(gh.objs,false);return}
       /* press and drag to lay out a row or a grid of copies; a plain click places one */
       drag={m:'arr',gh,a:w,b:w,sx:ev.clientX,sy:ev.clientY,moved:false};drawOverlay();return}
     case 'room':case 'shape-rect':case 'shape-round':case 'shape-L':drag={m:'rect',a:ps,b:ps};return;
     case 'measure':{const pm=pointSnap(w,{alt:ev.altKey,faces:true}).p;drag={m:'measure',a:pm,b:pm};return}
     case 'section':{const pm=pointSnap(w,{alt:ev.altKey}).p;drag={m:'section',a:pm,b:pm};return}
     case 'pin':{checkpoint();S.pins=S.pins||[];const pin=newPin(Math.round(w[0]),Math.round(w[1]));S.pins.push(pin);markDirty();openPin(pin.id);return}
-    case 'poly':case 'spline':case 'road':case 'fence':case 'trunk':case 'shape-poly':{
+    case 'poly':case 'spline':case 'road':case 'fence':case 'trunk':case 'carp':case 'shape-poly':{
       const p=nextPolyPt(w,ev.altKey);
+      /* Services in Riser mode: one click places a riser */if(tool==='trunk'&&svcKind()==='riser'){svcPlaceRiser(p);return}
       if(polyPts&&polyPts.length>=3){const f=polyPts[0];if(Math.hypot(f[0]-p[0],f[1]-p[1])*V.k<12||Math.hypot(f[0]-w[0],f[1]-w[1])*V.k<12){finishPoly(true);return}}
       if(polyTool()&&polyPts&&polyPts.length>=2){const l=polyPts[polyPts.length-1];if(Math.hypot(l[0]-p[0],l[1]-p[1])*V.k<4){finishPoly(false);return}}
       if(!polyPts)polyPts=[];polyPts.push(p);typed='';updateHint();render();return}
@@ -172,7 +174,7 @@ svg.addEventListener('pointerdown',ev=>{
       {const sh=ev.target.closest('[data-sh]');if(sh&&!S.locked){const o=selList()[0];if(sizable(o)){drag={m:'size',o,h:sh.dataset.sh,o0:clone(o),sx:ev.clientX,sy:ev.clientY,moved:false};return}}}
       const vh=ev.target.closest('[data-vh]');
       if(vh){const o=selList()[0],i=+vh.dataset.vh;
-        checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
+        checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),/* a room with a conference fit-out keeps its kit as it is and carries it (447-conf-resize.js) */conf:o&&o.t==='room'&&!ev.altKey?confRsStart(o,true):null,alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
       if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(9)){sel.clear();secSel=true;renderInspector();render();return}
       const hitEl=ev.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;
       let lk='';if(o&&fixed(o)){lk=o.t;o=null}
@@ -201,7 +203,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
   if(!drag){
     if(tool==='place'||polyPts){hoverSnap=null;drawOverlay()}
     else if(walkPick){hoverWalk=w;drawOverlay()}
-    else if(['room','measure','poly','spline','road','fence','trunk','shape-rect','shape-round','shape-L','shape-poly'].includes(tool)&&!detBox&&!calib){hoverSnap=pointSnap(w,{alt:ev.altKey});drawOverlay()}
+    else if(['room','measure','poly','spline','road','fence','trunk','carp','shape-rect','shape-round','shape-L','shape-poly'].includes(tool)&&!detBox&&!calib){hoverSnap=pointSnap(w,{alt:ev.altKey});drawOverlay()}
     else if(hoverSnap){hoverSnap=null;drawOverlay()}
     return}
   const sw=[snapV(w[0]),snapV(w[1])];
@@ -222,9 +224,9 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
     case 'size':{if(!drag.moved){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;checkpoint();drag.moved=true}const o=drag.o,o0=drag.o0,r=o0.r||0,h=SIZE_H.find(x=>x[0]===drag.h),l=rotPt(w[0],w[1],o0.x,o0.y,-r),lx=l[0]-o0.x,ly=l[1]-o0.y,sn=v=>Math.max(50,ev.altKey?Math.round(v):snapV(v));
       let nw=o0.w,nd=o0.d,cx=0,cy=0;if(h[1]){nw=sn(h[1]>0?lx+o0.w/2:o0.w/2-lx);cx=h[1]*(nw-o0.w)/2}if(h[2]){nd=sn(h[2]>0?ly+o0.d/2:o0.d/2-ly);cy=h[2]*(nd-o0.d)/2}
       const c=rotPt(o0.x+cx,o0.y+cy,o0.x,o0.y,r);o.w=nw;o.d=nd;o.x=Math.round(c[0]);o.y=Math.round(c[1]);o.name=sizeName(o0.name,o0.w,o0.d,nw,nd);if(o0.label)o.label=sizeName(o0.label,o0.w,o0.d,nw,nd);if(o0.pts)o.pts=o0.pts.map(p=>[p[0]*nw/o0.w,p[1]*nd/o0.d]);clashDirty=true;render();return}
-    case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,{alt:ev.altKey,exV:{o:drag.o,i:drag.i}});
-      if(drag.rect&&!ev.altKey){const R=drag.rect,q=sn.p,a=(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1],b=(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1],pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];
-        const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);guideSVG=sn.g;clashDirty=true;render();return}
+    case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,{alt:ev.altKey,exV:{o:drag.o,i:drag.i},ids:drag.conf?drag.conf.ids:null});
+      if(drag.rect&&!ev.altKey){const R=drag.rect,q=sn.p,cf=drag.conf,a=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1]),b=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1]),pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];
+        const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);if(cf)confRsDrag(cf);guideSVG=sn.g;clashDirty=true;render();return}
       drag.o.pts[drag.i]=sn.p;guideSVG=sn.g;clashDirty=true;render();return}
     case 'marq':drag.b=w;{const x0=Math.min(drag.a[0],w[0]),x1=Math.max(drag.a[0],w[0]),y0=Math.min(drag.a[1],w[1]),y1=Math.max(drag.a[1],w[1]),cross=w[0]<drag.a[0];const box={x0,y0,x1,y1};const ns=new Set(drag.base);
       S.objs.forEach(o=>{if(fixed(o))return;if(!visible(o)||!pickable(o))return;const b=objBox(o);const hit=cross?boxHit(b,box):(b.x0>=x0&&b.x1<=x1&&b.y0>=y0&&b.y1<=y1);if(hit)groupOf(o).forEach(g=>drag.mode==='sub'?ns.delete(g.id):drag.mode==='tog'?(drag.base.has(g.id)?ns.delete(g.id):ns.add(g.id)):ns.add(g.id))});sel=ns;render()}return;
@@ -247,15 +249,21 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
 function seatWindow(o,p,tol,cur){let h=null;
   /* stay on the wall it started on while the pointer is still near that wall, so sliding past a cross wall does not jump onto it */
   if(cur){const ux=(cur.b[0]-cur.a[0])/cur.L,uy=(cur.b[1]-cur.a[1])/cur.L,dx=p[0]-cur.a[0],dy=p[1]-cur.a[1],al=dx*ux+dy*uy,pd=Math.abs(-dx*uy+dy*ux);if(pd<tol*0.8&&al>-50&&al<cur.L+50)h=Object.assign({},cur,{along:al,pd})}
-  if(!h)h=wallAt(p,tol);if(!h)return false;const L=h.L,ux=(h.b[0]-h.a[0])/L,uy=(h.b[1]-h.a[1])/L;
+  if(!h)h=wallAt(p,tol);/* a wall item never hangs in mid-air: far from any wall it goes to the nearest wall of the room it is in */if(!h&&isFaceMount(o))h=farWall(p);if(!h)return false;const L=h.L,ux=(h.b[0]-h.a[0])/L,uy=(h.b[1]-h.a[1])/L;
   let al=h.along;if(P.snap)al=Math.round(al/P.snapSize)*P.snapSize;al=L<o.w?L/2:Math.max(o.w/2,Math.min(L-o.w/2,al));
-  if(o.shape==='fcuw'){/* on the face of the wall, on the side the pointer is, blowing into the room */const sd=(-(p[0]-h.a[0])*uy+(p[1]-h.a[1])*ux)>=0?1:-1,nx=-uy*sd,ny=ux*sd,off=h.t/2+o.d/2+5;
+  if(isFaceMount(o)){/* on the face of the wall, on the side the pointer is, facing into the room */const sd=(-(p[0]-h.a[0])*uy+(p[1]-h.a[1])*ux)>=0?1:-1,nx=-uy*sd,ny=ux*sd,off=carpFace(h,ux,uy,al,nx,ny,o)+o.d/2+5;
     o.x=Math.round(h.a[0]+ux*al+nx*off);o.y=Math.round(h.a[1]+uy*al+ny*off);o.r=Math.round((Math.atan2(ny,nx)*180/Math.PI-90)*10)/10;return true}
   o.x=Math.round(h.a[0]+ux*al);o.y=Math.round(h.a[1]+uy*al);o.r=Math.round(Math.atan2(uy,ux)*1800/Math.PI)/10;o.d=Math.max(60,h.t);return true}
+/* the wall a wall item belongs on when no wall is close: the nearest wall of the room the point is in (its own sides and any wall drawn inside it),
+   or the nearest wall on the floor when the point is in no room. Distance is to the wall itself, so a wall that only lines up with the point from far off does not win */
+function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInPoly(p[0],p[1],o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];
+  const c=wallRuns().filter(r=>!r.curve&&(!r.src||visible(r.src))).map(r=>{const ux=(r.b[0]-r.a[0])/r.L,uy=(r.b[1]-r.a[1])/r.L,al=Math.max(0,Math.min(r.L,(p[0]-r.a[0])*ux+(p[1]-r.a[1])*uy)),q=[r.a[0]+ux*al,r.a[1]+uy*al],dist=Math.hypot(p[0]-q[0],p[1]-q[1]);return{r,al,q,dist}});
+  let l=c;if(rm){const own=c.filter(x=>{/* just clear of the wall's own thickness, towards the point */const f=Math.min(1,(x.r.t/2+30)/(x.dist||1));return pointInPoly(x.q[0]+(p[0]-x.q[0])*f,x.q[1]+(p[1]-x.q[1])*f,rm.pts)});if(own.length)l=own}
+  const b=l.sort((a,b)=>a.dist-b.dist)[0];return b?Object.assign({},b.r,{along:b.al,pd:b.dist}):null}
 function seatWindows(orig,dx,dy){const l=orig.map(([id,o0])=>[byId(id),o0]).filter(([o])=>o);
   /* only when windows are moved on their own; moving walls or rooms with them carries them along unchanged */
   if(!l.length||l.some(([o])=>!isWallMount(o)&&!(o.t==='item'))||l.some(([o])=>o.t==='room'||o.t==='wall'))return;
-  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if(isWallMount(o))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],o.shape==='fcuw'?o.d/2+400:60))})}
+  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if(isWallMount(o))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
 function moveObj(o,o0,dx,dy){
   if(o.t==='item'||o.t==='text'){o.x=o0.x+dx;o.y=o0.y+dy}
   else if(o.t==='room'||o.t==='wall')o.pts=o0.pts.map(p=>[p[0]+dx,p[1]+dy]);
@@ -338,7 +346,7 @@ function rectFinish(a,b){{const d={a,b};
   }}
 /* the rest of the pointer-up cases, split out so the rectangle can also be finished by a second click */
 function SUREST(d){
-  if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old);render()}
+  if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old,d.conf?x=>x.tp===d.o.id:null);if(d.conf)schedule3D();render()}
   if(d.m==='size'){if(d.moved){markDirty();clashDirty=true;schedule3D&&schedule3D()}render();renderInspector();return}
   if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();return}
   if(d.m==='marq'){/* a press on a locked wall, or a drag begun on a locked room, that picked nothing up: say why */if(d.lk&&!sel.size&&(d.lk!=='room'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k>8))lockMsg();renderInspector();render();return}
@@ -442,7 +450,8 @@ function finishPoly(closed){
     if(tool==='road'||tool==='fence'){const site=tool,o={id:uid(),t:'wall',site,spline:siteCurve()||undefined,pts,closed:!!(closed&&pts.length>=3),th:site==='road'?(+P.roadW||6000):150,gid:null};if(site==='fence')o.h=+P.fenceH||2400;
       addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();
       if(S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld))toast(`${site==='road'?'Road':'Fence'} saved to the ground floor: the site shows on ${levelNames(S.bld)[S.bld.levels[groundI(S.bld)].id]} only`);return}
-    if(tool==='trunk'){const o={id:uid(),t:'trunk',pts,w:+P.trunkW||150,h:+P.trunkH||100,drop:30,gid:null};addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();if(!LY('ceil'))toast('Trunking is on the Ceiling layer (currently hidden)');return}
+    if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry tag (currently hidden)')}/* X turned this one run over; the next goes on the room side again */carpSide=1;updateHint();render();renderInspector();if(is3D)build3D();return}
+    if(tool==='trunk'){/* one run per straight piece, and the tool stays on for the next line, as Walls and Carpentry do (owner, 18 Dec 2026) */const out=svcMake(pts);/* a new drainage pipe falls 1:60 toward its last point, each piece carrying on from the one before (owner, 20 Dec 2026: the shallowest fall SVC-D18 allows) */svcFallNew(out);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));svcHiddenNote(out[0]);/* One zone: the new pieces' crossings offset at once */svcOffsetAfterDraw(out.map(o=>o.id))}updateHint();render();renderInspector();if(is3D)build3D();return}
     const out=[{id:uid(),t:'wall',pts,closed:!!(closed&&pts.length>=3),th:newWallTh(),gid:null}];
     if(tool==='spline')out[0].spline=true;
     if(closed&&pts.length>=3){const n=S.objs.filter(o=>o.t==='room').length+1;out.push({id:uid(),t:'room',name:'Room '+n,pts:insetPoly(pts,newWallTh()/2),nowall:true,link:out[0].id,gid:null})}
@@ -461,6 +470,8 @@ function liveSVG(){
   if(drag&&drag.m==='section')s+=`<line class="sec-line" x1="${drag.a[0]}" y1="${drag.a[1]}" x2="${drag.b[0]}" y2="${drag.b[1]}"/>`;
   if(drag&&drag.m==='marq'){const x0=Math.min(drag.a[0],drag.b[0]),y0=Math.min(drag.a[1],drag.b[1]);s+=`<rect class="marq${drag.b[0]<drag.a[0]?' cross':''}" x="${x0}" y="${y0}" width="${Math.abs(drag.b[0]-drag.a[0])}" height="${Math.abs(drag.b[1]-drag.a[1])}"/>`}
   if(polyPts&&polyPts.length){const nx=typedPoint()||nextPolyPt(lastW);const all=polyPts.concat([nx]);
+    if(tool==='carp')s+=carpGhost(all);
+    if(tool==='trunk')s+=svcGhost(all);
     if(tool==='poly')s+=`<path class="wall-ghost" d="M${all.map(p=>p[0]+' '+p[1]).join('L')}" stroke-width="${newWallTh()}"/>`;
     if(tool==='road'||tool==='fence'){const gp=siteCurve()&&all.length>=3?splinePts(all,false):all;s+=`<path class="${tool==='road'?'road-ghost':'fence-ghost'}" d="M${gp.map(p=>p[0]+' '+p[1]).join('L')}" stroke-width="${tool==='road'?(+P.roadW||6000):fs(3)}"/>`}
     if(tool==='spline'){const cl=all.length>=4&&hoverSnap&&Math.hypot(all[0][0]-all.at(-1)[0],all[0][1]-all.at(-1)[1])*V.k<12;const q=splinePts(cl?all.slice(0,-1):all,cl);s+=`<path class="wall-ghost" d="M${q.map(p=>p[0]+' '+p[1]).join('L')}${cl?'Z':''}" stroke-width="${newWallTh()}"/>`}

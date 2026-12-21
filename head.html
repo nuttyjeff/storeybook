@@ -47,7 +47,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-b
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;min-width:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--accent)}
 .btn:disabled{opacity:.4;cursor:default;border-color:var(--line)}
-.btn.icon{padding:0;width:38px}
+.btn.icon{padding:0;width:38px}#b-fb span{display:none}@media (min-width:1440px){#b-fb{width:auto;padding:0 10px}#b-fb span{display:inline}}/* the Feedback button shows on every screen (owner, 16 Dec 2026): below 1366 px the bar's buttons sit a little closer to make its room */@media (max-width:1365px){header.top{column-gap:4px}.top .tb{gap:3px}}@media (min-width:821px) and (max-width:900px){.top .seg .btn{padding:0 7px}}header.top.fb-tight .brand{flex-basis:56px}header.top.fb-tight .tb{gap:1px}header.top.fb-tight .seg .btn{padding:0 6px}header.top.fb-tight2 #b-save{font-size:0;gap:0;padding:0 11px}header.top.fb-tight2 .seg .btn{padding:0 3px}
 .btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.ghost{border-color:transparent;background:transparent}
@@ -535,13 +535,13 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   header.top{padding-block:5px;gap:5px 5px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
   .top .tb{display:contents}
   .top .spacer{display:none}
-  .brand{order:0;flex:1 1 calc(100% - 118px);gap:8px}
+  .brand{order:0;flex:1 1 calc(100% - 158px);gap:8px}
   .brand .logo{width:34px;height:34px}
   .top .status span{display:none}.top .status{min-height:0}
   #pname{font-size:15px;max-width:none}
   #b-save{order:1;font-size:0;gap:0;padding:0 11px;min-height:36px}
   #b-more{order:2}
-  #b-floor{order:3}.seg{order:4}#b-undo{order:5}#b-redo{order:6}#b-del{order:7;display:inline-flex}#b-find{order:8}#b-ai{order:8}#b-set{order:8}#b-lock{order:9}
+  #b-floor{order:3}.seg{order:4}#b-undo{order:5}#b-redo{order:6}#b-del{order:7;display:inline-flex}#b-find{order:8}#b-ai{order:8}#b-set{order:8}#b-fb{order:1}#b-lock{order:9}
   #b-del:disabled{opacity:.35}#b-del:not(:disabled){color:var(--danger,#b3261e)}
   .top .btn{min-height:36px}.top .btn.icon{min-width:34px;padding:0 7px}
   #main .walk-hud{top:58px;left:8px;right:152px;bottom:auto;transform:none;font-size:12px;padding:6px 9px;text-align:left}
@@ -616,7 +616,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
 @media (max-width:360px){.seg .btn{padding:0 2px;font-size:11px;min-width:0}.seg{padding:1px}#b-floor{padding:0 5px;font-size:12px}
   /* 320-px phones: two header rows, not three — Delete moves up beside Save, the segment tightens (40-px finger targets make every button 40 wide) */
   header.top{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));gap:4px 2px}
-  .brand{flex:1 1 calc(100% - 164px);gap:6px}#b-del{order:1}}
+  .brand{flex:1 1 calc(100% - 200px);gap:6px}#b-del{order:1}}
 .upd #upd-x{border:none;background:transparent;color:var(--ink);cursor:pointer;opacity:.7;font-size:14px}
 .snap-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .snap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -721,6 +721,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <button class="btn icon" type="button" id="b-find" title="Search commands (S)" aria-label="Search commands"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <button class="btn icon" type="button" id="b-ai" title="AI assistant" aria-label="AI assistant"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
     <button class="btn icon" type="button" id="b-set" title="Settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="btn icon" type="button" id="b-fb" title="Give feedback" aria-label="Give feedback"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span>Feedback</span></button>
     <button class="btn icon" type="button" id="b-more" title="Menu" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
     <button class="btn primary" type="button" id="b-save" title="Save plan file (Ctrl+S)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Save</button>
   </div>
@@ -806,6 +807,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <button class="btn" type="button" data-tool="spline" title="Curved wall: click points the wall curves through; Enter to end, click the first point to close (U)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 18c3-10 7-12 9-6s6 4 9-6"/></svg>Curve</button>
     <button class="btn" type="button" data-tool="road" title="Lay road: click points along the road's centre line; Enter to end. Width is set in Details"><svg class="ic" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3"/><path d="M12 6v2M12 11v2M12 16v2"/></svg>Road</button>
     <button class="btn" type="button" data-tool="fence" title="Build fence: click points along the boundary; click the first point to close it and mark the site"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V7l2-3 2 3v14M15 21V7l2-3 2 3v14"/><path d="M3 10h18M3 16h18"/></svg>Fence</button>
+    <button class="btn" type="button" data-tool="carp" style="letter-spacing:-.4px" title="Carpentry: built-in benches, cabinets, counters, shelving and panelling. Click points along a wall; Enter to end"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18v13H3zM12 6v13M9 12v2M15 12v2"/></svg>Carpentry</button>
     <button class="btn" type="button" data-tool="shape" id="t-shape" title="Custom shape (G)"><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><rect x="12" y="12" width="8" height="8"/></svg>Shape</button>
     <button class="btn" type="button" data-tool="measure" title="Measure (M)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Measure</button>
     <button class="btn" type="button" data-tool="text" title="Text label (T)"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/></svg>Text</button>
@@ -815,7 +817,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <span class="sep"></span>
     <button class="btn" type="button" id="t-lib" title="Furniture library (Q to search and add, L to show or hide)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7"/><rect x="14" y="4" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Library</button>
     <button class="btn" type="button" id="t-rcp" title="Ceiling plan: fade furniture and work on lights, services and cameras (C)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M12 5v3"/><path d="M5 19h14"/></svg>Ceiling</button>
-    <button class="btn" type="button" id="t-layers" title="Layers"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Layers</button>
+    <button class="btn" type="button" id="t-layers" title="Tags"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Tags</button>
     <button class="btn" type="button" id="t-insp" title="Inspector and schedule (I)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Details</button>
   </nav>
   <div class="coords" id="coords">0, 0 mm</div>
@@ -833,7 +835,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   <div class="pop" id="pop-stl" hidden style="position:fixed;width:250px"><h3 style="margin:0 0 8px">Save STL</h3><label class="fld" style="display:block">Scale<select id="stl-scale" style="width:100%"><option value="1">Full size (1:1)</option><option value="50">1:50</option><option value="100" selected>1:100</option><option value="200">1:200</option><option value="500">1:500</option></select></label><label style="display:flex;gap:6px;align-items:center;margin:8px 0"><input type="checkbox" id="stl-print" checked style="width:auto"> Printable: skip glass and thin floors, add a base slab</label><p class="muted" style="font-size:12px;margin:0 0 8px">Exports what the 3D view shows now, in millimetres with Z up.</p><button class="btn primary sm" type="button" id="stl-go" style="width:100%">Download STL</button></div>
   <div class="pop" id="pop-floor" hidden style="min-width:230px;position:fixed"></div>
   <div class="pop" id="pop-layers" hidden style="width:290px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 4px 6px 8px"><h3 style="margin:0">Layers</h3><button class="btn sm" type="button" id="ly-all">Show all</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 4px 6px 8px"><h3 style="margin:0">Tags</h3><button class="btn sm" type="button" id="ly-all">Show all</button></div>
     <div id="ly-list"></div>
   </div>
   <div id="v3" hidden>
@@ -870,6 +872,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
       <div class="sun-read" id="sun-read"></div>
     </div>
   </div>
+  <div class="pop" id="pop-fb" hidden style="right:12px;top:8px"></div>
   <div class="pop" id="pop-set" hidden style="right:12px;top:8px;width:320px">
     <h3>Settings</h3>
     <div class="grp">Colours</div>

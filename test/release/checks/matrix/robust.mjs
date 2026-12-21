@@ -457,7 +457,9 @@ async function gPersist(b,add){const P=ID+'ps-';const pg=await openPage(b,'deskt
   try{await ev(qp,()=>{const real=Storage.prototype.setItem;window.__quota=0;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('osk-')){window.__quota++;throw new DOMException('The quota has been exceeded.','QuotaExceededError')}return real.call(this,k,v)}});
     await frameSample(qp);await ev(qp,()=>window.__osp.toastOff());const n0=await nObjs(qp);
     await dock(qp,'room');await dragW(qp,[2000,20000],[6000,23000]);await dock(qp,'select');const n1=await nObjs(qp);
-    const toast=await waitF(qp,()=>{const t=document.querySelector('#toast');return !t.hidden&&/(storage|full|not (been )?(auto)?saved|save to a file|quota)/i.test(t.textContent)},null,3000);
+    /* the warning is said once. An autosave still waiting from the page's own start can fail, and say it, before the toast is cleared above (seen once on GitHub, 16 Dec 2026):
+       the app's list of the messages it has shown tells whether the user was warned, whichever save it was */
+    const toast=await waitF(qp,()=>{const RE=/(storage|full|not (been )?(auto)?saved|save to a file|quota)/i,t=document.querySelector('#toast');return (!t.hidden&&RE.test(t.textContent))||window.__osp.toasts().some(x=>RE.test(x.m))},null,3000);
     const status=await waitF(qp,()=>/not autosaved|full|blocked/i.test(document.querySelector('#status').textContent),null,3000);
     add(P+'quota-toast','desktop: when browser storage is full, the user gets a warning toast',n1===n0+1&&toast&&(await ev(qp,()=>window.__quota!==undefined)),{n0,n1,toast,status:await ev(qp,()=>document.querySelector('#status').textContent),tries:await ev(qp,()=>window.__quota)});
     add(P+'quota-status','desktop: when browser storage is full, the status line says autosave is failing',n1===n0+1&&status,{status:await ev(qp,()=>document.querySelector('#status').textContent)});

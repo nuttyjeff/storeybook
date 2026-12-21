@@ -55,10 +55,10 @@ const isWallish=o=>o.t==='room'||o.t==='wall';
 /* a room made by closing a wall keeps following that wall's curves and corners */
 /* a new corner where the wall (or room edge) was double-clicked; a curved side splits into two arcs on the same circle */
 /* after a wall or room is reshaped, doors, windows and wall FCUs that sat on a changed edge move with it */
-function followWall(o,old){if(!old||!o.pts||o.spline)return;const closed=o.t==='room'||!!o.closed,n=old.length;if(o.pts.length!==n)return;
+function followWall(o,old,skip){if(!old||!o.pts||o.spline)return;const closed=o.t==='room'||!!o.closed,n=old.length;if(o.pts.length!==n)return;
   const segs=[];for(let i=0;i<(closed?n:n-1);i++){const j=(i+1)%n,a=old[i],b=old[j],A=o.pts[i],B=o.pts[j];if(a[0]===A[0]&&a[1]===A[1]&&b[0]===B[0]&&b[1]===B[1])continue;segs.push([a,b,A,B])}
   if(!segs.length)return;const tol=Math.max(o.th||0,P.wall||0,150)/2+200;
-  S.objs.filter(x=>isOpening(x)||isWallMount(x)).forEach(x=>{for(const[a,b,A,B]of segs){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,dx=x.x-a[0],dy=x.y-a[1],al=dx*ux+dy*uy,pd=-dx*uy+dy*ux;
+  S.objs.filter(x=>(isOpening(x)||isWallMount(x))&&!(skip&&skip(x))).forEach(x=>{for(const[a,b,A,B]of segs){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,dx=x.x-a[0],dy=x.y-a[1],al=dx*ux+dy*uy,pd=-dx*uy+dy*ux;
     if(al<-50||al>L+50||Math.abs(pd)>tol+(x.d||0)/2)continue;const L2=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L2<1)continue;const vx=(B[0]-A[0])/L2,vy=(B[1]-A[1])/L2,t=Math.max(0,Math.min(L2,al/L*L2));
     x.x=Math.round(A[0]+vx*t-vy*pd);x.y=Math.round(A[1]+vy*t+vx*pd);const da=(Math.atan2(vy,vx)-Math.atan2(uy,ux))*180/Math.PI;x.r=Math.round(((x.r||0)+da)%360*10)/10;break}});clashDirty=true}
 /* a four-corner room (or closed wall) with square corners: dragging one corner keeps it a rectangle, the opposite corner stays put */

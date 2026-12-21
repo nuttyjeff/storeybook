@@ -88,6 +88,7 @@ document.addEventListener('keydown',e=>{
   if(detBox&&e.key==='Enter'){e.preventDefault();runDetect(null);return}
   if(e.key==='Escape'){escapeAction();return}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteAction();return}
+  if(k==='x'&&carpFlipKey())return;
   if(k==='x'){if(tool==='place'&&placeLib&&/^door/.test(placeLib.shape)){if(e.shiftKey){placeRot=(placeRot+180)%360;if(placeLib.shape==='door')placeFlip=!placeFlip}else if(placeLib.shape==='door')placeFlip=!placeFlip;drawOverlay();return}if(applyDoorFlip(e.shiftKey))return}
   if(k==='r'){rotateSel(e.shiftKey?-90:90);return}
   if(k==='q'){openAddFurniture();return}

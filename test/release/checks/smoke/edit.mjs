@@ -88,4 +88,13 @@ export const checks=[
      const first=document.querySelector('#ptabs .ptab');first.click();await w(200);const sw=o.curTab().id===ids[0];/* tidy: close the two extra tabs, back to the first plan */for(const t of o.tabsRaw().slice())if(t.id!==r0.ids[0])o.closeTab(t);await w(200);return {ids,raw,cur,sw,left:o.tabsRaw().length}},r0);
    add(R,'s-tab-drag','plan tabs: dragging the first tab past the others moves it to the end, the open plan stays open, and a click still switches tabs',r0.ids.length>=2&&r.ids.length===r0.ids.length&&r.ids[r.ids.length-1]===r0.ids[0]&&r.ids.join()===r.raw.join()&&r.cur===r0.cur0&&r.sw&&r.left===1,{before:r0.ids,...r})}
   return R}},
+  /* Details after Undo and Redo (backlog, 18 Dec 2026): a room's Width typed in Details, then Ctrl+Z and Ctrl+Y with the room still selected */
+{id:'s-undo-details',open:{sample:false,viewport:{width:1400,height:900}},
+ run:async(pg,{add})=>{const R=[];const d={};try{
+   await ev(pg,()=>{const o=window.__osp,p=o.blankPlan();o.newTab(p);o.addObjs([{id:'r1',t:'room',name:'Office',pts:[[0,0],[6000,0],[6000,4000],[0,4000]],gid:null}],false);o.fit();o.selectIds(['r1'])});await pg.waitForTimeout(400);
+   const rd=()=>ev(pg,()=>[document.querySelectorAll('#p-sel input')[1].value,window.__osp.byId('r1').pts[1][0]]);
+   d.w0=await rd();const w=pg.locator('#p-sel input').nth(1);await w.fill('8000');await w.press('Enter');await pg.waitForTimeout(400);d.typed=await rd();
+   const c=await ev(pg,()=>{const v=window.__osp.view(),r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(3000-v.x)*v.k,r.top+(2000-v.y)*v.k]});await pg.mouse.click(c[0],c[1]);await pg.waitForTimeout(300);await pg.keyboard.press('Control+z');await pg.waitForTimeout(500);d.undo=await rd();
+   await pg.keyboard.press('Control+y');await pg.waitForTimeout(500);d.redo=await rd();d.errs=pg.errs.slice(0,3)}catch(e){d.err=String(e).slice(0,200)}
+  add(R,'s-undo-details','Details follows Undo and Redo: a room\'s Width typed as 8000 reads 6000 again after Ctrl+Z and 8000 after Ctrl+Y while the room stays selected',!d.err&&d.w0[0]==='6000'&&d.typed.join()==='8000,8000'&&d.undo.join()==='6000,6000'&&d.redo.join()==='8000,8000'&&!d.errs.length,d);return R}},
 ];

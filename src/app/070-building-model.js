@@ -5,9 +5,14 @@
    and room names can differ per floor. plan.objs always holds the active floor (base + fit-out) so every editing tool works unchanged;
    it is split back into the building whenever the plan is saved, autosaved or another floor is opened. */
 const BLD_DEF={ceiling:2800,void:900,slab:250,slabB1:400,roofSlab:300,parapet:1000};
+/* a plan made with open ceilings (oc 1) starts with the slab soffit 3,600 above the floor (owner, 20 Dec 2026: "3,600 everywhere", replacing 3,000 of 19 Dec;
+   doors keep their own 2,100 and windows their own head, only full-height joinery and glazing rise to the slab):
+   its ceiling void is what is left above the 2,800 a false ceiling starts at. The numbers are written into the plan's own building the first time it is made,
+   so a plan made before keeps the 900 it was saved with, and a file that has no number for it still gets 900 */
+const BLD_OPEN_VOID=800;
 const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o));
 function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null||(typeof BLD_DEF[k]==='number'&&!(num(plan.bld[k],-1)>=0)))plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
-  const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
+  const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,plan.oc===1?{void:BLD_OPEN_VOID}:null,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
 /* which floors a core runs through: from / to are level ids, empty = lowest / highest */
 function coreRange(b,c){const L=b.levels;let lo=c.from?L.findIndex(l=>l.id===c.from):0,hi=c.to?L.findIndex(l=>l.id===c.to):L.length-1;if(lo<0)lo=0;if(hi<0)hi=L.length-1;if(hi<lo)[lo,hi]=[hi,lo];return[lo,hi]}
 const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
@@ -37,14 +42,17 @@ function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);con
 function activeStored(){const b=S.bld,l=bldLevel(S);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
 
 let LIB;const libNotes=[];
-try{LIB=libFromCSV(store.get('osk-lib')||DEFAULT_LIB_CSV)}catch(e){LIB=libFromCSV(DEFAULT_LIB_CSV)}
+try{LIB=libFromCSV(store.get('osk-lib')||libBuiltIn())}catch(e){LIB=libFromCSV(libBuiltIn())}
 {const saved=store.get('osk-lib');let lv=saved?Math.floor(num(store.get('osk-lib-v'),1)):LIB_V;
   /* the first build with sets marked its upgrade with osk-sets-added; it still needs the later steps, which are safe to rerun */
   while(lv<LIB_V){try{if(LIB_STEPS[lv])LIB_STEPS[lv](LIB,libNotes)}catch(e){console.error(e)}lv++}
   if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
 const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
 
-const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid()});
+/* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad).
+   oc 1: open ceilings (owner, 18 Dec 2026: "New plans start open"): in a plan made from now on a room is open to the slab soffit unless it is given a ceiling.
+   A plan without the mark (every plan made before) keeps its rooms on the floor's ceiling; see 449-ceilings.js */
+const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1,oc:1});
 let S=blankPlan();
 let sel=new Set();
 let fileHandle=null, dirty=false;

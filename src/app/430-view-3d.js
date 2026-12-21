@@ -126,6 +126,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
       drawD3Overlay();return}
     if(d3down&&d3ClickPoly(tool)){const moved=Math.hypot(e.clientX-d3down.x,e.clientY-d3down.y)>5;d3down=null;if(moved)return;/* was an orbit */
       const w=floorAt(e);if(!w)return;
+      if(tool==='trunk'&&svcKind()==='riser'){svcPlaceRiser(d3Next(w));drawD3Overlay();return}
       if(polyPts&&polyPts.length>=2){const p0=projG(polyPts[0][0],polyPts[0][1]),cur=[e.clientX-$('#v3c').getBoundingClientRect().left,e.clientY-$('#v3c').getBoundingClientRect().top];if(Math.hypot(p0[0]-cur[0],p0[1]-cur[1])<12){finishPoly(true);drawD3Overlay();return}}
       const np=d3Next(w);if(!polyPts)polyPts=[np];else polyPts.push(np);lastW3=w;drawD3Overlay();polyBar();escSync()}
   };
@@ -155,7 +156,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     if(P.osnap&&!e.altKey){const r=objSnap(mv3.orig,dx,dy);dx=r[0];dy=r[1]}
     if(e.shiftKey||mv3.hold!=null){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}
     mv3.dx=dx;mv3.dy=dy;const s=0.001;mv3.orig.forEach(([id,o0])=>{const g=mv3.gs[id];if(!g)return;const o=byId(id);
-      if(isWallMount(o)&&!e.altKey){const t=clone(o0);if(seatWindow(t,[o0.x+dx,o0.y+dy],600,mv3.cur&&mv3.cur[id]!==undefined?mv3.cur[id]:((mv3.cur=mv3.cur||{})[id]=wallAt([o0.x,o0.y],60)))){g.position.set(t.x*s,0,t.y*s);g.rotation.y=-(t.r||0)*Math.PI/180;mv3.seat=mv3.seat||{};mv3.seat[id]=t;return}}if(mv3.seat)delete mv3.seat[id];g.position.set((o0.x+dx)*s,0,(o0.y+dy)*s)});
+      if(isWallMount(o)&&!e.altKey){const t=clone(o0);if(seatWindow(t,[o0.x+dx,o0.y+dy],600,mv3.cur&&mv3.cur[id]!==undefined?mv3.cur[id]:((mv3.cur=mv3.cur||{})[id]=wallAt([o0.x,o0.y],60)))){g.position.set(t.x*s,(+o0.z||0)*s,t.y*s);g.rotation.y=-(t.r||0)*Math.PI/180;mv3.seat=mv3.seat||{};mv3.seat[id]=t;return}}if(mv3.seat)delete mv3.seat[id];g.position.set((o0.x+dx)*s,(+o0.z||0)*s,(o0.y+dy)*s)});
     $('#coords').textContent=`${fmt(mv3.orig[0][1].x+dx)}, ${fmt(mv3.orig[0][1].y+dy)} mm`});
   const end3=e=>{if(!mv3)return;if(e&&e.pointerId!==mv3.pid){if(e.pointerId===mv3.hold){mv3.hold=null;e.stopPropagation()}return}const m=mv3;mv3=null;down=null;if(!m.moved)return;m.orig.forEach(([id,o0])=>{const o=byId(id);if(!o)return;moveObj(o,o0,m.dx,m.dy);const t=m.seat&&m.seat[id];if(t){o.x=t.x;o.y=t.y;o.r=t.r;o.d=t.d}});clashDirty=true;markDirty();render();renderInspector();build3D()};
   cv.addEventListener('pointerup',end3,true);cv.addEventListener('pointercancel',end3,true);
@@ -164,7 +165,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   const arr3Off=()=>{if(!arr3)return;try{cv.releasePointerCapture(arr3.pid)}catch(err){}arr3=null;T3.controls.enabled=true;ghost3D(null)};
   v3w.addEventListener('pointerdown',e=>{if(e.target!==cv||tool!=='place'||!placeLib||WALK.on||bldView||e.button!==0)return;if(e.pointerType==='touch')return;
     if(placeLib.missing){e.stopPropagation();return toast('This set uses items that are not in the library.')}if(placeLib.shape==='window'||placeLib.shape==='fcuw')return;
-    const p=floorAt(e);if(!p)return;e.stopPropagation();e.preventDefault();const gh=ghostAt(p,e.altKey);arr3={pid:e.pointerId,gh,a:p,b:p,sx:e.clientX,sy:e.clientY,moved:false};T3.controls.enabled=false;try{capPtr(cv,e.pointerId)}catch(err){}},true);
+    const p=floorAt(e);if(!p)return;e.stopPropagation();e.preventDefault();const gh=ghostAt(p,e.altKey);/* a wall item goes on one at a time, onto the wall nearest the click */if(libWall(placeLib)){addObjs(gh.objs,false);build3D();return}arr3={pid:e.pointerId,gh,a:p,b:p,sx:e.clientX,sy:e.clientY,moved:false};T3.controls.enabled=false;try{capPtr(cv,e.pointerId)}catch(err){}},true);
   v3w.addEventListener('pointermove',e=>{if(!arr3||e.pointerId!==arr3.pid)return;e.stopPropagation();const p=floorAt(e);if(!p)return;arr3.b=p;
     if(!arr3.moved&&Math.hypot(e.clientX-arr3.sx,e.clientY-arr3.sy)>6)arr3.moved=true;if(arr3.moved){const cs=arrCopies(arr3);ghost3D(cs.flat());$('#coords').textContent=`${cs.length} × ${placeLib.name}`}},true);
   v3w.addEventListener('pointerup',e=>{if(!arr3||e.pointerId!==arr3.pid)return;e.stopPropagation();const d=arr3;arr3Off();const list=d.moved?arrCopies(d).flat():d.gh.objs;addObjs(list,false);if(d.moved)toast(`Placed ${arrCopies(d).length} × ${placeLib?placeLib.name:'item'}`);build3D()},true);
@@ -195,7 +196,7 @@ function floorAt(e){const{THREE,camera}=T3;const r=$('#v3c').getBoundingClientRe
 /* see-through preview of what the next click will place */
 function ghost3D(objs){if(!T3||!T3.ghost)return;kick3D();const{THREE}=T3,G=T3.ghost,s=0.001;G.children.slice().forEach(c=>{c.geometry&&c.geometry.dispose();G.remove(c)});if(!objs)return;
   const m=T3.ghostMat||(T3.ghostMat=new THREE.MeshBasicMaterial({color:new THREE.Color(cssColor('--accent')),transparent:true,opacity:0.35,depthWrite:false}));
-  objs.forEach(o=>{const h=Math.max(30,o.h||750);bodyLocal(o).forEach(p=>{const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0]*s,-q[1]*s)));const geo=new THREE.ExtrudeGeometry(sh,{depth:h*s,bevelEnabled:false});geo.rotateX(-Math.PI/2);const me=new THREE.Mesh(geo,m);me.position.set(o.x*s,0,o.y*s);me.rotation.y=-(o.r||0)*Math.PI/180;G.add(me)})})}
+  objs.forEach(o=>{const h=Math.max(30,o.h||750);bodyLocal(o).forEach(p=>{const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0]*s,-q[1]*s)));const geo=new THREE.ExtrudeGeometry(sh,{depth:h*s,bevelEnabled:false});geo.rotateX(-Math.PI/2);const me=new THREE.Mesh(geo,m);me.position.set(o.x*s,(isCeil(o)?0:+o.z||0)*s,o.y*s);me.rotation.y=-(o.r||0)*Math.PI/180;G.add(me)})})}
 function size3D(){if(!T3)return;const r=$('#v3').getBoundingClientRect();T3.renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);T3.camera.aspect=r.width/Math.max(1,r.height);T3.camera.updateProjectionMatrix();kick3D()}
 function schedule3D(){if(!is3D)return;clearTimeout(t3Timer);t3Timer=setTimeout(build3D,60)}
 /* ---- the selection in 3D, shown in place ----
@@ -225,8 +226,9 @@ function sel3DApply(){if(!T3||!T3.group)return;const{THREE}=T3,G=T3.group,s=0.00
   T3.need=true;T3.last=performance.now()}
 function clear3D(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3&&T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});group.clear()}
 /* tg/opts: the Building view builds each floor into its own group: no ground, grid, underlay or framing, walls up to the slab, furniture optional */
-function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
+function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that clash are tinted red */try{svc3DIds=svcClashIdSet()}catch(e){svc3DIds=new Set()}}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
   if(!T3)return;if(bldView&&!tg){const r=buildBld3D();sel3DApply();T3.csig=sig3C();return r}const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
+  if(!sub&&!bldView)devSync();
   if(!sub){T3.cy=0;bldLabels(null)}
   if(!sub)group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});
   /* shadow detail follows the sun study: 2048 for a study, 1024 for everyday depth cues (half the shadow-pass cost) */
@@ -259,7 +261,10 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
   // walls, deduplicated, with door openings
   const doors=S.objs.filter(o=>isOpening(o)&&visible(o));
   const ceilH=opts.ceil!=null?opts.ceil:(S.bld?lvVal(S.bld,bldLevel(S),'ceiling'):2800);
-  const openV=d=>{if(!isWin(d))return[0,Math.min(ceilH,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,ceilH):ceilH]};
+  /* the slab soffit above this floor: its ceiling plus its ceiling void (the Building view passes both as its wall height) */
+  const sofH=opts.ceil!=null&&opts.wallH!=null?Math.max(ceilH,opts.wallH):ceilH+Math.max(0,S.bld?lvVal(S.bld,bldLevel(S),'void'):BLD_DEF.void);
+  /* a door or window head is capped at the floor's ceiling height, or at the slab soffit where the room on either side is open to it */
+  const openV=d=>{const cap=fcCapAt(d.x,d.y,d.r,ceilH,sofH);if(!isWin(d))return[0,Math.min(cap,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,cap):cap]};
   const segMap=new Map();const key=p=>Math.round(p[0])+','+Math.round(p[1]);
   const addSeg=(a,b,th,col,id)=>{const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);if(!segMap.has(k1)&&!segMap.has(k2))segMap.set(k1,[a,b,th,col,id])};
   const wsg=rooms.some(o=>o.sg)?rsWalls(S.objs).flatMap(w=>wallSegs(w)):[];
@@ -291,21 +296,22 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
   /* the building's facade (Jeff, 10 Dec 2026): with a glass facade the outside walls are glass, so they are left out here and the facade's glass skin stands in their place */const fk=S.bld?facadeAt(S.bld,opts.lvI!=null?S.bld.levels[opts.lvI]:bldLevel(S)):'render',fRooms=S.objs.some(o=>o.t==='room'&&o.facade),fLv=S.bld?(opts.lvI!=null?S.bld.levels[opts.lvI]:bldLevel(S)):null,fCol=fLv&&+fLv.fcol>0&&FAC_COLS[+fLv.fcol]?+fLv.fcol:0,fPl=(fk!=='render'||fRooms||fCol||facOpt('render','win')||facOpt('render','col')||facOpt('render','walk'))&&wallH>0?floorPlate():[],fKindOf=id=>{const r=id&&byId(id);return r&&r.t==='room'&&FACADES.some(f=>f[0]===r.facade)?r.facade:fk};
   const pwc=planWallCol();segMap.forEach(([a,b,t,wcol,wid])=>{
     const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;
+    /* walls shown to the ceiling: a wall of a room that is open to the soffit rises to the soffit */const wTop=wallH>=ceilH-5&&wallH<sofH&&fcWallOpen(a,b,t,ceilH,sofH)?sofH:wallH;
     const ops=[];doors.forEach(d=>{const dx=d.x-a[0],dy=d.y-a[1];const along=dx*ux+dy*uy,perp=Math.abs(-dx*uy+dy*ux);const an=(d.r||0)*Math.PI/180;const par=Math.abs(Math.cos(an)*ux+Math.sin(an)*uy);if(perp<t/2+(isWin(d)?d.d/2:d.d)+30&&par>0.95&&along>-d.w/2&&along<L+d.w/2){const v=openV(d);ops.push([Math.max(0,along-d.w/2),Math.min(L,along+d.w/2),v[0],v[1],isWin(d)])}});
     /* split the run at every opening edge; each slice keeps the wall that no opening covers */
     const cuts=[...new Set([0,L].concat(ops.flatMap(o=>[o[0],o[1]])))].sort((p,q)=>p-q);const pieces=[];
     for(let ci=0;ci+1<cuts.length;ci++){const p0=cuts[ci],p1=cuts[ci+1];if(p1-p0<1)continue;const mid=(p0+p1)/2;const hs=ops.filter(o=>o[0]<=mid&&o[1]>=mid).map(o=>[o[2],o[3]]).sort((p,q)=>p[0]-q[0]);
-      let y=0;hs.forEach(([b0,b1])=>{if(b0>y)pieces.push([p0,p1,y,b0]);y=Math.max(y,b1)});if(y<Math.max(wallH,1))pieces.push([p0,p1,y,Math.max(wallH,1)])}
+      let y=0;hs.forEach(([b0,b1])=>{if(b0>y)pieces.push([p0,p1,y,b0]);y=Math.max(y,b1)});if(y<Math.max(wTop,1))pieces.push([p0,p1,y,Math.max(wTop,1)])}
     if(!sub)ops.forEach(o=>{if(o[4])T3.cols.push({a:[a[0]+ux*o[0],a[1]+uy*o[0]],b:[a[0]+ux*o[1],a[1]+uy*o[1]],t})});
     /* merge slices that end up the same so walls stay single boxes */
     for(let pi=pieces.length-1;pi>0;pi--){const A=pieces[pi-1],B=pieces[pi];if(Math.abs(A[1]-B[0])<0.5&&A[2]===B[2]&&A[3]===B[3]){A[1]=B[1];pieces.splice(pi,1)}}
     const tt=t+(wi++%3)*1.5,fOut=fPl.length&&/^(glass|fins)$/.test(fKindOf(wid))&&runIsOutside({a,b,t,L},fPl);
-    pieces.forEach(([p0,p1,h0,h1])=>{if(p0<=0)p0=-t/2;if(p1>=L)p1=L+t/2;const len=p1-p0;if(len<1)return;if(h0===0&&!sub)T3.cols.push({a:[a[0]+ux*p0,a[1]+uy*p0],b:[a[0]+ux*p1,a[1]+uy*p1],t});if(wallH<=0||h1<=h0)return;if(fOut)return;h1=Math.min(h1,wallH);const m=new THREE.Mesh(new THREE.BoxGeometry(len*s,(h1-h0)*s,tt*s),mat(wcol||pwc,!sub&&wid?{__hl:0.35}:null));if(!sub&&wid){m.userData.id=wid;m.userData.paint='wall'}const mid=(p0+p1)/2;m.position.set((a[0]+ux*mid)*s,((h0+h1)/2)*s,(a[1]+uy*mid)*s);m.rotation.y=-Math.atan2(uy,ux);m.castShadow=true;m.receiveShadow=true;group.add(m)});
+    pieces.forEach(([p0,p1,h0,h1])=>{if(p0<=0)p0=-t/2;if(p1>=L)p1=L+t/2;const len=p1-p0;if(len<1)return;if(h0===0&&!sub)T3.cols.push({a:[a[0]+ux*p0,a[1]+uy*p0],b:[a[0]+ux*p1,a[1]+uy*p1],t});if(wallH<=0||h1<=h0)return;if(fOut)return;h1=Math.min(h1,wTop);const m=new THREE.Mesh(new THREE.BoxGeometry(len*s,(h1-h0)*s,tt*s),mat(wcol||pwc,!sub&&wid?{__hl:0.35}:null));if(!sub&&wid){m.userData.id=wid;m.userData.paint='wall'}const mid=(p0+p1)/2;m.position.set((a[0]+ux*mid)*s,((h0+h1)/2)*s,(a[1]+uy*mid)*s);m.rotation.y=-Math.atan2(uy,ux);m.castShadow=true;m.receiveShadow=true;group.add(m)});
   });
   /* the facade's skin in the 3D and Walk views, as high as the walls are shown (the Building view adds its own, floor by floor, over the slabs too) */if(!sub&&fPl.length){const fc=T3.facCache=T3.facCache||{},gi=S.bld.levels.findIndex(x=>x.kind!=='B'),here=S.bld.levels.indexOf(bldLevel(S));fPl.forEach(poly=>facSkin(group,poly,doors,0,Math.max(wallH,1),fk+(fCol?'#'+fCol:''),fc,here===gi,S.objs))}
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
-  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&((o.h||0)>=300||isCol(o)||isCore(o))){
+  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||isCol(o)||isCore(o)||(isCarp(o)&&carpH(o)>=300))){
     if(isCore(o)&&o.shape==='stair'){const G=stairGeo(o,ftfH);if(S.bld&&coreUp(S.bld,o,lvI)){const hw=G.hw,hd=G.hd,t=150;[rectP(-G.g0/2,-G.hd+G.Ld,G.g0/2,G.hd),rectP(-hw-t,-hd-t,hw+t,-hd),rectP(-hw-t,-hd,-hw,hd),rectP(hw,-hd,hw+t,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}))}return}
     if(isCore(o)&&o.shape==='lift'){const t=200,hw=o.w/2,hd=o.d/2,oh=Math.min(550,Math.max(60,(o.w-2*t-200)/2));[rectP(-hw,-hd,hw,-hd+t),rectP(-hw,-hd,-hw+t,hd),rectP(hw-t,-hd,hw,hd),rectP(-hw,hd-t,-oh,hd),rectP(oh,hd-t,hw,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}));return}
     /* trees: only the trunk blocks the walker, so you can walk under the canopy (shrubs under 1.5 m stay solid) */
@@ -314,14 +320,16 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
   // furniture
   const showCeil=wallH>=ceilH-5;
   /* walking: a ceiling overhead, open where a stair or lift goes up */
-  if(!sub&&WALK.on&&!WALK.roof&&S.bld&&P.wall3d==='full'){const li=S.bld.levels.indexOf(bldLevel(S));const ups=S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,li));const cm=stdMat({color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1});
-    floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,cm);m.position.y=ceilH*s;m.userData.noExport=true;group.add(m);
+  if(!sub&&WALK.on&&!WALK.roof&&S.bld&&P.wall3d==='full'){const li=S.bld.levels.indexOf(bldLevel(S)),floorCeil=S.oc!==1;const ups=S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,li));const cm=stdMat({color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1});
+    floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);/* a room that is open to the soffit, or whose own false ceiling is higher, has no floor ceiling over it */fcHoles(sh,ceilH,sofH);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,cm);m.position.y=ceilH*s;m.userData.noExport=true;/* a plan with open ceilings has no ceiling over the whole floor */if(floorCeil)group.add(m);
       /* the floor above, seen through a stair opening */const sh2=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh2,ups,poly);const g2=new THREE.ShapeGeometry(sh2);g2.rotateX(-Math.PI/2);const m2=new THREE.Mesh(g2,cm);m2.position.y=(levelStack(S.bld)[li].ftf-2)*s;m2.userData.noExport=true;group.add(m2)})}
   /* sun study: an invisible ceiling that still casts a shadow, so the interior is lit only through window and door openings and not from an open top. Stair and lift shafts stay open to the sky. */
   if(!sub&&!bldView&&SUN.on&&!WALK.on&&wallH>0){const ups=S.bld?S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,lvI)):[];const inv=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});const cyH=Math.min(ceilH,wallH);
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,inv);m.position.y=cyH*s;m.castShadow=true;m.receiveShadow=false;m.userData.noExport=true;group.add(m)})}
-  S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)).forEach(o=>{
+  /* the Building view shows the building's outside: no service runs, risers or devices (owner, 20 Dec 2026: "building is mainly to show the facade"); the 3D and Walk views keep them */
+  S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)&&!(sub&&(isDev(o)||isRiser(o)))).forEach(o=>{
     const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,(+o.z||0)*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
+    /* a ceiling item hangs from the ceiling of the room it is in: that room's false ceiling, the floor's ceiling, or the soffit where the room is open */const cH=isCeil(o)?ceilAt(o.x,o.y,ceilH,sofH):ceilH;
     const col=o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));
     const m=mat(col,{__hl:0.45}),lm=mat(legCol,{__hl:0.45});
     const H=Math.max(30,o.h||750),w=o.w,d=o.d,hw=w/2,hd=d/2;
@@ -356,19 +364,23 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
           T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide}}
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
-    else if(isCeil(o)){const top=ceilH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
+    else if(isDev(o)){devModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
+    else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}
+    else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
+    else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?cH-(o.drop||0)-Math.max(10,o.h||50):0,cH)){}
+    else if(isCeil(o)){const top=cH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
         dk=mat('#23282e',{__hl:0.4}),glow=mat('#fffbe8',{emissive:'#fff3c4',emissiveIntensity:0.9,__hl:['#fff3c4',0.5]});
-      const hang=y0=>{if(o.drop>0)[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>cyl(3,y0,ceilH,a*hw*0.8,b*hd*0.8,grey))};
-      if(shp==='cctv'){cyl(hw,top-25,top,0,0,white);const dm=new THREE.Mesh(new THREE.SphereGeometry(hw*0.8*s,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2),dk);dm.position.y=(top-25)*s;g.add(dm);if(o.drop>0)cyl(15,top,ceilH,0,0,grey)}
-      else if(shp==='cctvb'){cyl(30,top-60,ceilH,0,0,grey);const b=new THREE.Group();/* hinged at the top-back on its mount, so tilting swings the lens down and nothing rises into the ceiling */b.position.y=top*s;b.position.z=-d/2*s;b.rotation.x=(o.tilt||0)*Math.PI/180;g.add(b);const bm=new THREE.Mesh(new THREE.BoxGeometry(w*s,hh*s,(d-6)*s),white);bm.position.y=-hh/2*s;bm.position.z=(d/2-3)*s;b.add(bm);const ln=new THREE.Mesh(new THREE.CylinderGeometry(w*0.3*s,w*0.3*s,6*s,16),dk);ln.rotation.x=Math.PI/2;ln.position.y=-hh/2*s;ln.position.z=(d-3)*s;b.add(ln)}
-      else if(shp==='fan'){cyl(12,top-hh+120,ceilH,0,0,grey);cyl(90,top-hh,top-hh+120,0,0,white);[0,120,240].forEach(a=>{const bl=new THREE.Mesh(new THREE.BoxGeometry(hw*0.85*s,8*s,130*s),white);const p=new THREE.Group();p.rotation.y=a*Math.PI/180;p.position.y=(top-hh+60)*s;bl.position.x=hw*0.5*s;bl.rotation.x=0.12;p.add(bl);g.add(p)})}
-      else if(shp==='pend'){cyl(4,top-hh+150,ceilH,0,0,dk);cyl(hw*0.25,top-hh,top-hh+150,0,0,dk,hw);cyl(hw*0.85,top-hh-2,top-hh,0,0,glow)}
+      const hang=y0=>{if(o.drop>0)[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>cyl(3,y0,cH,a*hw*0.8,b*hd*0.8,grey))};
+      if(shp==='cctv'){cyl(hw,top-25,top,0,0,white);const dm=new THREE.Mesh(new THREE.SphereGeometry(hw*0.8*s,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2),dk);dm.position.y=(top-25)*s;g.add(dm);if(o.drop>0)cyl(15,top,cH,0,0,grey)}
+      else if(shp==='cctvb'){cyl(30,top-60,cH,0,0,grey);const b=new THREE.Group();/* hinged at the top-back on its mount, so tilting swings the lens down and nothing rises into the ceiling */b.position.y=top*s;b.position.z=-d/2*s;b.rotation.x=(o.tilt||0)*Math.PI/180;g.add(b);const bm=new THREE.Mesh(new THREE.BoxGeometry(w*s,hh*s,(d-6)*s),white);bm.position.y=-hh/2*s;bm.position.z=(d/2-3)*s;b.add(bm);const ln=new THREE.Mesh(new THREE.CylinderGeometry(w*0.3*s,w*0.3*s,6*s,16),dk);ln.rotation.x=Math.PI/2;ln.position.y=-hh/2*s;ln.position.z=(d-3)*s;b.add(ln)}
+      else if(shp==='fan'){cyl(12,top-hh+120,cH,0,0,grey);cyl(90,top-hh,top-hh+120,0,0,white);[0,120,240].forEach(a=>{const bl=new THREE.Mesh(new THREE.BoxGeometry(hw*0.85*s,8*s,130*s),white);const p=new THREE.Group();p.rotation.y=a*Math.PI/180;p.position.y=(top-hh+60)*s;bl.position.x=hw*0.5*s;bl.rotation.x=0.12;p.add(bl);g.add(p)})}
+      else if(shp==='pend'){cyl(4,top-hh+150,cH,0,0,dk);cyl(hw*0.25,top-hh,top-hh+150,0,0,dk,hw);cyl(hw*0.85,top-hh-2,top-hh,0,0,glow)}
       else if((shp==='panel'||shp==='linear'||shp==='dl')&&o.code!=='EXIT'){if(ROUND_SHAPES.includes(shp))cyl(hw,bot,top,0,0,white);else box(-hw,-hd,hw,hd,bot,top,white);if(ROUND_SHAPES.includes(shp))cyl(hw*0.85,bot-2,bot,0,0,glow);else box(-hw*0.92,-hd*0.92,hw*0.92,hd*0.92,bot-2,bot,glow)}
       else if(shp==='acp'||shp==='baffle'){box(-hw,-hd,hw,hd,bot,top,mat(dark?'#6e7782':'#7d8794',{__hl:0.4}));hang(top)}
       else if(shp==='fcuw'){box(-hw,-hd,hw,hd,bot,top,white);box(-hw*0.88,hd-40,hw*0.88,hd+3,bot+25,bot+70,dk)}
       else if(shp==='fcu'){box(-hw,-hd,hw,hd,bot,top,white);box(-hw*0.6,-hd*0.6,hw*0.6,hd*0.6,bot-3,bot,grey)}
       else if(shp==='grille'||shp==='grillr'){box(-hw,-hd,hw,hd,bot,top,grey)}
-      else if(o.code==='EXIT'){box(-hw,-hd,hw,hd,bot,top,mat('#1f9d55',{emissive:'#1f9d55',emissiveIntensity:0.6}));cyl(4,top,ceilH,0,0,grey)}
+      else if(o.code==='EXIT'){box(-hw,-hd,hw,hd,bot,top,mat('#1f9d55',{emissive:'#1f9d55',emissiveIntensity:0.6}));cyl(4,top,cH,0,0,grey)}
       else if(ROUND_SHAPES.includes(shp))cyl(hw,bot,top,0,0,white);else box(-hw,-hd,hw,hd,bot,top,white)}
     else if(shp==='col'||shp==='colr'){const cm=mat(dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:Math.max(wallH,1);if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
     else if(shp==='window'){const v=openV(o),fr=mat(dark?'#5d6670':'#3a434c',{__hl:0.4});
@@ -387,8 +399,8 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset()}/* while the browser has tak
     if(!/^door/.test(shp))mergeItemGroup(g,THREE);
     group.add(g);
   });
-  if(LY('ceil'))S.objs.filter(o=>o.t==='trunk'&&o.pts&&o.pts.length>=2).forEach(o=>{const top=ceilH-(o.drop||0),hh=Math.max(20,o.h||100),ww=Math.max(20,o.w||150),y=top-hh/2;const mtl=mat(o.col||(dark?'#8a9097':'#b4b9bd'),{__hl:0.4});
-    for(let i=0;i<o.pts.length-1;i++){const a=o.pts[i],bq=o.pts[i+1],L=Math.hypot(bq[0]-a[0],bq[1]-a[1]);if(L<1)continue;const bx=new THREE.Mesh(new THREE.BoxGeometry((L+ww)*s,hh*s,ww*s),mtl);bx.position.set((a[0]+bq[0])/2*s,y*s,(a[1]+bq[1])/2*s);bx.rotation.y=-Math.atan2(bq[1]-a[1],bq[0]-a[0]);bx.castShadow=true;if(!sub)bx.userData.id=o.id;group.add(bx)}});
+  if(LY('svc')&&!sub)svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);
+  fcModel(group,{THREE,mat,s,dark,stdMat},ceilH,sofH,sub);
   if(sub)return{cx,cy,B};
   try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}
   T3.sh=true;

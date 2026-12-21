@@ -164,7 +164,10 @@ const item3D=pg=>ev(pg,()=>{const o=window.__osp,T=o.T3(),S=o.S();if(!T||!T.came
   const its=S.objs.filter(x=>x.t==='item'&&/^WS/.test(x.code||''));for(const it of its){V.set(it.x*0.001,(it.h||730)*0.0009,it.y*0.001).project(T.camera);const x=c.left+(V.x+1)/2*c.width,y=c.top+(1-V.y)/2*c.height;
     if(x<c.left+60||x>c.right-60||y<c.top+120||y>c.bottom-140)continue;const h=document.elementFromPoint(x,y);if(h&&h.id==='v3c')return {id:it.id,x,y}}return null});
 /* empty sky / ground on the 3D canvas: a point near the top that is canvas */
-const empty3D=pg=>ev(pg,()=>{const c=document.querySelector('#v3c').getBoundingClientRect();for(const fy of [0.2,0.25,0.3])for(const fx of [0.15,0.85,0.5]){const x=c.left+c.width*fx,y=c.top+c.height*fy;const h=document.elementFromPoint(x,y);if(h&&h.id==='v3c')return [x,y]}return null});
+/* walls of an open room stand to the soffit, so on a phone they can reach the upper part of the canvas: the point must also be one where the first thing under it is not part of the plan */
+const empty3D=pg=>ev(pg,()=>{const c=document.querySelector('#v3c').getBoundingClientRect();const T=window.__osp.T3&&window.__osp.T3();const rc=T&&T.camera?new T.THREE.Raycaster():null;let fb=null,sky=null;const cmE=document.querySelector('#ctxmenu'),cm=cmE&&!cmE.hidden?cmE.getBoundingClientRect():null;
+  /* ground first (a long press there opens the menu), then sky */for(const fy of [0.2,0.25,0.3,0.16,0.13,0.1,0.07,0.6,0.75])for(const fx of [0.15,0.85,0.5]){const x=c.left+c.width*fx,y=c.top+c.height*fy;const h=document.elementFromPoint(x,y);if(!(h&&h.id==='v3c'))continue;/* a finger tap within a few px of an open menu is handed to the menu by the browser: keep 30 px clear of it */if(cm&&x>cm.left-30&&x<cm.right+30&&y>cm.top-30&&y<cm.bottom+30)continue;if(!fb)fb=[x,y];if(!rc)return [x,y];
+    rc.setFromCamera(new T.THREE.Vector2(fx*2-1,1-fy*2),T.camera);const hit=rc.intersectObjects(T.group.children,true)[0];const u=hit&&hit.object.userData;if(u&&!(u.id||u.paint||u.axis))return [x,y];if(!u&&!sky)sky=[x,y]}return sky||fb});
 
 /* ---------------- entering states (real input) ---------------- */
 const isPhone=pg=>pg.su.kind==='phone';
@@ -206,7 +209,7 @@ async function drawSection(pg){const r=await roomPt(pg);if(!r)throw new Error('n
   await pg.waitForFunction(()=>window.__osp.S().section&&window.__osp.S().section.a,null,{timeout:3000});return [a,b2]}
 async function exitToSelectByUI(pg){if(isPhone(pg)){if(await visible(pg,'#esc'))await tapEl(pg,'#esc');else await tapEl(pg,'#mbar [data-m=select]')}else await tapEl(pg,'.dock [data-tool=select]')}
 
-const TOOLS=['pan','room','poly','spline','road','fence','shape-rect','shape-round','shape-L','shape-poly','measure','text','paint','trunk','section','pin'];
+const TOOLS=['pan','room','poly','spline','road','fence','carp','shape-rect','shape-round','shape-L','shape-poly','measure','text','paint','trunk','section','pin'];
 const toolOn=t=>t==='trunk'?`!!document.querySelector('#lib-list .lib-row.on[data-ltool="trunk"]')`:`(()=>{const b=document.querySelector('.dock .btn.on[data-tool]');return !!b&&b.dataset.tool===${JSON.stringify(/^shape/.test(t)?'shape':t)}})()`;
 const has=x=>`window.__LIVE().some(l=>l===${JSON.stringify(x)}||l.startsWith(${JSON.stringify(x)}))`;
 /* the state inventory. where(su) says on which setups the state can exist; in3D:true runs it in 3D even on T. */

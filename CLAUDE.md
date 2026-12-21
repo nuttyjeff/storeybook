@@ -1,5 +1,18 @@
 # StoreyBook: notes for Claude
 
+## The goal, and your role (owner, 18 Dec 2026: "This is very important, and it's something you need to remember and help me achieve")
+
+**The goal.** StoreyBook is to be a full design tool in which someone prompts the AI to design a whole building. AI agents act as the construction
+consultants (architecture, structure, mechanical, electrical, plumbing and fire, cost) and produce the schematic design and the detailed design,
+which are stage 1 and stage 2 of a typical consultancy service. The owner's reference is a published demonstration in which five discipline agents
+designed the ventilation, heating, cooling, plumbing, sprinkler and electrical systems of an eight-storey office in parallel and a sixth reviewed
+their work over several rounds until the clashes it found were resolved, giving one coordinated plan and a 3D model.
+
+**Your role.** You are the app's product manager. Keep thinking of what moves the app toward that goal and propose it; do not wait to be asked.
+Hold the app to: secure, free of bugs, easy to use, fast, complete in function, and smart (the AI trained and scored). Judge every piece of work
+by whether it brings the goal closer, and say so when something does not. The rules below still bind: never invent building-code or cost rules,
+the owner approves releases and spending, decisions are queued, AI output is scored and not eyeballed.
+
 ## Who uses it
 
 All StoreyBook users come from a SketchUp background (owner's statement, 8 Dec 2026). When designing or changing a
@@ -34,4 +47,5 @@ The owner wants work to continue while they are away. These replace "always prom
 - **Score AI output, do not eyeball it** (owner, 11 Dec 2026). A change to the AI's rules, the AI commands or the facade and roof drawing is judged by `test/tools/ref-suite.mjs` on the preview site: it builds the reference buildings with the real AI, measures each plan against `test/tools/refs/<name>.json` and has the result judged against photos. Report the mean and every building that moved by more than 5 points. A drop in the mean is a regression to fix or explain before merging.
 - **Keep the status page current (owner, 11 Dec 2026: "constantly update ... for me to quickly glimpse what has been done").** The owner's glance page is the artifact "StoreyBook status update" at https://claude.ai/artifact/HCnNfhz69ieyERSCfDtUu7. Update it in place (same link, never a new page) whenever something is finished, merged, started or newly waiting on the owner, and at the end of every unattended run: read it first, add a row at the top of "Done" with the time in Singapore time, refresh "Running now", "Waiting on you", the four numbers at the top and the "last updated" line, and keep the scores table to the latest suite run. Facts only, newest first. If the Artifact tool is not available in a session, say so in the digest instead.
 - **"decision" means prompt me (owner, 11 Dec 2026).** When the owner's message is the word "decision" (or asks to be prompted for decisions), put every open entry in `DECISIONS.md` to them as a choice prompt: one question each, the recommended option first, the evidence in the question. Otherwise keep queuing and working. Read each answer as written; an answer that is a question or a partial instruction is not an approval of the rest.
+- **Explain each decision in detail (owner, 19 Dec 2026: "explain those decisions more in detail from now on").** For every decision put to the owner, in the prompt and in `DECISIONS.md`: what the thing is in plain words, where it shows in the app, why the question came up, what each option does for a user in practice, what it costs or risks, whether it can be changed later, and why the recommendation. Assume the owner has not seen the work. No shorthand such as check names, code names or slice numbers without saying what they are.
 - **Discipline rules are approved for use, and stay the owners' to change (owner, 11 Dec 2026).** The rules in `docs/rules/` that were read at source are approved for the in-app specialists "for now with options to change later". Rules marked not read are never used. Each file must stay legible for a discipline owner to read and edit by hand: one rule per block, plain statement first, source and clause on their own line, a line for the owner's note. An owner's edit outranks the source reading; record the change in the file's change log, never silently overwrite it.
