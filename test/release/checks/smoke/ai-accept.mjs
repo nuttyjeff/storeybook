@@ -62,4 +62,22 @@ export const checks=[
   const pass=d.shifted.by>=150&&d.shifted.after===0&&d.shifted.typed==='thanks'&&!!d.acc&&!d.kept.pending&&d.kept.floors===3&&d.lib&&pg.pe.length===0;
   return{pass,detail:{...d,pe:pg.pe.slice(0,3)}}}},
 
+/* owner's iPhone recording, 21 Dec 2026: Accept and Undo showed pressed but the click never came, so nothing happened. Whatever stops the click on
+   an iPhone, a finger's tap on them must act. Here the click that follows a tap on those buttons is stopped before the page sees it, and a finger
+   taps Accept on the plan's bar, then (after a second preview) Undo in the assistant; each must still act, once, and the plan behind must not get it */
+{id:'p-ai-accept-noclick',name:'Phone (iPhone 13), by touch: Accept on the AI preview bar and Undo in the assistant act when the finger lifts, even when no click follows the tap; each acts once and the tap does not reach the plan under the bar',open:{phone:true},
+ run:async pg=>{const d={};const {tap}=await touch(pg);
+  const box=q=>ev(pg,q=>{const e=document.querySelector(q);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},q);
+  const preview=()=>ev(pg,a=>{if(document.querySelector('#ai-panel').hidden)(document.querySelector('#ai-dot')||document.querySelector('#b-ai')).click();document.querySelector('#ai-tabs [data-prov="paste"]').click();document.querySelector('#ai-pr').value=a;document.querySelector('[data-ai="papply"]').click()},ANS);
+  await ev(pg,()=>{window.__noClick=0;addEventListener('click',e=>{const t=e.target;if(t&&t.closest&&t.closest('#ai-bar button,#ai-pend button')){window.__noClick++;e.stopImmediatePropagation();e.preventDefault()}},true)});
+  await preview();await pg.waitForTimeout(900);const s0=await ev(pg,()=>({past:window.__osp.past(),sel:window.__osp.sel().length}));
+  let b=await box('#ai-bar [data-ai="accept"]');d.bar=b;if(b){await tap(b[0],b[1]);await pg.waitForTimeout(600)}
+  d.acc=await ev(pg,()=>({pending:!!window.__osp.AI().pending,floors:window.__osp.S().bld.levels.length,past:window.__osp.past(),sel:window.__osp.sel().length}));
+  await preview();await pg.waitForTimeout(900);if(await ev(pg,()=>document.querySelector('#ai-panel').hidden)){const q=await box('#ai-dot');if(q){await tap(q[0],q[1]);await pg.waitForTimeout(700)}}
+  const f0=await ev(pg,()=>window.__osp.AI().pending&&window.__osp.AI().pending.pre.S.bld.levels.length);
+  b=await box('#ai-pend [data-aip="reject"]');d.pend=b;if(b){await tap(b[0],b[1]);await pg.waitForTimeout(600)}
+  d.undo=await ev(pg,()=>({pending:!!window.__osp.AI().pending,floors:window.__osp.S().bld.levels.length}));d.blocked=await ev(pg,()=>window.__noClick);
+  const pass=!!d.bar&&!d.acc.pending&&d.acc.floors===3&&d.acc.past===s0.past+1&&d.acc.sel===0&&!!d.pend&&!d.undo.pending&&d.undo.floors===f0&&pg.pe.length===0;
+  return{pass,detail:{...d,s0,f0,pe:pg.pe.slice(0,3)}}}},
+
 ];
