@@ -1,0 +1,31 @@
+{
+ "name": "Pearl Bank Apartments",
+ "request": "build me something like the old pearl bank apartments at outram, the round horseshoe tower",
+ "photos": [
+  "pearlbank/1.jpg",
+  "pearlbank/2.jpg"
+ ],
+ "expect": {
+  "storeys": [
+   36,
+   40
+  ],
+  "height_m": [
+   100,
+   125
+  ],
+  "facades_any": [
+   "render",
+   "precast",
+   "concrete"
+  ],
+  "colours_any": [
+   "cream",
+   "orange",
+   "white",
+   "as designed"
+  ],
+  "windows": true
+ },
+ "sources": "Wikipedia, Pearl Bank Apartments (read 21 Dec 2026): a 38-storey hollow three-quarter cylindrical tower resembling a horseshoe, 113 m, completed June 1976 on Pearl's Hill, Outram; Shanghai plaster on the outer rim, painted cream with orange details in 2008; 280 split-level units. Storeys checked at 38 within two, height at 113 m within about ten percent. The horseshoe plan is judged from the photographs (the measured half has no check for a curved plan). A curved, hollow plan is the type the set lacked, and the request is written loosely, as a user would."
+}

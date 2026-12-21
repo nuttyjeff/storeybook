@@ -25,3 +25,6 @@ Photographs of real buildings, used only to judge AI-built look-alikes in `test/
 | `raffles/2.jpg` | RafflesHotel-Singapore-20041025.jpg | Velela | Public domain | https://commons.wikimedia.org/wiki/File:RafflesHotel-Singapore-20041025.jpg |
 | `esb/1.jpg` | Empire State Building (aerial view).jpg | Sam Valadi | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Empire_State_Building_(aerial_view).jpg |
 | `esb/2.jpg` | Empire State Building from the Top of the Rock.jpg | Jiuguang Wang | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Empire_State_Building_from_the_Top_of_the_Rock.jpg |
+| `pearlbank/1.jpg` | Pearl Bank Apartments 2, Dec 05.jpg | Sengkang | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Pearl_Bank_Apartments_2,_Dec_05.jpg |
+| `pearlbank/2.jpg` | Aerial panorama of Pearl Bank Towers relative to its Outram location.jpg (1280 px wide copy) | Bob T | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Aerial_panorama_of_Pearl_Bank_Towers_relative_to_its_Outram_location.jpg |
+| `tiongbahru/1.jpg` | SITblocks-front.JPG (1280 px wide copy) | mailer_diablo | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:SITblocks-front.JPG |
