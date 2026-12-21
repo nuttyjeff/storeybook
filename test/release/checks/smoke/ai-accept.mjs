@@ -1,7 +1,7 @@
 /* smoke checks: an AI preview can always be accepted (owner, 17 Dec 2026: "after building ... i can't seem to accept the build").
    On a computer the assistant's window opens over the top of the plan, where the AI preview bar is, and covered the bar's Accept button.
    The window now carries Accept and Undo itself while an answer waits. Nothing here calls an AI: the answer goes in by the Copy & paste tab */
-import {ev} from './_lib.mjs';
+import {ev,touch} from './_lib.mjs';
 const ANS=JSON.stringify({reply:'A test building.',commands:[{do:'clear_floor'},{do:'room',name:'Office',x:0,y:0,w:24000,h:12000},{do:'add_floor',total:3},{do:'building',facade:'glass',roof:'flat'}]});
 const run=async pg=>{const d={};
   const preview=async()=>{await ev(pg,a=>{const o=window.__osp;if(document.querySelector('#ai-panel').hidden)document.querySelector('#b-ai').click();document.querySelector('#ai-tabs [data-prov="paste"]').click();const t=document.querySelector('#ai-pr');t.value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(700)};
@@ -37,4 +37,29 @@ export const checks=[
     const c=[q.left+q.width/2,q.top+q.height/2],R=q.width/2-2,pts=[[0,0],[R,0],[-R,0],[0,R],[0,-R]].map(([dx,dy])=>document.elementFromPoint(c[0]+dx,c[1]+dy)===e);
     const out={w:Math.round(q.width),h:Math.round(q.height),pts,on:q.left>=0&&q.top>=0&&q.right<=innerWidth&&q.bottom<=innerHeight,onEdge:q.right>=br.right-3&&q.top<=br.top+3,overflow:getComputedStyle(b).overflow};b.classList.remove('new');return out});
   return{pass:d.w===14&&d.h===14&&d.pts.every(Boolean)&&d.on&&d.onEdge&&pg.pe.length===0,detail:d}}},
+/* owner's report, 21 Dec 2026 (iPhone, live site): after typing an AI request with the on-screen keyboard, Accept did nothing and then no tap landed
+   anywhere. The keyboard had scrolled the page itself (the app's keyboard helper used scrollIntoView, and iOS scrolls the page to show a field), and
+   nothing put it back once the keyboard went: the page stayed shifted under its fixed bars. A headless browser has no on-screen keyboard, so its effect
+   is made here: the page is given room to scroll and scrolled 200 px, as the keyboard leaves it, the field loses the focus and the visible area reports a
+   resize, as when the keyboard closes. The page must be back at the top, and a finger's tap on the assistant's Accept and then on Library must work */
+{id:'p-ai-keyboard-accept',name:'Phone (iPhone 13), by touch: after typing in the assistant and the keyboard closing, the page is back at the top (it was left scrolled), and a tap on the assistant\'s Accept keeps the answer and a tap on Library still opens it',open:{phone:true},
+ run:async pg=>{const d={};const {tap}=await touch(pg);
+  const box=q=>ev(pg,q=>{const e=document.querySelector(q);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},q);
+  await pg.waitForSelector('#ai-dot:not([hidden])',{state:'attached',timeout:8000});let b=await box('#ai-dot');if(b){await tap(b[0],b[1]);await pg.waitForTimeout(700)}
+  await ev(pg,a=>{document.querySelector('#ai-tabs [data-prov="paste"]').click();document.querySelector('#ai-pr').value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(900);
+  /* opened again to read the reply, and the box typed in with a finger */
+  if(await ev(pg,()=>document.querySelector('#ai-panel').hidden)){b=await box('#ai-dot');if(b){await tap(b[0],b[1]);await pg.waitForTimeout(700)}}
+  await ev(pg,()=>document.querySelector('#ai-in').scrollIntoView({block:'center'}));await pg.waitForTimeout(200);b=await box('#ai-in');d.inAt=b;if(b){await tap(b[0],b[1]);await pg.waitForTimeout(200);d.focus=await ev(pg,()=>{const a=document.activeElement;const r=document.querySelector('#ai-in').getBoundingClientRect();return [a.id||a.tagName,document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.id]});await pg.keyboard.type('thanks')}
+  /* what the keyboard leaves behind: the page taller and scrolled; then the keyboard closes (the field loses the focus, the visible area grows back) */
+  d.shifted=await ev(pg,async()=>{const w=t=>new Promise(r=>setTimeout(r,t));/* room to scroll, as the keyboard gives, without moving anything in the app */const sp=document.createElement('div');sp.id='kbd-room';sp.style.cssText='position:absolute;left:0;top:0;width:1px;height:calc(100vh + 400px);pointer-events:none';document.body.appendChild(sp);const r=document.scrollingElement;r.scrollTop=200;window.scrollTo(0,200);await w(50);
+    const by=r.scrollTop||window.scrollY;const a=document.activeElement;if(a&&a.blur)a.blur();if(window.visualViewport)window.visualViewport.dispatchEvent(new Event('resize'));window.dispatchEvent(new Event('resize'));await w(700);
+    return{by,after:r.scrollTop||window.scrollY,typed:document.querySelector('#ai-in').value}});
+  b=await box('#ai-pend [data-aip="accept"]');d.acc=b;if(b){await tap(b[0],b[1]);await pg.waitForTimeout(600)}
+  d.kept=await ev(pg,()=>({pending:!!window.__osp.AI().pending,floors:window.__osp.S().bld.levels.length}));
+  b=await box('#ai-panel .ai-head [data-ai="close"]');if(b){await tap(b[0],b[1]);await pg.waitForTimeout(600)}
+  b=await box('#mbar [data-m="lib"]');d.libAt=b;if(b){await tap(b[0],b[1]);await pg.waitForTimeout(600)}d.lib=await ev(pg,()=>!!window.__osp.P().lib);
+  await ev(pg,()=>{const e=document.getElementById('kbd-room');if(e)e.remove()});
+  const pass=d.shifted.by>=150&&d.shifted.after===0&&d.shifted.typed==='thanks'&&!!d.acc&&!d.kept.pending&&d.kept.floors===3&&d.lib&&pg.pe.length===0;
+  return{pass,detail:{...d,pe:pg.pe.slice(0,3)}}}},
+
 ];
