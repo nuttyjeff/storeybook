@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.1.0',PLAN_V=8,LIB_V=17;
+const APP_VERSION='5.1.0',PLAN_V=8,LIB_V=18;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-21';
@@ -40,6 +40,9 @@ const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|
 const LIB_STEPS={
   /* the exhaust fan and the roof exhaust outlet (backlog G3, 20 Dec 2026) */
   16:(lib,notes)=>{const add=defLib().filter(d=>EXH_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: exhaust fan and roof exhaust outlet')},
+  /* the ceiling projector at an install-class laser projector's size, 545 x 436 x 164 mm (owner, 21 Dec 2026: "look too small, we have to scale them way up").
+     Size from Epson's published spec for the Pro L1070U (EB-L1070U), body without feet. Only a row still at the old built-in size changes; a user's own size is kept */
+  17:(lib,notes)=>{const l=lib.find(x=>x.code==='PRJ-C');if(l&&num(l.w)===450&&num(l.d)===350&&num(l.h)===130){l.w=545;l.d=436;l.h=164;notes.push('Library updated: the ceiling projector is now 545 × 436 × 164 mm, the size of an install-class projector')}},
   /* sanitary fittings: WC, wash basin, urinal (owner's review, 20 Dec 2026) */
   15:(lib,notes)=>{const add=defLib().filter(d=>SAN_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: sanitary fittings (WC, wash basin, urinal)')},
   /* service devices that sit on runs, and plant (goal step G1, slice 3) */

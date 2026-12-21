@@ -55,7 +55,7 @@ export const checks=[
    await ev(pg,()=>window.__osp.undo());await w(pg,150);const c5=await cu();const ok9=c5.mount==='ceiling'&&(await ev(pg,()=>window.__osp.past()))>past0;
    await ev(pg,()=>{if(window.__osp.P().rcp)document.querySelector('#t-rcp').click()});
    await to3D(pg);d.s3=await span3(pg,p.id);const ceil=await ev(pg,()=>{const T=window.__osp.T3();return T.ceilH||null});
-   /* the body is 130 high, 300 below the ceiling, with a pole up to the ceiling */const ok10=!!d.s3&&d.s3.lo>2000&&near(d.s3.hi-d.s3.lo,430,12);
+   /* the body is 164 high (install-class size, owner 21 Dec 2026), 300 below the ceiling, with a pole up to the ceiling */const ok10=!!d.s3&&d.s3.lo>2000&&near(d.s3.hi-d.s3.lo,464,12);
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2,ok3,ok4,ok5,ok6,ok7,ok8,ok9,ok10];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-av-lib',name:'Library: the 30 conference room items are there once each with their mounting, under Electrical › Audio visual and Architecture (a stored library and items already placed move there from IT, keeping what the user changed on them); the CSV carries mount, height and group and an old CSV without them still loads as floor items; each one draws on the plan and in 3D; the schedule shows the mount',
  open:{sample:false},timeout:150000,
@@ -81,7 +81,7 @@ export const checks=[
    /* 179 before the service devices and plant joined the library (12 more, with the floor trap), and 3 sanitary fittings on 20 Dec 2026, and the exhaust fan and roof exhaust outlet (G3) */const ok1=r.n===196&&!r.missing.length&&!r.dup.length;
    const ok2=r.mount==='wall,wall,wall,wall,wall,ceiling,wall,wall,wall,wall,ceiling,ceiling,ceiling,wall,wall,floor,wall,ceiling,floor,floor,wall,wall,floor,wall,wall,wall,ceiling,wall,wall,floor';
    const ok3=r.at.join()==='Electrical>Audio visual,Architecture>Acoustic wall panels,Architecture>Acoustic ceiling,Electrical>Public address,IT>Racks and cooling,Architecture>Equipment';
-   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,17'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
+   const ok4=r.move==='Electrical,1500,Custom,IT,1,0,Electrical,IT,Electrical,Electrical,Partition,18'&&/,group,mount,mount_height_mm$/.test(r.head)&&r.round&&r.old==='true:floor,true:wall,true:ceiling'&&r.oldItem==='undefined,undefined,undefined';
    const ok5=r.step[0]===196&&r.step[1]===1&&r.step[2]===0&&!r.svg.length&&/* the panel offers three fewer than the library holds: the older ceiling sprinkler head and grilles */r.rows===193;
    const ok6=r.sch[0]==='wall'&&r.sch[1]==='ceiling'&&r.sch[2]==='floor'&&r.sch[3]>=5&&/\|Mount$/.test(r.csvHead)&&/\|Wall$/.test(r.csvRow)&&r.schTxt;
    await w(pg,200);await to3D(pg);const sp=[];for(const id of r.ids)sp.push(await span3(pg,id));d.bad3=r.ids.filter((id,i)=>!sp[i]||!sp[i].meshes||!(sp[i].hi>sp[i].lo));
