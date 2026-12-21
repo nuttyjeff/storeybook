@@ -2,6 +2,14 @@
 
 Newest first. One entry per unattended run.
 
+## 21 Dec 2026, 09:44 SGT · Released 5.1.0 (owner's go-ahead)
+
+- Owner: 20 Dec "make whatever PR i had since the last live, live"; 21 Dec version 5.1.0. PR 84 (version 5.1.0) merged to main with a green gate; release branch merged from main (commit 0d9f44b, its code identical to main; one test file conflict resolved to main's copy; every earlier live fix was already on main).
+- Live: storeybook.pages.dev serves version 5.1.0, app.76d55ad7.js, the same file as the build. Checked as a visitor: desktop title "StoreyBook 5.1.0", a drain drawn by hand reads "DR ø100 1:60", the services checks show, Tags panel; iPhone 13 loads with its bottom bar, no sideways scroll, no errors.
+- Shipped: PRs 54 to 62 and 64 to 84 (services, conference rooms, roofs and crowns, Feedback button, AI tutorial chapter, open ceilings at 3,600, the security fix).
+- Owner's four answers recorded: 5.1.0; Feedback link kept as an exception; app size limit 1,408 KB; drainage riser minimum 100 mm for the AI.
+- Next: G3 slice 1 onto main with the new size limit; it is scored on Monday night before it goes live.
+
 ## 21 Dec 2026, 03:57 SGT · Nightly run: security fix merged; release waits on the owner
 
 - Release: the owner asked on 20 Dec to put everything since the last live release live and for a version number; the version question was cut off by a restart. Not released (nightly runs never touch release; the version is the owner's). Queued: version, recommended 5.1.0.
