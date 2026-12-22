@@ -40,7 +40,7 @@ function teamNext(run){const S=run.steps,by=new Map(S.map(s=>[s.id,s])),wait=S.f
   const k=Math.min(...ready.map(key));return ready.filter(s=>key(s)===k).sort((a,b)=>teamRank(a.disc)-teamRank(b.disc))}
 /* one issue known again in the next review: its own id is used when the check says it is stable; otherwise what it is about */
 const teamKey=i=>i.key||[i.disc,i.rule||'',i.floor||'',(i.ids||[]).length?(i.ids||[]).slice().sort().join('+'):String(i.text||'').replace(/[\d.,]+/g,'#')].join('|');
-const teamMust=L=>L.filter(i=>i.sev==='must');
+const teamMust=L=>L.filter(i=>i.sev==='must'&&!i.ask),/* a rule against something the user chose: theirs to answer, so no round corrects it */teamAsks=L=>L.filter(i=>i.ask);
 /* what went wrong with a request: 'stop' the user, 'net' the line, 'busy' the service, 'refused' a passcode, an allowance or a setting, 'bad' the answer */
 function teamErrKind(e){if(e&&e.kind)return e.kind;if(e&&e.name==='AbortError')return'stop';const m=String(e&&e.message||e);
   if(/passcode|\b40[13]\b|used today|daily|API key|Pick a model|not set up|cannot use the shared|credit/i.test(m))return'refused';
@@ -118,7 +118,7 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
         const n=run.rounds.length+1,discs=TEAM_ORDER.filter(d=>must.some(i=>i.disc===d)),by=Object.fromEntries(discs.map(d=>[d,must.filter(i=>i.disc===d).length]));
         run.at={stage:0,round:n,discs};show();await sleep(0);
         const ai=run.mode==='ai'?discs.filter(d=>io.agents&&io.agents(d)):[],last=run.rounds[run.rounds.length-1];
-        const mine=d=>run.issues.filter(i=>i.disc===d&&i.sev!=='note');
+        const mine=d=>run.issues.filter(i=>i.disc===d&&i.sev!=='note'&&!i.ask);
         const got=ai.length?await ask('r'+n,ai.map(d=>({disc:d,kind:'fix',round:n,last:n>=run.limits.rounds,undone:!!(last&&last.back),issues:mine(d)}))):{};
         const token=io.snap(),R={n,found:count(run.issues),by,asked:ai,made:0,closed:0,opened:0,err:[],notes:[]},nc=run.conflicts.length;
         for(const d of discs){const a=got[d],useAI=a&&!a.fail;if(a&&a.fail)R.notes.push(`${TEAM_NAMES[d]}: the agent's answer could not be used (${a.fail}); the review's own fixes were tried.`);
@@ -135,4 +135,4 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
   catch(e){const k=e instanceof TeamPause?e.kind:'bug';if(k==='bug')console.error(e);run.steps.forEach(s=>{if(s.state==='work')s.state='wait'});run.status=k==='stop'?'stopped':'paused';run.pause=k;run.why=k==='bug'?'Something went wrong: '+String(e.message||e).slice(0,200):e.message;run.at=null}
   run.live={};await save();show();return run}
 /* the run in numbers, for the window, the reply and test/tools/team-suite.mjs */
-function teamSum(run){const L=run.issues||[],m=teamMust(L).length;return{steps:run.steps.length,done:run.steps.filter(s=>s.state==='done').length,failed:run.steps.filter(s=>s.state==='fail'||s.state==='skip').length,rounds:run.rounds.length,found:Object.keys(run.seen||{}).length,closed:run.closed,must:m,should:L.filter(i=>i.sev==='should').length,note:L.length-m-L.filter(i=>i.sev==='should').length,conflicts:run.conflicts.length,requests:run.usage.requests,usd:Math.round(run.usage.usd*1e4)/1e4,guessed:run.usage.guessed}}
+function teamSum(run){const L=run.issues||[],m=teamMust(L).length;return{steps:run.steps.length,done:run.steps.filter(s=>s.state==='done').length,failed:run.steps.filter(s=>s.state==='fail'||s.state==='skip').length,rounds:run.rounds.length,found:Object.keys(run.seen||{}).length,closed:run.closed,must:m,asks:teamAsks(L).length,should:L.filter(i=>i.sev==='should'&&!i.ask).length,note:L.filter(i=>i.sev==='note').length,conflicts:run.conflicts.length,requests:run.usage.requests,usd:Math.round(run.usage.usd*1e4)/1e4,guessed:run.usage.guessed}}
