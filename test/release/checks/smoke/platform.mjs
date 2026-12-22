@@ -10,7 +10,7 @@
    s-twin-*      one plan file open in two tabs, or older than the copy in My plans */
 import {MAKE} from '../../bigplan.mjs';
 import {serveDeploy} from '../../serve-deploy.mjs';
-import {ev,fakeOllama,fakeAnthropic,fakeProxy} from './_lib.mjs';
+import {ev,drawn,fakeOllama,fakeAnthropic,fakeProxy} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);const safe=fn=>async(pg,H)=>{const d={};try{return{pass:!!(await fn(pg,d,H)),detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);return{pass:false,detail:d}}};
 /* a one-page PDF with a line of text, small enough to write here */
 const PDF=(()=>{const o=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 300]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>','<</Length 58>>stream\nBT /F1 24 Tf 60 150 Td (Plan) Tj ET 40 40 m 360 40 l 360 260 l S\nendstream','<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
@@ -221,7 +221,7 @@ export const checks=[
    return d.r.merged>2000&&d.r.mergedOff===0&&d.r.calls<d.r.was/4&&d.r.tris[0]===d.r.tris[1]&&d.r.differ<0.002&&d.r.ink>0.1&&d.r.links===0&&d.r.lit>0&&!pg.errs.length})},
 {id:'s-redo-hand',name:'Undo and Redo with a Move copy still in hand (SketchUp keys): Undo puts the copy down and nothing else, the step that could be redone is still there, and Redo brings back exactly that step',
  open:true,timeout:60000,
- run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([Object.assign(o.devFromLib('WS1470',0,0),{id:'d1'})],false);o.addObjs([{id:'t',t:'text',x:0,y:3000,text:'x',size:250,gid:null}],false);o.fit();o.undo();o.setTool('su-move')});await w(pg,300);
+ run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([Object.assign(o.devFromLib('WS1470',0,0),{id:'d1'})],false);o.addObjs([{id:'t',t:'text',x:0,y:3000,text:'x',size:250,gid:null}],false);o.fit();o.undo();o.setTool('su-move')});await w(pg,300);await drawn(pg);/* the desk is on the plan before it is clicked */
    const st=()=>ev(pg,()=>window.__osp.S().objs.map(o=>o.id+':'+Math.round(o.x))),p=await ev(pg,()=>{const V=window.__osp.V,r=document.querySelector('#plan').getBoundingClientRect();return[r.left-V.x*V.k,r.top-V.y*V.k]});
    await pg.mouse.click(p[0],p[1]);await pg.keyboard.press('Control');await pg.mouse.move(p[0]+90,p[1]+40);await w(pg,150);d.hand=await st();d.held=await ev(pg,()=>window.__osp.suHeld());await pg.click('#b-undo');await w(pg,150);d.undo=await st();await pg.click('#b-redo');await w(pg,150);d.redo=await st();
    return d.held&&d.hand.length===2&&d.undo.join()==='d1:0'&&d.redo.join()==='d1:0,t:0'&&!pg.errs.length})},

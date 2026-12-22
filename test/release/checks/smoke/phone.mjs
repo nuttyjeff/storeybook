@@ -2,7 +2,7 @@
    Moved here from the phone group of smoke.mjs (12 Dec 2026) with their code unchanged: each opens the sample plan,
    as the group did first; from: names the group, whose "left no console errors" check also counts the errors on these pages.
    A check that records several ids lists the others in also: and records each with add(R,id,name,pass,detail) */
-import {ev,touch,click,C,libClick,mdrag,n,to3D,to2D,ENGINE} from './_lib.mjs';
+import {ev,drawn,touch,click,C,libClick,mdrag,n,to3D,to2D,ENGINE} from './_lib.mjs';
 export const checks=[
   /* header fits on one row with undo, redo, delete */
 {id:'p-header',from:'phone',open:{phone:true,sample:true},
@@ -57,8 +57,8 @@ export const checks=[
   /* pin double-tap */
 {id:'p-pin-dbl',from:'phone',open:{phone:true,sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;const t=await touch(pg);const vis=s=>ev(pg,s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&!e.hidden&&r.width>0&&r.right<=innerWidth+0.5},s);
-  {await ev(pg,()=>window.__osp.setTool('pin'));const a=await C(pg,0.5,0.45);await t.tap(a[0],a[1]);await pg.waitForTimeout(250);await ev(pg,()=>document.activeElement.blur());await click(pg,'#mbar [data-m=select]');await pg.waitForTimeout(100);
-   const pp=await ev(pg,()=>{const r=document.querySelector('[data-pin]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});await t.tap(pp[0],pp[1]);await pg.waitForTimeout(120);await t.tap(pp[0],pp[1]);await pg.waitForTimeout(500);
+  {await ev(pg,()=>window.__osp.setTool('pin'));const a=await C(pg,0.5,0.45);await t.tap(a[0],a[1]);await pg.waitForTimeout(250);await ev(pg,()=>document.activeElement.blur());await click(pg,'#mbar [data-m=select]');await pg.waitForTimeout(400);await drawn(pg);
+   const pp=await ev(pg,()=>{const r=document.querySelector('[data-pin]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});await t.dbl(pp[0],pp[1]);await pg.waitForTimeout(500);
    const r=await ev(pg,()=>({open:!document.querySelector('#d-insp').hidden,notes:!document.querySelector('#p-notes').hidden,focus:!!document.activeElement.dataset.pintext,ctx:!document.querySelector('#ctxmenu')?.hidden&&!!document.querySelector('#ctxmenu')}));await ev(pg,()=>document.activeElement.blur());
    add(R,'p-pin-dbl','double-tap a pin opens Notes focused, no stray long-press menu',r.open&&r.notes&&r.focus&&!r.ctx,r)}
   return R}},
