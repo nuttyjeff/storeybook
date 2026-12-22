@@ -101,7 +101,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Speed check "drag in a big building on a slowed processor" sits close to its limit on GitHub** (212.7 against 200 on 22 Dec, PR 96, whose changes are not on the drag path; the same run opened the big building in 47.7 s against 39 to 42 s before). Measure the drag against the machine's own calibration, as the other speed checks do, so a slow machine does not fail it.
 - [ ] **Civic style on a plot draws too many stairs** (12 stairs and 13 lifts on a 13,595 m² plot at seven floors). Fewer and better placed, or shallower wings.
 - [ ] **Drawing sets:** a second Section tool line for section B; a lift car and doors in sections; schedule sheets fill the sheet (the text sits small in one corner of an A1); an A3 pass over a full set.
-- [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
+- [x] **Place the tank and pump rooms.** Done for the design team, 23 Dec.
+- [ ] **Room names collide in narrow rooms and when everything is shown** (drawn in `130-rendering.js`, `room-lbl`: one line, fixed size, no check of the room's width).
+- [ ] **The built-in reader of typed changes: 32 of 60 right on follow-ups it had never seen** (9 wrong, 19 passed on). Misses are mostly room names it has not met (armoury, dispensary, cookhouse) and moves. Grow the room list from the trial buildings; swap and window-side moves need the planner first.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
 - [ ] **The quick kit on GitHub never finishes:** stopped by its two-hour limit on 22 Dec, twice. Done when: it ends within the limit with a result, with no check dropped.
