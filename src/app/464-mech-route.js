@@ -38,7 +38,7 @@ function svcRouteFloor(o){
   const AX=axis(0),AY=axis(1),X=AX.L,Y=AY.L,nx=X.length,ny=Y.length,N=nx*ny,id=(i,j)=>j*nx+i,P=n=>[X[n%nx],Y[(n/nx)|0]];
   const nodeAt=(x,y,t)=>{const a=AX.near(R(x),t),b=AY.near(R(y),t);return a==null||b==null?-1:id(X.indexOf(a),Y.indexOf(b))};
   const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},T=to.map(t=>nodeAt(pull(t.x,LX),pull(t.y,LY),snap+1));
-  const inTree=new Uint8Array(N),adj=new Map(),own=[[],[]],edges=new Map();/* edges: 'a|b' (a<b) -> main? */
+  const inTree=new Uint8Array(N),adj=new Map(),own=[new Map(),new Map()],OW=Math.max(w,bw)+21/* the pieces laid, by strips across: only those near are looked at */,edges=new Map();/* edges: 'a|b' (a<b) -> main? */
   /* the price of the step from node n to its neighbour, for a pipe of width pw: kept, since the plan does not change while routing */
   const memo=new Map();
   function price(n,m,pw){const lo=Math.min(n,m),hi=Math.max(n,m),k=(lo*N+hi)*2+(pw===w?1:0);let v=memo.get(k);if(v!=null)return v;const a=P(lo),b=P(hi),L=Math.hypot(b[0]-a[0],b[1]-a[1]),vert=a[0]===b[0],g=pw/2+SVC_RT.gap;
@@ -51,7 +51,7 @@ function svcRouteFloor(o){
       else{const len=vert?Math.min(b[1],ry1)-Math.max(a[1],ry0):Math.min(b[0],rx1)-Math.max(a[0],rx0),full=vert?ry1-ry0:rx1-rx0;/* shared between the steps that make up one crossing */v+=SVC_RT.cross*Math.max(0.05,Math.min(1,len/Math.max(1,full)))}}
     memo.set(k,v);return v}
   /* the same system's own pieces: a second pipe beside one already laid, nearer than their widths, is never wanted */
-  function beside(n,m,pw){const a=P(Math.min(n,m)),b=P(Math.max(n,m)),vert=a[0]===b[0],k=vert?0:1,c=a[k],l=1-k;let v=0;for(const q of own[k]){const d=Math.abs(q.c-c);if(d>=(q.w+pw)/2+20)continue;const ov=Math.min(b[l],q.t1)-Math.max(a[l],q.t0);if(ov>1)v+=ov*SVC_RT.along*(d?1:0.2);else if(o.jog&&d>1&&ov>-w)v+=SVC_RT.cross*3}return v}
+  function beside(n,m,pw){const a=P(Math.min(n,m)),b=P(Math.max(n,m)),vert=a[0]===b[0],k=vert?0:1,c=a[k],l=1-k;let v=0;const s=Math.floor(c/OW);for(let i=s-1;i<=s+1;i++)for(const q of own[k].get(i)||[]){const d=Math.abs(q.c-c);if(d>=(q.w+pw)/2+20)continue;const ov=Math.min(b[l],q.t1)-Math.max(a[l],q.t0);if(ov>1)v+=ov*SVC_RT.along*(d?1:0.2);else if(o.jog&&d>1&&ov>-w)v+=SVC_RT.cross*3}return v}
   /* a turn on top of another system's run cannot be offset, so it is dear */
   const tm=new Map();function turnAt(n,pw){let v=tm.get(n);if(v==null){const p=P(n),g=pw*1.2;v=turn;for(const r of o.runs||[]){const m=r.w/2+g;if(p[0]>Math.min(r.a[0],r.b[0])-m&&p[0]<Math.max(r.a[0],r.b[0])+m&&p[1]>Math.min(r.a[1],r.b[1])-m&&p[1]<Math.max(r.a[1],r.b[1])+m){v+=SVC_RT.cross*2;break}}tm.set(n,v)}return v}
   const D=new Float64Array(N*2),from=new Int32Array(N*2),seen=new Int32Array(N*2);let run=0;
@@ -62,7 +62,7 @@ function svcRouteFloor(o){
       const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}
     return null}
   function lay(path,main){if(!path)return;for(let i=0;i<path.length;i++){inTree[path[i]]=1;if(!i)continue;const a=Math.min(path[i-1],path[i]),b=Math.max(path[i-1],path[i]),k=a+'|'+b;if(edges.has(k))continue;edges.set(k,!!main);[[a,b],[b,a]].forEach(([p,q])=>{let l=adj.get(p);if(!l)adj.set(p,l=[]);l.push(q)});
-      const pa=P(a),pb=P(b),vk=pa[0]===pb[0]?0:1;own[vk].push({c:pa[vk],t0:pa[1-vk],t1:pb[1-vk],w:main?w:bw})}}
+      const pa=P(a),pb=P(b),vk=pa[0]===pb[0]?0:1;const s=Math.floor(pa[vk]/OW);if(!own[vk].has(s))own[vk].set(s,[]);own[vk].get(s).push({c:pa[vk],t0:pa[1-vk],t1:pb[1-vk],w:main?w:bw})}}
   const root=S0[0];if(root==null||root<0)return{runs:[],at:to.map(()=>null),left:to.map((_,i)=>i),spine:null,len:0};
   inTree[root]=1;
   /* ---- the main line: the line along which the branches come out shortest, the corridor preferred ---- */
@@ -94,7 +94,7 @@ function svcRouteFloor(o){
   const next=(p,n)=>{const l=adj.get(n)||[],a=P(p),b=P(n),v=a[0]===b[0];if(stop.has(n))return-1;let m=-1;const perp=[];l.forEach(q=>{if(q===p)return;const c=P(q);if(v?c[0]===b[0]:c[1]===b[1])m=q;else perp.push(q)});if(m<0||mn(p,n)!==mn(n,m))return-1;
     if((far.get(p)<far.get(n))!==(far.get(n)<far.get(m)))return-1;
     if(perp.length>1){const pm=mn(perp[0],n)||mn(perp[1],n),me=mn(p,n);if(me===pm?v:!me)return-1}return m};
-  edges.forEach((main,k)=>{if(used.has(k))return;let[a,b]=k.split('|').map(Number);used.add(k);for(const back of[1,0]){let p=back?b:a,n=back?a:b,m;while((m=next(p,n))>=0&&!used.has(ek(n,m))){used.add(ek(n,m));p=n;n=m}if(back)a=n;else b=n}
+  edges.forEach((main,k)=>{if(used.has(k))return;let[a,b]=k.split('|').map(Number);used.add(k);const a0=a,b0=b;/* both ways from this step, not from where the first way ended */for(const back of[1,0]){let p=back?b0:a0,n=back?a0:b0,m;while((m=next(p,n))>=0&&!used.has(ek(n,m))){used.add(ek(n,m));p=n;n=m}if(back)a=n;else b=n}
     const d0=far.get(a),d1=far.get(b);runs.push({a:P(a),b:P(b),main,d0,d1,load:load.get(d0<d1?firstOn(a,b):firstOn(b,a))||0})});
   /* the first step of a piece from its upstream end carries the most */
   function firstOn(u,d){const a=P(u),b=P(d);let r=d;for(let n=d;n!=null&&n!==u;n=par.get(n))r=n;return r}
