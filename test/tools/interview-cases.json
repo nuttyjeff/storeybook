@@ -113,7 +113,7 @@
     "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
     "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed",
     "how many",
-    "server|comms|\\bIT\\b",
+    "server|comms|\\bIT (room|rack|equipment)",
     "reception"
    ],
    "brief": {
@@ -258,7 +258,7 @@
      }
     },
     {
-     "ask": "server|comms|\\bIT\\b",
+     "ask": "server|comms|\\bIT (room|rack|equipment)",
      "answer": "One server room for the building, 20 m2.",
      "pick": "one|yes",
      "weight": 2,
@@ -313,7 +313,7 @@
      "pick": "half|some|share|no|60",
      "weight": 4,
      "set": {
-      "people": 60
+      "desks": 60
      }
     },
     {
@@ -670,7 +670,7 @@
    "request": "Design me an office",
    "hidden": [
     {
-     "ask": "how many (people|staff|pax)|people",
+     "ask": "how many (people|staff|pax)",
      "answer": "40 people.",
      "pick": "40|50|type",
      "weight": 4,
@@ -841,7 +841,7 @@
      "weight": 2
     },
     {
-     "ask": "server|comms|\\bIT\\b",
+     "ask": "server|comms|\\bIT (room|rack|equipment)",
      "answer": "No server room, all in the cloud.",
      "pick": "no|none",
      "weight": 1
@@ -856,7 +856,7 @@
     "how many (people|staff|meeting)"
    ],
    "brief": {
-    "people": 100,
+    "desks": 100,
     "size": [
      45,
      28
