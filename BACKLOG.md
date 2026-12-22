@@ -64,6 +64,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
+- [ ] **The quick kit on GitHub never finishes:** stopped by its two-hour limit on 22 Dec, twice. Done when: it ends within the limit with a result, with no check dropped.
 - [ ] **Checks that need a second try on GitHub** (six on 22 Dec, four of them two runs in a row, never here). Being traced.
 - [ ] **Score the cost specialist before the new index rules go to main** (28 Dec run): the rule text reaches the AI with the switch off too.
 - [ ] **"Workstations" counts pieces, not desks (seen in the film, 22 Dec).** The new sample office has 28 four-person benches and 4 single desks: 116 places to work, and the tile says 32. Done when: a bench counts for the people it seats, everywhere the number shows, and 120 staff can be checked against it.
