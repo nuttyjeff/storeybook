@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=19;
+const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=20;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-21';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* office fit-out: glass doors, a desk monitor, a toilet cubicle (22 Dec 2026) */
+  19:(lib,notes)=>{const add=defLib().filter(d=>OFC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: glass doors, desk monitor and toilet cubicle')},
   /* electrical points: outlets, card reader, door contact (22 Dec 2026) */
   18:(lib,notes)=>{const add=defLib().filter(d=>ELEC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: power and data outlets, access card reader and door contact')},
   /* the exhaust fan and the roof exhaust outlet (backlog G3, 20 Dec 2026) */

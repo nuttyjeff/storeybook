@@ -338,8 +338,8 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
     const ext=(poly,y0,y1,mm)=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(1,y1-y0)*s,bevelEnabled:false,curveSegments:24});geo.rotateX(-Math.PI/2);return add(geo,mm||m,0,y0,0)};
     const cyl=(r,y0,y1,x,z,mm,r2)=>add(new THREE.CylinderGeometry(r*s,(r2||r)*s,Math.max(1,y1-y0)*s,28),mm||m,x||0,(y0+y1)/2,z||0);
     const shp=o.shape,nm=(o.name||'').toLowerCase();
-    if(isCore(o)){const cm=mat(hit?svcRed('#c4c7ca'):dark?'#8a9097':'#c4c7ca',{__hl:0.4}),full=sub?ftfH:Math.min(ftfH,Math.max(wallH,1));
-      if(shp==='stair'){const b=S.bld,up=b?coreUp(b,o,lvI):true,st=b?levelStack(b):null,walk=WALK.on&&!sub,t=150,rail=mat(dark?'#5d6670':'#9aa1a8'),wm=mat(wallCol);
+    if(isCore(o)){const cm=mat(hit?svcRed('#c4c7ca'):dark?'#8a9097':'#c4c7ca',{__hl:0.4}),full=sub?ftfH:Math.max(1,Math.min(ftfH,Math.max(wallH,1))-6);/* a hair under the walls beside it, and columns a hair over, so tops that meet do not flicker */
+      if(shp==='stair'){const b=S.bld,up=b?coreUp(b,o,lvI):true,st=b?levelStack(b):null,walk=WALK.on&&!sub,t=150,rail=mat(dark?'#5d6670':'#9aa1a8'),wm=mat(S.style&&S.style.wall||wallCol);/* a plan with its own wall colour has it in the stairs too; the enclosure stops a hair under the walls of the room round it, or the two tops flicker */
         /* one floor's dog-leg: flight up the left half, landing at the back, flight up the right half; yo lifts or drops it to another floor */
         const flights=(F,yo,cap,firstOnly)=>{const g0=100,fw=(w-g0)/2,Ld=Math.min(fw,d*0.4),R=d-Ld,n=Math.max(4,Math.round(F/170)),n1=Math.ceil(n/2),n2=n-n1,ri=F/n,go1=R/n1,go2=R/n2;
           for(let k=0;k<n1;k++){const tp=(k+1)*ri;if(tp>cap)break;box(-hw,hd-(k+1)*go1,-g0/2,hd-k*go1,yo+Math.max(0,tp-ri-180),yo+tp,cm)}
@@ -348,7 +348,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
           box(-g0/2,-hd+Ld,g0/2,hd,yo,yo+Math.min(cap,lt+1000),rail)};
         /* the stair enclosure: three walls, open on the entry side */
         const encl=(y0,y1)=>{if(y1<=y0)return;box(-hw-t,-hd-t,hw+t,-hd,y0,y1,wm);box(-hw-t,-hd,-hw,hd,y0,y1,wm);box(hw,-hd,hw+t,hd,y0,y1,wm)};
-        if(up){flights(ftfH,0,sub?1e9:Math.max(wallH,1));if(!sub)encl(0,walk?ftfH:Math.min(ftfH,Math.max(wallH,1)))}
+        if(up){flights(ftfH,0,sub?1e9:Math.max(wallH,1));if(!sub)encl(0,walk?ftfH:Math.min(ftfH,Math.max(wallH,1))-6)}
         if(walk&&b){
           /* the next floor's first flight carries on above, so the stair reads as one shaft */
           if(up&&st[lvI+1]&&coreUp(b,o,lvI+1)){flights(st[lvI+1].ftf,ftfH,1e9,true);const tc=ftfH+st[lvI+1].ceiling;encl(ftfH,tc);box(-hw-t,-hd-t,hw+t,hd,tc,tc+150,wm)}
@@ -383,7 +383,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
       else if(shp==='grille'||shp==='grillr'){box(-hw,-hd,hw,hd,bot,top,grey)}
       else if(o.code==='EXIT'){box(-hw,-hd,hw,hd,bot,top,mat('#1f9d55',{emissive:'#1f9d55',emissiveIntensity:0.6}));cyl(4,top,cH,0,0,grey)}
       else if(ROUND_SHAPES.includes(shp))cyl(hw,bot,top,0,0,white);else box(-hw,-hd,hw,hd,bot,top,white)}
-    else if(shp==='col'||shp==='colr'){const cm=mat(hit?svcRed('#b9bdc1'):dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:sub?Math.max(wallH,1):strColTop(wallH,ceilH,sofH);if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
+    else if(shp==='col'||shp==='colr'){const cm=mat(hit?svcRed('#b9bdc1'):dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:sub?Math.max(wallH,1):strColTop(wallH,ceilH,sofH)+3;if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
     else if(shp==='window'){const v=openV(o),fr=mat(dark?'#5d6670':'#3a434c',{__hl:0.4});
       const gl=mat('#a9d3ea',{transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,depthWrite:false});const fw=45,y0=v[0],y1=v[1],dd=Math.min(d,90);
       if(y1-y0>20){const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,w-2*fw)*s,Math.max(1,y1-y0-2*fw)*s,12*s),gl);pane.position.set(0,(y0+y1)/2*s,0);pane.renderOrder=2;g.add(pane);
@@ -393,7 +393,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
       /* each leaf hangs on a pivot at its hinge, so walkthrough can swing it open and shut */
       const dm=mat(o.col||(dark?'#b08a63':'#c9a37b'),{__hl:0.35});const leaves=shp==='door2'?[{hx:-hw,dir:1,len:hw},{hx:hw,dir:-1,len:hw}]:[o.flip?{hx:hw,dir:-1,len:w}:{hx:-hw,dir:1,len:w}];
       const ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:true,a:Math.PI/2});const piv=[];
-      leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
+      leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);if(isGlassDoor(o))glassLeaf(o,pv,me,L,dh,{THREE,mat,s,dark});pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
       T3.doorPiv[o.id]=piv;
     }else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);
     if(!sub&&!isWallish(o)&&!g.children.some(m=>m.userData.fidRanges)){let fi=0;g.traverse(m=>{if(m.isMesh){m.userData.fid=fi;if(o.faces&&o.faces[fi]!=null)m.material=mat(o.faces[fi],{__hl:0.3});fi++}})}
