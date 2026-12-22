@@ -167,7 +167,7 @@ const item3D=pg=>ev(pg,()=>{const o=window.__osp,T=o.T3(),S=o.S();if(!T||!T.came
 /* walls of an open room stand to the soffit, so on a phone they can reach the upper part of the canvas: the point must also be one where the first thing under it is not part of the plan */
 const empty3D=pg=>ev(pg,()=>{const c=document.querySelector('#v3c').getBoundingClientRect();const T=window.__osp.T3&&window.__osp.T3();const rc=T&&T.camera?new T.THREE.Raycaster():null;let fb=null,sky=null;const cmE=document.querySelector('#ctxmenu'),cm=cmE&&!cmE.hidden?cmE.getBoundingClientRect():null;
   /* ground first (a long press there opens the menu), then sky */for(const fy of [0.2,0.25,0.3,0.16,0.13,0.1,0.07,0.6,0.75])for(const fx of [0.15,0.85,0.5]){const x=c.left+c.width*fx,y=c.top+c.height*fy;const h=document.elementFromPoint(x,y);if(!(h&&h.id==='v3c'))continue;/* a finger tap within a few px of an open menu is handed to the menu by the browser: keep 30 px clear of it */if(cm&&x>cm.left-30&&x<cm.right+30&&y>cm.top-30&&y<cm.bottom+30)continue;if(!fb)fb=[x,y];if(!rc)return [x,y];
-    rc.setFromCamera(new T.THREE.Vector2(fx*2-1,1-fy*2),T.camera);const hit=rc.intersectObjects(T.group.children,true)[0];const u=hit&&hit.object.userData;if(u&&!(u.id||u.paint||u.axis))return [x,y];if(!u&&!sky)sky=[x,y]}return sky||fb});
+    rc.setFromCamera(new T.THREE.Vector2(fx*2-1,1-fy*2),T.camera);const hit=rc.intersectObjects(T.group.children,true)[0];/* a part of a chair or a sofa carries no id of its own: the app looks up to the piece it belongs to, so this does too */let m=hit&&hit.object;while(m&&!(m.userData&&(m.userData.id||m.userData.paint||m.userData.axis))&&m.parent&&m.parent!==T.group)m=m.parent;const u=hit&&((m&&m.userData)||{});if(u&&!(u.id||u.paint||u.axis))return [x,y];if(!u&&!sky)sky=[x,y]}return sky||fb});
 
 /* ---------------- entering states (real input) ---------------- */
 const isPhone=pg=>pg.su.kind==='phone';
@@ -400,7 +400,10 @@ const CPREP={'z-fit':pg=>ev(pg,()=>{document.querySelector('#z-in').click();docu
   'bld-north-up':pg=>ev(pg,()=>window.__osp.setNorth(30))};
 async function tryControl(pg,c,prep){
   await hardReset(pg);if(prep)await prep(pg);if(CPREP[c.key])await CPREP[c.key](pg);await sleep(60);
-  const sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`);if(!sel)return {pass:false,detail:'control not on screen after the same start: '+c.key};
+  let sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`);
+  /* a control in a folded section: a person taps the section's title first, so do that, then find the control again */
+  for(let i=0;sel&&i<3;i++){const f=await ev(pg,sel=>{let d=document.querySelector(sel),top=null;while((d=d.parentElement&&d.parentElement.closest('details')))if(!d.open)top=d;if(!top)return null;const s=top.querySelector(':scope>summary');s.dataset.shsum='1';return '[data-shsum="1"]'},sel);if(!f)break;await tapEl(pg,f);await sleep(100);await ev(pg,()=>document.querySelectorAll('[data-shsum]').forEach(e=>delete e.dataset.shsum));sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`)}
+  if(!sel)return {pass:false,detail:'control not on screen after the same start: '+c.key};
   const meta=await ev(pg,sel=>{const e=document.querySelector(sel);if(!e)return null;return {dis:!!e.disabled||e.getAttribute('aria-disabled')==='true',tag:e.tagName,type:e.type||'',opts:e.tagName==='SELECT'?[...e.options].map(o=>o.value):null,val:e.value,lab:(e.textContent||e.getAttribute('aria-label')||e.title||'').trim().slice(0,30),on:e.classList.contains('on')||e.getAttribute('aria-pressed')==='true'||e.getAttribute('aria-selected')==='true'}},sel);
   if(!meta)return {pass:false,detail:'control vanished before the tap: '+sel};
   if(meta.dis)return {pass:true,detail:{disabled:true,lab:meta.lab}};

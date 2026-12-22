@@ -9,12 +9,12 @@ None.
 ## Answered
 
 - **22 Dec 2026 · Services in 3D when a plan opens.** Real finishes, as built. (owner)
-- **22 Dec 2026 · A1. Sprinkler spacing.** Buy SS CP 52; Claude drafts the rules from it for the owner to approve. Waits on the owner having the standard. Until then the spacing stays typed, labelled "starting value, not a rule". (owner)
-- **22 Dec 2026 · A2. Air for each room and duct speed.** Buy SS 553; drafted and approved the same way. Until then the boxes stay empty until typed. (owner)
+- **22 Dec 2026 · A1. Sprinkler spacing.** Not buying SS CP 52 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the spacing stays typed, labelled "starting value, not a rule".
+- **22 Dec 2026 · A2. Air for each room and duct speed.** Not buying SS 553 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the boxes stay empty until typed and ducts keep a drawing size.
 - **22 Dec 2026 · A3. Floor loads.** Ask a structural engineer. On the one-page request. (owner)
 - **22 Dec 2026 · A4. Column and beam starting sizes.** Keep for now. (owner)
 - **22 Dec 2026 · A5. Desk outlets and electrical loads.** Ask an electrical engineer. On the one-page request. (owner)
-- **22 Dec 2026 · A6. Light level.** Buy SS 531; drafted and approved the same way. Until then the app says the level is not checked. (owner)
+- **22 Dec 2026 · A6. Light level.** Not buying SS 531 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the app says the level is not checked.
 - **22 Dec 2026 · A7. Planner figures.** Keep 1 lift for 250 people, 0.4 m² of toilet a person, 1 meeting room for 30 people, labelled as starting values. (owner)
 - **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. To build: today it assumes none. (owner)
 - **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. To build. (owner)
@@ -29,7 +29,7 @@ None.
 - **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. Built the same day (rule QS-I15): a year is counted as four quarters; fit-out, refurbishment and lift rates are not adjusted. (owner)
 - **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. To build. (owner)
 - **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
-- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes, by the owner, from written steps. Claude does not change Cloudflare. (owner)
+- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes. The owner added it the same day; checked read-only: Production is `live`, Preview is `preview`. It takes effect when the code that reads it reaches each site. (owner)
 - **22 Dec 2026 · C10. Very large files.** The owner: "figure out whats a good value before the app freezes." Measured the same day ("freezes" = no answer for over 5 seconds). What counts is the fullest floor. Computer: asks over 8,000 pieces on one floor or 100,000 in all, refuses over 40,000 or 300,000. Phone or tablet: asks over 2,000 or 40,000, refuses over 7,500 or 80,000. A plan already in My plans is never refused. Phone figures are from an emulated phone. (owner)
 - **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. Built the same day. (owner)
 - **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. Built the same day. (owner)
