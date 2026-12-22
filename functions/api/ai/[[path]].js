@@ -14,6 +14,7 @@
    POST /api/ai/upload  one requirements file as the body (?name=): stored for the agent, answers {file}. Not counted.
    POST /api/ai/design  {files:[{file,name}], text, rules}: the agent reads the requirements and designs the building; answers {job}.
                         Counted against IMPORTS_PER_DAY (agent jobs).
+                        On previews also {brief, text, rules} with no files: a design from the brief agreed in the chat.
    POST /api/ai/design/status  {job}: running, or the agent's answer: questions for the user, or the design.
    POST /api/ai/design/reply   {job, text}: the user's answers (or StoreyBook's check results) go back to the agent.
    POST /api/ai/photos  {name}: photos of a named real building from pages on the open web, for a reference build that Wikipedia and
@@ -284,7 +285,7 @@ async function serve({ request, env }) {
 
   if (path === '/check') {
     const left = await counter(env, request, 'peek');
-    return ok(origin, { ok: true, models: modelsFor(where), ref_model: REF_MODEL, specialists: specialistsFor(where), left });
+    return ok(origin, { ok: true, models: modelsFor(where), ref_model: REF_MODEL, specialists: specialistsFor(where), ...(where === 'live' ? {} : { chat_design: true }), left });
   }
 
   if (path === '/v1/messages') {
@@ -360,11 +361,14 @@ async function serve({ request, env }) {
     const { body, err } = await readJson(request, origin);
     if (err) return err;
     const files = (Array.isArray(body && body.files) ? body.files : []).filter(f => f && /^file_[A-Za-z0-9_-]+$/.test(f.file)).slice(0, 10);
-    if (!files.length) return fail(origin, 400, 'invalid_request_error', 'No requirements were sent.');
+    /* previews only, until it is scored: a design from the brief agreed in the chat, with no file */
+    const chat = where !== 'live' && !files.length && String((body && body.brief) || '').trim().slice(0, 20000);
+    if (!files.length && !chat) return fail(origin, 400, 'invalid_request_error', 'No requirements were sent.');
     const c = await counter(env, request, 'take', 'import');
     if (!c.ok) return refused(origin, c, limitText('import'));
     try {
-      const out = await startAgentDesign(env, files, String(body.text || '').slice(0, 4000), String(body.rules || '').slice(0, 200000), where);
+      const text = String(body.text || '').slice(0, 4000), rules = String(body.rules || '').slice(0, 200000);
+      const out = await (chat ? startAgentChatDesign(env, chat, text, rules, where) : startAgentDesign(env, files, text, rules, where));
       return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
     } catch (e) {
       await counter(env, request, 'give', 'import');
@@ -1239,6 +1243,27 @@ const AGENT_ENV = {
   metadata: { app: 'storeybook' },
 };
 
+/* the instructions being tried on previews (owner, 22 Dec 2026: the architect should interview the user and design from the chat). The live site keeps
+   AGENT_SYSTEM as it is until the owner has seen these scored. Two changes to JOB 2: its questions come in the shape the app's own interview uses, so one
+   screen shows both. And a JOB 3: a design from a brief agreed in the chat, planned with StoreyBook's floor planner */
+const AGENT_QUESTIONS = '{"kind":"questions","summary":"two or three sentences on what you understood","understood":["one short fact each"],"questions":[{"id":"short-name","ask":"one question","why":"what the answer changes in the plan","options":[{"label":"a short answer","value":"a short answer","assumed":true},{"label":"another answer","value":"another answer","assumed":false}],"free":true}]}';
+const AGENT_SYSTEM_NEXT = AGENT_SYSTEM.replace(
+  'You do two kinds of job, and each request says which.',
+  'You do three kinds of job, and each request says which.'
+).replace(
+  /\{"kind":"questions","summary":[^\n]*\n/,
+  () => AGENT_QUESTIONS + '\nEach question has two to four options, exactly one of them "assumed": the answer you will use if the user does not say.\n'
+) + `
+
+JOB 3: DESIGN FROM A CONVERSATION. You are the architect. The user said in StoreyBook's chat what they need, and StoreyBook interviewed them. There are no files. The request gives the user's own words, the brief they agreed to with each assumption marked, the plan that is open, the approved architecture rules, and the commands you may use.
+1. The brief is agreed, so design to it. Ask again only when two things in it contradict each other in a way that changes the plan, in the "questions" form of JOB 2, three questions at most, and never what the brief or the user's words already answer.
+2. Plan with StoreyBook's floor planner. {"do":"plan_floor",...} places the core, the corridors, the rooms, the doors and the furniture. Your work is the decisions it takes: the list of rooms with quantity, area and seats, how many desks, which side the front is, what to leave out. Do not place rooms, corridors, stairs, lifts, toilets or desks by coordinates.
+3. An existing space keeps its outline, stairs, lifts and toilets. Do not add a new building core to a tenant's floor unless the brief asks for one.
+4. Do the arithmetic before you answer: the areas asked for, circulation, and what is left for desks. Simple sums need no sandbox. If the numbers are tight, say so as arithmetic (area divided by people). Compare them only with a rule given in the request, by its ID. Never quote a space standard or a code figure that is not in the request.
+5. Answer with one JSON object and no other text: {"kind":"design","reply":"two to four sentences: what you planned and the main decisions, each assumption named as one","commands":[...],"alternatives":[{"label":"a few words","why":"what the user gains and gives up","commands":[...]}]}. At most two alternatives, each a real choice such as desk sharing or smaller rooms, and none when there is nothing to trade.
+6. StoreyBook runs your commands on a copy of the plan and tells you what was drawn against what was asked, and what did not fit. Answer in the same form with the whole set of commands again, changed to do better, or with the same commands and a reply that says plainly what does not fit and why.
+The design is advisory and needs a qualified person's check. Never say it complies.`;
+
 /* each site has its own agent on the platform (22 Dec 2026). They share one account, and an agent is found by its name and updated in place, so a preview
    trying new instructions used to change the agent the live site was using. The live site keeps the name, the saved id and the text it has always had; every
    other site has its own agent, its own sandbox and its own saved ids, and never looks for the live ones */
@@ -1246,7 +1271,7 @@ const LIVE_AGENT = { key: 'cfg:import-agent', names: [AGENT_NAME, ...AGENT_OLD_N
 const agentFor = where => {
   if (where === 'live') return LIVE_AGENT;
   const name = `${AGENT_NAME} (${where})`, metadata = { app: 'storeybook', site: where };
-  return { key: `${LIVE_AGENT.key}:${where}`, names: [name], config: { ...AGENT_CONFIG, name, metadata }, sandbox: { ...AGENT_ENV, name: `${AGENT_ENV.name}-${where}`, metadata } };
+  return { key: `${LIVE_AGENT.key}:${where}`, names: [name], config: { ...AGENT_CONFIG, name, system: AGENT_SYSTEM_NEXT, metadata }, sandbox: { ...AGENT_ENV, name: `${AGENT_ENV.name}-${where}`, metadata } };
 };
 
 async function agentApi(env, path, body, method) {
@@ -1477,6 +1502,24 @@ ${rules}`;
   return { job: s.id, status: 'running' };
 }
 
+/* a design from the chat: the user's words, the brief agreed in the interview, the approved rules and the planner's commands, in one message. The planner does the
+   drawing, so there is far less to work out than from files: a lower cap (a starting value) */
+const CHAT_DESIGN_BUDGET_CENTS = '150';
+async function startAgentChatDesign(env, brief, text, rules, where) {
+  const ids = await agentIds(env, where);
+  const msg = `JOB 3: design from a conversation.\nThe user's own words: ${text || '(none)'}\n\nThe brief agreed with the user:\n${brief}\n\n${rules}`;
+  const s = await agentApi(env, '/v1/sessions', {
+    agent: ids.agent,
+    environment_id: ids.env,
+    title: 'StoreyBook design from the chat',
+    budget: { type: 'limit', max_list_cost: { amount: CHAT_DESIGN_BUDGET_CENTS, currency: 'USD' } },
+    metadata: { app: 'storeybook', kind: 'design', from: 'chat' },
+    initial_events: [{ type: 'user.message', content: [{ type: 'text', text: msg }] }],
+  });
+  if (!s.id) throw importError('The design agent did not start. Try again.', 502, 'agent_error');
+  return { job: s.id, status: 'running' };
+}
+
 /* where a design job is: running, or the answer to the latest message sent to it */
 async function agentDesignStatus(env, id) {
   const s = await agentApi(env, `/v1/sessions/${id}`);
@@ -1492,7 +1535,9 @@ async function agentDesignStatus(env, id) {
   const text = (evs[im].content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   let ans;
   try { ans = parseJsonText(text, 'designing'); } catch (e) { return { status: 'answer', answer: { kind: 'note', reply: text.slice(0, 4000) } }; }
-  return { status: 'answer', answer: ans, seconds: secs };
+  /* what the session has cost so far at list price, as the platform reports it: only for a design from the chat, which previews alone can start */
+  const cost = (s.metadata || {}).from === 'chat' && s.usage && s.usage.list_cost ? { cost: s.usage.list_cost } : {};
+  return { status: 'answer', answer: ans, seconds: secs, ...cost };
 }
 
 /* the agent answers in the picture's pixels; the shared conversion takes 0-1000 */

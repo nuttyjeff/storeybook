@@ -1,6 +1,7 @@
 /* smoke checks: the agents on the Claude platform, against a stand-in for the platform account kept in this process. Nothing leaves this machine.
    s-agent-site   a preview site never changes the live site's agent. LIVE_TEXT is the sha256 of the live site's agent as it stood on 22 Dec 2026 (name,
-                  model, instructions and tools, as sent): if the live agent is changed on purpose, change the number in the same commit and say so */
+                  model, instructions and tools, as sent): if the live agent is changed on purpose, change the number in the same commit and say so
+   s-agent-chat   on a preview a design starts from the brief agreed in the chat, with no file; the live site refuses it as it always did */
 import fs from 'node:fs';import {createHash} from 'node:crypto';
 const SVC=new URL('../../../../functions/api/ai/[[path]].js',import.meta.url);
 const LIVE='https://storeybook.pages.dev',PREV='https://main.storeybook.pages.dev';
@@ -39,5 +40,14 @@ export const checks=[
   const P=d.names.filter(x=>x!==LIVE_NAME);
   return{pass:d.live1===200&&d.liveName===LIVE_NAME&&d.liveText===LIVE_TEXT&&d.saved.agent===L.id&&d.saved.hash===LIVE_HASH&&d.prev.every(x=>x===200)&&d.old===200&&d.liveSame&&d.liveSame2&&P.length===1&&P[0]==='StoreyBook design agent (preview)'&&d.names.length===2&&d.envNames.length===2
     &&d.used[0][0]===L.id&&d.used.slice(1).every(u=>u[0]===d.prevId&&u[1]!==d.used[0][1])&&d.live2===200&&d.live2Calls.join()==='POST /v1/sessions'&&d.live2Agent===L.id,detail:d}}
+  catch(e){d.err=String(e&&e.stack||e).slice(0,400);return{pass:false,detail:d}}}},
+{id:'s-agent-chat',name:'AI service: on a preview the architect designs from a brief agreed in the chat, with no file, in the interview\'s question shape, under its own lower cap; the live site still asks for a file and its /check answer is as it was',
+ open:false,timeout:60000,run:async()=>{const d={};try{const A=fakeAccount(),kv=fakeKV(),B={brief:'People: 120. Sprinklers: yes (assumed).',text:'I have a 1000 sqm place',rules:'RULES ARC-41'};
+  const r=await askSite(A,kv,PREV,'/design',B);d.st=r.st;const s=A.sessions[0]||{},t=(((s.initial_events||[])[0]||{}).content||[]).map(c=>c.text||c.type).join('|');d.budget=s.budget&&s.budget.max_list_cost.amount;d.msg=t;d.res=(s.resources||[]).length;
+  const sys=A.agents[0].system;d.shape=/"questions":\[\{"id":/.test(sys)&&/"assumed":true/.test(sys)&&!/"questions":\["\.\.\."\]/.test(sys);d.job3=/JOB 3: DESIGN FROM A CONVERSATION/.test(sys)&&/plan_floor/.test(sys)&&/Do not place rooms, corridors, stairs, lifts, toilets or desks by coordinates/.test(sys);
+  d.none=(await askSite(A,kv,PREV,'/design',{text:'x'})).st;
+  const L=fakeAccount(),lk=fakeKV(),l=await askSite(L,lk,LIVE,'/design',B);d.live=[l.st,L.agents.length,L.sessions.length];
+  d.chk=[(await askSite(A,kv,PREV,'/check',{})).j.chat_design,'chat_design' in (await askSite(L,lk,LIVE,'/check',{})).j];
+  return{pass:d.st===200&&d.budget==='150'&&/People: 120/.test(t)&&/1000 sqm/.test(t)&&/ARC-41/.test(t)&&/^JOB 3/.test(t)&&d.shape&&d.job3&&d.none===400&&d.live.join()==='400,0,0'&&d.chk[0]===true&&d.chk[1]===false,detail:d}}
   catch(e){d.err=String(e&&e.stack||e).slice(0,400);return{pass:false,detail:d}}}},
 ];
