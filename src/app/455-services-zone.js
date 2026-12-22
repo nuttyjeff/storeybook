@@ -37,11 +37,14 @@ const svcClashFresh=()=>{svcClashDirty=true;return svcClashActive()};
 /* ---- offset crossings on the floor being edited. only: a Set of ids (the pieces of a run just drawn), or null for every crossing on the floor.
    Gives {moved:[{id, txt}], left:[{key, why}]}, with no undo step and nothing redrawn ---- */
 /* bend: a style for the pieces that dip ('90', '45', 'c'), or null to keep each run's own (the AI's offset_crossings can ask for one) */
-function svcOffsetDo(only,bend){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
+/* mine: which pieces may be moved (the services layout moves its own discipline's only); left out, any may */
+function svcOffsetDo(only,bend,mine){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
   const cand=c=>{if((c.kind!=='svc'&&c.kind!=='beam')||tried.has(key(c))||(only&&only.pair&&only.pair!==key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!(svcPiece(B)||isBeam(B)))return false;return !only||only.has(A.id)||only.has(B.id)};
   for(let guard=0;guard<400;guard++){const c=L.find(cand);if(!c)break;const k=key(c);tried.add(k);const A=byId(c.a),B=byId(c.b),bm=isBeam(B);
     if(!svcCrossings(A).some(x=>x.B.o===B)){out.left.push({key:k,why:bm?'It runs along the beam here, not across it, so it cannot dip under: move the run, or set its level below the beam.':'They run side by side here, not across, so neither can dip under the other: move one, or set its level.'});continue}
-    /* the beam never moves: the run dips under it, a drain keeps its line */const G=bm?(SVC_GIVE.never.includes(svcSys(A))?{why:'A drainage pipe never offsets: lower the whole drain below the beam, or move it.'}:{g:A,h:B}):svcGiver(A,B);if(!G.g){out.left.push({key:k,why:G.why});continue}
+    /* the beam never moves: the run dips under it, a drain keeps its line */const G=bm?(SVC_GIVE.never.includes(svcSys(A))?{why:'A drainage pipe never offsets: lower the whole drain below the beam, or move it.'}:{g:A,h:B}):svcGiver(A,B);
+    if(mine&&G.g&&!bm&&!mine(G.g)){const y=G.h;if(!mine(y)||SVC_GIVE.never.includes(svcSys(y))){out.left.push({key:k,why:`The ${svcShort(G.g).toLowerCase()} would give way here, and it belongs to another discipline.`});continue}G.h=G.g;G.g=y}
+    if(!G.g){out.left.push({key:k,why:G.why});continue}
     const n0=L.length,before=new Set(L.map(key)),low0=new Set(svcHeadFloor().map(h=>h.id)),whys=[];let done=null;
     const bk=G.g.bend;if(bend&&svcBendOk(bend))G.g.bend=bend;const unb=()=>{if(bk===undefined)delete G.g.bend;else G.g.bend=bk};
     for(const dir of bm?[-1]:[-1,1]){const r=svcPassDo(G.g.id,G.h.id,0,dir);if(!r.ok){whys.push(r.why);continue}
