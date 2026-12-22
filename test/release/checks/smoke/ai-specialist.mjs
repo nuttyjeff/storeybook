@@ -14,7 +14,7 @@ export function fakeAnthropic(){return new Promise(res=>{const got=[];const s=ht
 /* the stand-in for fetch belongs to the one request being served, so checks that run at the same time do not take each other's (22 Dec 2026: s-ai-design failed beside s-iv-team) */
 const STAND_FETCH=new AsyncLocalStorage();let wrapped=false;const useStandFetch=()=>{if(wrapped)return;wrapped=true;const prev=globalThis.fetch;globalThis.fetch=(u,o)=>{const f=STAND_FETCH.getStore();return f?f(u,o):prev(u,o)}};
 /* the AI service as Cloudflare Pages runs it, its calls to Anthropic sent to the stand-in; X.origin says which site it is called from */
-export async function fakeService(anthropicUrl){const W=await import(new URL('functions/api/ai/[[path]].js',ROOT).href);const real=globalThis.fetch,kv=new Map();
+export async function fakeService(anthropicUrl){const W=await import(new URL('functions/api/ai/[[path]].js',ROOT).href);const real=(u,o)=>STAND_FETCH.run(null,()=>globalThis.fetch(u,o)),kv=new Map();
   const env={ANTHROPIC_API_KEY:'sk-test',APP_PASS:'letmein',LIMITS:{get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?JSON.parse(v):v},put:async(k,v)=>{kv.set(k,String(v))}}};
   const fwd=(u,o)=>String(u).startsWith('https://api.anthropic.com/')?real(anthropicUrl+String(u).slice('https://api.anthropic.com'.length),o):real(u,o);const X={origin:LIVE,checks:[]};
   return new Promise(res=>{const s=http.createServer(async(q,r)=>{if(q.method==='OPTIONS'){r.setHeader('access-control-allow-origin','*');r.setHeader('access-control-allow-headers','*');r.setHeader('access-control-allow-methods','POST, OPTIONS');r.end();return}
