@@ -58,6 +58,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 - [ ] **Score the AI's new instructions (Monday 28 Dec, US$10 cap).** The new wording is off by default. Run every suite with it off and on (`SB_AINEXT=1`), and the design team with the AI on. Done when: a scorecard shows both, and the wording is switched on only where no category drops.
 - [ ] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix.
+- [ ] **"Lay out" for structure on a plan drawn by hand (found 22 Dec).** On the demo office it takes must-fix issues from 6 to 65: columns and beams land on rooms and services already there. Done when: it works round what is drawn, or refuses with the reason, and must-fix issues do not rise on the demo office and the sample.
 - [ ] **Air for every room that needs it.** The four test buildings give air to 52 to 67 % of the rooms counted. Done when: each room without air is either one that needs none, with the reason, or is served.
 - [ ] **Plan angled and very deep buildings.** Angled buildings are planned the old way; very deep floors get free-standing columns. Done when: both have a test case with no must-fix issue.
 - [ ] **A basement laid out as a basement.** It is a copy of a typical office floor. Done when: it is planned as parking, plant or stores from the brief.
