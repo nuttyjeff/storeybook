@@ -1,18 +1,16 @@
-/* ================= floors and furniture that look like what they are: finishes, wood grain and soft contact shadows =================
-   Owner, 22 Dec 2026, of the sample office: "it's not realistic". Every plan gains from what is here, not only the sample.
-   - A room's floor has a finish: carpet, stone, tiles, timber, concrete, grass or crazy paving. It is a small grey picture laid over the floor's own colour at true
-     size (one tile is 600 mm), so painting a floor still gives that colour. Automatic goes by the room's name; o.fin holds a choice made in the Selection panel.
-   - Tables have wood grain, and the plan's furniture and walls darken the floor where they meet it: one flat mesh for the whole floor, one draw call.
+/* ================= floors and furniture that look like what they are: finishes, contact shadows and room light =================
+   - A room's floor can have a finish: carpet, stone, tiles, timber, concrete, grass or crazy paving, chosen in the Selection panel (o.fin). It is a small grey picture laid
+     over the floor's own colour at true size (one tile is 600 mm), so painting a floor still gives that colour. A room without one is plain, as every plan drawn before was.
+   - The plan's furniture and walls darken the floor where they meet it: one flat mesh for the whole floor, one draw call.
+   - The room light of the 3D view and of Walk.
    The pictures are drawn once here (nothing is fetched) and kept from one build to the next. Looks only: no product, and nothing here is measured or priced. */
-const FIN_KINDS=[['','Automatic, by the room\'s name'],['carpet','Carpet'],['stone','Stone'],['tile','Tiles, 600 mm'],['wood','Timber boards'],['conc','Concrete'],['grass','Grass'],['crazy','Crazy paving'],['plain','Plain']];
+const FIN_KINDS=[['','Plain'],['carpet','Carpet'],['stone','Stone'],['tile','Tiles, 600 mm'],['wood','Timber boards'],['conc','Concrete'],['grass','Grass'],['crazy','Crazy paving']];
 const finOk=v=>FIN_KINDS.some(k=>k[0]&&k[0]===v);
-const FIN_AUTO=[['conc',/stair|riser|shaft|electrical|switch|comms|server|plant|\bahu\b|store|cleaner|refuse|car ?park|\bbin\b/i],['tile',/toilet|wash ?room|\bwc\b|rest ?room|bath|shower|pantry|kitchen/i],['grass',/garden|courtyard|lawn/i],['stone',/corridor|lobby|reception|hall|walk|gallery|foyer|passage|atrium|caf[eé]|dining|canteen|terrace|circulation/i],
-  ['carpet',/office|meeting|board|conference|team|huddle|focus|training|library|desk|collab|booth|lounge|project|director|manager/i]];
-function finOf(o){if(finOk(o.fin))return o.fin;if(o.court)return'grass';const n=String(o.name||'');const k=FIN_AUTO.find(q=>q[1].test(n));return k?k[0]:'plain'}
+const finOf=o=>finOk(o.fin)?o.fin:'plain';
 /* the pictures: grey, near white, so a floor's colour stays what was chosen. [side in metres, the drawing] */
 const FIN_TEX={};
 function finCanvas(kind){const c=document.createElement('canvas'),n=256;c.width=c.height=n;const x=c.getContext('2d');let sd=kind.length*7919+kind.charCodeAt(0);const R=()=>(sd=(sd*16807)%2147483647)/2147483647,g=(v,a,b,w,h)=>{x.fillStyle=typeof v==='string'?v:`rgb(${v},${v},${v})`;x.fillRect(a,b,w,h)},px=(i,j)=>[(i+n)%n,(j+n)%n];
-  if(kind==='carpet'){/* tiles laid quarter-turned: each square's pile runs the other way */g(238,0,0,n,n);for(let q=0;q<4;q++){const X=(q%2)*128,Y=(q>>1)*128,h=q===0||q===3;g(h?'rgba(255,255,255,.05)':'rgba(0,0,0,.025)',X,Y,128,128);for(let i=0;i<1500;i++){const v=R()<0.5?'rgba(0,0,0,.09)':'rgba(255,255,255,.16)',a=X+R()*122,b=Y+R()*122;h?g(v,a,b,6,1.5):g(v,a,b,1.5,6)}}}
+  if(kind==='carpet'){/* tiles laid quarter-turned: each square's pile runs the other way */g(238,0,0,n,n);for(let q=0;q<4;q++){const X=(q%2)*128,Y=(q>>1)*128,h=q===0||q===3;g(h?'rgba(255,255,255,.05)':'rgba(0,0,0,.025)',X,Y,128,128);for(let i=0;i<2600;i++){const v=R()<0.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.10)',a=X+R()*124,b=Y+R()*124;h?g(v,a,b,4,1):g(v,a,b,1,4)}}}
   else if(kind==='stone'){/* slabs 1,200 with a fine joint, soft clouds and flecks */g(244,0,0,n,n);for(let i=0;i<70;i++){const X=R()*n,Y=R()*n,r=14+R()*40,q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,`rgba(90,85,75,${0.022*R()})`);q.addColorStop(1,'rgba(90,85,75,0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r)}for(let i=0;i<1500;i++)g(R()<0.6?'rgba(70,65,60,.13)':'rgba(255,255,255,.5)',R()*n,R()*n,1+R()*1.6,1+R()*1.6);g('rgba(60,58,54,.30)',0,0,n,1.4);g('rgba(60,58,54,.30)',0,0,1.4,n)}
   else if(kind==='tile'){g(247,0,0,n,n);for(let q=0;q<4;q++)g(`rgba(80,90,95,${0.02+R()*0.04})`,(q%2)*128,(q>>1)*128,128,128);[0,128].forEach(k=>{g('rgba(70,78,82,.38)',0,k,n,3);g('rgba(70,78,82,.38)',k,0,3,n)})}
   else if(kind==='wood'||kind==='grain'){const nb=kind==='wood'?8:1,bh=n/nb;g(240,0,0,n,n);for(let i=0;i<nb;i++){const off=R()*n;if(nb>1)g(`rgba(70,45,20,${R()*0.13})`,0,i*bh,n,bh);for(let k=0;k<(nb>1?16:90);k++)g(`rgba(80,50,20,${0.03+R()*0.09})`,0,i*bh+R()*bh,n,0.6+R()*1.6);if(nb>1){g('rgba(50,32,15,.40)',0,i*bh,n,1.4);g('rgba(50,32,15,.36)',off,i*bh,1.6,bh)}}}
@@ -43,5 +41,11 @@ function softFloor(group,walls){const T=window.THREE,p=[],u=[],y=0.0165,s=0.001,
   S.objs.forEach(o=>{if(o.t!=='item'||!visible(o)||isOpening(o)||isCeil(o)||isDev(o)||isRiser(o)||isBeam(o)||isCore(o)||(+o.z||0)>40||o.mount==='wall'||(o.h||750)<60&&!isCol(o)||/^x(pave|roof|step|patio|bed|fern|cafe)$/.test(o.shape))return;const m=Math.min(190,60+(o.h||750)*0.14),hw=o.w/2+m,hd=o.d/2+m,q=toW(o,rectP(-hw,-hd,hw,hd));quad(q[0],q[1],q[2],q[3],B)});
   if(!p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
   const m=new T.Mesh(g,new T.MeshBasicMaterial({map:softTex(),color:0x000000,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-75}));m.renderOrder=1;m.userData.soft=true;/* never what a click lands on */m.raycast=()=>{};group.add(m)}
-/* the room light of the 3D view: a floor in full light came out half as bright again as its colour, so pale floors and desks burnt to white. Walk, the Building view and the sun study keep theirs */
-const ROOM_LIGHT={dir:0.46,hemi:0.74};
+/* the room light of the 3D view and of Walk. A floor in full light used to come out 1.34 times as bright as its colour, so anything paler than a mid grey burnt to
+   white with no edge or shadow left in it. Now full light is 0.93 of the colour: a white desk is an off-white surface and shadows show on it. Walls get their light back from
+   the floor (gnd, the colour of the light from below), as in a real room. The grass round the building is outside and keeps its brightness (grass: old light / new light).
+   The Building view and the sun study keep the light they had */
+const ROOM_LIGHT={dir:0.44,hemi:0.59,gnd:0xdce2ea,grass:1.44};
+function roomLight(on){const{dir,hemi}=T3;dir.intensity=on?ROOM_LIGHT.dir:0.7;hemi.intensity=on?ROOM_LIGHT.hemi:0.8;roomBounce(on)}
+/* the light from below and the grass, also put back when the sun study takes over */
+function roomBounce(on){T3.hemi.groundColor.setHex(on?ROOM_LIGHT.gnd:0x6f7884);T3.group.children.forEach(m=>{if(!m.userData.ground||!m.material)return;const u=m.userData;if(!u.c0){u.c0=m.material.color.clone();m.material=m.material.clone()}m.material.color.copy(u.c0);if(on)m.material.color.multiplyScalar(ROOM_LIGHT.grass)})}
