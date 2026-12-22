@@ -81,13 +81,17 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Cable trays clash in small consultation rooms** (two-storey clinic, 1,200 m²).
 - [ ] **Bathrooms inside hotel guest rooms.**
 - [ ] **Starting rooms for shops, homes, hospitals and laboratories** when nobody names them.
-- [ ] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
+- [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
 - [ ] **Planner: visitors' rooms by the entrance in a new building.** Done for an existing floor only.
 - [ ] **Book: the tassel check is unsteady in Safari's engine on GitHub.** After a drag the tassel rested at 0.037 against a limit of 0.03 (22 Dec, kit run on 5b02569); passes here. Find whether the tassel really rests off its place on a slow machine.
 - [ ] **Design team after the interview replans the rooms without the headcount**, so the person's rooms change.
 - [ ] **The interview does not draw basements**; it only says one was asked for.
 - [ ] **Sprinklers not worked out for:** atria (MEC-08), mixed homes (MEC-07), compartments over several storeys.
 - [ ] **Interview case "feet" scores 73.**
+- [ ] **Hotels and large factories without sprinklers are still 1 to 2.5 m over the 30 m walk at some sizes.**
+- [ ] **Small units: the two exits too close together for ARC-45** (a 20 x 8 m startup, five of nine sizes).
+- [ ] **Planning takes 3 to 5 s where extra stairs are tried** (was 1.6 s); time it on a phone.
+- [ ] **Dry four-storey school: 790 to 940 m² of flexible space a floor**; offer it as rooms.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
