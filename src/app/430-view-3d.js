@@ -240,7 +240,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   const wallCol=dark?'#56626f':'#e9ecef',floorCol=cssColor('--room'),legCol=dark?'#a7b2bd':'#3d4855',accent=cssColor('--accent');
   const pts=[];S.objs.forEach(o=>{if(visible(o)){const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])}});
   const u=S.underlay,showU=!!(u&&u.src&&u.visible!==false&&LY('under'));
-  if(showU)pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp]);
+  if(showU&&!(u.map&&pts.length))pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp]);
   const B=pts.length?bboxPts(pts):{x0:-5000,y0:-5000,x1:5000,y1:5000};
   const cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,span=Math.max(B.x1-B.x0,B.y1-B.y0,4000);
   const gsz=span*1.6*s;

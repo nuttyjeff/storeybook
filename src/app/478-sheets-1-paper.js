@@ -6,6 +6,7 @@
    Marks
      {k:'p',d,s,f,w,da,o}   a path: d is flat, 'M',x,y,'L',x,y,'C',x1,y1,x2,y2,x,y,'Z'; s line colour, f fill, w line width mm, da dashes mm, o see-through 0 to 1
      {k:'t',x,y,t,sz,b,a,r,c,h}   text: sz the size in mm, b bold, a start/middle/end, r turned clockwise in degrees, h a white halo
+     {k:'i',x,y,w,h,src,pw,ph}   a JPEG picture: the map on the site plan (296), the only one there is
      {k:'c',x,y,w,h} and {k:'e'}   what follows is cut to a box, until 'e'
    Files: 478-sheets-1-paper (this), -2-plans (floors), -3-solid (elevations, sections, the 3D view), -4-set (the drawing list and the title block),
    479-sheets-1-report, -2-view (the Sheets view), -3-cad (DXF and IFC). */
@@ -86,6 +87,7 @@ let shUid=0;
 function shToSVG(C){let h='',depth=0,run=null;const pre='shc'+(++shUid)+'-';let n=0;const flush=()=>{if(!run)return;const p=run.p;h+=`<path d="${run.d}" fill="${p.f||'none'}"${p.s?` stroke="${p.s}" stroke-width="${shN(p.w)}"`:''}${p.da?` stroke-dasharray="${p.da.join(' ')}"`:''}/>`;run=null};
   C.ops.forEach(o=>{if(o.k==='p'){/* marks that look alike and carry no fill go in one path: fewer pieces for the browser */const key=o.f?null:[o.s,o.w,o.da&&o.da.join()].join('|');if(run&&key&&run.key===key){run.d+=shDs(o.d);return}flush();run={key,p:o,d:shDs(o.d)};return}flush();
     if(o.k==='t'){const y=shN(o.y),x=shN(o.x);h+=`<text x="${x}" y="${y}" font-size="${shN(o.sz)}"${o.b?' font-weight="700"':''}${o.a!=='start'?` text-anchor="${o.a}"`:''}${o.r?` transform="rotate(${shN(o.r)} ${x} ${y})"`:''} fill="${o.c}"${o.h?` stroke="#fff" stroke-width="${shN(o.sz*0.28)}" stroke-linejoin="round" paint-order="stroke"`:''}>${esc(shWords(o.t))}</text>`}
+    else if(o.k==='i')h+=`<image href="${o.src}" x="${shN(o.x)}" y="${shN(o.y)}" width="${shN(o.w)}" height="${shN(o.h)}" preserveAspectRatio="none"/>`;
     else if(o.k==='c'){const id=pre+(++n);h+=`<clipPath id="${id}"><rect x="${shN(o.x)}" y="${shN(o.y)}" width="${shN(o.w)}" height="${shN(o.h)}"/></clipPath><g clip-path="url(#${id})">`;depth++}else if(o.k==='e'&&depth){h+='</g>';depth--}});flush();while(depth--)h+='</g>';
   return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${shN(C.w)} ${shN(C.h)}" font-family="Helvetica,Arial,sans-serif" stroke-linecap="butt" stroke-linejoin="miter"><rect width="${shN(C.w)}" height="${shN(C.h)}" fill="#fff"/>${h}</svg>`}
 /* ---- the PDF: every sheet a page of its own size, in true millimetres ---- */
@@ -101,7 +103,7 @@ function shStream(C,imgs){/* the page's scale in full: at three decimals every d
   const flush=()=>{if(buf){o.push(buf+end);buf=''}key=''},fill=c=>{if(c!==f){flush();o.push(shRGB(c)+' rg');f=c}},stroke=c=>{if(c!==s){flush();o.push(shRGB(c)+' RG');s=c}},width=v=>{if(v!==w){flush();o.push(shN(v)+' w');w=v}},dash=v=>{const t=v?'['+v.map(shN).join(' ')+'] 0 d':'[] 0 d';if(t!==da){flush();o.push(t);da=t}};
   const dd=d=>{let t='';for(let i=0;i<d.length;){const c=d[i++];if(c==='Z'){t+='h ';continue}const n=c==='C'?6:2;for(let k=0;k<n;k++)t+=shN(d[i++])+' ';t+=(c==='M'?'m ':c==='L'?'l ':'c ')}return t};
   C.ops.forEach(p=>{if(p.k==='p'){if(p.f)fill(p.f);if(p.s){stroke(p.s);width(p.w);dash(p.da)}const e=p.f&&p.s?'B':p.f?'f':'S';/* lines alike share one stroke; a fill is painted by itself */if(e==='S'&&key==='S'){buf+=dd(p.d);return}flush();buf=dd(p.d);end=e;key=e==='S'?'S':'';if(!key)flush();return}
-    flush();if(p.k==='c'){o.push('q '+[p.x,p.y,p.w,p.h].map(shN).join(' ')+' re W n');C._q=(C._q||[]);C._q.push([s,f,w,da]);return}if(p.k==='e'){o.push('Q');[s,f,w,da]=(C._q&&C._q.pop())||[null,null,null,''];return}
+    flush();/* a picture (the map on the site plan) */if(p.k==='i'){const im={W:p.pw,H:p.ph,jpg:Uint8Array.from(atob(p.src.split(',')[1]),c=>c.charCodeAt(0))};imgs.push(im);im.name='I'+imgs.length;o.push(`q ${shN(p.w)} 0 0 ${shN(-p.h)} ${shN(p.x)} ${shN(p.y+p.h)} cm /${im.name} Do Q`);return}if(p.k==='c'){o.push('q '+[p.x,p.y,p.w,p.h].map(shN).join(' ')+' re W n');C._q=(C._q||[]);C._q.push([s,f,w,da]);return}if(p.k==='e'){o.push('Q');[s,f,w,da]=(C._q&&C._q.pop())||[null,null,null,''];return}
     const t=shWords(p.t),lat=shLatin(t),wd=shW(t,p.sz,p.b),g=p.r*Math.PI/180,c=Math.cos(g),n=Math.sin(g),dx=p.a==='middle'?-wd/2:p.a==='end'?-wd:0,x=p.x+c*dx,y=p.y+n*dx;
     if(!lat){const im=shWordBits(t,p.sz,p.b);imgs.push(im);im.name='I'+imgs.length;fill(p.c);o.push(`q ${shN(c*im.w)} ${shN(n*im.w)} ${shN(n*im.h)} ${shN(-c*im.h)} ${shN(x-n*(im.h-im.up))} ${shN(y+c*(im.h-im.up))} cm /${im.name} Do Q`);(C._im=C._im||[]).push(im);return}
     const tm=`BT /${p.b?'F2':'F1'} ${shN(p.sz)} Tf ${[c,n,n,-c,x,y].map(shN).join(' ')} Tm`;
@@ -112,7 +114,7 @@ async function shPDF(pages,info,tick){const enc=new TextEncoder(),out=[],off=[];
   push('%PDF-1.5\n');push(new Uint8Array([37,226,227,207,211,10]));const cat=add(),tree=add(),f1=add(),f2=add(),inf=add(),ol=add();
   put(f1,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>');put(f2,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>');
   const kids=[];for(let i=0;i<pages.length;i++){if(tick)await tick(i);const C=pages[i].C,imgs=[],txt=shStream(C,imgs);delete C._im;const pg=add(),cn=add(),raw=enc.encode(txt),z=await shZip(raw);put(cn,z?'/Filter/FlateDecode':'',z||raw);let xo='';
-    for(const im of imgs){const n=add(),zi=await shZip(im.bits);put(n,`/Type/XObject/Subtype/Image/Width ${im.W}/Height ${im.H}/ImageMask true/BitsPerComponent 1${zi?'/Filter/FlateDecode':''}`,zi||im.bits);xo+=`/${im.name} ${n} 0 R`}
+    for(const im of imgs){const n=add();if(im.jpg){put(n,`/Type/XObject/Subtype/Image/Width ${im.W}/Height ${im.H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`,im.jpg);xo+=`/${im.name} ${n} 0 R`;continue}const zi=await shZip(im.bits);put(n,`/Type/XObject/Subtype/Image/Width ${im.W}/Height ${im.H}/ImageMask true/BitsPerComponent 1${zi?'/Filter/FlateDecode':''}`,zi||im.bits);xo+=`/${im.name} ${n} 0 R`}
     put(pg,`<</Type/Page/Parent ${tree} 0 R/MediaBox[0 0 ${shN(C.w*SH_MM)} ${shN(C.h*SH_MM)}]/Resources<</Font<</F1 ${f1} 0 R/F2 ${f2} 0 R>>${xo?`/XObject<<${xo}>>`:''}>>/Contents ${cn} 0 R>>`);kids.push(pg)}
   put(tree,`<</Type/Pages/Kids[${kids.map(k=>k+' 0 R').join(' ')}]/Count ${kids.length}>>`);
   const marks=pages.map(()=>add());marks.forEach((n,i)=>put(n,`<</Title ${shU16(pages[i].title||'Sheet '+(i+1))}/Parent ${ol} 0 R${i?`/Prev ${marks[i-1]} 0 R`:''}${i<marks.length-1?`/Next ${marks[i+1]} 0 R`:''}/Dest[${kids[i]} 0 R/Fit]>>`));

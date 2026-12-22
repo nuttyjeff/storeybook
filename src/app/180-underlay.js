@@ -1,7 +1,7 @@
 /* ================= underlay ================= */
 const uimg=$('#under-img');
-function syncUnder(){const u=S.underlay;if(u&&u.src){uimg.setAttribute('href',u.src)}else{uimg.removeAttribute('href')}updateUnderImg();if(!$('#p-und').hidden)renderUnderPanel()}
-function updateUnderImg(){
+function syncUnder(){const u=S.underlay;mapSeal(u);if(u&&u.src){uimg.setAttribute('href',u.src)}else{uimg.removeAttribute('href')}updateUnderImg();if(!$('#p-und').hidden)renderUnderPanel()}
+function updateUnderImg(){mapGroundUI();
   const u=S.underlay;if(!u||!u.src||u.visible===false||!LY('under')){uimg.style.display='none';return}
   uimg.style.display='';uimg.setAttribute('x',u.x);uimg.setAttribute('y',u.y);uimg.setAttribute('width',u.w*u.mpp);uimg.setAttribute('height',u.h*u.mpp);uimg.setAttribute('opacity',u.op==null?0.6:u.op);if(u.rot)uimg.setAttribute('transform',`rotate(${u.rot} ${u.x+u.w*u.mpp/2} ${u.y+u.h*u.mpp/2})`);else uimg.removeAttribute('transform');
   const th=document.documentElement.dataset.theme;const dark=th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);

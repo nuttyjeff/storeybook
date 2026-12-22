@@ -36,7 +36,7 @@ function toWorld(ev){const r=svg.getBoundingClientRect();return[V.x+(ev.clientX-
 function zoomAt(f,sx,sy){/* 0.0002 shows about 7 km across a desktop screen (was 700 m, too little for a 70,000 m² floor) */const nk=Math.max(0.0002,Math.min(2,V.k*f));const wx=V.x+sx/V.k,wy=V.y+sy/V.k;V.k=nk;V.x=wx-sx/nk;V.y=wy-sy/nk;applyView();render()}
 function fit(){if(typeof SU!=='undefined'&&SU)suPushView();if(typeof TUT!=='undefined'&&TUT&&TUT.on)TUT.f.fit=1;
   const pts=[];S.objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});
-  if(S.underlay&&S.underlay.src&&S.underlay.visible!==false){const u=S.underlay;pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp])}
+  if(S.underlay&&S.underlay.src&&S.underlay.visible!==false&&!(S.underlay.map&&pts.length)){const u=S.underlay;pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp])}
   {const g=typeof gridBox==='function'?gridBox():null;if(g&&pts.length)pts.push([g.x0,g.y0],[g.x1,g.y1])}
   if(!pts.length){V.k=0.04;V.x=-2000;V.y=-2000;applyView();render();return}
   const b=bboxPts(pts),padL=(P.lib&&!PHONE()?310:20),padR=(P.insp&&!PHONE()?330:20),padT=60,padB=100;
