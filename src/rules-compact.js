@@ -30,8 +30,14 @@ function compactRules(file){const text=fs.readFileSync(file,'utf8');
   const gm=/^## Gaps\s*\n([\s\S]*?)(?=^## )/m.exec(text),gaps=gm?gm[1].split('\n').filter(l=>/^- /.test(l)).map(l=>l.trim()):[];
   const all=out.join('\n\n')+(gaps.length?'\n\nNOT COVERED (no rule was sourced for these: say so and give no figure):\n'+gaps.join('\n'):'');
   return {text:all,ids:use.map(b=>b.id),notRead,bytes:Buffer.byteLength(all)}}
+/* docs/rules/services.md is laid out like a rule file but keeps its approval in the Status line ("In use (approved by the owner 20 Dec 2026 ...)" or "Not used (...)") and has no
+   Gaps, Library items or edit note, so the owners' layout check does not fit it. Its blocks whose Status starts "In use" are taken the same way, for the AI design team (476) */
+function compactServices(file){const use=parseBlocks(fs.readFileSync(file,'utf8')).filter(b=>b.section==='Rules'),on=b=>/^In use\b/.test(b.fields.Status||'');
+  if(!use.some(on))throw new Error('services.md: no rule is in use');for(const b of use)if(!b.fields.Rule||!/^(In use|Not used|Not read)\b/.test(b.fields.Status||''))throw new Error(`services.md: ${b.id} needs a Rule line and a Status of In use, Not used or Not read`);
+  const text=use.filter(on).map(b=>[`${b.id} · ${b.title}`,`Rule: ${b.fields.Rule}`,`Source: ${srcOnly(b.fields.Source||'')}`].concat(b.fields.Caution?[`Caution: ${b.fields.Caution}`]:[],b.fields['Owner note']?[`Owner note (outranks the source reading): ${b.fields['Owner note']}`]:[],b.rows).join('\n')).join('\n\n');
+  return{text,ids:use.filter(on).map(b=>b.id),notRead:use.filter(b=>!on(b)).map(b=>b.id),bytes:Buffer.byteLength(text)}}
 /* build.js: each placeholder in the app's source (the comment @rules:<discipline> directly followed by an empty string) becomes the compact rules of docs/rules/<discipline>.md, as a string literal.
    With file(discipline, text) given (the web build), the text goes to a file of its own and the placeholder becomes {src: <its path>, bytes}, which the app fetches when first needed */
-function injectRules(src,root,log,file){const done={};const out=src.replace(/\/\*@rules:([a-z-]+)\*\/''/g,(_,d)=>{const f=path.join(root,'docs','rules',d+'.md');if(!fs.existsSync(f))throw new Error(`the app asks for the ${d} rules, but docs/rules/${d}.md is missing`);const r=done[d]||(done[d]=compactRules(f));return file?JSON.stringify({src:r.src||(r.src=file(d,r.text)),bytes:r.bytes}):JSON.stringify(r.text)});
+function injectRules(src,root,log,file){const done={};const out=src.replace(/\/\*@rules:([a-z-]+)\*\/''/g,(_,d)=>{const f=path.join(root,'docs','rules',d+'.md');if(!fs.existsSync(f))throw new Error(`the app asks for the ${d} rules, but docs/rules/${d}.md is missing`);const r=done[d]||(done[d]=d==='services'?compactServices(f):compactRules(f));return file?JSON.stringify({src:r.src||(r.src=file(d,r.text)),bytes:r.bytes}):JSON.stringify(r.text)});
   for(const d in done)(log||console.log)(`  rules: ${d}.md, ${done[d].ids.length} in use (${done[d].notRead.length} not read, left out), ${(done[d].bytes/1024).toFixed(1)} KB${file?' in '+done[d].src:' into the app'}`);return out}
-module.exports={compactRules,parseBlocks,injectRules};
+module.exports={compactRules,compactServices,parseBlocks,injectRules};
