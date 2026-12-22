@@ -1,0 +1,19 @@
+/* The golden buildings: a file of commands for each reference building that uses the shapes (test/tools/refs/cmds/<name>.json), drawn with no AI and measured.
+   golden.json beside them holds what each measured when a person last looked at it beside its photograph. measure() draws one and reads the scene;
+   compare() says what moved. Used by test/tools/golden-shapes.mjs and by the smoke checks s-fac-golden-*. */
+import fs from 'fs';import path from 'path';
+export const DIR=path.join(path.dirname(new URL(import.meta.url).pathname),'refs/cmds');
+export const names=()=>fs.readdirSync(DIR).filter(f=>/\.json$/.test(f)&&f!=='golden.json').map(f=>f.slice(0,-5)).sort();
+export const cmdsOf=n=>JSON.parse(fs.readFileSync(path.join(DIR,n+'.json'),'utf8'));
+export const golden=()=>JSON.parse(fs.readFileSync(path.join(DIR,'golden.json'),'utf8'));
+/* the scene in numbers: storeys, the building's own box in mm (the ground left out), meshes, draw calls with the whole building in view, triangles, the floor area drawn,
+   and how much of a fixed picture the building covers, with its mean colour */
+export async function measure(pg,cmds){await pg.evaluate(()=>{const o=window.__osp;if(o.S().objs.length)o.newTab(o.blankPlan())});await pg.evaluate(()=>document.querySelector('#vbld').click());await pg.waitForFunction(()=>window.__osp.T3()&&window.__osp.T3().renderer&&window.__osp.T3().group,null,{timeout:30000});
+  const err=await pg.evaluate(c=>window.__osp.aiRun(c).err,cmds);
+  return pg.evaluate(err=>{const o=window.__osp,THREE=window.THREE;o.build3D();const T=o.T3(),b=new THREE.Box3(),S=o.S();let meshes=0,tris=0;T.group.updateMatrixWorld(true);T.group.traverse(m=>{if(!m.isMesh)return;const mats=[].concat(m.material);if(m.geometry.type==='PlaneGeometry'&&m.userData.noExport||mats.every(x=>x.transparent&&x.opacity===0))return;meshes++;tris+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3;b.expandByObject(m)});
+    const c=b.getCenter(new THREE.Vector3()),d=b.getSize(new THREE.Vector3()).length(),cam=new THREE.PerspectiveCamera(40,1,d/50,d*8),rt=new THREE.WebGLRenderTarget(200,200);cam.position.set(c.x+d*0.62,c.y+d*0.35,c.z+d*1.15);cam.lookAt(c);cam.updateMatrixWorld();
+    const hid=[];T.group.traverse(m=>{if(m.isMesh&&m.userData.noExport&&m.geometry.type==='PlaneGeometry'){hid.push(m);m.visible=false}});const bg=T.scene.background;T.scene.background=new THREE.Color(1,0,1);const R=T.renderer;R.shadowMap.needsUpdate=true;R.setRenderTarget(rt);R.render(T.scene,cam);const draws=R.info.render.calls,px=new Uint8Array(160000);R.readRenderTargetPixels(rt,0,0,200,200,px);R.setRenderTarget(null);T.scene.background=bg;hid.forEach(m=>m.visible=true);rt.dispose();
+    let n=0,r=0,g=0,bl=0;for(let i=0;i<160000;i+=4){if(px[i]>250&&px[i+1]<5&&px[i+2]>250)continue;n++;r+=px[i];g+=px[i+1];bl+=px[i+2]}
+    const B=o.buildingSchedule?o.buildingSchedule():null;return{err,storeys:S.bld.levels.filter(l=>l.kind!=='B').length,w:Math.round((b.max.x-b.min.x)*1000),d:Math.round((b.max.z-b.min.z)*1000),h:Math.round(b.max.y*1000),meshes,draws,tris:Math.round(tris),area:B?Math.round(B.tot.gross):null,fill:+(n/400).toFixed(1),col:n?[Math.round(r/n),Math.round(g/n),Math.round(bl/n)]:null}},err)}
+/* what moved: the size to 0.5%, the area to 0.5%, the pieces to 10%, the picture to 1.5 points of its area and 10 of 255 in colour */
+export function compare(m,g){const bad=[],far=(k,t,abs)=>{if(g[k]==null||m[k]==null)return;if(Math.abs(m[k]-g[k])>Math.max(abs||0,Math.abs(g[k])*t))bad.push(`${k} ${m[k]} (was ${g[k]})`)};if(m.err&&m.err.length)bad.push('commands refused: '+m.err.join('; '));if(m.storeys!==g.storeys)bad.push(`storeys ${m.storeys} (was ${g.storeys})`);['w','d','h'].forEach(k=>far(k,0.005,50));far('area',0.005,2);['meshes','draws','tris'].forEach(k=>far(k,0.1,5));far('fill',0,1.5);if(m.col&&g.col&&m.col.some((v,i)=>Math.abs(v-g.col[i])>10))bad.push(`colour ${m.col} (was ${g.col})`);return bad}
