@@ -96,7 +96,8 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
         else if(w==='brief'){const k=briefCheck();info.push(S.brief?`Brief check: ${k.met} of ${k.n} met.${k.fails.length?' '+k.fails.join(' '):''}`:'There is no brief on this plan.')}
         else if(w==='services')info.push(svcCheckText());
         else if(w==='structure')info.push(strCheckText());
-        else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief, services or structure');log.push('check '+w);break}
+        else if(w==='areas'||w==='architecture')info.push(archCheckText(w));
+        else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief, services, structure, areas or architecture');log.push('check '+w);break}
       /* the services commands (458-services-ai.js) */
-      default:{const t=svcAiCmd(d,c,ITEM,info)??strAiCmd(d,c,info)??cpAiCmd(d,c,info);if(t==null)throw new Error('unknown command');log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
+      default:{const t=svcAiCmd(d,c,ITEM,info)??strAiCmd(d,c,info)??cpAiCmd(d,c,info)??archAiCmd(d,c,info);if(t==null)throw new Error('unknown command');log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
   clashDirty=true;syncFloorOut(S);err.push(...aiStepNote);return{log,err,info}}

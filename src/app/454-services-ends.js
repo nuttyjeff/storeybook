@@ -95,7 +95,7 @@ const svcHitBox=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
 function svcTxtBox(cx,cy,txt,size,g){const hl=String(txt).length*size*0.31+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
 /* room names, areas and the ceiling line under them, where the plan writes them (130-rendering.js) */
 function svcRoomLblBoxes(){const nl=LY('labels'),na=LY('areas');if(!nl&&!na)return[];const k=V.k,out=[];
-  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return;const c=centroid(o.pts);let hl=0,y0=Infinity,y1=-Infinity;
+  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return;const c=roomLblPt(o.pts);let hl=0,y0=Infinity,y1=-Infinity;
     if(nl){hl=Math.max(hl,(o.name||'Room').length*fs(13)*0.31);y0=Math.min(y0,c[1]-fs(3)-fs(13)*0.85);y1=Math.max(y1,c[1]+fs(2))}
     if(na){const t=(Math.abs(polyArea(o.pts))/1e6).toFixed(1)+' m²',by=c[1]+(nl?fs(13):0);hl=Math.max(hl,t.length*fs(11)*0.31);y0=Math.min(y0,by-fs(11)*0.85);y1=Math.max(y1,by+fs(3))}
     if(nl&&o.fc!=null){y1+=fs(13);hl=Math.max(hl,fs(11)*9)}
