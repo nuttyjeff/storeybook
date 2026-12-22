@@ -33,7 +33,7 @@ function restoreState(str){
 function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
 function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
 
-function markDirty(){if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
+function markDirty(){twinEdited();if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
 let asT=null;
 /* each save is tied to the tab it came from, so switching tabs mid-way can never write one plan over another */
 /* autosave: every change is written to this browser's local storage (not the cache) about half a second later, one entry per tab.
@@ -47,7 +47,7 @@ var SYNC_REV={},SYNC_HIST={};
 function syncSeen(k,rev,txt){const h=SYNC_HIST[k]||(SYNC_HIST[k]=new Map());h.set(rev,txt);while(h.size>24)h.delete(h.keys().next().value)}
 function saveTabData(t,plan){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
   if(t&&typeof syncApply==='function'&&!store.off){const k='osk-tab-'+t.id,now=store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k]){try{syncApply(t,now)}catch(e){console.error('sync',e)}if(t===curTab&&!AI.pending)plan=S;else if(t!==curTab)plan=t.S}}
-  try{syncFloorOut(plan)}catch(e){console.error(e)}PLANS.put(plan);const key=t?'osk-tab-'+t.id:'osk-plan';const sy=t?{_sync:{rev:uid(),par:SYNC_REV[key]||null}}:{};const done=txt=>{if(t){SYNC_BASE[key]=txt;SYNC_REV[key]=sy._sync.rev;syncSeen(key,sy._sync.rev,txt)}};
+  try{syncFloorOut(plan)}catch(e){console.error(e)}if(!twinHolds(plan,t))PLANS.put(plan);const key=t?'osk-tab-'+t.id:'osk-plan';const sy=t?{_sync:{rev:uid(),par:SYNC_REV[key]||null}}:{};const done=txt=>{if(t){SYNC_BASE[key]=txt;SYNC_REV[key]=sy._sync.rev;syncSeen(key,sy._sync.rev,txt)}};
   const txt=JSON.stringify(Object.assign({},plan,sy));if(store.set(key,txt)){done(txt);return'full'}
   if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},plan,{underlay:Object.assign({},plan.underlay,{src:null})},sy));if(store.set(key,lite)){done(lite);return'lite'}}return false}
 const AS={state:'idle',at:0,fileAt:0,fileNote:''};

@@ -72,7 +72,7 @@ let bootNotes=[];
   if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osk-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
-  applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
+  twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
   window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S)}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
