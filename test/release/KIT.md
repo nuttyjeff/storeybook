@@ -27,7 +27,10 @@ The times are printed in each report; `test/release/out/kit-history.json` keeps 
 ## Reading the result
 
 The terminal ends with one line, for example `Test kit (Quick): PASS · 0 failed · 1 flaky · 10 min`, and the path of the report,
-`test/release/out/report.html`. On GitHub, the run page shows a summary table and the report is attached as the `kit-report` artifact.
+`test/release/out/report.html`. On GitHub the kit is split over several machines (`kit-shards.mjs`
+says which part runs what, and stops when a layer or a book check is in no part or in two); the run page adds the parts up in one table and each part's report is
+attached as `kit-report-<part>`. The book's 3D checks run one at a time, so they are dealt out over parts of their own, by their time limits, so that every part ends
+inside the job's two hours even when each of its checks uses its whole limit.
 The report shows:
 
 - **The verdict.** PASS or BLOCKED; RELEASE OK only from the Full kit.
