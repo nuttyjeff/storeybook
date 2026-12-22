@@ -9,29 +9,32 @@
      second   the 2nd and 3rd storeys (or, with no drains from those, the lowest storey that has some and the next one up); it carries on to the top as
               the ventilating stack of the storeys above (SVC-D38)
      sink     the sinks and floor traps of pantries and kitchens, apart from anything that takes flow from a toilet (SVC-D40)
+     first    toilets of the first storey over a basement (and of a basement): a drain of their own to the inspection chamber. PUB's drawings 3-15d, 3-16d,
+              3-17e and 3-18e shade the main and second stacks from just under the 2nd storey's drain all the way to the chamber: nothing joins there (SVC-D41)
    A building with nothing above the pair has no main stack: the one stack drawn is the second one. Kept on the riser as o.stack; a drain riser with no
    such mark (drawn by hand, or before this) is a main one. The room's name tells a kitchen sink's trap from another. */
-const DS_STACK={main:{n:'main drain stack',l:''},second:{n:'second drain stack',l:'DR 2 riser'},sink:{n:'sink drain stack',l:'DR sink riser'}};
-const dsStackOf=o=>o&&(o.stack==='second'||o.stack==='sink')?o.stack:'main';
-function dsStackMark(o,role){if(role==='main')return;o.stack=role;o.name='Drainage riser, '+(role==='second'?'2nd stack':'sinks');o.label=DS_STACK[role].l}
+const DS_STACK={main:{n:'main drain stack',l:''},second:{n:'second drain stack',l:'DR 2 riser'},sink:{n:'sink drain stack',l:'DR sink riser'},first:{n:'first storey drain',l:'DR 1 riser'}};
+const dsStackOf=o=>o&&(o.stack==='second'||o.stack==='sink'||o.stack==='first')?o.stack:'main';
+function dsStackMark(o,role){if(role==='main')return;o.stack=role;o.name='Drainage riser, '+(role==='second'?'2nd stack':role==='first'?'1st storey':'sinks');o.label=DS_STACK[role].l}
 /* what a fitting drains: a kitchen sink (or a trap or basin in a pantry), or toilet flow. R: its own floor's rooms */
 const dsIsDrained=o=>{const t=svcTakes(o);return!!t&&t.includes('dr')&&!SVC_PLANT[o.code]};
 function dsDrainKind(o,R){const q=R.at(o.x,o.y);if(o.shape==='wc'||o.shape==='urinal'||(q&&q.kind==='wet'))return'toilet';return(q&&q.kind==='pantry')||o.shape==='sink'?'sink':'toilet'}
 /* the storey of each level (1 for the first above ground, 0 and less below it), the two storeys the second stack takes, and how far up each stack goes */
 function dsStacks(){const L=S.bld.levels,i1=Math.max(0,L.findIndex(l=>l.kind!=='B')),A=dsEach(objs=>{const R=dsRooms(objs),k=new Set();objs.forEach(o=>{if(dsIsDrained(o))k.add(dsDrainKind(o,R))});return k}),
   no=i=>i-i1+1,wet=A.map((k,i)=>k.has('toilet')?no(i):0).filter(s=>s>=2),low=wet.includes(2)||wet.includes(3)?2:wet[0]||2,pair=[low,low+1],has=wet.some(s=>s>low+1),top=k=>Math.max(0,...A.map((q,i)=>q.has(k)?i:0));
-  return{no,pair,main:has,top:{main:top('toilet'),second:L.length-1,sink:top('sink')}}}
-/* the fittings of the floor above, by stack and then by place. A pipe of the first storey (over a basement) goes to the main stack where there is one */
-function dsDrainGroups(L,C){const st=C.st,R=dsRooms(C.up),s=st.no(C.li),B={main:[],second:[],sink:[]};L.forEach(o=>{const k=dsDrainKind(o,R);B[k==='sink'?'sink':st.pair.includes(s)||!st.main?'second':'main'].push({x:o.x,y:o.y,o})});
+  return{no,pair,main:has,top:{main:top('toilet'),second:L.length-1,sink:top('sink'),first:Math.max(0,i1-1)}}}
+/* the fittings of the floor above, by stack and then by place. Toilet drains from below the 2nd storey keep off the main and second stacks (SVC-D41) */
+function dsDrainGroups(L,C){const st=C.st,R=dsRooms(C.up),s=st.no(C.li),B={main:[],second:[],sink:[],first:[]};L.forEach(o=>{const k=dsDrainKind(o,R);B[k==='sink'?'sink':s<2?'first':st.pair.includes(s)||!st.main?'second':'main'].push({x:o.x,y:o.y,o})});
   /* no main stack, but a riser from before that nobody marked: it is taken as the second one, not left standing beside it */
   if(!st.main&&B.second.length){const A=(S.bld.cores||[]).concat(S.objs),F=o=>isRiser(o)&&svcSys(o)==='dr';if(!A.some(o=>F(o)&&o.stack==='second')){const old=A.find(o=>F(o)&&!o.stack&&B.second.some(t=>Math.hypot(t.x-o.x,t.y-o.y)<=15000));if(old)A.forEach(o=>{if(o.id===old.id){const l=o.label;dsStackMark(o,'second');if(l)o.label=l}})}}
-  return['main','second','sink'].flatMap(role=>dsCluster(B[role],6000).map(G=>({role,G})))}
+  return['main','second','sink','first'].flatMap(role=>dsCluster(B[role],6000).map(G=>({role,G})))}
 /* SVC-D18: 100 at least in the fully ventilated system; SVC-D38: 100 at least for the second stack. The main one keeps 150 above 4 storeys, the least for the
    main stack of the ventilated stack system, so that the engineer can still choose that system */
 const dsStackSize=(role,w,n)=>Math.max(w,role==='main'&&n>4?150:100);
 function dsDrainNote(note,n){const st=dsStacks();
   note(`Drains are at least ${SVC_D18_DIA} mm at 1:${SVC_FALL_NEW} (SVC-D18). The layout assumes the fully ventilated system (SVC-D17): every toilet and floor trap then needs its own vent pipe, and the stacks need cross-vents (SVC-D20); those are not drawn. The plumbing engineer confirms the system.`);
   if(n>1)note(`Rule SVC-D38: the storeys ${st.pair[0]} and ${st.pair[1]} drain to a second stack (DR 2 riser, 100 mm or more), which carries on to the top as the vent of the storeys above.${st.main?` The main stack takes the storeys above them${n>4?' and is drawn at 150 mm':''}.`:' No toilet is higher than that, so there is no main stack.'}`);
+  if(S.bld.levels.some((l,i)=>i&&st.no(i)<2&&floorObjsOf(S,l.id).some(dsIsDrained)))note('Rule SVC-D41: no first storey drain joins the main or the second stack. The first storey toilets drain on their own (DR 1 riser) to an inspection chamber; the chamber and the pipe to it are not drawn. PUB does not say whether a first storey pantry sink may join the sink stack: it does here, for the plumbing engineer to settle.');
   note('Rule SVC-D40: sinks in a pantry or kitchen have a stack of their own (DR sink riser), apart from the toilets. The room name tells them apart. Drains join at 45 degrees in the direction of flow (SVC-D39).')}
 /* ---- slanted junctions (SVC-D39) ----
    where a drain meets another at more than DS_SLANT.max degrees from the way that one flows, its last DS_SLANT.k mm turn to 45 degrees and join that much
@@ -69,13 +72,14 @@ function dsDrainNet(){const A=dsEach((objs,f,i)=>({objs,f,i})),st=dsStacks(),out
     out.push(...G.values())});return{L:out,st}}
 const dsOnSeg=(p,o)=>{const[a,b]=[o.pts[0],o.pts[o.pts.length-1]],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])};
 /* what each stack takes, over all floors: riser id -> {r, sink, toilet, storeys} */
-function dsStackLoad(net){const M=new Map();net.L.forEach(g=>g.risers.forEach(r=>{const m=M.get(r.id)||{r,sink:0,toilet:0,storeys:new Set(),f:g.f,at:g};g.fits.forEach(x=>{m[x.kind]++;if(x.kind==='toilet')m.storeys.add(x.s)});M.set(r.id,m)}));return M}
+function dsStackLoad(net){const M=new Map();net.L.forEach(g=>g.risers.forEach(r=>{const m=M.get(r.id)||{r,sink:0,toilet:0,storeys:new Set(),low:new Set(),f:g.f,at:g};g.fits.forEach(x=>{m[x.kind]++;if(x.s<2)m.low.add(x.s);if(x.kind==='toilet')m.storeys.add(x.s)});M.set(r.id,m)}));return M}
 REVIEW_CHECKS.push(
-  {id:'plumb.stack2',disc:'plumb',run:()=>{const net=dsDrainNet(),st=net.st,M=dsStackLoad(net),tall=dsStoreys()>6;if(!st.main)return[...M.values()].filter(m=>m.storeys.size&&Math.min(m.r.w,m.r.d)<100).map(m=>dsStkIss('small',m,'should',`the drain stack is ${fmt(Math.min(m.r.w,m.r.d))} mm; rule SVC-D38 asks for at least 100 mm.`));
+  {id:'plumb.stack2',disc:'plumb',run:()=>{const net=dsDrainNet(),st=net.st,M=dsStackLoad(net),tall=dsStoreys()>6;if(!st.main)return[...M.values()].filter(m=>[...m.storeys].some(s=>s>=2)&&Math.min(m.r.w,m.r.d)<100).map(m=>dsStkIss('small',m,'should',`the drain stack is ${fmt(Math.min(m.r.w,m.r.d))} mm; rule SVC-D38 asks for at least 100 mm.`));
     return[...M.values()].flatMap(m=>{const s=[...m.storeys].filter(x=>x>=2).sort((a,b)=>a-b),lo=s.filter(x=>st.pair.includes(x)),hi=s.filter(x=>x>st.pair[1]);
       if(lo.length&&hi.length)return[dsStkIss('mix',m,tall?'must':'should',`one drain stack takes storeys ${s.join(', ')}. Rule SVC-D38: storeys ${st.pair[0]} and ${st.pair[1]} go to a second stack of at least 100 mm, which carries on up as the vent. Draw the drains again with Replace on (Services, Lay out from the plan).${tall?'':' A single stack system, allowed up to 6 storeys (SVC-D17), has no second stack: if that is the system chosen, the plumbing engineer can close this.'}`)];
       if(lo.length&&Math.min(m.r.w,m.r.d)<100)return[dsStkIss('small',m,tall?'must':'should',`the second drain stack is ${fmt(Math.min(m.r.w,m.r.d))} mm; rule SVC-D38 asks for at least 100 mm.`)];
       if(lo.length&&coreRange(S.bld,m.r)[1]<st.top.main)return[dsStkIss('short',m,tall?'must':'should','the second drain stack stops below the highest toilets. Rule SVC-D38: it carries on up as the vent of the storeys above.')];return[]})}},
+  {id:'plumb.first',disc:'plumb',run:()=>[...dsStackLoad(dsDrainNet()).values()].filter(m=>m.low.size&&[...m.storeys].some(s=>s>=2)).map(m=>dsStkIss('low',m,'must','a drain from below the 2nd storey joins a stack that takes the toilets above. Rule SVC-D41: nothing joins the main or second stack from under the 2nd storey drain down to the inspection chamber. Give the lower drains their own pipe to a chamber.','SVC-D41','plumb.first'))},
   {id:'plumb.sinks',disc:'plumb',run:()=>{const net=dsDrainNet(),out=[],seen=new Set();net.L.forEach(g=>{const a=g.fits.filter(x=>x.kind==='sink'),b=g.fits.filter(x=>x.kind==='toilet');if(!a.length||!b.length)return;g.risers.forEach(r=>seen.add(r.id));
       out.push({id:`plumb.sinks:${g.f}:${a[0].o.id}`,disc:'plumb',sev:'must',rule:'SVC-D40',floor:g.f,ids:g.P.map(o=>o.id),at:[Math.round(a[0].o.x),Math.round(a[0].o.y)],text:`${g.f}: a kitchen sink or its floor trap drains into a pipe that takes toilet flow. Rule SVC-D40 keeps them apart: give the sink its own pipe and stack.`,fix:null})});
     dsStackLoad(net).forEach(m=>{if(m.sink&&m.toilet&&!seen.has(m.r.id))out.push(dsStkIss('sink',m,'must','a drain stack takes both kitchen sinks and toilets. Rule SVC-D40 keeps them apart: give the sinks their own stack.','SVC-D40','plumb.sinks'))});return out}},

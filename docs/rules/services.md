@@ -330,6 +330,18 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **App check:** No drain line and no stack takes both a pantry or kitchen fitting and a toilet fitting.
 - **Owner note:**
 
+#### SVC-D41 · First storey drains keep off the main and second stacks
+
+- **Rule:** No drain joins the main or the second drain stack anywhere from just below the 2nd storey's drain connection down to the inspection chamber. That covers the stack through the first storey, its foot, and the pipe from the foot to the chamber. First storey toilets and floor traps drain to an inspection chamber by pipes of their own.
+- **Applies to:** Fully ventilated, single stack and ventilated stack systems (SVC-D17), in all buildings.
+- **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.3f., page 21 · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practice-on-Sewerage-and-Sanitary-Works-3rd-Edition--Mar-2025.pdf; with PUB Sanitary Standard Drawings No. 3-15d, 3-16d, 3-17e and 3-18e (one page each, last reviewed Sep 2024) · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practices-and-Submission-Guidelines/Standard-Drawings-for-Sanitary-Works/SanDrgNo3-15d.pdf · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practices-and-Submission-Guidelines/Standard-Drawings-for-Sanitary-Works/SanDrgNo3-16d.pdf · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practices-and-Submission-Guidelines/Standard-Drawings-for-Sanitary-Works/SanDrgNo3-17e.pdf · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practices-and-Submission-Guidelines/Standard-Drawings-for-Sanitary-Works/SanDrgNo3-18e.pdf
+- **Quote:** "No discharge pipes shall be connected to the main or secondary discharge stacks below 2nd floor at the prohibited zone (see Sanitary Standard Drawing No. 3-15d, 16d, 17e & 18e)."; on each of the four drawings: "NO DISCHARGE PIPE CONNECTION AT SHADED AREA ALL THE WAY TO IC".
+- **Checked:** Read at source, clause and all four drawings, confirmed 22 Dec 2026. The drawings are not to scale and give the zone no height or length.
+- **Status:** In use (approved in principle by the owner 22 Dec 2026, once the drawings were read)
+- **App check:** Where there is a basement, the first storey's toilets get a drain pipe of their own. No stack takes a drain from below the 2nd storey together with toilets above.
+- **Caution:** The drawings show a first storey on the ground, not over a basement, and say nothing of basement toilets. The clause names the main and second stacks only, so a first storey pantry sink on the sinks' own stack is left to the plumbing engineer. The app does not draw the inspection chamber or the pipe to it.
+- **Owner note:**
+
 #### SVC-D22 · Access for rodding and concealed pipes
 
 - **Rule:** Provide inspection openings or cleaning eyes at junctions and bends, and access for rodding and testing at or near the foot of every stack and at junctions; avoid access covers on the pipe invert. Pipes may be concealed only where their inspection openings stay accessible; stacks may be boxed in enclosures with access openings, and the enclosure drains to a floor trap. Only vent pipes, basin, sink and shower discharge pipes, and shallow floor trap pipes may be cast into building elements without PUB permission.
@@ -549,3 +561,4 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 - 20 Dec 2026: drafted from cited sources (docs/rules-drafts); read-at-source criteria approved for use by the owner, except SVC-D06 (second-hand).
 - 20 Dec 2026: test case and the SVC-D34 restatement updated for the owner's 3,600 mm floor to soffit (was 3,000); the rule itself (ARC-51, 2.0 m) is unchanged.
 - 22 Dec 2026: SVC-D37 to SVC-D40 added from proposals P-MECH-1 to 4, approved by the owner; each read again at source.
+- 22 Dec 2026: SVC-D41 added (PUB clause 4.3.3f), approved in principle by the owner; the zone read from the four standard drawings.
