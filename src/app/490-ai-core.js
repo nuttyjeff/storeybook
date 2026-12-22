@@ -82,7 +82,7 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"library_add","code":"XX1200","name":"..","category":"..","w":..,"d":..,["h":750],["seats":0],["clear_front":0]}  then place it by its code
 - {"do":"view","mode":"2d|3d|building"}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
 - {"do":"sun","on":true,["month":1-12],["day":21],["hour":0-24],["latitude":1.35]}
-- {"do":"export","what":"png|dxf|ifc|schedule|review"}   {"do":"save"}
+- {"do":"export","what":"png|dxf|ifc|sheets|schedule|review"}   {"do":"save"}
 - {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief|services",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all; services lists clashes, headroom, open ends, ends over a unit with no drop and drainage falls.
 Library items (code|name|category|width x depth). Use only these codes:
 ${aiCatalogue()}`}
