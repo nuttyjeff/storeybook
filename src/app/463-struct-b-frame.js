@@ -3,11 +3,17 @@
      1. reads every floor's outline, stairs and lifts, doors and corridors
      2. grid lines: one against the inside of each long outside wall, then equal bays between them, none over the span limit set, on the
         100 mm module (CNS-12, "In use"). A line moves off equal bays only to keep its columns out of door swings and corridors
+     A line also keeps off sanitary fittings, risers, shafts and fixed counters or plant, and out of toilets and riser rooms; loose furniture
+        counts for little, because regular bays matter more than a desk
      3. a column at each crossing, running through every floor it stands in, down to the lowest: a column that would start on an upper floor is not made.
-        One that still lands in a door swing or corridor is moved along its line, up to 1,000. Stairs and lifts count as core walls and take its place
+        One that still lands in a door swing or corridor, or on a fitting, is moved along its line, up to 1,000. Stairs and lifts count as core walls and take its place
      4. beams along each grid line from column to column or core wall, on every floor that has a slab over them
    The bay, the limit and the sizes are the user's own settings (structCfg): starting values, not rules. No load is worked out here. */
-const STR_MOD=100,STR_SHIFT=1000,STR_CORR=/corridor|passage|hallway|walkway/i;
+const STR_MOD=100,STR_SHIFT=1000,STR_CORR=/corridor|passage|hallway|walkway/i,STR_WET=/toilet|\bwc\b|washroom|restroom|shower|riser|shaft|\bduct\b/i;
+/* what stands on a floor, for a column to keep off. 'fit': plumbed or built through floors (sanitary fittings, risers, shafts); 'eq': fixed in place (counters,
+   plant, racks, joinery); 'loose': furniture anyone can move; '' when it is nothing to a column */
+function strThing(o){if(o.t!=='item'||isCol(o)||isBeam(o)||isOpening(o)||isCeil(o)||isDev(o)||isSite(o)||o.cat==='Partition')return'';if(isRiser(o)||o.cat==='Sanitary'||(isCore(o)&&!strBig(o)))return'fit';if(isCore(o)||(o.mount&&+o.z>0))return'';if(isCarp(o)||['Plant','IT','Electrical','Equipment'].includes(o.cat)||(o.cat==='Pantry'&&!/chair|stool/i.test(o.name||'')))return'eq';return o.cat==='Services'?'':'loose'}
+const strOn=(L,sq,x,y,h)=>L.find(q=>q.bb.x0<x+h&&q.bb.x1>x-h&&q.bb.y0<y+h&&q.bb.y1>y-h&&strHit(sq,q.P,20));
 /* run fn on each floor with S.objs that floor's objects, and put everything back */
 function strEach(fn){ensureBld(S);if(!roofMode)syncFloorOut(S);const b=S.bld,keep=S.objs,st=levelStack(b),nm=levelNames(b);try{b.levels.forEach((l,i)=>{const objs=l.id===b.active&&!roofMode?keep:floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const r=st[i];svcDatum={ceil:r.ceiling,sof:r.ceiling+r.void};svcCcLv=l;fn({l,i,name:nm[l.id],objs,row:r,ceil:r.ceiling,sof:r.ceiling+r.void})})}finally{S.objs=keep;svcDatum=null;svcCcLv=null}}
 const strIn=(P,x,y)=>P.some(p=>pointInPoly(x,y,p));
@@ -22,14 +28,18 @@ const strSq=(x,y,c)=>rectP(x-c/2,y-c/2,x+c/2,y+c/2);
 /* one floor as the proposal sees it */
 function strReadFloors(){const F=[];strEach(f=>{const pl=floorPlate().map(p=>p.map(q=>[q[0],q[1]]));F.push({i:f.i,lid:f.l.id,name:f.name,bas:f.l.kind==='B',pl,sof:f.sof,ceil:f.ceil,
     cores:f.objs.filter(strBig).map(o=>({o,P:svcCcItemPoly(o)})),doors:f.objs.filter(o=>isOpening(o)&&o.cat!=='Window').flatMap(o=>strDoorPts(o)),
-    corr:f.objs.filter(o=>o.t==='room'&&STR_CORR.test(o.name||'')).map(o=>o.pts),rooms:f.objs.filter(o=>o.t==='room'&&o.pts),cols:f.objs.filter(o=>isCol(o)&&!o.bldCol).map(o=>({x:o.x,y:o.y,w:o.w,d:o.d})),beams:f.objs.filter(o=>isBeam(o)&&!o.bldCol)})});return F}
+    corr:f.objs.filter(o=>o.t==='room'&&STR_CORR.test(o.name||'')).map(o=>o.pts),things:f.objs.map(o=>[o,strThing(o)]).filter(q=>q[1]).map(([o,k])=>{const P=svcCcItemPoly(o);return{o,k,P,bb:bboxPts(P)}}),rooms:f.objs.filter(o=>o.t==='room'&&o.pts),cols:f.objs.filter(o=>isCol(o)&&!o.bldCol).map(o=>({x:o.x,y:o.y,w:o.w,d:o.d})),beams:f.objs.filter(o=>isBeam(o)&&!o.bldCol)})});return F}
 const strCoreAt=(f,x,y,g)=>f.cores.find(c=>strHit(strSq(x,y,Math.max(2,g||2)),c.P,1));
 /* what is wrong with a column at x,y over the floors it would stand on: {door, corr, free} counts */
-function strCost(F,x,y,c,cor){const r={door:0,corr:0,free:0,core:0};const sq=strSq(x,y,c);F.forEach(f=>{if(!f.pl.length||!strIn(f.pl,x,y))return;if(strCoreAt(f,x,y)){return}if(strCoreAt(f,x,y,c))r.core++;if(f.doors.some(D=>strHit(sq,D,20)))r.door++;
+function strCost(F,x,y,c,cor){const r={door:0,corr:0,free:0,core:0,fit:0,eq:0,loose:0,wet:0};const sq=strSq(x,y,c);F.forEach(f=>{if(!f.pl.length||!strIn(f.pl,x,y))return;if(strCoreAt(f,x,y)){return}if(strCoreAt(f,x,y,c))r.core++;if(f.doors.some(D=>strHit(sq,D,20)))r.door++;
     if(f.corr.some(p=>{const q=strClearBy(p,x,y,c/2,c/2);return q&&q.clear<cor}))r.corr++;
+    for(const k of['fit','eq','loose'])if(strOn(f.things.filter(q=>q.k===k),sq,x,y,c/2))r[k]++;
+    if(f.rooms.some(o=>STR_WET.test(o.name||'')&&pointInPoly(x,y,o.pts)))r.wet++;
     /* standing clear of every wall, in the middle of a room */
     const rm=f.rooms.find(o=>pointInPoly(x,y,o.pts));if(rm&&!rm.pts.some((p,i)=>segDist(x,y,p,rm.pts[(i+1)%rm.pts.length])<=c/2+(P.wall||150)))r.free++});return r}
-const strBad=r=>r.door*6+r.corr*4+r.core*1+r.free*0.15;
+const strBad=r=>r.door*6+r.corr*4+r.core*1+r.fit*5+r.eq*2+r.wet*1.5+r.free*0.15+r.loose*0.05;
+/* what is worth moving one column off its crossing for */
+const strHard=r=>r.door*6+r.corr*4+r.fit*5+r.eq*2;
 /* the long straight edges of the outlines that a line of columns can stand against, as positions on axis ax (0: x) */
 function strAnchors(F,ax,C){const ins=C.col/2+(P.wall||150),E=[],seen=new Set();let lo=1e99,hi=-1e99;F.forEach(f=>f.pl.forEach(p=>p.forEach((a,i)=>{lo=Math.min(lo,a[ax]);hi=Math.max(hi,a[ax]);const b=p[(i+1)%p.length];if(Math.abs(a[ax]-b[ax])>5)return;const L=Math.abs(a[1-ax]-b[1-ax]);if(L<3000)return;const m=(a[1-ax]+b[1-ax])/2,t=v=>ax?pointInPoly(m,v,p):pointInPoly(v,m,p),up=t(a[ax]+60),dn=t(a[ax]-60);if(up===dn)return;const v=Math.round(a[ax]+(up?ins:-ins));const k=v+'|'+Math.round(L);const e=E.find(q=>Math.abs(q.v-v)<2);if(e)e.s+=L;else E.push({v,s:L})})));
   if(!(hi>lo))return[];const out=[];if(hi-lo<2*ins+500)out.push(Math.round((lo+hi)/2));else out.push(Math.round(lo+ins),Math.round(hi-ins));E.sort((a,b)=>b.s-a.s||a.v-b.v).forEach(e=>{if(e.v>out[0]&&e.v<out[1]&&out.every(v=>Math.abs(v-e.v)>=0.35*C.bay))out.push(e.v)});return out.sort((a,b)=>a-b)}
@@ -41,16 +51,18 @@ function strLines(F,ax,C,other,cor){const A=strAnchors(F,ax,C),out=[],mem=new Ma
 /* the proposal, nothing changed yet: {X, Y, cols:[{x,y,lo,hi,moved}], kept, bad} or {err} */
 function strGridPlan(C){const F=strReadFloors(),b=S.bld,cor=fireCfg().corridor,gi=groundI(b);if(!F.some(f=>f.pl.length))return{err:'There is no floor plan yet: draw rooms or walls first.'};
   let X=strLines(F,0,C,[],cor),Y=strLines(F,1,C,[],cor);for(let k=0;k<2;k++){X=strLines(F,0,C,Y,cor);Y=strLines(F,1,C,X,cor)}
-  const cols=[],bad=[],n=b.levels.length;let kept=0,moved=0;
+  const cols=[],bad=[],loose=[],n=b.levels.length;let kept=0,moved=0;
   const put=(x,y,mv)=>{const on=F.map(f=>strIn(f.pl,x,y));const hi=on.lastIndexOf(true);if(hi<0)return;let lo=on.indexOf(true);/* a floor that stands out over the one below: its column goes down to the ground, outside the floors under it */if(lo>gi)lo=gi;
     if(F.some(f=>f.i>=lo&&f.i<=hi&&f.cols.some(c=>Math.hypot(c.x-x,c.y-y)<Math.max(300,c.w/2)))){kept++;return}
     /* a stair or lift there carries the floor: no column on those floors */let s=-1;for(let i=lo;i<=hi+1;i++){const need=i<=hi&&!strCoreAt(F[i],x,y,C.col*0.5);if(need&&s<0)s=i;if(!need&&s>=0){cols.push({x,y,lo:s,hi:i-1,moved:mv||0});s=-1}}};
   X.forEach((x,ix)=>Y.forEach((y,iy)=>{const c0=strCost(F,x,y,C.col,cor);let px=x,py=y,mv=0;
-    if(c0.door||c0.corr){/* along either line, the shortest move that is clear, keeping both bays beside it under the limit */let best=null;const okX=v=>(!ix||v-X[ix-1]<=C.max)&&(ix===X.length-1||X[ix+1]-v<=C.max),okY=v=>(!iy||v-Y[iy-1]<=C.max)&&(iy===Y.length-1||Y[iy+1]-v<=C.max),on=F.filter(f=>strIn(f.pl,x,y)).length;
-      for(let d=STR_MOD;d<=STR_SHIFT&&!best;d+=STR_MOD)[[d,0],[-d,0],[0,d],[0,-d]].forEach(q=>{if(best)return;const u=x+q[0],v=y+q[1];if(!okX(u)||!okY(v)||F.filter(f=>strIn(f.pl,u,v)).length<on)return;const c=strCost(F,u,v,C.col,cor);if(!c.door&&!c.corr)best=[u,v,d]});
-      if(best){px=best[0];py=best[1];mv=best[2];moved++}else bad.push({x,y,door:c0.door,corr:c0.corr})}
+    if(strHard(c0)){/* along either line, the shortest move that is clear (or, failing that, the one that leaves least wrong), keeping both bays beside it under the limit */let best=null;const okX=v=>(!ix||v-X[ix-1]<=C.max)&&(ix===X.length-1||X[ix+1]-v<=C.max),okY=v=>(!iy||v-Y[iy-1]<=C.max)&&(iy===Y.length-1||Y[iy+1]-v<=C.max),on=F.filter(f=>strIn(f.pl,x,y)).length;
+      for(let d=STR_MOD;d<=STR_SHIFT&&!(best&&!best[3]);d+=STR_MOD)[[d,0],[-d,0],[0,d],[0,-d]].forEach(q=>{if(best&&!best[3])return;const u=x+q[0],v=y+q[1];if(!okX(u)||!okY(v)||F.filter(f=>strIn(f.pl,u,v)).length<on)return;const c=strCost(F,u,v,C.col,cor);const h=strHard(c)+c.core;if(h<(best?best[3]:strHard(c0)+c0.core))best=[u,v,d,h]});
+      if(best){px=best[0];py=best[1];mv=best[2];moved++}
+      const c1=best?strCost(F,px,py,C.col,cor):c0;if(strHard(c1))bad.push({x:px,y:py,door:c1.door,corr:c1.corr,fit:c1.fit})}
+    if(F.some(f=>strIn(f.pl,px,py)&&!strCoreAt(f,px,py)&&strOn(f.things.filter(q=>q.k==='loose'),strSq(px,py,C.col),px,py,C.col/2)))loose.push([px,py]);
     put(px,py,mv)}));
-  return{X,Y,cols,kept,moved,bad,F,floors:n}}
+  return{X,Y,cols,kept,moved,bad,loose,F,floors:n}}
 /* '8400 x 3, 7200' */
 const strBays=A=>{const g=[];for(let i=1;i<A.length;i++){const v=Math.round(A[i]-A[i-1]),q=g[g.length-1];if(q&&q[0]===v)q[1]++;else g.push([v,1])}return g.map(q=>q[1]>1?q[0]+' x '+q[1]:String(q[0])).join(', ')};
 /* put building-wide pieces in: on the open floor into the objects being edited, the rest into the building store */
@@ -80,7 +92,7 @@ function strFrameApply(C){const R=strFramePlan(C);if(R.err)return R;strDrop(isBe
 const strMax=B=>B.reduce((m,s)=>Math.max(m,Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])),0);
 /* both, for the panel, the command and the design steps. part: all, grid or frame. Returns {err} or {text, notes, grid, frame} */
 function strPropose(part,over){if(roofMode)return{err:'Structure is set on a floor, not on the roof.'};ensureBld(S);const C=structCfg(over),notes=[];let G=null,Fr=null;
-  if(part!=='frame'){G=strGridApply(C);if(G.err)return G;if(G.kept)notes.push(`${G.kept} crossing${G.kept>1?'s already have':' already has'} a column of its own, kept as drawn.`);if(G.moved)notes.push(`${G.moved} column${G.moved>1?'s are':' is'} off the crossing, moved up to ${fmt(STR_SHIFT)} along the line to clear a door or corridor.`);G.bad.slice(0,6).forEach(c=>notes.push(`The column at (${Math.round(c.x)},${Math.round(c.y)}) is in ${c.door?'a door swing':'a corridor'} and nowhere within ${fmt(STR_SHIFT)} was clear: move the door or the grid line.`));if(G.bad.length>6)notes.push(`and ${G.bad.length-6} more like it.`)}
+  if(part!=='frame'){G=strGridApply(C);if(G.err)return G;if(G.kept)notes.push(`${G.kept} crossing${G.kept>1?'s already have':' already has'} a column of its own, kept as drawn.`);if(G.moved)notes.push(`${G.moved} column${G.moved>1?'s are':' is'} off the crossing, moved up to ${fmt(STR_SHIFT)} along the line to clear a door, a corridor or a fitting.`);G.bad.slice(0,6).forEach(c=>notes.push(`The column at (${Math.round(c.x)},${Math.round(c.y)}) is ${c.door?'in a door swing':c.corr?'in a corridor':c.fit?'on a sanitary fitting, riser or shaft':'on a fixed counter or plant'} and nowhere within ${fmt(STR_SHIFT)} was clear: move that, or the grid line.`));if(G.bad.length>6)notes.push(`and ${G.bad.length-6} more like it.`);if(G.loose.length)notes.push(`${G.loose.length} column${G.loose.length>1?'s stand':' stands'} on loose furniture, left where it is for the regular grid: move the furniture at ${G.loose.slice(0,6).map(p=>`(${Math.round(p[0])},${Math.round(p[1])})`).join(', ')}${G.loose.length>6?' and more':''}.`)}
   if(part!=='grid'){Fr=strFrameApply(C);if(Fr.err)return Fr;if(Fr.beams.length)notes.push(`Beams hang ${fmt(C.bd)} below the slab: services that cross them must run with their top at least ${fmt(C.bd)} below the soffit.`)}
   const t=[];if(G)t.push(`grid ${G.X.length} x ${G.Y.length} lines, bays ${strBays(G.X)||'none'} across and ${strBays(G.Y)||'none'} down, ${G.cols.length} column${G.cols.length===1?'':'s'} ${fmt(C.col)} square through every floor they stand on`);if(Fr)t.push(`${Fr.beams.length} beam${Fr.beams.length===1?'':'s'} ${fmt(C.bw)} x ${fmt(C.bd)} below the slab, longest ${fmt(Math.round(strMax(Fr.beams)))}`);
   notes.push(`Bay ${fmt(C.bay)}, span limit ${fmt(C.max)} and member sizes are the building's settings: starting values, not rules.`);clashDirty=true;return{text:t.join('; '),notes,grid:G,frame:Fr,C}}
