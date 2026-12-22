@@ -126,7 +126,7 @@ function svcClashAll(){ensureBld(S);const b=S.bld,nm=levelNames(b),act=roofMode?
   if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashFloor())})}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
   return b.levels.map(l=>({lid:l.id,name:nm[l.id],list:l.id===act?svcClashActive():svcCC.oth.get(l.id)||[]}))}
 /* the ids the 3D view tints red, on the floor being edited. The Building view draws no services, so it tints nothing */
-function svcClashIdSet(){const s=new Set(),put=L=>L.forEach(c=>{s.add(c.a);if(c.kind==='svc')s.add(c.b)});if(!bldView)put(svcClashActive());return s}
+function svcClashIdSet(){const s=new Set(),put=L=>L.forEach(c=>{s.add(c.a);/* and the column or the core it runs through (backlog, 20 Dec 2026) */if(c.kind==='svc'||c.kind==='col'||c.kind==='core')s.add(c.b)});if(!bldView)put(svcClashActive());return s}
 /* a red version of a colour, for a clashing piece in 3D */
 function svcRed(c){try{const h=String(c).replace('#',''),f=h.length===3?h.split('').map(x=>x+x).join(''):h,v=[0,2,4].map(i=>parseInt(f.slice(i,i+2),16)),m=[229,72,77];return'#'+v.map((x,i)=>Math.round(x*0.15+m[i]*0.85).toString(16).padStart(2,'0')).join('')}catch(e){return'#e5484d'}}
 /* ---- the plan: a red ring with a cross at each clash on this floor ---- */

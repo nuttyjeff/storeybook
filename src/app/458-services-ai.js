@@ -82,4 +82,5 @@ function svcAiCmd(d,c,ITEM,info){switch(d){
   case 'offset_crossings':{if(roofMode)throw new Error('offset_crossings works on a floor, not on the roof');const R=svcOffsetDo(null,svcAiBend(c.bend));
     info.push(`Offset crossings: ${R.moved.length} moved${R.moved.length?' ('+R.moved.map(m=>m.txt+', id '+m.id).slice(0,20).join('; ')+')':''}${R.left.length?`; ${R.left.length} left: `+R.left.slice(0,20).map(x=>x.key.replace('|',' and ')+': '+x.why).join('; '):''}.`);return'offset crossings: '+R.moved.length+' moved'}
   case 'drop':return svcAiDrop(c);
+  /* one crossing, the service that gives way dips (474-design-review.js) */case 'pass':return drvAiPass(c);
   default:return null}}

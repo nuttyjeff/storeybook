@@ -27,7 +27,7 @@ function revPins(){const allF=!!P.revAll&&!!S.bld;return allF?(S.pins||[]):visPi
 function renderNotes(){const el=$('#p-notes');if(!el)return;if(el.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName))return;
   const nm=S.bld?levelNames(S.bld):null,cl=curLv(),f=['open','done','all'].includes(P.revF)?P.revF:'all',allF=!!P.revAll&&!!S.bld,base=revPins();
   const ps=base.filter(p=>f==='all'||(f==='open'?!p.done:!!p.done)),nO=base.filter(p=>!p.done).length,nR=base.length-nO;
-  let h=`<div class="sec" style="margin-top:0">Review${S.bld&&!allF?` · ${nm[cl]}`:''}</div>
+  let h=`<div id="rv-box">${drvHTML()}</div><div class="sec">Comments${S.bld&&!allF?` · ${nm[cl]}`:''}</div>
   <div class="fld"><label>Your name, shown on comments<input type="text" id="rev-me" value="${esc(P.me||'')}" placeholder="e.g. Jeff, BI" autocomplete="name"></label><span></span></div>
   <div class="rev-bar"><div class="seg" role="group" aria-label="Show comments">${[['open',`Open ${nO}`],['done',`Resolved ${nR}`],['all',`All ${base.length}`]].map(([k,n])=>`<button type="button" class="btn sm${f===k?' on':''}" data-revf="${k}" aria-pressed="${f===k}">${n}</button>`).join('')}</div>${S.bld?`<label class="muted rev-all"><input type="checkbox" id="rev-all"${allF?' checked':''}> All floors</label>`:''}</div>
   <div class="row"><button class="btn sm" type="button" data-rev="csv">Export review</button><button class="btn sm" type="button" data-rev="copy">Copy for Excel</button></div>`;
