@@ -16,7 +16,7 @@ function planSame(a,b){const n=p=>{const q=Object.assign({},syncNorm(p));['saved
 /* the message that the file opened is still up: say this after it, in one message, so that neither is lost (nor the notes on what an older file was changed to) */
 function openedAlso(m){const t=$('#toast'),was=!t.hidden&&/^Opened /.test(t.textContent);if(!was){toast(m);return}const h=t.innerHTML,notes=/<br>/.test(h);toast(t.innerText.trim().replace(/\s*\n\s*/g,' ').replace(/[.\s]+$/,'')+'. '+m);if(notes)t.innerHTML=h+'<br>'+esc(m)}
 /* called when a file has just been opened into the tab t */
-function twinCheck(t,stored){t.twin=null;t.ownOf=null;const plan=t===curTab?S:t.S;if(stored)return;const other=tabs.find(x=>x!==t&&!twinOf(x)&&(x===curTab?S:x.S).pid===plan.pid);
+function twinCheck(t,stored){t.twin=null;t.ownOf=null;const plan=t===curTab?S:t.S;if(stored)return;/* a tab still waiting for My plans to answer (twinWait) holds the plan too: the same file opened twice in quick succession left two tabs with one id */const other=tabs.find(x=>x!==t&&(x.twinWait||!twinOf(x))&&(x===curTab?S:x.S).pid===plan.pid);
   if(other){t.twin=plan.pid;t.twinWith=other;
     setTimeout(()=>{if(twinOf(t))openedAlso(`"${plan.name}" is also open in another tab. Change this one and it becomes a plan of its own; neither writes over the other`)},60);return}
   /* not open, but kept in this browser: work done here since the file was saved must not be replaced by the older file */
