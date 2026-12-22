@@ -62,6 +62,10 @@ const QUICK_PER_DAY = 50;
 const PREVIEW_QUICK_PER_DAY = 300;
 const quickPerDay = where => (where === 'preview' ? PREVIEW_QUICK_PER_DAY : QUICK_PER_DAY);
 const IMPORTS_PER_DAY = 5;
+/* preview sites only: 20 agent jobs a day, so the architect's interview can be scored in one night (owner's decision, 22 Dec 2026).
+   The live site keeps IMPORTS_PER_DAY */
+const PREVIEW_IMPORTS_PER_DAY = 20;
+const importsPerDay = where => (where === 'preview' ? PREVIEW_IMPORTS_PER_DAY : IMPORTS_PER_DAY);
 const MAX_BODY = 24 * 1024 * 1024;
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
 
@@ -129,9 +133,9 @@ async function counter(env, request, op, kind) {
   const kept = (await env.LIMITS.get(key, 'json')) || {};
   const c = seenCounts(env, key, day);
   for (const k of ['quick', 'import']) c[k] = Math.max(c[k], Number(kept[k]) || 0);
-  const quickMax = quickPerDay(deployment(env, request));
-  if (op === 'peek') return { quick: Math.max(0, quickMax - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) };
-  const max = kind === 'import' ? IMPORTS_PER_DAY : quickMax;
+  const where = deployment(env, request), quickMax = quickPerDay(where), importMax = importsPerDay(where);
+  if (op === 'peek') return { quick: Math.max(0, quickMax - c.quick), import: Math.max(0, importMax - c.import) };
+  const max = kind === 'import' ? importMax : quickMax;
   if (op === 'take' && c[kind] >= max) return { ok: false, left: 0 };
   c[kind] = op === 'take' ? c[kind] + 1 : Math.max(0, c[kind] - 1);
   const mine = ++c.ver, left = Math.max(0, max - c[kind]);
@@ -159,9 +163,9 @@ const refused = (origin, c, text) =>
     ? fail(origin, 503, 'limit_unavailable', 'The AI service could not record this request against the daily limit, so it was not sent and nothing was used. Try again in a minute. If it keeps happening, the limit store may be full for the day: it resets at 8am Singapore time.')
     : fail(origin, 429, 'daily_limit', text, { 'x-limit-remaining': '0' });
 
-const limitText = (kind, quickMax = QUICK_PER_DAY) =>
+const limitText = (kind, quickMax = QUICK_PER_DAY, importMax = IMPORTS_PER_DAY) =>
   kind === 'import'
-    ? `You have used today's ${IMPORTS_PER_DAY} agent jobs (drawing imports and designs from requirements). They reset at 8am Singapore time (midnight UTC).`
+    ? `You have used today's ${importMax} agent jobs (drawing imports and designs from requirements). They reset at 8am Singapore time (midnight UTC).`
     : `You have used today's ${quickMax} AI requests. They reset at 8am Singapore time (midnight UTC).`;
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
@@ -325,7 +329,7 @@ async function serve({ request, env }) {
     const size = Number(request.headers.get('content-length') || 0);
     if (size > MAX_BODY) return fail(origin, 413, 'request_too_large', 'The drawing is too large. Try a smaller picture.');
     const c = await counter(env, request, 'take', 'import');
-    if (!c.ok) return refused(origin, c, limitText('import'));
+    if (!c.ok) return refused(origin, c, limitText('import', undefined, importsPerDay(deployment(env, request))));
     try {
       if (!many) {
         const pic = await request.arrayBuffer();
@@ -365,7 +369,7 @@ async function serve({ request, env }) {
     const chat = where !== 'live' && !files.length && String((body && body.brief) || '').trim().slice(0, 20000);
     if (!files.length && !chat) return fail(origin, 400, 'invalid_request_error', 'No requirements were sent.');
     const c = await counter(env, request, 'take', 'import');
-    if (!c.ok) return refused(origin, c, limitText('import'));
+    if (!c.ok) return refused(origin, c, limitText('import', undefined, importsPerDay(deployment(env, request))));
     try {
       const text = String(body.text || '').slice(0, 4000), rules = String(body.rules || '').slice(0, 200000);
       const out = await (chat ? startAgentChatDesign(env, chat, text, rules, where) : startAgentDesign(env, files, text, rules, where));

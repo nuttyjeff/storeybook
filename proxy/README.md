@@ -14,7 +14,7 @@ same git pushes; there is no separate Worker to create or deploy.
 | Models: Claude Haiku 5.5 and Claude Sonnet 5.5; anything else becomes Haiku | `MODELS`, `FALLBACK_MODEL` |
 | Which deployment is answering (the live site or a preview: it sets the models, the specialists and the daily allowance). Never read from the request's Origin | optional setting `SB_DEPLOYMENT`, see below |
 | At most 16,000 tokens per answer, thinking off | `MAX_TOKENS`, `THINKING_OFF` |
-| Per IP address, per day (UTC): 50 quick requests, 5 agent jobs (drawing imports and designs) | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
+| Per IP address, per day (UTC): 50 quick requests, 5 agent jobs (drawing imports and designs). Preview sites only: 300 and 20 | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, `PREVIEW_QUICK_PER_DAY`, `PREVIEW_IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
 
 A "quick request" is one call to Claude. One question in StoreyBook makes 1 call, plus 1 more when the self-check finds
 problems (Settings > Check its own work, 1 round by default). Requests Anthropic rejects or fails are not counted.
@@ -108,7 +108,7 @@ Claude Managed Agent as drawing import, on Claude Opus 5.5 at high effort with a
 - It then designs the building, works the layout out with Python and checks it, and answers with the brief and
   StoreyBook commands. StoreyBook runs them as a preview, sets the Brief, checks the result against the brief and its own
   rules, and sends the problems back for one round of fixes (Settings > Check its own work).
-- Each design counts once against the 5 agent jobs a day, shared with drawing imports, and is capped at **$5**
+- Each design counts once against the 5 agent jobs a day (20 on preview sites), shared with drawing imports, and is capped at **$5**
   (`DESIGN_BUDGET_CENTS`). Sessions show in the Claude Console under Managed Agents > Sessions, titled
   "StoreyBook design from requirements".
 
