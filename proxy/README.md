@@ -12,6 +12,7 @@ same git pushes; there is no separate Worker to create or deploy.
 | Only the StoreyBook website (and its preview addresses) may call it; copies opened from a file may not | `ALLOWED_ORIGINS`, `ALLOW_PREVIEWS`, top of the function file |
 | Passcode in the `X-App-Pass` header | secret `APP_PASS` |
 | Models: Claude Haiku 5.5 and Claude Sonnet 5.5; anything else becomes Haiku | `MODELS`, `FALLBACK_MODEL` |
+| Which deployment is answering (the live site or a preview: it sets the models, the specialists and the daily allowance). Never read from the request's Origin | optional setting `SB_DEPLOYMENT`, see below |
 | At most 16,000 tokens per answer, thinking off | `MAX_TOKENS`, `THINKING_OFF` |
 | Per IP address, per day (UTC): 50 quick requests, 5 agent jobs (drawing imports and designs) | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
 
@@ -39,6 +40,19 @@ The menu names below are as I last knew them; Cloudflare renames things from tim
    deployment (or push any change).
 
 Until all three (`LIMITS`, `ANTHROPIC_API_KEY`, `APP_PASS`) are set, the Claude tab says "The shared AI is not set up yet."
+
+### Optional: say which environment is which
+
+Settings > Variables and Secrets > Add, type **Text**, name `SB_DEPLOYMENT`: value `live` for **Production**, `preview` for
+**Preview**. Without it the function decides by the address the request reached (`storeybook.pages.dev` is live,
+`<anything>.storeybook.pages.dev` is a preview), which Cloudflare sets by choosing the deployment. The setting closes one
+gap: a live deployment also has an address of its own (`<hash>.storeybook.pages.dev`), and without the setting a request
+to that address gets the preview allowance.
+
+### When the daily count cannot be written
+
+The request is refused with "could not record this request against the daily limit" and nothing is spent. Cloudflare's
+free plan allows 1,000 KV writes a day for the whole account; past that, the shared AI stops until 8am Singapore time.
 
 ## Test it
 

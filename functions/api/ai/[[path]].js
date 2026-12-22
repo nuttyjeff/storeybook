@@ -2,7 +2,7 @@
    AI assistant on the owner's Claude API credits without ever seeing the key. Setup: proxy/README.md.
 
    In the Pages project's settings:  secrets ANTHROPIC_API_KEY (the owner's key) and APP_PASS (the passcode people type),
-   and a KV namespace bound as LIMITS for the per-IP daily counts.
+   and a KV namespace bound as LIMITS for the per-IP daily counts. Optional: SB_DEPLOYMENT = live (Production) or preview (Preview), see deployment() below.
 
    POST /api/ai/check        the passcode is right: lists the models, the discipline specialists that are on (four on the live site, all five on previews) and what is left today. Not counted.
    POST /api/ai/v1/messages  a quick request (chat, edits, the self-check rounds): relayed to Anthropic, streamed back.
@@ -31,14 +31,26 @@ const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'];
 const FALLBACK_MODEL = 'claude-haiku-5-5';
 /* offered on preview sites only, never on the live site: for scoring a dearer model against Sonnet before the owner decides (11 Dec 2026) */
 const PREVIEW_MODELS = ['claude-opus-5-5'];
-const modelsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? MODELS : MODELS.concat(PREVIEW_MODELS));
+/* which deployment is answering: 'live' or 'preview'. It decides the models, the specialists and the daily allowance, and comes from the deployment, never from
+   the request's Origin header: a caller writes that header itself, so a script could ask the live site for the preview's models and allowance (security review,
+   21 Dec 2026). In this order: the setting SB_DEPLOYMENT ('live' or 'preview') of the Pages environment; a deployment Cloudflare says was built from the release
+   branch is live; otherwise the address the request reached, because Cloudflare picks the deployment by that address, so it cannot name another one. Anything else is live, the tighter of the two */
+const deployment = (env, request) => {
+  const set = String((env && env.SB_DEPLOYMENT) || '').trim().toLowerCase();
+  if (set) return set === 'preview' ? 'preview' : 'live';
+  if (env && env.CF_PAGES_BRANCH === 'release') return 'live';
+  let host = '';
+  try { host = new URL(request.url).hostname; } catch (e) {}
+  return ALLOW_PREVIEWS.test('https://' + host) ? 'preview' : 'live';
+};
+const modelsFor = where => (where === 'preview' ? MODELS.concat(PREVIEW_MODELS) : MODELS);
 /* the in-app discipline specialists that are on, by the app's router labels (arch, elec, mech, cns, qs): preview sites only, none on the live site,
    until the owner has scored them on a preview (plan steps A4 and A5; all five on previews, owner 12 Dec 2026). The app adds a specialist's rules only when it is listed here */
 const PREVIEW_SPECIALISTS = ['arch', 'elec', 'mech', 'cns', 'qs'];
 /* on the live site (owner, 15 Dec 2026): the four that scored well on a preview (architecture 88, electrical and security 88, mechanical 92, C&S 89 against the plain
    assistant's 22 to 34). QS (55) stays on previews until it is fixed (backlog A6b) */
 const LIVE_SPECIALISTS = ['arch', 'elec', 'mech', 'cns'];
-const specialistsFor = origin => (ALLOWED_ORIGINS.includes(origin) ? LIVE_SPECIALISTS.slice() : PREVIEW_SPECIALISTS.slice());
+const specialistsFor = where => (where === 'preview' ? PREVIEW_SPECIALISTS.slice() : LIVE_SPECIALISTS.slice());
 /* a building modelled on a real one is built by this model on every site (owner's decision, 11 Dec 2026: Opus scored about 7 points above Sonnet against photos, at about US$0.34 a build against US$0.12). The app asks for it by itself for such builds; it is not in the list the user picks from on the live site. */
 const REF_MODEL = 'claude-opus-5-5';
 const REF_MARK = /REFERENCE BUILD\. The user wants a building modelled on a real building/;
@@ -47,7 +59,7 @@ const QUICK_PER_DAY = 50;
 /* preview sites only: a higher allowance, so the reference buildings and the discipline specialists can be scored in a day or two (owner's decision, 12 Dec 2026).
    The live site keeps QUICK_PER_DAY */
 const PREVIEW_QUICK_PER_DAY = 300;
-const quickPerDay = request => (ALLOWED_ORIGINS.includes(request.headers.get('Origin') || '') ? QUICK_PER_DAY : PREVIEW_QUICK_PER_DAY);
+const quickPerDay = where => (where === 'preview' ? PREVIEW_QUICK_PER_DAY : QUICK_PER_DAY);
 const IMPORTS_PER_DAY = 5;
 const MAX_BODY = 24 * 1024 * 1024;
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -93,23 +105,58 @@ async function samePass(given, wanted) {
 }
 
 /* this person's counts for today (UTC), kept in KV under the day and their IP address and dropped after two days.
-   KV is not locked between requests, so two requests at the same moment can both take the last one: the limit can be passed by one or two */
+   KV is not locked between requests and takes one write a second for a key, and one person's specialists ask side by side. So this copy of the service also
+   keeps the counts it has seen in memory: a request is counted against whichever is higher, and one good write carries every count taken so far. Two copies
+   of the service at the same moment can still pass the limit by one or two.
+   A count that cannot be written stops the request (security review, 21 Dec 2026). Before, it went through uncounted, so with KV refusing writes (a flood of
+   requests, or the free plan's daily write cap) there was no limit on what the shared key could spend. */
+const SEEN = new WeakMap();
+const SAVE_TRIES = 4;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function seenCounts(env, key, day) {
+  let all = SEEN.get(env.LIMITS);
+  if (!all || all.day !== day) SEEN.set(env.LIMITS, (all = { day, m: new Map() }));
+  if (!all.m.has(key)) {
+    if (all.m.size > 5000) all.m.clear();
+    all.m.set(key, { quick: 0, import: 0, ver: 0, saved: 0 });
+  }
+  return all.m.get(key);
+}
 async function counter(env, request, op, kind) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const key = new Date().toISOString().slice(0, 10) + ':' + ip;
-  const c = Object.assign({ quick: 0, import: 0 }, (await env.LIMITS.get(key, 'json')) || {});
-  const quickMax = quickPerDay(request);
-  const left = () => ({ quick: Math.max(0, quickMax - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) });
-  if (op === 'peek') return left();
+  const day = new Date().toISOString().slice(0, 10), key = day + ':' + ip;
+  const kept = (await env.LIMITS.get(key, 'json')) || {};
+  const c = seenCounts(env, key, day);
+  for (const k of ['quick', 'import']) c[k] = Math.max(c[k], Number(kept[k]) || 0);
+  const quickMax = quickPerDay(deployment(env, request));
+  if (op === 'peek') return { quick: Math.max(0, quickMax - c.quick), import: Math.max(0, IMPORTS_PER_DAY - c.import) };
   const max = kind === 'import' ? IMPORTS_PER_DAY : quickMax;
   if (op === 'take' && c[kind] >= max) return { ok: false, left: 0 };
   c[kind] = op === 'take' ? c[kind] + 1 : Math.max(0, c[kind] - 1);
-  /* a write KV refuses (the free plan's daily write cap) lets the request through uncounted rather than stopping the AI for everyone */
-  try {
-    await env.LIMITS.put(key, JSON.stringify(c), { expirationTtl: 172800 });
-  } catch (e) {}
-  return { ok: true, left: max - c[kind] };
+  const mine = ++c.ver, left = Math.max(0, max - c[kind]);
+  for (let i = 0; i < (op === 'take' ? SAVE_TRIES : 1); i++) {
+    /* a later write by another request of this person already holds this count */
+    if (c.saved >= mine) return { ok: true, left };
+    const ver = c.ver;
+    try {
+      await env.LIMITS.put(key, JSON.stringify({ quick: c.quick, import: c.import }), { expirationTtl: 172800 });
+      c.saved = Math.max(c.saved, ver);
+      return { ok: true, left };
+    } catch (e) {}
+    if (op === 'take' && i < SAVE_TRIES - 1) await pause(700 + Math.random() * 700);
+  }
+  if (op === 'take') {
+    if (c.saved >= mine) return { ok: true, left };
+    c[kind] = Math.max(0, c[kind] - 1);
+    return { ok: false, left: max - c[kind], unsaved: true };
+  }
+  return { ok: true, left };
 }
+/* the answer to a request that was not counted: the day's allowance is used up, or the count could not be written */
+const refused = (origin, c, text) =>
+  c.unsaved
+    ? fail(origin, 503, 'limit_unavailable', 'The AI service could not record this request against the daily limit, so it was not sent and nothing was used. Try again in a minute. If it keeps happening, the limit store may be full for the day: it resets at 8am Singapore time.')
+    : fail(origin, 429, 'daily_limit', text, { 'x-limit-remaining': '0' });
 
 const limitText = (kind, quickMax = QUICK_PER_DAY) =>
   kind === 'import'
@@ -117,11 +164,11 @@ const limitText = (kind, quickMax = QUICK_PER_DAY) =>
     : `You have used today's ${quickMax} AI requests. They reset at 8am Singapore time (midnight UTC).`;
 
 /* only what StoreyBook sends: the model must be one of MODELS, the answer at most MAX_TOKENS, thinking off */
-function cleanBody(b, origin) {
+function cleanBody(b, where) {
   /* the reference model is for reference builds only (owner's decision, 11 Dec 2026): the request must carry the app's reference-build instructions. A request
      that names it without them gets Sonnet. This raises the bar for a hand-made request; it is not proof, because the app writes its own instructions */
   const sysText = typeof b.system === 'string' ? b.system : Array.isArray(b.system) ? b.system.map(x => (x && typeof x.text === 'string' ? x.text : '')).join('\n') : '';
-  const model = modelsFor(origin).includes(b.model) ? b.model : b.model === REF_MODEL ? (REF_MARK.test(sysText) ? REF_MODEL : 'claude-sonnet-5-5') : FALLBACK_MODEL;
+  const model = modelsFor(where).includes(b.model) ? b.model : b.model === REF_MODEL ? (REF_MARK.test(sysText) ? REF_MODEL : 'claude-sonnet-5-5') : FALLBACK_MODEL;
   const out = {
     model,
     max_tokens: Math.min(MAX_TOKENS, Math.max(1, Number(b.max_tokens) || MAX_TOKENS)),
@@ -216,6 +263,7 @@ export async function onRequest(ctx) {
 async function serve({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   const allowed = ALLOWED_ORIGINS.includes(origin) || ALLOW_PREVIEWS.test(origin);
+  const where = deployment(env, request);
   const path = new URL(request.url).pathname.replace(/^\/api\/ai/, '').replace(/\/+$/, '');
 
   if (request.method === 'OPTIONS')
@@ -236,7 +284,7 @@ async function serve({ request, env }) {
 
   if (path === '/check') {
     const left = await counter(env, request, 'peek');
-    return ok(origin, { ok: true, models: modelsFor(origin), ref_model: REF_MODEL, specialists: specialistsFor(origin), left });
+    return ok(origin, { ok: true, models: modelsFor(where), ref_model: REF_MODEL, specialists: specialistsFor(where), left });
   }
 
   if (path === '/v1/messages') {
@@ -245,8 +293,8 @@ async function serve({ request, env }) {
     if (!body || !Array.isArray(body.messages) || !body.messages.length)
       return fail(origin, 400, 'invalid_request_error', 'The request has no messages.');
     const c = await counter(env, request, 'take', 'quick');
-    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick', quickPerDay(request)), { 'x-limit-remaining': '0' });
-    const r = await anthropic(env, cleanBody(body, origin));
+    if (!c.ok) return refused(origin, c, limitText('quick', quickPerDay(where)));
+    const r = await anthropic(env, cleanBody(body, where));
     /* a request Anthropic did not answer is not counted */
     if (!r.ok) await counter(env, request, 'give', 'quick');
     if (r.status === 401 || r.status === 403)
@@ -276,7 +324,7 @@ async function serve({ request, env }) {
     const size = Number(request.headers.get('content-length') || 0);
     if (size > MAX_BODY) return fail(origin, 413, 'request_too_large', 'The drawing is too large. Try a smaller picture.');
     const c = await counter(env, request, 'take', 'import');
-    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('import'), { 'x-limit-remaining': '0' });
+    if (!c.ok) return refused(origin, c, limitText('import'));
     try {
       if (!many) {
         const pic = await request.arrayBuffer();
@@ -314,7 +362,7 @@ async function serve({ request, env }) {
     const files = (Array.isArray(body && body.files) ? body.files : []).filter(f => f && /^file_[A-Za-z0-9_-]+$/.test(f.file)).slice(0, 10);
     if (!files.length) return fail(origin, 400, 'invalid_request_error', 'No requirements were sent.');
     const c = await counter(env, request, 'take', 'import');
-    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('import'), { 'x-limit-remaining': '0' });
+    if (!c.ok) return refused(origin, c, limitText('import'));
     try {
       const out = await startAgentDesign(env, files, String(body.text || '').slice(0, 4000), String(body.rules || '').slice(0, 200000));
       return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
@@ -367,7 +415,7 @@ async function serve({ request, env }) {
     const name = String((body && body.name) || '').replace(/\s+/g, ' ').trim().slice(0, 90);
     if (name.length < 2) return fail(origin, 400, 'invalid_request_error', 'No building was named.');
     const c = await counter(env, request, 'take', 'quick');
-    if (!c.ok) return fail(origin, 429, 'daily_limit', limitText('quick', quickPerDay(request)), { 'x-limit-remaining': '0' });
+    if (!c.ok) return refused(origin, c, limitText('quick', quickPerDay(where)));
     try {
       const out = await webPhotos(env, name);
       return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });

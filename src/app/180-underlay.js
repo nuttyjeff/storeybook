@@ -16,7 +16,7 @@ function pdfLib(){
 async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
   try{
     if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name)){
-      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
+      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf,/* never run script made from a PDF: this reader version can be tricked into it by a crafted font (CVE-2024-4367) */isEvalSupported:false}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
       await renderPdfPage(1);
     }else if(/^image\/(png|jpe?g|pjpeg|gif|bmp|webp|svg\+xml)$/i.test(file.type)||/\.(png|jpe?g|jfif|jpe|gif|bmp|webp|svg)$/i.test(file.name||'')){
       toast('Reading image…');
