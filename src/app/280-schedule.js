@@ -1,12 +1,14 @@
 /* ================= schedule ================= */
+/* places to work: a bench counts for the people it seats, a desk with no seats of its own for one */
+const wsPlaces=L=>L.reduce((a,o)=>a+(o.cat==='Workstation'?Math.max(1,Math.round(+o.seats||1)):0),0);
 function scheduleData(){
   /* built-in joinery has its own section, measured by length and front area */
   const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o)),/* a court open to the sky is not a room of the floor */rooms=S.objs.filter(o=>o.t==='room'&&!o.court);
   const g=new Map();items.forEach(o=>{const mt=isOpening(o)||isCore(o)||isCol(o)||isSite(o)?'':mountOf(o),k=(o.code||'')+'|'+(o.label||o.name)+'|'+r1(o.w)+'x'+r1(o.d)+(mt&&mt!=='floor'?'|'+mt:'');if(!g.has(k))g.set(k,{code:o.code,name:o.label||o.name,cat:o.cat,w:r1(o.w),d:r1(o.d),qty:0,seats:0,rate:o.rate,mount:mt});const e=g.get(k);e.grp=isCeil(o)?'ceil':(isOpening(o)||isCol(o)||isCore(o))?'build':'furn';e.qty++;e.seats+=(+o.seats||0);if(e.rate==null&&o.rate!=null)e.rate=o.rate});
   const CO=Object.keys(CATS);const ci=c=>{const i=CO.indexOf(c);return i<0?99:i};
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));
-  const rl=rooms.map(r=>{const its=items.filter(x=>pointInPoly(x.x,x.y,r.pts));return{name:r.name,area:Math.abs(polyArea(r.pts))/1e6,items:its.length,seats:its.reduce((a,x)=>a+(+x.seats||0),0),ws:its.filter(x=>x.cat==='Workstation').length}});
-  const seats=items.reduce((a,o)=>a+(+o.seats||0),0),ws=items.filter(o=>o.cat==='Workstation').length,area=rl.reduce((a,r)=>a+r.area,0);
+  const rl=rooms.map(r=>{const its=items.filter(x=>pointInPoly(x.x,x.y,r.pts));return{name:r.name,area:Math.abs(polyArea(r.pts))/1e6,items:its.length,seats:its.reduce((a,x)=>a+(+x.seats||0),0),ws:wsPlaces(its)}});
+  const seats=items.reduce((a,o)=>a+(+o.seats||0),0),ws=wsPlaces(items),area=rl.reduce((a,r)=>a+r.area,0);
   const cost=lines.reduce((a,l)=>a+(l.rate!=null?l.rate*l.qty:0),0),hasRate=lines.some(l=>l.rate!=null);
   return{lines,rooms:rl,seats,ws,area,cost,hasRate,count:items.length,furn:items.filter(o=>!isCeil(o)&&!isOpening(o)&&!isCol(o)&&!isCore(o)).length,ceil:items.filter(isCeil).length,carp:carpSched(),svc:svcSched(),dev:devSched(),/* plant and fittings with their connections: worked out only when asked for (not for every floor of the building's table) */get conn(){return svcConnSched()},fc:fcSched()};
 }

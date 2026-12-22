@@ -85,6 +85,13 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
   const expand=(cmds,jobs)=>{const used=new Set(),out=[];cmds.forEach(c=>{if(!c||typeof c!=='object')return;if(String(c.do||'').toLowerCase()!=='use_proposal'){out.push(c);return}
       jobs.forEach(p=>{if((c.step==null||c.step===p.id)&&!used.has(p.id)){used.add(p.id);out.push(...p.cmds)}})});return out};
   try{
+    /* what only the client can say is asked once, together, before stage 1 (578). No answer from the AI: noted, and the run goes on */
+    if(run.mode==='ai'&&!run.asked&&io.questions){if(!run.questions){halt();const u=run.usage;let L=[];if(u.requests+1<=run.limits.requests&&u.usd<run.limits.usd){run.at={stage:0,ask:true,discs:[]};show();u.requests++;u.guessed++;await save();
+          try{const a=await io.questions(run)||{};if(a.usage){u.usd+=+a.usage.usd||0;u.guessed--;['input','output','cache_read','cache_write'].forEach(k=>u[k]+=+a.usage[k]||0)}L=a.questions||[]}
+          catch(e){const k=teamErrKind(e);if(e&&e.unsent){u.requests--;u.guessed--}if(k==='stop')throw new TeamPause('stop','Stopped.');if(k==='refused')throw new TeamPause('refused',String(e.message||e));say('The questions before the start could not be asked ('+String(e.message||e).slice(0,160)+'), so the team works from the brief alone.')}}
+        run.questions=L;await save()}
+      if(run.questions.length&&!run.told)throw new TeamPause('ask',`The team has ${run.questions.length} question${run.questions.length>1?'s':''} before it starts.`);
+      if(run.questions.length)run.brief.answers=io.answers(run);run.asked=true;await save()}
     for(;;){halt();const wave=run.phase==='steps'?teamNext(run):[];if(!wave.length)break;
       const tag='w'+run.wave,at=`stage ${wave[0].stage}`;run.at={stage:wave[0].stage,discs:[...new Set(wave.map(s=>s.disc))]};wave.forEach(s=>s.state='work');show();await sleep(0);
       /* every step plans from the same plan: all are worked out before any is run */
