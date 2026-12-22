@@ -140,7 +140,7 @@ function migratePlan(raw,asIs){
     if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
-  ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
+  ensureBld(out);{const b=out.bld;if(b.arch!=null){b.arch=archClean(b.arch);if(!b.arch)delete b.arch}const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
     b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
     if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
