@@ -68,11 +68,11 @@ function mergeItemGroup(g,THREE){const by=new Map();
       const cnt=ge.index?ge.index.count:n;if(ge.index){for(let i=0;i<cnt;i++)idx[io+i]=ge.index.getX(i)+vo}else{for(let i=0;i<cnt;i++)idx[io+i]=vo+i}
       ranges.push({fid:m.userData.fid,start:io/3,count:cnt/3});vo+=n;io+=cnt});
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(idx,1));
-    const me=new THREE.Mesh(geo,material);me.castShadow=true;me.receiveShadow=true;me.userData.fid=ranges[0].fid;me.userData.fidRanges=ranges;
+    const me=new THREE.Mesh(geo,material);me.castShadow=true;me.receiveShadow=true;me.userData.fid=ranges[0].fid;me.userData.fidRanges=ranges;if(list[0].userData.dev)me.userData.dev=list[0].userData.dev;
     list.forEach(m=>{g.remove(m);m.geometry.dispose()});g.add(me)})}
 /* the face id under a raycast hit, for merged meshes */
 function fidAt(obj,hit){const R=obj&&obj.userData.fidRanges;if(R&&hit&&hit.faceIndex!=null){const f=hit.faceIndex;for(const r of R)if(f>=r.start&&f<r.start+r.count)return r.fid}return obj?obj.userData.fid:null}
-function furnitureModel(o,g,K){
+function furnitureModel(o,g,K){if(easeModel(o,g,K))return;/* sanitary fittings and plant: 492-ease-models.js */
   const{THREE,mat,s,dark,accent}=K;
   /* every piece glows when the item is selected (sel3DApply) */const M=(c,opt)=>mat(c,Object.assign({},opt||{},{__hl:0.32}));
   const add=(geo,mm,x,y,z)=>{const me=new THREE.Mesh(geo,mm);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.receiveShadow=true;g.add(me);return me};

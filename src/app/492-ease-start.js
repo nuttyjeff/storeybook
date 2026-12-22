@@ -18,7 +18,7 @@ function startAsk(m,q){m.dataset.first='';suSheetShut(m,true);const on=startLink
   if(!on){const tb=$('#ai-tabs [data-prov="claude"]');if(tb&&!aiIsC())tb.click()}
   const t=$('#ai-in');if(t&&q){t.value=q;t.dispatchEvent(new Event('input',{bubbles:true}))}
   if(on){toast(aiIsP(aiCfg())?'Press Copy prompt':'Press Send to design it');return}
-  const need=aiCNeed(aiCfg());if(/opened from a file/.test(need)){toast(need);return}
+  const need=aiCNeed(aiCfg());if(/opened from a file/.test(need))return;/* the panel itself says so */
   const st=$('.ai-set');if(st)st.open=true;const f=$(aiDirect(aiCfg())?'#ai-key':'#ai-pass');setTimeout(()=>{if(f)f.focus()},60);toast('Type the passcode, press Connect, then Send. Your words are in the box.')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#su-modal [data-st-go],#su-modal [data-st-ex]');if(!b)return;const m=$('#su-modal'),k=b.dataset.stGo;
   if(b.dataset.stEx){$('#st-say').value=START_EX[b.dataset.stEx][1];return}
