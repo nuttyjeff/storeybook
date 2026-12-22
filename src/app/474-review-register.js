@@ -7,7 +7,7 @@ const RVU={f:'open',disc:'',shut:new Set(),more:new Set(),acc:null,det:new Set()
 const RVU_AUTO=350,RVU_CAP=12;
 {const st=document.createElement('style');st.textContent=`
 #rv-box{margin-bottom:14px}#rv-box .rv-top{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#rv-box .rv-sum{margin:6px 0}
-#rv-box .rv-seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}#rv-box select{min-height:32px}
+#rv-box .rv-seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}#rv-box select,#rv-box input[type=number],#rv-box input[type=text]{min-height:32px;border:1px solid var(--ctl);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:0 6px}#rv-box .seg{order:0}
 #rv-box summary{cursor:pointer;font-weight:600;padding:7px 0;min-height:30px;box-sizing:border-box}
 #rv-box .rv-fl{font-size:12px;font-weight:600;color:var(--muted,#6b7280);margin:8px 0 2px}
 #rv-box .rv-i{border:1px solid var(--line,#ccc);border-left:4px solid #9aa1a8;border-radius:8px;margin:5px 0;overflow:hidden}
@@ -22,11 +22,9 @@ const RVU_AUTO=350,RVU_CAP=12;
 #tab-notes{position:relative}#tab-notes[data-n]::after{content:attr(data-n);position:absolute;top:0;right:0;min-width:15px;padding:0 3px;border-radius:9px;background:#d0342c;color:#fff;font-size:10px;line-height:15px;font-weight:700;pointer-events:none;text-align:center;box-sizing:border-box}
 @media (pointer:coarse),(max-width:820px){#p-notes #rv-box :is(.btn,select,input[type=number],input[type=text],summary,.rv-go){min-height:44px!important}#rv-box summary{padding:12px 0}#rv-box .rv-gap{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px 44px}}`;document.head.appendChild(st)}
 const drvWhen=t=>{const d=new Date(t);return isFinite(d)?d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''};
-const drvHist=()=>(S.rv&&S.rv.hist)||[],drvStale=()=>!DRV.res||DRV.key!==drvKey();
+const drvHist=()=>(S.rv&&S.rv.hist)||[];
 /* what the list shows: the review as it stands (stale: from before the last change) */
-const drvNow=()=>DRV.res&&DRV.key.split('|').slice(-4,-3)[0]===(curTab?curTab.id:'')?designReviewAt():null;
-/* the last review's findings, without working anything out again */
-function designReviewAt(){const k=DRV.key,r=DRV.res;try{DRV.key=drvKey();return designReview()}finally{DRV.key=k;DRV.res=r}}
+const drvNow=()=>DRV.res&&DRV.key.split('|').slice(-4,-3)[0]===(curTab?curTab.id:'')?drvView():null;
 /* ---- the list ---- */
 function drvRow(i,st){const fl=i.floors&&i.floors.length>1?i.floors[0]+' to '+i.floors[i.floors.length-1]:i.floor||'Whole building',go=i.lid||(i.ids&&i.ids.length),id=esc(i.id);
   let h=`<div class="rv-i ${i.sev}" data-rvi="${id}"><button type="button" class="rv-go" data-rv="go" data-id="${id}"${go?'':' disabled'}>${esc(i.text)}<span class="muted rv-m">${DRV_SEV[i.sev]} · ${esc(fl)}${i.rule?' · '+esc(i.rule):''}${st==='acc'?' · Accepted: '+esc(i.why||''):''}</span></button>`;
@@ -59,7 +57,7 @@ function drvBadge(){const b=$('#tab-notes');if(!b)return;const R=drvNow(),n=R?R.
 function drvLive(){if(!DRV.res||RVU.busy)return;if(!drvNow()){drvBadge();const h=$('#p-notes');if(h&&!h.hidden)drvPanel();return}if(!drvStale())return;clearTimeout(RVU.t);
   RVU.t=setTimeout(()=>{if(!DRV.res||!drvStale()||RVU.busy||AI.busy||!drvNow())return;if((typeof SU!=='undefined'&&SU&&suBusy())||SYNC.down.size){drvLive();return}if(DRV.res.ms<RVU_AUTO)try{designReview()}catch(e){console.error(e)}drvPanel();drvBadge()},450)}
 /* ---- what the buttons do ---- */
-function drvRun(){RVU.said='';RVU.busy=true;let r;try{r=reviewRound('You')}finally{RVU.busy=false}RVU.said=`Round ${r.n}: ${r.raised.length} new, ${r.closed.length} closed.`;drvPanel();toast(r.open?`Design review: ${r.open} open, ${r.raised.length} new, ${r.closed.length} closed`:'Design review: nothing open');return r}
+function drvRun(){RVU.said='';RVU.busy=true;let r;try{r=reviewRound('You')}finally{RVU.busy=false}RVU.said=`Round ${r.n}: ${r.nNew} new, ${r.closed.length} closed.`;drvPanel();toast(r.open?`Design review: ${r.open} open, ${r.nNew} new, ${r.closed.length} closed`:'Design review: nothing open');return r}
 const drvFind=id=>{const R=drvNow();return R&&(R.issues.find(i=>i.id===id)||R.accepted.find(i=>i.id===id))};
 function drvGo(id){const i=drvFind(id);if(!i)return;ensureBld(S);if(i.lid==='roof'){if(!roofMode)switchFloor('roof')}else if(i.lid&&(roofMode||i.lid!==S.bld.active))switchFloor(i.lid);
   const ids=i.ids.filter(k=>byId(k));if(!ids.length&&!i.at){toast('What this was about is no longer in the plan. Press Review again');return}sel=new Set(ids);const bs=ids.map(k=>objBox(byId(k))),c=i.at,u=bs.length?{x0:Math.min(...bs.map(b=>b.x0)),y0:Math.min(...bs.map(b=>b.y0)),x1:Math.max(...bs.map(b=>b.x1)),y1:Math.max(...bs.map(b=>b.y1))}:{x0:c[0],y0:c[1],x1:c[0],y1:c[1]};
@@ -70,7 +68,7 @@ function drvGo(id){const i=drvFind(id);if(!i)return;ensureBld(S);if(i.lid==='roo
 function drvFix(ids,disc){if(AI.pending||AI.busy){toast('Accept or undo the AI preview first');return null}if(typeof SU!=='undefined'&&SU&&suBusy())suCancelAll();
   const all=!ids,want=new Set(ids||[]),snap=snapState(),keep={past:past.slice(),bytes:pastBytes,future},from=roofMode?'roof':S.bld?S.bld.active:null,why=new Map();let ok=0;RVU.busy=true;
   try{for(let pass=0;pass<4;pass++){const L=designReview({fresh:true,disc}).issues.filter(i=>i.fix&&(all||want.has(i.id))&&!why.has(i.id));if(!L.length)break;let n=0;
-      L.forEach(i=>{const r=aiRun(clone(i.fix.cmds));if(r.err.length)why.set(i.id,String(r.err[0]).replace(/^#\d+ [\w]+: /,''));else{n++;why.delete(i.id)}});ok+=n;if(!n||!all)break}
+      L.forEach(i=>{const r=aiRun(clone(i.fix.cmds));if(r.err.length)why.set(i.id,String(r.err[0]).replace(/^#\d+ [\w]+: /,''));else if(!r.log.some(x=>/nothing to do$/.test(x)))n++});ok+=n;if(!n||!all)break}
     if(from&&(from==='roof')!==!!roofMode||(from!=='roof'&&S.bld&&from!==S.bld.active))switchFloor(from)}
   finally{past=keep.past;pastBytes=keep.bytes;future=keep.future;RVU.busy=false;/* the commands' own undo steps are folded into this one */if(ok){pushPast(snap);future=[]}drvTouch();markDirty();sel=new Set([...sel].filter(i=>byId(i)));clashDirty=true}
   const r=reviewRound(ok?'After Fix':'You'),left=[...why.values()];RVU.said=`${ok} fixed${left.length?`, ${left.length} could not be: ${left[0].replace(/\.$/,'')}`:''}. Round ${r.n}: ${r.open} open.${ok?' Undo takes the fixes back.':''}`;
@@ -78,7 +76,7 @@ function drvFix(ids,disc){if(AI.pending||AI.busy){toast('Accept or undo the AI p
 function drvAccept(id,why){const i=drvFind(id),st=drvStale();why=String(why||'').trim();if(!i)return false;if(!why){toast('Type a reason first');return false}checkpoint();const v=S.rv=S.rv||{};v.acc=(v.acc||[]).filter(a=>a.id!==id).concat([{id,why:why.slice(0,300),by:String(P.me||'').slice(0,60),at:Date.now(),txt:i.text.slice(0,300),disc:i.disc,floor:i.floor}]);RVU.acc=null;drvKept(st);return true}
 function drvUnaccept(id){if(!S.rv||!S.rv.acc)return;const st=drvStale();checkpoint();S.rv.acc=S.rv.acc.filter(a=>a.id!==id);if(!S.rv.acc.length)delete S.rv.acc;drvKept(st)}
 /* a change to the register itself leaves the findings as they were */
-function drvKept(stale){if(!stale)DRV.key=drvKey();if(document.activeElement&&$('#rv-box')&&$('#rv-box').contains(document.activeElement))document.activeElement.blur();drvPanel()}
+function drvKept(stale){if(!stale)drvMark();if(document.activeElement&&$('#rv-box')&&$('#rv-box').contains(document.activeElement))document.activeElement.blur();drvPanel()}
 function drvSetPrio(k,v){if(!SVC_SYS[k]||SVC_GIVE.never.includes(k))return;checkpoint();const r=S.rv=S.rv||{},p=r.prio=Object.assign({},r.prio);if(v===DRV_RANK)delete p[k];else p[k]=v;if(!Object.keys(p).length)delete r.prio;if(!Object.keys(r).length)delete S.rv;drvAgain()}
 function drvSetGap(fn){checkpoint();const r=S.rv=S.rv||{},g=r.gap=clone(r.gap||{on:0,list:[]});fn(g);if(!g.on&&!g.list.length)delete r.gap;if(!Object.keys(r).length)delete S.rv;drvAgain()}
 function drvAgain(){if(DRV.res&&DRV.res.ms<RVU_AUTO)designReview();drvPanel()}

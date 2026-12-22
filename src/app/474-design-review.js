@@ -124,8 +124,12 @@ function drvRunAll(){const t0=performance.now(),C=drvCtx(),by=new Map(),ran=[],f
   const fi=new Map(C.floors.map((F,i)=>[F.lid,i])),di=k=>DRV_DISC.findIndex(d=>d[0]===k),fl=x=>x.lid==='roof'?1e6:fi.has(x.lid)?fi.get(x.lid):-1,all=[...by.values()].sort((p,q)=>di(p.disc)-di(q.disc)||fl(p)-fl(q)||DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);
   return{all,ran,failed,ms:performance.now()-t0}}
 const drvCounts=L=>{const byDisc={},bySev={must:0,should:0,note:0};L.forEach(i=>{byDisc[i.disc]=(byDisc[i.disc]||0)+1;bySev[i.sev]++});return{byDisc,bySev}};
-function designReview(opts){opts=opts||{};if(opts.fresh)drvTouch();const k=drvKey();if(!DRV.res||DRV.key!==k){DRV.res=drvRunAll();/* the checks tidy the plan's own floor lists, never its revision */DRV.key=drvKey()}
-  const R=DRV.res,acc=new Map(((S.rv&&S.rv.acc)||[]).map(a=>[a.id,a])),ok=i=>(!opts.disc||i.disc===opts.disc)&&(!opts.floor||i.lid===opts.floor||i.floors.includes(opts.floor))&&(!opts.only||opts.only.includes(i.check)),L=R.all.filter(ok);
+/* the last result no longer fits the plan. An AI preview taken back puts another plan object in place without a new revision, so the object counts too */
+const drvStale=()=>!DRV.res||DRV.S!==S||DRV.key!==drvKey();
+const drvMark=()=>{DRV.key=drvKey();DRV.S=S};
+function designReview(opts){opts=opts||{};if(opts.fresh||(DRV.S&&DRV.S!==S))drvTouch();if(drvStale()){DRV.res=drvRunAll();drvMark()}return drvView(opts)}
+/* the last result, sorted out for whoever asks: without what the user accepted */
+function drvView(opts){opts=opts||{};const R=DRV.res,acc=new Map(((S.rv&&S.rv.acc)||[]).map(a=>[a.id,a])),ok=i=>(!opts.disc||i.disc===opts.disc)&&(!opts.floor||i.lid===opts.floor||i.floors.includes(opts.floor))&&(!opts.only||opts.only.includes(i.check)),L=R.all.filter(ok);
   const copy=i=>Object.assign({},i,{ids:i.ids.slice(),floors:i.floors.slice()}),issues=L.filter(i=>!acc.has(i.id)).map(copy);
   return{issues,accepted:L.filter(i=>acc.has(i.id)).map(i=>Object.assign(copy(i),{why:acc.get(i.id).why})),counts:drvCounts(issues),ran:R.ran.slice(),failed:R.failed.slice(),ms:R.ms,note:DRV_NOTE}}
 /* ---- for an AI agent: its own list, short. disc: one discipline, or none for all ---- */
@@ -154,10 +158,11 @@ const rvUndoPart=()=>{const v=S.rv;return v&&(v.prio||v.gap||v.acc)?{prio:v.prio
 function rvRestore(p){p=p||{};const v=S.rv||{};['prio','gap','acc'].forEach(k=>{if(p[k])v[k]=p[k];else delete v[k]});if(Object.keys(v).length)S.rv=v;else delete S.rv}
 /* ================= rounds ================= */
 /* one round: review, compare with the round before, and write down what was raised and what was closed. who: "You", or the agent that asked. The team
-   runner calls this between its passes. Gives {n, open, raised:[issues], closed:[log rows], accepted, res} */
+   runner calls this between its passes. Gives {n, open, raised:[issues], nNew, closed:[log rows], accepted, res} */
+const DRV_LOG=2000;
 function reviewRound(who){const res=designReview({fresh:true}),v=S.rv=S.rv||{},log=v.log||[],hist=v.hist||[],last=hist[hist.length-1],now=new Map(res.issues.concat(res.accepted).map(i=>[i.id,i])),was=new Map(log.map(l=>[l.id,l])),n=(last?last.n:0)+1;
-  const raised=res.issues.filter(i=>{const l=was.get(i.id);return!l||l.r1!=null}),closed=log.filter(l=>l.r1==null&&!now.has(l.id)),same=last&&last.who===(who||'You')&&!raised.length&&!closed.length&&last.open===res.issues.length&&last.accepted===res.accepted.length;
+  const raised=res.issues.filter(i=>{const l=was.get(i.id);return!l||l.r1!=null}),closed=log.filter(l=>l.r1==null&&!now.has(l.id)),/* a plan with more open issues than the log holds: the count of new ones comes from the totals */over=!!last&&last.open+last.accepted>DRV_LOG,nNew=over?Math.max(0,res.issues.length+res.accepted.length-last.open-last.accepted+closed.length):raised.length,same=last&&last.who===(who||'You')&&!nNew&&!closed.length&&last.open===res.issues.length&&last.accepted===res.accepted.length;
   /* looked again and nothing is different: the last round's time is brought up to date instead of adding a line */
   if(same){last.at=Date.now()}else{closed.forEach(l=>{l.r1=n});const open=[...now.values()].map(i=>{const l=was.get(i.id),o={id:i.id,disc:i.disc,sev:i.sev,floor:i.floor,txt:i.text.slice(0,300),r0:l&&l.r1==null?l.r0:n};return o});
-    v.log=open.concat(log.filter(l=>l.r1!=null&&!now.has(l.id)).sort((a,b)=>b.r1-a.r1)).slice(0,2000);v.hist=hist.concat([{id:uid(),n,at:Date.now(),who:String(who||'You').slice(0,60),open:res.issues.length,raised:raised.length,closed:closed.length,accepted:res.accepted.length}]).slice(-50)}
-  markDirty();DRV.key=drvKey();return{n:same?last.n:n,open:res.issues.length,raised,closed,accepted:res.accepted.length,res}}
+    v.log=open.concat(log.filter(l=>l.r1!=null&&!now.has(l.id)).sort((a,b)=>b.r1-a.r1)).slice(0,DRV_LOG);v.hist=hist.concat([{id:uid(),n,at:Date.now(),who:String(who||'You').slice(0,60),open:res.issues.length,raised:nNew,closed:closed.length,accepted:res.accepted.length}]).slice(-50)}
+  markDirty();drvMark();return{n:same?last.n:n,open:res.issues.length,raised,nNew,closed,accepted:res.accepted.length,res}}
