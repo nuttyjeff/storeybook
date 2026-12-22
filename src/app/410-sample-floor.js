@@ -8,7 +8,7 @@
 const SO_ENTRY=[40000,25200];/* where the example's ground floor has its way in from the street */
 function sampleOffice(){
   const objs=[],L=c=>LIB.find(l=>l.code===c)||defLib().find(l=>l.code===c)||LIB[0],add=o=>(objs.push(o),o);
-  const C={carpet:'#50678a',path:'#d8d7d0',wet:'#d3dcc9',core:'#c3c7c9',white:'#f3f3f0',navy:'#2c4568',blue:'#7fa6c4',green:'#86a644',yellow:'#e6c51f',pale:'#e4e5e2',oak:'#d2ab7c'};
+  const C={carpet:'#5b6d87',path:'#d8d7d0',wet:'#d3dcc9',core:'#c3c7c9',white:'#f3f3f0',navy:'#2c4568',blue:'#7fa6c4',green:'#86a644',yellow:'#e6c51f',pale:'#e4e5e2',oak:'#d2ab7c'};
   /* rooms: open ones have no walls of their own */
   const poly=(name,pts,col,x)=>add(Object.assign({id:uid(),t:'room',name,pts,gid:null,floorCol:col},x)),room=(n,x0,y0,x1,y1,col,x)=>poly(n,rectP(x0,y0,x1,y1),col,x),open=(n,x0,y0,x1,y1,col,x)=>room(n,x0,y0,x1,y1,col,Object.assign({nowall:true},x));
   const wall=(pts,col)=>add(Object.assign({id:uid(),t:'wall',pts,th:150,closed:false,gid:null},col?{col}:{}));
@@ -53,7 +53,7 @@ function sampleOffice(){
   room('Team room 1',0,0,10800,6300,C.carpet);win(400,0,10500,0);win(0,400,0,6000);front('x',6300,0,10800,9900,'DG900',180);star(4900,3000,0,[C.navy,C.green,C.navy]);star(8700,3000,0,[C.green,C.navy,C.navy]);lounge(1500,1500,45,C.yellow);plant(450,3600);box(1700,5950,180,2400);put('LC9045',5200,5950,180);put('LC9045',6100,5950,180);
   room('Stair 2',10800,0,13600,6300,C.core);put('ST2654',12200,2500,0,{w:2500,d:4700});put('DR1000',12200,6300,180,{exit:true});
   room('Office 1',13600,0,17200,6300,C.path);win(13900,0,16900,0);front('x',6300,13600,17200,14350,'DG900',180);const desk=(x,y,r)=>set(x,y,r,[['EX1890',0,0,0,{col:C.white}],['CH-EXEC',0,900,180,{col:C.navy}],['CH-VIS',-450,-900,0,{col:C.green}],['CH-VIS',450,-900,0,{col:C.green}],['MN27',-400,-80,0]]);
-  put('RUGR24',15400,4450,0,{w:2200,d:2200,col:'#c9cfc6'});desk(15400,2150,180);lounge(15400,4450,0,C.yellow);put('LC9045',16900,3000,90);plant(13950,700);
+  put('RUGR24',15400,4450,0,{w:2200,d:2200,col:'#9db39a'});desk(15400,2150,180);lounge(15400,4450,0,C.yellow);put('LC9045',16900,3000,90);plant(13950,700);
   room('Meeting room',17200,0,24400,6300,C.path);win(17500,0,24100,0);front('x',6300,17200,24400,23500,'DG900',180,true);put('RUGP3020',20800,3100,0,{w:6000,d:3500,col:'#86a3bb'});table('MT4812',20800,3100,0,[-2000,-1200,-400,400,1200,2000],930,2750,'CH-CAF',C.pale,C.white);[-1400,0,1400].forEach(u=>put('PDG45',20800+u,3100,0,{drop:650}));put('DSP98',17295,3100,270);put('CR1645',20800,5950,180);plant(17650,550);plant(23950,550);
   room('Huddle',24400,0,27600,6300,C.path);win(24700,0,27300,0);front('x',6300,24400,27600,25150,'DG900',180);put('RUGR24',26000,2500,0,{col:C.blue});set(26000,2500,0,[['MT-R900',0,0,0,{w:700,d:700,h:480,col:C.oak,cf:0,name:'Side table'}]].concat(around(4,1000,45).map((q,i)=>['CH-LNG',...q,{col:i%2?C.green:C.navy}])));put('DSP55',24495,2500,270);plant(27250,4700);
   room('Team room 2',27600,0,45000,6300,C.carpet);win(27900,0,44700,0);win(45000,400,45000,6000);front('x',6300,27600,36000,28500,'DG900',180);front('x',6300,36000,45000,37200,'DG900',180);star(32100,3000,0,[C.navy,C.green,C.navy]);star(36100,3000,0,[C.green,C.navy,C.navy]);star(40100,3000,0,[C.navy,C.navy,C.green]);lounge(29000,2900,90,C.yellow);lounge(43500,1500,315,C.yellow);
@@ -61,7 +61,7 @@ function sampleOffice(){
   /* ---- west and east ---- */
   room('Team room 3',0,6300,6000,14100,C.carpet);win(0,6700,0,13700);front('y',6000,6300,14100,13200,'DG900',90,true);star(2700,8300,0,[C.navy,C.green,C.navy]);star(2700,11900,0,[C.green,C.navy,C.navy]);plant(400,13650);lounge(5150,10100,90,C.yellow);
   open('Print and phone corner',0,14100,6000,18900,C.path,{fin:'stone'});win(0,14500,0,18700);[1100,2300].forEach(x=>put('POD1',x,14750,0,{faces:Object.fromEntries([1,2,3,4].map(k=>[k,C.navy]))}));[3500,4300].forEach(x=>put('MFD',x,14600,0));put('BIN3',5300,14450,0);box(3000,18550,0,3600);
-  [['Office 2',6300,9600,C.green],['Office 3',9600,12900,C.yellow]].forEach(([n,a,b,c])=>{room(n,39000,a,45000,b,C.path);win(45000,a+300,45000,b-300);front('y',39000,a,b,b-800,'DG900',270,true);const y=(a+b)/2;put('RUGR24',40900,y-250,0,{w:2000,d:2000,col:'#c9cfc6'});set(40900,y-250,0,[['MT-R900',0,0,0,{w:500,d:500,h:480,col:C.white,cf:0,name:'Side table'}],['CH-LNG',-150,-820,0,{col:c}],['CH-LNG',700,-420,60,{col:c}]]);desk(43350,y,270)});
+  [['Office 2',6300,9600,C.green],['Office 3',9600,12900,C.yellow]].forEach(([n,a,b,c])=>{room(n,39000,a,45000,b,C.path);win(45000,a+300,45000,b-300);front('y',39000,a,b,b-800,'DG900',270,true);const y=(a+b)/2;put('RUGR24',40900,y-250,0,{w:2000,d:2000,col:'#9db39a'});set(40900,y-250,0,[['MT-R900',0,0,0,{w:500,d:500,h:480,col:C.white,cf:0,name:'Side table'}],['CH-LNG',-150,-820,0,{col:c}],['CH-LNG',700,-420,60,{col:c}]]);desk(43350,y-200,270)});
   room('Team room 4',39000,12900,45000,18900,C.carpet);win(45000,13200,45000,18600);front('y',39000,12900,18900,17900,'DG900',270,true);star(42600,14700,0,[C.navy,C.green,C.navy]);table('MT1890',42900,17700,0,[-450,450],700,0,'CH-CAF',C.yellow,C.white);plant(44550,18400);plant(39500,13400);
 
   /* ---- south row: cafe lounge, dining, kitchen, toilets, services, stair 1, lifts, reception ---- */
@@ -69,7 +69,7 @@ function sampleOffice(){
   [[1700,20700,C.blue],[1700,23600,C.green]].forEach(([x,y,c],i)=>{put('RUGR24',x,y,0,{col:i?'#9db39a':'#8fa9b5'});set(x,y,0,[['MT-R900',0,0,0,{w:700,d:700,h:480,col:C.oak,cf:0,name:'Side table'}]].concat(around(4,1000,45).map((q,k)=>['CH-LNG',...q,{col:k%2?c:C.navy}])))});
   [4600,6500].forEach(x=>set(x,22300,90,[['HT1860',0,0,0,{w:2600,d:700}]].concat(...[-850,0,850].map(u=>[['CH-STW',u,620,180,{col:C.yellow}],['CH-STW',u,-620,0,{col:C.yellow}]]))));[4600,6500].forEach(x=>[-700,700].forEach(u=>put('PDG45',x,22300+u,0,{drop:600,col:'#d9b23a'})));plant(400,22150);plant(7350,24750);plant(7350,19350);
   room('Pantry and dining',7800,18900,13200,25200,C.path);win(8100,25200,12900,25200);front('x',18900,7800,13200,10500,'DG1800',0);[9250,11750].forEach(x=>[21400,23700].forEach(y=>table('MT1890',x,y,90,[-450,450],700,0,'CH-CAF',C.green)));[21400,23700].forEach(y=>[9250,11750].forEach(x=>put('PDG45',x,y,0,{drop:650,col:C.white})));plant(12800,19400);
-  room('Kitchen',13200,18900,15600,25200,C.wet);win(13500,25200,15100,25200);put('DR900',14000,18900,0);put('DR900',13200,20600,90);put('FR7070',13600,21600,270);put('PS9060',13550,22400,270);put('PC2460',13550,23900,270,{w:2100});put('PC1260',15250,22300,90);
+  room('Kitchen',13200,18900,15600,25200,C.wet);win(13500,25200,15100,25200);put('DR900',14000,18900,0);put('DR900',13200,20600,270);put('FR7070',13600,21600,270);put('PS9060',13550,22400,270);put('PC2460',13550,23900,270,{w:2100});put('PC1260',15250,22300,90);
   room('Female toilet',15600,18900,18900,25200,C.wet);put('DR900',16300,18900,0);[21000,21900,22800,23700,24600].forEach(y=>put('WCC0915',18090,y,90));[20900,21800,22700].forEach(y=>put('WB6045',15880,y,270));
   poly('Male toilet',[[18900,18900],[22200,18900],[22200,21500],[24300,21500],[24300,25200],[18900,25200]],C.wet);put('DR900',21500,18900,0,{flip:true});[22800,23700,24600].forEach(y=>put('WCC0915',19710,y,270));[23700,24600].forEach(y=>put('WCC0915',23490,y,90));[22750,23450].forEach(x=>put('UR4035',x,21730,0));[20000,20900,21800].forEach(y=>put('WB6045',19180,y,270));
   [[17200,1500],[21300,1500]].forEach(([x,w])=>put('FG3000',x,25200,0,{w,h:600,sill:1900,name:'Window, high level'}));
@@ -83,7 +83,7 @@ function sampleOffice(){
   open('Reception and lift lobby',33500,18900,45000,25200,C.path);win(34100,25200,38700,25200);pane(SO_ENTRY[0]-1100,25200,SO_ENTRY[0]+1100,25200,'Window, full height');win(41300,25200,44600,25200);win(45000,19300,45000,24700);
   carp('panel',4200,42300,19030,0,{col:C.oak});carp('low',3400,42300,21750,0,{d:350,h:1100,col:'#f1f1ee'});carp('table',3200,42300,21230,0,{h:740,d:700,col:C.oak});[41600,43000].forEach(x=>{put('CH-TASK',x,20500,0,{col:C.navy});put('MN27',x,21330,180,{z:740})});
   [41500,42300,43100].forEach(x=>put('CH-STW',x,22250,180,{h:650,col:C.yellow}));box(44550,22000,90,2400);plant(39650,19500);
-  put('RUGR24',36600,22900,0,{w:2800,d:2800,col:'#c9cfc6'});set(36600,22900,0,[['MT-R900',0,0,0,{h:450,col:C.oak,cf:0,name:'Side table'}]].concat(around(4,1150,45).map((q,i)=>['CH-LNG',...q,{col:i%2?C.blue:C.green}])));plant(34300,24800);plant(38500,24750);
+  put('RUGR24',36600,22900,0,{w:2800,d:2800,col:'#9aa7ad'});set(36600,22900,0,[['MT-R900',0,0,0,{h:450,col:C.oak,cf:0,name:'Side table'}]].concat(around(4,1150,45).map((q,i)=>['CH-LNG',...q,{col:i%2?C.blue:C.green}])));plant(34300,24800);plant(38500,24750);
 
   /* ---- way out, as the app's own electrical step sets it: exit signs, two emergency lights to a space (ELE-09, ELE-30), here on the walls, and a contact at each exit (SEC-11) ---- */
   put('EXIT',29600,18780,0);put('EXIT',12200,6420,0);put('DCT',30250,18840,0);put('DCT',11550,6360,0);
