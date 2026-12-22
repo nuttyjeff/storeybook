@@ -17,7 +17,7 @@ function teamDraft(){if(!TEAM.draft)TEAM.draft={b:teamBriefFill(teamBriefClean({
 function teamStart(){const D=teamDraft(),has=teamHasRooms(S),b=teamBriefClean(D.b),need=teamBriefNeed(b,has);if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(AI.pending){TEAM.note='Accept or undo the AI preview on the plan first.';teamUI();return}if(D.mode==='ai'&&!b.prompt.trim()){TEAM.note='Say what to design first.';teamUI();return}if(need){TEAM.note=need;teamUI();return}
   if(D.mode==='ai'&&!teamLinkOk()){TEAM.note='The AI agents need the shared AI. Connect it in the AI assistant first, or run without AI.';teamUI();return}
-  if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);const ai=D.mode==='ai',steps=teamSteps({rooms:has,ai,agents:teamAgentOn}),run=teamNew(steps,{mode:D.mode,stages:D.stages,brief:b,limits:D.limits});
+  if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);const ai=D.mode==='ai',steps=teamSteps({rooms:has,ai,agents:teamAgentOn,brief:b}),run=teamNew(steps,{mode:D.mode,stages:D.stages,brief:b,limits:D.limits});
   run.plan=clone(S);run.mark=teamMark(S);run.name=S.name;run.rooms=has;run.tabId=curTab.id;run.tabName=S.name;if(ai)run.model=aiCfg().cmodel;TEAM.run=run;TEAM.gone=false;TEAM.note='';teamGo()}
 async function teamGo(){const run=TEAM.run;if(!run||teamBusy()||AI.busy)return;const ai=run.mode==='ai';
   if(ai&&!teamLinkOk()){run.status='paused';run.pause='refused';run.why='The shared AI is not connected.';teamUI();return}

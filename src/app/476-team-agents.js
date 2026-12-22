@@ -104,6 +104,8 @@ function teamBlock(b){const A=(b.area_m2||0)/Math.max(1,(b.storeys||1)+(b.baseme
   w=r(w);d=r(d);const cm=[];if(b.storeys)cm.push({do:'add_floor',total:b.storeys});if(b.basements)cm.push({do:'add_floor',kind:'basement',count:b.basements});cm.push({do:'room',name:(b.use||'Open')+' floor',x:0,y:0,w,h:d});return{cmds:cm,notes}}
 const TEAM_OWNSTEPS={
   block:{id:'arch.block',disc:'arch',stage:1,label:'Floor block from the brief',needs:[],plan:(c,b)=>teamBlock(b)},
+  /* the floor planner draws the floors above ground. The basements asked for go in beside its rooms, before the structure and the services, which would miss them later */
+  base:{id:'arch.basement',disc:'arch',stage:1,label:'Basements from the brief',needs:['arch.core'],plan:(c,b)=>{const n=(b&&b.basements||0)-S.bld.levels.filter(l=>l.kind==='B').length;return{cmds:n>0?[{do:'add_floor',kind:'basement',count:n}]:[],notes:n>0?['A basement starts as a copy of the typical floor: change its rooms to suit.']:[]}}},
   cost:{id:'cost.area',disc:'cost',stage:1,label:'Floor area and cost',needs:[],plan:()=>{const C=costCalc();return{cmds:[],notes:[C.total!=null?`${C.label}: ${C.unit} ${fmt(Math.round(C.gfa))} m² at S$${C.rate}/m², the rate you typed, is S$${Math.round(C.total).toLocaleString('en-SG')}.`:`${C.unit} ${fmt(Math.round(C.gfa))} m². No cost rate is set, so no cost is given: type one in Details, Schedule.`]}}}};
 /* what each agent is asked to do in each stage. No figures here: figures come only from the approved rules */
 const TEAM_TASK={
@@ -115,7 +117,7 @@ const TEAM_TASK={
   elec:{own:'cable tray, trunking, electrical risers, switchboards, distribution boards, lights and electrical items',1:'the switchroom, the electrical and telecom riser positions and one main tray route a floor',2:'the tray, distribution boards, lights and electrical items on each floor'}};
 /* the steps of a run: every registered one, what stands in for a missing architect or cost plan, and, with AI, a step for each agent that has none */
 function teamSteps(o){o=o||{};const L=(o.list||DESIGN_STEPS).filter(s=>s&&s.id&&TEAM_ORDER.includes(s.disc)),has=(d,st)=>L.some(s=>s.disc===d&&(!st||(+s.stage||1)===st));
-  if(!has('arch',1)&&!o.rooms)L.push(TEAM_OWNSTEPS.block);if(o.ai)Object.keys(TEAM_TASK).forEach(d=>[1,2].forEach(st=>{if((!o.agents||o.agents(d))&&!L.some(s=>s.disc===d&&(+s.stage||1)===st))L.push({id:`${d}.agent${st}`,disc:d,stage:st,label:`${TEAM_NAMES[d]}, ${st===1?'schematic':'detailed'} design`,needs:[],plan:()=>({cmds:[],notes:[]})})}));
+  if(!has('arch',1)&&!o.rooms)L.push(TEAM_OWNSTEPS.block);else if(o.brief&&o.brief.basements)L.push(TEAM_OWNSTEPS.base);if(o.ai)Object.keys(TEAM_TASK).forEach(d=>[1,2].forEach(st=>{if((!o.agents||o.agents(d))&&!L.some(s=>s.disc===d&&(+s.stage||1)===st))L.push({id:`${d}.agent${st}`,disc:d,stage:st,label:`${TEAM_NAMES[d]}, ${st===1?'schematic':'detailed'} design`,needs:[],plan:()=>({cmds:[],notes:[]})})}));
   if(!has('cost'))L.push(TEAM_OWNSTEPS.cost);return L}
 /* ---- the plan as an agent reads it: every floor, short. Floors alike are given once; the agent's own things carry their ids, the others' only what is needed to keep clear ---- */
 function teamPlanView(run,disc){syncFloorOut(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),R=Math.round,box=p=>{const q=bboxPts(p);return[R(q.x0),R(q.y0),R(q.x1),R(q.y1)]},own=o=>teamMay(run,disc,o)&&!!teamOwner(o);
