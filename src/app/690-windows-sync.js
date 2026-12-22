@@ -28,7 +28,7 @@ function syncApply(t,text){
   const cur=t===curTab,plan=cur?S:t.S;try{syncFloorOut(plan)}catch(e){}
   const mine=syncNorm(plan),bt=sy&&sy.par&&h&&h.get(sy.par)||SYNC_BASE[key];let base;try{base=bt?syncNorm(JSON.parse(bt)):mine}catch(e){base=mine}
   /* another window put a different plan in this tab (it opened a file): show that plan, not a mix of the two. This window's plan is still in My plans */
-  const swapped=!!(theirs.pid&&plan.pid&&theirs.pid!==plan.pid);
+  const swapped=!!(theirs.pid&&plan.pid&&theirs.pid!==plan.pid&&/* a copy given its own id there, or here (493-plan-guard.js), is still the same plan */theirs.pid!==twinPid(plan.pid,t)&&plan.pid!==twinPid(theirs.pid,t));
   const merged=swapped?syncNorm(theirs):syncMerge(base,mine,syncNorm(theirs));SYNC_BASE[key]=text;if(sy&&sy.rev){SYNC_REV[key]=sy.rev;syncSeen(key,sy.rev,text)}
   /* the floor on screen is this window's own */if(merged.bld&&mine.bld&&Array.isArray(merged.bld.levels)&&merged.bld.levels.some(l=>l.id===mine.bld.active))merged.bld.active=mine.bld.active;
   if(JSON.stringify(merged)===JSON.stringify(mine))return;
@@ -44,7 +44,7 @@ function syncTabs(){
   if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
   /* tabs opened in another window */
   ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
-    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});
+    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});twinScan();
   /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
   const gone=tabs.filter(t=>!ids.includes(t.id)&&store.get('osk-tab-'+t.id)==null);let curGone=false;
   gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});

@@ -4,16 +4,46 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **22 Dec 2026 · Services in 3D: real finishes or system colours when a plan opens.**
-  What it is: in the 3D and Walk views, ducts, pipes and trays can be drawn as they look on site (galvanised ducts, deep red sprinkler pipes, open cable trays with cables), or each in its system's colour as on the plan (supply air teal, sprinkler pink, tray orange).
-  Where: Tags, open Services, last row "Real finishes (3D)". One click changes it, and each person's choice is remembered in their browser.
-  Why it came up: you asked for services "like the real thing". Real ducts are all grey, so supply, return and exhaust air are harder to tell apart, and the 3D no longer matches the plan's legend.
-  Options: (A) real finishes to start with: it looks like the ceiling in your photo, and you switch to colours when coordinating. (B) system colours to start with: easier to tell systems apart, and you switch to real finishes for a picture.
-  Cost or risk: none either way; it can be changed at any time and no plan is altered. Clashing pieces glow bright red in both.
-  Recommendation: A, because it is what you asked for and the colours are one click away. Built as A meanwhile.
+None.
 
 ## Answered
 
+- **22 Dec 2026 · Services in 3D when a plan opens.** Real finishes, as built. (owner)
+- **22 Dec 2026 · A1. Sprinkler spacing.** Not buying SS CP 52 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the spacing stays typed, labelled "starting value, not a rule".
+- **22 Dec 2026 · A2. Air for each room and duct speed.** Not buying SS 553 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the boxes stay empty until typed and ducts keep a drawing size.
+- **22 Dec 2026 · A3. Floor loads.** Ask a structural engineer. On the one-page request. (owner)
+- **22 Dec 2026 · A4. Column and beam starting sizes.** Keep for now. (owner)
+- **22 Dec 2026 · A5. Desk outlets and electrical loads.** Ask an electrical engineer. On the one-page request. (owner)
+- **22 Dec 2026 · A6. Light level.** Not buying SS 531 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the app says the level is not checked.
+- **22 Dec 2026 · A7. Planner figures.** Keep 1 lift for 250 people, 0.4 m² of toilet a person, 1 meeting room for 30 people, labelled as starting values. (owner)
+- **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. To build: today it assumes none. (owner)
+- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. To build. (owner)
+- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. To build. (owner)
+- **22 Dec 2026 · B3. Telecommunication cables.** Approved: separation (REV-P4) and stack order (REV-P3). REV-P1 and REV-P2 wait for a telecommunication engineer. To build. (owner)
+- **22 Dec 2026 · B4. Gaps between services.** Ask the engineers. The check stays off until they reply. On the one-page request. (owner)
+- **22 Dec 2026 · C1. Which service moves when two clash.** Keep: smaller ones dip, drains stay. (owner)
+- **22 Dec 2026 · C2. Limit for one run of the AI design team.** Keep US$4. Come back with the real cost after the run of Monday 28 December. (owner)
+- **22 Dec 2026 · C3. What the design team opens on.** "No AI", as built. (owner)
+- **22 Dec 2026 · C4. How the design team is marked.** Count the brief more: brief 30, services reaching every room 15; must-fix 25, clashes 15 and the rest 15 unchanged. Earlier results are re-marked. (owner)
+- **22 Dec 2026 · C5. A cost figure without a source.** Ask the AI again, as built. (owner)
+- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. (owner)
+- **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. To build. (owner)
+- **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
+- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes. The owner added it the same day; checked read-only: Production is `live`, Preview is `preview`. It takes effect when the code that reads it reaches each site. (owner)
+- **22 Dec 2026 · C10. Very large files.** Not a yes to 60,000 and 1,000,000. The owner: "figure out whats a good value before the app freezes." To do: measure on a computer and a slowed-down phone, then set the limits from the result. (owner)
+- **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. (owner)
+- **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. (owner)
+- **22 Dec 2026 · C13. Outside doors on upper floors.** Only where there is a balcony or roof, as built. (owner)
+- **22 Dec 2026 · C14. Drains over the pantry below.** Stays must-fix; the planner then learns to put a store or corridor under the sink. To build. (owner)
+- **22 Dec 2026 · C15. Services in the sample office.** The first sample stays clean; a second one with full services follows. To build. (owner)
+- **22 Dec 2026 · C16. State Crest on the CMPB building in the film.** Keep the wall plain. (owner)
+- **22 Dec 2026 · C17. Map for drawing a plot.** OpenStreetMap only. No OneMap registration, no Google Maps. (owner)
+- **22 Dec 2026 · C18. Photos of Connexis for marking.** Add up to two from Wikimedia if their licences allow it, with credit. (owner)
+- **22 Dec 2026 · C19. "Fix all" in the Review tab.** Corrections only, as built. (owner)
+- **22 Dec 2026 · D1. Drawing numbers.** Keep A, S, M, E, P. (owner)
+- **22 Dec 2026 · D2. The advisory notice.** On every sheet. (owner)
+- **22 Dec 2026 · D3. Services on schematic drawings.** Combined at stage 1, separate at stage 2. (owner)
+- **22 Dec 2026 · D4. Layers in the AutoCAD file.** One set for each discipline. (owner)
 - **22 Dec 2026 · AI scorecard weights.** Equal: each of the five categories counts one fifth of the overall (owner). Look again once civil and structural and cost are tested on real AI designs, not only rules knowledge.
 - **21 Dec 2026 · App script size limit, 5 MB.** The gate's limit on the app script is 5 MB (5,120 KB) from now on (owner, after 5.1.1 went live: "make the app code have a 5mb limit from now on"). Noted to the owner: the limit was the warning for first-load time on phones; "load the AI code only when the AI is used" stays on the backlog.
 - **21 Dec 2026 · iPhone AI Accept fix.** Released as 5.1.1 with the iPhone and Safari fixes only (owner); the AI services commands and the bigger ceiling projector wait for scoring and a later release.

@@ -1,5 +1,5 @@
 /* ================= categories ================= */
-const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',Sanitary:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',Sanitary:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Beam:'beam',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
 /* built-in joinery drawn with the Carpentry tool (stage 2 of the conference room work): an ordinary item with shape 'carp'; see 444-carpentry.js */
 const isCarp=o=>!!o&&o.t==='item'&&o.shape==='carp';
 /* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
@@ -24,7 +24,7 @@ const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
 function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.shape||'')}
 /* a floor trap is a device that stands on the floor and sits on no run */
 function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
-const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||isRiser(o);
+const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
 /* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */

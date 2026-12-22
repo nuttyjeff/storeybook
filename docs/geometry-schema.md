@@ -803,7 +803,7 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
   level); a fall on another system is allowed. In One zone the new pieces' crossings are offset at once, as the tool does.
 - **riser** `{"system","x","y",["size"|"dia"],["from"],["to"]}` (`svcRiserNew`); **device** `{"code","x","y"}`: on the nearest run of its system
   within `SVC_DEV_REACH` of the run's edge, refused when there is none (a floor trap needs no run); **services_zone** `{"mode":"one|bands"}` (`svz`);
-  **offset_crossings** `{["bend"]}` (`svcOffsetDo`; `bend` sets the style of the pieces that dip); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
+  **offset_crossings** `{["bend"]}` (`svcOffsetDo`; `bend` sets the style of the pieces that dip); **bends** `{"style",["system"]}` sets `bend` on every piece of the floor or of one system (`svcBendFloorDo`, 492-ease-bends.js); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
 - **check services**: the clash, headroom, open ends, connected on plan only and drainage falls checks as text lines, every floor.
 - **Refusals** (approved rules only, named in the message; the whole command is refused and nothing is drawn): SVC-D18, a drainage discharge pipe or
   stack under 100 mm, or a fall outside 1:20 to 1:60; SVC-D23, a condensate drain (labelled condensate, or ending on an AHU) falling less than 1:100;
@@ -812,3 +812,20 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
 Library revision 17 adds the **exhaust fan** `EXF` (Plant, a wall item, 400 x 200 x 400, underside 2,300) and the **roof exhaust outlet** `ROUT`
 (Plant, 600 x 600 x 600, placed on the roof). Both take exhaust air ducts (`SVC_PLANT`); a duct meets the fan at its centre (`SVC_DROP_AT`). A
 ceiling-hung unit's connection height is now worked from the ceiling and its `drop`. Sizes and heights are drawing defaults chosen for this app.
+
+## Design review and the issue register (22 Dec 2026)
+
+`474-design-review.js` (engine), `474-review-register.js` (Review tab). No AI. `designReview(opts)` gathers the app's checks on every floor as issues and
+changes nothing; `reviewRound(who)` does the same and writes down what was raised and closed since the round before. Any file adds a check with
+`REVIEW_CHECKS.push({id, disc, run(ctx)})`.
+
+| Name | Value | Meaning |
+|---|---|---|
+| `rv` (plan key) | absent, or `{prio, gap, acc, log, hist}` | The review's part of the plan. Absent until it is used, so older plans are saved as before. Cleaned on opening by `rvClean`. `prio`, `gap` and `acc` follow Undo; `log` and `hist` do not. |
+| `rv.prio` | `{system: 0 to 5}` | Which service moves when two clash: the higher number moves, 0 never moves, absent is 3. Starting values, not a rule. Drainage (`SVC_GIVE.never`) cannot be set. Between equals: the smaller section, then the one drawn later. |
+| `rv.gap` | `{on, list:[{a, b, mm}]}` | Gaps the user typed, between two systems (`*` is any). Off and empty until then; 0 is not checked. No number comes from the app (drafts: `docs/proposals/review.md`). |
+| `rv.acc` | `[{id, why, by, at, txt, disc, floor}]` | Issues accepted, each with a typed reason. |
+| `rv.log`, `rv.hist` | up to 2,000 and 50 | Each issue with the round it was raised (`r0`) and gone (`r1`); each round with who asked, open, raised, closed, accepted. |
+
+AI commands: **check** `{"what":"review",["disc"]}`: the open issues as short lines by discipline, with ids and fix commands. **pass** `{"id","other",["bend"]}`:
+at that one crossing the run that gives way dips under or over the other. A dip that would leave less than the headroom of ARC-51 is put back.

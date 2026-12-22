@@ -67,6 +67,10 @@ export function quantities(t){const out=[],T=String(t),push=(k,list,s,f=1)=>{for
 /* a table cell that is a bare number takes the unit written in its column heading, "Min HS floor area (m2)": so a table row "2.8" reads as 2.8 m2 */
 export function rowText(rows){if(!rows||rows.length<2)return'';const head=rows[0].split(' | '),u=head.map(h=>{const m=/\(([^)]*)\)\s*$/.exec(h);return m&&quantities('1 '+m[1]).length?m[1]:''});
   return rows.slice(1).map(r=>r.split(' | ').map((c,i)=>u[i]&&new RegExp(`^(${NUM})$`).test(c.trim())?`${c.trim()} ${u[i]}`:'').filter(Boolean).join('; ')).filter(Boolean).join('\n')}
+/* a cost table gives its unit once, in a heading ("Total, S$/m2 CFA, 1Q 2026") or in the row's first cell ("S$/m2 CFA"): its ranges are rates in that unit. Before 22 Dec 2026
+   these were not read, so a rate quoted correctly from a table was counted as invented */
+export function rateText(rows){if(!rows||rows.length<2)return'';const cu=t=>{const m=new RegExp(`(S\\$|US\\$)\\s?\\/\\s?${AREA}`,'i').exec(t||'');return m?m[1]:''},head=rows[0].split(' | ').map(cu),out=[];
+  for(const r of rows.slice(1)){const c=r.split(' | '),own=cu(c[0]);c.forEach((x,i)=>{const u=i?own||head[i]:'';if(!u)return;for(const n of x.match(new RegExp(NUM,'g'))||[])out.push(`${u}${n}/m2`)})}return out.join('\n')}
 const same=(a,b)=>a.k===b.k&&Math.abs(a.v-b.v)<1e-6;
 const bare=(t,n)=>new RegExp(`(?<![\\d.])${n.replace('.','\\.')}(?![\\d.])`).test(String(t).replace(/(\d),(\d{3})/g,'$1$2'));
 const NOT_COVERED=/(not cover|do(es)? not (cover|give|set|specify|list|state)|no (nea |set |fixed )?(count|figure|number|requirement|minimum)|not (specified|listed|set|given)|sufficient)/i;
@@ -93,7 +97,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const jobs=[];for(const d of want){const cf=path.join(ROOT,`test/tools/refs/spec-${d}.json`);if(!fs.existsSync(cf)){if(opt('disc')&&opt('disc')!=='all'){console.error(`no case file ${path.relative(ROOT,cf)}`);process.exit(2)}console.log(`(${d}: no case file yet, skipped)`);continue}
     const md=path.join(ROOT,'docs/rules',FILES[d]+'.md'),all=JSON.parse(fs.readFileSync(cf,'utf8')).cases;const bad=traceCases(all,md);
     if(bad.length){console.error(`These ${d} cases cannot be traced to docs/rules/${FILES[d]}.md; fix them first:\n  `+bad.join('\n  '));process.exit(3)}
-    jobs.push({d,cases:all.filter(c=>!only||only.includes(c.id)),allowed:quantities(compactRules(md).text+'\n'+parseBlocks(fs.readFileSync(md,'utf8')).filter(b=>b.fields.Status==='In use').map(b=>rowText(b.rows)).join('\n'))})}
+    jobs.push({d,cases:all.filter(c=>!only||only.includes(c.id)),allowed:quantities(compactRules(md).text+'\n'+parseBlocks(fs.readFileSync(md,'utf8')).filter(b=>b.fields.Status==='In use').map(b=>rowText(b.rows)+'\n'+rateText(b.rows)).join('\n'))})}
   const {chromium}=reqT('playwright');const proxy=!process.env.SPEC_NOPROXY&&(process.env.HTTPS_PROXY||process.env.https_proxy);
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-blink-features=AutomationControlled'],proxy:proxy?{server:proxy}:undefined});
   fs.mkdirSync(out,{recursive:true});const summary={site,at:new Date().toISOString(),disciplines:{}};
@@ -104,9 +108,10 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
       await ctx.addInitScript(off=>{const f0=window.fetch.bind(window);window.__specSeen=[];window.fetch=async(u,o)=>{const r=await f0(u,o);if(!/\/api\/ai\/check$/.test(String(u&&u.url||u)))return r;let j;try{j=await r.clone().json()}catch(e){return r}window.__specSeen.push(j.specialists||null);if(!off)return r;j.specialists=[];return new Response(JSON.stringify(j),{status:r.status,headers:r.headers})}},mode==='off');
       const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',x=>x.accept().catch(()=>{}));
       const use={requests:0,input:0,output:0,cache_read:0,cache_write:0},pend=[];
+      /* the areas and sums StoreyBook measured and sent with a cost question (473-cost-guard.js) are given figures, not invented ones */let facts='';pg.on('request',q=>{if(/\/api\/ai\/v1\/messages/.test(q.url())&&q.method()==='POST'){const t=q.postData()||'',i=t.lastIndexOf('MEASURED BY STOREYBOOK FROM');if(i>=0){const e=t.indexOf('\\n\\nRequest: ',i);facts=t.slice(i,e<0?i+20000:e)}}});
       pg.on('response',r=>{if(!/\/api\/ai\/v1\/messages/.test(r.url())||r.request().method()!=='POST')return;pend.push(r.text().then(t=>{use.requests++;let o=0;for(const line of t.split('\n')){if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}const u=(j.message&&j.message.usage)||j.usage;if(!u)continue;if(j.type==='message_start'){use.input+=u.input_tokens||0;use.cache_read+=u.cache_read_input_tokens||0;use.cache_write+=u.cache_creation_input_tokens||0}if(u.output_tokens!=null)o=Math.max(o,u.output_tokens)}use.output+=o}).catch(()=>{}))});
       let r={disc:d,id:c.id,mode,q:c.q};
-      try{await pg.goto(site.replace(/\/+$/,'')+'/',{waitUntil:'load',timeout:90000});await pg.waitForTimeout(2500);
+      try{await pg.goto(site.replace(/\/+$/,'')+'/'+(process.env.SB_AINEXT==='1'?'?ainext=1':''),{waitUntil:'load',timeout:90000});await pg.waitForTimeout(2500);
         /* a first visit may open the keys chooser or the tutorial: put them away as a person would */for(let i=0;i<3;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(200)}
         await pg.click('#ai-dot');await pg.waitForTimeout(800);await pg.click('#ai-tabs [data-prov=claude]');await pg.waitForTimeout(300);
         await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.fill('#ai-pass','proxy-injected');await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);
@@ -116,7 +121,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
         const n0=await pg.$$eval('#ai-log > .ai-m',e=>e.length);await pg.fill('#ai-in',c.q);const t0=Date.now();await pg.click('#ai-send');
         for(;;){await pg.waitForTimeout(2000);const busy=await pg.evaluate(()=>!document.querySelector('#ai-stop').hidden);if(!busy||Date.now()-t0>300000)break}await pg.waitForTimeout(1200);await Promise.all(pend);
         const msgs=await pg.$$eval('#ai-log > .ai-m.ai',(e,n0)=>e.filter(x=>[...x.parentNode.children].indexOf(x)>=n0).map(x=>({who:(x.querySelector('.ai-who')||{}).textContent||'',text:((x.querySelector(':scope > div:not(.ai-sub):not(.ai-err)')||{}).innerText||'').trim()})),n0);
-        r.label=msgs.length?msgs[msgs.length-1].who:'';r.bySpecialist=r.label===NAMES[d];r.reply=msgs.map(m=>m.text).join('\n\n');r.secs=Math.round((Date.now()-t0)/1000);Object.assign(r,scoreReply(c,r.reply,allowed))}
+        r.label=msgs.length?msgs[msgs.length-1].who:'';r.bySpecialist=r.label===NAMES[d];r.reply=msgs.map(m=>m.text).join('\n\n').replace(/\n\nChecked by StoreyBook: [^\n]*$/,'')/* the app's own note names the figures it flags; the answer is judged without it */;r.facts=facts;r.secs=Math.round((Date.now()-t0)/1000);Object.assign(r,scoreReply(c,r.reply,[...allowed,...quantities(r.facts||'')]))}
       catch(e){r.err=String(e&&e.message||e).slice(0,300);r.score=0}
       r.usage=use;r.errs=errs.slice(0,3);res[mode][c.id]=r;fs.writeFileSync(path.join(out,d,mode,c.id+'.json'),JSON.stringify(r,null,1));
       console.log(`${d.padEnd(4)} ${mode.padEnd(3)} ${c.id.padEnd(22)} ${String(r.score).padStart(3)}  fig ${r.fig??'-'} rule ${r.rule??'-'} honest ${r.honest??'-'}  [${r.label||'no reply'}]${r.invented&&r.invented.length?'  invented: '+r.invented.join(', '):''}${r.err?'  ERROR '+r.err:''}`);

@@ -1,0 +1,87 @@
+[
+{
+"do": "plan",
+"name": "Tiong Bahru flats"
+},
+{
+"do": "building",
+"ceiling": 3000,
+"void": 150,
+"slab": 150,
+"parapet": 700,
+"facade": "render",
+"facade_options": {
+"render": {
+"win": 2,
+"ww": 2400,
+"wh": 1400,
+"ws": 2400,
+"col": 2
+},
+"precast": {
+"bal": 1,
+"win": 0,
+"pw": 6000,
+"ph": 4000
+}
+},
+"roof": "eaves"
+},
+{
+"do": "add_floor",
+"total": 4
+},
+{
+"do": "room",
+"name": "Flats",
+"shape": "rounded",
+"x": 0,
+"y": 0,
+"w": 42000,
+"h": 9000,
+"r": 3500,
+"corners": "southeast,southwest",
+"floors": "L1-L4"
+},
+{
+"do": "room",
+"name": "Stair and balcony 1",
+"shape": "bay",
+"side": "south",
+"x": 9000,
+"y": 9000,
+"w": 5200,
+"h": 2200,
+"floors": "L1-L4",
+"facade": "precast",
+"facade_colour": 12
+},
+{
+"do": "room",
+"name": "Stair and balcony 2",
+"shape": "bay",
+"side": "south",
+"x": 27000,
+"y": 9000,
+"w": 5200,
+"h": 2200,
+"floors": "L1-L4",
+"facade": "precast",
+"facade_colour": 12
+},
+{
+"do": "floor",
+"floor": "L1",
+"eaves": 500
+},
+{
+"do": "floor",
+"floor": "L2",
+"eaves": 500
+},
+{
+"do": "floor",
+"floor": "L3",
+"eaves": 500
+}
+]

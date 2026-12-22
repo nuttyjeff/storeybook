@@ -1,0 +1,8 @@
+{
+ "capital": {"storeys":52,"w":48518,"d":48518,"h":261950,"meshes":317,"draws":385,"tris":80324,"area":84927,"fill":18.6,"col":[79,82,84]},
+ "court": {"storeys":6,"w":132518,"d":81704,"h":21540,"meshes":1136,"draws":1333,"tris":23012,"area":13489,"fill":13.7,"col":[114,92,89]},
+ "pearlbank": {"storeys":38,"w":49240,"d":43360,"h":113440,"meshes":877,"draws":915,"tris":178390,"area":39849,"fill":35.7,"col":[147,131,108]},
+ "shophouse": {"storeys":2,"w":30850,"d":18850,"h":12475,"meshes":240,"draws":222,"tris":39344,"area":1094,"fill":38.5,"col":[125,89,77]},
+ "tiongbahru": {"storeys":4,"w":45750,"d":14953,"h":13570,"meshes":436,"draws":440,"tris":14152,"area":1594,"fill":27.7,"col":[113,98,87]},
+ "twist": {"storeys":40,"w":64490,"d":56490,"h":173050,"meshes":166,"draws":243,"tris":59660,"area":35589,"fill":18.1,"col":[106,109,129]}
+}

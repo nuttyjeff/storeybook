@@ -8,7 +8,7 @@ const zApart=(a,b)=>{const za=+a.z||0,zb=+b.z||0;if(!za&&!zb)return false;return
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
 function computeClash(moving){svcClashDirty=true;
   /* service risers are drawing only: they are not part of the furniture overlap check */
-  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o));
+  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
   const alive=new Set(items.map(o=>o.id)),/* a large moving set (every opening counts as moving during a drag) is quicker done whole: 40 to 66 ms a move against 4.6 ms at 2,000 objects (audit P7) */full=!moving||!clashCache.pairs||moving.size>16;
   const pairs=new Set(),zpairs=new Set();
@@ -78,13 +78,15 @@ function shapeSVG(o){
     case 'poly':s=`<path class="b" d="M${(o.pts||[]).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;break;
     case 'carp':s=carpSVG(o);break;
     case 'riser':s=svcRiserSVG(o);break;
+    case 'beam':s=beamSVG(o);break;
     case 'dsp':case 'ddf':case 'drg':case 'deg':case 'dvl':case 'dco':case 'dft':s=devSVG(o);break;
+    case 'esk':case 'edt':case 'erd':case 'edc':s=elecSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
 function itemLabel(o){
-  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o))return o.label||'';if(isBeam(o))return'';
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
@@ -102,7 +104,7 @@ function draw(){
   /* the axes, as SketchUp draws them (Jeff, 8 Dec 2026): a red line and a green line right across the plan through the origin, solid on one side and dotted on the other. Red is solid to the right. Green is solid up the screen, as in SketchUp's top view, although StoreyBook's y grows down the screen */{let og=$('#L-origin');if(!og){og=document.createElementNS('http://www.w3.org/2000/svg','g');og.id='L-origin';og.setAttribute('pointer-events','none');$('#L-grid').appendChild(og)}const w=fs(1.6),da=`${fs(3)} ${fs(5)}`,E=200000;og.innerHTML=P.axes===false?'':`<line x1="0" y1="0" x2="${E}" y2="0" stroke="#e53935" stroke-width="${w}"/><line x1="0" y1="0" x2="${-E}" y2="0" stroke="#e53935" stroke-width="${w}" stroke-dasharray="${da}"/><line x1="0" y1="0" x2="0" y2="${-E}" stroke="#2e9e44" stroke-width="${w}"/><line x1="0" y1="0" x2="0" y2="${E}" stroke="#2e9e44" stroke-width="${w}" stroke-dasharray="${da}"/>`}
   /* the top bar's switch for the drawing underneath */{const ub=$('#b-under');if(ub){const u=S.underlay,has=!!(u&&u.src);ub.hidden=!has;if(has){const on=u.visible!==false;ub.setAttribute('aria-pressed',on);ub.title=on?'Hide the drawing underneath':'Show the drawing underneath';ub.setAttribute('aria-label',ub.title)}}}
   // rooms
-  let rs='',an='',ro='';
+  let rs='',an='',ro='';roomLblPlace();
   const wallPx=P.wall>0?Math.max(1.5,P.wall*k):1.5;
   /* larger rooms first, so a room drawn round others never covers them: the smaller ones stay visible and are what a click inside them picks (found on an iPad, 26 Nov 2026) */
   S.objs.filter(o=>o.t==='room').map((o,i)=>[o,i,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).map(x=>x[0]).forEach(o=>{
@@ -112,7 +114,7 @@ function draw(){
     /* the fill here; the outline is drawn after every room's fill (ro), so no room ever hides another room's walls, however they overlap */
     if(LY('walls')){rs+=`<path data-id="${o.id}" class="room-f room-fill${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}"${fc&&!sel.has(o.id)?` style="fill:${fc};fill-opacity:.6"`:''}/>`;
       if(!o.nowall)ro+=`<path class="room-f room-o${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}" stroke-width="${wallPx}" vector-effect="non-scaling-stroke"/>`}
-    const c=centroid(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
+    const c=roomLblC(o),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     if((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){
       if(LY('labels'))an+=`<text class="room-lbl" x="${c[0]}" y="${c[1]-fs(3)}" font-size="${fs(13)}" text-anchor="middle">${esc(o.name||'Room')}</text>`;if(LY('areas'))an+=`<text class="room-area" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)}" font-size="${fs(11)}" text-anchor="middle">${area.toFixed(1)} m²</text>`;
       /* a room whose ceiling differs from its floor's says so under its name */if(LY('labels'))an+=fcPlanLabel(o,c,(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)+(mg?fs(13):0));
@@ -132,14 +134,14 @@ function draw(){
   /* a camera's view, live in Details while it moves or turns: how much floor it sees, walls taken off */
   {const el=document.getElementById('cctv-cov');if(el&&sel.size===1){const o=byId([...sel][0]);if(o&&isCCTV(o)){const A=Math.abs(polyArea(cctvPoly(o))),full=Math.PI*Math.pow(o.range||15000,2)*(o.fov||90)/360;el.textContent=`Sees about ${Math.round(A/1e6)} m² of floor${A<full*0.98?', the rest blocked by walls':''}`}}}
   // zones and items
-  let zs='',is='';
+  let zs='',is='';const rmBox=svcRoomLblBoxes();
   /* column grid: chain-dot lines with numbered and lettered bubbles */
   const GR=S.bld&&S.bld.grid;if(GR&&LY('cgrid')&&GR.X&&GR.X.length&&GR.Y&&GR.Y.length){const ext=2400,r=420,x0=GR.X[0]-ext,x1=GR.X.at(-1)+ext,y0=GR.Y[0]-ext,y1=GR.Y.at(-1)+ext;
     GR.X.forEach((x,i)=>{zs+=`<line class="cgl" x1="${x}" y1="${y0+r}" x2="${x}" y2="${y1}"/><circle class="cgb" cx="${x}" cy="${y0}" r="${r}"/><text class="cgt" x="${x}" y="${y0}" font-size="${r}">${i+1}</text>`});
     GR.Y.forEach((y,i)=>{zs+=`<line class="cgl" x1="${x0+r}" y1="${y}" x2="${x1}" y2="${y}"/><circle class="cgb" cx="${x0}" cy="${y}" r="${r}"/><text class="cgt" x="${x0}" y="${y}" font-size="${r}">${gridLetter(i)}</text>`})}
   const camWalls=LY('cover')&&S.objs.some(o=>isCCTV(o)&&visible(o))?wallRuns():null;
   /* fixed order: doors, windows and columns (the building's own parts), then furniture, then ceiling items. The list order of those parts changes when a floor is stored and brought back, so drawing by list order made a window jump under or over a desk after reopening */
-  const zOf=o=>isCeil(o)?2:isBaseObj(o)?0:1;let devG='';
+  const zOf=o=>isBeam(o)?-1:isCeil(o)?2:isBaseObj(o)?0:1;let devG='';
   /* furniture outside the view is not drawn (audit P8: every pan, zoom and drag frame rebuilt the whole plan, 121 ms a frame at 2,000 objects). The margin takes in
      clearance zones and labels; whatever is selected or being dragged is always drawn; a picture of the whole plan (DRAW_ALL) draws everything */
   const _cv=DRAW_ALL?null:(()=>{const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;const m=Math.max(3000,60/V.k);return{x0:V.x-m,y0:V.y-m,x1:V.x+r.width/V.k+m,y1:V.y+r.height/V.k+m}})();
@@ -150,9 +152,10 @@ function draw(){
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
     {const gs=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;/* a device is drawn after the service runs, so it is on top of its run and is what a click there picks */if(isDev(o)&&!isDevFloor(o))devG+=gs;else is+=gs}
     const lb=itemLabel(o);
-    if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
+    if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);if(!itemLblHidden(o,rmBox,o.x,o.y,t,fs(f),vert?90:0))an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
   /* service runs, risers and devices are on the Services layer, each system shown or hidden on its own (visible) */if(LY('svc')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}
+  an+=beamLabels();
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
   // texts and dims
   S.objs.forEach(o=>{
@@ -163,7 +166,7 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();typWatch();zoneLegend();svcLegend();
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();strPanel();drvLive();typWatch();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
@@ -191,14 +194,14 @@ function drawOverlay(){
   if(list.length>1){const b=unionBox(list);const p=fs(6);s+=`<rect class="selbox" x="${b.x0-p}" y="${b.y0-p}" width="${b.x1-b.x0+2*p}" height="${b.y1-b.y0+2*p}"/>`}
   if(LY('gaps')&&list.length&&list.every(o=>o.t==='item'))s+=gapsSVG(list);
   if(list.length===1&&list[0].t==='item'){const o=list[0],b=objBox(o);s+=`<text class="dimtx" font-size="${fs(11)}" stroke-width="${fs(3)}" x="${(b.x0+b.x1)/2}" y="${b.y1+fs(16)}" text-anchor="middle">${fmt(o.w)} × ${fmt(o.d)}</text>`}
-  s+=liveSVG()+guideSVG+(typeof SU!=='undefined'&&SU?suSVG():'')+(typeof TUT!=='undefined'&&TUT&&TUT.on?tutSVG():'');try{tutCta()}catch(e){}
+  s+=liveSVG()+guideSVG+(typeof SU!=='undefined'&&SU?suSVG():'')+(typeof TUT!=='undefined'&&TUT&&TUT.on?tutSVG():'');try{tutCta()}catch(e){}try{discPick()}catch(e){}
   $('#L-over').innerHTML=s;
   {const lc=$('#L-cmp');if(lc)lc.innerHTML=cmp?cmpSVG():'';const lg=$('#cmp-legend');if(lg){lg.hidden=!cmp;if(cmp)lg.innerHTML=`<b>vs ${esc(cmp.name)}</b><span class="cl g"></span>added<span class="cl a"></span>changed<span class="cl r"></span>removed<button type="button" id="cmp-cl" class="cmp-cl${P.clouds?' on':''}" aria-pressed="${!!P.clouds}" title="Draw revision clouds round the changes">☁ Clouds${P.clouds?` △${cmpRevNo()}`:''}</button><button type="button" id="cmp-x" title="Exit compare">✕</button>`}}
 }
 /* gaps: rays from selection bbox to nearest walls or other items */
 function segs(){
   const out=[];const ids=sel;
-  S.objs.forEach(o=>{if(!visible(o))return;if(o.t==='room'){const p=o.pts,h=o.nowall?0:P.wall/2;for(let i=0;i<p.length;i++)out.push([p[i],p[(i+1)%p.length],h])}else if(o.t==='wall'){wallSegs(o).forEach(([a,b])=>out.push([a,b,(o.th||0)/2]))}else if(o.t==='item'&&!ids.has(o.id)&&!o.nests){const q=toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2));for(let i=0;i<4;i++)out.push([q[i],q[(i+1)%4],0])}});
+  S.objs.forEach(o=>{if(!visible(o))return;if(o.t==='room'){const p=o.pts,h=o.nowall?0:P.wall/2;for(let i=0;i<p.length;i++)out.push([p[i],p[(i+1)%p.length],h])}else if(o.t==='wall'){wallSegs(o).forEach(([a,b])=>out.push([a,b,(o.th||0)/2]))}else if(o.t==='item'&&!ids.has(o.id)&&!o.nests&&!isBeam(o)){const q=toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2));for(let i=0;i<4;i++)out.push([q[i],q[(i+1)%4],0])}});
   return out;
 }
 function rayHit(ox,oy,dx,dy,S2){let best=Infinity;S2.forEach(([a,b,h])=>{const ex=b[0]-a[0],ey=b[1]-a[1];const den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return;const t=((a[0]-ox)*ey-(a[1]-oy)*ex)/den,u=((a[0]-ox)*dy-(a[1]-oy)*dx)/den;if(t>0.5&&u>=-1e-6&&u<=1+1e-6){const tt=t-h;if(tt<best)best=tt}});return best}

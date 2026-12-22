@@ -10,7 +10,9 @@ function exportDXF(){syncFloorOut(S);
     else if(o.t==='wall'&&o.site)poly(wallPathPts(o),o.site==='road'?'SITE-ROAD':o.site==='boundary'?'SITE-BOUNDARY':'SITE-FENCE',o.closed);
     else if(o.t==='room'){poly(o.pts,'ROOMS',true);const c=centroid(o.pts),a=Math.abs(polyArea(o.pts))/1e6;TXT(c[0]-600,c[1]+120,300,o.name||'Room','ROOM-TEXT');TXT(c[0]-600,c[1]-380,250,a.toFixed(1)+' sqm','ROOM-TEXT')}
     else if(isCol(o)){if(ROUND_SHAPES.includes(o.shape))CIRC(o.x,o.y,o.w/2,'COLUMNS');else poly(toW(o,bodyLocal(o)[0]),'COLUMNS',true)}
+    else if(isBeam(o)){poly(svcCcItemPoly(o),'BEAMS',true);TXT(o.x,o.y,150,beamText(o),'BEAMS',o.r||0)}
     else if(isOpening(o)){const p=toW(o,[[-o.w/2,0],[o.w/2,0]]);L(p[0][0],p[0][1],p[1][0],p[1][1],o.cat==='Window'?'WINDOWS':'DOORS')}
+    else if(shDxfObj(o,{L,poly,TXT,CIRC}));/* services, their equipment and beams: 479-sheets-3-cad.js */
     else if(isCore(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'CORES',true));
     else if(o.t==='trunk')poly(o.pts,'CEILING-TRUNK',false);
     else if(o.t==='dim'){L(o.a[0],o.a[1],o.b[0],o.b[1],'DIMENSIONS');const c=[(o.a[0]+o.b[0])/2,(o.a[1]+o.b[1])/2];TXT(c[0],c[1]+140,250,fmt(Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1])),'DIMENSIONS')}
@@ -18,8 +20,8 @@ function exportDXF(){syncFloorOut(S);
     else if(o.t==='item'&&!isCeil(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'FURNITURE',true));
     else if(isCeil(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'CEILING',true));
   });
-  const lcol={WALLS:7,ROOMS:3,'ROOM-TEXT':3,COLUMNS:5,DOORS:2,WINDOWS:4,FURNITURE:8,CORES:6,'CEILING-TRUNK':1,CEILING:8,DIMENSIONS:4,TEXT:2,'SITE-ROAD':8,'SITE-FENCE':3,'SITE-BOUNDARY':3};
-  const layers=Object.keys(lcol);
+  const lcol={WALLS:7,ROOMS:3,'ROOM-TEXT':3,COLUMNS:5,BEAMS:5,DOORS:2,WINDOWS:4,FURNITURE:8,CORES:6,'CEILING-TRUNK':1,CEILING:8,DIMENSIONS:4,TEXT:2,'SITE-ROAD':8,'SITE-FENCE':3,'SITE-BOUNDARY':3};
+  shDxfEnd({L,poly,TXT,CIRC});Object.assign(lcol,shDxfLayers());const layers=Object.keys(lcol);
   let d='0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n';
   d+='0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
   layers.forEach(l=>{d+=`0\nLAYER\n2\n${l}\n70\n0\n62\n${lcol[l]}\n6\nCONTINUOUS\n`});

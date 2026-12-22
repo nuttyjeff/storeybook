@@ -21,7 +21,7 @@ const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm',
 /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
 const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink)$/.test(o.shape||'');
 /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
-function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];return null}
+function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];/* an outlet takes tray and trunking (466-electrical.js) */if(isElecPt(o)&&o.shape!=='edc')return['ct','tr'];return null}
 /* a point in an item's footprint (turned with it), with a margin */
 function svcInItem(q,p,tol){const g=-(q.r||0)*Math.PI/180,c=Math.cos(g),s=Math.sin(g),dx=p[0]-q.x,dy=p[1]-q.y,lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<=q.w/2+tol&&Math.abs(ly)<=q.d/2+tol}
 /* a straight piece crossing an item's footprint on plan (Liang-Barsky in the item's own axes) */
@@ -94,12 +94,14 @@ const svcHitBox=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
 /* the box of a line of text centred at (cx, cy), turned by g degrees: about 0.6 of the font size a character */
 function svcTxtBox(cx,cy,txt,size,g){const hl=String(txt).length*size*0.31+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
 /* room names, areas and the ceiling line under them, where the plan writes them (130-rendering.js) */
-function svcRoomLblBoxes(){const nl=LY('labels'),na=LY('areas');if(!nl&&!na)return[];const k=V.k,out=[];
-  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return;const c=centroid(o.pts);let hl=0,y0=Infinity,y1=-Infinity;
+function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
+  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const B=svcRoomLblBox(o,roomLblC(o));if(B)out.push(B)});return out}
+/* one room's text box when its text stands at c, or null when the room is too small on screen to carry any */
+function svcRoomLblBox(o,c){const nl=LY('labels'),na=LY('areas'),k=V.k;if(!nl&&!na)return null;const b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return null;let hl=0,y0=Infinity,y1=-Infinity;
     if(nl){hl=Math.max(hl,(o.name||'Room').length*fs(13)*0.31);y0=Math.min(y0,c[1]-fs(3)-fs(13)*0.85);y1=Math.max(y1,c[1]+fs(2))}
     if(na){const t=(Math.abs(polyArea(o.pts))/1e6).toFixed(1)+' m²',by=c[1]+(nl?fs(13):0);hl=Math.max(hl,t.length*fs(11)*0.31);y0=Math.min(y0,by-fs(11)*0.85);y1=Math.max(y1,by+fs(3))}
     if(nl&&o.fc!=null){y1+=fs(13);hl=Math.max(hl,fs(11)*9)}
-    out.push({x0:c[0]-hl-fs(3),y0:y0-fs(1),x1:c[0]+hl+fs(3),y1:y1+fs(1),room:o.id})});return out}
+    return{x0:c[0]-hl-fs(3),y0:y0-fs(1),x1:c[0]+hl+fs(3),y1:y1+fs(1),room:o.id}}
 /* the risers' labels: each beside its riser; risers whose labels would run into each other or into a neighbour are listed one under another to the
    right of the group, each name with a thin leader to its riser. Gives the SVG and the boxes it takes */
 function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(13),gap=fs(4);

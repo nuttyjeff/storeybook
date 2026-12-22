@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=18;
+const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=19;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-21';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* electrical points: outlets, card reader, door contact (22 Dec 2026) */
+  18:(lib,notes)=>{const add=defLib().filter(d=>ELEC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: power and data outlets, access card reader and door contact')},
   /* the exhaust fan and the roof exhaust outlet (backlog G3, 20 Dec 2026) */
   16:(lib,notes)=>{const add=defLib().filter(d=>EXH_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: exhaust fan and roof exhaust outlet')},
   /* the ceiling projector at an install-class laser projector's size, 545 x 436 x 164 mm (owner, 21 Dec 2026: "look too small, we have to scale them way up").
@@ -80,6 +82,7 @@ const SAFE_ID=/^[A-Za-z0-9_.:-]{1,64}$/,SAFE_COL=/^#[0-9a-fA-F]{3,8}$/,UNSAFE_CH
 const ID_KEYS=['id','gid','on','from','to'];
 function planSafe(n){for(const k of Object.keys(n)){const v=n[k];
   if(ID_KEYS.includes(k)){if(v!=null&&!(typeof v==='string'&&SAFE_ID.test(v))){if(k==='id')delete n.id;else if(k==='gid')n.gid=null;else delete n[k]}continue}
+  /* the mark of a grid column or beam is not a colour, though its name ends like one: taking it off here lost the grid's columns on every other floor when a plan was reopened */if(k==='bldCol'){if(v!==true)delete n[k];continue}
   if(/col(ou)?r?$|^col|fill$|stroke$/i.test(k)){if(v!=null&&!(typeof v==='string'&&SAFE_COL.test(v)))delete n[k];continue}
   if(typeof v==='string'&&!FREE_TEXT.has(k)&&UNSAFE_CH.test(v))n[k]=v.replace(/[<>"'`\\]/g,'')}
   return n}
@@ -101,6 +104,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM)n[k]=k==='h'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
@@ -109,11 +113,11 @@ function normObj(o,seen){
   else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;if(n.r!=null){n.r=((Math.round(num(n.r,0))%360)+360)%360;if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
   else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
   else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));/* a service run's level is one of three: z (underside above the floor) when it is there, otherwise sd (top below the slab soffit), otherwise drop (below the floor's ceiling, old data) */if(typeof n.z==='number'&&isFinite(n.z)&&n.z>=0){delete n.drop;delete n.sd}else if(typeof n.sd==='number'&&isFinite(n.sd)&&n.sd>=0){delete n.z;delete n.drop}else{delete n.z;delete n.sd;n.drop=Math.max(0,num(n.drop,30))}if(n.sys!=null&&typeof n.sys!=='string')delete n.sys;if(n.label!=null&&typeof n.label!=='string')delete n.label;
-    /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}}
+    /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}/* the mark of a run the electrical layout laid */if(n.laid!=null&&!(typeof n.laid==='string'&&/^[0-9a-z]{1,8}$/.test(n.laid)))delete n.laid}
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -134,14 +138,15 @@ function migratePlan(raw,asIs){
     /* plan-level parts of the wrong shape break later code (a null campus link stopped every rename and with it the autosave): cleaned or left out here */
     if(out.site!=null){if(typeof out.site!=='object'||Array.isArray(out.site)){delete out.site;dropped.push('site')}else out.site={x:num(out.site.x,0),y:num(out.site.y,0),r:num(out.site.r,0),links:(Array.isArray(out.site.links)?out.site.links:[]).filter(k=>k&&typeof k==='object'&&typeof k.to==='string'),paths:(Array.isArray(out.site.paths)?out.site.paths:[]).filter(k=>k&&typeof k==='object'&&Array.isArray(k.pts)&&k.pts.length>=2&&k.pts.every(q=>Array.isArray(q)&&isFinite(+q[0])&&isFinite(+q[1]))).slice(0,200)}}
     ['brief','prog','cost','fire','style','section'].forEach(k=>{if(out[k]!=null&&(typeof out[k]!=='object'||Array.isArray(out[k]))){delete out[k];dropped.push(k)}});
+    /* the cost plan's typed rates (473-cost-plan.js): numbers only, anything else is left out */if(out.cost&&out.cost.plan!==undefined){const q=cpClean(out.cost.plan);out.cost=Object.assign({},out.cost);if(q)out.cost.plan=q;else{delete out.cost.plan;dropped.push('cost plan')}}
     if(out.brief&&!Array.isArray(out.brief.rooms)){delete out.brief;dropped.push('brief')}
     if(Array.isArray(out.pins))out.pins.forEach(p=>{if(!p||typeof p!=='object')return;p.x=num(p.x,0);p.y=num(p.y,0);if(p.replies!=null&&!Array.isArray(p.replies))delete p.replies});
     const known=new Set(PLAN_KEYS);Object.keys(out).forEach(k=>{if(!known.has(k)&&out[k]&&typeof out[k]==='object'&&tooDeep(out[k],12)){delete out[k];dropped.push(k)}});
     if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
-  ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
-    b.typical=norm(b.typical);b.cores=norm(b.cores);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
+  ensureBld(out);{const b=out.bld;if(b.arch!=null){b.arch=archClean(b.arch);if(!b.arch)delete b.arch}const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
+    b.typical=norm(b.typical);b.cores=norm(b.cores);strClean(b);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
     if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
     /* a plan that carries the mark rs was saved by a StoreyBook that splits rooms as walls are drawn: its rooms are already what the session made of them, and they open
@@ -149,6 +154,9 @@ function migratePlan(raw,asIs){
        saved (random user engineer-2, 16 Dec 2026). A file without the mark (older, or written by something else) has its rooms split along its walls as before */
     if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;/* open ceilings: only a plan that carries the mark has them. A plan without it gets the key with no value, so that it is not picked up from a blank plan it is laid over, and is not written to the file */out.oc=num(raw.oc,0)===1?1:undefined;syncFloorIn(out)}
   /* services in one zone (455-services-zone.js): only the mark 1 counts, and a plan without it is not given the key */if(num(out.svz,0)===1)out.svz=1;else delete out.svz;
+  /* the design review's order, gaps, accepted issues and rounds (474-design-review.js): cleaned, or no key */{const rv=rvClean(out.rv);if(rv)out.rv=rv;else delete out.rv}
+  /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
+  /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

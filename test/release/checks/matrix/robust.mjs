@@ -210,6 +210,8 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
         if(st.walk){await press(pg,'#v3-walk').catch(()=>{});continue}
         if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){/* the AI window's own way out first: another Close inside it (its Settings sheet) would not put the window away */const c=m.querySelector('[data-ai=close]')||m.querySelector('[aria-label=Close]');if(c)c.click()}}));await sleep(450);continue}
         if(st.sheet){await ev(pg,()=>{const g=document.querySelector('#msheet [data-msheet-close]');if(g)g.click()});continue}
+        /* a Move or Rotate that is still in hand is put down first, as a person would with Esc: its copy hangs on the pointer and is not in the plan's history until it is placed. The end plan
+           used to be noted with that copy in it, so redo-all came back one object short now and then (traced 22 Dec 2026) */if(await ev(pg,()=>window.__osp.suHeld?window.__osp.suHeld():false)){await ev(pg,()=>window.__osp.suPutDown());continue}
         break}
       await ev(pg,()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();document.querySelectorAll('.pop').forEach(p=>p.hidden=true);window.__osp.toastOff()})};
     const eFz=pg.errs.length;await tidy();

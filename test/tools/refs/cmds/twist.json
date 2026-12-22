@@ -1,0 +1,49 @@
+[
+{
+"do": "plan",
+"name": "Twisted tower"
+},
+{
+"do": "building",
+"ceiling": 3000,
+"void": 900,
+"slab": 250,
+"parapet": 1000,
+"facade": "glass",
+"crown": {
+"kind": "band",
+"h": 6000,
+"flare": 1500
+}
+},
+{
+"do": "add_floor",
+"total": 40
+},
+{
+"do": "room",
+"name": "Podium",
+"shape": "ellipse",
+"x": -12000,
+"y": -8000,
+"w": 64000,
+"h": 56000,
+"floors": "L1-L3",
+"facade": "brick"
+},
+{
+"do": "room",
+"name": "Tower",
+"shape": "rounded",
+"x": 4000,
+"y": 4000,
+"w": 32000,
+"h": 32000,
+"r": 6000,
+"floors": "L4-L40",
+"taper": {
+"top": 0.7
+},
+"twist": 90
+}
+]

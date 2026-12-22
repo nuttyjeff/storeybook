@@ -1,0 +1,77 @@
+[
+{
+"do": "plan",
+"name": "Courtyard blocks"
+},
+{
+"do": "building",
+"ceiling": 2900,
+"void": 300,
+"slab": 200,
+"parapet": 1000,
+"facade": "brick",
+"facade_options": {
+"brick": {
+"win": 1
+},
+"render": {
+"win": 1
+}
+},
+"roof": "flat",
+"terrace": "rail"
+},
+{
+"do": "add_floor",
+"total": 6
+},
+{
+"do": "room",
+"name": "Block",
+"shape": "courtyard",
+"x": 0,
+"y": 0,
+"w": 44000,
+"h": 32000,
+"depth": 9000,
+"floors": "L1-L6"
+},
+{
+"do": "room",
+"name": "Ring",
+"shape": "ring",
+"cx": 70000,
+"cy": 16000,
+"r": 16000,
+"depth": 7000,
+"units": 6,
+"floors": "L1-L4",
+"facade": "render",
+"facade_colour": 2
+},
+{
+"do": "room",
+"name": "U wing",
+"shape": "u",
+"x": 96000,
+"y": 0,
+"w": 36000,
+"h": 32000,
+"depth": 9000,
+"open": "south",
+"floors": "L1-L5"
+},
+{
+"do": "room",
+"name": "Arc",
+"shape": "arc",
+"cx": 60000,
+"cy": 40000,
+"r": 40000,
+"depth": 10000,
+"side": "south",
+"sweep": 60,
+"floors": "L1-L3",
+"facade": "concfins"
+}
+]

@@ -1,0 +1,138 @@
+/* smoke checks: the platform (security, speed, data safety; 22 Dec 2026). Each gets its own fresh page (see the folder runner in ../smoke.mjs).
+   s-csp-*       the web build under the Content-Security-Policy that build.js writes (served by ../../serve-deploy.mjs with deploy/_headers)
+   s-proxy-*     the AI service: which deployment is answering, and a daily count that cannot be written. Nothing leaves this machine
+   s-cap-pieces  a file with a hostile number of pieces is refused or asked about, never frozen on
+   s-big-*       the savings in 3D: like pieces share one model, a big building is drawn in few calls and looks the same
+   s-label-undo  Undo straight after placing a label
+   s-twin-*      one plan file open in two tabs, or older than the copy in My plans */
+import {MAKE} from '../../bigplan.mjs';
+import {serveDeploy} from '../../serve-deploy.mjs';
+import {ev,fakeOllama,fakeAnthropic,fakeProxy} from './_lib.mjs';
+const w=(pg,ms)=>pg.waitForTimeout(ms);const safe=fn=>async(pg,H)=>{const d={};try{return{pass:!!(await fn(pg,d,H)),detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);return{pass:false,detail:d}}};
+/* a one-page PDF with a line of text, small enough to write here */
+const PDF=(()=>{const o=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 300]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>','<</Length 58>>stream\nBT /F1 24 Tf 60 150 Td (Plan) Tj ET 40 40 m 360 40 l 360 260 l S\nendstream','<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  let s='%PDF-1.4\n';const at=o.map((x,i)=>{const p=s.length;s+=`${i+1} 0 obj\n${x}\nendobj\n`;return p});const x=s.length;s+=`xref\n0 ${o.length+1}\n0000000000 65535 f \n`+at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${o.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;return Buffer.from(s)})();
+/* the AI service called directly, at the address given, as Cloudflare would call it */
+const H0={'content-type':'application/json','x-app-pass':'letmein'},LIVE='https://storeybook.pages.dev',PREV='https://main.storeybook.pages.dev';
+const ask=(X,host,origin,ip,p,body)=>X.call(new Request(host+'/api/ai'+p,{method:'POST',headers:{...H0,origin,'cf-connecting-ip':ip},body:JSON.stringify(body||{})}));
+const plan=(name,objs,more)=>Object.assign({app:'layout-planner',v:8,name,objs},more||{});
+const room=(id,x,nm)=>({id,t:'room',name:nm||'Office',pts:[[x,0],[x+6000,0],[x+6000,4000],[x,4000]],gid:null});
+const label=(id,t)=>({id,t:'text',x:1000,y:6000,text:t,size:250});
+/* every text label in the open tabs and in My plans */
+const holds=pg=>ev(pg,async()=>{const o=window.__osp;await new Promise(r=>setTimeout(r,2600));o.PLANS.flush();await new Promise(r=>setTimeout(r,400));const T=S=>S.objs.filter(x=>x.t==='text').map(x=>x.text);
+  const tabs=o.tabsRaw().map(t=>{const S=t===o.curTab()?o.S():t.S;return{pid:S.pid,texts:T(S),twin:o.twinOf(t)}});const store=[];for(const r of await o.PLANS.list()){const g=await o.PLANS.get(r.pid);store.push({pid:r.pid,name:r.name,texts:T(JSON.parse(g.data))})}return{tabs,store}});
+const addText=(pg,id,t)=>ev(pg,([id,t])=>{window.__osp.addObjs([{id,t:'text',x:2000,y:7000,text:t,size:250,gid:null}],false)},[id,t]);
+export const checks=[
+{id:'s-csp-app',name:'The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script',
+ open:false,timeout:180000,
+ run:safe(async(_,d,H)=>{const srv=await serveDeploy(),F=await fakeOllama();const ctx=await H.b.newContext({viewport:{width:1400,height:900}});
+  try{const pg=await ctx.newPage(),errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+   await pg.addInitScript(()=>{window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI+' '+(e.sample||'')))});
+   const r=await pg.goto(srv.url+'/',{waitUntil:'load'});d.csp=r.headers()['content-security-policy']||'';await pg.waitForFunction(()=>document.querySelector('#lib-list')&&document.querySelector('#plan'));await w(pg,500);
+   await pg.setInputFiles('#f-plan',{name:'small.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan('Small',[room('r1',0)])))});await w(pg,400);
+   await pg.setInputFiles('#f-under',{name:'plan.pdf',mimeType:'application/pdf',buffer:PDF});await pg.waitForFunction(()=>/^data:image/.test(document.querySelector('#under-img').getAttribute('href')||''),null,{timeout:20000});d.pdf=true;
+   await pg.evaluate(()=>document.querySelector('#v3d').click());await pg.waitForFunction(()=>!!window.THREE&&document.querySelector('#v3 canvas'),null,{timeout:30000});await w(pg,600);await pg.evaluate(()=>document.querySelector('#vbld').click());await w(pg,1200);await pg.evaluate(()=>document.querySelector('#v2d').click());await w(pg,300);
+   const dl=pg.waitForEvent('download',{timeout:15000}).catch(()=>null);await pg.evaluate(()=>{window.showSaveFilePicker=undefined;document.querySelector('#m-png').click()});const D=await dl;d.png=D&&D.suggestedFilename();
+   d.ollama=await pg.evaluate(async u=>{const r=await fetch(u.replace('127.0.0.1','localhost')+'/api/tags');return(await r.json()).models.length},F.url);
+   d.before=await pg.evaluate(()=>window.__csp.splice(0));
+   d.inject=await pg.evaluate(async()=>{const e=document.createElement('div');e.innerHTML='<img src="x:" onerror="window.__pwned=1">';document.body.appendChild(e);const s=document.createElement('script');s.textContent='window.__pwned=2';document.body.appendChild(s);/* from a timer: code the test tool runs itself is let through */let ev='';setTimeout(()=>{try{ev=new Function('return 1')()}catch(x){ev='blocked'}},0);await new Promise(r=>setTimeout(r,300));return{pwned:window.__pwned||0,ev,seen:window.__csp.length}});
+   d.errs=errs.filter(e=>!/Content Security Policy|x:/.test(e)).slice(0,4);
+   const src=(d.csp.match(/script-src ([^;]*)/)||[])[1]||'';
+   return d.pdf&&/\.png$/.test(d.png||'')&&d.ollama>0&&!d.before.length&&!d.errs.length&&d.inject.pwned===0&&d.inject.ev==='blocked'&&d.inject.seen>=2&&/^'self'( 'sha256-[^']+')+$/.test(src)&&/object-src 'none'/.test(d.csp)&&/base-uri 'none'/.test(d.csp)&&/frame-ancestors 'self'/.test(d.csp)}
+  finally{await ctx.close();F.close();srv.close()}})},
+{id:'s-csp-landing',name:'The book landing page and its handover to the app run under the Content-Security-Policy with no violation, with the fonts, rug and script it loads',
+ open:false,solo:true,timeout:120000,
+ run:safe(async(_,d,H)=>{const srv=await serveDeploy();const ctx=await H.b.newContext({viewport:{width:1400,height:900}});
+  try{const pg=await ctx.newPage(),errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));
+   await pg.addInitScript(()=>{window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI));/* as landing.mjs does: the 3D book, small, on the test machine's software graphics */window.__SB_PROFILE='high';window.__SB_TIER='low';try{localStorage.setItem('storeybook.forceBook','1')}catch(e){}});
+   await pg.goto(srv.url+'/',{waitUntil:'load'});await pg.waitForFunction(()=>window.sbLanding&&window.sbLanding.state&&window.sbLanding.state.fade>=1&&document.querySelector('#sbl-root'),null,{timeout:80000});await w(pg,1500);
+   d.v=await pg.evaluate(()=>window.__csp);d.root=await pg.evaluate(()=>!!document.querySelector('#sbl-root'));d.errs=errs.slice(0,3);return d.root&&!d.v.length&&!errs.length}
+  finally{await ctx.close();srv.close()}})},
+{id:'s-proxy-where',name:'AI service: the models, the specialists and the daily allowance come from the deployment that answers, not from the Origin the caller writes: the live site gives live ones to a preview Origin; a preview address, or SB_DEPLOYMENT = preview, gives preview ones; SB_DEPLOYMENT = live and the release branch are always live',
+ open:false,timeout:60000,
+ run:safe(async(_,d)=>{const F=await fakeAnthropic(),X=await fakeProxy(F.url);try{let n=0;const chk=async(host,origin)=>{const j=await(await ask(X,host,origin,'192.0.2.'+(++n),'/check')).json();return{m:(j.models||[]).length,s:(j.specialists||[]).length,q:j.left&&j.left.quick}};
+   const model=async(host,origin)=>{const k=F.got.length;const r=await ask(X,host,origin,'192.0.2.'+(++n),'/v1/messages',{model:'claude-opus-5-5',messages:[{role:'user',content:'hi'}]});await r.text();return((F.got[k]||{}).b||{}).model};
+   d.liveLive=await chk(LIVE,LIVE);d.livePrev=await chk(LIVE,PREV);d.prevPrev=await chk(PREV,PREV);d.prevLive=await chk(PREV,LIVE);d.other=await chk('https://proxy',PREV);
+   d.mLive=await model(LIVE,PREV);d.mPrev=await model(PREV,PREV);
+   X.env.SB_DEPLOYMENT='live';d.setLive=await chk('https://abc123.storeybook.pages.dev',PREV);X.env.SB_DEPLOYMENT='preview';d.setPrev=await chk(LIVE,LIVE);X.env.SB_DEPLOYMENT='typo';d.setBad=await chk(PREV,PREV);delete X.env.SB_DEPLOYMENT;X.env.CF_PAGES_BRANCH='release';d.branch=await chk(PREV,PREV);
+   const L=x=>x.m===2&&x.s===4&&x.q===50,P=x=>x.m===3&&x.s===5&&x.q===300;
+   return L(d.liveLive)&&L(d.livePrev)&&P(d.prevPrev)&&P(d.prevLive)&&L(d.other)&&d.mLive==='claude-sonnet-5-5'&&d.mPrev==='claude-opus-5-5'&&L(d.setLive)&&P(d.setPrev)&&L(d.setBad)&&L(d.branch)}finally{F.close();X.close()}})},
+{id:'s-proxy-count',name:'AI service: a request whose daily count cannot be written is refused with a clear message and never reaches Claude; one refused write is tried again; side-by-side requests are all counted while the store takes one write a second; the 51st is still refused',
+ open:false,timeout:90000,
+ run:safe(async(_,d)=>{const F=await fakeAnthropic(),X=await fakeProxy(F.url);try{const L=X.env.LIMITS,put0=L.put;const msg={messages:[{role:'user',content:'hi'}]},go=async ip=>{const r=await ask(X,LIVE,LIVE,ip,'/v1/messages',msg);const t=await r.text();return{st:r.status,t}};
+   L.put=async()=>{throw new Error('KV put() limit exceeded for the day.')};const k=F.got.length;const a=await go('198.18.0.1');d.full={st:a.st,type:(()=>{try{return JSON.parse(a.t).error.type}catch(e){return''}})(),sent:F.got.length-k};
+   let fails=1;L.put=async(...q)=>{if(fails-->0)throw new Error('429');return put0(...q)};d.again=(await go('198.18.0.2')).st;
+   /* one write a second for a key, as Cloudflare allows */let last=0;L.put=async(...q)=>{const now=Date.now();if(now-last<1000)throw new Error('KV PUT failed: 429 Too Many Requests');last=now;return put0(...q)};
+   const five=await Promise.all([1,2,3,4,5].map(()=>go('198.18.0.3')));d.five=five.map(x=>x.st);await new Promise(r=>setTimeout(r,1100));L.put=put0;d.left=(await(await ask(X,LIVE,LIVE,'198.18.0.3','/check')).json()).left.quick;
+   for(let i=0;i<45;i++)await go('198.18.0.3');d.n51=(await go('198.18.0.3')).st;
+   return d.full.st===503&&d.full.type==='limit_unavailable'&&d.full.sent===0&&d.again===200&&d.five.every(x=>x===200)&&d.left===45&&d.n51===429}finally{F.close();X.close()}})},
+{id:'s-cap-pieces',name:'A plan file with a hostile number of pieces does not freeze the app: 5,000 floors, or two million pieces made by repeating a typical floor, are refused with a message that says how many; a plan over 60,000 pieces asks first, and No opens nothing; an ordinary plan opens without a question',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:safe(async(pg,d)=>{const asks=[];pg.on('dialog',x=>{asks.push(x.message());x.dismiss().catch(()=>{})});
+   const open=async(nm,mk)=>{const t0=Date.now();const r=await ev(pg,([nm,mk])=>{const o=window.__osp;o.toastOff&&o.toastOff();const n0=o.tabsRaw().length;const t=performance.now();o.openPlanText((new Function('return ('+mk+')()'))(),nm);return{ms:Math.round(performance.now()-t),toast:document.querySelector('#toast').textContent,n:o.S().objs.length,tabs:o.tabsRaw().length-n0}},[nm,mk.toString()]);return{...r,wall:Date.now()-t0}};
+   d.lim=await ev(pg,()=>window.__osp.planLimits());
+   d.floors=await open('floors.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'F',objs:[],bld:{active:'L0',typical:[],levels:Array.from({length:5000},(_,i)=>({id:'L'+i,kind:'L',unique:false,fit:[],names:{}}))}}));
+   d.rep=await open('rep.json',()=>{const ty=Array.from({length:4000},(_,i)=>({id:'w'+i,t:'wall',pts:[[i*10,0],[i*10,500]],th:100}));return JSON.stringify({app:'layout-planner',v:8,name:'R',objs:ty,bld:{active:'L0',typical:ty,levels:Array.from({length:500},(_,i)=>({id:'L'+i,kind:'L',unique:false,fit:[],names:{}}))}})});
+   d.many=await open('many.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'Many',objs:Array.from({length:70000},(_,i)=>({id:'t'+i,t:'text',x:i,y:0,text:'a'}))}));
+   d.asks=asks.slice();
+   d.pts=await ev(pg,()=>window.__osp.planPieces({objs:[{t:'wall',pts:Array.from({length:50000},(_,i)=>[i,0])}]}).n);
+   d.ok=await open('ok.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'Fine',objs:[{id:'a',t:'text',x:0,y:0,text:'a'}]}));
+   return/5,000 floors/.test(d.floors.toast)&&d.floors.n===0&&/2,00\d,\d{3} pieces/.test(d.rep.toast)&&d.rep.n===0&&d.rep.ms<3000&&d.many.n===0&&d.asks.length===1&&/70,000 pieces/.test(d.asks[0])&&d.pts>=5000&&d.ok.n===1&&asks.length===1})},
+{id:'s-twin-file',name:'The same plan file opened twice: both tabs keep the id until one is changed; the changed copy becomes a plan of its own, so after edits in both, the tabs, My plans and a reload hold both edits, and neither has written over the other; Undo in the copy still works',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
+ run:safe(async(pg,d)=>{const txt=JSON.stringify(plan('Twice',[room('r1',0),label('t0','start')],{pid:'pidTwice'}));
+   await ev(pg,t=>window.__osp.openPlanText(t,'twice.json'),txt);await w(pg,300);await addText(pg,'e1','edit in one');await w(pg,2600);
+   await ev(pg,t=>window.__osp.openPlanText(t,'twice.json'),txt);await w(pg,300);d.opened=await ev(pg,()=>{const o=window.__osp;return{pid:o.S().pid,twin:o.twinOf(o.curTab()),n:o.tabsRaw().length}});
+   d.look=await holds(pg);await addText(pg,'e2','edit in two');d.both=await holds(pg);
+   await ev(pg,()=>window.__osp.undo());await w(pg,100);d.undone=await ev(pg,()=>window.__osp.S().objs.filter(x=>x.t==='text').length);await ev(pg,()=>window.__osp.redo());
+   /* back in the first tab, one more edit there */await ev(pg,()=>{const o=window.__osp;document.querySelector(`#ptabs [data-tab="${o.tabsRaw().find(t=>t!==o.curTab()).id}"]`).click()});await addText(pg,'e3','more in one');d.end=await holds(pg);
+   await pg.reload({waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S);d.re=await holds(pg);
+   const good=h=>{const S=h.store.map(x=>x.texts.join('|')),T=h.tabs.map(x=>x.texts.join('|'));return T.length===2&&new Set(h.tabs.map(x=>x.pid)).size===2&&[S,T].every(L=>L.some(x=>/edit in one/.test(x)&&!/edit in two/.test(x))&&L.some(x=>/edit in two/.test(x)&&!/edit in one/.test(x)))};
+   return d.opened.pid==='pidTwice'&&d.opened.twin&&d.opened.n===2&&d.look.store.some(x=>x.pid==='pidTwice'&&x.texts.includes('edit in one'))&&good(d.both)&&d.undone===1&&good(d.end)&&good(d.re)&&d.re.store.some(x=>x.pid==='pidTwice'&&x.texts.includes('more in one'))&&!pg.errs.length})},
+{id:'s-twin-stored',name:'A plan file older than the copy My plans kept: opening and changing it leaves the newer work in My plans and becomes a plan of its own; a file that matches the kept copy goes on as the same plan',
+ open:{sample:false,viewport:{width:1400,height:900}},timeout:90000,
+ run:safe(async(pg,d)=>{const close=()=>ev(pg,()=>{window.confirm=()=>true;const o=window.__osp;o.closeTab(o.curTab())});
+   const t0=JSON.stringify(plan('Kept',[room('r1',0),label('t0','start')],{pid:'pidKept',saved:new Date(Date.now()-3600e3).toISOString()}));
+   await ev(pg,t=>window.__osp.openPlanText(t,'kept.json'),t0);await w(pg,200);await addText(pg,'e1','newer work');const now=await ev(pg,()=>window.__osp.planJSON());await w(pg,2600);await close();
+   await ev(pg,t=>window.__osp.openPlanText(t,'kept.json'),t0);await w(pg,500);d.toast=await ev(pg,()=>document.querySelector('#toast').textContent);await addText(pg,'e2','older file edited');d.a=await holds(pg);await close();
+   await ev(pg,t=>window.__osp.openPlanText(t,'kept.json'),now);await w(pg,500);d.same=await ev(pg,()=>window.__osp.twinOf(window.__osp.curTab()));await addText(pg,'e3','carried on');d.b=await holds(pg);
+   const A=d.a.store.find(x=>x.pid==='pidKept'),B=d.b.store.find(x=>x.pid==='pidKept');
+   return/newer work/.test(d.toast)&&A&&A.texts.includes('newer work')&&!A.texts.includes('older file edited')&&d.a.store.some(x=>x.pid!=='pidKept'&&x.texts.includes('older file edited'))&&!d.same&&B.texts.includes('newer work')&&B.texts.includes('carried on')&&!pg.errs.length})},
+{id:'s-twin-windows',name:'One plan file open twice, with two windows on the same tabs: an edit to the copy in each window at the same time gives the copy one id in both, and both edits are kept in both windows',
+ open:false,timeout:120000,
+ run:safe(async(_,d,H)=>{const ctx=await H.b.newContext({viewport:{width:1400,height:900}});try{const go=async()=>{const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto(H.devFile(),{waitUntil:'load'});await p.waitForFunction(()=>window.__osp&&window.__osp.S);return p};
+   const A=await go();const txt=JSON.stringify(plan('Win',[room('r1',0),label('t0','start')],{pid:'pidWin'}));for(let i=0;i<2;i++){await ev(A,t=>window.__osp.openPlanText(t,'win.json'),txt);await w(A,900)}
+   const B=await go();await w(B,900);d.start=await ev(B,()=>({n:window.__osp.tabsRaw().length,twin:window.__osp.twinOf(window.__osp.curTab()),pid:window.__osp.S().pid}));
+   await Promise.all([addText(A,'a1','from A'),addText(B,'b1','from B')]);await w(A,4000);
+   const st=p=>ev(p,()=>{const o=window.__osp;return{pid:o.S().pid,t:o.S().objs.filter(x=>x.t==='text').map(x=>x.text).sort(),n:o.tabsRaw().length}});d.A=await st(A);d.B=await st(B);
+   return d.start.n===2&&d.start.twin&&d.A.pid===d.B.pid&&d.A.pid!=='pidWin'&&[d.A,d.B].every(x=>x.n===2&&x.t.includes('from A')&&x.t.includes('from B'))&&!A.errs.length&&!B.errs.length}finally{await ctx.close()}})},
+{id:'s-label-undo',name:'Undo straight after placing a text label, with the cursor still in its text box, takes the label off the plan; Redo brings it back; once something is typed Undo belongs to the text box; the box does not take the keyboard back after another press',
+ open:true,timeout:60000,
+ run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.setTool('text')});const n=()=>ev(pg,()=>window.__osp.S().objs.filter(x=>x.t==='text').length),box=()=>ev(pg,()=>document.activeElement&&document.activeElement.id==='f-text');
+   await pg.mouse.click(700,420);await w(pg,250);d.placed=[await n(),await box()];await pg.keyboard.press('Control+z');await w(pg,150);d.undone=await n();await pg.keyboard.press('Control+y');await w(pg,150);d.redone=await n();
+   await ev(pg,()=>window.__osp.setTool('text'));await pg.mouse.click(640,520);await w(pg,250);await pg.keyboard.type('ab');await pg.keyboard.press('Control+z');await w(pg,150);d.typed=await n();
+   /* a press elsewhere in the first moments keeps the keyboard */await ev(pg,()=>{window.__osp.setTool('text');document.activeElement.blur()});d.kept=await ev(pg,async()=>{const svg=document.querySelector('#plan'),r=svg.getBoundingClientRect(),f=(t,x,y)=>svg.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerId:1,button:0,buttons:t==='pointerup'?0:1,isPrimary:true}));
+     f('pointerdown',r.left+600,r.top+300);f('pointerup',r.left+600,r.top+300);const q=document.querySelector('#pname');q.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1,button:0,isPrimary:true}));q.focus();await new Promise(r=>setTimeout(r,300));return document.activeElement.id});
+   return d.placed[0]===1&&d.placed[1]&&d.undone===0&&d.redone===1&&d.typed===2&&d.kept==='pname'&&!pg.errs.length})},
+{id:'s-big-share',name:'3D view: pieces of furniture that are the same share one model; a painted one and a different size keep their own, painting one leaves its twins alone, and each still takes its own click',
+ open:true,timeout:90000,
+ run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const A=[0,1,2,3].map(i=>Object.assign(o.devFromLib('CH-MTG',i*1500,0),{id:'c'+i,r:i*30}));A[2].faces={0:'#ff0000'};A[3].w+=100;o.addObjs(A,false);document.querySelector('#v3d').click()});await w(pg,1500);
+   d.r=await ev(pg,()=>{const o=window.__osp,T=o.T3(),of=id=>{const l=[];T.group.children.find(g=>g.userData.id===id).traverse(m=>{if(m.isMesh)l.push([m.geometry.uuid,m.material.color.getHexString()])});return l};const a=['c0','c1','c2','c3'].map(of),shared=(x,y)=>x.length===y.length&&x.every((m,i)=>m[0]===y[i][0]);
+     const place=['c0','c1'].map(id=>T.group.children.find(g=>g.userData.id===id).position.x);return{parts:a.map(x=>x.length),twin:shared(a[0],a[1]),painted:shared(a[0],a[2]),wide:shared(a[0],a[3]),red:a.map(l=>l.filter(m=>m[1]==='ff0000').length),place}});
+   return d.r.twin&&!d.r.painted&&!d.r.wide&&d.r.red[0]===0&&d.r.red[1]===0&&d.r.red[2]===1&&Math.abs(d.r.place[1]-d.r.place[0]-1.5)<1e-6&&!pg.errs.length})},
+{id:'s-big-building',name:'Building view of a big building: drawn in few calls, the picture is the same as drawn piece by piece, a window selected afterwards is still highlighted, and an edit does not make the graphics card compile its programs again',
+ open:true,timeout:170000,
+ run:safe(async(pg,d)=>{const r=await pg.evaluate(MAKE,10);await ev(pg,t=>{const o=window.__osp;o.openPlanText(t,'big.json');document.querySelector('#v3d').click()},r.txt);await w(pg,1500);await ev(pg,()=>document.querySelector('#vbld').click());await w(pg,2500);
+   d.r=await ev(pg,()=>{const o=window.__osp,T=o.T3(),R=T.renderer,gl=R.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight;const shot=()=>{o.build3D();R.shadowMap.needsUpdate=true;R.render(T.scene,T.camera);const b=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,b);return{b,calls:R.info.render.calls,tris:R.info.render.triangles,merged:o.bldMerged()}};
+     const A=shot();o.bldMergeAt(1e9);const B=shot();o.bldMergeAt(2000);let n=0;for(let i=0;i<A.b.length;i+=4)if(Math.abs(A.b[i]-B.b[i])+Math.abs(A.b[i+1]-B.b[i+1])+Math.abs(A.b[i+2]-B.b[i+2])>24)n++;let ink=0;for(let i=0;i<A.b.length;i+=4)if(A.b[i]!==A.b[0])ink++;
+     shot();let links=0;const f=gl.linkProgram;gl.linkProgram=function(p){links++;return f.call(gl,p)};shot();gl.linkProgram=f;
+     const win=o.S().objs.find(x=>x.code==='WN1800').id;o.setSel([win]);o.draw();let lit=0;T.group.traverse(m=>{let p=m;while(p&&!p.userData.id)p=p.parent;if(m.isMesh&&p&&p.userData.id===win&&m.material.emissive&&m.material.emissive.getHex())lit++});
+     return{calls:A.calls,was:B.calls,merged:A.merged,mergedOff:B.merged,tris:[A.tris,B.tris],differ:+(n/(W*H)).toFixed(5),ink:+(ink/(W*H)).toFixed(3),links,lit}});
+   return d.r.merged>2000&&d.r.mergedOff===0&&d.r.calls<d.r.was/4&&d.r.tris[0]===d.r.tris[1]&&d.r.differ<0.002&&d.r.ink>0.1&&d.r.links===0&&d.r.lit>0&&!pg.errs.length})},
+{id:'s-redo-hand',name:'Undo and Redo with a Move copy still in hand (SketchUp keys): Undo puts the copy down and nothing else, the step that could be redone is still there, and Redo brings back exactly that step',
+ open:true,timeout:60000,
+ run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([Object.assign(o.devFromLib('WS1470',0,0),{id:'d1'})],false);o.addObjs([{id:'t',t:'text',x:0,y:3000,text:'x',size:250,gid:null}],false);o.fit();o.undo();o.setTool('su-move')});await w(pg,300);
+   const st=()=>ev(pg,()=>window.__osp.S().objs.map(o=>o.id+':'+Math.round(o.x))),p=await ev(pg,()=>{const V=window.__osp.V,r=document.querySelector('#plan').getBoundingClientRect();return[r.left-V.x*V.k,r.top-V.y*V.k]});
+   await pg.mouse.click(p[0],p[1]);await pg.keyboard.press('Control');await pg.mouse.move(p[0]+90,p[1]+40);await w(pg,150);d.hand=await st();d.held=await ev(pg,()=>window.__osp.suHeld());await pg.click('#b-undo');await w(pg,150);d.undo=await st();await pg.click('#b-redo');await w(pg,150);d.redo=await st();
+   return d.held&&d.hand.length===2&&d.undo.join()==='d1:0'&&d.redo.join()==='d1:0,t:0'&&!pg.errs.length})},
+];

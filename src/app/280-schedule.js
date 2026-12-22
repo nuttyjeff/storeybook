@@ -1,7 +1,7 @@
 /* ================= schedule ================= */
 function scheduleData(){
   /* built-in joinery has its own section, measured by length and front area */
-  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)),rooms=S.objs.filter(o=>o.t==='room');
+  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o)),/* a court open to the sky is not a room of the floor */rooms=S.objs.filter(o=>o.t==='room'&&!o.court);
   const g=new Map();items.forEach(o=>{const mt=isOpening(o)||isCore(o)||isCol(o)||isSite(o)?'':mountOf(o),k=(o.code||'')+'|'+(o.label||o.name)+'|'+r1(o.w)+'x'+r1(o.d)+(mt&&mt!=='floor'?'|'+mt:'');if(!g.has(k))g.set(k,{code:o.code,name:o.label||o.name,cat:o.cat,w:r1(o.w),d:r1(o.d),qty:0,seats:0,rate:o.rate,mount:mt});const e=g.get(k);e.grp=isCeil(o)?'ceil':(isOpening(o)||isCol(o)||isCore(o))?'build':'furn';e.qty++;e.seats+=(+o.seats||0);if(e.rate==null&&o.rate!=null)e.rate=o.rate});
   const CO=Object.keys(CATS);const ci=c=>{const i=CO.indexOf(c);return i<0?99:i};
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));
@@ -23,14 +23,14 @@ function renderSchedule(){
   let h=`<div class="tot"><div><b>${D.ws}</b><span>WORKSTATIONS</span></div><div><b>${D.seats}</b><span>SEATS</span></div><div><b>${D.area.toFixed(1)}</b><span>ROOM AREA m²</span></div><div><b>${D.seats?(D.area/D.seats).toFixed(1):'–'}</b><span>m² PER SEAT</span></div></div>`;
   h+=`<div class="row" style="margin:0 0 10px"><button class="btn sm primary" type="button" id="sch-csv">Export CSV</button><button class="btn sm" type="button" id="sch-copy">Copy for Excel</button></div>`;
   const BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;
-  h+=costHTML(costCalc(BS))+spSchedHTML(BS);
+  h+=costHTML(costCalc(BS))+cpHTML(BS)+spSchedHTML(BS);
   if(BS){const m=v=>(v/1000>=0?'+':'')+(v/1000).toFixed(2);h+=`<div class="sec">Building · ${BS.rows.length} floor${BS.rows.length===1?'':'s'} · ${(BS.height/1000).toFixed(1)} m to parapet</div><table class="sch"><thead><tr><th>Floor</th><th style="text-align:right">FFL m</th><th style="text-align:right" title="Construction floor area: to the outside face of the walls">CFA m²</th><th style="text-align:right" title="Gross floor area, URA: to the middle of the wall, less voids, vehicle parking and M&amp;E exclusions">GFA m²</th><th style="text-align:right">Rooms m²</th><th style="text-align:right">Seats</th><th style="text-align:right">Items</th></tr></thead><tbody>${BS.rows.map(r=>`<tr${r.active?' style="font-weight:600"':''}><td>${r.name}${r.unique?' <span class="muted" style="font-size:11px">unique</span>':''}</td><td class="n">${m(r.ffl)}</td><td class="n">${r.gross.toFixed(0)}</td><td class="n">${r.gfa.toFixed(0)}</td><td class="n">${r.area.toFixed(0)}</td><td class="n">${r.seats||''}</td><td class="n">${r.furn+r.ceil||''}</td></tr>`).join('')}<tr style="font-weight:600"><td>Total</td><td></td><td class="n">${BS.tot.gross.toFixed(0)}</td><td class="n">${BS.tot.gfa.toFixed(0)}</td><td class="n">${BS.tot.area.toFixed(0)}</td><td class="n">${BS.tot.seats}</td><td class="n">${BS.tot.furn+BS.tot.ceil}</td></tr></tbody></table><p class="muted">CFA = construction floor area, to the outside face of the walls. GFA = URA's gross floor area, to the middle of the wall${exclTxt(BS.excl)?`, leaving out ${exclTxt(BS.excl)}`:''}. The rest of this tab is the open floor.</p>`}
   const MR=S.objs.filter(o=>o.t==='room').map(o=>[o,migRoom(o)]).filter(x=>x[1]);
   if(MR.length){const no=MR.filter(x=>x[1].st==='over').length,nu=MR.filter(x=>x[1].st==='under').length;h+=`<div class="sec">MIG check · ${MR.length} rooms${no?` · <span style="color:#c0392b">${no} over</span>`:''}${nu?` · <span style="color:#b7791f">${nu} under</span>`:''}</div><table class="sch"><thead><tr><th>Room</th><th>Ranks</th><th style="text-align:right">Entitled m²</th><th style="text-align:right">Room m²</th><th style="text-align:right">+/−</th></tr></thead><tbody>${MR.map(([o,m])=>`<tr class="mig-row mig-${m.st}"><td>${esc(o.name)}</td><td>${esc(m.label)}</td><td class="n">${m.ent}</td><td class="n">${m.area.toFixed(1)}</td><td class="n">${m.st==='ok'?'✓':(m.diff>0?'+':'')+m.diff.toFixed(1)}</td></tr>`).join('')}</tbody></table>`}
   h+=`<div class="sec">Furniture${BS?' · this floor':''}</div>`;
   if(!D.lines.length)h+='<p class="muted">No furniture placed yet.</p>';
   else h+=`<table class="sch"><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Seats</th>${D.hasRate?'<th style="text-align:right">Amount</th>':''}</tr></thead><tbody>${D.lines.map((l,i)=>`${i===0||D.lines[i-1].grp!==l.grp?`<tr><td colspan="${D.hasRate?4:3}" class="muted" style="font-size:11px;letter-spacing:.06em;padding-top:8px">${{furn:'FURNITURE',ceil:'CEILING ITEMS',build:'DOORS, WINDOWS, COLUMNS AND CORES'}[l.grp]}</td></tr>`:''}<tr><td>${esc(l.name)}<br><span class="muted" style="font-size:11px">${esc(l.code)} · ${fmt(l.w)}×${fmt(l.d)}${l.mount==='wall'?' · wall':l.mount==='ceiling'&&l.grp!=='ceil'?' · ceiling':''}</span></td><td class="n">${l.qty}</td><td class="n">${l.seats||''}</td>${D.hasRate?`<td class="n">${l.rate!=null?fmt(l.rate*l.qty):''}</td>`:''}</tr>`).join('')}</tbody>${D.hasRate?`<tfoot><tr><td><b>Total</b></td><td class="n"><b>${D.count}</b></td><td class="n"><b>${D.seats}</b></td><td class="n"><b>${fmt(D.cost)}</b></td></tr></tfoot>`:''}</table>`;
-  h+=carpSchedHTML(D.carp);h+=svcSchedHTML(D.svc);h+=devSchedHTML(D.dev,!D.svc.length);h+=svcConnSchedHTML(D.conn);h+=fcSchedHTML(D.fc);
+  h+=carpSchedHTML(D.carp);h+=strSchedHTML();h+=svcSchedHTML(D.svc);h+=devSchedHTML(D.dev,!D.svc.length);h+=svcConnSchedHTML(D.conn);h+=fcSchedHTML(D.fc);h+=elecSchedHTML();
   h+=`<div class="sec">Rooms</div>`;
   if(!D.rooms.length)h+='<p class="muted">No rooms drawn yet.</p>';
   else h+=`<table class="sch"><thead><tr><th>Room</th><th style="text-align:right">m²</th><th style="text-align:right">Seats</th><th style="text-align:right">m²/seat</th></tr></thead><tbody>${D.rooms.map(r=>`<tr><td>${esc(r.name)}</td><td class="n">${r.area.toFixed(1)}</td><td class="n">${r.seats||''}</td><td class="n">${r.seats?(r.area/r.seats).toFixed(1):''}</td></tr>`).join('')}</tbody></table>`;
@@ -49,7 +49,7 @@ function scheduleRows(){
   D.lines.forEach(l=>rows.push([{furn:'Furniture',ceil:'Ceiling',build:'Building'}[l.grp],l.code,l.name,l.cat,l.w,l.d,l.qty,l.seats,l.rate==null?'':l.rate,l.rate==null?'':l.rate*l.qty,MOUNT_L[l.mount]||'']));
   rows.push(['','','Total','','','',D.count,D.seats,'',D.hasRate?D.cost:'']);
   if(D.carp.length){rows.push([],['Carpentry'],['Type','Depth mm','Height mm','Above floor mm','Runs','Length m','Front area m2']);D.carp.forEach(c=>rows.push([c.name,c.d,c.h,c.z,c.qty,c.len.toFixed(2),c.area.toFixed(2)]))}
-  svcSchedCSV(D.svc,rows);devSchedCSV(D.dev,rows,!D.svc.length);svcConnSchedCSV(D.conn,rows);fcSchedCSV(D.fc,rows);
+  strSchedCSV(rows);svcSchedCSV(D.svc,rows);devSchedCSV(D.dev,rows,!D.svc.length);svcConnSchedCSV(D.conn,rows);fcSchedCSV(D.fc,rows);elecSchedCSV(rows);
   rows.push([],['Rooms'],['Room','Area m2','Furniture','Workstations','Seats','m2 per seat']);
   D.rooms.forEach(r=>rows.push([r.name,r.area.toFixed(2),r.items,r.ws,r.seats,r.seats?(r.area/r.seats).toFixed(2):'']));
   rows.push(['Total',D.area.toFixed(2),D.count,D.ws,D.seats,D.seats?(D.area/D.seats).toFixed(2):'']);
@@ -68,9 +68,9 @@ $('#p-sch').addEventListener('click',e=>{if(e.target.closest('#sch-csv'))exportS
 const AREA_B={ext:{s:'CFA',u:'CFA',l:'Construction floor area (outside face of walls)'},mid:{s:'GFA',u:'GFA',l:'GFA (URA, middle of wall)'},int:{s:'Internal',u:'internal area',l:'Internal area (inside face of walls)'}};
 /* a stored or typed basis, old names included ('ext', 'external', missing: CFA) */
 function areaBasis(v){v=String(v==null?'':v).trim().toLowerCase();return/^(int|internal|inside)/.test(v)?'int':/^(mid|middle|gfa|ura)/.test(v)?'mid':'ext'}
-function costCfg(){const c=S.cost&&typeof S.cost==='object'?S.cost:{},r=c.rate||{},n=v=>v===null||v===''||v===undefined||!isFinite(+v)||+v<0?null:+v;return{type:c.type==='nb'?'nb':'aa',basis:areaBasis(c.basis),rate:{aa:n(r.aa),nb:n(r.nb)},gfa:n(c.gfa)>0?n(c.gfa):null}}
+function costCfg(){const c=S.cost&&typeof S.cost==='object'?S.cost:{},r=c.rate||{},n=v=>v===null||v===''||v===undefined||!isFinite(+v)||+v<0?null:+v;return{type:c.type==='nb'?'nb':'aa',basis:areaBasis(c.basis),rate:{aa:n(r.aa),nb:n(r.nb)},gfa:n(c.gfa)>0?n(c.gfa):null,...(p=>p?{plan:p}:{})(cpClean(c.plan))/* the cost plan (473-cost-plan.js) */}}
 /* a floor plate shrunk by d all round: A − perimeter × d + 4d² (exact for right-angled outlines). d = wall thickness gives the inside face, half of it the middle of the wall */
-function plateInset(fp,d){return fp.reduce((a,p)=>{let per=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];per+=Math.hypot(r[0]-q[0],r[1]-q[1])}return a+Math.max(0,Math.abs(polyArea(p))-per*d+4*d*d)},0)/1e6}
+function plateInset(fp,d){return fp.reduce((a,p)=>{if(p.loops)return a+cvInset(p,d);let per=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];per+=Math.hypot(r[0]-q[0],r[1]-q[1])}return a+Math.max(0,Math.abs(polyArea(p))-per*d+4*d*d)},0)/1e6}
 function plateInner(fp){return plateInset(fp,Math.max(0,+P.wall||150))}
 /* what URA leaves out of GFA that the plan can tell from its rooms' names, its basements and its heights. Rooms are drawn on the wall centre line, so a room's own area is the area to the middle of its walls.
    void: a room named Void or Open to below (QS-01); a void deck counts (QS-08).
@@ -80,7 +80,7 @@ function plateInner(fp){return plateInset(fp,Math.max(0,+P.wall||150))}
 const GX={void:/\bvoids?\b|open to below/i,deck:/void deck/i,park:/car\s*-?\s*parks?\b|carparks?\b|motor\s*cycle\s*parks?\b|vehicle\s*parks?\b|\bparking\b/i,cycle:/bicycle|\bbike/i,encl:/lobby|stor(e|age)|toilet|\bwc\b|stair|corridor|office|guard|\blift|room|m\s*&\s*e|plant/i,me:/\bm\s*&\s*e\b|\bplant\b|mechanical|electrical|switch\s*room|pump\s*room|genset|generator/i};
 const GX_L={void:'voids',parking:'vehicle parking',mebcp:'M&E rooms in a basement car park',mefloor:'M&E floors up to 1.8 m headroom'};
 const isParking=n=>GX.park.test(n)&&!GX.cycle.test(n)&&!GX.encl.test(n);
-function gfaExcl(l,row,mid){const rooms=S.objs.filter(o=>o.t==='room'&&visible(o)&&o.pts&&o.pts.length>2),nm=o=>String(o.name||''),A=o=>Math.abs(polyArea(o.pts))/1e6,list={},add=(k,a)=>{if(a>0)list[k]=(list[k]||0)+a};
+function gfaExcl(l,row,mid){const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)&&o.pts&&o.pts.length>2),nm=o=>String(o.name||''),A=o=>Math.abs(polyArea(o.pts))/1e6,list={},add=(k,a)=>{if(a>0)list[k]=(list[k]||0)+a};
   const head=row?row.ftf-row.slab:Infinity;
   if(rooms.length&&rooms.every(o=>GX.me.test(nm(o)))&&head<=1800)add('mefloor',mid);
   else{const park=rooms.some(o=>isParking(nm(o))),bas=!!l&&l.kind==='B';rooms.forEach(o=>{const n=nm(o);if(GX.void.test(n)&&!GX.deck.test(n))add('void',A(o));else if(isParking(n))add('parking',A(o));else if(bas&&park&&GX.me.test(n))add('mebcp',A(o))})}
