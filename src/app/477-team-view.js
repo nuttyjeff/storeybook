@@ -70,6 +70,9 @@ function teamModal(){let m=$('#team-modal');if(m)return m;const st=document.crea
   m.addEventListener('input',e=>{const t=e.target,D=teamDraft();if(t.id==='team-ask'){D.b.prompt=t.value;const r=teamBriefRead(t.value);TEAM_BF.map(x=>x[0]).concat('notes').forEach(k=>{if(D.own[k]||(r[k]==null||r[k]==='')&&D.fill&&D.fill[k]!=null)return;D.b[k]=r[k];const f=m.querySelector(`[data-tb="${k}"]`);if(f)f.value=r[k]==null?'':r[k]})}
     else if(t.dataset.tb){D.b[t.dataset.tb]=t.value;D.own[t.dataset.tb]=1}});
   m.addEventListener('change',e=>{const t=e.target,D=teamDraft();if(t.dataset.tl){if(TEAM.run)teamLimitsIn();else{D.limits=teamLimClean(D.limits,t.dataset.tl,t.value);t.value=D.limits[t.dataset.tl];teamEstUI()}}else if(t.dataset.to){D[t.dataset.to]=t.dataset.to==='stages'?+t.value:t.value;TEAM.note='';teamUI()}else if(t.dataset.tb)teamEstUI()});return m}
+/* keys while the window is open, as every dialog has them (380-keyboard.js): Esc closes it, Tab stays inside, and the plan behind it takes none */
+window.addEventListener('keydown',e=>{const m=$('#team-modal');if(!m||m.hidden||($('#cmdk')&&!$('#cmdk').hidden)||e.key==='Tab')return;const mod=e.ctrlKey||e.metaKey,t=e.target,typing=t.closest&&t.closest('input,textarea,select');if(e.key==='Escape'){m.hidden=true;e.preventDefault();e.stopPropagation();return}
+  if((mod&&e.key.toLowerCase()==='s')||(e.key==='?'&&!typing))return;e.stopPropagation();if(!typing&&(mod||e.key==='Delete'||e.key==='Backspace'))e.preventDefault()},true);
 const TEAM_LMAX={rounds:12,usd:100,requests:200};
 function teamLimClean(L,k,v){const n=+v,o=Object.assign({},L);if(v!==''&&isFinite(n)&&n>=0)o[k]=Math.min(TEAM_LMAX[k],k==='usd'?Math.round(n*100)/100:Math.round(n));return o}
 /* a paused run's limits can be raised before Continue */
