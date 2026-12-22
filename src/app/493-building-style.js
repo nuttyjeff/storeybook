@@ -21,13 +21,35 @@ function styleApply(name,opts){const o=opts||{},st=Object.prototype.hasOwnProper
   if(!F||F.w<12000||F.d<8000)throw new Error('the outline is too small for this style: it needs about 12 m by 8 m');
   /* local places: x along the front from the middle, y from the back (0) to the front (d) */F.at=(x,y)=>[Math.round(F.c[0]+F.u[0]*x+F.v[0]*(y-F.d/2)),Math.round(F.c[1]+F.u[1]*x+F.v[1]*(y-F.d/2))];F.box=(x0,y0,x1,y1)=>[F.at(x0,y0),F.at(x1,y0),F.at(x1,y1),F.at(x0,y1)];
   F.r=Math.round((Math.atan2(F.u[1],F.u[0])*180/Math.PI+360)%360*10)/10;return st.make(F,{floors:n})}
-/* the civic look. The bar is at the back, the feature block stands forward of it on the axis, and where there is depth for them two low wings come forward either side of a gap */
-function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),deep=D>=34000&&W>=50000&&n>=3,pod=deep?(n>=5?2:1):0,barTop=n>=3?n-1:n,barD=deep?cl(D*0.38,12000,32000):D*0.86,fb=cl(W*0.16,9000,31000),fwd=deep?cl(D*0.15,3000,13000):D-barD,gap=cl(W*0.15,10000,28000),run=(a,b)=>'L'+a+'-L'+b;
-  const C=[{do:'add_floor',total:n},{do:'building',facade:'glass',roof:'flat0',terrace:'none',terrace_top:'none'}],room=(nm,b,a,z,x)=>C.push(Object.assign({do:'room',name:nm,pts:F.box(...b),floors:run(a,z)},x||{}));
-  room('Main bar left',[-W/2,0,-fb/2,barD],1,barTop,{facade:'fins'});room('Main bar right',[fb/2,0,W/2,barD],1,barTop,{facade:'fins'});room('Feature block',[-fb/2,0,fb/2,barD+fwd],1,n,{facade:'stone',facade_colour:3});
-  if(pod){room('Front wing left',[-W/2,barD+Math.min(6000,D*0.08),-gap/2,D],1,pod,{facade:'glass'});room('Front wing right',[gap/2,barD+Math.min(6000,D*0.08),W/2,D],1,pod,{facade:'glass'})}
-  C.push({do:'go_floor',floor:'L1'});return C}
+/* the civic look. The bar is at the back behind its fins, the feature block stands forward of it on the axis, and where there is depth for them two low wings
+   come forward either side of a planted stair, their ends folded. Everything stays inside the frame */
+function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=4500,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),deep=D>=44000&&W>=56000&&n>=3,pod=deep?(n>=5?2:1):0,barTop=n>=3?n-1:n,fin=1500,barD=deep?cl(D*0.36,12000,32000):D*0.86-fin,fb=cl(W*0.16,9000,31000),fwd=deep?cl(D*0.14,4000,14000):D-barD-600,gap=cl(W*0.15,19000,28000),run=(a,b)=>'L'+a+'-L'+b;
+  const SAND='#dbbd98',PALE='#efe0c4',DARK='#6d757c',CHAR='#33393e',C=[{do:'add_floor',total:n},{do:'building',facade:'glass',roof:'flat0',terrace:'none',terrace_top:'none',facade_options:{glass:{gt:1,clear:15,pw:1800}}}],room=(nm,b,a,z,x)=>{if(z>=a)C.push(Object.assign({do:'room',name:nm,pts:F.box(...b),floors:run(a,z)},x||{}))},metal={facade:'metal',facade_colour:11},
+    /* an outside part by its edges in the frame, its height and its height above the ground; turn is 0, 90 or -90 from the frame */
+    part=(p,x0,y0,x1,y1,h,z,q,turn)=>{const a=F.at((x0+x1)/2,(y0+y1)/2),w=Math.round(x1-x0),d=Math.round(y1-y0);C.push(Object.assign({do:'outside',part:p,x:a[0],y:a[1],w:turn?d:w,d:turn?w:d,h:Math.round(h),rotation:(F.r+(turn||0)+360)%360},z?{z:Math.round(z)}:{},q))};
+  for(let i=1;i<=n;i++)C.push({do:'floor',floor:'L'+i,floor_to_floor:FT});
+  const barH=barTop*FT,wingH=pod*FT,land=deep?Math.min(FT,5300):0,yb=barD,yf=barD+fwd,open=deep?Math.min(barTop,pod+1):0;
+  room('Main bar left',[-W/2+fin,0,-fb/2,yb],1,barTop);room('Main bar right',[fb/2,0,W/2-fin,yb],1,barTop);
+  /* the block stands on the ground on a small site; over the open landing on a deep one */if(open)room('Entrance recess',[-fb/2,0,fb/2,yb],1,open,metal);room('Feature block',[-fb/2,0,fb/2,yf],open+1,n);
+  C.push({do:'go_floor',floor:'L1'});
+  part('roof_plate',-W/2,0,W/2,yb+fin,900,barH-450,{name:'Main roof',color:DARK,options:{lip:450,cut:1000}});
+  const fw=W/2-fin-fb/2-600,nf=Math.max(3,Math.round(fw/2450));[-1,1].forEach(s=>{const x0=fb/2+400,x1=W/2-fin;part('tall_fins',s<0?-x1:x0,yb+100,s<0?-x0:x1,yb+fin,barH-450,0,{name:'Tall fins',options:{n:nf,th:350,a0:s<0?80:-5,a1:s<0?5:-80}})});
+  const z0=open*FT;part('patterned_screen',-fb/2-100,yf,fb/2+100,yf+500,n*FT-z0+300,z0,{name:'Patterned front',color:SAND,options:{mid:46,cell:500}});
+  if(pod){const y0=yf+Math.min(4000,D*0.05),g=gap/2,x=g+3600,H=wingH+900,L=D-y0,stY=yb+300,st1=D-1200;
+    [-1,1].forEach(s=>{const b=(p,xa,ya,xb,yb2,h,z,q,t)=>part(p,Math.min(s*xa,s*xb),ya,Math.max(s*xa,s*xb),yb2,h,z,q,t);
+      room(s<0?'Front wing left':'Front wing right',[Math.min(s*(x+700),s*(W/2-1200)),y0,Math.max(s*(x+700),s*(W/2-1200)),D-1500],pod,pod);if(pod>1)room(s<0?'Front wing left base':'Front wing right base',[Math.min(s*(x+3500),s*(W/2-3000)),y0,Math.max(s*(x+3500),s*(W/2-3000)),D-5500],1,1);
+      b('roof_plate',x-100,y0,W/2,D,850,wingH+50,{name:'Wing roof',color:DARK,options:{lip:500,cut:1000,trim:1}});b('tall_fins',x+700,D-1500,W/2-1200,D-900,(pod>1?FT:wingH)-100,pod>1?FT:0,{name:'Uprights',color:CHAR,options:{n:Math.max(2,Math.round((W/2-x)/2000)),th:160}});
+      b('folded_wall',g,y0,x,D,H,0,{name:'Folded wall',color:PALE,options:{prow:0,knee:40,hand:s<0?1:0,bev:500}},s<0?-90:90);
+      /* half the gap: main stair, planting, side stair */const m=g*0.34,q=g*0.8;b('planted_terraces',m*0.5,stY+(st1-stY)*0.45,q,st1,land,0,{name:'Planted terraces',options:{n:5,tw:71,hand:s<0?0:1,hedge:400}});b('grand_stair',q,stY+(st1-stY)*0.45,g,st1,land,0,{name:'Side stair',color:'#747273',options:{land:2,rail:1}});
+      b('leafy_tree',q-2900,st1-(st1-stY)*0.34-1500,q+100,st1-(st1-stY)*0.34+1500,land+3500,0,{name:'Tree',color:'#6c9a24',options:{form:1,stem:30}})});
+    const m=g*0.34,ys=stY+(st1-stY)*0.45;part('paving',-g,yb,g,ys,land,0,{name:'Landing',color:'#77777a'});part('grand_stair',-m,ys,m,st1,land,0,{name:'Grand stair',color:'#747273',options:{bw:46,land:2}});
+    part('roof_plate',-g,yb,g,Math.min(ys+2500,yf+6000),700,z0-750,{name:'Entrance canopy',color:'#3a3f44',options:{lip:350,cut:150,glz:3000,rib:12}});part('bollards',-g,D-600,g,D-400,950,0,{name:'Bollards',options:{n:Math.round(gap/1650)}})}
+  return C}
 /* the ground a style may use when none is given: the site boundary less its setback box, else what is drawn on the ground floor */
 function styleOutline(){const b=siteBnd();if(b){const sb=+b.setback||0;return sb>0?polyOut(b.pts,-sb).map(p=>[p[0],p[1]]):b.pts.map(p=>[p[0],p[1]])}const r=S.objs.filter(o=>o.t==='room'&&o.pts);if(!r.length)return null;const q=bboxPts(r.flatMap(o=>o.pts));return rectP(q.x0,q.y0,q.x1,q.y1)}
 /* the commands that take away the rooms and outside parts already there, floor by floor */
 function styleClear(on){if(!on)return[];syncFloorOut(S);const C=[],nm=levelNames(S.bld);S.bld.levels.forEach((l,i)=>{if(l.kind==='B')return;const ids=bldObjs(l,S.objs).filter(o=>o.t==='room'||(isOut(o)&&i===groundI(S.bld))).map(o=>o.id);if(ids.length)C.push({do:'go_floor',floor:nm[l.id]},{do:'delete',ids})});C.push({do:'go_floor',floor:'L1'});return C}
+/* the picker in the Floors panel's Exterior section. Changing it draws the look on the site boundary (or round the rooms drawn) in place of the rooms there: one undo step */
+function stylePick(){return`<div class="fld"><label class="full" title="${esc(BUILD_STYLES.cmpb.say)}">Building style<select id="bld-style"><option value="">Choose a look to draw</option>${styleList().map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='bld-style'||!t.value)return;const name=t.value;t.value='';if(roofMode)return toast('Open a floor first');if(!styleOutline())return toast('Draw a site boundary, or a room for the building\'s outline, first');
+  /* on a one-storey plan the look needs more than one floor to be itself: six to start from */const up=S.bld.levels.filter(l=>l.kind!=='B').length,had=S.bld.levels.some(l=>bldObjs(l,S.objs).some(o=>o.t==='room'));checkpoint();const r=aiRun([{do:'style',name,floors:up>1?up:6}]);if(r.err.length){undo();toast(r.err[0].replace(/^#1 style: /,''));return}setSel([]);render();renderBldPanel();schedule3D();toast(`${BUILD_STYLES[name].n} drawn${had?' in place of the rooms that were there':''}. Undo takes it back`)});

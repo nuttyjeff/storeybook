@@ -36,11 +36,11 @@ function outSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,P=k=>outOpt(o,k),r=(x,y,a,b,c
     case 'xstair':{const b=w*P('bw')/100/2,m=outSteps(o);s=`<path class="b" d="M${-hw} ${-hd}H${hw}L${b} ${hd}H${-b}Z"/>`;m.forEach(q=>{const e=hw+(b-hw)*(q.z1+hd)/d;p+=`M${-e} ${q.z1}H${e}`});/* the arrow points up the stair */p+=`M0 ${hd*0.8}V${-hd*0.7}M${-w*0.06} ${-hd*0.7+w*0.09}L0 ${-hd*0.7}L${w*0.06} ${-hd*0.7+w*0.09}`;break}
     case 'xterr':{const n=P('n');for(let i=0;i<n;i++){const T=outTier(o,i);s+=r(T.x0,T.z0,T.x1-T.x0,T.z1-T.z0)}break}
     case 'xtree':s=`<ellipse class="b tree" rx="${hw}" ry="${hd}"/><circle class="d" r="${Math.min(hw,hd)*0.1}"/>`;p=[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return`M${(Math.cos(a)*hw*0.25).toFixed(0)} ${(Math.sin(a)*hd*0.25).toFixed(0)}L${(Math.cos(a)*hw*0.8).toFixed(0)} ${(Math.sin(a)*hd*0.8).toFixed(0)}`}).join('');break;
-    case 'xboll':{const n=P('n');for(let i=0;i<n;i++)s+=r(outAt(i,n,w)-hd,-hd,d,d);break}
+    case 'xboll':{const n=P('n'),t=Math.min(hd,w/n*0.4);for(let i=0;i<n;i++)s+=r(outAt(i,n,w)-t,-hd,t*2,d);break}
     case 'xhedge':s=`<rect class="b tree" x="${-hw}" y="${-hd}" width="${w}" height="${d}" rx="${Math.min(hd,hw)*0.5}"/>`;break;
     default:{const j=P('joint');s=r(-hw,-hd,w,d,'b out-pave');if(j>=300&&w/j<120&&d/j<120){for(let x=-hw+j;x<hw-1;x+=j)p+=`M${x} ${-hd}V${hd}`;for(let y=-hd+j;y<hd-1;y+=j)p+=`M${-hw} ${y}H${hw}`}}}
   return s+(p?`<path class="d" d="${p}"/>`:'')}
-(()=>{const st=document.createElement('style');st.textContent='.it .out-up{fill:none!important;stroke-dasharray:600 300}.it .out-ln{fill:transparent;stroke:none}.it .out-pave{fill-opacity:.45}';document.head.appendChild(st)})();
+(()=>{const st=document.createElement('style');st.textContent='.it .out-up{fill:none!important;stroke-dasharray:600 300}.it .out-ln{fill:transparent;stroke:none}.it .out-pave{fill-opacity:.45}@media (pointer:coarse),(max-width:820px){#p-bld#p-bld #bld-style,#p-sel#p-sel#p-sel label [data-f^="op."]{min-height:44px!important;height:auto!important;box-sizing:border-box}}';document.head.appendChild(st)})();
 /* the i-th of n things spread over a width, half a gap in from each end */
 const outAt=(i,n,w)=>-w/2+w*(i+0.5)/n,outAng=(o,i,n)=>{const a=outOpt(o,'a0'),b=outOpt(o,'a1');return n<2?(a+b)/2:a+(b-a)*i/(n-1)};
 /* posts under the front edge of a roof plate */
@@ -50,7 +50,8 @@ function outSteps(o){const n=Math.max(1,Math.min(200,Math.round(o.h/150))),L=Mat
 function outTier(o,i){const n=outOpt(o,'n'),q=o.d/n,W=o.w*(1-(1-outOpt(o,'tw')/100)*(n<2?0:i/(n-1))),L=outOpt(o,'hand')===1;return{x0:L?o.w/2-W:-o.w/2,x1:L?o.w/2:-o.w/2+W,z1:o.d/2-q*i,z0:o.d/2-q*(i+1),y0:o.h*i/n,y1:o.h*(i+1)/n,inR:!L}}
 /* the folded wall's corners. u runs back from the front end, v out from the roof edge toward the open side */
 function outFoldPts(o){const w=o.w,d=o.d,H=o.h,pr=Math.min(outOpt(o,'prow'),w*0.8),L=w-pr,k=outOpt(o,'knee')/100,s=outOpt(o,'hand')===1?-1:1,X=u=>s*(w/2-u),Z=v=>v-d/2,p=(u,v,y)=>[X(u),y,Z(v)];
-  const V={A:p(0,pr?d*0.2:0,H),B:p(w,0,H),K0:p(pr,d*0.84,H*k),K1:p(pr+L*0.22,d*0.96,H*k*0.84),K2:p(w,d*0.2,H*0.84),P:p(pr+L*0.18,d*0.93,H*0.71),Q:p(pr+L*0.09,d*0.47,H*0.854),b0:p(pr,d,0),b1:p(pr+L*0.22,d*0.98,0),b2:p(w,d*0.24,0),r0:p(pr,0,0),rT:p(pr,0,H),rB:p(w,0,0)};
+  const V={A:p(0,0,H),B:p(w,0,H),K0:p(pr,d*0.84,H*k),K1:p(pr+L*0.22,d*0.96,H*k*0.84),K2:p(w,d*0.2,H*0.84),P:p(pr+L*0.18,d*0.93,H*0.71),b0:p(pr,d,0),b1:p(pr+L*0.22,d*0.98,0),b2:p(w,d*0.24,0),r0:p(pr,0,0),rT:p(pr,0,H),rB:p(w,0,0)};
+  /* on the fold's upper crease, so that the long upper face has no step in it */{const k=pr?0.84:0.5;V.Q=V.A.map((a,i)=>a+(V.P[i]-a)*k)}
   const f=q=>[q[0],q[2]];return{V,s,pr,L,floor:[f(V.A),f(V.B),f(V.b2),f(V.b1),f(V.b0)].concat(pr?[]:[]),lines:[[f(V.A),f(V.Q),f(V.P),f(V.B)],[f(V.Q),f(V.K0),f(V.P),f(V.K1),f(V.K0)],[f(V.P),f(V.K2),f(V.K1)]]}}
 /* ---- drawing in 3D ---- */
 /* flat pieces gathered into one mesh per material: corners in mm */
@@ -106,7 +107,7 @@ function outModel(o,g,K){if(!isOut(o))return false;const T=K.THREE,P=k=>outOpt(o
       B.mesh(g,X('conc',base,0.4,0.4));W.mesh(g,X('conc','#a9a9a8',0.4,0.4));E.mesh(g,M('#4b3d30'));return true}
     case 'xhedge':outHedge(g,M,K,[-hw,hw,-hd,hd,0,H],base,1);return true;
     case 'xtree':outTree(o,g,M,K,base);return true;
-    case 'xboll':{const n=P('n'),B=outBuf(),D=outBuf();for(let i=0;i<n;i++){const x=outAt(i,n,w),t=hd*0.32;/* a post with a slot through its upper part */B.box(x-hd,-hd,x+hd,hd,0,H*0.36);B.box(x-hd,-hd,x-t,hd,H*0.36,H*0.86);B.box(x+t,-hd,x+hd,hd,H*0.36,H*0.86);B.box(x-hd,-hd,x+hd,hd,H*0.86,H);D.box(x-t,-hd*0.5,x+t,hd*0.5,H*0.36,H*0.86)}B.mesh(g,M(base,{roughness:0.7}));D.mesh(g,M('#120d0b'));return true}
+    case 'xboll':{const n=P('n'),B=outBuf(),D=outBuf(),hd=Math.min(d/2,w/n*0.4);for(let i=0;i<n;i++){const x=outAt(i,n,w),t=hd*0.32;/* a post with a slot through its upper part */B.box(x-hd,-hd,x+hd,hd,0,H*0.36);B.box(x-hd,-hd,x-t,hd,H*0.36,H*0.86);B.box(x+t,-hd,x+hd,hd,H*0.36,H*0.86);B.box(x-hd,-hd,x+hd,hd,H*0.86,H);D.box(x-t,-hd*0.5,x+t,hd*0.5,H*0.36,H*0.86)}B.mesh(g,M(base,{roughness:0.7}));D.mesh(g,M('#120d0b'));return true}
     default:{const j=P('joint')/1000,col=new T.Color(base),turf=col.g>col.r*1.1&&col.g>col.b*1.1,B=outBuf();B.box(-hw,-hd,hw,hd,0,H);B.mesh(g,turf?X('turf',base,0.5,0.5,{roughness:1}):X('pave',base,j>0.2?1/j:0.02,j>0.2?1/j:0.02));return true}}}
 /* leaves: small four-cornered pieces scattered over a surface, in three greens. Fixed by the seed, so a tree looks the same at every redraw */
 const outRand=seed=>{let s=(seed*7919+97)%2147483647;return()=>(s=(s*16807)%2147483647)/2147483647};

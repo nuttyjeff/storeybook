@@ -29,9 +29,9 @@ export function cmpbCommands(){
   part('roof_plate',-25.5,22,-15.9,66,1,12.1,{name:'Left front roof',color:DARK,options:{lip:600,cut:900,trim:1}});
   part('roof_plate',15.9,22,66,44.6,1,12.1,{name:'Right wing roof',color:DARK,options:{lip:600,cut:1400,trim:1}});
   part('roof_plate',-34,-3,34,24,1,13.2,{name:'Entrance canopy',color:'#3a3f44',options:{lip:450,cut:200,glz:5200,rib:24}});
-  /* fins: 34 to a side of the axis with the returns at the ends; the angle turns along the front */
-  part('tall_fins',-98.5,-2.9,-16.5,-.7,28.7,0,{name:'Fins left',options:{n:33,th:380,a0:80,a1:5}});
-  part('tall_fins',16.5,-2.9,98.5,-.7,28.7,0,{name:'Fins right',options:{n:33,th:380,a0:-5,a1:-80}});
+  /* fins: 30 to a side of the axis and 4 on each end return, 68 in all; the angle turns along the front */
+  part('tall_fins',-98.5,-2.9,-16.5,-.7,28.7,0,{name:'Fins left',options:{n:30,th:380,a0:80,a1:5}});
+  part('tall_fins',16.5,-2.9,98.5,-.7,28.7,0,{name:'Fins right',options:{n:30,th:380,a0:-5,a1:-80}});
   part('tall_fins',-101,-12,-99.2,-1,28.7,0,{name:'Fins left end',rotation:90,options:{n:4,th:380,a0:0,a1:0}});
   part('tall_fins',99.2,-12,101,-1,28.7,0,{name:'Fins right end',rotation:90,options:{n:4,th:380,a0:0,a1:0}});
   /* the patterned wall on the front block, plain in the middle (no crest) */
@@ -62,7 +62,7 @@ export function cmpbCommands(){
   part('bollards',-14.8,53.4,12.8,53.64,.95,.1,{options:{n:17}});
   part('hedge',-175,63,-27,65,1,0,{name:'Hedge',color:'#8a8a2e'});part('hedge',44,60,95,62,1.2,0,{name:'Hedge',color:'#5f8a2e'});
   const row=(x0,x1,sp,y,w,h,o)=>{const at=[];for(let x=x0+sp;x<=x1;x+=sp)at.push([m(x),m(y+((x*7)%5)/4)]);C.push(Object.assign({do:'outside',part:'leafy_tree',x:m(x0),y:m(y),w:m(w),d:m(w),h:m(h),at},o))};
-  row(-172,-32,8,62,6.2,5.2,{name:'Street tree',color:'#c3c02c',options:{form:2,stem:26}});row(-168,-36,19,60.5,2.6,8,{name:'Street tree',color:'#50693a',options:{form:1,stem:12}});row(46,96,11,63,6,7,{name:'Street tree',color:'#5f8433',options:{form:0,stem:25}});
+  row(-172,-32,13,62,7.6,5.6,{name:'Street tree',color:'#aeb528',options:{form:2,stem:22}});row(-165,-34,17,61,5.6,4.6,{name:'Street tree',color:'#c9be2a',options:{form:0,stem:24}});row(-160,-36,23,63,6.4,4,{name:'Street tree',color:'#8fa52c',options:{form:2,stem:18}});row(-168,-36,19,60.5,2.6,8,{name:'Street tree',color:'#50693a',options:{form:1,stem:12}});row(46,96,11,63,6,7,{name:'Street tree',color:'#5f8433',options:{form:0,stem:25}});
   part('paving',-260,72,-34,215,.03,0,{name:'Field',color:'#28682a'});
   return C}
 /* the two photographs' cameras, worked out from their perspective: at, a point it looks at (level), the lens as pixels for the picture's width, and where the horizon is (the lens was shifted) */
