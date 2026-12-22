@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=19;
+const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=20;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-21';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* outside parts: fins, folded wall, screen, roof plate, grand stair, terraces, leafy tree and more (492-cmpb-outside.js) */
+  19:(lib,notes)=>{const add=defLib().filter(d=>outIsCode(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} outside parts (tall fins, folded wall, patterned screen, roof plate, grand stair, planted terraces, leafy tree, bollards, hedge, paving)`)},
   /* electrical points: outlets, card reader, door contact (22 Dec 2026) */
   18:(lib,notes)=>{const add=defLib().filter(d=>ELEC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: power and data outlets, access card reader and door contact')},
   /* the exhaust fan and the roof exhaust outlet (backlog G3, 20 Dec 2026) */
@@ -104,7 +106,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM)n[k]=k==='h'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
-    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}

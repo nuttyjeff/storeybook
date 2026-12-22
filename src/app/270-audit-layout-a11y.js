@@ -115,7 +115,7 @@ function renderInspector(){if(multiMode)multiSync();{const bd=$('#b-del');if(bd)
   const cmdRow=`<div class="row"><button class="btn sm" type="button" data-act="dup">Duplicate</button><button class="btn sm" type="button" data-act="copy">Copy</button><button class="btn sm" type="button" data-act="del">Delete</button>${l.length>1?`<button class="btn sm" type="button" data-act="${l.some(o=>o.gid)&&new Set(l.map(o=>o.gid)).size===1?'ungroup':'group'}">${l.some(o=>o.gid)&&new Set(l.map(o=>o.gid)).size===1?'Ungroup':'Group'}</button>`:''}</div>`;
   const arrRow=`<div class="sec">Repeat as an array</div><div class="fld"><label>Rows<input type="number" min="1" id="ar-r" value="1"></label><label>Columns<input type="number" min="1" id="ar-c" value="4"></label><label>Gap across (mm)<input type="number" id="ar-gx" value="0"></label><label>Gap down (mm)<input type="number" id="ar-gy" value="${l.some(o=>/workstation/i.test(o.cat||''))?WS_ROW_GAP:0}"></label><label class="full" style="display:flex;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="ar-g" style="width:auto"> Group the result</label></div><div class="row"><button class="btn sm primary" type="button" data-act="array">Create array</button></div>`;
   if(l.length===1){const o=l[0];
-    if(isCarp(o))h=carpDetails(o)+rotRow+cmdRow;
+    if(isCarp(o))h=carpDetails(o)+rotRow+cmdRow;else if(isOut(o))h=outDetails(o)+rotRow+cmdRow;
     else if(isBeam(o))h=beamDetails(o)+rotRow+cmdRow;
     else if(isRiser(o))h=svcRiserDetails(o)+svcConnItemHTML(o)+rotRow+cmdRow;
     else if(isDev(o))h=devDetails(o)+rotRow+cmdRow;
@@ -183,6 +183,7 @@ $('#p-sel').addEventListener('input',e=>{
   if(o.t==='item'){
     if(isDev(o)){const r=devField(o,f,v);if(r){markDirty();clashDirty=true;render();schedule3D();if(r===2){editSession=false;e.target.blur();renderInspector()}return}}
     if(isRiser(o)){const r=svcRiserField(o,f,v);if(r){markDirty();clashDirty=true;render();schedule3D();if(r===2){editSession=false;e.target.blur();renderInspector()}return}}
+    if(isOut(o)&&outField(o,f,v)){markDirty();clashDirty=true;render();schedule3D();return}
     if(isBeam(o)&&beamField(o,f,v)){markDirty();clashDirty=true;render();schedule3D();return}
     if(isCarp(o)){const r=carpField(o,f,v,e.target);if(r){markDirty();clashDirty=true;render();schedule3D();if(r===2){editSession=false;e.target.blur();renderInspector()}return}}
     if(f==='exit'){o.exit=e.target.checked;markDirty();render();renderInspector();if(EG.on)egressRun(true);if(!$('#p-fire').hidden)renderFire();return}
