@@ -79,7 +79,7 @@
   [43000,44750,46500].forEach(x=>[27500,28700,29900].forEach(y=>set(x,y,270,[['TR1260',0,0,0,{faces:{0:C.top}}],['CH-TRN',-300,620,180],['CH-TRN',300,620,180]])));
 
   /* ---- offices on the east windows, a project area in front of them ---- */
-  for(let i=0;i<4;i++){const y=11600+i*3475,c=y+1900;room('Private office '+(i+1),43500,y,48000,y+3475,C.office);front('y',43500,y,y+3475,y+800,'DG900',270);
+  for(let i=0;i<4;i++){const y=11600+i*3475,c=y+1900;room('Private office '+(i+1),43500,y,48000,y+3475,C.office);win(48000,y+250,48000,y+3225);front('y',43500,y,y+3475,y+800,'DG900',270);
     set(46000,c,270,[['EX1890',0,0,0,{faces:{0:C.top}}],['CH-EXEC',0,950,180],['CH-VIS',-450,-900,0],['CH-VIS',450,-900,0],['MN27',-450,-150,0]]);put('LC9045',46900,y+3475-300,180)}
   open('Project area',37800,11600,43500,25500,C.carpet);bench(40300,14000,90);bench(40300,16800,90);plant(40300,12100);plant(40300,18700);
   [20300,22900].forEach(y=>set(40300,y,0,[['HT1860',0,0,0,{faces:{0:C.top}}]].concat(...[-500,500].map(u=>[['CH-STL',u,620,0],['CH-STL',u,-620,0]]))));put('WB1860',40300,24900,180);

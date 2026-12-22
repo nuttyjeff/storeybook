@@ -383,7 +383,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
       else if(shp==='grille'||shp==='grillr'){box(-hw,-hd,hw,hd,bot,top,grey)}
       else if(o.code==='EXIT'){box(-hw,-hd,hw,hd,bot,top,mat('#1f9d55',{emissive:'#1f9d55',emissiveIntensity:0.6}));cyl(4,top,cH,0,0,grey)}
       else if(ROUND_SHAPES.includes(shp))cyl(hw,bot,top,0,0,white);else box(-hw,-hd,hw,hd,bot,top,white)}
-    else if(shp==='col'||shp==='colr'){const cm=mat(hit?svcRed('#b9bdc1'):dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:sub?Math.max(wallH,1):strColTop(wallH,ceilH,sofH)+3;if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
+    else if(shp==='col'||shp==='colr'){const cm=mat(hit?svcRed('#b9bdc1'):dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:sub?Math.max(wallH,1):(t=>t===wallH?t+3:t)(strColTop(wallH,ceilH,sofH));if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
     else if(shp==='window'){const v=openV(o),fr=mat(dark?'#5d6670':'#3a434c',{__hl:0.4});
       const gl=mat('#a9d3ea',{transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,depthWrite:false});const fw=45,y0=v[0],y1=v[1],dd=Math.min(d,90);
       if(y1-y0>20){const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,w-2*fw)*s,Math.max(1,y1-y0-2*fw)*s,12*s),gl);pane.position.set(0,(y0+y1)/2*s,0);pane.renderOrder=2;g.add(pane);

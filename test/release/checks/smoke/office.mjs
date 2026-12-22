@@ -7,7 +7,7 @@ const FILE=ROOT+'/docs/demo/sample-office-2026.storeybook';
 /* rooms reached through another room on purpose: none */
 const THROUGH=[];
 /* in the page: the faults of the plan that is open */
-const FAULTS=()=>{const O=window.__osp.S().objs,out={nodoor:[],through:[],cut:[],overlap:[],swing:[],hole:0};
+const FAULTS=()=>{const O=window.__osp.S().objs,out={nodoor:[],through:[],cut:[],overlap:[],swing:[],dark:[],hole:0};
   const inP=(x,y,p)=>{let c=false;for(let i=0,k=p.length-1;i<p.length;k=i++)if((p[i][1]>y)!==(p[k][1]>y)&&x<(p[k][0]-p[i][0])*(y-p[i][1])/(p[k][1]-p[i][1])+p[i][0])c=!c;return c};
   const seg=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L)):0;return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)};
   const at=(o,u,v)=>{const a=(o.r||0)*Math.PI/180;return[o.x+u*Math.cos(a)-v*Math.sin(a),o.y+u*Math.sin(a)+v*Math.cos(a)]},edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);
@@ -29,16 +29,19 @@ const FAULTS=()=>{const O=window.__osp.S().objs,out={nodoor:[],through:[],cut:[]
   const F=O.filter(o=>o.t==='item'&&o.cat!=='Door'&&o.cat!=='Window'&&o.cat!=='Ceiling'&&(+o.z||0)<2050&&!(o.mount&&(+o.z||0)>=2050));
   D.forEach(d=>{const w=d.w,L=d.shape==='door2'?[[-w/2,1,w/2],[w/2,-1,w/2]]:[d.flip?[w/2,-1,w]:[-w/2,1,w]];L.forEach(([h,k,len])=>{for(let a=0;a<=90;a+=5)for(let q=100;q<=len;q+=50){const p=at(d,h+k*q*Math.cos(a*Math.PI/180),d.d/2+q*Math.sin(a*Math.PI/180)),f=F.find(o=>{const g=-(o.r||0)*Math.PI/180,dx=p[0]-o.x,dy=p[1]-o.y;return Math.abs(dx*Math.cos(g)-dy*Math.sin(g))<o.w/2-1&&Math.abs(dx*Math.sin(g)+dy*Math.cos(g))<o.d/2-1});
         if(f){const s=(room(...at(d,0,400))||{}).name+': '+f.name;if(!out.swing.includes(s))out.swing.push(s)}}})});
+  /* a room with 2 m or more of the outside wall has a window on it */
+  const X=[Math.min(...xs),Math.max(...xs)],Y=[Math.min(...ys),Math.max(...ys)],WN=O.filter(o=>o.shape==='window');
+  R.forEach(r=>{const e=edges(r.pts).filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=2000&&((a[0]===b[0]&&X.includes(a[0]))||(a[1]===b[1]&&Y.includes(a[1]))));if(e.length&&!WN.some(w=>e.some(([a,b])=>seg(w.x,w.y,a,b)<50)))out.dark.push(r.name)});
   const n=re=>O.filter(o=>o.t==='item'&&re.test(o.code)).length;
   return Object.assign(out,{rooms:R.length,area:R.reduce((s,r)=>s+area(r),0)/1e6,doors:D.length,count:{lift:O.filter(o=>o.shape==='lift').length,stair:O.filter(o=>o.shape==='stair').length,exit:O.filter(o=>o.exit).length,win:O.filter(o=>o.shape==='window').length,desk:4*n(/^BN2814/),wc:O.filter(o=>o.shape==='wc').length},names:R.map(r=>r.name)})};
 const openNew=async pg=>{await ev(pg,()=>{delete window.__sbSample;document.querySelector('#m-sample').click()});await pg.waitForFunction(()=>window.__osp.S().objs.length>500,null,{timeout:8000})};
 const wrap=run=>async(pg,H)=>{const d={};try{const ok=await run(pg,d,H);return{pass:ok.every(Boolean)&&!pg.errs.length,detail:JSON.stringify([ok,d,pg.errs.slice(0,3)])}}catch(e){return{pass:false,detail:JSON.stringify([String(e.stack||e).slice(0,500),d])}}};
 export const checks=[
-{id:'s-office-rooms',name:'Sample office: every room has a door, every room is reached from the lifts without going through another room, no room overlaps another or leaves a hole, and no door swings into furniture; the old sample fails the same measuring',timeout:120000,
+{id:'s-office-rooms',name:'Sample office: every room has a door, every room is reached from the lifts without going through another room, no room overlaps another or leaves a hole, every room on the outside wall has a window, and no door swings into furniture; the old sample fails the same measuring',timeout:120000,
  run:wrap(async(pg,d)=>{await openNew(pg);d.n=await ev(pg,FAULTS);
    await ev(pg,async t=>{window.__osp.openPlanText(t,'sample-office-2026.storeybook')},fs.readFileSync(FILE,'utf8'));await sleep(400);d.f=await ev(pg,FAULTS);
    await ev(pg,l=>{window.__sbSample=l;document.querySelector('#m-sample').click()},JSON.parse(fs.readFileSync(ROOT+'/test/release/fixtures/sample-plan-2025.json','utf8')));await sleep(400);d.o=await ev(pg,FAULTS);
-   const good=q=>!q.nodoor.length&&!q.cut.length&&q.through.every(n=>THROUGH.includes(n))&&!q.overlap.length&&!q.hole&&!q.swing.length;
+   const good=q=>!q.nodoor.length&&!q.cut.length&&q.through.every(n=>THROUGH.includes(n))&&!q.overlap.length&&!q.dark.length&&!q.hole&&!q.swing.length;
    return[good(d.n),good(d.f),/* the saved file is the sample the app has now: run docs/demo/sample-office-2026.cjs after a change */JSON.stringify(d.n)===JSON.stringify(d.f),!good(d.o),d.o.cut.length>=3&&d.o.through.includes('Private office 1'),
      d.n.area>=1200&&d.n.area<=1800,d.n.count.lift>=2&&d.n.count.stair===2&&d.n.count.exit===2&&d.n.count.win>=30&&d.n.count.desk>=100&&d.n.count.wc>=6,
      ['Reception','Lift lobby','Corridor','Boardroom','Meeting room','Private office','Phone booths','Collaboration','Pantry','Server room','Store','Print','Male toilet','Female toilet','Accessible washroom','Electrical room','Comms room'].every(n=>d.n.names.some(q=>q.startsWith(n)))]})},
