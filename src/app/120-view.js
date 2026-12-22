@@ -39,7 +39,7 @@ function fit(){if(typeof SU!=='undefined'&&SU)suPushView();if(typeof TUT!=='unde
   if(S.underlay&&S.underlay.src&&S.underlay.visible!==false&&!(S.underlay.map&&pts.length)){const u=S.underlay;pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp])}
   {const g=typeof gridBox==='function'?gridBox():null;if(g&&pts.length)pts.push([g.x0,g.y0],[g.x1,g.y1])}
   if(!pts.length){V.k=0.04;V.x=-2000;V.y=-2000;applyView();render();return}
-  const b=bboxPts(pts),padL=(P.lib&&!PHONE()?310:20),padR=(P.insp&&!PHONE()?330:20),padT=60,padB=100;
+  /* clear of the panels, and of the assistant's window while its answer waits as a preview */const b=bboxPts(pts),ai=typeof aiWinPad==='function'&&aiWinPad()||{},padL=Math.max(P.lib&&!PHONE()?310:20,ai.l||0),padR=Math.max(P.insp&&!PHONE()?330:20,ai.r||0),padT=60,padB=100;
   const aw=Math.max(100,W-padL-padR),ah=Math.max(100,H-padT-padB);
   V.k=Math.min(aw/Math.max(1,b.x1-b.x0),ah/Math.max(1,b.y1-b.y0),1);
   V.x=b.x0-(padL+(aw-(b.x1-b.x0)*V.k)/2)/V.k;V.y=b.y0-(padT+(ah-(b.y1-b.y0)*V.k)/2)/V.k;applyView();render();

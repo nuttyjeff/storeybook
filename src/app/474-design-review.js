@@ -20,7 +20,7 @@ var REVIEW_CHECKS=REVIEW_CHECKS||[];
 const DRV_DISC=[['arch','Architecture'],['struct','Structure'],['mech','Mechanical'],['elec','Electrical'],['plumb','Plumbing'],['fire','Fire protection'],['cost','Cost']];
 const DRV_DN=Object.fromEntries(DRV_DISC),DRV_SEV={must:'Must fix',should:'Should fix',note:'Note'},DRV_SEVN={must:0,should:1,note:2};
 /* which discipline each services system belongs to */
-const DRV_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',ct:'elec',tr:'elec',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire'};
+const DRV_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',ct:'elec',tr:'elec',dt:'elec',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire'};
 const DRV_NOTE='Advisory only. A qualified person must check the design.';
 const DRV={key:'',res:null,rev:0,eg:new Map()};
 const drvSysDisc=o=>{if(!o)return'mech';try{return DRV_SYS[isDev(o)?devSysOf(o):svcSys(o)]||'mech'}catch(e){return'mech'}};
@@ -87,12 +87,12 @@ REVIEW_CHECKS.push(
 /* solar panels on the roof (170-draw-3d.js pvCheck) */
 {id:'solar',disc:'elec',run(C){const R=roofMode?S.objs:C.b.roofFit||[];return pvCheck(true).rows.filter(r=>r.ok===false).map(r=>{const o=R.find(q=>(r.ids||[]).includes(q.id));return drvIssue(C,null,'solar-'+r.rule+'-'+r.text.replace(/[^A-Za-z]+/g,'-').slice(0,40),(r.ids||[]).slice(0,1),{disc:'elec',sev:'must',rule:'Fire Code cl. '+r.rule,floor:'Roof',lid:'roof',ids:(r.ids||[]).map(String),at:o?[o.x,o.y]:null,text:r.text})})}},
 /* the MIG areas the user keeps in Settings */
-{id:'mig',disc:'arch',run(C){const out=[];C.floors.forEach(F=>F.objs.forEach(o=>{if(o.t!=='room')return;const m=migRoom(o);if(!m||m.st==='ok')return;
+{id:'mig',disc:'arch',run(C){const out=[];C.floors.forEach(F=>F.objs.forEach(o=>{if(o.t!=='room'||o.court)return;const m=migRoom(o);if(!m||m.st==='ok')return;
   out.push(drvIssue(C,F,'mig',[o.id],{at:centroid(o.pts),text:`${o.name||'Room'} (${m.label}): ${m.area.toFixed(1)} m² against an entitlement of ${m.ent.toFixed(1)} m², ${m.st==='over'?'over':'under'} by ${Math.abs(m.diff).toFixed(1)} m²`}))}));return out}},
 /* what the brief asked for and the plan does not have */
 {id:'brief',disc:'arch',run(C){return S.brief?briefCheck().fails.map(t=>{const n=(/^Brief: "([^"]*)"/.exec(t)||[])[1]||'floors';return drvIssue(C,null,'brief-'+n.toLowerCase().replace(/\W+/g,'-'),[],{text:t.replace(/^Brief: /,'Brief, ')})}):[]}},
 /* rooms with no security zone, only where the plan uses zones */
-{id:'zones',disc:'arch',run(C){const R=C.floors.flatMap(F=>F.objs.filter(o=>o.t==='room'));const no=R.filter(o=>!o.zone).length;return R.length>no&&no?[drvIssue(C,null,'zones',[],{sev:'note',text:`${no} ${no===1?'room has':'rooms have'} no security zone set, though others do`})]:[]}},
+{id:'zones',disc:'arch',run(C){const R=C.floors.flatMap(F=>F.objs.filter(o=>o.t==='room'&&!o.court));const no=R.filter(o=>!o.zone).length;return R.length>no&&no?[drvIssue(C,null,'zones',[],{sev:'note',text:`${no} ${no===1?'room has':'rooms have'} no security zone set, though others do`})]:[]}},
 /* travel distance to the marked exits, against the limit the user set in Checks (140-egress.js) */
 {id:'exits',disc:'fire',run(C){const out=[],none=[];C.floors.forEach(F=>{if(!F.objs.some(o=>o.t==='room'))return;const r=drvEgress(C,F);if(r.err){if(r.noexit)none.push(F.name);return}
   r.rooms.forEach(x=>{const o=r.R[x.i];if(!x.fail||!o)return;out.push(drvIssue(C,F,x.reach?'travel':'no-exit',[o.id],{disc:'fire',at:centroid(o.pts),text:x.reach?`${o.name||'Room'}: ${(x.mx/1000).toFixed(1)} m to the nearest marked exit, over the ${(r.travel/1000).toFixed(0)} m limit set in Checks`:`${o.name||'Room'} has no route to a marked exit`}))})});
@@ -102,8 +102,8 @@ REVIEW_CHECKS.push(
   C.floors.forEach(F=>C.each(F,()=>drvGapFloor(list).forEach(g=>{const A=F.by.get(g.a),B=F.by.get(g.b);if(!A||!B)return;const M=drvMover(A,B);
     out.push(drvIssue(C,F,'gap',[g.a,g.b],{disc:drvSysDisc(M.o),at:[g.x,g.y],text:`${g.txt}: ${fmt(Math.round(g.d))} apart, under the ${fmt(g.mm)} gap set for this plan`}))})));return out}});
 /* ---- travel distance, kept by what the floor looks like, so floors that are the same are worked out once and an edit costs one floor ---- */
-function drvEgress(C,F){const cfg=fireCfg(),pick=F.objs.filter(o=>o.t==='room'||(o.t==='wall'&&!o.site)||isCol(o)||isCore(o)||isOpening(o)),R=F.objs.filter(o=>o.t==='room');
-  const key=JSON.stringify([cfg.travel,P.wall||0,pick.map(o=>o.pts?[o.t,o.pts,o.nowall?1:0,o.th||0,o.closed?1:0]:[o.shape,o.cat,o.x,o.y,o.w,o.d,o.r||0,o.exit?1:0])]);
+function drvEgress(C,F){const cfg=fireCfg(),pick=F.objs.filter(o=>o.t==='room'||(o.t==='wall'&&!o.site)||isCol(o)||isCore(o)||isOpening(o)),R=F.objs.filter(o=>o.t==='room'&&!o.court);
+  const key=JSON.stringify([cfg.travel,P.wall||0,pick.map(o=>o.pts?[o.t,o.pts,(o.nowall?1:0)+(o.court?2:0),o.th||0,o.closed?1:0]:[o.shape,o.cat,o.x,o.y,o.w,o.d,o.r||0,o.exit?1:0])]);
   let v=DRV.eg.get(key);if(!v){C.each(F,()=>{const r=egressCompute(true),at=new Map(R.map((o,i)=>[o.id,i]));v=r.err?{err:r.err,noexit:/^Mark at least/.test(r.err)}:{travel:r.cfg.travel,rooms:r.rooms.map(x=>({i:at.get(x.id),mx:x.mx,reach:x.reach,fail:x.fail}))}});if(DRV.eg.size>200)DRV.eg.clear();DRV.eg.set(key,v)}
   return Object.assign({R},v)}
 /* ---- soft clashes on the floor in S.objs: list [{a, b, mm}], a and b system keys or '*' for any. The true distance between the two solids, clear face
@@ -148,7 +148,7 @@ const drvAiDisc=v=>{if(v==null||v==='')return null;const s=String(v).trim().toLo
    A plan nobody has reviewed has no rv, and is saved as before. Everything read from a file goes through rvClean (060-migrations.js): numbers in range,
    text cut to length, ids with no markup. It is called while the app starts, so it uses nothing declared above */
 function rvClean(v){if(!v||typeof v!=='object'||Array.isArray(v))return undefined;const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)),str=(s,n)=>String(s==null||typeof s==='object'?'':s).slice(0,n),key=s=>str(s,160).replace(/[^\w.:-]/g,'_'),int=(n,a,b,d)=>{n=typeof n==='number'?n:NaN;return isFinite(n)?Math.max(a,Math.min(b,Math.round(n))):d};
-  const SY=['sa','ra','ea','chw','spm','spb','dw','ct','tr'],DD=['arch','struct','mech','elec','plumb','fire','cost'],disc=d=>DD.includes(d)?d:'arch',sev=s=>s==='must'||s==='note'?s:'should',out={};
+  const SY=['sa','ra','ea','chw','spm','spb','dw','ct','tr','dt'],DD=['arch','struct','mech','elec','plumb','fire','cost'],disc=d=>DD.includes(d)?d:'arch',sev=s=>s==='must'||s==='note'?s:'should',out={};
   if(v.prio&&typeof v.prio==='object'){const p={};SY.forEach(k=>{const n=v.prio[k];if(typeof n==='number'&&n>=0&&n<=5&&n===Math.round(n)&&n!==3)p[k]=n});if(Object.keys(p).length)out.prio=p}
   if(v.gap&&typeof v.gap==='object'){const L=arr(v.gap.list).filter(g=>(g.a==='*'||g.a==='dr'||SY.includes(g.a))&&(g.b==='*'||g.b==='dr'||SY.includes(g.b))).slice(0,40).map(g=>({a:g.a,b:g.b,mm:int(g.mm,0,5000,0)}));if(L.length||v.gap.on)out.gap={on:v.gap.on?1:0,list:L}}
   const uniq=L=>{const s=new Set();return L.filter(x=>x.id&&!s.has(x.id)&&s.add(x.id))};

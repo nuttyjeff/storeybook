@@ -7,6 +7,7 @@
 function frameFree(){const box=$('#v3').getBoundingClientRect(),F={l:1,r:1,t:1,b:1};if(!(box.width>0&&box.height>0))return F;const cx=box.left+box.width/2,cy=box.top+box.height/2,hw=box.width/2,hh=box.height/2,
     at=e=>{if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height&&r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom?r:null};
   if(!PHONE()){const L=at($('#d-lib')),R=[at($('#d-insp')),at($('#ai-panel'))].filter(Boolean).sort((a,b)=>a.left-b.left)[0],D=at($('.dock'));if(L&&L.right<cx)F.l=(cx-L.right)/hw;if(R&&R.left>cx)F.r=(R.left-cx)/hw;if(D&&D.top>cy)F.b=(D.top-cy-(TOUCH?0:56))/hh}
+  else{/* a phone: the buttons along the foot, and the map credit over them */const D=[at($('#mbar')),at($('#map-credit'))].filter(r=>r&&r.top>cy).sort((a,b)=>a.top-b.top)[0];if(D)F.b=(D.top-cy)/hh}
   const B=at($('#v3 .v3bar'));if(B&&B.bottom<cy)F.t=(cy-B.bottom)/hh;
   /* a view covered almost wholly is framed as if nothing covered it; the smaller side sets both, so the plan stays in the middle */Object.keys(F).forEach(k=>{if(!(F[k]>0.3))F[k]=1});F.l=F.r=Math.min(F.l,F.r);return F}
 /* the box to frame, in 3D units, about the point looked at: half its width, height and depth */

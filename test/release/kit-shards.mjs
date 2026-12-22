@@ -16,6 +16,9 @@ export const SLOW=3,ROOM=105;
 const MATRIX=[['phone-3d-data','phone2d,view3d,data'],['tablet-views','tablet-desktop,views-building'],['objects-edit','objects,edit-create'],['shell','shell'],['robust','robust']],
   LY=['^(se|13mini|w320)$','^(15pm|px7|s8|13)$','^(ipmini|ip7|ipp11|ipp13)$','^(split678|split981|d1440|d1920|lap1280)$','^(?!(se|13mini|w320|15pm|px7|s8|13|ipmini|ip7|ipp11|ipp13|split678|split981|d1440|d1920|lap1280)$).*'],
   SU=[['sketchup-keys-a','edit-create,tablet-desktop,shell,view3d'],['sketchup-keys-b','views-building,data,objects,robust']];
+/* Safari's engine over three machines: the book, every other feature, and the rest */
+export function safariParts(){const all=TIERS.safari.only.split(','),out=[{name:'book',only:'build,smoke',check:'book',skip:''},{name:'features',only:'build,load,golden,smoke',check:'',skip:'book'},{name:'functions',only:'build,functions,sync,chaos,textfit,deploy',check:'',skip:''}];
+  const got=new Set(out.flatMap(p=>p.only.split(','))),lost=all.filter(l=>!got.has(l));if(lost.length)throw new Error('in no Safari part: '+lost.join(', '));return out}
 export function shards(tier,book){const T=TIERS[tier];if(!T||tier==='safari')throw new Error('no such kit to split: '+tier);const all=T.only.split(','),out=[],used=new Set(['build']);
   const add=(name,layers,x={})=>{const l=layers.filter(q=>all.includes(q));if(!l.length)return;l.forEach(q=>used.add(q));out.push({name,only:['build',...l].join(','),check:'',files:'',dev:'',skip:'',slow:'',noretry:'',...x})};
   add('core',['load','golden','smoke','textfit','detect','visual','perf','deploy'],{skip:'book'});add('functions-chaos',['functions','sync','chaos']);add('rules-users',['rules','except','users']);
@@ -28,4 +31,4 @@ export function shards(tier,book){const T=TIERS[tier];if(!T||tier==='safari')thr
   const lost=all.filter(l=>!used.has(l));if(lost.length)throw new Error('in no part: '+lost.join(', '));
   for(const id of book.flatMap(c=>[c.id,...(c.also||[])])){if(!/book/.test(id))throw new Error(`${id} would also run in core: a check in smoke/landing.mjs has "book" in its id`);const n=out.filter(s=>s.check&&new RegExp(s.check).test(id)).length;if(n!==1)throw new Error(`${id} is in ${n} parts`)}
   return out}
-if(process.argv[1]===fileURLToPath(import.meta.url)){const {checks}=await import('./checks/smoke/landing.mjs');console.log(JSON.stringify(shards(process.argv[2]||'quick',checks)));process.exit(0)}
+if(process.argv[1]===fileURLToPath(import.meta.url)){if(process.argv[2]==='safari'){console.log(JSON.stringify(safariParts()));process.exit(0)}const {checks}=await import('./checks/smoke/landing.mjs');console.log(JSON.stringify(shards(process.argv[2]||'quick',checks)));process.exit(0)}

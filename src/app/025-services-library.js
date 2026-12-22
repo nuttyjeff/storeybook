@@ -24,6 +24,9 @@ const ELEC_LIB_CODES=/^(PWD|PWO|DTD|DTO|ACR|DCT)$/;
 /* office fit-out (22 Dec 2026): glass doors for glass partitions, a monitor that stands on a desk, and a toilet cubicle with its WC, side panels and door.
    Drawn in 3D by 493-office-models.js. Sizes are DRAWING defaults chosen for this app: not product sizes and not from a code */
 const OFC_LIB_CSV="\nDG900,Glass door 900,Door,door,900,100,2100,,0,900,0,no,,,,,,\nDG1000,Glass door 1000,Door,door,1000,100,2100,,0,1000,0,no,,,,,,\nDG1800,Glass double door 1800,Door,door2,1800,100,2100,,0,900,0,no,,,,,,\nMN27,Monitor 27 inch on a desk,Equipment,rect,620,180,480,,0,0,0,yes,,,,,,730\nWCC0915,Toilet cubicle 900 x 1500 with WC,Sanitary,wc,900,1500,400,,0,0,0,no,,,,Sanitary,,";
+/* the courtyard sample's furniture (22 Dec 2026), drawn by 495-office-kit.js. Same standing: drawing defaults */
+const KIT_LIB_CSV="\nSTAR3,Star desk for three,Workstation,star,3060,2650,730,,3,0,0,no,,,,,,\nCH-LNG,"+'"Lounge chair, round shell"'+",Seating,chair,760,760,800,,0,0,0,yes,,,no,,,\nCH-CAF,"+'"Cafe chair, moulded seat"'+",Seating,chair,500,500,800,,0,0,0,yes,,,no,,,\nCH-STW,"+'"High stool, moulded seat"'+",Seating,round,440,440,920,,0,0,0,yes,,,,,,\nRUGR24,"+'"Rug, round 2400"'+",Lounge,round,2400,2400,14,,0,0,0,yes,,,,,,\nRUGP3020,"+'"Rug, patterned 3000 x 2000"'+",Lounge,rect,3000,2000,14,,0,0,0,yes,,,,,,\nPLBOX12,Planter box with leafy plants 1200,Equipment,rect,1200,400,1000,,0,0,0,no,,,,,,\nPDG45,"+'"Pendant light, glass dome"'+",Ceiling,pend,450,450,300,700,0,0,0,no,,,,,,";
+const KIT_LIB_CODES=/^(STAR3|CH-LNG|CH-CAF|CH-STW|RUGR24|RUGP3020|PLBOX12|PDG45|OUTFERN|OUTBED|OUTPATIO|OUTSTEP|OUTCAFE)$/;
 const OFC_LIB_CODES=/^(DG900|DG1000|DG1800|MN27|WCC0915)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV();
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV()+KIT_LIB_CSV;

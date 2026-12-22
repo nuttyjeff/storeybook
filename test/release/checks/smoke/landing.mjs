@@ -459,7 +459,7 @@ export const checks=[
       const mid=await sx();for(let i=0;i<40&&x<x0+40;i++){x+=phone?16:32;await P.move(x,y0);await pg.waitForTimeout(70)}await P.up(x,y0);
       await restShut();await pg.waitForTimeout(400);const shut=await sx();
       const lr=await ev(pg,()=>{const r=window.sbLanding.latchRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}});await P.tap(lr.x,lr.y);
-      await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed',null,{timeout:10000});await pg.waitForTimeout(1600);const bolted=await sx();
+      await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed',null,{timeout:30000});/* the slide itself, however slowly the page draws; a bolt that stops short still fails below */await pg.waitForFunction(()=>window.sbLanding.state.hasp<.05,null,{timeout:30000}).catch(()=>{});const bolted=await sx();
       add(R,id,`${phone?'phone (touch)':'desktop'}: the cover dragged part way open and back shuts; the bolt then slides home with a ${phone?'tap':'click'} and the book is bolted again`,
         mid.theta>40&&shut.phase==='unlatched'&&shut.theta===0&&/slide the bolt back/.test(shut.hint)&&shut.btn==='Slide the bolt to lock'&&bolted.phase==='closed'&&!bolted.latchOpen&&Math.abs(bolted.hasp)<.1&&/Undo the bolt/.test(bolted.hint)&&bolted.btn==='Undo the bolt',{mid,shut,bolted});
       if(!phone){
@@ -485,7 +485,7 @@ export const checks=[
       await P.tap(lr.x,lr.y);await locked();res.tap=true;
       if(!phone){await pg.waitForTimeout(1200);await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
         await pg.waitForTimeout(300);await pg.keyboard.press('Enter');await locked();res.enter=true;}
-      await pg.waitForTimeout(1500);const s=await ev(pg,()=>({phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta,hasp:+window.sbLanding.state.hasp.toFixed(2)}));const e=errsOf(pg);
+      await pg.waitForFunction(()=>window.sbLanding.state.hasp<.05,null,{timeout:30000}).catch(()=>{});const s=await ev(pg,()=>({phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta,hasp:+window.sbLanding.state.hasp.toFixed(2)}));const e=errsOf(pg);
       add(R,id,`${phone?'phone: a tap':'desktop: a click, and Enter,'} slides the bolt back straight after it is undone, without opening the book`,/slide the bolt back/.test(res.hint)&&lr.shown&&lr.label==='Slide the bolt to lock'&&res.tap&&(phone||res.enter)&&s.phase==='closed'&&s.theta===0&&Math.abs(s.hasp)<.1&&!e.length,{...res,end:s,errs:e.slice(0,3)})}
     catch(err){add(R,id,'relock straight away',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},

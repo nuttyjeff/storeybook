@@ -12,7 +12,7 @@ function glassLeaf(o,pv,slab,L,dh,K){const{THREE,mat,s,dark}=K,fr=mat(o.col||(da
 function cubicleSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,t=25,dw=Math.min(600,w-200),x0=-dw/2;
   return`<path class="b" d="M${-hw} ${-hd}H${hw}V${hd}H${-hw}Z" style="fill-opacity:.25"/><path class="b" d="M${-hw} ${-hd}h${t}V${hd}h${-t}ZM${hw-t} ${-hd}h${t}V${hd}h${-t}ZM${-hw} ${hd-t}H${x0}V${hd}H${-hw}ZM${x0+dw} ${hd-t}H${hw}V${hd}H${x0+dw}Z"/><path class="d" d="M${x0} ${hd-t}L${x0+dw*0.5} ${hd-t-dw*0.86}"/><rect class="b" x="-200" y="${-hd}" width="400" height="180" rx="30"/><ellipse class="b" cx="0" cy="${-hd+440}" rx="175" ry="260"/>`}
 /* draws the item in 3D and says true, or leaves it (false) to the other shapes */
-function officeModel(o,g,K){const mn=/^MN\d/.test(o.code||'');if(!mn&&!isCubicle(o))return false;const{M,box}=easeKit(g,K),w=o.w,d=o.d,hw=w/2,hd=d/2,H=Math.max(30,o.h||480);
+function officeModel(o,g,K){if(kitModel(o,g,K))return true;/* 495-office-kit.js */const mn=/^MN\d/.test(o.code||'');if(!mn&&!isCubicle(o))return false;const{M,box}=easeKit(g,K),w=o.w,d=o.d,hw=w/2,hd=d/2,H=Math.max(30,o.h||480);
   if(mn){/* faces +y, as a wall display does */const b=M(o.col||'#1b1f24'),y0=H*0.27;box(-hw,-20,hw,14,y0,H,b);box(-hw+12,14,hw-12,17,y0+16,H-12,M('#3f6f8f',{emissive:'#2b5876',emissiveIntensity:0.35}));box(-25,-45,25,-20,12,y0+60,M('#8c949b'));box(-hw*0.4,-hd,hw*0.4,hd*0.6,0,12,M('#8c949b'));return true}
   const p=M(o.col||'#cfd8d6'),T=1950,f=120,t=25,dw=Math.min(600,w-200),ch=M('#f4f6f7'),lid=M('#e3e8ea');
   box(-hw,-hd,-hw+t,hd,f,T,p);box(hw-t,-hd,hw,hd,f,T,p);box(-hw,hd-t,-dw/2,hd,f,T,p);box(dw/2,hd-t,hw,hd,f,T,p);

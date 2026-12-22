@@ -57,7 +57,36 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 ### After the eleven workstreams (22 Dec 2026)
 
 - [ ] **Score the AI's new instructions (Monday 28 Dec, US$10 cap).** The new wording is off by default. Run every suite with it off and on (`SB_AINEXT=1`), and the design team with the AI on. Done when: a scorecard shows both, and the wording is switched on only where no category drops.
-- [ ] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix.
+- [x] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix. Built 22 Dec (third batch).
+- [ ] **Cost estimates are still 31 % out on average** (test against four published building costs, 0 of 4 inside the range, 22 Dec). Done when: published costs for more buildings are in the test, offices first, and the published sum falls inside the range for most of them.
+- [ ] **Each quarter: add BCA's new tender price index row** to rule QS-I07 in docs/rules/quantity-surveying.md, and correct any quarter BCA has revised. Next: 4Q 2026.
+- [ ] **Score the plumbing rules before they go to main** (28 Dec run): SVC-D37 to SVC-D40 reach the AI specialists with the switch off too.
+- [ ] **Desk and table clutter, blinds and softer shrubs in 3D.** The new sample office still looks emptier than the owner's picture; window frames throw long stripes on the floor.
+- [ ] **Civic style: link the detached blocks** to the main building, and let the Floor planner plan each block.
+- [x] **Phone map: a corner close to the first one closes the plot early.** Done 22 Dec: only a tap on the green dot closes it.
+- [ ] **Separate voltages for trays and for the last runs to desks.** One high figure now makes the desk drops fail.
+- [ ] **Trays drawn before ducts and pipes** leave about one clash a building (12 in 10 trial buildings). In the design team's order it is 1 in 10.
+- [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
+- [ ] **24 checks fail when two heavy 3D pages run beside them** (none in GitHub's list). Some may hide app faults, as four of the last ten did. Trace p-axis-hold, s-stretch, s-ez-disc and s-svc-* first; the list is in the commit that added this line.
+- [ ] **Monday 28 Dec: score the new electrical and cost rules** (ELE-35, ELE-36, QS-I07, QS-I15) with `SB_AINEXT=1`, off and on. If no worse, delete `docs/rules/scored/*.txt` so the AI follows the rule files again.
+- [ ] **A brief that says no sprinklers still gets heads, on top of the lights** (8 must-fix on the eight-storey office). Also: the test suite marks down buildings that have none when the brief says none. (planner coder, 22 Dec)
+- [ ] **A school whose brief names no rooms is drawn without classrooms.** Ask in the interview. (planner coder, 22 Dec)
+- [ ] **Plan round lifts and stairs already drawn inside an outline.**
+- [ ] **"Workstations without power or data" still counts pieces, not seats.**
+- [ ] **iPad split view, 507 px: the plan's name box is 22 px wide.** Older than this work.
+- [ ] **Desktop: the "AI preview" bar at the top is half under the assistant window**, so its Undo cannot be read (the assistant has its own Accept and Undo). Seen 22 Dec at 1440 px.
+- [ ] **Phone: the AI bubble covers the end of the "vs before AI" legend.** Seen 22 Dec.
+- [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
+- [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
+- [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
+- [ ] **The quick kit on GitHub never finishes:** stopped by its two-hour limit on 22 Dec, twice. Done when: it ends within the limit with a result, with no check dropped.
+- [ ] **Checks that need a second try on GitHub** (six on 22 Dec, four of them two runs in a row, never here). Being traced.
+- [ ] **Score the cost specialist before the new index rules go to main** (28 Dec run): the rule text reaches the AI with the switch off too.
+- [x] **"Workstations" counts pieces, not desks (seen in the film, 22 Dec).** The new sample office has 28 four-person benches and 4 single desks: 116 places to work, and the tile says 32. Done when: a bench counts for the people it seats, everywhere the number shows, and 120 staff can be checked against it.
+- [ ] **Connexis: small kinks in the wall outline catch the light as streaks** on two storeys (evened out for the film only).
+- [ ] **Autosave stops for plans over about 4 to 8 MB** (20,000 to 40,000 pieces). The status line says so. Done when: a plan that opens can also be autosaved.
+- [ ] **3D is the first thing to freeze on a very full floor** (about 8,000 pieces on a computer, 2,000 on a phone). Done when: 20,000 pieces on one floor go to 3D on a computer in under 5 seconds.
+- [ ] **Confirm the large-file limits on a real phone** (owner's device).
 - [ ] **Singapore Standards, for the owner to furnish later (owner, 22 Dec: "assume i cant buy any SS for now").** Blocked until then; nobody guesses these figures. SS CP 52: sprinkler spacing, pipe sizes. SS 553 (2026 edition on sale): air for each room, duct speed. SS 531: light levels. Also paid and not read: SS EN 1991-1-1 Singapore annex (floor loads, asked of an engineer) and SS 636 (water pipe sizes). Check the edition and that the licence allows sharing first. Done when: the rules are drafted with clause numbers, approved by the owner and used by the app.
 - [ ] **"Lay out" for structure on a plan drawn by hand (found 22 Dec).** On the demo office it takes must-fix issues from 6 to 65: columns and beams land on rooms and services already there. Done when: it works round what is drawn, or refuses with the reason, and must-fix issues do not rise on the demo office and the sample.
 - [ ] **Air for every room that needs it.** The four test buildings give air to 52 to 67 % of the rooms counted. Done when: each room without air is either one that needs none, with the reason, or is served.

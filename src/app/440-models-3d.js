@@ -82,8 +82,8 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
   const sph=(r,x,y,z,mm)=>add(new THREE.SphereGeometry(r*s,14,10),mm,x,y,z);
   const rrect=(hw,hd,r)=>{r=Math.min(r,hw,hd);const p=[];[[hw-r,-hd+r,-Math.PI/2],[hw-r,hd-r,0],[-hw+r,hd-r,Math.PI/2],[-hw+r,-hd+r,Math.PI]].forEach(([cx,cy,a0])=>{for(let k=0;k<=5;k++){const t=a0+k/5*Math.PI/2;p.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}});return p};
   const H=Math.max(30,o.h||750),w=o.w,d=o.d,hw=w/2,hd=d/2,shp=o.shape,nm=(o.name||'').toLowerCase(),code=(o.code||'').toUpperCase();
-  const wood=M(dark?PAL.woodD:PAL.wood),blk=M(PAL.blk),steel=M(PAL.steel,{metalness:0.5,roughness:0.4});
-  const caster=(x,z)=>{sph(22,x,24,z,blk)};
+  /* a colour given to the piece (Paint, Details) is the colour of its top, timber or cloth; without one it looks as it always has */const wood=M(o.col||(dark?PAL.woodD:PAL.wood)),blk=M(PAL.blk),steel=M(PAL.steel,{metalness:0.5,roughness:0.4});
+  const caster=(x,z)=>{add(new THREE.SphereGeometry(22*s,8,5),blk,x,24,z)};
   /* site items: trees, gates, barriers, parking, guardhouse */
   if(o.cat==='Site'){
     if(shp==='tree'){const leaf=M(dark?'#3f6b45':'#5f9a5c');if(H<1500){add(new THREE.SphereGeometry(1,16,12),leaf,0,H/2,0).scale.set(hw*s,H/2*s,hd*s);return}
@@ -130,25 +130,25 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
     box(-hw+30,-hd+30,hw-30,-hd+55,H-170,H,wood);return}
   if(shp==='chair'){
     /* office chair: five-star base on castors, gas lift, upholstered seat, mesh back, T-arms, headrest on executive chairs */
-    const head=/exec/.test(nm)||code==='CH-EXEC';const R=Math.min(w,d)*0.46,seatY=470;
+    const head=/exec/.test(nm)||code==='CH-EXEC';const R=Math.min(w,d)*0.46,seatY=470,fab=M(o.col||PAL.fab);
     for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;const leg=new THREE.Mesh(new THREE.BoxGeometry(R*s,26*s,44*s),blk);leg.geometry.translate(R/2*s,0,0);leg.position.set(0,62*s,0);leg.rotation.y=-a;leg.castShadow=true;g.add(leg);caster(Math.cos(a)*(R-18),Math.sin(a)*(R-18))}
     cyl(40,50,90,0,0,blk);cyl(22,90,seatY-60,0,0,steel);box(-70,-80,70,80,seatY-70,seatY-40,blk);
-    const sw=Math.min(w*0.78,520),sd=Math.min(d*0.78,500);ext(rrect(sw/2,sd/2,60).map(p=>[p[0],p[1]+20]),seatY-40,seatY+25,M(PAL.fab));
+    const sw=Math.min(w*0.78,520),sd=Math.min(d*0.78,500);ext(rrect(sw/2,sd/2,60).map(p=>[p[0],p[1]+20]),seatY-40,seatY+25,fab);
     const backTop=H-(head?190:0),bh=Math.max(320,backTop-(seatY+90));
     box(-25,-sd/2-10,25,-sd/2+50,seatY-40,seatY+90,blk);
     const back=new THREE.Group();back.position.set(0,(seatY+90)*s,(-sd/2+5)*s);back.rotation.x=-0.13;g.add(back);
-    const bw=sw*0.92;const panel=new THREE.Mesh(new THREE.BoxGeometry(bw*s,bh*s,22*s),M(PAL.mesh,{transparent:true,opacity:0.92}));panel.position.set(0,bh/2*s,0);panel.castShadow=true;back.add(panel);
+    const bw=sw*0.92;const panel=new THREE.Mesh(new THREE.BoxGeometry(bw*s,bh*s,22*s),o.col?M(carpShade(o.col,0.08)):M(PAL.mesh,{transparent:true,opacity:0.92}));panel.position.set(0,bh/2*s,0);panel.castShadow=true;back.add(panel);
     [[-bw/2,1],[bw/2,-1]].forEach(([x])=>{const f=new THREE.Mesh(new THREE.BoxGeometry(28*s,bh*s,32*s),blk);f.position.set(x*s,bh/2*s,0);f.castShadow=true;back.add(f)});
     const tf=new THREE.Mesh(new THREE.BoxGeometry(bw*s,28*s,32*s),blk);tf.position.set(0,bh*s,0);back.add(tf);
     const lum=new THREE.Mesh(new THREE.BoxGeometry(bw*0.7*s,60*s,30*s),blk);lum.position.set(0,bh*0.28*s,12*s);back.add(lum);
     if(head){const post=new THREE.Mesh(new THREE.BoxGeometry(40*s,120*s,20*s),blk);post.position.set(0,(bh+50)*s,-6*s);back.add(post);
-      const hr=new THREE.Mesh(new THREE.BoxGeometry(bw*0.62*s,130*s,45*s),M(PAL.fab));hr.position.set(0,(bh+150)*s,0);hr.castShadow=true;back.add(hr)}
-    if(hasArms(o)){const ax=sw/2+25;[-1,1].forEach(sg=>{box(sg*ax-14,-30,sg*ax+14,10,seatY-30,seatY+190,blk);box(sg*ax-38,-sd*0.35,sg*ax+38,sd*0.32,seatY+190,seatY+220,M(PAL.fab))})}
+      const hr=new THREE.Mesh(new THREE.BoxGeometry(bw*0.62*s,130*s,45*s),fab);hr.position.set(0,(bh+150)*s,0);hr.castShadow=true;back.add(hr)}
+    if(hasArms(o)){const ax=sw/2+25;[-1,1].forEach(sg=>{box(sg*ax-14,-30,sg*ax+14,10,seatY-30,seatY+190,blk);box(sg*ax-38,-sd*0.35,sg*ax+38,sd*0.32,seatY+190,seatY+220,fab)})}
     return}
   if(shp==='round'&&o.cat==='Seating'){cyl(hw,H-55,H,0,0,M(PAL.fab));cyl(24,70,H-55,0,0,steel);add(new THREE.TorusGeometry(hw*0.7*s,10*s,8,32),steel,0,300,0).rotation.x=Math.PI/2;cyl(hw*0.8,0,25,0,0,blk);return}
 
   /* ---------- lounge ---------- */
-  if(shp==='sofa'){const fb=M(PAL.sofa),ar=Math.min(w*0.12,180),seat=430;
+  if(shp==='sofa'){const fb=M(o.col||PAL.sofa),ar=Math.min(w*0.12,180),seat=430;
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>box(sx*(hw-50)-15,sz*(hd-50)-15,sx*(hw-50)+15,sz*(hd-50)+15,0,90,blk));
     box(-hw,-hd,hw,hd,90,seat-90,fb);const n=Math.max(1,Math.round((w-2*ar)/650));const cw=(w-2*ar)/n;
     for(let i=0;i<n;i++)box(-hw+ar+i*cw+6,-hd+d*0.25,-hw+ar+(i+1)*cw-6,hd-10,seat-90,seat,fb);
@@ -366,6 +366,7 @@ function frame3D(kind){const{camera,controls}=T3;camera.rotation.order='XYZ';con
   /* as near as shows the whole plan, floor to wall top, clear of the panels (491-ease-frame.js) */const d=frameFit(kind==='top'?[0,1,0.0001]:bldView?[1.25,0.75,1.6]:[0.5,0.62,0.8]);
   camera.near=Math.max(0.01,Math.min(sp,d)/2000);camera.far=Math.max(sp*30,d*6);camera.updateProjectionMatrix();controls.update()}
 function set3D(on){
+  if(on&&!is3D&&!d3Ok(bldView||roofMode?'bld':'floor',()=>set3D(true)))return;
   if(!on&&WALK.on)walkStop(true);if(!on)bldView=false;if(on&&roofMode)bldView=true;
   if(on&&!T3&&!(window.THREE&&window.THREE.OrbitControls)){toast('Loading 3D…');ensureThree().then(()=>set3D(on)).catch(e=>toast('3D view is not available: '+e.message));return}
   if(on){try{if(!T3)init3D()}catch(e){toast('3D view is not available: '+e.message);return}}
@@ -385,5 +386,5 @@ function campSync(){const b=$('#vcamp');if(!b)return;/* on a phone the bar has n
 $('#vcamp').addEventListener('click',()=>{if(tabs.length<2)return;try{campusAutoPlace()}catch(e){console.warn(e)}BV.campus=true;const c=$('#v3-campus');if(c)c.checked=true;if(!(is3D&&bldView))setView('bld');else{T3.framed=false;build3D()}campSync()});
 ['v2d','v3d','b-walk'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('click',()=>setTimeout(campSync,0))});addEventListener('resize',()=>{try{campSync()}catch(e){}});
 /* the selection is kept through Building view (it picks floors, not objects) and is still there when you come back */
-function setView(v){if(WALK.on)walkStop(true);
+function setView(v){if(v!=='2d'&&!d3Ok(v==='bld'||roofMode?'bld':'floor',()=>setView(v)))return;if(WALK.on)walkStop(true);
   if(v==='2d')return set3D(false);const was=bldView;bldView=v==='bld';if(bldView&&tool!=='select')setTool('select');if(is3D&&was===bldView)return;if(is3D){$('#v3d').classList.toggle('on',!bldView);$('#vbld').classList.toggle('on',bldView);$('#main').classList.toggle('bldmode',bldView);if(!bldView)bldLabels(null);T3.framed=false;build3D();updateHint();return}set3D(true)}

@@ -4,10 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **22 Dec 2026 · E1. How many interview designs a day on the preview site.** *What it is:* the architect that interviews you runs as an agent job on the Claude platform. The app allows 5 such jobs a day from one address, so nobody can run up a bill. *Where it shows:* nowhere for users; it limits our own testing on the preview site. *Why it came up:* the new test has 12 made-up clients, so scoring all of them takes three days at 5 a day. *Options:* (a) allow 20 a day on preview sites only, live stays at 5; (b) keep 5 and score five clients on Monday 28 Dec, the rest later. *Costs or risks:* one interview and design is estimated at US$0.28 (not measured), all 12 at about US$3.40; the US$10 Monday cap stays either way. With (a) someone who has the passcode could spend more on the preview. *Can it change later:* yes, one number. *Recommended:* (a). *Meanwhile:* 5. The live site stays at 5 a day for each internet address, shared by an office, until Monday shows the real cost of one design (each is capped at US$1.50).
+- **22 Dec 2026 · E2. How much of an odd-shaped plot the civic style fills.** *What it is:* on a triangle or other odd shape the style now adds up to four lower blocks beside the main building, 9 m apart, with paving, lawns and trees between. *Where it shows:* Build on this plot, style Civic. *Why it came up:* one rectangle left most of your plot empty; it now covers 43 % instead of 25 %. *Options:* (a) keep it; (b) one longer building only, the rest garden. *Costs or risks:* (a) the extra blocks are open floors with no link to the main building yet, and the 9 m is a drawing choice, not a rule. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a).
+- **22 Dec 2026 · E3. A brief that says "no sprinklers" where a rule asks for them.** *What it is:* the assistant asks about sprinklers before every design, as you decided. If the person answers no, but the building is one where an approved SCDF rule asks for sprinklers, the app has to do something. *Where it shows:* the assistant's reply and the Review tab. *Why it came up:* today the design ends up with sprinkler heads anyway, drawn over the lights, which is neither what was asked nor a clean design. *Options:* (a) draw none, say plainly which rule asks for them, and offer to add them. The person stays in charge and is warned. (b) Draw them anyway and say why. Closer to the code, but ignores the answer. (c) Refuse to design until sprinklers are accepted. Safest, but blocks an early sketch. *Cost or risk:* none in money; with (a) a person could ignore the warning, so the design is never called compliant. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a) is being built.
 
 ## Answered
 
+- **22 Dec 2026 · F1. The new sample office round a planted courtyard.** The owner: "office i had in mind - close enough - use that for sample office layout." It becomes the app's sample floor and the film's office. (owner)
+- **22 Dec 2026 · F2. The owner's own land in the film.** With every place and street name removed, the shape of the land and the roads may be shown: "it's ok". Its corners, place name and the owner's screenshot stay out of the repository. (owner)
+- **22 Dec 2026 · D1. First-storey drains joining a stack.** Approved in principle: read PUB's four drawings, write the rule with the real zone, build it if clear, else bring it back. Read the same day: clear, all four. Rule SVC-D41 written and built. (owner)
+- **22 Dec 2026 · D2. Two plumbing questions for the engineers' request.** Add both: the pantry sink stack's vent, and where the 37 m is measured. (owner)
+- **22 Dec 2026 · D3. All the furniture of a big building, on a phone.** Keep 14,000 pieces before the app asks. (owner)
+- **22 Dec 2026 · D4. The plot in the film.** The owner's own plot. The place's name must not be readable in the film. (owner)
 - **22 Dec 2026 · Services in 3D when a plan opens.** Real finishes, as built. (owner)
 - **22 Dec 2026 · A1. Sprinkler spacing.** Not buying SS CP 52 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the spacing stays typed, labelled "starting value, not a rule".
 - **22 Dec 2026 · A2. Air for each room and duct speed.** Not buying SS 553 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the boxes stay empty until typed and ducts keep a drawing size.
@@ -16,25 +24,25 @@ None.
 - **22 Dec 2026 · A5. Desk outlets and electrical loads.** Ask an electrical engineer. On the one-page request. (owner)
 - **22 Dec 2026 · A6. Light level.** Not buying SS 531 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the app says the level is not checked.
 - **22 Dec 2026 · A7. Planner figures.** Keep 1 lift for 250 people, 0.4 m² of toilet a person, 1 meeting room for 30 people, labelled as starting values. (owner)
-- **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. To build: today it assumes none. (owner)
-- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. To build. (owner)
-- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. To build. (owner)
-- **22 Dec 2026 · B3. Telecommunication cables.** Approved: separation (REV-P4) and stack order (REV-P3). REV-P1 and REV-P2 wait for a telecommunication engineer. To build. (owner)
+- **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. Built the same day. (owner)
+- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. Built the same day (SVC-D38 to SVC-D40). (owner)
+- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. Built the same day (SVC-D37, "Site height" in Floors). (owner)
+- **22 Dec 2026 · B3. Telecommunication cables.** Approved: separation (REV-P4) and stack order (REV-P3). REV-P1 and REV-P2 wait for a telecommunication engineer. Built the same day (ELE-35 and ELE-36). (owner)
 - **22 Dec 2026 · B4. Gaps between services.** Ask the engineers. The check stays off until they reply. On the one-page request. (owner)
 - **22 Dec 2026 · C1. Which service moves when two clash.** Keep: smaller ones dip, drains stay. (owner)
 - **22 Dec 2026 · C2. Limit for one run of the AI design team.** Keep US$4. Come back with the real cost after the run of Monday 28 December. (owner)
 - **22 Dec 2026 · C3. What the design team opens on.** "No AI", as built. (owner)
 - **22 Dec 2026 · C4. How the design team is marked.** Count the brief more: brief 30, services reaching every room 15; must-fix 25, clashes 15 and the rest 15 unchanged. Earlier results are re-marked. (owner)
 - **22 Dec 2026 · C5. A cost figure without a source.** Ask the AI again, as built. (owner)
-- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. (owner)
-- **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. To build. (owner)
+- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. Built the same day (rule QS-I15): a year is counted as four quarters; fit-out, refurbishment and lift rates are not adjusted. (owner)
+- **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. Built the same day. (owner)
 - **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
 - **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes. The owner added it the same day; checked read-only: Production is `live`, Preview is `preview`. It takes effect when the code that reads it reaches each site. (owner)
-- **22 Dec 2026 · C10. Very large files.** Not a yes to 60,000 and 1,000,000. The owner: "figure out whats a good value before the app freezes." To do: measure on a computer and a slowed-down phone, then set the limits from the result. (owner)
-- **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. (owner)
-- **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. (owner)
+- **22 Dec 2026 · C10. Very large files.** The owner: "figure out whats a good value before the app freezes." Measured the same day ("freezes" = no answer for over 5 seconds). What counts is the fullest floor. Computer: asks over 8,000 pieces on one floor or 100,000 in all, refuses over 40,000 or 300,000. Phone or tablet: asks over 2,000 or 40,000, refuses over 7,500 or 80,000. A plan already in My plans is never refused. Phone figures are from an emulated phone. (owner) Between the two limits the app asks again just before 3D, Walk or Building is drawn: over 8,000 pieces on the open floor on a computer, 2,000 on a phone or tablet. "Open 3D anyway" holds until the plan is closed.
+- **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. Built the same day. (owner)
+- **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. Built the same day. (owner)
 - **22 Dec 2026 · C13. Outside doors on upper floors.** Only where there is a balcony or roof, as built. (owner)
-- **22 Dec 2026 · C14. Drains over the pantry below.** Stays must-fix; the planner then learns to put a store or corridor under the sink. To build. (owner)
+- **22 Dec 2026 · C14. Drains over the pantry below.** Stays must-fix; the planner then learns to put a store or corridor under the sink. Built the same day: the pantry changes place on alternate floors. (owner)
 - **22 Dec 2026 · C15. Services in the sample office.** The first sample stays clean; a second one with full services follows. To build. (owner)
 - **22 Dec 2026 · C16. State Crest on the CMPB building in the film.** Keep the wall plain. (owner)
 - **22 Dec 2026 · C17. Map for drawing a plot.** OpenStreetMap only. No OneMap registration, no Google Maps. (owner)

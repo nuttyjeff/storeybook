@@ -229,7 +229,7 @@ function suKey(e,k,mod){
   /* SketchUp's default keys. StoreyBook's own keys that do not clash keep working */
   const map={l:'poly',r:'room',m:'su-move',q:'su-rotate',e:'su-erase',t:'su-tape',b:'paint',h:'pan',f:'su-offset',s:'su-scale',c:'su-circle',a:'su-arc'};
   if(map[k]&&!e.shiftKey){setTool(map[k]);return true}
-  if(k==='o'&&!e.shiftKey){if(!is3D)set3D(true);toast('Orbit: drag in the 3D view · Tab goes back to the plan');return true}
+  if(k==='o'&&!e.shiftKey){if(!is3D)set3D(true);if(!d3Asking())toast('Orbit: drag in the 3D view · Tab goes back to the plan');return true}
   if(k==='p'&&!e.shiftKey){setTool('su-push');return true}
   if(k==='z'&&e.shiftKey){if(is3D)frame3D('persp');else fit();return true}
   if(k==='g'&&!e.shiftKey){suCompMake();return true}
@@ -372,10 +372,10 @@ function suTapeDist(w){const[a,b]=SU.tp.base,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hy
 function suTapeCommit(){const t=SU.tp;if(!t)return;SU.tp=null;if(!t.d){toast('Pull away from the edge, or type a distance');render();updateHint();return}checkpoint();S.guides=(S.guides||[]).concat([suGuideAt(t.base,t.d)]);SU.last={kind:'tp',base:t.base,d:t.d,ids:[],copies:[]};SU.last.sig=suSig();SU.last.pl=past.length;markDirty();render();updateHint();vcbSync()}
 function suGuidesClear(){if(!S.guides||!S.guides.length)return toast('No guides to delete');checkpoint();delete S.guides;markDirty();render();toast('Guides deleted')}
 /* ---- 3D: standard views, parallel projection, X-ray ---- */
-function suView(k){if(!is3D){set3D(true);setTimeout(()=>suView(k),400);return}if(!T3)return;const{camera,controls}=T3;const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0,d=sp*(SU.par?40:1.4);controls.target.set(cx,cy,cz);
+function suView(k){if(!is3D){if(!d3Ok('floor',()=>suView(k)))return;set3D(true);setTimeout(()=>suView(k),400);return}if(!T3)return;const{camera,controls}=T3;const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0,d=sp*(SU.par?40:1.4);controls.target.set(cx,cy,cz);
   const P_={top:[cx,cy+d,cz+0.0001],front:[cx,cy+sp*0.15,cz+d],back:[cx,cy+sp*0.15,cz-d],right:[cx+d,cy+sp*0.15,cz],left:[cx-d,cy+sp*0.15,cz],iso:[cx+d*0.62,cy+d*0.62,cz+d*0.62]}[k];if(!P_)return;camera.position.set(P_[0],P_[1],P_[2]);
   camera.near=Math.max(0.01,sp/2000)*(SU.par?20:1);camera.far=Math.max(sp*30,d*4);camera.updateProjectionMatrix();controls.update();T3.need=true;toast({top:'Top',front:'Front',back:'Back',right:'Right',left:'Left',iso:'Iso'}[k]+' view')}
-function suParallel(on){/* from the plan it opens 3D first, as the View commands do (it used to do nothing there) */if(!is3D){set3D(true);setTimeout(()=>suParallel(on),400);return}if(!T3){if(on!==undefined)SU.par=on;return}const{camera,controls}=T3;if(T3.fov0==null)T3.fov0=camera.fov;on=on===undefined?!SU.par:on;if(on===!!SU.par)return;
+function suParallel(on){/* from the plan it opens 3D first, as the View commands do (it used to do nothing there) */if(!is3D){if(!d3Ok('floor',()=>suParallel(on)))return;set3D(true);setTimeout(()=>suParallel(on),400);return}if(!T3){if(on!==undefined)SU.par=on;return}const{camera,controls}=T3;if(T3.fov0==null)T3.fov0=camera.fov;on=on===undefined?!SU.par:on;if(on===!!SU.par)return;
   const t=controls.target,dir=camera.position.clone().sub(t),d=dir.length(),h=2*d*Math.tan(camera.fov*Math.PI/360),f2=on?2:T3.fov0,d2=h/(2*Math.tan(f2*Math.PI/360));
   SU.par=on;camera.fov=f2;camera.position.copy(t.clone().add(dir.normalize().multiplyScalar(d2)));camera.near=Math.max(0.01,d2/400);camera.far=Math.max(T3.span*30,d2*4);camera.updateProjectionMatrix();controls.update();T3.need=true;toast(on?'Parallel projection (camera far away with a narrow lens)':'Perspective')}
 const suXmats=new Map();
@@ -387,7 +387,7 @@ function suXray(on){SU.xray=on===undefined?!SU.xray:on;if(is3D)suXrayApply(SU.xr
 /* ---- Scenes: saved views as tabs across the top of the plan, saved with the plan ---- */
 function suSceneGrab(){const sc={v:{x:V.x,y:V.y,k:V.k},d3:!!is3D};if(is3D&&T3){const c=T3.camera,t=T3.controls.target;sc.cam={p:[c.position.x,c.position.y,c.position.z],t:[t.x,t.y,t.z],fov:c.fov};sc.par=!!SU.par}if(SU.xray)sc.xray=true;if(SU.hidden.size)sc.hidden=[...SU.hidden];return sc}
 function suSceneAdd(){checkpoint();S.scenes=(S.scenes||[]).concat([Object.assign({name:'Scene '+((S.scenes||[]).length+1)},suSceneGrab())]);markDirty();suScenesBar();toast('Scene added · click its tab to come back to this view')}
-function suSceneGo(i){const sc=(S.scenes||[])[i];if(!sc)return;SU.hidden=new Set(sc.hidden||[]);const fin=()=>{if(sc.d3&&T3&&sc.cam){const c=T3.camera;if(T3.fov0==null)T3.fov0=c.fov;SU.par=!!sc.par;c.fov=sc.cam.fov||c.fov;c.position.set(...sc.cam.p);T3.controls.target.set(...sc.cam.t);c.updateProjectionMatrix();T3.controls.update();T3.need=true}SU.xray=!!sc.xray;if(is3D){build3D();suXrayApply(SU.xray)}render();suScenesBar(i)};
+function suSceneGo(i){const sc=(S.scenes||[])[i];if(!sc)return;if(sc.d3&&!is3D&&!d3Ok('floor',()=>suSceneGo(i)))return;SU.hidden=new Set(sc.hidden||[]);const fin=()=>{if(sc.d3&&T3&&sc.cam){const c=T3.camera;if(T3.fov0==null)T3.fov0=c.fov;SU.par=!!sc.par;c.fov=sc.cam.fov||c.fov;c.position.set(...sc.cam.p);T3.controls.target.set(...sc.cam.t);c.updateProjectionMatrix();T3.controls.update();T3.need=true}SU.xray=!!sc.xray;if(is3D){build3D();suXrayApply(SU.xray)}render();suScenesBar(i)};
   if(sc.d3&&!is3D){set3D(true);let n=0;const wt=()=>{if(T3&&is3D)fin();else if(n++<40)setTimeout(wt,100)};setTimeout(wt,100)}else{if(!sc.d3&&is3D)set3D(false);if(!sc.d3){V.x=sc.v.x;V.y=sc.v.y;V.k=sc.v.k;applyView()}fin()}}
 function suSceneUpdate(i){const sc=(S.scenes||[])[i];if(!sc)return;checkpoint();Object.assign(sc,suSceneGrab());if(!SU.hidden.size)delete sc.hidden;if(!SU.xray)delete sc.xray;markDirty();toast('Scene updated')}
 function suSceneDel(i){if(!(S.scenes||[])[i])return;checkpoint();S.scenes.splice(i,1);if(!S.scenes.length)delete S.scenes;markDirty();suScenesBar()}

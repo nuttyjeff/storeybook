@@ -5,35 +5,7 @@
 
 ## Read at source, ready to decide
 
-### P-MECH-1: How the building gets its water, by height
-
-- **Statement:** The highest water fitting up to 25 m above mean sea level can be fed straight from the public main. Above 25 m and up to 37 m it is fed from a high level storage tank. Above 37 m, a low level tank and pumps lift the water to a high level tank. A high level tank holds about one day's use.
-- **Source:** PUB, Handbook on Application for Water Supply, 2022 edition, sections 2.2.1 to 2.2.3 (which cites SS 636)
-- **Link:** https://www.pub.gov.sg/-/media/PUB/PDF/Handbook_on_Application_for_Water_Supply_2022.pdf
-- **What it would change:** the water step would say which arrangement the building needs and ask for tank and pump rooms. It needs the site's level above sea level, which the plan does not hold: a new input.
-- **Owner note:**
-
-### P-MECH-2: A second drainage stack for the lowest toilets
-
-- **Statement:** In a fully ventilated or a ventilated stack system, a secondary discharge stack of at least 100 mm is provided. The pipes of the 2nd and 3rd storeys go to it (or of the next two storeys up if those have none), and it carries on up as the ventilating stack of the storeys above.
-- **Source:** PUB, Code of Practice on Sewerage and Sanitary Works, 3rd edition, March 2025, clause 4.3.3e, pages 20 to 21
-- **Link:** https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practice-on-Sewerage-and-Sanitary-Works-3rd-Edition--Mar-2025.pdf
-- **What it would change:** the drainage step would draw two stacks at each toilet block. Today it draws one, and its note leaves the choice of system to the plumbing engineer.
-- **Owner note:**
-
-### P-MECH-3: Drain sizes never shrink towards the stack, and drains join on a slant
-
-- **Statement:** A discharge pipe is not reduced in the direction of flow. Every junction is 45 degrees or a sweep.
-- **Source:** the same code of practice, clause 4.3.3c and d, page 20
-- **What it would change:** a review check on drain sizes along a line. The layout already uses one size throughout. Its tees are drawn square: they would become slanted.
-- **Owner note:**
-
-### P-MECH-4: Kitchen sink floor traps kept off toilet drains
-
-- **Statement:** A floor trap serving a kitchen sink does not connect to a stack or pipe that takes flow from a toilet.
-- **Source:** the same code of practice, clause 4.3.3g, page 21
-- **What it would change:** a pantry's drain would get its own stack. Today the drainage step joins any fitting or floor trap within 6 m to one stack, so a pantry beside a toilet can share it. The app cannot yet tell a kitchen sink's trap from another: the room's name would decide.
-- **Owner note:**
+None left. P-MECH-1 to 4 were approved by the owner on 22 Dec 2026 and moved to `docs/rules/services.md` as SVC-D37 to SVC-D40.
 
 ## Not read: a person with the standard must fill these in
 
@@ -53,4 +25,5 @@ No figure is written below, because none was read in a public Singapore source.
 
 ## Change log
 
+- 22 Dec 2026: P-MECH-1 to 4 approved by the owner and moved to `docs/rules/services.md` (SVC-D37 to SVC-D40).
 - 22 Dec 2026: first draft.

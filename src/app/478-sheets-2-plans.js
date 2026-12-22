@@ -4,7 +4,7 @@
    presentation choices of this app, not rules from any code or drawing standard. */
 const SH_SCALES=[20,25,50,75,100,150,200,250,300,400,500,750,1000,1250,1500,2000,2500,5000];
 /* which discipline a service system belongs to. A system added later that is not in the table is placed by the words in its name */
-const SH_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire',ct:'elec',tr:'elec'};
+const SH_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire',ct:'elec',tr:'elec',dt:'elec'};
 function shSysDisc(k){if(SH_SYS[k])return SH_SYS[k];const T=SVC_SYS[k]||{},n=String(T.n||'').toLowerCase();if(/^(mech|plumb|fire|elec)$/.test(T.disc||''))return T.disc;return/sprink|fire|hose|hydrant|(dry|wet) ris/.test(n)?'fire':/cable|power|light|data|tray|conduit|earth|electr|busbar|bus duct|telecom/.test(n)?'elec':/water|drain|waste|soil|vent pipe|sanitary|rain|sewer/.test(n)&&!/chill|condenser/.test(n)?'plumb':'mech'}
 const SH_DISC={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire services',cost:'Cost'};
 /* the ceiling items and equipment of each discipline */

@@ -19,11 +19,11 @@ function teamBriefRead(q){const t=' '+String(q||'').replace(/,(?=\d{3}\b)/g,'')+
   if(per){const f=+(per[1]||per[2]);b.area_m2=b.storeys?Math.round(f*b.storeys):null;if(!b.storeys)b.notes=f+' m² a floor'}
   else{/* an area said of the site or plot is not the building's */const all=[...t.matchAll(new RegExp(A,'gi'))].filter(m=>!/(site|plot|land)[^.]{0,20}$/i.test(t.slice(Math.max(0,m.index-30),m.index))&&!/^\s*(site|plot|of land)/i.test(t.slice(m.index+m[0].length)));if(all.length)b.area_m2=Math.max(...all.map(m=>+m[1]))}
   b.people=one('(\\d+)\\s*(?:people|persons?|staff|employees|occupants|workers|students|guests|residents|pax)\\b','(?:for|house|houses|accommodate)\\s+(\\d+)\\s+(?:office )?(?:people|staff|desks)');
-  if(site){b.site_w=+site[1];b.site_d=+site[2]}return b}
+  if(site){b.site_w=+site[1];b.site_d=+site[2]}const spr=archSprRead(q);if(spr!=null)b.sprinklers=spr;return b}
 const TEAM_BF=[['use','Use',0],['storeys','Storeys',1],['basements','Basements',1],['area_m2','Total floor area, m²',2],['people','People',1],['site_w','Site width, m',2],['site_d','Site depth, m',2]];
-function teamBriefClean(b){const o={prompt:String(b.prompt||'').slice(0,4000),notes:String(b.notes||'').slice(0,2000)};TEAM_BF.forEach(([k,,t])=>{if(!t){o[k]=String(b[k]||'').slice(0,60);return}const v=+b[k];o[k]=b[k]===''||b[k]==null||!(v>0)||!isFinite(v)?null:t===1?Math.min(k==='people'?1e6:120,Math.round(v)):Math.min(5e6,v)});if(o.basements)o.basements=Math.min(20,o.basements);return o}
+function teamBriefClean(b){const o={prompt:String(b.prompt||'').slice(0,4000),notes:String(b.notes||'').slice(0,2000)};TEAM_BF.forEach(([k,,t])=>{if(!t){o[k]=String(b[k]||'').slice(0,60);return}const v=+b[k];o[k]=b[k]===''||b[k]==null||!(v>0)||!isFinite(v)?null:t===1?Math.min(k==='people'?1e6:120,Math.round(v)):Math.min(5e6,v)});if(o.basements)o.basements=Math.min(20,o.basements);/* yes, no, or left out: not said yet, so it is asked */if(typeof b.sprinklers==='boolean')o.sprinklers=b.sprinklers;return o}
 /* what the plan already says, for a run on a plan that has rooms: only the fields the words left empty */
-function teamBriefFill(b){try{syncFloorOut(S);ensureBld(S);const up=S.bld.levels.filter(l=>l.kind!=='B'),any=S.bld.levels.some(l=>(floorObjsOf(S,l.id)||[]).some(o=>o.t==='room'));if(!any)return b;if(!b.storeys)b.storeys=up.length;if(!b.area_m2){const a=costCalc().gfa;if(a>0)b.area_m2=Math.round(a)}}catch(e){console.error(e)}return b}
+function teamBriefFill(b){try{syncFloorOut(S);ensureBld(S);const up=S.bld.levels.filter(l=>l.kind!=='B'),any=S.bld.levels.some(l=>(floorObjsOf(S,l.id)||[]).some(o=>o.t==='room'));if(!any)return b;/* the answer given when this building was planned, shown in the brief where it can be changed */const k=S.bld.arch&&S.bld.arch.opts&&S.bld.arch.opts.sprinklers;if(typeof k==='boolean'&&b.sprinklers==null)b.sprinklers=k;if(!b.storeys)b.storeys=up.length;if(!b.area_m2){const a=costCalc().gfa;if(a>0)b.area_m2=Math.round(a)}}catch(e){console.error(e)}return b}
 const teamHasRooms=p=>{ensureBld(p);return p.bld.levels.some(l=>(floorObjsOf(p,l.id)||[]).some(o=>o.t==='room'))};
 /* why the brief is not enough to start, or '' */
 function teamBriefNeed(b,has){if(has)return'';const m=[];if(!b.storeys)m.push('the number of storeys');if(!b.area_m2)m.push('the total floor area');return m.length?`Type ${m.join(' and ')}: a new building needs ${m.length>1?'them':'it'}.`:''}
@@ -37,7 +37,7 @@ function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   finally{[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
     S=k.S;roofMode=k.roofMode;roofRefObjs=k.roofRefObjs;past=k.past;future=k.future;pastBytes=k.pastBytes;sel=k.sel;dirty=k.dirty;is3D=k.is3D;RS=k.RS;WALK.roof=k.wr;$('#pname').value=k.pn;if(P.layers.secz!==k.sz){P.layers.secz=k.sz;savePrefs()}fresh()}}
 /* ---- who owns what ---- */
-const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec'};
+const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
 const teamSysD=L=>[...new Set((L||[]).map(s=>TEAM_SYS[s]).filter(Boolean))];
 /* the disciplines that may change this object, or null when anyone may (a note, a dimension) */
 function teamOwner(o){for(const f of TEAM_OWN){let r=null;try{r=f(o)}catch(e){}if(r)return[].concat(r)}if(TEAM_ORDER.includes(o.disc))return[o.disc];
@@ -116,7 +116,7 @@ const TEAM_TASK={
   fire:{own:'sprinkler mains and branches, their risers, sprinkler heads, pumps and tanks',1:'which fire systems the rules call for at this height and area, and the riser positions',2:'the sprinkler mains, branches and heads on each floor'},
   elec:{own:'cable tray, trunking, electrical risers, switchboards, distribution boards, lights and electrical items',1:'the switchroom, the electrical and telecom riser positions and one main tray route a floor',2:'the tray, distribution boards, lights and electrical items on each floor'}};
 /* the steps of a run: every registered one, what stands in for a missing architect or cost plan, and, with AI, a step for each agent that has none */
-function teamSteps(o){o=o||{};const L=(o.list||DESIGN_STEPS).filter(s=>s&&s.id&&TEAM_ORDER.includes(s.disc)),has=(d,st)=>L.some(s=>s.disc===d&&(!st||(+s.stage||1)===st));
+function teamSteps(o){o=o||{};const L=(o.list||DESIGN_STEPS).filter(s=>s&&s.id&&TEAM_ORDER.includes(s.disc)&&/* the user said no sprinklers: none are drawn */!(s.id==='fire.sprinklers'&&o.brief&&o.brief.sprinklers===false)),has=(d,st)=>L.some(s=>s.disc===d&&(!st||(+s.stage||1)===st));
   if(!has('arch',1)&&!o.rooms)L.push(TEAM_OWNSTEPS.block);else if(o.brief&&o.brief.basements)L.push(TEAM_OWNSTEPS.base);if(o.ai)Object.keys(TEAM_TASK).forEach(d=>[1,2].forEach(st=>{if((!o.agents||o.agents(d))&&!L.some(s=>s.disc===d&&(+s.stage||1)===st))L.push({id:`${d}.agent${st}`,disc:d,stage:st,label:`${TEAM_NAMES[d]}, ${st===1?'schematic':'detailed'} design`,needs:[],plan:()=>({cmds:[],notes:[]})})}));
   if(!has('cost'))L.push(TEAM_OWNSTEPS.cost);return L}
 /* ---- the plan as an agent reads it: every floor, short. Floors alike are given once; the agent's own things carry their ids, the others' only what is needed to keep clear ---- */
@@ -139,7 +139,7 @@ const TEAM_RULES={
   mech:['mech','MEC-12 MEC-13 MEC-29 MEC-30 MEC-48 MEC-50','SVC-D05 SVC-D07 SVC-D09 SVC-D10 SVC-D13 SVC-D14 SVC-D15 SVC-D16 SVC-D23 SVC-D31 SVC-D32 SVC-D33 SVC-D34'],
   plumb:['mech','MEC-31 MEC-45 MEC-46','SVC-D17 SVC-D18 SVC-D19 SVC-D20 SVC-D21 SVC-D22 SVC-D24 SVC-D25 SVC-D34'],
   fire:['mech','MEC-01 MEC-02 MEC-03 MEC-04 MEC-05 MEC-06 MEC-09 MEC-10 MEC-11 MEC-15 MEC-19 MEC-20 MEC-42 MEC-43 MEC-44 MEC-47 MEC-49','SVC-D01 SVC-D03 SVC-D04 SVC-D34'],
-  elec:['elec','ELE-01 ELE-04 ELE-05 ELE-06 ELE-07 ELE-08 ELE-09 ELE-10 ELE-11 ELE-19 ELE-20 ELE-21 ELE-23 ELE-24 ELE-27 ELE-34','SVC-D28 SVC-D29 SVC-D34']};
+  elec:['elec','ELE-01 ELE-04 ELE-05 ELE-06 ELE-07 ELE-08 ELE-09 ELE-10 ELE-11 ELE-19 ELE-20 ELE-21 ELE-23 ELE-24 ELE-27 ELE-34 ELE-35 ELE-36','SVC-D28 SVC-D29 SVC-D34']};
 /* the chosen rules of a compact rules text, without their Source lines: the id leads the user to the source */
 const teamPick=(text,ids)=>{const w=new Set(ids);return String(text||'').split('\n\n').filter(b=>w.has(b.split(' ')[0])).map(b=>b.split('\n').filter(l=>!/^Source: /.test(l)).join('\n'))};
 async function teamSvcRules(){const r=TEAM_SVC.rules;if(typeof r==='string')return r;try{const q=await fetch(r.src);if(q.ok){const t=await q.text();if(t.length>1000)return TEAM_SVC.rules=t}}catch(e){}return''}
@@ -151,12 +151,13 @@ async function teamAgentText(d){const T=TEAM_TASK[d];return`\n\nDESIGN TEAM. In 
 - A step may come with a ready proposal worked out by StoreyBook. {"do":"use_proposal"} in your commands draws it, at that place in the list; add only what it lacks after it. Leave it out only to replace it whole.
 - Begin with go_floor, and again before each floor's commands. Use the ids given to move, set or delete what is there; never draw a second thing over the first.
 - Do as much as the step needs in as few commands as you can: runs of floors, arrays, copy_fitout. Do not use check, view, layer, save, export, snapshot or lock.
-- In reply say in three sentences at most what you did, the rules you used by id, and any assumption, marked as an assumption. A figure that is not in the rules below or the proposal is an assumption, never a code requirement. The design is advisory and needs a qualified person's check: never say it complies.
+- In reply say in three sentences at most what you did, the rules you used by id, and any assumption, marked as an assumption. A figure that is not in the rules below or the proposal is an assumption, never a code requirement. The design is advisory and needs a qualified person's check: never say it complies.${AIN(`
+- When something only the client can say is missing, and neither the brief, its answers nor the proposal gives it, do not guess: leave that part out and end reply with one line, "Question: " and what you need to know.`)}
 
 RULES IN USE FOR YOU
 ${await teamRulesOf(d)}`}
 const TEAM_CMDCAP=14000;
-function teamAskText(run,d,job,view){const b=run.brief,B={};['use','storeys','basements','area_m2','people','site_w','site_d','notes'].forEach(k=>{if(b[k])B[k]=b[k]});const J=JSON.stringify,head=`Brief: ${J(B)}\nThe user's own words: ${b.prompt||'(none)'}\n\n`,tail=`\n\nThe plan as it stands:\n${J(view)}`;
+function teamAskText(run,d,job,view){const b=run.brief,B={};['use','storeys','basements','area_m2','people','site_w','site_d','notes','answers'].forEach(k=>{if(b[k])B[k]=b[k]});if(typeof b.sprinklers==='boolean')B.sprinklers=b.sprinklers;const J=JSON.stringify,head=`Brief: ${J(B)}\nThe user's own words: ${b.prompt||'(none)'}\n\n`,tail=`\n\nThe plan as it stands:\n${J(view)}`;
   if(job.kind==='fix')return head+`Review round ${job.round}.${job.undone?' The last round of corrections made more problems than it solved and was taken back: correct less, or in another way.':''}${job.last?' This is the last round.':''} Your open issues, the "must" ones first:\n${job.issues.slice().sort((x,y)=>(x.sev==='must'?0:1)-(y.sev==='must'?0:1)).slice(0,24).map(i=>`- [${i.sev}] ${i.floor?i.floor+': ':''}${i.text}${i.rule?` (${i.rule})`:''}${(i.ids||[]).length?` ids ${i.ids.slice(0,6).join(', ')}`:''}${i.at?` near (${i.at.map(Math.round).join(',')})`:''}${i.fix&&i.fix.cmds?` · suggested: ${J(i.fix.cmds).slice(0,500)}`:''}`).join('\n')}${job.issues.length>24?`\n- and ${job.issues.length-24} more`:''}\nReturn only the commands that correct these.`+tail;
   return head+`Your step, stage ${job.stage} (${job.stage===1?'schematic':'detailed'} design): ${job.steps.map(s=>s.label).join('; ')}.\n`+job.steps.map(s=>{const t=J(s.cmds);return s.cmds.length?`Ready proposal "${s.id}", ${s.cmds.length} commands${s.notes.length?' ('+s.notes.join(' ')+')':''}: ${t.length>TEAM_CMDCAP?t.slice(0,TEAM_CMDCAP)+' … cut short here; use_proposal still draws all of it':t}`:`No ready proposal for "${s.id}".${s.notes.length?' '+s.notes.join(' '):''}`}).join('\n')+tail}
 /* ---- what it costs ----
@@ -185,7 +186,7 @@ async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(true),spec=awai
   catch(e){const x=e&&typeof e==='object'?e:new Error(String(e));if(got){use.usd=teamUsd(use,p);try{x.usage=use}catch(q){}}throw x}}
 /* everything teamRun needs, for a run on a real plan. o: {ctrl, save, show, steps} */
 function teamIO(run,o){const steps=o.steps||[],by=new Map(Object.values(TEAM_OWNSTEPS).concat(steps).map(s=>[s.id,s])),lens={};
-  return{plan:s=>{const t=by.get(s.id);if(!t)throw new Error(s.id+' is not in this version of StoreyBook');return teamIn(run,()=>t.plan({brief:teamStepBrief(run.brief),request:run.brief.prompt,stage:s.stage,plan:S,S,step:s.id,issues:run.issues,run:{mode:run.mode}},run.brief))},
+  return{questions:AIN('1','')?()=>teamQuestions(run,o.ctrl):null,answers:teamAnswers,plan:s=>{const t=by.get(s.id);if(!t)throw new Error(s.id+' is not in this version of StoreyBook');return teamIn(run,()=>t.plan({brief:teamStepBrief(run.brief),request:run.brief.prompt,stage:s.stage,plan:S,S,step:s.id,issues:run.issues,run:{mode:run.mode}},run.brief))},
     agents:o.agents||teamAgentOn,ask:o.ask||((d,job)=>teamAsk(run,d,job,o.ctrl,n=>{run.live[d]=n;o.tick&&o.tick()})),
     guess:(d,job)=>{const k=d+job.kind+(job.round||'')+(job.stage||'')+run.wave;if(lens[k]==null){let n=0;try{n=aiSystem(true).length+(TEAM_RULES[d]?18000:0)+teamJobText(run,d,job).length}catch(e){console.error(e)}lens[k]=n}return teamGuess(run,d,job,lens[k])},
     apply:(d,c,m)=>teamApply(run,d,c,m),review:()=>teamReview(run),snap:()=>JSON.stringify([run.plan,run.own||{}]),back:t=>{const x=JSON.parse(t);run.plan=x[0];run.own=x[1]},save:o.save,show:o.show,sleep:o.sleep,stopped:()=>!!(o.ctrl&&o.ctrl.signal.aborted)}}

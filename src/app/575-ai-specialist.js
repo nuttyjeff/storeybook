@@ -35,18 +35,19 @@ function aiDiscipline(q){q=String(q||'');if(!q.trim())return null;const sc={};le
    rules text itself (dev build), or {src, bytes} naming the file the web build put them in, fetched the first time a request needs them (the app script
    stays within its size budget). Only the routed discipline's rules go into a request, never all five. extra: what that discipline's answers must also do */
 const AI_SPECS={
-  arch:{name:'Architecture specialist',field:'architecture',eg:'ARC-05 (document, clause)',rules:/*@rules:architecture*/''},
-  elec:{name:'Electrical and security specialist',field:'electrical and security',eg:'ELE-10 (document, clause)',rules:/*@rules:electrical-security*/''},
-  mech:{name:'Mechanical specialist',field:'mechanical',eg:'MEC-04 (document, clause)',rules:/*@rules:mechanical*/''},
-  cns:{name:'Civil and structural specialist',field:'civil and structural',eg:'CNS-03 (document, clause)',rules:/*@rules:civil-structural*/''},
-  qs:{name:'Quantity surveying specialist',field:'quantity surveying',eg:'QS-R01 (publisher, edition, date)',rules:/*@rules:quantity-surveying*/'',
+  arch:{name:'Architecture specialist',field:'architecture',eg:'ARC-05 (document, clause)',rules:/*@rules:architecture*/'',scored:/*@rules-scored:architecture*/''},
+  elec:{name:'Electrical and security specialist',field:'electrical and security',eg:'ELE-10 (document, clause)',rules:/*@rules:electrical-security*/'',scored:/*@rules-scored:electrical-security*/''},
+  mech:{name:'Mechanical specialist',field:'mechanical',eg:'MEC-04 (document, clause)',rules:/*@rules:mechanical*/'',scored:/*@rules-scored:mechanical*/''},
+  cns:{name:'Civil and structural specialist',field:'civil and structural',eg:'CNS-03 (document, clause)',rules:/*@rules:civil-structural*/'',scored:/*@rules-scored:civil-structural*/''},
+  qs:{name:'Quantity surveying specialist',field:'quantity surveying',eg:'QS-R01 (publisher, edition, date)',rules:/*@rules:quantity-surveying*/'',scored:/*@rules-scored:quantity-surveying*/'',
     extra:`- Cost rules are the owner's. Quote only the rates, indices and measurement methods in these rules, each with its publisher, edition and date as its Source line gives them.
 - Never add, interpolate, update, inflate, convert or otherwise derive a rate, a percentage or an index. You may multiply a quoted rate by an area from the plan, showing the rate, its source and date, and the area used.
 - When the rate or allowance asked for is not in these rules, say plainly that the approved rules have no rate for it, and give no figure. StoreyBook checks every figure in your reply against these rules, the request and the plan, and marks any it cannot find.
 - A rule that gives the same rate for two dates: use the newest and name its quarter.
 - For an area, use the figures StoreyBook measured, given with the request, and say which: construction floor area to the outside face of the wall (QS-12) or GFA. A rate applies only to the area it is quoted on (QS-14). If the plan has no area, ask for one.
 - Answer every part of the question. Rates already include or leave out certain things: say which, from the rule.
-- StoreyBook's estimate has no GST line: say that figures exclude GST. The user can type rates by element, preliminaries, contingency, fees and a budget in Schedule > Cost plan by element.`,
+- StoreyBook's estimate has no GST line: say that figures exclude GST. The user can type rates by element, preliminaries, contingency, fees and a budget in Schedule > Cost plan by element.`+AIN(`
+- The figures given with the request may hold a published rate that StoreyBook has adjusted by BCA's tender price index (QS-I15). Quote both rates with their dates, say the adjusted one is used, and pass on that an index is an average. Do not adjust any other rate yourself.`),
     none:'- If the rules do not cover the question, say "The approved rules do not cover this.", give no figure of any kind from general practice, and say what the user can type or ask a quantity surveyor for.'}};
 /* which specialists are on: the shared service lists them in its /check answer (AI.specs, read in aiModels); the test hook may override (AI.specForce) */
 AI.specs=[];AI.specForce=null;
@@ -55,11 +56,12 @@ const aiSpecsOn=()=>Array.isArray(AI.specForce)?AI.specForce:AI.specs||[];
    (not Ollama, not a person's own key, not copy and paste) and the service lists that specialist */
 function aiSpecFor(q){const d=aiDiscipline(q),sp=d&&AI_SPECS[d];if(!sp||!sp.rules)return null;if(!(aiIsC()&&!aiDirect(aiCfg())))return null;return aiSpecsOn().includes(d)?d:null}
 /* the rules text, fetched once on the web build; '' when it cannot be had (the request then goes to today's assistant) */
-async function aiSpecRules(d){const sp=AI_SPECS[d];if(!sp)return '';if(typeof sp.rules==='string')return sp.rules;
-  if(sp.rules&&sp.rules.src)/* three tries: one dropped fetch used to hand the question to the plain assistant without a word */for(const w of[0,500,1500]){if(w)await new Promise(r=>setTimeout(r,w));try{const r=await fetch(sp.rules.src);if(r.ok){const t=await r.text();if(t.length>1000){sp.rules=t;return t}}}catch(e){}}return ''}
+/* the rules in use; chat: what the specialist in the chat may be given, which is the text last scored until the new one is (docs/rules/scored) */
+async function aiSpecRules(d,chat){const sp=AI_SPECS[d];if(!sp)return '';const f=chat&&!AI_NEXT&&sp.scored?'scored':'rules';if(typeof sp[f]==='string')return sp[f];
+  if(sp[f]&&sp[f].src)/* three tries: one dropped fetch used to hand the question to the plain assistant without a word */for(const w of[0,500,1500]){if(w)await new Promise(r=>setTimeout(r,w));try{const r=await fetch(sp[f].src);if(r.ok){const t=await r.text();if(t.length>1000){sp[f]=t;return t}}}catch(e){}}return ''}
 /* the specialist's block of the instructions. It sits between the core block and the kind-specific block, and is the same on every request to that
    specialist, so it is cached on its own (aiChatClaude marks it) */
-async function aiSpecBlock(d){const sp=AI_SPECS[d],rules=sp?await aiSpecRules(d):'';if(!rules)return '';return `\n\nSPECIALIST. For this request you are the ${sp.field} specialist on a Singapore building project, as well as the design assistant above. The rules below were read at their sources and approved by the owner; each starts with its ID.
+async function aiSpecBlock(d){const sp=AI_SPECS[d],rules=sp?await aiSpecRules(d,true):'';if(!rules)return '';return `\n\nSPECIALIST. For this request you are the ${sp.field} specialist on a Singapore building project, as well as the design assistant above. The rules below were read at their sources and approved by the owner; each starts with its ID.
 How to answer:
 - Apply the rules that bear on the request. Where the request asks for a change to the plan, make it with commands as usual, sized to those rules.
 - In your reply, cite every rule you used by its ID and its source clause as its Source line gives it, in the form "${sp.eg}".

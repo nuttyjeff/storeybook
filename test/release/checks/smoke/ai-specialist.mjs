@@ -42,7 +42,7 @@ export const checks=[
   run:async(pg,{ev})=>{const got=await ev(pg,s=>s.map(([q])=>window.__osp.aiDiscipline(q)),SAMPLE);const bad=SAMPLE.filter(([q,want],i)=>got[i]!==want).map(([q,want],i)=>({q,want,got:got[SAMPLE.findIndex(x=>x[0]===q)]}));
     return {pass:!bad.length&&got.length===SAMPLE.length,detail:{n:SAMPLE.length,bad}}}},
 {id:'s-ai-spec-rules',name:'Specialist rules, each of the five: built in from its docs/rules file, every rule in use present with its Rule line word for word and its caution, no Not-read rule, no web link in a Source line',
-  run:async(pg,{ev})=>{const T=await ev(pg,()=>window.__osp.aiSpecRules()),d={};
+  run:async(pg,{ev})=>{/* the page as opened for scoring: rules not scored yet are held back from an ordinary one (s-ai-held-rules) */await pg.goto(pg.url().replace(/(\?[^#]*)?#/,'?ainext=1#'),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S);const T=await ev(pg,()=>window.__osp.aiSpecRules()),d={};
     for(const [k,f] of Object.entries(FILES)){const blocks=parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')),use=blocks.filter(b=>b.fields.Status==='In use'),not=blocks.filter(b=>b.fields.Status!=='In use'),t=T[k]||'';
       const block=await ev(pg,k=>window.__osp.aiSpecBlock(k),k);
       d[k]={inUse:use.length,notRead:not.length,kb:+(t.length/1024).toFixed(1),missing:use.filter(b=>!t.includes(`${b.id} · ${b.title}\nRule: ${b.fields.Rule}`)).map(b=>b.id),
@@ -53,7 +53,7 @@ export const checks=[
 {id:'s-ai-spec-block',name:'Specialist block, each of the five: present only for its own discipline\'s request with specialists on (preview /check, or the dev override), holding that discipline\'s rules only; absent on the live-site setting and for a plain edit; own cache mark after the core block, at most four marks; the bubble names the specialist',
   timeout:150000,
   run:async(pg,{ev})=>{const F=await fakeAnthropic(),X=await fakeService(F.url),d={};
-    const ids=Object.fromEntries(Object.entries(FILES).map(([k,f])=>[k,parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')).filter(b=>b.fields.Status==='In use').map(b=>b.id)]));
+    /* what an ordinary page gives: the text last scored where one is kept */const ids=Object.fromEntries(Object.entries(FILES).map(([k,f])=>{const sf=new URL('docs/rules/scored/'+f+'.txt',ROOT);return[k,fs.existsSync(sf)?[...fs.readFileSync(sf,'utf8').matchAll(/^([A-Z]+-[0-9A-Za-z]+) · /gm)].map(m=>m[1]):parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')).filter(b=>b.fields.Status==='In use').map(b=>b.id)]}));
     try{await ev(pg,PAGE);const core=await ev(pg,()=>window.__osp.aiSystem()),names=await ev(pg,()=>window.__osp.aiSpecNames());
       const send=async t=>{const n0=F.got.length,r=await ev(pg,t=>window.__sp.send(t),t),B=F.got[n0];const sys=B?sysOf(B):[],sb=sys.find(x=>/^\s*SPECIALIST\./.test(x.text));
         const heads=sb?[...sb.text.matchAll(/^([A-Z]+-[0-9A-Za-z]+) · /gm)].map(m=>m[1]):[];

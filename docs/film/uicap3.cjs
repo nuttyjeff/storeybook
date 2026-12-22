@@ -1,5 +1,5 @@
 const fs=require('fs');const pw=require('/home/user/storeybook/node_modules/playwright');const EXE='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
-const src='file://'+encodeURI('/mnt/user-data/outputs/'+fs.readdirSync('/mnt/user-data/outputs').filter(x=>/^StoreyBook v5.1.1/.test(x))[0])+'#osp-debug';
+const src='file://'+encodeURI(require('./lib.cjs').DEV)+'#osp-debug';
 const clean=p=>p.evaluate(()=>{document.querySelectorAll('#su-modal').forEach(m=>m.hidden=true);let s=document.createElement('style');s.textContent='#cta,.cta,#toast,.toast{display:none!important}';document.head.appendChild(s)});
 (async()=>{const b=await pw.chromium.launch({executablePath:EXE});const go=async f=>{const c=await b.newContext({viewport:{width:1280,height:1000},deviceScaleFactor:3,colorScheme:'dark'}),q=await c.newPage();await q.goto(src);await q.waitForFunction(()=>window.__osp&&window.__osp.S);await clean(q);await f(q);await c.close()};
 const panel=(q,y0,h)=>q.evaluate(([y0,h])=>{const r=document.querySelector('#p-fire').closest('.drawer').getBoundingClientRect();return{x:r.left,y:r.top+(y0||0),width:r.width,height:h||r.height}},[y0,h]);

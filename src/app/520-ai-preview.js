@@ -10,7 +10,7 @@ function aiPlain(t){let u=String(t);const nameOf=(code,id)=>{const o=byId(id);re
 /* the list of changes, counted: "58 walls · 4 columns · 12 doors" */
 function aiLogSum(log){const c=new Map(),pre=new Set();log.forEach(x=>{const m=/^(\d+) (.+)$/.exec(x);if(m){pre.add(m[2]);c.set(m[2],(c.get(m[2])||0)+ +m[1])}else c.set(x,(c.get(x)||0)+1)});return[...c].map(([n,k])=>pre.has(n)?`${k} ${n}`:k>1&&!/\s/.test(n)?`${k} ${n}s`:k>1?`${k} × ${n}`:n).join(' · ')}
 function aiShow(pre,reply,log,err,prompt,issues,rounds){if(!log.length){aiAddMsg('ai',reply||'No changes.',err);return}
-  AI.pending={pre,n:log.length,prompt,issues:issues||[]};sel.clear();renderFloorUI();cmpWith(pre.data,'before AI',null);fit();renderInspector();if(is3D)build3D();
+  AI.pending={pre,n:log.length,prompt,issues:issues||[]};sel.clear();renderFloorUI();cmpWith(pre.data,'before AI',null);aiWinDock();fit();renderInspector();if(is3D)build3D();
   const chk=issues==null?'':issues.length?`\n\nChecked ${rounds?`and corrected ${rounds} time${rounds>1?'s':''}`:'once'}. ${issues.length} problem${issues.length>1?'s':''} left:\n• ${issues.slice(0,6).map(aiPlain).join('\n• ')}${issues.length>6?`\n• and ${issues.length-6} more`:''}`:`\n\nChecked${rounds?` and corrected ${rounds} time${rounds>1?'s':''}`:''}: ${aiCheckedSay()}.`;
   aiAddMsg('ai',(reply||'Done.')+chk,err,log);aiBar();/* on a phone the panel covers the plan and the Accept bar, so it steps aside to show the preview */if(matchMedia('(max-width:820px)').matches&&!$('#ai-panel').hidden){aiClose();toast(`AI preview: ${log.length} change${log.length>1?'s':''}. Accept or Undo at the top. Open the assistant to read the reply.`)}}
 /* one answer applied as a preview, with the checks reported but no correction rounds */

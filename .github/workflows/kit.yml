@@ -34,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.s.outputs.shards }}
+      safari: ${{ steps.s.outputs.safari }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +46,8 @@ jobs:
         run: |
           S=$(node test/release/kit-shards.mjs ${{ inputs.kit || 'quick' }})
           echo "shards=$S" >> "$GITHUB_OUTPUT"
+          S=$(node test/release/kit-shards.mjs safari)
+          echo "safari=$S" >> "$GITHUB_OUTPUT"
 
   kit:
     needs: plan
@@ -123,26 +126,42 @@ jobs:
           exit $code
 
   safari:
+    needs: plan
     runs-on: ubuntu-latest
+    # one machine took 50 to 60 minutes and was cut off by its limit, with nothing to read (22 Dec 2026): three share it now
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.safari) }}
+    name: safari ${{ matrix.part.name }}
+    env:
+      SB_PROGRESS: '1'
+      SB_SMOKE_SKIP: ${{ matrix.part.skip }}
+      SB_CHECK_PART: ${{ matrix.part.check }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps webkit
-      - name: Run the kit in Safari's engine
-        run: node test/release/kit.mjs safari
+      # a package mirror at a few kB/s once held this step for the whole hour: stop after 6 minutes and try again (what was fetched is kept)
+      - name: Install Safari's engine
+        timeout-minutes: 15
+        run: |
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99timeouts >/dev/null
+          timeout -k 10 360 npx playwright install --with-deps webkit || { sudo pkill apt-get || true; sudo dpkg --configure -a; timeout -k 10 420 npx playwright install --with-deps webkit; }
+      - name: Run this part of the kit in Safari's engine
+        run: node test/release/kit.mjs safari --only=${{ matrix.part.only }} ${SB_CHECK_PART:+"--check=$SB_CHECK_PART"}
       - name: Summary
         if: always()
         run: |
-          mkdir -p results/result-safari
-          cp test/release/out/last.json results/result-safari/ 2>/dev/null || true
+          mkdir -p "results/result-safari-${{ matrix.part.name }}"
+          cp test/release/out/last.json "results/result-safari-${{ matrix.part.name }}/" 2>/dev/null || true
           node test/release/ci-summary.mjs results >> "$GITHUB_STEP_SUMMARY" || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kit-report-safari
+          name: kit-report-safari-${{ matrix.part.name }}
           path: test/release/out/
           if-no-files-found: ignore

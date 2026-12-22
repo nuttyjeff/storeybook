@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 50 |
+| Rules in use | 52 |
 | Not read (not used) | 1 |
 
 ## Rules
@@ -463,6 +463,30 @@ Also from SP's layout requirements:
 - **Caution:** This is a proposal, not law. Comments closed 18 May 2026; IMDA's page still lists COPIF 2018 as current.
 - **Owner note:**
 
+#### ELE-35 · Telecommunication cables and power cables
+
+- **Rule:** Keep telecommunication cables clear of power cables: 460 mm from single-core cables over 400 V, with no exception; 300 mm from multi-core cables over 400 V, less only where it cannot be had, and with a concrete slab between them under 150 mm; 50 mm from cables under 400 V, or 40 mm of non-combustible insulation between them. Trays alongside or across electrical cables follow the same figures for their whole length.
+- **Applies to:** All buildings; for trays, paragraph 5.2(h)(i)(G) (non-residential) and 5.3(c)(ii)(G) (residential).
+- **Source:** IMDA, Guidelines for Info-communication Facilities in Buildings, issued 28 November 2018, effective 15 December 2018, paragraph 2.2(b)(i) to (iii), page 3; paragraph 5.2(h)(i)(G), page 29; paragraph 5.3(c)(ii)(G), page 34 · https://www.imda.gov.sg/assets/2ad5d9f4-ef71-437e-8812-60ad7d141468.pdf
+- **Quote:** "For single-core power cables (exceeding 400V), the minimum clearance shall be 460mm, no exception being permitted."
+- **Checked:** Read at source, added. Read on 22 Dec 2026.
+- **Status:** In use
+- **App check:** The design review and the electrical layout measure from the data cable tray to the power trays, trunking, drops and risers, clear face to clear face, for the voltage and type of power cable the user types in the Services tool. With no voltage, or no type over 400 V, no figure is used and the review says so.
+- **Caution:** The text does not say which figure applies at exactly 400 V: the app uses none there and lists it as a point for the engineer. The app measures between the trays, not the cables in them, and does not see insulation or a slab between them.
+- **Owner note:**
+
+#### ELE-36 · Telecommunication tray in a stack of trays
+
+- **Rule:** Where trays for several services are stacked, the lowest carries telecommunication cables, with at least 100 mm between it and the next tray.
+- **Applies to:** Stacked cable trays in all buildings.
+- **Source:** IMDA, Guidelines for Info-communication Facilities in Buildings, issued 28 November 2018, effective 15 December 2018, paragraph 2.2(c), page 4 · https://www.imda.gov.sg/assets/2ad5d9f4-ef71-437e-8812-60ad7d141468.pdf
+- **Quote:** "There shall also be a minimum of 100mm clearance between the cable tray assigned to carry telecommunication cables and the next cable tray(s)."
+- **Checked:** Read at source, added. Read on 22 Dec 2026.
+- **Status:** In use
+- **App check:** The design review lists a data cable tray that runs along a power cable tray and is over it, or less than 100 mm below it. The electrical layout keeps the data tray lowest.
+- **Caution:** The app reads a stack as trays that run along each other, one over the other. Where they only cross, it checks ELE-35 and not this rule.
+- **Owner note:**
+
 ### Fire command centre
 
 #### ELE-27 · When a Fire Command Centre is needed (floor area and occupants)
@@ -796,7 +820,9 @@ Also from SP's layout requirements:
 | MHA, Guidelines for Enhancing Building Security in Singapore (GEBSS) | current copy, no edition date (cites events up to March 2023) | https://www.police.gov.sg/docs/spf/spf/archived/2021-10-29/cps/building-security/gebss.pdf |
 | SPF VSS Standard for Buildings | v2.0, March 2022 (supersedes v1.0 of 2013) | https://www.police.gov.sg/docs/spf/spf/archived/2021-10-29/cps/building-security/vss-standard-for-buildings.pdf |
 | SPF, "Guidelines on Forced Entry Protection" | June 2026 | https://www.police.gov.sg/-/media/SPF/Knowledge-Hub/Infrastructure-Protection/Guidelines-on-Forced-Entry-Protection.pdf |
+| IMDA, Guidelines for Info-communication Facilities in Buildings (COPIF Guidelines) | issued 28 Nov 2018, effective 15 Dec 2018 | https://www.imda.gov.sg/assets/2ad5d9f4-ef71-437e-8812-60ad7d141468.pdf |
 
 ## Change log
 
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
+- 22 Dec 2026 · ELE-35 (was REV-P4) and ELE-36 (was REV-P3) added from docs/proposals/review.md, approved by the owner on 22 Dec 2026. The wording of the rules is as approved.

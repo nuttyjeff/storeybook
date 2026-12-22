@@ -444,9 +444,9 @@ Moving one piece does not move its neighbours: nothing ties them together yet (t
 The table `SVC_SYS` at the top of `src/app/448-services.js`; edit it there. The user's own size and level for a system are kept in `P.svc.def`,
 the last system in `P.svc.sys`, and whether the level is typed as a drop or a height in `P.svc.by`.
 
-The starting levels are three bands, 50 mm apart, so that the three kinds of service do not land on top of each other when first drawn:
+The starting levels are bands, 50 mm apart, so that the kinds of service do not land on top of each other when first drawn:
 air ducts with their top 30 below the slab soffit, pipes 380 (below the deepest duct, 300, plus 50), cable tray and trunking 530 (below the largest pipe,
-100, plus 50). With the starting sizes the three bands are 630 mm deep in all. Systems in one band share a starting level; two of them that cross are
+100, plus 50). The data cable tray starts at 730, 100 under the cable tray (rule ELE-36). With the starting sizes the bands are 780 mm deep in all. Systems in one band share a starting level; two of them that cross are
 separated by hand with Pass under or Pass over. The bands, their order and the gaps are the coder's choice for drawing, **not a coordination standard**;
 they are the owner's to approve as rules later. (The first build gave each of the ten systems its own band. That came to 1,920 mm, more than a ceiling
 space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with no `sys` keeps the 30 below the floor's ceiling it always had.
@@ -463,6 +463,11 @@ space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with
 | `spb` | Sprinkler branch | SPB | diameter 40 | 380 | `#dd77aa` |
 | `ct` | Cable tray | CT | 300 x 100 | 530 | `#e8711a` |
 | `tr` | Cable trunking | TR | 150 x 100 | 530 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+| `dt` | Data cable tray | DT | 100 x 50 | 730 (100 under the power tray: rule ELE-36) | `#0f8a5f` |
+
+`dt` (22 Dec 2026) is for telecommunication and data cables; `ct` and `tr` are for power. Plans from before keep their `ct` and `tr` as they are. The gap between the two
+families (ELE-35) goes by two plan settings the user types: `elec.pv`, the highest voltage of the power cables in V (not rounded; absent: not set), and `elec.pc`,
+`single` or `multi` (absent: not set). Both are cleaned on opening by `elecClean`.
 
 ### Crossings
 

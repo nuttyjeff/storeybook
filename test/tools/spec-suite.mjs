@@ -114,7 +114,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
       try{await pg.goto(site.replace(/\/+$/,'')+'/'+(process.env.SB_AINEXT==='1'?'?ainext=1':''),{waitUntil:'load',timeout:90000});await pg.waitForTimeout(2500);
         /* a first visit may open the keys chooser or the tutorial: put them away as a person would */for(let i=0;i<3;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(200)}
         await pg.click('#ai-dot');await pg.waitForTimeout(800);await pg.click('#ai-tabs [data-prov=claude]');await pg.waitForTimeout(300);
-        await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.fill('#ai-pass','proxy-injected');await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);
+        await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.fill('#ai-pass','proxy-injected');await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);{/* the request is to be built at once, not asked about first (577-ai-interview.js) */const a=await pg.$('#ai-ask');if(a&&await a.isChecked())await a.click()}
         {const t=await pg.$('#ai-panel [data-ai=test]');if(t&&await t.isEnabled())await t.click()}await pg.waitForTimeout(400);{const x=await pg.$('#ai-panel [data-ai=setdone]');if(x)await x.click()}
         for(let i=0;i<40;i++){if(/Connected/.test(await pg.textContent('#ai-conn')||''))break;await pg.waitForTimeout(500)}
         r.conn=await pg.textContent('#ai-conn');r.specialists=await pg.evaluate(()=>window.__specSeen);
