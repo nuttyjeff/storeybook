@@ -144,8 +144,8 @@ function elecGrid(f,keys,W,H){const objs=f.objs,R=elecRooms(objs),P0=[].concat(.
   const sol=svcCcSolids().out.filter(s=>!((s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)==='ct'));
   /* the levels to try: where the cable runs already are, the level the Services tool starts at, and just under each kind of service that is in the way */
   const min=SVC_HEAD.min,own=objs.filter(o=>svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)==='ct').map(o=>[Math.round(svcLevel(o).sd),svcLen(o)]),by=new Map();own.forEach(([s,L])=>by.set(s,(by.get(s)||0)+L));
-  const first=[...by.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0,1),under=[...new Set(sol.filter(s=>s.k==='run'||s.k==='dev').map(s=>Math.ceil((sof-s.z0+g)/10)*10))].sort((a,b)=>a-b);
-  let lev=[...new Set(first.concat([svcSpec('ct').sd]))];const deep=under[under.length-1];if(deep)lev.push(deep);under.forEach(v=>{if(lev.length<5&&!lev.some(x=>Math.abs(x-v)<H))lev.push(v)});
+  const first=[...by.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0,1),under=[...new Set(sol.filter(s=>s.k==='run'||s.k==='dev'||s.k==='beam').map(s=>Math.ceil((sof-s.z0+g)/10)*10))].sort((a,b)=>a-b);
+  let lev=[...new Set(first.concat([svcSpec('ct').sd]))];const deep=under[under.length-1];if(deep)lev.push(deep);under.forEach(v=>{if(lev.length<7&&!lev.some(x=>Math.abs(x-v)<H))lev.push(v)});
   lev=[...new Set(lev)].filter(sd=>sd>=0&&sof-sd-H>=min).sort((a,b)=>a-b);if(!lev.length)return null;const nl=lev.length;
   /* the room under each grid point */const cost=new Float32Array(N),ceil=new Float32Array(N),kindCost={corr:1,lobby:1.2,elec:1.1,plant:1.2,util:1.5,room:1.6,wet:5,stair:6,shaft:1.2},corr=new Uint8Array(N);
   const RR=R.map(r=>({r,bb:bboxPts(r.pts),a:elecAreaOf(r),k:elecRoomKind(r),h:roomCeil(r).kind==='open'?1e9:roomCeil(r).h})).sort((a,b)=>a.a-b.a);
@@ -238,12 +238,12 @@ function elecLightGrid(r,cfg){const b=bboxPts(r.pts),w=b.x1-b.x0,h=b.y1-b.y0;let
   if(cfg.lux>0&&cfg.lm>0&&cfg.uf>0){need=Math.ceil(cfg.lux*elecAreaOf(r)/(cfg.lm*cfg.uf)-1e-9);const fill=elecAreaOf(r)*1e6/(w*h),q=Math.min(2500,need/Math.max(0.2,fill));nx=Math.max(1,Math.round(Math.sqrt(q*w/h)));ny=Math.max(1,Math.ceil(q/nx-1e-9));by='lux'}
   return{b,w,h,nx,ny,by,need}}
 /* everything on the ceiling, or that comes down through it, that a light keeps off: outlines */
-function elecCeilObst(objs){const out=[];objs.forEach(o=>{if(o.t==='item'&&(isCeil(o)||(isDev(o)&&!isDevFloor(o))||isCol(o)||(isCore(o)&&o.shape!=='shaft')||isRiser(o)))out.push(svcCcItemPoly(o));else if(svcPiece(o))svcDn(o).forEach(e=>{const p=svcEndPt(o,e),k=Math.max(60,(+o.w||150)/2);out.push(rectP(p[0]-k,p[1]-k,p[0]+k,p[1]+k))})});return out.map(Q=>({Q,bb:bboxPts(Q)}))}
+function elecCeilObst(objs){const out=[];objs.forEach(o=>{if(o.t==='item'&&(isCeil(o)||(isDev(o)&&!isDevFloor(o))||isCol(o)||(isCore(o)&&o.shape!=='shaft')||isRiser(o)))out.push(svcCcItemPoly(o));else if(svcPiece(o))svcDn(o).forEach(e=>{const p=svcEndPt(o,e),k=Math.max(60,(+o.w||150)/2);out.push(rectP(p[0]-k,p[1]-k,p[0]+k,p[1]+k))})});const L=out.map(Q=>({Q,bb:bboxPts(Q)}));/* a beam that comes below the ceiling; in an open ceiling the lights hang under the beams instead (elecHang) */const sof=svcSoffit();objs.forEach(o=>{if(isBeam(o)&&beamBot(o,sof)<svcCeil()){const Q=svcCcItemPoly(o);L.push({Q,bb:bboxPts(Q),beam:1})}});return L}
 /* the free place nearest to (x, y) for a light w by d turned r, no further than sx, sy from it, wholly in the room: [x, y] or null */
-function elecFree(r,x,y,w,d,rot,obs,sx,sy){const g=30,hw=(rot%180?d:w)/2,hd=(rot%180?w:d)/2,ok=(x,y)=>{const Q=rectP(x-hw-g,y-hd-g,x+hw+g,y+hd+g),bb=bboxPts(Q);return Q.every(p=>pointInPoly(p[0],p[1],r.pts))&&!obs.some(o=>boxHit(bb,o.bb)&&svcCcDepth(Q,o.Q)>1)};if(ok(x,y))return[x,y];
+function elecFree(r,x,y,w,d,rot,obs,sx,sy){if(roomCeil(r).kind==='open')obs=obs.filter(o=>!o.beam);const g=30,hw=(rot%180?d:w)/2,hd=(rot%180?w:d)/2,ok=(x,y)=>{const Q=rectP(x-hw-g,y-hd-g,x+hw+g,y+hd+g),bb=bboxPts(Q);return Q.every(p=>pointInPoly(p[0],p[1],r.pts))&&!obs.some(o=>boxHit(bb,o.bb)&&svcCcDepth(Q,o.Q)>1)};if(ok(x,y))return[x,y];
   const c=[];for(let i=-Math.floor(sx/100);i<=sx/100;i++)for(let j=-Math.floor(sy/100);j<=sy/100;j++)if(i||j)c.push([Math.hypot(i,j)*100+(i&&j?60:0),x+i*100,y+j*100]);c.sort((a,b)=>a[0]-b[0]);const q=c.find(q=>ok(q[1],q[2]));return q?[q[1],q[2]]:null}
-/* how far lights hang in a room that is open to the soffit: under its lowest service, never with their underside below ARC-51's 2,000 */
-function elecHang(r,h){if(roomCeil(r).kind!=='open')return 0;const sof=svcSoffit(),L=fcRoomSvc(r);if(!L.length)return 0;return Math.max(0,Math.min(Math.round((sof-Math.min(...L.map(x=>x.bot))+50)/10)*10,sof-SVC_HEAD.min-h))}
+/* how far lights hang in a room that is open to the soffit: under its lowest service or beam, never with their underside below ARC-51's 2,000 */
+function elecHang(r,h){if(roomCeil(r).kind!=='open')return 0;const sof=svcSoffit(),L=fcRoomSvc(r).map(x=>({bot:x.bot})),bb=bboxPts(r.pts);S.objs.forEach(o=>{if(isBeam(o)&&boxHit(bb,bboxPts(svcCcItemPoly(o)))){const[a,b]=beamLine(o);for(let k=0;k<=20;k++)if(pointInPoly(a[0]+(b[0]-a[0])*k/20,a[1]+(b[1]-a[1])*k/20,r.pts)){L.push({bot:beamBot(o,sof)});break}}});if(!L.length)return 0;return Math.max(0,Math.min(Math.round((sof-Math.min(...L.map(x=>x.bot))+50)/10)*10,sof-SVC_HEAD.min-h))}
 /* rooms people walk through to get out: corridors, lobbies and stairs */
 const elecEscape=k=>k==='corr'||k==='lobby'||k==='stair';
 function elecLightingPlan(){const cfg=elecCfg(),notes=[];let n=0,rooms=0,em=0,ex=0,byLux=0,off=0,short=0;
@@ -299,7 +299,7 @@ function elecElvPlan(){const cfg=elecCfg(),notes=[];let nd=0,nw=0,nc=0,nr=0,nz=0
   notes.push(ELEC_ADV);return{cmds,notes:elecSay(notes)}}
 /* ---- the steps ---- */
 DESIGN_STEPS.push(
-  {id:'elec.power',disc:'elec',stage:1,label:'Outlets, distribution boards and the main switchboard',needs:['arch.layout'],plan:()=>elecPowerPlan()},
+  {id:'elec.power',disc:'elec',stage:1,label:'Outlets, distribution boards and the main switchboard',needs:[],plan:()=>elecPowerPlan()},
   {id:'elec.containment',disc:'elec',stage:1,label:'Cable riser, tray and trunking',needs:['elec.power'],plan:()=>elecContainmentPlan()},
   {id:'elec.lighting',disc:'elec',stage:2,label:'Lights, exit signs and emergency lights',needs:['elec.containment'],plan:()=>elecLightingPlan()},
   {id:'elec.elv',disc:'elec',stage:2,label:'Data outlets, cameras, card readers and door contacts',needs:['elec.power'],plan:()=>elecElvPlan()});

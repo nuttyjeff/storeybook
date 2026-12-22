@@ -1,7 +1,7 @@
 /* ================= schedule ================= */
 function scheduleData(){
   /* built-in joinery has its own section, measured by length and front area */
-  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)),rooms=S.objs.filter(o=>o.t==='room');
+  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o)),rooms=S.objs.filter(o=>o.t==='room');
   const g=new Map();items.forEach(o=>{const mt=isOpening(o)||isCore(o)||isCol(o)||isSite(o)?'':mountOf(o),k=(o.code||'')+'|'+(o.label||o.name)+'|'+r1(o.w)+'x'+r1(o.d)+(mt&&mt!=='floor'?'|'+mt:'');if(!g.has(k))g.set(k,{code:o.code,name:o.label||o.name,cat:o.cat,w:r1(o.w),d:r1(o.d),qty:0,seats:0,rate:o.rate,mount:mt});const e=g.get(k);e.grp=isCeil(o)?'ceil':(isOpening(o)||isCol(o)||isCore(o))?'build':'furn';e.qty++;e.seats+=(+o.seats||0);if(e.rate==null&&o.rate!=null)e.rate=o.rate});
   const CO=Object.keys(CATS);const ci=c=>{const i=CO.indexOf(c);return i<0?99:i};
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));
@@ -30,7 +30,7 @@ function renderSchedule(){
   h+=`<div class="sec">Furniture${BS?' · this floor':''}</div>`;
   if(!D.lines.length)h+='<p class="muted">No furniture placed yet.</p>';
   else h+=`<table class="sch"><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Seats</th>${D.hasRate?'<th style="text-align:right">Amount</th>':''}</tr></thead><tbody>${D.lines.map((l,i)=>`${i===0||D.lines[i-1].grp!==l.grp?`<tr><td colspan="${D.hasRate?4:3}" class="muted" style="font-size:11px;letter-spacing:.06em;padding-top:8px">${{furn:'FURNITURE',ceil:'CEILING ITEMS',build:'DOORS, WINDOWS, COLUMNS AND CORES'}[l.grp]}</td></tr>`:''}<tr><td>${esc(l.name)}<br><span class="muted" style="font-size:11px">${esc(l.code)} · ${fmt(l.w)}×${fmt(l.d)}${l.mount==='wall'?' · wall':l.mount==='ceiling'&&l.grp!=='ceil'?' · ceiling':''}</span></td><td class="n">${l.qty}</td><td class="n">${l.seats||''}</td>${D.hasRate?`<td class="n">${l.rate!=null?fmt(l.rate*l.qty):''}</td>`:''}</tr>`).join('')}</tbody>${D.hasRate?`<tfoot><tr><td><b>Total</b></td><td class="n"><b>${D.count}</b></td><td class="n"><b>${D.seats}</b></td><td class="n"><b>${fmt(D.cost)}</b></td></tr></tfoot>`:''}</table>`;
-  h+=carpSchedHTML(D.carp);h+=svcSchedHTML(D.svc);h+=devSchedHTML(D.dev,!D.svc.length);h+=svcConnSchedHTML(D.conn);h+=fcSchedHTML(D.fc);h+=elecSchedHTML();
+  h+=carpSchedHTML(D.carp);h+=strSchedHTML();h+=svcSchedHTML(D.svc);h+=devSchedHTML(D.dev,!D.svc.length);h+=svcConnSchedHTML(D.conn);h+=fcSchedHTML(D.fc);h+=elecSchedHTML();
   h+=`<div class="sec">Rooms</div>`;
   if(!D.rooms.length)h+='<p class="muted">No rooms drawn yet.</p>';
   else h+=`<table class="sch"><thead><tr><th>Room</th><th style="text-align:right">m²</th><th style="text-align:right">Seats</th><th style="text-align:right">m²/seat</th></tr></thead><tbody>${D.rooms.map(r=>`<tr><td>${esc(r.name)}</td><td class="n">${r.area.toFixed(1)}</td><td class="n">${r.seats||''}</td><td class="n">${r.seats?(r.area/r.seats).toFixed(1):''}</td></tr>`).join('')}</tbody></table>`;
@@ -49,7 +49,7 @@ function scheduleRows(){
   D.lines.forEach(l=>rows.push([{furn:'Furniture',ceil:'Ceiling',build:'Building'}[l.grp],l.code,l.name,l.cat,l.w,l.d,l.qty,l.seats,l.rate==null?'':l.rate,l.rate==null?'':l.rate*l.qty,MOUNT_L[l.mount]||'']));
   rows.push(['','','Total','','','',D.count,D.seats,'',D.hasRate?D.cost:'']);
   if(D.carp.length){rows.push([],['Carpentry'],['Type','Depth mm','Height mm','Above floor mm','Runs','Length m','Front area m2']);D.carp.forEach(c=>rows.push([c.name,c.d,c.h,c.z,c.qty,c.len.toFixed(2),c.area.toFixed(2)]))}
-  svcSchedCSV(D.svc,rows);devSchedCSV(D.dev,rows,!D.svc.length);svcConnSchedCSV(D.conn,rows);fcSchedCSV(D.fc,rows);elecSchedCSV(rows);
+  strSchedCSV(rows);svcSchedCSV(D.svc,rows);devSchedCSV(D.dev,rows,!D.svc.length);svcConnSchedCSV(D.conn,rows);fcSchedCSV(D.fc,rows);elecSchedCSV(rows);
   rows.push([],['Rooms'],['Room','Area m2','Furniture','Workstations','Seats','m2 per seat']);
   D.rooms.forEach(r=>rows.push([r.name,r.area.toFixed(2),r.items,r.ws,r.seats,r.seats?(r.area/r.seats).toFixed(2):'']));
   rows.push(['Total',D.area.toFixed(2),D.count,D.ws,D.seats,D.seats?(D.area/D.seats).toFixed(2):'']);

@@ -53,6 +53,7 @@ function svcCcSolids(){const ceil=svcCeil(),sof=svcSoffit(),J=svcJoints(ceil),ou
       out.push({k:'riser',o,id:o.id,sys,P,z0:0,z1:h,r:rnd?o.w/2:0,C:rnd?{t:'pt',p:[o.x,o.y],z0:0,z1:h}:{t:'poly',P,z0:0,z1:h},area:o.w*o.d})}
     else if(isDev(o)){const sys=devSysOf(o),lv=devLevel(o,sof),P=svcCcItemPoly(o),rnd=o.shape==='dsp';
       out.push({k:'dev',o,id:o.id,sys,P,z0:lv.bot,z1:lv.top,r:rnd?Math.min(o.w,o.d)/2:0,C:rnd?{t:'pt',p:[o.x,o.y],z0:lv.bot,z1:lv.top}:{t:'poly',P,z0:lv.bot,z1:lv.top},area:o.w*o.d})}
+    else if(isBeam(o))out.push(strBeamSolid(o,sof));
     else if(isCol(o)||(isCore(o)&&o.shape!=='shaft')){const P=svcCcItemPoly(o),top=isCol(o)&&o.h>0?+o.h:sof,rnd=o.shape==='colr';
       out.push({k:isCol(o)?'col':'core',o,id:o.id,P,z0:0,z1:top,r:rnd?o.w/2:0,C:rnd?{t:'pt',p:[o.x,o.y],z0:0,z1:top}:{t:'poly',P,z0:0,z1:top},area:Infinity})}});
   svcSetBoxes(ceil,0,J).forEach(b=>{const P=b.plan,rnd=b.shape==='round';out.push({k:'set',id:b.ids[0],ids:b.ids,sys:b.sys,P,z0:b.z0,z1:b.z1,r:rnd?b.w/2:0,C:rnd?{t:'pt',p:[b.cx,b.cy],z0:b.z0,z1:b.z1}:{t:'poly',P,z0:b.z0,z1:b.z1},area:b.w*b.d})});
@@ -98,11 +99,12 @@ function svcCcName(X){const T=X.sys?SVC_SYS[X.sys]:null;
   if(X.k==='set'){const o=byId(X.id);return T.n+(o?' '+svcSize(X.sys,Math.max(20,+o.w||150),Math.max(20,+o.h||100)):'')+(X.drop?', drop to '+X.qn:X.fit==='set'?', change of level':X.fit==='bend'?', bend':', vertical piece')}
   if(X.k==='riser')return T.n.replace(/ (duct|pipe)$/,'')+' riser '+svcSize(X.sys,X.o.w,X.o.d);
   if(X.k==='dev')return SVC_DEV[X.o.shape].n+' ('+T.code+')';
+  if(X.k==='beam')return'beam '+beamText(X.o);
   return X.o.name||(X.k==='col'?'Column':'Core')}
 /* every hard clash on the floor in S.objs: [{a, b, x, y, z, kind, txt, hidden}] (b is a room's id for a ceiling, absent for the slab) */
 function svcClashFloor(){const t0=performance.now(),{out:L,sof,ceil}=svcCcSolids(),res=[],seen=new Set(),runEnds=new Map(),key=p=>Math.round(p[0])+'|'+Math.round(p[1]);
   L.forEach(s=>{if(s.k==='run'){let E=runEnds.get(s.id);if(!E)runEnds.set(s.id,E=new Set());s.ends.forEach(p=>E.add(key(p)))}});
-  const svc=s=>s.k!=='col'&&s.k!=='core',shown=s=>!svc(s)||svcShown(s.sys),add=(A,B,h)=>{if(!svc(A)||(svc(B)&&B.area<A.area)){const t=A;A=B;B=t}const k=[A.id,B.id].sort().join('|');if(seen.has(k))return;seen.add(k);
+  const svc=s=>s.k!=='col'&&s.k!=='core'&&s.k!=='beam',shown=s=>!svc(s)||svcShown(s.sys),add=(A,B,h)=>{if(!svc(A)||(svc(B)&&B.area<A.area)){const t=A;A=B;B=t}const k=[A.id,B.id].sort().join('|');if(seen.has(k))return;seen.add(k);
     res.push({a:A.id,b:B.id,x:h.x,y:h.y,z:h.z,kind:svc(B)?'svc':B.k,txt:svcCcName(A)+(svcCcDoubled(A,B)?' drawn over ':' through ')+svcCcName(B),hidden:!shown(A)||!shown(B)})};
   const test=(A,B)=>{if(A.id===B.id||(!svc(A)&&!svc(B))||svcCcJoint(A,B,runEnds))return;const h=svcCcHit(A,B);if(h)add(A,B,h)};
   /* a grid finds the neighbours; each pair is tested once, in the cell where their overlap starts */
@@ -145,10 +147,10 @@ function svcClashHTML(){let F;try{F=svcClashAll()}catch(e){console.error(e);retu
 /* the fixes offered on a clash row of the open floor (owner, 20 Dec 2026: "ok" to fix buttons on each clash row): where the first piece is a run
    crossing a service run, Pass under and Pass over (the same as in the run's Details, svcPass); for any first piece that has a level, Set level */
 function svcClashFixHTML(c){const A=byId(c.a),B=c.b&&byId(c.b);if(!A)return'';let seg=null;
-  if(svcPiece(A)&&B&&svcRun(B)){try{const x=svcCrossings(A).find(x=>x.B.o.id===B.id);if(x)seg=x.B.i}catch(e){}}
+  if(svcPiece(A)&&B&&(svcRun(B)||isBeam(B))){try{const x=svcCrossings(A).find(x=>x.B.o.id===B.id);if(x)seg=x.B.i}catch(e){}}
   const lv=svcPiece(A)||isDev(A),bt=(k,t,tip)=>`<button class="btn sm" type="button" data-svcc-fix="${k}" data-a="${A.id}"${B?` data-b="${B.id}"`:''}${seg!=null?` data-seg="${seg}"`:''} title="${esc(tip)}">${t}</button>`;
   if(seg==null&&!lv)return'';const nA=svcPiece(A)?svcRunName(A):isDev(A)?SVC_DEV[A.shape].n:(A.name||'piece'),nB=B?svcRunName(B):'';
-  return`<div class="row svcc-fix" style="gap:6px;flex-wrap:wrap;margin:4px 0 8px 8px">${seg!=null?bt('under','Pass under',`Drop the ${nA} under the ${nB} at this crossing`)+bt('over','Pass over',`Lift the ${nA} over the ${nB} at this crossing`):''}${lv?bt('level','Set level',`Select the ${nA} and open its level in Details`):''}</div>`}
+  return`<div class="row svcc-fix" style="gap:6px;flex-wrap:wrap;margin:4px 0 8px 8px">${seg!=null?bt('under','Pass under',`Drop the ${nA} under the ${nB} at this crossing`)+(isBeam(B)?'':bt('over','Pass over',`Lift the ${nA} over the ${nB} at this crossing`)):''}${lv?bt('level','Set level',`Select the ${nA} and open its level in Details`):''}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svcc-fix]');if(!b)return;e.stopPropagation();const k=b.dataset.svccFix,a=b.dataset.a;
   if(k==='level'){if(!byId(a))return;sel=new Set([a]);showTab('sel',true);if(PHONE()&&!P.insp){P.insp=true;applyDrawers()}render();renderInspector();const i=$('#p-sel [data-f="sd"],#p-sel [data-f="z"],#p-sel [data-f="drop"]');if(i){i.focus();try{i.select()}catch(e){}}return}
   sel=new Set([a]);if(svcPass(a,b.dataset.b,+b.dataset.seg,k==='under'?-1:1)){clashDirty=true;render();renderInspector();svcClashPanel()}});

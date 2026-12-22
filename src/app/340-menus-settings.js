@@ -82,9 +82,9 @@ function exportIFC(){
     const prof=E('IFCRECTANGLEPROFILEDEF','.AREA.,$,'+E('IFCAXIS2PLACEMENT2D',PT2((ax+cx)/2,(ay+cy)/2)+','+DIR(dx/len,dy/len))+','+N(len)+','+N(Math.max(0.02,tmm*mm)));
     const solid=E('IFCEXTRUDEDAREASOLID',prof+','+A3(PT3(0,0,0))+','+DIR(0,0,1)+','+N(h));
     return E('IFCWALL',"'"+GID()+"',$,'Wall',$,$,"+E('IFCLOCALPLACEMENT',stPl+','+A3(PT3(0,0,0)))+","+body(solid)+",$,.NOTDEFINED.")};
-  const colEl=(o,h,stPl)=>{const a=(o.r||0)*Math.PI/180;const prof=E('IFCRECTANGLEPROFILEDEF','.AREA.,$,'+E('IFCAXIS2PLACEMENT2D',PT2(o.x*mm,-o.y*mm)+','+DIR(Math.cos(a),-Math.sin(a)))+','+N(Math.max(0.02,(o.w||300)*mm))+','+N(Math.max(0.02,(o.d||300)*mm)));
+  const colEl=(o,h,stPl,z,beam)=>{const a=(o.r||0)*Math.PI/180;const prof=E('IFCRECTANGLEPROFILEDEF','.AREA.,$,'+E('IFCAXIS2PLACEMENT2D',PT2(o.x*mm,-o.y*mm)+','+DIR(Math.cos(a),-Math.sin(a)))+','+N(Math.max(0.02,(o.w||300)*mm))+','+N(Math.max(0.02,(o.d||300)*mm)));
     const solid=E('IFCEXTRUDEDAREASOLID',prof+','+A3(PT3(0,0,0))+','+DIR(0,0,1)+','+N(h));
-    return E('IFCCOLUMN',"'"+GID()+"',$,'Column',$,$,"+E('IFCLOCALPLACEMENT',stPl+','+A3(PT3(0,0,0)))+","+body(solid)+",$,.COLUMN.")};
+    return E(beam?'IFCBEAM':'IFCCOLUMN',"'"+GID()+"',$,'"+(beam?'Beam':'Column')+"',$,$,"+E('IFCLOCALPLACEMENT',stPl+','+A3(PT3(0,0,z||0)))+","+body(solid)+",$,"+(beam?'.BEAM.':'.COLUMN.'))};
   const slabEl=(poly,thick,stPl)=>{if(!poly||poly.length<3)return null;const pts=poly.map(p=>PT2(p[0]*mm,-p[1]*mm));pts.push(pts[0]);
     const pl=E('IFCPOLYLINE','('+pts.join(',')+')');const prof=E('IFCARBITRARYCLOSEDPROFILEDEF','.AREA.,$,'+pl);
     const solid=E('IFCEXTRUDEDAREASOLID',prof+','+A3(PT3(0,0,0))+','+DIR(0,0,-1)+','+N(thick));
@@ -97,6 +97,7 @@ function exportIFC(){
     S.objs.filter(o=>o.t==='room'&&!o.nowall).forEach(r=>{(r.pts||[]).forEach((p,k)=>{const c=r.pts[(k+1)%r.pts.length];els.push(wallEl(p,c,P.wall||100,h,stPl))})});
     S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(w=>wallSegs(w).forEach(([a,c])=>els.push(wallEl(a,c,w.th||100,h,stPl))));
     S.objs.filter(o=>isCol(o)).forEach(o=>els.push(colEl(o,h,stPl)));
+    {const sof=st[i].ceiling+st[i].void;S.objs.filter(isBeam).forEach(o=>els.push(colEl(o,(sof-beamBot(o,sof))*mm,stPl,beamBot(o,sof)*mm,true)))}
     floorPlate().forEach(poly=>els.push(slabEl(poly,0.2,stPl)));
     const good=els.filter(Boolean);if(good.length)contain.push([storey,good]);
   })}finally{S.objs=real}

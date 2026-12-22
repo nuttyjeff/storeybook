@@ -8,7 +8,7 @@ const zApart=(a,b)=>{const za=+a.z||0,zb=+b.z||0;if(!za&&!zb)return false;return
 /* clashes are kept as pairs, so while objects are being dragged only the pairs that involve them are re-tested (moving = Set of ids); otherwise everything is tested */
 function computeClash(moving){svcClashDirty=true;
   /* service risers are drawing only: they are not part of the furniture overlap check */
-  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o));
+  const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
   const alive=new Set(items.map(o=>o.id)),/* a large moving set (every opening counts as moving during a drag) is quicker done whole: 40 to 66 ms a move against 4.6 ms at 2,000 objects (audit P7) */full=!moving||!clashCache.pairs||moving.size>16;
   const pairs=new Set(),zpairs=new Set();
@@ -78,6 +78,7 @@ function shapeSVG(o){
     case 'poly':s=`<path class="b" d="M${(o.pts||[]).map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;break;
     case 'carp':s=carpSVG(o);break;
     case 'riser':s=svcRiserSVG(o);break;
+    case 'beam':s=beamSVG(o);break;
     case 'dsp':case 'ddf':case 'drg':case 'deg':case 'dvl':case 'dco':case 'dft':s=devSVG(o);break;
     case 'esk':case 'edt':case 'erd':case 'edc':s=elecSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
@@ -85,7 +86,7 @@ function shapeSVG(o){
   return s;
 }
 function itemLabel(o){
-  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o))return o.label||'';
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o))return o.label||'';if(isBeam(o))return'';
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
@@ -140,7 +141,7 @@ function draw(){
     GR.Y.forEach((y,i)=>{zs+=`<line class="cgl" x1="${x0+r}" y1="${y}" x2="${x1}" y2="${y}"/><circle class="cgb" cx="${x0}" cy="${y}" r="${r}"/><text class="cgt" x="${x0}" y="${y}" font-size="${r}">${gridLetter(i)}</text>`})}
   const camWalls=LY('cover')&&S.objs.some(o=>isCCTV(o)&&visible(o))?wallRuns():null;
   /* fixed order: doors, windows and columns (the building's own parts), then furniture, then ceiling items. The list order of those parts changes when a floor is stored and brought back, so drawing by list order made a window jump under or over a desk after reopening */
-  const zOf=o=>isCeil(o)?2:isBaseObj(o)?0:1;let devG='';
+  const zOf=o=>isBeam(o)?-1:isCeil(o)?2:isBaseObj(o)?0:1;let devG='';
   /* furniture outside the view is not drawn (audit P8: every pan, zoom and drag frame rebuilt the whole plan, 121 ms a frame at 2,000 objects). The margin takes in
      clearance zones and labels; whatever is selected or being dragged is always drawn; a picture of the whole plan (DRAW_ALL) draws everything */
   const _cv=DRAW_ALL?null:(()=>{const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;const m=Math.max(3000,60/V.k);return{x0:V.x-m,y0:V.y-m,x1:V.x+r.width/V.k+m,y1:V.y+r.height/V.k+m}})();
@@ -154,6 +155,7 @@ function draw(){
     if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
   /* service runs, risers and devices are on the Services layer, each system shown or hidden on its own (visible) */if(LY('svc')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}
+  an+=beamLabels();
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
   // texts and dims
   S.objs.forEach(o=>{
@@ -164,7 +166,7 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();typWatch();zoneLegend();svcLegend();
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();strPanel();typWatch();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
@@ -199,7 +201,7 @@ function drawOverlay(){
 /* gaps: rays from selection bbox to nearest walls or other items */
 function segs(){
   const out=[];const ids=sel;
-  S.objs.forEach(o=>{if(!visible(o))return;if(o.t==='room'){const p=o.pts,h=o.nowall?0:P.wall/2;for(let i=0;i<p.length;i++)out.push([p[i],p[(i+1)%p.length],h])}else if(o.t==='wall'){wallSegs(o).forEach(([a,b])=>out.push([a,b,(o.th||0)/2]))}else if(o.t==='item'&&!ids.has(o.id)&&!o.nests){const q=toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2));for(let i=0;i<4;i++)out.push([q[i],q[(i+1)%4],0])}});
+  S.objs.forEach(o=>{if(!visible(o))return;if(o.t==='room'){const p=o.pts,h=o.nowall?0:P.wall/2;for(let i=0;i<p.length;i++)out.push([p[i],p[(i+1)%p.length],h])}else if(o.t==='wall'){wallSegs(o).forEach(([a,b])=>out.push([a,b,(o.th||0)/2]))}else if(o.t==='item'&&!ids.has(o.id)&&!o.nests&&!isBeam(o)){const q=toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2));for(let i=0;i<4;i++)out.push([q[i],q[(i+1)%4],0])}});
   return out;
 }
 function rayHit(ox,oy,dx,dy,S2){let best=Infinity;S2.forEach(([a,b,h])=>{const ex=b[0]-a[0],ey=b[1]-a[1];const den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return;const t=((a[0]-ox)*ey-(a[1]-oy)*ex)/den,u=((a[0]-ox)*dy-(a[1]-oy)*dx)/den;if(t>0.5&&u>=-1e-6&&u<=1+1e-6){const tt=t-h;if(tt<best)best=tt}});return best}

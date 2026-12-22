@@ -253,8 +253,8 @@ function svcFallFields(o){const F=svcFall(o);return`<label>Fall (1 in N)<input t
 function svcFallNote(o){const lv=svcLevel(o);if(!lv.dz)return'Level: no fall. Type a fall as 1:40 (or 40) to make it fall toward the lower end; level for none.';const L=svcLen(o);
   return`Falls 1:${r1(lv.fall)} toward the ${lv.low?'end':'start'}: ${fmt(Math.round(lv.dz))} mm lower over ${fmt(Math.round(L))} mm on plan, ${fmt(Math.round(Math.hypot(L,lv.dz)))} mm along the slope. Changing the fall keeps the high end where it is.`}
 /* the other runs a piece crosses on plan, for Pass under and Pass over */
-function svcCrossings(o){if(!svcPiece(o))return[];const segs=svcSegs(),A=segs.find(s=>s.o===o),out=[];if(!A)return out;segs.forEach(B=>{if(B.o===o)return;const c=svcCross(A,B);if(!c)return;const la=svcSegAt(A,c.t),lb=svcSegAt(B,c.u);out.push({B,c,rel:la.top<=lb.bot+0.5?'below it':lb.top<=la.bot+0.5?'above it':'at its level'})});return out.sort((x,y)=>x.c.t-y.c.t)}
-const svcRunName=o=>{const sys=svcSys(o);return SVC_SYS[sys].n+' '+SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h)};
+function svcCrossings(o){if(!svcPiece(o))return[];const segs=svcSegs().concat(S.objs.filter(isBeam).map(q=>strBeamSeg(q,svcSoffit()))),A=segs.find(s=>s.o===o),out=[];if(!A)return out;segs.forEach(B=>{if(B.o===o)return;const c=svcCross(A,B);if(!c)return;const la=svcSegAt(A,c.t),lb=svcSegAt(B,c.u);out.push({B,c,rel:la.top<=lb.bot+0.5?'below it':lb.top<=la.bot+0.5?'above it':'at its level'})});return out.sort((x,y)=>x.c.t-y.c.t)}
+const svcRunName=o=>{if(isBeam(o))return'beam '+beamText(o);const sys=svcSys(o);return SVC_SYS[sys].n+' '+SVC_SYS[sys].code+' '+svcSize(sys,o.w,o.h)};
 function svcDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],lv=svcLevel(o),n=o.pts.length-1,base=T.col||'#b4b9bd',typed=svcHas(o.sys),X=svcCrossings(o),J=typed?svcJoints():null,mySets=J?J.sets.filter(s=>s.ids.includes(o.id)):[];
   return`<p class="big">${T.n}</p><p class="muted">${T.code} · ${n} ${n===1?'run':'runs'} · overlaps allowed</p>
     <div class="fld" style="margin-top:8px"><label class="full">System<select data-f="sys">${svcSysOpts(sys)}</select></label>${svcSizeFields(sys,o.w,o.h,'data-f')}${svcLevelFields(lv.by,typed?lv.sd:lv.drop,lv.bot,'data-f',!typed,!!lv.dz)}${svcPiece(o)?svcFallFields(o)+svcBendField('data-f',svcBendOf(o),true):''}
@@ -303,13 +303,15 @@ function svcJoinReach(o){const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]
   return{reach:out,who}}
 /* the work of Pass under or Pass over, with no undo step and nothing redrawn: {ok, why} and, when done, what changed so it can be put back
    (svcPassUndo). Offset crossings (455-services-zone.js) tries one and puts it back when it would make a new clash */
-function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return{ok:false,why:'Only a straight service run can pass under or over another run.'};const ceil=svcCeil(),sof=svcSoffit(),segs=svcSegs(ceil),A=segs.find(s=>s.o===o),B=segs.find(s=>s.o===q&&s.i===seg),c=A&&B&&svcCross(A,B);
+function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!(svcRun(q)||isBeam(q)))return{ok:false,why:'Only a straight service run can pass under or over another run.'};const ceil=svcCeil(),sof=svcSoffit(),segs=svcSegs(ceil).concat(isBeam(q)?strBeamSeg(q,sof):[]),A=segs.find(s=>s.o===o),B=segs.find(s=>s.o===q&&s.i===seg),c=A&&B&&svcCross(A,B);
+  if(isBeam(q)&&(!c||dir>0))return{ok:false,why:strPassWhy(dir,c)};
   if(!c)return{ok:false,why:'These two runs no longer cross'};
   /* a drain that falls never makes a U-bend: the water would have to rise again out of the dip */
   const FA=svcFall(o);if(FA&&o.sys==='dr')return{ok:false,why:`A drainage pipe that falls cannot ${dir<0?'dip under':'rise over'} another run: the bend would hold water. Lower the drain from its high end (its level, or its fall), or move the other run.`};
   /* the levels where they cross. Where either one falls, the dip keeps clear of the other over the whole crossing: the slope across the other's width is added */
   const la=svcSegAt(A,c.t),lb=svcSegAt(B,c.u),sA=(A.b1-A.b0)/c.LA,sB=(B.b1-B.b0)/c.LB,mA=Math.abs(sA)*B.w/2/Math.max(0.2,c.sin),mB=Math.abs(sB)*A.w/2/Math.max(0.2,c.sin);
   const gap=svcPassNum('gap'),side=svcPassNum('side'),hA=A.h,nb=dir<0?lb.bot-mB-gap-hA-mA:lb.top+mB+gap+mA,act=dir<0?'pass under':'pass over';
+  if(isBeam(q)){const w=strPassWhy(dir,c,nb);if(w)return{ok:false,why:w}}
   if(dir<0&&nb<0)return{ok:false,why:'No room to pass under: the piece would go below the floor.'};
   if(dir>0&&nb+hA>sof+0.5)return{ok:false,why:'No room to pass over: the piece would go above the slab soffit.'};
   const thick=SVC_SYS[o.sys].round?A.w:hA,L=c.LA,tL=c.t*L,Bh=B.w/2/Math.max(0.2,c.sin),half=Bh+side+thick/2;
@@ -339,7 +341,7 @@ function svcPassDo(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)|
 const botA0=(A,c)=>A.b0+(A.b1-A.b0)*c.t;
 /* put back what svcPassDo changed */
 function svcPassUndo(r){if(!r||!r.ok)return;const o=r.o,k=r.keep,gone=new Set(r.added);S.objs=S.objs.filter(x=>!gone.has(x.id));o.pts=k.pts;['z','sd','drop','dn'].forEach(f=>{if(k[f]===undefined)delete o[f];else o[f]=k[f]});clashDirty=true;svcClashDirty=true}
-function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!svcRun(q))return false;const snap=snapState(),r=svcPassDo(id,oid,seg,dir);if(!r.ok){toast(r.why);return false}
+function svcPass(id,oid,seg,dir){const o=byId(id),q=byId(oid);if(!svcPiece(o)||!(svcRun(q)||isBeam(q)))return false;const snap=snapState(),r=svcPassDo(id,oid,seg,dir);if(!r.ok){toast(r.why);return false}
   pushPast(snap);future=[];markDirty();sel=new Set([r.mid]);render();renderInspector();schedule3D();return true}
 /* ---- Details for a riser ---- */
 function svcRiserDetails(o){const sys=svcSys(o),T=SVC_SYS[sys],b=S.bld,many=b&&b.levels.length>1,nm=b?levelNames(b):{},opt=(v,emp)=>`<option value="">${emp}</option>`+b.levels.map(l=>`<option value="${l.id}"${v===l.id?' selected':''}>${nm[l.id]}</option>`).join('');
@@ -362,7 +364,7 @@ function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys],riser=svcKind()==='r
     <label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st',riser?'h':'')}
     ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcZoneHTML()+svcLevelFields(sp.by,sp.sd,sp.z,'data-st')+svcBendField('data-st',sp.bend,true)}</div>
     <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size and level</button></div>
-    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). ${esc(svcZoneNote())} Change anything afterwards in Details.</p>${elecToolHTML()}`}
+    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). ${esc(svcZoneNote())} Change anything afterwards in Details.</p>${dsHTML()}${elecToolHTML()}`}
 function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);/* the plan's own setting, not a preference */if(k==='zone'){svcZoneSet(v);return}
   if(k==='kind'){svcMode=v==='riser'?'riser':'run';if(polyPts&&polyPts.length)cancelPoly()}else if(k==='rfrom')svcRise.from=v||'';else if(k==='rto')svcRise.to=v||'';
   else if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'sd';

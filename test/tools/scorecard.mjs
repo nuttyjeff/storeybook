@@ -2,6 +2,7 @@
    will judge itself and improve upon"). One score per category, from the suites that measure it, and an overall score.
      node test/tools/scorecard.mjs ingest ref <ref-suite out dir or its scores.json>      buildings: facade and massing
      node test/tools/scorecard.mjs ingest svc <ref-suite out dir with svc-* cases>         services design cases
+     node test/tools/scorecard.mjs ingest struct <ref-suite out dir with struct-* cases>   structure design cases
      node test/tools/scorecard.mjs ingest layout <layout-suite out dir or its scores.json>  space planning cases
      node test/tools/scorecard.mjs ingest spec <spec-suite out dir or its summary.json>    the discipline specialists (rules knowledge)
      node test/tools/scorecard.mjs report                                                   prints the scorecard and writes docs/ai-scorecard.md
@@ -17,13 +18,14 @@ const read=(p,f)=>{const q=fs.existsSync(p)&&fs.statSync(p).isDirectory()?path.j
 const mean=a=>a.length?Math.round(10*a.reduce((s,x)=>s+x,0)/a.length)/10:null;
 function put(part,score,cases,note){if(score==null)return;db.parts[part]=Object.assign(db.parts[part]||{},{score,cases,date:today(),note:note||''});db.history.push({part,score,cases,date:today()});console.log(`${part}: ${score} over ${cases}`)}
 if(cmd==='ingest'){
-  if(kind==='ref'){const s=read(src,'scores.json'),v=Object.entries(s).filter(([n,x])=>!/^svc-/.test(n)&&x&&x.kind!=='services'&&x.judged!=null&&x.overall!=null);put('buildings',mean(v.map(([,x])=>x.overall)),v.length,'reference buildings, measured and judged against photos')}
+  if(kind==='ref'){const s=read(src,'scores.json'),v=Object.entries(s).filter(([n,x])=>!/^(svc|struct)-/.test(n)&&x&&x.kind!=='services'&&x.judged!=null&&x.overall!=null);put('buildings',mean(v.map(([,x])=>x.overall)),v.length,'reference buildings, measured and judged against photos')}
   else if(kind==='svc'){const s=read(src,'scores.json'),v=Object.entries(s).filter(([n,x])=>/^svc-/.test(n)&&x&&x.overall!=null);put('services_design',mean(v.map(([,x])=>x.overall)),v.length,'services cases, measured by the app\u2019s own checks')}
+  else if(kind==='struct'){const s=read(src,'scores.json'),v=Object.entries(s).filter(([n,x])=>/^struct-/.test(n)&&x&&x.overall!=null);put('structure_design',mean(v.map(([,x])=>x.overall)),v.length,'structure cases, measured by the app\u2019s own checks')}
   else if(kind==='layout'){const s=read(src,'scores.json'),v=Object.values(s).filter(x=>x&&x.overall!=null);put('layouts',mean(v.map(x=>x.overall)),v.length,'room layout cases')}
   else if(kind==='spec'){const s=read(src,'summary.json');for(const[d,S]of Object.entries(s.disciplines||{}))put('spec_'+d,S.on&&S.on.mean,S.cases,'specialist answers on its rules')}
-  else{console.error('ingest what? ref | svc | layout | spec');process.exit(2)}
+  else{console.error('ingest what? ref | svc | struct | layout | spec');process.exit(2)}
   fs.writeFileSync(DB,JSON.stringify(db,null,1)+'\n')}
-else if(cmd!=='report'){console.error('usage: scorecard.mjs ingest <ref|svc|layout|spec> <dir> | report');process.exit(2)}
+else if(cmd!=='report'){console.error('usage: scorecard.mjs ingest <ref|svc|struct|layout|spec> <dir> | report');process.exit(2)}
 /* the report */
 const rows=db.categories.map(c=>{const parts=c.parts.map(p=>({p,...(db.parts[p]||{})}));const got=parts.filter(x=>x.score!=null);
   return{...c,score:mean(got.map(x=>x.score)),parts,missing:c.gaps||[]}});

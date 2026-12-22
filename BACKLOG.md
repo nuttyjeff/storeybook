@@ -37,6 +37,23 @@ Prompt the AI to design a whole building; AI agents as the consultants produce t
 - [ ] **G8. Security review of the app and the AI service.** A written review and fixes; repeated before each release.
 - [ ] **G9. Standing: speed, bugs and ease of use.** The unstable checks, the gate, a first-run that teaches the AI path.
 
+## Workstreams toward the goal (owner, 22 Dec 2026: "assign a coder for each workstream in parallel")
+
+Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator reviews and merges one at a time on a green gate. No AI spend; scored at a Monday run.
+
+- [ ] **team:** prompt to brief, stage 1, stage 2, review rounds; agents in parallel, cost limit, stop and resume, one Accept (G4 to G6).
+- [ ] **review:** `designReview`, one issue register across disciplines with fixes and rounds; draft minimum gaps between services (G5).
+- [ ] **arch:** brief to floors: core, corridors, rooms, toilets, doors; areas against the brief; escape checks.
+- [ ] **struct:** beams, column grid, continuous columns, spans; a design score for civil and structural.
+- [ ] **mech:** air, sprinklers, water and drainage on every floor with risers, clashes resolved.
+- [ ] **elec:** power, lighting, trays, boards, data and security; every board fed.
+- [ ] **cost:** take-off, cost plan, priced bill; QS specialist (A6b); test against published costs.
+- [ ] **sheets:** scaled drawing sheets, design report, PDF; then DXF by discipline and IFC (G7).
+- [ ] **facade:** curved and C-shaped plans, tapered and flared towers, shophouse fronts, tall-building speed.
+- [ ] **ease:** first screen "Describe a building", one-discipline views, whole-floor bends, real shapes for fittings and plant, seen faults.
+- [ ] **platform:** security follow-ups, no lost work between tabs, 10,000-object buildings, AI code on first use.
+- [ ] **After these land:** score the full team run with the real AI; compare design options (cost, area, efficiency); sun, shading and energy; buildability and sequence; learn from the user's edits after an AI build; shared projects with comments.
+
 ## Now
 
 - [x] **Details shows the old size right after Undo** Fixed 20 Dec: Undo and Redo now refresh Details; it was every selected room, not only fitted ones (check s-undo-details). (seen 18 Dec on a fitted conference room after a typed Width: the plan was restored, but Details kept the old width and bench count until the room was clicked again). Done when: Details refreshes on Undo and Redo while a room stays selected, with a check; find out whether it is only fitted rooms.

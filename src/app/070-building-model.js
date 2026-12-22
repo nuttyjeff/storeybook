@@ -10,7 +10,7 @@ const BLD_DEF={ceiling:2800,void:900,slab:250,slabB1:400,roofSlab:300,parapet:10
    its ceiling void is what is left above the 2,800 a false ceiling starts at. The numbers are written into the plan's own building the first time it is made,
    so a plan made before keeps the 900 it was saved with, and a file that has no number for it still gets 900 */
 const BLD_OPEN_VOID=800;
-const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o));
+const isBaseObj=o=>!!o&&!isSite(o)&&(o.t==='wall'||o.t==='room'||isOpening(o)||isCol(o)||isBeam(o));
 function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.levels.length){for(const k in BLD_DEF)if(plan.bld[k]==null||(typeof BLD_DEF[k]==='number'&&!(num(plan.bld[k],-1)>=0)))plan.bld[k]=BLD_DEF[k];if(!Array.isArray(plan.bld.cores))plan.bld.cores=[];if(!Array.isArray(plan.bld.roofFit))plan.bld.roofFit=[];return plan.bld}
   const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,plan.oc===1?{void:BLD_OPEN_VOID}:null,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
 /* which floors a core runs through: from / to are level ids, empty = lowest / highest */
