@@ -243,7 +243,7 @@ export const checks=[
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
    {const errs0=pg.errs.length;const onD=d=>d.accept().catch(()=>{});pg.on('dialog',onD);
     const g=await ev(pg,async()=>{const o=window.__osp,w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector(s);o.newTab(o.blankPlan());await w(250);
-      o.addObjs([{id:'gr',t:'room',name:'Hall',pts:[[0,0],[8000,0],[8000,6000],[0,6000]],gid:null},{id:'gd',t:'item',name:'Desk',code:'D',cat:'Custom',shape:'rect',w:1600,d:800,h:750,a:0,seats:0,cf:0,cb:0,x:4000,y:3000,r:0,gid:null}]);await w(100);o.fit();await w(150);o.setSel(['gr']);await w(250);
+      o.addObjs([{id:'gr',t:'room',name:'Hall',pts:[[0,0],[8000,0],[8000,6000],[0,6000]],gid:null},{id:'gd',t:'item',name:'Desk',code:'D',cat:'Custom',shape:'rect',w:1600,d:800,h:750,a:0,seats:0,cf:0,cb:0,x:4000,y:3000,r:0,gid:null}]);await w(100);o.fit();await w(150);o.setSel(['gr']);await w(250);for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));/* the grip is drawn with the next frame */
       const h=q('#L-over [data-roth] circle:not(.hit)');if(!h)return{grip:false};const b=h.getBoundingClientRect(),V=o.view(),pb=q('#plan').getBoundingClientRect();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
       return{grip:true,top:(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)||{}).closest?!!document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('[data-roth]'):false,h:[b.left+b.width/2,b.top+b.height/2],c:[pb.left+(4000-V.x)*V.k,pb.top+(3000-V.y)*V.k],field:!!q('#p-sel [data-turn]'),p0:o.past()}});
     let r1=null,r2=null;
