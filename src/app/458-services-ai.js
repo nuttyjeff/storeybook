@@ -45,7 +45,7 @@ function svcAiService(c){if(roofMode)throw new Error('services are drawn on a fl
   const why=out.map(svcAiRefuse).find(Boolean);if(why)throw new Error(why);
   out.forEach(o=>S.objs.push(o));clashDirty=true;svcClashDirty=true;let txt='';/* "drop" (true, "start" or "end"): those ends drop to the unit under them at once */if(c.drop)out.forEach((o,i)=>svcDropWant(c.drop,i,out.length).forEach(e=>{const x=svcDropEnd(o,e);if(x&&x.state==='plan')o.dn=[...new Set(svcDn(o).concat(e))].sort()}));
   /* One zone: the new pieces' crossings offset at once, as the tool does */if(svcZoneOn()){const R=svcOffsetDo(new Set(out.map(o=>o.id)));if(R.moved.length)txt=`, ${R.moved.length} crossing${R.moved.length>1?'s':''} offset`}
-  /* laid by the electrical layout (466-electrical.js): marked, so that it may lay them again; a run changed since is not touched */if(c.laid===true&&svcFam(sys)==='ct')out.forEach(o=>{o.laid=elecLaid(o)});
+  /* laid by the electrical layout (466-electrical.js): marked, so that it may lay them again; a run changed since is not touched */if(c.laid===true&&(svcFam(sys)==='ct'||sys==='dt'))out.forEach(o=>{o.laid=elecLaid(o)});
   return`service ${SVC_SYS[sys].code} ${svcSize(sys,out[0].w,out[0].h)}, ${out.length} piece${out.length>1?'s':''}${n>0?' at 1:'+r1(n):''}${txt} (ids ${out.map(o=>o.id).join(', ')})`}
 /* {"do":"riser","system","x","y",["size"|"dia"],["from"],["to"]} */
 function svcAiRiser(c){if(roofMode)throw new Error('a riser is placed on a floor it passes, not on the roof');const sys=svcAiSys(c.system),x=aiNum(c.x,NaN),y=aiNum(c.y,NaN);if(!isFinite(x)||!isFinite(y))throw new Error('riser needs x and y (mm)');

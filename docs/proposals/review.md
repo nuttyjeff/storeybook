@@ -1,12 +1,12 @@
 # Proposed: minimum gaps between services
 
-Drafted 22 Dec 2026 for the owner's approval. **Nothing here is used by the app.** The gap check is built (Review tab, "Gaps between services"), is switched off, and holds no numbers until a user types them.
+Drafted 22 Dec 2026 for the owner's approval. **Nothing here is used by the app.** Two of the four drafts were approved and have moved (see below). The gap check is built (Review tab, "Gaps between services"), is switched off, and holds no numbers until a user types them.
 
 Rule SVC-D35 in `docs/rules/services.md` says no public Singapore source was found for gaps between services. One has now been found, for telecommunication cable trays only: IMDA's COPIF Guidelines 2018. It says nothing about ducts, water pipes or sprinkler pipes among themselves.
 
-Source for all four drafts: IMDA, Guidelines for Info-communication Facilities in Buildings, issued 28 November 2018, effective 15 December 2018 · https://www.imda.gov.sg/assets/2ad5d9f4-ef71-437e-8812-60ad7d141468.pdf (linked from IMDA's COPIF page). Read at source on 22 Dec 2026, the text and the drawing in Figure 5-18.
+Source for all four drafts (two are left here): IMDA, Guidelines for Info-communication Facilities in Buildings, issued 28 November 2018, effective 15 December 2018 · https://www.imda.gov.sg/assets/2ad5d9f4-ef71-437e-8812-60ad7d141468.pdf (linked from IMDA's COPIF page). Read at source on 22 Dec 2026, the text and the drawing in Figure 5-18.
 
-Before any of them can be used the app has to know which trays carry telecommunication cables. Today it has one "Cable tray" and one "Cable trunking", for power and telecommunications alike.
+The app knows which trays carry telecommunication cables since 22 Dec 2026: "Data cable tray" is a system of its own, and "Cable tray" and "Cable trunking" are for power.
 
 #### REV-P1 · Space above a telecommunication tray
 
@@ -30,27 +30,9 @@ Before any of them can be used the app has to know which trays carry telecommuni
 - **Caution:** "Ceiling/beam" is not defined. It is most likely the slab or beam above the tray, because the false ceiling below it has its own range. Ask IMDA or a telecommunication engineer before approving.
 - **Owner note:**
 
-#### REV-P3 · Telecommunication tray in a stack of trays
+## Approved and moved
 
-- **Rule:** Where trays for several services are stacked, the lowest carries telecommunication cables, with at least 100 mm between it and the next tray.
-- **Applies to:** Stacked cable trays in all buildings.
-- **Source:** Paragraph 2.2(c), page 4.
-- **Quote:** "There shall also be a minimum of 100mm clearance between the cable tray assigned to carry telecommunication cables and the next cable tray(s)."
-- **Checked:** Read at source.
-- **What it would change:** The review would list stacked trays closer than 100 mm, and a stack whose lowest tray is not telecommunications.
-- **Caution:** Needs power and telecommunication trays told apart.
-- **Owner note:**
-
-#### REV-P4 · Telecommunication cables and power cables
-
-- **Rule:** Keep telecommunication cables clear of power cables: 460 mm from single-core cables over 400 V, with no exception; 300 mm from multi-core cables over 400 V, less only where it cannot be had, and with a concrete slab between them under 150 mm; 50 mm from cables under 400 V, or 40 mm of non-combustible insulation between them. Trays alongside or across electrical cables follow the same figures for their whole length.
-- **Applies to:** All buildings; for trays, paragraph 5.2(h)(i)(G) (non-residential) and 5.3(c)(ii)(G) (residential).
-- **Source:** Paragraph 2.2(b)(i) to (iii), page 3; paragraph 5.2(h)(i)(G), page 29; paragraph 5.3(c)(ii)(G), page 34.
-- **Quote:** "For single-core power cables (exceeding 400V), the minimum clearance shall be 460mm, no exception being permitted."
-- **Checked:** Read at source.
-- **What it would change:** The review would list a telecommunication tray too close to a power tray.
-- **Caution:** Needs the voltage and the type of the power cables, which the app does not hold. The text does not say which figure applies at exactly 400 V.
-- **Owner note:**
+REV-P3 and REV-P4 were approved by the owner on 22 Dec 2026. They are now ELE-36 and ELE-35 in `docs/rules/electrical-security.md`. REV-P1 and REV-P2 are not approved and stay unused.
 
 ## Not found, or not read
 

@@ -5,7 +5,7 @@
    A later kind of object says which disciplines show it in its own `disc` (an id or a list), or a file adds a function to DISC_OF: (object) -> ids or null. */
 var DISC_VIEW='',DISC_OF=DISC_OF||[];
 const DISC_N={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire'};
-var DISC_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec'},
+var DISC_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'},
   DISC_CEIL={fan:['mech'],fcu:['mech'],fcuw:['mech'],grille:['mech'],grillr:['mech'],det:['fire'],spr:['fire'],panel:['elec','arch'],linear:['elec','arch'],dl:['elec','arch'],pend:['elec','arch'],spk:['elec'],wap:['elec'],pir:['elec'],cctv:['elec'],cctvb:['elec']},
   DISC_CODE={AHU:['mech'],PAC1790:['mech'],EXF:['mech'],ROUT:['mech'],PUMP:['mech','plumb','fire'],TANK:['plumb','fire'],SWB:['elec'],DB:['elec'],UPS6085:['elec'],PV2311:['elec'],EXIT:['elec','fire'],EML:['elec','fire']};
 /* the disciplines a thing belongs to; null is shown in every view (rooms, walls, doors, cores, columns, the site, notes and dimensions) */

@@ -17,7 +17,7 @@
 var TAKEOFF_EXTRA=TAKEOFF_EXTRA||[];
 const TO_TRADES=['Structure','Walls and partitions','Doors and windows','Facade','Roof','Stairs, lifts and shafts','Finishes','Joinery','Furniture and equipment','Sanitary fittings','Air conditioning and ventilation','Plumbing and drainage','Fire protection','Electrical and communications','External works'];
 /* a service system's trade and element */
-const TO_SYS={sa:'Air conditioning and ventilation',ra:'Air conditioning and ventilation',ea:'Air conditioning and ventilation',chw:'Air conditioning and ventilation',spm:'Fire protection',spb:'Fire protection',dw:'Plumbing and drainage',dr:'Plumbing and drainage',ct:'Electrical and communications',tr:'Electrical and communications'};
+const TO_SYS={sa:'Air conditioning and ventilation',ra:'Air conditioning and ventilation',ea:'Air conditioning and ventilation',chw:'Air conditioning and ventilation',spm:'Fire protection',spb:'Fire protection',dw:'Plumbing and drainage',dr:'Plumbing and drainage',ct:'Electrical and communications',tr:'Electrical and communications',dt:'Electrical and communications'};
 const TO_TEL={'Air conditioning and ventilation':'mech','Plumbing and drainage':'plumb','Fire protection':'fire','Electrical and communications':'elec'};
 const toR=(v,n)=>{const k=Math.pow(10,n==null?2:n);return Math.round(v*k)/k};
 /* the part of outline A that none of the outlines B covers, in m². Exact for right-angled outlines (cells between their own corners); others on a grid of at most 300 cells a side */
