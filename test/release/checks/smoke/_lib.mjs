@@ -1,6 +1,6 @@
 /* shared by the smoke checks: the small helpers and the stand-in servers (Ollama, Anthropic, the AI proxy, the agent loop, the requirements workflow).
    smoke.mjs and the checks in this folder import them from here. Files whose name starts with _ are not check files: the folder runner skips them */
-export {openApp,row,click,to3D,to2D,scr,touch,ENGINE,devFile,SUKEYS,devices,flushShots,turn90} from "../../lib.mjs";
+export {openApp,row,click,to3D,to2D,scr,touch,drawn,ENGINE,devFile,SUKEYS,devices,flushShots,turn90} from "../../lib.mjs";
 export const ev=(pg,fn,arg)=>pg.evaluate(fn,arg);
 export const n=pg=>ev(pg,()=>window.__osp.S().objs.length);
 export const C=async(pg,fx,fy)=>ev(pg,([fx,fy])=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*fx,r.top+r.height*fy]},[fx,fy]);

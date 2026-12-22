@@ -21,5 +21,9 @@ const SVC_LIB_CODES=/^(SPRH|DIFS|GRLR|GRLE|VLV|CLNO|FTRP|AHU|PUMP|TANK|SWB|DB)$/
    an overlap */
 const ELEC_LIB_CSV="\nPWD,Power outlet at a desk,Electrical,esk,120,80,60,,0,0,0,yes,,,,Power and data,,740\nPWO,Power outlet (wall),Electrical,esk,150,40,90,,0,0,0,yes,,,,Power and data,wall,300\nDTD,Data outlet at a desk,Electrical,edt,90,80,60,,0,0,0,yes,,,,Power and data,,740\nDTO,Data outlet (wall),Electrical,edt,90,40,90,,0,0,0,yes,,,,Power and data,wall,300\nACR,Access card reader,Electrical,erd,90,40,130,,0,0,0,yes,,,,Security,wall,1100\nDCT,Door contact (alarm),Electrical,edc,120,30,30,,0,0,0,yes,,,,Security,wall,2110";
 const ELEC_LIB_CODES=/^(PWD|PWO|DTD|DTO|ACR|DCT)$/;
+/* office fit-out (22 Dec 2026): glass doors for glass partitions, a monitor that stands on a desk, and a toilet cubicle with its WC, side panels and door.
+   Drawn in 3D by 493-office-models.js. Sizes are DRAWING defaults chosen for this app: not product sizes and not from a code */
+const OFC_LIB_CSV="\nDG900,Glass door 900,Door,door,900,100,2100,,0,900,0,no,,,,,,\nDG1000,Glass door 1000,Door,door,1000,100,2100,,0,1000,0,no,,,,,,\nDG1800,Glass double door 1800,Door,door2,1800,100,2100,,0,900,0,no,,,,,,\nMN27,Monitor 27 inch on a desk,Equipment,rect,620,180,480,,0,0,0,yes,,,,,,730\nWCC0915,Toilet cubicle 900 x 1500 with WC,Sanitary,wc,900,1500,400,,0,0,0,no,,,,Sanitary,,";
+const OFC_LIB_CODES=/^(DG900|DG1000|DG1800|MN27|WCC0915)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV;
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV();

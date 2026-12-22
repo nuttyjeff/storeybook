@@ -423,9 +423,10 @@ async function tryControl(pg,c,prep){
 /* the groups of controls, per setup; listed from the live DOM */
 const LIST=()=>{const vis=e=>{if(!e||e.hidden||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'};
   return (window.__SHSEL||'').split('|').flatMap(q=>[...document.querySelectorAll(q)]).filter(vis)};
-/* label used to re-find a control after the panel re-renders */
+/* label used to re-find a control after the panel re-renders. Only the control found last carries the mark: two groups have controls of one name (the header's
+   b-fb and the More sheet's, the More sheet's m-axes and the menu's), and the old mark sent the tap to the first of them */
 const LAB=e=>(e.id||e.dataset.tool||e.dataset.m||e.dataset.pt||e.dataset.pm||e.dataset.tab||e.dataset.sunp||e.dataset.u||e.dataset.fl||(e.textContent||'').trim().replace(/\W+/g,'_').slice(0,18)||e.tagName).toString().replace(/[^\w-]/g,'_');
-const FIND=`(q,lab)=>{window.__SHSEL=q;const LIST=${LIST.toString()},LAB=${LAB.toString()};const l=LIST();const e=l.find(x=>LAB(x)===lab);if(!e)return null;e.dataset.shc=lab;return '[data-shc="'+lab+'"]'}`;
+const FIND=`(q,lab)=>{window.__SHSEL=q;const LIST=${LIST.toString()},LAB=${LAB.toString()};const l=LIST();const e=l.find(x=>LAB(x)===lab);if(!e)return null;document.querySelectorAll('[data-shc]').forEach(x=>delete x.dataset.shc);e.dataset.shc=lab;return '[data-shc="'+lab+'"]'}`;
 async function listControls(pg,q,prep){await hardReset(pg);if(prep)await prep(pg);await sleep(80);
   const labs=await ev(pg,`(()=>{window.__SHSEL=${JSON.stringify(q)};const LIST=${LIST.toString()},LAB=${LAB.toString()};return LIST().map(LAB)})()`);
   return [...new Set(labs)].map(k=>({q,key:k}))}

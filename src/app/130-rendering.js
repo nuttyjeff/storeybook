@@ -35,7 +35,7 @@ function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
     if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col?` style="stroke:${o.col}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
   return g+r+f}
-function shapeSVG(o){
+function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */
   const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';
   switch(o.shape){
     case 'round':s=`<ellipse class="b" rx="${hw}" ry="${hd}"/>`;break;
@@ -50,7 +50,7 @@ function shapeSVG(o){
     case 'rack':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-hd}L${hw} ${hd}M${hw} ${-hd}L${-hw} ${hd}M${-hw} ${hd-d*0.08}H${hw}"/>`;break;
     case 'sink':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><rect class="d" x="${-w*0.3}" y="${-d*0.3}" width="${w*0.6}" height="${d*0.55}" rx="${d*0.1}"/>`;break;
     /* sanitary fittings: the wall side is the top edge (-d/2), as the sink unit's */
-    case 'wc':{const t=d*0.26;s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${t}" rx="${t*0.2}"/><ellipse class="b" cx="0" cy="${-hd+t+(d-t)/2}" rx="${hw*0.88}" ry="${(d-t)/2}"/><ellipse class="d" cx="0" cy="${-hd+t+(d-t)*0.52}" rx="${hw*0.55}" ry="${(d-t)*0.32}"/>`;break}
+    case 'wc':{if(isCubicle(o)){s=cubicleSVG(o);break}const t=d*0.26;s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${t}" rx="${t*0.2}"/><ellipse class="b" cx="0" cy="${-hd+t+(d-t)/2}" rx="${hw*0.88}" ry="${(d-t)/2}"/><ellipse class="d" cx="0" cy="${-hd+t+(d-t)*0.52}" rx="${hw*0.55}" ry="${(d-t)*0.32}"/>`;break}
     case 'basin':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}" rx="${Math.min(w,d)*0.12}"/><ellipse class="d" cx="0" cy="${d*0.06}" rx="${w*0.32}" ry="${d*0.3}"/>`;break;
     case 'urinal':s=`<path class="b" d="M${-hw} ${-hd}H${hw}V${hd-hw}A${hw} ${hw} 0 0 1 ${-hw} ${hd-hw}Z"/><path class="d" d="M${-hw*0.6} ${-hd+d*0.15}V${hd-hw}A${hw*0.6} ${hw*0.6} 0 0 0 ${hw*0.6} ${hd-hw}V${-hd+d*0.15}"/>`;break;
     case 'door':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${hd}V${hd+w}M${hw} ${hd}A${w} ${w} 0 0 1 ${-hw} ${hd+w}"/>`;break;
@@ -122,7 +122,7 @@ function draw(){
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
   });
-  rs=siteSVG()+rs+ro+siteBadSVG();
+  rs=siteSVG()+rs+ro+formSVG()+siteBadSVG();
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>{
     if(!o.pts||o.pts.length<2)return;
     const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':'');

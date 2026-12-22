@@ -54,7 +54,7 @@ function buildLanding(fontCss,rug,poster){const rd=f=>fs.readFileSync(path.join(
    web; plain http only to this computer, for Ollama. The header is on the web build only: a header does not exist for a file opened from disk.
    An inline handler (onclick="...") would be dead under it, so the build stops on one */
 function contentPolicy(html){const hashes=[...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+crypto.createHash('sha256').update(m[1]).digest('base64')+"'");
-  const csp=["default-src 'self'",`script-src 'self' ${hashes.join(' ')}`,"style-src 'self' 'unsafe-inline'","img-src 'self' data: blob: https:","font-src 'self' data:","media-src 'self' data: blob:",
+  const csp=["default-src 'self'",`script-src 'self' ${hashes.join(' ')}`,"style-src 'self' 'unsafe-inline'",/* the map's tiles by name (293-map-source.js), so the map still works if https: is ever narrowed */"img-src 'self' data: blob: https://tile.openstreetmap.org https:","font-src 'self' data:","media-src 'self' data: blob:",
     "connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*","worker-src 'self' blob:","object-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'self'"].join('; ');
   if(csp.length>1900)throw new Error('Content-Security-Policy is too long for a Cloudflare header line');return csp}
 /* inline event handlers in the page's markup, or in markup the app's own files write */

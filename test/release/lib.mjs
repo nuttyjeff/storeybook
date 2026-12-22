@@ -26,9 +26,12 @@ function watch(p){p.__act=0;PAGES.add(p);p.on('close',()=>PAGES.delete(p));const
 const FB_HOST=(()=>{try{return new URL((appSource().match(/const FEEDBACK_URL='([^']+)'/)||[])[1]).hostname}catch(e){return''}})();
 const NO_FEEDBACK=host=>{const L=window.__sbNoFeedback=[],o=window.open;window.open=function(u,...a){try{if(new URL(String(u),location.href).hostname===host){L.push(['open',String(u),...a]);return null}}catch(e){}return o.call(this,u,...a)};
   addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&a.hostname===host){e.preventDefault();L.push(['link',a.getAttribute('href'),a.target,a.rel])}},true)};
+/* the checks were written against the sample plan of 2025 and count things in it. The app's sample is a new office since 22 Dec 2026, so every page a test opens is
+   handed the old one, which More > Load sample then opens (loadSample, src/app/410-sample-floor.js). smoke/office.mjs takes it away again to test the new one */
+const SAMPLE_2025=JSON.parse(fs.readFileSync(path.join(ROOT,'test/release/fixtures/sample-plan-2025.json'),'utf8'));
 export async function browser(){const b=await PW[ENGINE].launch(ENGINE==='chromium'?{args:GL}:{});
   const wctx=c=>{const np=c.newPage.bind(c);c.newPage=async(...a)=>watch(await np(...a));return c};
-  const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
+  const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);await c.addInitScript(l=>{window.__sbSample=l},SAMPLE_2025);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
 /* a picture of the one page used in the last 3 s. When several pages were busy at once (slices that run devices side by side) no picture is taken
    rather than a wrong one. The runner waits for the pictures at the end of each layer (flushShots). At most 80 per run */
 function shoot(r,page){if(process.env.SB_SHOTS==='0')return;const now=Date.now(),live=page&&!page.isClosed()?[page]:[...PAGES].filter(p=>!p.isClosed()&&now-p.__act<3000);
@@ -62,15 +65,22 @@ const SYNTH=([type,pts])=>{const kind={touchStart:'start',touchMove:'move',touch
   const ids=pts&&pts.length?pts.map(idOf):[...F.keys()];for(const id of ids){const f=F.get(id);if(!f)continue;
     ptr(held(f),kind==='end'?'pointerup':'pointercancel',f,0,false);F.delete(id);tev(kind==='end'?'touchend':'touchcancel',[f]);
     if(kind==='end'&&type!=='touchEndDrag'&&f.alone&&Math.hypot(f.x-f.sx,f.y-f.sy)<10)(document.elementFromPoint(f.x,f.y)||document.body).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:f.x,clientY:f.y}))}};
-export async function touch(pg){let T;if(ENGINE==='chromium'&&!process.env.SB_SYNTH){const cdp=await pg.ctx.newCDPSession(pg);T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type:type==='touchEndDrag'?'touchEnd':type,touchPoints:pts.map(p=>Object.assign({x:p[0],y:p[1]},p.length>2?{id:p[2]}:{}))})}
+export async function touch(pg){let T;if(ENGINE==='chromium'&&!process.env.SB_SYNTH){const cdp=await pg.ctx.newCDPSession(pg);T=(type,pts,at)=>cdp.send('Input.dispatchTouchEvent',{type:type==='touchEndDrag'?'touchEnd':type,touchPoints:pts.map(p=>Object.assign({x:p[0],y:p[1]},p.length>2?{id:p[2]}:{})),...(at?{timestamp:at}:{})})}
   else T=(type,pts)=>pg.evaluate(SYNTH,[type,pts])
   /* a drag ends without a click, as a finger that scrolled or dragged does (the made-up touch of the other engines sent one) */
   /* a tap in Safari's engine on a touch screen is its own real tap (Playwright's touchscreen), which also gives a field the focus as a finger does;
      the made-up one above cannot (a page cannot focus a field from its own events). Without a touch screen, the made-up tap */
   const real=ENGINE==='webkit'&&!process.env.SB_SYNTH;
-  return {T,tap:async(x,y)=>{if(real){try{await pg.touchscreen.tap(x,y);return}catch(e){if(!/touch/i.test(String(e&&e.message)))throw e}}await T('touchStart',[[x,y]]);await T('touchEnd',[])},drag:async(a,b,n=12)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await pg.waitForTimeout(16)}await T(Math.hypot(b[0]-a[0],b[1]-a[1])>10?'touchEndDrag':'touchEnd',[])}}}
+  /* a double tap as a person makes it: the second tap comes 180 ms after the first whether or not the page has dealt with the first (tap() waits for the page, so
+     on a busy machine two taps were more than half a second apart and were no double tap) */
+  const dbl=async(x,y)=>{if(ENGINE!=='chromium'||process.env.SB_SYNTH){await R.tap(x,y);await pg.waitForTimeout(120);await R.tap(x,y);return}const t0=Date.now()/1000,P=[[x,y]],S=[['touchStart',P,0],['touchEnd',[],0.06],['touchStart',P,0.18],['touchEnd',[],0.24]],W=[];
+    for(const [k,p,d] of S){const ms=(t0+d)*1000-Date.now();if(ms>0)await new Promise(r=>setTimeout(r,ms));W.push(T(k,p,t0+d))}await Promise.all(W)};
+  const R={T,dbl,tap:async(x,y)=>{if(real){try{await pg.touchscreen.tap(x,y);return}catch(e){if(!/touch/i.test(String(e&&e.message)))throw e}}await T('touchStart',[[x,y]]);await T('touchEnd',[])},drag:async(a,b,n=12)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await pg.waitForTimeout(16)}await T(Math.hypot(b[0]-a[0],b[1]-a[1])>10?'touchEndDrag':'touchEnd',[])}};return R}
 /* world -> screen */
 export const scr=(pg,wx,wy)=>pg.evaluate(([wx,wy])=>{const o=window.__osp,V=o.V,r=document.querySelector('#plan').getBoundingClientRect();return [r.left+(wx-V.x)*V.k,r.top+(wy-V.y)*V.k]},[wx,wy]);
+/* wait until the page has drawn: a busy neighbour page (software 3D in the same browser) can hold a page's frames back for longer than a fixed wait, so what a
+   check is about to click is not there yet. No limit of its own: a page that never draws runs into the check's time limit */
+export const drawn=(pg,n=2)=>pg.evaluate(n=>new Promise(r=>{const f=()=>n-->0?requestAnimationFrame(f):r();f()}),n);
 export const click=(pg,sel)=>pg.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('no element '+s);e.click()},sel);
 export const to3D=async pg=>{await click(pg,'#v3d');await pg.waitForFunction(()=>window.__osp.T3()&&window.__osp.T3().renderer,{timeout:30000});await pg.waitForTimeout(800)};
 export const to2D=async pg=>{await click(pg,'#v2d');await pg.waitForTimeout(200)};
