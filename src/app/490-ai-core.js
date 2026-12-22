@@ -23,7 +23,7 @@ function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelName
     floors:b.levels.map((l,i)=>({name:nm[l.id],kind:l.kind==='B'?'basement':'floor',layout:l.unique?'unique':'typical',floor_to_floor:st[i].ftf,fitout_items:(l===act?items.length:(l.fit||[]).length)})).reverse(),open_floor:nm[act.id],
     extents:ext?[Math.round(ext.x0),Math.round(ext.y0),Math.round(ext.x1),Math.round(ext.y1)]:null,rooms,walls:walls.map(w=>({id:w.id,pts:w.pts,kind:w.site||'wall'})).slice(0,60),
     item_counts:cnt,items:items.slice(0,200).map(o=>({id:o.id,code:o.code,x:Math.round(o.x),y:Math.round(o.y),r:o.r||0})),items_listed:Math.min(200,items.length),items_total:items.length,
-    site:spAISummary(),cost:costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
+    site:spAISummary(),cost:cpAiCost(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
 function aiCatalogue(){return LIB.filter(l=>l.shape!=='set').map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
 function aiSystem(){return`You are the design assistant inside StoreyBook, a floor plan and building planner. You change the plan by returning JSON commands that StoreyBook runs. The user sees your changes as a preview and accepts or undoes them.
 Reply with one JSON object: {"reply":"one or two sentences for the user","commands":[ ... ]}. No other text.
@@ -61,6 +61,7 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"text","x":..,"y":..,"text":"..",["size":300]}   {"do":"pin","x":..,"y":..,"text":"review comment"}
 - {"do":"zone","room":"name or id","zone":"white|green|red|black|none"}
 - {"do":"cost","type":"aa|new","rate":3200,["area":"cfa|gfa|internal"]}   area: cfa = construction floor area, outside face of walls (default, what cost rates are priced on); gfa = URA GFA, middle of wall, less voids, vehicle parking and M&E exclusions
+- {"do":"cost_plan",["published":"Factory"],["basis":"cfa|gfa"],["budget":12000000],["prelims":%],["contingency":%],["fees":%],["elements":{"frame":rate}]}   the cost plan by element. published picks an approved range by its building type as the rules name it, or by its rule ID when that rule has one type; every other figure must be one the user gave: never fill one in yourself. Elements: sub, frame, roof, core, ext, int, fin, fit, plumb, mech, fire, elec, site
 - {"do":"move","ids":[..],"dx":..,"dy":..}   {"do":"rotate","id":"..","rotation":90}
 - {"do":"set","id":"..",["name":".."],["w":..],["d":..],["label":".."]}
 - {"do":"delete","ids":[..]}   {"do":"delete_room","room":"name or id"}   {"do":"clear_floor"}  removes everything on the open floor
