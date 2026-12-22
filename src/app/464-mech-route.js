@@ -14,7 +14,8 @@
        lines:  [{v:true|false,c},...]      preferred main lines, for example the centre lines of corridors (v: a vertical line x=c)
        turn:   300                         what a bend costs, as mm of run
        snap:   60                          points nearer than this to one line share it
-       jog:    false                       true: no two branches meet a line from its two sides less than a width apart
+       jog:    false                       true: no two branches meet a line from its two sides less than a width apart, no way steps aside by less than its
+                                           own width, and none turns within two widths of where it joins what is laid (a wide duct would run into itself)
        aside:  false                       true: ways round a solid step aside by at least the run's width
        cross:  4000                        what crossing another system's run costs, as mm of run: more for a pipe that cannot dip under it (a drain)
        solid:  40000                       what a step through a solid costs, as mm of run
@@ -63,8 +64,12 @@ function svcRouteFloor(o){
   function search(s,goal,pw,bias){run++;const hp=[],push=(d,q)=>{let i=hp.length;hp.push([d,q]);while(i){const p=(i-1)>>1;if(hp[p][0]<=d)break;hp[i]=hp[p];i=p}hp[i]=[d,q]},pop=()=>{const t=hp[0],e=hp.pop();if(hp.length){let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=e[0])break;hp[i]=hp[c];i=c}hp[i]=e}return t};
     const set=(q,d,f)=>{if(seen[q]===run&&D[q]<=d)return;seen[q]=run;D[q]=d;from[q]=f;push(d,q)};set(s*2,0,-1);set(s*2+1,0,-1);
     while(hp.length){const[d,q]=pop();if(D[q]<d)continue;const n=q>>1,dir=q&1;if(goal(n)){const out=[];let c=q;while(c>=0){const m=c>>1;if(out[out.length-1]!==m)out.push(m);c=from[c]}return out.reverse()}
-      const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}
+      const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);if(o.jog)c+=tight(q,n,m,dir,dd,pw);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}
     return null}
+  /* the way taken so far bends too soon: q is the state it is in at n, coming along dir and going on to m along dd */
+  function tight(q,n,m,dir,dd,pw){const on=dd===dir,join=inTree[m]&&(adj.get(m)||[]).some(z=>{const a=P(z),b=P(m);return(a[0]===b[0]?1:0)!==dd});if(on?!join:n===m)return 0;let v=0;
+    /* how long the straight before this step is, or -1 when it goes back to where the way began */const back=c=>{let e=c;while(e>=0&&(e&1)===dir){const f=from[e];if(f<0)return-1;if((f&1)!==dir)break;e=f}const f=from[e];if(f<0||from[f]<0)return-1;const a=P(f>>1),b=P(n);return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])};
+    const s=back(q),a=P(n),b=P(m),st=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);if(!on&&s>=0&&s<pw+20)v+=XC*3;if(join){const l=on?s<0?-1:s+st:from[q]<0?-1:st;if(l>=0&&l<2*pw+20)v+=XC*3}return v}
   function lay(path,main){if(!path)return;for(let i=0;i<path.length;i++){inTree[path[i]]=1;if(!i)continue;const a=Math.min(path[i-1],path[i]),b=Math.max(path[i-1],path[i]),k=a+'|'+b;if(edges.has(k))continue;edges.set(k,!!main);[[a,b],[b,a]].forEach(([p,q])=>{let l=adj.get(p);if(!l)adj.set(p,l=[]);l.push(q)});
       const pa=P(a),pb=P(b),vk=pa[0]===pb[0]?0:1;const s=Math.floor(pa[vk]/OW);if(!own[vk].has(s))own[vk].set(s,[]);own[vk].get(s).push({c:pa[vk],t0:pa[1-vk],t1:pb[1-vk],w:main?w:bw})}}
   const root=S0[0];if(root==null||root<0)return{runs:[],at:to.map(()=>null),left:to.map((_,i)=>i),spine:null,len:0};

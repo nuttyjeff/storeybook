@@ -3,6 +3,7 @@
    window.__osp.aiRun, the layer the AI's answers use. Every check fails on the code before this work: none of it was there. */
 import fs from 'node:fs';
 import {ev} from './_lib.mjs';
+import {layOut} from '../../../tools/clash-suite.mjs';
 const R=(name,x,y,w,h)=>({do:'room',name,x,y,w,h}),P=(code,x,y,rotation)=>({do:'place',code,x,y,rotation}),FL=n=>Array.from({length:n},(_,i)=>'L'+(i+1));
 /* an office of n storeys, 36 x 23 m: offices both sides of a corridor; stairs, lifts, toilets, a pantry, a plant room and a shaft in the core; columns on a grid */
 const TOWER=n=>[[{do:'clear_floor'},R('Corridor',0,9000,36000,2000),R('Open office north',0,0,22000,9000),R('Meeting 1',22000,0,5000,9000),R('Meeting 2',27000,0,4000,9000),R('Director',31000,0,5000,9000),R('Stair 1',0,11000,3000,6000),
@@ -132,4 +133,10 @@ T('s-mech-first','First storey drains (SVC-D41): over a basement the first store
       /* put on the second stack: one riser that covers both */if(f&&s){const w=Math.abs(f.x-s.x)+200,h=Math.abs(f.y-s.y)+200,x=(f.x+s.x)/2,y=(f.y+s.y)/2;v.clean=o.svcClashAll().reduce((a,q)=>a+q.list.length,0)+o.svcEndsAll().reduce((a,q)=>a+q.list.length,0);[b.cores,o.S().objs].forEach(L=>L.forEach(q=>{if(q.id===s.id)Object.assign(q,{x,y,w,d:h})}));b.cores=b.cores.filter(q=>q.id!==f.id);o.S().objs=o.S().objs.filter(q=>q.id!==f.id);v.bad=see()}return v},[n,a,bs,fr]);d.L.push(Object.assign({},q,{info:''}));
     out.push(!q.err.length,!!q.rv&&!q.rv.length,q.M.second==='toilet',(q.M.main||'toilet')==='toilet');
     if(bs)out.push(!!q.first&&q.first[0]>=100&&q.first[1]===q.base-1,q.M.first==='toilet-low',q.clean===0,/SVC-D41/.test(q.info),(q.bad||[]).some(i=>i[0]==='must'&&i[1]==='SVC-D41'));else out.push(!q.first,!/SVC-D41/.test(q.info))}return out}),
+/* ---- no service through another, whatever is drawn first (test/tools/clash-suite.mjs has all ten sizes) ---- */
+T('s-mech-order','Services of one floor do not run into each other, whichever is drawn first: two storeys of 500 m2 with the cable tray first (a supply duct went through itself), three storeys of 700 m2 in the design team\'s order (the data tray came down through the power tray over the desks), and the tray of six storeys of 1,500 m2 (it doubled back into itself at a board); no clash, no open end, nothing not reached. A tray also goes round a row of thin pipes and not between them where there is no space',async(pg,d)=>{const out=[];d.L=[];
+  for(const[n,a,o]of[[2,500,'trays'],[3,700,'team'],[6,1500,'tray']]){const r=await layOut(pg,n,a,o);d.L.push([n,a,o,r.ms,r.err,r.miss,r.open,r.list.map(c=>c.f+' '+c.txt)]);out.push(!r.err.length,!r.miss.length,!r.open,!r.list.length)}
+  const q=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const e=o.aiRun([{do:'clear_floor'},{do:'room',name:'Open office',x:0,y:0,w:45000,h:6000},{do:'place',code:'WMC6045',x:1000,y:2000,rotation:0},{do:'place',code:'WS1470',x:42000,y:2000,rotation:0}]).err;o.aiRun([{do:'elec_elv'}]);
+    e.push(...o.aiRun(Array.from({length:32},(_,i)=>({do:'riser',system:'dw',x:10150,y:250+i*150}))).err);e.push(...o.aiRun([{do:'elec_data'}]).err);const L=o.S().objs.filter(t=>t.t==='trunk'&&t.sys==='dt').map(t=>t.pts);return{e,L,over:L.some(p=>p.some((a,i)=>i&&(a[0]-10150)*(p[i-1][0]-10150)<0&&Math.min(a[1],p[i-1][1])<4900)),n:o.svcClashAll().reduce((s,f)=>s+f.list.length,0)}});
+  d.pipes=q;out.push(!q.e.length,q.L.length>0,!q.over,q.n===0);return out}),
 ];
