@@ -4,100 +4,46 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **22 Dec 2026 · Services in 3D: real finishes or system colours when a plan opens.**
-  What it is: in the 3D and Walk views, ducts, pipes and trays can be drawn as they look on site (galvanised ducts, deep red sprinkler pipes, open cable trays with cables), or each in its system's colour as on the plan (supply air teal, sprinkler pink, tray orange).
-  Where: Tags, open Services, last row "Real finishes (3D)". One click changes it, and each person's choice is remembered in their browser.
-  Why it came up: you asked for services "like the real thing". Real ducts are all grey, so supply, return and exhaust air are harder to tell apart, and the 3D no longer matches the plan's legend.
-  Options: (A) real finishes to start with: it looks like the ceiling in your photo, and you switch to colours when coordinating. (B) system colours to start with: easier to tell systems apart, and you switch to real finishes for a picture.
-  Cost or risk: none either way; it can be changed at any time and no plan is altered. Clashing pieces glow bright red in both.
-  Recommendation: A, because it is what you asked for and the colours are one click away. Built as A meanwhile.
-
-### A. Engineering figures only you or your engineers can give
-
-One page of figures from your mechanical, fire, structural and electrical engineers would answer A1 to A6.
-
-- **22 Dec 2026 · A1. How far apart sprinkler heads go. (The most important one.)**
-  What it is: when StoreyBook lays out sprinklers it needs the greatest distance between heads, and from walls. Where: Services tool, Lay out from the plan.
-  Why it came up: the Singapore standard with the figures (SS CP 52) is sold, not public. The Fire Code sends the reader to it and gives no spacing. We do not make up fire figures.
-  Meanwhile: the user types the spacing. It starts at 3,000 mm and is labelled "starting value, not a rule".
-  Options: (A) your fire engineer gives the figures for an office, with the clause numbers. (B) buy SS CP 52 and I draft the rules from it for you to approve. (C) leave it typed.
-  Cost and risk: A is free. B costs the price of the standard, which I have not checked. With C, a user may take 3,000 for a rule. All can be changed later.
-  Recommendation: A, then B if no one has the clauses. It decides how many heads and pipes every building gets, and it is about life safety.
-- **22 Dec 2026 · A2. How much air each room needs, and how fast it may move in a duct.**
-  What it is: the figures that size every duct. Where: the same window. Why: they are in SS 553, which is sold.
-  Meanwhile: empty until typed, and ducts keep a drawing size. Options: (A) house figures from your mechanical engineer. (B) buy SS 553. (C) leave it typed.
-  Without them, duct sizes on a drawing are for show, not worked out. Can be changed later. Recommendation: A.
-- **22 Dec 2026 · A3. Floor loads.**
-  What it is: how much weight each floor is designed for (office, store, plant room). Why: rule CNS-04 names SS EN 1991-1-1 and says not to quote values until you supply them from its National Annex, which is sold.
-  Meanwhile: loads are not checked, and the review says so. Options: (A) your structural engineer supplies them. (B) leave them out.
-  Without them StoreyBook can place beams and columns but cannot say whether they are big enough. Recommendation: A.
-- **22 Dec 2026 · A4. Starting sizes for columns and beams.**
-  What it is: the frame starts at 8,400 mm between columns, 9,000 at most, columns 600 square, beams 300 wide and 400 deep. Where: Structure, Column grid. All are settings.
-  Why: they are the coder's starting values, not from a rule. They decide how every new building looks and how much ceiling space is left for services.
-  Options: (A) keep. (B) your engineer's usual figures. Free, and can be changed at any time. Recommendation: keep now, B when the engineer replies.
-- **22 Dec 2026 · A5. Outlets for each desk, and electrical loads.**
-  What it is: how many power and data points a desk gets (starts at 1 and 1), and how much power to allow for them (blank). Where: Services tool, Electrical layout.
-  Why: I found no public Singapore figure. The loads decide whether a building needs a substation room (280 kVA) or a licence (45 kVA).
-  Options: (A) house figures from you and your electrical engineer. (B) keep 1 and 1, and blank loads. Free, and can be changed. Recommendation: A.
-- **22 Dec 2026 · A6. Light level.**
-  What it is: how bright each room must be. Why: SS 531 is sold and has not been read. Meanwhile lights are spaced 2,400 mm apart and the app says the level is not checked; a user can type a level.
-  Options: (A) an engineer gives house figures. (B) buy SS 531 (price not checked). (C) leave it. Recommendation: A or B, whichever is quicker.
-- **22 Dec 2026 · A7. Planner figures.**
-  What it is: when a brief gives only people and area, the planner assumes 1 lift for every 250 people, 0.4 m² of toilet a person and 1 meeting room for every 30 people. Where: Design from a brief.
-  Why: these are starting guesses, labelled so, not rules. Options: (A) keep. (B) give your house figures. Free, and can be changed. Recommendation: keep, unless DSTA has a space standard you can share.
-- **22 Dec 2026 · A8. A brief that does not mention sprinklers.**
-  What it is: escape distances may be longer in a building with sprinklers. If the brief is silent, the planner assumes there are none and uses the shorter distances.
-  Options: (A) assume none. (B) assume sprinklers. (C) ask every time. A is the cautious one: it may add a stair, never leave one out. Can be changed. Recommendation: A.
-
-### B. Rules read at a public source, ready for a yes or no
-
-- **22 Dec 2026 · B1. Three plumbing rules from PUB.** Text and links: `docs/proposals/mech.md`, P-MECH-2, 3 and 4.
-  What they say: toilets on the lowest storeys get a second drain stack; drains never get smaller toward the stack and join on a slant; a kitchen sink's floor trap does not share a stack with toilets.
-  Source: PUB Code of Practice on Sewerage and Sanitary Works, March 2025, clause 4.3.3. What changes: the drainage layout draws these and the review checks them.
-  Risk: more pipes to fit in tight risers. Can be undone. Recommendation: approve all three.
-- **22 Dec 2026 · B2. How a tall building gets its water.** P-MECH-1, from PUB's 2022 handbook.
-  What it says: up to 25 m above sea level the mains can feed it; up to 37 m, a roof tank; above that, a low tank with pumps and a high tank.
-  What changes: the app would ask for tank and pump rooms. It needs one new thing from the user: the height of the site above sea level.
-  Recommendation: approve, and I add that question.
-- **22 Dec 2026 · B3. Gaps round telecommunication cables.** Text: `docs/proposals/review.md`, REV-P1 to P4, from IMDA's issued 2018 guidelines.
-  What they say: keep data cables 50 mm from power cables under 400 V (more above that), leave space above and below their tray, and keep them on the lowest tray of a stack.
-  What changes: StoreyBook would draw a separate tray, or a divided one, for data. Today power and data share one. Risk: ceilings get tighter.
-  Two points in the text are unclear (what "ceiling/beam" means, and what applies at exactly 400 V), so ask a telecommunication engineer.
-  Recommendation: approve the separation (P4) and the stack order (P3) now; hold P1 and P2 for the engineer.
-- **22 Dec 2026 · B4. Gaps between ducts, water pipes and sprinkler pipes.**
-  What it is: room for insulation and for a hand to reach in. No public Singapore source gives a figure. The check is built and switched off.
-  Options: (A) your engineers' usual gaps. (B) leave it off. Recommendation: A, on the same page as A1 to A6.
-
-### C. How the app behaves
-
-- **22 Dec 2026 · C1. Which service moves when two clash.** Today's order: smaller ones dip, drains never do. Options: keep, or give a different order. Changing it re-routes every new layout; old plans stay. Recommendation: keep.
-- **22 Dec 2026 · C2. Spending limit for one run of the AI design team.** It pauses and asks at US$4. Lower stops more often on tall buildings; higher risks a surprise. Any user can change it for a run. Recommendation: keep US$4 until Monday shows what a run costs.
-- **22 Dec 2026 · C3. The design team opens on "No AI".** Without AI it costs nothing, takes seconds and has been tested. The AI agents are untested until Monday 28 Dec. Recommendation: keep "No AI" first until the AI scores better.
-- **22 Dec 2026 · C4. How the design team is marked.** Out of 100: must-fix issues 25, services reaching every room 25, brief met 20, clashes 15, the rest 15. My choice, for our tests only; users never see it. Recommendation: keep.
-- **22 Dec 2026 · C5. A second AI request to correct a cost figure.** If a cost answer uses a figure that was not in its sources, the app asks the AI once more to fix it. It costs one more request, only when that happens. The other option is to show a warning. Recommendation: keep the second request.
-- **22 Dec 2026 · C6. Bringing old cost rates up to date.** Published rates can be a year or more old. BCA publishes a price index that can adjust them. Options: (A) adjust and say so beside the figure. (B) show the old rate with its date. Risk of A: an index is an average. Recommendation: A, with both figures shown.
-- **22 Dec 2026 · C7. The AHU room.** On large floors the planner's room is too small for the air handling unit (2,400 by 1,200 mm), so it goes in the M&E room. Options: (A) make the room bigger, which takes a little floor area. (B) leave it. Can be changed. Recommendation: A.
-- **22 Dec 2026 · C8. When the shared AI's daily count is used up.** The app counts AI requests to protect your spending. Cloudflare's free plan allows 1,000 saves a day. Before, the AI carried on uncounted after that; now it stops until 8 am. Options: (A) stop. (B) carry on uncounted. (C) pay for more. Recommendation: A, and C only if people hit it.
-- **22 Dec 2026 · C9. A setting in Cloudflare that says which site is live.** `SB_DEPLOYMENT`: `live` for Production, `preview` for Preview. Without it, a live release opened at its long technical address could be taken for the preview. Free, and can be undone. I have not touched Cloudflare. Recommendation: set it; I can give you the steps.
-- **22 Dec 2026 · C10. Very large files.** The app asks before opening a plan of over 60,000 pieces and refuses over 1,000,000. Our biggest test tower has about 11,000. Lower protects weak phones; higher risks a frozen page. Recommendation: keep.
-- **22 Dec 2026 · C11. "See an example" without the passcode.** A visitor could open a finished sample building without the passcode. No AI is used, so it costs nothing. Risk: people outside your group can look round the app. Recommendation: yes, since the film sends new people there.
-- **22 Dec 2026 · C12. Fold the AI window away after Accept.** On a phone it covers the plan you just accepted. One tap brings it back. Recommendation: yes on phones, no on computers.
-- **22 Dec 2026 · C13. Doors to the outside on upper floors.** The planner puts one only where there is a balcony or roof to step on. Recommendation: keep; the other choice is a door into the air.
-- **22 Dec 2026 · C14. Drains over the pantry below.** What it is: when every floor has its pantry in the same place, each sink drains through the floor and its pipe hangs over the pantry underneath. Rule SVC-D21 keeps such pipes away from food areas, so the design review lists it as "must fix" on each floor (six in the eight-storey test office, three in the five-storey one). No other pipe route avoids it. Where: Details, Review tab. Options: (A) keep it as must-fix: a qualified person looks at every one, but these buildings never end with a clear review. (B) show it as "should fix" when the sink is directly above: reviews can end clear, but a real hygiene point is easier to miss, and it softens a rule you approved. (C) have the planner put a store or corridor below the sink: removes the cause, but floors are less alike and it needs more work. Can be changed later. Recommendation: A now, C as later work. Built as A meanwhile.
-- **22 Dec 2026 · C15. Should the sample office show its building services?** What it is: the new sample floor (More, Load sample; also in the film) has furniture, doors, toilets and lifts, but almost no lights, ducts or pipes. The design review therefore lists seven "should fix" items on it. Options: (A) leave it clean: easier to read, better in the film. (B) add the services: shows more of the app, but clutters the plan. (C) A, plus a second sample with services later. No cost; can be changed. Recommendation: C. Built as A meanwhile.
-- **22 Dec 2026 · C16. The State Crest on the CMPB building in the film.** What it is: the real building carries the Singapore State Crest on its front wall. Ours is plain, because commercial use of the crest needs approval (National Heritage Board). Options: (A) keep the wall plain: no approval needed, but people who know the building will notice. (B) you ask for approval, and the crest goes in only if it is given. Recommendation: A for now; it can be added later. Built as A meanwhile.
-- **22 Dec 2026 · C17. Which map for "Draw the plot on a map".** What it is: a person draws a plot on a real map and builds inside it. The map picture has to come from a map service. Where: Underlay tab, "Draw the plot on a map". Options: (A) OpenStreetMap: free, no key, allows this use with its credit shown; drawn by volunteers, so it can be a few metres out; no aerial photos; its shared servers are not promised for heavy use. (B) OneMap, Singapore's official map: more authoritative here; you would have to register for it. (C) Google Maps: aerial photos, but needs a paid key, and its terms restrict making content from its maps. Can be changed later: plans keep only the place, not the map. Recommendation: A now and for the film; register for OneMap as the next step. Built as A.
-- **22 Dec 2026 · C18. Photos of Connexis for marking the AI.** What it is: our AI tests measure each test building, then have the picture judged against real photos. Connexis has no photos in the test yet, so only its sizes are checked. Options: (A) add two Wikimedia photos with credit, after checking each licence: likeness gets a mark, for one more AI request in each Monday run. (B) leave it measured only. Users never see it, and it can be undone. Recommendation: A if the licences allow. None added meanwhile.
-
-### D. Drawings
-
-- **22 Dec 2026 · D1. Drawing numbers.** Sheets are numbered A-101 (architecture), S- (structure), M-, E-, P-. Does your office use another system? Changing it later renumbers new sets only. Recommendation: keep unless DSTA has a standard.
-- **22 Dec 2026 · D2. The notice on every drawing.** Each sheet says it is advisory and must be checked by a qualified person. Options: keep on every sheet, or only on the cover. Recommendation: every sheet, because sheets get separated.
-- **22 Dec 2026 · D3. Services on schematic drawings.** One combined services plan for each floor at stage 1, then one for each service at stage 2. The other choice is separate plans at both, with about three times the sheets. Recommendation: keep.
-- **22 Dec 2026 · D4. Layers in the AutoCAD (DXF) file.** One set of layers for each discipline, so a consultant can switch the others off. I have not opened the file in AutoCAD. Recommendation: keep; if your office has a layer standard, send it.
+None.
 
 ## Answered
 
+- **22 Dec 2026 · Services in 3D when a plan opens.** Real finishes, as built. (owner)
+- **22 Dec 2026 · A1. Sprinkler spacing.** Buy SS CP 52; Claude drafts the rules from it for the owner to approve. Waits on the owner having the standard. Until then the spacing stays typed, labelled "starting value, not a rule". (owner)
+- **22 Dec 2026 · A2. Air for each room and duct speed.** Buy SS 553; drafted and approved the same way. Until then the boxes stay empty until typed. (owner)
+- **22 Dec 2026 · A3. Floor loads.** Ask a structural engineer. On the one-page request. (owner)
+- **22 Dec 2026 · A4. Column and beam starting sizes.** Keep for now. (owner)
+- **22 Dec 2026 · A5. Desk outlets and electrical loads.** Ask an electrical engineer. On the one-page request. (owner)
+- **22 Dec 2026 · A6. Light level.** Buy SS 531; drafted and approved the same way. Until then the app says the level is not checked. (owner)
+- **22 Dec 2026 · A7. Planner figures.** Keep 1 lift for 250 people, 0.4 m² of toilet a person, 1 meeting room for 30 people, labelled as starting values. (owner)
+- **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. To build: today it assumes none. (owner)
+- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. To build. (owner)
+- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. To build. (owner)
+- **22 Dec 2026 · B3. Telecommunication cables.** Approved: separation (REV-P4) and stack order (REV-P3). REV-P1 and REV-P2 wait for a telecommunication engineer. To build. (owner)
+- **22 Dec 2026 · B4. Gaps between services.** Ask the engineers. The check stays off until they reply. On the one-page request. (owner)
+- **22 Dec 2026 · C1. Which service moves when two clash.** Keep: smaller ones dip, drains stay. (owner)
+- **22 Dec 2026 · C2. Limit for one run of the AI design team.** Keep US$4. Come back with the real cost after the run of Monday 28 December. (owner)
+- **22 Dec 2026 · C3. What the design team opens on.** "No AI", as built. (owner)
+- **22 Dec 2026 · C4. How the design team is marked.** Count the brief more: brief 30, services reaching every room 15; must-fix 25, clashes 15 and the rest 15 unchanged. Earlier results are re-marked. (owner)
+- **22 Dec 2026 · C5. A cost figure without a source.** Ask the AI again, as built. (owner)
+- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. (owner)
+- **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. To build. (owner)
+- **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
+- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes, by the owner, from written steps. Claude does not change Cloudflare. (owner)
+- **22 Dec 2026 · C10. Very large files.** Not a yes to 60,000 and 1,000,000. The owner: "figure out whats a good value before the app freezes." To do: measure on a computer and a slowed-down phone, then set the limits from the result. (owner)
+- **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. (owner)
+- **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. (owner)
+- **22 Dec 2026 · C13. Outside doors on upper floors.** Only where there is a balcony or roof, as built. (owner)
+- **22 Dec 2026 · C14. Drains over the pantry below.** Stays must-fix; the planner then learns to put a store or corridor under the sink. To build. (owner)
+- **22 Dec 2026 · C15. Services in the sample office.** The first sample stays clean; a second one with full services follows. To build. (owner)
+- **22 Dec 2026 · C16. State Crest on the CMPB building in the film.** Keep the wall plain. (owner)
+- **22 Dec 2026 · C17. Map for drawing a plot.** OpenStreetMap only. No OneMap registration, no Google Maps. (owner)
+- **22 Dec 2026 · C18. Photos of Connexis for marking.** Add up to two from Wikimedia if their licences allow it, with credit. (owner)
+- **22 Dec 2026 · C19. "Fix all" in the Review tab.** Corrections only, as built. (owner)
+- **22 Dec 2026 · D1. Drawing numbers.** Keep A, S, M, E, P. (owner)
+- **22 Dec 2026 · D2. The advisory notice.** On every sheet. (owner)
+- **22 Dec 2026 · D3. Services on schematic drawings.** Combined at stage 1, separate at stage 2. (owner)
+- **22 Dec 2026 · D4. Layers in the AutoCAD file.** One set for each discipline. (owner)
 - **22 Dec 2026 · AI scorecard weights.** Equal: each of the five categories counts one fifth of the overall (owner). Look again once civil and structural and cost are tested on real AI designs, not only rules knowledge.
 - **21 Dec 2026 · App script size limit, 5 MB.** The gate's limit on the app script is 5 MB (5,120 KB) from now on (owner, after 5.1.1 went live: "make the app code have a 5mb limit from now on"). Noted to the owner: the limit was the warning for first-load time on phones; "load the AI code only when the AI is used" stays on the backlog.
 - **21 Dec 2026 · iPhone AI Accept fix.** Released as 5.1.1 with the iPhone and Safari fixes only (owner); the AI services commands and the bigger ceiling projector wait for scoring and a later release.

@@ -6,8 +6,10 @@
                           opts: fresh (work it out again), disc (one discipline), floor (a floor's id or name), only (a list of check ids)
      an issue             {id, disc, sev:'must'|'should'|'note', rule, floor, floors, lid, ids, at:[x,y]|null, text, fix:{cmds}|null}
                           id is made from the check, the floor and the things involved, so the same problem has the same id in the next round
+     several checks may find one fault: 474-review-merge.js makes it one issue
      REVIEW_CHECKS        any file adds a check: REVIEW_CHECKS.push({id, disc, run(ctx) -> issues}). ctx: {S, b, floors, each(F, fn), disc(system)}; a floor F is
                           {lid, name, kind, unique, objs, ceil, sof, roof}; each(F, fn) runs fn with that floor's objects and levels in place of the open floor's
+     also                 start: the name of a part of the design nobody has drawn yet; lay: its fix draws new design; same: the ids of what was joined into it
      fix                  given only where the change is safe: plain commands as the AI writes them (500-ai-commands.js)
 
    Severity is about the drawing, not about the law:
@@ -58,12 +60,13 @@ function drvCopy(F,A,B){if(!A||!B||!svcPiece(A)||!svcPiece(B)||A.sys!==B.sys||A.
   const L=F.objs.indexOf(A)>F.objs.indexOf(B)?[A,B]:[B,A];return L.find(o=>!F.objs.some(q=>q.on===o.id)&&!(o.dn&&o.dn.length))||null}
 REVIEW_CHECKS.push(
 /* the plan checks the AI is given after its commands (530-ai-checks.js): rooms, site, doors, furniture, floating floors */
-{id:'plan',disc:'arch',run(C){const out=[],K={ov:['overlap','arch','must'],sb:['site','arch','must'],dw:['door-wall','arch','must'],dx:['door-air','arch','must'],out:['outside','arch','should'],cl:['furniture','arch','should'],hang:['overhang','struct','must'],float:['float','arch','must']};
+{id:'plan',disc:'arch',run(C){const out=[],near=new Map(),K={ov:['overlap','arch','must'],sb:['site','arch','must'],dw:['door-wall','arch','must'],dx:['door-air','arch','must'],out:['outside','arch','should'],cl:['furniture','arch','should'],hang:['overhang','struct','must'],float:['float','arch','must']};
   aiIssues(null,(key,txt,o,fname)=>{const k=Object.keys(K).find(p=>key.startsWith(p));if(!k)return;const[name,disc,sev]=K[k],F=C.byName.get(fname||(/^([BL]\d+)/.exec(txt)||[])[1])||null;
-    if(o){out.push(drvIssue(C,F,name,[o.id],{disc,sev,at:[o.x,o.y],text:(o.name||o.code)+(k==='cl'?' is too close to, or on top of, other furniture':' is outside every room')}));return}
+    /* the pairs are the floor's own, still there while it is being looked at */if(k==='cl'&&F&&o){let N=near.get(F);if(!N)near.set(F,N={ids:new Set(),pairs:[...clashCache.pairs]});N.ids.add(o.id);return}
+    if(o){out.push(drvIssue(C,F,name,[o.id],{disc,sev,at:[o.x,o.y],text:(o.name||o.code)+' is outside every room'}));return}
     const ids=[...new Set([...txt.matchAll(/\bid ([\w.:-]+)/g)].map(m=>m[1]))].filter(i=>F&&F.by.has(i)),m=/\((-?\d+),(-?\d+)\)/.exec(txt);let at=m?[+m[1],+m[2]]:null;
     if(!at&&ids.length){const q=F.by.get(ids[ids.length-1]);at=q.pts?centroid(q.pts):[q.x,q.y]}
-    const x=drvIssue(C,F,name,ids,{disc,sev,at,text:drvPlain(txt)});/* said once for the first floor it is on: a thing in the typical layout is on every floor above that shares it */if(/^[\w-]+:typ:/.test(x.id))x.floors=C.floors.slice(C.floors.indexOf(F)).filter(G=>!G.unique).map(G=>G.name);out.push(x)});return out}},
+    const x=drvIssue(C,F,name,ids,{disc,sev,at,text:drvPlain(txt)});/* said once for the first floor it is on: a thing in the typical layout is on every floor above that shares it */if(/^[\w-]+:typ:/.test(x.id))x.floors=C.floors.slice(C.floors.indexOf(F)).filter(G=>!G.unique).map(G=>G.name);out.push(x)});near.forEach((N,F)=>out.push(...drvClose(C,F,N.ids,N.pairs)));return out}},
 /* hard clashes between services, and with columns, cores, the slab and ceilings (453-services-clash.js) */
 {id:'clash',disc:'mech',run(C){const out=[];svcClashAll().forEach(f=>{const F=C.byLid.get(f.lid);if(!F||!f.list.length)return;C.each(F,()=>f.list.forEach(c=>{const A=F.by.get(c.a),B=c.b?F.by.get(c.b):null;
   const g={o:A},x={sev:'must',at:[c.x,c.y],text:c.txt};
@@ -93,7 +96,7 @@ REVIEW_CHECKS.push(
 /* travel distance to the marked exits, against the limit the user set in Checks (140-egress.js) */
 {id:'exits',disc:'fire',run(C){const out=[],none=[];C.floors.forEach(F=>{if(!F.objs.some(o=>o.t==='room'))return;const r=drvEgress(C,F);if(r.err){if(r.noexit)none.push(F.name);return}
   r.rooms.forEach(x=>{const o=r.R[x.i];if(!x.fail||!o)return;out.push(drvIssue(C,F,x.reach?'travel':'no-exit',[o.id],{disc:'fire',at:centroid(o.pts),text:x.reach?`${o.name||'Room'}: ${(x.mx/1000).toFixed(1)} m to the nearest marked exit, over the ${(r.travel/1000).toFixed(0)} m limit set in Checks`:`${o.name||'Room'} has no route to a marked exit`}))})});
-  if(none.length)out.push(drvIssue(C,null,'exits-unmarked',[],{disc:'fire',sev:'note',text:`No exit is marked on ${none.length>4?none.slice(0,3).join(', ')+' and '+(none.length-3)+' more floors':none.join(', ')}, so travel distance was not looked at there`}));return out}},
+  if(none.length)out.push(drvIssue(C,null,'exits-unmarked',[],{disc:'fire',sev:'note',none,text:drvNoExit(none)}));return out}},
 /* the gaps the user typed in (off until switched on in the Review tab): soft clashes. No number comes from the app */
 {id:'gaps',disc:'mech',run(C){const G=S.rv&&S.rv.gap;if(!G||!G.on)return[];const list=G.list.filter(g=>g.mm>0);if(!list.length)return[];const out=[];
   C.floors.forEach(F=>C.each(F,()=>drvGapFloor(list).forEach(g=>{const A=F.by.get(g.a),B=F.by.get(g.b);if(!A||!B)return;const M=drvMover(A,B);
@@ -117,11 +120,11 @@ function drvGapFloor(list){const{out:L0}=svcCcSolids(),L=[],mx=Math.max(...list.
   return[...best.values()]}
 /* ================= the review ================= */
 const drvKey=()=>svcCcKey()+'|'+DRV.rev+'|'+(migCfg().on?1:0)+'|'+REVIEW_CHECKS.length;
-function drvRunAll(){const t0=performance.now(),C=drvCtx(),by=new Map(),ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
+function drvRunAll(){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
   REVIEW_CHECKS.forEach(K=>{let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);return}ran.push(K.id);
-    L.forEach(i=>{if(!i||!i.text)return;const x=Object.assign({rule:'',floor:'',lid:'',ids:[],at:null,fix:null},i,{check:K.id});if(!DRV_DN[x.disc])x.disc=DRV_DN[K.disc]?K.disc:'arch';if(!sevOk(x.sev))x.sev='should';if(!x.lid&&x.floor&&C.byName.has(x.floor))x.lid=C.byName.get(x.floor).lid;
-      if(!x.id)x.id=[K.id,x.lid||'bld',...x.ids].join(':');x.id=String(x.id);if(!(x.fix&&Array.isArray(x.fix.cmds)&&x.fix.cmds.length))x.fix=null;const was=by.get(x.id);if(was){if(x.floor&&!was.floors.includes(x.floor))was.floors.push(x.floor);return}if(!Array.isArray(x.floors))x.floors=x.floor?[x.floor]:[];by.set(x.id,x)})});
-  const fi=new Map(C.floors.map((F,i)=>[F.lid,i])),di=k=>DRV_DISC.findIndex(d=>d[0]===k),fl=x=>x.lid==='roof'?1e6:fi.has(x.lid)?fi.get(x.lid):-1,all=[...by.values()].sort((p,q)=>di(p.disc)-di(q.disc)||fl(p)-fl(q)||DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);
+    L.forEach(i=>{if(!i||!i.text)return;const x=Object.assign({rule:'',floor:'',lid:'',ids:[],at:null,fix:null},i,{check:K.id});if(!DRV_DN[x.disc])x.disc=DRV_DN[K.disc]?K.disc:'arch';if(!sevOk(x.sev))x.sev='should';x.text=String(x.text);x.ids=(Array.isArray(x.ids)?x.ids:[]).map(String);drvNorm(C,x);
+      if(!x.id)x.id=[K.id,x.lid||'bld',...x.ids].join(':');x.id=String(x.id);if(!(x.fix&&Array.isArray(x.fix.cmds)&&x.fix.cmds.length))x.fix=null;const was=by.get(x.id);if(was){if(x.floor&&!was.floors.includes(x.floor))was.floors.push(x.floor);return}if(!Array.isArray(x.floors))x.floors=x.floor?[x.floor]:[];by.set(x.id,x)})});try{one.push(...drvMerge(C,[...by.values()]))}catch(e){/* better said twice than not at all */console.error(e);one.push(...by.values())}
+  const fi=new Map(C.floors.map((F,i)=>[F.lid,i])),di=k=>DRV_DISC.findIndex(d=>d[0]===k),fl=x=>x.lid==='roof'?1e6:fi.has(x.lid)?fi.get(x.lid):-1,all=one.sort((p,q)=>di(p.disc)-di(q.disc)||(p.start?1:0)-(q.start?1:0)||fl(p)-fl(q)||DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);
   return{all,ran,failed,ms:performance.now()-t0}}
 const drvCounts=L=>{const byDisc={},bySev={must:0,should:0,note:0};L.forEach(i=>{byDisc[i.disc]=(byDisc[i.disc]||0)+1;bySev[i.sev]++});return{byDisc,bySev}};
 /* the last result no longer fits the plan. An AI preview taken back puts another plan object in place without a new revision, so the object counts too */
@@ -129,14 +132,14 @@ const drvStale=()=>!DRV.res||DRV.S!==S||DRV.key!==drvKey();
 const drvMark=()=>{DRV.key=drvKey();DRV.S=S};
 function designReview(opts){opts=opts||{};if(opts.fresh||(DRV.S&&DRV.S!==S))drvTouch();if(drvStale()){DRV.res=drvRunAll();drvMark()}return drvView(opts)}
 /* the last result, sorted out for whoever asks: without what the user accepted */
-function drvView(opts){opts=opts||{};const R=DRV.res,acc=new Map(((S.rv&&S.rv.acc)||[]).map(a=>[a.id,a])),ok=i=>(!opts.disc||i.disc===opts.disc)&&(!opts.floor||i.lid===opts.floor||i.floors.includes(opts.floor))&&(!opts.only||opts.only.includes(i.check)),L=R.all.filter(ok);
-  const copy=i=>Object.assign({},i,{ids:i.ids.slice(),floors:i.floors.slice()}),issues=L.filter(i=>!acc.has(i.id)).map(copy);
-  return{issues,accepted:L.filter(i=>acc.has(i.id)).map(i=>Object.assign(copy(i),{why:acc.get(i.id).why})),counts:drvCounts(issues),ran:R.ran.slice(),failed:R.failed.slice(),ms:R.ms,note:DRV_NOTE}}
+function drvView(opts){opts=opts||{};const R=DRV.res,acc=new Map(((S.rv&&S.rv.acc)||[]).map(a=>[a.id,a])),ok=i=>(!opts.disc||i.disc===opts.disc)&&(!opts.floor||i.lid===opts.floor||i.floors.includes(opts.floor))&&(!opts.only||opts.only.includes(i.check)),L=R.all.filter(ok),/* accepted under either wording */wh=i=>acc.get([i.id,...(i.same||[])].find(k=>acc.has(k)));
+  const copy=i=>Object.assign({},i,{ids:i.ids.slice(),floors:i.floors.slice()}),issues=L.filter(i=>!wh(i)).map(copy);
+  return{issues,accepted:L.filter(wh).map(i=>Object.assign(copy(i),{why:wh(i).why})),counts:drvCounts(issues),ran:R.ran.slice(),failed:R.failed.slice(),ms:R.ms,note:DRV_NOTE}}
 /* ---- for an AI agent: its own list, short. disc: one discipline, or none for all ---- */
 function drvText(disc,fresh){const R=designReview({fresh:fresh!==false,disc:disc||null}),n=R.issues.length,cap=disc?30:8,out=[];
   const head=`Design review, every floor${disc?', '+DRV_DN[disc]:''}: ${n?`${n} open (${R.counts.bySev.must} must, ${R.counts.bySev.should} should, ${R.counts.bySev.note} note)`:'nothing open'}${R.accepted.length?`; ${R.accepted.length} accepted by the user, leave those`:''}.${R.failed.length?' Not run: '+R.failed.join(', ')+'.':''}`;
-  DRV_DISC.forEach(([k,nm])=>{const L=R.issues.filter(i=>i.disc===k).sort((p,q)=>DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);if(!L.length)return;out.push(`${nm} ${L.length}:`);
-    L.slice(0,cap).forEach(i=>out.push(`- ${i.sev}${i.floors.length?' '+(i.floors.length>3?i.floors[0]+' to '+i.floors[i.floors.length-1]:i.floors.join(',')):''}: ${i.text}${i.ids.length?` [${i.ids.slice(0,4).join(', ')}]`:''}${i.at?` at (${Math.round(i.at[0])},${Math.round(i.at[1])})`:''}${i.fix?' fix '+JSON.stringify(i.fix.cmds):''}`));if(L.length>cap)out.push(`- and ${L.length-cap} more`)});
+  DRV_DISC.forEach(([k,nm])=>{const L=R.issues.filter(i=>i.disc===k).sort((p,q)=>(p.start?1:0)-(q.start?1:0)||DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);if(!L.length)return;out.push(`${nm} ${L.length}:`);
+    L.slice(0,cap).forEach(i=>out.push(`- ${i.start?'not drawn yet':i.sev}${i.floors.length?' '+drvFl(i.floors):''}: ${i.text}${i.ids.length?` [${i.ids.slice(0,4).join(', ')}]`:''}${i.at?` at (${Math.round(i.at[0])},${Math.round(i.at[1])})`:''}${i.fix?' fix '+JSON.stringify(i.fix.cmds):''}`));if(L.length>cap)out.push(`- and ${L.length-cap} more`)});
   return[head,...out].join('\n')}
 const drvAiDisc=v=>{if(v==null||v==='')return null;const s=String(v).trim().toLowerCase(),d=DRV_DISC.find(d=>d[0]===s||d[1].toLowerCase()===s||d[1].toLowerCase().startsWith(s)&&s.length>3);if(!d)throw new Error('disc must be one of '+DRV_DISC.map(d=>d[0]).join(', '));return d[0]};
 /* ================= saved in the plan: rv ================= */
@@ -160,7 +163,7 @@ function rvRestore(p){p=p||{};const v=S.rv||{};['prio','gap','acc'].forEach(k=>{
 /* one round: review, compare with the round before, and write down what was raised and what was closed. who: "You", or the agent that asked. The team
    runner calls this between its passes. Gives {n, open, raised:[issues], nNew, closed:[log rows], accepted, res} */
 const DRV_LOG=2000;
-function reviewRound(who){const res=designReview({fresh:true}),v=S.rv=S.rv||{},log=v.log||[],hist=v.hist||[],last=hist[hist.length-1],now=new Map(res.issues.concat(res.accepted).map(i=>[i.id,i])),was=new Map(log.map(l=>[l.id,l])),n=(last?last.n:0)+1;
+function reviewRound(who,done){const res=done||designReview({fresh:true}),v=S.rv=S.rv||{},log=v.log||[],hist=v.hist||[],last=hist[hist.length-1],now=new Map(res.issues.concat(res.accepted).map(i=>[i.id,i])),was=new Map(log.map(l=>[l.id,l])),n=(last?last.n:0)+1;
   const raised=res.issues.filter(i=>{const l=was.get(i.id);return!l||l.r1!=null}),closed=log.filter(l=>l.r1==null&&!now.has(l.id)),/* a plan with more open issues than the log holds: the count of new ones comes from the totals */over=!!last&&last.open+last.accepted>DRV_LOG,nNew=over?Math.max(0,res.issues.length+res.accepted.length-last.open-last.accepted+closed.length):raised.length,same=last&&last.who===(who||'You')&&!nNew&&!closed.length&&last.open===res.issues.length&&last.accepted===res.accepted.length;
   /* looked again and nothing is different: the last round's time is brought up to date instead of adding a line */
   if(same){last.at=Date.now()}else{closed.forEach(l=>{l.r1=n});const open=[...now.values()].map(i=>{const l=was.get(i.id),o={id:i.id,disc:i.disc,sev:i.sev,floor:i.floor,txt:i.text.slice(0,300),r0:l&&l.r1==null?l.r0:n};return o});
