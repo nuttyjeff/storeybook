@@ -112,7 +112,7 @@ function draw(){
     /* the fill here; the outline is drawn after every room's fill (ro), so no room ever hides another room's walls, however they overlap */
     if(LY('walls')){rs+=`<path data-id="${o.id}" class="room-f room-fill${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}"${fc&&!sel.has(o.id)?` style="fill:${fc};fill-opacity:.6"`:''}/>`;
       if(!o.nowall)ro+=`<path class="room-f room-o${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}" stroke-width="${wallPx}" vector-effect="non-scaling-stroke"/>`}
-    const c=centroid(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
+    const c=roomLblPt(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     if((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){
       if(LY('labels'))an+=`<text class="room-lbl" x="${c[0]}" y="${c[1]-fs(3)}" font-size="${fs(13)}" text-anchor="middle">${esc(o.name||'Room')}</text>`;if(LY('areas'))an+=`<text class="room-area" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)}" font-size="${fs(11)}" text-anchor="middle">${area.toFixed(1)} m²</text>`;
       /* a room whose ceiling differs from its floor's says so under its name */if(LY('labels'))an+=fcPlanLabel(o,c,(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)+(mg?fs(13):0));
