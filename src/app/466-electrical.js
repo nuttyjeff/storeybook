@@ -51,7 +51,7 @@ function elecCmds(F){const b=S.bld,nm=levelNames(b),here=nm[bldLevel(S).id],cmds
 /* ---- rooms ---- */
 const elecRooms=objs=>objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>=3);
 function elecRoomKind(r){const n=String(r&&r.name||'').toLowerCase();
-  if(/\b(void|shaft|lift|atrium)\b/.test(n)&&!/lobby/.test(n))return'shaft';/* a riser cupboard is a shaft; one big enough to stand in is a service room */if(/\b(riser|duct)\b/.test(n))return elecAreaOf(r)<4?'shaft':'elec';if(/\bstair/.test(n))return'stair';if(/toilet|\bwc\b|washroom|restroom|shower/.test(n))return'wet';
+  if(/\b(void|shaft|lift|atrium)s?\b/.test(n)&&!/lobby/.test(n))return'shaft';/* a riser cupboard is a shaft; one big enough to stand in is a service room */if(/\b(riser|duct)\b/.test(n))return elecAreaOf(r)<4?'shaft':'elec';if(/\bstair/.test(n))return'stair';if(/toilet|\bwc\b|washroom|restroom|shower/.test(n))return'wet';
   if(/corridor|passage|circulation|hallway|walkway/.test(n))return'corr';if(/lobby|foyer|reception|entrance/.test(n))return'lobby';
   if(/switch|electric|\blv\b|\bmsb\b|meter/.test(n))return'elec';if(/plant|m&e|mechanical|\bahu\b|utility|services?\b/.test(n))return'plant';if(/store|storage|server|comms|\bmdf\b|\bict?\b|hub/.test(n))return'util';return'room'}
 const elecInRooms=(R,x,y)=>R.some(r=>pointInPoly(x,y,r.pts));
@@ -314,7 +314,7 @@ function elecElvPlan(){const cfg=elecCfg(),notes=[];let nd=0,nw=0,nc=0,nr=0,nz=0
 DESIGN_STEPS.push(
   {id:'elec.power',disc:'elec',stage:1,label:'Outlets, distribution boards and the main switchboard',needs:[],plan:()=>elecPowerPlan()},
   {id:'elec.containment',disc:'elec',stage:1,label:'Cable riser, tray and trunking',needs:['elec.power'],plan:()=>elecContainmentPlan()},
-  {id:'elec.lighting',disc:'elec',stage:2,label:'Lights, exit signs and emergency lights',needs:['elec.containment'],plan:()=>elecLightingPlan()},
+  {id:'elec.lighting',disc:'elec',stage:2,label:'Lights, exit signs and emergency lights',/* last on the ceiling: lights move aside for heads and diffusers, not the other way round */needs:['elec.containment','elec.elv','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecLightingPlan()},
   {id:'elec.elv',disc:'elec',stage:2,label:'Data outlets, cameras, card readers and door contacts',needs:['elec.power'],plan:()=>elecElvPlan()});
 const ELEC_STEP={elec_power:elecPowerPlan,elec_containment:elecContainmentPlan,elec_lighting:elecLightingPlan,elec_elv:elecElvPlan};
 /* run one step, or all four, on the plan: each is planned on what the one before left. No undo step here. {n, err, notes} */
