@@ -28,6 +28,11 @@ export async function svcFacts(pg){return pg.evaluate(F=>{const o=window.__osp,f
 /* rooms, cores and the site boundary of every floor */
 export async function layoutFacts(pg){return pg.evaluate(F=>({floors:(0,eval)('('+F+')')()}),FLOORS.toString())}
 
+/* structure: columns and beams of each floor, and the structure checks as the Checks tab lists them. max: the span limit the case asks for, set in the
+   page only, so a plan cannot pass by raising its own limit */
+export async function structFacts(pg,max){return pg.evaluate(max=>{const o=window.__osp;o.syncFloorOut();const b=o.S().bld;b.struct=Object.assign({},b.struct,max?{max}:{});if(!max)delete b.struct.max;
+  return{floors:o.strFloors(),issues:o.strIssues().map(q=>({kind:q.kind,sev:q.sev,rule:q.rule,ids:q.ids,floors:q.floors,text:q.text})),bare:o.strBare(),limit:o.structCfg().max}},max||null)}
+
 /* a plan made in the dev build through the AI's own command layer (aiRun: the same commands an AI answer runs), for self-tests and start plans.
    steps: a list of command lists, each run in turn; extra(o) may change the plan by hand after them (for faults the commands refuse). Returns the plan's JSON */
 export async function makePlan(pg,steps,extra){return pg.evaluate(([steps,extra])=>{const o=window.__osp;o.newTab(o.blankPlan());const err=[];

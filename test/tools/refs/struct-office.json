@@ -1,0 +1,11 @@
+{
+ "name": "Structure: 5-storey office",
+ "request": "Build a 5 storey office about 42 m by 18 m, with a corridor along the middle, offices on both sides, two stairs and a lift. Then put in the structure: columns on a regular grid through every floor and beams under the slabs, with no span over 9 m.",
+ "expect": {
+  "structure": {
+   "max_span": 9000,
+   "floors": 5
+  }
+ },
+ "sources": "The span limit is the figure in the request, not a rule: no approved rule gives one. The checks are the app's own structure checks (Checks tab): columns that carry on down, spans against that limit, beam ends, columns in doors, corridors and stairs, floor with no support, headroom under beams (ARC-51; CNS-56 in a car park)."
+}

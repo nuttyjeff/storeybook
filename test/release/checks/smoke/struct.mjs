@@ -93,6 +93,14 @@ export const checks=[
  run:guard(async(pg,d)=>{await run(pg,[ROOM]);d.a=await ev(pg,()=>{const o=window.__osp,t=o.planJSON();o.openPlanText(t,'old.json');const u=o.planJSON();o.P().insp=true;o.showTab('fire');return{s:/struct"/.test(u),chk:document.querySelector('#chk-str').textContent}});await w(pg,200);
    d.b=await ev(pg,()=>{const o=window.__osp;o.showTab('sch');const s=/Structure · whole/.test(document.querySelector('#p-sch').textContent);const r=o.aiRun([{do:'grid',bays_x:'6000 x 2',bays_y:'4500 x 2',column_size:500}]);return{s,err:r.err,c:o.S().objs.filter(q=>q.cat==='Column').length,b:o.S().objs.filter(o.isBeam).length}});
    return fin(pg,d,[!d.a.s,d.a.chk==='',!d.b.s,!d.b.err.length&&d.b.c===9&&d.b.b===0])})},
+{id:'s-struct-reopen',name:'Saved and reopened, a building with unique floors keeps every grid column and beam on every floor, each still one object for the building with its floors (the column grid used to lose its columns on every floor but the open one)',
+ open:DESK,timeout:90000,
+ run:guard(async(pg,d)=>{await run(pg,[{do:'add_floor',total:3},{do:'room',name:'Shop',x:0,y:0,w:24000,h:16000,floors:'L1-L1'},{do:'room',name:'Office',x:4000,y:4000,w:14000,h:9000,floors:'L2-L3'},{do:'go_floor',floor:'L1'},{do:'structure'}]);
+   const F=()=>ev(pg,()=>window.__osp.strFloors().map(f=>[f.name,f.cols.map(c=>c.x+','+c.y).sort().join(' '),f.beams.map(b=>b.mark+b.len).sort().join(' ')]));const A=await F();
+   d.old=await ev(pg,()=>{const o=window.__osp,t=o.planJSON();o.openPlanText(t,'re.json');const b=o.S().bld;return{marked:o.S().objs.filter(q=>q.cat==='Column'&&q.bldCol).length}});const B=await F();d.A=A.map(f=>[f[0],f[1].split(' ').length,f[2].split(' ').length]);
+   /* the same for a plain column grid */
+   await run(pg,[{do:'add_floor',total:2},{do:'room',name:'A',x:0,y:0,w:12000,h:9000,floors:'L1-L2'},{do:'go_floor',floor:'L1'},{do:'grid',bays_x:'6000 x 2',bays_y:'4500 x 2'}]);d.grid=await ev(pg,()=>{const o=window.__osp;o.openPlanText(o.planJSON(),'g.json');return o.strFloors().map(f=>f.cols.length)});
+   return fin(pg,d,[JSON.stringify(A)===JSON.stringify(B),d.old.marked>=6,A[1][1].length>0&&A[1][2].length>0,d.grid.join()==='9,9'])})},
 {id:'s-struct-phone',name:'On a phone: the Draw sheet has a Beam tile; two taps on columns and Done draw the beam; the Floors tab\'s structure fields and buttons and the Checks rows are at least 44 px high and nothing scrolls sideways',
  open:{phone:true,sample:false},timeout:120000,
  run:guard(async(pg,d)=>{await run(pg,[ROOM,{do:'column',x:1500,y:4500},{do:'column',x:10500,y:4500}]);await ev(pg,()=>document.querySelector('#mbar [data-m=draw]').click());await w(pg,300);await ev(pg,()=>document.querySelector('[data-pt="beam"]').click());await w(pg,300);d.tool=await ev(pg,()=>window.__osp.tool());
