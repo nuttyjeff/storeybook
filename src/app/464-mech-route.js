@@ -14,13 +14,15 @@
        lines:  [{v:true|false,c},...]      preferred main lines, for example the centre lines of corridors (v: a vertical line x=c)
        turn:   300                         what a bend costs, as mm of run
        snap:   60                          points nearer than this to one line share it
-       jog:    false                       true: no two branches meet a line from its two sides less than a width apart
+       jog:    false                       true: no two branches meet a line from its two sides less than a width apart, no way steps aside by less than its
+                                           own width, and none turns within two widths of where it joins what is laid (a wide duct would run into itself)
        aside:  false                       true: ways round a solid step aside by at least the run's width
        cross:  4000                        what crossing another system's run costs, as mm of run: more for a pipe that cannot dip under it (a drain)
        solid:  40000                       what a step through a solid costs, as mm of run
        fine:   false                       true: the cost is read close to both ends of every step too, so a step that ends just inside a dear room is seen
        clear:  0                           how far a turn keeps from another system's run (a dip under it needs the length); 1.2 widths at least
        snapTo: 60                          points nearer than this to a start's own line go onto it (default: snap)
+       dev:    {h, solids}                 the device each point carries, half its size: a point is moved onto a line only where it stays clear of these
      }) -> { runs:[{a,b,main,load,d0,d1}], at:[[x,y]|null for each "to"], left:[index of each "to" not reached], spine:{v,c}|null, len }
        a run is one straight piece; load is the q it carries at its upstream end; d0 and d1 are how far its ends are from the start along the tree
        (a falling pipe takes its levels from them)
@@ -34,14 +36,15 @@ function svcRouteFloor(o){
   const w=o.w||100,bw=o.bw||w,turn=o.turn==null?300:o.turn,snap=o.snap||60,src=o.src||[],to=o.to||[],cost=o.cost||(()=>1),R=v=>Math.round(v),XC=o.cross||SVC_RT.cross,XS=o.solid||SVC_RT.solid;
   /* the lines: the starts and preferred lines first (never moved), then the points (near ones share), then ways round the solids */
   const axis=k=>{const L=[],near=(v,t)=>{let b=null;for(const q of L)if(Math.abs(q-v)<=t&&(b==null||Math.abs(q-v)<Math.abs(b-v)))b=q;return b},put=(v,t)=>{v=R(v);if(near(v,t)==null)L.push(v)};
-    src.forEach(p=>put(p[k],0.5));(o.lines||[]).forEach(l=>{if((l.v?0:1)===k)put(l.c,snap)});/* a point nearly in line with the start goes in line with it: two branches side by side at one tee would run into each other */const ln=src.map(p=>R(p[k])),stp=o.snapTo||snap;to.map(t=>k?t.y:t.x).sort((a,b)=>a-b).forEach(v=>{if(!ln.some(q=>Math.abs(q-v)<=stp))put(v,snap)});
+    src.forEach(p=>put(p[k],0.5));(o.lines||[]).forEach(l=>{if((l.v?0:1)===k)put(l.c,snap)});/* a point nearly in line with the start goes in line with it: two branches side by side at one tee would run into each other */const ln=src.map(p=>R(p[k])),stp=o.snapTo||snap;/* unless the device it carries would then stand in a solid: then it keeps a line of its own */const dh=(x,y)=>!!o.dev&&o.dev.solids.some(s=>s.x0<x+o.dev.h&&s.x1>x-o.dev.h&&s.y0<y+o.dev.h&&s.y1>y-o.dev.h),bad=(q,u)=>q!=null&&(k?dh(u,q):dh(q,u));
+    to.slice().sort((a,b)=>k?a.y-b.y:a.x-b.x).forEach(t=>{const v=k?t.y:t.x,u=k?t.x:t.y;if(o.dev&&!dh(t.x,t.y)&&(bad(ln.find(q=>Math.abs(q-v)<=stp),u)||bad(near(R(v),snap),u))){put(v,0.5);return}if(!ln.some(q=>Math.abs(q-v)<=stp))put(v,snap)});
     const m=Math.max(w,bw)/2+SVC_RT.gap+5;/* jog: a step aside narrower than the run is wide makes the two halves overlap, so the way round a solid lies at least a width off every line near it */
     const off=(v,d)=>{if(o.aside)for(let i=0;i<8;i++){const q=L.find(q=>Math.abs(q-v)>0.5&&Math.abs(q-v)<w+20);if(q==null)break;v=q+d*(w+21)}return v};
     (o.solids||[]).forEach(s=>{if(o.aside){put(off(R((k?s.y0:s.x0)-m),-1),0.5);put(off(R((k?s.y1:s.x1)+m),1),0.5);return}put((k?s.y0:s.x0)-m,Math.max(100,snap));put((k?s.y1:s.x1)+m,Math.max(100,snap))});
     return{L:L.sort((a,b)=>a-b),near}};
   const AX=axis(0),AY=axis(1),X=AX.L,Y=AY.L,nx=X.length,ny=Y.length,N=nx*ny,id=(i,j)=>j*nx+i,P=n=>[X[n%nx],Y[(n/nx)|0]];
   const nodeAt=(x,y,t)=>{const a=AX.near(R(x),t),b=AY.near(R(y),t);return a==null||b==null?-1:id(X.indexOf(a),Y.indexOf(b))};
-  const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},T=to.map(t=>nodeAt(pull(t.x,LX),pull(t.y,LY),snap+1));
+  const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},dc=n=>{if(!o.dev||n<0)return true;const p=P(n),h=o.dev.h;return!o.dev.solids.some(s=>s.x0<p[0]+h&&s.x1>p[0]-h&&s.y0<p[1]+h&&s.y1>p[1]-h)},T=to.map(t=>{const a=pull(t.x,LX),b=pull(t.y,LY),c=[[a,b],[t.x,b],[a,t.y],[t.x,t.y]].map(([x,y])=>nodeAt(x,y,snap+1));return c.find(n=>n>=0&&dc(n))??c[0]});
   const inTree=new Uint8Array(N),adj=new Map(),own=[new Map(),new Map()],OW=Math.max(w,bw)+21/* the pieces laid, by strips across: only those near are looked at */,edges=new Map();/* edges: 'a|b' (a<b) -> main? */
   /* the price of the step from node n to its neighbour, for a pipe of width pw: kept, since the plan does not change while routing */
   const memo=new Map();
@@ -63,8 +66,12 @@ function svcRouteFloor(o){
   function search(s,goal,pw,bias){run++;const hp=[],push=(d,q)=>{let i=hp.length;hp.push([d,q]);while(i){const p=(i-1)>>1;if(hp[p][0]<=d)break;hp[i]=hp[p];i=p}hp[i]=[d,q]},pop=()=>{const t=hp[0],e=hp.pop();if(hp.length){let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=e[0])break;hp[i]=hp[c];i=c}hp[i]=e}return t};
     const set=(q,d,f)=>{if(seen[q]===run&&D[q]<=d)return;seen[q]=run;D[q]=d;from[q]=f;push(d,q)};set(s*2,0,-1);set(s*2+1,0,-1);
     while(hp.length){const[d,q]=pop();if(D[q]<d)continue;const n=q>>1,dir=q&1;if(goal(n)){const out=[];let c=q;while(c>=0){const m=c>>1;if(out[out.length-1]!==m)out.push(m);c=from[c]}return out.reverse()}
-      const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}
+      const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);if(o.jog)c+=tight(q,n,m,dir,dd,pw);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}
     return null}
+  /* the way taken so far bends too soon: q is the state it is in at n, coming along dir and going on to m along dd */
+  function tight(q,n,m,dir,dd,pw){const on=dd===dir,join=inTree[m]&&(adj.get(m)||[]).some(z=>{const a=P(z),b=P(m);return(a[0]===b[0]?1:0)!==dd});if(on?!join:n===m)return 0;let v=0;
+    /* how long the straight before this step is, or -1 when it goes back to where the way began */const back=c=>{let e=c;while(e>=0&&(e&1)===dir){const f=from[e];if(f<0)return-1;if((f&1)!==dir)break;e=f}const f=from[e];if(f<0||from[f]<0)return-1;const a=P(f>>1),b=P(n);return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])};
+    const s=back(q),a=P(n),b=P(m),st=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);if(!on&&s>=0&&s<pw+20)v+=XC*3;if(join){const l=on?s<0?-1:s+st:from[q]<0?-1:st;if(l>=0&&l<2*pw+20)v+=XC*3}return v}
   function lay(path,main){if(!path)return;for(let i=0;i<path.length;i++){inTree[path[i]]=1;if(!i)continue;const a=Math.min(path[i-1],path[i]),b=Math.max(path[i-1],path[i]),k=a+'|'+b;if(edges.has(k))continue;edges.set(k,!!main);[[a,b],[b,a]].forEach(([p,q])=>{let l=adj.get(p);if(!l)adj.set(p,l=[]);l.push(q)});
       const pa=P(a),pb=P(b),vk=pa[0]===pb[0]?0:1;const s=Math.floor(pa[vk]/OW);if(!own[vk].has(s))own[vk].set(s,[]);own[vk].get(s).push({c:pa[vk],t0:pa[1-vk],t1:pb[1-vk],w:main?w:bw})}}
   const root=S0[0];if(root==null||root<0)return{runs:[],at:to.map(()=>null),left:to.map((_,i)=>i),spine:null,len:0};

@@ -65,7 +65,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Civic style: link the detached blocks** to the main building, and let the Floor planner plan each block.
 - [x] **Phone map: a corner close to the first one closes the plot early.** Done 22 Dec: only a tap on the green dot closes it.
 - [ ] **Separate voltages for trays and for the last runs to desks.** One high figure now makes the desk drops fail.
-- [ ] **Trays drawn before ducts and pipes** leave about one clash a building (12 in 10 trial buildings). In the design team's order it is 1 in 10.
+- [x] **Trays drawn before ducts and pipes** left about one clash a building. Done 22 Dec: 0 in ten trial buildings in both orders (was 6 and 15 on the third batch).
+- [ ] **Run `test/tools/clash-suite.mjs` on every batch that touches the planner, services or trays.** Extend it with a basement, and with a voltage typed in.
 - [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
 - [ ] **24 checks fail when two heavy 3D pages run beside them** (none in GitHub's list). Some may hide app faults, as four of the last ten did. Trace p-axis-hold, s-stretch, s-ez-disc and s-svc-* first; the list is in the commit that added this line.
 - [ ] **Monday 28 Dec: score the new electrical and cost rules** (ELE-35, ELE-36, QS-I07, QS-I15) with `SB_AINEXT=1`, off and on. If no worse, delete `docs/rules/scored/*.txt` so the AI follows the rule files again.
@@ -76,6 +77,27 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **iPad split view, 507 px: the plan's name box is 22 px wide.** Older than this work.
 - [ ] **Desktop: the "AI preview" bar at the top is half under the assistant window**, so its Undo cannot be read (the assistant has its own Accept and Undo). Seen 22 Dec at 1440 px.
 - [ ] **Phone: the AI bubble covers the end of the "vs before AI" legend.** Seen 22 Dec.
+- [ ] **Shorter walks to an exit in hotels and factories without sprinklers.** A 1,000 m² hotel floor gives 42.3 m against 30 m (ARC-41). The app says so; the planner has no better layout yet.
+- [ ] **Cable trays clash in small consultation rooms** (two-storey clinic, 1,200 m²).
+- [ ] **Bathrooms inside hotel guest rooms.**
+- [ ] **Starting rooms for shops, homes, hospitals and laboratories** when nobody names them.
+- [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
+- [ ] **Planner: visitors' rooms by the entrance in a new building.** Done for an existing floor only.
+- [ ] **Book: the tassel check is unsteady in Safari's engine on GitHub.** After a drag the tassel rested at 0.037 against a limit of 0.03 (22 Dec, kit run on 5b02569); passes here. Find whether the tassel really rests off its place on a slow machine.
+- [ ] **Design team after the interview replans the rooms without the headcount**, so the person's rooms change.
+- [ ] **The interview does not draw basements**; it only says one was asked for.
+- [ ] **Sprinklers not worked out for:** atria (MEC-08), mixed homes (MEC-07), compartments over several storeys.
+- [ ] **Interview case "feet" scores 73.**
+- [ ] **Hotels and large factories without sprinklers are still 1 to 2.5 m over the 30 m walk at some sizes.**
+- [ ] **Small units: the two exits too close together for ARC-45** (a 20 x 8 m startup, five of nine sizes).
+- [ ] **Planning takes 3 to 5 s where extra stairs are tried** (was 1.6 s); time it on a phone.
+- [ ] **Dry four-storey school: 790 to 940 m² of flexible space a floor**; offer it as rooms.
+- [ ] **"A unit in a 30-storey tower" is read as a new 30-storey building.** Read it as the building's height, so the place stays one floor.
+- [ ] **Keep the reason for an existing place's sprinklers with the plan** (over 24 m, or already there), so later replies name MEC-04.
+- [ ] **Train from free trials (owner, 22 Dec: "test 100s of buildings, then use that knowledge to ... train the storeybook ai agent - this will help to save my tokens"; "specifically train on military buildings in singapore and office buildings first").** `test/tools/trial-suite.mjs`: hundreds of buildings with no AI, losses grouped by cause, the biggest fixed, lessons in `docs/ai-lessons.md`, the AI's new lines held until scored. Offices and military building types first.
+- [ ] **Replanning only some floors:** check which risers should stay.
+- [ ] **Night of 22 Dec, six workstreams toward the goal (owner: "brainstorm on functions that can help the app better achieve the goal, especially with the AI assistant, and assign agents to work on it through the night. keep scoring yourself and checking your work ... from a ui/ux perspective").** (1) Change a design by typing, done by the app without an AI request. (2) One request to a whole building: every consultant, review rounds on screen, a report card. (3) The structural consultant: grid, columns, beams, core walls, checks. (4) Stage 1 and stage 2 drawing sets: sections, elevations, discipline plans, schedules. (5) Ease of use scored (`test/tools/ux-suite.mjs`, a new scorecard category) and fixed. (6) Plant rooms, risers and riser diagrams joined up through the building.
+- [ ] **Ideas not started (same brainstorm):** two or three alternative designs side by side with their scores; the assistant explains any rule it applied when asked "why"; a brief from an uploaded document or a spoken message; AI requests made cheaper (measure tokens per request, cache the fixed instructions, send only the floor being changed); a client view to share by link; comparing a design against its brief after hand edits; export to IFC for the consultants' own tools.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.

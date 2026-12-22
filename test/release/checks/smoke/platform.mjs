@@ -115,12 +115,12 @@ export const checks=[
   finally{await ctx.close();srv.close()}})},
 {id:'s-proxy-where',name:'AI service: the models, the specialists and the daily allowance come from the deployment that answers, not from the Origin the caller writes: the live site gives live ones to a preview Origin; a preview address, or SB_DEPLOYMENT = preview, gives preview ones; SB_DEPLOYMENT = live and the release branch are always live',
  open:false,timeout:60000,
- run:safe(async(_,d)=>{const F=await fakeAnthropic(),X=await fakeProxy(F.url);try{let n=0;const chk=async(host,origin)=>{const j=await(await ask(X,host,origin,'192.0.2.'+(++n),'/check')).json();return{m:(j.models||[]).length,s:(j.specialists||[]).length,q:j.left&&j.left.quick}};
+ run:safe(async(_,d)=>{const F=await fakeAnthropic(),X=await fakeProxy(F.url);try{let n=0;const chk=async(host,origin)=>{const j=await(await ask(X,host,origin,'192.0.2.'+(++n),'/check')).json();return{m:(j.models||[]).length,s:(j.specialists||[]).length,q:j.left&&j.left.quick,a:j.left&&j.left.import}};
    const model=async(host,origin)=>{const k=F.got.length;const r=await ask(X,host,origin,'192.0.2.'+(++n),'/v1/messages',{model:'claude-opus-5-5',messages:[{role:'user',content:'hi'}]});await r.text();return((F.got[k]||{}).b||{}).model};
    d.liveLive=await chk(LIVE,LIVE);d.livePrev=await chk(LIVE,PREV);d.prevPrev=await chk(PREV,PREV);d.prevLive=await chk(PREV,LIVE);d.other=await chk('https://proxy',PREV);
    d.mLive=await model(LIVE,PREV);d.mPrev=await model(PREV,PREV);
    X.env.SB_DEPLOYMENT='live';d.setLive=await chk('https://abc123.storeybook.pages.dev',PREV);X.env.SB_DEPLOYMENT='preview';d.setPrev=await chk(LIVE,LIVE);X.env.SB_DEPLOYMENT='typo';d.setBad=await chk(PREV,PREV);delete X.env.SB_DEPLOYMENT;X.env.CF_PAGES_BRANCH='release';d.branch=await chk(PREV,PREV);
-   const L=x=>x.m===2&&x.s===4&&x.q===50,P=x=>x.m===3&&x.s===5&&x.q===300;
+   /* agent jobs (drawing imports, designs from requirements): 5 live, 20 on a preview (owner, 22 Dec 2026) */const L=x=>x.m===2&&x.s===4&&x.q===50&&x.a===5,P=x=>x.m===3&&x.s===5&&x.q===300&&x.a===20;
    return L(d.liveLive)&&L(d.livePrev)&&P(d.prevPrev)&&P(d.prevLive)&&L(d.other)&&d.mLive==='claude-sonnet-5-5'&&d.mPrev==='claude-opus-5-5'&&L(d.setLive)&&P(d.setPrev)&&L(d.setBad)&&L(d.branch)}finally{F.close();X.close()}})},
 {id:'s-proxy-count',name:'AI service: a request whose daily count cannot be written is refused with a clear message and never reaches Claude; one refused write is tried again; side-by-side requests are all counted while the store takes one write a second; the 51st is still refused',
  open:false,timeout:90000,
