@@ -22,7 +22,8 @@
 const SVC_CLASH_TOL=1,SVC_CLASH_STEP=4;
 var svcClashDirty=true,svc3DIds=new Set();
 const svcCC={act:null,actKey:'',oth:null,othKey:''};
-const svcFam=k=>k==='spb'||k==='spm'?'sp':k;
+/* cable trunking that branches off a cable tray is one system with it, as a sprinkler branch is with its main (22 Dec 2026) */
+const svcFam=k=>k==='spb'||k==='spm'?'sp':k==='tr'?'ct':k;
 /* ---- plan geometry ---- */
 const svcCcBB=P=>bboxPts(P);
 /* how deep two convex outlines overlap: the least overlap of their shadows on every edge's normal (below 0 when they are apart) */
@@ -152,7 +153,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(k==='level'){if(!byId(a))return;sel=new Set([a]);showTab('sel',true);if(PHONE()&&!P.insp){P.insp=true;applyDrawers()}render();renderInspector();const i=$('#p-sel [data-f="sd"],#p-sel [data-f="z"],#p-sel [data-f="drop"]');if(i){i.focus();try{i.select()}catch(e){}}return}
   sel=new Set([a]);if(svcPass(a,b.dataset.b,+b.dataset.seg,k==='under'?-1:1)){clashDirty=true;render();renderInspector();svcClashPanel()}});
 /* the list follows the plan while the Checks tab is open */
-function svcClashPanel(){try{svcHeadPanel()}catch(e){console.error(e)}const el=document.getElementById('chk-svc');if(!el||$('#p-fire').hidden)return;const h=svcClashHTML();if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
+function svcClashPanel(){try{svcHeadPanel();elecPanel()}catch(e){console.error(e)}const el=document.getElementById('chk-svc');if(!el||$('#p-fire').hidden)return;const h=svcClashHTML();if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function svcClashGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFloor(lid);const c=svcClashActive()[i];if(!c)return;const ids=[c.a,c.b].filter(id=>id&&byId(id));sel=new Set(ids);
   const bs=ids.map(id=>objBox(byId(id))),u=bs.length?{x0:Math.min(...bs.map(b=>b.x0)),y0:Math.min(...bs.map(b=>b.y0)),x1:Math.max(...bs.map(b=>b.x1)),y1:Math.max(...bs.map(b=>b.y1))}:{x0:c.x,y0:c.y,x1:c.x,y1:c.y};
   /* close in on the clash: at most 6 m round it, so a long run does not zoom the whole floor out */const R=3000,b={x0:Math.max(u.x0,c.x-R)-600,y0:Math.max(u.y0,c.y-R)-600,x1:Math.min(u.x1,c.x+R)+600,y1:Math.min(u.y1,c.y+R)+600};

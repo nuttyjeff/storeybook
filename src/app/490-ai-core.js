@@ -75,6 +75,10 @@ Commands (field "do" names the command; anything in [ ] is optional):
   {"do":"services_zone","mode":"one|bands"}   {"do":"offset_crossings",["bend":"90|45|curved"]}  crossing runs dip under or over each other (bend sets the dips' style; default each run's own)   {"do":"drop","id":"run id"}  joins a run end to the plant or fitting under it
   To change a run, move it, or delete it ({"do":"delete","ids":[..]}) and draw the new one: never draw a second run over the first (Checks lists it as "drawn over", and a crossing then cannot dip).
   Refused by the approved rules: drainage under 100 mm or falling outside 1:20 to 1:60 (SVC-D18), a run with its underside under 2,000 above the floor (ARC-51). Exhaust ducts end on an exhaust fan (EXF); a roof exhaust outlet (ROUT) goes on the roof.
+- Electrical layout, worked out by the app on every floor from the rooms and furniture; each adds only what is missing. Use these before placing outlets, boards, lights or tray one by one:
+  {"do":"elec_power",["per_desk":1],["wall_spacing":6000]}  outlets, a distribution board on each floor, the main switchboard   {"do":"elec_containment"}  cable riser, tray and trunking (after elec_power)
+  {"do":"elec_lighting",["spacing":2400],["code":"LP6060"]}  lights, exit signs, emergency lights   {"do":"elec_elv",["per_desk":1]}  data outlets, cameras, card readers, door contacts   {"do":"elec_all"}  all four
+  Never state a lighting level or an electrical load: only the user gives those.
 - {"do":"dimension","a":[x,y],"b":[x,y]}   {"do":"section","a":[x,y],"b":[x,y]}  or {"do":"section","on":false}
 - {"do":"notes","text":".."}   {"do":"pin_resolve","no":n,["done":true]}   {"do":"lock",["on":true]}  locks rooms and walls
 - {"do":"go_floor","floor":"roof"} works on the roof: place roof plant, rooms become roof structures

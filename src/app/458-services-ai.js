@@ -43,7 +43,7 @@ function svcAiService(c){if(roofMode)throw new Error('services are drawn on a fl
   /* drainage starts at 1:60, the shallowest fall SVC-D18 allows, as the tool draws it; each piece carries on from the one before */
   const n=F!=null?F:sys==='dr'?SVC_FALL_NEW:0;if(n>0)svcFallNew(out,n,true);
   const why=out.map(svcAiRefuse).find(Boolean);if(why)throw new Error(why);
-  out.forEach(o=>S.objs.push(o));clashDirty=true;svcClashDirty=true;let txt='';
+  out.forEach(o=>S.objs.push(o));clashDirty=true;svcClashDirty=true;let txt='';/* "drop" (true, "start" or "end"): those ends drop to the unit under them at once */if(c.drop)out.forEach((o,i)=>svcDropWant(c.drop,i,out.length).forEach(e=>{const x=svcDropEnd(o,e);if(x&&x.state==='plan')o.dn=[...new Set(svcDn(o).concat(e))].sort()}));
   /* One zone: the new pieces' crossings offset at once, as the tool does */if(svcZoneOn()){const R=svcOffsetDo(new Set(out.map(o=>o.id)));if(R.moved.length)txt=`, ${R.moved.length} crossing${R.moved.length>1?'s':''} offset`}
   return`service ${SVC_SYS[sys].code} ${svcSize(sys,out[0].w,out[0].h)}, ${out.length} piece${out.length>1?'s':''}${n>0?' at 1:'+r1(n):''}${txt} (ids ${out.map(o=>o.id).join(', ')})`}
 /* {"do":"riser","system","x","y",["size"|"dia"],["from"],["to"]} */
@@ -82,4 +82,4 @@ function svcAiCmd(d,c,ITEM,info){switch(d){
   case 'offset_crossings':{if(roofMode)throw new Error('offset_crossings works on a floor, not on the roof');const R=svcOffsetDo(null,svcAiBend(c.bend));
     info.push(`Offset crossings: ${R.moved.length} moved${R.moved.length?' ('+R.moved.map(m=>m.txt+', id '+m.id).slice(0,20).join('; ')+')':''}${R.left.length?`; ${R.left.length} left: `+R.left.slice(0,20).map(x=>x.key.replace('|',' and ')+': '+x.why).join('; '):''}.`);return'offset crossings: '+R.moved.length+' moved'}
   case 'drop':return svcAiDrop(c);
-  default:return null}}
+  /* the electrical layout (466-electrical.js) */default:return elecAiCmd(d,c,info)}}
