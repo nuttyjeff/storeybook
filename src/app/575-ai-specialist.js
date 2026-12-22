@@ -42,7 +42,12 @@ const AI_SPECS={
   qs:{name:'Quantity surveying specialist',field:'quantity surveying',eg:'QS-R01 (publisher, edition, date)',rules:/*@rules:quantity-surveying*/'',
     extra:`- Cost rules are the owner's. Quote only the rates, indices and measurement methods in these rules, each with its publisher, edition and date as its Source line gives them.
 - Never add, interpolate, update, inflate, convert or otherwise derive a rate, a percentage or an index. You may multiply a quoted rate by an area from the plan, showing the rate, its source and date, and the area used.
-- When the rate or allowance asked for is not in these rules, say plainly that the approved rules have no rate for it, and give no figure.`}};
+- When the rate or allowance asked for is not in these rules, say plainly that the approved rules have no rate for it, and give no figure. StoreyBook checks every figure in your reply against these rules, the request and the plan, and marks any it cannot find.
+- A rule that gives the same rate for two dates: use the newest and name its quarter.
+- For an area, use the figures StoreyBook measured, given with the request, and say which: construction floor area to the outside face of the wall (QS-12) or GFA. A rate applies only to the area it is quoted on (QS-14). If the plan has no area, ask for one.
+- Answer every part of the question. Rates already include or leave out certain things: say which, from the rule.
+- StoreyBook's estimate has no GST line: say that figures exclude GST. The user can type rates by element, preliminaries, contingency, fees and a budget in Schedule > Cost plan by element.`,
+    none:'- If the rules do not cover the question, say "The approved rules do not cover this.", give no figure of any kind from general practice, and say what the user can type or ask a quantity surveyor for.'}};
 /* which specialists are on: the shared service lists them in its /check answer (AI.specs, read in aiModels); the test hook may override (AI.specForce) */
 AI.specs=[];AI.specForce=null;
 const aiSpecsOn=()=>Array.isArray(AI.specForce)?AI.specForce:AI.specs||[];
@@ -51,7 +56,7 @@ const aiSpecsOn=()=>Array.isArray(AI.specForce)?AI.specForce:AI.specs||[];
 function aiSpecFor(q){const d=aiDiscipline(q),sp=d&&AI_SPECS[d];if(!sp||!sp.rules)return null;if(!(aiIsC()&&!aiDirect(aiCfg())))return null;return aiSpecsOn().includes(d)?d:null}
 /* the rules text, fetched once on the web build; '' when it cannot be had (the request then goes to today's assistant) */
 async function aiSpecRules(d){const sp=AI_SPECS[d];if(!sp)return '';if(typeof sp.rules==='string')return sp.rules;
-  if(sp.rules&&sp.rules.src){try{const r=await fetch(sp.rules.src);if(r.ok){const t=await r.text();if(t.length>1000){sp.rules=t;return t}}}catch(e){}}return ''}
+  if(sp.rules&&sp.rules.src)/* three tries: one dropped fetch used to hand the question to the plain assistant without a word */for(const w of[0,500,1500]){if(w)await new Promise(r=>setTimeout(r,w));try{const r=await fetch(sp.rules.src);if(r.ok){const t=await r.text();if(t.length>1000){sp.rules=t;return t}}}catch(e){}}return ''}
 /* the specialist's block of the instructions. It sits between the core block and the kind-specific block, and is the same on every request to that
    specialist, so it is cached on its own (aiChatClaude marks it) */
 async function aiSpecBlock(d){const sp=AI_SPECS[d],rules=sp?await aiSpecRules(d):'';if(!rules)return '';return `\n\nSPECIALIST. For this request you are the ${sp.field} specialist on a Singapore building project, as well as the design assistant above. The rules below were read at their sources and approved by the owner; each starts with its ID.
@@ -59,7 +64,7 @@ How to answer:
 - Apply the rules that bear on the request. Where the request asks for a change to the plan, make it with commands as usual, sized to those rules.
 - In your reply, cite every rule you used by its ID and its source clause as its Source line gives it, in the form "${sp.eg}".
 - Never state a code figure that is not in these rules. Quote figures exactly as the rule gives them, with their units.
-- If the rules do not cover the question, say so plainly ("The approved rules do not cover this."), then answer from general practice and mark it as general practice, not a code requirement, with no code figure. For a topic under NOT COVERED, give no figure at all.
+${sp.none||`- If the rules do not cover the question, say so plainly ("The approved rules do not cover this."), then answer from general practice and mark it as general practice, not a code requirement, with no code figure. For a topic under NOT COVERED, give no figure at all.`}
 - Where a rule you use has a Caution, pass the caution on in your reply. Where a rule has an Owner note, the owner note outranks the rule's source reading.
 ${sp.extra?sp.extra+'\n':''}- Keep the reply short: the answer, the rules cited, any caution.
 

@@ -1,0 +1,22 @@
+{
+  "about": "Singapore buildings with a published construction sum and floor area, for test/tools/cost-estimate.mjs. published: S$, as printed. area: as printed; gfa_m2 is that area in m2 (1 sq ft = 0.09290304 m2). year: the year the sum was agreed, for the BCA index. rate: the approved range that fits the building, by its key in the app. read: how the figures were seen. A building only counts when it has a year the approved index covers (2017 on) and a type the approved rates cover.",
+  "cases": [
+    {"id": "factory-boustead-2019", "name": "Integrated high-tech manufacturing facility, Boustead Projects", "rate": "QS-R05|Factory|CFA", "published": 70000000, "says": "over S$70 million, to design and build", "area": "36,300 sqm gross floor area", "gfa_m2": 36300, "storeys": 4, "storeys_known": false, "year": 2019,
+      "source": "Boustead Singapore Limited, SGX announcement, 19 February 2019", "url": "https://sg.finance.yahoo.com/news/boustead-projects-unit-awarded-70-045053574.html", "read": "search extract of the page, 22 Dec 2026; the page itself could not be opened from here",
+      "note": "High-tech plant, dearer than a plain factory. The sum is 'over' S$70 million and includes design."},
+    {"id": "factory-figtree-2019", "name": "Food processing facility, Chin Bee Avenue, Figtree", "rate": "QS-R05|Factory|CFA", "published": 43500000, "says": "S$43.5 million, to design and build", "area": "about 18,000 sqm gross floor area", "gfa_m2": 18000, "storeys": 6, "storeys_known": true, "year": 2019,
+      "source": "Yahoo Finance Singapore, August 2019", "url": "https://sg.news.yahoo.com/figtree-wins-43-5-mil-102111087.html", "read": "search extract of the page, 22 Dec 2026; the page itself could not be opened from here",
+      "note": "A six-storey food plant for chilled and frozen pork: cold rooms and process services a plain factory does not have. Includes design."},
+    {"id": "warehouse-chasen-2023", "name": "Chasen Logistics Hub", "rate": "QS-R06|Warehouse|CFA", "published": 78000000, "says": "costed at S$78 million", "area": "390,000 square feet gross floor area", "gfa_m2": 36232, "storeys": 5, "storeys_known": true, "year": 2023,
+      "source": "Chasen Holdings Limited, groundbreaking media release, September 2023", "url": "https://links.sgx.com/FileOpen/Chasen%20-%20Groundbreaking%20Ceremony%20Media%20Release.ashx?App=Announcement&FileID=772854", "read": "search extract of the release, 22 Dec 2026; the release itself could not be opened from here",
+      "note": "A project cost, not said to be a construction contract: it may hold more than building work. Three of five storeys are air-conditioned and humidity-controlled, and it holds the group's head office."},
+    {"id": "condo-kopar-2019", "name": "Kopar at Newton, 378 units", "rate": "QS-R03|Condominium, good quality|GFA", "published": 107500000, "says": "S$107.5 million construction contract", "area": "350,914 sq ft GFA", "gfa_m2": 32601, "storeys": 23, "storeys_known": true, "year": 2019,
+      "source": "United Tec Construction, project page (GFA); contract sum as reported for the award of 13 September, work starting September 2019", "url": "https://www.unitedtec.com.sg/projects/kopar/", "read": "search extracts of the project page and of an award report (www.koparatnewtoncel.com), 22 Dec 2026; the pages themselves could not be opened from here",
+      "note": "Two 23-storey towers with a basement car park. 'Good quality' is this file's choice of grade, not the source's."}
+  ],
+  "not_counted": [
+    {"id": "warehouse-sdv", "name": "Integrated logistics facility for SDV Logistics, Boustead Projects", "says": "S$55 million, 42,110 m2, five floors, ramp-up", "url": "https://www.eco-business.com/press-releases/boustead-subsidiary-awarded-s55m-contract-from-sdv-logistics-for-first-leed-gold-logistics-facility-in-singapore/", "why": "awarded before 2017: the approved index table (QS-I07) starts in 2017, so today's rate cannot be moved to its year"},
+    {"id": "warehouse-psa-tuas", "name": "PSA Supply Chain Hub @ Tuas, Soilbuild", "says": "S$647.5 million, 'more than two million square feet'", "url": "https://sg.finance.yahoo.com/news/soilbuild-wins-647-5-mil-022407113.html", "why": "no gross floor area is published, and the contract covers gate buildings and an intake substation as well"},
+    {"id": "office", "name": "Office, 10 to 25 storeys", "why": "no office with both a contract sum and a floor area was found in the searches of 22 Dec 2026"}
+  ]
+}
