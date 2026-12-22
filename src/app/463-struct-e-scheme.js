@@ -28,7 +28,9 @@ function strSecAdd(F,g,C,segs){if(!(C.sec>0))return;const prim=[...segs.values()
       /* long along x: the secondary beams stand across it at x = const, from the side y0 to the side y1 */const lx=dx>=dy,L=lx?dx:dy,n=Math.ceil(L/C.sec-1e-9);
       if(!(lx?side([B.x0,B.y0],[B.x1,B.y0])&&side([B.x0,B.y1],[B.x1,B.y1]):side([B.x0,B.y0],[B.x0,B.y1])&&side([B.x1,B.y0],[B.x1,B.y1])))return;
       for(let t=1;t<n;t++){const v0=Math.round(((lx?B.x0:B.y0)+L*t/n)/STR_MOD)*STR_MOD,at=v=>lx?[[v,B.y0],[v,B.y1]]:[[B.x0,v],[B.x1,v]],hit=v=>{const[a,b]=at(v),h=C.bw/2+100,R=lx?rectP(v-h,B.y0,v+h,B.y1):rectP(B.x0,v-h,B.x1,v+h);return holes.some(P=>strHit(R,P,1))};
-        let v=null;for(const d of[0,100,-100,200,-200,300,-300,400,-400,500,-500,600,-600]){if(!hit(v0+d)){v=v0+d;break}}if(v==null)continue;const[a,b]=at(v);
+        let v=null;for(const d of[0,100,-100,200,-200,300,-300,400,-400,500,-500,600,-600]){if(!hit(v0+d)){v=v0+d;break}}if(v==null)continue;
+        /* each end on the grid beam itself, which is off the grid line where a column was moved off its crossing */const meet=e=>{let best=null;mine.forEach(s=>{const A=lx?s.a[0]:s.a[1],Z=lx?s.b[0]:s.b[1];if(Math.min(A,Z)>v+1||Math.max(A,Z)<v-1||Math.abs(A-Z)<1)return;const t=(v-A)/(Z-A),w=lx?s.a[1]+(s.b[1]-s.a[1])*t:s.a[0]+(s.b[0]-s.a[0])*t;if(Math.abs(w-e)<=tol&&(!best||Math.abs(w-e)<Math.abs(best-e)))best=w});return best};
+        const e0=meet(lx?B.y0:B.x0),e1=meet(lx?B.y1:B.x1);if(e0==null||e1==null)continue;const a=lx?[v,e0]:[e0,v],b=lx?[v,e1]:[e1,v];
         if(f.beams.some(o=>{const e=beamLine(o);return Math.min(Math.hypot(e[0][0]-a[0],e[0][1]-a[1])+Math.hypot(e[1][0]-b[0],e[1][1]-b[1]),Math.hypot(e[1][0]-a[0],e[1][1]-a[1])+Math.hypot(e[0][0]-b[0],e[0][1]-b[1]))<600}))continue;
         const key=['s',lx?0:1,B.i,B.j,t,Math.round(a[0]),Math.round(a[1]),Math.round(b[0]),Math.round(b[1])].join('|');let q=segs.get(key);if(!q)segs.set(key,q={ax:lx?0:1,li:-1,a,b,on:[],sec:1});q.on.push(f.i)}})})}
 /* ---- slab panels, worked out from the grid and the secondary beams on a floor. objs: that floor's objects; pl: the outline of the slab over it ---- */
