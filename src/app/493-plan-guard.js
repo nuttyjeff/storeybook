@@ -13,15 +13,17 @@ const planTab=pid=>tabs.find(t=>!twinOf(t)&&(t===curTab?S:t.S).pid===pid);
 function planSame(a,b){const n=p=>{const q=Object.assign({},syncNorm(p));['saved','app','appVersion','v','rs'].forEach(k=>delete q[k]);if(q.bld)delete q.bld.active;
   const srt=v=>Array.isArray(v)?v.map(srt):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!=null)o[k]=srt(v[k]);return o},{}):v;return JSON.stringify(srt(q))};
   try{return n(a)===n(b)}catch(e){return false}}
+/* the message that the file opened is still up: say this after it, in one message, so that neither is lost (nor the notes on what an older file was changed to) */
+function openedAlso(m){const t=$('#toast'),was=!t.hidden&&/^Opened /.test(t.textContent);if(!was){toast(m);return}const h=t.innerHTML,notes=/<br>/.test(h);toast(t.innerText.trim().replace(/\s*\n\s*/g,' ').replace(/[.\s]+$/,'')+'. '+m);if(notes)t.innerHTML=h+'<br>'+esc(m)}
 /* called when a file has just been opened into the tab t */
 function twinCheck(t,stored){t.twin=null;t.ownOf=null;const plan=t===curTab?S:t.S;if(stored)return;const other=tabs.find(x=>x!==t&&!twinOf(x)&&(x===curTab?S:x.S).pid===plan.pid);
   if(other){t.twin=plan.pid;t.twinWith=other;
-    setTimeout(()=>{if(twinOf(t))toast(`"${plan.name}" is also open in another tab. Change this one and it becomes a plan of its own; neither writes over the other`)},60);return}
+    setTimeout(()=>{if(twinOf(t))openedAlso(`"${plan.name}" is also open in another tab. Change this one and it becomes a plan of its own; neither writes over the other`)},60);return}
   /* not open, but kept in this browser: work done here since the file was saved must not be replaced by the older file */
   if(!PLANS.ok())return;const pid=plan.pid;t.twin=pid;t.twinWith=null;t.twinWait=true;
   PLANS.get(pid).catch(()=>null).then(r=>{t.twinWait=false;if(!twinOf(t))return;const live=t===curTab?S:t.S;let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
     if(!kept||Date.parse(plan.saved||'')>=r.updated||planSame(kept,live)){t.twin=null;/* the same plan: it goes on as itself */if(tabs.includes(t))PLANS.put(live);return}
-    toast(`My plans has newer work on "${live.name}" than this file. It stays there: change this one and it becomes a plan of its own`)})}
+    openedAlso(`My plans has newer work on "${live.name}" than this file. It stays there: change this one and it becomes a plan of its own`)})}
 /* two tabs with one id found at start (saved by an earlier version), or in a tab another window opened: the later tab is the copy */
 function twinScan(){const seen=new Set();tabs.forEach(t=>{if(twinOf(t))return;const pid=(t===curTab?S:t.S).pid;if(!pid)return;if(seen.has(pid)){t.twin=pid;t.twinWith=null}else seen.add(pid)})}
 /* the first edit of a copy (called for every edit, so the quick way out comes first) */
