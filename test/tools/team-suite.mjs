@@ -8,11 +8,11 @@
      node test/tools/team-suite.mjs --score <out dir>            scores again what a run left there
    Each case leaves <out>/<case>/record.json (the run's record), plan.json, score.json and pictures; <out>/scores.json has them all with "overall", as the scorecard reads.
    The score, of 100 (weights chosen for this suite, not a standard):
-     brief 20      storeys, basements, total floor area within 10 %, floors inside the site asked for. Number of people is NOT measured
+     brief 30      storeys, basements, total floor area within 10 %, floors inside the site asked for. Number of people is NOT measured
      must 25       must-fix issues the review still lists at the end, for each floor: 1/(1 + issues per floor). None left is 1, one a floor is a half.
                    Until 22 Dec 2026 it was the share closed of those first found, which marked down a cleaner first design
      clashes 15    service clashes left, by the Checks tab's own count: half lost for each
-     served 25     rooms with at least one supply or return air terminal, one sprinkler head and one light: the mean of the three shares. Stairs, lifts, shafts, risers, plant rooms and stores are left out
+     served 15     rooms with at least one supply or return air terminal, one sprinkler head and one light: the mean of the three shares. Stairs, lifts, shafts, risers, plant rooms and stores are left out
      steps 5       steps that finished
      rounds 5      1 when the review ended clear; otherwise 0
      limit 5       1 when the run finished inside its limits
@@ -20,7 +20,7 @@
    A run with no rooms scores 0. */
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath} from 'url';import {devPage,loadPlan,svcFacts} from './plan-facts.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url)),CASES=JSON.parse(fs.readFileSync(path.join(here,'team-cases.json'),'utf8')).cases;
-export const TEAM_WEIGHTS={brief:20,must:25,clashes:15,served:25,steps:5,rounds:5,limit:5};
+export const TEAM_WEIGHTS={brief:30,must:25,clashes:15,served:15,steps:5,rounds:5,limit:5};
 const NOT_ROOM=/stair|lift|shaft|riser|plant|\bahu\b|\bmep\b|m&e|store|switch|pump|tank|void|duct/i;
 export function scoreTeam(rec,F,brief){const add=[],put=(k,what,s,got,want)=>add.push({key:k,what,score:Math.round(Math.max(0,Math.min(1,s))*100)/100,got,want,weight:TEAM_WEIGHTS[k]}),floors=F.floors,rooms=floors.flatMap(f=>f.rooms.map(r=>Object.assign({lid:f.lid},r)));
   const facts={floors:floors.length,rooms:rooms.length,status:rec.status,requests:rec.usage.requests,usd:Math.round(rec.usage.usd*1e4)/1e4,rounds:rec.rounds.length,conflicts:rec.conflicts.length};
