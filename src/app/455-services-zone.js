@@ -10,6 +10,8 @@
    gives way comes from SVC_GIVE. Pass under is tried first, then Pass over. A dip that would make any new clash is put back and the other way is
    tried; if neither works the clash stays listed in Checks with the reason. In One zone it runs on the pieces of a run as the run is finished; the
    Checks button "Offset all crossings on this floor" runs it on the whole floor in either mode. One Undo takes back the whole batch.
+   BEAMS (22 Dec 2026). A run that crosses a beam gives way to it: it dips under, never over, and not where that would break the headroom below. A drain
+   does not dip: the reason stays on its row.
    HEADROOM. Rule ARC-51 (docs/rules/architecture.md, read at source and approved for use): BCA Approved Document v7.08 cl. C.3.2.1, every room,
    access route and circulation space has at least 2.0 m headroom, measured to the underside of any beam, duct, pipe or fitting. Checks lists every
    run and device whose underside is below that above its floor. Floor items (a floor trap) and plant are left out: they stand on the floor. */
@@ -35,19 +37,19 @@ const svcClashFresh=()=>{svcClashDirty=true;return svcClashActive()};
    Gives {moved:[{id, txt}], left:[{key, why}]}, with no undo step and nothing redrawn ---- */
 /* bend: a style for the pieces that dip ('90', '45', 'c'), or null to keep each run's own (the AI's offset_crossings can ask for one) */
 function svcOffsetDo(only,bend){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
-  const cand=c=>{if(c.kind!=='svc'||tried.has(key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!svcPiece(B))return false;return !only||only.has(A.id)||only.has(B.id)};
-  for(let guard=0;guard<400;guard++){const c=L.find(cand);if(!c)break;const k=key(c);tried.add(k);const A=byId(c.a),B=byId(c.b);
-    if(!svcCrossings(A).some(x=>x.B.o===B)){out.left.push({key:k,why:'They run side by side here, not across, so neither can dip under the other: move one, or set its level.'});continue}
-    const G=svcGiver(A,B);if(!G.g){out.left.push({key:k,why:G.why});continue}
-    const n0=L.length,before=new Set(L.map(key)),whys=[];let done=null;
+  const cand=c=>{if((c.kind!=='svc'&&c.kind!=='beam')||tried.has(key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!(svcPiece(B)||isBeam(B)))return false;return !only||only.has(A.id)||only.has(B.id)};
+  for(let guard=0;guard<400;guard++){const c=L.find(cand);if(!c)break;const k=key(c);tried.add(k);const A=byId(c.a),B=byId(c.b),bm=isBeam(B);
+    if(!svcCrossings(A).some(x=>x.B.o===B)){out.left.push({key:k,why:bm?'It runs along the beam here, not across it, so it cannot dip under: move the run, or set its level below the beam.':'They run side by side here, not across, so neither can dip under the other: move one, or set its level.'});continue}
+    /* the beam never moves: the run dips under it, a drain keeps its line */const G=bm?(SVC_GIVE.never.includes(svcSys(A))?{why:'A drainage pipe never offsets: lower the whole drain below the beam, or move it.'}:{g:A,h:B}):svcGiver(A,B);if(!G.g){out.left.push({key:k,why:G.why});continue}
+    const nH=bm?svcHeadFloor().length:0,n0=L.length,before=new Set(L.map(key)),whys=[];let done=null;
     const bk=G.g.bend;if(bend&&svcBendOk(bend))G.g.bend=bend;const unb=()=>{if(bk===undefined)delete G.g.bend;else G.g.bend=bk};
-    for(const dir of[-1,1]){const r=svcPassDo(G.g.id,G.h.id,0,dir);if(!r.ok){whys.push(r.why);continue}
+    for(const dir of bm?[-1]:[-1,1]){const r=svcPassDo(G.g.id,G.h.id,0,dir);if(!r.ok){whys.push(r.why);continue}
       /* a piece made by the cut is the run it came from, so a clash that run had elsewhere is not counted as new */
       const was=new Set(r.added),canon=id=>was.has(id)?G.g.id:id,ck=x=>[canon(x.a),canon(x.b)].sort().join('|'),L2=svcClashFresh(),fresh=L2.filter(x=>!before.has(ck(x)));
-      if(L2.length<n0&&!fresh.length){done={r,L2};break}
-      svcPassUndo(r);const f=fresh[0],nm=f?(f.txt||'another piece'):'';whys.push(`${dir<0?'Under':'Over'} it, the dip would ${f?'make a new clash: '+nm:'not clear the crossing'}.`)}
+      if(L2.length<n0&&!fresh.length&&!(bm&&svcHeadFloor().length>nH)){done={r,L2};break}
+      const low=bm&&svcHeadFloor().length>nH;svcPassUndo(r);if(low){whys.push(`Under the beam it would be lower than the ${fmt(SVC_HEAD.min)} headroom of ${SVC_HEAD.rule}.`);continue}const f=fresh[0],nm=f?(f.txt||'another piece'):'';whys.push(`${dir<0?'Under':'Over'} it, the dip would ${f?'make a new clash: '+nm:'not clear the crossing'}.`)}
     if(!done)unb();
-    if(done){L=done.L2;if(only){only.add(done.r.mid);done.r.added.forEach(i=>only.add(i))}out.moved.push({id:done.r.mid,txt:`${svcShort(G.g)} ${done.r.dir<0?'under':'over'} ${svcShort(G.h)}`})}
+    if(done){L=done.L2;if(only){only.add(done.r.mid);done.r.added.forEach(i=>only.add(i))}out.moved.push({id:done.r.mid,txt:`${svcShort(G.g)} ${done.r.dir<0?'under':'over'} ${bm?'beam '+(B.label||''):svcShort(G.h)}`.trim(),beam:bm})}
     else{L=svcClashFresh();out.left.push({key:k,why:`The ${svcShort(G.g).toLowerCase()} gives way here and cannot: ${whys.join(' ')}`})}}
   /* the reasons stay on the rows of the clashes still there */
   const now=new Set(L.map(key));svcOffWhy=new Map(out.left.filter(x=>now.has(x.key)).map(x=>[x.key,x.why]));return out}
@@ -62,7 +64,7 @@ function svcOffsetAfterDraw(ids){if(!svcZoneOn()||!ids.length)return null;const 
   if(R.moved.length){pushPast(snap);future=[];markDirty();sel=new Set([...ids.filter(id=>byId(id)),...R.moved.map(m=>m.id)])}if(R.moved.length||R.left.length)svcOffsetToast(R,true);return R}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svc-offset]');if(!b)return;e.stopPropagation();svcOffsetFloor()});
 /* the button and the reason under a row, for the clash list (453-services-clash.js) */
-const svcOffsetBtnHTML=()=>`<div class="row" style="margin:8px 0 0"><button class="btn sm" type="button" data-svc-offset title="Every pair of crossing runs that clash: the one that gives way dips under the other, or over it">Offset all crossings on this floor</button></div>`;
+const svcOffsetBtnHTML=()=>`<div class="row" style="margin:8px 0 0"><button class="btn sm" type="button" data-svc-offset title="Every pair of crossing runs that clash: the one that gives way dips under the other, or over it. A run through a beam dips under the beam">Offset all crossings on this floor</button></div>`;
 const svcOffWhyHTML=c=>{const w=svcOffWhy.get([c.a,c.b].sort().join('|'));return w?`<p class="muted" data-svc-why style="margin:2px 0 6px 8px">Offset crossings: ${esc(w)}</p>`:''};
 /* ---- the plan setting, in the Services tool's Details ---- */
 function svcZoneHTML(){const on=svcZoneOn();return`<label class="full">Levels<select data-st="zone"><option value="bands"${on?'':' selected'}>Separate bands</option><option value="one"${on?' selected':''}>One zone</option></select></label>`}

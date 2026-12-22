@@ -14,6 +14,7 @@
        lines:  [{v:true|false,c},...]      preferred main lines, for example the centre lines of corridors (v: a vertical line x=c)
        turn:   300                         what a bend costs, as mm of run
        snap:   60                          points nearer than this to one line share it
+       jog:    false                       true: ways round a solid step aside by at least the run's width
        snapTo: 60                          points nearer than this to a start's own line go onto it (default: snap)
      }) -> { runs:[{a,b,main,load,d0,d1}], at:[[x,y]|null for each "to"], left:[index of each "to" not reached], spine:{v,c}|null, len }
        a run is one straight piece; load is the q it carries at its upstream end; d0 and d1 are how far its ends are from the start along the tree
@@ -29,7 +30,9 @@ function svcRouteFloor(o){
   /* the lines: the starts and preferred lines first (never moved), then the points (near ones share), then ways round the solids */
   const axis=k=>{const L=[],near=(v,t)=>{let b=null;for(const q of L)if(Math.abs(q-v)<=t&&(b==null||Math.abs(q-v)<Math.abs(b-v)))b=q;return b},put=(v,t)=>{v=R(v);if(near(v,t)==null)L.push(v)};
     src.forEach(p=>put(p[k],0.5));(o.lines||[]).forEach(l=>{if((l.v?0:1)===k)put(l.c,snap)});/* a point nearly in line with the start goes in line with it: two branches side by side at one tee would run into each other */const ln=src.map(p=>R(p[k])),stp=o.snapTo||snap;to.map(t=>k?t.y:t.x).sort((a,b)=>a-b).forEach(v=>{if(!ln.some(q=>Math.abs(q-v)<=stp))put(v,snap)});
-    const m=Math.max(w,bw)/2+SVC_RT.gap+5;(o.solids||[]).forEach(s=>{put((k?s.y0:s.x0)-m,Math.max(100,snap));put((k?s.y1:s.x1)+m,Math.max(100,snap))});
+    const m=Math.max(w,bw)/2+SVC_RT.gap+5;/* jog: a step aside narrower than the run is wide makes the two halves overlap, so the way round a solid lies at least a width off every line near it */
+    const off=(v,d)=>{if(o.jog)for(let i=0;i<8;i++){const q=L.find(q=>Math.abs(q-v)>0.5&&Math.abs(q-v)<w+20);if(q==null)break;v=q+d*(w+21)}return v};
+    (o.solids||[]).forEach(s=>{if(o.jog){put(off(R((k?s.y0:s.x0)-m),-1),0.5);put(off(R((k?s.y1:s.x1)+m),1),0.5);return}put((k?s.y0:s.x0)-m,Math.max(100,snap));put((k?s.y1:s.x1)+m,Math.max(100,snap))});
     return{L:L.sort((a,b)=>a-b),near}};
   const AX=axis(0),AY=axis(1),X=AX.L,Y=AY.L,nx=X.length,ny=Y.length,N=nx*ny,id=(i,j)=>j*nx+i,P=n=>[X[n%nx],Y[(n/nx)|0]];
   const nodeAt=(x,y,t)=>{const a=AX.near(R(x),t),b=AY.near(R(y),t);return a==null||b==null?-1:id(X.indexOf(a),Y.indexOf(b))};
