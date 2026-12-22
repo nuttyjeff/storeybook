@@ -76,7 +76,7 @@ if(process.argv.includes("--web")){
   const min=esbuild.transformSync(appSrc,{minify:true,target:'es2020',legalComments:'none'}).code;
   const vApp=put(`app.${h8(min)}.js`,min);
   /* page: dev-only markup removed, CSS minified, scripts wired */
-  let html=stripDev(page).replace(/<style>([\s\S]*?)<\/style>/g,(_,css)=>'<style>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
+  let html=stripDev(page).replace(/<style( id="plan-style")?>([\s\S]*?)<\/style>/g,(_,id,css)=>'<style'+(id||'')+'>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
   fs.mkdirSync(path.join(dep,'icons'),{recursive:true});for(const s of [180,192,512])fs.copyFileSync(`icons/icon-${s}.png`,path.join(dep,'icons',`icon-${s}.png`));
   put('manifest.webmanifest',JSON.stringify({name:'StoreyBook',short_name:'StoreyBook',description:'A sketchbook for buildings.',start_url:'./',display:'standalone',background_color:'#0b0b0d',theme_color:'#0b0b0d',icons:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}));
   /* the book landing page (owner's decisions, 12 Dec 2026): its own hashed script, cached for a year; a tiny loader in the page, before the app
