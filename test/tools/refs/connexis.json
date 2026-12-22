@@ -1,0 +1,31 @@
+{
+ "name": "Fusionopolis One, Singapore (Connexis North, Connexis South and Symbiosis)",
+ "request": "Build something like the Connexis towers at Fusionopolis One in Singapore: three curved towers joined by sky bridges.",
+ "photos": [],
+ "expect": {
+  "storeys": [
+   22,
+   31
+  ],
+  "height_m": [
+   120,
+   140
+  ],
+  "slenderness": [
+   1.2,
+   3
+  ],
+  "facades_any": [
+   "bands",
+   "glass"
+  ],
+  "colours_any": [
+   "as designed",
+   "blue",
+   "teal",
+   "white"
+  ],
+  "windows": true
+ },
+ "sources": "Heights 134 m, 122.5 m and 134 m, and 22, 22 and 24 storeys: Skyscraper Center (search summary, read 22 Dec 2026). Curved roofs that peel back down the facade, megatrusses shown as bands at the sky bridges, theatre pod: Trends, 'Power house', 21 Sep 2009. Which tower is which and the plan shapes: OpenStreetMap ways 173033567, 173033568 and 173033570, (c) OpenStreetMap contributors, ODbL, and the signs in JTC's photographs. The upper end of the storey range is 31, the levels counted in photographs with belts and podium. Glass and colours from photographs. No photographs are kept with it, so it is measured but not judged until some with a clear licence are added."
+}
