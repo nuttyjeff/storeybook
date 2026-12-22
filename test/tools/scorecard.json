@@ -1,0 +1,173 @@
+{
+ "about": "The AI scorecard's data (test/tools/scorecard.mjs). categories: what the report shows, each made of parts; parts: each part's latest score; history: every ingest; weights: per category, equal (1) unless the owner sets them. The seeds are the last real runs: the 12 Dec specialist run (as recorded on the status page) and the 21 Dec Monday run.",
+ "categories": [
+  {
+   "key": "facade",
+   "name": "Facade and massing",
+   "parts": [
+    "buildings"
+   ],
+   "gaps": []
+  },
+  {
+   "key": "planning",
+   "name": "Space planning",
+   "parts": [
+    "layouts",
+    "spec_arch"
+   ],
+   "gaps": [
+    "school floor, drawing import and Programme form cases not run yet"
+   ]
+  },
+  {
+   "key": "services",
+   "name": "Services (M&E)",
+   "parts": [
+    "services_design",
+    "spec_mech",
+    "spec_elec"
+   ],
+   "gaps": [
+    "sizing and spacing of services (no approved criteria scored)"
+   ]
+  },
+  {
+   "key": "structure",
+   "name": "Civil and structural",
+   "parts": [
+    "spec_cns"
+   ],
+   "gaps": [
+    "structural design: no check of a column grid, spans or loads on the AI's buildings"
+   ]
+  },
+  {
+   "key": "cost",
+   "name": "Cost",
+   "parts": [
+    "spec_qs"
+   ],
+   "gaps": [
+    "cost estimate of the AI's buildings against a known figure"
+   ]
+  }
+ ],
+ "names": {
+  "buildings": "reference buildings",
+  "layouts": "layout cases",
+  "spec_arch": "architecture specialist",
+  "services_design": "services cases",
+  "spec_mech": "mechanical specialist",
+  "spec_elec": "electrical specialist",
+  "spec_cns": "C&S specialist",
+  "spec_qs": "QS specialist"
+ },
+ "weights": {},
+ "parts": {
+  "buildings": {
+   "score": 76,
+   "cases": 11,
+   "date": "2026-12-21",
+   "note": "reference buildings, measured and judged against photos"
+  },
+  "layouts": {
+   "score": 96,
+   "cases": 3,
+   "date": "2026-12-21",
+   "note": "room layout cases"
+  },
+  "services_design": {
+   "score": 94,
+   "cases": 3,
+   "date": "2026-12-21",
+   "note": "services cases, measured by the app's own checks"
+  },
+  "spec_arch": {
+   "score": 88,
+   "cases": 20,
+   "date": "2026-12-12",
+   "note": "specialist answers on its rules"
+  },
+  "spec_mech": {
+   "score": 92,
+   "cases": 20,
+   "date": "2026-12-12",
+   "note": "specialist answers on its rules"
+  },
+  "spec_elec": {
+   "score": 88,
+   "cases": 20,
+   "date": "2026-12-12",
+   "note": "specialist answers on its rules"
+  },
+  "spec_cns": {
+   "score": 89,
+   "cases": 20,
+   "date": "2026-12-12",
+   "note": "specialist answers on its rules"
+  },
+  "spec_qs": {
+   "score": 55,
+   "cases": 20,
+   "date": "2026-12-12",
+   "note": "specialist answers on its rules"
+  }
+ },
+ "history": [
+  {
+   "part": "spec_arch",
+   "score": 88,
+   "cases": 20,
+   "date": "2026-12-12"
+  },
+  {
+   "part": "spec_mech",
+   "score": 92,
+   "cases": 20,
+   "date": "2026-12-12"
+  },
+  {
+   "part": "spec_elec",
+   "score": 88,
+   "cases": 20,
+   "date": "2026-12-12"
+  },
+  {
+   "part": "spec_cns",
+   "score": 89,
+   "cases": 20,
+   "date": "2026-12-12"
+  },
+  {
+   "part": "spec_qs",
+   "score": 55,
+   "cases": 20,
+   "date": "2026-12-12"
+  },
+  {
+   "part": "buildings",
+   "score": 76,
+   "cases": 11,
+   "date": "2026-12-21"
+  },
+  {
+   "part": "layouts",
+   "score": 96,
+   "cases": 3,
+   "date": "2026-12-21"
+  },
+  {
+   "part": "services_design",
+   "score": 94,
+   "cases": 3,
+   "date": "2026-12-21"
+  }
+ ],
+ "overallHistory": [
+  {
+   "date": "2026-12-21",
+   "overall": 80.7
+  }
+ ]
+}

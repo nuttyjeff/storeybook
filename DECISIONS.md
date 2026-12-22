@@ -4,7 +4,19 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **22 Dec 2026 · How much each category counts in the AI's overall score.**
+  - *What it is:* the AI scorecard (`docs/ai-scorecard.md`) gives a score for each area of the design work (facade and massing, space planning, services, civil and structural, cost), then one overall score. The overall is what the AI tries to raise each Monday, and the weakest category is worked on first.
+  - *Where it shows:* in every AI run's report, in DIGEST.md and on your status page.
+  - *Why it came up:* the overall needs a rule for adding the categories up.
+  - *The options:*
+    - (a) **Equal weights.** Each of the five counts one fifth. Simple, and no area can hide behind another.
+    - (b) **Weight by stage.** For example the facade and massing and space planning at 30% each for stage 1 (schematic), with services, structure and cost sharing the rest. This would rise as the detailed stage 2 work grows.
+    - (c) **Your own figures.**
+  - *Cost or risk:* none to run. The risk is only in what it steers the AI toward: equal weights push effort to Cost (55) first, and stage weights push it to the facade (76) first.
+  - *Can it be changed later:* yes, any time, by editing one line ("weights" in `test/tools/scorecard.json`). Past scores are kept, so a change shows its effect.
+  - *Recommendation:* (a), equal, until the civil and structural and the cost categories measure design work and not only rules knowledge. Today those two are scored by how well the specialists answer questions on their rules, which flatters them against the categories that check real AI-built designs.
+  - *What I did meanwhile:* equal weights.
+
 
 ## Answered
 
