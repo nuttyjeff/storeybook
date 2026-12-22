@@ -9,7 +9,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
-- **22 Dec 2026 · D1. First-storey drains joining a stack.** Approved in principle: read PUB's four drawings, write the rule with the real zone, build it if clear, else bring it back. (owner)
+- **22 Dec 2026 · D1. First-storey drains joining a stack.** Approved in principle: read PUB's four drawings, write the rule with the real zone, build it if clear, else bring it back. Read the same day: clear, all four. Rule SVC-D41 written and built. (owner)
 - **22 Dec 2026 · D2. Two plumbing questions for the engineers' request.** Add both: the pantry sink stack's vent, and where the 37 m is measured. (owner)
 - **22 Dec 2026 · D3. All the furniture of a big building, on a phone.** Keep 14,000 pieces before the app asks. (owner)
 - **22 Dec 2026 · D4. The plot in the film.** The owner's own plot. The place's name must not be readable in the film. (owner)
