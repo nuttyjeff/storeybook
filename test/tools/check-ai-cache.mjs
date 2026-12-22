@@ -76,7 +76,7 @@ try{
         const r={pending:!!A.pending,refNow:A.refNow,state:(q('#ai-state')||{}).textContent,said:A.log.slice(n0).map(m=>m.text).join(' | ')};if(A.pending)o.aiReject();await w(50);return r},
       plan:name=>{o.newTab(o.blankPlan());o.S().name=name;document.querySelector('#pname').value=name}};
     o.aiRefPhotoStub(async n=>{window.__cc.asked.push(n);return[{data:window.__cc.photo().split(',')[1],title:n+' 1.jpg',from:'Wikipedia'}]});
-    o.P().ai={prov:'claude',purl:url,cmodel:'claude-sonnet-5-5',loop:false};if(q('#ai-dot'))q('#ai-dot').click();else{q('#b-more').click();q('#m-ai').click()}},X.url);
+    o.P().ai={prov:'claude',purl:url,cmodel:'claude-sonnet-5-5',loop:false,ask:false};if(q('#ai-dot'))q('#ai-dot').click();else{q('#b-more').click();q('#m-ai').click()}},X.url);
   await pg.waitForTimeout(600);
   /* 1. not connected: no passcode */
   const notConn=await run(async()=>{const c=window.__cc,r=await c.send('Build me a building identical to the Foo Tower');return {...r,asked:c.asked.length,conn:document.querySelector('#ai-conn').textContent}});
