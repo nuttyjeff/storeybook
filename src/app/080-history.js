@@ -77,5 +77,5 @@ function renderSavePop(){const kb=Math.round(storageUse()/1024),pct=Math.min(100
   <div class="row"><button class="btn sm primary" type="button" data-sv="save">Save to a file</button><button class="btn sm ghost" type="button" data-sv="wipe">Clear data in this browser…</button></div>`}
 function wipeLocal(){if(!confirm('Remove everything StoreyBook keeps in this browser?\n\n· autosaved plans for every tab\n· your settings\n· your library changes\n\nPlan files you saved are not touched. Save any open plan you want to keep first.'))return;
   store.off=true;clearTimeout(asT);try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-')&&!k.startsWith('osk-from-osp'))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
-  PLANS.clear().catch(e=>console.warn('plan store',e)).finally(()=>{toast('Cleared. Reloading…');setTimeout(()=>location.reload(),600)})}
+  teamForget();PLANS.clear().catch(e=>console.warn('plan store',e)).finally(()=>{toast('Cleared. Reloading…');setTimeout(()=>location.reload(),600)})}
 
