@@ -9,7 +9,7 @@
      support     share of the floor area that has a column or core wall within reach (half the diagonal of a bay at the span limit)
      continuous  share of columns that carry on down to the lowest floor under them (one on a beam counts half: a transfer)
      spans       share of beams within the span limit                 ends      share of beams held at both ends
-     framed      share of floors with rooms that have beams           clear     share of columns clear of doors, corridors, stairs, lifts and substation rooms
+     framed      share of floors with rooms that have beams           clear     share of columns clear of doors, corridors, stairs, lifts, sanitary fittings, risers and substation rooms
      height      beams under 2,000 (ARC-51), or 2,200 in a car park (CNS-56), lose half each; one below a ceiling a tenth
      floors      the storeys the request asks for are there
    No beams: spans, ends and height score 0. A building with no column at all scores 0. Writes <run dir>/score.json in the shape ref-score.mjs writes. */
@@ -20,7 +20,7 @@ export const STRUCT_WEIGHTS={support:25,continuous:20,spans:15,ends:10,framed:10
 export function scoreStruct(F,spec){const E=(spec.expect||{}).structure||{},W=Object.assign({},STRUCT_WEIGHTS,E.weights||{}),checks=[],add=(k,what,s,got,want)=>checks.push({key:k,what,score:Math.round(Math.max(0,Math.min(1,s))*100)/100,got,want,weight:W[k]});
   const fl=F.floors.filter(f=>f.rooms),cols=new Set(F.floors.flatMap(f=>f.cols.map(c=>c.id))),beams=new Set(F.floors.flatMap(f=>f.beams.map(b=>b.id))),of=(...k)=>F.issues.filter(q=>k.includes(q.kind)),ids=(set,...k)=>new Set(of(...k).map(q=>q.ids.find(i=>set.has(i))).filter(Boolean)).size;
   const tr=of('transfer'),hard=tr.filter(q=>q.sev==='must').length,soft=tr.length-hard,area=F.floors.reduce((a,f)=>a+f.area,0),nh=of('head').length,nc=of('ceiling').length,sup=fl.filter(f=>f.cols.length||f.cores);
-  const facts={floors:F.floors.length,floors_with_rooms:fl.length,columns:cols.size,beams:beams.size,span_limit:F.limit,longest_span:Math.round(Math.max(0,...F.floors.flatMap(f=>f.beams.map(b=>b.span)))),area_m2:Math.round(area),area_no_support_m2:Math.round(F.bare),transfers:tr.length,over_span:ids(beams,'span'),beam_ends_loose:ids(beams,'beamend'),columns_in_the_way:ids(cols,'door','corridor','core','sub'),low_beams:nh,beams_below_ceiling:nc};
+  const facts={floors:F.floors.length,floors_with_rooms:fl.length,columns:cols.size,beams:beams.size,span_limit:F.limit,longest_span:Math.round(Math.max(0,...F.floors.flatMap(f=>f.beams.map(b=>b.span)))),area_m2:Math.round(area),area_no_support_m2:Math.round(F.bare),transfers:tr.length,over_span:ids(beams,'span'),beam_ends_loose:ids(beams,'beamend'),columns_in_the_way:ids(cols,'door','corridor','core','fitting','sub'),low_beams:nh,beams_below_ceiling:nc};
   if(!cols.size)return{facts,checks:[{key:'none',what:'any columns',score:0,got:0,want:'columns',weight:100}],measured:0,examples:[]};
   add('support','floor area within reach of a column or core wall',area?(1-F.bare/area)*(sup.length/Math.max(1,fl.length)):0,`${facts.area_no_support_m2} of ${facts.area_m2} m2 has none`,0);
   add('continuous','columns that carry on down',1-(hard+soft*0.5)/cols.size,`${tr.length} of ${cols.size} do not`,0);
