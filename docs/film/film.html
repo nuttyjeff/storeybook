@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(f/barlow-500.woff2);font-weight:500}@font-face{font-family:B;src:url(f/barlow-400.woff2);font-weight:400}@font-face{font-family:C;src:url(f/barlow-condensed-600.woff2);font-weight:600}@font-face{font-family:C;src:url(f/barlow-condensed-500.woff2);font-weight:500}
+*{box-sizing:border-box;margin:0}body{background:#05080c;overflow:hidden;color:#f4efe6;font-family:B}#s{position:absolute;inset:0;overflow:hidden}
+.l{position:absolute;inset:0;overflow:hidden;opacity:0}.l>img.p{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scrim{position:absolute;inset:0}.t{position:absolute;opacity:0}.t b{display:block;font:600 1em/1.02 C;letter-spacing:-.005em}.t i{display:block;font:400 .4em/1.35 B;color:#d9d2c5;margin-top:.45em}
+.chip{position:absolute;opacity:0;font:500 33px/1 B;letter-spacing:.005em;padding:17px 26px;border-radius:99px;background:rgba(8,14,22,.72);border:1.5px solid rgba(255,255,255,.28)}
+.chip.gold{background:#e8b364;color:#1b1206;border:0;font-weight:500;font-size:40px}
+.card{position:absolute;overflow:hidden;border-radius:26px;box-shadow:0 40px 110px rgba(0,0,0,.65),0 0 0 1.5px rgba(255,255,255,.14);background:#1c222a}
+.dev{position:absolute;background:#0b0e12;box-shadow:0 50px 110px rgba(0,0,0,.6),0 0 0 2px #3a424c}.dev img{display:block;width:100%;height:100%;object-fit:cover}
+</style><div id="s"></div><script>
+const Q=new URLSearchParams(location.search),TALL=Q.get('f')==='tall',W=TALL?1080:1920,H=TALL?1920:1080,F=TALL?'tall':'wide';const s=document.getElementById('s');
+const cl=x=>Math.max(0,Math.min(1,x)),E=x=>{x=cl(x);return x*x*(3-2*x)},O=x=>1-Math.pow(1-cl(x),3),win=(t,a,b,i=.6,o=.5)=>Math.min(E((t-a)/i),E((b-t)/o)),L=(a,b,k)=>a+(b-a)*k;
+const el=(p,c,h='',st='')=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;e.style.cssText=st;p.appendChild(e);return e};
+const px=(e,o)=>{for(const k in o)e.style[k]=typeof o[k]==='number'&&k!=='opacity'?o[k]+'px':o[k];return e};
+const layer=(img,scr)=>{const l=el(s,'l',img?`<img class=p src="${img}">`:'');if(scr)el(l,'scrim','','background:'+scr);return l};
+const foot='linear-gradient(0deg,rgba(4,7,11,.88) 0%,rgba(4,7,11,.55) '+(TALL?'26%':'24%')+',rgba(4,7,11,0) '+(TALL?'52%':'50%')+')';
+const X=TALL?70:110,TS=TALL?104:112;const titles=[];
+const title=(p,a,b,h,sub,o={})=>{const e=el(p,'t',`<b>${h}</b>${sub?`<i>${sub}</i>`:''}`);px(e,Object.assign({left:X,right:TALL?60:'auto',maxWidth:TALL?'none':1340,bottom:TALL?210:92,fontSize:TS},o));titles.push([e,a,b])};
+// 1 book
+const L1=layer(`f/poster-${F}.webp`,'radial-gradient(ellipse at 45% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 100%)');title(L1,2,7.2,'Every building<br>begins with a story.');
+// 2 ask
+const L2=layer(`plates/cmpb-${F}/f0001.jpg`,'linear-gradient(90deg,rgba(5,8,12,.82),rgba(5,8,12,.55))');const k=TALL?2.02:1.62;const pan=el(L2,'card');px(pan,{width:430*k,height:(114+230+150)*k});
+const sl=(y,h,top)=>{const d=el(pan,'','','position:absolute;overflow:hidden;left:0;width:100%');px(d,{top:top*k,height:h*k});const i=el(d,'',`<img src="ui/ai-panel.png" style="position:absolute;left:0;width:${430*k}px;top:${-y*k}px">`);return d};
+sl(0,114,0);sl(446,150,344);const msg=el(pan,'','Build an identical building to the new CMPB building in Singapore',`position:absolute;opacity:0;right:${14*k}px;top:${132*k}px;max-width:${330*k}px;background:#26384d;border-radius:${12*k}px;padding:${10*k}px ${13*k}px;font:400 ${15*k}px/1.4 B`);
+const st1=el(pan,'','Looking on the web for photos…',`position:absolute;opacity:0;left:${15*k}px;top:${222*k}px;color:#aeb9c6;font:400 ${14*k}px/1.4 B`);
+const typ=el(pan,'','',`position:absolute;left:${24*k}px;width:${382*k}px;top:${364*k}px;font:400 ${15.5*k}px/1.45 B;color:#fff`);const snd=el(pan,'','',`position:absolute;left:${367*k}px;top:${445*k}px;width:${50*k}px;height:${40*k}px;border-radius:${8*k}px;background:#fff;opacity:0`);
+title(L2,8.8,15.9,'Say what you want.','In plain words. Here, a real request.',TALL?{bottom:'auto',top:170}:{bottom:'auto',top:400,maxWidth:760});
+// 3 build
+const L3=layer(' ',foot);const cap=TALL?{left:70,top:150}:{left:110,top:80};const chip1=px(el(L3,'chip','Replay of a real AI build, sped up'),cap);title(L3,18.4,24.4,'The AI builds it.','It finds photos, builds, then checks its own work.');title(L3,25.4,33.4,'You accept it, or undo it.','A look-alike of the new CMPB. Storeys and heights are AI estimates.');
+const stat=el(L3,'chip','','');px(stat,TALL?{left:70,top:236}:{right:110,top:80});
+// 4 plan
+const L4=layer(' ',foot);const flat=el(L4,'','<img src="f/s2d.png">','position:absolute;overflow:hidden');{const S0=[309,186,1283,768],D=TALL?[66,672,960,574]:[466,247,987,590],q=D[2]/S0[2];px(flat,{left:D[0]-4,top:D[1]-4,width:D[2]+8,height:D[3]+8});px(flat.firstChild,{position:'absolute',width:1920*q,left:-S0[0]*q+4,top:-S0[1]*q+4})}
+title(L4,35,38.8,'Or draw it yourself.');title(L4,39.4,43.6,'From plan to 3D, at once.','If you know SketchUp, you know StoreyBook.');
+// 5 counts
+const L5=layer(' ','rgba(5,8,12,.74)');const cs=TALL?2.7:1.95;const mk=(src,y,h,w=310)=>{const c=el(L5,'card',`<img src="${src}" style="position:absolute;left:0;width:${w*cs}px;top:${-y*cs}px">`);px(c,{width:w*cs,height:h*cs});return c};
+const c1=mk('ui/p-sch.png',50,146),c2=mk('ui/p-checks.png',41,110);title(L5,44.8,51.6,'Seats, areas and checks.','Worked out for you as you draw.',TALL?{}:{bottom:'auto',top:380,maxWidth:760});
+// 6 services
+const L6=layer(' ',foot);title(L6,52.8,58.6,'Then the services.','Ducts, pipes, sprinklers and cable trays, in one ceiling.');
+const L7=layer(' ',foot);const im7=document.createElement('img');im7.className='p';L7.insertBefore(im7,L7.children[1]);const cc=TALL?2.75:2.05;const cA=el(L7,'card',`<img src="ui/c-before.png" style="display:block;width:${310*cc}px">`),cB=el(L7,'card',`<img src="ui/c-after.png" style="display:block;width:${310*cc}px">`);const cpos=TALL?{left:(1080-310*cc)/2,top:170}:{right:110,top:110};px(cA,cpos);px(cB,cpos);
+const cur=el(L7,'','<svg width="64" height="64" viewBox="0 0 24 24"><path d="M4 2l15 11-6.5 1L16 21l-3 1.4-3.4-7L5 19z" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>','position:absolute;opacity:0');const ring=el(L7,'','','position:absolute;opacity:0;border:4px solid #9cc4f2;border-radius:50%');
+title(L7,59.6,62.7,'A clash? Found.');title(L7,63.5,66.1,'Fixed in one click.');
+// 7 bends
+const L8=layer(' ',foot);const chip2=px(el(L8,'chip gold','Coming soon'),cap);title(L8,66.6,72.0,'Bends and hangers,<br>like the real thing.');
+// 8 devices
+const L9=layer('','');L9.style.background='radial-gradient(ellipse at 50% 40%,#22324a 0%,#0c131d 60%,#070b11 100%)';const dv=(src,w,r,b,ratio)=>{const d=el(L9,'dev',`<img src="${src}">`);px(d,{width:w,height:w*ratio,borderRadius:r,padding:b});d.firstChild.style.borderRadius=(r-b)+'px';return d};
+const lap=dv('ui/dev-laptop.png',TALL?900:1010,24,16,.635),pad=dv('ui/dev-ipad.png',TALL?390:350,34,16,1.42),pho=dv('ui/dev-iphone.png',TALL?230:205,38,10,1.72);px(el(lap,'','','position:absolute;background:linear-gradient(#5a6470,#2b323b);border-radius:0 0 26px 26px'),{left:-70,right:-70,bottom:-22,height:24});title(L9,72.6,79.6,'In your browser.<br>Nothing to install.','Laptop, iPad and iPhone.',TALL?{}:{bottom:'auto',top:360,maxWidth:620,fontSize:92});
+// 9 end
+const L10=layer(`f/poster-${F}.webp`,'rgba(4,6,9,.80)');const end=el(L10,'','',`position:absolute;inset:0;display:flex;flex-direction:${TALL?'column':'row'};align-items:center;justify-content:center;gap:${TALL?80:130}px`);
+const eL=el(end,'',`<img src="f/icon-512.png" style="width:120px;border-radius:26px;display:block;${TALL?'margin:0 auto 30px':'margin-bottom:34px'}"><div style="font:600 ${TALL?150:150}px/1 C">StoreyBook</div><div style="font:500 ${TALL?50:52}px/1.3 B;color:#e8b364;margin-top:26px">storeybook.pages.dev</div><div style="font:400 ${TALL?34:30}px/1.4 B;color:#cfc7b8;margin-top:${TALL?20:24}px">Designed by Jeff Ying, BI</div>`,TALL?'text-align:center':'');
+const eR=el(end,'',`<img src="ui/qr.png" style="width:${TALL?460:400}px;display:block;border-radius:22px"><div style="font:500 ${TALL?36:30}px/1 B;text-align:center;margin-top:26px">Scan to open it</div>`);
+const blk=el(s,'','','position:absolute;inset:0;background:#000;opacity:0'),fl=el(s,'','','position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#ffe2ae,#e8a14e 45%,#40260c);opacity:0');
+const TX='Build an identical building to the new CMPB building in Singapore';const cache=new Map();const plate=(sc,t,n)=>`plates/${sc}-${F}/f${String(Math.max(1,Math.min(n,Math.round(t*30)+1))).padStart(4,'0')}.jpg`;
+const setImg=async(i,src)=>{if(i.dataset.s===src)return;i.dataset.s=src;i.src=src;await i.decode()};
+window.render=async t=>{const J=[];const on=(l,a,b,i=.5,o=.5)=>{const v=win(t,a,b,i,o);l.style.opacity=v;l.style.visibility=v>0?'visible':'hidden';return v>0};
+ for(const[e,a,b]of titles){const v=win(t,a,b,.7,.45);e.style.opacity=v;e.style.transform=`translateY(${(1-O((t-a)/.9))*34}px)`}
+ if(on(L1,-1,8.3,.1,.9)){const i=L1.querySelector('img');i.style.transformOrigin=TALL?'50% 48%':'50% 45%';i.style.transform=`scale(${L(1.03,1.26,E(t/8.4))})`}
+ if(on(L2,7.6,17.2,.8,.35)){const a=O((t-8.1)/1.1);const w=430*k,h=494*k;px(pan,{left:TALL?(W-w)/2:W-w-130,top:(TALL?560:(H-h)/2)+(1-a)*160,opacity:a});const n=Math.floor(cl((t-9.5)/4.1)*TX.length);const sent=t>14.7;typ.innerHTML=sent?'':TX.slice(0,n)+(Math.floor(t*2)%2||n<TX.length?'<span style="color:#8fb6e6">|</span>':'');snd.style.opacity=.55*win(t,14.4,14.9,.12,.25);msg.style.opacity=E((t-14.8)/.3);st1.style.opacity=E((t-15.4)/.4)}
+ if(on(L3,16.9,34.3,.3,.6)){J.push(setImg(L3.querySelector('img'),plate('cmpb',t-16.9,525)));chip1.style.opacity=win(t,17.8,33.8);const M=[[18.6,'Looking on the web for photos…'],[21.2,'Check 1 of 1: 3 problems found, asking for fixes…'],[24.2,'Looking at the result, 1 of 2…'],[27.2,'Done in 124 s · 3 correction rounds']];let c=null;M.forEach((m,i)=>{const e=i<3?M[i+1][0]-.05:33.4;if(t>=m[0]&&t<e)c=[m[1],win(t,m[0],e,.3,.3)]});stat.style.opacity=c?c[1]:0;if(c)stat.textContent=c[0]}
+ if(on(L4,33.8,44.4,.6,.6)){J.push(setImg(L4.querySelector('img'),plate('plan',Math.max(0,t-34.6),300)));flat.style.opacity=1-E((t-35.1)/.8)}
+ if(on(L5,43.8,52.3,.6,.5)){J.push(setImg(L5.querySelector('img'),plate('plan',9.97,300)));L5.querySelector('img').style.transform=`scale(${1+(t-43.8)*.012}) translateY(${(t-43.8)*-5}px)`;const dr=(t-44.6)*-4;const a=O((t-44.6)/1),b=O((t-45.6)/1),w=310*cs;px(c1,{left:TALL?(W-w)/2:W-w-150,top:(TALL?300:150)+(1-a)*150+dr,opacity:a});px(c2,{left:TALL?(W-w)/2:W-w-150,top:(TALL?300+146*cs+60:150+146*cs+70)+(1-b)*150+dr*1.5,opacity:b})}
+ if(on(L6,51.8,59.3,.5,.5))J.push(setImg(L6.querySelector('img'),plate('svc',t-52,210)));
+ if(on(L7,58.8,66.4,.5,.5)){const u=t-58.8;J.push(setImg(L7.querySelector('img'),plate('clashA',u,240)));const fx=E((t-63.0)/.5);if(fx>0)J.push(setImg(im7,plate('clashB',u,240)));im7.style.opacity=fx;const a=O((t-59.9)/.8);px(cA,{opacity:a*(1-E((t-63)/.3)),transform:`translateY(${(1-a)*-60}px)`});cB.style.opacity=E((t-63.1)/.3);
+  const cx=(TALL?(1080-310*cc)/2:W-110-310*cc)+64*cc,cy=cpos.top+(757.6-607.7+15)*cc,m=E((t-61.2)/1.3);px(cur,{left:L(cx+420,cx,m)-8,top:L(cy+430,cy,m),opacity:win(t,61.1,63.7,.3,.4),transform:`scale(${t>62.75&&t<62.95?.82:1})`});const r=cl((t-62.8)/.5),R=20+80*r;px(ring,{left:cx-R,top:cy-R,width:2*R,height:2*R,opacity:r>0&&r<1?1-r:0})}
+ if(on(L8,65.9,72.4,.5,.5)){J.push(setImg(L8.querySelector('img'),plate('bends',t-65.9,210)));chip2.style.opacity=win(t,66.3,72)}
+ if(on(L9,71.9,80.2,.5,.5)){const a=O((t-72.2)/1.1),b=O((t-72.7)/1.1),c=O((t-73.2)/1.1),d=(t-72)*-3;if(TALL){px(lap,{left:90,top:250+(1-a)*140+d,opacity:a});px(pad,{left:170,top:730+(1-b)*170+d*1.6,opacity:b});px(pho,{left:660,top:900+(1-c)*190+d*2.2,opacity:c})}else{px(lap,{left:790,top:150+(1-a)*120+d,opacity:a});px(pad,{left:1500,top:330+(1-b)*150+d*1.6,opacity:b});px(pho,{left:1340,top:575+(1-c)*170+d*2.2,opacity:c})}}
+ if(on(L10,79.8,99,.5,.5)){L10.querySelector('img').style.transform=`scale(${L(1.25,1.12,cl((t-80)/8))})`;const a=O((t-80.2)/1.1),b=O((t-80.8)/1.1);px(eL,{opacity:a,transform:`translateY(${(1-a)*40}px)`});px(eR,{opacity:b,transform:`translateY(${(1-b)*40}px)`})}
+ blk.style.opacity=Math.max(1-E(t/1.4),E((t-87.45)/.5));fl.style.opacity=.55*Math.max(0,win(t,16.75,17.7,.2,.75));await Promise.all(J)};
+</script>
