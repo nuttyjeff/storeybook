@@ -4,7 +4,8 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **22 Dec 2026 · D1. First-storey drains joining a stack.** *What it is:* a stack is the vertical drain pipe that takes waste from every floor. PUB's code says: "No discharge pipes shall be connected to the main or secondary discharge stacks below 2nd floor at the prohibited zone (see Sanitary Standard Drawing No. 3-15d, 16d, 17e & 18e)" (Code of Practice on Sewerage and Sanitary Works, 3rd edition, March 2025, clause 4.3.3f, page 21). Water falling from upper floors can push back into a drain joined near the foot of the stack. *Where it shows:* Services, "Lay out from the plan", in buildings with a basement, where the app joins first-storey drains to a stack today. *Why it came up:* the clause was not in the proposals you approved. It bans joining inside a zone that only the drawings define, and those drawings have not been read yet. *Options:* (a) approve in principle: Claude reads the four drawings, writes the rule with the real zone, and builds it if they are clear, or brings it back if not; (b) leave it to the plumbing engineer: the app keeps joining them and the review says this is not checked. *Costs or risks:* (a) more pipe on the first storey, no AI cost; (b) the drawing may break PUB's code without the app knowing. *Can it change later:* yes. *Recommended:* (a), it is the same PUB section as the rules you approved. *Meanwhile:* the app still joins them.
+- **22 Dec 2026 · D2. Two plumbing questions for the engineers' request.** *What it is:* two things PUB's text does not settle for us. First, whether the separate stack for pantry sinks needs a second stack or a vent pipe of its own; the app draws one 100 mm stack and no vent. Second, where the 37 m limit for a roof tank is measured: PUB's note says at the tank's inlet pipe, while the rule you approved says the highest water fitting. *Where it shows:* the drain layout, and Floors, "Site height". *Why it came up:* found while building your approved rules. *Options:* (a) add both to the one-page engineers' request; (b) leave them as they are, with the app's notes. *Costs or risks:* (a) two more questions for the engineer; (b) a building near the limit might need pumps the app only warns about. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* the app follows the approved wording and warns when the roof is above 37 m though the fittings are not.
 
 ## Answered
 
@@ -17,8 +18,8 @@ None.
 - **22 Dec 2026 · A6. Light level.** Not buying SS 531 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the app says the level is not checked.
 - **22 Dec 2026 · A7. Planner figures.** Keep 1 lift for 250 people, 0.4 m² of toilet a person, 1 meeting room for 30 people, labelled as starting values. (owner)
 - **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. To build: today it assumes none. (owner)
-- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. To build. (owner)
-- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. To build. (owner)
+- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. Built the same day (SVC-D38 to SVC-D40). (owner)
+- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. Built the same day (SVC-D37, "Site height" in Floors). (owner)
 - **22 Dec 2026 · B3. Telecommunication cables.** Approved: separation (REV-P4) and stack order (REV-P3). REV-P1 and REV-P2 wait for a telecommunication engineer. To build. (owner)
 - **22 Dec 2026 · B4. Gaps between services.** Ask the engineers. The check stays off until they reply. On the one-page request. (owner)
 - **22 Dec 2026 · C1. Which service moves when two clash.** Keep: smaller ones dip, drains stay. (owner)

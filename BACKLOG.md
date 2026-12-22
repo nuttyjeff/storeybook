@@ -60,6 +60,11 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix.
 - [ ] **Cost estimates are still 31 % out on average** (test against four published building costs, 0 of 4 inside the range, 22 Dec). Done when: published costs for more buildings are in the test, offices first, and the published sum falls inside the range for most of them.
 - [ ] **Each quarter: add BCA's new tender price index row** to rule QS-I07 in docs/rules/quantity-surveying.md, and correct any quarter BCA has revised. Next: 4Q 2026.
+- [ ] **Score the plumbing rules before they go to main** (28 Dec run): SVC-D37 to SVC-D40 reach the AI specialists with the switch off too.
+- [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
+- [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
+- [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
+- [ ] **Checks that need a second try on GitHub** (six on 22 Dec, four of them two runs in a row, never here). Being traced.
 - [ ] **Score the cost specialist before the new index rules go to main** (28 Dec run): the rule text reaches the AI with the switch off too.
 - [ ] **"Workstations" counts pieces, not desks (seen in the film, 22 Dec).** The new sample office has 28 four-person benches and 4 single desks: 116 places to work, and the tile says 32. Done when: a bench counts for the people it seats, everywhere the number shows, and 120 staff can be checked against it.
 - [ ] **Connexis: small kinks in the wall outline catch the light as streaks** on two storeys (evened out for the film only).
