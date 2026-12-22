@@ -1,6 +1,6 @@
-# Original score, synthesised here. 88 s, 60 bpm feel (beat = 1 s -> cuts land on whole seconds)
+# Original score, synthesised here. 95 s, 60 bpm feel (beat = 1 s -> cuts land on whole seconds)
 import numpy as np, wave
-SR=44100;D=90;N=SR*D;t=np.arange(N)/SR;L=np.zeros(N);R=np.zeros(N);rng=np.random.default_rng(7)
+SR=44100;D=98;N=SR*D;t=np.arange(N)/SR;L=np.zeros(N);R=np.zeros(N);rng=np.random.default_rng(7)
 f=lambda m:440*2**((m-69)/12)
 def add(x,s,pan=0,g=1):
     i=int(s*SR);n=min(len(x),N-i)
@@ -25,12 +25,12 @@ def riser(d):
     n=int(d*SR);u=np.linspace(0,1,n);x=rng.normal(size=n);a=low(x,900);b=low(x,5000);y=(a*(1-u)+b*u)*u**2.4;y[-900:]*=np.linspace(1,0,900);return y
 # chords, 4 s each: Dm Bb F C ... lifting to D major at the end
 prog=[[38,50,57,62,65],[38,50,57,62,65],[34,46,58,62,65],[41,53,57,60,65],[36,48,55,60,64]]
-seq=[0,1,2,3,4,0,2,3,4,0,2,3,4,0,2,3,4,0,2,4]
+seq=[0,1,2,3,4,0,2,3,4,0,2,3,4,0,2,3,4,0,2,3,2,4]
 maj=[38,50,57,62,66]
-for i in range(22):
-    s=i*4;c=prog[seq[i]] if i<20 else maj
-    e=.30 if s<8 else .42 if s<16 else .60 if s<34 else .46 if s<52 else .55 if s<66 else .48 if s<80 else .58
-    lev=.45 if s<8 else .6 if s<16 else .95 if s<34 else .62 if s<52 else .82 if s<72 else .7 if s<80 else .95
+for i in range(24):
+    s=i*4;c=prog[seq[i]] if i<22 else maj
+    e=.30 if s<8 else .42 if s<16 else .56 if s<24 else .44 if s<52 else .52 if s<68 else .62 if s<80 else .5 if s<88 else .58
+    lev=.45 if s<8 else .6 if s<16 else .85 if s<24 else .64 if s<52 else .82 if s<68 else .98 if s<80 else .75 if s<88 else .95
     for k,m in enumerate(c):add(pad(m,5.6,e),s,[0,-.2,.35,-.5,.5][k],.085*lev*(1.5 if k==0 else 1))
     # piano arpeggio
     if s>=4:
@@ -44,20 +44,20 @@ def tick(v):
     n=int(.09*SR);x=rng.normal(size=n);x=x-low(x,5000);return x*np.exp(-np.arange(n)/SR*60)*v
 def thud(v):
     n=int(.5*SR);tt=np.arange(n)/SR;return np.sin(2*np.pi*np.cumsum(48+60*np.exp(-tt*30))/SR)*np.exp(-tt*8)*v
-for a,b,g in((17,34,1),(44,52,.55),(52,66,.9),(72,80,.6)):
+for a,b,g in((15,23,.75),(32,43,.5),(43,54,.7),(54,68,.9),(68,83,1),(83,88,.6)):
     s=a
     while s<b:add(thud(.42*g),s);add(tick(.05*g),s+.5,.3);add(tick(.03*g),s+.25,-.3);add(tick(.03*g),s+.75,-.3);s+=1
     k=a
     while k<b:
         c=prog[seq[int(k//4)]];n=int(.22*SR);tt=np.arange(n)/SR;x=sum(np.sin(2*np.pi*f(c[1])*h*tt)/h for h in range(1,5))*np.exp(-tt*14);x[:80]*=np.linspace(0,1,80);add(x,k,0,.07*g);k+=.25
-for s,v in((8,.35),(17,1),(34,.8),(44,.5),(52,.8),(66,.7),(72,.5),(80,1)):add(boom(v),s,0,.42)
-for s,d,v in((17,4,1),(34,2.5,.7),(52,2.5,.8),(66,2,.5),(80,3.5,1)):add(riser(d),s-d,0,.10*v)
-for k,m in enumerate([62,66,69,74,78,81]):add(piano(m,5,.8),80+k*.18,-.5+k*.2,.2)
+for s,v in((7,.35),(15,.8),(23,.7),(32,.4),(43,.6),(54,.8),(68,1.1),(78.4,.7),(83,.4),(88,1)):add(boom(v),s,0,.42)
+for s,d,v in((15,3,.8),(23,2,.5),(54,2.5,.7),(68,4.5,1.1),(88,3.5,1)):add(riser(d),s-d,0,.10*v)
+for k,m in enumerate([62,66,69,74,78,81]):add(piano(m,5,.8),88+k*.18,-.5+k*.2,.2)
 # reverb: convolve with decaying noise
 def rev(x,seed):
     r=np.random.default_rng(seed);n=int(2.8*SR);ir=r.normal(size=n)*np.exp(-np.arange(n)/SR*2.3);ir=low(ir,4200);ir/=np.sqrt((ir**2).sum());m=1<<int(np.ceil(np.log2(N+n)));return np.fft.irfft(np.fft.rfft(x,m)*np.fft.rfft(ir,m),m)[:N]
 l=L+.42*rev(L,1);r=R+.42*rev(R,2)
-M=np.stack([l,r],1)[:int(88*SR)];M-=M.mean(0);n=len(M);F=np.ones(n);F[:int(1.5*SR)]=np.linspace(0,1,int(1.5*SR))**2;q=int(3*SR);F[-q:]=np.cos(np.linspace(0,np.pi/2,q))**2;M*=F[:,None]
+M=np.stack([l,r],1)[:int(95*SR)];M-=M.mean(0);n=len(M);F=np.ones(n);F[:int(1.5*SR)]=np.linspace(0,1,int(1.5*SR))**2;q=int(3*SR);F[-q:]=np.cos(np.linspace(0,np.pi/2,q))**2;M*=F[:,None]
 M=np.tanh(M/np.percentile(np.abs(M),99.7)*.85);M/=np.abs(M).max()/.86
-w=wave.open('/tmp/claude-0/s/000295887725/scratchpad/video/music.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((M*32767).astype('<i2').tobytes());w.close()
+w=wave.open('/tmp/claude-0/s/000295887725/scratchpad/video2/music.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((M*32767).astype('<i2').tobytes());w.close()
 for a in range(0,88,8):print(a,round(float(np.sqrt((M[a*SR:(a+8)*SR]**2).mean())),3),end=' | ')
