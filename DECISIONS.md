@@ -4,10 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **22 Dec 2026 · H1. The height question takes the seventh place.** *What it is:* you chose seven questions so that "Do visitors come in?" would be asked again, and then approved one question about the building's height for existing places. For your own example ("I have a 1,000 m² place, 120 people, 2 meeting rooms") the seven are now used up by bigger questions and the height one, so visitors is assumed again ("No reception", with a Change button). *Where it shows:* the assistant's questions for someone fitting out an existing place. *Options:* (a) let the height question be an eighth, for existing places only, so visitors is asked too. One more question on the card. (b) Keep seven in all: visitors stays an assumption to change in the brief. *Cost or risk:* none in money. *Can it change later:* yes. *Recommended:* (a): it gives you both things you asked for. *Meanwhile:* (b), the seven you chose.
+None.
 
 ## Answered
 
+- **22 Dec 2026 · H1. The height question and the seven.** The height question is an eighth, for existing places only; new buildings stay at seven. (owner)
 - **22 Dec 2026 · G1. Sprinklers on a very large single floor.** Draw them on a floor over 4,000 m², naming rule MEC-05. (owner)
 - **22 Dec 2026 · G2. Fitting out one floor of an existing building.** Ask one question: is the building over 24 m high, or does it already have sprinklers? (owner)
 - **22 Dec 2026 · G3. Shrinking a room nobody gave a size.** Allowed, up to a quarter, and said in the reply. Typed sizes are never changed. (owner)
