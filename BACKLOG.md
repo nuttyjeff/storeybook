@@ -80,6 +80,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Cable trays clash in small consultation rooms** (two-storey clinic, 1,200 m²).
 - [ ] **Bathrooms inside hotel guest rooms.**
 - [ ] **Starting rooms for shops, homes, hospitals and laboratories** when nobody names them.
+- [ ] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
+- [ ] **Planner: visitors' rooms by the entrance in a new building.** Done for an existing floor only.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
