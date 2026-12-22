@@ -1,8 +1,9 @@
 /* ---- the checks the agent loop feeds back to the model: what StoreyBook can see is wrong with the plan as it now stands, floor by floor ---- */
 /* skip: problems the plan already had before the AI touched it, which are not the AI's to fix */
 const shoelace=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2};
-function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),out=[],seen=new Set(skip||[]),keep=S.objs,ground=b.levels.find(l=>l.kind!=='B'),SBND=(b.cores||[]).find(isBnd);
-  const say=(key,t)=>{if(seen.has(key))return;seen.add(key);out.push(t)};
+/* rec: the design review (474-design-review.js) takes each finding with its key: rec(key, text), or rec(key, '', object, floor) for the grouped ones */
+function aiIssues(skip,rec){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),out=[],seen=new Set(skip||[]),keep=S.objs,ground=b.levels.find(l=>l.kind!=='B'),SBND=(b.cores||[]).find(isBnd);
+  const say=(key,t)=>{if(seen.has(key))return;seen.add(key);out.push(t);if(rec)rec(key,t)};
   try{/* a floor with nothing on it under floors that have rooms: the building floats */{const up=b.levels.filter(l=>l.kind!=='B'),has=up.map(l=>(floorObjsOf(S,l.id)||[]).some(o=>o.t==='room'));const top=has.lastIndexOf(true),gaps=up.filter((l,i)=>i<top&&!has[i]).map(l=>nm[l.id]);if(gaps.length)say('float',`${gaps.length>6?gaps.slice(0,3).join(', ')+' … '+gaps[gaps.length-1]:gaps.join(', ')}: ${gaps.length} floor${gaps.length>1?'s have':' has'} no rooms but floors above do, so the building floats in mid-air. Draw the block on every floor it rises through: {"do":"room",...,"floors":"${gaps[0]}-${gaps[gaps.length-1]}"}.`)}
   const plateBy={};b.levels.forEach(l=>{const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const F=nm[l.id],rooms=objs.filter(o=>o.t==='room'),items=objs.filter(o=>o.t==='item');
     /* rooms on top of each other */
@@ -13,7 +14,7 @@ function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames
     /* the site: every block, basements included, inside the boundary and its setback (owner, 16 Dec 2026) */
     if(SBND&&rooms.length)spAIIssues(F,rooms,SBND,say);
     /* furniture outside every room */
-    if(rooms.length){const outI=items.filter(o=>!isOpening(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)));const fresh=outI.filter(o=>!seen.has('out'+o.id));fresh.forEach(o=>seen.add('out'+o.id));
+    if(rooms.length){const outI=items.filter(o=>!isOpening(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)));const fresh=outI.filter(o=>!seen.has('out'+o.id));fresh.forEach(o=>{seen.add('out'+o.id);if(rec)rec('out'+o.id,'',o,F)});
       if(fresh.length)out.push(`${F}: ${fresh.length} item${fresh.length>1?'s are':' is'} outside every room: ${fresh.slice(0,8).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}${fresh.length>8?` and ${fresh.length-8} more`:''}. Move them inside a room or delete them.`)}
     /* doors: on a wall, and no outside doors above the ground */
     const segs=[];rooms.filter(r=>!r.nowall).forEach(r=>r.pts.forEach((p,i)=>segs.push([p,r.pts[(i+1)%r.pts.length]])));objs.filter(o=>o.t==='wall'&&!o.site).forEach(w=>{for(let i=0;i<w.pts.length-1;i++)segs.push([w.pts[i],w.pts[i+1]]);if(w.closed)segs.push([w.pts[w.pts.length-1],w.pts[0]])});
@@ -21,7 +22,7 @@ function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames
     items.filter(o=>o.cat==='Door').forEach(o=>{const d=segs.length?Math.min(...segs.map(sg=>segDist(o.x,o.y,sg[0],sg[1]))):1e9;if(d>250)say('dw'+o.id,`${F}: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is not on a wall (nearest wall is ${Math.round(d)} mm away). Move it onto a room edge.`);
       else if(l.kind!=='B'&&l!==ground&&pseg.length&&Math.min(...pseg.map(sg=>segDist(o.x,o.y,sg[0],sg[1])))<400)say('dx'+o.id,`${F}: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is in an outside wall above the ground, so it opens into mid-air.${l.unique?' Delete it.':` It is on the typical layout shared by every floor. Fix: delete it, then make ${nm[ground.id]} unique with {"do":"floor","floor":"${nm[ground.id]}","unique":true}, go to ${nm[ground.id]} and add the entrance door there.`}`)});
     /* furniture clashing with furniture */
-    clashDirty=true;computeClash();const bad=[...clashCache.bad].map(id=>objs.find(o=>o.id===id)).filter(o=>o&&!seen.has('cl'+o.id));bad.forEach(o=>seen.add('cl'+o.id));
+    clashDirty=true;computeClash();const bad=[...clashCache.bad].map(id=>objs.find(o=>o.id===id)).filter(o=>o&&!seen.has('cl'+o.id));bad.forEach(o=>{seen.add('cl'+o.id);if(rec)rec('cl'+o.id,'',o,F)});
     if(bad.length)out.push(`${F}: ${bad.length} item${bad.length>1?'s clash':' clashes'} with other furniture: ${bad.slice(0,8).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}${bad.length>8?` and ${bad.length-8} more`:''}. Space them apart or delete the extras.`)});
     /* a floor reaching well past the one below with nothing under it floats there, unless columns stand under overhangs. A floor that steps back, wholly on the one below, is fine, and so is a balcony-deep reach (up to 2 m) */
     if(!b.overCols){const up=b.levels.filter(l=>l.kind!=='B');for(let i=1;i<up.length;i++){const P=plateBy[up[i].id]||[],Q=plateBy[up[i-1].id]||[];if(!P.length||!Q.length)continue;const qs=[];Q.forEach(q=>q.forEach((a,k)=>qs.push([a,q[(k+1)%q.length]])));let far=0,fx=0,fy=0,n=0;

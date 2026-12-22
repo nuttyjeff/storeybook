@@ -97,7 +97,8 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
         else if(w==='services')info.push(svcCheckText());
         else if(w==='structure')info.push(strCheckText());
         else if(w==='areas'||w==='architecture')info.push(archCheckText(w));
-        else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief, services, structure, areas or architecture');log.push('check '+w);break}
+        /* the design review as one list by discipline, or one discipline's own (474-design-review.js) */else if(w==='review')info.push(drvText(drvAiDisc(c.disc)));
+        else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief, services, structure, areas, architecture or review');log.push('check '+w);break}
       /* the services commands (458-services-ai.js) */
       default:{const t=svcAiCmd(d,c,ITEM,info)??strAiCmd(d,c,info)??cpAiCmd(d,c,info)??archAiCmd(d,c,info);if(t==null)throw new Error('unknown command');log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
-  clashDirty=true;syncFloorOut(S);err.push(...aiStepNote);return{log,err,info}}
+  clashDirty=true;syncFloorOut(S);drvTouch();err.push(...aiStepNote);return{log,err,info}}

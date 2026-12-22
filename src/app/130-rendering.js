@@ -165,7 +165,7 @@ function draw(){
   $('#L-anno').innerHTML=an;
   drawNorth();
   drawOverlay();
-  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();strPanel();typWatch();zoneLegend();svcLegend();
+  {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();strPanel();drvLive();typWatch();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
   updateUnderImg();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
