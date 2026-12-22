@@ -26,9 +26,12 @@ function watch(p){p.__act=0;PAGES.add(p);p.on('close',()=>PAGES.delete(p));const
 const FB_HOST=(()=>{try{return new URL((appSource().match(/const FEEDBACK_URL='([^']+)'/)||[])[1]).hostname}catch(e){return''}})();
 const NO_FEEDBACK=host=>{const L=window.__sbNoFeedback=[],o=window.open;window.open=function(u,...a){try{if(new URL(String(u),location.href).hostname===host){L.push(['open',String(u),...a]);return null}}catch(e){}return o.call(this,u,...a)};
   addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&a.hostname===host){e.preventDefault();L.push(['link',a.getAttribute('href'),a.target,a.rel])}},true)};
+/* the checks were written against the sample plan of 2025 and count things in it. The app's sample is a new office since 22 Dec 2026, so every page a test opens is
+   handed the old one, which More > Load sample then opens (loadSample, src/app/410-sample-floor.js). smoke/office.mjs takes it away again to test the new one */
+const SAMPLE_2025=JSON.parse(fs.readFileSync(path.join(ROOT,'test/release/fixtures/sample-plan-2025.json'),'utf8'));
 export async function browser(){const b=await PW[ENGINE].launch(ENGINE==='chromium'?{args:GL}:{});
   const wctx=c=>{const np=c.newPage.bind(c);c.newPage=async(...a)=>watch(await np(...a));return c};
-  const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
+  const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);await c.addInitScript(l=>{window.__sbSample=l},SAMPLE_2025);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
 /* a picture of the one page used in the last 3 s. When several pages were busy at once (slices that run devices side by side) no picture is taken
    rather than a wrong one. The runner waits for the pictures at the end of each layer (flushShots). At most 80 per run */
 function shoot(r,page){if(process.env.SB_SHOTS==='0')return;const now=Date.now(),live=page&&!page.isClosed()?[page]:[...PAGES].filter(p=>!p.isClosed()&&now-p.__act<3000);

@@ -10,7 +10,7 @@ function easeKit(g,K){const{THREE,s}=K,add=(geo,m,x,y,z)=>{const me=new THREE.Me
     /* upright; rx, rz stretch it to an oval, k narrows its foot */cyl:(rx,rz,y0,y1,x,z,m,k,n)=>{const me=add(new THREE.CylinderGeometry(s,(k==null?1:k)*s,Math.max(1,y1-y0)*s,n||20),m,x,(y0+y1)/2,z);me.scale.set(rx,1,rz);return me},
     /* lying along x or z */bar:(r,a,b,y,o,m,ax,n)=>{const geo=new THREE.CylinderGeometry(r*s,r*s,Math.max(1,b-a)*s,n||16);if(ax==='z')geo.rotateX(Math.PI/2);else geo.rotateZ(Math.PI/2);return add(geo,m,ax==='z'?o:(a+b)/2,y,ax==='z'?(a+b)/2:o)}}}
 /* draws the item and says true, or leaves it (false) to the shapes in 440-models-3d.js */
-function easeModel(o,g,K){const c=String(o.code||'').toUpperCase(),shp=o.shape,san=shp==='wc'||shp==='basin'||shp==='urinal';if(!san&&!(/^(AHU|PUMP|TANK|SWB|DB|EXF|ROUT)$/.test(c)&&shp==='rect'))return false;
+function easeModel(o,g,K){if(officeModel(o,g,K))return true;/* 493-office-models.js */const c=String(o.code||'').toUpperCase(),shp=o.shape,san=shp==='wc'||shp==='basin'||shp==='urinal';if(!san&&!(/^(AHU|PUMP|TANK|SWB|DB|EXF|ROUT)$/.test(c)&&shp==='rect'))return false;
   const{M,box,cyl,bar}=easeKit(g,K),w=o.w,d=o.d,hw=w/2,hd=d/2,H=Math.max(30,o.h||750),steel=()=>M('#aeb6bd',{metalness:0.45,roughness:0.35}),dk=()=>M('#3a424a'),body=x=>M(o.col||x);
   if(shp==='wc'){const ch=body(EZ_CHINA),seat=Math.min(H,420),t=Math.max(120,d*0.26),top=Math.max(H,seat+380),pz=-hd+t+(d-t)/2,rz=(d-t)/2;box(-hw,-hd,hw,-hd+t,seat-60,top,ch);box(-hw*0.55,-hd,hw*0.55,pz,0,seat-60,ch);cyl(hw*0.86,rz*0.96,0,seat-28,0,pz,ch,0.66);
     cyl(hw*0.9,rz,seat-28,seat,0,pz,M('#e3e8ea'),1);cyl(hw*0.56,rz*0.62,seat-6,seat+1,0,pz+rz*0.06,M('#8fa3ad'),1);box(-22,-hd+t*0.3,22,-hd+t*0.62,top,top+8,steel());return true}

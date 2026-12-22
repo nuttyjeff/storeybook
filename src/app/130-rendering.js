@@ -50,7 +50,7 @@ function shapeSVG(o){
     case 'rack':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-hd}L${hw} ${hd}M${hw} ${-hd}L${-hw} ${hd}M${-hw} ${hd-d*0.08}H${hw}"/>`;break;
     case 'sink':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><rect class="d" x="${-w*0.3}" y="${-d*0.3}" width="${w*0.6}" height="${d*0.55}" rx="${d*0.1}"/>`;break;
     /* sanitary fittings: the wall side is the top edge (-d/2), as the sink unit's */
-    case 'wc':{const t=d*0.26;s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${t}" rx="${t*0.2}"/><ellipse class="b" cx="0" cy="${-hd+t+(d-t)/2}" rx="${hw*0.88}" ry="${(d-t)/2}"/><ellipse class="d" cx="0" cy="${-hd+t+(d-t)*0.52}" rx="${hw*0.55}" ry="${(d-t)*0.32}"/>`;break}
+    case 'wc':{if(isCubicle(o)){s=cubicleSVG(o);break}const t=d*0.26;s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${t}" rx="${t*0.2}"/><ellipse class="b" cx="0" cy="${-hd+t+(d-t)/2}" rx="${hw*0.88}" ry="${(d-t)/2}"/><ellipse class="d" cx="0" cy="${-hd+t+(d-t)*0.52}" rx="${hw*0.55}" ry="${(d-t)*0.32}"/>`;break}
     case 'basin':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}" rx="${Math.min(w,d)*0.12}"/><ellipse class="d" cx="0" cy="${d*0.06}" rx="${w*0.32}" ry="${d*0.3}"/>`;break;
     case 'urinal':s=`<path class="b" d="M${-hw} ${-hd}H${hw}V${hd-hw}A${hw} ${hw} 0 0 1 ${-hw} ${hd-hw}Z"/><path class="d" d="M${-hw*0.6} ${-hd+d*0.15}V${hd-hw}A${hw*0.6} ${hw*0.6} 0 0 0 ${hw*0.6} ${hd-hw}V${-hd+d*0.15}"/>`;break;
     case 'door':s=`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${hd}V${hd+w}M${hw} ${hd}A${w} ${w} 0 0 1 ${-hw} ${hd+w}"/>`;break;
