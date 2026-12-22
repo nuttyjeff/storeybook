@@ -9,7 +9,7 @@
      {mode     'direct' | 'tank' | 'pumped' | null (the site's height is blank, or there is no water fitting)
       why      'site' | 'fitting' when mode is null
       amsl     the site's height, m, or null
-      highest  {floor, name, h: m above the first storey's floor, at: m above mean sea level or null} or null
+      highest  {floor, name, h: m above the first storey's floor, at: m above mean sea level or null, xy: where it stands} or null
       rooms    [{key: 'high' | 'low' | 'pump', name: the name to give the room, place: 'top' | 'low', floor: the floors to look at, drawn: a room of that kind is on
                the plan}]: what the arrangement needs. No room sizes: no approved rule gives a day's use of water
       caution  a sentence, or ''
@@ -19,8 +19,8 @@ const dsAmsl=()=>{const v=S.bld&&S.bld.amsl;return typeof v==='number'&&isFinite
 /* a room for cold water, not for fire water */
 const dsTankName=n=>/\btanks?\b/i.test(n)&&!/fire|sprinkler|hydrant|rain|septic|fuel|diesel|\boil\b/i.test(n),dsPumpName=n=>/\bpumps?\b/i.test(n)&&!/fire|sprinkler|hydrant|sump|sewage|ejector/i.test(n);
 function dsSupply(){ensureBld(S);const amsl=dsAmsl(),m1=v=>Math.round(v*10)/10,L=S.bld.levels,nm=levelNames(S.bld),i1=Math.max(0,L.findIndex(l=>l.kind!=='B')),T=L.length-1;let top=null;const rooms=[];
-  dsEach((objs,f,i,l,st)=>objs.forEach(o=>{if(o.t==='room')rooms.push({n:o.name||'',i});if(!isSan(o))return;const h=(st.ffl+(svcDropAt(o)??((+o.z||0)+(+o.h||0))))/1000;if(!top||h>top.h)top={floor:f,name:svcItemName(o),h}}));
-  const R={mode:null,why:'',amsl,highest:top&&{floor:top.floor,name:top.name,h:m1(top.h),at:amsl==null?null:m1(top.h+amsl)},rooms:[],caution:'',text:''},cite=` (rule ${DS_WATER.rule}, PUB Handbook on Application for Water Supply 2022, 2.2)`;
+  dsEach((objs,f,i,l,st)=>objs.forEach(o=>{if(o.t==='room')rooms.push({n:o.name||'',i});if(!isSan(o))return;const h=(st.ffl+(svcDropAt(o)??((+o.z||0)+(+o.h||0))))/1000;if(!top||h>top.h)top={floor:f,name:svcItemName(o),h,at:[Math.round(o.x),Math.round(o.y)]}}));
+  const R={mode:null,why:'',amsl,highest:top&&{floor:top.floor,name:top.name,h:m1(top.h),at:amsl==null?null:m1(top.h+amsl),xy:top.at},rooms:[],caution:'',text:''},cite=` (rule ${DS_WATER.rule}, PUB Handbook on Application for Water Supply 2022, 2.2)`;
   if(!top){R.why='fitting';R.text='Water supply: no water fitting is on the plan yet.';return R}
   if(amsl==null){R.why='site';R.text=`Water supply: the arrangement cannot be stated, because the site's height above mean sea level is not set. It decides between the public main, a high level tank, and tanks with pumps${cite}. Type it in the Floors tab.`;return R}
   const at=top.h+amsl;R.mode=at<=DS_WATER.main?'direct':at<=DS_WATER.tank?'tank':'pumped';
@@ -32,7 +32,7 @@ function dsSupply(){ensureBld(S);const amsl=dsAmsl(),m1=v=>Math.round(v*10)/10,L
   const how={direct:'it is fed straight from the public main',tank:'it is fed from a high level storage tank',pumped:'a low level tank and pumps lift the water to a high level tank'}[R.mode],miss=R.rooms.filter(r=>!r.drawn);
   R.text=`Water supply: the highest water fitting (${top.name}, ${top.floor}) is ${m1(at)} m above mean sea level, so ${how}${cite}.${R.rooms.length?` It needs: ${R.rooms.map(r=>r.name+(r.drawn?' (on the plan)':'')).join(', ')}. The high level tank holds about one day's use; no approved rule gives that amount, so no size is stated.`:''}${miss.length?` Not on the plan yet: ${miss.map(r=>r.name).join(', ')}.`:''}${R.caution?' '+R.caution:''}`;return R}
 /* the review: a note while the site's height is blank; the rooms that are missing once it is known */
-REVIEW_CHECKS.push({id:'plumb.supply',disc:'plumb',run:()=>{const W=dsSupply(),is=(k,sev,text)=>[{id:'plumb.supply:'+k,disc:'plumb',sev,rule:DS_WATER.rule,floor:W.highest?W.highest.floor:'',ids:[],at:null,text,fix:null}];if(W.why==='fitting')return[];if(W.why==='site')return is('site','note',W.text);
+REVIEW_CHECKS.push({id:'plumb.supply',disc:'plumb',run:()=>{const W=dsSupply(),is=(k,sev,text)=>[{id:'plumb.supply:'+k,disc:'plumb',sev,rule:DS_WATER.rule,floor:W.highest?W.highest.floor:'',ids:[],at:W.highest?W.highest.xy:null,text,fix:null}];if(W.why==='fitting')return[];if(W.why==='site')return is('site','note',W.text);
   const m=W.rooms.filter(r=>!r.drawn);return m.length?is('rooms','should',W.text):W.caution?is('inlet','note',W.text):[]}});
 /* ---- the Floors tab ---- */
 function dsSiteHTML(){const v=dsAmsl();return`<div class="sec">Site height</div><div class="fld"><label class="full">L1 floor above mean sea level (m)<input type="number" inputmode="decimal" step="0.1" min="${DS_WATER.min}" max="${DS_WATER.max}" data-amsl value="${v==null?'':v}" placeholder="not set"></label></div><p class="muted" data-supply>${esc(dsSupply().text)} Advisory: a qualified person must check it.</p>`}
