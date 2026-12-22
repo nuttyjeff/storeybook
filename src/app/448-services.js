@@ -32,9 +32,10 @@
    DRAWING ONLY. Nothing here sizes, spaces, slopes or checks a service. Every number below is a starting value for drawing chosen for this tool:
    the sizes are NOT engineering sizes, the colours are NOT a drawing standard, the starting levels are NOT a coordination standard, and the gap and
    length used by Pass under and Pass over are NOT clearances from any code. They are plain tables so they can be edited; all are listed in docs/geometry-schema.md. */
-/* sd: the level a new run of that system starts at, as the distance from the slab soffit down to its top. THREE BANDS, 50 apart, so that the
-   three kinds of service do not land on top of each other when first drawn: air ducts 30, pipes 380 (below the deepest duct, 300, plus 50),
-   cable tray and trunking 530 (below the largest pipe, 100, plus 50). With the starting sizes that is 630 deep in all. Systems in one band share a
+/* sd: the level a new run of that system starts at, as the distance from the slab soffit down to its top. FOUR BANDS, 50 apart, so that the
+   kinds of service do not land on top of each other when first drawn: air ducts 30, pipes 380 (below the deepest duct, 300, plus 50),
+   cable tray and trunking 530 (below the largest pipe, 100, plus 50); the data cable tray 730, 100 under the cable
+   tray (rule ELE-36, the one level here that is from a rule). With the starting sizes that is 780 deep in all. Systems in one band share a
    starting level; two of them that cross are separated by hand with Pass under or Pass over. These are drawing defaults chosen for this app,
    NOT a coordination standard: the order and the gaps are the owner's to approve as rules later. (The first build gave each of the ten systems
    its own band; that came to 1,920 deep, more than a ceiling space holds, and put trunking 1.8 m below the ceiling, so it was changed on 18 Dec 2026.)
@@ -50,13 +51,16 @@ const SVC_SYS={
   dr:{n:'Drainage pipe',code:'DR',w:100,h:100,round:true,col:'#6e7a2e',sd:380},
   ct:{n:'Cable tray',code:'CT',w:300,h:100,col:'#e8711a',sd:530},
   /* cable trunking keeps the grey it always had (col null: the theme's grey on the plan and in 3D) */
-  tr:{n:'Cable trunking',code:'TR',w:150,h:100,col:null,sd:530}};
+  tr:{n:'Cable trunking',code:'TR',w:150,h:100,col:null,sd:530},
+  /* data and telephone cables, apart from the power cables above. It starts 100 under the power tray: rule ELE-36 puts it lowest in a stack, 100 clear of the next tray */
+  dt:{n:'Data cable tray',code:'DT',w:100,h:50,col:'#0f8a5f',sd:730}};
 /* Pass under and Pass over: the gap left between the two runs, and how far the lowered or raised stretch carries on past each side of the run it passes.
    Starting values for drawing, not clearances; the user changes them in Details (kept in P.svc.gap and P.svc.side) */
 const SVC_PASS={gap:50,side:150};
 var svcStripEl=null,svcMode='run',svcRise={from:'',to:''};
 /* (declared as functions so that code in earlier files can call them while the app is still starting) */
 function svcHas(k){return typeof k==='string'&&Object.prototype.hasOwnProperty.call(SVC_SYS,k)}
+/* the two that are drawn as an open tray */function svcOpenTray(k){return k==='ct'||k==='dt'}
 function svcSys(o){return o&&svcHas(o.sys)?o.sys:'tr'}
 function isRiser(o){return !!o&&o.t==='item'&&o.shape==='riser'}
 function svcRun(o){return !!o&&o.t==='trunk'&&!!o.pts&&o.pts.length>=2}
@@ -218,10 +222,10 @@ function svcSolid(K,b,mtl){const{THREE,s}=K;let geo;
   const m=new THREE.Mesh(geo,mtl),k=b.vert?0:((b.e1||0)-(b.e0||0))/2,dz=b.vert||!b.len?0:k*(b.rise||0)/b.len;m.position.set((b.cx+b.u[0]*k)*s,((b.z0+b.z1)/2+dz)*s,(b.cy+b.u[1]*k)*s);m.rotation.y=-b.ang;if(!b.vert&&b.rise)m.rotation.z=Math.atan2(b.rise,b.len);m.castShadow=true;return m}
 function svcModelAll(group,K,ceilH,sub,sofH){const keep=svcDatum;svcDatum={ceil:ceilH,sof:sofH==null?ceilH+svcVoid():sofH};try{svcModelAll2(group,K,ceilH,sub)}finally{svcDatum=keep}}
 function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=(c,sys,red)=>{const k=c+'|'+(sys||'')+(red?'!':'');let m=mats.get(k);if(!m)mats.set(k,m=mat(c,Object.assign({__hl:0.4},sys?svcPaintOpt(sys,red):{})));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
-  S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const sy=svcSys(o),mtl=M(svcClr(o,dark),sy,svc3DIds.has(o.id)),open=o.sys==='ct'&&svcFinOn();svcBoxes(o,ceilH,0,J).forEach(b=>tag(open?svcTray(K,svcBoxPath(b),b.w,b.h,mtl,M('#23272c')):svcSolid(K,b,mtl),o.id))});
-  /* a fitting (45° or curved, 459-services-bends.js) is one swept solid in the run's colour, red when a piece it joins clashes */const fc=x=>{const own=(byId(x.ids[0])||{}).col,c=svcPaint(x.sys,own,dark),red=x.ids.some(id=>svc3DIds.has(id));return M(red?svcRed(c):c,x.sys,red)},fit=x=>x.sys==='ct'&&svcFinOn()?svcTray(K,x.fit.path,x.fit.w,x.fit.h,fc(x),M('#23272c')):svcFitMesh(K,x.fit,fc(x));
+  S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const sy=svcSys(o),mtl=M(svcClr(o,dark),sy,svc3DIds.has(o.id)),open=svcOpenTray(o.sys)&&svcFinOn();svcBoxes(o,ceilH,0,J).forEach(b=>tag(open?svcTray(K,svcBoxPath(b),b.w,b.h,mtl,M('#23272c')):svcSolid(K,b,mtl),o.id))});
+  /* a fitting (45° or curved, 459-services-bends.js) is one swept solid in the run's colour, red when a piece it joins clashes */const fc=x=>{const own=(byId(x.ids[0])||{}).col,c=svcPaint(x.sys,own,dark),red=x.ids.some(id=>svc3DIds.has(id));return M(red?svcRed(c):c,x.sys,red)},fit=x=>svcOpenTray(x.sys)&&svcFinOn()?svcTray(K,x.fit.path,x.fit.w,x.fit.h,fc(x),M('#23272c')):svcFitMesh(K,x.fit,fc(x));
   J.bends.forEach(b=>{if(!svcShown(b.sys))return;if(b.fit){tag(fit(b),b.ids[0],'bend');return}if(!b.round)return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),fc(b));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
-  J.sets.forEach(x=>{if(x.fit&&svcShown(x.sys))tag((x.sys!=='ct'&&svcSetTaper(K,x,ceilH,fc(x)))||fit(x),x.ids[0],'offset')});
+  J.sets.forEach(x=>{if(x.fit&&svcShown(x.sys))tag((!svcOpenTray(x.sys)&&svcSetTaper(K,x,ceilH,fc(x)))||fit(x),x.ids[0],'offset')});
   svcSetBoxes(ceilH,0,J).forEach(b=>{const x=b.s;svcShown(x.sys)&&tag(svcSolid(K,b,fc(x)),b.id,'set')});
   svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i];svcShown(s.sys)&&tag(svcSolid(K,b,fc(s)),b.id,'drop')})
   /* hanger rods, clamps, bearers, flanges and couplings: 3D only, never in the checks (461-services-supports.js); the Tags option Supports and joints */if(LY('sv_sup'))svcSupports(group,K,ceilH,J);

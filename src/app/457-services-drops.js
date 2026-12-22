@@ -26,6 +26,8 @@ const SVC_DROP_AT=[
   {k:'sink',say:'its top',test:q=>q.shape==='sink',at:(b,h)=>b+h},
   /* an outlet at a desk or on a wall (466-electrical.js) */
   {k:'point',say:'its top',test:q=>isElecPt(q),at:(b,h)=>b+h},
+  /* a rack or a data cabinet, for the data tray */
+  {k:'rack',say:'its top',test:q=>elecHub(q),at:(b,h)=>b+h},
   {k:'trap',say:'the floor',test:q=>q.shape==='dft',at:b=>b}];
 /* how near a run's own level must be to a unit's connection height to meet it without a drop: rounding only, not a clearance */
 const SVC_DROP_TOL=25;
