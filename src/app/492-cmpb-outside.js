@@ -16,7 +16,7 @@ function outKinds(){return outKinds.k||(outKinds.k={
   xtree:['OUTTREE','Leafy tree',4000,4000,7000,'#5f8a26',[['form','Form',0,2,1,0,['Round','Upright','Spreading']],['stem','Clear stem',0,80,5,25,'%'],['leaf','Leaves',0,1,1,0,['Fewer','More']]],'A tree with leaves'],
   xboll:['OUTBOL','Bollard row',15000,220,950,'#5a3b33',[['n','How many',1,200,1,10,'']],'Square posts in a line'],
   xhedge:['OUTHEDGE','Hedge',6000,800,900,'#5d7f2c',[],'A clipped hedge or a planting strip'],
-  xpave:['OUTPAVE','Paving, deck or lawn',10000,10000,60,'#bdbbb7',[['joint','Joints',0,6000,100,1500,'mm']],'A flat slab on the ground, or a raised deck when it is given a height']})}
+  xpave:['OUTPAVE','Paving, deck or lawn',10000,10000,60,'#bdbbb7',[['joint','Joints',0,6000,100,1500,'mm']],'A flat slab on the ground, or a raised deck when it is given a height'],...gardKinds()})}
 function outShape(s){return typeof s==='string'&&Object.prototype.hasOwnProperty.call(outKinds(),s)}
 function isOut(o){return !!o&&o.t==='item'&&outShape(o.shape)}
 /* an option's value, in its range */
@@ -29,6 +29,7 @@ function outIsCode(c){return Object.keys(outKinds()).some(k=>outKinds()[k][0]===
 /* ---- drawing on the plan ---- */
 function outSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,P=k=>outOpt(o,k),r=(x,y,a,b,c)=>`<rect class="${c||'b'}" x="${x}" y="${y}" width="${a}" height="${b}"/>`;let s='',p='';
   switch(o.shape){
+    case 'xfern':case 'xbed':case 'xpatio':case 'xstep':case 'xcafe':return gardSVG(o);
     case 'xfin':{const n=P('n'),th=P('th');s=r(-hw,-hd,w,d,'d out-ln');for(let i=0;i<n;i++){const x=outAt(i,n,w),a=outAng(o,i,n);s+=`<rect class="b" x="${x-th/2}" y="${-hd}" width="${th}" height="${d}" transform="rotate(${a} ${x} 0)"/>`}return s}
     case 'xfold':{const G=outFoldPts(o),q=G.floor;s=`<path class="b" d="M${q.map(v=>v.join(' ')).join('L')}Z"/>`;p=G.lines.map(l=>'M'+l.map(v=>v.join(' ')).join('L')).join('');break}
     case 'xscreen':{const m=w*P('mid')/200;s=r(-hw,-hd,w,d);p=`M${-m} ${-hd}V${hd}M${m} ${-hd}V${hd}`;break}
@@ -78,6 +79,7 @@ function outTex(kind,rx,ry){const T=window.THREE;let c=OUT_TEX[kind];if(!c){c=do
 function outModel(o,g,K){if(!isOut(o))return false;const T=K.THREE,P=k=>outOpt(o,k),w=o.w,d=o.d,H=Math.max(30,o.h||1000),hw=w/2,hd=d/2,base=o.col||outKinds()[o.shape][5],
     M=(c,x)=>K.mat(c,Object.assign({side:T.DoubleSide,__hl:0.3},x||{})),X=(kind,c,rx,ry,x)=>stdMat(Object.assign({map:outTex(kind,rx,ry),color:new T.Color(c).convertSRGBToLinear(),roughness:0.88,metalness:0.02,side:T.DoubleSide,__hl:0.3},x||{}));
   switch(o.shape){
+    case 'xfern':case 'xbed':case 'xpatio':case 'xstep':case 'xcafe':return gardModel(o,g,M,K,base);
     case 'xfin':{const n=P('n'),th=P('th')/2,tp=P('tap')/100,B=outBuf();for(let i=0;i<n;i++){const x=outAt(i,n,w),a=outAng(o,i,n)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),
           /* a blade is thin at its outer edge and thicker at its root */q=(u,v,y)=>[x+u*c-v*s,y,u*s+v*c],e=th*0.55,z1=hd*(2*tp-1);B.hex([q(-th,-hd,0),q(th,-hd,0),q(e,hd,0),q(-e,hd,0),q(-th,-hd,H),q(th,-hd,H),q(e,z1,H),q(-e,z1,H)])}
       B.mesh(g,X('conc',base,0.25,0.12));return true}

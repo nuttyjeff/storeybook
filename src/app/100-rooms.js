@@ -126,7 +126,7 @@ function rsApply(objs,boxes,ids,only){
       if(!lp){m.forEach(r=>delete r.sgL);L=null;changed=true}
       else if(!rsSame(lp,U)){base=lp;m.forEach(r=>{if(r.sgP)r.sgP=lp.map(q=>q.slice())});changed=true}}
     units.push({m,base,g,L})});
-  const COPY=['floorCol','wallCol','zone','raise','nowall','det','fc','garden'];
+  const COPY=['floorCol','fin','wallCol','zone','raise','nowall','det','fc','garden'];
   const gone=new Map(),added=[],lost=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
   units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m;
     if(m.length===1&&parts.length===1)return;

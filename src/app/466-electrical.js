@@ -62,7 +62,7 @@ function elecEach(fn){ensureBld(S);if(!roofMode)syncFloorOut(S);const b=S.bld,nm
 /* commands for several floors: go to each, and come back to the floor that is open */
 function elecCmds(F){const b=S.bld,nm=levelNames(b),here=nm[bldLevel(S).id],cmds=[];let on=here;F.forEach(f=>{if(!f.cmds.length)return;if(f.name!==on)cmds.push({do:'go_floor',floor:f.name});on=f.name;cmds.push(...f.cmds)});if(on!==here)cmds.push({do:'go_floor',floor:here});return cmds}
 /* ---- rooms ---- */
-const elecRooms=objs=>objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>=3);
+const elecRooms=objs=>objs.filter(o=>o.t==='room'&&!o.court&&o.pts&&o.pts.length>=3);
 function elecRoomKind(r){const n=String(r&&r.name||'').toLowerCase();
   if(/\b(void|shaft|lift|atrium)s?\b/.test(n)&&!/lobby/.test(n))return'shaft';/* a riser cupboard is a shaft; one big enough to stand in is a service room */if(/\b(riser|duct)\b/.test(n))return elecAreaOf(r)<4?'shaft':'elec';if(/\bstair/.test(n))return'stair';if(/toilet|\bwc\b|washroom|restroom|shower/.test(n))return'wet';
   if(/corridor|passage|circulation|hallway|walkway/.test(n))return'corr';if(/lobby|foyer|reception|entrance/.test(n))return'lobby';

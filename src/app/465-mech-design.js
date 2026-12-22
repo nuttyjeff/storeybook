@@ -39,7 +39,7 @@ const DS_KIND=[['smoke',/smoke|fire.?lift.?lobby|protected lobby/i],['stair',/st
 function dsKind(name){const n=String(name||'');const k=DS_KIND.find(q=>q[1].test(n));return k?k[0]:'occ'}
 const DS_AIR=['occ','lobby','corr','pantry'],DS_EXH=['wet','pantry'],DS_WET=['occ','lobby','corr','store','plant','wet','pantry','park','smoke','tank'];
 /* one floor's rooms with their kind, and the smallest room at a place */
-function dsRooms(objs){const L=objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2).map(r=>({r,id:r.id,name:r.name||'Room',kind:dsKind(r.name),pts:r.pts,bb:bboxPts(r.pts),area:Math.abs(polyArea(r.pts))/1e6})).sort((a,b)=>a.area-b.area);
+function dsRooms(objs){const L=objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2).map(r=>({r,id:r.id,name:r.name||'Room',kind:r.court?'out':dsKind(r.name),pts:r.pts,bb:bboxPts(r.pts),area:Math.abs(polyArea(r.pts))/1e6})).sort((a,b)=>a.area-b.area);
   L.at=(x,y)=>L.find(q=>x>=q.bb.x0&&x<=q.bb.x1&&y>=q.bb.y0&&y<=q.bb.y1&&pointInPoly(x,y,q.pts))||null;objs.forEach(o=>{if(o.shape==='wc'){const q=L.at(o.x,o.y);if(q&&(q.kind==='occ'||q.kind==='store'))q.kind='wet'}});return L}
 const dsBox=(o,m)=>{const b=bboxPts(svcCcItemPoly(o));m=m||0;return{x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m}};
 const dsHit=(x,y,hx,hy,L)=>L.some(s=>s.x0<x+hx&&s.x1>x-hx&&s.y0<y+hy&&s.y1>y-hy);
