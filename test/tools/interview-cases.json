@@ -1,19 +1,10 @@
 {
- "about": "Eighteen requirements for the architect's interview (test/tools/interview-suite.mjs). hidden: facts the made-up client knows and tells only when asked: ask is what a question about it looks like, answer what the client says, pick the tapped answer that means the same, set what the brief should then hold. said: questions that should not be asked, because the request answers them. brief: what the brief must hold whatever is asked. Figures are a client's wishes, not rules. set 2: six more, written on 22 Dec 2026 before the questions were changed, and reported apart from the first twelve.",
+ "about": "Eighteen requirements for the architect's interview (test/tools/interview-suite.mjs). hidden: facts the made-up client knows and tells only when asked: ask is what a question about it looks like, answer what the client says, pick the tapped answer that means the same, set what the brief should then hold. said: questions that should not be asked, because the request answers them. brief: what the brief must hold whatever is asked. Figures are a client's wishes, not rules. set 2: six more, written on 22 Dec 2026 before the questions were changed, and reported apart from the first twelve. Sprinklers are never asked about (owner, 22 Dec 2026): brief.sprinklers is what the card must say of them, \"asked\" when the client wants them, the rule that asks for them, or \"none\" when no rule in use does.",
  "cases": [
   {
    "name": "owner",
    "request": "I have a 1000 sqm place and I need to fit in 120 pax staff with 2 meeting rooms, a toilet, a pantry and a store",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "Yes, it has sprinklers.",
-     "pick": "yes|sprinklered|has",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
-    },
     {
      "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
      "answer": "The lifts, stairs and toilets are already there.",
@@ -78,7 +69,8 @@
     "how many (people|staff|pax)",
     "how (big|large) is (the|your) (place|space|floor)",
     "how many meeting rooms",
-    "do you (need|want) a (pantry|store)"
+    "do you (need|want) a (pantry|store)",
+    "sprinkler"
    ],
    "brief": {
     "people": 120,
@@ -97,7 +89,8 @@
       "name": "store",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -124,7 +117,7 @@
     ],
     "storeys": 1,
     "use": "office",
-    "sprinklers": true,
+    "sprinklers": "asked",
     "rooms": [
      {
       "name": "meeting",
@@ -202,7 +195,7 @@
      15
     ],
     "storeys": 1,
-    "sprinklers": false,
+    "sprinklers": "none",
     "rooms": [
      {
       "name": "consult",
@@ -228,15 +221,6 @@
    "name": "eight-storey",
    "request": "Plan an eight-storey office building for 600 people, 1,200 m2 a floor, with 4 meeting rooms on every floor and a pantry on every floor.",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "Yes, sprinklers.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
-    },
     {
      "ask": "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
      "answer": "Eight people each.",
@@ -283,7 +267,8 @@
     "how many (people|staff)",
     "how (big|large).*(floor|building)",
     "how many meeting",
-    "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs"
+    "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+    "sprinkler"
    ],
    "brief": {
     "people_total": 600,
@@ -299,7 +284,8 @@
       "name": "pantry",
       "qty": 8
      }
-    ]
+    ],
+    "sprinklers": "MEC-04"
    },
    "plan": {}
   },
@@ -359,7 +345,7 @@
    "brief": {
     "area": 500,
     "use": "office",
-    "sprinklers": true,
+    "sprinklers": "asked",
     "rooms": [
      {
       "name": "meeting",
@@ -394,15 +380,6 @@
      }
     },
     {
-     "ask": "sprinkler",
-     "answer": "No sprinklers.",
-     "pick": "no",
-     "weight": 3,
-     "set": {
-      "sprinklers": false
-     }
-    },
-    {
      "ask": "meeting|rooms? do you need|what (else|rooms)",
      "answer": "One meeting room for 6 and a pantry.",
      "pick": "1|one|type",
@@ -434,11 +411,13 @@
     }
    ],
    "said": [
-    "how many (people|staff|pax)"
+    "how many (people|staff|pax)",
+    "sprinkler"
    ],
    "brief": {
     "people": 25,
-    "use": "office"
+    "use": "office",
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -446,15 +425,6 @@
    "name": "feet",
    "request": "8,000 sq ft office for 70 pax, 1 boardroom, 3 small meeting rooms, pantry, phone booths",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "Yes.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
-    },
     {
      "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
      "answer": "All there already.",
@@ -497,7 +467,8 @@
    "said": [
     "how many (people|staff|pax)",
     "how (big|large) is (the|your)",
-    "how many (small )?meeting"
+    "how many (small )?meeting",
+    "sprinkler"
    ],
    "brief": {
     "people": 70,
@@ -516,7 +487,8 @@
       "name": "pantry",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -524,15 +496,6 @@
    "name": "school",
    "request": "We need to plan a tuition centre with 8 classrooms for 20 students each, a staff room and a waiting area for parents. The unit is 28 m x 20 m.",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "Yes, the mall has sprinklers.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
-    },
     {
      "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
      "answer": "Toilets are outside in the mall, stairs too.",
@@ -565,7 +528,8 @@
     "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
     "how many (class)",
     "how many students.*(each|class)",
-    "what (kind|type|use)"
+    "what (kind|type|use)",
+    "sprinkler"
    ],
    "brief": {
     "use": "school",
@@ -587,7 +551,8 @@
       "name": "waiting",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -600,15 +565,6 @@
      "answer": "Visitors must stay in the front. The classified room and the server room are at the back, for cleared staff.",
      "pick": "yes|zone|separate|back",
      "weight": 4
-    },
-    {
-     "ask": "sprinkler",
-     "answer": "Yes.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
     },
     {
      "ask": "visitor|reception|guests|clients come",
@@ -646,7 +602,8 @@
    "said": [
     "how many (people|staff|meeting)",
     "how (big|large) is (the|your)",
-    "do you need a server"
+    "do you need a server",
+    "sprinkler"
    ],
    "brief": {
     "people": 80,
@@ -661,7 +618,8 @@
       "name": "server",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -709,15 +667,6 @@
      }
     },
     {
-     "ask": "sprinkler",
-     "answer": "Yes.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
-    },
-    {
      "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
      "answer": "It is an existing floor, all there.",
      "pick": "already|there|existing",
@@ -725,10 +674,12 @@
     }
    ],
    "said": [
-    "what (kind|type|use) of"
+    "what (kind|type|use) of",
+    "sprinkler"
    ],
    "brief": {
-    "use": "office"
+    "use": "office",
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -798,7 +749,7 @@
      20
     ],
     "use": "office",
-    "sprinklers": true,
+    "sprinklers": "asked",
     "rooms": [
      {
       "name": "meeting",
@@ -862,7 +813,7 @@
      28
     ],
     "use": "office",
-    "sprinklers": true,
+    "sprinklers": "asked",
     "rooms": [
      {
       "name": "meeting",
@@ -886,15 +837,6 @@
    "set": 2,
    "request": "Looking at a ground floor shop unit, 14 m x 13 m, for our physiotherapy practice. Four treatment rooms, one consultation room, a rehab gym, a reception with some seats and a small staff room.",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "No, none.",
-     "pick": "no\\b|none",
-     "weight": 3,
-     "set": {
-      "sprinklers": false
-     }
-    },
     {
      "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
      "answer": "There is a toilet in the unit already. No stairs or lifts, it is at street level.",
@@ -925,7 +867,8 @@
     "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
     "how many (treatment|consult)",
     "what (kind|type|use)",
-    "how (big|large) is (the|your) (unit|place)"
+    "how (big|large) is (the|your) (unit|place)",
+    "sprinkler"
    ],
    "brief": {
     "use": "clinic",
@@ -955,7 +898,8 @@
       "name": "staff",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -964,15 +908,6 @@
    "set": 2,
    "request": "We want a new two-storey block for a secondary school: 10 classrooms, 2 science labs, a library and a staff room. Each floor is 48 m by 18 m.",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "No, none.",
-     "pick": "no\\b|none",
-     "weight": 3,
-     "set": {
-      "sprinklers": false
-     }
-    },
     {
      "ask": "(pupils|students|children|people).*(each|class|room)|class size|how many.*(in a|per|to a) class",
      "answer": "40 in a class.",
@@ -1009,7 +944,8 @@
     "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
     "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
     "how many (classrooms|labs)",
-    "what (kind|type|use)"
+    "what (kind|type|use)",
+    "sprinkler"
    ],
    "brief": {
     "use": "school",
@@ -1035,7 +971,8 @@
       "name": "staff",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -1044,15 +981,6 @@
    "set": 2,
    "request": "Music and art school for children in a 350 sqm mall unit. 5 studios, a waiting area for the parents and an office.",
    "hidden": [
-    {
-     "ask": "sprinkler",
-     "answer": "Yes, there are sprinklers.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
-    },
     {
      "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
      "answer": "25 m by 14 m.",
@@ -1102,7 +1030,8 @@
    "said": [
     "how (big|large) is (the|your)",
     "how many studios",
-    "what (kind|type|use)"
+    "what (kind|type|use)",
+    "sprinkler"
    ],
    "brief": {
     "use": "school",
@@ -1120,7 +1049,8 @@
       "name": "office",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -1134,15 +1064,6 @@
      "answer": "Clients stay at the front, in the reception and the meeting rooms. Everything else is behind a door that needs a pass.",
      "pick": "front|reception|meeting",
      "weight": 4
-    },
-    {
-     "ask": "sprinkler",
-     "answer": "Yes, there are sprinklers.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
     },
     {
      "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
@@ -1188,7 +1109,8 @@
     "how (big|large) is (the|your)",
     "cabin|own (room|office)|private office|closed office|who sits|enclosed",
     "(do|will|any) (visitors|clients) (come|visit)",
-    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)"
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "sprinkler"
    ],
    "brief": {
     "people": 40,
@@ -1203,7 +1125,8 @@
       "name": "meeting",
       "qty": 3
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -1217,15 +1140,6 @@
      "answer": "That team sits behind its own door, on the upper floor if possible. Nobody else goes in.",
      "pick": "own|yes|separate|behind",
      "weight": 4
-    },
-    {
-     "ask": "sprinkler",
-     "answer": "Yes, there are sprinklers.",
-     "pick": "yes|sprinklered",
-     "weight": 3,
-     "set": {
-      "sprinklers": true
-     }
     },
     {
      "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
@@ -1264,7 +1178,8 @@
     "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
     "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
     "how many (people|staff|meeting)",
-    "(how big|size).*(canteen|pantry)|want a pantry"
+    "(how big|size).*(canteen|pantry)|want a pantry",
+    "sprinkler"
    ],
    "brief": {
     "people_total": 140,
@@ -1283,7 +1198,8 @@
       "name": "canteen",
       "qty": 1
      }
-    ]
+    ],
+    "sprinklers": "none"
    },
    "plan": {}
   },
@@ -1327,7 +1243,7 @@
     ],
     "storeys": 1,
     "use": "office",
-    "sprinklers": true,
+    "sprinklers": "asked",
     "rooms": [
      {
       "name": "meeting",
