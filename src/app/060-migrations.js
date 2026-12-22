@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=18;
+const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=19;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-21';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* electrical points: outlets, card reader, door contact (22 Dec 2026) */
+  18:(lib,notes)=>{const add=defLib().filter(d=>ELEC_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: power and data outlets, access card reader and door contact')},
   /* the exhaust fan and the roof exhaust outlet (backlog G3, 20 Dec 2026) */
   16:(lib,notes)=>{const add=defLib().filter(d=>EXH_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: exhaust fan and roof exhaust outlet')},
   /* the ceiling projector at an install-class laser projector's size, 545 x 436 x 164 mm (owner, 21 Dec 2026: "look too small, we have to scale them way up").
@@ -115,7 +117,7 @@ function normObj(o,seen){
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -154,6 +156,7 @@ function migratePlan(raw,asIs){
   /* services in one zone (455-services-zone.js): only the mark 1 counts, and a plan without it is not given the key */if(num(out.svz,0)===1)out.svz=1;else delete out.svz;
   /* the design review's order, gaps, accepted issues and rounds (474-design-review.js): cleaned, or no key */{const rv=rvClean(out.rv);if(rv)out.rv=rv;else delete out.rv}
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
+  /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

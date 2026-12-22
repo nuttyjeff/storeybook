@@ -16,5 +16,10 @@ const EXH_LIB_CSV="\nEXF,Exhaust fan,Plant,rect,400,200,400,,0,0,0,no,,,,Plant,w
 const EXH_LIB_CODES=/^(EXF|ROUT)$/;
 const SAN_LIB_CODES=/^(WC4070|WB6045|UR4035)$/;
 const SVC_LIB_CODES=/^(SPRH|DIFS|GRLR|GRLE|VLV|CLNO|FTRP|AHU|PUMP|TANK|SWB|DB)$/;
+/* electrical points (22 Dec 2026): power and data outlets at a desk and on a wall, an access card reader and a door contact (466-electrical.js lays them out).
+   Sizes and heights are DRAWING defaults chosen for this app: not product sizes, and not mounting heights from a code. They nest, so an outlet on a desk is not
+   an overlap */
+const ELEC_LIB_CSV="\nPWD,Power outlet at a desk,Electrical,esk,120,80,60,,0,0,0,yes,,,,Power and data,,740\nPWO,Power outlet (wall),Electrical,esk,150,40,90,,0,0,0,yes,,,,Power and data,wall,300\nDTD,Data outlet at a desk,Electrical,edt,90,80,60,,0,0,0,yes,,,,Power and data,,740\nDTO,Data outlet (wall),Electrical,edt,90,40,90,,0,0,0,yes,,,,Power and data,wall,300\nACR,Access card reader,Electrical,erd,90,40,130,,0,0,0,yes,,,,Security,wall,1100\nDCT,Door contact (alarm),Electrical,edc,120,30,30,,0,0,0,yes,,,,Security,wall,2110";
+const ELEC_LIB_CODES=/^(PWD|PWO|DTD|DTO|ACR|DCT)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV;
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV;

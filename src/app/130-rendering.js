@@ -80,12 +80,13 @@ function shapeSVG(o){
     case 'riser':s=svcRiserSVG(o);break;
     case 'beam':s=beamSVG(o);break;
     case 'dsp':case 'ddf':case 'drg':case 'deg':case 'dvl':case 'dco':case 'dft':s=devSVG(o);break;
+    case 'esk':case 'edt':case 'erd':case 'edc':s=elecSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
 function itemLabel(o){
-  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';if(isBeam(o))return'';
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o))return o.label||'';if(isBeam(o))return'';
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
