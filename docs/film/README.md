@@ -16,11 +16,11 @@ To make it again (the scripts work in one folder, `V` in `lib.cjs`, with `ai/pla
 ## The CMPB from outside (`cmpb-2026.json`)
 
 `node test/tools/cmpb-2026.mjs` writes the file: the building's outside as a list of the app's own commands. `node test/tools/cmpb-2026.mjs render <folder>`
-builds it in the dev build and photographs it from the two viewpoints of the published photographs (front and sports field). The photographs are copyright and are not kept here.
+builds it in the dev build and photographs it from the two viewpoints of the published photographs (front and sports field), and at 1920 x 1080 and 1080 x 1920 for the film. The photographs are copyright and are not kept here.
 
 Exterior only: the floors are plain blocks, nothing inside is drawn or guessed, and the State Crest on the real front block is left out.
 
 Published: 68 tapered concrete fins about 32 m tall, each at its own angle; 90 prefabricated panels on the front block; designed by DP Architects.
-Estimated from the two photographs, not surveyed: the bar 198 x 34 m and 30 m high; fins 2.7 m apart; the front block 30 m wide with its top at 36 m; the wings 13 m high;
+Estimated from the two photographs, not surveyed: the bar 198 x 34 m and 30 m high; fins 2.7 m apart; the front block 30 m wide with its top at 36 m; the wings 12 to 15 m high at the street, their roofs falling to the back;
 the gap between them 24 to 32 m; the stair 16 m long with a 5.3 m rise; the canopy 60 m wide at 14 m; seven storeys and every floor height; the depth of everything behind the front;
 all colours, planting and street furniture. The 68 fins are split 30 a side with 4 on each end return, which is an estimate too.

@@ -5,7 +5,7 @@
      front    'south' (the bottom of the plan, the default), 'north', 'east' or 'west': the side the entrance faces
    The building is laid out in the largest upright rectangle inside the outline, turned to one of the outline's own sides.
    Sizes are proportions of the look, not a rule and not a code. To add a style, add a row to BUILD_STYLES. */
-const BUILD_STYLES={cmpb:{n:'Civic: fins, feature block and folded wings',say:'After the Central Manpower Base, Singapore (DP Architects, 2025): a long bar with tall slim fins, a sand-coloured block standing forward on the axis, low dark front wings and a wide planted stair between them',make:(F,o)=>styleCivic(F,o)}};
+const BUILD_STYLES={cmpb:{n:'Civic: fins, feature block and folded wings',say:'A long bar with tall slim fins, a sand-coloured block standing forward on the axis, low dark front wings and a wide planted stair between them',make:(F,o)=>styleCivic(F,o)}};
 const styleList=()=>Object.keys(BUILD_STYLES).map(k=>({id:k,name:BUILD_STYLES[k].n,say:BUILD_STYLES[k].say}));
 /* the largest rectangle inside an outline: {c:[x,y] its middle, w along its front, d back from it, u the way along, v the way to the front} */
 function styleFrame(pts,front){const want={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]}[front]||[0,1];let best=null;const angs=new Set();
@@ -24,7 +24,7 @@ function styleApply(name,opts){const o=opts||{},st=Object.prototype.hasOwnProper
 /* the civic look. The bar is at the back behind its fins, the feature block stands forward of it on the axis, and where there is depth for them two low wings
    come forward either side of a planted stair, their ends folded. Everything stays inside the frame */
 function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=4500,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),deep=D>=44000&&W>=56000&&n>=3,pod=deep?(n>=5?2:1):0,barTop=n>=3?n-1:n,fin=1500,barD=deep?cl(D*0.36,12000,32000):D*0.86-fin,fb=cl(W*0.16,9000,31000),fwd=deep?cl(D*0.14,4000,14000):D-barD-600,gap=cl(W*0.15,19000,28000),run=(a,b)=>'L'+a+'-L'+b;
-  const SAND='#dbbd98',PALE='#efe0c4',DARK='#6d757c',CHAR='#33393e',C=[{do:'add_floor',total:n},{do:'building',facade:'glass',roof:'flat0',terrace:'none',terrace_top:'none',facade_options:{glass:{gt:1,clear:15,pw:1800}}}],room=(nm,b,a,z,x)=>{if(z>=a)C.push(Object.assign({do:'room',name:nm,pts:F.box(...b),floors:run(a,z)},x||{}))},metal={facade:'metal',facade_colour:11},
+  const SAND='#dbbd98',PALE='#efe0c4',DARK='#6d757c',CHAR='#33393e',C=[{do:'add_floor',total:n},{do:'building',facade:'glass',roof:'flat0',terrace:'none',terrace_top:'none',facade_options:{glass:{gt:1,clear:10,pw:1800,fb:1}}}],room=(nm,b,a,z,x)=>{if(z>=a)C.push(Object.assign({do:'room',name:nm,pts:F.box(...b),floors:run(a,z)},x||{}))},metal={facade:'metal',facade_colour:11},
     /* an outside part by its edges in the frame, its height and its height above the ground; turn is 0, 90 or -90 from the frame */
     part=(p,x0,y0,x1,y1,h,z,q,turn)=>{const a=F.at((x0+x1)/2,(y0+y1)/2),w=Math.round(x1-x0),d=Math.round(y1-y0);C.push(Object.assign({do:'outside',part:p,x:a[0],y:a[1],w:turn?d:w,d:turn?w:d,h:Math.round(h),rotation:(F.r+(turn||0)+360)%360},z?{z:Math.round(z)}:{},q))};
   for(let i=1;i<=n;i++)C.push({do:'floor',floor:'L'+i,floor_to_floor:FT});
@@ -33,7 +33,7 @@ function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=4500,cl=(v,a,b)=>Math.m
   /* the block stands on the ground on a small site; over the open landing on a deep one */if(open)room('Entrance recess',[-fb/2,0,fb/2,yb],1,open,metal);room('Feature block',[-fb/2,0,fb/2,yf],open+1,n);
   C.push({do:'go_floor',floor:'L1'});
   part('roof_plate',-W/2,0,W/2,yb+fin,900,barH-450,{name:'Main roof',color:DARK,options:{lip:450,cut:1000}});
-  const fw=W/2-fin-fb/2-600,nf=Math.max(3,Math.round(fw/2450));[-1,1].forEach(s=>{const x0=fb/2+400,x1=W/2-fin;part('tall_fins',s<0?-x1:x0,yb+100,s<0?-x0:x1,yb+fin,barH-450,0,{name:'Tall fins',options:{n:nf,th:350,a0:s<0?80:-5,a1:s<0?5:-80}})});
+  const fw=W/2-fin-fb/2-600,nf=Math.max(3,Math.round(fw/2450));[-1,1].forEach(s=>{const x0=fb/2+400,x1=W/2-fin;part('tall_fins',s<0?-x1:x0,yb+100,s<0?-x0:x1,yb+fin,barH-450,0,{name:'Tall fins',options:{n:nf,th:350,var:4,a0:s<0?80:-5,a1:s<0?5:-80}})});
   const z0=open*FT;part('patterned_screen',-fb/2-100,yf,fb/2+100,yf+500,n*FT-z0+300,z0,{name:'Patterned front',color:SAND,options:{mid:46,cell:500}});
   if(pod){const y0=yf+Math.min(4000,D*0.05),g=gap/2,x=g+3600,H=wingH+900,L=D-y0,stY=yb+300,st1=D-1200;
     [-1,1].forEach(s=>{const b=(p,xa,ya,xb,yb2,h,z,q,t)=>part(p,Math.min(s*xa,s*xb),ya,Math.max(s*xa,s*xb),yb2,h,z,q,t);
