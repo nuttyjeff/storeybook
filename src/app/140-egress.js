@@ -10,13 +10,16 @@ function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(
   ps.forEach((p,idx)=>{const cls='pin-m'+(p.done?' done':'')+(pinSel===p.id?' sel':'');
     s+=`<g class="${cls}" data-pin="${p.id}" transform="translate(${p.x},${p.y})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${p.done?'✓':pinNo(p)}</text></g>`});
   return s}
+const egressVis=o=>visible(o);
 function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
-function egressCompute(){
+/* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
+function egressCompute(lite){
+  const visible=lite?()=>true:egressVis;
   const cfg=fireCfg();
   const rooms=S.objs.filter(o=>o.t==='room'&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
   const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));
-  const exits=egressExits();
+  const exits=S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o));
   if(!rooms.length&&!walls.length)return{err:'Draw rooms or walls first, then mark an exit.'};
   const plate=floorPlate();
   if(!plate.length)return{err:'Could not trace the floor outline — make sure rooms or walls enclose the space.'};
@@ -60,6 +63,7 @@ function egressCompute(){
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k]||!pointInPoly(CX(i),CY(j),r.pts))continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}
     if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
     return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
+  if(lite)return{cfg,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};
   /* heatmap image */
   const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d'),img=ctx.createImageData(GW,GH),px=img.data;
   const lim=cfg.travel;

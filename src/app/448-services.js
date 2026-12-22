@@ -148,7 +148,7 @@ function svcRiserNew(p,sys){const sp=svcSpec(sys),T=SVC_SYS[sp.sys];return{id:ui
 /* the floors a riser passes: indexes into the building's levels, bottom and top */
 const svcRiserRange=(o,b)=>{b=b||S.bld;return b?coreRange(b,o):[0,0]};
 /* one box per floor a riser passes, each on that floor's own level: floor to floor below the top floor, floor to slab soffit on the top floor */
-function svcRiserBoxes(o,b){b=b||S.bld;const sys=svcSys(o),opt={vert:true,d:o.d,ang:(o.r||0)*Math.PI/180,shape:SVC_SYS[sys].round?'round':'rect'},mk=(h,ffl,i,id)=>{const x=svcBox([o.x,o.y],[o.x,o.y],o.w,h,0,ffl,opt);x.riser=true;x.id=o.id;x.sys=sys;x.lv=i;x.level=id;return x};
+function svcRiserBoxes(o,b){b=b||S.bld;const sys=svcSys(o),/* a riser's width is along x on the plan and its depth along y; the box takes the depth along its first direction, so it is turned a quarter */opt={vert:true,d:o.d,ang:(o.r||0)*Math.PI/180+Math.PI/2,shape:SVC_SYS[sys].round?'round':'rect'},mk=(h,ffl,i,id)=>{const x=svcBox([o.x,o.y],[o.x,o.y],o.w,h,0,ffl,opt);x.riser=true;x.id=o.id;x.sys=sys;x.lv=i;x.level=id;return x};
   if(!b)return[mk(svcSoffit(),0,0,null)];const st=levelStack(b),[lo,hi]=coreRange(b,o),out=[];for(let i=lo;i<=hi;i++)out.push(mk(i<hi?st[i].ftf:st[i].ceiling+Math.max(0,st[i].void),st[i].ffl,i,b.levels[i].id));return out}
 const svcRiserHeight=(o,b)=>svcRiserBoxes(o,b).reduce((a,x)=>a+x.h,0);
 /* every service box on the floor being edited: runs, sets, and this floor's piece of each riser */
@@ -228,7 +228,7 @@ function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(c
   /* the slab the rods hang from, in Walk */if(S.objs.some(o=>svcRun(o)&&visible(o)))svcSlab(group,K,svcSoffit())}
 /* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
    carries it up to the next floor, so the pieces stack into one solid; on its top floor, and on a single floor, it stops at the slab soffit */
-function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),Object.assign({__hl:0.4},svcPaintOpt(svcSys(o),svc3DIds.has(o.id)))));m.userData.svc='riser';g.add(m)}
+function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:Math.PI/2,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),Object.assign({__hl:0.4},svcPaintOpt(svcSys(o),svc3DIds.has(o.id)))));m.userData.svc='riser';g.add(m)}
 /* ---- Details for a selected run ---- */
 const svcSysOpts=cur=>Object.keys(SVC_SYS).map(k=>`<option value="${k}"${k===cur?' selected':''}>${SVC_SYS[k].n} (${SVC_SYS[k].code})</option>`).join('');
 /* the level the user did not type, worked out from the floor's ceiling height */

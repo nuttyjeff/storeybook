@@ -30,6 +30,7 @@ var svcOffWhy=new Map();
 const svcSect=o=>{const w=Math.max(20,+o.w||150),h=Math.max(20,+o.h||100);return SVC_SYS[svcSys(o)].round?Math.PI*w*w/4:w*h};
 function svcGiver(a,b){const na=SVC_GIVE.never.includes(svcSys(a)),nb=SVC_GIVE.never.includes(svcSys(b));
   if(na&&nb)return{why:'Both are drainage pipes, which never offset: move one, or set its level.'};if(na)return{g:b,h:a};if(nb)return{g:a,h:b};
+  /* the order the user set for this plan (474-design-review.js), if any */{const G=drvGiver(a,b);if(G)return G}
   const sa=svcSect(a),sb=svcSect(b);if(Math.abs(sa-sb)>0.5)return sa<sb?{g:a,h:b}:{g:b,h:a};return S.objs.indexOf(a)>S.objs.indexOf(b)?{g:a,h:b}:{g:b,h:a}}
 const svcShort=o=>SVC_SYS[svcSys(o)].n;
 const svcClashFresh=()=>{svcClashDirty=true;return svcClashActive()};
@@ -37,17 +38,19 @@ const svcClashFresh=()=>{svcClashDirty=true;return svcClashActive()};
    Gives {moved:[{id, txt}], left:[{key, why}]}, with no undo step and nothing redrawn ---- */
 /* bend: a style for the pieces that dip ('90', '45', 'c'), or null to keep each run's own (the AI's offset_crossings can ask for one) */
 function svcOffsetDo(only,bend){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
-  const cand=c=>{if((c.kind!=='svc'&&c.kind!=='beam')||tried.has(key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!(svcPiece(B)||isBeam(B)))return false;return !only||only.has(A.id)||only.has(B.id)};
+  const cand=c=>{if((c.kind!=='svc'&&c.kind!=='beam')||tried.has(key(c))||(only&&only.pair&&only.pair!==key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!(svcPiece(B)||isBeam(B)))return false;return !only||only.has(A.id)||only.has(B.id)};
   for(let guard=0;guard<400;guard++){const c=L.find(cand);if(!c)break;const k=key(c);tried.add(k);const A=byId(c.a),B=byId(c.b),bm=isBeam(B);
     if(!svcCrossings(A).some(x=>x.B.o===B)){out.left.push({key:k,why:bm?'It runs along the beam here, not across it, so it cannot dip under: move the run, or set its level below the beam.':'They run side by side here, not across, so neither can dip under the other: move one, or set its level.'});continue}
     /* the beam never moves: the run dips under it, a drain keeps its line */const G=bm?(SVC_GIVE.never.includes(svcSys(A))?{why:'A drainage pipe never offsets: lower the whole drain below the beam, or move it.'}:{g:A,h:B}):svcGiver(A,B);if(!G.g){out.left.push({key:k,why:G.why});continue}
-    const nH=bm?svcHeadFloor().length:0,n0=L.length,before=new Set(L.map(key)),whys=[];let done=null;
+    const n0=L.length,before=new Set(L.map(key)),low0=new Set(svcHeadFloor().map(h=>h.id)),whys=[];let done=null;
     const bk=G.g.bend;if(bend&&svcBendOk(bend))G.g.bend=bend;const unb=()=>{if(bk===undefined)delete G.g.bend;else G.g.bend=bk};
     for(const dir of bm?[-1]:[-1,1]){const r=svcPassDo(G.g.id,G.h.id,0,dir);if(!r.ok){whys.push(r.why);continue}
       /* a piece made by the cut is the run it came from, so a clash that run had elsewhere is not counted as new */
       const was=new Set(r.added),canon=id=>was.has(id)?G.g.id:id,ck=x=>[canon(x.a),canon(x.b)].sort().join('|'),L2=svcClashFresh(),fresh=L2.filter(x=>!before.has(ck(x)));
-      if(L2.length<n0&&!fresh.length&&!(bm&&svcHeadFloor().length>nH)){done={r,L2};break}
-      const low=bm&&svcHeadFloor().length>nH;svcPassUndo(r);if(low){whys.push(`Under the beam it would be lower than the ${fmt(SVC_HEAD.min)} headroom of ${SVC_HEAD.rule}.`);continue}const f=fresh[0],nm=f?(f.txt||'another piece'):'';whys.push(`${dir<0?'Under':'Over'} it, the dip would ${f?'make a new clash: '+nm:'not clear the crossing'}.`)}
+      /* a dip that leaves less than the headroom of ARC-51 is not a fix: it is put back like one that makes a new clash (21 Dec 2026) */
+      const low=svcHeadFloor().find(h=>!low0.has(canon(h.id)));if(low){svcPassUndo(r);svcClashDirty=true;whys.push(`${dir<0?'Under':'Over'} it, the dip's underside would be ${fmt(Math.round(low.h))} above the floor, under the ${fmt(SVC_HEAD.min)} headroom of ${SVC_HEAD.rule}.`);continue}
+      if(L2.length<n0&&!fresh.length){done={r,L2};break}
+      svcPassUndo(r);const f=fresh[0],nm=f?(f.txt||'another piece'):'';whys.push(`${dir<0?'Under':'Over'} it, the dip would ${f?'make a new clash: '+nm:'not clear the crossing'}.`)}
     if(!done)unb();
     if(done){L=done.L2;if(only){only.add(done.r.mid);done.r.added.forEach(i=>only.add(i))}out.moved.push({id:done.r.mid,txt:`${svcShort(G.g)} ${done.r.dir<0?'under':'over'} ${bm?'beam '+(B.label||''):svcShort(G.h)}`.trim(),beam:bm})}
     else{L=svcClashFresh();out.left.push({key:k,why:`The ${svcShort(G.g).toLowerCase()} gives way here and cannot: ${whys.join(' ')}`})}}

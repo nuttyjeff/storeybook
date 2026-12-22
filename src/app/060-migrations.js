@@ -115,7 +115,7 @@ function normObj(o,seen){
   return n;
 }
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -136,13 +136,14 @@ function migratePlan(raw,asIs){
     /* plan-level parts of the wrong shape break later code (a null campus link stopped every rename and with it the autosave): cleaned or left out here */
     if(out.site!=null){if(typeof out.site!=='object'||Array.isArray(out.site)){delete out.site;dropped.push('site')}else out.site={x:num(out.site.x,0),y:num(out.site.y,0),r:num(out.site.r,0),links:(Array.isArray(out.site.links)?out.site.links:[]).filter(k=>k&&typeof k==='object'&&typeof k.to==='string'),paths:(Array.isArray(out.site.paths)?out.site.paths:[]).filter(k=>k&&typeof k==='object'&&Array.isArray(k.pts)&&k.pts.length>=2&&k.pts.every(q=>Array.isArray(q)&&isFinite(+q[0])&&isFinite(+q[1]))).slice(0,200)}}
     ['brief','prog','cost','fire','style','section'].forEach(k=>{if(out[k]!=null&&(typeof out[k]!=='object'||Array.isArray(out[k]))){delete out[k];dropped.push(k)}});
+    /* the cost plan's typed rates (473-cost-plan.js): numbers only, anything else is left out */if(out.cost&&out.cost.plan!==undefined){const q=cpClean(out.cost.plan);out.cost=Object.assign({},out.cost);if(q)out.cost.plan=q;else{delete out.cost.plan;dropped.push('cost plan')}}
     if(out.brief&&!Array.isArray(out.brief.rooms)){delete out.brief;dropped.push('brief')}
     if(Array.isArray(out.pins))out.pins.forEach(p=>{if(!p||typeof p!=='object')return;p.x=num(p.x,0);p.y=num(p.y,0);if(p.replies!=null&&!Array.isArray(p.replies))delete p.replies});
     const known=new Set(PLAN_KEYS);Object.keys(out).forEach(k=>{if(!known.has(k)&&out[k]&&typeof out[k]==='object'&&tooDeep(out[k],12)){delete out[k];dropped.push(k)}});
     if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
-  ensureBld(out);{const b=out.bld;const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
+  ensureBld(out);{const b=out.bld;if(b.arch!=null){b.arch=archClean(b.arch);if(!b.arch)delete b.arch}const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
     b.typical=norm(b.typical);b.cores=norm(b.cores);strClean(b);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
     if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
@@ -151,6 +152,7 @@ function migratePlan(raw,asIs){
        saved (random user engineer-2, 16 Dec 2026). A file without the mark (older, or written by something else) has its rooms split along its walls as before */
     if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;/* open ceilings: only a plan that carries the mark has them. A plan without it gets the key with no value, so that it is not picked up from a blank plan it is laid over, and is not written to the file */out.oc=num(raw.oc,0)===1?1:undefined;syncFloorIn(out)}
   /* services in one zone (455-services-zone.js): only the mark 1 counts, and a plan without it is not given the key */if(num(out.svz,0)===1)out.svz=1;else delete out.svz;
+  /* the design review's order, gaps, accepted issues and rounds (474-design-review.js): cleaned, or no key */{const rv=rvClean(out.rv);if(rv)out.rv=rv;else delete out.rv}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
   return{plan:out,notes,fileV};
 }

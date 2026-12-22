@@ -273,7 +273,7 @@ document.addEventListener('change',e=>{if(e.target.matches('.cpick input[type=co
 /* type a room's name right on the plan */
 function renameRoom(o){
   const old=$('.rename-in');if(old)old.remove();
-  const c=centroid(o.pts),r=svg.getBoundingClientRect();const inp=document.createElement('input');inp.className='rename-in';inp.value=o.name||'';inp.setAttribute('aria-label','Room name');
+  const c=roomLblPt(o.pts),r=svg.getBoundingClientRect();const inp=document.createElement('input');inp.className='rename-in';inp.value=o.name||'';inp.setAttribute('aria-label','Room name');
   inp.style.left=(r.left+(c[0]-V.x)*V.k)+'px';inp.style.top=(r.top+(c[1]-V.y)*V.k)+'px';document.body.appendChild(inp);setTimeout(()=>{inp.focus();inp.select()},0);
   let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();inp.remove();if(ok&&v&&v!==o.name){checkpoint();o.name=v;render();renderInspector();if(is3D)schedule3D()}};
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});

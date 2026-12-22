@@ -1,0 +1,343 @@
+{
+ "about": "Cost questions, and near misses that belong to another discipline or to none, for test/tools/router-score.mjs. cases: 62 written on 22 Dec 2026 in two lots of 40 and 22. Each lot was scored once before the patterns were changed for it (quantity surveying 9 of 28, then 4 of 13) and tuned on afterwards, so they are tuning cases now. fresh: a third lot written after the patterns were frozen, scored once, never tuned on.",
+ "cases": [
+  {
+   "q": "Is the M&E floor left out of GFA when we price it?",
+   "label": "qs"
+  },
+  {
+   "q": "Do balconies count in the floor area for costing?",
+   "label": "qs"
+  },
+  {
+   "q": "Price the ductwork on this floor",
+   "label": "qs"
+  },
+  {
+   "q": "Take off the partitions and doors",
+   "label": "qs"
+  },
+  {
+   "q": "Give me a take-off of the sprinkler pipes",
+   "label": "qs"
+  },
+  {
+   "q": "How much money do we need for this building?",
+   "label": "qs"
+  },
+  {
+   "q": "What is the elemental cost breakdown?",
+   "label": "qs"
+  },
+  {
+   "q": "Which trades have no rate yet?",
+   "label": "qs"
+  },
+  {
+   "q": "Is this over budget?",
+   "label": "qs"
+  },
+  {
+   "q": "What do I need to add for prelims?",
+   "label": "qs"
+  },
+  {
+   "q": "Should I add GST to the tender figure?",
+   "label": "qs"
+  },
+  {
+   "q": "What GST applied to a contract signed in 2022?",
+   "label": "qs"
+  },
+  {
+   "q": "How have construction prices moved since 2023?",
+   "label": "qs"
+  },
+  {
+   "q": "What does Arcadis say about lift costs?",
+   "label": "qs"
+  },
+  {
+   "q": "Update my rate from 2023 prices to today",
+   "label": "qs"
+  },
+  {
+   "q": "How much per square foot to build a condo?",
+   "label": "qs"
+  },
+  {
+   "q": "What is the net to gross ratio of this plan?",
+   "label": "qs"
+  },
+  {
+   "q": "What rate should I use for a warehouse?",
+   "label": "qs"
+  },
+  {
+   "q": "Are lift shafts counted once or on every floor for CFA?",
+   "label": "qs"
+  },
+  {
+   "q": "Quantity of floor tiles in the toilets, for the tender",
+   "label": "qs"
+  },
+  {
+   "q": "How much would it save to drop one storey?",
+   "label": "qs"
+  },
+  {
+   "q": "What does the RLB rate leave out?",
+   "label": "qs"
+  },
+  {
+   "q": "Do the published rates include external works?",
+   "label": "qs"
+  },
+  {
+   "q": "Cheaper option for the facade?",
+   "label": "qs"
+  },
+  {
+   "q": "How much contingency is normal?",
+   "label": "qs"
+  },
+  {
+   "q": "Make a priced bill for the structure",
+   "label": "qs"
+  },
+  {
+   "q": "What is the LBC for a residential plot in sector 1?",
+   "label": "qs"
+  },
+  {
+   "q": "Work out the cost of the services",
+   "label": "qs"
+  },
+  {
+   "q": "Add ductwork from the AHU to the meeting rooms",
+   "label": "mech"
+  },
+  {
+   "q": "How wide must the corridor be on this floor?",
+   "label": "arch"
+  },
+  {
+   "q": "What size sprinkler main feeds this floor?",
+   "label": "mech"
+  },
+  {
+   "q": "Draw the ductwork for the open office",
+   "label": "mech"
+  },
+  {
+   "q": "Do balconies need a parapet of a minimum height?",
+   "label": "arch"
+  },
+  {
+   "q": "How many sockets per meeting room are required?",
+   "label": "elec"
+  },
+  {
+   "q": "What floor load should the plant room take?",
+   "label": "cns"
+  },
+  {
+   "q": "Move the partitions 300 mm north",
+   "label": null
+  },
+  {
+   "q": "Take the partition away between the two offices",
+   "label": null
+  },
+  {
+   "q": "Add a room called Cost office, 4 m by 3 m",
+   "label": null
+  },
+  {
+   "q": "Change the door to 1000 wide",
+   "label": null
+  },
+  {
+   "q": "Make the building one storey lower",
+   "label": null
+  },
+  {
+   "q": "What will the roof cost?",
+   "label": "qs"
+  },
+  {
+   "q": "Cost up the electrical works",
+   "label": "qs"
+  },
+  {
+   "q": "How many square metres of wall tiling are there, for pricing?",
+   "label": "qs"
+  },
+  {
+   "q": "Ballpark figure for a 10-storey hotel",
+   "label": "qs"
+  },
+  {
+   "q": "Is the car park included in the floor area the rate applies to?",
+   "label": "qs"
+  },
+  {
+   "q": "Value engineer this scheme",
+   "label": "qs"
+  },
+  {
+   "q": "Do I pay GST on construction?",
+   "label": "qs"
+  },
+  {
+   "q": "Measure the concrete in the slabs",
+   "label": "qs"
+  },
+  {
+   "q": "Which is the biggest cost item?",
+   "label": "qs"
+  },
+  {
+   "q": "What was the tender price index in 2020?",
+   "label": "qs"
+  },
+  {
+   "q": "What are typical consultants' fees?",
+   "label": "qs"
+  },
+  {
+   "q": "Prepare a stage 1 cost plan",
+   "label": "qs"
+  },
+  {
+   "q": "Are workstations included in the fit-out rate?",
+   "label": "qs"
+  },
+  {
+   "q": "Take off 200 mm from the end of this wall",
+   "label": null
+  },
+  {
+   "q": "Set the ceiling to 2700",
+   "label": null
+  },
+  {
+   "q": "Put a price tag label on the counter",
+   "label": null
+  },
+  {
+   "q": "Add a store for building materials",
+   "label": null
+  },
+  {
+   "q": "How wide must an escape corridor be?",
+   "label": "arch"
+  },
+  {
+   "q": "At what rate should fresh air be supplied to an office?",
+   "label": "mech"
+  },
+  {
+   "q": "How many lux in a corridor?",
+   "label": "elec"
+  },
+  {
+   "q": "What concrete cover do the beams need?",
+   "label": "cns"
+  },
+  {
+   "q": "Route the sprinkler main along the corridor",
+   "label": "mech"
+  }
+ ],
+ "fresh": [
+  {
+   "q": "Roughly what are we looking at in dollars for this scheme?",
+   "label": "qs"
+  },
+  {
+   "q": "Is demolition in the S$ per m2 figure?",
+   "label": "qs"
+  },
+  {
+   "q": "Give me the bill for the finishes",
+   "label": "qs"
+  },
+  {
+   "q": "Compare the cost of brick and glass facades",
+   "label": "qs"
+  },
+  {
+   "q": "How do I get this under $20 million?",
+   "label": "qs"
+  },
+  {
+   "q": "What would an extra basement add to the cost?",
+   "label": "qs"
+  },
+  {
+   "q": "Has steel gone up in price this year?",
+   "label": "qs"
+  },
+  {
+   "q": "Total length of partitions for the contractor to price",
+   "label": "qs"
+  },
+  {
+   "q": "Which quarter are the RLB figures from?",
+   "label": "qs"
+  },
+  {
+   "q": "Will the client have to pay development charge?",
+   "label": "qs"
+  },
+  {
+   "q": "How do I index a 2022 rate?",
+   "label": "qs"
+  },
+  {
+   "q": "What are preliminaries?",
+   "label": "qs"
+  },
+  {
+   "q": "Add a bill counter to the restaurant",
+   "label": null
+  },
+  {
+   "q": "Make the pricing gun store bigger",
+   "label": null
+  },
+  {
+   "q": "Measure the distance from the lift to the stairs",
+   "label": null
+  },
+  {
+   "q": "Rename L3 to Cost control",
+   "label": null
+  },
+  {
+   "q": "How deep should the transfer beam be?",
+   "label": "cns"
+  },
+  {
+   "q": "What is the maximum rate of rise for a ramp?",
+   "label": "arch"
+  },
+  {
+   "q": "How much fresh air per person?",
+   "label": "mech"
+  },
+  {
+   "q": "How much load can the slab carry?",
+   "label": "cns"
+  },
+  {
+   "q": "Do the EV chargers need their own switchboard?",
+   "label": "elec"
+  },
+  {
+   "q": "Is a handrail needed on both sides of the stair?",
+   "label": "arch"
+  }
+ ]
+}

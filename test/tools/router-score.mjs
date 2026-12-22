@@ -15,4 +15,10 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   console.log(`tuning set (${tune.length} cases)`);const bt=score(tune,true);
   console.log(`held-back set (${hold.length} cases)`);score(hold,process.argv.includes('--holdout'));
   if(fresh&&fresh.length){console.log(`fresh set, written after the patterns were frozen (${fresh.length} cases)`);score(fresh,true)}
-  process.exit(bt?1:0)}
+  /* the cost questions (22 Dec 2026): tuning cases, so a miss fails; their fresh set is reported only */
+  const RC=JSON.parse(fs.readFileSync(path.join(ROOT,'test/tools/refs/router-cost.json'),'utf8'));console.log(`cost questions and near misses (${RC.cases.length} cases)`);const bc=score(RC.cases,true);
+  if(RC.fresh.length){console.log(`cost questions written after the patterns were frozen (${RC.fresh.length} cases)`);score(RC.fresh,true)}
+  /* every question the specialists are scored on (spec-suite.mjs): one that is not routed is answered by the plain assistant, which has no rules. A miss
+     outside quantity surveying is reported; one inside it fails */let bq=0;console.log('the specialists\u2019 own scoring questions');
+  for(const d of ['arch','elec','mech','cns','qs']){const n=score(JSON.parse(fs.readFileSync(path.join(ROOT,`test/tools/refs/spec-${d}.json`),'utf8')).cases.map(c=>({q:c.q,label:d})),true);if(d==='qs')bq=n}
+  process.exit(bt||bc||bq?1:0)}
