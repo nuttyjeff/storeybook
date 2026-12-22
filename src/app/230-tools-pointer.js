@@ -263,7 +263,7 @@ function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInP
 function seatWindows(orig,dx,dy){const l=orig.map(([id,o0])=>[byId(id),o0]).filter(([o])=>o);
   /* only when windows are moved on their own; moving walls or rooms with them carries them along unchanged */
   if(!l.length||l.some(([o])=>!isWallMount(o)&&!(o.t==='item'))||l.some(([o])=>o.t==='room'||o.t==='wall'))return;
-  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if(isWallMount(o))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
+  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if(isWallMount(o)&&!carpRiding(o0,orig))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
 function moveObj(o,o0,dx,dy){
   if(o.t==='item'||o.t==='text'){o.x=o0.x+dx;o.y=o0.y+dy}
   else if(o.t==='room'||o.t==='wall')o.pts=o0.pts.map(p=>[p[0]+dx,p[1]+dy]);

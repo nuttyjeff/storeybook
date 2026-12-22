@@ -7,12 +7,14 @@
 /* the systems on show on this floor, in the order of SVC_SYS */
 function svcLegendSys(){const has=new Set();S.objs.forEach(o=>{let k=null;if(svcRun(o))k=svcSys(o);else if(isRiser(o))k=svcSys(o);else if(isDev(o))k=devSysOf(o);if(k&&!has.has(k)&&visible(o))has.add(k)});
   return LY('svc')?Object.keys(SVC_SYS).filter(k=>has.has(k)):[]}
+/* on a phone a long key covers half the plan, so it starts folded there until the user opens it */
+const svcLegFold=n=>P.svcLegShut==null?PHONE()&&n>5:!!P.svcLegShut;
 function svcLegend(){let el=document.getElementById('svc-legend');const L=svcLegendSys();
   if(!L.length){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='svc-legend';el.className='svc-legend';const m=$('#main');if(!m)return;m.appendChild(el);
-    el.addEventListener('click',e=>{if(!e.target.closest('[data-svleg]'))return;e.stopPropagation();P.svcLegShut=!P.svcLegShut;savePrefs();svcLegend()});
+    el.addEventListener('click',e=>{if(!e.target.closest('[data-svleg]'))return;e.stopPropagation();P.svcLegShut=!svcLegFold(svcLegendSys().length);savePrefs();svcLegend()});
     /* a press on the key is not a press on the plan under it */['pointerdown','mousedown','touchstart','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
-  const shut=!!P.svcLegShut,dark=isDark(),sig=L.join()+'|'+shut+'|'+dark;el.hidden=false;if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  const shut=svcLegFold(L.length),dark=isDark(),sig=L.join()+'|'+shut+'|'+dark;el.hidden=false;if(el.dataset.sig===sig)return;el.dataset.sig=sig;
   el.innerHTML=`<button type="button" class="svl-h" data-svleg aria-expanded="${!shut}" title="${shut?'Show':'Fold away'} the services legend">Services<span class="svl-n">${shut?' · '+L.length:''}</span><span aria-hidden="true">${shut?'▸':'▾'}</span></button>`+
     (shut?'':`<ul>${L.map(k=>`<li data-sys="${k}"><i style="background:${svcColor({sys:k},dark)}"></i><b>${SVC_SYS[k].code}</b><span>${SVC_SYS[k].n}</span></li>`).join('')}</ul>`);svcLegendPlace()}
 /* the key keeps under whatever else sits at the top of the plan where it is: the tool's hint (one or two lines on a wide window) and the Security

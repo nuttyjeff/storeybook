@@ -19,3 +19,6 @@ function frameFit(dir){const{THREE,camera,controls}=T3,C=controls.target,D=new T
   d=Math.max(d,0.5);camera.position.copy(C).addScaledVector(D,d);return d}
 /* something was added beside the plan while 3D is open (a room from a template): show it all once it is drawn */
 function frameNext(){if(is3D&&T3&&!WALK.on){T3.framed=false;schedule3D()}}
+/* name and value rows whose value may be long: side by side when they fit on one line, else the value on its own line under the name, never broken up
+   in a narrow column (the conference room measurements) */
+{const st=document.createElement('style');st.textContent='.kv-fit{display:block}.kv-fit>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:2px 0}.kv-fit dt{flex:0 1 auto}.kv-fit dd{flex:1 0 auto;max-width:100%;overflow-wrap:anywhere}';document.head.appendChild(st)}

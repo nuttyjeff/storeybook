@@ -47,7 +47,7 @@ function suMoveStart(list,base){const kit=list.concat(carried(list));suCP();
 function suMoveApply(d){const m=SU.mv;if(!m)return;m.d=d;
   if(m.copy)m.copies.forEach(([n,o0])=>moveObj(n,o0,d[0],d[1]));else m.orig.forEach(([id,o0])=>{const o=byId(id);if(o)moveObj(o,o0,d[0],d[1])});
   /* items that hang on a wall face (displays, panels, wall FCUs) sit on the wall they are moved to, as they do with a plain drag; an axis lock (arrow keys) moves them freely */
-  if((d[0]||d[1])&&!m.akey){const mv=(m.copy?m.copies:m.orig.map(([id,o0])=>[byId(id),o0])).filter(x=>x[0]);if(mv.every(x=>x[0].t==='item'))mv.forEach(([o,o0])=>{if(isFaceMount(o))seatWindow(o,[o0.x+d[0],o0.y+d[1]],Math.max(600,fs(24)),wallAt([o0.x,o0.y],o.d/2+400))})}
+  if((d[0]||d[1])&&!m.akey){const mv=(m.copy?m.copies:m.orig.map(([id,o0])=>[byId(id),o0])).filter(x=>x[0]);if(mv.every(x=>x[0].t==='item'))mv.forEach(([o,o0])=>{if(isFaceMount(o)&&!carpRiding(o0,m.orig))seatWindow(o,[o0.x+d[0],o0.y+d[1]],Math.max(600,fs(24)),wallAt([o0.x,o0.y],o.d/2+400))})}
   clashDirty=true;if(is3D)suB3();else render()}
 function suCopyToggle(){const m=SU.mv||SU.rt;if(!m)return;m.copy=!m.copy;
   if(m.copy){/* originals go back; the copies follow the pointer */m.orig.forEach(([id,o0])=>{const o=byId(id);if(o)Object.assign(o,clone(o0))});const src=m.orig.map(x=>x[1]),cl=suClones(src);cl.forEach(n=>S.objs.push(n));m.copies=cl.map((n,i)=>[n,src[i]])}

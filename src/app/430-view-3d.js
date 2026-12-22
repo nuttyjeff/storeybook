@@ -146,7 +146,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     e.stopPropagation();const grp=e.altKey?[it]:groupOf(it);
     if(addMod(e)){grp.forEach(x=>sel.has(x.id)?sel.delete(x.id):sel.add(x.id));renderInspector();sel3DApply();return}
     if(!sel.has(it.id)){sel=new Set(grp.map(x=>x.id));renderInspector();sel3DApply()}
-    const list=selList().filter(o=>o.t==='item');const gs={};group.children.forEach(c=>{if(c.userData.id)gs[c.userData.id]=c});
+    let list=selList().filter(o=>o.t==='item');list=list.concat(carried(list));const gs={};group.children.forEach(c=>{if(c.userData.id)gs[c.userData.id]=c});
     mv3={p0:p,pid:e.pointerId,orig:list.map(o=>[o.id,clone(o)]),gs,dx:0,dy:0,moved:false};try{capPtr(cv,e.pointerId)}catch(err){}},true);
   /* a second finger while a 3D move is under way locks it to one axis (as on the plan); it never reaches the orbit controls */
   cv.addEventListener('pointerdown',e=>{if(mv3&&e.pointerId!==mv3.pid&&e.pointerType!=='mouse'&&mv3.hold==null){mv3.hold=e.pointerId;e.stopPropagation();e.preventDefault();toast('Axis locked · lift the second finger to free')}},true);
@@ -156,7 +156,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     if(P.osnap&&!e.altKey){const r=objSnap(mv3.orig,dx,dy);dx=r[0];dy=r[1]}
     if(e.shiftKey||mv3.hold!=null){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}
     mv3.dx=dx;mv3.dy=dy;const s=0.001;mv3.orig.forEach(([id,o0])=>{const g=mv3.gs[id];if(!g)return;const o=byId(id);
-      if(isWallMount(o)&&!e.altKey){const t=clone(o0);if(seatWindow(t,[o0.x+dx,o0.y+dy],600,mv3.cur&&mv3.cur[id]!==undefined?mv3.cur[id]:((mv3.cur=mv3.cur||{})[id]=wallAt([o0.x,o0.y],60)))){g.position.set(t.x*s,(+o0.z||0)*s,t.y*s);g.rotation.y=-(t.r||0)*Math.PI/180;mv3.seat=mv3.seat||{};mv3.seat[id]=t;return}}if(mv3.seat)delete mv3.seat[id];g.position.set((o0.x+dx)*s,(+o0.z||0)*s,(o0.y+dy)*s)});
+      if(isWallMount(o)&&!e.altKey&&!carpRiding(o0,mv3.orig)){const t=clone(o0);if(seatWindow(t,[o0.x+dx,o0.y+dy],600,mv3.cur&&mv3.cur[id]!==undefined?mv3.cur[id]:((mv3.cur=mv3.cur||{})[id]=wallAt([o0.x,o0.y],60)))){g.position.set(t.x*s,(+o0.z||0)*s,t.y*s);g.rotation.y=-(t.r||0)*Math.PI/180;mv3.seat=mv3.seat||{};mv3.seat[id]=t;return}}if(mv3.seat)delete mv3.seat[id];g.position.set((o0.x+dx)*s,(+o0.z||0)*s,(o0.y+dy)*s)});
     $('#coords').textContent=`${fmt(mv3.orig[0][1].x+dx)}, ${fmt(mv3.orig[0][1].y+dy)} mm`});
   const end3=e=>{if(!mv3)return;if(e&&e.pointerId!==mv3.pid){if(e.pointerId===mv3.hold){mv3.hold=null;e.stopPropagation()}return}const m=mv3;mv3=null;down=null;if(!m.moved)return;m.orig.forEach(([id,o0])=>{const o=byId(id);if(!o)return;moveObj(o,o0,m.dx,m.dy);const t=m.seat&&m.seat[id];if(t){o.x=t.x;o.y=t.y;o.r=t.r;o.d=t.d}});clashDirty=true;markDirty();render();renderInspector();build3D()};
   cv.addEventListener('pointerup',end3,true);cv.addEventListener('pointercancel',end3,true);

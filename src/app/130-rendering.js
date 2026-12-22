@@ -102,7 +102,7 @@ function draw(){
   /* the axes, as SketchUp draws them (Jeff, 8 Dec 2026): a red line and a green line right across the plan through the origin, solid on one side and dotted on the other. Red is solid to the right. Green is solid up the screen, as in SketchUp's top view, although StoreyBook's y grows down the screen */{let og=$('#L-origin');if(!og){og=document.createElementNS('http://www.w3.org/2000/svg','g');og.id='L-origin';og.setAttribute('pointer-events','none');$('#L-grid').appendChild(og)}const w=fs(1.6),da=`${fs(3)} ${fs(5)}`,E=200000;og.innerHTML=P.axes===false?'':`<line x1="0" y1="0" x2="${E}" y2="0" stroke="#e53935" stroke-width="${w}"/><line x1="0" y1="0" x2="${-E}" y2="0" stroke="#e53935" stroke-width="${w}" stroke-dasharray="${da}"/><line x1="0" y1="0" x2="0" y2="${-E}" stroke="#2e9e44" stroke-width="${w}"/><line x1="0" y1="0" x2="0" y2="${E}" stroke="#2e9e44" stroke-width="${w}" stroke-dasharray="${da}"/>`}
   /* the top bar's switch for the drawing underneath */{const ub=$('#b-under');if(ub){const u=S.underlay,has=!!(u&&u.src);ub.hidden=!has;if(has){const on=u.visible!==false;ub.setAttribute('aria-pressed',on);ub.title=on?'Hide the drawing underneath':'Show the drawing underneath';ub.setAttribute('aria-label',ub.title)}}}
   // rooms
-  let rs='',an='',ro='';
+  let rs='',an='',ro='';roomLblPlace();
   const wallPx=P.wall>0?Math.max(1.5,P.wall*k):1.5;
   /* larger rooms first, so a room drawn round others never covers them: the smaller ones stay visible and are what a click inside them picks (found on an iPad, 26 Nov 2026) */
   S.objs.filter(o=>o.t==='room').map((o,i)=>[o,i,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).map(x=>x[0]).forEach(o=>{
@@ -112,7 +112,7 @@ function draw(){
     /* the fill here; the outline is drawn after every room's fill (ro), so no room ever hides another room's walls, however they overlap */
     if(LY('walls')){rs+=`<path data-id="${o.id}" class="room-f room-fill${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}"${fc&&!sel.has(o.id)?` style="fill:${fc};fill-opacity:.6"`:''}/>`;
       if(!o.nowall)ro+=`<path class="room-f room-o${sel.has(o.id)?' sel':''}${mg?' mig-'+mg.st:''}" d="${d}" stroke-width="${wallPx}" vector-effect="non-scaling-stroke"/>`}
-    const c=centroid(o.pts),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
+    const c=roomLblC(o),area=Math.abs(polyArea(o.pts))/1e6,b=bboxPts(o.pts);
     if((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36){
       if(LY('labels'))an+=`<text class="room-lbl" x="${c[0]}" y="${c[1]-fs(3)}" font-size="${fs(13)}" text-anchor="middle">${esc(o.name||'Room')}</text>`;if(LY('areas'))an+=`<text class="room-area" x="${c[0]}" y="${c[1]+(LY('labels')?fs(13):0)}" font-size="${fs(11)}" text-anchor="middle">${area.toFixed(1)} m²</text>`;
       /* a room whose ceiling differs from its floor's says so under its name */if(LY('labels'))an+=fcPlanLabel(o,c,(LY('labels')?fs(13):0)+(LY('areas')?fs(13):0)+(mg?fs(13):0));
@@ -132,7 +132,7 @@ function draw(){
   /* a camera's view, live in Details while it moves or turns: how much floor it sees, walls taken off */
   {const el=document.getElementById('cctv-cov');if(el&&sel.size===1){const o=byId([...sel][0]);if(o&&isCCTV(o)){const A=Math.abs(polyArea(cctvPoly(o))),full=Math.PI*Math.pow(o.range||15000,2)*(o.fov||90)/360;el.textContent=`Sees about ${Math.round(A/1e6)} m² of floor${A<full*0.98?', the rest blocked by walls':''}`}}}
   // zones and items
-  let zs='',is='';
+  let zs='',is='';const rmBox=svcRoomLblBoxes();
   /* column grid: chain-dot lines with numbered and lettered bubbles */
   const GR=S.bld&&S.bld.grid;if(GR&&LY('cgrid')&&GR.X&&GR.X.length&&GR.Y&&GR.Y.length){const ext=2400,r=420,x0=GR.X[0]-ext,x1=GR.X.at(-1)+ext,y0=GR.Y[0]-ext,y1=GR.Y.at(-1)+ext;
     GR.X.forEach((x,i)=>{zs+=`<line class="cgl" x1="${x}" y1="${y0+r}" x2="${x}" y2="${y1}"/><circle class="cgb" cx="${x}" cy="${y0}" r="${r}"/><text class="cgt" x="${x}" y="${y0}" font-size="${r}">${i+1}</text>`});
@@ -150,7 +150,7 @@ function draw(){
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
     {const gs=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;/* a device is drawn after the service runs, so it is on top of its run and is what a click there picks */if(isDev(o)&&!isDevFloor(o))devG+=gs;else is+=gs}
     const lb=itemLabel(o);
-    if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
+    if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);if(!itemLblHidden(o,rmBox,o.x,o.y,t,fs(f),vert?90:0))an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
   });
   /* service runs, risers and devices are on the Services layer, each system shown or hidden on its own (visible) */if(LY('svc')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}
   $('#L-zones').innerHTML=zs;$('#L-items').innerHTML=is;
