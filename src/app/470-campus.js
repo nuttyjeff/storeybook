@@ -148,7 +148,7 @@ function exportSTL(scale,printable){if(!T3)return;scale=scale||1;const{THREE}=T3
   download((S.name||'plan')+(bldView?' building':'')+(scale>1?` 1-${scale}`:'')+'.stl',new Blob([buf],{type:'model/stl'}));toast(`3D model saved: ${N.toLocaleString()} triangles${scale>1?` at 1:${scale}`:' at full size'}, millimetres, Z up`)}
 $('#v3-stl').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-stl'),open=p.hidden;closePops();if(!open)return;const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-260,r.left))+'px';p.style.top=(r.bottom+6)+'px';p.hidden=false});
 $('#stl-go').addEventListener('click',()=>{$('#pop-stl').hidden=true;exportSTL(+$('#stl-scale').value||1,$('#stl-print').checked)});
-$('#v3-png').addEventListener('click',()=>{if(!T3)return;T3.renderer.render(T3.scene,T3.camera);T3.renderer.domElement.toBlob(b=>{if(b){download((S.name||'plan')+' 3D.png',b);toast('3D image saved')}},'image/png')});
+$('#v3-png').addEventListener('click',()=>{if(!T3)return;T3.renderer.render(T3.scene,T3.camera);map3DPic(T3.renderer.domElement).toBlob(b=>{if(b){download((S.name||'plan')+' 3D.png',b);toast('3D image saved')}},'image/png')});
 window.addEventListener('resize',()=>{if(is3D)size3D()});
 if(window.ResizeObserver&&$('#v3'))new ResizeObserver(()=>{if(is3D&&T3)size3D()}).observe($('#v3'));
 ['resize','orientationchange'].forEach(t=>window.addEventListener(t,()=>{if(is3D&&T3){size3D();setTimeout(()=>{if(is3D&&T3)size3D()},120)}}));

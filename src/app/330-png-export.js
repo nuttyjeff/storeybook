@@ -46,7 +46,7 @@ async function exportPNG(){
   const nr=Math.max(350,Math.min(w,h)*0.03);const north=northSVG(x0+w-m*0.5-nr*0.2,y0+m*0.5+nr*0.2,nr,num(S.north,0));
   const out=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${x0} ${y0} ${W} ${h}" width="${Math.round(W*sc)}" height="${Math.round(h*sc)}"><style>${css}</style><rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="${cs.getPropertyValue('--paper')}"/>${parts}${north}${lg?lg.svg:''}</svg>`;
   V.x=keep.x;V.y=keep.y;V.k=keep.k;sel=ss;applyView();draw();
-  try{const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out));const cv=document.createElement('canvas');cv.width=Math.round(W*sc);cv.height=Math.round(h*sc);cv.getContext('2d').drawImage(img,0,0);
+  try{const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out));const cv=document.createElement('canvas');cv.width=Math.round(W*sc);cv.height=Math.round(h*sc);cv.getContext('2d').drawImage(img,0,0);mapStamp(cv);
     cv.toBlob(bl=>{if(!bl)return toast('PNG export failed');download((S.name||'plan')+'.png',bl);/* the tutorial's Export step waits for this */if(typeof TUT!=='undefined'&&TUT.on)TUT.f.png=1;toast('PNG exported')},'image/png')}catch(e){toast('PNG export failed: '+e.message)}
 }
 

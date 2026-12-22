@@ -23,7 +23,7 @@ const isBnd=o=>!!o&&o.t==='wall'&&o.site==='boundary';
 function siteBnd(){const here=S.objs.find(isBnd);if(here)return here;const b=S.bld;if(!b)return null;let gnd=false;try{gnd=!roofMode&&b.levels.indexOf(bldLevel(S))===groundI(b)}catch(e){}return gnd?null:(b.cores||[]).find(isBnd)||null}
 const spArea=o=>Math.abs(polyArea(o.pts))/1e6;
 /* the line the setback leaves: the boundary moved in by the setback on every side */
-function spSetback(o){const d=+o.setback;if(!(d>0)||!o.pts||o.pts.length<3)return null;try{const p=insetPoly(o.pts,d);return Math.abs(polyArea(p))<Math.abs(polyArea(o.pts))&&p.every(q=>isFinite(q[0])&&isFinite(q[1]))?p:null}catch(e){return null}}
+function spSetback(o){const d=+o.setback;if(!(d>0)||!o.pts||o.pts.length<3)return null;try{return plotInset(o.pts,d)}catch(e){return null}}
 /* rooms reaching outside the boundary, or into its setback: points along every edge are tested, so a room that crosses a notch in the boundary is caught too */
 function spRoomCheck(rooms,B){if(!B||!B.pts||B.pts.length<3)return[];const P=B.pts,SB=spSetback(B),out=[],dEdge=(x,y,poly)=>{let m=1e18;for(let i=0;i<poly.length;i++){const v=segDist(x,y,poly[i],poly[(i+1)%poly.length]);if(v<m)m=v}return m};
   rooms.forEach(r=>{if(!r.pts||r.pts.length<3)return;let worst=null;for(let i=0;i<r.pts.length;i++){const a=r.pts[i],c=r.pts[(i+1)%r.pts.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.max(1,Math.ceil(L/2000));
@@ -33,7 +33,7 @@ function spRoomCheck(rooms,B){if(!B||!B.pts||B.pts.length<3)return[];const P=B.p
 /* drawn on the plan over the rooms the check finds */
 function siteBadSVG(){if(!LY('site')||!LY('walls'))return'';const B=siteBnd();if(!B)return'';return spRoomCheck(S.objs.filter(o=>o.t==='room'&&visible(o)),B).map(v=>`<path class="sbnd-bad" d="M${v.room.pts.map(p=>p[0]+' '+p[1]).join('L')}Z"><title>${esc(v.room.name||'Room')}: ${v.kind==='out'?'outside the site boundary':'inside the setback'}</title></path>`).join('')}
 function siteBndSVG(o,on){const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L')+'Z',sb=spSetback(o),c=centroid(o.pts);
-  return`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="sbnd${on}" d="${d}"${o.col?` style="stroke:${o.col}"`:''}/>${sb?`<path class="sbnd-sb" d="M${sb.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`:''}${LY('areas')||LY('labels')?`<text class="sbnd-lab" x="${c[0]}" y="${c[1]}" font-size="${fs(12)}" text-anchor="middle">Site ${sqm(spArea(o))} m²${sb?'':' · setback not set'}</text>`:''}`}
+  return`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="sbnd${on}" d="${d}"${o.col?` style="stroke:${o.col}"`:''}/>${sb?`<path class="sbnd-sb" d="M${sb.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`:''}${LY('areas')||LY('labels')?`<text class="sbnd-lab" x="${c[0]}" y="${c[1]}" font-size="${fs(12)}" text-anchor="middle">Site ${sqm(spArea(o))} m²${sb?'':+o.setback>0?' · setback leaves no room':' · setback not set'}</text>`:''}`}
 /* the AI's checks: every floor's rooms against the boundary and its setback */
 function spAIIssues(F,rooms,B,say){spRoomCheck(rooms,B).forEach(v=>say('sb'+v.kind+v.room.id,`${F}: room "${v.room.name}" (id ${v.room.id}) ${v.kind==='out'?'reaches outside the site boundary':`reaches into the ${fmt(+B.setback)} mm setback`} by up to ${Math.round(v.by)} mm, near (${Math.round(v.x)},${Math.round(v.y)}). Every block must stay inside the site boundary${+B.setback>0?' and its setback':''}: move it in or make it smaller.`))}
 /* the site as the AI sees it in the plan summary */

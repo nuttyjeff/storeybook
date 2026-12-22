@@ -19,14 +19,14 @@ const shRoomFor=(sz,k)=>{const A=shArea(sz),z=A.z;return k==='side'?{x:A.x+z*10,
 function shList(cfg,m){const L=[],st2=cfg.stage===2,grp=kind=>{const g=new Map();m.fl.forEach(f=>{const s=shSig(m,f,kind);if(!g.has(s))g.set(s,[]);g.get(s).push(f)});return[...g.values()]},cnt={};
   const add=(id,pre,base,title,o)=>{const n=cnt[pre+base]=(cnt[pre+base]||0)+1;L.push(Object.assign({id,no:pre+'-'+(base+n),title,empty:false},o))},plans=(kind,id,pre,base,name)=>grp(kind).forEach(fs2=>{const f=fs2[0],d=/^svc:(.+)$/.exec(kind);let empty=false;if(d)empty=!shOn(f.l,objs=>objs.some(o=>(svcRun(o)&&(d[1]==='all'||shSysDisc(svcSys(o))===d[1]))||(o.t==='item'&&(d[1]==='all'?shItemDisc(o).length&&!isCeil(o):shItemDisc(o).includes(d[1])))));if(kind==='ceil')empty=!f.objs.some(o=>isCeil(o)||isDev(o))&&!shOn(f.l,objs=>objs.some(o=>o.t==='room'&&roomCeil(o).kind==='own'));if(!f.n)empty=true;
       add(id+':'+f.id,pre,base,`${name}, ${shSpan(fs2)}`,{type:'plan',f,floors:fs2,kind:kind.split(':')[0],disc:d?d[1]:'',empty})});
-  L.push({id:'cover',no:'A-000',title:'Cover sheet and drawing list',type:'cover'});
+  L.push({id:'cover',no:'A-000',title:'Cover sheet and drawing list',type:'cover'});plotSheetAdd(L);
   plans('arch','arch','A',100,'Floor plan');if(st2)plans('ceil','rcp','A',400,'Reflected ceiling plan');
   [[0,1],[0,-1],[1,0],[-1,0]].forEach((o,i)=>{const nm=shFacing(m,o);add('elev'+i,'A',200,`${nm} elevation`,{type:'elev',n:[-o[0],-o[1]]})});
   const cuts=shCuts(m);add('secA','A',300,'Section A-A',{type:'sec',cut:cuts[0],t:'A'});if(st2)add('secB','A',300,'Section B-B',{type:'sec',cut:cuts[1],t:'B'});
   plans('struct','struct','S',100,'Structural plan');
   if(st2){plans('svc:mech','mech','M',100,'Mechanical services plan');plans('svc:elec','elec','E',100,'Electrical services plan');plans('svc:plumb','plumb','P',100,'Plumbing and sanitary plan');plans('svc:fire','fire','F',100,'Fire services plan')}else plans('svc:all','svc','ME',100,'Services concept plan');
   L.forEach(s=>{const e=cfg.ed&&cfg.ed[s.id]||{};s.auto={no:s.no,title:s.title};if(e.no)s.no=e.no;if(e.title)s.title=e.title;const t=cfg.tick&&cfg.tick[s.id];s.on=t===undefined?!s.empty:!!t;
-    if(s.type==='cover')return;const R=shRoomFor(cfg.size,s.type==='plan'?'plan':s.type==='elev'?'side':'sec');let w,h;if(s.type==='plan'){w=m.bb.x1-m.bb.x0;h=m.bb.y1-m.bb.y0;if(m.G){w=Math.max(m.bb.x1,...m.G.X)-Math.min(m.bb.x0,...m.G.X);h=Math.max(m.bb.y1,...m.G.Y)-Math.min(m.bb.y0,...m.G.Y)}}else{const q=shSideBox(m,s.type==='elev'?s.n:s.cut.n,s.type==='elev'?null:s.cut.a[0]*s.cut.n[0]+s.cut.a[1]*s.cut.n[1]);w=q.u1-q.u0;h=q.v1-q.v0}
+    if(s.type==='cover'||plotSheetSize(s,cfg))return;const R=shRoomFor(cfg.size,s.type==='plan'?'plan':s.type==='elev'?'side':'sec');let w,h;if(s.type==='plan'){w=m.bb.x1-m.bb.x0;h=m.bb.y1-m.bb.y0;if(m.G){w=Math.max(m.bb.x1,...m.G.X)-Math.min(m.bb.x0,...m.G.X);h=Math.max(m.bb.y1,...m.G.Y)-Math.min(m.bb.y0,...m.G.Y)}}else{const q=shSideBox(m,s.type==='elev'?s.n:s.cut.n,s.type==='elev'?null:s.cut.a[0]*s.cut.n[0]+s.cut.a[1]*s.cut.n[1]);w=q.u1-q.u0;h=q.v1-q.v0}
     s.size=[w,h];s.best=shScaleFor(w,h,R.w,R.h);s.scale=e.scale||s.best;s.over=w/s.scale>R.w+0.5||h/s.scale>R.h+0.5});
   return L}
 /* ---- the strip down the right of every sheet: legend, notes, north, scale, title block ---- */
@@ -45,7 +45,7 @@ function shFrame(C,cfg,s,m,info){const Q=SH_SIZE[cfg.size],mg=Q.m,z=Q.z,W=Q.w,H=
   if(info.key){const b=bot-ly-z*3;if(b>z*7){const h=Math.min(b,iw*0.7);shT(C,sx+p,ly+z*2,'Where it is cut',z*1.1,{b:true});info.key(sx+p,ly+z*2.6,iw,h)}}}
 /* ---- one sheet. list is the whole set, for the cover ---- */
 function shSheet(s,cfg,m,list){return shWith(()=>{const Q=SH_SIZE[cfg.size],C=shNew(Q.w,Q.h),A=shArea(cfg.size),z=A.z;let info={};
-    shClip(C,A.x,A.y,A.w,A.h,()=>{if(s.type==='cover')info=shCover(C,cfg,m,list,A);
+    shClip(C,A.x,A.y,A.w,A.h,()=>{if(s.type==='cover')info=shCover(C,cfg,m,list,A);else if(s.type==='site')info=plotSheet(C,m,s,A);
       else if(s.type==='plan')shOn(s.f.l,()=>{let bb=m.bb;if(m.G)bb={x0:Math.min(bb.x0,...m.G.X),x1:Math.max(bb.x1,...m.G.X),y0:Math.min(bb.y0,...m.G.Y),y1:Math.max(bb.y1,...m.G.Y)};const V2=shView(C,bb,shRoomFor(cfg.size,'plan'),s.scale,z);s.view=V2.M;V.k=V2.k*10/z;info=SH_PLAN[s.kind](V2,m,s.f,s.disc);if(s.kind!=='svc'&&(s.kind==='arch'))shMarks(V2,m,cfg);if(s.floors.length>1)info.notes.unshift(`${shSpan(s.floors)} are the same on this drawing.`)});
       else if(s.type==='elev'){info=shSide(C,m,shRoomFor(cfg.size,'side'),s.scale,z,s.n,null);info.notes=['Levels are in metres from the ground floor; heights between them in mm.'];if(info.fallback)info.notes.push('Outline of each floor only: the 3D library is not available here.')}
       else if(s.type==='sec'){info=shSection(C,m,shRoomFor(cfg.size,'sec'),s.scale,z,s.cut);info.notes=['Levels are in metres from the ground floor; heights between them in mm.',s.t==='A'&&S.section&&S.section.a?'Cut along the section line drawn on the plan.':'Cut where the app chose. Draw a section line on the plan (Section tool) to choose it.'];const cs=shCuts(m);info.key=(x,y,w,h)=>shKey(C,m,x,y,w,h,[{c:s.cut,t:s.t}])}});

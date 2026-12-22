@@ -132,7 +132,7 @@ function migratePlan(raw,asIs){
   p.objs.forEach(o=>{const n=normObj(o,seen);if(n==='unknown')extra.push(o);else if(n)objs.push(n);else bad++});
   /* a typed service run is one straight piece: a saved one with bends becomes its pieces (old trunking with no system is left whole) */objs=svcSplit(objs,seen);
   let u=p.underlay;
-  if(u&&typeof u==='object'){u=Object.assign({},u);['x','y','w','h','mpp'].forEach(k=>u[k]=num(u[k],k==='mpp'?10:0));if(!(u.mpp>0))u.mpp=10;if(u.src&&typeof u.src!=='string')u.src=null}else u=null;
+  if(u&&typeof u==='object'){u=Object.assign({},u);['x','y','w','h','mpp'].forEach(k=>u[k]=num(u[k],k==='mpp'?10:0));if(!(u.mpp>0))u.mpp=10;if(u.src&&typeof u.src!=='string')u.src=null;/* a map under the plan: its place is kept, never a picture (296-map-ground.js) */if(u.map!==undefined){u.map=mapClean(u.map);if(u.map)delete u.src;else delete u.map}}else u=null;
   if(fileV>PLAN_V)notes.unshift(`This file was saved by a newer version of the planner (plan format ${fileV}). Get the latest planner to see everything in it`);
   if(extra.length)notes.push(`${extra.length} ${extra.length===1?'object':'objects'} from a newer version kept but not shown`);
   if(bad)notes.push(`${bad} damaged ${bad===1?'object was':'objects were'} skipped`);
