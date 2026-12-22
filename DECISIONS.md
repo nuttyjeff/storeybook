@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **22 Dec 2026 · I1. Replanning the rooms takes out the services, hand-drawn ones too.** *What it is:* when the rooms of a floor are planned again (the planner, the interview's design, or the design team), the ducts, pipes, trays and ceiling devices that were laid out for the old rooms no longer fit. They used to stay and clash with the new walls and core: 80 clashes on one eight-storey office. Now they are all removed from the replanned floors and the reply says so; a riser stays if it is still inside a shaft and clear of the new stairs and lifts. *Where it shows:* any plan that already has services when the rooms are planned again. *The question:* this also removes runs a person drew by hand, as already happens to hand-drawn sprinklers. One Undo brings everything back. *Options:* (a) remove all, say so (built). The floor is clean and Services lays it out again. (b) Keep hand-drawn runs and list them as clashes for the person to move. Nothing drawn by hand is lost, but the floor starts with clashes. *Cost or risk:* with (a) a person who misses the line in the reply loses hand work unless they undo. *Can it change later:* yes. *Recommended:* (b) for hand-drawn runs, (a) for laid-out ones: hand work is the person's own. *Meanwhile:* (a).
 
 ## Answered
 

@@ -3,7 +3,7 @@
    window.__osp.aiRun, the layer the AI's answers use. Every check fails on the code before this work: none of it was there. */
 import fs from 'node:fs';
 import {ev} from './_lib.mjs';
-import {layOut} from '../../../tools/clash-suite.mjs';
+import {layOut,pathRun,PATHS} from '../../../tools/clash-suite.mjs';
 const R=(name,x,y,w,h)=>({do:'room',name,x,y,w,h}),P=(code,x,y,rotation)=>({do:'place',code,x,y,rotation}),FL=n=>Array.from({length:n},(_,i)=>'L'+(i+1));
 /* an office of n storeys, 36 x 23 m: offices both sides of a corridor; stairs, lifts, toilets, a pantry, a plant room and a shaft in the core; columns on a grid */
 const TOWER=n=>[[{do:'clear_floor'},R('Corridor',0,9000,36000,2000),R('Open office north',0,0,22000,9000),R('Meeting 1',22000,0,5000,9000),R('Meeting 2',27000,0,4000,9000),R('Director',31000,0,5000,9000),R('Stair 1',0,11000,3000,6000),
@@ -139,4 +139,14 @@ T('s-mech-order','Services of one floor do not run into each other, whichever is
   const q=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const e=o.aiRun([{do:'clear_floor'},{do:'room',name:'Open office',x:0,y:0,w:45000,h:6000},{do:'place',code:'WMC6045',x:1000,y:2000,rotation:0},{do:'place',code:'WS1470',x:42000,y:2000,rotation:0}]).err;o.aiRun([{do:'elec_elv'}]);
     e.push(...o.aiRun(Array.from({length:32},(_,i)=>({do:'riser',system:'dw',x:10150,y:250+i*150}))).err);e.push(...o.aiRun([{do:'elec_data'}]).err);const L=o.S().objs.filter(t=>t.t==='trunk'&&t.sys==='dt').map(t=>t.pts);return{e,L,over:L.some(p=>p.some((a,i)=>i&&(a[0]-10150)*(p[i-1][0]-10150)<0&&Math.min(a[1],p[i-1][1])<4900)),n:o.svcClashAll().reduce((s,f)=>s+f.list.length,0)}});
   d.pipes=q;out.push(!q.e.length,q.L.length>0,!q.over,q.n===0);return out}),
+/* ---- with sprinklers wherever a rule asks for them (22 Dec 2026): lights under a low tray, a device a run is pulled aside to, services of rooms planned again ---- */
+T('s-mech-lighthang','A light that cannot hang below a run in an open ceiling (headroom) keeps out of its way in plan instead: a corridor with a data tray just over head height gets its lights and emergency lights beside the tray, none at its level; the design team on an eight-storey office of 4,800 m2 ends with no must-fix and no clash',async(pg,d)=>{
+  d.a=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const e=o.aiRun([{do:'clear_floor'},{do:'room',name:'Corridor',x:0,y:0,w:20000,h:2000}]).err;o.S().objs.find(q=>q.t==='room').fc=0;
+    e.push(...o.aiRun([{do:'service',system:'dt',pts:[[500,1070],[19500,1070]],level:{below_soffit:1520}}]).err,...o.aiRun([{do:'elec_lighting'}]).err);const L=o.S().objs.filter(q=>q.t==='item'&&/^(DL150|EML)$/.test(q.code));return{e,n:L.length,em:L.filter(q=>q.code==='EML').length,lum:o.designReview({fresh:true}).issues.filter(i=>/^elec\.lum/.test(i.id)).map(i=>i.text)}});
+  d.b=await pathRun(pg,PATHS[0]);return[!d.a.e.length,d.a.n>=8&&d.a.em===2,!d.a.lum.length,!d.b.err.length&&!d.b.must.length&&!d.b.list.length]}),
+Object.assign(T('s-mech-devclear','A diffuser keeps clear of a column when its duct is pulled into line with the air handling unit: the interview\'s design of eight storeys of 40 x 30 m, then the design team on it, ends with no must-fix and no clash',async(pg,d)=>{d.r=await pathRun(pg,PATHS[1]);d.r.list=d.r.list.slice(0,5);return[!d.r.err.length,!d.r.must.length,!d.r.list.length,!d.r.open]}),{timeout:240000}),
+T('s-mech-replan','Rooms planned afresh take with them the ducts, pipes, drains and ceiling devices laid out for the old rooms and core, and the answer says so; laid out again, nothing runs into the new core',async(pg,d)=>{d.r=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());const svc=()=>o.S().bld.levels.map(l=>[].concat(l.fit||[],l.base||[]).filter(q=>q.t==='trunk'||/^d(df|rg|eg|vl|co|ft)$/.test(q.shape||'')).length),cl=()=>o.svcClashAll().reduce((a,f)=>a+f.list.length,0),c={do:'plan_floor',storeys:8,size:[40,30],people:50};
+    const e=o.aiRun([c]).err;o.strPropose('all');e.push(...o.aiRun([{do:'design_services',system:'all'}]).err);const s0=svc(),c0=cl(),r=o.aiRun([Object.assign({},c,{people:40,replace:true,rooms:[{name:'Meeting room',qty:2,seats:12,per:'floor'}]})]);e.push(...r.err);const s1=svc(),c1=cl();
+    e.push(...o.aiRun([{do:'design_services',system:'all'}]).err);return{e,s0,s1,c0,c1,c2:cl(),s2:svc(),say:r.info.filter(t=>/^The ducts, pipes.* on 8 floors were laid out for the rooms and core that were there, so they are taken out/.test(t)).length}});const r=d.r;
+  return[!r.e.length,r.s0.every(n=>n>0)&&r.c0===0,r.s1.every(n=>n===0)&&r.c1===0&&r.say===1,r.s2.every(n=>n>0)&&r.c2===0]}),
 ];

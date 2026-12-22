@@ -95,6 +95,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **"A unit in a 30-storey tower" is read as a new 30-storey building.** Read it as the building's height, so the place stays one floor.
 - [ ] **Keep the reason for an existing place's sprinklers with the plan** (over 24 m, or already there), so later replies name MEC-04.
 - [ ] **Train from free trials (owner, 22 Dec: "test 100s of buildings, then use that knowledge to ... train the storeybook ai agent - this will help to save my tokens"; "specifically train on military buildings in singapore and office buildings first").** `test/tools/trial-suite.mjs`: hundreds of buildings with no AI, losses grouped by cause, the biggest fixed, lessons in `docs/ai-lessons.md`, the AI's new lines held until scored. Offices and military building types first.
+- [ ] **Replanning only some floors:** check which risers should stay.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.

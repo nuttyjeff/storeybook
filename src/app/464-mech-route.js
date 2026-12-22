@@ -22,6 +22,7 @@
        fine:   false                       true: the cost is read close to both ends of every step too, so a step that ends just inside a dear room is seen
        clear:  0                           how far a turn keeps from another system's run (a dip under it needs the length); 1.2 widths at least
        snapTo: 60                          points nearer than this to a start's own line go onto it (default: snap)
+       dev:    {h, solids}                 the device each point carries, half its size: a point is moved onto a line only where it stays clear of these
      }) -> { runs:[{a,b,main,load,d0,d1}], at:[[x,y]|null for each "to"], left:[index of each "to" not reached], spine:{v,c}|null, len }
        a run is one straight piece; load is the q it carries at its upstream end; d0 and d1 are how far its ends are from the start along the tree
        (a falling pipe takes its levels from them)
@@ -35,14 +36,15 @@ function svcRouteFloor(o){
   const w=o.w||100,bw=o.bw||w,turn=o.turn==null?300:o.turn,snap=o.snap||60,src=o.src||[],to=o.to||[],cost=o.cost||(()=>1),R=v=>Math.round(v),XC=o.cross||SVC_RT.cross,XS=o.solid||SVC_RT.solid;
   /* the lines: the starts and preferred lines first (never moved), then the points (near ones share), then ways round the solids */
   const axis=k=>{const L=[],near=(v,t)=>{let b=null;for(const q of L)if(Math.abs(q-v)<=t&&(b==null||Math.abs(q-v)<Math.abs(b-v)))b=q;return b},put=(v,t)=>{v=R(v);if(near(v,t)==null)L.push(v)};
-    src.forEach(p=>put(p[k],0.5));(o.lines||[]).forEach(l=>{if((l.v?0:1)===k)put(l.c,snap)});/* a point nearly in line with the start goes in line with it: two branches side by side at one tee would run into each other */const ln=src.map(p=>R(p[k])),stp=o.snapTo||snap;to.map(t=>k?t.y:t.x).sort((a,b)=>a-b).forEach(v=>{if(!ln.some(q=>Math.abs(q-v)<=stp))put(v,snap)});
+    src.forEach(p=>put(p[k],0.5));(o.lines||[]).forEach(l=>{if((l.v?0:1)===k)put(l.c,snap)});/* a point nearly in line with the start goes in line with it: two branches side by side at one tee would run into each other */const ln=src.map(p=>R(p[k])),stp=o.snapTo||snap;/* unless the device it carries would then stand in a solid: then it keeps a line of its own */const dh=(x,y)=>!!o.dev&&o.dev.solids.some(s=>s.x0<x+o.dev.h&&s.x1>x-o.dev.h&&s.y0<y+o.dev.h&&s.y1>y-o.dev.h),bad=(q,u)=>q!=null&&(k?dh(u,q):dh(q,u));
+    to.slice().sort((a,b)=>k?a.y-b.y:a.x-b.x).forEach(t=>{const v=k?t.y:t.x,u=k?t.x:t.y;if(o.dev&&!dh(t.x,t.y)&&(bad(ln.find(q=>Math.abs(q-v)<=stp),u)||bad(near(R(v),snap),u))){put(v,0.5);return}if(!ln.some(q=>Math.abs(q-v)<=stp))put(v,snap)});
     const m=Math.max(w,bw)/2+SVC_RT.gap+5;/* jog: a step aside narrower than the run is wide makes the two halves overlap, so the way round a solid lies at least a width off every line near it */
     const off=(v,d)=>{if(o.aside)for(let i=0;i<8;i++){const q=L.find(q=>Math.abs(q-v)>0.5&&Math.abs(q-v)<w+20);if(q==null)break;v=q+d*(w+21)}return v};
     (o.solids||[]).forEach(s=>{if(o.aside){put(off(R((k?s.y0:s.x0)-m),-1),0.5);put(off(R((k?s.y1:s.x1)+m),1),0.5);return}put((k?s.y0:s.x0)-m,Math.max(100,snap));put((k?s.y1:s.x1)+m,Math.max(100,snap))});
     return{L:L.sort((a,b)=>a-b),near}};
   const AX=axis(0),AY=axis(1),X=AX.L,Y=AY.L,nx=X.length,ny=Y.length,N=nx*ny,id=(i,j)=>j*nx+i,P=n=>[X[n%nx],Y[(n/nx)|0]];
   const nodeAt=(x,y,t)=>{const a=AX.near(R(x),t),b=AY.near(R(y),t);return a==null||b==null?-1:id(X.indexOf(a),Y.indexOf(b))};
-  const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},T=to.map(t=>nodeAt(pull(t.x,LX),pull(t.y,LY),snap+1));
+  const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},dc=n=>{if(!o.dev||n<0)return true;const p=P(n),h=o.dev.h;return!o.dev.solids.some(s=>s.x0<p[0]+h&&s.x1>p[0]-h&&s.y0<p[1]+h&&s.y1>p[1]-h)},T=to.map(t=>{const a=pull(t.x,LX),b=pull(t.y,LY),c=[[a,b],[t.x,b],[a,t.y],[t.x,t.y]].map(([x,y])=>nodeAt(x,y,snap+1));return c.find(n=>n>=0&&dc(n))??c[0]});
   const inTree=new Uint8Array(N),adj=new Map(),own=[new Map(),new Map()],OW=Math.max(w,bw)+21/* the pieces laid, by strips across: only those near are looked at */,edges=new Map();/* edges: 'a|b' (a<b) -> main? */
   /* the price of the step from node n to its neighbour, for a pipe of width pw: kept, since the plan does not change while routing */
   const memo=new Map();
