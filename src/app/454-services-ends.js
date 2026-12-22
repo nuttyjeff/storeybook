@@ -21,7 +21,7 @@ const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm',
 /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
 const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink)$/.test(o.shape||'');
 /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
-function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];/* an outlet takes tray and trunking (466-electrical.js) */if(isElecPt(o)&&o.shape!=='edc')return['ct','tr'];return null}
+function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];/* an outlet takes tray and trunking (466-electrical.js) */if(isElecPt(o)&&o.shape!=='edc')return o.shape==='esk'?['ct','tr']:['ct','tr','dt'];/* a rack or a data cabinet */if(elecHub(o))return['dt'];return null}
 /* a point in an item's footprint (turned with it), with a margin */
 function svcInItem(q,p,tol){const g=-(q.r||0)*Math.PI/180,c=Math.cos(g),s=Math.sin(g),dx=p[0]-q.x,dy=p[1]-q.y,lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<=q.w/2+tol&&Math.abs(ly)<=q.d/2+tol}
 /* a straight piece crossing an item's footprint on plan (Liang-Barsky in the item's own axes) */

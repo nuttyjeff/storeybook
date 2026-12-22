@@ -37,7 +37,7 @@ function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   finally{[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
     S=k.S;roofMode=k.roofMode;roofRefObjs=k.roofRefObjs;past=k.past;future=k.future;pastBytes=k.pastBytes;sel=k.sel;dirty=k.dirty;is3D=k.is3D;RS=k.RS;WALK.roof=k.wr;$('#pname').value=k.pn;if(P.layers.secz!==k.sz){P.layers.secz=k.sz;savePrefs()}fresh()}}
 /* ---- who owns what ---- */
-const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec'};
+const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
 const teamSysD=L=>[...new Set((L||[]).map(s=>TEAM_SYS[s]).filter(Boolean))];
 /* the disciplines that may change this object, or null when anyone may (a note, a dimension) */
 function teamOwner(o){for(const f of TEAM_OWN){let r=null;try{r=f(o)}catch(e){}if(r)return[].concat(r)}if(TEAM_ORDER.includes(o.disc))return[o.disc];
@@ -139,7 +139,7 @@ const TEAM_RULES={
   mech:['mech','MEC-12 MEC-13 MEC-29 MEC-30 MEC-48 MEC-50','SVC-D05 SVC-D07 SVC-D09 SVC-D10 SVC-D13 SVC-D14 SVC-D15 SVC-D16 SVC-D23 SVC-D31 SVC-D32 SVC-D33 SVC-D34'],
   plumb:['mech','MEC-31 MEC-45 MEC-46','SVC-D17 SVC-D18 SVC-D19 SVC-D20 SVC-D21 SVC-D22 SVC-D24 SVC-D25 SVC-D34'],
   fire:['mech','MEC-01 MEC-02 MEC-03 MEC-04 MEC-05 MEC-06 MEC-09 MEC-10 MEC-11 MEC-15 MEC-19 MEC-20 MEC-42 MEC-43 MEC-44 MEC-47 MEC-49','SVC-D01 SVC-D03 SVC-D04 SVC-D34'],
-  elec:['elec','ELE-01 ELE-04 ELE-05 ELE-06 ELE-07 ELE-08 ELE-09 ELE-10 ELE-11 ELE-19 ELE-20 ELE-21 ELE-23 ELE-24 ELE-27 ELE-34','SVC-D28 SVC-D29 SVC-D34']};
+  elec:['elec','ELE-01 ELE-04 ELE-05 ELE-06 ELE-07 ELE-08 ELE-09 ELE-10 ELE-11 ELE-19 ELE-20 ELE-21 ELE-23 ELE-24 ELE-27 ELE-34 ELE-35 ELE-36','SVC-D28 SVC-D29 SVC-D34']};
 /* the chosen rules of a compact rules text, without their Source lines: the id leads the user to the source */
 const teamPick=(text,ids)=>{const w=new Set(ids);return String(text||'').split('\n\n').filter(b=>w.has(b.split(' ')[0])).map(b=>b.split('\n').filter(l=>!/^Source: /.test(l)).join('\n'))};
 async function teamSvcRules(){const r=TEAM_SVC.rules;if(typeof r==='string')return r;try{const q=await fetch(r.src);if(q.ok){const t=await q.text();if(t.length>1000)return TEAM_SVC.rules=t}}catch(e){}return''}

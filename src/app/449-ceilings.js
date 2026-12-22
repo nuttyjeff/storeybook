@@ -66,7 +66,7 @@ function fcHoles(sh,ceilH,sofH){const{THREE}=T3;S.objs.forEach(o=>{if(o.t!=='roo
 /* a room's own false ceiling as a plane at its height. Walking, it is solid, so it hides what is above it. Looking from outside it is see-through,
    as the 3D view shows rooms open from above; it carries the room's id for Push/Pull but is not something Select picks */
 function fcModel(group,K,ceilH,sofH,sub){const{THREE,dark,s,stdMat}=K,walk=WALK.on&&!sub&&!bldView;let m0=null;
-  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const c=roomCeil(o,ceilH,sofH);/* in a plan with open ceilings there is no ceiling over the whole floor, so a room on the floor's ceiling gets its own plane too */if(c.kind!=='own'&&!(c.kind==='floor'&&S.oc===1))return;
+  S.objs.forEach(o=>{if(o.t!=='room'||o.court||!o.pts||o.pts.length<3)return;const c=roomCeil(o,ceilH,sofH);/* in a plan with open ceilings there is no ceiling over the whole floor, so a room on the floor's ceiling gets its own plane too */if(c.kind!=='own'&&!(c.kind==='floor'&&S.oc===1))return;
     if(!m0)m0=stdMat(walk?{color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1}:{color:new THREE.Color(dark?'#aeb6bf':'#8e99a5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1,transparent:true,opacity:0.28,depthWrite:false});
     const g=new THREE.ShapeGeometry(new THREE.Shape(fcPath(THREE,o,s)));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,m0);m.position.y=c.h*s;m.userData.noExport=true;m.userData.fcH=c.h;m.userData.fcKind=c.kind;if(!sub&&c.kind==='own')m.userData.fcRoom=o.id;group.add(m)})}
 /* is a wall beside a room that is open to the soffit? a, b: its ends; t: its thickness. Such a wall is drawn up to the soffit (owner, 18 Dec 2026);

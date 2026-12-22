@@ -14,6 +14,7 @@ let povT=null;function schedulePOV(){clearTimeout(povT);povT=setTimeout(renderPO
 function renderPOV(){const cv=$('#cctv-pov');if(!cv)return;const o=selList()[0];if(!isCCTV(o))return;const g2=cv.getContext('2d');
   const note=t=>{g2.fillStyle='#1b2026';g2.fillRect(0,0,cv.width,cv.height);g2.fillStyle='#c9d1d9';g2.font='13px sans-serif';g2.textAlign='center';g2.fillText(t,cv.width/2,cv.height/2)};
   if(bldView)return note('Open the floor in 2D or 3D to see the camera view');
+  if(!is3D&&!(curTab&&curTab.d3yes)&&d3Over('floor'))return note('A very full floor: open it in 3D to see the camera view');
   if(!T3&&!(window.THREE&&window.THREE.OrbitControls)){note('Loading 3D…');ensureThree().then(()=>schedulePOV()).catch(()=>note('3D is not available here'));return}
   try{if(!T3)init3D()}catch(e){return note('3D is not available here')}
   const{THREE,renderer:R,scene,group}=T3,s=0.001;

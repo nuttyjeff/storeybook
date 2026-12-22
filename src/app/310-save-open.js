@@ -24,7 +24,7 @@ function openPlanText(text,handle,name,stored){
   try{let o;if(text.length>PLAN_TEXT)throw new Error('It is '+Math.round(text.length/1048576)+' MB, far bigger than any plan. Nothing was opened.');try{o=JSON.parse(text)}catch(e){/* say what it is, not what it fails to parse as (audit X11: a .dwg or a PDF opened as a plan said "not valid JSON") */throw new Error(/\.(pdf|png|jpe?g|gif|webp|bmp|tiff?|dwg|dxf|skp|ifc|rvt)$/i.test(name||'')?'It is a drawing, not a StoreyBook plan. To trace over it, use ⋮ › Load floor plan (PDF, PNG or JPEG).':'It is not a StoreyBook plan file (.json), or it is damaged.')}
     if(tooDeep(o,60))throw new Error('It is nested far deeper than any plan and looks damaged.');
     if(o&&o.campus&&Array.isArray(o.plans)){CAMP.adding=false;campusOpenText(o,name||'the campus file');campusUI();return}
-    if(o&&typeof o==='object'&&!planSizeOk(o,o.name||name)){CAMP.adding=false;return}
+    if(o&&typeof o==='object'&&!planSizeOk(o,o.name||name,stored)){CAMP.adding=false;return}
     const m=migratePlan(o);
     leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}

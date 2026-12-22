@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 43 |
+| Rules in use | 44 |
 | Not read (not used) | 13 |
 
 ## Rules
@@ -551,33 +551,53 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 #### QS-I07 · BCA tender price index: 2024 = 137.7, 2025 = 139.1
 
-- **Rule:** BCA's tender price index was 137.7 for 2024 and 139.1 for 2025, a rise of 1.01%, and 140.2 for 1Q 2026.
+- **Rule:** BCA's tender price index was 137.7 for 2024 and 139.1 for 2025, a rise of 1.01%, and 140.3 for 1Q 2026, 141.9 for 2Q 2026 and 142.3 for 3Q 2026 (2010 = 100).
 - **Applies to:** Moving a rate between years.
-- **Source:** BCA, free construction statistics sheet (data as at 21 May 2026) · https://isomer-user-content.by.gov.sg/338/8bccb73e-69d7-4d11-84bc-24ad60d60198/free_stats.pdf ; earlier BCA sheet (data as at 19 February 2026) · https://isomer-user-content.by.gov.sg/338/df3b88eb-3efd-4770-82fb-4c0064725f9e/free_stats.pdf
-- **Quote:** "2024 137.7", "2025 139.1", "1Q2026 140.2".
+- **Source:** BCA, "Construction Demand, Tender Price Index & Construction Materials", linked from BCA's Key Construction Information page (data as at 27 November 2026) · https://isomer-user-content.by.gov.sg/338/4500591a-012f-447b-8e60-5ce642c2b3d5/free_stats.pdf ; BCA's earlier sheet for the quarters of 2025 (data as at 19 February 2026) · https://isomer-user-content.by.gov.sg/338/fa2d52d9-9cc5-42f9-b59a-de819c357b52/free_stats.pdf
+- **Quote:** "TENDER PRICE INDEX (2010=100) (Data as at 27 November 2026)"; "2024 137.7", "2025 139.1", "1Q2026 140.3", "2Q2026 141.9", "3Q2026 142.3".
 - **Checked:** Read at source, confirmed.
 - **Status:** In use
 - **App check:** Advice only.
-- **Caution:** 139.1 / 137.7 = 1.0102. RLB's 2H 2025 report printed 2025 as "138.9" (preliminary); BCA's later sheets give 139.1.
-- **Caution:** Moving a rate between years (arithmetic, not a source claim): rate in target period = published rate x (TPI of target period / TPI of the rate's period), using one series throughout. BCA's own series (2010 = 100) is now readable at source for annual values and recent quarters. RLB publishes its own TPI too (2025 = 144.6, 2026p = 147.7, 1H 2026 report PDF p.8); do not mix it with BCA's. The owner should approve which series the app uses.
+- **Caution:** 139.1 / 137.7 = 1.0102. RLB's 2H 2025 report printed 2025 as "138.9" (preliminary); BCA's later sheets give 139.1. BCA revises recent quarters: 1Q 2026 was 140.2 in its sheet of 21 May 2026 and is 140.3 since that of 21 August 2026.
+- **Caution:** Moving a rate between years (arithmetic, not a source claim): rate in target period = published rate x (TPI of target period / TPI of the rate's period), using one series throughout. BCA's own series (2010 = 100) is now readable at source for annual values and recent quarters. RLB publishes its own TPI too (2025 = 144.6, 2026p = 147.7, 1H 2026 report PDF p.8); do not mix it with BCA's. The owner chose BCA's series on 22 December 2026 (QS-I15). To add a quarter, add a row to the table below, copied from BCA's newest sheet, and correct any row BCA has revised.
 - **Owner note:**
 
-| Period | BCA TPI (2010 = 100) |
+| Period | BCA TPI (2010 = 100) | BCA sheet, data as at | Read on |
+|---|---|---|---|
+| 2017 | 96.7 | 27 November 2026 | 22 December 2026 |
+| 2018 | 98.6 | 27 November 2026 | 22 December 2026 |
+| 2019 | 99.9 | 27 November 2026 | 22 December 2026 |
+| 2020 | 102.8 | 27 November 2026 | 22 December 2026 |
+| 2021 | 117.1 | 27 November 2026 | 22 December 2026 |
+| 2022 | 130.7 | 27 November 2026 | 22 December 2026 |
+| 2023 | 136.1 | 27 November 2026 | 22 December 2026 |
+| 2024 | 137.7 | 27 November 2026 | 22 December 2026 |
+| 1Q2025 | 138.4 | 19 February 2026 | 22 December 2026 |
+| 2Q2025 | 139.0 | 19 February 2026 | 22 December 2026 |
+| 3Q2025 | 139.3 | 19 February 2026 | 22 December 2026 |
+| 4Q2025 | 139.7 | 19 February 2026 | 22 December 2026 |
+| 2025 | 139.1 | 27 November 2026 | 22 December 2026 |
+| 1Q2026 | 140.3 | 27 November 2026 | 22 December 2026 |
+| 2Q2026 | 141.9 | 27 November 2026 | 22 December 2026 |
+| 3Q2026 | 142.3 | 27 November 2026 | 22 December 2026 |
+
+#### QS-I15 · Rates a year or more old are adjusted by BCA's index
+
+- **Rule:** A published rate whose price quarter is a year (four quarters) or more before today is multiplied by BCA's tender price index for the latest quarter on file and divided by the index for the rate's own quarter (table under QS-I07). The adjusted rate is used in the estimate; the published rate and its date are shown beside it. A newer rate is used as published.
+- **Applies to:** Published S$ rates per m2 offered in the cost plan. Not a rate the user types.
+- **Source:** Owner's decision C6, 22 December 2026; the index is BCA's, linked from BCA, "Key Construction Information" · https://www1.bca.gov.sg/e-services/key-construction-information/
+- **Quote:** Owner: "Adjust by the BCA index and show both figures."
+- **Checked:** Read at source: BCA's page and index sheet. The method is the owner's decision, not one BCA or RLB publishes.
+- **Status:** In use
+- **App check:** Schedule, Cost plan by element: both rates, both dates and both index values are shown.
+- **Caution:** An index is an average. It does not fit every building type, and it is not a forecast. The sheet does not say which work the index covers; RLB says it leaves out piling and mechanical and electrical services (QS-I05), while the building rates include them. A rate is left as published, and the app says why, when the index has no figure for the rate's own quarter (a yearly average is not used in its place) or when the rate is in the table below.
+- **Owner note:**
+
+| Rate not adjusted | Why |
 |---|---|
-| 2017 | 96.7 |
-| 2018 | 98.6 |
-| 2019 | 99.9 |
-| 2020 | 102.8 |
-| 2021 | 117.1 |
-| 2022 | 130.7 |
-| 2023 | 136.1 |
-| 2024 | 137.7 |
-| 1Q2025 | 138.4 |
-| 2Q2025 | 139.0 |
-| 3Q2025 | 139.3 |
-| 4Q2025 | 139.7 |
-| 2025 | 139.1 |
-| 1Q2026 | 140.2 |
+| QS-R07 | office fit-out: BCA's sheet does not say the index covers fit-out |
+| QS-R09 | refurbishment: BCA's sheet does not say the index covers work to existing buildings |
+| QS-R13 | lifts and escalators: the index leaves out mechanical and electrical services (QS-I05) |
 
 #### QS-I06 · BCA tender price index base: 2010 = 100
 
@@ -859,6 +879,7 @@ How the app could compute it (unchanged from the draft except where marked):
 | RLB Rider's Digest 2026, Singapore | 1Q 2026 | https://www.rlb.com/wp-content/uploads/sites/5/2026/07/RLB-Riders-Digest-2026_Singapore_ecopy-20260707_FINAL.pdf |
 | BCA free construction statistics sheets (six in all, four more in the second pass) | Data as at 19 February 2026 and 21 May 2026 | https://isomer-user-content.by.gov.sg/338/8bccb73e-69d7-4d11-84bc-24ad60d60198/free_stats.pdf ; https://isomer-user-content.by.gov.sg/338/df3b88eb-3efd-4770-82fb-4c0064725f9e/free_stats.pdf |
 | BCA Standard Consultancy Agreement, Terms and Conditions for QS, Annex A | Sep 2024 version | https://isomer-user-content.by.gov.sg/338/f12edb85-89be-4bbf-8216-950c9954abcd/5qs-agreement-for-consultancy-services---annex.pdf |
+| BCA free construction statistics sheets, tender price index | Data as at 27 November 2026, 21 August 2026, 21 May 2026 and 19 February 2026; read 22 December 2026 | https://isomer-user-content.by.gov.sg/338/4500591a-012f-447b-8e60-5ce642c2b3d5/free_stats.pdf ; https://isomer-user-content.by.gov.sg/338/fa2d52d9-9cc5-42f9-b59a-de819c357b52/free_stats.pdf |
 | BCA www1.bca.gov.sg sitemap | Second pass | www1.bca.gov.sg |
 | IRAS, "Prevailing GST rate" | Last updated 30 September 2026 | https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/charging-gst-(output-tax)/when-to-charge-goods-and-services-tax-(gst)/prevailing-rate-of-9 |
 | IRAS, "Preparing for GST rate change" | Last updated 3 September 2026 | https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-rate-change/gst-rate-change-for-business/preparing-for-gst-rate-change |
@@ -884,3 +905,4 @@ How the app could compute it (unchanged from the draft except where marked):
 - 11 Dec 2026 · Rewritten into the standard layout. No figure changed.
 - 11 Dec 2026 · Owner's decision recorded: no GST line in the app's cost estimate; the app is to relabel its current area as construction floor area and add a URA GFA basis.
 - 11 Dec 2026 · The app now reports construction floor area and URA GFA side by side; exclusions go by room name pending the owner's decision above.
+- 22 Dec 2026 · Owner's decision C6: old rates are adjusted by BCA's tender price index and both figures shown. Added QS-I15. QS-I07: 2Q and 3Q 2026 added and 1Q 2026 corrected from 140.2 to 140.3, read at BCA's sheet of 27 November 2026; the table now gives BCA's sheet date and the date read for every row.

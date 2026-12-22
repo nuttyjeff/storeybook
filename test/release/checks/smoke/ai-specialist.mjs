@@ -1,7 +1,8 @@
 /* smoke checks: the five discipline specialists (575-ai-specialist.js; steps A4 and A5). Each check gets its own fresh page (see the folder runner in ../smoke.mjs).
    Nothing leaves this machine: the AI service (functions/api/ai/[[path]].js) is served from this process with a stand-in for Anthropic that records the
    request bodies the service sends on. The service is told it is called from the live site or from a preview site, as the check needs. */
-import fs from 'node:fs';import http from 'node:http';import {AsyncLocalStorage} from 'node:async_hooks';import {createRequire} from 'node:module';
+import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
+import {withFetch,realFetch} from './_lib.mjs';
 const ROOT=new URL('../../../../',import.meta.url);
 const {parseBlocks}=createRequire(import.meta.url)(new URL('src/rules-compact.js',ROOT).pathname);
 const LIVE='https://storeybook.pages.dev',PREVIEW='https://main.storeybook.pages.dev';
@@ -11,15 +12,13 @@ export function fakeAnthropic(){return new Promise(res=>{const got=[];const s=ht
     ev('message_start',{message:{id:'m'+got.length,role:'assistant',model:B.model,content:[]}});const t=JSON.stringify({reply:'Answered.',commands:[{do:'room',name:'Spec room '+got.length,x:60000+got.length*7000,y:0,w:6000,h:5000}]});
     ev('content_block_start',{index:0,content_block:{type:'tool_use',id:'t1',name:'apply_commands',input:{}}});for(let i=0;i<t.length;i+=40)ev('content_block_delta',{index:0,delta:{type:'input_json_delta',partial_json:t.slice(i,i+40)}});
     ev('content_block_stop',{index:0});ev('message_delta',{delta:{stop_reason:'tool_use'}});ev('message_stop',{});r.end()})});s.listen(0,'127.0.0.1',()=>res({url:'http://127.0.0.1:'+s.address().port,got,close:()=>s.close()}))})}
-/* the stand-in for fetch belongs to the one request being served, so checks that run at the same time do not take each other's (22 Dec 2026: s-ai-design failed beside s-iv-team) */
-const STAND_FETCH=new AsyncLocalStorage();let wrapped=false;const useStandFetch=()=>{if(wrapped)return;wrapped=true;const prev=globalThis.fetch;globalThis.fetch=(u,o)=>{const f=STAND_FETCH.getStore();return f?f(u,o):prev(u,o)}};
 /* the AI service as Cloudflare Pages runs it, its calls to Anthropic sent to the stand-in; X.origin says which site it is called from */
-export async function fakeService(anthropicUrl){const W=await import(new URL('functions/api/ai/[[path]].js',ROOT).href);const real=(u,o)=>STAND_FETCH.run(null,()=>globalThis.fetch(u,o)),kv=new Map();
+export async function fakeService(anthropicUrl){const W=await import(new URL('functions/api/ai/[[path]].js',ROOT).href);const real=realFetch(),kv=new Map();
   const env={ANTHROPIC_API_KEY:'sk-test',APP_PASS:'letmein',LIMITS:{get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?JSON.parse(v):v},put:async(k,v)=>{kv.set(k,String(v))}}};
   const fwd=(u,o)=>String(u).startsWith('https://api.anthropic.com/')?real(anthropicUrl+String(u).slice('https://api.anthropic.com'.length),o):real(u,o);const X={origin:LIVE,checks:[]};
   return new Promise(res=>{const s=http.createServer(async(q,r)=>{if(q.method==='OPTIONS'){r.setHeader('access-control-allow-origin','*');r.setHeader('access-control-allow-headers','*');r.setHeader('access-control-allow-methods','POST, OPTIONS');r.end();return}
     const ch=[];for await(const d of q)ch.push(d);const body=Buffer.concat(ch);const hs=Object.entries(q.headers).filter(([k])=>!['host','connection','content-length','origin'].includes(k));hs.push(['origin',X.origin],['cf-connecting-ip','203.0.113.9']);if(body.length)hs.push(['content-length',String(body.length)]);
-    useStandFetch();const resp=await STAND_FETCH.run(fwd,()=>W.onRequest({request:new Request(X.origin+'/api/ai'+q.url,{method:q.method,headers:hs,body:body.length?body:undefined}),env,params:{}}));
+    /* its own fetch goes with the request. Swapped on globalThis, requests side by side (the design team) left it there for the checks after, whose own stand-in then got nothing (22 Dec 2026: s-tut-ai-live) */const resp=await withFetch(fwd,()=>W.onRequest({request:new Request(X.origin+'/api/ai'+q.url,{method:q.method,headers:hs,body:body.length?body:undefined}),env,params:{}}));
     if(/\/check$/.test(q.url)){const t=await resp.clone().text();try{X.checks.push({origin:X.origin,j:JSON.parse(t)})}catch(e){}}
     r.statusCode=resp.status;resp.headers.forEach((v,k)=>r.setHeader(k,v));r.setHeader('access-control-allow-origin','*');if(resp.body){for await(const c of resp.body)r.write(c)}r.end()});
     s.listen(0,'127.0.0.1',()=>res(Object.assign(X,{url:'http://127.0.0.1:'+s.address().port,close:()=>s.close()})))})}

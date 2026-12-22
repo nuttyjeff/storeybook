@@ -8,8 +8,8 @@
                                taper where two sizes meet in line.
    DRAWING VALUES, NOT RULES: the colours and sizes are chosen for the look. They are not a pipe identification code and not fitting sizes from any
    standard. Like the supports, none of it is on the plan, in the clash check or in the headroom check. */
-const SVC_FIN={sa:'#c6ccd1',ra:'#b3bac0',ea:'#9fa6ac',chw:'#4b535b',spm:'#9c231d',spb:'#9c231d',dw:'#8f5a41',dr:'#8b9095',ct:'#aab1b7',tr:'#c2c6c9'};
-const SVC_METAL=['sa','ra','ea','dw','ct','tr'];
+const SVC_FIN={sa:'#c6ccd1',ra:'#b3bac0',ea:'#9fa6ac',chw:'#4b535b',spm:'#9c231d',spb:'#9c231d',dw:'#8f5a41',dr:'#8b9095',ct:'#aab1b7',tr:'#c2c6c9',dt:'#aab1b7'};
+const SVC_METAL=['sa','ra','ea','dw','ct','tr','dt'];
 const SVC_REAL={flare:110,flareLen:160,taper:300,tray:14,cable:15};
 const svcFinOn=()=>LY('sv_fin');
 /* the colour a piece is drawn in, before the red of a clash */
@@ -45,7 +45,7 @@ function svcSetTaper(K,x,ceil,mtl){const E=x.ids.slice(0,2).map((id,i)=>{const o
   if(E.length<2||!E[0]||!E[1]||(Math.abs(E[0].w-E[1].w)<2&&Math.abs(E[0].h-E[1].h)<2))return null;const u=E[0].u,g=svcLoft(K.THREE,E[0],Object.assign({},E[1],{u}));g.scale(K.s,K.s,K.s);const m=new K.THREE.Mesh(g,mtl);m.castShadow=true;m.userData.fit='taper';return m}
 /* ---- where a run joins the side of another of its kind: [{o, e, p, u (from the main out along the branch), q (the main), d (from the end to the main's
    face, along the branch), al (along the main), uq}]. Its end may stand on the main's side or anywhere up to its far side ---- */
-function svcTees(ceil){const R=S.objs.filter(o=>svcPiece(o)&&visible(o)&&o.sys!=='ct'&&o.sys!=='tr'),G=R.map(o=>{const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return{o,a,L,u:L?[(b[0]-a[0])/L,(b[1]-a[1])/L]:[1,0],w:Math.max(20,+o.w||150)}}),out=[];
+function svcTees(ceil){const R=S.objs.filter(o=>svcPiece(o)&&visible(o)&&!svcOpenTray(o.sys)&&o.sys!=='tr'),G=R.map(o=>{const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return{o,a,L,u:L?[(b[0]-a[0])/L,(b[1]-a[1])/L]:[1,0],w:Math.max(20,+o.w||150)}}),out=[];
   G.forEach(g=>{if(g.L<1)return;[0,1].forEach(e=>{const p=g.o.pts[e],u=e?[-g.u[0],-g.u[1]]:g.u;let best=null;
     G.forEach(q=>{if(q===g||q.L<1||svcFam(q.o.sys)!==svcFam(g.o.sys)||q.w<g.w*0.6)return;const x=p[0]-q.a[0],y=p[1]-q.a[1],al=x*q.u[0]+y*q.u[1],ac=-x*q.u[1]+y*q.u[0],r=-u[0]*q.u[1]+u[1]*q.u[0];
       if(Math.abs(r)<0.5||Math.abs(ac)>q.w/2+2||al<-2||al>q.L+2)return;
@@ -61,7 +61,7 @@ function svcRealJoints(K,ceil,J,mg,T,at,ALONG){const{THREE,s}=K,one=new THREE.Ma
     else{/* a take-off flared toward the main, no longer than the branch allows, with a flange where the branch duct starts */const n=Math.min(SVC_REAL.flareLen,(t.L-t.d)*0.6),f=Math.min(SVC_REAL.flare,t.w*0.35),a=k(t.d-4),b=k(t.d+n),c=k(t.d+n);
       loft(o,{p:a,u:t.u,w:t.w+2*f,h},{p:b,u:t.u,w:t.w+2,h:h+2});mg.put('j|'+o.sys+'|'+col(o),col(o),T.box,at(c[0],c[1],c[2],ang,30,h+50,t.w+50),opt(o))}});
   /* two sizes in line: a taper on the smaller piece, from the larger one's section */
-  J.bends.forEach(b=>{if(b.fit||b.ids.length!==2||!svcShown(b.sys)||b.sys==='ct'||b.sys==='tr')return;const E=b.ids.map((id,i)=>{const o=byId(id),e=b.es[i],n=o.pts.length,p=o.pts[e?n-1:0],q=o.pts[e?n-2:1],L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,lv=svcLvAt(o,e,ceil);return{o,e,L,u:[(q[0]-p[0])/L,(q[1]-p[1])/L],w:Math.max(20,+o.w||150),h:lv.top-lv.bot,z:(lv.top+lv.bot)/2}});
+  J.bends.forEach(b=>{if(b.fit||b.ids.length!==2||!svcShown(b.sys)||svcOpenTray(b.sys)||b.sys==='tr')return;const E=b.ids.map((id,i)=>{const o=byId(id),e=b.es[i],n=o.pts.length,p=o.pts[e?n-1:0],q=o.pts[e?n-2:1],L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,lv=svcLvAt(o,e,ceil);return{o,e,L,u:[(q[0]-p[0])/L,(q[1]-p[1])/L],w:Math.max(20,+o.w||150),h:lv.top-lv.bot,z:(lv.top+lv.bot)/2}});
     if(E[0].u[0]*E[1].u[0]+E[0].u[1]*E[1].u[1]>-0.99||(Math.abs(E[0].w-E[1].w)<2&&Math.abs(E[0].h-E[1].h)<2)||!E.every(x=>svcPiece(x.o)&&visible(x.o)))return;
     const[B,A]=E[0].w*E[0].h>=E[1].w*E[1].h?E:[E[1],E[0]],d0=b.round?0:Math.max(0,J.ends.get(B.o.id+':'+B.e)||0),n=Math.min(SVC_REAL.taper,(A.L-d0)*0.6);if(n<20)return;const P=d=>[b.p[0]+A.u[0]*d,b.p[1]+A.u[1]*d];
     tapers++;loft(A.o,{p:[...P(d0),B.z],u:A.u,w:B.w,h:B.h,round:b.round},{p:[...P(d0+n),A.z],u:A.u,w:A.w+2,h:A.h+2,round:b.round})});

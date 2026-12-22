@@ -17,7 +17,7 @@
 var TAKEOFF_EXTRA=TAKEOFF_EXTRA||[];
 const TO_TRADES=['Structure','Walls and partitions','Doors and windows','Facade','Roof','Stairs, lifts and shafts','Finishes','Joinery','Furniture and equipment','Sanitary fittings','Air conditioning and ventilation','Plumbing and drainage','Fire protection','Electrical and communications','External works'];
 /* a service system's trade and element */
-const TO_SYS={sa:'Air conditioning and ventilation',ra:'Air conditioning and ventilation',ea:'Air conditioning and ventilation',chw:'Air conditioning and ventilation',spm:'Fire protection',spb:'Fire protection',dw:'Plumbing and drainage',dr:'Plumbing and drainage',ct:'Electrical and communications',tr:'Electrical and communications'};
+const TO_SYS={sa:'Air conditioning and ventilation',ra:'Air conditioning and ventilation',ea:'Air conditioning and ventilation',chw:'Air conditioning and ventilation',spm:'Fire protection',spb:'Fire protection',dw:'Plumbing and drainage',dr:'Plumbing and drainage',ct:'Electrical and communications',tr:'Electrical and communications',dt:'Electrical and communications'};
 const TO_TEL={'Air conditioning and ventilation':'mech','Plumbing and drainage':'plumb','Fire protection':'fire','Electrical and communications':'elec'};
 const toR=(v,n)=>{const k=Math.pow(10,n==null?2:n);return Math.round(v*k)/k};
 /* the part of outline A that none of the outlines B covers, in m². Exact for right-angled outlines (cells between their own corners); others on a grid of at most 300 cells a side */
@@ -55,7 +55,7 @@ function takeoffAll(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),
   const facN=k=>(FACADES.find(f=>f[0]===k)||['','Plain render'])[1],opH=(o,sof)=>{const s0=isWin(o)?Math.max(0,+o.sill||0):0,cap=fcCapAt(o.x,o.y,o.r,svcCeil(),sof);return isWin(o)?Math.max(0,(+o.h>0?Math.min(s0+ +o.h,cap):cap)-s0):Math.min(cap,Math.max(600,+o.h||2100))};
   let wallsHidden=!LY('walls'),keepD=svcDatum,pvl='',hasWin=false;
   try{L.forEach((l,i)=>{S.objs=l===act?cur:bldObjs(l,cur);const r=st[i],F=nm[l.id],sof=r.ceiling+Math.max(0,r.void),G=tally(F);svcDatum={ceil:r.ceiling,sof};
-    const objs=S.objs,rooms=objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2),pl=floorPlate();plates[i]=pl;const gross=pl.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6;
+    const objs=S.objs,/* a court is outside: the outline leaves it out already, and it has no floor finish, ceiling or paint of its own */rooms=objs.filter(o=>o.t==='room'&&!o.court&&o.pts&&o.pts.length>2),pl=floorPlate();plates[i]=pl;const gross=pl.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6;
     /* ---- slab under this floor */
     {const thru=i>0?(b.cores||[]).filter(c=>isCore(c)&&coreOn(b,c,i)&&coreOn(b,c,i-1)&&pl.some(p=>pointInPoly(c.x,c.y,p))):[],vd=i>0?rooms.filter(o=>GX.void.test(o.name||'')&&!GX.deck.test(o.name||'')):[],A=Math.max(0,gross-thru.reduce((a,c)=>a+c.w*c.d/1e6,0)-vd.reduce((a,o)=>a+Math.abs(polyArea(o.pts))/1e6,0)),ids=rooms.map(o=>o.id);
       if(i===0)put('Structure','Ground slab or lowest floor slab, thickness not in the plan','m²',A,F,ids,{el:'sub'});else{const th=st[i-1].slab;put('Structure',`Suspended floor slab, ${fmt(th)} mm`,'m²',A,F,ids,{el:'frame'});put('Structure',`Concrete in ${fmt(th)} mm slab`,'m³',A*th/1000,F,ids,{el:'frame',alt:1})}}

@@ -1,0 +1,18 @@
+/* ================= which side the entrance might face: read off the map picture (owner, 22 Dec 2026) =================
+   The map comes as a picture and not as a list of roads, but its main roads are drawn in colours of their own. Those colours are looked for in the picture already held for the plot, within
+   ROAD_NEAR of its edge. Nothing more is asked of the map. The side with the largest class of road is offered as the starting choice, and the window says so.
+   White is no evidence (small roads, footpaths, car parks and lettering are all white), and an expressway is not somewhere to drive in from: with only those near, the choice is left as it was.
+   The colours are the OpenStreetMap standard style's own (openstreetmap-carto, roads): trunk, main (primary), secondary. ROAD_NEAR and ROAD_LEAST are for reading a picture, not a rule. */
+const ROADS=[['a trunk road',[249,178,156]],['a main road',[252,214,164]],['a secondary road',[247,250,191]]],ROAD_NEAR=45000,ROAD_LEAST=120;
+const FRONTS={south:'south',north:'north',east:'east',west:'west'};
+/* px: RGBA of a picture w by h; u: where it lies ({x,y,sx,sy} mm, the size of one pixel); P the plot. Gives {front,road,m2} or null. Picture rows are read at about a metre apart */
+function roadSide(px,w,h,u,P){const T=ROADS.map(()=>({south:0,north:0,east:0,west:0})),st=Math.max(1,Math.floor(800/u.sx)),b=bboxPts(P),a=u.sx*u.sy*st*st/1e6;
+  for(let j=0;j<h;j+=st)for(let i=0;i<w;i+=st){const x=u.x+(i+0.5)*u.sx,y=u.y+(j+0.5)*u.sy;if(x<b.x0-ROAD_NEAR||x>b.x1+ROAD_NEAR||y<b.y0-ROAD_NEAR||y>b.y1+ROAD_NEAR)continue;const k=(j*w+i)*4,c=ROADS.findIndex(r=>Math.abs(px[k]-r[1][0])<9&&Math.abs(px[k+1]-r[1][1])<9&&Math.abs(px[k+2]-r[1][2])<14);if(c<0||pointInPoly(x,y,P))continue;
+    let m=1e18,n=null;P.forEach((p,q)=>{const r=P[(q+1)%P.length],dx=r[0]-p[0],dy=r[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1))),z=[x-p[0]-t*dx,y-p[1]-t*dy],d=Math.hypot(z[0],z[1]);if(d<m){m=d;n=z}});if(m>ROAD_NEAR)continue;T[c][Math.abs(n[0])>Math.abs(n[1])?(n[0]>0?'east':'west'):(n[1]>0?'south':'north')]+=a}
+  for(let c=0;c<T.length;c++){const e=Object.entries(T[c]).sort((p,q)=>q[1]-p[1])[0];if(e[1]>=ROAD_LEAST)return{front:FRONTS[e[0]],road:ROADS[c][0],m2:Math.round(e[1])}}return null}
+/* reads the ground picture this plan already holds. Null when there is none, or it cannot be read */
+async function plotRoad(){const B=siteBnd(),u=S.underlay;if(!B||!mapUnder())return null;try{const im=new Image();im.src=u.src;await im.decode();const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+    return roadSide(g.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{x:u.x,y:u.y,sx:u.w*u.mpp/cv.width,sy:u.h*u.mpp/cv.height},B.pts)}catch(e){console.warn('plot road',e);return null}}
+/* the window's starting choice. Once the user picks a side for this plot it is theirs */
+async function plotFrontHint(){const key=()=>{const B=siteBnd();return B?JSON.stringify(B.pts)+'|'+(mapUnder()?S.underlay.uid:''):''},k=key(),land=k.split('|')[0];if(PB.fk!==k){PB.fk=k;/* another plot: the side picked for the last one does not carry over */if(PB.fl!==land){PB.fl=land;PB.mine=false}PB.road=null;const r=await plotRoad();if(PB.fk!==k||key()!==k)return;PB.road=r;if(r&&!PB.mine){PB.o.front=r.front;const s=$('#pb-front select');if(s)s.value=r.front}}plotFrontSay();if(!$('#plot-modal').hidden)plotDraw()}
+function plotFrontSay(){const e=$('#pb-road'),r=PB.road;if(e)e.textContent=r?`Suggested: ${r.front}. The map shows ${r.road} on that side. Check that a way in is allowed there.`:mapUnder()?'No main road was found on the map beside this plot, so pick the side.':''}

@@ -7,11 +7,11 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 | File | Rules in use | Not read |
 |---|---|---|
 | architecture.md | 65 | 1 |
-| electrical-security.md | 50 | 1 |
+| electrical-security.md | 52 | 1 |
 | mechanical.md | 47 | 3 |
 | civil-structural.md | 70 | 0 |
 | quantity-surveying.md | 43 | 13 |
-| **Total** | **275** | **18** |
+| **Total** | **277** | **18** |
 
 ## Who owns these files
 
