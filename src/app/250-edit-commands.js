@@ -64,7 +64,7 @@ function rotChipShow(){if(!rotLast)return;const list=rotList();const g=rotGrip(l
 function rotStartLast(){const base=rotList();const g=base.length&&rotGrip(base);if(!g)return false;const list=base.concat(carried(base));rotLast={ids:list.map(o=>o.id),sel:[...sel],orig:list.map(o=>[o,clone(o)]),cx:g.cx,cy:g.cy,deg:0,sig:rotSig(list.map(o=>o.id))};return true}
 /* the grip is redrawn between the two presses, so a double press is timed here rather than left to the browser's dblclick */
 let rotGripDown=0;
-function rotGripDouble(){const t=Date.now(),d=t-rotGripDown<450;rotGripDown=d?0:t;if(!d)return false;if(!rotTypedOK())rotStartLast();rotChipShow();return true}
+function rotGripDouble(t){const d=t-rotGripDown<450;rotGripDown=d?0:t;if(!d)return false;if(!rotTypedOK())rotStartLast();rotChipShow();return true}
 function rotateSel(deg){
   if(tool==='place'){placeRot=(placeRot+deg+360)%360;drawOverlay();if(is3D&&placeLib)ghost3D(ghostAt(lastW).objs);return}
   let list=selList().filter(o=>!fixed(o));if(!list.length)return;const b=unionBox(list);list=list.concat(carried(list));
