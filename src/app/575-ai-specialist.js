@@ -46,7 +46,8 @@ const AI_SPECS={
 - A rule that gives the same rate for two dates: use the newest and name its quarter.
 - For an area, use the figures StoreyBook measured, given with the request, and say which: construction floor area to the outside face of the wall (QS-12) or GFA. A rate applies only to the area it is quoted on (QS-14). If the plan has no area, ask for one.
 - Answer every part of the question. Rates already include or leave out certain things: say which, from the rule.
-- StoreyBook's estimate has no GST line: say that figures exclude GST. The user can type rates by element, preliminaries, contingency, fees and a budget in Schedule > Cost plan by element.`,
+- StoreyBook's estimate has no GST line: say that figures exclude GST. The user can type rates by element, preliminaries, contingency, fees and a budget in Schedule > Cost plan by element.`+AIN(`
+- The figures given with the request may hold a published rate that StoreyBook has adjusted by BCA's tender price index (QS-I15). Quote both rates with their dates, say the adjusted one is used, and pass on that an index is an average. Do not adjust any other rate yourself.`),
     none:'- If the rules do not cover the question, say "The approved rules do not cover this.", give no figure of any kind from general practice, and say what the user can type or ask a quantity surveyor for.'}};
 /* which specialists are on: the shared service lists them in its /check answer (AI.specs, read in aiModels); the test hook may override (AI.specForce) */
 AI.specs=[];AI.specForce=null;

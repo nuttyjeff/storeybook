@@ -35,7 +35,7 @@ function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
     if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col?` style="stroke:${o.col}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
   return g+r+f}
-function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */
+function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
   const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';
   switch(o.shape){
     case 'round':s=`<ellipse class="b" rx="${hw}" ry="${hd}"/>`;break;
@@ -86,7 +86,7 @@ function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.j
   return s;
 }
 function itemLabel(o){
-  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o))return o.label||'';if(isBeam(o))return'';
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o)||kitQuiet(o))return o.label||'';if(isBeam(o))return'';
   if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;

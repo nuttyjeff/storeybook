@@ -5,7 +5,7 @@
      elec.containment  the cable riser, the tray from the switchboard or riser to each board and along the corridor, and trunking to each cluster of desks
      elec.lighting     a grid of lights in each room that keeps off diffusers and sprinkler heads, exit signs and emergency lights
      elec.elv          data outlets, and at the entrances cameras, access card readers and door contacts
-   Each is a DESIGN_STEPS row (the design team runs them) and an AI command (elec_power, elec_containment, elec_lighting, elec_elv; elec_all runs the four).
+   Each is a DESIGN_STEPS row (the design team runs them) and an AI command (elec_power, elec_containment, elec_elv, elec_data, elec_lighting; elec_all runs the four).
    plan() reads the plan and gives back plain commands (place, service, riser, set), as the AI writes them; it changes nothing. Running a step again adds only
    what is missing: nothing the user drew is moved or deleted.
 
@@ -22,14 +22,24 @@ var DESIGN_STEPS=DESIGN_STEPS||[];
 /* wp, wd: power and data outlets at each seat; wall: spacing of wall outlets round a room (0: none along walls); lx: spacing of lights; fit: a light's code, or
    '' to choose by room; lux, lm, uf: lighting level, one light's output in lumens, the share of it that reaches the desk (all three typed: the number of
    lights comes from lux x area / (lumens x share)); va: the load of one point, VA, by kind */
-const ELEC_DEF={wp:1,wd:1,wall:6000,lx:2400,fit:'',lux:0,lm:0,uf:0,va:{}};
-const ELEC_LIM={wp:[0,8],wd:[0,8],wall:[0,50000],lx:[600,20000],lux:[0,5000],lm:[0,200000],uf:[0,1]};
+/* pv, pc: the highest voltage of the power cables, V, and whether they are single-core or multi-core. The user's to type; 0 and '' mean not known */
+const ELEC_DEF={wp:1,wd:1,wall:6000,lx:2400,fit:'',lux:0,lm:0,uf:0,pv:0,pc:'',va:{}};
+const ELEC_LIM={wp:[0,8],wd:[0,8],wall:[0,50000],lx:[600,20000],lux:[0,5000],lm:[0,200000],uf:[0,1],pv:[0,1000000]};
 const ELEC_ADV='Advisory only: a licensed electrical worker or engineer must check it.';
 /* the kinds of point on a board, in the order of the schedule */
 const ELEC_KINDS=[['desk','Outlets at desks'],['wall','Wall outlets'],['light','Lights'],['emg','Emergency lights and exit signs'],['sec','Security devices'],['plant','Mechanical plant and units']];
 const ELEC_LIGHTS=/^(LP6060|LL1200|DL150|PD400)$/;
 /* drawing defaults of the layout, in mm. Not from a code: g is the gap kept round other services, desk how far off the desk's back edge an outlet sits */
 const ELEC_DRAW={g:50,desk:70,corner:300,front:800};
+/* the gap the power cables' voltage and type ask for between them and the data cables (ELE-35): {mm} or, where no figure can be given, {mm:null, why}.
+   The source gives figures for over 400 V and for under 400 V and none for exactly 400 V: that is the engineer's to settle, so no figure is used there */
+function elecTelGap(c){c=c||elecCfg();if(!(c.pv>0))return{mm:null,why:'volt'};if(c.pv<400)return{mm:50,kind:'low'};if(c.pv===400)return{mm:null,why:'at400'};return c.pc==='single'?{mm:460,kind:'single'}:c.pc==='multi'?{mm:300,kind:'multi'}:{mm:null,why:'core'}}
+const elecTelWhy=w=>({volt:'the voltage of the power cables is not set',core:'the power cables are over 400 V and it is not set whether they are single-core or multi-core',at400:'the power cables are at exactly 400 V, and the source gives figures only for over and for under 400 V: a point for the engineer'})[w];
+/* between trays one above the other, the lowest of which carries the data cables (ELE-36) */
+const ELEC_STACK=100;
+/* racks and data cabinets: where the data tray starts, or goes to */
+function elecHub(o){return !!o&&o.t==='item'&&/^(RK|WMC)\d/.test(o.code||'')}
+const elecDataRun=o=>svcRun(o)&&o.sys==='dt';
 /* the electrical points the Library gains (025-services-library.js) */
 function isElecPt(o){return !!o&&o.t==='item'&&/^e(sk|dt|rd|dc)$/.test(o.shape||'')}
 const elecPower=o=>!!o&&o.t==='item'&&o.shape==='esk',elecData=o=>!!o&&o.t==='item'&&o.shape==='edt';
@@ -38,20 +48,21 @@ const elecIsLight=o=>isCeil(o)&&o.code!=='EXIT'&&o.code!=='EML'&&/^(panel|linear
 function elecCfg(){const c=S&&S.elec&&typeof S.elec==='object'?S.elec:{};return Object.assign({},ELEC_DEF,c,{va:Object.assign({},c.va)})}
 /* a saved plan's settings, cleaned (060-migrations.js): numbers in range, a light that exists as a code, and only what differs from the start; or undefined */
 function elecClean(v){if(!v||typeof v!=='object'||Array.isArray(v))return undefined;const o={};
-  for(const k in ELEC_LIM){const n=v[k];if(typeof n==='number'&&isFinite(n)&&n>=ELEC_LIM[k][0]&&n<=ELEC_LIM[k][1]&&n!==ELEC_DEF[k])o[k]=k==='uf'?n:Math.round(n)}
+  for(const k in ELEC_LIM){const n=v[k];if(typeof n==='number'&&isFinite(n)&&n>=ELEC_LIM[k][0]&&n<=ELEC_LIM[k][1]&&n!==ELEC_DEF[k])o[k]=k==='uf'||k==='pv'?n:Math.round(n)}
   if(typeof v.fit==='string'&&ELEC_LIGHTS.test(v.fit))o.fit=v.fit;
+  if(v.pc==='single'||v.pc==='multi')o.pc=v.pc;
   if(v.va&&typeof v.va==='object'){const a={};ELEC_KINDS.forEach(([k])=>{const n=v.va[k];if(typeof n==='number'&&isFinite(n)&&n>0&&n<=1e7)a[k]=n});if(Object.keys(a).length)o.va=a}
   return Object.keys(o).length?o:undefined}
 /* every floor in turn, bottom first, with S.objs and the floor's heights set to that floor's while fn reads them */
 /* elecGone: ids read as if they were not there, while a layout without them is worked out */
-var elecGone=null;
+var elecGone=null;/* elecAdd: floor id -> objects read as if they were there, for the same reason */var elecAdd=null;
 function elecEach(fn){ensureBld(S);if(!roofMode)syncFloorOut(S);const b=S.bld,nm=levelNames(b),keep=S.objs,kd=svcDatum,kl=svcCcLv,out=[];
-  try{b.levels.forEach((l,i)=>{const act=!roofMode&&l.id===b.active;let objs=act?keep:floorObjsOf(S,l.id);if(!objs)return;if(elecGone)objs=objs.filter(o=>!elecGone.has(o.id));S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;out.push(fn({l,i,lid:l.id,name:nm[l.id],objs,act}))})}
+  try{b.levels.forEach((l,i)=>{const act=!roofMode&&l.id===b.active;let objs=act?keep:floorObjsOf(S,l.id);if(!objs)return;if(elecGone)objs=objs.filter(o=>!elecGone.has(o.id));if(elecAdd&&elecAdd.has(l.id))objs=objs.concat(elecAdd.get(l.id));S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;out.push(fn({l,i,lid:l.id,name:nm[l.id],objs,act}))})}
   finally{S.objs=keep;svcDatum=kd;svcCcLv=kl}return out}
 /* commands for several floors: go to each, and come back to the floor that is open */
 function elecCmds(F){const b=S.bld,nm=levelNames(b),here=nm[bldLevel(S).id],cmds=[];let on=here;F.forEach(f=>{if(!f.cmds.length)return;if(f.name!==on)cmds.push({do:'go_floor',floor:f.name});on=f.name;cmds.push(...f.cmds)});if(on!==here)cmds.push({do:'go_floor',floor:here});return cmds}
 /* ---- rooms ---- */
-const elecRooms=objs=>objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>=3);
+const elecRooms=objs=>objs.filter(o=>o.t==='room'&&!o.court&&o.pts&&o.pts.length>=3);
 function elecRoomKind(r){const n=String(r&&r.name||'').toLowerCase();
   if(/\b(void|shaft|lift|atrium)s?\b/.test(n)&&!/lobby/.test(n))return'shaft';/* a riser cupboard is a shaft; one big enough to stand in is a service room */if(/\b(riser|duct)\b/.test(n))return elecAreaOf(r)<4?'shaft':'elec';if(/\bstair/.test(n))return'stair';if(/toilet|\bwc\b|washroom|restroom|shower/.test(n))return'wet';
   if(/corridor|passage|circulation|hallway|walkway/.test(n))return'corr';if(/lobby|foyer|reception|entrance/.test(n))return'lobby';
@@ -100,10 +111,10 @@ function elecCore(objs){const ri=objs.find(o=>isRiser(o)&&svcFam(svcSys(o))==='c
   const sh=by('shaft');return sh.find(o=>/elec|cable|\bct\b/i.test(o.label||''))||sh[0]||by('lift')[0]||by('stair')[0]||elecRooms(objs).filter(r=>elecRoomKind(r)==='elec').map(r=>{const b=bboxPts(r.pts);return{x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}})[0]||null}
 /* a place against a wall for a board: w wide, dep deep with front clear in front of it. floor: it stands on the floor (a switchboard), so furniture under it counts.
    Best is near the core, in an electrical, plant or service room, then a corridor. Never in a toilet, a stair or a shaft, never under a drainage pipe (SVC-D21) */
-function elecBoardSpot(objs,w,dep,main){const R=elecRooms(objs),ops=elecOpens(objs,2100),core=elecCore(objs),its=objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isOpening(o)&&!isDev(o)&&!isElecPt(o)&&!isRiser(o)&&!(isCore(o)&&o.shape==='stair'&&false)),
+function elecBoardSpot(objs,w,dep,main,data){const R=elecRooms(objs),ops=elecOpens(objs,2100),core=elecCore(objs),its=objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isOpening(o)&&!isDev(o)&&!isElecPt(o)&&!isRiser(o)&&!(isCore(o)&&o.shape==='stair'&&false)),
     dr=objs.filter(o=>svcRun(o)&&o.sys==='dr'),half=(+P.wall||150)/2;let best=null;
   const all=[].concat(...R.map(r=>r.pts)),B=all.length?bboxPts(all):null;if(!B)return null;const c=core?[core.x,core.y]:[(B.x0+B.x1)/2,(B.y0+B.y1)/2];
-  const pen=main?{elec:0,plant:1500,util:4000,room:30000,corr:60000,lobby:60000}:{elec:0,plant:1000,util:1500,corr:2500,lobby:9000,room:9000};
+  const pen=data?{util:0,elec:1000,plant:1500,corr:9000,lobby:9000,room:9000}:main?{elec:0,plant:1500,util:4000,room:30000,corr:60000,lobby:60000}:{elec:0,plant:1000,util:1500,corr:2500,lobby:9000,room:9000};
   R.forEach(r=>{const k=elecRoomKind(r);if(pen[k]==null)return;if(R.some(q=>q!==r&&elecAreaOf(q)<elecAreaOf(r)*0.9&&q.pts.every(p=>pointInPoly(p[0],p[1],r.pts))&&k==='room'))return;
     elecWalls(r).forEach(W=>{if(W.L<w+100)return;for(let d=w/2+half+50;d<=W.L-w/2-half-50;d+=150){if(!elecOffOpen(W,d,w/2,ops))continue;const P0=elecWallRect(W,d,w,half+dep+ELEC_DRAW.front),x=W.a[0]+W.u[0]*d+W.n[0]*(half+dep/2+5),y=W.a[1]+W.u[1]*d+W.n[1]*(half+dep/2+5);
       if(!P0.slice(2).every(p=>pointInPoly(p[0],p[1],r.pts))||elecHits(P0,its))continue;const Q=elecWallRect(W,d,w,half+dep);if(dr.some(o=>svcSegItem({x,y,w,d:dep,r:Math.atan2(W.u[1],W.u[0])*180/Math.PI},o.pts[0],o.pts[o.pts.length-1],(+o.w||0)/2)))continue;
@@ -125,9 +136,10 @@ function elecPowerPlan(){const cfg=elecCfg(),notes=[],F=elecEach(f=>({f})).map(x
 /* ---- step 2: containment ---- */
 /* how the cable network joins up. A run joins another where an end of one is on the other; a board, a riser or an outlet where a run ends in it. Risers join
    the floors they pass. Gives root(floorId, id) -> a name for the group it is in, and fed: is it joined to a main switchboard */
-function elecNet(){const up=new Map(),find=k=>{while(up.get(k)!==k){up.set(k,up.get(up.get(k)));k=up.get(k)}return k},add=k=>{if(!up.has(k))up.set(k,k)},join=(a,b)=>{add(a);add(b);up.set(find(a),find(b))},swb=[];
-  elecEach(f=>{const key=o=>isRiser(o)?'R|'+o.id:f.lid+'|'+o.id,runs=f.objs.filter(o=>svcRun(o)&&svcFam(svcSys(o))==='ct'&&svcHas(o.sys)),its=f.objs.filter(o=>elecBoard(o)||isElecPt(o)||(isRiser(o)&&svcFam(svcSys(o))==='ct'));
-    its.forEach(o=>{add(key(o));if(o.code==='SWB')swb.push(key(o))});runs.forEach(o=>add(key(o)));
+/* fam: 'ct' the power cables, 'dt' the data cables, which start from a rack or a data cabinet */
+function elecNet(fam){fam=fam||'ct';const dt=fam==='dt',up=new Map(),find=k=>{while(up.get(k)!==k){up.set(k,up.get(up.get(k)));k=up.get(k)}return k},add=k=>{if(!up.has(k))up.set(k,k)},join=(a,b)=>{add(a);add(b);up.set(find(a),find(b))},swb=[];
+  elecEach(f=>{const key=o=>isRiser(o)?'R|'+o.id:f.lid+'|'+o.id,runs=f.objs.filter(o=>svcRun(o)&&svcFam(svcSys(o))===fam&&svcHas(o.sys)),its=f.objs.filter(o=>(dt?elecHub(o)||elecData(o):elecBoard(o)||isElecPt(o))||(isRiser(o)&&svcFam(svcSys(o))===fam));
+    its.forEach(o=>{add(key(o));if(dt?elecHub(o):o.code==='SWB')swb.push(key(o))});runs.forEach(o=>add(key(o)));
     runs.forEach((o,i)=>{const E=[o.pts[0],o.pts[o.pts.length-1]],tol=Math.max(50,(+o.w||0)/2);
       runs.forEach((q,j)=>{if(j===i)return;for(const p of E)for(let s=0;s<q.pts.length-1;s++)if(segDist(p[0],p[1],q.pts[s],q.pts[s+1])<=Math.max(+q.w||0,+o.w||0)/2+5){join(key(o),key(q));return}});
       its.forEach(q=>{if(E.some(p=>svcInItem(q,p,isElecPt(q)?tol+100:tol)))join(key(o),key(q))})})});
@@ -140,66 +152,71 @@ function elecClusters(objs){const D=elecDesks(objs),bb=D.map(o=>bboxPts(svcCcIte
    The grid lines are every 250 (more on a large floor) and through every place a run starts, ends or can join, so runs meet exactly. A step along a corridor
    costs its length, through a room more, through a toilet much more; each turn and each change of level costs extra. Blocked: outside every room, structure,
    and any other service nearer than ELEC_DRAW.g. This is a drawing router: it sizes nothing */
-function elecGrid(f,keys,W,H){const objs=f.objs,R=elecRooms(objs),P0=[].concat(...R.map(r=>r.pts)),B=bboxPts(P0),sof=svcSoffit(),st=Math.max(250,Math.ceil(Math.max(B.x1-B.x0,B.y1-B.y0)/140/50)*50);
+/* fam: 'ct' or 'dt'. The other of the two is an obstacle with rules of its own: the gap ELE-35 gives (where it is known; else the drawing gap), and the data tray always
+   under the power tray, 100 or more below it (ELE-36) */
+function elecGrid(f,keys,W,H,fam,near){fam=fam||'ct';const oth=fam==='dt'?'ct':'dt',tg=near?ELEC_DRAW.g:Math.max(ELEC_DRAW.g,elecTelGap().mm||0),tv=Math.max(ELEC_STACK,tg),isTel=s=>(s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)===oth;const objs=f.objs,R=elecRooms(objs),P0=[].concat(...R.map(r=>r.pts)),B=bboxPts(P0),sof=svcSoffit(),st=Math.max(250,Math.ceil(Math.max(B.x1-B.x0,B.y1-B.y0)/140/50)*50);
   const lines=(a,b,K)=>{K=[...new Set(K.map(v=>Math.round(v)))].filter(v=>v>=a&&v<=b).sort((x,y)=>x-y);const out=K.slice();for(let v=a+st/2;v<b;v+=st){if(!K.some(k=>Math.abs(k-v)<st*0.35))out.push(Math.round(v))}return out.sort((x,y)=>x-y)};
   const xs=lines(B.x0,B.x1,keys.map(k=>k[0])),ys=lines(B.y0,B.y1,keys.map(k=>k[1])),nx=xs.length,ny=ys.length,g=ELEC_DRAW.g,N=nx*ny;
-  const sol=svcCcSolids().out.filter(s=>!((s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)==='ct'));
+  const sol=svcCcSolids().out.filter(s=>!((s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)===fam));
   /* lights and the rest of the ceiling items, where they hang */objs.forEach(o=>{if(isCeil(o)){const z=elecCeilZ(o,R),P=svcCcItemPoly(o);sol.push({k:'ceil',P,bb:bboxPts(P),z0:z[0],z1:z[1]})}});
   /* the levels to try: where the cable runs already are, the level the Services tool starts at, and just under each kind of service that is in the way */
-  const min=SVC_HEAD.min,own=objs.filter(o=>svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)==='ct').map(o=>[Math.round(svcLevel(o).sd),svcLen(o)]),by=new Map();own.forEach(([s,L])=>by.set(s,(by.get(s)||0)+L));
-  const first=[...by.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0,1),under=[...new Set(sol.filter(s=>s.k==='run'||s.k==='dev'||s.k==='beam').map(s=>Math.ceil((sof-s.z0+g)/10)*10))].sort((a,b)=>a-b);
-  let lev=[...new Set(first.concat([svcSpec('ct').sd]))];const deep=under[under.length-1];if(deep)lev.push(deep);under.forEach(v=>{if(lev.length<7&&!lev.some(x=>Math.abs(x-v)<H))lev.push(v)});
+  const min=SVC_HEAD.min,own=objs.filter(o=>svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)===fam).map(o=>[Math.round(svcLevel(o).sd),svcLen(o)]),by=new Map();own.forEach(([s,L])=>by.set(s,(by.get(s)||0)+L));
+  const first=[...by.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0,1),under=[...new Set(sol.filter(s=>s.k==='run'||s.k==='dev'||s.k==='beam').map(s=>Math.ceil((sof-s.z0+(isTel(s)?tv:g))/10)*10))].sort((a,b)=>a-b);
+  let lev=[...new Set(first.concat([svcSpec(fam).sd]))];const deep=under[under.length-1];if(deep)lev.push(deep);under.forEach(v=>{if(lev.length<7&&!lev.some(x=>Math.abs(x-v)<H))lev.push(v)});
   lev=[...new Set(lev)].filter(sd=>sd>=0&&sof-sd-H>=min).sort((a,b)=>a-b);if(!lev.length)return null;const nl=lev.length;
   /* the room under each grid point */const cost=new Float32Array(N),ceil=new Float32Array(N),kindCost={corr:1,lobby:1.2,elec:1.1,plant:1.2,util:1.5,room:1.6,wet:5,stair:6,shaft:1.2},corr=new Uint8Array(N);
   const RR=R.map(r=>({r,bb:bboxPts(r.pts),a:elecAreaOf(r),k:elecRoomKind(r),h:roomCeil(r).kind==='open'?1e9:roomCeil(r).h})).sort((a,b)=>a.a-b.a);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=xs[i],y=ys[j],q=RR.find(q=>x>=q.bb.x0&&x<=q.bb.x1&&y>=q.bb.y0&&y<=q.bb.y1&&pointInPoly(x,y,q.r.pts)),n=j*nx+i;if(!q)continue;cost[n]=kindCost[q.k]||1.6;ceil[n]=q.h;corr[n]=q.k==='corr'||q.k==='lobby'?1:0}
   /* what is in the way: at each level, and between each two levels next to each other (a change of level) */
   const bands=[];for(let k=0;k<nl;k++)bands.push([sof-lev[k]-H,sof-lev[k]]);for(let k=0;k<nl-1;k++)bands.push([sof-lev[k+1]-H,sof-lev[k]]);const blk=bands.map(()=>new Uint8Array(N));
-  const mark=(M,s)=>{const m=W/2+g,bb=s.bb;let i0=0;while(i0<nx&&xs[i0]<bb.x0-m)i0++;let j0=0;while(j0<ny&&ys[j0]<bb.y0-m)j0++;
+  const mark=(M,s)=>{const m=W/2+(isTel(s)?tg:g),bb=s.bb;let i0=0;while(i0<nx&&xs[i0]<bb.x0-m)i0++;let j0=0;while(j0<ny&&ys[j0]<bb.y0-m)j0++;
       const sq=s.P.length===4&&s.P.every((p,q)=>{const r=s.P[(q+1)%4];return Math.abs(p[0]-r[0])<1||Math.abs(p[1]-r[1])<1});
       for(let j=j0;j<ny&&ys[j]<=bb.y1+m;j++)for(let i=i0;i<nx&&xs[i]<=bb.x1+m;i++){if(!sq&&!pointInPoly(xs[i],ys[j],s.P)&&!s.P.some((p,q)=>segDist(xs[i],ys[j],p,s.P[(q+1)%s.P.length])<m))continue;M[j*nx+i]=1}};
-  bands.forEach(([z0,z1],k)=>{const M=blk[k];sol.forEach(s=>{if(s.z1>z0-g/2&&s.z0<z1+g/2)mark(M,s)});
+  bands.forEach(([z0,z1],k)=>{const M=blk[k];sol.forEach(s=>{if(isTel(s)?(fam==='dt'?s.z0<z1+tv-1:s.z1>z0-tv+1):s.z1>z0-g/2&&s.z0<z1+g/2)mark(M,s)});
     /* it never cuts a ceiling */for(let n=0;n<N;n++)if(ceil[n]>z0+1&&ceil[n]<z1-1)M[n]=1});
   /* the cables themselves, those there and those just routed: a run may join one, so they are not closed, but passing through one at another level, or through a
      riser or a drop, costs a lot. s: {P, bb, z0, z1}; the level it runs at is left open, as that is where others join it */
   const pen=bands.map(()=>new Uint8Array(N)),own1=s=>bands.forEach(([z0,z1],k)=>{if(s.z1<=z0-g/2||s.z0>=z1+g/2||(k<nl&&s.lvl!=null&&Math.abs(s.lvl-lev[k])<1))return;mark(pen[k],s)});
-  svcCcSolids().out.forEach(s=>{if((s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)==='ct')own1(s.k==='run'?Object.assign({lvl:Math.round(sof-s.z1)},s):s)});
+  svcCcSolids().out.forEach(s=>{if((s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)===fam)own1(s.k==='run'?Object.assign({lvl:Math.round(sof-s.z1)},s):s)});
   const ix=v=>xs.indexOf(Math.round(v)),iy=v=>ys.indexOf(Math.round(v));
   return{xs,ys,nx,ny,N,nl,lev,cost,ceil,corr,blk,pen,own1,sof,W,H,node:p=>{const i=ix(p[0]),j=iy(p[1]);return i<0||j<0?-1:j*nx+i},pt:n=>[xs[n%nx],ys[(n/nx)|0]]}}
 /* from any of the sources to any of the goals. src: Map(state -> 1 for "level may change here" or 0), goal(node, level) -> true. A state is node x levels x 2 (the way it last
    moved). soft: what is in the way costs a lot instead of being closed. Gives [[node, level]] from source to goal, or null */
-function elecSearch(G,src,goal,soft,turn){turn=turn||500;const{nx,ny,N,nl,xs,ys,cost,blk,pen,ceil,sof,lev,H}=G,M=N*nl*2,dist=new Float64Array(M).fill(Infinity),prev=new Int32Array(M).fill(-1),heap=[];
+/* aim: the goals' nodes, to look towards them first (the data tray, which is laid on a floor already full) */
+function elecSearch(G,src,goal,soft,turn,aim){turn=turn||500;const{nx,ny,N,nl,xs,ys,cost,blk,pen,ceil,sof,lev,H}=G,M=N*nl*2,dist=new Float64Array(M).fill(Infinity),prev=new Int32Array(M).fill(-1),heap=[];
   const push=(d,s)=>{let i=heap.length;heap.push([d,s]);while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;const t=heap[p];heap[p]=heap[i];heap[i]=t;i=p}},pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let a=2*i+1,s=i;if(a<heap.length&&heap[a][0]<heap[s][0])s=a;if(a+1<heap.length&&heap[a+1][0]<heap[s][0])s=a+1;if(s===i)break;const t2=heap[s];heap[s]=heap[i];heap[i]=t2;i=s}}return t};
   /* is the straight just drawn, up to state s, shorter than a tray needs between two turns (its width and half again)? Such a jog runs into itself */
   const stub=s=>{const n0=(s>>1)/nl|0,d=s&1;let t=s,L=0;for(;;){const q=prev[t];if(q<0)break;const a=(t>>1)/nl|0,b=(q>>1)/nl|0;if(a!==b&&(t&1)!==d)break;L=Math.abs(xs[b%nx]-xs[n0%nx])+Math.abs(ys[(b/nx)|0]-ys[(n0/nx)|0]);if(L>=G.W*1.5)return 0;t=q}return L>0?8000:0};
-  const free=new Set();src.forEach((v,k)=>{free.add(Math.floor(k/nl));for(let d=0;d<2;d++){const s=k*2+d;dist[s]=0;push(0,s)}});
-  const pay=(k,n)=>{if(!cost[n])return Infinity;if(blk[k][n])return soft?25:free.has(n)?1:Infinity;return pen[k][n]?12:1};
-  while(heap.length){const[d,s]=pop();if(d>dist[s])continue;const dir=s&1,nk=s>>1,k=nk%nl,n=(nk/nl)|0;
+  const T=aim&&aim.size?[...aim].map(n=>[xs[n%nx],ys[(n/nx)|0]]):null,ho=T?new Float64Array(N).fill(-1):null,hd=s=>{if(!T)return 0;const n=((s>>1)/nl)|0;if(ho[n]<0){const x=xs[n%nx],y=ys[(n/nx)|0];let m=Infinity;for(const p of T){const v=Math.abs(p[0]-x)+Math.abs(p[1]-y);if(v<m)m=v}ho[n]=m}return ho[n]};
+  const free=new Set();src.forEach((v,k)=>{free.add(Math.floor(k/nl));for(let d=0;d<2;d++){const s=k*2+d;dist[s]=0;push(hd(s),s)}});
+  const pay=(k,n)=>{if(!cost[n])return Infinity;if(blk[k][n])return soft?25:free.has(n)?1:Infinity;/* hot: places other runs are to come down at, so this one does not lie over them */return pen[k][n]||(G.hot&&G.hot.has(n)&&!goal(n,k))?12:1};
+  while(heap.length){const[f0,s]=pop(),d=dist[s];if(f0>d+hd(s)+1e-6)continue;const dir=s&1,nk=s>>1,k=nk%nl,n=(nk/nl)|0;
     if(goal(n,k)){const out=[];for(let q=s;q>=0;q=prev[q])out.push([((q>>1)/nl)|0,(q>>1)%nl]);return out.reverse().filter((v,i,a)=>!i||v[0]!==a[i-1][0]||v[1]!==a[i-1][1])}
-    const i=n%nx,j=(n/nx)|0,go=(m,dd,len)=>{const p=Math.max(pay(k,m),1),q=pay(k,m);if(q===Infinity)return;const c=d+len*Math.max(cost[n],cost[m])*p*(ceil[m]<sof-lev[k]-1?2:1)+(dd!==dir?turn+stub(s):0),t=(m*nl+k)*2+dd;if(c<dist[t]-1e-6){dist[t]=c;prev[t]=s;push(c,t)}};
+    const i=n%nx,j=(n/nx)|0,go=(m,dd,len)=>{const p=Math.max(pay(k,m),1),q=pay(k,m);if(q===Infinity)return;const c=d+len*Math.max(cost[n],cost[m])*p*(ceil[m]<sof-lev[k]-1?2:1)+(dd!==dir?turn+stub(s):0),t=(m*nl+k)*2+dd;if(c<dist[t]-1e-6){dist[t]=c;prev[t]=s;push(c+hd(t),t)}};
     if(i>0)go(n-1,0,xs[i]-xs[i-1]);if(i<nx-1)go(n+1,0,xs[i+1]-xs[i]);if(j>0)go(n-nx,1,ys[j]-ys[j-1]);if(j<ny-1)go(n+nx,1,ys[j+1]-ys[j]);
     /* a change of level: not where it leaves another run (a branch leaves at its run's level), and not twice in one place */
-    const p=prev[s];if(p>=0&&((p>>1)/nl|0)!==n)for(let m=0;m<nl;m++){if(m===k)continue;let ok=true;for(let q=Math.min(k,m);q<Math.max(k,m);q++)if(blk[nl+q][n])ok=false;if(!ok&&!soft)continue;let own=0;for(let q=Math.min(k,m);q<Math.max(k,m);q++)if(pen[nl+q][n])own=6000;const c=d+900+own+Math.abs(lev[m]-lev[k])+(ok?0:9000),t=(n*nl+m)*2+dir;if(c<dist[t]-1e-6){dist[t]=c;prev[t]=s;push(c,t)}}}
+    const p=prev[s];if(p>=0&&((p>>1)/nl|0)!==n)for(let m=0;m<nl;m++){if(m===k)continue;let ok=true;for(let q=Math.min(k,m);q<Math.max(k,m);q++)if(blk[nl+q][n])ok=false;if(!ok&&!soft)continue;let own=0;for(let q=Math.min(k,m);q<Math.max(k,m);q++)if(pen[nl+q][n])own=6000;const c=d+900+own+Math.abs(lev[m]-lev[k])+(ok?0:9000),t=(n*nl+m)*2+dir;if(c<dist[t]-1e-6){dist[t]=c;prev[t]=s;push(c+hd(t),t)}}}
   return null}
 /* the cable runs of one floor. want.riser: the place is a riser, met at any level. root: the runs and items the network starts from; f.objs holds the floor. want: [{to:[[x, y]], main, name}] in order.
    Gives {cmds, miss:[name], soft} */
-function elecRouteFloor(f,root,want,opt){opt=opt||{};const H=100,W=Math.max(svcSpec('ct').w,svcSpec('tr').w),its=root.filter(o=>o.t==='item'),runs=root.filter(svcRun),keys=its.map(o=>[o.x,o.y]);
-  runs.forEach(o=>o.pts.forEach(p=>keys.push(p)));want.forEach(w=>keys.push(...w.to));const Hh=Math.max(svcSpec('ct').h,svcSpec('tr').h,H),G=elecGrid(f,keys,W,Hh);if(!G)return{cmds:[],miss:want.map(w=>w.name),soft:0,why:'there is no level for a tray with 2,000 headroom under it (ARC-51)'};
+function elecRouteFloor(f,root,want,opt){opt=opt||{};const fam=opt.fam||'ct',dt=fam==='dt',H=dt?0:100,W=dt?svcSpec('dt').w:Math.max(svcSpec('ct').w,svcSpec('tr').w),its=root.filter(o=>o.t==='item'),runs=root.filter(svcRun),keys=its.map(o=>[o.x,o.y]);
+  runs.forEach(o=>o.pts.forEach(p=>keys.push(p)));want.forEach(w=>keys.push(...w.to));const Hh=dt?svcSpec('dt').h:Math.max(svcSpec('ct').h,svcSpec('tr').h,H),G=elecGrid(f,keys,W,Hh,fam,opt.near);if(!G)return{cmds:[],miss:want.map(w=>w.name),soft:0,why:'there is no level for a tray with 2,000 headroom under it (ARC-51)'};
   /* the sources: a riser or a board at every level, a run where the grid meets it at its own level */
-  const src=new Map(),from=new Map(),{nl,lev,nx}=G;/* the grid places over a board (a riser or an outlet: its middle): a run may start or end at any of them, so no short jog is drawn to its middle */(opt.avoid||[]).forEach(p=>{const h=W,P=rectP(p[0]-h,p[1]-h,p[0]+h,p[1]+h);G.own1({P,bb:bboxPts(P),z0:0,z1:1e6,lvl:null})});const over=o=>{const n0=G.node([o.x,o.y]),L=n0>=0?[n0]:[];if(elecBoard(o)&&!opt.mid){const b=bboxPts(svcCcItemPoly(o));G.xs.forEach((x,i)=>{if(x>b.x0+20&&x<b.x1-20)G.ys.forEach((y,j)=>{if(y>b.y0+20&&y<b.y1-20&&j*nx+i!==n0)L.push(j*nx+i)})})}return L},from0=new Map();
+  const src=new Map(),from=new Map(),{nl,lev,nx}=G;/* the grid places over a board (a riser or an outlet: its middle): a run may start or end at any of them, so no short jog is drawn to its middle */(opt.avoid||[]).forEach(p=>{const h=W,P=rectP(p[0]-h,p[1]-h,p[0]+h,p[1]+h);G.own1({P,bb:bboxPts(P),z0:0,z1:1e6,lvl:null})});const over=o=>{const n0=G.node([o.x,o.y]),L=n0>=0?[n0]:[];if((elecBoard(o)||elecHub(o))&&!opt.mid){const b=bboxPts(svcCcItemPoly(o));G.xs.forEach((x,i)=>{if(x>b.x0+20&&x<b.x1-20)G.ys.forEach((y,j)=>{if(y>b.y0+20&&y<b.y1-20&&j*nx+i!==n0)L.push(j*nx+i)})})}return L},from0=new Map();
   /* a board a run already comes down to is joined at that run, not with a second drop beside it */const served=o=>!isRiser(o)&&runs.some(q=>[q.pts[0],q.pts[q.pts.length-1]].some(p=>svcInItem(o,p,50)));its.forEach(o=>{if(served(o))return;const L=over(o);L.forEach(n=>{from0.set(n,{o,L});for(let k=0;k<nl;k++)src.set(n*nl+k,1)})});
   runs.forEach(o=>{const v=svcLevel(o),k=lev.findIndex(s=>Math.abs(s-v.sd)<1);if(k<0||v.fall)return;const a=o.pts[0],b=o.pts[o.pts.length-1],n0=G.node(a),n1=G.node(b);if(n0<0||n1<0)return;const i0=n0%nx,j0=(n0/nx)|0,i1=n1%nx,j1=(n1/nx)|0;
     if(j0===j1)for(let i=Math.min(i0,i1);i<=Math.max(i0,i1);i++)src.set((j0*nx+i)*nl+k,0);else if(i0===i1)for(let j=Math.min(j0,j1);j<=Math.max(j0,j1);j++)src.set((j*nx+i0)*nl+k,0)});
   const paths=[],miss=[];let soft=0;
   /* the nearest first, so later ones branch off them */
   const unit=new Set([...from0.keys()].concat(...want.map(w=>w.to.map(G.node))));const c0=its[0]||{x:runs[0].pts[0][0],y:runs[0].pts[0][1]},near=w=>Math.min(...w.to.map(p=>Math.abs(p[0]-c0.x)+Math.abs(p[1]-c0.y)));want=want.slice().sort((a,b)=>(b.main?1:0)-(a.main?1:0)||near(a)-near(b));
-  want.forEach(w=>{const at=new Set(w.to.map(p=>G.node(p)).filter(n=>n>=0));if(w.item)over(w.item).forEach(n=>at.add(n));at.forEach(n=>unit.add(n));if(!at.size||!src.size){miss.push(w.name);return}const goal=n=>at.has(n);let sft=false,p=elecSearch(G,src,goal,false,opt.turn);if(!p){p=elecSearch(G,src,goal,true,opt.turn);sft=!!p}if(!p||p.length<2){miss.push(w.name);return}if(sft)soft++;
+  if(dt)G.hot=new Set([].concat(...want.map(w=>w.to.map(G.node))));
+  want.forEach(w=>{const at=new Set(w.to.map(p=>G.node(p)).filter(n=>n>=0));/* not a place another run already lies over: no run would be left to draw */if(dt)[...at].forEach(n=>{for(let k=0;k<nl;k++)if(src.has(n*nl+k)){at.delete(n);break}});if(w.item)over(w.item).forEach(n=>at.add(n));at.forEach(n=>unit.add(n));if(!at.size||!src.size){miss.push(w.name);return}const goal=n=>at.has(n);let sft=false,p=elecSearch(G,src,goal,false,opt.turn,dt&&at);if(!p){p=elecSearch(G,src,goal,true,opt.turn,dt&&at);sft=!!p}if(!p||p.length<2){miss.push(w.name);return}if(sft)soft++;
     const id=paths.length,s0=p[0][0]*nl+p[0][1];/* own: it leaves a board or a riser itself, not a run that passes over it */paths.push({p,w,use:p.map(()=>1),own:src.get(s0)===1&&!from.has(s0)});/* those it branches from carry it too */let q=p[0][0]*nl+p[0][1];for(let hop=0;hop<200;hop++){const fr=from.get(q);if(!fr)break;const P1=paths[fr[0]];for(let i=0;i<=fr[1];i++)P1.use[i]++;q=P1.p[0][0]*nl+P1.p[0][1]}
     p.forEach(([n,k],i)=>{const s=n*nl+k;if(!src.has(s)){src.set(s,0);from.set(s,[id,i])}});/* the next ones keep off it, and off its drop */const seg=(a,b,z0,z1,lvl)=>{const A=G.pt(a),B=G.pt(b),h=W/2,P=rectP(Math.min(A[0],B[0])-h,Math.min(A[1],B[1])-h,Math.max(A[0],B[0])+h,Math.max(A[1],B[1])+h);G.own1({P,bb:bboxPts(P),z0,z1,lvl})};for(let i=1;i<p.length;i++){const za=G.sof-lev[p[i-1][1]],zb=G.sof-lev[p[i][1]];if(p[i][1]===p[i-1][1])seg(p[i-1][0],p[i][0],zb-Hh,zb,lev[p[i][1]]);else seg(p[i][0],p[i][0],Math.min(za,zb)-Hh,Math.max(za,zb),null)}
     [p[0],p[p.length-1]].forEach(([n,k],i)=>{const F0=from0.get(n);if(!i&&!F0)return;const rz=(F0&&isRiser(F0.o))||(i&&w.riser);if(rz){for(let m=0;m<nl;m++)src.set(n*nl+m,1);return}seg(n,n,0,G.sof-lev[k]-Hh,lev[k]);/* the others join it at this level */(i?[n]:F0.L).forEach(q=>{for(let m=0;m<nl;m++)if((q!==n||m!==k)&&!from.has(q*nl+m))src.delete(q*nl+m)})})});
   /* each path as straight lines: a new line where the level changes, or where tray becomes trunking (tray in a corridor and where it serves more than one place) */
   /* one drop only where several runs meet at a unit: the first to reach it goes down, the others join it at its level */const down=new Set(),dropAt=([n,k])=>{const t=n*nl+k;if(!unit.has(n)||down.has(t))return false;down.add(t);return true};paths.forEach(P1=>{P1.end=dropAt(P1.p[P1.p.length-1])});
-  const cmds=[];paths.forEach(({p,w,use,end,own})=>{const c0=cmds.length;const cls=i=>w.main||use[i]>1||(G.corr[p[i][0]]&&G.corr[p[i-1][0]])?'ct':'tr';let cur=null;const done=()=>{if(cur&&cur.pts.length>1)cmds.push({do:'service',system:cur.sys,pts:cur.pts,level:{below_soffit:lev[cur.k]}});cur=null};
+  const cmds=[];paths.forEach(({p,w,use,end,own})=>{const c0=cmds.length;const cls=i=>dt?'dt':w.main||use[i]>1||(G.corr[p[i][0]]&&G.corr[p[i-1][0]])?'ct':'tr';let cur=null;const done=()=>{if(cur&&cur.pts.length>1)cmds.push({do:'service',system:cur.sys,pts:cur.pts,level:{below_soffit:lev[cur.k]}});cur=null};
     for(let i=1;i<p.length;i++){const[a,ka]=p[i-1],[b,kb]=p[i];if(ka!==kb){done();continue}const sys=cls(i),A=G.pt(a),Bp=G.pt(b);if(cur&&(cur.sys!==sys||cur.k!==kb))done();if(!cur)cur={sys,k:kb,pts:[A]};const L=cur.pts.length,u=cur.pts[L-2],v=cur.pts[L-1];
       if(u&&(Math.abs(u[0]-Bp[0])<0.5&&Math.abs(v[0]-Bp[0])<0.5||Math.abs(u[1]-Bp[1])<0.5&&Math.abs(v[1]-Bp[1])<0.5))cur.pts[L-1]=Bp;else cur.pts.push(Bp)}done();const a=cmds[c0],z=cmds[cmds.length-1];if(a&&own&&dropAt(p[0]))a.drop='start';if(z&&end)z.drop=z.drop?true:'end'});
   return{cmds,miss,soft}}
@@ -208,15 +225,19 @@ const svcDropWant=(d,i,n)=>[0,1].filter(e=>(d!=='end'&&!e&&!i)||(d!=='start'&&e&
 /* the runs a list of service commands would draw, for looking at before they are run */
 function elecDraft(cmds,bend){const out=[];cmds.forEach(c=>{if(c.do!=='service')return;const L=svcMake(c.pts.map(p=>p.slice()),c.system);L.forEach((o,i)=>{o._dn=svcDropWant(c.drop,i,L.length);o.sd=c.level.below_soffit;delete o.z;if(bend)o.bend=bend;out.push(o)})});return out}
 /* the clashes those runs would make on the floor in f */
-function elecDraftClash(f,cmds,bend){const add=elecDraft(cmds,bend),ids=new Set(add.map(o=>o.id)),keep=S.objs;S.objs=f.objs.concat(add);try{add.forEach(o=>o._dn.forEach(e=>{const x=svcDropEnd(o,e);if(x&&x.state==='plan')o.dn=[...new Set(svcDn(o).concat(e))].sort()}));return svcClashFloor().filter(c=>ids.has(c.a)||ids.has(c.b))}finally{S.objs=keep}}
+function elecDraftClash(f,cmds,bend){const add=elecDraft(cmds,bend),ids=new Set(add.map(o=>o.id)),keep=S.objs;S.objs=f.objs.concat(add);try{add.forEach(o=>o._dn.forEach(e=>{const x=svcDropEnd(o,e);if(x&&x.state==='plan')o.dn=[...new Set(svcDn(o).concat(e))].sort()}));return svcClashFloor().filter(c=>ids.has(c.a)||ids.has(c.b)).concat(elecTelFloor().list.filter(c=>ids.has(c.a)||ids.has(c.b)))}finally{S.objs=keep}}
 /* where the cable riser goes: in a shaft if there is one, else against a wall by the core; clear of everything on every floor it passes. {x, y, shaft} or null */
-function elecRiserSpot(W,D){const g=ELEC_DRAW.g,FL=elecEach(f=>({R:elecRooms(f.objs),sol:svcCcSolids().out.filter(s=>s.k!=='run'||svcFam(s.sys)!=='ct'),its:f.objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isDev(o)&&!isRiser(o)&&!(isCore(o)&&o.shape==='shaft')&&!isElecPt(o)),objs:f.objs,boards:f.objs.filter(elecBoard)})).filter(F=>F.R.length);if(!FL.length)return null;
-  const G=FL[0],rect=(x,y,m)=>rectP(x-W/2-m,y-D/2-m,x+W/2+m,y+D/2+m),ok=(x,y)=>FL.every(F=>{if(!elecInRooms(F.R,x,y))return false;const Q=rect(x,y,g/2),bb=bboxPts(Q);return!elecHits(Q,F.its,bb)&&/* room for a tray to turn between it and a board */!elecHits(rect(x,y,500),F.boards)&&!F.sol.some(s=>boxHit(bb,s.bb)&&svcCcDepth(Q,s.P)>1)}),far=(x,y)=>FL.reduce((a,F)=>a+(F.boards.length?Math.min(...F.boards.map(b=>Math.abs(b.x-x)+Math.abs(b.y-y))):0),0);
-  let best=null;const take=(x,y,p,shaft)=>{x=Math.round(x);y=Math.round(y);const s=far(x,y)+p;if((!best||s<best.s)&&ok(x,y))best={s,x,y,shaft}};
-  G.objs.filter(o=>isCore(o)&&o.shape==='shaft').forEach(o=>{const el=/elec|cable/i.test(o.label||'')?0:500,b=bboxPts(svcCcItemPoly(o));for(let x=b.x0+W/2+100;x<=b.x1-W/2-100;x+=50)for(let y=b.y0+D/2+100;y<=b.y1-D/2-100;y+=50)take(x,y,el,true)});if(best)return best;
+function elecRiserSpot(W,D,fam){fam=fam||'ct';const dt=fam==='dt',tg=Math.max(ELEC_DRAW.g,elecTelGap().mm||0),tel=s=>(s.k==='run'||s.k==='set'||s.k==='riser')&&svcFam(s.sys)===(dt?'ct':'dt'),g=ELEC_DRAW.g,FL=elecEach(f=>({R:elecRooms(f.objs),sol:svcCcSolids().out.filter(s=>s.k!=='run'||svcFam(s.sys)!==fam),its:f.objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isDev(o)&&!isRiser(o)&&!(isCore(o)&&o.shape==='shaft')&&!isElecPt(o)),objs:f.objs,boards:f.objs.filter(elecBoard)})).filter(F=>F.R.length);if(!FL.length)return null;
+  const G=FL[0],rect=(x,y,m)=>rectP(x-W/2-m,y-D/2-m,x+W/2+m,y+D/2+m),ok=(x,y)=>FL.every(F=>{if(!elecInRooms(F.R,x,y))return false;const Q=rect(x,y,g/2),bb=bboxPts(Q);return!elecHits(Q,F.its,bb)&&/* room for a tray to turn between it and a board */!elecHits(rect(x,y,500),F.boards)&&!F.sol.some(s=>boxHit(bb,s.bb)&&svcCcDepth(Q,s.P)>1)&&!F.sol.some(s=>tel(s)&&(q=>boxHit(bboxPts(q),s.bb)&&svcCcDepth(q,s.P)>1)(rect(x,y,tg)))}),far=(x,y)=>FL.reduce((a,F)=>a+(F.boards.length?Math.min(...F.boards.map(b=>Math.abs(b.x-x)+Math.abs(b.y-y))):0),0);
+  /* the data riser: a place its tray has a way out of, on every floor, past the power riser and the pipes that share the shaft */const way=(x,y)=>!dt||FL.every(F=>[[1,0],[-1,0],[0,1],[0,-1]].some(([ux,uy])=>{const m=Math.max(W,D)/2,q=k=>rectP(Math.min(x,x+ux*1500)-m-k,Math.min(y,y+uy*1500)-m-k,Math.max(x,x+ux*1500)+m+k,Math.max(y,y+uy*1500)+m+k),A=q(g/2),B=q(tg),ab=bboxPts(A),bb=bboxPts(B);return!F.sol.some(s=>s.k!=='run'&&s.k!=='set'&&s.k!=='beam'&&s.k!=='dev'&&(tel(s)?boxHit(bb,s.bb)&&svcCcDepth(B,s.P)>1:boxHit(ab,s.bb)&&svcCcDepth(A,s.P)>1))}));
+  let best=null;const take=(x,y,p,shaft)=>{x=Math.round(x);y=Math.round(y);if(dt&&!way(x,y))p+=20000;const s=far(x,y)+p;if((!best||s<best.s)&&ok(x,y))best={s,x,y,shaft}};
+  G.objs.filter(o=>isCore(o)&&o.shape==='shaft').forEach(o=>{const lb=o.label||'',tl=/comms|telecom|\bdata\b|\bict\b/i.test(lb),el=dt?(tl?0:3000):tl?1500:/elec|cable/i.test(lb)?0:500,b=bboxPts(svcCcItemPoly(o));for(let x=b.x0+W/2+100;x<=b.x1-W/2-100;x+=50)for(let y=b.y0+D/2+100;y<=b.y1-D/2-100;y+=50)take(x,y,el,true)});if(best)return best;
   const half=(+P.wall||150)/2,ops=elecOpens(G.objs,2100);G.R.forEach(r=>{const k=elecRoomKind(r),p={elec:0,plant:500,util:800,corr:2500,shaft:0,lobby:9000,room:20000}[k];if(p==null)return;elecWalls(r).forEach(w=>{const hz=Math.abs(w.u[0])>0.99,vt=Math.abs(w.u[1])>0.99;if(!hz&&!vt)return;const off=half+20+(hz?D:W)/2;for(let d=W;d<=w.L-W;d+=150)if(elecOffOpen(w,d,W/2+100,ops))take(w.a[0]+w.u[0]*d+w.n[0]*off,w.a[1]+w.u[1]*d+w.n[1]*off,p,false)})});return best}
 /* the runs this file laid carry a mark of how they were laid (o.laid). One that was moved, resized or dipped since no longer matches it, and is treated as drawn by hand */
 function elecLaid(o){const t=JSON.stringify([o.pts,o.w,o.h,o.sd==null?-1:o.sd,o.z==null?-1:o.z,o.bend||0,svcSys(o),svcDn(o),o.label||'']);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)}
+/* a riser for the cables of one family that passes the floors lo to hi: one that is there, or a new one with the command that draws it. {o, cmd, shaft} or null */
+function elecRiserFor(fam,lo,hi){const b=S.bld;let r=null;(b.cores||[]).concat(S.objs).forEach(o=>{if(r||!isRiser(o)||svcFam(svcSys(o))!==fam)return;const[a,z]=coreRange(b,o);if(a<=lo&&z>=hi)r=o});if(r)return{o:r};
+  const sp=svcSpec(fam),p=elecRiserSpot(sp.w,sp.h,fam);if(!p)return null;const o=svcRiserNew([p.x,p.y],fam),nm=levelNames(b);o.id=fam==='dt'?'elec-data-riser':'elec-riser';return{o,shaft:p.shaft,cmd:{do:'riser',system:fam,x:p.x,y:p.y,from:nm[b.levels[lo].id],to:nm[b.levels[hi].id]}}}
 const elecCable=o=>svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)==='ct',elecCableClash=ids=>c=>ids.has(c.a)||ids.has(c.b);
 /* the tray goes in early, before the ducts, pipes and heads; those are laid round it, but on some floors they cannot all miss it. This looks once they are in: a floor where
    its tray now clashes is laid out again round what is there, and the new layout is kept only when it clashes less and reaches as much. A floor with any cable run drawn or
@@ -228,37 +249,80 @@ function elecRefitPlan(){const F=[],notes=[],skip=[];elecEach(f=>{const run=f.ob
   const out=[];let a=0,z=0,k=0;F.forEach(x=>{const q=P.floors.find(p=>p.lid===x.f.lid);a+=x.n;if(!q||!q.cmds.length||q.miss||q.clash>=x.n){z+=x.n;notes.push({f:x.f.name,t:`${x.n} clash${x.n>1?'es':''} of cable tray or trunking left: no better way round was found.`});return}
     k++;z+=q.clash;if(q.clash)notes.push({f:x.f.name,t:`${q.clash} clash${q.clash>1?'es':''} of cable tray or trunking left.`});out.push({name:x.f.name,cmds:[{do:'delete',ids:[...x.ids]}].concat(q.cmds)})});
   notes.unshift(`Cable tray looked at again after the ducts, pipes and sprinklers: laid again round them on ${k} floor${k===1?'':'s'}, clashes ${a} before, ${z} after.`);return{cmds:elecCmds(out),notes:elecSay(notes).concat(ELEC_ADV)}}
-function elecContainmentPlan(o){const refit=o&&o.refit||null;/* replace: the tray and trunking drawn so far are taken away first (not the risers), and the layout starts from the boards */if(o&&o.replace){const cable=elecCable,old=[];elecEach(f=>{old.push({name:f.name,ids:f.objs.filter(cable).map(q=>q.id)})});const n=old.reduce((a,f)=>a+f.ids.length,0);if(n)return{cmds:elecCmds(old.map(f=>({name:f.name,cmds:f.ids.length?[{do:'delete',ids:f.ids}]:[]}))),notes:[`Containment: the ${n} tray and trunking run${n>1?'s':''} drawn before ${n>1?'were':'was'} taken away to lay it out again.`],then:true}}
-  const notes=[],net=elecNet(),b=S.bld,sp=svcSpec('ct');let riser=null,made=null,nt=0,miss=0,left=0,wet=false;
+/* a floor's runs, tried a few ways: {R: what elecRouteFloor gives, c: the clashes and gaps left} */
+function elecTries(f,root,want,base,first){/* a real clash weighs ten gaps that are too small */const wt=L=>L.reduce((a,x)=>a+(/^(gap|above|stack)$/.test(x.kind)?1:10),0);let R=null,c=[];
+    /* looked at before it is drawn, and tried a few ways (how much a turn costs, whether it leaves a board at its middle, curved or square bends): the one that
+       reaches the most places with the fewest clashes is kept, the first of them where they are equal */
+    let last=[];const attempt=opt=>{const q=elecRouteFloor(f,root,want,Object.assign({},base,opt));last=[];for(const bend of[null,'90']){const cl=q.cmds.length?elecDraftClash(f,q.cmds,bend):[];if(!R||q.miss.length<R.miss.length||(q.miss.length===R.miss.length&&wt(cl)<wt(c))){R=q;c=cl;R.bend=bend;R.opt=opt}if(!bend||wt(cl)<wt(last))last=cl;if(!cl.length)break}return!R.miss.length&&!c.length};
+    const ways=[{},{turn:2000},{mid:1},{turn:2000,mid:1},{turn:6000},{turn:100}];/* floors are often alike: what worked on the floor below is tried first */if(first&&first.opt)ways.unshift(first.opt);
+    if(!ways.some(attempt)){/* then again, keeping off the places where it still clashes: two branches that leave one run side by side, say */last=c;const o1=R.opt;for(let i=0,av=[];i<8&&last.length;i++){av=av.concat(last.map(x=>[x.x,x.y]));if(attempt(Object.assign({},o1,{avoid:av})))break}}
+    /* the full gap cannot be had: the drawing gap instead, where that leaves less wrong */if(c.some(x=>x.kind!=='gap')&&(elecTelGap().mm||0)>ELEC_DRAW.g)[{near:1},{near:1,turn:2000}].some(attempt);if(first&&!R.miss.length&&!c.length)first.opt=R.opt;
+    return{R,c}}
+function elecContainmentPlan(o){const refit=o&&o.refit||null;/* replace: the tray and trunking drawn so far are taken away first (not the risers), and the layout starts from the boards */if(o&&o.replace){const cable=q=>elecCable(q)||elecDataRun(q),old=[];let dts=0;elecEach(f=>{dts+=f.objs.filter(elecDataRun).length;old.push({name:f.name,ids:f.objs.filter(cable).map(q=>q.id)})});const n=old.reduce((a,f)=>a+f.ids.length,0);if(n)return{cmds:elecCmds(old.map(f=>({name:f.name,cmds:f.ids.length?[{do:'delete',ids:f.ids}]:[]}))),notes:[`Containment: the ${n} tray and trunking run${n>1?'s':''} drawn before ${n>1?'were':'was'} taken away to lay it out again.`],then:true,data:dts>0}}
+  const notes=[],net=elecNet(),b=S.bld,cfg=elecCfg();let riser=null,made=null,nt=0,miss=0,left=0,wet=false,dmade=null;
   const has=elecEach(f=>({lid:f.lid,name:f.name,i:f.i,swb:f.objs.find(o=>o.code==='SWB')||null,db:f.objs.filter(o=>o.code==='DB')})),sw=has.find(h=>h.swb),need=has.filter(h=>h.swb||h.db.length);
   if(!need.length)return{cmds:[],notes:['Containment: there is no switchboard or distribution board yet. Lay out power first.',ELEC_ADV]};
   if(!sw)notes.push('There is no main switchboard, so nothing feeds the boards. Lay out power, or place one, then run this again.');
   if(sw&&need.length>1){const lo=Math.min(...need.map(h=>h.i)),hi=Math.max(...need.map(h=>h.i));
-    (b.cores||[]).concat(S.objs).forEach(o=>{if(riser||!isRiser(o)||svcFam(svcSys(o))!=='ct')return;const[a,z]=coreRange(b,o);if(a<=lo&&z>=hi)riser=o});
-    if(!riser){const p=elecRiserSpot(sp.w,sp.h);if(p){made=svcRiserNew([p.x,p.y],'ct');made.id='elec-riser';riser=made;const nm=levelNames(b);made.cmd={do:'riser',system:'ct',x:p.x,y:p.y,from:nm[b.levels[lo].id],to:nm[b.levels[hi].id]};wet=p.shaft&&S.objs.some(o=>isRiser(o)&&SVC_SYS[svcSys(o)].round&&Math.hypot(o.x-p.x,o.y-p.y)<2000);if(!p.shaft)notes.push('There is no shaft with space for a cable riser on every floor, so it stands against a wall: draw a shaft for it.')}
-      else notes.push('No place is clear on every floor for a cable riser: draw a riser shaft and run this again.')}}
-  const out=elecEach(f=>{const h=has.find(x=>x.lid===f.lid),cmds=[],note=t=>notes.push({f:f.name,t});if(!h||(!h.swb&&!h.db.length)||(refit&&!refit.has(f.lid)))return{name:f.name,cmds};if(made)S.objs=f.objs=f.objs.concat(made);
+    const p=elecRiserFor('ct',lo,hi);if(!p)notes.push('No place is clear on every floor for a cable riser: draw a riser shaft and run this again.');else{riser=p.o;if(p.cmd){made=p.o;made.cmd=p.cmd;wet=p.shaft&&S.objs.some(o=>isRiser(o)&&SVC_SYS[svcSys(o)].round&&Math.hypot(o.x-made.x,o.y-made.y)<2000);if(!p.shaft)notes.push('There is no shaft with space for a cable riser on every floor, so it stands against a wall: draw a shaft for it.')}}
+    /* the data riser too, now, while the shafts still have space: the data tray itself comes with the data outlets */if(!refit&&cfg.wd>0&&elecEach(f=>elecDesks(f.objs).length).filter(Boolean).length){const k0=elecAdd;try{if(made)elecAdd=new Map(b.levels.map(l=>[l.id,((k0&&k0.get(l.id))||[]).concat(made)]));const q=elecRiserFor('dt',lo,hi);if(!q)notes.push(ELEC_NODR);else if(q.cmd){dmade=q.o;dmade.cmd=q.cmd;if(!q.shaft)notes.push('There is no shaft with space for a data riser on every floor, so it stands against a wall: draw a telecom riser shaft for it.')}}finally{elecAdd=k0}}}
+  const out=elecEach(f=>{const h=has.find(x=>x.lid===f.lid),cmds=[],note=t=>notes.push({f:f.name,t});if(!h||(!h.swb&&!h.db.length)||(refit&&!refit.has(f.lid)))return{name:f.name,cmds};if(made||dmade)S.objs=f.objs=f.objs.concat(made||[],dmade||[]);
     /* the network on this floor starts from the switchboard's side; where there is none, from the riser */
     const mine=o=>(svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)==='ct')||elecBoard(o)||(isRiser(o)&&svcFam(svcSys(o))==='ct'),cab=f.objs.filter(mine),start=h.swb||(riser&&f.objs.find(o=>o.id===riser.id))||h.db[0];if(!start)return{name:f.name,cmds};
     const gr=o=>net.root(f.lid,o),r0=gr(start),root=cab.filter(o=>o===start||(r0!=null&&gr(o)===r0)),inR=o=>root.some(q=>q.id===o.id),want=[];
     if(riser&&h.swb){const q=f.objs.find(o=>o.id===riser.id);if(q&&!inR(q))want.push({to:[[q.x,q.y]],main:true,riser:true,name:'the cable riser'})}
     const seen=new Set();h.db.forEach(o=>{if(inR(o))return;const g=gr(o)||o.id;if(seen.has(g))return;seen.add(g);want.push({to:[[o.x,o.y]],main:true,item:o,name:svcItemName(o),also:cab.filter(q=>q.id!==o.id&&g===gr(q))})});
     /* each cluster of desks that no run ends on yet: any of its outlets will do */
-    const pts=f.objs.filter(isElecPt);let bare=0;elecClusters(f.objs).forEach(C=>{const P1=pts.filter(p=>C.some(o=>svcInItem(o,[p.x,p.y],60)));if(!P1.length){bare++;return}if(P1.some(p=>r0!=null&&gr(p)===r0)||P1.some(p=>want.some(w=>(w.also||[]).some(q=>gr(q)===gr(p)))))return;const pw=P1.filter(elecPower);want.push({to:(pw.length?pw:P1).map(p=>[p.x,p.y]),name:`the ${C.length>1?C.length+' desks':'desk'} at (${Math.round(C[0].x)},${Math.round(C[0].y)})`})});
+    const pts=f.objs.filter(isElecPt);let bare=0;elecClusters(f.objs).forEach(C=>{const P1=pts.filter(p=>C.some(o=>svcInItem(o,[p.x,p.y],60)));const pw=P1.filter(elecPower);if(!pw.length){if(cfg.wp>0||!P1.length)bare++;return}if(P1.some(p=>r0!=null&&gr(p)===r0)||P1.some(p=>want.some(w=>(w.also||[]).some(q=>gr(q)===gr(p)))))return;want.push({to:pw.map(p=>[p.x,p.y]),name:`the ${C.length>1?C.length+' desks':'desk'} at (${Math.round(C[0].x)},${Math.round(C[0].y)})`})});
     if(bare)note(`${bare} group${bare>1?'s':''} of desks ha${bare>1?'ve':'s'} no outlet to run to: lay out power first.`);
-    if(!want.length)return{name:f.name,cmds};let R=null,c=[];
-    /* looked at before it is drawn, and tried a few ways (how much a turn costs, whether it leaves a board at its middle, curved or square bends): the one that
-       reaches the most places with the fewest clashes is kept, the first of them where they are equal */
-    let last=[];const attempt=opt=>{const q=elecRouteFloor(f,root,want,opt);last=[];for(const bend of[null,'90']){const cl=q.cmds.length?elecDraftClash(f,q.cmds,bend):[];if(!R||q.miss.length<R.miss.length||(q.miss.length===R.miss.length&&cl.length<c.length)){R=q;c=cl;R.bend=bend;R.opt=opt}if(!bend||cl.length<last.length)last=cl;if(!cl.length)break}return!R.miss.length&&!c.length};
-    if(![{},{turn:2000},{mid:1},{turn:2000,mid:1},{turn:6000},{turn:100}].some(attempt)){/* then again, keeping off the places where it still clashes: two branches that leave one run side by side, say */last=c;const o1=R.opt;for(let i=0,av=[];i<8&&last.length;i++){av=av.concat(last.map(x=>[x.x,x.y]));if(attempt(Object.assign({},o1,{avoid:av})))break}}
+    if(!want.length)return{name:f.name,cmds};const{R,c}=elecTries(f,root,want);
     R.cmds.forEach(x=>{x.laid=true;if(R.bend)x.bend=R.bend});nt+=R.cmds.length;if(c.length){left+=c.length;note(`${c.length} clash${c.length>1?'es':''} to settle: ${c.slice(0,3).map(x=>x.txt).join('; ')}${c.length>3?' and more':''}. Redo tray may clear it if beams, ducts or lights were drawn after the tray.`)}
     if(R.miss.length){miss+=R.miss.length;note(`no way found for a run to ${R.miss.slice(0,3).join(', ')}${R.miss.length>3?` and ${R.miss.length-3} more`:''}${R.why?': '+R.why:''}.`)}
     return{name:f.name,lid:f.lid,cmds:R.cmds,miss:R.miss.length,clash:c.length}});if(refit)return{floors:out};
-  if(made){const lo=out.find(x=>x.cmds.length)||out[0],h=need[0],o=out.find(x=>x.name===h.name)||lo;o.cmds.unshift(made.cmd)}
+  [dmade,made].forEach(m=>{if(!m)return;const lo=out.find(x=>x.cmds.length)||out[0],h=need[0],o=out.find(x=>x.name===h.name)||lo;o.cmds.unshift(m.cmd)});
   const cmds=elecCmds(out);
-  notes.unshift(cmds.length?`Containment: ${made?'a cable riser from '+made.cmd.from+' to '+made.cmd.to+', and ':''}${nt} tray and trunking run${nt===1?'':'s'}: tray to each board and along the corridor, trunking to each group of desks, with a drop to the desk. Inside the desks and to the wall outlets the cables are not drawn. Sizes are drawing sizes, not worked out from the cables (rule SVC-D30 is not read).`:'Containment: nothing to add.');
+  notes.unshift(cmds.length?`Containment: ${made?'a cable riser from '+made.cmd.from+' to '+made.cmd.to+', ':''}${dmade?'a riser of its own for the data cables, ':''}${made||dmade?'and ':''}${nt} tray and trunking run${nt===1?'':'s'}: tray to each board and along the corridor, trunking to each group of desks, with a drop to the desk. Inside the desks and to the wall outlets the cables are not drawn. Sizes are drawing sizes, not worked out from the cables (rule SVC-D30 is not read).`:'Containment: nothing to add.');
   if(wet)notes.push('The cable riser shares a shaft with water pipes. No approved rule gives a separation between them: ask the engineer whether it needs its own shaft.');
   notes.push(ELEC_ADV);return{cmds,notes:elecSay(notes)}}
+const ELEC_NODR='No place is clear on every floor for a data riser: draw a telecom riser shaft and run this again.';
+/* ---- the data tray: telecommunication and data cables on a tray of their own, never with power ----
+   ELE-36: under the power tray where one is over the other, 100 or more below it. ELE-35: clear of the power cables by the figure for their voltage and type, once the user
+   has typed them. Until then it is drawn with the drawing gap, and says that no figure was applied */
+function elecDataPlan(o){if(o&&o.replace){const old=[];elecEach(f=>{old.push({name:f.name,ids:f.objs.filter(elecDataRun).map(q=>q.id)})});const n=old.reduce((a,f)=>a+f.ids.length,0);if(n)return{cmds:elecCmds(old.map(f=>({name:f.name,cmds:f.ids.length?[{do:'delete',ids:f.ids}]:[]}))),notes:[`Data tray: the ${n} run${n>1?'s':''} drawn before ${n>1?'were':'was'} taken away to lay it out again.`],then:true}}
+  const notes=[],b=S.bld,gap=elecTelGap(),net=elecNet('dt');let nt=0,made=null,riser=null,cab='',hubs=0;const first={};const isR=o=>isRiser(o)&&svcSys(o)==='dt';
+  const has=elecEach(f=>{const pts=f.objs.filter(elecData),h=f.objs.filter(elecHub);hubs+=h.length;return{lid:f.lid,i:f.i,name:f.name,desk:elecClusters(f.objs).some(C=>pts.some(p=>C.some(q=>svcInItem(q,[p.x,p.y],60)))),hub:h.length}}),need=has.filter(h=>h.desk);
+  if(!need.length)return{cmds:[],notes:['Data tray: there are no data outlets at desks yet. Lay out data and security first.',ELEC_ADV]};
+  const all=has.filter(h=>h.desk||h.hub);if(all.length>1){const p=elecRiserFor('dt',Math.min(...all.map(h=>h.i)),Math.max(...all.map(h=>h.i)));if(!p)notes.push(ELEC_NODR);else{riser=p.o;if(p.cmd){made=p.o;made.cmd=p.cmd;if(!p.shaft)notes.push('There is no shaft with space for a data riser on every floor, so it stands against a wall: draw a telecom riser shaft for it.')}}}
+  const out=elecEach(f=>{const h=has.find(x=>x.lid===f.lid),cmds=[],note=t=>notes.push({f:f.name,t});if(!h||(!h.desk&&!h.hub))return{name:f.name,cmds};if(made)S.objs=f.objs=f.objs.concat(made);
+    let start=(riser&&f.objs.find(o=>o.id===riser.id))||f.objs.find(isR)||null;const H=f.objs.filter(elecHub);if(!start)start=H[0]||null;
+    if(!start&&h.desk){/* nothing for the tray to start from: a wall cabinet, in a comms, store or electrical room first */const l=aiLib('WMC6045'),p=l&&elecBoardSpot(f.objs,l.w,l.d,false,true);if(p){cmds.push({do:'place',code:'WMC6045',x:p.x,y:p.y,rotation:p.r});start=Object.assign(itemFromLib(l,p.x,p.y,p.r),{id:'elec-cab'});S.objs=f.objs=f.objs.concat(start);cab=p.room}else note('no place for a data cabinet, so the data tray has nothing to start from: place a rack or a cabinet and run this again.')}
+    if(!start)return{name:f.name,cmds};
+    const mine=o=>elecDataRun(o)||elecHub(o)||isR(o),kin=f.objs.filter(mine),gr=o=>net.root(f.lid,o),r0=gr(start),root=kin.filter(o=>o===start||(r0!=null&&gr(o)===r0)),inR=o=>root.some(q=>q.id===o.id),want=[];
+    /* from the riser to the nearest rack or cabinet on the floor; the others are joined inside the room */if(isR(start)&&H.length&&!H.some(inR)){const q=H.slice().sort((x,y)=>Math.hypot(x.x-start.x,x.y-start.y)-Math.hypot(y.x-start.x,y.y-start.y))[0];want.push({to:[[q.x,q.y]],main:true,item:q,name:svcItemName(q)})}
+    const pts=f.objs.filter(elecData);elecClusters(f.objs).forEach(C=>{const P1=pts.filter(p=>C.some(o=>svcInItem(o,[p.x,p.y],60)));if(!P1.length||P1.some(p=>r0!=null&&gr(p)===r0))return;want.push({to:P1.map(p=>[p.x,p.y]),name:`the ${C.length>1?C.length+' desks':'desk'} at (${Math.round(C[0].x)},${Math.round(C[0].y)})`})});
+    if(!want.length)return{name:f.name,cmds};const{R,c}=elecTries(f,root,want,{fam:'dt'},first);R.cmds.forEach(x=>{x.laid=true;if(R.bend)x.bend=R.bend});nt+=R.cmds.length;
+    if(c.length)note(`${c.length} place${c.length>1?'s':''} of the data tray to settle: ${c.slice(0,3).map(x=>x.txt).join('; ')}${c.length>3?' and more':''}.`);if(R.miss.length)note(`no way found for a data run to ${R.miss.slice(0,3).join(', ')}${R.miss.length>3?` and ${R.miss.length-3} more`:''}${R.why?': '+R.why:''}.`);
+    return{name:f.name,cmds:cmds.concat(R.cmds)}});
+  if(made){const o=out.find(x=>x.name===need[0].name)||out[0];o.cmds.unshift(made.cmd)}
+  const cmds=elecCmds(out);notes.unshift(cmds.length?`Data tray: ${made?'a data riser from '+made.cmd.from+' to '+made.cmd.to+', and ':''}${nt} run${nt===1?'':'s'} on a tray of ${nt===1?'its':'their'} own to each group of desks, apart from the power cables and never over them (ELE-36)${cab?`, from a data cabinet in "${cab}"`:''}. Sizes are drawing sizes, not worked out from the cables.`:'Data tray: nothing to add.');
+  if(cmds.length)notes.push(gap.mm?`Kept ${gap.mm} mm from the power cables where there was a way, for the voltage and type you typed (ELE-35).`:`No gap from ELE-35 was applied: ${elecTelWhy(gap.why)}. ${gap.why==='at400'?'':'Set it in Layout settings and use Redo tray. '}Drawn at least ${ELEC_DRAW.g} mm clear where there was a way, a drawing gap and not a rule.`);
+  if(cmds.length&&!hubs&&!cab)notes.push('No rack or data cabinet is drawn, so the data riser has nothing at its foot: place one and run this again.');
+  notes.push(ELEC_ADV);return{cmds,notes:elecSay(notes)}}
+/* power and data cables on the floor in S.objs: what the two rules say about each pair, clear face to clear face.
+   list: [{a, b, d, kind:'gap'|'above'|'stack', x, y, txt}]   near: the closest pair, or null. Pairs that run into each other are the clash check's, not said again here.
+   A stack is two trays along each other with one over the other on the plan. Where they only cross, ELE-36 is not asked, ELE-35 is */
+function elecTelFloor(){const gap=elecTelGap(),mx=Math.max(ELEC_STACK,gap.mm||0),A=[],B=[];svcCcSolids().out.forEach(s=>{if(s.k!=='run'&&s.k!=='set'&&s.k!=='riser')return;const f=svcFam(s.sys),L=f==='ct'?A:f==='dt'?B:null;if(L)(s.parts||[s]).forEach(p=>{const q=p===s?s:Object.assign({},s,p,{parts:null});if(!q.bb)q.bb=svcCcBB(q.P);L.push(q)})});if(!A.length||!B.length)return{list:[],near:null};
+  const hard=new Set(svcClashFloor().map(c=>[c.a,c.b].sort().join('|'))),best=new Map();let near=null;const mid=(p,q,r,s)=>(Math.max(p,r)+Math.min(q,s))/2,dir=s=>{const p=s.ends[0],q=s.ends[1],L=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/L,(q[1]-p[1])/L]};
+  B.forEach(t=>A.forEach(p=>{const dz=Math.max(0,p.z0-t.z1,t.z0-p.z1),dx=Math.max(0,p.bb.x0-t.bb.x1,t.bb.x0-p.bb.x1),dy=Math.max(0,p.bb.y0-t.bb.y1,t.bb.y0-p.bb.y1),low=Math.hypot(dx,dy,dz);const far=low>=mx&&near&&low>=near.d;if(far&&(dx||dy))return;const key=[p.id,t.id].sort().join('|');if(hard.has(key))return;
+    const put=(k,d,txt)=>{const id=key+k,o=best.get(id);if(!o||d<o.d)best.set(id,{a:p.id,b:t.id,pr:p.k==='riser',tr:t.k==='riser',kind:k,d,x:mid(p.bb.x0,p.bb.x1,t.bb.x0,t.bb.x1),y:mid(p.bb.y0,p.bb.y1,t.bb.y0,t.bb.y1),txt})},nm=SVC_SYS[p.sys].n.toLowerCase();
+    if(!dx&&!dy&&p.k==='run'&&t.k==='run'&&p.sys==='ct'&&dz>0){const u=dir(p),v=dir(t);if(Math.abs(u[0]*v[1]-u[1]*v[0])<0.26&&svcCcDepth(p.P,t.P)>1){if(t.z0>=p.z1)put('above',dz,'the data cable tray is over the power cable tray');else if(dz<ELEC_STACK-SVC_CLASH_TOL)put('stack',dz,`the data cable tray is ${fmt(Math.round(dz))} mm under the power cable tray`)}}
+    const d=Math.max(0,Math.hypot(svcCcDist(t.C,p.C),dz));if(!near||d<near.d)near={a:p.id,b:t.id,d,x:mid(p.bb.x0,p.bb.x1,t.bb.x0,t.bb.x1),y:mid(p.bb.y0,p.bb.y1,t.bb.y0,t.bb.y1)};if(gap.mm&&d<gap.mm-SVC_CLASH_TOL)put('gap',d,`the data cable tray is ${fmt(Math.round(d))} mm from the ${nm}`)}));
+  return{list:[...best.values()],near}}
+/* the objects a list of commands would leave, floor by floor, for planning on before they are run: {gone, add} for elecEach */
+function elecSim(cmds){const nm=levelNames(S.bld),by=new Map(S.bld.levels.map(l=>[nm[l.id],l.id])),gone=new Set(),raw=new Map();let on=bldLevel(S).id;cmds.forEach(c=>{if(c.do==='go_floor'){on=by.get(c.floor)||on;return}if(c.do==='delete'){(c.ids||[]).forEach(i=>gone.add(i));return}if(!raw.has(on))raw.set(on,[]);const L=raw.get(on);if(c.do==='place'){const l=aiLib(c.code);if(l)L.push(itemFromLib(l,c.x,c.y,c.rotation||0))}else if(c.do==='service')L.push(...elecDraft([c],c.bend))});
+  const g0=elecGone,a0=elecAdd;elecGone=gone;elecAdd=raw;try{elecEach(f=>(raw.get(f.lid)||[]).forEach(o=>{if(!o._dn)return;o._dn.forEach(e=>{const x=svcDropEnd(o,e);if(x&&x.state==='plan')o.dn=[...new Set(svcDn(o).concat(e))].sort()});delete o._dn}))}finally{elecGone=g0;elecAdd=a0}return{gone,add:raw}}
+/* the detailed design's tray step: the power tray looked at again, then the data tray round it and to the data outlets, which the step beside this one places */
+function elecTrayPlan(){const A=elecRefitPlan(),V=elecSim(A.cmds.concat(elecElvPlan().cmds));let D;elecGone=V.gone;elecAdd=V.add;try{D=elecDataPlan()}finally{elecGone=null;elecAdd=null}return{cmds:A.cmds.concat(D.cmds),notes:A.notes.filter(t=>t!==ELEC_ADV).concat(D.notes)}}
 /* ---- step 3: lighting ---- */
 /* which light a room takes, unless the user chose one: a downlight in small and service rooms, a linear light hung in an open ceiling, else a panel */
 function elecFitting(r,cfg){if(cfg.fit)return cfg.fit;const k=elecRoomKind(r);if(k==='wet'||k==='corr'||k==='stair'||k==='shaft')return'DL150';return roomCeil(r).kind==='open'?'LL1200':'LP6060'}
@@ -333,16 +397,16 @@ function elecElvPlan(){const cfg=elecCfg(),notes=[];let nd=0,nw=0,nc=0,nr=0,nz=0
 /* ---- the steps ---- */
 DESIGN_STEPS.push(
   {id:'elec.power',disc:'elec',stage:1,label:'Outlets, distribution boards and the main switchboard',needs:[],plan:()=>elecPowerPlan()},
-  {id:'elec.containment',disc:'elec',stage:1,label:'Cable riser, tray and trunking',needs:['elec.power'],plan:()=>elecContainmentPlan()},
-  {id:'elec.tray',disc:'elec',stage:2,label:'Cable tray, laid again where ducts and pipes now cross it',needs:['elec.containment','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecRefitPlan()},
-  {id:'elec.lighting',disc:'elec',stage:2,label:'Lights, exit signs and emergency lights',/* last on the ceiling: lights move aside for heads and diffusers, not the other way round */needs:['elec.containment','elec.tray','elec.elv','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecLightingPlan()},
-  {id:'elec.elv',disc:'elec',stage:2,label:'Data outlets, cameras, card readers and door contacts',/* with elec.tray, so that the two are one request to the electrical agent */needs:['elec.power','elec.containment','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecElvPlan()});
-const ELEC_STEP={elec_power:elecPowerPlan,elec_containment:elecContainmentPlan,elec_lighting:elecLightingPlan,elec_elv:elecElvPlan};
-/* run one step, or all four, on the plan: each is planned on what the one before left. No undo step here. {n, err, notes} */
+  {id:'elec.containment',disc:'elec',stage:1,label:'Cable riser, tray and trunking, and the data riser',needs:['elec.power'],plan:()=>elecContainmentPlan()},
+  {id:'elec.elv',disc:'elec',stage:2,label:'Data outlets, cameras, card readers and door contacts',/* with elec.tray, so that the two are one request to the electrical agent; before it, as the data tray ends at these outlets */needs:['elec.power','elec.containment','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecElvPlan()},
+  {id:'elec.tray',disc:'elec',stage:2,label:'Cable tray, laid again where ducts and pipes now cross it, and the data tray',needs:['elec.containment','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecTrayPlan()},
+  {id:'elec.lighting',disc:'elec',stage:2,label:'Lights, exit signs and emergency lights',/* last on the ceiling: lights move aside for heads and diffusers, not the other way round */needs:['elec.containment','elec.tray','elec.elv','mech.ducts','mech.exhaust','plumb.water','plumb.drainage','fire.sprinklers'],plan:()=>elecLightingPlan()});
+const ELEC_STEP={elec_power:elecPowerPlan,elec_containment:elecContainmentPlan,elec_elv:elecElvPlan,elec_data:elecDataPlan,elec_lighting:elecLightingPlan};
+/* run one step, or all five, on the plan: each is planned on what the one before left. No undo step here. {n, err, notes} */
 function elecRun(which,opt){const L=which==='elec_all'?Object.keys(ELEC_STEP):[which],R={n:0,err:[],notes:[]},rs=RS;
-  const one=(k,o)=>{const p=ELEC_STEP[k](o);p.notes.forEach(t=>{if(t!==ELEC_ADV)R.notes.push(t)});for(let i=0;i<p.cmds.length;i+=3000){const part=p.cmds.slice(i,i+3000),r=aiRun(part);R.n+=part.filter(c=>c.do!=='go_floor').length-r.err.length;R.err.push(...r.err)}return p};L.forEach(k=>{if(one(k,opt).then)one(k)});RS=rs;R.notes.push(ELEC_ADV);return R}
-/* {"do":"elec_power",["per_desk":n],["wall_spacing":mm]}  {"do":"elec_containment",["replace":true]}  {"do":"elec_lighting",["spacing":mm],["code":"LP6060"]}  {"do":"elec_elv",["per_desk":n]}
-   {"do":"elec_all"}. Loads and a lighting level are only the user's to type, so a command cannot set them. The log line, or null when d is not one of them */
+  const one=(k,o)=>{const p=ELEC_STEP[k](o);p.notes.forEach(t=>{if(t!==ELEC_ADV)R.notes.push(t)});for(let i=0;i<p.cmds.length;i+=3000){const part=p.cmds.slice(i,i+3000),r=aiRun(part);R.n+=part.filter(c=>c.do!=='go_floor').length-r.err.length;R.err.push(...r.err)}return p};L.forEach(k=>{const p=one(k,opt);if(p.then)one(k);/* the data tray went with it: laid out again too, round the new power tray */if(p.data)one('elec_data')});RS=rs;R.notes.push(ELEC_ADV);return R}
+/* {"do":"elec_power",["per_desk":n],["wall_spacing":mm]}  {"do":"elec_containment",["replace":true]}  {"do":"elec_lighting",["spacing":mm],["code":"LP6060"]}  {"do":"elec_elv",["per_desk":n]}  {"do":"elec_data",["replace":true]}
+   {"do":"elec_all"}. Loads, a lighting level and the power cables' voltage and type are only the user's to type, so a command cannot set them. The log line, or null when d is not one of them */
 function elecAiCmd(d,c,info){if(!ELEC_STEP[d]&&d!=='elec_all')return null;if(roofMode)throw new Error(d+' works on the floors, not on the roof');const set={},take=(f,k)=>{if(c[f]==null)return;const v=aiNum(c[f],NaN),q=ELEC_LIM[k];if(!(v>=q[0]&&v<=q[1]))throw new Error(`${f} must be ${q[0]} to ${q[1]}`);set[k]=Math.round(v)};
   if(d==='elec_power'){take('per_desk','wp');take('wall_spacing','wall')}if(d==='elec_elv')take('per_desk','wd');if(d==='elec_lighting'){take('spacing','lx');if(c.code!=null){if(!ELEC_LIGHTS.test(String(c.code)))throw new Error('code must be LP6060, LL1200, DL150 or PD400');set.fit=String(c.code)}}
   if(Object.keys(set).length){const v=elecClean(Object.assign({},S.elec,set));if(v)S.elec=v;else delete S.elec}

@@ -20,7 +20,7 @@
    Pass under and Pass over size the dipped piece so the fitting sits outside the clearance they keep round the crossing (svcPassDo). */
 /* the style each system's new runs start with: pipes 45° (angled fittings, as the photo's red pipe), ducts, cable tray and trunking Curved
    (radiused bends, as its white duct). Drainage keeps 45°: it never dips upward whatever the style (455-services-zone.js) */
-const SVC_BEND_DEF={sa:'c',ra:'c',ea:'c',chw:'45',spm:'45',spb:'45',dw:'45',dr:'45',ct:'c',tr:'c'};
+const SVC_BEND_DEF={sa:'c',ra:'c',ea:'c',chw:'45',spm:'45',spb:'45',dw:'45',dr:'45',ct:'c',tr:'c',dt:'c'};
 /* the inner radius of a curved bend, as a multiple of the size across the bend (a duct's height for a change of level, its width for a turn on
    plan, a pipe's diameter): 1, so the centre line is at 1.5. The cut-back of a 45° turn on plan: 1 × the size each side of the corner */
 const SVC_BEND={r:1,x45:1};

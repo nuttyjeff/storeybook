@@ -128,11 +128,12 @@ svg.addEventListener('pointerdown',ev=>{
     if(!onSec&&(PEN_SEEN||(tool==='select'&&!onObj))){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y,pid:ev.pointerId};capPtr(svg,ev.pointerId);return}}
   if(ev.button!==0)return;
   /* double-click to rename a room. Detected here because the first click redraws the plan, so the browser often never fires dblclick */
-  {const now=performance.now(),dbl=lastDown&&!lastDown.multi&&now-lastDown.t<500&&Math.hypot(ev.clientX-lastDown.x,ev.clientY-lastDown.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY};
+  /* timed by when the finger came down, not by when the page got round to it: on a slow phone a true double tap was missed. A pin opens only when both taps were on it: the tap that places a pin is not the first of two */
+  {const now=ev.timeStamp||performance.now(),pinEl=ev.target.closest('[data-pin]'),pinId=pinEl?pinEl.dataset.pin:null,was=lastDown,dbl=was&&!was.multi&&was.pin===pinId&&now-was.t<500&&Math.hypot(ev.clientX-was.x,ev.clientY-was.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY,pin:pinId};
     if(dbl&&tool==='select'){const bh=ev.target.closest('[data-bh]');const o=selList()[0];if(bh&&o&&o.t==='wall'){lastDown=null;checkpoint();o.bulge[+bh.dataset.bh]=0;markDirty();render();renderInspector();return}}
     if(dbl&&tool==='select'&&!S.locked&&!ev.target.closest('[data-vh],[data-bh],[data-aim]')){const el=ev.target.closest('[data-id]'),w=toWorld(ev);let o=el&&byId(el.dataset.id);/* the edge of a room that follows its wall belongs to that wall */if(o&&o.t==='room'&&o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(14))o=byId(o.link)||o;
       if(o&&(o.t==='wall'||(o.t==='room'&&!o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(8)))&&insertCorner(o,w)){lastDown=null;drag=null;ev.preventDefault();return}}
-    if(dbl&&tool==='select'&&ev.target.closest('[data-pin]')){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(ev.target.closest('[data-pin]').dataset.pin);return}
+    if(dbl&&tool==='select'&&pinId){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(pinId);return}
     if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
       if(typeof SU!=='undefined'&&SU&&suOn()&&hit.gid&&SU.gctx!==hit.gid&&tool==='select'){suGroupEnter(hit.gid);return}
       if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');focusLabelText()}return}}}
@@ -165,7 +166,7 @@ svg.addEventListener('pointerdown',ev=>{
       checkpoint();if(applyPaint(o,P.paintCol,ev.shiftKey)){markDirty();clashDirty=true;render();if(is3D)build3D()}return}
     case 'select':{
       if(ev.target.closest('[data-aim]')){const o=selList()[0];if(isCCTV(o)){checkpoint();drag={m:'aim',o};return}}
-      if(ev.target.closest('[data-roth]')&&!S.locked&&rotGripDouble())return;
+      if(ev.target.closest('[data-roth]')&&!S.locked&&rotGripDouble(ev.timeStamp||performance.now()))return;
       if(ev.target.closest('[data-roth]')&&!S.locked){const base=rotList();const g=base.length&&rotGrip(base);if(g){const list=base.concat(carried(base));rotTyped='';rotLast=null;drag={m:'rot',cx:g.cx,cy:g.cy,h0:[g.hx,g.hy],e0:[g.ex,g.ey],a0:Math.atan2(w[1]-g.cy,w[0]-g.cx),deg:0,ids:list.map(o=>o.id),orig:list.map(o=>[o,clone(o)]),moved:false};return}}
       const bh=ev.target.closest('[data-bh]');if(bh){const o=selList()[0];if(o&&o.t==='wall'){checkpoint();drag={m:'bulge',o,i:+bh.dataset.bh};return}}
       const pe=ev.target.closest('[data-pin]');

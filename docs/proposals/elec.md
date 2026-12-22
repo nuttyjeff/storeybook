@@ -27,7 +27,7 @@ checked in the document before it is used.
 - **Statement:** For cables under 400 V, at least 50 mm between power and telecommunication cables, or a non-combustible sheet 40 mm thick between them. Over 400 V: 300 mm for multi-core cables (less only with care; a concrete slab between them under 150 mm) and 460 mm for single-core, with no exception. In a trunking that carries both, separate compartments all the way.
 - **Source:** IDA (now IMDA), "Draft Guidelines for Info-communication Facilities in Buildings", section 2.2(b), page 4 and 5: https://www.imda.gov.sg/assets/5f0c041d-340e-4752-921b-a5e1a5b1754f.pdf
 - **Clause:** 2.2(b)(i) to (v).
-- **Status:** Read, but this is the consultation draft of the guidelines. The issued guidelines (2018) must be read before approval.
+- **Status:** Superseded. The issued guidelines (2018) were read on 22 Dec 2026 and approved as ELE-35 in `docs/rules/electrical-security.md`. The part about compartments in one trunking is not in the approved text.
 - **What it would change:** data cable would get its own tray or a compartment, kept 50 mm off the power tray. Today one tray and one trunking are drawn and say nothing about what is in them.
 
 #### ELEC-P4 · Size and fill of tray and trunking
