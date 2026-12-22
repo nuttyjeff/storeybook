@@ -175,7 +175,7 @@ const teamLinkOk=()=>aiIsC()&&!aiCNeed(aiCfg());
 /* the agents there are: those whose approved rules the AI service has switched on (four on the live site), or with a developer's own key all of them */
 const teamAgentOn=d=>!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
 function teamJobText(run,d,job){return teamIn(run,()=>teamAskText(run,d,job,teamPlanView(run,d)))}
-async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(),spec=await teamAgentText(d),text=teamJobText(run,d,job),c=aiCfg(),p=teamPrice(),use={input:0,output:0,cache_read:0,cache_write:0};let got=false;
+async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(true),spec=await teamAgentText(d),text=teamJobText(run,d,job),c=aiCfg(),p=teamPrice(),use={input:0,output:0,cache_read:0,cache_write:0};let got=false;
   if(ctrl.signal.aborted)throw Object.assign(new DOMException('Stopped','AbortError'),{unsent:true});
   const onUsage=(type,u)=>{got=true;if(type==='message_start'){use.input+=u.input_tokens||0;use.cache_read+=u.cache_read_input_tokens||0;use.cache_write+=u.cache_creation_input_tokens||0}else use.output=Math.max(use.output,u.output_tokens||0)};
   /* the shared stop: aiChatClaude reads AI.ctrl as it sends */AI.ctrl=ctrl;AI.refNow=false;
@@ -185,5 +185,5 @@ async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(),spec=await te
 function teamIO(run,o){const steps=o.steps||[],by=new Map(Object.values(TEAM_OWNSTEPS).concat(steps).map(s=>[s.id,s])),lens={};
   return{plan:s=>{const t=by.get(s.id);if(!t)throw new Error(s.id+' is not in this version of StoreyBook');return teamIn(run,()=>t.plan({brief:teamStepBrief(run.brief),request:run.brief.prompt,stage:s.stage,plan:S,S,step:s.id,issues:run.issues,run:{mode:run.mode}},run.brief))},
     agents:o.agents||teamAgentOn,ask:o.ask||((d,job)=>teamAsk(run,d,job,o.ctrl,n=>{run.live[d]=n;o.tick&&o.tick()})),
-    guess:(d,job)=>{const k=d+job.kind+(job.round||'')+(job.stage||'')+run.wave;if(lens[k]==null){let n=0;try{n=aiSystem().length+(TEAM_RULES[d]?18000:0)+teamJobText(run,d,job).length}catch(e){console.error(e)}lens[k]=n}return teamGuess(run,d,job,lens[k])},
+    guess:(d,job)=>{const k=d+job.kind+(job.round||'')+(job.stage||'')+run.wave;if(lens[k]==null){let n=0;try{n=aiSystem(true).length+(TEAM_RULES[d]?18000:0)+teamJobText(run,d,job).length}catch(e){console.error(e)}lens[k]=n}return teamGuess(run,d,job,lens[k])},
     apply:(d,c,m)=>teamApply(run,d,c,m),review:()=>teamReview(run),snap:()=>JSON.stringify([run.plan,run.own||{}]),back:t=>{const x=JSON.parse(t);run.plan=x[0];run.own=x[1]},save:o.save,show:o.show,sleep:o.sleep,stopped:()=>!!(o.ctrl&&o.ctrl.signal.aborted)}}
