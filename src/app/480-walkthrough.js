@@ -9,7 +9,7 @@ function walkPickStart(){if(WALK.on)return;if(!S.objs.length&&!roofMode){toast('
 /* leaving the stand-here pick (Esc, the Walk button again, another plan tab) gives the plan back the cursor of the tool in use */
 function walkPickEnd(){walkPick=false;hoverWalk=null;svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair')}
 function walkStart(opt){
-  if(roofMode)exitRoof();if(!is3D)set3D(true);if(!T3||!is3D)return;const{camera,controls,THREE}=T3;
+  if(roofMode)exitRoof();if(!d3Ok('floor',()=>walkStart(opt)))return;if(!is3D)set3D(true);if(!T3||!is3D)return;const{camera,controls,THREE}=T3;
   let st=opt&&opt.pos?opt.pos.slice():null;const r=selList().find(o=>o.t==='room');if(!st&&r)st=centroid(r.pts);
   if(!st){const rooms=S.objs.filter(o=>o.t==='room'&&visible(o));const t=[controls.target.x/0.001,controls.target.z/0.001];const inR=rooms.find(o=>pointInPoly(t[0],t[1],o.pts));
     st=inR?t:(rooms.length?centroid(rooms.slice().sort((a,b)=>Math.abs(polyArea(b.pts))-Math.abs(polyArea(a.pts)))[0].pts):t)}

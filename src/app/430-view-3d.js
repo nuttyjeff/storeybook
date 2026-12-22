@@ -181,7 +181,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
         if(e.altKey){let c=null;if(kind==='basefloor')c=planFloorCol();else if(o)c=kind==='wall'?((o.t==='wall'?o.col:o.wallCol)||planWallCol()):kind==='floor'?(o.floorCol||planFloorCol()):(o.col||cssColor('--c-'+(CATS[o.cat]||'custom')));if(c){P.paintCol=c;savePrefs();renderInspector();updateHint();toast('Picked colour')}}
         else{checkpoint();if(kind==='basefloor'){S.style=S.style||{};S.style.floor=P.paintCol}else if(o){if(kind==='wall'){if(o.t==='wall')o.col=P.paintCol;else o.wallCol=P.paintCol}else if(kind==='floor')o.floorCol=P.paintCol;else{o.col=P.paintCol;if(o.faces)delete o.faces}}markDirty();clashDirty=true;build3D();render()}}
       return}
-    if(bldView){const id=bldPickAt(e);if(id){bldHover(null);switchFloor(id);setView('2d')}return}
+    if(bldView){const id=bldPickAt(e);if(id){bldHover(null);/* the plan first: the building is not drawn once more on the way */setView('2d');switchFloor(id)}return}
     if(tool==='addpt'){const o=byId(addPtFor),p=floorAt(e);if(o&&p&&insertCorner(o,p,1500)){sel=new Set([o.id]);render();renderInspector();build3D();toast('Point added. Drag the dot to move it.')}else toast('Click on the line itself to add a point');return}
     if(tool==='place'&&placeLib){const p=floorAt(e);if(!p)return;if(placeLib.missing)return toast('This set uses items that are not in the library.');const gh=ghostAt(p,e.altKey);addObjs(gh.objs,false);return}
     const r=cv.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,camera);
@@ -226,7 +226,7 @@ function sel3DApply(){if(!T3||!T3.group)return;const{THREE}=T3,G=T3.group,s=0.00
   T3.need=true;T3.last=performance.now()}
 function clear3D(group){mat3Next();group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3&&T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();mat3Drop(m)})}});group.clear()}
 /* tg/opts: the Building view builds each floor into its own group: no ground, grid, underlay or framing, walls up to the slab, furniture optional */
-function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits for its end (471-tower.js) */if(!tg&&T3HOLD){T3DUE=true;return}if(!tg){B3N++;hl3DReset();/* the service pieces that clash are tinted red */try{svc3DIds=svcClashIdSet()}catch(e){svc3DIds=new Set()}}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
+function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits for its end (471-tower.js) */if(!tg&&T3HOLD){T3DUE=true;return}if(!tg&&d3Late())return;if(!tg){B3N++;hl3DReset();/* the service pieces that clash are tinted red */try{svc3DIds=svcClashIdSet()}catch(e){svc3DIds=new Set()}}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
   if(!T3)return;if(!tg)cssHold();if(bldView&&!tg){const r=buildBld3D();sel3DApply();T3.csig=sig3C();return r}const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
   if(!sub&&!bldView)devSync();
   if(!sub){T3.cy=0;bldLabels(null)}
