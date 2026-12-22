@@ -142,7 +142,7 @@ async function gSchedule(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
   const T=async(id,nm,fn)=>{try{await fn()}catch(e){add(P+id,nm+' (test threw)',false,String(e.message||e))}};
   const truth=()=>ev(pg,()=>{const S=window.__osp.S();const it=S.objs.filter(o=>o.t==='item');const by={};it.forEach(o=>{by[o.code]=(by[o.code]||0)+1});
     const area=o=>{let a=0;const p=o.pts;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return Math.abs(a/2)/1e6};
-    return {items:it.length,ws:it.filter(o=>o.cat==='Workstation').length,seats:it.reduce((a,o)=>a+(+o.seats||0),0),by,rooms:S.objs.filter(o=>o.t==='room').map(o=>[o.name,area(o).toFixed(2)])}});
+    return {items:it.length,ws:it.filter(o=>o.cat==='Workstation').reduce((a,o)=>a+Math.max(1,+o.seats||1),0),seats:it.reduce((a,o)=>a+(+o.seats||0),0),by,rooms:S.objs.filter(o=>o.t==='room').map(o=>[o.name,area(o).toFixed(2)])}});
   const checkRows=(rows,tr)=>{const i=rows.findIndex(r=>r[0]==='Items');const out={found:i>=0};if(i<0)return out;const by={};let j=i+2;for(;j<rows.length&&rows[j][2]!=='Total';j++){const r=rows[j];by[r[1]]=(by[r[1]]||0)+(+r[6])}
     out.total=rows[j]?+rows[j][6]:null;out.codesOk=Object.keys(tr.by).every(k=>by[k]===tr.by[k])&&Object.keys(by).every(k=>by[k]===tr.by[k]);
     const ri=rows.findIndex(r=>r[0]==='Rooms');const rr=[];if(ri>=0)for(let k=ri+2;k<rows.length&&rows[k][0]!=='Total';k++)rr.push([rows[k][0],rows[k][1]]);
