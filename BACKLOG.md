@@ -63,6 +63,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Score the cost specialist before the new index rules go to main** (28 Dec run): the rule text reaches the AI with the switch off too.
 - [ ] **"Workstations" counts pieces, not desks (seen in the film, 22 Dec).** The new sample office has 28 four-person benches and 4 single desks: 116 places to work, and the tile says 32. Done when: a bench counts for the people it seats, everywhere the number shows, and 120 staff can be checked against it.
 - [ ] **Connexis: small kinks in the wall outline catch the light as streaks** on two storeys (evened out for the film only).
+- [ ] **Autosave stops for plans over about 4 to 8 MB** (20,000 to 40,000 pieces). The status line says so. Done when: a plan that opens can also be autosaved.
+- [ ] **3D is the first thing to freeze on a very full floor** (about 8,000 pieces on a computer, 2,000 on a phone). Done when: 20,000 pieces on one floor go to 3D on a computer in under 5 seconds.
+- [ ] **Confirm the large-file limits on a real phone** (owner's device).
 - [ ] **"Lay out" for structure on a plan drawn by hand (found 22 Dec).** On the demo office it takes must-fix issues from 6 to 65: columns and beams land on rooms and services already there. Done when: it works round what is drawn, or refuses with the reason, and must-fix issues do not rise on the demo office and the sample.
 - [ ] **Air for every room that needs it.** The four test buildings give air to 52 to 67 % of the rooms counted. Done when: each room without air is either one that needs none, with the reason, or is served.
 - [ ] **Plan angled and very deep buildings.** Angled buildings are planned the old way; very deep floors get free-standing columns. Done when: both have a test case with no must-fix issue.
