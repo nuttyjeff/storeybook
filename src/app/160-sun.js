@@ -19,8 +19,8 @@ function sunVec(az,el){const sa=(az-northUp())*Math.PI/180,e=el*Math.PI/180,ce=M
 function applySun(){kick3D();
   if(!T3||!T3.renderer)return;const{THREE,dir,hemi,scene}=T3,s=0.001;const sg=T3.sunGroup;while(sg.children.length){const c=sg.children.pop();if(c.geometry)c.geometry.dispose();if(c.material)c.material.dispose()}
   const active=SUN.on&&is3D&&!WALK.on;
-  if(!active){sg.visible=false;dir.visible=true;{const rl=is3D&&!WALK.on&&!bldView;dir.intensity=rl?ROOM_LIGHT.dir:0.7;hemi.intensity=rl?ROOM_LIGHT.hemi:0.8}dir.color.set(0xffffff);if(!WALK.on)scene.background=new THREE.Color(cssColor('--paper')).convertSRGBToLinear();const rd=$('#sun-read');if(rd)rd.textContent='';return}
-  sg.visible=true;
+  if(!active){sg.visible=false;dir.visible=true;roomLight(is3D&&!bldView);dir.color.set(0xffffff);if(!WALK.on)scene.background=new THREE.Color(cssColor('--paper')).convertSRGBToLinear();const rd=$('#sun-read');if(rd)rd.textContent='';return}
+  sg.visible=true;roomBounce(false);
   const doy=dayOfYear(SUN.month,SUN.day),hour=SUN.min/60,p=sunPos(SUN.lat,doy,hour);
   const[cx,cz]=T3.center||[0,0],span=T3.span||10,R=span*1.35;
   const v=sunVec(p.az,p.el);
