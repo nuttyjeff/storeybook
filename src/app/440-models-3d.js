@@ -72,7 +72,7 @@ function mergeItemGroup(g,THREE){const by=new Map();
     list.forEach(m=>{g.remove(m);m.geometry.dispose()});g.add(me)})}
 /* the face id under a raycast hit, for merged meshes */
 function fidAt(obj,hit){const R=obj&&obj.userData.fidRanges;if(R&&hit&&hit.faceIndex!=null){const f=hit.faceIndex;for(const r of R)if(f>=r.start&&f<r.start+r.count)return r.fid}return obj?obj.userData.fid:null}
-function furnitureModel(o,g,K){if(easeModel(o,g,K))return;/* sanitary fittings and plant: 492-ease-models.js */
+function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sanitary fittings and plant: 492-ease-models.js */
   const{THREE,mat,s,dark,accent}=K;
   /* every piece glows when the item is selected (sel3DApply) */const M=(c,opt)=>mat(c,Object.assign({},opt||{},{__hl:0.32}));
   const add=(geo,mm,x,y,z)=>{const me=new THREE.Mesh(geo,mm);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.receiveShadow=true;g.add(me);return me};

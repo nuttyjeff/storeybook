@@ -27,3 +27,7 @@ function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,cl=(v,a,b)=>Math.max(a,Mat
   room('Main bar left',[-W/2,0,-fb/2,barD],1,barTop,{facade:'fins'});room('Main bar right',[fb/2,0,W/2,barD],1,barTop,{facade:'fins'});room('Feature block',[-fb/2,0,fb/2,barD+fwd],1,n,{facade:'stone',facade_colour:3});
   if(pod){room('Front wing left',[-W/2,barD+Math.min(6000,D*0.08),-gap/2,D],1,pod,{facade:'glass'});room('Front wing right',[gap/2,barD+Math.min(6000,D*0.08),W/2,D],1,pod,{facade:'glass'})}
   C.push({do:'go_floor',floor:'L1'});return C}
+/* the ground a style may use when none is given: the site boundary less its setback box, else what is drawn on the ground floor */
+function styleOutline(){const b=siteBnd();if(b){const sb=+b.setback||0;return sb>0?polyOut(b.pts,-sb).map(p=>[p[0],p[1]]):b.pts.map(p=>[p[0],p[1]])}const r=S.objs.filter(o=>o.t==='room'&&o.pts);if(!r.length)return null;const q=bboxPts(r.flatMap(o=>o.pts));return rectP(q.x0,q.y0,q.x1,q.y1)}
+/* the commands that take away the rooms and outside parts already there, floor by floor */
+function styleClear(on){if(!on)return[];syncFloorOut(S);const C=[],nm=levelNames(S.bld);S.bld.levels.forEach((l,i)=>{if(l.kind==='B')return;const ids=bldObjs(l,S.objs).filter(o=>o.t==='room'||(isOut(o)&&i===groundI(S.bld))).map(o=>o.id);if(ids.length)C.push({do:'go_floor',floor:nm[l.id]},{do:'delete',ids})});C.push({do:'go_floor',floor:'L1'});return C}
