@@ -65,7 +65,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Civic style: link the detached blocks** to the main building, and let the Floor planner plan each block.
 - [x] **Phone map: a corner close to the first one closes the plot early.** Done 22 Dec: only a tap on the green dot closes it.
 - [ ] **Separate voltages for trays and for the last runs to desks.** One high figure now makes the desk drops fail.
-- [ ] **Trays drawn before ducts and pipes** leave about one clash a building (12 in 10 trial buildings). In the design team's order it is 1 in 10.
+- [x] **Trays drawn before ducts and pipes** left about one clash a building. Done 22 Dec: 0 in ten trial buildings in both orders (was 6 and 15 on the third batch).
+- [ ] **Run `test/tools/clash-suite.mjs` on every batch that touches the planner, services or trays.** Extend it with a basement, and with a voltage typed in.
 - [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
 - [ ] **24 checks fail when two heavy 3D pages run beside them** (none in GitHub's list). Some may hide app faults, as four of the last ten did. Trace p-axis-hold, s-stretch, s-ez-disc and s-svc-* first; the list is in the commit that added this line.
 - [ ] **Monday 28 Dec: score the new electrical and cost rules** (ELE-35, ELE-36, QS-I07, QS-I15) with `SB_AINEXT=1`, off and on. If no worse, delete `docs/rules/scored/*.txt` so the AI follows the rule files again.

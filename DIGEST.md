@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 22 Dec 2026, 21:00 SGT · Day run with the owner: three merges to main, none live
+
+- **Merged to main:** PR 93 (the eleven workstreams), PR 94 (plot on a map, civic style, big building forms), PR 95 (the 22 Dec approvals, the courtyard example office, the architect's interview, plot on phones). Full gate green on each head commit. Live is still 5.1.1.
+- **No AI was run** (Mondays only). The scorecard stands at 21 Dec: facade and massing 76, space planning 92, services 91.3, civil and structural 89, cost 55 (weakest), overall 80.7. Not scored yet: the interview with the real AI, the new electrical and QS rules, the held AI wording.
+- **Without AI:** four test buildings mean 94 on main; 98.1 over eight (four without sprinklers) on the next batch; interview 89.6 over the first twelve made-up clients.
+- **Tested on the main preview after PR 95**, desktop and emulated iPhone: interview from first message to Accept and 3D, example office, 3D, Walk, Building, plot on a map with a seven-storey civic building, file open, sheets and PDF, ground colour in the slow mode. All pass. Not tested by hand: cost plan, the very-large-file warning (gate checks only), real map pictures, a real iPhone.
+- **Decisions:** all answered (E1 to E5, 22 Dec). Sprinklers follow the SCDF rule without asking; the civic style is shaped by the plot; seven questions; room guesses kept; 20 agent jobs a day on previews.
+- **Next batch (ws/batch5, pushed to the working branch):** no-sprinkler handling (being changed to the owner's answer), shorter interview, duct and tray clashes 21 to 0 over ten sizes in both orders, preview limit 20. Coders running: planner (lost rooms, corridors, exits), interview (sprinklers by rule, seven questions), plot (one building shaped by the land).
+- **Blocked or unsteady:** the Safari-engine book job failed once on the tassel check (passes here 3 of 3); on the backlog.
+- **Film v3** sent to the owner; its plot scene shows the old civic form and needs redoing once the new form is approved.
+
 ## 21 Dec 2026, 23:45 SGT · Monday night AI run
 
 - Spend about US$9.23 of the US$10 cap (11 baseline buildings US$5.69, services cases US$0.90 then US$1.11, two new buildings US$0.78, three layout cases US$0.76). Real AI builds stopped there.
