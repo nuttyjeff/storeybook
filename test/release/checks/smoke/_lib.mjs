@@ -79,6 +79,8 @@ export function fakeAnthropic(){return new Promise(res=>{const got=[];const s=ht
    each one uses is kept with its request (AsyncLocalStorage) rather than swapped on globalThis.fetch, where one proxy could undo another's */
 const PROXY_FETCH=new AsyncLocalStorage();let REAL_FETCH=null;
 const useProxyFetch=()=>{if(REAL_FETCH)return;REAL_FETCH=globalThis.fetch;globalThis.fetch=(u,o)=>{const f=PROXY_FETCH.getStore();return f?f(u,o):REAL_FETCH(u,o)}};
+/* run fn with fetch going to fwd for that request alone (ai-specialist.mjs uses it too); realFetch is the fetch under it */
+export const realFetch=()=>{useProxyFetch();return REAL_FETCH},withFetch=(fwd,fn)=>{useProxyFetch();return PROXY_FETCH.run(fwd,fn)};
 export async function fakeProxy(anthropicUrl){const W=await import(new URL('../../../../functions/api/ai/[[path]].js',import.meta.url).href);
   useProxyFetch();const real=REAL_FETCH,seen=[],kv=new Map();
   const LIMITS={get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?JSON.parse(v):v},put:async(k,v)=>{kv.set(k,String(v))}};

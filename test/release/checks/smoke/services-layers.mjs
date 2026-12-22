@@ -39,7 +39,7 @@ export const checks=[
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg);await openLayers(pg);await ev(pg,()=>document.querySelector('#ly-list [data-lysx]').click());await w(pg,150);
    const L=await ev(pg,()=>[...document.querySelectorAll('#ly-list .ly.sv')].map(r=>({t:r.querySelector('span').textContent,c:getComputedStyle(r.querySelector('.svsw')).backgroundColor,b:r.querySelector('[data-ly]').dataset.ly})));d.L=L.length;
-   const ok0=L.length===10&&L.map(x=>x.t).join('|')==='SASupply air duct|RAReturn air duct|EAExhaust air duct|CHWChilled water pipe|SPMSprinkler main|SPBSprinkler branch|DWDomestic water pipe|DRDrainage pipe|CTCable tray|TRCable trunking'&&L[0].c==='rgb(27, 154, 170)'&&L[0].b==='sv_sa';
+   const ok0=L.length===11&&L.map(x=>x.t).join('|')==='SASupply air duct|RAReturn air duct|EAExhaust air duct|CHWChilled water pipe|SPMSprinkler main|SPBSprinkler branch|DWDomestic water pipe|DRDrainage pipe|CTCable tray|TRCable trunking|DTData cable tray'&&L[0].c==='rgb(27, 154, 170)'&&L[0].b==='sv_sa';
    await pg.click('#ly-list [data-ly="sv_sa"]');await w(pg,250);const m1=await drawn(pg);const st=await ev(pg,()=>({P:window.__osp.P().layers.sv_sa,saved:JSON.parse(localStorage.getItem('osk-prefs')).layers.sv_sa,row:document.querySelector('#ly-list [data-ly="sv_sa"]').closest('.ly').classList.contains('off')}));d.m1=[m1,st];
    const ok1=off(m1,['sa1','rs1','f1'])&&on(m1,['ra1','spb1','dr1','tr0','g1','h1','t1','lt1'])&&st.P===false&&st.saved===false&&st.row;
    await pg.click('#ly-list [data-ly="sv_tr"]');await w(pg,200);const m2=await drawn(pg);await pg.click('#ly-list [data-ly="sv_tr"]');await w(pg,200);const ok2=!m2.tr0&&on(m2,['ra1','dr1']);
