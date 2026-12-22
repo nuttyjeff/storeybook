@@ -6,7 +6,7 @@
    All in mm; plan y down. The shapes are the user's; nothing here says what stands up or what a code allows. */
 const TOPS=[['none','Flat, as the building'],['shell','Curved shell'],['vault','Glass vault'],['pod','Rounded pod']];
 /* [key, label, least, most, standard] */
-const TOP_OPTS={shell:[['side','Folds down on the side facing (°)',0,360,90],['drop','Comes down that side by (mm)',0,80000,8000],['run','Curve reaches in by (mm)',1000,80000,12000],['rise','Highest point above the top floor (mm)',0,30000,1500],['fall','Dips at the far side by (mm)',0,60000,0],['reach','Open lattice past the far side (mm)',0,30000,0]],
+const TOP_OPTS={shell:[['side','Folds down on the side facing (°)',0,360,90],['drop','Comes down that side by (mm)',0,80000,8000],['run','Curve reaches in by (mm)',1000,80000,12000],['rise','Highest point above the top floor (mm)',0,30000,1500],['fall','Dips at the far side by (mm)',0,60000,0],['reach','Open lattice past the far side (mm)',0,30000,0],['hang','Lattice curls down by (mm)',0,40000,0]],
   vault:[['rise','Height of the arch (mm)',500,30000,4000],['turn','Turned a quarter (0 or 1)',0,1,0]],pod:[['h','Height (mm)',2000,60000,12000],['turn','Turned by (°)',0,180,0]]};
 /* a room's top from a file, a form or the assistant: known kinds and numbers in range only, or null */
 function topClean(v){if(typeof v==='string')v={kind:v};if(!v||typeof v!=='object'||Array.isArray(v)||!Object.prototype.hasOwnProperty.call(TOP_OPTS,v.kind))return null;const o={kind:v.kind};TOP_OPTS[v.kind].forEach(([k,,a,b,d])=>{let n=k==='side'?shAngle(v.side,d):v[k]==null||v[k]===''||typeof v[k]==='object'?d:+v[k];if(!isFinite(n))n=d;o[k]=Math.round(Math.max(a,Math.min(b,n)))});return o}
