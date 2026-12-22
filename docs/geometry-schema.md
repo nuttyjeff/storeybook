@@ -803,7 +803,7 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
   level); a fall on another system is allowed. In One zone the new pieces' crossings are offset at once, as the tool does.
 - **riser** `{"system","x","y",["size"|"dia"],["from"],["to"]}` (`svcRiserNew`); **device** `{"code","x","y"}`: on the nearest run of its system
   within `SVC_DEV_REACH` of the run's edge, refused when there is none (a floor trap needs no run); **services_zone** `{"mode":"one|bands"}` (`svz`);
-  **offset_crossings** `{["bend"]}` (`svcOffsetDo`; `bend` sets the style of the pieces that dip); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
+  **offset_crossings** `{["bend"]}` (`svcOffsetDo`; `bend` sets the style of the pieces that dip); **bends** `{"style",["system"]}` sets `bend` on every piece of the floor or of one system (`svcBendFloorDo`, 492-ease-bends.js); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
 - **check services**: the clash, headroom, open ends, connected on plan only and drainage falls checks as text lines, every floor.
 - **Refusals** (approved rules only, named in the message; the whole command is refused and nothing is drawn): SVC-D18, a drainage discharge pipe or
   stack under 100 mm, or a fall outside 1:20 to 1:60; SVC-D23, a condensate drain (labelled condensate, or ending on an AHU) falling less than 1:100;
