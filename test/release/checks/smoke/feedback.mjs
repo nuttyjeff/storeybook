@@ -2,7 +2,7 @@
    to scan or click; on a phone, where the top bar has no room, it is More › Give feedback and opens the form straight away.
    The link is FEEDBACK_URL in src/app/345-feedback.js, read from there (one place to change it); the code beside it is made by test/tools/feedback-qr.mjs.
    No check here loads the form: every request to it is stopped before it leaves, and counted */
-import {ev,fs} from './_lib.mjs';
+import {ev,fs,drawn} from './_lib.mjs';
 import {TOOLS} from '../../lib.mjs';
 import {createRequire} from 'node:module';
 import {qrMatrix,toHex,stored} from '../../../tools/feedback-qr.mjs';
@@ -19,7 +19,7 @@ export const checks=[
 {id:'s-fb-button',name:'Feedback: the top bar has a Feedback button; it opens a menu with the QR code (a link to the form) and "Open the feedback form", both to the one link in a new tab; Escape and a click outside close it; nothing is fetched until a link is clicked. The word Feedback shows from 1440 px wide; narrower it is the icon alone. It is in the bar at every width from 834 px up and never makes the bar taller',open:{viewport:{width:1500,height:900}},
  run:async pg=>{const hits=await guard(pg);const s0=await state(pg);
   /* every width: the button is in the bar, and the bar is no taller than it would be without it (owner, 16 Dec 2026: the button shows on all platforms) */
-  const cutAt=async w=>{await pg.setViewportSize({width:w,height:720});await pg.waitForTimeout(250);const st=await state(pg);return{w,inBar:st.btn,label:st.label,...await ev(pg,()=>{const bar=document.querySelector('header.top'),b=document.querySelector('#b-fb'),d=b.style.display;
+  const cutAt=async w=>{await pg.setViewportSize({width:w,height:720});await pg.waitForTimeout(250);/* the bar is measured in the frame after a resize */await drawn(pg,4);const st=await state(pg);return{w,inBar:st.btn,label:st.label,...await ev(pg,()=>{const bar=document.querySelector('header.top'),b=document.querySelector('#b-fb'),d=b.style.display;
     const h=bar.offsetHeight;b.style.display='none';const bare=bar.offsetHeight;b.style.display=d;return{h,bare}})}};
   const lap=[];for(const w of [834,900,1024,1280,1366,1440])lap.push(await cutAt(w));const n0=lap[3];await pg.setViewportSize({width:1500,height:900});await pg.waitForTimeout(200);
   await pg.click('#b-fb');await pg.waitForTimeout(150);const s1=await state(pg);
