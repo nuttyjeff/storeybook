@@ -238,14 +238,14 @@ function furnitureModel(o,g,K){
    Each outline is closed, has no repeated point, and runs with a positive polyArea (clockwise on the plan, y down). Cached by geometry. */
 const PLATES=new Map(),PLATE_MAX=64;let PLATE_HOW='';
 function floorPlate(){
-  const rooms=S.objs.filter(o=>o.t==='room'&&visible(o)),walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),doors=S.objs.filter(o=>isOpening(o)||isCol(o));
+  const rooms0=S.objs.filter(o=>o.t==='room'&&visible(o)),/* courts open to the sky are cut out at the end (471-curves.js) */courts=rooms0.filter(o=>o.court&&o.pts),rooms=courts.length?rooms0.filter(o=>!o.court):rooms0,walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),doors=S.objs.filter(o=>isOpening(o)||isCol(o));
   if(!rooms.length&&!walls.length)return[];
   const gap=Math.min(1200,((P.det&&P.det.gap)||1850)/2);
-  const key=JSON.stringify([rooms.map(r=>[r.pts,r.nowall?1:0]),walls.map(w=>[w.pts,w.th,w.bulge||0,w.closed?1:0,w.spline?1:0]),doors.map(d=>[d.x,d.y,d.w,d.d,d.r,d.shape,d.a]),P.wall,gap]);
+  const key=JSON.stringify([rooms.map(r=>[r.pts,r.nowall?1:0]),walls.map(w=>[w.pts,w.th,w.bulge||0,w.closed?1:0,w.spline?1:0]),doors.map(d=>[d.x,d.y,d.w,d.d,d.r,d.shape,d.a]),P.wall,gap].concat(courts.length?[courts.map(r=>r.pts)]:[]));
   /* least recently used goes first, so a tall building (one outline per floor) does not empty the cache on every build */
   const hit=PLATES.get(key);if(hit){PLATES.delete(key);PLATES.set(key,hit);PLATE_HOW=hit.how;return hit}
   let polys=null;try{polys=plateExact(rooms,walls,doors,gap)}catch(e){polys=null}
-  if(polys)polys.how='exact';else{polys=plateGrid(rooms,walls,doors,gap);polys.how='grid'}
+  if(polys)polys.how='exact';else{try{polys=plateUnion(rooms,walls,gap)}catch(e){polys=null}if(polys)polys.how='union'}if(!polys){polys=plateGrid(rooms,walls,doors,gap);polys.how='grid'}if(courts.length){const h=polys.how;polys=plateCourts(polys,courts);polys.how=h}
   PLATE_HOW=polys.how;if(PLATES.size>=PLATE_MAX)PLATES.delete(PLATES.keys().next().value);PLATES.set(key,polys);return polys;
 }
 /* Exact outline for plans whose walls, rooms and openings are all square to the axes (most plans). Everything is kept as rectangles on

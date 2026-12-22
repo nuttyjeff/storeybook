@@ -1,0 +1,86 @@
+[
+{
+"do": "plan",
+"name": "Tiong Bahru flats"
+},
+{
+"do": "building",
+"ceiling": 3000,
+"void": 150,
+"slab": 150,
+"parapet": 900,
+"facade": "render",
+"facade_options": {
+"render": {
+"win": 2,
+"ww": 2400,
+"wh": 1300,
+"ws": 2400,
+"col": 2
+},
+"colonial": {
+"bal": 1,
+"col": 3,
+"win": 0
+}
+},
+"roof": "eaves"
+},
+{
+"do": "add_floor",
+"total": 4
+},
+{
+"do": "room",
+"name": "Flats",
+"shape": "rounded",
+"x": 0,
+"y": 0,
+"w": 48000,
+"h": 9000,
+"r": 4000,
+"corners": "southeast,southwest",
+"floors": "L1-L4"
+},
+{
+"do": "room",
+"name": "Stair 1",
+"shape": "bay",
+"side": "south",
+"x": 12000,
+"y": 9000,
+"w": 6000,
+"h": 3000,
+"floors": "L1-L4",
+"facade": "render",
+"facade_colour": 4
+},
+{
+"do": "room",
+"name": "Stair 2",
+"shape": "bay",
+"side": "south",
+"x": 30000,
+"y": 9000,
+"w": 6000,
+"h": 3000,
+"floors": "L1-L4",
+"facade": "render",
+"facade_colour": 4
+},
+{
+"do": "floor",
+"floor": "L1",
+"eaves": 600
+},
+{
+"do": "floor",
+"floor": "L2",
+"eaves": 600
+},
+{
+"do": "floor",
+"floor": "L3",
+"eaves": 600
+}
+]

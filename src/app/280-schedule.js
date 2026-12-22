@@ -1,7 +1,7 @@
 /* ================= schedule ================= */
 function scheduleData(){
   /* built-in joinery has its own section, measured by length and front area */
-  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)),rooms=S.objs.filter(o=>o.t==='room');
+  const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)),/* a court open to the sky is not a room of the floor */rooms=S.objs.filter(o=>o.t==='room'&&!o.court);
   const g=new Map();items.forEach(o=>{const mt=isOpening(o)||isCore(o)||isCol(o)||isSite(o)?'':mountOf(o),k=(o.code||'')+'|'+(o.label||o.name)+'|'+r1(o.w)+'x'+r1(o.d)+(mt&&mt!=='floor'?'|'+mt:'');if(!g.has(k))g.set(k,{code:o.code,name:o.label||o.name,cat:o.cat,w:r1(o.w),d:r1(o.d),qty:0,seats:0,rate:o.rate,mount:mt});const e=g.get(k);e.grp=isCeil(o)?'ceil':(isOpening(o)||isCol(o)||isCore(o))?'build':'furn';e.qty++;e.seats+=(+o.seats||0);if(e.rate==null&&o.rate!=null)e.rate=o.rate});
   const CO=Object.keys(CATS);const ci=c=>{const i=CO.indexOf(c);return i<0?99:i};
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));
@@ -70,7 +70,7 @@ const AREA_B={ext:{s:'CFA',u:'CFA',l:'Construction floor area (outside face of w
 function areaBasis(v){v=String(v==null?'':v).trim().toLowerCase();return/^(int|internal|inside)/.test(v)?'int':/^(mid|middle|gfa|ura)/.test(v)?'mid':'ext'}
 function costCfg(){const c=S.cost&&typeof S.cost==='object'?S.cost:{},r=c.rate||{},n=v=>v===null||v===''||v===undefined||!isFinite(+v)||+v<0?null:+v;return{type:c.type==='nb'?'nb':'aa',basis:areaBasis(c.basis),rate:{aa:n(r.aa),nb:n(r.nb)},gfa:n(c.gfa)>0?n(c.gfa):null}}
 /* a floor plate shrunk by d all round: A − perimeter × d + 4d² (exact for right-angled outlines). d = wall thickness gives the inside face, half of it the middle of the wall */
-function plateInset(fp,d){return fp.reduce((a,p)=>{let per=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];per+=Math.hypot(r[0]-q[0],r[1]-q[1])}return a+Math.max(0,Math.abs(polyArea(p))-per*d+4*d*d)},0)/1e6}
+function plateInset(fp,d){return fp.reduce((a,p)=>{if(p.loops)return a+cvInset(p,d);let per=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];per+=Math.hypot(r[0]-q[0],r[1]-q[1])}return a+Math.max(0,Math.abs(polyArea(p))-per*d+4*d*d)},0)/1e6}
 function plateInner(fp){return plateInset(fp,Math.max(0,+P.wall||150))}
 /* what URA leaves out of GFA that the plan can tell from its rooms' names, its basements and its heights. Rooms are drawn on the wall centre line, so a room's own area is the area to the middle of its walls.
    void: a room named Void or Open to below (QS-01); a void deck counts (QS-08).
@@ -80,7 +80,7 @@ function plateInner(fp){return plateInset(fp,Math.max(0,+P.wall||150))}
 const GX={void:/\bvoids?\b|open to below/i,deck:/void deck/i,park:/car\s*-?\s*parks?\b|carparks?\b|motor\s*cycle\s*parks?\b|vehicle\s*parks?\b|\bparking\b/i,cycle:/bicycle|\bbike/i,encl:/lobby|stor(e|age)|toilet|\bwc\b|stair|corridor|office|guard|\blift|room|m\s*&\s*e|plant/i,me:/\bm\s*&\s*e\b|\bplant\b|mechanical|electrical|switch\s*room|pump\s*room|genset|generator/i};
 const GX_L={void:'voids',parking:'vehicle parking',mebcp:'M&E rooms in a basement car park',mefloor:'M&E floors up to 1.8 m headroom'};
 const isParking=n=>GX.park.test(n)&&!GX.cycle.test(n)&&!GX.encl.test(n);
-function gfaExcl(l,row,mid){const rooms=S.objs.filter(o=>o.t==='room'&&visible(o)&&o.pts&&o.pts.length>2),nm=o=>String(o.name||''),A=o=>Math.abs(polyArea(o.pts))/1e6,list={},add=(k,a)=>{if(a>0)list[k]=(list[k]||0)+a};
+function gfaExcl(l,row,mid){const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)&&o.pts&&o.pts.length>2),nm=o=>String(o.name||''),A=o=>Math.abs(polyArea(o.pts))/1e6,list={},add=(k,a)=>{if(a>0)list[k]=(list[k]||0)+a};
   const head=row?row.ftf-row.slab:Infinity;
   if(rooms.length&&rooms.every(o=>GX.me.test(nm(o)))&&head<=1800)add('mefloor',mid);
   else{const park=rooms.some(o=>isParking(nm(o))),bas=!!l&&l.kind==='B';rooms.forEach(o=>{const n=nm(o);if(GX.void.test(n)&&!GX.deck.test(n))add('void',A(o));else if(isParking(n))add('parking',A(o));else if(bas&&park&&GX.me.test(n))add('mebcp',A(o))})}
