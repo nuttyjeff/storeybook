@@ -45,6 +45,7 @@ function twinHolds(plan,t){if(!t)return false;if(t.ownOf&&plan.pid===t.ownOf)pla
      fullest floor, going to 3D freezes at about            9,000            2,300
      fullest floor, opening the file freezes at about      47,000            9,000
      whole building freezes at about     over 320,000 (640,000 crashed)     90,000
+   Between the two a plan can still freeze in 3D: 494-ask-3d.js asks again just before that floor is drawn.
    Over "ask" the person is asked, so their own very large plan can still be opened: it is just under where 3D freezes. Over "max" it is refused: just under where
    the file cannot even be opened and worked on in the plan. Touch devices take the phone's limits.
    Work already in this browser, an autosaved tab or a plan in My plans, is never refused. */

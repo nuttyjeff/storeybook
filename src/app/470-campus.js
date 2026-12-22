@@ -108,7 +108,7 @@ function bldHover(id){if(BV.hover===id)return;BV.hover=id;kick3D();(T3.bldPick||
 function renderBldBar(){const b=S.bld,nm=levelNames(b);const c=$('#v3-cut');if(c)c.innerHTML='<option value="">All floors</option>'+b.levels.slice().reverse().map(l=>`<option value="${l.id}"${BV.cut===l.id?' selected':''}>Up to ${nm[l.id]}</option>`).join('');}
 $('#v3-cut').addEventListener('change',e=>{BV.cut=e.target.value;build3D()});
 $('#v3-exp').addEventListener('change',e=>{BV.explode=e.target.checked;T3.framed=false;build3D()});if($('#v3-campus-b'))$('#v3-campus-b').addEventListener('click',()=>campusOpen());
-$('#v3-furn').addEventListener('change',e=>{BV.furn=e.target.value;build3D()});
+$('#v3-furn').addEventListener('change',e=>{const v0=BV.furn,v=e.target.value;BV.furn=v;if(!d3Ok('bld',()=>{BV.furn=v;e.target.value=v;build3D()})){BV.furn=v0;e.target.value=v0;return}build3D()});
 $('#v3-persp').addEventListener('click',()=>{if(WALK.on)walkStop();else frame3D('persp')});$('#v3-top').addEventListener('click',()=>frame3D('top'));
 $('#v3-sec')&&$('#v3-sec').addEventListener('click',()=>{if(!S.section||!S.section.a)return;S.section.on=!S.section.on;markDirty();sectionApply();sectionBar();toast(S.section.on?'Section slice on':'Section slice off')});
 $('#v3-secflip')&&$('#v3-secflip').addEventListener('click',()=>{if(!S.section)return;S.section.flip=!S.section.flip;markDirty();sectionApply()});
