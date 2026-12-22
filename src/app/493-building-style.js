@@ -2,6 +2,7 @@
    styleApply(name,{outline,floors,front}) gives back the app's own commands (the list aiRun takes): nothing is drawn here.
      outline  the ground the building may use, [[x,y],...] in mm on the plan (a plot less its setback, or a block's outline)
      floors   storeys above ground, 1 to 60
+     ftf      floor to floor in mm, 4500 when not given
      front    'south' (the bottom of the plan, the default), 'north', 'east' or 'west': the side the entrance faces
    The building is laid out in the largest upright rectangle inside the outline, turned to one of the outline's own sides.
    Sizes are proportions of the look, not a rule and not a code. To add a style, add a row to BUILD_STYLES. */
@@ -20,10 +21,10 @@ function styleApply(name,opts){const o=opts||{},st=Object.prototype.hasOwnProper
   const pts=aiPts(o.outline);if(pts.length<3)throw new Error('a building style needs an outline of 3 or more points');const n=Math.max(1,Math.min(60,Math.round(aiNum(o.floors,5)))),F=styleFrame(pts,o.front);
   if(!F||F.w<12000||F.d<8000)throw new Error('the outline is too small for this style: it needs about 12 m by 8 m');
   /* local places: x along the front from the middle, y from the back (0) to the front (d) */F.at=(x,y)=>[Math.round(F.c[0]+F.u[0]*x+F.v[0]*(y-F.d/2)),Math.round(F.c[1]+F.u[1]*x+F.v[1]*(y-F.d/2))];F.box=(x0,y0,x1,y1)=>[F.at(x0,y0),F.at(x1,y0),F.at(x1,y1),F.at(x0,y1)];
-  F.r=Math.round((Math.atan2(F.u[1],F.u[0])*180/Math.PI+360)%360*10)/10;return st.make(F,{floors:n})}
+  F.r=Math.round((Math.atan2(F.u[1],F.u[0])*180/Math.PI+360)%360*10)/10;return st.make(F,{floors:n,ftf:Math.max(2600,Math.min(12000,aiNum(o.ftf,4500)))})}
 /* the civic look. The bar is at the back behind its fins, the feature block stands forward of it on the axis, and where there is depth for them two low wings
    come forward either side of a planted stair, their ends folded. Everything stays inside the frame */
-function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=4500,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),deep=D>=44000&&W>=56000&&n>=3,pod=deep?(n>=5?2:1):0,barTop=n>=3?n-1:n,fin=1500,barD=deep?cl(D*0.36,12000,32000):D*0.86-fin,fb=cl(W*0.16,9000,31000),fwd=deep?cl(D*0.14,4000,14000):D-barD-600,gap=cl(W*0.15,19000,28000),run=(a,b)=>'L'+a+'-L'+b;
+function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=o.ftf||4500,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),deep=D>=44000&&W>=56000&&n>=3,pod=deep?(n>=5?2:1):0,barTop=n>=3?n-1:n,fin=1500,barD=deep?cl(D*0.36,12000,32000):D*0.86-fin,fb=cl(W*0.16,9000,31000),fwd=deep?cl(D*0.14,4000,14000):D-barD-600,gap=cl(W*0.15,19000,28000),run=(a,b)=>'L'+a+'-L'+b;
   const SAND='#dbbd98',PALE='#efe0c4',DARK='#6d757c',CHAR='#33393e',C=[{do:'add_floor',total:n},{do:'building',facade:'glass',roof:'flat0',terrace:'none',terrace_top:'none',facade_options:{glass:{gt:1,clear:15,pw:1800}}}],room=(nm,b,a,z,x)=>{if(z>=a)C.push(Object.assign({do:'room',name:nm,pts:F.box(...b),floors:run(a,z)},x||{}))},metal={facade:'metal',facade_colour:11},
     /* an outside part by its edges in the frame, its height and its height above the ground; turn is 0, 90 or -90 from the frame */
     part=(p,x0,y0,x1,y1,h,z,q,turn)=>{const a=F.at((x0+x1)/2,(y0+y1)/2),w=Math.round(x1-x0),d=Math.round(y1-y0);C.push(Object.assign({do:'outside',part:p,x:a[0],y:a[1],w:turn?d:w,d:turn?w:d,h:Math.round(h),rotation:(F.r+(turn||0)+360)%360},z?{z:Math.round(z)}:{},q))};
