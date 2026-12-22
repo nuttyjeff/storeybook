@@ -29,7 +29,7 @@ None.
 - **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. (owner)
 - **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. To build. (owner)
 - **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
-- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes, by the owner, from written steps. Claude does not change Cloudflare. (owner)
+- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes. The owner added it the same day; checked read-only: Production is `live`, Preview is `preview`. It takes effect when the code that reads it reaches each site. (owner)
 - **22 Dec 2026 · C10. Very large files.** Not a yes to 60,000 and 1,000,000. The owner: "figure out whats a good value before the app freezes." To do: measure on a computer and a slowed-down phone, then set the limits from the result. (owner)
 - **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. (owner)
 - **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. (owner)
