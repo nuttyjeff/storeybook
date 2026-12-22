@@ -311,7 +311,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
   /* the facade's skin in the 3D and Walk views, as high as the walls are shown (the Building view adds its own, floor by floor, over the slabs too) */if(!sub&&fPl.length){const fc=T3.facCache=T3.facCache||{},gi=S.bld.levels.findIndex(x=>x.kind!=='B'),here=S.bld.levels.indexOf(bldLevel(S));fPl.forEach(poly=>facSkin(group,poly,doors,0,Math.max(wallH,1),fk+(fCol?'#'+fCol:''),fc,here===gi,S.objs))}
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
-  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||isCol(o)||isCore(o)||(isCarp(o)&&carpH(o)>=300))){
+  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&!isBeam(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||isCol(o)||isCore(o)||(isCarp(o)&&carpH(o)>=300))){
     if(isCore(o)&&o.shape==='stair'){const G=stairGeo(o,ftfH);if(S.bld&&coreUp(S.bld,o,lvI)){const hw=G.hw,hd=G.hd,t=150;[rectP(-G.g0/2,-G.hd+G.Ld,G.g0/2,G.hd),rectP(-hw-t,-hd-t,hw+t,-hd),rectP(-hw-t,-hd,-hw,hd),rectP(hw,-hd,hw+t,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}))}return}
     if(isCore(o)&&o.shape==='lift'){const t=200,hw=o.w/2,hd=o.d/2,oh=Math.min(550,Math.max(60,(o.w-2*t-200)/2));[rectP(-hw,-hd,hw,-hd+t),rectP(-hw,-hd,-hw+t,hd),rectP(hw-t,-hd,hw,hd),rectP(-hw,hd-t,-oh,hd),rectP(oh,hd-t,hw,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}));return}
     /* trees: only the trunk blocks the walker, so you can walk under the canopy (shrubs under 1.5 m stay solid) */
@@ -327,7 +327,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
   if(!sub&&!bldView&&SUN.on&&!WALK.on&&wallH>0){const ups=S.bld?S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,lvI)):[];const inv=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});const cyH=Math.min(ceilH,wallH);
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,inv);m.position.y=cyH*s;m.castShadow=true;m.receiveShadow=false;m.userData.noExport=true;group.add(m)})}
   /* the Building view shows the building's outside: no service runs, risers or devices (owner, 20 Dec 2026: "building is mainly to show the facade"); the 3D and Walk views keep them */
-  S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)&&!(sub&&(isDev(o)||isRiser(o)))).forEach(o=>{
+  S.objs.filter(o=>o.t==='item'&&visible(o)&&(!opts.noFurn||isOpening(o)||isBldObj(o)||isCol(o))&&(!isCeil(o)||showCeil)&&!(sub&&(isDev(o)||isRiser(o)))&&(!isBeam(o)||(!sub&&showCeil))).forEach(o=>{
     const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,(+o.z||0)*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
     /* a ceiling item hangs from the ceiling of the room it is in: that room's false ceiling, the floor's ceiling, or the soffit where the room is open */const cH=isCeil(o)?ceilAt(o.x,o.y,ceilH,sofH):ceilH;
     const col=o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));
@@ -366,6 +366,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
     else if(isDev(o)){devModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}
+    else if(isBeam(o)){beamModel(o,g,{THREE,mat,s,dark},sofH)}
     else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?cH-(o.drop||0)-Math.max(10,o.h||50):0,cH)){}
     else if(isCeil(o)){const top=cH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
@@ -382,7 +383,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
       else if(shp==='grille'||shp==='grillr'){box(-hw,-hd,hw,hd,bot,top,grey)}
       else if(o.code==='EXIT'){box(-hw,-hd,hw,hd,bot,top,mat('#1f9d55',{emissive:'#1f9d55',emissiveIntensity:0.6}));cyl(4,top,cH,0,0,grey)}
       else if(ROUND_SHAPES.includes(shp))cyl(hw,bot,top,0,0,white);else box(-hw,-hd,hw,hd,bot,top,white)}
-    else if(shp==='col'||shp==='colr'){const cm=mat(dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:Math.max(wallH,1);if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
+    else if(shp==='col'||shp==='colr'){const cm=mat(dark?'#8a9097':'#b9bdc1',{__hl:0.4});const top=o.h>0?o.h:sub?Math.max(wallH,1):strColTop(wallH,ceilH,sofH);if(shp==='colr')cyl(hw,0,top,0,0,cm);else box(-hw,-hd,hw,hd,0,top,cm)}
     else if(shp==='window'){const v=openV(o),fr=mat(dark?'#5d6670':'#3a434c',{__hl:0.4});
       const gl=mat('#a9d3ea',{transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,depthWrite:false});const fw=45,y0=v[0],y1=v[1],dd=Math.min(d,90);
       if(y1-y0>20){const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,w-2*fw)*s,Math.max(1,y1-y0-2*fw)*s,12*s),gl);pane.position.set(0,(y0+y1)/2*s,0);pane.renderOrder=2;g.add(pane);

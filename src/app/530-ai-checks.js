@@ -13,7 +13,7 @@ function aiIssues(skip){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames
     /* the site: every block, basements included, inside the boundary and its setback (owner, 16 Dec 2026) */
     if(SBND&&rooms.length)spAIIssues(F,rooms,SBND,say);
     /* furniture outside every room */
-    if(rooms.length){const outI=items.filter(o=>!isOpening(o)&&!['Site','Column','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)));const fresh=outI.filter(o=>!seen.has('out'+o.id));fresh.forEach(o=>seen.add('out'+o.id));
+    if(rooms.length){const outI=items.filter(o=>!isOpening(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)));const fresh=outI.filter(o=>!seen.has('out'+o.id));fresh.forEach(o=>seen.add('out'+o.id));
       if(fresh.length)out.push(`${F}: ${fresh.length} item${fresh.length>1?'s are':' is'} outside every room: ${fresh.slice(0,8).map(o=>`${o.code} id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)})`).join('; ')}${fresh.length>8?` and ${fresh.length-8} more`:''}. Move them inside a room or delete them.`)}
     /* doors: on a wall, and no outside doors above the ground */
     const segs=[];rooms.filter(r=>!r.nowall).forEach(r=>r.pts.forEach((p,i)=>segs.push([p,r.pts[(i+1)%r.pts.length]])));objs.filter(o=>o.t==='wall'&&!o.site).forEach(w=>{for(let i=0;i<w.pts.length-1;i++)segs.push([w.pts[i],w.pts[i+1]]);if(w.closed)segs.push([w.pts[w.pts.length-1],w.pts[0]])});
