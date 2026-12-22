@@ -53,7 +53,9 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"window","x":..,"y":..,["width":1500],["full_height":false]}  one window, set into the wall at that point
 - {"do":"windows",["width":1500],["gap":600],["sill":900],["height":1500],["full_height":false],["within":[x0,y0,x1,y1]]}  fills every outside wall of the open floor, or only walls inside the box
 - {"do":"grid","bays_x":"8400 x 4","bays_y":"8400 x 2",["x":0],["y":0],["column_size":600],["columns":false]}  structural grid with columns
-- {"do":"column","x":..,"y":..,["size":600],["round":false]}  one structural column, on every floor
+- {"do":"column","x":..,"y":..,["size":600],["round":false],["from":"B1"],["to":"L5"]}  one structural column, on every floor, or only from one floor to another
+ - {"do":"structure",["part":"all|grid|frame"],["bay":mm],["max_span":mm],["column_size":mm],["beam":"WIDTHxDEPTH"]}  proposes the whole building's structure from its floor plans: a column grid, columns through every floor and beams on the grid, clear of doors and corridors. Prefer it to placing columns one by one, once the rooms, stairs, lifts and doors of every floor are drawn. Give a number only when the user or the brief gives it: the rest are the building's settings, starting values and not rules
+ - {"do":"beam","a":[x,y],"b":[x,y],["size":"WIDTHxDEPTH"],["mark":"B1"],["every_floor":true]}  one beam hanging under the slab over the open floor, DEPTH measured below the slab; ends snap to columns
 - {"do":"road","pts":[[x,y],...],["width":6000]}  {"do":"fence","pts":[[x,y],...]}
 - {"do":"site_boundary","pts":[[x,y],...],["setback":mm]}  the site (plot) boundary: a closed outline on the ground floor, not a fence. {"do":"site_boundary","setback":mm} changes only the setback. Draw one only from a plot size or outline the user gave; never invent one
 - {"do":"text","x":..,"y":..,"text":"..",["size":300]}   {"do":"pin","x":..,"y":..,"text":"review comment"}
@@ -84,6 +86,6 @@ Commands (field "do" names the command; anything in [ ] is optional):
 - {"do":"view","mode":"2d|3d|building"}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
 - {"do":"sun","on":true,["month":1-12],["day":21],["hour":0-24],["latitude":1.35]}
 - {"do":"export","what":"png|dxf|ifc|schedule|review"}   {"do":"save"}
-- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief|services",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all; services lists clashes, headroom, open ends, ends over a unit with no drop and drainage falls.
+- {"do":"check","what":"mig|exits|clashes|schedule|cost|items|brief|services|structure",["room":"name"]}  StoreyBook sends you the result so you can act on it. Use items to list ids when the plan summary does not show them all; services lists clashes, headroom, open ends, ends over a unit with no drop and drainage falls; structure lists columns that do not carry on down, spans over the limit set, beams with no support, columns in doors and corridors, floor with no support, and low beams.
 Library items (code|name|category|width x depth). Use only these codes:
 ${aiCatalogue()}`}

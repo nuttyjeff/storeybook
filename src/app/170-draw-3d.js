@@ -20,7 +20,7 @@ function d3Next(w){
 function d3Sync(){const ov=$('#d3ov'),bd=$('#d3-badge'),cvp=$('#v3c');if(!ov)return;
   if(!d3Active()){ov.innerHTML='';if(bd)bd.hidden=true;if(cvp&&!WALK.on&&!bldView)cvp.style.cursor='';d3drag=null;if(T3&&T3.controls&&!WALK.on)T3.controls.enabled=true;return}
   if(cvp)cvp.style.cursor='crosshair';
-  if(bd){const names={room:'room',poly:'walls',spline:'curved wall',road:'road',fence:'fence',carp:'carpentry',measure:'dimension',section:'section',['shape-rect']:'rectangle',['shape-round']:'round shape',['shape-L']:'L-shape',['shape-poly']:'polygon'};
+  if(bd){const names={room:'room',poly:'walls',spline:'curved wall',road:'road',fence:'fence',carp:'carpentry',beam:'beams',measure:'dimension',section:'section',['shape-rect']:'rectangle',['shape-round']:'round shape',['shape-L']:'L-shape',['shape-poly']:'polygon'};
     bd.textContent='Drawing '+(names[tool]||tool)+' in 3D — '+(d3ClickPoly(tool)?'click points, Enter/right-click to finish':'drag on the floor')+' · Esc to stop';bd.hidden=false}
   drawD3Overlay();
 }
@@ -112,6 +112,8 @@ function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,tx
   h+=`<div id="chk-svc">${svcClashHTML()}</div>`;
   /* 8 headroom under services, rule ARC-51 (455-services-zone.js) */
   h+=`<div id="chk-head">${svcHeadHTML()}</div>`;
+  /* structure, every floor (463-struct-c-checks.js); only where there is any */
+  h+=`<div id="chk-str">${strCheckHTML()}</div>`;
   /* 9 open ends of service runs, every floor (454-services-ends.js) */
   h+=`<div id="chk-ends">${svcEndsHTML()}</div>`;
   /* 10 drainage falls, rules SVC-D18 and SVC-D23 (456-services-fall.js) */

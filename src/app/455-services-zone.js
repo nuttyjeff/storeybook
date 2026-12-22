@@ -72,7 +72,8 @@ function svcZoneSet(v){const on=v==='one';if(on===svcZoneOn())return;checkpoint(
 function svcHeadFloor(){const ceil=svcCeil(),sof=svcSoffit(),out=[],lim=SVC_HEAD.min-0.5;
   /* a piece that falls is measured at its low end, and its row points there */
   S.objs.forEach(o=>{if(svcRun(o)){const lv=svcLevel(o,ceil);if(lv.mbot<lim){const a=o.pts[0],b=o.pts[o.pts.length-1],q=lv.dz?(lv.low?b:a):null;out.push({id:o.id,h:lv.mbot,x:q?q[0]:(a[0]+b[0])/2,y:q?q[1]:(a[1]+b[1])/2,txt:svcHas(o.sys)?SVC_SYS[o.sys].n+' '+svcSize(o.sys,o.w,o.h):'Cable trunking '+o.w+'×'+o.h})}}
-    else if(isDev(o)&&!isDevFloor(o)){const lv=devLevel(o,sof);if(lv.bot<lim)out.push({id:o.id,h:lv.bot,x:o.x,y:o.y,txt:SVC_DEV[o.shape].n+' ('+SVC_SYS[devSysOf(o)].code+')'})}});
+    else if(isDev(o)&&!isDevFloor(o)){const lv=devLevel(o,sof);if(lv.bot<lim)out.push({id:o.id,h:lv.bot,x:o.x,y:o.y,txt:SVC_DEV[o.shape].n+' ('+SVC_SYS[devSysOf(o)].code+')'})}
+    /* a beam's underside: ARC-51 names beams */else if(isBeam(o)&&beamBot(o,sof)<lim)out.push({id:o.id,h:beamBot(o,sof),x:o.x,y:o.y,txt:'Beam '+beamText(o)})});
   return out.sort((p,q)=>p.h-q.h||p.y-q.y||p.x-q.x)}
 const svcHC={key:'',oth:null};
 function svcHeadAll(){ensureBld(S);const b=S.bld,nm=levelNames(b),act=roofMode?null:b.active,k=svcCcKey();

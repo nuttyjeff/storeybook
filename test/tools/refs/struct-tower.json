@@ -1,0 +1,11 @@
+{
+ "name": "Structure: tower on a base",
+ "request": "Build an 8 storey building: a 2 storey shop base about 40 m by 24 m, and a 6 storey office tower about 24 m by 16 m standing on it, with a lift and a stair through all floors. Then put in columns and beams for the whole building. Every tower column must carry on down to the ground, and no span over 9 m.",
+ "expect": {
+  "structure": {
+   "max_span": 9000,
+   "floors": 8
+  }
+ },
+ "sources": "The span limit is the figure in the request, not a rule: no approved rule gives one. The checks are the app's own structure checks (Checks tab): columns that carry on down, spans against that limit, beam ends, columns in doors, corridors and stairs, floor with no support, headroom under beams (ARC-51; CNS-56 in a car park)."
+}
