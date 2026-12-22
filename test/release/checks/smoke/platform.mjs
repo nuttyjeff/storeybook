@@ -129,4 +129,10 @@ export const checks=[
      const win=o.S().objs.find(x=>x.code==='WN1800').id;o.setSel([win]);o.draw();let lit=0;T.group.traverse(m=>{let p=m;while(p&&!p.userData.id)p=p.parent;if(m.isMesh&&p&&p.userData.id===win&&m.material.emissive&&m.material.emissive.getHex())lit++});
      return{calls:A.calls,was:B.calls,merged:A.merged,mergedOff:B.merged,tris:[A.tris,B.tris],differ:+(n/(W*H)).toFixed(5),ink:+(ink/(W*H)).toFixed(3),links,lit}});
    return d.r.merged>2000&&d.r.mergedOff===0&&d.r.calls<d.r.was/4&&d.r.tris[0]===d.r.tris[1]&&d.r.differ<0.002&&d.r.ink>0.1&&d.r.links===0&&d.r.lit>0&&!pg.errs.length})},
+{id:'s-redo-hand',name:'Undo and Redo with a Move copy still in hand (SketchUp keys): Undo puts the copy down and nothing else, the step that could be redone is still there, and Redo brings back exactly that step',
+ open:true,timeout:60000,
+ run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([Object.assign(o.devFromLib('WS1470',0,0),{id:'d1'})],false);o.addObjs([{id:'t',t:'text',x:0,y:3000,text:'x',size:250,gid:null}],false);o.fit();o.undo();o.setTool('su-move')});await w(pg,300);
+   const st=()=>ev(pg,()=>window.__osp.S().objs.map(o=>o.id+':'+Math.round(o.x))),p=await ev(pg,()=>{const V=window.__osp.V,r=document.querySelector('#plan').getBoundingClientRect();return[r.left-V.x*V.k,r.top-V.y*V.k]});
+   await pg.mouse.click(p[0],p[1]);await pg.keyboard.press('Control');await pg.mouse.move(p[0]+90,p[1]+40);await w(pg,150);d.hand=await st();d.held=await ev(pg,()=>window.__osp.suHeld());await pg.click('#b-undo');await w(pg,150);d.undo=await st();await pg.click('#b-redo');await w(pg,150);d.redo=await st();
+   return d.held&&d.hand.length===2&&d.undo.join()==='d1:0'&&d.redo.join()==='d1:0,t:0'&&!pg.errs.length})},
 ];
