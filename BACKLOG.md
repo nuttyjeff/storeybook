@@ -58,6 +58,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 - [ ] **Score the AI's new instructions (Monday 28 Dec, US$10 cap).** The new wording is off by default. Run every suite with it off and on (`SB_AINEXT=1`), and the design team with the AI on. Done when: a scorecard shows both, and the wording is switched on only where no category drops.
 - [ ] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix.
+- [ ] **Cost estimates are still 31 % out on average** (test against four published building costs, 0 of 4 inside the range, 22 Dec). Done when: published costs for more buildings are in the test, offices first, and the published sum falls inside the range for most of them.
+- [ ] **Each quarter: add BCA's new tender price index row** to rule QS-I07 in docs/rules/quantity-surveying.md, and correct any quarter BCA has revised. Next: 4Q 2026.
+- [ ] **Score the cost specialist before the new index rules go to main** (28 Dec run): the rule text reaches the AI with the switch off too.
 - [ ] **"Lay out" for structure on a plan drawn by hand (found 22 Dec).** On the demo office it takes must-fix issues from 6 to 65: columns and beams land on rooms and services already there. Done when: it works round what is drawn, or refuses with the reason, and must-fix issues do not rise on the demo office and the sample.
 - [ ] **Air for every room that needs it.** The four test buildings give air to 52 to 67 % of the rooms counted. Done when: each room without air is either one that needs none, with the reason, or is served.
 - [ ] **Plan angled and very deep buildings.** Angled buildings are planned the old way; very deep floors get free-standing columns. Done when: both have a test case with no must-fix issue.

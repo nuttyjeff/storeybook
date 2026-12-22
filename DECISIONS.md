@@ -26,7 +26,7 @@ None.
 - **22 Dec 2026 · C3. What the design team opens on.** "No AI", as built. (owner)
 - **22 Dec 2026 · C4. How the design team is marked.** Count the brief more: brief 30, services reaching every room 15; must-fix 25, clashes 15 and the rest 15 unchanged. Earlier results are re-marked. (owner)
 - **22 Dec 2026 · C5. A cost figure without a source.** Ask the AI again, as built. (owner)
-- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. (owner)
+- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. Built the same day (rule QS-I15): a year is counted as four quarters; fit-out, refurbishment and lift rates are not adjusted. (owner)
 - **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. To build. (owner)
 - **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
 - **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes, by the owner, from written steps. Claude does not change Cloudflare. (owner)
