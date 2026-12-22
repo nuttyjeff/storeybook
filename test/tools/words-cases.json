@@ -1,5 +1,5 @@
 {
-"about": "Follow-ups typed after a design, as people type them, for the assistant's own reader (src/app/579-ai-words.js, test/tools/words-suite.mjs). want: what each should be read as, one line per change; \"pass\" when it is not something the app can do itself, so it must be offered to the AI and never guessed. Written 22 Dec 2026, before the reader was tuned on them. set 2: forty more, written after the first seventy-two were read right and before the reader saw these, to see how it does on words it was not tuned on. set 3: forty more, written after set 2 was read right, the same way.","cases": [{
+"about": "Follow-ups typed after a design, as people type them, for the assistant's own reader (src/app/579-ai-words.js, test/tools/words-suite.mjs). want: what each should be read as, one line per change; \"pass\" when it is not something the app can do itself, so it must be offered to the AI and never guessed. Written 22 Dec 2026, before the reader was tuned on them. set 2: forty more, written after the first seventy-two were read right and before the reader saw these, to see how it does on words it was not tuned on. set 3: forty more, written after set 2 was read right, the same way. set 4: sixty more in the words of an office manager, a clinic owner and a camp quartermaster, written on 22 Dec 2026 without looking at the reader, scored once before any tuning: that first score is the reader's real number.","cases": [{
 "say": "add 2 meeting rooms","want": [
 "room add Meeting room 2"
 ]
@@ -392,7 +392,9 @@
 "room size Pantry x0.75","room add Print room 1"
 ],"set": 2
 },{
-"say": "put the gym on the ground floor","want": "pass","set": 2
+"say": "put the gym on the ground floor","want": [
+"room floor Gym L1"
+],"set": 2
 },{
 "say": "make the open office brighter","want": "pass","set": 2
 },{
@@ -532,7 +534,9 @@
 "people set 120","storeys add 1"
 ],"set": 3
 },{
-"say": "put a meeting room near the entrance","want": "pass","set": 3
+"say": "put a meeting room near the entrance","want": [
+"room zone Meeting room front"
+],"set": 3
 },{
 "say": "make the building L-shaped","want": "pass","set": 3
 },{
@@ -553,6 +557,230 @@
 "say": "add a cafe for 30 people","want": [
 "room add Pantry 1 for 30"
 ],"set": 3
+},{
+"say": "we've grown, can you squeeze in another 15 desks","want": [
+"people add 15 desks"
+],"set": 4,"who": "office manager"
+},{
+"say": "Boss wants his own office","want": [
+"room add Cabin 1"
+],"set": 4,"who": "office manager"
+},{
+"say": "the 2 directors need private rooms too","want": [
+"room add Cabin 2"
+],"set": 4,"who": "office manager"
+},{
+"say": "pantry is way too small, double it","want": [
+"room size Pantry x2"
+],"set": 4,"who": "office manager"
+},{
+"say": "get rid of one of the meeting rooms, we never use both","want": [
+"room remove Meeting room 1"
+],"set": 4,"who": "office manager"
+},{
+"say": "can we fit a nap room","want": [
+"room add Nap room 1"
+],"set": 4,"who": "office manager"
+},{
+"say": "put the pantry next to the entrance","want": [
+"room zone Pantry front"
+],"set": 4,"who": "office manager"
+},{
+"say": "swap the store and the server room","want": "pass","set": 4,"who": "office manager"
+},{
+"say": "we need a bigger boardroom for 20","want": [
+"room size Boardroom for 20"
+],"set": 4,"who": "office manager"
+},{
+"say": "add a mothers room","want": [
+"room add Nursing room 1"
+],"set": 4,"who": "office manager"
+},{
+"say": "we're down to 70 staff","want": [
+"people set 70"
+],"set": 4,"who": "office manager"
+},{
+"say": "hot desking 70%, so fewer desks","want": "pass","set": 4,"who": "office manager"
+},{
+"say": "move the boss's office to the back","want": [
+"room zone Cabin back"
+],"set": 4,"who": "office manager"
+},{
+"say": "make the reception smaller and add a couple of phone booths","want": [
+"room size Reception x0.75","room add Phone booth 2"
+],"set": 4,"who": "office manager"
+},{
+"say": "we need somewhere to keep the printers","want": [
+"room add Print room 1"
+],"set": 4,"who": "office manager"
+},{
+"say": "take the gym out","want": [
+"room remove Gym"
+],"set": 4,"who": "office manager"
+},{
+"say": "server room 10sqm","want": [
+"room size Server room 10m2"
+],"set": 4,"who": "office manager"
+},{
+"say": "another 2 meeting rooms for 4","want": [
+"room add Meeting room 2 for 4"
+],"set": 4,"who": "office manager"
+},{
+"say": "meeting rooms on the window side","want": "pass","set": 4,"who": "office manager"
+},{
+"say": "everything on the second floor instead","want": "pass","set": 4,"who": "office manager"
+},{
+"say": "I need 2 more consult rooms","want": [
+"room add Consultation room 2"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "the waiting area should seat 20","want": [
+"room size Waiting area for 20"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "add a treatment room","want": [
+"room add Treatment room 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "no need for a pantry, staff eat outside","want": [
+"room remove Pantry"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "we need a small lab for blood tests","want": [
+"room add Lab 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "add a dispensary","want": [
+"room add Dispensary 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "add an x-ray room","want": [
+"room add X-ray room 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "make the consultation rooms 12m2 each","want": [
+"room size Consultation room 12m2"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "put the waiting area at the front","want": [
+"room zone Waiting area front"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "one more toilet for patients","want": "pass","set": 4,"who": "clinic owner"
+},{
+"say": "we will have 6 doctors and 10 nurses","want": "pass","set": 4,"who": "clinic owner"
+},{
+"say": "reception needs to be bigger","want": [
+"room size Reception x1.25"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "the treatment rooms should be at the back","want": [
+"room zone Treatment room back"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "remove one consult room","want": [
+"room remove Consultation room 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "add a sterilisation room","want": [
+"room add Sterilisation room 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "can I have a staff room","want": [
+"room add Staff room 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "isolation room needed","want": [
+"room add Isolation room 1"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "why is my pharmacy store not drawn","want": [
+"why pharmacy store"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "undo the last one","want": [
+"undo"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "what did you assume for the room sizes","want": [
+"assume"
+],"set": 4,"who": "clinic owner"
+},{
+"say": "add an armoury","want": [
+"room add Armoury 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "need a store for 200 field packs","want": [
+"room add Store 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "put the armoury at the back","want": [
+"room zone Armoury back"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add 2 more bunk rooms","want": [
+"room add Bunk room 2"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "the briefing room must hold 60 men","want": [
+"room size Briefing room for 60"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add a quartermaster store of 50 sqm","want": [
+"room add Quartermaster store 1 50m2"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add a guard room by the entrance","want": [
+"room add Guard room 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "increase the barracks to 4 storeys","want": [
+"storeys set 4"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add another floor for the trainees","want": [
+"storeys add 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "120 trainees and 20 instructors","want": "pass","set": 4,"who": "camp quartermaster"
+},{
+"say": "we need a drying room for wet kit","want": [
+"room add Drying room 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "remove the gym, they use the camp gym","want": [
+"room remove Gym"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add an ops room","want": [
+"room add Ops room 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "the ops room should be at the back, away from visitors","want": [
+"room zone Ops room back"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add a cookhouse for 150","want": [
+"room add Pantry 1 for 150"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add a vehicle bay basement","want": [
+"base add 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add an ablution block","want": "pass","set": 4,"who": "camp quartermaster"
+},{
+"say": "make the building 60 x 20","want": [
+"size 60x20"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "add a medical centre room","want": [
+"room add Medical centre room 1"
+],"set": 4,"who": "camp quartermaster"
+},{
+"say": "why isnt the armoury drawn","want": [
+"why armoury"
+],"set": 4,"who": "camp quartermaster"
 }
 ]
 }
