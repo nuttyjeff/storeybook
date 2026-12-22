@@ -1,0 +1,70 @@
+[
+{
+"do": "plan",
+"name": "Pearl Bank Apartments"
+},
+{
+"do": "building",
+"ceiling": 2600,
+"void": 150,
+"slab": 200,
+"parapet": 1200,
+"facade": "concfins",
+"facade_options": {
+"concfins": {
+"win": 2,
+"ww": 2400,
+"wh": 1200,
+"ws": 3000,
+"sp": 3200,
+"fw": 260,
+"fd": 450,
+"pw": 6000,
+"ph": 4000,
+"col": 2
+},
+"render": {
+"bal": 1,
+"win": 1,
+"ww": 1500,
+"wh": 1900,
+"ws": 3000,
+"col": 2
+}
+},
+"roof": "flat"
+},
+{
+"do": "add_floor",
+"total": 38
+},
+{
+"do": "room",
+"name": "Apartments",
+"shape": "horseshoe",
+"cx": 24000,
+"cy": 24000,
+"r": 24000,
+"depth": 11000,
+"gallery": 1800,
+"gallery_facade": "render",
+"gallery_colour": 12,
+"ends": 2400,
+"end_facade": "stone",
+"end_colour": 2,
+"open": "south",
+"gap": 80,
+"floors": "L1-L38"
+},
+{
+"do": "room",
+"name": "Lift lobby",
+"x": 20500,
+"y": 11500,
+"w": 7000,
+"h": 5000,
+"floors": "L1-L38",
+"facade": "stone",
+"facade_colour": 2
+}
+]

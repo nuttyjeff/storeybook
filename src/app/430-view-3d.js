@@ -9,7 +9,7 @@ function lightMode(){if(!T3||T3.slow)return;T3.slow=true;T3.renderer.setPixelRat
 function cssColor(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888888'}
 /* the near clipping plane follows the distance to what the camera looks at (15 Dec 2026): it was set once, for the whole building, so seen from a long way off the depth buffer
    could not tell a window from the wall 14 mm behind it and the two flickered into slanted dashes. Orbit views only: Walk sets its own */
-function nearFit3D(){if(!T3||WALK.on||!T3.controls)return;const c=T3.camera,d=c.position.distanceTo(T3.controls.target),n=Math.max(0.01,d/300);if(Math.abs(n-c.near)>n*0.05){c.near=n;c.updateProjectionMatrix()}}
+function nearFit3D(){if(!T3||WALK.on||!T3.controls)return;const c=T3.camera,d=c.position.distanceTo(T3.controls.target),n=cvNear(c,d);if(Math.abs(n-c.near)>n*0.05){c.near=n;c.updateProjectionMatrix()}}
 function isDark(){const th=document.documentElement.dataset.theme;return th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 /* the 3D and PDF libraries are separate files on the website and load the first time they are needed; in the single-file build they are already on the page */
 const VEND=window.SB_VENDOR||{};const vendLoaded={};
@@ -226,7 +226,7 @@ function sel3DApply(){if(!T3||!T3.group)return;const{THREE}=T3,G=T3.group,s=0.00
   T3.need=true;T3.last=performance.now()}
 function clear3D(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3&&T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});group.clear()}
 /* tg/opts: the Building view builds each floor into its own group: no ground, grid, underlay or framing, walls up to the slab, furniture optional */
-function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that clash are tinted red */try{svc3DIds=svcClashIdSet()}catch(e){svc3DIds=new Set()}}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
+function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits for its end (471-tower.js) */if(!tg&&T3HOLD){T3DUE=true;return}if(!tg){B3N++;hl3DReset();/* the service pieces that clash are tinted red */try{svc3DIds=svcClashIdSet()}catch(e){svc3DIds=new Set()}}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
   if(!T3)return;if(bldView&&!tg){const r=buildBld3D();sel3DApply();T3.csig=sig3C();return r}const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
   if(!sub&&!bldView)devSync();
   if(!sub){T3.cy=0;bldLabels(null)}
@@ -250,7 +250,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
     /* SketchUp's axes in 3D: red and green on the ground, blue straight up; solid on one side of the origin, dotted on the other */if(P.axes!==false){const E=200,ax=(to,col,dash)=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.01,0),new THREE.Vector3(to[0],to[1]+0.01,to[2])]),m=dash?new THREE.LineDashedMaterial({color:col,dashSize:0.25,gapSize:0.35}):new THREE.LineBasicMaterial({color:col});const l=new THREE.Line(g,m);if(dash)l.computeLineDistances();l.userData.axis=true;group.add(l)};
       ax([E,0,0],0xe53935);ax([-E,0,0],0xe53935,1);ax([0,0,-E],0x2e9e44);ax([0,0,E],0x2e9e44,1);ax([0,E,0],0x2f6fd0);ax([0,-E,0],0x2f6fd0,1)}}
   if(showU&&!sub){if(!T3.uTex||T3.uTex.src!==u.src){if(T3.uTex)T3.uTex.tex.dispose();const t=new THREE.TextureLoader().load(u.src,()=>kick3D());t.encoding=THREE.sRGBEncoding;T3.uTex={src:u.src,tex:t}}const tex=T3.uTex.tex;const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:u.op==null?0.6:u.op,depthWrite:false});const w=u.w*u.mpp*s,h=u.h*u.mpp*s;const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);pl.rotation.x=-Math.PI/2;if(u.rot)pl.rotation.z=-u.rot*Math.PI/180;pl.position.set(u.x*s+w/2,0.002,u.y*s+h/2);pl.renderOrder=1;pl.userData.noExport=true;group.add(pl)}
-  const rooms=LY('walls')?S.objs.filter(o=>o.t==='room'):[];
+  const rooms=LY('walls')?S.objs.filter(o=>o.t==='room'&&!(o.court&&opts.noCourt)):[];
   /* floor slab under the whole building in the plan floor colour, so corridors, doorways and spaces that are not rooms are coloured too */
   const customFloor=!!(S.style&&S.style.floor);
   floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,downs,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat(planFloorCol(),showU&&!customFloor&&!sub?{transparent:true,opacity:0.3}:null));m.position.y=0.0005;m.receiveShadow=true;if(!sub)m.userData.paint='basefloor';group.add(m)});
@@ -293,7 +293,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
           put(new THREE.PlaneGeometry(sl*s,(H-180)*s),mesh,cx,(H+60)/2,cz,ry);
           if(!sub)T3.cols.push({a:[a[0]+ux*s0,a[1]+uy*s0],b:[a[0]+ux*s1,a[1]+uy*s1],t:Math.max(o.th||150,120)})})}}});
   /* the corner dots of a selected wall or room are added by sel3DApply */
-  /* the building's facade (Jeff, 10 Dec 2026): with a glass facade the outside walls are glass, so they are left out here and the facade's glass skin stands in their place */const fk=S.bld?facadeAt(S.bld,opts.lvI!=null?S.bld.levels[opts.lvI]:bldLevel(S)):'render',fRooms=S.objs.some(o=>o.t==='room'&&o.facade),fLv=S.bld?(opts.lvI!=null?S.bld.levels[opts.lvI]:bldLevel(S)):null,fCol=fLv&&+fLv.fcol>0&&FAC_COLS[+fLv.fcol]?+fLv.fcol:0,fPl=(fk!=='render'||fRooms||fCol||facOpt('render','win')||facOpt('render','col')||facOpt('render','walk'))&&wallH>0?floorPlate():[],fKindOf=id=>{const r=id&&byId(id);return r&&r.t==='room'&&FACADES.some(f=>f[0]===r.facade)?r.facade:fk};
+  /* the building's facade (Jeff, 10 Dec 2026): with a glass facade the outside walls are glass, so they are left out here and the facade's glass skin stands in their place */const fk=S.bld?facadeAt(S.bld,opts.lvI!=null?S.bld.levels[opts.lvI]:bldLevel(S)):'render',fRooms=S.objs.some(o=>o.t==='room'&&o.facade),fLv=S.bld?(opts.lvI!=null?S.bld.levels[opts.lvI]:bldLevel(S)):null,fCol=fLv&&+fLv.fcol>0&&FAC_COLS[+fLv.fcol]?+fLv.fcol:0,fPl=(fk!=='render'||fRooms||fCol||facOpt('render','win')||facOpt('render','col')||facOpt('render','walk')||opts.noOut)&&wallH>0?floorPlate():[],fKindOf=id=>{const r=id&&byId(id);return r&&r.t==='room'&&FACADES.some(f=>f[0]===r.facade)?r.facade:fk};
   const pwc=planWallCol();segMap.forEach(([a,b,t,wcol,wid])=>{
     const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;
     /* walls shown to the ceiling: a wall of a room that is open to the soffit rises to the soffit */const wTop=wallH>=ceilH-5&&wallH<sofH&&fcWallOpen(a,b,t,ceilH,sofH)?sofH:wallH;
@@ -305,7 +305,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
     if(!sub)ops.forEach(o=>{if(o[4])T3.cols.push({a:[a[0]+ux*o[0],a[1]+uy*o[0]],b:[a[0]+ux*o[1],a[1]+uy*o[1]],t})});
     /* merge slices that end up the same so walls stay single boxes */
     for(let pi=pieces.length-1;pi>0;pi--){const A=pieces[pi-1],B=pieces[pi];if(Math.abs(A[1]-B[0])<0.5&&A[2]===B[2]&&A[3]===B[3]){A[1]=B[1];pieces.splice(pi,1)}}
-    const tt=t+(wi++%3)*1.5,fOut=fPl.length&&/^(glass|fins)$/.test(fKindOf(wid))&&runIsOutside({a,b,t,L},fPl);
+    const tt=t+(wi++%3)*1.5,fOut=fPl.length&&(opts.noOut||/^(glass|fins)$/.test(fKindOf(wid)))&&runIsOutside({a,b,t,L},fPl);
     pieces.forEach(([p0,p1,h0,h1])=>{if(p0<=0)p0=-t/2;if(p1>=L)p1=L+t/2;const len=p1-p0;if(len<1)return;if(h0===0&&!sub)T3.cols.push({a:[a[0]+ux*p0,a[1]+uy*p0],b:[a[0]+ux*p1,a[1]+uy*p1],t});if(wallH<=0||h1<=h0)return;if(fOut)return;h1=Math.min(h1,wTop);const m=new THREE.Mesh(new THREE.BoxGeometry(len*s,(h1-h0)*s,tt*s),mat(wcol||pwc,!sub&&wid?{__hl:0.35}:null));if(!sub&&wid){m.userData.id=wid;m.userData.paint='wall'}const mid=(p0+p1)/2;m.position.set((a[0]+ux*mid)*s,((h0+h1)/2)*s,(a[1]+uy*mid)*s);m.rotation.y=-Math.atan2(uy,ux);m.castShadow=true;m.receiveShadow=true;group.add(m)});
   });
   /* the facade's skin in the 3D and Walk views, as high as the walls are shown (the Building view adds its own, floor by floor, over the slabs too) */if(!sub&&fPl.length){const fc=T3.facCache=T3.facCache||{},gi=S.bld.levels.findIndex(x=>x.kind!=='B'),here=S.bld.levels.indexOf(bldLevel(S));fPl.forEach(poly=>facSkin(group,poly,doors,0,Math.max(wallH,1),fk+(fCol?'#'+fCol:''),fc,here===gi,S.objs))}
