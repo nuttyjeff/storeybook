@@ -16,7 +16,7 @@ function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))
 function egressCompute(lite){
   const visible=lite?()=>true:egressVis;
   const cfg=fireCfg();
-  const rooms=S.objs.filter(o=>o.t==='room'&&visible(o));
+  /* a court is outside: nobody starts in it and no way out is measured through it (the floor's outline already leaves it out) */const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)),courts=S.objs.filter(o=>o.t==='room'&&o.court&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
   const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));
   const exits=S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o));
@@ -34,6 +34,7 @@ function egressCompute(lite){
   const line=(a,b,r)=>{r=Math.max(r,c*0.6);const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-gx0)/c)),i1=Math.min(GW-1,Math.ceil((Math.max(a[0],b[0])+r-gx0)/c)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-gy0)/c)),j1=Math.min(GH-1,Math.ceil((Math.max(a[1],b[1])+r-gy0)/c));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(segDist(CX(i),CY(j),a,b)<=r)blocked[j*GW+i]=1};
   plate.forEach(poly=>fill(poly,inside));
   rooms.forEach(r=>{if(!r.nowall)r.pts.forEach((p,i)=>line(p,r.pts[(i+1)%r.pts.length],(P.wall||100)/2))});
+  courts.forEach(r=>r.pts.forEach((p,i)=>line(p,r.pts[(i+1)%r.pts.length],(P.wall||100)/2)));
   walls.forEach(w=>wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2)));
   obst.forEach(o=>bodyLocal(o).forEach(poly=>fill(toW(o,poly),blocked)));
   const doors=S.objs.filter(o=>isOpening(o)&&!isWin(o)&&visible(o));
@@ -41,7 +42,7 @@ function egressCompute(lite){
     const bb=bboxPts(poly),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(pointInPoly(CX(i),CY(j),poly)){blocked[j*GW+i]=0;nearDoor[j*GW+i]=1}};
   doors.forEach(carve);
-  const walk=new Uint8Array(N);for(let k=0;k<N;k++)walk[k]=(inside[k]&&!blocked[k])?1:0;
+  const walk=new Uint8Array(N);if(courts.length){const cc=new Uint8Array(N);courts.forEach(r=>fill(r.pts,cc));for(let k=0;k<N;k++)if(cc[k])inside[k]=0}for(let k=0;k<N;k++)walk[k]=(inside[k]&&!blocked[k])?1:0;
   /* Dijkstra from all exit seeds */
   const INF=Infinity,dist=new Float64Array(N);dist.fill(INF);
   const heap=[];let hn=0;

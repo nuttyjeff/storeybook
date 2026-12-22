@@ -4,7 +4,7 @@ const rectP=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 function ellP(rx,ry,n){const p=[];n=n||20;for(let i=0;i<n;i++){const t=i/n*Math.PI*2;p.push([Math.cos(t)*rx,Math.sin(t)*ry])}return p}
 function bodyLocal(o){
   const w=o.w,d=o.d;
-  if(ROUND_SHAPES.includes(o.shape))return[ellP(w/2,d/2)];
+  if(ROUND_SHAPES.includes(o.shape))return[ellP(w/2,d/2)];if(o.shape==='star')return starBody(o);
   if(o.shape==='L'){const a=Math.min(o.a||Math.min(w,d)/2,w,d);return[rectP(-w/2,-d/2,w/2,-d/2+a),rectP(-w/2,-d/2+a,-w/2+a,d/2)]}
   return[rectP(-w/2,-d/2,w/2,d/2)];
 }

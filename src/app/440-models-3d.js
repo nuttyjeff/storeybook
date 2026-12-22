@@ -1,6 +1,6 @@
 /* ================= 3D furniture models =================
    Local frame: x across the width, z across the depth with the front (user side, clearance side) at +z, y up. Millimetres. */
-const PAL={wood:'#7a4a2c',woodD:'#8a5a3a',blk:'#1c2126',fab:'#2b2f34',mesh:'#33383e',steel:'#aeb5bc',grey:'#8b939c',white:'#eef0ef',lam:'#e1e3e4',stone:'#cbc6bd',felt:'#5f6b78',sofa:'#6b7480',glass:'#9fc4d8',red:'#b83a2e',screen:'#0e1114'};
+const PAL={/* tops: a white laminate for desks, light oak for other tables (22 Dec 2026; they were one flat dark brown) */wood:'#d2ab7c',woodD:'#c39a6b',desk:'#f3f3f0',blk:'#1c2126',fab:'#2b2f34',mesh:'#33383e',steel:'#aeb5bc',grey:'#8b939c',white:'#eef0ef',lam:'#e1e3e4',stone:'#cbc6bd',felt:'#5f6b78',sofa:'#6b7480',glass:'#9fc4d8',red:'#b83a2e',screen:'#0e1114'};
 /* the roof's plant and M&E (condensers, AHUs, etc.), sitting on the roof slab at baseY (mm) */
 function roofItems(){return(S.bld&&Array.isArray(S.bld.roofFit))?S.bld.roofFit:[]}
 function buildRoofFit(group,baseY,K){const{THREE,mat,s,dark}=K,accent=cssColor('--accent');
@@ -72,6 +72,8 @@ function mergeItemGroup(g,THREE){const by=new Map();
     list.forEach(m=>{g.remove(m);m.geometry.dispose()});g.add(me)})}
 /* the face id under a raycast hit, for merged meshes */
 function fidAt(obj,hit){const R=obj&&obj.userData.fidRanges;if(R&&hit&&hit.faceIndex!=null){const f=hit.faceIndex;for(const r of R)if(f>=r.start&&f<r.start+r.count)return r.fid}return obj?obj.userData.fid:null}
+/* a chair's back, bent round the person: a thin slab that bows away at its middle */
+function backGeo(T,w,h,t){const g=new T.BoxGeometry(w,h,t,6,1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/(w/2);p.setZ(i,p.getZ(i)-0.05*(1-u*u)*Math.min(1,w/0.4))}g.computeVertexNormals();return g}
 function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sanitary fittings and plant: 492-ease-models.js */
   const{THREE,mat,s,dark,accent}=K;
   /* every piece glows when the item is selected (sel3DApply) */const M=(c,opt)=>mat(c,Object.assign({},opt||{},{__hl:0.32}));
@@ -82,8 +84,8 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
   const sph=(r,x,y,z,mm)=>add(new THREE.SphereGeometry(r*s,14,10),mm,x,y,z);
   const rrect=(hw,hd,r)=>{r=Math.min(r,hw,hd);const p=[];[[hw-r,-hd+r,-Math.PI/2],[hw-r,hd-r,0],[-hw+r,hd-r,Math.PI/2],[-hw+r,-hd+r,Math.PI]].forEach(([cx,cy,a0])=>{for(let k=0;k<=5;k++){const t=a0+k/5*Math.PI/2;p.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}});return p};
   const H=Math.max(30,o.h||750),w=o.w,d=o.d,hw=w/2,hd=d/2,shp=o.shape,nm=(o.name||'').toLowerCase(),code=(o.code||'').toUpperCase();
-  const wood=M(dark?PAL.woodD:PAL.wood),blk=M(PAL.blk),steel=M(PAL.steel,{metalness:0.5,roughness:0.4});
-  const caster=(x,z)=>{sph(22,x,24,z,blk)};
+  const wood=finMat(M(dark?PAL.woodD:PAL.wood),'grain'),blk=M(PAL.blk),steel=M(PAL.steel,{metalness:0.5,roughness:0.4});
+  const caster=(x,z)=>{add(new THREE.CylinderGeometry(20*s,20*s,34*s,8),blk,x,22,z).rotation.z=Math.PI/2};
   /* site items: trees, gates, barriers, parking, guardhouse */
   if(o.cat==='Site'){
     if(shp==='tree'){const leaf=M(dark?'#3f6b45':'#5f9a5c');if(H<1500){add(new THREE.SphereGeometry(1,16,12),leaf,0,H/2,0).scale.set(hw*s,H/2*s,hd*s);return}
@@ -100,26 +102,27 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
   const isHA=/height.?adjustable|sit.?stand/.test(nm)||/^HA/.test(code);
   const isTable=['rect','round','L'].includes(shp)&&o.cat!=='Partition'&&(o.cat==='Workstation'||o.cat==='Meeting'||/table|desk/.test(nm))&&!/pod|booth|screen/.test(nm);
 
-  /* ---------- tables: timber top, black frame ---------- */
+  /* ---------- tables: a white desk or a timber top, on a frame; a colour given to the table is its top ---------- */
+  const ttop=o.col?M(o.col):o.cat==='Workstation'?M(PAL.desk):wood,frm=o.cat==='Workstation'?M('#d5d8da'):blk;
   if(isTable&&shp==='rect'&&isHA){
     const top=25,cx=hw-Math.min(180,w*0.13),fz=Math.min(hd-20,330);
-    ext(rrect(hw,hd,Math.min(45,w*0.05)),H-top,H,wood);
+    ext(rrect(hw,hd,Math.min(45,w*0.05)),H-top,H,ttop);
     [-1,1].forEach(sg=>{const x=sg*cx;box(x-35,-fz,x+35,fz,12,45,blk);[-fz+25,fz-25].forEach(z=>cyl(18,0,12,x,z,blk));
       box(x-42,-32,x+42,32,45,Math.min(H*0.5,560),blk);box(x-34,-25,x+34,25,Math.min(H*0.5,560),H-top-30,blk);box(x-25,-hd*0.8,x+25,hd*0.8,H-top-30,H-top,blk)});
     box(-cx,-15,cx,15,H-top-28,H-top-2,blk);box(hw-260,hd-12,hw-150,hd+14,H-top-22,H-top-4,blk);return}
-  if(isTable&&shp==='round'){const top=30;ext(ellP(hw,hd,48),H-top,H,wood);cyl(38,60,H-top,0,0,blk);
+  if(isTable&&shp==='round'){const top=30;ext(ellP(hw,hd,48),H-top,H,ttop);cyl(38,60,H-top,0,0,blk);
     for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,L=Math.min(w,d)*0.34;const leg=new THREE.Mesh(new THREE.BoxGeometry(L*s,35*s,50*s),blk);leg.geometry.translate(L/2*s,0,0);leg.position.set(0,18*s,0);leg.rotation.y=-a;leg.castShadow=true;g.add(leg)}
     cyl(Math.min(w,d)*0.1,40,70,0,0,blk);return}
   if(isTable){
     const top=/coffee/.test(nm)?30:25;
-    bodyLocal(o).forEach(p=>ext(p,H-top,H,wood));
+    bodyLocal(o).forEach(p=>{const b=bboxPts(p);bodyLocal(o).length>1?ext(p,H-top,H,ttop):ext(rrect((b.x1-b.x0)/2,(b.y1-b.y0)/2,40),H-top,H,ttop)});
     if(/cafe/.test(nm)){cyl(35,40,H-top,0,0,blk);box(-hw*0.75,-30,hw*0.75,30,0,30,blk);box(-30,-hd*0.75,30,hd*0.75,0,30,blk);return}
     bodyLocal(o).forEach(p=>{const b=bboxPts(p),i=40,l=50,fr=40;
-      [[b.x0+i,b.y0+i],[b.x1-i-l,b.y0+i],[b.x0+i,b.y1-i-l],[b.x1-i-l,b.y1-i-l]].forEach(([x,z])=>box(x,z,x+l,z+l,0,H-top,blk));
+      [[b.x0+i,b.y0+i],[b.x1-i-l,b.y0+i],[b.x0+i,b.y1-i-l],[b.x1-i-l,b.y1-i-l]].forEach(([x,z])=>box(x,z,x+l,z+l,0,H-top,frm));
       /* apron frame under the top */
-      box(b.x0+i,b.y0+i,b.x1-i,b.y0+i+fr,H-top-60,H-top,blk);box(b.x0+i,b.y1-i-fr,b.x1-i,b.y1-i,H-top-60,H-top,blk);
-      box(b.x0+i,b.y0+i,b.x0+i+fr,b.y1-i,H-top-60,H-top,blk);box(b.x1-i-fr,b.y0+i,b.x1-i,b.y1-i,H-top-60,H-top,blk);
-      if((b.x1-b.x0)>2600&&/bench/.test(nm)){const x=(b.x0+b.x1)/2;box(x-25,b.y0+i,x+25,b.y0+i+l,0,H-top,blk);box(x-25,b.y1-i-l,x+25,b.y1-i,0,H-top,blk)}});
+      box(b.x0+i,b.y0+i,b.x1-i,b.y0+i+fr,H-top-60,H-top,frm);box(b.x0+i,b.y1-i-fr,b.x1-i,b.y1-i,H-top-60,H-top,frm);
+      box(b.x0+i,b.y0+i,b.x0+i+fr,b.y1-i,H-top-60,H-top,frm);box(b.x1-i-fr,b.y0+i,b.x1-i,b.y1-i,H-top-60,H-top,frm);
+      if((b.x1-b.x0)>2600&&/bench/.test(nm)){const x=(b.x0+b.x1)/2;box(x-25,b.y0+i,x+25,b.y0+i+l,0,H-top,frm);box(x-25,b.y1-i-l,x+25,b.y1-i,0,H-top,frm)}});
     if(/bench/.test(nm))box(-hw+60,-12,hw-60,12,H-top,H-top+380,M(PAL.felt));
     return}
 
@@ -130,29 +133,29 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
     box(-hw+30,-hd+30,hw-30,-hd+55,H-170,H,wood);return}
   if(shp==='chair'){
     /* office chair: five-star base on castors, gas lift, upholstered seat, mesh back, T-arms, headrest on executive chairs */
-    const head=/exec/.test(nm)||code==='CH-EXEC';const R=Math.min(w,d)*0.46,seatY=470;
+    const head=/exec/.test(nm)||code==='CH-EXEC';const R=Math.min(w,d)*0.46,seatY=470,fab=M(o.col||PAL.fab),mesh=M(o.col?carpShade(o.col,0.08):PAL.mesh);
     for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;const leg=new THREE.Mesh(new THREE.BoxGeometry(R*s,26*s,44*s),blk);leg.geometry.translate(R/2*s,0,0);leg.position.set(0,62*s,0);leg.rotation.y=-a;leg.castShadow=true;g.add(leg);caster(Math.cos(a)*(R-18),Math.sin(a)*(R-18))}
     cyl(40,50,90,0,0,blk);cyl(22,90,seatY-60,0,0,steel);box(-70,-80,70,80,seatY-70,seatY-40,blk);
-    const sw=Math.min(w*0.78,520),sd=Math.min(d*0.78,500);ext(rrect(sw/2,sd/2,60).map(p=>[p[0],p[1]+20]),seatY-40,seatY+25,M(PAL.fab));
+    const sw=Math.min(w*0.78,520),sd=Math.min(d*0.78,500);ext(rrect(sw/2,sd/2,60).map(p=>[p[0],p[1]+20]),seatY-40,seatY+25,fab);
     const backTop=H-(head?190:0),bh=Math.max(320,backTop-(seatY+90));
     box(-25,-sd/2-10,25,-sd/2+50,seatY-40,seatY+90,blk);
     const back=new THREE.Group();back.position.set(0,(seatY+90)*s,(-sd/2+5)*s);back.rotation.x=-0.13;g.add(back);
-    const bw=sw*0.92;const panel=new THREE.Mesh(new THREE.BoxGeometry(bw*s,bh*s,22*s),M(PAL.mesh,{transparent:true,opacity:0.92}));panel.position.set(0,bh/2*s,0);panel.castShadow=true;back.add(panel);
+    const bw=sw*0.92;const panel=new THREE.Mesh(backGeo(THREE,bw*s,bh*s,22*s),mesh);panel.position.set(0,bh/2*s,0);panel.castShadow=true;back.add(panel);
     [[-bw/2,1],[bw/2,-1]].forEach(([x])=>{const f=new THREE.Mesh(new THREE.BoxGeometry(28*s,bh*s,32*s),blk);f.position.set(x*s,bh/2*s,0);f.castShadow=true;back.add(f)});
     const tf=new THREE.Mesh(new THREE.BoxGeometry(bw*s,28*s,32*s),blk);tf.position.set(0,bh*s,0);back.add(tf);
     const lum=new THREE.Mesh(new THREE.BoxGeometry(bw*0.7*s,60*s,30*s),blk);lum.position.set(0,bh*0.28*s,12*s);back.add(lum);
     if(head){const post=new THREE.Mesh(new THREE.BoxGeometry(40*s,120*s,20*s),blk);post.position.set(0,(bh+50)*s,-6*s);back.add(post);
-      const hr=new THREE.Mesh(new THREE.BoxGeometry(bw*0.62*s,130*s,45*s),M(PAL.fab));hr.position.set(0,(bh+150)*s,0);hr.castShadow=true;back.add(hr)}
-    if(hasArms(o)){const ax=sw/2+25;[-1,1].forEach(sg=>{box(sg*ax-14,-30,sg*ax+14,10,seatY-30,seatY+190,blk);box(sg*ax-38,-sd*0.35,sg*ax+38,sd*0.32,seatY+190,seatY+220,M(PAL.fab))})}
+      const hr=new THREE.Mesh(new THREE.BoxGeometry(bw*0.62*s,130*s,45*s),fab);hr.position.set(0,(bh+150)*s,0);hr.castShadow=true;back.add(hr)}
+    if(hasArms(o)){const ax=sw/2+25;[-1,1].forEach(sg=>{box(sg*ax-14,-30,sg*ax+14,10,seatY-30,seatY+190,blk);box(sg*ax-38,-sd*0.35,sg*ax+38,sd*0.32,seatY+190,seatY+220,fab)})}
     return}
   if(shp==='round'&&o.cat==='Seating'){cyl(hw,H-55,H,0,0,M(PAL.fab));cyl(24,70,H-55,0,0,steel);add(new THREE.TorusGeometry(hw*0.7*s,10*s,8,32),steel,0,300,0).rotation.x=Math.PI/2;cyl(hw*0.8,0,25,0,0,blk);return}
 
   /* ---------- lounge ---------- */
-  if(shp==='sofa'){const fb=M(PAL.sofa),ar=Math.min(w*0.12,180),seat=430;
+  if(shp==='sofa'){const fb=M(o.col||PAL.sofa),soft=(x0,z0,x1,z1,y0,y1,m)=>{const q=ext(rrect((x1-x0)/2,(z1-z0)/2,55),y0,y1,m);q.position.x=(x0+x1)/2*s;q.position.z=(z0+z1)/2*s;return q},ar=Math.min(w*0.12,180),seat=430;
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>box(sx*(hw-50)-15,sz*(hd-50)-15,sx*(hw-50)+15,sz*(hd-50)+15,0,90,blk));
-    box(-hw,-hd,hw,hd,90,seat-90,fb);const n=Math.max(1,Math.round((w-2*ar)/650));const cw=(w-2*ar)/n;
-    for(let i=0;i<n;i++)box(-hw+ar+i*cw+6,-hd+d*0.25,-hw+ar+(i+1)*cw-6,hd-10,seat-90,seat,fb);
-    box(-hw,-hd,hw,-hd+d*0.24,90,H,fb);box(-hw,-hd,-hw+ar,hd,90,600,fb);box(hw-ar,-hd,hw,hd,90,600,fb);return}
+    soft(-hw,-hd,hw,hd,90,seat-90,fb);const n=Math.max(1,Math.round((w-2*ar)/650));const cw=(w-2*ar)/n;
+    for(let i=0;i<n;i++)soft(-hw+ar+i*cw+6,-hd+d*0.25,-hw+ar+(i+1)*cw-6,hd-10,seat-90,seat,fb);
+    soft(-hw,-hd,hw,-hd+d*0.24,90,H,fb);soft(-hw,-hd,-hw+ar,hd,90,600,fb);soft(hw-ar,-hd,hw,hd,90,600,fb);return}
   if(/pod|booth/.test(nm)){const fe=M(PAL.felt),gl=M(PAL.glass,{transparent:true,opacity:0.28,roughness:0.1});const t=50;
     box(-hw,-hd,hw,hd,0,40,blk);box(-hw,-hd,hw,-hd+t,40,H-60,fe);box(-hw,-hd,-hw+t,hd,40,H-60,fe);box(hw-t,-hd,hw,hd,40,H-60,fe);box(-hw,-hd,hw,hd,H-60,H,fe);
     box(-hw+t,hd-12,hw-t,hd,40,H-60,gl);box(hw*0.55-15,hd,hw*0.55+15,hd+30,1000,1150,steel);
@@ -217,8 +220,8 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
     box(-hw+40,-12,hw-40,12,H-1250,H-30,M('#fbfbf9'));box(-hw+30,-18,hw-30,18,H-30,H-10,al);box(-hw+30,-18,hw-30,18,H-1270,H-1250,al);box(-hw*0.5,12,hw*0.5,70,H-1270,H-1250,al);return}
   if(/display|tv/.test(nm)){const sw=Math.min(w-20,1680),sh=Math.min(980,H*0.5);[-1,1].forEach(sg=>{const x=sg*Math.min(260,hw*0.3);box(x-25,-hd,x+25,hd,40,80,blk);caster(x,-hd+40);caster(x,hd-40);box(x-30,-30,x+30,30,80,H-sh*0.5,blk)});
     box(-sw/2,-40,sw/2,30,H-sh,H,blk);box(-sw/2+15,30,sw/2-15,34,H-sh+15,H-15,M(PAL.screen,{roughness:0.15,metalness:0.2}));box(-120,-80,120,-40,H-sh*0.75,H-sh*0.45,blk);return}
-  if(/plant/.test(nm)){const r=Math.min(w,d)/2;cyl(r*0.72,0,420,0,0,M(dark?'#4a4f55':'#3b4046'),r*0.58,24);cyl(r*0.66,400,430,0,0,M('#5b4636'));const lf=M(dark?'#5d8d4c':'#5f9150');
-    const fy=H-(430+(H-430)*0.55+120+r*0.75);[[0,0,1],[0.35,0.2,0.75],[-0.3,0.25,0.8],[0.1,-0.35,0.7]].forEach(([dx,dz,k])=>sph(r*0.75*k,dx*r,430+(H-430)*0.55+k*120+fy,dz*r,lf));cyl(15,420,700,0,0,M('#6b4f3a'));return}
+  if(/plant/.test(nm)){const r=Math.min(w,d)/2,ph=Math.min(420,H*0.45),R=outRand(7),two={side:THREE.DoubleSide};cyl(r*0.72,0,ph,0,0,M(o.col||'#e6e4df'),r*0.58,20);cyl(r*0.66,ph-20,ph+2,0,0,M('#5b4636'),null,16);
+    /* four sprays of long leaves out of the pot */[[0,0,1],[0.16,0.08,0.8],[-0.14,0.12,0.86],[0.05,-0.16,0.74]].forEach(([dx,dz,k],i)=>{const B=outBuf();kitFern(B,dx*r,ph-40,dz*r,r*1.25*k,(H-ph+40)*(0.78+k*0.22),i?8:11,R);B.mesh(g,M(i%2?'#6f9f4b':'#4f8440',two))});cyl(12,ph-20,ph+(H-ph)*0.35,0,0,M('#6b4f3a'),null,6);return}
 
   /* ---------- partitions ---------- */
   if(o.cat==='Partition'){const fab=M('#7c8996'),al=steel;const y0=o.nests?730:0,y1=y0+H;
