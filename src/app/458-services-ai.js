@@ -81,6 +81,7 @@ function svcAiCmd(d,c,ITEM,info){switch(d){
   case 'services_zone':{const m=String(c.mode||'').toLowerCase();if(m!=='one'&&m!=='bands')throw new Error('mode must be one or bands');if(m==='one')S.svz=1;else delete S.svz;return'services levels: '+(m==='one'?'one zone':'separate bands')}
   case 'offset_crossings':{if(roofMode)throw new Error('offset_crossings works on a floor, not on the roof');const R=svcOffsetDo(null,svcAiBend(c.bend));
     info.push(`Offset crossings: ${R.moved.length} moved${R.moved.length?' ('+R.moved.map(m=>m.txt+', id '+m.id).slice(0,20).join('; ')+')':''}${R.left.length?`; ${R.left.length} left: `+R.left.slice(0,20).map(x=>x.key.replace('|',' and ')+': '+x.why).join('; '):''}.`);return'offset crossings: '+R.moved.length+' moved'}
+  case 'bends':return svcAiBends(c);
   case 'drop':return svcAiDrop(c);
   /* whole systems from the plan alone (465-mech-design.js) */case 'design_services':return svcAiDesign(c,info);
   /* one crossing, the service that gives way dips (474-design-review.js) */case 'pass':return drvAiPass(c);

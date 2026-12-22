@@ -96,7 +96,7 @@ const arRot=(p,ang)=>{const a=((ang%360)+360)%360,c=a===0?1:a===90||a===270?0:a=
 const ARCH_IN={front:180,back:0,left:270,right:90};
 
 /* where a room's name goes: its centroid, or, when that falls outside the room (an open office round a core, an L), the middle of the biggest rectangle in it */
-const roomLblC=new WeakMap();function roomLblPt(p){const c=centroid(p);if(p.length<6||pointInPoly(c[0],c[1],p))return c;const k=p.length+':'+p.flat().reduce((a,v,i)=>a+v*(i+1),0),h=roomLblC.get(p);if(h&&h.k===k)return h.c;let q=c;if(p.length<80)try{const a=archSquare(p);if(a!=null){const G=arGrid([archLocal(p,a)],[]),r=arLargest(G,v=>v===0);if(r)q=arRot([(r.x0+r.x1)/2,(r.y0+r.y1)/2],a)}}catch(e){console.error(e)}roomLblC.set(p,{k,c:q});return q}
+const roomLblPtC=new WeakMap();function roomLblPt(p){const c=centroid(p);if(p.length<6||pointInPoly(c[0],c[1],p))return c;const k=p.length+':'+p.flat().reduce((a,v,i)=>a+v*(i+1),0),h=roomLblPtC.get(p);if(h&&h.k===k)return h.c;let q=c;if(p.length<80)try{const a=archSquare(p);if(a!=null){const G=arGrid([archLocal(p,a)],[]),r=arLargest(G,v=>v===0);if(r)q=arRot([(r.x0+r.x1)/2,(r.y0+r.y1)/2],a)}}catch(e){console.error(e)}roomLblPtC.set(p,{k,c:q});return q}
 
 /* ---------- the outline of a floor ---------- */
 function archOutline(objs){const rs=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>2&&!o.bridge);if(!rs.length)return null;let p=rs.length===1?rs[0].pts:rsUnion(rs.map(r=>r.pts));

@@ -68,11 +68,11 @@ function mergeItemGroup(g,THREE){const by=new Map();
       const cnt=ge.index?ge.index.count:n;if(ge.index){for(let i=0;i<cnt;i++)idx[io+i]=ge.index.getX(i)+vo}else{for(let i=0;i<cnt;i++)idx[io+i]=vo+i}
       ranges.push({fid:m.userData.fid,start:io/3,count:cnt/3});vo+=n;io+=cnt});
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(idx,1));
-    const me=new THREE.Mesh(geo,material);me.castShadow=true;me.receiveShadow=true;me.userData.fid=ranges[0].fid;me.userData.fidRanges=ranges;
+    const me=new THREE.Mesh(geo,material);me.castShadow=true;me.receiveShadow=true;me.userData.fid=ranges[0].fid;me.userData.fidRanges=ranges;if(list[0].userData.dev)me.userData.dev=list[0].userData.dev;
     list.forEach(m=>{g.remove(m);m.geometry.dispose()});g.add(me)})}
 /* the face id under a raycast hit, for merged meshes */
 function fidAt(obj,hit){const R=obj&&obj.userData.fidRanges;if(R&&hit&&hit.faceIndex!=null){const f=hit.faceIndex;for(const r of R)if(f>=r.start&&f<r.start+r.count)return r.fid}return obj?obj.userData.fid:null}
-function furnitureModel(o,g,K){
+function furnitureModel(o,g,K){if(easeModel(o,g,K))return;/* sanitary fittings and plant: 492-ease-models.js */
   const{THREE,mat,s,dark,accent}=K;
   /* every piece glows when the item is selected (sel3DApply) */const M=(c,opt)=>mat(c,Object.assign({},opt||{},{__hl:0.32}));
   const add=(geo,mm,x,y,z)=>{const me=new THREE.Mesh(geo,mm);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.receiveShadow=true;g.add(me);return me};
@@ -363,8 +363,8 @@ function plateGrid(rooms,walls,doors,gap){
   return polys;
 }
 function frame3D(kind){const{camera,controls}=T3;camera.rotation.order='XYZ';const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0;controls.target.set(cx,cy,cz);
-  if(kind==='top')camera.position.set(cx,cy+sp*1.3,cz+0.0001);else if(bldView)camera.position.set(cx+sp*1.25,cy+sp*0.75,cz+sp*1.6);else camera.position.set(cx+sp*0.5,sp*0.62,cz+sp*0.8);
-  camera.near=Math.max(0.01,sp/2000);camera.far=sp*30;camera.updateProjectionMatrix();controls.update()}
+  /* as near as shows the whole plan, floor to wall top, clear of the panels (491-ease-frame.js) */const d=frameFit(kind==='top'?[0,1,0.0001]:bldView?[1.25,0.75,1.6]:[0.5,0.62,0.8]);
+  camera.near=Math.max(0.01,Math.min(sp,d)/2000);camera.far=Math.max(sp*30,d*6);camera.updateProjectionMatrix();controls.update()}
 function set3D(on){
   if(!on&&WALK.on)walkStop(true);if(!on)bldView=false;if(on&&roofMode)bldView=true;
   if(on&&!T3&&!(window.THREE&&window.THREE.OrbitControls)){toast('Loading 3D…');ensureThree().then(()=>set3D(on)).catch(e=>toast('3D view is not available: '+e.message));return}

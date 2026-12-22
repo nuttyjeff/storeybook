@@ -74,7 +74,7 @@ html.touch #main .view-toggle{bottom:44px}
     const l=S.objs.filter(o=>visible(o)&&pickable(o));if(!l.length)return;e.preventDefault();const fwd=e.key===']';let i=-1;l.forEach((o,k)=>{if(sel.has(o.id)&&(fwd||i<0))i=k});
     const k=i<0?(fwd?0:l.length-1):(i+(fwd?1:l.length-1))%l.length,o=l[k];setSel([o.id]);toast(objLabel(o)+' · '+(k+1)+' of '+l.length)});
   /* --- a message never lands on the tool hint, a legend, the tutorial card or the Sun bar: it moves clear of whatever is showing where it would sit (U7, U8) --- */
-  const AVOID=['#hint','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip'];let tcT=null;
+  const AVOID=['#hint','#ai-bar','#disc-pick','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip'];let tcT=null;
   function toastClear(){const t=$('#toast'),m=$('#main');if(!t||!m)return;if(t.style.top||t.style.bottom){t.style.top='';t.style.bottom=''}if(t.hidden){clearInterval(tcT);tcT=null;return}
     const mr=m.getBoundingClientRect(),r=t.getBoundingClientRect();if(!r.width)return;const h=r.height;
     const obs=AVOID.map(q=>$(q)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
@@ -273,7 +273,7 @@ document.addEventListener('change',e=>{if(e.target.matches('.cpick input[type=co
 /* type a room's name right on the plan */
 function renameRoom(o){
   const old=$('.rename-in');if(old)old.remove();
-  const c=roomLblPt(o.pts),r=svg.getBoundingClientRect();const inp=document.createElement('input');inp.className='rename-in';inp.value=o.name||'';inp.setAttribute('aria-label','Room name');
+  const c=roomLblC(o),r=svg.getBoundingClientRect();const inp=document.createElement('input');inp.className='rename-in';inp.value=o.name||'';inp.setAttribute('aria-label','Room name');
   inp.style.left=(r.left+(c[0]-V.x)*V.k)+'px';inp.style.top=(r.top+(c[1]-V.y)*V.k)+'px';document.body.appendChild(inp);setTimeout(()=>{inp.focus();inp.select()},0);
   let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();inp.remove();if(ok&&v&&v!==o.name){checkpoint();o.name=v;render();renderInspector();if(is3D)schedule3D()}};
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});
