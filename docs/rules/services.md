@@ -285,6 +285,51 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 - **Caution:** "Commercial unit" is not defined in the part read. Whether an owner-occupied office floor counts as a "commercial unit" is for the owner or PUB to confirm. Reading it strictly, the first-storey office ceiling of the test building must carry no WC pipes from the second-storey toilets; those must drop in the toilet stack position.
 - **Owner note:**
 
+#### SVC-D37 · How the building gets its water, by height
+
+- **Rule:** The highest water fitting up to 25 m above mean sea level can be fed straight from the public main. Above 25 m and up to 37 m it is fed from a high level storage tank. Above 37 m, a low level tank and pumps lift the water to a high level tank. A high level tank holds about one day's use.
+- **Applies to:** All buildings with water fittings.
+- **Source:** PUB Handbook on Application for Water Supply (2022), Cl.2.2.1 to 2.2.3, pages 2 to 3 (which cites SS 636) · https://www.pub.gov.sg/-/media/PUB/PDF/Handbook_on_Application_for_Water_Supply_2022.pdf
+- **Quote:** "Not exceeding 25 m: Direct supply to fittings from PUB mains."; "Above 25 m but not exceeding *37 m: Indirect supply through high level water storage tank."; "Above 37 m: Indirect supply through low level water transfer tank with pumping to high level water storage tank."; "* Refers to height of inlet pipe to high level water storage tank."; "The high level water storage tanks should be sized to be equivalent to the one day's water requirements."
+- **Checked:** Read at source, confirmed 22 Dec 2026.
+- **Status:** In use (approved by the owner 22 Dec 2026)
+- **App check:** The highest water fitting's height plus the site's height above mean sea level gives the arrangement and the tank and pump rooms it needs. With the site's height blank, the arrangement is not stated.
+- **Caution:** The source measures the 37 m to the inlet pipe of the high level tank, not to the fitting. Where a tank on the roof would be above 37 m though the fittings are not, the app says so and leaves it to the plumbing engineer.
+- **Owner note:**
+
+#### SVC-D38 · A second drainage stack for the 2nd and 3rd storeys
+
+- **Rule:** In a fully ventilated or a ventilated stack system, a secondary discharge stack of at least 100 mm is provided. The pipes of the 2nd and 3rd storeys go to it (or of the next two storeys up if those have none), and it carries on up as the ventilating stack of the storeys above.
+- **Applies to:** Fully ventilated and ventilated stack systems (SVC-D17). Not the single stack system.
+- **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.3e., pages 20 to 21 · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practice-on-Sewerage-and-Sanitary-Works-3rd-Edition--Mar-2025.pdf
+- **Quote:** "For fully ventilated system and ventilated stack, a secondary discharge stack of diameter not smaller than 100mm shall be provided. The discharge pipes serving the 2nd & 3rd storey (if no discharge pipe connections from the 2nd & 3rd storey, then the next 2 upper storeys of the building) shall be connected to the secondary discharge stack. This secondary stack shall be extended to serve as ventilating stack for the upper storeys."
+- **Checked:** Read at source, confirmed 22 Dec 2026.
+- **Status:** In use (approved by the owner 22 Dec 2026)
+- **App check:** The layout assumes the fully ventilated system. No stack takes the 2nd or 3rd storey together with a higher one; the second stack is at least 100 mm and goes on past the highest toilets.
+- **Owner note:**
+
+#### SVC-D39 · Drains never shrink towards the stack, and join on a slant
+
+- **Rule:** A discharge pipe is not reduced in the direction of flow. Every junction is 45 degrees or a sweep.
+- **Applies to:** All discharge pipes and stacks. SVC-D18 quotes the same clause with the minimum sizes; this block is the one the app checks.
+- **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.3c. and d., page 20 · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practice-on-Sewerage-and-Sanitary-Works-3rd-Edition--Mar-2025.pdf
+- **Quote:** "The size of the pipe shall not be reduced in the direction of flow."; "All junctions, whether equal or unequal, shall be of the 45° or sweep type. Opposed connections at the same level shall be made using double Y-junctions with sweep entries."
+- **Checked:** Read at source, confirmed 22 Dec 2026.
+- **Status:** In use (approved by the owner 22 Dec 2026)
+- **App check:** Each drain is at least as wide as the ones that flow into it, down to the stack; no drain joins another square on.
+- **Owner note:**
+
+#### SVC-D40 · Kitchen sink floor traps kept off toilet drains
+
+- **Rule:** A floor trap serving a kitchen sink does not connect to a stack or pipe that takes flow from a toilet.
+- **Applies to:** Pantries and kitchens. The app tells them by the room's name.
+- **Source:** PUB COP Sewerage and Sanitary Works 3rd ed., Cl.4.3.3g., page 21 · https://www.pub.gov.sg/-/media/PUB/PDF/Code-of-Practice-on-Sewerage-and-Sanitary-Works-3rd-Edition--Mar-2025.pdf
+- **Quote:** "Floor trap serving kitchen sink shall not be connected to discharge stack/pipe receiving flow from toilet."
+- **Checked:** Read at source, confirmed 22 Dec 2026.
+- **Status:** In use (approved by the owner 22 Dec 2026)
+- **App check:** No drain line and no stack takes both a pantry or kitchen fitting and a toilet fitting.
+- **Owner note:**
+
 #### SVC-D22 · Access for rodding and concealed pipes
 
 - **Rule:** Provide inspection openings or cleaning eyes at junctions and bends, and access for rodding and testing at or near the foot of every stack and at junctions; avoid access covers on the pipe invert. Pipes may be concealed only where their inspection openings stay accessible; stacks may be boxed in enclosures with access openings, and the enclosure drains to a floor trap. Only vent pipes, basin, sink and shower discharge pipes, and shallow floor trap pipes may be cast into building elements without PUB permission.
@@ -503,3 +548,4 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 
 - 20 Dec 2026: drafted from cited sources (docs/rules-drafts); read-at-source criteria approved for use by the owner, except SVC-D06 (second-hand).
 - 20 Dec 2026: test case and the SVC-D34 restatement updated for the owner's 3,600 mm floor to soffit (was 3,000); the rule itself (ARC-51, 2.0 m) is unchanged.
+- 22 Dec 2026: SVC-D37 to SVC-D40 added from proposals P-MECH-1 to 4, approved by the owner; each read again at source.
