@@ -74,6 +74,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Plan round lifts and stairs already drawn inside an outline.**
 - [ ] **"Workstations without power or data" still counts pieces, not seats.**
 - [ ] **iPad split view, 507 px: the plan's name box is 22 px wide.** Older than this work.
+- [ ] **Desktop: the "AI preview" bar at the top is half under the assistant window**, so its Undo cannot be read (the assistant has its own Accept and Undo). Seen 22 Dec at 1440 px.
+- [ ] **Phone: the AI bubble covers the end of the "vs before AI" legend.** Seen 22 Dec.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
