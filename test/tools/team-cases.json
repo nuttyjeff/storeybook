@@ -1,7 +1,7 @@
-{"note":"Cases for test/tools/team-suite.mjs: what a user types and the brief it must meet. The first is the owner's reference building (an eight-storey office designed by discipline agents). area_m2 is the total asked for.",
+{"note":"Cases for test/tools/team-suite.mjs: what a user types and the brief it must meet. The first is the owner's reference building (an eight-storey office designed by discipline agents). area_m2 is the total asked for. sprinklers is the answer to the question the app asks when the words do not say: nobody is there to press a button in a test.",
 "cases":[
-{"name":"office8","request":"Design an eight-storey office of 9,600 m² for 600 people on a 60 x 40 m site","brief":{"use":"Office","storeys":8,"area_m2":9600,"people":600,"site_w":60,"site_d":40}},
-{"name":"clinic3","request":"Design a three-storey clinic of 1,800 m² for 60 staff on a 40 x 30 m site","brief":{"use":"Clinic","storeys":3,"area_m2":1800,"people":60,"site_w":40,"site_d":30}},
-{"name":"school4","request":"Design a four-storey school of 6,000 m² for 500 students on a 90 x 60 m site","brief":{"use":"School","storeys":4,"area_m2":6000,"people":500,"site_w":90,"site_d":60}},
-{"name":"office-basement","request":"Design a five-storey office with one basement, 4,800 m² in all, for 250 people on a 45 x 35 m site","brief":{"use":"Office","storeys":5,"basements":1,"area_m2":4800,"people":250,"site_w":45,"site_d":35}}
+{"name":"office8","request":"Design an eight-storey office of 9,600 m² for 600 people on a 60 x 40 m site","brief":{"use":"Office","sprinklers":true,"storeys":8,"area_m2":9600,"people":600,"site_w":60,"site_d":40}},
+{"name":"clinic3","request":"Design a three-storey clinic of 1,800 m² for 60 staff on a 40 x 30 m site","brief":{"use":"Clinic","sprinklers":true,"storeys":3,"area_m2":1800,"people":60,"site_w":40,"site_d":30}},
+{"name":"school4","request":"Design a four-storey school of 6,000 m² for 500 students on a 90 x 60 m site","brief":{"use":"School","sprinklers":true,"storeys":4,"area_m2":6000,"people":500,"site_w":90,"site_d":60}},
+{"name":"office-basement","request":"Design a five-storey office with one basement, 4,800 m² in all, for 250 people on a 45 x 35 m site","brief":{"use":"Office","sprinklers":true,"storeys":5,"basements":1,"area_m2":4800,"people":250,"site_w":45,"site_d":35}}
 ]}

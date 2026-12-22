@@ -14,7 +14,7 @@ export function fakeTeam(answer){return new Promise(res=>{const got=[],X={now:0,
   e('message_start',{message:{id:'m'+got.length,role:'assistant',model:B.model,content:[],usage:{input_tokens:100,cache_read_input_tokens:12000,cache_creation_input_tokens:4000,output_tokens:1}}});e('content_block_start',{index:0,content_block:{type:'tool_use',id:'t1',name:'apply_commands',input:{}}});
   for(let i=0;i<t.length;i+=400)e('content_block_delta',{index:0,delta:{type:'input_json_delta',partial_json:t.slice(i,i+400)}});e('content_block_stop',{index:0});e('message_delta',{delta:{stop_reason:'tool_use'},usage:{output_tokens:500}});e('message_stop',{});r.end();X.now--})});
   s.listen(0,'127.0.0.1',()=>res(Object.assign(X,{url:'http://127.0.0.1:'+s.address().port,got,close:()=>s.close()})))})}
-const P1='An eight-storey office of 9,600 m² for 600 people on a 60 x 40 m site';
+const P1='An eight-storey office of 9,600 m² for 600 people on a 60 x 40 m site, with sprinklers';
 const openTeam=async pg=>{await ev(pg,()=>{document.querySelector('#b-more').click()});await pg.click('#m-team');await pg.waitForSelector('#team-modal:not([hidden]) #team-ask')};
 const wait=async(pg,f,ms=30000)=>{const t=Date.now();while(Date.now()-t<ms){if(await ev(pg,f))return true;await sleep(60)}return false};
 const T=(id,name,run,x)=>Object.assign({id:'s-team-'+id,name:'Design team: '+name,run:async pg=>{await ev(pg,STUB);return run(pg)}},x||{});
