@@ -69,13 +69,18 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
 - [ ] **24 checks fail when two heavy 3D pages run beside them** (none in GitHub's list). Some may hide app faults, as four of the last ten did. Trace p-axis-hold, s-stretch, s-ez-disc and s-svc-* first; the list is in the commit that added this line.
 - [ ] **Monday 28 Dec: score the new electrical and cost rules** (ELE-35, ELE-36, QS-I07, QS-I15) with `SB_AINEXT=1`, off and on. If no worse, delete `docs/rules/scored/*.txt` so the AI follows the rule files again.
+- [ ] **A brief that says no sprinklers still gets heads, on top of the lights** (8 must-fix on the eight-storey office). Also: the test suite marks down buildings that have none when the brief says none. (planner coder, 22 Dec)
+- [ ] **A school whose brief names no rooms is drawn without classrooms.** Ask in the interview. (planner coder, 22 Dec)
+- [ ] **Plan round lifts and stairs already drawn inside an outline.**
+- [ ] **"Workstations without power or data" still counts pieces, not seats.**
+- [ ] **iPad split view, 507 px: the plan's name box is 22 px wide.** Older than this work.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
 - [ ] **The quick kit on GitHub never finishes:** stopped by its two-hour limit on 22 Dec, twice. Done when: it ends within the limit with a result, with no check dropped.
 - [ ] **Checks that need a second try on GitHub** (six on 22 Dec, four of them two runs in a row, never here). Being traced.
 - [ ] **Score the cost specialist before the new index rules go to main** (28 Dec run): the rule text reaches the AI with the switch off too.
-- [ ] **"Workstations" counts pieces, not desks (seen in the film, 22 Dec).** The new sample office has 28 four-person benches and 4 single desks: 116 places to work, and the tile says 32. Done when: a bench counts for the people it seats, everywhere the number shows, and 120 staff can be checked against it.
+- [x] **"Workstations" counts pieces, not desks (seen in the film, 22 Dec).** The new sample office has 28 four-person benches and 4 single desks: 116 places to work, and the tile says 32. Done when: a bench counts for the people it seats, everywhere the number shows, and 120 staff can be checked against it.
 - [ ] **Connexis: small kinks in the wall outline catch the light as streaks** on two storeys (evened out for the film only).
 - [ ] **Autosave stops for plans over about 4 to 8 MB** (20,000 to 40,000 pieces). The status line says so. Done when: a plan that opens can also be autosaved.
 - [ ] **3D is the first thing to freeze on a very full floor** (about 8,000 pieces on a computer, 2,000 on a phone). Done when: 20,000 pieces on one floor go to 3D on a computer in under 5 seconds.
