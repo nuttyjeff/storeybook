@@ -2,6 +2,8 @@
    s-csp-*       the web build under the Content-Security-Policy that build.js writes (served by ../../serve-deploy.mjs with deploy/_headers)
    s-proxy-*     the AI service: which deployment is answering, and a daily count that cannot be written. Nothing leaves this machine
    s-cap-pieces  a file with a hostile number of pieces is refused or asked about, never frozen on
+   s-example*    the example on the start card opens with no passcode, sends nothing, and the AI still needs the passcode
+   *-ai-fold     Accept folds the AI window away on a phone, and leaves it on a computer
    s-big-*       the savings in 3D: like pieces share one model, a big building is drawn in few calls and looks the same
    s-label-undo  Undo straight after placing a label
    s-twin-*      one plan file open in two tabs, or older than the copy in My plans */
@@ -22,6 +24,32 @@ const label=(id,t)=>({id,t:'text',x:1000,y:6000,text:t,size:250});
 const holds=pg=>ev(pg,async()=>{const o=window.__osp;await new Promise(r=>setTimeout(r,2600));o.PLANS.flush();await new Promise(r=>setTimeout(r,400));const T=S=>S.objs.filter(x=>x.t==='text').map(x=>x.text);
   const tabs=o.tabsRaw().map(t=>{const S=t===o.curTab()?o.S():t.S;return{pid:S.pid,texts:T(S),twin:o.twinOf(t)}});const store=[];for(const r of await o.PLANS.list()){const g=await o.PLANS.get(r.pid);store.push({pid:r.pid,name:r.name,texts:T(JSON.parse(g.data))})}return{tabs,store}});
 const addText=(pg,id,t)=>ev(pg,([id,t])=>{window.__osp.addObjs([{id,t:'text',x:2000,y:7000,text:t,size:250,gid:null}],false)},[id,t]);
+/* "See an example" on the web build, as a visitor with no passcode: every request the page makes is written down from the click on. Then the AI is asked, still with no passcode */
+const exampleRun=o=>safe(async(_,d,H)=>{const srv=await serveDeploy();const ctx=await H.b.newContext(o);
+  try{const pg=await ctx.newPage(),errs=[],net=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('request',q=>{if(/^(https?|wss?):/.test(q.url()))net.push(q.method()+' '+q.url().replace(srv.url,''))});
+   await pg.goto(srv.url+'/?first',{waitUntil:'load'});await pg.waitForSelector('#su-modal [data-st-go]',{timeout:15000});
+   d.btn=await pg.evaluate(()=>{const b=[...document.querySelectorAll('#su-modal .st-go')].find(b=>/See an example/.test(b.textContent));if(!b)return null;const r=b.getBoundingClientRect();return{h:r.height,on:r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth}});if(!d.btn)return false;
+   net.length=0;await pg.click('#su-modal [data-st-go="eg"]');await pg.waitForFunction(()=>document.querySelector('#v3 canvas')&&/Example/.test(document.querySelector('#pname').value),null,{timeout:40000});await w(pg,1500);
+   d.open=await pg.evaluate(()=>({card:document.querySelector('#su-modal').hidden,bld:document.querySelector('#vbld').classList.contains('on'),pass:(document.querySelector('#ai-pass')||{}).value||'',ai:!document.querySelector('#ai-panel').hidden}));
+   await pg.evaluate(()=>document.querySelector('#v2d').click());await w(pg,500);d.plan=await pg.evaluate(()=>({n:document.querySelectorAll('#plan [data-id]').length,floors:(document.querySelector('#b-floor').click(),document.querySelectorAll('#pop-floor [data-fl]').length),txt:document.querySelector('#plan').textContent.includes('Reception'),clash:document.querySelectorAll('#plan .clash').length}));await pg.keyboard.press('Escape');
+   /* a change is kept in this browser: it is there after a reload, and still nothing was sent */await pg.fill('#pname','Example, changed');await pg.dispatchEvent('#pname','change');await w(pg,3500);
+   /* the AI, with no passcode: opened and asked */await pg.evaluate(()=>{const b=[...document.querySelectorAll('#ai-dot,#b-ai')].find(e=>e.getClientRects().length);b.click()});await w(pg,500);
+   await pg.evaluate(()=>{const c=document.querySelector('#ai-tabs [data-prov="claude"]');if(c)c.click();const t=document.querySelector('#ai-in');t.value='add a floor';t.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#ai-send').click()});await w(pg,1500);
+   d.said=await pg.evaluate(()=>/passcode/i.test(document.querySelector('#ai-panel').textContent));d.net=net.slice();
+   net.length=0;await pg.goto(srv.url+'/',{waitUntil:'load'});await pg.waitForFunction(()=>document.querySelector('#pname')&&/changed/.test(document.querySelector('#pname').value),null,{timeout:15000});d.kept=true;await w(pg,800);d.net2=net.filter(x=>!/^GET /.test(x)||/\/api\//.test(x));d.errs=errs.slice(0,3);
+   const out=d.net.filter(x=>!/^GET \/(vendor|version\.json|fonts|icons|assets|img)/.test(x));d.out=out;
+   return d.btn.h>=44&&d.btn.on&&d.open.card&&d.open.bld&&!d.open.pass&&!d.open.ai&&d.plan.n>300&&d.plan.floors===7&&!d.plan.clash&&d.said&&!out.length&&!d.net2.length&&!errs.length}finally{await ctx.close();srv.close()}});
+/* an AI answer, given by hand (no AI is called), and a press on Accept by finger or mouse in the assistant's own window */
+const FOLD=JSON.stringify({reply:'A test office.',commands:[{do:'room',name:'Office',x:0,y:0,w:9000,h:6000}]});
+const foldRun=phone=>safe(async(pg,d)=>{const win=()=>ev(pg,()=>({open:!document.querySelector('#ai-panel').hidden,pending:!!window.__osp.AI().pending,rooms:window.__osp.S().objs.filter(o=>o.t==='room').length}));
+  const at=q=>ev(pg,q=>{const e=[...document.querySelectorAll(q)].find(e=>e.getClientRects().length);if(!e)return null;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return t===e||e.contains(t)?[x,y,Math.min(r.width,r.height)]:null},q),press=async q=>{const p=await at(q);if(!p)throw new Error('cannot press '+q);if(phone)await pg.touchscreen.tap(p[0],p[1]);else await pg.mouse.click(p[0],p[1]);await w(pg,700);return p};
+  const answer=async()=>{await ev(pg,a=>{const s=q=>document.querySelector(q);if(s('#ai-panel').hidden)s('#ai-dot').click();s('#ai-tabs [data-prov="paste"]').click();s('#ai-pr').value=a;s('[data-ai="papply"]').click()},FOLD);await w(pg,900)};
+  await pg.waitForSelector('#ai-dot:not([hidden])',{state:'attached',timeout:8000});await w(pg,600);
+  await answer();if(phone)await press('#ai-dot');d.read=await win();await press('#ai-pend [data-aip="accept"]');d.after=await win();
+  if(phone){d.dot=(await press('#ai-dot'))[2];d.back=await win()}
+  /* a second answer that arrives while one is waiting keeps the first by itself: that is not a press, so an open window stays open */
+  await answer();if(phone)await press('#ai-dot');d.r0=await win();await ev(pg,()=>{window.__osp.aiAccept()});await w(pg,300);d.auto=await win();
+  return d.read.open&&d.read.pending&&!d.after.pending&&d.after.rooms===1&&d.after.open===!phone&&(!phone||d.back.open&&d.dot>=44)&&d.r0.open&&d.auto.open&&!pg.errs.length});
 export const checks=[
 {id:'s-csp-app',name:'The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script',
  open:false,timeout:180000,
@@ -66,18 +94,37 @@ export const checks=[
    const five=await Promise.all([1,2,3,4,5].map(()=>go('198.18.0.3')));d.five=five.map(x=>x.st);await new Promise(r=>setTimeout(r,1100));L.put=put0;d.left=(await(await ask(X,LIVE,LIVE,'198.18.0.3','/check')).json()).left.quick;
    for(let i=0;i<45;i++)await go('198.18.0.3');d.n51=(await go('198.18.0.3')).st;
    return d.full.st===503&&d.full.type==='limit_unavailable'&&d.full.sent===0&&d.again===200&&d.five.every(x=>x===200)&&d.left===45&&d.n51===429}finally{F.close();X.close()}})},
-{id:'s-cap-pieces',name:'A plan file with a hostile number of pieces does not freeze the app: 5,000 floors, or two million pieces made by repeating a typical floor, are refused with a message that says how many; a plan over 60,000 pieces asks first, and No opens nothing; an ordinary plan opens without a question',
+{id:'s-example',name:'See an example, on the start card of the web build, with no passcode: it opens a five-storey office in the Building view; the page sends nothing (no call to the AI service, no upload), a change to it is kept in this browser, and asking the AI from there still asks for the passcode and sends nothing',open:false,timeout:120000,run:exampleRun({viewport:{width:1400,height:900}})},
+{id:'s-example-phone',name:'The same on a phone, with a button 44 px or more',open:false,timeout:120000,run:exampleRun({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2})},
+{id:'s-proxy-shut',name:'AI service with no passcode, or a wrong one: every address it answers refuses with 401, nothing is written to its store and Claude is never called',open:false,timeout:60000,
+ run:safe(async(_,d)=>{const F=await fakeAnthropic(),X=await fakeProxy(F.url);let puts=0;const p0=X.env.LIMITS.put;X.env.LIMITS.put=async(...a)=>{puts++;return p0(...a)};
+  try{const k=F.got.length;d.st={};for(const p of['/check','/v1/messages','/import','/import/status','/import/stop','/upload','/design','/design/status','/design/reply','/photos'])for(const pass of['','wrong']){const r=await X.call(new Request(LIVE+'/api/ai'+p,{method:'POST',headers:{'content-type':'application/json',origin:LIVE,'cf-connecting-ip':'198.18.1.1',...(pass?{'x-app-pass':pass}:{})},body:'{}'}));await r.text();d.st[p+' '+pass]=r.status}
+   d.puts=puts;d.sent=F.got.length-k;return Object.values(d.st).every(x=>x===401)&&!d.puts&&!d.sent}finally{F.close();X.close()}})},
+{id:'p-ai-fold',name:'Phone: pressing Accept in the AI window folds the window away, so the accepted plan is in view; one tap on its bubble brings it back; an answer kept without a press leaves an open window open',open:{phone:true,sample:false},timeout:90000,run:foldRun(true)},
+{id:'s-ai-fold',name:'Computer: pressing Accept leaves the AI window open beside the plan, as before',open:{sample:false,viewport:{width:1400,height:900}},timeout:90000,run:foldRun(false)},
+{id:'s-cap-pieces',name:'A plan file with a hostile number of pieces does not freeze the app: 5,000 floors, or two million pieces made by repeating a typical floor, are refused with a message that says how many; a floor of 70,000 pieces is refused too; a floor of 10,000, or a building of 120,000, asks first, and No opens nothing; an ordinary plan and a 20-storey tower of 11,000 open without a question. The limits are the measured ones (493-plan-guard.js)',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
- run:safe(async(pg,d)=>{const asks=[];pg.on('dialog',x=>{asks.push(x.message());x.dismiss().catch(()=>{})});
+ run:safe(async(pg,d)=>{const asks=[];pg.on('dialog',x=>{if(/pieces/.test(x.message()))asks.push(x.message());x.dismiss().catch(()=>{})});
    const open=async(nm,mk)=>{const t0=Date.now();const r=await ev(pg,([nm,mk])=>{const o=window.__osp;o.toastOff&&o.toastOff();const n0=o.tabsRaw().length;const t=performance.now();o.openPlanText((new Function('return ('+mk+')()'))(),nm);return{ms:Math.round(performance.now()-t),toast:document.querySelector('#toast').textContent,n:o.S().objs.length,tabs:o.tabsRaw().length-n0}},[nm,mk.toString()]);return{...r,wall:Date.now()-t0}};
    d.lim=await ev(pg,()=>window.__osp.planLimits());
    d.floors=await open('floors.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'F',objs:[],bld:{active:'L0',typical:[],levels:Array.from({length:5000},(_,i)=>({id:'L'+i,kind:'L',unique:false,fit:[],names:{}}))}}));
    d.rep=await open('rep.json',()=>{const ty=Array.from({length:4000},(_,i)=>({id:'w'+i,t:'wall',pts:[[i*10,0],[i*10,500]],th:100}));return JSON.stringify({app:'layout-planner',v:8,name:'R',objs:ty,bld:{active:'L0',typical:ty,levels:Array.from({length:500},(_,i)=>({id:'L'+i,kind:'L',unique:false,fit:[],names:{}}))}})});
    d.many=await open('many.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'Many',objs:Array.from({length:70000},(_,i)=>({id:'t'+i,t:'text',x:i,y:0,text:'a'}))}));
-   d.asks=asks.slice();
+   d.n0=asks.length;
+   d.big=await open('big.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'Big floor',objs:Array.from({length:10000},(_,i)=>({id:'t'+i,t:'text',x:i,y:0,text:'a'}))}));
+   d.tall=await open('tall.json',()=>{const ty=Array.from({length:1000},(_,i)=>({id:'t'+i,t:'text',x:i,y:0,text:'a'}));return JSON.stringify({app:'layout-planner',v:8,name:'Tall',objs:ty,bld:{active:'L0',typical:ty,levels:Array.from({length:120},(_,i)=>({id:'L'+i,kind:'L',unique:false,fit:[],names:{}}))}})});
+   d.asks=asks.slice();const tw=await ev(pg,MAKE,20);d.tower=await ev(pg,t=>window.__osp.planPieces(JSON.parse(t)),tw.txt);
    d.pts=await ev(pg,()=>window.__osp.planPieces({objs:[{t:'wall',pts:Array.from({length:50000},(_,i)=>[i,0])}]}).n);
    d.ok=await open('ok.json',()=>JSON.stringify({app:'layout-planner',v:8,name:'Fine',objs:[{id:'a',t:'text',x:0,y:0,text:'a'}]}));
-   return/5,000 floors/.test(d.floors.toast)&&d.floors.n===0&&/2,00\d,\d{3} pieces/.test(d.rep.toast)&&d.rep.n===0&&d.rep.ms<3000&&d.many.n===0&&d.asks.length===1&&/70,000 pieces/.test(d.asks[0])&&d.pts>=5000&&d.ok.n===1&&asks.length===1})},
+   return/5,000 floors/.test(d.floors.toast)&&d.floors.n===0&&/2,400,000 pieces/.test(d.rep.toast)&&d.rep.n===0&&d.rep.ms<3000&&d.many.n===0&&/70,000 pieces on one floor/.test(d.many.toast)&&d.n0===0&&d.asks.length===2&&/10,000 pieces on one floor/.test(d.asks[0])&&/120,000 pieces\./.test(d.asks[1])&&d.big.n===0&&d.tall.n===0&&d.tower.n>11000&&d.tower.n<d.lim.ask.all&&d.tower.floor<2000&&d.lim.ask.floor===8000&&d.lim.max.all===300000&&d.pts>=5000&&d.ok.n===1&&asks.length===2})},
+{id:'p-cap-phone',name:'A phone has lower limits than a computer: a floor of 3,000 pieces asks first, one of 9,000 is refused with advice to open it on a computer, and the example office opens without a question; but a plan already kept in My plans in this browser is never refused, only asked about',
+ open:{phone:true,sample:false},timeout:120000,
+ run:safe(async(pg,d)=>{const asks=[];pg.on('dialog',x=>{asks.push(x.message());x.accept().catch(()=>{})});
+   const open=n=>ev(pg,n=>{const o=window.__osp;o.openPlanText(JSON.stringify({app:'layout-planner',v:8,name:'P'+n,pid:'pid'+n,objs:Array.from({length:n},(_,i)=>({id:'t'+i,t:'text',x:i,y:0,text:'a'}))}),'p.json');return{n:o.S().objs.length,toast:document.querySelector('#toast').textContent}},n);
+   d.lim=await ev(pg,()=>window.__osp.planLimits());d.no=await open(9000);d.asked0=asks.length;d.ask=await open(3000);d.asked1=asks.length;
+   await ev(pg,()=>window.__osp.exampleOpen());await w(pg,400);d.eg=await ev(pg,()=>{const o=window.__osp;return{...o.planPieces(o.S()),name:o.S().name}});d.asked2=asks.length;
+   await ev(pg,async()=>{const o=window.__osp;const p=JSON.parse(o.planJSON());p.pid='pidMine';p.name='Mine';p.bld=null;p.objs=Array.from({length:9000},(_,i)=>({id:'t'+i,t:'text',x:i,y:0,text:'a'}));o.PLANS.put(p);o.PLANS.flush();await new Promise(r=>setTimeout(r,800));await o.openStoredPlan('pidMine')});await w(pg,500);d.mine=await ev(pg,()=>({n:window.__osp.S().objs.length,name:window.__osp.S().name}));d.asked3=asks.length;
+   return d.lim.max.floor===7500&&d.no.n===0&&/9,000 pieces on one floor/.test(d.no.toast)&&/on a computer/.test(d.no.toast)&&d.asked0===0&&d.ask.n===3000&&d.asked1===1&&d.eg.name==='Example office'&&d.eg.floor<2000&&d.asked2===1&&d.mine.n===9000&&d.mine.name==='Mine'&&d.asked3===2&&!pg.errs.length})},
 {id:'s-twin-file',name:'The same plan file opened twice: both tabs keep the id until one is changed; the changed copy becomes a plan of its own, so after edits in both, the tabs, My plans and a reload hold both edits, and neither has written over the other; Undo in the copy still works',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
  run:safe(async(pg,d)=>{const txt=JSON.stringify(plan('Twice',[room('r1',0),label('t0','start')],{pid:'pidTwice'}));

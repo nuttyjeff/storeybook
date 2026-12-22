@@ -35,18 +35,29 @@ function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;const plan=t=
    the plan as it was before the copy got its own id, brings the old id back with it: the copy's own is put on again */
 function twinHolds(plan,t){if(!t)return false;if(t.ownOf&&plan.pid===t.ownOf)plan.pid=t.own;return !!(t.twin&&t.twin===plan.pid)}
 
-/* ---- a cap on pieces, on opening (security review, 21 Dec 2026) ----
+/* ---- a cap on pieces, on opening (security review, 21 Dec 2026; limits measured 22 Dec 2026) ----
    A damaged or hostile file can hold millions of objects, or a few thousand on a typical floor repeated over thousands of floors, and the tab would freeze with no
    word. The pieces are counted, before anything is copied or drawn, as the building would hold them: a typical floor counts once for every floor that uses it.
-   Over PLAN_ASK the person is asked, so their own very large plan can still be opened; over PLAN_MAX it is refused. Autosaved tabs are never refused: they are work already open here. */
-const PLAN_ASK=60000,PLAN_MAX=1000000,PLAN_TEXT=250*1024*1024,PLAN_LEVELS=1000;
-function planPieces(o){let n=0,pts=0;const L=a=>{if(!Array.isArray(a))return 0;for(const x of a)if(x&&Array.isArray(x.pts))pts+=x.pts.length;return a.length};
+   Two counts matter, because only the open floor is drawn in the plan and in 3D: the pieces on the fullest floor, and the pieces in the whole building.
+   The owner asked for limits set from where the app freezes. A freeze: the page does not answer for more than 5 seconds in one stretch, or it crashes. Measured on
+   the test machine (no graphics card) with a mix of rooms, furniture and services, and as a phone with the processor slowed six times:
+                                                          computer          phone
+     fullest floor, going to 3D freezes at about            9,000            2,300
+     fullest floor, opening the file freezes at about      47,000            9,000
+     whole building freezes at about     over 320,000 (640,000 crashed)     90,000
+   Over "ask" the person is asked, so their own very large plan can still be opened: it is just under where 3D freezes. Over "max" it is refused: just under where
+   the file cannot even be opened and worked on in the plan. Touch devices take the phone's limits.
+   Work already in this browser, an autosaved tab or a plan in My plans, is never refused. */
+const PLAN_LIM={computer:{ask:{floor:8000,all:100000},max:{floor:40000,all:300000}},phone:{ask:{floor:2000,all:40000},max:{floor:7500,all:80000}}},PLAN_TEXT=250*1024*1024,PLAN_LEVELS=1000;
+const planLim=()=>PLAN_LIM[PHONE()||TOUCH?'phone':'computer'];
+/* n: the whole building; floor: the fullest floor */
+function planPieces(o){let n=0,top=0;/* a long outline weighs as its corners do: ten corners to a piece */
+  const L=a=>{if(!Array.isArray(a))return 0;let c=0;for(const x of a)if(x&&Array.isArray(x.pts))c+=x.pts.length;return a.length+Math.floor(c/10)};
   const objs=L(o.objs)+L(o.extraObjs),b=o.bld,lv=b&&Array.isArray(b.levels)?b.levels:[];
-  if(lv.length){const ty=L(b.typical);n=L(b.cores)+L(b.roofFit);for(const l of lv)if(l&&typeof l==='object')n+=L(l.fit)+(l.unique?L(l.base):ty)}
-  /* a long outline weighs as its corners do: ten corners to a piece */
-  return{n:Math.max(n,objs)+Math.floor(pts/10),levels:lv.length}}
-/* true: go on. Throws with the reason, or returns false when the person says no */
-function planSizeOk(o,name){const c=planPieces(o),f=v=>v.toLocaleString('en-SG');
-  if(c.levels>PLAN_LEVELS)throw new Error(`It has ${f(c.levels)} floors. StoreyBook opens plans of up to ${f(PLAN_LEVELS)}, so the file is probably damaged. Nothing was opened.`);
-  if(c.n>PLAN_MAX)throw new Error(`It holds about ${f(c.n)} pieces, more than the ${f(PLAN_MAX)} StoreyBook can open. Nothing was opened.`);
-  return c.n<=PLAN_ASK||confirm(`"${name||'This plan'}" holds about ${f(c.n)} pieces. Plans over ${f(PLAN_ASK)} can be very slow, and the page may stop answering for a while.\n\nOpen it anyway?`)}
+  if(lv.length){const ty=L(b.typical);n=L(b.cores)+L(b.roofFit);for(const l of lv)if(l&&typeof l==='object'){const f=L(l.fit)+(l.unique?L(l.base):ty);n+=f;if(f>top)top=f}}
+  return{n:Math.max(n,objs),floor:Math.max(top,objs),levels:lv.length}}
+/* true: go on. Throws with the reason, or returns false when the person says no. mine: the plan is already kept in this browser */
+function planSizeOk(o,name,mine){const c=planPieces(o),l=planLim(),ph=l===PLAN_LIM.phone,f=v=>v.toLocaleString('en-SG'),over=k=>c.floor>k.floor?[c.floor,k.floor,' on one floor']:c.n>k.all?[c.n,k.all,'']:null;
+  if(c.levels>PLAN_LEVELS&&!mine)throw new Error(`It has ${f(c.levels)} floors. StoreyBook opens plans of up to ${f(PLAN_LEVELS)}, so the file is probably damaged. Nothing was opened.`);
+  const no=over(l.max);if(no&&!mine)throw new Error(`It holds about ${f(no[0])} pieces${no[2]}, more than the ${f(no[1])} StoreyBook can open on a ${ph?'phone or tablet. Open it on a computer':'computer'}. Nothing was opened.`);
+  const q=over(l.ask);return !q||confirm(`"${name||'This plan'}" holds about ${f(q[0])} pieces${q[2]}. Over ${f(q[1])}${q[2]}, ${ph?'a phone or tablet':'the page'} can stop answering for several seconds at a time, most of all in 3D.\n\nOpen it anyway?`)}

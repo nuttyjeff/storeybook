@@ -3,8 +3,8 @@
    office actually looks like"): 48.0 x 31.5 m, a core in the middle (four lifts, two stairs, toilets, risers, electrical, comms and server rooms), a corridor all
    round it, reception at the lift lobby, desks along the windows, glass-fronted meeting rooms and offices, a pantry by the windows. docs/demo/sample-office-2026.cjs
    saves it as docs/demo/sample-office-2026.storeybook. Sizes are drawing choices; where one follows an approved rule in docs/rules/architecture.md it is named.
-   Not a real company's plan. Dev build only (the web build has no sample). In millimetres, y down the page. */
-/*@dev-only*/function sampleOffice(){
+   Not a real company's plan. "See an example" on the start card opens a building made of it (493-example.js); the menu entry for the one floor is in the dev build only. In millimetres, y down the page. */
+function sampleOffice(){
   const objs=[],L=c=>LIB.find(l=>l.code===c)||defLib().find(l=>l.code===c)||LIB[0],add=o=>(objs.push(o),o);
   const C={carpet:'#7c8894',path:'#c3bcb0',wood:'#b58d63',tile:'#d3c9b8',meet:'#55737d',office:'#7a8a80',collab:'#71877b',wet:'#cfd8da',core:'#a4a9ad',top:'#d9c4a1',teal:'#3f7f86',rust:'#b5683f',sand:'#c9b18a',trim:'#a9835b'};
   /* rooms: open ones (o) have no walls of their own */
@@ -96,7 +96,7 @@
   /* the tray that feeds the distribution board from the switchboard */{const t=svcNew([[20775,17325],[22725,17325]],'ct');t.sd=530;delete t.z;delete t.drop;t.dn=[0,1];add(t)}
   return objs}
 /* the checks were written against the sample of 2025; the test helpers hand it over here (test/release/lib.mjs, test/release/fixtures/sample-plan-2025.json) */
-function loadSample(){const old=Array.isArray(window.__sbSample)?window.__sbSample:null,ids=new Map(),nid=v=>{if(!v)return v;if(!ids.has(v))ids.set(v,uid());return ids.get(v)};
+/*@dev-only*/function loadSample(){const old=Array.isArray(window.__sbSample)?window.__sbSample:null,ids=new Map(),nid=v=>{if(!v)return v;if(!ids.has(v))ids.set(v,uid());return ids.get(v)};
   const objs=old?old.map(o=>Object.assign(clone(o),{id:nid(o.id),gid:nid(o.gid)})):sampleOffice();
   S=Object.assign({v:PLAN_V,name:'Sample office floor',objs,underlay:null,locked:false,/* its own plan id from the start, as every new or opened plan has (blankPlan, migratePlan); without one the first autosave gave it one, part way through whatever a check was doing */pid:uid()},
     old?{/* made fresh, so it is a new plan: open ceilings */oc:1}:{/* rooms with ceilings, as a fitted-out office has, so no open ceiling mark */style:{wall:'#ece8e0',floor:'#c3bcb0'},notes:'A sample office floor for an invented company. Assumes a sprinklered building. Advisory only: not a compliance check.',
