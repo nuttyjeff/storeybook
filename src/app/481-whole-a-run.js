@@ -1,0 +1,67 @@
+/* ================= Design the whole building: one request carried through stage 1 and stage 2 (goal, 18 Dec 2026) =================
+   The interview's brief (480) is the start. One button then runs, with no AI: the floors and rooms from the brief (the interview's own design), then the design
+   team (475 to 477) with the structure, the four services disciplines, the cost plan and the review rounds. The result is one preview on the plan: one Accept keeps
+   all of it, one Undo takes all of it back, to the plan as it was before the interview drew anything.
+   The progress is a panel of its own (481-whole-b-view.js): the consultants as rows, the review rounds, the time. Stop keeps what is finished.
+   The run is the design team's own record (TEAM.run), so Design team in the menu shows the same run, and a reload finds it there. */
+const WHOLE={run:null,pre:null,c:null,t0:0,ivMs:0,at:{},open:false,end:0,shown:false};
+/* the team's brief, from what the interview settled: its words, then its own answers on top */
+function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefClean(teamBriefRead(c.st.text));
+  if(o.storeys)b.storeys=o.storeys;if(N.people)b.people=N.people;if(o.use){const u=TEAM_USES.find(x=>x[1].test(o.use));b.use=u?u[0]:String(o.use).slice(0,60)}
+  if(typeof o.sprinklers==='boolean')b.sprinklers=o.sprinklers;if(o.basements)b.basements=Math.min(20,+o.basements|0);return teamBriefFill(b)}
+/* the button: from the brief, or from the floors the interview drew.
+   A new building: the architect is the first consultant of the run, with the interview's answers (the service core, then the rooms), so the frame and the
+   services are laid round a core the planner placed itself; drawn the other way, eight storeys came out with 435 sprinkler pipes through beams, and none this way.
+   A place that already exists (a tenant's floor, an outline drawn on the plan): the interview draws the rooms first, as Design it does, and the run goes on from there.
+   Floors the interview has already drawn are kept as the person chose them. */
+async function wholeStart(c){c=c||ivNow();if(!c)return;if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
+  if(TEAM.run&&!WHOLE.run){toast('A design team run is open: finish or discard it in Design team first.');teamOpen();return}
+  const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
+  const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;
+  if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
+  else if(c.stage==='done')WHOLE.at.arch={t0:0,t1:0,kept:true};
+  else if(!planEmpty(true)){const pid0=S.pid;delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c}
+  WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
+  if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
+  /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
+  WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
+  const b=wholeBrief(c),drawn=!!WHOLE.at.arch,arch=drawn?[]:wholeArch(c,o),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch').concat(arch),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
+  run.plan=clone(S);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={t0:WHOLE.t0,iv:Math.round(WHOLE.ivMs)};
+  TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
+  if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
+  await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();
+  if(run.status==='done')wholeTake(run);else wholeUI()}
+/* the architect's two steps, as the design team has them (468), given the interview's answers in place of the team's own reading of the words */
+function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id==='arch.rooms'),br=Object.assign({},o,{text:c.st.text});delete br.replace;
+  return D.map(s=>({id:s.id,disc:'arch',stage:1,label:s.id==='arch.core'?'Service core on every floor':'Rooms, doors and furniture from your brief',needs:s.needs.slice(),plan:ctx=>s.plan(Object.assign({},ctx,{brief:br}))}))}
+/* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
+async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
+  const io=teamIO(run,{ctrl,steps,save:teamSave,show:teamUI,tick:teamTick});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
+  try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('storeybook-team',{ifAvailable:true},async l=>{if(!l){run.status='paused';run.pause='other';run.why='A design team is running in another StoreyBook window.';return}await teamRun(run,io)});else await teamRun(run,io)}
+  catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
+  finally{TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
+/* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
+function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);if(roofMode)exitRoof();
+  const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
+  if(ours){pre=WHOLE.pre;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
+  else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
+  const R=clone(run.plan);if(!same)R.name=S.name;const C=teamCount(pre.S,R);
+  ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
+  /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}
+  const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
+  else{aiShow(pre,words,C.log,[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);aiBar();render();/* the team's own word (Open Design team) does not apply here */if(!$('#ai-panel').hidden)toast('The whole building is on the plan as one preview: Accept or Undo at the top.')}
+  WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
+  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;wholeUI()}
+/* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
+function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort()}
+function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
+/* the run in numbers: kept after the run itself is gone, for the panel's last view and the report */
+function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.end||Date.now())-WHOLE.t0,iv:WHOLE.ivMs,first:run.first||{must:0,should:0},end:run.end||'',brief:run.brief,
+  open:run.issues.filter(i=>i.sev!=='note').map(i=>({disc:i.disc,sev:i.sev,floor:i.floor||'',text:aiPlain(i.text)})).slice(0,80),
+  steps:run.steps.map(x=>({id:x.id,disc:x.disc,stage:x.stage,label:x.label,state:x.state,n:x.n,ms:(WHOLE.at[x.id]&&WHOLE.at[x.id].t1||0)-(WHOLE.at[x.id]&&WHOLE.at[x.id].t0||0)}))})}
+const wholeSec=ms=>{if(ms<500)return'under 1 s';const s=Math.round(ms/1000);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
+function wholeReply(run){const s=teamSum(run),L=[`The whole building has been designed, stage 1 and stage 2, with no AI, in ${wholeSec((WHOLE.end||Date.now())-WHOLE.t0)}.`,
+  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':'Architecture: the service core, then the floors and rooms from your brief.')+' Then structure, mechanical, plumbing, fire protection, electrical and cost, each by StoreyBook\'s own steps.',
+  `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
+  teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
+  L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
