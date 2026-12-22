@@ -237,7 +237,7 @@ function roofPitchedMesh(group,poly,base,type,pitch,cache,wallMat,ov){const THRE
         wp.push(A[0]*s,base*s,A[1]*s,B[0]*s,base*s,B[1]*s,B[0]*s,(base+hb)*s,B[1]*s,A[0]*s,base*s,A[1]*s,B[0]*s,(base+hb)*s,B[1]*s,A[0]*s,(base+ha)*s,A[1]*s)}});
     if(wp.length){const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.computeVertexNormals();const wm=new THREE.Mesh(wg,wallMat);wm.castShadow=true;group.add(wm)}}
   return top}
-function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.cols=[];T3.doorPiv={};T3.bldPick=[];if(T3.renderer)T3.renderer.clippingPlanes=[];
+function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.cols=[];T3.doorPiv={};T3.bldPick=[];ensureBld(S);T3.bldBig=bldIsBig();if(T3.renderer)T3.renderer.clippingPlanes=[];
   const dark=isDark();let bb=null,top=0,bot=0,hasB=false;
   scene.background=new THREE.Color(cssColor('--paper')).convertSRGBToLinear();
   const cache={};const conc=stdMat({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95});
@@ -326,6 +326,7 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
   const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.set(cx*s,-0.004,cy*s);ground.receiveShadow=true;ground.renderOrder=-1;ground.userData.noExport=true;group.add(ground);
   const R=span*s;dir.position.set(cx*s+R*0.6,top*s+R*1.2,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*6;sc.updateProjectionMatrix();
+  try{bldMerge(root,THREE)}catch(e){console.warn(e)}
   T3.center=[cx*s,cy*s];T3.span=span*s;T3.cy=(top+bot)/2*s;bldLabels(T3.bldPick);
   if(!T3.framed){frame3D('persp');T3.framed=true}
   try{applySun();sunBar();d3Sync()}catch(e){}}
