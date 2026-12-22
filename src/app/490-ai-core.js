@@ -16,7 +16,7 @@ const aiPts=a=>Array.isArray(a)?a.filter(p=>Array.isArray(p)&&p.length>=2&&isFin
 function aiLib(code){const c=String(code||'').trim().toUpperCase();return LIB.find(l=>l.code.toUpperCase()===c)||null}
 /* the plan as the model sees it: compact, ids included so it can edit what is there */
 function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),act=bldLevel(S);
-  const rooms=S.objs.filter(o=>o.t==='room').map(o=>{const bb=bboxPts(o.pts);return{id:o.id,name:o.name,box:[Math.round(bb.x0),Math.round(bb.y0),Math.round(bb.x1),Math.round(bb.y1)],corners:o.pts.length,area_m2:+(Math.abs(polyArea(o.pts))/1e6).toFixed(1),zone:o.zone||undefined,bridge:o.bridge||undefined,court:o.court||undefined}});
+  const rooms=S.objs.filter(o=>o.t==='room').map(o=>{const bb=bboxPts(o.pts);return{id:o.id,name:o.name,box:[Math.round(bb.x0),Math.round(bb.y0),Math.round(bb.x1),Math.round(bb.y1)],corners:o.pts.length,area_m2:+(Math.abs(polyArea(o.pts))/1e6).toFixed(1),zone:o.zone||undefined,bridge:o.bridge||undefined,court:o.court||undefined,top:o.top||undefined,garden:o.garden?true:undefined}});
   const items=S.objs.filter(o=>o.t==='item'),walls=S.objs.filter(o=>o.t==='wall');const cnt={};items.forEach(o=>{cnt[o.code]=(cnt[o.code]||0)+1});
   const all=[...rooms.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]]),...walls.flatMap(w=>w.pts||[])];const ext=all.length?bboxPts(all):null;
   return{units:'mm, x to the right, y downwards',wall_thickness:P.wall||150,north_deg:num(S.north,0),name:S.name,

@@ -1,0 +1,55 @@
+/* ================= big building forms, for any building (22 Dec 2026; asked for with the Connexis towers at Fusionopolis One as the example) =================
+   - a curved shell roof over a block, that folds down over one side, with an open lattice past the far side; a glass vault; a rounded pod (a theatre between towers). On a room: o.top
+   - a sky garden cut into a block's outside: open to the air, white columns and rails on the building line. A room of its own: o.garden
+   - a sky bridge with truss sides: o.bridge==='truss'
+   - two facades (their names and settings join the lists in 460): bands = banded glass, truss = a white truss belt
+   All in mm; plan y down. The shapes are the user's; nothing here says what stands up or what a code allows. */
+const TOPS=[['none','Flat, as the building'],['shell','Curved shell'],['vault','Glass vault'],['pod','Rounded pod']];
+/* [key, label, least, most, standard] */
+const TOP_OPTS={shell:[['side','Folds down on the side facing (°)',0,360,90],['drop','Comes down that side by (mm)',0,80000,8000],['run','Curve reaches in by (mm)',1000,80000,12000],['rise','Highest point above the top floor (mm)',0,30000,1500],['fall','Dips at the far side by (mm)',0,60000,0],['reach','Open lattice past the far side (mm)',0,30000,0]],
+  vault:[['rise','Height of the arch (mm)',500,30000,4000],['turn','Turned a quarter (0 or 1)',0,1,0]],pod:[['h','Height (mm)',2000,60000,12000],['turn','Turned by (°)',0,180,0]]};
+/* a room's top from a file, a form or the assistant: known kinds and numbers in range only, or null */
+function topClean(v){if(typeof v==='string')v={kind:v};if(!v||typeof v!=='object'||Array.isArray(v)||!Object.prototype.hasOwnProperty.call(TOP_OPTS,v.kind))return null;const o={kind:v.kind};TOP_OPTS[v.kind].forEach(([k,,a,b,d])=>{let n=k==='side'?shAngle(v.side,d):v[k]==null||v[k]===''||typeof v[k]==='object'?d:+v[k];if(!isFinite(n))n=d;o[k]=Math.round(Math.max(a,Math.min(b,n)))});return o}
+const GARDEN_OPTS=[['sp','Column spacing (mm)',2000,12000,5000],['rails','Rails on each floor',0,4,1],['d','Thickness of columns and rails (mm)',150,1200,450]];
+function gardenClean(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};GARDEN_OPTS.forEach(([k,,a,b,d])=>{const n=v[k]==null||typeof v[k]==='object'?NaN:+v[k];o[k]=Math.round(isFinite(n)?Math.max(a,Math.min(b,n)):d)});return o}
+/* called for every room read from a file (060) */
+function roomFormClean(n){if(n.top!==undefined){const t=topClean(n.top);if(t)n.top=t;else delete n.top}if(n.garden!==undefined){const g=gardenClean(n.garden);if(g){n.garden=g;n.nowall=true}else delete n.garden}if(n.bridge!==undefined&&n.bridge!==true&&n.bridge!=='truss')delete n.bridge;return n}
+/* ---- which rooms are not part of the enclosed floor ---- */
+const isPod=o=>o.t==='room'&&!!o.top&&o.top.kind==='pod',isOpenRoom=o=>o.t==='room'&&!!(o.bridge||o.garden)||isPod(o);
+/* the outline the facade goes round: sky gardens and pods left out */
+function skinPlate(){const all=S.objs;if(!all.some(o=>o.t==='room'&&(o.garden||isPod(o))))return floorPlate();try{S.objs=all.filter(o=>!(o.t==='room'&&(o.garden||isPod(o))));return floorPlate()}finally{S.objs=all}}
+/* the sides of a room that no enclosed floor touches, joined end to end: lists of points, the room on the right */
+function openSides(pts,plates){const P0=polyArea(pts)<0?pts.slice().reverse():pts,n=P0.length,free=P0.map((a,k)=>{const b=P0[(k+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<1)return null;const nx=(b[1]-a[1])/l,ny=-(b[0]-a[0])/l;let hit=0;for(const t of [0.2,0.5,0.8]){const x=a[0]+(b[0]-a[0])*t+nx*350,y=a[1]+(b[1]-a[1])*t+ny*350;if(plates.some(q=>pointInPoly(x,y,q)))hit++}return hit<2});
+  const s=free.findIndex(f=>f===false);if(s<0)return free.some(f=>f)?[{pts:P0,closed:true}]:[];const out=[];let run=null;for(let i=1;i<=n;i++){const k=(s+i)%n;if(free[k]===null)continue;if(free[k]){if(!run){run={pts:[P0[k]],closed:false};out.push(run)}run.pts.push(P0[(k+1)%n])}else run=null}return out}
+/* ---- pieces ---- */
+/* a square bar from p to q (metres, [x, y up, z]), w across and d along n (a direction square to the bar, or nearly) */
+function barBox(B,p,q,n,w,d){const v=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...v);if(l<1e-4)return;const a=v.map(x=>x/l),k=n[0]*a[0]+n[1]*a[1]+n[2]*a[2];let N=[n[0]-a[0]*k,n[1]-a[1]*k,n[2]-a[2]*k];const m=Math.hypot(...N);if(m<1e-4)return;N=N.map(x=>x/m);const U=[a[1]*N[2]-a[2]*N[1],a[2]*N[0]-a[0]*N[2],a[0]*N[1]-a[1]*N[0]],C=(e,i,j)=>[0,1,2].map(z=>e[z]+U[z]*w/2*i+N[z]*d/2*j),neg=x=>x.map(y=>-y);
+  [[N,[-1,1],[1,1]],[neg(N),[1,-1],[-1,-1]],[U,[1,1],[1,-1]],[neg(U),[-1,-1],[-1,1]]].forEach(([nn,s,t])=>B.quad(C(p,...s),C(p,...t),C(q,...t),C(q,...s),nn,nn,nn,nn));
+  [[p,neg(a)],[q,a]].forEach(([e,nn])=>B.quad(C(e,-1,-1),C(e,1,-1),C(e,1,1),C(e,-1,1),nn,nn,nn,nn))}
+/* a round tube from p to q (metres) */
+function tubeBar(B,p,q,r,seg){const v=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...v);if(l<1e-4)return;const a=v.map(x=>x/l),h=Math.abs(a[1])>0.9?[1,0,0]:[0,1,0];let u=[a[1]*h[2]-a[2]*h[1],a[2]*h[0]-a[0]*h[2],a[0]*h[1]-a[1]*h[0]];const m=Math.hypot(...u);u=u.map(x=>x/m);const w=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]],n=seg||10,D=i=>{const t=i/n*Math.PI*2,c=Math.cos(t),s=Math.sin(t);return[0,1,2].map(z=>u[z]*c+w[z]*s)},E=(e,d)=>[0,1,2].map(z=>e[z]+d[z]*r);
+  for(let i=0;i<n;i++){const d0=D(i),d1=D(i+1);B.quad(E(p,d0),E(p,d1),E(q,d1),E(q,d0),d0,d1,d1,d0)}}
+const formMat=(cache,col,o)=>{const k='XF'+col+(o?JSON.stringify(o):'');return cache[k]||(cache[k]=stdMat(Object.assign({color:new window.THREE.Color(col).convertSRGBToLinear(),roughness:0.6,metalness:0.05,side:window.THREE.DoubleSide},o||{})))};
+/* where a truss along a run has its nodes: every hard corner is one, and each straight or curved stretch between is cut into an even number of bays */
+function trussNodes(path,bay){const at=[0];path.E.forEach((e,k)=>{if(!k)return;const p=path.E[k-1],c=p.ux*e.ux+p.uy*e.uy;if(Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI>CV_TURN)at.push(e.s)});at.push(path.L);const o=[];for(let i=0;i+1<at.length;i++){const l=at[i+1]-at[i];if(l<300)continue;const n=Math.max(1,Math.round(l/bay/2))*2;for(let k=0;k<=n;k++){const v=at[i]+l*k/n;/* just inside a corner, so that the wall's direction there is its own */o.push({al:Math.min(at[i+1]-1,Math.max(at[i]+1,v)),up:k%2===0,last:k===n})}}return o}
+/* a truss along a run: a chord at the foot and at the head, a post at every node, and diagonals between. out: how far its middle stands off the run */
+function trussRun(B,path,y0,y1,out,o){const{bay,w,d,ch}=o,N=trussNodes(path,bay),P=(al,y)=>{const q=path.at(al,out);return{p:cvM(q.p,y),n:[q.n[0],0,q.n[1]]}};cvBand(B,path,0,path.L,out-d/2-30,out+d/2+30,y0,y0+ch);cvBand(B,path,0,path.L,out-d/2-30,out+d/2+30,y1-ch,y1);const a=y0+ch,b=y1-ch;if(b-a<200)return N.length;
+  N.forEach((q,i)=>{const f=P(q.al,a),g=P(q.al,b);if(!(i&&N[i-1].last))barBox(B,f.p,g.p,f.n,w*0.001,d*0.001);const r=N[i+1];if(!r||q.last)return;const s=q.up?P(q.al,b):f,t=q.up?P(r.al,a):P(r.al,b),m=[s.n[0]+t.n[0],0,s.n[2]+t.n[2]];barBox(B,s.p,t.p,m,w*0.92*0.001,d*0.9*0.001)});return N.length}
+/* ---- the truss belt facade: called by cvFacade (471-skin.js) for the sides of a floor that carry it. Returns the sides done ---- */
+function beltFacade(g,segs,wk,c){const done=new Set(),is=i=>String(segs[i][2]).split('#')[0]==='truss'&&!wk[i],n=segs.length;if(!segs.some((q,i)=>is(i)))return done;
+  const near=(i,k)=>Math.hypot(segs[i][1][0]-segs[k][0][0],segs[i][1][1]-segs[k][0][1])<130,link=(i,k)=>i!==k&&is(i)&&is(k)&&segs[i][2]===segs[k][2]&&near(i,k),runs=[];let s=segs.findIndex((q,i)=>is(i)&&!link((i+n-1)%n,i));
+  if(s<0)runs.push({ks:segs.map((q,i)=>i),closed:true});else for(let i=0,ks=null;i<n;i++){const k=(s+i)%n;if(!is(k)){ks=null;continue}if(!ks||!link(ks[ks.length-1],k)){ks=[];runs.push({ks,closed:false})}ks.push(k)}
+  const{cache,off,y0,y1,H}=c;runs.forEach(r=>{r.ks.forEach(k=>done.add(k));const pts=r.ks.map(k=>segs[k][0]);if(!r.closed)pts.push(segs[r.ks[r.ks.length-1]][1]);const path=cvPath(pts,r.closed),rc=+String(segs[r.ks[0]][2]).split('#')[1]||0,d=facOpt('truss','md'),w=facOpt('truss','mw'),ch=Math.min((y1-y0)*0.2,facOpt('truss','mw')*1.3),white=formMat(cache,(FAC_COLS[rc||facOpt('truss','col')||0]||[])[1]||'#efeee9'),B=cvBuf(),K=cvBuf(),uv=(al,y)=>[al*0.001,(y-y0)*0.001];
+    cvSheet(K,path,0,path.L,[y0,y0+H],off,uv);K.mesh(g,facMat('truss',cache,H*0.001,0),{fac:1,cvRun:'skin'});const nn=trussRun(B,path,y0,y0+H,off+d/2+60,{bay:facOpt('truss','bay'),w,d,ch});/* the ledge at the head and foot, back to the glass above and below */[[y0,y0+90],[y0+H-90,y0+H]].forEach(q=>cvBand(B,path,0,path.L,-60,off+d+150,q[0],q[1]));
+    B.mesh(g,white,{fac:1,cvRun:'belt',belt:1,n:nn})});return done}
+/* ---- sky gardens and truss bridges of one floor, in that floor's group. ys: [0, the height to the next floor]; below: the slab it stands on ---- */
+function openRooms3D(g,objs,plates,cache,h,below){const wt=formMat(cache,'#efeee9'),B=cvBuf();let nG=0;
+  objs.forEach(o=>{if(o.t!=='room'||!o.pts||!(o.garden||o.bridge==='truss'))return;const runs=openSides(o.pts,plates);
+    if(o.garden){const q=gardenClean(o.garden),r=q.d/2*0.001,inn=-q.d/2-40;nG++;runs.forEach(R=>{const p=cvPath(R.pts,R.closed);if(p.L<500)return;const al=trussNodes(p,Math.max(500,q.sp)).filter((v,i,A)=>!(i&&A[i-1].last));
+        al.forEach(v=>{const e=Math.min(p.L-q.d/2,Math.max(q.d/2,v.al)),a=p.at(e,inn).p;tubeBar(B,cvM(a,-below),cvM(a,h),r)});
+        for(let k=0;k<q.rails;k++){const y=o.court||q.rails>1?h*(k+0.5)/q.rails:Math.min(1100,h*0.4);const A=cvCuts(p,0,p.L);for(let i=0;i+1<A.length;i++)tubeBar(B,cvM(p.at(A[i],inn).p,y),cvM(p.at(A[i+1],inn).p,y),r*0.72,8)}
+        /* the edge of the garden's own floor; where the opening is two floors high there is no floor between */if(!o.court)cvBand(B,p,0,p.L,-60,190,-below-250,120)});
+      if(!o.court){const T=window.THREE,sh=new T.Shape(o.pts.map(p=>new T.Vector2(p[0]*0.001,-p[1]*0.001))),ge=new T.ExtrudeGeometry(sh,{depth:0.08,bevelEnabled:false});ge.rotateX(-Math.PI/2);const m=new T.Mesh(ge,facMat('green',cache));m.position.y=0.004;m.receiveShadow=true;m.raycast=()=>{};m.userData.garden=1;g.add(m)}}
+    else{const T=window.THREE,top=Math.min(h-300,3600),gl=formMat(cache,'#9fb9c4',{transparent:true,opacity:0.35,depthWrite:false,roughness:0.2}),G=cvBuf();runs.forEach(R=>{const p=cvPath(R.pts,R.closed);if(p.L<800)return;trussRun(B,p,-below-150,top,-140,{bay:Math.max(1500,(top+below)*0.75),w:260,d:260,ch:380});cvSheet(G,p,0,p.L,[0,top-200],-320,()=>[0,0])});const gm=G.mesh(g,gl,{bridge:'glass'});if(gm)gm.castShadow=false;
+      [[top-160,160],[-below-160,160]].forEach(([y,d])=>{const sh=new T.Shape(o.pts.map(p=>new T.Vector2(p[0]*0.001,-p[1]*0.001))),ge=new T.ExtrudeGeometry(sh,{depth:d*0.001,bevelEnabled:false});ge.rotateX(-Math.PI/2);const m=new T.Mesh(ge,formMat(cache,'#c3c7c9'));m.position.y=y*0.001;m.castShadow=true;m.raycast=()=>{};m.userData.bridge='truss';g.add(m)})}});
+  B.mesh(g,wt,{gardenFrame:nG||1})}
