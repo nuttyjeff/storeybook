@@ -46,6 +46,8 @@ const b3n=page=>page.evaluate(()=>window.__osp.b3n());
 async function run(label,ctxOpts){
   const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
   const ctx=await browser.newContext(ctxOpts);const page=await ctx.newPage();
+  /* the small sample plan of 2025, as the release gate opens it: a big plan is drawn in batches, where picking an item does rebuild (494-scene-batch.js) */
+  await page.addInitScript(l=>{window.__sbSample=l},JSON.parse(fs.readFileSync(path.join(root,'test/release/fixtures/sample-plan-2025.json'),'utf8')));
   page.on('pageerror',e=>console.log('  page error: '+e.message));
   await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>window.__osp&&window.__osp.S,null,{timeout:60000});
   /* the sample plan, as the release gate opens it */await page.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});
