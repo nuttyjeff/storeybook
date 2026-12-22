@@ -57,10 +57,16 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 ### After the eleven workstreams (22 Dec 2026)
 
 - [ ] **Score the AI's new instructions (Monday 28 Dec, US$10 cap).** The new wording is off by default. Run every suite with it off and on (`SB_AINEXT=1`), and the design team with the AI on. Done when: a scorecard shows both, and the wording is switched on only where no category drops.
-- [ ] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix.
+- [x] **Stacked pantry drains.** Waits on decision C14. Done when: the planner can put a store or corridor below a sink, or the owner keeps it as must-fix. Built 22 Dec (third batch).
 - [ ] **Cost estimates are still 31 % out on average** (test against four published building costs, 0 of 4 inside the range, 22 Dec). Done when: published costs for more buildings are in the test, offices first, and the published sum falls inside the range for most of them.
 - [ ] **Each quarter: add BCA's new tender price index row** to rule QS-I07 in docs/rules/quantity-surveying.md, and correct any quarter BCA has revised. Next: 4Q 2026.
 - [ ] **Score the plumbing rules before they go to main** (28 Dec run): SVC-D37 to SVC-D40 reach the AI specialists with the switch off too.
+- [ ] **Desk and table clutter, blinds and softer shrubs in 3D.** The new sample office still looks emptier than the owner's picture; window frames throw long stripes on the floor.
+- [ ] **Civic style: link the detached blocks** to the main building, and let the Floor planner plan each block.
+- [ ] **Phone map: a corner close to the first one closes the plot early.** Ask, or shrink the closing distance.
+- [ ] **Separate voltages for trays and for the last runs to desks.** One high figure now makes the desk drops fail.
+- [ ] **Trays drawn before ducts and pipes** leave about one clash a building (12 in 10 trial buildings). In the design team's order it is 1 in 10.
+- [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.
