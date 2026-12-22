@@ -6,7 +6,7 @@ var B3N=0;
 function kick3D(){if(T3){T3.need=true;T3.sh=true;T3.last=performance.now()}}
 /* the light 3D mode: half sharpness, shadows left as they are. Used for big plans and whenever frames come slowly */
 function lightMode(){if(!T3||T3.slow)return;T3.slow=true;T3.renderer.setPixelRatio(T3.fullDpr*0.5);T3.need=true;if(!T3.slowTold){T3.slowTold=true;toast(T3.slowBig?"Large plan: the 3D view is drawn softer and without fresh shadows to keep it moving":"The 3D view is drawn softer here to keep it moving")}}
-function cssColor(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888888'}
+function cssColor(v){if(cssHeld&&cssHeld.has(v))return cssHeld.get(v);const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888888';if(cssHeld)cssHeld.set(v,c);return c}
 /* the near clipping plane follows the distance to what the camera looks at (15 Dec 2026): it was set once, for the whole building, so seen from a long way off the depth buffer
    could not tell a window from the wall 14 mm behind it and the two flickered into slanted dashes. Orbit views only: Walk sets its own */
 function nearFit3D(){if(!T3||WALK.on||!T3.controls)return;const c=T3.camera,d=c.position.distanceTo(T3.controls.target),n=cvNear(c,d);if(Math.abs(n-c.near)>n*0.05){c.near=n;c.updateProjectionMatrix()}}
@@ -212,7 +212,7 @@ function hlMat(b){const{THREE}=T3;let c=T3.hlC.get(b);if(!c){c=b.clone();T3.hlC.
 function sel3DApply(){if(!T3||!T3.group)return;const{THREE}=T3,G=T3.group,s=0.001;if(!T3.hlC)T3.hlC=new Map();
   (T3.hlOn||[]).forEach(([m,b])=>{if(m.material===T3.hlC.get(b))m.material=b});T3.hlOn=[];
   G.children.filter(c=>c.userData.selDot).forEach(c=>{G.remove(c);c.geometry.dispose();c.material.dispose()});
-  if(sel.size){const on=[];let batched=false;
+  if(sel.size){const on=[];let batched=bldNeedsOwn();
     const walk=(o,id)=>{if(o.userData.id)id=o.userData.id;if(id&&o.isMesh&&!o.userData.batch&&sel.has(id)){if(o.userData.batched)batched=true;const b=o.material;if(b&&!Array.isArray(b)&&b.userData&&b.userData.hl!=null)on.push([o,b])}for(const c of o.children)walk(c,id)};
     walk(G,null);
     /* a big plan draws furniture that is not selected as one batch: an item picked out of it needs a build that leaves it out */
@@ -224,13 +224,13 @@ function sel3DApply(){if(!T3||!T3.group)return;const{THREE}=T3,G=T3.group,s=0.00
       if(o&&o.t==='wall'&&o.site){if(LY('site')&&o.pts&&o.pts.length>=2)o.pts.forEach((p,i)=>dot(p,i,o.site==='fence'?(+o.h||2400)+300:300,Math.max(450*s,T3.span*0.008)))}
       else if(o&&(o.t==='room'||o.t==='wall')&&!fixed(o)&&!(o.t==='room'&&o.link)&&o.pts){const hy=Math.min(Math.max(T3.wallH||0,0),2800)+250;o.pts.forEach((p,i)=>dot(p,i,hy,Math.max(300*s,T3.span*0.006)))}}}
   T3.need=true;T3.last=performance.now()}
-function clear3D(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3&&T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});group.clear()}
+function clear3D(group){mat3Next();group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3&&T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();mat3Drop(m)})}});group.clear()}
 /* tg/opts: the Building view builds each floor into its own group: no ground, grid, underlay or framing, walls up to the slab, furniture optional */
 function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits for its end (471-tower.js) */if(!tg&&T3HOLD){T3DUE=true;return}if(!tg){B3N++;hl3DReset();/* the service pieces that clash are tinted red */try{svc3DIds=svcClashIdSet()}catch(e){svc3DIds=new Set()}}/* while the browser has taken the graphics away nothing can be built: three.js throws on a lost context. The scene is rebuilt when it comes back */if(T3&&T3.renderer&&T3.renderer.getContext().isContextLost()){T3.rebuildOnRestore=true;return}
-  if(!T3)return;if(bldView&&!tg){const r=buildBld3D();sel3DApply();T3.csig=sig3C();return r}const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
+  if(!T3)return;if(!tg)cssHold();if(bldView&&!tg){const r=buildBld3D();sel3DApply();T3.csig=sig3C();return r}const{THREE,dir,scene}=T3;const group=tg||T3.group,sub=!!tg;opts=opts||{};const s=0.001;
   if(!sub&&!bldView)devSync();
   if(!sub){T3.cy=0;bldLabels(null)}
-  if(!sub)group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();m.dispose()})}});
+  if(!sub)mat3Next();if(!sub)group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map&&!(T3.uTex&&m.map===T3.uTex.tex))m.map.dispose();mat3Drop(m)})}});
   /* shadow detail follows the sun study: 2048 for a study, 1024 for everyday depth cues (half the shadow-pass cost) */
   if(!sub){const want=T3.lowGPU?(SUN.on?1024:512):(SUN.on?2048:1024);if(dir.shadow.mapSize.x!==want){dir.shadow.mapSize.set(want,want);if(dir.shadow.map){dir.shadow.map.dispose();dir.shadow.map=null}}}
   if(!sub){group.clear();T3.cols=[];T3.doorPiv={};T3.liftPiv={}}
@@ -395,9 +395,9 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
       const ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:true,a:Math.PI/2});const piv=[];
       leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
       T3.doorPiv[o.id]=piv;
-    }else furnitureModel(o,g,{THREE,mat,s,dark,accent});
-    if(!sub&&!isWallish(o)){let fi=0;g.traverse(m=>{if(m.isMesh){m.userData.fid=fi;if(o.faces&&o.faces[fi]!=null)m.material=mat(o.faces[fi],{__hl:0.3});fi++}})}
-    if(!/^door/.test(shp))mergeItemGroup(g,THREE);
+    }else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);
+    if(!sub&&!isWallish(o)&&!g.children.some(m=>m.userData.fidRanges)){let fi=0;g.traverse(m=>{if(m.isMesh){m.userData.fid=fi;if(o.faces&&o.faces[fi]!=null)m.material=mat(o.faces[fi],{__hl:0.3});fi++}})}
+    if(!/^door/.test(shp)&&!(sub&&T3.bldBig))mergeItemGroup(g,THREE);
     group.add(g);
   });
   if(LY('svc')&&!sub)svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);

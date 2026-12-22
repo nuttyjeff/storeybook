@@ -20,15 +20,16 @@ async function openPlan(){
   $('#f-plan').click();
 }
 $('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f){try{openPlanText(await f.text(),null,f.name)}catch(x){toast('Could not read that file: '+(x&&x.message||x))}}});
-function openPlanText(text,handle,name){
-  try{let o;try{o=JSON.parse(text)}catch(e){/* say what it is, not what it fails to parse as (audit X11: a .dwg or a PDF opened as a plan said "not valid JSON") */throw new Error(/\.(pdf|png|jpe?g|gif|webp|bmp|tiff?|dwg|dxf|skp|ifc|rvt)$/i.test(name||'')?'It is a drawing, not a StoreyBook plan. To trace over it, use ⋮ › Load floor plan (PDF, PNG or JPEG).':'It is not a StoreyBook plan file (.json), or it is damaged.')}
+function openPlanText(text,handle,name,stored){
+  try{let o;if(text.length>PLAN_TEXT)throw new Error('It is '+Math.round(text.length/1048576)+' MB, far bigger than any plan. Nothing was opened.');try{o=JSON.parse(text)}catch(e){/* say what it is, not what it fails to parse as (audit X11: a .dwg or a PDF opened as a plan said "not valid JSON") */throw new Error(/\.(pdf|png|jpe?g|gif|webp|bmp|tiff?|dwg|dxf|skp|ifc|rvt)$/i.test(name||'')?'It is a drawing, not a StoreyBook plan. To trace over it, use ⋮ › Load floor plan (PDF, PNG or JPEG).':'It is not a StoreyBook plan file (.json), or it is damaged.')}
     if(tooDeep(o,60))throw new Error('It is nested far deeper than any plan and looks damaged.');
     if(o&&o.campus&&Array.isArray(o.plans)){CAMP.adding=false;campusOpenText(o,name||'the campus file');campusUI();return}
+    if(o&&typeof o==='object'&&!planSizeOk(o,o.name||name)){CAMP.adding=false;return}
     const m=migratePlan(o);
     leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
     pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();
-    dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */autosave();setStatus();
+    dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */twinCheck(curTab,stored);autosave();setStatus();
     if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?`Saved with an older version (plan format ${m.fileV}) and upgraded. Save to keep the upgrade.`:'');else toast('Opened '+name);
     if(CAMP.adding){CAMP.adding=false;if(!o.site)campusPlaceNew();setTimeout(campusUI,0)}
   }catch(e){CAMP.adding=false;toast('Could not open that file: '+e.message)}

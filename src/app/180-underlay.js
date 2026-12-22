@@ -16,7 +16,7 @@ function pdfLib(){
 async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was picked for: if the user has moved to another tab while it loaded, go back there first (or drop it if that tab is closed) */const home=curTab,back=()=>{if(curTab===home)return true;if(!tabs.includes(home))return false;switchTab(home);return true};
   try{
     if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name)){
-      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
+      toast('Reading PDF…');await ensurePdf();const buf=await file.arrayBuffer();const doc=await pdfLib().getDocument({data:buf,/* never run script made from a PDF: this reader version can be tricked into it by a crafted font (CVE-2024-4367) */isEvalSupported:false}).promise;if(!back())return;pdfDoc=doc;pdfName=file.name;
       await renderPdfPage(1);
     }else if(/^image\/(png|jpe?g|pjpeg|gif|bmp|webp|svg\+xml)$/i.test(file.type)||/\.(png|jpe?g|jfif|jpe|gif|bmp|webp|svg)$/i.test(file.name||'')){
       toast('Reading image…');
@@ -36,7 +36,7 @@ async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was
 /* a new label's text box takes the keyboard at once: with a 30 ms wait the first letter typed went to the tool shortcuts instead (the name came out as "rom page one" in the two-pages test on a busy machine, 2 Dec 2026). The wait stays only as a fallback for when the box is not drawn yet */
 let LBL_UNTIL=0,LBL_SEL=false;
 function focusLabelText(){LBL_UNTIL=Date.now()+800;LBL_SEL=true;const go=()=>{const i=$('#f-text');if(!i)return false;if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}}return true};
-  if(!go())try{renderInspector();go()}catch(e){}/* the press that placed the label moves focus to the plan, and the next redraw rebuilds the box: take the keyboard back after each */setTimeout(go,0);setTimeout(go,30);setTimeout(go,120)}
+  if(!go())try{renderInspector();go()}catch(e){}/* the press that placed the label moves focus to the plan, and the next redraw rebuilds the box: take the keyboard back after each */const again=()=>{if(LBL_UNTIL)go()};setTimeout(again,0);setTimeout(again,30);setTimeout(again,120)}
 /* letters typed in the moment before the box has the keyboard go into the box, not to the tool shortcuts */
 addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const i=$('#f-text');if(!i)return;LBL_UNTIL=Date.now()+800;
   if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}e.stopImmediatePropagation()}LBL_SEL=false},true);
