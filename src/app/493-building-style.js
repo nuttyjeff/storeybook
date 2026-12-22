@@ -1,6 +1,7 @@
 /* ================= building styles: a named look put on a building of any size (22 Dec 2026) =================
    styleApply(name,{outline,floors,front}) gives back the app's own commands (the list aiRun takes): nothing is drawn here.
      outline  the ground the building may use, [[x,y],...] in mm on the plan (a plot less its setback, or a block's outline)
+     ground   all the land it may use, when that is more than the outline: what is left round the look is built on and planted (493-civic-land.js). The outline when not given
      floors   storeys above ground, 1 to 60
      ftf      floor to floor in mm, 4500 when not given
      front    'south' (the bottom of the plan, the default), 'north', 'east' or 'west': the side the entrance faces
@@ -21,7 +22,7 @@ function styleApply(name,opts){const o=opts||{},st=Object.prototype.hasOwnProper
   const pts=aiPts(o.outline);if(pts.length<3)throw new Error('a building style needs an outline of 3 or more points');const n=Math.max(1,Math.min(60,Math.round(aiNum(o.floors,5)))),F=styleFrame(pts,o.front);
   if(!F||F.w<12000||F.d<8000)throw new Error('the outline is too small for this style: it needs about 12 m by 8 m');
   /* local places: x along the front from the middle, y from the back (0) to the front (d) */F.at=(x,y)=>[Math.round(F.c[0]+F.u[0]*x+F.v[0]*(y-F.d/2)),Math.round(F.c[1]+F.u[1]*x+F.v[1]*(y-F.d/2))];F.box=(x0,y0,x1,y1)=>[F.at(x0,y0),F.at(x1,y0),F.at(x1,y1),F.at(x0,y1)];
-  F.r=Math.round((Math.atan2(F.u[1],F.u[0])*180/Math.PI+360)%360*10)/10;return st.make(F,{floors:n,ftf:Math.max(2600,Math.min(12000,aiNum(o.ftf,4500)))})}
+  F.r=Math.round((Math.atan2(F.u[1],F.u[0])*180/Math.PI+360)%360*10)/10;const g=aiPts(o.ground);return st.make(F,{floors:n,ftf:Math.max(2600,Math.min(12000,aiNum(o.ftf,4500))),deep:aiNum(o.deep,0),ground:g.length>=3?g:pts})}
 /* the civic look. The bar is at the back behind its fins, the feature block stands forward of it on the axis, and where there is depth for them two low wings
    come forward either side of a planted stair, their ends folded. Everything stays inside the frame */
 function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=o.ftf||4500,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),deep=D>=44000&&W>=56000&&n>=3,pod=deep?(n>=5?2:1):0,barTop=n>=3?n-1:n,fin=1500,barD=deep?cl(D*0.36,12000,32000):D*0.86-fin,fb=cl(W*0.16,9000,31000),fwd=deep?cl(D*0.14,4000,14000):D-barD-600,gap=cl(W*0.15,19000,28000),run=(a,b)=>'L'+a+'-L'+b;
@@ -45,9 +46,9 @@ function styleCivic(F,o){const n=o.floors,W=F.w,D=F.d,FT=o.ftf||4500,cl=(v,a,b)=
       b('leafy_tree',q-2900,st1-(st1-stY)*0.34-1500,q+100,st1-(st1-stY)*0.34+1500,land+3500,0,{name:'Tree',color:'#6c9a24',options:{form:1,stem:30}})});
     const m=g*0.34,ys=stY+(st1-stY)*0.45;part('paving',-g,yb,g,ys,land,0,{name:'Landing',color:'#77777a'});part('grand_stair',-m,ys,m,st1,land,0,{name:'Grand stair',color:'#747273',options:{bw:46,land:2}});
     part('roof_plate',-g,yb,g,Math.min(ys+2500,yf+6000),700,z0-750,{name:'Entrance canopy',color:'#3a3f44',options:{lip:350,cut:150,glz:3000,rib:12}});part('bollards',-g,D-600,g,D-400,950,0,{name:'Bollards',options:{n:Math.round(gap/1650)}})}
-  return C}
+  /* a plot that is not a rectangle: the rest of the land */civicLand(F,C,{n,FT,yb,fin,barTop,pod,gap,fb,deep:o.deep,y0:yf+Math.min(4000,D*0.05),DARK,CHAR},o.ground);C.land=F.land;C.face=F.v;return C}
 /* the ground a style may use when none is given: the site boundary less its setback box, else what is drawn on the ground floor */
-function styleOutline(){const b=siteBnd();if(b){const sb=+b.setback||0;return sb>0?polyOut(b.pts,-sb).map(p=>[p[0],p[1]]):b.pts.map(p=>[p[0],p[1]])}const r=S.objs.filter(o=>o.t==='room'&&o.pts);if(!r.length)return null;const q=bboxPts(r.flatMap(o=>o.pts));return rectP(q.x0,q.y0,q.x1,q.y1)}
+function styleOutline(){const b=siteBnd();if(b){const sb=+b.setback||0;return sb>0?(plotInset(b.pts,sb)||polyOut(b.pts,-sb)).map(p=>[p[0],p[1]]):b.pts.map(p=>[p[0],p[1]])}const r=S.objs.filter(o=>o.t==='room'&&o.pts);if(!r.length)return null;const q=bboxPts(r.flatMap(o=>o.pts));return rectP(q.x0,q.y0,q.x1,q.y1)}
 /* the commands that take away the rooms and outside parts already there, floor by floor */
 function styleClear(on){if(!on)return[];syncFloorOut(S);const C=[],nm=levelNames(S.bld);S.bld.levels.forEach((l,i)=>{if(l.kind==='B')return;const ids=bldObjs(l,S.objs).filter(o=>o.t==='room'||(isOut(o)&&i===groundI(S.bld))).map(o=>o.id);if(ids.length)C.push({do:'go_floor',floor:nm[l.id]},{do:'delete',ids})});C.push({do:'go_floor',floor:'L1'});return C}
 /* the picker in the Floors panel's Exterior section. Changing it draws the look on the site boundary (or round the rooms drawn) in place of the rooms there: one undo step */
