@@ -16,6 +16,10 @@
        snap:   60                          points nearer than this to one line share it
        jog:    false                       true: no two branches meet a line from its two sides less than a width apart
        aside:  false                       true: ways round a solid step aside by at least the run's width
+       cross:  4000                        what crossing another system's run costs, as mm of run: more for a pipe that cannot dip under it (a drain)
+       solid:  40000                       what a step through a solid costs, as mm of run
+       fine:   false                       true: the cost is read close to both ends of every step too, so a step that ends just inside a dear room is seen
+       clear:  0                           how far a turn keeps from another system's run (a dip under it needs the length); 1.2 widths at least
        snapTo: 60                          points nearer than this to a start's own line go onto it (default: snap)
      }) -> { runs:[{a,b,main,load,d0,d1}], at:[[x,y]|null for each "to"], left:[index of each "to" not reached], spine:{v,c}|null, len }
        a run is one straight piece; load is the q it carries at its upstream end; d0 and d1 are how far its ends are from the start along the tree
@@ -27,7 +31,7 @@
    DRAWING ONLY: the costs below are the app's own weights for a tidy layout, from no code. */
 const SVC_RT={solid:40000,cross:4000,along:60,gap:25,pref:0.55,side:1.5};
 function svcRouteFloor(o){
-  const w=o.w||100,bw=o.bw||w,turn=o.turn==null?300:o.turn,snap=o.snap||60,src=o.src||[],to=o.to||[],cost=o.cost||(()=>1),R=v=>Math.round(v);
+  const w=o.w||100,bw=o.bw||w,turn=o.turn==null?300:o.turn,snap=o.snap||60,src=o.src||[],to=o.to||[],cost=o.cost||(()=>1),R=v=>Math.round(v),XC=o.cross||SVC_RT.cross,XS=o.solid||SVC_RT.solid;
   /* the lines: the starts and preferred lines first (never moved), then the points (near ones share), then ways round the solids */
   const axis=k=>{const L=[],near=(v,t)=>{let b=null;for(const q of L)if(Math.abs(q-v)<=t&&(b==null||Math.abs(q-v)<Math.abs(b-v)))b=q;return b},put=(v,t)=>{v=R(v);if(near(v,t)==null)L.push(v)};
     src.forEach(p=>put(p[k],0.5));(o.lines||[]).forEach(l=>{if((l.v?0:1)===k)put(l.c,snap)});/* a point nearly in line with the start goes in line with it: two branches side by side at one tee would run into each other */const ln=src.map(p=>R(p[k])),stp=o.snapTo||snap;to.map(t=>k?t.y:t.x).sort((a,b)=>a-b).forEach(v=>{if(!ln.some(q=>Math.abs(q-v)<=stp))put(v,snap)});
@@ -38,22 +42,22 @@ function svcRouteFloor(o){
   const AX=axis(0),AY=axis(1),X=AX.L,Y=AY.L,nx=X.length,ny=Y.length,N=nx*ny,id=(i,j)=>j*nx+i,P=n=>[X[n%nx],Y[(n/nx)|0]];
   const nodeAt=(x,y,t)=>{const a=AX.near(R(x),t),b=AY.near(R(y),t);return a==null||b==null?-1:id(X.indexOf(a),Y.indexOf(b))};
   const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},T=to.map(t=>nodeAt(pull(t.x,LX),pull(t.y,LY),snap+1));
-  const inTree=new Uint8Array(N),adj=new Map(),own=[[],[]],edges=new Map();/* edges: 'a|b' (a<b) -> main? */
+  const inTree=new Uint8Array(N),adj=new Map(),own=[new Map(),new Map()],OW=Math.max(w,bw)+21/* the pieces laid, by strips across: only those near are looked at */,edges=new Map();/* edges: 'a|b' (a<b) -> main? */
   /* the price of the step from node n to its neighbour, for a pipe of width pw: kept, since the plan does not change while routing */
   const memo=new Map();
   function price(n,m,pw){const lo=Math.min(n,m),hi=Math.max(n,m),k=(lo*N+hi)*2+(pw===w?1:0);let v=memo.get(k);if(v!=null)return v;const a=P(lo),b=P(hi),L=Math.hypot(b[0]-a[0],b[1]-a[1]),vert=a[0]===b[0],g=pw/2+SVC_RT.gap;
-    let f=0;const ns=L>4000?5:L>800?3:1;for(let i=0;i<ns;i++){const t=(i+0.5)/ns,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,e=pw/2;/* both edges, so a run on the line between two rooms counts the dearer */f+=Math.max(cost(x-(vert?e:0),y-(vert?0:e)),cost(x+(vert?e:0),y+(vert?0:e)))/ns}v=L*f;
+    let f=0;const ns=o.fine?7:L>4000?5:L>800?3:1;for(let i=0;i<ns;i++){const t=o.fine?0.02+i*0.16:(i+0.5)/ns,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,e=pw/2;/* both edges, so a run on the line between two rooms counts the dearer */f+=Math.max(cost(x-(vert?e:0),y-(vert?0:e)),cost(x+(vert?e:0),y+(vert?0:e)))/ns}v=L*f;
     const x0=a[0]-(vert?g:0),x1=b[0]+(vert?g:0),y0=a[1]-(vert?0:g),y1=b[1]+(vert?0:g);
-    for(const s of o.solids||[])if(s.x0<x1&&s.x1>x0&&s.y0<y1&&s.y1>y0)v+=SVC_RT.solid;
+    for(const s of o.solids||[])if(s.x0<x1&&s.x1>x0&&s.y0<y1&&s.y1>y0)v+=XS;
     for(const r of o.runs||[]){const rx0=Math.min(r.a[0],r.b[0])-r.w/2,rx1=Math.max(r.a[0],r.b[0])+r.w/2,ry0=Math.min(r.a[1],r.b[1])-r.w/2,ry1=Math.max(r.a[1],r.b[1])+r.w/2;if(rx0>=x1||rx1<=x0||ry0>=y1||ry1<=y0)continue;
       const dx=Math.abs(r.b[0]-r.a[0]),dy=Math.abs(r.b[1]-r.a[1]),par=vert?dy>dx*3:dx>dy*3;
-      if(par){const ov=vert?Math.min(y1,ry1)-Math.max(y0,ry0):Math.min(x1,rx1)-Math.max(x0,rx0);v+=SVC_RT.cross+ov*SVC_RT.along}
-      else{const len=vert?Math.min(b[1],ry1)-Math.max(a[1],ry0):Math.min(b[0],rx1)-Math.max(a[0],rx0),full=vert?ry1-ry0:rx1-rx0;/* shared between the steps that make up one crossing */v+=SVC_RT.cross*Math.max(0.05,Math.min(1,len/Math.max(1,full)))}}
+      if(par){const ov=vert?Math.min(y1,ry1)-Math.max(y0,ry0):Math.min(x1,rx1)-Math.max(x0,rx0);v+=XC+ov*SVC_RT.along}
+      else{const len=vert?Math.min(b[1],ry1)-Math.max(a[1],ry0):Math.min(b[0],rx1)-Math.max(a[0],rx0),full=vert?ry1-ry0:rx1-rx0;/* shared between the steps that make up one crossing */v+=XC*Math.max(0.05,Math.min(1,len/Math.max(1,full)))}}
     memo.set(k,v);return v}
   /* the same system's own pieces: a second pipe beside one already laid, nearer than their widths, is never wanted */
-  function beside(n,m,pw){const a=P(Math.min(n,m)),b=P(Math.max(n,m)),vert=a[0]===b[0],k=vert?0:1,c=a[k],l=1-k;let v=0;for(const q of own[k]){const d=Math.abs(q.c-c);if(d>=(q.w+pw)/2+20)continue;const ov=Math.min(b[l],q.t1)-Math.max(a[l],q.t0);if(ov>1)v+=ov*SVC_RT.along*(d?1:0.2);else if(o.jog&&d>1&&ov>-w)v+=SVC_RT.cross*3}return v}
+  function beside(n,m,pw){const a=P(Math.min(n,m)),b=P(Math.max(n,m)),vert=a[0]===b[0],k=vert?0:1,c=a[k],l=1-k;let v=0;const s=Math.floor(c/OW);for(let i=s-1;i<=s+1;i++)for(const q of own[k].get(i)||[]){const d=Math.abs(q.c-c);if(d>=(q.w+pw)/2+20)continue;const ov=Math.min(b[l],q.t1)-Math.max(a[l],q.t0);if(ov>1)v+=ov*SVC_RT.along*(d?1:0.2);else if(o.jog&&d>1&&ov>-w)v+=XC*3}return v}
   /* a turn on top of another system's run cannot be offset, so it is dear */
-  const tm=new Map();function turnAt(n,pw){let v=tm.get(n);if(v==null){const p=P(n),g=pw*1.2;v=turn;for(const r of o.runs||[]){const m=r.w/2+g;if(p[0]>Math.min(r.a[0],r.b[0])-m&&p[0]<Math.max(r.a[0],r.b[0])+m&&p[1]>Math.min(r.a[1],r.b[1])-m&&p[1]<Math.max(r.a[1],r.b[1])+m){v+=SVC_RT.cross*2;break}}tm.set(n,v)}return v}
+  const tm=new Map();function turnAt(n,pw){let v=tm.get(n);if(v==null){const p=P(n),g=Math.max(pw*1.2,o.clear||0);v=turn;for(const r of o.runs||[]){const m=r.w/2+g;if(p[0]>Math.min(r.a[0],r.b[0])-m&&p[0]<Math.max(r.a[0],r.b[0])+m&&p[1]>Math.min(r.a[1],r.b[1])-m&&p[1]<Math.max(r.a[1],r.b[1])+m){v+=XC*2;break}}tm.set(n,v)}return v}
   const D=new Float64Array(N*2),from=new Int32Array(N*2),seen=new Int32Array(N*2);let run=0;
   /* the cheapest way from node s to the first node goal() takes: [nodes] from s, or null */
   function search(s,goal,pw,bias){run++;const hp=[],push=(d,q)=>{let i=hp.length;hp.push([d,q]);while(i){const p=(i-1)>>1;if(hp[p][0]<=d)break;hp[i]=hp[p];i=p}hp[i]=[d,q]},pop=()=>{const t=hp[0],e=hp.pop();if(hp.length){let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=e[0])break;hp[i]=hp[c];i=c}hp[i]=e}return t};
@@ -62,7 +66,7 @@ function svcRouteFloor(o){
       const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}
     return null}
   function lay(path,main){if(!path)return;for(let i=0;i<path.length;i++){inTree[path[i]]=1;if(!i)continue;const a=Math.min(path[i-1],path[i]),b=Math.max(path[i-1],path[i]),k=a+'|'+b;if(edges.has(k))continue;edges.set(k,!!main);[[a,b],[b,a]].forEach(([p,q])=>{let l=adj.get(p);if(!l)adj.set(p,l=[]);l.push(q)});
-      const pa=P(a),pb=P(b),vk=pa[0]===pb[0]?0:1;own[vk].push({c:pa[vk],t0:pa[1-vk],t1:pb[1-vk],w:main?w:bw})}}
+      const pa=P(a),pb=P(b),vk=pa[0]===pb[0]?0:1;const s=Math.floor(pa[vk]/OW);if(!own[vk].has(s))own[vk].set(s,[]);own[vk].get(s).push({c:pa[vk],t0:pa[1-vk],t1:pb[1-vk],w:main?w:bw})}}
   const root=S0[0];if(root==null||root<0)return{runs:[],at:to.map(()=>null),left:to.map((_,i)=>i),spine:null,len:0};
   inTree[root]=1;
   /* ---- the main line: the line along which the branches come out shortest, the corridor preferred ---- */
@@ -72,7 +76,7 @@ function svcRouteFloor(o){
       const al=to.map(t=>v?t.y:t.x).concat(src[0][1-k]),lo=Math.min(...al),hi=Math.max(...al),cand=new Set((k?Y:X).filter(c=>(o.lines||[]).some(q=>!!q.v===v&&Math.abs(q.c-c)<=snap)||to.some(t=>Math.abs((v?t.x:t.y)-c)<=snap)));
       cand.forEach(c=>{let s=(hi-lo)+Math.abs(src[0][k]-c);g.forEach(l=>{let a=0,b=0;l.forEach(q=>{a=Math.max(a,c-q);b=Math.max(b,q-c)});s+=a+b+(a>1?turn:0)+(b>1?turn:0)});
         for(let i=0;i<=16;i++){const t=lo+(hi-lo)*i/16;s+=(Math.min(40,v?cost(c,t):cost(t,c))-1)*(hi-lo)/17}
-        for(const q of o.solids||[]){if(v?q.x0<c+w/2&&q.x1>c-w/2&&q.y0<hi&&q.y1>lo:q.y0<c+w/2&&q.y1>c-w/2&&q.x0<hi&&q.x1>lo)s+=SVC_RT.solid/4}
+        for(const q of o.solids||[]){if(v?q.x0<c+w/2&&q.x1>c-w/2&&q.y0<hi&&q.y1>lo:q.y0<c+w/2&&q.y1>c-w/2&&q.x0<hi&&q.x1>lo)s+=XS/4}
         for(const q of o.runs||[]){const dx=Math.abs(q.b[0]-q.a[0]),dy=Math.abs(q.b[1]-q.a[1]);if(v?dy>dx&&Math.abs(q.a[0]-c)<(q.w+w)/2:dx>dy&&Math.abs(q.a[1]-c)<(q.w+w)/2)s+=Math.max(dx,dy)}
         if(pref({v,c}))s*=SVC_RT.pref;if(!best||s<best.s)best={s,v,c}})});
     if(best){const v=best.v,k=v?0:1,on=n=>(v?P(n)[0]:P(n)[1])===best.c,al=n=>v?P(n)[1]:P(n)[0],pj=T.filter(n=>n>=0).map(al),lo=Math.min(...pj),hi=Math.max(...pj),end=q=>v?nodeAt(best.c,q,1):nodeAt(q,best.c,1);
@@ -94,7 +98,7 @@ function svcRouteFloor(o){
   const next=(p,n)=>{const l=adj.get(n)||[],a=P(p),b=P(n),v=a[0]===b[0];if(stop.has(n))return-1;let m=-1;const perp=[];l.forEach(q=>{if(q===p)return;const c=P(q);if(v?c[0]===b[0]:c[1]===b[1])m=q;else perp.push(q)});if(m<0||mn(p,n)!==mn(n,m))return-1;
     if((far.get(p)<far.get(n))!==(far.get(n)<far.get(m)))return-1;
     if(perp.length>1){const pm=mn(perp[0],n)||mn(perp[1],n),me=mn(p,n);if(me===pm?v:!me)return-1}return m};
-  edges.forEach((main,k)=>{if(used.has(k))return;let[a,b]=k.split('|').map(Number);used.add(k);for(const back of[1,0]){let p=back?b:a,n=back?a:b,m;while((m=next(p,n))>=0&&!used.has(ek(n,m))){used.add(ek(n,m));p=n;n=m}if(back)a=n;else b=n}
+  edges.forEach((main,k)=>{if(used.has(k))return;let[a,b]=k.split('|').map(Number);used.add(k);const a0=a,b0=b;/* both ways from this step, not from where the first way ended */for(const back of[1,0]){let p=back?b0:a0,n=back?a0:b0,m;while((m=next(p,n))>=0&&!used.has(ek(n,m))){used.add(ek(n,m));p=n;n=m}if(back)a=n;else b=n}
     const d0=far.get(a),d1=far.get(b);runs.push({a:P(a),b:P(b),main,d0,d1,load:load.get(d0<d1?firstOn(a,b):firstOn(b,a))||0})});
   /* the first step of a piece from its upstream end carries the most */
   function firstOn(u,d){const a=P(u),b=P(d);let r=d;for(let n=d;n!=null&&n!==u;n=par.get(n))r=n;return r}
