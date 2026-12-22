@@ -25,7 +25,7 @@ const FIN_SIZE={carpet:1.2,stone:1.2,tile:1.2,wood:1.2,grain:1,conc:4,grass:1.6,
 function finTex(kind){let t=FIN_TEX[kind];if(t)return t;const T=window.THREE,k=1/(FIN_SIZE[kind]||1);t=FIN_TEX[kind]=new T.CanvasTexture(finCanvas(kind));t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(k,k);t.encoding=T.sRGBEncoding;if(T3&&T3.renderer)t.anisotropy=Math.min(T3.lowGPU?2:8,T3.renderer.capabilities.getMaxAnisotropy());/* kept from one build to the next (build3D lets every other picture go) */t.__keep=true;return t}
 /* the same material with a picture over its colour, made once a build. m: a material of build3D's own cache */
 const FIN_MAT=new WeakMap();
-function finMat(m,kind){let by=FIN_MAT.get(m);if(!by)FIN_MAT.set(m,by={});let q=by[kind];if(!q){q=by[kind]=m.clone();q.map=finTex(kind);q.userData=Object.assign({},m.userData)}return q}
+function finMat(m,kind){/* the Building view shows the outside: its furniture stays plain */if(bldView&&kind==='grain')return m;let by=FIN_MAT.get(m);if(!by)FIN_MAT.set(m,by={});let q=by[kind];if(!q){q=by[kind]=m.clone();q.map=finTex(kind);q.userData=Object.assign({},m.userData)}return q}
 function finFloor(o,m){const k=finOf(o);return k==='plain'?m:finMat(m,k)}
 /* ---- in the Selection panel, under the floor's colour ---- */
 const finRow=o=>`<div class="fld"><label>Floor finish<select data-fin="1">${FIN_KINDS.map(([k,n])=>`<option value="${k}"${(finOk(o.fin)?o.fin:'')===k?' selected':''}>${esc(n)}</option>`).join('')}</select></label><span></span></div>`;
