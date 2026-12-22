@@ -131,6 +131,8 @@ answer follows `docs/geometry-schema.md`.
 - **Nothing to set up by hand.** On the first import the function creates the agent ("StoreyBook design agent"; an existing "StoreyBook drawing reader" is renamed and updated in place) and
   its environment ("storeybook-drawing-reader") in your Anthropic account and keeps their ids in the `LIMITS` KV
   namespace. If the agent's instructions change in a later release, it updates that agent in place.
+  A preview site has its own agent, "StoreyBook design agent (preview)", with its own sandbox and saved ids, so nothing
+  tried on a preview changes the agent the live site uses.
 - **Managed Agents must be available to your API key's organization** (it is a beta). If it is not, imports fail with
   a message saying the drawing reader could not start; set `IMPORT_MODE` below to keep imports working.
 - **It runs in the background.** The app starts the job, asks every 4 seconds how it is going, and shows the review

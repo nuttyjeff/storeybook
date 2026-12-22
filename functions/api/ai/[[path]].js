@@ -333,7 +333,7 @@ async function serve({ request, env }) {
         job.sheets = [{ file: job.file, w: job.w, h: job.h, media: job.media, name: 'drawing' }];
       }
       /* the agent reads the drawing in the background; the direct reader (IMPORT_MODE=messages) answers now */
-      const out = importMode(env) === 'agent' ? await startAgentImport(env, job) : await importDrawing(env, job);
+      const out = importMode(env) === 'agent' ? await startAgentImport(env, job, where) : await importDrawing(env, job);
       return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
     } catch (e) {
       /* an import that did not start, or did not produce a result, is not counted */
@@ -364,7 +364,7 @@ async function serve({ request, env }) {
     const c = await counter(env, request, 'take', 'import');
     if (!c.ok) return refused(origin, c, limitText('import'));
     try {
-      const out = await startAgentDesign(env, files, String(body.text || '').slice(0, 4000), String(body.rules || '').slice(0, 200000));
+      const out = await startAgentDesign(env, files, String(body.text || '').slice(0, 4000), String(body.rules || '').slice(0, 200000), where);
       return jsonOk(origin, out, { 'x-limit-remaining': String(c.left) });
     } catch (e) {
       await counter(env, request, 'give', 'import');
@@ -1239,6 +1239,16 @@ const AGENT_ENV = {
   metadata: { app: 'storeybook' },
 };
 
+/* each site has its own agent on the platform (22 Dec 2026). They share one account, and an agent is found by its name and updated in place, so a preview
+   trying new instructions used to change the agent the live site was using. The live site keeps the name, the saved id and the text it has always had; every
+   other site has its own agent, its own sandbox and its own saved ids, and never looks for the live ones */
+const LIVE_AGENT = { key: 'cfg:import-agent', names: [AGENT_NAME, ...AGENT_OLD_NAMES], config: AGENT_CONFIG, sandbox: AGENT_ENV };
+const agentFor = where => {
+  if (where === 'live') return LIVE_AGENT;
+  const name = `${AGENT_NAME} (${where})`, metadata = { app: 'storeybook', site: where };
+  return { key: `${LIVE_AGENT.key}:${where}`, names: [name], config: { ...AGENT_CONFIG, name, metadata }, sandbox: { ...AGENT_ENV, name: `${AGENT_ENV.name}-${where}`, metadata } };
+};
+
 async function agentApi(env, path, body, method) {
   const r = await fetch('https://api.anthropic.com' + path, {
     method: method || (body ? 'POST' : 'GET'),
@@ -1261,35 +1271,35 @@ async function hashOf(obj) {
   return [...new Uint8Array(d)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-/* the agent and environment ids: from KV; else found by name in the account; else created. An agent whose config has
+/* the agent and environment ids of the site that is answering: from KV; else found by name in the account; else created. An agent whose config has
    changed since is updated in place (a new version), never created again */
-async function agentIds(env) {
-  const want = await hashOf([AGENT_CONFIG, AGENT_ENV]);
+async function agentIds(env, where) {
+  const A = agentFor(where), want = await hashOf([A.config, A.sandbox]);
   let cfg = null;
-  try { cfg = await env.LIMITS.get('cfg:import-agent', 'json'); } catch (e) {}
+  try { cfg = await env.LIMITS.get(A.key, 'json'); } catch (e) {}
   if (cfg && cfg.agent && cfg.env && cfg.hash === want) return cfg;
   const live = a => a && !a.archived_at;
   let agent = cfg && cfg.agent;
   if (!agent) {
     const list = await agentApi(env, '/v1/agents?limit=100');
-    const found = (list.data || []).find(a => live(a) && (a.name === AGENT_NAME || AGENT_OLD_NAMES.includes(a.name)));
+    const found = (list.data || []).find(a => live(a) && A.names.includes(a.name));
     agent = found ? found.id : null;
   }
-  if (agent) await agentApi(env, `/v1/agents/${agent}`, AGENT_CONFIG);
-  else agent = (await agentApi(env, '/v1/agents', AGENT_CONFIG)).id;
+  if (agent) await agentApi(env, `/v1/agents/${agent}`, A.config);
+  else agent = (await agentApi(env, '/v1/agents', A.config)).id;
   let envId = cfg && cfg.env;
   if (!envId) {
     const list = await agentApi(env, '/v1/environments?limit=100');
-    const found = (list.data || []).find(e => live(e) && e.name === AGENT_ENV.name);
-    envId = found ? found.id : (await agentApi(env, '/v1/environments', AGENT_ENV)).id;
+    const found = (list.data || []).find(e => live(e) && e.name === A.sandbox.name);
+    envId = found ? found.id : (await agentApi(env, '/v1/environments', A.sandbox)).id;
   }
   const out = { agent, env: envId, hash: want };
-  try { await env.LIMITS.put('cfg:import-agent', JSON.stringify(out)); } catch (e) {}
+  try { await env.LIMITS.put(A.key, JSON.stringify(out)); } catch (e) {}
   return out;
 }
 
-async function startAgentImport(env, job) {
-  const ids = await agentIds(env);
+async function startAgentImport(env, job, where) {
+  const ids = await agentIds(env, where);
   const sheets = job.sheets;
   const list = sheets.map((x, i) => `sheet-${i + 1}.jpg (${x.w} x ${x.h} pixels${x.name && x.name !== 'drawing' ? ', from ' + x.name : ''})`).join('; ');
   const text = `JOB 1: read drawings.\nRead the floor plans on ${sheets.length === 1 ? 'the sheet' : 'these ' + sheets.length + ' sheets'} under /mnt/session/uploads/: ${list}.` +
@@ -1439,8 +1449,8 @@ async function agentImportStatus(env, id, request) {
 
 /* a design job: the requirements files mounted, StoreyBook's command language and the current plan in the first message, a $5 cap */
 const DESIGN_BUDGET_CENTS = '500';
-async function startAgentDesign(env, files, text, rules) {
-  const ids = await agentIds(env);
+async function startAgentDesign(env, files, text, rules, where) {
+  const ids = await agentIds(env, where);
   const used = new Set();
   const res = files.map(f => {
     let n = String(f.name || 'requirements').replace(/[^\w .()-]+/g, '_').slice(0, 100) || 'requirements';
