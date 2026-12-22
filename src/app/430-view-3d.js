@@ -406,7 +406,7 @@ function build3D(tg,opts){if(!tg){B3N++;hl3DReset();/* the service pieces that c
   T3.sh=true;
   if(WALK.on&&WALK.roof&&S.bld)buildRoofWalk(group,{s,mat,dark});
   const R=span*s*0.8;dir.position.set(cx*s+R*0.6,R*1.3,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*5;sc.updateProjectionMatrix();
-  T3.center=[cx*s,cy*s];T3.span=span*s;
+  T3.center=[cx*s,cy*s];T3.span=span*s;/* the box the camera frames: the plan by the height drawn, to the soffit where walls are full height (a room open to it has walls that high) */{const top=Math.max(P.wall3d==='full'||(WALK.on&&!sub)?sofH:wallH,1200);T3.box=[Math.max(B.x1-B.x0,2000)*s,top*s,Math.max(B.y1-B.y0,2000)*s];if(!sub)T3.cy=top/2*s}
   if(!T3.framed){frame3D('persp');T3.framed=true}
   try{sectionApply();sectionBar();if(!sub)applySun();sunBar();if(!sub)d3Sync()}catch(e){}
   if(!sub){T3.wallH=wallH;sel3DApply()}
