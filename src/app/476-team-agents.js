@@ -56,12 +56,12 @@ function teamMark(p){syncFloorOut(p);const b=Object.assign({},p.bld);['typical',
 /* commands that act on the page, the files or the library and not on the building: no agent runs them in a team run */
 const TEAM_NEVER=/^(view|layer|sun|export|save|snapshot|issue_revision|library_add|lock|check|pin|pin_resolve|site_boundary|section)$/;
 /* commands that make or change the architect's building */
-const TEAM_ARCH=/^(plan|building|add_floor|floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
-const teamThing=o=>o.t==='room'?'rooms':o.t==='wall'?'walls':svcRun(o)?SVC_SYS[svcSys(o)].n.toLowerCase()+'s':isRiser(o)?'risers':isCol(o)?'columns':isDev(o)?'service devices':'items';
+const TEAM_ARCH=/^(plan|building|add_floor|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
+const teamThing=o=>o.t==='room'?'rooms':o.t==='wall'?'walls':svcRun(o)?SVC_SYS[svcSys(o)].n.toLowerCase().replace(/ch$/,'che')+'s':isRiser(o)?'risers':isCol(o)?'columns':isDev(o)?'service devices':'items';
 /* one discipline's commands on the working copy. What it did to things that are not its own is put back and reported as a conflict */
 function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;syncFloorOut(S);const act=b.active,whole=JSON.stringify(S),before=teamIndex(S),err=[],conflicts=[],arch=disc==='arch';
     const keep={name:S.name,north:S.north},bk={};Object.keys(b).forEach(k=>{if(!['typical','cores','roofFit','levels','active'].includes(k))bk[k]=JSON.stringify(b[k])});const lv=()=>JSON.stringify(b.levels.map(l=>[l.id,l.kind,!!l.unique,l.ceiling,l.void]));const lv0=lv();
-    const run1=[];cmds.forEach(c=>{const d=String((c&&(c.do||c.cmd||c.command))||'').toLowerCase();if(!d||d==='check')return;if(TEAM_NEVER.test(d)||(!arch&&TEAM_ARCH.test(d))||(disc!=='cost'&&d==='cost')){err.push(`"${d}" is not ${disc==='cost'?'the cost':'a '+TEAM_NAMES[disc].toLowerCase()} command, so it was left out`);return}run1.push(c)});
+    const run1=[];cmds.forEach(c=>{const d=String((c&&(c.do||c.cmd||c.command))||'').toLowerCase();if(!d||d==='check')return;if(TEAM_NEVER.test(d)||(!arch&&TEAM_ARCH.test(d))||(disc!=='cost'&&/^cost/.test(d))){err.push(`"${d}" is not ${disc==='cost'?'the cost':'a '+TEAM_NAMES[disc].toLowerCase()} command, so it was left out`);return}run1.push(c)});
     const r=run1.length?aiRun(run1):{log:[],err:[]};err.push(...r.err);
     if(arch){try{rsPending()}catch(e){console.error(e)}}RS=null;if(roofMode)exitRoof();devSync();syncFloorOut(S);if(b.active!==act&&b.levels.some(l=>l.id===act)){b.active=act;syncFloorIn(S)}syncFloorOut(S);
     /* the floors themselves are the architect's */
@@ -74,7 +74,7 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
       if(teamMay(run,disc,v.o)){n++;if(!teamOwner(v.o)&&v.o.t!=='text'&&v.o.t!=='dim')run.own[v.o.id]=disc;return}if(teamExtra(disc,v.o)){n++;run.own[v.o.id]=disc;return}
       const L=teamList(b,v.at),i=L?L.findIndex(o=>o.id===v.o.id):-1;if(i>=0)L.splice(i,1);tell('add',v.o)});
     /* "Offset crossings" works on every run of a floor: the ones that are others' are simply left as they were */const quiet=cmds.some(c=>c&&c.do==='offset_crossings');
-    if(bad.size){syncFloorIn(S);if(!quiet)bad.forEach(x=>conflicts.push({with:x.who,text:`${TEAM_NAMES[disc]} tried to ${x.how} ${x.n} ${x.n===1?x.what.replace(/s$/,''):x.what} that ${x.n===1?'is':'are'} ${x.who?TEAM_NAMES[x.who]+"'s":"another discipline's"}: put back.`}))}
+    if(bad.size){syncFloorIn(S);if(!quiet)bad.forEach(x=>conflicts.push({with:x.who,text:`${TEAM_NAMES[disc]} tried to ${x.how} ${x.n} ${x.n===1?x.what.replace(/ches$/,'chs').replace(/s$/,''):x.what} that ${x.n===1?'is':'are'} ${x.who?TEAM_NAMES[x.who]+"'s":"another discipline's"}: put back.`}))}
     if(!n&&run1.some(c=>c.do==='building'||c.do==='add_floor'||c.do==='floor'||c.do==='cost'||c.do==='plan')&&r.log.length)n=r.log.length;
     run.plan=S;return{n,err,conflicts}})}
 /* ---- the review ----
@@ -93,11 +93,17 @@ function teamChecks(){const out=[],b=S.bld,nm=levelNames(b),each=(F,f)=>F.forEac
 /* ---- the steps ---- */
 /* a floor block from the brief, when no architecture step is there to draw one: a rectangle of the area asked for, inside the site when one is given. 1.5 to 1 is a starting value, not a rule */
 const TEAM_RATIO=1.5;
-function teamBlock(b){const A=(b.area_m2||0)/Math.max(1,b.storeys||1)*1e6;if(!(A>0))return{cmds:[],notes:['No floor area in the brief, so no floor was drawn.']};const r=v=>Math.round(v/100)*100;let w=Math.sqrt(A*TEAM_RATIO),d=A/w;const sw=(b.site_w||0)*1000,sd=(b.site_d||0)*1000,notes=[`A plain floor block, ${TEAM_RATIO} to 1 (a starting value, not a rule).`];
+/* the block's size in metres, [width, depth] of each floor, or null */
+const teamSize=b=>{const c=teamBlock(b).cmds.find(x=>x.do==='room');return c?[c.w/1000,c.h/1000]:null};
+/* the words without the site's own size: "on a 60 x 40 m site" is not the size of a floor */
+const teamNoSite=t=>t.replace(/(?:,? *\b(?:on|in|within) (?:a|an|the) )?\d+(?:\.\d+)?\s*m?\s*(?:x|×|by)\s*\d+(?:\.\d+)?\s*m\s*(?:site|plot)\b/gi,'').replace(/\b(?:site|plot|land)\b[^.\d]{0,24}?\d+(?:\.\d+)?\s*m?\s*(?:x|×|by)\s*\d+(?:\.\d+)?\s*m\b/gi,'');
+/* the brief as a step reads it (ctx.brief): area and people are of EACH floor, as the floor-planning commands take them; the totals and the user's own words are beside them */
+function teamStepBrief(b){const n=(b.storeys||1),o=Object.assign({},b,{use:String(b.use||'').toLowerCase()||undefined,text:teamNoSite([b.prompt,b.notes].filter(Boolean).join('. ')),people_total:b.people||undefined,area:b.area_m2?Math.round(b.area_m2/(n+(b.basements||0))):undefined});if(b.people)o.people=Math.ceil(b.people/n);const z=teamSize(b);if(z)o.size=z;return o}
+function teamBlock(b){const A=(b.area_m2||0)/Math.max(1,(b.storeys||1)+(b.basements||0))*1e6;if(!(A>0))return{cmds:[],notes:['No floor area in the brief, so no floor was drawn.']};const r=v=>Math.round(v/100)*100;let w=Math.sqrt(A*TEAM_RATIO),d=A/w;const sw=(b.site_w||0)*1000,sd=(b.site_d||0)*1000,notes=[`A plain floor block, ${TEAM_RATIO} to 1 (a starting value, not a rule).`];
   if(sw&&sd){if(sd>sw)[w,d]=[d,w];if(w>sw){w=sw;d=A/w}if(d>sd){d=sd;w=A/d}if(w>sw+1){w=sw;notes.push('The floor area asked for does not fit the site on this many storeys, so each floor is the whole site.')}}
   w=r(w);d=r(d);const cm=[];if(b.storeys)cm.push({do:'add_floor',total:b.storeys});if(b.basements)cm.push({do:'add_floor',kind:'basement',count:b.basements});cm.push({do:'room',name:(b.use||'Open')+' floor',x:0,y:0,w,h:d});return{cmds:cm,notes}}
 const TEAM_OWNSTEPS={
-  block:{id:'arch.block',disc:'arch',stage:1,label:'Floor block from the brief',needs:[],plan:c=>teamBlock(c.brief)},
+  block:{id:'arch.block',disc:'arch',stage:1,label:'Floor block from the brief',needs:[],plan:(c,b)=>teamBlock(b)},
   cost:{id:'cost.area',disc:'cost',stage:1,label:'Floor area and cost',needs:[],plan:()=>{const C=costCalc();return{cmds:[],notes:[C.total!=null?`${C.label}: ${C.unit} ${fmt(Math.round(C.gfa))} m² at S$${C.rate}/m², the rate you typed, is S$${Math.round(C.total).toLocaleString('en-SG')}.`:`${C.unit} ${fmt(Math.round(C.gfa))} m². No cost rate is set, so no cost is given: type one in Details, Schedule.`]}}}};
 /* what each agent is asked to do in each stage. No figures here: figures come only from the approved rules */
 const TEAM_TASK={
@@ -176,8 +182,8 @@ async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(),spec=await te
   try{const out=await aiChatClaude(c,[{role:'system',core,spec,content:core+spec},{role:'user',content:text}],onTok,null,{onUsage});use.usd=teamUsd(use,p);const j=aiParse(out);return{commands:j.commands,reply:j.reply,usage:got?use:null}}
   catch(e){const x=e&&typeof e==='object'?e:new Error(String(e));if(got){use.usd=teamUsd(use,p);try{x.usage=use}catch(q){}}throw x}}
 /* everything teamRun needs, for a run on a real plan. o: {ctrl, save, show, steps} */
-function teamIO(run,o){const steps=o.steps||[],by=new Map(steps.map(s=>[s.id,s])),lens={};
-  return{plan:s=>{const t=by.get(s.id);if(!t)throw new Error(s.id+' is not in this version of StoreyBook');return teamIn(run,()=>t.plan({brief:run.brief,stage:s.stage,plan:S,S,step:s.id,issues:run.issues,run:{mode:run.mode}}))},
+function teamIO(run,o){const steps=o.steps||[],by=new Map(Object.values(TEAM_OWNSTEPS).concat(steps).map(s=>[s.id,s])),lens={};
+  return{plan:s=>{const t=by.get(s.id);if(!t)throw new Error(s.id+' is not in this version of StoreyBook');return teamIn(run,()=>t.plan({brief:teamStepBrief(run.brief),request:run.brief.prompt,stage:s.stage,plan:S,S,step:s.id,issues:run.issues,run:{mode:run.mode}},run.brief))},
     agents:o.agents||teamAgentOn,ask:o.ask||((d,job)=>teamAsk(run,d,job,o.ctrl,n=>{run.live[d]=n;o.tick&&o.tick()})),
     guess:(d,job)=>{const k=d+job.kind+(job.round||'')+(job.stage||'')+run.wave;if(lens[k]==null){let n=0;try{n=aiSystem().length+(TEAM_RULES[d]?18000:0)+teamJobText(run,d,job).length}catch(e){console.error(e)}lens[k]=n}return teamGuess(run,d,job,lens[k])},
     apply:(d,c,m)=>teamApply(run,d,c,m),review:()=>teamReview(run),snap:()=>JSON.stringify([run.plan,run.own||{}]),back:t=>{const x=JSON.parse(t);run.plan=x[0];run.own=x[1]},save:o.save,show:o.show,sleep:o.sleep,stopped:()=>!!(o.ctrl&&o.ctrl.signal.aborted)}}

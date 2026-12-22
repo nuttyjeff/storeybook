@@ -5,6 +5,7 @@
    side of io, 477-team-view.js the window.
 
    DESIGN_STEPS.push({id:'<disc>.<what>',disc,stage:1|2,label,needs:[ids],plan(ctx)->{cmds:[...],notes:[...]}}): any stream registers its own steps.
+     ctx: {brief, request, stage, step, plan, S, issues, run}. ctx.brief: {use, storeys, basements, size:[w,d] m, area and people of EACH floor, area_m2 and people_total in all, site_w, site_d, text}.
    REVIEW_CHECKS is the same idea for the review (474). Both lists are var on purpose: whichever file loads first makes the list.
 
    How a run goes
