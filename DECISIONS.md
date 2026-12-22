@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **22 Dec 2026 · H1. The height question takes the seventh place.** *What it is:* you chose seven questions so that "Do visitors come in?" would be asked again, and then approved one question about the building's height for existing places. For your own example ("I have a 1,000 m² place, 120 people, 2 meeting rooms") the seven are now used up by bigger questions and the height one, so visitors is assumed again ("No reception", with a Change button). *Where it shows:* the assistant's questions for someone fitting out an existing place. *Options:* (a) let the height question be an eighth, for existing places only, so visitors is asked too. One more question on the card. (b) Keep seven in all: visitors stays an assumption to change in the brief. *Cost or risk:* none in money. *Can it change later:* yes. *Recommended:* (a): it gives you both things you asked for. *Meanwhile:* (b), the seven you chose.
 
 ## Answered
 

@@ -92,6 +92,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Small units: the two exits too close together for ARC-45** (a 20 x 8 m startup, five of nine sizes).
 - [ ] **Planning takes 3 to 5 s where extra stairs are tried** (was 1.6 s); time it on a phone.
 - [ ] **Dry four-storey school: 790 to 940 m² of flexible space a floor**; offer it as rooms.
+- [ ] **"A unit in a 30-storey tower" is read as a new 30-storey building.** Read it as the building's height, so the place stays one floor.
+- [ ] **Keep the reason for an existing place's sprinklers with the plan** (over 24 m, or already there), so later replies name MEC-04.
 - [ ] **Place the tank and pump rooms.** The app now says which a building needs from its height; the planner does not draw them yet.
 - [ ] **Draw the vent pipes** that go with the drain stacks. The app says they are not drawn.
 - [ ] **Square drain joints in framed buildings:** 3 of 16 test layouts keep one, because a slanted one would clash. The review names it.

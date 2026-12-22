@@ -47,7 +47,7 @@ function ivWays(b,d,plan,key){const o=b.options,W=[],R=o.rooms||[],put=(label,wh
   return W.slice(0,2)}
 /* the sprinklers of the floors just planned: heads and pipes on every floor a rule in use, or the client, asks for them (465), and the line that says so. They are
    part of the same preview */
-function ivSprinklers(res,b){const w=sprNow(),say=b.under||b.options.basements?b.worked[0]:sprOver(w)||sprSay(w)+'.',nm=levelNames(S.bld),F=S.bld.levels.filter(l=>w.on.has(l.id)).map(l=>nm[l.id]);if(!F.length)return{text:say};const r=aiRun([{do:'design_services',system:'sprinklers',floors:F}]);res.log.push(...r.log);res.err.push(...r.err);
+function ivSprinklers(res,b){const w=sprNow(),say=b.under||b.options.basements||b.bldg?b.worked[0]:sprOver(w)||sprSay(w)+'.',nm=levelNames(S.bld),F=S.bld.levels.filter(l=>w.on.has(l.id)).map(l=>nm[l.id]);if(!F.length)return{text:say};const r=aiRun([{do:'design_services',system:'sprinklers',floors:F}]);res.log.push(...r.log);res.err.push(...r.err);
   const n=dsEach(o=>o.filter(q=>q.shape==='dsp').length).reduce((a,v)=>a+v,0);return{text:say+(n?` ${ivF(n)} heads are drawn, with their pipes. Spacing is a starting value for the fire engineer to settle.${b.options.tenant?' The sprinkler riser drawn stands for your building\'s own: move it to where yours is.':''}`:' The heads could not be drawn: use Services to add them.')}}
 async function ivDesign(c,way){const pid0=S.pid;c.st.facts=interviewFactsNow();if(c.pick.fix&&c.pick.fix.trim())return ivStep(c);const b=interviewBrief(c.st);if(b.wait&&!way){toast('Draw your outline as one room on the plan first');return}
   let cmds,reply='',alt=null;
