@@ -9,6 +9,8 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+- **22 Dec 2026 · F1. The new sample office round a planted courtyard.** The owner: "office i had in mind - close enough - use that for sample office layout." It becomes the app's sample floor and the film's office. (owner)
+- **22 Dec 2026 · F2. The owner's own land in the film.** With every place and street name removed, the shape of the land and the roads may be shown: "it's ok". Its corners, place name and the owner's screenshot stay out of the repository. (owner)
 - **22 Dec 2026 · D1. First-storey drains joining a stack.** Approved in principle: read PUB's four drawings, write the rule with the real zone, build it if clear, else bring it back. Read the same day: clear, all four. Rule SVC-D41 written and built. (owner)
 - **22 Dec 2026 · D2. Two plumbing questions for the engineers' request.** Add both: the pantry sink stack's vent, and where the 37 m is measured. (owner)
 - **22 Dec 2026 · D3. All the furniture of a big building, on a phone.** Keep 14,000 pieces before the app asks. (owner)

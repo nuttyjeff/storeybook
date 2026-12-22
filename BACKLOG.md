@@ -63,7 +63,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Score the plumbing rules before they go to main** (28 Dec run): SVC-D37 to SVC-D40 reach the AI specialists with the switch off too.
 - [ ] **Desk and table clutter, blinds and softer shrubs in 3D.** The new sample office still looks emptier than the owner's picture; window frames throw long stripes on the floor.
 - [ ] **Civic style: link the detached blocks** to the main building, and let the Floor planner plan each block.
-- [ ] **Phone map: a corner close to the first one closes the plot early.** Ask, or shrink the closing distance.
+- [x] **Phone map: a corner close to the first one closes the plot early.** Done 22 Dec: only a tap on the green dot closes it.
 - [ ] **Separate voltages for trays and for the last runs to desks.** One high figure now makes the desk drops fail.
 - [ ] **Trays drawn before ducts and pipes** leave about one clash a building (12 in 10 trial buildings). In the design team's order it is 1 in 10.
 - [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
