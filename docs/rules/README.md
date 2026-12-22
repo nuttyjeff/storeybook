@@ -62,4 +62,4 @@ For cost, RLB is the only publisher whose current Singapore-dollar rates were re
 
 ## Rules the AI has not been scored on yet
 
-When a rule file changes, the app's own layouts and checks follow it at once. The AI specialist is different: a change to what it reads is scored first. If `docs/rules/scored/<discipline>.txt` is there, that is the text the specialist was last scored on, and it keeps using it until the new text is scored (Monday runs, `SB_AINEXT=1`). The build prints HELD for each such file. After scoring, delete the `.txt` file and the AI follows the rule file again.
+When a rule file changes, the app's own layouts, checks and cost plan, and the design team, follow it at once. The AI specialist in the chat is different: a change to what it reads is scored first. If `docs/rules/scored/<discipline>.txt` is there, that is the text the specialist was last scored on, and it keeps using it until the new text is scored (Monday runs, `SB_AINEXT=1`). The build prints HELD for each such file. After scoring, delete the `.txt` file and the AI follows the rule file again.
