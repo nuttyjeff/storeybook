@@ -107,7 +107,7 @@ const svcLen=o=>{let t=0;for(let i=0;i<o.pts.length-1;i++)t+=Math.hypot(o.pts[i+
 function svcHiddenNote(o){const k=isDev(o)?devSysOf(o):svcSys(o);if(!LY('svc'))toast('Services are hidden: show the Services tag in Tags to see it');else if(!LY('sv_'+k))toast(SVC_SYS[k].n+' ('+SVC_SYS[k].code+') is hidden in Tags, under Services')}
 const svcColor=(o,dark)=>o.col||SVC_SYS[svcSys(o)].col||(dark?'#8a9097':'#b4b9bd');
 /* in 3D a piece that clashes is tinted red (453-services-clash.js) */
-const svcClr=(o,dark)=>svc3DIds.has(o.id)?svcRed(svcColor(o,dark)):svcColor(o,dark);
+const svcClr=(o,dark)=>{const c=svcPaint(svcSys(o),o.col,dark);return svc3DIds.has(o.id)?svcRed(c):c};
 /* ---- the true 3D box of one piece (for the 3D view now, and for a clash check later) ----
    a, b    the piece's start and end on plan, mm          w, h   its section
    zb      its underside above its floor, mm              floor  that floor's finished level in the building, mm (0 for a single floor)
@@ -217,17 +217,18 @@ function svcSolid(K,b,mtl){const{THREE,s}=K;let geo;
   else{const L=(Math.hypot(b.len,b.rise||0)+(b.e0||0)+(b.e1||0))*s;if(b.shape==='round'){geo=new THREE.CylinderGeometry(b.w/2*s,b.w/2*s,L,24);geo.rotateZ(Math.PI/2)}else geo=new THREE.BoxGeometry(L,b.h*s,b.w*s)}
   const m=new THREE.Mesh(geo,mtl),k=b.vert?0:((b.e1||0)-(b.e0||0))/2,dz=b.vert||!b.len?0:k*(b.rise||0)/b.len;m.position.set((b.cx+b.u[0]*k)*s,((b.z0+b.z1)/2+dz)*s,(b.cy+b.u[1]*k)*s);m.rotation.y=-b.ang;if(!b.vert&&b.rise)m.rotation.z=Math.atan2(b.rise,b.len);m.castShadow=true;return m}
 function svcModelAll(group,K,ceilH,sub,sofH){const keep=svcDatum;svcDatum={ceil:ceilH,sof:sofH==null?ceilH+svcVoid():sofH};try{svcModelAll2(group,K,ceilH,sub)}finally{svcDatum=keep}}
-function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=c=>{let m=mats.get(c);if(!m)mats.set(c,m=mat(c,{__hl:0.4}));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
-  S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const mtl=M(svcClr(o,dark));svcBoxes(o,ceilH,0,J).forEach(b=>tag(svcSolid(K,b,mtl),o.id))});
-  /* a fitting (45° or curved, 459-services-bends.js) is one swept solid in the run's colour, red when a piece it joins clashes */const fc=x=>{const c=x.col||(dark?'#8a9097':'#b4b9bd');return M(x.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)};
-  J.bends.forEach(b=>{if(!svcShown(b.sys))return;if(b.fit){tag(svcFitMesh(K,b.fit,fc(b)),b.ids[0],'bend');return}if(!b.round)return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),M(b.col));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
-  J.sets.forEach(x=>{if(x.fit&&svcShown(x.sys))tag(svcFitMesh(K,x.fit,fc(x)),x.ids[0],'offset')});
+function svcModelAll2(group,K,ceilH,sub){const{THREE,mat,s,dark}=K,J=svcJoints(ceilH),mats=new Map(),M=(c,sys,red)=>{const k=c+'|'+(sys||'')+(red?'!':'');let m=mats.get(k);if(!m)mats.set(k,m=mat(c,Object.assign({__hl:0.4},sys?svcPaintOpt(sys,red):{})));return m},tag=(m,id,kind)=>{if(!sub)m.userData.id=id;if(kind)m.userData.svc=kind;group.add(m)};
+  S.objs.forEach(o=>{if(!svcRun(o)||!visible(o))return;const sy=svcSys(o),mtl=M(svcClr(o,dark),sy,svc3DIds.has(o.id)),open=o.sys==='ct'&&svcFinOn();svcBoxes(o,ceilH,0,J).forEach(b=>tag(open?svcTray(K,svcBoxPath(b),b.w,b.h,mtl,M('#23272c')):svcSolid(K,b,mtl),o.id))});
+  /* a fitting (45° or curved, 459-services-bends.js) is one swept solid in the run's colour, red when a piece it joins clashes */const fc=x=>{const own=(byId(x.ids[0])||{}).col,c=svcPaint(x.sys,own,dark),red=x.ids.some(id=>svc3DIds.has(id));return M(red?svcRed(c):c,x.sys,red)},fit=x=>x.sys==='ct'&&svcFinOn()?svcTray(K,x.fit.path,x.fit.w,x.fit.h,fc(x),M('#23272c')):svcFitMesh(K,x.fit,fc(x));
+  J.bends.forEach(b=>{if(!svcShown(b.sys))return;if(b.fit){tag(fit(b),b.ids[0],'bend');return}if(!b.round)return;const m=new THREE.Mesh(new THREE.SphereGeometry(b.w/2*s,20,12),fc(b));m.position.set(b.p[0]*s,(b.z0+b.z1)/2*s,b.p[1]*s);m.castShadow=true;tag(m,b.ids[0],'ball')});
+  J.sets.forEach(x=>{if(x.fit&&svcShown(x.sys))tag((x.sys!=='ct'&&svcSetTaper(K,x,ceilH,fc(x)))||fit(x),x.ids[0],'offset')});
   svcSetBoxes(ceilH,0,J).forEach(b=>{const x=b.s;svcShown(x.sys)&&tag(svcSolid(K,b,fc(x)),b.id,'set')});
-  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i],c=s.col||(dark?'#8a9097':'#b4b9bd');svcShown(s.sys)&&tag(svcSolid(K,b,M(s.ids.some(id=>svc3DIds.has(id))?svcRed(c):c)),b.id,'drop')})
-  /* hanger rods, clamps, bearers, flanges and couplings: 3D only, never in the checks (461-services-supports.js); the Tags option Supports and joints */if(LY('sv_sup'))svcSupports(group,K,ceilH,J)}
+  svcDropBoxes(ceilH,0,J).forEach((b,i)=>{const s=J.drops[i];svcShown(s.sys)&&tag(svcSolid(K,b,fc(s)),b.id,'drop')})
+  /* hanger rods, clamps, bearers, flanges and couplings: 3D only, never in the checks (461-services-supports.js); the Tags option Supports and joints */if(LY('sv_sup'))svcSupports(group,K,ceilH,J);
+  /* the slab the rods hang from, in Walk */if(S.objs.some(o=>svcRun(o)&&visible(o)))svcSlab(group,K,svcSoffit())}
 /* a riser's piece on the floor being built: g stands at the riser's place on that floor. In the Building view (top given) a floor below the riser's top floor
    carries it up to the next floor, so the pieces stack into one solid; on its top floor, and on a single floor, it stops at the slab soffit */
-function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),{__hl:0.4}));m.userData.svc='riser';g.add(m)}
+function svcRiserModel(o,g,K,sofH,ftf,lvI){const{mat,dark}=K,up=ftf!=null&&S.bld&&coreRange(S.bld,o)[1]>lvI,b=svcBox([0,0],[0,0],o.w,up?ftf:sofH,0,0,{vert:true,d:o.d,ang:0,shape:SVC_SYS[svcSys(o)].round?'round':'rect'}),m=svcSolid(K,b,mat(svcClr(o,dark),Object.assign({__hl:0.4},svcPaintOpt(svcSys(o),svc3DIds.has(o.id)))));m.userData.svc='riser';g.add(m)}
 /* ---- Details for a selected run ---- */
 const svcSysOpts=cur=>Object.keys(SVC_SYS).map(k=>`<option value="${k}"${k===cur?' selected':''}>${SVC_SYS[k].n} (${SVC_SYS[k].code})</option>`).join('');
 /* the level the user did not type, worked out from the floor's ceiling height */

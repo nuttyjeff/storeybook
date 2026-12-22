@@ -4,7 +4,13 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **22 Dec 2026 · Services in 3D: real finishes or system colours when a plan opens.**
+  What it is: in the 3D and Walk views, ducts, pipes and trays can be drawn as they look on site (galvanised ducts, deep red sprinkler pipes, open cable trays with cables), or each in its system's colour as on the plan (supply air teal, sprinkler pink, tray orange).
+  Where: Tags, open Services, last row "Real finishes (3D)". One click changes it, and each person's choice is remembered in their browser.
+  Why it came up: you asked for services "like the real thing". Real ducts are all grey, so supply, return and exhaust air are harder to tell apart, and the 3D no longer matches the plan's legend.
+  Options: (A) real finishes to start with: it looks like the ceiling in your photo, and you switch to colours when coordinating. (B) system colours to start with: easier to tell systems apart, and you switch to real finishes for a picture.
+  Cost or risk: none either way; it can be changed at any time and no plan is altered. Clashing pieces glow bright red in both.
+  Recommendation: A, because it is what you asked for and the colours are one click away. Built as A meanwhile.
 
 ## Answered
 

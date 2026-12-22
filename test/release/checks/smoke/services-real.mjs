@@ -1,0 +1,43 @@
+/* smoke checks: services drawn like the real thing, in 3D only (owner, 22 Dec 2026: "build the services like the real thing"): real finishes with a Tags
+   switch back to the system colours, open cable trays, fittings at branches, tapers between sizes, hangers that keep clear of other services, and the slab
+   overhead in Walk. Every check fails on the code before this work. A new plan: the slab soffit is at 3,600 above the floor. */
+import {ev,to3D} from './_lib.mjs';
+const w=(pg,ms)=>pg.waitForTimeout(ms);
+const ROOM={id:'r1',t:'room',name:'Car park',pts:[[0,0],[12000,0],[12000,9000],[0,9000]],gid:null};
+const plan=async pg=>{await ev(pg,R=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs(JSON.parse(JSON.stringify(R)),false);o.fit()},[ROOM]);await w(pg,300)};
+const put=(pg,L)=>ev(pg,L=>{const o=window.__osp,out=[];L.forEach(([id,sys,a,b,x])=>{const r=o.svcNew([a,b],sys);r.id=id;Object.assign(r,x||{});out.push(r)});o.addObjs(out,false);o.selectIds([]);o.draw();return out.length},L);
+/* the supports the 3D view drew: the merged meshes, and every vertex of them in mm (x, height, y) */
+const sup=pg=>ev(pg,()=>{const T=window.__osp.T3(),M=[],V=[];T.scene.traverse(m=>{if(!m.isMesh||!m.userData||m.userData.svc!=='sup'||!m.visible)return;M.push(m.geometry.attributes.position.count);m.updateWorldMatrix(true,false);
+  const P=m.geometry.attributes.position,v=new T.THREE.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);V.push([v.x*1000,v.y*1000,v.z*1000])}});return{M,V}});
+/* the places rods meet the soffit within a band round a line along x at plan y (from x0 to x1), grouped by x */
+const rodsAt=(V,y,band,x0,x1,sof)=>{const xs=V.filter(v=>Math.abs(v[1]-sof)<1&&Math.abs(v[2]-y)<=band&&v[0]>=x0&&v[0]<=x1).map(v=>v[0]).sort((a,b)=>a-b),g=[];xs.forEach(x=>{if(!g.length||x-g[g.length-1]>60)g.push(x)});return g};
+const fin=(pg,d,ok)=>{d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}};
+const DESK={sample:false,viewport:{width:1400,height:900}};
+/* the meshes of a run: colour (as hex), what they glow, and their marks */
+const look=(pg,id)=>ev(pg,id=>{const T=window.__osp.T3(),r=[];T.scene.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.id===id)r.push({c:'#'+m.material.color.clone().convertLinearToSRGB().getHexString(),e:m.material.emissive?m.material.emissiveIntensity*m.material.emissive.r:0,tray:!!m.userData.tray,fit:m.userData.fit||'',cables:m.children.filter(c=>c.userData.svc==='cable').length})});return r},id);
+const T=(id,name,fn)=>({id,name,open:DESK,timeout:150000,run:async pg=>{const d={};try{await plan(pg);return fin(pg,d,await fn(pg,d))}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}});
+export const checks=[
+T('s-real-finish','In 3D a supply duct is galvanised grey, a sprinkler main deep red and a run with its own colour keeps it; Tags › Services › Real finishes (3D), by a real click, puts every run in its system colour and back; two runs that clash glow red either way with finishes on, so a red pipe is not taken for a clash',
+ async(pg,d)=>{await put(pg,[['d1','sa',[2000,2000],[10000,2000]],['p1','spm',[2000,4000],[10000,4000]],['c1','sa',[2000,6000],[10000,6000],{col:'#1f7a4d'}],['k1','chw',[2000,7500],[10000,7500],{sd:300}],['k2','spm',[6000,7000],[6000,8500],{sd:300}]]);await to3D(pg);await w(pg,600);
+   const all=async()=>{const r={};for(const k of['d1','p1','c1','k1','k2'])r[k]=(await look(pg,k))[0];return r};const a=await all();
+   await ev(pg,()=>document.querySelector('#t-layers').click());await w(pg,300);await ev(pg,()=>{const x=document.querySelector('#ly-list [data-lysx]');if(x&&x.getAttribute('aria-expanded')!=='true')x.click()});await w(pg,300);
+   await pg.click('#ly-list [data-ly="sv_fin"]');await w(pg,900);const b=await all();await pg.click('#ly-list [data-ly="sv_fin"]');await w(pg,900);const c=await all();d.v={a,b,c};
+   return[a.d1.c==='#c6ccd1',a.p1.c==='#9c231d',a.c1.c==='#1f7a4d',a.p1.e===0,a.k1.e>0.2&&a.k2.e>0.2,b.d1.c==='#1b9aaa'&&b.p1.c==='#d2478f'&&b.c1.c==='#1f7a4d',JSON.stringify(c)===JSON.stringify(a)]}),
+T('s-real-tray','With real finishes a cable tray is an open channel with cables in it, straight and round a curved corner, and a click on it still picks the run; with them off it is a plain solid',
+ async(pg,d)=>{await put(pg,[['t1','ct',[2000,2000],[8000,2000],{bend:'c'}],['t2','ct',[8000,2000],[8000,8000],{bend:'c'}]]);await to3D(pg);await w(pg,600);const a=await look(pg,'t1');
+   /* a ray straight down the middle of the tray meets its floor (14 thick at the underside), not a lid; the first thing a click can pick there is the tray */const hit=await ev(pg,()=>{const o=window.__osp,T=o.T3(),R=new T.THREE.Raycaster(new T.THREE.Vector3(5,3.55,2.13),new T.THREE.Vector3(0,-1,0)),lv=o.svcLevel(o.byId('t1'));const h=R.intersectObjects([T.scene],true).filter(x=>x.object.userData.id)[0];return h&&{id:h.object.userData.id,up:h.point.y*1000-lv.bot}});
+   const c2=await look(pg,'t2');await ev(pg,()=>{const o=window.__osp;o.P().layers.sv_fin=false;o.set3D(false);o.set3D(true)});await w(pg,900);const off=await look(pg,'t1');d.v={a,c2,off,hit};
+   return[a.length>=1&&a.every(x=>x.tray&&x.cables>=3),c2.length>=1&&c2.every(x=>x.tray),off.length>=1&&off.every(x=>!x.tray&&!x.cables),!!hit&&hit.id==='t1'&&hit.up>5&&hit.up<25]}),
+T('s-real-joints','A branch duct flares where it meets the side of a main, a branch pipe has a tee, and where an 800 x 400 duct meets a 500 x 300 one in line a taper fills the gap from one section to the other; the clash check lists none of it',
+ async(pg,d)=>{await put(pg,[['m1','sa',[500,3000],[6000,3000],{w:800,h:400,sd:200,bend:'c'}],['m2','sa',[6000,3000],[11500,3000],{w:500,h:300,sd:200,bend:'c'}],['b1','sa',[3000,3000],[3000,700],{w:350,h:250,sd:200,bend:'c'}],['s1','spm',[500,6000],[11500,6000],{sd:300}],['s2','spb',[4000,6000],[4000,8500],{sd:320}]]);await to3D(pg);await w(pg,600);const V=(await sup(pg)).V;
+   /* the flare: at the main's face (y 2,600) the branch is wider than its 350 */const fl=V.filter(v=>Math.abs(v[2]-2604)<3&&Math.abs(v[0]-3000)<400).map(v=>Math.abs(v[0]-3000));d.flare=Math.max(0,...fl);
+   /* the tee: a sleeve round the main at x 4,000 */const tee=V.filter(v=>Math.abs(Math.abs(v[0]-4000)-60)<2&&Math.abs(v[2]-6000)<60).length;d.tee=tee;
+   const tp=await ev(pg,()=>{const T=window.__osp.T3();let r=null;T.scene.traverse(m=>{if(m.isMesh&&m.userData.fit==='taper'){const b=new T.THREE.Box3().setFromObject(m);r={x0:b.min.x*1000,x1:b.max.x*1000,w:(b.max.z-b.min.z)*1000};const P=m.geometry.attributes.position,e=[0,0];for(let i=0;i<P.count;i++){const x=P.getX(i)*1000,z=Math.abs(P.getZ(i)*1000-3000);if(Math.abs(x-r.x0)<1)e[0]=Math.max(e[0],z);if(Math.abs(x-r.x1)<1)e[1]=Math.max(e[1],z)}r.e=e}});return r});d.tp=tp;d.cl=await ev(pg,()=>window.__osp.svcClashActive().length);
+   return[d.flare>200,tee>=8,!!tp&&near(tp.e[0],400)&&near(tp.e[1],250)&&tp.x0<6000&&tp.x1>6000,d.cl===0]}),
+T('s-real-rods','A pipe that runs under a duct: its hangers move along to where their rods clear the duct, and no rod passes through it; the pipe still hangs on at least 4',
+ async(pg,d)=>{await put(pg,[['p1','chw',[2000,4000],[10000,4000],{sd:900}],['d1','sa',[4240,1500],[4240,6500],{sd:200,w:700,h:400}]]);const lv=await ev(pg,()=>{const o=window.__osp;return{d:o.svcLevel(o.byId('d1')),p:o.svcLevel(o.byId('p1')),sof:o.svcSoffit()}});await to3D(pg);await w(pg,600);
+   const V=(await sup(pg)).V,xs=rodsAt(V,4000,8,1800,10200,lv.sof);d.xs=xs.map(Math.round);return[xs.length>=4,xs.every(x=>x<4240-350||x>4240+350),lv.d.bot>lv.p.top]}),
+T('s-real-slab','In Walk, a room open to the soffit has the slab overhead at the soffit, 3,600 above the floor, drawn from below only; the 3D view stays open from above',
+ async(pg,d)=>{await put(pg,[['d1','sa',[2000,2000],[10000,2000]]]);const slab=()=>ev(pg,()=>{const r=[],T=window.__osp.T3();T.scene.traverse(m=>{if(m.userData&&m.userData.svc==='slab'){const g=m.geometry,P=g.attributes.position,I=g.index.array,v=i=>new T.THREE.Vector3().fromBufferAttribute(P,I[i]),n=v(1).sub(v(0)).cross(v(2).sub(v(0)));r.push({y:Math.round(m.position.y*1000),down:n.y<0,side:m.material.side})}});return r});
+   await to3D(pg);await w(pg,500);const a=await slab();await ev(pg,()=>{const o=window.__osp;o.walkStart?o.walkStart({pos:[6000,6000]}):0});await w(pg,900);if(!(await ev(pg,()=>window.__osp.WALK.on))){await ev(pg,()=>document.querySelector('#v3-walk').click());await w(pg,900)}const b=await slab();d.v={a,b,on:await ev(pg,()=>window.__osp.WALK.on)};return[a.length===0,b.length>=1&&b.every(x=>x.y===3600&&x.down&&x.side===0)]})];
+const near=(a,b,t=1)=>Math.abs(a-b)<=t;
