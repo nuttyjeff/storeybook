@@ -20,7 +20,7 @@ function svcLegend(){let el=document.getElementById('svc-legend');const L=svcLeg
 /* the key keeps under whatever else sits at the top of the plan where it is: the tool's hint (one or two lines on a wide window) and the Security
    zones legend. Placed again when either changes */
 function svcLegendPlace(){const el=document.getElementById('svc-legend'),m=$('#main');if(!el||el.hidden||!m)return;el.style.top='';const r=el.getBoundingClientRect(),mr=m.getBoundingClientRect();if(!r.width)return;let top=r.top;
-  for(let i=0;i<3;i++){let moved=false;['#hint','#sz-legend'].forEach(q=>{const o=$(q);if(!o||o.hidden||!o.getClientRects().length)return;const b=o.getBoundingClientRect();if(b.width&&b.right>r.left&&b.left<r.right&&b.bottom>top-4&&b.top<top+r.height&&b.top<mr.top+mr.height/2){top=b.bottom+8;moved=true}});if(!moved)break}
+  for(let i=0;i<3;i++){let moved=false;['#hint','#sz-legend','#disc-pick'].forEach(q=>{const o=$(q);if(!o||o.hidden||!o.getClientRects().length)return;const b=o.getBoundingClientRect();if(b.width&&b.right>r.left&&b.left<r.right&&b.bottom>top-4&&b.top<top+r.height&&b.top<mr.top+mr.height/2){top=b.bottom+8;moved=true}});if(!moved)break}
   if(top!==r.top)el.style.top=Math.round(top-mr.top)+'px'}
 setTimeout(()=>{const h=$('#hint'),z=$('#sz-legend'),mo=new MutationObserver(()=>svcLegendPlace());[h,z].forEach(e=>{if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden','class','style'],childList:true,characterData:true,subtree:true})});addEventListener('resize',()=>svcLegendPlace())},0);
 /* the same key for a picture of the plan, in plan units (mm): x y its top-left corner, f the text size. Gives the SVG, its width and its height */

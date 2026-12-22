@@ -8,7 +8,7 @@ let lyKinds=false,lySvcOpen=false;
 /* the Services layer's systems, folded open while one of them is hidden (as the kinds of furniture are) */
 const lySvcHid=()=>Object.keys(SVC_SYS).some(k=>!LY('sv_'+k));
 function renderLayers(){
-  let h='';const kindsOpen=lyKinds||P.hideCats.length>0;
+  let h=`<div class="ly-disc"><span>One discipline</span><select data-discview aria-label="Show one discipline">${discOpts()}</select></div>`;const kindsOpen=lyKinds||P.hideCats.length>0;
   const svOpen=lySvcOpen||lySvcHid();
   LAYER_DEF.forEach(([k,n])=>{const on=LY(k);
     h+=`<div class="ly${on?'':' off'}"><span>${n}</span>${k==='svc'?`<button type="button" class="btn icon ghost sm lyx" data-lysx aria-expanded="${svOpen}" aria-label="${svOpen?'Fold away':'Show'} the service systems" title="${svOpen?'Fold away':'Show'} the service systems">${svOpen?'▾':'▸'}</button>`:''}${k==='furn'?`<button type="button" class="btn icon ghost sm lyx" data-lyx aria-expanded="${kindsOpen}" aria-label="${kindsOpen?'Fold away':'Show'} the kinds of furniture" title="${kindsOpen?'Fold away':'Show'} the kinds of furniture">${kindsOpen?'▾':'▸'}</button>`:''}<button type="button" class="btn icon ghost sm" data-ly="${k}" aria-pressed="${on}" aria-label="${on?'Hide':'Show'} ${n}">${on?EYE:EYEOFF}</button></div>`;
@@ -31,7 +31,7 @@ $('#ly-list').addEventListener('click',e=>{if(e.target.closest('[data-lysx]')){e
   const b=e.target.closest('[data-ly],[data-lycat]');if(!b)return;
   if(b.dataset.ly){const k=b.dataset.ly;lySet(k,!LY(k));if(k==='secz'){if(!$('#p-secz').hidden)renderSecz();if(is3D)build3D()}}else{const c=b.dataset.lycat;const i=P.hideCats.indexOf(c);if(i<0)P.hideCats.push(c);else P.hideCats.splice(i,1)}
   layersChanged()});
-$('#ly-all').addEventListener('click',()=>{P.layers={};P.hideCats=[];layersChanged()});
+$('#ly-all').addEventListener('click',()=>{P.layers={};P.hideCats=[];DISC_VIEW='';layersChanged()});
 $('#t-rcp').addEventListener('click',()=>{if(is3D)set3D(false);setRCP(!P.rcp)});$('#t-rcp').classList.toggle('on',!!P.rcp);
 $('#t-layers').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-layers');const open=p.hidden;closePops();p.hidden=!open;$('#t-layers').classList.toggle('on',open);if(open){renderLayers();placeUpPop(p,e.currentTarget)}});
 /* a popover that opens upwards from a dock button: stays below the plan tabs (scrolling inside if it must), and on phones,

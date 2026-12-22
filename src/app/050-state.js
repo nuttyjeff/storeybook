@@ -9,8 +9,8 @@ const LY=k=>k==='secz'?P.layers.secz===true:P.layers[k]!==false;
    (P.layers 'sv_<system>' false). Services were on the Ceiling layer before; the Services tag always starts shown, even for someone who had Ceiling
    items hidden (owner, 19 Dec 2026: "Always start shown") */
 /* is this system on show: the Services layer is on and the system is not hidden */
-const svcShown=k=>LY('svc')&&LY('sv_'+k);
-function visible(o){if(typeof SU!=='undefined'&&SU&&SU.hidden.size&&SU.hidden.has(o.id))return false;if(isSite(o))return LY('site');if(o.t==='room'||o.t==='wall')return LY('walls');if(o.t==='item')return isCeil(o)?LY('ceil'):(isCol(o)||isCore(o))?LY('walls'):isOpening(o)?LY('doors'):isRiser(o)?svcShown(svcSys(o)):isDev(o)?svcShown(devSysOf(o)):isCarp(o)?LY('carp'):(LY('furn')&&!P.hideCats.includes(o.cat)&&!(o.setCat&&P.hideCats.includes(o.setCat)));if(o.t==='text')return LY('texts');if(o.t==='dim')return LY('measures');if(o.t==='trunk')return svcShown(svcSys(o));return true}
+const svcShown=k=>LY('svc')&&LY('sv_'+k)&&(!DISC_VIEW||DISC_SYS[k]===DISC_VIEW);
+function visible(o){if(typeof SU!=='undefined'&&SU&&SU.hidden.size&&SU.hidden.has(o.id))return false;if(DISC_VIEW&&!discShows(o))return false;if(isSite(o))return LY('site');if(o.t==='room'||o.t==='wall')return LY('walls');if(o.t==='item')return isCeil(o)?LY('ceil'):(isCol(o)||isCore(o))?LY('walls'):isOpening(o)?LY('doors'):isRiser(o)?svcShown(svcSys(o)):isDev(o)?svcShown(devSysOf(o)):isCarp(o)?LY('carp'):(LY('furn')&&!P.hideCats.includes(o.cat)&&!(o.setCat&&P.hideCats.includes(o.setCat)));if(o.t==='text')return LY('texts');if(o.t==='dim')return LY('measures');if(o.t==='trunk')return svcShown(svcSys(o));return true}
 const savePrefs=()=>store.set('osk-prefs',JSON.stringify(P));
 if(!P.det||typeof P.det!=='object')P.det={tmin:75,tmax:350,gap:1850,rooms:true};
 

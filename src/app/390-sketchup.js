@@ -244,11 +244,13 @@ const SB_SHEET={'Select':['V','V · or tap Select'],'Line':['W','W · Walls'],'R
    Audit X7: the choice is how the tools work (click, move, click or press and drag) as much as which keys, so the heading and buttons say that; a touch screen gets
    one sentence for each choice and no keyboard table; a phone, where the tutorial does not run, is offered the user guide; and closing the first-run card with ✕ or Esc
    says which way is on and where to change it */
-function suSheetShut(m,said){m.hidden=true;if(m.dataset.first&&!said){m.dataset.first='';toast((suOn()?'SketchUp-style tools are on':'StoreyBook tools are on')+'. Change this in Settings › Key bindings')}}
-function suSheetOpen(first){let m=$('#su-modal');if(!m){m=document.createElement('div');m.id='su-modal';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','su-h');document.body.appendChild(m);
+function suSheetShut(m,said){m.hidden=true;if(m.dataset.then){delete m.dataset.then;setTimeout(startRoom,0)}if(m.dataset.first&&!said){m.dataset.first='';toast((suOn()?'SketchUp-style tools are on':'StoreyBook tools are on')+'. Change this in Settings › Key bindings')}}
+function suSheetEl(){let m=$('#su-modal');if(!m){m=document.createElement('div');m.id='su-modal';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','su-h');document.body.appendChild(m);
     m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.su;if(a==='x'){suSheetShut(m);return}if(a==='tut'||a==='guide'){P.suWelcome=1;savePrefs();suSheetShut(m,true);if(a==='guide')openGuide();else tutOpen();return}
       if(a==='su'||a==='sb'){m.dataset.pick=a;m._draw();return}
       if(a==='ok'){P.suKeys=m.dataset.pick==='su';P.suWelcome=1;savePrefs();suTips();suSheetShut(m,true);toast(P.suKeys?'SketchUp keys on':'StoreyBook keys on');updateHint();vcbSync()}})}
+  return m}
+function suSheetOpen(first){const m=suSheetEl();
   m.dataset.pick=suOn()?'su':'sb';m.dataset.first=first?'1':'';
   const td='padding:4px;border-top:1px solid var(--line)';
   m._draw=function(){const su=m.dataset.pick==='su';
@@ -292,7 +294,7 @@ function suTips(){suNames();try{suScenesBar()}catch(e){}{const sl=$('#s-keys');i
 /* straight away, not only at the 600 ms pass below: the page's own tooltips name StoreyBook keys, and the right panel is Details, not Inspector */
 try{$('#d-insp').setAttribute('aria-label','Details');suTipTitles()}catch(e){}
 (()=>{const st=document.createElement('style');st.textContent=`#vcb{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;min-width:170px;max-width:240px;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}.su-on .coords{visibility:hidden}#vcb[hidden]{display:none}#vcb .l{color:var(--muted)}#vcb .v{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}#vcb.typing{border-color:var(--accent)}#vcb.typing .v{color:var(--accent)}.coords{pointer-events:none}/* iPad split view and small tablets held upright: the header wraps to a third row there, so sheets are capped lower to leave 45% of the screen for the plan */@media (min-width:481px) and (max-width:820px) and (orientation:portrait){#main .drawer,#main .psheet{max-height:max(130px,calc(55vh - 262px))!important}}@media (max-width:820px){#vcb{display:none}}/* on a touch screen the box is tapped to type a value (no keyboard is there to type into it otherwise), and Copy stands in for tapping Ctrl */html.touch #vcb{pointer-events:auto;cursor:pointer;min-height:40px;max-width:320px;font-size:13px}html.touch #vcb .v{min-width:60px;text-align:right}#vcb input{width:110px;font:inherit;padding:4px 6px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--fg)}#vcb .cp{pointer-events:auto;font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}#vcb .cp.on{background:var(--accent);color:#fff;border-color:var(--accent)}#vcb .cp[hidden]{display:none}`;document.head.appendChild(st)})();
-setTimeout(()=>{suTips();vcbSync();if(!TESTHOOK&&!P.suWelcome)suSheetOpen(true)},600);
+setTimeout(()=>{suTips();vcbSync();if(!TESTHOOK&&!P.suWelcome)startOpen(true)},600);
 
 /* ---- test 2: selection rules, flip, zoom window, previous view, hide and isolate, SketchUp names ---- */
 /* Ctrl adds, Shift adds or removes, Ctrl+Shift removes (StoreyBook keys: Shift or Ctrl add or remove) */
