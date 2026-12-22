@@ -101,7 +101,7 @@ function normObj(o,seen){
   if(typeof n.id!=='string'||!n.id||seen.has(n.id))n.id=uid();seen.add(n.id);
   if(n.gid!=null&&typeof n.gid!=='string')n.gid=String(n.gid);if(n.gid===undefined)n.gid=null;
   const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
-  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name);/* a room's own false ceiling height (0: open to the soffit); see 449-ceilings.js */if(n.fc!=null&&n.fc!=='floor'&&!(typeof n.fc==='number'&&isFinite(n.fc)&&n.fc>=0&&n.fc<LIM))delete n.fc}
+  if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name);/* a room's own false ceiling height (0: open to the soffit); see 449-ceilings.js */if(n.fc!=null&&n.fc!=='floor'&&!(typeof n.fc==='number'&&isFinite(n.fc)&&n.fc>=0&&n.fc<LIM))delete n.fc;/* a curved top, a sky garden, a truss bridge: 496-block-forms.js */roomFormClean(n)}
   else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(n.site==='boundary'){if(n.pts.length<3)return null;n.closed=true;const sb=num(n.setback,0);if(sb>0&&sb<LIM)n.setback=sb;else delete n.setback}if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
   else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
     n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
