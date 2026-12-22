@@ -19,6 +19,7 @@ function styleFrame(pts,front){const want={south:[0,1],north:[0,-1],east:[1,0],w
   if(!best)return null;const{c,s}=best,ax=[[c,s],[-s,c],[-c,-s],[s,-c]],v=ax.slice().sort((a,b)=>(b[0]*want[0]+b[1]*want[1])-(a[0]*want[0]+a[1]*want[1]))[0],u=[v[1],-v[0]],mx=(best.x0+best.x1)/2,my=(best.y0+best.y1)/2,along=Math.abs(v[0]*c+v[1]*s)>0.5;
   const W=best.x1-best.x0,H=best.y1-best.y0;return{c:[mx*c-my*s,mx*s+my*c],w:along?H:W,d:along?W:H,u,v}}
 function styleApply(name,opts){const o=opts||{},st=Object.prototype.hasOwnProperty.call(BUILD_STYLES,name)?BUILD_STYLES[name]:null;if(!st)throw new Error('no building style called '+name+' (there is: '+Object.keys(BUILD_STYLES).join(', ')+')');
+  /* a plot: the land shapes the building (493-civic-form.js) */if(name==='cmpb'&&aiPts(o.ground).length>=3)return civicForm(aiPts(o.ground),o.front,{floors:Math.max(1,Math.min(60,Math.round(aiNum(o.floors,5)))),ftf:Math.max(2600,Math.min(12000,aiNum(o.ftf,4500))),deep:aiNum(o.deep,0)});
   const pts=aiPts(o.outline);if(pts.length<3)throw new Error('a building style needs an outline of 3 or more points');const n=Math.max(1,Math.min(60,Math.round(aiNum(o.floors,5)))),F=styleFrame(pts,o.front);
   if(!F||F.w<12000||F.d<8000)throw new Error('the outline is too small for this style: it needs about 12 m by 8 m');
   /* local places: x along the front from the middle, y from the back (0) to the front (d) */F.at=(x,y)=>[Math.round(F.c[0]+F.u[0]*x+F.v[0]*(y-F.d/2)),Math.round(F.c[1]+F.u[1]*x+F.v[1]*(y-F.d/2))];F.box=(x0,y0,x1,y1)=>[F.at(x0,y0),F.at(x1,y0),F.at(x1,y1),F.at(x0,y1)];
