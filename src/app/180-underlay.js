@@ -36,7 +36,7 @@ async function loadUnderFile(file,opt){/* the drawing belongs to the plan it was
 /* a new label's text box takes the keyboard at once: with a 30 ms wait the first letter typed went to the tool shortcuts instead (the name came out as "rom page one" in the two-pages test on a busy machine, 2 Dec 2026). The wait stays only as a fallback for when the box is not drawn yet */
 let LBL_UNTIL=0,LBL_SEL=false;
 function focusLabelText(){LBL_UNTIL=Date.now()+800;LBL_SEL=true;const go=()=>{const i=$('#f-text');if(!i)return false;if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}}return true};
-  if(!go())try{renderInspector();go()}catch(e){}/* the press that placed the label moves focus to the plan, and the next redraw rebuilds the box: take the keyboard back after each */setTimeout(go,0);setTimeout(go,30);setTimeout(go,120)}
+  if(!go())try{renderInspector();go()}catch(e){}/* the press that placed the label moves focus to the plan, and the next redraw rebuilds the box: take the keyboard back after each */const again=()=>{if(LBL_UNTIL)go()};setTimeout(again,0);setTimeout(again,30);setTimeout(again,120)}
 /* letters typed in the moment before the box has the keyboard go into the box, not to the tool shortcuts */
 addEventListener('keydown',e=>{if(Date.now()>LBL_UNTIL)return;if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const i=$('#f-text');if(!i)return;LBL_UNTIL=Date.now()+800;
   if(document.activeElement!==i){i.focus();if(LBL_SEL)i.select();else{const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}e.stopImmediatePropagation()}LBL_SEL=false},true);
