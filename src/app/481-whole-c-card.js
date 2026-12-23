@@ -12,7 +12,7 @@ function wholeNamed(D){const o=S.bld.arch&&S.bld.arch.opts,n=S.bld.levels.filter
   o.rooms.filter(r=>archKind(r.name)!=='open'&&archKind(r.name)!=='core').forEach(r=>{const k=rx(r.name);by.set(k,(by.get(k)||0)+(r.qty||1)*(r.per==='floor'&&!r.floor?n:1))});
   const open=o.rooms.filter(r=>archKind(r.name)==='open').reduce((a,r)=>a+(r.seats||0)*(r.qty||1)*(r.per==='floor'?n:1),0),d=D.desks&&Math.abs(open-D.desks)<Math.max(n,2)?D.desks:open;return{named:[...by],desks:(o.use||'office')==='office'?d:0}}
 /* the card: {cats:[{key,name,score|null,parts:[[what,got,score|null,weight]],gaps:[...]}], overall, ups:[{gain,text,act,label}]}. A part with no score is a detail of the one above it */
-function wholeCard(D){D=D||WHOLE.done;const b=D.brief||{},F=wholeFloors(),up=F.filter(f=>f.kind!=='B').length,floors=F.length,pc=v=>Math.round(Math.max(0,Math.min(1,v))*100),W=MARK_W,
+function wholeCard(D){D=D||WHOLE.done;const b=D.brief||{},F=wholeFloors(),up=F.filter(f=>f.kind!=='B').length,floors=F.length,/* 100 only when nothing at all is missing */pc=v=>v>=1-1e-9?100:Math.min(99,Math.round(Math.max(0,v)*100)),W=MARK_W,
     mustOf=ds=>(D.open||[]).filter(i=>i.sev==='must'&&ds.includes(i.disc)).length,ups=[],pw=n=>n===1?'':'s';
   let gfa=0;try{gfa=(buildingSchedule()||{tot:{gfa:0}}).tot.gfa||0}catch(e){}let box=null;S.bld.levels.forEach(l=>{const p=archOutline(floorObjsOf(S,l.id)||[]);if(p){const q=bboxPts(p);box={w:Math.max(box?box.w:0,q.x1-q.x0),d:Math.max(box?box.d:0,q.y1-q.y0)}}});
   /* space planning */const P=[],pg=[],B=markBrief(up,floors-up,gfa,box,b);
@@ -43,7 +43,7 @@ function wholeCard(D){D=D||WHOLE.done;const b=D.brief||{},F=wholeFloors(),up=F.f
   const mean=(L,f,to)=>{const Q=L.filter(x=>x[2]!=null);return Q.reduce((a,x)=>a+(f&&f.test(x[0])?Math.max(x[2],to==null?1:to):x[2])*x[3],0)/Q.reduce((a,x)=>a+x[3],0)},mk=(key,name,parts,gaps)=>({key,name,parts,gaps,score:parts.length?pc(mean(parts)):null});
   const cats=[mk('planning','Space planning',P,pg),mk('services','Services (M&E)',Sv,['Sizes of ducts, pipes and cables against loads are not marked here.']),mk('structure','Civil and structural',D.tenant?[]:Cs,D.tenant?['Not scored: a place in an existing building uses that building\'s structure, so none was drawn.',WHOLE_COLS]:['Spans, loads and member sizes are not checked: a professional engineer designs and checks the structure.']),
     {key:'cost',name:'Cost',score:null,parts:[],gaps:[costSay,'Not scored: there is no known cost for this building to mark the figure against.']},{key:'facade',name:'Facade and massing',score:null,parts:[],gaps:['Not scored here: it is measured only for reference buildings, against photographs.']}];
-  const got=cats.filter(c=>c.score!=null),overall=got.length?Math.round(got.reduce((a,c)=>a+c.score,0)/got.length):null;
+  const got=cats.filter(c=>c.score!=null),overall=got.length?Math.floor(got.reduce((a,c)=>a+c.score,0)/got.length+1e-9):null;
   /* what would raise the overall most: the points a category would gain if that one thing were put right, shared out over the scored categories */
   ups.forEach(u=>{const c=cats.find(x=>x.key===u.cat);if(u.gain!=null||!c||c.score==null){u.gain=u.gain||0;return}u.gain=Math.round((mean(c.parts,u.fix,u.to)-mean(c.parts))*100/got.length)});
   return{cats,overall,sheets:D.sheets||0,ups:(D.tenant&&!S.objs.some(isCol)?ups.concat({cat:'structure',n:1,gain:0,text:WHOLE_COLS,act:'cols',label:'Place a column'}):ups).sort((a,b)=>b.gain-a.gain||(a.cat==='cost')-(b.cat==='cost')||b.n-a.n).slice(0,3),at:Date.now()}}
