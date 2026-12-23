@@ -45,7 +45,7 @@ const strPanelKey=q=>{const a=Math.round(Math.abs(q.x1-q.x0)/100)*100,b=Math.rou
 /* every floor's panels, with a mark for each size: S1 the largest. {types:[{mark, s, l, n, floors}], by: floor index -> [panels]} */
 function strPanelsAll(F){const g=S.bld&&S.bld.grid,by=[],T=new Map();F.forEach((f,k)=>{const up=F[k+1],pl=f.pl.concat(up?up.pl:[]),L=strPanelsOf(f.cols.concat(f.beams,f.cores.map(c=>c.o)),pl,g);by[f.i]=L;L.forEach(q=>{const[s,l]=strPanelKey(q),key=s+'|'+l;let t=T.get(key);if(!t)T.set(key,t={s,l,n:0,on:[]});t.n++;if(!t.on.includes(f.i))t.on.push(f.i)})});
   const types=[...T.values()].sort((p,q)=>q.s*q.l-p.s*p.l||q.l-p.l);types.forEach((t,i)=>{t.mark='S'+(i+1);t.floors=strListF(F,t.on.sort((a,b)=>a-b))});return{types,by}}
-/* ---- the plan's structure text, drawn like a structural general arrangement (owner's review, 22 Dec 2026: "a field of small repeated text") ----
+/* ---- the plan's structure text, drawn like a structural general arrangement (review of the pictures, 22 Dec 2026) ----
    A run of like beams along one line (same size, end to end) carries one mark, "B25–B29", beside its middle; its size only where it differs from the
    floor's usual size, which the legend under the floor gives once. A slab panel type is marked once a floor. Text never sits on a wall, on a room's
    name or on other text, and is left out where the run is shorter on screen than its text. Sizes and spans are in the Schedule */
