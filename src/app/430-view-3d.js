@@ -403,6 +403,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
     if(!/^door/.test(shp)&&!(sub&&T3.bldBig))mergeItemGroup(g,THREE);
     group.add(g);
   });
+  /* with Show set to Structure, the walls round the stairs and lifts stand as structure, floor to floor (463-struct-e-scheme.js) */if(DISC_VIEW==='struct'&&LY('beams'))strCore3D(group,{THREE,mat,s,dark},sub?ftfH:sofH);
   if(LY('svc')&&!sub)svcModelAll(group,{THREE,mat,s,dark},ceilH,sub,sofH);
   fcModel(group,{THREE,mat,s,dark,stdMat},ceilH,sofH,sub);
   if(sub)return{cx,cy,B};
