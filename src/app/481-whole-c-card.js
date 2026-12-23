@@ -3,7 +3,7 @@
    Each is marked here from the plan and the run, the same way test/tools/team-suite.mjs marks a design team run, and says what it is made of and what it does not
    measure. A category nothing here can measure is shown as not scored and left out of the overall: the overall is never padded. The weights inside a category
    are this card's own choice, not a standard. Nothing here says the design complies: it is advisory, and a qualified person must check it. */
-const WHOLE_NOT_ROOM=/stair|lift|shaft|riser|plant|\bahu\b|\bmep\b|m&e|store|switch|pump|tank|void|duct|toilet|wc\b|lobby|corridor/i;
+const WHOLE_NOT_ROOM=/stair|lift|shaft|riser|plant|\bahu\b|\bmep\b|m&e|store|switch|pump|tank|void|duct|toilet|wash ?room|wc\b|lobby|corridor/i;
 /* each room on each floor, with what is in it: air, a light, a sprinkler head */
 function wholeRooms(p){ensureBld(p);const b=p.bld,out=[];b.levels.forEach(l=>{const O=floorObjsOf(p,l.id)||[],I=O.filter(q=>q.t==='item');
   O.filter(q=>q.t==='room'&&q.pts&&q.pts.length>2&&!WHOLE_NOT_ROOM.test(q.name||'')).forEach(r=>{const D=I.filter(q=>pointInPoly(q.x,q.y,r.pts)),has=R=>D.some(q=>R.test(q.name||''));
