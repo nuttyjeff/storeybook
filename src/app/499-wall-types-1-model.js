@@ -64,7 +64,7 @@ const wtDefault=()=>WT[P.wallType]?P.wallType:'';
 function wtNew(o){const k=wtDefault();if(!k||!o||o.wt||o.site)return o;if(o.t==='wall')o.wt={k,n:0};else if(o.t==='room'&&!o.nowall&&o.pts)o.wt={p:wtCopyP(o.pts),e:o.pts.map(()=>({k,n:0}))};return o}
 /* ---------- starting types ---------- */
 /* what a side starts as. kind: '' or a word for the room (core, wet); out: how much of the side is outside (0 to 1); skin: the facade is glass there, so no wall stands behind it */
-function wtStart(kind,out,o){o=o||{};if(kind==='core')return WT_START.core;if(out>0.5)return o.cellar?WT_START.cellar:o.skin?null:WT_START.outside;if(o.front)return WT_START.front;return kind==='wet'?WT_START.wet:WT_START.between}
+function wtStart(kind,out,o){o=o||{};if(out>0.5)return o.cellar?WT_START.cellar:o.skin?null:WT_START.outside;if(kind==='core')return WT_START.core;if(o.front)return WT_START.front;return kind==='wet'?WT_START.wet:WT_START.between}
 const wtRoomKind=(r,k)=>/^(stair|lift|lobby|riser|shaft|svc)$/.test(k||'')||WT_RE.core.test(r.name||'')?'core':k==='toilet'||k==='acc'||k==='pantry'||WT_RE.wet.test(r.name||'')?'wet':'';
 /* give the rooms and walls of one floor their starting types. Only where nobody has chosen. kinds: what the planner says a room is, by its id */
 function wtStartAll(objs,o){o=o||{};const rooms=objs.filter(r=>r.t==='room'&&!r.nowall&&!r.bridge&&r.pts&&r.pts.length>2),pl=objs.filter(r=>r.t==='room'&&!r.court&&r.pts&&r.pts.length>2).map(r=>r.pts),glass=objs.filter(d=>isWin(d)&&!(+d.h>0));let n=0;
