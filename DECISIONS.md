@@ -4,20 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### W1. When the free assistant understands only part of a request (23 Dec 2026)
-
-- **What it is.** A person types a change and the app does it itself, with no AI. It now makes a change only when it can account for every word and number.
-- **Where it shows.** The assistant's reply in the Built in tab.
-- **Why it came up.** "Add 2 meeting rooms and a flurble" changes nothing and names the word it could not place. That is safer than the old way, which dropped the rest without a word, but the person must retype the part that was understood.
-- **Options.**
-  - (a) Keep it so: all or nothing.
-  - (b) Add a button, "Do the part I read". It lists that part and shows the usual preview.
-- **Cost and risk.** Nothing to run; can be changed back. The risk in (b) is that somebody accepts half of what they wanted; the list and the preview both show it.
-- **Recommendation: (b).** It saves retyping, and nothing happens without a press.
-- **Meanwhile.** (a) is in place.
+None.
 
 ## Answered
 
+- **23 Dec 2026 · W1. When the free assistant understands only part of a request.** Add a button, "Do the part I read": the reply lists the part it read and names what it could not place, and the button shows the usual preview. Nothing changes without a press. (owner)
 - **23 Dec 2026 · V1. People using their own AI subscription.** Build a StoreyBook connector that a person adds to their own Claude; it replaces the Copy & paste tab. Anthropic's rules do not allow Claude login inside StoreyBook. Copy & paste stays until the connector works for real, so that nobody loses the free route. A trial is built on the test copy first; the Cloudflare change and the live site still wait for the owner. (owner)
 - **23 Dec 2026 · U1. The walk to an exit in Checks.** Follows rule ARC-41 for the use, the sprinklers and the ways out, on buildings the app planned, and says where the limit comes from. A typed figure always wins; a plan drawn by hand keeps 30 m, a starting value. (owner)
 - **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. Built the same day. (owner)
