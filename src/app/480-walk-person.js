@@ -22,7 +22,7 @@ man:{J:[[0,935,0],[0,1050,4],[0,1215,6],[0,1475,12],[0,1545,2],[178,1422,6],[183
   shoes:[[72,88,30,3,3,3],[69,88,30,20,22,24],[58,88,30,30,42,40],[20,88,30,36,58,40],[-30,88,30,36,54,40],[-75,88,28,40,40,40],[-125,88,24,46,30,40],[-165,88,22,44,24,40],[-192,88,20,33,18,40],[-205,88,18,17,12,40],[-209,88,17,3,3,3]],
   sole:[[75,88,0,1,1,1],[74,88,0,3,17,9],[72,88,0,24,17,9],[58,88,0,34,17,9],[20,88,0,37,17,9],[-30,88,0,36,17,9],[-80,88,0,43,17,9],[-130,88,0,50,17,9],[-170,88,0,47,17,9],[-198,88,0,35,17,9],[-211,88,0,18,17,9],[-214,88,0,3,17,9],[-215,88,0,1,1,1]],
   /* short hair: the hairline by angle from the front, how thick it is, and it follows the head */
-  line:d=>1701-6*wfigSm(d,0.2,0.75)-46*wfigSm(d,0.7,1.3)+16*wfigSm(d,1.4,1.62)-106*wfigSm(d,1.75,2.35),thick:(y,d)=>5+(11-5*Math.sin(d)**2)*wfigSm(y,1600,1715)+6*wfigSm(y,1685,1715)*(1-wfigSm(y,1715,1739))*(1-wfigSm(d,0.6,1.8)),
+  line:d=>1701-6*wfigSm(d,0.2,0.75)-46*wfigSm(d,0.7,1.3)+16*wfigSm(d,1.4,1.62)-106*wfigSm(d,1.75,2.35),thick:(y,d)=>5+(11-5*Math.sin(d)**2*(1-wfigSm(y,1690,1728)))*wfigSm(y,1600,1715)+6*wfigSm(y,1685,1715)*(1-wfigSm(y,1715,1739))*(1-wfigSm(d,0.6,1.8)),
   eye:[1636,12.5,5],brow:[1657.5,15.5,2.5],nose:1,lip:[21,1,'#b97a68'],jaw:0},
 /* 1.65 m; a plain knitted top worn over light trousers that stop at the ankle, flat shoes, hair to the neck */
 woman:{J:[[0,877,0],[0,1000,3],[0,1150,4],[0,1390,12],[0,1455,3],[151,1338,7],[156,1050,7],[156,812,1],[82,862,0],[82,466,0],[82,72,0],[82,17,-120],[156,729,1]],
@@ -189,7 +189,7 @@ function wfigStep(dt){
     q.setFromEuler(hp.rotation).multiply(leg.quaternion).multiply(shin.quaternion).invert();foot.quaternion.copy(q.multiply(q2.setFromEuler(E.set(f.p,l.yaw-f.m*0.09,0,'YXZ'))));
     B[o+6].rotation.x=Math.max(0,-f.p)*roll(f);
     /* the arm swings against the leg of its side */
-    const sw=-f.m*W.arm*(0.62+0.4*W.run)*back,am=B[o];am.rotation.set(sw+0.03+W.air*0.25-0.2*W.run,f.m*0.22*W.run,f.m*(0.075+0.12*W.run+0.3*W.air));B[o+1].rotation.set(W.elb+sw*(sw>0?0.7:0.5*W.run),0,-f.m*0.1*W.run);B[o+2].rotation.set(0.08,0,-f.m*0.05);/* the hand closes loosely when running */B[o+7].rotation.z=-f.m*(0.12+0.95*W.run)});
+    const sw=-f.m*W.arm*(0.62+0.4*W.run)*back,am=B[o];am.rotation.set(sw+0.03+W.air*0.25-0.2*W.run,f.m*W.run*(0.1+0.25*sw),f.m*(0.075+(0.1+0.3*Math.max(0,-sw))*W.run+0.3*W.air));B[o+1].rotation.set(W.elb+sw*(sw>0?0.7:0.5*W.run),0,-f.m*0.1*W.run);B[o+2].rotation.set(0.08,0,-f.m*0.05);/* the hand closes loosely when running */B[o+7].rotation.z=-f.m*(0.12+0.95*W.run)});
   const u=A.userData,soft=!!T3.slow;u.spot.visible=soft&&!here.t;u.spot.position.y=(here.h-base)*s+0.008;if(u.mesh.castShadow===soft){u.mesh.castShadow=!soft;T3.shSig='';busy=true}
   if(W.anew){W.anew=false;busy=true}
   return busy||Math.abs(W.rel-r0)>1e-3}
