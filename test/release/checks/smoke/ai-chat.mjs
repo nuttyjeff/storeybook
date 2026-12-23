@@ -32,7 +32,7 @@ export const checks=[
 {id:'s-ai-team',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
   {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url};
-     q('#b-more').click();q('#m-ai').click();await w(120);const passShown=!q('#ai-pass').closest('label').hidden,keyHidden=q('#ai-key').closest('label').hidden,hint=q('#ai-pass').placeholder,sub=q('#ai-sub').textContent;
+     q('#b-more').click();q('#m-ai').click();await w(120);/* with nothing connected the assistant opens on its Built in tab (23 Dec 2026): the Claude tab is chosen as a person would */q('#ai-tabs [data-prov="claude"]').click();await w(120);const passShown=!q('#ai-pass').closest('label').hidden,keyHidden=q('#ai-key').closest('label').hidden,hint=q('#ai-pass').placeholder,sub=q('#ai-sub').textContent;
      const p=q('#ai-pass');p.value='guess';p.dispatchEvent(new Event('change',{bubbles:true}));for(let i=0;i<60&&!/Wrong passcode/.test(q('#ai-conn').textContent);i++)await w(50);const bad=q('#ai-conn').textContent;
      p.value='letmein';p.dispatchEvent(new Event('change',{bubbles:true}));for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);const conn=q('#ai-conn').textContent,models=[...q('#ai-model').options].map(x=>x.value).sort();
      q('#ai-in').value='add a lobby';q('#ai-send').click();for(let i=0;i<80&&q('#ai-bar').hidden;i++)await w(50);const made=o.S().objs.some(x=>x.name==='Claude lobby');o.aiReject();await w(60);
