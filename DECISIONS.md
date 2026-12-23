@@ -4,7 +4,17 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+### U1. Which walking distance to an exit the app checks against (23 Dec 2026)
+
+- **What it is.** Checks measures how far each room is from an exit and warns when it is too far. Until now it compared every building with 30 m, a starting value and not a rule.
+- **Where it shows.** Checks, the walking-distance colours on the plan, and the design review.
+- **Why it came up.** On an eight-storey sprinklered office Checks warned about two rooms at 32.1 m and 36.3 m, while the design review, which uses the approved fire rule, raised nothing. For a sprinklered office with two ways out, rule ARC-41 allows 75 m (SCDF Fire Code 2023, Table 2.2A). With one way out it is 30 m; without sprinklers, 45 m and 15 m.
+- **Options.**
+  - (a) Follow rule ARC-41 for the building's use, sprinklers and ways out, on buildings the app planned. A figure you type yourself always wins. Checks and the design review then agree.
+  - (b) Keep 30 m for everything. Stricter than the rule for some buildings and looser for others: an office without sprinklers and with one way out is allowed only 15 m.
+- **Cost and risk.** Nothing to run; can be changed back. The risk in (a) is fewer warnings, and it depends on the use and the sprinklers being set correctly. A plan drawn by hand keeps 30 m. Either way the app is advisory and a qualified person must check.
+- **Recommendation: (a).** 30 m has no source, and it can miss a real fault as easily as raise a false one.
+- **Meanwhile.** Built as (a) on the trials branch, not merged yet.
 
 ## Answered
 
