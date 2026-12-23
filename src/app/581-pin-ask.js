@@ -194,7 +194,7 @@ function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That p
    with no pin (the tutorial, an import, a typed change) is left exactly as it was ---- */
 {const acc=aiAccept,rej=aiReject;
   aiAccept=function(){const id=AI.pending&&AI.pending.pin,r=acc.apply(this,arguments);if(id){try{const p=pinAskFind(id);if(p&&p.done)toast(`Changes kept and pin ${Number(pinNo(p))||''} resolved. Undo takes both back.`);render();pinNotes()}catch(e){console.error(e)}}return r};
-  aiReject=function(){const id=AI.pending&&AI.pending.pin,r=rej.apply(this,arguments);if(id){try{const p=pinAskFind(id);if(p){p.ai={st:'undone',at:new Date().toISOString()};markDirty()}render();pinNotes()}catch(e){console.error(e)}}return r}}
+  aiReject=function(){const id=AI.pending&&AI.pending.pin,r=rej.apply(this,arguments);if(id){try{const p=pinAskFind(id);/* a pin an earlier change had already resolved keeps that record: only its follow-up was undone */if(p&&!(p.done&&p.ai&&p.ai.st==='done')){p.ai={st:'undone',at:new Date().toISOString()};markDirty()}render();pinNotes()}catch(e){console.error(e)}}return r}}
 /* ---- a question the assistant asked about a pin is answered where it was asked. While that question is the last thing in the chat, what is typed in the
    assistant's box goes on with the same pin: the missing part ("500 left", a name) is joined to the comment, "yes" presses the one button there is, "no"
    leaves it. Only when the two together read as a change at the pin: anything else typed there is an ordinary message, sent as it always was ---- */
