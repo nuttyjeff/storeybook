@@ -85,8 +85,7 @@ function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o
 /* how the result is first seen: the building itself, and in 2D the architecture alone. Drawn all together, the services hide the rooms. A place on one floor of a building
    has no outside of its own, so it opens on its plan */
 function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true}
-/* the lights belong to both, architecture and electrical (492) */
-const wholeWhere=()=>'In 2D the plan shows the architecture, with its lights. For sockets, ducts, pipes and the rest, choose one in the Show box.';
+const wholeWhere=()=>'In 2D the plan shows the architecture. For lights, sockets, ducts, pipes and the rest, choose one in the Show box.';
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */

@@ -50,6 +50,7 @@ var SYNC_REV={},SYNC_HIST={};
 function syncSeen(k,rev,txt){const h=SYNC_HIST[k]||(SYNC_HIST[k]=new Map());h.set(rev,txt);while(h.size>24)h.delete(h.keys().next().value)}
 function saveTabData(t,plan){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
   if(t&&typeof syncApply==='function'&&!store.off){const k='osk-tab-'+t.id,now=store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k]){try{syncApply(t,now)}catch(e){console.error('sync',e)}if(t===curTab&&!AI.pending)plan=S;else if(t!==curTab)plan=t.S}}
+  /* a change that is still a preview is not stored; pins written meanwhile are (585) */plan=planKept(plan);
   try{syncFloorOut(plan)}catch(e){console.error(e)}if(!twinHolds(plan,t))PLANS.put(plan);const key=t?'osk-tab-'+t.id:'osk-plan';const sy=t?{_sync:{rev:uid(),par:SYNC_REV[key]||null}}:{};const done=txt=>{if(t){SYNC_BASE[key]=txt;SYNC_REV[key]=sy._sync.rev;syncSeen(key,sy._sync.rev,txt)}};
   const txt=JSON.stringify(Object.assign({},plan,sy));if(store.set(key,txt)){done(txt);return'full'}
   if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},plan,{underlay:Object.assign({},plan.underlay,{src:null})},sy));if(store.set(key,lite)){done(lite);return'lite'}}return false}
@@ -63,7 +64,7 @@ function setStatus(){if(typeof tabs!=='undefined'&&tabs&&tabs.length)renderTabs(
   const el=$('#status');const st=AS.state;
   el.className='status '+(st==='pending'?'pending':st==='fail'?'bad':st==='lite'?'dirty':'saved');
   const a=st==='pending'?'Saving in this browser…':st==='fail'?'Not autosaved: browser storage is full or blocked. Save to a file':st==='lite'?'Autosaved without the drawing (too big) '+ago(AS.at):st==='full'?'Autosaved in this browser '+ago(AS.at):'Autosave on (this browser)';
-  const f=fileHandle?(dirty?' · Not yet saved to '+fileHandle.name:' · Saved to '+fileHandle.name):AS.fileNote?' · '+AS.fileNote:' · not saved to a file';
+  const f=(fileHandle?(dirty?' · Not yet saved to '+fileHandle.name:' · Saved to '+fileHandle.name):AS.fileNote?' · '+AS.fileNote:' · not saved to a file')+(AI.pending&&!dirty&&(fileHandle||AS.fileNote)?' (without the preview)':'');
   el.querySelector('span').textContent=a+f;el.title='Click for how saving works';
 }
 setInterval(()=>{if(AS.state==='full'||AS.state==='lite')setStatus()},15000);
