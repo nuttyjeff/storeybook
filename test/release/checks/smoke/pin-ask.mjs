@@ -4,23 +4,23 @@
    work: there was no button, "@ai" was only text, a pin had no status beyond Resolved, and a pin's id and number from a file reached the page as they were. */
 import fs from 'node:fs';import {ev,to3D} from './_lib.mjs';
 const SHOT=process.env.PIN_SHOTS,shot=async(pg,n)=>{if(SHOT){fs.mkdirSync(SHOT,{recursive:true});await pg.screenshot({path:`${SHOT}/${n}.png`})}};
-const DESK={sample:false,viewport:{width:1440,height:900}},PHONE={sample:false,phone:true};
-const T=(id,name,fn,open)=>({id,name,open:open||DESK,timeout:120000,run:async pg=>{const d={};try{const ok=await fn(pg,d);d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);return{pass:false,detail:d}}}});
+export const DESK={sample:false,viewport:{width:1440,height:900}},PHONE={sample:false,phone:true};
+export const T=(id,name,fn,open)=>({id,name,open:open||DESK,timeout:120000,run:async pg=>{const d={};try{const ok=await fn(pg,d);d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);return{pass:false,detail:d}}}});
 /* a small plan drawn by hand: two rooms, a desk, and two chairs side by side 650 mm apart */
-const HAND=[{do:'room',name:'Meeting room 2',x:0,y:0,w:8000,h:6000},{do:'room',name:'Store',x:8000,y:0,w:4000,h:6000},{do:'place',code:'WS1470',x:2000,y:2000},{do:'place',code:'CH-TASK',x:5000,y:4000},{do:'place',code:'CH-TASK',x:6300,y:4000}];
+export const HAND=[{do:'room',name:'Meeting room 2',x:0,y:0,w:8000,h:6000},{do:'room',name:'Store',x:8000,y:0,w:4000,h:6000},{do:'place',code:'WS1470',x:2000,y:2000},{do:'place',code:'CH-TASK',x:5000,y:4000},{do:'place',code:'CH-TASK',x:6300,y:4000}];
 /* the owner's office as the planner draws it: one pantry, two meeting rooms */
-const OFFICE=[{do:'plan_floor',storeys:1,use:'office',size:[40,25],people:80,tenant:true,toilets:true,rooms:[{name:'Open office',qty:1,seats:80,per:'floor'},{name:'Meeting room',qty:2,seats:6,per:'building'},{name:'Pantry',qty:1,area:20,per:'building'},{name:'Store',qty:1,per:'building'}]}];
-const setup=(pg,cmds)=>ev(pg,cmds=>{const o=window.__osp;o.newTab(o.blankPlan(),true);const r=o.aiRun(cmds);o.P().me='Jeff';o.fit();o.render();return r.err},cmds);
+export const OFFICE=[{do:'plan_floor',storeys:1,use:'office',size:[40,25],people:80,tenant:true,toilets:true,rooms:[{name:'Open office',qty:1,seats:80,per:'floor'},{name:'Meeting room',qty:2,seats:6,per:'building'},{name:'Pantry',qty:1,area:20,per:'building'},{name:'Store',qty:1,per:'building'}]}];
+export const setup=(pg,cmds)=>ev(pg,cmds=>{const o=window.__osp;o.newTab(o.blankPlan(),true);const r=o.aiRun(cmds);o.P().me='Jeff';o.fit();o.render();return r.err},cmds);
 /* a pin put on the plan and opened in the Review tab, as dropping one does */
-const pin=async(pg,x,y,text)=>{const id=await ev(pg,([x,y,text])=>{const o=window.__osp,S=o.S();S.pins=S.pins||[];const p=o.newPin(x,y);p.text=text||'';S.pins.push(p);o.render();o.showTab('notes');return p.id},[x,y,text||'']);await pg.waitForTimeout(120);return id};
-const sendBtn=async(pg,id)=>{await ev(pg,id=>{const b=[...document.querySelectorAll('#p-notes [data-pinask]')].find(e=>e.dataset.pinask===id);b.scrollIntoView({block:'nearest'});b.click()},id);await pg.waitForTimeout(450)};
-const st=(pg,id)=>ev(pg,id=>{const o=window.__osp,S=o.S(),A=o.AI(),p=(S.pins||[]).find(q=>q.id===id),g=[...document.querySelectorAll('#L-pins [data-pin]')].find(e=>e.dataset.pin===id),row=[...document.querySelectorAll('#p-notes [data-pinask]')].find(e=>e.dataset.pinask===id),it=row&&row.closest('.pin-item');
+export const pin=async(pg,x,y,text)=>{const id=await ev(pg,([x,y,text])=>{const o=window.__osp,S=o.S();S.pins=S.pins||[];const p=o.newPin(x,y);p.text=text||'';S.pins.push(p);o.render();o.showTab('notes');return p.id},[x,y,text||'']);await pg.waitForTimeout(120);return id};
+export const sendBtn=async(pg,id)=>{await ev(pg,id=>{const b=[...document.querySelectorAll('#p-notes [data-pinask]')].find(e=>e.dataset.pinask===id);b.scrollIntoView({block:'nearest'});b.click()},id);await pg.waitForTimeout(450)};
+export const st=(pg,id)=>ev(pg,id=>{const o=window.__osp,S=o.S(),A=o.AI(),p=(S.pins||[]).find(q=>q.id===id),g=[...document.querySelectorAll('#L-pins [data-pin]')].find(e=>e.dataset.pin===id),row=[...document.querySelectorAll('#p-notes [data-pinask]')].find(e=>e.dataset.pinask===id),it=row&&row.closest('.pin-item');
   return{state:p?o.pinAskState(id):'gone',done:!!(p&&p.done),by:p&&p.doneBy||'',ai:p&&p.ai?p.ai.st:'',rep:p?(p.replies||[]).map(r=>r.by+': '+r.text):[],text:p?p.text:'',pend:A.pending?{pin:A.pending.pin,own:!!A.pending.own,n:A.pending.n}:null,log:A.log.map(m=>m.who+': '+m.text),btn:[...document.querySelectorAll('#ai-log [data-wd]')].map(b=>b.textContent),
     mark:g?g.getAttribute('class').replace('pin-m','').trim()+'|'+g.textContent:'',row:it?{cls:it.className,tick:it.querySelector('[data-pindone]').checked,st:(it.querySelector('.pin-st')||{}).textContent||'',pl:(it.querySelector('.pin-pl')||{}).textContent||''}:null,n:S.objs.length,toast:document.querySelector('#toast').hidden?'':document.querySelector('#toast').textContent}},id);
-const has=(pg,id)=>ev(pg,id=>!!window.__osp.byId(id),id);
-const firstOf=(pg,re)=>ev(pg,re=>{const o=window.__osp.S().objs.find(q=>new RegExp(re).test((q.code||'')+' '+(q.name||'')));return o?{id:o.id,x:o.x,y:o.y,r:o.r||0}:null},re);
-const accept=async pg=>{await ev(pg,()=>{const b=document.querySelector('#ai-pend [data-aip="accept"]')||document.querySelector('#ai-bar [data-ai="accept"]');b.click()});await pg.waitForTimeout(250)};
-const lastAI=d=>d.log.filter(t=>t.startsWith('ai: ')).pop()||'';
+export const has=(pg,id)=>ev(pg,id=>!!window.__osp.byId(id),id);
+export const firstOf=(pg,re)=>ev(pg,re=>{const o=window.__osp.S().objs.find(q=>new RegExp(re).test((q.code||'')+' '+(q.name||'')));return o?{id:o.id,x:o.x,y:o.y,r:o.r||0}:null},re);
+export const accept=async pg=>{await ev(pg,()=>{const b=document.querySelector('#ai-pend [data-aip="accept"]')||document.querySelector('#ai-bar [data-ai="accept"]');b.click()});await pg.waitForTimeout(250)};
+export const lastAI=d=>d.log.filter(t=>t.startsWith('ai: ')).pop()||'';
 export const checks=[
 T('s-pin-ask-place','A pin dropped with the Pin tool opens its comment; under the box the app shows the place it worked out (the room, the thing the pin is on, what is near) and a "Send to assistant" button; the pin is open and nothing is sent or changed by dropping it',async(pg,d)=>{d.e=await setup(pg,HAND);const desk=await firstOf(pg,'WS1470');
   await pg.click('.dock [data-tool="pin"]');const c=await ev(pg,([x,y])=>{const o=window.__osp,V=o.view(),r=document.querySelector('#plan').getBoundingClientRect();return[r.left+(x-V.x)*V.k,r.top+(y-V.y)*V.k]},[desk.x,desk.y]);await pg.mouse.click(c[0],c[1]);await pg.waitForTimeout(500);

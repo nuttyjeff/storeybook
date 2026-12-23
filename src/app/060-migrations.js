@@ -125,18 +125,19 @@ function normObj(o,seen){
 /* review pins from a file (23 Dec 2026, with the pins that call the assistant, 581-pin-ask.js). A pin's id and number are written into the page, so one
    from someone else's file is made safe here: the id must look like an id or a new one is given, the number must be a whole number, the comment and the
    names must be text, a reply must be a reply, and the assistant's record must be one of the three it writes. Nothing is added to a pin that was right, so
-   an old plan opens as it was saved. The limits are guards against a hostile file, set far above any real review: nothing a person wrote is cut */
-const PIN_LIM={pins:2000,replies:200,text:10000,name:80};
-function pinClean(L,notes){let cut=0;const str=(v,n)=>{if(typeof v!=='string')return'';if(v.length>n){cut++;return v.slice(0,n)}return v},when=v=>typeof v==='string'&&v.length<=40,seen=new Set();
-  let out=L.filter(p=>p&&typeof p==='object'&&!Array.isArray(p)).map(p=>{const q=Object.assign({},p);q.x=num(q.x,0);q.y=num(q.y,0);
+   an old plan opens as it was saved. The limits are guards against a hostile file, set far above what the boxes in the Review tab take (box, talk), so nothing a person
+   wrote is cut on opening; a thread past them loses its oldest replies, and the notice names the pins */
+const PIN_LIM={pins:2000,replies:400,text:100000,name:80,box:10000,talk:200,me:60};
+function pinClean(L,notes){const cut=[];let now=0;const str=(v,n)=>{if(typeof v!=='string')return'';if(v.length>n){cut.push(now);return v.slice(0,n)}return v},when=v=>typeof v==='string'&&v.length<=40,seen=new Set();
+  let out=L.filter(p=>p&&typeof p==='object'&&!Array.isArray(p)).map((p,i)=>{const q=Object.assign({},p);now=Number.isInteger(q.no)&&q.no>0?q.no:i+1;if(q.roof!=null){if(q.roof)q.roof=1;else delete q.roof}q.x=num(q.x,0);q.y=num(q.y,0);
     if(!(typeof q.id==='string'&&SAFE_ID.test(q.id))||seen.has(q.id))q.id=uid();seen.add(q.id);if(q.lv!=null&&!(typeof q.lv==='string'&&SAFE_ID.test(q.lv)))q.lv=null;
     if(q.no!=null&&!(Number.isInteger(q.no)&&q.no>0&&q.no<1e9))delete q.no;if(q.text!=null)q.text=str(q.text,PIN_LIM.text);if(q.done!=null&&typeof q.done!=='boolean')q.done=!!q.done;
     ['by','doneBy'].forEach(k=>{if(q[k]!=null)q[k]=str(q[k],PIN_LIM.name)});['at','doneAt'].forEach(k=>{if(q[k]!=null&&!when(q[k]))delete q[k]});
-    if(q.replies!=null){if(!Array.isArray(q.replies))delete q.replies;else{let R=q.replies.filter(r=>r&&typeof r==='object'&&!Array.isArray(r));if(R.length>PIN_LIM.replies){cut++;R=R.slice(0,PIN_LIM.replies)}
+    if(q.replies!=null){if(!Array.isArray(q.replies))delete q.replies;else{let R=q.replies.filter(r=>r&&typeof r==='object'&&!Array.isArray(r));if(R.length>PIN_LIM.replies){cut.push(now);R=R.slice(-PIN_LIM.replies)}
       q.replies=R.map(r=>{const z=Object.assign({},r,{by:str(r.by,PIN_LIM.name),at:when(r.at)?r.at:'',text:str(r.text,PIN_LIM.text)});if(z.ai!=null){if(z.ai)z.ai=1;else delete z.ai}return z})}}
-    if(q.ai!=null){const a=q.ai;if(a&&typeof a==='object'&&['done','failed','undone'].includes(a.st)){const z={st:a.st};if(when(a.at))z.at=a.at;if(a.via==='here'||a.via==='ai')z.via=a.via;const I=Array.isArray(a.ids)?a.ids.filter(i=>typeof i==='string'&&SAFE_ID.test(i)).slice(0,8):[];if(I.length)z.ids=I;q.ai=z}else delete q.ai}
+    if(q.ai!=null){const a=q.ai;if(a&&typeof a==='object'&&['done','failed','undone'].includes(a.st)){const z={st:a.st};if(when(a.at))z.at=a.at;if(a.via==='here'||a.via==='ai')z.via=a.via;const I=Array.isArray(a.ids)?a.ids.filter(i=>typeof i==='string'&&SAFE_ID.test(i)).slice(0,8):[];if(I.length)z.ids=I;if(typeof a.x==='number'&&typeof a.y==='number'){z.x=num(a.x,0);z.y=num(a.y,0)}q.ai=z}else delete q.ai}
     return q});
-  if(out.length>PIN_LIM.pins){cut++;out=out.slice(0,PIN_LIM.pins)}if(cut&&notes)notes.push('Some review comments in this file were longer, or more, than the planner keeps: the rest was left out');return out}
+  if(notes){const N=[...new Set(cut)];if(N.length)notes.push(`${N.length>1?'Pins':'Pin'} ${N.slice(0,8).join(', ')}${N.length>8?` and ${N.length-8} more`:''} held more than the planner keeps: the end of a very long text, or the oldest replies, were left out`);if(out.length>PIN_LIM.pins)notes.push(`This file has ${out.length} pins. The first ${PIN_LIM.pins} were kept`)}return out.slice(0,PIN_LIM.pins)}
 /* any saved plan, any version -> current in-memory plan */
 const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
