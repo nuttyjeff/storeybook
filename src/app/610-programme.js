@@ -240,7 +240,7 @@ const N0=v=>+v>0?+v:0;
 function progOpen(tab){closePops();if(typeof tab==='string')PROG.tab=tab;$('#prog-modal').hidden=false;progUI()}
 function progEdit(fn){checkpoint();if(!S.prog){S.prog=PROG.tmp||progDefault();PROG.tmp=null}fn(S.prog);markDirty();progSync();progUI()}
 function progAskAI(){const b=S.brief;if(!b)return;const k=briefCheck(),has=planHasRooms();if(!has)return progBuild();$('#prog-modal').hidden=true;aiOpen();
-  aiSend(`The requirements changed. Update the plan so it meets the brief again. Change as little as possible: keep rooms that still fit, resize or add only what is needed, and keep every name as the brief has it.\nNot met now:\n- ${k.fails.join('\n- ')}\nBrief:\n${JSON.stringify({floors:b.floors,rooms:b.rooms,notes:b.notes})}`,'Update the layout to the changed requirements')}
+  aiSend(`The requirements changed. Update the plan so it meets the brief again. Change as little as possible: keep rooms that still fit, resize or add only what is needed, and keep every name as the brief has it.\nNot met now:\n- ${k.fails.join('\n- ')}\nBrief:\n${JSON.stringify({floors:b.floors,rooms:briefPlain(b.rooms),notes:b.notes})}`,'Update the layout to the changed requirements')}
 if($('#prog-modal')){
   $('#prog-tabs').innerHTML=[['project','Project'],['people','People'],['spaces','Spaces'],['servers','Servers'],['accom','Accommodation'],['result','Result'],['stack','Stacking'],['norms','Norms'],['rules','Code rules']].map(t=>`<button type="button" role="tab" data-pt="${t[0]}">${t[1]}</button>`).join('');
   $('#prog-modal').addEventListener('click',e=>{const t=e.target;const tb=t.closest('[data-pt]');if(tb){PROG.tab=tb.dataset.pt;progUI();return}const b=t.closest('[data-pg]');if(!b)return;const a=b.dataset.pg,k=b.dataset.pk;
