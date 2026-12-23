@@ -134,7 +134,7 @@ function pinClean(L,notes){let cut=0;const str=(v,n)=>{if(typeof v!=='string')re
     ['by','doneBy'].forEach(k=>{if(q[k]!=null)q[k]=str(q[k],PIN_LIM.name)});['at','doneAt'].forEach(k=>{if(q[k]!=null&&!when(q[k]))delete q[k]});
     if(q.replies!=null){if(!Array.isArray(q.replies))delete q.replies;else{let R=q.replies.filter(r=>r&&typeof r==='object'&&!Array.isArray(r));if(R.length>PIN_LIM.replies){cut++;R=R.slice(0,PIN_LIM.replies)}
       q.replies=R.map(r=>{const z=Object.assign({},r,{by:str(r.by,PIN_LIM.name),at:when(r.at)?r.at:'',text:str(r.text,PIN_LIM.text)});if(z.ai!=null){if(z.ai)z.ai=1;else delete z.ai}return z})}}
-    if(q.ai!=null){const a=q.ai;if(a&&typeof a==='object'&&['done','failed','undone','asked'].includes(a.st)){const z={st:a.st};if(when(a.at))z.at=a.at;if(a.via==='here'||a.via==='ai')z.via=a.via;const I=Array.isArray(a.ids)?a.ids.filter(i=>typeof i==='string'&&SAFE_ID.test(i)).slice(0,8):[];if(I.length)z.ids=I;q.ai=z}else delete q.ai}
+    if(q.ai!=null){const a=q.ai;if(a&&typeof a==='object'&&['done','failed','undone','asked','answered'].includes(a.st)){const z={st:a.st};if(when(a.at))z.at=a.at;if(a.via==='here'||a.via==='ai')z.via=a.via;const I=Array.isArray(a.ids)?a.ids.filter(i=>typeof i==='string'&&SAFE_ID.test(i)).slice(0,8):[];if(I.length)z.ids=I;q.ai=z}else delete q.ai}
     return q});
   if(out.length>PIN_LIM.pins){cut++;out=out.slice(0,PIN_LIM.pins)}if(cut&&notes)notes.push('Some review comments in this file were longer, or more, than the planner keeps: the rest was left out');return out}
 /* any saved plan, any version -> current in-memory plan */

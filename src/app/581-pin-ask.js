@@ -22,7 +22,7 @@ const pinPlural=n=>{n=String(n).toLowerCase();return /[^aeiou]y$/.test(n)?n.slic
 const pinMm=v=>{v=Math.round(v);return v>=1000&&v%100===0?(v/1000)+' m':v+' mm'};
 const PINASK_CAN='At a pin the app can do these itself, for free: delete, move ("move this 500 left") or turn the thing the pin is on or nearest to; rename the room ("rename this room to Library"); and on a building the planner made, make the room bigger or smaller, or remove it.';
 /* the app answers a pin itself when no AI is connected, when the Built in tab is picked, or when a person presses "Let the app do it"; with an AI connected pins go to it (582) */
-const PINASK_HELD='Your connected AI was not asked, so no request was used. To ask it, pick its tab in the assistant and send the pin again.';
+const PINASK_HELD='Your connected AI was not asked, so no request was used. To ask it, pick its tab in the assistant and send the pin again.',PINASK_HELD2='Your connected AI was not asked, so no request was used. To ask it, press Send to assistant under the pin.';
 const pinAskLive=()=>{try{return aiIsP()||wordsLive()}catch(e){return false}};
 /* the thing a request with no name in it is about: what this pin changed last time, else what the pin is on, else the one thing clearly nearest. null: none, or two as near as each other */
 function pinFirst(pl){const N=pl.near||[];if(pl.last)return pl.last;if(pl.on)return pl.on;if(!N.length)return null;return N.length===1||N[1].d-N[0].d>PINASK.tie?N[0]:null}
@@ -108,12 +108,16 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
     const mk=(mx,my,say)=>q=>{if(q.fx)return NO(LOCK);if(q.ax&&(q.ax==='none'||(q.ax==='x'&&my)||(q.ax==='y'&&mx)))return NO(`a ${q.kind} stays in its wall: ${q.ax==='none'?'on a wall at an angle it is not moved from a pin':'here it moves '+(q.ax==='x'?'left or right':'up or down')+' along it'}`);return{k:'cmd',cmds:[{do:'move',ids:[q.id],dx:mx,dy:my}],ids:[q.id],say:`Moved ${q.name} ${say}`}};
     if(!parts.length){const T=pinTarget(pl,W);if(T.no)return NO(T.no);if(!dir||!T.t)return{k:'ask',ask:'Which way and how far? Type it here, such as "500 left". Left, right, up and down are as you see the plan; a bare number is millimetres. Nothing has changed yet.'};
       return{k:'ask',ask:`How far ${dir}? Press one, or type the distance here, such as "250": a bare number is millimetres. Nothing has changed yet.`,opts:[100,500,1000].map(v=>({label:pinMm(v),res:mk(DV[dir][0]*v,DV[dir][1]*v,`${pinMm(v)} ${dir}`)(T.t)}))}}
-    if(dir)return NO('I read one distance but two directions. Give each direction its distance: "500 left, 300 up"');if(Math.abs(dx)>PINASK.far||Math.abs(dy)>PINASK.far)return NO('that is further than 100 m, which I take as a slip. A bare number is millimetres');if(!dx&&!dy)return NO('those distances cancel out, so nothing would move');
+    /* "move this left", then "500 left": the same direction said twice is one */if(dir&&!(parts.length===1&&parts[0].endsWith(' '+dir)))return NO('I read one distance but two directions. Give each direction its distance: "500 left, 300 up"');if(Math.abs(dx)>PINASK.far||Math.abs(dy)>PINASK.far)return NO('that is further than 100 m, which I take as a slip. A bare number is millimetres');if(!dx&&!dy)return NO('those distances cancel out, so nothing would move');
     return pick(W,mk(dx,dy,parts.join(' and ')))}
   return NO('I did not follow that as a change the app can make at a pin')}
 /* ---- in the app ---- */
 const pinAskFind=id=>(S.pins||[]).find(q=>q&&q.id===id)||null;
-const pinNotes=()=>{try{const e=$('#p-notes');if(e&&!e.hidden)renderNotes()}catch(e){console.error(e)}};
+const pinNotes=()=>{try{const e=$('#p-notes');if(e&&!e.hidden)renderNotes(true)}catch(e){console.error(e)}};
+/* the Review tab drawn again round the box somebody is typing in: every other pin is replaced, and of the pin with the cursor only its status, its button and its thread */
+function pinNotesPart(el,h){const a=document.activeElement,t=document.createElement('template'),idOf=n=>{const e=n.querySelector('[data-pintext]');return e?e.dataset.pintext:null};t.innerHTML=h;const old=new Map([...el.querySelectorAll('.pin-item')].map(n=>[idOf(n),n]));
+  t.content.querySelectorAll('.pin-item').forEach(n=>{const o=old.get(idOf(n)),box=q=>q.querySelector('[data-pinrep]');if(!o)return;if(!o.contains(a)){box(n).value=box(o).value;o.replaceWith(n);return}
+    o.className=n.className;const x=o.querySelector('.pin-ask'),y=n.querySelector('.pin-ask');if(x&&y)x.replaceWith(y);o.querySelectorAll('.pin-rep').forEach(r=>r.remove());const at=o.querySelector('.pin-reply');n.querySelectorAll('.pin-rep').forEach(r=>o.insertBefore(r,at));box(o).placeholder=box(n).placeholder;const b=o.querySelector('[data-pinrepgo]'),c=n.querySelector('[data-pinrepgo]');if(b&&c)b.textContent=c.textContent})}
 function pinKind(o){if(o.t==='wall')return o.site==='road'?'road':o.site?'fence':'wall';if(o.t==='text')return'text';if(o.t==='dim')return'dimension';if(svcRun(o))return SVC_SYS[svcSys(o)].n.split(' ').pop().toLowerCase();
   if(isWin(o))return'window';if(isOpening(o))return'door';if(isCol(o))return'column';if(isBeam(o))return'beam';if(isCore(o))return /^LF/i.test(o.code||'')||/lift/i.test(o.name||'')?'lift':/^ST/i.test(o.code||'')||/stair/i.test(o.name||'')?'stair':'shaft';
   if(o.shape==='chair'||o.cat==='Seating')return'chair';if(o.cat==='Workstation')return'desk';if(isCeil(o))return /light|lamp|lumin/i.test(o.name||'')?'light':'ceiling item';if(o.cat==='Partition')return'partition';return o.t==='item'?String(o.cat||'item').toLowerCase():String(o.t||'thing')}
@@ -125,17 +129,20 @@ function pinDist(o,x,y){try{if(o.t==='item'&&o.x!=null){const q=rotPt(x,y,o.x,o.
     const b=objBox(o);return Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1))}catch(e){return Infinity}}
 function pinThing(o,d){const b=objBox(o),k=pinKind(o),wall=isOpening(o)||isWallMount(o),r=((Math.round(+o.r||0)%180)+180)%180;
   return{id:o.id,kind:k,name:String(svcRun(o)?svcRunName(o):objLabel(o)).slice(0,60),d:Math.round(d),words:PINASK_SYN[k]||[],r:+o.r||0,turn:o.x!=null&&(o.t==='item'||o.t==='text')&&!wall,fx:!!fixed(o),ax:wall?(r===0?'x':r===90?'y':'none'):null,cx:Math.round((b.x0+b.x1)/2),cy:Math.round((b.y0+b.y1)/2),a:Math.round((b.x1-b.x0)*(b.y1-b.y0))}}
+/* the other room a thing stands in: outside this room's outline, and wholly inside that one. A wall, a door or a wall item on this room's own outline is this room's */
+function pinNextDoor(o,poly,rooms){if(!poly||!rooms.length)return null;const line=o.pts||(o.t==='dim'?[o.a,o.b]:null),P2=line?line.concat(line.slice(1).map((q,i)=>[(q[0]+line[i][0])/2,(q[1]+line[i][1])/2])):[[+o.x||0,+o.y||0]];
+  if(P2.some(q=>pointInPoly(q[0],q[1],poly))||((line||isOpening(o)||isWallMount(o))&&pinAiIn(P2,poly,PINAI.edge)))return null;return rooms.find(r=>r.pts&&P2.every(q=>pointInPoly(q[0],q[1],r.pts)))||null}
 /* the place of a pin on the open floor (the caller opens the pin's floor first). lite: for the line under the comment, drawn with the Review tab: it
    leaves out what the planner knows of the room, which only a send needs, so drawing the tab never touches the plan */
-function pinPlace(p,lite){const x=+p.x||0,y=+p.y||0,b=S.bld&&!roofMode?S.bld:null,l=b?bldLevel(S):null,nm=b?levelNames(b):null,rm=roomAt(x,y),L=[];
-  S.objs.forEach(o=>{if(!o||o.t==='room'||!visible(o)||!pickable(o))return;const d=pinDist(o,x,y);if(d<=PINASK.reach)L.push(pinThing(o,d))});L.sort((a,c)=>(a.d-c.d)||(a.a-c.a));
+function pinPlace(p,lite){const x=+p.x||0,y=+p.y||0,b=S.bld&&!roofMode?S.bld:null,l=b?bldLevel(S):null,nm=b?levelNames(b):null,rm=roomAt(x,y),oth=rm?S.objs.filter(o=>o.t==='room'&&o!==rm&&o.id!==rm.id):[],L=[];
+  S.objs.forEach(o=>{if(!o||o.t==='room'||!visible(o)||!pickable(o))return;const d=pinDist(o,x,y);/* a thing in the next room, behind the wall, is not "at" the pin however near it is */if(d<=PINASK.reach&&!(rm&&d>0&&pinNextDoor(o,rm.pts,oth)))L.push(pinThing(o,d))});L.sort((a,c)=>(a.d-c.d)||(a.a-c.a));
   const near=L.slice(0,PINASK.max),on=near.find(q=>q.d===0)||null;let wall=null,plan=null,last=null,planned=false;
   try{const w=wallAt([x,y],PINASK.wall);if(w&&w.src)wall={id:w.src.id,d:Math.round(w.pd),room:w.src.t==='room'?w.src.name:null}}catch(e){}
   try{const o=!lite&&!!S.bld&&typeof wordsPlanned==='function'&&wordsPlanned();planned=!!o;if(o&&rm){const rows=wordsRows(),base=String(rm.name||'').replace(/\s+\d+$/,'');let row=rows.find(r=>pinOne(r.name)===pinOne(base));
       if(!row){const k=archKind(rm.name),kin=rows.filter(r=>archKind(r.name)===k);if(kin.length===1&&!/^(other|open|core)$/.test(k))row=kin[0]}
       if(row){const br=(o.rooms||[]).find(r=>r.name===row.name);plan={name:row.name,n:Math.max(1,+row.n||0),each:!!(br&&br.per==='floor'&&(o.storeys||1)>1)}}}}catch(e){console.error(e)}
-  /* a follow-up with no name in it ("500 more to the left") is about the thing this pin changed last time, while that is still on this floor */
-  try{const a=p.ai;if(a&&a.st==='done'&&Array.isArray(a.ids)&&a.ids.length===1){const o=byId(a.ids[0]);if(o&&o.t!=='room'&&visible(o))last=pinThing(o,pinDist(o,x,y))}}catch(e){}
+  /* a follow-up with no name in it ("500 more to the left") is about the thing this pin changed last time, while that is still on this floor. The record keeps it through a question or a could-not that came after */
+  try{const a=p.ai;if(a&&Array.isArray(a.ids)&&a.ids.length===1){const o=byId(a.ids[0]);if(o&&o.t!=='room'&&visible(o))last=pinThing(o,pinDist(o,x,y))}}catch(e){}
   return{no:Number(pinNo(p))||0,lv:l?l.id:null,floor:l&&nm?nm[l.id]:'',x,y,room:rm?{id:rm.id,name:String(rm.name||'Room').slice(0,60),area:Math.round(Math.abs(polyArea(rm.pts))/1e5)/10}:null,on,near,wall,last,plan,planned,locked:!!S.locked,
     typical:b&&l&&!l.unique&&b.levels.filter(q=>!q.unique).length>1?b.levels.filter(q=>!q.unique).map(q=>nm[q.id]):null}}
 /* ---- the pin's status. "wait" is worked out from the waiting preview and never stored, so no save, autosave or undo step can keep it ---- */
@@ -147,7 +154,7 @@ const PINASK_MARK={failed:'!',busy:'…',asked:'?'},pinAskMark=(p,r)=>PINASK_MAR
 function pinAskRow(p){const st=pinAskState(p),X=pinAiRow(p,st),a=p.ai&&typeof p.ai==='object'?p.ai:null,here=!roofMode&&(!S.bld||!p.lv||p.lv===curLv());
   const msg=X.msg||(st==='wait'?['…','Waiting for you: Accept or Undo the change shown on the plan.']:st==='failed'?['!','The assistant could not do this. Its reply below says why.']:a&&a.st==='done'&&p.done?['✓','Done by the assistant.']:a&&a.st==='done'?['','Done by the assistant, then reopened.']:a&&a.st==='undone'?['','The assistant\'s change was undone. The pin is still open.']:null);
   let pl='';if(here&&(pinSel===p.id||visPins().length<=40)){try{pl=pinPlaceSay(pinPlace(p,true))}catch(e){console.error(e)}}
-  return`<div class="pin-ask">${msg?`<div class="pin-st ${st}">${msg[0]?`<b>${msg[0]}</b>`:''}<span>${esc(msg[1])}${X.tail||''}</span></div>`:''}${pl?`<div class="pin-pl" title="The place the assistant is told about. Drag the pin to change it."><b>Place</b> ${esc(pl)}</div>`:''}${X.btn||`<button type="button" class="btn sm" data-pinask="${esc(p.id)}" data-who="${esc(pinAiWho())}" title="Hand this comment and its place to the assistant. Typing @ai in the comment and pressing Enter does the same.">Send to assistant</button>`}${X.more||''}${X.who}</div>`}
+  return`<div class="pin-ask">${msg?`<div class="pin-st ${st}">${msg[0]?`<b>${msg[0]}</b>`:''}<span>${esc(msg[1])}${X.tail||''}</span></div>`:''}${pl?`<div class="pin-pl" title="The place the assistant is told about. Drag the pin to change it."><b>Place</b> ${esc(pl)}</div>`:''}${X.say||''}${X.btn||`<button type="button" class="btn sm" data-pinask="${esc(p.id)}" data-who="${esc(pinAiWho())}" title="${esc(pinAiTitle())}">Send to assistant</button>`}${X.more||''}${X.who}</div>`}
 {const st=document.createElement('style');st.id='pinask-css';st.textContent=`.pin-m.wait .pin-body{fill:#c77700}.pin-m.failed .pin-body{fill:#e5484d}.pin-bang{pointer-events:none}.pin-bang circle{fill:#fff;stroke:#a40e26;stroke-width:1.5px;vector-effect:non-scaling-stroke}.pin-bang text{fill:#a40e26;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .pin-item.wait .pin-no{background:#c77700}.pin-ask{display:flex;flex-direction:column;gap:5px;margin-top:6px}.pin-ask .btn{width:100%;justify-content:center;text-align:center}.pin-st{font-size:12px;display:flex;gap:6px;align-items:baseline;color:var(--muted)}.pin-st b{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:999px;font-size:11px;color:#fff;background:var(--muted);flex:none}
 .pin-st.wait b{background:#c77700}.pin-st.failed b{background:#a40e26}.pin-st.done b{background:#1f9d55}.pin-st.wait span,.pin-st.failed span{color:var(--ink)}.pin-pl{font-size:11.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}.pin-pl b{font-weight:600;color:var(--ink);margin-right:3px}.pin-rep.ai{border-left-color:var(--accent)}
@@ -156,10 +163,13 @@ function pinAskRow(p){const st=pinAskState(p),X=pinAiRow(p,st),a=p.ai&&typeof p.
 /* the colour key of a preview stands above the strip with Accept and Undo, not half behind it */@media (max-width:820px){body:has(#ai-panel.wstrip:not([hidden])) #cmp-legend{bottom:calc(132px + env(safe-area-inset-bottom,0px))}}`;document.head.appendChild(st)}
 /* ---- the outcome, written on the pin ---- */
 function pinAskDone(p,note,ids){const at=new Date().toISOString(),me=String(P.me||'').trim().slice(0,60);p.done=true;p.doneAt=at;p.doneBy=('Assistant'+(me?', accepted by '+me:'')).slice(0,80);p.ai={st:'done',at,via:'here'};
-  const I=(ids||[]).filter(i=>typeof i==='string').slice(0,8);if(I.length)p.ai.ids=I;p.replies=(Array.isArray(p.replies)?p.replies:[]).concat([{by:'Assistant',at,text:String(note||'Done').slice(0,PINASK.note),ai:1}])}
+  const I=(ids||[]).filter(i=>typeof i==='string').slice(0,8);if(I.length)p.ai.ids=I;const r={by:'Assistant',at,text:String(note||'Done').slice(0,PINASK.note),ai:1};p.replies=(Array.isArray(p.replies)?p.replies:[]).concat([r]);pinAiMine(p.id,r)}
+/* a follow-up on a pin already resolved that ends in a question or a could-not opens the pin again: something is waiting there. True when it did */
+function pinReopen(p){if(!p.done)return false;p.done=false;delete p.doneAt;delete p.doneBy;return true}
+/* what an earlier change at this pin touched stays on the record */const pinIds=p=>p.ai&&Array.isArray(p.ai.ids)&&p.ai.ids.length?{ids:p.ai.ids.slice()}:{};
 function pinAskFail(id,why,quiet){const p=pinAskFind(id);if(!p)return;const at=new Date().toISOString(),t=('Could not: '+String(why||'').replace(/\s+/g,' ')).slice(0,PINASK.note),R=Array.isArray(p.replies)?p.replies.slice():[],z=R[R.length-1];
-  checkpoint();p.ai={st:'failed',at,via:'here'};/* one line for could-not, the latest: a pin tried five times does not carry five of them */if(z&&z.ai&&/^Could not: /.test(z.text||''))R.pop();R.push({by:'Assistant',at,text:t,ai:1});p.replies=R;markDirty();
-  try{pinZoom(p)}catch(e){}if(!quiet)wordsMsg(`I could not do that at pin ${Number(pinNo(p))||''}: ${why}.\n\nNothing on the plan has changed. The pin stays open, marked "!".\n\n${PINASK_CAN}${pinAskLive()?'\n\n'+PINASK_HELD:''}`,[{label:'Show pin',keep:true,run:()=>pinShow(id)}]);render();pinNotes();pinAskEnd()}
+  checkpoint();const again=pinReopen(p);p.ai=Object.assign({st:'failed',at,via:'here'},pinIds(p));/* one line for could-not, the latest: a pin tried five times does not carry five of them */if(z&&z.ai&&/^Could not: /.test(z.text||''))R.pop();R.push({by:'Assistant',at,text:t,ai:1});p.replies=R;pinAiMine(id,R[R.length-1]);markDirty();
+  try{pinZoom(p)}catch(e){}if(!quiet)wordsMsg(`I could not do that at pin ${Number(pinNo(p))||''}: ${why}.\n\nNothing on the plan has changed. The pin ${again?'is open again':'stays open'}, marked "!".\n\n${PINASK_CAN}${pinAiOn()?'\n\n'+PINASK_HELD2:pinAskLive()?'\n\n'+PINASK_HELD:''}`,[{label:'Show pin',keep:true,run:()=>pinShow(id)}]);render();pinNotes();pinAskEnd()}
 /* go to a pin: its floor, the pin selected, the view 3 m round it, its comment in the Review tab */
 function pinZoom(p){if(is3D)return;const z=PINASK.zoom;fitBox({x0:p.x-z,y0:p.y-z,x1:p.x+z,y1:p.y+z});
   /* on a phone the preview strip stands over the bottom of the plan: the pin is lifted clear of it */if(PHONE()){try{const pn=$('#ai-panel .ai-panel'),r=pn&&!$('#ai-panel').hidden?pn.getBoundingClientRect():null,sv=svg.getBoundingClientRect(),py=sv.top+(p.y-V.y)*V.k,top=r&&r.top>innerHeight*0.3?r.top:innerHeight,want=sv.top+(top-sv.top)/2;if(Math.abs(py-want)>8){V.y+=(py-want)/V.k;applyView();render()}}catch(e){}}}
@@ -174,14 +184,15 @@ function pinShow(id){const p=pinAskFind(id);if(!p)return toast('That pin is no l
 /* ---- the hand-over ---- */
 function pinAsk(id,text){const p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');const say=pinAtStrip(text!=null?text:p.text).slice(0,PINASK.say);
   if(!say){toast('Write what you want changed first, then send it');try{openPin(id)}catch(e){}return}
-  /* the comment box lets go, or the Review tab would not redraw the pin's status and the late focus would take the cursor back */{const a=document.activeElement;if(a&&a.blur&&$('#p-notes').contains(a))a.blur();clearTimeout(pinFocT[0]);clearTimeout(pinFocT[1]);pinFocT=[]}
+  PINAI.words.set(id,{say,text:p.text});/* the comment box lets go, or the Review tab would not redraw the pin's status and the late focus would take the cursor back */{const a=document.activeElement;if(a&&a.blur&&$('#p-notes').contains(a))a.blur();clearTimeout(pinFocT[0]);clearTimeout(pinFocT[1]);pinFocT=[]}
   if(AI.busy)return toast('The assistant is busy. Send it again when it has finished.');
-  if(AI.pending){aiOpen();wordsMsg(`A change is still showing as a preview and has not been kept. Keep it or undo it, and I go on with pin ${Number(pinNo(p))||''}.`,[{label:'Keep it and go on',run:()=>{aiAccept();pinAsk(id,text)}},{label:'Undo it and go on',run:()=>{/* Undo puts the whole plan back as it was before the preview: a pin dropped, or a comment written, while it was showing comes along */const keep=clone(pinAskFind(id));aiReject();const q=pinAskFind(id);if(keep&&!q){checkpoint();S.pins=(S.pins||[]).concat([keep]);markDirty()}else if(keep&&q&&q.text!==keep.text){q.text=keep.text;markDirty()}pinAsk(id,text)}}]);return}
+  if(AI.pending){aiOpen();wordsMsg(`A change is still showing as a preview and has not been kept. Keep it or undo it, and I go on with pin ${Number(pinNo(p))||''}.`,[{label:'Keep it and go on',run:()=>{aiAccept();pinAsk(id,text)}},{label:'Undo it and go on',run:()=>{/* what was written on the pins meanwhile comes along (aiReject, 582). When it is this pin's own change that is undone, its thread says so before the new words: "too far" means nothing without what went too far */const q0=pinAskFind(id),own=AI.pending&&AI.pending.pin===id&&q0,said=own?(q0.replies||[]).filter(r=>r&&r.ai).pop():null;aiReject();const q=pinAskFind(id);
+    if(said&&q){const r={by:'Assistant',at:said.at,text:('Undone: '+said.text).slice(0,PINASK.note),ai:1},R=(q.replies||[]).slice(),i=R.length&&!R[R.length-1].ai?R.length-1:R.length;R.splice(i,0,r);q.replies=R;pinAiMine(id,r);markDirty()}pinAsk(id,text)}}]);return}
   const lost=!!(S.bld&&p.lv&&!S.bld.levels.some(l=>l.id===p.lv));
   if(S.bld&&!lost){if(roofMode)switchFloor(S.bld.active);if(p.lv&&p.lv!==curLv())switchFloor(p.lv)}
   const pl=pinPlace(p),line=`Pin ${pl.no}${pl.floor&&!lost?' · '+pl.floor:''}${pl.room&&!lost?' · '+pl.room.name:''}: ${say}`;pinSel=id;/* an AI is connected: the pin goes to it (582) */if(!lost&&pinAiOn())return pinAiGo(id,say,pl,line);aiOpen();
   if(lost){aiAddMsg('me',line);pinAskFail(id,'the floor this pin was on is no longer in the building. Drop a new pin on the floor you mean');return}
-  pinAskDo(id,pinAskRead(say,pl),line,say)}
+  /* an answer to a question an AI asked while it was connected ("500 left") is read together with the comment when it says too little alone */let R=pinAskRead(say,pl);if(R.k==='no'&&p.ai&&p.ai.st==='asked'){const c=pinAtStrip(p.text);if(c&&c!==say){const R2=pinAskRead((c+' '+say).slice(0,PINASK.say),pl);if(R2.k==='cmd'||R2.k==='room')R=R2}}pinAskDo(id,R,line,say)}
 /* copy and paste mode keeps its boxes above the chat: the answer is brought into view */
 function pinAskEnd(){try{if(!aiIsP())return;const l=$('#ai-log');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'nearest'})}catch(e){}}
 function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');
@@ -190,7 +201,7 @@ function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That p
   const me=()=>{if(line)aiAddMsg('me',line)},no=Number(pinNo(p))||'',seen=()=>{render();pinNotes()};
   if(R.k==='no'){me();pinAskFail(id,R.why);return}
   if(R.k==='ask'||R.k==='which'){me();const m=wordsMsg(R.ask,(R.opts||[]).map(o=>({label:o.label,run:()=>pinAskDo(id,o.res,'',say)})));PINQ=R.again?null:{id,say,m,opts:R.opts||[]};try{pinZoom(p)}catch(e){}seen();pinAskEnd();return}
-  const shown=(note,ids)=>{const q=pinAskFind(id);if(!AI.pending||!q)return false;AI.pending.pin=id;pinAskDone(q,note,ids);/* on a phone the Review sheet steps aside: the plan and the pin show above the strip with Accept and Undo */if(PHONE()&&P.insp){P.insp=false;savePrefs();applyDrawers()}
+  const shown=(note,ids)=>{const q=pinAskFind(id);if(!AI.pending||!q)return false;AI.pending.pin=id;pinAskDone(q,note,ids);pinAiSnap();/* on a phone the Review sheet steps aside: the plan and the pin show above the strip with Accept and Undo */if(PHONE()&&P.insp){P.insp=false;savePrefs();applyDrawers()}
     try{aiBar()}catch(e){}pinZoom(q);seen();pinAskEnd();return true};
   if(R.k==='room'){const n0=AI.log.length;let ok=false;try{ok=typeof wordsTry==='function'&&wordsTry(R.text,true)}catch(e){console.error(e)}
     if(!ok){me();pinAskFail(id,'the planner did not take that as a change to this room. Say it another way, such as "make this room bigger"');return}
@@ -208,8 +219,8 @@ function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That p
    and keeps the previewed plan as the Redo step (530). Here the pin only says what happened, and the Review tab and the plan are drawn again. A preview
    with no pin (the tutorial, an import, a typed change) is left exactly as it was ---- */
 {const acc=aiAccept,rej=aiReject;
-  aiAccept=function(){const id=AI.pending&&AI.pending.pin,r=acc.apply(this,arguments);if(id){try{const p=pinAskFind(id);if(p&&p.done)toast(`Changes kept and pin ${Number(pinNo(p))||''} resolved. Undo takes both back.`);render();pinNotes()}catch(e){console.error(e)}}return r};
-  aiReject=function(){const id=AI.pending&&AI.pending.pin,r=rej.apply(this,arguments);if(id){try{const p=pinAskFind(id);/* a pin an earlier change had already resolved keeps that record: only its follow-up was undone */if(p&&!(p.done&&p.ai&&p.ai.st==='done')){p.ai={st:'undone',at:new Date().toISOString()};markDirty()}render();pinNotes()}catch(e){console.error(e)}}return r}}
+  aiAccept=function(){const id=AI.pending&&AI.pending.pin,r=acc.apply(this,arguments);if(id){PINAI.words.delete(id);try{const p=pinAskFind(id);if(p&&p.done)toast(`Changes kept and pin ${Number(pinNo(p))||''} resolved. Undo takes both back.`);render();pinNotes()}catch(e){console.error(e)}}return r};
+  aiReject=function(){const id=AI.pending&&AI.pending.pin,r=rej.apply(this,arguments);if(id){try{const p=pinAskFind(id);/* a pin an earlier change had already resolved keeps that record: only its follow-up was undone */if(p&&!(p.done&&p.ai&&p.ai.st==='done')){p.ai=Object.assign({st:'undone',at:new Date().toISOString()},pinIds(p));markDirty()}render();pinNotes()}catch(e){console.error(e)}}return r}}
 /* ---- a question the assistant asked about a pin is answered where it was asked. While that question is the last thing in the chat, what is typed in the
    assistant's box goes on with the same pin: the missing part ("500 left", a name) is joined to the comment, "yes" presses the one button there is, "no"
    leaves it. Only when the two together read as a change at the pin: anything else typed there is an ordinary message, sent as it always was ---- */
@@ -220,8 +231,8 @@ let PINQ=null;
       if(no){go();aiAddMsg('me',q);wordsMsg('Left as it is. Nothing on the plan has changed.');return Promise.resolve()}
       if(yes&&Q.opts.length===1){go();aiAddMsg('me',q);if(Q.m.act){Q.m.act=null;aiRenderLog()}pinAskDo(Q.id,Q.opts[0].res,'',Q.say);return Promise.resolve()}
       if(yes&&Q.opts.length>1){go();aiAddMsg('me',q);PINQ=Object.assign({},Q,{m:wordsMsg('Which one? Press its button above, or say which side of the pin it is on, such as "the left one".')});return Promise.resolve()}
-      if(!yes){const both=pinAtStrip(Q.say+' '+q).slice(0,PINASK.say);let ok=false;try{ok=(!S.bld||!p.lv||p.lv===curLv())&&!roofMode&&pinAskRead(both,pinPlace(p)).k!=='no'}catch(e){}
-        if(ok){go();if(Q.m.act){Q.m.act=null;aiRenderLog()}pinAsk(Q.id,both);return Promise.resolve()}}}}catch(e){console.error(e)}
+      if(!yes){const both=pinAtStrip(Q.say+' '+q).slice(0,PINASK.say);let R=null;const pl=pinPlace(p);try{if((!S.bld||!p.lv||p.lv===curLv())&&!roofMode)R=pinAskRead(both,pl)}catch(e){}
+        /* the app asked this itself, so the app goes on with it: the answer never goes to a connected AI, which would use a request nobody chose */if(R&&R.k!=='no'){go();if(Q.m.act){Q.m.act=null;aiRenderLog()}PINAI.words.set(Q.id,{say:both,text:p.text});pinSel=Q.id;pinAskDo(Q.id,R,`Pin ${pl.no}${pl.floor?' · '+pl.floor:''}${pl.room?' · '+pl.room.name:''}: ${both}`,both);return Promise.resolve()}}}}catch(e){console.error(e)}
   return send.apply(this,arguments)}}
 /* ---- the Review tab: "@ai" and Enter, or the button. These listen before the tab's own (260), and step in only for "@ai" or the button: without them a
    comment and a reply behave as they always did, so an ordinary review comment is never sent by accident ---- */
@@ -230,6 +241,10 @@ let PINQ=null;
   N.addEventListener('focusin',e=>{const d=e.target.dataset;if(d&&d.pintext!=null)pinWrite(d.pintext)});
   N.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.keyCode===229)return;const t=e.target,d=t&&t.dataset;if(!d)return;
     if(d.pintext!=null&&t.tagName==='TEXTAREA'&&pinAtHas(t.value)){e.preventDefault();e.stopPropagation();pinAsk(d.pintext);return}
-    if(d.pinrep!=null&&pinAtHas(t.value)){e.preventDefault();e.stopPropagation();const v=t.value;addReply(d.pinrep);pinAsk(d.pinrep,v)}},true);
-  N.addEventListener('click',e=>{const c=e.target.closest?e.target:null;if(!c)return;const b=c.closest('[data-pinask]');if(b){e.stopPropagation();pinAsk(b.dataset.pinask);return}
-    const g=c.closest('[data-pinrepgo]');if(g){const id=g.dataset.pinrepgo,inp=$$('#p-notes [data-pinrep]').find(x=>x.dataset.pinrep===id);if(inp&&pinAtHas(inp.value)){e.stopPropagation();const v=inp.value;addReply(id);pinAsk(id,v)}}},true)}}
+    if(d.pinrep!=null&&pinAtHas(t.value)){e.preventDefault();e.stopPropagation();pinRepAsk(d.pinrep,t)}},true);
+  N.addEventListener('click',e=>{const c=e.target.closest?e.target:null;if(!c)return;const b=c.closest('[data-pinask]'),box=id=>$$('#p-notes [data-pinrep]').find(x=>x.dataset.pinrep===id);
+    if(b){e.stopPropagation();const id=b.dataset.pinask,inp=box(id),p=pinAskFind(id);/* a reply with @ai still in its box is what the person means to send */if(inp&&pinAtHas(inp.value)){pinRepAsk(id,inp);return}pinAsk(id,p?pinSay(p):null);return}
+    const g=c.closest('[data-pinrepgo]');if(g){const id=g.dataset.pinrepgo,inp=box(id);if(inp&&pinAtHas(inp.value)){e.stopPropagation();pinRepAsk(id,inp)}}},true)}}
+/* a reply with @ai: into the thread and handed over. While the assistant is at work it stays in its box, or the words would be in the thread and never sent */
+function pinRepAsk(id,inp){if(AI.busy)return toast(PINASK_BUSY);const v=inp.value;addReply(id);pinAsk(id,v)}
+const PINASK_BUSY='The assistant is busy. Your words stay in the box: send them again when it has finished.';
