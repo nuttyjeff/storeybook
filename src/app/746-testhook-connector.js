@@ -1,0 +1,2 @@
+/* test hooks for the connector for a person's own Claude (583, 584; dev build only) */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{CONN_ON,CONN,CL,CONN_LIM,CONN_CAN,connDo:(t,a)=>connDo(t,a),connVer:()=>connVer(),connState:()=>connState(),connHear:m=>connHear(m),connDown:c=>connDown(CL.ws,c),connPick:v=>connPick(v),connUI:()=>connUI(),connGuideParts:()=>connGuideParts(),connAddr:()=>connAddr()});/*@end-dev-only*/

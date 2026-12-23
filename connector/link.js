@@ -11,7 +11,7 @@
      GET  /live   the tab's WebSocket. Its first message must be the browser's link key, whose hash is this object's name
 
    Messages to the tab:   state, code, linked, ended, call {id, tool, args}, refused
-   Messages from the tab: hello {key, tab, share, want}, open, share {on, take}, end, ack {id}, result {id, text, err} */
+   Messages from the tab: hello {key, tab, share}, open, shut, share {on, take}, end, ack {id}, result {id, text, err} */
 import { LIMITS, sha, json, newCode, makeToken, readToken, s256, isKey } from './common.js';
 
 const EMPTY = () => ({ open: 0, code: '', grants: {}, codes: {}, day: '', n: 0 });
@@ -121,6 +121,7 @@ export class Link {
     if (m.t === 'ack') { const w = this.wait.get(m.id); if (w && w.ws === ws) w.ack(); return; }
     if (m.t === 'result') { const w = this.wait.get(m.id); if (w && w.ws === ws) w.done({ text: String(m.text || '').slice(0, LIMITS.out), err: !!m.err }); return; }
     if (m.t === 'open') return this.open(ws, a);
+    if (m.t === 'shut') return this.shut();
     if (m.t === 'share') return this.share(ws, a, !!m.on, !!m.take);
     if (m.t === 'end') return this.end('you');
   }
@@ -159,6 +160,13 @@ export class Link {
     if (was) await this.dir('code:' + was, 'drop', {});
     await this.dir('code:' + h, 'put', { link: a.link, until });
     this.send(ws, { t: 'code', code, until });
+    this.state();
+  }
+  /* the person stopped waiting: the opening and its letters go */
+  async shut() {
+    const r = this.rec, was = r && r.code;
+    if (r) { r.open = 0; r.code = ''; await this.save(); }
+    if (was) await this.dir('code:' + was, 'drop', {});
     this.state();
   }
   dir(name, op, body) { return this.env.LINK.get(this.env.LINK.idFromName(name)).fetch('https://link/' + op, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json()); }
