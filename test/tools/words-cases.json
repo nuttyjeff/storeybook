@@ -2138,6 +2138,54 @@
 "room add Workshop 1 200m2","room add Store 1 50m2 back"
 ]
 ]
+},{
+"say": "10 people fewer","want": [
+"people sub 10"
+],"set": 11
+},{
+"say": "10 people more","want": [
+"people add 10"
+],"set": 11
+},{
+"say": "10 desks less","want": [
+"people sub 10 desks"
+],"set": 11
+},{
+"say": "20 pax extra","want": [
+"people add 20"
+],"set": 11
+},{
+"say": "one floor less","want": [
+"storeys sub 1"
+],"set": 11
+},{
+"say": "1 floor more","want": [
+"storeys add 1"
+],"set": 11
+},{
+"say": "2 lifts more","want": [
+"lifts add 2"
+],"set": 11
+},{
+"say": "2 meeting rooms less","want": [
+"room remove Meeting room 2"
+],"set": 11
+},{
+"say": "i want 2 meeting rooms more","want": [
+"room add Meeting room 2"
+],"set": 11
+},{
+"say": "make it 10 people fewer and a gym","want": [
+"people sub 10","room add Gym 1"
+],"set": 11
+},{
+"say": "add 2 stores less","want": "pass","set": 11
+},{
+"say": "20 more people per floor","want": "pass","set": 11
+},{
+"say": "3 stores too few","want": "pass","set": 11
+},{
+"say": "2 more floors less","want": "pass","set": 11
 }
 ],"blind": {
 "4": {
