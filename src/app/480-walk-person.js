@@ -26,7 +26,7 @@ const wfigSm=(t,a=0,b=1)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2
 function wfigSkin(){
   const pos=[],col=[],si=[],sw=[],ix=[],soft=[],C=c=>new T3.THREE.Color(c).convertSRGBToLinear().toArray();
   /* one part. W: joints from the top down, with the height of the joint between two and how far it is shared: [joint, height, reach, joint, ...] */
-  const loft=(rows,N,sub,c,W,o={})=>{soft.push([pos.length/3,o.soft||0]);const c0=C(c),b0=pos.length/3,R=[],m=o.side||1,e=o.e||0.94,dn=(rows[rows.length-1][0]<rows[0][0])!==(m<0);
+  const loft=(rows,N,sub,c,W,o={})=>{/* phones: about half the triangles */if(LITE3D){N=Math.max(6,Math.round(N*0.36)*2);sub=Math.min(sub,o.fine?2:1)}soft.push([pos.length/3,o.soft||0]);const c0=C(c),b0=pos.length/3,R=[],m=o.side||1,e=o.e||0.94,dn=(rows[rows.length-1][0]<rows[0][0])!==(m<0);
     rows.forEach((q,i)=>{if(!i)return R.push(q.slice());const a=rows[i-1],p=rows[i-2]||a,n=rows[i+1]||q;
       for(let k=1;k<=sub;k++){const t=k/sub,t2=t*t,t3=t2*t;R.push(q.map((v,j)=>0.5*(2*a[j]+(v-p[j])*t+(2*p[j]-5*a[j]+4*v-n[j])*t2+(3*a[j]-p[j]-3*v+n[j])*t3)))}});
     for(const q of [R[0],R[R.length-1]])if(q[3]<6)q[3]=q[4]=q[5]=0;/* closed ends */
@@ -47,10 +47,10 @@ function wfigSkin(){
   /* the head: eye sockets, brow, cheekbones, mouth */
   const g=(p,x,y,a,b)=>Math.exp(-(((Math.abs(p[0])-x)/a)**2)-(((p[1]-y)/b)**2));
   const face=p=>p[2]<-20?[p[0],p[1],p[2]+7*g(p,30,1635,17,11)-3*g(p,24,1656,24,8)-4*g(p,40,1604,16,14)-3*g(p,0,1566,24,12)-4*g(p,0,1529,18,10)+2.5*g(p,0,1547,20,5)]:p;
-  loft(WFIG_P.head,28,2,SK,[4],{f:face});loft(WFIG_P.nose,10,2,SK,[4],{e:1});
+  loft(WFIG_P.head,28,2,SK,[4],{f:face,fine:1});loft(WFIG_P.nose,10,2,SK,[4],{e:1});
   /* hair: the head again, a little larger above the hairline and just under the skin below it, so that the line between them is clean */
   const line=a=>{const d=Math.abs(((a-Math.PI/2+Math.PI*3)%(Math.PI*2))-Math.PI);return 1702-8*wfigSm(d,0.2,0.8)-46*wfigSm(d,0.65,1.35)+12*wfigSm(d,1.4,1.65)-112*wfigSm(d,1.75,2.3)};
-  loft(WFIG_P.head.slice(3),32,3,HAIR,[4],{f:(p,a)=>{const k=wfigSm(p[1]-line(a),-14,26),h=Math.hypot(p[0],p[2])||1,o=-6+(16+4*wfigSm(p[1],1690,1725))*k,up=wfigSm(p[1],1690,1737);return[p[0]*(1+o/h*(1-up*0.6)),p[1]+(o>0?o*up*0.85:0),p[2]*(1+o/h*(1-up*0.6))]}});
+  loft(WFIG_P.head.slice(3),32,3,HAIR,[4],{fine:1,f:(p,a)=>{const k=wfigSm(p[1]-line(a),-14,26),h=Math.hypot(p[0],p[2])||1,o=-6+(16+4*wfigSm(p[1],1690,1725))*k,up=wfigSm(p[1],1690,1737);return[p[0]*(1+o/h*(1-up*0.6)),p[1]+(o>0?o*up*0.85:0),p[2]*(1+o/h*(1-up*0.6))]}});
   for(const m of [1,-1]){const L=m>0?0:7,o={side:m},b=n=>n+L;/* the right side has joints 5 to 11, the left 12 to 18 */
     ball(m*29,1634,-87,11.5,4.6,5,'#33251d');ball(m*29,1652,-93,17,3.2,5,HAIR,p=>[p[0],p[1]-Math.abs(Math.abs(p[0])-24)*0.22,p[2]+Math.abs(p[0])*0.18-4]);
     ball(m*73,1624,10,7,30,17,'#cc9776',p=>[p[0]+m*(p[2]-10)*0.35,p[1],p[2]+(p[1]-1624)*0.15]);
@@ -86,17 +86,18 @@ function wfigGet(){
 function wfigFloor(x,y,F){const p=[x,y];let h=walkGround(p),t=null;
   if(h>0&&F&&!WALK.roof)F.stairs.forEach(c=>{if(!coreUp(F.b,c,F.i))return;const q=stairLocal(c,p),v=stairH(c,q,F.ftf),G=stairGeo(c,F.ftf);if(v<=0||v<h-1||q[1]<=G.Ld-G.hd)return;h=Math.ceil(v/G.ri-0.02)*G.ri;t={q:q[1]-(G.Ld-G.hd),g:q[0]<0?G.R/G.n1:G.R/G.n2,r:(c.r||0)*Math.PI/180}});
   return{h,t}}
-const WFIG={v:0,idle:1,k:1,ph:0,rel:0,dx:0,dy:-1,ax:0,ay:-1,run:0,st:0,up:0,air:0,dip:0,py:920,lean:0,arm:0,elb:0.2,pitch:0,go:false,last:null,feet:[1,-1].map(m=>({m,x:0,y:0,h:0,yaw:0,p:0,on:true,t:0,sl:0,from:null,tuck:0}))};
+const WFIG={vx:0,vy:0,idle:1,k:1,ph:0,rel:0,dx:0,dy:-1,run:0,st:0,up:0,air:0,dip:0,py:920,lean:0,arm:0,elb:0.2,pitch:0,go:false,last:null,feet:[1,-1].map(m=>({m,x:0,y:0,h:0,yaw:0,p:0,on:true,t:0,sl:0,from:null,tuck:0}))};
 const wfigTurn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* poses the figure for this frame; true while it is still moving, so that the view is drawn again */
 function wfigStep(dt){
   const A=wfigGet(),B=A.userData.B,W=WFIG,T=T3.THREE,s=0.001,px=WALK.pos[0],py=WALK.pos[1],gz=WALK.gz||0,z=WALK.z||0,yaw=WALK.yaw,F=walkFloorInfo(),ease=k=>1-Math.exp(-k*dt),was=W.last||[px,py,gz];
-  let mx=px-was[0],my=py-was[1],d=Math.hypot(mx,my);const lift=gz-was[2],fresh=!W.last||d>900||!A.visible;A.visible=true;W.last=[px,py,gz];
+  const mx=px-was[0],my=py-was[1];let d=Math.hypot(mx,my);const lift=gz-was[2],fresh=!W.last||d>900||!A.visible;A.visible=true;W.last=[px,py,gz];
   const home=(f,a,w)=>[px+f.m*w*Math.cos(a),py-f.m*w*Math.sin(a)];
-  if(fresh){d=0;Object.assign(W,{v:0,idle:1,rel:0,run:0,st:0,up:0,air:0,dip:0,py:920,lean:0,arm:0,elb:0.2,go:false});W.feet.forEach(f=>{[f.x,f.y]=home(f,yaw,88);f.h=wfigFloor(f.x,f.y,F).h;f.yaw=yaw;f.p=0;f.on=true;f.tuck=0})}
+  if(fresh){d=0;Object.assign(W,{vx:0,vy:0,idle:1,rel:0,run:0,st:0,up:0,air:0,dip:0,py:920,lean:0,arm:0,elb:0.2,go:false});W.feet.forEach(f=>{[f.x,f.y]=home(f,yaw,88);f.h=wfigFloor(f.x,f.y,F).h;f.yaw=yaw;f.p=0;f.on=true;f.tuck=0})}
   else if(Math.abs(lift)>600)W.feet.forEach(f=>{f.h+=lift;if(f.from)f.from.h+=lift});/* another floor, the same step */
-  W.v+=((dt>0?d/dt:0)-W.v)*ease(12);W.idle=d>0.2?0:W.idle+dt;const go=W.idle<0.05&&!fresh,v=W.v,air=z>0;
-  let flip=false;if(d>0.2){mx/=d;my/=d;if(!W.go||mx*W.dx+my*W.dy<-0.3){flip=true;W.ax=mx;W.ay=my}const k=ease(14);W.ax+=(mx-W.ax)*k;W.ay+=(my-W.ay)*k;const l=Math.hypot(W.ax,W.ay);if(l>0.3){W.dx=W.ax/l;W.dy=W.ay/l}}
+  /* speed and heading from the smoothed movement, not from one frame's: pushed about in a corner between two desks a person stands, and does not run */
+  const kv=ease(14);W.vx+=((dt>0?mx/dt:0)-W.vx)*kv;W.vy+=((dt>0?my/dt:0)-W.vy)*kv;const v=Math.min(3300,Math.hypot(W.vx,W.vy)),air=z>0;W.idle=d>0.2&&v>60?0:W.idle+dt;const go=W.idle<0.05&&!fresh;let flip=false;
+  if(v>60&&d>0.2){const l=Math.hypot(W.vx,W.vy),x=W.vx/l,y=W.vy/l;flip=x*W.dx+y*W.dy<-0.3;W.dx=x;W.dy=y;d=Math.max(0,mx*x+my*y)}else d=0;
   /* the body turns the way it walks, and backwards it keeps facing the view; the head goes on looking where you look */
   let rel=0,back=1;if(go){rel=wfigTurn(Math.atan2(-W.dx,-W.dy)-yaw);if(Math.abs(rel)>1.75){rel=wfigTurn(rel+Math.PI);back=-1}}
   const r0=W.rel;W.rel+=(rel-W.rel)*ease(9);const by=yaw+W.rel;
@@ -110,7 +111,7 @@ function wfigStep(dt){
   const lands=(f,x,y)=>{const g=wfigFloor(x,y,F);if(g.t){/* the middle of the shoe over the middle of the tread */const n=-Math.sin(g.t.r),m=Math.cos(g.t.r),fw=-Math.sin(by)*n-Math.cos(by)*m,o=65*Math.sign(fw)*(Math.abs(fw)>0.5?1:0),q=g.t.q+o,c=(Math.floor(q/g.t.g)+0.5)*g.t.g-q;x+=n*c;y+=m*c;return[x,y,wfigFloor(x,y,F).h,1]}return[x,y,g.h,0]};
   let busy=go||air;
   W.feet.forEach((f,i)=>{
-    if(air){const[x,y]=home(f,by,80),k=ease(12);f.x+=d*mx;f.y+=d*my;f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.on=false;f.from=null;f.tuck+=(Math.min(f.m>0?170:120,z*0.45)-f.tuck)*ease(20);f.h=gz+z+f.tuck;f.p+=(-0.45*Math.min(1,z/250)-f.p)*k;f.yaw+=wfigTurn(by-f.yaw)*k;return}
+    if(air){const[x,y]=home(f,by,80),k=ease(12);f.x+=mx;f.y+=my;f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.on=false;f.from=null;f.tuck+=(Math.min(f.m>0?170:120,z*0.45)-f.tuck)*ease(20);f.h=gz+z+f.tuck;f.p+=(-0.45*Math.min(1,z/250)-f.p)*k;f.yaw+=wfigTurn(by-f.yaw)*k;return}
     if(f.tuck){f.tuck=0;f.on=true;f.h=wfigFloor(f.x,f.y,F).h;f.p=0;W.dip=1}
     const u=(W.ph+i*0.5)%1,far=Math.hypot(f.x-px,f.y-py);
     const swing=(t,x,y,h,o)=>{const a=f.from,up=h-a.h,e=wfigSm(t,o.step?0.1:0,1);f.x=a.x+(x-a.x)*e;f.y=a.y+(y-a.y)*e;f.yaw=a.yaw+wfigTurn(by-a.yaw)*e;
@@ -133,7 +134,7 @@ function wfigStep(dt){
   const loc=W.feet.map(f=>{const x=f.x-px,y=f.y-py;/* the ankle: 78 over the sole, which rolls on the heel or on the ball of the foot */const pz=f.p>0?62:-132,c=Math.cos(f.p),n=Math.sin(f.p),a=f.yaw-by,az=pz+78*n-pz*c,ay=78*c+pz*n;
     return{x:x*cb-y*sb+az*Math.sin(a),z:x*sb+y*cb+az*Math.cos(a),y:f.h-base+ay+(1-roll(f))*77*Math.max(0,-n),yaw:a}});
   const sg=(loc[1].z-loc[0].z)/1400;/* the right foot in front: more than 0 */
-  near('arm',sg,16);near('air',air?1:0,14);near('dip',0,7);near('lean',(0.03*mv+0.13*W.run+0.1*W.st)*back,8);near('elb',0.2+0.16*mv+1.15*W.run+0.5*W.air,9);near('pitch',Math.max(-0.45,Math.min(0.4,WALK.pitch*0.5)),12);
+  near('arm',Math.max(-0.5,Math.min(0.5,sg)),16);near('air',air?1:0,14);near('dip',0,7);near('lean',(0.03*mv+0.13*W.run+0.1*W.st)*back,8);near('elb',0.2+0.16*mv+1.0*W.run+0.5*W.air,9);near('pitch',Math.max(-0.45,Math.min(0.4,WALK.pitch*0.5)),12);
   const hp=B[0],tw=0.24*W.arm*back,ph=W.ph-st/2;let y=936-12*mv-26*W.run-55*W.dip*(1-W.air)+55*W.st-30*W.air-mv*W.run*24*Math.cos(4*Math.PI*ph)-(go?mv*(1-W.run)*(1-W.st)*27*(1+Math.cos(4*Math.PI*(W.ph-(st-0.5)/2))):0);
   const L1=424.2,L2=420.1,hipAt=(f,Y)=>[f.m*88*Math.cos(tw)+hp.position.x*1000,Y-15,-f.m*88*Math.sin(tw)];
   hp.position.x=(go?9*Math.cos(2*Math.PI*ph)*mv*(1-W.run*0.5):0)*s;near('py',y,16);y=W.py;
@@ -149,6 +150,6 @@ function wfigStep(dt){
     q.setFromEuler(hp.rotation).multiply(leg.quaternion).multiply(shin.quaternion).invert();foot.quaternion.copy(q.multiply(q2.setFromEuler(E.set(f.p,l.yaw-f.m*0.09,0,'YXZ'))));
     B[o+6].rotation.x=Math.max(0,-f.p)*roll(f);
     /* the arm swings against the leg of its side */
-    const sw=-f.m*W.arm*(0.62+0.75*W.run)*back,am=B[o];am.rotation.set(sw+0.03+W.air*0.25-0.12*W.run,0,f.m*(0.075+0.13*W.run+0.3*W.air));B[o+1].rotation.set(W.elb+Math.max(0,sw)*0.7,0,-f.m*0.16*W.run);B[o+2].rotation.set(0.08,0,-f.m*0.05)});
+    const sw=-f.m*W.arm*(0.62+0.4*W.run)*back,am=B[o];am.rotation.set(sw+0.03+W.air*0.25-0.12*W.run,0,f.m*(0.075+0.13*W.run+0.3*W.air));B[o+1].rotation.set(W.elb+Math.max(0,sw)*(0.7-0.3*W.run),0,-f.m*0.16*W.run);B[o+2].rotation.set(0.08,0,-f.m*0.05)});
   const u=A.userData,soft=!!T3.slow;u.spot.visible=soft&&!here.t;u.spot.position.y=(here.h-base)*s+0.008;if(u.mesh.castShadow===soft){u.mesh.castShadow=!soft;T3.shSig='';busy=true}
   return busy||Math.abs(W.rel-r0)>1e-3}
