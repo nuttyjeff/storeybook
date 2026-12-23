@@ -57,7 +57,8 @@ function camClear(tg,dir,dist){if(P.wall3d!=='full'||!T3.cols)return dist;const 
   T3.cols.forEach(c=>{if(!c.a)return;const cx=c.a[0],cz=c.a[1],dx=c.b[0]-cx,dz=c.b[1]-cz,ex=bx-ax,ez=bz-az;const den=ex*dz-ez*dx;if(Math.abs(den)<1e-9)return;
     const t=((cx-ax)*dz-(cz-az)*dx)/den,u=((cx-ax)*ez-(cz-az)*ex)/den;if(t>0&&t<best&&u>=0&&u<=1)best=t});
   return best<1?Math.max(500,best*dist-300):dist}
-function walkView(third,quiet){WALK.third=third!=null?third:!WALK.third;if(WALK.third&&WALK.dist<900)WALK.dist=quiet?1200:3200;$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();walkHud();if(!quiet)toast(WALK.third?'Third person: scroll to zoom, all the way in for first person':'First person: eye height 1.63 m · scroll out for third person')}
+function walkView(third,quiet){WALK.third=third!=null?third:!WALK.third;if(WALK.third&&WALK.dist<900)WALK.dist=quiet?1200:3200;$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();walkHud();/* the shadow comes and goes with the person */if(T3)T3.sh=true;
+  if(!quiet)toast(WALK.third?(TOUCH?'Third person: drag the view to look around':'Third person: scroll to zoom, all the way in for first person'):'First person: eye height 1.63 m'+(TOUCH?'':' · scroll out for third person'))}
 function walkZoom(dir){/* dir>0 zooms out */if(!WALK.third){if(dir>0)walkView(true,true);return}WALK.dist*=dir>0?1.15:1/1.15;if(WALK.dist<800){WALK.dist=800;walkView(false,true);return}WALK.dist=Math.min(6000,WALK.dist)}
 $('#v3c').addEventListener('wheel',e=>{if(!WALK.on)return;e.preventDefault();walkZoom(e.deltaY>0?1:-1)},{passive:false});
 /* ground under the walker: 0 on the floor, rising along a stair that goes up from this floor */

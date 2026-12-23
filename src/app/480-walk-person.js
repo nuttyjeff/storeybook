@@ -12,11 +12,11 @@ const WFIG_J=[['hip',-1],['spine',0],['chest',1],['neck',2],['head',3],['arm',2]
 const WFIG_F={
 man:{J:[[0,935,0],[0,1050,4],[0,1215,6],[0,1475,12],[0,1545,2],[178,1422,6],[183,1122,6],[183,868,0],[88,920,0],[88,498,0],[88,78,0],[88,18,-132],[183,778,0]],
   head:[1,1732],hand:1,heel:62,tip:83,skin:'#d6a483',hair:'#35291f',top:'#7d9ab8',cloth:'#3b4350',shoe:'#43301f',
-  shirt:[[984,0,0,140,86,88],[1000,0,0,155,98,98],[1030,0,0,154,101,95],[1085,0,0,149,99,90],[1145,0,0,152,102,90],[1220,0,2,160,109,98],[1300,0,3,168,115,108],[1360,0,5,168,111,113],[1400,0,8,161,99,110],[1428,0,10,150,86,101],[1448,0,12,133,75,91],[1466,0,13,106,64,79],[1484,0,12,76,56,66],[1495,0,11,56,50,56]],
+  shirt:[[984,0,0,140,86,88],[1000,0,0,155,98,98],[1030,0,0,154,101,95],[1085,0,0,149,99,90],[1145,0,0,152,102,90],[1220,0,2,160,109,98],[1300,0,3,168,115,108],[1360,0,5,171,111,113],[1400,0,8,174,99,110],[1428,0,10,171,86,101],[1446,0,12,155,75,91],[1462,0,13,126,65,80],[1476,0,13,94,59,71],[1486,0,12,72,55,64],[1495,0,11,56,50,56]],
   hips:[[1012,0,0,140,86,86],[1010,0,0,155,99,97],[980,0,0,160,102,106],[940,0,0,167,104,118],[900,0,0,172,102,121],[862,0,0,167,92,113],[828,0,2,140,72,92],[808,0,4,80,42,58],[800,0,4,4,4,4]],
   leg:[[965,84,6,58,62,72],[925,87,5,78,84,98],[875,88,3,84,94,101],[820,88,1,82,90,92],[740,88,0,77,82,80],[640,88,-1,69,74,67],[575,88,-3,64,69,59],[535,88,-4,61,66,55],[498,88,-4,59,63,54],[460,88,-1,58,60,58],[425,88,2,57,57,62],[350,88,6,55,53,65],[250,88,7,51,51,57],[150,88,6,49,53,53],[92,88,3,51,61,56],[84,88,3,49,58,54],[89,88,3,30,36,34],[90,88,3,3,3,3]],
   ankle:[[190,88,6,36,38,42],[110,88,3,35,38,42],[50,88,2,34,40,40]],
-  arm:[[1446,130,10,4,4,4],[1444,132,10,16,22,24],[1435,142,9,28,38,42],[1418,154,8,36,48,52],[1392,166,7,41,52,54],[1355,176,6,43,51,51],[1290,181,6,41,48,48],[1210,183,6,38,45,45],[1155,183,6,36,42,43],[1122,183,6,35,41,42],[1088,183,5,35,41,41],[1050,183,4,35,41,40],[960,183,1,32,36,35],[893,183,0,29,33,32],[889,183,0,31,35,34],[866,183,0,30,34,33],[864,183,0,18,20,20]],
+  arm:[[1435,146,10,4,4,4],[1433,148,10,14,24,26],[1425,154,9,25,38,42],[1410,161,8,33,48,52],[1388,168,7,39,52,54],[1355,176,6,43,51,51],[1290,181,6,41,48,48],[1210,183,6,38,45,45],[1155,183,6,36,42,43],[1122,183,6,35,41,42],[1088,183,5,35,41,41],[1050,183,4,35,41,40],[960,183,1,32,36,35],[893,183,0,29,33,32],[889,183,0,31,35,34],[866,183,0,30,34,33],[864,183,0,18,20,20]],
   neck:[[1440,0,14,64,58,62],[1475,0,11,58,54,59],[1510,0,5,55,51,57],[1545,0,2,54,49,60],[1595,0,8,42,30,52]],
   skull:[[1512,0,-50,3,3,3],[1514,0,-48,20,25,22],[1522,0,-37,36,46,34],[1540,0,-18,49,68,48],[1565,0,-8,59,83,62],[1595,0,-3,66,92,80],[1625,0,0,70,95,92],[1655,0,0,73,96,98],[1688,0,0,73,94,99],[1710,0,2,66,83,91],[1726,0,3,51,63,71],[1736,0,4,29,36,40],[1739,0,4,2,2,2]],
   shoes:[[72,88,30,3,3,3],[69,88,30,20,22,24],[58,88,30,30,42,40],[20,88,30,36,58,40],[-30,88,30,36,54,40],[-75,88,28,40,40,40],[-125,88,24,46,30,40],[-165,88,22,44,24,40],[-192,88,20,33,18,40],[-205,88,18,17,12,40],[-209,88,17,3,3,3]],
@@ -27,18 +27,19 @@ man:{J:[[0,935,0],[0,1050,4],[0,1215,6],[0,1475,12],[0,1545,2],[178,1422,6],[183
 /* 1.65 m; a plain knitted top worn over light trousers that stop at the ankle, flat shoes, hair to the neck */
 woman:{J:[[0,877,0],[0,1000,3],[0,1150,4],[0,1390,12],[0,1455,3],[151,1338,7],[156,1050,7],[156,812,1],[82,862,0],[82,466,0],[82,72,0],[82,17,-120],[156,729,1]],
   head:[0.945,1636],hand:0.9,heel:55,tip:76,skin:'#dcae8e',hair:'#4a3022',top:'#4b6f66',cloth:'#a99c88',shoe:'#2f2a2b',
-  shirt:[[852,0,0,150,86,100],[848,0,0,173,101,122],[856,0,0,175,103,125],[900,0,0,169,102,121],[950,0,0,150,96,101],[1000,0,1,134,90,86],[1040,0,2,130,89,82],[1085,0,3,135,95,84],[1140,0,3,142,105,91],[1190,0,4,146,109,96],[1240,0,5,146,102,99],[1290,0,7,143,89,97],[1325,0,9,134,77,91],[1350,0,11,117,67,83],[1370,0,12,95,59,73],[1384,0,12,75,53,64],[1388,0,12,70,49,60],[1366,0,12,46,38,44]],
+  shirt:[[852,0,0,150,86,100],[848,0,0,173,101,122],[856,0,0,175,103,125],[900,0,0,169,102,121],[950,0,0,150,96,101],[1000,0,1,134,90,86],[1040,0,2,130,89,82],[1085,0,3,135,95,84],[1140,0,3,142,105,91],[1190,0,4,146,109,96],[1240,0,5,146,102,99],[1290,0,7,148,89,97],[1322,0,9,155,77,91],[1344,0,11,142,68,84],[1362,0,12,113,60,75],[1376,0,12,88,55,67],[1384,0,12,74,52,63],[1388,0,12,70,49,60],[1366,0,12,46,38,44]],
   hips:[[960,0,0,128,84,88],[930,0,0,148,92,100],[890,0,0,160,95,112],[850,0,0,166,91,117],[815,0,0,161,82,110],[782,0,2,134,64,88],[760,0,4,76,38,54],[752,0,4,4,4,4]],
   leg:[[905,78,6,50,54,60],[868,82,5,77,90,90],[820,82,3,81,90,97],[770,82,1,78,84,89],[695,82,0,72,77,77],[600,82,-1,63,68,63],[540,82,-3,57,63,55],[500,82,-4,54,60,51],[466,82,-4,52,57,50],[432,82,-1,51,54,54],[398,82,2,50,51,59],[325,82,6,48,47,61],[235,82,6,44,44,52],[150,82,5,41,43,46],[126,82,4,41,44,46],[121,82,4,39,42,44],[125,82,4,26,28,30],[126,82,4,3,3,3]],
   ankle:[[200,82,6,33,34,38],[140,82,5,27,29,33],[95,82,3,27,30,32],[70,82,2,29,36,33],[45,82,2,29,40,34]],
-  arm:[[1366,106,11,4,4,4],[1364,108,11,14,19,21],[1356,117,10,24,33,37],[1340,129,9,31,42,46],[1316,141,8,35,45,47],[1276,150,7,36,44,45],[1215,154,7,34,41,42],[1140,156,7,31,38,38],[1082,156,7,30,36,36],[1050,156,7,29,35,36],[1018,156,6,29,35,35],[980,156,5,29,34,34],[900,156,2,26,30,29],[836,156,1,24,27,27],[832,156,1,25,29,28],[815,156,1,24,28,27],[813,156,1,15,17,17]],
+  arm:[[1344,122,11,4,4,4],[1342,124,11,13,21,23],[1333,130,10,22,33,37],[1319,137,9,29,42,46],[1302,144,8,34,45,47],[1276,150,7,36,44,45],[1215,154,7,34,41,42],[1140,156,7,31,38,38],[1082,156,7,30,36,36],[1050,156,7,29,35,36],[1018,156,6,29,35,35],[980,156,5,29,34,34],[900,156,2,26,30,29],[836,156,1,24,27,27],[832,156,1,25,29,28],[815,156,1,24,28,27],[813,156,1,15,17,17]],
   neck:[[1318,0,14,96,64,70],[1345,0,13,84,57,66],[1368,0,12,64,49,60],[1390,0,10,49,45,52],[1420,0,5,45,43,49],[1455,0,2,44,41,52],[1500,0,8,36,26,46]],
   skull:[[1518,0,-52,3,3,3],[1520,0,-49,15,22,20],[1528,0,-37,30,45,34],[1545,0,-19,47,67,48],[1568,0,-8,60,83,63],[1596,0,-3,68,92,80],[1625,0,0,71,94,92],[1655,0,0,73,95,98],[1688,0,0,72,94,99],[1710,0,2,65,83,91],[1726,0,3,51,63,71],[1736,0,4,29,36,40],[1739,0,4,2,2,2]],
   shoes:[[66,82,26,3,3,3],[63,82,26,17,22,20],[52,82,26,26,34,30],[18,82,26,31,24,30],[-28,82,26,32,14,30],[-66,82,26,36,14,30],[-86,82,25,40,24,30],[-112,82,23,42,23,30],[-150,82,20,38,17,30],[-176,82,18,26,13,30],[-188,82,17,13,9,30],[-191,82,16,3,3,3]],
   foot:[[50,82,20,18,50,10],[10,82,20,28,56,10],[-30,82,20,29,47,10],[-70,82,20,33,29,10],[-100,82,20,36,16,10],[-110,82,20,3,3,3]],
   sole:[[68,82,0,1,1,1],[67,82,0,3,12,9],[65,82,0,20,12,9],[52,82,0,29,12,9],[18,82,0,32,12,9],[-28,82,0,32,12,9],[-72,82,0,38,12,9],[-116,82,0,44,12,9],[-152,82,0,40,12,9],[-180,82,0,27,12,9],[-192,82,0,14,12,9],[-195,82,0,3,12,9],[-196,82,0,1,1,1]],
-  /* a bob: from the parting down past the cheek to the neck, hanging free of it (low: its section at the lower edge) */
-  line:d=>1700-14*wfigSm(d,0.1,0.55)-42*wfigSm(d,0.5,0.78)-146*wfigSm(d,0.72,1.05)+14*wfigSm(d,1.3,2.6),thick:(y,d)=>9+8*wfigSm(y,1690,1730),low:[1490,0,14,80,72,98],
+  /* a bob: from the parting down behind the cheek, following the head and drawn in to the nape; its lower edge is rounded and a little uneven (low: its sections
+     under the ears) */
+  line:d=>1700-14*wfigSm(d,0.1,0.55)-20*wfigSm(d,0.5,0.9)-166*wfigSm(d,0.92,1.4)-16*wfigSm(d,1.9,3)+2.5*Math.sin(d*6)*wfigSm(d,1.2,1.6),thick:(y,d)=>8+8*wfigSm(y,1690,1730)+5*wfigSm(d,1.7,2.6)*wfigSm(y,1580,1640)*(1-wfigSm(y,1690,1735)),low:[[1470,0,14,54,56,68],[1500,0,14,64,60,78],[1545,0,10,75,66,95],[1600,0,3,81,78,105]],
   eye:[1636,13,5.7],brow:[1658,14.5,1.7],nose:0.72,lip:[19.5,1.12,'#bb7468'],jaw:1}};
 const wfigSm=(t,a=0,b=1)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
 const wfigWho=()=>P.person==='woman'?'woman':'man';
@@ -61,28 +62,34 @@ function wfigSkin(D){
         si.push(A,B,0,0);sw.push(1-w,w,0,0);
         if(r){const j=(i+1)%N,a=b0+(r-1)*N+i,b=b0+(r-1)*N+j,d=b0+r*N+i,g=b0+r*N+j;dn?ix.push(a,d,b,b,d,g):ix.push(a,b,d,b,g,d)}}})};
   const ball=(x,y,z,rx,ry,rz,c,f,N=8)=>loft([-1,-0.8,-0.3,0.3,0.8,1].map(t=>{const k=Math.sqrt(Math.max(0,1-t*t))+0.01;return[y-t*ry,x,z,rx*k,rz*k,rz*k]}),N,1,c,[4],{f,e:1,t:inHead});
+  const find=(R,y)=>{for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];if(y>=a[0]&&y<=b[0]){const t=(y-a[0])/(b[0]-a[0]||1);return a.map((v,j)=>v+(b[j]-v)*t)}}return null},flat=(q,an,s=1)=>{const r=ring(q,an);return[r[0]*s,(r[1]-r[2])*s]};
   const T=[4,J[4][1],14,3,J[3][1]-5,14,2,J[2][1],60,1,J[1][1]-5,45,0],her=!!D.low,lit='#8ba6c2';
   /* her top hangs over the hips: its edge, and the hips under it, go along with a lifted thigh just as the trouser leg does */
   const hem=her?p=>p[1]<J[8][1]+35?[0,p[0]>0?8:16,Math.min(0.6,wfigSm(J[8][1]+35-p[1],0,100))*Math.min(1,Math.abs(p[0])/40)]:null:null;
-  loft(D.shirt,26,2,D.top,T,{soft:1,w:hem,f:her?(p,a)=>{const d=Math.abs(a-Math.PI/2),x=(Math.abs(p[0])-58)/42;return[p[0],p[1]-(p[1]>1340?24*wfigSm(p[1],1340,1384)*(1-wfigSm(d,0.1,1.3)):0),p[2]-(p[2]<0?10*Math.exp(-x*x-(((p[1]-1172)/54)**2)):0)]}:null});
+  /* his shirt is open at the throat */const vee=p=>[p[0],p[1]-(p[2]<0?46*wfigSm(p[1],1425,1486)*(1-wfigSm(Math.abs(p[0]),2,40))+16*wfigSm(p[1],1466,1490):0),p[2]];
+  loft(D.shirt,26,2,D.top,T,{soft:1,w:hem,f:her?(p,a)=>{const d=Math.abs(a-Math.PI/2),x=(Math.abs(p[0])-58)/42;return[p[0],p[1]-(p[1]>1340?24*wfigSm(p[1],1340,1384)*(1-wfigSm(d,0.1,1.3)):0),p[2]-(p[2]<0?10*Math.exp(-x*x-(((p[1]-1172)/54)**2)):0)]}:vee});
   loft(D.hips,26,1,D.cloth,[0],{soft:2,w:hem});
   if(!her){loft([[985,0,0,150,92,94],[987,0,0,161,104,105],[1013,0,0,158,102,101],[1015,0,0,148,92,90]],28,1,D.shoe,[0]);
-    /* the strip the buttons are on */loft(D.shirt.slice(1,11).map(q=>[q[0],0,q[2]-q[4]+4,15,7,3]),8,1,lit,T);
-    /* the collar is lower in front, with two points */
-    loft([[1470,0,13,84,64,74],[1486,0,12,74,62,68],[1508,0,9,65,59,63],[1513,0,8,61,56,61],[1504,0,8,56,51,58]],28,1,lit,[3,1500,40,2],{f:(p,a)=>{const d=Math.abs(a-Math.PI/2);return[p[0],p[1]-34*(1-wfigSm(d,0.1,1.25)),p[2]-5*(1-wfigSm(d,0.5,1.1))]}})}
+    /* the strip the buttons are on, up to the open collar, and the buttons */const sh=fill(D.shirt,4),front=y=>{const q=find(sh,y);return q[2]-q[4]};
+    loft([[1000],...D.shirt.slice(2,15)].map(([y])=>[y,0,front(y)+3,15,7,3]),8,1,lit,T,{f:p=>{const q=vee(p);q[1]+=7*wfigSm(p[1],1435,1462);return q}});
+    [1040,1130,1220,1310,1395].forEach(y=>loft([[y-6,0,front(y),1,1,1],[y-4,0,front(y),5,7,1],[y+4,0,front(y),5,7,1],[y+6,0,front(y),1,1,1]],6,1,'#e9edf1',T,{e:1}));
+    /* the collar: a leaf on each side, folded over at the neck and lying on the shirt, from behind to a point in front of the open throat. [how far round] */
+    for(const m of [1,-1])loft([0,0.15,0.3,0.45,0.6,0.72,0.8,0.87,0.94,1].map(t=>[t,0,0,9,9,9]),8,1,lit,[3,1500,40,2],{side:m,e:1,f:(p,an)=>{const t=p[1],u=0.5-0.5*Math.cos(an),x=Math.max(0,(t-0.72)/0.28),d=Math.PI-(Math.PI-0.24)*t,at=(d,q)=>flat(q,Math.PI/2-d),y0=1512-30*wfigSm(t,0.45,0.95),y1=y0-25-36*x**1.4,
+      a=at(d,[0,0,10,61,56,61]),b=at(d+0.06*x,find(sh,y1)),k=(Math.hypot(...b)+5)/Math.hypot(...b),o=3*Math.sin(an);return[(a[0]+(b[0]*k-a[0])*u)*(1+o/70),y0+(y1-y0)*u+4*Math.sin(Math.PI*u),(a[1]+(b[1]*k-a[1])*u)*(1+o/70)]}})}
   loft(D.neck,18,1,D.skin,her?[4,J[4][1],24,3,J[3][1]-14,22,2]:[4,J[4][1],24,3]);
   /* the head: eye sockets, brow, cheekbones, the hollow under the lip, the chin; hers is softer in brow and jaw */
   const g=(p,x,y,a,b)=>Math.exp(-(((Math.abs(p[0])-x)/a)**2)-(((p[1]-y)/b)**2)),so=1-0.45*D.jaw;
   const face=p=>p[2]<-20?[p[0],p[1],p[2]+7*g(p,30,1636,17,11)-3*so*g(p,24,1658,24,8)-5*g(p,40,1603,17,15)-4*g(p,0,1564,25,13)-4*so*g(p,0,1530,18,10)+3*g(p,0,1546,20,5)+1.5*g(p,27,1580,7,14)]:p;
-  loft(D.skull,30,3,D.skin,[4],{f:face,fine:1,dense:0.42,t:inHead,soft:3});
+  loft(D.skull,28,3,D.skin,[4],{f:face,fine:1,dense:0.42,t:inHead,soft:3});
   const n=D.nose;loft([[1656,0,-88,6,5,4],[1636,0,-88,7.5,12*n**0.5,4],[1616,0,-88,10.5,21*n**0.6,4],[1604,0,-88,14.5,26.5*n,4],[1595,0,-87,14.5,24.5*n,4],[1589,0,-86,8,12,3],[1588,0,-86,1,1,1]],12,1,D.skin,[4],{e:1,t:inHead,soft:3,f:p=>[p[0]*(0.6+0.4*n),p[1],p[2]]});
   /* hair: its lower edge follows the hairline, so the line is clean; the first ring lies on the skin and closes the edge */
-  const sk=fill(D.skull,4),nk=fill(D.neck,4),find=(R,y)=>{for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];if(y>=a[0]&&y<=b[0]){const t=(y-a[0])/(b[0]-a[0]||1);return a.map((v,j)=>v+(b[j]-v)*t)}}return null},flat=(q,an,s=1)=>{const r=ring(q,an);return[r[0]*s,(r[1]-r[2])*s]};
+  const sk=fill(D.skull,4),nk=fill(D.neck,4);
   const skin=(y,an)=>{const a=find(sk,y),b=find(nk,(y-1739)*hs+hy),p=a&&flat(a,an),q=b&&flat(b,an,1/hs);return!q||(p&&Math.hypot(...p)>Math.hypot(...q))?p:q};
-  loft([0,0.001,0.03,0.08,0.16,0.26,0.37,0.48,0.58,0.67,0.75,0.82,0.88,0.93,0.97,1].map(t=>[t,0,0,9,9,9]),her?44:38,1,D.hair,[4],{fine:1,dense:her?0.3:0.12,t:inHead,f:(p,an)=>{const t=p[1],d=Math.abs(((an-Math.PI/2+Math.PI*3)%(Math.PI*2))-Math.PI),L=D.line(d),y=L+(1739-L)*Math.sin(t*Math.PI/2);
+  const hang=her?fill([...D.low,find(sk,1650),find(sk,1665)],6):0;
+  loft([0,0.001,0.03,0.08,0.16,0.26,0.37,0.48,0.58,0.67,0.75,0.82,0.88,0.93,0.97,1].map(t=>[t,0,0,9,9,9]),her?44:38,1,D.hair,[4],{fine:1,dense:her?0.3:0.12,t:inHead,/* locks a little lighter and darker, and the light on the crown */c:p=>{const a=Math.atan2(p[0],-p[2]);return 1+(her?0.17:0.1)*Math.sin(a*9+1)+(her?0.13:0.08)*Math.sin(a*17+p[1]*0.02)+(her?0.32:0.15)*Math.exp(-(((p[1]-1698)/20)**2))-(her?0.22*wfigSm(1560-p[1],0,70)+/* the parting */0.75*Math.exp(-(((a-0.17)/0.06)**2))*wfigSm(p[1],1680,1700):0)},f:(p,an)=>{const t=p[1],d=Math.abs(((an-Math.PI/2+Math.PI*3)%(Math.PI*2))-Math.PI),L=D.line(d),y=L+(1739-L)*Math.sin(t*Math.PI/2);
     let q=skin(Math.min(y,1738.9),an);const k=t?D.thick(y,d)*Math.min(1,her?0.45+t*6:0.2+t*3.4):-3;
-    if(her&&t&&y<1650){const a=flat(find(sk,1650),an),b=flat(D.low,an),u=wfigSm(1650-y,0,160);q=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}
-    const h=Math.hypot(...q)||1,up=wfigSm(y,1690,1739);return t===1?[0,y+k*0.85,-4]:[q[0]*(1+k/h*(1-up*0.6)),y+(k>0?k*up*0.85:0),q[1]*(1+k/h*(1-up*0.6))]}});
+    if(her&&t&&y<1650)q=flat(find(hang,y),an);
+    const h=Math.hypot(...q)||1,up=wfigSm(y,1690,1739);return t>0.999?[0,y+k*0.85,4]:[q[0]*(1+k/h*(1-up*0.6)),y+(k>0?k*up*0.85:0),q[1]*(1+k/h*(1-up*0.6))]}});
   for(const m of [1,-1]){const L=m>0?0:8,o={side:m},b=n=>n+L,[ey,ew,eh]=D.eye,[by,bw,bh]=D.brow,hand={side:m,t:inHand};/* the right side has joints 5 to 12, the left 13 to 20 */
     ball(m*30,ey,-85,ew,eh,5,'#e6ddd3');ball(m*29.5,ey+0.3,-88.3,5.2,eh+0.3,2.6,'#3a2a20');
     /* the upper lid's line */ball(m*30,ey+eh-0.6,-87,ew+1.5,her?1.9:1.5,4.5,'#3a2a22',p=>[p[0],p[1]-((Math.abs(p[0])-30)/ew)**2*eh*0.75,p[2]]);
@@ -214,7 +221,7 @@ function wfigStep(dt){
 /* ---- which person: two buttons beside "1st person", in third person only. The choice is kept in this browser with the other preferences (P.person), not in the
    plan. They stand in the 3D bar while the whole of the bar still fits with them; when it does not (a phone, an iPad, a narrow window), in a line of their own
    just under it, so Exit walk stays where it is ---- */
-function walkWho(){const v=$('#v3'),bar=$('#v3 .v3bar'),pov=$('#v3-pov');let el=$('#walk-who');const want=WALK.on&&WALK.third;if(!bar||(!el&&!want))return;
+function walkWho(){const v=$('#v3'),bar=$('#v3 .v3bar'),pov=$('#v3-pov');let el=$('#walk-who');const want=WALK.on&&WALK.third;$('#main').classList.toggle('walk-third',want);if(!bar||(!el&&!want))return;
   if(!el){el=document.createElement('span');el.id='walk-who';el.hidden=true;el.setAttribute('role','group');el.setAttribute('aria-labelledby','walk-who-t');el.innerHTML='<span id="walk-who-t">Person</span><button class="btn sm" type="button" data-who="man">Man</button><button class="btn sm" type="button" data-who="woman">Woman</button>';pov.after(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;if(b.dataset.who==='woman')P.person='woman';else delete P.person;savePrefs();walkWho();/* after a press with the mouse or a finger, Space is the jump again */if(e.detail)b.blur()});
     el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()});['pointerdown','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
@@ -227,7 +234,7 @@ function walkWho(){const v=$('#v3'),bar=$('#v3 .v3bar'),pov=$('#v3-pov');let el=
   const m=v.getBoundingClientRect(),b=R(bar),s=R($('#sun-bar')),p=R($('#walk-map')),h=el.offsetHeight,w=el.offsetWidth,top=(s||b).bottom+6;let x=Math.max(b.left,Math.min(pov.getBoundingClientRect().left-6,b.right-w));
   if(p&&p.top<top+h&&p.bottom>top)x=Math.max(b.left,Math.min(x,p.left-8-w));
   const set=(k,n)=>{n=Math.round(n)+'px';if(el.style[k]!==n){el.style[k]=n;moved=true}};set('left',x-m.left);set('top',top-m.top);end()}
-{const st=document.createElement('style');st.textContent=`#walk-who{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}#walk-who[hidden]{display:none}.v3bar>#walk-who{margin-inline:4px 10px}#walk-who .btn.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
+{const st=document.createElement('style');st.textContent=`#walk-who{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}#walk-who[hidden]{display:none}/* the aiming dot would lie on the person's head */#main.walk-third .walk-dot{display:none!important}.v3bar>#walk-who{margin-inline:4px 10px}#walk-who .btn.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
 #v3>#walk-who{position:absolute;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 4px 3px 10px;box-shadow:var(--shadow)}html.touch #walk-who .btn{min-height:40px!important;min-width:44px}/* the smallest phones: the word gives its room to the map; a screen reader still says it */@media (max-width:360px){#walk-who-t{display:none}#v3>#walk-who{padding-left:4px}}`;document.head.appendChild(st)}
 setTimeout(()=>{let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{walkWho()}catch(e){console.error(e)}})};const mo=new MutationObserver(go);['#main','#v3','#sun-bar','#walk-map','#d-insp','#d-lib'].forEach(s=>{const e=$(s);if(e)mo.observe(e,{attributes:true,attributeFilter:['class','hidden','style']})});
   if(window.ResizeObserver){const ro=new ResizeObserver(go);ro.observe($('#v3 .v3bar'));ro.observe($('#main'))}addEventListener('resize',go)},0);
