@@ -180,6 +180,8 @@ $('#p-sel').addEventListener('input',e=>{
   const f=e.target.dataset.f;if(!f)return;const l=selList();if(l.length!==1)return;const o=l[0];
   /* Width or Depth of a room with a conference fit-out: applied when the box is left or Enter is pressed (the change handler below), kit and all */
   if(o.t==='room'&&(f==='rw'||f==='rd')&&confRsStart(o))return;
+  /* a minus sign on its own is not an empty box, and none of these can be below zero: kept as it was until the figure is a real one, and said when the box is left (below) */
+  if(e.target.type==='number'&&(e.target.validity.badInput||num(e.target.value,0)<0&&edMin(o,f)))return;
   if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null}
   const v=e.target.value;
   if(f==='curve'&&o.t==='wall'){if(e.target.checked){o.spline=true;o.bulge=[]}else delete o.spline;markDirty();clashDirty=true;render();renderInspector();return}
@@ -213,7 +215,10 @@ $('#p-sel').addEventListener('input',e=>{
   }else if(o.t==='text'){if(f==='size'){const n=num(v,NaN);if(n>0)o.size=n}else o.text=v}
   markDirty();clashDirty=true;render();if(isCCTV(o))schedulePOV();schedule3D();
 });
+/* the figures that cannot be below zero, by the name on their box */
+const ED_MIN={w:'Width',d:'Depth',rw:'Width',rd:'Depth',h:'Height',seats:'Seats',rate:'Unit rate',cf:'Clear in front',cb:'Clear behind',sill:'Sill height',th:'Thickness',len:'Length',a:'Leg width',z:'Height above the floor',size:'Text size'},edMin=(o,f)=>!!o&&!!ED_MIN[f]&&!(o.t==='trunk'||isDev(o)||isRiser(o)||isOut(o)||isBeam(o)||isCarp(o)||(f==='a'&&o.shape!=='L'));
 $('#p-sel').addEventListener('change',e=>{
+  {const t=e.target,f=t.dataset&&t.dataset.f,o=selList().length===1?selList()[0]:null,n=num(t.value,NaN);if(t.type==='number'&&edMin(o,f)&&(n<0||n===0&&/^(w|d|rw|rd|th|len|size)$/.test(f))){const b=f==='rw'||f==='rd'?bboxPts(o.pts):null,was=b?r1(f==='rw'?b.x1-b.x0:b.y1-b.y0):o[f]!=null&&typeof o[f]!=='object'?r1(o[f]):f==='rate'?'':t.defaultValue;t.value=was;toast(`${ED_MIN[f]} cannot be ${n<0?'less than 0':'0'}. It stays ${was===''?'empty':'at '+(typeof was==='number'?fmt(was):was)}`)}}
   {const f=e.target.dataset&&e.target.dataset.f,l=selList(),o=l.length===1?l[0]:null;if(o&&o.t==='room'&&(f==='rw'||f==='rd')&&confRsField(o,f,num(e.target.value,NaN))){editSession=false;e.target.blur();render();renderInspector();schedule3D();return}}
   if(e.target.matches('[data-arrf]')){const l=selList();if(l.length===1&&l[0].arr){const k=e.target.dataset.arrf;let v=num(e.target.value,NaN);if(!isFinite(v))return;if((k==='rows'||k==='cols')){v=Math.max(1,Math.min(200,v|0))}else if((k==='w'||k==='d')&&v<1)return;editArray(l[0],{[k]:v})}return}
   if(e.target.matches('[data-f]')){editSession=false;const a=document.activeElement;if(e.target.tagName==='SELECT')renderInspector()}});

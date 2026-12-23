@@ -29,11 +29,12 @@ function libFromCSV(text){
   const ix=k=>h.indexOf(k);
   if(ix('name')<0||ix('width_mm')<0||ix('depth_mm')<0)throw new Error('The CSV needs at least name, width_mm and depth_mm columns.');
   const g=(r,k)=>{const i=ix(k);return i<0?'':(r[i]||'').trim()};
+  /* below zero is not a size, a count or a price: read as if the box were empty */const pos=(v,d)=>{const n=num(v,d);return n<0?d:n};
   const out=[];
   rows.slice(1).forEach((r,n)=>{
     const comps=parseComps(g(r,'components'));const isSet=g(r,'shape').toLowerCase()==='set'||comps.length>0;
     const w=num(g(r,'width_mm')),d=num(g(r,'depth_mm'));if(!g(r,'name'))return;if(!isSet&&!(w>0&&d>0))return;if(isSet&&!comps.length)return;
-    out.push({code:g(r,'code')||('ITEM'+(n+1)),name:g(r,'name'),cat:g(r,'category')||(isSet?'Workstation set':'Custom'),shape:isSet?'set':(g(r,'shape')||'rect'),w:w||1000,d:d||1000,h:num(g(r,'height_mm'),750),a:num(g(r,'leg_mm'),0),seats:num(g(r,'seats'),0),cf:num(g(r,'clear_front_mm'),0),cb:num(g(r,'clear_back_mm'),0),nests:/^(y|yes|true|1)$/i.test(g(r,'nests')),rate:g(r,'unit_rate')===''?null:num(g(r,'unit_rate'),null),pts:null,comps:isSet?comps:null,arms:g(r,'arm_rests')===''?null:/^(y|yes|true|1)$/i.test(g(r,'arm_rests')),disc:g(r,'discipline')||undefined,grp:g(r,'group')||undefined,mount:isSet?undefined:mountIn(g(r,'mount')),mh:g(r,'mount_height_mm')===''?undefined:Math.max(0,num(g(r,'mount_height_mm'),0))});
+    out.push({code:g(r,'code')||('ITEM'+(n+1)),name:g(r,'name'),cat:g(r,'category')||(isSet?'Workstation set':'Custom'),shape:isSet?'set':(g(r,'shape')||'rect'),w:w||1000,d:d||1000,h:pos(g(r,'height_mm'),750),a:num(g(r,'leg_mm'),0),seats:pos(g(r,'seats'),0),cf:pos(g(r,'clear_front_mm'),0),cb:pos(g(r,'clear_back_mm'),0),nests:/^(y|yes|true|1)$/i.test(g(r,'nests')),rate:g(r,'unit_rate')===''?null:pos(g(r,'unit_rate'),null),pts:null,comps:isSet?comps:null,arms:g(r,'arm_rests')===''?null:/^(y|yes|true|1)$/i.test(g(r,'arm_rests')),disc:g(r,'discipline')||undefined,grp:g(r,'group')||undefined,mount:isSet?undefined:mountIn(g(r,'mount')),mh:g(r,'mount_height_mm')===''?undefined:Math.max(0,num(g(r,'mount_height_mm'),0))});
   });
   if(!out.length)throw new Error('No usable rows found. Check width_mm and depth_mm are numbers.');
   resolveSets(out);
