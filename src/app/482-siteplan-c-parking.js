@@ -25,6 +25,8 @@ function siteRoute(o){const q=sitePark(o),A=siteAisles(o),C=A.filter(a=>a.cross)
 /* ---- the settings ---- the lots drawn, not the number typed, when a car park has been stretched */
 outOpt=function(o,k){return(k==='lots'||k==='acc'||k==='moto')&&(o.shape==='xpark'||o.shape==='xmscp')?sitePark(o)[k]:SITE_RAW(o,k)};
 {const f=outField;outField=function(o,k,v){if(!siteIs(o)||o.shape==='xsquare'||k.slice(0,3)!=='op.')return f(o,k,v);const pk=o.shape!=='xkeep',n0=pk?sitePark(o):null;if(pk){/* what is drawn now is what the other settings start from */o.op=Object.assign({},o.op,{lots:n0.lots,acc:n0.acc,moto:n0.moto})}const r=f(o,k,v);if(pk){if(k==='op.lots'&&n0.acc===siteAccLots(n0.lots))o.op=Object.assign({},o.op,{acc:siteAccLots(SITE_RAW(o,'lots'))});if(k!=='op.side'){const z=siteParkSize(o);o.w=z.w;o.d=z.d}if(o.shape==='xmscp')o.h=siteDeckTop(SITE_RAW(o,'decks'))}return r}}
+/* a car park's name is written along its first aisle, not over the lots */
+const siteLblAt=o=>{if(o.shape!=='xpark'&&o.shape!=='xmscp')return[o.x,o.y];const a=siteAisles(o)[0];return a?toW(o,[[0,a.y+a.d/2-o.d/2]])[0]:[o.x,o.y]};
 function siteName(o){if(o.shape==='xpark'||o.shape==='xmscp'){const q=sitePark(o);return`Car park, ${q.lots} lot${q.lots===1?'':'s'}${q.acc?` and ${q.acc} accessible`:''}${q.decks>1?`, ${q.decks} decks`:''}`}if(o.shape==='xkeep'&&o.name==='Kept clear')return['Kept clear','Garden','Sports court','Drop-off'][SITE_RAW(o,'kind')];return o.name||''}
 {const f=itemLabel;itemLabel=function(o){return siteIs(o)&&!o.label&&P.lbl==='name'?siteName(o):f(o)}}
 {const f=outDetails;outDetails=function(o){if(!siteIs(o))return f(o);const m=v=>(v/1000).toFixed(1);let h=f(o),t='';
