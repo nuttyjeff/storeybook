@@ -414,7 +414,7 @@ $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt
   else if(a==='rotccw')rotateSel(-90);
   else if(a==='dup')duplicateSel();
   else if(a==='copy')copySel();
-  else if(a==='walltype'){showTab('sel',true);renderInspector();const q=$('#wt-sec');if(q)q.scrollIntoView({block:'start'})}
+  else if(a==='walltype'){showTab('sel',true);wtShow()}
   else if(a==='resetcol'){checkpoint();l.forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});markDirty();clashDirty=true;render();if(is3D)build3D();renderInspector();toast('Colour reset')}
   else if(a==='del')deleteSel();
   else if(a==='hinge')applyDoorFlip(false);
