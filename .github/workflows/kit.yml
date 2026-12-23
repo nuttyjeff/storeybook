@@ -1,6 +1,7 @@
 name: Test kit
 
-# Every push runs the kit in both engines:
+# Started by hand, once for each batch of work (owner, 23 Dec 2026: it used to run on every push and mostly repeated the release gate).
+# The kit in both engines:
 #   kit     the Quick kit in Chromium: build, load, old plan files, every shipped feature, every function (Search commands, shortcuts in
 #           both key sets, right-click entries, settings), random input with injected faults, screenshots, speed, deploy. Split over several
 #           machines by test/release/kit-shards.mjs: on one, the book's 3D checks alone ran past the two hours and the kit never gave a result
@@ -12,7 +13,6 @@ name: Test kit
 #   accept_screenshots    take this run's screenshots as the accepted ones for GitHub (look at them in a report first). They are committed
 #                         to the branch as test/release/baseline-ci; from then on every run compares against them.
 on:
-  push:
   workflow_dispatch:
     inputs:
       kit:

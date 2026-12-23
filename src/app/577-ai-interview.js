@@ -22,7 +22,7 @@ function interviewFacts(q){const s=' '+String(q||'').toLowerCase().replace(/(\d)
   if(pax)n.push('people');if(area)n.push('area');if(st)n.push('storeys');if(size)n.push('size');return{n,rooms:rooms.size,whole:IV_WHOLE.test(s)}}
 function interviewWanted(q){if(aiIsP()||aiCfg().ask===false||AI.files.length||(AI.design&&AI.design.awaiting))return false;let t=String(q||'').trim();if(t.length<12||t.length>6000)return false;
   t=t.replace(/^(hi|hello|hey|ok(ay)?|good (morning|afternoon|evening)|claude|architect)[ ,.!:]+/i,'').replace(/^(please |kindly |can (you|we|i) |could (you|we|i) |would you |will you |help (me |us )?(to )?|i('d| would) like you to |i (want|need) you to )+/i,'').trim();
-  /* a copy of a real building, a shape, a facade or a plot is the assistant's own work */if(AI_REF_WORDS.test(t)||IV_NOT.test(t))return false;
+  /* a copy of a real building, a shape, a facade or a plot is the assistant's own work */if(AI_REF_WORDS.test(t))return false;/* the size of a site is part of a brief (23 Dec 2026): "on a 60 x 40 m site" is read as the space the building must fit (480). A site said any other way is still the assistant's */t=ivNoSite(t);if(IV_NOT.test(t))return false;
   if(IV_EDIT.test(t)||(IV_ASK.test(t)&&!IV_DO.test(t.split(/[.?!]/)[0])))return false;
   const F=interviewFacts(t),said=IV_DO.test(t)||IV_NEED.test(t);
   /* a room or two for a plan that is there is an edit in other words, whatever verb it starts with */if(!F.n.length&&F.rooms<3)return IV_DO.test(t)&&/\b(an?|my|our|the|new) (new |small |large |whole |entire )?(offices?|workplace|headquarters|clinic|school|building|shop|hotel|warehouse|factory)\b/i.test(t)&&F.whole&&!/\b(L\d+|level \d+|on (this|the) (floor|plan)|for (the |a )?(director|manager|boss|ceo))\b/i.test(t);

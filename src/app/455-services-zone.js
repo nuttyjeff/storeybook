@@ -38,7 +38,9 @@ const svcClashFresh=()=>{svcClashDirty=true;return svcClashActive()};
    Gives {moved:[{id, txt}], left:[{key, why}]}, with no undo step and nothing redrawn ---- */
 /* bend: a style for the pieces that dip ('90', '45', 'c'), or null to keep each run's own (the AI's offset_crossings can ask for one) */
 /* mine: which pieces may be moved (the services layout moves its own discipline's only); left out, any may */
-function svcOffsetDo(only,bend,mine){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
+/* a run the app laid out stays marked as laid out when the app dips it under another (svcAuto, 465-mech-plant.js) */
+function svcOffsetDo(only,bend,mine){return svcAutoKeep(()=>svcOffsetRun(only,bend,mine))}
+function svcOffsetRun(only,bend,mine){const out={moved:[],left:[]};if(roofMode)return out;const key=c=>[c.a,c.b].sort().join('|');let L=svcClashFresh();const tried=new Set();
   const cand=c=>{if((c.kind!=='svc'&&c.kind!=='beam')||tried.has(key(c))||(only&&only.pair&&only.pair!==key(c)))return false;const A=byId(c.a),B=byId(c.b);if(!svcPiece(A)||!(svcPiece(B)||isBeam(B)))return false;return !only||only.has(A.id)||only.has(B.id)};
   for(let guard=0;guard<400;guard++){const c=L.find(cand);if(!c)break;const k=key(c);tried.add(k);const A=byId(c.a),B=byId(c.b),bm=isBeam(B);
     if(!svcCrossings(A).some(x=>x.B.o===B)){out.left.push({key:k,why:bm?'It runs along the beam here, not across it, so it cannot dip under: move the run, or set its level below the beam.':'They run side by side here, not across, so neither can dip under the other: move one, or set its level.'});continue}

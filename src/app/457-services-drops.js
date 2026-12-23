@@ -38,7 +38,7 @@ const svcDn=o=>Array.isArray(o&&o.dn)?o.dn:[];
 const svcEndPt=(o,e)=>o.pts[e?o.pts.length-1:0];
 /* the unit under a run end that the run's system serves, a drop can go to: {q, nodrop} or null. nodrop: a drain over a sanitary fitting on its own floor */
 function svcDropUnit(objs,o,e){if(!svcPiece(o))return null;const sys=o.sys,p=svcEndPt(o,e),tol=Math.max(50,(+o.w||0)/2);let nd=null;
-  for(const q of objs){if(!q||q.t!=='item'||isRiser(q))continue;const t=svcTakes(q);if(!t||!t.includes(sys)||!svcInItem(q,p,tol))continue;if(sys==='dr'&&isSan(q)){if(!nd)nd=q;continue}return{q,nodrop:false}}
+  for(const q of objs){if(!q||q.t!=='item')continue;/* too far off to hold the point however it is turned: most of the floor, so it is asked first */const far=(q.w+q.d)/2+2*tol,ax=q.x-p[0],ay=q.y-p[1];if(ax>far||ax<-far||ay>far||ay<-far||isRiser(q))continue;const t=svcTakes(q);if(!t||!t.includes(sys)||!svcInItem(q,p,tol))continue;if(sys==='dr'&&isSan(q)){if(!nd)nd=q;continue}return{q,nodrop:false}}
   return nd?{q:nd,nodrop:true}:null}
 /* does this end's own level meet the unit's connection height */
 function svcDropReach(o,e,q,ceil){const zc=svcDropAt(q);if(zc==null)return true;const v=svcLevel(o,ceil).e[e];return zc>=v.bot-SVC_DROP_TOL&&zc<=v.top+SVC_DROP_TOL}

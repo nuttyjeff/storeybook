@@ -12,15 +12,19 @@ const CAPS={load_ms:4000,sample_objs_min:150,clash_ms:60,planJSON_ms:40,migRoom_
    the machine and are tight. Before the work of that day: bldCalls 10,257, v3dGeos 2,680, v3dRelinks 5, bldFrame 47 to 70 ms (slowed 184 to 252), bldEdit slowed 3,304 ms */
 const BIG={1:{open:700,draw:110,select:140,edit:220,undo:220,redo:220,clash2d:30,svcAll:160,autosaveStall:180,floor:250,pan:140,zoom:200,drag:110,v3d:4500,v3dEdit:450,v3dGeos:1000,v3dRelinks:0,bld:3600,bldEdit:1500,bldCalls:1500,bldFrame:40},
   4:{open:2400,draw:450,select:600,edit:850,undo:850,redo:850,clash2d:60,svcAll:550,autosaveStall:600,floor:750,pan:280,zoom:650,drag:200,v3d:9000,v3dEdit:1700,bld:7500,bldEdit:5000,bldFrame:120}};
-async function big(b){const R=[];let txt;for(const slow of [1,4]){const pg=await openApp(b,{sample:false}),P=slow>1?'perf-big4-':'perf-big-',how=slow>1?', processor slowed four times':'';let m={},err='';
-  try{if(!txt){const r=await pg.evaluate(MAKE,20);txt=r.txt;R.push(row('perf-big-objects',`big building: ${r.n} objects on 20 storeys, at least 10,000`,r.n>=10000,''))}
+/* the fixed piece of work that says how fast this machine is */
+const CAL=()=>{const run=()=>{const t=performance.now();let a=[];for(let i=0;i<60000;i++)a.push({i,s:'x'+i,p:[i%97,i%89]});let n=0;for(let k=0;k<6;k++){n+=JSON.parse(JSON.stringify(a)).length;a.sort((x,y)=>(x.i*7919%1009)-(y.i*7919%1009))}return performance.now()-t};const v=[run(),run(),run()].sort((x,y)=>x-y);return +v[1].toFixed(1)};
+/* the big-building limits were set on a machine of the speed recorded with the baseline. A slower machine gets its limits raised in step, by no more than 1.6 times, so that a slow GitHub machine does not fail them (drag read 209 to 261 ms against 200 on machines that opened the plan in 48 to 60 s, and passed on one that took 33 s: 22 and 23 Dec 2026) while a build that is twice as slow still does */
+const bigScale=cal=>{try{const ref=JSON.parse(fs.readFileSync(FILE,'utf8')).values.cal_ms;return ref>0&&cal>0?Math.min(1.6,Math.max(1,cal/ref)):1}catch(e){return 1}};
+async function big(b){const R=[];let txt,k=1;for(const slow of [1,4]){const pg=await openApp(b,{sample:false}),P=slow>1?'perf-big4-':'perf-big-',how=slow>1?', processor slowed four times':'';let m={},err='';
+  try{if(!txt){k=bigScale(await pg.evaluate(CAL));const r=await pg.evaluate(MAKE,20);txt=r.txt;R.push(row('perf-big-objects',`big building: ${r.n} objects on 20 storeys, at least 10,000`,r.n>=10000,''))}
     if(slow>1)await(await pg.ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate',{rate:slow});m=await measure(pg,txt)}catch(e){err=String(e&&e.message||e).slice(0,300)}
-  for(const[k,cap]of Object.entries(BIG[slow]))R.push(row(P+k,`big building${how}, ${k}: ${m[k]}, limit ${cap}`,typeof m[k]==='number'&&m[k]<=cap,err));
+  for(const[key,cap0]of Object.entries(BIG[slow])){/* counts are not times: no allowance */const cap=/Geos|Relinks|Calls/.test(key)?cap0:Math.round(cap0*k);R.push(row(P+key,`big building${how}, ${key}: ${m[key]}, limit ${cap}${cap!==cap0?' ('+cap0+' on the baseline machine, this one is '+k.toFixed(2)+' times slower)':''}`,typeof m[key]==='number'&&m[key]<=cap,err))}
   R.push(row(P+'errors',`big building${how}: no errors`,!err&&!pg.errs.length,err||pg.errs.slice(0,3)));await pg.ctx.close()}return R}
 export async function run(b,{accept=false}={}){
   const R=[];const pg=await openApp(b,{sample:false});
   const loads=[];for(let i=0;i<5;i++){const t0=Date.now();await pg.reload({waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S);loads.push(Date.now()-t0)}loads.sort((a,b)=>a-b);const load_ms=loads[2];
-  const cal_ms=await pg.evaluate(()=>{const run=()=>{const t=performance.now();let a=[];for(let i=0;i<60000;i++)a.push({i,s:'x'+i,p:[i%97,i%89]});let n=0;for(let k=0;k<6;k++){n+=JSON.parse(JSON.stringify(a)).length;a.sort((x,y)=>(x.i*7919%1009)-(y.i*7919%1009))}return performance.now()-t};const v=[run(),run(),run()].sort((x,y)=>x-y);return +v[1].toFixed(1)});
+  const cal_ms=await pg.evaluate(CAL);
   await pg.evaluate(()=>document.querySelector('#m-sample').click());await pg.waitForTimeout(400);
   const m=await pg.evaluate(()=>{const o=window.__osp,S=o.S();const out={sample_objs:S.objs.length};const rooms=S.objs.filter(x=>x.t==='room');
     let t=performance.now();for(let i=0;i<50;i++)o.computeClash();out.clash_ms=+((performance.now()-t)/50).toFixed(2);
