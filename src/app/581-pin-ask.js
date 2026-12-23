@@ -2,7 +2,7 @@
    Owner: "add a function for pins/comments where i call @ai assistant to tell it where exactly i want something fixed".
    A review pin (260-inspector.js) already carries a comment, a thread and a Resolved tick. Here a pin's comment is handed to the assistant together with
    the exact place: the floor, the point, the room it is in and the things at or near it. "@ai" in the comment and Enter sends it, and so does the button
-   "Send to assistant" under the comment. In this first slice the app does the work itself, with no AI and nothing sent: delete, move or turn the thing at
+   "Send to assistant" under the comment. In this first slice the app does the work itself, with no AI and nothing sent, whether or not an AI is connected: delete, move or turn the thing at
    the pin, rename the room, and on a building the planner made, make the room bigger or smaller or remove it (through 579-ai-words.js). What it cannot do
    is never guessed: the pin is marked "could not" and the reply says why. The change shows as the usual preview with Accept and Undo, and the pin records
    the outcome inside that preview, so Accept, Undo, Ctrl+Z and Redo keep the plan and the pin together.
@@ -21,6 +21,10 @@ const pinOne=w=>String(w).toLowerCase().replace(/(ch|sh|ss|x)es$/,'$1').replace(
 const pinPlural=n=>{n=String(n).toLowerCase();return /[^aeiou]y$/.test(n)?n.slice(0,-1)+'ies':/(?:s|x|ch|sh)$/.test(n)?n+'es':n+'s'};
 const pinMm=v=>{v=Math.round(v);return v>=1000&&v%100===0?(v/1000)+' m':v+' mm'};
 const PINASK_CAN='At a pin the app can do these itself, for free: delete, move ("move this 500 left") or turn the thing the pin is on or nearest to; rename the room ("rename this room to Library"); and on a building the planner made, make the room bigger or smaller, or remove it.';
+/* the owner chose "AI for everything" typed once an AI is connected (23 Dec 2026). A pin is the exception for now, and a could-not says so: the wording that would tell
+   the AI the place is not scored yet, and until it is, nothing is sent from a pin and no request is spent */
+const PINASK_HELD='Your connected AI was not asked, and no request was used: pins go to it once that has been tested. Until then, type it in the box below and say which room or thing you mean.';
+const pinAskLive=()=>{try{return aiIsP()||wordsLive()}catch(e){return false}};
 /* the thing a request with no name in it is about: what this pin changed last time, else what the pin is on, else the one thing clearly nearest. null: none, or two as near as each other */
 function pinFirst(pl){const N=pl.near||[];if(pl.last)return pl.last;if(pl.on)return pl.on;if(!N.length)return null;return N.length===1||N[1].d-N[0].d>PINASK.tie?N[0]:null}
 /* the place in one line, as a person reads it under the comment before sending */
@@ -147,13 +151,14 @@ function pinAskRow(p){const st=pinAskState(p),a=p.ai&&typeof p.ai==='object'?p.a
 {const st=document.createElement('style');st.id='pinask-css';st.textContent=`.pin-m.wait .pin-body{fill:#c77700}.pin-m.failed .pin-body{fill:#e5484d}.pin-bang{pointer-events:none}.pin-bang circle{fill:#fff;stroke:#a40e26;stroke-width:1.5px;vector-effect:non-scaling-stroke}.pin-bang text{fill:#a40e26;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .pin-item.wait .pin-no{background:#c77700}.pin-ask{display:flex;flex-direction:column;gap:5px;margin-top:6px}.pin-ask .btn{width:100%;justify-content:center;text-align:center}.pin-st{font-size:12px;display:flex;gap:6px;align-items:baseline;color:var(--muted)}.pin-st b{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:999px;font-size:11px;color:#fff;background:var(--muted);flex:none}
 .pin-st.wait b{background:#c77700}.pin-st.failed b{background:#a40e26}.pin-st.done b{background:#1f9d55}.pin-st.wait span,.pin-st.failed span{color:var(--ink)}.pin-pl{font-size:11.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}.pin-pl b{font-weight:600;color:var(--ink);margin-right:3px}.pin-rep.ai{border-left-color:var(--accent)}
-/* on a phone every control of a pin is a thumb's size, and the button comes straight under the comment so both show in the short sheet */@media (max-width:820px),(pointer:coarse){#p-notes .pin-item .btn{min-height:44px!important}#p-notes .pin-ask .btn{font-size:15px;order:1}#p-notes .pin-ask .pin-st{order:0}#p-notes .pin-ask .pin-pl{order:2}#p-notes .pin-item input[data-pinrep]{min-height:44px!important}#p-notes .pin-hd label{min-height:44px}}`;document.head.appendChild(st)}
+/* on a phone every control of a pin is a thumb's size, and the button comes straight under the comment so both show in the short sheet */@media (max-width:820px),(pointer:coarse){#p-notes#p-notes .pin-item .btn{min-height:44px!important}#p-notes .pin-ask .btn{font-size:15px;order:1}#p-notes .pin-ask .pin-st{order:0}#p-notes .pin-ask .pin-pl{order:2}#p-notes .pin-item input[data-pinrep]{min-height:44px!important}#p-notes .pin-hd label{min-height:44px}}
+/* a phone held upright: while a pin is picked the Review sheet keeps the height it has while typing (head.html), so the comment and its button both show, and the button does not slide away from the finger as the comment box lets go */@media (max-width:820px) and (min-height:501px){#main:has(#p-notes:not([hidden]) .pin-item.sel) #d-insp{max-height:40vh!important}}`;document.head.appendChild(st)}
 /* ---- the outcome, written on the pin ---- */
 function pinAskDone(p,note,ids){const at=new Date().toISOString(),me=String(P.me||'').trim().slice(0,60);p.done=true;p.doneAt=at;p.doneBy=('Assistant'+(me?', accepted by '+me:'')).slice(0,80);p.ai={st:'done',at,via:'here'};
   const I=(ids||[]).filter(i=>typeof i==='string').slice(0,8);if(I.length)p.ai.ids=I;p.replies=(Array.isArray(p.replies)?p.replies:[]).concat([{by:'Assistant',at,text:String(note||'Done').slice(0,PINASK.note),ai:1}])}
 function pinAskFail(id,why,quiet){const p=pinAskFind(id);if(!p)return;const at=new Date().toISOString(),t=('Could not: '+String(why||'').replace(/\s+/g,' ')).slice(0,PINASK.note),R=Array.isArray(p.replies)?p.replies.slice():[],z=R[R.length-1];
   checkpoint();p.ai={st:'failed',at,via:'here'};/* one line for could-not, the latest: a pin tried five times does not carry five of them */if(z&&z.ai&&/^Could not: /.test(z.text||''))R.pop();R.push({by:'Assistant',at,text:t,ai:1});p.replies=R;markDirty();
-  try{pinZoom(p)}catch(e){}if(!quiet)wordsMsg(`I could not do that at pin ${Number(pinNo(p))||''}: ${why}.\n\nNothing on the plan has changed. The pin stays open, marked "!".\n\n${PINASK_CAN}`,[{label:'Show pin',keep:true,run:()=>pinShow(id)}]);render();pinNotes()}
+  try{pinZoom(p)}catch(e){}if(!quiet)wordsMsg(`I could not do that at pin ${Number(pinNo(p))||''}: ${why}.\n\nNothing on the plan has changed. The pin stays open, marked "!".\n\n${PINASK_CAN}${pinAskLive()?'\n\n'+PINASK_HELD:''}`,[{label:'Show pin',keep:true,run:()=>pinShow(id)}]);render();pinNotes();pinAskEnd()}
 /* go to a pin: its floor, the pin selected, the view 3 m round it, its comment in the Review tab */
 function pinZoom(p){if(is3D)return;const z=PINASK.zoom;fitBox({x0:p.x-z,y0:p.y-z,x1:p.x+z,y1:p.y+z});
   /* on a phone the preview strip stands over the bottom of the plan: the pin is lifted clear of it */if(PHONE()){try{const pn=$('#ai-panel .ai-panel'),r=pn&&!$('#ai-panel').hidden?pn.getBoundingClientRect():null,sv=svg.getBoundingClientRect(),py=sv.top+(p.y-V.y)*V.k,top=r&&r.top>innerHeight*0.3?r.top:innerHeight,want=sv.top+(top-sv.top)/2;if(Math.abs(py-want)>8){V.y+=(py-want)/V.k;applyView();render()}}catch(e){}}}
@@ -169,16 +174,18 @@ function pinAsk(id,text){const p=pinAskFind(id);if(!p)return toast('That pin is 
   const pl=pinPlace(p),line=`Pin ${pl.no}${pl.floor&&!lost?' · '+pl.floor:''}${pl.room&&!lost?' · '+pl.room.name:''}: ${say}`;pinSel=id;aiOpen();
   if(lost){aiAddMsg('me',line);pinAskFail(id,'the floor this pin was on is no longer in the building. Drop a new pin on the floor you mean');return}
   pinAskDo(id,pinAskRead(say,pl),line,say)}
+/* copy and paste mode keeps its boxes above the chat: the answer is brought into view */
+function pinAskEnd(){try{if(!aiIsP())return;const l=$('#ai-log');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'nearest'})}catch(e){}}
 function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');
   if(AI.busy||AI.pending){toast(AI.busy?'The assistant is busy.':'Keep or undo the change that is waiting first, then send the pin again.');return}
   /* a button pressed later: the pin's floor is opened again */if(S.bld&&p.lv&&S.bld.levels.some(l=>l.id===p.lv)){if(roofMode)switchFloor(S.bld.active);if(p.lv!==curLv())switchFloor(p.lv)}
   const me=()=>{if(line)aiAddMsg('me',line)},no=Number(pinNo(p))||'',seen=()=>{render();pinNotes()};
   if(R.k==='no'){me();pinAskFail(id,R.why);return}
-  if(R.k==='ask'||R.k==='which'){me();const m=wordsMsg(R.ask,(R.opts||[]).map(o=>({label:o.label,run:()=>pinAskDo(id,o.res,'',say)})));PINQ=R.again?null:{id,say,m,opts:R.opts||[]};try{pinZoom(p)}catch(e){}seen();return}
+  if(R.k==='ask'||R.k==='which'){me();const m=wordsMsg(R.ask,(R.opts||[]).map(o=>({label:o.label,run:()=>pinAskDo(id,o.res,'',say)})));PINQ=R.again?null:{id,say,m,opts:R.opts||[]};try{pinZoom(p)}catch(e){}seen();pinAskEnd();return}
   const shown=(note,ids)=>{const q=pinAskFind(id);if(!AI.pending||!q)return false;AI.pending.pin=id;pinAskDone(q,note,ids);/* on a phone the Review sheet steps aside: the plan and the pin show above the strip with Accept and Undo */if(PHONE()&&P.insp){P.insp=false;savePrefs();applyDrawers()}
-    try{aiBar()}catch(e){}pinZoom(q);seen();return true};
-  if(R.k==='room'){const n0=AI.log.length;let ok=false;try{ok=typeof wordsTry==='function'&&wordsTry(R.text)}catch(e){console.error(e)}
-    if(!ok){me();pinAskFail(id,'the built-in planner is not in use just now: it steps aside in copy and paste mode and while files are attached');return}
+    try{aiBar()}catch(e){}pinZoom(q);seen();pinAskEnd();return true};
+  if(R.k==='room'){const n0=AI.log.length;let ok=false;try{ok=typeof wordsTry==='function'&&wordsTry(R.text,true)}catch(e){console.error(e)}
+    if(!ok){me();pinAskFail(id,'the planner did not take that as a change to this room. Say it another way, such as "make this room bigger"');return}
     const m=AI.log[n0];if(m&&m.who==='me'){if(line)m.text=line;else AI.log.splice(n0,1);aiRenderLog()}const last=AI.log[AI.log.length-1],txt=last&&last.who==='ai'?last.text:'';
     if(AI.pending){const b=/as I read it:\n((?:• .*(?:\n|$))+)/.exec(txt);shown((b?b[1].split('\n').map(t=>t.replace(/^• /,'').trim()).filter(Boolean).join('; '):'Changed by the planner')+'. The planner planned the floors again.',[])}
     else pinAskFail(id,(txt.split(/\n| Nothing on the plan/)[0]||'the planner did not change the plan').replace(/[.\s]+$/,''),true);return}
