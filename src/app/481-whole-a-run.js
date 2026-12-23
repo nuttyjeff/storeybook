@@ -60,7 +60,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
-  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,C.log,[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
+  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
   WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;wholeUI()}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
@@ -71,8 +71,8 @@ function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.en
   open:run.issues.filter(i=>i.sev!=='note').map(i=>({disc:i.disc,sev:i.sev,floor:i.floor||'',text:aiPlain(i.text)})).slice(0,80),
   steps:run.steps.map(x=>({id:x.id,disc:x.disc,stage:x.stage,label:x.label,state:x.state,n:x.n,ms:(WHOLE.at[x.id]&&WHOLE.at[x.id].t1||0)-(WHOLE.at[x.id]&&WHOLE.at[x.id].t0||0)}))})}
 const wholeSec=ms=>{if(ms<500)return'under 1 s';const s=Math.round(ms/1000);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
-function wholeReply(run){const s=teamSum(run),L=[`The whole building has been designed, stage 1 and stage 2, with no AI, in ${wholeSec((WHOLE.end||Date.now())-WHOLE.t0)}.`,
-  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':'Architecture: the service core, then the floors and rooms from your brief.')+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
+function wholeReply(run){const s=teamSum(run),L=[`The whole ${WHOLE.tenant?'floor':'building'} has been designed, stage 1 and stage 2, with no AI, in ${wholeSec((WHOLE.end||Date.now())-WHOLE.t0)}.`,
+  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':WHOLE.tenant?'Architecture: the rooms from your brief.':'Architecture: the service core, then the floors and rooms from your brief.')+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
   `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
   teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
   L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
@@ -81,8 +81,8 @@ function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o
   return`${run.status!=='done'?'Part of the design':WHOLE.tenant?'A whole floor':'A whole building'}: ${L.join(', ')}`}
 /* how the result is first seen: the building itself, and in 2D the architecture alone. Drawn all together, the services hide the rooms. A place on one floor of a building
    has no outside of its own, so it opens on its plan */
-function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true;if(PHONE())toast(wholeWhere())}
-const wholeWhere=()=>'The plan in 2D shows the architecture. The services are in the Show box: Mechanical, Electrical, Plumbing, Fire.';
+function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true}
+const wholeWhere=()=>'In 2D the plan shows the architecture. For the services, choose one in the Show box.';
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
