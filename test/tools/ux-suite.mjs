@@ -8,14 +8,15 @@
      covered     a control on screen that another window or bar sits on, so it cannot be pressed
      cut         words in a control or a message that are cut off or run out of their box
      over        room names on the plan that print over each other or run out of their rooms
-     small       on a touch screen, a control less than 44 px across in either direction (Apple's and the owner's figure)
+     bar         controls cut off or out of view in a bar that scrolls sideways with no sign of it
+     small       on a touch screen, a main action (Accept, Undo, Exit walk, Done, Send, Next) under 44 px either way, or any other control under 40 (owner, 23 Dec 2026)
      words       words a person who is not an engineer would not know, from a short list (WORDS below)
      undo        one press of Undo after the journey's change does not take back exactly that change
      keys        Esc and the SketchUp keys do not do what a SketchUp user expects (desktop and laptop, where there is a keyboard)
      steps       taps and keys used, against the fewest the journey can be done in (written per journey below)
      time        from the first press to the first result on screen
    Marks, of 100 per journey and screen (set by this job, not a standard): steps -4 for each over the fewest (at most -20), dead end -15 each (at most -45),
-   covered -5 each (at most -20), cut -3 each (at most -12), over -3 for each screen that shows it (at most -12), small -1 each (at most -10), words -2 each (at most -10), undo -10, keys -10 each (at most -20),
+   covered -5 each (at most -20), cut -3 each (at most -12), over -3 for each screen that shows it (at most -12), bar -3 each (at most -9), small -1 each (at most -10), words -2 each (at most -10), undo -10, keys -10 each (at most -20),
    time -5 over 2 s and -10 over 5 s. A journey that does not reach its end is held at 40 at most. A journey the suite itself could not run is not scored.
    The overall is the mean of every journey and screen that was scored. <out>/scores.json is what test/tools/scorecard.mjs reads (ingest ux <out>);
    <out>/findings.json lists every finding, worst first, with the picture of the screen where it was seen (<out>/<journey>-<screen>/...png).
@@ -28,7 +29,7 @@ export const DEVS={desk:{nm:'desktop 1440 x 900',ctx:{viewport:{width:1440,heigh
 /* words a person who is not an engineer would not know, each with the words that explain it: on a screen that also says what it means, it does not count.
    Kept short on purpose. Rule codes (QS-R01 and the like) are not here: they name the source a figure comes from */
 export const WORDS=[['soffit','underside of the slab'],['invert','bottom of the pipe'],['egress','way out'],['spandrel','between the floors'],['mullion','upright'],['plenum','space above the ceiling'],['AHU','air handling unit'],['FCU','fan coil'],['GFA','gross floor area|GFA \\(URA'],['GPR','gross plot ratio'],['BOQ','bill of quantities'],['CFA','construction floor area'],['A&A','additions and alterations'],['DXF','AutoCAD'],['IFC','BIM'],['RCP','ceiling plan'],['U-value','heat']];
-export const MARKS={steps:[4,20],dead:[15,45],covered:[5,20],cut:[3,12],over:[3,12],small:[1,10],words:[2,10],undo:[10,10],keys:[10,20]};
+export const MARKS={steps:[4,20],dead:[15,45],covered:[5,20],cut:[3,12],over:[3,12],bar:[3,9],small:[1,10],words:[2,10],undo:[10,10],keys:[10,20]};
 /* the build is served from this machine, as a website is, so the app behaves as it does for a visitor (a copy opened as a file says other things about the AI).
    Nothing else answers: a request to the AI service gets 404 */
 let URL0='';const serve=()=>new Promise(ok=>{const f=devFile().replace(/^file:\/\//,'').replace(/#.*$/,''),h=http.createServer((q,a)=>{if(new URL(q.url,'http://x').pathname!=='/'){a.statusCode=404;a.end();return}a.setHeader('content-type','text/html; charset=utf-8');fs.createReadStream(f).pipe(a)});h.listen(0,'127.0.0.1',()=>{URL0='http://127.0.0.1:'+h.address().port+'/';ok(h)})});
@@ -40,7 +41,9 @@ const LOOK=([touch,words])=>{const vis=e=>{if(!e||e.closest('[hidden]'))return f
   const who=h=>h?(h.id?'#'+h.id:h.closest('[id]')?'#'+h.closest('[id]').id+' '+h.tagName.toLowerCase():h.tagName.toLowerCase()):'nothing';
   const inV=r=>r.right>0&&r.bottom>0&&r.left<innerWidth&&r.top<innerHeight;
   const ctl=[...document.querySelectorAll('button,a[href],select,input:not([type=hidden]),textarea,[role=button],[role=tab],summary')].filter(e=>vis(e)&&!e.closest('#plan,#v3c,svg')&&getComputedStyle(e).pointerEvents!=='none');
-  const out={covered:[],cut:[],small:[],words:[]};const sc0=e=>{for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const c=getComputedStyle(a);if(/(auto|scroll)/.test(c.overflowY)&&a.scrollHeight>a.clientHeight+1||/(auto|scroll)/.test(c.overflowX)&&a.scrollWidth>a.clientWidth+1)return a}return null};
+  /* a bar that scrolls sideways and gives no sign of it (the Details tabs have arrows): what is cut off or out of its view */
+  const inBar=e=>{for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement)if(/(auto|scroll)/.test(getComputedStyle(a).overflowX)&&a.scrollWidth>a.clientWidth+1&&a.clientHeight<140)return a.closest('.tabsw,#ptabs')?null:a;return null},MAIN=/^(accept|undo|exit walk|done|send|next|cancel)$/i;
+  const out={covered:[],cut:[],small:[],words:[],bar:[]};for(const e of ctl){const b=inBar(e);if(!b)continue;const r=e.getBoundingClientRect(),q=b.getBoundingClientRect();if(q.right<0||q.left>innerWidth)continue;const seen=Math.min(r.right,q.right,innerWidth)-Math.max(r.left,q.left,0);if(seen<r.width*.8)out.bar.push({bar:'#'+(b.id||b.className.split(' ')[0]),el:(e.getAttribute('aria-label')||e.textContent||e.id).trim().replace(/\s+/g,' ').slice(0,24),out:e.id==='v3-walk',box:[q.left,q.top,q.width,q.height].map(Math.round)})}const sc0=e=>{for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const c=getComputedStyle(a);if(/(auto|scroll)/.test(c.overflowY)&&a.scrollHeight>a.clientHeight+1||/(auto|scroll)/.test(c.overflowX)&&a.scrollWidth>a.clientWidth+1)return a}return null};
   for(const e of ctl){const r=e.getBoundingClientRect();if(!inV(r))continue;/* inside a panel that scrolls, a control out of its view is reached by scrolling: not covered */
     let sc=e.parentElement,clip=false;for(;sc&&sc!==document.body;sc=sc.parentElement){const c=getComputedStyle(sc);if(/(auto|scroll|hidden)/.test(c.overflowY+c.overflowX)){const q=sc.getBoundingClientRect();if(r.bottom<=q.top+2||r.top>=q.bottom-2||r.right<=q.left+2||r.left>=q.right-2){clip=true;break}}}if(clip)continue;
     const lb=e.closest('label'),T=lb&&(e.matches('input[type=checkbox],input[type=radio]')||+getComputedStyle(e).opacity<0.05)?lb:e,R=T.getBoundingClientRect();
@@ -49,7 +52,7 @@ const LOOK=([touch,words])=>{const vis=e=>{if(!e||e.closest('[hidden]'))return f
     /* in a list or panel that scrolls, a person scrolls it into the clear first: only what stays covered then counts */
     if(n<5&&sc0(e)){const keep=[];for(let a=e.parentElement;a;a=a.parentElement)keep.push([a,a.scrollTop,a.scrollLeft]);e.scrollIntoView({block:'center',inline:'center'});const Q=T.getBoundingClientRect();n=[[.5,.5],[.2,.5],[.8,.5],[.5,.25],[.5,.75]].map(([x,y])=>document.elementFromPoint(Math.min(innerWidth-1,Math.max(0,Q.left+Q.width*x)),Math.min(innerHeight-1,Math.max(0,Q.top+Q.height*y)))).filter(own).length;keep.forEach(([a,t,l])=>{a.scrollTop=t;a.scrollLeft=l})}
     if(n<5){const by=hits.find(h=>!own(h));out.covered.push({el:name(e),by:who(by),win:top(by),mine:top(e),half:n>0,box:[R.left,R.top,R.width,R.height].map(Math.round)})}
-    if(touch&&(R.width<44||R.height<44))out.small.push({el:name(e),size:Math.round(R.width)+' x '+Math.round(R.height),box:[R.left,R.top,R.width,R.height].map(Math.round)});
+    /* the owner's sizes, 23 Dec 2026: 44 px for the main actions, 40 for the rest */const mn=MAIN.test((e.getAttribute('aria-label')||e.textContent||'').trim())||MAIN.test((e.textContent||'').trim())?44:40;if(touch&&(R.width<mn-.5||R.height<mn-.5))out.small.push({el:name(e),size:Math.round(R.width)+' x '+Math.round(R.height),box:[R.left,R.top,R.width,R.height].map(Math.round)});
     if(e.matches('button,a,[role=button],[role=tab]')&&getComputedStyle(e).display!=='inline'&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1&&!/(auto|scroll)/.test(getComputedStyle(e).overflowX))out.cut.push({el:name(e),need:e.scrollWidth,has:e.clientWidth,box:[R.left,R.top,R.width,R.height].map(Math.round)})}
   /* messages: the toast, the hint, a legend */
   for(const q of['#toast','#hint','.cmp-legend','.sz-legend']){const e=document.querySelector(q);if(!vis(e))continue;const r=e.getBoundingClientRect();if(e.scrollWidth>e.clientWidth+1&&/hidden|clip/.test(getComputedStyle(e).overflowX))out.cut.push({el:q,need:e.scrollWidth,has:e.clientWidth,box:[r.left,r.top,r.width,r.height].map(Math.round)});
@@ -75,6 +78,8 @@ class Run{constructor(pg,dev,J,dir){Object.assign(this,{pg,dev,J,dir,steps:0,fin
     for(const [k,cs] of G){const c=cs[0],u=cs.reduce((a,x)=>[Math.min(a[0],x.box[0]),Math.min(a[1],x.box[1]),Math.max(a[2],x.box[0]+x.box[2]),Math.max(a[3],x.box[1]+x.box[3])],[1e9,1e9,-1e9,-1e9]);
       await this.find('covered',cs.map(x=>x.el).sort().join(','),cs.length>1?`${cs.length} controls of ${c.mine} are under ${c.win||c.by}: ${cs.map(x=>(x.el.match(/"(.*)"/)||[,x.el])[1]).join(', ')} (${label})`:`${c.el} is ${c.half?'partly ':''}under ${c.by} (${label})`,[u[0],u[1],u[2]-u[0],u[3]-u[1]])}
     for(const o of L.over)await this.find('over',o.names.join(','),`${o.names.length} room names print over each other or out of their rooms: ${o.names.slice(0,8).join(', ')} (${label})`,o.box);
+    const Q=new Map();for(const c of L.bar){if(c.out&&this.dev.touch)await this.find('dead','exit-walk',`Exit walk is cut off or out of sight in the 3D bar, and there is no Esc key (${label})`,c.box);else{if(!Q.has(c.bar))Q.set(c.bar,[]);Q.get(c.bar).push(c)}}
+    for(const [b,cs] of Q)await this.find('bar',b,`${cs.length} controls of ${b} are cut off or out of its view, with no sign that it scrolls: ${cs.map(c=>c.el).join(', ')} (${label})`,cs[0].box);
     for(const c of L.cut)await this.find('cut',c.el,`${c.el}: words cut off${c.need?` (needs ${c.need} px, has ${c.has})`:''} (${label})`,c.box);
     for(const c of L.small)await this.find('small',c.el,`${c.el} is ${c.size} px (${label})`,c.box);
     for(const w of L.words)await this.find('words',w.word,`"${w.word}" in: ${w.where} (${label})`)}
@@ -102,7 +107,7 @@ class Run{constructor(pg,dev,J,dir){Object.assign(this,{pg,dev,J,dir,steps:0,fin
     const sum=t=>{try{const o=JSON.parse(t),L=o.bld&&o.bld.levels||[];return{objs:(o.objs||[]).length,levels:L.length,fit:L.map(l=>(l.fit||[]).length+(l.base||[]).length).join('+'),typical:o.bld&&o.bld.typical?o.bld.typical.length:0,name:o.name}}catch(e){return null}};
     this.undo={ok:strip(now)===strip(before),changed:strip(now)!==strip(was),label,before:sum(before),after:sum(was),undone:sum(now)};if(!this.undo.ok)await this.find('undo',label,`one Undo after ${label} ${this.undo.changed?'took back something else, or only part of it':'did nothing'}`)}
   score(){const F=[...this.finds.values()],by=k=>F.filter(f=>f.kind===k).length,pen={};let s=100;const take=(k,n)=>{const[e,cap]=MARKS[k];const v=Math.min(cap,e*n);if(v){pen[k]=v;s-=v}};
-    const over=Math.max(0,this.steps-this.best);take('steps',over);take('dead',by('dead'));take('covered',by('covered'));take('cut',by('cut'));take('over',by('over'));take('small',by('small'));take('words',by('words'));take('undo',by('undo'));take('keys',by('keys'));
+    const over=Math.max(0,this.steps-this.best);take('steps',over);take('dead',by('dead'));take('covered',by('covered'));take('cut',by('cut'));take('over',by('over'));take('bar',by('bar'));take('small',by('small'));take('words',by('words'));take('undo',by('undo'));take('keys',by('keys'));
     const t0=this.tAsk||this.t0,t=this.first&&t0?(this.first-t0)/1000:null;if(t!=null&&t>5){pen.time=10;s-=10}else if(t!=null&&t>2){pen.time=5;s-=5}if(!this.done){s=Math.min(s,40);pen.unfinished=true}
     return{score:Math.max(0,Math.round(s)),steps:this.steps,best:this.best,secs:t==null?null:Math.round(t*10)/10,finished:this.done,penalties:pen,undo:this.undo,keys:this.keys,notes:this.notes,findings:F}}}
 /* ---- the journeys ---- best: the fewest presses a person could do it in, per screen kind (desk = desktop and laptop, touch = iPad, phone = phone) */
@@ -192,7 +197,7 @@ export async function runAll(out,{only,devs}={}){fs.mkdirSync(out,{recursive:tru
   const sum={overall:sc.length?Math.round(10*sc.reduce((a,s)=>a+s.score,0)/sc.length)/10:null,runs:sc.length,notScored:Object.values(S).filter(s=>s.score==null).map(s=>s.journey+' on '+s.screen),journeys:Object.fromEntries(Object.entries(J).map(([k,v])=>[k,Math.round(10*v.reduce((a,x)=>a+x,0)/v.length)/10])),
     measures:'steps against the fewest, dead ends, covered controls, cut text, touch targets under 44 px, words a layman would not know, one Undo takes back one thing, Esc and the SketchUp keys, time to the first result',
     notMeasured:'real fingers, real Safari, how fast a person reads, taste, and whether the design itself is right'};
-  const W={dead:6,undo:5,keys:5,covered:4,over:3.5,cut:3,words:2,small:1};const F=Object.entries(S).flatMap(([k,s])=>(s.findings||[]).map(f=>Object.assign({run:k},f))).sort((a,b)=>(W[b.kind]||0)-(W[a.kind]||0));
+  const W={dead:6,undo:5,keys:5,covered:4,over:3.5,bar:3.2,cut:3,words:2,small:1};const F=Object.entries(S).flatMap(([k,s])=>(s.findings||[]).map(f=>Object.assign({run:k},f))).sort((a,b)=>(W[b.kind]||0)-(W[a.kind]||0));
   fs.writeFileSync(path.join(out,'scores.json'),JSON.stringify(S,null,1));fs.writeFileSync(path.join(out,'summary.json'),JSON.stringify(sum,null,1));fs.writeFileSync(path.join(out,'findings.json'),JSON.stringify(F,null,1));
   console.log(`\nease of use: ${sum.overall==null?'not scored':sum.overall+' / 100'} over ${sum.runs} journeys and screens`+(sum.notScored.length?`; not scored: ${sum.notScored.join(', ')}`:'')+'\n'+Object.entries(sum.journeys).map(([k,v])=>`  ${k}: ${v}`).join('\n')+`\nNot measured: ${sum.notMeasured}`);
   if(fail.length)console.log('the suite could not run: '+fail.join('; '));return{S,sum,F}}
