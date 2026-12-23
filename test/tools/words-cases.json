@@ -1517,7 +1517,11 @@
 },{
 "say": "add a comd office","want": [
 "room add Comd office 1"
-],"set": 8,"who": "camp quartermaster"
+],"set": 8,"who": "camp quartermaster","alt": [
+[
+"room add Commander office 1"
+]
+],"changed": "23 Dec 2026: the short form written out is the same room"
 },{
 "say": "add trg room for 40","want": [
 "room add Training room 1 for 40"
