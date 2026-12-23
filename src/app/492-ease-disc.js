@@ -7,7 +7,9 @@ var DISC_VIEW='',DISC_OF=DISC_OF||[];
 const DISC_N={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire'};
 var DISC_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'},
   DISC_CEIL={fan:['mech'],fcu:['mech'],fcuw:['mech'],grille:['mech'],grillr:['mech'],det:['fire'],spr:['fire'],panel:['elec','arch'],linear:['elec','arch'],dl:['elec','arch'],pend:['elec','arch'],spk:['elec'],wap:['elec'],pir:['elec'],cctv:['elec'],cctvb:['elec']},
-  DISC_CODE={AHU:['mech'],PAC1790:['mech'],EXF:['mech'],ROUT:['mech'],PUMP:['mech','plumb','fire'],TANK:['plumb','fire'],SWB:['elec'],DB:['elec'],UPS6085:['elec'],PV2311:['elec'],EXIT:['elec','fire'],EML:['elec','fire']};
+  DISC_CODE={AHU:['mech'],PAC1790:['mech'],EXF:['mech'],ROUT:['mech'],PUMP:['mech','plumb','fire'],TANK:['plumb','fire'],SWB:['elec'],DB:['elec'],UPS6085:['elec'],PV2311:['elec'],EXIT:['elec','fire'],EML:['elec','fire'],
+  /* outlets, card readers, door contacts and the network cabinet are the electrical engineer's (025, 466). Left out of this list they counted as architecture: on show there, and hidden in Electrical */
+  PWD:['elec'],PWO:['elec'],DTD:['elec'],DTO:['elec'],ACR:['elec'],DCT:['elec'],WMC6045:['elec']};
 /* the disciplines a thing belongs to; null is shown in every view (rooms, walls, doors, cores, columns, the site, notes and dimensions) */
 function discOf(o){for(const f of DISC_OF){const r=f(o);if(r)return[].concat(r)}if(o.disc&&[].concat(o.disc).every(d=>DISC_N[d]))return[].concat(o.disc);
   if(o.t==='trunk')return[DISC_SYS[svcSys(o)]];if(o.t!=='item'||isSite(o)||isOpening(o)||isCore(o)||isCol(o))return null;

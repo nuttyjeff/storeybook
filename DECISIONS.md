@@ -4,10 +4,19 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **23 Dec 2026 · Q1. What the civil and structural score is made of.** *What it is:* the app now gives a building's structure a mark out of 100, shown in Checks beside the overall score and not inside it. Someone had to decide how much each part counts. *The weights:* 20 points each for columns that carry on down and for floor near a support; 15 each for spans and for core walls; 10 each for beam ends, free-standing columns and columns in the way. It does not measure loads, sizes, foundations or wind, and says so. *Options:* (a) keep these weights until a structural engineer comments. (b) Every part counts the same. *Cost or risk:* none in money; a high mark could be read as "the structure is safe", which is why what is not measured is printed under it. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a), for the pull request after 97.
+None.
 
 ## Answered
 
+- **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. (owner)
+- **23 Dec 2026 · T2. Room names on floors that share a layout.** Stay linked, like a SketchUp component; make a floor unique to name it differently. (owner)
+- **23 Dec 2026 · T3. Plant rooms or desks on a small ground floor.** Plant rooms shrink first, then desks give way, and the reply says so. As built. (owner)
+- **23 Dec 2026 · T4. Lights on the architecture plan.** Left out of Architecture; they show under Electrical, Everything and on the ceiling plans. (owner)
+- **23 Dec 2026 · Q1. Structural score.** Keep the weights as built, with what is not measured printed beside the mark; the question goes on the structural engineer's request. (owner)
+- **23 Dec 2026 · R1. Existing buildings.** No structure is drawn; the app says "Add the columns that are already there: the app does not know them." (owner)
+- **23 Dec 2026 · R2. Rooms previewed but not accepted.** Planned again for the whole building, and the app says so. (owner)
+- **23 Dec 2026 · Pins with @ai.** With an AI connected, a pin's request goes to it with the exact place; the app answers only when none is connected or "Built in" is picked. The owner: "it should connect to my storeybook agent to do it, no?" (owner)
+- **23 Dec 2026 · The pin wording does not wait for scoring.** The owner: "let's not wait for monday scording". It goes on once its tests pass; Monday 28 Dec still scores it. This covers the pin wording only; other unscored AI wording stays held, and the live site still needs a release approval. (owner)
 - **23 Dec 2026 · GitHub minutes.** Until 1 January, a full pass of the gate's jobs on the working machine is enough to merge to main. The live site still needs the owner's approval. (owner)
 - **23 Dec 2026 · Test kit.** Started by hand, once a batch, not on every push. (owner)
 - **23 Dec 2026 · Repository visibility.** Public is fine. No secrets, personal details, plot corners, place names or anything sensitive go in it. (owner)

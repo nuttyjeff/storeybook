@@ -124,7 +124,7 @@ svg.addEventListener('pointerdown',ev=>{
     lpTimer=setTimeout(()=>{if(!pointers.has(pid))return;const p=pointers.get(pid);if(Math.hypot(p[0]-sx,p[1]-sy)>10)return;drag=null;try{svg.releasePointerCapture(pid)}catch(e){}pointers.delete(pid);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);showCtx({clientX:sx,clientY:sy,target:tgt,preventDefault(){}})},480)}
   /* once a pen has been seen, a finger only pans and zooms, also while a wall is being drawn: a resting hand no longer adds a corner */
   if(ev.pointerType==='touch'&&(!polyPts||PEN_SEEN)&&!walkPick&&!calib&&!detBox&&!underMove){const onObj=ev.target.closest('[data-id],[data-vh],[data-bh],[data-aim],[data-pin],[data-roth]');
-    const onSec=!is3D&&S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})();
+    const onSec=!is3D&&((S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})())||secBHit(toWorld(ev),fs(12)));
     if(!onSec&&(PEN_SEEN||(tool==='select'&&!onObj))){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y,pid:ev.pointerId};capPtr(svg,ev.pointerId);return}}
   if(ev.button!==0)return;
   /* double-click to rename a room. Detected here because the first click redraws the plan, so the browser often never fires dblclick */
@@ -172,11 +172,12 @@ svg.addEventListener('pointerdown',ev=>{
       const pe=ev.target.closest('[data-pin]');
       if(pe){const id=pe.dataset.pin;pinSel=id;secSel=false;sel.clear();checkpoint();drag={m:'pin',id,moved:false};renderInspector();showTab('notes');render();return}
       const sh=ev.target.closest('[data-sech]');
-      if(sh&&S.section){checkpoint();drag={m:'sec',i:+sh.dataset.sech};return}
+      if(sh&&S.section){checkpoint();drag={m:'sec',i:+sh.dataset.sech};return}{const hb=ev.target.closest('[data-sechb]');if(hb&&secB()){checkpoint();drag={m:'secb',i:+hb.dataset.sechb};return}}
       {const sh=ev.target.closest('[data-sh]');if(sh&&!S.locked){const o=selList()[0];if(sizable(o)){drag={m:'size',o,h:sh.dataset.sh,o0:clone(o),sx:ev.clientX,sy:ev.clientY,moved:false};return}}}
       const vh=ev.target.closest('[data-vh]');
       if(vh){const o=selList()[0],i=+vh.dataset.vh;
         checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),/* a room with a conference fit-out keeps its kit as it is and carries it (447-conf-resize.js) */conf:o&&o.t==='room'&&!ev.altKey?confRsStart(o,true):null,alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
+      if(secBHit(w,fs(9))){sel.clear();secSel='b';renderInspector();render();return}
       if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(9)){sel.clear();secSel=true;renderInspector();render();return}
       const hitEl=ev.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;
       let lk='';if(o&&fixed(o)){lk=o.t;o=null}
@@ -214,6 +215,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
     case 'under':S.underlay.x=drag.u0[0]+(w[0]-drag.w0[0]);S.underlay.y=drag.u0[1]+(w[1]-drag.w0[1]);updateUnderImg();return;
     case 'detbox':drag.b=w;drawOverlay();return;
     case 'walkpick':drag.b=w;drawOverlay();return;
+    case 'secb':{const q=secB();if(!q)return;const p=P.snap?[snapV(w[0]),snapV(w[1])]:w;if(drag.i===0)q.a=p;else q.b=p;markDirty();render();return}
     case 'sec':{if(!S.section)return;const p=P.snap?[snapV(w[0]),snapV(w[1])]:w;if(drag.i===0)S.section.a=p;else S.section.b=p;markDirty();if(is3D)sectionApply();render();return}
     case 'pin':{const p=(S.pins||[]).find(x=>x.id===drag.id);if(!p)return;p.x=Math.round(w[0]);p.y=Math.round(w[1]);drag.moved=true;markDirty();render();return}
     case 'rect':case 'measure':case 'section':{const sn=pointSnap(w,{alt:ev.altKey,faces:drag.m==='measure'});let b=sn.p;guideSVG=sn.g;if((drag.m==='measure'||drag.m==='section')&&ev.shiftKey){b=Math.abs(b[0]-drag.a[0])>Math.abs(b[1]-drag.a[1])?[b[0],drag.a[1]]:[drag.a[0],b[1]]}drag.b=b;drawOverlay();return}
@@ -338,7 +340,7 @@ svg.addEventListener('pointerup',ev=>{
     if(suOn()&&(tool==='room'||tool==='shape-rect')&&Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k<6){SU.rect={a:d.a,b:d.a};SU.typed='';updateHint();render();return}
     rectFinish(d.a,d.b);return}
   if(d.m==='measure'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>10)addObjs([{id:uid(),t:'dim',a:d.a,b:d.b,gid:null}],false);else render();return}
-  if(d.m==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){checkpoint();S.section={a:d.a,b:d.b,on:true,flip:!!(S.section&&S.section.flip)};markDirty();setTool('select');secSel=true;renderInspector();toast('Section line set — open the 3D view to see the slice');if(is3D)sectionApply();sectionBar()}render();return}
+  if(d.m==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){const w=secPlace(d.a,d.b);setTool('select');renderInspector();toast(w==='B'?'Section B set: the drawing sheets cut B-B here. The 3D slice stays on section A':'Section line set — open the 3D view to see the slice');if(is3D)sectionApply();sectionBar()}render();return}
   SUREST(d)});
 function rectFinish(a,b){{const d={a,b};
     const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
@@ -365,7 +367,8 @@ function ctxItems(){const it=ctxItems0();if(!suOn()||secSel)return it;const l=se
   if(SU.hidden.size)add.push(['su-unhide',`Unhide all (${SU.hidden.size})`]);it.forEach(r=>{if(r[0]==='group')r[1]='Make group'});const di=it.findIndex(r=>r[0]==='del');if(di<0)return it.concat(add);return it.slice(0,di).concat(add,it.slice(di))}
 function ctxItems0(){
   let items=[];
-  if(secSel&&S.section){return [['grp','Section cut'],['sectoggle',S.section.on?'Turn off slice':'Turn on slice'],['secflip','Flip side'],['secdel','Delete section','danger']];}
+  if(secSel==='b'&&secB())return[['grp','Section B'],['secbflip','Flip side'],['secbdel','Delete section B','danger']];
+  if(secSel===true&&S.section){return [['grp','Section cut'],['sectoggle',S.section.on?'Turn off slice':'Turn on slice'],['secflip','Flip side'],['secdel','Delete section','danger']];}
   const l=selList();
   if(!l.length){if(clip&&clip.length)items.push(['paste','Paste here']);items.push(['selall','Select all furniture'],['axes',P.axes===false?'Show axes':'Hide axes']);if(TOUCH)items.push(['multi',multiMode?'Stop selecting several':'Select several…'],['snap',P.snap?'Snap to grid: on':'Snap to grid: off']);return items;}
   const exits=l.filter(x=>isOpening(x)||isCore(x));
@@ -385,6 +388,7 @@ function showMenu(cx,cy){ctxOpenedAt=performance.now();const m=$('#ctxmenu');con
   const reserve=TOUCH?(matchMedia('(max-width:820px), (pointer:coarse) and (max-height:500px)').matches?96:16):8;m.style.left=Math.min(cx,window.innerWidth-mw-8)+'px';m.style.top=Math.max(8,Math.min(cy,window.innerHeight-mh-reserve))+'px';}
 function showCtx(e){
   const w=toWorld(e);lastW=w;
+  if(secBHit(w,fs(10))){secSel='b';sel.clear();renderInspector();render();showMenu(e.clientX,e.clientY);return}
   if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(10)){secSel=true;sel.clear();renderInspector();render();showMenu(e.clientX,e.clientY);return}
   const hitEl=e.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;if(o&&fixed(o))o=null;
   secSel=false;if(o&&!sel.has(o.id))sel=new Set(groupOf(o).map(g=>g.id));
@@ -397,7 +401,7 @@ function ctxFrom3D(e,o,ground){secSel=false;pinSel=null;if(ground)lastW=ground;
 $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt){e.stopImmediatePropagation();return}const b=e.target.closest('[data-cm]');if(!b)return;const a=b.dataset.cm;$('#ctxmenu').hidden=true;
   if(a==='sectoggle'){if(S.section){checkpoint();S.section.on=!S.section.on;markDirty();if(is3D){sectionApply();sectionBar()}render()}return}
   if(a==='secflip'){if(S.section){checkpoint();S.section.flip=!S.section.flip;markDirty();if(is3D)sectionApply();render()}return}
-  if(a==='secdel'){if(S.section){checkpoint();S.section=undefined;secSel=false;if(is3D){sectionApply();sectionBar()}render();renderInspector();toast('Section deleted')}return}
+  if(a==='secdel'){secDelete('a');return}if(a==='secbdel'){secDelete('b');return}if(a==='secbflip'){secBFlip();return}
   if(a==='paste'){pasteClip(true);return}
   if(a==='selall'){setSel(S.objs.filter(o=>!isWallish(o)&&visible(o)&&pickable(o)).map(o=>o.id));return}
   const l=selList();if(!l.length)return;
