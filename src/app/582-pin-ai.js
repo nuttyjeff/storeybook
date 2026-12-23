@@ -116,7 +116,9 @@ function pinAiFail(ctx,why,err){const p=pinAskFind(ctx.id);if(!p)return;why=Stri
 /* the app's own way, on a person's press */
 function pinAiHereDo(id,say){const p=pinAskFind(id);if(!p)return;if(AI.busy||AI.pending)return toast(AI.busy?'The assistant is busy.':'Keep or undo the change that is waiting first.');if(S.bld&&p.lv&&p.lv!==curLv()&&S.bld.levels.some(l=>l.id===p.lv))switchFloor(p.lv);const q=(say||pinAtStrip(p.text)).slice(0,PINASK.say),pl=pinPlace(p);pinSel=id;aiOpen();pinAskDo(id,pinAskRead(q,pl),`Pin ${pl.no}${pl.floor?' · '+pl.floor:''}${pl.room?' · '+pl.room.name:''}: ${q}`,q)}
 /* ---- the answer ---- */
-function pinAiLand(ctx,j){let p=pinAskFind(ctx.id);const cut=t=>t.replace(/^\s*(?:question|could not|answer)\s*:\s*/i,'').trim();
+/* anything that goes wrong while an answer is put on the plan leaves the plan as it was */
+function pinAiLand(ctx,j){const box={pre:null};try{pinAiLand1(ctx,j,box)}catch(e){console.error(e);if(AI.pending)return;if(box.pre)aiRestore(box.pre);pinAiFail(ctx,'The AI\'s answer could not be put on this plan.')}}
+function pinAiLand1(ctx,j,box){let p=pinAskFind(ctx.id);const cut=t=>t.replace(/^\s*(?:question|could not|answer)\s*:\s*/i,'').trim();
   if(!p){aiAddMsg('ai',`Pin ${ctx.no} was deleted while the AI was working, so its answer was not used. Nothing on the plan has changed.`);return}
   if(AI.pending){/* another change came up as a preview meanwhile: it is never kept silently */wordsMsg(`The answer for pin ${ctx.no} is ready, but another change is still showing as a preview.`,[{label:'Keep that one and go on',run:()=>{aiAccept();pinAiLand(ctx,j)}},{label:'Undo that one and go on',run:()=>{aiReject();pinAiLand(ctx,j)}}]);return}
   if(S.bld&&ctx.lv&&!S.bld.levels.some(l=>l.id===ctx.lv))return pinAiFail(ctx,'The floor this pin was on is no longer in the building.');
@@ -127,8 +129,8 @@ function pinAiLand(ctx,j){let p=pinAskFind(ctx.id);const cut=t=>t.replace(/^\s*(
     if(/^\s*answer\s*:/i.test(said)){const t=cut(said);pinAiNote(p,t,'');wordsMsg(`Pin ${ctx.no}: ${t}\n\nNothing on the plan has changed. The pin stays open.`,[{label:'Show pin',keep:true,run:()=>pinShow(ctx.id)}]);render();if(PHONE())pinShow(ctx.id);else pinNotes();return}
     return pinAiFail(ctx,said?cut(said):'The AI made no change and gave no reason.')}
   /* ---- run it, then measure what it touched ---- */
-  const pre=aiPre(),before=S.objs.slice(),was=clone(before),pins=clone(S.pins||[]),lk=!!S.locked,rm=ctx.room&&before.find(o=>o.id===ctx.room&&o.t==='room')||roomAt(ctx.x,ctx.y),uq=!!bldLevel(S).unique,Z={x:ctx.x,y:ctx.y,lv,room:rm?rm.id:null,poly:rm?clone(rm.pts):null,poly2:null,had:new Set(was.map(o=>o.id)),ids:new Set(ctx.ids)};let res={log:[],err:[]};
-  try{res=aiRun(F.run);if(roofMode)exitRoof();if(curLv()!==lv)switchFloor(lv,true);S.pins=pins;pinAiRooms(was,Z);try{rsPending()}catch(e){console.error(e)}syncFloorOut(S)}catch(e){console.error(e);aiRestore(pre);return pinAiFail(ctx,'The AI\'s answer could not be run on this plan.')}
+  const pre=box.pre=aiPre(),before=S.objs.slice(),was=clone(before),pins=clone(S.pins||[]),lk=!!S.locked,rm=ctx.room&&before.find(o=>o.id===ctx.room&&o.t==='room')||roomAt(ctx.x,ctx.y),uq=!!bldLevel(S).unique,Z={x:ctx.x,y:ctx.y,lv,room:rm?rm.id:null,poly:rm?clone(rm.pts):null,poly2:null,had:new Set(was.map(o=>o.id)),ids:new Set(ctx.ids)};const res=aiRun(F.run);
+  {if(roofMode)exitRoof();if(curLv()!==lv)switchFloor(lv,true);S.pins=pins;pinAiRooms(was,Z);try{rsPending()}catch(e){console.error(e)}syncFloorOut(S)}
   {const r2=Z.room&&S.objs.find(o=>o.id===Z.room);Z.poly2=r2&&r2.pts?r2.pts:null;Z.uniq=!uq&&!!bldLevel(S).unique}
   const G=pinAiSort(pinAiDiff(pre.S,S),Z),all=G.here.concat(G.out),bad=res.err.map(t=>String(t).replace(/^#\d+ \w+: /,''));
   if(!all.length&&!G.sets){aiRestore(pre);return pinAiFail(ctx,`The AI's answer changed nothing on the plan${bad.length?': '+bad[0]:''}.${not?' '+not:''}`)}
