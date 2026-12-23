@@ -38,7 +38,7 @@ function egressCompute(lite){
   walls.forEach(w=>wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2)));
   obst.forEach(o=>bodyLocal(o).forEach(poly=>fill(toW(o,poly),blocked)));
   const doors=S.objs.filter(o=>isOpening(o)&&!isWin(o)&&visible(o));
-  const carve=o=>{const w=(o.w||900),dd=Math.max(o.d||200,(P.wall||150)+300),poly=toW(o,rectP(-w/2-c,-dd/2-(P.wall||150),w/2+c,dd/2+(P.wall||150)));
+  const carve=o=>{const w=(o.w||900),dd=Math.max(o.d||200,(P.wall||150)+300),/* no wider than the opening: a grid step more on each side also opened the walls of a corridor whose door is as wide as it is, and the walk went through them. An opening under three steps wide keeps the step, or it could close */m=w<3*c?c:0,poly=toW(o,rectP(-w/2-m,-dd/2-(P.wall||150),w/2+m,dd/2+(P.wall||150)));
     const bb=bboxPts(poly),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(pointInPoly(CX(i),CY(j),poly)){blocked[j*GW+i]=0;nearDoor[j*GW+i]=1}};
   doors.forEach(carve);
