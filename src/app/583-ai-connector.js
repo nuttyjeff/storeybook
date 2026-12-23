@@ -85,7 +85,7 @@ function aicMarks(plan,who){return teamIn({plan:clone(plan)},()=>{S.objs=floorOb
     try{m.issues=designReview({fresh:true}).issues.filter(i=>!i.start&&(!who.disc.length||who.disc.includes(i.disc)));m.must=m.issues.filter(i=>i.sev==='must').length}catch(e){console.error(e)}try{m.clash=svcClashN()}catch(e){}return m})}
 const aicMarkSay=m=>[m.rooms!=null?`rooms and desks asked for ${m.rooms} of 100`:'',`must-fix issues ${m.must}`,`service clashes ${m.clash}`].filter(Boolean).join(', ');
 const aicIssNo=i=>'i-'+aicHash(i.id).slice(0,5);
-const aicIssLine=i=>`- ${aicIssNo(i)} | ${AIC_DN[i.disc]||i.disc} | ${DRV_SEV[i.sev]}${i.floors&&i.floors.length?' | '+drvFl(i.floors):''} | ${aicT(i.text,400)}${i.rule?` (${aicT(i.rule,60)})`:''}${i.ids&&i.ids.length?` [${i.ids.slice(0,4).join(', ')}]`:''}${i.at?` at ${aicR(i.at[0])},${aicR(i.at[1])}`:''}`;
+const aicIssLine=i=>`- ${aicIssNo(i)} | ${AIC_DN[i.disc]||i.disc} | ${DRV_SEV[i.sev]}${i.floors&&i.floors.length?' | '+drvFl(i.floors):''} | ${aicT(i.text,400)}${i.rule&&!String(i.text).includes(i.rule)?` (${aicT(i.rule,60)})`:''}${i.ids&&i.ids.length?` [${i.ids.slice(0,4).join(', ')}]`:''}${i.at?` at ${aicR(i.at[0])},${aicR(i.at[1])}`:''}`;
 /* the problems StoreyBook sees on the tried plan that were not there before */
 function aicNewIssues(base,plan){let k=[];teamIn({plan:clone(base)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;k=aiIssues().keys});return{keys:k,L:teamIn({plan:clone(plan)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;return aiAllIssues({base:k})})}}
 const aicBad=t=>({text:t,err:true});
@@ -117,7 +117,7 @@ function aicShow(e,own){const cur=S,tab0=AI.tab;AIC.run=true;AI.tab=null;try{
     /* the floor open stays open, unless nothing on it changed: then the first floor that did */const act=cur.bld.active,hit=L=>L.some(v=>/^(typ|core)$/.test(v.at)||v.at.slice(2)===R.bld.active);if(R.bld.levels.some(l=>l.id===act))R.bld.active=act;const all=e.d.neu.concat(e.d.chg,e.d.gone);if(all.length&&!hit(all)){const f=all.map(v=>v.at.slice(2)).find(id=>R.bld.levels.some(l=>l.id===id));if(f)R.bld.active=f}
     S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;Object.keys(e.prefs).forEach(k=>{const v=e.prefs[k][1];if(v===undefined)delete P[k];else P[k]=JSON.parse(v)});if(Object.keys(e.prefs).length)try{renderLayers()}catch(x){}
     PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
-    /* it is kept with the connector's own chat, whichever tab of the assistant is open */const was=AI.aicTab;AI.aicTab=true;try{AI.nextOwn=false;aiShow(pre,e.note,e.log.length?e.log:['change'],e.err,'',e.issues,e.rounds);const m=AI.log[AI.log.length-1];if(m)m.from=aicLabel(e.who)}finally{AI.aicTab=was}
+    /* it is kept with the connector's own chat, whichever tab of the assistant is open */const was=AI.aicTab;AI.aicTab=true;try{AI.nextOwn=false;aiShow(pre,e.note,e.log.length?e.log:['change'],e.err,'',e.issues,e.rounds);}finally{AI.aicTab=was}
     const q=AI.pending;if(!q)throw new Error('the preview did not show');Object.assign(q,{aic:e.who.conn,aicE:e,prefs:e.prefs,n:e.d.n,log:e.log,errs:e.err,rounds:e.rounds,aicSay:aicLabel(e.who)});
     const at=e.pin?pinAskFind(e.pin):null;if(at){q.pin=at.id;q.pinOut={note:aicT(aicLabel(e.who)+': '+(e.note||'Done'),600),ids:e.ids}}aiRenderLog();aiBar();render();if(at)pinNotes();
   }finally{AIC.run=false;AI.tab=tab0}}
