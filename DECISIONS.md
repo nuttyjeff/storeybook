@@ -4,10 +4,24 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **22 Dec 2026 · I1. Replanning the rooms takes out the services, hand-drawn ones too.** *What it is:* when the rooms of a floor are planned again (the planner, the interview's design, or the design team), the ducts, pipes, trays and ceiling devices that were laid out for the old rooms no longer fit. They used to stay and clash with the new walls and core: 80 clashes on one eight-storey office. Now they are all removed from the replanned floors and the reply says so; a riser stays if it is still inside a shaft and clear of the new stairs and lifts. *Where it shows:* any plan that already has services when the rooms are planned again. *The question:* this also removes runs a person drew by hand, as already happens to hand-drawn sprinklers. One Undo brings everything back. *Options:* (a) remove all, say so (built). The floor is clean and Services lays it out again. (b) Keep hand-drawn runs and list them as clashes for the person to move. Nothing drawn by hand is lost, but the floor starts with clashes. *Cost or risk:* with (a) a person who misses the line in the reply loses hand work unless they undo. *Can it change later:* yes. *Recommended:* (b) for hand-drawn runs, (a) for laid-out ones: hand work is the person's own. *Meanwhile:* (a).
+- **23 Dec 2026 · Q1. What the civil and structural score is made of.** *What it is:* the app now gives a building's structure a mark out of 100, shown in Checks beside the overall score and not inside it. Someone had to decide how much each part counts. *The weights:* 20 points each for columns that carry on down and for floor near a support; 15 each for spans and for core walls; 10 each for beam ends, free-standing columns and columns in the way. It does not measure loads, sizes, foundations or wind, and says so. *Options:* (a) keep these weights until a structural engineer comments. (b) Every part counts the same. *Cost or risk:* none in money; a high mark could be read as "the structure is safe", which is why what is not measured is printed under it. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a), for the pull request after 97.
 
 ## Answered
 
+- **23 Dec 2026 · GitHub minutes.** Until 1 January, a full pass of the gate's jobs on the working machine is enough to merge to main. The live site still needs the owner's approval. (owner)
+- **23 Dec 2026 · Test kit.** Started by hand, once a batch, not on every push. (owner)
+- **23 Dec 2026 · Repository visibility.** Public is fine. No secrets, personal details, plot corners, place names or anything sensitive go in it. (owner)
+- **23 Dec 2026 · P1. Our own marks.** Count missing rooms and desks, and exhaust as air where it is the right service. Old and new side by side for one run. (owner)
+- **23 Dec 2026 · M3. Once an AI is connected.** AI for everything: typed requests go to it. With none connected, or with the "Built in" tab picked, the app makes the changes itself, free. (owner)
+- **23 Dec 2026 · N1. Button sizes on touch.** 44 px for the main actions (Accept, Undo, Exit walk, Done, Send, Next), at least 40 for the rest. (owner)
+- **23 Dec 2026 · P2. Starting sizes for military rooms.** Keep for now, labelled as starting values. (owner)
+- **23 Dec 2026 · P3. Military requirements.** Civilian codes only; the app says military requirements are not checked. (owner)
+- **23 Dec 2026 · I1. Replanning rooms and hand-drawn services.** Keep runs drawn by hand and list them as clashes; laid-out services are removed. (owner)
+- **23 Dec 2026 · J1. Cost sheet number.** Its own letter: Q-601. (owner)
+- **23 Dec 2026 · K1. "Add a floor".** Same people, more room, as built. (owner)
+- **23 Dec 2026 · L1. Secondary beams.** Keep 4,500 mm as a labelled starting value; the figure goes on the structural engineer's request. (owner)
+- **23 Dec 2026 · M1. Plant rooms.** Always add them, in the plain floor planner too. (owner) The planner must then fit them without squeezing the entrance lobby.
+- **23 Dec 2026 · M2. Sprinkler tank floor.** Basement where there is one; the pumps stay at or above the main floor (MEC-09). (owner)
 - **22 Dec 2026 · H1. The height question and the seven.** The height question is an eighth, for existing places only; new buildings stay at seven. (owner)
 - **22 Dec 2026 · G1. Sprinklers on a very large single floor.** Draw them on a floor over 4,000 m², naming rule MEC-05. (owner)
 - **22 Dec 2026 · G2. Fitting out one floor of an existing building.** Ask one question: is the building over 24 m high, or does it already have sprinklers? (owner)
