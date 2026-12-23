@@ -76,7 +76,7 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(tool==='shape-rect'||tool==='shape-round'||tool==='shape-L')t='<b>Shape</b>Drag to draw. Set exact size after.';
   else if(tool==='measure')t='<b>Measure</b>Drag between two points';
   else if(tool==='section')t='<b>Section</b>Drag a line across the plan — the 3D view is sliced along it';
-  else if(tool==='pin')t='<b>Pin</b>Click to drop a comment, then type it in the Review tab. @ai asks the assistant';
+  else if(tool==='pin')/* the preview bar stands in the hint's place: Accept or Undo comes first */t=$('#ai-bar')&&!$('#ai-bar').hidden?'':'<b>Pin</b>Click to drop a comment, then type it in the Review tab. @ai asks the assistant';
   else if(tool==='text')t='<b>Text</b>Click where the label goes';
   if(!is3D&&P.rcp&&tool==='select'&&!calib&&!underMove)t='<b>Ceiling plan</b>Furniture is faded · click lights, services and cameras · drag a camera\'s dot to aim it · click Ceiling again'+(typeof SU!=='undefined'&&SU&&suOn()?'':' (C)')+' to go back to the floor plan';
   if(is3D&&WALK.on)t='';else if(is3D&&!bldView&&typeof SU!=='undefined'&&SU&&['su-push','su-move','su-rotate'].includes(tool)&&suHint())t=suHint();else if(is3D&&tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click the floor to place · R rotates · Esc to stop`;else if(is3D&&bldView)t=TOUCH?'<b>Building</b>Tap a floor to open it · drag to orbit · drag with two fingers to pan · pinch to zoom':'<b>Building</b>Click a floor to open it · drag to orbit · middle or right-drag to pan · PageUp / PageDown change floor · Tab back to 2D';else if(is3D)t=TOUCH?'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · drag with two fingers to pan · pinch to zoom':typeof SU!=='undefined'&&SU&&suOn()?'<b>3D view</b>Drag furniture to move it · drag the floor or middle-drag to orbit · right-drag to pan · M move · Q rotate · P push/pull · K library · Tab back to 2D':'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · middle or right-drag to pan · R rotates · Q adds furniture · Tab back to 2D';
@@ -257,7 +257,9 @@ function seatWindow(o,p,tol,cur){let h=null;
   let al=h.along;if(P.snap)al=Math.round(al/P.snapSize)*P.snapSize;al=L<o.w?L/2:Math.max(o.w/2,Math.min(L-o.w/2,al));
   if(isFaceMount(o)){/* on the face of the wall, on the side the pointer is, facing into the room */const sd=(-(p[0]-h.a[0])*uy+(p[1]-h.a[1])*ux)>=0?1:-1,nx=-uy*sd,ny=ux*sd,off=carpFace(h,ux,uy,al,nx,ny,o)+o.d/2+5;
     o.x=Math.round(h.a[0]+ux*al+nx*off);o.y=Math.round(h.a[1]+uy*al+ny*off);o.r=Math.round((Math.atan2(ny,nx)*180/Math.PI-90)*10)/10;return true}
-  o.x=Math.round(h.a[0]+ux*al);o.y=Math.round(h.a[1]+uy*al);o.r=Math.round(Math.atan2(uy,ux)*1800/Math.PI)/10;o.d=Math.max(60,h.t);return true}
+  o.x=Math.round(h.a[0]+ux*al);o.y=Math.round(h.a[1]+uy*al);
+  if(isDoorish(o)){/* a door keeps its own depth and opens to the side pointed at; pointed at the wall itself, or slid along the wall it is in, it keeps the side it had */const n=d=>((Math.round(d*10)/10)%360+360)%360,a0=n(Math.atan2(uy,ux)*180/Math.PI),off=-(p[0]-h.a[0])*uy+(p[1]-h.a[1])*ux,turn=(cur&&h.a===cur.a&&h.b===cur.b)||Math.abs(off)<=h.t/2+20?Math.cos((n(o.r||0)-a0)*Math.PI/180)<-1e-6:off<0;o.r=turn?n(a0+180):a0;return true}
+  o.r=Math.round(Math.atan2(uy,ux)*1800/Math.PI)/10;o.d=Math.max(60,h.t);return true}
 /* the wall a wall item belongs on when no wall is close: the nearest wall of the room the point is in (its own sides and any wall drawn inside it),
    or the nearest wall on the floor when the point is in no room. Distance is to the wall itself, so a wall that only lines up with the point from far off does not win */
 function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInPoly(p[0],p[1],o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];
@@ -267,7 +269,7 @@ function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInP
 function seatWindows(orig,dx,dy){const l=orig.map(([id,o0])=>[byId(id),o0]).filter(([o])=>o);
   /* only when windows are moved on their own; moving walls or rooms with them carries them along unchanged */
   if(!l.length||l.some(([o])=>!isWallMount(o)&&!(o.t==='item'))||l.some(([o])=>o.t==='room'||o.t==='wall'))return;
-  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if(isWallMount(o)&&!carpRiding(o0,orig))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
+  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if((isWallMount(o)||isDoorish(o))&&!carpRiding(o0,orig))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
 function moveObj(o,o0,dx,dy){
   if(o.t==='item'||o.t==='text'){o.x=o0.x+dx;o.y=o0.y+dy}
   else if(o.t==='room'||o.t==='wall')o.pts=o0.pts.map(p=>[p[0]+dx,p[1]+dy]);
@@ -303,7 +305,7 @@ function pointSnap(w,opt){
   return{p,g};
 }
 function objSnap(orig,dx,dy){
-  const items=orig.map(x=>x[1]);const b=unionBox(items);if(!b)return[dx,dy,''];
+  /* a room or a wall lines up by its own edges, not by those of the doors and windows that go with it */const own=orig.some(x=>isWallish(x[1])),items=orig.map(x=>x[1]).filter(o=>!own||!isOpening(o)&&!isWallMount(o));const b=unionBox(items);if(!b)return[dx,dy,''];
   const mv={x0:b.x0+dx,x1:b.x1+dx,y0:b.y0+dy,y1:b.y1+dy};const tol=is3D?150:10/V.k;
   const ids=new Set(orig.map(x=>x[0]));const T=snapLines(ids);
   /* edges go flush to wall faces and item edges first; centres line up with other items' centres only if no edge fits */

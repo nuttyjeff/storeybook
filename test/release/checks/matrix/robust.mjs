@@ -347,7 +347,7 @@ async function gInject(b,add){const P=ID+'xs-';const pg=await openPage(b,'deskto
     await T('ui-room','desktop: a payload typed as a room name (inspector) shows literally on the plan and in the schedule',async()=>{
       const rid=await ev(pg,()=>{const o=window.__osp,r=o.S().objs.find(x=>x.t==='room'&&x.name==='Meeting room');o.setSel([r.id]);return r.id});await inspTab(pg,'sel');
       await typeInto(pg,'#p-sel [data-f=name]',XB);await blur(pg);
-      const onPlan=await waitF(pg,([id,s])=>window.__osp.S().objs.find(x=>x.id===id).name===s&&[...document.querySelectorAll('#plan text,#plan tspan')].some(e=>e.textContent.includes(s)),[rid,XB],4000);
+      const onPlan=await waitF(pg,([id,s])=>window.__osp.S().objs.find(x=>x.id===id).name===s&&[...document.querySelectorAll('#plan text,#plan tspan')].some(e=>{/* a name too long for its room is cut with an ellipsis (491, 23 Dec 2026): what is left must still be the typed characters, the < among them */const x=e.textContent;return x.includes(s)||/…$/.test(x)&&x.length>5&&x.includes('<')&&s.startsWith(x.slice(0,-1))}),[rid,XB],4000);
       await inspTab(pg,'sch');const inSch=await lit('#p-sch td,#p-sch th,#p-sch div,#p-sch span',XB);const r=await PWN(pg);
       add(P+'ui-room','desktop: a payload typed as a room name (inspector) shows literally on the plan and in the schedule',!r.pwned&&r.live===base.live&&onPlan&&inSch,{...r,onPlan,inSch})});
     /* mutation: app.js:584 text label `${esc(o.text)}` → `${o.text}` → FAIL confirmed */

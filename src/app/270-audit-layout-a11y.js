@@ -166,18 +166,20 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
   if(PHONE()&&sel.size&&!S.locked)h=`<div class="macts"><button class="btn" type="button" data-mact="rot">↻ Rotate</button><button class="btn" type="button" data-mact="dup">⧉ Duplicate</button><button class="btn danger" type="button" data-mact="del" style="color:#b3261e">Delete</button></div>`+h;
   el.innerHTML=h;annotateInfo(el);{const one=selList();if(one.length===1&&isCCTV(one[0]))schedulePOV()}
 }
-let editSession=false;
+let editSession=false,edWall=null;
+/* a room or wall being given a size by typing: its corners and the doors and windows as they were when the typing began, put back before each figure (1, 10, 100 ... on the way to 10000), so only the last one counts */
+function edKeep(o){if(!edWall||edWall.o!==o)edWall={o,pts:clone(o.pts),ops:S.objs.filter(x=>isOpening(x)||isWallMount(x)).map(x=>[x,x.x,x.y,x.r])};else edWall.ops.forEach(([x,a,b,r])=>{x.x=a;x.y=b;x.r=r});return edWall.pts}
 $('#p-sel').addEventListener('focusin',e=>{if(e.target.matches('[data-f]'))editSession=false});
 /* no number field takes a value beyond the plan limit: the field goes back to what it showed and says why */
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='number'||t.value==='')return;const n=parseFloat(t.value);if(isFinite(n)&&Math.abs(n)<=LIM)return;if(!isFinite(n)&&!/e\d{3,}/i.test(t.value))return;e.stopImmediatePropagation();t.value=t.defaultValue;toast('That number is too large. The limit is 10,000,000')},true));
 $('#p-sel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-turn]')){e.preventDefault();const b=$('#p-sel [data-act=turn]');if(b)b.click()}});
 $('#p-sel').addEventListener('input',e=>{
   if(e.target.matches('[data-paintwheel]')){P.paintCol=e.target.value;savePrefs();updateHint();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;$$('#p-sel .psw').forEach(x=>x.classList.toggle('on',x.dataset.paintc&&x.dataset.paintc.toLowerCase()===e.target.value.toLowerCase()));return}
-  if(e.target.matches('[data-trunkwheel]')){const l=selList().filter(o=>o.t==='trunk');if(!l.length)return;if(!editSession){pushPast(snapState());future=[];editSession=true}l.forEach(o=>o.col=e.target.value);markDirty();render();if(is3D)build3D();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;return}
+  if(e.target.matches('[data-trunkwheel]')){const l=selList().filter(o=>o.t==='trunk');if(!l.length)return;if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null}l.forEach(o=>o.col=e.target.value);markDirty();render();if(is3D)build3D();const pc=$('#p-sel .pcustom');if(pc)pc.style.background=e.target.value;return}
   const f=e.target.dataset.f;if(!f)return;const l=selList();if(l.length!==1)return;const o=l[0];
   /* Width or Depth of a room with a conference fit-out: applied when the box is left or Enter is pressed (the change handler below), kit and all */
   if(o.t==='room'&&(f==='rw'||f==='rd')&&confRsStart(o))return;
-  if(!editSession){pushPast(snapState());future=[];editSession=true}
+  if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null}
   const v=e.target.value;
   if(f==='curve'&&o.t==='wall'){if(e.target.checked){o.spline=true;o.bulge=[]}else delete o.spline;markDirty();clashDirty=true;render();renderInspector();return}
   if(f==='ment'&&o.t==='room'){if(v)o.ent=v;else delete o.ent;markDirty();render();renderInspector();return}
@@ -200,12 +202,12 @@ $('#p-sel').addEventListener('input',e=>{
     else if(f==='rate')o.rate=v===''?null:num(v,null);
     else o[f]=v;
   }else if(o.t==='room'){
-    if(f==='name')o.name=v;else if(f==='raise'){const n=num(v,0);o.raise=n>0?n:0}else if(f==='fc'){const n=num(v,NaN);if(!(n>0))return;o.fc=fcClamp(n)}else{const n=num(v,NaN);if(!(n>0))return;const b=bboxPts(o.pts);const x1=f==='rw'?b.x0+n:b.x1,y1=f==='rd'?b.y0+n:b.y1;o.pts=rectP(b.x0,b.y0,x1,y1)}
+    if(f==='name')o.name=v;else if(f==='raise'){const n=num(v,0);o.raise=n>0?n:0}else if(f==='fc'){const n=num(v,NaN);if(!(n>0))return;o.fc=fcClamp(n)}else{const n=num(v,NaN);if(!(n>0))return;const was=edKeep(o),b=bboxPts(was);if(was.length===4&&was.every(p=>(p[0]===b.x0||p[0]===b.x1)&&(p[1]===b.y0||p[1]===b.y1))){/* its corners keep their order, so the doors and windows go with their walls */o.pts=was.map(p=>f==='rw'?[p[0]===b.x1?b.x0+n:p[0],p[1]]:[p[0],p[1]===b.y1?b.y0+n:p[1]]);followWall(o,was)}else{const x1=f==='rw'?b.x0+n:b.x1,y1=f==='rd'?b.y0+n:b.y1;o.pts=rectP(b.x0,b.y0,x1,y1)}}
   }else if(o.t==='wall'&&f==='setback'){const n=num(v,NaN);if(v===''||!(n>0))delete o.setback;else o.setback=Math.round(n);
   }else if(o.t==='wall'){const n=num(v,NaN);if(f==='bulge'){if(!isFinite(n))return;o.bulge=[n];markDirty();clashDirty=true;render();return}if(!(n>0))return;
     if(f==='th')o.th=n;
     else if(f==='h')o.h=n;
-    else if(f==='len'&&o.pts.length===2){const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;o.pts[1]=[Math.round(a[0]+(b[0]-a[0])/L*n),Math.round(a[1]+(b[1]-a[1])/L*n)]}
+    else if(f==='len'&&o.pts.length===2){const[a,b]=edKeep(o),L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;/* made shorter, it keeps the doors and windows that were past the new end, at that end */edWall.ops.forEach(([x])=>{const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,al=(x.x-a[0])*ux+(x.y-a[1])*uy;if(al<-50||al>L+50||segDist(x.x,x.y,a,b)>(o.th||0)/2+(x.d||0)/2+60||al+x.w/2<=n)return;const to=Math.max(Math.min(al,x.w/2),n-x.w/2);x.x=Math.round(x.x+ux*(to-al));x.y=Math.round(x.y+uy*(to-al))});o.pts[1]=[Math.round(a[0]+(b[0]-a[0])/L*n),Math.round(a[1]+(b[1]-a[1])/L*n)]}
   }else if(o.t==='trunk'){const r=svcField(o,f,v,e.target);if(!r)return;if(r===2){markDirty();clashDirty=true;render();schedule3D();editSession=false;e.target.blur();renderInspector();return}
   }else if(o.t==='text'){if(f==='size'){const n=num(v,NaN);if(n>0)o.size=n}else o.text=v}
   markDirty();clashDirty=true;render();if(isCCTV(o))schedulePOV();schedule3D();
