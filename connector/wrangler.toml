@@ -1,0 +1,20 @@
+# The StoreyBook link Worker: one class, Link, a Durable Object that lets a person's Claude and the StoreyBook tab they have open meet.
+# NOT DEPLOYED. Creating it, and binding it to the Pages project, is the owner's decision (see README.md in this folder).
+# It has no public address: only the Pages Functions of the same account, through the binding LINK, can reach it.
+name = "storeybook-link"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# nothing that passes through is logged
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "LINK"
+class_name = "Link"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Link"]
