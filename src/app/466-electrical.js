@@ -296,7 +296,7 @@ function elecContainmentPlan(o){const refit=o&&o.refit||null;/* replace: the tra
     R.cmds.forEach(x=>{x.laid=true;if(R.bend)x.bend=R.bend});nt+=R.cmds.length;if(c.length){left+=c.length;note(`${c.length} clash${c.length>1?'es':''} to settle: ${c.slice(0,3).map(x=>x.txt).join('; ')}${c.length>3?' and more':''}. Redo tray may clear it if beams, ducts or lights were drawn after the tray.`)}
     if(R.miss.length){miss+=R.miss.length;note(`no way found for a run to ${R.miss.slice(0,3).join(', ')}${R.miss.length>3?` and ${R.miss.length-3} more`:''}${R.why?': '+R.why:''}.`)}
     return{name:f.name,lid:f.lid,cmds:R.cmds,miss:R.miss.length,clash:c.length}});if(refit)return{floors:out};
-  [dmade,made].forEach(m=>{if(!m)return;const lo=out.find(x=>x.cmds.length)||out[0],h=need[0],o=out.find(x=>x.name===h.name)||lo;o.cmds.unshift(m.cmd)});
+  /* each on the lowest floor it passes: a riser is drawn from a floor of its own */[dmade,made].forEach(m=>{if(!m)return;const lo=out.find(x=>x.cmds.length)||out[0],o=out.find(x=>x.name===m.cmd.from)||lo;o.cmds.unshift(m.cmd)});
   const cmds=elecCmds(out);
   notes.unshift(cmds.length?`Containment: ${made?'a cable riser from '+made.cmd.from+' to '+made.cmd.to+', ':''}${dmade?'a riser of its own for the data cables, ':''}${made||dmade?'and ':''}${nt} tray and trunking run${nt===1?'':'s'}: tray to each board and along the corridor, trunking to each group of desks, with a drop to the desk. Inside the desks and to the wall outlets the cables are not drawn. Sizes are drawing sizes, not worked out from the cables (rule SVC-D30 is not read).`:'Containment: nothing to add.');
   if(wet)notes.push('The cable riser shares a shaft with water pipes. No approved rule gives a separation between them: ask the engineer whether it needs its own shaft.');
@@ -320,7 +320,7 @@ function elecDataPlan(o){if(o&&o.replace){const old=[];elecEach(f=>{old.push({na
     if(!want.length)return{name:f.name,cmds};const{R,c}=elecTries(f,root,want,{fam:'dt'},first);R.cmds.forEach(x=>{x.laid=true;if(R.bend)x.bend=R.bend});nt+=R.cmds.length;
     if(c.length)note(`${c.length} place${c.length>1?'s':''} of the data tray to settle: ${c.slice(0,3).map(x=>x.txt).join('; ')}${c.length>3?' and more':''}.`);if(R.miss.length)note(`no way found for a data run to ${R.miss.slice(0,3).join(', ')}${R.miss.length>3?` and ${R.miss.length-3} more`:''}${R.why?': '+R.why:''}.`);
     return{name:f.name,cmds:cmds.concat(R.cmds)}});
-  if(made){const o=out.find(x=>x.name===need[0].name)||out[0];o.cmds.unshift(made.cmd)}
+  if(made){const o=out.find(x=>x.name===made.cmd.from)||out[0];o.cmds.unshift(made.cmd)}
   const cmds=elecCmds(out);notes.unshift(cmds.length?`Data tray: ${made?'a data riser from '+made.cmd.from+' to '+made.cmd.to+', and ':''}${nt} run${nt===1?'':'s'} on a tray of ${nt===1?'its':'their'} own to each group of desks, apart from the power cables and never over them (ELE-36)${cab?`, from a data cabinet in "${cab}"`:''}. Sizes are drawing sizes, not worked out from the cables.`:'Data tray: nothing to add.');
   if(cmds.length)notes.push(gap.mm?`Kept ${gap.mm} mm from the power cables where there was a way, for the voltage and type you typed (ELE-35).`:`No gap from ELE-35 was applied: ${elecTelWhy(gap.why)}. ${gap.why==='at400'?'':'Set it in Layout settings and use Redo tray. '}Drawn at least ${ELEC_DRAW.g} mm clear where there was a way, a drawing gap and not a rule.`);
   if(cmds.length&&!hubs&&!cab)notes.push('No rack or data cabinet is drawn, so the data riser has nothing at its foot: place one and run this again.');
