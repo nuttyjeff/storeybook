@@ -47,7 +47,7 @@ function shTabFlow(D,A,C,pg,o){const z=A.z,ncol=o.ncol,ts=o.ts,gap=ts*4,cw=(A.w-
   D.tables.forEach(t=>{const T=t.cols.reduce((a,c)=>a+c[1],0),W=t.cols.map(c=>c[1]/T*cw),cx=i=>x()+W.slice(0,i).reduce((a,b)=>a+b,0),px=ts*0.45,
       at=i=>t.cols[i][2]==='end'?cx(i)+W[i]-px:cx(i)+px;let y0=null;
       const close=()=>{if(y0==null)return;if(draw()){shRect(C,x(),y0,cw,y-y0,{s:SH_INK,w:0.3});for(let i=1;i<W.length;i++)shLine(C,cx(i),y0,cx(i),y,0.13,SH_MUTE)}y0=null},
-      head=more=>{if(y+hz*1.9+(t.nohead?0:rh*1.3)+rh>bot){close();next()}y+=hz*1.25;if(draw())shT(C,x(),y,t.t+(more?' (continued)':''),hz,{b:true});y+=hz*0.55;y0=y;
+      head=more=>{if(y+hz*1.9+(t.nohead?0:rh*1.3)+/* a heading is not left with one row under it at the foot of a column */rh*1.25*(more?1:Math.min(3,t.rows.length))>bot&&y>top){close();next()}y+=hz*1.25;if(draw())shT(C,x(),y,t.t+(more?' (continued)':''),hz,{b:true});y+=hz*0.55;y0=y;
         if(!t.nohead){if(draw()){shRect(C,x(),y,cw,rh*1.3,{f:'#e9ecef'});t.cols.forEach((c,i)=>shT(C,at(i),y+rh*0.92,shFit(c[0],W[i]-px*2,ts*0.92,true),ts*0.92,{b:true,a:c[2]}));shLine(C,x(),y+rh*1.3,x()+cw,y+rh*1.3,0.3)}y+=rh*1.3}};
     head(false);t.rows.forEach(r=>{const bold=!!r.bold,cells=(r.cells||r).map((c,i)=>shWrap(c==null?'':String(c),W[i]-px*2,ts,bold).slice(0,3)),n=Math.max(1,...cells.map(c=>c.length)),h=n*rh+rh*0.25;
       if(y+h>bot){close();next();head(true)}if(draw()){if(bold)shRect(C,x(),y,cw,h,{f:'#f3f4f5'});cells.forEach((c,i)=>c.forEach((q,k)=>shT(C,at(i),y+rh*(k+0.85)+rh*0.1,q,ts,{a:t.cols[i][2],b:bold})));shLine(C,x(),y+h,x()+cw,y+h,0.08,'#b9bfc4')}y+=h});close();y+=hz*0.6});
