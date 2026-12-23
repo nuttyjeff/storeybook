@@ -87,7 +87,7 @@ ways out and no sprinklers, and corridors of 1,500 mm. A long floor may need mor
 ### A stores and workshop building is industrial
 The use named first in the words sets the rules: "a stores and workshop building with offices for 20" is industrial (30 m walk without sprinklers),
 not an office.
-- Evidence: before round 1 the 19 such trial buildings were planned as offices. After, they are industrial, and 4 of 19 are 1 to 2 m over the 30 m walk:
+- Evidence: before round 1 the 19 such trial buildings were planned as offices. After, they are industrial, and 4 of 19 are 2 to 7 m over the 30 m walk:
   the planner's own estimate of the walk differs from the review's on large open floors (a fault in the planner, on the backlog).
 - Rule: ARC-41.
 
