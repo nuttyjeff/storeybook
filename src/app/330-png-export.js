@@ -21,7 +21,7 @@ function exportDXF(){syncFloorOut(S);
     else if(isCeil(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'CEILING',true));
   });
   const lcol={WALLS:7,ROOMS:3,'ROOM-TEXT':3,COLUMNS:5,BEAMS:5,DOORS:2,WINDOWS:4,FURNITURE:8,CORES:6,'CEILING-TRUNK':1,CEILING:8,DIMENSIONS:4,TEXT:2,'SITE-ROAD':8,'SITE-FENCE':3,'SITE-BOUNDARY':3};
-  shDxfEnd({L,poly,TXT,CIRC});Object.assign(lcol,shDxfLayers());const layers=Object.keys(lcol);
+  shDxfEnd({L,poly,TXT,CIRC});wtDxf({poly});Object.assign(lcol,shDxfLayers(),wtDxfLayers());const layers=Object.keys(lcol);
   let d='0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n';
   d+='0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
   layers.forEach(l=>{d+=`0\nLAYER\n2\n${l}\n70\n0\n62\n${lcol[l]}\n6\nCONTINUOUS\n`});

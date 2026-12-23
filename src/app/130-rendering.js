@@ -128,6 +128,7 @@ function draw(){
     rs+=`<path data-id="${o.id}" class="wall-f${sel.has(o.id)?' sel':''}" d="${d}" stroke-width="${Math.max(o.th||100,fs(2))}"/>`;
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id)))rawSegs(o).forEach(([a,e,si])=>{const g=arcGeom(a,e,segBulge(o,si)),L=g.len;if(g.L*k<40)return;const sgn=g.straight||segBulge(o,si)>0?1:-1;const nx=g.n[0]*sgn,ny=g.n[1]*sgn,off=fs(12)+(o.th||0)/2;const mx=g.P[0]+nx*off,my=g.P[1]+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`});
   });
+  /* wall types (499-wall-types-2-draw.js) */rs+=wtSVG()+wtSideSVG();
   if(roofMode&&roofRefObjs.length){let rf='<g style="pointer-events:none">';roofRefObjs.forEach(o=>{if(!o.pts||o.pts.length<2)return;const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+((o.t==='room'||o.closed)?'Z':'');rf+=o.t==='room'?`<path d="${d}" fill="#5f6b78" fill-opacity=".05" stroke="#5f6b78" stroke-opacity=".3" stroke-width="${fs(1.2)}" stroke-dasharray="${fs(6)} ${fs(5)}"/>`:`<path d="${d}" fill="none" stroke="#5f6b78" stroke-opacity=".4" stroke-width="${Math.max(o.th||100,fs(2))}"/>`});rs=rf+'</g>'+rs}
   $('#L-rooms').innerHTML=rs;
   /* a camera's view, live in Details while it moves or turns: how much floor it sees, walls taken off */
@@ -167,7 +168,7 @@ function draw(){
   drawOverlay();
   {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();strPanel();drvLive();typWatch();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
-  updateUnderImg();
+  updateUnderImg();/* the plan's own wall thickness, in Settings */wallTShow();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
   /* 3D is rebuilt only when what it shows has changed; a new selection is shown in place */if(is3D)plan3D();
 }

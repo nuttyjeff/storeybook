@@ -33,7 +33,14 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;if(teamBusy()||AI.busy){t
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
   await wholeOn(run,steps)}
-async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.status==='done')wholeTake(run);else wholeUI()}
+async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done')wholeTake(run);else wholeUI()}
+/* why the architect drew no room, once its two steps are over; '' while they run and when there are rooms (audit, 23 Dec 2026: "3 storey office for 60 people" ended as Finished, every consultant ticked, over three empty floors) */
+function wholeNone(run){const A=run.steps.filter(s=>s.disc==='arch');if(!A.length||A.some(s=>s.state==='wait'||s.state==='work'))return'';const b=run.plan&&run.plan.bld;if(!b||(b.typical||[]).concat(...b.levels.map(l=>l.base||[])).some(o=>o.t==='room')&&!A.some(s=>s.id==='arch.rooms'&&!s.n&&s.err.length))return'';
+  const e=A.flatMap(s=>s.err)[0];return e?aiPlain(String(e).replace(/^(#\d+ )?plan_(core|floor): /,'')):'the floor planner drew no rooms'}
+/* stopped there: the plan stays as it was, the brief stays open to change, and the reason is said in the chat */
+function wholeEmpty(run){const c=WHOLE.c;if(TEAM.run===run)teamDrop();Object.assign(WHOLE,{run:null,done:null,pre:null,at:{}});wholeHide();if(c&&c.stage!=='done'){c.stage='ask';try{ivKeep()}catch(e){}}
+  aiAddMsg('ai',`Stopped: the floors and rooms could not be drawn, so nothing else was designed and your plan is as it was.\nWhy: ${run.whole.none.replace(/[.\s]+$/,'')}.\nChange the size of the floor, the number of floors or the people in the brief, then press Design the whole building again.`);if($('#ai-panel').hidden)aiOpen();try{ivDraw(true)}catch(e){}
+  /* the reason in view, with the brief to change right under it */const show=()=>{const e=[...document.querySelectorAll('#ai-log .ai-m')].pop(),L=$('#ai-log');if(e&&L)L.scrollTop+=e.getBoundingClientRect().top-L.getBoundingClientRect().top-8};show();setTimeout(show,250)}
 /* Continue: after Stop, or after the page was closed or reloaded part way. The time counts only while the team works */
 function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()||AI.busy)return;WHOLE.t0=Date.now()-(w.used||0);WHOLE.end=0;wholeUI(true);
   const steps=teamSteps({rooms:true,ai:false,brief:run.brief}).filter(s=>s.disc!=='arch').concat(w.ao?wholeArch({st:{text:run.brief.prompt}},w.ao):[]);wholeOn(run,steps)}
@@ -44,7 +51,7 @@ function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id=
   return D.map(s=>({id:s.id,disc:'arch',stage:1,label:s.id==='arch.core'?'Service core on every floor':'Rooms, doors and furniture from your brief',needs:s.needs.slice(),plan:ctx=>s.plan(Object.assign({},ctx,{brief:br}))}))}
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
-  const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
+  const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;/* no rooms, no building: the others would only be ticked off over an empty plan */const w=wholeNone(r);if(w){r.whole.none=w;ctrl.abort()}return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
   /* the longest single part, the cable trays, is worked out a floor at a time, so the page is never held for all of them at once */
   io.prime=async p=>{elecKept=null;if(p.id!=='elec.containment')return;elecKept=new Map();for(const l of run.plan.bld.levels.slice()){if(io.stopped())return;teamIn(run,()=>elecContainmentPlan({only:l.id}));await io.sleep(0)}};
   try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('storeybook-team',{ifAvailable:true},async l=>{if(!l){run.status='paused';run.pause='other';run.why='A design team is running in another StoreyBook window.';return}await teamRun(run,io)});else await teamRun(run,io)}
@@ -76,7 +83,18 @@ function wholeReply(run){const s=teamSum(run),L=[`The whole ${WHOLE.tenant?'floo
   (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':WHOLE.tenant?'Architecture: the rooms from your brief.':'Architecture: the service core, then the floors and rooms from your brief.'+(WHOLE.again?' '+WHOLE_AGAIN:''))+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
   `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
   teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
+  {const x=wholeAsked(run.brief.prompt);if(x.length)L.push(wholeAskedSay(x))}
   L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
+/* asked for in the sentence and not on the plan (audit, 23 Dec 2026: parking, a roof garden and a budget were dropped without a word). Each has the words that ask for it and what on the plan would answer it.
+   Only named here; nothing is drawn for them */
+const WHOLE_ASK=[
+  {rx:/\b(?:(\d[\d,]*)\s+)?(?:(?:basement|underground|open|surface|multi-?stor(?:e?y|ied))\s+)?(?:car\s?-?parks?(?:ing)?|parking|car\s+(?:lots?|spaces?|bays?))(?:\s+(?:lots?|spaces?|bays?))?/i,made:/car ?park|parking/i,say:(m,t)=>/basement|underground/i.test(m[0])||/\bbasement (?:for|with) (?:car ?)?park/i.test(t)?m[0]+(S.bld.levels.some(l=>l.kind==='B')?' (the basement floor is there, empty)':''):m[0]},
+  {rx:/\b(?:roof|sky|rooftop)[\s-]?(?:top\s+)?(?:gardens?|terraces?)\b|\bgreen roofs?\b/i,made:/garden|terrace|green roof/i},
+  {rx:/\b(?:solar|pv|photovoltaic)\s+(?:panels?|modules?|roof)\b/i,made:/solar|\bpv\b/i},{rx:/\bswimming pools?\b/i,made:/pool/i},{rx:/\bloading bays?\b/i,made:/loading/i},{rx:/\blandscap(?:e|ed|ing)\b/i,made:/tree|planter|garden|shrub/i},
+  {rx:/(?:\bbudget\b[^.;\d]{0,24}?)?((?:S\s?|US\s?)?\$|SGD\s?|USD\s?)\s?(\d[\d.,]*\d|\d)\s?(million|mil|mln|billion|bn|m|k)?\b|\bbudget\b/i,made:null,say:m=>m[2]?`the budget of ${m[1].replace(/\s/g,'')}${m[2]}${m[3]?(/^(k|m|bn)$/i.test(m[3])?m[3]:' '+m[3]):''} (the cost plan is not held to it)`:'the budget (the cost plan is not held to it)'}];
+function wholeAsked(text){const t=String(text||'').replace(/\s+/g,' '),names=[];if(!t)return[];ensureBld(S);syncFloorOut(S);S.bld.levels.forEach(l=>(floorObjsOf(S,l.id)||[]).forEach(o=>names.push(o.t==='text'?o.text:o.label||o.name)));(S.bld.roofFit||[]).concat(S.bld.cores||[]).forEach(o=>names.push(o.t==='text'?o.text:o.label||o.name));
+  return WHOLE_ASK.flatMap(q=>{const m=q.rx.exec(t);if(!m||/(?:\bno|\bwithout(?: an?| any)?|\bnot? need(?: an?| any)?|\bexisting|\bexcluding)\s+(?:\w+\s+)?$/i.test(t.slice(0,m.index))||/^\s*(?:is |are )?(?:already there|not needed)/i.test(t.slice(m.index+m[0].length))||q.made&&names.some(n=>q.made.test(n||'')))return[];return[(q.say?q.say(m,t):m[0]).trim()]})}
+const wholeAskedSay=L=>`Asked for and not drawn: ${L.join('; ')}. The app does not design ${L.length>1?'these':'this'} yet, so nothing on the plan stands for ${L.length>1?'them':'it'}.`;
 /* owner, 23 Dec 2026 (R2): rooms previewed and not accepted are planned again, and the app says so */
 const WHOLE_AGAIN='The rooms you had in the preview were planned again from the same brief, round their core, so some may have moved.';
 /* what the preview is, in words a person can check: not a count of pieces */

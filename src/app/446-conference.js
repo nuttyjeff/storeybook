@@ -226,7 +226,7 @@ function confFit(room,q,opt){opt=opt||{};const env=confEnv(room);if(!env.ok){if(
   if(!opt.quiet)checkpoint();S.objs=S.objs.filter(o=>o.tp!==room.id);const objs=confObjs(B,env.x0,env.y0,room.id);objs.forEach(o=>S.objs.push(o));const p=Object.assign({},B.p);delete p.w;delete p.h;p.front=B.front;room.tpl={code:'CONF',p};clashDirty=true;
   if(!opt.quiet){sel=new Set([room.id]);markDirty();render();renderInspector();schedule3D();toast(`Conference room fitted out: ${B.seats} seats${B.benchSeats?` (${B.tableSeats} at the table, ${B.benchSeats} on the back bench)`:''}, ${objs.length} items. Undo takes it all out in one step.`)}return{B,objs}}
 /* a new conference room, placed the way every room template is, to the right of the plan, but with no door (see confBuild) */
-function confPlace(q,x0,y0){const p=confP(q),wt=+P.wall||150,id=uid(),room={id,t:'room',name:'Conference room',pts:rectP(Math.round(x0),Math.round(y0),Math.round(x0+p.w+wt),Math.round(y0+p.h+wt)),gid:null,tpl:{code:'CONF',p:{}}},objs=[room];
+function confPlace(q,x0,y0){const p=confP(q),wt=+P.wall||150,id=uid(),room={id,t:'room',name:'Conference room',pts:rectP(Math.round(x0),Math.round(y0),Math.round(x0+p.w+wt),Math.round(y0+p.h+wt)),gid:null,tpl:{code:'CONF',p:{}}},objs=[wtNew(room)];
   checkpoint();objs.forEach(o=>S.objs.push(o));const r=confFit(room,q,{quiet:true});sel=new Set([id]);clashDirty=true;markDirty();return r.err?null:room}
 TPL.CONF={code:'CONF',name:'Conference room',disc:'Architecture',sub:'fitted out from the room size and a seat count',what:'conference room',fields:[
   {k:'size',l:'Size',d:'',opts:[['','Your own size']].concat(CONF.sizes.map(s=>[String(s[0]),`${s[0]} sqm for ${s[3]}`])),newOnly:1,note:'Fills in the width, depth and seats below'},

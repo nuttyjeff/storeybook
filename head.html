@@ -188,7 +188,7 @@ select{contain:paint}
 #ai-bar button,#ai-pend button{touch-action:manipulation}
 /* phones: the preview's Accept and Undo, tapped with a thumb */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar .btn{min-height:44px}}
 /* a preview the app made itself (579-ai-words.js): one place to accept it. With the assistant open, its own bar; with it folded, the plan's */body:has(#ai-panel:not([hidden])) #ai-bar.own{display:none}
-.ai-wstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--accent);font-size:13px}.ai-wstrip span{flex:1 1 140px;min-width:0}#ai-panel #ai-wstrip .btn{min-height:44px!important}
+.ai-wstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--accent);font-size:13px}.ai-wstrip span{flex:1 1 140px;min-width:0}#ai-panel #ai-wstrip .btn{min-height:44px!important}#ai-wstrip span{white-space:pre-line}@media (max-width:820px),(pointer:coarse){#ai-panel #ai-log .btn.ai-big{min-height:44px!important}}
 /* on a phone, while that preview waits and after it is kept, the window is a strip at the bottom: the plan shows above it */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-panel.wstrip .ai-panel{height:auto;max-height:45vh}#ai-panel.wstrip .ai-panel>:not(#ai-wstrip){display:none!important}#ai-panel.wstrip{align-items:flex-end}}
 #ai-panel:not(.wstrip) #ai-wstrip{display:none}
 /* reading the reply on a phone: room for it */@media (max-width:820px){#ai-panel.wread :is(#ai-tabs,.ai-connrow,#ai-brief){display:none!important}#ai-panel.wread #ai-in{height:44px;min-height:44px}#ai-panel.wread #ai-in::placeholder{white-space:nowrap}}
@@ -905,7 +905,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <div class="set"><span>MIG entitlement check</span><label class="sw"><input type="checkbox" id="s-mig"><span></span></label></div>
     <div class="set"><span>MIG table</span><button class="btn sm" type="button" id="mig-edit">Edit…</button></div>
     <div class="set"><span>Clash warnings</span><label class="sw"><input type="checkbox" id="s-clash"><span></span></label></div>
-    <div class="set"><span>Wall thickness</span><select id="s-wall"><option value="0">None</option><option value="100">100 mm</option><option value="150">150 mm</option><option value="200">200 mm</option><option value="300">300 mm</option></select></div>
+    <div class="set"><span>Wall thickness, this plan</span><select id="s-wall" aria-label="Thickness of the walls round rooms, in this plan"><option value="0">None</option><option value="100">100 mm</option><option value="150">150 mm</option><option value="200">200 mm</option><option value="300">300 mm</option></select></div>
     <div class="grp">View</div>
     <div class="set"><span>Theme</span><select id="s-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
     <div class="set"><span>Furniture fill</span><select id="s-fill"><option value="solid">Solid</option><option value="outline">Outline</option></select></div>
