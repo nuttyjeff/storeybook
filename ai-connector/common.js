@@ -8,17 +8,24 @@ export const LIMITS = {
   authCode: 60e3,            /* the authorization code */
   access: 3600e3,            /* the access token */
   refresh: 30 * 86400e3,     /* the refresh token, since its last use */
+  oldest: 90 * 86400e3,      /* and a sign-in altogether, however much it is used: then the person connects that AI again */
   hello: 5000,               /* a socket that has not said whose it is by then is closed */
   ack: 20000,                /* the tab has this long to say it has the call */
   work: 45000,               /* and this long to finish it before the AI is told that it is still at work */
   back: 6000,                /* a tab that dropped its line just now is waited for this long */
   perMinute: 60, perDay: 2000, waiting: 4, sockets: 3,
+  mute: 20,                  /* lines on one link that have not said whose they are yet */
+  says: 60, saysHour: 300,   /* what one line of the tab may say in a minute and in an hour, its answers to calls left out */
   agents: 8,                 /* agents a person may have, the general assistant among them */
   apps: 8,                   /* AIs connected at once. A ninth is refused, never let in at another's expense */
   returns: 8, client: 1500,  /* return addresses a registration may hold, and the characters of a client id */
-  identity: 5 * 1024, identityKeep: 3600e3, identityPerMinute: 10,
-  triesPerPage: 5, triesPerMinute: 10,
+  identity: 5 * 1024, identityKeep: 3600e3,
+  /* [a minute, an hour] from one network address (IPv6: its /64). Counted in storage, so that a pause does not start them again */
+  from: { code: [10, 30], identity: [10, 60], line: [60, 300], open: [10, 60] },
+  codes: [200, 2000],        /* and codes tried on the whole site */
   looks: 240,                /* requests of any kind one link answers in a minute, the list of tools among them */
+  looksDay: 6000,            /* and in a day */
+  deaf: 2000,                /* an AI that goes on after this many refusals in a day is disconnected */
   wrong: 5000,               /* sign-ins that were no good, kept to be refused at once */
   leeway: 30e3,              /* a refresh token just replaced still counts this long: its answer may have been lost on the way */
 };
@@ -41,6 +48,14 @@ export const makeToken = (kind, link, grant) => `sbc.${kind}.${link}.${grant}.${
 export function readToken(t, kind) {
   const m = /^sbc\.([arc])\.([0-9a-f]{64})\.([0-9a-f]{16})\.([\w-]{43})$/.exec(String(t || ''));
   return m && m[1] === kind ? { link: m[2], grant: m[3] } : null;
+}
+/* what a network address is counted under: a home or an office holds a whole IPv6 /64, so that counts as one */
+export function network(ip) {
+  const s = String(ip || '').trim().toLowerCase().split('%')[0], v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
+  if (v4) return v4[1];
+  if (!s.includes(':')) return s || 'here';
+  const [a, b] = s.split('::'), A = a ? a.split(':') : [], B = b ? b.split(':') : [], all = b === undefined ? A : [...A, ...Array(Math.max(0, 8 - A.length - B.length)).fill('0'), ...B];
+  return all.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
 }
 export const isLink = s => /^[0-9a-f]{64}$/.test(String(s || ''));
 export const isKey = s => /^[\w-]{43}$/.test(String(s || ''));

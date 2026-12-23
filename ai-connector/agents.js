@@ -22,7 +22,7 @@ export const lower = (a, b) => PERMS[Math.min(PERMS.indexOf(a), PERMS.indexOf(b)
 export function cleanAgent(a) {
   if (!a || typeof a !== 'object' || !isAgent(a.slug)) return null;
   const d = agentOf(a.slug);
-  return { slug: a.slug, name: String(a.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || d.name, perm: PERMS.includes(a.perm) ? a.perm : 'read', disc: Array.isArray(a.disc) ? DISCS.filter(x => a.disc.includes(x)) : d.disc };
+  return { slug: a.slug, name: String(a.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || d.name, perm: PERMS.includes(a.perm) ? a.perm : 'read', disc: Array.isArray(a.disc) ? DISCS.filter(x => a.disc.includes(x)) : d.disc };
 }
 const NEEDS = { read_plan: 'read', check_plan: 'read', read_pin: 'read', guide: 'read', starter: 'read', comment: 'comment', propose_changes: 'change', design: 'change' };
 /* may this agent use this tool? design draws floors, which are the architect's, so an agent held to other disciplines is not offered it */

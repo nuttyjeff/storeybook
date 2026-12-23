@@ -100,6 +100,7 @@ export function checkArgs(t, given) { const r = fit(t.inputSchema, given === und
 const SAY = {
   closed: 'StoreyBook is not open. Ask the person to open it and press "Let my AI see this plan" in the assistant, under AI Connector, then try again.',
   paused: 'StoreyBook is open but not sharing a plan. Ask the person to press "Let my AI see this plan" in the assistant, under AI Connector, then try again.',
+  hold: 'StoreyBook is asking the person whether you may see the plan. Ask them to press Allow in StoreyBook, in the assistant under AI Connector, then try again.',
   stopped: 'The person stopped sharing the plan. Nothing more was drawn. Ask before trying again.',
   asleep: 'StoreyBook did not answer. The browser may have paused its tab. Ask the person to bring StoreyBook to the front, then try again.',
   late: 'StoreyBook is still at work on this. Wait a little, then ask check_plan with changes what became of it. Do not send it again.',

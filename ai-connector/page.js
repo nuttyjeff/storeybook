@@ -19,7 +19,7 @@ show(!key||D.type);$('other').onclick=function(){say('');show(true)};
 box.oninput=function(){var c=box.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,8);box.value=c.length>4?c.slice(0,4)+'-'+c.slice(4):c;say('')};
 box.onkeydown=function(e){if(e.key==='Enter')go.click()};
 $('no').onclick=function(){location.replace(D.no)};
-go.onclick=function(){var b={page:D.page,ask:D.ask};if(use){b.code=box.value.replace(/[^A-Z]/gi,'');if(b.code.length!==8){say('Type the 8 letters StoreyBook is showing.');box.focus();return}}else b.key=key;
+go.onclick=function(){var b={ask:D.ask};if(use){b.code=box.value.replace(/[^A-Z]/gi,'');if(b.code.length!==8){say('Type the 8 letters StoreyBook is showing.');box.focus();return}}else b.key=key;
 go.disabled=true;say('');fetch(D.to,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(r){if(r.to){go.textContent='Connected. Going back…';location.replace(r.to);return}go.disabled=false;say(r.say||'That did not work. Try again.')}).catch(function(){go.disabled=false;say('StoreyBook could not be reached. Check the connection and try again.')})}})();`;
 function shell(title, body, nonce, status = 200) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style nonce="${nonce}">${CSS}</style></head><body><main><p class="b">StoreyBook</p>${body}</main></body></html>`, {
@@ -31,7 +31,7 @@ function shell(title, body, nonce, status = 200) {
   });
 }
 const MAY = { read: 'look at the plan', comment: 'look at the plan and leave comments', change: 'look at the plan, comment and suggest changes' };
-export function linkPage({ who, agent, to, no, ask, page, nonce }) {
+export function linkPage({ who, agent, to, no, ask, nonce }) {
   const { kind, app, host, claims } = who, un = kind === 'unknown', A = esc(app), local = kind === 'local';
   const top = un ? `<h1>An AI that StoreyBook does not know wants to see your plan</h1><p>It is at this web address:</p><p class="host">${A}</p>${claims ? `<p>It calls itself “${esc(claims)}”. StoreyBook cannot check that name.</p>` : ''}<p class="warn"><b>Go on only if you started this and you know this address.</b> Whoever runs it will see the plan you have open.</p>`
     : local ? `<h1>Connect an app on this computer to StoreyBook?</h1><p>It calls itself <b>“${A}”</b>. StoreyBook cannot check that name.</p><p class="warn"><b>Go on only if you just started this from an app on this computer.</b></p>`
@@ -40,10 +40,10 @@ export function linkPage({ who, agent, to, no, ask, page, nonce }) {
   return shell('Connect an AI to StoreyBook', `${top}
 <p>It joins as <b>${esc(agent.name)}</b>${agent.slug === 'main' ? '' : ', one of your agents'}.</p>
 <ul><li>${un ? 'It starts as read only. You can let it do more in StoreyBook afterwards.' : `Usually this agent may ${MAY[agent.perm]}. You set what it may do in StoreyBook.`}</li><li>You accept or undo every change yourself. ${it} cannot save, export or delete your files.</li><li>It sees a plan only while you let it, and you can end this in StoreyBook at any time.</li></ul>
-<div id="bycode" hidden><label for="code">Code shown in StoreyBook</label><input id="code" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="say codehelp"><p class="m" id="codehelp">In StoreyBook open the assistant, pick AI Connector and press Connect an AI${un ? '. Choose your AI in the list, or Another AI if it is not there' : ''}. The code lasts 10 minutes and works once.</p></div>
+<div id="bycode" hidden><label for="code">Code shown in StoreyBook</label><input id="code" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="say codehelp"><p class="m" id="codehelp">In StoreyBook open the assistant, pick AI Connector and press Connect an AI${un ? '. Choose your AI in the list, or Another AI if it is not there' : ''}. The code lasts 10 minutes and works once.</p><p class="warn"><b>Type only the letters on your own StoreyBook screen.</b> Letters somebody sent you would connect your AI to their StoreyBook, and it would follow what theirs says.</p><p class="m">StoreyBook then asks you to allow it. It starts as read only.</p></div>
 <p class="m" id="here">Connects to the StoreyBook in this browser.</p>
 <button class="go" id="go" type="button">Connect</button><button id="no" type="button">Cancel</button><button id="other" type="button" hidden>StoreyBook is open in another browser</button>
 <p id="say" role="alert"></p><p class="m">After this you go back to <b>${esc(host)}</b>.${kind === 'known' ? ` Go on only if you started this from ${A} yourself.` : ''}</p>
-<script nonce="${nonce}">${SCRIPT({ to, no, ask, page, type: un })}</script>`, nonce);
+<script nonce="${nonce}">${SCRIPT({ to, no, ask, type: un })}</script>`, nonce);
 }
 export const stopPage = (say, nonce, status = 400) => shell('The AI could not be connected', `<h1>The AI could not be connected</h1><p>${esc(say)}</p><p class="m">Close this page and start again from your AI.</p>`, nonce, status);

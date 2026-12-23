@@ -8,7 +8,7 @@
 
    Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404.
    It needs no key, passcode or setting, never reads any, and never calls an AI. The person's own AI calls it, on the person's own plan */
-import { LIMITS, sha, json, readBody, readToken, isLink, isKey, isCode, cleanCode, random } from './common.js';
+import { LIMITS, sha, json, readBody, readToken, isLink, isKey, isCode, cleanCode, random, network } from './common.js';
 import { answer } from './mcp.js';
 import { isAgent, agentOf } from './agents.js';
 import { identify, register } from './identity.js';
@@ -23,9 +23,11 @@ const agentOfUrl = (site, r) => typeof r === 'string' && r.startsWith(site + '/'
 
 const link = (env, name) => env.LINK.get(env.LINK.idFromName(name));
 const ask = (env, name, op, body) => link(env, name).fetch('https://link/' + op, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
-const rate = async (env, request, op, body) => (await ask(env, 'rate:' + (await sha(request.headers.get('cf-connecting-ip') || 'here')), op, body));
+/* how many of one kind came from this network address. The address itself is never stored, only its hash, for an hour */
+const from = request => sha(network(request.headers.get('cf-connecting-ip')));
+const few = async (env, request, kind) => (await ask(env, 'rate:' + (await from(request)), 'few', { kind })).ok;
 
-const who = (request, env, u, id, back) => identify(env, u, id, back, async () => (await rate(env, request, 'few', {})).ok);
+const who = (request, env, u, id, back) => identify(env, u, id, back, () => few(env, request, 'identity'));
 const back = (to, site, q) => { const r = new URL(to); for (const k in q) if (q[k]) r.searchParams.set(k, q[k]); r.searchParams.set('iss', site); return r.href; };
 
 async function authorize(request, env, u, site) {
@@ -35,7 +37,7 @@ async function authorize(request, env, u, site) {
   const agent = agentOfUrl(site, q('resource')), wrong = q('response_type') !== 'code' ? 'unsupported_response_type' : q('code_challenge_method') !== 'S256' || !/^[\w-]{43}$/.test(q('code_challenge')) ? 'invalid_request' : !agent ? 'invalid_target' : q('state').length > 2000 ? 'invalid_request' : '';
   if (wrong && w.kind === 'unknown') return stopPage('The AI asked in a way StoreyBook does not take.', nonce);
   if (wrong) return new Response(null, { status: 302, headers: { location: back(to, site, { error: wrong, state: q('state').slice(0, 2000) }), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
-  return linkPage({ who: w, agent: agentOf(agent), to: BASE + '/approve', no: back(to, site, { error: 'access_denied', state: q('state') }), ask: { client_id: q('client_id'), redirect_uri: to, challenge: q('code_challenge'), state: q('state'), resource: q('resource') }, page: random(), nonce });
+  return linkPage({ who: w, agent: agentOf(agent), to: BASE + '/approve', no: back(to, site, { error: 'access_denied', state: q('state') }), ask: { client_id: q('client_id'), redirect_uri: to, challenge: q('code_challenge'), state: q('state'), resource: q('resource') }, nonce });
 }
 const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assistant, pick AI Connector, press Connect an AI, then come back and press Connect.';
 const NOT = {
@@ -63,8 +65,8 @@ async function approve(request, env, u, site) {
   } else {
     const code = cleanCode(b.code);
     if (!isCode(code)) return json({ say: 'That is not a StoreyBook code. It has 8 letters and no vowels.' }, 400);
-    const h = await rate(env, request, 'hit', { page: String(b.page || '').slice(0, 60) });
-    if (!h.ok) return json({ say: h.page ? 'Too many tries. Start again from your AI.' : 'Too many tries. Wait a minute, then try again.' }, 429);
+    /* from one address, and on the whole site: the letters are short, so guessing must stay slow wherever it comes from */
+    if (!(await few(env, request, 'code')) || !(await ask(env, 'rate:codes', 'few', { kind: 'codes' })).ok) return json({ say: 'Too many tries. Wait a few minutes, then try again.' }, 429);
     name = (await ask(env, 'code:' + (await sha(code)), 'take', {})).link || '';
     if (!name) return json({ say: 'That code is wrong, used or older than 10 minutes. Press Connect an AI in StoreyBook for a new one.' }, 400);
   }
@@ -87,7 +89,7 @@ async function token(request, env, u, site) {
 /* sign-ins that were no good, in this copy of the site's code only: the same one sent again is refused without waking the link object. By the sign-in and never by the
    network address, since one AI's servers send for all its people from few addresses. New wrong ones each time are for a rate limit on the site */
 const wrong = new Set();
-const wait = () => json({ error: 'too_many_requests' }, 429, { 'retry-after': '60' });
+const wait = s => json({ error: 'too_many_requests' }, 429, { 'retry-after': String(s || 60) });
 async function mcp(request, env, u, site, agent) {
   const o = request.headers.get('origin');
   if (o !== null && o !== site) return json({ error: 'wrong origin' }, 403);
@@ -103,7 +105,7 @@ async function mcp(request, env, u, site, agent) {
   try { b = JSON.parse(t); } catch (e) { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } }, 400); }
   /* who this is and what they may do now, before anything is answered. The link object looks again at the call itself, and so does the tab */
   const w = await ask(env, k.link, 'auth', { token: m[1], site, agent });
-  if (w.slow) return wait();
+  if (w.slow) return wait(w.slow);
   if (!w.ok) { if (wrong.size >= LIMITS.wrong) wrong.clear(); wrong.add(was); return no(); }
   const r = await answer(b, request.headers, w.who, (tool, args) => ask(env, k.link, 'call', { token: m[1], site, agent, tool, args }));
   if (r.status === 401) return no();
@@ -120,8 +122,11 @@ export async function onRequest({ request, env }) {
       const l = u.searchParams.get('l');
       if (request.headers.get('origin') !== site) return json({ error: 'wrong origin' }, 403);
       if (!isLink(l)) return json({ error: 'no link' }, 400);
+      if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'a WebSocket is needed' }, 426);
+      if (!(await few(env, request, 'line'))) return wait();
       const h = new Headers(request.headers);
       h.set('x-link', l);
+      h.set('x-from', await from(request));
       return await link(env, l).fetch(new Request('https://link/live', { headers: h }));
     }
     if (is('GET', BASE + '/authorize')) return await authorize(request, env, u, site);

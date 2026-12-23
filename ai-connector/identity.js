@@ -17,7 +17,7 @@ export function publicHost(h) {
   h = String(h || '').toLowerCase();
   return /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(h) && !/\.(localhost|local|internal|intranet|lan|home|corp|private|test|invalid|onion|arpa)$/.test(h);
 }
-const name = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+const name = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 /* a return address StoreyBook will send anyone to: https on a public host, or a program on this computer. Never an app's own scheme */
 export function goodReturn(s) {
   const u = typeof s === 'string' && s.length <= 300 ? parse(s) : null;
