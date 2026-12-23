@@ -2,7 +2,7 @@
    give way, the gaps the user types, the AI's check "review" and "pass", and the clash follow-ups in 3D. No AI is called: commands are run as an answer
    would give them. Each check gets its own fresh page and fails on the code before this work, which had none of it.
    A new plan: slab soffit 3,600 above the floor; a supply duct (sa, 400 x 300) and a pipe both 30 below the soffit clash where they cross. */
-import {ev,to3D,touch} from './_lib.mjs';
+import {ev,to3D,touch} from './_lib.mjs';import {OUT} from '../../lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
 const ROOM={id:'r1',t:'room',name:'Office',pts:[[0,0],[12000,0],[12000,9000],[0,9000]],gid:null};
 const plan=async(pg,rooms)=>{await ev(pg,R=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs(JSON.parse(JSON.stringify(R)),false);o.fit()},rooms||[ROOM]);await w(pg,300)};
@@ -143,7 +143,7 @@ export const checks=[
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,TWO);await pg.tap('#mbar [data-m="insp"]');await w(pg,400);await ev(pg,()=>window.__osp.showTab('notes'));await w(pg,300);await pg.tap('#rv-box [data-rv="run"]');await w(pg,500);
    await ev(pg,()=>document.querySelectorAll('#rv-box details').forEach(e=>e.open=true));await w(pg,100);await ev(pg,()=>document.querySelector('#rv-box [data-rv="gapadd"]').click());await w(pg,300);
    d.m=await ev(pg,()=>{const p=document.querySelector('#p-notes'),R=[...document.querySelectorAll('#rv-box button,#rv-box select,#rv-box input[type=number],#rv-box summary')].map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.slice(0,20)||e.getAttribute('aria-label'),h:Math.round(r.height),l:r.left,r:r.right}});return{side:p.scrollWidth-p.clientWidth,low:R.filter(r=>r.h<44),out:R.filter(r=>r.l<-0.5||r.r>innerWidth+0.5),n:R.length}});
-   await ev(pg,()=>{document.querySelector('#p-notes').scrollTop=0});await pg.screenshot({path:process.env.SB_OUT+'/review-phone.png'});await ev(pg,()=>document.querySelector('#rv-box [data-rvd="gap"]').scrollIntoView());await pg.screenshot({path:process.env.SB_OUT+'/review-phone2.png'});
+   await ev(pg,()=>{document.querySelector('#p-notes').scrollTop=0});await pg.screenshot({path:(process.env.SB_OUT||OUT)+'/review-phone.png'});await ev(pg,()=>document.querySelector('#rv-box [data-rvd="gap"]').scrollIntoView());await pg.screenshot({path:(process.env.SB_OUT||OUT)+'/review-phone2.png'});
    const row='[data-rvi*="sp1"][data-rvi^="clash"]';await ev(pg,s=>document.querySelector(s).scrollIntoView({block:'center'}),row);await w(pg,150);await pg.tap(row+' .rv-go');await w(pg,500);d.a=await ev(pg,()=>[window.__osp.sel().sort().join(),window.__osp.P().insp]);
    await pg.tap('#mbar [data-m="insp"]');await w(pg,400);await ev(pg,()=>window.__osp.showTab('notes'));await w(pg,200);await ev(pg,s=>document.querySelector(s).scrollIntoView({block:'center'}),row);await w(pg,150);await pg.tap(row+' [data-rv="fix"]');await w(pg,600);d.left=(await rev(pg)).issues.filter(i=>/^clash/.test(i.id)).map(i=>i.ids.join('+'));
    return fin(pg,d,[d.m.side<=0,d.m.low.length===0,d.m.out.length===0,d.m.n>10,d.a[0]==='sa1,sp1'&&!d.a[1],d.left.length===1])}catch(e){return bad(d,e)}}},

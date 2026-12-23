@@ -2,20 +2,30 @@
    Geodesic travel distance to the nearest marked exit, corridor clear width, and single-route (dead-end) areas.
    Numbers are editable defaults, NOT a compliance sign-off. */
 const FIRE_DEF={travel:30000,deadend:15000,corridor:1200};
-function fireCfg(){const f=S.fire||{};return{travel:num(f.travel,FIRE_DEF.travel),deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
+/* the walk rule ARC-41 allows, mm, from the use, two ways out or one, and sprinklers. A use nobody has named (null) is never given a longer walk than the starting value */
+const fireLimit=(use,two,spr)=>{const m=ARCH_USE[use||'office'].travel[(two?2:0)+(spr?1:0)]*1000;return use?m:Math.min(m,FIRE_DEF.travel)};
+/* where the limit on the open floor comes from, worked out afresh each time: {mm, by:'typed'|'rule'|'start', use, two, spr}. Typed: the figure somebody put in Checks. Rule: a building the floor
+   planner made, or one set up with its use, for the ways out marked on this floor and the building's sprinklers as they are now, so that this check and the design review's (arch.travel, 469) say
+   one thing. Start: anything else */
+function fireFrom(){const t=S.fire&&S.fire.travel;if(t!=null&&t!==''&&num(t,0)>0)return{mm:num(t,FIRE_DEF.travel),by:'typed'};if(!S.bld||!S.bld.arch)return{mm:FIRE_DEF.travel,by:'start'};
+  try{const use=archUseKnown({}),two=archExits({objs:S.objs}).gr.length>1,spr=archSpr({}),mm=fireLimit(use,two,spr);return{mm,by:use||mm<FIRE_DEF.travel?'rule':'start',use,two,spr,open:!use}}catch(e){return{mm:FIRE_DEF.travel,by:'start'}}}
+const fireRule=()=>fireFrom().by==='rule';
+/* the limit and its source in one line, the same words in Checks, on the plan's key, in the review and in the assistant's answer */
+function fireSay(f){f=f||fireFrom();const m=`${+(f.mm/1000).toFixed(1)} m: `;return m+(f.by==='typed'?'typed':f.by==='rule'?`rule ARC-41, ${f.use?ARCH_USE[f.use].n.toLowerCase():'read as offices, as the use is not known'}, ${f.spr?'sprinklered':'not sprinklered'}, ${f.two?'two ways out':'one way out'}`:`starting value, not a rule${f.open?' (the use of the building is not known)':''}`)}
+function fireCfg(){const f=S.fire||{};return{get travel(){return fireFrom().mm},deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
 let EG={on:false,res:null,img:null,geo:null};
 function curLv(){return S.bld?bldLevel(S).id:null}
-function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!p.lv||!S.bld||p.lv===cl)}
+/* a pin dropped on the roof shows on the roof, and only there */function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!S.bld||(p.roof?roofMode:!roofMode&&(!p.lv||p.lv===cl)))}
 function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(240,fs(11));let s='';
-  ps.forEach((p,idx)=>{const cls='pin-m'+(p.done?' done':'')+(pinSel===p.id?' sel':'');
-    s+=`<g class="${cls}" data-pin="${p.id}" transform="translate(${p.x},${p.y})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${p.done?'✓':pinNo(p)}</text></g>`});
+  ps.forEach((p,idx)=>{/* the pin's status by shape as well as colour (581-pin-ask.js): its number while open, three dots while a change for it waits for Accept or Undo, a tick when resolved, "!" beside the number when the assistant could not do it */const st=typeof pinAskState==='function'?pinAskState(p):(p.done?'done':'open'),cls='pin-m'+(st==='done'?' done':st==='open'?'':' '+st)+(pinSel===p.id?' sel':'');
+    s+=`<g class="${cls}" data-pin="${esc(p.id)}" transform="translate(${+p.x||0},${+p.y||0})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${st==='done'?'✓':st==='wait'?'…':Number(pinNo(p))||''}</text>${typeof pinAskMark==='function'?pinAskMark(p,r):''}</g>`});
   return s}
 const egressVis=o=>visible(o);
 function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
 /* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
 function egressCompute(lite){
   const visible=lite?()=>true:egressVis;
-  const cfg=fireCfg();
+  const cfg=Object.assign({},fireCfg(),{say:fireSay()});
   /* a court is outside: nobody starts in it and no way out is measured through it (the floor's outline already leaves it out) */const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)),courts=S.objs.filter(o=>o.t==='room'&&o.court&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
   const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));
@@ -38,7 +48,7 @@ function egressCompute(lite){
   walls.forEach(w=>wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2)));
   obst.forEach(o=>bodyLocal(o).forEach(poly=>fill(toW(o,poly),blocked)));
   const doors=S.objs.filter(o=>isOpening(o)&&!isWin(o)&&visible(o));
-  const carve=o=>{const w=(o.w||900),dd=Math.max(o.d||200,(P.wall||150)+300),poly=toW(o,rectP(-w/2-c,-dd/2-(P.wall||150),w/2+c,dd/2+(P.wall||150)));
+  const carve=o=>{const w=(o.w||900),dd=Math.max(o.d||200,(P.wall||150)+300),/* no wider than the opening: a grid step more on each side also opened the walls of a corridor whose door is as wide as it is, and the walk went through them. An opening under three steps wide keeps the step, or it could close */m=w<3*c?c:0,poly=toW(o,rectP(-w/2-m,-dd/2-(P.wall||150),w/2+m,dd/2+(P.wall||150)));
     const bb=bboxPts(poly),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(pointInPoly(CX(i),CY(j),poly)){blocked[j*GW+i]=0;nearDoor[j*GW+i]=1}};
   doors.forEach(carve);
@@ -73,16 +83,19 @@ function egressCompute(lite){
   return{cfg,GW,GH,c,gx0,gy0,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached,imgURL:cv.toDataURL(),geo:{x:gx0,y:gy0,w:GW*c,h:GH*c}};
 }
 function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;render();const res=egressCompute();EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}render();if(!$('#p-fire').hidden)renderFire();return res}
-function egressLayer(){let s='';
+/* the limit changed since the plan was coloured (sprinklers, use, ways out, Undo): coloured again to it. True when it was */
+function egressFresh(){if(!EG.on||!EG.res||EG.res.err||EG.res.cfg.say===fireSay())return false;const r=egressCompute();EG.res=r;EG.on=!r.err;EG.img=r.err?null:r.imgURL;if(!r.err)EG.geo=r.geo;return true}
+function egressLayer(){let s='';egressFresh();
   if(EG.on&&EG.res&&!EG.res.err){const r=EG.res,g=r.geo;
     if(EG.img)s+=`<image href="${EG.img}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" opacity="0.55" preserveAspectRatio="none"/>`;
     egressExits().forEach(o=>{s+=`<rect class="eg-exit" x="${o.x-220}" y="${o.y-220}" width="440" height="440" rx="60"/><text class="eg-exit-t" x="${o.x}" y="${o.y+fs(5)}" font-size="${fs(13)}" text-anchor="middle">EXIT</text>`});
     r.rooms.forEach(rm=>{const o=byId(rm.id);if(!o)return;const ct=centroid(o.pts);if(!rm.reach)s+=`<text class="eg-fail" x="${ct[0]}" y="${ct[1]+fs(20)}" font-size="${fs(12)}" text-anchor="middle">no route to an exit</text>`;else s+=`<text class="${rm.fail?'eg-fail':'eg-ok'}" x="${ct[0]}" y="${ct[1]+fs(20)}" font-size="${fs(12)}" text-anchor="middle">${(rm.mx/1000).toFixed(1)} m${rm.fail?' ⚠':''}</text>`});
   }
   if(S.section&&S.section.a&&S.section.b){const a=S.section.a,b=S.section.b,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(S.section.flip){nx=-nx;ny=-ny}const al=fs(60);
-    if(secSel)s+=`<line class="selo" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+    if(secSel===true)s+=`<line class="selo" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
     s+=`<line class="sec-line" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><path class="sec-arr" d="M${mx} ${my}L${mx+nx*al-ny*al*0.3} ${my+ny*al+nx*al*0.3}L${mx+nx*al+ny*al*0.3} ${my+ny*al-nx*al*0.3}Z"/>`;
-    if(secSel){[a,b].forEach((p,i)=>{s+=`<circle class="vh" data-sech="${i}" cx="${p[0]}" cy="${p[1]}" r="${fs(7)}" style="pointer-events:all"/>`})}}
+    if(secSel===true){[a,b].forEach((p,i)=>{s+=`<circle class="vh" data-sech="${i}" cx="${p[0]}" cy="${p[1]}" r="${fs(7)}" style="pointer-events:all"/>`})}}
+  /* section B: 479-sheets-5-secb.js */s+=secBSvg();
   return s;
 }
 function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=S.section;

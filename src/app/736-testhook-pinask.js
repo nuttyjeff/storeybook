@@ -1,0 +1,2 @@
+/* test hooks for pins that call the assistant (581-pin-ask.js; dev build only) */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{PINASK,pinAtHas:t=>pinAtHas(t),pinAtStrip:t=>pinAtStrip(t),pinPlace:id=>{const p=pinAskFind(id);return p?pinPlace(p):null},pinPlaceSay:id=>{const p=pinAskFind(id);return p?pinPlaceSay(pinPlace(p)):''},pinAskRead:(t,pl)=>pinAskRead(t,pl),pinAsk:(id,t)=>pinAsk(id,t),pinAskState:id=>pinAskState(pinAskFind(id)),pinShow:id=>pinShow(id),pinClean:(L,N)=>pinClean(L,N||[])});/*@end-dev-only*/

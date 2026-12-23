@@ -2,13 +2,14 @@
 let cmp=null; /* active comparison: {snapId,name,time,map:id->('add'|'mod'|'same'),removed:[o],counts,list} */
 function snaps(){if(!Array.isArray(S.snaps))S.snaps=[];return S.snaps}
 /* a snapshot holds geometry only: no earlier snapshots and no underlay image (that is carried back on restore), so files and autosave stay small */
-function snapData(){syncFloorOut(S);const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V))});
+/* over a preview, the plan from before it (585) */function snapData(){return onKept(snapDataOf)}
+function snapDataOf(){syncFloorOut(S);const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V))});
   delete out.snaps;delete out.saved;delete out.extraObjs;out.objs=roofMode?activeStored():S.objs;
   if(out.underlay&&out.underlay.src)out.underlay=Object.assign({},out.underlay,{src:null,imgKept:true});
   return JSON.parse(JSON.stringify(out))}
-function snapTake(name,silent){const list=snaps();const n=(name||'').trim()||('Snapshot '+(list.length+1));const data=snapData();const s={id:uid(),name:n,time:Date.now(),kb:Math.round(JSON.stringify(data).length/1024),data};list.push(s);
-  const total=list.reduce((a,x)=>a+(x.kb||0),0);if(!silent){dirty=true;setStatus();toast('Snapshot saved: '+n+(total>2500?' · snapshots now '+(total/1024).toFixed(1)+' MB, consider deleting old ones':''))}return s}
-function snapDelete(id){const list=snaps();const i=list.findIndex(s=>s.id===id);if(i<0)return;const nm=list[i].name;if(cmp&&cmp.snapId===id)cmpClear();list.splice(i,1);dirty=true;setStatus();toast('Snapshot deleted: '+nm);renderSnaps()}
+function snapTake(name,silent){const list=snaps();const n=(name||'').trim()||('Snapshot '+(list.length+1));const data=snapData();const s={id:uid(),name:n,time:Date.now(),kb:Math.round(JSON.stringify(data).length/1024),data};list.push(s);const kept=!!keptPre(S);keptBoth('snaps',L=>L.push(s));
+  const total=list.reduce((a,x)=>a+(x.kb||0),0);if(!silent){dirty=true;setStatus();toast('Snapshot saved: '+n+(kept?'. It is the plan without the change you have not accepted yet':'')+(total>2500?' · snapshots now '+(total/1024).toFixed(1)+' MB, consider deleting old ones':''))}return s}
+function snapDelete(id){const list=snaps();const i=list.findIndex(s=>s.id===id);if(i<0)return;const nm=list[i].name;if(cmp&&cmp.snapId===id)cmpClear();list.splice(i,1);keptBoth('snaps',L=>{const j=L.findIndex(s=>s.id===id);if(j>=0)L.splice(j,1)});dirty=true;setStatus();toast('Snapshot deleted: '+nm);renderSnaps()}
 function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!confirm('Restore "'+s.name+'"? This replaces the current layout with that snapshot. Your snapshots are kept, and Undo brings the current layout back.'))return;
   const keep=clone(snaps());cmpClear();const data=Object.assign({},s.data);if(data.underlay&&data.underlay.imgKept&&!data.underlay.src&&S.underlay&&S.underlay.src)data.underlay=Object.assign({},data.underlay,{src:S.underlay.src});const text=JSON.stringify(Object.assign({},data,{snaps:keep,name:S.name,pid:S.pid}));
   /* in place: same tab, same plan id, one undo step back to what was there */
@@ -44,7 +45,7 @@ function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(
 function cmpClear(){if(!cmp)return;cmp=null;render();renderSnaps()}
 /* ---- revisions and revision clouds: issue a revision (a named snapshot with a number), then compare against it and the changes since are clouded and tagged with the next number ---- */
 function revs(){if(!Array.isArray(S.revs))S.revs=[];return S.revs}
-function revIssue(desc){const list=revs();const no=list.reduce((m,r)=>Math.max(m,r.no),0)+1;const sn=snapTake(`Rev ${no}${desc?' · '+desc:''}`,true);list.push({no,date:new Date().toISOString(),desc:desc||'',snapId:sn.id});dirty=true;markDirty();setStatus();toast(`Issued revision ${no}${desc?': '+desc:''}`);return no}
+function revIssue(desc){const list=revs();const no=list.reduce((m,r)=>Math.max(m,r.no),0)+1;const sn=snapTake(`Rev ${no}${desc?' · '+desc:''}`,true);const rv={no,date:new Date().toISOString(),desc:desc||'',snapId:sn.id};list.push(rv);keptBoth('revs',L=>L.push(rv));dirty=true;markDirty();setStatus();toast(`Issued revision ${no}${desc?': '+desc:''}${keptPre(S)?'. It is the plan without the change you have not accepted yet':''}`);return no}
 function cmpRevNo(){const r=cmp&&revs().find(x=>x.snapId===cmp.snapId);return (r?r.no:revs().reduce((m,x)=>Math.max(m,x.no),0))+1}
 function cloudBoxes(){if(!cmp)return[];const pad=500,bx=[];const add=o=>{const pts=[];cmpOutline(o).forEach(sg=>pts.push(...sg.pts));if(!pts.length)return;const b=bboxPts(pts);bx.push({x0:b.x0-pad,y0:b.y0-pad,x1:b.x1+pad,y1:b.y1+pad})};
   cmp.removed.forEach(add);S.objs.forEach(o=>{const st=cmp.map.get(o.id);if(st&&st!=='same')add(o)});

@@ -186,11 +186,12 @@ main{position:relative;overflow:hidden;min-height:0}
 select{contain:paint}
 /* the AI preview's Accept and Undo: a tap is a tap at once (no wait for a double-tap zoom) */
 #ai-bar button,#ai-pend button{touch-action:manipulation}
-/* phones: the preview's Accept and Undo, tapped with a thumb */@media (max-width:820px){#ai-bar .btn{min-height:44px}}
+/* phones: the preview's Accept and Undo, tapped with a thumb */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar .btn{min-height:44px}}
 /* a preview the app made itself (579-ai-words.js): one place to accept it. With the assistant open, its own bar; with it folded, the plan's */body:has(#ai-panel:not([hidden])) #ai-bar.own{display:none}
 .ai-wstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--accent);font-size:13px}.ai-wstrip span{flex:1 1 140px;min-width:0}#ai-panel #ai-wstrip .btn{min-height:44px!important}
-/* on a phone, while that preview waits and after it is kept, the window is a strip at the bottom: the plan shows above it */@media (max-width:820px){#ai-panel.wstrip .ai-panel{height:auto;max-height:45vh}#ai-panel.wstrip .ai-panel>:not(#ai-wstrip){display:none!important}#ai-panel.wstrip{align-items:flex-end}}
+/* on a phone, while that preview waits and after it is kept, the window is a strip at the bottom: the plan shows above it */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-panel.wstrip .ai-panel{height:auto;max-height:45vh}#ai-panel.wstrip .ai-panel>:not(#ai-wstrip){display:none!important}#ai-panel.wstrip{align-items:flex-end}}
 #ai-panel:not(.wstrip) #ai-wstrip{display:none}
+/* reading the reply on a phone: room for it */@media (max-width:820px){#ai-panel.wread :is(#ai-tabs,.ai-connrow,#ai-brief){display:none!important}#ai-panel.wread #ai-in{height:44px;min-height:44px}#ai-panel.wread #ai-in::placeholder{white-space:nowrap}}
 .sec{margin:14px 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
@@ -830,7 +831,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
     <button class="btn" type="button" data-tool="text" title="Text label (T)"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/></svg>Text</button>
     <button class="btn" type="button" data-tool="paint" title="Paint: click a wall, floor, door or item to colour it (P). Alt-click to pick a colour"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 7-7 7-7-7z"/><path d="M12 17v4"/><circle cx="12" cy="22" r="1.4"/></svg>Paint</button>
     <button class="btn" type="button" data-tool="section" title="Section cut: drag a line across the plan to slice the 3D model there"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 12V5M12 12V4M17 12V6"/><path d="M5 16l2 3M12 16l0 4M19 16l-2 3"/></svg>Section</button>
-    <button class="btn" type="button" data-tool="pin" title="Pin a review comment on the plan"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Pin</button>
+    <button class="btn" type="button" data-tool="pin" title="Pin a review comment on the plan, or ask the assistant to change something there"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Pin</button>
     <span class="sep"></span>
     <button class="btn" type="button" id="t-lib" title="Furniture library (Q to search and add, L to show or hide)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7"/><rect x="14" y="4" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Library</button>
     <button class="btn" type="button" id="t-rcp" title="Ceiling plan: fade furniture and work on lights, services and cameras (C)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M12 5v3"/><path d="M5 19h14"/></svg>Ceiling</button>

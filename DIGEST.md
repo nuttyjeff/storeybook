@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 23 Dec 2026, 15:00 SGT · PR 97 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 97.** Changing a design by typing, the "Built in" free designer, stage 1 and stage 2 drawing sets in one press, secondary beams and core walls, plant rooms with tanks and pumps for the design team. Once an AI is connected, typed changes go to it.
+- **How it was tested.** The owner decided to merge on a full local pass until 1 January, to save GitHub's included minutes (90% used). Every job of the gate passed on the working machine. GitHub did not test it. The test kit now starts by hand only.
+- **Found by that gate and fixed:** the Frame switch was hidden but still took up room in the 3D bar; the plan name shrank to 22 px on a 507 px split screen.
+- **Tested on main after the merge**, desktop and emulated iPhone: design by typing, add two meeting rooms, undo, example office. On desktop: drawing sets and PDF, the 3D bar. All pass. Not tested: a real phone, real Safari, the real AI, typed changes with an AI connected (a check with a stand-in covers it).
+- **Two usage-limit stops** (02:00 and 09:10) cost about ten hours of coder time. Four or five workstreams run at a time now.
+- **First ease-of-use score 88.2;** first free trials of 304 buildings: offices 93.4, military 95.6 on the present marking, which hides missing rooms and desks. The owner approved stricter marks.
+- **Next batch (ws/batch8):** one request designs a whole building with a report card; readable structure plan; final drawing sheets. Being built: pins that call the assistant and their link to the connected AI, ease-of-use fixes, plant and risers.
+- **Decisions:** none open.
+
 ## 23 Dec 2026, 00:05 SGT · Evening run: PR 96 merged to main, night coders started
 
 - **Merged to main (not live): PR 96.** Sprinklers by SCDF rule (never asked; one height question for existing places), up to seven interview questions, planner fixes, the civic style as one building shaped by the plot, services that do not clash, preview limit of 20 agent jobs a day. Full gate green on 75f3960 after one re-run: `perf-big4-drag` read 212.7 and 209.1 against 200 on two slow GitHub machines (big building opened in 47.7 and 54.3 s) and passed on a faster one (33.4 s); the batch does not touch the drag path. The check has no calibration: on the backlog.

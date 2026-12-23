@@ -32,7 +32,7 @@ function newTab(plan,always){
 }
 function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
 function closeTab(t){
-  const live=t===curTab?S:t.S,isDirty=t===curTab?dirty:t.dirty;
+  const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
   if(isDirty&&live.objs.length&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
   if(t===curTab){clearTimeout(asT);leaveRoof()}
   store.del('osk-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}

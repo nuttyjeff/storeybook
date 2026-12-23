@@ -1,5 +1,6 @@
 /* ================= save / open ================= */
-function planJSON(){syncFloorOut(S);
+/* while a change is a preview, the plan from before it (585) */function planJSON(){return onKept(planText)}
+function planText(){syncFloorOut(S);
   /* objects from newer versions go back where they came from */
   const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V)),saved:new Date().toISOString()});
   const baseObjs=roofMode?activeStored():S.objs;
@@ -7,13 +8,14 @@ function planJSON(){syncFloorOut(S);
   return JSON.stringify(out)}
 async function savePlan(asNew){
   const autoSnap=P.snapOnSave?snapTake('Save '+new Date().toLocaleString(),true):null;
-  const name=(S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+'.json';const text=planJSON();
+  const name=(S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+'.json';keptPins();const text=planJSON(),kept=keptPre(S),rev=PLAN_REV,
+    /* the mark follows what the file holds: a change made, or accepted, while it was being written is not in it */done=()=>{if(kept)kept.pre.dirty=false;if(PLAN_REV===rev)dirty=false},also=kept?'. '+KEPT_SAY:'';
   if(window.showSaveFilePicker){
     try{if(!fileHandle||asNew)fileHandle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Plan file',accept:{'application/json':['.json']}}]});
-      const w=await fileHandle.createWritable();await w.write(text);await w.close();dirty=false;AS.fileAt=Date.now();setStatus();toast('Saved to '+fileHandle.name);return}
-    catch(e){if(e&&e.name==='AbortError'){if(autoSnap){const i=snaps().indexOf(autoSnap);if(i>=0)snaps().splice(i,1)}return}fileHandle=null}
+      const w=await fileHandle.createWritable();await w.write(text);await w.close();done();AS.fileAt=Date.now();setStatus();toast('Saved to '+fileHandle.name+also);return}
+    catch(e){if(e&&e.name==='AbortError'){if(autoSnap){const i=snaps().indexOf(autoSnap);if(i>=0)snaps().splice(i,1);keptBoth('snaps',L=>{const j=L.indexOf(autoSnap);if(j>=0)L.splice(j,1)})}return}fileHandle=null}
   }
-  download(name,text,'application/json');dirty=false;AS.fileNote='file copy downloaded '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus();toast('Plan file downloaded');
+  download(name,text,'application/json');done();AS.fileNote='file copy downloaded '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus();toast('Plan file downloaded'+also);
 }
 async function openPlan(){
   if(window.showOpenFilePicker){try{const[h]=await window.showOpenFilePicker({types:[{description:'Plan file',accept:{'application/json':['.json']}}]});const f=await h.getFile();openPlanText(await f.text(),h,f.name);return}catch(e){if(e&&e.name==='AbortError')return}}

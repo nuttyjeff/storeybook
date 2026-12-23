@@ -95,17 +95,17 @@ REVIEW_CHECKS.push(
 {id:'zones',disc:'arch',run(C){const R=C.floors.flatMap(F=>F.objs.filter(o=>o.t==='room'&&!o.court));const no=R.filter(o=>!o.zone).length;return R.length>no&&no?[drvIssue(C,null,'zones',[],{sev:'note',text:`${no} ${no===1?'room has':'rooms have'} no security zone set, though others do`})]:[]}},
 /* travel distance to the marked exits, against the limit the user set in Checks (140-egress.js) */
 {id:'exits',disc:'fire',run(C){const out=[],none=[];C.floors.forEach(F=>{if(!F.objs.some(o=>o.t==='room'))return;const r=drvEgress(C,F);if(r.err){if(r.noexit)none.push(F.name);return}
-  r.rooms.forEach(x=>{const o=r.R[x.i];if(!x.fail||!o)return;out.push(drvIssue(C,F,x.reach?'travel':'no-exit',[o.id],{disc:'fire',at:centroid(o.pts),text:x.reach?`${o.name||'Room'}: ${(x.mx/1000).toFixed(1)} m to the nearest marked exit, over the ${(r.travel/1000).toFixed(0)} m limit set in Checks`:`${o.name||'Room'} has no route to a marked exit`}))})});
+  r.rooms.forEach(x=>{const o=r.R[x.i];if(!x.fail||!o)return;out.push(drvIssue(C,F,x.reach?'travel':'no-exit',[o.id],{disc:'fire',at:centroid(o.pts),text:x.reach?`${o.name||'Room'}: ${(x.mx/1000).toFixed(1)} m to the nearest marked exit, over the ${(r.travel/1000).toFixed(0)} m ${r.rule.by==='rule'?'rule ARC-41 allows here':r.rule.by==='typed'?'limit set in Checks':'starting value in Checks, not a rule'}`:`${o.name||'Room'} has no route to a marked exit`}))})});
   if(none.length)out.push(drvIssue(C,null,'exits-unmarked',[],{disc:'fire',sev:'note',none,text:drvNoExit(none)}));return out}},
 /* the gaps the user typed in (off until switched on in the Review tab): soft clashes. No number comes from the app */
 {id:'gaps',disc:'mech',run(C){const G=S.rv&&S.rv.gap;if(!G||!G.on)return[];const list=G.list.filter(g=>g.mm>0);if(!list.length)return[];const out=[];
   C.floors.forEach(F=>C.each(F,()=>drvGapFloor(list).forEach(g=>{const A=F.by.get(g.a),B=F.by.get(g.b);if(!A||!B)return;const M=drvMover(A,B);
     out.push(drvIssue(C,F,'gap',[g.a,g.b],{disc:drvSysDisc(M.o),at:[g.x,g.y],text:`${g.txt}: ${fmt(Math.round(g.d))} apart, under the ${fmt(g.mm)} gap set for this plan`}))})));return out}});
 /* ---- travel distance, kept by what the floor looks like, so floors that are the same are worked out once and an edit costs one floor ---- */
-function drvEgress(C,F){const cfg=fireCfg(),pick=F.objs.filter(o=>o.t==='room'||(o.t==='wall'&&!o.site)||isCol(o)||isCore(o)||isOpening(o)),R=F.objs.filter(o=>o.t==='room'&&!o.court);
+function drvEgress(C,F){let cfg,rule;C.each(F,()=>{const f=fireFrom();cfg={travel:f.mm};rule=f});const pick=F.objs.filter(o=>o.t==='room'||(o.t==='wall'&&!o.site)||isCol(o)||isCore(o)||isOpening(o)),R=F.objs.filter(o=>o.t==='room'&&!o.court);
   const key=JSON.stringify([cfg.travel,P.wall||0,pick.map(o=>o.pts?[o.t,o.pts,(o.nowall?1:0)+(o.court?2:0),o.th||0,o.closed?1:0]:[o.shape,o.cat,o.x,o.y,o.w,o.d,o.r||0,o.exit?1:0])]);
   let v=DRV.eg.get(key);if(!v){C.each(F,()=>{const r=egressCompute(true),at=new Map(R.map((o,i)=>[o.id,i]));v=r.err?{err:r.err,noexit:/^Mark at least/.test(r.err)}:{travel:r.cfg.travel,rooms:r.rooms.map(x=>({i:at.get(x.id),mx:x.mx,reach:x.reach,fail:x.fail}))}});if(DRV.eg.size>200)DRV.eg.clear();DRV.eg.set(key,v)}
-  return Object.assign({R},v)}
+  return Object.assign({R,rule},v)}
 /* ---- soft clashes on the floor in S.objs: list [{a, b, mm}], a and b system keys or '*' for any. The true distance between the two solids, clear face
    to clear face. Joints, one system's own pieces and pairs that already overlap are left out. [{a, b, d, mm, x, y, txt}] ---- */
 function drvGapFloor(list){const{out:L0}=svcCcSolids(),L=[],mx=Math.max(...list.map(g=>g.mm)),want=(a,b)=>{let m=0;list.forEach(g=>{const f=(p,q)=>(g.a==='*'||g.a===p)&&(g.b==='*'||g.b===q);if((f(a,b)||f(b,a))&&g.mm>m)m=g.mm});return m};
