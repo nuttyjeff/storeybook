@@ -22,6 +22,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+- **24 Dec 2026 · V4. Wall types, four small choices.** (1) A rate typed for a wall with no type carries over to brick, block and the others, marked "your rate for Partition, 150 mm", until a rate is typed for that type. (2) A new plan starts with the wall thickness last set in this browser, or 150 mm. (3) Typed words and the assistant leave locked walls alone and say so. (4) "block" in Search still opens the Shape tool, an older shortcut; "block wall" opens Wall type. Taken by Claude, can be changed. (default)
 - **24 Dec 2026 · V3. What restoring a snapshot leaves alone.** Restoring brings back the whole plan except two records: review issues accepted with a reason, and the list of revisions already issued. Bringing those back could erase the record of a drawing that was sent out. The message says so. Taken by Claude, can be changed. (default)
 - **24 Dec 2026 · V2. A floor too small for the building asked for (such as 14 x 10 m).** The run stops, gives the size needed and leaves the brief open. A size a person typed is never changed without asking. Taken by Claude, can be changed. (default)
 - **24 Dec 2026 · W2. Half-understood swaps, such as "remove the store and add a flurble".** No "Do the part I read" button, because the person could lose the store and gain nothing. Follows from W1; taken by Claude, can be changed. (default)

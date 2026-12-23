@@ -258,6 +258,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
 
+- [ ] **Wall types, next.** Layers and a thickness of its own for each type; a person's own named types; types on elevations and sections; types on rooms drawn on the roof (not tested).
+- [ ] **No rate for any wall type.** Needs a published source from the cost owner; until then the quantity shows with the rate not set.
 - [x] Ten smaller faults fixed (second list): report card marks, door labels, mixed rates, snapshots, negative figures, false "plan has changed", panel after Undo, lifts and risers in the exit check, cost tick, column spacing.
 - [ ] **Benches are drawn over columns.** The report card now says so (12 places in a five-storey office); the planner should move them once the structure is set.
 - [ ] **No dry riser or hose reel is drawn, and the result does not say so.** Only from rules already read at source in docs/rules.
