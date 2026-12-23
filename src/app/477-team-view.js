@@ -14,8 +14,9 @@ async function teamSave(run){if(TEAM.gone||TEAM.run!==run)return;try{await TEAMD
 /* ---- start, stop, carry on ---- */
 const teamBusy=()=>!!TEAM.ctrl;
 function teamDraft(){if(!TEAM.draft)TEAM.draft={b:teamBriefFill(teamBriefClean({})),own:{},mode:'auto',stages:2,limits:Object.assign({},TEAM_LIMITS)};return TEAM.draft}
-function teamStart(){const D=teamDraft(),has=teamHasRooms(S),b=teamBriefClean(D.b),need=teamBriefNeed(b,has);if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
+function teamStart(ok){const D=teamDraft(),has=teamHasRooms(S),b=teamBriefClean(D.b),need=teamBriefNeed(b,has);if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(AI.pending){TEAM.note='Accept or undo the AI preview on the plan first.';teamUI();return}if(D.mode==='ai'&&!b.prompt.trim()){TEAM.note='Say what to design first.';teamUI();return}if(need){TEAM.note=need;teamUI();return}
+  /* a bare plan: the brief first (480-interview-f-check.js). ok: the suites and checks, which hold their own */if(!has&&ok!==true&&planBare()){if(!designMay()){ivFromTeam(b,D.own);return}if(D.mode==='ai'&&!ivAiMay(ivNow().st,interviewBrief(ivNow().st).military)){TEAM.note='A military camp is designed without AI unless you turn it on in the questions.';teamUI();return}ivToTeam(b)}
   if(D.mode==='ai'&&!teamLinkOk()){TEAM.note='The AI agents need the shared AI. Connect it in the AI assistant first, or run without AI.';teamUI();return}
   /* nobody is asked: said in the words or the notes, or else the rules in use settle it (465) */if(typeof b.sprinklers!=='boolean'&&!D.own.sprinklers){const r=archSprRead(b.prompt+'. '+b.notes);if(r!=null)b.sprinklers=r}/* rooms nobody named: the guess is kept with the run, to be said with the result */if(!has){const q=teamRooms(b);if(q.guess)b.guess=q.guess}
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);const ai=D.mode==='ai',steps=teamSteps({rooms:has,ai,agents:teamAgentOn,brief:b}),run=teamNew(steps,{mode:D.mode,stages:D.stages,brief:b,limits:D.limits});

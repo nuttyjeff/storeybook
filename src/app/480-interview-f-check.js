@@ -86,7 +86,20 @@ function wholeSteps(c,o){const b=interviewBrief(c.st),D=DESIGN_STEPS.filter(s=>s
 function planBare(){try{ensureBld(S);if(!roofMode)syncFloorOut(S);return!plotHas()&&!(S.bld.cores||[]).some(q=>!isSite(q))}catch(e){console.error(e);return false}}
 const designMay=st=>{if(!planBare())return true;const s=st||(ivNow()&&ivNow().st);return!!s&&s.ok===ivMark(ivLift(s))};
 /* a design asked for some other way, on a bare plan: the interview opens with the words, and says why it did not design. judge: straight to the brief */
-function ivAsk(words,o){o=Object.assign({judge:true},o||{});interviewOpen(words,o);toast('Check the brief, then press Design it');return false}
+function ivAsk(words,o){o=Object.assign({judge:true},o||{});['arch-modal','team-modal'].forEach(k=>{const m=$('#'+k);if(m)m.hidden=true});interviewOpen(words,o);toast(o.judge?'Check the brief, then press Design it':'A few questions first, then the design');return false}
+/* boxes filled in somewhere else (the Floor planner's window, the design team's, an AI answer), as words the interview reads. n: storeys above ground */
+const IV_USEW={office:'office',clinic:'clinic',school:'school',hotel:'hotel',shop:'shop',industrial:'factory',public:'community building'};
+function ivBoxes(o,no){const L=[],n=+o.storeys||null,z=o.size&&o.size[0]&&o.size[1]?o.size.map(v=>Math.round(v>=1000?v/10:v*100)/100):null;L.push((n?`${n}-storey `:'')+(IV_USEW[o.use]||(o.use?String(o.use):'building')));if(z)L.push(`floors of ${z[0]} x ${z[1]} m`);else if(o.area||o.area_m2)L.push(`${o.area||o.area_m2} m2 a floor`);if(o.people)L.push(`${o.people} people on each floor`);else if(o.total)L.push(`${o.total} people in total`);
+  (o.rooms||[]).forEach(r=>{if(r&&r.name&&archKind(r.name)!=='core')L.push(`${r.qty||1} ${r.name}${r.area||r.area_m2?` of ${r.area||r.area_m2} m2`:r.seats||r.capacity?` for ${r.seats||r.capacity} people`:''}${(r.per||'floor')==='floor'&&(n||1)>1?' per floor':''}`)});(no||[]).forEach(x=>L.push('no '+x));return L.join(', ')}
+/* what the boxes hold that no question asks for: passed to the planner as it was set */
+const IV_BOX=['lifts','wc','corridor','front','sprinklers'],ivBox=o=>{const r={};IV_BOX.forEach(k=>{if(o&&o[k]!=null&&o[k]!=='')r[k]=o[k]});return r};
+/* the Floor planner's button on a bare plan (469) */
+function ivFromPlanner(o){const t=String(o.text||'').trim(),said=t?archRead(t).rooms.map(r=>r.name).filter(a=>archKind(a)!=='core'&&!(o.rooms||[]).some(r=>r.name===a)):[],w=ivBoxes(o,o.rooms&&o.rooms.length?said:[]);return ivAsk(t||w,{fix:t?[w]:[],opt:ivBox(o)})}
+/* the design team's button on a bare plan (477): its words, then the boxes changed by hand and the notes */
+function ivFromTeam(b,own){const L=[];own=own||{};if(own.use&&b.use)L.push(b.use);if(own.storeys&&b.storeys)L.push(`${b.storeys} storeys`);if(own.people&&b.people)L.push(`${b.people} people in total`);if(own.area_m2&&b.area_m2)L.push(`${b.area_m2} m2 in total`);if(b.site_w&&b.site_d&&(own.site_w||own.site_d))L.push(`on a ${b.site_w} x ${b.site_d} m site`);if(own.rooms&&b.rooms)L.push(b.rooms);
+  const w=L.join(', '),n=String(b.notes||'').trim();return ivAsk(b.prompt.trim()||w||n,{fix:[b.prompt.trim()?w:'',b.prompt.trim()||w?n:''].filter(Boolean),opt:ivBox(b)})}
+/* a brief confirmed in the interview, for the team that starts from its own boxes */
+function ivToTeam(b){const c=ivNow();if(!c||!planBare()||!designMay())return b;const B=interviewBrief(c.st),o=B.options;return Object.assign(b,{use:o.use||b.use,storeys:o.storeys||b.storeys,rooms:(o.rooms||[]).map(r=>`${r.qty} ${r.name}${r.area?` of ${r.area} m2`:''}`).join(', ').slice(0,600)},o.size?{area_m2:Math.round(o.size[0]*o.size[1]*(o.storeys||1))}:{},B.people?{people:B.people}:{})}
 /* the person pressed Design it on this brief, as it stands */
 const ivConfirm=c=>{c.st=ivLift(c.st);c.st.ok=ivMark(c.st);ivKeep()};
 /* an answer of the AI on a bare plan, tried on a copy: a building it would draw waits for the brief. The result is tested, not the list of commands. A copy of a real building, a
@@ -94,3 +107,9 @@ const ivConfirm=c=>{c.st=ivLift(c.st);c.st.ok=ivMark(c.st);ivKeep()};
 function ivHeld(cmds,words){if(!planBare()||designMay()||AI.files.length||AI_REF_WORDS.test(String(words||'')))return false;if(!Array.isArray(cmds)||!cmds.length)return false;let rooms=0,core=false;const pre=clone(S),was=[AI.pending,AI.log.length,PLAN_REV];
   try{teamIn({plan:pre},()=>{aiRun(cmds.map(c=>Object.assign({},c)));syncFloorOut(S);const all=(S.bld.cores||[]).concat(S.bld.levels.flatMap(l=>floorObjsOf(S,l.id)||[]));rooms=all.filter(q=>q.t==='room').length;core=all.some(q=>isCore(q))})}catch(e){console.warn('interview, an AI answer tried on a copy',e);void was;return cmds.some(c=>c&&/^(plan_floors?|build_on_plot|plan_core|structure|design_services)$/.test(c.do))}
   return core||rooms>=3}
+/* what an AI answer or its room table holds, as words */
+function ivOfCmds(cmds,brief){const c=(Array.isArray(cmds)?cmds:[]).find(x=>x&&/^plan_floors?$/.test(x.do))||{},R=brief&&Array.isArray(brief.rooms)&&brief.rooms.length?brief.rooms.map(r=>({name:r.name,qty:r.qty||r.count||1,area:r.area||r.area_m2,seats:r.seats||r.capacity,per:'building'})):c.rooms;const o=Object.assign({},c,{rooms:R,storeys:c.storeys||c.floors||brief&&brief.floors});return c.do||R?ivBoxes(o):''}
+/* requirement files on a bare plan: the words in them start the interview. A file with no words in it (a scan) and one with pictures go to the AI as before */
+function ivDocs(q){const D=AI.files.filter(f=>f.kind==='doc');if(!D.length||D.length!==AI.files.length||!D.every(f=>typeof f.text==='string'&&f.text.trim())||!planBare()||AI.design&&AI.design.awaiting||AI_REF_WORDS.test(q||''))return false;
+  const text=D.map(f=>f.text.replace(/^Sheet "[^"]*":\s*$/gm,'').trim()).join('\n'),R=ivPasted(text),L=text.split(/\n/),free=R?L.filter(l=>!/^[^\t]+\t+\d/.test(l)).join('. '):text,F=interviewFacts([q,free].join('. '));if(!R&&!F.n.length&&!F.rooms&&!F.whole)return false;
+  const names=D.map(f=>f.name).join(', ');AI.files=[];aiFilesUI();interviewOpen([q,free].filter(x=>String(x||'').trim()).join('. ')||'A building with these rooms',{judge:aiCfg().ask===false,rooms:R,show:(q||'Design the building these requirements describe.')+'\n\uD83D\uDCCE '+names});return true}

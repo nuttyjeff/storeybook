@@ -63,11 +63,12 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   /* a site plan attached but not placed yet: its outline, scale and north are confirmed first, then the request goes on (292-site-plot.js) */
   if(typeof over!=='string'){const pend=AI.files.find(f=>f.kind==='site'&&!f.placed&&f.sp);if(pend){spOpenFile(pend,()=>aiSend());toast('Check the site outline and give its scale first');return}}
   /* on the shared credits, requirements in any form (Excel, Word, PDF, text, with drawings or not) go to the design agent, which may ask before it designs */
+  /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&ivDocs(q)){ta.value='';return}
   if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc')){return aiDesignStart({q,files:AI.files.slice()})}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
   if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
   if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
-  if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q)}
+  if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q,{judge:aiCfg().ask===false})}
   /* a change to a planned building the app can make itself, or an offer to send it on (579-ai-words.js) */if(typeof over!=='string'&&q&&typeof wordsTry==='function'&&wordsTry(q)){ta.value='';return}
   /* no AI connected: the free designer answers, never a provider's error (492-ease-start.js) */if(typeof over!=='string'&&q&&startFree(q)){ta.value='';return}
   if(typeof over!=='string')AI.briefOn=false;
@@ -94,6 +95,7 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   const core=aiSystem(),msgs=[{role:'system',core,spec,content:core+spec+(REF?AI_REF_RULES:(PX&&drs.length?AI_ROUTE_RULES:'')+(PX&&AI_EXT_WORDS.test(q)?AI_EXT_RULES:''))},...hist,Object.assign({role:'user',content:`Current plan:\n${JSON.stringify(aiPlanSummary())}\n\n${costKnown}Request: ${q}${extra2}`},imgs2.length?{images:imgs2}:{})];AI.files=[];aiFilesUI();
   const t0=performance.now();const secs=()=>((performance.now()-t0)/1000).toFixed(0);let pre=null;try{const out=await aiChat(msgs,(n)=>aiState(`Writing… ${n} tokens · ${secs()} s`),null,PX&&(drs.length||REF)?{importTool:drs.length?aiImportTool(drs):null,web:REF}:null);let j=aiParse(out);
     if(j.__tool==='import_drawing'){const inp=j.input||{};aiState('');setTimeout(()=>aiImportStart({q,files:drs,floors:inp.floors,notes:inp.notes||q,quiet:true}),0);return}
+    /* a building on a bare plan waits for its brief */if(!AI.briefOn&&ivHeld(j.commands,q)){aiState('');setTimeout(()=>ivAsk(q,{judge:aiCfg().ask===false}),0);return}
     pre=aiPre();let res=aiRun(j.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):null,rounds=0;let reply=j.reply,info=res.info||[];
     /* the agent loop: check the result, hand the problems back, apply the fixes, check again */
     while(issues&&(issues.length||info.length)&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;const n0=issues.length,asked=!n0;aiState(n0?`Check ${rounds} of ${aiRounds()}: ${n0} problem${n0>1?'s':''} found, asking for fixes… ${secs()} s`:`Round ${rounds}: sending the check results back… ${secs()} s`);
