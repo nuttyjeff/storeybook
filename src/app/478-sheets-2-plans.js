@@ -41,7 +41,7 @@ function shWalls(V2,col){const ops=S.objs.filter(isOpening),R=wallRuns(null,'fil
     cuts.sort((a,b)=>a[0]-b[0]);const h=r.t/2,put=(a,b)=>{if(b-a<1)return;const e=(t,s)=>[r.a[0]+u[0]*t+n[0]*h*s,r.a[1]+u[1]*t+n[1]*h*s];shPoly(V2,[e(a,1),e(b,1),e(b,-1),e(a,-1)],{f:col})};let t=-h;cuts.forEach(c=>{if(c[0]>t)put(t,c[0]);t=Math.max(t,c[1])});put(t,r.L+h)})}
 /* how each class of symbol is drawn on paper */
 const shCssItem=(ink,thin,fill,wt)=>(own,all)=>/\benv\b|\bzone\b|\bsvc-hit\b/.test(own)?null:/\bd\b/.test(own)?{s:thin,f:null,w:wt*0.7}:/\bdl\b/.test(own)?{f:thin}:/\bb\b/.test(own)?{s:ink,f:/cat-col/.test(all)?ink:fill,w:wt,lock:!/\bdev\b|svc-r/.test(own)}:/\bdev-l\b/.test(own)?{s:ink,f:null,w:wt}:/\bdev-f\b/.test(own)?{f:ink}:{s:thin,f:null,w:wt*0.7};
-function shItem(V2,o,css){/* a sprinkler or a detector is drawn at least 2.6 mm wide at A1 (1.7 at A3): a symbol, as on any services drawing. A device on a run (451-devices.js) keeps itself
+function shItem(V2,o,css){/* a sprinkler or a detector is drawn at least 2.6 mm wide at A1 (2.0 at A3): a symbol, as on any services drawing. A device on a run (451-devices.js) keeps itself
      that size already, 10 units of screen across at the scale in V.k: it is given the sheet's scale here and not enlarged again (until 23 Dec 2026 it was both, 6.6 mm at A1 and 8 mm at A3) */
   if(V2.z&&isDev(o)){const kv=V.k;V.k=V2.k*10/(V2.z*0.96);try{shSVG(V2.C,`<g class="${catCls(o.cat)}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})${o.flip?' scale(-1 1)':''}">${shapeSVG(o)}</g>`,V2.M,css,true)}finally{V.k=kv}return}
   const big=V2.z&&isCeil(o)?Math.max(1,V2.z*0.96/(Math.max(o.w,o.d)*V2.k)):1;shSVG(V2.C,`<g class="${catCls(o.cat)}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})${o.flip?' scale(-1 1)':''}${big>1?` scale(${big})`:''}">${shapeSVG(o)}</g>`,V2.M,css,true)}
@@ -78,7 +78,7 @@ function shServices(V2,test,labels){const keep=S.objs;/* svcSys gives old trunki
 const shSw=(f,s,da,w)=>(C,x,y,W,H)=>shRect(C,x,y,W,H,{f,s:s||null,w:w||0.2,da});
 const shLn=(s,w,da)=>(C,x,y,W,H)=>shLine(C,x,y+H/2,x+W,y+H/2,w,s,da);
 /* a sample of a library symbol, fitted to the legend's box */
-const shSm=o=>(C,x,y,W,H)=>{const q=Object.assign({},o,{x:0,y:0,r:0}),/* a door is drawn with its swing */sw=isOpening(q)&&!isWin(q)?q.w*(/2|dbl/.test(q.shape)?0.5:1):0,k=Math.min(W/Math.max(1,q.w),H/Math.max(1,q.d+sw))*0.95,kv=V.k;V.k=k*4;try{shItem({C,M:[k,0,0,k,x+W/2,y+H/2-sw*k/2],k,Q:p=>p},q,SH_FULL)}finally{V.k=kv}};
+const shSm=o=>(C,x,y,W,H)=>{const q=Object.assign({},o,{x:0,y:0,r:0}),/* a door is drawn with its swing */sw=isOpening(q)&&!isWin(q)?q.w*(/2|dbl/.test(q.shape)?0.5:1):0,/* an outlet's symbol is round, whatever the plate's own depth */dp=isElecPt(q)?Math.max(q.w,q.d)*1.3:q.d,k=Math.min(W/Math.max(1,q.w),H/Math.max(1,dp+sw))*0.95,kv=V.k;V.k=k*4;try{shItem({C,M:[k,0,0,k,x+W/2,y+H/2-sw*k/2],k,Q:p=>p},q,SH_FULL)}finally{V.k=kv}};
 const shCount=(L,name)=>{const m=new Map();L.forEach(o=>{const k=name(o);if(!m.has(k))m.set(k,{o,n:0});m.get(k).n++});return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
 const shHeights=f=>`FFL ${f.st.ffl>=0?'+':''}${(f.st.ffl/1000).toFixed(3)} m. Floor to floor ${fmt(f.st.ftf)}. Slab soffit ${fmt(f.st.ceiling+f.st.void)} above floor.`;
 const SH_PLAN={
