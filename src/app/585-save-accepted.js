@@ -16,3 +16,5 @@ function keptPins(){const w=keptPre(S),K=w&&planKept(S);if(!K||K===w.pre.S)retur
 const keptBoth=(k,fn)=>{const w=keptPre(S);if(!w)return;fn(Array.isArray(w.pre.S[k])?w.pre.S[k]:w.pre.S[k]=[]);w.pre.dirty=true};
 function keptJoin(pre){['snaps','revs'].forEach(k=>{const L=pre.S[k];if(!Array.isArray(L))return;const M=Array.isArray(S[k])?S[k]:S[k]=[];L.forEach((x,i)=>{if(!M.some(y=>k==='snaps'?y.id===x.id:y.no===x.no))M.splice(i,0,x)})})}
 const KEPT_SAY='The change you have not accepted yet is not in it. Accept it and save again to include it.';
+/* for a file of several plans: what is left out of it, or nothing to say */
+const keptAny=()=>tabs.some(t=>t===curTab?AI.pending:t.aiPend)?'. A change you have not accepted yet is not in it. Accept it and save again to include it.':'';

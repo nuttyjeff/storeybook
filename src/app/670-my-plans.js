@@ -57,7 +57,7 @@ $('#plans-modal').addEventListener('click',async e=>{
   if(e.target.id==='plans-modal'||e.target.closest('[data-pclose]')){$('#plans-modal').hidden=true;return}
   if(e.target.closest('[data-pnew]')){$('#plans-modal').hidden=true;newTab(blankPlan(),true);toast('New blank plan');return}
   if(e.target.closest('[data-popen]')){$('#plans-modal').hidden=true;$('#m-open').click();return}
-  if(e.target.closest('[data-pexport]')){try{PLANS.flush();const t=await PLANS.exportAll();const n=JSON.parse(t).plans.length;if(!n){toast('Nothing to export yet');return}const r=await saveText('storeybook-plans.json',t,'application/json','.json','StoreyBook plans');if(r)toast(`${n} ${n===1?'plan':'plans'} exported`)}catch(err){toast('Export failed: '+(err.message||err))}return}
+  if(e.target.closest('[data-pexport]')){try{PLANS.flush();const t=await PLANS.exportAll();const n=JSON.parse(t).plans.length;if(!n){toast('Nothing to export yet');return}const r=await saveText('storeybook-plans.json',t,'application/json','.json','StoreyBook plans');if(r)toast(`${n} ${n===1?'plan':'plans'} exported${keptAny()}`)}catch(err){toast('Export failed: '+(err.message||err))}return}
   if(e.target.closest('[data-pimport]')){$('#f-plans').click();return}
   const b=e.target.closest('[data-pact]');if(!b)return;const pid=b.closest('[data-pid]').dataset.pid,act=b.dataset.pact;
   if(act==='open'){await openStoredPlan(pid);return}

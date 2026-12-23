@@ -18,7 +18,7 @@ function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSO
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
 function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
-function syncBusy(t){if(t!==curTab)return false;if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
+function syncBusy(t){if(t!==curTab)return !!t.aiPend;/* a preview waiting on another tab: the change is merged in once it is kept or undone, as on the plan on screen */if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
 function syncApply(t,text){
   let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
