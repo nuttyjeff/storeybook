@@ -168,7 +168,7 @@ function draw(){
   drawOverlay();
   {const le=$('#L-egress');if(le)le.innerHTML=zoneLayer()+egressLayer()+svcClashSVG()}svcClashPanel();svcEndsPanel();svcFallPanel();strPanel();drvLive();typWatch();zoneLegend();svcLegend();
   {const lp=$('#L-pins');if(lp)lp.innerHTML=pinsLayer()}
-  updateUnderImg();
+  updateUnderImg();/* the plan's own wall thickness, in Settings */wallTShow();
   if(!$('#p-sch').hidden)renderSchedule();if(!$('#p-secz').hidden)renderSecz();
   /* 3D is rebuilt only when what it shows has changed; a new selection is shown in place */if(is3D)plan3D();
 }

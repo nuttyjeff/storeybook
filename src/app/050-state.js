@@ -1,6 +1,9 @@
 /* ================= state ================= */
-const PREF_DEF={wall3d:'full',grid:1000,snap:true,snapSize:50,osnap:true,ortho:true,dims:'sel',gaps:true,clear:true,clash:true,wall:150,theme:'system',fill:'solid',lbl:'name',inv:true,lib:true,insp:true,roadW:6000,fenceH:2400,paintCol:'#d9c7a7',paintFace:false,trunkW:150,trunkH:100};
+const PREF_DEF={wall3d:'full',grid:1000,snap:true,snapSize:50,osnap:true,ortho:true,dims:'sel',gaps:true,clear:true,clash:true,wallNew:150,theme:'system',fill:'solid',lbl:'name',inv:true,lib:true,insp:true,roadW:6000,fenceH:2400,paintCol:'#d9c7a7',paintFace:false,trunkW:150,trunkH:100};
 let P=Object.assign({},PREF_DEF);try{Object.assign(P,JSON.parse(store.get('osk-prefs')||'{}'))}catch(e){}
+/* the thickness of room walls belongs to the plan (S.wallT; P.wall reads and writes it, 070-building-model.js), so a file gives the same areas and quantities on every
+   computer. Until 24 Dec 2026 it was a setting of the browser: what was set there is what new plans start with, and what the plans already kept in this browser take */
+if(P.wall!=null&&+P.wall>=0)P.wallNew=+P.wall;delete P.wall;const WALL_T=150,wallTOk=v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<=1000;if(!wallTOk(P.wallNew))P.wallNew=WALL_T;
 if(P.dims===true)P.dims='sel';if(P.dims===false)P.dims='off';
 if(!P.layers||typeof P.layers!=='object')P.layers={};if(!Array.isArray(P.hideCats))P.hideCats=[];
 if(P.clear===false)P.layers.zones=false;if(P.gaps===false)P.layers.gaps=false;if(P.dims==='off'){P.layers.walldims=false;P.dims='sel'}delete P.clear;delete P.gaps;

@@ -52,8 +52,9 @@ const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',Stri
 /* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad).
    oc 1: open ceilings (owner, 18 Dec 2026: "New plans start open"): in a plan made from now on a room is open to the slab soffit unless it is given a ceiling.
    A plan without the mark (every plan made before) keeps its rooms on the floor's ceiling; see 449-ceilings.js */
-const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1,oc:1});
+const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1,oc:1,wallT:P.wallNew});
 let S=blankPlan();
+Object.defineProperty(P,'wall',{get:()=>S&&wallTOk(S.wallT)?S.wallT:WALL_T,set:v=>{if(S&&wallTOk(+v))S.wallT=+v},enumerable:false});
 let sel=new Set();
 let fileHandle=null, dirty=false;
 const underCache={};

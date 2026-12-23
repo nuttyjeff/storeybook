@@ -390,14 +390,14 @@ function showMenu(cx,cy){ctxOpenedAt=performance.now();const m=$('#ctxmenu');con
   m.hidden=false;const mw=m.offsetWidth||190,mh=m.offsetHeight||40;
   const reserve=TOUCH?(matchMedia('(max-width:820px), (pointer:coarse) and (max-height:500px)').matches?96:16):8;m.style.left=Math.min(cx,window.innerWidth-mw-8)+'px';m.style.top=Math.max(8,Math.min(cy,window.innerHeight-mh-reserve))+'px';}
 function showCtx(e){
-  const w=toWorld(e);lastW=w;
+  const w=toWorld(e);lastW=w;wtCtx=e;
   if(secBHit(w,fs(10))){secSel='b';sel.clear();renderInspector();render();showMenu(e.clientX,e.clientY);return}
   if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(10)){secSel=true;sel.clear();renderInspector();render();showMenu(e.clientX,e.clientY);return}
   const hitEl=e.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;if(o&&fixed(o))o=null;
   secSel=false;if(o&&!sel.has(o.id))sel=new Set(groupOf(o).map(g=>g.id));
   renderInspector();render();showMenu(e.clientX,e.clientY);
 }
-function ctxFrom3D(e,o,ground){secSel=false;pinSel=null;if(ground)lastW=ground;
+function ctxFrom3D(e,o,ground){wtCtx=e;secSel=false;pinSel=null;if(ground)lastW=ground;
   if(o&&!fixed(o)){if(!sel.has(o.id))sel=new Set(groupOf(o).map(g=>g.id))}else sel.clear();
   renderInspector();sel3DApply();showMenu(e.clientX,e.clientY);
 }
@@ -414,7 +414,7 @@ $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt
   else if(a==='rotccw')rotateSel(-90);
   else if(a==='dup')duplicateSel();
   else if(a==='copy')copySel();
-  else if(a==='walltype'){showTab('sel',true);wtShow()}
+  else if(a==='walltype')wtShow(wtCtx);
   else if(a==='resetcol'){checkpoint();l.forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});markDirty();clashDirty=true;render();if(is3D)build3D();renderInspector();toast('Colour reset')}
   else if(a==='del')deleteSel();
   else if(a==='hinge')applyDoorFlip(false);

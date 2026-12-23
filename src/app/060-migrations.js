@@ -139,7 +139,7 @@ function pinClean(L,notes){const cut=[];let now=0;const str=(v,n)=>{if(typeof v!
     return q});
   if(notes){const N=[...new Set(cut)];if(N.length)notes.push(`${N.length>1?'Pins':'Pin'} ${N.slice(0,8).join(', ')}${N.length>8?` and ${N.length-8} more`:''} held more than the planner keeps: the end of a very long text, or the oldest replies, were left out`);if(out.length>PIN_LIM.pins)notes.push(`This file has ${out.length} pins. The first ${PIN_LIM.pins} were kept`)}return out.slice(0,PIN_LIM.pins)}
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -177,6 +177,7 @@ function migratePlan(raw,asIs){
     if(!asIs&&!(num(raw.rs,0)>=1))rsOnLoad(out,notes);out.rs=1;/* open ceilings: only a plan that carries the mark has them. A plan without it gets the key with no value, so that it is not picked up from a blank plan it is laid over, and is not written to the file */out.oc=num(raw.oc,0)===1?1:undefined;syncFloorIn(out)}
   /* services in one zone (455-services-zone.js): only the mark 1 counts, and a plan without it is not given the key */if(num(out.svz,0)===1)out.svz=1;else delete out.svz;
   /* the design review's order, gaps, accepted issues and rounds (474-design-review.js): cleaned, or no key */{const rv=rvClean(out.rv);if(rv)out.rv=rv;else delete out.rv}
+  /* the thickness of room walls: a number, or no key and the caller says what it is (050-state.js) */if(!wallTOk(out.wallT))delete out.wallT;
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
   /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
   out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
