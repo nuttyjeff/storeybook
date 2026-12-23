@@ -15,6 +15,11 @@ function ensureBld(plan){if(plan.bld&&Array.isArray(plan.bld.levels)&&plan.bld.l
   const id=uid(),objs=plan.objs||[];plan.bld=Object.assign({},BLD_DEF,plan.oc===1?{void:BLD_OPEN_VOID}:null,{typical:objs.filter(isBaseObj).map(o=>Object.assign({},o)),cores:objs.filter(isBldObj).map(o=>Object.assign({},o)),roofFit:[],levels:[{id,kind:'L',unique:false,fit:objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)),names:{}}],active:id});return plan.bld}
 /* which floors a core runs through: from / to are level ids, empty = lowest / highest */
 function coreRange(b,c){const L=b.levels;let lo=c.from?L.findIndex(l=>l.id===c.from):0,hi=c.to?L.findIndex(l=>l.id===c.to):L.length-1;if(lo<0)lo=0;if(hi<0)hi=L.length-1;if(hi<lo)[lo,hi]=[hi,lo];return[lo,hi]}
+/* a floor is about to go: whatever starts or ends on it (lift, stair, shaft, riser) starts or ends at the next floor left in its run; what served that floor alone goes with it.
+   Without this an end that no longer exists read as "every floor", and the thing was dropped from the whole building (audit, 23 Dec 2026). own: the copies the open floor holds, kept the same */
+function coresLeave(b,l,own){const L=b.levels,moved=[],gone=[];(b.cores||[]).forEach(c=>{if(c.from!==l.id&&c.to!==l.id)return;const[lo,hi]=coreRange(b,c);if(lo===hi){gone.push(c);return}
+    const i=L.indexOf(l),n=(i===lo?L[i+1]:L[i-1]).id;if(c.from===l.id)c.from=n;if(c.to===l.id)c.to=n;moved.push([c,n]);(own||[]).forEach(o=>{if(o.id===c.id){o.from=c.from;o.to=c.to}})});
+  b.cores=(b.cores||[]).filter(c=>!gone.includes(c));return{moved,gone}}
 const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
 const coreOn=(b,c,i)=>{if(isSite(c))return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
 /* does the core carry on upward from this floor (stairs to the roof from the top floor) */
