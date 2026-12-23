@@ -13,11 +13,11 @@ function roomLblBlocks(){if(!LY('svc'))return[];const out=[];S.objs.forEach(o=>{
 /* a straight piece crosses a box widened by its half width */
 function segHitsBox(a,b,r,B){let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];for(const[p,q]of[[-d[0],a[0]-B.x0+r],[d[0],B.x1+r-a[0]],[-d[1],a[1]-B.y0+r],[d[1],B.y1+r-a[1]]]){if(Math.abs(p)<1e-9){if(q<0)return false}else{const t=q/p;if(p<0)t0=Math.max(t0,t);else t1=Math.min(t1,t)}if(t0>t1)return false}return true}
 /* where each room's text goes, worked out at the start of a draw */
-function roomLblPlace(){roomLblAt=new Map();let K;try{K=roomLblBlocks()}catch(e){console.error(e);return}if(!K.length)return;
+function roomLblPlace(){roomLblAt=new Map();roomLblOn=new Set();let K;try{K=roomLblBlocks()}catch(e){console.error(e);return}if(!K.length)return;
   S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const c=roomLblPt(o.pts),B=svcRoomLblBox(o,c);if(!B)return;const b=bboxPts(o.pts),N=K.filter(q=>q.a?segHitsBox(q.a,q.b,q.r,b):svcHitBox(q,b));if(!N.length)return;
     const free=(dx,dy)=>{const X={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if((dx||dy)&&![[X.x0,X.y0],[X.x1,X.y0],[X.x1,X.y1],[X.x0,X.y1]].every(p=>pointInPoly(p[0],p[1],o.pts)))return false;return!N.some(q=>q.a?segHitsBox(q.a,q.b,q.r,X):svcHitBox(q,X))};
     if(free(0,0))return;const h=(B.y1-B.y0)/2,w=(B.x1-B.x0)/2,T=[];for(let i=-8;i<=8;i++)for(let j=-6;j<=6;j++)T.push([j*w/2,i*h/2]);
-    T.sort((p,q)=>Math.hypot(p[0],p[1])-Math.hypot(q[0],q[1])||q[1]-p[1]);const t=T.find(p=>free(p[0],p[1]));if(t)roomLblAt.set(o.id,[c[0]+t[0],c[1]+t[1]])})}
+    T.sort((p,q)=>Math.hypot(p[0],p[1])-Math.hypot(q[0],q[1])||q[1]-p[1]);const t=T.find(p=>free(p[0],p[1]));if(t)roomLblAt.set(o.id,[c[0]+t[0],c[1]+t[1]]);else roomLblOn.add(o.id)})}
 /* a room's text point: its middle, or where it was moved to */
 const roomLblC=o=>roomLblAt.get(o.id)||roomLblPt(o.pts);
 /* the text boxes taken so far in this draw: room text, riser labels, run labels, then each device's label as it is placed */
