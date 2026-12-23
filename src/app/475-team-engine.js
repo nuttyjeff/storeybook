@@ -98,7 +98,7 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
       const by=new Map();for(const s of wave){let p={cmds:[],notes:[]};const miss=s.needs.filter(n=>!run.steps.some(x=>x.id===n)),bad=s.needs.filter(n=>run.steps.some(x=>x.id===n&&x.state==='fail'));
         s.notes=s.notes.filter(n=>/wait for each other/.test(n));if(miss.length)s.notes.push(`${miss.join(', ')} ${miss.length>1?'are':'is'} not in this version, so it worked from the plan as it is.`);
         if(bad.length){s.state='skip';s.notes.push(`Left out: ${bad.join(', ')} did not finish.`);continue}
-        if(io.breathe)await sleep(0);try{const q=(io.plan&&io.plan(s,run))||{};p={cmds:Array.isArray(q.cmds)?q.cmds:[],notes:(q.notes||[]).map(String)}}catch(e){s.err.push(String(e.message||e));p.bad=true}
+        if(io.breathe){await sleep(0);if(io.prime)try{await io.prime(s,run)}catch(e){console.warn(e)}halt()}try{const q=(io.plan&&io.plan(s,run))||{};p={cmds:Array.isArray(q.cmds)?q.cmds:[],notes:(q.notes||[]).map(String)}}catch(e){s.err.push(String(e.message||e));p.bad=true}
         s.notes.push(...p.notes);if(!by.has(s.disc))by.set(s.disc,[]);by.get(s.disc).push(Object.assign({id:s.id,label:s.label,step:s},p))}
       const discs=[...by.keys()].sort((a,b)=>teamRank(a)-teamRank(b)),ai=run.mode==='ai'?discs.filter(d=>io.agents&&io.agents(d)):[];
       const got=ai.length?await ask(tag,ai.map(d=>({disc:d,kind:'step',stage:wave[0].stage,steps:by.get(d).map(p=>({id:p.id,label:p.label,cmds:p.cmds,notes:p.notes}))}))):{};

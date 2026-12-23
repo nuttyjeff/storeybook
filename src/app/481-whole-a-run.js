@@ -19,41 +19,48 @@ function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefC
 async function wholeStart(c){c=c||ivNow();if(!c)return;if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(TEAM.run&&!WHOLE.run){toast('A design team run is open: finish or discard it in Design team first.');teamOpen();return}
   const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
-  const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;
+  const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
   else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
-  else if(c.stage==='done');
+  else if(c.stage==='done')WHOLE.again=true;
   else if(!planEmpty(true)){const pid0=S.pid;delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c}
   WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
   WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
   const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
-  run.plan=clone(S);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={t0:WHOLE.t0,iv:Math.round(WHOLE.ivMs)};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
+  run.plan=clone(S);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
-  await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();
-  if(run.status==='done')wholeTake(run);else wholeUI()}
+  await wholeOn(run,steps)}
+async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.status==='done')wholeTake(run);else wholeUI()}
+/* Continue: after Stop, or after the page was closed or reloaded part way. The time counts only while the team works */
+function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()||AI.busy)return;WHOLE.t0=Date.now()-(w.used||0);WHOLE.end=0;wholeUI(true);
+  const steps=teamSteps({rooms:true,ai:false,brief:run.brief}).filter(s=>s.disc!=='arch').concat(w.ao?wholeArch({st:{text:run.brief.prompt}},w.ao):[]);wholeOn(run,steps)}
+{const base=teamLoad;teamLoad=async function(){const had=TEAM.run;await base.apply(this,arguments);const r=TEAM.run;if(had||!r||!r.whole||WHOLE.run)return;Object.assign(WHOLE,{run:r,c:IV.by[(tabs.find(t=>t.id===r.tabId)||{S:{}}).S.pid]||null,pre:null,at:r.whole.ao?{}:{arch:{t0:0,t1:0,kept:true}},tenant:!!r.whole.tenant,desks:r.whole.desks,ivMs:r.whole.iv||0,t0:Date.now()-(r.whole.used||0),end:Date.now(),done:null,open:!PHONE()});
+  toast(r.status==='done'?'The whole building is ready: press Show what is done.':'The whole building was being designed when the page closed. Press Continue to go on.');wholeUI()}}
 /* the architect's two steps, as the design team has them (468), given the interview's answers in place of the team's own reading of the words */
-function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id==='arch.rooms'),br=Object.assign({},o,{text:c.st.text});delete br.replace;
+function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id==='arch.rooms'),br=Object.assign({},o,{text:/* the site's size is not the floor's: the planner reads these words again */teamNoSite(c.st.text)});delete br.replace;
   return D.map(s=>({id:s.id,disc:'arch',stage:1,label:s.id==='arch.core'?'Service core on every floor':'Rooms, doors and furniture from your brief',needs:s.needs.slice(),plan:ctx=>s.plan(Object.assign({},ctx,{brief:br}))}))}
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
-  const io=Object.assign(teamIO(run,{ctrl,steps,save:teamSave,show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
+  const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
+  /* the longest single part, the cable trays, is worked out a floor at a time, so the page is never held for all of them at once */
+  io.prime=async p=>{elecKept=null;if(p.id!=='elec.containment')return;elecKept=new Map();for(const l of run.plan.bld.levels.slice()){if(io.stopped())return;teamIn(run,()=>elecContainmentPlan({only:l.id}));await io.sleep(0)}};
   try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('storeybook-team',{ifAvailable:true},async l=>{if(!l){run.status='paused';run.pause='other';run.why='A design team is running in another StoreyBook window.';return}await teamRun(run,io)});else await teamRun(run,io)}
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
-  finally{TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
+  finally{elecKept=null;run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
 function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
-  if(ours){pre=WHOLE.pre;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
+  if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
   const R=clone(run.plan);if(!same)R.name=S.name;const C=teamCount(pre.S,R);
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
-  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,C.log,[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;}
+  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
   WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;wholeUI()}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
@@ -64,14 +71,25 @@ function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.en
   open:run.issues.filter(i=>i.sev!=='note').map(i=>({disc:i.disc,sev:i.sev,floor:i.floor||'',text:aiPlain(i.text)})).slice(0,80),
   steps:run.steps.map(x=>({id:x.id,disc:x.disc,stage:x.stage,label:x.label,state:x.state,n:x.n,ms:(WHOLE.at[x.id]&&WHOLE.at[x.id].t1||0)-(WHOLE.at[x.id]&&WHOLE.at[x.id].t0||0)}))})}
 const wholeSec=ms=>{if(ms<500)return'under 1 s';const s=Math.round(ms/1000);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
-function wholeReply(run){const s=teamSum(run),L=[`The whole building has been designed, stage 1 and stage 2, with no AI, in ${wholeSec((WHOLE.end||Date.now())-WHOLE.t0)}.`,
-  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':'Architecture: the service core, then the floors and rooms from your brief.')+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
+function wholeReply(run){const s=teamSum(run),L=[`The whole ${WHOLE.tenant?'floor':'building'} has been designed, stage 1 and stage 2, with no AI, in ${wholeSec((WHOLE.end||Date.now())-WHOLE.t0)}.`,
+  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':WHOLE.tenant?'Architecture: the rooms from your brief.':'Architecture: the service core, then the floors and rooms from your brief.'+(WHOLE.again?' '+WHOLE_AGAIN:''))+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
   `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
   teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
   L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
+/* owner, 23 Dec 2026 (R2): rooms previewed and not accepted are planned again, and the app says so */
+const WHOLE_AGAIN='The rooms you had in the preview were planned again from the same brief, round their core, so some may have moved.';
+/* what the preview is, in words a person can check: not a count of pieces */
+function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o.t==='room').length).reduce((a,v)=>a+v,0),k=ds=>run.steps.some(s=>ds.includes(s.disc)&&s.state==='done'&&s.n>0),L=[`${n} floor${n===1?'':'s'}`,`${fmt(rooms)} room${rooms===1?'':'s'}`];if(k(['struct']))L.push('structure');if(k(['mech','plumb','fire','elec']))L.push('services');
+  return`${run.status!=='done'?'Part of the design':WHOLE.tenant?'A whole floor':'A whole building'}: ${L.join(', ')}`}
+/* how the result is first seen: the building itself, and in 2D the architecture alone. Drawn all together, the services hide the rooms. A place on one floor of a building
+   has no outside of its own, so it opens on its plan */
+function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true}
+const wholeWhere=()=>'In 2D the plan shows the architecture. For the services, choose one in the Show box.';
+/* the plan with one consultant's work on show */
+function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
-{const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;if(WHOLE.done)wholeUI()}};
-  aiReject=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;r.apply(this,arguments);if(mine){WHOLE.pend=null;wholeHide()}}}
+{const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;if(WHOLE.done)wholeUI();toast('Kept. '+wholeWhere())}};
+  aiReject=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;r.apply(this,arguments);if(mine){WHOLE.pend=null;wholeHide();if(is3D)setView('2d');discSet('')}}}
 /* the next steps offered after Accept (579): with the whole building drawn, its drawings and its card in place of the hand-over to the team; with rooms only, the whole building */
 {const base=wordsNext;wordsNext=function(){const out=base.apply(this,arguments),m=AI.log.slice().reverse().find(x=>x.next&&x.act);if(!m)return out;let runs=false;try{runs=dsEach(L=>L.some(svcRun)).some(Boolean)}catch(e){}
   const L=m.act.filter(a=>!/^Hand it to the design team$/.test(a.label));if(S.design&&runs)L.push({label:'Open the drawings',keep:true,run:()=>shOpen()},{label:'Report card',keep:true,run:()=>wholeCardOpen()});
