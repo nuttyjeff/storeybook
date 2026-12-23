@@ -3,7 +3,7 @@
    (410-sample-floor.js) on every storey: nothing is fetched, no AI is asked and nothing is sent. It opens in a tab of its own as any new plan does, so work
    already open stays, and like any plan it is kept in this browser only. Storeys, facade and roof are drawing choices. */
 const EXAMPLE_FLOORS=5;
-function examplePlan(){const p=migratePlan({v:PLAN_V,name:'Example office',objs:sampleOffice(),underlay:null,locked:false,pid:uid(),style:{wall:'#e9ebec',floor:'#dddbd4'},
+function examplePlan(){const p=migratePlan({v:PLAN_V,wallT:WALL_T,name:'Example office',objs:sampleOffice(),underlay:null,locked:false,pid:uid(),style:{wall:'#e9ebec',floor:'#dddbd4'},
     notes:'An example: a five-storey office for an invented company, the same layout on every floor round a courtyard open to the sky, with the main entrance and the garden on the ground floor. Assumes a sprinklered building. Advisory only: not a compliance check.',
     fire:{travel:75000,deadend:20000,corridor:1200}}).plan,b=ensureBld(p),one=b.levels[0];
   b.arch={v:1,opts:{use:'office',sprinklers:true}};b.facade='glass';b.roof='flat';

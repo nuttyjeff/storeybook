@@ -45,7 +45,7 @@ function drawD3Overlay(){const ov=$('#d3ov');if(!ov)return;if(!d3Active()){ov.in
 function projScale(){const r=$('#v3c').getBoundingClientRect();const a=projG(0,0),b=projG(1000,0);return Math.hypot(b[0]-a[0],b[1]-a[1])/1000}
 function d3FinishRect(mode,a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
   if((x1-x0)<100||(y1-y0)<100)return;
-  if(mode==='room'){const n=S.objs.filter(o=>o.t==='room').length+1;addObjs([{id:uid(),t:'room',name:'Room '+n,pts:rectP(x0,y0,x1,y1),gid:null}],true)}
+  if(mode==='room'){const n=S.objs.filter(o=>o.t==='room').length+1;addObjs([wtNew({id:uid(),t:'room',name:'Room '+n,pts:rectP(x0,y0,x1,y1),gid:null})],true)}
   else{const kind=mode.slice(6);const o={id:uid(),t:'item',code:'CUSTOM',name:kind==='round'?'Custom round':(kind==='L'?'Custom L-shape':'Custom rectangle'),cat:'Custom',shape:kind,w:x1-x0,d:y1-y0,h:750,a:Math.round(Math.min(x1-x0,y1-y0)/2),seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:(x0+x1)/2,y:(y0+y1)/2,r:0,gid:null,label:''};addObjs([o],true)}
   clashDirty=true;render();build3D();showTab('sel')}
 function sectionBar(){const b=$('#v3-sec');if(!b)return;const on=is3D&&!WALK.on&&!bldView&&S.section&&S.section.a;b.style.display=on?'':'none';$('#v3-secflip').style.display=on&&S.section.on?'':'none';if(on){b.classList.toggle('on',!!S.section.on);b.textContent=S.section.on?'Section on':'Section'}}
