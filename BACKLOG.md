@@ -107,6 +107,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Services and risers in the Building view.** That view draws no services, so a riser cannot be seen running through the floors.
 - [ ] **Riser names over room names.** With all services shown, the riser names cover "Female toilet" on the eight-storey office's ground floor.
 - [ ] **Typed changes, not read yet:** keep rooms together; place rooms by the lifts; rooms in basements; move or remove a room on one floor only. Have the next unseen test set written by someone who does not know the reader.
+- [ ] **Training blocks: rooms lost beside the lecture theatre (23 Dec).** The theatre is now drawn and its people counted, so the core grows and small floors lose rooms: old mark 94.1 to 92.8, seven of the test buildings lower. Done when: no training block is below its mark from before.
+- [ ] **Desks short on some ground floors:** 16 of 20 in a two-storey hotel's office, 26 of 30 on the ground floor of a ten-storey office for 300. The reply says so.
+- [ ] **"A community hall of 1000 m2"** is read as a 1,000 m² hall inside a building of about 2,000 m².
 - [ ] **Changes made by hand while a preview waits** (moving a wall, plan notes, the plan's name) count as part of the preview: they are not in a saved file until Accept, and Undo drops them. Decide whether to say so at the time.
 - [ ] **s-whole-marks failed once and passed on the second run** (23 Dec, full smoke run). Cause not looked into.
 - [ ] **Basement tank and columns.** The structure step settles columns after the tank is placed, so a column can end up close to it.
