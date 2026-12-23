@@ -17,11 +17,11 @@ function walkStart(opt){
   WALK.on=true;WALK.gz=0;WALK.roof=false;WALK.joy=null;if(T3&&T3.controls)T3.controls.enabled=false;const jy=$('#joy');if(jy)jy.hidden=!TOUCH;try{build3D()}catch(e){}WALK.pos=[st[0],st[1]];WALK.yaw=opt&&opt.yaw!=null?opt.yaw:Math.atan2(-dir.x,-dir.z);WALK.pitch=0;WALK.z=0;WALK.vz=0;WALK.keys.clear();WALK.last=performance.now();
   controls.enabled=false;camera.fov=70;camera.near=0.05;camera.far=500;camera.updateProjectionMatrix();
   sel.clear();renderInspector();build3D();walkResolve(WALK.pos);
-  /* the message that asked where to stand has been answered */$('#toast').hidden=true;$('#walk-hud').hidden=false;$('#walk-map').hidden=false;$('#main').classList.add('walking');$('#v3-top').style.display='none';$('#v3-persp').style.display='none';$('#v3-pov').style.display='';$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';mapBuild();$('#v3-walk').classList.add('on');$('#v3-walk').textContent='Exit walk';$('#b-walk').classList.add('on');updateHint();walkHud();
+  /* the message that asked where to stand has been answered */$('#toast').hidden=true;$('#walk-hud').hidden=false;$('#walk-map').hidden=false;$('#main').classList.add('walking');$('#v3-top').style.display='none';$('#v3-persp').style.display='none';$('#v3-pov').style.display='';$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();mapBuild();$('#v3-walk').classList.add('on');$('#v3-walk').textContent='Exit walk';$('#b-walk').classList.add('on');updateHint();walkHud();
 }
 function walkStop(silent){WALK.roof=false;
   WALK.on=false;WALK.keys.clear();WALK.joy=null;if(T3&&T3.controls)T3.controls.enabled=true;{const jy=$('#joy');if(jy)jy.hidden=true}if(document.pointerLockElement)document.exitPointerLock();
-  $('#walk-hud').hidden=true;$('#walk-map').hidden=true;$('#main').classList.remove('walking');$('#walk-tip').hidden=true;$('#v3-top').style.display='';$('#v3-persp').style.display='';$('#v3-pov').style.display='none';if(T3&&T3.avatar)T3.avatar.visible=false;$('#v3-walk').classList.remove('on');$('#v3-walk').textContent='Walk';$('#b-walk').classList.remove('on');
+  $('#walk-hud').hidden=true;$('#walk-map').hidden=true;$('#main').classList.remove('walking');$('#walk-tip').hidden=true;$('#v3-top').style.display='';$('#v3-persp').style.display='';$('#v3-pov').style.display='none';walkWho();if(T3&&T3.avatar)T3.avatar.visible=false;$('#v3-walk').classList.remove('on');$('#v3-walk').textContent='Walk';$('#b-walk').classList.remove('on');
   if(T3&&!silent){T3.controls.enabled=true;T3.camera.fov=45;T3.camera.updateProjectionMatrix();build3D();frame3D('persp')}else if(T3){T3.controls.enabled=true;T3.camera.fov=45;T3.camera.updateProjectionMatrix()}
   updateHint();
 }
@@ -57,7 +57,7 @@ function camClear(tg,dir,dist){if(P.wall3d!=='full'||!T3.cols)return dist;const 
   T3.cols.forEach(c=>{if(!c.a)return;const cx=c.a[0],cz=c.a[1],dx=c.b[0]-cx,dz=c.b[1]-cz,ex=bx-ax,ez=bz-az;const den=ex*dz-ez*dx;if(Math.abs(den)<1e-9)return;
     const t=((cx-ax)*dz-(cz-az)*dx)/den,u=((cx-ax)*ez-(cz-az)*ex)/den;if(t>0&&t<best&&u>=0&&u<=1)best=t});
   return best<1?Math.max(500,best*dist-300):dist}
-function walkView(third,quiet){WALK.third=third!=null?third:!WALK.third;if(WALK.third&&WALK.dist<900)WALK.dist=quiet?1200:3200;$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkHud();if(!quiet)toast(WALK.third?'Third person: scroll to zoom, all the way in for first person':'First person: eye height 1.63 m · scroll out for third person')}
+function walkView(third,quiet){WALK.third=third!=null?third:!WALK.third;if(WALK.third&&WALK.dist<900)WALK.dist=quiet?1200:3200;$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();walkHud();if(!quiet)toast(WALK.third?'Third person: scroll to zoom, all the way in for first person':'First person: eye height 1.63 m · scroll out for third person')}
 function walkZoom(dir){/* dir>0 zooms out */if(!WALK.third){if(dir>0)walkView(true,true);return}WALK.dist*=dir>0?1.15:1/1.15;if(WALK.dist<800){WALK.dist=800;walkView(false,true);return}WALK.dist=Math.min(6000,WALK.dist)}
 $('#v3c').addEventListener('wheel',e=>{if(!WALK.on)return;e.preventDefault();walkZoom(e.deltaY>0?1:-1)},{passive:false});
 /* ground under the walker: 0 on the floor, rising along a stair that goes up from this floor */

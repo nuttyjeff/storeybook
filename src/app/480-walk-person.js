@@ -193,3 +193,22 @@ function wfigStep(dt){
   const u=A.userData,soft=!!T3.slow;u.spot.visible=soft&&!here.t;u.spot.position.y=(here.h-base)*s+0.008;if(u.mesh.castShadow===soft){u.mesh.castShadow=!soft;T3.shSig='';busy=true}
   if(W.anew){W.anew=false;busy=true}
   return busy||Math.abs(W.rel-r0)>1e-3}
+/* ---- which person: two buttons beside "1st person", in third person only. The choice is kept in this browser with the other preferences (P.person), not in the
+   plan. They stand in the 3D bar while the whole of the bar still fits with them; when it does not (a phone, an iPad, a narrow window), in a line of their own
+   just under it, so Exit walk stays where it is ---- */
+function walkWho(){const v=$('#v3'),bar=$('#v3 .v3bar'),pov=$('#v3-pov');let el=$('#walk-who');const want=WALK.on&&WALK.third;if(!bar||(!el&&!want))return;
+  if(!el){el=document.createElement('span');el.id='walk-who';el.hidden=true;el.setAttribute('role','group');el.setAttribute('aria-labelledby','walk-who-t');el.innerHTML='<span id="walk-who-t">Person</span><button class="btn sm" type="button" data-who="man">Man</button><button class="btn sm" type="button" data-who="woman">Woman</button>';pov.after(el);
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;if(b.dataset.who==='woman')P.person='woman';else delete P.person;savePrefs();walkWho();/* after a press with the mouse or a finger, Space is the jump again */if(e.detail)b.blur()});
+    el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()});['pointerdown','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
+  if(el.hidden===want)el.hidden=!want;if(!want)return;
+  el.querySelectorAll('[data-who]').forEach(b=>{const on=b.dataset.who===wfigWho();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  const R=e=>e&&!e.hidden&&e.getClientRects().length?e.getBoundingClientRect():null,move=f=>{const a=document.activeElement;f();if(a&&el.contains(a))a.focus()},inBar=()=>el.parentNode===bar,cs=getComputedStyle(bar),room=v.clientWidth-parseFloat(cs.left)-parseFloat(cs.right);
+  if(inBar()?bar.scrollWidth>bar.clientWidth+1:!PHONE()&&bar.scrollWidth+el.offsetWidth+16<=room)move(()=>inBar()?v.appendChild(el):pov.after(el));
+  if(inBar()){el.style.left=el.style.top='';return}
+  const m=v.getBoundingClientRect(),b=R(bar),s=R($('#sun-bar')),p=R($('#walk-map')),h=el.offsetHeight,w=el.offsetWidth,top=(s||b).bottom+6;let x=Math.max(b.left,Math.min(pov.getBoundingClientRect().left-6,b.right-w));
+  if(p&&p.top<top+h&&p.bottom>top)x=Math.max(b.left,Math.min(x,p.left-8-w));
+  const set=(k,n)=>{n=Math.round(n)+'px';if(el.style[k]!==n)el.style[k]=n};set('left',x-m.left);set('top',top-m.top)}
+{const st=document.createElement('style');st.textContent=`#walk-who{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}#walk-who[hidden]{display:none}
+#v3>#walk-who{position:absolute;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 4px 3px 10px;box-shadow:var(--shadow)}html.touch #walk-who .btn{min-height:40px!important;min-width:44px}`;document.head.appendChild(st)}
+setTimeout(()=>{let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{walkWho()}catch(e){console.error(e)}})};const mo=new MutationObserver(go);['#main','#v3','#sun-bar','#walk-map','#d-insp','#d-lib'].forEach(s=>{const e=$(s);if(e)mo.observe(e,{attributes:true,attributeFilter:['class','hidden','style']})});
+  if(window.ResizeObserver){const ro=new ResizeObserver(go);ro.observe($('#v3 .v3bar'));ro.observe($('#main'))}addEventListener('resize',go)},0);
