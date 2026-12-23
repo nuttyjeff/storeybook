@@ -18,7 +18,7 @@ function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSO
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
 function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
-function syncBusy(t){if(t!==curTab)return false;if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
+function syncBusy(t){if(t!==curTab)return !!t.aiPend;/* a preview waiting on another tab: the change is merged in once it is kept or undone, as on the plan on screen */if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
 function syncApply(t,text){
   let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
@@ -100,7 +100,10 @@ if(/^https?:$/.test(location.protocol)){const chk=()=>fetch('version.json',{cach
   let opener=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,[role=button]');if(b)opener=b},true);document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const b=document.activeElement;if(b&&b.matches&&b.matches('button'))opener=b}},true);
   /* phones: while a text field has focus the on-screen keyboard is up; the bottom bar steps aside so it cannot cover the field */
   const kbdEl=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]');
-  document.addEventListener('focusin',e=>{if(TOUCH&&PHONE()&&kbdEl(e.target))document.documentElement.classList.add('kbd')});document.addEventListener('focusout',e=>{if(kbdEl(e.target))setTimeout(()=>{if(!kbdEl(document.activeElement))document.documentElement.classList.remove('kbd')},0)});
+  /* Safari sends no focusout when the field itself is taken off the page (a pin's reply box redrawn, the strip's box after Send), and the bottom bar stayed away for good.
+     So while the bar is away, and only then, a quick look twice a second puts it back once no field has the cursor */
+  let kbdT=0;const kbdWatch=()=>{clearInterval(kbdT);kbdT=setInterval(()=>{const h=document.documentElement;if(kbdEl(document.activeElement)&&h.classList.contains('kbd'))return;h.classList.remove('kbd');clearInterval(kbdT)},500)};
+  document.addEventListener('focusin',e=>{if(TOUCH&&PHONE()&&kbdEl(e.target)){document.documentElement.classList.add('kbd');kbdWatch()}});document.addEventListener('focusout',e=>{if(kbdEl(e.target))setTimeout(()=>{if(!kbdEl(document.activeElement))document.documentElement.classList.remove('kbd')},0)});
   /* switch toggles in Settings take their name from the row text */
   $$('.set .sw input').forEach(i=>{if(!i.getAttribute('aria-label')){const t=i.closest('.set').querySelector(':scope>span');if(t)i.setAttribute('aria-label',t.textContent.trim())}});
   const dlg='.keys-modal,.pop,#msheet,#snap-modal,#plans-modal,#ctxmenu,#ai-panel';const back=new Map();

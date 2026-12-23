@@ -6,7 +6,7 @@
 var DISC_VIEW='',DISC_OF=DISC_OF||[];
 const DISC_N={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire'};
 var DISC_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'},
-  DISC_CEIL={fan:['mech'],fcu:['mech'],fcuw:['mech'],grille:['mech'],grillr:['mech'],det:['fire'],spr:['fire'],panel:['elec','arch'],linear:['elec','arch'],dl:['elec','arch'],pend:['elec','arch'],spk:['elec'],wap:['elec'],pir:['elec'],cctv:['elec'],cctvb:['elec']},
+  DISC_CEIL={fan:['mech'],fcu:['mech'],fcuw:['mech'],grille:['mech'],grillr:['mech'],det:['fire'],spr:['fire'],/* the lights are the electrical engineer's (owner, 23 Dec 2026, T4) */panel:['elec'],linear:['elec'],dl:['elec'],pend:['elec'],spk:['elec'],wap:['elec'],pir:['elec'],cctv:['elec'],cctvb:['elec']},
   DISC_CODE={AHU:['mech'],PAC1790:['mech'],EXF:['mech'],ROUT:['mech'],PUMP:['mech','plumb','fire'],TANK:['plumb','fire'],SWB:['elec'],DB:['elec'],UPS6085:['elec'],PV2311:['elec'],EXIT:['elec','fire'],EML:['elec','fire'],
   /* outlets, card readers, door contacts and the network cabinet are the electrical engineer's (025, 466). Left out of this list they counted as architecture: on show there, and hidden in Electrical */
   PWD:['elec'],PWO:['elec'],DTD:['elec'],DTO:['elec'],ACR:['elec'],DCT:['elec'],WMC6045:['elec']};
@@ -14,7 +14,9 @@ var DISC_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:
 function discOf(o){for(const f of DISC_OF){const r=f(o);if(r)return[].concat(r)}if(o.disc&&[].concat(o.disc).every(d=>DISC_N[d]))return[].concat(o.disc);
   if(o.t==='trunk')return[DISC_SYS[svcSys(o)]];if(o.t!=='item'||isSite(o)||isOpening(o)||isCore(o)||isCol(o))return null;
   if(isRiser(o))return[DISC_SYS[svcSys(o)]];if(isDev(o))return[DISC_SYS[devSysOf(o)]];if(DISC_CODE[o.code])return DISC_CODE[o.code];if(isSan(o))return['plumb','arch'];if(isCeil(o))return DISC_CEIL[o.shape]||['arch'];return['arch']}
-function discShows(o){const d=discOf(o);return!d||d.includes(DISC_VIEW)}
+/* the Ceiling view of the plan is where an architect sets out the ceiling, so there the lights stay with Architecture too */
+const discLight=o=>o.t==='item'&&/^(panel|linear|dl|pend)$/.test(o.shape)&&!o.disc;
+function discShows(o){const d=discOf(o);return!d||d.includes(DISC_VIEW)||DISC_VIEW==='arch'&&P.rcp&&!is3D&&discLight(o)}
 function discSet(v){v=DISC_N[v]?v:'';if(v===DISC_VIEW){discPick();return}DISC_VIEW=v;clashDirty=true;[...sel].forEach(id=>{const o=byId(id);if(o&&!visible(o))sel.delete(id)});if(!$('#pop-layers').hidden)renderLayers();render();renderInspector();
   if(v&&!S.objs.some(o=>{const d=discOf(o);return d&&d.includes(v)})&&!(v==='struct'&&S.objs.some(isCol)))toast(`No ${DISC_N[v].toLowerCase()} on this floor yet`);
   /* a floor may hold nothing but this discipline, and then nothing on it changes: say what is on show either way */else if(v)toast(`Showing ${DISC_N[v].toLowerCase()} only. `+(S.objs.some(o=>!discShows(o))?'Choose Everything in the Show box to bring the rest back':'There is nothing else on this floor to hide'))}
