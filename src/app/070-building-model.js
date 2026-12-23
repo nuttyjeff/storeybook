@@ -54,7 +54,7 @@ const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',Stri
    A plan without the mark (every plan made before) keeps its rooms on the floor's ceiling; see 449-ceilings.js */
 const blankPlan=()=>({v:PLAN_V,name:'Untitled plan',objs:[],underlay:null,locked:false,north:0,pid:uid(),rs:1,oc:1,wallT:P.wallNew});
 let S=blankPlan();
-Object.defineProperty(P,'wall',{get:()=>S&&wallTOk(S.wallT)?S.wallT:WALL_T,set:v=>{if(S&&wallTOk(+v))S.wallT=+v},enumerable:false});
+Object.defineProperty(P,'wall',{get:()=>S&&wallTOk(S.wallT)?S.wallT:WALL_T,set:v=>{if(S&&wallTOk(+v))S.wallT=+v},enumerable:true});/* a copy of P (478-sheets-2-plans.js) takes the number with it */
 let sel=new Set();
 let fileHandle=null, dirty=false;
 const underCache={};
