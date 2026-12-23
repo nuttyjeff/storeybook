@@ -542,7 +542,7 @@ async function runDetect(box){
     const own=keepObjs.filter(o=>o.t==='wall'&&!o.site);
     walls=walls.filter(w=>{const[a,b]=w.pts;return!own.some(o=>wallSegs(o).some(([p,q])=>{if(segDist(a[0],a[1],p,q)>Math.max(o.th,w.th)/2||segDist(b[0],b[1],p,q)>Math.max(o.th,w.th)/2)return false;return true}))});
     /* a drawing that has been turned with the plan is traced square, then the result is turned to lie on it */if(u.rot){const ucx=u.x+u.w*u.mpp/2,ucy=u.y+u.h*u.mpp/2;[rooms,walls,cols,doors,wins].forEach(a=>a.forEach(o=>turnObj(o,ucx,ucy,u.rot)))}
-    checkpoint();S.objs=keepObjs.concat(rooms,walls,cols,doors,wins);sel.clear();clashDirty=true;
+    walls.forEach(w=>wtNew(w));checkpoint();S.objs=keepObjs.concat(rooms,walls,cols,doors,wins);sel.clear();clashDirty=true;
     if(LY('under')&&S.underlay.op>0.45){S.underlay.op=0.35;updateUnderImg()}
     render();renderInspector();renderUnderPanel();
     const notes=[];if(skew)notes.push(`drawing straightened by ${Math.abs(skew).toFixed(1)}°`);if(single)notes.push('walls read as single lines');if(flat!=null)notes.push('read as a colour plan: walls taken by their grey, outside walls followed through their windows; doors drawn as pale swings are not found');if(soft)notes.push('light ink');

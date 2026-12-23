@@ -6,7 +6,7 @@
    - Q-601 Cost plan summary (cost has its own letter, after F: owner, 23 Dec 2026) (both stages): the quantities measured from the model and the order of cost from the rate the user typed.
    Every figure is read from the plan, as the report does (479-sheets-1-report.js); nothing is priced or sized here. A schedule too long for one sheet carries on
    to more sheets with the same number and .2, .3 (A-602.2), titled "sheet 2 of 2": each schedule keeps its number at both stages. Floors that would give the same rows share them ("L3, L5, L7"). */
-const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],cost:['Q',601,'Cost plan summary'],
+const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],wall:['A',604,'Wall schedule'],cost:['Q',601,'Cost plan summary'],
   mech:['M',601,'Mechanical services schedule'],elec:['E',601,'Electrical services schedule'],plumb:['P',601,'Plumbing and sanitary schedule'],fire:['F',601,'Fire services schedule']};
 const shTabBase=n=>String(n||'Room').replace(/\s+\d+[A-Za-z]?$/,'').trim()||'Room';
 /* the rows. Gives {tables:[{t heading, cols:[[title, share, 'end']], rows:[cells|{bold,cells}]}], notes:[...]} */
@@ -25,6 +25,7 @@ function shTabData(kind,m,cfg){return shWith(()=>{const T=[],notes=[],tab=(t,col
   else if(kind==='door'){[['D','Doors'],['W','Windows']].forEach(([k,t])=>{const M=m.marks[k];if(!M||!M.size)return;tab(t,[['Mark',0.7],['Type',3],['Width mm',1,'end'],['Height mm',1,'end'],[k==='W'?'Sill mm':'Exit',0.8,'end'],['Number',0.9,'end'],['Floors',2]],
       [...M.values()].map(e=>[e.mark,e.o.label||e.o.name||e.o.code,fmt(e.o.w),e.o.h?fmt(e.o.h):'-',k==='W'?fmt(+e.o.sill||0):e.exits?e.exits===e.qty?'Yes':`${e.exits} of ${e.qty}`:'',e.qty,shSpan(m.fl.filter(q=>e.fl.has(q.name)))]))});
     notes.push('Sizes are of the opening as drawn in the model. Marks are the ones on the floor plans.')}
+  /* wall types (499-wall-types-2-draw.js) */else if(kind==='wall')wtSheetTab(m,tab,notes);
   else if(kind==='cost'){let Q=null;try{Q=takeoff({all:true})}catch(e){console.warn('sheets: the quantities stopped',e)}
     if(Q&&Array.isArray(Q.rows)){const g=new Map();Q.rows.forEach(r=>{const k=[r.trade,r.item,r.unit].join('|'),e=g.get(k);if(e)e.qty+=+r.qty||0;else g.set(k,{trade:r.trade,item:r.item,unit:r.unit,qty:+r.qty||0})});
       tab('Quantities measured from the model',[['Trade',1.6],['Item',3.2],['Unit',0.7],['Quantity',1.1,'end']],[...g.values()].sort((a,b)=>String(a.trade).localeCompare(String(b.trade))).map(r=>[r.trade,r.item,r.unit,r.qty.toLocaleString('en-SG',{maximumFractionDigits:1})]))}
@@ -55,7 +56,7 @@ function shTabFlow(D,A,C,pg,o){const z=A.z,ncol=o.ncol,ts=o.ts,gap=ts*4,cw=(A.w-
 /* the largest text, then the fewest columns, that puts the whole schedule on one sheet; when nothing does, the smallest text in the most columns over as many sheets as it takes */
 function shTabFit(D,A,sz){const R=SH_TAB_TS[sz]||SH_TAB_TS.A1,max=A.w>500?3:2;for(let ts=R[1];ts>=R[0]-1e-6;ts-=0.25)for(let n=1;n<=max;n++){const o={ts,ncol:n};if(shTabFlow(D,A,null,0,o)<=1)return o}return{ts:R[0],ncol:max}}
 /* the schedule sheets of a set: [{id, no, title, type:'tab', kind, pg, of}] */
-function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
+function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','wall','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
   kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPFQ'.indexOf(p[0])-'ASMEPFQ'.indexOf(q[0])||p[1]-q[1]});
   kinds.forEach(k=>{let D;try{D=shTabData(k,m,cfg)}catch(e){console.warn('sheets: schedule',k,e);return}const fit=shTabFit(D,A,cfg.size),n=shTabFlow(D,A,null,0,fit),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
     for(let i=0;i<n;i++){out.push({id:'tab-'+k+(i?'-'+(i+1):''),no:`${pre}-${no}${i?'.'+(i+1):''}`,title:n>1?`${title}, sheet ${i+1} of ${n}`:title,type:'tab',kind:k,pg:i,of:n,D,fit,empty:false})}});

@@ -7,6 +7,9 @@ $('#t-shape').addEventListener('click',e=>{e.stopPropagation();togglePop('#pop-s
 $('#pop-shape').addEventListener('click',e=>{const b=e.target.closest('[data-shape]');if(!b)return;shapeKind=b.dataset.shape;setTool('shape-'+shapeKind)});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')&&!e.target.closest('#b-set,#b-fb,#b-more,#t-shape,#t-layers,#b-floor,#v3-stl,#status'))closePops()});
 $$('.dock [data-tool]').forEach(b=>{if(b.dataset.tool!=='shape')b.addEventListener('click',()=>setTool(b.dataset.tool))});
+/* the thickness of this plan's room walls: part of the plan, so it is one Undo and goes with the file. New plans start with the one set last */
+function wallTShow(){const e=$('#s-wall');if(!e)return;const v=String(P.wall);if(e.value===v)return;if(![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=fmt(P.wall)+' mm';e.appendChild(o)}e.value=v}
+$('#s-wall').addEventListener('change',e=>{const v=Number(e.target.value);if(!wallTOk(v)||v===P.wall)return;checkpoint();P.wall=v;P.wallNew=v;savePrefs();clashDirty=true;markDirty();render();renderInspector();if(is3D)build3D();toast(`Walls round rooms: ${v?fmt(v)+' mm':'none'}, in this plan and in new ones. Undo takes it back`)});wallTShow();
 const bindSet=(id,key,parse)=>{const el=$(id);const isCb=el.type==='checkbox';const val=P[key];if(isCb)el.checked=!!val;else el.value=String(val);el.addEventListener('change',()=>{P[key]=isCb?el.checked:(parse?parse(el.value):el.value);savePrefs();clashDirty=true;applyTheme();render()})};
 /* MIG table editor */
 function migText(t){return t.map(r=>`${r.codes.join(', ')} = ${r.area}`).join('\n')}
@@ -18,7 +21,7 @@ function saveMig(){const rows=[],bad=[];$('#mig-text').value.split(/\n+/).forEac
 $('#mig-edit').addEventListener('click',openMig);$('#mig-save').addEventListener('click',saveMig);$('#mig-cancel').addEventListener('click',()=>$('#mig-modal').hidden=true);
 $('#mig-reset').addEventListener('click',()=>{$('#mig-text').value=migText(MIG_DEF);$('#mig-tol').value=10;$('#mig-under').checked=true});
 $('#s-mig').checked=migCfg().on;$('#s-mig').addEventListener('change',e=>{P.mig=Object.assign(migCfg(),{on:e.target.checked});savePrefs();render();renderInspector();if(!$('#p-sch').hidden)renderSchedule()});
-bindSet('#s-grid','grid',Number);bindSet('#s-snap','snap');bindSet('#s-snapsz','snapSize',Number);bindSet('#s-osnap','osnap');bindSet('#s-ortho','ortho');bindSet('#s-dims','dims');bindSet('#s-clash','clash');bindSet('#s-wall','wall',Number);bindSet('#s-theme','theme');bindSet('#s-fill','fill');bindSet('#s-lbl','lbl');bindSet('#s-inv','inv');
+bindSet('#s-grid','grid',Number);bindSet('#s-snap','snap');bindSet('#s-snapsz','snapSize',Number);bindSet('#s-osnap','osnap');bindSet('#s-ortho','ortho');bindSet('#s-dims','dims');bindSet('#s-clash','clash');bindSet('#s-theme','theme');bindSet('#s-fill','fill');bindSet('#s-lbl','lbl');bindSet('#s-inv','inv');
 /* "Show the book when StoreyBook opens": the website's book landing page (web build only, where window.SB_VENDOR is set; the single file has no book).
    It sets or clears the book's own flag, storeybook.openStraightAway, the one the book's "Open StoreyBook straight away next time" sets (owner, 12 Dec 2026).
    Made here, not in the page, to keep the page inside its size budget; read again each time Settings opens, in case the book changed it */
