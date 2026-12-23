@@ -5,7 +5,7 @@ const FIRE_DEF={travel:30000,deadend:15000,corridor:1200};
 function fireCfg(){const f=S.fire||{};return{travel:num(f.travel,FIRE_DEF.travel),deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
 let EG={on:false,res:null,img:null,geo:null};
 function curLv(){return S.bld?bldLevel(S).id:null}
-function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!p.lv||!S.bld||p.lv===cl)}
+/* a pin dropped on the roof shows on the roof, and only there */function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!S.bld||(p.roof?roofMode:!roofMode&&(!p.lv||p.lv===cl)))}
 function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(240,fs(11));let s='';
   ps.forEach((p,idx)=>{/* the pin's status by shape as well as colour (581-pin-ask.js): its number while open, three dots while a change for it waits for Accept or Undo, a tick when resolved, "!" beside the number when the assistant could not do it */const st=typeof pinAskState==='function'?pinAskState(p):(p.done?'done':'open'),cls='pin-m'+(st==='done'?' done':st==='open'?'':' '+st)+(pinSel===p.id?' sel':'');
     s+=`<g class="${cls}" data-pin="${esc(p.id)}" transform="translate(${+p.x||0},${+p.y||0})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${st==='done'?'✓':st==='wait'?'…':Number(pinNo(p))||''}</text>${typeof pinAskMark==='function'?pinAskMark(p,r):''}</g>`});
