@@ -30,10 +30,10 @@ function pinPlaceSay(pl){if(!pl)return'';const L=[],N=pl.near||[],t=pinFirst(pl)
 /* words made plain: lower case, manners left out */
 function pinWords(t){let s=' '+String(t||'').toLowerCase().replace(/[’`]/g,"'").replace(/(\d),(\d{3})(?!\d)/g,'$1$2')+' ';const polite=/\b(?:pls|plz|please|kindly|can you|could you|would you|can u|could u|will you)\b/.test(s);
   s=s.replace(/\b(?:pls|plz|please|kindly|thanks|thank you|thx|can you|could you|would you|can u|could u|will you|i want to|i'd like to|i would like to|we want to|we need to|i need to|need to|want to|just|now|go ahead and|hey|hi)\b/g,' ');if(polite)s=s.replace(/\?/g,' ');
-  return s.replace(/[.!,;:]+(?=\s|$)/g,' ').replace(/\s+/g,' ')}
+  return s.replace(/[.!,;:]+(?=\s|$)/g,' ').replace(/\b(?:right|over|just) (here|there)\b/g,'$1').replace(/\s+/g,' ')}
 /* a note or a question, more than one change, or more than one thing: never read as a change */
 const PINASK_NOT=/\?|\b(?:don't|dont|do not|never|not|no|shouldn't|should|why|what|how|who|when|where|whether|is|are|was|were|can we|could we|shall we|maybe|perhaps|or|if|unless|check|confirm|ask|consider|think|wonder|instead|before|after|until|then|and|also|plus|but|except|all|every|each|both|these|those|them|everything|so that|because)\b/;
-const PINASK_FILL=/^(?:this|that|the|it|its|here|there|a|an|of|at|on|in|by|to|from|pin|spot|point|right|over|one|thing|item|object|more|again|further|bit|little|slightly|some|way|side|my|our|me|for|with)$/;
+const PINASK_FILL=/^(?:this|that|the|it|its|here|there|a|an|of|at|on|in|by|to|from|pin|spot|point|over|one|thing|item|object|more|again|further|another|back|bit|little|slightly|some|way|side|my|our|me|for|with)$/;
 const PINASK_ROOMW=/^(?:room|space|area|place|office|zone)$/;
 const pinNoun=r=>String(r).split(' ').filter(w=>w&&!PINASK_FILL.test(w)).map(pinOne);
 const pinFits=(q,W)=>{const nm=String(q.name||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(pinOne),kw=(q.words||[]).concat([q.kind]).map(pinOne);return W.every(w=>kw.includes(w)||nm.includes(w))};
@@ -42,6 +42,7 @@ const pinLabels=(pl,L)=>{const d=L.map(q=>pinDirOf(pl,q));return L.map((q,i)=>`$
 /* the thing a request is about: {t} one, {which:[...]} several that fit as well as each other, {no:why} */
 function pinTarget(pl,W){const N=pl.near||[],near=()=>N.length?` Near it: ${[...new Set(N.map(q=>q.name))].slice(0,5).join(', ')}`:'';
   if(!W.length){const t=pinFirst(pl);if(t)return{t};if(!N.length)return{no:`nothing is within ${pinMm(PINASK.reach)} of this pin. Put the pin on the thing, or drag it there`};return{which:N.filter(q=>q.d-N[0].d<=PINASK.tie).slice(0,4)}}
+  /* "the left chair", "the chair on the right": the side of the pin it is on, as the plan is seen */const POS={left:'to the left',right:'to the right',top:'above',above:'above',upper:'above',bottom:'below',below:'below',lower:'below'},side=W.filter(w=>POS[w]).map(w=>POS[w]);if(side.length){const W2=W.filter(w=>!POS[w]),G=N.filter(q=>q.d>0&&side.every(d=>pinDirOf(pl,q)===d)&&(!W2.length||pinFits(q,W2)));if(G.length===1)return{t:G[0]};if(G.length>1)return{which:G.slice(0,4)}}
   const F=N.filter(q=>pinFits(q,W));if(!F.length)return{no:`I see no ${W.join(' ')} within ${pinMm(PINASK.reach)} of this pin.${near()}`};
   const inn=F.filter(q=>q.d===0);if(inn.length===1)return{t:inn[0]};if(inn.length>1)return{which:inn.slice(0,4)};
   if(F.length===1||F[1].d-F[0].d>PINASK.tie)return{t:F[0]};return{which:F.filter(q=>q.d-F[0].d<=PINASK.tie).slice(0,4)}}
@@ -57,7 +58,7 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
   const pick=(W,mk)=>{const T=pinTarget(pl,W);if(T.no)return NO(W.includes('wall')&&pl.wall&&pl.wall.room?`the wall here is a side of the room ${pl.wall.room}, not a wall of its own. The app can remove the whole room ("remove this room"), not one side of it`:T.no);if(T.which){const lab=pinLabels(pl,T.which);return{k:'which',ask:`More than one thing fits at pin ${pl.no}. Which one? Nothing has changed yet.`,opts:T.which.map((q,i)=>({label:lab[i],res:mk(q)}))}}return mk(T.t)};
   const inRoom=W=>{const w=W.filter(x=>!PINASK_ROOMW.test(x));if(!room)return NO('this pin is not inside a room');const nm=String(room.name||'').toLowerCase().split(/[^a-z0-9]+/).map(pinOne);return w.every(x=>nm.includes(x))?null:NO(`this pin is in ${room.name}, not in a ${W.join(' ')}`)};
   /* ---- rename: the new name is kept as typed ---- */
-  {const m=/^(?:(?:please|pls|plz|kindly|can you|could you|would you)\s+)*(rename|re-name|call|name|label)\s+(.+?)[\s.!]*$/i.exec(raw);
+  {const sb=/^((?:this|that)\s+(?:room|space|area|place|office|zone))\s+(?:should|shall|is to|needs to|must)\s+be\s+(?:called|named|renamed(?:\s+to)?)\s+(.+?)[\s.!]*$/i.exec(raw),m=sb?[0,'rename',sb[1]+' to '+sb[2]]:/^(?:(?:please|pls|plz|kindly|can you|could you|would you)\s+)*(rename|re-name|call|name|label)\s+(.+?)[\s.!]*$/i.exec(raw);
     if(m){const strict=!/^re/i.test(m[1]),rest=m[2];let k=/^(.*?)\s+(?:to|as)\s+(.+)$/i.exec(rest)||/^(.*?)\s*[:=]\s*(.+)$/.exec(rest)||/^((?:this|that|the|it)(?:\s+(?:room|space|area|place|office|zone|one))?)\s+(.+)$/i.exec(rest);
       if(k&&(!strict||/^(?:this|that)\s+(?:room|space|area|place|office|zone)$/i.test(k[1].trim()))){const W=pinNoun(pinWords(k[1])),name=k[2].trim().replace(/^["“'‘]+|["”'’]+$/g,'').trim().slice(0,60);
         if(!name)return{k:'ask',ask:'Say the new name, such as "rename this room to Library".'};if(W.length>3)return NO('I did not follow what to rename');
@@ -66,12 +67,12 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
         if(!W.length){if(!room)return pl.on?th(pl.on):NO('this pin is not inside a room, so there is no room to rename');if(pl.on)return{k:'which',ask:`Rename which one at pin ${pl.no}? Nothing has changed yet.`,opts:[{label:'The room '+room.name,res:rn()},{label:pl.on.name,res:th(pl.on)}]};return rn()}
         return pick(W,th)}
       if(!strict)return{k:'ask',ask:'Say what to rename and the new name, such as "rename this room to Library".'}}}
-  const s=pinWords(raw).replace(/\b(?:is|are|feels|looks|seems)(?: a bit| a little| far| way| much)? too\b/,' too');if(PINASK_NOT.test(s))return NO('I read that as a note or a question, or as more than one change. Ask for one change at this pin, such as "delete this" or "move this desk 500 left"');
+  const s=pinWords(raw).replace(/\b(?:is|are|feels|looks|seems)(?: a bit| a little| far| way| much)? too\b/,' too').replace(/\bhalf (?:a |of a )?(?:metre|meter|m)\b/g,'500 mm').replace(/\b(?:a|one) (?:metre|meter)\b/g,'1000 mm').replace(/\b(left|right|up|down) and (?=(?:\d|left|right|up|down))/g,'$1 ');if(PINASK_NOT.test(s))return NO('I read that as a note or a question, or as more than one change. Ask for one change at this pin, such as "delete this" or "move this desk 500 left"');
   const V={del:/\b(?:delete|remove|erase|scrap|take (?:(?:this|that|it) )?(?:out|away)|get rid of|lose)\b/,mov:/\b(?:move|shift|nudge|push|slide|pull|bring)\b/,rot:/\b(?:rotate|turn|spin)\b/,add:/\b(?:add|put|insert|draw|install|make (?:a|an|another) )\b/},
     SIZE=/\b(?:bigger|larger|smaller|wider|narrower|enlarge|shrink|grow|double|twice|halve|half|too (?:small|big|large|tight|cramped)|more space|more room|less space|resize|increase|reduce)\b|\d ?(?:m2|sqm|m²|sq ?m)\b|\bfor \d+\b|\b\d+[- ](?:people|seater|seats?)\b/,
     DIST=/(\d+(?:\.\d+)?) ?(mm|cm|metres?|meters?|m)? (?:more |further )?(?:to |towards? )?(?:the )?(left|right|up|down)(?:wards?)?\b/g,DIST2=/\b(left|right|up|down)(?:wards?)? (?:by |another )?(\d+(?:\.\d+)?) ?(mm|cm|metres?|meters?|m)?(?= |$)/g;
   const has=k=>V[k].test(s),n=['del','mov','rot','add'].filter(has);if(n.length>1)return NO('that reads as more than one change. Ask for one at a time');
-  let verb=n[0]||'';if(!verb){DIST.lastIndex=0;DIST2.lastIndex=0;if(DIST.test(s)||DIST2.test(s))verb='mov';else if(SIZE.test(s))verb='size'}DIST.lastIndex=0;DIST2.lastIndex=0;
+  let verb=n[0]||'';if(!verb){DIST.lastIndex=0;DIST2.lastIndex=0;if(DIST.test(s)||DIST2.test(s))verb='mov';else if(SIZE.test(s))verb='size';else if(pl.last&&/\b(?:more|further)\b/.test(s))verb='mov'}DIST.lastIndex=0;DIST2.lastIndex=0;
   if(verb==='add')return NO('adding something at a pin is not built yet'+(pl.planned?'. For a room, type it in the assistant ("add a meeting room") and the planner places it':''));
   const REF=/\b(?:this|that|the) (?:room|space|area|place|office|zone)\b/;
   /* ---- a room made bigger or smaller, or given a size: the planner's own change ---- */
@@ -79,7 +80,7 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
     const nm=pl.plan.name.toLowerCase(),th=pl.last||pl.on;let t2;if(REF.test(s)||asRoom)t2=REF.test(s)?s.replace(REF,nm):s.replace(/\b(?:this|that|it)\b/,nm);
     else if(/\b(?:this|that|it)\b/.test(s)){if(th){const r=roomSize(true);return r.k==='no'?NO(`I cannot resize ${th.name} here`):{k:'ask',ask:`"This" could be ${th.name} or the room ${room.name}. The app can resize the room, not ${th.name}. Nothing has changed yet.`,opts:[{label:'Resize the room '+room.name,res:r}]}}t2=s.replace(/\b(?:this|that|it)\b/,nm)}
     else t2=nm+' '+s;
-    t2=t2.replace(/\b(?:in |right |over )?here\b/g,' ').replace(/\s+/g,' ').trim();const R=pinRoomText(pl,t2,['size']);if(!R)return NO('I did not follow that as a size for this room. Try "make this room bigger" or "make this room 30 m2"');
+    t2=t2.replace(/\b(?:in |right |over )?here\b/g,' ').replace(/\s+/g,' ').trim();const R=pinRoomText(pl,t2,['size']);if(!R)return NO(pinRoomText(pl,`make ${nm} bigger`,['size'])?'I did not follow that as a size for this room. Try "make this room bigger" or "make this room 30 m2"':`the planner does not resize ${pl.plan.name} by its name. In the assistant, change what it follows from instead: for an open office that is the number of people ("120 people")`);
     const k=pl.plan.n;if(k>1)return{k:'ask',ask:`The free planner sizes rooms by kind, not one at a time: this changes all ${k} ${pinPlural(pl.plan.name)}, and it plans the floors again, so rooms may move. Nothing has changed yet.`,opts:[{label:`Change all ${k} ${pinPlural(pl.plan.name)} (free)`,res:R}]};return R};
   if(verb==='size'){const W=pinNoun(s.replace(SIZE,' ').replace(/\b(?:make|be|to|people|seats?|seater|m2|sqm|\d+(?:\.\d+)?)\b/g,' ')).filter(w=>!PINASK_ROOMW.test(w));if(W.length&&!REF.test(s))return NO(`I cannot resize ${W.join(' ')} here. The app can resize the room: "make this room bigger"`);return roomSize(false)}
   /* ---- turn ---- */
