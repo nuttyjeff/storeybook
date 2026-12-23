@@ -8,9 +8,10 @@ function uxClear(){const vis=e=>!!e&&!e.hidden&&e.getClientRects().length>0,set=
   const pw=$('#ai-panel'),pn=pw&&pw.querySelector('.ai-panel'),dot=$('#ai-dot'),ph=PHONE(),win=vis(pw)&&pn&&!ph?pn.getBoundingClientRect():null,I=$('#d-insp'),ins=!ph&&vis(I)?I.getBoundingClientRect():null;
   /* el: the bar, the key or a message; mid: true when its left is its middle (it is drawn shifted back by half its width) */
   const clear=(el,mid)=>{if(!el)return;set(el,'left','');set(el,'maxWidth','');if(!mid)set(el,'transform','');if(!vis(el)||ph)return;const b=el.getBoundingClientRect();if(![win,ins].some(q=>q&&over(b,q)))return;
-    const m=(el.offsetParent||$('#main')||document.body).getBoundingClientRect(),L=$('#d-lib'),lr=vis(L)?L.getBoundingClientRect().right:0,l0=(lr&&lr<m.left+m.width/2?lr:m.left)+12,r0=(ins&&ins.left>m.left+m.width/2?ins.left:m.right)-12;
+    const m=(el.offsetParent||$('#main')||document.body).getBoundingClientRect(),L=$('#d-lib'),lr=vis(L)?L.getBoundingClientRect().right:0,C=$('#north'),cr=vis(C)?C.getBoundingClientRect():null,l0=Math.max((lr&&lr<m.left+m.width/2?lr:m.left)+12,/* and right of the compass, when it stands at that height */cr&&cr.left<m.left+m.width/2&&cr.bottom>b.top&&cr.top<b.bottom?cr.right+8:0),r0=(ins&&ins.left>m.left+m.width/2?ins.left:m.right)-12;
     const A=(win?[[l0,Math.min(r0,win.left-12)],[Math.max(l0,win.right+12),r0]]:[[l0,r0]]).sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]))[0],w=Math.max(160,A[1]-A[0]);set(el,'maxWidth',Math.floor(w)+'px');
     if(mid)set(el,'left',Math.round(A[0]+w/2-m.left)+'px');else{set(el,'transform','none');const bw=Math.min(el.getBoundingClientRect().width,w);set(el,'left',Math.round(A[0]+(w-bw)/2-m.left)+'px')}};
+  /* a short window (a laptop, while a preview waits): the choice of AI gives its room to the reply and the box to type in, or Send fell off the foot */if(pw){const on=!!win&&!!AI.pending&&win.height<560;if(pw.classList.contains('ai-short')!==on)pw.classList.toggle('ai-short',on)}
   clear($('#ai-bar'),false);clear($('#toast'),true);
   const lg=$('#cmp-legend');if(lg){set(lg,'right','');if(!ph)clear(lg,true);else{set(lg,'left','');set(lg,'maxWidth','');if(vis(lg)&&vis(dot)){const r=lg.getBoundingClientRect(),d=dot.getBoundingClientRect();if(over(r,d))set(lg,'right',Math.round(innerWidth-d.left+8)+'px')}}}}
 /* run when any of them changes, and again once the assistant's window has finished growing out of its bubble (about half a second): while it grows it is smaller than it will be */
@@ -39,12 +40,16 @@ function toastSoon(m){const t=$('#toast');let n=0;const f=()=>{if(!t||t.hidden)r
 .cmp-legend .cmp-k{white-space:nowrap;display:inline-flex;align-items:center;gap:inherit}
 /* touch: Exit walk stands at the end of the 3D bar and stays in sight while the rest of the bar scrolls (it was cut off on a phone and out of sight on an iPad, where there is no Esc) */
 html.touch #main.walking .v3bar #v3-walk{position:sticky;right:0;z-index:2;flex:none;min-height:44px!important;padding-inline:14px;box-shadow:0 0 0 6px var(--panel)}
+html.touch #main.walking .v3bar{scroll-padding-right:112px}
 /* touch: the main actions are 44 px (owner, 23 Dec 2026): Accept, Undo, Exit walk, Done, Send, Next */
 html.touch :is(#ai-bar,#ai-pend,#ai-wstrip) :is([data-ai=accept],[data-ai=reject],[data-aip=accept],[data-aip=reject],[data-ws=accept],[data-ws=reject]),
 html.touch #ai-send,html.touch #iv-card :is([data-iv=next],[data-iv=design]),html.touch #su-modal [data-st-go=next],html.touch :is(#esc,#multi-done),html.touch #polybar [data-pb=done],html.touch #svcstrip [data-ss=done],html.touch #b-undo{min-height:44px!important;min-width:44px!important}
 /* touch: and nothing else in the 3D bar, the walk bar and the plan's keys is under 40 */
 html.touch #main .v3bar :is(button,.btn,select){min-height:40px!important}html.touch :is(.svc-legend,#svc-legend) button,html.touch .cmp-legend button{min-height:40px!important;min-width:40px!important}
+#ai-panel.ai-short :is(#ai-tabs,.ai-connrow){display:none!important}
+/* an upright iPad: the walk map stands under the 3D bar; at the foot of the view it lay on the words that say how to walk */
+@media (min-width:821px) and (max-width:1100px) and (min-height:501px){#main.walking .walk-map,#main.walking:has(#d-insp:not([hidden])) .walk-map{top:72px;bottom:auto}}
 /* touch: the building's own controls wrap with the rest of the 3D bar; as one block they ran under Details on an iPad */
 html.touch .bldmode .v3bar .bld-only{display:contents}
 /* a phone's assistant is a sheet over the plan: a message shows above it */
-@media (max-width:820px){body:has(#ai-panel:not([hidden])) .toast{z-index:60}}`;document.head.appendChild(st)}
+@media (max-width:820px){body:has(#ai-panel:not([hidden])) .toast{z-index:60}html.touch #main .v3bar{padding-block:3px}}`;document.head.appendChild(st)}
