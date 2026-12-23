@@ -200,7 +200,7 @@ $('#p-sel').addEventListener('input',e=>{
     else if(f==='rate')o.rate=v===''?null:num(v,null);
     else o[f]=v;
   }else if(o.t==='room'){
-    if(f==='name')o.name=v;else if(f==='raise'){const n=num(v,0);o.raise=n>0?n:0}else if(f==='fc'){const n=num(v,NaN);if(!(n>0))return;o.fc=fcClamp(n)}else{const n=num(v,NaN);if(!(n>0))return;const b=bboxPts(o.pts);const x1=f==='rw'?b.x0+n:b.x1,y1=f==='rd'?b.y0+n:b.y1;o.pts=rectP(b.x0,b.y0,x1,y1)}
+    if(f==='name')o.name=v;else if(f==='raise'){const n=num(v,0);o.raise=n>0?n:0}else if(f==='fc'){const n=num(v,NaN);if(!(n>0))return;o.fc=fcClamp(n)}else{const n=num(v,NaN);if(!(n>0))return;const b=bboxPts(o.pts);const x1=f==='rw'?b.x0+n:b.x1,y1=f==='rd'?b.y0+n:b.y1;o.pts=wtRect(o,rectP(b.x0,b.y0,x1,y1))}
   }else if(o.t==='wall'&&f==='setback'){const n=num(v,NaN);if(v===''||!(n>0))delete o.setback;else o.setback=Math.round(n);
   }else if(o.t==='wall'){const n=num(v,NaN);if(f==='bulge'){if(!isFinite(n))return;o.bulge=[n];markDirty();clashDirty=true;render();return}if(!(n>0))return;
     if(f==='th')o.th=n;

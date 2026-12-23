@@ -26,18 +26,18 @@ function toNotUnder(A,B){if(!A||!A.length)return 0;const area=l=>l.reduce((a,p)=
   const cuts=(k,lo,hi)=>[...new Set(all.flat().map(p=>Math.round(p[k])).concat(Math.round(lo),Math.round(hi)))].filter(v=>v>=lo-1&&v<=hi+1).sort((p,q)=>p-q);
   if(sq){X=cuts(0,bb.x0,bb.x1);Y=cuts(1,bb.y0,bb.y1)}if(!sq||X.length*Y.length>90000){const n=300,st=Math.max(100,Math.max(bb.x1-bb.x0,bb.y1-bb.y0)/n),g=(lo,hi)=>{const o=[];for(let v=lo;v<hi;v+=st)o.push(v);o.push(hi);return o};X=g(bb.x0,bb.x1);Y=g(bb.y0,bb.y1)}
   let s=0;for(let j=0;j+1<Y.length;j++)for(let i=0;i+1<X.length;i++){const x=(X[i]+X[i+1])/2,y=(Y[j]+Y[j+1])/2;if(A.some(p=>pointInPoly(x,y,p))&&!B.some(p=>pointInPoly(x,y,p)))s+=(X[i+1]-X[i])*(Y[j+1]-Y[j])}return s/1e6}
-/* the floor's walls as pieces that never overlap: [{a, b, t, L, ids, h (own height or null), fac (the facade of the room it bounds)}]. Room edges and drawn walls on
+/* the floor's walls as pieces that never overlap: [{a, b, t, L, ids, h (own height or null), fac (the facade of the room it bounds), wt (its type's entry or null)}]. Room edges and drawn walls on
    one line are cut where any of them starts or ends, and each stretch counts once, at the thickest */
-function toWalls(objs){const segs=[],add=(a,b,t,o,h)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return;let ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;if(ux<-1e-9||(Math.abs(ux)<1e-9&&uy<0)){ux=-ux;uy=-uy;[a,b]=[b,a]}segs.push({a,b,ux,uy,t,o,h,c:-a[0]*uy+a[1]*ux,s0:a[0]*ux+a[1]*uy,s1:b[0]*ux+b[1]*uy})};
+function toWalls(objs){const segs=[],typed=wtHas(objs),add=(a,b,t,o,h,wt,g)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return;let ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;if(ux<-1e-9||(Math.abs(ux)<1e-9&&uy<0)){ux=-ux;uy=-uy;[a,b]=[b,a]}segs.push({a,b,ux,uy,t,o,h,wt,g,c:-a[0]*uy+a[1]*ux,s0:a[0]*ux+a[1]*uy,s1:b[0]*ux+b[1]*uy})};
   const rooms=objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2),wsg=rooms.some(o=>o.sg)?rsWalls(objs).flatMap(w=>wallSegs(w)):[];
-  rooms.forEach(o=>{if(o.nowall||o.bridge)return;o.pts.forEach((a,i)=>{const b=o.pts[(i+1)%o.pts.length];if(o.sg&&rsEdgeOnWall(a,b,wsg))return;add(a,b,Math.max(+P.wall||0,60),o,null)})});
-  objs.forEach(o=>{if(o.t==='wall'&&!o.site)wallSegs(o).forEach(([a,b])=>add(a,b,Math.max(+o.th||0,40),o,+o.h>0?+o.h:null))});
+  rooms.forEach(o=>{if(o.nowall||o.bridge)return;o.pts.forEach((a,i)=>{const b=o.pts[(i+1)%o.pts.length];/* a side that lies on a drawn wall is that wall: only its type is read (499-wall-types) */const wt=o.wt?wtOf(o,i):null;if(o.sg&&rsEdgeOnWall(a,b,wsg)){if(wt)add(a,b,0,o,null,wt,true);return}add(a,b,Math.max(+P.wall||0,60),o,null,wt)})});
+  objs.forEach(o=>{if(o.t==='wall'&&!o.site)wallSegs(o).forEach(([a,b])=>add(a,b,Math.max(+o.th||0,40),o,+o.h>0?+o.h:null,o.wt))});
   const g=new Map();segs.forEach(s=>{const k0=Math.round(s.ux*2000)+'|'+Math.round(s.uy*2000);let L=g.get(k0);if(!L)g.set(k0,L=[]);let e=L.find(x=>Math.abs(x.c-s.c)<5);if(!e)L.push(e={c:s.c,l:[]});e.l.push(s)});
   const out=[];g.forEach(L=>L.forEach(e=>{const cut=[...new Set(e.l.flatMap(s=>[s.s0,s.s1]).map(v=>Math.round(v)))].sort((p,q)=>p-q);let last=null;
-    for(let i=0;i+1<cut.length;i++){const p=cut[i],q=cut[i+1],m=(p+q)/2,on=e.l.filter(s=>s.s0<=m&&s.s1>=m);if(!on.length){last=null;continue}
-      const best=on.reduce((a,s)=>s.t>a.t?s:a),hs=on.map(s=>s.h),h=hs.every(v=>v!=null)?Math.max(...hs):null,fac=(on.find(s=>s.o.t==='room'&&s.o.facade)||{o:{}}).o.facade||'',ids=[...new Set(on.map(s=>s.o.id))],key=[best.t,h,fac,ids.join()].join('|');
+    for(let i=0;i+1<cut.length;i++){const p=cut[i],q=cut[i+1],m=(p+q)/2,al=e.l.filter(s=>s.s0<=m&&s.s1>=m),on=typed?al.filter(s=>!s.g):al;if(!on.length){last=null;continue}
+      const best=on.reduce((a,s)=>s.t>a.t?s:a),hs=on.map(s=>s.h),h=hs.every(v=>v!=null)?Math.max(...hs):null,fac=(on.find(s=>s.o.t==='room'&&s.o.facade)||{o:{}}).o.facade||'',ids=[...new Set(on.map(s=>s.o.id))],wt=typed?al.reduce((a,s)=>wtMix(a,s.wt),null):null,key=[best.t,h,fac,ids.join()].join('|')+(wt?'|'+[wt.k,wt.n<0?1:0,wt.f,wt.s].join('|'):'');
       const at=v=>[best.a[0]+best.ux*(v-best.s0),best.a[1]+best.uy*(v-best.s0)];
-      if(last&&last.key===key&&last.q===p){last.q=q;last.b=at(q);last.L=last.q-last.p}else out.push(last={key,p,q,a:at(p),b:at(q),t:best.t,L:q-p,ids,h,fac})}}));
+      if(last&&last.key===key&&last.q===p){last.q=q;last.b=at(q);last.L=last.q-last.p}else out.push(last={key,p,q,a:at(p),b:at(q),t:best.t,L:q-p,ids,h,fac,wt})}}));
   return out}
 /* a room to the inside face of its walls: area m² and perimeter m (exact for right-angled rooms) */
 function toInner(o){const t=o.nowall?0:Math.max(+P.wall||0,60),A=Math.abs(polyArea(o.pts));let per=0;o.pts.forEach((a,i)=>{const b=o.pts[(i+1)%o.pts.length];per+=Math.hypot(b[0]-a[0],b[1]-a[1])});return{area:Math.max(0,A-per*t/2+t*t)/1e6,per:Math.max(0,per-4*t)/1e3}}

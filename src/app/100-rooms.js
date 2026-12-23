@@ -128,7 +128,7 @@ function rsApply(objs,boxes,ids,only){
     units.push({m,base,g,L})});
   const COPY=['floorCol','fin','wallCol','zone','raise','nowall','det','fc','garden'];
   const gone=new Map(),added=[],lost=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
-  units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m;
+  units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m,wt=wtHold(m);
     if(m.length===1&&parts.length===1)return;
     if(parts.length===m.length&&parts.every(p=>m.some(r=>rsAlike(r.pts,p))))return;/* the walls that changed leave these parts as they were */
     /* which part each room overlaps most: sample the outline on a grid */
@@ -147,7 +147,7 @@ function rsApply(objs,boxes,ids,only){
       let nm;do{nm='Room '+(++nRoom)}while(names.has(nm));names.add(nm);
       const o={id:ids.id(from),t:'room',name:nm,pts:p,gid:null};COPY.forEach(k=>{if(from[k]!=null)o[k]=from[k]});o.sg=g;if(u.L)o.sgL=u.L;added.push({o,after:from});owner[pi]=o});
     into.forEach(([r,bp])=>{const to=owner[bp]||owner.find(Boolean);gone.set(r.id,to?to.id:null);if(to)lost.push([r.name,to.name])});
-    if(parts.length>m.length)split++;
+    wtGive(owner,wt);/* the walls keep their types */if(parts.length>m.length)split++;
     changed=true});
   if(!changed)return null;
   const out=gone.size?objs.filter(o=>!gone.has(o.id)):objs.slice();
