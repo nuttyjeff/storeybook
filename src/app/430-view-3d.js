@@ -121,7 +121,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   const d3Up=e=>{if(e.button!==0)return;
     if(d3drag){e.stopPropagation();const d=d3drag;d3drag=null;controls.enabled=true;
       if(d.mode==='measure'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>10){addObjs([{id:uid(),t:'dim',a:d.a,b:d.b,gid:null}],false);build3D()}}
-      else if(d.mode==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){checkpoint();S.section={a:d.a,b:d.b,on:true,flip:!!(S.section&&S.section.flip)};markDirty();sectionApply();sectionBar();secSel=true}}
+      else if(d.mode==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){const w=secPlace(d.a,d.b);sectionApply();sectionBar();if(w==='B')toast('Section B set: the drawing sheets cut B-B here. The 3D slice stays on section A')}}
       else d3FinishRect(d.mode,d.a,d.b);
       drawD3Overlay();return}
     if(d3down&&d3ClickPoly(tool)){const moved=Math.hypot(e.clientX-d3down.x,e.clientY-d3down.y)>5;d3down=null;if(moved)return;/* was an orbit */
