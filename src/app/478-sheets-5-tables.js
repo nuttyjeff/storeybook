@@ -3,10 +3,10 @@
    - A-601 Area schedule (both stages): each floor's areas, and the rooms by use;
    - A-602 Room schedule and A-603 Door and window schedule (stage 2): every room of every floor, and each door and window type;
    - M-601, E-601, P-601, F-601 Services schedule (stage 2): each system's runs by size and length, the devices and the equipment by number;
-   - A-604 Cost plan summary (both stages): the quantities measured from the model and the order of cost from the rate the user typed.
+   - Q-601 Cost plan summary (cost has its own letter, after F: owner, 23 Dec 2026) (both stages): the quantities measured from the model and the order of cost from the rate the user typed.
    Every figure is read from the plan, as the report does (479-sheets-1-report.js); nothing is priced or sized here. A schedule too long for one sheet carries on
    to more sheets with the same number and .2, .3 (A-602.2), titled "sheet 2 of 2": each schedule keeps its number at both stages. Floors that would give the same rows share them ("L3, L5, L7"). */
-const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],cost:['A',604,'Cost plan summary'],
+const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],cost:['Q',601,'Cost plan summary'],
   mech:['M',601,'Mechanical services schedule'],elec:['E',601,'Electrical services schedule'],plumb:['P',601,'Plumbing and sanitary schedule'],fire:['F',601,'Fire services schedule']};
 const shTabBase=n=>String(n||'Room').replace(/\s+\d+[A-Za-z]?$/,'').trim()||'Room';
 /* the rows. Gives {tables:[{t heading, cols:[[title, share, 'end']], rows:[cells|{bold,cells}]}], notes:[...]} */
@@ -38,19 +38,39 @@ function shTabData(kind,m,cfg){return shWith(()=>{const T=[],notes=[],tab=(t,col
     tab('Equipment and fittings',[['Item',3.2],['Size mm',1.6],['Number',0.8,'end']],[...f.plant.values()].filter(q=>q.disc===d).map(q=>[q.n,fmt(q.w)+' x '+fmt(q.d),q.qty]));
     notes.push('Lengths are along the centre line of each run as drawn, on every floor; a riser is counted once through the building. Sizes are width x height, or the diameter, in mm.')}
   return{tables:T,notes}})}
-/* lays the tables out in columns down the sheet, carrying on to the next column and the next sheet. With C, draws page pg; gives the number of pages */
-function shTabFlow(D,A,C,pg){const z=A.z,ncol=A.w>500?3:2,gap=z*4,cw=(A.w-gap*(ncol-1)-z*2)/ncol,top=A.y+z*2,bot=A.y+A.h-z*1.5,ts=z*1.1,rh=ts*1.34,X0=A.x+z;
+/* text heights for a schedule at each paper size, in mm on the print: the smallest a person reads comfortably at arm's length, and the largest worth having */
+const SH_TAB_TS={A1:[3.5,6],A3:[2.5,3.6]};
+/* lays the tables out in ncol columns across the sheet, carrying on to the next column and the next sheet, ruled like a schedule: a box round each piece,
+   a shaded heading row, a line between columns and one under every row. With C, draws page pg; gives the number of pages. o: {ts text height, ncol} */
+function shTabFlow(D,A,C,pg,o){const z=A.z,ncol=o.ncol,ts=o.ts,gap=ts*4,cw=(A.w-gap*(ncol-1)-z*2)/ncol,top=A.y+z*1.5,bot=A.y+A.h-z*1.5,rh=ts*1.45,X0=A.x+z,hz=ts*1.3;
   let page=0,col=0,y=top;const draw=()=>C&&page===pg,x=()=>X0+col*(cw+gap),next=()=>{col++;y=top;if(col>=ncol){col=0;page++}};
-  D.tables.forEach(t=>{const T=t.cols.reduce((a,c)=>a+c[1],0),W=t.cols.map(c=>c[1]/T*cw),cx=i=>x()+W.slice(0,i).reduce((a,b)=>a+b,0),
-      /* a column lined up on the left that follows one lined up on the right stands off it */pad=i=>i&&t.cols[i][2]!=='end'&&t.cols[i-1][2]==='end'?z*1.6:0,
-      head=more=>{if(y+z*1.6+(t.nohead?0:rh*1.4)+rh>bot)next();y+=z*1.3;if(draw())shT(C,x(),y,t.t+(more?' (continued)':''),z*1.4,{b:true});y+=z*0.7;if(!t.nohead){y+=rh;if(draw())t.cols.forEach((c,i)=>shT(C,c[2]==='end'?cx(i)+W[i]-z*0.4:cx(i)+pad(i),y-rh*0.25,shFit(c[0],W[i]-z*0.6,ts*0.9,true),ts*0.9,{b:true,c:SH_MUTE,a:c[2]}));y+=rh*0.15;if(draw())shLine(C,x(),y,x()+cw,y,0.25)}};
-    head(false);t.rows.forEach(r=>{const bold=!!r.bold,cells=(r.cells||r).map((c,i)=>shWrap(c==null?'':String(c),W[i]-z*0.8-pad(i),ts,bold).slice(0,3)),n=Math.max(1,...cells.map(c=>c.length)),h=n*rh+rh*0.3;
-      if(y+h>bot){next();head(true)}if(draw()){cells.forEach((c,i)=>c.forEach((s,k)=>shT(C,t.cols[i][2]==='end'?cx(i)+W[i]-z*0.4:cx(i)+pad(i),y+rh*(k+0.95),s,ts,{a:t.cols[i][2],b:bold})));shLine(C,x(),y+h,x()+cw,y+h,0.07,'#c9ced3')}y+=h});y+=z*1.2});
+  D.tables.forEach(t=>{const T=t.cols.reduce((a,c)=>a+c[1],0),W=t.cols.map(c=>c[1]/T*cw),cx=i=>x()+W.slice(0,i).reduce((a,b)=>a+b,0),px=ts*0.45,
+      at=i=>t.cols[i][2]==='end'?cx(i)+W[i]-px:cx(i)+px;let y0=null;
+      const close=()=>{if(y0==null)return;if(draw()){shRect(C,x(),y0,cw,y-y0,{s:SH_INK,w:0.3});for(let i=1;i<W.length;i++)shLine(C,cx(i),y0,cx(i),y,0.13,SH_MUTE)}y0=null},
+      head=more=>{if(y+hz*1.9+(t.nohead?0:rh*1.3)+/* a heading is not left with one row under it at the foot of a column */rh*1.25*(more?1:Math.min(3,t.rows.length))>bot&&y>top){close();next()}y+=hz*1.25;if(draw())shT(C,x(),y,t.t+(more?' (continued)':''),hz,{b:true});y+=hz*0.55;y0=y;
+        if(!t.nohead){if(draw()){shRect(C,x(),y,cw,rh*1.3,{f:'#e9ecef'});t.cols.forEach((c,i)=>shT(C,at(i),y+rh*0.92,shFit(c[0],W[i]-px*2,ts*0.92,true),ts*0.92,{b:true,a:c[2]}));shLine(C,x(),y+rh*1.3,x()+cw,y+rh*1.3,0.3)}y+=rh*1.3}};
+    head(false);t.rows.forEach(r=>{const bold=!!r.bold,cells=(r.cells||r).map((c,i)=>shWrap(c==null?'':String(c),W[i]-px*2,ts,bold).slice(0,3)),n=Math.max(1,...cells.map(c=>c.length)),h=n*rh+rh*0.25;
+      if(y+h>bot){close();next();head(true)}if(draw()){if(bold)shRect(C,x(),y,cw,h,{f:'#f3f4f5'});cells.forEach((c,i)=>c.forEach((q,k)=>shT(C,at(i),y+rh*(k+0.85)+rh*0.1,q,ts,{a:t.cols[i][2],b:bold})));shLine(C,x(),y+h,x()+cw,y+h,0.08,'#b9bfc4')}y+=h});close();y+=hz*0.6});
   return D.tables.length?page+(col||y>top?1:0):0}
+/* the largest text, then the fewest columns, that puts the whole schedule on one sheet; when nothing does, the smallest text in the most columns over as many sheets as it takes */
+function shTabFit(D,A,sz){const R=SH_TAB_TS[sz]||SH_TAB_TS.A1,max=A.w>500?3:2;for(let ts=R[1];ts>=R[0]-1e-6;ts-=0.25)for(let n=1;n<=max;n++){const o={ts,ncol:n};if(shTabFlow(D,A,null,0,o)<=1)return o}return{ts:R[0],ncol:max}}
 /* the schedule sheets of a set: [{id, no, title, type:'tab', kind, pg, of}] */
 function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
-  kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPF'.indexOf(p[0])-'ASMEPF'.indexOf(q[0])||p[1]-q[1]});
-  kinds.forEach(k=>{let D;try{D=shTabData(k,m,cfg)}catch(e){console.warn('sheets: schedule',k,e);return}const n=shTabFlow(D,A,null,0),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
-    for(let i=0;i<n;i++){out.push({id:'tab-'+k+(i?'-'+(i+1):''),no:`${pre}-${no}${i?'.'+(i+1):''}`,title:n>1?`${title}, sheet ${i+1} of ${n}`:title,type:'tab',kind:k,pg:i,of:n,D,empty:false})}});
+  kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPFQ'.indexOf(p[0])-'ASMEPFQ'.indexOf(q[0])||p[1]-q[1]});
+  kinds.forEach(k=>{let D;try{D=shTabData(k,m,cfg)}catch(e){console.warn('sheets: schedule',k,e);return}const fit=shTabFit(D,A,cfg.size),n=shTabFlow(D,A,null,0,fit),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
+    for(let i=0;i<n;i++){out.push({id:'tab-'+k+(i?'-'+(i+1):''),no:`${pre}-${no}${i?'.'+(i+1):''}`,title:n>1?`${title}, sheet ${i+1} of ${n}`:title,type:'tab',kind:k,pg:i,of:n,D,fit,empty:false})}});
   return out}
-function shTabSheet(C,cfg,m,s,A){const D=s.D||shTabData(s.kind,m,cfg);shTabFlow(D,A,C,s.pg||0);return{notes:D.notes.concat(s.of>1?[`Sheet ${s.pg+1} of ${s.of}: the table carries on from one column to the next.`]:[])}}
+function shTabSheet(C,cfg,m,s,A){const D=s.D||shTabData(s.kind,m,cfg);shTabFlow(D,A,C,s.pg||0,s.fit||shTabFit(D,A,cfg.size));return{notes:D.notes.concat(s.of>1?[`Sheet ${s.pg+1} of ${s.of}: the table carries on from one column to the next.`]:[])}}
+/* ---- sheets made elsewhere: a riser diagram for each system (M-701 and the like) ----
+   Another part of the app adds them with shAddSheets(fn). fn(cfg, m) gives a list of
+     {id, no:'M-701', title:'Riser diagram, supply air', stage:1|2 (the first stage it is in, 2 when left out), scale (optional), draw(C, box, z)}
+   where draw puts its lines and words on the sheet in paper mm (shLine, shRect, shT, shP) inside box {x,y,w,h}, z being the sheet's text unit, and may give back
+   {lg:[legend rows as the plans have them], notes:['...']}. The sheet takes the set's title block and its place in the drawing list by its number.
+   A provider or a drawing that fails leaves a note on that sheet and the rest of the set as it is. shAddSheets gives a function that takes the provider out again. */
+const SH_EXTRA=[];
+function shAddSheets(fn){if(typeof fn!=='function')return()=>{};SH_EXTRA.push(fn);if(typeof shSetC!=='undefined')shSetC=null;return()=>{const i=SH_EXTRA.indexOf(fn);if(i>=0)SH_EXTRA.splice(i,1);shSetC=null}}
+function shExtraSheets(cfg,m){const out=[],ids=new Set();SH_EXTRA.forEach(fn=>{let L=[];try{L=fn(cfg,m)||[]}catch(e){console.warn('sheets: a provider of extra sheets failed',e);return}
+  L.forEach(q=>{if(!q||typeof q.draw!=='function'||!/^[A-Za-z0-9_.:-]{1,48}$/.test(String(q.id||''))||!q.no)return;if(cfg.stage<(+q.stage===1?1:2))return;const id='x-'+q.id;if(ids.has(id))return;ids.add(id);
+    out.push({id,no:String(q.no).slice(0,24),title:String(q.title||q.no).slice(0,120),type:'extra',draw:q.draw,scale:SH_SCALES.includes(+q.scale)?+q.scale:null,empty:false})})});return out}
+function shExtraSheet(C,cfg,m,s,A){const box=shRoomFor(cfg.size,'plan');let info=null;try{info=s.draw(C,box,A.z)}catch(e){console.warn('sheets: an extra sheet could not be drawn',e);shT(C,box.x,box.y+A.z*3,'This drawing could not be made from the model.',A.z*1.4,{c:SH_MUTE});info={notes:[String(e&&e.message||e).slice(0,200)]}}
+  info=info&&typeof info==='object'?info:{};return{lg:Array.isArray(info.lg)?info.lg:[],notes:Array.isArray(info.notes)?info.notes.map(String):[]}}
