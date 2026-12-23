@@ -96,7 +96,7 @@ function checksRun(){syncFloorOut(S);ensureBld(S);const out={};
 function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,txt,btn)=>`<div class="pv-row ${st}"><span class="mk">${st==='ok'?'✓':st==='bad'?'✗':'?'}</span><span style="flex:1"><b>${name}</b><br><span class="muted">${txt}</span></span>${btn||''}</div>`,B=(a,t)=>`<button class="btn sm ghost" type="button" data-chk="${a}">${t}</button>`;
   let h=`<p class="big">Checks</p><p class="muted">Every check on this plan in one place. All of them are advisory.</p>`;
   /* 1 travel distance */
-  {const res=EG.res&&!EG.res.err?EG.res:null,lim=fireCfg().travel;h+=row('Travel distance to exits',!res?'na':(res.worst>lim||res.unreached?'bad':'ok'),!res?(egressExits().length?'Not run on this floor yet.':'No exits marked yet.'):`Longest ${(res.worst/1000).toFixed(1)} m against ${(lim/1000).toFixed(0)} m${res.unreached?` · ${res.unreached} room${res.unreached>1?'s':''} cannot reach an exit`:''} · this floor`,B('fire','Run'))}
+  {const res=EG.res&&!EG.res.err?EG.res:null,lim=fireCfg().travel;h+=row('Travel distance to exits',!res?'na':(res.worst>lim||res.unreached?'bad':'ok'),!res?(egressExits().length?'Not run on this floor yet.':'No exits marked yet.'):`Longest ${(res.worst/1000).toFixed(1)} m against ${fireSay()}${res.unreached?` · ${res.unreached} room${res.unreached>1?'s':''} cannot reach an exit`:''} · this floor`,B('fire','Run'))}
   /* 2 roof PV */
   {let r=null;try{r=pvCheck()}catch(e){}const f=r&&r.n?r.rows.filter(x=>x.ok===false).length:0;h+=row('Roof solar PV · Fire Code Cl. 10.2.1',!r||!r.n?'na':f?'bad':'ok',!r||!r.n?'No PV modules on the roof.':`${r.n} modules in ${r.arrays} ${r.arrays===1?'array':'arrays'} · ${f?f+(f===1?' issue':' issues'):'layout rules met'}`,r&&r.n?B('pv','Details'):'')}
   /* 3 space entitlement */
@@ -129,15 +129,18 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(a==='plan'){checksRun();renderFire();toast('Plan checked on every floor')}
   else if(a==='secz')showTab('secz',true)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-back]');if(b)showTab(b.dataset.back,true)});
+/* under the limit box: the limit and where it comes from, and the way back from a typed one */
+const fireSrc=()=>{const f=fireFrom();return fireSay(f)+(f.by==='typed'?'. Clear the box to go back to the app\'s own limit.':'. Type a figure to use your own.')};
 function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const cfg=fireCfg(),exN=egressExits().length,sel1=selList();const canMark=sel1.length===1&&(isOpening(sel1[0])||isCore(sel1[0]));
+  if(egressFresh())render();
   let res=EG.res&&!EG.res.err?EG.res:null;
   let h=checksHTML()+`<p class="big" data-sec="travel" style="margin-top:18px">Travel distance to exits</p>
   <div class="fire-banner"><b>Advisory only.</b> Shows the walking distance from every point to the nearest marked exit (routed through doors, not through walls). The limit below only colours the plan — it is <b>not</b> an SCDF compliance sign-off. Confirm figures with your QP / fire consultant.</div>
   <div class="sec">Exits</div><p class="muted">${exN?`${exN} exit${exN>1?'s':''} marked.`:'No exits marked yet.'} Select a door or an exit stair on the plan, then tick it as a final exit.</p>
   ${canMark?`<div class="row"><button class="btn sm" type="button" data-fire="markexit">${sel1[0].exit?'Unmark':'Mark'} “${esc(sel1[0].name||'selected')}” as exit</button></div>`:'<p class="muted">Tip: the “Final exit (egress)” tick also appears in the Selection tab when a door or stair is selected.</p>'}
   <div class="sec">Highlight over (mm)</div>
-  <div class="fld"><label>Max travel distance<input type="number" data-fire-lim="travel" value="${cfg.travel}" step="1000" min="1000"></label><span></span></div>${fireRule()?'<p class="muted">From rule ARC-41, for this building\'s use, its ways out and its sprinklers. Type a figure to use your own.</p>':''}
+  <div class="fld"><label>Max travel distance<input type="number" data-fire-lim="travel" value="${cfg.travel}" step="1000" min="1000"></label><span></span></div><p class="muted" data-fire-src>${esc(fireSrc())}</p>
   <div class="row"><button class="btn sm primary" type="button" data-fire="run">Show distances</button>${res?`<button class="btn sm" type="button" data-fire="toggle">${EG.on?'Hide overlay':'Show overlay'}</button>`:''}</div>`;
   if(EG.res&&EG.res.err)h+=`<p class="muted" style="color:var(--danger);margin-top:8px">${esc(EG.res.err)}</p>`;
   if(res){const okTravel=res.worst<=cfg.travel&&!res.unreached;
@@ -145,12 +148,13 @@ function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(documen
     const sorted=res.rooms.slice().sort((a,b)=>(b.reach?b.mx:1e18)-(a.reach?a.mx:1e18));
     h+=`<div class="sec">Distance to nearest exit, by room</div>`;
     sorted.forEach(r=>{h+=`<div class="fire-row"><span>${esc(r.name)}</span><b class="${r.reach?(r.fail?'bad':'ok'):'bad'}">${r.reach?(r.mx/1000).toFixed(1)+' m'+(r.fail?' ⚠':''):'no route'}</b></div>`});
-    h+=`<div class="eg-legend"><span><i style="background:#1f9d55"></i>near exit</span><span><i style="background:#f5b301"></i>at limit</span><span><i style="background:#e5484d"></i>over limit</span><span><i style="background:#9678aa"></i>no route</span></div>
+    h+=`<div class="eg-legend"><span><i style="background:#1f9d55"></i>near exit</span><span><i style="background:#f5b301"></i>at limit, ${esc(fireSay())}</span><span><i style="background:#e5484d"></i>over limit</span><span><i style="background:#9678aa"></i>no route</span></div>
     <p class="muted" style="margin-top:8px">The overlay colours each point by its walking distance to the nearest exit. Each room label on the plan shows its longest distance.</p>`;}
   h+=`<div data-sec="pv" style="margin-top:18px">${pvHTML()}</div>`;
   el.innerHTML=h;
 }
-$('#p-fire').addEventListener('input',e=>{const lm=e.target.dataset.fireLim;if(lm){S.fire=Object.assign({},fireCfg(),{[lm]:Math.max(1,num(e.target.value,FIRE_DEF[lm]))});markDirty();if(EG.on)egressRun(true)}});
+$('#p-fire').addEventListener('input',e=>{const lm=e.target.dataset.fireLim;if(lm){/* only the figure typed is kept: the others go on following the building. An empty box gives the limit back to the app */const v=e.target.value.trim(),f=Object.assign({},S.fire);if(v===''||!(num(v,0)>0))delete f[lm];else f[lm]=Math.max(1,num(v,FIRE_DEF[lm]));S.fire=Object.keys(f).length?f:undefined;markDirty();const src=$('#p-fire [data-fire-src]');if(src)src.textContent=fireSrc();if(EG.on)egressRun(true)}});
+$('#p-fire').addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.fireLim&&!e.target.value)setTimeout(renderFire,0)});
 /* each visit to a limit box is one undo step, as with the cost boxes (audit F11: the limits changed with no step of their own, so Undo skipped them) */
 let firePre=null;
 $('#p-fire').addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.fireLim)firePre=snapState()});
