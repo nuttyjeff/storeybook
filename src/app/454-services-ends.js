@@ -97,11 +97,7 @@ function svcTxtBox(cx,cy,txt,size,g){const hl=String(txt).length*size*0.31+size*
 function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
   S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const B=svcRoomLblBox(o,roomLblC(o));if(B)out.push(B)});return out}
 /* one room's text box when its text stands at c, or null when the room is too small on screen to carry any */
-function svcRoomLblBox(o,c){const nl=LY('labels'),na=LY('areas'),k=V.k;if(!nl&&!na)return null;const b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return null;let hl=0,y0=Infinity,y1=-Infinity;
-    if(nl){hl=Math.max(hl,(o.name||'Room').length*fs(13)*0.31);y0=Math.min(y0,c[1]-fs(3)-fs(13)*0.85);y1=Math.max(y1,c[1]+fs(2))}
-    if(na){const t=(Math.abs(polyArea(o.pts))/1e6).toFixed(1)+' m²',by=c[1]+(nl?fs(13):0);hl=Math.max(hl,t.length*fs(11)*0.31);y0=Math.min(y0,by-fs(11)*0.85);y1=Math.max(y1,by+fs(3))}
-    if(nl&&o.fc!=null){y1+=fs(13);hl=Math.max(hl,fs(11)*9)}
-    return{x0:c[0]-hl-fs(3),y0:y0-fs(1),x1:c[0]+hl+fs(3),y1:y1+fs(1),room:o.id}}
+function svcRoomLblBox(o,c){const f=roomTxtFit(o,c);if(!f)return null;const y1=f.top+f.h+(LY('labels')&&o.fc!=null?13:0),w=LY('labels')&&o.fc!=null?Math.max(f.w,50):f.w;return{x0:c[0]-fs(w+3),y0:c[1]+fs(f.top-1),x1:c[0]+fs(w+3),y1:c[1]+fs(y1+1),room:o.id}}
 /* the risers' labels: each beside its riser; risers whose labels would run into each other or into a neighbour are listed one under another to the
    right of the group, each name with a thin leader to its riser. Gives the SVG and the boxes it takes */
 function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(13),gap=fs(4);
