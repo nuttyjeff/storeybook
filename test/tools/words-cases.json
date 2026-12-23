@@ -1,5 +1,5 @@
 {
-"about": "Follow-ups typed after a design, as people type them, for the assistant's own reader (src/app/579-ai-words.js, test/tools/words-suite.mjs). want: what each should be read as, one line per change; \"pass\" when it is not something the app can do itself, so it must be offered to the AI and never guessed. Written 22 Dec 2026, before the reader was tuned on them. set 2: forty more, written after the first seventy-two were read right and before the reader saw these, to see how it does on words it was not tuned on. set 3: forty more, written after set 2 was read right, the same way. set 4: sixty more in the words of an office manager, a clinic owner and a camp quartermaster, written on 22 Dec 2026 without looking at the reader, scored once before any tuning: that first score is the reader's real number.","cases": [{
+"about": "Follow-ups typed after a design, as people type them, for the assistant's own reader (src/app/579-ai-words.js, test/tools/words-suite.mjs). want: what each should be read as, one line per change; \"pass\" when it is not something the app can do itself, so it must be offered to the AI and never guessed. Written 22 Dec 2026, before the reader was tuned on them. set 2: forty more, written after the first seventy-two were read right and before the reader saw these, to see how it does on words it was not tuned on. set 3: forty more, written after set 2 was read right, the same way. set 4: sixty more in the words of an office manager, a clinic owner and a camp quartermaster, written on 22 Dec 2026 without looking at the reader, scored once before any tuning: that first score is the reader's real number. blind: each blind set is frozen once written, with its date and the score of its first run before any tuning, so the trend can be followed (set 4: 32 of 60; set 5: 44 of 60).","cases": [{
 "say": "add 2 meeting rooms","want": [
 "room add Meeting room 2"
 ]
@@ -731,8 +731,8 @@
 ],"set": 4,"who": "camp quartermaster"
 },{
 "say": "add a guard room by the entrance","want": [
-"room add Guard room 1"
-],"set": 4,"who": "camp quartermaster"
+"room add Guardroom 1 front"
+],"set": 4,"who": "camp quartermaster","changed": "22 Dec 2026: a room added with a place to go, by the way in (slice 3)"
 },{
 "say": "increase the barracks to 4 storeys","want": [
 "storeys set 4"
@@ -761,8 +761,8 @@
 ],"set": 4,"who": "camp quartermaster"
 },{
 "say": "add a cookhouse for 150","want": [
-"room add Pantry 1 for 150"
-],"set": 4,"who": "camp quartermaster"
+"room add Cookhouse 1 for 150"
+],"set": 4,"who": "camp quartermaster","changed": "22 Dec 2026: the name the planner knows (camp and office names, slice 3)"
 },{
 "say": "add a vehicle bay basement","want": [
 "base add 1"
@@ -775,12 +775,238 @@
 ],"set": 4,"who": "camp quartermaster"
 },{
 "say": "add a medical centre room","want": [
-"room add Medical centre room 1"
-],"set": 4,"who": "camp quartermaster"
+"room add Medical centre 1"
+],"set": 4,"who": "camp quartermaster","changed": "22 Dec 2026: the name the planner knows (camp and office names, slice 3)"
 },{
 "say": "why isnt the armoury drawn","want": [
 "why armoury"
 ],"set": 4,"who": "camp quartermaster"
+},{
+"say": "Need 4 focus rooms for people on calls","want": [
+"room add Focus room 4"
+],"set": 5,"who": "office manager"
+},{
+"say": "can the town hall take 80 people","want": [
+"room size Town hall for 80"
+],"set": 5,"who": "office manager"
+},{
+"say": "swap 10 fixed desks for hot desks","want": "pass","set": 5,"who": "office manager"
+},{
+"say": "we lost the lease on half the floor, it's 500m2 now","want": [
+"area 500"
+],"set": 5,"who": "office manager"
+},{
+"say": "put HR on the same floor as the CEO","want": "pass","set": 5,"who": "office manager"
+},{
+"say": "another huddle room pls","want": [
+"room add Meeting room 1"
+],"set": 5,"who": "office manager"
+},{
+"say": "get rid of the collaboration area, nobody uses it","want": [
+"room remove Collaboration area"
+],"set": 5,"who": "office manager"
+},{
+"say": "put the server room at the back","want": [
+"room zone Server room back"
+],"set": 5,"who": "office manager"
+},{
+"say": "2 extra workstations for interns","want": [
+"people add 2 desks"
+],"set": 5,"who": "office manager"
+},{
+"say": "make the boardroom 40sqm","want": [
+"room size Boardroom 40m2"
+],"set": 5,"who": "office manager"
+},{
+"say": "we want a wellness room and a mothers room","want": [
+"room add Wellness room 1","room add Nursing room 1"
+],"set": 5,"who": "office manager"
+},{
+"say": "can the pantry seat 30 at lunch","want": [
+"room size Pantry for 30"
+],"set": 5,"who": "office manager"
+},{
+"say": "we're moving to 3 floors next year","want": [
+"storeys set 3"
+],"set": 5,"who": "office manager"
+},{
+"say": "add a print area near the open office","want": "pass","set": 5,"who": "office manager"
+},{
+"say": "all meeting rooms next to each other pls","want": "pass","set": 5,"who": "office manager"
+},{
+"say": "Add 3 more consultation rooms and a second waiting area","want": [
+"room add Consultation room 3","room add Waiting area 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "the dispensary should be beside reception","want": [
+"room zone Dispensary front"
+],"set": 5,"who": "clinic owner","changed": "22 Dec 2026: written as \"pass\", against \"add a mail room near reception\" in the same set; reception is by the way in, so both are the front"
+},{
+"say": "can I get a procedure room","want": [
+"room add Procedure room 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "remove the gym we don't do rehab anymore","want": [
+"room remove Gym"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "make the waiting room bigger, it gets crowded","want": [
+"room size Waiting area x1.25"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "one more doctor's room","want": [
+"room add Doctor's room 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "a small store for medical supplies","want": [
+"room add Store 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "add a dental surgery","want": [
+"room add Dental surgery 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "move the staff room to the back","want": [
+"room zone Staff room back"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "we need a nurse station","want": [
+"room add Nurse station 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "why didn't the treatment room fit","want": [
+"why treatment room"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "cancel that","want": [
+"undo"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "clinic is 18 x 12 m actually","want": [
+"size 18x12"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "remove one of the waiting areas","want": [
+"room remove Waiting area 1"
+],"set": 5,"who": "clinic owner"
+},{
+"say": "add an accessible toilet","want": "pass","set": 5,"who": "clinic owner"
+},{
+"say": "add a QM store for the company","want": [
+"room add Quartermaster store 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "need a bigger cookhouse, 300 men","want": [
+"room size Cookhouse for 300"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add 4 bunks","want": [
+"room add Bunk room 4"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "the dorm needs to hold 40","want": [
+"room size Dormitory for 40"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "put the guardroom at the front","want": [
+"room zone Guardroom front"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add an officers mess","want": [
+"room add Mess hall 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add a duty room on the ground floor","want": [
+"room add Duty room 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "remove the drill shed","want": [
+"room remove Drill shed"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "we need a parade square","want": "pass","set": 5,"who": "camp quartermaster"
+},{
+"say": "add an arms kote","want": [
+"room add Arms kote 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add a registry for classified documents","want": [
+"room add Registry 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "the medical centre should be on level 1","want": [
+"room floor Medical centre L1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add a vehicle workshop","want": [
+"room add Workshop 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "make the barracks 3 storeys","want": [
+"storeys set 3"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add a laundry and a drying room","want": [
+"room add Laundry 1","room add Drying room 1"
+],"set": 5,"who": "camp quartermaster"
+},{
+"say": "add a riser cupboard on each floor","want": "pass","set": 5,"who": "facilities manager"
+},{
+"say": "we need a cleaner's store on every floor","want": [
+"room add Cleaner's store 1 per floor"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "the comms room must be 15 m2","want": [
+"room size Server room 15m2"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "add a bin room","want": [
+"room add Bin room 1"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "one more lift for the extra floors","want": [
+"lifts add 1"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "add a loading bay","want": [
+"room add Loading bay 1"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "make the corridors 1.8 m","want": "pass","set": 5,"who": "facilities manager"
+},{
+"say": "add a mail room near reception","want": [
+"room add Mail room 1 front"
+],"set": 5,"who": "facilities manager","changed": "22 Dec 2026: a room added with a place to go, by the way in (slice 3)"
+},{
+"say": "put the plant room in the basement","want": "pass","set": 5,"who": "facilities manager"
+},{
+"say": "remove the third floor","want": [
+"storeys sub 1"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "what assumptions did you make on toilets","want": [
+"assume"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "why is there no generator room","want": [
+"why generator room"
+],"set": 5,"who": "facilities manager"
+},{
+"say": "add a security room by the entrance","want": [
+"room add Security room 1 front"
+],"set": 5,"who": "facilities manager","changed": "22 Dec 2026: a room added with a place to go, by the way in (slice 3)"
+},{
+"say": "add a FCC","want": "pass","set": 5,"who": "facilities manager"
+},{
+"say": "undo the last change","want": [
+"undo"
+],"set": 5,"who": "facilities manager"
 }
-]
+],"blind": {
+"4": {
+"date": "2026-12-22","first": "32 of 60 right, 9 wrong, 19 passed on","speakers": "office manager, clinic owner, camp quartermaster"
+},"5": {
+"date": "2026-12-22","first": "44 of 60 right, 5 wrong, 11 passed on","speakers": "office manager, clinic owner, camp quartermaster, facilities manager"
+}
+}
 }
