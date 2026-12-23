@@ -203,7 +203,7 @@ function wfigStep(dt){
   if(!go&&!air)y+=Math.min(loc[0].y,loc[1].y)-an;
   /* climbing, the hips keep one height over the slope: what the leg behind allows going up, and the leg in front going down */else if(climb){const a=W.up>0.5?st*C-lead:lead,g=S1.ri/S1.g,rise=S1.ri/2+(65-a)*g+(W.up>0.5?60:25-130*g);y+=W.st*(Math.min(H0+55,an+15+rise+Math.sqrt(Math.max(1e5,(L1+L2)**2-a*a)))-H0-14*mv*Math.cos(4*Math.PI*W.ph))}
   let top=1e4;W.feet.forEach((f,i)=>{const h=hipAt(f,0),l=loc[i],r=(L1+L2-1)**2-(l.x-h[0])**2-(l.z-h[2])**2,m=dt*1600,slack=f.sl=f.on?0:air?400:f.sl+Math.max(-m,Math.min(m,Math.min(f.t/0.2,(1-f.t)/0.45,1)*220-f.sl));top=Math.min(top,l.y+15+Math.sqrt(Math.max(300**2,r))+slack)});
-  /* never higher than both legs reach; eased towards what they can reach, so that it comes to rest */top=Math.max((790-110*W.st)*k,top);W.py=y=Math.min(top,W.py+(Math.min(top,y)-W.py)*ease(go||air?16:8));if(Math.abs(y-p0)>0.1)busy=true;A.position.set(px*s,base*s,py*s);A.rotation.y=by;hp.position.y=y*s;hp.rotation.set(-W.lean*0.35,tw,0,'YXZ');
+  /* never higher than both legs reach; eased towards what they can reach, so that it comes to rest */top=Math.max((790-110*W.st)*k,top);W.py=y=Math.min(top,W.py+(Math.min(top,y)-W.py)*ease(go||air?16-8*W.st:8));if(Math.abs(y-p0)>0.1)busy=true;A.position.set(px*s,base*s,py*s);A.rotation.y=by;hp.position.y=y*s;hp.rotation.set(-W.lean*0.35,tw,0,'YXZ');
   B[1].rotation.set(-W.lean*0.35,-tw*0.6,0);B[2].rotation.set(-W.lean*0.4,-tw*1.1-W.rel*0.18,0);B[3].rotation.set(W.lean*0.4+W.pitch*0.3,-W.rel*0.3+tw*0.3,0);B[4].rotation.set(W.lean*0.5+W.pitch*0.7,-W.rel*0.42+tw*0.4,0);
   const q=new T.Quaternion(),q2=new T.Quaternion(),E=new T.Euler();
   W.feet.forEach((f,i)=>{const o=i?13:5,l=loc[i],h=hipAt(f,y);
