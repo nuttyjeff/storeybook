@@ -1,0 +1,149 @@
+/* AI Connector: everything a Pages Function answers for it, on the site's own address. For any AI that takes a remote MCP server; nothing here is one vendor's.
+
+     POST /api/ai-connector/mcp[/<agent>]   the address a person gives to their AI (Model Context Protocol, streamable HTTP). One for each of their agents
+     GET  /api/ai-connector/live            the StoreyBook tab's WebSocket
+     GET  /api/ai-connector/authorize       the sign-in page;  POST /approve  its Connect button
+     POST /api/ai-connector/token, /register, /revoke
+     GET  /.well-known/oauth-protected-resource[/api/ai-connector/mcp[/<agent>]]  and  /.well-known/oauth-authorization-server
+
+   Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404.
+   It needs no key, passcode or setting, never reads any, and never calls an AI. The person's own AI calls it, on the person's own plan */
+import { LIMITS, sha, json, readBody, readToken, isLink, isKey, isCode, cleanCode, random } from './common.js';
+import { answer } from './mcp.js';
+import { isAgent, agentOf } from './agents.js';
+import { identify, register } from './identity.js';
+import { linkPage, stopPage } from './page.js';
+
+const BASE = '/api/ai-connector', MCP = BASE + '/mcp', PRM = '/.well-known/oauth-protected-resource';
+const notFound = () => json({ error: 'not_found' }, 404);
+/* the agent an address is for, or '' when it is not one of ours */
+const agentAt = path => path === MCP ? 'main' : path.startsWith(MCP + '/') && isAgent(path.slice(MCP.length + 1)) && path !== MCP + '/main' ? path.slice(MCP.length + 1) : '';
+const agentUrl = (site, a) => site + MCP + (a === 'main' ? '' : '/' + a);
+const agentOfUrl = (site, r) => typeof r === 'string' && r.startsWith(site + '/') ? agentAt(r.slice(site.length)) : '';
+
+const link = (env, name) => env.LINK.get(env.LINK.idFromName(name));
+const ask = (env, name, op, body) => link(env, name).fetch('https://link/' + op, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+const rate = async (env, request, op, body) => (await ask(env, 'rate:' + (await sha(request.headers.get('cf-connecting-ip') || 'here')), op, body));
+
+const who = (request, env, u, id, back) => identify(env, u, id, back, async () => (await rate(env, request, 'few', {})).ok);
+const back = (to, site, q) => { const r = new URL(to); for (const k in q) if (q[k]) r.searchParams.set(k, q[k]); r.searchParams.set('iss', site); return r.href; };
+
+async function authorize(request, env, u, site) {
+  const nonce = random(), q = k => u.searchParams.get(k) || '', to = q('redirect_uri'), w = await who(request, env, u, q('client_id'), to);
+  /* until the return address is known to be good, nothing is sent anywhere */
+  if (w.error) return stopPage(w.error, nonce);
+  const agent = agentOfUrl(site, q('resource')), wrong = q('response_type') !== 'code' ? 'unsupported_response_type' : q('code_challenge_method') !== 'S256' || !/^[\w-]{43}$/.test(q('code_challenge')) ? 'invalid_request' : !agent ? 'invalid_target' : q('state').length > 2000 ? 'invalid_request' : '';
+  if (wrong && w.kind === 'unknown') return stopPage('The AI asked in a way StoreyBook does not take.', nonce);
+  if (wrong) return new Response(null, { status: 302, headers: { location: back(to, site, { error: wrong, state: q('state').slice(0, 2000) }), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+  return linkPage({ who: w, agent: agentOf(agent), to: BASE + '/approve', no: back(to, site, { error: 'access_denied', state: q('state') }), ask: { client_id: q('client_id'), redirect_uri: to, challenge: q('code_challenge'), state: q('state'), resource: q('resource') }, page: random(), nonce });
+}
+const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assistant, pick AI Connector, press Connect an AI, then come back and press Connect.';
+const NOT = {
+  shut: SHUT, key: SHUT,
+  other: 'StoreyBook does not know this AI. In StoreyBook press Connect an AI, choose Another AI, and type the letters it shows.',
+  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, under AI Connector, end one of them first.`,
+  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, under AI Connector, remove one first.`,
+};
+async function approve(request, env, u, site) {
+  if (request.headers.get('origin') !== site || !/^application\/json\b/.test(request.headers.get('content-type') || '')) return json({ say: 'Not allowed.' }, 403);
+  const t = await readBody(request, LIMITS.form), no = () => json({ say: 'That did not work. Start again from your AI.' }, 400);
+  let b;
+  try { b = JSON.parse(t); } catch (e) { return no(); }
+  const a = (b && b.ask) || {}, agent = agentOfUrl(site, a.resource);
+  if (!agent || typeof a.client_id !== 'string' || !/^[\w-]{43}$/.test(String(a.challenge))) return no();
+  /* looked at again: what the page sends back is not taken on trust */
+  const w = await who(request, env, u, a.client_id, a.redirect_uri);
+  if (w.error) return json({ say: w.error }, 400);
+  let name = '', key = null;
+  if (b.key != null) {
+    if (w.kind === 'unknown') return json({ say: NOT.other }, 400);
+    if (!isKey(b.key)) return json({ say: SHUT }, 400);
+    key = b.key;
+    name = await sha(key);
+  } else {
+    const code = cleanCode(b.code);
+    if (!isCode(code)) return json({ say: 'That is not a StoreyBook code. It has 8 letters and no vowels.' }, 400);
+    const h = await rate(env, request, 'hit', { page: String(b.page || '').slice(0, 60) });
+    if (!h.ok) return json({ say: h.page ? 'Too many tries. Start again from your AI.' : 'Too many tries. Wait a minute, then try again.' }, 429);
+    name = (await ask(env, 'code:' + (await sha(code)), 'take', {})).link || '';
+    if (!name) return json({ say: 'That code is wrong, used or older than 10 minutes. Press Connect an AI in StoreyBook for a new one.' }, 400);
+  }
+  const r = await ask(env, name, 'approve', { key, link: name, client: a.client_id, redirect: a.redirect_uri, challenge: a.challenge, resource: a.resource, site, app: w.app, kind: w.kind, agent });
+  if (!r.code) return json({ say: NOT[r.error] || SHUT }, 400);
+  return json({ to: back(a.redirect_uri, site, { code: r.code, state: String(a.state || '').slice(0, 2000) }) });
+}
+async function token(request, env, u, site) {
+  if (!/^application\/x-www-form-urlencoded\b/.test(request.headers.get('content-type') || '')) return json({ error: 'invalid_request' }, 400);
+  const t = await readBody(request, LIMITS.form);
+  if (t == null) return json({ error: 'invalid_request' }, 413);
+  const f = new URLSearchParams(t), g = f.get('grant_type'), res = f.get('resource');
+  if (res && !agentOfUrl(site, res)) return json({ error: 'invalid_target' }, 400);
+  if (g !== 'authorization_code' && g !== 'refresh_token') return json({ error: 'unsupported_grant_type' }, 400);
+  const k = g === 'authorization_code' ? readToken(f.get('code'), 'c') : readToken(f.get('refresh_token'), 'r');
+  if (!k) return json({ error: 'invalid_grant' }, 400);
+  const r = await ask(env, k.link, 'token', { grant: g, code: f.get('code'), refresh: f.get('refresh_token'), verifier: f.get('code_verifier') || '', client: f.get('client_id') || '', redirect: f.get('redirect_uri') || '', resource: res || '', site });
+  return json(r, r.error ? 400 : 200, { pragma: 'no-cache' });
+}
+async function mcp(request, env, u, site, agent) {
+  const o = request.headers.get('origin');
+  if (o !== null && o !== site) return json({ error: 'wrong origin' }, 403);
+  if (request.method !== 'POST') return json({ error: 'POST only' }, 405, { allow: 'POST' });
+  const no = () => json({ error: 'invalid_token' }, 401, { 'www-authenticate': `Bearer resource_metadata="${site}${PRM}${u.pathname}", scope="plan"` });
+  const m = /^Bearer +(\S+)$/i.exec(request.headers.get('authorization') || ''), k = m && readToken(m[1], 'a');
+  if (!k) return no();
+  const t = await readBody(request, LIMITS.body);
+  if (t == null) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'The request is over 256 KB' } }, 413);
+  let b;
+  try { b = JSON.parse(t); } catch (e) { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } }, 400); }
+  /* who this is and what they may do now, before anything is answered. The link object looks again at the call itself, and so does the tab */
+  const w = await ask(env, k.link, 'auth', { token: m[1], site, agent });
+  if (!w.ok) return no();
+  const r = await answer(b, request.headers, w.who, (tool, args) => ask(env, k.link, 'call', { token: m[1], site, agent, tool, args }));
+  if (r.status === 401) return no();
+  return r.body ? json(r.body, r.status) : new Response(null, { status: r.status });
+}
+
+export async function onRequest({ request, env }) {
+  if (!env || !env.LINK) return notFound();
+  const u = new URL(request.url), site = u.origin, p = u.pathname, is = (m, x) => p === x && request.method === m;
+  try {
+    const agent = agentAt(p);
+    if (agent) return await mcp(request, env, u, site, agent);
+    if (is('GET', BASE + '/live')) {
+      const l = u.searchParams.get('l');
+      if (request.headers.get('origin') !== site) return json({ error: 'wrong origin' }, 403);
+      if (!isLink(l)) return json({ error: 'no link' }, 400);
+      const h = new Headers(request.headers);
+      h.set('x-link', l);
+      return await link(env, l).fetch(new Request('https://link/live', { headers: h }));
+    }
+    if (is('GET', BASE + '/authorize')) return await authorize(request, env, u, site);
+    if (is('POST', BASE + '/approve')) return await approve(request, env, u, site);
+    if (is('POST', BASE + '/token')) return await token(request, env, u, site);
+    if (is('POST', BASE + '/register')) {
+      let d = null;
+      try { d = JSON.parse(await readBody(request, LIMITS.form)); } catch (e) {}
+      const r = d && typeof d === 'object' ? register(d) : { error: 'invalid_client_metadata' };
+      return json(r, r.error ? 400 : 201);
+    }
+    if (is('POST', BASE + '/revoke')) {
+      const t = new URLSearchParams((await readBody(request, LIMITS.form)) || '').get('token'), k = readToken(t, 'r') || readToken(t, 'a');
+      if (k) await ask(env, k.link, 'revoke', { token: t });
+      return json({});
+    }
+    if (request.method === 'GET' && (p === PRM || p.startsWith(PRM + '/'))) {
+      const a = p === PRM ? 'main' : agentAt(p.slice(PRM.length));
+      return a ? json({ resource: agentUrl(site, a), authorization_servers: [site], scopes_supported: ['plan'], bearer_methods_supported: ['header'], resource_name: a === 'main' ? 'StoreyBook' : 'StoreyBook, ' + agentOf(a).name }) : notFound();
+    }
+    if (is('GET', '/.well-known/oauth-authorization-server'))
+      return json({
+        issuer: site, authorization_endpoint: site + BASE + '/authorize', token_endpoint: site + BASE + '/token', registration_endpoint: site + BASE + '/register', revocation_endpoint: site + BASE + '/revoke',
+        response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'], revocation_endpoint_auth_methods_supported: ['none'],
+        scopes_supported: ['plan'], client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true,
+      });
+    return notFound();
+  } catch (e) {
+    /* a code, never what was in the request */
+    return json({ error: 'server_error' }, 500);
+  }
+}

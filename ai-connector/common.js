@@ -1,18 +1,22 @@
-/* StoreyBook connector: the numbers and small helpers the Functions (service.js) and the link object (link.js) share. No secret is kept here or needed anywhere:
+/* AI Connector: the numbers and small helpers the Functions (service.js) and the link object (link.js) share. No secret is kept here or needed anywhere:
    every token is random and only its SHA-256 is stored */
 export const LIMITS = {
   body: 256 * 1024,          /* bytes a request to the connector may hold */
   form: 16 * 1024,           /* and one to the sign-in endpoints */
   out: 120000,               /* characters a tool answer may hold */
-  open: 10 * 60e3,           /* how long "Link Claude" stays open, and its 8-letter code */
+  open: 10 * 60e3,           /* how long "Connect an AI" stays open, and its 8-letter code */
   authCode: 60e3,            /* the authorization code */
   access: 3600e3,            /* the access token */
   refresh: 30 * 86400e3,     /* the refresh token, since its last use */
   hello: 5000,               /* a socket that has not said whose it is by then is closed */
   ack: 20000,                /* the tab has this long to say it has the call */
-  work: 100000,              /* and this long to finish it */
+  work: 45000,               /* and this long to finish it before the AI is told that it is still at work */
   back: 6000,                /* a tab that dropped its line just now is waited for this long */
-  perMinute: 60, perDay: 2000, waiting: 4, apps: 5, sockets: 3,
+  perMinute: 60, perDay: 2000, waiting: 4, sockets: 3,
+  agents: 8,                 /* agents a person may have, the general assistant among them */
+  apps: 8,                   /* AIs connected at once. A ninth is refused, never let in at another's expense */
+  returns: 8, client: 1500,  /* return addresses a registration may hold, and the characters of a client id */
+  identity: 5 * 1024, identityKeep: 3600e3, identityPerMinute: 10,
   triesPerPage: 5, triesPerMinute: 10,
 };
 /* 20 letters with no vowels, so a code never spells a word (RFC 8628, section 6.1) */
@@ -29,7 +33,7 @@ export const sha = async s => hex(await crypto.subtle.digest('SHA-256', new Text
 export const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const s256 = async s => b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
 export const random = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
-/* sbc_<kind>_<link>_<grant>_<random>: kind a access, r refresh, c authorization code. The link is the hash of the browser's key: a name, not a secret */
+/* sbc.<kind>.<link>.<grant>.<random>: kind a access, r refresh, c authorization code. The link is the hash of the browser's key: a name, not a secret */
 export const makeToken = (kind, link, grant) => `sbc.${kind}.${link}.${grant}.${random()}`;
 export function readToken(t, kind) {
   const m = /^sbc\.([arc])\.([0-9a-f]{64})\.([0-9a-f]{16})\.([\w-]{43})$/.exec(String(t || ''));

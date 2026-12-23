@@ -1,7 +1,7 @@
-# The StoreyBook link Worker: one class, Link, a Durable Object that lets a person's Claude and the StoreyBook tab they have open meet.
+# StoreyBook's AI Connector, the link Worker: one class, Link, a Durable Object where a person's own AI and the StoreyBook tab they have open meet.
 # NOT DEPLOYED. Creating it, and binding it to the Pages project, is the owner's decision (see README.md in this folder).
 # It has no public address: only the Pages Functions of the same account, through the binding LINK, can reach it.
-name = "storeybook-link"
+name = "storeybook-ai-connector"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
