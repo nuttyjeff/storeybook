@@ -18,6 +18,7 @@ function frameFree(){/* the Accept bar first in its place (499) */try{uxClear()}
 function frameWin(box){const e=$('#ai-panel .ai-panel');if(PHONE()||!e||$('#ai-panel').hidden)return null;const r=e.getBoundingClientRect();if(!r.width||r.right<=box.left||r.left>=box.right)return null;
   const side=q=>{const p=$(q);if(!p||p.hidden)return null;const b=p.getBoundingClientRect();return b.width?b:null},wp=side('#whole-pg'),L0=side('#d-lib'),R0=side('#d-insp'),cx=box.left+box.width/2,hw=box.width/2;
   let l=box.left,q=box.right;[wp,L0].forEach(b=>{if(b&&b.right<cx)l=Math.max(l,b.right)});if(R0&&R0.left>cx)q=Math.min(q,R0.left);
+  /* and room for the floors' names at the building's left edge */if(bldView&&S.bld&&S.bld.levels.length>1)l+=34;
   const A=[l,Math.min(q,r.left)],B=[Math.max(l,r.right),q],[a,b]=A[1]-A[0]>=B[1]-B[0]?A:B;return b-a<hw*0.4?null:{l:(cx-a)/hw,r:(b-cx)/hw}}
 /* the box to frame, in 3D units, about the point looked at: half its width, height and depth */
 function frameBox(){const h=T3.box;return h?{x:h[0]/2,y:h[1]/2,z:h[2]/2}:{x:T3.span/2,y:0,z:T3.span/2}}
