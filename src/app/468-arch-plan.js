@@ -359,8 +359,8 @@ function archWalk(L){const G=L.G,st=400,x0=G.xs[0],y0=G.ys[0],nx=Math.max(1,Math
 
 /* the walk as the design review measures it (egressCompute, 140), on a layout not drawn yet: its rooms, doors and core pieces are put on a floor of their own for the measure.
    archWalk is the quick estimate that sorts hundreds of layouts, 0.2 m shorter to 1.8 m longer than this; wherever that leaves a doubt about the limit, this decides, so the planner and the review never disagree */
-function archWalkReal(L){const at=(c,x,y,r)=>{const l=aiLib(c);return l?placeObjs(l,x,y,((r%360)+360)%360):[]},objs=L.ids.filter(s=>s.pts&&s.pts.length>2).map((s,i)=>({id:'aw'+i,t:'room',name:s.name||'Room',pts:s.pts}));
-  L.ids.forEach(s=>(s.items||[]).forEach(q=>objs.push(...at(q[0],q[1],q[2],q[3]))));L.doors.forEach(d=>at(d.w>=1600?'DR1800':d.w>=1000?'DR1000':'DR900',d.x,d.y,d.r).forEach(q=>{if(d.exit)q.exit=true;objs.push(q)}));
+function archWalkReal(L){const at=(c,x,y,r)=>{const l=aiLib(c);return l?placeObjs(l,x,y,((r%360)+360)%360):[]},objs=L.ids.filter(s=>s&&s.pts&&s.pts.length>2).map((s,i)=>({id:'aw'+i,t:'room',name:s.name||'Room',pts:s.pts}));
+  L.ids.forEach(s=>(s&&s.items||[]).forEach(q=>objs.push(...at(q[0],q[1],q[2],q[3]))));L.doors.forEach(d=>at(d.w>=1600?'DR1800':d.w>=1000?'DR1000':'DR900',d.x,d.y,d.r).forEach(q=>{if(d.exit)q.exit=true;objs.push(q)}));
   const r=archOnFloor({objs},()=>egressCompute(true));return r&&!r.err&&r.worstXY?{d:r.worst,x:r.worstXY[0],y:r.worstXY[1]}:null}
 const archWalkAt=(L,lim)=>{const w=archWalk(L);if(w.d-2000>lim||w.d+500<lim)return w.d>lim?Object.assign(w,{d:w.d-1000}):w;return archWalkReal(L)||w};
 

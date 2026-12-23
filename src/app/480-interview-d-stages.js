@@ -5,7 +5,7 @@
    take (said to be assumed). So the brief is always whole, and the cards are only the order in which the open ones are shown. IV_CARDS says which kind of building is asked what.
    No figure here is a rule. The rules named are in docs/rules/architecture.md. The starting values are the ones listed in DECISIONS.md. */
 /* STARTING VALUES, not rules */
-const IV_START={people:40,students:100,sleep:100,shift:20,busiest:100,waiting:20,guests:50,perOffice:30,perMeet:30,staffPer:8,staff:10,klass:25,beds:12,bedsStaff:4,eat:0.5,small:50,smallArea:500,medium:150,factor:2.3,factorBig:1.5,core:80,big:150,person:10,pupil:6};
+const IV_START={people:40,students:100,sleep:100,shift:20,busiest:100,waiting:20,guests:50,perOffice:30,perMeet:30,staffPer:8,staff:10,klass:25,beds:12,bedsStaff:4,eat:0.5,small:50,smallArea:500,medium:150,factor:2.3,factorBig:1.5,core:80,floor:1400,big:150,person:10,pupil:6};
 const IV_KINDS={office:['Office','an office','office'],school:['School or training','a school','school'],camp:['Camp','a camp','hotel'],stay:['Accommodation','accommodation','hotel'],clinic:['Clinic','a clinic','clinic'],hotel:['Hotel','a hotel','hotel'],factory:['Factory or workshop','a factory or workshop','industrial'],shop:['Shop','a shop','shop'],community:['Community hall or library','a community building','public'],mixed:['Several of these','a building with several uses','office'],general:['Another kind of building','another kind of building','public']};
 const IV_STAGES=['','People','Rooms','Site','Outside','Together','Brief'];
 /* what may be asked for each kind, card by card, before what is known is taken out. A question that opens under another follows it by itself */
