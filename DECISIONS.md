@@ -40,6 +40,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 - **Recommendation: (a).** Pumps and tanks are hard to add later, and desks can move to another floor.
 - **Meanwhile.** Built as (a).
 
+### T4. Lights on the architecture plan (23 Dec 2026)
+
+- **What it is.** The Show box above the plan picks whose work you see. With "Architecture" picked, the plan still draws every ceiling light, as short dark dashes over the desks and rooms.
+- **Where it shows.** The 2D plan, on any floor that has lights. After the assistant designs a whole building this is the first plan a person sees.
+- **Why it came up.** Sockets and data points were showing in Architecture by mistake, and that is fixed. Lights are different: they were put under both Architecture and Electrical on purpose, because architects set out ceilings.
+- **Options.**
+  - (a) Leave lights out of Architecture. The plan reads as rooms, doors and furniture. Lights stay under Electrical, under Everything, and on the reflected ceiling plans in the drawing set.
+  - (b) Keep them in Architecture. An architect sees the ceiling layout without switching, but the marks sit on desks and room names.
+- **Cost and risk.** A small change with no running cost. Can be changed back at any time; nothing in a plan is altered, only what is drawn.
+- **Recommendation: (a).** On a floor plan the dashes read as clutter, and the ceiling plan is where architects look for lights.
+- **Meanwhile.** Left as (b), and the app's message says the lights are shown.
+
 ## Answered
 
 - **23 Dec 2026 · Q1. Structural score.** Keep the weights as built, with what is not measured printed beside the mark; the question goes on the structural engineer's request. (owner)
