@@ -4,20 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### V1. Let people use their own AI subscription with StoreyBook (23 Dec 2026)
-
-- **What it is.** Today every AI request made in the app is paid for by the owner's API key. The owner asked whether a person's own Claude subscription could pay instead.
-- **What the rules say (read 23 Dec 2026).** Anthropic does not let another app offer Claude.ai login, or send requests through a person's Free, Pro, Max or Ultra plan (code.claude.com/docs/en/legal-and-compliance). It does let a person add a custom connector to Claude, on every plan; Free is limited to one (support.claude.com, article 11175166). OpenAI has an official way for an app to use a person's ChatGPT plan, but a hosted app must apply through an interest form (developers.openai.com/siwc/token-sharing-open-source).
-- **Options.**
-  - (a) Build a StoreyBook connector for Claude. The person chats in Claude, on their own plan, and Claude reads and changes the plan that is open in StoreyBook. Changes arrive as a preview to Accept or Undo.
-  - (b) Apply to OpenAI for ChatGPT plan use inside StoreyBook. Approval, timing and Singapore cover are not known. The AI rules would have to be tuned and scored again for another company's models.
-  - (c) Keep the API key and the existing Copy & paste tab only.
-- **Cost and risk.** (a) needs a small service to carry changes between Claude and the open plan, so plans would pass through a server; that needs a security review and the owner's approval of the Cloudflare change. Can be switched off later. Not tested: how well Claude designs through a connector compared with the app's own assistant.
-- **Recommendation: (a), as an addition.** The built-in assistant stays for people without a subscription.
-- **Meanwhile.** Nothing built, nothing applied for.
+None.
 
 ## Answered
 
+- **23 Dec 2026 · V1. People using their own AI subscription.** Build a StoreyBook connector that a person adds to their own Claude; it replaces the Copy & paste tab. Anthropic's rules do not allow Claude login inside StoreyBook. Copy & paste stays until the connector works for real, so that nobody loses the free route. A trial is built on the test copy first; the Cloudflare change and the live site still wait for the owner. (owner)
 - **23 Dec 2026 · U1. The walk to an exit in Checks.** Follows rule ARC-41 for the use, the sprinklers and the ways out, on buildings the app planned, and says where the limit comes from. A typed figure always wins; a plan drawn by hand keeps 30 m, a starting value. (owner)
 - **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. Built the same day. (owner)
 - **23 Dec 2026 · T2. Room names on floors that share a layout.** Stay linked, like a SketchUp component; make a floor unique to name it differently. (owner)
