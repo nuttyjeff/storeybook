@@ -253,6 +253,28 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 - [ ] **Agent team.** Role files for the orchestrator, five discipline agents (architecture, electrical and security, mechanical, C&S, QS), implementers, UI/UX, tester and performance. Blocked on: the module split.
 - [ ] **Discipline specialists in the in-app AI.** Steps A1 to A7, the same list and words as sheet 09 of the StoreyBook Architecture page and the to-do list on the status page. Keep the three in step.
+
+### From the audit of 23 December 2026
+
+The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
+
+- [ ] **Notes and dimensions the user draws do not appear on the drawing sheets** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
+- [ ] **Door and window types are too few and carry no properties** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
+- [ ] **No opening between floors: a double-height lobby or atrium cannot be modelled** (audit 23 Dec, high, medium, read; not yet checked by a second person)
+- [ ] **Stage 2 has no enlarged plans, wall sections or details** (audit 23 Dec, high, large, seen; not yet checked by a second person)
+- [ ] **No ramps, no other stairs, and the stair does not state its steps** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
+- [ ] **Rooms have no number and no wall, ceiling or skirting finish** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
+- [ ] **No existing, demolish and new for A&A work** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
+- [ ] **No CAD drawing can come in, and the IFC export leaves out rooms and stairs** (audit 23 Dec, medium, large, seen; not yet checked by a second person)
+- [ ] **No rising main or hose reel is drawn, and nothing in the result says they are missing** (audit 23 Dec, high, large, seen; not yet checked by a second person)
+- [ ] **A person who wants a cost to show a client gets none unless they know where to look** (audit 23 Dec, high, small, seen; not yet checked by a second person)
+- [ ] **An engineer types a column spacing and gets almost the same grid, with no reason given** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [ ] **A finished design that is saved and reopened shows every service at once** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [ ] **On a phone, the reviewer loses the list after every issue** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
+- [ ] **The review raises false alarms: lifts with no way out, and 'the plan has changed' when it has not** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [ ] **The big figures on Schedule are for one floor but look like the whole building** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [ ] **Marking a door as an exit leads to a dead end** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [ ] **A reviewer cannot approve a design, and comments carry no name unless they find a separate box** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
   - [x] **A1 · Building agent.** Opus for reference builds, drawing import and design from requirements. On main; reference builds by Opus reach the live site at the next release.
   - [x] **A2 · Discipline rules.** Five rule files read at source: 275 in use, 18 not read. Approved for use, open to change.
   - [ ] **A3 · Five cautions in the rules.** Waiting on owners.
