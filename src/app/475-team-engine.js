@@ -80,7 +80,7 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
   const u0=r=>{r.usage.usd=Math.max(0,r.usage.usd)};
   /* one discipline's commands onto the plan */
   const put=(disc,cmds,meta)=>{let r;try{r=io.apply(disc,cmds,meta)||{}}catch(e){r={n:0,err:[String(e.message||e)],conflicts:[]}}
-    (r.conflicts||[]).forEach(c=>run.conflicts.push({disc,with:c.with||'',text:String(c.text||c),at:meta.at}));return{n:r.n|0,err:r.err||[],conflicts:r.conflicts||[]}};
+    (r.conflicts||[]).forEach(c=>run.conflicts.push({disc,with:c.with||'',text:String(c.text||c),at:meta.at}));return{n:r.n|0,err:r.err||[],conflicts:r.conflicts||[],left:r.left||[]}};
   /* the agent writes {"do":"use_proposal"} where the step's ready commands go; nothing is drawn twice */
   const expand=(cmds,jobs)=>{const used=new Set(),out=[];cmds.forEach(c=>{if(!c||typeof c!=='object')return;if(String(c.do||'').toLowerCase()!=='use_proposal'){out.push(c);return}
       jobs.forEach(p=>{if((c.step==null||c.step===p.id)&&!used.has(p.id)){used.add(p.id);out.push(...p.cmds)}})});return out};
@@ -103,8 +103,8 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
       const discs=[...by.keys()].sort((a,b)=>teamRank(a)-teamRank(b)),ai=run.mode==='ai'?discs.filter(d=>io.agents&&io.agents(d)):[];
       const got=ai.length?await ask(tag,ai.map(d=>({disc:d,kind:'step',stage:wave[0].stage,steps:by.get(d).map(p=>({id:p.id,label:p.label,cmds:p.cmds,notes:p.notes}))}))):{};
       for(const d of discs){const jobs=by.get(d),a=got[d],useAI=a&&!a.fail;
-        if(useAI){const cmds=expand(a.commands,jobs),r=cmds.length?put(d,cmds,{at,kind:'step'}):{n:0,err:[],conflicts:[]};jobs.forEach((p,i)=>{p.step.by='ai';p.step.state='done';if(!i){p.step.n=r.n;p.step.err.push(...r.err);if(a.reply)p.step.notes.push(a.reply)}});say(`${TEAM_NAMES[d]}: ${r.n} change${r.n===1?'':'s'}`)}
-        else for(const p of jobs){const r=p.cmds.length?put(d,p.cmds,{at,kind:'step',step:p.id}):{n:0,err:[],conflicts:[]},s=p.step;s.by='rules';s.n=r.n;s.err.push(...r.err);
+        if(useAI){const cmds=expand(a.commands,jobs),r=cmds.length?put(d,cmds,{at,kind:'step'}):{n:0,err:[],conflicts:[]};jobs.forEach((p,i)=>{p.step.by='ai';p.step.state='done';if(!i){p.step.n=r.n;p.step.err.push(...r.err);if(a.reply)p.step.notes.push(a.reply);p.step.notes.push(...(r.left||[]))}});say(`${TEAM_NAMES[d]}: ${r.n} change${r.n===1?'':'s'}`)}
+        else for(const p of jobs){const r=p.cmds.length?put(d,p.cmds,{at,kind:'step',step:p.id}):{n:0,err:[],conflicts:[]},s=p.step;s.by='rules';s.n=r.n;s.err.push(...r.err);s.notes.push(...(r.left||[]));
           if(a&&a.fail)s.notes.push(`The agent's answer could not be used (${a.fail}), so ${p.cmds.length?'the ready proposal was drawn instead':'nothing was drawn'}.`);
           s.state=p.bad||(a&&a.fail&&!p.cmds.length)?'fail':'done';say(`${p.label}: ${r.n} change${r.n===1?'':'s'}`)}}
       run.hold=null;run.wave++;await save();show()}
