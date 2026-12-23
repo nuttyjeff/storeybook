@@ -81,7 +81,7 @@ function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o
   return`${run.status!=='done'?'Part of the design':WHOLE.tenant?'A whole floor':'A whole building'}: ${L.join(', ')}`}
 /* how the result is first seen: the building itself, and in 2D the architecture alone. Drawn all together, the services hide the rooms. A place on one floor of a building
    has no outside of its own, so it opens on its plan */
-function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');if(S.bld.levels.length>1&&!WHOLE.tenant)setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true;if(PHONE())toast(wholeWhere())}
+function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true;if(PHONE())toast(wholeWhere())}
 const wholeWhere=()=>'The plan in 2D shows the architecture. The services are in the Show box: Mechanical, Electrical, Plumbing, Fire.';
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}

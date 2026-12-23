@@ -14,7 +14,7 @@ const d3Lim=()=>D3_ASK[planLim()===PLAN_LIM.phone?'phone':'computer'];
 let d3Want=null;/* the question on screen: its tab, what to do on a yes, and what it is about */
 const d3Asking=()=>!!d3Want&&!!$('#d3-ask')&&!$('#d3-ask').hidden;
 /* the open floor as it stands on screen counts, not as it was last stored with the building */
-function d3Over(v){/* a plan that never had a building gets one here, as every other way into Building gives it */ensureBld(S);const L=d3Lim(),one=o=>planPieces({objs:o}).n,open=()=>roofMode?(b=>one((b.unique?b.base:S.bld.typical)||[])+one(b.fit||[]))(bldLevel(S)):one(S.objs),hit=(k,n)=>n>L[k][0]?{k,n,sec:Math.max(5,Math.round(n/1000*L[k][1]))}:null;
+function d3Over(v){/* a plan that never had a building gets one here, as every other way into Building gives it */ensureBld(S);const L=d3Lim(),one=o=>planPieces({objs:o}).n,open=()=>roofMode?(b=>one((b.unique?b.base:S.bld.typical)||[])+one(b.fit||[]))(bldLevel(S)):/* with one discipline on show (492-ease-disc.js) the others are not drawn, so they are not counted */one(DISC_VIEW?S.objs.filter(discShows):S.objs),hit=(k,n)=>n>L[k][0]?{k,n,sec:Math.max(5,Math.round(n/1000*L[k][1]))}:null;
   if(v!=='bld')return hit('floor',open());
   const act=bldLevel(S),all=p=>p.bld&&Array.isArray(p.bld.levels)&&p.bld.levels.length?planPieces({bld:p.bld}).n:one(p.objs||[]);
   /* the open floor's stored pieces are taken out and what is on screen put in */const mine=()=>act?planPieces({bld:Object.assign({},S.bld,{levels:S.bld.levels.filter(l=>l!==act)})}).n+open():one(S.objs);
