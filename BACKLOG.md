@@ -99,7 +99,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Replanning only some floors:** check which risers should stay.
 - [x] **Ease of use, second slice (23 Dec, `test/tools/ux-suite.mjs`, 8 journeys on 4 screens): 88.9 to 96.9 on the same marks.** The first score of 88.2 used older marks and is not comparable. Fixed: no passcode on a first building; Exit walk in reach; room names inside their rooms; the assistant clear of the dock and Details tabs.
 - [ ] **Two-day loop (owner, 23 Dec 2026, to the evening of 25 Dec: "act as a loop for these 2 days, continuously improving the app").** Each round: audit (screens, how people work, bugs, existing functions, missing functions, speed), rank what is found, fix the top items, test, merge, look again. Findings are listed below as they are confirmed.
-- [ ] **Wall types (owner, 23 Dec 2026: "perhaps wall type, partition vs brick?").** A wall has only a thickness today. Done when: a wall can be brick, block, concrete, drywall partition or glass, shown differently in 2D, 3D and on the drawings, counted by type in the schedule and the cost take-off, set by the planner (outside, core, between rooms) and by typed or AI requests. Fire and sound ratings are typed by a person, never guessed.
+- [x] **Wall types (owner, 23 Dec 2026: "perhaps wall type, partition vs brick?").** A wall has only a thickness today. Done when: a wall can be brick, block, concrete, drywall partition or glass, shown differently in 2D, 3D and on the drawings, counted by type in the schedule and the cost take-off, set by the planner (outside, core, between rooms) and by typed or AI requests. Fire and sound ratings are typed by a person, never guessed.
 - [ ] **Pill shapes and a new assistant (owner, 23 Dec 2026: "it should have the same look and feel as talking to claude - so perhaps we want rethink the UI/UX of that AI assistant module too"; "the app should have more pillshaped designs - similar to how household hub and ezcort have now").** Done when: buttons, one-line fields, choices and tags are pills, boxes share a few corner sizes, the assistant is one calm conversation with one box to type in, and every screen passes the text-fit and picture checks in light and dark. Pictures go to the owner before main.
 - [ ] **AI Connector (owner, 23 Dec 2026: "storybook connector makes sense - that should replace the copy and paste function"; then "name this new service "AI Connector" - it should be platform agnostic - allowing anyone to connect their own AI", with StoreyBook's own design knowledge offered to those AIs, and people building their own agents in their own AI).** Done when: a person links their own AI to the plan open in StoreyBook, changes arrive as a preview to Accept or Undo, a security review is clean, it has been tried with real accounts, and the Copy & paste tab is gone.
 - [ ] **Ease of use, what is left:** the 3D bar (all screens) and the iPad dock hide controls with no sign that they scroll; the Details tabs do not all fit; on iPad the end of the walking hint runs under Details and "Clouds" is cut; on a laptop the brief's "Show" is partly covered after Accept; "A&A", "AHU" and "unique" are unexplained.
@@ -258,6 +258,20 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
 
+- [ ] **Multi-storey car park as a full building (owner, 24 Dec).** Structure, services, fire safety and cost, in a plan of its own, from rules read at source. Replaces the outline.
+- [ ] **Several height limits on one site.** After the single figure is on main.
+- [ ] **Opening book, two older faults on main.** The phone lamp comes back dimmer than it was (`p-book-lamp`, 3 of 3 runs), and turning the book jumps now and then (`s-book-orbit-smooth`, 1 of 3).
+- [ ] **Wall types, next.** Layers and a thickness of its own for each type; a person's own named types; types on elevations and sections; types on rooms drawn on the roof (not tested).
+- [ ] **No rate for any wall type.** Needs a published source from the cost owner; until then the quantity shows with the rate not set.
+- [x] Ten smaller faults fixed (second list): report card marks, door labels, mixed rates, snapshots, negative figures, false "plan has changed", panel after Undo, lifts and risers in the exit check, cost tick, column spacing.
+- [ ] **Benches are drawn over columns.** The report card now says so (12 places in a five-storey office); the planner should move them once the structure is set.
+- [ ] **No dry riser or hose reel is drawn, and the result does not say so.** Only from rules already read at source in docs/rules.
+- [ ] `runner.mjs` should refuse a flag it does not know instead of running everything.
+- [x] Six faults fixed (ws/n15-faults): empty building called Finished, unsaved plans replaced, lift lost with its floor, roof rooms lost, doors and windows left behind, things asked for dropped without a word.
+- [ ] **Doors in roof rooms are not cut in 3D, and roof rooms are not in the schedule or cost.**
+- [ ] **Copying a wall alone leaves its windows behind.** In SketchUp they would come along.
+- [x] **The review says "Lifts has no route to a marked exit" on every floor.**
+- [x] **The cost line in the report card shows a green tick with nothing priced.**
 - [ ] **Notes and dimensions the user draws do not appear on the drawing sheets** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **Door and window types are too few and carry no properties** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **No opening between floors: a double-height lobby or atrium cannot be modelled** (audit 23 Dec, high, medium, read; not yet checked by a second person)

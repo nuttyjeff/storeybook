@@ -4,7 +4,7 @@ function snaps(){if(!Array.isArray(S.snaps))S.snaps=[];return S.snaps}
 /* a snapshot holds geometry only: no earlier snapshots and no underlay image (that is carried back on restore), so files and autosave stay small */
 /* over a preview, the plan from before it (585) */function snapData(){return onKept(snapDataOf)}
 function snapDataOf(){syncFloorOut(S);const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V))});
-  delete out.snaps;delete out.saved;delete out.extraObjs;out.objs=roofMode?activeStored():S.objs;
+  delete out.snaps;delete out.saved;delete out.extraObjs;out.objs=roofMode?activeStored():S.objs;/* always said, also by a plan that has never had it set */out.wallT=P.wall;
   if(out.underlay&&out.underlay.src)out.underlay=Object.assign({},out.underlay,{src:null,imgKept:true});
   return JSON.parse(JSON.stringify(out))}
 function snapTake(name,silent){const list=snaps();const n=(name||'').trim()||('Snapshot '+(list.length+1));const data=snapData();const s={id:uid(),name:n,time:Date.now(),kb:Math.round(JSON.stringify(data).length/1024),data};list.push(s);const kept=!!keptPre(S);keptBoth('snaps',L=>L.push(s));
@@ -15,32 +15,34 @@ function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!con
   /* in place: same tab, same plan id, one undo step back to what was there */
   let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return}
   const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
-  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,/* the snapshot's own cost, brief and programme: left out, restoring wiped them */cost:P2.cost||null,brief:P2.brief||null,prog:P2.prog||null,roof:false}));
-  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+' · Undo brings the previous layout back')}
+  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,/* and the rest of what a plan holds (audit, 23 Dec 2026: north, the axes and the sheets stayed as they were). The accepted issues of the review and the issued revisions are records of what was done, and are left */north:num(P2.north,0),axes:P2.axes||0,site:P2.site||null,guides:P2.guides||[],scenes:P2.scenes||[],comps:P2.comps||null,svz:P2.svz===1?1:0,sheets:P2.sheets||null,elec:P2.elec||null,design:P2.design||null,/* the snapshot's own cost, brief and programme: left out, restoring wiped them */cost:P2.cost||null,brief:P2.brief||null,prog:P2.prog||null,wallT:P2.wallT,roof:false}));
+  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+' · Undo brings the previous layout back. Accepted review issues and revisions stay as they are')}
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
 function floorObjsOf(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
   const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});
   return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]))}
-/* every object across the whole building, id -> {o,where} */
-function flattenPlan(p){const out=new Map();const add=(o,w)=>{if(o&&o.id!=null&&!out.has(o.id))out.set(o.id,{o,where:w})};const b=p.bld;
-  if(!b||!Array.isArray(b.levels)){(p.objs||[]).forEach(o=>add(o,''));return out}
-  const nm=levelNames(b);(b.typical||[]).forEach(o=>add(o,'typical'));
-  b.levels.forEach(l=>{if(l.unique&&l.base)l.base.forEach(o=>add(o,nm[l.id]));(l.fit||[]).forEach(o=>add(o,nm[l.id]))});
-  (b.cores||[]).forEach(o=>add(o,isSite(o)?'site':'cores'));(b.roofFit||[]).forEach(o=>add(o,'roof'));return out}
+/* every object across the whole building, 'where it is kept|id' -> {o,where}. A floor made unique keeps the ids of the floor it came from, so the id alone is not enough: a change on that
+   floor was missed (audit, 23 Dec 2026). as: the plan it is compared with. A floor that is linked in one and unique in the other is read the way the other keeps it, so making a floor unique
+   is not a change to everything on it */
+function flattenPlan(p,as){const out=new Map();const add=(o,w,k)=>{k+='|'+(o&&o.id);if(o&&o.id!=null&&!out.has(k))out.set(k,{o,where:w})};const b=p.bld;
+  if(!b||!Array.isArray(b.levels)){(p.objs||[]).forEach(o=>add(o,'',b?'':'typ'));return out}
+  const nm=levelNames(b);const uq=new Set(((as&&as.bld&&as.bld.levels)||[]).filter(l=>l.unique).map(l=>l.id));/* the shared layout is always read, or a plan with every floor unique would lose it */(b.typical||[]).forEach(o=>add(o,'typical','typ'));
+  b.levels.forEach(l=>{if(l.unique)(l.base||[]).forEach(o=>add(o,nm[l.id],l.id));else if(uq.has(l.id))(b.typical||[]).forEach(o=>add(o,nm[l.id],l.id));(l.fit||[]).forEach(o=>add(o,nm[l.id],l.id))});
+  (b.cores||[]).forEach(o=>add(o,isSite(o)?'site':'cores','all'));(b.roofFit||[]).forEach(o=>add(o,'roof','roof'));return out}
 const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt','z'];
 function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';for(const k of GEOK)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return'moved';return'changed'}
 function objLabel(o){return o.name||o.code||(o.t==='wall'?(o.site==='road'?'Road':o.site==='boundary'?'Site boundary':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?SVC_SYS[svcSys(o)].n:o.t||'Object')}
 function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;cmpWith(s.data,s.name,s.id);toast('Comparing with: '+s.name)}
 /* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
 function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
-  const cur=flattenPlan(S),old=flattenPlan(s.data);
+  const cur=flattenPlan(S,s.data),old=flattenPlan(s.data,S);
   const added=[],removed=[],modified=[];
   cur.forEach((v,k)=>{if(!old.has(k))added.push({o:v.o,where:v.where});else{const st=objStatus(v.o,old.get(k).o);if(st!=='same')modified.push({o:v.o,where:v.where,st})}});
   old.forEach((v,k)=>{if(!cur.has(k))removed.push({o:v.o,where:v.where})});
   const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
   curA.forEach(o=>{if(!oldMap.has(o.id))map.set(o.id,'add');else map.set(o.id,objStatus(o,oldMap.get(o.id))==='same'?'same':'mod')});
   const curIds=new Set(curA.map(o=>o.id));
-  cmp={snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.'};
+  cmp={snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:[oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.',/* one figure for the whole plan, so no object shows it */wallTOk(s.data.wallT)&&s.data.wallT!==P.wall?`Walls round rooms were ${s.data.wallT?fmt(s.data.wallT)+' mm':'none'} then, and are ${P.wall?fmt(P.wall)+' mm':'none'} now.`:''].filter(Boolean).join(' ')};
   render();renderSnaps()}
 function cmpClear(){if(!cmp)return;cmp=null;render();renderSnaps()}
 /* ---- revisions and revision clouds: issue a revision (a named snapshot with a number), then compare against it and the changes since are clouded and tagged with the next number ---- */

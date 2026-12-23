@@ -22,6 +22,8 @@ function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(
   return s}
 const egressVis=o=>visible(o);
 function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
+/* a lift shaft or a service riser: nobody starts a way out in it (audit, 23 Dec 2026: "Lifts has no route to a marked exit" on every floor). By its name, a lift lobby or a lift motor room being places people stand in */
+const egressShaft=r=>/\b(?:lifts?|elevators?|risers?|shafts?|ducts?)\b/i.test(r.name||'')&&!/lobby|lobbies|hall|corridor|passage|motor|machine|plant|office|store|\broom\b(?!s)/i.test(String(r.name).replace(/\b(?:riser|shaft|duct)s?\s+room\b/gi,'riser'));
 /* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
 function egressCompute(lite){
   const visible=lite?()=>true:egressVis;
@@ -70,7 +72,7 @@ function egressCompute(lite){
   }
   /* per-room worst travel distance */
   let worst=0,worstXY=null,unreached=0;
-  const roomRes=rooms.map(r=>{let mx=-1,mxXY=null,reach=false,cells=0;const bb=bboxPts(r.pts),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
+  const roomRes=rooms.filter(r=>!egressShaft(r)).map(r=>{let mx=-1,mxXY=null,reach=false,cells=0;const bb=bboxPts(r.pts),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k]||!pointInPoly(CX(i),CY(j),r.pts))continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}
     if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
     return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
