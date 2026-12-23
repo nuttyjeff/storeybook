@@ -37,7 +37,7 @@ function wfigSkin(){
         si.push(A,B,0,0);sw.push(1-w,w,0,0);
         if(r){const j=(i+1)%N,a=b0+(r-1)*N+i,b=b0+(r-1)*N+j,d=b0+r*N+i,g=b0+r*N+j;dn?ix.push(a,d,b,b,d,g):ix.push(a,b,d,b,g,d)}}})};
   const ball=(x,y,z,rx,ry,rz,c,f)=>loft([-1,-0.8,-0.3,0.3,0.8,1].map(t=>{const k=Math.sqrt(Math.max(0,1-t*t))+0.01;return[y-t*ry,x,z,rx*k,rz*k,rz*k]}),8,1,c,[4],{f,e:1});
-  const SK='#cf9c7b',HAIR='#35291f',SHIRT='#7d9ab8',CLOTH='#3b4350',LEATHER='#43301f';
+  const SK='#d6a483',HAIR='#35291f',SHIRT='#7d9ab8',CLOTH='#3b4350',LEATHER='#43301f';
   const T=[4,1545,14,3,1470,14,2,1215,60,1,1045,45,0];
   loft(WFIG_P.shirt,28,2,SHIRT,T,{soft:1});loft(WFIG_P.belt,28,1,LEATHER,[0]);loft(WFIG_P.hips,26,1,CLOTH,[0],{soft:2});
   /* the strip the buttons are on */loft(WFIG_P.shirt.slice(1,11).map(q=>[q[0],0,q[2]-q[4]+4,15,7,3]),8,1,'#8ba6c2',T);
@@ -53,7 +53,7 @@ function wfigSkin(){
   loft(WFIG_P.head.slice(3),32,3,HAIR,[4],{f:(p,a)=>{const k=wfigSm(p[1]-line(a),-14,26),h=Math.hypot(p[0],p[2])||1,o=-6+(16+4*wfigSm(p[1],1690,1725))*k,up=wfigSm(p[1],1690,1737);return[p[0]*(1+o/h*(1-up*0.6)),p[1]+(o>0?o*up*0.85:0),p[2]*(1+o/h*(1-up*0.6))]}});
   for(const m of [1,-1]){const L=m>0?0:7,o={side:m},b=n=>n+L;/* the right side has joints 5 to 11, the left 12 to 18 */
     ball(m*29,1634,-87,11.5,4.6,5,'#33251d');ball(m*29,1652,-93,17,3.2,5,HAIR,p=>[p[0],p[1]-Math.abs(Math.abs(p[0])-24)*0.22,p[2]+Math.abs(p[0])*0.18-4]);
-    ball(m*73,1624,10,7,30,17,'#c58f6f',p=>[p[0]+m*(p[2]-10)*0.35,p[1],p[2]+(p[1]-1624)*0.15]);
+    ball(m*73,1624,10,7,30,17,'#cc9776',p=>[p[0]+m*(p[2]-10)*0.35,p[1],p[2]+(p[1]-1624)*0.15]);
     loft(WFIG_P.leg,18,1,CLOTH,[0,905,50,b(8),498,48,b(9)],{side:m,soft:2});
     loft([[190,88,6,36,38,42],[110,88,3,35,38,42],[50,88,2,34,40,40]],10,1,'#23262c',[b(9),84,26,b(10)],o);
     loft(WFIG_P.arm,16,1,SHIRT,[2,1440,34,b(5),1122,38,b(6)],{side:m,soft:1});
