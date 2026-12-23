@@ -200,15 +200,16 @@ function walkWho(){const v=$('#v3'),bar=$('#v3 .v3bar'),pov=$('#v3-pov');let el=
   if(!el){el=document.createElement('span');el.id='walk-who';el.hidden=true;el.setAttribute('role','group');el.setAttribute('aria-labelledby','walk-who-t');el.innerHTML='<span id="walk-who-t">Person</span><button class="btn sm" type="button" data-who="man">Man</button><button class="btn sm" type="button" data-who="woman">Woman</button>';pov.after(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;if(b.dataset.who==='woman')P.person='woman';else delete P.person;savePrefs();walkWho();/* after a press with the mouse or a finger, Space is the jump again */if(e.detail)b.blur()});
     el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()});['pointerdown','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
-  if(el.hidden===want)el.hidden=!want;if(!want)return;
+  const was=el.parentNode,h0=el.hidden;let moved=false;const end=()=>{/* the Show box keeps clear of it */if(moved||el.hidden!==h0||el.parentNode!==was)discPick()};
+  if(el.hidden===want)el.hidden=!want;if(!want)return end();
   el.querySelectorAll('[data-who]').forEach(b=>{const on=b.dataset.who===wfigWho();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   const R=e=>e&&!e.hidden&&e.getClientRects().length?e.getBoundingClientRect():null,move=f=>{const a=document.activeElement;f();if(a&&el.contains(a))a.focus()},inBar=()=>el.parentNode===bar,cs=getComputedStyle(bar),room=v.clientWidth-parseFloat(cs.left)-parseFloat(cs.right);
   if(inBar()?bar.scrollWidth>bar.clientWidth+1:!PHONE()&&bar.scrollWidth+el.offsetWidth+16<=room)move(()=>inBar()?v.appendChild(el):pov.after(el));
-  if(inBar()){el.style.left=el.style.top='';return}
+  if(inBar()){el.style.left=el.style.top='';return end()}
   const m=v.getBoundingClientRect(),b=R(bar),s=R($('#sun-bar')),p=R($('#walk-map')),h=el.offsetHeight,w=el.offsetWidth,top=(s||b).bottom+6;let x=Math.max(b.left,Math.min(pov.getBoundingClientRect().left-6,b.right-w));
   if(p&&p.top<top+h&&p.bottom>top)x=Math.max(b.left,Math.min(x,p.left-8-w));
-  const set=(k,n)=>{n=Math.round(n)+'px';if(el.style[k]!==n)el.style[k]=n};set('left',x-m.left);set('top',top-m.top)}
-{const st=document.createElement('style');st.textContent=`#walk-who{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}#walk-who[hidden]{display:none}
+  const set=(k,n)=>{n=Math.round(n)+'px';if(el.style[k]!==n){el.style[k]=n;moved=true}};set('left',x-m.left);set('top',top-m.top);end()}
+{const st=document.createElement('style');st.textContent=`#walk-who{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}#walk-who[hidden]{display:none}.v3bar>#walk-who{margin-inline:4px 10px}#walk-who .btn.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
 #v3>#walk-who{position:absolute;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 4px 3px 10px;box-shadow:var(--shadow)}html.touch #walk-who .btn{min-height:40px!important;min-width:44px}`;document.head.appendChild(st)}
 setTimeout(()=>{let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{walkWho()}catch(e){console.error(e)}})};const mo=new MutationObserver(go);['#main','#v3','#sun-bar','#walk-map','#d-insp','#d-lib'].forEach(s=>{const e=$(s);if(e)mo.observe(e,{attributes:true,attributeFilter:['class','hidden','style']})});
   if(window.ResizeObserver){const ro=new ResizeObserver(go);ro.observe($('#v3 .v3bar'));ro.observe($('#main'))}addEventListener('resize',go)},0);
