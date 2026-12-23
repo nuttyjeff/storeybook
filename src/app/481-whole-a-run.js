@@ -8,7 +8,7 @@ const WHOLE={run:null,pre:null,c:null,t0:0,ivMs:0,at:{},open:false,end:0,shown:f
 /* the team's brief, from what the interview settled: its words, then its own answers on top */
 function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefClean(teamBriefRead(c.st.text));
   if(o.storeys)b.storeys=o.storeys;if(N.people)b.people=N.people;if(o.use){const u=TEAM_USES.find(x=>x[1].test(o.use));b.use=u?u[0]:String(o.use).slice(0,60)}
-  if(typeof o.sprinklers==='boolean')b.sprinklers=o.sprinklers;if(o.basements)b.basements=Math.min(20,+o.basements|0);return teamBriefFill(b)}
+  if(N.site){b.site_w=N.site[0];b.site_d=N.site[1]}if(typeof o.sprinklers==='boolean')b.sprinklers=o.sprinklers;if(o.basements)b.basements=Math.min(20,+o.basements|0);return teamBriefFill(b)}
 /* the button: from the brief, or from the floors the interview drew.
    A new building: the architect is the first consultant of the run, with the interview's answers (the service core, then the rooms), so the frame and the
    services are laid round a core the planner placed itself; drawn the other way, eight storeys came out with 435 sprinkler pipes through beams, and none this way.
@@ -40,7 +40,7 @@ function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()
 {const base=teamLoad;teamLoad=async function(){const had=TEAM.run;await base.apply(this,arguments);const r=TEAM.run;if(had||!r||!r.whole||WHOLE.run)return;Object.assign(WHOLE,{run:r,c:IV.by[(tabs.find(t=>t.id===r.tabId)||{S:{}}).S.pid]||null,pre:null,at:r.whole.ao?{}:{arch:{t0:0,t1:0,kept:true}},tenant:!!r.whole.tenant,desks:r.whole.desks,ivMs:r.whole.iv||0,t0:Date.now()-(r.whole.used||0),end:Date.now(),done:null,open:!PHONE()});
   toast(r.status==='done'?'The whole building is ready: press Show what is done.':'The whole building was being designed when the page closed. Press Continue to go on.');wholeUI()}}
 /* the architect's two steps, as the design team has them (468), given the interview's answers in place of the team's own reading of the words */
-function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id==='arch.rooms'),br=Object.assign({},o,{text:/* the site's size is not the floor's: the planner reads these words again */teamNoSite(c.st.text)});delete br.replace;
+function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id==='arch.rooms'),br=Object.assign({},o,{text:/* the site's size is not the floor's: the planner reads these words again */ivNoSite(c.st.text)});delete br.replace;
   return D.map(s=>({id:s.id,disc:'arch',stage:1,label:s.id==='arch.core'?'Service core on every floor':'Rooms, doors and furniture from your brief',needs:s.needs.slice(),plan:ctx=>s.plan(Object.assign({},ctx,{brief:br}))}))}
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
@@ -62,7 +62,8 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
   else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
-  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;wholeUI()}
+  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;wholeUI();
+  /* framed again now that the windows and bars stand where they will: only the camera moves */if(is3D&&bldView&&T3&&T3.framed)frame3D('persp')}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
 function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort()}
 function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
@@ -84,7 +85,8 @@ function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o
 /* how the result is first seen: the building itself, and in 2D the architecture alone. Drawn all together, the services hide the rooms. A place on one floor of a building
    has no outside of its own, so it opens on its plan */
 function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true}
-const wholeWhere=()=>'In 2D the plan shows the architecture. For the services, choose one in the Show box.';
+/* the lights belong to both, architecture and electrical (492) */
+const wholeWhere=()=>'In 2D the plan shows the architecture, with its lights. For sockets, ducts, pipes and the rest, choose one in the Show box.';
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
