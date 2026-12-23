@@ -4,56 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### T1. What a saved file holds while a change is still a preview (23 Dec 2026)
-
-- **What it is.** When the assistant proposes a change, the plan shows it as a preview with Accept and Undo. If you press Save (or Ctrl+S) before choosing, the file holds the plan with the change already made.
-- **Where it shows.** Save, while any preview from the assistant is waiting, pins included.
-- **Why it came up.** A reviewer of the pins work asked the assistant to delete a desk, saved before accepting, and the desk was gone from the file. The app's own autosave does the opposite: it keeps the plan from before the preview.
-- **Options.**
-  - (a) Save the plan as it was before the preview, and say so in the message. The file holds only what you accepted. Someone who meant to keep the change must press Accept first, then save.
-  - (b) Leave it. The file matches what is on the screen, but a change nobody accepted can reach a colleague.
-- **Cost and risk.** Small work, no running cost. Can be changed later; files already saved are not touched.
-- **Recommendation: (a).** A file someone else opens should hold only what was accepted, and it would match autosave.
-- **Meanwhile.** Left as it was. One part is already fixed: the file no longer says "accepted by" before anyone accepts.
-
-### T2. Renaming a room on floors that share a layout (23 Dec 2026)
-
-- **What it is.** Floors with the same layout are linked, so a change on one shows on all. Room names follow the same rule: rename "Meeting room 2" on level 3 and it is renamed on every linked floor.
-- **Where it shows.** Renaming a room in Details, or by a pin that says "call this room Training room".
-- **Why it came up.** The reviewers did not expect a pin on one floor to rename rooms on others. The app now names the other floors in its reply.
-- **Options.**
-  - (a) Keep it. It works like a SketchUp component: edit one and all the copies change. To name one floor differently, make that floor unique first.
-  - (b) Let each floor keep its own room names while the layout stays linked. Useful when each floor has a different tenant or department. It touches schedules, drawings and saved plans, so it is a larger piece of work.
-- **Cost and risk.** (a) costs nothing. (b) can be added later without losing names already typed.
-- **Recommendation: (a) for now.** It matches SketchUp, and the reply now says which floors changed.
-- **Meanwhile.** Left as (a).
-
-### T3. When a ground floor is too small for both desks and plant rooms (23 Dec 2026)
-
-- **What it is.** You asked for plant rooms (pumps and water tanks) always to be drawn. On a small ground floor there may not be room for them and every desk.
-- **Where it shows.** The ground floor plan of a new building, and the assistant's reply.
-- **Why it came up.** The coder had to choose what gives way when the floor is full.
-- **Options.**
-  - (a) Shrink the plant rooms first, to 85 % and then 70 %. If they still do not fit, take out some desks and say so. A room you asked for is never dropped. If it still cannot fit, the plant room is left out and the reply says why.
-  - (b) Keep every desk and list the plant room as missing. The headcount holds, but the space may be forgotten until late in the design.
-- **Cost and risk.** Nothing to run. Can be changed later; plans already drawn are not touched. The plant room sizes are starting values, not rules.
-- **Recommendation: (a).** Pumps and tanks are hard to add later, and desks can move to another floor.
-- **Meanwhile.** Built as (a).
-
-### T4. Lights on the architecture plan (23 Dec 2026)
-
-- **What it is.** The Show box above the plan picks whose work you see. With "Architecture" picked, the plan still draws every ceiling light, as short dark dashes over the desks and rooms.
-- **Where it shows.** The 2D plan, on any floor that has lights. After the assistant designs a whole building this is the first plan a person sees.
-- **Why it came up.** Sockets and data points were showing in Architecture by mistake, and that is fixed. Lights are different: they were put under both Architecture and Electrical on purpose, because architects set out ceilings.
-- **Options.**
-  - (a) Leave lights out of Architecture. The plan reads as rooms, doors and furniture. Lights stay under Electrical, under Everything, and on the reflected ceiling plans in the drawing set.
-  - (b) Keep them in Architecture. An architect sees the ceiling layout without switching, but the marks sit on desks and room names.
-- **Cost and risk.** A small change with no running cost. Can be changed back at any time; nothing in a plan is altered, only what is drawn.
-- **Recommendation: (a).** On a floor plan the dashes read as clutter, and the ceiling plan is where architects look for lights.
-- **Meanwhile.** Left as (b), and the app's message says the lights are shown.
+None.
 
 ## Answered
 
+- **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. (owner)
+- **23 Dec 2026 · T2. Room names on floors that share a layout.** Stay linked, like a SketchUp component; make a floor unique to name it differently. (owner)
+- **23 Dec 2026 · T3. Plant rooms or desks on a small ground floor.** Plant rooms shrink first, then desks give way, and the reply says so. As built. (owner)
+- **23 Dec 2026 · T4. Lights on the architecture plan.** Left out of Architecture; they show under Electrical, Everything and on the ceiling plans. (owner)
 - **23 Dec 2026 · Q1. Structural score.** Keep the weights as built, with what is not measured printed beside the mark; the question goes on the structural engineer's request. (owner)
 - **23 Dec 2026 · R1. Existing buildings.** No structure is drawn; the app says "Add the columns that are already there: the app does not know them." (owner)
 - **23 Dec 2026 · R2. Rooms previewed but not accepted.** Planned again for the whole building, and the app says so. (owner)
