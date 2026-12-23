@@ -28,6 +28,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 - **Recommendation: (a) for now.** It matches SketchUp, and the reply now says which floors changed.
 - **Meanwhile.** Left as (a).
 
+### T3. When a ground floor is too small for both desks and plant rooms (23 Dec 2026)
+
+- **What it is.** You asked for plant rooms (pumps and water tanks) always to be drawn. On a small ground floor there may not be room for them and every desk.
+- **Where it shows.** The ground floor plan of a new building, and the assistant's reply.
+- **Why it came up.** The coder had to choose what gives way when the floor is full.
+- **Options.**
+  - (a) Shrink the plant rooms first, to 85 % and then 70 %. If they still do not fit, take out some desks and say so. A room you asked for is never dropped. If it still cannot fit, the plant room is left out and the reply says why.
+  - (b) Keep every desk and list the plant room as missing. The headcount holds, but the space may be forgotten until late in the design.
+- **Cost and risk.** Nothing to run. Can be changed later; plans already drawn are not touched. The plant room sizes are starting values, not rules.
+- **Recommendation: (a).** Pumps and tanks are hard to add later, and desks can move to another floor.
+- **Meanwhile.** Built as (a).
+
 ## Answered
 
 - **23 Dec 2026 · Q1. Structural score.** Keep the weights as built, with what is not measured printed beside the mark; the question goes on the structural engineer's request. (owner)
