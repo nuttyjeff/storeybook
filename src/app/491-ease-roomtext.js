@@ -15,7 +15,7 @@ function roomTxtFit(o,c){const k=V.k,b=bboxPts(o.pts);const pw=(b.x1-b.x0)*k,ph=
   const at=roomTxtPx((Math.abs(polyArea(o.pts))/1e6).toFixed(1)+' m²')*11/13,memo=new Map(),half=dy=>{const q=Math.round(dy);if(!memo.has(q))memo.set(q,roomReach(o.pts,c[0],c[1]+q/k)*k-3);return memo.get(q)},high=roomReach(o.pts,c[0],c[1],true)*k-2;
   const put=(L,sz,area)=>{const lh=sz*1.16,H=L.length*lh+(area?13.5:0),top=-H/2;if(H/2>high)return null;let w=0;for(let i=0;i<L.length;i++){const x=roomTxtPx(L[i],true)*sz/13/2;if(x>Math.min(half(top+i*lh+1),half(top+(i+1)*lh-1)))return null;w=Math.max(w,x)}
     if(area){if(at/2>Math.min(half(top+L.length*lh+1),half(top+H-1)))return null;w=Math.max(w,at/2)}return{lines:L,size:sz,lh,area,top,next:top+H+11.5,w,h:H}};
-  if(!nl)return put([],13,true);const W=String(o.name||'Room').trim().split(/\s+/).slice(0,9),A=na?[true,false]:[false];
+  if(!nl)return put([],13,true);const W=String(plantTag(o.name)||o.name||'Room').trim().split(/\s+/).slice(0,9),A=na?[true,false]:[false];
   for(const[n,z]of ROOM_TXT){const L=roomWrap(W,n);if(L)for(const a of A){const r=put(L,z,a);if(r)return r}}
   if(tiny)return null;
   for(let m=W.length-1;m>0;m--){const X=W.slice(0,m);while(X.length>1&&/^(and|&|or|of|the|for)$/i.test(X[X.length-1]))X.pop();X[X.length-1]+='…';for(const[n,z]of ROOM_TXT_CUT){const L=roomWrap(X,n);if(L)for(const a of A){const r=put(L,z,a);if(r)return r}}}

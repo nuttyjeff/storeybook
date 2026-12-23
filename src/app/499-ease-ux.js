@@ -3,7 +3,9 @@
    computer and an iPad the assistant's window opens over the plan, and it sat on the bar's Undo (1440 px), the key's end (iPad) and half of a message; the bar
    itself sat on the Details tabs of an iPad. Each of them now moves into the larger part of the plan that the window and Details leave free, and is made no wider
    than that part. On a phone the window is a sheet and is shut while a preview shows; there the key's end was under the AI bubble at the foot of the screen, so
-   the key ends before the bubble. All go back to their own places when nothing is in the way. Written only when a value changes: the elements are watched. */
+   the key ends before the bubble. All go back to their own places when nothing is in the way. Written only when a value changes: the elements are watched.
+   In 3D and Building the bar stands under the 3D bar (and the Sun bar, when that is short), or Perspective and Show could not be used while a preview waited; on a
+   phone it is then as wide as the screen, so it is two lines and not four. */
 function uxClear(){const vis=e=>!!e&&!e.hidden&&e.getClientRects().length>0,set=(e,k,v)=>{if(e.style[k]!==v)e.style[k]=v},over=(a,b)=>b.right>a.left&&b.left<a.right&&b.bottom>a.top&&b.top<a.bottom;
   const pw=$('#ai-panel'),pn=pw&&pw.querySelector('.ai-panel'),dot=$('#ai-dot'),ph=PHONE(),win=vis(pw)&&pn&&!ph?pn.getBoundingClientRect():null,I=$('#d-insp'),ins=!ph&&vis(I)?I.getBoundingClientRect():null;
   /* el: the bar, the key or a message; mid: true when its left is its middle (it is drawn shifted back by half its width) */
@@ -12,13 +14,15 @@ function uxClear(){const vis=e=>!!e&&!e.hidden&&e.getClientRects().length>0,set=
     const A=(win?[[l0,Math.min(r0,win.left-12)],[Math.max(l0,win.right+12),r0]]:[[l0,r0]]).sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]))[0],w=Math.max(160,A[1]-A[0]);set(el,'maxWidth',Math.floor(w)+'px');
     if(mid)set(el,'left',Math.round(A[0]+w/2-m.left)+'px');else{set(el,'transform','none');const bw=Math.min(el.getBoundingClientRect().width,w);set(el,'left',Math.round(A[0]+(w-bw)/2-m.left)+'px')}};
   /* a short window (a laptop, while a preview waits): the choice of AI gives its room to the reply and the box to type in, or Send fell off the foot */if(pw){const on=!!win&&!!AI.pending&&win.height<560;if(pw.classList.contains('ai-short')!==on)pw.classList.toggle('ai-short',on)}
-  clear($('#ai-bar'),false);clear($('#toast'),true);
+  const ab=$('#ai-bar');if(ab){set(ab,'top','');ab.classList.toggle('in3d',ph&&is3D)}clear(ab,false);
+  if(is3D&&vis(ab)){const m=$('#main').getBoundingClientRect(),b=ab.getBoundingClientRect(),h=b.height;let top=b.top;['#v3 .v3bar','#sun-bar'].forEach(q=>{const e=$(q);if(!vis(e))return;const z=e.getBoundingClientRect();if(z.right>b.left&&z.left<b.right&&z.bottom>top&&z.top<top+h&&z.bottom<m.top+m.height/2)top=z.bottom+6});if(top>b.top)set(ab,'top',Math.round(top-m.top)+'px')}
+  clear($('#toast'),true);
   const lg=$('#cmp-legend');if(lg){set(lg,'right','');if(!ph)clear(lg,true);else{set(lg,'left','');set(lg,'maxWidth','');if(vis(lg)&&vis(dot)){const r=lg.getBoundingClientRect(),d=dot.getBoundingClientRect();if(over(r,d))set(lg,'right',Math.round(innerWidth-d.left+8)+'px')}}}}
 /* run when any of them changes, and again once the assistant's window has finished growing out of its bubble (about half a second): while it grows it is smaller than it will be */
 setTimeout(()=>{let q=0,t=0;const go=()=>{clearTimeout(t);t=setTimeout(()=>{try{uxClear()}catch(e){}},520);if(q)return;q=requestAnimationFrame(()=>{q=0;try{uxClear()}catch(e){}})};
   /* their own style is written here: a change to it is not a reason to run again (that would never stop) */const own=/^(ai-bar|cmp-legend|toast)$/,mo=new MutationObserver(rs=>{if(rs.some(x=>!(x.attributeName==='style'&&own.test(x.target.id))))go()});
   ['#ai-bar','#ai-panel','#ai-dot','#cmp-legend','#d-lib','#d-insp','#toast'].forEach(s=>{const e=$(s);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden','style','class'],childList:own.test(s.slice(1))})});
-  const pn=$('#ai-panel .ai-panel');if(pn)mo.observe(pn,{attributes:true,attributeFilter:['style','class']});addEventListener('resize',go);go()},0);
+  const pn=$('#ai-panel .ai-panel');if(pn)mo.observe(pn,{attributes:true,attributeFilter:['style','class']});['#v3','#main','#sun-bar'].forEach(s=>{const e=$(s);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden','class']})});const vb=$('#v3 .v3bar');if(vb&&window.ResizeObserver)new ResizeObserver(go).observe(vb);addEventListener('resize',go);go()},0);
 /* ---- where the assistant's window opens (called by aiWinPlace, 540) ----
    It stood over ten of the tools at the foot of the plan, and on an iPad over the plan tabs. It now takes the part of the plan between the drawers, above the
    tools, and below the plan tabs when it would lie on one; narrower than the user's own size when that part is, and never under 340 px: then it lies over the
@@ -36,6 +40,7 @@ setTimeout(()=>{const fb=$('#b-floor');if(!fb||!window.ResizeObserver)return;con
    example's own message, which says where Plan and 3D are). It waits at most 20 s; a newer message on screen by then is not replaced either */
 function toastSoon(m){const t=$('#toast');let n=0;const f=()=>{if(!t||t.hidden)return toast(m);if(++n<40)setTimeout(f,500)};f()}
 {const st=document.createElement('style');st.textContent=`
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar.in3d{left:8px;right:8px;transform:none;max-width:none}#ai-bar.in3d>span{flex:1 1 150px;min-width:0}}
 /* each colour stays with its word when the comparison key wraps on a narrow screen (the orange square stood at the end of one line, "changed" on the next) */
 .cmp-legend .cmp-k{white-space:nowrap;display:inline-flex;align-items:center;gap:inherit}
 /* touch: Exit walk stands at the end of the 3D bar and stays in sight while the rest of the bar scrolls (it was cut off on a phone and out of sight on an iPad, where there is no Esc) */
