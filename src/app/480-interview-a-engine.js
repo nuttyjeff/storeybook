@@ -205,16 +205,16 @@ function ivRows(W){const r=W.read,T=[],L={push:(t,key,name)=>T.push({text:t,key:
   r.rooms.forEach(q=>L.push(ivRoomSay(q),'room',q.name));if(r.wcs&&r.toilets!==false)L.push(r.wcs===1?'A toilet':n(r.wcs,'toilet'),'wc');if(r.lifts)L.push(n(r.lifts,'lift'));if(r.sprinklers!=null)L.push(r.sprinklers?'With sprinklers':'No sprinklers');else if(W.sprSaved)L.push((W.o.sprinklers?'With':'No')+' sprinklers, as this plan already says');
   if(r.share&&r.share<100)L.push(`About ${r.share}% in on the same day`,'share');if(r.tenant)L.push(`Lifts and stairs${r.toilets===false?', and toilets,':''} are there already`);
   if(!r.use&&(r.total||r.rooms.length))L.push('Taken to be an office');return T}
-/* a place that is there already: `place` on its own first, then two cards of three at the most, by weight (owner, 23 Dec 2026: ask in steps). Sharing desks is asked where it is tight or for 50 people or more:
+/* a place that is there already: `place` on its own first, then cards of three by weight, eight questions in all as before (owner, 22 Dec 2026: visitors are asked about; 23 Dec: ask in steps). Sharing desks is asked where it is tight or for 50 people or more:
    else it stands in the brief with Change beside it, as do the lighter ones */
-const IV_FITCARDS=2,IV_FITSTAGE={place:1,storeys:1,bldg:1,outline:1,area:1,shape:1,people:1,share:1,waiting:1,pupils:1,times:1};
+const IV_FITC=3,IV_FITMAX=8,IV_FITSTAGE={place:1,storeys:1,bldg:1,outline:1,area:1,shape:1,people:1,share:1,waiting:1,pupils:1,times:1};
 function ivFitRow(q,st){const as=(q.options||[]).find(o=>o.assumed),ans=(st.ans||{})[q.id];return{id:q.id,disc:q.disc,stage:q.id in IV_FITSTAGE?1:2,ask:q.ask,why:q.why,note:'',type:'one',under:null,options:q.options,free:q.free,you:as?as.label.replace(/^./,c=>c.toLowerCase()):'nothing added',...(ans!=null?{now:ans}:{}),...((st.dec||[]).includes(q.id)?{left:true}:{})}}
-function ivFitNext(st){const W=ivWalk(st),asked=new Set(st.asked||[]),used=(st.hist||[]).filter(h=>!(h.length===1&&h[0]==='place')).length,cur=q=>Math.min(...q.map(z=>z.stage)),done=!!st.judge||used>=IV_FITCARDS,
+function ivFitNext(st){const W=ivWalk(st),asked=new Set(st.asked||[]),used=(st.hist||[]).filter(h=>!(h.length===1&&h[0]==='place')).length,cur=q=>Math.min(...q.map(z=>z.stage)),done=!!st.judge||used>=IV_FITC,
     out=(L,x)=>{const Q=L.map(q=>ivFitRow(q,st)),n=Q.length?cur(Q):6;return Object.assign({understood:interviewUnderstood(W),told:ivTold(W),answered:W.said,questions:Q,done:!Q.length,round:(st.hist||[]).length+1,tight:ivTight(W),stage:n,stages:[1,2,6].map(k=>({n:k,name:IV_STAGES[k],done:k<n})),conflicts:[],kind:'fit',military:false,dropped:[],back:(st.hist||[]).length>0&&!st.again,one:false},x||{})};
   if(st.again){const q=W.open.find(q=>q.id===st.again);if(q)return out([q],{again:true})}
   if(st.judge)return out([]);if(st.card){const L=st.card.map(id=>W.open.find(q=>q.id===id)).filter(Boolean);if(L.length)return out(L)}
   /* the outline on the open plan is offered at the start only: later it may be the one just drawn */const Q=W.open.filter(q=>!asked.has(q.id)&&!(st.dec||[]).includes(q.id)&&(st.ans||{})[q.id]==null&&!(q.id==='outline'&&used)).sort((a,b)=>b.weight-a.weight),p=Q.find(q=>q.id==='place');if(p)return out([p]);if(done)return out([]);
-  return out(Q.filter(q=>q.weight>=IV_LEAST&&!(q.id==='share'&&!ivTight(W)&&(W.o.total||0)<50)).slice(0,3))}
+  return out(Q.filter(q=>q.weight>=IV_LEAST&&!(q.id==='share'&&!ivTight(W)&&(W.o.total||0)<50)).slice(0,Math.min(3,Math.max(0,IV_FITMAX-asked.size))))}
 /* what the rules in use come to on this brief. Stated as worked out: there is nothing to choose, only to add ("with sprinklers") */
 /* what the words say of the building round an existing place: 'tall' (over 24 m), 'has' (sprinklers there), 'low' (lower, and none), or null */
 const IV_BLDG={tall:'The building is over 24 m high',has:'The building already has sprinklers',low:'The building is under 24 m high, with no sprinklers',unsure:'Not sure how high the building is'};
