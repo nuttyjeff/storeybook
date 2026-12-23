@@ -337,6 +337,8 @@ async function gSaveOpen(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
     await pg.setInputFiles('#f-under',path.join(SYN,'small-single.png'));await waitF(pg,()=>{const u=window.__osp.S().underlay;return u&&u.src},null,5000);
     await ev(pg,()=>{const o=window.__osp;o.setNorth(30);o.setTool('pin')});await sheetAway(pg);
     const pp=await ev(pg,()=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*0.5,r.top+r.height*0.45]});await pressAt(pg,...pp);await sleep(pg,200);
+    /* the pin carries what a pin sent to the assistant carries (581-pin-ask.js): a comment, a reply by the assistant and its record, so the save and the reopen below cover them */
+    await ev(pg,()=>{const p=window.__osp.S().pins[0],at='2026-12-23T01:00:00.000Z';p.text='move this desk 500 left @ai';p.done=true;p.doneAt=at;p.doneBy='Assistant, accepted by Jeff';p.ai={st:'done',at,via:'here',ids:['abc12345']};p.replies=[{by:'Assistant',at,text:'Moved Desk 1600 500 mm left',ai:1}]});
     await ev(pg,()=>{const o=window.__osp;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();o.setTool('select');o.snapTake('rt snap',true)});await sheetAway(pg);
     /* mutation: app.js:2347 planJSON `delete out.extraObjs;` → `delete out.extraObjs;delete out.snaps;` → FAIL confirmed */
     await T('save',`${S}: ${phone?'More → Save file':'menu → Save plan file'} writes the whole plan`,async()=>{

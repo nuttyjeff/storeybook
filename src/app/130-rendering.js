@@ -87,7 +87,7 @@ function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.j
 }
 function itemLabel(o){
   /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o)||kitQuiet(o))return o.label||'';if(isBeam(o))return'';
-  if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
+  /* tanks and pumps the plant step drew: the room's short name says what they are (465-mech-plant.js) */if(typeof plantQuiet==='function'&&plantQuiet(o))return'';if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
 function draw(){
