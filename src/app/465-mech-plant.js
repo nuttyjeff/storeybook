@@ -86,27 +86,32 @@ const PLANT_LINK={spm:{disc:'fire',kinds:['sprPump','sprTank'],say:'sprinkler'},
 const plantOn=(objs,sys)=>{const R=objs.filter(r=>{const K=plantKind(r);return K&&PLANT_LINK[sys].kinds.includes(K.k)});return objs.filter(o=>o.t==='item'&&/^(PUMP|TANK)$/.test(o.code||'')).map(o=>({o,K:plantKind(R.find(r=>pointInPoly(o.x,o.y,r.pts))||null)})).filter(x=>x.K)};
 /* the risers of a system on the floor of index i */
 const plantRisers=(sys,i)=>(S.bld.cores||[]).filter(o=>isRiser(o)&&svcSys(o)===sys&&(([a,z])=>a<=i&&z>=i)(coreRange(S.bld,o)));
-/* is anything of the system on the open floor joined, through its runs, both to riser q and to a piece of plant? */
-function plantJoined(q,sys,plant){const P=S.objs.filter(o=>svcPiece(o)&&svcFam(o.sys)===svcFam(sys)),near=(p,o)=>{const[a,b]=o.pts,dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])<=Math.max(50,(+o.w||0)/2)};
+/* the runs of the system on the open floor that are joined to riser q, one through another */
+function plantNet(q,sys){const P=S.objs.filter(o=>svcPiece(o)&&svcFam(o.sys)===svcFam(sys)),near=(p,o)=>{const[a,b]=o.pts,dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])<=Math.max(50,(+o.w||0)/2)};
   const seen=new Set(),todo=P.filter(o=>o.pts.some(p=>svcInItem(q,p,Math.max(50,(+o.w||0)/2))));todo.forEach(o=>seen.add(o));while(todo.length){const o=todo.pop();P.forEach(x=>{if(!seen.has(x)&&(x.pts.some(p=>near(p,o))||o.pts.some(p=>near(p,x)))){seen.add(x);todo.push(x)}})}
-  /* the plant is reached by a run of the system itself (a sprinkler branch passing over a pump is no joint) */return[...seen].some(o=>o.sys===sys&&o.pts.some(p=>plant.some(x=>svcInItem(x.o,p,Math.max(50,(+o.w||0)/2)))))}
-/* the commands that join one riser to its plant on the open floor: [] when there is nothing to join or it is joined already */
-function plantLinkCmds(sys,q,plant,f){if(!plant.length||plantJoined(q,sys,plant))return[];const sp=svcSpec(sys),w=sp.w,R=dsRooms(S.objs),at=p=>plant.some(x=>Math.hypot(x.o.x-p[0],x.o.y-p[1])<1),T=plant.map(x=>({x:x.o.x,y:x.o.y,q:1}));
-  /* tried at the level the system's runs already take on this floor, then at its own level and lower in steps of 100 while headroom allows: the one with the fewest clashes is kept */
-  const own=S.objs.filter(o=>svcRun(o)&&o.sys===sys).map(o=>Math.round(svcLevel(o).sd)),lim=svcSoffit()-SVC_HEAD.min-w,L=[...new Set(own.concat([dsLv(sys)]).concat([1,2,3,4,5,6,8,10].map(k=>dsLv(sys)+k*100)))].filter(v=>v>=0&&v<=lim);let best=null;
-  for(const sd of L){const D=dsBand(sd,w,svcFam(sys)),rt=svcRouteFloor({jog:true,src:[[q.x,q.y]],to:T,w,solids:D.solids,runs:D.runs,cost:dsCost(R,'pipe'),spine:false,turn:400,snap:60});if(!rt||rt.left.length)continue;
-    const cmds=rt.runs.map(r=>{const c={do:'service',system:sys,pts:[r.a.map(Math.round),r.b.map(Math.round)],level:{below_soffit:sd}};const s0=at(r.a),s1=at(r.b);if(s0||s1)c.drop=s0&&s1?true:s0?'start':'end';return c}),n=elecDraftClash(f,cmds).filter(c=>!/^(gap|above|stack)$/.test(c.kind)).length;
-    if(!best||n<best.n)best={n,cmds};if(!n)break}
-  return best?best.cmds:null}
+  return[...seen]}
+/* is a piece of plant reached from riser q? By a run of the system itself: a sprinkler branch that passes over a pump is no joint */
+const plantJoined=(q,sys,plant)=>plantNet(q,sys).some(o=>o.sys===sys&&o.pts.some(p=>plant.some(x=>svcInItem(x.o,p,Math.max(50,(+o.w||0)/2)))));
+/* the commands that join one riser to its plant on the open floor: [] when there is nothing to join or it is joined already, null when no way is clear.
+   It leaves the riser itself, or tees off a main already joined to it: in a shaft full of stacks the main is out already and the riser's own sides are taken. Each start is
+   tried at a few heights and in the router's ways of stepping aside, and only a way with no clash is drawn */
+function plantLinkCmds(sys,q,plant,f){if(!plant.length||plantJoined(q,sys,plant))return[];const w=svcSpec(sys).w,R=dsRooms(S.objs),at=p=>plant.some(x=>Math.hypot(x.o.x-p[0],x.o.y-p[1])<1),T=plant.map(x=>({x:x.o.x,y:x.o.y,q:1})),far=p=>Math.min(...T.map(t=>Math.abs(t.x-p[0])+Math.abs(t.y-p[1]))),
+    lim=svcSoffit()-SVC_HEAD.min-w,own=dsLv(sys),lv=[0,1,2,3,4,5,6,8,10].map(k=>own+k*100),src=[{p:[q.x,q.y],lv}];
+  const mains=plantNet(q,sys).filter(o=>o.sys===sys&&!svcLevel(o).fall).flatMap(o=>{const[a,b]=o.pts,sd=Math.round(svcLevel(o).sd);return[[(a[0]+b[0])/2,(a[1]+b[1])/2],a,b].map(p=>({p:p.map(Math.round),lv:[sd]}))}).filter(x=>Math.hypot(x.p[0]-q.x,x.p[1]-q.y)>300&&!S.objs.some(o=>o.t==='item'&&!isRiser(o)&&svcTakes(o)&&svcInItem(o,x.p,50))).sort((a,b)=>far(a.p)-far(b.p)).slice(0,8);
+  for(const s of src.concat(mains))for(const sd of s.lv){if(sd<0||sd>lim)continue;const D=dsBand(sd,w,svcFam(sys));
+    for(const way of[{jog:true},{jog:true,aside:true},{}]){const rt=svcRouteFloor(Object.assign({src:[s.p],to:T,w,solids:D.solids,runs:D.runs,cost:dsCost(R,'pipe'),spine:false,turn:400,snap:60},way));if(!rt||rt.left.length||!rt.runs.length)continue;
+      const cmds=rt.runs.map(r=>{const c={do:'service',system:sys,pts:[r.a.map(Math.round),r.b.map(Math.round)],level:{below_soffit:sd}},s0=at(r.a),s1=at(r.b);if(s0||s1)c.drop=s0&&s1?true:s0?'start':'end';return c});
+      if(!elecDraftClash(f,cmds).some(c=>!/^(gap|above|stack)$/.test(c.kind)))return cmds}}
+  return null}
 /* the design step: every riser of the discipline's systems joined to its plant */
 function plantLinkPlan(disc){const notes=[],F=[];let n=0,miss=0;ensureBld(S);const W=disc==='plumb'?dsSupply():null;
   /* elecEach: S.objs and the heights are each floor's in turn */elecEach(({name:f,i,objs})=>{const cmds=[];Object.keys(PLANT_LINK).forEach(sys=>{if(PLANT_LINK[sys].disc!==disc)return;const plant=plantOn(objs,sys);if(!plant.length)return;{
       /* the high level tank feeds the riser's head; the low level plant its foot */const Q=plantRisers(sys,i);if(!Q.length){notes.push(`${f}: no ${PLANT_LINK[sys].say} riser passes this floor, so its plant is joined to nothing: lay out the ${PLANT_LINK[sys].say} system first.`);return}
-      const fo={objs};const q=Q.slice().sort((a,b)=>Math.min(...plant.map(x=>Math.hypot(x.o.x-a.x,x.o.y-a.y)))-Math.min(...plant.map(x=>Math.hypot(x.o.x-b.x,x.o.y-b.y))))[0],c=plantLinkCmds(sys,q,plant,fo);if(c===null){miss++;notes.push(`${f}: no way was found from the ${SVC_SYS[sys].n.toLowerCase()} riser to its plant.`);return}cmds.push(...c);n+=c.length}});F.push({name:f,cmds})});
+      const fo={objs};const q=Q.slice().sort((a,b)=>Math.min(...plant.map(x=>Math.hypot(x.o.x-a.x,x.o.y-a.y)))-Math.min(...plant.map(x=>Math.hypot(x.o.x-b.x,x.o.y-b.y))))[0],c=plantLinkCmds(sys,q,plant,fo);if(c===null){miss++;notes.push(`${f}: no clear way was found from the ${SVC_SYS[sys].n.toLowerCase()} riser to its plant, so no pipe is drawn between them: join them by hand.`);return}cmds.push(...c);n+=c.length}});F.push({name:f,cmds})});
   const cmds=elecCmds(F);notes.unshift(n?`${n} piece${n>1?'s':''} of pipe join${n>1?'':'s'} the ${disc==='fire'?'sprinkler':'water'} riser${disc==='fire'?'':'s'} to ${disc==='fire'?'the sprinkler pumps and tanks':'the tanks and pumps'}, with a drop to each. Not sized: the size waits for the engineer.`:miss?'':`The ${disc==='fire'?'sprinkler':'water'} plant is joined to its riser already, or there is none to join.`);
   if(W&&W.mode==='direct')notes.push('The water comes straight from the public main (rule SVC-D37), so no tank or pump is joined.');notes.push(PLANT_ADV);return{cmds,notes:notes.filter(Boolean)}}
-DESIGN_STEPS.push({id:'plumb.plantpipe',disc:'plumb',stage:2,label:'The water risers joined to their tanks and pumps',needs:['plumb.water'],plan:()=>plantLinkPlan('plumb')},
-  {id:'fire.plantpipe',disc:'fire',stage:2,label:'The sprinkler riser joined to its pumps and tanks',needs:['fire.sprinklers'],plan:()=>plantLinkPlan('fire')});
+DESIGN_STEPS.push({id:'plumb.plantpipe',disc:'plumb',stage:2,label:'The water risers joined to their tanks and pumps',/* after the drains and sprinklers: a stack put in later would stand in the pipe */needs:['plumb.drainage','fire.sprinklers'],plan:()=>plantLinkPlan('plumb')},
+  {id:'fire.plantpipe',disc:'fire',stage:2,label:'The sprinkler riser joined to its pumps and tanks',needs:['plumb.plantpipe'],plan:()=>plantLinkPlan('fire')});
 /* ---- the review: a riser that reaches no plant, a shaft that does not line up ---- */
 REVIEW_CHECKS.push({id:'svc.riser',disc:'plumb',run:()=>{const out=[];ensureBld(S);const b=S.bld,nm=levelNames(b),W=dsSupply();
   Object.keys(PLANT_LINK).forEach(sys=>{if(sys==='dw'&&W.mode!=='tank'&&W.mode!=='pumped')return;const L=PLANT_LINK[sys],Q=(b.cores||[]).filter(o=>isRiser(o)&&svcSys(o)===sys);if(!Q.length)return;
