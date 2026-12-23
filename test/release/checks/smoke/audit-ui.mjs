@@ -58,6 +58,31 @@ export const checks=[
     add(R,'s-audit-toast-card','The tutorial card on an iPad upright is clear of the compass and its degrees, and a message is clear of the card; the step counter stays on one line in every chapter; at 1100 px a message is clear of the tool hint in 2D and 3D and the hint is clear of both drawers and the compass; on a phone (390 and 320 px) the Sun study message is off the time slider',
       !d.err&&d.tut&&d.tut.cardNorth===0&&d.tut.cardDeg===0&&d.tut.toastCard===0&&d.tut.counter.length>=9&&d.tut.counter.every(n=>n===1)&&d.hint===0&&d.d3.toast===0&&d.d3.lib===0&&d.d3.insp===0&&d.d3.north===0&&[390,320].every(k=>d.sun[k].shown&&d.sun[k].slider===0)&&!d.errs.length,d)}
   return R}},
+  /* the pill look, 23 Dec 2026: the phone's floating bar and what stands on it, and the edges a high contrast theme needs once panels are drawn with a shadow */
+{id:'s-pill-phone',open:false,
+ run:async(_,{b,add})=>{const R=[];const {open,PHONE,LIB}=helpers(b);let d={};const pg=await open(PHONE);try{await ev(pg,LIB);
+    d=await ev(pg,async()=>{const r={},B=q=>document.querySelector(q).getBoundingClientRect(),m=B('#mbar');r.gap=[m.left,innerWidth-m.right,innerHeight-m.bottom].map(Math.round);r.keys=Math.round(Math.min(...[...document.querySelectorAll('#mbar button')].map(e=>e.getBoundingClientRect().height)));
+      for(const [k,q] of [['lib','#d-lib'],['insp','#d-insp'],['draw','.psheet:not([hidden])']]){document.querySelector('#mbar [data-m='+k+']').click();await W(450);const e=document.querySelector(q),x=e.getBoundingClientRect(),at=(X,Y)=>document.elementFromPoint(X,Y);
+        /* the sheet's own foot is on top there, and a tap in the strip beside the bar does not reach the plan */
+        r[k]={clear:Math.round(m.top-x.bottom),foot:e.contains(at(x.left+x.width/2,x.bottom-6)),strip:!at(3,m.top+m.height/2).closest('#plan')};document.querySelector('#mbar [data-m='+k+']').click();await W(350)}
+      window.__osp.tutStart(0);await W(700);r.dot=OV('#ai-dot','#tut');r.auto=HIT('#tut [data-ta=auto]');return r});
+    await ev(pg,()=>{document.querySelector('#m-ai').click()});await pg.waitForTimeout(400);d.send=await ev(pg,()=>{const y=q=>Math.round(document.querySelector(q).getBoundingClientRect().top);return y('#ai-send')-y('#ai-panel [data-ai=attach]')});
+    await ev(pg,()=>document.querySelector('#ai-panel [data-ai=prog]').click());await pg.waitForTimeout(400);d.tabs=await ev(pg,()=>{const r=[...document.querySelectorAll('#prog-tabs button')].map(e=>[e.getBoundingClientRect(),e.scrollWidth-e.clientWidth]);return r.filter((x,i)=>x[1]>1||(i&&x[0].left<r[i-1][0].right-0.5)).length});
+    d.errs=pg.errs.slice(0,3)}catch(e){d.err=e.message.split('\n')[0]}await pg.ctx.close().catch(()=>{});
+    const ok=s=>s&&s.clear>=0&&s.foot&&s.strip;
+    add(R,'s-pill-phone','Phone: the bar of five floats clear of the three edges with keys at least 44 px high; the Library, Details and Draw sheets stand on it with their foot in sight, and a tap beside the bar does not reach the plan; the assistant\'s round button keeps off the tutorial card; Send stands beside Attach; the Programme\'s tabs do not run into each other',
+      !d.err&&d.gap.every(v=>v>=8)&&d.keys>=44&&ok(d.lib)&&ok(d.insp)&&ok(d.draw)&&d.dot===0&&d.auto==='ok'&&Math.abs(d.send)<8&&d.tabs===0&&!d.errs.length,d)
+  return R}},
+{id:'s-pill-forced',open:false,
+ run:async(_,{b,add})=>{const R=[];const {open}=helpers(b);let d={};const pg=await open({viewport:{width:1280,height:800},forcedColors:'active'});try{
+    d=await ev(pg,async()=>{const o=window.__osp;const it=o.S().objs.find(q=>q.t==='item');o.setSel([it.id]);if(!o.P().insp)document.querySelector('#t-insp').click();await new Promise(r=>setTimeout(r,300));
+      const edge=q=>{const e=[...document.querySelectorAll(q)].find(x=>x.getClientRects().length);if(!e)return null;const c=getComputedStyle(e);return (c.outlineStyle!=='none'&&parseFloat(c.outlineWidth)>=1)||(c.borderTopStyle!=='none'&&parseFloat(c.borderTopWidth)>=1)};
+      const s=[...document.querySelectorAll('#d-insp select')].find(x=>x.getClientRects().length),c=s&&getComputedStyle(s);
+      return {on:matchMedia('(forced-colors:active)').matches,none:['.dock','#d-insp','#d-lib','.ptab.on','#disc-pick','.dock .btn.on','#v2d','.fld input'].filter(q=>edge(q)!==true),arrow:c?[c.appearance,c.backgroundImage]:null}});
+    d.errs=pg.errs.slice(0,3)}catch(e){d.err=e.message.split('\n')[0]}await pg.ctx.close().catch(()=>{});
+    add(R,'s-pill-forced','A high contrast theme (forced colours), where fills and shadows are not drawn: the tools tray, both side panels, the open plan tab, Show, the tool in use, the view in use and the fields all have a drawn edge, and a drop-down has the system\'s own arrow',
+      !d.err&&d.on&&!d.none.length&&!!d.arrow&&d.arrow[0]!=='none'&&d.arrow[1]==='none'&&!d.errs.length,d)
+  return R}},
   /* 4. U9, U10, U12, U13, A5, A6, A9, A10: fields, outlines, small text and sizes, in the light and the dark theme */
 {id:'s-audit-fields',open:false,
  run:async(_,{b,add})=>{const R=[];const {base,open,TAB,PHONE,LIB}=helpers(b);

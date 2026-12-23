@@ -5,7 +5,7 @@
 /* Layout: drafting desk. Full-window canvas, library drawer left, inspector drawer right, tool dock floating bottom centre. */
 :root{
   --bg:#eef1f3; --paper:#f7f8f9; --panel:#ffffff; --ink:#14263b; --muted:#5f6b78; --line:#d5dbe1; --grid:#dfe4e8; --grid-major:#c7ced6;
-  --accent:#1d3d63; --accent-ink:#ffffff; --accent-soft:#e3eaf3; --danger:#c0392b; --warn:#c47d12; --ok:#2e7d5b; --ctl:#76828f; --warn-text:#8f5a08;
+  --accent:#1d3d63; --accent-ink:#ffffff; --accent-soft:#e3eaf3; --danger:#c0392b; --warn:#c47d12; --ok:#2e7d5b; --ctl:#76828f; --warn-text:#8f5a08; --del:#b3261e;
   --wall:#1f2a36; --room:#fbfcfc; --room-sel:#e9eff6; --clear:#5b84b1; --clash:#d0453a; --under-op:.55;
   --c-ws:#8fb3d4; --c-seat:#9aa5b1; --c-meet:#c9a774; --c-store:#a9b98a; --c-pantry:#d8a48f; --c-it:#8e86c0; --c-equip:#b7a7a0; --c-soft:#c99bb3; --c-part:#8a97a3; --c-door:#4b5a69; --c-win:#7fbfe0; --c-custom:#7fb7ad; --c-site:#7fae74;
   --f-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -18,21 +18,21 @@
 /* Corners: five sizes, and one list for each. A new rounded thing joins a list here, or uses the same name in its own file's styles; the build refuses other sizes.
    Full pill: buttons, one-line fields, drop-downs, chips, switches, tabs. 24: phone sheets and dialogs. 20: panels, menus, messages, and a button whose words may take two lines.
    12: text boxes, boxes and rows inside a panel. 6: colour squares, key caps, cells in a table. A circle is 50%, and a colour key of 11 px keeps its 3 */
-.btn,.chip,.seg,.sw span,.badge,.fire-badge,.search,.fld input,.fld select,.fld3 input,.fld3 select,.set select,.v3wall select,.sun-ctl,.sun-lat input,.fbar input,.prog-f input,.prog-f select,.ai-bf input,.cmp-cl,.kb-tabs button,.pname input,.status,.ptab,.v3bar,.coords,.pstrip,.paintstrip,.d3-badge,.bld-lbl,.rename-in,.tabs button,.prog-tabs button,.ai-chip,.meter{border-radius:var(--r-pill)}
-.dock,.keys-card,.ai-panel{border-radius:var(--r-sheet)}
-.row .btn,.iv-opts .btn,.iv-as .btn,.sun-bar,.toast,.hint,.walk-hud,.fbar,.upd,.ai-bar,.cmp-legend,.sz-legend,.drawer,.pop,.cmdk-box{border-radius:var(--r-l)}
+.btn,.chip,.seg,.sw span,.badge,.fire-badge,.search,.fld input,.fld select,.fld3 input,.fld3 select,.set select,.v3wall select,.ly-disc select,#ai-rounds,#mig-tol,.sun-ctl,.sun-lat input,.fbar input,.prog-f input,.prog-f select,.ai-bf input,.cmp-cl,.kb-tabs button,.pname input,.status,.ptab,.coords,.pstrip,.paintstrip,.d3-badge,.bld-lbl,.rename-in,.tabs button,.prog-tabs button,.ai-chip,.meter,.mbar,.mbar button,.grab{border-radius:var(--r-pill)}
+.dock,.keys-card,.ai-panel,.psheet{border-radius:var(--r-sheet)}
+.row .btn,.iv-opts .btn,.iv-as .btn,.sun-bar,.toast,.hint,.walk-hud,.v3bar,.fbar,.upd,.ai-bar,.cmp-legend,.sz-legend,.drawer,.pop,.cmdk-box,.ptile{border-radius:var(--r-l)}
 /* a tool is an icon over a word: a round end would cut the word */.dock .btn,textarea,.logo,.walk-map,.lib-cat,.lib-row,.lib-tpl,.mi,.ly,.cmdk-it,.tot div,.cost-tot,.firebox,.fire-banner,.migbox,.lvl,.copybox,.pin-item,.snap-row,.snap-cmp,.cmp-grp,.prog-lock,#plans-list,.dvar button,.kb,.ai-m,.iv-card,.iv-tight,.guide-main .tip{border-radius:var(--r-m)}
 .kbd,kbd,.csw,.psw,.walk-tip,.walk-map canvas,.kb-key,.plan-row .pt,.ai-help code,table input,table select{border-radius:var(--r-s)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#101419; --paper:#151b21; --panel:#1b222a; --ink:#e4e9ee; --muted:#93a0ad; --line:#2d3742; --grid:#1f272f; --grid-major:#2b3540;
-  --accent:#8fb7e6; --accent-ink:#0e1620; --accent-soft:#22303f; --danger:#ef6f61; --warn:#e8a845; --ok:#5fbf92; --ctl:#707d8c; --warn-text:#e8a845;
+  --accent:#8fb7e6; --accent-ink:#0e1620; --accent-soft:#22303f; --danger:#ef6f61; --warn:#e8a845; --ok:#5fbf92; --ctl:#707d8c; --warn-text:#e8a845; --del:#f59a90;
   --wall:#d5dde5; --room:#182028; --room-sel:#223041; --clear:#7fa8d6; --clash:#ff6b5e;
   --c-ws:#4c7397; --c-seat:#66717d; --c-meet:#8f7448; --c-store:#6d7d52; --c-pantry:#9a6a57; --c-it:#635c99; --c-equip:#7c6e68; --c-soft:#8d5f78; --c-part:#5a6773; --c-door:#a9b6c3; --c-win:#5d9cc0; --c-custom:#4f8a80; --c-site:#4f7d48;
   --fill:rgba(228,233,238,.12); --fill2:rgba(228,233,238,.2); --hair:rgba(228,233,238,.09); --thumb:#465462;
   --shadow:0 0 0 1px var(--hair),0 8px 28px -6px rgba(0,0,0,.7); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#101419; --paper:#151b21; --panel:#1b222a; --ink:#e4e9ee; --muted:#93a0ad; --line:#2d3742; --grid:#1f272f; --grid-major:#2b3540;
-  --accent:#8fb7e6; --accent-ink:#0e1620; --accent-soft:#22303f; --danger:#ef6f61; --warn:#e8a845; --ok:#5fbf92; --ctl:#707d8c; --warn-text:#e8a845;
+  --accent:#8fb7e6; --accent-ink:#0e1620; --accent-soft:#22303f; --danger:#ef6f61; --warn:#e8a845; --ok:#5fbf92; --ctl:#707d8c; --warn-text:#e8a845; --del:#f59a90;
   --wall:#d5dde5; --room:#182028; --room-sel:#223041; --clear:#7fa8d6; --clash:#ff6b5e;
   --c-ws:#4c7397; --c-seat:#66717d; --c-meet:#8f7448; --c-store:#6d7d52; --c-pantry:#9a6a57; --c-it:#635c99; --c-equip:#7c6e68; --c-soft:#8d5f78; --c-part:#5a6773; --c-door:#a9b6c3; --c-win:#5d9cc0; --c-custom:#4f8a80; --c-site:#4f7d48;
   --fill:rgba(228,233,238,.12); --fill2:rgba(228,233,238,.2); --hair:rgba(228,233,238,.09); --thumb:#465462;
@@ -73,7 +73,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-b
 .btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
 @media (prefers-reduced-motion:no-preference){.btn{transition:scale .25s cubic-bezier(.32,.72,0,1)}.btn:active:enabled{scale:.97;transition-duration:.06s}}
 @media (prefers-contrast:more){.btn,.chip,.seg,.kb-tabs button{border:1px solid var(--ctl)}}
-/* those themes paint over every fill: what is chosen gets an edge instead */@media (forced-colors:active){.seg{border:1px solid}.btn.on,.chip.on,.tabs button.on,.kb-tabs button.on,.mbar button.on{outline:2px solid Highlight;outline-offset:-2px}select{appearance:auto}}
+/* those themes paint over every fill: what is chosen gets an edge instead */@media (forced-colors:active){.seg{border:1px solid}.btn.on,.chip.on,.tabs button.on,.kb-tabs button.on,.mbar button.on{outline:2px solid Highlight;outline-offset:-2px}html select{-webkit-appearance:auto;appearance:auto;background-image:none!important}.dock,.drawer,.pop,.psheet,.mbar,.ptab.on,.v3bar,.fbar,.pstrip,.paintstrip,.coords,.keys-card,.ai-panel,#tut,#toast,#disc-pick,.svc-legend,.sz-legend,.cmp-legend{outline:1px solid}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* a switch: one track, one raised part */
 .seg{display:inline-flex;background:var(--fill);padding:3px}
@@ -93,7 +93,7 @@ main{position:relative;overflow:hidden;min-height:0}
 .db{overflow:auto;padding:10px 12px;flex:1;min-height:0}
 .df{border-top:1px solid var(--hair);padding:9px 10px;display:flex;flex-wrap:wrap;gap:6px}
 /* a field: one line is a pill with an outline and no fill, so it is told from a button */
-.search,.fld input,.fld select,.fld3 input,.fld3 select,.set select,.v3wall select,.sun-ctl,.sun-lat input,.fbar input{border:1px solid var(--ctl);background:var(--panel);color:var(--ink)}
+.search,.fld input,.fld select,.fld3 input,.fld3 select,.set select,.v3wall select,.ly-disc select,#ai-rounds,#mig-tol,#mig-text,.sun-ctl,.sun-lat input,.fbar input{border:1px solid var(--ctl);background:var(--panel);color:var(--ink)}
 .search{width:100%;padding:7px 14px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .chip{border:1px solid transparent;background:var(--fill);padding:3px 10px;font-size:12px;cursor:pointer}
@@ -176,7 +176,7 @@ main{position:relative;overflow:hidden;min-height:0}
 /* phones: while the questions are up, the sheet shows only its title bar and the card, which has its own boxes to type in */@media (max-width:820px),(pointer:coarse) and (max-height:500px){.ai-panel:has(#iv-card[data-stage=ask]) :is(.ai-tabs,.ai-connrow,.ai-in,.ai-brief,.ai-help){display:none!important}.ai-panel:has(#iv-card[data-stage=done]) :is(.ai-tabs,.ai-connrow,.ai-brief){display:none!important}.ai-panel:has(#iv-card[data-stage=ask]){height:min(88vh,760px)}}
 .ai-bar[hidden],.ai-modal[hidden],.ai-panel [hidden]{display:none!important}.ai-bar span{color:var(--muted)}
 /* phones: while a drawing is being read or checked, the AI sheet shows only its title bar and the import card, so the card's picture and buttons fit */@media (max-width:820px),(pointer:coarse) and (max-height:500px){.ai-panel:has(#ai-imp:not([hidden])) :is(.ai-tabs,.ai-connrow,.ai-help,.ai-log,.ai-brief,.ai-in,.ai-paste,.ai-set){display:none!important}.ai-panel:has(#ai-imp:not([hidden])) #ai-imp{max-height:none;flex:1 1 auto;min-height:0;border-top:0}}
-@media (max-width:820px),(pointer:coarse) and (max-height:500px){body:has(.psheet:not([hidden]),#paintstrip:not([hidden]),#pstrip:not([hidden]),.drawer:not([hidden]),.pop:not([hidden])) .ai-dot{display:none}.keys-modal.ai-modal{padding:0}.ai-panel{width:100%;max-width:none;height:min(78vh,620px);border-radius:16px 16px 0 0}.ai-bar{top:6px}}
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){body:has(.psheet:not([hidden]),#paintstrip:not([hidden]),#pstrip:not([hidden]),.drawer:not([hidden]),.pop:not([hidden])) .ai-dot{display:none}.keys-modal.ai-modal{padding:0}.ai-panel{width:100%;max-width:none;height:min(78vh,620px);border-radius:var(--r-sheet) var(--r-sheet) 0 0}.ai-bar{top:6px}}
 
 .gfa-b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px}
 .cost-tot{display:grid;gap:2px;margin-top:10px;border:1px solid var(--hair);padding:8px 12px}
@@ -211,7 +211,7 @@ select{contain:paint;
 table select{padding-right:18px!important;background-position:calc(100% - 10px) 54%,calc(100% - 6px) 54%!important}
 /* the AI preview's Accept and Undo: a tap is a tap at once (no wait for a double-tap zoom) */
 #ai-bar button,#ai-pend button{touch-action:manipulation}
-/* phones: the preview's Accept and Undo, tapped with a thumb */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar .btn{min-height:44px}}
+/* phones: the preview's Accept and Undo, tapped with a thumb */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar .btn{min-height:44px}.ai-in .btn.sm{padding-inline:10px}}
 /* a preview the app made itself (579-ai-words.js): one place to accept it. With the assistant open, its own bar; with it folded, the plan's */body:has(#ai-panel:not([hidden])) #ai-bar.own{display:none}
 .ai-wstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--accent);font-size:13px}.ai-wstrip span{flex:1 1 140px;min-width:0}#ai-panel #ai-wstrip .btn{min-height:44px!important}#ai-wstrip span{white-space:pre-line}@media (max-width:820px),(pointer:coarse){#ai-panel #ai-log .btn.ai-big{min-height:44px!important}}
 /* on a phone, while that preview waits and after it is kept, the window is a strip at the bottom: the plan shows above it */@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-panel.wstrip .ai-panel{height:auto;max-height:45vh}#ai-panel.wstrip .ai-panel>:not(#ai-wstrip){display:none!important}#ai-panel.wstrip{align-items:flex-end}}
@@ -271,7 +271,7 @@ table.sch td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:t
 .v3bar{position:absolute;top:12px;left:var(--bl,12px);right:var(--br,12px);margin:0 auto;width:max-content;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;align-items:center;background:var(--panel);padding:7px 9px;box-shadow:var(--shadow);max-width:calc(100% - var(--bl,12px) - var(--br,12px));z-index:5}
 .v3bar .btn.sm{padding:0 9px}
 .v3wall{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);padding:0 4px}
-.v3wall select{padding:4px 6px 4px 11px}
+.v3wall select,.ly-disc select,#ai-rounds{padding:4px 6px 4px 11px}
 .mode3d .hint{top:auto;bottom:80px}
 .north{position:absolute;left:calc(50% - 330px);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:56px;height:56px;z-index:9;cursor:grab;touch-action:none;user-select:none;--n:0deg}
 .north svg{width:56px;height:56px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
@@ -401,7 +401,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .walk-hud{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 18px;font-size:13px;z-index:6;max-width:calc(100% - 32px);text-align:center;line-height:1.7}
 .walk-hud .kbd{background:rgba(255,255,255,.16);padding:1px 6px;font-family:var(--f-mono);font-size:12px}
 .walk-dot{display:none}
-.top .spacer{flex:1}.credit{font-size:11px;letter-spacing:.04em;color:var(--muted);opacity:.7;white-space:nowrap;user-select:none;pointer-events:none;align-self:center;margin-right:4px}@media (max-width:1100px){.credit{position:fixed;left:10px;bottom:10px;z-index:4;font-size:10px;opacity:.55;margin:0}}@media (max-width:820px),(pointer:coarse) and (max-height:500px){.credit{left:auto;right:10px;bottom:calc(66px + env(safe-area-inset-bottom,0px))}}#main.walking~* .credit,body.walking .credit{display:none}
+.top .spacer{flex:1}.credit{font-size:11px;letter-spacing:.04em;color:var(--muted);opacity:.7;white-space:nowrap;user-select:none;pointer-events:none;align-self:center;margin-right:4px}@media (max-width:1100px){.credit{position:fixed;left:10px;bottom:10px;z-index:4;font-size:10px;opacity:.55;margin:0}}@media (max-width:820px),(pointer:coarse) and (max-height:500px){.credit{left:auto;right:12px;bottom:calc(var(--mb) + 4px)}}#main.walking~* .credit,body.walking .credit{display:none}
 .floor-chip{gap:6px;font-weight:500}.floor-chip b{font-weight:700}.fl-tag{font-size:11px;color:var(--muted);font-weight:500}
 .lvl{border:1px solid var(--line);padding:8px 10px;margin:8px 0}.lvl.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .lvl-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.lvl-h .muted{font-size:12px;flex:1}
@@ -479,24 +479,28 @@ html.touch button,html.touch [role=button],html.touch .btn{touch-action:manipula
 .mbar,.psheet,.pstrip,.grab,.macts{display:none}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){
   .dock,#main .view-toggle{display:none!important}
-  .mbar{position:absolute;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--panel);border-top:1px solid var(--line);display:flex;z-index:30}
-  .mbar button{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--muted,#667);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;font-size:10.5px;padding:6px 2px 4px}
+  /* the bar floats: --b is its gap under it (partly in the space of a phone's home bar), --mb the foot of a sheet or strip above it. Anything that stands on the bar uses --mb */
+  :root{--b:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px));--mb:calc(var(--b) + 60px)}
+  .mbar{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:var(--b);height:56px;padding:4px;background:var(--panel);box-shadow:var(--shadow);display:flex;z-index:30}
+  /* while a sheet is open, paper fills the strip round the bar, so no tap lands on the plan there */
+  html:not(.kbd) #main:has(.psheet:not([hidden]),.drawer:not([hidden]))::after{content:"";position:absolute;z-index:9;left:0;right:0;bottom:0;height:calc(var(--mb) + 24px);background:var(--bg)}
+  .mbar button{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--muted,#667);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-size:10.5px;padding:5px 2px 4px}
   .mbar button .ic{width:22px;height:22px;stroke-width:1.9}
-  .mbar button.on{color:var(--accent)}.mbar button.on .ic{stroke:var(--accent)}
+  .mbar button.on{background:var(--fill);color:var(--ink);font-weight:600}.mbar button.on .ic{stroke:var(--accent)}
   html.kbd .mbar{display:none}
   .mbar button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 2px;flex:none;position:relative}
+  .grab{display:block;width:36px;height:4px;background:var(--line);margin:8px auto 2px;flex:none;position:relative}
   .grab::before{content:"";position:absolute;inset:-12px -40px 0}
-  .psheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:62vh;background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.14);z-index:29}
+  .psheet{display:flex;flex-direction:column;position:absolute;left:8px;right:8px;bottom:var(--mb);background:var(--panel);box-shadow:var(--shadow);z-index:29}
   .psheet[hidden]{display:none}
-  .psheet-b{padding:8px 12px 14px;overflow:auto}
+  .psheet-b{padding:4px 10px 12px;overflow:auto}
   .ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .ptile{min-height:62px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:11px;padding:6px 4px}
-  .ptile .ic{width:20px;height:20px}.ptile.on{background:var(--accent);color:#fff;border-color:var(--accent)}.ptile.on .ic{stroke:#fff}
-  .psheet h3{margin:4px 0 8px;font-size:13px;color:var(--muted,#667);font-weight:600}
-  .pstrip{display:flex;align-items:center;gap:10px;position:absolute;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--accent-ink);padding:6px 6px 6px 16px;font-size:13px;z-index:28;box-shadow:var(--shadow)}
+  .ptile{min-height:62px;border:1px solid transparent;background:var(--fill);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:11px;padding:6px 2px}
+  .ptile .ic{width:20px;height:20px}.ptile.on{background:var(--accent);color:var(--accent-ink)}
+  .psheet h3{margin:2px 4px 6px;font-size:13px;color:var(--muted,#667);font-weight:600}
+  .pstrip{display:flex;align-items:center;gap:10px;position:absolute;left:10px;right:10px;bottom:calc(var(--mb) + 4px);background:var(--accent);color:var(--accent-ink);padding:6px 6px 6px 16px;font-size:13px;z-index:28;box-shadow:var(--shadow)}
   /* paint on phones: a swatch strip above the bar instead of the Details sheet */
-  .paintstrip{display:flex;align-items:center;gap:8px;position:absolute;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:var(--panel);padding:6px;z-index:28;box-shadow:var(--shadow)}
+  .paintstrip{display:flex;align-items:center;gap:8px;position:absolute;left:10px;right:10px;bottom:calc(var(--mb) + 4px);background:var(--panel);padding:6px;z-index:28;box-shadow:var(--shadow)}
   .paintstrip[hidden]{display:none}
   .paintstrip .pps{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 4px}.paintstrip .pps::-webkit-scrollbar{display:none}
   .paintstrip .psw{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line)}.paintstrip .psw.on{outline:3px solid var(--accent);outline-offset:1px}
@@ -504,21 +508,18 @@ html.touch button,html.touch [role=button],html.touch .btn{touch-action:manipula
   .pstrip[hidden]{display:none}.pstrip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pstrip .btn{background:var(--panel);color:var(--ink)}
   /* drawers sit on the bar as sheets; the plan stays visible above */
-  #main .drawer{top:auto!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;max-height:62vh;left:0!important;right:0!important;width:auto!important;border-radius:16px 16px 0 0;border-bottom:none}
   #main .drawer .dh{padding-top:2px}
   /* library as a grid */
   #lib-list{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  #lib-list .lib-row{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;min-height:72px;justify-content:center}
+  #lib-list .lib-row{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 4px;background:var(--fill);min-height:72px;justify-content:center}
   #lib-list .lib-row small,#lib-list .lib-row .muted{display:none}
   #lib-list .lib-row span{font-size:11px;line-height:1.2;overflow:visible;display:block;white-space:normal;overflow-wrap:anywhere;max-width:100%}
-  #lib-list .lib-row.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  #lib-list .lib-cat,#lib-list .lib-disc{grid-column:1/-1;margin:4px 0 0;min-height:40px}#lib-list .lib-tpl{flex-direction:column;text-align:center;gap:4px;padding:8px 4px;border-radius:12px;min-height:72px;justify-content:center;margin:0}#lib-list .lib-tpl .sz,#lib-list .lib-tpl br{display:none}#lib-list .lib-tpl .nm{font-size:11px}
+  #lib-list .lib-row.on{background:var(--accent);color:var(--accent-ink)}
+  #lib-list .lib-cat,#lib-list .lib-disc{grid-column:1/-1;margin:4px 0 0;min-height:40px}#lib-list .lib-tpl{flex-direction:column;text-align:center;gap:4px;padding:8px 4px;min-height:72px;justify-content:center;margin:0}#lib-list .lib-tpl .sz,#lib-list .lib-tpl br{display:none}#lib-list .lib-tpl .nm{font-size:11px}
   #lib-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#lib-cats::-webkit-scrollbar{display:none}#lib-cats .chip,#lib-cats button{flex:none}
   #lib-list .lib-row .sz{display:none}#lib-list .lib-row br{display:none}
   /* details: actions row first */
   .macts{display:flex;gap:6px;margin:0 0 10px}.macts .btn{flex:1;min-height:40px}
-  .fbar{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
-  #joy{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   #main.walking .mbar{display:none}
   #main.walking #walk-hud{top:auto;bottom:12px;left:150px;right:12px}
 }
@@ -579,33 +580,31 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   #main .walk-map{right:6px!important;top:6px!important;bottom:auto!important;padding:4px}
   #main .walk-map canvas{width:132px;height:99px}#main .walk-map span{display:none}
   #main.walking .v3bar{left:6px;right:150px}
-  #main .view-toggle{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   /* iOS Safari zooms the page when a focused field's text is under 16px; keep every field at 16px on phones, and keep the notes box short so the plan stays visible */
   input,textarea,select{font-size:16px!important}
   #main .notes-ta{min-height:96px;height:120px;max-height:30vh;font-size:16px;line-height:1.4}
   #main .pin-item textarea{min-height:40px;max-height:25vh}
   #main:has(textarea:focus,input:focus) .drawer{max-height:40vh}
-  /* sheets leave at least 45% of a small phone for the plan (header ≈ 109 px + bar 58 px are fixed); their contents scroll */
-  #main .drawer,#main .psheet{max-height:max(130px,calc(55vh - 210px))!important}
+  /* sheets leave at least 45% of a small phone for the plan (header ≈ 109 px + bar 64 px are fixed); their contents scroll */
+  #main .drawer,#main .psheet{max-height:max(130px,calc(55vh - 220px))!important}
   #main:has(textarea:focus,input:focus) .drawer{max-height:40vh!important}  .drawer .tabsw,.drawer>.tabs,.psheet .tabs{flex:none}.tabs button{flex:none}
   #main .hint{display:none}
   /* Details field grids never grow past the sheet: a wide neighbour must not push the Label field off the right edge */
   #main .fld{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#main .fld3{grid-template-columns:repeat(3,minmax(0,1fr))}
   #main .fld label,#main .fld3 label{min-width:0}#main .fld input,#main .fld select,#main .fld3 input,#main .fld3 select{min-width:0;width:100%;box-sizing:border-box}
-  #main .north{left:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:46px;height:46px;transform:none}#main .north svg{width:46px;height:46px}#main .north .nv{display:none}
+  #main .north{left:10px;bottom:calc(var(--mb) + 8px);width:46px;height:46px;transform:none}#main .north svg{width:46px;height:46px}#main .north .nv{display:none}
   #main .esc{position:absolute;top:8px;right:8px;z-index:12;gap:6px;padding:0 12px 0 9px;min-height:38px;background:var(--ink);color:var(--panel);border:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px;font-weight:600}
   #main .esc .ic{width:16px;height:16px}
   #main.mode3d .esc{top:58px}
   #main .esc-all{right:auto;left:8px;background:var(--accent);color:var(--accent-ink);padding:0 14px}
   .toast{top:calc(108px + env(safe-area-inset-top,0px));bottom:auto}
-  .fbar{bottom:calc(80px + env(safe-area-inset-bottom,0px));padding:5px 6px 5px 10px;gap:6px;font-size:12px}
+  .fbar{bottom:calc(var(--mb) + 10px);padding:5px 6px 5px 14px;gap:6px;font-size:12px}
   .fbar input{width:84px}
   /* drawers become bottom sheets: the top of the plan stays visible */
-  #main .drawer{top:auto!important;bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;max-height:50vh;left:6px!important;right:6px!important;border-radius:14px;transition:transform .2s,opacity .2s}
+  #main .drawer{top:auto!important;bottom:var(--mb)!important;border-radius:var(--r-sheet);transition:transform .2s,opacity .2s}
   html.kbd #main .drawer{bottom:calc(4px + env(safe-area-inset-bottom,0px))!important}
   .grab{touch-action:none;cursor:grab}
   #ctxmenu .mi{min-height:44px;font-size:15px}
-  #main:has(.drawer:not([hidden])) .view-toggle{display:none}
 }
 /* landscape phones (short screens): a bottom sheet would cover the whole plan (header + bar already take half the height),
    so sheets become a side panel on the right and the header steps aside while one is open; the bar stays. With the keyboard up the panel fills the height. */
@@ -614,16 +613,17 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
 @media (max-height:500px) and (orientation:landscape) and (max-width:820px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
   /* collapsed, not display:none: the .app grid keeps its header row so #main stays in the 1fr row */
   body:has(#main .drawer:not([hidden])) header.top,body:has(#main .psheet:not([hidden])) header.top{height:0;min-height:0;padding:0;border:0;overflow:hidden;visibility:hidden}
-  #main .drawer,#main .psheet{top:0!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;left:auto!important;right:0!important;width:40vw!important;max-height:none!important;border-radius:14px 0 0 0;border-bottom:none;border-right:none;box-shadow:-8px 0 24px rgba(0,0,0,.14)}
+  .fbar{width:max-content}
+  #main .drawer,#main .psheet{top:8px!important;left:auto!important;right:max(8px,env(safe-area-inset-right,0px))!important;width:40vw!important;max-height:none!important}html:not(.kbd) #main:has(.psheet:not([hidden]),.drawer:not([hidden]))::after{height:calc(var(--mb) - 2px)}
   #main .psheet .psheet-b{flex:1;min-height:0;overflow:auto}
   .ptiles{grid-template-columns:repeat(3,1fr)}
   #lib-list{grid-template-columns:repeat(2,1fr)}
   .macts{flex-wrap:wrap}.macts .btn{flex:1 1 45%;padding:0 6px}
   /* the Sun bar stays above the bottom bar and scrolls when the short screen cannot show all its rows */
-  #main .sun-bar{max-height:calc(100% - 58px - 64px - env(safe-area-inset-bottom,0px));overflow-y:auto}
-  html.kbd #main .drawer,html.kbd #main .psheet{bottom:0!important}
+  #main .sun-bar{max-height:calc(100% - var(--mb) - 64px);overflow-y:auto}
+  html.kbd #main .drawer,html.kbd #main .psheet{bottom:4px!important}
   #main:has(textarea:focus,input:focus) .drawer{max-height:none!important}
-  #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .esc{right:calc(40vw + 8px)}
+  #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .esc{right:calc(40vw + 16px)}
   #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .esc-all{right:auto}
   #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .toast{top:8px}
 }
@@ -976,8 +976,8 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   <div class="keys-modal" id="mig-modal" data-keep hidden role="dialog" aria-label="MIG entitlements">
     <div class="keys-card" style="max-width:460px"><div class="keys-head"><h3>MIG entitlements</h3><button class="btn icon ghost sm" type="button" id="mig-cancel" aria-label="Close">✕</button></div>
       <p class="muted" style="margin:0 0 8px">One line per entitlement: the ranks, then the area in m². A room whose name contains a rank is checked against it.</p>
-      <textarea id="mig-text" rows="8" style="width:100%;font-family:var(--f-mono);font-size:13px" spellcheck="false"></textarea>
-      <div class="row" style="margin-top:8px;gap:16px;align-items:center"><label title="How far below the entitlement is still acceptable (green). Over the entitlement is always flagged.">Allowance below % <input type="number" id="mig-tol" min="0" step="1" style="width:70px"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mig-under" style="width:auto"> Flag rooms more than that below entitlement</label></div>
+      <textarea id="mig-text" rows="8" style="width:100%;font-family:var(--f-mono);font-size:13px;padding:8px 12px" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px;gap:16px;align-items:center"><label title="How far below the entitlement is still acceptable (green). Over the entitlement is always flagged.">Allowance below % <input type="number" id="mig-tol" min="0" step="1" style="width:70px;padding:4px 6px 4px 11px"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mig-under" style="width:auto"> Flag rooms more than that below entitlement</label></div>
       <p id="mig-err" style="color:#c0392b;margin:6px 0 0;min-height:1em"></p>
       <div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn sm ghost" type="button" id="mig-reset">Reset to defaults</button><button class="btn sm primary" type="button" id="mig-save">Save</button></div></div>
   </div>

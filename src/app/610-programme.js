@@ -5,7 +5,7 @@
 .prog-card{width:min(1040px,100%);max-width:none;height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;padding:0;overflow:hidden}
 .prog-head{padding:10px 12px;border-bottom:1px solid var(--hair);gap:8px;flex-wrap:wrap}.prog-head h3{margin:0}
 .prog-tabs{display:flex;gap:2px;padding:6px 10px;border-bottom:1px solid var(--hair);overflow-x:auto;flex:none}
-.prog-tabs button{border:0;background:none;padding:7px 13px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
+.prog-tabs button{flex:none;border:0;background:none;padding:7px 13px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
 .prog-tabs button.on{color:var(--ink);background:var(--fill2);font-weight:600}
 .prog-body{flex:1 1 auto;overflow:auto;padding:12px}.prog-body h4{margin:14px 0 6px;font-size:13px}.prog-body h4:first-child{margin-top:0}
 .prog-tw{overflow-x:auto}.prog-t{border-collapse:collapse;width:100%;font-size:13px}
