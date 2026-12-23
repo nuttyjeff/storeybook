@@ -25,13 +25,13 @@ const PLANS=(()=>{
   return {
     ok:()=>'indexedDB' in window,
     /* debounced: the last plan wins; the whole plan goes in as JSON text so snapshots, notes and the underlay travel with it */
-    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
+    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{/* a preview may have begun since */p=planKept(p);try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
       tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))})},1500)},
     async list(){if(!PLANS.ok())return[];const all=await tx('readonly',st=>st.getAll());return (all||[]).map(r=>{const{data,...m}=r;return m}).sort((a,b)=>b.updated-a.updated)},
     async get(pid){return tx('readonly',st=>st.get(pid))},
     async del(pid){pending.delete(pid);return tx('readwrite',st=>st.delete(pid))},
     async clear(){if(!PLANS.ok())return;clearTimeout(putT);return tx('readwrite',st=>st.clear())},
-    flush(){clearTimeout(putT);const l=[...pending.values()];pending.clear();for(const p of l){/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
+    flush(){clearTimeout(putT);const l=[...pending.values()];pending.clear();for(const p of l.map(planKept)){/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
     /* the whole store as one file, and back: records keep their pid and time, a newer copy in the browser is not overwritten */
     async exportAll(){const all=await tx('readonly',st=>st.getAll());return JSON.stringify({app:'storeybook-plans',v:1,exported:new Date().toISOString(),plans:(all||[]).map(r=>({pid:r.pid,name:r.name,updated:r.updated,data:r.data}))})},
     async importAll(text){const j=JSON.parse(text);if(!j||j.app!=='storeybook-plans'||!Array.isArray(j.plans))throw new Error('not a StoreyBook plans file');let added=0,skipped=0;
@@ -65,6 +65,6 @@ $('#plans-modal').addEventListener('click',async e=>{
     /* open in another tab: deleting it closes that tab too, so its autosave cannot bring it back */
     const other=tabs.find(t=>t!==curTab&&t.S&&t.S.pid===pid&&!twinOf(t));if(!confirm(`Delete "${r.name}" from this browser?${other?' It is open in another tab, which will close.':''} Plan files you saved are not touched.`))return;
     if(other){clearTimeout(other.asT);store.del('osk-tab-'+other.id);tabs.splice(tabs.indexOf(other),1);saveTabIndex();renderTabs()}await PLANS.del(pid);openPlans();return}
-  if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=planTab(pid);if(live){(live===curTab?S:live.S).name=p.name;if(live===curTab){$('#pname').value=p.name;renderTabs()}}PLANS.put(p);PLANS.flush();setTimeout(openPlans,120);return}
+  if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=planTab(pid);if(live){(live===curTab?S:live.S).name=p.name;{const w=keptPre(live===curTab?S:live.S);if(w)w.pre.S.name=p.name}if(live===curTab){$('#pname').value=p.name;renderTabs()}}PLANS.put(p);PLANS.flush();setTimeout(openPlans,120);return}
   if(act==='dup'){const r=await PLANS.get(pid);if(!r)return;const p=JSON.parse(r.data);p.pid=uid();p.name=(p.name||'Untitled plan')+' copy';delete p.saved;newTab(migratePlan(p).plan);$('#plans-modal').hidden=true;toast(`Opened "${p.name}"`);return}
 });

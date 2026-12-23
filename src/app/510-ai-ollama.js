@@ -30,8 +30,8 @@ function aiHome(){const t=AI.tab;if(!t||t===curTab)return Promise.resolve();if(!
   return new Promise((res,rej)=>{AI.wait={tab:t,res,rej};if(AI.ctrl)AI.ctrl.signal.addEventListener('abort',()=>{if(AI.wait&&AI.wait.tab===t)AI.wait=null;rej(new DOMException('Stopped','AbortError'))},{once:true})})}
 /* stopped or failed part-way: put the plan back as it was, on the plan the request came from */
 function aiRoofBack(pre){roofMode=!!pre.roof;roofRefObjs=[];if(roofMode){S.objs=clone(S.bld.roofFit||[]);try{roofRefObjs=bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room')}catch(e){}}}
-function aiRestore(pre){const t=AI.tab||curTab;if(t!==curTab){if(tabs.includes(t)){t.S=pre.S;t.past=pre.past;t.future=pre.future;saveTabData(t,t.S)}return}
-  if(cmp&&cmp.snapId==null)cmp=null;AI.pending=null;S=pre.S;curTab.S=S;aiRoofBack(pre);past=pre.past;future=pre.future;pastBytes=pre.bytes;clashDirty=true;try{syncUnder()}catch(x){}try{aiBar()}catch(x){}$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D()}
+function aiRestore(pre){const t=AI.tab||curTab;if(t!==curTab){if(tabs.includes(t)){t.S=pre.S;t.dirty=!!pre.dirty;t.past=pre.past;t.future=pre.future;saveTabData(t,t.S)}return}
+  if(cmp&&cmp.snapId==null)cmp=null;AI.pending=null;S=pre.S;curTab.S=S;dirty=!!pre.dirty;aiRoofBack(pre);past=pre.past;future=pre.future;pastBytes=pre.bytes;clashDirty=true;try{syncUnder()}catch(x){}try{aiBar()}catch(x){}$('#pname').value=S.name;renderFloorUI();render();renderInspector();if(is3D)build3D()}
 async function aiChatOllama(c,messages,onTok,schema){
   /* "core" marks where the cacheable part of the instructions ends, for Claude only */const body={model:c.model,messages:messages.map(m=>{if(m.core==null)return m;const{core,spec,...r}=m;return r}),stream:true,format:schema||AI_SCHEMA,options:{num_ctx:c.ctx,temperature:0.2}};if(c.think===false)body.think=false;
   let r=await fetch(c.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AI.ctrl.signal});
