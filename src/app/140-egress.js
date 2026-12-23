@@ -2,7 +2,10 @@
    Geodesic travel distance to the nearest marked exit, corridor clear width, and single-route (dead-end) areas.
    Numbers are editable defaults, NOT a compliance sign-off. */
 const FIRE_DEF={travel:30000,deadend:15000,corridor:1200};
-function fireCfg(){const f=S.fire||{};return{travel:num(f.travel,FIRE_DEF.travel),deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
+/* the limit the plan's owner typed; else, on a building the floor planner made, what rule ARC-41 allows for its use, the ways out of the floor on screen and its sprinklers, so that this check and the
+   design review's (arch.travel, 469) say one thing; else the starting 30 m */
+function fireRule(){if(!S.bld||!S.bld.arch||S.fire&&S.fire.travel!=null)return null;try{return ARCH_USE[archUseNow({})].travel[(archExits({objs:S.objs}).gr.length>1?2:0)+(archSpr({})?1:0)]*1000}catch(e){return null}}
+function fireCfg(){const f=S.fire||{};return{get travel(){return num(f.travel,fireRule()||FIRE_DEF.travel)},deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
 let EG={on:false,res:null,img:null,geo:null};
 function curLv(){return S.bld?bldLevel(S).id:null}
 /* a pin dropped on the roof shows on the roof, and only there */function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!S.bld||(p.roof?roofMode:!roofMode&&(!p.lv||p.lv===cl)))}
@@ -15,7 +18,7 @@ function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))
 /* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
 function egressCompute(lite){
   const visible=lite?()=>true:egressVis;
-  const cfg=fireCfg();
+  const cfg=Object.assign({},fireCfg());
   /* a court is outside: nobody starts in it and no way out is measured through it (the floor's outline already leaves it out) */const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)),courts=S.objs.filter(o=>o.t==='room'&&o.court&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
   const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));

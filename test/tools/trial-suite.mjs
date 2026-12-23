@@ -16,7 +16,7 @@
    combined camp block. Nothing in them is a military requirement: only the public Singapore codes in docs/rules apply, as to any building. other: clinic,
    school, hotel, factory and shop. new-office and new-military: kinds of building the planner was never tuned on (written on 23 Dec 2026 before any of them
    was designed, and not to be used for tuning: once a fault found in them is fixed they are no longer new, and a fresh set is needed). They name room sizes
-   in m² where a client would. The same seed always gives the same briefs.
+   in m² where a client would. fixed: two eight-storey offices whose walk to an exit was once reported over its limit. The same seed always gives the same briefs.
    A point lost is (1 - the check's score) x its weight (the weights add to 100), and is shared out among the causes the record shows: the must-fix
    issues by check, the clashes by the pair of systems, the rooms with no air, light or sprinkler head, each part of the brief. The marks themselves are
    team-suite's; this tool only reads them. Both are shown everywhere: the first mark, and "strict", which also counts the rooms and desks the brief
@@ -81,9 +81,11 @@ function gen(seed,n,sets){const R=rng(seed),I=(a,b)=>a+Math.floor(R()*(b-a+1)),P
     ['simulation centre',()=>{const n=I(2,3),f=f50(900,1500),k=I(2,4),c=I(3,6);return{q:`Design ${anx(n)} ${stx(n)} simulation and e-learning centre of ${fmt(n*f)} m² with ${k} simulator rooms of 80 m² each, ${c} classrooms for 30, a debrief room for 20, a server room of 25 m² and offices for 20`,brief:{storeys:n,area_m2:n*f,desks:20},want:[['simulator',k],['class',c],['debrief',1],['server',1]],size:[['simulator',k,80],['class',c,0,30,...A48],['server',1,25]]}}],
     ['multi-purpose hall',()=>{const f=f50(800,1500),h=r50(f*0.45);return{q:`Design a single-storey multi-purpose hall building of ${fmt(f)} m² for a camp, with a hall of ${h} m², a store of 40 m², 2 meeting rooms for 10, a pantry and toilets`,brief:{storeys:1,area_m2:f},want:[['hall',1],['store',1],['meeting',2],['pantry',1],['toilet',1]],size:[['hall',1,h],['store',1,40],['meeting',2,0,10,...A48]]}}],
     ['single quarters',()=>{const n=I(3,8),f=f50(600,1100),u=Math.floor(f*0.55/16);return{q:`Design ${anx(n)} ${stx(n)} single quarters block of ${fmt(n*f)} m² with ${u} single rooms of 14 m² on each floor, a lounge of 30 m² and a laundry room on each floor`,brief:{storeys:n,area_m2:n*f},want:[['single room',u*n],['lounge',n],['laundry',n]],size:[['single room',u*n,14],['lounge',n,30]]}}]];
-  const M={office,military,other,'new-office':kind('new-office',NO),'new-military':kind('new-military',NM)};
+  const fixed=()=>{const i=out.filter(q=>q.set==='fixed').length;if(i<FIXED.length)add('fixed','office, fixed brief',FIXED[i])};const M={fixed,office,military,other,'new-office':kind('new-office',NO),'new-military':kind('new-military',NM)};
   for(const s of sets)for(let i=0;i<n;i++)M[s]();return out}
 
+/* briefs that once showed a fault, kept as they were written */
+const FIXED=[0,1].map(b=>({request:`Design an eight-storey office of 9,600 m² for 600 people on a 60 x 40 m site${b?', with one basement':''}`,brief:{storeys:8,basements:b||undefined,area_m2:9600,site_w:60,site_d:40,desks:600},want:[]}));
 /* ---- two measures beside the marks ---- */
 /* the sizes a brief of the first two sets gives in seats and beds, read from its words */
 function asksOf(c){if(c.size)return c.size;const q=c.request.replace(/,(?=\d)/g,''),out=[],g=(re,f)=>{const m=re.exec(q);if(m)out.push(f(m))},w=re=>((c.want||[]).find(z=>re.test(z[0]))||[0,1])[1];
@@ -159,5 +161,5 @@ else if(A[0]==='table'&&A[1]){console.log('strict | first mark (another scale) |
 else if(A[0]==='compare'&&A[1]&&A[2]){const a=new Map(read(A[1]).map(r=>[r.id,r])),b=read(A[2]).filter(r=>a.has(r.id)),sets=[...new Set(b.map(r=>r.set))];for(const s of sets){const B=b.filter(r=>r.set===s);console.log(`${s}: ${B.length} buildings, mean ${mean(B.map(r=>a.get(r.id)))} before, ${mean(B)} after; strict ${mean(B.map(r=>a.get(r.id)),'strict')} before, ${mean(B,'strict')} after`);
   const T={};B.forEach(r=>(T[r.type]=T[r.type]||[]).push(r));const sc=(L,f)=>{const v=L.map(f).filter(x=>x!=null);return v.length?(v.reduce((x,y)=>x+y,0)/v.length).toFixed(1):'-'};console.log('  by type: buildings | strict | first mark | room sizes | walk | over the walk limit   (each before -> after)');for(const[t,L]of[['all',B]].concat(Object.entries(T))){const o=L.map(r=>a.get(r.id)),q=f=>`${sc(o,f)} -> ${sc(L,f)}`;console.log(`  ${t.padEnd(24)} ${String(L.length).padStart(3)} | ${q(r=>r.strict)} | ${q(r=>r.overall)} | ${q(r=>r.size&&r.size.score)} | ${q(r=>r.walk_m&&r.walk_m.score)} | ${o.filter(r=>r.walk_m&&r.walk_m.over).length} -> ${L.filter(r=>r.walk_m&&r.walk_m.over).length}`)}}
   const d=(r,k)=>(r[k]||0)-(a.get(r.id)[k]||0);b.filter(r=>Math.abs(d(r,'overall'))>5||Math.abs(d(r,'strict'))>5).sort((x,y)=>d(y,'strict')-d(x,'strict')).forEach(r=>console.log(`  ${r.id.padEnd(14)} strict ${a.get(r.id).strict} -> ${r.strict}  first ${a.get(r.id).overall} -> ${r.overall}  ${r.request.slice(0,100)}`))}
-else{console.error('usage: trial-suite.mjs --self-test | run <out> [--seed 1] [--sets office,military,other,new-office,new-military] [--n 150] [--part k/m] [--keep 1] | summary <out> [--set s] | table <out> | compare <before> <after> | list');process.exit(2)}
+else{console.error('usage: trial-suite.mjs --self-test | run <out> [--seed 1] [--sets office,military,other,new-office,new-military,fixed] [--n 150] [--part k/m] [--keep 1] | summary <out> [--set s] | table <out> | compare <before> <after> | list');process.exit(2)}
 void TEAM_WEIGHTS;

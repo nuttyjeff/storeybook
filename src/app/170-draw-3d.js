@@ -137,7 +137,7 @@ function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(documen
   <div class="sec">Exits</div><p class="muted">${exN?`${exN} exit${exN>1?'s':''} marked.`:'No exits marked yet.'} Select a door or an exit stair on the plan, then tick it as a final exit.</p>
   ${canMark?`<div class="row"><button class="btn sm" type="button" data-fire="markexit">${sel1[0].exit?'Unmark':'Mark'} “${esc(sel1[0].name||'selected')}” as exit</button></div>`:'<p class="muted">Tip: the “Final exit (egress)” tick also appears in the Selection tab when a door or stair is selected.</p>'}
   <div class="sec">Highlight over (mm)</div>
-  <div class="fld"><label>Max travel distance<input type="number" data-fire-lim="travel" value="${cfg.travel}" step="1000" min="1000"></label><span></span></div>
+  <div class="fld"><label>Max travel distance<input type="number" data-fire-lim="travel" value="${cfg.travel}" step="1000" min="1000"></label><span></span></div>${fireRule()?'<p class="muted">From rule ARC-41, for this building\'s use, its ways out and its sprinklers. Type a figure to use your own.</p>':''}
   <div class="row"><button class="btn sm primary" type="button" data-fire="run">Show distances</button>${res?`<button class="btn sm" type="button" data-fire="toggle">${EG.on?'Hide overlay':'Show overlay'}</button>`:''}</div>`;
   if(EG.res&&EG.res.err)h+=`<p class="muted" style="color:var(--danger);margin-top:8px">${esc(EG.res.err)}</p>`;
   if(res){const okTravel=res.worst<=cfg.travel&&!res.unreached;
