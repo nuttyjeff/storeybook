@@ -11,6 +11,7 @@ function frameFree(){try{previewPlace()}catch(e){}const box=$('#v3').getBounding
   const B=[at($('#v3 .v3bar')),PHONE()?at($('#ai-bar')):null].filter(r=>r&&r.bottom<cy).sort((a,b)=>b.bottom-a.bottom)[0];if(B)F.t=(cy-B.bottom)/hh;
   /* a view covered almost wholly is framed as if nothing covered it; the smaller side sets both, so the plan stays in the middle */Object.keys(F).forEach(k=>{if(!(F[k]>0.3))F[k]=1});F.l=F.r=Math.min(F.l,F.r);
   /* on a phone the floors' names stand at the left edge of the building */if(PHONE()&&bldView&&S.bld&&S.bld.levels.length>1)F.l=F.r=0.86;
+  /* a preview waiting on a phone: the building between the Accept bar and the strip at the foot, however short the phone */if(PHONE()&&at($('#ai-bar'))&&B){const D=[at($('#mbar')),at($('#map-credit')),at($('#whole-pg.shut'))].filter(r=>r&&r.top>cy).sort((a,b)=>a.top-b.top)[0];if(D&&D.top-B.bottom>hh*0.3)return Object.assign(F,{t:(cy-B.bottom)/hh,b:(D.top-cy)/hh,aside:true})}
   const w=frameWin(box);return w?Object.assign(F,w,{aside:true}):F}
 /* the assistant's window over the 3D view on a computer: the clear width beside it, from the panel on the one side to the window on the other, as shares of the half view
    from its middle (the one on the far side of the middle is negative). The wider side is used. null when no window is there, or it leaves too little beside it */
@@ -22,10 +23,11 @@ function frameWin(box){const e=$('#ai-panel .ai-panel');if(PHONE()||!e||$('#ai-p
 function frameBox(){const h=T3.box;return h?{x:h[0]/2,y:h[1]/2,z:h[2]/2}:{x:T3.span/2,y:0,z:T3.span/2}}
 /* stand the camera in direction dir (from the point looked at) as near as shows the whole box */
 function frameFit(dir){const{THREE,camera,controls}=T3,C=controls.target,D=new THREE.Vector3(...dir).normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),D);if(r.lengthSq()<1e-6)r.set(1,0,0);r.normalize();const u=new THREE.Vector3().crossVectors(D,r),
-    F=frameFree(),H=frameBox(),tv=Math.tan((camera.fov||45)*Math.PI/360),th=tv*(camera.aspect||1),m=0.94;let d=0,p1=-Infinity,p2=Infinity;const fl=F.l*m-(F.l<0?0.06:0),fr=F.r*m-(F.r<0?0.06:0);
+    F=frameFree(),H=frameBox(),tv=Math.tan((camera.fov||45)*Math.PI/360),th=tv*(camera.aspect||1),m=0.94,f=v=>v*m-(v<0?0.06:0),L=f(F.l),R=f(F.r),T=f(F.t),B=f(F.b);let d=0,x1=-Infinity,x2=Infinity,y1=-Infinity,y2=Infinity;
   for(const i of[-1,1])for(const j of[-1,1])for(const k of[-1,1]){const p=new THREE.Vector3(i*H.x,j*H.y,k*H.z),x=p.dot(r),y=p.dot(u),z=p.dot(D);
-    d=Math.max(d,F.aside?0:z+Math.abs(x)/(th*(x<0?F.l:F.r)*m),z+Math.abs(y)/(tv*(y<0?F.b:F.t)*m));p1=Math.max(p1,x+fr*th*z);p2=Math.min(p2,x-fl*th*z)}
-  /* beside the window: near enough to fill the clear width, and the point looked at moved across so the building stands in the middle of it */if(F.aside){d=Math.max(d,(p1-p2)/((fl+fr)*th));C.addScaledVector(r,((p1-fr*th*d)+(p2+fl*th*d))/2)}
+    if(!F.aside)d=Math.max(d,z+Math.abs(x)/(th*(x<0?F.l:F.r)*m),z+Math.abs(y)/(tv*(y<0?F.b:F.t)*m));d=Math.max(d,z);x1=Math.max(x1,x+R*th*z);x2=Math.min(x2,x-L*th*z);y1=Math.max(y1,y+T*tv*z);y2=Math.min(y2,y-B*tv*z)}
+  /* beside a window or between two bars: as near as fits the clear part, and the point looked at moved across so the building stands in the middle of it */
+  if(F.aside){d=Math.max(d,(x1-x2)/((L+R)*th),(y1-y2)/((T+B)*tv));C.addScaledVector(r,(x1-R*th*d+x2+L*th*d)/2).addScaledVector(u,(y1-T*tv*d+y2+B*tv*d)/2)}
   d=Math.max(d,0.5);camera.position.copy(C).addScaledVector(D,d);return d}
 /* something was added beside the plan while 3D is open (a room from a template): show it all once it is drawn */
 function frameNext(){if(is3D&&T3&&!WALK.on){T3.framed=false;schedule3D()}}
