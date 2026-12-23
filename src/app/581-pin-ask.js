@@ -153,7 +153,7 @@ function pinAskRow(p){const st=pinAskState(p),a=p.ai&&typeof p.ai==='object'?p.a
 .pin-item.wait .pin-no{background:#c77700}.pin-ask{display:flex;flex-direction:column;gap:5px;margin-top:6px}.pin-ask .btn{width:100%;justify-content:center;text-align:center}.pin-st{font-size:12px;display:flex;gap:6px;align-items:baseline;color:var(--muted)}.pin-st b{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:999px;font-size:11px;color:#fff;background:var(--muted);flex:none}
 .pin-st.wait b{background:#c77700}.pin-st.failed b{background:#a40e26}.pin-st.done b{background:#1f9d55}.pin-st.wait span,.pin-st.failed span{color:var(--ink)}.pin-pl{font-size:11.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}.pin-pl b{font-weight:600;color:var(--ink);margin-right:3px}.pin-rep.ai{border-left-color:var(--accent)}
 /* on a phone every control of a pin is a thumb's size, and the button comes straight under the comment so both show in the short sheet */@media (max-width:820px),(pointer:coarse){#p-notes#p-notes .pin-item .btn{min-height:44px!important}#p-notes .pin-ask .btn{font-size:15px;order:1}#p-notes .pin-ask .pin-st{order:0}#p-notes .pin-ask .pin-pl{order:2}#p-notes .pin-item input[data-pinrep]{min-height:44px!important}#p-notes .pin-hd label{min-height:44px}}
-/* a phone held upright: while a pin's comment is being written the Review sheet keeps the height it has while typing (head.html), so the comment and its button both show, also when the keyboard is put away. A pin only picked keeps the shorter sheet: a taller one would cover the pin before the second tap of a double tap */@media (max-width:820px) and (min-height:501px){#main:has(#p-notes:not([hidden]) .pin-item.sel.pin-w) #d-insp{max-height:40vh!important}}
+/* a phone held upright: while a pin's comment is being written the Review sheet keeps the height it has while typing (head.html), so the comment and its button both show, also when the keyboard is put away.*/@media (max-width:820px) and (min-height:501px){#main:has(#p-notes:not([hidden]) .pin-item.sel.pin-w) #d-insp{max-height:40vh!important}}
 /* the colour key of a preview stands above the strip with Accept and Undo, not half behind it */@media (max-width:820px){body:has(#ai-panel.wstrip:not([hidden])) #cmp-legend{bottom:calc(132px + env(safe-area-inset-bottom,0px))}}`;document.head.appendChild(st)}
 /* ---- the outcome, written on the pin ---- */
 function pinAskDone(p,note,ids){const at=new Date().toISOString(),me=String(P.me||'').trim().slice(0,60);p.done=true;p.doneAt=at;p.doneBy=('Assistant'+(me?', accepted by '+me:'')).slice(0,80);p.ai={st:'done',at,via:'here'};
@@ -167,8 +167,10 @@ function pinZoom(p){if(is3D)return;const z=PINASK.zoom;fitBox({x0:p.x-z,y0:p.y-z
 /* on a phone the comment sheet can stand over the pin that was just dropped: the plan slides up, only as far as it takes to see the pin while writing about it */
 function pinPeek(id){try{const p=pinAskFind(id),sh=$('#d-insp');if(!p||!PHONE()||is3D||pinSel!==id||pinW!==id||!sh||sh.hidden)return;const sv=svg.getBoundingClientRect(),h=sh.getBoundingClientRect(),py=sv.top+(p.y-V.y)*V.k,top=Math.min(h.top,innerHeight-h.height-74),r=20;
     if(h.width<innerWidth*0.7||top-sv.top<3*r)return;const want=py>top-r?top-r-Math.min(40,(top-sv.top)/4):py<sv.top+r?sv.top+2*r:py;if(want!==py){V.y+=(py-want)/V.k;applyView();render()}}catch(e){}}
-{const op=openPin;openPin=function(id){pinW=id;const r=op.apply(this,arguments);setTimeout(()=>pinPeek(id),380);return r}}
-svg.addEventListener('pointerdown',()=>{const sh=$('#d-insp');if(pinW&&sh&&sh.hidden)pinW=null},true);
+{const op=openPin;openPin=function(id){const r=op.apply(this,arguments);pinWrite(id);return r}}
+/* a moment later, not at once: a finger still on the glass would let go over the sheet that has just grown under it, and press one of its tabs */
+function pinWrite(id){setTimeout(()=>{const sh=$('#d-insp'),it=$$('#p-notes textarea[data-pintext]').find(e=>e.dataset.pintext===id);if(pinSel!==id||!it||!sh||sh.hidden||$('#p-notes').hidden)return;pinW=id;it.closest('.pin-item').classList.add('pin-w');pinPeek(id)},420)}
+svg.addEventListener('pointerdown',()=>{const sh=$('#d-insp');if(pinW&&sh&&sh.hidden){pinW=null;$$('#p-notes .pin-w').forEach(e=>e.classList.remove('pin-w'))}},true);
 function pinShow(id){const p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');if(S.bld){if(roofMode)switchFloor(S.bld.active);if(p.lv&&p.lv!==curLv()&&S.bld.levels.some(l=>l.id===p.lv))switchFloor(p.lv)}pinSel=id;sel.clear();showTab('notes',true);pinZoom(p);render();renderNotes()}
 /* ---- the hand-over ---- */
 function pinAsk(id,text){const p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');const say=pinAtStrip(text!=null?text:p.text).slice(0,PINASK.say);
@@ -226,7 +228,7 @@ let PINQ=null;
    comment and a reply behave as they always did, so an ordinary review comment is never sent by accident ---- */
 {const N=$('#p-notes');if(N){
   /* pressing the button leaves the cursor in the comment until the comment is handed over: letting go of it first moves the sheet on a phone, away from the finger */N.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-pinask]'))e.preventDefault()});
-  N.addEventListener('focusin',e=>{const d=e.target.dataset,it=d&&d.pintext!=null&&e.target.closest('.pin-item');if(it&&pinSel===d.pintext){pinW=d.pintext;it.classList.add('pin-w')}});
+  N.addEventListener('focusin',e=>{const d=e.target.dataset;if(d&&d.pintext!=null)pinWrite(d.pintext)});
   N.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.keyCode===229)return;const t=e.target,d=t&&t.dataset;if(!d)return;
     if(d.pintext!=null&&t.tagName==='TEXTAREA'&&pinAtHas(t.value)){e.preventDefault();e.stopPropagation();pinAsk(d.pintext);return}
     if(d.pinrep!=null&&pinAtHas(t.value)){e.preventDefault();e.stopPropagation();const v=t.value;addReply(d.pinrep);pinAsk(d.pinrep,v)}},true);
