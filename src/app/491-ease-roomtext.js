@@ -11,12 +11,13 @@ function roomTxtPx(t,bold){const f=(bold?'600 ':'')+'13px '+(roomTxtF||(roomTxtF
 function roomReach(p,x,y,up){let a=-Infinity,b=Infinity;const U=up?1:0,W=up?0:1,u=up?y:x,v=up?x:y;for(let i=0;i<p.length;i++){const s=p[i],e=p[(i+1)%p.length];if((s[W]>v)===(e[W]>v))continue;const q=s[U]+(v-s[W])*(e[U]-s[U])/(e[W]-s[W]);if(q<=u)a=Math.max(a,q);else b=Math.min(b,q)}return a===-Infinity||b===Infinity?0:Math.min(u-a,b-u)}
 /* the words on n lines, the widest as narrow as can be */
 function roomWrap(W,n){if(n===1||W.length<2)return n===1?[W.join(' ')]:null;if(W.length<n)return null;let best=null,bw=Infinity;const go=(i,left,L)=>{if(left===1){const A=L.concat(W.slice(i).join(' ')),m=Math.max(...A.map(t=>roomTxtPx(t,true)));if(m<bw){bw=m;best=A}return}for(let j=i+1;j<=W.length-left+1;j++)go(j,left-1,L.concat(W.slice(i,j).join(' ')))};go(0,n,[]);return best}
-function roomTxtFit(o,c){const k=V.k,b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return null;const nl=LY('labels'),na=LY('areas');if(!nl&&!na)return null;
+function roomTxtFit(o,c){const k=V.k,b=bboxPts(o.pts);const pw=(b.x1-b.x0)*k,ph=(b.y1-b.y0)*k,tiny=!(pw>70&&ph>36);/* a small room on the screen shows its name when the whole of it fits, and no area */if(pw<36||ph<16)return null;const nl=LY('labels'),na=LY('areas')&&!tiny;if(!nl&&!na)return null;
   const at=roomTxtPx((Math.abs(polyArea(o.pts))/1e6).toFixed(1)+' m²')*11/13,memo=new Map(),half=dy=>{const q=Math.round(dy);if(!memo.has(q))memo.set(q,roomReach(o.pts,c[0],c[1]+q/k)*k-3);return memo.get(q)},high=roomReach(o.pts,c[0],c[1],true)*k-2;
   const put=(L,sz,area)=>{const lh=sz*1.16,H=L.length*lh+(area?13.5:0),top=-H/2;if(H/2>high)return null;let w=0;for(let i=0;i<L.length;i++){const x=roomTxtPx(L[i],true)*sz/13/2;if(x>Math.min(half(top+i*lh+1),half(top+(i+1)*lh-1)))return null;w=Math.max(w,x)}
     if(area){if(at/2>Math.min(half(top+L.length*lh+1),half(top+H-1)))return null;w=Math.max(w,at/2)}return{lines:L,size:sz,lh,area,top,next:top+H+11.5,w,h:H}};
   if(!nl)return put([],13,true);const W=String(o.name||'Room').trim().split(/\s+/).slice(0,9),A=na?[true,false]:[false];
   for(const[n,z]of ROOM_TXT){const L=roomWrap(W,n);if(L)for(const a of A){const r=put(L,z,a);if(r)return r}}
+  if(tiny)return null;
   for(let m=W.length-1;m>0;m--){const X=W.slice(0,m);while(X.length>1&&/^(and|&|or|of|the|for)$/i.test(X[X.length-1]))X.pop();X[X.length-1]+='…';for(const[n,z]of ROOM_TXT_CUT){const L=roomWrap(X,n);if(L)for(const a of A){const r=put(L,z,a);if(r)return r}}}
   for(let m=W[0].length-1;m>2;m--)for(const a of A){const r=put([W[0].slice(0,m)+'…'],10,a);if(r)return r}
   return na?put([],13,true):null}
