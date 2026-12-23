@@ -19,10 +19,10 @@ function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefC
 async function wholeStart(c){c=c||ivNow();if(!c)return;if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(TEAM.run&&!WHOLE.run){toast('A design team run is open: finish or discard it in Design team first.');teamOpen();return}
   const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
-  const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;
+  const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
   else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
-  else if(c.stage==='done');
+  else if(c.stage==='done')WHOLE.again=true;
   else if(!planEmpty(true)){const pid0=S.pid;delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c}
   WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
@@ -72,10 +72,12 @@ function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.en
   steps:run.steps.map(x=>({id:x.id,disc:x.disc,stage:x.stage,label:x.label,state:x.state,n:x.n,ms:(WHOLE.at[x.id]&&WHOLE.at[x.id].t1||0)-(WHOLE.at[x.id]&&WHOLE.at[x.id].t0||0)}))})}
 const wholeSec=ms=>{if(ms<500)return'under 1 s';const s=Math.round(ms/1000);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
 function wholeReply(run){const s=teamSum(run),L=[`The whole ${WHOLE.tenant?'floor':'building'} has been designed, stage 1 and stage 2, with no AI, in ${wholeSec((WHOLE.end||Date.now())-WHOLE.t0)}.`,
-  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':WHOLE.tenant?'Architecture: the rooms from your brief.':'Architecture: the service core, then the floors and rooms from your brief.')+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
+  (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':WHOLE.tenant?'Architecture: the rooms from your brief.':'Architecture: the service core, then the floors and rooms from your brief.'+(WHOLE.again?' '+WHOLE_AGAIN:''))+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
   `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
   teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
   L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
+/* owner, 23 Dec 2026 (R2): rooms previewed and not accepted are planned again, and the app says so */
+const WHOLE_AGAIN='The rooms you had in the preview were planned again from the same brief, round their core, so some may have moved.';
 /* what the preview is, in words a person can check: not a count of pieces */
 function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o.t==='room').length).reduce((a,v)=>a+v,0),k=ds=>run.steps.some(s=>ds.includes(s.disc)&&s.state==='done'&&s.n>0),L=[`${n} floor${n===1?'':'s'}`,`${fmt(rooms)} room${rooms===1?'':'s'}`];if(k(['struct']))L.push('structure');if(k(['mech','plumb','fire','elec']))L.push('services');
   return`${run.status!=='done'?'Part of the design':WHOLE.tenant?'A whole floor':'A whole building'}: ${L.join(', ')}`}
