@@ -121,19 +121,28 @@ function wfigGet(){
   A.position.set(0,0,0);A.rotation.y=0;m.add(B[0]);A.add(m);A.updateMatrixWorld(true);m.bind(new T.Skeleton(B));A.position.copy(y0);A.rotation.y=r0;
   m.castShadow=old?old.castShadow:true;m.receiveShadow=true;m.frustumCulled=false;m.raycast=()=>{};
   Object.assign(A.userData,{B,mesh:m,who});WFIG.anew=true;WFIG.D=D;return A}
-/* the floor as it is drawn under a point: the walker's own ground, but on a stair the tread and not the slope through the steps */
-function wfigFloor(x,y,F){const p=[x,y];let h=walkGround(p),t=null;
-  if(h>0&&F&&!WALK.roof)F.stairs.forEach(c=>{if(!coreUp(F.b,c,F.i))return;const q=stairLocal(c,p),v=stairH(c,q,F.ftf),G=stairGeo(c,F.ftf);if(v<=0||v<h-1||q[1]<=G.Ld-G.hd)return;h=Math.ceil(v/G.ri-0.02)*G.ri;t={q:q[1]-(G.Ld-G.hd),g:q[0]<0?G.R/G.n1:G.R/G.n2,r:(c.r||0)*Math.PI/180}});
-  return{h,t}}
-const WFIG={D:null,anew:false,vx:0,vy:0,idle:1,k:1,ph:0,rel:0,dx:0,dy:-1,run:0,st:0,up:0,air:0,dip:0,py:920,lean:0,arm:0,elb:0.2,pitch:0,go:false,last:null,feet:[1,-1].map(m=>({m,x:0,y:0,h:0,yaw:0,p:0,on:true,t:0,sl:0,from:null,tuck:0}))};
+/* the floor as it is drawn under a point: the walker's own ground, but on a stair the tread and not the slope through the steps. A foot reaches the stair, or the
+   floor at its top, before the walker does: so the flight down to the floor below counts too, and what counts is what lies nearest the walker's own height.
+   t: on a flight, how far along it, the tread and the riser, which way is up and how the stair is turned */
+function wfigFloor(x,y,F){const p=[x,y],gz=WALK.gz||0;let best={h:walkGround(p),t:null},e=1000;
+  if(F)F.stairs.forEach(c=>{const q=stairLocal(c,p);(WALK.roof?[[F.i,F.ftf,-F.ftf]]:[[F.i,F.ftf,0],[F.i-1,F.ftfB,-F.ftfB]]).forEach(([i,ftf,o])=>{if(i<0||!ftf||!coreUp(F.b,c,i))return;const G=stairGeo(c,ftf),top=q[0]>0&&q[0]<G.hw&&q[1]>G.hd&&q[1]<G.hd+1500,v=top?ftf:stairH(c,q,ftf);if(v<=0)return;
+    const l=top||q[1]<=G.Ld-G.hd,h=(l?v:Math.ceil(v/G.ri-0.02)*G.ri)+o,d=Math.abs(h-gz);if(d>=e)return;e=d;
+    best={h,t:l?null:{q:q[1]-(G.Ld-G.hd),g:q[0]<0?G.R/G.n1:G.R/G.n2,R:G.R,ri:G.ri,up:q[0]<0?-1:1,r:(c.r||0)*Math.PI/180}}})});
+  return best}
+/* the flight a walker is on, or is about to step onto: half a metre before it the steps shorten and slow down, as anybody's do */
+function wfigFlight(x,y,dx,dy,F){let t=wfigFloor(x,y,F).t;if(!t){t=wfigFloor(x+dx*500,y+dy*500,F).t;if(t)t.q-=500*(dy*Math.cos(t.r)-dx*Math.sin(t.r))}return t}
+/* walking speed, mm/s, going the way dx, dy. On a stair it is about two treads a second, five when running: at the speed of the flat floor every step would be a leap or a scurry */
+function walkPace(run,dx,dy){const t=wfigFlight(WALK.pos[0],WALK.pos[1],dx,dy,walkFloorInfo());return t?Math.min(run?1600:700,(run?5:2.3)*t.g):run?3200:1400}
+const WFIG={D:null,anew:false,vx:0,vy:0,idle:1,k:1,ph:0,rel:0,dx:0,dy:-1,run:0,st:0,up:0,air:0,dip:0,off:0,miss:0,py:920,lean:0,arm:0,elb:0.2,pitch:0,go:false,last:null,feet:[1,-1].map(m=>({m,x:0,y:0,h:0,to:[0,0],yaw:0,p:0,on:true,t:0,sl:0,from:null,tuck:0}))};
 const wfigTurn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* poses the figure for this frame; true while it is still moving, so that the view is drawn again */
 function wfigStep(dt){
   const A=wfigGet(),B=A.userData.B,W=WFIG,D=W.D,[,H0]=D.J[0],[hx,hipY]=D.J[8],an=D.J[10][1],bl=-D.J[11][2],L1=hipY-D.J[9][1]+2.2,L2=D.J[9][1]-an+0.1,/* leg length against the man's */k=(L1+L2)/844.3,T=T3.THREE,s=0.001,px=WALK.pos[0],py=WALK.pos[1],gz=WALK.gz||0,z=WALK.z||0,yaw=WALK.yaw,F=walkFloorInfo(),ease=q=>1-Math.exp(-q*dt),was=W.last||[px,py,gz];
   const mx=px-was[0],my=py-was[1];let d=Math.hypot(mx,my);const lift=gz-was[2],fresh=!W.last||d>900||!A.visible;A.visible=true;W.last=[px,py,gz];
   const home=(f,a,w)=>[px+f.m*w*Math.cos(a),py-f.m*w*Math.sin(a)];
-  if(fresh){d=0;Object.assign(W,{vx:0,vy:0,idle:1,rel:0,run:0,st:0,up:0,air:0,dip:0,py:hipY,lean:0,arm:0,elb:0.2,go:false});W.feet.forEach(f=>{[f.x,f.y]=home(f,yaw,hx);f.h=wfigFloor(f.x,f.y,F).h;f.yaw=yaw;f.p=0;f.on=true;f.tuck=0})}
-  else if(Math.abs(lift)>600)W.feet.forEach(f=>{f.h+=lift;if(f.from)f.from.h+=lift});/* another floor, the same step */
+  if(fresh){d=0;Object.assign(W,{vx:0,vy:0,idle:1,rel:0,run:0,st:0,up:0,air:0,dip:0,off:0,miss:0,k:0.6,py:hipY,lean:0,arm:0,elb:0.2,go:false});W.feet.forEach(f=>{[f.x,f.y]=home(f,yaw,hx);f.h=wfigFloor(f.x,f.y,F).h;f.yaw=yaw;f.p=0;f.on=true;f.tuck=0})}
+  else if(Math.abs(lift)>600){/* another floor, the same step */const h=F?lift>0?F.ftf:-W.ftf:lift;W.feet.forEach(f=>{f.h+=h;if(f.from)f.from.h+=h})}
+  W.ftf=F?F.ftf:0;
   /* speed and heading from the smoothed movement, not from one frame's: pushed about in a corner between two desks a person stands, and does not run */
   const kv=ease(14);W.vx+=((dt>0?mx/dt:0)-W.vx)*kv;W.vy+=((dt>0?my/dt:0)-W.vy)*kv;const v=Math.min(3300,Math.hypot(W.vx,W.vy)),air=z>0;W.idle=d>0.2&&v>60?0:W.idle+dt;const go=W.idle<0.05&&!fresh;let flip=false;
   if(v>60&&d>0.2){const l=Math.hypot(W.vx,W.vy),x=W.vx/l,y=W.vy/l;flip=x*W.dx+y*W.dy<-0.3;W.dx=x;W.dy=y;d=Math.max(0,mx*x+my*y)}else d=0;
@@ -142,12 +151,19 @@ function wfigStep(dt){
   const r0=W.rel;W.rel+=(rel-W.rel)*ease(9);const by=yaw+W.rel;
   const here=wfigFloor(px,py,F);W.run+=(Math.max(0,Math.min(1,(v-1800)/900))-W.run)*ease(9);W.st+=((here.t?1:0)-W.st)*ease(8);W.up+=((here.t&&lift>0?1:0)-W.up)*ease(8);
   /* one full stride (two steps), millimetres; on a stair whole treads */
-  let C=1400*k*Math.max(0.55,Math.min(1.55,Math.sqrt(v/1400)));W.k=go&&W.go?Math.min(1,W.k+dt*1.1):0.6;C*=W.k*(back>0?1:0.78);/* the first step is a short one, and so are steps backwards */if(here.t)C=2*here.t.g*Math.max(1,Math.round(C/2/here.t.g));
+  let C=1400*k*Math.max(0.55,Math.min(1.55,Math.sqrt(v/1400)));W.k=go&&W.go?Math.min(1,W.k+dt*1.1):0.6;C*=W.k*(back>0?1:0.78);/* the first step is a short one, and so are steps backwards */
+  /* up or down a stair: a tread for each step, two when running. al: how much of the way walked is along the flight, and which way */
+  const S1=wfigFlight(px,py,W.dx,W.dy,F),al=S1?W.dy*Math.cos(S1.r)-W.dx*Math.sin(S1.r):0,climb=S1&&Math.abs(al)>0.5,nt=climb&&v>3*S1.g&&(W.st>0.7||W.run>0.5)?2:1,dn=W.st*(1-W.up);if(climb){C=2*S1.g*nt/Math.abs(al);W.k=0.6}
   const st=0.62-0.25*W.run-0.1*W.st*(1-W.run),lead=((back>0?0.42:0.53)+0.15*W.up)*st*C,w=k*(hx-42*Math.min(1,v/1400)-16*W.run);
   if(go&&!W.go){/* the foot that is further back goes first */const q=W.feet.map(f=>(f.x-px)*W.dx+(f.y-py)*W.dy);W.ph=st+(q[0]<=q[1]?0:0.5)}
-  /* turned straight back: what was behind is now in front, so the step runs the other way */if(flip&&go&&W.go){W.ph=(st-W.ph+1)%1;W.feet.forEach(f=>{f.go=f.on})}
-  if(go)W.ph=(W.ph+d/C)%1;
-  const lands=(f,x,y)=>{const g=wfigFloor(x,y,F);if(g.t){/* the middle of the shoe over the middle of the tread */const n=-Math.sin(g.t.r),m=Math.cos(g.t.r),fw=-Math.sin(by)*n-Math.cos(by)*m,o=65*Math.sign(fw)*(Math.abs(fw)>0.5?1:0),q=g.t.q+o,c=(Math.floor(q/g.t.g)+0.5)*g.t.g-q;x+=n*c;y+=m*c;return[x,y,wfigFloor(x,y,F).h,1]}return[x,y,g.h,0]};
+  /* turned straight back: what was behind is now in front, so the step runs the other way */if(flip&&go&&W.go){W.ph=(st-W.ph+1)%1;W.feet.forEach(f=>{f.go=f.on;f.key=0})}
+  /* the shoe reaches from 75 behind the ankle to 215 before it: its middle, along the flight */
+  const toe=t=>{const fw=Math.sin(by)*Math.sin(t.r)-Math.cos(by)*Math.cos(t.r);return Math.abs(fw)>0.5?65*Math.sign(fw):0};
+  if(go){let a=d/C;/* the stride falls in with the treads, so that every climb looks the same: slower while the feet are ahead of the body, faster while they are behind */if(climb){const c=W.miss/(al*C),b=Math.max(a*0.85,Math.min(a*1.8,a-c*ease(9)));W.miss-=(a-b)*al*C;a=b}else W.miss=0;W.ph=(W.ph+a)%1}
+  const lands=(f,x,y)=>{const g=wfigFloor(x,y,F),t=g.t;if(!t)return[x,y,g.h,0];/* the middle of the shoe over the middle of the tread */const n=-Math.sin(t.r),m=Math.cos(t.r),q=t.q+toe(t);let j=Math.floor(q/t.g);
+    /* never the tread the other foot is on, nor past the next; chosen once for each step */const a=W.dx*n+W.dy*m;if(go&&Math.abs(a)>0.5){const sa=Math.sign(a),key=t.up*sa+t.ri;
+      if(f.key!==key){const o=W.feet[f.m>0?1:0],p=o.on?[o.x,o.y]:o.to,l=Math.max(-1,Math.min(Math.round(t.R/t.g),Math.floor((q+(p[0]-x)*n+(p[1]-y)*m)/t.g))),e=(j-l)*sa;f.key=key;f.j=j+sa*(Math.max(1,Math.min(nt,e))-e)}j=f.j}
+    const c=(j+0.5)*t.g-q;W.miss=c;x+=n*c;y+=m*c;return[x,y,wfigFloor(x,y,F).h,1]};
   let busy=go||air;
   W.feet.forEach((f,i)=>{
     if(air){const[x,y]=home(f,by,hx-8),k=ease(12);f.x+=mx;f.y+=my;f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.on=false;f.from=null;f.tuck+=(Math.min(f.m>0?170:120,z*0.45)-f.tuck)*ease(20);f.h=gz+z+f.tuck;f.p+=(-0.45*Math.min(1,z/250)-f.p)*k;f.yaw+=wfigTurn(by-f.yaw)*k;return}
@@ -155,16 +171,16 @@ function wfigStep(dt){
     const u=(W.ph+i*0.5)%1,far=Math.hypot(f.x-px,f.y-py);
     const swing=(t,x,y,h,o)=>{const a=f.from,up=h-a.h,e=wfigSm(t,o.step?0.1:0,1);f.x=a.x+(x-a.x)*e;f.y=a.y+(y-a.y)*e;f.yaw=a.yaw+wfigTurn(by-a.yaw)*e;
       f.h=a.h+up*(up>0?wfigSm(t*2.8):wfigSm(t*2-1))+Math.sin(Math.PI*Math.min(1,t))*o.lift;f.p+=(o.p-f.p)*ease(45)};
-    const leave=u=>{f.on=false;f.u=u;f.from={x:f.x,y:f.y,h:f.h,yaw:f.yaw,p:f.p};f.t=0};
+    const leave=u=>{f.on=false;f.key=0;f.u=u;f.from={x:f.x,y:f.y,h:f.h,yaw:f.yaw,p:f.p};f.t=0};
     if(go){
       if(u<st&&(f.on?far<640||!W.feet[1-i].on:f.go&&u<f.u)){if(!f.on){f.on=true;f.h=wfigFloor(f.x,f.y,F).h}f.go=true;const q=u/st;/* heel down first, then flat, then up on the ball of the foot; the other way round when walking backwards */
-          const up=(0.62+0.3*W.run)*(1-0.4*W.st),toe=(0.3-0.24*W.run)*(1-W.st);const pp=(back>0?toe*(1-wfigSm(q,0,0.2))-up*wfigSm(q,0.55,1.05):-0.3*(1-wfigSm(q,0,0.25))+0.2*wfigSm(q,0.7,1))*Math.min(1,v/900);f.p+=(pp-f.p)*ease(45);return}
+          const up=(0.62+0.3*W.run)*(1-0.4*W.st),hl=(0.3-0.24*W.run)*(1-W.st)-0.3*dn;const pp=(back>0?hl*(1-wfigSm(q,0,0.2))-up*wfigSm(q,0.55,1.05):-0.3*(1-wfigSm(q,0,0.25))+0.2*wfigSm(q,0.7,1))*Math.min(1,v/900);f.p+=(pp-f.p)*ease(45);return}
       if(f.on||!f.go){leave(u);f.go=true}
-      const t=Math.max(0,Math.min(1,(u-f.u)/(1-f.u)));f.t=t;const ah=(1-u)*C+lead,L=lands(f,px+W.dx*ah+f.m*w*Math.cos(by),py+W.dy*ah-f.m*w*Math.sin(by));
-      const p1=back>0?(0.3-0.24*W.run)*(1-W.st):-0.3,mid=back>0?-0.25-1.0*W.run:0.05;swing(t,L[0],L[1],L[2],{step:L[3],lift:(back>0?42:55)+W.run*120*(1-0.4*t)+(L[2]>f.from.h?0:14)*W.st,p:t<0.35?f.from.p+(mid-f.from.p)*wfigSm(t,0,0.35):mid+(p1-mid)*wfigSm(t,0.35,0.95)})}
-    else{f.go=false;const H=home(f,by,hx),o=W.feet[1-i];let e=Math.hypot(H[0]-f.x,H[1]-f.y);const ty=Math.abs(wfigTurn(by-f.yaw));
-      if(f.on){f.p*=1-ease(12);if(Math.abs(f.p)>0.004)busy=true;const O=home(o,by,hx),eo=Math.hypot(O[0]-o.x,O[1]-o.y);if((e>45||ty>0.35)&&o.on&&(e+ty*150>=eo+Math.abs(wfigTurn(by-o.yaw))*150||eo<=45)){leave(0);busy=true}else if(e>45||ty>0.35)busy=true}
-      if(!f.on){busy=true;if(!f.from)leave(0);if(f.u)leave(0);f.t+=dt/0.27;const t=Math.min(1,f.t),L=lands(f,H[0],H[1]);swing(t,L[0],L[1],L[2],{step:0,lift:22+0.05*Math.hypot(H[0]-f.from.x,H[1]-f.from.y),p:f.from.p*(1-wfigSm(t,0,0.7))});if(t>=1){f.on=true;f.h=L[2];f.p=0}}}
+      const t=Math.max(0,Math.min(1,(u-f.u)/(1-f.u)));f.t=t;const ah=(1-u)*C+lead,L=lands(f,px+W.dx*ah+f.m*w*Math.cos(by),py+W.dy*ah-f.m*w*Math.sin(by));f.to=L;
+      const p1=back>0?(0.3-0.24*W.run)*(1-W.st)-0.3*dn:-0.3,mid=back>0?-0.25-1.0*W.run:0.05;swing(t,L[0],L[1],L[2],{step:L[3],lift:(back>0?42:55)+W.run*120*(1-0.4*t)+(L[2]>f.from.h?0:14)*W.st,p:t<0.35?f.from.p+(mid-f.from.p)*wfigSm(t,0,0.35):mid+(p1-mid)*wfigSm(t,0.35,0.95)})}
+    else{f.go=false;/* where the foot would be put down: on a stair that is the middle of a tread */const at=f=>lands(f,...home(f,by,hx)),H=at(f),o=W.feet[1-i];let e=Math.hypot(H[0]-f.x,H[1]-f.y);const ty=Math.abs(wfigTurn(by-f.yaw));
+      if(f.on){f.p*=1-ease(12);if(Math.abs(f.p)>0.004)busy=true;const O=at(o),eo=Math.hypot(O[0]-o.x,O[1]-o.y);if((e>45||ty>0.35)&&o.on&&(e+ty*150>=eo+Math.abs(wfigTurn(by-o.yaw))*150||eo<=45)){leave(0);busy=true}else if(e>45||ty>0.35)busy=true}
+      if(!f.on){busy=true;if(!f.from)leave(0);if(f.u)leave(0);f.t+=dt/0.27;const t=Math.min(1,f.t),L=H;swing(t,L[0],L[1],L[2],{step:0,lift:22+0.05*Math.hypot(H[0]-f.from.x,H[1]-f.from.y),p:f.from.p*(1-wfigSm(t,0,0.7))});if(t>=1){f.on=true;f.h=L[2];f.p=0}}}
   });
   W.go=go;
   /* the body over the feet */
@@ -174,11 +190,13 @@ function wfigStep(dt){
     return{x:x*cb-y*sb+az*Math.sin(a),z:x*sb+y*cb+az*Math.cos(a),y:f.h-base+ay+(1-roll(f))*(D.tip-6)*Math.max(0,-n),yaw:a}});
   const sg=(loc[1].z-loc[0].z)/1400;/* the right foot in front: more than 0 */
   near('arm',Math.max(-0.5,Math.min(0.5,sg)),16);near('air',air?1:0,14);near('dip',0,7);near('lean',(0.03*mv+0.13*W.run+0.1*W.st)*back,8);near('elb',0.2+0.16*mv+1.32*W.run+0.5*W.air,9);near('pitch',Math.max(-0.45,Math.min(0.4,WALK.pitch*0.5)),12);
-  const hp=B[0],tw=0.24*W.arm*back,ph=W.ph-st/2;let y=H0+1-12*mv-26*W.run-55*W.dip*(1-W.air)+55*W.st-30*W.air-mv*W.run*24*Math.cos(4*Math.PI*ph)-(go?mv*(1-W.run)*(1-W.st)*27*(1+Math.cos(4*Math.PI*(W.ph-(st-0.5)/2))):0);
-  const hipAt=(f,Y)=>[f.m*hx*Math.cos(tw)+hp.position.x*1000,Y-15,-f.m*hx*Math.sin(tw)];
-  hp.position.x=(go?9*Math.cos(2*Math.PI*ph)*mv*(1-W.run*0.5):0)*s;near('py',y,16);y=W.py;
-  W.feet.forEach((f,i)=>{const h=hipAt(f,0),l=loc[i],r=(L1+L2-1)**2-(l.x-h[0])**2-(l.z-h[2])**2,m=dt*1600,slack=f.sl=f.on?0:air?400:f.sl+Math.max(-m,Math.min(m,Math.min(f.t/0.2,(1-f.t)/0.45,1)*220-f.sl));y=Math.min(y,l.y+15+Math.sqrt(Math.max(300**2,r))+slack)});
-  W.py=y=Math.max((790-110*W.st)*k,y);A.position.set(px*s,base*s,py*s);A.rotation.y=by;hp.position.y=y*s;hp.rotation.set(-W.lean*0.35,tw,0,'YXZ');
+  const p0=W.py,hp=B[0],tw=0.24*W.arm*back,ph=W.ph-st/2;let y=H0+1-12*mv-26*W.run-55*W.dip*(1-W.air)-30*W.air-mv*W.run*24*Math.cos(4*Math.PI*ph)-(go?mv*(1-W.run)*(1-W.st)*27*(1+Math.cos(4*Math.PI*(W.ph-(st-0.5)/2))):0);
+  const hipAt=(f,Y)=>[f.m*hx*Math.cos(tw)+hp.position.x*1000,Y-15,-f.m*hx*Math.sin(tw)+hp.position.z*1000];
+  hp.position.x=(go?9*Math.cos(2*Math.PI*ph)*mv*(1-W.run*0.5):0)*s;/* standing on a stair the body is over its feet, not over the slope */near('off',go||air?0:Math.max(-180,Math.min(180,(loc[0].z+loc[1].z)/2)),7);hp.position.z=W.off*s;
+  if(!go&&!air)y+=Math.min(loc[0].y,loc[1].y)-an;
+  /* climbing, the hips keep one height over the slope: what the leg behind allows going up, and the leg in front going down */else if(climb){const a=W.up>0.5?st*C-lead:lead,g=S1.ri/S1.g,rise=S1.ri/2+(65-a)*g+(W.up>0.5?60:25-130*g);y+=W.st*(Math.min(H0+55,an+15+rise+Math.sqrt(Math.max(1e5,(L1+L2)**2-a*a)))-H0-14*mv*Math.cos(4*Math.PI*W.ph))}
+  let top=1e4;W.feet.forEach((f,i)=>{const h=hipAt(f,0),l=loc[i],r=(L1+L2-1)**2-(l.x-h[0])**2-(l.z-h[2])**2,m=dt*1600,slack=f.sl=f.on?0:air?400:f.sl+Math.max(-m,Math.min(m,Math.min(f.t/0.2,(1-f.t)/0.45,1)*220-f.sl));top=Math.min(top,l.y+15+Math.sqrt(Math.max(300**2,r))+slack)});
+  /* never higher than both legs reach; eased towards what they can reach, so that it comes to rest */top=Math.max((790-110*W.st)*k,top);W.py=y=Math.min(top,W.py+(Math.min(top,y)-W.py)*ease(16));if(Math.abs(y-p0)>0.1)busy=true;A.position.set(px*s,base*s,py*s);A.rotation.y=by;hp.position.y=y*s;hp.rotation.set(-W.lean*0.35,tw,0,'YXZ');
   B[1].rotation.set(-W.lean*0.35,-tw*0.6,0);B[2].rotation.set(-W.lean*0.4,-tw*1.1-W.rel*0.18,0);B[3].rotation.set(W.lean*0.4+W.pitch*0.3,-W.rel*0.3+tw*0.3,0);B[4].rotation.set(W.lean*0.5+W.pitch*0.7,-W.rel*0.42+tw*0.4,0);
   const q=new T.Quaternion(),q2=new T.Quaternion(),E=new T.Euler();
   W.feet.forEach((f,i)=>{const o=i?13:5,l=loc[i],h=hipAt(f,y);

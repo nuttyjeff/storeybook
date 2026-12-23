@@ -65,7 +65,7 @@ function stairLocal(c,p){const a=-(c.r||0)*Math.PI/180,dx=p[0]-c.x,dy=p[1]-c.y;r
 function stairGeo(c,ftf){const g0=100,fw=(c.w-g0)/2,Ld=Math.min(fw,c.d*0.4),R=c.d-Ld,n=Math.max(4,Math.round(ftf/170)),n1=Math.ceil(n/2),ri=ftf/n;return{g0,Ld,R,n1,n2:n-n1,ri,hw:c.w/2,hd:c.d/2}}
 function stairH(c,q,ftf){const G=stairGeo(c,ftf);const[x,y]=q;if(Math.abs(x)>G.hw||Math.abs(y)>G.hd)return 0;
   if(y<-G.hd+G.Ld)return G.n1*G.ri;if(x<0)return Math.max(0,Math.min(1,(G.hd-y)/G.R))*G.n1*G.ri;return G.n1*G.ri+Math.max(0,Math.min(1,(y-(-G.hd+G.Ld))/G.R))*G.n2*G.ri}
-function walkFloorInfo(){const b=S.bld;if(!b)return null;const i=b.levels.indexOf(bldLevel(S)),st=levelStack(b);return{b,i,ftf:st[i]?st[i].ftf:3950,stairs:S.objs.filter(o=>isCore(o)&&o.shape==='stair')}}
+function walkFloorInfo(){const b=S.bld;if(!b)return null;const i=b.levels.indexOf(bldLevel(S)),st=levelStack(b);return{b,i,ftf:st[i]?st[i].ftf:3950,/* the storey below */ftfB:i>0&&st[i-1]?st[i-1].ftf:0,stairs:S.objs.filter(o=>isCore(o)&&o.shape==='stair')}}
 function walkLiftAt(p){const b=S.bld;if(!b)return null;for(const c of S.objs){if(!isCore(c)||c.shape!=='lift')continue;const q=stairLocal(c,p),t=200;if(Math.abs(q[0])<c.w/2-t&&Math.abs(q[1])<c.d/2-t)return c}return null}
 function walkGround(p){if(WALK.roof)return 0;const F=walkFloorInfo();if(!F)return 0;let h=0;F.stairs.forEach(c=>{if(coreUp(F.b,c,F.i))h=Math.max(h,stairH(c,stairLocal(c,p),F.ftf))});
   if(F.b)S.objs.forEach(o=>{if(o.t==='room'&&o.raise>0&&pointInPoly(p[0],p[1],o.pts))h=Math.max(h,o.raise)});return h}
@@ -92,7 +92,7 @@ function walkStep(){if(TOUCH&&WALK.on&&!!liftHere()!==!!WALK.hudLift)walkHud();
   if(K.has('arrowleft'))WALK.yaw+=1.8*dt;if(K.has('arrowright'))WALK.yaw-=1.8*dt;
   let f=0,r=0;if(K.has('w')||K.has('arrowup'))f++;if(K.has('s')||K.has('arrowdown'))f--;if(K.has('d'))r++;if(K.has('a'))r--;if(WALK.joy){f+=WALK.joy.f;r+=WALK.joy.r}
   if(f||r){T3.walkMoved=now;if(T3.fullDpr>1&&!T3.lowDpr&&T3.renderer){T3.lowDpr=true;T3.renderer.setPixelRatio(1)}
-    const L=Math.hypot(f,r),sp=(K.has('shift')?3200:1400)*dt*(WALK.joy&&!K.size?Math.min(1,L):1);const fx=-Math.sin(WALK.yaw),fy=-Math.cos(WALK.yaw),rx=Math.cos(WALK.yaw),ry=-Math.sin(WALK.yaw);
+    const L=Math.hypot(f,r),fx=-Math.sin(WALK.yaw),fy=-Math.cos(WALK.yaw),rx=Math.cos(WALK.yaw),ry=-Math.sin(WALK.yaw),sp=walkPace(K.has('shift'),(fx*f+rx*r)/L,(fy*f+ry*r)/L)*dt*(WALK.joy&&!K.size?Math.min(1,L):1);
     const mx=(fx*f+rx*r)/L*sp,my=(fy*f+ry*r)/L*sp;const n=Math.max(1,Math.ceil(Math.hypot(mx,my)/(WALK.R/3)));
     for(let i=0;i<n;i++){const pp=WALK.pos.slice();WALK.pos[0]+=mx/n;WALK.pos[1]+=my/n;walkResolve(WALK.pos);
       const gz0=WALK.gz||0;if(walkStairs(pp,gz0))break;
