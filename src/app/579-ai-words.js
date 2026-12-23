@@ -210,7 +210,7 @@ function wordsWhy(o,what){if(/\b(?:desks?|seats?|workstations?|people)\b/.test(w
 function wordsTry(q,own){if(!WORDS.on)return false;/* owner, 23 Dec 2026: once an AI is connected, what is typed goes to it. The free designer is still there for whoever picks its tab. own: a change asked at a pin, which the app makes itself whatever is connected (581-pin-ask.js) */if(!own&&(aiIsP()||AI.files.length||(wordsLive()&&!wordsBuiltIn())))return false;const o=wordsPlanned(),t=String(q||'').trim();if(!o||t.length<3||t.length>600)return false;const R=wordsRead(t);
   if(!R.acts.length&&!WORDS_EDIT.test(wordsClean(t)))return false;aiAddMsg('me',t);
   const offer=why=>{const live=!!aiModel(aiCfg());wordsMsg(`${why} ${live?'I can send it to the AI, which costs a request, or you can say it another way.':'Say it another way: the AI is not connected.'}`,live?[{label:'Send to the AI',run:()=>{wordsCount('ai');aiSend(t,t)}}]:[])};
-  if(R.miss.length&&!R.acts.length){offer(`I did not follow "${t.slice(0,120)}" as a change I can make here.`);return true}
+  if(R.miss.length&&!R.acts.length){const w=R.miss.join('", "').slice(0,80);offer(`I did not follow "${t.slice(0,120)}" as a change I can make here${/[a-z]/.test(w)&&w.length<t.length*0.6?`: I could not place "${w}"`:''}.`);return true}
   if(R.miss.length){offer(`I read part of it (${R.acts.length} change${R.acts.length>1?'s':''}), but not "${R.miss.join('", "').slice(0,160)}". So I changed nothing yet.`);return true}
   const only=k=>R.acts.length===1&&R.acts[0].k===k;
   if(only('undo')){wordsMsg(wordsUndo()+' '+WORDS_FREE);wordsCount('here');return true}
