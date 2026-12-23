@@ -27,6 +27,7 @@ function cmdkBuild(){const out=[],seen=new Set();const lab=e=>(e.getAttribute('a
   add('Start: describe a building, draw it, open a plan','Command',()=>startOpen(false),'','new|begin|welcome|first|prompt|examples');
   if(S.objs.some(svcPiece))['90','45','c'].forEach(k=>add(`Bends on this floor: ${SVC_BEND_N[k]}`,'Command',()=>svcBendFloor(k,''),'','bend style|elbows|fittings|services bends'));
   if(is3D)$$('.v3bar button[id]').forEach(b=>{const n=lab(b);if(n)add(n,'3D',()=>b.click())});
+  add('Starting wall types on this floor','Command',()=>wtStartFloor(),'','wall types|brick|block|drywall|partition|starting values');
   LIB_TOOLS.forEach(t=>add(t.name+': '+t.sub.toLowerCase(),'Draw · '+t.disc+' › '+t.grp,()=>setTool(t.tool),'',t.al||''));
   tplAll().forEach(t=>add(t.name+' (room template)','Place · '+t.disc,()=>tplOpen(t.code)));
   LIB.forEach(l=>libHidden(l)||add(`${l.name}`,'Place · '+libAt(l).join(' › '),()=>{if(is3D&&libCeil(l))set3D(false);if(!!P.rcp!==libCeil(l))setRCP(libCeil(l),true);placeLib=l;placeRot=0;placeFlip=false;setTool('place');renderLib()},l.code));
