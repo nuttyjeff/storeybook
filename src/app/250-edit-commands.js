@@ -73,7 +73,7 @@ function rotateSel(deg){
   });clashDirty=true;render();renderInspector();
 }
 /* Delete: the section line, else the selected pin, else the selection */
-function deleteAction(){if(secSel&&S.section){checkpoint();S.section=undefined;secSel=false;if(is3D){sectionApply();sectionBar()}render();renderInspector();toast('Section deleted');return}
+function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');return}
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
   if(!sel.size)return;deleteSel();toast('Deleted')}
 function deleteSel(kit){if(!sel.size)return;checkpoint();const l=selList(),gone=new Set(sel);if(kit)roomKit(l).forEach(o=>gone.add(o.id));const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector()}

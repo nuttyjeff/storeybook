@@ -98,13 +98,13 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
       const by=new Map();for(const s of wave){let p={cmds:[],notes:[]};const miss=s.needs.filter(n=>!run.steps.some(x=>x.id===n)),bad=s.needs.filter(n=>run.steps.some(x=>x.id===n&&x.state==='fail'));
         s.notes=s.notes.filter(n=>/wait for each other/.test(n));if(miss.length)s.notes.push(`${miss.join(', ')} ${miss.length>1?'are':'is'} not in this version, so it worked from the plan as it is.`);
         if(bad.length){s.state='skip';s.notes.push(`Left out: ${bad.join(', ')} did not finish.`);continue}
-        try{const q=(io.plan&&io.plan(s,run))||{};p={cmds:Array.isArray(q.cmds)?q.cmds:[],notes:(q.notes||[]).map(String)}}catch(e){s.err.push(String(e.message||e));p.bad=true}
+        if(io.breathe){await sleep(0);if(io.prime)try{await io.prime(s,run)}catch(e){console.warn(e)}halt()}try{const q=(io.plan&&io.plan(s,run))||{};p={cmds:Array.isArray(q.cmds)?q.cmds:[],notes:(q.notes||[]).map(String)}}catch(e){s.err.push(String(e.message||e));p.bad=true}
         s.notes.push(...p.notes);if(!by.has(s.disc))by.set(s.disc,[]);by.get(s.disc).push(Object.assign({id:s.id,label:s.label,step:s},p))}
       const discs=[...by.keys()].sort((a,b)=>teamRank(a)-teamRank(b)),ai=run.mode==='ai'?discs.filter(d=>io.agents&&io.agents(d)):[];
       const got=ai.length?await ask(tag,ai.map(d=>({disc:d,kind:'step',stage:wave[0].stage,steps:by.get(d).map(p=>({id:p.id,label:p.label,cmds:p.cmds,notes:p.notes}))}))):{};
       for(const d of discs){const jobs=by.get(d),a=got[d],useAI=a&&!a.fail;
         if(useAI){const cmds=expand(a.commands,jobs),r=cmds.length?put(d,cmds,{at,kind:'step'}):{n:0,err:[],conflicts:[]};jobs.forEach((p,i)=>{p.step.by='ai';p.step.state='done';if(!i){p.step.n=r.n;p.step.err.push(...r.err);if(a.reply)p.step.notes.push(a.reply);p.step.notes.push(...(r.left||[]))}});say(`${TEAM_NAMES[d]}: ${r.n} change${r.n===1?'':'s'}`)}
-        else for(const p of jobs){const r=p.cmds.length?put(d,p.cmds,{at,kind:'step',step:p.id}):{n:0,err:[],conflicts:[]},s=p.step;s.by='rules';s.n=r.n;s.err.push(...r.err);s.notes.push(...(r.left||[]));
+        else for(const p of jobs){/* io.breathe: let the page draw and hear Stop between two parts of one wave; what is not drawn yet waits (481) */if(io.breathe){show();await sleep(0);halt()}const r=p.cmds.length?put(d,p.cmds,{at,kind:'step',step:p.id}):{n:0,err:[],conflicts:[]},s=p.step;s.by='rules';s.n=r.n;s.err.push(...r.err);s.notes.push(...(r.left||[]));
           if(a&&a.fail)s.notes.push(`The agent's answer could not be used (${a.fail}), so ${p.cmds.length?'the ready proposal was drawn instead':'nothing was drawn'}.`);
           s.state=p.bad||(a&&a.fail&&!p.cmds.length)?'fail':'done';say(`${p.label}: ${r.n} change${r.n===1?'':'s'}`)}}
       run.hold=null;run.wave++;await save();show()}

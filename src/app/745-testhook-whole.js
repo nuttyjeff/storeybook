@@ -1,0 +1,1 @@
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{wholeCard:()=>{const D=wholeAgain();return wholeCard(D)},interviewWanted:q=>interviewWanted(q),ivBrief:q=>interviewBrief(interviewStart(q,{})),markFloor:O=>markFloor(O),WHOLE:()=>WHOLE,wholeCardOpen:()=>wholeCardOpen(),wholeStart:c=>wholeStart(c),wholeSum:r=>wholeSum(r)});/*@end-dev-only*/
