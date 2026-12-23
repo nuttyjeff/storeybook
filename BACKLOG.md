@@ -102,6 +102,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Whole building on a phone:** an eight-storey office takes about 1 min 40 s on a computer slowed four times, with pauses of up to 10 s.
 - [ ] **Services and risers in the Building view.** That view draws no services, so a riser cannot be seen running through the floors.
 - [ ] **Riser names over room names.** With all services shown, the riser names cover "Female toilet" on the eight-storey office's ground floor.
+- [ ] **Changes made by hand while a preview waits** (moving a wall, plan notes, the plan's name) count as part of the preview: they are not in a saved file until Accept, and Undo drops them. Decide whether to say so at the time.
+- [ ] **s-whole-marks failed once and passed on the second run** (23 Dec, full smoke run). Cause not looked into.
 - [ ] **Basement tank and columns.** The structure step settles columns after the tank is placed, so a column can end up close to it.
 - [ ] **Replanning leaves laid-out exhaust outlets on the roof.**
 - [ ] **Trial marks: should plant rooms count in "rooms with air"?** They now do, which is the likely cause of office-basement going from 98 to 97 (not tested on its own).

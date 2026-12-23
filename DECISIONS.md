@@ -18,10 +18,10 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
-- **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. (owner)
+- **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. Built the same day. (owner)
 - **23 Dec 2026 · T2. Room names on floors that share a layout.** Stay linked, like a SketchUp component; make a floor unique to name it differently. (owner)
 - **23 Dec 2026 · T3. Plant rooms or desks on a small ground floor.** Plant rooms shrink first, then desks give way, and the reply says so. As built. (owner)
-- **23 Dec 2026 · T4. Lights on the architecture plan.** Left out of Architecture; they show under Electrical, Everything and on the ceiling plans. (owner)
+- **23 Dec 2026 · T4. Lights on the architecture plan.** Left out of Architecture; they show under Electrical, Everything and on the ceiling plans. Built the same day. (owner)
 - **23 Dec 2026 · Q1. Structural score.** Keep the weights as built, with what is not measured printed beside the mark; the question goes on the structural engineer's request. (owner)
 - **23 Dec 2026 · R1. Existing buildings.** No structure is drawn; the app says "Add the columns that are already there: the app does not know them." (owner)
 - **23 Dec 2026 · R2. Rooms previewed but not accepted.** Planned again for the whole building, and the app says so. (owner)
