@@ -4,7 +4,17 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+### W1. When the free assistant understands only part of a request (23 Dec 2026)
+
+- **What it is.** A person types a change and the app does it itself, with no AI. It now makes a change only when it can account for every word and number.
+- **Where it shows.** The assistant's reply in the Built in tab.
+- **Why it came up.** "Add 2 meeting rooms and a flurble" changes nothing and names the word it could not place. That is safer than the old way, which dropped the rest without a word, but the person must retype the part that was understood.
+- **Options.**
+  - (a) Keep it so: all or nothing.
+  - (b) Add a button, "Do the part I read". It lists that part and shows the usual preview.
+- **Cost and risk.** Nothing to run; can be changed back. The risk in (b) is that somebody accepts half of what they wanted; the list and the preview both show it.
+- **Recommendation: (b).** It saves retyping, and nothing happens without a press.
+- **Meanwhile.** (a) is in place.
 
 ## Answered
 
