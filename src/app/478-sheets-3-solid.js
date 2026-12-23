@@ -96,28 +96,27 @@ function shSection(C,m,box,scale,z,cut){const n=cut.n,r=[-n[1],n[0]],a=cut.a,bas
       wallRuns(null,'fill').forEach(w=>{const L=w.curve?w.poly.slice(1).map((q,j)=>[w.poly[j],q]):[[w.a,w.b]];L.forEach(([p,q])=>{const len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len<1)return;const u=[(q[0]-p[0])/len,(q[1]-p[1])/len],t=w.t/2,e=w.curve?0:t,c=(s,j)=>[p[0]+u[0]*(s?len+e:-e)-u[1]*t*j,p[1]+u[1]*(s?len+e:-e)+u[0]*t*j];
         cut2([c(0,1),c(1,1),c(1,-1),c(0,-1)]).forEach(s=>{const mid=(s[0]+s[1])/2,ho=holes.find(q=>q.s.some(g=>mid>=g[0]-1&&mid<=g[1]+1));if(!ho){R(s[0],s[1],y,y+h,ink);return}const lo=isWin(ho.o)?+ho.o.sill||0:0,hi=Math.min(h,lo+(+ho.o.h||2100));if(lo>0)R(s[0],s[1],y,y+lo,ink);if(hi<h)R(s[0],s[1],y+hi,y+h,ink);R(mid-15,mid+15,y+lo,y+hi,{f:'#ffffff',s:SH_INK,w:0.13})})})});
       objs.filter(isCol).forEach(o=>cut2(o.shape==='colr'?ellP(o.w/2,o.d/2).map(q=>toW(o,[q])[0]):toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2))).forEach(s=>R(s[0],s[1],y,y+h,ink)));
-      /* lifts and stairs the cut passes through */(b.cores||[]).filter(c=>isCore(c)&&coreOn(b,c,i)&&(c.shape==='lift'||c.shape==='stair')).forEach(c=>shSecCore(C,R,(t,v)=>[X(base+t),Y(v)],cut2,c,b,i,y,f.st.ftf,a,r,lg));
+      /* lifts and stairs the cut passes through */(b.cores||[]).filter(c=>isCore(c)&&coreOn(b,c,i)&&(c.shape==='lift'||c.shape==='stair')).forEach(c=>shSecCore(R,cut2,c,b,i,y,f.st.ftf,a,r,lg));
       objs.filter(shIsBeam).forEach(o=>{const p=shBeamPoly(o),d=+o.h||+o.depth||0;if(p&&d)cut2(p).forEach(s=>R(s[0],s[1],y+h-d,y+h,ink))});
       const boxes=[];svcAllBoxes().forEach(q=>cut2(q.plan).forEach(s=>boxes.push([q,s])));
       objs.filter(o=>o.t==='room'&&o.pts).forEach(o=>{const c=roomCeil(o);cut2(o.pts).forEach(s=>{if(!o.court&&(c.kind==='own'||c.kind==='floor'))if(c.h<h-20){R(s[0],s[1],y+c.h,y+c.h+15,{f:SH_INK});lg.set('ceil',{t:'Ceiling',d:shLn(SH_INK,0.3)})}if(o.court&&i!==groundI(b))return;/* a courtyard above the ground is a void */const w=(s[1]-s[0])*k-1,nm=shWords(o.name||'Room'),sz=Math.min(z*0.85,w/Math.max(0.1,shW(nm,1)),h*k*0.3);if(sz>1.1){shT(C,X(base+(s[0]+s[1])/2),Y(y+Math.min(1500,h*0.45)),nm,sz,{a:'middle',h:true});rooms++}})});
       boxes.forEach(([q,s])=>{const c=svcColor({sys:q.sys});if(q.shape==='round'&&!q.vert&&s[1]-s[0]<q.dia*1.3)shP(C,shEllD(X(base+(s[0]+s[1])/2),Y(y+(q.z0+q.z1)/2),q.dia/2*k,q.dia/2*k),{f:shTint(c,0.55),s:c,w:0.18});else R(s[0],s[1],y+q.z0,y+q.z1,{f:shTint(c,0.55),s:c,w:0.18});if(SVC_SYS[q.sys])lg.set(q.sys,{t:`${SVC_SYS[q.sys].code}  ${SVC_SYS[q.sys].n}, where cut`,d:shSw(shTint(c,0.55),c)})})}))});
   return{lg:[{t:'Cut by the section: slabs, walls, columns',d:shSw(SH_INK)},{t:'Seen beyond the cut',d:shLn('#8b939a',0.13)},...lg.values()],fallback:res.fallback}}
-/* a lift or a stair where the section cuts it. R(t0,t1,v0,v1,o) draws a box between two places along the cut and two heights; y the floor's level, h floor to floor.
-   A lift: its car standing at the lowest floor it serves, and a door at every floor, seen on the far wall. A stair: a dog-leg of two flights and a half landing,
-   the flight the cut passes through filled, the other seen beyond; cut across, the two flights and the landing are cut where they are. Sizes are the drawing's:
-   risers of about 170 mm and a 180 mm waist, not a design */
-function shSecCore(C,R,Pp,cut2,c,b,i,y,h,a,r,lg){const w=+c.w||2400,d=+c.d||2400,segs=cut2(toW(c,rectP(-w/2,-d/2,w/2,d/2)));if(!segs.length)return;const g=(c.r||0)*Math.PI/180,lx=[Math.cos(g),Math.sin(g)],ly=[-Math.sin(g),Math.cos(g)],dp=(p,q)=>p[0]*q[0]+p[1]*q[1],at=p=>dp([p[0]-a[0],p[1]-a[1]],r);
-  const thin={s:'#5d666f',w:0.13},ink={f:SH_INK};
-  if(c.shape==='lift'){const lo=coreRange(b,c)[0];segs.forEach(([s0,s1])=>{const L=s1-s0;if(L<600)return;if(i===lo){R(s0+120,s1-120,y+100,y+2500,{s:SH_INK,w:0.25,f:'#ffffff'});R(s0+120,s1-120,y+100,y+160,ink)}const dw=Math.min(1100,L-400),m=(s0+s1)/2;R(m-dw/2,m+dw/2,y,y+2100,Object.assign({da:[1.5,0.8]},thin))});lg.set('lift',{t:'Lift car at its lowest floor, and the landing doors',d:shSw('#ffffff',SH_INK)});return}
-  if(i>=coreRange(b,c)[1]&&coreRange(b,c)[1]>coreRange(b,c)[0])return;
-  const land=Math.min(1500,d*0.3),half=h/2,n=Math.max(2,Math.round(half/170)),along=Math.abs(dp(r,ly))>0.7,e0=at(toW(c,[[0,-d/2]])[0]),e1=at(toW(c,[[0,d/2]])[0]),sg=Math.sign(e1-e0)||1,pL=e1-sg*land;
-  const flight=(p,q,z0,z1,fill)=>{const pts=[];for(let j=0;j<n;j++){const t0=p+(q-p)*j/n,t1=p+(q-p)*(j+1)/n,zz=z0+(z1-z0)*(j+1)/n;pts.push([t0,z0+(z1-z0)*j/n],[t0,zz],[t1,zz])}return pts};
-  const poly=(P,o)=>shP(C,shPolyD(P.map(q=>Pp(q[0],q[1])),!!o.f),o);
-  /* the half landing */R(Math.min(pL,e1),Math.max(pL,e1),y+half-150,y+half,ink);
-  if(along){const side=dp([c.x-a[0],c.y-a[1]],[-r[1],r[0]])*Math.sign(dp(lx,[-r[1],r[0]])||1),one=side>0;/* the cut is on the first flight's side (left of the stair) when one */
-    const f1=flight(e0,pL,y,y+half),f2=flight(pL,e0,y+half,y+h),cut=one?f1:f2,far=one?f2:f1,back=(P,z)=>P.slice().reverse().map(q=>[q[0],q[1]-z]);
-    poly(cut.concat(back(cut,180)),{f:SH_INK,s:SH_INK,w:0.1});poly(far,{s:'#5d666f',w:0.13})}
-  else{/* where along the stair's run the cut crosses it */const yc=dp([a[0]-c.x,a[1]-c.y],ly),f=Math.max(0,Math.min(1,(yc+d/2)/Math.max(1,d-land)));segs.forEach(([s0,s1])=>{const m=(s0+s1)/2,left=dp(lx,r)>0;[[s0,m,left?y+f*half:y+h-f*half],[m,s1,left?y+h-f*half:y+f*half]].forEach(([p,q,z])=>R(p+60,q-60,z-180,z,ink))})}
+/* a lift or a stair where the section cuts it, from the same pieces the 3D view builds (430-view-3d.js, stairGeo in 480-walkthrough.js), so the two always agree and a
+   cut at any angle comes out right. cut2(poly) gives where the cut passes through a shape on plan, R(t0,t1,v0,v1,o) draws a box between two places along it and two
+   heights; y is the floor's level, h floor to floor. What is beyond the cut (the other flight, the landing doors) is drawn with everything else beyond it.
+   A lift: its shaft walls, its car standing at the lowest floor it serves with its doors, and its rope up the shaft. The car is a picture of one, not a size */
+function shSecCore(R,cut2,c,b,i,y,h,a,r,lg){const w=+c.w||2400,d=+c.d||2400,hw=w/2,hd=d/2,ink={f:SH_INK},thin={s:'#5d666f',w:0.13},at=p=>{const q=toW(c,[p])[0];return(q[0]-a[0])*r[0]+(q[1]-a[1])*r[1]};
+  const box=(x0,y0,x1,y1,v0,v1,o)=>v1>v0&&cut2(toW(c,rectP(x0,y0,x1,y1))).forEach(s=>R(s[0],s[1],v0,v1,o||ink));if(!cut2(toW(c,rectP(-hw,-hd,hw,hd))).length)return;
+  if(c.shape==='lift'){const[lo,hi]=coreRange(b,c),t=200,oh=Math.min(550,Math.max(60,(w-2*t-200)/2)),dh=Math.min(2100,h);
+    box(-hw,-hd,hw,-hd+t,y,y+h);box(-hw,-hd,-hw+t,hd,y,y+h);box(hw-t,-hd,hw,hd,y,y+h);box(-hw,hd-t,-oh,hd,y,y+h);box(oh,hd-t,hw,hd,y,y+h);box(-oh,hd-t,oh,hd,y+dh,y+h);/* the landing door where the cut goes through it */box(-oh,hd-t+60,oh,hd-t+100,y,y+dh,thin);
+    const g=(c.r||0)*Math.PI/180,facing=-Math.sin(g)*r[1]-Math.cos(g)*r[0]>0.7,dA=[at([-oh,hd]),at([0,hd]),at([oh,hd])].sort((p,q)=>p-q),doors=()=>{R(dA[0],dA[2],y,y+dh,thin);R(dA[1],dA[1],y,y+dh,thin)};
+    if(facing&&i!==lo)doors();cut2(toW(c,rectP(-hw+t+80,-hd+t+80,hw-t-80,hd-t-40))).forEach(([p,q])=>{if(q-p<300)return;const m=(p+q)/2,top=i===hi?y+h-500:y+h;if(i===lo){R(p,q,y,y+2400,{f:'#ffffff',s:SH_INK,w:0.3});R(p,q,y+2320,y+2400,ink);if(facing)doors()}R(m,m,i===lo?y+2400:y,top,thin)});
+    lg.set('lift',{t:'Lift car at its lowest floor, with its rope up the shaft; landing doors where they are seen',d:shSw('#ffffff',SH_INK)});return}
+  if(!coreUp(b,c,i))return;const G=stairGeo(c,h),t=150,back=-hd+G.Ld,lt=G.n1*G.ri,W=180;
+  box(-hw-t,-hd-t,hw+t,-hd,y,y+h);box(-hw-t,-hd,-hw,hd,y,y+h);box(hw,-hd,hw+t,hd,y,y+h);
+  for(let k=0;k<G.n1;k++)box(-hw,hd-(k+1)*G.R/G.n1,-G.g0/2,hd-k*G.R/G.n1,y+Math.max(0,k*G.ri-W),y+(k+1)*G.ri);
+  box(-hw,-hd,hw,back,y+lt-W,y+lt);for(let k=0;k<G.n2;k++)box(G.g0/2,back+k*G.R/G.n2,hw,back+(k+1)*G.R/G.n2,y+lt+k*G.ri-W,y+lt+(k+1)*G.ri);
   lg.set('stair',{t:'Stair: the flight cut filled, the one beyond in outline',d:shSw(SH_INK)})}
 /* a small plan that shows where the section is cut */
 function shKey(C,m,x,y,w,h,cuts){const b=m.bb,f=m.fl.find(q=>q.l.kind!=='B'&&q.plates.length)||m.fl.find(q=>q.plates.length);if(!f)return;const k=Math.min(w/(b.x1-b.x0+3000),h/(b.y1-b.y0+3000)),X=v=>x+w/2+(v-(b.x0+b.x1)/2)*k,Y=v=>y+h/2+(v-(b.y0+b.y1)/2)*k;f.plates.forEach(p=>shP(C,shPolyD(p.map(q=>[X(q[0]),Y(q[1])]),true),{s:SH_MUTE,f:'#eef0f2',w:0.18}));/* and that floor's walls, so the cut can be placed by its rooms */try{shOn(f.l,()=>wallRuns(null,'fill').forEach(r=>{const L=r.curve&&r.poly?r.poly:[r.a,r.b];shP(C,shPolyD(L.map(q=>[X(q[0]),Y(q[1])]),false),{s:'#8b939a',w:0.16})}))}catch(e){}
