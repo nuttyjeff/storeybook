@@ -13,7 +13,7 @@
 #main.mode3d .hint{left:calc(var(--dl) + var(--nl,0px) + 8px);right:calc(var(--dr) + 8px);max-width:none}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){#main{--dl:0px!important;--dr:0px!important}
   /* phones: the compare key starts right of the compass and wraps instead of running off both edges */
-  #main .cmp-legend{left:64px;right:8px;transform:none;max-width:none;flex-wrap:wrap;row-gap:2px;border-radius:14px}}
+  #main .cmp-legend{left:64px;right:8px;transform:none;max-width:none;flex-wrap:wrap;row-gap:2px}}
 /* nits: the step counter never wraps, a menu is never wider than the screen, a tab's focus ring is drawn inside the strip that would clip it (U11, U13, U14) */
 #tut .th>b{min-width:0}#tut .th .muted{white-space:nowrap;flex:none}
 .pop{max-width:calc(100vw - 24px)}
