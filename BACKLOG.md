@@ -258,6 +258,11 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
 
+- [x] Six faults fixed (ws/n15-faults): empty building called Finished, unsaved plans replaced, lift lost with its floor, roof rooms lost, doors and windows left behind, things asked for dropped without a word.
+- [ ] **Doors in roof rooms are not cut in 3D, and roof rooms are not in the schedule or cost.**
+- [ ] **Copying a wall alone leaves its windows behind.** In SketchUp they would come along.
+- [ ] **The review says "Lifts has no route to a marked exit" on every floor.**
+- [ ] **The cost line in the report card shows a green tick with nothing priced.**
 - [ ] **Notes and dimensions the user draws do not appear on the drawing sheets** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **Door and window types are too few and carry no properties** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **No opening between floors: a double-height lobby or atrium cannot be modelled** (audit 23 Dec, high, medium, read; not yet checked by a second person)

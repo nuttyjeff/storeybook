@@ -20,6 +20,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+- **24 Dec 2026 · V2. A floor too small for the building asked for (such as 14 x 10 m).** The run stops, gives the size needed and leaves the brief open. A size a person typed is never changed without asking. Taken by Claude, can be changed. (default)
 - **24 Dec 2026 · W2. Half-understood swaps, such as "remove the store and add a flurble".** No "Do the part I read" button, because the person could lose the store and gain nothing. Follows from W1; taken by Claude, can be changed. (default)
 - **23 Dec 2026 · X1. A real clarification phase before the app designs a building.** The owner: "you should really figure out what they're trying to build before building it - really interview them, how many pax, purpose, what rooms do you need, lecture theatre? auditorium, classrooms? offices? how many closed or opened offices? accommodation? parade square needed? height template of the site? carpark spaces? if so, multistorey or open carpark? ... a clarification phase is quite necessary". This replaces the limit of seven questions (E5, H1). Sprinklers are still never asked about. (owner)
 - **23 Dec 2026 · W1. When the free assistant understands only part of a request.** Add a button, "Do the part I read": the reply lists the part it read and names what it could not place, and the button shows the usual preview. Nothing changes without a press. (owner)

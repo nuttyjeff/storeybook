@@ -67,6 +67,8 @@ REVIEW_CHECKS.push(
     const ids=[...new Set([...txt.matchAll(/\bid ([\w.:-]+)/g)].map(m=>m[1]))].filter(i=>F&&F.by.has(i)),m=/\((-?\d+),(-?\d+)\)/.exec(txt);let at=m?[+m[1],+m[2]]:null;
     if(!at&&ids.length){const q=F.by.get(ids[ids.length-1]);at=q.pts?centroid(q.pts):[q.x,q.y]}
     const x=drvIssue(C,F,name,ids,{disc,sev,at,text:drvPlain(txt)});/* said once for the first floor it is on: a thing in the typical layout is on every floor above that shares it */if(/^[\w-]+:typ:/.test(x.id))x.floors=C.floors.slice(C.floors.indexOf(F)).filter(G=>!G.unique).map(G=>G.name);out.push(x)});near.forEach((N,F)=>out.push(...drvClose(C,F,N.ids,N.pairs)));return out}},
+/* doors and windows that lie across the wall they are in (640-windows.js) */
+{id:'across',disc:'arch',run(C){return openAcrossAll().map(([l,o])=>drvIssue(C,C.byLid.get(l.id),'door-across',[o.id],{disc:'arch',sev:'should',at:[o.x,o.y],text:`The ${isWin(o)?'window':'door'} "${o.label||o.name}" lies across its wall. Turn it into the wall, or drag it onto the wall again`}))}},
 /* hard clashes between services, and with columns, cores, the slab and ceilings (453-services-clash.js) */
 {id:'clash',disc:'mech',run(C){const out=[];svcClashAll().forEach(f=>{const F=C.byLid.get(f.lid);if(!F||!f.list.length)return;C.each(F,()=>f.list.forEach(c=>{const A=F.by.get(c.a),B=c.b?F.by.get(c.b):null;
   const g={o:A},x={sev:'must',at:[c.x,c.y],text:c.txt};

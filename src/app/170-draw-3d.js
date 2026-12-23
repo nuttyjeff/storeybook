@@ -52,7 +52,7 @@ function sectionBar(){const b=$('#v3-sec');if(!b)return;const on=is3D&&!WALK.on&
 /* Roof solar PV against the layout rules of Fire Code Cl. 10.2.1 (roof-mounted). Modules closer than 300 mm count as one array.
    The roof is taken as the rectangle round the top floor, so an L-shaped roof is only approximate at its inner corner. */
 let pvMemo=null;
-function pvCheck(fresh){ensureBld(S);const b0=S.bld,it0=(roofMode?S.objs:(b0.roofFit||[]));let sig=(roofMode?'r':'f')+it0.length+'|'+num(b0.parapet,0)+'|'+(b0.levels?b0.levels.length:0)+'|'+(b0.cores||[]).length+'|'+(roofMode?roofRefObjs.length:S.objs.length)+'|',h=0;for(let i=0;i<it0.length;i++){const o=it0[i];h=(h*31+o.x*7+o.y*13+(o.r||0)+o.w+o.d*3)%2147483647}sig+=h;
+function pvCheck(fresh){ensureBld(S);const b0=S.bld,it0=(roofMode?S.objs:(b0.roofFit||[])).filter(o=>o.t==='item');let sig=(roofMode?'r':'f')+it0.length+'|'+num(b0.parapet,0)+'|'+(b0.levels?b0.levels.length:0)+'|'+(b0.cores||[]).length+'|'+(roofMode?roofRefObjs.length:S.objs.length)+'|',h=0;for(let i=0;i<it0.length;i++){const o=it0[i];h=(h*31+o.x*7+o.y*13+(o.r||0)+o.w+o.d*3)%2147483647}sig+=h;
   if(!fresh&&pvMemo&&pvMemo.tab===curTab&&pvMemo.sig===sig)return pvMemo.r;const r=pvCheck0();pvMemo={tab:curTab,sig,r};return r}
 function pvCheck0(){ensureBld(S);const b=S.bld,items=(roofMode?S.objs:(b.roofFit||[])).filter(o=>o.t==='item');
   const isPV=o=>o.cat==='Solar PV'||/\bPV\b|solar/i.test(o.name||''),pv=items.filter(isPV);if(!pv.length)return{n:0,arrays:0,rows:[]};
@@ -91,7 +91,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 let checksMemo=null;
 function checksRun(){syncFloorOut(S);ensureBld(S);const out={};
   /* plan problems, every floor: the same checks the AI is held to */
-  try{const r=aiIssues(),k=r.keys||[],n=p=>k.filter(x=>x.startsWith(p)).length;out.plan={ov:n('ov'),out:n('out'),dw:n('dw'),dx:n('dx'),cl:n('cl')}}catch(e){out.plan=null}
+  try{const r=aiIssues(),k=r.keys||[],n=p=>k.filter(x=>x.startsWith(p)).length;out.plan={ov:n('ov'),out:n('out'),dw:n('dw'),dx:n('dx'),cl:n('cl'),da:roofMode?0:openAcrossAll().length}}catch(e){out.plan=null}
   out.n=S.objs.length;checksMemo={tab:curTab,at:Date.now(),r:out};return out}
 function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,txt,btn)=>`<div class="pv-row ${st}"><span class="mk">${st==='ok'?'✓':st==='bad'?'✗':'?'}</span><span style="flex:1"><b>${name}</b><br><span class="muted">${txt}</span></span>${btn||''}</div>`,B=(a,t)=>`<button class="btn sm ghost" type="button" data-chk="${a}">${t}</button>`;
   let h=`<p class="big">Checks</p><p class="muted">Every check on this plan in one place. All of them are advisory.</p>`;
@@ -104,7 +104,7 @@ function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,tx
   /* 4 programme */
   {let c=null;try{c=briefCheck()}catch(e){}h+=row('Programme: brief items',!c||!c.n?'na':c.met<c.n?'bad':'ok',!c||!c.n?'No programme or brief on this plan.':`${c.met} of ${c.n} met${c.fails&&c.fails.length?' · short: '+esc(c.fails.slice(0,3).map(f=>f.name||f).join(', '))+(c.fails.length>3?'…':''):''}`,B('prog','Open'))}
   /* 5 plan problems */
-  {const m=checksMemo&&checksMemo.tab===curTab&&checksMemo.r.n===S.objs.length?checksMemo.r:null,p=m&&m.plan,tot=p?p.ov+p.out+p.dw+p.dx+p.cl:0,parts=p?[[p.ov,'overlapping rooms'],[p.out,'items outside every room'],[p.dw,'doors not on a wall'],[p.dx,'outside doors above ground'],[p.cl,'furniture clashes']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]):[];
+  {const m=checksMemo&&checksMemo.tab===curTab&&checksMemo.r.n===S.objs.length?checksMemo.r:null,p=m&&m.plan,tot=p?p.ov+p.out+p.dw+p.dx+p.cl+(p.da||0):0,parts=p?[[p.ov,'overlapping rooms'],[p.out,'items outside every room'],[p.dw,'doors not on a wall'],[p.dx,'outside doors above ground'],[p.da,`door${p.da===1?'':'s'} or window${p.da===1?'':'s'} lying across ${p.da===1?'its wall':'their wall'}`],[p.cl,'furniture clashes']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]):[];
     h+=row('Plan problems · all floors',!p?'na':tot?'bad':'ok',!p?'Not run yet. Checks overlaps, stray furniture, doors and clashes.':tot?parts.join(' · '):'None found.',B('plan',p?'Run again':'Run'))}
   /* 6 security zones */
   {const z=rooms.filter(o=>o.zone).length;h+=row('Security zones (PSM)',!rooms.length||!z?'na':z<rooms.length?'bad':'ok',!rooms.length?'No rooms on this floor.':`${z} of ${rooms.length} rooms have a zone · this floor`,B('secz','Open'))}
