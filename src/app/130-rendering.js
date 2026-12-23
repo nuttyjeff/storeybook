@@ -196,7 +196,7 @@ function drawOverlay(){
   if(list.length===1&&list[0].t==='item'){const o=list[0],b=objBox(o);s+=`<text class="dimtx" font-size="${fs(11)}" stroke-width="${fs(3)}" x="${(b.x0+b.x1)/2}" y="${b.y1+fs(16)}" text-anchor="middle">${fmt(o.w)} × ${fmt(o.d)}</text>`}
   s+=liveSVG()+guideSVG+(typeof SU!=='undefined'&&SU?suSVG():'')+(typeof TUT!=='undefined'&&TUT&&TUT.on?tutSVG():'');try{tutCta()}catch(e){}try{discPick()}catch(e){}
   $('#L-over').innerHTML=s;
-  {const lc=$('#L-cmp');if(lc)lc.innerHTML=cmp?cmpSVG():'';const lg=$('#cmp-legend');if(lg){lg.hidden=!cmp;if(cmp)lg.innerHTML=`<b>vs ${esc(cmp.name)}</b><span class="cl g"></span>added<span class="cl a"></span>changed<span class="cl r"></span>removed<button type="button" id="cmp-cl" class="cmp-cl${P.clouds?' on':''}" aria-pressed="${!!P.clouds}" title="Draw revision clouds round the changes">☁ Clouds${P.clouds?` △${cmpRevNo()}`:''}</button><button type="button" id="cmp-x" title="Exit compare">✕</button>`}}
+  {const lc=$('#L-cmp');if(lc)lc.innerHTML=cmp?cmpSVG():'';const lg=$('#cmp-legend');if(lg){lg.hidden=!cmp;if(cmp)lg.innerHTML=`<b>vs ${esc(cmp.name)}</b><span class="cmp-k"><span class="cl g"></span>added</span><span class="cmp-k"><span class="cl a"></span>changed</span><span class="cmp-k"><span class="cl r"></span>removed</span><button type="button" id="cmp-cl" class="cmp-cl${P.clouds?' on':''}" aria-pressed="${!!P.clouds}" title="Draw revision clouds round the changes">☁ Clouds${P.clouds?` △${cmpRevNo()}`:''}</button><button type="button" id="cmp-x" title="Exit compare">✕</button>`}}
 }
 /* gaps: rays from selection bbox to nearest walls or other items */
 function segs(){

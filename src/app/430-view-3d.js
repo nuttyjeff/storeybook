@@ -5,7 +5,7 @@ var B3N=0;
 /* ask the 3D loop for a frame (render on demand) */
 function kick3D(){if(T3){T3.need=true;T3.sh=true;T3.last=performance.now()}}
 /* the light 3D mode: half sharpness, shadows left as they are. Used for big plans and whenever frames come slowly */
-function lightMode(){if(!T3||T3.slow)return;T3.slow=true;T3.renderer.setPixelRatio(T3.fullDpr*0.5);T3.need=true;if(!T3.slowTold){T3.slowTold=true;toast(T3.slowBig?"Large plan: the 3D view is drawn softer and without fresh shadows to keep it moving":"The 3D view is drawn softer here to keep it moving")}}
+function lightMode(){if(!T3||T3.slow)return;T3.slow=true;T3.renderer.setPixelRatio(T3.fullDpr*0.5);T3.need=true;if(!T3.slowTold){T3.slowTold=true;/* after the message on screen, not in its place (499-ease-ux.js) */toastSoon(T3.slowBig?"Large plan: the 3D view is drawn softer and without fresh shadows to keep it moving":"The 3D view is drawn softer here to keep it moving")}}
 function cssColor(v){if(cssHeld&&cssHeld.has(v))return cssHeld.get(v);const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888888';if(cssHeld)cssHeld.set(v,c);return c}
 /* the near clipping plane follows the distance to what the camera looks at (15 Dec 2026): it was set once, for the whole building, so seen from a long way off the depth buffer
    could not tell a window from the wall 14 mm behind it and the two flickered into slanted dashes. Orbit views only: Walk sets its own */
