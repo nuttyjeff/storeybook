@@ -27,8 +27,8 @@ const PLANT_KINDS=[
   {k:'wrPump',tag:'WR pumps',re:/wet riser.*pump/i,disc:'fire',eq:'pumps',label:'Wet riser pump',rule:'MEC-02'},
   {k:'sprTank',tag:'Spr. tank',re:/sprinkler.*tank/i,disc:'fire',eq:'tanks',label:'Sprinkler tank, not sized (SS CP 52 is not read)',rule:'MEC-04'},
   {k:'wrTank',tag:'WR tank',re:/wet riser.*tank|hydrant.*tank/i,disc:'fire',eq:'tanks',label:`Wet riser tank, at least ${Math.round(PLANT_WR_M3*10)/10} m3 for each wet rising main (MEC-47)`,rule:'MEC-47'},
-  {k:'hiTank',tag:'HL water tank',re:/high.?level.*tank|roof.*tank/i,disc:'plumb',eq:'tanks',label:'High level water tank, not sized (about one day\'s use, SVC-D37)',rule:'SVC-D37'},
-  {k:'loTank',tag:'LL water tank',re:/low.?level.*tank|transfer.*tank/i,disc:'plumb',eq:'tanks',label:'Low level water tank, not sized (MEC-46)',rule:'MEC-46'},
+  {k:'hiTank',tag:'High tank',re:/high.?level.*tank|roof.*tank/i,disc:'plumb',eq:'tanks',label:'High level water tank, not sized (about one day\'s use, SVC-D37)',rule:'SVC-D37'},
+  {k:'loTank',tag:'Low tank',re:/low.?level.*tank|transfer.*tank/i,disc:'plumb',eq:'tanks',label:'Low level water tank, not sized (MEC-46)',rule:'MEC-46'},
   {k:'wPump',tag:'Water pumps',re:/water pump|transfer pump|booster pump/i,disc:'plumb',eq:'pumps',label:'Water pump',rule:'MEC-46'}];
 /* the short name a plant room shows on the plan (the full one stays in Details and the schedule), and the equipment that shows no label of its own */
 const plantTag=n=>{n=String(n||'');const K=PLANT_KINDS.find(q=>q.re.test(n));return K?K.tag:/^mdf room$/i.test(n.trim())?'MDF':null},plantQuiet=o=>!!o&&o.t==='item'&&/^(PUMP|TANK)$/.test(o.code||'')&&PLANT_KINDS.some(K=>String(o.label||'').startsWith(K.label.split(',')[0]));
@@ -52,7 +52,7 @@ function plantRooms(c){if(!c||c.tenant||c.plant===false||!c.floors.includes('L1'
 /* ---- where they go: behind or beside the core, never across the front, where the entrance lobby is ---- */
 /* one floor's plant rooms into what is left of its rows (archLay, 468). strips: the rows; K: the core. Gives the rooms with no place. A building of one storey (K.plant) has its ways in at the ends of its
    corridor and no lobby in front, so there the row across the corridor is not a front */
-function plantRow(L,strips,K){const un=[];L.forEach(r=>{const C=[];strips.forEach(s=>{if(!K.plant&&!s.v&&s.d0>=K.y1-1)return;(s.pl||s.band?[2500,3000,4000,5000,s.dep].filter(d=>d===s.dep||d<=s.dep-(s.pl?0:3000)):[s.dep]).forEach(d=>{/* a small room in a deep row is wider than it need be, so that it is a room and not a slot */const w=Math.max(ARCH_R(r.area*1e6/d),ARCH_R(Math.max(2000,d/3.3))),q=w/d;if(w>s.len-s.use+1||q>3.4||w*d>Math.max(20e6,r.area*1.6e6))return;
+function plantRow(L,strips,K){const un=[];L.forEach(r=>{const C=[];strips.forEach(s=>{if(!K.plant&&!s.v&&s.d0>=K.y1-1)return;/* the whole depth of its row: anything less leaves a pocket of office behind it. Beside the core of an open floor the office is on the other side */(s.pl?[2500,3000,4000,5000,s.dep].filter(d=>d<=s.dep):[s.dep]).forEach(d=>{/* a small room in a deep row is wider than it need be, so that it is a room and not a slot */const w=Math.max(ARCH_R(r.area*1e6/d),ARCH_R(Math.max(2000,d/3.3))),q=w/d;if(w>s.len-s.use+1||q>3.4||w*d>Math.max(20e6,r.area*1.6e6))return;
       const p=Math.abs(Math.log(q/1.2))+w*d/(r.area*1e6)-1+(s.pl?0.1:0)-0.15*(s.use+w)/s.len;C.push({s,w,d,p})})});
     /* the best shape first; r.alt: that many places further down the list, for a plan that loses less */C.sort((a,b)=>a.p-b.p);const best=C[r.alt||0];
     if(best){best.s.list.push({r,w:best.w,d:best.d});best.s.use+=best.w}else un.push(r)});return un}
@@ -138,17 +138,18 @@ const plantRisers=(sys,i)=>(S.bld.cores||[]).filter(o=>isRiser(o)&&svcSys(o)===s
 function plantNet(q,sys){const P=S.objs.filter(o=>svcPiece(o)&&svcFam(o.sys)===svcFam(sys)),near=(p,o)=>{const[a,b]=o.pts,dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])<=Math.max(50,(+o.w||0)/2)};
   const seen=new Set(),todo=P.filter(o=>o.pts.some(p=>svcInItem(q,p,Math.max(50,(+o.w||0)/2))));todo.forEach(o=>seen.add(o));while(todo.length){const o=todo.pop();P.forEach(x=>{if(!seen.has(x)&&(x.pts.some(p=>near(p,o))||o.pts.some(p=>near(p,x)))){seen.add(x);todo.push(x)}})}
   return[...seen]}
-/* is a piece of plant reached from riser q? By a run of the system itself: a sprinkler branch that passes over a pump is no joint */
-const plantJoined=(q,sys,plant)=>plantNet(q,sys).some(o=>o.sys===sys&&o.pts.some(p=>plant.some(x=>svcInItem(x.o,p,Math.max(50,(+o.w||0)/2)))));
+/* is every piece of plant reached from riser q? By a run of the system itself: a sprinkler branch that passes over a pump is no joint */
+const plantJoined=(q,sys,plant)=>{const N=plantNet(q,sys).filter(o=>o.sys===sys);return plant.length>0&&plant.every(x=>N.some(o=>o.pts.some(p=>svcInItem(x.o,p,Math.max(50,(+o.w||0)/2)))))};
 /* the commands that join one riser to its plant on the open floor: [] when there is nothing to join or it is joined already, null when no way is clear.
    It leaves the riser itself, or tees off a main already joined to it: in a shaft full of stacks the main is out already and the riser's own sides are taken. Each start is
    tried at a few heights and in the router's ways of stepping aside, and only a way with no clash is drawn */
-function plantLinkCmds(sys,q,plant,f){if(!plant.length||plantJoined(q,sys,plant))return[];const w=svcSpec(sys).w,R=dsRooms(S.objs),at=p=>plant.some(x=>Math.hypot(x.o.x-p[0],x.o.y-p[1])<1),T=plant.map(x=>({x:x.o.x,y:x.o.y,q:1})),far=p=>Math.min(...T.map(t=>Math.abs(t.x-p[0])+Math.abs(t.y-p[1]))),
+function plantLinkCmds(sys,q,plant,f){if(!plant.length||plantJoined(q,sys,plant))return[];const w=svcSpec(sys).w,R=dsRooms(S.objs),T=plant.map(x=>({x:x.o.x,y:x.o.y,q:1})),far=p=>Math.min(...T.map(t=>Math.abs(t.x-p[0])+Math.abs(t.y-p[1]))),
     lim=svcSoffit()-SVC_HEAD.min-w,own=dsLv(sys),lv=[0,1,2,3,4,5,6,8,10].map(k=>own+k*100),src=[{p:[q.x,q.y],lv}];
   const mains=plantNet(q,sys).filter(o=>o.sys===sys&&!svcLevel(o).fall).flatMap(o=>{const[a,b]=o.pts,sd=Math.round(svcLevel(o).sd);return[[(a[0]+b[0])/2,(a[1]+b[1])/2],a,b].map(p=>({p:p.map(Math.round),lv:[sd]}))}).filter(x=>Math.hypot(x.p[0]-q.x,x.p[1]-q.y)>300&&!S.objs.some(o=>o.t==='item'&&!isRiser(o)&&svcTakes(o)&&svcInItem(o,x.p,50))).sort((a,b)=>far(a.p)-far(b.p)).slice(0,8);
   for(const s of src.concat(mains))for(const sd of s.lv){if(sd<0||sd>lim)continue;const D=dsBand(sd,w,svcFam(sys));
     for(const way of[{jog:true},{jog:true,aside:true},{}]){const rt=svcRouteFloor(Object.assign({src:[s.p],to:T,w,solids:D.solids,runs:D.runs,cost:dsCost(R,'pipe'),spine:false,turn:400,snap:60},way));if(!rt||rt.left.length||!rt.runs.length)continue;
-      const cmds=rt.runs.map(r=>{const c={do:'service',system:sys,pts:[r.a.map(Math.round),r.b.map(Math.round)],level:{below_soffit:sd},laid:true},s0=at(r.a),s1=at(r.b);if(s0||s1)c.drop=s0&&s1?true:s0?'start':'end';return c});
+      /* every piece of plant gets a drop of its own: a pipe that passes over one on its way to the next is cut there */const E=rt.at.map(p=>p.map(Math.round)),at=p=>E.some(e=>Math.hypot(e[0]-p[0],e[1]-p[1])<2),cmds=rt.runs.flatMap(r=>{const a=r.a.map(Math.round),b=r.b.map(Math.round),L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,mid=E.map(e=>[e,((e[0]-a[0])*(b[0]-a[0])+(e[1]-a[1])*(b[1]-a[1]))/L]).filter(([e,t])=>t>2&&t<L-2&&Math.abs((e[0]-a[0])*(b[1]-a[1])-(e[1]-a[1])*(b[0]-a[0]))/L<2).sort((x,y)=>x[1]-y[1]).map(x=>x[0]),P=[a,...mid,b];
+        return P.slice(1).map((q,k)=>{const c={do:'service',system:sys,pts:[P[k],q],level:{below_soffit:sd},laid:true},s0=!k&&at(a),s1=at(q);if(s0||s1)c.drop=s0&&s1?true:s0?'start':'end';return c})});
       if(!elecDraftClash(f,cmds).some(c=>!/^(gap|above|stack)$/.test(c.kind)))return cmds}}
   return null}
 /* the design step: every riser of the discipline's systems joined to its plant */
@@ -166,7 +167,7 @@ REVIEW_CHECKS.push({id:'svc.riser',disc:'plumb',run:()=>{const out=[];ensureBld(
     const on=dsEach((objs,f,i)=>({f,i,plant:plantOn(objs,sys),objs})).filter(x=>x.plant.length);
     if(!on.length){out.push({id:'svc.riser:noplant:'+sys,disc:L.disc,sev:'should',rule:sys==='spm'?'MEC-09':'SVC-D37',floor:'',ids:Q.map(o=>o.id),at:[Q[0].x,Q[0].y],text:`The ${SVC_SYS[sys].n.toLowerCase()} riser reaches no plant: there is no ${sys==='spm'?'sprinkler pump or tank':'water tank or pump'} on the plan. Lay out the plant.`,fix:null});return}
     on.forEach(x=>{const keep=S.objs;let ok=false;S.objs=x.objs;try{ok=plantRisers(sys,x.i).some(q=>plantJoined(q,sys,x.plant))}finally{S.objs=keep}
-      if(!ok)out.push({id:`svc.riser:join:${sys}:${x.f}`,disc:L.disc,sev:'should',rule:sys==='spm'?'MEC-09':'SVC-D37',floor:x.f,ids:x.plant.map(p=>p.o.id),at:[Math.round(x.plant[0].o.x),Math.round(x.plant[0].o.y)],text:`${x.f}: the ${SVC_SYS[sys].n.toLowerCase()} riser is not joined to the ${L.say} plant on this floor.`,fix:{label:'Join the riser to its plant',cmds:plantLinkPlan(L.disc).cmds}})})});
+      if(!ok)out.push({id:`svc.riser:join:${sys}:${x.f}`,disc:L.disc,sev:'should',rule:sys==='spm'?'MEC-09':'SVC-D37',floor:x.f,ids:x.plant.map(p=>p.o.id),at:[Math.round(x.plant[0].o.x),Math.round(x.plant[0].o.y)],text:`${x.f}: the ${SVC_SYS[sys].n.toLowerCase()} riser is not joined to all of the ${L.say} plant on this floor.`,fix:{label:'Join the riser to its plant',cmds:plantLinkPlan(L.disc).cmds}})})});
   /* a shaft that does not line up: a riser inside a shaft on some of its floors and outside it on others */
   (b.cores||[]).filter(isRiser).forEach(q=>{const[lo,hi]=coreRange(b,q);let inn=[],outF=[];dsEach((objs,f,i)=>{if(i<lo||i>hi)return;/* a shaft is one item through the floors it serves */const sh=(b.cores||[]).some(o=>isCore(o)&&o.shape==='shaft'&&(([m,z])=>m<=i&&z>=i)(coreRange(b,o))&&svcInItem(o,[q.x,q.y],-Math.min(q.w||0,q.d||0)/2));(sh?inn:outF).push(f)});
     if(inn.length&&outF.length)out.push({id:'svc.riser:shaft:'+q.id,disc:TEAM_SYS&&TEAM_SYS[svcSys(q)]||'mech',sev:'should',rule:'',floor:outF[0],ids:[q.id],at:[Math.round(q.x),Math.round(q.y)],text:`The ${SVC_SYS[svcSys(q)].n.toLowerCase()} riser is in a shaft on ${inn.join(', ')} but not on ${outF.join(', ')}: the shafts do not line up. Line them up, or move the riser.`,fix:null})});
