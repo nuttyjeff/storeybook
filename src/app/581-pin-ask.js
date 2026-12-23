@@ -204,6 +204,7 @@ let PINQ=null;
       const yes=/^(?:yes|y|ok|okay|yep|sure|go ahead|do it|please do)[.! ]*$/i.test(q),no=/^(?:no|n|nope|cancel|never ?mind|stop|leave it)[.! ]*$/i.test(q),go=()=>{ta.value='';try{ta.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}};
       if(no){go();aiAddMsg('me',q);wordsMsg('Left as it is. Nothing on the plan has changed.');return Promise.resolve()}
       if(yes&&Q.opts.length===1){go();aiAddMsg('me',q);if(Q.m.act){Q.m.act=null;aiRenderLog()}pinAskDo(Q.id,Q.opts[0].res,'',Q.say);return Promise.resolve()}
+      if(yes&&Q.opts.length>1){go();aiAddMsg('me',q);PINQ=Object.assign({},Q,{m:wordsMsg('Which one? Press its button above, or say which side of the pin it is on, such as "the left one".')});return Promise.resolve()}
       if(!yes){const both=pinAtStrip(Q.say+' '+q).slice(0,PINASK.say);let ok=false;try{ok=(!S.bld||!p.lv||p.lv===curLv())&&!roofMode&&pinAskRead(both,pinPlace(p)).k!=='no'}catch(e){}
         if(ok){go();if(Q.m.act){Q.m.act=null;aiRenderLog()}pinAsk(Q.id,both);return Promise.resolve()}}}}catch(e){console.error(e)}
   return send.apply(this,arguments)}}
