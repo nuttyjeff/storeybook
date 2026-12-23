@@ -1,7 +1,7 @@
 /* ================= walkthrough =================
    First person at eye height. W A S D or arrows move, mouse looks (click to capture it), Shift runs.
    Walls stop you, door openings let you through, furniture taller than 300 mm blocks you. C walks through walls. */
-const WALK={dist:3200,on:false,yaw:0,pitch:0,pos:[0,0],keys:new Set(),last:0,collide:true,R:250,eye:1630,look:null,z:0,vz:0,map:null,third:false,stride:0,moveAmt:0,height:1750};
+const WALK={dist:3200,on:false,yaw:0,pitch:0,pos:[0,0],keys:new Set(),last:0,collide:true,R:250,eye:1630,look:null,z:0,vz:0,map:null,third:false,height:1750};
 /* the person marker used when picking the start: body circle and a view cone */
 function walkerSVG(a){const r=Math.max(260,fs(10));
   return `<ellipse class="walk-body" cx="${a[0]}" cy="${a[1]+r*0.5}" rx="${r*1.2}" ry="${r*1.65}"/><circle class="walk-head" cx="${a[0]}" cy="${a[1]-r*1.1}" r="${r}"/>`}
@@ -52,26 +52,6 @@ function walkResolve(p){
       if(d<m){let nx=p[0]-q[0],ny=p[1]-q[1],L=Math.hypot(nx,ny);if(L<1e-6){nx=-dy;ny=dx;L=Math.hypot(nx,ny)||1}p[0]=q[0]+nx/L*m;p[1]=q[1]+ny/L*m}}});
   return p;
 }
-/* the 1.75 m figure shown in third person: legs and arms hang from hip and shoulder pivots so they can swing */
-function avatarGet(){
-  if(T3.avatar)return T3.avatar;const{THREE}=T3,s=0.001;const A=new THREE.Group(),body=new THREE.Group();A.add(body);
-  const M=c=>stdMat({color:new THREE.Color(c).convertSRGBToLinear(),roughness:0.8});
-  const shirt=M('#5b7fa6'),pants=M('#2c3440'),skin=M('#d6a47c'),hair=M('#2a1f1a'),shoe=M('#16191d');
-  const part=(parent,geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x*s,y*s,z*s);m.castShadow=true;parent.add(m);return m};
-  const limb=(x,y,len,w,d,mat,end)=>{const pv=new THREE.Group();pv.position.set(x*s,y*s,0);body.add(pv);part(pv,new THREE.BoxGeometry(w*s,len*s,d*s),mat,0,-len/2,0);if(end)end(pv,len);return pv};
-  /* legs from the hips (0.9 m), shoes pointing forward (-z) */
-  const legL=limb(-95,900,860,130,150,pants,(pv,len)=>part(pv,new THREE.BoxGeometry(120*s,70*s,250*s),shoe,0,-len-5,-45));
-  const legR=limb(95,900,860,130,150,pants,(pv,len)=>part(pv,new THREE.BoxGeometry(120*s,70*s,250*s),shoe,0,-len-5,-45));
-  part(body,new THREE.BoxGeometry(330*s,150*s,190*s),pants,0,930,0);
-  part(body,new THREE.BoxGeometry(400*s,500*s,230*s),shirt,0,1230,0);
-  const armL=limb(-245,1440,640,95,110,shirt,(pv,len)=>part(pv,new THREE.SphereGeometry(52*s,10,8),skin,0,-len-30,0));
-  const armR=limb(245,1440,640,95,110,shirt,(pv,len)=>part(pv,new THREE.SphereGeometry(52*s,10,8),skin,0,-len-30,0));
-  part(body,new THREE.CylinderGeometry(50*s,55*s,90*s,12),skin,0,1520,0);
-  part(body,new THREE.SphereGeometry(118*s,20,16),skin,0,1630,0);
-  const h=part(body,new THREE.SphereGeometry(126*s,20,14,0,Math.PI*2,0,Math.PI*0.62),hair,0,1640,6);h.rotation.x=0.75;/* hair over the crown and the back of the head, so you can tell front from back */
-  part(body,new THREE.BoxGeometry(40*s,40*s,40*s),skin,0,1620,-118);
-  A.userData={legL,legR,armL,armR,body};A.visible=false;T3.scene.add(A);T3.avatar=A;return A;
-}
 /* keep the follow camera on this side of the walls (only when walls are drawn full height) */
 function camClear(tg,dir,dist){if(P.wall3d!=='full'||!T3.cols)return dist;const ax=tg[0],az=tg[2],bx=tg[0]-dir[0]*dist,bz=tg[2]-dir[2]*dist;let best=1;
   T3.cols.forEach(c=>{if(!c.a)return;const cx=c.a[0],cz=c.a[1],dx=c.b[0]-cx,dz=c.b[1]-cz,ex=bx-ax,ez=bz-az;const den=ex*dz-ez*dx;if(Math.abs(den)<1e-9)return;
@@ -114,24 +94,21 @@ function walkStep(){if(TOUCH&&WALK.on&&!!liftHere()!==!!WALK.hudLift)walkHud();
   if(f||r){T3.walkMoved=now;if(T3.fullDpr>1&&!T3.lowDpr&&T3.renderer){T3.lowDpr=true;T3.renderer.setPixelRatio(1)}
     const L=Math.hypot(f,r),sp=(K.has('shift')?3200:1400)*dt*(WALK.joy&&!K.size?Math.min(1,L):1);const fx=-Math.sin(WALK.yaw),fy=-Math.cos(WALK.yaw),rx=Math.cos(WALK.yaw),ry=-Math.sin(WALK.yaw);
     const mx=(fx*f+rx*r)/L*sp,my=(fy*f+ry*r)/L*sp;const n=Math.max(1,Math.ceil(Math.hypot(mx,my)/(WALK.R/3)));
-    const p0=WALK.pos.slice();for(let i=0;i<n;i++){const pp=WALK.pos.slice();WALK.pos[0]+=mx/n;WALK.pos[1]+=my/n;walkResolve(WALK.pos);
+    for(let i=0;i<n;i++){const pp=WALK.pos.slice();WALK.pos[0]+=mx/n;WALK.pos[1]+=my/n;walkResolve(WALK.pos);
       const gz0=WALK.gz||0;if(walkStairs(pp,gz0))break;
-      /* a step up or down of more than a riser is a wall or a drop: walk back */const g=walkGround(WALK.pos);if(Math.abs(g-gz0)>320){WALK.pos=pp;break}WALK.gz=g}WALK.stride+=Math.hypot(WALK.pos[0]-p0[0],WALK.pos[1]-p0[1])}
+      /* a step up or down of more than a riser is a wall or a drop: walk back */const g=walkGround(WALK.pos);if(Math.abs(g-gz0)>320){WALK.pos=pp;break}WALK.gz=g}}
   else WALK.gz=walkGround(WALK.pos);
   {const inL=!!walkLiftAt(WALK.pos);if(inL&&!WALK.inLift)toast(TOUCH?'In the lift — tap ▲ Floor up or ▼ Floor down':'In the lift — PageUp / PageDown to change floor');WALK.inLift=inL}
-  WALK.moveAmt+=(((f||r)?1:0)-WALK.moveAmt)*Math.min(1,dt*10);
   if(WALK.z>0||WALK.vz>0){WALK.vz-=9810*dt;WALK.z+=WALK.vz*dt;if(WALK.z<=0){WALK.z=0;WALK.vz=0}}
-  const c=T3.camera,s=0.001;const A=avatarGet();
+  const c=T3.camera,s=0.001;
   if(WALK.third){
     /* third person: a follow camera about 3.2 m behind and above the figure, pulled in when a wall is in the way */
     const yaw=WALK.yaw,pitch=Math.max(-1.1,Math.min(0.45,WALK.pitch));const gz=WALK.gz||0;const tg=[WALK.pos[0],1450+gz+WALK.z,WALK.pos[1]];
     const dir=[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];const dist=camClear(tg,dir,WALK.dist);
     c.position.set((tg[0]-dir[0]*dist)*s,Math.max(350+gz,tg[1]-dir[1]*dist+450)*s,(tg[2]-dir[2]*dist)*s);c.rotation.order='XYZ';c.lookAt(tg[0]*s,(tg[1]+100)*s,tg[2]*s);
-    A.visible=true;A.position.set(WALK.pos[0]*s,(gz+WALK.z)*s,WALK.pos[1]*s);A.rotation.y=yaw;
-    const sw=Math.sin(WALK.stride/700*Math.PI)*0.6*WALK.moveAmt,U=A.userData;U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=-sw*0.8;U.armR.rotation.x=sw*0.8;
-    U.body.position.y=Math.abs(Math.sin(WALK.stride/700*Math.PI))*18*WALK.moveAmt*s;
+    /* the person (480-walk-person.js): while it moves, its shadow moves with it */if(wfigStep(dt)){T3.last=now;T3.sh=true}
   }else{
-    A.visible=false;c.position.set(WALK.pos[0]*s,(WALK.eye+(WALK.gz||0)+WALK.z)*s,WALK.pos[1]*s);
+    if(T3.avatar)T3.avatar.visible=false;c.position.set(WALK.pos[0]*s,(WALK.eye+(WALK.gz||0)+WALK.z)*s,WALK.pos[1]*s);
     /* point the camera where you are looking: turn (yaw) first, then tilt (pitch) */
     c.rotation.order='YXZ';c.rotation.set(WALK.pitch,WALK.yaw,0);
   }
