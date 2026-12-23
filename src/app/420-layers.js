@@ -1,9 +1,9 @@
 /* ================= layers ================= */
-const LAYER_DEF=[['walls','Walls and rooms'],['site','Site: roads, fences, outdoor items'],['doors','Doors and windows'],['secz','Security zones'],['furn','Furniture'],['carp','Carpentry'],['beams','Beams'],['labels','Room labels'],['areas','Room areas'],['walldims','Wall dimensions'],['measures','Measurements'],['texts','Text labels'],['zones','Clearance zones'],['gaps','Spacing guides'],['under','Floor plan underlay'],['grid','Grid'],['cgrid','Column grid'],['mig','MIG check'],['ceil','Ceiling items'],['svc','Services'],['cover','Coverage and camera views']];
+const LAYER_DEF=[['walls','Walls and rooms'],['site','Site: roads, fences, outdoor items'],['doors','Doors and windows'],['secz','Security zones'],['furn','Furniture'],['carp','Carpentry'],['beams','Beams and core walls'],['slabs','Slab panels'],['labels','Room labels'],['areas','Room areas'],['walldims','Wall dimensions'],['measures','Measurements'],['texts','Text labels'],['zones','Clearance zones'],['gaps','Spacing guides'],['under','Floor plan underlay'],['grid','Grid'],['cgrid','Column grid'],['mig','MIG check'],['ceil','Ceiling items'],['svc','Services'],['cover','Coverage and camera views']];
 const EYE='<svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg class="ic" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 /* a layer switched back to its default is removed from the prefs, so off-then-on leaves them exactly as they were */
-function lySet(k,on){on=!!on;if(on===(k!=='secz'))delete P.layers[k];else P.layers[k]=on}
+function lySet(k,on){on=!!on;if(on===(k!=='secz'&&k!=='slabs'))delete P.layers[k];else P.layers[k]=on}
 let lyKinds=false,lySvcOpen=false;
 /* the Services layer's systems, folded open while one of them is hidden (as the kinds of furniture are) */
 const lySvcHid=()=>Object.keys(SVC_SYS).some(k=>!LY('sv_'+k));
