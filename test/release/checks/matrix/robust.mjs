@@ -109,7 +109,8 @@ const INV=()=>{const o=window.__osp,S=o.S(),out={};
     if(on.length===1){const t=on[0].dataset.tool,want=o.walkPick&&o.walkPick()?'crosshair'/* picking where to stand for Walk: Select stays lit and the plan shows the crosshair */:t==='select'?'default':t==='pan'?'grab':'crosshair';if(cur!==want)tl.push(`dock ${t} but cursor ${cur}`)}
     /* no dock button lit is only right for the tools that have none (placing from the library, adding a point), which draw with the crosshair */
     else if(on.length===0&&cur!=='crosshair')tl.push(`no dock tool lit but cursor ${cur||'unset'}`)}
-  if(innerWidth<=820){const dl=document.querySelector('#mbar [data-m=draw] span');const lab=dl?dl.textContent.trim():'';if(lab!=='Draw'&&!(on.length===1&&on[0].textContent.trim()===lab))tl.push(`mbar Draw says ${lab}, dock ${on.map(b=>b.dataset.tool)}`);
+  if(innerWidth<=820){const dl=document.querySelector('#mbar [data-m=draw] span');const lab=dl?dl.textContent.trim():'';/* these have no dock button: the bar must name the tool that is really on */const own={walltype:'Wall type',trunk:'Services',beam:'Beam'}[o.tool()];
+    if(own?lab!==own||on.length>0:lab!=='Draw'&&!(on.length===1&&on[0].textContent.trim()===lab))tl.push(`mbar Draw says ${lab}, dock ${on.map(b=>b.dataset.tool)}`);
     const esc=document.querySelector('#esc');if(!o.WALK.on&&on.length===1&&on[0].dataset.tool!=='select'&&esc&&esc.hidden)tl.push(`tool ${on[0].dataset.tool} live with no Done chip`)}
   out.tool=tl;return out};
 const INVK=['err','json','fin','dup','sel','stuck','tool'];
