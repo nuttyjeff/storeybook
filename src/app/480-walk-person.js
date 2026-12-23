@@ -22,7 +22,7 @@ man:{J:[[0,935,0],[0,1050,4],[0,1215,6],[0,1475,12],[0,1545,2],[178,1422,6],[183
   shoes:[[72,88,30,3,3,3],[69,88,30,20,22,24],[58,88,30,30,42,40],[20,88,30,36,58,40],[-30,88,30,36,54,40],[-75,88,28,40,40,40],[-125,88,24,46,30,40],[-165,88,22,44,24,40],[-192,88,20,33,18,40],[-205,88,18,17,12,40],[-209,88,17,3,3,3]],
   sole:[[75,88,0,1,1,1],[74,88,0,3,17,9],[72,88,0,24,17,9],[58,88,0,34,17,9],[20,88,0,37,17,9],[-30,88,0,36,17,9],[-80,88,0,43,17,9],[-130,88,0,50,17,9],[-170,88,0,47,17,9],[-198,88,0,35,17,9],[-211,88,0,18,17,9],[-214,88,0,3,17,9],[-215,88,0,1,1,1]],
   /* short hair: the hairline by angle from the front, how thick it is, and it follows the head */
-  line:d=>1701-6*wfigSm(d,0.2,0.75)-46*wfigSm(d,0.7,1.3)+16*wfigSm(d,1.4,1.62)-106*wfigSm(d,1.75,2.35),thick:(y,d)=>5+11*wfigSm(y,1600,1715)+6*wfigSm(y,1685,1715)*(1-wfigSm(y,1715,1739))*(1-wfigSm(d,0.6,1.8)),
+  line:d=>1701-6*wfigSm(d,0.2,0.75)-46*wfigSm(d,0.7,1.3)+16*wfigSm(d,1.4,1.62)-106*wfigSm(d,1.75,2.35),thick:(y,d)=>5+(11-5*Math.sin(d)**2)*wfigSm(y,1600,1715)+6*wfigSm(y,1685,1715)*(1-wfigSm(y,1715,1739))*(1-wfigSm(d,0.6,1.8)),
   eye:[1636,12.5,5],brow:[1657.5,15.5,2.5],nose:1,lip:[21,1,'#b97a68'],jaw:0},
 /* 1.65 m; a plain knitted top worn over light trousers that stop at the ankle, flat shoes, hair to the neck */
 woman:{J:[[0,877,0],[0,1000,3],[0,1150,4],[0,1390,12],[0,1455,3],[151,1338,7],[156,1050,7],[156,812,1],[82,862,0],[82,466,0],[82,72,0],[82,17,-120],[156,729,1]],
@@ -39,7 +39,7 @@ woman:{J:[[0,877,0],[0,1000,3],[0,1150,4],[0,1390,12],[0,1455,3],[151,1338,7],[1
   sole:[[68,82,0,1,1,1],[67,82,0,3,12,9],[65,82,0,20,12,9],[52,82,0,29,12,9],[18,82,0,32,12,9],[-28,82,0,32,12,9],[-72,82,0,38,12,9],[-116,82,0,44,12,9],[-152,82,0,40,12,9],[-180,82,0,27,12,9],[-192,82,0,14,12,9],[-195,82,0,3,12,9],[-196,82,0,1,1,1]],
   /* a bob: from the parting down past the cheek to the neck, hanging free of it (low: its section at the lower edge) */
   line:d=>1700-14*wfigSm(d,0.1,0.55)-42*wfigSm(d,0.5,0.78)-146*wfigSm(d,0.72,1.05)+14*wfigSm(d,1.3,2.6),thick:(y,d)=>9+8*wfigSm(y,1690,1730),low:[1490,0,14,80,72,98],
-  eye:[1636,13,5.7],brow:[1658,14.5,1.7],nose:0.72,lip:[19.5,1.12,'#b5685f'],jaw:1}};
+  eye:[1636,13,5.7],brow:[1658,14.5,1.7],nose:0.72,lip:[19.5,1.12,'#bb7468'],jaw:1}};
 const wfigSm=(t,a=0,b=1)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
 const wfigWho=()=>P.person==='woman'?'woman':'man';
 /* the skin: positions, colours and which joints each point follows */
@@ -75,11 +75,11 @@ function wfigSkin(D){
   const g=(p,x,y,a,b)=>Math.exp(-(((Math.abs(p[0])-x)/a)**2)-(((p[1]-y)/b)**2)),so=1-0.45*D.jaw;
   const face=p=>p[2]<-20?[p[0],p[1],p[2]+7*g(p,30,1636,17,11)-3*so*g(p,24,1658,24,8)-5*g(p,40,1603,17,15)-4*g(p,0,1564,25,13)-4*so*g(p,0,1530,18,10)+3*g(p,0,1546,20,5)+1.5*g(p,27,1580,7,14)]:p;
   loft(D.skull,30,3,D.skin,[4],{f:face,fine:1,dense:0.42,t:inHead,soft:3});
-  const n=D.nose;loft([[1656,0,-88,6,5,4],[1636,0,-88,7.5,12*n**0.5,4],[1616,0,-88,10.5,21*n**0.6,4],[1604,0,-88,14.5,28*n,4],[1595,0,-87,14.5,26*n,4],[1589,0,-86,8,12,3],[1588,0,-86,1,1,1]],12,1,D.skin,[4],{e:1,t:inHead,soft:3,f:p=>[p[0]*(0.6+0.4*n),p[1],p[2]]});
+  const n=D.nose;loft([[1656,0,-88,6,5,4],[1636,0,-88,7.5,12*n**0.5,4],[1616,0,-88,10.5,21*n**0.6,4],[1604,0,-88,14.5,26.5*n,4],[1595,0,-87,14.5,24.5*n,4],[1589,0,-86,8,12,3],[1588,0,-86,1,1,1]],12,1,D.skin,[4],{e:1,t:inHead,soft:3,f:p=>[p[0]*(0.6+0.4*n),p[1],p[2]]});
   /* hair: its lower edge follows the hairline, so the line is clean; the first ring lies on the skin and closes the edge */
   const sk=fill(D.skull,4),nk=fill(D.neck,4),find=(R,y)=>{for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];if(y>=a[0]&&y<=b[0]){const t=(y-a[0])/(b[0]-a[0]||1);return a.map((v,j)=>v+(b[j]-v)*t)}}return null},flat=(q,an,s=1)=>{const r=ring(q,an);return[r[0]*s,(r[1]-r[2])*s]};
   const skin=(y,an)=>{const a=find(sk,y),b=find(nk,(y-1739)*hs+hy),p=a&&flat(a,an),q=b&&flat(b,an,1/hs);return!q||(p&&Math.hypot(...p)>Math.hypot(...q))?p:q};
-  loft([0,0.001,0.03,0.08,0.16,0.26,0.37,0.48,0.59,0.7,0.8,0.89,0.96,1].map(t=>[t,0,0,9,9,9]),her?44:38,1,D.hair,[4],{fine:1,dense:her?0.3:0.12,t:inHead,f:(p,an)=>{const t=p[1],d=Math.abs(((an-Math.PI/2+Math.PI*3)%(Math.PI*2))-Math.PI),L=D.line(d),y=L+(1739-L)*Math.sin(t*Math.PI/2);
+  loft([0,0.001,0.03,0.08,0.16,0.26,0.37,0.48,0.58,0.67,0.75,0.82,0.88,0.93,0.97,1].map(t=>[t,0,0,9,9,9]),her?44:38,1,D.hair,[4],{fine:1,dense:her?0.3:0.12,t:inHead,f:(p,an)=>{const t=p[1],d=Math.abs(((an-Math.PI/2+Math.PI*3)%(Math.PI*2))-Math.PI),L=D.line(d),y=L+(1739-L)*Math.sin(t*Math.PI/2);
     let q=skin(Math.min(y,1738.9),an);const k=t?D.thick(y,d)*Math.min(1,her?0.45+t*6:0.2+t*3.4):-3;
     if(her&&t&&y<1650){const a=flat(find(sk,1650),an),b=flat(D.low,an),u=wfigSm(1650-y,0,160);q=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}
     const h=Math.hypot(...q)||1,up=wfigSm(y,1690,1739);return t===1?[0,y+k*0.85,-4]:[q[0]*(1+k/h*(1-up*0.6)),y+(k>0?k*up*0.85:0),q[1]*(1+k/h*(1-up*0.6))]}});
@@ -99,8 +99,8 @@ function wfigSkin(D){
     loft(D.shoes,16,1,D.shoe,[b(10),J[11][2],22,b(11)],{side:m,z:1,lo:4});loft(D.sole,16,1,'#1d1a18',[b(10),J[11][2],22,b(11)],{side:m,z:1,e:0.5});
   }
   /* the mouth: closed, its corners a little up */
-  const[lw,lh,lc]=D.lip;loft([[6,0,0,3,3,1],[4,0,0,lw*0.68,5,1],[0.8,0,0,lw*0.97,5,1],[0,0,0,lw*1.03,3.4,1],[-0.8,0,0,lw*0.95,5.4,1],[-5,0,0,lw*0.66,5.4,1],[-7.5,0,0,3,3,1]],14,1,lc,[4],{e:1,t:inHead,c:p=>Math.abs(p[1]-1561-2.4*(p[0]/lw)**2)<0.5?0.45:p[1]>1561?0.86:1,
-    /* it lies on the face */f:p=>{const y=1561+p[1]*lh+2.4*(p[0]/lw)**2,q=find(sk,y);return[p[0],y,face([p[0],y,q[2]-q[4]*Math.sqrt(1-(p[0]/q[3])**2)])[2]+p[2]*0.8+1]}});
+  const[lw,lh,lc]=D.lip;loft([[6,0,0,3,3,1],[4,0,0,lw*0.68,5,1],[0.8,0,0,lw*0.97,5,1],[0,0,0,lw*1.03,3.4,1],[-0.8,0,0,lw*0.95,5.4,1],[-5,0,0,lw*0.66,5.4,1],[-7.5,0,0,3,3,1]],14,1,lc,[4],{e:1,t:inHead,c:p=>Math.abs(p[1]-1561-3.4*(p[0]/lw)**2)<0.5?0.45:p[1]>1561?0.86:1,
+    /* it lies on the face */f:p=>{const y=1561+p[1]*lh+3.4*(p[0]/lw)**2,q=find(sk,y);return[p[0],y,face([p[0],y,q[2]-q[4]*Math.sqrt(1-(p[0]/q[3])**2)])[2]+p[2]*0.8+1]}});
   return{pos,col,si,sw,ix,soft}}
 /* where a sleeve meets the shirt, a leg the hips, or the nose the face, the light runs on across the join: each point's normal is shared with its neighbours of the other part */
 function wfigSoft(K,n,sh,hi){const P=K.pos,N=P.length/3,g=new Uint8Array(N),out=n.slice();K.soft.forEach(([a,k])=>g.fill(k,a));
@@ -210,6 +210,6 @@ function walkWho(){const v=$('#v3'),bar=$('#v3 .v3bar'),pov=$('#v3-pov');let el=
   if(p&&p.top<top+h&&p.bottom>top)x=Math.max(b.left,Math.min(x,p.left-8-w));
   const set=(k,n)=>{n=Math.round(n)+'px';if(el.style[k]!==n){el.style[k]=n;moved=true}};set('left',x-m.left);set('top',top-m.top);end()}
 {const st=document.createElement('style');st.textContent=`#walk-who{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}#walk-who[hidden]{display:none}.v3bar>#walk-who{margin-inline:4px 10px}#walk-who .btn.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
-#v3>#walk-who{position:absolute;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 4px 3px 10px;box-shadow:var(--shadow)}html.touch #walk-who .btn{min-height:40px!important;min-width:44px}`;document.head.appendChild(st)}
+#v3>#walk-who{position:absolute;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 4px 3px 10px;box-shadow:var(--shadow)}html.touch #walk-who .btn{min-height:40px!important;min-width:44px}/* the smallest phones: the word gives its room to the map; a screen reader still says it */@media (max-width:360px){#walk-who-t{display:none}#v3>#walk-who{padding-left:4px}}`;document.head.appendChild(st)}
 setTimeout(()=>{let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{walkWho()}catch(e){console.error(e)}})};const mo=new MutationObserver(go);['#main','#v3','#sun-bar','#walk-map','#d-insp','#d-lib'].forEach(s=>{const e=$(s);if(e)mo.observe(e,{attributes:true,attributeFilter:['class','hidden','style']})});
   if(window.ResizeObserver){const ro=new ResizeObserver(go);ro.observe($('#v3 .v3bar'));ro.observe($('#main'))}addEventListener('resize',go)},0);
