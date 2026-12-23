@@ -45,7 +45,7 @@ function svcAiService(c){if(roofMode)throw new Error('services are drawn on a fl
   const why=out.map(svcAiRefuse).find(Boolean);if(why)throw new Error(why);
   out.forEach(o=>S.objs.push(o));clashDirty=true;svcClashDirty=true;let txt='';/* "drop" (true, "start" or "end"): those ends drop to the unit under them at once */if(c.drop)out.forEach((o,i)=>svcDropWant(c.drop,i,out.length).forEach(e=>{const x=svcDropEnd(o,e);if(x&&x.state==='plan')o.dn=[...new Set(svcDn(o).concat(e))].sort()}));
   /* One zone: the new pieces' crossings offset at once, as the tool does */if(svcZoneOn()){const R=svcOffsetDo(new Set(out.map(o=>o.id)));if(R.moved.length)txt=`, ${R.moved.length} crossing${R.moved.length>1?'s':''} offset`}
-  /* laid by the electrical layout (466-electrical.js): marked, so that it may lay them again; a run changed since is not touched */if(c.laid===true&&(svcFam(sys)==='ct'||sys==='dt'))out.forEach(o=>{o.laid=elecLaid(o)});
+  /* laid by the electrical layout (466-electrical.js): marked, so that it may lay them again; a run changed since is not touched */if(c.laid===true&&(svcFam(sys)==='ct'||sys==='dt'))out.forEach(o=>{o.laid=elecLaid(o)});if(c.laid===true)out.forEach(svcAutoSet);
   return`service ${SVC_SYS[sys].code} ${svcSize(sys,out[0].w,out[0].h)}, ${out.length} piece${out.length>1?'s':''}${n>0?' at 1:'+r1(n):''}${txt} (ids ${out.map(o=>o.id).join(', ')})`}
 /* {"do":"riser","system","x","y",["size"|"dia"],["from"],["to"]} */
 function svcAiRiser(c){if(roofMode)throw new Error('a riser is placed on a floor it passes, not on the roof');const sys=svcAiSys(c.system),x=aiNum(c.x,NaN),y=aiNum(c.y,NaN);if(!isFinite(x)||!isFinite(y))throw new Error('riser needs x and y (mm)');
@@ -53,7 +53,7 @@ function svcAiRiser(c){if(roofMode)throw new Error('a riser is placed on a floor
   ['from','to'].forEach(k=>{if(c[k]==null)return;const l=aiLevelByName(c[k]);if(!l)throw new Error('no floor '+c[k]);o[k]=l.id});
   if(sys==='dr'&&o.w<SVC_D18_DIA-0.5)throw new Error(`refused by rule SVC-D18 (${SVC_FALLS.dr.cite}): a discharge stack is at least ${SVC_D18_DIA} mm, this one is ${r1(o.w)}`);
   if(S.bld){const[lo,hi]=coreRange(S.bld,o),li=S.bld.levels.indexOf(bldLevel(S));if(li<lo||li>hi)throw new Error('this floor is not between the riser\'s from and to floors: go_floor to a floor it passes first')}
-  S.objs.push(o);clashDirty=true;svcClashDirty=true;return`riser ${SVC_SYS[sys].code} ${svcSize(sys,o.w,o.d)} (id ${o.id})`}
+  if(c.laid===true)svcAutoSet(o);S.objs.push(o);clashDirty=true;svcClashDirty=true;return`riser ${SVC_SYS[sys].code} ${svcSize(sys,o.w,o.d)} (id ${o.id})`}
 /* {"do":"device","code","x","y"}: on the nearest run of its system within reach, or refused */
 function svcAiDevice(c,ITEM){if(roofMode)throw new Error('devices are placed on a floor, not on the roof');const l=aiLib(c.code);if(!l)throw new Error('unknown code '+c.code);const K=SVC_DEV[l.shape];
   if(!K)throw new Error(l.code+' is not a service device: use place');const x=aiNum(c.x,NaN),y=aiNum(c.y,NaN);if(!isFinite(x)||!isFinite(y))throw new Error('device needs x and y (mm)');
