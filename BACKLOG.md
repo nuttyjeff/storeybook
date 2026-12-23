@@ -108,6 +108,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Services and risers in the Building view.** That view draws no services, so a riser cannot be seen running through the floors.
 - [ ] **Riser names over room names.** With all services shown, the riser names cover "Female toilet" on the eight-storey office's ground floor.
 - [ ] **Typed changes, not read yet:** keep rooms together; place rooms by the lifts; rooms in basements; move or remove a room on one floor only. Have the next unseen test set written by someone who does not know the reader.
+- [ ] **Walk, small things left:** running up a stair a toe cuts into a step for a frame or two; on an upright iPad with Details open the Walls menu is partly cut off and the message covers the hint; on a phone held sideways the message covers the person while it shows.
 - [ ] **After Undo of a whole building, the progress panel still says "Finished ... Kept on the plan"** and the brief line still says 5 of 5 met on an empty plan. Done when: both follow Undo and Redo.
 - [ ] **A pin dropped in the Building view** lands on the floor plan at a point the person cannot see ("not in a room"). Done when: it lands on what was clicked, or the app switches to 2D first and says so.
 - [ ] **Add something at a pin for free** ("add a sofa here"): the app says it is not built yet. The commonest thing to ask at a spot.
