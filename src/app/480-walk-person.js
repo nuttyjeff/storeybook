@@ -169,7 +169,7 @@ function wfigStep(dt){
   if(go){let a=d/C;/* the stride falls in with the treads, so that every climb looks the same: slower while the feet are ahead of the body, faster while they are behind */if(climb){const c=W.miss/(al*C),b=Math.max(a*0.85,Math.min(a*1.8,a-c*ease(9)));W.miss-=(a-b)*al*C;a=b}else W.miss=0;W.ph=(W.ph+a)%1}
   const lands=(f,x,y)=>{const g=wfigFloor(x,y,F),t=g.t;if(!t)return[x,y,g.h,0];/* the middle of the shoe over the middle of the tread */const n=-Math.sin(t.r),m=Math.cos(t.r),q=t.q+toe(t);let j=Math.floor(q/t.g);
     /* never the tread the other foot is on, nor past the next; chosen once for each step */const a=W.dx*n+W.dy*m;if(go&&Math.abs(a)>0.5){const sa=Math.sign(a),key=t.up*sa+t.ri;
-      if(f.key!==key){const o=W.feet[f.m>0?1:0],p=o.on?[o.x,o.y]:o.to,l=Math.max(-1,Math.min(Math.round(t.R/t.g),Math.floor((q+(p[0]-x)*n+(p[1]-y)*m)/t.g))),e=(j-l)*sa;f.key=key;f.j=j+sa*(Math.max(1,Math.min(nt,e))-e)}j=f.j}
+      if(f.key!==key){const o=W.feet[f.m>0?1:0],p=o.on?[o.x,o.y]:o.to,N=Math.round(t.R/t.g),i=Math.floor((q+(p[0]-x)*n+(p[1]-y)*m)/t.g),/* a foot still on the floor before the flight counts as before its first tread (going down, that is the one level with the floor), even with the toes over it */out=!wfigFloor(p[0],p[1],F).t,l=Math.max(-1,Math.min(N,out?sa>0?Math.min(i,t.up>0?-1:0):Math.max(i,t.up>0?N-1:N):i)),e=(j-l)*sa;f.key=key;f.j=j+sa*(Math.max(1,Math.min(nt,e))-e)}j=f.j}
     const c=(j+0.5)*t.g-q;W.miss=c;x+=n*c;y+=m*c;return[x,y,wfigFloor(x,y,F).h,1]};
   let busy=go||air;
   W.feet.forEach((f,i)=>{
@@ -199,11 +199,11 @@ function wfigStep(dt){
   near('arm',Math.max(-0.5,Math.min(0.5,sg)),16);near('air',air?1:0,14);near('dip',0,7);near('lean',(0.03*mv+0.13*W.run+0.1*W.st)*back,8);near('elb',0.2+0.16*mv+1.32*W.run+0.5*W.air,9);near('pitch',Math.max(-0.45,Math.min(0.4,WALK.pitch*0.5)),12);
   const p0=W.py,hp=B[0],tw=0.24*W.arm*back,ph=W.ph-st/2;let y=H0+1-12*mv-26*W.run-55*W.dip*(1-W.air)-30*W.air-mv*W.run*24*Math.cos(4*Math.PI*ph)-(go?mv*(1-W.run)*(1-W.st)*27*(1+Math.cos(4*Math.PI*(W.ph-(st-0.5)/2))):0);
   const hipAt=(f,Y)=>[f.m*hx*Math.cos(tw)+hp.position.x*1000,Y-15,-f.m*hx*Math.sin(tw)+hp.position.z*1000];
-  hp.position.x=(go?9*Math.cos(2*Math.PI*ph)*mv*(1-W.run*0.5):0)*s;/* standing on a stair the body is over its feet, not over the slope */near('off',go||air?0:Math.max(-180,Math.min(180,(loc[0].z+loc[1].z)/2)),7);hp.position.z=W.off*s;
+  hp.position.x=(go?9*Math.cos(2*Math.PI*ph)*mv*(1-W.run*0.5):0)*s;/* standing on a stair the body is over its feet, not over the slope */near('off',go||air?0:W.st*Math.max(-180,Math.min(180,(loc[0].z+loc[1].z)/2)),7);hp.position.z=W.off*s;
   if(!go&&!air)y+=Math.min(loc[0].y,loc[1].y)-an;
   /* climbing, the hips keep one height over the slope: what the leg behind allows going up, and the leg in front going down */else if(climb){const a=W.up>0.5?st*C-lead:lead,g=S1.ri/S1.g,rise=S1.ri/2+(65-a)*g+(W.up>0.5?60:25-130*g);y+=W.st*(Math.min(H0+55,an+15+rise+Math.sqrt(Math.max(1e5,(L1+L2)**2-a*a)))-H0-14*mv*Math.cos(4*Math.PI*W.ph))}
   let top=1e4;W.feet.forEach((f,i)=>{const h=hipAt(f,0),l=loc[i],r=(L1+L2-1)**2-(l.x-h[0])**2-(l.z-h[2])**2,m=dt*1600,slack=f.sl=f.on?0:air?400:f.sl+Math.max(-m,Math.min(m,Math.min(f.t/0.2,(1-f.t)/0.45,1)*220-f.sl));top=Math.min(top,l.y+15+Math.sqrt(Math.max(300**2,r))+slack)});
-  /* never higher than both legs reach; eased towards what they can reach, so that it comes to rest */top=Math.max((790-110*W.st)*k,top);W.py=y=Math.min(top,W.py+(Math.min(top,y)-W.py)*ease(go||air?16-8*W.st:8));if(Math.abs(y-p0)>0.1)busy=true;A.position.set(px*s,base*s,py*s);A.rotation.y=by;hp.position.y=y*s;hp.rotation.set(-W.lean*0.35,tw,0,'YXZ');
+  /* never higher than both legs reach; eased towards what they can reach, so that it comes to rest */top=Math.max((790-110*W.st)*k,top);W.py=y=Math.min(top,W.py+(Math.min(top,y)-W.py)*ease(16-8*W.st));if(Math.abs(y-p0)>0.1)busy=true;A.position.set(px*s,base*s,py*s);A.rotation.y=by;hp.position.y=y*s;hp.rotation.set(-W.lean*0.35,tw,0,'YXZ');
   B[1].rotation.set(-W.lean*0.35,-tw*0.6,0);B[2].rotation.set(-W.lean*0.4,-tw*1.1-W.rel*0.18,0);B[3].rotation.set(W.lean*0.4+W.pitch*0.3,-W.rel*0.3+tw*0.3,0);B[4].rotation.set(W.lean*0.5+W.pitch*0.7,-W.rel*0.42+tw*0.4,0);
   const q=new T.Quaternion(),q2=new T.Quaternion(),E=new T.Euler();
   W.feet.forEach((f,i)=>{const o=i?13:5,l=loc[i],h=hipAt(f,y);
