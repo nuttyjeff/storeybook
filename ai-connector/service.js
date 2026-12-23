@@ -41,8 +41,8 @@ const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assist
 const NOT = {
   shut: SHUT, key: SHUT,
   other: 'StoreyBook does not know this AI. In StoreyBook press Connect an AI, choose Another AI, and type the letters it shows.',
-  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, under AI Connector, end one of them first.`,
-  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, under AI Connector, remove one first.`,
+  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, under AI Connector, end one of them first, then press Connect an AI again.`,
+  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, under AI Connector, remove one first, then press Connect an AI again.`,
 };
 async function approve(request, env, u, site) {
   if (request.headers.get('origin') !== site || !/^application\/json\b/.test(request.headers.get('content-type') || '')) return json({ say: 'Not allowed.' }, 403);
@@ -84,6 +84,10 @@ async function token(request, env, u, site) {
   const r = await ask(env, k.link, 'token', { grant: g, code: f.get('code'), refresh: f.get('refresh_token'), verifier: f.get('code_verifier') || '', client: f.get('client_id') || '', redirect: f.get('redirect_uri') || '', resource: res || '', site });
   return json(r, r.error ? 400 : 200, { pragma: 'no-cache' });
 }
+/* sign-ins that were no good, in this copy of the site's code only: the same one sent again is refused without waking the link object. By the sign-in and never by the
+   network address, since one AI's servers send for all its people from few addresses. New wrong ones each time are for a rate limit on the site */
+const wrong = new Set();
+const wait = () => json({ error: 'too_many_requests' }, 429, { 'retry-after': '60' });
 async function mcp(request, env, u, site, agent) {
   const o = request.headers.get('origin');
   if (o !== null && o !== site) return json({ error: 'wrong origin' }, 403);
@@ -91,13 +95,16 @@ async function mcp(request, env, u, site, agent) {
   const no = () => json({ error: 'invalid_token' }, 401, { 'www-authenticate': `Bearer resource_metadata="${site}${PRM}${u.pathname}", scope="plan"` });
   const m = /^Bearer +(\S+)$/i.exec(request.headers.get('authorization') || ''), k = m && readToken(m[1], 'a');
   if (!k) return no();
+  const was = m[1] + ' ' + agent + ' ' + site;
+  if (wrong.has(was)) return no();
   const t = await readBody(request, LIMITS.body);
   if (t == null) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'The request is over 256 KB' } }, 413);
   let b;
   try { b = JSON.parse(t); } catch (e) { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } }, 400); }
   /* who this is and what they may do now, before anything is answered. The link object looks again at the call itself, and so does the tab */
   const w = await ask(env, k.link, 'auth', { token: m[1], site, agent });
-  if (!w.ok) return no();
+  if (w.slow) return wait();
+  if (!w.ok) { if (wrong.size >= LIMITS.wrong) wrong.clear(); wrong.add(was); return no(); }
   const r = await answer(b, request.headers, w.who, (tool, args) => ask(env, k.link, 'call', { token: m[1], site, agent, tool, args }));
   if (r.status === 401) return no();
   return r.body ? json(r.body, r.status) : new Response(null, { status: r.status });

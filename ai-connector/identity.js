@@ -87,6 +87,7 @@ export async function identify(env, site, id, back, mayFetch) {
   }
   if (!who.returns.some(x => sameReturn(x, back))) return { error: 'The AI asked to return to an address it did not name before. Nothing was connected.' };
   const k = list.find(x => x.returns.includes(back)) || (c && !isLocal(r) && list.find(x => x.identity.includes(id)));
+  if (k && k.program) return { kind: 'local', app: who.name || k.name, host: r.host + ', which passes you on to a program on this computer' };
   if (k) return { kind: 'known', app: k.name, host: r.host };
   if (isLocal(r)) return { kind: 'local', app: who.name || 'App', host: 'this computer' };
   if (c && c.hostname !== r.hostname) return { error: 'The AI\'s identity page and its return address are on different sites. Nothing was connected.' };

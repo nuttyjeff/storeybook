@@ -18,6 +18,9 @@ export const LIMITS = {
   returns: 8, client: 1500,  /* return addresses a registration may hold, and the characters of a client id */
   identity: 5 * 1024, identityKeep: 3600e3, identityPerMinute: 10,
   triesPerPage: 5, triesPerMinute: 10,
+  looks: 240,                /* requests of any kind one link answers in a minute, the list of tools among them */
+  wrong: 5000,               /* sign-ins that were no good, kept to be refused at once */
+  leeway: 30e3,              /* a refresh token just replaced still counts this long: its answer may have been lost on the way */
 };
 /* 20 letters with no vowels, so a code never spells a word (RFC 8628, section 6.1) */
 export const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';

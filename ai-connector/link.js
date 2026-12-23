@@ -89,9 +89,13 @@ export class Link {
   }
   apps() { const t = this.now(); return this.rec ? Object.values(this.rec.grants).filter(g => g.until > t).map(g => ({ conn: g.conn, name: g.app, kind: g.kind, agent: g.agent, cap: g.cap, at: g.at, used: g.used })) : []; }
   /* the person's agents, as the tab last said they are. One an AI is connected to stays until the person removes it */
-  agents(list) {
+  /* rev: when the person last changed them. An older tab that comes back must not give an agent back what was taken from it since */
+  agents(list, rev) {
     const r = this.rec, A = {};
     if (!r || !Array.isArray(list)) return;
+    rev = Math.min(Number(rev) || 0, this.now() + 60e3);
+    if (rev < (r.rev || 0)) return;
+    r.rev = rev;
     const used = new Set([...Object.values(r.grants), ...Object.values(r.codes).filter(c => !c.used)].map(g => g.agent));
     for (const x of list.slice(0, 40)) { const a = cleanAgent(x); if (a && Object.keys(A).length < LIMITS.agents) A[a.slug] = a; }
     for (const s in r.agents) if (!A[s] && used.has(s)) A[s] = r.agents[s];
@@ -111,8 +115,9 @@ export class Link {
     if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'a WebSocket is needed' }, 426);
     const link = request.headers.get('x-link'), t = this.now();
     for (const s of this.socks()) if (!s.a.ok && t - (s.a.at || 0) > LIMITS.hello) this.close(s.ws, 4002, 'no key');
-    const S = this.socks();
-    if (S.filter(s => !s.a.ok).length >= LIMITS.sockets + 1) return json({ error: 'busy' }, 429);
+    /* the name of a link is no secret, so anyone who has seen it may open lines and say nothing. The oldest of those makes room: the person's own tab is never kept out */
+    const mute = this.socks().filter(s => !s.a.ok && !s.a.gone).sort((x, y) => (x.a.at || 0) - (y.a.at || 0));
+    for (const s of mute.slice(0, Math.max(0, mute.length - LIMITS.sockets))) { s.ws.serializeAttachment({ ...s.a, gone: true }); this.close(s.ws, 4002, 'no key'); }
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ ok: false, at: t, link });
@@ -129,13 +134,14 @@ export class Link {
     if (!m || typeof m !== 'object') return this.close(ws, 1003, 'not JSON');
     const a = ws.deserializeAttachment() || {};
     if (!a.ok) {
+      if (a.gone) return;
       if (m.t !== 'hello' || !isKey(m.key) || (await sha(m.key)) !== a.link) return this.close(ws, 4003, 'wrong key');
       return this.hello(ws, a, m);
     }
     if (m.t === 'ack') { const w = this.wait.get(m.id); if (w && w.ws === ws) w.ack(); return; }
     if (m.t === 'result') { const w = this.wait.get(m.id); if (w && w.ws === ws) w.done({ text: String(m.text || '').slice(0, LIMITS.out), err: !!m.err }); return; }
     if (m.t === 'open') return this.open(ws, a, m);
-    if (m.t === 'agents' && this.rec) { this.agents(m.list); await this.save(); return this.state(); }
+    if (m.t === 'agents' && this.rec) { this.agents(m.list, m.rev); await this.save(); return this.state(); }
     if (m.t === 'unagent' || m.t === 'unlink' || m.t === 'cap') return this.change(m);
     if (m.t === 'shut') return this.shut();
     if (m.t === 'share') return this.share(ws, a, !!m.on, !!m.take);
@@ -163,7 +169,7 @@ export class Link {
     if (rest.length >= LIMITS.sockets) { this.send(ws, { t: 'refused', why: 'tabs' }); return this.close(ws, 4004, 'too many tabs'); }
     const share = !!m.share && !rest.some(s => s.a.share);
     ws.serializeAttachment({ ok: true, link: a.link, tab, share, n: (old && old.a.n) || 0, day: (old && old.a.day) || '' });
-    if (this.rec && Array.isArray(m.agents)) { this.agents(m.agents); await this.save(); }
+    if (this.rec && Array.isArray(m.agents)) { this.agents(m.agents, m.rev); await this.save(); }
     this.state();
     if (share) {
       this.dropped = 0;
@@ -187,7 +193,7 @@ export class Link {
     const code = newCode(), h = await sha(code), until = this.now() + LIMITS.open;
     const r = this.rec = this.rec || EMPTY(), was = r.code;
     r.open = until; r.code = h; r.other = !!m.other;
-    this.agents(m.agents);
+    this.agents(m.agents, m.rev);
     await this.save();
     if (was) await this.dir('code:' + was, 'drop', {});
     await this.dir('code:' + h, 'put', { link: a.link, until });
@@ -268,9 +274,12 @@ export class Link {
       const h = await sha(b.refresh), pair = await this.pair(k.link, k.grant), r = this.rec, g = r && r.grants[k.grant];
       if (!g || g.client !== b.client || g.site !== b.site || (b.resource && b.resource !== g.resource)) return bad;
       /* a refresh token used before: a copy is about, so this app's link ends */
-      if (g.old.includes(h)) { delete r.grants[k.grant]; await this.save(); this.lost(); return bad; }
-      if (g.rh !== h || g.until < t) return bad;
-      Object.assign(g, pair.keep, { old: [g.rh, ...g.old].slice(0, 40), used: t });
+      if (g.old.includes(h) && !(g.old[0] === h && t - (g.turned || 0) < LIMITS.leeway && !g.again)) { delete r.grants[k.grant]; await this.save(); this.lost(); return bad; }
+      if (g.until < t) return bad;
+      /* the one just replaced, once, within the leeway: the app never got its answer, or asked twice at once */
+      if (g.rh !== h) { Object.assign(g, { pah: g.ah, pau: Math.min(g.au, t + LIMITS.leeway) }, pair.keep, { old: [h, g.rh, ...g.old.slice(1)].slice(0, 40), again: true, used: t }); await this.save(); return pair.give; }
+      g.again = false;
+      Object.assign(g, { pah: g.ah, pau: Math.min(g.au, t + LIMITS.leeway) }, pair.keep, { old: [g.rh, ...g.old].slice(0, 40), turned: t, used: t });
       await this.save();
       return pair.give;
     }
@@ -291,11 +300,13 @@ export class Link {
 
   /* ---- the AI app's side ---- */
   /* whose token it is, and what they may do now. The token is good for one agent's address: at another it is worth nothing */
-  async auth({ token, site, agent }) {
+  async auth({ token, site, agent }, inner) {
     const k = readToken(token, 'a');
     if (!k) return { ok: false };
     const h = await sha(token), g = this.rec && this.rec.grants[k.grant], t = this.now();
-    if (!g || g.ah !== h || g.au < t || g.until < t || g.site !== site || g.agent !== agent) return { ok: false };
+    if (!g || !(g.ah === h && g.au >= t || g.pah === h && g.pau >= t) || g.until < t || g.site !== site || g.agent !== agent) return { ok: false };
+    this.looks = (this.looks || []).filter(x => t - x < 60e3);
+    if (!inner) { if (this.looks.length >= LIMITS.looks) return { ok: false, slow: true }; this.looks.push(t); }
     const a = this.rec.agents[g.agent];
     if (!a) return { ok: false };
     if (t - g.used > 3600e3) { g.used = t; await this.save(); }
@@ -316,7 +327,7 @@ export class Link {
     return '';
   }
   async call({ token, site, agent, tool, args }) {
-    const { ok, who } = await this.auth({ token, site, agent });
+    const { ok, who } = await this.auth({ token, site, agent }, true);
     if (!ok) return { code: 'token' };
     if (!mayTool(who, tool)) return { code: 'perm' };
     const over = this.count();
