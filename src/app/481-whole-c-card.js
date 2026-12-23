@@ -56,7 +56,7 @@ function wholeCardHTML(K,D){const bar=s=>s==null?'<span class="muted">Not scored
 function wholeAgain(){const G=S.design;if(!G||G.v!==1)return null;let open=[];try{open=(designReview({fresh:true})||{}).issues||[]}catch(e){console.error(e)}
   return{ms:G.ms,found:G.review.found,closed:G.review.closed,rounds:G.review.rounds,brief:G.brief,steps:G.steps,open,tenant:G.tenant,desks:G.desks,sheets:wholeSheets(),again:true}}
 /* how many sheets the set has now */
-function wholeSheets(){try{return shWith(()=>shList(shCfg(),shModel())).filter(s=>s.on).length}catch(e){console.warn('sheets',e);return 0}}
+function wholeSheets(){shQuick=true;try{return shWith(()=>shList(shCfg(),shModel())).filter(s=>s.on).length}catch(e){console.warn('sheets',e);return 0}finally{shQuick=false}}
 function wholeCardOpen(){const D=WHOLE.done&&!(WHOLE.kept&&WHOLE.rev!==PLAN_REV)?WHOLE.done:wholeAgain();if(!D){toast('There is no report card yet: describe a building in the assistant, then press Design the whole building.');return}const K=D.card||(D.card=wholeCard(D)),m=spModal('whole-card','Report card');
   m.innerHTML=`<div class="keys-card wc-card"><div class="keys-head"><h3 id="wc-h">Report card</h3><span style="flex:1"></span><button class="btn icon ghost sm" type="button" data-wc="x" aria-label="Close">✕</button></div><div class="wc-body">${wholeCardHTML(K,D)}</div></div>`;
   m.setAttribute('aria-labelledby','wc-h');m.hidden=false;m.onclick=e=>{const b=e.target.closest('[data-wc]');if(!b&&e.target!==m)return;const a=b?b.dataset.wc:'x';m.hidden=true;wholeAct(a)};m.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();m.hidden=true}};setTimeout(()=>{const b=m.querySelector('[data-wc="x"]');if(b)b.focus()},0)}
