@@ -4,7 +4,7 @@
    the panels over it. Now it stands as near as it can with the whole box (plan, floor to wall top) inside the part of the view that nothing covers:
    between the open panels, under the 3D bar and above the tools. The direction it looks from is the one it always had. As SketchUp's Zoom Extents. */
 /* what covers the 3D view, as the share of the half view left free each way from its middle: {l, r, t, b}, 1 is all of it */
-function frameFree(){try{previewPlace()}catch(e){}const box=$('#v3').getBoundingClientRect(),F={l:1,r:1,t:1,b:1};if(!(box.width>0&&box.height>0))return F;const cx=box.left+box.width/2,cy=box.top+box.height/2,hw=box.width/2,hh=box.height/2,
+function frameFree(){/* the Accept bar first in its place (499) */try{uxClear()}catch(e){}const box=$('#v3').getBoundingClientRect(),F={l:1,r:1,t:1,b:1};if(!(box.width>0&&box.height>0))return F;const cx=box.left+box.width/2,cy=box.top+box.height/2,hw=box.width/2,hh=box.height/2,
     at=e=>{if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height&&r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom?r:null};
   if(!PHONE()){const L=at($('#d-lib')),R=at($('#d-insp')),D=at($('.dock'));if(L&&L.right<cx)F.l=(cx-L.right)/hw;if(R&&R.left>cx)F.r=(R.left-cx)/hw;if(D&&D.top>cy)F.b=(D.top-cy-(TOUCH?0:56))/hh}
   else{/* a phone: the buttons along the foot, and the map credit over them */const D=[at($('#mbar')),at($('#map-credit')),at($('#whole-pg.shut'))].filter(r=>r&&r.top>cy).sort((a,b)=>a.top-b.top)[0];if(D)F.b=(D.top-cy)/hh}
