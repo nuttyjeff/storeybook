@@ -45,9 +45,11 @@ function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id=
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
   const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
+  /* the longest single part, the cable trays, is worked out a floor at a time, so the page is never held for all of them at once */
+  io.prime=async p=>{elecKept=null;if(p.id!=='elec.containment')return;elecKept=new Map();for(const l of run.plan.bld.levels.slice()){if(io.stopped())return;teamIn(run,()=>elecContainmentPlan({only:l.id}));await io.sleep(0)}};
   try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('storeybook-team',{ifAvailable:true},async l=>{if(!l){run.status='paused';run.pause='other';run.why='A design team is running in another StoreyBook window.';return}await teamRun(run,io)});else await teamRun(run,io)}
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
-  finally{run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
+  finally{elecKept=null;run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
 function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
