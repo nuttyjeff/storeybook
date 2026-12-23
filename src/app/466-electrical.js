@@ -246,7 +246,7 @@ function elecRiserSpot(W,D,fam){fam=fam||'ct';const dt=fam==='dt',tg=Math.max(EL
 function elecLaid(o){const t=JSON.stringify([o.pts,o.w,o.h,o.sd==null?-1:o.sd,o.z==null?-1:o.z,o.bend||0,svcSys(o),svcDn(o),o.label||'']);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)}
 /* a riser for the cables of one family that passes the floors lo to hi: one that is there, or a new one with the command that draws it. {o, cmd, shaft} or null */
 function elecRiserFor(fam,lo,hi){const b=S.bld;let r=null;(b.cores||[]).concat(S.objs).forEach(o=>{if(r||!isRiser(o)||svcFam(svcSys(o))!==fam)return;const[a,z]=coreRange(b,o);if(a<=lo&&z>=hi)r=o});if(r)return{o:r};
-  const sp=svcSpec(fam),p=elecRiserSpot(sp.w,sp.h,fam);if(!p)return null;const o=svcRiserNew([p.x,p.y],fam),nm=levelNames(b);o.id=fam==='dt'?'elec-data-riser':'elec-riser';return{o,shaft:p.shaft,cmd:{do:'riser',system:fam,x:p.x,y:p.y,from:nm[b.levels[lo].id],to:nm[b.levels[hi].id]}}}
+  const sp=svcSpec(fam),p=elecRiserSpot(sp.w,sp.h,fam);if(!p)return null;const o=svcRiserNew([p.x,p.y],fam),nm=levelNames(b);o.id=fam==='dt'?'elec-data-riser':'elec-riser';return{o,shaft:p.shaft,cmd:{do:'riser',laid:true,system:fam,x:p.x,y:p.y,from:nm[b.levels[lo].id],to:nm[b.levels[hi].id]}}}
 const elecCable=o=>svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)==='ct',elecCableClash=ids=>c=>ids.has(c.a)||ids.has(c.b);
 /* the tray goes in early, before the ducts, pipes and heads; those are laid round it, but on some floors they cannot all miss it. This looks once they are in: a floor where
    its tray now clashes is laid out again round what is there, and the new layout is kept only when it clashes less and reaches as much. A floor with any cable run drawn or

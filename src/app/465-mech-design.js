@@ -197,7 +197,7 @@ function dsStructNote(){const F=svcClashAll().map(f=>({name:f.name,n:f.list.filt
 /* ---- the whole job ----
    o: {systems:[...], floors:[level ids] or null for every floor, replace:true to redraw what is there, set:{head, diff, ...}}
    Gives {lines:[text], floors:[{floor, system, runs, devices, moved, ms}], left:[text], clashes, open, ms}. No undo step and nothing redrawn: the caller does both */
-function designServices(o){const t0=performance.now();ensureBld(S);const wasRoof=roofMode;if(wasRoof)switchFloor(S.bld.active);const b=S.bld,L=b.levels,nm=levelNames(b),act=b.active,lines=[],left=[],per=[],notes=new Set(),note=t=>notes.add(t);dsOver=o.set||null;
+function designServices(o){const t0=performance.now();ensureBld(S);const wasRoof=roofMode;if(wasRoof)switchFloor(S.bld.active);const b=S.bld,L=b.levels,nm=levelNames(b),act=b.active,lines=[],left=[],per=[],notes=new Set(),note=t=>notes.add(t);dsOver=o.set||null;const mine=svcByHand();
   dsMoveRisers=!!o.replace&&!o.floors;dsPick={};dsNoRoom=new Map();const beamSay=new Map(),pick=L.filter(l=>!o.floors||o.floors.includes(l.id)),spr=sprNow(),/* everything: sprinklers only on the floors a rule or the brief asks for them, and drawn again where there are some and "replace" is set. By name: wherever they are asked for */wet=o.systems?pick:pick.filter(l=>spr.on.has(l.id)||(o.replace&&(floorObjsOf(S,l.id)||[]).some(sprPart))),sys=DS_ORDER.filter(k=>o.systems?o.systems.includes(k):k!=='sprinklers'||wet.length);
   if(!o.systems)lines.push((sprOver(spr)||sprSay(spr)+'.')+(wet.length?'':' None are drawn.'));
   /* drawn again on a floor with beams: everything to be replaced goes first, so that nothing is laid round a run that is about to go */const gone=new Set();
@@ -219,6 +219,7 @@ function designServices(o){const t0=performance.now();ensureBld(S);const wasRoof
       if(done.length)dsNotes(k,note,L.length)});
     /* asked for by name on every floor of a building planned here: from now on it has sprinklers. The lights that were there first step aside, as they do when the heads come first */if(sys.includes('sprinklers')&&per.some(p=>p.system==='sprinklers'&&p.runs)){if(o.systems&&!o.floors&&b.arch&&b.arch.opts&&spr.on.size<L.length){b.arch=archClean(Object.assign({},b.arch,{opts:Object.assign({},b.arch.opts,{sprinklers:true})}));lines.push((spr.said===false?'The plan said no sprinklers. It now says':'The plan now says')+': with sprinklers.')}const n=elecAside(pick);if(n)lines.push(`${n} light${n>1?'s':''} moved clear of the sprinkler heads.`)}}
   finally{dsOver=null;dsShift=0;dsFew=1e9;dsMoveRisers=false;dsJog=0;dsGo(L.find(l=>l.id===act)||L[0]);svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';svcDropRebase()}
+  /* what this laid out is marked as such; what a person had drawn is not */svcAutoAll(mine);
   const cl=svcClashAll(),n=cl.reduce((a,f)=>a+f.list.length,0),E=svcEndsAll(),open=E.reduce((a,f)=>a+f.list.length+(f.plan||[]).length,0);svcCC.oth=null;svcEC.key='';
   if(beamSay.size)lines.push('Beams: '+[...beamSay].map(([q,F])=>q+' ('+F.join(', ')+')').join('; ')+'.');
   dsNoRoom.forEach((F,q)=>lines.push(F.join(', ')+', '+q));
