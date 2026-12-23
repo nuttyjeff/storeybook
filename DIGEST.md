@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 23 Dec 2026, 22:45 SGT · PR 98 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 98.** One request designs a whole building with a report card; pins ask the assistant or the connected AI at an exact place; typed changes done whole or not at all; plant rooms, risers and a riser diagram; final drawing sheets; a readable structure plan; ease of use.
+- **How it was tested.** Every job of the gate on the working machine, commit b6afe87: 14 of 15 passed. `s-book-orbit-smooth` (turning the book on the landing page) failed; rerun it passed once and failed once. It fails 2 runs in 3 on the old main too, and the book was not changed, so it did not hold the merge. GitHub did not test it.
+- **Tested on main after the merge.** Desktop: a three-storey office in 12 s, Accept, Undo; a factory brief with its desks; add two meeting rooms; a request with a word that cannot be placed; a pin with Accept and Undo. Emulated iPhone: the whole building in 14 s with Accept; a pin with Accept and Undo. All pass. Found: the progress panel still says "Finished" after Undo.
+- **Not tested:** a real phone, real Safari, the real AI, pins with a real AI. Drawing sheets, risers and the structure plan were not tried by hand on main; the gate covers them.
+- **Building trials, strict marks:** offices 94.1 to 95.5, military 95.2 to 95.3, stores and workshops 71.0 to 98.7. Training blocks fell on the older mark, 94.1 to 92.8: the lecture theatre is now drawn and small floors lose rooms. Being worked on.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** the audit of the whole app, AI Connector, the pill look and a new assistant, walk people (a man and a woman), wall types, training blocks, the "Do the part I read" button.
+- **Decisions:** none open. W1 answered: the button.
+
 ## 23 Dec 2026, 15:00 SGT · PR 97 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 97.** Changing a design by typing, the "Built in" free designer, stage 1 and stage 2 drawing sets in one press, secondary beams and core walls, plant rooms with tanks and pumps for the design team. Once an AI is connected, typed changes go to it.
