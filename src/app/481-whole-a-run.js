@@ -58,7 +58,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
-  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,C.log,[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=[];AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
+  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,C.log,[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
   WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;wholeUI()}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
