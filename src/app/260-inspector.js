@@ -40,7 +40,7 @@ function renderNotes(){const el=$('#p-notes');if(!el)return;if(el.contains(docum
     <textarea data-pintext="${id}" data-keepfocus placeholder="What needs checking or fixing here… Add @ai to ask the assistant">${esc(p.text||'')}</textarea>
     ${typeof pinAskRow==='function'?pinAskRow(p):''}
     ${(p.replies||[]).filter(r=>r&&typeof r==='object').map(r=>`<div class="pin-rep${r.ai?' ai':''}"><b>${esc(r.by||'Reply')}</b> <span class="muted">${dstr(r.at)}</span><div>${esc(r.text)}</div></div>`).join('')}
-    <div class="pin-reply"><input type="text" data-pinrep="${id}" placeholder="Reply… (@ai asks the assistant)" aria-label="Reply to comment ${no}"><button class="btn sm" type="button" data-pinrepgo="${id}">Reply</button></div></div>`}).join('');
+    <div class="pin-reply"><input type="text" data-pinrep="${id}" placeholder="Reply, or ask with @ai" aria-label="Reply to comment ${no}"><button class="btn sm" type="button" data-pinrepgo="${id}">Reply</button></div></div>`}).join('');
   h+=`<div class="sec">Notes for this plan</div><textarea id="plan-notes" class="notes-ta" placeholder="Design notes, assumptions, to-dos, references for this plan...">${esc(S.notes||'')}</textarea><p class="muted">Saved with the plan and in the .json file.</p>`;
   el.innerHTML=h}
 function reviewRows(){const nm=S.bld?levelNames(S.bld):null;const rows=[['Plan',S.name],['Exported',new Date().toLocaleString('en-SG')],[],['No','Floor','Status','Comment','Raised by','Raised on','Resolved by','Resolved on','Replies','X mm','Y mm','Assistant']];

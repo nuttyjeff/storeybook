@@ -61,12 +61,12 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
   {const sb=/^((?:this|that)\s+(?:room|space|area|place|office|zone))\s+(?:should|shall|is to|needs to|must)\s+be\s+(?:called|named|renamed(?:\s+to)?)\s+(.+?)[\s.!]*$/i.exec(raw),m=sb?[0,'rename',sb[1]+' to '+sb[2]]:/^(?:(?:please|pls|plz|kindly|can you|could you|would you)\s+)*(rename|re-name|call|name|label)\s+(.+?)[\s.!]*$/i.exec(raw);
     if(m){const strict=!/^re/i.test(m[1]),rest=m[2];let k=/^(.*?)\s+(?:to|as)\s+(.+)$/i.exec(rest)||/^(.*?)\s*[:=]\s*(.+)$/.exec(rest)||/^((?:this|that|the|it)(?:\s+(?:room|space|area|place|office|zone|one))?)\s+(.+)$/i.exec(rest);
       if(k&&(!strict||/^(?:this|that)\s+(?:room|space|area|place|office|zone)$/i.test(k[1].trim()))){const W=pinNoun(pinWords(k[1])),name=k[2].trim().replace(/^["“'‘]+|["”'’]+$/g,'').trim().slice(0,60);
-        if(!name)return{k:'ask',ask:'Say the new name, such as "rename this room to Library".'};if(W.length>3)return NO('I did not follow what to rename');
+        if(!name)return{k:'ask',ask:'What is the new name? Type it here.'};if(W.length>3)return NO('I did not follow what to rename');
         const rn=()=>{if(pl.locked)return NO(LOCK);if(name===room.name)return NO('the room is already called that');return{k:'cmd',cmds:[{do:'set',id:room.id,name}],ids:[room.id],say:`Renamed the room ${room.name} to ${name}`}},th=q=>({k:'cmd',cmds:[{do:'set',id:q.id,name}],ids:[q.id],say:`Renamed ${q.name} to ${name}`});
         if(W.some(w=>PINASK_ROOMW.test(w)))return inRoom(W)||rn();
         if(!W.length){if(!room)return pl.on?th(pl.on):NO('this pin is not inside a room, so there is no room to rename');if(pl.on)return{k:'which',ask:`Rename which one at pin ${pl.no}? Nothing has changed yet.`,opts:[{label:'The room '+room.name,res:rn()},{label:pl.on.name,res:th(pl.on)}]};return rn()}
         return pick(W,th)}
-      if(!strict)return{k:'ask',ask:'Say what to rename and the new name, such as "rename this room to Library".'}}}
+      if(!strict)return{k:'ask',ask:'What is the new name? Type it here, such as "to Library".'}}}
   const s=pinWords(raw).replace(/\b(?:is|are|feels|looks|seems)(?: a bit| a little| far| way| much)? too\b/,' too').replace(/\bhalf (?:a |of a )?(?:metre|meter|m)\b/g,'500 mm').replace(/\b(?:a|one) (?:metre|meter)\b/g,'1000 mm').replace(/\b(left|right|up|down) and (?=(?:\d|left|right|up|down))/g,'$1 ');if(PINASK_NOT.test(s))return NO('I read that as a note or a question, or as more than one change. Ask for one change at this pin, such as "delete this" or "move this desk 500 left"');
   const V={del:/\b(?:delete|remove|erase|scrap|take (?:(?:this|that|it) )?(?:out|away)|get rid of|lose)\b/,mov:/\b(?:move|shift|nudge|push|slide|pull|bring)\b/,rot:/\b(?:rotate|turn|spin)\b/,add:/\b(?:add|put|insert|draw|install|make (?:a|an|another) )\b/},
     SIZE=/\b(?:bigger|larger|smaller|wider|narrower|enlarge|shrink|grow|double|twice|halve|half|too (?:small|big|large|tight|cramped)|more space|more room|less space|resize|increase|reduce)\b|\d ?(?:m2|sqm|m²|sq ?m)\b|\bfor \d+\b|\b\d+[- ](?:people|seater|seats?)\b/,
@@ -86,7 +86,7 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
   /* ---- turn ---- */
   if(verb==='rot'){let r=s.replace(V.rot,' '),deg=null,sign=1,def=false;if(/\b(?:half turn|around|upside down|other way)\b/.test(r)){deg=180;r=r.replace(/\b(?:half turn|around|upside down|other way)\b/,' ')}else if(/\bquarter(?: turn)?\b/.test(r)){deg=90;r=r.replace(/\bquarter(?: turn)?\b/,' ')}
     r=r.replace(/(-?\d+(?:\.\d+)?) ?(?:°|degrees?|degs?)?(?= |$)/,(m,v)=>{if(deg==null)deg=+v;return' '}).replace(/\b(?:anti-?clockwise|counter-?clockwise|ccw|acw|(?:to (?:the )?)?left)\b/,()=>{sign=-1;return' '}).replace(/\b(?:clockwise|cw|(?:to (?:the )?)?right)\b/,' ');
-    if(deg==null){deg=PINASK.step;def=true}if(deg<0){sign=-sign;deg=-deg}if(!(deg>0&&deg<360))return{k:'ask',ask:'Say the angle as a number between 1 and 359, such as "rotate this 45".'};
+    if(deg==null){deg=PINASK.step;def=true}if(deg<0){sign=-sign;deg=-deg}if(!(deg>0&&deg<360))return{k:'ask',ask:'The angle is a number between 1 and 359. Send it again, such as "rotate this 45".',again:true};
     const W=pinNoun(r);if(W.length>3)return NO('I did not follow what to turn');if(W.some(w=>PINASK_ROOMW.test(w)))return NO('a room is not turned from a pin');
     return pick(W,q=>q.fx?NO(LOCK):!q.turn?NO(q.ax?`a ${q.kind} is turned with its wall. I can delete it, or move it along the wall`:`a ${q.kind} cannot be turned here`):{k:'cmd',cmds:[{do:'rotate',id:q.id,rotation:(((+q.r||0)+sign*deg)%360+360)%360}],ids:[q.id],say:`Turned ${q.name} ${deg}° ${sign<0?'anticlockwise':'clockwise'}${def?' (the Rotate button\'s step)':''}`})}
   /* ---- delete ---- */
@@ -103,8 +103,8 @@ function pinAskRead(text,pl){const raw=String(text||'').trim(),NO=why=>({k:'no',
     if(/\d/.test(r))return NO('I did not follow the distance. Say it as "move this 500 left": a bare number is millimetres, or add mm, cm or m');
     const W=pinNoun(r);if(W.length>3)return NO('I did not follow that as a move. Say it as "move this 500 left"');if(W.some(w=>PINASK_ROOMW.test(w)))return NO('a room is not moved from a pin'+(pl.planned?': the planner places rooms':'. Select the room and drag it'));
     const mk=(mx,my,say)=>q=>{if(q.fx)return NO(LOCK);if(q.ax&&(q.ax==='none'||(q.ax==='x'&&my)||(q.ax==='y'&&mx)))return NO(`a ${q.kind} stays in its wall: ${q.ax==='none'?'on a wall at an angle it is not moved from a pin':'here it moves '+(q.ax==='x'?'left or right':'up or down')+' along it'}`);return{k:'cmd',cmds:[{do:'move',ids:[q.id],dx:mx,dy:my}],ids:[q.id],say:`Moved ${q.name} ${say}`}};
-    if(!parts.length){const T=pinTarget(pl,W);if(T.no)return NO(T.no);if(!dir||!T.t)return{k:'ask',ask:'Say which way and how far, such as "move this 500 left". Left, right, up and down are as you see the plan; a bare number is millimetres. Write it in the pin\'s Reply box with @ai.'};
-      return{k:'ask',ask:`How far ${dir}? Press one, or write it in the pin's Reply box with @ai ("move this 250 ${dir} @ai"). Nothing has changed yet.`,opts:[100,500,1000].map(v=>({label:pinMm(v),res:mk(DV[dir][0]*v,DV[dir][1]*v,`${pinMm(v)} ${dir}`)(T.t)}))}}
+    if(!parts.length){const T=pinTarget(pl,W);if(T.no)return NO(T.no);if(!dir||!T.t)return{k:'ask',ask:'Which way and how far? Type it here, such as "500 left". Left, right, up and down are as you see the plan; a bare number is millimetres. Nothing has changed yet.'};
+      return{k:'ask',ask:`How far ${dir}? Press one, or type the distance here, such as "250": a bare number is millimetres. Nothing has changed yet.`,opts:[100,500,1000].map(v=>({label:pinMm(v),res:mk(DV[dir][0]*v,DV[dir][1]*v,`${pinMm(v)} ${dir}`)(T.t)}))}}
     if(dir)return NO('I read one distance but two directions. Give each direction its distance: "500 left, 300 up"');if(Math.abs(dx)>PINASK.far||Math.abs(dy)>PINASK.far)return NO('that is further than 100 m, which I take as a slip. A bare number is millimetres');if(!dx&&!dy)return NO('those distances cancel out, so nothing would move');
     return pick(W,mk(dx,dy,parts.join(' and ')))}
   return NO('I did not follow that as a change the app can make at a pin')}
@@ -147,13 +147,13 @@ function pinAskRow(p){const st=pinAskState(p),a=p.ai&&typeof p.ai==='object'?p.a
 {const st=document.createElement('style');st.id='pinask-css';st.textContent=`.pin-m.wait .pin-body{fill:#c77700}.pin-m.failed .pin-body{fill:#e5484d}.pin-bang{pointer-events:none}.pin-bang circle{fill:#fff;stroke:#a40e26;stroke-width:1.5px;vector-effect:non-scaling-stroke}.pin-bang text{fill:#a40e26;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .pin-item.wait .pin-no{background:#c77700}.pin-ask{display:flex;flex-direction:column;gap:5px;margin-top:6px}.pin-ask .btn{width:100%;justify-content:center;text-align:center}.pin-st{font-size:12px;display:flex;gap:6px;align-items:baseline;color:var(--muted)}.pin-st b{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:999px;font-size:11px;color:#fff;background:var(--muted);flex:none}
 .pin-st.wait b{background:#c77700}.pin-st.failed b{background:#a40e26}.pin-st.done b{background:#1f9d55}.pin-st.wait span,.pin-st.failed span{color:var(--ink)}.pin-pl{font-size:11.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}.pin-pl b{font-weight:600;color:var(--ink);margin-right:3px}.pin-rep.ai{border-left-color:var(--accent)}
-@media (max-width:820px),(pointer:coarse){.pin-ask .btn{min-height:44px;font-size:15px}}`;document.head.appendChild(st)}
+/* on a phone every control of a pin is a thumb's size, and the button comes straight under the comment so both show in the short sheet */@media (max-width:820px),(pointer:coarse){#p-notes .pin-item .btn{min-height:44px!important}#p-notes .pin-ask .btn{font-size:15px;order:1}#p-notes .pin-ask .pin-st{order:0}#p-notes .pin-ask .pin-pl{order:2}#p-notes .pin-item input[data-pinrep]{min-height:44px!important}#p-notes .pin-hd label{min-height:44px}}`;document.head.appendChild(st)}
 /* ---- the outcome, written on the pin ---- */
 function pinAskDone(p,note,ids){const at=new Date().toISOString(),me=String(P.me||'').trim().slice(0,60);p.done=true;p.doneAt=at;p.doneBy=('Assistant'+(me?', accepted by '+me:'')).slice(0,80);p.ai={st:'done',at,via:'here'};
   const I=(ids||[]).filter(i=>typeof i==='string').slice(0,8);if(I.length)p.ai.ids=I;p.replies=(Array.isArray(p.replies)?p.replies:[]).concat([{by:'Assistant',at,text:String(note||'Done').slice(0,PINASK.note),ai:1}])}
 function pinAskFail(id,why,quiet){const p=pinAskFind(id);if(!p)return;const at=new Date().toISOString(),t=('Could not: '+String(why||'').replace(/\s+/g,' ')).slice(0,PINASK.note),R=Array.isArray(p.replies)?p.replies.slice():[],z=R[R.length-1];
   checkpoint();p.ai={st:'failed',at,via:'here'};/* one line for could-not, the latest: a pin tried five times does not carry five of them */if(z&&z.ai&&/^Could not: /.test(z.text||''))R.pop();R.push({by:'Assistant',at,text:t,ai:1});p.replies=R;markDirty();
-  if(!quiet)wordsMsg(`I could not do that at pin ${Number(pinNo(p))||''}: ${why}.\n\nNothing on the plan has changed. The pin stays open, marked "!".\n\n${PINASK_CAN}`,[{label:'Show pin',keep:true,run:()=>pinShow(id)}]);render();pinNotes()}
+  try{pinZoom(p)}catch(e){}if(!quiet)wordsMsg(`I could not do that at pin ${Number(pinNo(p))||''}: ${why}.\n\nNothing on the plan has changed. The pin stays open, marked "!".\n\n${PINASK_CAN}`,[{label:'Show pin',keep:true,run:()=>pinShow(id)}]);render();pinNotes()}
 /* go to a pin: its floor, the pin selected, the view 3 m round it, its comment in the Review tab */
 function pinZoom(p){if(is3D)return;const z=PINASK.zoom;fitBox({x0:p.x-z,y0:p.y-z,x1:p.x+z,y1:p.y+z});
   /* on a phone the preview strip stands over the bottom of the plan: the pin is lifted clear of it */if(PHONE()){try{const pn=$('#ai-panel .ai-panel'),r=pn&&!$('#ai-panel').hidden?pn.getBoundingClientRect():null,sv=svg.getBoundingClientRect(),py=sv.top+(p.y-V.y)*V.k,top=r&&r.top>innerHeight*0.3?r.top:innerHeight,want=sv.top+(top-sv.top)/2;if(Math.abs(py-want)>8){V.y+=(py-want)/V.k;applyView();render()}}catch(e){}}}
@@ -174,7 +174,7 @@ function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That p
   /* a button pressed later: the pin's floor is opened again */if(S.bld&&p.lv&&S.bld.levels.some(l=>l.id===p.lv)){if(roofMode)switchFloor(S.bld.active);if(p.lv!==curLv())switchFloor(p.lv)}
   const me=()=>{if(line)aiAddMsg('me',line)},no=Number(pinNo(p))||'',seen=()=>{render();pinNotes()};
   if(R.k==='no'){me();pinAskFail(id,R.why);return}
-  if(R.k==='ask'||R.k==='which'){me();wordsMsg(R.ask,(R.opts||[]).map(o=>({label:o.label,run:()=>pinAskDo(id,o.res,'',say)})));seen();return}
+  if(R.k==='ask'||R.k==='which'){me();const m=wordsMsg(R.ask,(R.opts||[]).map(o=>({label:o.label,run:()=>pinAskDo(id,o.res,'',say)})));PINQ=R.again?null:{id,say,m,opts:R.opts||[]};try{pinZoom(p)}catch(e){}seen();return}
   const shown=(note,ids)=>{const q=pinAskFind(id);if(!AI.pending||!q)return false;AI.pending.pin=id;pinAskDone(q,note,ids);/* on a phone the Review sheet steps aside: the plan and the pin show above the strip with Accept and Undo */if(PHONE()&&P.insp){P.insp=false;savePrefs();applyDrawers()}
     try{aiBar()}catch(e){}pinZoom(q);seen();return true};
   if(R.k==='room'){const n0=AI.log.length;let ok=false;try{ok=typeof wordsTry==='function'&&wordsTry(R.text)}catch(e){console.error(e)}
@@ -193,8 +193,20 @@ function pinAskDo(id,R,line,say){let p=pinAskFind(id);if(!p)return toast('That p
    and keeps the previewed plan as the Redo step (530). Here the pin only says what happened, and the Review tab and the plan are drawn again. A preview
    with no pin (the tutorial, an import, a typed change) is left exactly as it was ---- */
 {const acc=aiAccept,rej=aiReject;
-  aiAccept=function(){const id=AI.pending&&AI.pending.pin,r=acc.apply(this,arguments);if(id){try{render();pinNotes()}catch(e){console.error(e)}}return r};
+  aiAccept=function(){const id=AI.pending&&AI.pending.pin,r=acc.apply(this,arguments);if(id){try{const p=pinAskFind(id);if(p&&p.done)toast(`Changes kept and pin ${Number(pinNo(p))||''} resolved. Undo takes both back.`);render();pinNotes()}catch(e){console.error(e)}}return r};
   aiReject=function(){const id=AI.pending&&AI.pending.pin,r=rej.apply(this,arguments);if(id){try{const p=pinAskFind(id);if(p){p.ai={st:'undone',at:new Date().toISOString()};markDirty()}render();pinNotes()}catch(e){console.error(e)}}return r}}
+/* ---- a question the assistant asked about a pin is answered where it was asked. While that question is the last thing in the chat, what is typed in the
+   assistant's box goes on with the same pin: the missing part ("500 left", a name) is joined to the comment, "yes" presses the one button there is, "no"
+   leaves it. Only when the two together read as a change at the pin: anything else typed there is an ordinary message, sent as it always was ---- */
+let PINQ=null;
+{const send=aiSend;aiSend=function(over,shown){const Q=PINQ;PINQ=null;try{const ta=$('#ai-in'),q=ta&&typeof over!=='string'?ta.value.trim():'',p=Q&&pinAskFind(Q.id);
+    if(q&&p&&AI.log[AI.log.length-1]===Q.m&&!AI.busy&&!AI.pending&&!(AI.design&&AI.design.awaiting)&&!(AI.files&&AI.files.length)){
+      const yes=/^(?:yes|y|ok|okay|yep|sure|go ahead|do it|please do)[.! ]*$/i.test(q),no=/^(?:no|n|nope|cancel|never ?mind|stop|leave it)[.! ]*$/i.test(q),go=()=>{ta.value='';try{ta.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}};
+      if(no){go();aiAddMsg('me',q);wordsMsg('Left as it is. Nothing on the plan has changed.');return Promise.resolve()}
+      if(yes&&Q.opts.length===1){go();aiAddMsg('me',q);if(Q.m.act){Q.m.act=null;aiRenderLog()}pinAskDo(Q.id,Q.opts[0].res,'',Q.say);return Promise.resolve()}
+      if(!yes){const both=pinAtStrip(Q.say+' '+q).slice(0,PINASK.say);let ok=false;try{ok=(!S.bld||!p.lv||p.lv===curLv())&&!roofMode&&pinAskRead(both,pinPlace(p)).k!=='no'}catch(e){}
+        if(ok){go();if(Q.m.act){Q.m.act=null;aiRenderLog()}pinAsk(Q.id,both);return Promise.resolve()}}}}catch(e){console.error(e)}
+  return send.apply(this,arguments)}}
 /* ---- the Review tab: "@ai" and Enter, or the button. These listen before the tab's own (260), and step in only for "@ai" or the button: without them a
    comment and a reply behave as they always did, so an ordinary review comment is never sent by accident ---- */
 {const N=$('#p-notes');if(N){
