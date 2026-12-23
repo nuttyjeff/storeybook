@@ -8,12 +8,13 @@
    It carries the slab over its floor. Every size starts from structCfg: STARTING VALUES the user types over, not rules and not a design. */
 function isBeam(o){return !!o&&o.t==='item'&&o.shape==='beam'}
 /* starting values, not rules: no approved rule in docs/rules/civil-structural.md gives a bay, a span or a size of member.
-   bay: the bay aimed at. max: the span the checks ask about. col: column size. bw, bd: a beam's width and its depth below the slab */
-const STR_DEF={bay:8400,max:9000,col:600,bw:300,bd:400},STR_LIM={bay:[2000,30000],max:[2000,40000],col:[150,3000],bw:[100,3000],bd:[50,5000]};
+   bay: the bay aimed at. max: the span the checks ask about. col: column size. bw, bd: a beam's width and its depth below the slab.
+   sec: the most a slab panel spans before a secondary beam splits the bay (0: none); secondary beams take the beam size (decision A4) */
+const STR_DEF={bay:8400,max:9000,col:600,bw:300,bd:400,sec:4500},STR_LIM={bay:[2000,30000],max:[2000,40000],col:[150,3000],bw:[100,3000],bd:[50,5000],sec:[0,30000]};
 const STR_ADV='Advisory only: a starting layout to discuss, not a structural design. A professional engineer must design and check it.';
 const strKeep=(k,v)=>{const n=typeof v==='number'||typeof v==='string'?num(v,NaN):NaN;return n>=STR_LIM[k][0]&&n<=STR_LIM[k][1]?Math.round(n):null};
 /* the building's own values over the starting ones; over: one command's */
-function structCfg(over){const u=(S.bld&&S.bld.struct)||{},c={};Object.keys(STR_DEF).forEach(k=>{let v=over?strKeep(k,over[k]):null;if(v==null)v=strKeep(k,u[k]);c[k]=v==null?STR_DEF[k]:v});if(c.bay>c.max)c.bay=c.max;return c}
+function structCfg(over){const u=(S.bld&&S.bld.struct)||{},c={};Object.keys(STR_DEF).forEach(k=>{let v=over?strKeep(k,over[k]):null;if(v==null)v=strKeep(k,u[k]);c[k]=v==null?STR_DEF[k]:v});if(c.bay>c.max)c.bay=c.max;if(c.sec>0&&c.sec<1000)c.sec=1000;return c}
 /* a saved building's settings: known names, numbers in range, or left out */
 function strClean(b){if(b.struct==null)return;const o={};if(typeof b.struct==='object')Object.keys(STR_DEF).forEach(k=>{const v=strKeep(k,b.struct[k]);if(v!=null)o[k]=v});if(Object.keys(o).length)b.struct=o;else delete b.struct}
 /* a saved beam: sizes in range, no height above the floor of its own, floors as a core's */

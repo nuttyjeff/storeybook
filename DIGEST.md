@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 23 Dec 2026, 00:05 SGT · Evening run: PR 96 merged to main, night coders started
+
+- **Merged to main (not live): PR 96.** Sprinklers by SCDF rule (never asked; one height question for existing places), up to seven interview questions, planner fixes, the civic style as one building shaped by the plot, services that do not clash, preview limit of 20 agent jobs a day. Full gate green on 75f3960 after one re-run: `perf-big4-drag` read 212.7 and 209.1 against 200 on two slow GitHub machines (big building opened in 47.7 and 54.3 s) and passed on a faster one (33.4 s); the batch does not touch the drag path. The check has no calibration: on the backlog.
+- **No AI was run.** Scorecard unchanged from 21 Dec: overall 80.7; cost 55 is still the weakest. Without AI: eight buildings mean 97.8, 0 must-fix, 0 clashes; clash-suite 0 in all five sets; interview 91.9 and 93.8.
+- **Tested on main after the merge**, desktop and emulated iPhone: interview to Accept and 3D, plot with Undo, example office, file, sheets, PDF. All pass. Not tested by hand: cost plan, large-file warning, real Safari, a real phone.
+- **Known and open:** `s-book-tassel-drag` fails in the Safari engine on GitHub at 0.037 to 0.038 against 0.03, on PR 95 and 96 alike (book untouched). The civic style draws too many stairs on long wings.
+- **Decisions:** ten answered this evening; one open (I1, hand-drawn services on a replan).
+- **Started for the night, no AI spend:** ws/r6-trials (free trials, offices and military first, lessons for the AI), ws/n1-words, ws/n2-whole, ws/n3-struct, ws/n4-sheets, ws/n5-ease (a new "ease of use" scorecard category), ws/n6-plant.
+
 ## 22 Dec 2026, 21:00 SGT · Day run with the owner: three merges to main, none live
 
 - **Merged to main:** PR 93 (the eleven workstreams), PR 94 (plot on a map, civic style, big building forms), PR 95 (the 22 Dec approvals, the courtyard example office, the architect's interview, plot on phones). Full gate green on each head commit. Live is still 5.1.1.
