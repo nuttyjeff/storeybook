@@ -72,8 +72,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-b
 .btn.primary{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
 @media (prefers-reduced-motion:no-preference){.btn{transition:scale .25s cubic-bezier(.32,.72,0,1)}.btn:active:enabled{scale:.97;transition-duration:.06s}}
-@media (prefers-contrast:more){.btn,.chip,.seg,.kb-tabs button{border:1px solid var(--ctl)}}
-/* those themes paint over every fill: what is chosen gets an edge instead */@media (forced-colors:active){.seg{border:1px solid}.btn.on,.chip.on,.tabs button.on,.kb-tabs button.on,.mbar button.on{outline:2px solid Highlight;outline-offset:-2px}html select{-webkit-appearance:auto;appearance:auto;background-image:none!important}.dock,.drawer,.pop,.psheet,.mbar,.ptab.on,.v3bar,.fbar,.pstrip,.paintstrip,.coords,.keys-card,.ai-panel,#tut,#toast,#disc-pick,.svc-legend,.sz-legend,.cmp-legend{outline:1px solid}}
+@media (prefers-contrast:more){.btn,.chip,.wt-g .wt-b,.seg,.kb-tabs button{border:1px solid var(--ctl)}}
+/* those themes paint over every fill: what is chosen gets an edge instead */@media (forced-colors:active){.seg{border:1px solid}.btn.on,.chip.on,.wt-b.on,.tabs button.on,.kb-tabs button.on,.mbar button.on{outline:2px solid Highlight;outline-offset:-2px}html select{-webkit-appearance:auto;appearance:auto;background-image:none!important}.dock,.drawer,.pop,.psheet,.mbar,.ptab.on,.v3bar,.fbar,.pstrip,.paintstrip,.coords,.keys-card,.ai-panel,#tut,#toast,#disc-pick,.svc-legend,.sz-legend,.cmp-legend{outline:1px solid}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* a switch: one track, one raised part */
 .seg{display:inline-flex;background:var(--fill);padding:3px}
@@ -233,7 +233,7 @@ table.sch td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:t
 .tot b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
 .tot span{font-size:11px;color:var(--muted);letter-spacing:.04em}
 .dock{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:2px;padding:6px 9px;background:var(--panel);box-shadow:var(--shadow);z-index:12;max-width:calc(100% - 24px);overflow-x:auto}
-.dock .btn{border:none;width:46px;height:44px;flex-direction:column;gap:1px;font-size:10px;padding:0;background:none}
+/* a browser zoomed in: the words of the tools need the gaps */@media (min-width:821px) and (max-width:1100px){html:not(.touch) .dock{gap:0;padding-inline:6px}}.dock .btn{border:none;width:46px;height:44px;flex-direction:column;gap:1px;font-size:10px;padding:0;background:none}
 .dock .btn:hover{background:var(--fill)}.dock .btn:active{scale:none}
 .dock .btn.on{background:var(--accent);color:var(--accent-ink);box-shadow:none;font-weight:400}
 .dock .sep{width:1px;background:var(--hair);margin:6px 3px;flex:none}
