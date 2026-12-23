@@ -101,5 +101,5 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
         /* the design review as one list by discipline, or one discipline's own (474-design-review.js) */else if(w==='review')info.push(drvText(drvAiDisc(c.disc)));
         else throw new Error('what must be mig, exits, clashes, schedule, cost, items, brief, services, structure, areas, architecture or review');log.push('check '+w);break}
       /* the services commands (458-services-ai.js) */
-      default:{const t=svcAiCmd(d,c,ITEM,info)??strAiCmd(d,c,info)??cpAiCmd(d,c,info)??archAiCmd(d,c,info)??outAiCmd(d,c)??plotAiCmd(d,c,info)??formAiCmd(d,c);if(t==null)throw new Error('unknown command');if(t)log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
+      default:{const t=svcAiCmd(d,c,ITEM,info)??strAiCmd(d,c,info)??cpAiCmd(d,c,info)??archAiCmd(d,c,info)??outAiCmd(d,c)??plotAiCmd(d,c,info)??formAiCmd(d,c)??siteAiCmd(d,c,info);if(t==null)throw new Error('unknown command');if(t)log.push(t)}}}catch(e){err.push(`${at}: ${e.message||e}`)}});
   clashDirty=true;syncFloorOut(S);drvTouch();err.push(...aiStepNote);return{log,err,info}}

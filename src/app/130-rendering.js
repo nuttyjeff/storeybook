@@ -32,7 +32,7 @@ const fs=px=>px/V.k;
 function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
   S.objs.filter(o=>o.t==='wall'&&o.site&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
     if(o.site==='boundary'){if(o.pts.length>=3)f+=siteBndSVG(o,on);return}
-    if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col?` style="stroke:${o.col}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
+    if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col||o.sp?` style="${o.col?`stroke:${o.col};`:''}${o.sp?'stroke-linecap:butt':''}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
   return g+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
