@@ -4,11 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **23 Dec 2026 · M3. What the app does itself once an AI is connected.** *What it is:* the assistant now has a first tab, "Built in · free": the app designs and changes plans itself with nothing connected. *The question:* when a person has connected an AI, should typed changes the app can make itself still be made by the app, free? *Options:* (a) yes: the app does what it can read, and only the rest goes to the AI (built). Saves your tokens. (b) Once connected, everything goes to the AI: AI answers for everything, at a cost per request. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a). *Owner, 23 Dec:* asked "how does the free assistant work?" instead of choosing; explained in the chat, still open.
-- **23 Dec 2026 · N1. How big a button must be on a phone or tablet.** *What it is:* our own rule says anything you tap should be at least 44 px tall, which is the usual guidance for fingers. The new ease-of-use test found the app does not keep to it: 25 controls are under 40 px (Exit walk is 32 px; the ✕ on the comparison key is 16 x 20) and another 109 are 40 to 43 px. *Where it shows:* every toolbar, menu and sheet on a phone or iPad. *Options:* (a) 44 px for the main actions (Accept, Undo, Exit walk, Done, Send, Next) and 40 px elsewhere. Easier to hit where it matters; the bars stay the height they are. (b) 44 px everywhere: easiest to tap, but the phone's top bar and menus get taller and the plan gets less room. (c) Leave it. *Cost or risk:* none in money. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a) is being built.
+- **23 Dec 2026 · Q1. What the civil and structural score is made of.** *What it is:* the app now gives a building's structure a mark out of 100, shown in Checks beside the overall score and not inside it. Someone had to decide how much each part counts. *The weights:* 20 points each for columns that carry on down and for floor near a support; 15 each for spans and for core walls; 10 each for beam ends, free-standing columns and columns in the way. It does not measure loads, sizes, foundations or wind, and says so. *Options:* (a) keep these weights until a structural engineer comments. (b) Every part counts the same. *Cost or risk:* none in money; a high mark could be read as "the structure is safe", which is why what is not measured is printed under it. *Can it change later:* yes. *Recommended:* (a). *Meanwhile:* (a), for the pull request after 97.
 
 ## Answered
 
+- **23 Dec 2026 · GitHub minutes.** Until 1 January, a full pass of the gate's jobs on the working machine is enough to merge to main. The live site still needs the owner's approval. (owner)
+- **23 Dec 2026 · Test kit.** Started by hand, once a batch, not on every push. (owner)
+- **23 Dec 2026 · Repository visibility.** Public is fine. No secrets, personal details, plot corners, place names or anything sensitive go in it. (owner)
+- **23 Dec 2026 · P1. Our own marks.** Count missing rooms and desks, and exhaust as air where it is the right service. Old and new side by side for one run. (owner)
+- **23 Dec 2026 · M3. Once an AI is connected.** AI for everything: typed requests go to it. With none connected, or with the "Built in" tab picked, the app makes the changes itself, free. (owner)
+- **23 Dec 2026 · N1. Button sizes on touch.** 44 px for the main actions (Accept, Undo, Exit walk, Done, Send, Next), at least 40 for the rest. (owner)
+- **23 Dec 2026 · P2. Starting sizes for military rooms.** Keep for now, labelled as starting values. (owner)
+- **23 Dec 2026 · P3. Military requirements.** Civilian codes only; the app says military requirements are not checked. (owner)
 - **23 Dec 2026 · I1. Replanning rooms and hand-drawn services.** Keep runs drawn by hand and list them as clashes; laid-out services are removed. (owner)
 - **23 Dec 2026 · J1. Cost sheet number.** Its own letter: Q-601. (owner)
 - **23 Dec 2026 · K1. "Add a floor".** Same people, more room, as built. (owner)
