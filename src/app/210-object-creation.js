@@ -11,6 +11,7 @@ function placeObjs(l,x,y,r){
 /* where the next placement lands: grid first, then flush to wall faces and item edges */
 function ghostAt(w,alt){
   if(placeLib&&libWall(placeLib)&&!alt&&!altDown){const o=itemFromLib(placeLib,0,0,0);if(seatWindow(o,w,Math.max(700,fs(24))))return{objs:[o],g:''}}
+  if(isDoorish(placeLib)&&!alt&&!altDown){const o=itemFromLib(placeLib,0,0,placeRot);if(placeFlip&&o.shape==='door')o.flip=true;if(seatWindow(o,w,Math.max(700,fs(24))))return{objs:[o],g:''}}
   const objs=placeObjs(placeLib,snapV(w[0]),snapV(w[1]),placeRot);if(placeFlip)objs.forEach(o=>{if(o.shape==='door')o.flip=true});
   if(!P.osnap||alt||altDown)return{objs,g:''};
   const r=objSnap(objs.map(o=>[o.id,o]),0,0);
