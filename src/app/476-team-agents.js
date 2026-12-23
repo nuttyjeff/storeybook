@@ -8,7 +8,7 @@
 var TEAM_OWN=TEAM_OWN||[];
 /* ---- the brief ---- */
 const TEAM_USES=[['Office',/\boffices?\b|workplace|headquarters/i],['Hotel',/\bhotels?\b|serviced apartments?/i],['Hospital',/\bhospitals?\b/i],['Clinic',/\bclinics?\b|medical cent/i],['School',/\bschools?\b|\bcollege\b|\bcampus\b|classrooms?/i],
-  ['Residential',/\bresidential\b|\bflats?\b|\bapartments?\b|\bcondo\w*|\bhousing\b|\bhdb\b/i],['Shop',/\bretail\b|\bshops?\b|\bmall\b/i],['Factory',/\bfactor(y|ies)\b|\bindustrial\b/i],['Warehouse',/\bwarehouses?\b|\blogistics\b/i],['Laboratory',/\blab(orator(y|ies)|s)?\b/i]];
+  ['Residential',/\bresidential\b|\bflats?\b|\bapartments?\b|\bcondo\w*|\bhousing\b|\bhdb\b/i],['Shop',/\bretail\b|\bshops?\b|\bmall\b/i],['Factory',/\bfactor(y|ies)\b|\bindustrial\b|\bworkshops?\b/i],['Warehouse',/\bwarehouses?\b|\blogistics\b/i],['Laboratory',/\blab(orator(y|ies)|s)?\b/i]];
 const TEAM_WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,single:1};
 /* the user's words as a short brief they can correct. Only what the words say: what they do not say stays empty */
 function teamBriefRead(q){const t=' '+String(q||'').replace(/,(?=\d{3}\b)/g,'')+' ',nW='(\\d+(?:\\.\\d+)?|'+Object.keys(TEAM_WORDS).join('|')+')',n=v=>v==null?null:TEAM_WORDS[String(v).toLowerCase()]||(+v>0?+v:null),one=(...R)=>{for(const r of R){const m=new RegExp(r,'i').exec(t);if(m)return n(m[1])}return null};
@@ -86,7 +86,8 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
     if(wet){syncFloorIn(S);err.push(`No rule in use asks for sprinklers there: ${wet} sprinkler part${wet>1?'s were':' was'} taken out again`)}
     if(bad.size){syncFloorIn(S);if(!quiet)bad.forEach(x=>conflicts.push({with:x.who,text:`${TEAM_NAMES[disc]} tried to ${x.how} ${x.n} ${x.n===1?x.what.replace(/ches$/,'chs').replace(/s$/,''):x.what} that ${x.n===1?'is':'are'} ${x.who?TEAM_NAMES[x.who]+"'s":"another discipline's"}: put back.`}))}
     if(!n&&run1.some(c=>c.do==='building'||c.do==='add_floor'||c.do==='floor'||c.do==='cost'||c.do==='plan')&&r.log.length)n=r.log.length;
-    run.plan=S;return{n,err,conflicts}})}
+    run.plan=S;return{n,err,conflicts,/* what the floor planner could not fit, and why: said with the result */left:arch?(r.info||[]).filter(t=>TEAM_LEFT.test(t)):[]}})}
+const TEAM_LEFT=/^(Not placed|Not every (desk|seat) fits|Why, on )/;
 /* ---- the review ----
    designReview (474) when it is there. Until then, and for what it does not look at, the app's own checks: they stand in with the rules those checks cite */
 function teamReview(run){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{L=(designReview({fresh:true})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
@@ -156,7 +157,7 @@ async function teamSvcRules(){const r=TEAM_SVC.rules;if(typeof r==='string')retu
 async function teamRulesOf(d){const R=TEAM_RULES[d],a=await aiSpecRules(R[0]),s=R[2]?await teamSvcRules():'';if(!a||(R[2]&&!s)){const e=new Error('The approved rules could not be loaded: the connection was lost.');e.kind='net';e.unsent=true;throw e}return teamPick(a,R[1].split(' ')).concat(R[2]?teamPick(s,R[2].split(' ')):[]).join('\n')}
 async function teamAgentText(d){const T=TEAM_TASK[d];return`\n\nDESIGN TEAM. In these requests you are the ${TEAM_NAMES[d].toLowerCase()} consultant in a team of AI agents designing one building in Singapore: architecture, structure, mechanical, plumbing, fire protection and electrical. The agents of a step work at the same time from the same plan. StoreyBook runs everyone's commands on that plan, reviews the result, and sends each agent its own issues to correct.
 - Yours: ${T.own}. A command that changes another discipline's things is put back, so ask for what you need in reply instead.
-- Stage 1, schematic design: ${T[1]}.
+- Stage 1, schematic design: ${T[1]}${d==='arch'?AIN('. Keep the floor plans of the proposal. Add or move a room only where its notes say one did not fit, and pass its reason on'):''}.
 - Stage 2, detailed design: ${T[2]}.
 - A step may come with a ready proposal worked out by StoreyBook. {"do":"use_proposal"} in your commands draws it, at that place in the list; add only what it lacks after it. Leave it out only to replace it whole.
 - Begin with go_floor, and again before each floor's commands. Use the ids given to move, set or delete what is there; never draw a second thing over the first.
