@@ -76,6 +76,7 @@ function shSVG(C,txt,M,css,tint){if(!txt)return;const doc=new DOMParser().parseF
       let d=null;const n=k=>+at(k)||0;
       if(tg==='path')d=shPathD(at('d'));else if(tg==='rect'){const x=n('x'),y=n('y'),w=n('width'),h=n('height');d=['M',x,y,'L',x+w,y,'L',x+w,y+h,'L',x,y+h,'Z']}else if(tg==='line')d=['M',n('x1'),n('y1'),'L',n('x2'),n('y2')];
       else if(tg==='circle')d=shEllD(n('cx'),n('cy'),n('r'),n('r'));else if(tg==='ellipse')d=shEllD(n('cx'),n('cy'),n('rx'),n('ry'));if(!d||!d.length)continue;
+      /* the unseen patch a click lands on is not part of the drawing */if(at('fill-opacity')!=null&&+at('fill-opacity')===0&&at('stroke')==null&&!own.trim())continue;
       let f=at('fill')!=null?shCol(at('fill')):D.f===undefined?null:D.f,s=at('stroke')!=null?shCol(at('stroke')):D.s||null;if(at('fill-opacity')!=null&&+at('fill-opacity')===0)f=null;if(D.f===null&&at('fill')==null)f=null;if(D.lock){f=D.f||null;s=D.s||null}
       let w=D.w||0.18;const aw=parseFloat(at('stroke-width'));if(!D.lock&&isFinite(aw))w=Math.max(D.min||0,aw*(e.getAttribute('stroke-width')!=null&&!/px$/.test(at('stroke-width'))?k2:sc));
       if(o2<0.95&&tint){if(f)f=shTint(f,o2);if(s)s=shTint(s,o2)}
