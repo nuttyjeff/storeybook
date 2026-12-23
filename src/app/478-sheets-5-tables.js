@@ -3,10 +3,10 @@
    - A-601 Area schedule (both stages): each floor's areas, and the rooms by use;
    - A-602 Room schedule and A-603 Door and window schedule (stage 2): every room of every floor, and each door and window type;
    - M-601, E-601, P-601, F-601 Services schedule (stage 2): each system's runs by size and length, the devices and the equipment by number;
-   - A-604 Cost plan summary (both stages): the quantities measured from the model and the order of cost from the rate the user typed.
+   - Q-601 Cost plan summary (cost has its own letter, after F: owner, 23 Dec 2026) (both stages): the quantities measured from the model and the order of cost from the rate the user typed.
    Every figure is read from the plan, as the report does (479-sheets-1-report.js); nothing is priced or sized here. A schedule too long for one sheet carries on
    to more sheets with the same number and .2, .3 (A-602.2), titled "sheet 2 of 2": each schedule keeps its number at both stages. Floors that would give the same rows share them ("L3, L5, L7"). */
-const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],cost:['A',604,'Cost plan summary'],
+const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],cost:['Q',601,'Cost plan summary'],
   mech:['M',601,'Mechanical services schedule'],elec:['E',601,'Electrical services schedule'],plumb:['P',601,'Plumbing and sanitary schedule'],fire:['F',601,'Fire services schedule']};
 const shTabBase=n=>String(n||'Room').replace(/\s+\d+[A-Za-z]?$/,'').trim()||'Room';
 /* the rows. Gives {tables:[{t heading, cols:[[title, share, 'end']], rows:[cells|{bold,cells}]}], notes:[...]} */
@@ -56,7 +56,7 @@ function shTabFlow(D,A,C,pg,o){const z=A.z,ncol=o.ncol,ts=o.ts,gap=ts*4,cw=(A.w-
 function shTabFit(D,A,sz){const R=SH_TAB_TS[sz]||SH_TAB_TS.A1,max=A.w>500?3:2;for(let ts=R[1];ts>=R[0]-1e-6;ts-=0.25)for(let n=1;n<=max;n++){const o={ts,ncol:n};if(shTabFlow(D,A,null,0,o)<=1)return o}return{ts:R[0],ncol:max}}
 /* the schedule sheets of a set: [{id, no, title, type:'tab', kind, pg, of}] */
 function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
-  kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPF'.indexOf(p[0])-'ASMEPF'.indexOf(q[0])||p[1]-q[1]});
+  kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPFQ'.indexOf(p[0])-'ASMEPFQ'.indexOf(q[0])||p[1]-q[1]});
   kinds.forEach(k=>{let D;try{D=shTabData(k,m,cfg)}catch(e){console.warn('sheets: schedule',k,e);return}const fit=shTabFit(D,A,cfg.size),n=shTabFlow(D,A,null,0,fit),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
     for(let i=0;i<n;i++){out.push({id:'tab-'+k+(i?'-'+(i+1):''),no:`${pre}-${no}${i?'.'+(i+1):''}`,title:n>1?`${title}, sheet ${i+1} of ${n}`:title,type:'tab',kind:k,pg:i,of:n,D,fit,empty:false})}});
   return out}
