@@ -555,8 +555,8 @@
 "say": "export to dwg","want": "pass","set": 3
 },{
 "say": "add a cafe for 30 people","want": [
-"room add Pantry 1 for 30"
-],"set": 3
+"room add Cafe 1 for 30"
+],"set": 3,"changed": "23 Dec 2026: a room keeps the name the person gave it"
 },{
 "say": "we've grown, can you squeeze in another 15 desks","want": [
 "people add 15 desks"
@@ -913,8 +913,8 @@
 ],"set": 5,"who": "camp quartermaster"
 },{
 "say": "add an officers mess","want": [
-"room add Mess hall 1"
-],"set": 5,"who": "camp quartermaster"
+"room add Officers mess hall 1"
+],"set": 5,"who": "camp quartermaster","changed": "23 Dec 2026: a room keeps the name the person gave it"
 },{
 "say": "add a duty room on the ground floor","want": [
 "room add Duty room 1"
@@ -1158,7 +1158,11 @@
 },{
 "say": "armory 40sqm, tool store 20sqm","want": [
 "room add Armoury 1 40m2","room add Tool store 1 20m2"
-],"set": 7,"who": "camp quartermaster"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room size Armoury 40m2","room size Tool store 20m2"
+]
+],"changed": "23 Dec 2026: with no verb the reader cannot tell a room to change from one to add: in the app the room is changed when the plan has it and added with that size or place when it has not"
 },{
 "say": "cook house for 200 pax","want": [
 "room add Cookhouse 1 for 200"
@@ -1233,8 +1237,11 @@
 ],
 [
 "room add Nco mess 1","room add Officers mess 1"
+],
+[
+"room add NCO mess hall 1","room add Officers mess hall 1"
 ]
-]
+],"changed": "23 Dec 2026: a room keeps the name the person gave it"
 },{
 "say": "add a rifle range","want": "pass","set": 7,"who": "camp quartermaster"
 },{
@@ -1268,9 +1275,15 @@
 },{
 "say": "issue counter and packing room at the back","want": [
 "room add Issue counter 1 back","room add Packing room 1 back"
-],"set": 7,"who": "camp quartermaster"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room zone Issue counter back","room zone Packing room back"
+]
+],"changed": "23 Dec 2026: with no verb the reader cannot tell a room to change from one to add: in the app the room is changed when the plan has it and added with that size or place when it has not"
 },{
-"say": "wheres the plant room","want": "pass","set": 7,"who": "facilities manager"
+"say": "wheres the plant room","want": [
+"why plant room"
+],"set": 7,"who": "facilities manager","changed": "23 Dec 2026: \"where is\" is answered from the plan, with no change"
 },{
 "say": "FM office at the back","want": [
 "room add FM office 1 back"
