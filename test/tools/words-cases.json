@@ -1,5 +1,5 @@
 {
-"about": "Follow-ups typed after a design, as people type them, for the assistant's own reader (src/app/579-ai-words.js, test/tools/words-suite.mjs). want: what each should be read as, one line per change; \"pass\" when it is not something the app can do itself, so it must be offered to the AI and never guessed. Written 22 Dec 2026, before the reader was tuned on them. set 2: forty more, written after the first seventy-two were read right and before the reader saw these, to see how it does on words it was not tuned on. set 3: forty more, written after set 2 was read right, the same way. set 4: sixty more in the words of an office manager, a clinic owner and a camp quartermaster, written on 22 Dec 2026 without looking at the reader, scored once before any tuning: that first score is the reader's real number. blind: each blind set is frozen once written, with its date and the score of its first run before any tuning, so the trend can be followed (set 4: 32 of 60; set 5: 44 of 60). set 6: found wrong while the app was used, or written with a new ability: not blind.","cases": [{
+"about": "Follow-ups typed after a design, as people type them, for the assistant's own reader (src/app/579-ai-words.js, test/tools/words-suite.mjs). want: what each should be read as, one line per change; \"pass\" when it is not something the app can do itself, so it must be offered to the AI and never guessed. Written 22 Dec 2026, before the reader was tuned on them. set 2: forty more, written after the first seventy-two were read right and before the reader saw these, to see how it does on words it was not tuned on. set 3: forty more, written after set 2 was read right, the same way. set 4: sixty more in the words of an office manager, a clinic owner and a camp quartermaster, written on 22 Dec 2026 without looking at the reader, scored once before any tuning: that first score is the reader's real number. blind: each blind set is frozen once written, with its date and the score of its first run before any tuning, so the trend can be followed (set 4: 32 of 60; set 5: 44 of 60). set 6: found wrong while the app was used, or written with a new ability: not blind. set 7: seventy-seven more, written on 23 Dec 2026 and scored before the reader was changed: 42 of 77. alt: another reading of the same words that is as good, written with the case before it was scored.","cases": [{
 "say": "add 2 meeting rooms","want": [
 "room add Meeting room 2"
 ]
@@ -1019,12 +1019,397 @@
 "say": "keep all the meeting rooms together","want": "pass","set": 6
 },{
 "say": "put the pantry near the lifts","want": "pass","set": 6
+},{
+"say": "3 more mtg rms pls","want": [
+"room add Meeting room 3"
+],"set": 7,"who": "office manager"
+},{
+"say": "add 2 meting rooms and a pantrey","want": [
+"room add Meeting room 2","room add Pantry 1"
+],"set": 7,"who": "office manager"
+},{
+"say": "70 pax now not 50","want": [
+"people set 70"
+],"set": 7,"who": "office manager"
+},{
+"say": "10 more ppl joining, need desks for them","want": [
+"people add 10"
+],"set": 7,"who": "office manager","alt": [
+[
+"people add 10 desks"
+]
+]
+},{
+"say": "bigger pantry, smaller gym","want": [
+"room size Pantry x1.25","room size Gym x0.8"
+],"set": 7,"who": "office manager","alt": [
+[
+"room size Pantry x1.25","room size Gym x0.75"
+]
+]
+},{
+"say": "lose the gym n add another store","want": [
+"room remove Gym","room add Store 1"
+],"set": 7,"who": "office manager"
+},{
+"say": "pantry 300 sq ft","want": [
+"room size Pantry 28m2"
+],"set": 7,"who": "office manager"
+},{
+"say": "boardroom for 20 near reception","want": [
+"room add Boardroom 1 for 20 front"
+],"set": 7,"who": "office manager","alt": [
+[
+"room size Boardroom for 20","room zone Boardroom front"
+]
+]
+},{
+"say": "i want a barista bar in the pantry","want": "pass","set": 7,"who": "office manager"
+},{
+"say": "should we have a nursing room?","want": "pass","set": 7,"who": "office manager"
+},{
+"say": "dont touch the meeting rooms","want": "pass","set": 7,"who": "office manager"
+},{
+"say": "the gym is fine where it is","want": "pass","set": 7,"who": "office manager"
+},{
+"say": "add quiet room x2","want": [
+"room add Quiet room 2"
+],"set": 7,"who": "office manager","alt": [
+[
+"room add Focus room 2"
+]
+]
+},{
+"say": "8 pax meeting room x 3","want": [
+"room add Meeting room 3 for 8"
+],"set": 7,"who": "office manager"
+},{
+"say": "wellness rm + prayer rm + 2 phonebooths","want": [
+"room add Wellness room 1","room add Prayer room 1","room add Phone booth 2"
+],"set": 7,"who": "office manager"
+},{
+"say": "no gym","want": [
+"room remove Gym"
+],"set": 7,"who": "office manager"
+},{
+"say": "director's office and 2 manager rooms","want": [
+"room add Director's office 1","room add Manager room 2"
+],"set": 7,"who": "office manager","alt": [
+[
+"room add Director office 1","room add Manager room 2"
+],
+[
+"room add Director's office 1","room add Manager office 2"
+],
+[
+"room add Director office 1","room add Manager office 2"
+]
+]
+},{
+"say": "can we squeeze in 15 more desks","want": [
+"people add 15 desks"
+],"set": 7,"who": "office manager","alt": [
+[
+"people add 15"
+]
+]
+},{
+"say": "add a training room for 30 and a library","want": [
+"room add Training room 1 for 30","room add Library 1"
+],"set": 7,"who": "office manager"
+},{
+"say": "swap the gym for a games room","want": [
+"room remove Gym","room add Games room 1"
+],"set": 7,"who": "office manager"
+},{
+"say": "meeting rooms should be 6 not 4","want": [
+"room set Meeting room 6"
+],"set": 7,"who": "office manager","alt": [
+[
+"room size Meeting room for 6"
+]
+]
+},{
+"say": "maybe a cafe later","want": "pass","set": 7,"who": "office manager"
+},{
+"say": "add a call centre for 40","want": [
+"room add Call centre 1 for 40"
+],"set": 7,"who": "office manager"
+},{
+"say": "print room and archive room please","want": [
+"room add Print room 1","room add Archive room 1"
+],"set": 7,"who": "office manager","alt": [
+[
+"room add Print room 1","room add Archive 1"
+]
+]
+},{
+"say": "add sick bay","want": [
+"room add Sick bay 1"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "add guardhouse at the entrance","want": [
+"room add Guardhouse 1 front"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Guardroom 1 front"
+]
+]
+},{
+"say": "armory 40sqm, tool store 20sqm","want": [
+"room add Armoury 1 40m2","room add Tool store 1 20m2"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "cook house for 200 pax","want": [
+"room add Cookhouse 1 for 200"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room size Cookhouse for 200"
+]
+]
+},{
+"say": "add lecture theatre 100 seats","want": [
+"room add Lecture theatre 1 for 100"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Lecture room 1 for 100"
+]
+]
+},{
+"say": "6 classrooms for 30 each","want": [
+"room add Classroom 6 for 30"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "add 2 changing rooms and a weights room","want": [
+"room add Changing room 2","room add Weights room 1"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "add a simulator hall 200m2","want": [
+"room add Simulator hall 1 200m2"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Simulator room 1 200m2"
+]
+]
+},{
+"say": "debrief room beside the briefing room","want": "pass","set": 7,"who": "camp quartermaster"
+},{
+"say": "we need an ops rm, planning rm and signal store","want": [
+"room add Ops room 1","room add Planning room 1","room add Signal store 1"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "bunks for 48","want": [
+"room add Bunk room 1 for 48"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room size Bunk room for 48"
+]
+]
+},{
+"say": "take out the armoury, its in another block","want": [
+"room remove Armoury"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "add commander's office and s1 office","want": [
+"room add Commander's office 1","room add S1 office 1"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Commander office 1","room add S1 office 1"
+]
+]
+},{
+"say": "put the dormitories on level 3","want": [
+"room floor Dormitory L3"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "add NCO mess and officers mess","want": [
+"room add NCO mess 1","room add Officers mess 1"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Mess hall 2"
+],
+[
+"room add Mess hall 1","room add Mess hall 1"
+],
+[
+"room add Nco mess 1","room add Officers mess 1"
+]
+]
+},{
+"say": "add a rifle range","want": "pass","set": 7,"who": "camp quartermaster"
+},{
+"say": "helipad on the roof","want": "pass","set": 7,"who": "camp quartermaster"
+},{
+"say": "add an obstacle course outside","want": "pass","set": 7,"who": "camp quartermaster"
+},{
+"say": "is the armoury secure enough?","want": "pass","set": 7,"who": "camp quartermaster"
+},{
+"say": "what size does an armoury have to be","want": "pass","set": 7,"who": "camp quartermaster"
+},{
+"say": "add a drying rm, a laundry rm and 2 stores","want": [
+"room add Drying room 1","room add Laundry 1","room add Store 2"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Drying room 1","room add Laundry room 1","room add Store 2"
+]
+]
+},{
+"say": "make the bunk rooms 50m2 each","want": [
+"room size Bunk room 50m2"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "add multi purpose hall 400 sqm","want": [
+"room add Multi-purpose hall 1 400m2"
+],"set": 7,"who": "camp quartermaster","alt": [
+[
+"room add Multi purpose hall 1 400m2"
+]
+]
+},{
+"say": "issue counter and packing room at the back","want": [
+"room add Issue counter 1 back","room add Packing room 1 back"
+],"set": 7,"who": "camp quartermaster"
+},{
+"say": "wheres the plant room","want": "pass","set": 7,"who": "facilities manager"
+},{
+"say": "FM office at the back","want": [
+"room add FM office 1 back"
+],"set": 7,"who": "facilities manager","alt": [
+[
+"room add Fm office 1 back"
+],
+[
+"room zone FM office back"
+]
+]
+},{
+"say": "add a janitor closet every floor","want": [
+"room add Janitor closet 1 per floor"
+],"set": 7,"who": "facilities manager","alt": [
+[
+"room add Cleaner's store 1 per floor"
+],
+[
+"room add Janitor's closet 1 per floor"
+]
+]
+},{
+"say": "4 lifts","want": [
+"lifts set 4"
+],"set": 7,"who": "facilities manager"
+},{
+"say": "extra staircase pls","want": [
+"stairs add 1"
+],"set": 7,"who": "facilities manager"
+},{
+"say": "bin centre","want": [
+"room add Bin centre 1"
+],"set": 7,"who": "facilities manager","alt": [
+[
+"room add Bin room 1"
+],
+[
+"room add Refuse room 1"
+]
+]
+},{
+"say": "server rm 5m x 4m","want": [
+"room add Server room 1 20m2"
+],"set": 7,"who": "facilities manager","alt": [
+[
+"room size Server room 20m2"
+]
+]
+},{
+"say": "add shower rooms, 2 of them","want": [
+"room add Shower room 2"
+],"set": 7,"who": "facilities manager"
+},{
+"say": "building 120ft x 80ft","want": [
+"size 36.6x24.4"
+],"set": 7,"who": "facilities manager","alt": [
+[
+"size 36.58x24.38"
+],
+[
+"size 37x24"
+],
+[
+"size 36.576x24.384"
+]
+]
+},{
+"say": "add bicycle parking","want": "pass","set": 7,"who": "facilities manager"
+},{
+"say": "move the toilets to the other side","want": "pass","set": 7,"who": "facilities manager"
+},{
+"say": "change the carpet in the meeting rooms","want": "pass","set": 7,"who": "facilities manager"
+},{
+"say": "how many lifts are there now","want": "pass","set": 7,"who": "facilities manager"
+},{
+"say": "if we add a floor do we need another lift","want": "pass","set": 7,"who": "facilities manager"
+},{
+"say": "40 x 22 m footprint, 4 storeys","want": [
+"size 40x22","storeys set 4"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "go up 2 more floors and drop the basement","want": [
+"storeys add 2","base remove"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "gfa 5000m2","want": "pass","set": 7,"who": "designer used to SketchUp"
+},{
+"say": "make floors 1200 sqm each","want": [
+"area 1200"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "meeting rms 4000 x 5000mm","want": [
+"room size Meeting room 20m2"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "less desks more collab space","want": "pass","set": 7,"who": "designer used to SketchUp"
+},{
+"say": "curved glass front","want": "pass","set": 7,"who": "designer used to SketchUp"
+},{
+"say": "add a 25 sqm store and a 12 sqm comms room on lvl 2","want": [
+"room add Store 1 25m2","room add Server room 1 12m2"
+],"set": 7,"who": "designer used to SketchUp","alt": [
+[
+"room add Store 1 25m2","room add Comms room 1 12m2"
+]
+]
+},{
+"say": "pantry to the front, stores to the back","want": [
+"room zone Pantry front","room zone Store back"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "actually go back to 3 floors","want": [
+"storeys set 3"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "remove 1 meeting room and 1 store","want": [
+"room remove Meeting room 1","room remove Store 1"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "level 2 should be all offices","want": "pass","set": 7,"who": "designer used to SketchUp"
+},{
+"say": "double the size of the pantry","want": [
+"room size Pantry x2"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "i didnt ask for a gym","want": [
+"room remove Gym"
+],"set": 7,"who": "designer used to SketchUp"
+},{
+"say": "not enough meeting rooms","want": "pass","set": 7,"who": "designer used to SketchUp"
 }
 ],"blind": {
 "4": {
 "date": "2026-12-22","first": "32 of 60 right, 9 wrong, 19 passed on","speakers": "office manager, clinic owner, camp quartermaster"
 },"5": {
 "date": "2026-12-22","first": "44 of 60 right, 5 wrong, 11 passed on","speakers": "office manager, clinic owner, camp quartermaster, facilities manager"
+},"7": {
+"date": "2026-12-23","first": "42 of 77 right, 20 wrong, 15 passed on","speakers": "office manager, camp quartermaster, facilities manager, designer used to SketchUp; short, misspelt, several asks in a line, mixed units, and questions or remarks that ask for no change"
 }
 }
 }
