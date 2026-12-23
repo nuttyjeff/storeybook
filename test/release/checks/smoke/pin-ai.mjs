@@ -26,7 +26,7 @@ const objs=pg=>ev(pg,()=>JSON.stringify([window.__osp.S().objs,window.__osp.S().
 const find=(pg,re)=>ev(pg,re=>window.__osp.S().objs.filter(q=>new RegExp(re).test((q.code||'')+' '+(q.name||''))).map(q=>({id:q.id,x:q.x,y:q.y,name:q.name})),re);
 /* the 401, 429 and broken-line answers are deliberate: the browser's own line about them is dropped, anything else still fails the check */
 const quiet=(pg,re)=>{for(let i=pg.errs.length-1;i>=0;i--)if(re.test(pg.errs[i]))pg.errs.splice(i,1)};
-const LIMITREFUSED=/status of (401|429|500|503)|ERR_CONNECTION|Failed to load resource|restricted network port 9b/;
+const LIMITREFUSED=/status of (401|429|500|503)|ERR_CONNECTION|Failed to load resource|restricted network port 9/;
 export const checks=[
 T('s-pin-ai-sends','With an AI connected, "delete this @ai" and Enter on a desk sends one request to that AI, with the words and the exact place (floor, point, room with its id, the thing the pin is on, the near things with ids and sizes, the air duct over it) and only this floor in short; the instructions are the same as for any request; the answer waits as a preview; Accept resolves the pin and one Undo takes back the change and the status together',
   p=>({reply:'Removed the desk at the pin.',commands:[{do:'delete',ids:[p.pin_is_on]}]}),async(pg,d,F,X)=>{d.e=await setup(pg);await connect(pg,X.url);const[k]=await find(pg,'WS1470'),other=await pin(pg,10000,1000,'a private remark on another pin'),id=await pin(pg,k.x,k.y,'');
