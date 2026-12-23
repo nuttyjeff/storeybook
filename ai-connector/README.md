@@ -25,7 +25,14 @@ planner and checks, leaves pins and proposes changes. Proposals show as a previe
 - *another AI*: it needs a public identity document on the same web address as its return. The page shows that address in large type, the person must have chosen
   "Another AI" and must type the letters StoreyBook shows. It starts as read only.
 
-**Where a permission is looked at.** By the site, by the link object, and again by the tab. The AI is never relied on to keep to it.
+**Where a permission is looked at.** By the site, by the link object, and again by the tab. The AI is never relied on to keep to it. Each change of an agent carries the time
+the person made it (`rev`), so that an older tab that reconnects cannot give back what was taken away.
+
+**A lost answer.** A refresh token just replaced works once more for 30 seconds, for an app that never got its answer or asked twice at once. After that, use of an old one ends
+that sign-in, as the standard asks.
+
+**A flood.** One link answers so many requests a minute. New made-up sign-ins on many made-up links are not held back here: that is for a rate limit on the site, which is the
+owner's to set. It must not count by network address alone, since one AI's servers send for all its people from few addresses.
 
 ## Run it on one computer
 
