@@ -1,28 +1,40 @@
-# StoreyBook connector for Claude (trial, not deployed)
+# StoreyBook AI Connector (trial, not deployed)
 
-Lets a person's own Claude (its web, desktop and phone apps, on their own plan) read the plan open in their StoreyBook tab and propose changes to it. Proposals show
-as a preview in StoreyBook; only the person can press Accept. StoreyBook never sees or handles their Claude account, makes no AI request, and uses no key.
+Lets a person connect an AI they already have, on their own plan with its maker, to the plan open in their StoreyBook tab. The AI reads the plan, asks StoreyBook's own
+planner and checks, leaves pins and proposes changes. Proposals show as a preview; only the person can press Accept. It is a standard MCP server with standard sign-in
+(OAuth 2.1 with PKCE) and relies on nothing that only one vendor does. StoreyBook never sees or handles anyone's account with their AI, makes no AI request, and uses no key.
 
-- `service.js`: what the site answers on `/api/connector/*` and `/.well-known/oauth-*`. The Pages Functions in `functions/` are one line each and import it.
-- `mcp.js`: the Model Context Protocol (both the style with `initialize` and 2026-07-28) and the five tools.
+- `service.js`: what the site answers on `/api/ai-connector/*` and `/.well-known/oauth-*`. The Pages Functions in `functions/` are one line each and import it.
+- `mcp.js`: the Model Context Protocol (the style with `initialize`, and 2026-07-28) and the seven tools: read_plan, check_plan, propose_changes, design, comment,
+  read_pin, guide. An agent is only told of the tools it may use.
+- `agents.js`: a person's own agents. Each has an address, `/api/ai-connector/mcp/<word>`, a name, a permission (read, comment, change) and disciplines.
+- `identity.js`: who is asking. `known.js`: the AIs whose addresses were read on their makers' own pages. Data only; no AI is treated in any other way in the code.
 - `page.js`: the sign-in page.
-- `link.js`: the Durable Object, one for each linked browser, where Claude's request and the open tab meet. It stores hashes of tokens and never a plan.
+- `link.js`: the Durable Object, one for each linked browser, where the AI's request and the open tab meet. It stores hashes of tokens and never a plan.
 - `worker.js`, `wrangler.toml`: the Worker that holds that class. It has no public address.
-- `common.js`: the limits, in one place.
-- The app's side is `src/app/583-connector*.js`, shown only with `?connector=1` in the address.
+- `common.js`: the limits, in one place. They are starting values, not from a source.
+- The app's side is `src/app/582-ai-connector-agents.js`, `583-ai-connector.js` and `584-ai-connector-link.js`, shown only with `?aiconnector=1` in the address.
 
-**Off by default.** Every address answers 404 until the Pages project has a Durable Object binding named `LINK` to the class `Link` of the Worker `storeybook-link`.
-Deploying the Worker and adding the binding are the owner's decisions. There is no secret to set.
+**Off by default.** Every address answers 404 until the Pages project has a Durable Object binding named `LINK` to the class `Link` of the Worker
+`storeybook-ai-connector`. Deploying the Worker and adding the binding are the owner's decisions. There is no secret to set.
 
-**Only Claude can link.** A sign-in returns only to `https://claude.ai/api/mcp/auth_callback`. On `localhost` or `127.0.0.1`, and nowhere else, `CONNECTOR_TEST_CALLBACK`
-(and `CONNECTOR_TEST_CLIENT`) may name a stand-in for checks.
+**Who may sign in.** Three kinds, each shown to the person before they press Connect:
+
+- *known*: its identity document or return address is in `known.js`.
+- *on this computer*: the sign-in returns to `127.0.0.1` or `localhost`. The page says that its name is not checked.
+- *another AI*: it needs a public identity document on the same web address as its return. The page shows that address in large type, the person must have chosen
+  "Another AI" and must type the letters StoreyBook shows. It starts as read only.
+
+**Where a permission is looked at.** By the site, by the link object, and again by the tab. The AI is never relied on to keep to it.
 
 ## Run it on one computer
 
 With wrangler installed outside the repository, from a copy of the repository:
 
-    cd connector && wrangler dev --local --port 8798
-    wrangler pages dev deploy --port 8799 --do LINK=Link@storeybook-link -b CONNECTOR_TEST_CALLBACK=http://127.0.0.1:8797/callback
+    cd ai-connector && wrangler dev --local --port 8808
+    wrangler pages dev deploy --port 8809 --do LINK=Link@storeybook-ai-connector
 
-Claude itself cannot reach an address on your own computer: linking the real Claude needs a public https address.
-The checks `smoke` (ids `connector-*`) run the server's code without wrangler, with a small stand-in for the Durable Object runtime.
+On `localhost` or `127.0.0.1`, and nowhere else, `AI_CONNECTOR_TEST` may hold stand-ins for checks, as JSON: `{"known":[...],"docs":{"https://address":"http://127.0.0.1:port/file"}}`.
+
+An AI that runs on this computer can sign in to it. One that runs on its maker's servers cannot reach this computer: linking those needs a public https address.
+The smoke checks (ids `s-aic-*`) run the app's side with the calls an AI would send, and no AI.
