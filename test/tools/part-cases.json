@@ -169,5 +169,12 @@
 {"at": "desk", "say": "move this 500 left or add a cactus", "want": "none", "set": 2},
 {"at": "chairs", "say": "delete the chair and paint the wall", "want": "none", "set": 2},
 {"at": "desk", "say": "move this 500 left and add a cactus on it", "want": "none", "set": 2},
-{"at": "desk", "say": "this is too close to a cactus, move this 500 left", "want": "none", "set": 2}
+{"at": "desk", "say": "this is too close to a cactus, move this 500 left", "want": "none", "set": 2},
+{"say": "add a store and paint it red", "want": "none", "set": 1},
+{"say": "10 people fewer and a sauna", "want": "none", "set": 1},
+{"say": "add 2 stores less and a sauna", "want": "none", "set": 1},
+{"say": "add a gym and a sauna wing", "want": ["room add Gym 1"], "set": 1},
+{"say": "add a gym and a delay", "want": "none", "set": 1},
+{"say": "add a gym and a refund", "want": ["room add Gym 1"], "set": 1},
+{"say": "10 people more and a sauna", "want": ["people add 10"], "set": 1}
 ]}
