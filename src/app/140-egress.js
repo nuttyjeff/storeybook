@@ -7,8 +7,8 @@ let EG={on:false,res:null,img:null,geo:null};
 function curLv(){return S.bld?bldLevel(S).id:null}
 function visPins(){const cl=curLv();return (S.pins||[]).filter(p=>!p.lv||!S.bld||p.lv===cl)}
 function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(240,fs(11));let s='';
-  ps.forEach((p,idx)=>{const cls='pin-m'+(p.done?' done':'')+(pinSel===p.id?' sel':'');
-    s+=`<g class="${cls}" data-pin="${p.id}" transform="translate(${p.x},${p.y})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${p.done?'✓':pinNo(p)}</text></g>`});
+  ps.forEach((p,idx)=>{/* the pin's status by shape as well as colour (581-pin-ask.js): its number while open, three dots while a change for it waits for Accept or Undo, a tick when resolved, "!" beside the number when the assistant could not do it */const st=typeof pinAskState==='function'?pinAskState(p):(p.done?'done':'open'),cls='pin-m'+(st==='done'?' done':st==='open'?'':' '+st)+(pinSel===p.id?' sel':'');
+    s+=`<g class="${cls}" data-pin="${esc(p.id)}" transform="translate(${+p.x||0},${+p.y||0})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${st==='done'?'✓':st==='wait'?'…':Number(pinNo(p))||''}</text>${typeof pinAskMark==='function'?pinAskMark(p,r):''}</g>`});
   return s}
 const egressVis=o=>visible(o);
 function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}

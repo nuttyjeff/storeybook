@@ -172,7 +172,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   v3w.addEventListener('pointercancel',e=>{if(arr3&&e.pointerId===arr3.pid)arr3Off()},true);
   cv.addEventListener('pointerup',e=>{if(WALK.on){down=null;return}if(e.defaultPrevented)return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4||e.button!==0)return;down=null;
     if(d3TapTool(tool)){const w=floorAt(e);if(!w)return;const p=[Math.round(w[0]),Math.round(w[1])];
-      if(tool==='pin'){checkpoint();S.pins=S.pins||[];const pin=newPin(p[0],p[1]);S.pins.push(pin);markDirty();setTool('select');build3D();openPin(pin.id);return}
+      if(tool==='pin'){checkpoint();S.pins=S.pins||[];const pin=newPin(p[0],p[1]);S.pins.push(pin);markDirty();setTool('select');build3D();openPin(pin.id);/* said plainly: the pin is kept, and 3D does not draw pins yet */toast(`Pin ${Number(pinNo(pin))||''} is on the plan. Pins do not show in 3D yet.`);return}
       const sw=P.snap?[snapV(p[0]),snapV(p[1])]:p;const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:250,gid:null};addObjs([o],true);setTool('select');showTab('sel');build3D();toast('Label added: type its text in Details. Labels show on the 2D plan and in exports');focusLabelText();return}
     if(tool==='paint'){const rr=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-rr.left)/rr.width)*2-1,-((e.clientY-rr.top)/rr.height)*2+1),camera);
       const hits=rc.intersectObjects(group.children,true);let mesh=null,top=null,topHit=null;for(const h of hits){let m=h.object;while(m&&!m.userData.id&&!m.userData.paint)m=m.parent;if(m&&(m.userData.id||m.userData.paint)){mesh=m;top=h.object;topHit=h;break}}

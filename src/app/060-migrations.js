@@ -122,6 +122,21 @@ function normObj(o,seen){
     /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}/* the mark of a run the electrical layout laid */if(n.laid!=null&&!(typeof n.laid==='string'&&/^[0-9a-z]{1,8}$/.test(n.laid)))delete n.laid}
   return n;
 }
+/* review pins from a file (23 Dec 2026, with the pins that call the assistant, 581-pin-ask.js). A pin's id and number are written into the page, so one
+   from someone else's file is made safe here: the id must look like an id or a new one is given, the number must be a whole number, the comment and the
+   names must be text, a reply must be a reply, and the assistant's record must be one of the three it writes. Nothing is added to a pin that was right, so
+   an old plan opens as it was saved. The limits are guards against a hostile file, set far above any real review: nothing a person wrote is cut */
+const PIN_LIM={pins:2000,replies:200,text:10000,name:80};
+function pinClean(L,notes){let cut=0;const str=(v,n)=>{if(typeof v!=='string')return'';if(v.length>n){cut++;return v.slice(0,n)}return v},when=v=>typeof v==='string'&&v.length<=40,seen=new Set();
+  let out=L.filter(p=>p&&typeof p==='object'&&!Array.isArray(p)).map(p=>{const q=Object.assign({},p);q.x=num(q.x,0);q.y=num(q.y,0);
+    if(!(typeof q.id==='string'&&SAFE_ID.test(q.id))||seen.has(q.id))q.id=uid();seen.add(q.id);if(q.lv!=null&&!(typeof q.lv==='string'&&SAFE_ID.test(q.lv)))q.lv=null;
+    if(q.no!=null&&!(Number.isInteger(q.no)&&q.no>0&&q.no<1e9))delete q.no;if(q.text!=null)q.text=str(q.text,PIN_LIM.text);if(q.done!=null&&typeof q.done!=='boolean')q.done=!!q.done;
+    ['by','doneBy'].forEach(k=>{if(q[k]!=null)q[k]=str(q[k],PIN_LIM.name)});['at','doneAt'].forEach(k=>{if(q[k]!=null&&!when(q[k]))delete q[k]});
+    if(q.replies!=null){if(!Array.isArray(q.replies))delete q.replies;else{let R=q.replies.filter(r=>r&&typeof r==='object'&&!Array.isArray(r));if(R.length>PIN_LIM.replies){cut++;R=R.slice(0,PIN_LIM.replies)}
+      q.replies=R.map(r=>{const z=Object.assign({},r,{by:str(r.by,PIN_LIM.name),at:when(r.at)?r.at:'',text:str(r.text,PIN_LIM.text)});if(z.ai!=null){if(z.ai)z.ai=1;else delete z.ai}return z})}}
+    if(q.ai!=null){const a=q.ai;if(a&&typeof a==='object'&&['done','failed','undone'].includes(a.st)){const z={st:a.st};if(when(a.at))z.at=a.at;if(a.via==='here'||a.via==='ai')z.via=a.via;const I=Array.isArray(a.ids)?a.ids.filter(i=>typeof i==='string'&&SAFE_ID.test(i)).slice(0,8):[];if(I.length)z.ids=I;q.ai=z}else delete q.ai}
+    return q});
+  if(out.length>PIN_LIM.pins){cut++;out=out.slice(0,PIN_LIM.pins)}if(cut&&notes)notes.push('Some review comments in this file were longer, or more, than the planner keeps: the rest was left out');return out}
 /* any saved plan, any version -> current in-memory plan */
 const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
@@ -146,7 +161,7 @@ function migratePlan(raw,asIs){
     ['brief','prog','cost','fire','style','section'].forEach(k=>{if(out[k]!=null&&(typeof out[k]!=='object'||Array.isArray(out[k]))){delete out[k];dropped.push(k)}});
     /* the cost plan's typed rates (473-cost-plan.js): numbers only, anything else is left out */if(out.cost&&out.cost.plan!==undefined){const q=cpClean(out.cost.plan);out.cost=Object.assign({},out.cost);if(q)out.cost.plan=q;else{delete out.cost.plan;dropped.push('cost plan')}}
     if(out.brief&&!Array.isArray(out.brief.rooms)){delete out.brief;dropped.push('brief')}
-    if(Array.isArray(out.pins))out.pins.forEach(p=>{if(!p||typeof p!=='object')return;p.x=num(p.x,0);p.y=num(p.y,0);if(p.replies!=null&&!Array.isArray(p.replies))delete p.replies});
+    if(Array.isArray(out.pins))out.pins=pinClean(out.pins,notes);
     const known=new Set(PLAN_KEYS);Object.keys(out).forEach(k=>{if(!known.has(k)&&out[k]&&typeof out[k]==='object'&&tooDeep(out[k],12)){delete out[k];dropped.push(k)}});
     if(dropped.length)notes.push(`${dropped.length} damaged ${dropped.length===1?'part':'parts'} of the file (${dropped.join(', ')}) ${dropped.length===1?'was':'were'} left out`)}
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
