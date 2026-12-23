@@ -198,13 +198,13 @@ function dsStructNote(){const F=svcClashAll().map(f=>({name:f.name,n:f.list.filt
    o: {systems:[...], floors:[level ids] or null for every floor, replace:true to redraw what is there, set:{head, diff, ...}}
    Gives {lines:[text], floors:[{floor, system, runs, devices, moved, ms}], left:[text], clashes, open, ms}. No undo step and nothing redrawn: the caller does both */
 function designServices(o){const t0=performance.now();ensureBld(S);const wasRoof=roofMode;if(wasRoof)switchFloor(S.bld.active);const b=S.bld,L=b.levels,nm=levelNames(b),act=b.active,lines=[],left=[],per=[],notes=new Set(),note=t=>notes.add(t);dsOver=o.set||null;const mine=svcByHand();
-  dsMoveRisers=!!o.replace&&!o.floors;dsPick={};dsNoRoom=new Map();const beamSay=new Map(),pick=L.filter(l=>!o.floors||o.floors.includes(l.id)),spr=sprNow(),/* everything: sprinklers only on the floors a rule or the brief asks for them, and drawn again where there are some and "replace" is set. By name: wherever they are asked for */wet=o.systems?pick:pick.filter(l=>spr.on.has(l.id)||(o.replace&&(floorObjsOf(S,l.id)||[]).some(sprPart))),sys=DS_ORDER.filter(k=>o.systems?o.systems.includes(k):k!=='sprinklers'||wet.length);
+  dsMoveRisers=!!o.replace&&!o.floors;dsPick={};dsNoRoom=new Map();const beamSay=new Map(),pick=L.filter(l=>!o.floors||o.floors.includes(l.id)),spr=sprNow(),/* everything: sprinklers only on the floors a rule or the brief asks for them, and drawn again where there are some and "replace" is set. By name: wherever they are asked for */wet=o.systems?pick:pick.filter(l=>spr.on.has(l.id)||(o.replace&&(floorObjsOf(S,l.id)||[]).some(sprHead))),sys=DS_ORDER.filter(k=>o.systems?o.systems.includes(k):k!=='sprinklers'||wet.length);
   if(!o.systems)lines.push((sprOver(spr)||sprSay(spr)+'.')+(wet.length?'':' None are drawn.'));
   /* drawn again on a floor with beams: everything to be replaced goes first, so that nothing is laid round a run that is about to go */const gone=new Set();
   try{if(o.replace&&dsBeams())pick.forEach(l=>sys.forEach(k=>{const i=L.indexOf(l),on=k==='drainage'?L[i-1]:l;if(!on)return;dsGo(on);dsClear(k);gone.add(k+on.id)}));
     sys.forEach(k=>{const D=DS_SYS[k],top=[],done=[];/* the floors this system is on, so a riser goes no further than it is needed */
       let use=L.map((l,i)=>i);if(k!=='air'&&k!=='sprinklers'){syncFloorOut(S);use=use.filter(i=>{const q=floorObjsOf(S,L[i].id);return k==='exhaust'?dsRooms(q).some(r=>DS_EXH.includes(r.kind)):q.some(x=>isSan(x)||(k==='drainage'&&x.shape==='dft'))})}
-      else use=use.filter(i=>{const q=floorObjsOf(S,L[i].id);return q.some(x=>x.t==='room')&&(k==='air'||wet.includes(L[i])||spr.on.has(L[i].id)||q.some(sprPart))});
+      else use=use.filter(i=>{const q=floorObjsOf(S,L[i].id);return q.some(x=>x.t==='room')&&(k==='air'||wet.includes(L[i])||spr.on.has(L[i].id)||q.some(sprHead))});
       if(!use.length){lines.push(`${D.n}: nothing on the plan needs them (${k==='exhaust'?'no room is named as a toilet or pantry':k==='air'||k==='sprinklers'?'there are no rooms':'there are no sanitary fittings'}).`);return}
       const lo=use[0],hi=use[use.length-1];
       (k==='sprinklers'?wet:pick).forEach(l=>{const i=L.indexOf(l);if(!use.includes(i))return;const t1=performance.now();let on=l;
@@ -273,7 +273,7 @@ const dsHeight=()=>{const st=levelStack(S.bld);return S.bld.levels.reduce((a,l,i
    floor. "No sprinklers" does not outrank a rule: they are drawn, and sprOver says so.
    Not measured: height of the building an existing floor is part of, fire compartments of more than one storey, atria (MEC-08), homes mixed with other uses (MEC-07).
    Gives {said, tenant, on: Map(level id -> rule or ''), rules: [{rule, floors, why, over}], up: every floor above ground has them} */
-const SPR_TALL=24000,SPR_ONE={area:4000,vol:15000},sprPart=o=>!!o&&(o.shape==='dsp'||/^sp[mb]$/.test(o.sys||''));
+const SPR_TALL=24000,SPR_ONE={area:4000,vol:15000},sprPart=o=>!!o&&(o.shape==='dsp'||/^sp[mb]$/.test(o.sys||'')),/* a floor with heads is a sprinklered floor; the main to the pumps on another is not */sprHead=o=>!!o&&o.shape==='dsp';
 const sprHomes=t=>/\b(apartments?|condominiums?|condo|flats|residential|dwellings?|hdb)\b/i.test(t)&&!/\b(offices?|hotels?|clinics?|schools?|shops?|serviced)\b/i.test(t);
 function sprWork(q){const L=q.levels,up=L.filter(l=>!l.b),on=new Map(),rules=[],top=up.reduce((a,l)=>Math.max(a,l.ffl),0),put=(rule,F,why,over)=>{if(!F.length)return;rules.push({rule,floors:F.map(l=>l.name),why,over});F.forEach(l=>{if(!on.has(l.id))on.set(l.id,rule)})};
   if(top>SPR_TALL&&!q.homes)put('MEC-04',L,'over 24 m',`on every storey of a building over 24 m high, and the top floor here is ${(top/1000).toFixed(1)} m up`);put('MEC-06',L.filter(l=>l.b),'basements','in basements (one that is open enough to the air can be exempt)');
