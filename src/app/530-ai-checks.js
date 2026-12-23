@@ -66,8 +66,10 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc')){return aiDesignStart({q,files:AI.files.slice()})}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
   if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
+  if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
   if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q)}
   /* a change to a planned building the app can make itself, or an offer to send it on (579-ai-words.js) */if(typeof over!=='string'&&q&&typeof wordsTry==='function'&&wordsTry(q)){ta.value='';return}
+  /* no AI connected: the free designer answers, never a provider's error (492-ease-start.js) */if(typeof over!=='string'&&q&&startFree(q)){ta.value='';return}
   if(typeof over!=='string')AI.briefOn=false;
   const docs=AI.files.some(f=>f.kind==='doc'&&f.text),briefFirst=typeof over!=='string'&&docs&&$('#ai-briefchk').checked;if(!q&&!briefFirst){if(AI.files.length)toast('Say what to do with the attached file');return}
   if(!aiIsP()&&!aiModel(aiCfg())){await aiTest();if(!aiModel(aiCfg())){aiAddMsg('ai',$('#ai-conn').textContent);return}}

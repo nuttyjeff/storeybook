@@ -119,14 +119,14 @@ const toTab=async(r,tab,label)=>{if(phoneOf(r)){if(!await r.pg.evaluate(()=>!doc
 /* the owner's own example of what a person asks the assistant (CLAUDE.md, 18 Dec 2026; interview-cases.json, case "owner") */
 const OWNER_ASK='I have a 1000 sqm place and I need to fit in 120 pax staff with 2 meeting rooms, a toilet, a pantry and a store';
 export const JOURNEYS=[
- {id:'assistant',nm:'First visit to a first building through the assistant: the interview, then Accept',best:{desk:7,touch:7,phone:7},run:async r=>{const pg=r.pg;await firstVisit(r);
-   await r.press('[data-st-go=ai]','Describe a building');await r.type('#st-say',OWNER_ASK);await r.press('[data-st-go=next]','Next');await sleep(500);await r.look('the assistant opens');
+ {id:'assistant',nm:'First visit to a first building through the assistant: the interview, then Accept',best:{desk:6,touch:6,phone:6},run:async r=>{const pg=r.pg;await firstVisit(r);
+   await r.press('[data-st-go=ai]','Describe a building');await r.type('#st-say',OWNER_ASK);r.ask();await r.press('[data-st-go=next]','Next');await sleep(500);await r.look('the assistant opens');
    if(!await pg.evaluate(()=>!document.querySelector('#ai-panel').hidden)){await r.find('dead','#ai-panel','after Next the assistant did not open');throw new Error('no assistant')}
    const card=ms=>r.until(()=>[...document.querySelectorAll('#iv-card')].some(e=>e.offsetHeight>0),null,ms);const wall=()=>pg.evaluate(()=>{const e=document.querySelector('.ai-set');return !!e&&e.open&&e.getClientRects().length>0});
    if(await wall()){/* a visitor has no passcode: the way on is the free tab, if they find it */const b=await pg.evaluate(()=>{const r=document.querySelector('.ai-set').getBoundingClientRect();return[r.left,r.top,r.width,r.height]});
      await r.find('dead','passcode','after Next a passcode form covers the assistant and Send is greyed out behind it; nothing on it says that the free built-in designer can do this',b);if(!await pg.$('#ai-tabs [data-builtin]'))throw new Error('no way on without a passcode');
      await r.press('#ai-tabs [data-builtin]','the Built in tab');if(await wall())await r.press('#ai-panel [data-ai=setdone]','Done')}
-   r.ask();await r.press('#ai-send','Send');
+   /* since 23 Dec 2026 Next starts the questions itself when no AI is connected; before that Send did */if(!await card(1500)){r.ask();await r.press('#ai-send','Send')}
    if(!await card(5000)){/* Send did not design: what a visitor is told, and the way on, if there is one */const say=await pg.evaluate(()=>{const m=[...document.querySelectorAll('#ai-log > *')].pop();return((m&&m.innerText)||document.querySelector('#ai-conn').innerText).replace(/\s+/g,' ').slice(0,160)});
      await r.find('dead','send','Send after the start card designs nothing without a passcode; it says: "'+say+'". The free built-in designer is one tab away and is not offered');if(!await pg.$('#ai-tabs [data-builtin]'))throw new Error('no way on without a passcode');
      await r.press('#ai-tabs [data-builtin]','the Built in tab');const q=await pg.evaluate(()=>document.querySelector('#ai-in').value);if(!q)await r.type('#ai-in',OWNER_ASK);r.ask();await r.press('#ai-send','Send again');if(!await card(15000)){await r.find('dead','#iv-card','with Built in chosen, Send still brings no questions');throw new Error('no interview')}}
