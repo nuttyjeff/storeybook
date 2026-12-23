@@ -258,6 +258,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
 
+- [ ] **Several blocks on one site (owner, 24 Dec: the next large piece after the interview).** A camp or campus as separate sleeping, dining, training and office blocks from one brief.
 - [ ] **Multi-storey car park as a full building (owner, 24 Dec).** Structure, services, fire safety and cost, in a plan of its own, from rules read at source. Replaces the outline.
 - [ ] **Several height limits on one site.** After the single figure is on main.
 - [ ] **Opening book, two older faults on main.** The phone lamp comes back dimmer than it was (`p-book-lamp`, 3 of 3 runs), and turning the book jumps now and then (`s-book-orbit-smooth`, 1 of 3).
