@@ -26,14 +26,14 @@ function wtPick(p,tol){const H=[];S.objs.forEach(o=>{if(!(o.t==='room'||o.t==='w
     else wtSidesOf(o).forEach(q=>{const d=segDist(p[0],p[1],q.a,q.b),t=(+P.wall||0)/2;if(d<=t+tol)H.push(Object.assign(q,{d:Math.max(0,d-t)}))})});if(!H.length)return null;const m=Math.min(...H.map(q=>q.d));return H.filter(q=>q.d<=m+20).sort((a,b)=>a.L-b.L)[0]}
 /* a click with the tool. in3D: only a wall that was hit counts */
 function wtClick(p,alt,tol,in3D){const q=wtPick(p,tol);if(alt){if(q){const n=wtSideNow(q);wtTool(n.k);toast('Picked up: '+wtName(n.k))}return}
-  if(q){if(wtSet([q],{k:WTU.k}))toast(`${wtName(WTU.k)}: ${(q.L/1000).toFixed(1)} m of wall`);return}if(in3D)return toast('Click a wall');
-  const r=S.objs.filter(o=>o.t==='room'&&!o.nowall&&visible(o)&&pointInPoly(p[0],p[1],o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];if(!r)return toast('Click a wall, or inside a room');if(wtSet(wtSidesOf(r),{k:WTU.k}))toast(`${wtName(WTU.k)}: all ${r.pts.length} walls of ${r.name}`)}
+  if(q){if(wtSet([q],{k:WTU.k})>0)toast(`${wtName(WTU.k)}: ${(q.L/1000).toFixed(1)} m of wall`);return}if(in3D)return toast('Click a wall');
+  const r=S.objs.filter(o=>o.t==='room'&&!o.nowall&&visible(o)&&pointInPoly(p[0],p[1],o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];if(!r)return toast('Click a wall, or inside a room');if(wtSet(wtSidesOf(r),{k:WTU.k})>0)toast(`${wtName(WTU.k)}: all ${r.pts.length} walls of ${r.name}`)}
 /* the wall under a click in the 3D view, from what the pointer meets first */
 function wtClick3D(e,cv,camera,group,THREE){const R=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-R.left)/R.width)*2-1,-((e.clientY-R.top)/R.height)*2+1),camera);
   for(const h of rc.intersectObjects(group.children,true)){let m=h.object;while(m&&!m.userData.id&&!m.userData.paint)m=m.parent;if(!m)continue;if(m.userData.paint!=='wall')break;wtClick([h.point.x*1000,h.point.z*1000],e.altKey,60,true);return}toast('Click a wall')}
 /* on a phone Details is shut while a tool is on, so the types are on a strip, as Paint's colours are */
 let wtStripEl=null;
-function wtStrip(){if(tool!=='walltype'&&!wtStripEl)return;const on=tool==='walltype'&&PHONE();if(on&&!wtStripEl){const el=wtStripEl=document.createElement('div');el.id='wtstrip';el.className='paintstrip';el.innerHTML='<select aria-label="Wall type" style="flex:1;min-width:0"></select><button class="btn sm" type="button" data-ws="done">Done</button>';$('#main').appendChild(el);
+function wtStrip(){if(tool!=='walltype'&&!wtStripEl)return;const on=tool==='walltype'&&PHONE();if(on&&!wtStripEl){const el=wtStripEl=document.createElement('div');el.id='wtstrip';el.className='paintstrip';el.innerHTML='<select aria-label="Wall type" style="flex:1;min-width:0;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px"></select><button class="btn sm" type="button" style="min-height:44px" data-ws="done">Done</button>';$('#main').appendChild(el);
     el.addEventListener('change',e=>{if(e.target.tagName==='SELECT')wtTool(e.target.value)});el.addEventListener('click',e=>{if(e.target.closest('[data-ws]'))setTool('select')})}
   if(!wtStripEl)return;wtStripEl.hidden=!on;if(on)wtStripEl.querySelector('select').innerHTML=['',...WT_KEYS].map(k=>`<option value="${k}"${WTU.k===k?' selected':''}>${esc(wtName(k))}</option>`).join('')}
 /* the pieces of Details that are ours */
