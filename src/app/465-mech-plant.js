@@ -10,7 +10,7 @@
       Every room size and place that no rule gives is a starting value and the reply says so.
    2. puts the equipment in them (as the rooms are planned; the design steps plumb.plant and fire.plant do it for rooms drawn by hand): sectional tank modules, a duty and a standby
       pump, clear of the door. Nothing is sized: tank sizes wait for SS CP 52 and the plumbing engineer.
-   3. joins each riser to its plant (steps plumb.plantpipe and fire.plantpipe) and gives a one-line diagram of each system for the sheets (plantRiserDiagram).
+   3. joins each riser to its plant (steps plumb.plantpipe and fire.plantpipe) and 478-sheets-6-risers.js draws each system as a one-line diagram.
    4. reviews it: a plant room missing or empty, a riser that reaches no plant, a shaft that does not line up.
    5. keeps what the app laid out apart from what a person drew (svcAuto), so that planning rooms afresh takes only its own away.
    No figure here is a rule unless it names one. Advisory: a qualified person must check it. */
@@ -120,7 +120,7 @@ REVIEW_CHECKS.push({id:'svc.plant',disc:'plumb',run:()=>{const out=[],seen=new S
     out.push({id:'svc.plant:empty:'+r.id,disc:K.disc,sev:'should',rule:K.rule,floor:f,ids:[r.id],at:(b=>[Math.round((b.x0+b.x1)/2),Math.round((b.y0+b.y1)/2)])(bboxPts(r.pts)),text:`"${r.name}" has no ${K.eq==='pumps'?'pumps':'tank'} in it yet: lay out the plant.`,fix:null})}));
   const want=[];if(w.on.size){want.push(['sprPump','Sprinkler pump room','MEC-09','fire'],['sprTank','Sprinkler tank room','MEC-04','fire'])}if(plantTop({storeys:nUp})>60000)want.push(['wrPump','Wet riser pump room','MEC-02','fire'],['wrTank','Wet riser tank room','MEC-47','fire']);
   want.forEach(([k,name,rule,disc])=>{if(!seen.has(k))out.push({id:'svc.plant:none:'+k,disc,sev:'should',rule,floor:'',ids:[],at:null,text:`No ${name.toLowerCase()} is on the plan, and rule ${rule} asks for one. Plan the rooms again or draw it, then lay out the plant.`,fix:null})});return out}});
-/* ================= slice 2: the risers joined to their plant =================
+/* ================= the risers joined to their plant =================
    The floors' mains already join their riser (the layout, and the review's mep.source check names a main that reaches no riser and no plant). This joins the
    foot or the head of each riser to the plant that feeds it, on the floor where that plant stands, with a pipe at the system's own level and a drop to each
    piece of plant:
@@ -170,22 +170,3 @@ REVIEW_CHECKS.push({id:'svc.riser',disc:'plumb',run:()=>{const out=[];ensureBld(
   (b.cores||[]).filter(isRiser).forEach(q=>{const[lo,hi]=coreRange(b,q);let inn=[],outF=[];dsEach((objs,f,i)=>{if(i<lo||i>hi)return;/* a shaft is one item through the floors it serves */const sh=(b.cores||[]).some(o=>isCore(o)&&o.shape==='shaft'&&(([m,z])=>m<=i&&z>=i)(coreRange(b,o))&&svcInItem(o,[q.x,q.y],-Math.min(q.w||0,q.d||0)/2));(sh?inn:outF).push(f)});
     if(inn.length&&outF.length)out.push({id:'svc.riser:shaft:'+q.id,disc:TEAM_SYS&&TEAM_SYS[svcSys(q)]||'mech',sev:'should',rule:'',floor:outF[0],ids:[q.id],at:[Math.round(q.x),Math.round(q.y)],text:`The ${SVC_SYS[svcSys(q)].n.toLowerCase()} riser is in a shaft on ${inn.join(', ')} but not on ${outF.join(', ')}: the shafts do not line up. Line them up, or move the riser.`,fix:null})});
   return out}});
-/* ================= slice 3: a one-line riser diagram for each system =================
-   plantRiserDiagram(sys) -> {id, sys, title, svg, w, h, notes} or null when the system has no riser: the floors as lines, bottom first, the riser(s) up through
-   the floors they serve, the plant where it stands, and on each floor the length of that system's runs there. Nothing is sized: it says so on the drawing.
-   For the drawing sheets: SHEET_DIAGRAMS lists {id, disc, title, make()} for every system; a sheet calls make() and places the svg (mm-free: a schematic,
-   not to scale). */
-var SHEET_DIAGRAMS=SHEET_DIAGRAMS||[];
-const PLANT_DIAG_SYS=['spm','dw','dr','chw','sa','ea','ct','dt'];
-function plantRiserDiagram(sys){ensureBld(S);if(!roofMode)syncFloorOut(S);const b=S.bld,L=b.levels,nm=levelNames(b),T=SVC_SYS[sys];if(!T)return null;const Q=(b.cores||[]).filter(o=>isRiser(o)&&svcSys(o)===sys);if(!Q.length)return null;
-  const fam=svcFam(sys),rows=dsEach((objs,f,i)=>{const P=objs.filter(o=>svcRun(o)&&svcHas(o.sys)&&svcFam(o.sys)===fam);return{f,i,len:P.reduce((a,o)=>a+svcLen(o),0)/1000,n:P.length,plant:objs.filter(o=>o.t==='item'&&SVC_PLANT[o.code]&&SVC_PLANT[o.code].includes(sys)).map(o=>plantTag((objs.find(r=>r.t==='room'&&pointInPoly(o.x,o.y,r.pts))||{}).name)||o.name)}});
-  const lh=44,top=56,n=L.length,w=640,h=top+n*lh+56,y=i=>top+(n-1-i)*lh+lh/2,X0=170,dx=44,E=v=>esc(String(v)),out=[];out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="sans-serif" font-size="12">`,`<rect width="${w}" height="${h}" fill="#fff"/>`,
-    `<text x="12" y="22" font-size="15" font-weight="600">${E(T.n)}: one-line riser diagram</text>`,`<text x="12" y="40" fill="#555">Schematic, not to scale. Not sized: sizes wait for the engineer. Advisory only: a qualified person must check it.</text>`);
-  rows.forEach(r=>{out.push(`<line x1="12" x2="${w-12}" y1="${y(r.i)+lh/2-4}" y2="${y(r.i)+lh/2-4}" stroke="#ccc"/>`,`<text x="12" y="${y(r.i)+4}" font-weight="600">${E(r.f)}</text>`)});
-  Q.forEach((q,k)=>{const[lo,hi]=coreRange(b,q),x=X0+k*dx;out.push(`<line x1="${x}" x2="${x}" y1="${y(lo)}" y2="${y(hi)}" stroke="${T.col||'#246'}" stroke-width="3"/>`,`<text x="${x}" y="${y(hi)-10}" text-anchor="middle" fill="#333">${E(T.code)}${Q.length>1?' '+(k+1):''}</text>`);
-    rows.forEach(r=>{if(r.i<lo||r.i>hi||!r.n)return;out.push(`<circle cx="${x}" cy="${y(r.i)}" r="3.5" fill="${T.col||'#246'}"/>`)})});
-  const xr=X0+Q.length*dx+20;rows.forEach(r=>{const t=[];if(r.n)t.push(`${fmt(Math.round(r.len))} m of ${T.n.toLowerCase()} on this floor`);if(r.plant.length){const c=new Map();r.plant.forEach(p=>c.set(p,(c.get(p)||0)+1));t.push('Plant: '+[...c].map(([p,v])=>v>1?`${p} (${v})`:p).join(', '))}
-    if(!t.length)return;out.push(`<line x1="${X0+(Q.length-1)*dx}" x2="${xr-6}" y1="${y(r.i)}" y2="${y(r.i)}" stroke="${T.col||'#246'}" stroke-dasharray="${r.plant.length?'':'4 3'}"/>`);if(r.plant.length)out.push(`<rect x="${xr-6}" y="${y(r.i)-9}" width="10" height="18" fill="none" stroke="#333"/>`);t.forEach((q,k)=>out.push(`<text x="${xr+10}" y="${y(r.i)+4+(t.length>1?k*16-7:0)}">${E(q)}</text>`))});
-  out.push(`<text x="12" y="${h-14}" fill="#555">${E(Q.length)} riser${Q.length>1?'s':''}. Lengths are drawn lengths. ${sys==='dw'?E(dsSupply().text.slice(0,140)):''}</text>`,'</svg>');
-  return{id:'riser-'+sys,sys,title:T.n+': one-line riser diagram',svg:out.join(''),w,h,notes:[PLANT_ADV]}}
-PLANT_DIAG_SYS.forEach(sys=>SHEET_DIAGRAMS.push({id:'riser-'+sys,disc:{spm:'fire',dw:'plumb',dr:'plumb',chw:'mech',sa:'mech',ea:'mech',ct:'elec',dt:'elec'}[sys],title:()=>SVC_SYS[sys].n+': one-line riser diagram',make:()=>plantRiserDiagram(sys)}));
