@@ -4,7 +4,7 @@ let P=Object.assign({},PREF_DEF);try{Object.assign(P,JSON.parse(store.get('osk-p
 if(P.dims===true)P.dims='sel';if(P.dims===false)P.dims='off';
 if(!P.layers||typeof P.layers!=='object')P.layers={};if(!Array.isArray(P.hideCats))P.hideCats=[];
 if(P.clear===false)P.layers.zones=false;if(P.gaps===false)P.layers.gaps=false;if(P.dims==='off'){P.layers.walldims=false;P.dims='sel'}delete P.clear;delete P.gaps;
-const LY=k=>k==='secz'?P.layers.secz===true:P.layers[k]!==false;
+/* Security zones and Slab panels are off until asked for */const LY=k=>k==='secz'||k==='slabs'?P.layers[k]===true:P.layers[k]!==false;
 /* services slice 4 (19 Dec 2026): service runs, risers and devices have their own Services layer, and each of the systems can be hidden on its own
    (P.layers 'sv_<system>' false). Services were on the Ceiling layer before; the Services tag always starts shown, even for someone who had Ceiling
    items hidden (owner, 19 Dec 2026: "Always start shown") */
