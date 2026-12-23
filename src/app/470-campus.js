@@ -77,7 +77,7 @@ if($('#campus-modal')){
     else if(a==='add'){CAMP.adding=true;$('#f-plan').click()}
     else if((a==='turnl'||a==='turnr')&&CAMP.sel)campusTurn(CAMP.sel,a==='turnl'?-90:90);else if(a==='go'&&r){switchTab(r.t);campusUI()}
     else if(a==='view'){$('#campus-modal').hidden=true;$('#vcamp').click()}
-    else if(a==='save')download((S.name||'Campus').replace(/[\\/:*?"<>|]+/g,'-')+' campus.json',campusFile(),'application/json');
+    else if(a==='save')download((S.name||'Campus').replace(/[\\/:*?"<>|]+/g,'-')+' campus.json',campusFile(),'application/json'),keptAny()&&toast('Campus file downloaded'+keptAny());
     else if(a==='ladd'){const A=R.find(x=>x.t===curTab)||R[0],B=R.find(x=>x!==A);if(A&&B)campusSet(A.t,q=>{q.links=q.links.concat([{to:B.name,from:A.levels.find(n=>/^L/.test(n))||A.levels[0],w:3000}])})}
     else if(a==='ldel'&&r)campusSet(r.t,q=>{q.links=q.links.filter((k,j)=>j!==+b.dataset.cl)})
     else if(a==='draw'){CAMP.draw=CAMP.draw&&CAMP.draw.kind===b.dataset.kind?null:{kind:b.dataset.kind,pts:[]};campusUI()}else if(a==='drawdone')campusDrawEnd(true);else if(a==='drawno')campusDrawEnd(false)
