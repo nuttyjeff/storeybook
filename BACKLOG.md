@@ -68,11 +68,11 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Separate voltages for trays and for the last runs to desks.** One high figure now makes the desk drops fail.
 - [x] **Trays drawn before ducts and pipes** left about one clash a building. Done 22 Dec: 0 in ten trial buildings in both orders (was 6 and 15 on the third batch).
 - [ ] **Run `test/tools/clash-suite.mjs` on every batch that touches the planner, services or trays.** Extend it with a basement, and with a voltage typed in.
-- [ ] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43).
+- [x] **A small clinic (28 x 21 m) gets a 750 mm corridor** (rule ARC-43). Put right on 22 Dec with the leftover-space work; now guarded by the check s-kind-corridor.
 - [ ] **24 checks fail when two heavy 3D pages run beside them** (none in GitHub's list). Some may hide app faults, as four of the last ten did. Trace p-axis-hold, s-stretch, s-ez-disc and s-svc-* first; the list is in the commit that added this line.
 - [ ] **Monday 28 Dec: score the new electrical and cost rules** (ELE-35, ELE-36, QS-I07, QS-I15) with `SB_AINEXT=1`, off and on. If no worse, delete `docs/rules/scored/*.txt` so the AI follows the rule files again.
 - [ ] **A brief that says no sprinklers still gets heads, on top of the lights** (8 must-fix on the eight-storey office). Also: the test suite marks down buildings that have none when the brief says none. (planner coder, 22 Dec)
-- [ ] **A school whose brief names no rooms is drawn without classrooms.** Ask in the interview. (planner coder, 22 Dec)
+- [x] **A school whose brief names no rooms is drawn without classrooms.** Done 24 Dec without a new question: it starts with classrooms, hall, dining hall, kitchen, library and staff rooms, all marked as assumed.
 - [ ] **Plan round lifts and stairs already drawn inside an outline.**
 - [ ] **"Workstations without power or data" still counts pieces, not seats.**
 - [ ] **iPad split view, 507 px: the plan's name box is 22 px wide.** Older than this work.
@@ -81,9 +81,15 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Shorter walks to an exit in hotels and factories without sprinklers.** A 1,000 m² hotel floor gives 42.3 m against 30 m (ARC-41). The app says so; the planner has no better layout yet.
 - [ ] **Cable trays clash in small consultation rooms** (two-storey clinic, 1,200 m²).
 - [ ] **Bathrooms inside hotel guest rooms.**
-- [ ] **Starting rooms for shops, homes, hospitals and laboratories** when nobody names them.
+- [x] **Starting rooms for shops and laboratories** when nobody names them. Done 24 Dec. A clinic chosen in place of a hospital starts with an X-ray room, a laboratory and a pharmacy.
+- [ ] **Plan homes and hospitals.** The app still says it cannot, and draws neither: a home needs its own layout (no office toilets, plant rooms or 1,800 mm corridor), a hospital needs wards, theatres and emergency.
+- [ ] **A shop's sales area is drawn empty.** No shelves, tills or trolleys (seen 25 Dec). Done when a shop and a supermarket start with aisles and tills.
+- [ ] **2D is very small after "Design the whole building" on a desktop.** Seen 25 Dec, not yet known whether it is old. Done when 2D fits the floor to the screen.
+- [ ] **Left-over space on schools and given-size clinics.** School for 600: 44 m². Clinic of 28 x 21 m: 38 and 20 m². School for 900: 208 m². Done when no piece is over 15 m², or the plan says why.
+- [ ] **A supermarket's customers come in through the corridor.** It has no entrance lobby and no street door straight into the sales area (seen 24 Dec).
+- [ ] **Camps, and schools of 900 pupils or more, still leave large pieces of floor over**, and a camp's dining hall is short of seats (the reply says so).
 - [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
-- [ ] **Planner: visitors' rooms by the entrance in a new building.** Done for an existing floor only.
+- [x] **Planner: visitors' rooms by the entrance in a new building.** Done 24 Dec for the free assistant's clinics, schools, hotels and laboratories. Offices keep their layouts, and buildings planned by the AI are not changed.
 - [ ] **Book: the tassel check is unsteady in Safari's engine on GitHub.** After a drag the tassel rested at 0.037 against a limit of 0.03 (22 Dec, kit run on 5b02569); passes here. Find whether the tassel really rests off its place on a slow machine.
 - [ ] **Design team after the interview replans the rooms without the headcount**, so the person's rooms change.
 - [ ] **The interview does not draw basements**; it only says one was asked for.
@@ -118,6 +124,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **A cookhouse loses its entrance lobby** (trial 107): one large dining hall and no corridor.
 - [ ] **About 3% of columns stand inside an enclosed room** on planned floors.
 - [ ] **The planner refuses a shophouse office and single quarters.**
+- [x] **Small two-storey offices were short of desks.** Done 25 Dec: 15 to 120 people in steps of 5 on 1 to 4 floors all get their room list in full (88 runs; 24 fell short before).
 - [ ] **Desks short on some ground floors:** 16 of 20 in a two-storey hotel's office, 26 of 30 on the ground floor of a ten-storey office for 300. The reply says so.
 - [ ] **"A community hall of 1000 m2"** is read as a 1,000 m² hall inside a building of about 2,000 m².
 - [ ] **Changes made by hand while a preview waits** (moving a wall, plan notes, the plan's name) count as part of the preview: they are not in a saved file until Accept, and Undo drops them. Decide whether to say so at the time.

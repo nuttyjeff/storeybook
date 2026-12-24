@@ -3,7 +3,7 @@ let past=[],future=[];
 let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
 function snapState(){try{rsPending()}catch(e){console.error(e)}
   const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
-  return JSON.stringify(Object.assign({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,sheets:S.sheets||null,elec:S.elec||null,design:S.design||null,wallT:P.wall,rv:rvUndoPart(),roof:!!roofMode},/* in a site of several blocks, also whose step it is (483-site-1-model.js) */siteUndoPart()));
+  return JSON.stringify(Object.assign({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,sheets:S.sheets||null,elec:S.elec||null,design:S.design||null,wallT:P.wall,rv:rvUndoPart(),roof:!!roofMode},/* a site and its blocks (483-site-1-model.js); whose step it is comes last (487-site-step-id.js) */siteUndoPart()));
 }
 /* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
 let pastBytes=0,UNDO_BUDGET=96*1024*1024;

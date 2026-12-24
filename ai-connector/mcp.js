@@ -14,14 +14,14 @@ const page = { type: 'integer', minimum: 1, description: 'Next page of a long an
 const tool = (name, title, description, properties, required, annotations) => ({ name, title, description, inputSchema: { type: 'object', properties, ...(required ? { required } : {}), additionalProperties: false }, annotations: { title, openWorldHint: false, ...annotations } });
 const READ = { readOnlyHint: true };
 export const TOOLS = [
-  tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: its name, floors, the rooms on the open floor with areas, counts, and the version that propose_changes needs. Give a floor or parts for detail.', {
+  tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: its name, floors, the rooms on the open floor with areas, counts, and the version that propose_changes needs. Also the agreed brief: what the person said, what was assumed, and how the plan is marked against it. Give a floor or parts for detail.', {
     floor: str('Floor name such as L2, B1 or roof. The open floor if left out', 12),
-    parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins'] }, description: 'What to list in detail' },
+    parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
     ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these things, in full' },
     page,
   }, null, READ),
-  tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. review lists issues by number and discipline. changes says what became of your last proposal, with its marks. Results are advisory.', {
-    what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'structure', 'services', 'cost', 'review', 'changes'] },
+  tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. review lists issues by number and discipline. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
+    what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
     page,
   }, ['what'], READ),
   tool('propose_changes', 'Propose changes', 'Draw changes in StoreyBook as a preview for the person to Accept or Undo. A second proposal adds to one of yours that is still waiting. You cannot accept or undo. Returns what was drawn, what failed and why, the problems left and the new version.', {
@@ -30,15 +30,26 @@ export const TOOLS = [
     note: str('One or two sentences for the person: what you changed and why', 600),
     pin: { type: 'integer', minimum: 1, description: 'Number of the pin this answers, if any' },
   }, ['version', 'commands', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
-  tool('design', 'Design floors', 'Have StoreyBook\'s own planner lay out whole floors (core, rooms, doors, desks) from a short brief, as a preview. Use it before drawing rooms by hand. Returns marks, what did not fit and why, and the issues a new brief can cure. Put those right and call it again with replace, three rounds at most, and stop when it says so.', {
+  tool('design', 'Design a building', 'Have StoreyBook\'s own planner design from the brief, as one preview. task whole: the floors and rooms, then structure, services, cost and review; it takes about half a minute, so it may answer "still drawing": then ask check_plan with changes. task floors: floors and rooms only. Give the person\'s own words and everything they said. If something that matters is not known, nothing is drawn and you get questions: put them to the person in your chat, then call again with the answers. Returns each line of the brief as met, not met or cannot be checked. Correct what you can and call again with replace, three rounds at most, and stop when it says so.', {
     version: str('From your latest read_plan, design or propose_changes', 40),
-    task: { type: 'string', enum: ['floors'] },
-    brief: { type: 'object', additionalProperties: false, description: 'Leave out what the person did not say: StoreyBook assumes it and tells you. With no size it works one out from the people or the rooms; one of size, area_m2, people or rooms is needed on an empty plan', properties: {
-      use: { type: 'string', enum: ['office', 'clinic', 'school', 'hotel', 'shop', 'industrial', 'public'] },
+    task: { type: 'string', enum: ['floors', 'whole'] },
+    brief: { type: 'object', additionalProperties: false, description: 'Only what the person said. Leave out what they did not: StoreyBook asks for it, or assumes it and names it. It keeps what you sent before, so send only what is new', properties: {
+      words: str('What the person asked for, in their own words', 2000),
+      use: { type: 'string', enum: ['office', 'clinic', 'school', 'hotel', 'shop', 'industrial', 'public', 'camp', 'hostel', 'guardhouse', 'mixed'] },
       storeys: { type: 'integer', minimum: 1, maximum: 120, description: 'Above ground' }, basements: { type: 'integer', minimum: 1, maximum: 20 },
-      size: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'One floor, width and depth in metres' }, area_m2: { type: 'number', description: 'One floor' },
+      size: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'One floor, width and depth in metres' }, area_m2: { type: 'number', description: 'One floor' }, total_area_m2: { type: 'number', minimum: 10, maximum: 1000000, description: 'All floors together' },
       people: { type: 'integer', minimum: 1, maximum: 200000, description: 'In the whole building' },
+      shape: { type: 'string', enum: ['rectangle', 'l', 'u'] },
+      site: { type: 'array', items: { type: 'number', minimum: 5, maximum: 5000 }, minItems: 2, maxItems: 2, description: 'Width and depth of the site in metres' }, site_area_m2: { type: 'number', minimum: 25, maximum: 25000000 },
+      setback_m: { type: 'number', minimum: 0, maximum: 100 }, height_limit_m: { type: 'number', minimum: 0, maximum: 600, description: '0: there is none' },
+      road: { type: 'string', enum: ['north', 'south', 'east', 'west'], description: 'Side of the site the road is on. South is the bottom of the plan' },
+      look: str('The outside, such as glass, brick, white or timber', 60),
+      outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'What stands outside. car: a car park. square: a parade square. court: a sports court.' },
+      car_spaces: { type: 'integer', minimum: 0, maximum: 3000 }, car_park: { type: 'string', enum: ['open', 'multi', 'basement', 'best'] },
       rooms: { type: 'array', maxItems: 60, items: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 1, maximum: 400 }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Seats, beds or desks each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6 } } } },
+      answers: { type: 'array', maxItems: 40, description: 'The person\'s answers to the questions StoreyBook gave you, by their id. "you decide" where the person leaves it to StoreyBook', items: { type: 'object', additionalProperties: false, required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
+      assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Names of the fields above, or ids, that you chose yourself: shown to the person as your choice, not theirs' },
+      decide: { type: 'boolean', description: 'True only if the person said that StoreyBook may decide the rest' },
       over_existing: { type: 'boolean', description: 'True only if the person said the rooms already there may be replaced' },
     } },
     replace: { type: 'boolean', description: 'Take back your own proposal that is still waiting and draw this instead' },
@@ -153,7 +164,8 @@ export async function answer(m, headers, who, run) {
       if (!mayTool(who, t.name)) return ok(toolResult(t.name, { code: 'perm' }));
       const c = checkArgs(t, P.arguments);
       if (c.error) return ok({ content: [{ type: 'text', text: `Not done: ${c.error}.` }], isError: true });
-      const r = await run(t.name, c.args);
+      /* this list knows the full brief, so the tab may put questions (584-ai-connector-brief.js). A tab of an older page takes no notice of it */
+      const r = await run(t.name, t.name === 'design' ? { ...c.args, full: true } : c.args);
       if (r.code === 'token') return { status: 401 };
       return ok(toolResult(t.name, r));
     }

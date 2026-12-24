@@ -1,0 +1,11 @@
+/* ================= the agreed brief in what StoreyBook's own AI is told =================
+   HELD with AIN (?ainext=1) until it is scored: the assistant, the shared Claude and the design team are given the same brief in the same words, with the lines that are not met, and the
+   correction rounds of the assistant go on for those lines while they rise */
+const briefHeld=()=>!!AIN('1','')&&!!S.agreed;
+const BRIEF_KEEP='Keep to what the person said. Say plainly in your reply which line you could not meet, and why. Never change or drop a line to make the design fit.';
+/* for an AI that designs: the brief, and what of it the plan does not meet now */
+function briefForAI(){if(!briefHeld())return'';let s=briefText(S.agreed)+'\n'+BRIEF_KEEP;const M=planBare()?null:briefMarkNow();if(M&&M.not)s+=`\nNot met on the plan now:\n${briefMarkLines(M,{data:true}).said.filter(t=>/^not met/.test(t)).slice(0,14).map(t=>'- '+t).join('\n')}`;return s}
+{const sum=aiPlanSummary;aiPlanSummary=function(){const r=sum.apply(this,arguments);if(briefHeld())try{r.agreed_brief=briefForAI()}catch(e){console.error('brief for the AI',e)}return r};
+  /* the correction rounds: a line of the brief this answer left unmet is a problem to put right, as long as the last round met one more. pre: the plan before */
+  const iss=aiAllIssues;let last={pre:null,n:0,was:null};aiAllIssues=function(pre){const a=iss.apply(this,arguments);if(!briefHeld()||AI.briefOn||!pre)return a;try{if(last.pre!==pre){const w=pre.S&&pre.S.agreed?briefMarkIn(pre.S):null,bare=!w||!w.met;last={pre,n:Infinity,was:new Set(bare?[]:w.lines.filter(q=>q.state==='not').map(q=>q.text))}}const M=briefMarkIn(S),L=M.lines.filter(q=>q.by==='said'&&q.state==='not'&&!last.was.has(q.text)&&!/^(cannot)$/.test(q.id));if(L.length&&L.length<last.n)a.push(...L.slice(0,14).map(q=>`Brief not met: ${briefQ(q.text)}${q.why?`: ${briefWord(q.why,200)}`:''}`));last.n=L.length}catch(e){console.error('brief rounds',e)}return a};
+  const ask=teamAskText;teamAskText=function(run,d){const t=ask.apply(this,arguments);if(!briefHeld())return t;try{return`The agreed brief. ${briefForAI()}\nCorrect only the lines that are your discipline's.\n\n`+t}catch(e){console.error(e);return t}}}

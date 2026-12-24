@@ -65,6 +65,7 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   /* on the shared credits, requirements in any form (Excel, Word, PDF, text, with drawings or not) go to the design agent, which may ask before it designs */
   /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&ivDocs(q)){ta.value='';return}if(typeof over!=='string'&&NEWCHAT&&ncNoFile(q))return;
   if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc'))return aiDesignStart({q,files:AI.files.slice()});
+  /* "a building like the CMPB, on this plot" with no AI connected: designed here (578-like-building.js) */if(typeof over!=='string'&&q&&likeTry(q)){ta.value='';return}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
   if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
   if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
