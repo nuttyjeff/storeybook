@@ -62,15 +62,17 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   /* the design agent asked something: what is typed now is the answer */if(AI.design&&AI.design.awaiting&&typeof over!=='string'){if(!q)return;ta.value='';aiAddMsg('me',q);return aiDesignContinue(q)}
   /* a site plan attached but not placed yet: its outline, scale and north are confirmed first, then the request goes on (292-site-plot.js) */
   if(typeof over!=='string'){const pend=AI.files.find(f=>f.kind==='site'&&!f.placed&&f.sp);if(pend){spOpenFile(pend,()=>aiSend());toast('Check the site outline and give its scale first');return}}
+  /* a military camp: only the words that turn the AI on are taken here (480-interview-g-fit.js) */if(typeof over!=='string'&&q&&IV_AION.test(q)&&ivHold(q,ta))return;
   /* on the shared credits, requirements in any form (Excel, Word, PDF, text, with drawings or not) go to the design agent, which may ask before it designs */
   /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&ivDocs(q)){ta.value='';return}
-  if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc')){return aiDesignStart({q,files:AI.files.slice()})}
+  if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc')){if(ivHold(q||'The attached file',ta))return;return aiDesignStart({q,files:AI.files.slice()})}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
   if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
   if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
   if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q,{judge:aiCfg().ask===false})}
   /* a change to a planned building the app can make itself, or an offer to send it on (579-ai-words.js) */if(typeof over!=='string'&&q&&typeof wordsTry==='function'&&wordsTry(q)){ta.value='';return}
   /* no AI connected: the free designer answers, never a provider's error (492-ease-start.js) */if(typeof over!=='string'&&q&&startFree(q)){ta.value='';return}
+  if(ivHold(q,typeof over==='string'?null:ta))return;
   if(typeof over!=='string')AI.briefOn=false;
   const docs=AI.files.some(f=>f.kind==='doc'&&f.text),briefFirst=typeof over!=='string'&&docs&&$('#ai-briefchk').checked;if(!q&&!briefFirst){if(AI.files.length)toast('Say what to do with the attached file');return}
   if(!aiIsP()&&!aiModel(aiCfg())){await aiTest();if(!aiModel(aiCfg())){aiAddMsg('ai',$('#ai-conn').textContent);return}}
