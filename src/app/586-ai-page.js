@@ -116,6 +116,8 @@ if(NEWCHAT&&$('#ai-panel'))(()=>{const P0=$('#ai-panel'),pn=P0.querySelector('.a
   {const base=wordsPartOffer,L='Say it another way…';wordsPartOffer=function(o,t,more,again){return base.call(this,o,t,(more||[]).filter(a=>a.label!==L).concat([{label:L,keep:true,run:()=>ncFill(t)}]),again)};
     const strip=pinStrip;pinStrip=function(m,head){const r=strip.apply(this,arguments),e=$('#ai-wstrip');if(e&&head==='Partly read'){e.querySelectorAll('[data-pqin],[data-pq=say],[data-ws=read]').forEach(x=>x.remove());(m&&m.act||[]).forEach((a,i)=>{if(i&&a.label!==L){const b=e.querySelector(`[data-pq="${i}"]`);if(b)b.remove()}})}return r}}
   {const base=aiClose;aiClose=function(){ncMenu('');hp.hidden=true;if(AIC_ON)ncLPage(false);return base.apply(this,arguments)}}
+  /* on a phone the strip "Kept. Next, if you want" belongs to the plan it was kept on, and the menu's AI assistant opens the whole assistant over it */
+  {const base=applyTab;applyTab=function(){if(wordsStripOn()&&!AI.pending){wordsStrip(null);aiClose()}return base.apply(this,arguments)};const m=$('#m-ai');if(m)m.addEventListener('click',()=>{if(wordsStripOn())wordsStrip(null)})}
   /* a change is waiting: the person says what happens to it before anything else is sent */
   {const base=aiSend;aiSend=function(over,shown){const typed=typeof over!=='string';if(AIC_ON&&typed&&AI.aicTab)return ncLCopy();if(AI.busy)return base.apply(this,arguments);const q=typed?ta.value.trim():over;if(typed&&!q&&!AI.files.length){ta.focus();return}
     if(AI.pending&&q&&!(typed&&/^(?:undo|take (?:it|that) back)\b/i.test(q))){NC.ask=[over,shown];if(wordsStripOn())wordsStrip(null);ncPend();const b=$('#ai-pend [data-nc=keepgo]');if(b&&!aiPhone())b.focus();return}
