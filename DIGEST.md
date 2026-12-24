@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 24 Dec 2026, 19:00 SGT · PR 100 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 100.** AI Connector (MCP) for trial, the new assistant behind a switch, questions before a design, site parts, pill look. AI works on every plan (owner). The connector's Worker is on Cloudflare, bound to the preview site only; the live site stays shut.
+- **How it was tested.** Every job of the gate on the working machine, commit 7b295bd: 14 of 15 passed. `s-book-orbit-smooth` failed, then passed when run again; the old main fails it on and off with the same numbers. GitHub did not test it.
+- **Found by the gate and fixed:** a pinch with Move, Rotate or Push/Pull put back what an earlier touch had selected (in 5.1.1 too).
+- **Tested on main after the merge**, with a stand-in for an AI: the whole link on desktop and emulated phone. Also an office on both and a camp on desktop, questions to Accept and Undo. All pass. Found: if an AI proposes within 15 s of "Show me the steps", the page lies over Accept (fixed in the next batch).
+- **Not tested:** a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Next batch (ws/batch9):** new assistant as the default, 13 m² a person for pure offices, L and U shapes, the small guardhouse. **Film version 4:** rough cut with the owner.
+- **Decisions:** none open.
+
 ## 24 Dec 2026, 08:00 SGT · PR 99 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 99.** Wall types (brick, block, concrete, drywall, glass); six faults from the audit; a man or a woman in Walk; "Do the part I read"; training blocks keep their rooms.

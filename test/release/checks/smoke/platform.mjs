@@ -46,10 +46,10 @@ const foldRun=phone=>safe(async(pg,d)=>{const win=()=>ev(pg,()=>({open:!document
   const at=q=>ev(pg,q=>{const e=[...document.querySelectorAll(q)].find(e=>e.getClientRects().length);if(!e)return null;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return t===e||e.contains(t)?[x,y,Math.min(r.width,r.height)]:null},q),press=async q=>{const p=await at(q);if(!p)throw new Error('cannot press '+q);if(phone)await pg.touchscreen.tap(p[0],p[1]);else await pg.mouse.click(p[0],p[1]);await w(pg,700);return p};
   const answer=async()=>{await ev(pg,a=>{const s=q=>document.querySelector(q);if(s('#ai-panel').hidden)s('#ai-dot').click();s('#ai-tabs [data-prov="paste"]').click();s('#ai-pr').value=a;s('[data-ai="papply"]').click()},FOLD);await w(pg,900)};
   await pg.waitForSelector('#ai-dot:not([hidden])',{state:'attached',timeout:8000});await w(pg,600);
-  await answer();if(phone)await press('#ai-dot');d.read=await win();await press('#ai-pend [data-aip="accept"]');d.after=await win();
+  await answer();if(phone)await press('#ai-wstrip [data-ws="read"]');d.read=await win();await press('#ai-pend [data-aip="accept"]');d.after=await win();
   if(phone){d.dot=(await press('#ai-dot'))[2];d.back=await win()}
   /* a second answer that arrives while one is waiting keeps the first by itself: that is not a press, so an open window stays open */
-  await answer();if(phone)await press('#ai-dot');d.r0=await win();await ev(pg,()=>{window.__osp.aiAccept()});await w(pg,300);d.auto=await win();
+  await answer();if(phone)await press('#ai-wstrip [data-ws="read"]');d.r0=await win();await ev(pg,()=>{window.__osp.aiAccept()});await w(pg,300);d.auto=await win();
   return d.read.open&&d.read.pending&&!d.after.pending&&d.after.rooms===1&&d.after.open===!phone&&(!phone||d.back.open&&d.dot>=44)&&d.r0.open&&d.auto.open&&!pg.errs.length});
 /* the question before a very large floor is drawn in 3D. The pieces are text labels: they count like any other, and cost nothing to draw in 3D, so a yes is quick to test */
 const ask3Run=(phone,lim)=>safe(async(pg,d)=>{pg.on('dialog',x=>x.accept().catch(()=>{}));

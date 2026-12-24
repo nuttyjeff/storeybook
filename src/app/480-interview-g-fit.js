@@ -71,7 +71,7 @@ function ivRun(b,cmds,once){const s0=clone(S),t0=performance.now(),look=r=>{cons
   if(best.v.short){while(own&&left>0&&time()&&best.v.short)go(best.C,best.k*(left===2?1.12:1.25));if(on&&best.v.short&&(left>0||!own)&&time())go(loose(cmds),best.k)}
   else if(own)while(left>0&&time()&&best.v.sp.f>IV_TRY.over)if(!go(best.C,best.k*Math.max(0.6,1.12-best.v.sp.f)))break;
   /* a walk to an exit that is a little too long: a slightly smaller floor, when everything still goes in */if(own&&left>0&&!best.v.short&&best.v.must&&time())go(best.C,best.k*0.93);
-  const size=z0&&z0.map(v=>Math.round(v*Math.sqrt(best.k)*10)/10),note=best.k===1?'':`Each floor is ${size[0]} x ${size[1]} m, ${best.k>1?`and not ${z0[0]} x ${z0[1]} m, so that ${best.v.short?'more':'everything'} goes in`:`smaller than the ${z0[0]} x ${z0[1]} m in the brief: the rooms go in and the way out is shorter`}.`;
+  const size=z0&&z0.map(v=>Math.round(v*Math.sqrt(best.k)*10)/10),note=best.k===1?'':`Each floor is ${shapeSize(b.options.shape,size)}, ${best.k>1?`and not ${b.options.shape?`${ivF(Math.round(z0[0]*z0[1]))} m² as in the brief`:`${z0[0]} x ${z0[1]} m`}, so that ${best.v.short?'more':'everything'} goes in`:`smaller than the ${b.options.shape?`${ivF(Math.round(z0[0]*z0[1]))} m²`:`${z0[0]} x ${z0[1]} m`} in the brief: the rooms go in and the way out is shorter`}.`;
   return{res:best.res,note,size,spare:best.v.sp}}
 /* men and women on one floor, as drawn */
 function ivMixed(){const nm=levelNames(S.bld);return S.bld.levels.filter(l=>{const R=(floorObjsOf(S,l.id)||[]).filter(o=>o.t==='room'&&archKind(o.name)==='dorm').map(o=>o.name);return R.some(x=>/^women/i.test(x))&&R.some(x=>/^men/i.test(x))}).map(l=>nm[l.id])}
