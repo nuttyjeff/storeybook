@@ -1,0 +1,2 @@
+/* ================= test hook: X-ray and Play in the Building view (498-xray-*.js) ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{bx:()=>T3&&T3.bx?{n:T3.bx.n,has:[...T3.bx.has],none:T3.bx.none,shapes:T3.bx.shapes,meshes:T3.bx.all.length,shown:T3.bx.all.filter(m=>m.visible).length,by:T3.bx.all.map(m=>[m.userData.bxT,m.userData.bxC,m.userData.bxI,m.geometry.userData.cuts?m.geometry.userData.cuts.length:0,m.visible])}:null,bxTrade:o=>bxTrade(o),bxSet:v=>bxSet(v),BXSET:()=>BX_SET});/*@end-dev-only*/

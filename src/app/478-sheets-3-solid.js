@@ -11,7 +11,7 @@ function shSiteKeep(root){const all=new Map(),b=S.bld;if(!b)return;b.levels.forE
   root.traverse(o=>{if(o.userData.ground){o.visible=false;return}const it=o.userData.id&&all.get(o.userData.id);if(!it)return;if((it.t==='wall'&&it.site)||(it.t==='item'&&isSite(it)&&!SH_SITE_KEEP.test(it.shape||'')))o.visible=false})}
 function shSolid(){const T=window.THREE;if(!T)return null;const k=shKeyNow();if(shSolidC&&shSolidC.k===k&&shSolidC.S===S)return shSolidC.v;
   const root=new T.Group(),keepT=T3,kb=Object.assign({},BV),kf=svc3DIds;let v=null;
-  try{shWith(()=>{P.wall3d='full';P.style3d=undefined;['svc','furn','ceil','under','grid','dim','text'].forEach(q=>P.layers[q]=false);P.layers.site=true;Object.assign(BV,{explode:false,cut:'',furn:'none',hover:null,campus:false});
+  try{shWith(()=>{P.wall3d='full';P.style3d=undefined;['svc','furn','ceil','under','grid','dim','text'].forEach(q=>P.layers[q]=false);P.layers.site=true;Object.assign(BV,{xray:false,explode:false,cut:'',furn:'none',hover:null,campus:false});
       T3={THREE:T,scene:new T.Scene(),group:root,dir:new T.DirectionalLight(),hemi:new T.HemisphereLight(),renderer:null,camera:new T.PerspectiveCamera(),framed:true,center:[0,0],span:10,doorState:{},doorPiv:{},liftPiv:{},cols:[]};/* nothing merged into one mesh for speed: the parts are told apart here by what they are */const km=BLD_MERGE;BLD_MERGE=Infinity;try{buildBld3D()}finally{BLD_MERGE=km}shSiteKeep(root);root.updateMatrixWorld(true);shPanes(T,root);v=shHarvest(T,root)})}
   catch(e){console.warn('sheets: the building could not be drawn in 3D',e)}
   finally{try{clear3D(root)}catch(e){}T3=keepT;Object.assign(BV,kb);svc3DIds=kf;if(T3&&bldView)try{bldLabels(T3.bldPick);sunBar();d3Sync()}catch(e){}}
