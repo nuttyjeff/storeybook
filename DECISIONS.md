@@ -4,7 +4,20 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+### C1. Desks beside columns: keep the space clear, or fit more desks? (24 Dec 2026)
+- **What it is.** When the app designs a whole building, a column can stand in a desk or just behind a row of chairs.
+- **Where it shows.** On the plan, where that strip turns red, and in the reply, which says how many places were lost.
+- **Why it came up.** The app now moves, shortens or removes its own desks to keep clear of columns. On tight floors that costs places: one L-shaped office fits 250 people instead of 256 (250 were asked for), and a two-storey one 98 instead of 100.
+- **Options.** (a) *Keep it clear*: a few places are lost, and the app says how many. (b) *Allow chairs against columns*: a few more desks, but some people sit with a column at their back.
+- **Cost and later change.** No running cost. It can be changed at any time.
+- **Recommendation.** Keep it clear: a desk nobody can use is not a place. **Meanwhile:** built that way. The clearance of 225 mm is a starting value of the app, not a rule.
+
+### C2. Floors you have already accepted: may the app move its desks off new columns? (24 Dec 2026)
+- **What it is.** Someone accepts floors the app drew, then presses "Design the whole building". That adds columns, and some may land in desks.
+- **Where it shows.** On the accepted plan, and in the report card.
+- **Options.** (a) *Leave the desks*: the accepted plan stays as it was, and the report card counts the desks with a column in them. (b) *Move them*: better desks, but a plan the person had approved changes.
+- **Cost and later change.** No running cost. It can be changed at any time.
+- **Recommendation.** Leave them, because the person has already said yes to that plan. **Meanwhile:** left alone. Desks a person placed by hand are never moved in either case.
 
 ## Answered
 
