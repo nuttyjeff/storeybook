@@ -8,7 +8,7 @@ export const checks=[
 {id:'s-ai-brief',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
   {const F=await fakeBrief();try{const r=await ev(pg,async url=>{const o=window.__osp,q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));const wait=async f=>{for(let i=0;i<120&&!f();i++)await w(50)};o.P().ai={url,model:'qwen-test:1b',ctx:16384,think:false};delete o.S().brief;
-     q('#b-ai').click();await w(80);await o.aiAttach([new File(['Requirement: open office for 6 staff, 40 sqm, green zone. Two meeting rooms of 12 sqm each. Single storey.'],'brief.txt',{type:'text/plain'})]);
+     q('#b-ai').click();/* the provider is picked, as a person does: with the built-in one chosen a file stays in the browser */q('#ai-tabs [data-prov=ollama]').click();await w(80);await o.aiAttach([new File(['Requirement: open office for 6 staff, 40 sqm, green zone. Two meeting rooms of 12 sqm each. Single storey.'],'brief.txt',{type:'text/plain'})]);
      const chip=q('#ai-files').textContent,askBrief=!q('#ai-briefrow').hidden&&q('#ai-briefchk').checked;q('#ai-send').click();await wait(()=>o.S().brief);await w(100);
      const b0=JSON.parse(JSON.stringify(o.S().brief||{})),rows=document.querySelectorAll('#ai-brief tbody input[data-bf=name]').length,met0=(q('#ai-brief .ai-bm')||{}).textContent,cleared=o.AI().files.length===0;
      q('#ai-brief [data-ai=bbuild]').click();await wait(()=>!q('#ai-bar').hidden);await w(100);const k=o.briefCheck(),S=o.S(),names=S.objs.filter(x=>x.t==='room'&&/^Zeta/.test(x.name)).map(x=>x.name).sort(),met1=(q('#ai-brief .ai-bm')||{}).textContent,msg=q('#ai-log').textContent,warn=!!q('#ai-bar .ai-warn');
