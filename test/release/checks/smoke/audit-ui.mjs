@@ -76,6 +76,19 @@ export const checks=[
     add(R,'s-pill-phone','Phone: the bar of five floats clear of the three edges with keys at least 44 px high; the Library, Details and Draw sheets stand on it with their foot in sight, and a tap beside the bar does not reach the plan; the assistant\'s round button keeps off the tutorial card; Send stands beside Attach; the Programme\'s tabs do not run into each other; the strips of Services, Carpentry and Wall type have a pill drop-down of 40 px or more and step aside while a sheet is open',
       !d.err&&d.gap.every(v=>v>=8)&&d.keys>=44&&ok(d.lib)&&ok(d.insp)&&ok(d.draw)&&d.dot===0&&d.auto==='ok'&&Math.abs(d.send)<8&&d.tabs===0&&d.strips.every(x=>x==='true,true,false,true')&&!d.errs.length,d)
   return R}},
+{id:'s-pill-bldbar',open:false,
+ run:async(_,{b,add})=>{const R=[];const {open,PHONE}=helpers(b);const d={};
+    for(const [k,o] of [['1280',{viewport:{width:1280,height:800}}],['1440',{viewport:{width:1440,height:900}}],['phone',PHONE]]){const pg=await open(o);try{
+      d[k]=await ev(pg,async()=>{const w=t=>new Promise(r=>setTimeout(r,t)),vis=e=>e&&e.getClientRects().length>0;if(innerWidth>820)for(const [q,t] of [['#d-lib','#t-lib'],['#d-insp','#t-insp']])if(!vis(document.querySelector(q)))document.querySelector(t).click();
+        document.querySelector('#vbld').click();await w(1500);const bar=document.querySelector('#v3 .v3bar'),B=bar.getBoundingClientRect(),cv=document.createElement('canvas').getContext('2d'),cut=[],all=[...bar.querySelectorAll('button,label')].filter(vis);
+        const name=e=>e.textContent.trim().slice(0,20);for(const e of all){if(e.scrollWidth>e.clientWidth+1)cut.push('words: '+name(e));const s=e.querySelector('select');if(s){const c=getComputedStyle(s);cv.font=c.font;if(cv.measureText(s.selectedOptions[0].textContent).width>s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)+1)cut.push('drop-down: '+name(e))}
+          /* a phone's bar scrolls: each control can be brought wholly into sight. Elsewhere all of them are in sight at once */
+          if(innerWidth<=820)e.scrollIntoView({inline:'center',block:'nearest'});const r=e.getBoundingClientRect();if(r.left<B.left-1||r.right>B.right+1||r.top<B.top-1||r.bottom>B.bottom+1)cut.push('out of the bar: '+name(e))}
+        const over=['#d-lib','#d-insp'].filter(q=>{const e=document.querySelector(q);if(!vis(e))return false;const r=e.getBoundingClientRect();return r.left<B.right&&r.right>B.left&&r.top<B.bottom&&r.bottom>B.top});
+        return{n:all.length,every:all.some(e=>/Show every building/.test(e.textContent)),cut,over,panels:['#d-lib','#d-insp'].filter(q=>vis(document.querySelector(q))).length,h:Math.round(B.height)}});d[k].errs=pg.errs.slice(0,3)}catch(e){d[k]={err:e.message.split('\n')[0]}}await pg.ctx.close().catch(()=>{})}
+    add(R,'s-pill-bldbar','Building view: no word in the bar of the 3D view is cut, at 1280 and at 1440 px with the Library and Details open (the bar takes a second row and stays between the two) and on a phone (each one can be scrolled wholly into sight)',
+      Object.entries(d).every(([k,x])=>!x.err&&x.every&&x.n>=7&&!x.cut.length&&!x.over.length&&(k==='phone'||x.panels===2)&&!x.errs.length),d)
+  return R}},
 {id:'s-pill-forced',open:false,
  run:async(_,{b,add})=>{const R=[];const {open}=helpers(b);let d={};const pg=await open({viewport:{width:1280,height:800},forcedColors:'active'});try{
     d=await ev(pg,async()=>{const o=window.__osp;const it=o.S().objs.find(q=>q.t==='item');o.setSel([it.id]);if(!o.P().insp)document.querySelector('#t-insp').click();await new Promise(r=>setTimeout(r,300));

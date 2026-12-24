@@ -54,7 +54,5 @@ html.touch #main .v3bar :is(button,.btn,select){min-height:40px!important}html.t
 #ai-panel.ai-short :is(#ai-tabs,.ai-connrow){display:none!important}
 /* an upright iPad: the walk map stands under the 3D bar; at the foot of the view it lay on the words that say how to walk */
 @media (min-width:821px) and (max-width:1100px) and (min-height:501px){#main.walking .walk-map,#main.walking:has(#d-insp:not([hidden])) .walk-map{top:72px;bottom:auto}}
-/* touch: the building's own controls wrap with the rest of the 3D bar; as one block they ran under Details on an iPad */
-html.touch .bldmode .v3bar .bld-only{display:contents}
 /* a phone's assistant is a sheet over the plan: a message shows above it */
 @media (max-width:820px){body:has(#ai-panel:not([hidden])) .toast{z-index:60}html.touch #main .v3bar{top:4px;padding-block:1px}}`;document.head.appendChild(st)}
