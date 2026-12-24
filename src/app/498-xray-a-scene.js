@@ -5,7 +5,7 @@
    key says which floors those are (498-xray-b-key.js).
    Speed: a floor is folded into one mesh per trade with its colours in the vertices, and floors that are alike share the same shapes, so a building of 12 floors is
    under 150 draw calls however many thousand pieces it has. Off, none of this runs. */
-const BX_T=[['arch','Architecture','Rooms, walls, doors, stairs, lifts, furniture and the outside'],['struct','Structure','Columns, beams and slabs'],['air','Air','Supply, return and exhaust air, chilled water and their units'],['water','Water and drains','Water and drainage pipes, pumps and tanks'],['fire','Fire','Sprinklers, detectors and their pipes'],['power','Power and data','Cable trays, lights, outlets, data points and boards']],BX_NAME=Object.fromEntries(BX_T.map(t=>[t[0],t[1]]));
+const BX_T=[['arch','Architecture','Rooms, walls, doors, stairs, lifts, furniture and the outside'],['struct','Structure','Columns, beams and slabs'],['air','Air','Supply, return and exhaust air, chilled water and their units'],['water','Water and drains','Water and drainage pipes, pumps and tanks'],['fire','Fire','Sprinklers, detectors and their pipes'],['power','Power and data','Cable trays, lights, outlets, data points and boards']],/* on a phone */BX_SHORT={water:'Water',power:'Power'};
 /* starting values: how much of each see-through thing is left (0 none, 1 solid), and how round a pipe is drawn (sides), less on a phone */
 const BX_SET={rooms:.12,out:.16,slab:.12,struct:.5,roomsDark:.12,outDark:.12,slabDark:.14,structDark:.5,line:.4,sides:10,sidesPhone:6};
 /* which trades are on show in X-ray. Kept while the app is open, not in the plan */
