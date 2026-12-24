@@ -313,8 +313,8 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
   return lb};
   bb=one(root,true);
   /* campus: every other open plan drawn where it stands on the site, relative to this one, and the links between buildings */
-  if(BV.campus&&tabs.length>1){const me=siteOf(S),rot=(x,y,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return[x*c-y*n,x*n+y*c]},boxes=[{t:curTab,p:S,b:bb,dx:0,dy:0,r:0}];
-    tabs.forEach(t=>{if(t===curTab||!t.S)return;const st=siteOf(t.S),[dx,dy]=rot(st.x-me.x,st.y-me.y,-me.r),r=st.r-me.r,sub=new THREE.Group();sub.userData.campus=t.id;sub.position.set(dx*s,0,dy*s);sub.rotation.y=-r*Math.PI/180;root.add(sub);
+  if(BV.campus&&campAny()){const me=siteOf(S),rot=(x,y,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return[x*c-y*n,x*n+y*c]},boxes=[{t:curTab,p:S,b:bb,dx:0,dy:0,r:0}];
+    planTabs().forEach(t=>{if(t===curTab||!t.S)return;const st=siteOf(t.S),[dx,dy]=rot(st.x-me.x,st.y-me.y,-me.r),r=st.r-me.r,sub=new THREE.Group();sub.userData.campus=t.id;sub.position.set(dx*s,0,dy*s);sub.rotation.y=-r*Math.PI/180;root.add(sub);
       const lb=withPlan(t,()=>{try{return one(sub,false)}catch(e){console.warn("campus: a building could not be drawn",e);return null}});if(!lb)return;
       const cs=[[lb.x0,lb.y0],[lb.x1,lb.y0],[lb.x1,lb.y1],[lb.x0,lb.y1]].map(q=>{const[x,y]=rot(q[0],q[1],r);return[x+dx,y+dy]}),wb={x0:Math.min(...cs.map(q=>q[0])),y0:Math.min(...cs.map(q=>q[1])),x1:Math.max(...cs.map(q=>q[0])),y1:Math.max(...cs.map(q=>q[1]))};
       boxes.push({t,p:t.S,b:wb,dx,dy,r});bb=bb?{x0:Math.min(bb.x0,wb.x0),y0:Math.min(bb.y0,wb.y0),x1:Math.max(bb.x1,wb.x1),y1:Math.max(bb.y1,wb.y1)}:wb});
