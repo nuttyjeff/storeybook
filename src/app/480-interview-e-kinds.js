@@ -26,3 +26,6 @@ const IV_LABS={people:8,m2:60,desks:8/* the most in one write-up room, where eac
 function ivLabRows(d,W,add){const n=Math.max(1,Math.ceil(W/IV_LABS.people)),big=W>=10?1:0;add('Laboratory',n,IV_LABS.m2,{unit:'m2'});add('Equipment room',big);add('Chemical store',1);{const q=Math.ceil(W/IV_LABS.desks);add('Write-up room',q,Math.ceil(W/q))}add('Closed office',Math.max(big,Math.round(W/IV_START.perOffice)));add('Open office',0);add('Meeting room',1);add('Reception',big,15);add('Locker room',1,W>20?20:12);add('Pantry',1,W>20?20:12);add('Store',1);add('Library',0)}
 /* a hospital is not planned: the clinic chosen in its place starts with more of what a hospital's outpatients see */
 function ivHospRows(L,add){const t=L.find(r=>r.name==='Treatment room');if(t)t.qty=2;const p=L.find(r=>r.name==='Pharmacy');if(p)p.qty=1;const c=L.find(r=>r.name==='Closed office');if(c)c.qty=1;add('X-ray room',1);add('Laboratory',1,20,{unit:'m2'})}
+/* patients at the busiest time when nobody says: with an area said, one for each so many m2 of the clinic, in fives. STARTING VALUE */
+const IV_PATIENT={m2:20,/* m2 of each floor for its stairs and lifts, over one storey */core:100,least:5,most:200};
+const ivPatients=d=>{const n=ivStoreysRaw(d),A=ivAreaSaid(d);return A?ivTo((A-(n>1?n*IV_PATIENT.core:0))/IV_PATIENT.m2-2.5,5,IV_PATIENT.least,IV_PATIENT.most):IV_START.waiting};
