@@ -180,6 +180,8 @@ None is a rule. Slice 1 or the slice named puts them in one table in the code, a
 | Number | Kind |
 |---|---|
 | 20 designs and 100 placed blocks on a site | app limit |
+| An empty block is 20 x 12 m | starting value (`SITE_NUM.box`) |
+| 10 m between blocks set side by side | starting value, the site plan's own figure (`SITE_NUM.gap`) |
 | 6 designs in one run | app limit, from time |
 | Cookhouse on one storey | starting value |
 | Offered site 3 to 2, in steps of 10 m | starting value |
@@ -419,6 +421,8 @@ A queue (`SITERUN`) over `blockRun(record, plan)`.
 
 ### 1. A site made by hand
 *Two pull requests. 1a shows nothing new; 1b is useful alone.*
+
+*Built 24 Dec 2026. Different from the text below, or left for later: the label shows storeys but not people (no block knows its people before slice 5); red means overlap or over the boundary, not over the height (slice 3); a campus file without blocks has no "Make a site of these" button of its own, the menu does it; when no plan can be matched to a block nobody is asked box by box, the block says so and Details offers My plans or a file; linkways, bridges and roads from Campus are kept with the site, drawn in grey in 2D only (slice 2); names are changed in Details or the menu, not by a double click in the list; costs are not added up over the site (slice 7).*
 
 **1a, groundwork**
 - The filtered list of tabs (first commit, alone). The shared history with grouped steps. `S.blocks` and `S.part`: cleaning, history keys.
