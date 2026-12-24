@@ -98,13 +98,13 @@ export function checkArgs(t, given) { const r = fit(t.inputSchema, given === und
 
 /* why a call did not reach the plan, in words the AI can pass on */
 const SAY = {
-  closed: 'StoreyBook is not open. Ask the person to open it and press "Let my AI see this plan" in the assistant, under AI Connector, then try again.',
-  paused: 'StoreyBook is open but not sharing a plan. Ask the person to press "Let my AI see this plan" in the assistant, under AI Connector, then try again.',
-  hold: 'StoreyBook is asking the person whether you may see the plan. Ask them to press Allow in StoreyBook, in the assistant under AI Connector, then try again.',
+  closed: 'StoreyBook is not open. Ask the person to open it and press "Let my AI see this plan" in the assistant, under AI Connector (MCP), then try again.',
+  paused: 'StoreyBook is open but not sharing a plan. Ask the person to press "Let my AI see this plan" in the assistant, under AI Connector (MCP), then try again.',
+  hold: 'StoreyBook is asking the person whether you may see the plan. Ask them to press Allow in StoreyBook, in the assistant under AI Connector (MCP), then try again.',
   stopped: 'The person stopped sharing the plan. Nothing more was drawn. Ask before trying again.',
   asleep: 'StoreyBook did not answer. The browser may have paused its tab. Ask the person to bring StoreyBook to the front, then try again.',
   late: 'StoreyBook is still at work on this. Wait a little, then ask check_plan with changes what became of it. Do not send it again.',
-  perm: 'This agent is not allowed to do that. The person sets what it may do in StoreyBook, in the assistant under AI Connector. Tell them, and do not try another way.',
+  perm: 'This agent is not allowed to do that. The person sets what it may do in StoreyBook, in the assistant under AI Connector (MCP). Tell them, and do not try another way.',
   busy: 'Too many requests are waiting for StoreyBook. Wait for the others to finish.',
   minute: 'Too many requests in the last minute. Wait a minute, then go on.',
   day: 'The limit of requests to StoreyBook for today is reached. It starts again at 8am Singapore time.',

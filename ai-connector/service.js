@@ -48,12 +48,12 @@ async function authorize(request, env, u, site) {
   if (wrong) return new Response(null, { status: 302, headers: { location: back(to, site, { error: wrong, state: q('state').slice(0, 2000) }), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   return linkPage({ who: w, agent: agentOf(agent), to: BASE + '/approve', no: back(to, site, { error: 'access_denied', state: q('state') }), ask: { client_id: q('client_id'), redirect_uri: to, challenge: q('code_challenge'), state: q('state'), resource: q('resource') }, nonce });
 }
-const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assistant, pick AI Connector, press Connect an AI, then come back and press Connect.';
+const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assistant, pick AI Connector (MCP), press Connect an AI, then come back and press Connect.';
 const NOT = {
   shut: SHUT, key: SHUT,
   other: 'StoreyBook does not know this AI. In StoreyBook press Connect an AI, choose Another AI, and type the letters it shows.',
-  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, under AI Connector, end one of them first, then press Connect an AI again.`,
-  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, under AI Connector, remove one first, then press Connect an AI again.`,
+  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, under AI Connector (MCP), end one of them first, then press Connect an AI again.`,
+  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, under AI Connector (MCP), remove one first, then press Connect an AI again.`,
 };
 async function approve(request, env, u, site) {
   if (request.headers.get('origin') !== site || !/^application\/json\b/.test(request.headers.get('content-type') || '')) return json({ say: 'Not allowed.' }, 403);
