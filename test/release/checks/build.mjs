@@ -1,5 +1,5 @@
 /* layer 1: build integrity */
-import {execSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
+import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -37,4 +37,9 @@ export async function run(){
     R.push(row('b12','corners: only the five named sizes (24 Dec 2026 pill look) in the page and in every app file that has moved to them',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
+  /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */
+  {const run=(...a)=>spawnSync('node',[path.join(ROOT,'test/release/runner.mjs'),...a],{encoding:'utf8',timeout:20000}),bad=run('--only=build','--quik'),bare=run('build'),help=run('--help');
+    R.push(row('b12','the runner refuses a flag it does not know, by name, and runs nothing; --help prints its options and runs nothing',bad.status===2&&/Not known: --quik/.test(bad.stderr)&&!bad.stdout&&bare.status===2&&help.status===0&&/--only=/.test(help.stdout)&&/--accept-visual/.test(help.stdout)&&!/RELEASE/.test(help.stdout),{bad:[bad.status,bad.stderr.slice(0,200)],bare:bare.status,help:help.status}));
+    const odd=[],walk=d=>fs.readdirSync(d,{withFileTypes:true}).forEach(f=>{const p=path.join(d,f.name);if(f.isDirectory())return walk(p);if(/\.mjs$/.test(f.name))fs.readFileSync(p,'utf8').split('\n').forEach((l,i)=>{if(/process\.env\.SB_OUT\+['"`]|\$\{process\.env\.SB_OUT\}/.test(l)&&!/if\(process\.env\.SB_OUT\)/.test(l))odd.push(f.name+':'+(i+1))})});walk(path.join(ROOT,'test/release/checks'));
+    R.push(row('b13','no check writes a picture to a folder named "undefined" when SB_OUT is not set',!odd.length&&!fs.existsSync(path.join(ROOT,'undefined')),odd))}
   return R}

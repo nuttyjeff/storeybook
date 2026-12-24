@@ -258,9 +258,15 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
 
+- [ ] **Several blocks on one site (owner, 24 Dec: the next large piece after the interview).** A camp or campus as separate sleeping, dining, training and office blocks from one brief.
 - [ ] **Multi-storey car park as a full building (owner, 24 Dec).** Structure, services, fire safety and cost, in a plan of its own, from rules read at source. Replaces the outline.
 - [ ] **Several height limits on one site.** After the single figure is on main.
 - [ ] **Opening book, two older faults on main.** The phone lamp comes back dimmer than it was (`p-book-lamp`, 3 of 3 runs), and turning the book jumps now and then (`s-book-orbit-smooth`, 1 of 3).
+- [ ] **Walk help covered on desktop.** On changing to third person, the short message "Third person: scroll to zoom" sits on the second line of the walking help. Done when: the two never overlap, with a check (seen on main, 24 Dec).
+- [ ] **Small offices come out too large.** The interview gives 20 people a 240 m² open office with 20 desks (24 Dec pictures). Done when: small offices are sized by what they hold, with the trial marks no lower.
+- [ ] **Drain over the main switchboard.** A two-storey office of 800 m² gets a drainage pipe over the main switchboard (SVC-D21, must-fix). Being fixed (24 Dec).
+- [ ] **The "Design team" button does not move desks off columns.** Only "Design the whole building" does. Done when: both do.
+- [ ] **Single-storey offices get no columns:** the app takes a one-storey brief for an existing place. Done when: a new one-storey building is told apart from a room in an existing one.
 - [ ] **Wall types, next.** Layers and a thickness of its own for each type; a person's own named types; types on elevations and sections; types on rooms drawn on the roof (not tested).
 - [ ] **No rate for any wall type.** Needs a published source from the cost owner; until then the quantity shows with the rate not set.
 - [x] Ten smaller faults fixed (second list): report card marks, door labels, mixed rates, snapshots, negative figures, false "plan has changed", panel after Undo, lifts and risers in the exit check, cost tick, column spacing.
