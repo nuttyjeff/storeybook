@@ -95,3 +95,5 @@ IV_STAGE.look={stage:5,type:'one',ask:'What should the outside look like?',why:'
 const lookSay=r=>r?`${r.face?`Outside: ${lookOf(r.id).say}${r.src==='person'?'':', a starting choice'}. Change it with Facade in the menu, or under Change the brief.`:'The facade you chose is kept.'}${r.n?' The entrance, paving and planting on the ground are a starting layout.':''}`:'';
 /* the command: {do:'look', words, kind}. For the design command of a linked AI (583) */
 function lookAiCmd(d,c,info){if(d!=='look')return null;const n=S.bld?S.bld.levels.filter(l=>l.kind!=='B').length:1,b=lookBrief({text:String(c.words||'').slice(0,2000)},String(c.kind||''),{storeys:n,front:/^(north|south|east|west)$/.test(c.front)?c.front:'south'}),r=lookPut(b.look);if(!r)return'';info.push(lookSay(r));b.no.forEach(x=>info.push(x.text));return`outside: ${lookOf(b.look.id).name.toLowerCase()}`}
+/* the plan stays readable: the app's own paving, planting and trees carry no name on it. Details shows it, and a label the person gives is drawn */
+{const f=itemLabel;itemLabel=function(o){return o&&o.spid==='look'&&!o.label&&siteOwn(o)?'':f(o)}}
