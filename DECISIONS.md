@@ -4,30 +4,13 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### B1. Several blocks on one site: does each block have its own plant, or does the camp share one set? (24 Dec 2026)
-- **What it is.** Plant is the water tanks, pumps and main electrical room. On a site with several buildings, each block can have its own, or one plant building can serve all of them.
-- **Where it shows.** Plant rooms and roof tanks in each block, and the cost.
-- **Why it came up.** A camp designed as one building has one set. Split into five blocks, it would have five.
-- **Options.** (a) *Each block its own*: the app can design this today from rules already in use. It takes more floor space and probably costs more. (b) *One shared plant building*: closer to how some large camps work, but it needs pipes and cables between blocks and sizing rules the app does not have. An engineer would have to confirm them.
-- **Can it change later?** Yes. Sharing can be added without losing plans.
-- **Recommendation.** Each block its own, with the site page saying that nothing is shared. **Meanwhile:** designed that way.
-
-### B2. Drawings for a site with several blocks: one set, or one for each block? (24 Dec 2026)
-- **What it is.** The PDF a consultant sends out.
-- **Why it came up.** Every building's sheets start at the same number, so five separate sets would have five sheets called A-101.
-- **Options.** (a) *One set*: the site plan first, then each block, numbered 1-A-101, 2-A-101 and so on. (b) *A set for each block*: smaller files, for when blocks go to different people; the site plan is then a set of its own.
-- **Can it change later?** Yes, at little cost. One example of the office's own numbering is enough to follow it.
-- **Recommendation.** One set, with a tick to print a single block. **Meanwhile:** designed that way.
-
-### B3. The Campus window: replace it with the new site, or keep both? (24 Dec 2026)
-- **What it is.** Campus is in the app today. It shows every open tab as a building on a small map, with roads, sheltered linkways and link bridges.
-- **Why it came up.** The new site does the same job inside the plan itself. Removing a feature needs the owner's word.
-- **Options.** (a) *Replace it*, only once the new site can do everything Campus does and old Campus files are shown to look the same. Searching for "Campus" then opens the new site. (b) *Keep both*: nothing changes for people used to it, but there are two ways to do one thing, and two sets of roads that do not know of each other.
-- **Can it change later?** Campus can be put back from the code's history, but people would meet two changes.
-- **Recommendation.** Replace it, on those conditions. **Meanwhile:** both stay and nothing is removed.
-
+None.
 
 ## Answered
+
+- **24 Dec 2026 · B1. Plant on a site with several blocks.** Owner: each block its own. The site page says that nothing is shared.
+- **24 Dec 2026 · B2. Drawings for several blocks.** Owner: one set, numbered 1-A-101, 2-A-101 and so on, with a tick to print a single block.
+- **24 Dec 2026 · B3. The Campus window.** Owner: replace it when ready. It goes only after the new site does everything Campus does and old Campus files are shown to look the same.
 
 ### Pill look, the new assistant and the name of the connector (24 Dec 2026)
 - **Owner's words:** "happy with the pill. new assistant mockup is great. i like it. but Use your own AI should be changed to soemthing like AI MCP - a noun."
