@@ -4,7 +4,21 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **L1. Timber as the starting look of low offices.** (25 Dec 2026)
+  - *What it is.* A building designed from a sentence now gets an outside. When the person asks for none, the app picks one by kind, height and shape. A one or two storey office gets timber boards upstairs over a glass ground floor; a community building gets it up to four storeys.
+  - *Where it shows.* In the Building view, and in the brief as "Outside: ..., a starting choice" with a Change button.
+  - *Why it came up.* Timber on the outside of a building is limited by fire rules in many cases. The app has not read a Singapore rule on cladding and checks none, so its own first choice could be a wall that a fire officer would question.
+  - *Options.* (a) White walls as the start for low offices, with timber only when asked for. Safer, a little plainer. (b) Keep timber, and say in the brief that fire rules for cladding are not checked. Looks better, but the app then suggests something it cannot check. (c) Keep timber and say nothing. Not advised.
+  - *Cost and risk.* None in money. Either can be changed in one line, at any time; plans already drawn keep their look.
+  - *Recommended.* (b): the look is a picture for a first design, the note is honest, and one press changes it.
+  - *Meanwhile.* Timber is kept, and the note is added to the brief.
+- **Z5. Updating the AI Connector program on Cloudflare.** (25 Dec 2026)
+  - *What it is.* The small program on Cloudflare that passes messages between a person's AI and the open plan. It also tells the AI what StoreyBook can be asked. Its list has no site, height limit, shape, look, car park or "whole building".
+  - *Where it shows.* In the person's own AI, such as Claude: it could then ask for what is missing in the brief and design the whole building in one request.
+  - *Options.* (a) Update it on the preview site once the brief work is on main. (b) Leave it: a linked AI then keeps its short list and designs floors only.
+  - *Cost and risk.* One file changes. No new secret, limit, address or cost. The live site stays shut. Someone already linked may have to refresh the connector once in their AI. The old version can be put back.
+  - *Recommended.* (a).
+  - *Meanwhile.* Nothing is changed on Cloudflare.
 
 ## Answered
 
