@@ -103,7 +103,7 @@ function aiDotUI(on){let d=$('#ai-dot');if(!on){if(d){d.hidden=true;d.classList.
   d.classList.toggle('busy',!!AI.busy);d.hidden=false;aiDotPlace()}
 /* the window's place: grown out of the bubble, its nearest corner on the bubble's, kept on screen; its size as last left */
 function aiWinPlace(){const pn=$('#ai-panel .ai-panel');if(!pn)return;if(aiPhone()){pn.classList.remove('ai-float');['left','top','width','height'].forEach(k=>pn.style[k]='');return}
-  pn.classList.add('ai-float');/* the window never covers the top bar, so Save, Undo and the rest stay usable */AI.winDock=null;const T=aiTop(),W=innerWidth,H=innerHeight,w0=P.aiWin||{},w=Math.max(340,Math.min(W-16,w0.w||480)),h=Math.max(300,Math.min(H-T-8,w0.h||Math.min(860,H-T-24)));
+  pn.classList.add('ai-float');/* the window never covers the top bar, so Save, Undo and the rest stay usable */AI.winDock=null;const T=aiTop(),W=innerWidth,H=innerHeight,w0=P.aiWin||{},w=Math.max(340,Math.min(W-16,w0.w||(NEWCHAT?420:480))),h=Math.max(300,Math.min(H-T-8,w0.h||Math.min(860,H-T-24)));
   const d=$('#ai-dot'),b=d&&!d.hidden?d.getBoundingClientRect():null;let x,y;
   if(b){const right=b.left+b.width/2>W/2,below=b.top+b.height/2>H/2;AI.anchor={right,below};x=right?b.right-w:b.left;y=below?b.bottom-h:b.top}else{x=W-w-16;y=H-h-16;AI.anchor={right:true,below:true}}
   /* a bubble where the app puts it: the window keeps off the tools round the plan (499-ease-ux.js) */const q=b&&!(P.aiDot&&P.aiDot.x!=null)?aiWinRoom(x,w,h,T):null;if(q){pn.style.width=q.w+'px';pn.style.height=q.h+'px';pn.style.left=q.x+'px';pn.style.top=q.y+'px';AI.winMoved=false;return}
@@ -112,7 +112,7 @@ function aiWinPlace(){const pn=$('#ai-panel .ai-panel');if(!pn)return;if(aiPhone
    height, and up to 1400 px its width; wider screens keep the window's own. A window the user has dragged stays where they put it */
 const aiOwnPlace=()=>!!(AI.winMoved||(P.aiDot&&P.aiDot.win)),aiImpOn=()=>{const i=$('#ai-imp');return!!i&&!i.hidden};
 function aiWinDock(){const pn=$('#ai-panel .ai-panel');if(!pn||$('#ai-panel').hidden||aiPhone()||aiOwnPlace()||aiImpOn())return false;pn.classList.add('ai-float');const W=innerWidth,H=innerHeight,T=aiTop(),e=$('#d-insp'),d=e&&aiVis(e)?e.getBoundingClientRect():null,dk=$('.dock'),k=dk&&aiVis(dk)?dk.getBoundingClientRect():null,
-    w=Math.round(W<=1400?Math.max(340,d?d.width:340):Math.min(W-16,Math.max(340,(P.aiWin||{}).w||480))),x=Math.round((d?d.right:W-12)-w),y=Math.round(Math.max(T,d?aiTabsEnd(d):T)),low=k&&k.right>x?k.top-12:H-12,h=Math.round(Math.max(360,(d?Math.min(d.bottom,low):low)-y));
+    w=Math.round(W<=1400?Math.max(340,d?d.width:340):Math.min(W-16,Math.max(340,(P.aiWin||{}).w||(NEWCHAT?420:480)))),x=Math.round((d?d.right:W-12)-w),low=k&&k.right>x?k.top-12:H-12,y0=Math.max(T,d?aiTabsEnd(d):T),/* the new assistant wants 480 px: where Details is lower it starts under the top bar */y=Math.round(NEWCHAT&&d&&Math.min(d.bottom,low)-y0<480?T:y0),h=Math.round(Math.max(360,(d?Math.min(d.bottom,low):low)-y));
   AI.winDock={w,h};pn.style.width=w+'px';pn.style.height=h+'px';pn.style.left=Math.max(8,x)+'px';pn.style.top=y+'px';AI.anchor={right:true,below:false};return true}
 {const st=document.createElement('style');st.textContent='.ai-float .ai-head>:first-child,.ai-float .ai-head h3,.ai-float .ai-head b{white-space:nowrap}';document.head.appendChild(st)}
 /* the room the window leaves for the plan while a preview waits: how far in from the left and the right of the drawing it stands, on the side it covers least of; null when it is not in the way */
