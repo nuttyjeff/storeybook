@@ -8,6 +8,7 @@ None.
 
 ## Answered
 
+- **24 Dec 2026 · R1. What the next release waits for.** Owner: "wait for new assistant. i want to test the new assistant linked to claude via MCP, that's the main piece". Release 5.2.0 waits for the new assistant and for the owner's own test of it linked to Claude on the preview site. The live site still needs the owner's go at that time.
 - **24 Dec 2026 · C1. Desks beside columns.** Owner: keep it clear. The app says how many places are lost. The 225 mm gap is a starting value, not a rule.
 - **24 Dec 2026 · C2. Accepted floors when the whole building is designed.** Owner: leave the desks. The report card counts desks with a column in them.
 - **24 Dec 2026 · B1. Plant on a site with several blocks.** Owner: each block its own. The site page says that nothing is shared.
