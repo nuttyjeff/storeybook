@@ -1,7 +1,8 @@
 /* AI Connector: the link object (a Durable Object, one for each linked browser), where a request from a person's AI and the StoreyBook tab they have
    open meet. It passes messages on and keeps no plan: what goes through is held in memory while it passes and is never written.
-   What it stores: hashes of codes and tokens with their expiry, the name of each connected AI and when it was last used, and the person's agents (name, what each may do,
-   its disciplines). Nothing else. What an agent may do is read here at every call, so a change in StoreyBook counts at once.
+   What it stores: hashes of codes and tokens with their expiry, for each sign-in the secret its refresh tokens are sealed with (as it is; it signs nobody in, since the
+   token's own hash must fit too), the AI's client id and return address, the name of each connected AI, when it was last used and how much it asked today, and the
+   person's agents (name, what each may do, its disciplines). Nothing of a plan. What an agent may do is read here at every call, so a change in StoreyBook counts at once.
 
    The same class has two small jobs under other names, so that one binding is enough:
      code:<hash of the 8 letters>   which link those letters belong to, for 10 minutes
@@ -259,7 +260,12 @@ export class Link {
   gone(ws) {
     const a = ws.deserializeAttachment() || {};
     if (a.ok && a.share) this.dropped = this.now();
-    if (a.ok) { ws.serializeAttachment({ ...a, ok: false, gone: true, share: false }); this.state(); }
+    if (a.ok) {
+      ws.serializeAttachment({ ...a, ok: false, gone: true, share: false });
+      /* the day's counts rode on this line: the next one takes them on, or they are written */
+      if (a.look && this.rec) { this.tally(a.look); this.keep(); }
+      this.state();
+    }
   }
   webSocketClose(ws, code, why) { this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, why); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
@@ -317,6 +323,8 @@ export class Link {
       if ((await seal(g.secret, k.body)) !== k.seal || r.grants[k.grant] !== g) return bad;
       /* one of the step before, for a moment more: the app never got its answer, or asked twice at once. It gets another answer of the same step */
       const again = k.step === g.step - 1 && t - g.turned < LIMITS.leeway;
+      /* told to wait here, and it did: that is no copy. It gets nothing, and the sign-in lives on */
+      if (k.step < g.step && !again && g.told && g.told[h] > t) return bad;
       /* given out, and replaced since: a copy is about, so this app's link ends, however long ago it was */
       if (k.step < g.step && !again) { delete r.grants[k.grant]; await this.save(); this.lost(); return bad; }
       if (g.until < t || (!again && !g.rh.includes(h))) return bad;
@@ -324,8 +332,10 @@ export class Link {
       const n = g.rn;
       if (t - n[0] >= 60e3) { n[0] = t; n[1] = 0; }
       if (t - n[2] >= 86400e3) { n[2] = t; n[3] = 0; }
-      if (n[1] >= LIMITS.renew[0] || (again && g.rh.length >= LIMITS.twins)) return { error: 'slow_down', slow: 60 };
-      if (n[3] >= LIMITS.renew[1]) return { error: 'slow_down', slow: 3600 };
+      if (n[3] >= LIMITS.renew[1]) return this.later(g, h, 3600);
+      /* never longer than it takes: a token of the step before is good for a moment only */
+      if (again && (n[1] >= LIMITS.renew[0] || g.rh.length >= LIMITS.twins)) return this.later(g, h, LIMITS.soon);
+      if (n[1] >= LIMITS.renew[0]) return this.later(g, h, Math.max(1, Math.ceil((n[0] + 60e3 - t) / 1000)));
       n[1]++; n[3]++;
       const step = again ? g.step : g.step + 1, pair = await this.pair(k.link, k.grant, step, g.secret);
       /* the person ended it meanwhile */
@@ -340,6 +350,13 @@ export class Link {
       return pair.give;
     }
     return { error: 'unsupported_grant_type' };
+  }
+  /* told to wait. It is remembered which token was told, since by the time it comes again another may have been renewed in its place */
+  async later(g, h, slow) {
+    const t = this.now(), T = g.told = g.told || {}, need = t + slow * 1000;
+    for (const x in T) if (T[x] <= t) delete T[x];
+    if (!(T[h] > need + LIMITS.told / 2)) { T[h] = need + LIMITS.told; const L = Object.keys(T); if (L.length > 12) delete T[L[0]]; await this.save(); }
+    return { error: 'slow_down', slow };
   }
   async pair(link, grant, step, secret) {
     const access = makeToken('a', link, grant), refresh = await makeRefresh(link, grant, step, secret), t = this.now();
@@ -370,7 +387,7 @@ export class Link {
         if (no.write) await this.save();
         return { ok: false, slow: no.slow };
       }
-      if (this.mine(g.conn)[0] % 50 === 0) await this.save();
+      if (this.mine(g.conn)[0] % 50 === 0 || (g.hold && !this.socks().some(s => s.a.ok))) await this.save();
     }
     const a = this.rec.agents[g.agent];
     if (!a) return { ok: false };
@@ -378,13 +395,13 @@ export class Link {
     return { ok: true, who: { agent: a.slug, name: a.name, perm: lower(a.perm, g.cap), disc: a.disc, app: g.app, conn: g.conn, hold: !!g.hold } };
   }
   /* ---- the day's counts: {day, all, a: {connection: [requests, refused, calls]}}. Each AI has its own, so none can use up another's or get it disconnected; all is the link's
-     together. While a tab is open they ride on its line, which outlives a sleep of this object and costs no write; every fiftieth is written too. With no tab open, a
-     sleep can lose up to 49 ---- */
-  tally() {
+     together. While a tab is open they ride on its line, which outlives a sleep of this object and costs no write; every fiftieth is written too. With no tab open they are
+     written: at once for an AI that waits for Allow, for the others a moment after the first request of a burst, which is before this object can sleep ---- */
+  tally(more) {
     const day = new Date(this.now()).toISOString().slice(0, 10);
     if (this.lk && this.lk.day === day) return this.lk;
     const L = this.lk = { day, all: 0, a: {} };
-    for (const x of [this.rec && this.rec.look, ...this.socks().map(s => s.a.look)]) if (x && x.day === day) { L.all = Math.max(L.all, x.all); for (const c in x.a) L.a[c] = (L.a[c] || [0, 0, 0]).map((n, i) => Math.max(n, x.a[c][i])); }
+    for (const x of [more, this.rec && this.rec.look, ...this.socks().map(s => s.a.look)]) if (x && x.day === day) { L.all = Math.max(L.all, x.all); for (const c in x.a) L.a[c] = (L.a[c] || [0, 0, 0]).map((n, i) => Math.max(n, x.a[c][i])); }
     return L;
   }
   mine(conn) {
@@ -392,7 +409,20 @@ export class Link {
     if (!L.a[conn]) { const on = new Set(this.rec ? Object.values(this.rec.grants).map(g => g.conn) : []); for (const c in L.a) if (!on.has(c)) delete L.a[c]; L.a[conn] = [0, 0, 0]; }
     return L.a[conn];
   }
-  keep(every) { const L = this.lk; if (this.rec) this.rec.look = L; for (const s of this.socks()) if (s.a.ok) { s.ws.serializeAttachment({ ...s.a, look: L }); if (!every) break; } }
+  keep(every) {
+    const L = this.lk;
+    let n = 0;
+    if (this.rec) this.rec.look = L;
+    for (const s of this.socks()) if (s.a.ok) { n++; s.ws.serializeAttachment({ ...s.a, look: L }); if (!every) break; }
+    if (!n) this.soon();
+    return n > 0;
+  }
+  /* one write for all that comes in the next moment. The wait is handed to the runtime, so this object does not sleep before it is done */
+  soon() {
+    if (this.noting) return;
+    this.noting = true;
+    this.ctx.waitUntil(new Promise(res => setTimeout(() => { this.noting = false; res(this.rec && this.ctx.storage.put('link', this.rec)); }, 1500)));
+  }
   /* the person allowed it: what it asked while it waited is not held against it */
   fresh(conn) { this.mine(conn).fill(0); this.keep(true); }
   minute(conn, what) { const t = this.now(), k = what + conn, L = (this.lately.get(k) || []).filter(x => t - x < 60e3); this.lately.set(k, L); if (this.lately.size > 60) for (const [q, v] of this.lately) if (!v.length && q !== k) this.lately.delete(q); return L; }

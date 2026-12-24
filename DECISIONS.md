@@ -6,6 +6,22 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 None.
 
+### I6. Which words tell StoreyBook that a plan may be for a military camp? (24 Dec 2026)
+- **What it is.** You decided that no AI sees a military plan unless the person turns it on. StoreyBook finds out from the words of the brief. A review showed that common Singapore words were not on its list, so such a plan was open to a connected AI.
+- **Where it shows.** In the questions before designing, and in the AI Connector panel.
+- **The list now.** *Sure, so the plan is shut:* army, military, soldier, serviceman and servicewoman, recruits, cadets, garrison, barracks, infantry, battalion, platoon, commando, navy, naval, air force, airbase, armed forces, SAF, NSF, NSman, MINDEF, Ministry of Defence. *Doubtful, so the plan is shut and the person is asked:* armoury, ammunition, munitions, guardroom, bunk (not bunk bed), defence (not flood, coastal, legal, civil or self-defence), regiment, troops, and a numbered division, brigade, squadron or company.
+- **Options.** (a) *Keep this list.* (b) *Change it*: name the words to add or take out.
+- **Risk.** A word too few leaves a plan open to an AI. A word too many asks one more question, such as for a police post with an armoury. A person can also tick "This plan is for a military camp" in the panel. A plan drawn by hand, with no such word and no tick, is not caught.
+- **Cost and later change.** No running cost. The list can be changed at any time.
+- **Recommendation.** Keep it for the trial, and add any term of your own. **Meanwhile:** built that way.
+
+### I7. One switch or two for using an AI on a military plan? (24 Dec 2026)
+- **What it is.** On a military plan every AI is off. One switch turns it on, for that plan and that visit. It counts for StoreyBook's own assistant and also for an AI linked through AI Connector, which goes to another company. The words at the switch did not say so; now they do.
+- **Options.** (a) *Keep one switch*, which names both. (b) *Two switches*: a person can let StoreyBook's assistant see the plan and keep the linked AI out, but has one more thing to set.
+- **Risk.** With one switch, a person who wants only the assistant also opens the plan to a linked AI, if that AI was let in to see the plan.
+- **Cost and later change.** No running cost. A second switch can be added later.
+- **Recommendation.** Two switches before the live site, because the plan goes to different companies. One is enough for your own trial. **Meanwhile:** one switch that names both.
+
 ## Answered
 
 - **24 Dec 2026 · I1. Question cards on an existing floor.** Owner: three at most. The rest is assumed and marked, with Change beside it.

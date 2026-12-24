@@ -16,8 +16,11 @@ function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefC
    Floors the interview has drawn and the person has not kept yet are planned again from the same brief, core first, for the same reason. Floors already kept, which may
    have been changed by hand since, stay as they are.
    An existing place gets no columns or beams: its structure is the building's. */
-async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a bare plan (480-interview-f-check.js) */if(c.stage!=='done'&&!designMay(c.st)){c.stage='ask';ivDraw(true);return}if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
+async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a bare plan (480-interview-f-check.js) */if(c.stage!=='done'&&!designMay(c.st)){c.stage='ask';ivDraw(true);return}if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(TEAM.run&&!WHOLE.run){toast('A design team run is open: finish or discard it in Design team first.');teamOpen();return}
+  /* a change from a connected AI is kept, undone or put back in line before the plan is read or copied: in the copy it would be kept without a press */
+  if(AI.pending&&AI.pending.aic){if(!aicSettled())return;if(c.stage!=='done'){c.st.facts=interviewFactsNow();if(!designMay(c.st)){c.stage='ask';ivDraw(true);return}}}
+  if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}
   if(c.stage!=='done')ivPreFit(c);const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
   const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
@@ -29,7 +32,7 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
   WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
   const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch,o.tenant===true||drawn?[]:wholeDesks()),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
-  run.plan=clone(S);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
+  run.plan=ivMilMark(clone(aicOff()),c.st);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
   await wholeOn(run,steps)}
@@ -42,7 +45,7 @@ function wholeEmpty(run){const c=WHOLE.c;if(TEAM.run===run)teamDrop();Object.ass
   aiAddMsg('ai',`Stopped: the floors and rooms could not be drawn, so nothing else was designed and your plan is as it was.\nWhy: ${run.whole.none.replace(/[.\s]+$/,'')}.\nChange the size of the floor, the number of floors or the people in the brief, then press Design the whole building again.`);if($('#ai-panel').hidden)aiOpen();try{ivDraw(true)}catch(e){}
   /* the reason in view, with the brief to change right under it */const show=()=>{const e=[...document.querySelectorAll('#ai-log .ai-m')].pop(),L=$('#ai-log');if(e&&L)L.scrollTop+=e.getBoundingClientRect().top-L.getBoundingClientRect().top-8};show();setTimeout(show,250)}
 /* Continue: after Stop, or after the page was closed or reloaded part way. The time counts only while the team works */
-function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()||AI.busy)return;WHOLE.t0=Date.now()-(w.used||0);WHOLE.end=0;wholeUI(true);
+function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()||AI.busy||!aicSettled())return;WHOLE.t0=Date.now()-(w.used||0);WHOLE.end=0;wholeUI(true);
   const steps=teamSteps({rooms:true,ai:false,brief:run.brief}).filter(s=>s.disc!=='arch').concat(w.ao?wholeArch(WHOLE.c||{st:w.st||interviewStart(run.brief.prompt,{})},w.ao):[],w.tenant||!w.ao?[]:wholeDesks());wholeOn(run,steps)}
 {const base=teamLoad;teamLoad=async function(){const had=TEAM.run;await base.apply(this,arguments);const r=TEAM.run;if(had||!r||!r.whole||WHOLE.run)return;Object.assign(WHOLE,{run:r,c:IV.by[(tabs.find(t=>t.id===r.tabId)||{S:{}}).S.pid]||null,pre:null,at:r.whole.ao?{}:{arch:{t0:0,t1:0,kept:true}},tenant:!!r.whole.tenant,desks:r.whole.desks,ivMs:r.whole.iv||0,t0:Date.now()-(r.whole.used||0),end:Date.now(),done:null,open:!PHONE()});
   toast(r.status==='done'?'The whole building is ready: press Show what is done.':'The whole building was being designed when the page closed. Press Continue to go on.');wholeUI()}}
@@ -59,12 +62,12 @@ async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
   finally{elecKept=null;run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
-function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);if(roofMode)exitRoof();
+function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
   if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
   const R=clone(run.plan);if(!same)R.name=S.name;const C=teamCount(pre.S,R);
-  ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
+  ensureBld(R);if(WHOLE.c)ivMilMark(R,WHOLE.c.st);milKeep(R.bld,same?milOf(pre.S.bld):null);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
