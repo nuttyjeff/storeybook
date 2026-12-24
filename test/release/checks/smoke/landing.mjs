@@ -76,7 +76,9 @@ async function close(pg){try{await pg.ctx.close()}catch(e){}}
 /* the table lamp (owner, 13 Dec 2026): its switch's button, what is on top at its middle, and the scene's brightness on the cover (WebGL) */
 const lampBtn=pg=>ev(pg,()=>{const bt=document.querySelector('#sbl-lampButton'),r=bt.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,top=document.elementFromPoint(x,y);
   return {x,y,w:r.width,label:bt.getAttribute('aria-label'),pressed:bt.getAttribute('aria-pressed'),onTop:top===bt,inView:x>0&&y>0&&x<innerWidth&&y<innerHeight,on:window.sbLanding.lamp().on,level:window.sbLanding.lamp().level}});
-async function coverLight(pg){const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
+/* ptrRest: the small light that follows the pointer has reached it (the finger lifted: the middle again), however slowly the frames come */
+const ptrRest=pg=>pg.waitForFunction(()=>{const s=window.sbLanding.state;return Math.hypot(s.sx-s.px,s.sy-s.py)<.01},null,{timeout:60000});
+async function coverLight(pg){await ptrRest(pg);const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
   await ev(pg,()=>{window.sbLanding.probed=null});await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:90000});
   const px=await ev(pg,()=>window.sbLanding.probed);return px[0]+px[1]+px[2]}
 const lampSettled=(pg,on)=>pg.waitForFunction(o=>{const l=window.sbLanding.lamp();return l.on===o&&l.level===o},on,{timeout:60000});
@@ -92,14 +94,14 @@ export const checks=[
     try{await bookUp(pg);const res={};const P=await pointer(pg,phone);
       res.on0=await coverLight(pg);const k0=await lampBtn(pg);res.button=k0;
       await P.tap(k0.x,k0.y);await lampSettled(pg,0);await pg.waitForTimeout(150);res.off=await coverLight(pg);const k1=await lampBtn(pg);res.offLabel=k1.label;res.offPressed=k1.pressed;
-      await P.tap(k1.x,k1.y);await lampSettled(pg,1);await pg.waitForTimeout(150);res.on1=await coverLight(pg);res.onLabel=(await lampBtn(pg)).label;
+      await P.tap(k1.x,k1.y);await lampSettled(pg,1);await pg.waitForTimeout(150);res.on1=await coverLight(pg);res.pointer=await ev(pg,()=>{const s=window.sbLanding.state;return[+s.px.toFixed(2),+s.py.toFixed(2)]});res.onLabel=(await lampBtn(pg)).label;
       let keys=true;
       if(!phone){await pg.focus('#sbl-lampButton');await pg.keyboard.press('Enter');await lampSettled(pg,0);await pg.keyboard.press(' ');await lampSettled(pg,1);
         await pg.keyboard.press(' ');await lampSettled(pg,0);await pg.keyboard.press('Enter');await lampSettled(pg,1);keys=(await st(pg)).phase==='closed';}
       res.keys=keys;
       const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);res.dragged=seen.slice(-3);const e=errsOf(pg);
       add(R,id,`${phone?'phone: a tap':'desktop'+(raster?' (painted textures)':'')+': a click, Enter and Space,'} on the lamp's knob turns it off and on, the light on the book falls and returns; the bolt and the cover drag still work with the lamp there`,
-        k0.inView&&k0.onTop&&k0.label==='Turn the lamp off'&&k1.label==='Turn the lamp on'&&k1.pressed==='false'&&res.onLabel==='Turn the lamp off'&&res.off<res.on0*.5&&res.on1>res.on0*.8&&keys&&seen.some(t=>t>100)&&!e.length,
+        k0.inView&&k0.onTop&&k0.label==='Turn the lamp off'&&k1.label==='Turn the lamp on'&&k1.pressed==='false'&&res.onLabel==='Turn the lamp off'&&res.off<res.on0*.5&&res.on1>res.on0*.8&&(!phone||Math.hypot(...res.pointer)<.02)&&keys&&seen.some(t=>t>100)&&!e.length,
         {...res,errs:e.slice(0,3)})}
     catch(err){add(R,id,'the table lamp',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},

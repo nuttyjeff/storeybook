@@ -466,7 +466,9 @@ stage.addEventListener('pointerdown',function(e){
   e.preventDefault();
 });
 function endDrag(e){
-  if(e&&e.pointerType==='touch'){S.inside=false;}
+  /* a lifted finger points at nothing: the small light and the lean of the view that follow it go back to the middle (24 Dec 2026: after a tap on the lamp they
+     stayed up there, so the cover was a third dimmer than before the tap) */
+  if(e&&e.pointerType==='touch'){S.inside=false;if(!touchN()){S.px=S.py=0;S.lastMove=S.t;}}
   if(!drag.on||(e&&e.pointerId!==drag.id)){return;}
   drag.on=false;canvas.classList.remove('is-pulling');
   if(drag.tassel){drag.tassel=false;if(R.release){R.release();}return;}
