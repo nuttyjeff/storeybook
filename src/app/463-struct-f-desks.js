@@ -4,13 +4,13 @@
      1. moved to the nearest place in its room that is clear, the same size, or
      2. when its room cannot keep its seats that way, the room's benches are set out again round the columns, in rows, benches of six and four, or
      3. shortened, or taken out when nothing fits. Places lost are looked for in the other open rooms of the floor, and what is still short is said.
-   Clear means the planner's own spaces, starting values and not rules: 550 off the walls, 1,200 between benches, 1,500 from a door and out of its swing, 900 from other furniture.
+   Clear means the planner's own spaces, starting values and not rules: 550 off the walls, 225 off a column (the library's 1,000 behind a bench), 1,200 between benches, 1,500 from a door and out of its swing, 900 from other furniture.
    Furniture a person placed is never moved. A floor linked to others is worked out for all of them at once. No AI. */
-const DSK={M:550,DOOR:1500,OFF:900,COL:50,STEP:50,B:[['BNS4214',6],['BNS2814',4]]},dskIs=o=>o.t==='item'&&/^BN\d/.test(o.code||'');
+const DSK={M:550,DOOR:1500,OFF:900,COL:225,STEP:50,B:[['BNS4214',6],['BNS2814',4]]},dskIs=o=>o.t==='item'&&/^BN\d/.test(o.code||'');
 const dskN=u=>u.n;
 /* the benches of a list: a bench and its chairs are one group, moved as one. pl: the app placed all of it; poly: the ground it takes, chairs drawn back */
-function dskUnits(L,B){const by=new Map();L.forEach(o=>{if(o.t==='item'&&o.gid){if(!by.has(o.gid))by.set(o.gid,[]);by.get(o.gid).push(o)}});return L.filter(dskIs).map(o=>{const parts=o.gid?by.get(o.gid):[o],b=B.find(q=>q.l.code.slice(3)===o.code.slice(2)),w=b?b.w:o.w,d=b?b.d:o.d;
-  return{id:o.id,o,parts,code:b?b.l.code:'',n:Math.max(1,Math.round(+o.seats||1)),x:o.x,y:o.y,r:o.r||0,pl:!!b&&parts.every(q=>q.pl&&!q.locked)&&parts.filter(dskIs).length===1,poly:[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(p=>{const q=rotPt(p[0],p[1],0,0,o.r||0);return[o.x+q[0],o.y+q[1]]})}})}
+function dskUnits(L,B){const by=new Map();L.forEach(o=>{if(o.t==='item'&&o.gid){if(!by.has(o.gid))by.set(o.gid,[]);by.get(o.gid).push(o)}});return L.filter(dskIs).map(o=>{const parts=o.gid?by.get(o.gid):[o],b=B.find(q=>q.l.code.slice(3)===o.code.slice(2)),w=b?b.w:o.w,d=b?b.d:o.d,box=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(p=>{const q=rotPt(p[0],p[1],0,0,o.r||0);return[o.x+q[0],o.y+q[1]]});
+  return{id:o.id,o,parts,code:b?b.l.code:'',n:Math.max(1,Math.round(+o.seats||1)),x:o.x,y:o.y,r:o.r||0,/* with the clear space the library gives it front and back, which a column may not stand in either */zone:box(w,Math.max(d,o.d+(+o.cf||0)+(+o.cb||0))),pl:!!b&&parts.every(q=>q.pl&&!q.locked)&&parts.filter(dskIs).length===1,poly:box(w,d)}})}
 /* the lists that hold a floor's furniture: the shared layout, a floor's own, its fit-out, each with every floor it is on */
 function dskStores(){const b=S.bld,out=[],lk=b.levels.filter(l=>!l.unique);if(lk.length)out.push({L:b.typical||[],on:lk});b.levels.forEach(l=>{if(l.unique)out.push({L:l.base||[],on:[l]});out.push({L:l.fit||[],on:[l]})});return out.filter(s=>s.L.some(o=>dskIs(o)&&o.pl))}
 /* the room in its own frame (turned by -a), in cells of STEP: 1 where nothing may stand. big: things to keep off, as [outline, how far] */
@@ -42,7 +42,7 @@ function dskKeep(G,L){const{nx,ny,g}=G,st=DSK.STEP,m=WS_ROW_GAP;L.forEach(q=>{co
 function dskClear(){ensureBld(S);if(!roofMode)syncFloorOut(S);const b=S.bld,nm=levelNames(b),R={n:0,was:0,now:0,by:[]},B=DSK.B.map(([c,n])=>{const l=aiLib(c);return l&&{l,n,w:l.w,d:l.d}}).filter(Boolean);if(!B.length)return R;
   dskStores().forEach(st=>{const F=st.on.map(l=>floorObjsOf(S,l.id)||[]),cols=F.flatMap(L=>L.filter(isCol)).map(o=>svcCcItemPoly(o));if(!cols.length)return;
     const seen=new Set(),U=()=>dskUnits(st.L,B),mine=new Set(U().filter(u=>u.pl).map(u=>u.id)),others=[],inSet=new Set();F.forEach(L=>dskUnits(L,B).forEach(u=>{u.parts.forEach(q=>inSet.add(q.id));if(!mine.has(u.id)&&!others.some(v=>v.id===u.id))others.push(u)}));const rest=F.flat().filter(o=>o.t==='item'&&!seen.has(o.id)&&seen.add(o.id)&&!inSet.has(o.id)&&!isCol(o)&&!isBeam(o)&&!isCeil(o)&&!isDev(o)&&!isWin(o)&&!(o.mount&&+o.z>0)),doors=F.flat().filter(o=>isOpening(o)&&o.cat!=='Window'&&!isWin(o)),
-      hit=u=>cols.some(c=>strHit(c,u.poly,20)),benches=()=>U().filter(u=>u.pl),bad=benches().filter(hit);if(!bad.length)return;
+      hit=u=>cols.some(c=>strHit(c,u.zone,20)),benches=()=>U().filter(u=>u.pl),bad=benches().filter(hit);if(!bad.length)return;
     const rooms=(F[0]||[]).filter(o=>o.t==='room'&&o.pts&&o.pts.length>2),area=r=>Math.abs(polyArea(r.pts)),roomOf=o=>rooms.filter(r=>pointInPoly(o.x,o.y,r.pts)).sort((p,q)=>area(p)-area(q))[0],count=()=>benches().reduce((a,u)=>a+dskN(u),0),was=count(),old=new Map(benches().map(u=>[u.id,u.code+Math.round(u.x)+','+Math.round(u.y)]));
     /* what stands in the way in a room, besides benches: columns, doors, other things, rooms drawn inside it */const inWay=r=>cols.map(c=>[c,DSK.COL]).concat(doors.map(d=>[[[d.x,d.y]],DSK.DOOR]),doors.flatMap(d=>strDoorPts(d).map(p=>[p,50])),rest.filter(o=>!isOpening(o)).map(o=>[svcCcItemPoly(o),strThing(o)==='loose'?DSK.OFF:DSK.M]),
         rooms.filter(q=>q!==r&&area(q)<area(r)&&pointInPoly(...centroid(q.pts),r.pts)).map(q=>[q.pts,DSK.M]),/* benches that are not this list's to move */others.map(u=>[u.poly,WS_ROW_GAP]));
