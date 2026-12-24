@@ -110,7 +110,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
-    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
@@ -139,7 +139,7 @@ function pinClean(L,notes){const cut=[];let now=0;const str=(v,n)=>{if(typeof v!
     return q});
   if(notes){const N=[...new Set(cut)];if(N.length)notes.push(`${N.length>1?'Pins':'Pin'} ${N.slice(0,8).join(', ')}${N.length>8?` and ${N.length-8} more`:''} held more than the planner keeps: the end of a very long text, or the oldest replies, were left out`);if(out.length>PIN_LIM.pins)notes.push(`This file has ${out.length} pins. The first ${PIN_LIM.pins} were kept`)}return out.slice(0,PIN_LIM.pins)}
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT','blocks','part'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -180,6 +180,7 @@ function migratePlan(raw,asIs){
   /* the thickness of room walls: a number, or no key and the caller says what it is (050-state.js) */if(!wallTOk(out.wallT))delete out.wallT;
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
   /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
+  /* several blocks on one site */siteClean(out,notes);
   out.north=((Math.round(num(out.north,0))%360)+360)%360;/* an id of the app's own shape, and never a name every plain object has ("constructor") */if(typeof out.pid!=='string'||!/^[\w-]{1,64}$/.test(out.pid)||out.pid in{})out.pid=uid();
   return{plan:out,notes,fileV};
 }

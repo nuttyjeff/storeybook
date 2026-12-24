@@ -11,14 +11,14 @@ function tabsOrder(ids){const show=planTabs().slice().sort((a,b)=>ids.indexOf(a.
   const out=[];show.forEach(h=>out.push(h,...rest.filter(t=>tabHost(t)===h)));rest.forEach(t=>{if(!out.includes(t))out.push(t)});tabs.splice(0,tabs.length,...out)}
 /* Roof mode belongs to the plan on screen. Leave it before the screen shows another plan, or the next plan is taken for a roof and its rooms are lost (found by the rules layer, 15 Nov 2026; the fault dates from before 5.0.0) */
 function leaveRoof(){if(roofMode){try{exitRoof()}catch(e){roofMode=false;roofRefObjs=[]}}}
-function captureTab(){if(!curTab)return;clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);Object.assign(curTab,{S,sel,fileHandle,dirty,past,future,pdfDoc,pdfName,V:{x:V.x,y:V.y,k:V.k}})}
+function captureTab(){if(!curTab)return;clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);Object.assign(curTab,{S,sel,fileHandle,dirty,past,future,pdfDoc,pdfName,V:{x:V.x,y:V.y,k:V.k}});/* a site has one history, kept with its own tab */const h=tabHost(curTab);if(h!==curTab){h.past=past;h.future=future;curTab.past=[];curTab.future=[]}}
 function applyTab(t){
   /* whatever the caller did, the plan coming on screen is never opened as a roof */if(roofMode){roofMode=false;roofRefObjs=[]}
   /* an AI preview belongs to the plan it was made on: it is parked with that tab and comes back with it */
   if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
   if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
   /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
-  curTab=t;S=t.S;sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;past=t.past||[];pastBytes=past.reduce((n,s)=>n+s.length,0);future=t.future||[];pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
+  curTab=t;S=t.S;blkLink();sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;{const h=tabHost(t);past=h.past||[];future=h.future||[]}pastBytes=past.reduce((n,s)=>n+s.length,0);pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
   if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
   $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;
   if(t.V){V.x=t.V.x;V.y=t.V.y;V.k=t.V.k;applyView();render()}else fit();
@@ -29,7 +29,7 @@ function applyTab(t){
   if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.res()}
 }
 /* is there any work in this plan: something drawn on any floor or the roof, a drawing underneath, floors set up, a note or a pin. The floor on screen may be empty and the rest full */
-const planWork=p=>{if(!p)return false;if((p.objs||[]).length||(p.underlay&&p.underlay.src)||(p.pins||[]).length||String(p.notes||'').trim())return true;const b=p.bld;if(!b)return false;/* the open floor as it is on screen, in the building too */syncFloorOut(p);
+const planWork=p=>{if(!p)return false;if((p.objs||[]).length||p.blocks||(p.underlay&&p.underlay.src)||(p.pins||[]).length||String(p.notes||'').trim())return true;const b=p.bld;if(!b)return false;/* the open floor as it is on screen, in the building too */syncFloorOut(p);
   return[b.typical,b.cores,b.roofFit].some(a=>(a||[]).length)||(b.levels||[]).length>1||(b.levels||[]).some(l=>(l.fit||[]).length||(l.unique&&(l.base||[]).length))};
 /* only a plan nobody has touched gives up its tab: a plan with a name of its own is kept too, and one that came back after a reload has no undo steps to tell by */
 const curUntouched=()=>!planWork(S)&&!past.length&&!fileHandle&&(!S.name||/^Untitled plan( \d+)?$/.test(S.name));
@@ -52,9 +52,9 @@ function closeTab(t){
   if(!planTabs().length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
   if(t===curTab){const L=planTabs();applyTab(L[Math.min(Math.max(i,0),L.length-1)])}else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
 }
-function saveTabIndex(){store.set('osk-tabs',JSON.stringify({ids:tabs.map(t=>t.id),active:curTab&&curTab.id}))}
+function saveTabIndex(){store.set('osk-tabs',JSON.stringify({ids:tabs.filter(t=>!t.loose).map(t=>t.id),active:curTab&&curTab.id}))}
 let tabDragging=false;
-function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */if(tabDragging)return;const L=planTabs(),act=tabHost(curTab);el.classList.toggle('single',L.length<2);
+function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */blkLink();if(tabDragging)return;const L=planTabs(),act=tabHost(curTab);el.classList.toggle('single',L.length<2);
   /* the keyboard focus stays where it was in the strip: autosave redraws the tabs, and a lost focus made every Tab press after it switch 2D and 3D */
   const fa=document.activeElement,fk=!fa||!el.contains(fa)?null:fa.id==='ptab-add'?'#ptab-add':fa.dataset.tabClose?`[data-tab-close="${fa.dataset.tabClose}"]`:fa.dataset.tab?`[data-tab="${fa.dataset.tab}"]`:null;
   el.innerHTML=L.map(t=>{const on=t===act,cur=t===curTab,nm=cur?S.name:t.S.name,dt=(cur?dirty:t.dirty)||tabs.some(x=>x.inSite&&tabHost(x)===t&&(x===curTab?dirty:x.dirty));
@@ -88,7 +88,7 @@ let bootNotes=[];
   if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osk-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
-  twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||planTabs()[0]||tabs[0]);
+  twinScan();blkLink();applyTab(tabs.find(t=>idx&&t.id===idx.active)||planTabs()[0]||tabs[0]);
   /* a plan whose last change was made just as the page closed is in its tab but may never have reached My plans: put there now */
   if(!fresh)setTimeout(()=>tabs.forEach(t=>{const p=t===curTab?S:t.S;if(planWork(p)&&p.pid&&!twinHolds(p,t))PLANS.get(p.pid).then(r=>{if(!r&&tabs.includes(t))PLANS.put(t===curTab?S:t.S)}).catch(e=>console.warn('plan store',e))}),0);
   window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush()}});
