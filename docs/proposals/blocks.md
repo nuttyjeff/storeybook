@@ -68,7 +68,7 @@ Camp today: 8 cards. Then: 8 (`military, one` · `students, staff` · `sleepwho,
 
 **Several buildings read from the words** (`ivBlocksSaid`, slice 5). Today these are taken for one building (run): "a campus with a library and two teaching blocks" is read as a community building, "two office blocks on one site" as an office, "a school with a classroom block, a sports hall and a hostel block" as a school, "three warehouses and an office on one site" as a factory. The new reading needs two buildings or more, by number ("two office blocks") or by name ("a library and a hostel block"). It must not start for "an office block", "a teaching block with a library", "block walls" or "3 storeys".
 
-**Never asked, always said on the brief**: 10 m between blocks (starting value); flat ground; no fire separation check; each block has its own plant; civilian codes only for a military camp.
+**Never asked, always said on the brief**: 10 m between blocks (starting value); flat ground; no fire separation check; each block has its own plant; civilian codes only for a camp.
 
 **Read from the words**: "two accommodation blocks", "the cookhouse is single storey", "headquarters by the gate", "blocks 15 m apart".
 
@@ -217,7 +217,7 @@ S.part = { site:"<site pid>" }
 
 ### A military camp
 
-No special handling: AI works in every block, as in any plan (owner, 24 December 2026: "don't limit what ai can do"). Lines elsewhere in this paper about a military guard are out of date.
+No special handling: AI works in every block, as in any plan (owner, 24 December 2026: "no warning needed... don't limit what ai can do"). The guard that an earlier version of this paper asked for has been taken out of every section.
 
 ### One history for the site
 
@@ -229,7 +229,7 @@ Today each plan has its own `past`, a list of texts, and one AI preview. For pla
 - **Trimming** needs nothing new: one list, one `UNDO_BUDGET`, and the oldest entry goes whole, so half a step cannot be left.
 - **A plan is never thrown away by Undo.** Undo of Make unique leaves a plan that no block points at: it is kept in memory for Redo, not listed and not saved, and dropped when its step leaves the history.
 - **From another window**: `syncApply` and `campusSet` push into `t.past` directly; both go through one helper that adds the entry to the site's list. The writes of a grouped step carry one mark, so the other window joins them into one step.
-- **The preview**: `AI.pending` gets the "before" of every plan in the step, kept with the site. Accept and Undo show in the site and in each of its blocks and act on all. Until then autosave writes the "before" of each (`planKept` for several plans).
+- **The preview**: `AI.pending` gets the "before" of every plan in the step, kept with the site. Accept and Undo show in the site and in each of its blocks and act on all. Until then autosave writes the "before" of each (`planKept` for several plans). *Built in slice 6, with the design run: nothing before it makes a preview of several plans. Until then a preview belongs to the one plan it was made in, steps made in other plans meanwhile are kept, and a grouped step waits until it is accepted or undone.*
 
 ### Making a site from plans that are open
 
@@ -421,9 +421,9 @@ A queue (`SITERUN`) over `blockRun(record, plan)`.
 *Two pull requests. 1a shows nothing new; 1b is useful alone.*
 
 **1a, groundwork**
-- The filtered list of tabs (first commit, alone). The shared history with grouped steps. `S.blocks` and `S.part`: cleaning, history keys, the military guard.
-- **Files**: new `483-site-1-model.js`; `060`, `080`, `480-interview-g` (`ivAiOff`, `IV_AIOK`), `520` and `585` (preview of several plans), `670`, `680`, `690`.
-- **Checks**: every golden file and campus check unchanged; Undo on ordinary plans unchanged; a grouped step over three plans undone and redone; Redo cleared by a step in another plan; trimming never leaves half a step; a second window's edit undone. **In a block of a military camp nothing typed, pinned or checked is sent; the same block opened alone from its file; the switch covers all blocks.**
+- The filtered list of tabs (first commit, alone). The shared history with grouped steps. `S.blocks` and `S.part`: cleaning, history keys.
+- **Files**: new `483-site-1-model.js`; `060`, `080`, `470`, `510`, `530`, `670`, `680`, `690`.
+- **Checks**: every golden file and campus check unchanged; Undo on ordinary plans unchanged; a grouped step over three plans undone and redone; Redo cleared by a step in another plan; trimming never leaves half a step; a second window's edit undone.
 
 **1b, the site**
 - "Make a site" from open plans, with "Whose ground?"; "Add a block": empty, or a plan file. True outline, name, storeys; select, move, turn, copy, paste, delete, Make unique, Not placed, Purge, Save block, Take out.
@@ -488,7 +488,6 @@ A queue (`SITERUN`) over `blockRun(record, plan)`.
 |---|---|
 | Code that treats every tab as a plan the person sees | first commit of 1a, alone, with the full gate |
 | The shared history breaks Undo on ordinary plans | 1a goes to main by itself; ordinary plans keep their own list |
-| An AI is reached from inside a military block | one function, checked for every way out, in 1a |
 | The road takes more land than the trial suggests | the first check of slice 3, before any size is offered |
 | Slice 4 loses an edit when a page closes | the last-edit copy; checks with a page closed at once |
 | A run on one block changing another | "no worse than alone" |
@@ -499,7 +498,7 @@ A queue (`SITERUN`) over `blockRun(record, plan)`.
 
 ## 14. For the owner
 
-Three choices. Until answered, the recommended default is built; each can be changed later.
+**Answered on 24 December 2026**, each as recommended: (1) each block has its own plant; (2) one drawing set, numbered `1-A-101`, `2-A-101`, with a tick to print one block; (3) the Campus window is replaced only when the new site does everything it does and old Campus files look the same. The questions as they were put:
 
 **1. Does each block have its own water tanks, pumps and main electrical room, or does the camp share one set?**
 This shows as plant rooms and roof tanks in each block, and in the cost. It comes up because a camp designed as one building has one set, and five blocks have five.
@@ -521,7 +520,7 @@ Campus shows every open tab as a building on a small map in a window. It also dr
 
 **Decided by default, to be written in `DECISIONS.md`, not asked**: a camp starts as separate blocks once 5 and 6 are on main (you said blocks come next; the first card still asks, and one building is one press away) · the site's mark is weighted by floor area with the lowest block beside it · the new numbers of section 4 · the differences from SketchUp in section 6.
 
-**Not asked, because an answer exists**: one height figure (X2) · copies change together (T2) · one Undo for all (15 Nov 2026) · military and AI (X8) · starting values marked as assumed (X9) · the car park as a full building later (X5).
+**Not asked, because an answer exists**: one height figure (X2) · copies change together (T2) · one Undo for all (15 Nov 2026) · no limit on AI in a camp (24 Dec 2026) · starting values marked as assumed (X9) · the car park as a full building later (X5).
 
 ---
 
@@ -529,7 +528,7 @@ Campus shows every open tab as a building on a small map in a window. It also dr
 
 | Fault | Result |
 |---|---|
-| 1 AI inside a military block | Holds (read). Section 5, slice 1a. Added: the AI Connector has no such check at all |
+| 1 AI inside a military block | Dropped: the owner removed the limit on 24 December 2026. Nothing is held back from an AI |
 | 2 One Accept, one Undo | Holds. One shared history whose entries can hold several plans. Moved to slice 1, not 2, because Make a site and Make unique need it. Blocks edited by hand: section 8 |
 | 3 File saved by today's app | Holds (read). A site is known by `S.blocks`; the file-level key is gone. Ids are matched by how `twinPid` makes them, before names |
 | 4 Campus has more | Holds. Linkways, bridges and links are in slice 2; the owner's question is corrected |
