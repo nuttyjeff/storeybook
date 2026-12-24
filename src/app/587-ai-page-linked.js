@@ -35,7 +35,10 @@ function ncLPut(el,R,evs,card){const hi=el.querySelector(':scope > .ai-empty');i
     const i=AI.log.findIndex(m=>m.at>v.at),b=i>=0?R[i]:card||null;if(b&&b.parentNode===el)b.before(v.el);else el.appendChild(v.el)});
   /* StoreyBook itself is at work on what was asked: said once, at the end */if(/^(propose_changes|design)$/.test(AIC.busy)){const s=document.createElement('p');s.className='nc-did';s.setAttribute('role','status');s.textContent=`StoreyBook is drawing what ${AIC.by?ncLName(AIC.by).replace(/^Your/,'your'):'your AI app'} asked for.`;el.appendChild(s)}}
 /* drawn again only when something in it changed */
-function ncLDraw(){const p=AI.pending,s=JSON.stringify([NCL.ev.map(v=>[v.id,v.t1,v.e?ncLFate(v):'',v.back]),NCL.only,AIC.busy,p&&p.aic?[p.n,p.hold>Date.now(),aicUnseen(p).length]:0,AIC.q.length,AIC.back?1:0]);if(s!==NCL.sig){NCL.sig=s;if(!$('#ai-panel').hidden){aiRenderLog();ncPend()}}ncLHead()}
+/* a change that has just come up from a linked AI: the page "Linked AIs" would lie over its Accept and Undo, and after linking a person stands on that page. So back to the conversation, but
+   not from under a form or a choice that is open there: then as soon as that is closed (found 24 Dec 2026, walking through the link on the preview) */
+function ncLComes(p){if(!p||!p.aic||NCL.came===p.aicE)return;if(ncLPage()){if(AICL.form||AICL.view)return;ncLPage(false)}NCL.came=p.aicE}
+function ncLDraw(){ncLComes(AI.pending);const p=AI.pending,s=JSON.stringify([NCL.ev.map(v=>[v.id,v.t1,v.e?ncLFate(v):'',v.back]),NCL.only,AIC.busy,p&&p.aic?[p.n,p.hold>Date.now(),aicUnseen(p).length]:0,AIC.q.length,AIC.back?1:0]);if(s!==NCL.sig){NCL.sig=s;if(!$('#ai-panel').hidden){aiRenderLog();ncPend()}}ncLHead()}
 /* ---- the strip ---- */
 const ncLLine=()=>AIC.q.filter(e=>e.tab===curTab).length;
 const ncLTitle=p=>{const w=p.aicE.who,q=ncLLine();return q?`1 of ${q+1} waiting: ${ncLName(w)}`:`${ncLName(w)} suggests a change`};

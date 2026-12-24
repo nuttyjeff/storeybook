@@ -89,6 +89,9 @@ the person's own computer: the person is asked. The Gemini app comes back to `oa
 
 ## Put it on the preview site, and take it away again
 
+Done on 24 December 2026, with the owner's approval: the Worker is up, with no public address, and `LINK` is bound under Preview only. The walk of step 5 and a whole link (sign in, read,
+propose, Accept, Undo, reload, End link) were made there with a stand-in for an AI, on a computer's screen and a phone's. No real AI took part.
+
 Only with the owner's approval. Preview only: nothing here touches the live site.
 
 1. **Upload the Worker.** From a copy of the repository: `cd ai-connector && wrangler deploy`. It makes the Worker `storeybook-ai-connector`, with no public address and its logs
