@@ -35,22 +35,22 @@ function syncApply(t,text){
   /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */
   if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
   const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
-  if(cur){histPush(t,snapState(),sy&&sy.step);into(S);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
-  else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}histPush(t,snap,sy&&sy.step);into(t.S);t.dirty=true;
+  if(cur){histPush(t,snapState(),sy&&sy.step);into(S);blkLink(true);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
+  else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}histPush(t,snap,sy&&sy.step);into(t.S);t.dirty=true;blkLink(true);
     if(JSON.stringify(syncNorm(t.S))!==JSON.stringify(syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
   if(Date.now()-SYNC.said>15000){SYNC.said=Date.now();toast(cur?'Updated with changes from another window':`"${(t.S||S).name}" was changed in another window`)}}
 function syncTabs(){
-  let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}if(!idx||!Array.isArray(idx.ids))return;const ids=idx.ids;
+  let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}if(!idx||!Array.isArray(idx.ids))return;const ids=idx.ids;/* a block taken off its site here that another window has as a tab of its own is one here too */if(tabs.some(t=>t.loose&&ids.includes(t.id))){tabs.forEach(t=>{if(ids.includes(t.id))t.loose=false});blkLink();renderTabs()}
   if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
   /* tabs opened in another window */
   ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
     const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});twinScan();blkLink();
   /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
   const gone=tabs.filter(t=>!ids.includes(t.id)&&!t.loose&&store.get('osk-tab-'+t.id)==null);let curGone=false;
-  gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
+  gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});if(gone.length)blkLink();
   tabs.sort((a,b)=>{const i=ids.indexOf(a.id),j=ids.indexOf(b.id);return(i<0?1e9:i)-(j<0?1e9:j)});
   /* the plan on screen closes only once another tab can take its place: the tab the other window opened instead may not be stored yet, and opening a blank one here would close that one there */
-  if(curGone&&planTabs().some(x=>x!==curTab)){const t=curTab,i=Math.max(0,planTabs().indexOf(t)),h=tabHost(t);leaveRoof();clearTimeout(asT);if(h!==t){h.past=past;h.future=future}tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id];{const L=planTabs();applyTab(h!==t&&L.includes(h)?h:L[Math.min(i,L.length-1)])}
+  if(curGone&&planTabs().some(x=>x!==curTab)){const t=curTab,i=Math.max(0,planTabs().indexOf(t)),h=tabHost(t);leaveRoof();clearTimeout(asT);if(h!==t){h.past=past;h.future=future}tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id];blkLink();{const L=planTabs();applyTab(h!==t&&L.includes(h)?h:L[Math.min(i,L.length-1)])}
     toast(`"${t.S.name||'That plan'}" was closed in another window`)}
   renderTabs()}
 function syncFlush(){clearTimeout(SYNC.t);SYNC.t=null;for(const[id,list]of[...SYNC.q]){const t=tabs.find(x=>x.id===id);if(!t){SYNC.q.delete(id);continue}if(syncBusy(t))continue;SYNC.q.delete(id);

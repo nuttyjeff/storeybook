@@ -213,7 +213,7 @@ S.part = { site:"<site pid>" }
 - **Everything outside** (boundary, square, car park, roads, trees, map, height) lives in the site plan only.
 - **Linkways and bridges are kept from Campus.** A road, sheltered linkway or bridge drawn by points is a ground object like today's Road. A link between two buildings names the two **objects** (not plan names, as Campus does), so it follows them and works for copies.
 - `siteBuilding(a)` returns the blocks' outlines when the plan is a site, and `siteOver()` their tops.
-- **Cleaning on opening** (`060`): `S.blocks` and `S.part` get their own cleaners and join `PLAN_KEYS`; today an unknown key is only checked for depth. Ids pass `SAFE_ID`, names are cut and escaped, the interview record goes through `ivLift`, a link to an object that is not there is dropped and said. Both keys join `snapState` and `restoreState`.
+- **Cleaning on opening** (`060`): `S.blocks` and `S.part` get their own cleaners and join `PLAN_KEYS`; today an unknown key is only checked for depth. Ids pass `SAFE_ID`, names are cut and escaped, the interview record is not read before slice 4, so until then it is left out on opening, and what reads it brings a cleaner of its own (`ivLift` passes a record marked `v:2` untouched), a link to an object that is not there is dropped and said. Both keys join `snapState` and `restoreState`.
 
 ### A military camp
 
@@ -228,6 +228,8 @@ Today each plan has its own `past`, a list of texts, and one AI preview. For pla
 - **Redo** is cleared for the whole site by any new step in any of its plans.
 - **Trimming** needs nothing new: one list, one `UNDO_BUDGET`, and the oldest entry goes whole, so half a step cannot be left.
 - **A plan is never thrown away by Undo.** Undo of Make unique leaves a plan that no block points at: it is kept in memory for Redo, not listed and not saved, and dropped when its step leaves the history.
+- **Nothing else hides a plan** (independent review, 24 Dec 2026). Only a plan its open site lists is without a tab. One the list does not name, one that got an id of its own, and the blocks of a site that has closed are tabs of their own and are saved; the plan on screen is always one of the two. A plan that joins a site brings its own steps, and takes them with it when it leaves.
+- **A step goes back whole or not at all.** When a plan it was made in is not open, or has left the site and been worked on since, the step stays where it is and the reason is said.
 - **From another window**: `syncApply` and `campusSet` push into `t.past` directly; both go through one helper that adds the entry to the site's list. The writes of a grouped step carry one mark, so the other window joins them into one step.
 - **The preview**: `AI.pending` gets the "before" of every plan in the step, kept with the site. Accept and Undo show in the site and in each of its blocks and act on all. Until then autosave writes the "before" of each (`planKept` for several plans). *Built in slice 6, with the design run: nothing before it makes a preview of several plans. Until then a preview belongs to the one plan it was made in, steps made in other plans meanwhile are kept, and a grouped step waits until it is accepted or undone.*
 
