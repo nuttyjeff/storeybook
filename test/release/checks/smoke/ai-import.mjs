@@ -15,7 +15,7 @@ export const checks=[
   {const F0=await fakeAnthropic(),X0=await fakeProxy(F0.url);try{await ev(pg,async url=>{const o=window.__osp,q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5'};
     q('#b-more').click();q('#m-ai').click();await w(150);q('#ai-panel [data-ai=test]').click();for(let i=0;i<60&&!o.AI().left;i++)await w(50);q('[data-ai=close]').click();o.P().ai={}},X0.url)}finally{F0.close();X0.close()}}
   {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5'};o.newTab(o.blankPlan());
-     q('#b-more').click();q('#m-ai').click();await w(150);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
+     q('#b-more').click();q('#m-ai').click();/* the provider is picked, as a person does: with the built-in one chosen a file stays in the browser */q('#ai-tabs [data-prov=claude]').click();await w(150);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
      const cv=document.createElement('canvas');cv.width=1000;cv.height=700;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1000,700);x.strokeStyle='#000';x.lineWidth=6;x.strokeRect(100,70,800,420);x.beginPath();x.moveTo(500,70);x.lineTo(500,490);x.stroke();const url2=cv.toDataURL('image/jpeg',0.9);
      const attach=()=>{A.files.push({name:'plan.jpg',kind:'drawing',text:'',images:[url2]});q('#ai-files')&&0};const waitImp=async st=>{for(let i=0;i<300&&!(A.imp&&A.imp.st===st);i++)await w(50);return !!(A.imp&&A.imp.st===st)};
      /* 1. pre-routed */
@@ -67,7 +67,7 @@ export const checks=[
 {id:'s-ai-import-levels',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
   {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5'};o.newTab(o.blankPlan());
-     q('#ai-dot').click();await w(600);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
+     q('#ai-dot').click();/* the provider is picked, as a person does: with the built-in one chosen a file stays in the browser */q('#ai-tabs [data-prov=claude]').click();await w(600);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
      const cv=document.createElement('canvas');cv.width=1000;cv.height=700;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1000,700);x.strokeStyle='#000';x.lineWidth=6;x.strokeRect(100,70,800,420);const url2=cv.toDataURL('image/jpeg',0.9);
      const attach=()=>{A.files.push({name:'level-1.jpg',kind:'drawing',text:'',images:[url2]},{name:'level-2.jpg',kind:'drawing',text:'',images:[url2]})};const waitImp=async st=>{for(let i=0;i<300&&!(A.imp&&A.imp.st===st);i++)await w(50);return !!(A.imp&&A.imp.st===st)};
      attach();q('#ai-in').value='build these drawings';q('#ai-send').click();const rev=await waitImp('review');if(!rev)return {rev,msg:A.imp&&A.imp.msg};

@@ -13,7 +13,7 @@ export const OUT=process.env.SB_OUT||(MAIN_CHECKOUT&&fs.existsSync('/mnt/user-da
 export const appSource=()=>{const d=path.join(ROOT,'src','app');return fs.readdirSync(d).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>fs.readFileSync(path.join(d,f),'utf8')).join('')};
 export const appVersion=()=>(appSource().match(/APP_VERSION='([0-9.]+)'/)||[])[1];
 /* SB_SUKEYS=1 opens the app with SketchUp keys on (#osp-debug-su); otherwise StoreyBook keys, as before */
-export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
+export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html${process.env.SB_NEW?"?newchat=1":""}#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
 export const GL=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
 /* every page opened through this browser is watched, so a failing check can leave a picture of the page that was in use (see row()) */
 const PAGES=new Set();const SHOTS=[];let shotN=0;
