@@ -11,7 +11,7 @@ const blkToSite=()=>{if(!inASite(curTab))return false;const h=tabHost(curTab);if
 
 /* ---- in and out ---- */
 function blkEnter(o){const t=o&&blkTab(o.block);if(!t||!t.inSite)return toast(`The plan of "${o&&o.name||'this block'}" is not in this file. Details has the ways to find it`);const from=curTab;t.inst=o.id;closePops();if(t===curTab){blkFit();render();return}switchTab(t);if(!from.inSite&&!P.blkIn){P.blkIn=1;savePrefs()}
-  toast(`In "${S.name}". ${TOUCH?'The Site button at the top goes':'Esc, or a click outside it, goes'} back to the site`)}
+  toast(`In "${S.name}". ${TOUCH?`The ${planOf(tabHost(t)).name||'Site'} button at the top goes`:is3D?'Esc goes':'Esc, or a click outside it, goes'} back to the site`)}
 function blkLeave(){if(!curTab||!curTab.inSite)return;/* a second click does not count as a double click on what is now under it */lastDown=null;const h=tabHost(curTab);if(h===curTab)return;const o=blkInst(curTab,h);switchTab(h);if(o&&byId(o.id)&&!is3D)setSel([o.id])}
 {const f=captureTab;captureTab=function(){if(S&&S.pid)blkStale(S.pid);return f()}}
 {const f=applyTab;applyTab=function(t){if(BLK_WAIT){clearTimeout(BLK_WAIT.t);BLK_WAIT=null}const r=f(t);blkBar(null);if(inASite(curTab)){blkFit();render();renderInspector()}else render();blkCrumb();return r}}

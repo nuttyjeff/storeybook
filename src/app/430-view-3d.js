@@ -135,7 +135,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   $('#v3').addEventListener('dblclick',e=>{if(d3ClickPoly(tool)&&polyPts&&polyPts.length>=2){e.preventDefault();e.stopPropagation();finishPoly(tool==='shape-poly'&&polyPts.length>=3);drawD3Overlay();return}
     /* double-click a wall in 3D adds a corner where you clicked, as in 2D */
     if(tool==='select'&&!WALK.on){const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
-      const h=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});if(!h)return;let m=h.object;while(m&&!m.userData.id)m=m.parent;const o=byId(m.userData.id);
+      const h=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});if(!h)return;let m=h.object;while(m&&!m.userData.id)m=m.parent;const o=byId(m.userData.id);/* a block of a site opens, as in 2D */if(isBlk(o)){blkEnter(o);return}
       if(o&&o.t==='wall'&&!o.site){/* where the ray crosses the wall's own vertical plane (the mesh hit point can be off for long extrusions) */
         const O=rc.ray.origin,D=rc.ray.direction,k=0.001,H=num(o.h,3000)*k+0.2;let best=null;const pp=o.pts.concat(o.closed?[o.pts[0]]:[]);
         for(let i=0;i<pp.length-1;i++){const ax=pp[i][0]*k,az=pp[i][1]*k,bx=pp[i+1][0]*k,bz=pp[i+1][1]*k,nx=-(bz-az),nz=bx-ax,den=nx*D.x+nz*D.z;if(Math.abs(den)<1e-9)continue;
