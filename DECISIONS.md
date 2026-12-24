@@ -4,6 +4,22 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **BR1. How close counts as "met" when a design is marked against the brief.** (25 Dec 2026)
+  - *What it is.* Every design is now marked line by line against what the person asked for: met, not met with the reason, or cannot be checked. Counts (people, storeys, rooms, car spaces) must be reached in full. Sizes need a margin, because a floor is drawn to whole column bays and a room to its neighbours. No rule gives these margins; they are mine.
+  - *Where it shows.* In "Brief: 7 of 9 met" beside Accept, in the list it opens, in the Review tab, and in what a linked AI is told.
+  - *Starting values.* Total floor area within 10%. A room is met from 90% of the area asked for. Site area within 3%. Setback within 100 mm.
+  - *Options.* (a) Keep these. (b) Tighter, such as 5% for areas: more lines read "not met" although nobody would redesign for it. (c) Wider: a building noticeably off what was asked would read as met.
+  - *Cost and risk.* None in money. One table in the code (BRIEF_TOL), changed at any time; no saved plan changes.
+  - *Recommended.* (a), and look again after the first real AI runs are scored.
+  - *Meanwhile.* (a).
+- **BR2. How much a linked AI may ask, and how often it may try again.** (25 Dec 2026)
+  - *What it is.* When a person asks Claude or another linked AI for a building, StoreyBook now sends back the questions still open, for the AI to put to the person. After the design, the AI sees what is not met and may correct it.
+  - *Where it shows.* In the person's own AI chat.
+  - *Starting values.* At most three questions at a time, those that change the building most first. Three rounds of questions at most on a floor that exists, as with the cards in StoreyBook. Three designs at most for one request, and no further one when the marks did not rise. A whole building that takes over 20 seconds answers "still drawing" and the AI asks again; the finished report is kept for 10 minutes.
+  - *Options.* (a) Keep these. (b) One question at a time: easier to answer, but many more messages. (c) All questions at once: fewer messages, but a long list many people will not finish.
+  - *Cost and risk.* Each round is a message in the person's own AI and counts towards their own allowance there, not ours. One table in the code (AIC_BRIEF, AIC_RUN), changed at any time.
+  - *Recommended.* (a).
+  - *Meanwhile.* (a). "You decide" is always an answer, and every value then taken is named as assumed.
 - **L1. Timber as the starting look of low offices.** (25 Dec 2026)
   - *What it is.* A building designed from a sentence now gets an outside. When the person asks for none, the app picks one by kind, height and shape. A one or two storey office gets timber boards upstairs over a glass ground floor; a community building gets it up to four storeys.
   - *Where it shows.* In the Building view, and in the brief as "Outside: ..., a starting choice" with a Change button.
