@@ -118,6 +118,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **A cookhouse loses its entrance lobby** (trial 107): one large dining hall and no corridor.
 - [ ] **About 3% of columns stand inside an enclosed room** on planned floors.
 - [ ] **The planner refuses a shophouse office and single quarters.**
+- [ ] **Small two-storey offices are short of desks.** 30, 40 and 50 people on two floors get 28, 24 and 46 desks (main, 25 Dec). Being fixed on ws/n25-kinds. Done when 15 to 120 people on 1 to 4 floors all get their desks.
 - [ ] **Desks short on some ground floors:** 16 of 20 in a two-storey hotel's office, 26 of 30 on the ground floor of a ten-storey office for 300. The reply says so.
 - [ ] **"A community hall of 1000 m2"** is read as a 1,000 m² hall inside a building of about 2,000 m².
 - [ ] **Changes made by hand while a preview waits** (moving a wall, plan notes, the plan's name) count as part of the preview: they are not in a saved file until Accept, and Undo drops them. Decide whether to say so at the time.

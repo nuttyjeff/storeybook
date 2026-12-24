@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 25 Dec 2026, 04:15 SGT · PR 102 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 102.** Buildings designed from a sentence get a real outside; the design is marked against the agreed brief; a building like the CMPB on a drawn plot; one call by a linked AI designs a whole building.
+- **How it was tested.** Every job of the gate on the working machine, commit fe1622d: 15 of 15 passed, 7,843 checks, two of them on a second try. Two earlier runs found two faults, both fixed: the order of words in the brief, and a CMPB request answered here while an AI was still connecting.
+- **Tested on main after the merge:** four buildings from a sentence (three on desktop, one on an emulated phone), each accepted and undone; the CMPB sentence on a plot and "make it 8 floors", desktop and emulated phone; the whole link with a stand-in for an AI on both. No page errors.
+- **Found on main:** two-storey offices for 30, 40 and 50 people get 28, 24 and 46 desks. The brief says so on the screen. Being fixed.
+- **Not tested:** the real AI, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** X-ray and Play, several blocks on one site, schools and clinics, the film in high quality.
+- **Decisions:** six open. The one that matters most is Z5, updating the AI Connector program for the preview site.
+
 ## 24 Dec 2026, 21:50 SGT · PR 101 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 101.** The new assistant for everyone; 13 m² a person for pure offices; L and U shapes; the small guardhouse; one phone strip for every change from a linked AI.
