@@ -4,6 +4,16 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **X1. How the see-through building looks, and how long Play runs.** (25 Dec 2026)
+  - *What it is.* X-ray in the Building view draws walls and glass faintly and every duct, pipe and cable tray solid, on every floor. Play puts the building together in six steps: floors and rooms, structure, air, water and fire, power and data, outside.
+  - *Where it shows.* The X-ray tick box and the Play button in the bar of the Building view.
+  - *Why it came up.* The strengths and times were set by eye. Nobody has published figures for this.
+  - *Starting values.* Rooms and outside walls about 5% solid, structure 30%, slab edges 60%. A pipe is never thinner than 1.5 pixels on screen. While the view turns, pieces under 30 cm are left out, back a quarter of a second after it stops. Play takes about 12 seconds.
+  - *Options.* (a) Keep these. (b) Stronger walls: the building's shape reads better and the services less well. (c) A longer Play, about 20 seconds: easier to follow, slower to sit through each time.
+  - *Cost and risk.* None in money. Two short tables in the code (BX_SET, BX_STEP), changed at any time. No saved plan changes.
+  - *Recommended.* (a), and adjust after you have used it on main.
+  - *Meanwhile.* (a).
+  - *Different from SketchUp.* SketchUp's X-ray makes every face see-through. Here the services stay solid, because they are what the view is for.
 - **BR1. How close counts as "met" when a design is marked against the brief.** (25 Dec 2026)
   - *What it is.* Every design is now marked line by line against what the person asked for: met, not met with the reason, or cannot be checked. Counts (people, storeys, rooms, car spaces) must be reached in full. Sizes need a margin, because a floor is drawn to whole column bays and a room to its neighbours. No rule gives these margins; they are mine.
   - *Where it shows.* In "Brief: 7 of 9 met" beside Accept, in the list it opens, in the Review tab, and in what a linked AI is told.
