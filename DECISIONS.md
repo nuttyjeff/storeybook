@@ -4,8 +4,6 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
-
 ### I6. Which words tell StoreyBook that a plan may be for a military camp? (24 Dec 2026)
 - **What it is.** You decided that no AI sees a military plan unless the person turns it on. StoreyBook finds out from the words of the brief. A review showed that common Singapore words were not on its list, so such a plan was open to a connected AI.
 - **Where it shows.** In the questions before designing, and in the AI Connector panel.
