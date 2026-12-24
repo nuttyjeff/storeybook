@@ -5,6 +5,10 @@ export const ROOT=process.env.SB_ROOT||path.resolve(path.dirname(new URL(import.
 export const TOOLS=process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_modules')?'/opt/npm-tools/':ROOT+'/');
 /* SB_ENGINE=webkit runs the same checks in Safari's engine (GitHub only: this container has Chromium alone) */
 export const ENGINE=process.env.SB_ENGINE||'chromium';
+/* where a file of a test package is: in the tools folder, else in this checkout's own node_modules (or a folder above it). In neither, the check that needs
+   it says so in plain words: the machine lacks a package, the app is not at fault */
+export function toolFile(file){for(const d of [TOOLS,ROOT+'/'])try{return createRequire(d).resolve(file)}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+  const p=file.split('/')[0];throw new Error(`NOT TESTED, this machine is not set up for it: the test package "${p}" is not installed in ${TOOLS} or in ${ROOT}. It is in package.json: run npm ci, or set SB_TOOLS to a folder that has it. Nothing is known to be wrong with the app`)}
 const require=createRequire(TOOLS);const PW=require('playwright');export const { devices } = PW;export const chromium=PW[ENGINE];
 /* as build.js decides it: the shared outputs folder only for the main checkout, else the checkout's own out/ */
 const MAIN_CHECKOUT=(()=>{try{return fs.statSync(path.join(ROOT,'.git')).isDirectory()}catch(e){return false}})();
