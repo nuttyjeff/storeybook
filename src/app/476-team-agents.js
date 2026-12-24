@@ -87,7 +87,7 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
     if(bad.size){syncFloorIn(S);if(!quiet)bad.forEach(x=>conflicts.push({with:x.who,text:`${TEAM_NAMES[disc]} tried to ${x.how} ${x.n} ${x.n===1?x.what.replace(/ches$/,'chs').replace(/s$/,''):x.what} that ${x.n===1?'is':'are'} ${x.who?TEAM_NAMES[x.who]+"'s":"another discipline's"}: put back.`}))}
     if(!n&&run1.some(c=>c.do==='building'||c.do==='add_floor'||c.do==='floor'||c.do==='cost'||c.do==='plan')&&r.log.length)n=r.log.length;
     run.plan=S;return{n,err,conflicts,/* what the floor planner could not fit, and why: said with the result */left:arch?(r.info||[]).filter(t=>TEAM_LEFT.test(t)):[]}})}
-const TEAM_LEFT=/^(Not placed|Not every (desk|seat) fits|Why, on )/;
+const TEAM_LEFT=/^(Benches clear of the columns|Not placed|Not every (desk|seat) fits|Why, on )/;
 /* ---- the review ----
    designReview (474) when it is there. Until then, and for what it does not look at, the app's own checks: they stand in with the rules those checks cite */
 function teamReview(run){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{L=(designReview({fresh:true})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}

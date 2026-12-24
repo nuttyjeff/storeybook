@@ -1,6 +1,6 @@
 /* StoreyBook release gate
    node test/release/runner.mjs                 run every layer, print the table, exit 1 on any failure
-   --only build,smoke   run some layers         --accept-visual  take the current screenshots as the new baseline
+   --only=build,smoke   run some layers         --accept-visual  take the current screenshots as the new baseline
    --accept-perf        record current numbers  --json           also write test/release/out/last.json
    --quick              skip the slow matrix slices (layout, robust) for a fast check while working; a release always runs the full gate
    --check=<regex>      run only the checks whose id matches, in the layers named by --only (needs --only). It sets SB_CHECK for those layers.
@@ -24,7 +24,11 @@
    The test kit (kit.mjs: npm run kit, kit:standard, kit:full) runs this and writes a report page from last.json.
 */
 import fs from 'fs';import path from 'path';import {browser,appVersion,ROOT,flushShots,SHOT_DIR} from './lib.mjs';
-const args=process.argv.slice(2);const flag=f=>args.includes(f);/* the last --only wins, so the kit's own list can be narrowed: npm run kit -- --only=build,smoke */const only=(args.filter(a=>a.startsWith('--only=')).pop()||'').slice(7).split(',').filter(Boolean);
+const args=process.argv.slice(2);
+/* a flag it does not know once ran the whole gate for minutes (23 Dec 2026, "--help"): refused instead, and --help prints the notes at the top of this file and runs nothing */
+{const FLAGS=['--accept-visual','--accept-perf','--json','--quick'],VALUE=['--only=','--check='];if(args.some(a=>a==='--help'||a==='-h')){const t=fs.readFileSync(new URL(import.meta.url),'utf8');console.log(t.slice(t.indexOf('/*')+2,t.indexOf('*/')).trim());process.exit(0)}
+  const odd=args.filter(a=>!FLAGS.includes(a)&&!VALUE.some(v=>a.startsWith(v)&&a.length>v.length));if(odd.length){console.error(`Not known: ${odd.join(' ')}. The flags are ${VALUE.map(v=>v+'...').concat(FLAGS,'--help').join(' ')}. Nothing was run.`);process.exit(2)}}
+const flag=f=>args.includes(f);/* the last --only wins, so the kit's own list can be narrowed: npm run kit -- --only=build,smoke */const only=(args.filter(a=>a.startsWith('--only=')).pop()||'').slice(7).split(',').filter(Boolean);
 const check=(args.filter(a=>a.startsWith('--check=')).pop()||'').slice(8);
 if(check){if(!only.length){console.error('--check needs --only, to say which layers it narrows (for example --only=build,smoke)');process.exit(2)}try{new RegExp(check)}catch(e){console.error('--check is not a valid regular expression: '+e.message);process.exit(2)}}
 const LAYERS=['build','load','golden','smoke','rules','except','users','chaos','functions','sync','textfit','matrix','matrix-su','detect','visual','perf','deploy'];
