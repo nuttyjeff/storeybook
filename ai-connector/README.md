@@ -1,4 +1,6 @@
-# StoreyBook AI Connector (trial, not deployed)
+# AI Connector (MCP) for StoreyBook (trial, not deployed)
+
+Claude, ChatGPT, Gemini and others. You ask in your own app, and the plan goes to its company.
 
 Lets a person connect an AI they already have, on their own plan with its maker, to the plan open in their StoreyBook tab. The AI reads the plan, asks StoreyBook's own
 planner and checks, leaves pins and proposes changes. Proposals show as a preview; only the person can press Accept. It is a standard MCP server with standard sign-in
@@ -28,6 +30,13 @@ planner and checks, leaves pins and proposes changes. Proposals show as a previe
 **Where a permission is looked at.** By the site, by the link object, and again by the tab. The AI is never relied on to keep to it. Each change of an agent carries the time
 the person made it (`rev`), so that an older tab that reconnects cannot give back what was taken away.
 
+**A plan for a military camp.** No AI sees one until the person turns it on for that plan. The guard is the assistant's own, `ivAiOff` in
+`src/app/480-interview-g-fit.js`, asked by the assistant, the pins and the connector alike; there is no second copy. A plan counts as military by its site plan's mark, its own
+mark, or what the interview is told, also while that question is still open. While it is off, the tab refuses every request but the agent's own instructions (which hold nothing of
+a plan), so one added later is shut by itself; the AI is told why and nothing of the plan. Turning it off again also drops the versions, marks and answers the page kept for the
+AI. The choice is kept for this visit, not in the plan's file: after a reload it is off (a half-finished interview keeps its own answer with it). What is not caught: a
+plan drawn by hand, or by the person's own AI, that has a military use but no such mark.
+
 **The letters.** Most AIs come back to the browser that is already open, and the sign-in page and the tab know each other. When they do not (an app on this computer, another
 browser), the person types the eight letters StoreyBook shows. Letters can be read out to somebody, so on their own they open nothing: the AI waits, StoreyBook asks the person
 to allow it, and it starts as read only. What is not solved: a stranger can still talk a person into typing the *stranger's* letters on a real StoreyBook page, and so link the
@@ -55,6 +64,22 @@ One script on one connection can use those up in a day, and then the connector a
 harm: no bill comes of it. It can also use up the figure of an address it shares with others for up to an hour. Cloudflare's own rate-limit rules need a domain of our own; the site has none (only pages.dev), so **the
 limits in this code are the only guard there is**. The paid plan would need a spending alert first. If a domain is added later, a rule must not be tight for one address on
 `/api/ai-connector/mcp`, since one AI's servers send for all its people from few addresses.
+
+## Where the steps on the screen come from
+
+Read on the makers' own pages on 24 December 2026. **None has been tried with StoreyBook.** The steps are data, `AIC_AIS` in `src/app/584-ai-connector-link.js`.
+
+| AI | Who can | Read at |
+|---|---|---|
+| Claude | Free (one custom connector), Pro, Max, Ultra; on Team and Enterprise an Owner adds it first | [custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), [return address](https://claude.com/docs/connectors/building/authentication) |
+| ChatGPT desktop app | Plus, Pro, Business, Enterprise, Edu. The price page does not list MCP for Free and Go | [MCP](https://learn.chatgpt.com/docs/extend/mcp), [plans](https://learn.chatgpt.com/docs/pricing) |
+| ChatGPT website | Business (admins and owners), Enterprise and Edu (with permission) | [custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt), [developer mode](https://developers.openai.com/api/docs/guides/developer-mode), [return address](https://developers.openai.com/plugins/build/auth) |
+| Gemini app | People in the US only: 18 or over, a personal Google account, in English, with History on. Not from Singapore | [custom apps](https://support.google.com/gemini/answer/17209137), [sign-in](https://developers.google.com/connected-apps/mcp/oauth) |
+| Google Antigravity | A personal Google account on any plan, 18 or over; Singapore is on the list of countries | [MCP](https://antigravity.google/docs/mcp), [countries and plans](https://antigravity.google/docs/faq) |
+
+Antigravity comes back to `https://antigravity.google/oauth-callback`, a page that shows a code to paste into the program. So it is known by its address, but treated as a program on
+the person's own computer: the person is asked. The Gemini app comes back to `oauth-redirect.googleusercontent.com/r/...`, which Google gives to many different apps. So it is **not** in
+`known.js`: it is asked for the letters, like any AI StoreyBook cannot vouch for, and starts as read only.
 
 ## Run it on one computer
 
