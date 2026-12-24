@@ -16,7 +16,7 @@ const LOOKS=[
   {id:'stone',name:'Stone',say:'stone cladding',b:{facade:'stone',facadeOpt:{stone:{pw:1200}}},g:'glass'},
   {id:'metal',name:'Metal panels',say:'metal panels',b:{facade:'acp',facadeOpt:{acp:{pw:1500}}},g:'glass'},
   {id:'plain',name:'Plain white walls',say:'plain white walls',b:{facade:'render',facadeOpt:{render:{col:1}}}}];
-const lookOf=id=>LOOKS.find(q=>q.id===id)||null;
+const lookOf=id=>LOOKS.find(q=>q.id===id)||null,/* in words: one storey has no glass floor under it */lookWords=(id,n)=>{const t=lookOf(id).say;return n>1?t:t.replace(' over a glass ground floor','')};
 /* kind of building, up to how many floors, look. '' is any kind; the first line that fits is taken. The three are a rectangle, an L and a U. Timber only up to two storeys */
 const LOOK_START=[['factory',99,['metal','metal','metal']],['clinic',3,['white','timber','white']],['school',6,['brick','white','brick']],['camp',6,['concrete','brick','brick']],['stay',6,['brick','white','stone']],['hotel',6,['stone','white','stone']],['shop',4,['glass','stone','stone']],['community',4,['timber','stone','brick']],['guard',2,['timber','brick','brick']],
   ['',2,['timber','white','brick']],['',4,['stone','brick','white']],['',9,['fins','brick','concrete']],['',99,['glass','fins','fins']]];
@@ -37,7 +37,7 @@ function lookRead(t){const s=' '+[].concat(t||'').join(' . ').toLowerCase().repl
   if(id==='white'&&/\bplain\b/.test(s))id='plain';const bad=LOOK_CANT.map(([n,r,w])=>{const m=r.exec(s);return m&&!no(m.index)?{say:n,why:w||''}:null}).filter(Boolean),g=/\bgreen roofs?\b/.exec(s),roof=g&&!no(g.index)?'green':null;
   return id||roof||bad.length?{id,roof,say,no:bad}:null}
 /* the line of the brief and the reply for a look that is not drawn */
-const lookNo=(q,id)=>`You asked for ${q.say}. The app does not draw that${q.why?`: ${q.why.replace(/^./,c=>c.toLowerCase())}`:''}. The outside is drawn as ${lookOf(id).say}.`;
+const lookNo=(q,id,n)=>`You asked for ${q.say}. The app does not draw that${q.why?`: ${q.why.replace(/^./,c=>c.toLowerCase())}`:''}. The outside is drawn as ${lookWords(id,n)}.`;
 /* a small picture of a look: two bays and three floors, in the colours the building has */
 function lookPic(id){const W=44,H=34,C={glass:['#9dbbd0','#41596d'],fins:['#86a3ba','#e9ebec'],white:['#f4f4f2','#7f9cb3'],brick:['#b0563c','#7f9cb3'],concrete:['#c3c5c2','#7f9cb3'],timber:['#a4683e','#7f9cb3'],stone:['#d6cab4','#7f9cb3'],metal:['#c9ced3','#7f9cb3'],plain:['#f4f4f2','#7f9cb3']}[id];if(!C)return'';let s=`<rect width="${W}" height="${H}" fill="${C[0]}"/>`;const r=(x,y,w,h,f)=>{s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`};
   for(let i=0;i<3;i++){const y=1+i*11;if(id==='glass'||id==='fins'){r(0,y+9,W,2,'#41596d');for(let x=0;x<W;x+=11)r(x,y,1,11,'#cdd6de')}else for(let x=4;x<W;x+=10)r(x,y+2,6,7,C[1])}
@@ -87,12 +87,12 @@ function lookStrip(P){const b=P&&P.bld;if(!b)return P;if(b.look&&b.look.k===look
 /* what the person said, the last words first; then the answer under Change; then the start */
 function lookAsk(st){const T=[st.text,...(st.fix||[])].reverse();let id=null,roof=null,no=[],say='';T.forEach(t=>{const q=lookRead(t);if(!q)return;if(!id&&q.id){id=q.id;say=q.say}roof=roof||q.roof;no=no.concat(q.no)});const a=(st.ans||{}).look;if(a&&lookOf(a))return{id:a,roof,no,say,ans:true};return{id,roof,no,say}}
 /* for a brief of a new building (480-interview-e): what to put, and the lines that say so */
-function lookBrief(st,kind,o){const q=lookAsk(st),id=q.id||lookStart(kind,o.storeys||1,o.shape),L=lookOf(id),roof=q.roof||((o.storeys||1)<=LOOK_SITE.eaves?'eaves':null),say=`Outside: ${L.say}${roof==='green'?', and a green roof':''}`;
-  return{look:{id,roof:q.roof,src:q.id?'person':'start',front:o.front||'south'},own:!q.id,say,no:q.no.map(x=>({id:'look',text:lookNo(x,id)}))}}
+function lookBrief(st,kind,o){const q=lookAsk(st),id=q.id||lookStart(kind,o.storeys||1,o.shape),roof=q.roof||((o.storeys||1)<=LOOK_SITE.eaves?'eaves':null),say=`Outside: ${lookWords(id,o.storeys||1)}${roof==='green'?', and a green roof':''}`;
+  return{look:{id,roof:q.roof,src:q.id?'person':'start',front:o.front||'south'},own:!q.id,say,no:q.no.map(x=>({id:'look',text:lookNo(x,id,o.storeys||1)}))}}
 /* asked only when the person presses Change on that line: no new question (owner: three at the most on existing floors, and none more elsewhere) */
 IV_STAGE.look={stage:5,type:'one',ask:'What should the outside look like?',why:'It changes the outside only. The rooms, the frame and the services stay the same.',opts:()=>LOOKS.map(q=>({label:q.name,value:q.id})),you:'a look that suits the kind of building and its height',def:()=>null,when:()=>false,said:()=>null,parse:v=>{const s=String(v).trim();if(lookOf(s))return s;const q=lookRead(s);return q&&q.id||undefined},fact:v=>v&&lookOf(v)?`Outside: ${lookOf(v).say}`:'Outside: a look that suits the building'};
 /* what was put, for the reply */
-const lookSay=r=>r?`${r.face?`Outside: ${lookOf(r.id).say}${r.src==='person'?'':', a starting choice'}. Change it with Facade in the menu, or under Change the brief.`:'The facade you chose is kept.'}${r.n?' The entrance, paving and planting on the ground are a starting layout.':''}`:'';
+const lookSay=r=>r?`${r.face?`Outside: ${lookWords(r.id,S.bld.levels.filter(l=>l.kind!=='B').length)}${r.src==='person'?'':', a starting choice'}. Change it with Facade in the menu, or under Change the brief.`:'The facade you chose is kept.'}${r.n?' The entrance, paving and planting on the ground are a starting layout.':''}`:'';
 /* the command: {do:'look', words, kind}. For the design command of a linked AI (583) */
 function lookAiCmd(d,c,info){if(d!=='look')return null;const n=S.bld?S.bld.levels.filter(l=>l.kind!=='B').length:1,b=lookBrief({text:String(c.words||'').slice(0,2000)},String(c.kind||''),{storeys:n,front:/^(north|south|east|west)$/.test(c.front)?c.front:'south'}),r=lookPut(b.look);if(!r)return'';info.push(lookSay(r));b.no.forEach(x=>info.push(x.text));return`outside: ${lookOf(b.look.id).name.toLowerCase()}`}
 /* the plan stays readable: the app's own paving, planting and trees carry no name on it. Details shows it, and a label the person gives is drawn */
