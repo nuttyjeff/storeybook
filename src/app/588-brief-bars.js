@@ -1,0 +1,5 @@
+/* the count of the brief (485-brief-b-mark.js) in the other places Accept stands: the assistant's window, and the strip on a phone. After the files that draw them (579, 586, 587) */
+{const put=(id,acc)=>{try{const b=$(id),a=b&&!b.hidden&&b.querySelector(acc);if(!a)return;const was=b.querySelector('.br-chip'),h=briefChip();if(was){if(was.outerHTML===h)return;was.remove()}if(h)a.insertAdjacentHTML('beforebegin',h)}catch(e){console.error('brief bar',e)}};
+  const pend=aiPend,strip=wordsStrip;aiPend=function(){const r=pend.apply(this,arguments);put('#ai-pend','[data-aip="accept"]');return r};wordsStrip=function(){const r=strip.apply(this,arguments);put('#ai-wstrip','[data-ws="accept"]');return r}}
+/* with an agreed brief there is one count called the brief. The table of rooms (580) keeps its place and its use, under its own name */
+{const ui=aiBriefUI;aiBriefUI=function(){const r=ui.apply(this,arguments);try{const b=S.agreed&&S.brief&&$('#ai-brief .ai-bh b');if(b){b.textContent='Room list';b.nextElementSibling&&!(S.brief.src||[]).length&&(b.nextElementSibling.textContent='')}}catch(e){console.error(e)}return r}}
