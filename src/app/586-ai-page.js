@@ -1,6 +1,5 @@
 /* ================= the new assistant: one conversation and one box =================
-   Owner, 24 Dec 2026: the approved picture is ws/pills "The new assistant". Only with ?newchat=1 (NEWCHAT, 490), or with the AI Connector's switch ?aiconnector=1, until everything the old one does has been checked by
-   hand. It dresses the same window: every id and data-ai name is kept, and the old parts are moved, not copied, so each still has one place and one handler.
+   Owner, 24 Dec 2026: the approved picture is ws/pills "The new assistant". It is the one that opens; ?newchat=0 opens the old one (NEWCHAT, 490). It dresses the same window: every id and data-ai name is kept, and the old parts are moved, not copied, so each still has one place and one handler.
    Top to bottom: the title line, the conversation, the strip with Accept and Undo while a change waits, the box. Who answers is #ai-tabs itself, shown as a menu from the
    box, so anything that adds a button there (the AI Connector) gets a row of its own. What linked AIs do, and their page, are in 587 (ncL...), on only with the connector */
 const NC={run:null,ask:null,last:null,list:false,go:false,note:''};
@@ -125,7 +124,7 @@ if(NEWCHAT&&$('#ai-panel'))(()=>{const P0=$('#ai-panel'),pn=P0.querySelector('.a
 .ai-panel.nc{font-size:14px;line-height:1.55;overflow:hidden}.nc>*{flex:none}
 .nc .ai-head{gap:4px;padding:10px 10px 6px 18px;border:0}.nc .ai-head b{font-size:15px;font-weight:600}.nc #ai-sub,.nc .ai-setdim{display:none!important}
 .nc-ic{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}.nc-ic:hover,.nc-ic[aria-expanded=true]{background:var(--fill)}.nc :is(.nc-ic,.nc-m,.nc-send) svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.nc .ai-log{flex:1 1 0;min-height:0;padding:10px 20px 18px;gap:16px;font-size:14px;order:0!important;border:0!important}
+.ai-panel.nc.pm .ai-log{flex:1 1 90px;min-height:0;border:0}.nc .ai-log{flex:1 1 0;min-height:0;padding:10px 20px 18px;gap:16px;font-size:14px;order:0!important;border:0!important}
 .nc .ai-m{max-width:none;padding:0;white-space:normal;line-height:1.55;border-radius:0}.nc .ai-m.ai{background:none;border:0;align-self:stretch}.nc .ai-m.me{max-width:86%;background:var(--accent-soft);border-radius:var(--r-l) var(--r-l) var(--r-s) var(--r-l);padding:9px 15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .nc .ai-m p,.nc .ai-m ul{margin:0 0 9px}.nc .ai-m ul{padding-left:18px}.nc .ai-m li{margin:3px 0}.nc .ai-m>div>:last-child{margin-bottom:0}.nc .ai-who{font-size:13px;font-weight:600;color:var(--ink);background:none;padding:0;margin-bottom:4px;display:block}
 .nc .ai-m .row{margin:12px 0 0!important;gap:8px!important}.nc .ai-err{margin-top:8px;font-size:13px}.nc-att{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}.nc-att svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
