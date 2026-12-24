@@ -4,39 +4,15 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### I1. How many question cards when someone changes an existing floor? (24 Dec 2026)
-- **What it is.** Before designing, the assistant asks questions on small cards. For a new building it asks as many as the building needs. For a floor that already has walls it shows at most three cards.
-- **Options.** (a) *Keep three at most*: a small change starts quickly, and the rest is assumed and marked. (b) *Ask everything*: fewer assumptions, but a simple fit-out takes several minutes of questions.
-- **Cost and later change.** No running cost. Easy to change.
-- **Recommendation.** Keep three at most. **Meanwhile:** built that way.
-
-### I2. How far apart should auditorium seat rows be? (24 Dec 2026)
-- **What it is.** When someone asks for an auditorium, the app draws the seats in rows. It has no approved rule for the spacing between them, so it uses a starting value of its own, marked as such.
-- **Options.** (a) *Keep the marked starting value* until a public Singapore source has been read and put to you. (b) *Give a figure yourself* now.
-- **Risk.** With (a) the seat count of a real auditorium may differ from what the app says. It can be changed at any time.
-- **Recommendation.** Keep the starting value for now. **Meanwhile:** built that way.
-
-### I3. Should an auditorium floor be flat or stepped? (24 Dec 2026)
-- **What it is.** Real auditoriums often have a floor that rises in steps toward the back. The app can only draw a flat one today, and it says so.
-- **Options.** (a) *Flat for now*. (b) *Build stepped floors next*: it looks right in 3D and in the section, but it is new drawing work and delays other things.
-- **Cost and later change.** No running cost. It can be added later.
-- **Recommendation.** Flat for now. **Meanwhile:** built that way.
-
-### I4. Should the multi-storey car park show in the elevations? (24 Dec 2026)
-- **What it is.** The app now draws the outline of a multi-storey car park on the site. You decided it will become a full building of its own later. Its structure, services and cost are not in the app yet, and the app says so.
-- **Options.** (a) *Leave it out of the elevation sheets* until it is a full building. (b) *Show it as a plain block*: the site looks complete, but a reader may take it for a finished design.
-- **Cost and later change.** No running cost. It can be changed at any time.
-- **Recommendation.** Leave it out for now. **Meanwhile:** left out.
-
-### I5. The limits on a connected AI (24 Dec 2026)
-- **What it is.** Your Claude or ChatGPT can propose changes to a plan. Limits keep a faulty or hostile AI from freezing the page or slipping a change past you.
-- **Where it shows.** The Accept button fills for 1.2, 3 or 6 seconds, by how much would change. A floor you have not opened needs a second press when many rooms would go. The app stops any proposal that takes more than 15 seconds to draw. Each AI may ask 60 times a minute and 2,000 times a day.
-- **Options.** (a) *Keep these starting values for your trial*, then adjust them from what you felt. (b) *Set others now*.
-- **Risk.** Very large proposals, such as all services and structure of an eight-storey building at once, are refused; the AI is told to send less at a time.
-- **Recommendation.** Keep them for the trial. **Meanwhile:** built that way.
+None.
 
 ## Answered
 
+- **24 Dec 2026 · I1. Question cards on an existing floor.** Owner: three at most. The rest is assumed and marked, with Change beside it.
+- **24 Dec 2026 · I2. Auditorium seat rows.** Owner: keep the marked starting value until a public Singapore source is read and brought to the owner.
+- **24 Dec 2026 · I3. Auditorium floor.** Owner: flat for now, and said so.
+- **24 Dec 2026 · I4. Multi-storey car park in the elevations.** Owner: leave it out until it is a full building.
+- **24 Dec 2026 · I5. Limits on a connected AI.** Owner: keep the starting values for the trial, then adjust from what it felt like.
 - **24 Dec 2026 · R1. What the next release waits for.** Owner: "wait for new assistant. i want to test the new assistant linked to claude via MCP, that's the main piece". Release 5.2.0 waits for the new assistant and for the owner's own test of it linked to Claude on the preview site. The live site still needs the owner's go at that time.
 - **24 Dec 2026 · C1. Desks beside columns.** Owner: keep it clear. The app says how many places are lost. The 225 mm gap is a starting value, not a rule.
 - **24 Dec 2026 · C2. Accepted floors when the whole building is designed.** Owner: leave the desks. The report card counts desks with a column in them.
