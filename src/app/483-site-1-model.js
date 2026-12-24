@@ -67,7 +67,7 @@ window.addEventListener('pagehide',()=>{if(!store.off)tabs.forEach(t=>{if(t.loos
 /* a copy of a site has just been given an id of its own (493): its blocks go with it */
 function blkTwin(h){const id=planOf(h).pid;tabs.forEach(t=>{if(t.hostT!==h)return;t.inSite=id;planOf(t).part={site:id};if(t!==curTab)saveTabData(t,t.S)})}
 /* a plan made by a run that worked on a copy (475, 481) comes back: its place among the plans is that of the plan it goes on, not the one of the copy */
-function siteTake(R,same){R.pid=S.pid;['part','blocks'].forEach(k=>{if(same&&S[k])R[k]=S[k];else delete R[k]});if(!R.blocks&&R.bld)R.bld.cores=(R.bld.cores||[]).filter(o=>!isBlk(o));return R}
+function blkRunTake(R,same){R.pid=S.pid;['part','blocks'].forEach(k=>{if(same&&S[k])R[k]=S[k];else delete R[k]});if(!R.blocks&&R.bld)R.bld.cores=(R.bld.cores||[]).filter(o=>!isBlk(o));return R}
 /* a snapshot brings back where the blocks stood; the list keeps every design it has now, so none is left without a place */
 const siteSnap=p=>S.blocks?{v:1,defs:Object.assign({},p.blocks&&p.blocks.defs,S.blocks.defs),links:p.blocks?p.blocks.links:[]}:p.blocks;
 /* a site's blocks: the plans, not the copies placed */

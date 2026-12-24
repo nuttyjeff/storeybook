@@ -35,6 +35,9 @@ export async function run(){
     const hd=fs.readFileSync(path.join(ROOT,'head.html'),'utf8');scan('head.html',hd.slice(0,hd.indexOf('id="pdfjs-worker-src"')));
     for(const f of fs.readdirSync(path.join(ROOT,'src/app')))if(f.endsWith('.js')&&!later.test(f))scan(f,fs.readFileSync(path.join(ROOT,'src/app',f),'utf8'));
     R.push(row('b14','corners: only the five named sizes (24 Dec 2026 pill look) in the page and in every app file that has moved to them',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
+  /* the app files are joined into one script, where a second function of the same name silently takes the place of the first (24 Dec 2026: one for a design run took the place of the site's quantities) */
+  {const at=new Map(),two=[];for(const f of fs.readdirSync(path.join(ROOT,'src/app')).filter(f=>f.endsWith('.js')).sort())for(const m of fs.readFileSync(path.join(ROOT,'src/app',f),'utf8').matchAll(/^(?:async )?function\*? *([\w$]+)/gm)){if(at.has(m[1]))two.push(`${m[1]}: ${at.get(m[1])}, ${f}`);else at.set(m[1],f)}
+    R.push(row('b20','no two app files define a function of the same name',at.size>500&&!two.length,two.slice(0,8).join(' · ')))}
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
   /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */
