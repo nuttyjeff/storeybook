@@ -16,14 +16,14 @@ function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefC
    Floors the interview has drawn and the person has not kept yet are planned again from the same brief, core first, for the same reason. Floors already kept, which may
    have been changed by hand since, stay as they are.
    An existing place gets no columns or beams: its structure is the building's. */
-async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a bare plan (480-interview-f-check.js) */if(c.stage!=='done'&&!designMay(c.st)){c.stage='ask';ivDraw(true);return}if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
+async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a bare plan (480-interview-f-check.js) */if(c.stage!=='done'&&!designMay(c.st)){c.stage='ask';ivDraw(true);return}if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(TEAM.run&&!WHOLE.run){toast('A design team run is open: finish or discard it in Design team first.');teamOpen();return}
-  const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
+  if(c.stage!=='done')ivPreFit(c);const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
   const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
   else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
   else if(c.stage==='done')WHOLE.again=true;
-  else if(!planBare()||ivOtherPlot(N)){const pid0=S.pid;delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c}
+  else if(!planBare()||ivOtherPlot(N)){const pid0=S.pid,plot=ivPlotAlong(N);delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c;ivPlotPut(plot)}
   WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
@@ -83,16 +83,17 @@ function wholeReply(run){const s=teamSum(run),L=[`The whole ${WHOLE.tenant?'floo
   `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
   teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
   {const x=wholeAsked(run.brief.prompt);if(x.length)L.push(wholeAskedSay(x))}
+  /* the site as it was drawn, and what of it is not there */{const c=WHOLE.c,N=c&&c.st?interviewBrief(c.st):null,bad=N?ivSiteBad(N):[],rows=N&&!bad.length?ivSiteSay(N):[];if(bad.length)L.push('Not as you asked, outside:',...bad.map(q=>'• '+q.text));else if(rows.length)L.push('Outside:',...rows.map(q=>'• '+q));if(N&&(N.cannot||[]).length)L.push('Not drawn yet, or not checked:',...N.cannot.map(q=>'• '+q.text))}
   L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
 /* asked for in the sentence and not on the plan (audit, 23 Dec 2026: parking, a roof garden and a budget were dropped without a word). Each has the words that ask for it and what on the plan would answer it.
    Only named here; nothing is drawn for them */
 const WHOLE_ASK=[
-  {rx:/\b(?:(\d[\d,]*)\s+)?(?:(?:basement|underground|open|surface|multi-?stor(?:e?y|ied))\s+)?(?:car\s?-?parks?(?:ing)?|parking|car\s+(?:lots?|spaces?|bays?))(?:\s+(?:lots?|spaces?|bays?))?/i,made:/car ?park|parking/i,say:(m,t)=>/basement|underground/i.test(m[0])||/\bbasement (?:for|with) (?:car ?)?park/i.test(t)?m[0]+(S.bld.levels.some(l=>l.kind==='B')?' (the basement floor is there, empty)':''):m[0]},
+  {rx:/\b(?:(\d[\d,]*)\s+)?(?:(?:basement|underground|open|surface|multi-?stor(?:e?y|ied))\s+)?(?:car\s?-?parks?(?:ing)?|parking|car\s+(?:lots?|spaces?|bays?))(?:\s+(?:lots?|spaces?|bays?))?/i,site:1,made:/car ?park|parking/i,say:(m,t)=>/basement|underground/i.test(m[0])||/\bbasement (?:for|with) (?:car ?)?park/i.test(t)?m[0]+(S.bld.levels.some(l=>l.kind==='B')?' (the basement floor is there, empty)':''):m[0]},
   {rx:/\b(?:roof|sky|rooftop)[\s-]?(?:top\s+)?(?:gardens?|terraces?)\b|\bgreen roofs?\b/i,made:/garden|terrace|green roof/i},
-  {rx:/\b(?:solar|pv|photovoltaic)\s+(?:panels?|modules?|roof)\b/i,made:/solar|\bpv\b/i},{rx:/\bswimming pools?\b/i,made:/pool/i},{rx:/\bloading bays?\b/i,made:/loading/i},{rx:/\blandscap(?:e|ed|ing)\b/i,made:/tree|planter|garden|shrub/i},
+  {rx:/\b(?:solar|pv|photovoltaic)\s+(?:panels?|modules?|roof)\b/i,made:/solar|\bpv\b/i},{rx:/\bswimming pools?\b/i,site:1,made:/pool/i},{rx:/\bloading bays?\b/i,site:1,made:/loading/i},{rx:/\blandscap(?:e|ed|ing)\b/i,site:1,made:/tree|planter|garden|shrub/i},
   {rx:/(?:\bbudget\b[^.;\d]{0,24}?)?((?:S\s?|US\s?)?\$|SGD\s?|USD\s?)\s?(\d[\d.,]*\d|\d)\s?(million|mil|mln|billion|bn|m|k)?\b|\bbudget\b/i,made:null,say:m=>m[2]?`the budget of ${m[1].replace(/\s/g,'')}${m[2]}${m[3]?(/^(k|m|bn)$/i.test(m[3])?m[3]:' '+m[3]):''} (the cost plan is not held to it)`:'the budget (the cost plan is not held to it)'}];
 function wholeAsked(text){const t=String(text||'').replace(/\s+/g,' '),names=[];if(!t)return[];ensureBld(S);syncFloorOut(S);S.bld.levels.forEach(l=>(floorObjsOf(S,l.id)||[]).forEach(o=>names.push(o.t==='text'?o.text:o.label||o.name)));(S.bld.roofFit||[]).concat(S.bld.cores||[]).forEach(o=>names.push(o.t==='text'?o.text:o.label||o.name));
-  return WHOLE_ASK.flatMap(q=>{const m=q.rx.exec(t);if(!m||/(?:\bno|\bwithout(?: an?| any)?|\bnot? need(?: an?| any)?|\bexisting|\bexcluding)\s+(?:\w+\s+)?$/i.test(t.slice(0,m.index))||/^\s*(?:is |are )?(?:already there|not needed)/i.test(t.slice(m.index+m[0].length))||q.made&&names.some(n=>q.made.test(n||'')))return[];return[(q.say?q.say(m,t):m[0]).trim()]})}
+  /* what stands outside is answered by the site rows when the interview settled it */const site=!!(S.bld&&S.bld.siteplan);return WHOLE_ASK.flatMap(q=>{const m=q.rx.exec(t);if(!m||site&&q.site||/(?:\bno|\bwithout(?: an?| any)?|\bnot? need(?: an?| any)?|\bexisting|\bexcluding)\s+(?:\w+\s+)?$/i.test(t.slice(0,m.index))||/^\s*(?:is |are )?(?:already there|not needed)/i.test(t.slice(m.index+m[0].length))||q.made&&names.some(n=>q.made.test(n||'')))return[];return[(q.say?q.say(m,t):m[0]).trim()]})}
 const wholeAskedSay=L=>`Asked for and not drawn: ${L.join('; ')}. The app does not design ${L.length>1?'these':'this'} yet, so nothing on the plan stands for ${L.length>1?'them':'it'}.`;
 /* owner, 23 Dec 2026 (R2): rooms previewed and not accepted are planned again, and the app says so */
 const WHOLE_AGAIN='The rooms you had in the preview were planned again from the same brief, round their core, so some may have moved.';
