@@ -35,6 +35,7 @@ async function aiDesignAnswer(ans,setPre){const D=AI.design;if(!D)return;
     aiAddMsg('ai',`${ans.summary||'I have read the requirements.'}\n\nBefore I design, please tell me:\n${qs}${as?`\n\nIf you do not say, I will assume:\n${as}`:''}\n\nAnswer in the box below, or press Use its assumptions.`);D.awaiting=true;return}
   if(ans.kind!=='design'){aiAddMsg('ai',ans.reply||ans.summary||'The design agent answered without a design.');return}
   if(ans.brief&&Array.isArray(ans.brief.rooms)&&ans.brief.rooms.length)aiSetBrief(ans.brief,D.names);AI.briefOn=!!S.brief;
+  /* a building on a bare plan waits for its brief: what was read is kept, the drawing is not */if(ivHeld(ans.commands,D.q)){D.done=true;AI.design=null;await aiHome();setTimeout(()=>ivAsk(D.q,{fix:[ivOfCmds(ans.commands,ans.brief)].filter(Boolean),judge:true}),0);return}
   const pre=aiPre();setPre(pre);let res=aiRun(ans.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):[],rounds=0;
   while(issues.length&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;aiState(`Check ${rounds}: ${issues.length} problem${issues.length>1?'s':''} sent back to the design agent…`);
     await aiJobFetch('/design/reply',{job:D.job,text:aiFixMsg(issues,res.err,res.info||[])});const a2=await aiDesignWait();if(!a2||a2.kind!=='design'||!(a2.commands||[]).length)break;res=aiRun(a2.commands);log.push(...res.log);err.length=0;err.push(...res.err);issues=aiAllIssues(pre)}

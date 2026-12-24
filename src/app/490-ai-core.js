@@ -24,7 +24,7 @@ function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelName
     extents:ext?[Math.round(ext.x0),Math.round(ext.y0),Math.round(ext.x1),Math.round(ext.y1)]:null,rooms,walls:walls.map(w=>({id:w.id,pts:w.pts,kind:w.site||'wall'})).slice(0,60),
     item_counts:cnt,items:items.slice(0,200).map(o=>({id:o.id,code:o.code,x:Math.round(o.x),y:Math.round(o.y),r:o.r||0})),items_listed:Math.min(200,items.length),items_total:items.length,
     site:spAISummary(),cost:AI_NEXT?cpAiCost():costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
-function aiCatalogue(){return LIB.filter(l=>l.shape!=='set').map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
+function aiCatalogue(){return LIB.filter(l=>l.shape!=='set'&&(/* the site parts are held with the other new wording */!/^SITE(PARK|DECK|SQ|KEEP)$/.test(l.code)||AIN('1',''))).map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
 /* new instructions are held back until they have been scored: AIN(new, old) gives the new text only when the page is opened with ?ainext=1 (the scoring
    tools do so with SB_AINEXT=1), or when asked for (the design team, which is new itself). Off, the text is what it was before 22 Dec 2026: check s-ai-held.
    Once scored, keep the new text and take AIN away */

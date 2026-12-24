@@ -3,7 +3,9 @@
    The window now carries Accept and Undo itself while an answer waits. Nothing here calls an AI: the answer goes in by the Copy & paste tab */
 import {ev,touch,devFile} from './_lib.mjs';
 const ANS=JSON.stringify({reply:'A test building.',commands:[{do:'clear_floor'},{do:'room',name:'Office',x:0,y:0,w:24000,h:12000},{do:'add_floor',total:3},{do:'building',facade:'glass',roof:'flat'}]});
-const run=async pg=>{const d={};
+/* a plan that has a room: on an empty one a pasted building waits for its brief (23 Dec 2026, s-clarify-door) */
+const old=pg=>ev(pg,()=>{window.__osp.aiRun([{do:'room',name:'Old room',x:0,y:0,w:6000,h:4000}]);return 1});
+const run=async pg=>{const d={};await old(pg);
   const preview=async()=>{await ev(pg,a=>{const o=window.__osp;if(document.querySelector('#ai-panel').hidden)document.querySelector('#b-ai').click();document.querySelector('#ai-tabs [data-prov="paste"]').click();const t=document.querySelector('#ai-pr');t.value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(700)};
   /* a control a person can press: on screen, and the thing under its middle is the control itself */
   const reach=q=>ev(pg,q=>{const hit=e=>{if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{on:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,hit:t===e||e.contains(t),at:[Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]}};
@@ -20,7 +22,7 @@ export const checks=[
 {id:'s-ai-accept-reach',name:'AI preview on a desktop screen: with the assistant window open, an Accept button can be pressed (on screen and not covered) and keeps the answer; Undo likewise puts the plan back; the buttons in the window go once the answer is settled',open:{viewport:{width:1400,height:900}},run},
 {id:'s-ai-accept-laptop',name:'AI preview on a 1280 px laptop: with the assistant window open, Accept and Undo can each be pressed and work',open:{viewport:{width:1280,height:720}},run},
 {id:'p-ai-accept-reopen',name:'Phone (iPhone 13): after an AI preview the assistant steps aside and the bar on the plan can be pressed; when the assistant is opened again to read the reply it covers that bar, and its own Accept can be pressed and keeps the answer',open:{phone:true},
- run:async pg=>{const d={};
+ run:async pg=>{const d={};await old(pg);
   await ev(pg,a=>{if(document.querySelector('#ai-panel').hidden)(document.querySelector('#ai-dot')||document.querySelector('#b-ai')).click();document.querySelector('#ai-tabs [data-prov="paste"]').click();document.querySelector('#ai-pr').value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(900);
   const hit=q=>ev(pg,q=>{const e=document.querySelector(q);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{on:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,hit:t===e||e.contains(t),at:[Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]}},q);
   d.aside={panel:await ev(pg,()=>!document.querySelector('#ai-panel').hidden),bar:await hit('#ai-bar [data-ai="accept"]')};
@@ -43,7 +45,7 @@ export const checks=[
    is made here: the page is given room to scroll and scrolled 200 px, as the keyboard leaves it, the field loses the focus and the visible area reports a
    resize, as when the keyboard closes. The page must be back at the top, and a finger's tap on the assistant's Accept and then on Library must work */
 {id:'p-ai-keyboard-accept',name:'Phone (iPhone 13), by touch: after typing in the assistant and the keyboard closing, the page is back at the top (it was left scrolled), and a tap on the assistant\'s Accept keeps the answer and a tap on Library still opens it',open:{phone:true},
- run:async pg=>{const d={};const {tap}=await touch(pg);
+ run:async pg=>{const d={};await old(pg);const {tap}=await touch(pg);
   const box=q=>ev(pg,q=>{const e=document.querySelector(q);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},q);
   await pg.waitForSelector('#ai-dot:not([hidden])',{state:'attached',timeout:8000});let b=await box('#ai-dot');if(b){await tap(b[0],b[1]);await pg.waitForTimeout(700)}
   await ev(pg,a=>{document.querySelector('#ai-tabs [data-prov="paste"]').click();document.querySelector('#ai-pr').value=a;document.querySelector('[data-ai="papply"]').click()},ANS);await pg.waitForTimeout(900);
@@ -66,7 +68,7 @@ export const checks=[
    an iPhone, a finger's tap on them must act. Here the click that follows a tap on those buttons is stopped before the page sees it, and a finger
    taps Accept on the plan's bar, then (after a second preview) Undo in the assistant; each must still act, once, and the plan behind must not get it */
 {id:'p-ai-accept-noclick',name:'Phone (iPhone 13), by touch: Accept on the AI preview bar and Undo in the assistant act when the finger lifts, even when no click follows the tap; each acts once and the tap does not reach the plan under the bar',open:{phone:true},
- run:async pg=>{const d={};const {tap}=await touch(pg);
+ run:async pg=>{const d={};await old(pg);const {tap}=await touch(pg);
   const box=q=>ev(pg,q=>{const e=document.querySelector(q);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},q);
   const preview=()=>ev(pg,a=>{if(document.querySelector('#ai-panel').hidden)(document.querySelector('#ai-dot')||document.querySelector('#b-ai')).click();document.querySelector('#ai-tabs [data-prov="paste"]').click();document.querySelector('#ai-pr').value=a;document.querySelector('[data-ai="papply"]').click()},ANS);
   await ev(pg,()=>{window.__noClick=0;addEventListener('click',e=>{const t=e.target;if(t&&t.closest&&t.closest('#ai-bar button,#ai-pend button')){window.__noClick++;e.stopImmediatePropagation();e.preventDefault()}},true)});
