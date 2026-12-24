@@ -29,6 +29,7 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   else if(!planBare()||ivOtherPlot(N)){const pid0=S.pid,plot=ivPlotAlong(N);delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c;ivPlotPut(plot)}
   WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
+  /* the brief goes with the plan (485); the interview's own design has put it there already */if(c.stage!=='done')briefPut(c.st);
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
   WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
   const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch,o.tenant===true||drawn?[]:wholeDesks()),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
