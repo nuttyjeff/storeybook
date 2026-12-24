@@ -32,7 +32,7 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
   WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
   const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch,o.tenant===true||drawn?[]:wholeDesks()),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
-  run.plan=ivMilMark(clone(aicOff()),c.st);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
+  run.plan=clone(aicOff());run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
   await wholeOn(run,steps)}
@@ -67,7 +67,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
   const R=clone(run.plan);if(!same)R.name=S.name;const C=teamCount(pre.S,R);
-  ensureBld(R);if(WHOLE.c)ivMilMark(R,WHOLE.c.st);milKeep(R.bld,same?milOf(pre.S.bld):null);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
+  ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
