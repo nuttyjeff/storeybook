@@ -84,9 +84,12 @@ function egressCompute(lite){
   ctx.putImageData(img,0,0);
   return{cfg,GW,GH,c,gx0,gy0,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached,imgURL:cv.toDataURL(),geo:{x:gx0,y:gy0,w:GW*c,h:GH*c}};
 }
-function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;render();const res=egressCompute();EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}render();if(!$('#p-fire').hidden)renderFire();return res}
+function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;EG.at=egressAt();render();const res=egressCompute();/* what to do about it, in the panel's own words */if(res.err&&/^Mark at least/.test(res.err))res.err='No exit is marked on this floor. Press Mark exits, then click each door or stair people leave by.';EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}render();if(!$('#p-fire').hidden)renderFire();return res}
 /* the limit changed since the plan was coloured (sprinklers, use, ways out, Undo): coloured again to it. True when it was */
-function egressFresh(){if(!EG.on||!EG.res||EG.res.err||EG.res.cfg.say===fireSay())return false;const r=egressCompute();EG.res=r;EG.on=!r.err;EG.img=r.err?null:r.imgURL;if(!r.err)EG.geo=r.geo;return true}
+/* the walks belong to the floor they were worked out on: on another floor, the roof or another plan they are worked out again, or put away where no exit is marked (they stayed on screen over the wrong floor) */
+const egressAt=()=>(curTab?curTab.id:'')+'|'+(roofMode?'roof':S.bld?S.bld.active:'');
+function egressFresh(){if(EG.res&&EG.at!==egressAt()){const on=EG.on;EG.at=egressAt();EG.on=false;EG.res=null;EG.img=null;if(on&&!roofMode){const r=egressCompute();if(!r.err){EG.res=r;EG.on=true;EG.img=r.imgURL;EG.geo=r.geo}}return true}
+  if(!EG.on||!EG.res||EG.res.err||EG.res.cfg.say===fireSay())return false;const r=egressCompute();EG.res=r;EG.on=!r.err;EG.img=r.err?null:r.imgURL;if(!r.err)EG.geo=r.geo;return true}
 function egressLayer(){let s='';egressFresh();
   if(EG.on&&EG.res&&!EG.res.err){const r=EG.res,g=r.geo;
     if(EG.img)s+=`<image href="${EG.img}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" opacity="0.55" preserveAspectRatio="none"/>`;
@@ -97,7 +100,7 @@ function egressLayer(){let s='';egressFresh();
     if(secSel===true)s+=`<line class="selo" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
     s+=`<line class="sec-line" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><path class="sec-arr" d="M${mx} ${my}L${mx+nx*al-ny*al*0.3} ${my+ny*al+nx*al*0.3}L${mx+nx*al+ny*al*0.3} ${my+ny*al-nx*al*0.3}Z"/>`;
     if(secSel===true){[a,b].forEach((p,i)=>{s+=`<circle class="vh" data-sech="${i}" cx="${p[0]}" cy="${p[1]}" r="${fs(7)}" style="pointer-events:all"/>`})}}
-  /* section B: 479-sheets-5-secb.js */s+=secBSvg();
+  s+=exmSVG();/* section B: 479-sheets-5-secb.js */s+=secBSvg();
   return s;
 }
 function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=S.section;
