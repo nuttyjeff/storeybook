@@ -63,7 +63,7 @@ const ivSpare=()=>{let a=0,all=0;S.bld.levels.forEach(l=>{if(l.kind==='B')return
 /* {res, note, size}: the best of up to three tries. Only the size of a floor the app chose changes, and never past what the person gave. IV_TRY: ms for all of them */
 /* STARTING VALUES: the largest floor tried for the desks, over the size of the brief, in what steps and proportions, and for how long */
 const IV_DESK={most:2.2,step:0.04,shape:[1,1.15,0.87,1.3],ms:30000};
-const IV_TRY={ms:20000,over:0.25,wee:1500,weems:6000};
+const IV_TRY={ms:20000,over:0.25,wee:1500,weems:15000};
 /* how neat a plan is that has all it was asked for, less is better: rooms that belong together stand apart, pieces left over (archApart, 468), no entrance lobby, and the area it takes. The weights are starting values */
 const ivNeat=()=>{let c=0,all=0;S.bld.levels.forEach(l=>{if(l.kind==='B')return;const O=floorObjsOf(S,l.id)||[],R=O.filter(q=>q.t==='room'&&q.pts).map(q=>({name:q.name||'',pts:q.pts,area:Math.abs(polyArea(q.pts))/1e6,k:/^flexible space/i.test(q.name||'')?'spare':''}));c+=archApart(R);R.forEach(q=>{all+=q.area});if(l===S.bld.levels.find(x=>x.kind!=='B')&&!R.some(q=>/^entrance lobby/i.test(q.name)))c+=80});ivNeat.gap=c;return c+all*0.08};
 /* another state of the open plan: the tries work on copies, so the one Undo goes back to is never touched */
