@@ -1,5 +1,8 @@
 /* AI Connector: the numbers and small helpers the Functions (service.js) and the link object (link.js) share. No secret is kept here or needed anywhere:
-   every token is random and only its SHA-256 is stored */
+   every token is random and only its SHA-256 is stored. One thing is stored as it is: each sign-in's own seal secret (link.js), which signs nobody in by itself */
+/* the connector on the live site: off until the owner approves it there. While it is false, a live deployment answers 404 to every address of it, also when somebody
+   adds the binding to Production by mistake (service.js) */
+export const LIVE_SITE = false;
 export const LIMITS = {
   body: 256 * 1024,          /* bytes a request to the connector may hold */
   form: 16 * 1024,           /* and one to the sign-in endpoints */
@@ -22,6 +25,8 @@ export const LIMITS = {
   waiting: 3, waitingAll: 8, sockets: 3,
   renew: [6, 100],               /* renewals of one sign-in, a minute and a day */
   twins: 4,                      /* answers one renewal may have, its repeats among them */
+  soon: 5,                       /* seconds to wait, for one that asked past that: a wait that ends while its token is still good */
+  told: 5 * 60e3,                /* a renewal that was told to wait, and does, is no thief for this long after the wait */
   says: 60, saysHour: 300,   /* what one line of the tab may say in a minute and in an hour, its answers to calls left out */
   agents: 8,                 /* agents a person may have, the general assistant among them */
   apps: 8,                   /* AIs connected at once. A ninth is refused, never let in at another's expense */

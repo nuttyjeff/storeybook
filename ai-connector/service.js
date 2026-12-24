@@ -6,9 +6,10 @@
      POST /api/ai-connector/token, /register, /revoke
      GET  /.well-known/oauth-protected-resource[/api/ai-connector/mcp[/<agent>]]  and  /.well-known/oauth-authorization-server
 
-   Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404.
+   Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404. So does the live site, binding or not, until
+   LIVE_SITE is true (common.js).
    It needs no key, passcode or setting, never reads any, and never calls an AI. The person's own AI calls it, on the person's own plan */
-import { LIMITS, sha, json, readBody, readToken, readRefresh, isLink, isKey, isCode, cleanCode, random, networks, keyOf } from './common.js';
+import { LIMITS, LIVE_SITE, sha, json, readBody, readToken, readRefresh, isLink, isKey, isCode, cleanCode, random, networks, keyOf } from './common.js';
 import { answer } from './mcp.js';
 import { isAgent, agentOf } from './agents.js';
 import { identify, register } from './identity.js';
@@ -16,6 +17,8 @@ import { linkPage, stopPage } from './page.js';
 
 const BASE = '/api/ai-connector', MCP = BASE + '/mcp', PRM = '/.well-known/oauth-protected-resource';
 const notFound = () => json({ error: 'not_found' }, 404);
+/* the live site, told as functions/api/ai does it: the setting SB_DEPLOYMENT first, then the branch Cloudflare built from, then the address the request reached */
+const isLive = (env, u) => { const set = String(env.SB_DEPLOYMENT || '').trim().toLowerCase(); return set ? set !== 'preview' : env.CF_PAGES_BRANCH === 'release' || u.hostname === 'storeybook.pages.dev'; };
 /* the agent an address is for, or '' when it is not one of ours */
 const agentAt = path => path === MCP ? 'main' : path.startsWith(MCP + '/') && isAgent(path.slice(MCP.length + 1)) && path !== MCP + '/main' ? path.slice(MCP.length + 1) : '';
 const agentUrl = (site, a) => site + MCP + (a === 'main' ? '' : '/' + a);
@@ -127,6 +130,7 @@ async function mcp(request, env, u, site, agent) {
 export async function onRequest({ request, env }) {
   if (!env || !env.LINK) return notFound();
   const u = new URL(request.url), site = u.origin, p = u.pathname, is = (m, x) => p === x && request.method === m;
+  if (!LIVE_SITE && isLive(env, u)) return notFound();
   try {
     const agent = agentAt(p);
     if (agent) return await mcp(request, env, u, site, agent);
@@ -138,7 +142,8 @@ export async function onRequest({ request, env }) {
       /* only the browser that holds the link's key gets a line, so nobody else can crowd it out */
       const key = keyOf(request);
       if (!isKey(key) || (await sha(key)) !== l) return json({ error: 'wrong key' }, 403);
-      if (!(await ask(env, 'rate:' + (await sha('link:' + l)), 'few', { kind: 'lineOf' })).ok || !(await few(env, request, 'line')).ok) return wait();
+      /* the address first: a made-up key makes a new link each time, and one that is refused by its address must not write anything for it */
+      if (!(await few(env, request, 'line')).ok || !(await ask(env, 'rate:' + (await sha('link:' + l)), 'few', { kind: 'lineOf' })).ok) return wait();
       const h = new Headers(request.headers);
       h.set('x-link', l);
       h.set('x-from', await from(request));
