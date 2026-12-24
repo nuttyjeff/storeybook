@@ -20,6 +20,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 - **Cost and later change.** No running cost. A second switch can be added later.
 - **Recommendation.** Two switches before the live site, because the plan goes to different companies. One is enough for your own trial. **Meanwhile:** one switch that names both.
 
+### I8. How large should a small one-storey office be? (24 Dec 2026)
+- **What it is.** The interview works out a floor size when the person gives none. An office for 20 came out at 382 m², with 20 desks in a 240 m² room, which looked empty.
+- **Where it shows.** On the brief card, as "about ... m² in all", and on the plan. It can be changed there each time.
+- **What it does now.** The floor is 1.5 times the area of what stands in it, and never less than 220 m², because the planner cannot fit its toilets and corridor on much less. An office for 20 is now 281 m². These are starting values of the app, not rules.
+- **Options.** (a) *Keep 1.5 times and 220 m²*. (b) *Give your own figure*, such as an area for each person.
+- **Cost and later change.** No running cost. It can be changed at any time.
+- **Recommendation.** Keep them until you have seen a few plans. **Meanwhile:** built that way.
+
 ## Answered
 
 - **24 Dec 2026 · I1. Question cards on an existing floor.** Owner: three at most. The rest is assumed and marked, with Change beside it.
