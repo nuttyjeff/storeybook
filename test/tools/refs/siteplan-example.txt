@@ -1,0 +1,7 @@
+{ v:1, military:true,
+  plot:{ from:'size', size:[120,90], area:null, setback:{ side:null, road:null }, front:'south', src:'person' },
+  height:{ limit:20, datum:'ground', ground:null, src:'person' },
+  parking:{ kind:'multi', lots:60, lotsSrc:'person', accessible:null, motorcycles:0, decks:null, src:'person' },
+  square:{ name:'Parade square', size:[60,40], src:'person' },
+  things:[{ id:'guard', kind:'guardhouse', name:'Guardhouse', size:[4,3], src:'start' }],
+  halls:[{ room:'Auditorium', seats:300, stage:true, rake:'flat', src:'person' }] }
