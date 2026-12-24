@@ -25,6 +25,9 @@ function blocksClean(b,objs,notes){if(!b||typeof b!=='object'||Array.isArray(b)|
 /* both keys of a plan being opened. A site cannot itself be a block */
 function siteClean(out,notes){{const B=out.bld&&out.bld.cores||[],K=B.filter(isBlk);if(K.length>SITE_NUM.placed){const no=new Set(K.slice(SITE_NUM.placed).map(o=>o.id));out.bld.cores=B.filter(o=>!no.has(o.id));out.objs=out.objs.filter(o=>!no.has(o.id));notes.push(`This site has ${K.length} blocks placed. The first ${SITE_NUM.placed} were kept`)}}
   if(out.blocks!==undefined){const b=blocksClean(out.blocks,(out.bld&&out.bld.cores||[]).concat(out.objs||[]),notes);if(b)out.blocks=b;else delete out.blocks}
+  /* a placed block names a design of the list: one that does not (a damaged file, a plan that is no site) stands for nothing */
+  {const D=out.blocks?out.blocks.defs:{},no=new Set((out.bld&&out.bld.cores||[]).concat(out.objs||[]).filter(o=>isBlk(o)&&!Object.prototype.hasOwnProperty.call(D,o.block)).map(o=>o.id));
+    if(no.size){if(out.bld&&out.bld.cores)out.bld.cores=out.bld.cores.filter(o=>!no.has(o.id));out.objs=out.objs.filter(o=>!no.has(o.id));if(out.blocks)out.blocks.links=out.blocks.links.filter(l=>!no.has(l.a)&&!no.has(l.b));notes.push(`${no.size} placed block${no.size===1?' belongs':'s belong'} to no design of this site and ${no.size===1?'was':'were'} left out`)}}
   if(out.part!==undefined){const p=out.part;if(!out.blocks&&p&&typeof p==='object'&&PID_OK(p.site))out.part={site:p.site};else delete out.part}}
 
 /* ---- which plans in memory belong to which site ----
