@@ -10,6 +10,7 @@ const DEV=[
   ['iPad portrait',{viewport:{width:834,height:1194},deviceScaleFactor:2,isMobile:true,hasTouch:true}],
   ['iPad landscape',{viewport:{width:1194,height:834},deviceScaleFactor:2,isMobile:true,hasTouch:true}],
   ['laptop',{viewport:{width:1280,height:800}}],
+  ['laptop at 150 percent',{viewport:{width:960,height:600},deviceScaleFactor:1.5}],
   ['desktop',{viewport:{width:1600,height:950}}]];
 /* runs in the page: every piece of visible text, measured against the box it sits in */
 function scan(){
@@ -50,6 +51,10 @@ const SCREENS=[
   ['one wall of a room',async pg=>{await pg.evaluate(()=>{const o=window.__osp;o.wtStartFloor();const x=o.S().objs.filter(q=>q.t==='room').sort((a,b)=>b.w*b.h-a.w*a.h)[0];o.setSel([x.id]);document.querySelector('#tab-sel')?.click();
     const m=document.querySelector('#mbar [data-m=insp]');if(m&&m.getBoundingClientRect().width&&!o.P().insp)m.click();const s=document.querySelector('#p-sel [data-wtside]'),l=[...s.options].sort((a,b)=>b.text.length-a.text.length)[0];s.value=l.value;s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#wt-sec').scrollIntoView()});await pg.waitForTimeout(300);const n=await pg.evaluate(()=>{const s=document.querySelector('#p-sel [data-wtside]');return s&&s.value!=='-1'&&s.getBoundingClientRect().width>0});if(!n)throw new Error('no wall picked in Details')}],
   ['checks tab',async pg=>{await pg.evaluate(()=>{window.__osp.setSel([]);document.querySelector('#tab-fire')?.click()});await pg.waitForTimeout(300)}],
+  ['tags',async pg=>{await pg.evaluate(()=>document.querySelector('#t-layers').click());await pg.waitForTimeout(400)}],
+  ['assistant',async pg=>{await pg.evaluate(()=>document.querySelector('#m-ai').click());await pg.waitForTimeout(400)}],
+  ['programme',async pg=>{await pg.evaluate(()=>document.querySelector('#ai-panel [data-ai=prog]').click());await pg.waitForTimeout(400)}],
+  ['design team',async pg=>{await pg.evaluate(()=>document.querySelector('#m-team').click());await pg.waitForTimeout(400)}],
   ['3D',async pg=>{await pg.evaluate(()=>document.querySelector('#v3d').click());await pg.waitForFunction(()=>window.__osp.T3()&&window.__osp.T3().renderer,{timeout:30000});await pg.waitForTimeout(600)}],
   ['tutorial card',async pg=>{await pg.evaluate(()=>window.__osp.tutStart(0));await pg.waitForTimeout(500)}]];
 export async function run(b){const R=[];

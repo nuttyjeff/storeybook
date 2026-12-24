@@ -241,7 +241,7 @@ function aiImpShift(g0,g){const at=(G,ax,lb)=>{const l=(G.grid||[]).find(x=>x&&x
 /* Looks right: build it on the open floor (to the right of anything already there), lay the drawing under it, and show it as a preview.
    One plan: the floor, copied up for the floors asked for. Several plans: each on its own floor, as its own layout */
 function aiImportBuild(){const I=AI.imp;if(!I||I.st!=='review')return;aiImpStore(I);const fl=$('#imp-floors'),ft=$('#imp-ftf');I.floors=Math.max(1,Math.min(60,(fl?+fl.value:I.floors)|0||1));I.ftf=Math.max(2.4,Math.min(12,ft?+ft.value||3.2:I.ftf));
-  if(AI.pending)aiAccept();const pre=aiPre();ensureBld(S);let offX=0;{const pts=[];S.objs.forEach(o=>{if(o.pts)pts.push(...o.pts);else if(o.x!=null)pts.push([o.x,o.y])});if(pts.length)offX=Math.ceil((bboxPts(pts).x1+5000)/1000)*1000}
+  const pre=aiPre();/* aiPre keeps a waiting preview itself, or asks when it is a connected AI's */ensureBld(S);let offX=0;{const pts=[];S.objs.forEach(o=>{if(o.pts)pts.push(...o.pts);else if(o.x!=null)pts.push([o.x,o.y])});if(pts.length)offX=Math.ceil((bboxPts(pts).x1+5000)/1000)*1000}
   const L=I.levels,multi=aiImpMulti(I),g0=L[0].geo,im=g0.image,id=uid(),mpp=im.m_per_px*1000;underCache[id]=L[0].img;S.underlay={uid:id,src:L[0].img,w:im.w,h:im.h,name:L[0].sheet||I.o.file.name,page:0,sc:0,mpp,x:offX-im.origin_px[0]*mpp,y:-im.origin_px[1]*mpp,op:0.45,visible:true,calibrated:true};syncUnder();
   const log=[],err=[];let nr=0,named=0;
   /* one plan onto the open floor: its walls, doors and windows, then a room for each space they close */

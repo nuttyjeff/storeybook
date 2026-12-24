@@ -1,6 +1,7 @@
 /* ================= utilities ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const uid=()=>Math.random().toString(36).slice(2,10);
+/* set only while the AI Connector works a change out on a copy (583-ai-connector-guard.js): it stops a command that would never end */let idGuard=null;
+const uid=()=>{if(idGuard)idGuard();return mkId()},mkId=()=>Math.random().toString(36).slice(2,10);
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* the release gate opens the app with #osp-debug (StoreyBook keys) or #osp-debug-su (SketchUp keys); either way no welcome card or tutorial offer pops up */
 const TESTHOOK=/-debug(-su)?$/.test(location.hash);

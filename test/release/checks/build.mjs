@@ -1,5 +1,5 @@
 /* layer 1: build integrity */
-import {execSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
+import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -27,6 +27,19 @@ export async function run(){
       {landing:land,landingKB:lsz,indexKB:Math.round(sizes.index*10)/10}))}
   const dev=fs.readFileSync(path.join(OUT,`StoreyBook v${ver}.html`),'utf8');
   R.push(row('b11','the single file has no book: no loader, no landing script',!/landing\.[0-9a-f]{8}\.js|sbbk|storeybook\.forceBook/.test(dev)));
+  /* the pill look (24 Dec 2026): five corner sizes, named in head.html. A size written out by hand is refused, or the twenty there were come back. Allowed besides the
+     names: 0, 50% (a circle), inherit (the size of what it stands in) and up to 4 px (a colour key of 11 px). Not yet moved to the names: the assistant's own window and files other work holds, listed here;
+     take a file off the list when it is done, never add one */
+  {const later=/^(480-interview|482-|540-|572-|577-|58[0-2]-|292-|294-|295-|296-|345-|695-|45[3-7]-|463-|467-|469-|480-walk|390-sketchup|260-inspector)/,bad=[];
+    const scan=(n,t)=>{for(const m of t.matchAll(/border-radius:([^;}"'`]*)/g)){const v=m[1].replace(/var\(--r-(pill|sheet|l|m|s)\)/g,'0').replace(/!important/,'').trim().split(/\s+/);if(!v.every(x=>x==='0'||x==='50%'||x==='inherit'||(/^\d+px$/.test(x)&&parseInt(x)<=4)))bad.push(n+' '+m[1])}};
+    const hd=fs.readFileSync(path.join(ROOT,'head.html'),'utf8');scan('head.html',hd.slice(0,hd.indexOf('id="pdfjs-worker-src"')));
+    for(const f of fs.readdirSync(path.join(ROOT,'src/app')))if(f.endsWith('.js')&&!later.test(f))scan(f,fs.readFileSync(path.join(ROOT,'src/app',f),'utf8'));
+    R.push(row('b14','corners: only the five named sizes (24 Dec 2026 pill look) in the page and in every app file that has moved to them',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
+  /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */
+  {const run=(...a)=>spawnSync('node',[path.join(ROOT,'test/release/runner.mjs'),...a],{encoding:'utf8',timeout:20000}),bad=run('--only=build','--quik'),bare=run('build'),help=run('--help');
+    R.push(row('b12','the runner refuses a flag it does not know, by name, and runs nothing; --help prints its options and runs nothing',bad.status===2&&/Not known: --quik/.test(bad.stderr)&&!bad.stdout&&bare.status===2&&help.status===0&&/--only=/.test(help.stdout)&&/--accept-visual/.test(help.stdout)&&!/RELEASE/.test(help.stdout),{bad:[bad.status,bad.stderr.slice(0,200)],bare:bare.status,help:help.status}));
+    const odd=[],walk=d=>fs.readdirSync(d,{withFileTypes:true}).forEach(f=>{const p=path.join(d,f.name);if(f.isDirectory())return walk(p);if(/\.mjs$/.test(f.name))fs.readFileSync(p,'utf8').split('\n').forEach((l,i)=>{if(/process\.env\.SB_OUT\+['"`]|\$\{process\.env\.SB_OUT\}/.test(l)&&!/if\(process\.env\.SB_OUT\)/.test(l))odd.push(f.name+':'+(i+1))})});walk(path.join(ROOT,'test/release/checks'));
+    R.push(row('b13','no check writes a picture to a folder named "undefined" when SB_OUT is not set',!odd.length&&!fs.existsSync(path.join(ROOT,'undefined')),odd))}
   return R}

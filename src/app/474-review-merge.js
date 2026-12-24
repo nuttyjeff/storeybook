@@ -5,7 +5,7 @@
         is given to it, and it answers to both ids (same), so an accepted issue stays accepted. A kind of finding is never dropped: what has no twin stays;
      3. marks what is not a fault in the design but a part of it that nobody has drawn yet (start), so the list can keep those apart. Never a must;
      4. marks a fix that draws new design (lay) and not a correction: Fix all leaves those alone, each has its own button. */
-const DRV_SAFE=new Set(['go_floor','delete','pass','drop','column']);
+const DRV_SAFE=new Set(['go_floor','delete','pass','drop','column','elec_board']);
 /* the parts of a design that can be missing altogether, by the id of the finding */
 const DRV_START=[[/^struct-none$/,'Structure'],[/^mech\.air:/,'Supply air'],[/^mech\.exhaust:/,'Exhaust'],[/^fire\.cover:/,'Sprinklers'],[/^plumb\.water:/,'Water supply'],[/^plumb\.drainage:/,'Drainage'],[/^elec\.desk\.power\|/,'Power at desks'],[/^elec\.desk\.data\|/,'Data at desks'],[/^elec\.light\|/,'Lighting']];
 const drvPairs=ids=>ids.slice(0,2).slice().sort().join('+');
@@ -30,7 +30,7 @@ function drvMerge(C,L){const gone=new Set(),fl=i=>i.floors&&i.floors.length?i.fl
   /* a core outside every room */of('arch.core').forEach(i=>of('plan').filter(q=>/^outside/.test(q.id)&&q.ids[0]===i.ids[0]).forEach(q=>{const f=new Set(fl(i).concat(fl(q)));into(i,q);i.floors=C.floors.map(G=>G.name).filter(n=>f.has(n))}));
   /* a column on a riser: the frame's check and the clash check */{const M=new Map(of('struct.clear').filter(i=>i.ids.length>1).map(i=>[i.lid+'|'+drvPairs(i.ids),i]));of('clash').filter(i=>/^clash-col/.test(i.id)&&i.ids.length>1).forEach(i=>{const k=M.get(i.lid+'|'+drvPairs(i.ids));if(k)into(k,i)})}
   /* a drain over a switch room, and over the boards in it (SVC-D21) */of('elec.fed').filter(i=>/^elec\.drain/.test(i.id)).forEach(i=>{const F=C.byLid.get(i.lid);if(!F)return;const P=of('plumb.over').filter(q=>q.lid===i.lid),E=i.ids.map(b=>{const o=F.by.get(b);return o&&P.find(q=>{const r=F.by.get(q.ids[1]),d=F.by.get(q.ids[0]);return r&&r.pts&&d&&d.pts&&pointInPoly(o.x,o.y,r.pts)&&svcSegItem(o,d.pts[0],d.pts[d.pts.length-1],(+d.w||0)/2)})});
-    if(E.length&&E.every(Boolean)){E.forEach((q,n)=>{if(!q.ids.includes(i.ids[n]))q.ids.push(i.ids[n])});into(E[0],i)}});
+    if(E.length&&E.every(Boolean)){E.forEach((q,n)=>{if(!q.ids.includes(i.ids[n]))q.ids.push(i.ids[n])});/* moving the board would leave the drain over the switch room */i.fix=null;into(E[0],i)}});
   /* a room in the brief: its own check says how many, how big and how many seats, which is all the area schedule adds up */{const nm=t=>archBase((/^Brief, "([^"]*)"/.exec(t)||[])[1]),B=new Map(of('brief').map(i=>[nm(i.text),i]));of('arch.areas').forEach(i=>{const k=B.get(archBase(i.text.split(': ')[0]));if(k&&archBase(i.text.split(': ')[0]))into(k,i)})}
   /* whatever two checks say in the same words about the same things in the same place */{const M=new Map();L.forEach(i=>{if(gone.has(i))return;const k=[i.lid,i.ids.slice().sort().join('+'),i.at?i.at.map(v=>Math.round(v/10)).join():'',i.text.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()].join('|'),q=M.get(k);if(q)into(q,i);else M.set(k,i)})}
   /* a thing drawn once in the typical layout, found again on every floor that shows it: one line with all its floors, where the words and the fix are the

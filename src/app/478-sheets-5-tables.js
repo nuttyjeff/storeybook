@@ -23,7 +23,7 @@ function shTabData(kind,m,cfg){return shWith(()=>{const T=[],notes=[],tab=(t,col
         return[r.name||'Room',shM2(Math.abs(polyArea(r.pts))/1e6),r.nowall&&c.kind!=='own'?'-':c.kind==='open'?'Open '+fmt(c.h):fmt(c.h),fin,st||'']}))})});
     notes.push('Areas are to the lines the rooms are drawn on. Ceiling heights are above the finished floor; "Open" is the underside of the slab where there is no false ceiling.');}
   else if(kind==='door'){[['D','Doors'],['W','Windows']].forEach(([k,t])=>{const M=m.marks[k];if(!M||!M.size)return;tab(t,[['Mark',0.7],['Type',3],['Width mm',1,'end'],['Height mm',1,'end'],[k==='W'?'Sill mm':'Exit',0.8,'end'],['Number',0.9,'end'],['Floors',2]],
-      [...M.values()].map(e=>[e.mark,e.o.label||e.o.name||e.o.code,fmt(e.o.w),e.o.h?fmt(e.o.h):'-',k==='W'?fmt(+e.o.sill||0):e.o.exit?'Yes':'',e.qty,shSpan(m.fl.filter(q=>e.fl.has(q.name)))]))});
+      [...M.values()].map(e=>[e.mark,e.o.label||e.o.name||e.o.code,fmt(e.o.w),e.o.h?fmt(e.o.h):'-',k==='W'?fmt(+e.o.sill||0):e.exits?e.exits===e.qty?'Yes':`${e.exits} of ${e.qty}`:'',e.qty,shSpan(m.fl.filter(q=>e.fl.has(q.name)))]))});
     notes.push('Sizes are of the opening as drawn in the model. Marks are the ones on the floor plans.')}
   /* wall types (499-wall-types-2-draw.js) */else if(kind==='wall')wtSheetTab(m,tab,notes);
   else if(kind==='cost'){let Q=null;try{Q=takeoff({all:true})}catch(e){console.warn('sheets: the quantities stopped',e)}

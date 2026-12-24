@@ -32,7 +32,7 @@ const fs=px=>px/V.k;
 function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
   S.objs.filter(o=>o.t==='wall'&&o.site&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
     if(o.site==='boundary'){if(o.pts.length>=3)f+=siteBndSVG(o,on);return}
-    if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col?` style="stroke:${o.col}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
+    if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col||o.sp?` style="${o.col?`stroke:${o.col};`:''}${o.sp?'stroke-linecap:butt':''}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
   return g+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
@@ -152,7 +152,7 @@ function draw(){
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
     {const gs=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;/* a device is drawn after the service runs, so it is on top of its run and is what a click there picks */if(isDev(o)&&!isDevFloor(o))devG+=gs;else is+=gs}
     const lb=itemLabel(o);
-    if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);if(!itemLblHidden(o,rmBox,o.x,o.y,t,fs(f),vert?90:0))an+=`<text class="it-lbl" x="${o.x}" y="${o.y}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${o.x} ${o.y})"`:''}>${esc(t)}</text>`}}}
+    if(lb){const sw=Math.min(o.w,o.d)*k,lw=Math.max(o.w,o.d)*k;if(sw>14&&lw>34){const f=Math.min(11,sw*0.42),maxc=Math.floor(lw/(f*0.56));if(lb.length>maxc&&maxc<10){}else{const t=lb.length>maxc?lb.slice(0,Math.max(1,maxc-1))+'…':lb;const rot=((o.r||0)%180+180)%180;const vert=(o.w<o.d)!==(rot===90);if(!itemLblHidden(o,rmBox,o.x,o.y,t,fs(f),vert?90:0)){const[lx,ly]=siteLblAt(o);an+=`<text class="it-lbl" x="${lx}" y="${ly}" font-size="${fs(f)}" text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${lx} ${ly})"`:''}>${esc(t)}</text>`}}}}
   });
   /* service runs, risers and devices are on the Services layer, each system shown or hidden on its own (visible) */if(LY('svc')){const sv=svcPlanAll(LY('labels'));is+=sv.is+devG;an+=sv.an;if(LY('labels'))an+=svcRiserLabels()+devLabels()}
   an+=strCoreSVG()+strPlanLabels();

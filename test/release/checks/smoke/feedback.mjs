@@ -3,8 +3,7 @@
    The link is FEEDBACK_URL in src/app/345-feedback.js, read from there (one place to change it); the code beside it is made by test/tools/feedback-qr.mjs.
    No check here loads the form: every request to it is stopped before it leaves, and counted */
 import {ev,fs,drawn} from './_lib.mjs';
-import {TOOLS} from '../../lib.mjs';
-import {createRequire} from 'node:module';
+import {toolFile} from '../../lib.mjs';
 import {qrMatrix,toHex,stored} from '../../../tools/feedback-qr.mjs';
 const SRC=stored(),URL0=SRC.url;
 /* nothing reaches the form's site: stopped here, and listed */
@@ -36,7 +35,7 @@ export const checks=[
     &&!s2.open&&s2.exp==='false'&&s3.open&&s3.focusIn&&!s4.open&&s4.focusBtn&&!s5.open&&tab&&went[0][1]===URL0&&hits.length===0&&!s6.open&&pg.pe.length===0;
   return{pass,detail:{url:URL0,s0,lap,s1:{...s1,text:s1.text.slice(0,90)},closed:{esc:!s2.open,exp:s2.exp,keyOpen:s3.open,focusIn:s3.focusIn,focusBack:s4.focusBtn,outside:!s5.open,afterLink:!s6.open},went,hits,pe:pg.pe.slice(0,3)}}}},
 {id:'s-fb-qr',name:'Feedback: the QR code on the page reads back as the feedback link (drawn to a canvas and read with jsQR), black on white with a quiet zone of four squares in a light and a dark theme, and the stored code is the code for the stored link',
- run:async pg=>{await guard(pg);await pg.addScriptTag({path:createRequire(TOOLS).resolve('jsqr/dist/jsQR.js')});await pg.click('#b-fb');await pg.waitForTimeout(150);
+ run:async pg=>{await guard(pg);await pg.addScriptTag({path:toolFile('jsqr/dist/jsQR.js')});await pg.click('#b-fb');await pg.waitForTimeout(150);
   const read=()=>ev(pg,async()=>{const s=document.querySelector('#fb-qr svg'),ps=[...s.querySelectorAll('path')].map(p=>getComputedStyle(p).fill),vb=s.viewBox.baseVal;
     /* the squares of the code: the dark path's own box against the picture's */
     const bb=s.querySelectorAll('path')[1].getBBox();

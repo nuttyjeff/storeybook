@@ -36,7 +36,7 @@ function setRCP(on,quiet){P.rcp=!!on;savePrefs();sel=new Set([...sel].filter(id=
   render();renderInspector();updateHint();if(!quiet)toast(P.rcp?'Ceiling plan: furniture faded, ceiling items can be picked':'Floor plan: ceiling items shown faintly')}
 function applyPaint(o,col,wallMode){if(!o)return false;if(o.t==='wall'){o.col=col;return true}if(o.t==='room'){if(wallMode)o.wallCol=col;else o.floorCol=col;return true}if(o.t==='item'){o.col=col;if(o.faces)delete o.faces;return true}return false}
 function paintColorOf(o,wallMode){if(!o)return null;if(o.t==='wall')return o.col||(o.site?(o.site==='road'?'#8a9097':'#3f6a4a'):planWallCol());if(o.t==='room')return wallMode?(o.wallCol||planWallCol()):(o.floorCol||planFloorCol());if(o.t==='item')return o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));return null}
-function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
+function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}try{escPlace()}catch(e){}}
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
   if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
   if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
@@ -87,7 +87,10 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
 /* touch: the hint ends by naming the on-screen button that leaves the tool (it stands in for Esc) */
 function hintExit(){const c=$('#esc');if(!TOUCH||PHONE()||!c||c.hidden)return'';const l=$('#esc span').textContent;return l==='Cancel'?' · tap <b>Cancel</b> to go back':` · tap <b>${l}</b> when you have finished`}
 /* touch, not a phone: the Done / Stop placing button sits against the hint, on the side away from the screen edge (audit X4: an iPad had no on-screen way out of placing) */
-function escPlace(){const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
+/* a tablet: the hint keeps 8 px clear of the bar with Undo point and Done, which is taller than the tools it stands over (an iPad on its side, 24 Dec 2026) */
+function hintLift(){const h=$('#hint'),b=$('#polybar');if(!h||!b||!TOUCH)return;if(h.style.bottom)h.style.bottom='';if(PHONE()||h.hidden||b.hidden)return;const m=$('#main').getBoundingClientRect(),r=h.getBoundingClientRect(),q=b.getBoundingClientRect();
+  if(r.height&&q.height&&r.top-m.top>m.height/2&&r.right>q.left&&r.left<q.right&&r.bottom>q.top-8)h.style.bottom=Math.round(m.bottom-q.top+8)+'px'}
+function escPlace(){hintLift();const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
   const h=$('#hint'),m=$('#main').getBoundingClientRect(),r=h&&!h.hidden?h.getBoundingClientRect():null;
   if(r&&r.height){c.style.left=Math.round(r.left+r.width/2-m.left)+'px';if(r.top-m.top<m.height/2){c.style.top=Math.round(r.bottom-m.top+8)+'px';c.style.bottom='auto'}else{c.style.top='auto';c.style.bottom=Math.round(m.bottom-r.top+8)+'px'}}
   else{c.style.left='50%';c.style.top='auto';c.style.bottom='calc(86px + env(safe-area-inset-bottom,0px))'}}
@@ -95,8 +98,8 @@ addEventListener('resize',()=>{try{escPlace()}catch(e){}});
 (()=>{const st=document.createElement('style');/* the hint wraps instead of being cut off (audit X4: "…snaps flush to walls and furnit…" hid "Esc to stop"). It keeps to the space between the
   drawers: --hl and --hr are what to leave clear on the left and right, the width of a drawer that is open (290 and 310 px, 250 and 280 up to 1100 px) plus a gap */
   st.textContent=`#main{--hl:20px;--hr:20px}@media (min-width:821px){#main:has(.drawer.left:not([hidden])){--hl:calc(max(12px,env(safe-area-inset-left,0px)) + 302px)}#main:has(.drawer.right:not([hidden])){--hr:calc(max(12px,env(safe-area-inset-right,0px)) + 322px)}}@media (min-width:821px) and (max-width:1100px){#main:has(.drawer.left:not([hidden])){--hl:calc(max(12px,env(safe-area-inset-left,0px)) + 262px)}#main:has(.drawer.right:not([hidden])){--hr:calc(max(12px,env(safe-area-inset-right,0px)) + 292px)}}
-.hint{left:var(--hl);right:var(--hr);transform:none;margin:0 auto;width:fit-content;max-width:none;white-space:normal;overflow:visible;text-align:center;text-wrap:balance;line-height:1.35;border-radius:14px}
-@media (min-width:821px) and (min-height:501px){html.touch #main .esc{position:absolute;z-index:12;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;min-height:40px;border-radius:999px;background:var(--ink);color:var(--panel);border:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}html.touch #main .esc[hidden]{display:none}html.touch #main .esc .ic{width:16px;height:16px}}`;document.head.appendChild(st)})();
+.hint{left:var(--hl);right:var(--hr);transform:none;margin:0 auto;width:fit-content;max-width:none;white-space:normal;overflow:visible;text-align:center;text-wrap:balance;line-height:1.35}
+@media (min-width:821px) and (min-height:501px){html.touch #main .esc{position:absolute;z-index:12;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;min-height:40px;background:var(--ink);color:var(--panel);border:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}html.touch #main .esc[hidden]{display:none}html.touch #main .esc .ic{width:16px;height:16px}}`;document.head.appendChild(st)})();
 function pointerWorld(ev){const w=toWorld(ev);lastW=w;$('#coords').textContent=`${fmt(w[0])}, ${fmt(w[1])} mm`;return w}
 const pointers=new Map();let pinch=null,selBeforeTouch=null,lpMenuPid=null,lastDownAt=0,ctxOpenedAt=0;
 /* a menu item only runs for a press that started after the menu opened: the finger that long-pressed it open lifting over an item does nothing */
@@ -115,7 +118,7 @@ svg.addEventListener('pointerdown',ev=>{
   /* a pinch or two-finger pan is a view gesture: whatever the first finger selected on the way down is put back */
   /* a press that became a two-finger gesture never counts as the first tap of a double-tap */
   if(pointers.size>=2&&lastDown)lastDown.multi=true;
-  if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set(selBeforeTouch);selBeforeTouch=null;renderInspector()}
+  if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set([...selBeforeTouch].filter(byId));selBeforeTouch=null;renderInspector()}
   if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};drag=null;guideSVG='';if(polyPts===null)render();return}
   closePops();
   const w=pointerWorld(ev);

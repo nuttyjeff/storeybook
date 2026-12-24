@@ -2,11 +2,13 @@
    Runs entirely on the user's machine: the page talks to Ollama at http://localhost:11434 (or another address on the user's network). Nothing leaves the network. */
 const AI={on:false,busy:false,ctrl:null,logs:{},pending:null,tab:null,wait:null,briefOpen:false};const AI_CLOSED='That plan was closed while the AI was working, so its answer was dropped.';
 /* each provider tab keeps its own conversation */
-Object.defineProperty(AI,'log',{get(){const k=aiCfg().prov;return AI.logs[k]||(AI.logs[k]=[])},set(v){AI.logs[aiCfg().prov]=v}});
+Object.defineProperty(AI,'log',{get(){const k=AI.aicTab?'connect':aiCfg().prov;return AI.logs[k]||(AI.logs[k]=[])},set(v){AI.logs[AI.aicTab?'connect':aiCfg().prov]=v}});
 const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,rounds:1,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};
 const CLAUDE_MODELS=['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'];
 const aiIsC=c=>(c||aiCfg()).prov==='claude';
-const aiIsP=c=>(c||aiCfg()).prov==='paste';
+/* the trial of the AI Connector, for a person's own AI (582 to 584): on only when the page is opened with ?aiconnector=1, where it stands in the place of Copy and paste */
+const AIC_ON=(()=>{try{return new URLSearchParams(location.search).get('aiconnector')==='1'}catch(e){return false}})();
+/* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file, or a site without one, keeps Copy and paste */let AIC_LIVE=false;const aiIsP=c=>!AIC_LIVE&&(c||aiCfg()).prov==='paste';
 const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
 const aiCfg=()=>Object.assign({},AI_DEF,P.ai||{});
 const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase();return S.bld.levels.find(l=>nm[l.id]===k||l.id===n)||null};
@@ -24,10 +26,12 @@ function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelName
     extents:ext?[Math.round(ext.x0),Math.round(ext.y0),Math.round(ext.x1),Math.round(ext.y1)]:null,rooms,walls:walls.map(w=>({id:w.id,pts:w.pts,kind:w.site||'wall'})).slice(0,60),
     item_counts:cnt,items:items.slice(0,200).map(o=>({id:o.id,code:o.code,x:Math.round(o.x),y:Math.round(o.y),r:o.r||0})),items_listed:Math.min(200,items.length),items_total:items.length,
     site:spAISummary(),cost:AI_NEXT?cpAiCost():costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}
-function aiCatalogue(){return LIB.filter(l=>l.shape!=='set').map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
+function aiCatalogue(){return LIB.filter(l=>l.shape!=='set'&&(/* the site parts are held with the other new wording */!/^SITE(PARK|DECK|SQ|KEEP)$/.test(l.code)||AIN('1',''))).map(l=>`${l.code}|${l.name}|${l.cat}|${Math.round(l.w)}x${Math.round(l.d)}${l.seats?'|seats '+l.seats:''}`).join('\n')}
 /* new instructions are held back until they have been scored: AIN(new, old) gives the new text only when the page is opened with ?ainext=1 (the scoring
    tools do so with SB_AINEXT=1), or when asked for (the design team, which is new itself). Off, the text is what it was before 22 Dec 2026: check s-ai-held.
    Once scored, keep the new text and take AIN away */
+/* the new assistant (586-ai-page.js), behind ?newchat=1 until everything the old one does has been checked by hand */
+const NEWCHAT=(()=>{try{return new URLSearchParams(location.search).get('newchat')==='1'||AIC_ON}catch(e){return false}})();
 const AI_NEXT=(()=>{try{return new URLSearchParams(location.search).get('ainext')==='1'}catch(e){return false}})();
 const aiHold=on=>(a,b)=>on?a:b||'',AIN=aiHold(AI_NEXT);
 function aiSystem(next){const AIN=aiHold(next===undefined?AI_NEXT:next);return`You are the design assistant inside StoreyBook, a floor plan and building planner. You change the plan by returning JSON commands that StoreyBook runs. The user sees your changes as a preview and accepts or undoes them.

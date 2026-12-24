@@ -16,39 +16,43 @@ function wholeBrief(c){const N=interviewBrief(c.st),o=N.options||{},b=teamBriefC
    Floors the interview has drawn and the person has not kept yet are planned again from the same brief, core first, for the same reason. Floors already kept, which may
    have been changed by hand since, stay as they are.
    An existing place gets no columns or beams: its structure is the building's. */
-async function wholeStart(c){c=c||ivNow();if(!c)return;if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
+async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a bare plan (480-interview-f-check.js) */if(c.stage!=='done'&&!designMay(c.st)){c.stage='ask';ivDraw(true);return}if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(TEAM.run&&!WHOLE.run){toast('A design team run is open: finish or discard it in Design team first.');teamOpen();return}
-  const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
+  /* a change from a connected AI is kept, undone or put back in line before the plan is read or copied: in the copy it would be kept without a press */
+  if(AI.pending&&AI.pending.aic){if(!aicSettled())return;if(c.stage!=='done'){c.st.facts=interviewFactsNow();if(!designMay(c.st)){c.stage='ask';ivDraw(true);return}}}
+  if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}
+  if(c.stage!=='done')ivPreFit(c);const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
   const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
   else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
   else if(c.stage==='done')WHOLE.again=true;
-  else if(!planEmpty(true)){const pid0=S.pid;delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c}
+  else if(!planBare()||ivOtherPlot(N)){const pid0=S.pid,plot=ivPlotAlong(N);delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c;ivPlotPut(plot)}
   WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
   WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
-  const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
-  run.plan=clone(S);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
+  const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch,o.tenant===true||drawn?[]:wholeDesks()),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
+  run.plan=clone(aicOff());run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
   await wholeOn(run,steps)}
 async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done')wholeTake(run);else wholeUI()}
 /* why the architect drew no room, once its two steps are over; '' while they run and when there are rooms (audit, 23 Dec 2026: "3 storey office for 60 people" ended as Finished, every consultant ticked, over three empty floors) */
-function wholeNone(run){const A=run.steps.filter(s=>s.disc==='arch');if(!A.length||A.some(s=>s.state==='wait'||s.state==='work'))return'';const b=run.plan&&run.plan.bld;if(!b||(b.typical||[]).concat(...b.levels.map(l=>l.base||[])).some(o=>o.t==='room')&&!A.some(s=>s.id==='arch.rooms'&&!s.n&&s.err.length))return'';
+function wholeNone(run){const A=run.steps.filter(s=>s.disc==='arch'&&s.id!=='arch.desks');if(!A.length||A.some(s=>s.state==='wait'||s.state==='work'))return'';const b=run.plan&&run.plan.bld;if(!b||(b.typical||[]).concat(...b.levels.map(l=>l.base||[])).some(o=>o.t==='room')&&!A.some(s=>s.id==='arch.rooms'&&!s.n&&s.err.length))return'';
   const e=A.flatMap(s=>s.err)[0];return e?aiPlain(String(e).replace(/^(#\d+ )?plan_(core|floor): /,'')):'the floor planner drew no rooms'}
 /* stopped there: the plan stays as it was, the brief stays open to change, and the reason is said in the chat */
 function wholeEmpty(run){const c=WHOLE.c;if(TEAM.run===run)teamDrop();Object.assign(WHOLE,{run:null,done:null,pre:null,at:{}});wholeHide();if(c&&c.stage!=='done'){c.stage='ask';try{ivKeep()}catch(e){}}
   aiAddMsg('ai',`Stopped: the floors and rooms could not be drawn, so nothing else was designed and your plan is as it was.\nWhy: ${run.whole.none.replace(/[.\s]+$/,'')}.\nChange the size of the floor, the number of floors or the people in the brief, then press Design the whole building again.`);if($('#ai-panel').hidden)aiOpen();try{ivDraw(true)}catch(e){}
   /* the reason in view, with the brief to change right under it */const show=()=>{const e=[...document.querySelectorAll('#ai-log .ai-m')].pop(),L=$('#ai-log');if(e&&L)L.scrollTop+=e.getBoundingClientRect().top-L.getBoundingClientRect().top-8};show();setTimeout(show,250)}
 /* Continue: after Stop, or after the page was closed or reloaded part way. The time counts only while the team works */
-function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()||AI.busy)return;WHOLE.t0=Date.now()-(w.used||0);WHOLE.end=0;wholeUI(true);
-  const steps=teamSteps({rooms:true,ai:false,brief:run.brief}).filter(s=>s.disc!=='arch').concat(w.ao?wholeArch({st:{text:run.brief.prompt}},w.ao):[]);wholeOn(run,steps)}
+function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()||AI.busy||!aicSettled())return;WHOLE.t0=Date.now()-(w.used||0);WHOLE.end=0;wholeUI(true);
+  const steps=teamSteps({rooms:true,ai:false,brief:run.brief}).filter(s=>s.disc!=='arch').concat(w.ao?wholeArch(WHOLE.c||{st:w.st||interviewStart(run.brief.prompt,{})},w.ao):[],w.tenant||!w.ao?[]:wholeDesks());wholeOn(run,steps)}
 {const base=teamLoad;teamLoad=async function(){const had=TEAM.run;await base.apply(this,arguments);const r=TEAM.run;if(had||!r||!r.whole||WHOLE.run)return;Object.assign(WHOLE,{run:r,c:IV.by[(tabs.find(t=>t.id===r.tabId)||{S:{}}).S.pid]||null,pre:null,at:r.whole.ao?{}:{arch:{t0:0,t1:0,kept:true}},tenant:!!r.whole.tenant,desks:r.whole.desks,ivMs:r.whole.iv||0,t0:Date.now()-(r.whole.used||0),end:Date.now(),done:null,open:!PHONE()});
   toast(r.status==='done'?'The whole building is ready: press Show what is done.':'The whole building was being designed when the page closed. Press Continue to go on.');wholeUI()}}
 /* the architect's two steps, as the design team has them (468), given the interview's answers in place of the team's own reading of the words */
-function wholeArch(c,o){const D=DESIGN_STEPS.filter(s=>s.id==='arch.core'||s.id==='arch.rooms'),br=Object.assign({},o,{text:/* the site's size is not the floor's: the planner reads these words again */ivNoSite(c.st.text)});delete br.replace;
-  return D.map(s=>({id:s.id,disc:'arch',stage:1,label:s.id==='arch.core'?'Service core on every floor':'Rooms, doors and furniture from your brief',needs:s.needs.slice(),plan:ctx=>s.plan(Object.assign({},ctx,{brief:br}))}))}
+const wholeArch=(c,o)=>wholeSteps(c,o);/* 480-interview-f-check.js */
+/* once the columns stand: the architect's benches off them, before the services are laid to the desks (463-struct-f-desks.js). Not on floors a person drew or kept: those stay as they are, and the card counts a place with a column in it */
+const wholeDesks=()=>[{id:'arch.desks',disc:'arch',stage:1,label:'Benches clear of the columns',needs:['struct.grid'],plan:()=>({cmds:[{do:'desks_clear'}],notes:[]})}];
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
   const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;/* no rooms, no building: the others would only be ticked off over an empty plan */const w=wholeNone(r);if(w){r.whole.none=w;ctrl.abort()}return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
@@ -58,7 +62,7 @@ async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
   finally{elecKept=null;run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
-function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);if(roofMode)exitRoof();
+function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
   if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
@@ -69,7 +73,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
   else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
-  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;wholeUI();
+  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */try{designReview({fresh:true});drvPanel();drvBadge()}catch(e){console.error(e)}wholeUI();
   /* framed again now that the windows and bars stand where they will: only the camera moves */if(is3D&&bldView&&T3&&T3.framed)frame3D('persp')}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
 function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort()}
@@ -83,17 +87,27 @@ function wholeReply(run){const s=teamSum(run),L=[`The whole ${WHOLE.tenant?'floo
   (WHOLE.at.arch&&WHOLE.at.arch.kept?'Architecture: the floors and rooms you had drawn, kept as they were.':WHOLE.tenant?'Architecture: the rooms from your brief.':'Architecture: the service core, then the floors and rooms from your brief.'+(WHOLE.again?' '+WHOLE_AGAIN:''))+(WHOLE.tenant?' Then the air-conditioning, water, electrical and cost':' Then structure, mechanical, plumbing, fire protection, electrical and cost')+', each by StoreyBook\'s own steps.',
   `Review: ${s.found} issue${s.found===1?'':'s'} found, ${s.closed} closed in ${s.rounds} round${s.rounds===1?'':'s'}. ${s.must?`${s.must} must-fix left.`:'No must-fix issue left.'} ${s.should} to look at.`];
   teamMust(run.issues).slice(0,5).forEach(i=>L.push(`• ${TEAM_NAMES[i.disc]}${i.floor?', '+i.floor:''}: ${aiPlain(i.text)}`));if(s.must>5)L.push(`• and ${s.must-5} more`);
-  {const x=wholeAsked(run.brief.prompt);if(x.length)L.push(wholeAskedSay(x))}
+  /* the benches moved off the columns, and the places lost */run.steps.filter(s=>s.id==='arch.desks').forEach(s=>L.push(...(s.notes||[]).filter(t=>/^Benches clear/.test(t))));
+  {const x=wholeAsked(run.brief.prompt);if(x.length)L.push(wholeAskedSay(x));const m=wholeMains(run.brief.prompt);if(m)L.push(m)}
+  /* the site as it was drawn, and what of it is not there */{const c=WHOLE.c,N=c&&c.st?interviewBrief(c.st):null,bad=N?ivSiteBad(N).filter(q=>!(q.id==='parking'&&N.siteplan.parking&&N.siteplan.parking.kind==='basement')):[],rows=N&&!bad.length?ivSiteSay(N):[];if(bad.length)L.push('Not as you asked, outside:',...bad.map(q=>'• '+q.text));else if(rows.length)L.push('Outside:',...rows.map(q=>'• '+q));const no=N?(N.cannot||[]).filter(q=>!(q.id==='roof'&&L.some(l=>l.startsWith('Asked for and not drawn')&&/roof|garden|terrace|solar/i.test(l)))&&!(q.id==='car'&&N.siteplan.parking&&N.siteplan.parking.kind==='basement')):[];if(no.length)L.push('Not drawn yet, or not checked:',...no.map(q=>'• '+q.text))}
   L.push('Accept keeps all of it; Undo takes all of it back, to the plan before the brief was drawn.',TEAM_ADV);return L.join('\n')}
 /* asked for in the sentence and not on the plan (audit, 23 Dec 2026: parking, a roof garden and a budget were dropped without a word). Each has the words that ask for it and what on the plan would answer it.
    Only named here; nothing is drawn for them */
 const WHOLE_ASK=[
-  {rx:/\b(?:(\d[\d,]*)\s+)?(?:(?:basement|underground|open|surface|multi-?stor(?:e?y|ied))\s+)?(?:car\s?-?parks?(?:ing)?|parking|car\s+(?:lots?|spaces?|bays?))(?:\s+(?:lots?|spaces?|bays?))?/i,made:/car ?park|parking/i,say:(m,t)=>/basement|underground/i.test(m[0])||/\bbasement (?:for|with) (?:car ?)?park/i.test(t)?m[0]+(S.bld.levels.some(l=>l.kind==='B')?' (the basement floor is there, empty)':''):m[0]},
+  {rx:/\b(?:(\d[\d,]*)\s+)?(?:(?:basement|underground|open|surface|multi-?stor(?:e?y|ied))\s+)?(?:car\s?-?parks?(?:ing)?|parking|car\s+(?:lots?|spaces?|bays?))(?:\s+(?:lots?|spaces?|bays?))?/i,site:1,park:1,made:/car ?park|parking/i,say:(m,t)=>/basement|underground/i.test(m[0])||/\bbasement (?:for|with) (?:car ?)?park/i.test(t)?m[0]+(S.bld.levels.some(l=>l.kind==='B')?' (the basement floor is there, empty)':''):m[0]},
   {rx:/\b(?:roof|sky|rooftop)[\s-]?(?:top\s+)?(?:gardens?|terraces?)\b|\bgreen roofs?\b/i,made:/garden|terrace|green roof/i},
-  {rx:/\b(?:solar|pv|photovoltaic)\s+(?:panels?|modules?|roof)\b/i,made:/solar|\bpv\b/i},{rx:/\bswimming pools?\b/i,made:/pool/i},{rx:/\bloading bays?\b/i,made:/loading/i},{rx:/\blandscap(?:e|ed|ing)\b/i,made:/tree|planter|garden|shrub/i},
+  {rx:/\b(?:solar|pv|photovoltaic)\s+(?:panels?|modules?|roof)\b/i,made:/solar|\bpv\b/i},{rx:/\bswimming pools?\b/i,site:1,made:/pool/i},{rx:/\bloading bays?\b/i,site:1,made:/loading/i},{rx:/\blandscap(?:e|ed|ing)\b/i,site:1,made:/tree|planter|garden|shrub/i},
   {rx:/(?:\bbudget\b[^.;\d]{0,24}?)?((?:S\s?|US\s?)?\$|SGD\s?|USD\s?)\s?(\d[\d.,]*\d|\d)\s?(million|mil|mln|billion|bn|m|k)?\b|\bbudget\b/i,made:null,say:m=>m[2]?`the budget of ${m[1].replace(/\s/g,'')}${m[2]}${m[3]?(/^(k|m|bn)$/i.test(m[3])?m[3]:' '+m[3]):''} (the cost plan is not held to it)`:'the budget (the cost plan is not held to it)'}];
+/* rising mains and hose reels: the app draws neither, so what the rules in use call for is named (docs/rules/mechanical.md: MEC-01, MEC-02, MEC-43). '' when they are on the plan */
+function wholeMains(text){const t=String(text||''),names=dsEach(O=>O.map(o=>o.t==='room'?'':[o.label,o.name,o.code].join(' '))).flat().concat((S.bld.cores||[]).map(o=>[o.label,o.name].join(' '))),has=rx=>names.some(n=>rx.test(n)),m=v=>(v/1000).toFixed(1)+' m',L=[],reel=!has(/hose ?reel/i),main=!has(/\b(dry|wet) ?(riser|rising main)\b/i),
+    small=/\bguard ?(house|post)|bin cent(re|er)/i.test(t)?', unless this is the kind of small standalone building that rule exempts, such as a guardhouse or a bin centre':'';if(reel)L.push(`hose reels on every storey (rule MEC-43${small})`);
+  if(WHOLE.tenant)return[reel?`Not drawn: ${L[0]}. The building may have them already.`:'',main?'Whether it needs a rising main (rules MEC-01 and MEC-02) depends on the height of the building, which is not known here.':''].filter(Boolean).join(' ');
+  const lv=S.bld.levels,up=lv.filter(l=>l.kind!=='B').length,bs=lv.length-up,top=up?plantTop({storeys:up}):0,/* purpose group I, a house, is outside MEC-01 */house=/\b(bungalow|semi-?detached|terraced? house|landed house|villa)\b/i.test(t);let say='';
+  if(main){if(top>60000)L.push(`a wet rising main, as the top storey is ${m(top)} up, over 60 m (rule MEC-02)`);else if(top>10000&&!house)L.push(`a dry rising main, as the top storey is ${m(top)} up, over 10 m and not over 60 m (rule MEC-01)`);if(bs&&!house&&!(top>10000&&top<=60000))L.push('a dry rising main for the basement (rule MEC-01)');
+    if(up>1)say=top>10000||house?' That height is':` No rule in use asks for a rising main ${bs?'above ground ':''}at ${m(top)}, the height of the top storey, as it is not over 10 m (rule MEC-01). That height is`;if(say)say+=' measured from the first storey\'s floor: the rule counts from the level of the fire engine accessway, which is not known here.'}
+  return L.length?`Called for by the rules in use and not drawn: ${L.join('; ')}.${say}`:say.trim()}
 function wholeAsked(text){const t=String(text||'').replace(/\s+/g,' '),names=[];if(!t)return[];ensureBld(S);syncFloorOut(S);S.bld.levels.forEach(l=>(floorObjsOf(S,l.id)||[]).forEach(o=>names.push(o.t==='text'?o.text:o.label||o.name)));(S.bld.roofFit||[]).concat(S.bld.cores||[]).forEach(o=>names.push(o.t==='text'?o.text:o.label||o.name));
-  return WHOLE_ASK.flatMap(q=>{const m=q.rx.exec(t);if(!m||/(?:\bno|\bwithout(?: an?| any)?|\bnot? need(?: an?| any)?|\bexisting|\bexcluding)\s+(?:\w+\s+)?$/i.test(t.slice(0,m.index))||/^\s*(?:is |are )?(?:already there|not needed)/i.test(t.slice(m.index+m[0].length))||q.made&&names.some(n=>q.made.test(n||'')))return[];return[(q.say?q.say(m,t):m[0]).trim()]})}
+  /* what stands outside is answered by the site rows when the interview settled it */const sp=S.bld&&S.bld.siteplan,under=q=>!!(q.park&&sp&&sp.parking&&sp.parking.kind==='basement'),/* lots under the building are a floor with a name on and no lots: not drawn */site=q=>!!sp&&!!q.site&&!under(q);return WHOLE_ASK.flatMap(q=>{const m=q.rx.exec(t);if(!m||site(q)||/(?:\bno|\bwithout(?: an?| any)?|\bnot? need(?: an?| any)?|\bexisting|\bexcluding)\s+(?:\w+\s+)?$/i.test(t.slice(0,m.index))||/^\s*(?:is |are )?(?:already there|not needed)/i.test(t.slice(m.index+m[0].length))||q.made&&!under(q)&&names.some(n=>q.made.test(n||'')))return[];return[(q.say?q.say(m,t):m[0]).trim()]})}
 const wholeAskedSay=L=>`Asked for and not drawn: ${L.join('; ')}. The app does not design ${L.length>1?'these':'this'} yet, so nothing on the plan stands for ${L.length>1?'them':'it'}.`;
 /* owner, 23 Dec 2026 (R2): rooms previewed and not accepted are planned again, and the app says so */
 const WHOLE_AGAIN='The rooms you had in the preview were planned again from the same brief, round their core, so some may have moved.';
@@ -106,6 +120,8 @@ function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('a
 const wholeWhere=()=>'In 2D the plan shows the architecture. For lights, sockets, ducts, pipes and the rest, choose one in the Show box.';
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
+/* Undo or Redo of a kept building: with the building gone from the plan, the panel has nothing to say */
+function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending)wholeHide()}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
 {const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;if(WHOLE.done)wholeUI();toast('Kept. '+wholeWhere())}};
   aiReject=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;r.apply(this,arguments);if(mine){WHOLE.pend=null;wholeHide();if(is3D)setView('2d');discSet('')}}}

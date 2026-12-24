@@ -5,6 +5,10 @@ export const ROOT=process.env.SB_ROOT||path.resolve(path.dirname(new URL(import.
 export const TOOLS=process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_modules')?'/opt/npm-tools/':ROOT+'/');
 /* SB_ENGINE=webkit runs the same checks in Safari's engine (GitHub only: this container has Chromium alone) */
 export const ENGINE=process.env.SB_ENGINE||'chromium';
+/* where a file of a test package is: in the tools folder, else in this checkout's own node_modules (or a folder above it). In neither, the check that needs
+   it says so in plain words: the machine lacks a package, the app is not at fault */
+export function toolFile(file){for(const d of [TOOLS,ROOT+'/'])try{return createRequire(d).resolve(file)}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+  const p=file.split('/')[0];throw new Error(`NOT TESTED, this machine is not set up for it: the test package "${p}" is not installed in ${TOOLS} or in ${ROOT}. It is in package.json: run npm ci, or set SB_TOOLS to a folder that has it. Nothing is known to be wrong with the app`)}
 const require=createRequire(TOOLS);const PW=require('playwright');export const { devices } = PW;export const chromium=PW[ENGINE];
 /* as build.js decides it: the shared outputs folder only for the main checkout, else the checkout's own out/ */
 const MAIN_CHECKOUT=(()=>{try{return fs.statSync(path.join(ROOT,'.git')).isDirectory()}catch(e){return false}})();
@@ -13,7 +17,7 @@ export const OUT=process.env.SB_OUT||(MAIN_CHECKOUT&&fs.existsSync('/mnt/user-da
 export const appSource=()=>{const d=path.join(ROOT,'src','app');return fs.readdirSync(d).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>fs.readFileSync(path.join(d,f),'utf8')).join('')};
 export const appVersion=()=>(appSource().match(/APP_VERSION='([0-9.]+)'/)||[])[1];
 /* SB_SUKEYS=1 opens the app with SketchUp keys on (#osp-debug-su); otherwise StoreyBook keys, as before */
-export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
+export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html${process.env.SB_NEW?"?newchat=1":""}#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
 export const GL=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
 /* every page opened through this browser is watched, so a failing check can leave a picture of the page that was in use (see row()) */
 const PAGES=new Set();const SHOTS=[];let shotN=0;

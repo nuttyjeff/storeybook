@@ -24,7 +24,9 @@ const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
 function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.shape||'')}
 /* a floor trap is a device that stands on the floor and sits on no run */
 function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
-const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
+/* a single parking lot carries the Site tag but belongs to the floor it is placed on, a basement as well as the ground */
+const isLot=o=>!!o&&o.t==='item'&&o.shape==='parking';
+const isBldObj=o=>isCore(o)||(isSite(o)&&!isLot(o))||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
 /* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */

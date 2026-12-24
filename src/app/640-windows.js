@@ -24,7 +24,7 @@ function readWinForm(box){const W=winSpec();box.querySelectorAll('[data-w]').for
 function makeWindow(W,c,ang,t){const full=W.type==='full';const li=LIB.find(l=>l.shape==='window'&&Math.abs(l.w-W.w)<1&&(full?!(l.h>0):l.h>0));
   return{id:uid(),t:'item',code:li?li.code:(full?'FG':'WN')+Math.round(W.w),name:li&&(full?!(li.h>0):(li.h===W.h&&li.a===W.sill))?li.name:(full?'Full-height glazing ':'Window ')+Math.round(W.w),cat:'Window',shape:'window',w:W.w,d:Math.max(60,t),h:full?0:W.h,sill:full?0:W.sill,a:0,seats:0,cf:0,cb:0,nests:false,rate:li?li.rate:null,pts:null,x:Math.round(c[0]),y:Math.round(c[1]),r:Math.round(ang*10)/10,gid:null,label:''}}
 /* fill wall runs with evenly spaced windows; replaces windows already on those runs and keeps clear of doors */
-function fillWindows(runs,W){const added=[],removed=new Set();const opens=S.objs.filter(isOpening);
+function fillWindows(runs,W){/* a gap below zero as wide as the window would never come to the end of the wall */W=Object.assign({},W,{w:Math.max(300,num(W.w,WIN_DEF.w)),gap:Math.max(0,num(W.gap,WIN_DEF.gap))});const added=[],removed=new Set();const opens=S.objs.filter(isOpening);
   runs.forEach(r=>{if(r.curve){/* along a curve: same spacing, measured along the wall, each window turned to the curve */
       const q=r.poly,blocked=[];opens.forEach(o=>{const pr=polyProj(q,[o.x,o.y]);if(pr.d>r.t/2+(o.d||100)+60)return;if(isWin(o)){removed.add(o.id);return}blocked.push([pr.s-o.w/2-150,pr.s+o.w/2+150])});
       blocked.push([-1e9,W.margin],[r.L-W.margin,1e9]);blocked.sort((p,q2)=>p[0]-q2[0]);let cur=-1e9;const free=[];blocked.forEach(([b0,b1])=>{if(b0>cur)free.push([cur,b0]);cur=Math.max(cur,b1)});
