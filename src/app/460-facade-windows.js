@@ -25,6 +25,10 @@ function facHoles(lay,fl){const out=[];if(!lay)return out;const{win,ws,ww,wh,hs,
     const k=(r.p1-r.p0)/(r.b1-r.b0),px=k/256,h=ww/ws*k/2+5*px-10;for(let i=Math.floor(r.b0+1e-6);i<r.b1-1e-6;i++){const c=r.p0+(i+0.5-r.b0)*k,a0=c-h,a1=c+h;if(a0<r.p0-1||a1>r.p1+1)continue;let top=[[a0,y1],[a1,y1]];
       if(arch){const W=ww/ws*256,A=facArch(W,wh/hs*256),R=A.R+5-10/Math.max(px,py),yc=fl+sill+wh-A.R*py,n=14;top=[];for(let q=0;q<=n;q++){const an=A.a0+(A.a1-A.a0)*q/n;top.push([Math.max(a0,Math.min(a1,c+R*Math.cos(an)*px)),yc-R*Math.sin(an)*py])}top[0][0]=a0;top[n][0]=a1}
       out.push({a0,a1,y0,y1,top})}});return out}
+/* a shopfront behind a walkway, W wide: its doors and its shop windows, each [from the left, width] mm. The picture (facShopMat) and the holes seen from inside both come from it */
+function facShopLay(W,mode){if(mode==='full'){const dw=Math.max(1000,Math.min(1600,W*0.28)),dx=(W-dw)/2,m=Math.max(200,W*0.06),gp=Math.max(250,W*0.07),ww=(W-dw)/2-m-gp;return{doors:[[dx,dw]],shops:ww>=600?[[m,ww],[W-m-ww,ww]]:[]}}
+  if(mode==='door'){const dw=Math.max(900,Math.min(1600,W-500));return{doors:[[(W-dw)/2,dw]],shops:[]}}const ww=Math.max(600,Math.min(2600,W-500));return{doors:[],shops:[[(W-ww)/2,ww]]}}
+function facShopHoles(W,hh,mode){const q=facShopLay(W,mode),dh=Math.min(2600,hh-900),R=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]];return q.doors.map(([X,w])=>R(X-60,X+w+60,5,dh+(hh-dh>1100?530:60))).concat(q.shops.map(([X,w])=>R(X-60,X+w+60,740,dh+60)))}
 /* the outline of an opening as points [along, height], counter-clockwise from its lower left corner */
 const facRing=h=>[[h.a0,h.y0],[h.a1,h.y0]].concat(h.top.slice().reverse());
 /* the same material seen from one side only. shadow: it still casts one from both */
