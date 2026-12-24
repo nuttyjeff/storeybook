@@ -74,7 +74,7 @@ html.touch #main .view-toggle{bottom:44px}
     const l=S.objs.filter(o=>visible(o)&&pickable(o));if(!l.length)return;e.preventDefault();const fwd=e.key===']';let i=-1;l.forEach((o,k)=>{if(sel.has(o.id)&&(fwd||i<0))i=k});
     const k=i<0?(fwd?0:l.length-1):(i+(fwd?1:l.length-1))%l.length,o=l[k];setSel([o.id]);toast(objLabel(o)+' · '+(k+1)+' of '+l.length)});
   /* --- a message never lands on the tool hint, a legend, the tutorial card or the Sun bar: it moves clear of whatever is showing where it would sit (U7, U8) --- */
-  const AVOID=['#hint','#ai-bar','#disc-pick','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip','#wtstrip'];let tcT=null;
+  const AVOID=['#walk-hud','#walk-map','#walk-who','#walk-tip','#joy','#hint','#ai-bar','#disc-pick','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip','#wtstrip'];let tcT=null;
   function toastClear(){const t=$('#toast'),m=$('#main');if(!t||!m)return;if(t.style.top||t.style.bottom){t.style.top='';t.style.bottom=''}if(t.hidden){clearInterval(tcT);tcT=null;return}
     const mr=m.getBoundingClientRect(),r=t.getBoundingClientRect();if(!r.width)return;const h=r.height;
     const obs=AVOID.map(q=>$(q)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
@@ -84,7 +84,7 @@ html.touch #main .view-toggle{bottom:44px}
     /* a small phone with the Sun bar open has no clear spot: the message sits just above the bottom bar and the credit, off the time slider */
     if(y==null&&!up){let lim=mr.bottom;['.mbar','.credit'].forEach(q=>{const e=$(q),b=e&&e.getClientRects().length?e.getBoundingClientRect():null;if(b&&b.top>mr.top+mr.height/2&&b.right>r.left&&b.left<r.right)lim=Math.min(lim,b.top)});y=lim-8-h;if(y<=r.top)y=null}
     if(y==null)return;t.style.top=Math.round(y-mr.top)+'px';t.style.bottom='auto'}
-  const tboot=()=>{const t=$('#toast');if(!t)return;new MutationObserver(()=>{toastClear();if(!t.hidden&&!tcT)tcT=setInterval(toastClear,300)}).observe(t,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true})};
+  const tboot=()=>{const t=$('#toast');if(!t)return;new MutationObserver(()=>{toastClear();if(!t.hidden&&!tcT)tcT=setInterval(toastClear,300)}).observe(t,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});/* the walking help changes its lines while a message is up */const w=$('#walk-hud');if(w)new MutationObserver(()=>{if(!t.hidden)toastClear()}).observe(w,{attributes:true,attributeFilter:['hidden'],childList:true})};
   setTimeout(()=>{try{boot()}catch(e){console.warn(e)}try{kb()}catch(e){console.warn(e)}try{tboot()}catch(e){console.warn(e)}},0);
 })();
 function addSteppers(root){if(!TOUCH||!root)return;root.querySelectorAll('label>input[type=number]').forEach(inp=>{const lb=inp.parentElement;if(lb.querySelector('.stp'))return;const st=document.createElement('span');st.className='stp';st.innerHTML='<button type="button" data-stp="-1" aria-label="Less">−</button><button type="button" data-stp="1" aria-label="More">+</button>';lb.appendChild(st);lb.classList.add('has-stp');stpSync(inp)})}
