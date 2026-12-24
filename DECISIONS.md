@@ -7,6 +7,10 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+### Pill look, the new assistant and the name of the connector (24 Dec 2026)
+- **Owner's words:** "happy with the pill. new assistant mockup is great. i like it. but Use your own AI should be changed to soemthing like AI MCP - a noun."
+- **Applied:** the pill look goes to main once its checks pass. The new assistant is built as in the mock-up. In its list of AIs, "Your own AI" becomes "AI Connector (MCP)": the name the owner gave the service, with MCP, the standard it uses, beside it. Only a label, so it can be changed at any time.
+
 - **24 Dec 2026 · Z1. AI Connector trial on the preview site.** Owner: "go for it. add the extra program on cloudflare using the mcp". Preview site only, with a limit on floods of requests. The live site needs a separate approval.
 - **24 Dec 2026 · Z2. Who tests it.** The owner, with a short step list from Claude.
 - **24 Dec 2026 · Z3. Starting wall types.** Owner: keep them (brick outside, concrete core and basement, block round wet rooms, drywall between other rooms).
