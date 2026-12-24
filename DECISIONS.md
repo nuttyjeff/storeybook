@@ -28,9 +28,9 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - *Recommended.* (a).
   - *Meanwhile.* These sizes are in use.
 - **Q2. How many stairs a long open floor gets.** (24 Dec 2026)
-  - *What it is.* The civic look on a six-sided test plot of about 16,600 m² has 14 stairs at 6 floors. You noted before that it draws many.
+  - *What it is.* The civic look on a six-sided test plot of about 16,600 m² has 14 stairs and 5 lifts at 6 floors. You noted before that it draws many. Until now it also drew a lift beside every stair; now lifts stand about 45 m apart.
   - *Where it shows.* On every floor of a building made with the civic look on a plot, before its rooms are drawn.
-  - *Why it came up.* With no rooms yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers, or 37.5 m with them. That is half of the two-way travel distance in rule ARC-41.
+  - *Why it came up.* With no rooms yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers, or 37.5 m with them. That is half of the two-way travel distance in rule ARC-41. The 45 m between lifts is a starting value: no rule in use says how many lifts a building needs.
   - *Options.* (a) Keep it: more stairs than you may need, but the plan still holds once rooms are drawn. (b) Assume sprinklers from the start: fewer stairs, but the design then relies on sprinklers. (c) Ask the fire consultant for another starting distance for open floors.
   - *Cost and risk.* Each stair takes floor area. Fewer stairs without a source could fail the fire rules later. It can be changed at any time, for new buildings.
   - *Recommended.* (a) for now, and ask the fire consultant about (c).
