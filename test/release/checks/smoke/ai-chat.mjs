@@ -116,7 +116,7 @@ export const checks=[
      with its brief, and the problems StoreyBook finds are sent back for fixes */
 {id:'s-ai-design',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
-  {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5'};o.newTab(o.blankPlan());
+  {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5'};o.newTab(o.blankPlan());/* a plan with a room: on an empty one a document starts the interview (s-clarify-file) */o.aiRun([{do:'room',name:'Old room',x:0,y:0,w:6000,h:4000}]);
      q('#b-more').click();q('#m-ai').click();await w(150);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
      A.files.push({name:'brief.docx',kind:'doc',text:'Offices for 20 people and two meeting rooms.',images:[],raw:new Blob(['PK fake docx'],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})});
      q('#ai-in').value='design this';q('#ai-send').click();for(let i=0;i<300&&!(A.design&&A.design.awaiting);i++)await w(50);
