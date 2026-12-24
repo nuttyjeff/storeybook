@@ -36,7 +36,7 @@ function setRCP(on,quiet){P.rcp=!!on;savePrefs();sel=new Set([...sel].filter(id=
   render();renderInspector();updateHint();if(!quiet)toast(P.rcp?'Ceiling plan: furniture faded, ceiling items can be picked':'Floor plan: ceiling items shown faintly')}
 function applyPaint(o,col,wallMode){if(!o)return false;if(o.t==='wall'){o.col=col;return true}if(o.t==='room'){if(wallMode)o.wallCol=col;else o.floorCol=col;return true}if(o.t==='item'){o.col=col;if(o.faces)delete o.faces;return true}return false}
 function paintColorOf(o,wallMode){if(!o)return null;if(o.t==='wall')return o.col||(o.site?(o.site==='road'?'#8a9097':'#3f6a4a'):planWallCol());if(o.t==='room')return wallMode?(o.wallCol||planWallCol()):(o.floorCol||planFloorCol());if(o.t==='item')return o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));return null}
-function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
+function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}try{escPlace()}catch(e){}}
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
   if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
   if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
@@ -87,7 +87,10 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
 /* touch: the hint ends by naming the on-screen button that leaves the tool (it stands in for Esc) */
 function hintExit(){const c=$('#esc');if(!TOUCH||PHONE()||!c||c.hidden)return'';const l=$('#esc span').textContent;return l==='Cancel'?' · tap <b>Cancel</b> to go back':` · tap <b>${l}</b> when you have finished`}
 /* touch, not a phone: the Done / Stop placing button sits against the hint, on the side away from the screen edge (audit X4: an iPad had no on-screen way out of placing) */
-function escPlace(){const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
+/* a tablet: the hint keeps 8 px clear of the bar with Undo point and Done, which is taller than the tools it stands over (an iPad on its side, 24 Dec 2026) */
+function hintLift(){const h=$('#hint'),b=$('#polybar');if(!h||!b||!TOUCH)return;if(h.style.bottom)h.style.bottom='';if(PHONE()||h.hidden||b.hidden)return;const m=$('#main').getBoundingClientRect(),r=h.getBoundingClientRect(),q=b.getBoundingClientRect();
+  if(r.height&&q.height&&r.top-m.top>m.height/2&&r.right>q.left&&r.left<q.right&&r.bottom>q.top-8)h.style.bottom=Math.round(m.bottom-q.top+8)+'px'}
+function escPlace(){hintLift();const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
   const h=$('#hint'),m=$('#main').getBoundingClientRect(),r=h&&!h.hidden?h.getBoundingClientRect():null;
   if(r&&r.height){c.style.left=Math.round(r.left+r.width/2-m.left)+'px';if(r.top-m.top<m.height/2){c.style.top=Math.round(r.bottom-m.top+8)+'px';c.style.bottom='auto'}else{c.style.top='auto';c.style.bottom=Math.round(m.bottom-r.top+8)+'px'}}
   else{c.style.left='50%';c.style.top='auto';c.style.bottom='calc(86px + env(safe-area-inset-bottom,0px))'}}
