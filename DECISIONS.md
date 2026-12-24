@@ -4,6 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **K1. Starting rooms for schools, shops, laboratories and clinics.** (25 Dec 2026)
+  - *What it is.* When someone asks for a building and names no rooms, the app starts with a list of its own. These sizes are mine. They are not rules and no source was read for them.
+  - *Where it shows.* In the brief, each marked as assumed with a Change button, and then on the plan.
+  - *School.* 10 m² a pupil and at least 1,500 m² in all, about 1,600 m² a floor. Dining 1.9 m² a seat. At most 18 desks in a staff room. 600 pupils gives 24 classrooms on four floors.
+  - *Shop.* Store 10% of the floor (supermarket 18%), 10 to 300 m². Supermarket cold store 3%, 10 to 60 m². From 150 m², an office of 10 m² and a staff room of 12 or 20 m². One storey up to 2,000 m². A supermarket with no size gets 400 m² of sales area.
+  - *Laboratory.* 20 people if not said. One 60 m² laboratory for every 8 people, write-up rooms of up to 8 desks, equipment room 20 m², chemical store 12 m², reception 15 m², locker room and pantry 12 or 20 m² each, an office, a meeting room and a store.
+  - *Clinic.* With only an area given, about one consultation room for every 20 m² left after stairs, lifts and toilets. Hospitals are still not designed: a clinic is offered, with wards, theatres and emergency named as left out.
+  - *Office.* To fit every desk, the floor may grow to at most 2.2 times its starting size. 40 people on two floors comes to 18.9 m² a person, over your 13 m², because stairs, lifts and toilets weigh more on a small floor. The reply says so.
+  - *Options.* (a) Keep these. (b) Name the ones to change. (c) Ask someone who plans schools or laboratories to correct the list.
+  - *Cost and risk.* None in money. A wrong start gives a first plan that is too big or too small until the person changes it. Changed at any time; saved plans stay as they are.
+  - *Recommended.* (a) now, and (c) when you know someone to ask.
+  - *Meanwhile.* (a).
 - **X1. How the see-through building looks, and how long Play runs.** (25 Dec 2026)
   - *What it is.* X-ray in the Building view draws walls and glass faintly and every duct, pipe and cable tray solid, on every floor. Play puts the building together in six steps: floors and rooms, structure, air, water and fire, power and data, outside.
   - *Where it shows.* The X-ray tick box and the Play button in the bar of the Building view.

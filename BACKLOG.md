@@ -83,6 +83,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Bathrooms inside hotel guest rooms.**
 - [x] **Starting rooms for shops and laboratories** when nobody names them. Done 24 Dec. A clinic chosen in place of a hospital starts with an X-ray room, a laboratory and a pharmacy.
 - [ ] **Plan homes and hospitals.** The app still says it cannot, and draws neither: a home needs its own layout (no office toilets, plant rooms or 1,800 mm corridor), a hospital needs wards, theatres and emergency.
+- [ ] **A shop's sales area is drawn empty.** No shelves, tills or trolleys (seen 25 Dec). Done when a shop and a supermarket start with aisles and tills.
+- [ ] **2D is very small after "Design the whole building" on a desktop.** Seen 25 Dec, not yet known whether it is old. Done when 2D fits the floor to the screen.
+- [ ] **Left-over space on schools and given-size clinics.** School for 600: 44 m². Clinic of 28 x 21 m: 38 and 20 m². School for 900: 208 m². Done when no piece is over 15 m², or the plan says why.
 - [ ] **A supermarket's customers come in through the corridor.** It has no entrance lobby and no street door straight into the sales area (seen 24 Dec).
 - [ ] **Camps, and schools of 900 pupils or more, still leave large pieces of floor over**, and a camp's dining hall is short of seats (the reply says so).
 - [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
@@ -121,7 +124,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **A cookhouse loses its entrance lobby** (trial 107): one large dining hall and no corridor.
 - [ ] **About 3% of columns stand inside an enclosed room** on planned floors.
 - [ ] **The planner refuses a shophouse office and single quarters.**
-- [ ] **Small two-storey offices are short of desks.** 30, 40 and 50 people on two floors get 28, 24 and 46 desks (main, 25 Dec). Being fixed on ws/n25-kinds. Done when 15 to 120 people on 1 to 4 floors all get their desks.
+- [x] **Small two-storey offices were short of desks.** Done 25 Dec: 15 to 120 people in steps of 5 on 1 to 4 floors all get their room list in full (88 runs; 24 fell short before).
 - [ ] **Desks short on some ground floors:** 16 of 20 in a two-storey hotel's office, 26 of 30 on the ground floor of a ten-storey office for 300. The reply says so.
 - [ ] **"A community hall of 1000 m2"** is read as a 1,000 m² hall inside a building of about 2,000 m².
 - [ ] **Changes made by hand while a preview waits** (moving a wall, plan notes, the plan's name) count as part of the preview: they are not in a saved file until Accept, and Undo drops them. Decide whether to say so at the time.
