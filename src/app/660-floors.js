@@ -4,8 +4,9 @@ function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[
 function enterRoof(){if(roofMode)return;ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
   roofRefObjs=bldObjs(tl).filter(o=>(o.t==='wall'&&!o.site)||o.t==='room');
   roofMode=true;S.objs=clone(b.roofFit||[]);sel.clear();secSel=false;pinSel=null;clashDirty=true;
-  if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}toast('Roof — place plant & M&E (condensers, AHUs…). The grey outline is the building below.')}
-function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs.filter(o=>o.t==='item'))}
+  if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}toast('Roof: place plant and M&E, or draw a plant room. What you draw here stays on the roof. The grey outline is the building below.')}
+/* everything drawn on the roof is the roof's: plant, and also a plant room, a wall, a text or a dimension (audit, 23 Dec 2026: only items were kept, and the rest was lost on leaving it) */
+function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs)}
 function exitRoof(){if(!roofMode)return;saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
 function switchFloor(id,keepWalk){ensureBld(S);const b=S.bld;
   if(id==='roof'){if(roofMode)switchFloor(b.active);else enterRoof();return}
@@ -49,7 +50,7 @@ function reorderLevel(dragId,targetId,below){const b=S.bld;const disp=b.levels.s
   const di=disp.findIndex(l=>l.id===dragId),ti=disp.findIndex(l=>l.id===targetId);if(di<0||ti<0||dragId===targetId)return;
   if(disp[di].kind!==disp[ti].kind){toast('Move floors among floors and basements among basements');return}
   checkpoint();syncFloorOut(S);const[dl]=disp.splice(di,1);let ni=disp.findIndex(l=>l.id===targetId);ni=below?ni+1:ni;disp.splice(ni,0,dl);
-  b.levels=disp.reverse();b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));bldChanged();toast('Floors reordered')}
+  b.levels=disp.reverse();b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));/* the open floor shows what passes it now: a lift may have come onto it, or left it */if(!roofMode){syncFloorIn(S);clashDirty=true;render()}bldChanged();toast('Floors reordered')}
 let dragLv=null;
 $('#p-bld').addEventListener('click',e=>{if(e.target.closest('#bld-north-up'))setNorth(0)});
 $('#p-bld').addEventListener('dragstart',e=>{const r=e.target.closest('[data-lvid]');if(!r)return;dragLv=r.dataset.lvid;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragLv)}catch(x){}});
@@ -98,8 +99,10 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
     else{if(!confirm(`${nm[l.id]}'s own walls, doors and rooms will be replaced by the typical layout. Continue?`))return;l.unique=false;delete l.base;l.names={};toast(`${nm[l.id]} uses the typical layout again`)}
     if(l.id===b.active&&!roofMode){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
   else if(a==='del'){const hasFit=(l.fit||[]).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
-    const i=b.levels.indexOf(l);if(l.id===b.active){const nb=b.levels[i+1]||b.levels[i-1];b.active=nb.id;if(!roofMode)syncFloorIn(S);/* history kept: the checkpoint above brings the deleted floor back */sel.clear();clashDirty=true;render();renderInspector()}
-    b.levels.splice(i,1);bldChanged();toast(`${nm[l.id]} deleted`)}});
+    const i=b.levels.indexOf(l),R=coresLeave(b,l,roofMode?null:S.objs),was=l.id===b.active;if(was)b.active=(b.levels[i+1]||b.levels[i-1]).id;b.levels.splice(i,1);if(!roofMode)syncFloorIn(S);
+    if(was){/* history kept: the checkpoint above brings the deleted floor back */sel.clear()}clashDirty=true;render();renderInspector();bldChanged();
+    /* what ended on that floor, and where it ends now */const n2=levelNames(b),say=c=>c.label||c.name||'A riser',M=R.moved.slice(0,3).map(([c,id])=>`${say(c)} now ${c.from===id&&c.to!==id?'starts':'ends'} at ${n2[id]}`),G=R.gone.slice(0,3).map(c=>`${say(c)} went with it: it served only that floor`);
+    if(R.moved.length>3)M.push(`${R.moved.length-3} more moved the same way`);if(R.gone.length>3)G.push(`${R.gone.length-3} more went too`);toast([`${nm[l.id]} deleted`].concat(M,G).join('. ')+(M.length||G.length?'. Undo brings it all back.':''))}});
 $('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false}});
 $('#pop-floor').addEventListener('click',e=>{const t=e.target.closest('[data-fl]');if(!t)return;$('#pop-floor').hidden=true;if(t.dataset.fl==='__manage'){showTab('bld');return}switchFloor(t.dataset.fl)});
 

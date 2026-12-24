@@ -67,6 +67,8 @@ REVIEW_CHECKS.push(
     const ids=[...new Set([...txt.matchAll(/\bid ([\w.:-]+)/g)].map(m=>m[1]))].filter(i=>F&&F.by.has(i)),m=/\((-?\d+),(-?\d+)\)/.exec(txt);let at=m?[+m[1],+m[2]]:null;
     if(!at&&ids.length){const q=F.by.get(ids[ids.length-1]);at=q.pts?centroid(q.pts):[q.x,q.y]}
     const x=drvIssue(C,F,name,ids,{disc,sev,at,text:drvPlain(txt)});/* said once for the first floor it is on: a thing in the typical layout is on every floor above that shares it */if(/^[\w-]+:typ:/.test(x.id))x.floors=C.floors.slice(C.floors.indexOf(F)).filter(G=>!G.unique).map(G=>G.name);out.push(x)});near.forEach((N,F)=>out.push(...drvClose(C,F,N.ids,N.pairs)));return out}},
+/* doors and windows that lie across the wall they are in (640-windows.js) */
+{id:'across',disc:'arch',run(C){return openAcrossAll().map(([l,o])=>drvIssue(C,C.byLid.get(l.id),'door-across',[o.id],{disc:'arch',sev:'should',at:[o.x,o.y],text:`The ${isWin(o)?'window':'door'} "${o.label||o.name}" lies across its wall. Turn it into the wall, or drag it onto the wall again`}))}},
 /* hard clashes between services, and with columns, cores, the slab and ceilings (453-services-clash.js) */
 {id:'clash',disc:'mech',run(C){const out=[];svcClashAll().forEach(f=>{const F=C.byLid.get(f.lid);if(!F||!f.list.length)return;C.each(F,()=>f.list.forEach(c=>{const A=F.by.get(c.a),B=c.b?F.by.get(c.b):null;
   const g={o:A},x={sev:'must',at:[c.x,c.y],text:c.txt};
@@ -103,7 +105,7 @@ REVIEW_CHECKS.push(
     out.push(drvIssue(C,F,'gap',[g.a,g.b],{disc:drvSysDisc(M.o),at:[g.x,g.y],text:`${g.txt}: ${fmt(Math.round(g.d))} apart, under the ${fmt(g.mm)} gap set for this plan`}))})));return out}});
 /* ---- travel distance, kept by what the floor looks like, so floors that are the same are worked out once and an edit costs one floor ---- */
 function drvEgress(C,F){let cfg,rule;C.each(F,()=>{const f=fireFrom();cfg={travel:f.mm};rule=f});const pick=F.objs.filter(o=>o.t==='room'||(o.t==='wall'&&!o.site)||isCol(o)||isCore(o)||isOpening(o)),R=F.objs.filter(o=>o.t==='room'&&!o.court);
-  const key=JSON.stringify([cfg.travel,P.wall||0,pick.map(o=>o.pts?[o.t,o.pts,(o.nowall?1:0)+(o.court?2:0),o.th||0,o.closed?1:0]:[o.shape,o.cat,o.x,o.y,o.w,o.d,o.r||0,o.exit?1:0])]);
+  const key=JSON.stringify([cfg.travel,P.wall||0,pick.map(o=>o.pts?[o.t,o.pts,o.t==='room'&&egressShaft(o)?1:0,(o.nowall?1:0)+(o.court?2:0),o.th||0,o.closed?1:0]:[o.shape,o.cat,o.x,o.y,o.w,o.d,o.r||0,o.exit?1:0])]);
   let v=DRV.eg.get(key);if(!v){C.each(F,()=>{const r=egressCompute(true),at=new Map(R.map((o,i)=>[o.id,i]));v=r.err?{err:r.err,noexit:/^Mark at least/.test(r.err)}:{travel:r.cfg.travel,rooms:r.rooms.map(x=>({i:at.get(x.id),mx:x.mx,reach:x.reach,fail:x.fail}))}});if(DRV.eg.size>200)DRV.eg.clear();DRV.eg.set(key,v)}
   return Object.assign({R,rule},v)}
 /* ---- soft clashes on the floor in S.objs: list [{a, b, mm}], a and b system keys or '*' for any. The true distance between the two solids, clear face

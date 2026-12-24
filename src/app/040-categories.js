@@ -39,6 +39,8 @@ const isCol=o=>!!o&&o.t==='item'&&(o.shape==='col'||o.shape==='colr');
 function makeColumn(round,w,d,x,y,det){const o={id:uid(),t:'item',code:round?'CR'+Math.round(w):'C'+Math.round(w)+(Math.abs(w-d)>5?'x'+Math.round(d):''),name:round?`Round column ${Math.round(w)}`:`Column ${Math.round(w)} x ${Math.round(d)}`,cat:'Column',shape:round?'colr':'col',w:Math.round(w),d:Math.round(round?w:d),h:0,a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(x),y:Math.round(y),r:0,gid:null,label:''};if(det)o.det=true;return o}
 /* doors and windows sit in walls, belong to the floor layout and live on the Doors and windows layer */
 const isOpening=o=>!!o&&o.t==='item'&&(o.cat==='Door'||o.cat==='Window'||/^door/.test(o.shape||'')||o.shape==='window');
+/* a door, in the library or on the plan: it takes the direction of the wall it is put on, as a window does (Alt places it freely) */
+const isDoorish=o=>!!o&&(o.cat==='Door'||/^door/.test(o.shape||''))&&o.shape!=='set';
 const isWin=o=>!!o&&o.t==='item'&&o.shape==='window';
 const catCls=c=>'cat-'+(CATS[c]||'custom');
 

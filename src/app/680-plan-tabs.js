@@ -20,7 +20,11 @@ function applyTab(t){
   /* an AI answer that arrived while another plan was open has been waiting for this one */
   if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.res()}
 }
-const curUntouched=()=>!S.objs.length&&!(S.underlay&&S.underlay.src)&&!past.length&&!fileHandle;
+/* is there any work in this plan: something drawn on any floor or the roof, a drawing underneath, floors set up, a note or a pin. The floor on screen may be empty and the rest full */
+const planWork=p=>{if(!p)return false;if((p.objs||[]).length||(p.underlay&&p.underlay.src)||(p.pins||[]).length||String(p.notes||'').trim())return true;const b=p.bld;if(!b)return false;/* the open floor as it is on screen, in the building too */syncFloorOut(p);
+  return[b.typical,b.cores,b.roofFit].some(a=>(a||[]).length)||(b.levels||[]).length>1||(b.levels||[]).some(l=>(l.fit||[]).length||(l.unique&&(l.base||[]).length))};
+/* only a plan nobody has touched gives up its tab: a plan with a name of its own is kept too, and one that came back after a reload has no undo steps to tell by */
+const curUntouched=()=>!planWork(S)&&!past.length&&!fileHandle&&(!S.name||/^Untitled plan( \d+)?$/.test(S.name));
 /* always: a new tab is what the person asked for (the + button, New plan), so it is added even when the open plan is still empty.
    Without it (opening a file, the sample), an empty untouched tab is reused instead of leaving a stray blank one behind */
 function newTab(plan,always){
@@ -33,8 +37,9 @@ function newTab(plan,always){
 function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
 function closeTab(t){
   const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
-  if(isDirty&&live.objs.length&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
+  if(isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
   if(t===curTab){clearTimeout(asT);leaveRoof()}
+  /* a change made in the last second is in My plans before the tab goes */if(isDirty&&planWork(live)&&!twinHolds(live,t)){PLANS.put(live);PLANS.flush()}
   store.del('osk-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
   if(!tabs.length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
   if(t===curTab)applyTab(tabs[Math.min(i,tabs.length-1)]);else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
@@ -76,7 +81,9 @@ let bootNotes=[];
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
-  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S)}});
+  /* a plan whose last change was made just as the page closed is in its tab but may never have reached My plans: put there now */
+  if(!fresh)setTimeout(()=>tabs.forEach(t=>{const p=t===curTab?S:t.S;if(planWork(p)&&p.pid&&!twinHolds(p,t))PLANS.get(p.pid).then(r=>{if(!r&&tabs.includes(t))PLANS.put(t===curTab?S:t.S)}).catch(e=>console.warn('plan store',e))}),0);
+  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush()}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
   $('#m-wipe').addEventListener('click',()=>{closePops();wipeLocal()});
