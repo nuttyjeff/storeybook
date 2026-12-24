@@ -4,31 +4,12 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### I6. Which words tell StoreyBook that a plan may be for a military camp? (24 Dec 2026)
-- **What it is.** You decided that no AI sees a military plan unless the person turns it on. StoreyBook finds out from the words of the brief. A review showed that common Singapore words were not on its list, so such a plan was open to a connected AI.
-- **Where it shows.** In the questions before designing, and in the AI Connector panel.
-- **The list now.** *Sure, so the plan is shut:* army, military, soldier, serviceman and servicewoman, recruits, cadets, garrison, barracks, infantry, battalion, platoon, commando, navy, naval, air force, airbase, armed forces, SAF, NSF, NSman, MINDEF, Ministry of Defence. *Doubtful, so the plan is shut and the person is asked:* armoury, ammunition, munitions, guardroom, bunk (not bunk bed), defence (not flood, coastal, legal, civil or self-defence), regiment, troops, and a numbered division, brigade, squadron or company.
-- **Options.** (a) *Keep this list.* (b) *Change it*: name the words to add or take out.
-- **Risk.** A word too few leaves a plan open to an AI. A word too many asks one more question, such as for a police post with an armoury. A person can also tick "This plan is for a military camp" in the panel. A plan drawn by hand, with no such word and no tick, is not caught.
-- **Cost and later change.** No running cost. The list can be changed at any time.
-- **Recommendation.** Keep it for the trial, and add any term of your own. **Meanwhile:** built that way.
-
-### I7. One switch or two for using an AI on a military plan? (24 Dec 2026)
-- **What it is.** On a military plan every AI is off. One switch turns it on, for that plan and that visit. It counts for StoreyBook's own assistant and also for an AI linked through AI Connector, which goes to another company. The words at the switch did not say so; now they do.
-- **Options.** (a) *Keep one switch*, which names both. (b) *Two switches*: a person can let StoreyBook's assistant see the plan and keep the linked AI out, but has one more thing to set.
-- **Risk.** With one switch, a person who wants only the assistant also opens the plan to a linked AI, if that AI was let in to see the plan.
-- **Cost and later change.** No running cost. A second switch can be added later.
-- **Recommendation.** Two switches before the live site, because the plan goes to different companies. One is enough for your own trial. **Meanwhile:** one switch that names both.
-
-### I8. How large should a small one-storey office be? (24 Dec 2026)
-- **What it is.** The interview works out a floor size when the person gives none. An office for 20 came out at 382 m², with 20 desks in a 240 m² room, which looked empty.
-- **Where it shows.** On the brief card, as "about ... m² in all", and on the plan. It can be changed there each time.
-- **What it does now.** The floor is 1.5 times the area of what stands in it, and never less than 220 m², because the planner cannot fit its toilets and corridor on much less. An office for 20 is now 281 m². These are starting values of the app, not rules.
-- **Options.** (a) *Keep 1.5 times and 220 m²*. (b) *Give your own figure*, such as an area for each person.
-- **Cost and later change.** No running cost. It can be changed at any time.
-- **Recommendation.** Keep them until you have seen a few plans. **Meanwhile:** built that way.
+None.
 
 ## Answered
+
+- **I6, I7 and X8 (changed). Military plans and AI.** (24 Dec 2026) "no warning needed. these are just sample layouts and a real camp layout is never intended to be used here. don't limit what ai can do". The block, its word list, its switch, the tick, the question "Is it a military camp?" and every warning are taken out. AI works on a camp as on any plan. One line stays in the site notes: checked against Singapore civilian codes.
+- **I8. How large should a small office be?** (24 Dec 2026) "for pure office space, multiply the pax by 13sqm". The floor area of a pure office, when the person gives none, is 13 m² a person, shown on the brief card as a starting value that can be changed. It replaces 1.5 times the area of what stands in it. Built in the batch after this one; the smallest floor the planner can draw is still about 220 m².
 
 - **24 Dec 2026 · I1. Question cards on an existing floor.** Owner: three at most. The rest is assumed and marked, with Change beside it.
 - **24 Dec 2026 · I2. Auditorium seat rows.** Owner: keep the marked starting value until a public Singapore source is read and brought to the owner.
@@ -52,7 +33,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 - **24 Dec 2026 · Z4. Report card.** Owner: mark down for unusable desks and for each thing asked for and not drawn.
 - **24 Dec 2026 · X3. Camps.** Owner: one building for now, said on the first card. Several blocks on one site is the next large piece of work, ahead of the full multi-storey car park.
 - **24 Dec 2026 · X7. A brief from a person's own AI.** Owner: the person confirms it in StoreyBook.
-- **24 Dec 2026 · X8. Military camps and AI.** Owner: AI off unless the person turns it on, with the warning at that switch.
+- **24 Dec 2026 · X8. Military camps and AI.** (Replaced the same day, see the top of this list.) Owner: AI off unless the person turns it on, with the warning at that switch.
 - **24 Dec 2026 · X9. Starting values in the interview.** Owner: use them, marked as assumed.
 - **24 Dec 2026 · Y1 to Y3. Pill look.** Owner: fields keep a thin outline; the phone bar floats; the assistant's tabs become one menu.
 - **24 Dec 2026 · X2. Height limit.** Owner: one figure for the site to start. Several limits by part of the site stay in the backlog.

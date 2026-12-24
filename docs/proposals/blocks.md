@@ -14,7 +14,6 @@ Words. A **block** is one building. The **site plan** is the drawing that holds 
 - **The site is one more plan.** It has a ground and no rooms. Each block stands on it as **one object that points at a block's plan**, as a SketchUp component stands in a model.
 - **Two identical sleeping blocks are two copies of one plan**: designed once, stored once, changed together. "Make unique" separates them. Men in one and women in the other are still copies (section 3).
 - **One Undo history for the whole site**, in which one step can hold several plans (section 5). It comes first, because Make a site, Make unique and the design run all need it.
-- **A military camp stays free of AI inside every block**, from the first slice.
 - **The app can place the blocks itself.** Tried again with sizes worked out by the app: a camp for 200 goes on 160 x 110 m with a road able to reach every block, and does **not** go on the 50 x 40 or 100 x 60 m that the interview offers today.
 - **Nine slices.** The first is useful alone. Slices 5 and 6 go to main together.
 - **Three choices for the owner** (section 14).
@@ -205,7 +204,7 @@ an object on the ground
 { t:'item', cat:'Site', shape:'xblock', id, block:'<pid>', tag:'men', x, y, r, at:[bx,by], w, d, h }
 
 in every block's plan
-S.part = { site:"<site pid>", military:true|false }
+S.part = { site:"<site pid>" }
 ```
 
 - **`S.blocks` is the mark of a site**, in whichever plan of a file it is found. A plan without it behaves exactly as now.
@@ -216,14 +215,9 @@ S.part = { site:"<site pid>", military:true|false }
 - `siteBuilding(a)` returns the blocks' outlines when the plan is a site, and `siteOver()` their tops.
 - **Cleaning on opening** (`060`): `S.blocks` and `S.part` get their own cleaners and join `PLAN_KEYS`; today an unknown key is only checked for depth. Ids pass `SAFE_ID`, names are cut and escaped, the interview record goes through `ivLift`, a link to an object that is not there is dropped and said. Both keys join `snapState` and `restoreState`.
 
-### A military camp, inside every block
+### A military camp
 
-`ivAiOff()` looks at the open plan only, so inside "Cookhouse" the AI would be allowed. From slice 1:
-- It also asks `S.part.military`, and the site of the open plan. If any block on a site is military, the site is.
-- "Use the AI for this camp" is kept under the **site's** id, so it covers the site and all its blocks, for this session only, as now.
-- The mark is in the block's own plan, so a block saved alone, taken out of the site or opened on another computer stays guarded. It goes on with the block and comes off only by the person's answer on the interview card.
-- Every way to an AI must ask that one function. **The AI Connector has no such check today** (read in `connector`, 583 and 584): it needs one before it meets a military plan of any kind, blocks or not.
-- An app from before this work does not know `S.part`. It cannot be guarded from here, and the app says so once when such a site is saved.
+No special handling: AI works in every block, as in any plan (owner, 24 December 2026: "don't limit what ai can do"). Lines elsewhere in this paper about a military guard are out of date.
 
 ### One history for the site
 

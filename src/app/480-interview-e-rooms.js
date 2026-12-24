@@ -155,7 +155,6 @@ function ivWishes(d){if(d.memo.wish)return d.memo.wish;const o=d.memo.wish={list
 /* a bed of its own floor: men and women apart, when each fits on one */
 /* ---- the brief ---- */
 const ivMark=st=>{const t=JSON.stringify([st.text,st.fix||[],st.ans||{},st.keep||[],st.reserve||[],(st.dec||[]).slice().sort()]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+'.'+t.length};
-const IV_MIL='Do not type anything classified here. Only civilian building codes are used. Military requirements are not checked.';
 const ivUnitSay={m2:v=>`${ivF(v)} m²`,seats:v=>`${ivF(v)} seats`,people:v=>`for ${ivF(v)}`,beds:v=>ivPl(v,'bed'),desks:v=>ivPl(v,'desk')};
 /* a room the words only name, without a number */const ivRowNamed=r=>{const w=r.room==='Open office'?'open offices':r.name.toLowerCase();return r.qty>1&&!/s$/.test(w)?ivCap(w)+'s':ivCap(/s$|laundry|storage/.test(w)?w:(/^[aeiou]/.test(w)?'an ':'a ')+w)};
 /* what was used in place of a figure out of range */const ivUsed=(d,id,g)=>{const v=g.v,q=IV_STAGE[id];try{const t=v==null||typeof v==='object'?q.fact(v,d):typeof v==='number'?ivF(v):String(v);return(/^[A-Z]/.test(t)?t.replace(/^./,c=>c.toLowerCase()):t).split(/\. |: not/)[0]}catch(e){return'my own figure'}};
@@ -191,4 +190,4 @@ function ivBriefNew(st,model){const d=model||ivModel(st),n=ivStoreys(d),sp=ivSit
   if(!d.memo.quiet)ivUnused(d,{told,assumed,notes,cannot,worked:[],options:opt}).forEach(t=>notes.push(`I did not use ${t}.`));
   const P=ivPlotArea(d),site=sp.plot.from==='size'?sp.plot.size.slice():sp.plot.from==='area'?ivShape(sp.plot.area,4/3):null;
   return{bldg:null,site,options:opt,assumptions:assumed.map(a=>a.text),assumed,answered,understood:told.slice(),told,left:[],notes,text:st.text,newPlan:true,wait:false,people:people||every||null,desks:desks||null,cabins:cab,tight:'',worked:ivWorked({o,under:false,facts:d.facts,bldg:null,read:d.read,say:d.sd.s}),under:false,
-    kind:d.kind,siteplan:sp,room,mark:ivMark(st),wishes:W.list,giveway:short?g:null,cannot,military:sp.military,plotArea:P,/* the app chose how large a floor is, so the design may try another */sizeApp:size.src==='start'&&!ivFloorSaid(d)&&!!opt.size,stop:ivStop(d,room)}}
+    kind:d.kind,siteplan:sp,room,mark:ivMark(st),wishes:W.list,giveway:short?g:null,cannot,plotArea:P,/* the app chose how large a floor is, so the design may try another */sizeApp:size.src==='start'&&!ivFloorSaid(d)&&!!opt.size,stop:ivStop(d,room)}}

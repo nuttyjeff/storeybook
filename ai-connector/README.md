@@ -32,15 +32,7 @@ planner and checks, leaves pins and proposes changes. Proposals show as a previe
 **Where a permission is looked at.** By the site, by the link object, and again by the tab. The AI is never relied on to keep to it. Each change of an agent carries the time
 the person made it (`rev`), so that an older tab that reconnects cannot give back what was taken away.
 
-**A plan for a military camp.** No AI sees one until the person turns it on for that plan. The guard is the assistant's own, `ivAiOff` in
-`src/app/480-interview-g-fit.js`, asked by the assistant, the pins and the connector alike; there is no second copy. A plan counts as military by its site plan's mark, by its own
-mark on the building (`bld.military`, kept in the plan's file, `src/app/480-interview-h-military.js`), or by what the interview is told. The mark is one of three: `true`, a camp by
-the brief; `'maybe'`, a camp whose question nobody answered, or words that may mean one (an armoury, a guardroom, a bunk, a division with a number); `'said'`, the person ticked "This
-plan is for a military camp" in the panel. Each of them shuts the plan. The mark stays through Clear, a reload, Undo, a snapshot and a building put in the old one's place; only the
-person's own No takes it away. While it is on, the tab refuses every request but the agent's own instructions (which hold nothing of a plan), so one added later is shut by itself;
-the AI is told why and nothing of the plan. Turning the AI off again also drops the versions, marks and answers the page kept for the AI. The choice to use an AI is kept for this
-visit, not in the plan's file: after a reload it is off (a half-finished interview keeps its own answer with it). One switch counts for StoreyBook's assistant and for every linked
-AI, and says so. What is not caught: a plan with a military use that no word gives away and nobody ticked, such as one drawn by hand.
+**A plan for a military camp** is open to a linked AI like any other plan (owner, 24 December 2026).
 
 **The letters.** Most AIs come back to the browser that is already open, and the sign-in page and the tab know each other. When they do not (an app on this computer, another
 browser), the person types the eight letters StoreyBook shows. Letters can be read out to somebody, so on their own they open nothing: the AI waits, StoreyBook asks the person
