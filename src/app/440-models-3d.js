@@ -367,7 +367,7 @@ function plateGrid(rooms,walls,doors,gap){
 }
 function frame3D(kind){const{camera,controls}=T3;camera.rotation.order='XYZ';const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0;controls.target.set(cx,cy,cz);
   /* as near as shows the whole plan, floor to wall top, clear of the panels (491-ease-frame.js) */const d=frameFit(kind==='top'?[0,1,0.0001]:bldView?[1.25,0.75,1.6]:[0.5,0.62,0.8]);
-  camera.near=Math.max(0.01,Math.min(sp,d)/2000);camera.far=Math.max(sp*30,d*6);camera.updateProjectionMatrix();controls.update()}
+  camera.near=Math.max(0.01,Math.min(sp,d)/2000);camera.far=Math.max(sp*30,d*6);camera.updateProjectionMatrix();controls.update();bxFramed(kind)}
 function set3D(on){
   if(on&&!is3D&&!d3Ok(bldView||roofMode?'bld':'floor',()=>set3D(true)))return;
   if(!on&&WALK.on)walkStop(true);if(!on)bldView=false;if(on&&roofMode)bldView=true;

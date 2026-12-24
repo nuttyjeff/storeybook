@@ -247,7 +247,7 @@ function roofPitchedMesh(group,poly,base,type,pitch,cache,wallMat,ov){const THRE
   return top}
 function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.bx=null;T3.cols=[];T3.doorPiv={};T3.bldPick=[];ensureBld(S);T3.bldBig=bldIsBig();if(T3.renderer)T3.renderer.clippingPlanes=[];
   const dark=isDark();let bb=null,top=0,bot=0,hasB=false;
-  scene.background=new THREE.Color(cssColor('--paper')).convertSRGBToLinear();
+  scene.background=bxSky()||new THREE.Color(cssColor('--paper')).convertSRGBToLinear();
   const cache={};const conc=stdMat({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95});
   /* one building (the plan in S) into a group. main = the plan being worked on: it alone honours the floor cut and takes clicks */
   const one=(group,main)=>{ensureBld(S);syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),act=bldLevel(S);if(L.some(l=>l.kind==='B'))hasB=true;
@@ -336,8 +336,8 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
   const L=S.bld.levels;
   bb=bb||{x0:-5000,y0:-5000,x1:5000,y1:5000};const cx=(bb.x0+bb.x1)/2,cy=(bb.y0+bb.y1)/2,span=Math.max(bb.x1-bb.x0,bb.y1-bb.y0,top-bot,6000);
   /* ground at L1, see-through so basements show below */
-  const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1}));
-  ground.rotation.x=-Math.PI/2;ground.position.set(cx*s,-0.004,cy*s);ground.receiveShadow=true;ground.renderOrder=-1;ground.userData.noExport=true;group.add(ground);mapGround(group,bb);
+  const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(BV.xray?BX_SET[dark?'groundDark':'ground']:isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1}));
+  ground.rotation.x=-Math.PI/2;ground.position.set(cx*s,-0.004,cy*s);ground.receiveShadow=true;ground.renderOrder=-1;ground.userData.noExport=true;group.add(ground);if(!BV.xray)mapGround(group,bb);
   const R=span*s;dir.position.set(cx*s+R*0.6,top*s+R*1.2,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*6;sc.updateProjectionMatrix();
   try{bldMerge(root,THREE)}catch(e){console.warn(e)}
   T3.center=[cx*s,cy*s];T3.span=span*s;T3.cy=(top+bot)/2*s;T3.box=[(bb.x1-bb.x0)*s,(top-bot)*s,(bb.y1-bb.y0)*s];bldLabels(T3.bldPick);

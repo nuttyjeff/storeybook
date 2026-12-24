@@ -12,7 +12,7 @@ function frameFree(){/* the Accept bar first in its place (499) */try{uxClear()}
   /* a view covered almost wholly is framed as if nothing covered it; the smaller side sets both, so the plan stays in the middle */Object.keys(F).forEach(k=>{if(!(F[k]>0.3))F[k]=1});F.l=F.r=Math.min(F.l,F.r);
   /* on a phone the floors' names stand at the left edge of the building */if(PHONE()&&bldView&&S.bld&&S.bld.levels.length>1)F.l=F.r=0.86;
   /* a preview waiting on a phone: the building between the Accept bar and the strip at the foot, however short the phone */if(PHONE()&&at($('#ai-bar'))&&B){const D=[at($('#mbar')),at($('#map-credit')),at($('#whole-pg.shut'))].filter(r=>r&&r.top>cy).sort((a,b)=>a.top-b.top)[0];if(D&&D.top-B.bottom>hh*0.3)return Object.assign(F,{t:(cy-B.bottom)/hh,b:(D.top-cy)/hh,aside:true})}
-  const w=frameWin(box);return w?Object.assign(F,w,{aside:true}):F}
+  const w=frameWin(box);return w?Object.assign(F,w,{aside:true}):BX.fitting?/* X-ray (498-xray-a-scene.js) */bxFree(F,box,at):F}
 /* the assistant's window over the 3D view on a computer: the clear width beside it, from the panel on the one side to the window on the other, as shares of the half view
    from its middle (the one on the far side of the middle is negative). The wider side is used. null when no window is there, or it leaves too little beside it */
 function frameWin(box){const e=$('#ai-panel .ai-panel');if(PHONE()||!e||$('#ai-panel').hidden)return null;const r=e.getBoundingClientRect();if(!r.width||r.right<=box.left||r.left>=box.right)return null;
