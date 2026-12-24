@@ -13,7 +13,7 @@ export const checks=[
  run:safe(async(pg,d)=>{pg.on('dialog',x=>x.accept().catch(()=>{}));
    d.r=await ev(pg,async()=>{const o=window.__osp,W=ms=>new Promise(r=>setTimeout(r,ms)),room=(n,x)=>o.aiRun([{do:'plan',name:n},{do:'room',name:'Hall',x,y:0,w:9000,h:6000}]);
      const strip=()=>[...document.querySelectorAll('#ptabs .ptab')].map(e=>e.querySelector('.nm').textContent+(e.classList.contains('on')?'*':'')).join();
-     room('A',0);const A=o.curTab();o.newTab(o.blankPlan());room('B',0);const B=o.curTab();o.newTab(o.blankPlan());room('C',0);const C=o.curTab();await W(900);const out={all:strip()};
+     room('A',0);const A=o.curTab();o.newTab(o.blankPlan());room('B',0);const B=o.curTab();o.newTab(o.blankPlan());room('C',0);const C=o.curTab();/* the strip shows a new name once it is drawn again */o.switchTab(A);o.switchTab(C);const out={all:strip()};
      /* B becomes a block of A: with the data where the app has it, by the tab's own mark in a build from before that */if(o.blkLink){B.S.part={site:o.pidOf(A)};A.S.blocks={v:1,defs:{[o.pidOf(B)]:{name:'B',no:'1',state:'done'}},links:[]};o.blkLink()}else B.inSite=o.pidOf(A);o.switchTab(B);out.inB=strip();out.camp=document.querySelector('#vcamp').hidden;o.switchTab(C);out.inC=strip();out.campC=document.querySelector('#vcamp').hidden;
      out.rows=o.campusRows().map(r=>r.name).join();out.file=JSON.parse(o.campusFile()).plans.map(p=>p.name).join();
      /* the site and its block move as one */o.switchTab(B);o.tabShift(1);out.moved=strip()+' '+o.tabsRaw().map(t=>t===o.curTab()?o.S().name:t.S.name).join('');
