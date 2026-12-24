@@ -54,7 +54,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   T3.sunGroup=new THREE.Group();T3.sunGroup.userData.noExport=true;scene.add(T3.sunGroup);
   /* render on demand: a frame is drawn when something changed (need), within 0.7 s of input, while walking or a door is moving,
      and once a second as a safety net. A still scene costs almost nothing. */
-  T3.loop=()=>{if(!is3D){T3.raf=null;return}const now=performance.now();if(WALK.on)walkStep();else controls.update();const anim=doorsAnimate();
+  T3.loop=()=>{if(!is3D){T3.raf=null;return}const now=performance.now();if(WALK.on)walkStep();else controls.update();const anim=doorsAnimate();bxTurn('frame');
     if(T3.lowDpr&&WALK.on&&T3.walkMoved&&now-T3.walkMoved>500&&!T3.orbiting){T3.lowDpr=false;renderer.setPixelRatio(T3.slow?fullDpr*0.5:fullDpr);T3.walkMoved=0}
     /* frames that keep coming slowly (under five a second, four in a row) switch the view to the light mode for good: half sharpness and no shadow pass */
     /* (not under the test hook: the release gate draws on a software renderer, which is always slow, and its pictures must not depend on when the switch happens) */if(!T3.slow&&T3.wasDrawn&&!TESTHOOK){if(now-T3.lastRender>200){if((T3.slowN=(T3.slowN||0)+1)>=4){T3.slowAuto=true;lightMode()}}else T3.slowN=0}
@@ -64,9 +64,9 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     if(T3.orbiting||walking||anim||T3.need)drawNorth();
     if(walking||T3.need||anim||now-T3.last<700||now-T3.lastRender>1000){if(renderer.getContext().isContextLost()){T3.lastRender=now}else{if(bldView)bldLabelsMove();/* shadows are drawn again only when something in the scene changed, not when the camera moved: that pass goes over every triangle *//* a slow computer or a big plan keeps the shadows it has, but not those of another view or plan: they would lie over the whole ground */const shSig=[bldView?1:0,...dir.position.toArray(),dir.shadow.camera.right].join();if((!T3.slow&&(T3.sh||anim||(T3.need&&!T3.camNeed)||(walking&&WALK.third)))||shSig!==T3.shSig){renderer.shadowMap.needsUpdate=true;T3.shSig=shSig}T3.sh=false;T3.camNeed=false;nearFit3D();renderer.render(scene,camera);T3.need=false;T3.lastRender=now;T3.wasDrawn=true}}else T3.wasDrawn=false;
     T3.raf=requestAnimationFrame(T3.loop)};
-  controls.addEventListener('change',()=>{if(!T3.need)T3.camNeed=true;T3.need=true;T3.last=performance.now()});
+  controls.addEventListener('change',()=>{bxTurn('change');if(!T3.need)T3.camNeed=true;T3.need=true;T3.last=performance.now()});
   /* orbiting at a lower pixel ratio on high-density screens; full quality returns when the hand lifts */
-  controls.addEventListener('start',()=>{T3.last=performance.now();T3.orbiting=true;if(fullDpr>1&&!T3.lowDpr){T3.lowDpr=true;renderer.setPixelRatio(1)}});
+  controls.addEventListener('start',()=>{bxTurn('start');T3.last=performance.now();T3.orbiting=true;if(fullDpr>1&&!T3.lowDpr){T3.lowDpr=true;renderer.setPixelRatio(1)}});
   controls.addEventListener('end',()=>{T3.last=performance.now();T3.orbiting=false;if(T3.lowDpr){T3.lowDpr=false;renderer.setPixelRatio(fullDpr)}T3.need=true;drawNorth()});
   controls.addEventListener('change',()=>{if(!T3.orbiting)drawNorth()});
   ['pointerdown','pointermove','pointerup','wheel','keydown','keyup'].forEach(ev=>$('#v3').addEventListener(ev,()=>{T3.last=performance.now()},{passive:true}));

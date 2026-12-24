@@ -245,7 +245,7 @@ function roofPitchedMesh(group,poly,base,type,pitch,cache,wallMat,ov){const THRE
         wp.push(A[0]*s,base*s,A[1]*s,B[0]*s,base*s,B[1]*s,B[0]*s,(base+hb)*s,B[1]*s,A[0]*s,base*s,A[1]*s,B[0]*s,(base+hb)*s,B[1]*s,A[0]*s,(base+ha)*s,A[1]*s)}});
     if(wp.length){const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.computeVertexNormals();const wm=new THREE.Mesh(wg,wallMat);wm.castShadow=true;group.add(wm)}}
   return top}
-function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.bx=null;T3.cols=[];T3.doorPiv={};T3.bldPick=[];ensureBld(S);T3.bldBig=bldIsBig();if(T3.renderer)T3.renderer.clippingPlanes=[];
+function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.bx=null;BX.lite=false;T3.cols=[];T3.doorPiv={};T3.bldPick=[];ensureBld(S);T3.bldBig=bldIsBig();if(T3.renderer)T3.renderer.clippingPlanes=[];
   const dark=isDark();let bb=null,top=0,bot=0,hasB=false;
   scene.background=bxSky()||new THREE.Color(cssColor('--paper')).convertSRGBToLinear();
   const cache={};const conc=stdMat({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95});
