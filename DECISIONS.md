@@ -4,21 +4,37 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **24 Dec 2026 · Q1. Starting sizes of the CMPB-like entrance on a plot.**
-  - **What it is.** When the civic look is laid out on a plot drawn on the plan, the building now gets a front like the CMPB's: a sand-coloured block over a deep porch, two low wings that end in large folded walls, a wide planted stair between them, a canopy and a paved forecourt. It is like the CMPB and not a copy.
-  - **Where it shows.** Type "Design a building like the new CMPB building in Singapore, on this plot." to the assistant, or press Build on this plot and pick the civic look.
-  - **Why the question came up.** No published dimensions were used. The sizes were set by eye from the look, so they are yours to change.
-  - **The sizes used now.** Block: about a quarter of the wall behind it, 28 m wide at most, standing 4 to 10 m forward (8 m at most without sprinklers) and a fifth of the building's height above the roof line, 2.6 to 6 m. Porch: up to 7 m deep, two floors high from 4 storeys, three from 5. Way in between the folded walls: 1.04 times the block's width, 12 m at least. Landing 5 to 14 m deep, stair up to 16 m long and one storey high. Low wings: 9.4 to 36 m wide, one storey, or two from 4 storeys. Canopy: up to 14 m past the block on each side. The assistant assumes 6 floors, a 3 m setback and 4 m from floor to floor when you do not say.
-  - **What goes first on a small plot.** The forecourt, stair and landing shrink, then the wings get narrower, then the wide stair goes, then the wings, then the block itself. The app says what was left out.
-  - **Options.** (a) Keep these sizes and adjust after you have used it. (b) Name the sizes to change. (c) Give a drawing with real sizes.
-  - **Cost and risk.** None in money. They are drawing sizes and not code rules. They can be changed at any time; buildings already drawn keep their shape.
-  - **Recommendation.** (a).
-- **24 Dec 2026 · Q2. Number of stairs on a long building.**
-  - **What it is.** The civic look on a six-sided plot of about 16,600 m² has 14 stairs at 6 floors.
-  - **Why.** With no rooms drawn yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers and 37.5 m with them. That is half of the two-way travel distance in rule ARC-41.
-  - **Options.** (a) Keep it: more stairs than you may need, and a plan that holds before rooms are drawn. (b) Assume sprinklers from the start, which gives fewer stairs and adds the cost of sprinklers. (c) Have the fire consultant give another starting distance for open floors.
-  - **Can it be changed later.** Yes, for new buildings at once.
-  - **Recommendation.** (a) for now, and ask the fire consultant about (c).
+- **L1. Timber as the starting look of low offices.** (25 Dec 2026)
+  - *What it is.* A building designed from a sentence now gets an outside. When the person asks for none, the app picks one by kind, height and shape. A one or two storey office gets timber boards upstairs over a glass ground floor; a community building gets it up to four storeys.
+  - *Where it shows.* In the Building view, and in the brief as "Outside: ..., a starting choice" with a Change button.
+  - *Why it came up.* Timber on the outside of a building is limited by fire rules in many cases. The app has not read a Singapore rule on cladding and checks none, so its own first choice could be a wall that a fire officer would question.
+  - *Options.* (a) White walls as the start for low offices, with timber only when asked for. Safer, a little plainer. (b) Keep timber, and say in the brief that fire rules for cladding are not checked. Looks better, but the app then suggests something it cannot check. (c) Keep timber and say nothing. Not advised.
+  - *Cost and risk.* None in money. Either can be changed in one line, at any time; plans already drawn keep their look.
+  - *Recommended.* (b): the look is a picture for a first design, the note is honest, and one press changes it.
+  - *Meanwhile.* Timber is kept, and the note is added to the brief.
+- **Z5. Updating the AI Connector program on Cloudflare.** (25 Dec 2026)
+  - *What it is.* The small program on Cloudflare that passes messages between a person's AI and the open plan. It also tells the AI what StoreyBook can be asked. Its list has no site, height limit, shape, look, car park or "whole building".
+  - *Where it shows.* In the person's own AI, such as Claude: it could then ask for what is missing in the brief and design the whole building in one request.
+  - *Options.* (a) Update it on the preview site once the brief work is on main. (b) Leave it: a linked AI then keeps its short list and designs floors only.
+  - *Cost and risk.* One file changes. No new secret, limit, address or cost. The live site stays shut. Someone already linked may have to refresh the connector once in their AI. The old version can be put back.
+  - *Recommended.* (a).
+  - *Meanwhile.* Nothing is changed on Cloudflare.
+- **Q1. Starting sizes of the CMPB-like entrance on a plot.** (24 Dec 2026)
+  - *What it is.* The civic look on a drawn plot now gets a front like the CMPB's: a sand-coloured block over a deep porch, two low wings that end in large folded walls, a wide planted stair between them, a canopy and a paved forecourt. It is like the CMPB and not a copy. On a small plot parts shrink or go, and the app says what was left out: first the wide stair, then the wings, then the block.
+  - *Where it shows.* Type "Design a building like the new CMPB building in Singapore, on this plot." to the assistant, or press Build on this plot and pick the civic look.
+  - *Why it came up.* No published dimensions were used. The sizes were set by eye. The block is about a quarter of the wall behind it, 28 m wide at most. It stands 4 to 10 m forward, 8 m at most without sprinklers, and rises 2.6 to 6 m above the roof line. The porch is two floors high, or three from 5 storeys, and up to 7 m deep. The way in is 12 m wide at least. The stair is one storey high and up to 16 m long. The low wings are 9.4 to 36 m wide and one storey high, or two from 4 storeys. When you do not say, the assistant assumes 6 floors, a 3 m setback and 4 m from floor to floor.
+  - *Options.* (a) Keep these and adjust after you have used it. (b) Name the sizes to change. (c) Give a drawing with real sizes, which would be the closest match.
+  - *Cost and risk.* None in money. They are drawing sizes and not code rules. They can be changed at any time; buildings already drawn keep their shape.
+  - *Recommended.* (a).
+  - *Meanwhile.* These sizes are in use.
+- **Q2. How many stairs a long open floor gets.** (24 Dec 2026)
+  - *What it is.* The civic look on a six-sided test plot of about 16,600 m² has 14 stairs at 6 floors. You noted before that it draws many.
+  - *Where it shows.* On every floor of a building made with the civic look on a plot, before its rooms are drawn.
+  - *Why it came up.* With no rooms yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers, or 37.5 m with them. That is half of the two-way travel distance in rule ARC-41.
+  - *Options.* (a) Keep it: more stairs than you may need, but the plan still holds once rooms are drawn. (b) Assume sprinklers from the start: fewer stairs, but the design then relies on sprinklers. (c) Ask the fire consultant for another starting distance for open floors.
+  - *Cost and risk.* Each stair takes floor area. Fewer stairs without a source could fail the fire rules later. It can be changed at any time, for new buildings.
+  - *Recommended.* (a) for now, and ask the fire consultant about (c).
+  - *Meanwhile.* The distance is unchanged.
 
 ## Answered
 

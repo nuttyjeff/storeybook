@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 24 Dec 2026, 21:50 SGT · PR 101 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 101.** The new assistant for everyone; 13 m² a person for pure offices; L and U shapes; the small guardhouse; one phone strip for every change from a linked AI.
+- **How it was tested.** Every job of the gate on the working machine, commit 3433520: 14 of 15 passed. `s-book-orbit-smooth` failed. Compared in pairs with the old main: 12 of 18 tries fail here and 8 of 16 there; with the two folders swapped, 5 of 8 each. The book's source is the same, so it did not hold the merge. GitHub did not test it.
+- **Found before the merge and fixed:** "An L-shaped office" was also listed as a room by that name that did not fit.
+- **Tested on main after the merge:** the whole link with a stand-in for an AI, desktop and emulated phone; an L-shaped office, a pure office and a guardhouse on desktop, an office on a phone, each accepted and undone. No page errors. Partly failed: "A guardhouse of 100 m2" in so few words is asked what it is for and gets office rooms (being fixed).
+- **Not tested:** a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** an outside look for buildings designed from a sentence, the film's brief scene (owner's comment), several blocks on one site.
+- **Decisions:** none open.
+
 ## 24 Dec 2026, 19:00 SGT · PR 100 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 100.** AI Connector (MCP) for trial, the new assistant behind a switch, questions before a design, site parts, pill look. AI works on every plan (owner). The connector's Worker is on Cloudflare, bound to the preview site only; the live site stays shut.
