@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 24 Dec 2026, 08:00 SGT · PR 99 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 99.** Wall types (brick, block, concrete, drywall, glass); six faults from the audit; a man or a woman in Walk; "Do the part I read"; training blocks keep their rooms.
+- **How it was tested.** Every job of the gate on the working machine, commit e9e19fd: 14 of 15 passed first time. `s-book-orbit-smooth` (turning the landing book) failed, then passed 2 of 3 reruns; the old main also passes 2 of 3. `p-book-lamp`, outside the gate's jobs, fails 3 of 3 here and on the old main. GitHub did not test it.
+- **Tested on main after the merge.** Desktop: an office designed and accepted, a typed glass wall, wall type by right-click with Undo, "Do the part I read", a floor that is too small, the walk people. Emulated iPhone: the wall type tool, a floor that is too small, the walk people. All pass. Found: on desktop the "Third person" message covers the second line of the walking help.
+- **Not tested by hand on main:** the wall schedule sheet, unsaved work on opening a file, lifts on deleting a floor, roof rooms, doors with a moved wall, wall types in DXF and IFC. Also not tested: a real phone, real Safari, the real AI.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: facade and massing 76, space planning 92, services 91.3, civil and structural 89, cost 55; overall 80.7.
+- **AI Connector:** the owner approved a trial on the preview site. Nothing is on Cloudflare yet: a second security review is running. The account has no domain of its own, so Cloudflare's flood rule cannot be added; the limits in the code are the only guard.
+- **Running:** the interview before designing, the pill look, a second round of audit faults.
+- **Decisions:** none open.
+
 ## 23 Dec 2026, 22:45 SGT · PR 98 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 98.** One request designs a whole building with a report card; pins ask the assistant or the connected AI at an exact place; typed changes done whole or not at all; plant rooms, risers and a riser diagram; final drawing sheets; a readable structure plan; ease of use.

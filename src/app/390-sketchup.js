@@ -410,7 +410,7 @@ svg.addEventListener('pointerdown',ev=>{if(!SU.gctx||ev.button!==0)return;const 
 
 /* ---- Circle (C), Polygon and Rotated rectangle: they draw rooms, so the checks see them ---- */
 function suCirPts(c,r,n,a0){const out=[];for(let i=0;i<n;i++){const a=a0+i*2*Math.PI/n;out.push([Math.round(c[0]+Math.cos(a)*r),Math.round(c[1]+Math.sin(a)*r)])}return out}
-function suRoomAdd(pts,name){if(!pts||pts.length<3||Math.abs(polyArea(pts))<2e5){toast('Too small to make a room');render();return}checkpoint();const o={id:uid(),t:'room',name,pts,gid:null};S.objs.push(o);sel=new Set([o.id]);markDirty();clashDirty=true;render();renderInspector();SU.last={kind:'shape',ids:[o.id],copies:[],shape:SU.lastShape};SU.last.sig=suSig();SU.last.pl=past.length;updateHint();vcbSync()}
+function suRoomAdd(pts,name){if(!pts||pts.length<3||Math.abs(polyArea(pts))<2e5){toast('Too small to make a room');render();return}checkpoint();const o=wtNew({id:uid(),t:'room',name,pts,gid:null});S.objs.push(o);sel=new Set([o.id]);markDirty();clashDirty=true;render();renderInspector();SU.last={kind:'shape',ids:[o.id],copies:[],shape:SU.lastShape};SU.last.sig=suSig();SU.last.pl=past.length;updateHint();vcbSync()}
 function suCirFinish(){const c=SU.cir;if(!c)return;SU.cir=null;if(!c.r){render();updateHint();return}SU.lastShape={k:c.k,c:c.c,r:c.r,n:c.n,a0:c.a0};suRoomAdd(suCirPts(c.c,c.r,c.n,c.a0),c.k==='circle'?'Round room':`${c.n}-sided room`)}
 function suRRPts(a,b,d){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*d,ny=dx/L*d;return[a,b,[Math.round(b[0]+nx),Math.round(b[1]+ny)],[Math.round(a[0]+nx),Math.round(a[1]+ny)]]}
 
@@ -435,7 +435,7 @@ function su3ppm(p){const cv=$('#v3c'),r=cv.getBoundingClientRect(),a=p.clone().p
   host.addEventListener('pointerup',e=>{if(!is3D||!SU.d3down)return;const far=Math.hypot(e.clientX-SU.d3down[0],e.clientY-SU.d3down[1])>8;SU.d3down=null;if(!far)return;e.stopImmediatePropagation();if(SU.mv)suMoveCommit();else if(SU.rt&&SU.rt.stage===2)suRotCommit();if(T3&&T3.controls)T3.controls.enabled=true},true);
 })();
 /* ---- Arc (A): two clicks for the ends, a third for how far it bows; makes a curved wall ---- */
-function suArcWall(a,b,h){const w={id:uid(),t:'wall',pts:[a,b],th:typeof newWallTh==='function'?newWallTh():100,closed:false,gid:null};if(h)w.bulge=[h];return w}
+function suArcWall(a,b,h){const w={id:uid(),t:'wall',pts:[a,b],th:typeof newWallTh==='function'?newWallTh():100,closed:false,gid:null};if(h)w.bulge=[h];return wtNew(w)}
 function suArcSign(a,b,cur,h){/* bow towards the pointer whatever the sign convention of the wall drawing */const w=suArcWall(a,b,h);try{const q=wallPathPts(w),m=q[Math.floor(q.length/2)],side=p=>Math.sign((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]));return side(m)===side(cur)?h:-h}catch(e){return h}}
 /* ---- colour by tag: plan objects tinted by their library group ---- */
 function suTagColours(on){SU.tagcol=on===undefined?!SU.tagcol:on;let st=$('#su-tagcol');if(!st){st=document.createElement('style');st.id='su-tagcol';document.head.appendChild(st)}

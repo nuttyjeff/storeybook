@@ -83,7 +83,8 @@ ${AIN(`- {"do":"cost_plan",["published":"Factory"],["basis":"cfa|gfa"],["budget"
 - {"do":"group","ids":[..]}   {"do":"ungroup","ids":[..]}   {"do":"duplicate","ids":[..],"dx":..,"dy":..,["count":n]}
 - {"do":"edit_array","id":"any member","rows":r,"cols":c,["gap_x":mm],["gap_y":mm]}  arrays of one unrotated item are editable
 - {"do":"paint","ids":[..] or "room":"name","color":"#rrggbb",["part":"floor|walls"]}   {"do":"reset_colour","ids":[..]}
-- {"do":"trunk","pts":[[x,y],...],["width":150],["height":100]}  cable trunking
+${AIN(`- {"do":"wall_type","type":"brick|block|concrete|drywall|glass|none","room":"name" or "rooms":[..] or "ids":[..] or "scope":"outside|inside|all|core|wet",["side":"corridor|top|right|bottom|left"],["floors":"L2-L4"]}  what walls are made of; by name it changes that room on every floor. Never state or set a fire or sound rating: the user types those. {"do":"check","what":"walls"} lists the walls by type.
+`)}- {"do":"trunk","pts":[[x,y],...],["width":150],["height":100]}  cable trunking
 - Building services. system is one of sa ra ea (supply, return, exhaust air ducts) chw spm spb dw dr (chilled water, sprinkler main and branch, domestic water, drainage pipes) ct tr (cable tray, trunking)${AIN(` dt (data cable tray, for telecommunication and data cables: never on a tray with power)`)}:
   {"do":"service","system":"sa","pts":[[x,y],...],["size":"400x300"] or ["dia":100],["level":{"below_soffit":30} or {"above_floor":2700}],["fall":60],["label":".."],["bend":"90|45|curved"]}  one run per straight piece; drainage falls 1:60 toward its last point unless fall says (0 is level); bend is how it turns and changes level (default: pipes 45, ducts, tray and trunking curved)
   {"do":"riser","system":"dr","x":..,"y":..,["dia":100],["from":"L1"],["to":"L8"]}   {"do":"device","code":"SPRH","x":..,"y":..}  a Services library device, placed on the nearest run of its system

@@ -3,7 +3,7 @@ let past=[],future=[];
 let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
 function snapState(){try{rsPending()}catch(e){console.error(e)}
   const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
-  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,sheets:S.sheets||null,elec:S.elec||null,rv:rvUndoPart(),roof:!!roofMode});
+  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,sheets:S.sheets||null,elec:S.elec||null,design:S.design||null,wallT:P.wall,rv:rvUndoPart(),roof:!!roofMode});
 }
 /* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
 let pastBytes=0;const UNDO_BUDGET=96*1024*1024;
@@ -20,6 +20,8 @@ function restoreState(str){
   if('rv' in o)rvRestore(o.rv);
   if('sheets' in o){if(o.sheets)S.sheets=o.sheets;else delete S.sheets;try{shRefresh()}catch(e){}}
   if('elec' in o){if(o.elec)S.elec=o.elec;else delete S.elec}
+  /* the record of a whole building goes and comes back with the building (481-whole-a-run.js) */if('design' in o){if(o.design)S.design=o.design;else delete S.design}
+  if(wallTOk(o.wallT)&&o.wallT!==P.wall){S.wallT=o.wallT;clashDirty=true;wallTShow()}
   if('guides' in o){if(Array.isArray(o.guides)&&o.guides.length)S.guides=o.guides;else delete S.guides}
   if('comps' in o){if(o.comps&&Object.keys(o.comps).length)S.comps=o.comps;else delete S.comps}
   if('scenes' in o){if(Array.isArray(o.scenes)&&o.scenes.length)S.scenes=o.scenes;else delete S.scenes;try{suScenesBar()}catch(e){}}
@@ -31,6 +33,7 @@ function restoreState(str){
   $('#pname').value=S.name;markDirty();syncUnder();if(o.bld){try{renderFloorUI();if(!$('#p-bld').hidden)renderBldPanel();if(is3D&&T3)build3D()}catch(e){}}if(is3D)sectionApply();render();/* Details shows the restored plan, not the values from before Undo or Redo (backlog, 18 Dec) */renderInspector();if(!$('#p-fire').hidden)renderFire();if(!$('#p-notes').hidden)renderNotes();
   /* a redone step asks to be shown where it was made: go there without recording a step */
   if(o.show&&S.bld){try{if(o.show.roof){if(!roofMode)enterRoof()}else{if(roofMode){exitRoof();render();renderFloorUI()}if(o.show.floor&&o.show.floor!==S.bld.active&&S.bld.levels.some(l=>l.id===o.show.floor))switchFloor(o.show.floor)}}catch(e){}}
+  try{aiBriefUI()}catch(e){}if(typeof wholeBack==='function')wholeBack();
   return{floor:S.bld?S.bld.active:null,roof:!!roofMode};
 }
 function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
