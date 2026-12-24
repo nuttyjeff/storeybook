@@ -118,7 +118,7 @@ svg.addEventListener('pointerdown',ev=>{
   /* a pinch or two-finger pan is a view gesture: whatever the first finger selected on the way down is put back */
   /* a press that became a two-finger gesture never counts as the first tap of a double-tap */
   if(pointers.size>=2&&lastDown)lastDown.multi=true;
-  if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set(selBeforeTouch);selBeforeTouch=null;renderInspector()}
+  if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set([...selBeforeTouch].filter(byId));selBeforeTouch=null;renderInspector()}
   if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};drag=null;guideSVG='';if(polyPts===null)render();return}
   closePops();
   const w=pointerWorld(ev);

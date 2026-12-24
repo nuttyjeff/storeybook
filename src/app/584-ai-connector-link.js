@@ -165,7 +165,7 @@ const aicSync=()=>{aicAgKeep();aicAgTouch();if(AICL.linked||AICL.open)aicAsk({t:
 function aicAct(a,arg){if(!AIC_ON)return;const A=arg&&aicAgent(arg);
   if(a==='mine'){AICL.pick='claude';AICL.way=0;AICL.view=AICL.linked?'':'pick';AICL.forA='main';aicPick(true);return}
   if(a==='pick'){aicHome();AICL.forA=A?A.slug:'main';AICL.view='pick'}else if(a==='nolist'){aicHome();AICL.view='nolist'}else if(a==='back')aicHome();else if(a==='try'){AICL.pick='other';AICL.way=0;AICL.forA='main';AICL.view='pick'}
-  else if(a==='go'){const x=aicAI();AICL.view='';AICL.ended='';AICL.able=null;AICL.other=!!x.other;$('#aic-box').scrollTop=0;aicAble().then(ok=>{if(ok)aicAsk({t:'open',other:!!x.other,agents:aicAgSend(),rev:aicAgRev()});aicUI()})}
+  else if(a==='go'){const x=aicAI();AICL.goAt=Date.now();AICL.view='';AICL.ended='';AICL.able=null;AICL.other=!!x.other;$('#aic-box').scrollTop=0;aicAble().then(ok=>{if(ok)aicAsk({t:'open',other:!!x.other,agents:aicAgSend(),rev:aicAgRev()});aicUI()})}
   else if(a==='shut'){aicAsk({t:'shut'});AICL.open=0;AICL.code='';AICL.mine=false;AICL.ends=0}
   else if(a==='addr'){aicCopy(aicAddr(AICL.forA)).then(ok=>{AICL.copied=ok?'addr':'';if(!ok)toast('Copy was blocked here. Select the address and copy it yourself.');aicUI();setTimeout(()=>{AICL.copied='';aicUI()},2500)})}
   else if(a==='see'){const p=AI.pending;if(p&&p.aic){if(arg!==S.bld.active||roofMode)switchFloor(arg);if(arg==='roof'&&!roofMode)switchFloor('roof');if(aiPhone())aiClose()}}else if(a==='crashok')AICL.crash='';
