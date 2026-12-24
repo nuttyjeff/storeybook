@@ -8,7 +8,7 @@
 
    Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404.
    It needs no key, passcode or setting, never reads any, and never calls an AI. The person's own AI calls it, on the person's own plan */
-import { LIMITS, sha, json, readBody, readToken, isLink, isKey, isCode, cleanCode, random, network } from './common.js';
+import { LIMITS, sha, json, readBody, readToken, readRefresh, isLink, isKey, isCode, cleanCode, random, networks, keyOf } from './common.js';
 import { answer } from './mcp.js';
 import { isAgent, agentOf } from './agents.js';
 import { identify, register } from './identity.js';
@@ -24,10 +24,19 @@ const agentOfUrl = (site, r) => typeof r === 'string' && r.startsWith(site + '/'
 const link = (env, name) => env.LINK.get(env.LINK.idFromName(name));
 const ask = (env, name, op, body) => link(env, name).fetch('https://link/' + op, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
 /* how many of one kind came from this network address. The address itself is never stored, only its hash, for an hour */
-const from = request => sha(network(request.headers.get('cf-connecting-ip')));
-const few = async (env, request, kind) => (await ask(env, 'rate:' + (await from(request)), 'few', { kind })).ok;
+const from = async request => sha(networks(request.headers.get('cf-connecting-ip'))[0][0]);
+/* {ok, m, h}: may it, and how full the fullest of its networks is in this minute and hour, as a share of one address */
+async function few(env, request, kind) {
+  let m = 0, h = 0;
+  for (const [n, by] of networks(request.headers.get('cf-connecting-ip'), kind === 'code')) {
+    const r = await ask(env, 'rate:' + (await sha(n)), 'few', { kind, by });
+    if (!r.ok) return { ok: false };
+    m = Math.max(m, r.m / by); h = Math.max(h, r.h / by);
+  }
+  return { ok: true, m, h };
+}
 
-const who = (request, env, u, id, back) => identify(env, u, id, back, () => few(env, request, 'identity'));
+const who = (request, env, u, id, back) => identify(env, u, id, back, async () => (await few(env, request, 'identity')).ok);
 const back = (to, site, q) => { const r = new URL(to); for (const k in q) if (q[k]) r.searchParams.set(k, q[k]); r.searchParams.set('iss', site); return r.href; };
 
 async function authorize(request, env, u, site) {
@@ -65,8 +74,10 @@ async function approve(request, env, u, site) {
   } else {
     const code = cleanCode(b.code);
     if (!isCode(code)) return json({ say: 'That is not a StoreyBook code. It has 8 letters and no vowels.' }, 400);
-    /* from one address, and on the whole site: the letters are short, so guessing must stay slow wherever it comes from */
-    if (!(await few(env, request, 'code')) || !(await ask(env, 'rate:codes', 'few', { kind: 'codes' })).ok) return json({ say: 'Too many tries. Wait a few minutes, then try again.' }, 429);
+    /* the letters are short, so guessing must stay slow. The whole site's figure shuts nobody out: past it each address may only try less often, so somebody who has the right
+       letters still gets in while a guesser needs ever more addresses */
+    const f = await few(env, request, 'code'), all = f.ok && (await ask(env, 'rate:codes', 'few', { kind: 'codes' }));
+    if (!f.ok || (all.tight && (f.m > LIMITS.codeTight[0] || f.h > LIMITS.codeTight[1]))) return json({ say: 'Too many tries. Wait a few minutes, then try again.' }, 429);
     name = (await ask(env, 'code:' + (await sha(code)), 'take', {})).link || '';
     if (!name) return json({ say: 'That code is wrong, used or older than 10 minutes. Press Connect an AI in StoreyBook for a new one.' }, 400);
   }
@@ -81,9 +92,10 @@ async function token(request, env, u, site) {
   const f = new URLSearchParams(t), g = f.get('grant_type'), res = f.get('resource');
   if (res && !agentOfUrl(site, res)) return json({ error: 'invalid_target' }, 400);
   if (g !== 'authorization_code' && g !== 'refresh_token') return json({ error: 'unsupported_grant_type' }, 400);
-  const k = g === 'authorization_code' ? readToken(f.get('code'), 'c') : readToken(f.get('refresh_token'), 'r');
+  const k = g === 'authorization_code' ? readToken(f.get('code'), 'c') : readRefresh(f.get('refresh_token'));
   if (!k) return json({ error: 'invalid_grant' }, 400);
   const r = await ask(env, k.link, 'token', { grant: g, code: f.get('code'), refresh: f.get('refresh_token'), verifier: f.get('code_verifier') || '', client: f.get('client_id') || '', redirect: f.get('redirect_uri') || '', resource: res || '', site });
+  if (r.slow) return json({ error: r.error }, 429, { 'retry-after': String(r.slow) });
   return json(r, r.error ? 400 : 200, { pragma: 'no-cache' });
 }
 /* sign-ins that were no good, in this copy of the site's code only: the same one sent again is refused without waking the link object. By the sign-in and never by the
@@ -123,7 +135,10 @@ export async function onRequest({ request, env }) {
       if (request.headers.get('origin') !== site) return json({ error: 'wrong origin' }, 403);
       if (!isLink(l)) return json({ error: 'no link' }, 400);
       if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'a WebSocket is needed' }, 426);
-      if (!(await few(env, request, 'line'))) return wait();
+      /* only the browser that holds the link's key gets a line, so nobody else can crowd it out */
+      const key = keyOf(request);
+      if (!isKey(key) || (await sha(key)) !== l) return json({ error: 'wrong key' }, 403);
+      if (!(await ask(env, 'rate:' + (await sha('link:' + l)), 'few', { kind: 'lineOf' })).ok || !(await few(env, request, 'line')).ok) return wait();
       const h = new Headers(request.headers);
       h.set('x-link', l);
       h.set('x-from', await from(request));
@@ -139,7 +154,7 @@ export async function onRequest({ request, env }) {
       return json(r, r.error ? 400 : 201);
     }
     if (is('POST', BASE + '/revoke')) {
-      const t = new URLSearchParams((await readBody(request, LIMITS.form)) || '').get('token'), k = readToken(t, 'r') || readToken(t, 'a');
+      const t = new URLSearchParams((await readBody(request, LIMITS.form)) || '').get('token'), k = readRefresh(t) || readToken(t, 'a');
       if (k) await ask(env, k.link, 'revoke', { token: t });
       return json({});
     }

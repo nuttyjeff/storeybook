@@ -5,19 +5,21 @@
 
    The same class has two small jobs under other names, so that one binding is enough:
      code:<hash of the 8 letters>   which link those letters belong to, for 10 minutes
-     rate:<hash of an address>      how many codes, identity documents, lines and openings came from there in the last hour (times only); rate:codes for the whole site
+     rate:<hash of an address>      how many codes, identity documents, lines and openings came from there in the last minute and hour (numbers only); rate:codes for the
+                                    whole site, rate:<hash of a link's name> for one link
 
    Requests come from service.js through the binding, never from outside:
      POST /auth /call /approve /token /revoke /put /take /drop /few    JSON in, JSON out
-     GET  /live   the tab's WebSocket. Its first message must be the browser's link key, whose hash is this object's name
+     GET  /live   the tab's WebSocket. It must show the browser's link key, whose hash is this object's name, in the request that opens it (as a WebSocket protocol,
+                  the one header a page can set), so nobody else gets a line at all
 
    Messages to the tab:   state, code, linked, ended, cut {app}, call {id, tool, args, who}, refused
-   Messages from the tab: hello {key, tab, share, agents}, open {other, agents}, shut, share {on, take}, end, ack {id}, result {id, text, err},
+   Messages from the tab: hello {tab, share, agents}, open {other, agents}, shut, share {on, take}, end, ack {id}, result {id, text, err},
                           agents {list}, unagent {slug}, unlink {conn}, cap {conn, on}, allow {conn} */
-import { LIMITS, sha, json, newCode, makeToken, readToken, s256, isKey } from './common.js';
+import { LIMITS, sha, json, newCode, makeToken, readToken, makeRefresh, readRefresh, seal, random, s256, isKey, keyOf, PROTO } from './common.js';
 import { isAgent, agentOf, cleanAgent, mayTool, lower } from './agents.js';
 
-const EMPTY = () => ({ open: 0, other: false, code: '', grants: {}, codes: {}, agents: {}, day: '', n: 0 });
+const EMPTY = () => ({ open: 0, other: false, code: '', grants: {}, codes: {}, agents: {} });
 const hexId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export class Link {
@@ -26,12 +28,14 @@ export class Link {
     this.env = env;
     this.wait = new Map();   /* calls handed to a tab and not answered yet */
     this.dropped = 0;        /* when a sharing tab last lost its line */
-    this.minute = [];
+    this.lately = new Map();   /* each AI's requests and calls in the last minute */
+    this.due = 0;            /* when the alarm is set for */
     this.backers = new Set();
     ctx.blockConcurrencyWhile(async () => {
       this.rec = (await ctx.storage.get('link')) || null;
       this.small = (await ctx.storage.get('small')) || null;
       this.times = (await ctx.storage.get('times')) || null;
+      this.due = (await ctx.storage.getAlarm()) || 0;
     });
     /* answers the tab's keep-alive without waking the object */
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); } catch (e) {}
@@ -48,29 +52,38 @@ export class Link {
       case 'auth': return json(await this.auth(b));
       case 'call': return json(await this.call(b));
       case 'approve': return json(await this.approve(b));
-      case 'token': return json(await this.token(b));
+      /* one at a time: two renewals of one token at once must see each other */
+      case 'token': return json(await (this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(() => this.token(b))));
       case 'revoke': return json(await this.revoke(b));
-      case 'put': this.small = { link: b.link, until: b.until }; await this.ctx.storage.put('small', this.small); await this.ctx.storage.setAlarm(b.until); return json({ ok: true });
+      case 'put': this.small = { link: b.link, until: b.until }; await this.ctx.storage.put('small', this.small); this.due = 0; await this.wake(b.until); return json({ ok: true });
       case 'take': { const s = this.small; if (!s) return json({}); this.small = null; await this.ctx.storage.deleteAll(); return json(s.until > this.now() ? { link: s.link } : {}); }
       case 'drop': if (this.small) { this.small = null; await this.ctx.storage.deleteAll(); } return json({ ok: true });
-      case 'few': return json(await this.few(b.kind));
+      case 'few': return json(await this.few(b.kind, b.by));
       default: return json({ error: 'no such request' }, 404);
     }
   }
 
-  /* ---- one more of a kind from an address? Kept in storage: this object is dropped when idle, and a count in memory would start again after each pause ---- */
-  async few(kind) {
-    const lim = kind === 'codes' ? LIMITS.codes : Object.prototype.hasOwnProperty.call(LIMITS.from, kind) ? LIMITS.from[kind] : null, t = this.now();
+  /* ---- one more of a kind? {ok, tight, m, h}: tight, that the whole site's figure is passed; m and h, how many in this minute and hour. by: how many times the figure.
+     Two numbers and when each began, kept in storage: this object is dropped when idle, and a count in memory would start again after each pause ---- */
+  async few(kind, by) {
+    const lim = kind === 'codes' ? LIMITS.codes : Object.prototype.hasOwnProperty.call(LIMITS.few, kind) ? LIMITS.few[kind] : null, t = this.now(), x = by > 1 ? by : 1;
     if (!lim) return { ok: false };
-    const all = this.times = this.times || {}, was = Object.keys(all).length, L = all[kind] = (all[kind] || []).filter(x => t - x < 3600e3);
-    if (L.length >= lim[1] || L.filter(x => t - x < 60e3).length >= lim[0]) return { ok: false };
-    L.push(t);
-    /* the count of the whole site is written at every tenth, to spare the day's allowance of writes */
-    this.wrote = (this.wrote || 0) + 1;
-    if (kind !== 'codes' || this.wrote % 10 === 1) await this.ctx.storage.put('times', all);
-    if (!was) await this.ctx.storage.setAlarm(t + 3600e3);
-    return { ok: true };
+    const all = this.times = this.times || {}, c = all[kind] = all[kind] || { m: t, mn: 0, h: t, hn: 0 };
+    if (t - c.m >= 60e3) { c.m = t; c.mn = 0; }
+    if (t - c.h >= 3600e3) { c.h = t; c.hn = 0; }
+    const over = c.mn >= lim[0] * x || c.hn >= lim[1] * x;
+    if (over && kind !== 'codes') return { ok: false };
+    c.mn++; c.hn++;
+    /* every try of letters is written. Lines are many and worth less: the first, then once they pause for a moment */
+    if (kind !== 'line' && kind !== 'lineOf') await this.ctx.storage.put('times', all);
+    else if (c.hn === 1) await this.ctx.storage.put('times', all);
+    else if (!this.later) { this.later = true; this.ctx.waitUntil(new Promise(res => setTimeout(() => { this.later = false; res(this.times && this.ctx.storage.put('times', this.times)); }, 1500))); }
+    await this.wake(t + 3600e3);
+    return { ok: true, tight: over, m: c.mn, h: c.hn };
   }
+
+  /* the alarm costs a write, so it is only set when it must ring sooner than it will: one that rings too early looks again and sets the next */
+  async wake(at) { if (this.due && this.due <= at) return; this.due = at; await this.ctx.storage.setAlarm(at); }
 
   /* ---- what is stored ---- */
   async save() {
@@ -80,14 +93,15 @@ export class Link {
     for (const g in r.grants) if (r.grants[g].until < t) delete r.grants[g];
     if (r.open && r.open <= t) { r.open = 0; r.other = false; r.code = ''; }
     const ends = [r.open, ...Object.values(r.codes).map(c => c.forget), ...Object.values(r.grants).map(g => g.until)].filter(Boolean);
-    if (!ends.length) { this.rec = null; await this.ctx.storage.deleteAll(); try { await this.ctx.storage.deleteAlarm(); } catch (e) {} return; }
+    if (!ends.length) { this.rec = null; this.due = 0; await this.ctx.storage.deleteAll(); try { await this.ctx.storage.deleteAlarm(); } catch (e) {} return; }
     await this.ctx.storage.put('link', r);
-    await this.ctx.storage.setAlarm(Math.min(...ends) + 1000);
+    await this.wake(Math.min(...ends) + 1000);
   }
   async alarm() {
+    this.due = 0;
     if (this.times) {
-      const t = this.now(), last = Math.max(0, ...Object.values(this.times).flat());
-      if (last + 3600e3 <= t) { this.times = null; await this.ctx.storage.deleteAll(); } else await this.ctx.storage.setAlarm(last + 3600e3);
+      const t = this.now(), last = Math.max(0, ...Object.values(this.times).map(c => c.h + 3600e3));
+      if (last <= t) { this.times = null; await this.ctx.storage.deleteAll(); } else await this.wake(last);
       return;
     }
     if (this.small) { if (this.small.until <= this.now()) { this.small = null; await this.ctx.storage.deleteAll(); } return; }
@@ -125,20 +139,18 @@ export class Link {
     const S = this.socks().filter(s => s.a.ok), on = S.find(s => s.a.share), t = this.now();
     for (const s of S) if (!only || s.ws === only) this.send(s.ws, { t: 'state', apps: this.apps(), agents: this.rec ? Object.values(this.rec.agents) : null, other: !!(this.rec && this.rec.other), open: this.rec && this.rec.open > t ? this.rec.open : 0, share: !on ? 'none' : on.ws === s.ws ? 'you' : 'other' });
   }
-  live(request) {
+  async live(request) {
     if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'a WebSocket is needed' }, 426);
-    const link = request.headers.get('x-link'), t = this.now();
-    for (const s of this.socks()) if (!s.a.ok && t - (s.a.at || 0) > LIMITS.hello) this.close(s.ws, 4002, 'no key');
-    /* the name of a link is no secret, so anyone who has seen it may open lines and say nothing. The oldest of those makes room for the person's own tab, and service.js
-       takes only so many lines a minute from one address. A flood from very many addresses at once could still keep the tab out while it lasts */
-    const mute = this.socks().filter(s => !s.a.ok && !s.a.gone).sort((x, y) => (x.a.at || 0) - (y.a.at || 0));
-    for (const s of mute.slice(0, Math.max(0, mute.length - LIMITS.mute))) { s.ws.serializeAttachment({ ...s.a, gone: true }); this.close(s.ws, 4002, 'no key'); }
+    /* the name of a link is no secret, since it is in every token. The key is: only the person's own browser gets a line */
+    const link = request.headers.get('x-link'), key = keyOf(request), t = this.now();
+    if (!isKey(key) || (await sha(key)) !== link) return json({ error: 'wrong key' }, 403);
+    for (const s of this.socks()) if (!s.a.ok && t - (s.a.at || 0) > LIMITS.hello) this.close(s.ws, 4002, 'said nothing');
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ ok: false, at: t, link, from: request.headers.get('x-from') || '' });
     /* the wait is handed to the runtime, or it may put this object to sleep with the line still open */
-    this.ctx.waitUntil(new Promise(res => setTimeout(() => { const a = server.deserializeAttachment() || {}; if (!a.ok && !a.gone) this.close(server, 4002, 'no key'); res(); }, LIMITS.hello)));
-    return new Response(null, { status: 101, webSocket: client });
+    this.ctx.waitUntil(new Promise(res => setTimeout(() => { const a = server.deserializeAttachment() || {}; if (!a.ok && !a.gone) this.close(server, 4002, 'said nothing'); res(); }, LIMITS.hello)));
+    return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTO } });
   }
   close(ws, code, why) { try { ws.close(code, why); } catch (e) {} }
 
@@ -158,7 +170,7 @@ export class Link {
     ws.serializeAttachment(a = { ...a, c });
     if (c.n > LIMITS.says || c.k > LIMITS.saysHour) { this.gone(ws); ws.serializeAttachment({ ...a, ok: false, share: false, gone: true }); return this.close(ws, 4008, 'too many messages'); }
     if (!a.ok) {
-      if (m.t !== 'hello' || !isKey(m.key) || (await sha(m.key)) !== a.link) return this.close(ws, 4003, 'wrong key');
+      if (m.t !== 'hello') return this.close(ws, 4002, 'no hello');
       return this.hello(ws, a, m);
     }
     if (m.t === 'open') return this.open(ws, a, m);
@@ -174,7 +186,7 @@ export class Link {
     if (!r) return;
     const G = Object.entries(r.grants), was = JSON.stringify([r.grants, r.agents, r.codes]);
     /* an AI that was connected with the letters may now be answered. One of the same kind that came that way before makes room */
-    if (m.t === 'allow') { for (const [k, g] of G) if (g.conn === m.conn && g.hold) { g.hold = false; for (const [j, o] of G) if (j !== k && o.typed && this.alike(o, g)) delete r.grants[j]; } } else if (m.t === 'cap') { for (const [, g] of G) if (g.conn === m.conn) g.cap = m.on ? 'change' : 'read'; } else {
+    if (m.t === 'allow') { for (const [k, g] of G) if (g.conn === m.conn && g.hold) { g.hold = false; this.fresh(g.conn); for (const [j, o] of G) if (j !== k && o.typed && this.alike(o, g)) delete r.grants[j]; } } else if (m.t === 'cap') { for (const [, g] of G) if (g.conn === m.conn) g.cap = m.on ? 'change' : 'read'; } else {
       for (const [k, g] of G) if (m.t === 'unlink' ? g.conn === m.conn : g.agent === m.slug) { delete r.grants[k]; for (const w of [...this.wait.values()]) if (w.conn === g.conn) w.done({ code: 'stopped' }); }
       if (m.t === 'unagent') { delete r.agents[m.slug]; for (const h in r.codes) if (r.codes[h].agent === m.slug) delete r.codes[h]; }
     }
@@ -190,7 +202,7 @@ export class Link {
     const rest = S.filter(s => s !== old);
     if (rest.length >= LIMITS.sockets) { this.send(ws, { t: 'refused', why: 'tabs' }); return this.close(ws, 4004, 'too many tabs'); }
     const share = !!m.share && !rest.some(s => s.a.share);
-    ws.serializeAttachment({ ok: true, link: a.link, from: a.from, c: a.c, look: old && old.a.look, tab, share, n: (old && old.a.n) || 0, day: (old && old.a.day) || '' });
+    ws.serializeAttachment({ ok: true, link: a.link, from: a.from, c: a.c, look: this.lk || (old && old.a.look), tab, share });
     if (this.rec && Array.isArray(m.agents)) await this.agentsSaid({ list: m.agents, rev: m.rev });
     this.state();
     if (share) {
@@ -204,7 +216,7 @@ export class Link {
     const other = this.socks().find(s => s.a.ok && s.a.share && s.ws !== ws);
     if (on && other && !take) return this.state(ws);
     if (on && other) other.ws.serializeAttachment({ ...other.a, share: false });
-    ws.serializeAttachment({ ...a, share: on, n: a.n || (other && other.a.n) || 0, day: a.day || (other && other.a.day) || '' });
+    ws.serializeAttachment({ ...a, share: on });
     if (!on) for (const w of [...this.wait.values()]) if (w.ws === ws) w.done({ code: 'stopped' });
     this.state();
     if (on) for (const f of [...this.backers]) f();
@@ -212,8 +224,9 @@ export class Link {
   /* "Connect an AI" was pressed: for 10 minutes a sign-in page may link to this browser. other: the person said it is an AI that is not on the list, the only time an
      address StoreyBook does not know may ask */
   async open(ws, a, m) {
-    /* each writes, so only so many from one address. The address's hash came with the line */
-    if (!(await this.dir('rate:' + (a.from || 'here'), 'few', { kind: 'open' })).ok) return this.send(ws, { t: 'refused', why: 'opens' });
+    /* each writes, so only so many: from this link, and, a much higher figure, from one address, which many people may share. The address's hash came with the line */
+    if (!(await this.dir('rate:' + (await sha('link:' + a.link)), 'few', { kind: 'openOf' })).ok) return this.send(ws, { t: 'refused', why: 'opens' });
+    if (!(await this.dir('rate:' + (a.from || 'here'), 'few', { kind: 'open' })).ok) return this.send(ws, { t: 'refused', why: 'many' });
     const code = newCode(), h = await sha(code), until = this.now() + LIMITS.open;
     const r = this.rec = this.rec || EMPTY(), was = r.code;
     r.open = until; r.code = h; r.other = !!m.other;
@@ -235,6 +248,7 @@ export class Link {
   async end(why) {
     const code = this.rec && this.rec.code;
     this.rec = null;
+    this.due = 0;
     for (const w of [...this.wait.values()]) w.done({ code: 'stopped' });
     await this.ctx.storage.deleteAll();
     try { await this.ctx.storage.deleteAlarm(); } catch (e) {}
@@ -279,7 +293,7 @@ export class Link {
     if (b.grant === 'authorization_code') {
       const k = readToken(b.code, 'c');
       if (!k) return bad;
-      const h = await sha(b.code), proof = await s256(b.verifier), pair = await this.pair(k.link, k.grant), r = this.rec, c = r && r.codes[h];
+      const h = await sha(b.code), proof = await s256(b.verifier), secret = random(), pair = await this.pair(k.link, k.grant, 1, secret), r = this.rec, c = r && r.codes[h];
       if (!c) return bad;
       /* a code used twice: whoever has it, nothing given out for it may live on */
       if (c.used) { const had = !!r.grants[c.grant]; delete r.grants[c.grant]; await this.save(); if (had) this.lost(); return bad; }
@@ -288,42 +302,56 @@ export class Link {
       const was = c.typed ? null : this.same(c);
       if (!was && this.apps().length >= LIMITS.apps) { await this.save(); return bad; }
       if (was) delete r.grants[was[0]];
-      r.grants[k.grant] = { conn: was ? was[1].conn : hexId(), app: c.app, kind: c.kind, agent: c.agent, cap: was ? was[1].cap : c.kind === 'unknown' || c.typed ? 'read' : 'change', typed: c.typed, hold: c.typed, client: c.client, redirect: c.redirect, resource: c.resource, site: c.site, at: t, used: t, ...pair.keep, old: [] };
+      r.grants[k.grant] = { conn: was ? was[1].conn : hexId(), app: c.app, kind: c.kind, agent: c.agent, cap: was ? was[1].cap : c.kind === 'unknown' || c.typed ? 'read' : 'change', typed: c.typed, hold: c.typed, client: c.client, redirect: c.redirect, resource: c.resource, site: c.site, at: t, used: t, secret, step: 1, until: t + LIMITS.refresh, turned: 0, rh: [pair.rh], acc: [pair.acc], rn: [t, 0, t, 0] };
       await this.save();
       this.tell({ t: 'linked', app: c.app, agent: c.agent, kind: c.kind, hold: c.typed });
       this.state();
       return pair.give;
     }
     if (b.grant === 'refresh_token') {
-      const k = readToken(b.refresh, 'r');
+      const k = readRefresh(b.refresh);
       if (!k) return bad;
-      const h = await sha(b.refresh), pair = await this.pair(k.link, k.grant), r = this.rec, g = r && r.grants[k.grant];
+      const h = await sha(b.refresh), r = this.rec, g = r && r.grants[k.grant];
       if (!g || g.client !== b.client || g.site !== b.site || (b.resource && b.resource !== g.resource)) return bad;
-      /* a refresh token used before: a copy is about, so this app's link ends */
-      if (g.old.includes(h) && !(g.old[0] === h && t - (g.turned || 0) < LIMITS.leeway && !g.again)) { delete r.grants[k.grant]; await this.save(); this.lost(); return bad; }
-      /* never given out by this grant, or older than those it remembers. Its name is in every token and code, so a right name proves nothing */
-      if (g.until < t || (g.rh !== h && !g.old.includes(h))) return bad;
-      pair.keep.until = Math.min(pair.keep.until, g.at + LIMITS.oldest);
-      /* the one just replaced, once, within the leeway: the app never got its answer, or asked twice at once */
-      if (g.rh !== h) { Object.assign(g, { pah: g.ah, pau: Math.min(g.au, t + LIMITS.leeway) }, pair.keep, { old: [h, g.rh, ...g.old.slice(1)].slice(0, 40), again: true, used: t }); await this.save(); return pair.give; }
-      g.again = false;
-      Object.assign(g, { pah: g.ah, pau: Math.min(g.au, t + LIMITS.leeway) }, pair.keep, { old: [g.rh, ...g.old].slice(0, 40), turned: t, used: t });
+      /* never given out by this sign-in. Its name is in every token and code, so a right name proves nothing, and what is made up ends nothing */
+      if ((await seal(g.secret, k.body)) !== k.seal || r.grants[k.grant] !== g) return bad;
+      /* one of the step before, for a moment more: the app never got its answer, or asked twice at once. It gets another answer of the same step */
+      const again = k.step === g.step - 1 && t - g.turned < LIMITS.leeway;
+      /* given out, and replaced since: a copy is about, so this app's link ends, however long ago it was */
+      if (k.step < g.step && !again) { delete r.grants[k.grant]; await this.save(); this.lost(); return bad; }
+      if (g.until < t || (!again && !g.rh.includes(h))) return bad;
+      /* each costs a write, and a thief would use them to stay ahead */
+      const n = g.rn;
+      if (t - n[0] >= 60e3) { n[0] = t; n[1] = 0; }
+      if (t - n[2] >= 86400e3) { n[2] = t; n[3] = 0; }
+      if (n[1] >= LIMITS.renew[0] || (again && g.rh.length >= LIMITS.twins)) return { error: 'slow_down', slow: 60 };
+      if (n[3] >= LIMITS.renew[1]) return { error: 'slow_down', slow: 3600 };
+      n[1]++; n[3]++;
+      const step = again ? g.step : g.step + 1, pair = await this.pair(k.link, k.grant, step, g.secret);
+      /* the person ended it meanwhile */
+      if (this.rec !== r || r.grants[k.grant] !== g) return bad;
+      /* a new step: what was given out for the one before is good for a moment more. A second answer of the same step: either may be used, until one of them is */
+      if (!again) { g.step = step; g.turned = t; g.rh = []; g.acc = g.acc.map(x => [x[0], Math.min(x[1], t + LIMITS.leeway)]); }
+      g.rh.push(pair.rh);
+      g.acc = g.acc.filter(x => x[1] >= t).concat([pair.acc]).slice(-2 * LIMITS.twins);
+      g.until = Math.min(t + LIMITS.refresh, g.at + LIMITS.oldest);
+      g.used = t;
       await this.save();
       return pair.give;
     }
     return { error: 'unsupported_grant_type' };
   }
-  async pair(link, grant) {
-    const access = makeToken('a', link, grant), refresh = makeToken('r', link, grant), t = this.now();
-    return { give: { access_token: access, token_type: 'Bearer', expires_in: LIMITS.access / 1000, refresh_token: refresh, scope: 'plan' }, keep: { ah: await sha(access), au: t + LIMITS.access, rh: await sha(refresh), until: t + LIMITS.refresh } };
+  async pair(link, grant, step, secret) {
+    const access = makeToken('a', link, grant), refresh = await makeRefresh(link, grant, step, secret), t = this.now();
+    return { give: { access_token: access, token_type: 'Bearer', expires_in: LIMITS.access / 1000, refresh_token: refresh, scope: 'plan' }, rh: await sha(refresh), acc: [await sha(access), t + LIMITS.access] };
   }
   lost(why) { if (!this.apps().length) this.tell({ t: 'ended', why: why || 'safety' }); this.state(); }
   async revoke({ token }) {
-    const k = readToken(token, 'r') || readToken(token, 'a');
+    const f = readRefresh(token), k = f || readToken(token, 'a');
     if (!k) return { ok: true };
     const h = await sha(token), r = this.rec, g = r && r.grants[k.grant];
-    /* any token this grant gave out: an app that lost the last answer and then disconnects holds an earlier one */
-    if (g && (g.ah === h || g.rh === h || g.pah === h || g.old.includes(h))) { delete r.grants[k.grant]; await this.save(); if (!this.apps().length) this.tell({ t: 'ended', why: 'app' }); this.state(); }
+    /* any token this sign-in gave out: an app that lost the last answer and then disconnects holds an earlier one */
+    if (g && (f ? (await seal(g.secret, f.body)) === f.seal : g.acc.some(x => x[0] === h))) { delete r.grants[k.grant]; await this.save(); if (!this.apps().length) this.tell({ t: 'ended', why: 'app' }); this.state(); }
     return { ok: true };
   }
 
@@ -333,45 +361,60 @@ export class Link {
     const k = readToken(token, 'a');
     if (!k) return { ok: false };
     const h = await sha(token), g = this.rec && this.rec.grants[k.grant], t = this.now();
-    if (!g || !(g.ah === h && g.au >= t || g.pah === h && g.pau >= t) || g.until < t || g.site !== site || g.agent !== agent) return { ok: false };
-    this.looks = (this.looks || []).filter(x => t - x < 60e3);
+    if (!g || !g.acc.some(x => x[0] === h && x[1] >= t) || g.until < t || g.site !== site || g.agent !== agent) return { ok: false };
     if (!inner) {
-      const D = this.look(), over = D.n >= LIMITS.looksDay;
-      if (over || this.looks.length >= LIMITS.looks) {
-        /* an AI in a loop: refusing it still costs the site a request each time, so after enough of them it is disconnected */
-        if (++D.no >= LIMITS.deaf) { delete this.rec.grants[k.grant]; D.no = 0; await this.save(); this.tell({ t: 'cut', app: g.app }); this.lost('busy'); return { ok: false }; }
-        return { ok: false, slow: over ? 3600 : 60 };
+      const no = this.look(g);
+      if (no) {
+        /* an AI in a loop: refusing it still costs the site a request each time, so after enough refusals of its own it is disconnected. Never for what the others did */
+        if (no.cut) { delete this.rec.grants[k.grant]; await this.save(); this.tell({ t: 'cut', app: g.app }); this.lost('busy'); return { ok: false }; }
+        if (no.write) await this.save();
+        return { ok: false, slow: no.slow };
       }
-      this.looks.push(t);
-      D.n++;
-      const s = this.socks().find(x => x.a.ok);
-      if (s) s.ws.serializeAttachment({ ...s.a, look: D });
-      if (D.n % 50 === 0) { this.rec.look = D; await this.save(); }
+      if (this.mine(g.conn)[0] % 50 === 0) await this.save();
     }
     const a = this.rec.agents[g.agent];
     if (!a) return { ok: false };
     if (t - g.used > 3600e3) { g.used = t; await this.save(); }
     return { ok: true, who: { agent: a.slug, name: a.name, perm: lower(a.perm, g.cap), disc: a.disc, app: g.app, conn: g.conn, hold: !!g.hold } };
   }
-  /* the day's requests of any kind: {day, n, no}, no being those refused. On the tab's line while there is one, and written at every fiftieth */
-  look() {
+  /* ---- the day's counts: {day, all, a: {connection: [requests, refused, calls]}}. Each AI has its own, so none can use up another's or get it disconnected; all is the link's
+     together. While a tab is open they ride on its line, which outlives a sleep of this object and costs no write; every fiftieth is written too. With no tab open, a
+     sleep can lose up to 49 ---- */
+  tally() {
     const day = new Date(this.now()).toISOString().slice(0, 10);
-    if (!this.lk || this.lk.day !== day) this.lk = { day, n: 0, no: 0 };
-    for (const x of [this.rec && this.rec.look, ...this.socks().map(s => s.a.look)]) if (x && x.day === day && x.n > this.lk.n) this.lk.n = x.n;
-    return this.lk;
+    if (this.lk && this.lk.day === day) return this.lk;
+    const L = this.lk = { day, all: 0, a: {} };
+    for (const x of [this.rec && this.rec.look, ...this.socks().map(s => s.a.look)]) if (x && x.day === day) { L.all = Math.max(L.all, x.all); for (const c in x.a) L.a[c] = (L.a[c] || [0, 0, 0]).map((n, i) => Math.max(n, x.a[c][i])); }
+    return L;
   }
-  /* counted exactly here. While a tab is open the day's count rides on its socket, which outlives a sleep of this object and costs no write */
-  count() {
-    const t = this.now(), day = new Date(t).toISOString().slice(0, 10), s = this.sharing(), a = s && s.a;
-    this.minute = this.minute.filter(x => t - x < 60e3);
-    if (this.minute.length >= LIMITS.perMinute) return 'minute';
-    if (this.today !== day) { this.today = day; this.dayN = 0; }
-    this.dayN = Math.max(this.dayN || 0, a && a.day === day ? a.n || 0 : 0, this.rec && this.rec.day === day ? this.rec.n || 0 : 0);
-    if (this.dayN >= LIMITS.perDay) return 'day';
-    this.minute.push(t);
-    this.dayN++;
-    if (s) s.ws.serializeAttachment({ ...a, day, n: this.dayN });
-    if (this.rec && this.dayN % 20 === 0) { this.rec.day = day; this.rec.n = this.dayN; this.ctx.waitUntil(this.save()); }
+  mine(conn) {
+    const L = this.tally();
+    if (!L.a[conn]) { const on = new Set(this.rec ? Object.values(this.rec.grants).map(g => g.conn) : []); for (const c in L.a) if (!on.has(c)) delete L.a[c]; L.a[conn] = [0, 0, 0]; }
+    return L.a[conn];
+  }
+  keep(every) { const L = this.lk; if (this.rec) this.rec.look = L; for (const s of this.socks()) if (s.a.ok) { s.ws.serializeAttachment({ ...s.a, look: L }); if (!every) break; } }
+  /* the person allowed it: what it asked while it waited is not held against it */
+  fresh(conn) { this.mine(conn).fill(0); this.keep(true); }
+  minute(conn, what) { const t = this.now(), k = what + conn, L = (this.lately.get(k) || []).filter(x => t - x < 60e3); this.lately.set(k, L); if (this.lately.size > 60) for (const [q, v] of this.lately) if (!v.length && q !== k) this.lately.delete(q); return L; }
+  /* one more request of any kind from this AI: null when it is within its own day and minute, or {slow: seconds, cut} */
+  look(g) {
+    const n = this.mine(g.conn), L = this.lk, M = this.minute(g.conn, 'l'), day = n[0] >= (g.hold ? LIMITS.holdDay : LIMITS.looksDay);
+    if (day || M.length >= LIMITS.looks) { n[1]++; this.keep(); return { cut: n[1] >= (g.hold ? LIMITS.holdDeaf : LIMITS.deaf), slow: day ? 3600 : 60, write: n[1] % 50 === 0 }; }
+    /* the link's own limit is nobody's in particular, so it only slows. One that is not allowed yet is not counted in it */
+    if (!g.hold) { if (L.all >= LIMITS.linkDay) return { slow: 3600 }; L.all++; }
+    M.push(this.now());
+    n[0]++;
+    this.keep();
+    return null;
+  }
+  /* and one more call to the tab */
+  count(conn) {
+    const n = this.mine(conn), M = this.minute(conn, 'c');
+    if (M.length >= LIMITS.perMinute) return 'minute';
+    if (n[2] >= LIMITS.perDay) return 'day';
+    M.push(this.now());
+    n[2]++;
+    this.keep();
     return '';
   }
   async call({ token, site, agent, tool, args }) {
@@ -379,9 +422,9 @@ export class Link {
     if (!ok) return { code: 'token' };
     if (!mayTool(who, tool)) return { code: 'perm' };
     if (who.hold) return { code: 'hold' };
-    const over = this.count();
+    const over = this.count(who.conn);
     if (over) return { code: over };
-    if (this.wait.size + this.backers.size >= LIMITS.waiting) return { code: 'busy' };
+    if (this.wait.size + this.backers.size >= LIMITS.waitingAll || [...this.wait.values()].filter(w => w.conn === who.conn).length >= LIMITS.waiting) return { code: 'busy' };
     let s = this.sharing();
     if (!s && this.now() - this.dropped < 60e3) { await this.back(); s = this.sharing(); }
     if (!s) return { code: this.socks().some(x => x.a.ok) ? 'paused' : 'closed' };

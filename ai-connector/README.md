@@ -33,17 +33,27 @@ browser), the person types the eight letters StoreyBook shows. Letters can be re
 to allow it, and it starts as read only. What is not solved: a stranger can still talk a person into typing the *stranger's* letters on a real StoreyBook page, and so link the
 person's AI to the stranger's plan. The page warns of it; it cannot tell.
 
-**A lost answer.** A refresh token just replaced works once more for 30 seconds, for an app that never got its answer or asked twice at once. After that, use of an old one ends
-that sign-in, as the standard asks. One that was never given out, or is too old to be remembered, is refused and ends nothing: anyone could make one up. A sign-in ends after 90
-days however much it is used.
+**A lost answer, and a stolen sign-in.** A refresh token just replaced works again for 30 seconds, for an app that never got its answer or asked twice at once. The answers of
+one renewal, up to four, are equal: each works until one of them has been used for the next renewal, and for 30 seconds after that. Any other use of an older one, however old, ends that sign-in, as the standard asks: a copy is about. StoreyBook
+knows its own old ones by a seal and a step number in them, and keeps no list. One that somebody made up has no good seal, is refused and ends nothing. An app that runs as two
+programs which each keep their own answer for longer than that is taken for a thief, and must be connected again: it should share one sign-in. One sign-in may be renewed 6
+times a minute and 100 times a day, and ends after 90 days however much it is used.
 
-**Limits** (all in `common.js`, all starting values). One address, or one IPv6 home network, may try letters 10 times a minute and 30 an hour, open 60 lines a minute, and so on; the whole site
-takes 200 tries of letters a minute. A line that says more than 60 things in a minute is closed. One AI gets 6,000 requests of any kind a day, then is slowed, then disconnected
-if it goes on. The counts are stored, so they hold when Cloudflare drops an idle object. Nobody is told by message when the site's limit is reached.
+**Limits** (all in `common.js`, all starting values). Counted for each AI by itself: 6,000 requests of any kind a day and 120 a minute, 2,000 calls to the plan a day. Past them it is
+slowed, and after 2,000 refusals of its own it is disconnected; the others go on. One that waits for Allow has 60 requests a day, and they are not taken from the others. All
+the AIs of one link together have 20,000 a day; past that they are slowed and none is disconnected. One link opens 200 lines and 20 sets of letters an hour. One network
+address may do far more than one person needs, since a class, an office or a mobile network may share one. Letters may be tried 20 times a minute and 100 an hour from one
+address; an IPv6 network is counted at its /64, and with higher figures at its /56 and /48. When the whole site has had 2,000 tries in a minute or 20,000 in an hour, nobody is shut
+out for that alone, but each address may only try 3 a minute and 10 an hour. Tries of letters are written at every one. The count of lines, and an AI's own count, are written now and
+then, so a pause in Cloudflare's object can forget a few. Nobody is told by message when the site's limit is reached.
+
+**The tab's line.** Its request must show the browser's link key (as a WebSocket protocol, since a page can set no other header), so knowing a link's name, which is in every token,
+gives nobody a line, and strangers cannot crowd the person's own tab out.
 
 **What the limits do not do.** They run in our own code, so a refused request has already cost one of the site's 100,000 free requests a day, which the whole site's functions share.
-Many addresses together can still use those up, or hold the site's limit on letters full so that nobody can sign in that way. Only something in front of the site stops
-that: a Cloudflare rate-limit rule on `/api/ai-connector/*`, or the paid plan with a spending alert. Both are the owner's to set. A rule must not be tight for one address on
+One script on one connection can use those up in a day, and then the connector and the site's AI service stop until 8 am Singapore time. On the free plan that is the whole
+harm: no bill comes of it. It can also use up the figure of an address it shares with others for up to an hour. Cloudflare's own rate-limit rules need a domain of our own; the site has none (only pages.dev), so **the
+limits in this code are the only guard there is**. The paid plan would need a spending alert first. If a domain is added later, a rule must not be tight for one address on
 `/api/ai-connector/mcp`, since one AI's servers send for all its people from few addresses.
 
 ## Run it on one computer
