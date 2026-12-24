@@ -31,7 +31,7 @@ function aiCatalogue(){return LIB.filter(l=>l.shape!=='set'&&(/* the site parts 
    tools do so with SB_AINEXT=1), or when asked for (the design team, which is new itself). Off, the text is what it was before 22 Dec 2026: check s-ai-held.
    Once scored, keep the new text and take AIN away */
 /* the new assistant (586-ai-page.js), behind ?newchat=1 until everything the old one does has been checked by hand */
-const NEWCHAT=(()=>{try{return new URLSearchParams(location.search).get('newchat')==='1'}catch(e){return false}})();
+const NEWCHAT=(()=>{try{return new URLSearchParams(location.search).get('newchat')==='1'||AIC_ON}catch(e){return false}})();
 const AI_NEXT=(()=>{try{return new URLSearchParams(location.search).get('ainext')==='1'}catch(e){return false}})();
 const aiHold=on=>(a,b)=>on?a:b||'',AIN=aiHold(AI_NEXT);
 function aiSystem(next){const AIN=aiHold(next===undefined?AI_NEXT:next);return`You are the design assistant inside StoreyBook, a floor plan and building planner. You change the plan by returning JSON commands that StoreyBook runs. The user sees your changes as a preview and accepts or undoes them.
