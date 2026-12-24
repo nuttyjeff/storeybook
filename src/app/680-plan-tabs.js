@@ -43,9 +43,9 @@ function newTab(plan,always){
   {const h=tabHost(curTab);let i=tabs.indexOf(h)+1;while(i<tabs.length&&tabs[i].inSite&&tabHost(tabs[i])===h)i++;tabs.splice(i,0,t)}saveTabData(t,plan);applyTab(t);return t;
 }
 function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
-function closeTab(t){
+function closeTab(t,asked){
   const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
-  if(isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
+  if(!asked&&isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
   if(t===curTab){clearTimeout(asT);leaveRoof()}
   /* a change made in the last second is in My plans before the tab goes */if(isDirty&&planWork(live)&&!twinHolds(live,t)){PLANS.put(live);PLANS.flush()}
   store.del('osk-tab-'+t.id);const i=planTabs().indexOf(t);tabs.splice(tabs.indexOf(t),1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}

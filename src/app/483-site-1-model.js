@@ -4,7 +4,7 @@
    block:'<plan id>'}: two of them with one plan id are two copies of one design, as components are in SketchUp.
    A plan without S.blocks or S.part never comes past the first line of anything here. */
 /* every number a site starts with or stops at. None is a rule of any code: "limit" is a limit of the app, "start" is a starting value a person can change (DECISIONS.md) */
-const SITE_NUM={designs:20/* limit: different designs on one site */,placed:100/* limit: blocks placed on one site, copies counted */};
+const SITE_NUM={designs:20/* limit: different designs on one site */,placed:100/* limit: blocks placed on one site, copies counted */,box:[20000,12000]/* start: mm, the rectangle of a block with nothing drawn in it */,gap:SP_START.gap*1000/* start: mm between blocks set side by side; the figure the site plan already uses */};
 const isBlk=o=>!!o&&o.t==='item'&&o.shape==='xblock';
 const planOf=t=>t===curTab?S:t.S,sitePlan=p=>!!(p&&p.blocks),inASite=t=>!!t&&!!(t.inSite||sitePlan(planOf(t)));
 const PID_OK=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v)&&!(v in{});
@@ -12,7 +12,7 @@ const blkText=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,' ').slice
 
 /* ---- cleaning, on opening a file (060-migrations.js) ---- */
 /* the box of a placed block. Null: it names no plan, so it is not a block */
-function blkNorm(n){if(!PID_OK(n.block))return null;n.cat='Site';n.at=isPair(n.at)?[+n.at[0],+n.at[1]]:[0,0];const g=blkText(n.tag,40).trim();if(g)n.tag=g;else delete n.tag;n.nests=false;n.pts=null;return n}
+function blkNorm(n){if(!PID_OK(n.block))return null;n.cat='Site';n.at=isPair(n.at)?[+n.at[0],+n.at[1]]:[0,0];const g=blkText(n.tag,40).trim();if(g)n.tag=g;else delete n.tag;/* where blocks may not stand is worked out from their outlines (blkCheck), not by the furniture check */n.nests=true;n.pts=null;return n}
 /* the list of designs: undefined when there is none */
 function blocksClean(b,objs,notes){if(!b||typeof b!=='object'||Array.isArray(b)||!b.defs||typeof b.defs!=='object'||Array.isArray(b.defs))return undefined;const out={v:1,defs:{},links:[]},K=Object.keys(b.defs).filter(PID_OK);
   if(K.length>SITE_NUM.designs&&notes)notes.push(`This site has ${K.length} designs. The first ${SITE_NUM.designs} were kept as blocks`);
