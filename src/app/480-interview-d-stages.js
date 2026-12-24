@@ -63,7 +63,7 @@ function ivSaidOf(st,read){const T=ivWords(st),s=T.join(' . '),N='('+IV_NW+')',A
   o.square=ivSizeBy(s,IV_SQ);o.garden=ivSizeBy(s,'gardens?');o.court=ivSizeBy(s,'courts?');
   o.lots=n(`\\b${N} (?:[a-z-]+ )?(?:car|parking|carpark) ?(?:park(?:ing)? ?)?(?:spaces?|lots?|bays?|places?)\\b|\\b${N} cars\\b|\\bparking for (?:about )?${N}\\b|\\bcar ?parks? (?:for|of|with) (?:about )?${N}\\b(?! ?(?:storeys?|decks?|levels?))|\\b${N} (?:lots|spaces|bays) in (?:an?|the) (?:[a-z-]+ ){0,3}(?:car ?park|parking)`,[1,2,3,4,5]);if(o.lots===0||o.lots==null&&/\b(?:zero|nil) (?:car|parking)\b/.test(s)){/* "0 car spaces": no car park */o.lots=null;o.out.car=false}o.moto=n(`\\b${N} (?:motorcycles?|motorbikes?)\\b`);
   o.park=ivParkSaid(T);
-  o.crowd=ivCrowd(s);o.cant=ivCant(s);o.nodraw=IV_NODRAW.filter(([,,w])=>ivSays(T,w)===true).map(([k])=>k);o.budget=/\bbudget\b[^.;]{0,60}/.exec(s);o.s=s;o.T=T;return o}
+  o.shape=shapeRead(T.join(' . '));o.crowd=ivCrowd(s);o.cant=ivCant(s);o.nodraw=IV_NODRAW.filter(([,,w])=>ivSays(T,w)===true).map(([k])=>k);o.budget=/\bbudget\b[^.;]{0,60}/.exec(s);o.s=s;o.T=T;return o}
 /* ---- new, or there already ---- */
 const ivPlaceQ=()=>INTERVIEW_Q.find(q=>q.id==='place');
 /* {v:'new'|'all'|'toilets', how:'ans'|'said'|'start'} */
