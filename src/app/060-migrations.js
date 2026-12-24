@@ -180,7 +180,7 @@ function migratePlan(raw,asIs){
   /* the thickness of room walls: a number, or no key and the caller says what it is (050-state.js) */if(!wallTOk(out.wallT))delete out.wallT;
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
   /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
-  out.north=((Math.round(num(out.north,0))%360)+360)%360;if(!out.pid||typeof out.pid!=='string')out.pid=uid();
+  out.north=((Math.round(num(out.north,0))%360)+360)%360;/* an id of the app's own shape, and never a name every plain object has ("constructor") */if(typeof out.pid!=='string'||!/^[\w-]{1,64}$/.test(out.pid)||out.pid in{})out.pid=uid();
   return{plan:out,notes,fileV};
 }
 
