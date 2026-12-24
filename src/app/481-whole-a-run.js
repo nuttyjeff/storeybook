@@ -66,7 +66,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
   if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
-  const R=clone(run.plan);if(!same)R.name=S.name;const C=teamCount(pre.S,R);
+  const R=clone(run.plan);if(!same)R.name=S.name;blkRunTake(R,same);const C=teamCount(pre.S,R);
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}

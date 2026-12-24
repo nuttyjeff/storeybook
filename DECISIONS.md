@@ -15,7 +15,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ### BL2. Where blocks behave differently from SketchUp components (24 Dec 2026)
 - **What it is.** A block is worked as a component is in SketchUp: move, copy and turn it as anything else, double-click to go in, Esc or a click outside to come out, copies change together, Make unique. These are different:
-  1. **A building is not stretched, flipped or exploded.** SketchUp does all three. Here a stretched building would have rooms and stairs of the wrong size. The app says to open the block and change it there.
+  1. **A building is not stretched, flipped, exploded or pushed and pulled in 3D.** SketchUp does all of these. Here a stretched building would have rooms and stairs of the wrong size. The app says to open the block and change it there.
   2. **Going in zooms to the block and shows its own floors**, with the neighbours in grey on the ground floor. SketchUp leaves the camera where it is.
   3. **The first change in a block that has copies asks once** whether to change them all or make this one unique. SketchUp changes them all without a word.
   4. **A block is turned square inside.** You draw it with its walls level even when it stands at an angle on the site; the neighbours are turned instead. SketchUp keeps the angle.

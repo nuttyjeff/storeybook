@@ -18,7 +18,7 @@ function applyTab(t){
   if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
   if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
   /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
-  curTab=t;S=t.S;blkLink();sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;{const h=tabHost(t);past=h.past||[];future=h.future||[]}pastBytes=past.reduce((n,s)=>n+s.length,0);pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
+  histTab=null;curTab=t;S=t.S;blkLink();sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;{const h=tabHost(t);past=h.past||[];future=h.future||[];histTab=h}pastBytes=past.reduce((n,s)=>n+s.length,0);pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
   if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
   $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;
   if(t.V){V.x=t.V.x;V.y=t.V.y;V.k=t.V.k;applyView();render()}else fit();
@@ -48,13 +48,13 @@ function closeTab(t,asked){
   if(!asked&&isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
   if(t===curTab){clearTimeout(asT);leaveRoof()}
   /* a change made in the last second is in My plans before the tab goes */if(isDirty&&planWork(live)&&!twinHolds(live,t)){PLANS.put(live);PLANS.flush()}
-  store.del('osk-tab-'+t.id);const i=planTabs().indexOf(t);tabs.splice(tabs.indexOf(t),1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
+  store.del('osk-tab-'+t.id);const i=planTabs().indexOf(t);tabs.splice(tabs.indexOf(t),1);/* the blocks of a site that closes are plans of their own again, each with its own steps */blkLink();if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
   if(!planTabs().length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
   if(t===curTab){const L=planTabs();applyTab(L[Math.min(Math.max(i,0),L.length-1)])}else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
 }
 function saveTabIndex(){store.set('osk-tabs',JSON.stringify({ids:tabs.filter(t=>!t.loose).map(t=>t.id),active:curTab&&curTab.id}))}
 let tabDragging=false;
-function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */blkLink();if(tabDragging)return;const L=planTabs(),act=tabHost(curTab);el.classList.toggle('single',L.length<2);
+function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e){}setTimeout(()=>{const a=el.querySelector('.ptab.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'})},0);if(curTab){if(curTab._nm!=null&&curTab._nm!==S.name)campusRenamed(curTab._nm,S.name);curTab._nm=S.name}/* a tab being dragged must not be rebuilt under the pointer (autosave redraws the tabs) */blkLink();if(tabDragging)return;const L=planTabs(),act=tabHost(curTab);L.forEach(t=>{t.shown=true});el.classList.toggle('single',L.length<2);
   /* the keyboard focus stays where it was in the strip: autosave redraws the tabs, and a lost focus made every Tab press after it switch 2D and 3D */
   const fa=document.activeElement,fk=!fa||!el.contains(fa)?null:fa.id==='ptab-add'?'#ptab-add':fa.dataset.tabClose?`[data-tab-close="${fa.dataset.tabClose}"]`:fa.dataset.tab?`[data-tab="${fa.dataset.tab}"]`:null;
   el.innerHTML=L.map(t=>{const on=t===act,cur=t===curTab,nm=cur?S.name:t.S.name,dt=(cur?dirty:t.dirty)||tabs.some(x=>x.inSite&&tabHost(x)===t&&(x===curTab?dirty:x.dirty));

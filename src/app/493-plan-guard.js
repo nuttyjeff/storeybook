@@ -29,7 +29,7 @@ function twinScan(){const seen=new Set();tabs.forEach(t=>{if(twinOf(t))return;co
 /* the first edit of a copy (called for every edit, so the quick way out comes first) */
 function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;const plan=t===curTab?S:t.S;if(!twinOf(t)){t.twin=null;return}const was=t.twin,o=t.twinWith;
   /* an edit made before My plans has answered: the answer takes milliseconds, and until then nothing is written to My plans */if(t.twinWait)return;
-  plan.pid=twinPid(was,t);t.twin=null;t.twinWith=null;t.ownOf=was;t.own=plan.pid;if(TUT&&TUT.pid===was&&TUT.on)TUT.pid=plan.pid;
+  plan.pid=twinPid(was,t);t.twin=null;t.twinWith=null;t.ownOf=was;t.own=plan.pid;if(plan.blocks)blkTwin(t);if(TUT&&TUT.pid===was&&TUT.on)TUT.pid=plan.pid;
   /* both tabs opened from one file on disk: Save here would write over the other's file, so this copy asks for a file of its own */
   const ofh=o&&tabs.includes(o)&&o.fileHandle;if(t===curTab&&ofh&&fileHandle&&ofh.name===fileHandle.name){fileHandle=null;AS.fileNote='a separate copy, not saved to a file'}
   toast(`This copy of "${plan.name}" is now a plan of its own in My plans`)}
