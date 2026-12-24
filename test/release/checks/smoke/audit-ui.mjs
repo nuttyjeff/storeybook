@@ -65,13 +65,16 @@ export const checks=[
       for(const [k,q] of [['lib','#d-lib'],['insp','#d-insp'],['draw','.psheet:not([hidden])']]){document.querySelector('#mbar [data-m='+k+']').click();await W(450);const e=document.querySelector(q),x=e.getBoundingClientRect(),at=(X,Y)=>document.elementFromPoint(X,Y);
         /* the sheet's own foot is on top there, and a tap in the strip beside the bar does not reach the plan */
         r[k]={clear:Math.round(m.top-x.bottom),foot:e.contains(at(x.left+x.width/2,x.bottom-6)),strip:!at(3,m.top+m.height/2).closest('#plan')};document.querySelector('#mbar [data-m='+k+']').click();await W(350)}
+      /* a tool's strip above the bar: its drop-down is a pill, and it waits while a sheet is open instead of lying on the sheet's buttons */
+      r.strips=[];for(const [t,q] of [['trunk','#svcstrip'],['carp','#carpstrip'],['walltype','#wtstrip']]){window.__osp.setTool(t);await W(300);const e=document.querySelector(q),on=()=>!!e&&e.getClientRects().length>0,c=e&&getComputedStyle(e.querySelector('select')),a=on(),pill=!!c&&parseFloat(c.borderTopLeftRadius)>=20&&Math.round(e.querySelector('select').getBoundingClientRect().height)>=40;
+        document.querySelector('#mbar [data-m=insp]').click();await W(350);const under=on();document.querySelector('#mbar [data-m=insp]').click();await W(350);r.strips.push([a,pill,under,on()].join());window.__osp.setTool('select')}
       window.__osp.tutStart(0);await W(700);r.dot=OV('#ai-dot','#tut');r.auto=HIT('#tut [data-ta=auto]');return r});
     await ev(pg,()=>{document.querySelector('#m-ai').click()});await pg.waitForTimeout(400);d.send=await ev(pg,()=>{const y=q=>Math.round(document.querySelector(q).getBoundingClientRect().top);return y('#ai-send')-y('#ai-panel [data-ai=attach]')});
     await ev(pg,()=>document.querySelector('#ai-panel [data-ai=prog]').click());await pg.waitForTimeout(400);d.tabs=await ev(pg,()=>{const r=[...document.querySelectorAll('#prog-tabs button')].map(e=>[e.getBoundingClientRect(),e.scrollWidth-e.clientWidth]);return r.filter((x,i)=>x[1]>1||(i&&x[0].left<r[i-1][0].right-0.5)).length});
     d.errs=pg.errs.slice(0,3)}catch(e){d.err=e.message.split('\n')[0]}await pg.ctx.close().catch(()=>{});
     const ok=s=>s&&s.clear>=0&&s.foot&&s.strip;
-    add(R,'s-pill-phone','Phone: the bar of five floats clear of the three edges with keys at least 44 px high; the Library, Details and Draw sheets stand on it with their foot in sight, and a tap beside the bar does not reach the plan; the assistant\'s round button keeps off the tutorial card; Send stands beside Attach; the Programme\'s tabs do not run into each other',
-      !d.err&&d.gap.every(v=>v>=8)&&d.keys>=44&&ok(d.lib)&&ok(d.insp)&&ok(d.draw)&&d.dot===0&&d.auto==='ok'&&Math.abs(d.send)<8&&d.tabs===0&&!d.errs.length,d)
+    add(R,'s-pill-phone','Phone: the bar of five floats clear of the three edges with keys at least 44 px high; the Library, Details and Draw sheets stand on it with their foot in sight, and a tap beside the bar does not reach the plan; the assistant\'s round button keeps off the tutorial card; Send stands beside Attach; the Programme\'s tabs do not run into each other; the strips of Services, Carpentry and Wall type have a pill drop-down of 40 px or more and step aside while a sheet is open',
+      !d.err&&d.gap.every(v=>v>=8)&&d.keys>=44&&ok(d.lib)&&ok(d.insp)&&ok(d.draw)&&d.dot===0&&d.auto==='ok'&&Math.abs(d.send)<8&&d.tabs===0&&d.strips.every(x=>x==='true,true,false,true')&&!d.errs.length,d)
   return R}},
 {id:'s-pill-forced',open:false,
  run:async(_,{b,add})=>{const R=[];const {open}=helpers(b);let d={};const pg=await open({viewport:{width:1280,height:800},forcedColors:'active'});try{

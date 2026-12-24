@@ -44,7 +44,7 @@ function toastSoon(m){const t=$('#toast');let n=0;const f=()=>{if(!t||t.hidden)r
 /* each colour stays with its word when the comparison key wraps on a narrow screen (the orange square stood at the end of one line, "changed" on the next) */
 .cmp-legend .cmp-k{white-space:nowrap;display:inline-flex;align-items:center;gap:inherit}
 /* touch: Exit walk stands at the end of the 3D bar and stays in sight while the rest of the bar scrolls (it was cut off on a phone and out of sight on an iPad, where there is no Esc) */
-html.touch #main.walking .v3bar #v3-walk{position:sticky;right:0;z-index:2;flex:none;min-height:44px!important;padding-inline:14px;box-shadow:0 0 0 6px var(--panel)}
+html.touch #main.walking .v3bar #v3-walk{position:sticky;right:0;z-index:2;flex:none;min-height:44px!important;padding-inline:14px;box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 6px var(--panel)}
 html.touch #main.walking .v3bar{scroll-padding-right:112px}
 /* touch: the main actions are 44 px (owner, 23 Dec 2026): Accept, Undo, Exit walk, Done, Send, Next */
 html.touch :is(#ai-bar,#ai-pend,#ai-wstrip) :is([data-ai=accept],[data-ai=reject],[data-aip=accept],[data-aip=reject],[data-ws=accept],[data-ws=reject]),

@@ -18,7 +18,7 @@
 /* Corners: five sizes, and one list for each. A new rounded thing joins a list here, or uses the same name in its own file's styles; the build refuses other sizes.
    Full pill: buttons, one-line fields, drop-downs, chips, switches, tabs. 24: phone sheets and dialogs. 20: panels, menus, messages, and a button whose words may take two lines.
    12: text boxes, boxes and rows inside a panel. 6: colour squares, key caps, cells in a table. A circle is 50%, and a colour key of 11 px keeps its 3 */
-.btn,.chip,.seg,.sw span,.badge,.fire-badge,.search,.fld input,.fld select,.fld3 input,.fld3 select,.set select,.v3wall select,.ly-disc select,#ai-rounds,#mig-tol,.sun-ctl,.sun-lat input,.fbar input,.prog-f input,.prog-f select,.ai-bf input,.cmp-cl,.kb-tabs button,.pname input,.status,.ptab,.coords,.pstrip,.paintstrip,.d3-badge,.bld-lbl,.rename-in,.tabs button,.prog-tabs button,.ai-chip,.meter,.mbar,.mbar button,.grab{border-radius:var(--r-pill)}
+.btn,.chip,.seg,.sw span,.badge,.fire-badge,.search,.fld input,.fld select,.fld3 input,.fld3 select,.set select,.v3wall select,.ly-disc select,#ai-rounds,#mig-tol,.sun-ctl,.sun-lat input,.fbar input,.prog-f input,.prog-f select,.ai-bf input,.cmp-cl,.kb-tabs button,.pname input,.status,.ptab,.coords,.pstrip,.paintstrip,.paintstrip select,.d3-badge,.bld-lbl,.rename-in,.tabs button,.prog-tabs button,.ai-chip,.meter,.mbar,.mbar button,.grab{border-radius:var(--r-pill)}
 .dock,.keys-card,.ai-panel,.psheet{border-radius:var(--r-sheet)}
 .row .btn,.iv-opts .btn,.iv-as .btn,.sun-bar,.toast,.hint,.walk-hud,.v3bar,.fbar,.upd,.ai-bar,.cmp-legend,.sz-legend,.drawer,.pop,.cmdk-box,.ptile{border-radius:var(--r-l)}
 /* a tool is an icon over a word: a round end would cut the word */.dock .btn,textarea,.logo,.walk-map,.lib-cat,.lib-row,.lib-tpl,.mi,.ly,.cmdk-it,.tot div,.cost-tot,.firebox,.fire-banner,.migbox,.lvl,.copybox,.pin-item,.snap-row,.snap-cmp,.cmp-grp,.prog-lock,#plans-list,.dvar button,.kb,.ai-m,.iv-card,.iv-tight,.guide-main .tip{border-radius:var(--r-m)}
@@ -501,7 +501,9 @@ html.touch button,html.touch [role=button],html.touch .btn{touch-action:manipula
   .pstrip{display:flex;align-items:center;gap:10px;position:absolute;left:10px;right:10px;bottom:calc(var(--mb) + 4px);background:var(--accent);color:var(--accent-ink);padding:6px 6px 6px 16px;font-size:13px;z-index:28;box-shadow:var(--shadow)}
   /* paint on phones: a swatch strip above the bar instead of the Details sheet */
   .paintstrip{display:flex;align-items:center;gap:8px;position:absolute;left:10px;right:10px;bottom:calc(var(--mb) + 4px);background:var(--panel);padding:6px;z-index:28;box-shadow:var(--shadow)}
-  .paintstrip[hidden]{display:none}
+  /* a sheet that is open lies where the strip is: the strip waits until it closes */
+  .paintstrip[hidden],#main:has(.drawer:not([hidden]),.psheet:not([hidden]))>.paintstrip{display:none}
+  .paintstrip select{min-height:40px;border:1px solid var(--ctl);background-color:var(--panel);color:var(--ink);padding:0 14px}
   .paintstrip .pps{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 4px}.paintstrip .pps::-webkit-scrollbar{display:none}
   .paintstrip .psw{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line)}.paintstrip .psw.on{outline:3px solid var(--accent);outline-offset:1px}
   .paintstrip .pcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
