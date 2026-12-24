@@ -1,0 +1,2 @@
+/* ================= test hook: the look of a designed building (483-look.js) ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{lookRead:t=>lookRead(t),lookStart:(k,n,s)=>lookStart(k,n,s),lookPut:o=>{const r=lookPut(o);render();if(is3D)build3D();return r},lookStrip:()=>{lookStrip(S);render()},lookOff:v=>{LOOK.off=!!v},lookItems:()=>siteObjs().filter(o=>o.spid==='look'),LOOKS:()=>LOOKS.map(q=>q.id)});/*@end-dev-only*/

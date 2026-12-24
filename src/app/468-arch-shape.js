@@ -12,6 +12,8 @@ function shapeRead(t){const s=' '+String(t||'').toLowerCase().replace(/\s+/g,' '
   const W='(round|circular|oval|elliptical|curved|crescent|horseshoe|triangular|hexagonal|octagonal|pentagonal)';
   if(((m=new RegExp(`\\b${W}(?:[- ]shaped?)? (?!the |a |an |our |this )(?:(?!fa[cç]ade|glass|roof|wall|window|table)[a-z0-9-]+ ){0,2}${of}\\b`).exec(s))||(m=new RegExp(`\\b${of} (?:that is |which is |is |should be |must be |to be |in a )${W}\\b`).exec(s)))&&!no(m.index)){const a=m[1]||m[2];return{k:null,say:`a ${a} floor`.replace(/^a (?=[aeiou])/,'an ')}}
   return null}
+/* the words without the shape of the building, for the list of rooms: "an L-shaped office for 250 people" is an office, not a room by the name of L-shaped office that then does not fit (24 Dec 2026) */
+const shapeOff=t=>String(t||'').replace(/\b[luthcyxzef][- ]?shaped? (?=(?:(?:open|new|modern|[a-z]+-stor(?:e?y|ied)) ){0,2}(?:office|building|block|tower|floor ?plan|hostel|school|clinic|hotel|factory|house|library|warehouse|headquarters)s?\b)/gi,'');
 /* the outline of a bar and its wings in a box of w x h mm, its corner at 0,0. The long bar is along the front (the largest y), the wings run back from it */
 const shapeBar=(k,w,h)=>Math.round(Math.max(SHAPE_BAR[0],Math.min(SHAPE_BAR[1],(k==='l'?w+h:w+2*h)/SHAPE_K[k].by))/100)*100,shapeArea=(k,w,h)=>{const d=shapeBar(k,w,h);return k==='l'?d*(w+h-d):d*(w+2*(h-d))};
 const shapePts=(k,w,h)=>{const d=shapeBar(k,w,h);return k==='l'?[[0,0],[d,0],[d,h-d],[w,h-d],[w,h],[0,h]]:[[0,0],[d,0],[d,h-d],[w-d,h-d],[w-d,0],[w,0],[w,h],[0,h]]};

@@ -98,5 +98,5 @@ async function mapUse(){if(MW.busy||!MW.done)return;const why=plotBad(mwPlot());
   try{const st=$('#mp-stage'),tz=mwTZ(),f=Math.pow(2,MW.z-tz),c=mapPx(MW.c[0],MW.c[1],tz),w=Math.min(MAP_PIC_MAX,Math.floor(st.clientWidth/f)),h=Math.min(MAP_PIC_MAX,Math.floor(st.clientHeight/f)),m=mapClean({s:MAP.src,z:tz,x:c[0]-w/2,y:c[1]-h/2,w,h});if(!m)throw new Error('The map cannot be used at this place');
     const pic=await mapPicture(m),z=mapSize(m),mm=mapMM(MW.pts,z.nw);
     Object.assign(SP,{src:pic.src,w:pic.w,h:pic.h,name:'Map: '+mapSrc().name,pts:mm.map(p=>[p[0]/pic.mpp,p[1]/pic.mpp]),scale:{mpp:pic.mpp,how:'the map projection'},north:0,setback:''});const o=spPlace();if(!o)throw new Error('The plot could not be placed');
-    S.underlay.map=m;S.underlay.op=0.9;delete S.underlay.site;syncUnder();mapClose();MW.pts=[];MW.done=false;fit();markDirty();plotOpen()}
+    S.underlay.map=m;S.underlay.op=0.9;delete S.underlay.site;syncUnder();mapClose();MW.pts=[];MW.done=false;fit();markDirty();/* a request that was waiting for this plot goes on (578) */if(!likeBack())plotOpen()}
   catch(e){console.error(e);MW.note=(e.message||String(e))+'.'}finally{MW.busy=false;mwSide()}}

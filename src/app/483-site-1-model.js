@@ -81,7 +81,7 @@ function blkPrune(h){const L=blkTabs(h).filter(t=>t.loose&&t!==curTab);if(!L.len
 /* ---- one history for the site ----
    The site's own tab holds the one list of steps, whichever of its plans is on screen (captureTab and applyTab read and write it there). A step is a text, as in any plan. In a
    site it also says whose it is ("pid", at its end), or it holds several plans: {"group":[{"pid","st"}],"label","pid"} */
-const siteUndoPart=()=>S&&(S.blocks||S.part)?Object.assign({},S.blocks?{blocks:S.blocks}:null,S.part?{part:S.part}:null,{pid:S.pid}):null;
+const siteUndoPart=()=>S&&(S.blocks||S.part)?Object.assign({},S.blocks?{blocks:S.blocks}:null,S.part?{part:S.part}:null):null;
 const histPid=e=>{const m=/,"pid":"([\w-]+)"(?:,"show":\{[^{}]*\})?(?:,"ai":1)?\}$/.exec(e.slice(-400));return m?m[1]:null};
 const histRead=e=>{if(e.startsWith('{"group":')){const g=JSON.parse(e);return{list:g.group,label:g.label||'',group:true}}return{list:[{pid:histPid(e),st:e}],label:''}};
 /* the same step with whose it is */
@@ -108,7 +108,7 @@ function histNext(pre,t,after){t=t||curTab;if(!inASite(t)&&!planOf(t).part)retur
 /* a plan that is not on screen, put back to a step: what restoreState does, with nothing drawn */
 function blkPut(t,st){if(t===curTab)return restoreState(st);const o=JSON.parse(st),p=t.S;['objs','locked','name','bld'].forEach(k=>{if(o[k]!=null)p[k]=o[k]});p.locked=!!o.locked;p.north=num(o.north,0);p.notes=o.notes||'';p.pins=o.pins||[];
   ['style','section','fire','cost','brief','prog','site','axes','sheets','elec','design','blocks','part'].forEach(k=>{if(o[k])p[k]=o[k];else delete p[k]});['guides','scenes'].forEach(k=>{if(Array.isArray(o[k])&&o[k].length)p[k]=o[k];else delete p[k]});
-  if(o.comps&&Object.keys(o.comps).length)p.comps=o.comps;else delete p.comps;if(o.svz===1)p.svz=1;else delete p.svz;if(wallTOk(o.wallT))p.wallT=o.wallT;withPlan(t,()=>rvRestore(o.rv));
+  /* the agreed brief (485): a step from before it was kept says nothing of it */if(o.agreed)p.agreed=o.agreed;else if(o.agreed===null)delete p.agreed;if(o.comps&&Object.keys(o.comps).length)p.comps=o.comps;else delete p.comps;if(o.svz===1)p.svz=1;else delete p.svz;if(wallTOk(o.wallT))p.wallT=o.wallT;withPlan(t,()=>rvRestore(o.rv));
   p.underlay=o.u?Object.assign({},o.u,{src:underCache[o.u.uid]||p.underlay&&p.underlay.uid===o.u.uid&&p.underlay.src||null}):null;if(o.roof)syncFloorIn(p);t.dirty=true;return null}
 /* a preview waits on this plan */
 const blkBusy=t=>t===curTab?!!AI.pending:!!t.aiPend;
