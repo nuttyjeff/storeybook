@@ -381,7 +381,7 @@ function suParallel(on){/* from the plan it opens 3D first, as the View commands
 const suXmats=new Map();
 function suXrayApply(on){if(!T3)return;if(!on){suXmats.forEach((v,m)=>{m.transparent=v[0];m.opacity=v[1];m.depthWrite=v[2];m.needsUpdate=true});suXmats.clear();T3.need=true;return}
   T3.group.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m||suXmats.has(m))return;suXmats.set(m,[m.transparent,m.opacity,m.depthWrite]);m.transparent=true;m.opacity=Math.min(m.opacity,0.45);m.depthWrite=false;m.needsUpdate=true})});T3.need=true}
-function suXray(on){SU.xray=on===undefined?!SU.xray:on;if(is3D)suXrayApply(SU.xray);toast(SU.xray?'X-ray on':'X-ray off')}
+function suXray(on){/* each view keeps its own: the Building view's is 498-xray-a-scene.js */if(is3D&&bldView){bxSet(on);toast(BV.xray?'X-ray on':'X-ray off');return}SU.xray=on===undefined?!SU.xray:on;if(is3D)suXrayApply(SU.xray);toast(SU.xray?'X-ray on':'X-ray off')}
 
 
 /* ---- Scenes: saved views as tabs across the top of the plan, saved with the plan ---- */
