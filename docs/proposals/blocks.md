@@ -213,7 +213,7 @@ S.part = { site:"<site pid>" }
 - **Everything outside** (boundary, square, car park, roads, trees, map, height) lives in the site plan only.
 - **Linkways and bridges are kept from Campus.** A road, sheltered linkway or bridge drawn by points is a ground object like today's Road. A link between two buildings names the two **objects** (not plan names, as Campus does), so it follows them and works for copies.
 - `siteBuilding(a)` returns the blocks' outlines when the plan is a site, and `siteOver()` their tops.
-- **Cleaning on opening** (`060`): `S.blocks` and `S.part` get their own cleaners and join `PLAN_KEYS`; today an unknown key is only checked for depth. Ids pass `SAFE_ID`, names are cut and escaped, the interview record is not read before slice 4, so until then it is left out on opening, and what reads it brings a cleaner of its own (`ivLift` passes a record marked `v:2` untouched), a link to an object that is not there is dropped and said. Both keys join `snapState` and `restoreState`.
+- **Cleaning on opening** (`060`): `S.blocks` and `S.part` get their own cleaners and join `PLAN_KEYS`; today an unknown key is only checked for depth. Ids pass `SAFE_ID`, names are cut and escaped, the interview record is not read before slice 5, so until then it is left out on opening, and what reads it brings a cleaner of its own (`ivLift` passes a record marked `v:2` untouched), a link to an object that is not there is dropped and said. Both keys join `snapState` and `restoreState`.
 
 ### A military camp
 
