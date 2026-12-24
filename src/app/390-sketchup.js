@@ -172,7 +172,7 @@ function suSVG(){/* runs as the plan's overlay is drawn, after the objects: fade
 /* ---- pointer: these tools run ahead of the plan's own pointer handling ---- */
 svg.addEventListener('pointerdown',ev=>{
   const rectTool=(tool==='room'||tool==='shape-rect')&&SU.rect;if((SU_TOOLS.indexOf(tool)<0||tool==='su-push')&&!rectTool)return;
-  if(ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)});if(pointers.size>0){/* a second finger is a view gesture (pinch or pan), never a second click */SU.downAt=null;if(SU.er){SU.er=null;drawOverlay()}return}pointers.set(ev.pointerId,[ev.clientX,ev.clientY,now])}
+  if(ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)});if(pointers.size>0){/* a second finger is a view gesture (pinch or pan), never a second click */SU.downAt=null;if(SU.er){SU.er=null;drawOverlay()}return}pointers.set(ev.pointerId,[ev.clientX,ev.clientY,now]);/* what an earlier touch had selected is no longer what a pinch puts back: it may be undone by now (found by the random actions on an iPad, 24 Dec 2026) */selBeforeTouch=null}
   ev.stopImmediatePropagation();ev.preventDefault();closePops();const w=pointerWorld(ev);SU.cur=w;SU.downAt=[ev.clientX,ev.clientY];
   if(ev.pointerType!=='mouse'&&suBusy()&&!SU.er)suPtrMove(ev);
   if(rectTool){const b=pointSnap(w,{alt:ev.altKey}).p;const a=SU.rect.a;SU.rect=null;rectFinish(a,b);updateHint();vcbSync();return}
@@ -550,7 +550,7 @@ function suChipFor(){const L=SU.last;if(!L||L.kind!=='pp')return;if(!suChip){suC
   host.addEventListener('pointerup',e=>{const p=SU.pp;if(!p||tool!=='su-push')return;e.stopImmediatePropagation();if(p.down&&Math.hypot(e.clientX-p.down[0],e.clientY-p.down[1])>6){suPPCommit()}else{p.armed=true;p.down=null;updateHint()}},true);
 })();
 /* 2D: click what to set, then type the height */
-svg.addEventListener('pointerdown',ev=>{if(tool!=='su-push'||ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){if(pointers.size>0)return;pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()])}ev.stopImmediatePropagation();ev.preventDefault();const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;const t=suPPTarget(o,false);if(!t){if(!o)toast('Click an item, a room or a wall');return}
+svg.addEventListener('pointerdown',ev=>{if(tool!=='su-push'||ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){if(pointers.size>0)return;pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()]);selBeforeTouch=null}ev.stopImmediatePropagation();ev.preventDefault();const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;const t=suPPTarget(o,false);if(!t){if(!o)toast('Click an item, a room or a wall');return}
   sel=new Set([o.id]);SU.last={kind:'pp',t,ids:t.ids,copies:[],v:t.get()};SU.last.sig=suSig();SU.last.pl=-1;render();renderInspector();updateHint();vcbSync();suChipFor()},true);
 /* Settings › Keys and tools: switch between StoreyBook's keys and SketchUp's */
 (()=>{const pop=$('#pop-set');if(!pop)return;const h=pop.querySelector('h3');const box=document.createElement('div');
