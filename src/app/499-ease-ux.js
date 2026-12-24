@@ -40,7 +40,7 @@ setTimeout(()=>{const fb=$('#b-floor');if(!fb||!window.ResizeObserver)return;con
    example's own message, which says where Plan and 3D are). It waits at most 20 s; a newer message on screen by then is not replaced either */
 function toastSoon(m){const t=$('#toast');let n=0;const f=()=>{if(!t||t.hidden)return toast(m);if(++n<40)setTimeout(f,500)};f()}
 {const st=document.createElement('style');st.textContent=`
-@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar.in3d{left:8px;right:8px;transform:none;max-width:none}#ai-bar.in3d>span{flex:1 1 150px;min-width:0}}
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar.in3d{left:8px;right:8px;transform:none;max-width:none}#ai-bar.in3d>span{flex:1 1 92px;min-width:0}}
 /* each colour stays with its word when the comparison key wraps on a narrow screen (the orange square stood at the end of one line, "changed" on the next) */
 .cmp-legend .cmp-k{white-space:nowrap;display:inline-flex;align-items:center;gap:inherit}
 /* touch: Exit walk stands at the end of the 3D bar and stays in sight while the rest of the bar scrolls (it was cut off on a phone and out of sight on an iPad, where there is no Esc) */
