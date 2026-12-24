@@ -1,0 +1,16 @@
+/* ================= floor planner: what is left over, spread along its row (468-arch-plan.js calls it) =================
+   archSnug gives a piece of floor to one room beside it. A piece too big for one room is shared here by all the rooms in line with it: each comes out a little wider and the
+   piece is gone. Only a plain rectangle in a row of plain rooms of the same depth; the core, corridors, open spaces and rooms cut into others are never moved, and a plant room keeps its size.
+   STARTING VALUES, not rules. most: how many times its size a room may come out, where the app chose that size, and where the person gave it; wee: a piece this small (m2) may stay */
+const ARCH_SPREAD={app:1.6,own:1.2,wee:2};
+function archSpread(G,ids,isCor){const rectOf=v=>{let a=1e9,b=-1,c=1e9,d=-1,n=0;for(let k=0;k<G.own.length;k++)if(G.own[k]===v){const i=k%G.nx,j=(k/G.nx)|0;n++;if(i<a)a=i;if(i>b)b=i;if(j<c)c=j;if(j>d)d=j}return n&&n===(b-a+1)*(d-c+1)?{x0:G.xs[a],x1:G.xs[b+1],y0:G.ys[c],y1:G.ys[d+1]}:null},near=(a,b)=>Math.abs(a-b)<2;
+  for(let n=0;n<16;n++){let done=false,list0=null;const T=30001,comps=arComps(G,0).map(c=>({c,a:arArea(G,c)/1e6})).filter(q=>q.a>ARCH_SPREAD.wee).sort((a,b)=>b.a-a.a);
+    for(const q of comps){q.c.forEach(k=>{G.own[k]=T});const g=arLargest(G,v=>v===T,null,600);q.c.forEach(k=>{G.own[k]=0});if(!g)continue;let best=null;
+      for(const hz of[1,0]){const[a,b,c,d]=hz?['x0','x1','y0','y1']:['y0','y1','x0','x1'],list=(list0=list0||ids.map(s=>s&&!s.dead&&!s.core&&s.id&&!isCor(s.id)&&!/^(cor|open|spare|entry|lobby|lift|stair)$/.test(s.k)?{s,r:rectOf(s.id)}:null).filter(z=>z&&z.r)).filter(z=>near(z.r[c],g[c])&&near(z.r[d],g[d])),side=lo=>{const out=[];let at=lo?g[a]:g[b];for(;;){const z=list.find(z=>near(lo?z.r[b]:z.r[a],at));if(!z)break;out.push(z);at=lo?z.r[a]:z.r[b]}return out};
+        const L=side(true).reverse(),R=side(false),A=L.concat(R);if(!A.length)continue;const dep=(g[d]-g[c])/1e6,wid=g[b]-g[a];
+        A.forEach(z=>{const w=z.r[b]-z.r[a],ask=z.s.ask||z.s.area0||w*dep;z.w=w;z.give=z.s.k==='plant'?0:Math.max(0,ask*(z.s.soft?ARCH_SPREAD.app:ARCH_SPREAD.own)/dep-w)});
+        const sum=A.reduce((t,z)=>t+z.give,0);if(sum<wid-1)continue;const over=wid/A.reduce((t,z)=>t+(z.give?z.w:0),0);if(!best||over<best.over)best={hz,a,b,c,d,L,R,A,wid,over,sum}}
+      if(!best)continue;const{hz,a,b,L,R,A,wid}=best;/* shared by width, none over its most: what one cannot take goes to the others */let left=wid,free=A.filter(z=>z.give>0);A.forEach(z=>{z.add=0});for(let i=0;i<20&&left>1&&free.length;i++){const W=free.reduce((t,z)=>t+z.w,0),part=left;free.forEach(z=>{const v=Math.min(z.give-z.add,part*z.w/W);z.add+=v;left-=v});free=free.filter(z=>z.give-z.add>1)}
+      const p0=A[0]&&L.length?L[0].r[a]:g[a],p1=R.length?R[R.length-1].r[b]:g[b],cut=v=>{arCut(G,!!hz,v);return(hz?G.xs:G.ys).reduce((m,x)=>Math.abs(x-v)<Math.abs(m-v)?x:m)};let at=p0;const B=[];A.forEach((z,i)=>{const e=i===A.length-1?p1:cut(Math.round(at+z.w+z.add));B.push([z,at,e]);at=e});
+      B.forEach(([z,s,e])=>{const r=Object.assign({},z.r,{[a]:s,[b]:e});for(let j=0;j<G.ny;j++)for(let i=0;i<G.nx;i++)if(G.xs[i]>=r.x0-1&&G.xs[i+1]<=r.x1+1&&G.ys[j]>=r.y0-1&&G.ys[j+1]<=r.y1+1)G.own[j*G.nx+i]=z.s.id;if(z.s.rect)z.s.rect=r;if(z.s.rects&&z.s.rects.length===1)z.s.rects=[r]});done=true;break}
+    if(!done)return}}
