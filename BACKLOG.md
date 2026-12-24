@@ -263,7 +263,8 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **Several height limits on one site.** After the single figure is on main.
 - [ ] **Opening book, two older faults on main.** The phone lamp comes back dimmer than it was (`p-book-lamp`, 3 of 3 runs), and turning the book jumps now and then (`s-book-orbit-smooth`, 1 of 3).
 - [x] **Walk help covered on desktop.** On changing to third person, the short message "Third person: scroll to zoom" sits on the second line of the walking help. Done when: the two never overlap, with a check (seen on main, 24 Dec).
-- [ ] **Small offices come out too large.** The interview gives 20 people a 240 m² open office with 20 desks (24 Dec pictures). Done when: small offices are sized by what they hold, with the trial marks no lower.
+- [x] **Small offices come out too large.** The interview gives 20 people a 240 m² open office with 20 desks (24 Dec pictures). Done when: small offices are sized by what they hold, with the trial marks no lower.
+- [ ] **The report card is too kind to a missing big item.** A five-storey office whose basement car park was not drawn still gets 98 for space planning, because the car park counts as one item of 18 (24 Dec). Done when: something the person asked for by name and did not get lowers the mark clearly; the weight goes to the owner first.
 - [ ] **Auditorium seat rows: find a public Singapore source** for the spacing and put it to the owner. Until then the marked starting value stays (24 Dec).
 - [ ] **Stepped auditorium floors** in plan, 3D and section. Later; flat for now by the owner's decision (24 Dec).
 - [x] **Drain over the main switchboard.** A two-storey office of 800 m² gets a drainage pipe over the main switchboard (SVC-D21, must-fix). Fixed 24 Dec: drains go round every board, and a Fix button moves the board where a wall has space.
