@@ -2,7 +2,7 @@
 
 Newest first. One entry per unattended run.
 
-## 25 Dec 2026, 04:15 SGT · PR 102 merged to main, tested here and not on GitHub
+## 25 Dec 2026, 03:51 SGT · PR 102 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 102.** Buildings designed from a sentence get a real outside; the design is marked against the agreed brief; a building like the CMPB on a drawn plot; one call by a linked AI designs a whole building.
 - **How it was tested.** Every job of the gate on the working machine, commit fe1622d: 15 of 15 passed, 7,843 checks, two of them on a second try. Two earlier runs found two faults, both fixed: the order of words in the brief, and a CMPB request answered here while an AI was still connecting.
