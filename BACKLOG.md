@@ -83,6 +83,7 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Bathrooms inside hotel guest rooms.**
 - [x] **Starting rooms for shops and laboratories** when nobody names them. Done 24 Dec. A clinic chosen in place of a hospital starts with an X-ray room, a laboratory and a pharmacy.
 - [ ] **Plan homes and hospitals.** The app still says it cannot, and draws neither: a home needs its own layout (no office toilets, plant rooms or 1,800 mm corridor), a hospital needs wards, theatres and emergency.
+- [ ] **A supermarket's customers come in through the corridor.** It has no entrance lobby and no street door straight into the sales area (seen 24 Dec).
 - [ ] **Camps, and schools of 900 pupils or more, still leave large pieces of floor over**, and a camp's dining hall is short of seats (the reply says so).
 - [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
 - [x] **Planner: visitors' rooms by the entrance in a new building.** Done 24 Dec for the free assistant's clinics, schools, hotels and laboratories. Offices keep their layouts, and buildings planned by the AI are not changed.
