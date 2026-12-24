@@ -27,5 +27,5 @@ function ivLabRows(d,W,add){const n=Math.max(1,Math.ceil(W/IV_LABS.people)),big=
 /* a hospital is not planned: the clinic chosen in its place starts with more of what a hospital's outpatients see */
 function ivHospRows(L,add){const t=L.find(r=>r.name==='Treatment room');if(t)t.qty=2;const p=L.find(r=>r.name==='Pharmacy');if(p)p.qty=1;const c=L.find(r=>r.name==='Closed office');if(c)c.qty=1;add('X-ray room',1);add('Laboratory',1,20,{unit:'m2'})}
 /* patients at the busiest time when nobody says: with an area said, one for each so many m2 of the clinic, in fives. STARTING VALUE */
-const IV_PATIENT={m2:20,/* m2 of each floor for its stairs and lifts, over one storey */core:100,least:5,most:200};
-const ivPatients=d=>{const n=ivStoreysRaw(d),A=ivAreaSaid(d);return A?ivTo((A-(n>1?n*IV_PATIENT.core:0))/IV_PATIENT.m2-2.5,5,IV_PATIENT.least,IV_PATIENT.most):IV_START.waiting};
+const IV_PATIENT={m2:20,/* m2 of each floor for its stairs and lifts: a floor of two storeys, of three or more; and for the toilets of a clinic under 300 m2 */core:[100,200],wee:60,least:5,most:200};
+const ivPatients=d=>{const n=ivStoreysRaw(d),A=ivAreaSaid(d);return A?ivTo((A-(n>1?n*IV_PATIENT.core[n>2?1:0]:A<300?IV_PATIENT.wee:0))/IV_PATIENT.m2-2.5,5,IV_PATIENT.least,IV_PATIENT.most):IV_START.waiting};
