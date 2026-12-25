@@ -4,6 +4,24 @@
    A check that records several ids lists the others in also: and records each with add(R,id,name,pass,detail) */
 import {ev,to3D,to2D,fs} from './_lib.mjs';
 export const checks=[
+  /* 25 Dec 2026: a floor, the plate under it and the slab under that lie half a millimetre apart, and from close by a row of windows showed grey concrete for one picture. The camera goes round a plain
+     eight-storey office in steps of 0.2 degrees, near and far; a filled patch that differs from the picture before and the one after, while those two agree, is a flicker */
+{id:'s-no-flicker',from:'desktop',open:{sample:true},
+ run:async(pg,{add})=>{const R=[];
+  const r=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector(s),W=800,H=450,out={};
+     o.newTab(o.blankPlan(),true);const win=[];for(let x=2000;x<30000;x+=2500)win.push({do:'window',x,y:0,w:1500},{do:'window',x,y:18000,w:1500});for(let y=2000;y<18000;y+=2500)win.push({do:'window',x:0,y,w:1500},{do:'window',x:30000,y,w:1500});
+     o.aiRun([{do:'room',name:'Office',x:0,y:0,w:30000,h:18000},...win,{do:'add_floor',total:8},{do:'floor_color',color:'#e6e8eb'}].filter(c=>c.do!=='floor_color'));out.floors=o.S().bld.levels.length;
+     const look=async(name,n,near)=>{const T=o.T3(),c=T.camera,X=T.THREE,m=new X.Vector3(15,name==='floor'?0:14,9),pr=T.renderer.getPixelRatio(),sz=T.renderer.getSize(new X.Vector2()),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});
+       T.renderer.setPixelRatio(1);T.renderer.setSize(W,H,false);const N0=c.near,A0=c.aspect;c.aspect=W/H;c.near=near;c.updateProjectionMatrix();const pics=[];
+       for(let i=0;i<n;i++){const a=.72+i*.0035,e=name==='floor'?.7:.36,d=name==='far'?110:name==='floor'?26:36;c.position.set(m.x+Math.cos(a)*Math.cos(e)*d,m.y+Math.sin(e)*d,m.z+Math.sin(a)*Math.cos(e)*d);c.lookAt(m);c.updateMatrixWorld();T.renderer.render(T.scene,c);x.drawImage(T.renderer.domElement,0,0);const p=x.getImageData(0,0,W,H).data,g=new Int16Array(W*H);for(let k=0;k<g.length;k++)g[k]=(p[k*4]*3+p[k*4+1]*6+p[k*4+2])/10;pics.push(g)}
+       c.near=N0;c.aspect=A0;c.updateProjectionMatrix();T.renderer.setPixelRatio(pr);T.renderer.setSize(sz.x,sz.y,false);let worst=0;
+       for(let i=1;i<n-1;i++){const[A,B,C]=[pics[i-1],pics[i],pics[i+1]],I=new Int32Array((W+1)*(H+1));let c1=0;for(let y=0;y<H;y++){let row=0;for(let u=0;u<W;u++){const k=y*W+u,p=B[k]-A[k],s2=B[k]-C[k];row+=Math.abs(A[k]-C[k])<=5&&p*s2>0&&Math.min(Math.abs(p),Math.abs(s2))>=9?1:0;I[(y+1)*(W+1)+u+1]=I[y*(W+1)+u+1]+row}}
+         for(let y=7;y<=H;y++)for(let u=7;u<=W;u++)if(I[y*(W+1)+u]-I[(y-7)*(W+1)+u]-I[y*(W+1)+u-7]+I[(y-7)*(W+1)+u-7]>30)c1++;worst=Math.max(worst,c1)}
+       out[name]=worst;return pics};
+     q('#vbld').click();await w(2500);out.appNear=+o.T3().camera.near.toFixed(3);await look('near',14,.15);await look('far',8,.15);const xr=[...document.querySelectorAll('input[type=checkbox]')].find(e=>/x-?ray/i.test((e.closest('label')||e.parentNode).textContent));out.xr=!!xr;if(xr){xr.click();await w(2000);await look('xray',8,.15);xr.click();await w(1200)}
+     q('#v3d').click();await w(1800);await look('floor',8,.15);q('#v2d').click();return out});
+  add(R,'s-no-flicker','no floor, window or slab flickers while the camera turns round an eight-storey office (Building near and far, X-ray, 3D)',r.floors===8&&r.xr&&['near','far','xray','floor'].every(k=>r[k]<=20),r);
+  return R}},
   /* 3D: walker collisions, sun */
 {id:'s-walk-tree',also:['s-walk-desk','s-sun'],from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
