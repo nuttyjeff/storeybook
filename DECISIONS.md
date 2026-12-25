@@ -4,6 +4,48 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+The five below come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
+
+- **25 Dec 2026 · AC1. The price range of an office under 10 storeys.**
+  - **What it is.** After a design, the cost consultant can show a published price range per m². The app does so only for offices of 10 to 25 storeys, because the one rate it uses says so. An office of 8 storeys, the usual early-design case, shows no price.
+  - **Where it shows.** The cost plan, the report card, and the cost consultant's note.
+  - **A. Use the published range "Office, standard, outside CBD", S$3,130 to 4,950 per m² (recommended).** It is already in the approved rules (QS-R08, 1Q 2026). The note says the source gives no number of storeys. A user gets a range to start from. Risk: it may not suit a very small office.
+  - **B. Show no price under 10 storeys.** Safe, and the cost consultant has little to say.
+  - **C. You name another source.**
+  - **Changing later.** Any time. **Meanwhile:** no price, with the reason shown.
+- **25 Dec 2026 · AC2. The cost line of a barracks.**
+  - **What it is.** No approved rule has a price for a barracks.
+  - **A. Show the area, "no published rate", and a box to type your own rate (recommended).** Honest, and a colleague who knows a figure can use it.
+  - **B. Use a hostel or hotel rate as a stand-in,** once one is read and you approve it. Risk: people take it as real.
+  - **Changing later.** Any time. **Meanwhile:** A.
+- **25 Dec 2026 · AC3. What Monday's US$10 is spent on.**
+  - **What it is.** On Monday night the AI is run and scored within US$10. It was to score new wording sent to the AI. The consultants now need a first real trial.
+  - **A. Consultants first, up to US$5, wording with the rest (recommended).** You called the consultants the most important part. Some wording waits a week.
+  - **B. Wording first, consultants on 4 January.**
+  - **Meanwhile:** A, inside the same US$10. If the consultants are not ready by Monday, the money goes to the wording.
+- **25 Dec 2026 · AC4. A colleague to mark the consultants' notes.**
+  - **What it is.** Code can check that a figure is true and a rule exists. It cannot tell whether an engineer would really say it.
+  - **A. One architect or engineer reads 12 short notes, about 30 minutes, and marks each "would say this", "would not" or "wrong" (recommended).** It is the only proof that they sound like consultants.
+  - **B. Code only.** The scorecard then says that no practising consultant has judged them.
+  - **Changing later.** Any time. **Meanwhile:** B.
+- **25 Dec 2026 · AC5. What the AI consultants may cost once they are live.** Not needed until they are scored.
+  - **What it is.** Each run is paid by you. An estimate is US$0.35 a building; it was never measured. Today's limit counts requests by internet address, so nothing limits all users together.
+  - **A. At most US$1 a building, and one daily limit for everyone, a figure you set (recommended).**
+  - **B. Keep only the present limit.** Risk: no ceiling on the bill.
+  - People who link their own AI pay for it themselves either way. **Meanwhile:** preview site only.
+- **25 Dec 2026 · SB1. What "You decide" gives for the setback.**
+  - **What it is.** You asked that StoreyBook ask for a setback when a building goes on a drawn plot. It now does, with None, 3 m, 5 m, 10 m, a figure of your own, or "You decide".
+  - **Why the question came up.** "You decide" does not mean the same everywhere. In the one-sentence request ("like the new CMPB, on this plot") and in Build on this plot it is 3 m on all sides. In the longer questions it is 3 m at the sides for offices and shops (rule ARC-57), nothing on the road side, and none for other kinds of building.
+  - **A. 3 m on every side, everywhere, marked as a starting value (recommended).** One answer to one phrase. A building drawn to the very edge of its plot is harder to put right than one with a little room.
+  - **B. The rule for offices and shops, none for the rest, everywhere.** Closer to the rules in use; a barracks would stand on the boundary line.
+  - **C. Leave the two answers.**
+  - **Changing later.** Any time; saved plans keep theirs. **Meanwhile:** C.
+- **25 Dec 2026 · ST1. Is one stair to be left out of the count? For a qualified person.**
+  - **What it is.** On an open floor the app now draws as many stairs as the approved rules ask for: enough width for the people on the floor, and none too far away. Some designers count as if one stair were blocked by fire. No approved rule says so, so the app does not.
+  - **A. Keep it, and have a qualified person confirm before anyone relies on the number (recommended).**
+  - **B. Always add one stair.** Safer on paper, more floor lost, and it would be a rule nobody has given a source for.
+  - **Changing later.** Any time. **Meanwhile:** A.
+  - Starting values used beside it, all changeable: 10 m² a person when no use is named, a lift about every 45 m (rules give no number; the large six-sided test building has 4, was 5).
 - **25 Dec 2026 · V1. Starting sizes for camps, barracks and hostels, and when a sentence with only an area means a new building.**
   - **What it is.** The figures the app starts from when a person says little. They are starting values, not rules, and no military requirement: each shows on the brief card as assumed, with Change beside it.
   - **Where it shows.** On the brief card, before anything is drawn, and in the rooms of the first plan.
@@ -18,7 +60,6 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - **C. No sizes of our own.** The app would ask for each room, which is many more questions.
   - **Risk and changing later.** Any figure can be changed later. Saved plans stay as they are.
   - **Meanwhile.** A.
-
 - **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
   - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
   - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.
@@ -29,6 +70,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+- **25 Dec 2026 · What the work is for, and its order.** The owner's words are in CLAUDE.md, "Who it is for, and what comes first": early design by colleagues and people with a plot; the AI consultants are the most important part; offices and military buildings first. Not answered, so assumed: schematic design before detailed design.
 - **25 Dec 2026 · How long the continuous work runs.** The owner: "keep running. Keep improving the app nonstop. I'll let you know when to stop." The two-day end (25 Dec, 19:30) no longer holds. The other rules stand: release, AI spending, code and cost rules, keys and Cloudflare stay the owner's.
 - **25 Dec 2026 · Setback on a drawn plot.** The owner: "in the brief when drawing a building on a plot of land, do ask if a setback from the drawn plot is required." The app assumed one without asking. It becomes a question.
 - **25 Dec 2026 · Q2. Stairs on a floor with no rooms yet.** The owner: "design according to fire code." The half distance the app used is stricter than the code. SCDF Fire Code cl. 2.2.6b (rule ARC-06, in use): the straight line to an exit is at most two thirds of the travel distance on a floor not yet divided. With it: the number and width of stairs for the people on the floor (ARC-10) and the distance between exits (ARC-45).
