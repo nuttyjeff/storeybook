@@ -4,7 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None open.
+- **25 Dec 2026 · LV1. A small fix for the live site now (5.1.2), or wait for 5.2.0?**
+  - **What it is.** My plans is the list of designs StoreyBook keeps in the browser. On the live site (5.1.1), opening an older saved file of a design replaces the newer copy in My plans, with no question and no message.
+  - **Where it shows.** Open a plan file saved some days ago whose design has been worked on since. Nothing tells the person.
+  - **Why it came up.** A review of the saving code on 25 Dec. Tried on the live site with a sample plan: My plans held the design with 5 rooms; after its older file with 2 rooms was opened, it held 2. On the preview site it keeps 5 and the older file opens as a copy.
+  - **A. Fix it now as 5.1.2 (recommended).** One small change to live: when an opened file differs from the copy in My plans, it opens as a separate plan. Nothing else changes for users. It costs one more full test pass and a release.
+  - **B. Wait for 5.2.0.** No extra release. People on the live site can still lose work this way until then. 5.2.0 waits for the assistant, the saving fixes and the owner's own Claude test.
+  - **Risk and changing later.** Low: 5.2.0 replaces it with the fuller version. Work already replaced cannot be brought back by either.
+  - **Meanwhile.** B. Live is untouched.
 
 ## Answered
 
