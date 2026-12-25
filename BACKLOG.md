@@ -88,9 +88,10 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **The outside seen from inside (owner, 25 Dec: "if i have glass and fins on the facade, so i see them from inside too? i should").** Glass and fins show, but the glass is too milky. Brick, precast, render, stone, metal and timber with windows from the facade show a blank wall inside. Done when: the same windows, fins and screens show from inside in 3D and Walk, for every facade. Being worked on, ws/n28-inside.
 - [ ] **On a desktop the open assistant covers half of the X-ray key** (found on main, 25 Dec). Being fixed, ws/n28-inside.
 - [ ] **A shop's sales area is drawn empty.** No shelves, tills or trolleys (seen 25 Dec). Done when a shop and a supermarket start with aisles and tills.
-- [ ] **2D is very small after "Design the whole building" on a desktop.** Seen 25 Dec, not yet known whether it is old. Done when 2D fits the floor to the screen.
-- [ ] **Left-over space on schools and given-size clinics.** School for 600: 44 m². Clinic of 28 x 21 m: 38 and 20 m². School for 900: 208 m². Done when no piece is over 15 m², or the plan says why.
-- [ ] **A supermarket's customers come in through the corridor.** It has no entrance lobby and no street door straight into the sales area (seen 24 Dec).
+- [x] **2D is very small after "Design the whole building" on a desktop.** It is old: main a751175 does it when the button is pressed while the Building view is open, on a phone too (the floor then runs off the screen). From 2D it was right. The hidden plan had no size and was fitted to a made-up one. Fixed 25 Dec.
+- [ ] **A store room's shelf can stand on a column.** Seen in a new supermarket, drawn in red. Only desks and the sales area are set out again round the columns. Done when store shelving is too.
+- [ ] **Left-over space on schools, camps and large clinics.** 25 Dec: a piece in line with a row is shared by its rooms, rooms are spread evenly over the floors, and the reply says where floor is left and why. School for 900: 883 m² in all down to 202, the largest piece 72 (was 208). School for 600: 263 to 80, the largest 38. A hotel of 80 rooms: none. Clinic of 28 x 21 m: 38 and 16 m² remain. A clinic of 1,500 m²: 240 m² on L2. Camp for 200: 184 and 190 m² pieces remain. Next: more rooms of the kind the building is for, where the app chose the list.
+- [x] **A supermarket's customers come in through the corridor.** Fixed 25 Dec: a street door straight into the sales area, with shelving, checkouts and trolleys (a counter for a shop), set out again once the columns stand.
 - [ ] **Camps, and schools of 900 pupils or more, still leave large pieces of floor over**, and a camp's dining hall is short of seats (the reply says so).
 - [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
 - [x] **Planner: visitors' rooms by the entrance in a new building.** Done 24 Dec for the free assistant's clinics, schools, hotels and laboratories. Offices keep their layouts, and buildings planned by the AI are not changed.
@@ -281,12 +282,12 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **Auditorium seat rows: find a public Singapore source** for the spacing and put it to the owner. Until then the marked starting value stays (24 Dec).
 - [ ] **Stepped auditorium floors** in plan, 3D and section. Later; flat for now by the owner's decision (24 Dec).
 - [x] **Drain over the main switchboard.** A two-storey office of 800 m² gets a drainage pipe over the main switchboard (SVC-D21, must-fix). Fixed 24 Dec: drains go round every board, and a Fix button moves the board where a wall has space.
-- [ ] **The "Design team" button does not move desks off columns.** Only "Design the whole building" does. Done when: both do.
+- [x] **The "Design team" button does not move desks off columns.** Fixed 25 Dec for the floors it plans itself; floors that were there before keep their desks.
 - [ ] **Single-storey offices get no columns:** the app takes a one-storey brief for an existing place. Done when: a new one-storey building is told apart from a room in an existing one.
 - [ ] **Wall types, next.** Layers and a thickness of its own for each type; a person's own named types; types on elevations and sections; types on rooms drawn on the roof (not tested).
 - [ ] **No rate for any wall type.** Needs a published source from the cost owner; until then the quantity shows with the rate not set.
 - [x] Ten smaller faults fixed (second list): report card marks, door labels, mixed rates, snapshots, negative figures, false "plan has changed", panel after Undo, lifts and risers in the exit check, cost tick, column spacing.
-- [ ] **Benches are drawn over columns.** The report card now says so (12 places in a five-storey office); the planner should move them once the structure is set.
+- [x] **Benches are drawn over columns.** Fixed 25 Dec: the whole-building run and the Design team move them once the structure is set. A floor the person accepted first keeps its desks, and the report card counts what stands on a column.
 - [ ] **No dry riser or hose reel is drawn, and the result does not say so.** Only from rules already read at source in docs/rules.
 - [ ] `runner.mjs` should refuse a flag it does not know instead of running everything.
 - [x] Six faults fixed (ws/n15-faults): empty building called Finished, unsaved plans replaced, lift lost with its floor, roof rooms lost, doors and windows left behind, things asked for dropped without a word.

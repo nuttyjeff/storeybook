@@ -131,7 +131,7 @@ const TEAM_TASK={
 /* the steps of a run: every registered one, what stands in for a missing architect or cost plan, and, with AI, a step for each agent that has none */
 function teamSteps(o){o=o||{};const L=(o.list||DESIGN_STEPS).filter(s=>s&&s.id&&TEAM_ORDER.includes(s.disc)),has=(d,st)=>L.some(s=>s.disc===d&&(!st||(+s.stage||1)===st));
   if(!has('arch',1)&&!o.rooms)L.push(TEAM_OWNSTEPS.block);else if(o.brief&&o.brief.basements)L.push(TEAM_OWNSTEPS.base);if(o.ai)Object.keys(TEAM_TASK).forEach(d=>[1,2].forEach(st=>{if((!o.agents||o.agents(d))&&!L.some(s=>s.disc===d&&(+s.stage||1)===st))L.push({id:`${d}.agent${st}`,disc:d,stage:st,label:`${TEAM_NAMES[d]}, ${st===1?'schematic':'detailed'} design`,needs:[],plan:()=>({cmds:[],notes:[]})})}));
-  if(!has('cost'))L.push(TEAM_OWNSTEPS.cost);return L}
+  /* floors this run plans itself: the desks go off the columns once those stand (463-struct-f-desks.js). Floors that were there keep theirs */if(!o.rooms&&L.some(s=>s.id==='struct.grid')&&!L.some(s=>s.id==='arch.desks'))L.push(...wholeDesks());if(!has('cost'))L.push(TEAM_OWNSTEPS.cost);return L}
 /* ---- the plan as an agent reads it: every floor, short. Floors alike are given once; the agent's own things carry their ids, the others' only what is needed to keep clear ---- */
 function teamPlanView(run,disc){syncFloorOut(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),R=Math.round,box=p=>{const q=bboxPts(p);return[R(q.x0),R(q.y0),R(q.x1),R(q.y1)]},own=o=>teamMay(run,disc,o)&&!!teamOwner(o);
   const seen=new Map(),objs=Object.fromEntries(b.levels.map(l=>[l.id,floorObjsOf(S,l.id)||[]]));
