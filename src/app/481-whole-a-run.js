@@ -45,11 +45,14 @@ async function wholeFit(c){/* a short trial is as busy as a long one, so that a 
   finally{WHOLE.sizing=null;AI.busy=false;AI.ctrl=null;AI.tab=null;if(long){WHOLE.at={};wholeHide()}try{aiState('')}catch(e){}}
   if(!tabs.includes(tab)){toast('The plan was closed, so its building was not designed.');return false}if(!ok){if(curTab!==tab)switchTab(tab);ask('Stopped. Nothing was drawn.');if($('#ai-panel').hidden)aiOpen();return false}
   if(curTab!==tab)switchTab(tab);if(JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec])!==was){ask('You changed the brief, so nothing was drawn. Press Design the whole building again.');return false}return true}
-async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done'){const w=await wholeReady(run);if(TEAM.run!==run||teamBusy()||AI.busy)return;wholeTake(run,w)}else wholeUI()}
+async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done'){/* getting the result ready to show takes seconds on a large building, and is still the run: Stop works, and nothing else starts. Before 25 Dec 2026 the app was free in that time: Stop did nothing, and a
+   building asked for then was put away when this one came on */const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;WHOLE.cn='Putting the building together';aiState('The design team is working…');wholeUI();let w=null;
+    try{w=await wholeReady(run,ctrl)}finally{if(TEAM.ctrl===ctrl)TEAM.ctrl=null;if(AI.ctrl===ctrl){AI.busy=false;AI.ctrl=null}WHOLE.cn='';try{aiState('')}catch(e){}}
+    if(TEAM.run!==run||teamBusy()||AI.busy)return;if(ctrl.signal.aborted){run.status='stopped';run.pause='stop';teamSave(run);wholeUI();return}wholeTake(run,w)}else wholeUI()}
 /* what goes with the finished building, its outside, sheets, report card and record, worked out in parts on a copy, so that putting it on screen is one short step. null: something changed or
    failed meanwhile, and wholeTake does it all itself */
-async function wholeReady(run){const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
-  try{const r=await breathe(runKeep(clone(run.plan),run),wholeReadyG(run,WHOLE.c),{stopped:()=>S!==s||PLAN_REV!==rev||TEAM.run!==run||teamBusy()||AI.busy,round:f=>{f();rev=PLAN_REV}});
+async function wholeReady(run,ctrl){const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
+  try{const r=await breathe(runKeep(clone(run.plan),run),wholeReadyG(run,WHOLE.c),{stopped:()=>S!==s||PLAN_REV!==rev||TEAM.run!==run||TEAM.ctrl!==ctrl||ctrl.signal.aborted,round:f=>{f();rev=PLAN_REV}});
     /* the last part and the showing are two turns */await breathRest();
     return r&&S===s&&PLAN_REV===rev?Object.assign(r.out,{plan:r.plan,S:s,rev}):null}catch(e){console.error(e);return null}}
 function* wholeReadyG(run,c){const look=run.whole&&run.whole.look?lookPut(run.whole.look):null;if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});yield;
