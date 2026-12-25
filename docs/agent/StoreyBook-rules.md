@@ -1,6 +1,6 @@
 # StoreyBook rules (Singapore)
 
-Knowledge file for the StoreyBook agent. Made for StoreyBook 5.1.1 from StoreyBook's own rule files.
+Knowledge file for the StoreyBook agent. Made for StoreyBook 5.2.0 from StoreyBook's own rule files.
 
 How to use it:
 - Quote a rule by its code and its source, for example "ARC-04, SCDF Fire Code 2023, cl. 1.4".
