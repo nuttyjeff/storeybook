@@ -112,7 +112,7 @@ function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;con
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
   WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */const mine=soft?DRV.soon={S}:null;try{drvPanel();drvBadge()}catch(e){console.error(e)}wholeUI();
   const review=()=>drvSoon().catch(e=>console.error(e));if(!soft){review();frame();return}
-  setTimeout(()=>{/* another plan was opened meanwhile */const here=()=>S===R&&curTab.S===R;try{if(here()&&C.n){wholeLook();fit2();wholeUI();frame()}}catch(e){console.error(e)}setTimeout(()=>{if(DRV.soon===mine)DRV.soon=null;if(here())review()},60)},25)}
+  setTimeout(()=>{/* another plan was opened meanwhile */const here=()=>S===R&&curTab.S===R;try{if(here()&&C.n){wholeLook();fit2();frame()}}catch(e){console.error(e)}setTimeout(()=>{if(DRV.soon===mine)DRV.soon=null;if(here())review()},60)},25)}
 /* once, and only for that building: a view the person has set afterwards is never moved, nor is the view of a plan that was already drawn */
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
