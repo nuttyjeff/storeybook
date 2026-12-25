@@ -26,9 +26,9 @@ function twinCheck(t,stored){t.twin=null;t.ownOf=null;const plan=t===curTab?S:t.
     openedAlso(`My plans has newer work on "${live.name}" than this file. It stays there: change this one and it becomes a plan of its own`)})}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
-function twinScan(){const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
+function twinScan(){/* a site is never such a copy (483-site-1-open.js) */siteTwins();const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
   G.forEach((L,pid)=>{if(L.length<2)return;if(!PLANS.ok()){L.slice(1).forEach(t=>{t.twin=pid;t.twinWith=null});return}L.forEach(t=>{t.twin=pid;t.twinWith=null;t.twinWait=true});
-    PLANS.get(pid).catch(()=>null).then(r=>{L.forEach(t=>{t.twinWait=false});const M=L.filter(t=>tabs.includes(t)&&twinOf(t));let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}const own=kept?M.find(t=>keptSame(kept,t===curTab?S:t.S)):M[0];if(own)own.twin=null;M.forEach(t=>{if(t===curTab)autosave();else saveTabData(t,t.S)})})})}
+    PLANS.get(pid).catch(()=>null).then(r=>{L.forEach(t=>{t.twinWait=false});const M=L.filter(t=>tabs.includes(t)&&twinOf(t));let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}const own=kept?M.find(t=>keptSame(kept,t===curTab?S:t.S)):M[0];if(own)own.twin=null;M.forEach(t=>{if(t===curTab)autosave();else saveTabData(t,t.S)});if(blkLink()){renderTabs();saveTabIndex()}})})}
 /* the same work in two stored copies: the picture under the plan may be missing from one, and a plan stored before it had floors was given them later, with other ids */
 function keptSame(a,b){const w=p=>{const q=Object.assign({},p);if(q.underlay){q.underlay=Object.assign({},q.underlay);delete q.underlay.uid}return q};a=w(a);b=w(b);if(!planWork(a)&&!planWork(b)&&a.name===b.name)return true;
   if(!a.bld!==!b.bld){const f=p=>{const q=clone(p);ensureBld(q);if(q.bld.levels.length===1)q.bld.levels[0].id='one';return q};a=f(a);b=f(b)}
@@ -45,6 +45,7 @@ function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||twinOf(t)||!PL
     planPicture(t,live,r,kept);if(keptSame(kept,was)){if(t.lookMiss)PLANS.put(live);return}
     if(y.at&&!(r.updated>y.at)){put();return}
     if(y.at&&!t.lookMiss&&keptSame(live,was)){planSwap(t,kept);LATER.push(kept.name||'Untitled plan');clearTimeout(LATER.t);/* after the autosave of the plan just put there has said what it has to say */LATER.t=setTimeout(()=>{const L=LATER.splice(0);toastSoon(`The last work on ${L.map(n=>`"${n}"`).slice(0,3).join(', ')}${L.length>3?` and ${L.length-3} more`:''} did not fit in this browser's tab storage. My plans had it, so that is what you see. Undo shows the older copy`)},1500);return}
+    /* a site and its blocks stay together, so none of them can become a copy by itself: the tab goes on, and what My plans had is kept in the plan as a snapshot */if(live.blocks||live.part){const d=Object.assign({},kept);delete d.snaps;delete d._sync;if(d.underlay&&d.underlay.src)d.underlay=Object.assign({},d.underlay,{src:null,imgKept:true});const sn={id:uid(),name:'From My plans, '+fmtWhen(r.updated),time:r.updated,kb:Math.round(r.data.length/1024),data:clone(d)};live.snaps=(Array.isArray(live.snaps)?live.snaps:[]).concat([sn]);if(t===curTab)autosave();else saveTabData(t,t.S);toast(`My plans had another version of "${live.name}". It is kept under Snapshots`);return}
     t.twin=pid;t.twinWith=null;if(t.lookMiss||!keptSame(live,was)){twinEdited(t);if(t===curTab)autosave();else saveTabData(t,t.S);return}if(t===curTab)autosave();else saveTabData(t,t.S);
     if(t===curTab)toast(`My plans has another version of "${live.name}". It stays there: change this one and it becomes a plan of its own`)})}
 /* the picture under the plan, from My plans, when it is the same drawing and the tab's copy was stored without it */
@@ -55,7 +56,7 @@ function planSwap(t,q){ensureBld(q);const into=p=>{const act=p.bld&&p.bld.active
 /* the first edit of a copy (called for every edit, so the quick way out comes first) */
 function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;const plan=t===curTab?S:t.S;if(!twinOf(t)){t.twin=null;return}const was=t.twin,o=t.twinWith;
   /* an edit made before My plans has answered: the answer takes milliseconds, and until then nothing is written to My plans */if(t.twinWait)return;
-  plan.pid=twinPid(was,t);t.twin=null;t.twinWith=null;t.ownOf=was;t.own=plan.pid;if(plan.blocks)blkTwin(t);if(TUT&&TUT.pid===was&&TUT.on)TUT.pid=plan.pid;
+  plan.pid=twinPid(was,t);t.twin=null;t.twinWith=null;t.ownOf=was;t.own=plan.pid;if(TUT&&TUT.pid===was&&TUT.on)TUT.pid=plan.pid;
   /* both tabs opened from one file on disk: Save here would write over the other's file, so this copy asks for a file of its own */
   const ofh=o&&tabs.includes(o)&&o.fileHandle;if(t===curTab&&ofh&&fileHandle&&ofh.name===fileHandle.name){fileHandle=null;AS.fileNote='a separate copy, not saved to a file'}
   toast(`This copy of "${plan.name}" is now a plan of its own in My plans`)}
