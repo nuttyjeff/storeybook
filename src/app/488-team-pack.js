@@ -6,21 +6,20 @@
    use of its discipline. It does not change the AI model itself, so the page says "Ready-made by StoreyBook", not trained, until a pack has a score behind it */
 /* id: the word an AI gives. slug: its address if it gets an AI of its own. arch-9 is one that every version of the site knows already, so the link object needs no change. d: its disciplines */
 const TEAM_READY=[
-  {id:'arch',slug:'arch',name:'Architect',line:'Floors, rooms, doors and furniture',does:'plans the floors, rooms, doors and furniture, with our rules and what our trial buildings taught us',d:['arch']},
-  {id:'facade',slug:'arch-9',name:'Facade designer',line:'Outside walls, windows, roof, entrance',does:'draws the outside only, the walls, windows, roof and entrance, and cannot move a room',d:['facade']},
-  {id:'struct',slug:'struct',name:'C&S engineer',line:'Columns, beams, slabs, foundations',does:'places columns, beams, slabs and foundations, and keeps them clear of doors and corridors',d:['struct']},
-  {id:'mech',slug:'mech',name:'Mechanical engineer',line:'Air conditioning and ventilation',does:'lays out air conditioning and ventilation: plant, ducts and grilles',d:['mech']},
-  {id:'elec',slug:'elec',name:'Electrical engineer',line:'Power, lighting, data, security',does:'lays out power, lighting, data and security, and finds desks and rooms left without',d:['elec']},
-  {id:'pf',slug:'pf',name:'Plumbing and fire engineer',line:'Water, drainage, sprinklers',does:'lays out water, drainage and sprinklers, and knows where our fire rules ask for them',d:['plumb','fire']},
-  {id:'cost',slug:'cost',name:'Cost consultant',line:'Quantities, and cost from rates you give',does:'reads the cost plan and comments on quantities and rates',d:['cost']},
-  {id:'review',slug:'review',name:'Reviewer',line:'Finds what is wrong and whose it is',does:'checks every part of the plan and leaves a pin for whoever must put it right',d:[]}];
+  {id:'arch',slug:'arch',name:'Architect',line:'Floors, rooms, doors and furniture',does:'plans the floors, rooms, doors and furniture, with our rules and what our trial buildings taught us',stay:'Design the whole building still draws floors and rooms.',ask:['is there enough room for everyone here?','what would you change first, and why?'],d:['arch']},
+  {id:'facade',slug:'arch-9',name:'Facade designer',line:'Outside walls, windows, roof, entrance',does:'draws the outside only, the walls, windows, roof and entrance, and cannot move a room',stay:'Design the whole building still gives a new building its outside.',ask:['which look would suit this building, and why?','is the way in easy to find?'],d:['facade']},
+  {id:'struct',slug:'struct',name:'C&S engineer',line:'Columns, beams and slab thickness',does:'places columns and beams, sets the slab thickness, and keeps the frame clear of doors and corridors',stay:'Design the whole building still draws columns and beams.',ask:['is 9 m between columns sensible here?','which columns are in the way of a room or a door?','what is still missing from the frame?'],d:['struct']},
+  {id:'mech',slug:'mech',name:'Mechanical engineer',line:'Air conditioning and ventilation',does:'lays out air conditioning and ventilation: plant, ducts and grilles',stay:'Design the whole building still draws the air conditioning and ventilation.',ask:['is there room above the ceiling for the ducts?','which rooms have no fresh air yet?'],d:['mech']},
+  {id:'elec',slug:'elec',name:'Electrical engineer',line:'Power, lighting, data, security',does:'lays out power, lighting, data and security, and finds desks and rooms left without',stay:'Design the whole building still draws power, lighting, data and security.',ask:['which desks have no power?','does this building need a substation?'],d:['elec']},
+  {id:'pf',slug:'pf',name:'Plumbing and fire engineer',line:'Water, drainage, sprinklers',does:'lays out water, drainage and sprinklers, and knows where our fire rules ask for them',stay:'Design the whole building still draws water and drainage, and sprinklers where they are needed.',ask:['does this building need sprinklers, and why?','can every toilet drain to a stack?'],d:['plumb','fire']},
+  {id:'cost',slug:'cost',name:'Cost consultant',line:'Quantities, and cost from rates you give',does:'reads the cost plan and comments on quantities and rates',stay:'The cost plan still counts and prices as before.',ask:['what costs the most so far?','which rates are still missing?'],d:['cost']},
+  {id:'review',slug:'review',name:'Reviewer',line:'Finds what is wrong and whose it is',does:'checks every part of the plan and leaves a pin for whoever must put it right',stay:'The design review in the app still runs as before.',ask:['what must be put right first?','who has the most to put right?'],d:[]}];
 const teamReady=k=>TEAM_READY.find(t=>t.id===k||t.slug===k)||null;
 const TEAM_ONKEY='osk-team';
 function teamSw(){try{const o=JSON.parse(store.get(TEAM_ONKEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}}
 const teamOn=t=>{const v=teamSw()[t.id];return v===undefined||!!v},teamOnSet=(ids,on)=>{const o=teamSw();ids.forEach(i=>o[i]=on?1:0);store.set(TEAM_ONKEY,JSON.stringify(o))};
 /* what the person loses, true to what the app then does: the general assistant and StoreyBook's own steps go on, and an AI of its own is refused */
-const TEAM_STAY={cost:'The cost plan itself stays',review:'The design review itself stays'};
-const teamLoss=t=>`Without it, your linked AI cannot work as the ${t.name}, and does this only as the general assistant, without our ready instructions. ${TEAM_STAY[t.id]||'StoreyBook\'s own steps still draw this part'}.`;
+const teamLoss=t=>`Without it, your linked AI cannot work as the ${t.name}, and does this only as the general assistant, without our ready instructions. ${t.stay}`;
 /* ---- the pack ---- */
 const teamPackChecks=d=>[...new Set((typeof ELEC_CHECKS!=='undefined'&&d.includes('elec')?ELEC_CHECKS.map(c=>c[1].toLowerCase()):[]).concat(REVIEW_CHECKS.filter(c=>d.includes(c.disc)&&c.disc!=='elec').map(c=>c.id.split('.').pop().replace(/-/g,' '))))];
 async function teamPack(id){const t=teamReady(id);if(!t)return null;const L=[`${t.name}, ready-made by StoreyBook.`,`Yours: ${aicKind(t.slug).own}.`],add=(h,X)=>{if(X.length)L.push('',h,...X)};
@@ -33,4 +32,6 @@ async function teamPack(id){const t=teamReady(id);if(!t)return null;const L=[`${
   if(t.id==='arch')add('Learnt from trial buildings',AIC_LESSONS.map(l=>'- '+l[0].toUpperCase()+l.slice(1)));
   for(const d of t.d){const k=Object.keys(AIC_RULES).find(k=>AIC_RULES[k]===d),R=k?await aicRules(d):null;if(!k)continue;if(!R){const e=new Error('The approved rules could not be loaded: the connection was lost.');e.kind='net';throw e}
     add(`Rules in use, ${k}${R.short.length?'':' (titles only)'}`,R.short.length?R.short.map(aicNoSrc):R.all.map(b=>b.split('\n')[0]))}
+  /* owner, 25 Dec 2026: "we can ask in-built consultants for advice too" */
+  add('When you are asked a question',['- Read the plan and run the check first. Answer from the plan as drawn and the approved rules, in a few plain sentences, the answer first.','- Name each rule by its number and each figure by its number or where you read it. What is only your own judgement, call that.','- Say what you do not know and who can settle it. Never make up a rule, a figure or a price.','- Change nothing: no proposal, no design, no pin, unless the person asks for one.']);
   const text=L.join('\n');return{id:t.id,v:aicHash(text),chars:text.length,text}}

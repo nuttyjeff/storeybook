@@ -9,7 +9,7 @@ const ncLClock=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-di
 const ncLApp=a=>{a=aicT(a,40).replace(/\s+app$/i,'');return a?a+' app':'AI app'};
 const ncLName=w=>!w||w.agent==='main'?`Your ${ncLApp(w&&w.app)}`:w.name,ncLIn=w=>w.agent!=='main'&&w.app?`in ${aicT(w.app,40)}, `:'',ncLOwn=w=>w.agent==='main'?`In your ${ncLApp(w.app)}\u2019s words`:'In its own words';
 /* the mark of an agent: two letters of what it does, or of its app */
-const ncLMark=w=>{const k=String(w.agent).split('-')[0],t={mne:'ME',review:'Re',arch:'Ar',struct:'St',cost:'Co',elec:'El',mech:'Me',pf:'PF'}[w.agent==='arch-9'?'':k]||(aicT(k==='main'?w.app:w.name,40)||'AI').slice(0,2);return`<i class="nc-av ${/^(review)$/.test(k)?'r':/^(cost|struct)$/.test(k)?'c':''}" aria-hidden="true">${esc(t)}</i>`};
+const ncLMark=w=>{const k=String(w.agent).split('-')[0],t={mne:'ME',review:'Re',arch:'Ar',struct:'CS',cost:'Co',elec:'El',mech:'Me',pf:'PF'}[w.agent==='arch-9'?'':k]||(aicT(k==='main'?w.app:w.name,40)||'AI').slice(0,2);return`<i class="nc-av ${/^(review)$/.test(k)?'r':''}" aria-hidden="true">${esc(t)}</i>`};
 /* ---- the entries ---- */
 const NCL_CHECK={review:['ran the design review'],clashes:['checked for clashes'],exits:['checked the ways out'],changes:['asked what became of its change']};
 function ncLSay(tool,a,r,pins){a=a||{};if(r.err)return`${/^(propose_changes|design)$/.test(tool)?'tried a change that could not be drawn':tool==='comment'?'tried to leave a comment':'asked for something it was not given'}`;if(tool==='read_plan')return a.floor?`read floor ${aicT(a.floor,20)}`:'read the plan';
