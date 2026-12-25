@@ -4,9 +4,21 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **25 Dec 2026 · SH1. A linked AI may move your screen.**
+  - **What it is.** When you ask your own AI to show you something ("show me level 3 in 3D", "walk me into the lobby"), StoreyBook now moves the view by itself. It can open the plan, 3D, Building, Walk, a floor, X-ray, Play, one discipline, the ceiling plan and a section, and go to a room. It cannot reach anything else, and it never changes the plan.
+  - **Where it shows.** A line at the bottom of the plan: "Shown by your Claude app: 3D view, L3", with **Back to my view**. While you are drawing, typing, walking or have a window open, nothing moves and the line offers **Show me** or **Not now** instead.
+  - **Why it came up.** An AI you talk to elsewhere is moving the screen you work on. That is new.
+  - **A. Yes, with the line and the way back (recommended).** You ask in one place and see it in the other, with no hand work. All linked AIs together may move it once in 3 seconds and 6 times a minute, and for 10 seconds after you go back a show is only offered. These three numbers are starting values. Risk: an AI may move the screen when you did not ask; one press undoes it.
+  - **B. Always offer a button, never move.** Nothing moves by surprise, but every "show me" needs a press in StoreyBook.
+  - **C. A switch for each linked AI.** More control, and one more setting to explain.
+  - **Changing later.** Any time; no plan holds anything of it. **Meanwhile:** A.
+  - **Also to know.** The same sentences work typed in StoreyBook's own box, without an AI and at no cost. By your rule of 23 December, what you type goes to the AI once one is connected inside StoreyBook; that AI gets these views only after its new wording is scored.
 
 ## Answered
+
+- **25 Dec 2026 · Which ready-made consultants there are.** Decided by the owner after watching the film: "plumbing and fire is under mechanical"; "ignore reviewer - doesn't really match with typical construction consultant's role"; and it must be clear that they are not real people.
+  - **So:** five, named "ready-made AI consultants": Architect, Facade designer, C&S engineer, Mechanical engineer (air, plumbing and fire), Electrical engineer. In the app, the consultants' notes and the film.
+  - **What stays:** the Review tab and every clash check, shown as StoreyBook's own checks.
 
 - **25 Dec 2026 · LV1. A small fix for the live site now (5.1.2), or wait for 5.2.0?**
   - **What it is.** My plans is the list of designs StoreyBook keeps in the browser. On the live site (5.1.1), opening an older saved file of a design replaces the newer copy in My plans, with no question and no message.
@@ -17,6 +29,7 @@ None.
   - **Risk and changing later.** Low: 5.2.0 replaces it with the fuller version. Work already replaced cannot be brought back by either.
   - **Meanwhile.** B. Live is untouched.
   - **Answered by the owner, 25 Dec 2026:** make the one fix, test it fully and release it to the live site as 5.1.2.
+  - **Changed by the owner later on 25 Dec 2026:** do not release 5.1.2 by itself; wait until the new work is done and ship it together, as 5.2.0. Until then the live site (5.1.1) keeps the fault. The tested fix is commit c09e705, not pushed.
 
 - **25 Dec 2026 · BD1. Starting sizes for camps, barracks, hostels and short requests.** Kept: one trainee for every 25 m² of a camp (22 m² over 4,000 m²), one bed for every 14 m² elsewhere, shared rooms per bed, over 1,000 m² with nothing else said is a new building. Starting values, shown as assumed with Change beside them; no military requirement. (owner)
 - **25 Dec 2026 · BD2. Spacing of beds, lockers, showers, laundry and serving counters.** Kept: single beds where they fit with a locker each, bunks where they do not. The figures are in the code (search BD2) and can be changed. (owner)
