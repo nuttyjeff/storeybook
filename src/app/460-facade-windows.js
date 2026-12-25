@@ -8,6 +8,15 @@
    group.userData.facIn carries what the skin found while one floor is built: {hs, wins, fix}. All in mm, y up from the floor */
 /* kinds that stand in place of the outside wall seen from inside: 1 always, 2 where nobody drew a window in that wall and the facade has none */
 const facOpenKind=k=>/^(glass|fins|bands)$/.test(k)?1:k==='screen'||(k==='timber'&&!facOpt('timber','win'))?2:0;
+/* the facade at a point of the outline: that of the room there where it has one of its own (rs: those rooms), else the floor's. The skin and facGlassWins both ask here */
+const facKindAt=(rs,kind0)=>(x,y)=>{for(const r of rs)if(r.pts.some((q,i)=>segDist(x,y,q,r.pts[(i+1)%r.pts.length])<(r.garden?120:220)))return r.facade+(+r.fcol>0&&FAC_COLS[+r.fcol]?'#'+ +r.fcol:'');return kind0};
+/* the plan's own windows on a side whose outside is all glass (Full glass, Glass with fins). The wall they sit in is left out there, so their frames would hang in the glass: they are not drawn
+   in 3D, Walk, the Building view or on an elevation. They stay on the plan, in the file and in the counts, and show again under any other facade. Doors are drawn. S.objs is the floor l; pl: its outline.
+   Gives the ids */
+const facAllGlass=k=>/^(glass|fins)(#|$)/.test(String(k));
+function facGlassWins(b,l,pl){const out=new Set();if(!b||!l)return out;const fk=facadeAt(b,l),rs=S.objs.filter(r=>r.t==='room'&&r.pts&&FACADES.some(f=>f[0]===r.facade));if(!facAllGlass(fk)&&!rs.some(r=>facAllGlass(r.facade)))return out;
+  const W=S.objs.filter(isWin);if(!W.length)return out;const E=(pl||skinPlate()).flatMap(cvLoops),at=facKindAt(rs,fk);
+  W.forEach(o=>{let bd=450,p=null;const an=(+o.r||0)*Math.PI/180,cx=Math.cos(an),cy=Math.sin(an);E.forEach(q=>q.forEach((a,k)=>{const c=q[(k+1)%q.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<1)return;const ux=(c[0]-a[0])/L,uy=(c[1]-a[1])/L,px=o.x-a[0],py=o.y-a[1],al=px*ux+py*uy,pd=Math.abs(px*uy-py*ux);if(pd<bd&&al>=0&&al<=L&&Math.abs(cx*ux+cy*uy)>0.95){bd=pd;p=[a[0]+ux*al,a[1]+uy*al]}}));if(p&&facAllGlass(at(p[0],p[1])))out.add(o.id)});return out}
 /* a window's arched head in the bay's picture (256 px to a bay): how high it rises, its radius, and the angles its curve runs between */
 const facArch=(W,hh)=>{const rise=Math.min(W/2,hh*0.4),R=(W*W/4+rise*rise)/(2*rise);let a0=Math.atan2(rise-R,-W/2);if(a0>0)a0-=2*Math.PI;return{rise,R,a0,a1:Math.atan2(rise-R,W/2)}};
 /* the sizes of a facade's windows: hs = the storey they are set out in, or null when it has none or they do not fit */
