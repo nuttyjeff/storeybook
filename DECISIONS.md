@@ -4,6 +4,21 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **25 Dec 2026 · V1. Starting sizes for camps, barracks and hostels, and when a sentence with only an area means a new building.**
+  - **What it is.** The figures the app starts from when a person says little. They are starting values, not rules, and no military requirement: each shows on the brief card as assumed, with Change beside it.
+  - **Where it shows.** On the brief card, before anything is drawn, and in the rooms of the first plan.
+  - **Why it came up.** "A camp for 200" left 17% of its floors empty, in pieces of up to 190 m². "A clinic of 1500 m²" was taken as a fit-out of an existing floor with 8 consulting rooms, so 62% of it was empty.
+  - **The figures.**
+    - Over 1,000 m² with no other clue, a new building is assumed instead of a floor in an existing one. The person is still asked. "A new clinic" (or school, shop, hotel and so on) is a new building and is not asked.
+    - Shared rooms per bed, never less than the size given: lounge 0.4 m² (at least 40 m²), laundry 0.12 m² (20 m²), store 0.08 m² (10 m²; in a camp 20 m²).
+    - People from an area, when only the area is said: a camp one trainee for every 25 m², a building people stay in one bed for every 14 m². In a camp over 4,000 m² it is 22 m².
+    - A floor may have a tenth of its area left over. Over that the app tries other sizes and moves shared rooms to another floor, for up to 60 seconds of work (20 to 34 seconds for other buildings).
+  - **A. Keep them (recommended).** A camp for 200 now leaves 5%, the largest piece 54 m². A camp of 3,000 m² gets 120 trainees.
+  - **B. Give your own.** Say which figure and it is changed. Nothing else depends on it.
+  - **C. No sizes of our own.** The app would ask for each room, which is many more questions.
+  - **Risk and changing later.** Any figure can be changed later. Saved plans stay as they are.
+  - **Meanwhile.** A.
+
 - **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
   - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
   - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.

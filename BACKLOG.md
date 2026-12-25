@@ -167,6 +167,10 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 ## Now
 
+- [ ] **Left-over floor in a clinic given by its area** (25 Dec 2026). "A clinic of 1500 m2" is now a new building with 25 consulting rooms, but 269 of 1,505 m² (18%) is left over, 240 m² of it one piece on the 2nd storey. The rounds that even out the floors run for camps, barracks and hostels only. Done when: no piece over a tenth of a floor.
+- [ ] **Left-over floor in a guardhouse** (25 Dec 2026). "A guardhouse for 6 guards": 34 of 155 m² is left over, because the smallest floor the planner can draw is larger than the rooms need.
+- [ ] **A school for 900 is over the walk to an exit on three floors** (25 Dec 2026, the same before the freeze was fixed). 45.8 to 47.2 m where rule ARC-41 allows 45 m without sprinklers, and two pieces of 208 m² left over. Done when: within 45 m, or the app offers sprinklers for it.
+
 - [x] **Details shows the old size right after Undo** Fixed 20 Dec: Undo and Redo now refresh Details; it was every selected room, not only fitted ones (check s-undo-details). (seen 18 Dec on a fitted conference room after a typed Width: the plan was restored, but Details kept the old width and bench count until the room was clicked again). Done when: Details refreshes on Undo and Redo while a room stays selected, with a check; find out whether it is only fitted rooms.
 - [x] **Resize a fitted conference room, kit stays centred** (owner, 17 Dec 2026). PR 67.
 - [ ] **The book job times out on GitHub** (17 Dec: PR 63 and PR 66, two to five landing checks each waiting past 10 s, the job taking 30 minutes; both passed on one re-run; neither change touched the book). The 16 Dec remedy (twice the wait, one retry inside the job) is no longer enough. Options to put to the owner: a longer wait for these checks on GitHub; or all book checks local only. Done when: ten gate runs in a row with the book job green first time, or the owner chooses otherwise.
