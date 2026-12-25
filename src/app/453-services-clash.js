@@ -114,12 +114,14 @@ function svcClashFloor(){const t0=performance.now(),{out:L,sof,ceil}=svcCcSolids
   big.forEach(A=>L.forEach(B=>{if(B===A||(big.includes(B)&&B.i<A.i))return;test(A,B)}));
   /* the slab above, and the ceilings of the rooms */
   const rooms=S.objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2).map(r=>({r,c:roomCeil(r,ceil,sof),bb:bboxPts(r.pts)})).filter(x=>x.c.kind!=='open');
+  /* and what hangs wholly under a ceiling without touching it: no clash, but seen from the room. One entry for each system in each room, kept beside the list (res.under). A lift or a shaft has no
+     ceiling, and a piece under head height is in the headroom list already */const under=new Map(),bare=r=>/^(?:shaft|lift)$/.test(dsKind(r.name));
   L.forEach(A=>{if(!(A.k==='run'||(A.k==='dev'&&!isDevFloor(A.o))))return;const nm=svcCcName(A),hid=!svcShown(A.sys);
     if(A.z1>sof+SVC_CLASH_TOL&&!seen.has(A.id+'|slab')){seen.add(A.id+'|slab');const E=A.seg||A.ends,c=A.k==='run'?[(E[0][0]+E[1][0])/2,(E[0][1]+E[1][1])/2]:[A.o.x,A.o.y];res.push({a:A.id,x:c[0],y:c[1],z:sof,kind:'slab',txt:nm+' through the slab above',hidden:hid})}
-    if(A.k!=='run')return;rooms.forEach(R=>{const h=R.c.h;if(!(A.z0<h-SVC_CLASH_TOL&&A.z1>h+SVC_CLASH_TOL))return;if(A.bb.x1<R.bb.x0||A.bb.x0>R.bb.x1||A.bb.y1<R.bb.y0||A.bb.y0>R.bb.y1)return;
-      const a=(A.seg||A.ends)[0],b=(A.seg||A.ends)[1],N=32,inn=[];for(let i=0;i<=N;i++){const p=[a[0]+(b[0]-a[0])*i/N,a[1]+(b[1]-a[1])*i/N];if(pointInPoly(p[0],p[1],R.r.pts))inn.push(p)}if(!inn.length)return;const k=A.id+'|'+R.r.id;if(seen.has(k))return;seen.add(k);
+    if(A.k!=='run')return;rooms.forEach(R=>{const h=R.c.h,cut=A.z1>h+SVC_CLASH_TOL;if(A.z0>=h-SVC_CLASH_TOL||(!cut&&(A.z0<SVC_HEAD.min||bare(R.r))))return;if(A.bb.x1<R.bb.x0||A.bb.x0>R.bb.x1||A.bb.y1<R.bb.y0||A.bb.y0>R.bb.y1)return;
+      const a=(A.seg||A.ends)[0],b=(A.seg||A.ends)[1],N=32,inn=[];for(let i=0;i<=N;i++){const p=[a[0]+(b[0]-a[0])*i/N,a[1]+(b[1]-a[1])*i/N];if(pointInPoly(p[0],p[1],R.r.pts))inn.push(p)}if(!inn.length)return;if(!cut){const uk=R.r.id+'|'+A.sys,c=inn[Math.floor(inn.length/2)],mm=Math.round(h-A.z0);let u=under.get(uk);if(!u)under.set(uk,u={room:R.r.id,name:R.r.name||'a room',own:R.c.kind==='own',h:Math.round(h),sys:A.sys,ids:[],mm:0});if(!u.ids.includes(A.id))u.ids.push(A.id);if(mm>u.mm)Object.assign(u,{mm,x:c[0],y:c[1]});return}const k=A.id+'|'+R.r.id;if(seen.has(k))return;seen.add(k);
       const c=inn[Math.floor(inn.length/2)];res.push({a:A.id,b:R.r.id,x:c[0],y:c[1],z:h,kind:'ceil',txt:nm+' through the '+(R.c.kind==='own'?'false ceiling':'ceiling')+' of '+(R.r.name||'a room'),hidden:hid})})});
-  res.sort((p,q)=>p.y-q.y||p.x-q.x);res.ms=performance.now()-t0;return res}
+  res.sort((p,q)=>p.y-q.y||p.x-q.x);/* a piece that cuts the ceiling further on is in the list above */res.under=[...under.values()].map(u=>Object.assign(u,{ids:u.ids.filter(i=>!seen.has(i+'|'+u.room))})).filter(u=>u.ids.length).sort((p,q)=>q.mm-p.mm);res.ms=performance.now()-t0;return res}
 /* ---- caching: the floor being edited is worked out again when anything changed on it (clashDirty, or a new plan revision); the other floors
    when the plan's revision or the floor being edited changes ---- */
 const svcCcKey=()=>(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+(S.bld?S.bld.active:'')+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');
@@ -127,7 +129,10 @@ function svcClashActive(){if(roofMode)return[];const k=svcCcKey();if(svcClashDir
 /* every floor: [{lid, name, list}], bottom floor first */
 function svcClashAll(){ensureBld(S);const b=S.bld,nm=levelNames(b),act=roofMode?null:b.active,k=svcCcKey();
   if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashFloor())})}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
-  return b.levels.map(l=>({lid:l.id,name:nm[l.id],list:l.id===act?svcClashActive():svcCC.oth.get(l.id)||[]}))}
+  return b.levels.map(l=>({lid:l.id,name:nm[l.id],list:l.id===act?svcClashActive():svcCC.oth.get(l.id)||[]})).map(f=>Object.assign(f,{under:f.list.under||[]}))}
+/* in words: what hangs under which ceiling, and by how much */
+function svcUnderSay(u){const n=u.ids.length;return`${SVC_SYS[u.sys]?SVC_SYS[u.sys].n:'Cable trunking'}: ${n} ${n===1?'piece hangs':'pieces hang'} below the ${u.own?'false ceiling':'ceiling'} of ${u.name} (${fmt(u.h)} mm), ${n===1?'':'the lowest '}by ${fmt(u.mm)} mm`}
+const SVC_UNDER_DO='raise it, lower that ceiling, or leave the room open to the slab';
 /* the ids the 3D view tints red, on the floor being edited. The Building view draws no services, so it tints nothing */
 function svcClashIdSet(){const s=new Set(),put=L=>L.forEach(c=>{s.add(c.a);/* and the column, the core or the beam it runs through (backlog, 20 Dec 2026) */if(c.kind==='svc'||c.kind==='col'||c.kind==='core'||c.kind==='beam')s.add(c.b)});if(!bldView)put(svcClashActive());return s}
 /* a red version of a colour, for a clashing piece in 3D */
@@ -138,6 +143,7 @@ function svcClashSVG(){if(!P.clash||roofMode)return'';const L=svcClashActive();i
 /* ---- the Checks tab: a count per floor and a row for each clash ---- */
 function svcClashHTML(){let F;try{F=svcClashAll()}catch(e){console.error(e);return''}const tot=F.reduce((a,f)=>a+f.list.length,0),has=S.objs.some(o=>svcRun(o)||isRiser(o)||isDev(o))||F.some(f=>f.list.length);
   let h=`<div class="pv-row ${!has?'na':tot?'bad':'ok'}"><span class="mk">${!has?'?':tot?'✗':'✓'}</span><span style="flex:1"><b>Clashes · services</b><br><span class="muted">${!has?'No services on this floor.':tot?`${tot} hard clash${tot>1?'es':''}: ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(' · ')}`:'None found on any floor.'}</span></span></div>`;
+  const und=F.filter(f=>f.under.length);if(und.length)h+=`<div class="pv-row bad" data-svcc-under><span class="mk">✗</span><span style="flex:1"><b>Below a ceiling · services</b>${und.map(f=>f.under.map(u=>`<br><span class="muted">${esc(f.name)} · ${esc(svcUnderSay(u))}</span>`).join('')).join('')}</span></div>`;
   if(!tot)return h;h+='<div class="svcc-list" data-svcc-list>';
   F.forEach(f=>{if(!f.list.length)return;h+=`<div class="sec" data-svcc-floor="${f.lid}">${esc(f.name)} · ${f.list.length} clash${f.list.length>1?'es':''}</div>`;
     const here=!roofMode&&f.lid===S.bld.active;
@@ -162,5 +168,5 @@ function svcClashGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFl
   if(PHONE()&&P.insp){P.insp=false;applyDrawers()}if(is3D)render();else fitBox(b);renderInspector();toast(c.txt+(c.hidden?' (hidden in Tags)':''))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svcc-row]');if(!b)return;svcClashGo(b.dataset.svccLid,+b.dataset.svccRow)});
 /* the AI's check "clashes": the service clashes as text */
-function svcClashText(){const F=svcClashAll(),act=F.find(f=>f.lid===S.bld.active&&!roofMode),tot=F.reduce((a,f)=>a+f.list.length,0);if(!tot)return'Service clashes, every floor: none.';
-  return`Service clashes (solids that overlap): ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(', ')}.${act&&act.list.length?` Open floor: ${act.list.slice(0,20).map(c=>`${c.txt} (ids ${c.a}${c.b?', '+c.b:''}) at (${Math.round(c.x)},${Math.round(c.y)})`).join('; ')}${act.list.length>20?` and ${act.list.length-20} more`:''}.`:''}`}
+function svcClashText(){const F=svcClashAll(),act=F.find(f=>f.lid===S.bld.active&&!roofMode),tot=F.reduce((a,f)=>a+f.list.length,0),und=F.flatMap(f=>f.under.map(u=>f.name+': '+svcUnderSay(u))),low=und.length?` Services below a ceiling: ${und.slice(0,20).join('; ')}${und.length>20?`; and ${und.length-20} more`:''}.`:'';if(!tot)return'Service clashes, every floor: none.'+low;
+  return`Service clashes (solids that overlap): ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(', ')}.${act&&act.list.length?` Open floor: ${act.list.slice(0,20).map(c=>`${c.txt} (ids ${c.a}${c.b?', '+c.b:''}) at (${Math.round(c.x)},${Math.round(c.y)})`).join('; ')}${act.list.length>20?` and ${act.list.length-20} more`:''}.`:''}${low}`}
