@@ -19,7 +19,7 @@
 .prog-body .chg{background:rgba(232,160,32,.18);border-color:#e8a020}.prog-t tr.new td:first-child{box-shadow:inset 3px 0 0 #e8a020}
 .prog-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px;max-width:900px}.prog-f label{display:grid;gap:3px;font-size:13px}.prog-f label span{color:var(--muted)}
 .prog-lock{display:flex;gap:10px;align-items:flex-end;justify-content:space-between;padding:var(--gc) var(--gc) var(--gc) 14px;margin-bottom:10px;border:1px solid var(--line);font-size:13px;background:var(--bg)}.prog-lock.open{border-color:#e8a020}
-.prog-lock>span{align-self:center}.prog-lock .btn{flex:none;white-space:nowrap}.prog-foot [hidden]{display:none}.prog-t input[type=number]{min-width:56px;max-width:110px}
+.prog-lock>span{align-self:center}.prog-lock .btn{flex:none;min-height:38px;white-space:nowrap}.prog-foot [hidden]{display:none}.prog-t input[type=number]{min-width:56px;max-width:110px}
 .prog-adv{margin:0 0 10px;font-size:13px}.prog-t td.why{font-size:12px;min-width:160px;white-space:normal}
 .prog-chk{display:grid;gap:4px;margin:12px 0;font-size:13px}.prog-tr{margin:0;padding-left:18px;font-size:13px}.prog-tr li{margin:3px 0}
 .prog-card .ok{color:#2f9e5b;font-weight:600}.prog-card .no{color:#d64534;font-weight:600}
