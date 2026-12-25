@@ -12,7 +12,7 @@ const KIT=()=>{const o=window.__osp,W=ms=>new Promise(r=>setTimeout(r,ms)),P=t=>
 const kit=pg=>{pg.on('dialog',x=>x.accept().catch(()=>{}));return ev(pg,KIT)};
 const again=async pg=>{await pg.reload();await pg.waitForFunction(()=>window.__osp&&window.__osp.S);await ev(pg,KIT);await w(pg,900)};
 /* the page is opened again with fn run first, before the app: what an earlier version, or a page that closed too soon, had left in the browser. Written into a page that is open, the app would take it for another window's change */
-let N=0;const againWith=async(pg,fn)=>{const id='edit'+(++N);await pg.addInitScript({content:`if(window.name===${JSON.stringify(id)}){window.name='';(${fn})()}`});await ev(pg,id=>{window.name=id},id);await again(pg)};
+let N=0;const againWith=async(pg,fn)=>{const id='edit'+(++N);await pg.addInitScript({content:`if(sessionStorage.getItem('sEdit')===${JSON.stringify(id)}){sessionStorage.removeItem('sEdit');(${fn})()}`});await ev(pg,id=>sessionStorage.setItem('sEdit',id),id);await again(pg)};
 const C=(id,name,fn)=>({id,name,open:{sample:false},timeout:90000,run:safe(fn)});
 export const checks=[
 C('s-work-full','Browser storage full: the status keeps saying so when plans are changed and back; after a reload the later copy, from My plans, is on screen and said, one Undo shows the older; the next edit goes on from the later one; the other plan is untouched',async(pg,d)=>{await kit(pg);
