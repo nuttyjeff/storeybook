@@ -33,11 +33,11 @@ const strCoreAt=(f,x,y,g)=>{const h=Math.max(2,g||2);let q=null;return f.cores.f
 /* what is wrong with a column at x,y over the floors it would stand on: {door, corr, free} counts. A floor given as f.n counts as that many like it (floor planner) */
 /* the box round an outline, kept: the planner looks at the same doors and cores many thousand times */const STR_BB=new WeakMap(),strBB=P=>{let b=STR_BB.get(P);if(!b)STR_BB.set(P,b=bboxPts(P));return b},strNear=(P,x,y,h)=>{const b=strBB(P);return b.x0<x+h&&b.x1>x-h&&b.y0<y+h&&b.y1>y-h};
 function strCost(F,x,y,c,cor){const r={door:0,corr:0,free:0,core:0,fit:0,eq:0,loose:0,wet:0};const sq=strSq(x,y,c);F.forEach(f=>{const n=f.n||1;if(!f.pl.length||!strIn(f.pl,x,y))return;if(strCoreAt(f,x,y)){return}if(strCoreAt(f,x,y,c))r.core+=n;if(f.doors.some(D=>strNear(D,x,y,c/2)&&strHit(sq,D,20)))r.door+=n;
-    if(f.corr.some(p=>{const q=strClearBy(p,x,y,c/2,c/2);return q&&q.clear<cor}))r.corr+=n;
+    /* the boxes round the rooms of this reading: most are nowhere near */if(!f.bbR){f.bbR=f.rooms.map(o=>bboxPts(o.pts));f.bbC=f.corr.map(p=>bboxPts(p))}const by=(b,h)=>b.x0<x+h&&b.x1>x-h&&b.y0<y+h&&b.y1>y-h;if(f.corr.some((p,i)=>{if(!by(f.bbC[i],c/2+1))return false;const q=strClearBy(p,x,y,c/2,c/2);return q&&q.clear<cor}))r.corr+=n;
     const h=c/2,on={};for(const q of f.things)if(!on[q.k]&&q.bb.x0<x+h&&q.bb.x1>x-h&&q.bb.y0<y+h&&q.bb.y1>y-h&&strHit(sq,q.P,20)){on[q.k]=1;r[q.k]+=n}
-    if(f.rooms.some(o=>STR_WET.test(o.name||'')&&pointInPoly(x,y,o.pts)))r.wet+=n;
+    const at=f.rooms.filter((o,i)=>by(f.bbR[i],1)&&pointInPoly(x,y,o.pts));if(at.some(o=>STR_WET.test(o.name||'')))r.wet+=n;
     /* standing clear of every wall, in the middle of a room */
-    const rm=f.rooms.find(o=>pointInPoly(x,y,o.pts));if(rm&&!rm.pts.some((p,i)=>segDist(x,y,p,rm.pts[(i+1)%rm.pts.length])<=c/2+(P.wall||150)))r.free+=n});return r}
+    const rm=at[0];if(rm&&!rm.pts.some((p,i)=>segDist(x,y,p,rm.pts[(i+1)%rm.pts.length])<=c/2+(P.wall||150)))r.free+=n});return r}
 const strBad=r=>r.door*6+r.corr*4+r.core*1+r.fit*5+r.eq*2+r.wet*1.5+r.free*0.15+r.loose*0.05;
 /* what is worth moving one column off its crossing for */
 const strHard=r=>r.door*6+r.corr*4+r.fit*5+r.eq*2;
