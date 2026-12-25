@@ -155,7 +155,7 @@ export const checks=[
        F.got.length===2&&/overlap/.test(second)&&/outside every room/.test(second)&&r.bx===126000&&r.dx.join()==='122000'&&r.left===0&&r.corrected&&r.clean&&!r.warn&&r.gone,{...r,requests:F.got.length})}finally{F.close()}}
   return R}},
   /* 4.6.1: the AI's command layer covers what a user can do by hand: every command runs clean on a small plan and has its effect */
-{id:'s-ai-commands',from:'desktop',open:{sample:true},
+{id:'s-ai-commands',from:'desktop',open:{sample:true,costAI:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
   {const r=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t));const X=200000;const run=c=>o.aiRun(c);const errs=[];const R1=run([
       {do:'room',name:'Cmd A',x:X,y:0,w:8000,h:6000},{do:'room',name:'Cmd B',x:X+8000,y:0,w:6000,h:6000},{do:'wall',pts:[[X,8000],[X+3000,9000],[X+6000,8000]],curved:true,height:1200},
