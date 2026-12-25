@@ -25,7 +25,7 @@
    --gc and gives --ri to what stands in its corners. In a dialog, 16 px in, a pill is a shape of its own: only the two gaps are equal. test/tools/corners.mjs measures it */
 .dock,.drawer,.psheet,.pop,.cmdk-box,.ai-bar,.upd,.fbar,.v3bar,.sun-bar{--rc:var(--r-sheet);--gc:6px;--ri:calc(var(--rc) - var(--gc));border-radius:var(--rc)}
 .pop,.psheet,.cmdk-box,.sun-bar{--gc:8px}.fbar,.upd,.v3bar{--gc:5px}/* two rows of 30 px buttons */.v3bar{--rc:var(--r-l)}
-/* a box in a panel, with buttons or fields in it */.lvl,.pin-item,.snap-row,.snap-cmp,.prog-lock,.migbox,.firebox{--rc:24px;--gc:8px;border-radius:var(--rc)}html.touch :is(.lvl,.pin-item,.snap-row,.snap-cmp,.prog-lock,.migbox,.firebox){--rc:28px}
+/* a box in a panel, with buttons or fields in it */.lvl,.pin-item,.snap-row,.snap-cmp,.prog-lock,.migbox,.firebox{--rc:24px;--gc:8px;border-radius:var(--rc)}html.touch :is(.lvl,.pin-item,.snap-row,.snap-cmp,.prog-lock,.migbox,.firebox){--rc:28px}@media (max-width:820px){.lvl,.pin-item,.snap-row,.snap-cmp,.prog-lock,.migbox,.firebox{--rc:28px}}
 .row .btn,.iv-opts .btn,.iv-as .btn,.toast,.hint,.walk-hud,.cmp-legend,.sz-legend{border-radius:var(--r-l)}
 .dock .btn,.ptile,.mi,.ly,.cmdk-it,.drawer>.dh .btn,.drawer>.df .btn,.drawer .tabs button,.pop .btn,.ai-bar .btn,.fbar .btn,.sun-bar :is(.btn,.sun-ctl,input){border-radius:var(--ri)}
 textarea,.logo,.walk-map,.lib-cat,.lib-row,.lib-tpl,.tot div,.cost-tot,.fire-banner,.copybox,.cmp-grp,#plans-list,.dvar button,.kb,.ai-m,.iv-card,.iv-tight,.guide-main .tip{border-radius:var(--r-m)}
@@ -343,7 +343,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .pin-item{border:1px solid var(--line);padding:var(--gc);margin:6px 0}
 .pin-item.sel{border-color:#1d4ed8}
 .pin-item .pin-hd{display:flex;align-items:center;gap:7px;margin-bottom:5px}
-.pin-item .pin-no{background:#e5484d;color:#fff;border-radius:var(--r-pill);min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:5px}html.touch .pin-item .pin-no{margin-left:10px}
+.pin-item .pin-no{background:#e5484d;color:#fff;border-radius:var(--r-pill);min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:5px}html.touch .pin-item .pin-no{margin-left:10px}@media (max-width:820px){.pin-item .pin-no{margin-left:10px}}
 .pin-item.done .pin-no{background:#1f9d55}
 .pin-item textarea{width:100%;min-height:42px;resize:vertical;background:var(--panel);color:var(--ink);border:1px solid var(--ctl);padding:7px 10px;font:inherit;font-size:12.5px}
 .pin-item .pin-act{display:flex;gap:6px;margin-top:5px;align-items:center}

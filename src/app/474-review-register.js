@@ -10,7 +10,7 @@ const RVU_AUTO=350,RVU_CAP=12;
 #rv-box .rv-seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}#rv-box select,#rv-box input[type=number],#rv-box input[type=text]{min-height:32px;border:1px solid var(--ctl);border-radius:var(--r-pill);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:0 6px 0 11px}#rv-box .seg{order:0}
 #rv-box summary{cursor:pointer;font-weight:600;padding:7px 0;min-height:30px;box-sizing:border-box}
 #rv-box .rv-fl{font-size:12px;font-weight:600;color:var(--muted,#6b7280);margin:8px 0 2px}
-#rv-box .rv-i{border:1px solid var(--line,#ccc);border-left:4px solid #9aa1a8;--rc:24px;border-radius:var(--rc);margin:5px 0;overflow:hidden}html.touch #rv-box .rv-i{--rc:28px}
+#rv-box .rv-i{border:1px solid var(--line,#ccc);border-left:4px solid #9aa1a8;--rc:24px;border-radius:var(--rc);margin:5px 0;overflow:hidden}html.touch #rv-box .rv-i{--rc:28px}@media (max-width:820px){#rv-box .rv-i{--rc:28px}}
 #rv-box .rv-i.must{border-left-color:#e5484d}#rv-box .rv-i.should{border-left-color:#d08a12}#rv-box .rv-i.start{border-left-color:#3b7dd8}#rv-box .rv-i.done{border-left-color:#1f9d55}
 #rv-box .rv-i.cur{background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:0 0 0 1.5px var(--accent)}#rv-box .rv-go{display:block;width:100%;box-sizing:border-box;text-align:left;padding:8px 10px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}
 #rv-box .rv-go[disabled]{cursor:default}#rv-box .rv-m{display:block;font-size:11.5px;margin-top:2px}
