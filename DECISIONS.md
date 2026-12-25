@@ -4,7 +4,13 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None open.
+- **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
+  - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
+  - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.
+  - **A. Bill it as glass wall only (recommended).** On an all-glass side the bill lists the whole area as glass wall and no windows. It then matches what is drawn. The total moves by the difference between the rate of a window and the rate of that much glass wall.
+  - **B. Keep as it is.** The bill lists windows a person cannot see in 3D. It fits a building whose glass wall has opening panels, which are bought separately.
+  - **Risk and changing later.** Either can be changed later; saved plans are not touched, only the bill worked out from them.
+  - **Meanwhile.** B, as before. No rate or cost rule was changed.
 
 ## Answered
 
