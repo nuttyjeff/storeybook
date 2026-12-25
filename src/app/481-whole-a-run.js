@@ -39,10 +39,10 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   await wholeOn(run,steps)}
 /* the sizes of floor, tried on a copy before the run (480-interview-g-breathe.js). The panel says how far it is and has Stop. The person may go to another plan, or change this one, meanwhile: true when the run may
    go on, with the plan it was asked on in front again */
-async function wholeFit(c){if(!ivPreLong(c)){await ivPreSoft(c,{});return true}const tab=curTab,was=JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec]),ctrl=new AbortController(),ask=t=>{if(t)toast(t);c.stage='ask';if(ivNow()===c)try{ivDraw(true)}catch(e){}};let ok=false;
-  WHOLE.sizing=ctrl;Object.assign(WHOLE,{t0:Date.now(),end:0,done:null,pre:null,c,open:!PHONE(),at:{arch:{t0:Date.now(),say:'Trying floor sizes'}}});AI.busy=true;AI.ctrl=ctrl;AI.tab=tab;aiState('Trying floor sizes…');if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
-  try{ok=await ivPreSoft(c,{stopped:()=>ctrl.signal.aborted||!tabs.includes(tab),say:t=>{if(WHOLE.at.arch)WHOLE.at.arch.say=t;aiState(t+'…');wholeUI()}})}
-  finally{WHOLE.sizing=null;AI.busy=false;AI.ctrl=null;AI.tab=null;WHOLE.at={};wholeHide();try{aiState('')}catch(e){}}
+async function wholeFit(c){/* a short trial is as busy as a long one, so that a second press, another plan or Stop is as safe; only the panel is not opened for it */const long=ivPreLong(c),tab=curTab,was=JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec]),ctrl=new AbortController(),ask=t=>{if(t)toast(t);c.stage='ask';if(ivNow()===c)try{ivDraw(true)}catch(e){}};let ok=false;
+  WHOLE.sizing=ctrl;if(long)Object.assign(WHOLE,{t0:Date.now(),end:0,done:null,pre:null,c,open:!PHONE(),at:{arch:{t0:Date.now(),say:'Trying floor sizes'}}});AI.busy=true;AI.ctrl=ctrl;AI.tab=tab;aiState('Trying floor sizes…');if(long){if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true)}
+  try{ok=await ivPreSoft(c,{stopped:()=>ctrl.signal.aborted||!tabs.includes(tab),say:t=>{if(long&&WHOLE.at.arch)WHOLE.at.arch.say=t;aiState(t+'…');if(long)wholeUI()}})}
+  finally{WHOLE.sizing=null;AI.busy=false;AI.ctrl=null;AI.tab=null;if(long){WHOLE.at={};wholeHide()}try{aiState('')}catch(e){}}
   if(!tabs.includes(tab)){toast('The plan was closed, so its building was not designed.');return false}if(!ok){if(curTab!==tab)switchTab(tab);ask('Stopped. Nothing was drawn.');if($('#ai-panel').hidden)aiOpen();return false}
   if(curTab!==tab)switchTab(tab);if(JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec])!==was){ask('You changed the brief, so nothing was drawn. Press Design the whole building again.');return false}return true}
 async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done')wholeTake(run);else wholeUI()}
