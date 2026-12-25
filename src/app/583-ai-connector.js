@@ -17,7 +17,7 @@ function aicWho(w,a0){w=w&&typeof w==='object'?w:AIC_ME;const slug=aicIsAgent(w.
 const aicLabel=w=>w.name+(w.app?` (${w.app})`:'');
 /* what a proposal may use: drawing and editing. Left out on purpose: save, export, snapshot, issue_revision, library_add (it outlives Undo), lock, pin_resolve,
    and what only changes the person's view (view, layer, sun). check has its own tool */
-const AIC_CAN=new Set(('plan building add_floor delete_floor duplicate_floor insert_floor move_floor go_floor floor copy_fitout room wall place carpentry conference_room array door window windows grid column structure beam road fence site_boundary build_on_plot '+
+const AIC_CAN=new Set(('plan building add_floor delete_floor duplicate_floor insert_floor move_floor reshape_room move_room swap_rooms join_rooms split_room go_floor floor copy_fitout room wall place carpentry conference_room array door window windows grid column structure beam road fence site_boundary build_on_plot '+
   'text pin zone cost cost_plan move rotate set delete delete_room clear_floor align group ungroup duplicate edit_array paint reset_colour trunk service riser device services_zone bends offset_crossings drop pass '+
   'design_services wall_type style look outside elec_power elec_containment elec_lighting elec_elv elec_data elec_all dimension section notes sky_garden plan_floor plan_floors plan_core').split(' '));
 if(!COST_AI)['cost','cost_plan'].forEach(d=>AIC_CAN.delete(d));

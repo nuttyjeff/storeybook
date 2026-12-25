@@ -49,12 +49,13 @@ function svcRouteOne(o){
   const S0=src.map(p=>nodeAt(p[0],p[1],1)),ST=o.snapTo||snap,LX=src.map(p=>R(p[0])),LY=src.map(p=>R(p[1])),pull=(v,L)=>{let b=v,d=ST+1;L.forEach(q=>{if(Math.abs(q-v)<d){d=Math.abs(q-v);b=q}});return b},dc=n=>{if(!o.dev||n<0)return true;const p=P(n),h=o.dev.h;return!o.dev.solids.some(s=>s.x0<p[0]+h&&s.x1>p[0]-h&&s.y0<p[1]+h&&s.y1>p[1]-h)},T=to.map(t=>{const a=pull(t.x,LX),b=pull(t.y,LY),c=[[a,b],[t.x,b],[a,t.y],[t.x,t.y]].map(([x,y])=>nodeAt(x,y,snap+1));return c.find(n=>n>=0&&dc(n))??c[0]});
   const inTree=new Uint8Array(N),adj=new Map(),own=[new Map(),new Map()],OW=Math.max(w,bw)+21/* the pieces laid, by strips across: only those near are looked at */,edges=new Map();/* edges: 'a|b' (a<b) -> main? */
   /* the price of the step from node n to its neighbour, for a pipe of width pw: kept, since the plan does not change while routing */
+  /* what lies along the line of a step, in the order it was given: the same few are met by every step on that line */const near2=new Map(),byLine=(vert,c,g)=>{const k=(vert?'v':'h')+c+'|'+g;let L=near2.get(k);if(!L){const lo=c-g,hi=c+g;near2.set(k,L=[(o.solids||[]).filter(s=>vert?s.x0<hi&&s.x1>lo:s.y0<hi&&s.y1>lo),(o.runs||[]).filter(r=>{const i=vert?0:1;return Math.min(r.a[i],r.b[i])-r.w/2<hi&&Math.max(r.a[i],r.b[i])+r.w/2>lo})])}return L};
   const memo=new Map();
   function price(n,m,pw){const lo=Math.min(n,m),hi=Math.max(n,m),k=(lo*N+hi)*2+(pw===w?1:0);let v=memo.get(k);if(v!=null)return v;const a=P(lo),b=P(hi),L=Math.hypot(b[0]-a[0],b[1]-a[1]),vert=a[0]===b[0],g=pw/2+SVC_RT.gap;
     let f=0;const ns=o.fine?7:L>4000?5:L>800?3:1;for(let i=0;i<ns;i++){const t=o.fine?0.02+i*0.16:(i+0.5)/ns,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,e=pw/2;/* both edges, so a run on the line between two rooms counts the dearer */f+=Math.max(cost(x-(vert?e:0),y-(vert?0:e)),cost(x+(vert?e:0),y+(vert?0:e)))/ns}v=L*f;
     const x0=a[0]-(vert?g:0),x1=b[0]+(vert?g:0),y0=a[1]-(vert?0:g),y1=b[1]+(vert?0:g);
-    for(const s of o.solids||[])if(s.x0<x1&&s.x1>x0&&s.y0<y1&&s.y1>y0)v+=XS;
-    for(const r of o.runs||[]){const rx0=Math.min(r.a[0],r.b[0])-r.w/2,rx1=Math.max(r.a[0],r.b[0])+r.w/2,ry0=Math.min(r.a[1],r.b[1])-r.w/2,ry1=Math.max(r.a[1],r.b[1])+r.w/2;if(rx0>=x1||rx1<=x0||ry0>=y1||ry1<=y0)continue;
+    const[sn,rn]=byLine(vert,vert?a[0]:a[1],g);for(const s of sn)if(s.x0<x1&&s.x1>x0&&s.y0<y1&&s.y1>y0)v+=XS;
+    for(const r of rn){const rx0=Math.min(r.a[0],r.b[0])-r.w/2,rx1=Math.max(r.a[0],r.b[0])+r.w/2,ry0=Math.min(r.a[1],r.b[1])-r.w/2,ry1=Math.max(r.a[1],r.b[1])+r.w/2;if(rx0>=x1||rx1<=x0||ry0>=y1||ry1<=y0)continue;
       const dx=Math.abs(r.b[0]-r.a[0]),dy=Math.abs(r.b[1]-r.a[1]),par=vert?dy>dx*3:dx>dy*3;
       if(par){const ov=vert?Math.min(y1,ry1)-Math.max(y0,ry0):Math.min(x1,rx1)-Math.max(x0,rx0);v+=XC+ov*SVC_RT.along}
       else{const len=vert?Math.min(b[1],ry1)-Math.max(a[1],ry0):Math.min(b[0],rx1)-Math.max(a[0],rx0),full=vert?ry1-ry0:rx1-rx0;/* shared between the steps that make up one crossing */v+=XC*Math.max(0.05,Math.min(1,len/Math.max(1,full)))}}
@@ -65,7 +66,8 @@ function svcRouteOne(o){
   const tm=new Map();function turnAt(n,pw){let v=tm.get(n);if(v==null){const p=P(n),g=Math.max(pw*1.2,o.clear||0);v=turn;for(const r of o.runs||[]){const m=r.w/2+g;if(p[0]>Math.min(r.a[0],r.b[0])-m&&p[0]<Math.max(r.a[0],r.b[0])+m&&p[1]>Math.min(r.a[1],r.b[1])-m&&p[1]<Math.max(r.a[1],r.b[1])+m){v+=XC*2;break}}tm.set(n,v)}return v}
   const D=new Float64Array(N*2),from=new Int32Array(N*2),seen=new Int32Array(N*2);let run=0;
   /* the cheapest way from node s to the first node goal() takes: [nodes] from s, or null */
-  function search(s,goal,pw,bias){run++;const hp=[],push=(d,q)=>{let i=hp.length;hp.push([d,q]);while(i){const p=(i-1)>>1;if(hp[p][0]<=d)break;hp[i]=hp[p];i=p}hp[i]=[d,q]},pop=()=>{const t=hp[0],e=hp.pop();if(hp.length){let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=e[0])break;hp[i]=hp[c];i=c}hp[i]=e}return t};
+  /* each way found is a part of its own: a route to many points is long */const search=(...a)=>breathPart('way',()=>search1(...a));
+  function search1(s,goal,pw,bias){run++;const hp=[],push=(d,q)=>{let i=hp.length;hp.push([d,q]);while(i){const p=(i-1)>>1;if(hp[p][0]<=d)break;hp[i]=hp[p];i=p}hp[i]=[d,q]},pop=()=>{const t=hp[0],e=hp.pop();if(hp.length){let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=e[0])break;hp[i]=hp[c];i=c}hp[i]=e}return t};
     const set=(q,d,f)=>{if(seen[q]===run&&D[q]<=d)return;seen[q]=run;D[q]=d;from[q]=f;push(d,q)};set(s*2,0,-1);set(s*2+1,0,-1);
     while(hp.length){const[d,q]=pop();if(D[q]<d)continue;const n=q>>1,dir=q&1;if(goal(n)){const out=[];let c=q;while(c>=0){const m=c>>1;if(out[out.length-1]!==m)out.push(m);c=from[c]}return out.reverse()}
       const i=n%nx,j=(n/nx)|0;for(const[a,b,dd]of[[i-1,j,0],[i+1,j,0],[i,j-1,1],[i,j+1,1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const m=id(a,b);let c=price(n,m,pw)+beside(n,m,pw);if(bias)c*=bias(n,m,dd);if(o.jog)c+=tight(q,n,m,dir,dd,pw);set(m*2+dd,d+c+(dd!==dir&&n!==s?turnAt(n,pw):0),q)}}

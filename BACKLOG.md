@@ -304,6 +304,10 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 
 - [ ] **Several blocks on one site (owner, 24 Dec: the next large piece after the interview).** A camp or campus as separate sleeping, dining, training and office blocks from one brief.
 - [ ] **Multi-storey car park as a full building (owner, 24 Dec).** Structure, services, fire safety and cost, in a plan of its own, from rules read at source. Replaces the outline.
+- [ ] **StoreyBook on a computer with no internet, with an in-house AI (owner, 25 Dec).** The standalone file already has Copy and paste and Ollama; neither has been tried offline. Done when: the file is tested with the network off; Connection offers only what works there; Copy and paste takes fewer steps and a shorter prompt. Then, by what the in-house AI can take (owner to say): a setting for an OpenAI-compatible address, or a small program on the computer that links an MCP client to the file.
+- [ ] **Design the whole building draws ducts, drains and sprinkler pipes below its own ceiling, and the review does not say so.** Found 25 Dec: supply ducts 160 mm below a 2.8 m ceiling on eight of nine floors of an office for 700. For 5.2.0.
+- [ ] **Phone: the colour key and the preview strip can cover the room that was just changed,** until the plan is moved (seen 25 Dec with a room sized by a sentence).
+- [ ] **The plan name box is 22 px wide on an iPad in split view (507 px), 2D plan.** On the live version 5.1.1, 3 of 3 runs on 25 Dec; see that `mx-ly-split507-p-2d-touch` passes on what ships as 5.2.0.
 - [ ] **Several height limits on one site.** After the single figure is on main.
 - [ ] **Opening book, two older faults on main.** The phone lamp comes back dimmer than it was (`p-book-lamp`, 3 of 3 runs), and turning the book jumps now and then (`s-book-orbit-smooth`, 1 of 3).
 - [x] **Walk help covered on desktop.** On changing to third person, the short message "Third person: scroll to zoom" sits on the second line of the walking help. Done when: the two never overlap, with a check (seen on main, 24 Dec).
