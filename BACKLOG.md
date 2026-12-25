@@ -7,6 +7,7 @@ Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and
 The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
 
 - [ ] **AC-1. A note from each consultant, no AI.** Done when: after a whole building, each of the six says what was chosen, the figures, the rules, what was assumed and what a real consultant must confirm, and every figure equals the plan's own.
+- [ ] **Beds, lockers, showers and laundry drawn in barracks** (and hostels). Found on main 25 Dec: a barracks for 120 says its beds are counted, not drawn yet. Done when: every bed asked for stands in its room with a way to it, in 2D, 3D, Walk and Schedule.
 - [ ] **AC-2. Two or three buildings on a plot.** Done when: the same brief gives really different options with area, height, desks or beds, cost range and what each gives up, and one can be picked.
 - [ ] **AC-3. Choices compared.** Done when: structure at three bays shows columns, span and desks lost, and the table matches each grid drawn for real.
 - [ ] **AC-4. The AI chooses and explains** (held behind ?ainext=1). Done when: with a stand-in AI an invented figure is caught and a bad answer falls back to the fixed choice; then scored on a Monday.
