@@ -32,10 +32,11 @@ async function breathe(plan,work,o){const run={plan},soft=o.soft||{};let left=pe
 async function ivPreSoft(c,o){const J=o.plan?teamIn({plan:clone(o.plan)},()=>ivPreJob(c)):ivPreJob(c);if(!J)return true;const soft={},cmds=teamIn({plan:clone(J.plan)},()=>briefCommands(J.b));
   try{const r=await breathe(J.plan,ivRunG(J.b,cmds,false,J.quick,soft),Object.assign({soft},o));if(!r)return false;ivPreKeep(c,J.b,r.out)}catch(e){console.error(e)}return true}
 /* the architect's step of a design team run, planned in parts before the team draws it. Gives what the step then finds ready, for breathReady */
-async function breathStep(run,cmds,stopped){const got=[];if(!cmds.some(c=>/^(?:plan_(?:core|floors?)|design_services)$/.test(c&&c.do||'')))return got;const soft={};await breathe(clone(run.plan),breathRun(cmds,got),{soft,stopped});return got}
+async function breathStep(run,cmds,stopped){const got=[];if(!cmds.some(c=>/^(?:plan_(?:core|floors?)|design_services|elec_lighting)$/.test(c&&c.do||'')))return got;const soft={};await breathe(clone(run.plan),breathRun(cmds,got),{soft,stopped});return got}
 const breathReady=(got,fn)=>{const was=BREATH;BREATH=got&&(got.length||got.parts&&got.parts.length)?{got,i:0,want:null,ready:true,parts:got.parts,n:0}:null;try{return fn()}finally{BREATH=was}};
 /* the design review in parts. plan: a copy, or a plan nobody else holds. Gives what drvRunAll gives, or null when stopped */
 const breathReview=async(plan,o)=>{const r=await breathe(plan,(function*(){drvTouch();return yield*drvRunG()})(),Object.assign({most:BREATH_MS.turn},o));return r&&r.out};
 /* the plan on screen looked over again without holding the page. An edit, another plan or a design run in the meantime ends it: the Review tab then says that the plan has changed, as it has */
-async function drvSoon(){const s=S;let rev=PLAN_REV;const r=await breathReview(clone(S),{stopped:()=>S!==s||PLAN_REV!==rev||teamBusy()||AI.busy,round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});
-  if(!r||S!==s||PLAN_REV!==rev)return false;DRV.res=r;drvMark();drvPanel();drvBadge();return true}
+async function drvSoon(){const me=DRV.soon={S};try{return await drvSoonIn()}finally{if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
+async function drvSoonIn(){const s=S;let rev=PLAN_REV;const r=await breathReview(clone(S),{stopped:()=>S!==s||PLAN_REV!==rev||teamBusy()||AI.busy,round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});
+  if(!r||S!==s||PLAN_REV!==rev)return false;DRV.res=r;drvMark();DRV.soon=null;drvPanel();drvBadge();return true}

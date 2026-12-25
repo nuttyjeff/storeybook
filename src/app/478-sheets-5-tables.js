@@ -58,7 +58,7 @@ function shTabFit(D,A,sz){const R=SH_TAB_TS[sz]||SH_TAB_TS.A1,max=A.w>500?3:2;fo
 /* the schedule sheets of a set: [{id, no, title, type:'tab', kind, pg, of}] */
 function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','wall','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
   kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPFQ'.indexOf(p[0])-'ASMEPFQ'.indexOf(q[0])||p[1]-q[1]});
-  kinds.forEach(k=>{let D;try{D=shTabData(k,m,cfg)}catch(e){console.warn('sheets: schedule',k,e);return}const fit=shTabFit(D,A,cfg.size),n=shTabFlow(D,A,null,0,fit),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
+  kinds.forEach(k=>{let D;try{D=breathPart('tab '+k,()=>shTabData(k,m,cfg),null,null,true)}catch(e){if(BREATH&&BREATH.more)throw e;console.warn('sheets: schedule',k,e);return}const fit=shTabFit(D,A,cfg.size),n=shTabFlow(D,A,null,0,fit),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
     for(let i=0;i<n;i++){out.push({id:'tab-'+k+(i?'-'+(i+1):''),no:`${pre}-${no}${i?'.'+(i+1):''}`,title:n>1?`${title}, sheet ${i+1} of ${n}`:title,type:'tab',kind:k,pg:i,of:n,D,fit,empty:false})}});
   return out}
 function shTabSheet(C,cfg,m,s,A){const D=s.D||shTabData(s.kind,m,cfg);shTabFlow(D,A,C,s.pg||0,s.fit||shTabFit(D,A,cfg.size));return{notes:D.notes.concat(s.of>1?[`Sheet ${s.pg+1} of ${s.of}: the table carries on from one column to the next.`]:[])}}
