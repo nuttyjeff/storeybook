@@ -1,6 +1,6 @@
-/* Are the AI consultants any good? Twelve plans the app designs from a sentence with no AI: nine have one known fault, three are clean. Each is given to the
+/* Are the AI consultants any good? Sixteen plans the app designs from a sentence with no AI: thirteen have a known fault, three are clean, and one with a cost fault rests. Each is given to the
    consultants, to the plain assistant with the same plan, and to the app's own free review, and the answers are marked by code.
-     node test/tools/consult-suite.mjs make                         designs the twelve plans again (no AI) into test/tools/consult-plans/
+     node test/tools/consult-suite.mjs make                         designs the plans again (no AI) into test/tools/consult-plans/
      node test/tools/consult-suite.mjs check                        measures each fault, runs the app's own review with and without it, and writes what it sees
                                                                     to test/tools/consult-checks.json. Stops with an error if a fault is not really there
      node test/tools/consult-suite.mjs self-test                    the marking: good, poor, invented figure, wrong consultant must come in that order (no browser)

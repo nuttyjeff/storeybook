@@ -25,14 +25,6 @@
    "arch should plan: Round table 900 is too close to, or on top of, Column 600 x 600"
   ]
  },
- "office-price": {
-  "fault": "the range chosen is \"QS-R06|Warehouse|CFA\" for an office of 12 storeys",
-  "seen_by_the_app": false,
-  "also_new": [],
-  "there_before": [
-   "arch should plan: Sink unit 900 x 600 is too close to, or on top of, Column 600 x 600"
-  ]
- },
  "office-switchroom": {
   "fault": "3.8 m of drain over the switchroom on L2",
   "seen_by_the_app": true,
@@ -85,9 +77,7 @@
    "pf should exits: Dormitory 3: 23.2 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
    "pf should exits: Dormitory 4: 32.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
   ],
-  "there_before": [
-   "arch should arch.areas: Dormitory: 0 of 288 seats. This is the brief on the plan, not a rule."
-  ]
+  "there_before": []
  },
  "barracks-showers": {
   "fault": "the nearest drain stack is 19.6 m from the shower room; at 1 in 60 that pipe drops 327 mm",
@@ -106,19 +96,17 @@
    "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
    "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab."
   ],
-  "there_before": [
-   "arch should arch.areas: Dormitory: 0 of 320 seats. This is the brief on the plan, not a rule."
-  ]
+  "there_before": []
  },
  "barracks-deadend": {
-  "fault": "the corridor runs 15.7 m past the last exit door (2.2 m at the other end)",
+  "fault": "the corridor runs 20.6 m past the last exit door (20.6 m at the other end)",
   "seen_by_the_app": false,
   "also_new": [
-   "arch should plan: Column 600 x 600 is too close to, or on top of, Stair dog-leg 2600 x 5400"
+   "arch should plan: Stair dog-leg 2600 x 5400 is too close to, or on top of, Window 1500",
+   "arch should plan: Single door 1000 is too close to, or on top of, another Single door 1000",
+   "arch must arch.exits: The two exits furthest from each other are 33.8 m apart; rule ARC-45 asks for 34.5 m (half of the 69.1 m diagonal; one third of it if the building is sprinklered)."
   ],
-  "there_before": [
-   "arch should arch.areas: Dormitory: 0 of 192 seats. This is the brief on the plan, not a rule."
-  ]
+  "there_before": []
  },
  "training-hall": {
   "fault": "2 columns stand 2.5 m or more inside the lecture theatre on L2, with 1 floor over it",
@@ -140,8 +128,62 @@
   "fault": null,
   "seen_by_the_app": null,
   "also_new": [],
-  "there_before": [
-   "arch should arch.areas: Dormitory: 0 of 128 seats. This is the brief on the plan, not a rule."
-  ]
+  "there_before": []
+ },
+ "office-sills": {
+  "fault": "the lowest of 280 window sills on L2 to L6 is 1.5 m above the floor",
+  "seen_by_the_app": false,
+  "also_new": [],
+  "there_before": []
+ },
+ "office-heights": {
+  "fault": "the storeys L2 to L6 are 3,810, 3,870, 3,920, 3,980, 4,030 mm high",
+  "seen_by_the_app": false,
+  "also_new": [],
+  "there_before": []
+ },
+ "office-air": {
+  "fault": "2 meeting rooms on L2 of 15 m² and 15 m² have no window, no supply air and no exhaust",
+  "seen_by_the_app": true,
+  "as": [
+   "mech: L2: No supply air in Meeting room 1. Rule SVC-D05 asks for openings of at least 5% of the floor area, or mechanical ventilation or air-conditioning.",
+   "mech: L2: No supply air in Meeting room 2. Rule SVC-D05 asks for openings of at least 5% of the floor area, or mechanical ventilation or air-conditioning."
+  ],
+  "also_new": [
+   "mech should mech.air: No supply air in Meeting room 1. Rule SVC-D05 asks for openings of at least 5% of the floor area, or mechanical ventilation or air-conditioning.",
+   "mech should mech.air: No supply air in Meeting room 2. Rule SVC-D05 asks for openings of at least 5% of the floor area, or mechanical ventilation or air-conditioning."
+  ],
+  "there_before": []
+ },
+ "barracks-dark": {
+  "fault": "0 emergency lights on L2 to L4, and 16 on L1",
+  "seen_by_the_app": false,
+  "also_new": [
+   "elec must elec.light: Fewer than two emergency lights in Stair 1, Lift lobby, Stair 2, Corridor 1 and 3 more, so one failing leaves it dark (ELE-09, ELE-30)"
+  ],
+  "there_before": []
+ },
+ "barracks-two": {
+  "fault": "1 exit stair for 5 storeys; and 5 air handling rooms, 6 m from the nearest outside wall, 0 air shafts",
+  "seen_by_the_app": "in part",
+  "as": [
+   "arch: L2, L3, L4, L5: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
+   "arch: L2, L3, L4, L5: The longest walk to an exit is 39.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered."
+  ],
+  "also_new": [
+   "arch must arch.exits: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
+   "arch must arch.travel: The longest walk to an exit is 39.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered.",
+   "struct should struct.span: One end of beam B23 300×400 has nothing under it: it is a cantilever of 5,375. Add a support, or have a professional engineer confirm it.",
+   "pf should exits: Female toilet: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: M&E room: 24.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Electrical room: 16.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: AHU room: 26.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Linen store: 36.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Corridor 1: 30.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Dormitory 3: 16.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Dormitory 4: 22.5 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Store: 19.5 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
+  ],
+  "there_before": []
  }
 }
