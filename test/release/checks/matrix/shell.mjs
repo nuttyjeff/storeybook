@@ -398,6 +398,9 @@ async function baseOf(pg){return ev(pg,()=>{const o=window.__osp;return {past:o.
 /* controls that act relative to the current view need a start where they have something to do */
 const CPREP={'z-fit':pg=>ev(pg,()=>{document.querySelector('#z-in').click();document.querySelector('#z-in').click()}),'v3-persp':pg=>ev(pg,()=>document.querySelector('#v3-top').click()).then(()=>sleep(400)),
   'bld-north-up':pg=>ev(pg,()=>window.__osp.setNorth(30))};
+/* buttons whose whole work is to put the cursor in a box: the box must have the cursor, be on screen and not be covered. For these only: focus on the button itself is no effect */
+const CFOCUS={'Type a rate':'#cost-rate'};
+const inBox=(pg,q)=>ev(pg,q=>{const e=document.querySelector(q);if(!e||document.activeElement!==e)return false;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&(t===e||e.contains(t))},q);
 async function tryControl(pg,c,prep){
   await hardReset(pg);if(prep)await prep(pg);if(CPREP[c.key])await CPREP[c.key](pg);await sleep(60);
   let sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`);
@@ -410,13 +413,13 @@ async function tryControl(pg,c,prep){
   const base=await baseOf(pg);
   /* in 3D the scene keeps settling (camera damping, the north widget): what changes on its own is noise, not an effect */
   let noise=[];if(await is3D(pg)){const a=await ev(pg,SIG);await sleep(150);noise=sigDiff(a,await ev(pg,SIG))}
-  const s0=await ev(pg,SIG);const sig0=JSON.stringify(pg.sig);const e0=pg.errs.length;
+  const box=CFOCUS[meta.lab],in0=box?await inBox(pg,box):false;const s0=await ev(pg,SIG);const sig0=JSON.stringify(pg.sig);const e0=pg.errs.length;
   if(meta.tag==='SELECT'){const v=meta.opts.find(x=>x!==meta.val);await pg.locator(sel).selectOption(v)}
   else if(meta.type==='range'){await ev(pg,()=>window.__osp.toastOff());const p=await ptOf(pg,sel);if(p.err)return {pass:false,detail:p};const w=await ev(pg,sel=>document.querySelector(sel).getBoundingClientRect().width,sel);await pg.uiTap(p.x-w*0.3,p.y)}
   else if(meta.type==='number'||meta.type==='time'||meta.type==='text'||meta.type==='search'){await tapEl(pg,sel);await pg.locator(sel).fill(meta.type==='time'?'08:30':meta.type==='number'?String((+meta.val||0)+5):'chair');await pg.locator(sel).press('Enter').catch(()=>{});await pg.locator(sel).dispatchEvent('change')}
   else await tapEl(pg,sel);
   await sleep(150);meta.stillOn=await ev(pg,sel=>{const e=document.querySelector(sel);return !!e&&(e.classList.contains('on')||e.getAttribute('aria-pressed')==='true')},sel);let s1=await ev(pg,SIG);let d=sigDiff(s0,s1).filter(k=>!noise.includes(k));
-  if(!d.length&&JSON.stringify(pg.sig)===sig0){await sleep(600);s1=await ev(pg,SIG);d=sigDiff(s0,s1).filter(k=>!noise.includes(k))}/* async effects (image export, file save) */const sigChanged=JSON.stringify(pg.sig)!==sig0;
+  if(!d.length&&JSON.stringify(pg.sig)===sig0){await sleep(600);s1=await ev(pg,SIG);d=sigDiff(s0,s1).filter(k=>!noise.includes(k))}/* async effects (image export, file save) */if(box&&!in0&&await inBox(pg,box))d.push('cursor in '+box);const sigChanged=JSON.stringify(pg.sig)!==sig0;
   const err=pg.errs.length>e0?pg.errs.slice(e0):null;await restore(pg,base);
   /* a mode button that already shows the current mode (Select slot in Select, the open tab) may do nothing, as long as it stays on */
   return {pass:(d.length>0||sigChanged||(meta.on&&meta.stillOn))&&!err,detail:{lab:meta.lab,changed:d,alreadyOn:meta.on||undefined,events:sigChanged?JSON.stringify(pg.sig):undefined,err}}}
