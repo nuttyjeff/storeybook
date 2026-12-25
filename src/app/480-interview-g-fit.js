@@ -66,7 +66,7 @@ const IV_DESK={most:2.2,step:0.04,shape:[1,1.15,0.87,1.3],n:36000};
 /* HOW MANY SIZES ARE TRIED. The same request must give the same building on every machine, so the tries are counted and never timed. A plan takes longer the more floor it has, so the count is
    m2 of floor drawn in all, over the floor area of the building: n for the sizes, beds for a building people sleep in with its floors evened out, never fewer than min. A building of up to wee m2 has all of
    its list tried. ms is only a net for a very slow machine, ten times what the longest of these takes on an ordinary one: when it ends the search, the brief says so (IV_CUT). STARTING VALUES */
-const IV_TRY={n:10500,beds:55000,min:2,over:0.25,wee:1500,ms:600000};
+const IV_TRY={n:16500,beds:55000,min:2,over:0.25,wee:1500,ms:600000};
 const IV_CUT='This device was slow, so I stopped trying floor sizes before I was through. A faster one may find a better fit for the same brief.';
 /* seats and beds asked for, in the rooms that have them, that are not drawn */
 const ivLack=()=>((archAreas()||{rows:[]}).rows||[]).reduce((a,r)=>a+(r.seats&&r.k!=='open'&&ARCH_SEATED.test(r.k)?Math.max(0,r.seats*r.qty-r.gotSeats):0),0);
