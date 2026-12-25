@@ -189,7 +189,7 @@ function teamEstimate(o){const p=o.price||teamPrice(),st=o.steps||0,fx=o.stages=
 /* ---- one request to an agent. The requests of a step share one stop button; the instructions go as three cached blocks: the core that every StoreyBook request shares, the agent's own, the rest ---- */
 const teamLinkOk=()=>aiIsC()&&!aiCNeed(aiCfg());
 /* the agents there are: those whose approved rules the AI service has switched on (four on the live site), or with a developer's own key all of them */
-const teamAgentOn=d=>!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
+const teamAgentOn=d=>(COST_AI||d!=='cost')&&!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
 function teamJobText(run,d,job){return teamIn(run,()=>teamAskText(run,d,job,teamPlanView(run,d)))}
 async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(true),spec=await teamAgentText(d),text=teamJobText(run,d,job),c=aiCfg(),p=teamPrice(),use={input:0,output:0,cache_read:0,cache_write:0};let got=false;
   if(ctrl.signal.aborted)throw Object.assign(new DOMException('Stopped','AbortError'),{unsent:true});
