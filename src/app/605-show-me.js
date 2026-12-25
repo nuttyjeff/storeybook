@@ -136,7 +136,7 @@ function shwBoth(q){let H=null;try{H=q.length<=300?shwHalf(q):null}catch(e){cons
   if(!AI.pending){wordsMsg(`So I did not do "${H.view}" either. The view has not moved.`);return true}
   shwGo(H.a,null).then(r=>{if(curTab===tab)wordsMsg(r.err||r.offered?r.text:`The change is shown as asked: ${r.say[0].toLowerCase()+r.say.slice(1)}.${r.note?' '+r.note:''} It still waits for Accept. Press Back to my view to return.`)}).catch(e=>console.error(e));return true}
 /* typed in the assistant's box. true: done here */
-function shwTry(q){if(!WORDS.on||aiIsP()||AI.files.length||wordsLive()&&!wordsBuiltIn())return false;let a;try{a=shwWords(q)}catch(e){console.error(e)}if(!a)return !AI.pending&&shwBoth(String(q).trim());const t=String(q).trim();aiAddMsg('me',t);
+function shwTry(q){if(!WORDS.on||aiIsP()||AI.files.length||wordsLive()&&!wordsBuiltIn())return false;let a;try{a=shwWords(q)}catch(e){console.error(e)}if(!a)return !AI.pending&&(/* 607-compare.js */cmpTry(q)||shwBoth(String(q).trim()));const t=String(q).trim();aiAddMsg('me',t);
   shwGo(a,null).then(r=>{wordsMsg((r.err||r.offered?r.text:`Here it is: ${r.say[0].toLowerCase()+r.say.slice(1)}.${r.note?' '+r.note:''} Press Back to my view to return.`)+(r.err?' Nothing on the plan has changed.':'')+' '+WORDS_FREE)}).catch(e=>console.error(e));wordsCount('here');return true}
 /* a preview that waits for Accept can be looked at from anywhere: a view asked for then settles nothing */
 {const send=aiSend;aiSend=function(over){const ta=$('#ai-in');if(typeof over!=='string'&&AI.pending&&!AI.busy&&ta&&ta.value.trim()&&shwTry(ta.value)){ta.value='';ta.dispatchEvent(new Event('input',{bubbles:true}));return Promise.resolve()}return send.apply(this,arguments)}}
