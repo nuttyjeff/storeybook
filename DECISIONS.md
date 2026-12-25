@@ -33,6 +33,19 @@ The five below come from the plan for the AI consultants (docs/consultants/PLAN.
   - **A. At most US$1 a building, and one daily limit for everyone, a figure you set (recommended).**
   - **B. Keep only the present limit.** Risk: no ceiling on the bill.
   - People who link their own AI pay for it themselves either way. **Meanwhile:** preview site only.
+- **25 Dec 2026 · SB1. What "You decide" gives for the setback.**
+  - **What it is.** You asked that StoreyBook ask for a setback when a building goes on a drawn plot. It now does, with None, 3 m, 5 m, 10 m, a figure of your own, or "You decide".
+  - **Why the question came up.** "You decide" does not mean the same everywhere. In the one-sentence request ("like the new CMPB, on this plot") and in Build on this plot it is 3 m on all sides. In the longer questions it is 3 m at the sides for offices and shops (rule ARC-57), nothing on the road side, and none for other kinds of building.
+  - **A. 3 m on every side, everywhere, marked as a starting value (recommended).** One answer to one phrase. A building drawn to the very edge of its plot is harder to put right than one with a little room.
+  - **B. The rule for offices and shops, none for the rest, everywhere.** Closer to the rules in use; a barracks would stand on the boundary line.
+  - **C. Leave the two answers.**
+  - **Changing later.** Any time; saved plans keep theirs. **Meanwhile:** C.
+- **25 Dec 2026 · ST1. Is one stair to be left out of the count? For a qualified person.**
+  - **What it is.** On an open floor the app now draws as many stairs as the approved rules ask for: enough width for the people on the floor, and none too far away. Some designers count as if one stair were blocked by fire. No approved rule says so, so the app does not.
+  - **A. Keep it, and have a qualified person confirm before anyone relies on the number (recommended).**
+  - **B. Always add one stair.** Safer on paper, more floor lost, and it would be a rule nobody has given a source for.
+  - **Changing later.** Any time. **Meanwhile:** A.
+  - Starting values used beside it, all changeable: 10 m² a person when no use is named, a lift about every 45 m (rules give no number; the large six-sided test building has 4, was 5).
 - **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
   - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
   - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.
