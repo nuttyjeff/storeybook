@@ -83,6 +83,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Bathrooms inside hotel guest rooms.**
 - [x] **Starting rooms for shops and laboratories** when nobody names them. Done 24 Dec. A clinic chosen in place of a hospital starts with an X-ray room, a laboratory and a pharmacy.
 - [ ] **Plan homes and hospitals.** The app still says it cannot, and draws neither: a home needs its own layout (no office toilets, plant rooms or 1,800 mm corridor), a hospital needs wards, theatres and emergency.
+- [ ] **Ask for the setback on a drawn plot (owner, 25 Dec).** Being worked on, ws/n29-plot.
+- [ ] **Stairs on undivided floors by the fire code itself (owner, 25 Dec).** ARC-06, ARC-10, ARC-45 in place of half the travel distance. Being worked on, ws/n29-plot.
 - [ ] **The outside seen from inside (owner, 25 Dec: "if i have glass and fins on the facade, so i see them from inside too? i should").** Glass and fins show, but the glass is too milky. Brick, precast, render, stone, metal and timber with windows from the facade show a blank wall inside. Done when: the same windows, fins and screens show from inside in 3D and Walk, for every facade. Being worked on, ws/n28-inside.
 - [ ] **On a desktop the open assistant covers half of the X-ray key** (found on main, 25 Dec). Being fixed, ws/n28-inside.
 - [ ] **A shop's sales area is drawn empty.** No shelves, tills or trolleys (seen 25 Dec). Done when a shop and a supermarket start with aisles and tills.

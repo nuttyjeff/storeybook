@@ -4,40 +4,15 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **BR1. How close counts as "met" when a design is marked against the brief.** (25 Dec 2026)
-  - *What it is.* Every design is now marked line by line against what the person asked for: met, not met with the reason, or cannot be checked. Counts (people, storeys, rooms, car spaces) must be reached in full. Sizes need a margin, because a floor is drawn to whole column bays and a room to its neighbours. No rule gives these margins; they are mine.
-  - *Where it shows.* In "Brief: 7 of 9 met" beside Accept, in the list it opens, in the Review tab, and in what a linked AI is told.
-  - *Starting values.* Total floor area within 10%. A room is met from 90% of the area asked for. Site area within 3%. Setback within 100 mm.
-  - *Options.* (a) Keep these. (b) Tighter, such as 5% for areas: more lines read "not met" although nobody would redesign for it. (c) Wider: a building noticeably off what was asked would read as met.
-  - *Cost and risk.* None in money. One table in the code (BRIEF_TOL), changed at any time; no saved plan changes.
-  - *Recommended.* (a), and look again after the first real AI runs are scored.
-  - *Meanwhile.* (a).
-- **BR2. How much a linked AI may ask, and how often it may try again.** (25 Dec 2026)
-  - *What it is.* When a person asks Claude or another linked AI for a building, StoreyBook now sends back the questions still open, for the AI to put to the person. After the design, the AI sees what is not met and may correct it.
-  - *Where it shows.* In the person's own AI chat.
-  - *Starting values.* At most three questions at a time, those that change the building most first. Three rounds of questions at most on a floor that exists, as with the cards in StoreyBook. Three designs at most for one request, and no further one when the marks did not rise. A whole building that takes over 20 seconds answers "still drawing" and the AI asks again; the finished report is kept for 10 minutes.
-  - *Options.* (a) Keep these. (b) One question at a time: easier to answer, but many more messages. (c) All questions at once: fewer messages, but a long list many people will not finish.
-  - *Cost and risk.* Each round is a message in the person's own AI and counts towards their own allowance there, not ours. One table in the code (AIC_BRIEF, AIC_RUN), changed at any time.
-  - *Recommended.* (a).
-  - *Meanwhile.* (a). "You decide" is always an answer, and every value then taken is named as assumed.
-- **Q1. Starting sizes of the CMPB-like entrance on a plot.** (24 Dec 2026)
-  - *What it is.* The civic look on a drawn plot now gets a front like the CMPB's: a sand-coloured block over a deep porch, two low wings that end in large folded walls, a wide planted stair between them, a canopy and a paved forecourt. It is like the CMPB and not a copy. On a small plot parts shrink or go, and the app says what was left out: first the wide stair, then the wings, then the block.
-  - *Where it shows.* Type "Design a building like the new CMPB building in Singapore, on this plot." to the assistant, or press Build on this plot and pick the civic look.
-  - *Why it came up.* No published dimensions were used. The sizes were set by eye. The block is about a quarter of the wall behind it, 28 m wide at most. It stands 4 to 10 m forward, 8 m at most without sprinklers, and rises 2.6 to 6 m above the roof line. The porch is two floors high, or three from 5 storeys, and up to 7 m deep. The way in is 12 m wide at least. The stair is one storey high and up to 16 m long. The low wings are 9.4 to 36 m wide and one storey high, or two from 4 storeys. When you do not say, the assistant assumes 6 floors, a 3 m setback and 4 m from floor to floor.
-  - *Options.* (a) Keep these and adjust after you have used it. (b) Name the sizes to change. (c) Give a drawing with real sizes, which would be the closest match.
-  - *Cost and risk.* None in money. They are drawing sizes and not code rules. They can be changed at any time; buildings already drawn keep their shape.
-  - *Recommended.* (a).
-  - *Meanwhile.* These sizes are in use.
-- **Q2. How many stairs a long open floor gets.** (24 Dec 2026)
-  - *What it is.* The civic look on a six-sided test plot of about 16,600 m² has 14 stairs and 5 lifts at 6 floors. You noted before that it draws many. Until now it also drew a lift beside every stair; now lifts stand about 45 m apart.
-  - *Where it shows.* On every floor of a building made with the civic look on a plot, before its rooms are drawn.
-  - *Why it came up.* With no rooms yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers, or 37.5 m with them. That is half of the two-way travel distance in rule ARC-41. The 45 m between lifts is a starting value: no rule in use says how many lifts a building needs.
-  - *Options.* (a) Keep it: more stairs than you may need, but the plan still holds once rooms are drawn. (b) Assume sprinklers from the start: fewer stairs, but the design then relies on sprinklers. (c) Ask the fire consultant for another starting distance for open floors.
-  - *Cost and risk.* Each stair takes floor area. Fewer stairs without a source could fail the fire rules later. It can be changed at any time, for new buildings.
-  - *Recommended.* (a) for now, and ask the fire consultant about (c).
-  - *Meanwhile.* The distance is unchanged.
+None open.
 
 ## Answered
+
+- **25 Dec 2026 · Setback on a drawn plot.** The owner: "in the brief when drawing a building on a plot of land, do ask if a setback from the drawn plot is required." The app assumed one without asking. It becomes a question.
+- **25 Dec 2026 · Q2. Stairs on a floor with no rooms yet.** The owner: "design according to fire code." The half distance the app used is stricter than the code. SCDF Fire Code cl. 2.2.6b (rule ARC-06, in use): the straight line to an exit is at most two thirds of the travel distance on a floor not yet divided. With it: the number and width of stairs for the people on the floor (ARC-10) and the distance between exits (ARC-45).
+- **25 Dec 2026 · Q1. Sizes of the CMPB-like front.** Kept.
+- **25 Dec 2026 · BR1. How close counts as met.** Kept: total area within 10%, a room from 90%, site area within 3%, setback within 100 mm. Look again after the first real AI runs.
+- **25 Dec 2026 · BR2. How much a linked AI may ask.** Kept: three questions at a time, three designs at most.
 
 - **25 Dec 2026 · Z5. The AI Connector program.** The owner: yes, update it for the preview. On looking, nothing had to be uploaded: the four files that run on Cloudflare are the same as those uploaded on 24 Dec. The part that changed (`mcp.js`, the list the linked AI reads) runs with the website and has been on the preview since PR 102. The entry was wrong to say that Cloudflare had to change.
 - **25 Dec 2026 · L1. Low offices start with white walls, not timber.** Timber only when asked for. No fire rule on cladding is read or checked.
