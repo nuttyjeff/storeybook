@@ -46,7 +46,24 @@ The five below come from the plan for the AI consultants (docs/consultants/PLAN.
   - **B. Always add one stair.** Safer on paper, more floor lost, and it would be a rule nobody has given a source for.
   - **Changing later.** Any time. **Meanwhile:** A.
   - Starting values used beside it, all changeable: 10 m² a person when no use is named, a lift about every 45 m (rules give no number; the large six-sided test building has 4, was 5).
-- **25 Dec 2026 · V1. Starting sizes for camps, barracks and hostels, and when a sentence with only an area means a new building.**
+- **25 Dec 2026 · BD2. Beds, lockers, showers and kitchens drawn in barracks, camps, hostels and hotels: how far apart things stand.**
+  - **What it is.** The app now draws the furniture of rooms where people sleep: beds and a locker for each person, shower cubicles and basins, washing machines and dryers, a serving counter, kitchen benches. Before, it only counted the beds. No rule in use says how far apart these stand or how many there should be, so the app needs figures to start from. They are starting values, not rules, and none is a military requirement.
+  - **Where it shows.** In the 2D plan, 3D, Walk, the Schedule and the Library (group Sleeping), whenever a sentence asks for a barracks, a camp, a hostel or a hotel.
+  - **Why it came up.** "Design a 3 storey barracks for 120 people" gave ten empty rooms marked "12 beds each (counted, not drawn yet)".
+  - **The figures.**
+    - Beds: single and bunk 900 x 2,000 mm, double 1,600 x 2,000 mm. A way of 1,200 mm between two rows of beds; 1,000 mm, and in a small room 750 mm, when the beds do not go in otherwise. Beside a single bed 500 mm, beside a bunk 950 mm, where the lockers stand.
+    - One locker (450 x 500 mm) for each person. A guest room gets a double bed, a wardrobe, a desk and a chair.
+    - Showers: cubicles of 900 x 1,000 mm, at most 12 in a room, with at least one basin for every four, and 1,100 mm clear in front.
+    - Laundry: one machine for every 2.5 m2 of the room, half of them dryers. They have no water or drain pipes yet.
+    - Dining hall: one 1.8 m length of serving counter for every 60 seats, at least two where they fit, with 900 mm behind it for staff and 1,200 mm in front (900 mm where the hall is short of room).
+    - A shower room is moved along its row when its drains would run over a kitchen or a switch room. That is rule SVC-D21, already in use; up to 15 m2 more may be left over for it.
+  - **Bunk beds or single beds?** The app draws single beds when they fit with a locker each and proper ways, and bunk beds when they do not. In the barracks above, seven of the ten dormitories get bunk beds and three get single beds.
+  - **A. Keep this (recommended).** Every room shows the number of beds it was asked for, and the room keeps its size.
+  - **B. Single beds only.** Closer to a comfortable hostel, but rooms must grow or hold fewer: a barracks for 120 would need a larger floor or one more storey.
+  - **C. Bunk beds always in dormitories.** All rooms look alike and have more free floor.
+  - **Your own figures.** If your colleagues have usual spacings, give them and they replace these.
+  - **Changing later.** Any time: they are in one place in the app. Plans already drawn stay as they are. **Meanwhile:** A.
+- **25 Dec 2026 · BD1. Starting sizes for camps, barracks and hostels, and when a sentence with only an area means a new building.**
   - **What it is.** The figures the app starts from when a person says little. They are starting values, not rules, and no military requirement: each shows on the brief card as assumed, with Change beside it.
   - **Where it shows.** On the brief card, before anything is drawn, and in the rooms of the first plan.
   - **Why it came up.** "A camp for 200" left 17% of its floors empty, in pieces of up to 190 m². "A clinic of 1500 m²" was taken as a fit-out of an existing floor with 8 consulting rooms, so 62% of it was empty.

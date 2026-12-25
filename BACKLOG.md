@@ -181,6 +181,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 ## Now
 
 - [ ] **Left-over floor in a clinic given by its area** (25 Dec 2026). "A clinic of 1500 m2" is now a new building with 25 consulting rooms, but 269 of 1,505 m² (18%) is left over, 240 m² of it one piece on the 2nd storey. The rounds that even out the floors run for camps, barracks and hostels only. Done when: no piece over a tenth of a floor.
+- [ ] **Washing machines have no pipes yet.** Laundries of barracks, camps and hostels show washing machines and dryers (25 Dec 2026); the plumbing step does not bring them water or a drain. Showers and basins do get both.
+- [ ] **Few toilets in the core of a barracks.** A floor where 60 people sleep has one WC on each side: the core counts toilets by the app's general figure, not for people who sleep there. Needs a rule read at source before it changes.
+- [ ] **Two dining halls without a serving counter** (25 Dec 2026). The seats asked for come first, so a hall too shallow for both gets no counter: a camp for 100 (which also seats 48 of 60, and says so) and an accommodation block for 160.
 - [ ] **Left-over floor in a guardhouse** (25 Dec 2026). "A guardhouse for 6 guards": 34 of 155 m² is left over, because the smallest floor the planner can draw is larger than the rooms need.
 - [ ] **A school for 900 is over the walk to an exit on three floors** (25 Dec 2026, the same before the freeze was fixed). 45.8 to 47.2 m where rule ARC-41 allows 45 m without sprinklers, and two pieces of 208 m² left over. Done when: within 45 m, or the app offers sprinklers for it.
 
