@@ -7,27 +7,29 @@
    window shares, so two windows that edit the copy at the same moment give it the same one.
    A tab's mark is the id it was opened with: once the plan's id is another one the mark means nothing, so it needs no clearing. */
 const twinOf=t=>!!(t&&t.twin&&t.twin===(t===curTab?S:t.S).pid);
-const twinPid=(pid,t)=>(pid+'-'+t.id).slice(-64),twinKin=(a,b,t)=>String(a).startsWith(twinPid(b,t));
+const twinPid=(pid,t)=>(pid+'-'+t.id).slice(-64),twinKin=(a,b,t)=>[twinPid(b,t),b+'-f'].some(x=>String(a).startsWith(x));
 /* the tab that holds the plan My plans keeps under this id */
 const planTab=pid=>tabs.find(t=>!twinOf(t)&&(t===curTab?S:t.S).pid===pid);
 /* a plan as compared: what the file format adds on saving, and which floor is on screen, are not differences a person made */
-function planSame(a,b){const n=p=>{const q=Object.assign({},syncNorm(p));['saved','app','appVersion','v','rs'].forEach(k=>delete q[k]);if(q.bld)delete q.bld.active;
+const planNorm=p=>{const q=Object.assign({},syncNorm(p));['saved','app','appVersion','v','rs'].forEach(k=>delete q[k]);if(q.bld)delete q.bld.active;
   const srt=v=>Array.isArray(v)?v.map(srt):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!=null)o[k]=srt(v[k]);return o},{}):v;return JSON.stringify(srt(q))};
-  try{return n(a)===n(b)}catch(e){return false}}
+function planSame(a,b){try{return planNorm(a)===planNorm(b)}catch(e){return false}}
 /* the message that the file opened is still up: say this after it, in one message, so that neither is lost (nor the notes on what an older file was changed to) */
 function openedAlso(m){const t=$('#toast'),was=!t.hidden&&/^Opened /.test(t.textContent);if(!was){toast(m);return}const h=t.innerHTML,notes=/<br>/.test(h);toast(t.innerText.trim().replace(/\s*\n\s*/g,' ').replace(/[.\s]+$/,'')+'. '+m);if(notes)t.innerHTML=h+'<br>'+esc(m)}
 /* called when a plan has just been opened into the tab t: from a file, or (stored) from My plans. A file opened by hand never replaces a different version in My plans (5.1.2, 25 Dec 2026).
-   It is the plan itself only when no tab has the plan open and My plans has no copy of it, or the very same one. Otherwise it is a separate plan at once, and says so. The date in a file
-   tells nothing: it is the day it was saved, not how old the work in it is */
-function twinCheck(t,stored){t.twin=null;keepDone('twin'+t.id);t.ownOf=null;t.twinKeep=t.twinSay=t.twinWait=t.lookEdit=false;t.fork=t.look=null;t.sync={};t.mod=true;const plan=t===curTab?S:t.S,pid=plan.pid;if(stored)return;
-  const apart=()=>{const live=t===curTab?S:t.S;if(live.pid===pid)live.pid=twinPid(pid,t);t.twin=null;t.ownOf=pid;t.own=twinPid(pid,t);t.lookEdit=false;planBoth(t)};
+   It is the plan itself when My plans has no copy, the very same one, or one that is known to have grown from the other (493-plan-file.js); of those two the later one is shown. Without that
+   proof it is a separate plan and says so, the same one each time the same file is opened. The date in a file tells nothing: it is the day it was saved, not how old the work in it is */
+function twinCheck(t,stored,filed){t.twin=null;keepDone('twin'+t.id);t.ownOf=null;t.twinKeep=t.twinSay=t.twinWait=t.lookEdit=false;t.fork=t.look=null;t.sync={};t.mod=true;t.files=fileList(filed);const live=()=>t===curTab?S:t.S,plan=live(),pid=plan.pid;if(stored)return;
   /* a tab still waiting for My plans to answer (twinWait) holds the plan too: the same file opened twice in quick succession left two tabs with one id */const other=tabs.find(x=>x!==t&&(x.twinWait||!twinOf(x))&&(x===curTab?S:x.S).pid===pid);
-  if(other){/* both tabs opened from one file on disk: Save here would write over the other's file, so this one asks for a file of its own */const h=other.fileHandle;if(h&&t===curTab&&fileHandle&&h.name===fileHandle.name){fileHandle=null;dirty=true;AS.fileNote='a separate copy, not saved to a file'}
-    apart();setTimeout(()=>openedAlso('This plan is open in another tab already: the file opened as a separate plan'),60);return}
-  if(!PLANS.ok())return;t.twin=pid;t.twinWait=true;const as=clone(plan);/* what this browser holds, the last second included */PLANS.flush();
-  planRead(pid,()=>twinOf(t)&&tabs.includes(t)).then(r=>{t.twinWait=false;if(!twinOf(t)||!tabs.includes(t))return;let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
-    /* the file as it was opened, though it may have been worked on since */if(!r||kept&&keptSame(kept,as)){if(r)PLANS.know(pid,verTag(r));t.twin=null;t.lookEdit=false;planBoth(t);return}
-    apart();openedAlso('It opened as a separate plan: this browser already has another version of it, and that one is kept')})}
+  if(other){/* both tabs opened from one file on disk: Save here would write over the other's file, so this one asks for a file of its own */const h=other.fileHandle;if(h&&t===curTab&&fileHandle&&h.name===fileHandle.name){fileHandle=null;dirty=true;AS.fileNote='a separate copy, not saved to a file'}}
+  const be=id=>{t.twin=null;t.twinWait=t.lookEdit=false;if(id!==pid){live().pid=id;t.ownOf=pid;t.own=id}},
+    apart=()=>openedAlso(other?'This plan is open in another tab already: the file opened as a separate plan':'It opened as a separate plan: this browser already has another version of it, and that one is kept');
+  if(!PLANS.ok()){if(other){be(twinPid(pid,t));planBoth(t);setTimeout(apart,60)}return}t.twin=pid;t.twinWait=true;const as=clone(plan);/* what this browser holds, the last second included */PLANS.flush();
+  const look=id=>planRead(id,()=>twinOf(t)&&tabs.includes(t)).then(r=>{if(!twinOf(t)||!tabs.includes(t))return;const first=id===pid,H=fileHash(as),kept=r&&meetRead(r.data),K=kept&&fileHash(kept),
+      /* the file as it was opened, though it may have been worked on since */same=!r||!!kept&&(K===H||keptSame(kept,as)),mine=!!kept&&!same&&fileList(r.files).includes(H),newer=!!kept&&!same&&!mine&&t.files.includes(K);
+    if((first?other:planTab(id))||!(same||newer||mine&&!t.lookEdit)){if(first){look(fileId(pid,H));return}id=meetId(pid,t);r=null}
+    be(id);t.files=fileList(t.files,[H]);if(r)planKnown(t,id,r);
+    if(r&&mine){planSwap(t,kept,r.updated);openedAlso(`My plans ${first?'':'has it as a separate plan, and '}had later work on it than this file, so that is what you see. Undo shows the file as it was`)}else if(id!==pid)apart();planBoth(t)});look(pid)}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
 function twinScan(){const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});

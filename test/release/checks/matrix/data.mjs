@@ -347,13 +347,13 @@ async function gSaveOpen(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
       add(P+'save',`${S}: ${phone?'More → Save file':'menu → Save plan file'} writes a .json with every part of the plan (objects, building, pins, north, snapshots, underlay)`,/\.json$/.test(c.name)&&d.length===0&&j.objs.length>100,{name:c.name,via:c.via,diff:d})});
     /* mutation: app.js:2369 openPlanText `S=m.plan;` → `S=m.plan;S.pins=[];` → FAIL confirmed */
     await T('open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reads the saved file back identically`,async()=>{
-      if(!saved)throw new Error('precondition: nothing saved');const t0=await ev(pg,()=>window.__osp.tabsRaw().length);
+      if(!saved)throw new Error('precondition: nothing saved');/* its tab is closed first, as by someone who opens the file again another day; while it is open the file brings that tab forward (493-plan-file.js) */await ev(pg,()=>document.querySelector('#ptabs .ptab.on .x').click());await waitF(pg,p=>window.__osp.S().pid!==p,pre.pid,3000);const gone=await ev(pg,p=>!window.__osp.tabsRaw().some(t=>(t===window.__osp.curTab()?window.__osp.S():t.S).pid===p),pre.pid);
       let via='picker';
       if(phone){/* Safari path: no open picker, the app's #f-plan input */await ev(pg,()=>{if(!document.querySelector('#msheet').hidden)document.querySelector('#msheet [data-msheet-close]').click()});
         await press(pg,'#mbar [data-m=more]');await waitF(pg,()=>!document.querySelector('#msheet').hidden,null,2000);
         via=await choose(pg,'#msheet [data-pm="m-open"]',{name:'rt.json',mimeType:'application/json',buffer:Buffer.from(saved.text)},'f-plan')}
       else{await ev(pg,t=>{window.__openFile={name:'rt.json',text:t}},saved.text);await menu(pg,'m-open')}
-      await waitF(pg,t0=>window.__osp.tabsRaw().length>t0,t0,4000);const now=await pick();/* since 5.1.2 a file whose plan is still open in a tab is a plan of its own: its id must differ, and nothing else */const d=diff(now,JSON.parse(saved.text)).filter(k=>k!=='pid');const d2=diff(now,pre).filter(k=>k!=='pid'),ownId=!!now.pid&&now.pid!==pre.pid;
+      await waitF(pg,p=>window.__osp.S().pid===p,pre.pid,4000);await sleep(400);const now=await pick();/* the same plan, its id included */const d=diff(now,JSON.parse(saved.text)),d2=diff(now,pre),ownId=gone&&!!now.pid&&now.pid===pre.pid;
       add(P+'open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reopens the saved file in a tab identical to the plan that was saved`,d.length===0&&d2.length===0&&ownId&&now.objs.length===pre.objs.length,{via,ownId,diffVsFile:d,diffVsPlan:d2})});
     /* mutation (desktop): app.js:2352 savePlan `if(!fileHandle||asNew)` → `if(!fileHandle)` → FAIL confirmed
        mutation (phone): app.js:2518 m-saveas `closePops();savePlan(true)` → `closePops();` → FAIL confirmed */
@@ -361,7 +361,7 @@ async function gSaveOpen(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
       if(!saved)throw new Error('precondition: nothing saved');const k0=await ev(pg,()=>window.__pickN||0);const n0=await nCap(pg);
       let first=null;if(!phone){/* the reopened tab has a file handle: Save writes to it without asking, Save as must ask again */await menu(pg,'m-save');first=await capNext(pg,n0);}
       const k1=await ev(pg,()=>window.__pickN||0);const n1=await nCap(pg);await menu(pg,'m-saveas');const c=await capNext(pg,n1);if(!c)throw new Error('nothing was saved');const k2=await ev(pg,()=>window.__pickN||0);
-      /* saved from the tab the file opened in, so with that tab's id */const d=diff(JSON.parse(c.text),JSON.parse(saved.text)).filter(k=>k!=='pid');
+      const d=diff(JSON.parse(c.text),JSON.parse(saved.text));
       add(P+'saveas',`${S}: menu → Save as new file ${phone?'downloads':'asks for a new file and writes'} the same plan`,d.length===0&&(phone?c.via==='download':(first&&first.via==='handle'&&k1===k0&&k2===k1+1&&c.via==='picker')),{via:c.via,first:first&&first.via,pickers:[k0,k1,k2],diff:d})});
     /* exports from the menu */
     /* mutation: app.js:2487 exportPNG toBlob `'image/png')}catch` → `'image/jpeg')}catch` → FAIL confirmed */
