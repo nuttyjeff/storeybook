@@ -51,7 +51,7 @@ function blkLink(act){act=act||siteActs>0;if(blkHold||!tabs.some(t=>t.inSite||pl
     if(w&&hasOwn(planOf(w).blocks.defs,p.pid)&&!had.has(p.pid)){had.add(p.pid);t.loose=false;if(t.inSite&&t.hostT===w){t.inSite=planOf(w).pid;return}t.wasOwn=!t.inSite&&!!t.shown;if(t.inSite)out.push(t);into.push([t,w]);return}
     if(!t.inSite)return;const h=t.hostT,here=h&&tabs.includes(h);
     if((t.loose||stepActs||act&&!t.wasOwn)&&t!==curTab&&p.part&&!p.blocks&&(!here||idIs(h,p.part.site))){if(here){if(stepActs)t.wasOwn=false;t.loose=true;t.inSite=planOf(h).pid;return}/* the site is closed, and the steps that could bring it back with it */if(t.loose){gone.push(t);return}}out.push(t)});
-  gone.forEach(t=>{tabs.splice(tabs.indexOf(t),1);blkForget(t)});
+  gone.forEach(blkDrop);
   if(out.length||into.length){if(histTab){histTab.past=past;histTab.future=future}
     out.forEach(t=>{const h=t.hostT,stay=!!h&&tabs.includes(h),was=t.loose;if(h){const a=histPart(h.past,t,stay),b=histPart(h.future,t,stay);t.past=(t.past||[]).concat(a.own);t.future=b.own.concat(t.future||[]);if(stay){h.past=a.rest;h.future=b.rest}}
       t.inSite=t.hostT=null;t.loose=false;t.left=stay&&planOf(t).pid?{h,p:blkBare(t)}:null;if(was)t.dirty=true;if(act&&stay&&t===curTab)setTimeout(()=>toast(`"${planOf(t).name}" was taken off its site. It is a plan of its own now, in this tab`),0)});
@@ -64,8 +64,8 @@ const blkBare=t=>withPlan(t,()=>{try{syncFloorOut(S)}catch(e){}return JSON.parse
 /* what the browser keeps for a plan taken off its site goes too, unless another window has it as a tab of its own */
 function blkForget(t){let ids=[];try{ids=JSON.parse(store.get('osk-tabs')||'{}').ids||[]}catch(e){}if(!ids.includes(t.id))store.del('osk-tab-'+t.id)}
 window.addEventListener('pagehide',()=>{if(!store.off)tabs.forEach(t=>{if(t.loose)blkForget(t)})});
-/* a copy of a site has just been given an id of its own (493): its blocks go with it */
-function blkTwin(h){const id=planOf(h).pid;tabs.forEach(t=>{if(t.hostT!==h)return;t.inSite=id;planOf(t).part={site:id};if(t!==curTab)saveTabData(t,t.S)})}
+/* a plan that no step can bring back leaves memory. An answer of the assistant that waited for it ends, as when a tab is closed (680) */
+function blkDrop(t){tabs.splice(tabs.indexOf(t),1);blkForget(t);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}}
 /* a plan made by a run that worked on a copy (475, 481) comes back: its place among the plans is that of the plan it goes on, not the one of the copy */
 function blkRunTake(R,same){R.pid=S.pid;['part','blocks'].forEach(k=>{if(same&&S[k])R[k]=S[k];else delete R[k]});if(!R.blocks&&R.bld)R.bld.cores=(R.bld.cores||[]).filter(o=>!isBlk(o));return R}
 /* a snapshot brings back where the blocks stood; the list keeps every design it has now, so none is left without a place */
@@ -76,7 +76,7 @@ const blkTabs=h=>{const id=planOf(h).pid;return tabs.filter(t=>t.inSite===id)};
 const blkTab=(pid,h)=>{h=h||tabHost(curTab);return planOf(h).pid===pid?h:blkTabs(h).find(t=>planOf(t).pid===pid)||null};
 /* plans no step of the history can bring back any more are let go */
 function blkPrune(h){const L=blkTabs(h).filter(t=>t.loose&&t!==curTab);if(!L.length)return;const live=tabHost(curTab)===h,all=(live?past:h.past||[]).concat(live?future:h.future||[]),me=planOf(h).pid;
-  L.forEach(t=>{const id=planOf(t).pid;if(all.some(e=>e.includes(id)))return;tabs.splice(tabs.indexOf(t),1);blkForget(t)})}
+  L.forEach(t=>{const id=planOf(t).pid;if(all.some(e=>e.includes(id)))return;blkDrop(t)})}
 
 /* ---- one history for the site ----
    The site's own tab holds the one list of steps, whichever of its plans is on screen (captureTab and applyTab read and write it there). A step is a text, as in any plan. In a
@@ -109,11 +109,12 @@ function histNext(pre,t,after){t=t||curTab;if(!inASite(t)&&!planOf(t).part)retur
 function blkPut(t,st){if(t===curTab)return restoreState(st);const o=JSON.parse(st),p=t.S;['objs','locked','name','bld'].forEach(k=>{if(o[k]!=null)p[k]=o[k]});p.locked=!!o.locked;p.north=num(o.north,0);p.notes=o.notes||'';p.pins=o.pins||[];
   ['style','section','fire','cost','brief','prog','site','axes','sheets','elec','design','blocks','part'].forEach(k=>{if(o[k])p[k]=o[k];else delete p[k]});['guides','scenes'].forEach(k=>{if(Array.isArray(o[k])&&o[k].length)p[k]=o[k];else delete p[k]});
   /* the agreed brief (485): a step from before it was kept says nothing of it */if(o.agreed)p.agreed=o.agreed;else if(o.agreed===null)delete p.agreed;if(o.comps&&Object.keys(o.comps).length)p.comps=o.comps;else delete p.comps;if(o.svz===1)p.svz=1;else delete p.svz;if(wallTOk(o.wallT))p.wallT=o.wallT;withPlan(t,()=>rvRestore(o.rv));
-  p.underlay=o.u?Object.assign({},o.u,{src:underCache[o.u.uid]||p.underlay&&p.underlay.uid===o.u.uid&&p.underlay.src||null}):null;if(o.roof)syncFloorIn(p);t.dirty=true;return null}
-/* a preview waits on this plan */
-const blkBusy=t=>t===curTab?!!AI.pending:!!t.aiPend;
+  p.underlay=o.u?Object.assign({},o.u,{src:underCache[o.u.uid]||p.underlay&&p.underlay.uid===o.u.uid&&p.underlay.src||null}):null;/* a step made with the roof open holds what stands on the roof as its objects (080) */if(o.roof){p.bld.roofFit=o.objs;syncFloorIn(p)}t.dirty=true;return null}
+/* a preview waits on this plan, or the assistant is part way through an answer in it: its first changes are in the plan and are not yet shown as a preview */
+const blkLive=t=>!!AI.busy&&!!AI.run&&(AI.run.live===planOf(t)||AI.tab===t),blkBusy=t=>(t===curTab?!!AI.pending:!!t.aiPend)||blkLive(t);
+const blkBusySay=t=>blkLive(t)?`The assistant is still working in "${planOf(t).name}". Wait for it, or stop it first`:'';
 /* change several plans of a site in one step. fn does the work and returns false when there was nothing to do; whatever it changed in these plans is then put back */
-function siteStep(label,L,fn){try{rsPending()}catch(e){console.error(e)}L=[...new Set(L)];const b=L.find(blkBusy);if(b){toast(`Accept or undo the preview in "${planOf(b).name}" first`);return false}
+function siteStep(label,L,fn){try{rsPending()}catch(e){console.error(e)}L=[...new Set(L)];const b=L.find(blkBusy);if(b){toast(blkBusySay(b)||`Accept or undo the preview in "${planOf(b).name}" first`);return false}
   L.forEach(t=>underKeep(planOf(t)));const h=tabHost(curTab),was=L.map(t=>({t,pid:planOf(t).pid,st:withPlan(t,()=>snapState())})),back=()=>was.forEach(w=>{if(withPlan(w.t,()=>snapState())!==w.st)blkPut(w.t,w.st)});
   let r;try{r=fn()}catch(e){back();blkLink();throw e}if(r===false){back();blkLink();return false}
   L.forEach(t=>{try{withPlan(t,()=>syncFloorOut(S))}catch(e){console.error(e)}});const chg=was.filter(w=>withPlan(w.t,()=>snapState())!==w.st);blkLink(true);if(!chg.length)return r;
@@ -125,7 +126,7 @@ function siteWrote(L){const id=uid();L.forEach(t=>{t.step=id;if(t===curTab)markD
 function siteGo(redo){const e=(redo?future:past).slice(-1)[0],h=tabHost(curTab),W=redo?'Redo':'Undo',no=m=>toast(`${W} stopped: ${m}. Nothing has changed`),nm=x=>{try{return JSON.parse(x.st).name||'a plan'}catch(z){return'a plan'}};
   let E;try{E=histRead(e);if(!E.list.length||!E.list.every(x=>Array.isArray(JSON.parse(x.st).objs)))throw 0}catch(z){return no('that step is damaged')}
   const L=E.list.map(x=>({x,t:stepTab(x.pid,h)})),off=L.find(q=>!q.t),in1=q=>tabHost(q.t)===h,b=L.find(q=>q.t&&blkBusy(q.t));if(off)return no(`that step was made in "${nm(off.x)}", which is not open here`);
-  if(b){if(b.t!==curTab)switchTab(b.t);return toast('Accept or undo the AI preview first')}
+  if(b){const m=blkBusySay(b.t);if(m)return toast(m);if(b.t!==curTab)switchTab(b.t);return toast('Accept or undo the AI preview first')}
   /* a plan that has left the site since may go back with it, but not over work done in it meanwhile */const far=L.find(q=>!in1(q)&&!(q.t.left&&q.t.left.h===h&&planSame(q.t.left.p,blkBare(q.t))));if(far)return no(`that step also changes "${planOf(far.t).name}", which is a plan of its own now and has been worked on since`);
   if(redo)future.pop();else pastBytes-=past.pop().length;
   const from=curTab;if(!L.some(q=>q.t===curTab)){const q=L.find(in1);if(q)switchTab(q.t)}const now=L.map(q=>({pid:planOf(q.t).pid,st:withPlan(q.t,()=>snapState())}));let at=null;/* all of the plans first, then what belongs where */blkHeld(()=>L.forEach(q=>{const a=blkPut(q.t,q.x.st);if(a)at=a}))();

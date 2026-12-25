@@ -1,5 +1,5 @@
 /* layer 1: build integrity */
-import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
+import {execSync,spawnSync} from 'child_process';import fs from 'fs';import {createRequire} from 'module';import path from 'path';import {ROOT,OUT,TOOLS,appVersion,row} from '../lib.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -36,8 +36,11 @@ export async function run(){
     for(const f of fs.readdirSync(path.join(ROOT,'src/app')))if(f.endsWith('.js')&&!later.test(f))scan(f,fs.readFileSync(path.join(ROOT,'src/app',f),'utf8'));
     R.push(row('b14','corners: only the five named sizes (24 Dec 2026 pill look) in the page and in every app file that has moved to them',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
   /* the app files are joined into one script, where a second function of the same name silently takes the place of the first (24 Dec 2026: one for a design run took the place of the site's quantities) */
-  {const at=new Map(),two=[];for(const f of fs.readdirSync(path.join(ROOT,'src/app')).filter(f=>f.endsWith('.js')).sort())for(const m of fs.readFileSync(path.join(ROOT,'src/app',f),'utf8').matchAll(/^(?:async )?function\*? *([\w$]+)/gm)){if(at.has(m[1]))two.push(`${m[1]}: ${at.get(m[1])}, ${f}`);else at.set(m[1],f)}
-    R.push(row('b20','no two app files define a function of the same name',at.size>500&&!two.length,two.slice(0,8).join(' · ')))}
+  /* a parser reads the joined files as one module, where a second one of a name is an error: so it sees every function wherever it stands in its line, and passes one inside a block or a comment (25 Dec 2026: a pattern over the lines missed 22, planJSON among them) */
+  {const F=fs.readdirSync(path.join(ROOT,'src/app')).filter(f=>f.endsWith('.js')).sort().map(f=>[f,fs.readFileSync(path.join(ROOT,'src/app',f),'utf8')]),es=createRequire(path.join(TOOLS,'x.js'))('esbuild');
+    const two=async L=>{let at=1;const from=L.map(([f,t])=>{const a=at;at+=t.split('\n').length;return[a,f]}),who=n=>from.filter(x=>x[0]<=n).pop()[1];try{await es.transform(L.map(x=>x[1]).join('\n')+'\nexport{};',{loader:'js',format:'esm',logLevel:'silent'});return[]}catch(e){return(e.errors||[{text:String(e)}]).map(q=>q.text+(q.location?' in '+who(q.location.line):''))}};
+    const now=await two(F),sees=await two([...F,['zz.js','/* x */function planJSON(){return 1}']]),lets=await two([...F,['zz.js','{\nfunction planJSON(){return 1}\n}\n/*\nfunction planJSON(){}\n*/']]);
+    R.push(row('b20','no two app files define a function of the same name (and the check itself finds one that does not start its line, and passes one in a block or a comment)',F.length>100&&!now.length&&sees.length===1&&/planJSON.* in zz\.js/.test(sees[0])&&!lets.length,{now:now.slice(0,8),sees,lets}))}
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
   /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */

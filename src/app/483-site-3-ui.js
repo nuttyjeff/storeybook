@@ -1,7 +1,6 @@
 /* ================= a site of several blocks, 3: what a person does with it =================
    Handled as SketchUp handles components: the same moves, copies and turns as anything else on the plan, a double click to go in, Esc or a click outside to come out, Make unique,
    Save As. Different, and said where it matters: a building is not stretched, flipped or exploded; coming in zooms to the block. */
-const blkNewTab=(p,h)=>{const t={id:uid(),S:p,sel:new Set(),past:[],future:[],dirty:true,fileHandle:null,pdfDoc:null,pdfName:'',V:null,inSite:planOf(h).pid};let i=tabs.indexOf(h)+1;while(i&&i<tabs.length&&tabs[i].inSite===planOf(h).pid)i++;tabs.splice(i||tabs.length,0,t);return t};
 const blkDefN=p=>Object.keys(p.blocks.defs).length,blkNo=p=>{const u=Object.values(p.blocks.defs).map(d=>+d.no||0);return String(Math.max(0,...u)+1)};
 /* a name no other design of the site has: "Block 2", "Hostel (2)" */
 const blkName=(p,n)=>{const u=new Set(Object.values(p.blocks.defs).map(d=>d.name));if(!u.has(n))return n;const b=n.replace(/ \(\d+\)$/,'');let k=2;while(u.has(`${b} (${k})`))k++;return`${b} (${k})`};
@@ -94,7 +93,6 @@ function siteMake(L,gT,name){captureTab();const sp=Object.assign(blankPlan(),{na
   syncFloorOut(sp);const h=newTab(sp,true);M.forEach(m=>blkNewTab(m.q,h));blkOpened(h);
   const lk=sp.blocks.links.length+paths.filter(k=>k.kind!=='road').length;notice(`"${sp.name}" made from ${M.length} plan${M.length===1?'':'s'}`,left.concat(lk?[`${lk} linkway${lk===1?'':'s'} and bridge${lk===1?'':'s'} from Campus are kept with the site. They are not drawn in 3D here yet`]:[]).concat([BLK_SAY]),'The plans you had open are unchanged.');return h}
 /* a site and its blocks have just come into memory: joined up, sized, stored, shown */
-function blkOpened(h){blkLink();blkFit(h);[h].concat(blkTabs(h)).forEach(t=>{if(t!==curTab)saveTabData(t,t.S)});if(curTab===h){syncFloorOut(S);markDirty();fit()}saveTabIndex();renderTabs();renderFloorUI();renderInspector();render()}
 
 /* ---- Add a block ---- */
 function blkAddOpen(){if(!blkToSite())return siteMakeOpen();const L=blkOpenPlans().filter(t=>planWork(planOf(t)));BLK_MK=L;
@@ -182,30 +180,7 @@ function blkStrip(){let b=$('#blkstrip');const l=S&&S.blocks&&PHONE()&&tool==='s
   if(bad.length&&!confirm(`"${planOf(t).name}"${B.length?` and its ${B.length} block${B.length===1?'':'s'}`:''} ${B.length?'have':'has'} changes that are not saved to a file. Close the site anyway?`))return;
   A.forEach(x=>{if(!x.loose&&!twinHolds(planOf(x),x))PLANS.put(planOf(x))});PLANS.flush();if(A.includes(curTab)&&curTab!==t){leaveRoof();clearTimeout(asT);curTab=t;S=t.S;AI.pending=null}/* the plan on screen next is chosen by the usual way, among the tabs on show */
   B.forEach(x=>{clearTimeout(x.asT);store.del('osk-tab-'+x.id);if(AI.wait&&AI.wait.tab===x){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}});tabs=tabs.filter(x=>!B.includes(x));return f(t,true)}}
-const siteTabs=h=>[h].concat(blkTabs(h).filter(t=>!t.loose));
-function siteFile(h){syncFloorOut(S);blkFit(h);return JSON.stringify({app:'layout-planner',campus:1,appVersion:APP_VERSION,saved:new Date().toISOString(),plans:siteTabs(h).map(t=>withPlan(t,()=>JSON.parse(planJSON())))})}
-{const f=savePlan;savePlan=function(a){return inASite(curTab)?siteSave(a):f(a)}}
-async function siteSave(asNew){const h=tabHost(curTab),L=siteTabs(h),was=L.map(t=>[t,planOf(t),t===curTab?PLAN_REV:0]);if(P.snapOnSave&&h===curTab)snapTake('Save '+new Date().toLocaleString(),true);const text=siteFile(h),n=planOf(h).name||'Site',name=n.replace(/[\\/:*?"<>|]+/g,'-')+' site.json',kept=L.some(blkBusy),also=kept?'. '+KEPT_SAY:'';
-  const setH=v=>{L.forEach(t=>t.fileHandle=v);if(L.includes(curTab))fileHandle=v},done=()=>{was.forEach(([t,,r])=>{if(t!==curTab)t.dirty=false;else if(!r||PLAN_REV===r)dirty=false});setStatus();renderTabs()};let fh=asNew?null:h===curTab?fileHandle:h.fileHandle;
-  if(window.showSaveFilePicker){try{if(!fh)fh=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Site file',accept:{'application/json':['.json']}}]});const w=await fh.createWritable();await w.write(text);await w.close();setH(fh);done();AS.fileAt=Date.now();setStatus();toast(`Saved to ${fh.name}: the site and its ${L.length-1} blocks${also}`);return}catch(e){if(e&&e.name==='AbortError')return;setH(null)}}
-  download(name,text,'application/json');done();AS.fileNote='file copy downloaded '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus();toast(`Site file downloaded: the site and its ${L.length-1} block${L.length===2?'':'s'}${also}`)}
-
-/* ---- opening ---- a file is a site when one of its plans holds blocks, whoever saved it last */
-const siteFileIs=o=>!!o&&typeof o==='object'&&(Array.isArray(o.plans)&&!!o.campus?o.plans.slice(0,400).some(p=>p&&p.blocks&&p.blocks.defs):!!(o.blocks&&o.blocks.defs&&Array.isArray(o.objs)));
-/* a block's plan in the file: the same id; else an id an older app made from it when the plan was edited there (twinPid); else the only plan of that name. Never a guess between two */
-function siteMatch(pid,name,L,left){const a=L.filter(p=>left.has(p)),one=q=>q.length===1?q[0]:null;return one(a.filter(p=>p.pid===pid))||one(a.filter(p=>String(p.pid||'').startsWith(pid+'-')))||one(a.filter(p=>!p.blocks&&p.name===name))}
-async function siteOpen(o,handle,name,stored,opt){opt=opt||{};try{const raw=(Array.isArray(o.plans)?o.plans:[o]).filter(p=>p&&typeof p==='object');
-  /* each plan is measured by itself, with one question for the file: the fullest plan is the one asked about */{const c=raw.map(p=>[p,planPieces(p)]),m=[...c].sort((a,b)=>b[1].floor-a[1].floor)[0],k=[...c].sort((a,b)=>b[1].n-a[1].n)[0];for(const q of new Set([m,k].filter(Boolean).map(x=>x[0])))if(!planSizeOk(q,q.name||name,stored))return}
-  const notes=[],load=p=>{const m=migratePlan(p);m.notes.forEach(n=>{if(!notes.includes(n))notes.push(n)});const q=Object.assign(blankPlan(),m.plan);q.wallT=p.wallT===undefined?(stored?P.wallNew:WALL_T):q.wallT;return q},L=raw.map(load),left=new Set(L);let first=null,made=0,copy=false;
-  for(const sp of L.filter(p=>p.blocks)){left.delete(sp);const got=[];
-    for(const pid of Object.keys(sp.blocks.defs)){let p=siteMatch(pid,sp.blocks.defs[pid].name,L,left);if(p)left.delete(p);else{let r=null;try{r=PLANS.ok()?await PLANS.get(pid):null}catch(e){}if(r)try{p=load(JSON.parse(r.data));if(!stored)notes.push(`"${p.name}" was not in the file. My plans had it`)}catch(e){p=null}}if(p){delete p.blocks;got.push([pid,p])}else notes.push(`"${sp.blocks.defs[pid].name}": its plan is not in this file. It stands as a box; Details has the ways to find it`)}
-    /* open here already, or older than what My plans has: the site and its blocks get new ids together, so neither writes over the other */
-    let fresh=!!opt.fresh||tabs.some(t=>planOf(t).pid===sp.pid||got.some(([,p])=>planOf(t).pid===p.pid));if(!fresh&&!stored&&PLANS.ok())for(const q of[sp].concat(got.map(g=>g[1]))){let r=null;try{r=await PLANS.get(q.pid)}catch(e){}if(r&&!(Date.parse(q.saved||o.saved||'')>=r.updated)){let k=null;try{k=migratePlan(JSON.parse(r.data),true).plan}catch(e){}if(k&&!planSame(k,q)){fresh=true;break}}}
-    const id=k=>fresh?uid():k,map={},np=id(sp.pid);got.forEach(g=>{map[g[0]]=id(g[0])});if(fresh){copy=true;const D={};Object.keys(sp.blocks.defs).forEach(k=>{D[map[k]||k]=sp.blocks.defs[k]});sp.blocks.defs=D;const fix=A=>(A||[]).forEach(q=>{if(isBlk(q)&&map[q.block])q.block=map[q.block]});fix(sp.objs);if(sp.bld)fix(sp.bld.cores)}
-    sp.pid=np;if(!sp.name)sp.name=String(name||'Site').replace(/( site)?\.json$/i,'');if(opt.name)sp.name=opt.name;leaveRoof();const h=newTab(sp,false);got.forEach(([k,p])=>{p.pid=map[k];p.part={site:np};const t=blkNewTab(p,h);t.dirty=!handle});blkStale();blkOpened(h);h.dirty=!handle;if(curTab===h){dirty=!handle;fileHandle=handle||null;h.fileHandle=fileHandle;AS.fileNote=handle?'':'opened from '+name;autosave();setStatus()}blkTabs(h).forEach(t=>t.fileHandle=handle||null);first=first||h;made+=got.length}
-  /* plans no block points at are tabs of their own */const rest=[...left];if(rest.length){rest.forEach(p=>{delete p.part;openPlanText(JSON.stringify(p),null,(p.name||'Plan')+'.json')});notes.push(`Not a block of the site, so ${rest.length===1?'it has a tab of its own':'they have tabs of their own'}: ${rest.map(p=>`"${p.name}"`).join(', ')}`);if(first)switchTab(first)}
-  if(copy&&!opt.fresh)notes.push('This site is open already, or My plans has newer work on it. This one is a copy of its own; neither writes over the other');
-  const say=`Opened ${name}: a site of ${made} block${made===1?'':'s'}`;if(notes.length)notice(say,notes,'');else toast(say);return first}catch(e){console.error(e);toast('Could not open that file: '+(e&&e.message||e))}}
+/* the site's one file, saving and opening it: 483-site-1-open.js */
 
 /* ---- My plans ---- a site's blocks stand under it */
 function blkPlanRows(rows){const S1=new Map(rows.filter(r=>r.defs).map(r=>[r.pid,r])),own=r=>r.site&&S1.has(r.site)&&S1.get(r.site).defs.includes(r.pid)?S1.get(r.site):null,out=[];rows.forEach(r=>{if(own(r))return;out.push(r);if(r.defs)rows.filter(q=>own(q)===r).forEach(q=>{q.of=r.name;out.push(q)})});return out}

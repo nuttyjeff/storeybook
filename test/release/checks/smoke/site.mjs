@@ -2,8 +2,8 @@
    the scale (never a guess), the Site boundary object (draw, edit, save and open, area, gross plot ratio), the check that keeps rooms inside it and its
    setback, the AI's command and routing, and the controls on a desktop screen and an emulated phone.
    Test maps: ../../fixtures/site (made by mkmaps.py; truth.json: 4 px a metre; hexagon 11,028 m², rectangle 120 x 80 m, origin at pixel 520,320) */
-import {ev,fs} from './_lib.mjs';
-const FX=f=>new URL('../../fixtures/site/'+f,import.meta.url).pathname,URL64=f=>'data:image/png;base64,'+fs.readFileSync(FX(f)).toString('base64');
+import {fileURLToPath} from 'node:url';import {ev,fs} from './_lib.mjs';
+const FX=f=>fileURLToPath(new URL('../../fixtures/site/'+f,import.meta.url)),URL64=f=>'data:image/png;base64,'+fs.readFileSync(FX(f)).toString('base64');
 const TRUTH=JSON.parse(fs.readFileSync(FX('truth.json'),'utf8')),HEX=TRUTH.plot_hexagon_m.map(p=>[520+p[0]*4,320+p[1]*4]),RECT=[[0,0],[120,0],[120,80],[0,80]].map(p=>[520+p[0]*4,320+p[1]*4]);
 const area=P=>Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0))/2;
 /* each true corner against the nearest corner found, as a share of the shorter side next to it */
@@ -24,8 +24,8 @@ export const checks=[
   {const r=await ev(pg,async()=>{const c=document.createElement('canvas');c.width=1200;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,800);x.strokeStyle='#111';x.lineWidth=8;x.strokeRect(100,100,900,550);x.beginPath();x.moveTo(500,100);x.lineTo(500,650);x.stroke();x.fillStyle='#555';x.font='30px sans-serif';x.fillText('MEETING',200,300);const f=await window.__osp.spFindURL(c.toDataURL('image/png'));return!!(f&&f.find)});
    add(R,'s-site-find-none','a black-and-white floor plan has no coloured outline, so no "Is this a site plan?" question',r===false,{found:r})}
   /* a photograph is no site plan, even with a strong-coloured shape in it (15 Dec 2026: a painted shophouse front asked the question): every reference photo */
-  {const ph=fs.readdirSync(new URL('../../../tools/refs/photos/',import.meta.url).pathname,{withFileTypes:true}).filter(x=>x.isDirectory()).flatMap(x=>fs.readdirSync(new URL('../../../tools/refs/photos/'+x.name+'/',import.meta.url).pathname).filter(f=>/\.jpe?g$/i.test(f)).map(f=>x.name+'/'+f));
-   const hits=[];for(const f of ph){const u='data:image/jpeg;base64,'+fs.readFileSync(new URL('../../../tools/refs/photos/'+f,import.meta.url).pathname).toString('base64');if(await ev(pg,async u=>{const x=await window.__osp.spFindURL(u);return!!(x&&x.find)},u))hits.push(f)}
+  {const ph=fs.readdirSync(fileURLToPath(new URL('../../../tools/refs/photos/',import.meta.url)),{withFileTypes:true}).filter(x=>x.isDirectory()).flatMap(x=>fs.readdirSync(fileURLToPath(new URL('../../../tools/refs/photos/'+x.name+'/',import.meta.url))).filter(f=>/\.jpe?g$/i.test(f)).map(f=>x.name+'/'+f));
+   const hits=[];for(const f of ph){const u='data:image/jpeg;base64,'+fs.readFileSync(fileURLToPath(new URL('../../../tools/refs/photos/'+f,import.meta.url))).toString('base64');if(await ev(pg,async u=>{const x=await window.__osp.spFindURL(u);return!!(x&&x.find)},u))hits.push(f)}
    add(R,'s-site-find-photo',`no "Is this a site plan?" for a photograph: none of the ${ph.length} reference photos is taken for a site plan`,ph.length>=5&&!hits.length,{photos:ph.length,hits})}
   return R}},
   /* 2. the scale: never guessed; a side measured and typed, or the plot area */

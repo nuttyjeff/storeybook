@@ -777,6 +777,8 @@ neither and opens level; an older StoreyBook ignores both and draws the run leve
   layout with the change in it and puts the shared layout back as it was before the change; "Keep shared" closes it. Once per floor per session.
 - **Sanitary fittings.** Library group Sanitary (category `Sanitary`): `WC4070` WC 400 x 700 on the floor, `WB6045` wash basin 600 x 450 on the
   wall at 650, `UR4035` urinal 400 x 350 on the wall at 400 (LIB_V 16). Drawing sizes chosen for this app, not product sizes or code rules.
+- Shop (LIB_V 23): `SHG2490` shelving, both sides 2400 x 900; `SHW2445` shelving against a wall 2400 x 450; `TIL2412` checkout till with belt 900 x 2400;
+  `SHC1870` shop counter with till 1800 x 700; `TRL2410` trolley bay 2400 x 1000. Drawing sizes chosen for this app, not product sizes or code rules.
 
 ## Drops to plant and fittings (backlog items "Drops to plant and fittings" and "Connections compare heights too", 20 Dec 2026)
 

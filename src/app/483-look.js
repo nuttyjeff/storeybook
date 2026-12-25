@@ -17,9 +17,9 @@ const LOOKS=[
   {id:'metal',name:'Metal panels',say:'metal panels',b:{facade:'acp',facadeOpt:{acp:{pw:1500}}},g:'glass'},
   {id:'plain',name:'Plain white walls',say:'plain white walls',b:{facade:'render',facadeOpt:{render:{col:1}}}}];
 const lookOf=id=>LOOKS.find(q=>q.id===id)||null,/* in words: one storey has no glass floor under it */lookWords=(id,n)=>{const t=lookOf(id).say;return n>1?t:t.replace(' over a glass ground floor','')};
-/* kind of building, up to how many floors, look. '' is any kind; the first line that fits is taken. The three are a rectangle, an L and a U. Timber only up to two storeys */
-const LOOK_START=[['factory',99,['metal','metal','metal']],['clinic',3,['white','timber','white']],['school',6,['brick','white','brick']],['camp',6,['concrete','brick','brick']],['stay',6,['brick','white','stone']],['hotel',6,['stone','white','stone']],['shop',4,['glass','stone','stone']],['community',4,['timber','stone','brick']],['guard',2,['timber','brick','brick']],
-  ['',2,['timber','white','brick']],['',4,['stone','brick','white']],['',9,['fins','brick','concrete']],['',99,['glass','fins','fins']]];
+/* kind of building, up to how many floors, look. '' is any kind; the first line that fits is taken. The three are a rectangle, an L and a U. Offices and community buildings start white and not timber, as no fire rule on timber cladding has been read (owner, 25 Dec 2026); timber is there when it is asked for */
+const LOOK_START=[['factory',99,['metal','metal','metal']],['clinic',3,['white','timber','white']],['school',6,['brick','white','brick']],['camp',6,['concrete','brick','brick']],['stay',6,['brick','white','stone']],['hotel',6,['stone','white','stone']],['shop',4,['glass','stone','stone']],['community',4,['white','stone','brick']],['guard',2,['timber','brick','brick']],
+  ['',2,['white','white','brick']],['',4,['stone','brick','white']],['',9,['fins','brick','concrete']],['',99,['glass','fins','fins']]];
 function lookStart(kind,n,shape){const r=LOOK_START.find(q=>(!q[0]||q[0]===kind)&&n<=q[1]);return r[2][shape==='u'?2:shape?1:0]}
 /* ---- the look in words ---- of the outside only: a glass door, a brick kiln store and a white board room are not a facade */
 const LOOK_NOT='(?!s? ?-?(?:doors?|partitions?|rooms?|meeting|cabins?|boards?|walled (?:room|meeting)|screens?|tables?|desks?|panels? (?:in|inside)|factory|works|workshop|store|storage|lab|blocks? store|mixer|batching|kiln))',

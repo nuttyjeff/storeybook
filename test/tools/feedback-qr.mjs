@@ -8,8 +8,8 @@
 
    The encoder: bytes, error correction level M, the smallest version (1 to 10) that holds the link, the best of the eight masks.
    The check reads the code back with jsQR (a devDependency), so a mistake here cannot reach a phone. */
-import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
-const ROOT=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..'),SRC=path.join(ROOT,'src/app/345-feedback.js');
+import {fileURLToPath} from 'node:url';import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+const ROOT=path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))),'../..'),SRC=path.join(ROOT,'src/app/345-feedback.js');
 /* level M, versions 1 to 10: [error-correction bytes a block, blocks, data bytes a block, (more blocks, their data bytes)] */
 const BLOCKS=[,[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]];
 const ALIGN=[,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
@@ -65,7 +65,7 @@ export function readBack(m){const require=createRequire(process.env.SB_TOOLS||RO
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(m[r][c])for(let y=0;y<k;y++)for(let x=0;x<k;x++){const i=(((r+4)*k+y)*W+(c+4)*k+x)*4;px[i]=px[i+1]=px[i+2]=0}
   const q=jsQR(px,W,W);return q?q.data:null}
 export const stored=()=>{const s=fs.readFileSync(SRC,'utf8');return{s,url:(s.match(/const FEEDBACK_URL='([^']*)'/)||[])[1],hex:(s.match(/FEEDBACK_QR='([0-9a-f]*)'/)||[])[1]}};
-if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(new URL(import.meta.url))){
   const a=process.argv.slice(2),st=stored();
   if(a[0]==='--write'){const url=a[1]||st.url;if(!/^https:\/\/[^\s'\\]+$/.test(url||'')){console.error('give an https link with no spaces or quotes');process.exit(2)}
     const q=qrMatrix(url),back=readBack(q.m);if(back!==url){console.error('the new code does not read back as the link: '+back);process.exit(1)}

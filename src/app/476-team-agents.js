@@ -92,7 +92,7 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
 const TEAM_LEFT=/^(Benches clear of the columns|Not placed|Not every (desk|seat) fits|Why, on )/;
 /* ---- the review ----
    designReview (474) when it is there. Until then, and for what it does not look at, the app's own checks: they stand in with the rules those checks cite */
-function teamReview(run){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{L=(designReview({fresh:true})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
+function teamReview(run,done){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{if(done){DRV.res=done;drvMark()}L=(designReview({fresh:!done})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
 function teamBriefIssues(b){const out=[];if(!b)return out;const up=S.bld.levels.filter(l=>l.kind!=='B').length,bs=S.bld.levels.length-up,add=(id,sev,text,fix)=>out.push({id,key:id,disc:'arch',sev,rule:'the brief',floor:'',ids:[],text,fix:fix||null});
   if(b.storeys&&up!==b.storeys)add('brief.storeys','must',`The brief asks for ${b.storeys} storeys; the plan has ${up}.`,up<b.storeys?{cmds:[{do:'add_floor',total:b.storeys}]}:null);if(b.basements&&bs!==b.basements)add('brief.basements','must',`The brief asks for ${b.basements} basement${b.basements>1?'s':''}; the plan has ${bs}.`,bs<b.basements?{cmds:[{do:'add_floor',kind:'basement',count:b.basements-bs}]}:null);
   /* 10 per cent either way is a starting value for when to mention it, not a rule */if(b.area_m2){let a=0;try{a=costCalc().gfa}catch(e){}if(Math.abs(a-b.area_m2)>b.area_m2*0.1)add('brief.area','should',`The brief asks for ${fmt(Math.round(b.area_m2))} m² of floor area; the plan measures ${fmt(Math.round(a))} m².`)}return out}
@@ -131,7 +131,7 @@ const TEAM_TASK={
 /* the steps of a run: every registered one, what stands in for a missing architect or cost plan, and, with AI, a step for each agent that has none */
 function teamSteps(o){o=o||{};const L=(o.list||DESIGN_STEPS).filter(s=>s&&s.id&&TEAM_ORDER.includes(s.disc)),has=(d,st)=>L.some(s=>s.disc===d&&(!st||(+s.stage||1)===st));
   if(!has('arch',1)&&!o.rooms)L.push(TEAM_OWNSTEPS.block);else if(o.brief&&o.brief.basements)L.push(TEAM_OWNSTEPS.base);if(o.ai)Object.keys(TEAM_TASK).forEach(d=>[1,2].forEach(st=>{if((!o.agents||o.agents(d))&&!L.some(s=>s.disc===d&&(+s.stage||1)===st))L.push({id:`${d}.agent${st}`,disc:d,stage:st,label:`${TEAM_NAMES[d]}, ${st===1?'schematic':'detailed'} design`,needs:[],plan:()=>({cmds:[],notes:[]})})}));
-  if(!has('cost'))L.push(TEAM_OWNSTEPS.cost);return L}
+  /* floors this run plans itself: the desks go off the columns once those stand (463-struct-f-desks.js). Floors that were there keep theirs */if(!o.rooms&&L.some(s=>s.id==='struct.grid')&&!L.some(s=>s.id==='arch.desks'))L.push(...wholeDesks());if(!has('cost'))L.push(TEAM_OWNSTEPS.cost);return L}
 /* ---- the plan as an agent reads it: every floor, short. Floors alike are given once; the agent's own things carry their ids, the others' only what is needed to keep clear ---- */
 function teamPlanView(run,disc){syncFloorOut(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),R=Math.round,box=p=>{const q=bboxPts(p);return[R(q.x0),R(q.y0),R(q.x1),R(q.y1)]},own=o=>teamMay(run,disc,o)&&!!teamOwner(o);
   const seen=new Map(),objs=Object.fromEntries(b.levels.map(l=>[l.id,floorObjsOf(S,l.id)||[]]));

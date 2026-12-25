@@ -32,7 +32,9 @@
    branches share pipe. Solids and other systems are costs, not walls: where there is no way round, the run goes through and the clash check says so.
    DRAWING ONLY: the costs below are the app's own weights for a tidy layout, from no code. */
 const SVC_RT={solid:40000,cross:4000,along:60,gap:25,pref:0.55,side:1.5};
-function svcRouteFloor(o){
+/* one of the parts long work is done in, when it is (480-interview-g-breathe.js) */
+const svcRouteFloor=o=>breathPart('route',()=>svcRouteOne(o));
+function svcRouteOne(o){
   const w=o.w||100,bw=o.bw||w,turn=o.turn==null?300:o.turn,snap=o.snap||60,src=o.src||[],to=o.to||[],cost=o.cost||(()=>1),R=v=>Math.round(v),XC=o.cross||SVC_RT.cross,XS=o.solid||SVC_RT.solid;
   /* the lines: the starts and preferred lines first (never moved), then the points (near ones share), then ways round the solids */
   const axis=k=>{const L=[],near=(v,t)=>{let b=null;for(const q of L)if(Math.abs(q-v)<=t&&(b==null||Math.abs(q-v)<Math.abs(b-v)))b=q;return b},put=(v,t)=>{v=R(v);if(near(v,t)==null)L.push(v)};
