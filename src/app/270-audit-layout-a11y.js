@@ -275,7 +275,7 @@ function colorTarget(id){const o=selList()[0];
 let colorEditing=false;
 function applyColor(id,v,live){const t=colorTarget(id);if(!t)return;if(!colorEditing){checkpoint();colorEditing=!!live}t.set(v);markDirty();render();if(is3D)build3D();if(!live){colorEditing=false;refreshColorUI()}}
 function refreshColorUI(){renderInspector();const sc=$('#set-colors');if(sc)renderSetColors()}
-function renderSetColors(){const el=$('#set-colors');if(!el)return;el.innerHTML=colorRow('plan-wall',S.style&&S.style.wall,defWallCol(),'Walls')+colorRow('plan-floor',S.style&&S.style.floor,defFloorCol(),'Floors')+'<p class="muted" style="font-size:12px;margin:4px 2px 0">Saved with this plan. Shows in 3D and the walkthrough, and tints room floors on the plan. Rooms and walls can have their own colour in Details.</p>'}
+function renderSetColors(){const el=$('#set-colors');if(!el)return;el.innerHTML=colorRow('plan-wall',S.style&&S.style.wall,defWallCol(),'Walls')+colorRow('plan-floor',S.style&&S.style.floor,defFloorCol(),'Floors')+'<p class="muted">Saved with this plan. Shows in 3D and the walkthrough, and tints room floors on the plan. Rooms and walls can have their own colour in Details.</p>'}
 document.addEventListener('click',e=>{const b=e.target.closest('.cpick [data-cval]');if(!b)return;const id=b.closest('.cpick').dataset.cp;applyColor(id,b.dataset.cval||null,false)});
 document.addEventListener('input',e=>{if(e.target.matches('.cpick input[type=color]'))applyColor(e.target.closest('.cpick').dataset.cp,e.target.value,true)});
 document.addEventListener('change',e=>{if(e.target.matches('.cpick input[type=color]'))applyColor(e.target.closest('.cpick').dataset.cp,e.target.value,false)});

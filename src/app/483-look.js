@@ -43,7 +43,7 @@ function lookPic(id){const W=44,H=34,C={glass:['#9dbbd0','#41596d'],fins:['#86a3
   for(let i=0;i<3;i++){const y=1+i*11;if(id==='glass'||id==='fins'){r(0,y+9,W,2,'#41596d');for(let x=0;x<W;x+=11)r(x,y,1,11,'#cdd6de')}else for(let x=4;x<W;x+=10)r(x,y+2,6,7,C[1])}
   if(id==='fins'||id==='concrete')for(let x=1;x<W;x+=id==='fins'?6:10)r(x,0,2,H,id==='fins'?'#eef0f1':'#a9aca9');if(id==='brick')for(let y=0;y<H;y+=4)r(0,y,W,.5,'rgba(255,255,255,.35)');if(id==='timber')for(let x=0;x<W;x+=3)r(x,0,.7,H,'rgba(50,25,10,.45)');if(id==='stone')for(let y=0;y<H;y+=8)r(0,y,W,.6,'#a89c86');if(id==='metal')for(let x=0;x<W;x+=11)r(x,0,.7,H,'#7d858c');
   if(!/^(glass|plain)$/.test(id)&&LOOKS.find(q=>q.id===id).g)r(0,H-9,W,9,'#7f9cb3');return`<svg class="lk-pic" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`}
-(()=>{const st=document.createElement('style');st.textContent='.lk-pic{border-radius:4px;border:1px solid var(--line);margin-right:8px;flex:none}.iv-opts .btn:has(.lk-pic){display:inline-flex;align-items:center;text-align:left}';document.head.appendChild(st)})();
+(()=>{const st=document.createElement('style');st.textContent='.lk-pic{border-radius:var(--r-s);border:1px solid var(--line);margin-right:8px;flex:none}.iv-opts .btn:has(.lk-pic){display:inline-flex;align-items:center;text-align:left}';document.head.appendChild(st)})();
 /* ---- the facade and the roof ---- */
 const lookPrint=b=>JSON.stringify([b.facade||'',b.facadeOpt||0,b.roof||'',b.levels.map(l=>[l.facade||'',l.fcol||0])]);
 /* chosen by a person, or by an AI they kept: anything about the outside that is not the app's own untouched look */
