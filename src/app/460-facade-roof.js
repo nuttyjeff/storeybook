@@ -335,7 +335,7 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
   const L=S.bld.levels;
   bb=bb||{x0:-5000,y0:-5000,x1:5000,y1:5000};const cx=(bb.x0+bb.x1)/2,cy=(bb.y0+bb.y1)/2,span=Math.max(bb.x1-bb.x0,bb.y1-bb.y0,top-bot,6000);
   /* ground at L1, see-through so basements show below. It lies 16 mm low and is drawn a little back, like the map on it (296-map-ground.js): the ground floor's plate and slab are drawn 3 and 6 mm low (sinkMat, 430-view-3d.js) and would lie level with it */
-  const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(BV.xray?BX_SET[dark?'groundDark':'ground']:isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:4}));
+  const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(BV.xray?BX_SET[dark?'groundDark':'ground']:isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4}));
   ground.rotation.x=-Math.PI/2;ground.position.set(cx*s,-0.016,cy*s);ground.receiveShadow=true;ground.renderOrder=-1;ground.userData.noExport=true;group.add(ground);if(!BV.xray)mapGround(group,bb);
   const R=span*s;dir.position.set(cx*s+R*0.6,top*s+R*1.2,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*6;sc.updateProjectionMatrix();
   try{bldMerge(root,THREE)}catch(e){console.warn(e)}
