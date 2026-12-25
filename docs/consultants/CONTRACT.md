@@ -105,7 +105,7 @@ checks = {v: 1, title, n, say, how, why: [{text, uses}],
           confirm: [{text, uses}]}
 ```
 
-**The mechanical engineer's note has three parts.** `parts: [{id: 'air'|'plumb'|'fire', name, say, how, more, by?}]`, and every line of the note (`chose`, `why`, `gives`, `assumed`, `asks`, `finds`, `confirm`) has `part`, one of those ids.
+**The mechanical engineer's note has three parts.** `parts: [{id: 'air'|'plumb'|'fire', name, by, say, how, more}]`, and every line of the note (`chose`, `why`, `gives`, `assumed`, `asks`, `finds`, `confirm`) has `part`, one of those ids.
 Its lists are as long as the two notes it replaces: up to three reasons for air and three for plumbing and fire, and up to five finds in each part. `more` counts the finds that are not in the note. The other notes have no `parts`.
 
 **finds.** `to` is the consultant who must put it right: one of the consultants, and it may be the writer. `text` says what is wrong, with the floor. `do` is the change, in one sentence.
