@@ -22,10 +22,36 @@ function twinCheck(t,stored){t.twin=null;t.ownOf=null;const plan=t===curTab?S:t.
   /* not open, but kept in this browser: work done here since the file was saved must not be replaced by the older file */
   if(!PLANS.ok())return;const pid=plan.pid;t.twin=pid;t.twinWith=null;t.twinWait=true;
   PLANS.get(pid).catch(()=>null).then(r=>{t.twinWait=false;if(!twinOf(t))return;const live=t===curTab?S:t.S;let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
-    if(!kept||Date.parse(plan.saved||'')>=r.updated||planSame(kept,live)){t.twin=null;/* the same plan: it goes on as itself */if(tabs.includes(t))PLANS.put(live);return}
+    if(!kept||Date.parse(plan.saved||'')>=r.updated||planSame(kept,live)){t.twin=null;/* the same plan: it goes on as itself, and its stored copy says so */if(tabs.includes(t)){PLANS.put(live);if(t===curTab)autosave();else saveTabData(t,t.S)}return}
     openedAlso(`My plans has newer work on "${live.name}" than this file. It stays there: change this one and it becomes a plan of its own`)})}
-/* two tabs with one id found at start (saved by an earlier version), or in a tab another window opened: the later tab is the copy */
-function twinScan(){const seen=new Set();tabs.forEach(t=>{if(twinOf(t))return;const pid=(t===curTab?S:t.S).pid;if(!pid)return;if(seen.has(pid)){t.twin=pid;t.twinWith=null}else seen.add(pid)})}
+/* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
+   plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
+function twinScan(){const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
+  G.forEach((L,pid)=>{if(L.length<2)return;if(!PLANS.ok()){L.slice(1).forEach(t=>{t.twin=pid;t.twinWith=null});return}L.forEach(t=>{t.twin=pid;t.twinWith=null;t.twinWait=true});
+    PLANS.get(pid).catch(()=>null).then(r=>{L.forEach(t=>{t.twinWait=false});const M=L.filter(t=>tabs.includes(t)&&twinOf(t));let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}const own=kept?M.find(t=>keptSame(kept,t===curTab?S:t.S)):M[0];if(own)own.twin=null;M.forEach(t=>{if(t===curTab)autosave();else saveTabData(t,t.S)})})})}
+/* the same work in two stored copies: the picture under the plan may be missing from one, and a plan stored before it had floors was given them later, with other ids */
+function keptSame(a,b){const w=p=>{const q=Object.assign({},p);if(q.underlay){q.underlay=Object.assign({},q.underlay);delete q.underlay.uid}return q};a=w(a);b=w(b);if(!planWork(a)&&!planWork(b)&&a.name===b.name)return true;
+  if(!a.bld!==!b.bld){const f=p=>{const q=clone(p);ensureBld(q);if(q.bld.levels.length===1)q.bld.levels[0].id='one';return q};a=f(a);b=f(b)}
+  return planSame(a,b)&&(!!a.bld||JSON.stringify(a.objs||[])===JSON.stringify(b.objs||[]))}
+/* ---- when the page opens ----
+   The tab's stored copy and the one in My plans are written apart, and either can be missing the last work: the tab's when browser storage was full, My plans' when the page closed too soon.
+   Nothing goes to My plans for this plan until the two are compared (t.look). The later one goes on; the other is one Undo away. Where it cannot be known which is later, or work has
+   begun before the answer, the tab is a copy: it becomes a plan of its own at its next change, and My plans keeps what it has */
+const LATER=[];
+function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||twinOf(t)||!PLANS.ok())return;let y={},txt=store.get('osk-tab-'+t.id);try{y=JSON.parse(txt)._sync||{}}catch(e){txt=null}t.look=pid;t.lookMiss=false;
+  PLANS.get(pid).catch(()=>null).then(r=>{const mine=t.look===pid;t.look=null;if(!mine||!tabs.includes(t))return;const live=t===curTab?S:t.S;if(live.pid!==pid||twinOf(t))return;const put=()=>{if(t.lookMiss||planWork(live))PLANS.put(live)};if(!r){put();return}
+    if(r.rev&&r.rev===y.rev){/* the tab's copy may have had no room for the picture */if(live.underlay&&!live.underlay.src)planPicture(t,live,r);if(t.lookMiss)PLANS.put(live);return}
+    let kept=null,was=null;try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}if(!kept){put();return}try{const q=JSON.parse(txt);delete q._sync;was=Object.assign(blankPlan(),migratePlan(q,true).plan)}catch(e){was=live}
+    planPicture(t,live,r,kept);if(keptSame(kept,was)){if(t.lookMiss)PLANS.put(live);return}
+    if(y.at&&!(r.updated>y.at)){put();return}
+    if(y.at&&!t.lookMiss&&keptSame(live,was)){planSwap(t,kept);LATER.push(kept.name||'Untitled plan');clearTimeout(LATER.t);/* after the autosave of the plan just put there has said what it has to say */LATER.t=setTimeout(()=>{const L=LATER.splice(0);toastSoon(`The last work on ${L.map(n=>`"${n}"`).slice(0,3).join(', ')}${L.length>3?` and ${L.length-3} more`:''} did not fit in this browser's tab storage. My plans had it, so that is what you see. Undo shows the older copy`)},1500);return}
+    t.twin=pid;t.twinWith=null;if(t.lookMiss||!keptSame(live,was)){twinEdited(t);if(t===curTab)autosave();else saveTabData(t,t.S);return}if(t===curTab)autosave();else saveTabData(t,t.S);
+    if(t===curTab)toast(`My plans has another version of "${live.name}". It stays there: change this one and it becomes a plan of its own`)})}
+/* the picture under the plan, from My plans, when it is the same drawing and the tab's copy was stored without it */
+function planPicture(t,live,r,kept){try{const u=live.underlay;if(!u||u.src)return;const k=(kept||JSON.parse(r.data)).underlay;if(!k||!k.src||k.uid&&u.uid&&k.uid!==u.uid)return;u.src=k.src;if(u.uid)underCache[u.uid]=k.src;if(t===curTab){syncUnder();render()}}catch(e){console.error(e)}}
+/* another version of the plan takes the place of the one in the tab, as a step that Undo takes back */
+function planSwap(t,q){delete q.lookDisc;ensureBld(q);const into=p=>{const act=p.bld&&p.bld.active;Object.keys(p).forEach(k=>{delete p[k]});Object.assign(p,q);if(p.bld.levels.some(l=>l.id===act))p.bld.active=act;syncFloorIn(p)};if(q.underlay&&q.underlay.src){q.underlay.uid=q.underlay.uid||uid();underCache[q.underlay.uid]=q.underlay.src}
+  if(t===curTab){leaveRoof();pushPast(snapState());future=[];into(S);$('#pname').value=S.name;restoreState(snapState());renderInspector();updateHint()}else{const s=withPlan(t,()=>snapState());(t.past=t.past||[]).push(s);t.future=[];into(t.S);saveTabData(t,t.S);renderTabs()}}
 /* the first edit of a copy (called for every edit, so the quick way out comes first) */
 function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;const plan=t===curTab?S:t.S;if(!twinOf(t)){t.twin=null;return}const was=t.twin,o=t.twinWith;
   /* an edit made before My plans has answered: the answer takes milliseconds, and until then nothing is written to My plans */if(t.twinWait)return;
@@ -35,7 +61,7 @@ function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;const plan=t=
   toast(`This copy of "${plan.name}" is now a plan of its own in My plans`)}
 /* asked before a tab's plan is written to My plans: true while it is a copy that has not been edited. A rejected AI preview, or anything else that puts back
    the plan as it was before the copy got its own id, brings the old id back with it: the copy's own is put on again */
-function twinHolds(plan,t){if(!t)return false;if(t.ownOf&&plan.pid===t.ownOf)plan.pid=t.own;return !!(t.twin&&t.twin===plan.pid)}
+function twinHolds(plan,t){if(!t)return false;if(t.ownOf&&plan.pid===t.ownOf)plan.pid=t.own;/* the page has just opened, and My plans has not said yet whether its copy is the later one */if(t.look&&t.look===plan.pid){t.lookMiss=true;return true}return !!(t.twin&&t.twin===plan.pid)}
 
 /* ---- a cap on pieces, on opening (security review, 21 Dec 2026; limits measured 22 Dec 2026) ----
    A damaged or hostile file can hold millions of objects, or a few thousand on a typical floor repeated over thousands of floors, and the tab would freeze with no
