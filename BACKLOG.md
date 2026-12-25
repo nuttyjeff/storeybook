@@ -2,6 +2,19 @@
 
 Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and the commit or PR when finished. Rules for working this list are in CLAUDE.md.
 
+## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
+
+The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
+
+- [ ] **AC-1. A note from each consultant, no AI.** Done when: after a whole building, each of the six says what was chosen, the figures, the rules, what was assumed and what a real consultant must confirm, and every figure equals the plan's own.
+- [ ] **AC-2. Two or three buildings on a plot.** Done when: the same brief gives really different options with area, height, desks or beds, cost range and what each gives up, and one can be picked.
+- [ ] **AC-3. Choices compared.** Done when: structure at three bays shows columns, span and desks lost, and the table matches each grid drawn for real.
+- [ ] **AC-4. The AI chooses and explains** (held behind ?ainext=1). Done when: with a stand-in AI an invented figure is caught and a bad answer falls back to the fixed choice; then scored on a Monday.
+- [ ] **AC-5. Twelve test cases and their marks.** Done when: a good, a poor and an inventing answer mark in that order, and the scorecard has a "Consultants" line.
+- [ ] **AC-6. A person's own AI as the consultants,** over the connector.
+- [ ] **AC-7. The consultants ask each other, and an AI reviewer sends work back** (held).
+- [ ] **AC-8. Ask one consultant "why" and "what if".**
+
 ## The goal (owner, 18 Dec 2026)
 
 Prompt the AI to design a whole building; AI agents as the consultants produce the schematic and detailed design. See CLAUDE.md. The steps below are the product manager's proposed order, for the owner to change. Each needs no AI spend to build unless it says so. Settled by the owner on 18 Dec: Singapore codes only; AI spend stays at the US$10 Monday cap, so the agent steps (G4 to G6) go a little each Monday; the owner approves all engineering rules; stage 1 and stage 2 deliverables as listed in DECISIONS.md.

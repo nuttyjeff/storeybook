@@ -4,6 +4,35 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+The five below come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
+
+- **25 Dec 2026 · AC1. The price range of an office under 10 storeys.**
+  - **What it is.** After a design, the cost consultant can show a published price range per m². The app does so only for offices of 10 to 25 storeys, because the one rate it uses says so. An office of 8 storeys, the usual early-design case, shows no price.
+  - **Where it shows.** The cost plan, the report card, and the cost consultant's note.
+  - **A. Use the published range "Office, standard, outside CBD", S$3,130 to 4,950 per m² (recommended).** It is already in the approved rules (QS-R08, 1Q 2026). The note says the source gives no number of storeys. A user gets a range to start from. Risk: it may not suit a very small office.
+  - **B. Show no price under 10 storeys.** Safe, and the cost consultant has little to say.
+  - **C. You name another source.**
+  - **Changing later.** Any time. **Meanwhile:** no price, with the reason shown.
+- **25 Dec 2026 · AC2. The cost line of a barracks.**
+  - **What it is.** No approved rule has a price for a barracks.
+  - **A. Show the area, "no published rate", and a box to type your own rate (recommended).** Honest, and a colleague who knows a figure can use it.
+  - **B. Use a hostel or hotel rate as a stand-in,** once one is read and you approve it. Risk: people take it as real.
+  - **Changing later.** Any time. **Meanwhile:** A.
+- **25 Dec 2026 · AC3. What Monday's US$10 is spent on.**
+  - **What it is.** On Monday night the AI is run and scored within US$10. It was to score new wording sent to the AI. The consultants now need a first real trial.
+  - **A. Consultants first, up to US$5, wording with the rest (recommended).** You called the consultants the most important part. Some wording waits a week.
+  - **B. Wording first, consultants on 4 January.**
+  - **Meanwhile:** A, inside the same US$10. If the consultants are not ready by Monday, the money goes to the wording.
+- **25 Dec 2026 · AC4. A colleague to mark the consultants' notes.**
+  - **What it is.** Code can check that a figure is true and a rule exists. It cannot tell whether an engineer would really say it.
+  - **A. One architect or engineer reads 12 short notes, about 30 minutes, and marks each "would say this", "would not" or "wrong" (recommended).** It is the only proof that they sound like consultants.
+  - **B. Code only.** The scorecard then says that no practising consultant has judged them.
+  - **Changing later.** Any time. **Meanwhile:** B.
+- **25 Dec 2026 · AC5. What the AI consultants may cost once they are live.** Not needed until they are scored.
+  - **What it is.** Each run is paid by you. An estimate is US$0.35 a building; it was never measured. Today's limit counts requests by internet address, so nothing limits all users together.
+  - **A. At most US$1 a building, and one daily limit for everyone, a figure you set (recommended).**
+  - **B. Keep only the present limit.** Risk: no ceiling on the bill.
+  - People who link their own AI pay for it themselves either way. **Meanwhile:** preview site only.
 - **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
   - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
   - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.
