@@ -2,7 +2,7 @@
    25 Dec 2026). Each has a fresh page of its own; pages are reloaded for real */
 import fs from 'fs';import {ev,http,devFile} from './_lib.mjs';import {fileURLToPath} from 'url';
 const w=(pg,ms)=>pg.waitForTimeout(ms),safe=fn=>async pg=>{const d={};try{return{pass:!!(await fn(pg,d))&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,700);return{pass:false,detail:d}}};
-const KIT=()=>{const o=window.__osp,W=ms=>new Promise(r=>setTimeout(r,ms)),P=t=>t===o.curTab()?o.S():t.S;const k=window.k={o,W,P,
+const KIT=()=>{/* its room is taken before a check fills the storage (again) */if(!localStorage.zPrep)localStorage.zPrep='p00000';const o=window.__osp,W=ms=>new Promise(r=>setTimeout(r,ms)),P=t=>t===o.curTab()?o.S():t.S;const k=window.k={o,W,P,
   plan:(name,m)=>Object.assign({app:'layout-planner',v:8,rs:1,name,pid:name,wallT:100,saved:'2026-12-01T00:00:00Z',objs:[{id:'r'+name,t:'room',name:'Room',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}]},m),
   file:(p,n)=>o.openPlanText(JSON.stringify(p),null,n||p.name+'.json'),T:(n,i)=>o.tabsRaw().filter(t=>P(t).name===n)[i||0],go:t=>{const e=document.querySelector(`[data-tab="${t.id}"]`);if(t!==o.curTab())e.click()},
   add:(id,t)=>{if(t)k.go(t);o.addObjs([{id,t:'text',x:0,y:9000,text:id,size:250,gid:null}],false)},drawn:t=>P(t).objs.filter(q=>q.t==='text').map(q=>q.id).join('+'),
@@ -16,7 +16,7 @@ const kit=async pg=>{pg.on('dialog',x=>x.accept().catch(()=>{}));await pg.goto(a
 /* the page is left for an empty one, and opened again once storage is seen to hold what it left. fn, if given, changes what is stored while no StoreyBook is open: what an earlier
    version, or a page that closed too soon, had left. The page says what it found at its first moment, and a preparation it did not find is an error of its own, not a verdict on the app */
 let N=0;const SEEN=()=>{try{window.__first=localStorage.getItem('zPrep')}catch(e){}};
-const again=async(pg,fn)=>{const url=pg.url(),id='p'+(++N);if(!pg.seen){pg.seen=true;await pg.addInitScript(SEEN)}const had=await ev(pg,()=>localStorage.getItem('osk-tabs'));
+const again=async(pg,fn)=>{const url=pg.url(),id='p'+String(++N).padStart(5,'0');if(!pg.seen){pg.seen=true;await pg.addInitScript(SEEN)}const had=await ev(pg,()=>localStorage.getItem('osk-tabs'));
   await pg.goto(await site()+'/empty.html');await pg.waitForFunction(had=>localStorage.getItem('osk-tabs')===had,had,{timeout:10000});await w(pg,300);if(fn)await ev(pg,fn);await ev(pg,id=>localStorage.setItem('zPrep',id),id);await w(pg,300);
   await pg.goto(url);await pg.waitForFunction(()=>window.__osp&&window.__osp.S);const first=await ev(pg,()=>window.__first);if(first!==id)throw new Error('NOT PREPARED: the page began on older storage ('+first+' for '+id+')');await ev(pg,KIT);await w(pg,900)};
 const againWith=again;
