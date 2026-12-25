@@ -241,6 +241,7 @@ function wordsTry(q,own){if(!WORDS.on)return false;/* owner, 23 Dec 2026: once a
   const live=!!aiModel(aiCfg()),send=live?[{label:'Send to the AI',run:()=>{wordsCount('ai');aiSend(t,t)}}]:[],offer=why=>{wordsMsg(`${why} ${live?'I can send it to the AI, which costs a request, or you can say it another way.':'Say it another way: the AI is not connected.'}`,send)};if(wordsPartOffer(o,t,send))return true;
   if(R.miss.length&&!R.acts.length){const w=R.miss.join('", "').slice(0,80);offer(`I did not follow "${t.slice(0,120)}" as a change I can make here${/[a-z]/.test(w)&&w.length<t.length*0.6?`: I could not place "${w}"`:''}.`);return true}
   if(R.miss.length){offer(`I read part of it (${R.acts.length} change${R.acts.length>1?'s':''}), but not "${R.miss.join('", "').slice(0,160)}". So I changed nothing yet.`);return true}
+  /* a floor that the planner would pass over (509-ai-floor-said.js) */{const g=floorBrief(t,R);if(g){wordsMsg(g+' Nothing on the plan has changed. '+WORDS_FREE);wordsCount('here');return true}}
   const only=k=>R.acts.length===1&&R.acts[0].k===k;
   if(only('undo')){wordsMsg(wordsUndo()+' '+WORDS_FREE);wordsCount('here');return true}
   if(only('assume')){wordsMsg(wordsAssume(o)+'\n\n'+WORDS_FREE);wordsCount('here');return true}
@@ -264,7 +265,7 @@ function wordsRun(o,t,A,acts,left){const before=A.before;if(A.same){wordsMsg(`${
 /* ---- "Do the part I read" (owner, 23 Dec 2026) ----
    The list is made by the same code that makes the change, and the button reads the request again against the plan as it is when it is pressed: the same list, it goes
    ahead to the usual preview; another list, it shows that one and asks again. The button's look and its place are in wordsActHTML and wordsPartMsg alone */
-function wordsPartRead(o,t){const X=o&&wordsPartly(t);if(!X)return null;const A=wordsBrief(o,X.acts);if(A.stop||A.same||!A.said.length||A.said.some(l=>/there (?:is|was) none/.test(l)))return null;return{X,A,sig:JSON.stringify([S.pid,A.said])}}
+function wordsPartRead(o,t){const X=o&&wordsPartly(t);if(!X||floorBrief(t,X))return null;const A=wordsBrief(o,X.acts);if(A.stop||A.same||!A.said.length||A.said.some(l=>/there (?:is|was) none/.test(l)))return null;return{X,A,sig:JSON.stringify([S.pid,A.said])}}
 /* the message with the button: big for a finger, said aloud to a screen reader, and gone when it is used or something else is asked */
 function wordsPartMsg(text,act){const m=wordsMsg(text,act);m.part=true;aiRenderLog();wordsTell(text+` Button: ${WORDS_PARTBTN}.`);return m}
 function wordsPartDrop(){const L=AI.log.filter(m=>m.part&&m.act);if(!L.length)return;L.forEach(m=>{m.act=null});aiRenderLog()}

@@ -13,7 +13,7 @@ function aiSizePut(o,f,v){if(isCarp(o)&&carpField(o,f,String(v),{}))return;if(is
   if(o.shape==='poly'&&f!=='h'&&o.pts){const s=v/o[f];o.pts=o.pts.map(p=>f==='w'?[p[0]*s,p[1]]:[p[0],p[1]*s])}o[f]=v}
 /* k: the name in the command. on: the kinds it is for. t: num (lo to hi), yes (true or false), text (to n letters). f: the app's own field, or put(o,v). say: for a person, and for the guide */
 const AI_SETS=[
-  {k:'name',on:'room, item',t:'text',n:60,f:'name',say:'its name'},
+  {k:'name',on:'room, item',t:'text',n:60,put:(o,v)=>{/* floors that share a layout keep the names of their rooms each: the shared copy may be this very object (syncFloorOut) */const T=S.bld&&S.bld.typical,i=T&&o.t==='room'?T.indexOf(o):-1;if(i>=0)T[i]=Object.assign({},o);o.name=v},say:'its name'},
   {k:'label',on:'item, run',t:'text',n:60,f:'label',say:'what is written by it on the plan'},
   {k:'w',on:'item, run',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'w',v),say:'width, mm'},
   {k:'d',on:'item',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'d',v),say:'depth, mm'},
@@ -43,7 +43,7 @@ function aiSetOn(o,c){const did=[],same=[],no=[];Object.keys(c).forEach(k=>{if(A
     const q=aiSetVal(r,c[k]);if(q.bad){no.push(q.bad);return}const was=JSON.stringify(o);try{if(r.put)r.put(o,q.v);else o[r.f]=q.v}catch(e){no.push(e.message||String(e));return}(JSON.stringify(o)===was?same:did).push(k)});return{did,same,no}}
 /* a thing that is not on the open floor: say where it is */
 function aiNoObj(id){const nm=levelNames(S.bld||ensureBld(S)),l=S.bld.levels.find(q=>q.id!==S.bld.active&&(q.fit||[]).concat(q.unique?q.base||[]:[]).some(o=>o.id===id));return`no object ${String(id).slice(0,40)}${l?` on the open floor: it is on ${nm[l.id]}, so send go_floor ${nm[l.id]} first`:''}`}
-function aiSet(c,not){/* many at once (508-ai-many.js) */if(c.all!=null||c.id==null&&Array.isArray(c.ids))return aiSetMany(c,not);const o=byId(c.id);if(!o)throw new Error(aiNoObj(c.id));const r=aiSetOn(o,c);if(!r.did.length&&!r.same.length)throw new Error(r.no.length?r.no.join('; '):'say what to set');r.no.forEach(not);return r.did.length?'edited':'already so'}
+function aiSet(c,not,info){/* many at once (508-ai-many.js) */if(c.all!=null||c.id==null&&Array.isArray(c.ids))return aiSetMany(c,not,info);const o=byId(c.id);if(!o)throw new Error(aiNoObj(c.id));const r=aiSetOn(o,c);if(!r.did.length&&!r.same.length)throw new Error(r.no.length?r.no.join('; '):'say what to set');r.no.forEach(not);if(info&&!roofMode&&r.did.some(k=>k!=='name'||o.t!=='room')&&isBaseObj(o)&&!isBldObj(o)&&!bldLevel(S).unique){const w=floorShared([levelNames(S.bld)[S.bld.active]]);if(w&&!info.includes(w+'.'))info.push(w+'.')}return r.did.length?'edited':'already so'}
 /* things by id, for a command that takes away or changes what is there: the ones not found are said, and none found is no change */
 function aiGone(ids,not){const L=[...new Set(ids)],miss=L.filter(id=>!byId(id));if(miss.length===L.length)throw new Error(L.length?aiNoObj(miss[0]):'it needs "ids"');miss.slice(0,5).forEach(id=>not(aiNoObj(id)));return new Set(L.filter(id=>!miss.includes(id)))}
 /* ---- the building's own settings: what was asked and cannot be ---- */

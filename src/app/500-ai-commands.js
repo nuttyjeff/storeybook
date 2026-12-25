@@ -56,7 +56,7 @@ function aiRun(cmds){rsArm();/* rooms the AI's walls divide are split (or merged
       case 'cost':{/* off: what is measured may be set, a rate not (471-cost-help.js) */if(!COST_AI&&(c.rate!=null||typeof c.gfa==='number'||typeof c.area==='number'))throw new Error(COST_NO);const cc=costCfg();if(c.type)cc.type=/^n/i.test(c.type)?'nb':'aa';if(c.rate!=null)cc.rate[cc.type]=Math.max(0,aiNum(c.rate,0));{const v=c.area??c.basis??c.gfa;if(v)cc.basis=areaBasis(v)}S.cost=cc;log.push('cost');break}
       case 'move':{const ids=new Set([].concat(c.ids||c.id||[]));const dx=Math.round(aiNum(c.dx,0)),dy=Math.round(aiNum(c.dy,0));let n=0;S.objs.forEach(o=>{if(!ids.has(o.id))return;n++;if(o.pts)o.pts=o.pts.map(p=>[p[0]+dx,p[1]+dy]);if(o.x!=null){o.x+=dx;o.y+=dy}if(Array.isArray(o.a)&&Array.isArray(o.b)){o.a=[o.a[0]+dx,o.a[1]+dy];o.b=[o.b[0]+dx,o.b[1]+dy]}});if(!n)throw new Error('nothing to move');log.push(`moved ${n}`);break}
       case 'rotate':{const o=byId(c.id);if(!o||o.x==null)throw new Error('no item '+c.id);o.r=((aiNum(c.rotation,0)%360)+360)%360;log.push('rotated');break}
-      /* what can be set, on what and within which limits: the table in 501-ai-settings.js */case 'set':log.push(aiSet(c,not));break;
+      /* what can be set, on what and within which limits: the table in 501-ai-settings.js */case 'set':log.push(aiSet(c,not,info));break;
       case 'delete':{const ids=aiGone([].concat(c.ids||c.id||[]),not);const n0=S.objs.length;S.objs=S.objs.filter(o=>!ids.has(o.id));log.push(`deleted ${n0-S.objs.length}`);break}
       case 'delete_room':{const r=aiRoomBy(c.room);if(!r)throw new Error('no room '+c.room);S.objs=S.objs.filter(o=>o!==r);log.push('room deleted');break}
       case 'clear_floor':S.objs=[];log.push('floor cleared');break;
