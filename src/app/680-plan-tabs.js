@@ -37,10 +37,11 @@ function newTab(plan,always){
 }
 function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
 function closeTab(t){
+  /* what another window has done in it and this one has not heard of yet goes with it, not away */{const k='osk-tab-'+t.id,now=store.off?null:store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k])try{syncApply(t,now)}catch(e){console.error('sync',e)}}
   const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
   if(isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
   if(t===curTab){clearTimeout(asT);leaveRoof()}keepDone('only'+t.id);
-  /* a change made in the last second is in My plans before the tab goes */if(twinHolds(live,t))closeKeep(t,live);else if(isDirty&&planWork(live)){const K=planKept(live);saveTabData(t,live);PLANS.flush();closeTold(K,PLANS.wait(K.pid))}
+  /* a change made in the last second is in My plans before the tab goes */if(twinHolds(live,t))closeKeep(t,live);else if((isDirty||t.owes)&&planWork(live)){const K=planKept(live);if(PLANS.has(K.pid)!==SYNC_REV['osk-tab-'+t.id])t.owes=true;saveTabData(t,live);PLANS.flush();closeTold(K,PLANS.wait(K.pid))}
   store.del('osk-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
   if(!tabs.length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
   if(t===curTab)applyTab(tabs[Math.min(i,tabs.length-1)]);else{renderTabs();saveTabIndex();/* a building that was showing in the campus view has gone: draw the site again and frame what is left */if(bldView&&BV.campus&&is3D&&T3){try{T3.framed=false;build3D()}catch(e){console.warn(e)}}}
@@ -83,7 +84,7 @@ let bootNotes=[];
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;t.show=t.S.lookDisc;delete t.S.lookDisc;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const y=JSON.parse(txt)._sync||{},r=y.rev;verTake(t,y);if(y.twin)t.twin=t.S.pid;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
   /* the tab and My plans each hold a copy of the plan: the later one goes on (493-plan-guard.js) */if(!fresh)tabs.forEach(planLater);
-  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
+  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S,true);/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
   $('#m-wipe').addEventListener('click',()=>{closePops();wipeLocal()});

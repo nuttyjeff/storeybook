@@ -13,7 +13,7 @@ const PLANS=(()=>{
     store.set('osk-from-osp-plans',JSON.stringify(done));store.set('osk-from-osp-idb',new Date().toISOString())};
   const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{let t;try{t=db.transaction('plans',mode)}catch(e){dbp=null;rej(e);return}const st=t.objectStore('plans');let out;try{out=fn(st)}catch(e){rej(e);return}t.oncomplete=()=>res(out&&typeof IDBRequest!=='undefined'&&out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
   let putT=null;const pending=new Map(),revs=new Map(),/* the mark of the last one this window knows to be there, the marks it made, the last one another window has said it wrote, and what is being written */known=new Map(),made=new Set(),heard=new Map(),going=new Map();
-  let line=null;try{line=new BroadcastChannel('osk-plans');line.onmessage=e=>{const m=e.data;if(m&&typeof m.pid==='string'&&typeof m.tag==='string'){heard.set(m.pid,m.tag);planHeard(m.pid,m.tag)}}}catch(e){}
+  let line=null;const last=new Map();/* what went in last, to know it again */const sum=s=>{let a=s.length,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b,33)^c}return s.length+':'+(a>>>0)+':'+(b>>>0)};try{line=new BroadcastChannel('osk-plans');line.onmessage=e=>{const m=e.data;if(m&&typeof m.pid==='string'&&typeof m.tag==='string'){heard.set(m.pid,m.tag);planHeard(m.pid,m.tag)}}}catch(e){}
   /* a small picture of the plan: room fills, walls and item footprints, scaled into 160 x 100 */
   const thumb=p=>{try{const pts=[];p.objs.forEach(o=>{if((o.t==='room'||o.t==='wall')&&o.pts)o.pts.forEach(q=>pts.push(q));else if(o.t==='item'&&o.x!=null)pts.push([o.x-o.w/2,o.y-o.d/2],[o.x+o.w/2,o.y+o.d/2])});if(pts.length<2)return '';
       let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;pts.forEach(([x,y])=>{if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y});const W=160,H=100,k=Math.min((W-8)/Math.max(1,x1-x0),(H-8)/Math.max(1,y1-y0));
@@ -26,14 +26,15 @@ const PLANS=(()=>{
   const record=q=>{/* a preview may have begun since */let p=planKept(q);try{syncFloorOut(p)}catch(e){}p=discOut(p);const data=JSON.stringify(p);return Object.assign(summarise(p),revs.get(p.pid)||{},{size:data.length,data})};
   /* a plan goes in only over a version it has the work of; what is there is looked at in the same transaction, so no other window can come between (493-plan-meet.js). leave: the page is going,
      and an answer would come too late. The promise is kept when this version is safe */
-  const write=(plan,leave)=>{let w,met=null;try{w=record(plan);if(leave){const id=planLeave(w);if(!id)return Promise.resolve();if(id!==w.pid){w.pid=id;w.data=JSON.stringify(Object.assign(JSON.parse(w.data),{pid:id}))}}}catch(e){return Promise.reject(e)}
-    if(w.rev)made.add(w.rev);const pid=w.pid,p=tx('readwrite',st=>{if(leave){st.put(w);return}const g=st.get(pid);g.onsuccess=()=>{const r=g.result;if(r&&!planOurs(verTag(r),w))met=r;else st.put(w)}}).then(()=>{if(met)return planMet(plan,w,met);const tag=verTag(w);known.set(pid,tag);planFine(w);try{if(line)line.postMessage({pid,tag})}catch(e){}});
+  const tell=(pid,tag)=>{try{if(line)line.postMessage({pid,tag})}catch(e){}};
+  const write=(plan,leave)=>{let w,met=null;try{w=record(plan);if(leave){if(last.get(w.pid)===sum(w.data))return Promise.resolve();const id=planLeave(w);if(!id)return Promise.resolve();if(id!==w.pid){w.pid=id;w.data=JSON.stringify(Object.assign(JSON.parse(w.data),{pid:id}))}}}catch(e){return Promise.reject(e)}
+    if(w.rev)made.add(w.rev);const pid=w.pid,p=tx('readwrite',st=>{if(leave){st.put(w);/* now, not once this page has heard how it went */try{st.transaction.commit()}catch(e){}tell(pid,verTag(w));return}const g=st.get(pid);g.onsuccess=()=>{const r=g.result;if(r&&!planOurs(verTag(r),w))met=r;else st.put(w)}}).then(()=>{if(met)return planMet(plan,w,met);const tag=verTag(w);known.set(pid,tag);last.set(pid,sum(w.data));planFine(w);if(!leave)tell(pid,tag)});
     const g={plan,p};going.set(pid,g);const off=()=>{if(going.get(pid)===g)going.delete(pid)};p.then(off,e=>{off();planFail(pid,e)});return p};
   return {
     ok:()=>'indexedDB' in window,
     /* debounced: the last plan wins; the whole plan goes in as JSON text so snapshots, notes and the underlay travel with it */
     has:pid=>known.get(pid),know(pid,rev){if(rev)known.set(pid,rev);else known.delete(pid)},
-    made:rev=>made.has(rev),heard:pid=>heard.get(pid),
+    made:rev=>made.has(rev),heard:pid=>heard.get(pid),/* can other windows be heard at all */line:()=>!!line,
     /* m: {rev, base}, see 493-plan-later.js */put(plan,m,ms){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);if(m)revs.set(plan.pid,m);else revs.delete(plan.pid);clearTimeout(putT);putT=setTimeout(()=>PLANS.flush(),ms||1500)},
     /* at once; the promise says whether it is there */save(plan,m){if(!PLANS.ok())return Promise.reject(new Error('no plan store'));pending.delete(plan.pid);revs.set(plan.pid,m);return write(plan)},
     /* the write of this plan that is under way, if any */wait(pid){const g=going.get(pid);return g?g.p:PLANS.ok()?Promise.resolve():Promise.reject(new Error('no plan store'))},

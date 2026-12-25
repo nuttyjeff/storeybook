@@ -19,7 +19,7 @@ function openedAlso(m){const t=$('#toast'),was=!t.hidden&&/^Opened /.test(t.text
 /* called when a plan has just been opened into the tab t: from a file, or (stored) from My plans. A file opened by hand never replaces a different version in My plans (5.1.2, 25 Dec 2026).
    It is the plan itself only when no tab has the plan open and My plans has no copy of it, or the very same one. Otherwise it is a separate plan at once, and says so. The date in a file
    tells nothing: it is the day it was saved, not how old the work in it is */
-function twinCheck(t,stored){t.twin=null;t.ownOf=null;t.twinKeep=t.twinSay=t.twinWait=t.lookEdit=false;t.fork=t.look=null;t.mod=true;const plan=t===curTab?S:t.S,pid=plan.pid;if(stored)return;
+function twinCheck(t,stored){t.twin=null;t.ownOf=null;t.twinKeep=t.twinSay=t.twinWait=t.lookEdit=false;t.fork=t.look=null;t.sync={};t.mod=true;const plan=t===curTab?S:t.S,pid=plan.pid;if(stored)return;
   const apart=()=>{const live=t===curTab?S:t.S;if(live.pid===pid)live.pid=twinPid(pid,t);t.twin=null;t.ownOf=pid;t.own=twinPid(pid,t);t.lookEdit=false;planBoth(t)};
   /* a tab still waiting for My plans to answer (twinWait) holds the plan too: the same file opened twice in quick succession left two tabs with one id */const other=tabs.find(x=>x!==t&&(x.twinWait||!twinOf(x))&&(x===curTab?S:x.S).pid===pid);
   if(other){/* both tabs opened from one file on disk: Save here would write over the other's file, so this one asks for a file of its own */const h=other.fileHandle;if(h&&t===curTab&&fileHandle&&h.name===fileHandle.name){fileHandle=null;dirty=true;AS.fileNote='a separate copy, not saved to a file'}

@@ -7,7 +7,7 @@
    A plan file has no mark: opened by hand, it goes on as the plan only if it is the same as My plans has it (twinCheck, 493-plan-guard.js).
    A copy that is as it was keeps its mark, so a window only looked at, or a page left early, never passes for later work. On a tab in memory: t.mod changed since stored, t.rev the
    last mark given, t.owes My plans has not been given it, t.sync as stored */
-const VER_N=20,twinMark=t=>twinOf(t)?t.twinKeep?2:1:0;
+const VER_N=20,/* 1 only when it is known that nothing is lost with it: not while My plans has not answered, nor when it has been worked on */twinMark=t=>!twinOf(t)?0:t.twinKeep||t.lookEdit||t.twinWait&&(t.mod||(t.sync||{}).twin!==1)?2:1;
 const verTake=(t,y)=>{t.sync=y;t.rev=y.rev||null;t.twinKeep=y.twin===2;t.anc=Array.isArray(y.anc)?y.anc:y.par?[y.par]:[]};
 const verMark=(t,plan,rev,par)=>{const m={rev,par,at:Date.now()},my=PLANS.has(plan.pid),tw=twinMark(t);if(t.anc&&t.anc.length)m.anc=t.anc;if(my)m.my=my;if(tw)m.twin=tw;return m};
 /* is the plan as its tab's stored copy has it: 2 to the letter, 1 the same work written otherwise (another view, a new way of writing it), 0 no */
@@ -15,7 +15,7 @@ function verStill(t,plan,key,body){const base=SYNC_BASE[key],was=SYNC_REV[key];i
   if(body.length===i+1&&base.startsWith(body.slice(0,-1)))return 2;if(t.mod)return 0;
   try{const p=JSON.parse(base);delete p._sync;const q=Object.assign(blankPlan(),migratePlan(p,true).plan);return q.pid===plan.pid&&keptSame(q,plan)?1:0}catch(e){return 0}}
 /* a plan into My plans, with its marks */
-function planPut(t,plan,rev){t.owes=false;const b=SYNC_REV['osk-tab-'+t.id];PLANS.put(plan,{rev,base:(t.anc||[]).concat([b,PLANS.has(plan.pid)].filter(v=>v&&v!==rev)).slice(-VER_N)})}
+function planPut(t,plan,rev){/* owed until it is there (planFine) */t.owes=true;const b=SYNC_REV['osk-tab-'+t.id];PLANS.put(plan,{rev,base:(t.anc||[]).concat([b,PLANS.has(plan.pid)].filter(v=>v&&v!==rev)).slice(-VER_N)})}
 /* My plans has not got it, or not under this id: both copies are written */
 function planBoth(t){t.owes=true;if(t===curTab)autosave();else saveTabData(t,t.S)}
 /* the copy in My plans (r) beside the tab's (y): the same one, My plans' the later (mine), the tab's the later (tab), or neither grew from the other as far as they say (apart) */
@@ -26,31 +26,34 @@ function planRead(pid,on){return new Promise(ans=>{let n=0;const told=readTold(o
 /* ---- when the page opens ---- nothing goes to My plans for this plan until the two are compared (t.look). The later one goes on; the other is one Undo away. Where neither grew from
    the other, or work has begun before the answer, the tab is a copy: it becomes a plan of its own at its next change or when it is closed, and My plans keeps what it has */
 const LATER=[];
-function laterSay(name){LATER.push(name||'Untitled plan');clearTimeout(LATER.t);/* after the autosave of the plan just put there has said what it has to say */LATER.t=setTimeout(()=>{const L=LATER.splice(0);toastSoon(`The last work on ${L.map(n=>`"${n}"`).slice(0,3).join(', ')}${L.length>3?` and ${L.length-3} more`:''} did not fit in this browser's tab storage. My plans had it, so that is what you see. Undo shows the older copy`)},1500)}
+let laterOld=false;function laterSay(name,old){LATER.push(name||'Untitled plan');laterOld=old&&(LATER.length===1||laterOld);clearTimeout(LATER.t);/* after the autosave of the plan just put there has said what it has to say */LATER.t=setTimeout(()=>{const L=LATER.splice(0);const N=L.map(n=>`"${n}"`).slice(0,3).join(', ')+(L.length>3?` and ${L.length-3} more`:'');toastSoon((laterOld?`My plans had later work on ${N}`:`The last work on ${N} did not fit in this browser's tab storage. My plans had it`)+', so that is what you see. Undo shows the older copy; this one stays under Snapshots')},1500)}
 /* said when the plan is on screen: at once, or when its tab is opened */
 function twinTell(t){if(!t.twinSay||t!==curTab)return;t.twinSay=false;if(twinOf(t))toastSoon(`My plans has another version of "${S.name}". It stays there: change this one and it becomes a plan of its own`)}
 function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||!PLANS.ok())return;if(twinOf(t)){if(!t.twinWait)forkBack(t);return}const y=t.sync||{},txt=store.get('osk-tab-'+t.id);t.look=pid;t.lookMiss=false;
   planRead(pid,()=>t.look===pid&&tabs.includes(t)).then(r=>{const mine=t.look===pid;if(mine)t.look=null;if(!mine||!tabs.includes(t))return;const live=t===curTab?S:t.S;if(live.pid!==pid||twinOf(t))return;let now=t.lookMiss||t.mod;
-    if(!r){if(now||planWork(live))planBoth(t);return}const v=verOf(r,y),owed=()=>{PLANS.know(pid,verTag(r));if(now)planBoth(t)};
+    if(!r){if(now||planWork(live))planBoth(t);return}let v=verOf(r,y);const owed=()=>{PLANS.know(pid,verTag(r));if(now)planBoth(t)};
     if(v==='same'){/* the tab's copy may have had no room for the picture */if(live.underlay&&!live.underlay.src)planPicture(t,live,r);owed();return}
     let kept=null,was=null;try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}if(!kept){PLANS.know(pid,verTag(r));planBoth(t);return}try{const q=JSON.parse(txt);delete q._sync;was=Object.assign(blankPlan(),migratePlan(q,true).plan)}catch(e){was=live}
-    planPicture(t,live,r,kept);if(keptSame(kept,was)){owed();return}now=now&&!keptSame(live,was);
+    planPicture(t,live,r,kept);if(keptSame(kept,was)){owed();return}now=now&&!keptSame(live,was);if(v==='apart')v=planIn(was,kept)?'mine':planIn(kept,was)?'tab':v;
     if(v==='tab'){PLANS.know(pid,verTag(r));planBoth(t);return}
-    if(v==='mine'&&!now){PLANS.know(pid,verTag(r));planSwap(t,kept);laterSay(kept.name);return}
+    if(v==='mine'&&!now){PLANS.know(pid,verTag(r));planSwap(t,kept,r.updated);laterSay(kept.name,!Array.isArray(r.base));return}
     t.twin=pid;t.twinKeep=true;t.twinSay=!now;if(now)t.lookEdit=true;forkBack(t)})}
 /* a copy whose last change went to My plans under an id of its own while the tab's stored copy had no room for it goes on from there. If another plan has that id, the next change takes a new one */
 function forkBack(t){const pid=t.twin,y=t.sync||{},own=twinPid(pid,t);t.twinWait=true;planRead(own,()=>twinOf(t)&&tabs.includes(t)).then(r=>{t.twinWait=false;if(!twinOf(t)||!tabs.includes(t))return;
   if(r){let kept=null;if(verIn(r.base,y.rev)&&!t.lookEdit)try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}
-    if(kept){t.twin=null;t.twinKeep=t.twinSay=false;t.ownOf=pid;t.own=own;PLANS.know(own,verTag(r));planSwap(t,kept);laterSay(kept.name);return}t.fork=own+'-'+uid()}
+    if(kept){t.twin=null;t.twinKeep=t.twinSay=false;t.ownOf=pid;t.own=own;PLANS.know(own,verTag(r));planSwap(t,kept,r.updated);laterSay(kept.name);return}t.fork=own+'-'+uid()}
   if(t.lookEdit){t.lookEdit=false;twinEdited(t);planBoth(t);return}twinTell(t);if(t===curTab)autosave();else saveTabData(t,t.S)})}
 /* a tab that My plans has not got the work of is being closed. What is there and nowhere else is stored under an id of its own; a file only looked at is not */
 function closeKeep(t,live){const was=live.pid,K=Object.assign(clone(planKept(live)),{lookDisc:t===curTab?discNow():t.show});if(!planWork(K))return;const wait=t.look||t.twinWait,y=t.sync||{},now=t.lookMiss||t.lookEdit||t.mod;
   const own=()=>{K.pid=t.fork||twinPid(was,t);closeTold(K,PLANS.save(K,{rev:uid()}),`"${K.name}" differs from the plan of that name in My plans. It is kept there too, as a plan of its own`)};
-  if(!wait){if(t.twinKeep)own();return}if(t.twinWait&&!t.look&&!now&&!t.twinKeep)return;
-  inTime(PLANS.get(was),4000).then(r=>{const v=r&&verOf(r,y);if(r&&!now&&(v==='same'||v==='mine'))return;let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}if(kept&&keptSame(kept,K))return;
+  if(!wait){if(t.twinKeep)own();return}if(t.twinWait&&!t.look&&!now&&!t.twinKeep&&y.twin===1)return;
+  inTime(PLANS.get(was),4000).then(r=>{let v=r&&verOf(r,y);if(r&&!now&&(v==='same'||v==='mine'))return;const kept=r&&meetRead(r.data);if(kept&&(keptSame(kept,K)||planIn(K,kept)&&!now))return;if(v==='apart'&&planIn(kept,K))v='tab';
     if(!r||v==='same'||v==='tab')closeTold(K,PLANS.save(K,{rev:uid(),base:r?[verTag(r)]:[]}));else own()}).catch(own)}
 /* the picture under the plan, from My plans, when it is the same drawing and the tab's copy was stored without it */
 function planPicture(t,live,r,kept){try{const u=live.underlay;if(!u||u.src)return;const k=(kept||JSON.parse(r.data)).underlay;if(!k||!k.src||k.uid&&u.uid&&k.uid!==u.uid)return;u.src=k.src;if(u.uid)underCache[u.uid]=k.src;if(t===curTab){syncUnder();render()}}catch(e){console.error(e)}}
+/* the later copy also as a snapshot: whoever presses Undo to look at the older one and leaves has not lost it. The last three of these are kept */
+function laterSnap(q,when){const d=clone(q);delete d.snaps;delete d._sync;if(d.underlay&&d.underlay.src)Object.assign(d.underlay,{src:null,imgKept:true});const L=Array.isArray(q.snaps)?q.snaps:[],mine=L.filter(s=>s.later);if(mine.some(s=>planSame(s.data,d)))return;
+  const drop=mine.slice(0,-2);q.snaps=L.filter(s=>!drop.includes(s)).concat([{id:uid(),name:'From My plans, '+fmtWhen(when||Date.now()),time:when||Date.now(),kb:Math.round(JSON.stringify(d).length/1024),data:d,later:1}])}
 /* another version of the plan takes the place of the one in the tab, as a step that Undo takes back */
-function planSwap(t,q){delete q.lookDisc;ensureBld(q);const into=p=>{const act=p.bld&&p.bld.active;Object.keys(p).forEach(k=>{delete p[k]});Object.assign(p,q);if(p.bld.levels.some(l=>l.id===act))p.bld.active=act;syncFloorIn(p)};if(q.underlay&&q.underlay.src){q.underlay.uid=q.underlay.uid||uid();underCache[q.underlay.uid]=q.underlay.src}
+function planSwap(t,q,when){delete q.lookDisc;ensureBld(q);laterSnap(q,when);const into=p=>{const act=p.bld&&p.bld.active;Object.keys(p).forEach(k=>{delete p[k]});Object.assign(p,q);if(p.bld.levels.some(l=>l.id===act))p.bld.active=act;syncFloorIn(p)};if(q.underlay&&q.underlay.src){q.underlay.uid=q.underlay.uid||uid();underCache[q.underlay.uid]=q.underlay.src}
   if(t===curTab){leaveRoof();pushPast(snapState());future=[];into(S);$('#pname').value=S.name;restoreState(snapState());renderInspector();updateHint()}else{const s=withPlan(t,()=>snapState());(t.past=t.past||[]).push(s);t.future=[];into(t.S);saveTabData(t,t.S);renderTabs()}}
