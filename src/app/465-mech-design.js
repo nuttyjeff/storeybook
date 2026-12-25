@@ -50,12 +50,15 @@ function dsBand(top,h,fam){const sof=svcSoffit(),z1=sof-top,z0=z1-h,solids=[],ru
   svcCcSolids().out.forEach(s=>{if(s.z1<=z0+1||s.z0>=z1-1)return;if(s.k==='run'){if(seen.has(s.id))return;seen.add(s.id);const p=s.o.pts;for(let i=0;i<p.length-1;i++)runs.push({a:p[i],b:p[i+1],w:Math.max(20,+s.o.w||150)});return}
     if(s.k==='riser'&&svcFam(s.sys)===fam)return;if(s.fit==='bend'&&svcFam(s.sys)===fam)return;/* a beam in the way: crossing it is dear (it is then dipped under), and nothing runs along it, turns or hangs under it */if(s.k==='beam'){const[p,q]=beamLine(s.o);runs.push({a:p,b:q,w:s.o.d+40});return}solids.push(s.bb)});return{solids,runs,all:solids.concat(runs.map(r=>({x0:Math.min(r.a[0],r.b[0])-r.w/2,y0:Math.min(r.a[1],r.b[1])-r.w/2,x1:Math.max(r.a[0],r.b[0])+r.w/2,y1:Math.max(r.a[1],r.b[1])+r.w/2})))}}
 /* an evenly spaced grid of places in a room, at most step apart and half that from the walls, clear of the boxes; hx: half the size of what goes there */
-function dsGrid(R,q,step,hx,L){const b=q.bb,nx=Math.max(1,Math.ceil((b.x1-b.x0)/step)),ny=Math.max(1,Math.ceil((b.y1-b.y0)/step)),cw=(b.x1-b.x0)/nx,ch=(b.y1-b.y0)/ny,out=[],miss=[];
+function dsGrid(R,q,step,hx,L){const b=q.bb,nx=Math.max(1,Math.ceil((b.x1-b.x0)/step)),ny=Math.max(1,Math.ceil((b.y1-b.y0)/step)),cw=(b.x1-b.x0)/nx,ch=(b.y1-b.y0)/ny,out=[],miss=[],side=new Set();
   const ok=(x,y)=>R.at(x,y)===q&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([i,j])=>pointInPoly(x+i*hx,y+j*hx,q.pts))&&!dsHit(x,y,hx+10,hx+10,L);
   for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const cx=b.x0+cw*(i+0.5),cy=b.y0+ch*(j+0.5);let best=null;if(ok(cx,cy))best=[cx,cy];
     else{let bd=Infinity,inn=0;for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++){const x=cx+cw*u/9,y=cy+ch*v/9;if(R.at(x,y)!==q)continue;inn++;const d=Math.hypot(x-cx,y-cy)+(u&&v?step/20:0);if(d<bd&&ok(x,y)){bd=d;best=[x,y]}}if(!best&&inn>20)miss.push([cx,cy])}
-    if(best)out.push({x:Math.round(best[0]),y:Math.round(best[1]),room:q})}
-  out.miss=miss;return out}
+    if(best){const t={x:Math.round(best[0]),y:Math.round(best[1]),room:q};if(best[0]!==cx||best[1]!==cy)side.add(t);out.push(t)}}
+  /* in a room that turns, places whose own spot is outside it are pulled into it, and two of them can land side by side in the same narrow part: the later one is not needed there. For a small
+     thing (a head) only where the two would touch, as how far apart heads may be is a rule of its own */
+  const lim=hx>=100?step/2:2*hx,gone=new Set();[...side].reverse().forEach(t=>{if(out.some(o=>o!==t&&!gone.has(o)&&Math.hypot(o.x-t.x,o.y-t.y)<lim))gone.add(t)});const L1=gone.size?out.filter(t=>!gone.has(t)):out;
+  L1.miss=miss;return L1}
 /* centre lines of the corridors: where a main wants to run */
 /* aside: for the sprinkler main, which cannot share the line of the diffusers under the duct: beside them, where the corridor is wide enough */
 const dsLines=(R,aside)=>{const D=aside?S.objs.filter(o=>o.shape==='ddf'):[];return dsLines0(R).map(l=>{const w=Math.min(l.w/2-150,450),U=D.filter(d=>d.x>l.bb.x0&&d.x<l.bb.x1&&d.y>l.bb.y0&&d.y<l.bb.y1),n=c=>U.filter(d=>Math.abs((l.v?d.x:d.y)-c)<d.w/2+aside).length;if(!n(l.c))return l;const c=[l.c-w,l.c+w].sort((a,b)=>n(a)-n(b))[0];return n(c)<n(l.c)?Object.assign({},l,{c}):l})};
