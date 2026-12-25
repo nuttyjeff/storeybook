@@ -16,6 +16,10 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+- **25 Dec 2026 · Which ready-made consultants there are.** Decided by the owner after watching the film: "plumbing and fire is under mechanical"; "ignore reviewer - doesn't really match with typical construction consultant's role"; and it must be clear that they are not real people.
+  - **So:** five, named "ready-made AI consultants": Architect, Facade designer, C&S engineer, Mechanical engineer (air, plumbing and fire), Electrical engineer. In the app, the consultants' notes and the film.
+  - **What stays:** the Review tab and every clash check, shown as StoreyBook's own checks.
+
 - **25 Dec 2026 · LV1. A small fix for the live site now (5.1.2), or wait for 5.2.0?**
   - **What it is.** My plans is the list of designs StoreyBook keeps in the browser. On the live site (5.1.1), opening an older saved file of a design replaces the newer copy in My plans, with no question and no message.
   - **Where it shows.** Open a plan file saved some days ago whose design has been worked on since. Nothing tells the person.
