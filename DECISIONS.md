@@ -4,6 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **26 Dec 2026 · CP1. A whole building pasted from someone's own AI: draw it at once, or ask questions first?**
+  - **What it is.** With Copy and paste, a person carries StoreyBook's request to any AI chat, such as an in-house AI without internet, and pastes the answer back.
+  - **Where it shows.** AI assistant, Connection, Copy and paste, on an empty plan.
+  - **Why it came up.** On the preview, StoreyBook opens its own brief questions on an empty plan and does not draw the pasted design. The live version, from before those questions, has no such step. For an in-house AI this is the only way to work, so its design seems to be ignored.
+  - **A. Draw it at once as a preview, with Accept and Undo (recommended).** The person sees what their AI designed; nothing is kept until they press Accept. Risk: a design made from a thin brief appears without questions first.
+  - **B. Questions first.** A fuller brief, but the answer they carried over is not used.
+  - **Cost:** none. **Changing later:** any time; saved plans hold nothing of it. **Meanwhile:** A is being built for 5.2.0.
+
 - **25 Dec 2026 · SH1. A linked AI may move your screen.**
   - **What it is.** When you ask your own AI to show you something ("show me level 3 in 3D", "walk me into the lobby"), StoreyBook now moves the view by itself. It can open the plan, 3D, Building, Walk, a floor, X-ray, Play, one discipline, the ceiling plan and a section, and go to a room. It cannot reach anything else, and it never changes the plan.
   - **Where it shows.** A line at the bottom of the plan: "Shown by your Claude app: 3D view, L3", with **Back to my view**. While you are drawing, typing, walking or have a window open, nothing moves and the line offers **Show me** or **Not now** instead.
@@ -15,6 +23,10 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - **Also to know.** The same sentences work typed in StoreyBook's own box, without an AI and at no cost. By your rule of 23 December, what you type goes to the AI once one is connected inside StoreyBook; that AI gets these views only after its new wording is scored.
 
 ## Answered
+
+- **25 Dec 2026 · What 5.2.0 holds.** The owner: "i want all to be shipped in 5.2.0", naming the new assistant layout.
+  - **So 5.2.0 waits for all of these:** the assistant as Chat, Consultants and Connection; five ways to connect in this order: Built in, Ollama, Claude API, AI Connector (MCP), Copy and paste; the five ready-made AI consultants and their notes; the saving faults, with the old-file fix once meant for 5.1.2; room names that stay on their own floor; the flicker fix; everything by talking as far as it is built; and what is on the preview already.
+  - **Still needed before it goes live:** a full test pass, the owner's own test with Claude on the preview, and their go for the release.
 
 - **25 Dec 2026 · Which ready-made consultants there are.** Decided by the owner after watching the film: "plumbing and fire is under mechanical"; "ignore reviewer - doesn't really match with typical construction consultant's role"; and it must be clear that they are not real people.
   - **So:** five, named "ready-made AI consultants": Architect, Facade designer, C&S engineer, Mechanical engineer (air, plumbing and fire), Electrical engineer. In the app, the consultants' notes and the film.

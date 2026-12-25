@@ -11,8 +11,8 @@ let aiDirectHead=null;
 {const h=location.hash;if(/ai-direct|ai-proxy/.test(h)){P.ai=Object.assign({},P.ai||{},{direct:/ai-direct/.test(h),okC:false});savePrefs()}}/*@end-dev-only*/
 const aiDirect=c=>!!(aiDirectHead&&c.direct),
   aiPurl=c=>(c.purl||(/^https?:$/.test(location.protocol)?location.origin+'/api/ai':PROXY_URL)).replace(/\/+$/,''),
-  aiCNeed=c=>aiDirect(c)?(c.key?'':'Paste your Anthropic API key in Settings'):!c.purl&&!/^https?:$/.test(location.protocol)?'A copy of StoreyBook opened from a file cannot use the shared AI. Open StoreyBook from its website, or use Ollama or Copy and paste.':(c.pass?'':'Type the passcode in Settings. Contact Jeff for the passcode.'),
-  aiC401=c=>aiDirect(c)?'Anthropic rejected the API key (401). Check it in Settings.':'Wrong passcode. Contact Jeff for the passcode.',
+  /* where its card is (589-ai-places.js); the old window has Settings */aiCAt=NEWCHAT?' under Connection':' in Settings',aiCNeed=c=>aiDirect(c)?(c.key?'':'Paste your Anthropic API key'+aiCAt):!c.purl&&!/^https?:$/.test(location.protocol)?'A copy of StoreyBook opened from a file cannot use the shared AI. Open StoreyBook from its website, or use Ollama or Copy and paste.':(c.pass?'':'Type the passcode'+aiCAt+'. Contact Jeff for the passcode.'),
+  aiC401=c=>aiDirect(c)?'Anthropic rejected the API key (401). Check it'+aiCAt+'.':'Wrong passcode. Contact Jeff for the passcode.',
   aiCSaid=c=>aiDirect(c)?'Anthropic said':'The shared AI said';
 const aiCHead=c=>aiDirect(c)?aiDirectHead(c):{'X-App-Pass':c.pass||'','content-type':'application/json'};
 /* what the proxy has left today for this person, from the last check */AI.left=null;

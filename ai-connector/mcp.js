@@ -118,13 +118,13 @@ export function checkArgs(t, given) { const r = fit(t.inputSchema, given === und
 
 /* why a call did not reach the plan, in words the AI can pass on */
 const SAY = {
-  closed: 'StoreyBook is not open. Ask the person to open it and press "Let my AI see this plan" in the assistant, under AI Connector (MCP), then try again.',
-  paused: 'StoreyBook is open but not sharing a plan. Ask the person to press "Let my AI see this plan" in the assistant, under AI Connector (MCP), then try again.',
-  hold: 'StoreyBook is asking the person whether you may see the plan. Ask them to press Allow in StoreyBook, in the assistant under AI Connector (MCP), then try again.',
+  closed: 'StoreyBook is not open. Ask the person to open it and turn on "Let linked AIs see this plan" in the assistant, under Connection, then try again.',
+  paused: 'StoreyBook is open but not sharing a plan. Ask the person to turn on "Let linked AIs see this plan" in the assistant, under Connection, then try again.',
+  hold: 'StoreyBook is asking the person whether you may see the plan. Ask them to press Allow in StoreyBook, in the assistant under Connection, then try again.',
   stopped: 'The person stopped sharing the plan. Nothing more was drawn. Ask before trying again.',
   asleep: 'StoreyBook did not answer. The browser may have paused its tab. Ask the person to bring StoreyBook to the front, then try again.',
   late: 'StoreyBook is still at work on this. Wait a little, then ask check_plan with changes what became of it. Do not send it again.',
-  perm: 'This agent is not allowed to do that. The person sets what it may do in StoreyBook, in the assistant under AI Connector (MCP). Tell them, and do not try another way.',
+  perm: 'This agent is not allowed to do that. The person sets what it may do in StoreyBook, in the assistant under Consultants. Tell them, and do not try another way.',
   busy: 'Too many requests are waiting for StoreyBook. Wait for the others to finish.',
   minute: 'Too many requests in the last minute. Wait a minute, then go on.',
   day: 'The limit of requests to StoreyBook for today is reached. It starts again at 8am Singapore time.',
@@ -139,7 +139,7 @@ const V = 'io.modelcontextprotocol/protocolVersion', WHO = 'io.modelcontextproto
 const decode = v => { const m = /^=\?base64\?(.*)\?=$/.exec(v || ''); if (!m) return v; try { return new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))); } catch (e) { return null; } };
 const err = (id, code, message, data) => ({ jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message, ...(data ? { data } : {}) } });
 const MAY = { read: 'You may only read.', comment: 'You may read and leave comments, not draw.', change: 'You may read, comment and propose changes.' }, DN = { arch: 'architecture', struct: 'structure', mech: 'mechanical', elec: 'electrical', plumb: 'plumbing', fire: 'fire protection', cost: 'cost' };
-const says = who => `${CONNECTOR_SAYS} In StoreyBook you are the agent ${JSON.stringify(who.name)}. Use only this StoreyBook connector in this chat: if another one is on, ask the person to turn it off. ${MAY[who.perm]}${who.agent === 'main' ? ' The person may have switched on ready-made consultants, such as an architect or a facade designer. read_plan names those that are on. To work as one, give its word as "as" with every call, read guide topic start with it first, and say in your reply which one you worked as. A question to one of them, such as "Ask the C&S engineer: ...", is advice: work as that one, answer from read_plan and check_plan, and change nothing unless asked.' : ''}${who.agent === 'arch-9' ? ' You work on the outside of the building only: facade, windows, roof and entrance. What belongs to others is put back, so leave them a comment instead.' : who.disc.length ? ` You work on ${who.disc.map(d => DN[d]).join(', ')}: what belongs to others is put back, so leave them a comment instead.` : ''}`;
+const says = who => `${CONNECTOR_SAYS} In StoreyBook you are the agent ${JSON.stringify(who.name)}. Use only this StoreyBook connector in this chat: if another one is on, ask the person to turn it off. ${MAY[who.perm]}${who.agent === 'main' ? ' The person may have switched on ready-made AI consultants, such as an architect or a facade designer. read_plan names those that are on. To work as one, give its word as "as" with every call, read guide topic start with it first, and say in your reply which one you worked as. A question to one of them, such as "Ask the C&S engineer: ...", is advice: work as that one, answer from read_plan and check_plan, and change nothing unless asked.' : ''}${who.agent === 'arch-9' ? ' You work on the outside of the building only: facade, windows, roof and entrance. What belongs to others is put back, so leave them a comment instead.' : who.disc.length ? ` You work on ${who.disc.map(d => DN[d]).join(', ')}: what belongs to others is put back, so leave them a comment instead.` : ''}`;
 /* one message in, {status, body} out. who: the agent the token belongs to. run(name, args) asks the tab */
 export async function answer(m, headers, who, run) {
   if (!m || typeof m !== 'object' || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return { status: 400, body: err(null, -32600, 'One JSON-RPC request or notification at a time') };

@@ -34,7 +34,7 @@ If they say "you decide", go ahead with your assumptions and list them in "reply
 {"reply":"One or two sentences for the person: what you drew and what you assumed.","commands":[ ... ]}
 ```
 
-**A question ("is this corridor wide enough?", "ask the fire engineer"):** answer in words, from the plan they pasted and the rules file. No JSON, unless they ask for the change.
+**A question ("is this corridor wide enough?", "ask the mechanical engineer"):** answer in words, from the plan they pasted and the rules file. No JSON, unless they ask for the change.
 
 Rules for the JSON:
 - One code block, one object, straight quotes, no comments, no trailing commas, no "..." left in.
