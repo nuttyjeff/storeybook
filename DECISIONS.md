@@ -8,6 +8,7 @@ None open.
 
 ## Answered
 
+- **25 Dec 2026 · How long the continuous work runs.** The owner: "keep running. Keep improving the app nonstop. I'll let you know when to stop." The two-day end (25 Dec, 19:30) no longer holds. The other rules stand: release, AI spending, code and cost rules, keys and Cloudflare stay the owner's.
 - **25 Dec 2026 · Setback on a drawn plot.** The owner: "in the brief when drawing a building on a plot of land, do ask if a setback from the drawn plot is required." The app assumed one without asking. It becomes a question.
 - **25 Dec 2026 · Q2. Stairs on a floor with no rooms yet.** The owner: "design according to fire code." The half distance the app used is stricter than the code. SCDF Fire Code cl. 2.2.6b (rule ARC-06, in use): the straight line to an exit is at most two thirds of the travel distance on a floor not yet divided. With it: the number and width of stairs for the people on the floor (ARC-10) and the distance between exits (ARC-45).
 - **25 Dec 2026 · Q1. Sizes of the CMPB-like front.** Kept.
