@@ -29,10 +29,10 @@ export async function run(){
   const dev=fs.readFileSync(path.join(OUT,`StoreyBook v${ver}.html`),'utf8');
   R.push(row('b11','the single file has no book: no loader, no landing script',!/landing\.[0-9a-f]{8}\.js|sbbk|storeybook\.forceBook/.test(dev)));
   /* the pill look (24 Dec 2026): five corner sizes, named in head.html. A size written out by hand is refused, or the twenty there were come back. Allowed besides the
-     names: 0, 50% (a circle), inherit (the size of what it stands in) and up to 4 px (a colour key of 11 px). Not yet moved to the names: the assistant's own window and files other work holds, listed here;
+     names: --rc and --ri, the corner of a container and of what stands in it, worked out from the names (25 Dec 2026), 0, 50% (a circle), inherit (the size of what it stands in) and up to 4 px (a colour key of 11 px). Not yet moved to the names: the assistant's own window and files other work holds, listed here;
      take a file off the list when it is done, never add one */
   {const later=/^(480-interview|482-|540-|572-|577-|58[0-2]-|292-|294-|295-|296-|345-|695-|45[3-7]-|463-|467-|469-|480-walk|390-sketchup|260-inspector)/,bad=[];
-    const scan=(n,t)=>{for(const m of t.matchAll(/border-radius:([^;}"'`]*)/g)){const v=m[1].replace(/var\(--r-(pill|sheet|l|m|s)\)/g,'0').replace(/!important/,'').trim().split(/\s+/);if(!v.every(x=>x==='0'||x==='50%'||x==='inherit'||(/^\d+px$/.test(x)&&parseInt(x)<=4)))bad.push(n+' '+m[1])}};
+    const scan=(n,t)=>{for(const m of t.matchAll(/border-radius:([^;}"'`]*)/g)){const v=m[1].replace(/var\(--(r-(pill|sheet|l|m|s)|rc|ri)\)/g,'0').replace(/!important/,'').trim().split(/\s+/);if(!v.every(x=>x==='0'||x==='50%'||x==='inherit'||(/^\d+px$/.test(x)&&parseInt(x)<=4)))bad.push(n+' '+m[1])}};
     const hd=fs.readFileSync(path.join(ROOT,'head.html'),'utf8');scan('head.html',hd.slice(0,hd.indexOf('id="pdfjs-worker-src"')));
     for(const f of fs.readdirSync(path.join(ROOT,'src/app')))if(f.endsWith('.js')&&!later.test(f))scan(f,fs.readFileSync(path.join(ROOT,'src/app',f),'utf8'));
     R.push(row('b14','corners: only the five named sizes (24 Dec 2026 pill look) in the page and in every app file that has moved to them',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
