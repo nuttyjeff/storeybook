@@ -6,7 +6,7 @@ export const DISCS = ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost']
 export const KINDS = {
   main: { name: 'General assistant', perm: 'change', disc: [] },
   arch: { name: 'Architect', perm: 'change', disc: ['arch'] },
-  struct: { name: 'C&S engineer', perm: 'change', disc: ['struct'] },
+  struct: { name: 'Structural engineer', perm: 'change', disc: ['struct'] },
   mech: { name: 'Mechanical engineer', perm: 'change', disc: ['mech'] },
   elec: { name: 'Electrical engineer', perm: 'change', disc: ['elec'] },
   pf: { name: 'Plumbing and fire engineer', perm: 'change', disc: ['plumb', 'fire'] },

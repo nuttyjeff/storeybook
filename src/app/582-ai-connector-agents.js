@@ -6,7 +6,7 @@
 const AIC_KINDS={
   main:{name:'General assistant',perm:'change',disc:[],own:'any part of the plan'},
   arch:{name:'Architect',perm:'change',disc:['arch'],own:'the floors: core, rooms, walls, doors, windows and furniture'},
-  struct:{name:'C&S engineer',perm:'change',disc:['struct'],own:'columns, beams, foundations and slab thickness'},
+  struct:{name:'Structural engineer',perm:'change',disc:['struct'],own:'columns, beams, foundations and slab thickness'},
   mech:{name:'Mechanical engineer',perm:'change',disc:['mech'],own:'air conditioning and ventilation: plant, ducts, chilled water pipes, grilles'},
   elec:{name:'Electrical engineer',perm:'change',disc:['elec'],own:'power, lighting, data and security: boards, trays, lights, sockets, devices'},
   pf:{name:'Plumbing and fire engineer',perm:'change',disc:['plumb','fire'],own:'water, drainage and sprinklers: pipes, risers, tanks, pumps, heads'},
