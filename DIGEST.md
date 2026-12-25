@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 25 Dec 2026, 07:16 SGT · PR 103 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 103.** X-ray (the services on every floor seen through the outside) and Play (the building assembles itself) in the Building view; starting rooms for schools, clinics, shops and laboratories; desks for everyone in small two-storey offices.
+- **How it was tested.** The gate on the working machine: 14 of 15 jobs passed on commit 9c07ecc. The other failed on one picture, the Building view's bar, which gained two buttons on purpose; that reference picture was replaced and the job passed on commit 9700670. The clash suite gives 0 clashes on the old main and on this one.
+- **Tested on main after the merge:** a clinic and a laboratory on an emulated phone, an office for 40 and a school for 600 on desktop, all designed and accepted. On the phone X-ray and Play pass too. The whole link with a stand-in for an AI, desktop and emulated phone. No page errors.
+- **Found on main, being fixed:** on desktop the open assistant covers half of the X-ray key. A whole building asked for by a linked AI had 95 desks for 120 people: it was drawn on the floor size from before the floor was grown to fit the desks. Seen from inside, windows of other facades than glass and fins show a blank wall.
+- **Not tested:** a supermarket on main, X-ray and Play to the end on desktop, the real AI, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** shops, the Review and Schedule faults, the facade from inside, the setback question and stairs by the fire code, several blocks on one site, the tall film.
+- **Decisions:** none open. The owner answered all eight on 25 Dec.
+
 ## 25 Dec 2026, 03:51 SGT · PR 102 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 102.** Buildings designed from a sentence get a real outside; the design is marked against the agreed brief; a building like the CMPB on a drawn plot; one call by a linked AI designs a whole building.

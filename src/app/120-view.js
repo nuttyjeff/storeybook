@@ -2,7 +2,8 @@
 const svg=$('#plan');
 const V={x:-2000,y:-2000,k:0.04};
 let W=800,H=600;
-function resize(){const r=svg.getBoundingClientRect();W=r.width||800;H=r.height||600;applyView()}
+/* hidden behind the 3D and Building views the plan has no size: the last real one is kept, or a floor fitted meanwhile comes out very small */
+function resize(){const r=svg.getBoundingClientRect();if(r.width&&r.height){W=r.width;H=r.height}else if(!W||!H){W=800;H=600}applyView()}
 function applyView(){if(typeof rotChip!=='undefined'&&rotChip&&!rotChip.hidden)rotChipHide();svg.setAttribute('viewBox',`${V.x} ${V.y} ${W/V.k} ${H/V.k}`);$('#z-val').textContent=Math.round(V.k/0.04*100)+'%'}
 /* ---- north: one angle per plan, clockwise from screen-up; the arrow widget, the Building tab, the Sun bar and the PNG export all read it ---- */
 function setNorth(v,opts={}){v=((Math.round(+v||0)%360)+360)%360;if(v===num(S.north,0)&&!opts.force)return;if(!opts.quiet)checkpoint();S.north=v;markDirty();drawNorth();if(SUN.on&&typeof applySun==='function')applySun();if(!opts.quiet)toast(v===0?'North is up':`North is ${v}° clockwise from up`)}

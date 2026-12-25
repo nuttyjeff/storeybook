@@ -9,7 +9,8 @@ let BLD_MERGE=2000;
 var cssHeld=null;function cssHold(){cssHeld=new Map();Promise.resolve().then(()=>{cssHeld=null})}
 /* the graphics card's programs live as long as a material uses them: throwing every old material away before the new scene was drawn made the card compile all of
    them again after every edit (half the wait in the Building view). The old ones are now let go one build later */
-let mat3Old=[];const mat3Drop=m=>{mat3Old.push(m)};function mat3Next(){const l=mat3Old;mat3Old=[];new Set(l).forEach(m=>m.dispose())}
+let mat3Old=[];const mat3Drop=m=>{mat3Old.push(m)};/* the last material that uses a drawing program is put aside, not thrown away: the graphics card would build the same program again for the next floor, and that is most of what a floor waits for. The last 16 */
+let mat3Pin=[];function mat3Next(){const l=mat3Old,R=T3&&T3.renderer;mat3Old=[];new Set(l).forEach(m=>{const p=R&&R.properties&&R.properties.get(m).currentProgram;if(p&&p.usedTimes===1){if(!mat3Pin.includes(m))mat3Pin.push(m);if(mat3Pin.length>16)mat3Pin.shift().dispose()}else m.dispose()})}
 function furnitureShared(o,g,K,cache){
   if(o.faces)return furnitureModel(o,g,K);
   const G=cache.__geo||(cache.__geo=new Map());let key;try{key=JSON.stringify(Object.assign({},o,{id:0,x:0,y:0,r:0,gid:0,label:0}))}catch(e){return furnitureModel(o,g,K)}
