@@ -64,11 +64,11 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   if(typeof over!=='string'){const pend=AI.files.find(f=>f.kind==='site'&&!f.placed&&f.sp);if(pend){spOpenFile(pend,()=>aiSend());toast('Check the site outline and give its scale first');return}}
   /* a price is asked for while the AI does not help with costs (471-cost-help.js) */if(typeof over!=='string'&&!AI.files.length&&costAsked(q)){ta.value='';aiAddMsg('me',q);aiAddMsg('ai',COST_NO);return}
   /* on the shared credits, requirements in any form (Excel, Word, PDF, text, with drawings or not) go to the design agent, which may ask before it designs */
-  /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&ivDocs(q)){ta.value='';return}if(typeof over!=='string'&&NEWCHAT&&ncNoFile(q))return;
+  /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&!aiIsP()&&ivDocs(q)){ta.value='';return}if(typeof over!=='string'&&NEWCHAT&&ncNoFile(q))return;
   if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc'))return aiDesignStart({q,files:AI.files.slice()});
   /* "a building like the CMPB, on this plot" with no AI connected: designed here (578-like-building.js) */if(typeof over!=='string'&&q&&likeTry(q)){ta.value='';return}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
-  if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
+  if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&!aiIsP()&&interviewTyped(q)){ta.value='';return}
   if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
   /* "show me level 3 in 3D": the view moves, the plan does not (605-show-me.js) */if(typeof over!=='string'&&q&&shwTry(q)){ta.value='';return}
   if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q,{judge:aiCfg().ask===false})}
