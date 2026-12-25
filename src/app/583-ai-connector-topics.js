@@ -25,4 +25,5 @@ function aicTopics(){return{
     '- {"do":"floor","floor":"L3","unique":false}  its own walls and rooms are thrown away and it takes the typical layout again',
     '- After one of these the floors have new names: the answer gives them, and later commands in the same list use the new ones. A command works on the floor that is open: send go_floor first. Ids are found on the open floor only'],
   facade:aicFacades(),site:aicOutside(),
+  plot:['- A whole building on the person\'s land is not drawn command by command: call design with their own sentence, and it lays the building out on the site that is drawn, to the setback that is set. With no site in the plan give land, the corners in metres, or ask the person for it'],
   furniture:['- place also takes, for a stair, lift or shaft: "from" and "to" (the lowest and highest floor it serves, such as L1 and L5), "exit":true (a stair that is a way out), "roof":false (a stair that stops below the roof); and for a ceiling item "drop":mm below the ceiling']}}
