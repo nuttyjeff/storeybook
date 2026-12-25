@@ -66,7 +66,7 @@ function teamMark(p){syncFloorOut(p);const b=Object.assign({},p.bld);['typical',
 /* commands that act on the page, the files or the library and not on the building: no agent runs them in a team run */
 const TEAM_NEVER=/^(view|layer|sun|export|save|snapshot|issue_revision|library_add|lock|check|pin|pin_resolve|site_boundary|section)$/;
 /* commands that make or change the architect's building */
-const TEAM_ARCH=/^(plan|building|add_floor|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
+const TEAM_ARCH=/^(plan|look|building|add_floor|delete_floor|duplicate_floor|insert_floor|move_floor|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
 const teamThing=o=>o.t==='room'?'rooms':o.t==='wall'?'walls':svcRun(o)?SVC_SYS[svcSys(o)].n.toLowerCase().replace(/ch$/,'che')+'s':isRiser(o)?'risers':isCol(o)?'columns':isDev(o)?'service devices':'items';
 /* one discipline's commands on the working copy. What it did to things that are not its own is put back and reported as a conflict */
 function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;syncFloorOut(S);const act=b.active,whole=JSON.stringify(S),before=teamIndex(S),err=[],conflicts=[],arch=teamSet(disc).includes('arch'),dcost=teamSet(disc).includes('cost'),d1=teamSet(disc)[0],/* the floors a rule or the brief asks sprinklers for: nobody in the team draws them on another */spr=sprNow(typeof run.brief.sprinklers==='boolean'?{said:run.brief.sprinklers}:{}).on;let wet=0;

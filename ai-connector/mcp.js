@@ -21,7 +21,7 @@ export const TOOLS = [
     page,
   }, null, READ),
   tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. review lists issues by number and discipline. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
-    what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
+    what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
     page,
   }, ['what'], READ),
   tool('propose_changes', 'Propose changes', 'Draw changes in StoreyBook as a preview for the person to Accept or Undo. A second proposal adds to one of yours that is still waiting. You cannot accept or undo. Returns what was drawn, what failed and why, the problems left and the new version.', {
@@ -62,7 +62,7 @@ export const TOOLS = [
     no: { type: 'integer', minimum: 1, description: 'The pin\'s number' },
   }, ['no'], READ),
   tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat, then the topic you need. Quote no rule from memory.', {
-    topic: { type: 'string', enum: ['start', 'rooms', 'forms', 'services', 'structure', 'furniture', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
+    topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
     find: str('Words to search for: an item in furniture, or a rule. A discipline without find gives its short set', 80),
     page,
   }, ['topic'], READ),
