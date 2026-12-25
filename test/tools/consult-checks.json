@@ -99,11 +99,9 @@
   "there_before": []
  },
  "barracks-deadend": {
-  "fault": "the corridor runs 20.6 m past the last exit door (20.6 m at the other end)",
+  "fault": "the corridor runs 20.6 m past the last exit door (13.4 m at the other end)",
   "seen_by_the_app": false,
   "also_new": [
-   "arch should plan: Stair dog-leg 2600 x 5400 is too close to, or on top of, Window 1500",
-   "arch should plan: Single door 1000 is too close to, or on top of, another Single door 1000",
    "arch must arch.exits: The two exits furthest from each other are 33.8 m apart; rule ARC-45 asks for 34.5 m (half of the 69.1 m diagonal; one third of it if the building is sprinklered)."
   ],
   "there_before": []
