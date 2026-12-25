@@ -1,6 +1,6 @@
 /* ================= a plan that is not safe: one line that stays, with a way out =================
    A message goes by itself; this one stays until the plan is saved to a file, the trouble is over, or it is dismissed. One line at a time, the others behind it (493-plan-meet.js) */
-{const st=document.createElement('style');st.textContent='.upd.keepbar{width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;z-index:61}.upd:not([hidden])~.keepbar{top:64px}.keepbar .btn{min-height:44px;flex:none}.keepbar .kb-x{min-width:44px;min-height:44px;flex:none;border:none;background:transparent;color:var(--ink);cursor:pointer;font-size:14px}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='.upd.keepbar{width:max-content;max-width:min(720px,calc(100% - 20px));box-sizing:border-box;z-index:61}.upd:not([hidden])~.keepbar{top:64px}.keepbar .btn{min-height:44px;flex:none}.keepbar .kb-x{min-width:44px;min-height:44px;flex:none;border:none;background:transparent;color:var(--ink);cursor:pointer;font-size:14px}';document.head.appendChild(st)}
 const KEEPS=[];
 /* the file is written from the plan itself, though another may be on screen */
 const planTextOf=K=>{if(K===S)return planJSON();const S0=S,r0=roofMode;S=K;roofMode=false;try{return planText()}finally{S=S0;roofMode=r0}};
