@@ -75,11 +75,17 @@ note = {
   gives:   [{text, uses}],          // what is given up
   assumed: [{text, uses}],
   asks:    [{to, text, uses}],      // to: a consultant's `who`, or 'client'
-  confirm: [{text, uses}]           // what a real consultant must confirm
+  finds:   [{to, text, uses, do}],  // what is wrong on the plan. Five at most, [] when nothing is
+  confirm: [{text, uses}],          // what a real consultant must confirm
+  checked                           // only when by is 'ai': see below
 }
 notes = {v: 1, at, client, notes: [six notes, in the order above], figures, rules}
 client = {v: 1, by, is: [..], why: [..], gives: [..], settle: [..]}   // each a list of {text, uses}
 ```
+
+**finds.** `to` is the consultant who must put it right: one of the six, and it may be the writer. `text` says what is wrong, with the floor. `do` is the change, in one sentence.
+With no AI they come from the app's own design review: each open must-fix or should-fix issue goes in the note of the consultant it belongs to, the must-fix ones first.
+The note shows them under "Needs putting right" only when there is something.
 
 `uses` holds ids of figures and rules on the sheet. Nothing else.
 
@@ -92,18 +98,37 @@ One JSON object, nothing round it:
  "say": "Columns 8.4 m apart",
  "reasons": [{"text": "The longest beam stays at 8.4 m.", "uses": ["S5"]}],
  "gives_up": [{"text": "Columns stand among the desks.", "uses": ["S3"]}],
+ "finds": [{"to": "arch", "text": "L3: a column stands in the corridor.", "uses": ["S3"], "do": "Move the corridor wall clear of the column line."}],
  "questions": [{"to": "mech", "text": "Will your ducts pass under the beams?"}],
  "confirm": [{"text": "Column and beam sizes, once the loads are known.", "uses": ["S4"]}]}
 ```
 
 The app then checks it:
 
-- a reason that names no figure and no rule on the sheet is taken out;
+- a reason or a find that names no figure and no rule on the sheet is taken out;
+- more than five finds: the first five are kept;
 - a sentence with a number that is neither on the sheet (in `text`, `value`, or a join) nor in the text of a rule it was given is taken out, and the note says how many were;
 - an unknown choice falls back to the one drawn, and the note says so;
 - `to` must be one of the six, or `client`.
 
-What was taken out is kept in `note.checked = {removed: [{text, why}], fellback: [choice ids]}`, so a test can count it.
+What was taken out is kept in `note.checked = {removed: [{text, why}], fellback: [choice ids]}`, so a test can count it. `text` is the sentence that was removed, word for word.
+
+## The AI notes on a saved plan, with nobody at the screen
+
+```js
+const r = await page.evaluate(async p => {
+  window.__consultAsk = async req => ({text: JSON.stringify(myAnswer(req)), usage: null})   // the stand-in
+  return window.__osp.consultRun(p, {ask: window.__consultAsk})
+}, plan)
+// r = {sheet, choices, notes, asked: [{who, chars, ms, usage, err}], usd, why}
+```
+
+- `consultRun(plan, opts)` is in the test build only. It works on a copy, as `consultSheets` does, runs the architect first and then the other five at once, checks every answer, and gives back the notes. The plan is not redrawn and nothing is shown.
+- `opts.ask(req)` stands in for the network call. `req = {who, title, system: {core, own}, user, sheet, choices}`: `core` is the text shared by all six, `own` is that consultant's, `user` is what is asked. It gives back `{text, usage}`: the raw answer as a string, and the tokens or null. To test a failure it throws; to test a slow answer it waits.
+- With no `opts.ask` the real AI service is called, by the same path a person's press takes. That spends money and is only for an approved run, with `?ainext=1` and the AI's switch on.
+- `opts.wait` is the longest one answer may take, in seconds. After it, or after a failure, that consultant's note is the fixed one (`by: 'fixed'`), and `asked` says why.
+
+`consultRun` comes with the slice "The AI chooses and explains". Its form here is what will be built.
 
 ## A full example
 
