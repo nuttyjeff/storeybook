@@ -425,7 +425,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .csw.on,.cwheel.on{outline:2px solid var(--accent);outline-offset:2px}
 .cwheel{width:24px;height:24px;border-radius:50%;overflow:hidden;cursor:pointer;position:relative;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border:1px solid rgba(0,0,0,.25)}
 .cwheel input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
-.cdef{border:0;border-radius:var(--r-pill);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 4px;text-decoration:underline;min-height:24px}
+.cdef{border:0;border-radius:var(--r-pill);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 0;text-decoration:underline;min-height:24px}
 .ptabs{display:flex;align-items:center;gap:4px;padding:5px max(12px,env(safe-area-inset-right,0px)) 4px max(12px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--hair);overflow-x:auto;scrollbar-width:thin;z-index:19}
 .ptab{display:flex;align-items:center;gap:6px;max-width:240px;min-width:104px;padding:4px 4px 4px 14px;color:var(--muted);font-size:13px;cursor:pointer;flex:0 0 auto}/* tabs keep a readable width and the strip scrolls sideways: shrunk to nothing, a tap on a tab hit its close button (audit B8) */html.touch .ptab{min-width:128px}
 .ptab:hover{background:var(--fill)}
@@ -646,7 +646,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   .brand{flex:1 1 calc(100% - 200px);gap:6px}#b-del{order:1}}
 .upd #upd-x{border:none;background:transparent;color:var(--ink);cursor:pointer;opacity:.7;font-size:14px}
 .snap-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.snap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);padding:var(--gc)}
+.snap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);padding:var(--gc) max(12px,var(--gc))}
 .snap-meta{display:flex;flex-direction:column;min-width:0}.snap-meta b{font-size:14px}.snap-meta .muted{font-size:12px}
 .snap-acts{display:flex;gap:6px;flex:none}
 .snap-cmp{border:1px solid var(--line);padding:var(--gc);margin:0 0 12px;background:var(--bg,rgba(0,0,0,.02))}
