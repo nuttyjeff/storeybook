@@ -50,6 +50,7 @@ async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)ret
    failed meanwhile, and wholeTake does it all itself */
 async function wholeReady(run){const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
   try{const r=await breathe(runKeep(clone(run.plan),run),wholeReadyG(run,WHOLE.c),{stopped:()=>S!==s||PLAN_REV!==rev||TEAM.run!==run||teamBusy()||AI.busy,round:f=>{f();rev=PLAN_REV}});
+    /* the last part and the showing are two turns */await breathRest();
     return r&&S===s&&PLAN_REV===rev?Object.assign(r.out,{plan:r.plan,S:s,rev}):null}catch(e){console.error(e);return null}}
 function* wholeReadyG(run,c){const look=run.whole&&run.whole.look?lookPut(run.whole.look):null;if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});yield;
   const D=wholeSum(run);D.sheets=yield*breathParts(()=>wholeSheets());yield;
@@ -57,7 +58,7 @@ function* wholeReadyG(run,c){const look=run.whole&&run.whole.look?lookPut(run.wh
     try{D.card=wholeCard(D)}catch(e){console.error(e)}yield;try{S.design=wholeKeep(D,c)}catch(e){console.error(e)}}finally{if(WHOLE_KEPT===K)WHOLE_KEPT=null}
   syncFloorOut(S);return{D,look,K}}
 let WHOLE_KEPT=null;
-{const c0=cpCalc,w0=archWalks;cpCalc=function(BS){const K=WHOLE_KEPT;return!BS&&K&&K.S===S&&K.cost||c0.apply(this,arguments)};archWalks=function(x){const K=WHOLE_KEPT;return!x&&K&&K.S===S&&K.walks||w0.apply(this,arguments)}}
+{const c0=cpCalc,w0=archWalks,a0=costCalc;costCalc=function(BS){const K=WHOLE_KEPT;return BS===undefined&&K&&K.S===S&&K.cost&&K.cost.C||a0.apply(this,arguments)};cpCalc=function(BS){const K=WHOLE_KEPT;return!BS&&K&&K.S===S&&K.cost||c0.apply(this,arguments)};archWalks=function(x){const K=WHOLE_KEPT;return!x&&K&&K.S===S&&K.walks||w0.apply(this,arguments)}}
 /* why the architect drew no room, once its two steps are over; '' while they run and when there are rooms (audit, 23 Dec 2026: "3 storey office for 60 people" ended as Finished, every consultant ticked, over three empty floors) */
 function wholeNone(run){const A=run.steps.filter(s=>s.disc==='arch'&&s.id!=='arch.desks');if(!A.length||A.some(s=>s.state==='wait'||s.state==='work'))return'';const b=run.plan&&run.plan.bld;if(!b||(b.typical||[]).concat(...b.levels.map(l=>l.base||[])).some(o=>o.t==='room')&&!A.some(s=>s.id==='arch.rooms'&&!s.n&&s.err.length))return'';
   const e=A.flatMap(s=>s.err)[0];return e?aiPlain(String(e).replace(/^(#\d+ )?plan_(core|floor): /,'')):'the floor planner drew no rooms'}
