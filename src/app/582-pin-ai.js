@@ -212,7 +212,7 @@ function pinAiReplied(e,id){const p=pinAskFind(id),i=$$('#p-notes [data-pinrep]'
       checkpoint();p.replies=(p.replies||[]).concat([{by:P.me||'',at:new Date().toISOString(),text:q}]);markDirty();pinAsk(A.id,q);return Promise.resolve()}}catch(e){console.error(e)}
   return send.apply(this,arguments)}}
 /* copy and paste: the pin's own text is the prompt, and the pasted answer comes back through the same guard as a live one. Any other request there lets go of the pin */
-{const mk=aiPastePrompt,start=aiPasteStart,apply=aiPasteApply;aiPastePrompt=function(){return PINAI.text?aiSystem()+'\n\n'+PINAI.text+'\n\nAnswer with the JSON object only, in one code block.':mk.apply(this,arguments)};
+{const mk=aiPastePrompt,start=aiPasteStart,apply=aiPasteApply;aiPastePrompt=function(){return PINAI.text?pasteHead()+'\n\n'+PINAI.text+pasteTail():mk.apply(this,arguments)};
   aiPasteStart=function(){PINAI.paste=null;return start.apply(this,arguments)};
   aiPasteApply=function(){const c=PINAI.paste,t=$('#ai-pr').value.trim();if(!c||!t)return apply.apply(this,arguments);let j;try{j=aiParse(t)}catch(e){return apply.apply(this,arguments)}if(!j.commands.length&&!j.reply)return apply.apply(this,arguments);if(!pinAskFind(c.id)&&tabs.some(q=>q!==curTab&&q.S&&(q.S.pins||[]).some(z=>z&&z.id===c.id))){$('#ai-perr').textContent=`This answer is for pin ${c.no} on another plan. Open that plan's tab, then apply it.`;return}
     PINAI.paste=null;$('#ai-pr').value='';$('#ai-pp').value='';$('#ai-perr').textContent='';$('#ai-pstat').textContent='Done. Type the next request in box 1.';pinAiLand(c,j)}}

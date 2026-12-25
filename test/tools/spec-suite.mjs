@@ -45,7 +45,7 @@
    The passcode is never in this script: on the preview the environment's network adds it (the app's field holds "proxy-injected").
    Each case is one AI request or more (correction rounds), twice: 20 cases spend about 40 to 60 quick requests. Preview sites allow 300 a day per
    address (owner, 12 Dec 2026), so all five disciplines fit in one day. */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath} from 'url';
+import {aiOn} from './ai-on.mjs';import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath} from 'url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),reqT=createRequire(path.join(process.env.SB_TOOLS||path.join(ROOT,'node_modules'),'x.js'));
 const {compactRules,parseBlocks}=createRequire(import.meta.url)(path.join(ROOT,'src/rules-compact.js'));
 
@@ -113,11 +113,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
       let r={disc:d,id:c.id,mode,q:c.q};
       try{await pg.goto(site.replace(/\/+$/,'')+'/'+(process.env.SB_AINEXT==='1'?'?ainext=1':''),{waitUntil:'load',timeout:90000});await pg.waitForTimeout(2500);
         /* a first visit may open the keys chooser or the tutorial: put them away as a person would */for(let i=0;i<3;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(200)}
-        await pg.click('#ai-dot');await pg.waitForTimeout(800);await pg.click('#ai-tabs [data-prov=claude]');await pg.waitForTimeout(300);
-        await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.fill('#ai-pass','proxy-injected');await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);{/* the request is to be built at once, not asked about first (577-ai-interview.js) */const a=await pg.$('#ai-ask');if(a&&await a.isChecked())await a.click()}
-        {const t=await pg.$('#ai-panel [data-ai=test]');if(t&&await t.isEnabled())await t.click()}await pg.waitForTimeout(400);{const x=await pg.$('#ai-panel [data-ai=setdone]');if(x)await x.click()}
-        for(let i=0;i<40;i++){if(/Connected/.test(await pg.textContent('#ai-conn')||''))break;await pg.waitForTimeout(500)}
-        r.conn=await pg.textContent('#ai-conn');r.specialists=await pg.evaluate(()=>window.__specSeen);
+        /* the request is to be built at once, not asked about first (577-ai-interview.js) */r.conn=await aiOn(pg,{direct:true});r.specialists=await pg.evaluate(()=>window.__specSeen);
         const n0=await pg.$$eval('#ai-log > .ai-m',e=>e.length);await pg.fill('#ai-in',c.q);const t0=Date.now();await pg.click('#ai-send');
         for(;;){await pg.waitForTimeout(2000);const busy=await pg.evaluate(()=>!document.querySelector('#ai-stop').hidden);if(!busy||Date.now()-t0>300000)break}await pg.waitForTimeout(1200);await Promise.all(pend);
         const msgs=await pg.$$eval('#ai-log > .ai-m.ai',(e,n0)=>e.filter(x=>[...x.parentNode.children].indexOf(x)>=n0).map(x=>({who:(x.querySelector('.ai-who')||{}).textContent||'',text:((x.querySelector(':scope > div:not(.ai-sub):not(.ai-err)')||{}).innerText||'').trim()})),n0);
