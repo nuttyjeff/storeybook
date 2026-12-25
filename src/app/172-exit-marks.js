@@ -8,9 +8,9 @@ const EXM={on:false,phone:false};
 const exmList=()=>S.objs.filter(o=>visible(o)&&((isOpening(o)&&!isWin(o))||(isCore(o)&&o.shape==='stair')||(o.exit&&(isOpening(o)||isCore(o)))));
 function exmStart(){if(is3D)setView('2d');if(roofMode)switchFloor(S.bld.active);if(tool!=='select')setTool('select');
   if(!exmList().length){toast(S.objs.some(o=>o.t==='room'||o.t==='wall')?'This floor has no door or stair yet. Draw one where people leave, then mark it.':'Draw rooms and a door first, then mark the way out.');return false}
-  EXM.on=true;EXM.phone=PHONE();sel.clear();if(PHONE()){if(P.insp||P.lib){P.insp=false;P.lib=false;savePrefs();applyDrawers()}if(msheetKind)msheet(null)}
+  EXM.on=true;RVS.exits=null;EXM.phone=PHONE();sel.clear();if(PHONE()){if(P.insp||P.lib){P.insp=false;P.lib=false;savePrefs();applyDrawers()}if(msheetKind)msheet(null)}
   if(egressExits().length)egressRun(true);render();renderInspector();updateHint();mbarSync();if(!$('#p-fire').hidden)renderFire();return true}
-function exmStop(){if(!EXM.on)return;const ph=EXM.phone;EXM.on=false;const n=egressExits().length;if(n)egressRun(true);else render();updateHint();mbarSync();
+function exmStop(){if(!EXM.on)return;const ph=EXM.phone;EXM.on=false;const n=egressExits().length;if(n)egressRun(true);else render();updateHint();mbarSync();if(ph&&rvExitsDone())return;
   if(ph||!$('#p-fire').hidden){showTab('fire',true);renderFire();const t=ph&&n&&$('#p-fire [data-sec=travel] ~ .firebox')||$('#p-fire [data-sec=travel]');if(t)t.scrollIntoView({block:'start'})}if(!n)toast('No exit is marked on this floor yet.')}
 function exmTap(id){const o=byId(id);if(!o)return;checkpoint();if(o.exit)delete o.exit;else o.exit=true;markDirty();
   if(egressExits().length)egressRun(true);else{EG.on=false;EG.res=null;EG.img=null;render()}renderInspector();if(!$('#p-fire').hidden)renderFire();
