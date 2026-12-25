@@ -113,7 +113,7 @@ function carpField(o,f,v,el){const n=num(v,NaN);
     case 'nz':if(n>=0)o.nz=Math.round(n);return 1}
   return 0}
 const carpTypeOpts=cur=>Object.keys(CARP_TYPES).map(k=>`<option value="${k}"${k===cur?' selected':''}>${CARP_TYPES[k].n}</option>`).join('');
-const carpChk=(f,on,txt,attr)=>`<label class="full" style="display:flex;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" ${attr||'data-f'}="${f}" style="width:auto"${on?' checked':''}> ${txt}</label>`;
+const carpChk=(f,on,txt,attr)=>`<label class="full" style="color:var(--ink)"><input type="checkbox" ${attr||'data-f'}="${f}"${on?' checked':''}> ${txt}</label>`;
 function carpDetails(o){const H=Math.round(carpH(o)),col=(o.col||'').toLowerCase();if(o.fullh&&o.h!==H)o.h=H;
   return`<p class="big">${esc(o.name)}</p><p class="muted">Carpentry · built-in${o.gid?' · in a group':''}</p>
     <div class="fld" style="margin-top:10px"><label class="full">Type<select data-f="carp">${carpTypeOpts(o.carp)}</select></label>
