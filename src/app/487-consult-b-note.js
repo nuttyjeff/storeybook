@@ -2,7 +2,7 @@
    Written from the sheet (487-consult-a-sheet.js) with no AI. A note never gives a reason that was not used: where a fixed step made the choice, it says so.
    Kept in S.design.notes, so it is saved with the plan and goes away with Undo. When it is opened it is worked out again on the plan as it is, and says what changed.
    The form is in docs/consultants/CONTRACT.md; an answer from the AI (487-consult-d-ai.js) fills the same form. */
-const CN_ADV='StoreyBook wrote these notes from the plan. They are a first opinion, to be checked by qualified consultants. They do not say that the design meets any code.';
+const CN_ADV='These notes were written from the plan. They are a first opinion, to be checked by qualified consultants. They do not say that the design meets any code.';
 const cnP=(text,uses)=>({text,uses:uses?uses.split(' '):[]}),cnOne=(L,id)=>L.find(q=>q.id===id);
 const cnSaidStoreys=F=>!!(F.brief.storeys&&/\b(?:storeys?|stor(?:y|ies)|floors?|levels?)\b/i.test(F.request))&&!F.assumed.some(t=>/^\s*(?:\w+\s+)?(?:storeys|floors) (?:high|in all)|number of (?:storeys|floors)/i.test(t));
 /* one note. K: {F: facts, S: sheet}. why: the joined judgements, those that decide something first, three at the most */
