@@ -122,10 +122,12 @@ function drvGapFloor(list){const{out:L0}=svcCcSolids(),L=[],mx=Math.max(...list.
   return[...best.values()]}
 /* ================= the review ================= */
 const drvKey=()=>svcCcKey()+'|'+DRV.rev+'|'+(migCfg().on?1:0)+'|'+REVIEW_CHECKS.length;
-function drvRunAll(){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
-  REVIEW_CHECKS.forEach(K=>{let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);return}ran.push(K.id);
+/* in parts, one check at a time, for work that lets the page live (480-interview-g-breathe.js); drvRunAll does them in one go */
+const drvRunAll=()=>archAll(drvRunG());
+function* drvRunG(){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
+  for(const K of REVIEW_CHECKS){yield;let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);continue}ran.push(K.id);
     L.forEach(i=>{if(!i||!i.text)return;const x=Object.assign({rule:'',floor:'',lid:'',ids:[],at:null,fix:null},i,{check:K.id});if(!DRV_DN[x.disc])x.disc=DRV_DN[K.disc]?K.disc:'arch';if(!sevOk(x.sev))x.sev='should';x.text=String(x.text);x.ids=(Array.isArray(x.ids)?x.ids:[]).map(String);drvNorm(C,x);
-      if(!x.id)x.id=[K.id,x.lid||'bld',...x.ids].join(':');x.id=String(x.id);if(!(x.fix&&Array.isArray(x.fix.cmds)&&x.fix.cmds.length))x.fix=null;const was=by.get(x.id);if(was){if(x.floor&&!was.floors.includes(x.floor))was.floors.push(x.floor);return}if(!Array.isArray(x.floors))x.floors=x.floor?[x.floor]:[];by.set(x.id,x)})});try{one.push(...drvMerge(C,[...by.values()]))}catch(e){/* better said twice than not at all */console.error(e);one.push(...by.values())}
+      if(!x.id)x.id=[K.id,x.lid||'bld',...x.ids].join(':');x.id=String(x.id);if(!(x.fix&&Array.isArray(x.fix.cmds)&&x.fix.cmds.length))x.fix=null;const was=by.get(x.id);if(was){if(x.floor&&!was.floors.includes(x.floor))was.floors.push(x.floor);return}if(!Array.isArray(x.floors))x.floors=x.floor?[x.floor]:[];by.set(x.id,x)})}yield;try{one.push(...drvMerge(C,[...by.values()]))}catch(e){/* better said twice than not at all */console.error(e);one.push(...by.values())}
   const fi=new Map(C.floors.map((F,i)=>[F.lid,i])),di=k=>DRV_DISC.findIndex(d=>d[0]===k),fl=x=>x.lid==='roof'?1e6:fi.has(x.lid)?fi.get(x.lid):-1,all=one.sort((p,q)=>di(p.disc)-di(q.disc)||(p.start?1:0)-(q.start?1:0)||fl(p)-fl(q)||DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);
   return{all,ran,failed,ms:performance.now()-t0}}
 const drvCounts=L=>{const byDisc={},bySev={must:0,should:0,note:0};L.forEach(i=>{byDisc[i.disc]=(byDisc[i.disc]||0)+1;bySev[i.sev]++});return{byDisc,bySev}};

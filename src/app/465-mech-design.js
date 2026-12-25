@@ -166,7 +166,11 @@ const dsHas=k=>S.objs.some(o=>svcRun(o)&&svcHas(o.sys)&&DS_SYS[k].sys.includes(o
 const dsBeams=()=>!!S.bld&&((S.bld.cores||[]).some(isBeam)||(S.bld.typical||[]).some(isBeam)||S.bld.levels.some(l=>(l.base||[]).some(isBeam))||S.objs.some(isBeam));
 /* one system on the open floor. With beams there, every height is tried and scored on the app's own checks: a run through a beam is the worst, then any other
    clash, a run through a ceiling or below the headroom of ARC-51; then a room not served; then many dips under beams (one is fine); then being lower than it need be */
-function dsLay(k,C,note){const run=()=>{const own=[],top=[],r=DS_DO[k](Object.assign({},C,{note:q=>own.push(q),top}));return{r,own,top}},put=T=>{T.own.forEach(note);C.top.push(...T.top);return T.r},B=S.objs.filter(isBeam);dsShift=0;/* no beams: one try, and it is kept when it leaves no new clash */const Q0=svcClashFresh(),b0=Q0.filter(c=>c.kind==='beam').length,v0=Q0.length-b0;
+/* laid out before, for the same step: put on the floor as it was then */
+function dsLay(k,C,note){const r=breathPart(`lay ${k} ${S.bld.active} ${S.objs.length}`,()=>{const own=[],top=[];return{r:dsLayOne(k,Object.assign({},C,{top}),t=>own.push(t)),own,top,room:[...dsNoRoom]}},
+    ()=>({objs:clone(S.objs),roof:S.bld.roofFit&&clone(S.bld.roofFit),pick:dsPick[k]&&clone(dsPick[k])}),(x,q)=>{S.objs=x.objs;if(x.roof)S.bld.roofFit=x.roof;if(x.pick)dsPick[k]=x.pick;dsNoRoom=new Map(q.room);svcNC.key='';svcClashDirty=true;clashDirty=true});
+  r.own.forEach(note);C.top.push(...r.top);return r.r}
+function dsLayOne(k,C,note){const run=()=>{const own=[],top=[],r=DS_DO[k](Object.assign({},C,{note:q=>own.push(q),top}));return{r,own,top}},put=T=>{T.own.forEach(note);C.top.push(...T.top);return T.r},B=S.objs.filter(isBeam);dsShift=0;/* no beams: one try, and it is kept when it leaves no new clash */const Q0=svcClashFresh(),b0=Q0.filter(c=>c.kind==='beam').length,v0=Q0.length-b0;
   const base=DS_LV[{air:'sa',exhaust:'ea',water:'dw',drainage:'dr',sprinklers:'spm'}[k]],keep=JSON.stringify(S.objs),roof=JSON.stringify(S.bld.roofFit||[]),D=[...new Set(B.map(o=>Math.ceil(+o.h||0)))].sort((a,b)=>b-a).slice(0,4),
     SH=[...new Set([0,...D.flatMap(d=>[Math.max(0,d+DS_LV.sa-base),d])])].sort((a,b)=>a-b);let best=null;
   /* the plain way first at each height, then, only while a clash is left, with wider steps aside (1: devices line up with the main and no two branches meet

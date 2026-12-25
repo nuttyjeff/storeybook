@@ -63,15 +63,21 @@ const wholeArch=(c,o)=>wholeSteps(c,o);/* 480-interview-f-check.js */
 /* once the columns stand: the architect's benches off them, before the services are laid to the desks (463-struct-f-desks.js). Not on floors a person drew or kept: those stay as they are, and the card counts a place with a column in it */
 const wholeDesks=()=>[{id:'arch.desks',disc:'arch',stage:1,label:'Benches clear of the columns',needs:['struct.grid'],plan:()=>({cmds:[{do:'desks_clear'}],notes:[]})}];
 /* the floors and the core are planned in small parts before the architect's step draws them */
-function wholeSoft(io,run){const got=new Map(),apply=io.apply;io.prime=async s=>{if(s.disc!=='arch'||!/^arch\.(?:core|rooms)$/.test(s.id))return;const p=io.plan(s,run);got.set(s.id,await breathStep(run,p&&p.cmds||[],io.stopped))};io.apply=(d,c,m)=>{const g=m&&m.step&&got.get(m.step);if(g)got.delete(m.step);return breathReady(g,()=>apply(d,c,m))}}
+function wholeSoft(io,run){const got=new Map(),known=new Map(),apply=io.apply,plan=io.plan;const step=async(id,cmds)=>{if(!io.stopped())got.set(id,await breathStep(run,cmds||[],io.stopped))};
+  /* what each step would draw is worked out in parts too: the ways of the trays and of the pipes to the tanks are long to find */
+  io.plan=s=>{const p=known.get(s.id);known.delete(s.id);return p||plan(s,run)};
+  io.prime=async s=>{if(s.disc!=='arch'){const r=await breathe(run.plan,breathParts(()=>plan(s,run)),{stopped:io.stopped,most:BREATH_MS.turn});if(r)known.set(s.id,r.out);return}if(!/^arch\.(?:core|rooms)$/.test(s.id))return;const p=plan(s,run);known.set(s.id,p);await step(s.id,p&&p.cmds)};
+  /* the systems of a wave are laid out one after the other, each round the last, so this waits until the one before is drawn */
+  io.ready=async p=>{if(p.cmds.some(c=>c&&c.do==='design_services'))await step(p.id,p.cmds)};
+  io.review=async()=>{const r=await breathReview(run.plan,{stopped:io.stopped});return r?teamReview(run,r):{issues:[]}};
+  io.apply=(d,c,m)=>{const g=m&&m.step&&got.get(m.step);if(g)got.delete(m.step);return breathReady(g,()=>apply(d,c,m))}}
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
   const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;/* no rooms, no building: the others would only be ticked off over an empty plan */const w=wholeNone(r);if(w){r.whole.none=w;ctrl.abort()}return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
-  /* the longest single part, the cable trays, is worked out a floor at a time, so the page is never held for all of them at once */
-  wholeSoft(io,run);const prime0=io.prime;io.prime=async p=>{await prime0(p);elecKept=null;if(p.id!=='elec.containment')return;elecKept=new Map();for(const l of run.plan.bld.levels.slice()){if(io.stopped())return;teamIn(run,()=>elecContainmentPlan({only:l.id}));await io.sleep(0)}};
+  wholeSoft(io,run);
   try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('storeybook-team',{ifAvailable:true},async l=>{if(!l){run.status='paused';run.pause='other';run.why='A design team is running in another StoreyBook window.';return}await teamRun(run,io)});else await teamRun(run,io)}
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
-  finally{elecKept=null;run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
+  finally{run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
 function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
@@ -86,7 +92,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
   /* a building just made opens in the Building view, so the plan behind it was never framed: the first time 2D is opened, it is */WHOLE.fit=C.n&&run.whole&&run.whole.ao&&is3D?S.pid:null;
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
-  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */try{designReview({fresh:true});drvPanel();drvBadge()}catch(e){console.error(e)}wholeUI();
+  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */try{drvPanel();drvBadge()}catch(e){console.error(e)}drvSoon().catch(e=>console.error(e));wholeUI();
   /* framed again now that the windows and bars stand where they will: only the camera moves */if(is3D&&bldView&&T3&&T3.framed)frame3D('persp')}
 /* once, and only for that building: a view the person has set afterwards is never moved, nor is the view of a plan that was already drawn */
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
