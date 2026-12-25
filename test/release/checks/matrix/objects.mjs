@@ -277,10 +277,11 @@ async function fieldCase(pg,c){const f=[];const e0=pg.errs.length;
   const scope=c.scope||'#p-sel';
   const D2=c.d2&&!pg.d3,D3=c.d3&&(pg.d3||pg.warm);/* the 2D page checks the drawing (and the rebuilt model), the live 3D page the model only */
   const B3=async()=>{if(D3&&!pg.d3)await ev(pg,()=>window.__osp.build3D())};
-  let d20=null;if(D2&&c.desel){await selectObj(pg,null);d20=(await until(pg,c.d2,c.obj,()=>true)).v}
+  /* the plan is drawn a moment after the object is there: a start value read before that was null, and Undo was then blamed for the right width (26 Dec 2026) */
+  let d20=null;if(D2&&c.desel){await selectObj(pg,null);d20=(await until(pg,c.d2,c.obj,v=>v!=null,1500)).v}
   if(c.obj&&!c.noSel){if(!await selectObj(pg,c.obj))f.push('could not select '+c.obj)}
   if(c.pre)await c.pre(pg);
-  if(D2&&!c.desel)d20=(await until(pg,c.d2,c.obj,()=>true)).v;
+  if(D2&&!c.desel)d20=(await until(pg,c.d2,c.obj,v=>v!=null,1500)).v;
   const st0=await STATE(pg);
   const p0=(await until(pg,c.prop,c.obj,()=>true)).v;await B3();const d30=D3?(await until(pg,c.d3,c.obj,()=>true)).v:null;
   if(matcher(c.exp,p0)(p0)&&!(c.exp&&c.exp.changed))f.push(`precondition: value is already ${J(p0)}`);
