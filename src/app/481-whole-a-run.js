@@ -82,9 +82,9 @@ async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
 function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
-  if(ours){pre=WHOLE.pre;AI.pending=null}
+  if(ours){pre=WHOLE.pre;/* and in the plan Undo goes back to */runFold(pre,run,S);AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
-  const R=clone(run.plan);if(!same)R.name=S.name;else runKeep(R,run);const C=teamCount(pre.S,R);
+  const R=clone(run.plan);R.pid=S.pid=S.pid||uid();if(!same)R.name=S.name;else runKeep(R,run);const C=teamCount(pre.S,R);
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the outside, last of all: nothing the team laid out is laid out differently for it (483-look.js) */WHOLE.look=run.whole&&run.whole.look?lookPut(run.whole.look):null;
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
@@ -99,7 +99,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
 function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort();else if(WHOLE.at.arch&&!WHOLE.at.arch.t1&&AI.ctrl)AI.ctrl.abort()}
-function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
+function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre)runFold(WHOLE.pre,run,S);if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
 /* the run in numbers: kept after the run itself is gone, for the panel's last view and the report */
 function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.end||Date.now())-WHOLE.t0,iv:WHOLE.ivMs,tenant:!!WHOLE.tenant,desks:WHOLE.desks||null,first:run.first||{must:0,should:0},end:run.end||'',brief:run.brief,
   open:run.issues.filter(i=>i.sev!=='note').map(i=>({disc:i.disc,sev:i.sev,floor:i.floor||'',text:aiPlain(i.text)})).slice(0,80),
