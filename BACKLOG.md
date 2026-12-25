@@ -317,14 +317,14 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **No existing, demolish and new for A&A work** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
 - [ ] **No CAD drawing can come in, and the IFC export leaves out rooms and stairs** (audit 23 Dec, medium, large, seen; not yet checked by a second person)
 - [ ] **No rising main or hose reel is drawn, and nothing in the result says they are missing** (audit 23 Dec, high, large, seen; not yet checked by a second person)
-- [ ] **A person who wants a cost to show a client gets none unless they know where to look** (audit 23 Dec, high, small, seen; not yet checked by a second person)
-- [ ] **An engineer types a column spacing and gets almost the same grid, with no reason given** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
-- [ ] **A finished design that is saved and reopened shows every service at once** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [x] **A person who wants a cost to show a client gets none unless they know where to look** (audit 23 Dec, high, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. Cost estimate says when no rate is in use, gives two ways to one, and opens the design report at the cost.
+- [x] **An engineer types a column spacing and gets almost the same grid, with no reason given** (audit 23 Dec, medium, small, seen; not yet checked by a second person) 25 Dec 2026. Already gone when checked: the bays drawn and the reason stand under the button (check in faults.mjs).
+- [x] **A finished design that is saved and reopened shows every service at once** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. A plan opens in the view it was left in; one that never kept a view opens with the services off.
 - [x] **On a phone, the reviewer loses the list after every issue** (audit 23 Dec, high, medium, seen; not yet checked by a second person) Fixed 25 Dec 2026. A strip holds the issue with Next, List, Fix and Accept.
 - [x] **The review raises false alarms: lifts with no way out, and 'the plan has changed' when it has not** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. The lifts were already gone. Going to another floor, the roof, an undo and a rate no longer count as a change; with the roof open the review and the floor area were a floor short.
 - [x] **The big figures on Schedule are for one floor but look like the whole building** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. The building's figures lead, the open floor's stand under them by name.
 - [x] **Marking a door as an exit leads to a dead end** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. Mark exits in Checks puts a button on every door and stair.
-- [ ] **A reviewer cannot approve a design, and comments carry no name unless they find a separate box** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
+- [ ] **A reviewer cannot approve a design, and comments carry no name unless they find a separate box** (audit 23 Dec, medium, medium, seen; not yet checked by a second person) The name half is done, 25 Dec 2026: the first comment asks for it. Approval is with the owner.
   - [x] **A1 · Building agent.** Opus for reference builds, drawing import and design from requirements. On main; reference builds by Opus reach the live site at the next release.
   - [x] **A2 · Discipline rules.** Five rule files read at source: 275 in use, 18 not read. Approved for use, open to change.
   - [ ] **A3 · Five cautions in the rules.** Waiting on owners.

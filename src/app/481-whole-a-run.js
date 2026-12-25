@@ -126,7 +126,7 @@ function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o
 function wholeLook(){if(cmp&&cmp.snapId==null)cmpClear();DISC_VIEW='';discSet('arch');/* never by way of a question: a building too full for 3D here stays on its plan */if(S.bld.levels.length>1&&!WHOLE.tenant&&!d3Over('bld'))setView('bld');else if(is3D)setView('2d');const t=$('#toast');if(t)t.hidden=true}
 const wholeWhere=()=>'In 2D the plan shows the architecture. For lights, sockets, ducts, pipes and the rest, choose one in the Show box.';
 /* the plan with one consultant's work on show */
-function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
+function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);costShow();return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Undo or Redo of a kept building: with the building gone from the plan, the panel has nothing to say */
 function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending)wholeHide()}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */

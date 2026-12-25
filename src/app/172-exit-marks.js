@@ -3,21 +3,23 @@
    open floor gets a button on the plan; a click marks or unmarks it, one Undo step each, and the walks are worked out again at once. Esc or Done ends it and
    Checks shows the result. The tick in Details and the right-click menu work as before.
    Not in SketchUp, which has no exits: the ways in and out of the mode (Esc, the Done button on a touch screen, choosing another tool) are the app's own. */
-const EXM={on:false,phone:false};
+const EXM={on:false,phone:false,disc:null};
+/* ducts, pipes and their names lay over the doors: only the architecture shows while the ways out are marked, and what was on show comes back after */
+function exmView(on){if(on){EXM.disc=DISC_VIEW!=='arch'&&discHas(S)?DISC_VIEW:null;if(EXM.disc!=null)DISC_VIEW='arch'}else{if(EXM.disc!=null&&DISC_VIEW==='arch')DISC_VIEW=EXM.disc;EXM.disc=null}discPick()}
 /* what can be a way out: a door or a stair, and whatever is marked already */
 const exmList=()=>S.objs.filter(o=>visible(o)&&((isOpening(o)&&!isWin(o))||(isCore(o)&&o.shape==='stair')||(o.exit&&(isOpening(o)||isCore(o)))));
 function exmStart(){if(is3D)setView('2d');if(roofMode)switchFloor(S.bld.active);if(tool!=='select')setTool('select');
   if(!exmList().length){toast(S.objs.some(o=>o.t==='room'||o.t==='wall')?'This floor has no door or stair yet. Draw one where people leave, then mark it.':'Draw rooms and a door first, then mark the way out.');return false}
-  EXM.on=true;RVS.exits=null;EXM.phone=PHONE();sel.clear();if(PHONE()){if(P.insp||P.lib){P.insp=false;P.lib=false;savePrefs();applyDrawers()}if(msheetKind)msheet(null)}
+  EXM.on=true;exmView(true);RVS.exits=null;EXM.phone=PHONE();sel.clear();if(PHONE()){if(P.insp||P.lib){P.insp=false;P.lib=false;savePrefs();applyDrawers()}if(msheetKind)msheet(null)}
   if(egressExits().length)egressRun(true);render();renderInspector();updateHint();mbarSync();if(!$('#p-fire').hidden)renderFire();return true}
-function exmStop(){if(!EXM.on)return;const ph=EXM.phone;EXM.on=false;const n=egressExits().length;if(n)egressRun(true);else render();updateHint();mbarSync();if(ph&&rvExitsDone())return;
+function exmStop(){if(!EXM.on)return;const ph=EXM.phone;EXM.on=false;exmView(false);const n=egressExits().length;if(n)egressRun(true);else render();updateHint();mbarSync();if(ph&&rvExitsDone())return;
   if(ph||!$('#p-fire').hidden){showTab('fire',true);renderFire();const t=ph&&n&&$('#p-fire [data-sec=travel] ~ .firebox')||$('#p-fire [data-sec=travel]');if(t)t.scrollIntoView({block:'start'})}if(!n)toast('No exit is marked on this floor yet.')}
 function exmTap(id){const o=byId(id);if(!o)return;checkpoint();if(o.exit)delete o.exit;else o.exit=true;markDirty();
   if(egressExits().length)egressRun(true);else{EG.on=false;EG.res=null;EG.img=null;render()}renderInspector();if(!$('#p-fire').hidden)renderFire();
   const r=EG.res&&!EG.res.err?EG.res:null,n=egressExits().length;toast(`${o.exit?'Marked as an exit':'No longer an exit'}. `+(!n?'No exit is marked on this floor.':r?`${n} on this floor. Longest walk ${(r.worst/1000).toFixed(1)} m${r.unreached?`, and ${r.unreached} room${r.unreached>1?'s have':' has'} no way out`:''}`:`${n} on this floor`))}
 const exmHint=()=>`<b>Mark exits</b>Click each door or stair people leave by · click again to take it off${TOUCH?'':' · Esc when finished'}`;
 /* the buttons on the plan: as large as a finger needs, smaller only where two doors stand close together */
-function exmSVG(){if(!EXM.on)return'';/* another tool, 3D or the roof ends it */if(tool!=='select'||is3D||roofMode||WALK.on){EXM.on=false;setTimeout(()=>{updateHint();mbarSync();if(!$('#p-fire').hidden)renderFire()},0);return''}
+function exmSVG(){if(!EXM.on)return'';/* another tool, 3D or the roof ends it */if(tool!=='select'||is3D||roofMode||WALK.on){EXM.on=false;setTimeout(()=>{exmView(false);render();updateHint();mbarSync();if(!$('#p-fire').hidden)renderFire()},0);return''}
   const L=exmList(),mx=fs(TOUCH?20:14),mn=fs(TOUCH?13:9);
   return L.map(o=>{let d=1e9;L.forEach(q=>{if(q!==o)d=Math.min(d,Math.hypot(q.x-o.x,q.y-o.y))});const r=Math.max(mn,Math.min(mx,d/2*0.95)),on=!!o.exit,n=esc(o.label||o.name||'Door');
     return`<g class="exm${on?' on':''}" data-exm="${esc(o.id)}" role="button" aria-pressed="${on}" aria-label="${n}${on?', marked as an exit':''}"><title>${n}: ${on?'an exit. Click to take it off':'click to mark it as an exit'}</title><circle cx="${o.x}" cy="${o.y}" r="${r}"/><path d="${on?`M${o.x-r*.42} ${o.y+r*.02}l${r*.3} ${r*.32}l${r*.55} ${-r*.66}`:`M${o.x-r*.4} ${o.y}h${r*.8}M${o.x} ${o.y-r*.4}v${r*.8}`}"/></g>`}).join('')}

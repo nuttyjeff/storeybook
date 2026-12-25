@@ -1,6 +1,6 @@
 /* ================= save / open ================= */
 /* while a change is a preview, the plan from before it (585) */function planJSON(){return onKept(planText)}
-function planText(){syncFloorOut(S);
+function planText(){syncFloorOut(S);discKeep();
   /* objects from newer versions go back where they came from */
   const out=Object.assign({},S,{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V)),saved:new Date().toISOString()});
   const baseObjs=roofMode?activeStored():S.objs;
@@ -30,9 +30,9 @@ function openPlanText(text,handle,name,stored){
     const m=migratePlan(o);/* a file from before the wall thickness was kept in the plan: 150 mm, and said once; one kept in this browser had this browser's */const noT=m.plan.wallT===undefined;if(noT)m.plan.wallT=stored?P.wallNew:WALL_T;const tSay=noT&&!stored&&m.plan.bld&&(m.plan.objs.some(q=>q.t==='room'&&!q.nowall)||m.plan.bld.levels.some(l=>(l.base||[]).some(q=>q.t==='room'&&!q.nowall)))?`This file does not say how thick its room walls are, so ${WALL_T} mm is used. Change it in Settings; it is saved in the file from now on.`:'';if(tSay&&m.notes.length)m.notes.push(tSay);
     leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);if(!o.name)S.name=name.replace(/\.json$/i,'');
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
-    pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();fit();renderInspector();
+    pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();discOpen();fit();renderInspector();
     dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */twinCheck(curTab,stored);autosave();setStatus();
-    if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?`Saved with an older version (plan format ${m.fileV}) and upgraded. Save to keep the upgrade.`:'');else toast('Opened '+name+(tSay?'. '+tSay:''));
+    if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?`Saved with an older version (plan format ${m.fileV}) and upgraded. Save to keep the upgrade.`:'');else toast('Opened '+name+(tSay?'. '+tSay:'')+discSay());
     if(CAMP.adding){CAMP.adding=false;if(!o.site)campusPlaceNew();setTimeout(campusUI,0)}
   }catch(e){CAMP.adding=false;toast('Could not open that file: '+e.message)}
 }

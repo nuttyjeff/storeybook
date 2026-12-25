@@ -1,7 +1,8 @@
 /* ================= one discipline at a time ================= */
 /* After an AI or designed layout the plan holds every discipline at once. This shows one: Architecture, Structure, Mechanical, Electrical, Plumbing or Fire,
    with the rooms, walls, doors, lifts and stairs behind it, in the plan, 3D, Building and Walk. It is a view laid over the Tags and leaves every tag as the
-   user set it; Everything goes back. It is not saved: a plan opens with everything shown, so nothing looks lost. visible() (050-state.js) asks discShows().
+   user set it; Everything goes back. It is kept with the plan (S.show): a plan opens as it was left, and one saved before this was kept opens in Architecture when it holds
+   services, because all of them at once hide the rooms (audit, 23 Dec 2026). The message on opening says so, and so does the Show box. visible() (050-state.js) asks discShows().
    A later kind of object says which disciplines show it in its own `disc` (an id or a list), or a file adds a function to DISC_OF: (object) -> ids or null. */
 var DISC_VIEW='',DISC_OF=DISC_OF||[];
 const DISC_N={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire'};
@@ -17,7 +18,14 @@ function discOf(o){for(const f of DISC_OF){const r=f(o);if(r)return[].concat(r)}
 /* the Ceiling view of the plan is where an architect sets out the ceiling, so there the lights stay with Architecture too */
 const discLight=o=>o.t==='item'&&/^(panel|linear|dl|pend)$/.test(o.shape)&&!o.disc;
 function discShows(o){const d=discOf(o);return!d||d.includes(DISC_VIEW)||DISC_VIEW==='arch'&&P.rcp&&!is3D&&discLight(o)}
-function discSet(v){v=DISC_N[v]?v:'';if(v===DISC_VIEW){discPick();return}DISC_VIEW=v;clashDirty=true;[...sel].forEach(id=>{const o=byId(id);if(o&&!visible(o))sel.delete(id)});if(!$('#pop-layers').hidden)renderLayers();render();renderInspector();
+/* does a plan hold services or plant on any floor */
+const discHas=p=>{const f=L=>(L||[]).some(o=>o&&(o.t==='trunk'||o.t==='item'&&(isRiser(o)||isDev(o)||!!DISC_CODE[o.code])));const b=p.bld;return f(p.objs)||!!b&&(f(b.cores)||f(b.roofFit)||(b.levels||[]).some(l=>f(l.fit)))};
+/* written into the plan as it is saved. Not an edit: looking at something else is no change to the design. While the ways out are being marked, the view from before counts */
+function discKeep(){const v=typeof EXM!=='undefined'&&EXM.on&&EXM.disc!=null?EXM.disc:DISC_VIEW,p=[S];if(AI.pending&&AI.pending.pre&&AI.pending.pre.S)p.push(AI.pending.pre.S);p.forEach(q=>{if(v||q.show!==undefined||discHas(q))q.show=v})}
+/* a plan comes on screen: as it was left */
+function discOpen(){const v=S.show===undefined?discHas(S)?'arch':'':S.show;DISC_VIEW=typeof v==='string'&&Object.keys(DISC_N).includes(v)?v:'';clashDirty=true;if(EXM.on)exmView(true);else discPick()}
+const discSay=()=>DISC_VIEW?`. Showing ${DISC_N[DISC_VIEW].toLowerCase()} only. Choose Everything in the Show box for the rest`:'';
+function discSet(v){v=DISC_N[v]?v:'';if(v===DISC_VIEW){discPick();return}DISC_VIEW=v;if(curTab)autosave();clashDirty=true;[...sel].forEach(id=>{const o=byId(id);if(o&&!visible(o))sel.delete(id)});if(!$('#pop-layers').hidden)renderLayers();render();renderInspector();
   if(v&&!S.objs.some(o=>{const d=discOf(o);return d&&d.includes(v)})&&!(v==='struct'&&S.objs.some(isCol)))toast(`No ${DISC_N[v].toLowerCase()} on this floor yet`);
   /* a floor may hold nothing but this discipline, and then nothing on it changes: say what is on show either way */else if(v)toast(`Showing ${DISC_N[v].toLowerCase()} only. `+(S.objs.some(o=>!discShows(o))?'Choose Everything in the Show box to bring the rest back':'There is nothing else on this floor to hide'))}
 const discOpts=()=>`<option value="">Everything</option>`+Object.keys(DISC_N).map(k=>`<option value="${k}"${DISC_VIEW===k?' selected':''}>${DISC_N[k]}</option>`).join('');
