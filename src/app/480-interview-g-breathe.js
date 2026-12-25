@@ -37,5 +37,6 @@ const breathReady=(got,fn)=>{const was=BREATH;BREATH=got&&(got.length||got.parts
 /* the design review in parts. plan: a copy, or a plan nobody else holds. Gives what drvRunAll gives, or null when stopped */
 const breathReview=async(plan,o)=>{const r=await breathe(plan,(function*(){drvTouch();return yield*drvRunG()})(),Object.assign({most:BREATH_MS.turn},o));return r&&r.out};
 /* the plan on screen looked over again without holding the page. An edit, another plan or a design run in the meantime ends it: the Review tab then says that the plan has changed, as it has */
-async function drvSoon(){const s=S;let rev=PLAN_REV;const r=await breathReview(clone(S),{stopped:()=>S!==s||PLAN_REV!==rev||teamBusy()||AI.busy,round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});
-  if(!r||S!==s||PLAN_REV!==rev)return false;DRV.res=r;drvMark();drvPanel();drvBadge();return true}
+async function drvSoon(){const me=DRV.soon={S};try{return await drvSoonIn()}finally{if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
+async function drvSoonIn(){const s=S;let rev=PLAN_REV;const r=await breathReview(clone(S),{stopped:()=>S!==s||PLAN_REV!==rev||teamBusy()||AI.busy,round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});
+  if(!r||S!==s||PLAN_REV!==rev)return false;DRV.res=r;drvMark();DRV.soon=null;drvPanel();drvBadge();return true}
