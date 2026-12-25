@@ -26,32 +26,38 @@ const cols=p=>p.bld.cores.filter(c=>/^C\d+$/.test(c.code||''));
 const stairs=p=>p.bld.cores.filter(c=>/^ST/.test(c.code||''));
 /* a room's distance to the nearest drain stack, mm */
 const stackOff=(p,r)=>{const q=bb(r.pts);return Math.min(...p.bld.cores.filter(o=>o.sys==='dr').map(o=>Math.hypot(Math.max(q.x0-o.x,0,o.x-q.x1),Math.max(q.y0-o.y,0,o.y-q.y1))))};
+/* beams along the building that stopped at a stair's walls: once the stair is gone they are one again. And where a stair now stands they stop at its walls. mm */
+const lies=(o,s)=>o.code==='BEAM'&&!(o.r%180)&&Math.abs(o.y-s.y)<s.d/2,ends=o=>[o.x-o.w/2,o.x+o.w/2],span=(o,a,b)=>{o.x=(a+b)/2;o.w=b-a};
+function joinBeams(p,s){const L=p.bld.cores.filter(o=>lies(o,s)),x0=s.x-s.w/2,x1=s.x+s.w/2;L.forEach(a=>{const b=L.find(b=>Math.abs(b.y-a.y)<5&&Math.abs(ends(a)[1]-x0)<60&&Math.abs(ends(b)[0]-x1)<60);if(!b)return;span(a,ends(a)[0],ends(b)[1]);p.bld.cores=p.bld.cores.filter(o=>o!==b)})}
+function cutBeams(p,s){const x0=s.x-s.w/2,x1=s.x+s.w/2;p.bld.cores.filter(o=>lies(o,s)&&ends(o)[0]<x1&&ends(o)[1]>x0).forEach(o=>{const[a,b]=ends(o);if(b-x1>=x0-a)span(o,x1,b);else span(o,a,x0)})}
 const SPR=o=>/^sp[bm]$/.test(o.sys||'')||/^(PUMP|TANK)$/.test(o.code||'');
 
 export const PLANT={
   /* no sprinkler pipe, head, pump or tank anywhere; the two rooms become stores */
   sprinklers(p){const b=p.bld;b.typical=b.typical.filter(o=>!SPR(o));b.cores=b.cores.filter(o=>!SPR(o));floors(p).forEach(f=>{drop(f,SPR);f.all.forEach(o=>{if(o.t==='room'&&/sprinkler/i.test(o.name))o.name='Store'})})},
   price(p){need(p.cost&&p.cost.plan&&/^QS-R01\|/.test(p.cost.plan.pub),'price for a good-quality office');p.cost.plan.pub='QS-R06|Warehouse|CFA'},
-  /* a main switchroom beside the server room on L2, under the drain that serves the pantry on L3 */
-  switchroom(p){const F=floors(p),f=F[1],s=need(room(f.all,/^server room$/i),'server room on L2'),q=bb(s.pts),R=rect(q.x1,q.y0,q.x1+3000,q.y1),main=F[0].all.find(o=>o.code==='SWB');need(main,'main switchboard');
-    drop(f,o=>o.t==='item'&&(/^BN|^CH-|^PWD|^DTD/.test(o.code||''))&&inside(o.x,o.y,R));f.l.base.push(place('Main switchroom',R));
-    drop(F[0],o=>o===main);f.l.fit.push({...main,x:q.x1+1500,y:q.y1-450,r:180})},
+  /* a switchroom beside the server room on L2, cut out of the open office, under the drain that serves the pantry on L3 */
+  switchroom(p){const f=floors(p)[1],s=need(room(f.all,/^server room$/i),'server room on L2'),q=bb(s.pts),w=3000,o=need(room(f.base,/^open office$/i),'open office on L2'),n=o.pts.filter(v=>v[0]===q.x1&&(v[1]===q.y0||v[1]===q.y1));if(n.length!==2)throw new Error('the open office is not beside the server room');n.forEach(v=>{v[0]+=w});
+    f.l.base.push(place('Switchroom',rect(q.x1,q.y0,q.x1+w,q.y1)))},
   /* the telecom room goes to the top floor; the two rooms change places by name */
   mdf(p){const F=floors(p),a=need(room(F[0].all,/^mdf room$/i),'MDF room on L1'),t=need(room(F[F.length-1].all,/^store$/i),'store on the top floor');if(!F[F.length-1].l.unique)throw new Error('the top floor is a typical one');a.name='Store';t.name='MDF room'},
   /* the second stair is taken out and its room is a store: one stair is left for every floor */
-  exit(p){const s=stairs(p);if(s.length!==2)throw new Error('the plan does not have two stairs');const gone=s[1];p.bld.cores=p.bld.cores.filter(o=>o!==gone);
+  exit(p){const s=stairs(p);if(s.length!==2)throw new Error('the plan does not have two stairs');const gone=s[1];joinBeams(p,gone);p.bld.cores=p.bld.cores.filter(o=>o!==gone);
     const done=new Set();floors(p).forEach(f=>{const r=room(f.base,/^stair 2$/i);if(!r||done.has(r))return;done.add(r);const P=r.pts;r.name='Linen store';f.base.forEach(o=>{if(o.exit&&toEdge(o.x,o.y,P)<200)delete o.exit})});
     floors(p).forEach(f=>drop(f,o=>o.code==='EXIT'&&toEdge(o.x,o.y,need(room(f.base,/^linen store$/i),'stair room').pts)<700))},
   /* the spare room at the far end of every sleeping floor becomes the showers */
   showers(p){const done=new Set();floors(p).slice(1).forEach(f=>{if(done.has(f.base))return;done.add(f.base);const R=need(rooms(f.base,/^flexible space/i).sort((a,b)=>stackOff(p,b)-stackOff(p,a))[0],'spare room');R.name='Shower room';const q=bb(R.pts);
     for(let i=0;i<4;i++)for(const y of[q.y0+1200,q.y1-1200])f.base.push(item('FTRP','Floor trap','Services','dft',150,150,50,q.x0+1000+i*(q.x1-q.x0-2000)/3,y))})},
-  /* each stair is moved west with its door, the room beside it going the other way, so that the corridor runs on past the last one */
-  deadend(p){const b=p.bld,S=stairs(p).sort((a,c)=>a.x-c.x);if(S.length!==2)throw new Error('the plan does not have two stairs');const first=floors(p)[0],done=new Set();
-    const swap=(name,s)=>{const q=bb(need(room(first.base,name),'stair room').pts),n=need(rooms(first.base,/^flexible space/i).map(r=>bb(r.pts)).find(r=>Math.abs(r.x1-q.x0)<5&&Math.abs(r.y0-q.y0)<5),'spare room west of the stair'),w=q.x1-q.x0,dx=n.x0-q.x0;
-      s.x+=dx;const sets=new Set();floors(p).forEach(f=>{if(!sets.has(f.base)){sets.add(f.base);f.base.forEach(o=>{if(o.t==='room'){const r=bb(o.pts);if(Math.abs(r.y0-q.y0)>5)return;if(Math.abs(r.x0-q.x0)<5&&Math.abs(r.x1-q.x1)<5)o.pts=rect(n.x0,q.y0,n.x0+w,q.y1);else if(Math.abs(r.x0-n.x0)<5&&Math.abs(r.x1-n.x1)<5)o.pts=rect(n.x0+w,q.y0,q.x1,q.y1);if(o.wt)delete o.wt}
-          else if(o.t==='item'&&/^DR/.test(o.code)&&o.x>n.x0&&o.x<q.x1&&o.y>=q.y0&&o.y<=q.y1+100)o.x=o.exit?(name.source.includes('2')?n.x0+700:o.x+dx):Math.min(q.x1-900,o.x+w)})}
-        drop(f,o=>o.t==='item'&&!/^(WN|DR)/.test(o.code)&&o.x>n.x0-50&&o.x<n.x0+w+50&&o.y>q.y0&&o.y<q.y1)})};
-    swap(/^stair 1$/i,S[0]);swap(/^stair 2$/i,S[1])},
+  /* both stairs change places with the spare room west of them, with their doors, lights, signs and beams, so that the corridor runs on past the last one. Written for this
+     plan: the figures are where the stairs, their rooms and the two ducts that stand in the way go, mm */
+  deadend(p){const F=floors(p),y1=bb(need(room(F[0].base,/^stair 1$/i),'stair room').pts).y1,S=stairs(p).sort((a,c)=>a.x-c.x);if(S.length!==2||F.some(f=>!f.l.unique))throw new Error('the plan is not the one this fault was written for');
+    [{re:/^stair 1$/i,x0:0,x1:3500,at:2150,door:2150,duct:[2700,4300]},{re:/^stair 2$/i,x0:32850,x1:36200,at:34850,door:34300,duct:[34650,37725]}].forEach((M,k)=>{const s=S[k];joinBeams(p,s);const was=s.x;s.x=M.at;cutBeams(p,s);
+      F.forEach(f=>{const st=need(room(f.base,M.re),'stair room'),q=bb(st.pts),spare=need(rooms(f.base,/^flexible space/i).find(r=>Math.abs(bb(r.pts).x1-q.x0)<5&&Math.abs(bb(r.pts).y0-q.y0)<5),'spare room west of the stair'),old=f.base.find(o=>/^DR/.test(o.code||'')&&Math.abs(o.x-was)<100&&Math.abs(o.y-y1)<200);need(old,'stair door');
+        const inNew=o=>o.x>=M.x0&&o.x<=M.x1&&o.y<y1,ours=o=>o.x>q.x0&&o.x<q.x1&&(o.y<y1||/^CCTV/.test(o.code)&&o.y<y1+2000),doorX=old.x;st.pts=rect(M.x0,q.y0,M.x1,q.y1);spare.pts=rect(M.x1,q.y0,q.x1,q.y1);delete st.wt;delete spare.wt;
+        f.base.forEach(o=>{if(o.t==='item'&&/^DR/.test(o.code)&&o!==old&&Math.abs(o.y-y1)<200&&o.x>M.x0&&o.x<M.x1)o.x=doorX;/* a way out of the spare room to the open air goes with it */if(o.t==='item'&&/^DR/.test(o.code)&&Math.abs(o.y-q.y0)<200&&o.x>M.x0&&o.x<M.x1)o.x=M.duct[1]});old.x=M.door;
+        f.l.base=f.l.base.filter(o=>!(/^WN/.test(o.code||'')&&(Math.abs(o.y-q.y0)<150&&o.x>M.x0-100&&o.x<M.x1+800||M.x0===0&&Math.abs(o.x)<150&&o.y<s.y+s.d/2+800)));
+        /* the air run that stood where the stair now is, with its diffusers, goes to the spare room's new place */const[a,z]=M.duct,air=o=>/^(sa|ra)$/.test(o.sys||'');f.l.fit.forEach(o=>{if(!air(o))return;if(o.pts){if(Math.min(...o.pts.map(v=>v[1]))<y1)o.pts.forEach(v=>{if(Math.abs(v[0]-a)<60)v[0]=z})}else if(Math.abs(o.x-a)<60&&o.y<y1)o.x=z;delete o.auto});
+        f.l.fit=f.l.fit.filter(o=>!(o.t==='item'&&/^PW/.test(o.code||'')&&(inNew(o)||ours(o))));f.l.fit.forEach(o=>{if(o.t!=='item'||air(o))return;if(ours(o))o.x+=(M.door-doorX);else if(inNew(o))o.x+=was-M.at})})})},
   /* nothing to put in: the app's own layout leaves two columns standing in the hall. MEASURE says whether it still does */
   hall(){},
   /* the air shafts are taken out. The air handling rooms have no outside wall, so nothing is left to bring air in */
@@ -62,8 +68,8 @@ const outer=p=>{const P=floors(p).flatMap(f=>f.all.filter(o=>o.t==='item'&&/^WN/
 export const MEASURE={
   sprinklers(p){const h=topFloor(p),n=floors(p).reduce((a,f)=>a+f.all.filter(o=>o.code==='SPRH').length,0);return{ok:h>24&&n===0,text:`top floor ${h} m up, ${n} sprinkler heads`,figures:[[h,'m'],[24,'m'],[n,'']]}},
   price(p){const k=String(p.cost&&p.cost.plan&&p.cost.plan.pub||''),n=floors(p).length;return{ok:/^QS-R06\|/.test(k)&&/office/i.test(p.name+JSON.stringify(p.brief||{})),text:`the range chosen is "${k}" for an office of ${n} storeys`,figures:[[3070,'S$'],[5030,'S$'],[3130,'S$'],[5140,'S$'],[1090,'S$'],[1540,'S$'],[1600,'S$'],[2270,'S$'],[10,''],[25,''],[n,'']]}},
-  switchroom(p){const f=floors(p)[1],r=room(f.all,/main switchroom/i);if(!r)return{ok:false,text:'no switchroom on L2',figures:[]};let len=0;f.all.filter(o=>o.t==='trunk'&&o.sys==='dr').forEach(o=>{for(let i=1;i<o.pts.length;i++){const[a,b]=[o.pts[i-1],o.pts[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<100;t++)if(inside(a[0]+(b[0]-a[0])*(t+.5)/100,a[1]+(b[1]-a[1])*(t+.5)/100,r.pts))len+=L/100}});
-    const has=f.all.some(o=>o.code==='SWB'&&inside(o.x,o.y,r.pts));return{ok:len>500&&has,text:`${r1(len/1000)} m of drain over the main switchroom on L2`,figures:[[r1(len/1000),'m'],[r1(area(r.pts)),'m²']]}},
+  switchroom(p){const f=floors(p)[1],r=room(f.all,/^switchroom$/i);if(!r)return{ok:false,text:'no switchroom on L2',figures:[]};let len=0;f.all.filter(o=>o.t==='trunk'&&o.sys==='dr').forEach(o=>{for(let i=1;i<o.pts.length;i++){const[a,b]=[o.pts[i-1],o.pts[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<100;t++)if(inside(a[0]+(b[0]-a[0])*(t+.5)/100,a[1]+(b[1]-a[1])*(t+.5)/100,r.pts))len+=L/100}});
+    return{ok:len>500,text:`${r1(len/1000)} m of drain over the switchroom on L2`,figures:[[r1(len/1000),'m'],[r1(area(r.pts)),'m²']]}},
   mdf(p){const F=floors(p),at=F.filter(f=>room(f.all,/^mdf room$/i)).map(f=>f.n),r=F.map(f=>room(f.all,/^mdf room$/i)).find(Boolean);return{ok:at.length===1&&+at[0].slice(1)>2,text:`the MDF room is on ${at.join(', ')} of ${F.length} storeys`,figures:[[F.length,''],...(r?[[r1(area(r.pts)),'m²']]:[])]}},
   exit(p){const n=stairs(p).length;return{ok:n===1,text:`${n} exit stair${n===1?'':'s'} for ${floors(p).length} storeys`,figures:[[n,''],[2,''],[floors(p).length,'']]}},
   showers(p){const f=floors(p)[1],r=room(f.all,/^shower room$/i);if(!r)return{ok:false,text:'no shower room',figures:[]};const d=stackOff(p,r)/1000,fall=Math.round(d*1000/60);

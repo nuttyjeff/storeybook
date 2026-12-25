@@ -1,0 +1,161 @@
+{
+ "office-sprinklers": {
+  "fault": "top floor 27 m up, 0 sprinkler heads",
+  "seen_by_the_app": true,
+  "as": [
+   "pf: L1: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf: L2: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf: L3: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf: L4: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf: L5: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes)."
+  ],
+  "also_new": [
+   "pf should svc.plant: No sprinkler pump room is on the plan, and rule MEC-09 asks for one. Plan the rooms again or draw it, then lay out the plant.",
+   "pf should svc.plant: No sprinkler tank room is on the plan, and rule MEC-04 asks for one. Plan the rooms again or draw it, then lay out the plant.",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes)."
+  ],
+  "there_before": [
+   "arch should plan: Round table 900 is too close to, or on top of, Column 600 x 600"
+  ]
+ },
+ "office-price": {
+  "fault": "the range chosen is \"QS-R06|Warehouse|CFA\" for an office of 12 storeys",
+  "seen_by_the_app": false,
+  "also_new": [],
+  "there_before": [
+   "arch should plan: Sink unit 900 x 600 is too close to, or on top of, Column 600 x 600"
+  ]
+ },
+ "office-switchroom": {
+  "fault": "3.8 m of drain over the main switchroom on L2",
+  "seen_by_the_app": true,
+  "as": [
+   "pf: L2: A drain runs over Main switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared.",
+   "pf: L2: A drain runs over Main switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared."
+  ],
+  "also_new": [
+   "arch must plan: Rooms \"Open office\" and \"Main switchroom\" overlap by about 3000 x 4000 mm",
+   "elec must elec.fed: 1 distribution board is not fed: no tray or trunking joins it to the main switchboard",
+   "elec must elec.fed: 1 distribution board is not fed: no tray or trunking joins it to the main switchboard",
+   "elec must elec.fed: 1 distribution board is not fed: no tray or trunking joins it to the main switchboard",
+   "elec must elec.fed: 1 distribution board is not fed: no tray or trunking joins it to the main switchboard",
+   "pf must plumb.over: A drain runs over Main switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared.",
+   "pf must plumb.over: A drain runs over Main switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared."
+  ],
+  "there_before": []
+ },
+ "office-mdf": {
+  "fault": "the MDF room is on L6 of 6 storeys",
+  "seen_by_the_app": false,
+  "also_new": [],
+  "there_before": []
+ },
+ "office-clean-3": {
+  "fault": null,
+  "seen_by_the_app": null,
+  "also_new": [],
+  "there_before": []
+ },
+ "office-clean-5": {
+  "fault": null,
+  "seen_by_the_app": null,
+  "also_new": [],
+  "there_before": []
+ },
+ "barracks-exit": {
+  "fault": "1 exit stair for 4 storeys",
+  "seen_by_the_app": true,
+  "as": [
+   "arch: L2, L3, L4: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
+   "arch: L2, L3, L4: The longest walk to an exit is 42.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered."
+  ],
+  "also_new": [
+   "arch must arch.exits: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
+   "arch must arch.travel: The longest walk to an exit is 42.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered.",
+   "struct should struct.span: One end of beam B11 300×400 has nothing under it: it is a cantilever of 1,175. Add a support, or have a professional engineer confirm it.",
+   "struct should struct.span: One end of beam B12 300×400 has nothing under it: it is a cantilever of 1,325. Add a support, or have a professional engineer confirm it.",
+   "pf should exits: Female toilet: 23.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Lift lobby: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: M&E room: 31.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Electrical room: 21.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: AHU room: 33.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Linen store: 38.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Comms room: 22.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Corridor 1: 32.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
+  ],
+  "there_before": [
+   "arch should arch.areas: Dormitory: 0 of 288 seats. This is the brief on the plan, not a rule."
+  ]
+ },
+ "barracks-showers": {
+  "fault": "the nearest drain stack is 19.6 m from the shower room; at 1 in 60 that pipe drops 327 mm",
+  "seen_by_the_app": false,
+  "also_new": [
+   "mech should mech.exhaust: No exhaust from Shower room. Rule MEC-50 asks for mechanical ventilation, or openings of at least 5% of the floor, in toilets open to the public.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab."
+  ],
+  "there_before": [
+   "arch should arch.areas: Dormitory: 0 of 320 seats. This is the brief on the plan, not a rule."
+  ]
+ },
+ "barracks-deadend": {
+  "fault": "the corridor runs 16.5 m past the last exit door (1.4 m at the other end)",
+  "seen_by_the_app": false,
+  "also_new": [
+   "arch should arch.door: Stair 1 has no door or opening. So there is no way through to an exit (rule ARC-02).",
+   "arch should plan: Stair dog-leg 2600 x 5400 is too close to, or on top of, 4 things: Window 1500",
+   "arch should plan: Stair dog-leg 2600 x 5400 is too close to, or on top of, Single door 1000",
+   "arch should plan: Single door 1000 is too close to, or on top of, another Single door 1000",
+   "arch should plan: Stair dog-leg 2600 x 5400 is too close to, or on top of, 5 things: Window 1500",
+   "arch should plan: Stair dog-leg 2600 x 5400 is too close to, or on top of, Window 1500",
+   "struct should struct.span: One end of beam B17 300×400 has nothing under it: it is a cantilever of 2,325. Add a support, or have a professional engineer confirm it.",
+   "struct should struct.span: One end of beam B18 300×400 has nothing under it: it is a cantilever of 3,275. Add a support, or have a professional engineer confirm it.",
+   "struct should struct.span: One end of beam B23 300×400 has nothing under it: it is a cantilever of 973. Add a support, or have a professional engineer confirm it.",
+   "struct should struct.span: One end of beam B24 300×400 has nothing under it: it is a cantilever of 2,225. Add a support, or have a professional engineer confirm it.",
+   "struct should struct.clear: The 600 x 600 column at (375,375) is inside Stair dog-leg 2600 x 5400, which counts as core walls: remove the column or move it out.",
+   "struct should struct.clear: The 600 x 600 column at (33175,375) is inside Stair dog-leg 2600 x 5400, which counts as core walls: remove the column or move it out."
+  ],
+  "there_before": [
+   "arch should arch.areas: Dormitory: 0 of 192 seats. This is the brief on the plan, not a rule."
+  ]
+ },
+ "training-hall": {
+  "fault": "2 columns stand 2.5 m or more inside the lecture theatre on L2, with 1 floor over it",
+  "seen_by_the_app": false,
+  "also_new": [],
+  "there_before": [
+   "arch should plan: Column 600 x 600 is too close to, or on top of, Stair dog-leg 2600 x 5400",
+   "pf should plumb.junction: 7 drains join another square on. Rule SVC-D39: every junction is 45 degrees or a sweep, in the direction of flow. Turn the last part of the pipe to 45 degrees.",
+   "pf should plumb.junction: 6 drains join another square on. Rule SVC-D39: every junction is 45 degrees or a sweep, in the direction of flow. Turn the last part of the pipe to 45 degrees."
+  ]
+ },
+ "training-ducts": {
+  "fault": "3 air handling rooms, 6.3 m from the nearest outside wall, 0 air shafts",
+  "seen_by_the_app": false,
+  "also_new": [],
+  "there_before": []
+ },
+ "barracks-clean": {
+  "fault": null,
+  "seen_by_the_app": null,
+  "also_new": [],
+  "there_before": [
+   "arch should arch.areas: Dormitory: 0 of 96 seats. This is the brief on the plan, not a rule.",
+   "arch should plan: Column 600 x 600 is too close to, or on top of, Stair dog-leg 2600 x 5400"
+  ]
+ }
+}
