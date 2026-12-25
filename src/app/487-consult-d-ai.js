@@ -78,12 +78,14 @@ async function cnStage(run,steps,start,go){const ctrl=new AbortController();TEAM
   try{await new Promise(q=>setTimeout(q,40));/* the line above is seen before the page is busy measuring */const X=await consultSheetsSoft(run.plan,()=>ctrl.signal.aborted);if(!X)throw new Error('stopped');r=await cnAskAll(X.sheet,X.choices,X.notes,{ask:q=>(CN_STAND.ask?CN_STAND.ask(q):cnAskService(q,ctrl)),signal:ctrl.signal,tick:(n,all)=>say(`Consultants: ${n} of ${all} have answered`)});run.consult={notes:r.notes,asked:r.asked,usd:r.usd,why:r.why};run.usage.requests+=r.asked.filter(q=>q.usage).length;run.usage.usd+=r.usd}
   catch(e){if(!ctrl.signal.aborted)console.error('consult',e);run.consult={notes:null,asked:[],usd:0,why:String(e&&e.message||e)}}
   finally{TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;WHOLE.cn='';run.whole.used=Date.now()-WHOLE.t0}
+  const kept=()=>{const q=run.consult.notes.notes.find(z=>z.who==='struct');q.checked.fellback.push('struct.bay');q.how='The AI chose another spacing, but it was not drawn, so the first one was kept.'};
   /* another spacing was chosen: the fixed steps draw the building again from the start with it, and the first one is kept until they have finished */
   const n=run.consult.notes&&run.consult.notes.notes.find(q=>q.who==='struct'),bay=n&&n.by==='ai'&&n.pick?+n.pick['struct.bay']:0;
   if(bay&&start&&!ctrl.signal.aborted){const old=JSON.stringify(run),at=teamIn(run,()=>structCfg().bay);if(bay!==at){const plan=JSON.parse(start);ensureBld(plan);const max=Math.max(structCfg().max,bay+CN_BAYMORE);plan.bld.struct=Object.assign({},plan.bld.struct,{bay,max});const fresh=teamNew(steps,{mode:'auto',stages:2,brief:run.brief});
       ['steps','rounds','issues','closed','seen','conflicts','log','hold','status','why','phase','wave'].forEach(k=>{run[k]=fresh[k]});delete run.reviewed;delete run.first;delete run.at;delete run.own;delete run.pause;delete run.end;run.plan=plan;WHOLE.cn=`Drawing again with columns ${cnM(bay)} apart`;await go(run,steps);WHOLE.cn='';
-      if(run.status!=='done'||run.whole.none){const o=JSON.parse(old);Object.keys(run).forEach(k=>{if(!(k in o))delete run[k]});Object.assign(run,o);const q=run.consult.notes.notes.find(z=>z.who==='struct');q.checked.fellback.push('struct.bay');q.how='The AI chose another spacing, but it was not drawn to the end, so the first one was kept.'}
+      if(run.status!=='done'||run.whole.none){const o=JSON.parse(old);Object.keys(run).forEach(k=>{if(!(k in o))delete run[k]});Object.assign(run,o);kept()}
       else run.consult.redrawn=bay}}
+  /* no second drawing: the run was continued after a Stop, or stopped as the answers came. The note is not to say that the AI's spacing is the one drawn */else if(bay&&bay!==teamIn(run,()=>structCfg().bay))kept();
   /* Stop in this stage has done what the panel says: it ended the AI's part and keeps the building. It is not to end the last part, which shows that building, as well */if(WHOLE.halt===run)WHOLE.halt=null;teamSave(run)}
 {const base=wholeNow;wholeNow=function(){return WHOLE.cn||base.apply(this,arguments)}}
 /* the open panel lists parts that are all finished by then, so it says what is still going on */
