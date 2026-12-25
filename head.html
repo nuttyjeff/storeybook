@@ -593,10 +593,10 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   input,textarea,select{font-size:16px!important}
   #main .notes-ta{min-height:96px;height:120px;max-height:30vh;font-size:16px;line-height:1.4}
   #main .pin-item textarea{min-height:40px;max-height:25vh}
-  #main:has(textarea:focus,input:focus) .drawer{max-height:40vh}
+  :is(html.kbd #main,#main:has(textarea:focus,input:focus)) .drawer{max-height:40vh}
   /* sheets leave at least 45% of a small phone for the plan (header ≈ 109 px + bar 64 px are fixed); their contents scroll */
   #main .drawer,#main .psheet{max-height:max(130px,calc(55vh - 220px))!important}
-  #main:has(textarea:focus,input:focus) .drawer{max-height:40vh!important}  .drawer .tabsw,.drawer>.tabs,.psheet .tabs{flex:none}.tabs button{flex:none}
+  :is(html.kbd #main,#main:has(textarea:focus,input:focus)) .drawer{max-height:40vh!important}  .drawer .tabsw,.drawer>.tabs,.psheet .tabs{flex:none}.tabs button{flex:none}
   #main .hint{display:none}
   /* Details field grids never grow past the sheet: a wide neighbour must not push the Label field off the right edge */
   #main .fld{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#main .fld3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -631,7 +631,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   /* the Sun bar stays above the bottom bar and scrolls when the short screen cannot show all its rows */
   #main .sun-bar{max-height:calc(100% - var(--mb) - 64px);overflow-y:auto}
   html.kbd #main .drawer,html.kbd #main .psheet{bottom:4px!important}
-  #main:has(textarea:focus,input:focus) .drawer{max-height:none!important}
+  :is(html.kbd #main,#main:has(textarea:focus,input:focus)) .drawer{max-height:none!important}
   #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .esc{right:calc(40vw + 16px)}
   #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .esc-all{right:auto}
   #main:has(.drawer:not([hidden]),.psheet:not([hidden])) .toast{top:8px}

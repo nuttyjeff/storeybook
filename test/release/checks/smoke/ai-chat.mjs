@@ -155,7 +155,7 @@ export const checks=[
        F.got.length===2&&/overlap/.test(second)&&/outside every room/.test(second)&&r.bx===126000&&r.dx.join()==='122000'&&r.left===0&&r.corrected&&r.clean&&!r.warn&&r.gone,{...r,requests:F.got.length})}finally{F.close()}}
   return R}},
   /* 4.6.1: the AI's command layer covers what a user can do by hand: every command runs clean on a small plan and has its effect */
-{id:'s-ai-commands',from:'desktop',open:{sample:true},
+{id:'s-ai-commands',from:'desktop',open:{sample:true,costAI:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
   {const r=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t));const X=200000;const run=c=>o.aiRun(c);const errs=[];const R1=run([
       {do:'room',name:'Cmd A',x:X,y:0,w:8000,h:6000},{do:'room',name:'Cmd B',x:X+8000,y:0,w:6000,h:6000},{do:'wall',pts:[[X,8000],[X+3000,9000],[X+6000,8000]],curved:true,height:1200},
@@ -168,7 +168,7 @@ export const checks=[
       {do:'pin_resolve',no:o.S().pins.at(-1).no,done:true},{do:'snapshot',name:'cmd snap'},{do:'layer',name:'grid',on:false},{do:'layer',name:'grid',on:true},{do:'cost',type:'aa',rate:1000,gfa:'internal'},
       {do:'check',what:'clashes'},{do:'check',what:'schedule'},{do:'check',what:'exits'},{do:'check',what:'mig'},{do:'check',what:'items',room:'Cmd A'},{do:'bogus'}]);
      const S2=o.S(),g=id=>S2.objs.find(x=>x.id===id),two2=two.map(x=>g(x.id));const res={e1:errs,e2:R2.err,arr1:arr.length,arr2:S2.objs.filter(x=>x.arr&&x.x>=X).length,aligned:two2[0].y===two2[1].y,grouped:!!two2[0].gid&&two2[0].gid===two2[1].gid,crates:S2.objs.filter(x=>x.code==='ZZT900').length,
-       floor:g(A.id).floorCol,wallc:g(B.id).wallCol,txt:g(txt.id).text,zone:g(B.id).zone,pin:S2.pins.at(-1).done,curve:S2.objs.some(x=>x.t==='wall'&&x.curve&&x.h===1200),trunk:S2.objs.some(x=>x.t==='trunk'),dim:S2.objs.some(x=>x.t==='dim'),sec:!!(S2.section&&S2.section.on),notes:S2.notes,exit:S2.objs.some(x=>x.exit&&x.x===X+4000),lib:o.LIB().some(l=>l.code==='ZZT900'),info:R2.info.length,infoItems:/Items in "Cmd A" \(\d+\)/.test(R2.info.join('|')),cost:o.costCalc().basis};
+       floor:g(A.id).floorCol,wallc:g(B.id).wallCol,txt:g(txt.id).text,zone:g(B.id).zone,pin:S2.pins.at(-1).done,curve:S2.objs.some(x=>x.t==='wall'&&x.spline&&x.h===1200),trunk:S2.objs.some(x=>x.t==='trunk'),dim:S2.objs.some(x=>x.t==='dim'),sec:!!(S2.section&&S2.section.on),notes:S2.notes,exit:S2.objs.some(x=>x.exit&&x.x===X+4000),lib:o.LIB().some(l=>l.code==='ZZT900'),info:R2.info.length,infoItems:/Items in "Cmd A" \(\d+\)/.test(R2.info.join('|')),cost:o.costCalc().basis};
      /* tidy: this ran outside a preview, so remove what it made */const L=o.LIB();const i=L.findIndex(l=>l.code==='ZZT900');if(i>=0)L.splice(i,1);S2.objs=S2.objs.filter(x=>!((x.x!=null&&x.x>=X-1000)||(x.pts&&x.pts[0][0]>=X-1000)||(x.a&&Array.isArray(x.a)&&x.a[0]>=X-1000)));S2.pins=[];S2.notes='';delete S2.section;delete S2.cost;o.render();return res});
    add(R,'s-ai-commands','AI commands: draw (curved wall, trunking, dimension, section, text, pin), edit (editable array, align, group, duplicate, paint, set), records, layers, library and five checks all run; an unknown command is reported, not fatal',
      r.e1.length===0&&r.e2.length===1&&/bogus/.test(r.e2[0])&&r.arr1===6&&r.arr2===9&&r.aligned&&r.grouped&&r.crates===3&&r.floor==='#ffcc00'&&r.wallc==='#112233'&&r.txt==='bye'&&r.zone==='black'&&r.pin&&r.curve&&r.trunk&&r.dim&&r.sec&&r.notes==='by AI'&&r.exit&&r.lib&&r.info===5&&r.infoItems&&r.cost==='int',r)}

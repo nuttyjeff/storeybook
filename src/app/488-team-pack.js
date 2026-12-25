@@ -1,6 +1,6 @@
 /* ================= the consultants that are ready to use =================
    Owner, 25 Dec 2026: "cant we get some agents already set up for them to select if they want to use them or not?" and "these agents should already be pre-trained by us,
-   just an option for them to use". Eight, all on until the person switches one off, which asks first (his words the same day); the choice stays in this browser. Used by the AI Connector (585), and read by the tests.
+   just an option for them to use". Seven now, eight with the Cost consultant (471-cost-help.js), all on until the person switches one off, which asks first (his words the same day); the choice stays in this browser. Used by the AI Connector (585), and read by the tests.
    A pack is what StoreyBook gives an AI that works as one of them. It is put together here from what the app already has, so there is no second copy to go stale: the
    role and the two stages from the design team (476), StoreyBook's own routing, the checks of the design review, the lessons from the trial buildings, and the rules in
    use of its discipline. It does not change the AI model itself, so the page says "Ready-made by StoreyBook", not trained, until a pack has a score behind it */
@@ -13,7 +13,7 @@ const TEAM_READY=[
   {id:'elec',slug:'elec',name:'Electrical engineer',line:'Power, lighting, data, security',does:'lays out power, lighting, data and security, and finds desks and rooms left without',stay:'Design the whole building still draws power, lighting, data and security.',ask:['which desks have no power?','does this building need a substation?'],d:['elec']},
   {id:'pf',slug:'pf',name:'Plumbing and fire engineer',line:'Water, drainage, sprinklers',does:'lays out water, drainage and sprinklers, and knows where our fire rules ask for them',stay:'Design the whole building still draws water and drainage, and sprinklers where they are needed.',ask:['does this building need sprinklers, and why?','can every toilet drain to a stack?'],d:['plumb','fire']},
   {id:'cost',slug:'cost',name:'Cost consultant',line:'Quantities, and cost from rates you give',does:'reads the cost plan and comments on quantities and rates',stay:'The cost plan still counts and prices as before.',ask:['what costs the most so far?','which rates are still missing?'],d:['cost']},
-  {id:'review',slug:'review',name:'Reviewer',line:'Finds what is wrong and whose it is',does:'checks every part of the plan and leaves a pin for whoever must put it right',stay:'The design review in the app still runs as before.',ask:['what must be put right first?','who has the most to put right?'],d:[]}];
+  {id:'review',slug:'review',name:'Reviewer',line:'Finds what is wrong and whose it is',does:'checks every part of the plan and leaves a pin for whoever must put it right',stay:'The design review in the app still runs as before.',ask:['what must be put right first?','who has the most to put right?'],d:[]}].filter(t=>COST_AI||t.id!=='cost');
 const teamReady=k=>TEAM_READY.find(t=>t.id===k||t.slug===k)||null;
 const TEAM_ONKEY='osk-team';
 function teamSw(){try{const o=JSON.parse(store.get(TEAM_ONKEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}}
