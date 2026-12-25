@@ -3,6 +3,14 @@
 The exact forms the AI consultants work with, so that the app (`src/app/487-consult-*.js`) and the tests and marking can be built at the same time.
 A change to a form changes this file in the same commit.
 
+## Who the consultants are (owner, 25 December 2026)
+
+Five, in this order: `arch` Architect, `facade` Facade designer, `struct` C&S engineer, `mech` Mechanical engineer (air conditioning and ventilation, plumbing, fire services), `elec` Electrical engineer.
+
+- Plumbing and fire are part of `mech`. The old id `pf`, and `plumb` and `fire`, mean `mech` wherever an id is read (`cnId`).
+- There is no reviewer. What still needs putting right across disciplines is `notes.checks`, "StoreyBook's checks": a plain part after the five notes, not a person and not an AI. The old id `review` does not fail: it asks nobody.
+- The window and the report say once, at the top: "These consultants are AI, not people."
+
 ## How to make them with nobody at the screen
 
 Open the test build in a browser, load nothing, and call one function with a saved plan (the parsed JSON of a plan file, or `run.plan`):
@@ -25,13 +33,13 @@ sheet = {
   building: {kind, place: 'whole'|'floor', use: 'office'|'school'|'hotel'|...|null, storeys, basements, people|null, request},
   figures:  [{id, who, name, value, unit, text, from, rules, list?}],
   rules:    [{id, say}],
-  joins:    [{who, id, text, uses, must?}],
-  open:     [{to, text, uses}]
+  joins:    [{who, part?, id, text, uses, must?}],
+  open:     [{to, part?, text, uses}]
 }
 ```
 
 **figures.** `id` belongs to that figure for good: `A3` is always the height of the top floor. A figure that cannot be measured is left out, so numbers may be missing in the row.
-The letter says whose it is: A architect, S structure, M mechanical, E electrical, P plumbing and fire, F facade designer, R reviewer. Any consultant may use any figure.
+The letter says whose it is: A architect, S structure, M mechanical (air), E electrical, P mechanical (plumbing and fire), F facade designer, R StoreyBook's checks. `who` is the consultant's id: `P1` has `who: 'mech'`, `R1` has `who: 'checks'`. Any consultant may use any figure.
 `value` is a plain number in `unit` (`m`, `mm`, `m²`, `%`, `VA`, `S$`, or empty for a count or a ratio). `text` is the same as a reader sees it.
 With `list: true` the `text` is a short list (floor by floor, or room by room) and `value` is the number behind it: `A24` ways out of each floor, `A25` the longest corridor past its last exit,
 `S8` columns inside rooms, `M6`, `E8` and `P6` where the air handling, telecom, pump and tank rooms are and what their doors open to, `E10` and `A28` the other electrical, communications and plant rooms, each with what stands beside, above and below it, `E9` what lies over the electrical rooms, `F1` the outside floor by floor, `F4` the glass on each side, `F5` the ways in, `P7` the farthest fitting
@@ -51,7 +59,7 @@ from its drain pipe.
 
 **rules.** Only rules marked "In use" in `docs/rules/`. `say` is what the rule is about, in plain words. The full rule text is sent to the AI beside the sheet.
 
-**joins.** Sentences the app has already worked out by putting facts together, each true for this plan. `uses` lists the figure and rule ids it stands on. `must: 1` marks one that decides something. `who` and `id` name it, for example `pf` and `spr`.
+**joins.** Sentences the app has already worked out by putting facts together, each true for this plan. `uses` lists the figure and rule ids it stands on. `must: 1` marks one that decides something. `who` and `id` name it, for example `mech` and `spr`. Two have `who: 'checks'`: what the app's own checks add up to, and where to start.
 
 **open.** What is not right on the plan now, all of it, the same fault on several floors said once: first what a rule in use asks for and is not drawn, then the app's own design review. `to` is the consultant who must put it right.
 
@@ -76,7 +84,7 @@ The same form whether a fixed step wrote it (`by: 'fixed'`) or the AI (`by: 'ai'
 
 ```
 note = {
-  v: 1, who: 'arch'|'facade'|'struct'|'mech'|'elec'|'pf'|'review', title, by: 'fixed'|'ai',
+  v: 1, who: 'arch'|'facade'|'struct'|'mech'|'elec', title, by: 'fixed'|'ai',
   say,                              // a few words, shown when the note is folded
   how,                              // how the choice was made. A fixed step says it was one
   chose:   [{text, uses}],
@@ -88,11 +96,19 @@ note = {
   confirm: [{text, uses}],          // what a real consultant must confirm
   checked                           // only when by is 'ai': see below
 }
-notes = {v: 1, at, client, notes: [seven notes, in the order above], figures, rules}
+notes = {v: 1, at, client, notes: [five notes, in the order above], checks, figures, rules}
 client = {v: 1, by, is: [..], why: [..], gives: [..], settle: [..]}   // each a list of {text, uses}
+checks = {v: 1, title, n, say, how, why: [{text, uses}],
+          first: {to, text, uses, do}|null,    // start here
+          by: [{who, n}],                      // how many for each consultant, the most first
+          open: [{to, text, uses, do}],        // every one of them; left out of what is saved with the plan
+          confirm: [{text, uses}]}
 ```
 
-**finds.** `to` is the consultant who must put it right: one of the consultants, not the reviewer, and it may be the writer. `text` says what is wrong, with the floor. `do` is the change, in one sentence.
+**The mechanical engineer's note has three parts.** `parts: [{id: 'air'|'plumb'|'fire', name, say, how, more, by?}]`, and every line of the note (`chose`, `why`, `gives`, `assumed`, `asks`, `finds`, `confirm`) has `part`, one of those ids.
+Its lists are as long as the two notes it replaces: up to three reasons for air and three for plumbing and fire, and up to five finds in each part. `more` counts the finds that are not in the note. The other notes have no `parts`.
+
+**finds.** `to` is the consultant who must put it right: one of the consultants, and it may be the writer. `text` says what is wrong, with the floor. `do` is the change, in one sentence.
 With no AI they come first from what a rule in use asks for and is not drawn (a stair, the sprinklers, a pump room, a telecom room), then from the app's own design review: each open must-fix or should-fix issue goes in the note of the consultant it belongs to, the must-fix ones first.
 The note shows them under "Needs putting right" only when there is something.
 
@@ -115,7 +131,7 @@ One JSON object, nothing round it:
 The app then checks it:
 
 - a reason or a find that names no figure and no rule on the sheet is taken out;
-- more than five finds (eight for the reviewer): the first ones are kept;
+- more than five finds in one answer: the first ones are kept;
 - a sentence with a number that is neither on the sheet (in `text`, `value`, or a join) nor in the text of a rule it was given is taken out, and the note says how many were;
 - an unknown choice falls back to the one drawn, and the note says so;
 - `to` must be one of the consultants, or `client`;
@@ -130,16 +146,17 @@ const r = await page.evaluate(async p => {
   window.__consultAsk = async req => ({text: JSON.stringify(myAnswer(req)), usage: null})   // the stand-in
   return window.__osp.consultRun(p, {ask: window.__consultAsk})
 }, plan)
-// r = {sheet, choices, notes, asked: [{who, pack, chars, ms, usage, err}], packs, usd, why}
+// r = {sheet, choices, notes, asked: [{who, part?, pack, chars, ms, usage, err}], packs, usd, why}
 ```
 
-- `consultRun(plan, opts)` is in the test build only. It works on a copy, as `consultSheets` does, runs the architect first and then the other six at once, checks every answer, and gives back the notes. The plan is not redrawn and nothing is shown.
-- `opts.ask(req)` stands in for the network call. `req = {who, title, system: {core, own}, user, sheet, choices}`: `core` is the text shared by all seven, `own` is that consultant's, `user` is what is asked. It gives back `{text, usage}`: the raw answer as a string, and the tokens or null. To test a failure it throws; to test a slow answer it waits.
+- `consultRun(plan, opts)` is in the test build only. It works on a copy, as `consultSheets` does, runs the architect first and then the others at once, checks every answer, and gives back the notes. The plan is not redrawn and nothing is shown.
+- `opts.ask(req)` stands in for the network call. `req = {who, part?, title, system: {core, own}, user, sheet, choices}`: `core` is the text shared by all of them, `own` is that consultant's, `user` is what is asked. It gives back `{text, usage}`: the raw answer as a string, and the tokens or null. To test a failure it throws; to test a slow answer it waits.
 - With no `opts.ask` the real AI service is called, by the same path a person's press takes. That spends money and is only for an approved run, with `?ainext=1` and the AI's switch on.
-- `opts.who` is a list of ids. Only those consultants are asked, the architect still first if he is in it; the others keep their fixed notes. Left out: all seven: `arch`, `facade`, `struct`, `mech`, `elec`, `pf`, `review`. The cost consultant is not one of them while the app's AI does not help with costs (`COST_AI`, 25 December 2026), and there is no price on the sheet.
+- `opts.who` is a list of ids. Only those consultants are asked, the architect still first if he is in it; the others keep their fixed notes. Left out: all five: `arch`, `facade`, `struct`, `mech`, `elec`. `pf` asks `mech`; `review` asks nobody. The cost consultant is not one of them while the app's AI does not help with costs (`COST_AI`, 25 December 2026), and there is no price on the sheet.
+- **The mechanical engineer is asked twice**, at the same time: the rules and packs for air, plumbing and fire come to about 60,000 characters, and a request holds 36,000. `req.part` is `'air'` or `'pf'` (plumbing and fire). The two answers are joined into the one note, so each may give three reasons and five finds. If one fails, that part of the note is the fixed one, `note.held` says so, and `note.parts[i].by` says who wrote each part. A whole building is six requests.
 - `opts.pack` is true when left out. The consultant's ready-made pack, `teamPack(id)` in `src/app/488-team-pack.js`, is added at the end of `system.own`. `false` leaves that text out and changes nothing else: room for it is kept either way, so the rules sent are the same. The rules in a pack may be named in an answer; a number in its other text may not.
-- `packs` in the result is `{id: {v, chars}}` for each one asked with its pack, and `null` for one asked without: `opts.pack` was false, the build has no pack for it, or it could not be read or did not fit in the 36,000 characters of a request.
-- `consultPack(f)` in the test build puts a stand-in in place of `teamPack`; `consultPack(null)` takes it out.
+- `packs` in the result is `{id: {v, chars}}`, with `mech` for the air half and `mech.pf` for the plumbing and fire half, for each one asked with its pack, and `null` for one asked without: `opts.pack` was false, the build has no pack for it, or it could not be read or did not fit in the 36,000 characters of a request.
+- `consultPack(f)` in the test build puts a stand-in, `f(id, part)`, in place of `teamPack`; `consultPack(null)` takes it out.
 - `opts.wait` is the longest one answer may take, in seconds. After it, or after a failure, that consultant's note is the fixed one (`by: 'fixed'`), and `asked` says why.
 
 `consultRun` comes with the slice "The AI chooses and explains". Its form here is what will be built.
