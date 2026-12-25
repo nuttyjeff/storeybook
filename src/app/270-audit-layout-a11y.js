@@ -167,7 +167,7 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
   if(PHONE()&&sel.size&&!S.locked)h=`<div class="macts"><button class="btn" type="button" data-mact="rot">↻ Rotate</button><button class="btn" type="button" data-mact="dup">⧉ Duplicate</button><button class="btn danger" type="button" data-mact="del" style="color:var(--del)">Delete</button></div>`+h;
   el.innerHTML=h;annotateInfo(el);{const one=selList();if(one.length===1&&isCCTV(one[0]))schedulePOV()}
 }
-let editSession=false,edWall=null;
+let editSession=false,edWall=null,edFirst=null;
 /* a room or wall being given a size by typing: its corners and the doors and windows as they were when the typing began, put back before each figure (1, 10, 100 ... on the way to 10000), so only the last one counts */
 function edKeep(o){if(!edWall||edWall.o!==o)edWall={o,pts:clone(o.pts),ops:S.objs.filter(x=>isOpening(x)||isWallMount(x)).map(x=>[x,x.x,x.y,x.r])};else edWall.ops.forEach(([x,a,b,r])=>{x.x=a;x.y=b;x.r=r});return edWall.pts}
 $('#p-sel').addEventListener('focusin',e=>{if(e.target.matches('[data-f]'))editSession=false});
@@ -182,7 +182,7 @@ $('#p-sel').addEventListener('input',e=>{
   if(o.t==='room'&&(f==='rw'||f==='rd')&&confRsStart(o))return;
   /* a minus sign on its own is not an empty box, and none of these can be below zero: kept as it was until the figure is a real one, and said when the box is left (below) */
   if(e.target.type==='number'&&(e.target.validity.badInput||num(e.target.value,0)<0&&edMin(o,f)))return;
-  if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null}
+  if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null;edFirst=f==='name'&&o.t==='room'&&!roofMode?rmFirst(S,o)&&o.id:null}
   const v=e.target.value;
   if(f==='curve'&&o.t==='wall'){if(e.target.checked){o.spline=true;o.bulge=[]}else delete o.spline;markDirty();clashDirty=true;render();renderInspector();return}
   if(f==='ment'&&o.t==='room'){if(v)o.ent=v;else delete o.ent;markDirty();render();renderInspector();return}
@@ -205,7 +205,7 @@ $('#p-sel').addEventListener('input',e=>{
     else if(f==='rate')o.rate=v===''?null:num(v,null);
     else o[f]=v;
   }else if(o.t==='room'){
-    if(f==='name')o.name=v;else if(f==='raise'){const n=num(v,0);o.raise=n>0?n:0}else if(f==='fc'){const n=num(v,NaN);if(!(n>0))return;o.fc=fcClamp(n)}else{const n=num(v,NaN);if(!(n>0))return;const was=edKeep(o),b=bboxPts(was);if(was.length===4&&was.every(p=>(p[0]===b.x0||p[0]===b.x1)&&(p[1]===b.y0||p[1]===b.y1))){/* its corners keep their order, so the doors and windows go with their walls */o.pts=was.map(p=>f==='rw'?[p[0]===b.x1?b.x0+n:p[0],p[1]]:[p[0],p[1]===b.y1?b.y0+n:p[1]]);followWall(o,was)}else{const x1=f==='rw'?b.x0+n:b.x1,y1=f==='rd'?b.y0+n:b.y1;o.pts=wtRect(o,rectP(b.x0,b.y0,x1,y1))}}
+    if(f==='name'){o.name=v;if(edFirst===o.id){const t=S.bld.typical.find(x=>x.id===o.id);if(t)t.name=v}}else if(f==='raise'){const n=num(v,0);o.raise=n>0?n:0}else if(f==='fc'){const n=num(v,NaN);if(!(n>0))return;o.fc=fcClamp(n)}else{const n=num(v,NaN);if(!(n>0))return;const was=edKeep(o),b=bboxPts(was);if(was.length===4&&was.every(p=>(p[0]===b.x0||p[0]===b.x1)&&(p[1]===b.y0||p[1]===b.y1))){/* its corners keep their order, so the doors and windows go with their walls */o.pts=was.map(p=>f==='rw'?[p[0]===b.x1?b.x0+n:p[0],p[1]]:[p[0],p[1]===b.y1?b.y0+n:p[1]]);followWall(o,was)}else{const x1=f==='rw'?b.x0+n:b.x1,y1=f==='rd'?b.y0+n:b.y1;o.pts=wtRect(o,rectP(b.x0,b.y0,x1,y1))}}
   }else if(o.t==='wall'&&f==='setback'){const n=num(v,NaN);if(v===''||!(n>0))delete o.setback;else o.setback=Math.round(n);
   }else if(o.t==='wall'){const n=num(v,NaN);if(f==='bulge'){if(!isFinite(n))return;o.bulge=[n];markDirty();clashDirty=true;render();return}if(!(n>0))return;
     if(f==='th')o.th=n;
