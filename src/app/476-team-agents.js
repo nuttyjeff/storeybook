@@ -34,10 +34,12 @@ const teamHasRooms=p=>{ensureBld(p);return p.bld.levels.some(l=>(floorObjsOf(p,l
 function teamSpr(b,p){p=p||S;const n=(b.storeys||1)+(b.basements||0);if(teamHasRooms(p))return sprNow(typeof b.sprinklers==='boolean'?{said:b.sprinklers}:{},p);const l=p.bld.levels.findIndex(q=>q.kind!=='B');return sprOf({storeys:b.storeys,basements:b.basements,area:(b.area_m2||0)/n,said:b.sprinklers,homes:sprHomes([b.use,b.prompt].join(' '))&&!/office|hotel|clinic|school|shop/i.test(b.use||''),ftf:l<0?0:levelStack(p.bld)[l].ftf-slabAbove(p.bld,l)+(+p.bld.slab)})}
 /* why the brief is not enough to start, or '' */
 function teamBriefNeed(b,has){if(has)return'';const m=[];if(!b.storeys)m.push('the number of storeys');if(!b.area_m2)m.push('the total floor area');return m.length?`Type ${m.join(' and ')}: a new building needs ${m.length>1?'them':'it'}.`:''}
+/* what was worked out for another plan is forgotten */
+function teamFresh(){PLAN_REV++;clashDirty=svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';svcDropRebase()}
 /* ---- the working copy: run fn with the run's plan in place of the user's, with nothing drawn and nothing saved, then put everything back ---- */
 function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   const k={S,roofMode,roofRefObjs,past,future,pastBytes,sel,dirty,is3D,RS,pn:$('#pname').value,wr:WALK.roof,sz:P.layers.secz,ld:LIB.length},ui=[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib],no=()=>{};
-  const fresh=()=>{PLAN_REV++;clashDirty=svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';svcDropRebase()};
+  const fresh=teamFresh;
   render=renderInspector=renderFloorUI=toast=autosave=build3D=schedule3D=setTool=walkStop=drawNorth=renderLib=no;markDirty=checkpoint=()=>{PLAN_REV++};
   S=run.plan;roofMode=false;roofRefObjs=[];past=[];future=[];pastBytes=0;sel=new Set();is3D=false;RS=null;fresh();
   try{ensureBld(S);return fn()}

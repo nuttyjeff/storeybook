@@ -64,11 +64,11 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   if(typeof over!=='string'){const pend=AI.files.find(f=>f.kind==='site'&&!f.placed&&f.sp);if(pend){spOpenFile(pend,()=>aiSend());toast('Check the site outline and give its scale first');return}}
   /* a price is asked for while the AI does not help with costs (471-cost-help.js) */if(typeof over!=='string'&&!AI.files.length&&costAsked(q)){ta.value='';aiAddMsg('me',q);aiAddMsg('ai',COST_NO);return}
   /* on the shared credits, requirements in any form (Excel, Word, PDF, text, with drawings or not) go to the design agent, which may ask before it designs */
-  /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&ivDocs(q)){ta.value='';return}if(typeof over!=='string'&&NEWCHAT&&ncNoFile(q))return;
+  /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&!aiIsP()&&ivDocs(q)){ta.value='';return}if(typeof over!=='string'&&NEWCHAT&&ncNoFile(q))return;
   if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc'))return aiDesignStart({q,files:AI.files.slice()});
   /* "a building like the CMPB, on this plot" with no AI connected: designed here (578-like-building.js) */if(typeof over!=='string'&&q&&likeTry(q)){ta.value='';return}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
-  if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
+  if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&!aiIsP()&&interviewTyped(q)){ta.value='';return}
   if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
   /* "show me level 3 in 3D": the view moves, the plan does not (605-show-me.js) */if(typeof over!=='string'&&q&&shwTry(q)){ta.value='';return}
   if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q,{judge:aiCfg().ask===false})}
@@ -99,12 +99,13 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   const t0=performance.now();const secs=()=>((performance.now()-t0)/1000).toFixed(0);let pre=null;try{const out=await aiChat(msgs,(n)=>aiState(`Writing… ${n} tokens · ${secs()} s`),null,PX&&(drs.length||REF)?{importTool:drs.length?aiImportTool(drs):null,web:REF}:null);let j=aiParse(out);
     if(j.__tool==='import_drawing'){const inp=j.input||{};aiState('');setTimeout(()=>aiImportStart({q,files:drs,floors:inp.floors,notes:inp.notes||q,quiet:true}),0);return}
     /* a building on a bare plan waits for its brief */if(!AI.briefOn&&ivHeld(j.commands,q)){aiState('');setTimeout(()=>ivAsk(q,{judge:aiCfg().ask===false}),0);return}
-    pre=aiPre();let res=aiRun(j.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):null,rounds=0;let reply=j.reply,info=res.info||[];
+    pre=aiPre();let res=aiRun(j.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):null,rounds=0;let reply=j.reply,info=res.info||[];const told=new Set(info.filter(t=>SAID_RX.test(t)));
     /* the agent loop: check the result, hand the problems back, apply the fixes, check again */
-    while(issues&&(issues.length||info.length)&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;const n0=issues.length,asked=!n0;aiState(n0?`Check ${rounds} of ${aiRounds()}: ${n0} problem${n0>1?'s':''} found, asking for fixes… ${secs()} s`:`Round ${rounds}: sending the check results back… ${secs()} s`);
+    while(issues&&(issues.length||infoAsk(info))&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;const n0=issues.length,asked=!n0;aiState(n0?`Check ${rounds} of ${aiRounds()}: ${n0} problem${n0>1?'s':''} found, asking for fixes… ${secs()} s`:`Round ${rounds}: sending the check results back… ${secs()} s`);
       msgs.push({role:'assistant',content:JSON.stringify(j)},{role:'user',content:aiFixMsg(issues,res.err,info,rounds>=aiRounds())});
       try{const o2=await aiChat(msgs,(n)=>aiState(`Check ${rounds} of ${aiRounds()}: fixing ${n0} problem${n0>1?'s':''}… ${n} tokens · ${secs()} s`));j=aiParse(o2)}catch(e){if(e.name==='AbortError')break;err.push('Fix round stopped: '+aiErrText(e));break}
-      if(asked&&j.reply)reply=j.reply;info=[];if(!j.commands.length)break;res=aiRun(j.commands);log.push(...res.log);err.length=0;err.push(...res.err);info=res.info||[];issues=aiAllIssues(pre)}
+      if(asked&&j.reply)reply=j.reply;info=[];if(!j.commands.length)break;res=aiRun(j.commands);log.push(...res.log);err.length=0;err.push(...res.err);info=res.info||[];info.forEach(t=>{if(SAID_RX.test(t))told.add(t)});issues=aiAllIssues(pre)}
+    /* which floor a new name is on, after the last round (510) */info=info.filter(t=>!NAMED_RX.test(t)&&!SAID_RX.test(t)).concat([...told],rmNamedSay(rmNames(pre.S),rmNames())||[]);
     /* a reference build is looked at before it is shown (Jeff, 11 Dec 2026: the model said it had done well without ever seeing the result): the building is photographed from three sides and the pictures go back to the model, which says what differs from the references and sends fixes. Up to two looks */
     if(REF&&log.length&&aiCfg().loop!==false)for(let v=1;v<=2;v++){aiState(`Looking at the result, ${v} of 2… ${secs()} s`);let shots=[];try{shots=await aiRefShots()}catch(e){}if(!shots.length)break;
       msgs.push({role:'assistant',content:JSON.stringify(j)},{role:'user',content:AI_REF_LOOK(shots.length),images:shots});
