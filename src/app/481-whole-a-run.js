@@ -45,16 +45,16 @@ async function wholeFit(c){/* a short trial is as busy as a long one, so that a 
   finally{WHOLE.sizing=null;AI.busy=false;AI.ctrl=null;AI.tab=null;if(long){WHOLE.at={};wholeHide()}try{aiState('')}catch(e){}}
   if(!tabs.includes(tab)){toast('The plan was closed, so its building was not designed.');return false}if(!ok){if(curTab!==tab)switchTab(tab);ask('Stopped. Nothing was drawn.');if($('#ai-panel').hidden)aiOpen();return false}
   if(curTab!==tab)switchTab(tab);if(JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec])!==was){ask('You changed the brief, so nothing was drawn. Press Design the whole building again.');return false}return true}
-async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done'){/* the plan on screen is still as it was: the panel must not say Finished yet */let w;WHOLE.landing=run;wholeUI();try{w=await wholeReady(run)}finally{if(WHOLE.landing===run)WHOLE.landing=null}if(TEAM.run!==run)return;/* another AI task began meanwhile: the result waits behind Show what is done */if(teamBusy()||AI.busy){wholeUI();return}wholeTake(run,w)}else wholeUI()}
+async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done'){/* the plan on screen is still as it was: the panel must not say Finished yet */let w;WHOLE.landing=run;wholeUI();try{w=await wholeReady(run)}finally{if(WHOLE.landing===run)WHOLE.landing=null}if(TEAM.run!==run)return;/* another AI task began meanwhile: the result waits behind Show what is done */if(teamBusy()||AI.busy){wholeUI();return}wholeTake(run,w,true)}else wholeUI()}
 /* what goes with the finished building, its outside, sheets, report card and record, worked out in parts on a copy, so that putting it on screen is one short step. null: something changed or
    failed meanwhile, and wholeTake does it all itself */
 async function wholeReady(run){const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
   try{const r=await breathe(runKeep(clone(run.plan),run),wholeReadyG(run,WHOLE.c),{stopped:()=>S!==s||PLAN_REV!==rev||TEAM.run!==run||teamBusy()||AI.busy,round:f=>{f();rev=PLAN_REV}});
-    /* the last part and the showing are two turns */await breathRest();
+    /* the last part and the showing are two turns: long enough for the page's own timers */await new Promise(r=>setTimeout(r,25));
     return r&&S===s&&PLAN_REV===rev?Object.assign(r.out,{plan:r.plan,S:s,rev}):null}catch(e){console.error(e);return null}}
 function* wholeReadyG(run,c){const look=run.whole&&run.whole.look?lookPut(run.whole.look):null;if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});yield;
   const D=wholeSum(run);D.sheets=yield*breathParts(()=>wholeSheets());yield;
-  /* the bill and the walks are asked for more than once */const K=WHOLE_KEPT={S};try{for(const f of[()=>K.cost=cpCalc(),()=>K.walks=archWalks()]){try{f()}catch(e){}yield}
+  /* the bill and the walks are asked for more than once */const K=WHOLE_KEPT={S};try{try{K.cost=cpCalc()}catch(e){}yield;try{K.walks=yield*breathParts(()=>archWalks())}catch(e){}yield;
     try{D.card=wholeCard(D)}catch(e){console.error(e)}yield;try{S.design=wholeKeep(D,c)}catch(e){console.error(e)}}finally{if(WHOLE_KEPT===K)WHOLE_KEPT=null}
   syncFloorOut(S);return{D,look,K}}
 let WHOLE_KEPT=null;
@@ -92,7 +92,8 @@ async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
   finally{run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
-function wholeTake(run,w){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
+/* soft: straight after a run, putting the plan on the page, the first look at it in 3D and the review of it are three turns, as each takes a second or so for a large building. Pressed by a person it is all done at once */
+function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
   if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
@@ -103,11 +104,12 @@ function wholeTake(run,w){run=run||WHOLE.run;if(!run||teamBusy())return;const t=
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */if(w)WHOLE.done=w.D;else{WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}
-  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;wholeLook();}
-  /* a building just made opens in the Building view, so the plan behind it was never framed: the first time 2D is opened, it is */WHOLE.fit=C.n&&run.whole&&run.whole.ao&&is3D?S.pid:null;
+  else{/* made by the app itself: a preview, not an AI preview (579) */AI.nextOwn=true;aiShow(pre,words,[wholeSay(run)],[],run.brief.prompt,null,0);AI.pending.n=C.n;AI.pending.issues=teamMust(run.issues).map(i=>i.text);AI.pending.say=wholeSay(run);aiBar();render();WHOLE.pend=AI.pending;WHOLE.kept=false;if(!soft)wholeLook();}
+  /* a building just made opens in the Building view, so the plan behind it was never framed: the first time 2D is opened, it is */const fit2=()=>{WHOLE.fit=C.n&&run.whole&&run.whole.ao&&is3D?S.pid:null},/* framed again now that the windows and bars stand where they will: only the camera moves */frame=()=>{if(is3D&&bldView&&T3&&T3.framed)frame3D('persp')};fit2();
   WHOLE.last=run;{const c=WHOLE.c;if(c){c.stage='done';c.ways=c.ways||[];c.pend=AI.pending;try{ivKeep();ivDraw(true)}catch(e){}}}
-  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */try{drvPanel();drvBadge()}catch(e){console.error(e)}drvSoon().catch(e=>console.error(e));wholeUI();
-  /* framed again now that the windows and bars stand where they will: only the camera moves */if(is3D&&bldView&&T3&&T3.framed)frame3D('persp')}
+  WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */const mine=soft?DRV.soon={S}:null;try{drvPanel();drvBadge()}catch(e){console.error(e)}wholeUI();
+  const review=()=>drvSoon().catch(e=>console.error(e));if(!soft){review();frame();return}
+  setTimeout(()=>{/* another plan was opened meanwhile */const here=()=>S===R&&curTab.S===R;try{if(here()&&C.n){wholeLook();fit2();wholeUI();frame()}}catch(e){console.error(e)}setTimeout(()=>{if(DRV.soon===mine)DRV.soon=null;if(here())review()},60)},25)}
 /* once, and only for that building: a view the person has set afterwards is never moved, nor is the view of a plan that was already drawn */
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
