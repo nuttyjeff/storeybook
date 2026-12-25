@@ -59,7 +59,7 @@ function saveTabData(t,plan){/* another window wrote this plan since this one la
   /* what is as it was keeps the mark it had, so a window only looked at never passes for later work (493-plan-later.js) */const was=SYNC_REV[key]||null,still=verStill(t,plan,key,body);if(still===2){if(t.owes&&!held)planPut(t,plan,was);if(!t.as||t.as==='fail')t.as=plan.underlay&&!plan.underlay.src?'lite':'full';return t.as}
   const rev=still?was:uid();t.rev=rev;if(!still){t.owes=true;if(t.look&&(t.mod||was))t.lookMiss=true}
   /* My plans gets the same mark; and the tab says whether it is a copy */if(!held&&(t.owes||PLANS.has(plan.pid)===rev))planPut(t,plan,rev);
-  const sy=verMark(t,plan,rev,still?t.sync&&t.sync.par||null:was),end=',"_sync":'+JSON.stringify(sy)+'}',done=(txt,how)=>{t.as=how;t.asAt=Date.now();t.sync=sy;t.mod=t.verNew=false;SYNC_BASE[key]=txt;SYNC_REV[key]=rev;syncSeen(key,rev,txt);return how};
+  const sy=verMark(t,plan,rev,still?t.sync&&t.sync.par||null:was),end=',"_sync":'+JSON.stringify(sy)+'}',done=(txt,how)=>{t.as=how;t.asAt=Date.now();t.sync=sy;t.mod=false;SYNC_BASE[key]=txt;SYNC_REV[key]=rev;syncSeen(key,rev,txt);return how};
   const txt=body.slice(0,-1)+end;if(store.set(key,txt))return done(txt,'full');
   if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},out,{underlay:Object.assign({},plan.underlay,{src:null})})).slice(0,-1)+end;if(store.set(key,lite))return done(lite,'lite')}t.as='fail';t.mod=true;return false}
 const AS={state:'idle',at:0,fileAt:0,fileNote:''};

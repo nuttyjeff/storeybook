@@ -32,7 +32,7 @@ function syncApply(t,text){
   const mine=syncNorm(plan),bt=sy&&sy.par&&h&&h.get(sy.par)||SYNC_BASE[key];let base;try{base=bt?syncNorm(JSON.parse(bt)):mine}catch(e){base=mine}
   /* another window put a different plan in this tab (it opened a file): show that plan, not a mix of the two. This window's plan is still in My plans */
   const swapped=!!(theirs.pid&&plan.pid&&theirs.pid!==plan.pid&&/* a copy given its own id there, or here (493-plan-guard.js), is still the same plan */!twinKin(theirs.pid,plan.pid,t)&&!twinKin(plan.pid,theirs.pid,t));
-  const merged=swapped?syncNorm(theirs):syncMerge(base,mine,syncNorm(theirs));SYNC_BASE[key]=text;if(sy&&sy.rev){SYNC_REV[key]=sy.rev;syncSeen(key,sy.rev,text);t.rev=sy.rev;t.sync=sy;if(sy.ver)t.ver=sy.ver}
+  const merged=swapped?syncNorm(theirs):syncMerge(base,mine,syncNorm(theirs));SYNC_BASE[key]=text;if(sy&&sy.rev){SYNC_REV[key]=sy.rev;syncSeen(key,sy.rev,text);t.rev=sy.rev;t.sync=sy}
   /* the floor on screen is this window's own */if(merged.bld&&mine.bld&&Array.isArray(merged.bld.levels)&&merged.bld.levels.some(l=>l.id===mine.bld.active))merged.bld.active=mine.bld.active;
   if(syncEq(merged,mine))return;
   /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */

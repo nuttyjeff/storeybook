@@ -26,7 +26,7 @@ const PLANS=(()=>{
     ok:()=>'indexedDB' in window,
     /* debounced: the last plan wins; the whole plan goes in as JSON text so snapshots, notes and the underlay travel with it */
     has:pid=>known.get(pid),know(pid,rev){if(rev)known.set(pid,rev);else known.delete(pid)},
-    /* m: {rev, base, ver}, see 493-plan-later.js */put(plan,m){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);if(m)revs.set(plan.pid,m);else revs.delete(plan.pid);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{/* a preview may have begun since */p=planKept(p);try{syncFloorOut(p)}catch(e){}p=discOut(p);let data;try{data=JSON.stringify(p)}catch(e){return}
+    /* m: {rev, base}, see 493-plan-later.js */put(plan,m){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);if(m)revs.set(plan.pid,m);else revs.delete(plan.pid);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{/* a preview may have begun since */p=planKept(p);try{syncFloorOut(p)}catch(e){}p=discOut(p);let data;try{data=JSON.stringify(p)}catch(e){return}
       tx('readwrite',st=>st.put(Object.assign(summarise(p),mark(p),{size:data.length,data}))).then(wrote(p)).catch(e=>console.warn('plan store',e))})},1500)},
     async list(){if(!PLANS.ok())return[];const all=await tx('readonly',st=>st.getAll());return (all||[]).map(r=>{const{data,...m}=r;return m}).sort((a,b)=>b.updated-a.updated)},
     async get(pid){return tx('readonly',st=>st.get(pid))},
@@ -50,7 +50,7 @@ async function openPlans(){closePops();$('#plans-modal').hidden=false;$('#plans-
   const kb=Math.round(rows.reduce((a,r)=>a+(r.size||0),0)/1024);$('#plans-use').textContent=rows.length?`${rows.length} ${rows.length===1?'plan':'plans'} · ${kb.toLocaleString()} KB`:''}
 async function openStoredPlan(pid){let r;try{r=await PLANS.get(pid)}catch(x){toast('Could not read that plan from this browser: '+(x&&x.message||x));return}if(!r){toast('That plan is no longer in this browser');return}
   const live=planTab(pid);if(live){if(live!==curTab)switchTab(live);$('#plans-modal').hidden=true;toast(`Switched to "${r.name}"`);return}
-  try{if(openPlanText(r.data,null,r.name,true)===true){curTab.ver=r.ver;PLANS.know(pid,r.rev)}}catch(e){toast('Could not open: '+(e.message||e));return}
+  try{if(openPlanText(r.data,null,r.name,true)===true){PLANS.know(pid,r.rev)}}catch(e){toast('Could not open: '+(e.message||e));return}
   $('#plans-modal').hidden=true}
 $('#m-plans').addEventListener('click',()=>openPlans());
 $('#f-plans')&&$('#f-plans').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=await PLANS.importAll(await f.text());toast(`Imported ${r.added} ${r.added===1?'plan':'plans'}${r.skipped?`, ${r.skipped} already here and newer`:''}`);openPlans()}catch(err){toast('Could not import: '+(err.message||err))}});
@@ -66,6 +66,6 @@ $('#plans-modal').addEventListener('click',async e=>{
     /* open in another tab: deleting it closes that tab too, so its autosave cannot bring it back */
     const other=tabs.find(t=>t!==curTab&&t.S&&t.S.pid===pid&&!twinOf(t));if(!confirm(`Delete "${r.name}" from this browser?${other?' It is open in another tab, which will close.':''} Plan files you saved are not touched.`))return;
     if(other){clearTimeout(other.asT);store.del('osk-tab-'+other.id);tabs.splice(tabs.indexOf(other),1);saveTabIndex();renderTabs()}await PLANS.del(pid);openPlans();return}
-  if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=planTab(pid);if(live){(live===curTab?S:live.S).name=p.name;{const w=keptPre(live===curTab?S:live.S);if(w)w.pre.S.name=p.name}/* the tab and My plans together, or the tab would pass for another version at the next start */live.mod=true;if(live===curTab){$('#pname').value=p.name;renderTabs();clearTimeout(asT)}saveTabData(live,live===curTab?(AI.pending?AI.pending.pre.S:S):live.S);renderTabs()}else PLANS.put(p,{rev:uid(),ver:r.ver});PLANS.flush();setTimeout(openPlans,120);return}
+  if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=planTab(pid);if(live){(live===curTab?S:live.S).name=p.name;{const w=keptPre(live===curTab?S:live.S);if(w)w.pre.S.name=p.name}/* the tab and My plans together, or the tab would pass for another version at the next start */live.mod=true;if(live===curTab){$('#pname').value=p.name;renderTabs();clearTimeout(asT)}saveTabData(live,live===curTab?(AI.pending?AI.pending.pre.S:S):live.S);renderTabs()}else PLANS.put(p,{rev:uid()});PLANS.flush();setTimeout(openPlans,120);return}
   if(act==='dup'){const r=await PLANS.get(pid);if(!r)return;const p=JSON.parse(r.data);p.pid=uid();p.name=(p.name||'Untitled plan')+' copy';delete p.saved;newTab(Object.assign({wallT:P.wallNew},migratePlan(p).plan));$('#plans-modal').hidden=true;toast(`Opened "${p.name}"`);return}
 });
