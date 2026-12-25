@@ -22,7 +22,7 @@ function discShows(o){const d=discOf(o);return!d||d.includes(DISC_VIEW)||DISC_VI
 const discHas=p=>{const f=L=>(L||[]).some(o=>o&&(o.t==='trunk'||o.t==='item'&&(isRiser(o)||isDev(o)||!!DISC_CODE[o.code])));const b=p.bld;return f(p.objs)||!!b&&(f(b.cores)||f(b.roofFit)||(b.levels||[]).some(l=>f(l.fit)))};
 /* the view goes into what is stored (file, tab, My plans) and never into the open plan itself: there it would be a step to undo and a change to every other window. An open tab holds its
    own in t.show while another is on screen. While the ways out are being marked, the view from before counts */
-const discNow=()=>EXM.on&&EXM.disc!=null?EXM.disc:DISC_VIEW;
+const discNow=()=>EXM.on&&EXM.disc!=null?EXM.disc:/* and while an AI shows another (605) */SHW&&SHW.line?shwDisc():DISC_VIEW;
 function discOut(p,t){t=t||(p===S?curTab:tabs.find(q=>q.S===p)||(p.pid?p.pid===S.pid?curTab:tabs.find(q=>q.S&&q.S.pid===p.pid):null));if(!t)return p;const v=t===curTab?discNow():t.show!==undefined?t.show:p.lookDisc,on=v!==undefined&&(!!v||discHas(p));
   if(on?p.lookDisc===v:p.lookDisc===undefined)return p;const q=Object.assign({},p);delete q.lookDisc;if(on)q.lookDisc=v;return q}
 /* a plan comes on screen: as it was left */

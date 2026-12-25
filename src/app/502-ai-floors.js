@@ -3,7 +3,7 @@
    Until 25 Dec 2026 a linked AI could only add floors on top, and "delete the third floor" typed here took the top one. The same steps as the buttons of the Floors panel (660-floors.js):
    what stood on the other floors is not touched, and a lift, stair or riser that ended on a floor that goes ends on the next one. */
 const flrUps=b=>b.levels.filter(l=>l.kind!=='B'),flrSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const flrBase=n=>String(n||'').toLowerCase().replace(/\s*(?:\d+|[a-z])$/,'').replace(/s$/,'').trim();
+const flrBase=n=>String(n||'').toLowerCase().replace(/\s*\d+$|\s+[a-z]$/,'').replace(/s$/,'').trim();
 function flrFit(arr){const gm={};return clone(arr||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o})}
 function flrCopy(l){const n={id:uid(),kind:l.kind,unique:l.unique,fit:flrFit(l.fit),names:Object.assign({},l.names||{})};if(l.unique)n.base=clone(l.base||[]);['ceiling','void','slab','facade','fcol','terrace','terraceTop','eaves'].forEach(k=>{if(l[k]!=null)n[k]=l[k]});return n}
 /* the floors as they are named now, to say what each is called afterwards */
