@@ -3,7 +3,7 @@
 /* its styles, here so the page itself stays inside its size budget. First in the head's order after the page's own, as they were there */
 {const st=document.createElement('style');st.textContent=`/* programme dialog (5.0.0): requirements in, areas and checks out */
 .prog-card{width:min(1040px,100%);max-width:none;height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;padding:0;overflow:hidden}
-.prog-head{padding:14px 20px 10px;border-bottom:1px solid var(--hair);gap:8px;flex-wrap:wrap}.prog-head h3{margin:0}
+.prog-head{padding:14px 14px 10px 20px;border-bottom:1px solid var(--hair);gap:8px;flex-wrap:wrap}.prog-head h3{margin:0}
 .prog-tabs{display:flex;gap:2px;padding:6px 12px;border-bottom:1px solid var(--hair);overflow-x:auto;flex:none}
 .prog-tabs button{flex:none;border:0;background:none;padding:7px 13px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
 .prog-tabs button.on{color:var(--ink);background:var(--fill2);font-weight:600}
@@ -23,7 +23,7 @@
 .prog-adv{margin:0 0 10px;font-size:13px}.prog-t td.why{font-size:12px;min-width:160px;white-space:normal}
 .prog-chk{display:grid;gap:4px;margin:12px 0;font-size:13px}.prog-tr{margin:0;padding-left:18px;font-size:13px}.prog-tr li{margin:3px 0}
 .prog-card .ok{color:#2f9e5b;font-weight:600}.prog-card .no{color:#d64534;font-weight:600}
-.prog-foot{padding:10px 20px 14px;border-top:1px solid var(--hair);margin:0;gap:10px;align-items:center;font-size:13px;flex-wrap:wrap}
+.prog-foot{padding:10px 14px 14px 20px;border-top:1px solid var(--hair);margin:0;gap:10px;align-items:center;font-size:13px;flex-wrap:wrap}
 @media (max-width:820px){.prog-card{height:calc(100vh - 24px)}.prog-head .btn.sm{padding-inline:8px}}`;document.querySelector('#plan-style').after(st)}
 const PROG={tab:'project',tmp:null};
 const xmlTxt=s=>String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c)).replace(/&amp;/g,'&');
