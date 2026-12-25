@@ -4,77 +4,70 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **K1. Starting rooms for schools, shops, laboratories and clinics.** (25 Dec 2026)
-  - *What it is.* When someone asks for a building and names no rooms, the app starts with a list of its own. These sizes are mine. They are not rules and no source was read for them.
-  - *Where it shows.* In the brief, each marked as assumed with a Change button, and then on the plan.
-  - *School.* 10 m² a pupil and at least 1,500 m² in all, about 1,600 m² a floor. Dining 1.9 m² a seat. At most 18 desks in a staff room. 600 pupils gives 24 classrooms on four floors.
-  - *Shop.* Store 10% of the floor (supermarket 18%), 10 to 300 m². Supermarket cold store 3%, 10 to 60 m². From 150 m², an office of 10 m² and a staff room of 12 or 20 m². One storey up to 2,000 m². A supermarket with no size gets 400 m² of sales area.
-  - *Laboratory.* 20 people if not said. One 60 m² laboratory for every 8 people, write-up rooms of up to 8 desks, equipment room 20 m², chemical store 12 m², reception 15 m², locker room and pantry 12 or 20 m² each, an office, a meeting room and a store.
-  - *Clinic.* With only an area given, about one consultation room for every 20 m² left after stairs, lifts and toilets. Hospitals are still not designed: a clinic is offered, with wards, theatres and emergency named as left out.
-  - *Office.* To fit every desk, the floor may grow to at most 2.2 times its starting size. 40 people on two floors comes to 18.9 m² a person, over your 13 m², because stairs, lifts and toilets weigh more on a small floor. The reply says so.
-  - *Options.* (a) Keep these. (b) Name the ones to change. (c) Ask someone who plans schools or laboratories to correct the list.
-  - *Cost and risk.* None in money. A wrong start gives a first plan that is too big or too small until the person changes it. Changed at any time; saved plans stay as they are.
-  - *Recommended.* (a) now, and (c) when you know someone to ask.
-  - *Meanwhile.* (a).
-- **X1. How the see-through building looks, and how long Play runs.** (25 Dec 2026)
-  - *What it is.* X-ray in the Building view draws walls and glass faintly and every duct, pipe and cable tray solid, on every floor. Play puts the building together in six steps: floors and rooms, structure, air, water and fire, power and data, outside.
-  - *Where it shows.* The X-ray tick box and the Play button in the bar of the Building view.
-  - *Why it came up.* The strengths and times were set by eye. Nobody has published figures for this.
-  - *Starting values.* Rooms and outside walls about 5% solid, structure 30%, slab edges 60%. A pipe is never thinner than 1.5 pixels on screen. While the view turns, pieces under 30 cm are left out, back a quarter of a second after it stops. Play takes about 12 seconds.
-  - *Options.* (a) Keep these. (b) Stronger walls: the building's shape reads better and the services less well. (c) A longer Play, about 20 seconds: easier to follow, slower to sit through each time.
-  - *Cost and risk.* None in money. Two short tables in the code (BX_SET, BX_STEP), changed at any time. No saved plan changes.
-  - *Recommended.* (a), and adjust after you have used it on main.
-  - *Meanwhile.* (a).
-  - *Different from SketchUp.* SketchUp's X-ray makes every face see-through. Here the services stay solid, because they are what the view is for.
-- **BR1. How close counts as "met" when a design is marked against the brief.** (25 Dec 2026)
-  - *What it is.* Every design is now marked line by line against what the person asked for: met, not met with the reason, or cannot be checked. Counts (people, storeys, rooms, car spaces) must be reached in full. Sizes need a margin, because a floor is drawn to whole column bays and a room to its neighbours. No rule gives these margins; they are mine.
-  - *Where it shows.* In "Brief: 7 of 9 met" beside Accept, in the list it opens, in the Review tab, and in what a linked AI is told.
-  - *Starting values.* Total floor area within 10%. A room is met from 90% of the area asked for. Site area within 3%. Setback within 100 mm.
-  - *Options.* (a) Keep these. (b) Tighter, such as 5% for areas: more lines read "not met" although nobody would redesign for it. (c) Wider: a building noticeably off what was asked would read as met.
-  - *Cost and risk.* None in money. One table in the code (BRIEF_TOL), changed at any time; no saved plan changes.
-  - *Recommended.* (a), and look again after the first real AI runs are scored.
-  - *Meanwhile.* (a).
-- **BR2. How much a linked AI may ask, and how often it may try again.** (25 Dec 2026)
-  - *What it is.* When a person asks Claude or another linked AI for a building, StoreyBook now sends back the questions still open, for the AI to put to the person. After the design, the AI sees what is not met and may correct it.
-  - *Where it shows.* In the person's own AI chat.
-  - *Starting values.* At most three questions at a time, those that change the building most first. Three rounds of questions at most on a floor that exists, as with the cards in StoreyBook. Three designs at most for one request, and no further one when the marks did not rise. A whole building that takes over 20 seconds answers "still drawing" and the AI asks again; the finished report is kept for 10 minutes.
-  - *Options.* (a) Keep these. (b) One question at a time: easier to answer, but many more messages. (c) All questions at once: fewer messages, but a long list many people will not finish.
-  - *Cost and risk.* Each round is a message in the person's own AI and counts towards their own allowance there, not ours. One table in the code (AIC_BRIEF, AIC_RUN), changed at any time.
-  - *Recommended.* (a).
-  - *Meanwhile.* (a). "You decide" is always an answer, and every value then taken is named as assumed.
-- **L1. Timber as the starting look of low offices.** (25 Dec 2026)
-  - *What it is.* A building designed from a sentence now gets an outside. When the person asks for none, the app picks one by kind, height and shape. A one or two storey office gets timber boards upstairs over a glass ground floor; a community building gets it up to four storeys.
-  - *Where it shows.* In the Building view, and in the brief as "Outside: ..., a starting choice" with a Change button.
-  - *Why it came up.* Timber on the outside of a building is limited by fire rules in many cases. The app has not read a Singapore rule on cladding and checks none, so its own first choice could be a wall that a fire officer would question.
-  - *Options.* (a) White walls as the start for low offices, with timber only when asked for. Safer, a little plainer. (b) Keep timber, and say in the brief that fire rules for cladding are not checked. Looks better, but the app then suggests something it cannot check. (c) Keep timber and say nothing. Not advised.
-  - *Cost and risk.* None in money. Either can be changed in one line, at any time; plans already drawn keep their look.
-  - *Recommended.* (b): the look is a picture for a first design, the note is honest, and one press changes it.
-  - *Meanwhile.* Timber is kept, and the note is added to the brief.
-- **Z5. Updating the AI Connector program on Cloudflare.** (25 Dec 2026)
-  - *What it is.* The small program on Cloudflare that passes messages between a person's AI and the open plan. It also tells the AI what StoreyBook can be asked. Its list has no site, height limit, shape, look, car park or "whole building".
-  - *Where it shows.* In the person's own AI, such as Claude: it could then ask for what is missing in the brief and design the whole building in one request.
-  - *Options.* (a) Update it on the preview site once the brief work is on main. (b) Leave it: a linked AI then keeps its short list and designs floors only.
-  - *Cost and risk.* One file changes. No new secret, limit, address or cost. The live site stays shut. Someone already linked may have to refresh the connector once in their AI. The old version can be put back.
-  - *Recommended.* (a).
-  - *Meanwhile.* Nothing is changed on Cloudflare.
-- **Q1. Starting sizes of the CMPB-like entrance on a plot.** (24 Dec 2026)
-  - *What it is.* The civic look on a drawn plot now gets a front like the CMPB's: a sand-coloured block over a deep porch, two low wings that end in large folded walls, a wide planted stair between them, a canopy and a paved forecourt. It is like the CMPB and not a copy. On a small plot parts shrink or go, and the app says what was left out: first the wide stair, then the wings, then the block.
-  - *Where it shows.* Type "Design a building like the new CMPB building in Singapore, on this plot." to the assistant, or press Build on this plot and pick the civic look.
-  - *Why it came up.* No published dimensions were used. The sizes were set by eye. The block is about a quarter of the wall behind it, 28 m wide at most. It stands 4 to 10 m forward, 8 m at most without sprinklers, and rises 2.6 to 6 m above the roof line. The porch is two floors high, or three from 5 storeys, and up to 7 m deep. The way in is 12 m wide at least. The stair is one storey high and up to 16 m long. The low wings are 9.4 to 36 m wide and one storey high, or two from 4 storeys. When you do not say, the assistant assumes 6 floors, a 3 m setback and 4 m from floor to floor.
-  - *Options.* (a) Keep these and adjust after you have used it. (b) Name the sizes to change. (c) Give a drawing with real sizes, which would be the closest match.
-  - *Cost and risk.* None in money. They are drawing sizes and not code rules. They can be changed at any time; buildings already drawn keep their shape.
-  - *Recommended.* (a).
-  - *Meanwhile.* These sizes are in use.
-- **Q2. How many stairs a long open floor gets.** (24 Dec 2026)
-  - *What it is.* The civic look on a six-sided test plot of about 16,600 m² has 14 stairs and 5 lifts at 6 floors. You noted before that it draws many. Until now it also drew a lift beside every stair; now lifts stand about 45 m apart.
-  - *Where it shows.* On every floor of a building made with the civic look on a plot, before its rooms are drawn.
-  - *Why it came up.* With no rooms yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers, or 37.5 m with them. That is half of the two-way travel distance in rule ARC-41. The 45 m between lifts is a starting value: no rule in use says how many lifts a building needs.
-  - *Options.* (a) Keep it: more stairs than you may need, but the plan still holds once rooms are drawn. (b) Assume sprinklers from the start: fewer stairs, but the design then relies on sprinklers. (c) Ask the fire consultant for another starting distance for open floors.
-  - *Cost and risk.* Each stair takes floor area. Fewer stairs without a source could fail the fire rules later. It can be changed at any time, for new buildings.
-  - *Recommended.* (a) for now, and ask the fire consultant about (c).
-  - *Meanwhile.* The distance is unchanged.
+The five below come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
+
+- **25 Dec 2026 · AC1. The price range of an office under 10 storeys.**
+  - **What it is.** After a design, the cost consultant can show a published price range per m². The app does so only for offices of 10 to 25 storeys, because the one rate it uses says so. An office of 8 storeys, the usual early-design case, shows no price.
+  - **Where it shows.** The cost plan, the report card, and the cost consultant's note.
+  - **A. Use the published range "Office, standard, outside CBD", S$3,130 to 4,950 per m² (recommended).** It is already in the approved rules (QS-R08, 1Q 2026). The note says the source gives no number of storeys. A user gets a range to start from. Risk: it may not suit a very small office.
+  - **B. Show no price under 10 storeys.** Safe, and the cost consultant has little to say.
+  - **C. You name another source.**
+  - **Changing later.** Any time. **Meanwhile:** no price, with the reason shown.
+- **25 Dec 2026 · AC2. The cost line of a barracks.**
+  - **What it is.** No approved rule has a price for a barracks.
+  - **A. Show the area, "no published rate", and a box to type your own rate (recommended).** Honest, and a colleague who knows a figure can use it.
+  - **B. Use a hostel or hotel rate as a stand-in,** once one is read and you approve it. Risk: people take it as real.
+  - **Changing later.** Any time. **Meanwhile:** A.
+- **25 Dec 2026 · AC3. What Monday's US$10 is spent on.**
+  - **What it is.** On Monday night the AI is run and scored within US$10. It was to score new wording sent to the AI. The consultants now need a first real trial.
+  - **A. Consultants first, up to US$5, wording with the rest (recommended).** You called the consultants the most important part. Some wording waits a week.
+  - **B. Wording first, consultants on 4 January.**
+  - **Meanwhile:** A, inside the same US$10. If the consultants are not ready by Monday, the money goes to the wording.
+- **25 Dec 2026 · AC4. A colleague to mark the consultants' notes.**
+  - **What it is.** Code can check that a figure is true and a rule exists. It cannot tell whether an engineer would really say it.
+  - **A. One architect or engineer reads 12 short notes, about 30 minutes, and marks each "would say this", "would not" or "wrong" (recommended).** It is the only proof that they sound like consultants.
+  - **B. Code only.** The scorecard then says that no practising consultant has judged them.
+  - **Changing later.** Any time. **Meanwhile:** B.
+- **25 Dec 2026 · AC5. What the AI consultants may cost once they are live.** Not needed until they are scored.
+  - **What it is.** Each run is paid by you. An estimate is US$0.35 a building; it was never measured. Today's limit counts requests by internet address, so nothing limits all users together.
+  - **A. At most US$1 a building, and one daily limit for everyone, a figure you set (recommended).**
+  - **B. Keep only the present limit.** Risk: no ceiling on the bill.
+  - People who link their own AI pay for it themselves either way. **Meanwhile:** preview site only.
+- **25 Dec 2026 · SB1. What "You decide" gives for the setback.**
+  - **What it is.** You asked that StoreyBook ask for a setback when a building goes on a drawn plot. It now does, with None, 3 m, 5 m, 10 m, a figure of your own, or "You decide".
+  - **Why the question came up.** "You decide" does not mean the same everywhere. In the one-sentence request ("like the new CMPB, on this plot") and in Build on this plot it is 3 m on all sides. In the longer questions it is 3 m at the sides for offices and shops (rule ARC-57), nothing on the road side, and none for other kinds of building.
+  - **A. 3 m on every side, everywhere, marked as a starting value (recommended).** One answer to one phrase. A building drawn to the very edge of its plot is harder to put right than one with a little room.
+  - **B. The rule for offices and shops, none for the rest, everywhere.** Closer to the rules in use; a barracks would stand on the boundary line.
+  - **C. Leave the two answers.**
+  - **Changing later.** Any time; saved plans keep theirs. **Meanwhile:** C.
+- **25 Dec 2026 · ST1. Is one stair to be left out of the count? For a qualified person.**
+  - **What it is.** On an open floor the app now draws as many stairs as the approved rules ask for: enough width for the people on the floor, and none too far away. Some designers count as if one stair were blocked by fire. No approved rule says so, so the app does not.
+  - **A. Keep it, and have a qualified person confirm before anyone relies on the number (recommended).**
+  - **B. Always add one stair.** Safer on paper, more floor lost, and it would be a rule nobody has given a source for.
+  - **Changing later.** Any time. **Meanwhile:** A.
+  - Starting values used beside it, all changeable: 10 m² a person when no use is named, a lift about every 45 m (rules give no number; the large six-sided test building has 4, was 5).
+- **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
+  - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
+  - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.
+  - **A. Bill it as glass wall only (recommended).** On an all-glass side the bill lists the whole area as glass wall and no windows. It then matches what is drawn. The total moves by the difference between the rate of a window and the rate of that much glass wall.
+  - **B. Keep as it is.** The bill lists windows a person cannot see in 3D. It fits a building whose glass wall has opening panels, which are bought separately.
+  - **Risk and changing later.** Either can be changed later; saved plans are not touched, only the bill worked out from them.
+  - **Meanwhile.** B, as before. No rate or cost rule was changed.
 
 ## Answered
+
+- **25 Dec 2026 · What the work is for, and its order.** The owner's words are in CLAUDE.md, "Who it is for, and what comes first": early design by colleagues and people with a plot; the AI consultants are the most important part; offices and military buildings first. Not answered, so assumed: schematic design before detailed design.
+- **25 Dec 2026 · How long the continuous work runs.** The owner: "keep running. Keep improving the app nonstop. I'll let you know when to stop." The two-day end (25 Dec, 19:30) no longer holds. The other rules stand: release, AI spending, code and cost rules, keys and Cloudflare stay the owner's.
+- **25 Dec 2026 · Setback on a drawn plot.** The owner: "in the brief when drawing a building on a plot of land, do ask if a setback from the drawn plot is required." The app assumed one without asking. It becomes a question.
+- **25 Dec 2026 · Q2. Stairs on a floor with no rooms yet.** The owner: "design according to fire code." The half distance the app used is stricter than the code. SCDF Fire Code cl. 2.2.6b (rule ARC-06, in use): the straight line to an exit is at most two thirds of the travel distance on a floor not yet divided. With it: the number and width of stairs for the people on the floor (ARC-10) and the distance between exits (ARC-45).
+- **25 Dec 2026 · Q1. Sizes of the CMPB-like front.** Kept.
+- **25 Dec 2026 · BR1. How close counts as met.** Kept: total area within 10%, a room from 90%, site area within 3%, setback within 100 mm. Look again after the first real AI runs.
+- **25 Dec 2026 · BR2. How much a linked AI may ask.** Kept: three questions at a time, three designs at most.
+
+- **25 Dec 2026 · Z5. The AI Connector program.** The owner: yes, update it for the preview. On looking, nothing had to be uploaded: the four files that run on Cloudflare are the same as those uploaded on 24 Dec. The part that changed (`mcp.js`, the list the linked AI reads) runs with the website and has been on the preview since PR 102. The entry was wrong to say that Cloudflare had to change.
+- **25 Dec 2026 · L1. Low offices start with white walls, not timber.** Timber only when asked for. No fire rule on cladding is read or checked.
+- **25 Dec 2026 · K1. Starting rooms for schools, shops, laboratories and clinics.** Kept as they are for now. The figures are in the code (480-interview-e-kinds.js, 468-arch-plan.js) and stay marked as assumed.
+- **25 Dec 2026 · X1. X-ray and Play.** Kept: faint walls, 12 seconds.
 
 - **I6, I7 and X8 (changed). Military plans and AI.** (24 Dec 2026) "no warning needed. these are just sample layouts and a real camp layout is never intended to be used here. don't limit what ai can do". The block, its word list, its switch, the tick, the question "Is it a military camp?" and every warning are taken out. AI works on a camp as on any plan. One line stays in the site notes: checked against Singapore civilian codes.
 - **I8. How large should a small office be?** (24 Dec 2026) "for pure office space, multiply the pax by 13sqm". The floor area of a pure office, when the person gives none, is 13 m² a person, shown on the brief card as a starting value that can be changed. It replaces 1.5 times the area of what stands in it. Built in the batch after this one; the smallest floor the planner can draw is still about 220 m².

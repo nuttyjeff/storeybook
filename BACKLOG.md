@@ -2,6 +2,19 @@
 
 Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and the commit or PR when finished. Rules for working this list are in CLAUDE.md.
 
+## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
+
+The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
+
+- [ ] **AC-1. A note from each consultant, no AI.** Done when: after a whole building, each of the six says what was chosen, the figures, the rules, what was assumed and what a real consultant must confirm, and every figure equals the plan's own.
+- [ ] **AC-2. Two or three buildings on a plot.** Done when: the same brief gives really different options with area, height, desks or beds, cost range and what each gives up, and one can be picked.
+- [ ] **AC-3. Choices compared.** Done when: structure at three bays shows columns, span and desks lost, and the table matches each grid drawn for real.
+- [ ] **AC-4. The AI chooses and explains** (held behind ?ainext=1). Done when: with a stand-in AI an invented figure is caught and a bad answer falls back to the fixed choice; then scored on a Monday.
+- [ ] **AC-5. Twelve test cases and their marks.** Done when: a good, a poor and an inventing answer mark in that order, and the scorecard has a "Consultants" line.
+- [ ] **AC-6. A person's own AI as the consultants,** over the connector.
+- [ ] **AC-7. The consultants ask each other, and an AI reviewer sends work back** (held).
+- [ ] **AC-8. Ask one consultant "why" and "what if".**
+
 ## The goal (owner, 18 Dec 2026)
 
 Prompt the AI to design a whole building; AI agents as the consultants produce the schematic and detailed design. See CLAUDE.md. The steps below are the product manager's proposed order, for the owner to change. Each needs no AI spend to build unless it says so. Settled by the owner on 18 Dec: Singapore codes only; AI spend stays at the US$10 Monday cap, so the agent steps (G4 to G6) go a little each Monday; the owner approves all engineering rules; stage 1 and stage 2 deliverables as listed in DECISIONS.md.
@@ -83,10 +96,15 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 - [ ] **Bathrooms inside hotel guest rooms.**
 - [x] **Starting rooms for shops and laboratories** when nobody names them. Done 24 Dec. A clinic chosen in place of a hospital starts with an X-ray room, a laboratory and a pharmacy.
 - [ ] **Plan homes and hospitals.** The app still says it cannot, and draws neither: a home needs its own layout (no office toilets, plant rooms or 1,800 mm corridor), a hospital needs wards, theatres and emergency.
+- [ ] **Ask for the setback on a drawn plot (owner, 25 Dec).** Being worked on, ws/n29-plot.
+- [ ] **Stairs on undivided floors by the fire code itself (owner, 25 Dec).** ARC-06, ARC-10, ARC-45 in place of half the travel distance. Being worked on, ws/n29-plot.
+- [ ] **The outside seen from inside (owner, 25 Dec: "if i have glass and fins on the facade, so i see them from inside too? i should").** Glass and fins show, but the glass is too milky. Brick, precast, render, stone, metal and timber with windows from the facade show a blank wall inside. Done when: the same windows, fins and screens show from inside in 3D and Walk, for every facade. Being worked on, ws/n28-inside.
+- [ ] **On a desktop the open assistant covers half of the X-ray key** (found on main, 25 Dec). Being fixed, ws/n28-inside.
 - [ ] **A shop's sales area is drawn empty.** No shelves, tills or trolleys (seen 25 Dec). Done when a shop and a supermarket start with aisles and tills.
-- [ ] **2D is very small after "Design the whole building" on a desktop.** Seen 25 Dec, not yet known whether it is old. Done when 2D fits the floor to the screen.
-- [ ] **Left-over space on schools and given-size clinics.** School for 600: 44 m². Clinic of 28 x 21 m: 38 and 20 m². School for 900: 208 m². Done when no piece is over 15 m², or the plan says why.
-- [ ] **A supermarket's customers come in through the corridor.** It has no entrance lobby and no street door straight into the sales area (seen 24 Dec).
+- [x] **2D is very small after "Design the whole building" on a desktop.** It is old: main a751175 does it when the button is pressed while the Building view is open, on a phone too (the floor then runs off the screen). From 2D it was right. The hidden plan had no size and was fitted to a made-up one. Fixed 25 Dec.
+- [ ] **A store room's shelf can stand on a column.** Seen in a new supermarket, drawn in red. Only desks and the sales area are set out again round the columns. Done when store shelving is too.
+- [ ] **Left-over space on schools, camps and large clinics.** 25 Dec: a piece in line with a row is shared by its rooms, rooms are spread evenly over the floors, and the reply says where floor is left and why. School for 900: 883 m² in all down to 202, the largest piece 72 (was 208). School for 600: 263 to 80, the largest 38. A hotel of 80 rooms: none. Clinic of 28 x 21 m: 38 and 16 m² remain. A clinic of 1,500 m²: 240 m² on L2. Camp for 200: 184 and 190 m² pieces remain. Next: more rooms of the kind the building is for, where the app chose the list.
+- [x] **A supermarket's customers come in through the corridor.** Fixed 25 Dec: a street door straight into the sales area, with shelving, checkouts and trolleys (a counter for a shop), set out again once the columns stand.
 - [ ] **Camps, and schools of 900 pupils or more, still leave large pieces of floor over**, and a camp's dining hall is short of seats (the reply says so).
 - [x] **Planner: use leftover space before leaving rooms out.** A 14 x 13 m physiotherapy unit loses its four treatment rooms while 35 m² stays empty; a law firm gets 18 of 28 desks; a 48 x 18 m school loses a classroom, both labs and the staff room, and gets 750 mm corridors.
 - [x] **Planner: visitors' rooms by the entrance in a new building.** Done 24 Dec for the free assistant's clinics, schools, hotels and laboratories. Offices keep their layouts, and buildings planned by the AI are not changed.
@@ -277,12 +295,12 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **Auditorium seat rows: find a public Singapore source** for the spacing and put it to the owner. Until then the marked starting value stays (24 Dec).
 - [ ] **Stepped auditorium floors** in plan, 3D and section. Later; flat for now by the owner's decision (24 Dec).
 - [x] **Drain over the main switchboard.** A two-storey office of 800 m² gets a drainage pipe over the main switchboard (SVC-D21, must-fix). Fixed 24 Dec: drains go round every board, and a Fix button moves the board where a wall has space.
-- [ ] **The "Design team" button does not move desks off columns.** Only "Design the whole building" does. Done when: both do.
+- [x] **The "Design team" button does not move desks off columns.** Fixed 25 Dec for the floors it plans itself; floors that were there before keep their desks.
 - [ ] **Single-storey offices get no columns:** the app takes a one-storey brief for an existing place. Done when: a new one-storey building is told apart from a room in an existing one.
 - [ ] **Wall types, next.** Layers and a thickness of its own for each type; a person's own named types; types on elevations and sections; types on rooms drawn on the roof (not tested).
 - [ ] **No rate for any wall type.** Needs a published source from the cost owner; until then the quantity shows with the rate not set.
 - [x] Ten smaller faults fixed (second list): report card marks, door labels, mixed rates, snapshots, negative figures, false "plan has changed", panel after Undo, lifts and risers in the exit check, cost tick, column spacing.
-- [ ] **Benches are drawn over columns.** The report card now says so (12 places in a five-storey office); the planner should move them once the structure is set.
+- [x] **Benches are drawn over columns.** Fixed 25 Dec: the whole-building run and the Design team move them once the structure is set. A floor the person accepted first keeps its desks, and the report card counts what stands on a column.
 - [ ] **No dry riser or hose reel is drawn, and the result does not say so.** Only from rules already read at source in docs/rules.
 - [ ] `runner.mjs` should refuse a flag it does not know instead of running everything.
 - [x] Six faults fixed (ws/n15-faults): empty building called Finished, unsaved plans replaced, lift lost with its floor, roof rooms lost, doors and windows left behind, things asked for dropped without a word.
@@ -302,10 +320,10 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **A person who wants a cost to show a client gets none unless they know where to look** (audit 23 Dec, high, small, seen; not yet checked by a second person)
 - [ ] **An engineer types a column spacing and gets almost the same grid, with no reason given** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
 - [ ] **A finished design that is saved and reopened shows every service at once** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
-- [ ] **On a phone, the reviewer loses the list after every issue** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
-- [ ] **The review raises false alarms: lifts with no way out, and 'the plan has changed' when it has not** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
-- [ ] **The big figures on Schedule are for one floor but look like the whole building** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
-- [ ] **Marking a door as an exit leads to a dead end** (audit 23 Dec, medium, small, seen; not yet checked by a second person)
+- [x] **On a phone, the reviewer loses the list after every issue** (audit 23 Dec, high, medium, seen; not yet checked by a second person) Fixed 25 Dec 2026. A strip holds the issue with Next, List, Fix and Accept.
+- [x] **The review raises false alarms: lifts with no way out, and 'the plan has changed' when it has not** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. The lifts were already gone. Going to another floor, the roof, an undo and a rate no longer count as a change; with the roof open the review and the floor area were a floor short.
+- [x] **The big figures on Schedule are for one floor but look like the whole building** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. The building's figures lead, the open floor's stand under them by name.
+- [x] **Marking a door as an exit leads to a dead end** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. Mark exits in Checks puts a button on every door and stair.
 - [ ] **A reviewer cannot approve a design, and comments carry no name unless they find a separate box** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
   - [x] **A1 · Building agent.** Opus for reference builds, drawing import and design from requirements. On main; reference builds by Opus reach the live site at the next release.
   - [x] **A2 · Discipline rules.** Five rule files read at source: 275 in use, 18 not read. Approved for use, open to change.

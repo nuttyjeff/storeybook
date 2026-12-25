@@ -13,6 +13,12 @@ Hold the app to: secure, free of bugs, easy to use, fast, complete in function, 
 by whether it brings the goal closer, and say so when something does not. The rules below still bind: never invent building-code or cost rules,
 the owner approves releases and spending, decisions are queued, AI output is scored and not eyeballed.
 
+## Who it is for, and what comes first (owner, 25 Dec 2026)
+
+- **For whom.** "colleagues doing early design, or even users who want to get an idea of what a building in a certain plot of land can look like."
+- **The AI consultants come first.** "ai consultants are the most impt part of the app now, they act as initial real life consultants, before the real ones come on board." Work on them ranks above looks, films and polish.
+- **Buildings.** "offices and military buildings first, definitely." Other kinds of building get time only after these.
+
 ## Who uses it
 
 All StoreyBook users come from a SketchUp background (owner's statement, 8 Dec 2026). When designing or changing a
