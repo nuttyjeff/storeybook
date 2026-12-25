@@ -8,9 +8,9 @@
      single  single-line sketch, no wall thickness
      scan    the cad PNG rotated 1.3 deg, blurred, noisy, JPEG (made by degrade.py)
 */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';
-const require=createRequire(process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_modules')?'/opt/npm-tools/':new URL('../../',import.meta.url).pathname));const {chromium}=require('playwright');
-const OUT=path.join(path.dirname(new URL(import.meta.url).pathname),'synth');fs.mkdirSync(OUT,{recursive:true});
+import {fileURLToPath} from 'node:url';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
+const require=createRequire(process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_modules')?'/opt/npm-tools/':fileURLToPath(new URL('../../',import.meta.url))));const {chromium}=require('playwright');
+const OUT=path.join(path.dirname(fileURLToPath(new URL(import.meta.url))),'synth');fs.mkdirSync(OUT,{recursive:true});
 
 /* ---------- layouts: rooms in centreline coordinates ---------- */
 const LAYOUTS={

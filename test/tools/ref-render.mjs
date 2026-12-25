@@ -2,11 +2,11 @@
    Used to tune reference builds without spending AI requests (owner's request, 11 Dec 2026).
      node test/tools/ref-render.mjs <commands.json> <out.png> [azimuth° [elevation° [zoom]]]
    commands.json: an array of commands, or {commands:[...]}. Azimuth 0 looks from the south (plan's bottom edge) towards north; 90 from the east. */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';
+import {fileURLToPath} from 'node:url';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
 const [,,file,out='ref.png',az='30',el='22',zoom='1']=process.argv;if(!file){console.error('usage: ref-render.mjs <commands.json> <out.png> [az el zoom]');process.exit(2)}
 const raw=JSON.parse(fs.readFileSync(file,'utf8')),cmds=Array.isArray(raw)?raw:raw.commands;
-/* the dev build: SB_APP, or where build.js puts it for this checkout */const here=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..'),mainCheckout=(()=>{try{return fs.statSync(path.join(here,'.git')).isDirectory()}catch(e){return false}})(),outDir=process.env.SB_OUT||(mainCheckout&&fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(here,'out')),app=process.env.SB_APP||path.join(outDir,fs.readdirSync(outDir).find(f=>/^StoreyBook v[\d.]+\.html$/.test(f))||'StoreyBook.html');
+/* the dev build: SB_APP, or where build.js puts it for this checkout */const here=path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))),'../..'),mainCheckout=(()=>{try{return fs.statSync(path.join(here,'.git')).isDirectory()}catch(e){return false}})(),outDir=process.env.SB_OUT||(mainCheckout&&fs.existsSync('/mnt/user-data/outputs')?'/mnt/user-data/outputs':path.join(here,'out')),app=process.env.SB_APP||path.join(outDir,fs.readdirSync(outDir).find(f=>/^StoreyBook v[\d.]+\.html$/.test(f))||'StoreyBook.html');
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const pg=await(await b.newContext({viewport:{width:1400,height:800}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.goto('file://'+app+'#osp-debug');await pg.waitForFunction(()=>window.__osp&&window.__osp.S);await pg.waitForTimeout(700);
 const res=await pg.evaluate(cmds=>{const r=window.__osp.aiRun(cmds);return {err:r.err,n:r.log.length}},cmds);

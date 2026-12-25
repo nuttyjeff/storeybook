@@ -6,7 +6,7 @@
    s-iv-team     the design team asks everything together, once, before stage 1, and every agent is told the answers
    s-iv-team-eng the same in the engine alone: no AI asks nothing, a failed request does not stop the run
    s-iv-setting  the tick box in the assistant's settings, kept */
-import http from 'node:http';import {spawnSync} from 'node:child_process';import fs from 'node:fs';import {ev,sleep} from './_lib.mjs';import {fakeTeam} from './team.mjs';import {fakeService} from './ai-specialist.mjs';
+import {fileURLToPath} from 'node:url';import http from 'node:http';import {spawnSync} from 'node:child_process';import fs from 'node:fs';import {ev,sleep} from './_lib.mjs';import {fakeTeam} from './team.mjs';import {fakeService} from './ai-specialist.mjs';
 const SHOT=process.env.TEAM_SHOTS,shot=async(pg,n)=>{if(SHOT){fs.mkdirSync(SHOT,{recursive:true});await pg.screenshot({path:`${SHOT}/${n}.png`})}};
 export const OWNER='I have a 1000 sqm place and I need to fit in 120 pax staff with 2 meeting rooms, a toilet, a pantry and a store';
 const YES=[OWNER,'We need an office for 40 people with four meeting rooms and a pantry','Design a clinic with 6 consultation rooms, a waiting area and a pharmacy store','Can you design an office for 60 staff?','Build a 3-storey office for 40 people with four meeting rooms and a pantry',
@@ -67,5 +67,5 @@ export const checks=[
     d.run=await ev(pg,()=>{const r=window.__osp.TEAM().run;return{st:r.status,why:r.why,ans:r.brief.answers,reply:window.__osp.teamReply(r)}});const rest=F.got.slice(1);d.told=rest.length>1&&rest.every(g=>/some|yes/.test(g.user)&&g.user.includes('Is there a server room that must never go off? yes')&&g.user.includes('office hours only (assumed'));d.once=F.got.filter(g=>g.who==='?').length;
     d.line=rest.every(g=>g.B.system.some(x=>/end reply with one line, "Question: "/.test(x.text)));
     return{pass:d.reqs===1&&d.model==='claude-haiku-5-5'&&/server/.test(d.order[0])&&d.picked==='0,0'&&d.kept.join()==='ask,1'&&d.phone.side<=0&&!d.phone.small&&d.run.st==='done'&&d.told&&d.once===1&&d.line&&/The team still needs to know:\n[^]*• Architecture: Where does the street/.test(d.run.reply)&&!pg.errs.length,detail:Object.assign(d,{errs:pg.errs})}}finally{F.close();X.close()}}},
-{id:'s-iv-marks',name:'Interview suite: its marking gives a right interview 100, one that never came 0, and less for asking what was said and for a plan that lacks desks or rooms',open:false,run:async()=>{const r=spawnSync('node',[new URL('../../../tools/interview-suite.mjs',import.meta.url).pathname,'--self-test'],{encoding:'utf8'});return{pass:r.status===0&&/self-test passed/.test(r.stdout),detail:{out:(r.stdout+r.stderr).slice(0,600)}}}},
+{id:'s-iv-marks',name:'Interview suite: its marking gives a right interview 100, one that never came 0, and less for asking what was said and for a plan that lacks desks or rooms',open:false,run:async()=>{const r=spawnSync('node',[fileURLToPath(new URL('../../../tools/interview-suite.mjs',import.meta.url)),'--self-test'],{encoding:'utf8'});return{pass:r.status===0&&/self-test passed/.test(r.stdout),detail:{out:(r.stdout+r.stderr).slice(0,600)}}}},
 ];

@@ -1,0 +1,1 @@
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{consultSheets:p=>consultSheets(p||S),consultNotes:()=>cnNow(),cnOpen:()=>cnOpen(),cnFacts:()=>consultFacts(),CN_RULES:()=>CN_RULES});/*@end-dev-only*/
