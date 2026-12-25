@@ -133,14 +133,17 @@ function archLocal(p,ang){const q=p.map(v=>arRot(v,-ang).map(Math.round));for(co
 
 /* ---------- the core ---------- */
 const ARCH_ST={w:2800,d:6900},ARCH_R=v=>Math.round(v/50)*50;
+/* where the stairs past the first two go in a core of n parts, before part 0 to n, the last first. The first two stand at its ends, so before the first part or after the last there is only room where
+   a gap for rooms keeps them apart (gl, gr: its width). When there are more stairs than places the rest stand beside another: a plan with a fault the review names, not no plan */
+function archStairAt(n,xs,gl,gr){const ok=i=>i>0&&i<n||i===n&&gr>0||i===0&&gl>0,L=[];for(const i of(n<4?ok(n)?[2,n,1]:[2,1]:ok(4)?[2,4,1,3]:[2,3,1]).concat(n,0))if(L.length<xs&&ok(i)&&!L.includes(i))L.push(i);for(let k=0;L.length<xs;k++)L.push(Math.min(2+k,n));return L.sort((a,b)=>b-a)}
 /* a core of these sizes in the clear rectangle R; null when it does not go in. want: the least distance between the two stairs' centres (ARC-45) */
 /* the rectangle of the floor the core goes in: the largest, unless it is a long arm too shallow for a core with its corridor and one row of rooms (11,950) and another part is deep enough */
 function archCoreRect(G){const f=v=>v===0,R=arLargest(G,f,null,9000);return R&&Math.min(R.x1-R.x0,R.y1-R.y0)<11950&&arLargest(G,f,null,11950)||R}
 function archCoreMake(R,q){const cd=q.cd,mode=q.mode,cor=q.cor,W=R.x1-R.x0,D=R.y1-R.y0,loop=mode==='loop';if(loop?D<cd+2*cor+2*3500:D<cd+cor+3000)return null;
-  const mid=[];let tw=Math.max(loop?2600:3600,ARCH_R(q.wc*1e6/cd))+(q.tadd||0);mid.push(['toilet',tw],['acc',2200]);if(q.lifts)mid.push(['lift',Math.min(6,q.lifts)*2400+200]);mid.push(['svc',loop&&!q.small&&q.lifts<3?3200:loop||q.small?2600:4400]);/* more than two stairs: the others stand between the toilets, the lifts and the plant rooms, never side by side */const xs=Math.max(0,q.stairs-2);[2,4,1,6].slice(0,xs).sort((a,b)=>b-a).forEach(i=>mid.splice(Math.min(i,mid.length),0,['stair',ARCH_ST.w]));
-  let M=mid.reduce((a,c)=>a+c[1],0),base=M+ARCH_ST.w,dx=q.stairs<2?base-ARCH_ST.w:Math.max(base,ARCH_R(q.want));const edge=loop?cor:0,maxT=W-2*edge;let two=q.stairs>1,TW=dx+(two?ARCH_ST.w:0);if(!two)TW=M+(q.stairs?ARCH_ST.w:0);
+  const mid=[];let tw=Math.max(loop?2600:3600,ARCH_R(q.wc*1e6/cd))+(q.tadd||0);mid.push(['toilet',tw],['acc',2200]);if(q.lifts)mid.push(['lift',Math.min(6,q.lifts)*2400+200]);mid.push(['svc',loop&&!q.small&&q.lifts<3?3200:loop||q.small?2600:4400]);/* more than two stairs: the others stand between the toilets, the lifts and the plant rooms, never side by side (archStairAt, below) */const xs=Math.max(0,q.stairs-2);
+  let M=mid.reduce((a,c)=>a+c[1],0)+xs*ARCH_ST.w,base=M+ARCH_ST.w,/* more stairs than places between the parts: a room's width is kept beside an end stair, or beside both */over=xs-(mid.length-1),dx=q.stairs<2?base-ARCH_ST.w:Math.max(base+(over>1?5600:over>0?2600:0),ARCH_R(q.want));const edge=loop?cor:0,maxT=W-2*edge;let two=q.stairs>1,TW=dx+(two?ARCH_ST.w:0);if(!two)TW=M+(q.stairs?ARCH_ST.w:0);
   if(TW>maxT){if(two&&base+ARCH_ST.w<=maxT){TW=maxT;dx=TW-ARCH_ST.w}else return null}
-  let gap=two?dx-base:0;if(gap<2600){tw+=gap;mid[0][1]=tw;gap=0}const gl=gap?(gap<5600?gap:ARCH_R(gap/2)):0,gr=gap-gl;
+  let gap=two?dx-base:0;if(gap<2600){tw+=gap;mid[0][1]=tw;gap=0}const gl=gap?(gap<5600?gap:ARCH_R(gap/2)):0,gr=gap-gl;archStairAt(mid.length,xs,q.swap?gr:gl,q.swap?gl:gr).forEach(i=>mid.splice(i,0,['stair',ARCH_ST.w]));
   let x=q.pos?ARCH_R(R.x0):ARCH_R((R.x0+R.x1-TW)/2);if(q.sh){x+=q.sh;if(x<R.x0+edge||x+TW>R.x1-edge)return null}const x0=x,cols=[],put=(k,w)=>{if(w>0){cols.push({k,x0:x,x1:x+w});x+=w}};
   if(q.stairs)put('stair',ARCH_ST.w);put('gap',q.swap?gr:gl);mid.forEach(c=>put(c[0],c[1]));put('gap',q.swap?gl:gr);if(two)put('stair',ARCH_ST.w);
   const y0=loop?(q.y0!=null?q.y0:ARCH_R((R.y0+R.y1-cd)/2)):R.y0;return{mode,ang:0,x0,x1:x,y0,y1:y0+cd,cols,ws:[]}}

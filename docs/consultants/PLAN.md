@@ -1,5 +1,7 @@
 # AI consultants that really reason: the plan
 
+> Changed by the owner on 25 December 2026: there are five consultants (architect, facade designer, C&S engineer, mechanical engineer with plumbing and fire, electrical engineer) and no reviewer. What the reviewer was to say is a plain part, "StoreyBook's checks". Where this plan says otherwise, `CONTRACT.md` is right.
+
 25 Dec 2026. Read from branch ws/batch9 at 277407f. No code changed, no AI called. **Fact** = read in the code or records, with file:line (files are in `src/app/` unless a path is given). **Infer** = my reading or my sum.
 
 ## 1. What exists
