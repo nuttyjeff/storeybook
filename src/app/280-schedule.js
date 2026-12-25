@@ -15,8 +15,8 @@ function scheduleData(){
   return{lines,rooms:rl,seats,ws,area,cost,hasRate,count:items.length,furn:items.filter(o=>!isCeil(o)&&!isOpening(o)&&!isCol(o)&&!isCore(o)).length,ceil:items.filter(isCeil).length,carp:carpSched(),svc:svcSched(),dev:devSched(),/* plant and fittings with their connections: worked out only when asked for (not for every floor of the building's table) */get conn(){return svcConnSched()},fc:fcSched()};
 }
 /* every floor of the building: levels, areas, seats and items, worked out from each floor's own contents */
-function buildingSchedule(){const b=S.bld;if(!b)return null;syncFloorOut(S);const st=levelStack(b),nm=levelNames(b),real=S.objs;const rows=[];
-  try{b.levels.forEach((l,i)=>{S.objs=bldObjs(l,real);const D=scheduleData();const F=floorAreas(l,st[i]);
+function buildingSchedule(){const b=S.bld;if(!b)return null;syncFloorOut(S);const st=levelStack(b),nm=levelNames(b),real=S.objs,/* on the roof the plan holds the roof's things: the floor left open is read as it is kept, or the building came out a floor short, and so did its cost */cur=roofMode?activeStored():real;const rows=[];
+  try{b.levels.forEach((l,i)=>{S.objs=bldObjs(l,cur);const D=scheduleData();const F=floorAreas(l,st[i]);
     rows.push({name:nm[l.id],ffl:st[i].ffl,ftf:st[i].ftf,gross:F.gross,inner:F.inner,mid:F.mid,gfa:F.gfa,excl:F.excl,area:D.area,rooms:D.rooms.length,ws:D.ws,seats:D.seats,furn:D.furn,ceil:D.ceil,cost:D.cost,hasRate:D.hasRate,unique:l.unique,active:l===bldLevel(S)})})}finally{S.objs=real}
   rows.reverse();const T=k=>rows.reduce((a,r)=>a+(r[k]||0),0);const top=st[st.length-1];
   const excl={};rows.forEach(r=>Object.entries(r.excl).forEach(([k,v])=>excl[k]=(excl[k]||0)+v));
