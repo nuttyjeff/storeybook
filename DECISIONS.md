@@ -56,8 +56,8 @@ The five below come from the plan for the AI consultants (docs/consultants/PLAN.
     - Showers: cubicles of 900 x 1,000 mm, at most 12 in a room, with at least one basin for every four, and 1,100 mm clear in front.
     - Laundry: one machine for every 2.5 m2 of the room, half of them dryers. They have no water or drain pipes yet.
     - Dining hall: one 1.8 m length of serving counter for every 60 seats, at least two where they fit, with 900 mm behind it for staff and 1,200 mm in front (900 mm where the hall is short of room).
-    - A shower room is moved along its row when its drains would run over a kitchen or a switch room. That is rule SVC-D21, already in use; up to 15 m2 more may be left over for it.
-  - **Bunk beds or single beds?** The app draws single beds when they fit with a locker each and proper ways, and bunk beds when they do not. In the barracks above, seven of the ten dormitories get bunk beds and three get single beds.
+    - A shower room is moved along its row, or to another row, when its drains would run over a kitchen or a switch room. That is rule SVC-D21, already in use; up to 15 m2 more may be left over for it.
+  - **Bunk beds or single beds?** The app draws single beds when they fit with a locker each and proper ways, and bunk beds when they do not. In the barracks above, seven of the ten dormitories get bunk beds (42 bunks) and three get single beds (36).
   - **A. Keep this (recommended).** Every room shows the number of beds it was asked for, and the room keeps its size.
   - **B. Single beds only.** Closer to a comfortable hostel, but rooms must grow or hold fewer: a barracks for 120 would need a larger floor or one more storey.
   - **C. Bunk beds always in dormitories.** All rooms look alike and have more free floor.
