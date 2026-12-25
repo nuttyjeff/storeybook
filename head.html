@@ -305,6 +305,8 @@ input[type=range]{accent-color:var(--accent);width:100%}
 input:is([type=checkbox],[type=radio]):not(.sw input,.nc-sw input){accent-color:var(--accent);line-height:inherit!important;width:18px!important;height:18px!important;min-width:0;min-height:0!important;flex:none;padding:0;margin:0;margin-top:calc((1lh - 18px)/2)}
 label:has(>input:is([type=checkbox],[type=radio])):not(.sw,.nc-sw,[hidden]){display:grid;grid-auto-flow:column;justify-content:start;align-content:center;align-items:start;gap:8px;line-height:140%}
 html.touch label:has(>input:is([type=checkbox],[type=radio])):not(.sw,.nc-sw,[hidden]){min-height:44px}html.touch .tk1{min-width:44px}
+/* a comment on a phone or tablet: its text and Send go nearly the whole width, the rows in its corners stand 14 in */
+@media (pointer:coarse),(max-width:820px){#p-notes .pin-item{padding:14px 10px}#p-notes .pin-item>:is(.pin-hd,.pin-meta,.pin-rep,.pin-reply){margin-left:4px;margin-right:4px}}
 /* the bar with Accept and Undo: on a phone or tablet its buttons stand 14 in, on a line of their own when there are three */@media (pointer:coarse),(max-width:820px){#ai-bar#ai-bar{padding:14px}}@media (max-width:520px){#ai-bar#ai-bar:has(.br-chip)>span:not([data-pinfar]){flex:1 1 calc(100% - 90px)}}
 @media (max-width:1100px){.drawer.left{width:250px}.drawer.right{width:280px}.hint{max-width:calc(100% - 40px);top:auto;bottom:80px}}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){.drawer{top:8px;bottom:80px;width:auto!important;left:8px!important;right:8px!important}.coords{display:none}.hint{font-size:12px}}

@@ -33,6 +33,18 @@ export const checks=[
      return out});
   add(R,'s-no-flicker','no floor, window or slab flickers while the camera turns round an eight-storey office (Building near and far, X-ray, Play, 3D and Walk; glass, a map under it and Play from far off), and the paving in a courtyard shows from 80 m',r.floors===8&&r.xr&&r.playing&&r.map===1&&r.paving>400&&['near','far','xray','play','floor','walk','glassFar','mapNear','playFar','playMid','court'].every(k=>r[k]<=150),r);
   return R}},
+  /* 26 Dec 2026: the ground lies 16 mm under the ground floor, and the edge of the floor and its slab looked out under the walls as a dotted grey and white line along the foot of every building. In each column of the
+     picture the first point of the building above the grass is compared with the wall just over it, from three distances. A few columns meet the upright corner of the building where a floor band crosses it; the line itself gave a third of them and more */
+{id:'s-foot-line',from:'desktop',open:{sample:true},
+ run:async(pg,{add})=>{const R=[];
+  const r=await ev(pg,async()=>{const o=window.__osp,w=t=>new Promise(r=>setTimeout(r,t)),W=1000,H=600,out={};o.newTab(o.blankPlan(),true);o.aiRun([{do:'room',name:'Office',x:0,y:0,w:30000,h:18000},{do:'add_floor',total:4}]);document.querySelector('#vbld').click();await w(2500);
+     const T=o.T3(),c=T.camera,X=T.THREE,t=new X.Vector3(T.center[0],T.cy||1,T.center[1]),pr=T.renderer.getPixelRatio(),sz=T.renderer.getSize(new X.Vector2()),N=c.near,A=c.aspect,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});T.renderer.setPixelRatio(1);T.renderer.setSize(W,H,false);c.aspect=W/H;
+     for(const d of[40,70,110]){const e=.5,a=.72;c.near=d/300;c.position.set(t.x+Math.cos(a)*Math.cos(e)*d,t.y+Math.sin(e)*d,t.z+Math.sin(a)*Math.cos(e)*d);c.up.set(0,1,0);c.lookAt(t);c.updateProjectionMatrix();c.updateMatrixWorld();T.renderer.render(T.scene,c);x.drawImage(T.renderer.domElement,0,0);const p=x.getImageData(0,0,W,H).data,at=(u,y)=>{const k=(y*W+u)*4;return[p[k],p[k+1],p[k+2]]},green=q=>q[1]>q[2]+15,sum=q=>q[0]+q[1]+q[2];let cols=0,bad=0;
+       for(let u=0;u<W;u++){let y=H-1;while(y>8&&!green(at(u,y)))y--;while(y>8&&green(at(u,y)))y--;if(y<=8)continue;const wall=at(u,y-6);/* a wall, not the sky beside the building */if(wall[2]-wall[0]>14||sum(wall)>705||green(wall))continue;cols++;if(Math.abs(sum(at(u,y-1))-sum(wall))>24||Math.abs(sum(at(u,y))-sum(wall))>24&&!(at(u,y)[1]>at(u,y)[2]))bad++}
+       out[d]=[cols,bad]}
+     c.near=N;c.aspect=A;c.updateProjectionMatrix();T.renderer.setPixelRatio(pr);T.renderer.setSize(sz.x,sz.y,false);return out});
+  add(R,'s-foot-line','a building stands on its ground without a dotted line at the foot of its walls (from 40, 70 and 110 m)',[40,70,110].every(d=>r[d][0]>150&&r[d][1]<=r[d][0]*.08),r);
+  return R}},
   /* 3D: walker collisions, sun */
 {id:'s-walk-tree',also:['s-walk-desk','s-sun'],from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
