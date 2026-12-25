@@ -74,7 +74,7 @@ html.touch #main .view-toggle{bottom:44px}
     const l=S.objs.filter(o=>visible(o)&&pickable(o));if(!l.length)return;e.preventDefault();const fwd=e.key===']';let i=-1;l.forEach((o,k)=>{if(sel.has(o.id)&&(fwd||i<0))i=k});
     const k=i<0?(fwd?0:l.length-1):(i+(fwd?1:l.length-1))%l.length,o=l[k];setSel([o.id]);toast(objLabel(o)+' · '+(k+1)+' of '+l.length)});
   /* --- a message never lands on the tool hint, a legend, the tutorial card or the Sun bar: it moves clear of whatever is showing where it would sit (U7, U8) --- */
-  const AVOID=['#walk-hud','#walk-map','#walk-who','#walk-tip','#joy','#hint','#esc','#ai-bar','#disc-pick','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip','#wtstrip'];let tcT=null;
+  const AVOID=['#walk-hud','#walk-map','#walk-who','#walk-tip','#joy','#hint','#esc','#ai-bar','#disc-pick','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip','#wtstrip','#rvstrip'];let tcT=null;
   function toastClear(){const t=$('#toast'),m=$('#main');if(!t||!m)return;if(t.style.top||t.style.bottom){t.style.top='';t.style.bottom=''}if(t.hidden){clearInterval(tcT);tcT=null;return}
     const mr=m.getBoundingClientRect(),r=t.getBoundingClientRect();if(!r.width)return;const h=r.height;
     const obs=AVOID.map(q=>$(q)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
@@ -100,7 +100,7 @@ function annotateInfo(root){if(!root)return;addSteppers(root);root.querySelector
   const tip=PARAM_INFO[txt];if(!tip)return;
   const s=document.createElement('span');s.className='info';s.textContent='i';s.title=tip;s.setAttribute('role','img');s.setAttribute('aria-label',txt+': '+tip);s.tabIndex=0;
   lb.insertBefore(s,inp)})}
-function renderInspector(){if(multiMode)multiSync();{const bd=$('#b-del');if(bd)bd.disabled=!(sel.size||pinSel||(secSel===true&&S.section)||(secSel==='b'&&secB()))}
+function renderInspector(){fireSel();if(multiMode)multiSync();{const bd=$('#b-del');if(bd)bd.disabled=!(sel.size||pinSel||(secSel===true&&S.section)||(secSel==='b'&&secB()))}
   const el=$('#p-sel');if(el.hidden)return;
   if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   if(tool==='carp'){el.innerHTML=carpToolHTML();return}

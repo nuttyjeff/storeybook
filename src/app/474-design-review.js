@@ -122,17 +122,27 @@ function drvGapFloor(list){const{out:L0}=svcCcSolids(),L=[],mx=Math.max(...list.
   return[...best.values()]}
 /* ================= the review ================= */
 const drvKey=()=>svcCcKey()+'|'+DRV.rev+'|'+(migCfg().on?1:0)+'|'+REVIEW_CHECKS.length;
-function drvRunAll(){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
-  REVIEW_CHECKS.forEach(K=>{let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);return}ran.push(K.id);
+function drvRunAll(only){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
+  REVIEW_CHECKS.filter(K=>!only||only(K)).forEach(K=>{let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);return}ran.push(K.id);
     L.forEach(i=>{if(!i||!i.text)return;const x=Object.assign({rule:'',floor:'',lid:'',ids:[],at:null,fix:null},i,{check:K.id});if(!DRV_DN[x.disc])x.disc=DRV_DN[K.disc]?K.disc:'arch';if(!sevOk(x.sev))x.sev='should';x.text=String(x.text);x.ids=(Array.isArray(x.ids)?x.ids:[]).map(String);drvNorm(C,x);
       if(!x.id)x.id=[K.id,x.lid||'bld',...x.ids].join(':');x.id=String(x.id);if(!(x.fix&&Array.isArray(x.fix.cmds)&&x.fix.cmds.length))x.fix=null;const was=by.get(x.id);if(was){if(x.floor&&!was.floors.includes(x.floor))was.floors.push(x.floor);return}if(!Array.isArray(x.floors))x.floors=x.floor?[x.floor]:[];by.set(x.id,x)})});try{one.push(...drvMerge(C,[...by.values()]))}catch(e){/* better said twice than not at all */console.error(e);one.push(...by.values())}
   const fi=new Map(C.floors.map((F,i)=>[F.lid,i])),di=k=>DRV_DISC.findIndex(d=>d[0]===k),fl=x=>x.lid==='roof'?1e6:fi.has(x.lid)?fi.get(x.lid):-1,all=one.sort((p,q)=>di(p.disc)-di(q.disc)||(p.start?1:0)-(q.start?1:0)||fl(p)-fl(q)||DRV_SEVN[p.sev]-DRV_SEVN[q.sev]);
   return{all,ran,failed,ms:performance.now()-t0}}
 const drvCounts=L=>{const byDisc={},bySev={must:0,should:0,note:0};L.forEach(i=>{byDisc[i.disc]=(byDisc[i.disc]||0)+1;bySev[i.sev]++});return{byDisc,bySev}};
 /* the last result no longer fits the plan. An AI preview taken back puts another plan object in place without a new revision, so the object counts too */
-const drvStale=()=>!DRV.res||DRV.S!==S||DRV.key!==drvKey();
-const drvMark=()=>{DRV.key=drvKey();DRV.S=S};
-function designReview(opts){opts=opts||{};if(opts.fresh||(DRV.S&&DRV.S!==S))drvTouch();if(drvStale()){DRV.res=drvRunAll();drvMark()}return drvView(opts)}
+/* whether it still fits is read from what the plan holds (audit, 23 Dec 2026: "The plan has changed" after going to another floor, dropping a comment or renaming the plan, with nothing edited).
+   The key says at once that nothing was touched; when it differs, what the checks look at is compared, and only a real difference makes the review old. An edit undone makes it fit again */
+const DRV_SKIP=new Set(['objs','name','pins','notes','sheets','section','scenes','guides','snaps','revs','ailog','underlay','map','locked','cost','rv','saved','app','appVersion']);
+function drvSig(){if(!S)return'';ensureBld(S);syncFloorOut(S);const r=S.rv||{},p={};Object.keys(S).forEach(k=>{if(!DRV_SKIP.has(k))p[k]=S[k]});p.bld=Object.assign({},S.bld,{active:0,/* stairs, lifts and risers are kept in another order once a floor has been opened */cores:(S.bld.cores||[]).slice().sort((a,b)=>a.id<b.id?-1:1)});return JSON.stringify([P.wall||0,migCfg(),r.prio||0,r.gap||0,drvUse(),p])}
+/* the use of the building and its sprinklers can be read from the plan's name (469, 465), and the walk to an exit follows from them: the name itself is not compared, what is read from it is */
+const drvUse=()=>{try{return[archUseKnown({})||'',sprNow().up?1:0]}catch(e){return''}};
+const drvCostSig=()=>JSON.stringify(S.cost||0);
+function drvStale(){if(!DRV.res)return true;const k=drvKey();if(DRV.S===S&&DRV.key===k)return false;if(DRV.oldS===S&&DRV.old===k)return true;
+  if(drvSig()!==DRV.sig){DRV.old=k;DRV.oldS=S;return true}if(DRV.cost!==drvCostSig())drvCostAgain();DRV.key=k;DRV.S=S;return false}
+const drvMark=()=>{DRV.key=drvKey();DRV.S=S;DRV.old='';DRV.oldS=null;DRV.sig=drvSig();DRV.cost=drvCostSig()};
+/* only a rate, a range or the budget was changed: the cost lines are written again, the rest of the review stands */
+function drvCostAgain(){const cost=K=>K.disc==='cost',ids=new Set(REVIEW_CHECKS.filter(cost).map(K=>K.id)),N=drvRunAll(cost);DRV.res=Object.assign({},DRV.res,{all:DRV.res.all.filter(i=>!ids.has(i.check)).concat(N.all),failed:DRV.res.failed.filter(k=>!ids.has(k)).concat(N.failed)});DRV.cost=drvCostSig()}
+function designReview(opts){opts=opts||{};if(opts.fresh||drvStale()){drvTouch();DRV.res=drvRunAll();drvMark()}return drvView(opts)}
 /* the last result, sorted out for whoever asks: without what the user accepted */
 function drvView(opts){opts=opts||{};const R=DRV.res,acc=new Map(((S.rv&&S.rv.acc)||[]).map(a=>[a.id,a])),ok=i=>(!opts.disc||i.disc===opts.disc)&&(!opts.floor||i.lid===opts.floor||i.floors.includes(opts.floor))&&(!opts.only||opts.only.includes(i.check)),L=R.all.filter(ok),/* accepted under either wording */wh=i=>acc.get([i.id,...(i.same||[])].find(k=>acc.has(k)));
   const copy=i=>Object.assign({},i,{ids:i.ids.slice(),floors:i.floors.slice()}),issues=L.filter(i=>!wh(i)).map(copy);

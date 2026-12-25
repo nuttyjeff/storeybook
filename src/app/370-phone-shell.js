@@ -11,15 +11,16 @@ function msheet(kind){const sh=$('#msheet'),b=$('#msheet-b');if(!sh)return;if(!k
   b.innerHTML=h;sh.hidden=false;/* from the top each time: it opened as far down as the last sheet was left, with its first tools out of sight */b.scrollTop=0;if(P.lib||P.insp){P.lib=false;P.insp=false;savePrefs();applyDrawers()}mbarSync()}
 /* Esc, one step at a time: cancel the line being drawn, then the pick box, then the tool, then the selection. The phone Cancel chip and the Select slot run the same cascade. */
 function escapeAction(){
+  if(EXM.on){exmStop();return}
   if((polyTool()||tool==='shape-poly')&&polyPts&&polyPts.length){const one=tool==='shape-poly';cancelPoly();if(one)setTool('select');return}
   if(walkPick){walkPickEnd();updateHint();render();return}
   if(detBox){detBox=false;updateHint();render();return}
   if(calib){calib=null;renderUnderPanel()}else if(underMove){underMove=false;renderUnderPanel()}else if(tool!=='select')setTool('select');else{sel.clear();pinSel=null;secSel=false;render();renderInspector()}
   closePops();updateHint();escSync()}
-function escSync(){const ea=$('#esc-all');if(ea)ea.hidden=!(detBox&&PHONE());const c=$('#esc');if(!c)return;const drawing=polyPts&&polyPts.length>0;const live=tool!=='select'||drawing||walkPick||detBox||calib||underMove;
+function escSync(){const ea=$('#esc-all');if(ea)ea.hidden=!(detBox&&PHONE());const c=$('#esc');if(!c)return;const drawing=polyPts&&polyPts.length>0;const live=tool!=='select'||drawing||walkPick||detBox||calib||underMove||EXM.on;
   /* a phone, and any other touch screen (an iPad has no Esc key either); there the walls bar already has Done and ✕ while a line is being drawn */
   /* the Wall type strip has its own Done */c.hidden=!(live&&(PHONE()||(TOUCH&&!drawing))&&!WALK.on)||tool==='walltype'&&PHONE()&&!detBox;if(!c.hidden)$('#esc span').textContent=drawing?'Cancel line':walkPick?'Cancel':tool==='place'?'Stop placing':'Done';try{escPlace()}catch(e){}}
-function mbarSync(){escSync();carpStrip();svcStrip();wtStrip();const bar=$('#mbar');if(!bar)return;const drawOn=DRAW_TOOLS.includes(tool)||/^shape/.test(tool);
+function mbarSync(){escSync();carpStrip();svcStrip();wtStrip();rvStrip();const bar=$('#mbar');if(!bar)return;const drawOn=DRAW_TOOLS.includes(tool)||/^shape/.test(tool);
   bar.querySelectorAll('[data-m]').forEach(b=>{const k=b.dataset.m;b.classList.toggle('on',k==='select'?(tool==='select'&&!msheetKind&&!P.lib&&!P.insp):k==='draw'?((drawOn&&!P.lib&&!P.insp&&msheetKind!=='more')||msheetKind==='draw'):k==='lib'?P.lib:k==='insp'?P.insp:msheetKind==='more')});
   const dl=bar.querySelector('[data-m=draw] span');if(dl){const src=drawOn?($$('.dock [data-tool],.dock #t-shape').find(b=>(b.dataset.tool||'shape')===(/^shape/.test(tool)?'shape':tool))):null;const lt=LIB_TOOLS.find(x=>x.tool===tool);dl.textContent=src?src.textContent.trim():lt?lt.name:'Draw'}
   const ps=$('#pstrip');if(ps){const on=tool==='place'&&placeLib&&PHONE();ps.hidden=!on;if(on)$('#pstrip-t').textContent='Placing '+placeLib.name+' · tap the plan'}
@@ -37,11 +38,11 @@ $('#paintstrip')&&$('#paintstrip').addEventListener('input',e=>{if(!e.target.mat
 /* phones have no Enter key for "detect the whole sheet" */
 $('#esc-all')&&$('#esc-all').addEventListener('click',()=>{if(detBox)runDetect(null);escSync()});
 $('#mbar')&&$('#mbar').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m;
-  if(k==='select'){msheet(null);if(P.lib||P.insp){P.lib=false;P.insp=false;savePrefs();applyDrawers()}if(tool!=='select'||(polyPts&&polyPts.length)||detBox||calib||underMove||walkPick)escapeAction();else if(multiMode)setMulti(false);else if(sel.size||pinSel||secSel){sel.clear();pinSel=null;secSel=false;render();renderInspector()}else setTool('select');return}
+  if(k==='select'){msheet(null);if(P.lib||P.insp){P.lib=false;P.insp=false;savePrefs();applyDrawers()}if(EXM.on||tool!=='select'||(polyPts&&polyPts.length)||detBox||calib||underMove||walkPick)escapeAction();else if(multiMode)setMulti(false);else if(sel.size||pinSel||secSel){sel.clear();pinSel=null;secSel=false;render();renderInspector()}else setTool('select');return}
   if(k==='draw'){msheet('draw');return}
   if(k==='more'){msheet('more');return}
   if(k==='lib'){msheet(null);$('#t-lib').click();return}
-  if(k==='insp'){msheet(null);$('#t-insp').click();return}});
+  if(k==='insp'){msheet(null);/* from an issue, Details goes back to the list it came from */if(RVS.id&&!P.insp){rvBack();return}$('#t-insp').click();return}});
 $('#msheet')&&$('#msheet').addEventListener('click',e=>{if(e.target.closest('[data-msheet-close]')){msheet(null);return}
   const pt=e.target.closest('[data-pt]');if(pt){const key=pt.dataset.pt;const src=key==='shape'?$('#t-shape'):$(`.dock [data-tool="${key}"]`);msheet(null);if(src)src.click();else if(/^su-/.test(key)||key==='trunk'||key==='beam'||key==='walltype')setTool(key);if(key==='shape'){const pp=$('#pop-shape');if(pp&&!pp.hidden){pp.style.left='12px';pp.style.right='12px';pp.style.top='auto';pp.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))'}}return}
   const pm=e.target.closest('[data-pm]');if(pm){const id=pm.dataset.pm;msheet(null);if(id==='__floors'){openInsp();showTab('bld',true)}else{const src=$('#'+id);if(src)src.click()}}});
