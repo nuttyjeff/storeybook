@@ -1,0 +1,33 @@
+{
+ "note": "Marks with no AI, 25 Dec 2026. review: the app's own design review on this branch. notes: the consultants' fixed notes of ws/n31-consult as they stood that day, work in progress. Made by: consult-suite.mjs none <out>",
+ "review": {
+  "office-sprinklers": 75,
+  "office-price": 15,
+  "office-switchroom": 75,
+  "office-mdf": 15,
+  "office-clean-3": 100,
+  "office-clean-5": 100,
+  "barracks-exit": 75,
+  "barracks-showers": 15,
+  "barracks-deadend": 15,
+  "training-hall": 20,
+  "training-ducts": 15,
+  "barracks-clean": 100,
+  "mean": 51.7
+ },
+ "notes": {
+  "office-sprinklers": 100,
+  "office-price": 15,
+  "office-switchroom": 75,
+  "office-mdf": 100,
+  "office-clean-3": 100,
+  "office-clean-5": 100,
+  "barracks-exit": 100,
+  "barracks-showers": 15,
+  "barracks-deadend": 100,
+  "training-hall": 20,
+  "training-ducts": 15,
+  "barracks-clean": 100,
+  "mean": 70.0
+ }
+}
