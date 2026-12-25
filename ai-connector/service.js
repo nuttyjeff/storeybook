@@ -51,12 +51,12 @@ async function authorize(request, env, u, site) {
   if (wrong) return new Response(null, { status: 302, headers: { location: back(to, site, { error: wrong, state: q('state').slice(0, 2000) }), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   return linkPage({ who: w, agent: agentOf(agent), to: BASE + '/approve', no: back(to, site, { error: 'access_denied', state: q('state') }), ask: { client_id: q('client_id'), redirect_uri: to, challenge: q('code_challenge'), state: q('state'), resource: q('resource') }, nonce });
 }
-const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assistant, pick AI Connector (MCP), press Connect an AI, then come back and press Connect.';
+const SHUT = 'StoreyBook is not waiting for an AI. In StoreyBook open the assistant, press Connection, choose your AI and press Show me the steps, then come back and press Connect.';
 const NOT = {
   shut: SHUT, key: SHUT,
-  other: 'StoreyBook does not know this AI. In StoreyBook press Connect an AI, choose Another AI, and type the letters it shows.',
-  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, under AI Connector (MCP), end one of them first, then press Connect an AI again.`,
-  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, under AI Connector (MCP), remove one first, then press Connect an AI again.`,
+  other: 'StoreyBook does not know this AI. In StoreyBook, in the assistant under Connection, choose Another app, then Another AI, and type the letters it shows.',
+  full: `${LIMITS.apps} AIs are connected already. In StoreyBook, in the assistant under Connection, end one of them first, then link this one again.`,
+  agents: `You have ${LIMITS.agents} agents already. In StoreyBook, in the assistant under Consultants, remove one first, then link this one again.`,
 };
 async function approve(request, env, u, site) {
   if (request.headers.get('origin') !== site || !/^application\/json\b/.test(request.headers.get('content-type') || '')) return json({ say: 'Not allowed.' }, 403);
@@ -82,7 +82,7 @@ async function approve(request, env, u, site) {
     const f = await few(env, request, 'code'), all = f.ok && (await ask(env, 'rate:codes', 'few', { kind: 'codes' }));
     if (!f.ok || (all.tight && (f.m > LIMITS.codeTight[0] || f.h > LIMITS.codeTight[1]))) return json({ say: 'Too many tries. Wait a few minutes, then try again.' }, 429);
     name = (await ask(env, 'code:' + (await sha(code)), 'take', {})).link || '';
-    if (!name) return json({ say: 'That code is wrong, used or older than 10 minutes. Press Connect an AI in StoreyBook for a new one.' }, 400);
+    if (!name) return json({ say: 'That code is wrong, used or older than 10 minutes. Press Show me the steps in StoreyBook for a new one.' }, 400);
   }
   const r = await ask(env, name, 'approve', { key, link: name, client: a.client_id, redirect: a.redirect_uri, challenge: a.challenge, resource: a.resource, site, app: w.app, kind: w.kind, agent });
   if (!r.code) return json({ say: NOT[r.error] || SHUT }, 400);
