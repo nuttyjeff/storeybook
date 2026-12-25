@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 26 Dec 2026, 02:25 Singapore time
+
+**Nothing merged to main tonight, on purpose.** 5.2.0 is being joined on the working branch; it goes to the preview when its last parts are in and a full test pass is through. Live is 5.1.1.
+**Joined tonight:** the assistant as Chat, Consultants and Connection with five ways to connect; the five AI consultants and their notes; buildings pasted from one's own AI drawn at once; "Copy prompt" works on an empty plan again; compare column spacings and "undo that" by talking; far-off floors and ground no longer flicker; two stairs no longer side by side in a barracks for 240; Stop and Accept right to the end of a whole design.
+**Found tonight and not finished:** the saving fixes failed their second review (work could vanish with a full storage, a large plan and two windows) and are being made simpler; the last joined test passed 74 of 75, the failure being Stop while a connected AI writes the notes.
+**Still to join:** pills and corners; the same building on a slow and a fast computer; the saving fixes; sizes in the brief that nobody gave; services that hang below the ceiling.
+**Film:** sent to the owner, 2 min 41 s, wide. Not to be shared before 5.2.0 is live.
+**No AI was run.** Monday's test of the consultants is ready: sixteen buildings, to beat 50 (the app's checks) and 65 (its fixed notes), hard stop US$4.50.
+**Open decisions: 2.** CP1 matters most: a building pasted from one's own AI is drawn at once. SH1: a linked AI may move the view.
+
 ## 25 Dec 2026, 18:00 Singapore time
 
 **Merged to main (not live): PR 105.** Eight ready-made consultants in the AI Connector, on from the start, with a question before one is switched off. "Type in your AI app" in place of the copy box. The consultants' notes on a finished design. The first Walk starts where one clicks. The tests run on Windows. All 15 test jobs passed on this machine; GitHub did not test it.
