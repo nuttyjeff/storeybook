@@ -14,6 +14,11 @@ function aicOutside(){const K=outKinds();return[`- Outside parts: part = what it
 function aicTopics(){return{
   rooms:[`- {"do":"set","id":"..",...} changes one thing, by its id. What it takes, and on what:\n${AI_SETS.map(r=>`  ${r.k} (${r.on})${r.t==='num'?` ${r.lo} to ${r.hi}`:r.t==='yes'?' true or false':''}: ${r.say}`).join('\n')}\n  The answer says "already so" when nothing was different, and names what could not be set and why. A room's size is not changed by set`,
     '- {"do":"room",...} with the name of a room that is there draws another: to change one, delete_room and draw it again in the same proposal, then its doors'],
-  floors:['- A command works on the floor that is open: send go_floor first. Ids are found on the open floor only'],
+  floors:['- {"do":"delete_floor","floor":"L3"} or "floors":"L3-L5"  takes those floors out with all that is on them; the ones above move down and are named anew. One floor above ground stays',
+    '- {"do":"duplicate_floor","floor":"L2",["count":2],["above":"L5"]}  a copy with its walls, rooms and furniture, just above it unless above or below says where',
+    '- {"do":"insert_floor","above":"L2" or "below":"L2",["count":1],["like":"L4"]}  a new floor between others: the typical layout, or a copy of the floor named by like. For floors on top use add_floor',
+    '- {"do":"move_floor","floor":"L5","above":"L2" or "below":"L2" or "swap":"L3"}  the order of the floors; basements stay among basements',
+    '- {"do":"floor","floor":"L3","unique":false}  its own walls and rooms are thrown away and it takes the typical layout again',
+    '- After one of these the floors have new names: the answer gives them, and later commands in the same list use the new ones. A command works on the floor that is open: send go_floor first. Ids are found on the open floor only'],
   facade:aicFacades(),site:aicOutside(),
   furniture:['- place also takes, for a stair, lift or shaft: "from" and "to" (the lowest and highest floor it serves, such as L1 and L5), "exit":true (a stair that is a way out), "roof":false (a stair that stops below the roof); and for a ceiling item "drop":mm below the ceiling']}}
