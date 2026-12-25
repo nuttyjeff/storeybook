@@ -40,7 +40,7 @@ function closeTab(t){
   /* what another window has done in it and this one has not heard of yet goes with it, not away */{const k='osk-tab-'+t.id,now=store.off?null:store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k])try{syncApply(t,now)}catch(e){console.error('sync',e)}}
   const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
   if(isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
-  if(t===curTab){clearTimeout(asT);leaveRoof()}keepDone('only'+t.id);
+  if(t===curTab){clearTimeout(asT);leaveRoof()}keepDone('only'+t.id);keepDone('twin'+t.id);
   /* a change made in the last second is in My plans before the tab goes */if(twinHolds(live,t))closeKeep(t,live);else if((isDirty||t.owes)&&planWork(live)){const K=planKept(live);if(PLANS.has(K.pid)!==SYNC_REV['osk-tab-'+t.id])t.owes=true;saveTabData(t,live);PLANS.flush();closeTold(K,PLANS.wait(K.pid))}
   store.del('osk-tab-'+t.id);const i=tabs.indexOf(t);tabs.splice(i,1);if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
   if(!tabs.length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}

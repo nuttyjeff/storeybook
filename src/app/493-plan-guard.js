@@ -19,7 +19,7 @@ function openedAlso(m){const t=$('#toast'),was=!t.hidden&&/^Opened /.test(t.text
 /* called when a plan has just been opened into the tab t: from a file, or (stored) from My plans. A file opened by hand never replaces a different version in My plans (5.1.2, 25 Dec 2026).
    It is the plan itself only when no tab has the plan open and My plans has no copy of it, or the very same one. Otherwise it is a separate plan at once, and says so. The date in a file
    tells nothing: it is the day it was saved, not how old the work in it is */
-function twinCheck(t,stored){t.twin=null;t.ownOf=null;t.twinKeep=t.twinSay=t.twinWait=t.lookEdit=false;t.fork=t.look=null;t.sync={};t.mod=true;const plan=t===curTab?S:t.S,pid=plan.pid;if(stored)return;
+function twinCheck(t,stored){t.twin=null;keepDone('twin'+t.id);t.ownOf=null;t.twinKeep=t.twinSay=t.twinWait=t.lookEdit=false;t.fork=t.look=null;t.sync={};t.mod=true;const plan=t===curTab?S:t.S,pid=plan.pid;if(stored)return;
   const apart=()=>{const live=t===curTab?S:t.S;if(live.pid===pid)live.pid=twinPid(pid,t);t.twin=null;t.ownOf=pid;t.own=twinPid(pid,t);t.lookEdit=false;planBoth(t)};
   /* a tab still waiting for My plans to answer (twinWait) holds the plan too: the same file opened twice in quick succession left two tabs with one id */const other=tabs.find(x=>x!==t&&(x.twinWait||!twinOf(x))&&(x===curTab?S:x.S).pid===pid);
   if(other){/* both tabs opened from one file on disk: Save here would write over the other's file, so this one asks for a file of its own */const h=other.fileHandle;if(h&&t===curTab&&fileHandle&&h.name===fileHandle.name){fileHandle=null;dirty=true;AS.fileNote='a separate copy, not saved to a file'}
@@ -40,7 +40,7 @@ function keptSame(a,b){const w=p=>{const q=Object.assign({},p);if(q.underlay){q.
   if(!a.bld!==!b.bld){const f=p=>{const q=clone(p);ensureBld(q);if(q.bld.levels.length===1)q.bld.levels[0].id='one';return q};a=f(a);b=f(b)}
   return planSame(a,b)&&(!!a.bld||JSON.stringify(a.objs||[])===JSON.stringify(b.objs||[]))}
 /* the first edit of a copy (called for every edit, so the quick way out comes first) */
-function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;const plan=t===curTab?S:t.S;if(!twinOf(t)){t.twin=null;return}const was=t.twin;
+function twinEdited(tab){const t=tab||curTab;if(!t||!t.twin)return;keepDone('twin'+t.id);const plan=t===curTab?S:t.S;if(!twinOf(t)){t.twin=null;return}const was=t.twin;
   /* an edit made before My plans has answered: the answer takes milliseconds, and until then nothing is written to My plans */if(t.twinWait){t.lookEdit=true;return}
   plan.pid=t.fork||twinPid(was,t);t.fork=null;t.twinKeep=t.twinSay=false;t.twin=null;t.ownOf=was;t.own=plan.pid;if(TUT&&TUT.pid===was&&TUT.on)TUT.pid=plan.pid;
   toast(`This copy of "${plan.name}" is now a plan of its own in My plans`)}

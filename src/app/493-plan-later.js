@@ -26,10 +26,13 @@ function verOf(r,y){return!y.rev?'apart':r.rev&&r.rev===y.rev?'same':verIn(r.bas
 function planRead(pid,on){return new Promise(ans=>{let n=0;const told=readTold(on),res=r=>{told();ans(r)},go=()=>{if(!on())return res(null);PLANS.join(pid).then(r=>res(r||null),()=>setTimeout(go,[300,1000,3000,10000][n++]||30000))};go()})}
 /* ---- when the page opens ---- nothing goes to My plans for this plan until the two are compared (t.look). The later one goes on; the other is one Undo away. Where neither grew from
    the other, or work has begun before the answer, the tab is a copy: it becomes a plan of its own at its next change or when it is closed, and My plans keeps what it has */
-const LATER=[];
-function laterSay(name){LATER.push(name||'Untitled plan');clearTimeout(LATER.t);/* after the autosave of the plan just put there has said what it has to say */LATER.t=setTimeout(()=>{const L=LATER.splice(0);const N=L.map(n=>`"${n}"`).slice(0,3).join(', ')+(L.length>3?` and ${L.length-3} more`:'');toastSoon(`My plans had later work on ${N} than its tab, so that is what you see. Undo shows the older copy; this one stays under Snapshots`)},1500)}
-/* said when the plan is on screen: at once, or when its tab is opened */
-function twinTell(t){if(!t.twinSay||t!==curTab)return;t.twinSay=false;if(twinOf(t))toastSoon(`My plans has another version of "${S.name}". It stays there: change this one and it becomes a plan of its own`)}
+/* messages of one kind that come together are one message, which names the plans; after the autosave of a plan just put there has said what it has to say */
+const TELL={};function tellSoon(k,x,say){const L=TELL[k]||(TELL[k]=[]);L.push(x);clearTimeout(L.t);L.t=setTimeout(()=>toastSoon(say(L.splice(0))),1500)}
+const nameAll=L=>L.map(n=>`"${n||'Untitled plan'}"`).slice(0,3).join(', ')+(L.length>3?` and ${L.length-3} more`:'');
+function laterSay(name){tellSoon('later',name,L=>`My plans had later work on ${nameAll(L)} than ${L.length>1?'their tabs':'its tab'}, so that is what you see. Undo shows the older copy; this one stays under Snapshots`)}
+/* a tab that differs from My plans, and nobody can say which is the later: a line that stays, at each start for as long as it is so, with the other version a press away */
+function twinTell(t){if(!t.twinSay||t!==curTab)return;t.twinSay=false;const pid=t.twin;if(!twinOf(t))return;PLANS.get(pid).then(r=>{const k=r&&meetRead(r.data);if(!k||t.twin!==pid||!twinOf(t)||!tabs.includes(t))return;const live=t===curTab?S:t.S;if(keptSame(k,live))return;
+  keepSay('twin'+t.id,`My plans has another version of "${live.name}", and it may have later work. Both are kept. If you change this one, it becomes a plan of its own`,null,['Open the other version',()=>openStoredPlan(pid)])}).catch(e=>console.warn('plan store',e))}
 function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||!PLANS.ok())return;if(twinOf(t)){if(!t.twinWait)forkBack(t);return}const y=t.sync||{},txt=store.get('osk-tab-'+t.id);t.look=pid;t.lookMiss=false;
   planRead(pid,()=>t.look===pid&&tabs.includes(t)).then(r=>{const mine=t.look===pid;if(mine)t.look=null;if(!mine||!tabs.includes(t))return;const live=t===curTab?S:t.S;if(live.pid!==pid||twinOf(t))return;let now=t.lookMiss||t.mod;
     if(!r){if(now||planWork(live))planBoth(t);return}const v=verOf(r,y),owed=()=>{PLANS.know(pid,verTag(r));if(now)planBoth(t)};
@@ -38,12 +41,12 @@ function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||!PLANS.ok())re
     planPicture(t,live,r,kept);if(keptSame(kept,was)){owed();return}now=now&&!keptSame(live,was);
     if(v==='tab'){PLANS.know(pid,verTag(r));planBoth(t);return}
     if(v==='mine'&&!now){PLANS.know(pid,verTag(r));planSwap(t,kept,r.updated);laterSay(kept.name);return}
-    t.twin=pid;t.twinKeep=true;t.twinSay=!now;if(now)t.lookEdit=true;forkBack(t)})}
+    t.twin=pid;t.twinKeep=true;if(now)t.lookEdit=true;forkBack(t)})}
 /* a copy whose last change went to My plans under an id of its own while the tab's stored copy had no room for it goes on from there. If another plan has that id, the next change takes a new one */
 function forkBack(t){const pid=t.twin,y=t.sync||{},own=twinPid(pid,t);t.twinWait=true;planRead(own,()=>twinOf(t)&&tabs.includes(t)).then(r=>{t.twinWait=false;if(!twinOf(t)||!tabs.includes(t))return;
   if(r){let kept=null;if(verIn(r.base,y.rev)&&!t.lookEdit)try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}
     if(kept){t.twin=null;t.twinKeep=t.twinSay=false;t.ownOf=pid;t.own=own;PLANS.know(own,verTag(r));planSwap(t,kept,r.updated);laterSay(kept.name);return}t.fork=own+'-'+uid()}
-  if(t.lookEdit){t.lookEdit=false;twinEdited(t);planBoth(t);return}twinTell(t);if(t===curTab)autosave();else saveTabData(t,t.S)})}
+  if(t.lookEdit){t.lookEdit=false;twinEdited(t);planBoth(t);return}t.twinSay=t.twinKeep;twinTell(t);if(t===curTab)autosave();else saveTabData(t,t.S)})}
 /* a tab that My plans has not got the work of is being closed. What is there and nowhere else is stored under an id of its own; a file only looked at is not */
 function closeKeep(t,live){const was=live.pid,K=Object.assign(clone(planKept(live)),{lookDisc:t===curTab?discNow():t.show});if(!planWork(K))return;const wait=t.look||t.twinWait,y=t.sync||{},now=t.lookMiss||t.lookEdit||t.mod;
   const own=()=>{K.pid=t.fork||twinPid(was,t);closeTold(K,PLANS.save(K,{rev:uid()}),`"${K.name}" differs from the plan of that name in My plans. It is kept there too, as a plan of its own`)};

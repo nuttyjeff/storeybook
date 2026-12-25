@@ -78,6 +78,8 @@ REVIEW_CHECKS.push(
     if(g.why)x.text+='. '+g.why;else if(g.h&&!x.fix&&!/ drawn over /.test(c.txt)&&svcPiece(A)&&svcPiece(B))x.text+=`. The ${svcShort(g.o).toLowerCase()} gives way: move it, or change its level`;
     const w=svcOffWhy.get([c.a,c.b].sort().join('|'));if(w&&x.fix)x.text+='. '+w}
   x.disc=drvSysDisc(g.o||A);out.push(drvIssue(C,F,'clash-'+c.kind,[c.a,c.b],x))}))});return out}},
+/* services that hang under the ceiling of a room that has one (453-services-clash.js). An open room has none */
+{id:'underceil',disc:'mech',run(C){const out=[];svcClashAll().forEach(f=>{const F=C.byLid.get(f.lid);if(F)f.under.forEach(u=>out.push(drvIssue(C,F,'under-ceiling-'+u.sys,[u.room],{disc:drvSysDisc(F.by.get(u.ids[0])),sev:'should',at:[u.x,u.y],text:`${svcUnderSay(u)}: ${SVC_UNDER_DO}`})))});return out}},
 /* headroom under services, rule ARC-51 */
 {id:'headroom',disc:'mech',run(C){const out=[];svcHeadAll().forEach(f=>{const F=C.byLid.get(f.lid);if(F)f.list.forEach(c=>out.push(drvIssue(C,F,'headroom',[c.id],{disc:drvSysDisc(F.by.get(c.id)),sev:'must',rule:SVC_HEAD.rule,at:[c.x,c.y],text:`${c.txt}: underside ${fmt(Math.round(c.h))} above the floor, under the ${fmt(SVC_HEAD.min)} of ${SVC_HEAD.rule}`})))});return out}},
 /* run ends that touch nothing, and ends over a unit that do not come down to it (454-services-ends.js) */
