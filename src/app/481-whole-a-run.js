@@ -33,7 +33,7 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
   WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
   const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch,o.tenant===true||drawn?[]:wholeDesks()),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
-  run.plan=clone(aicOff());if(!drawn&&N.look)lookStrip(run.plan);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,look:drawn?null:N.look||null,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
+  run.plan=clone(aicOff());run.from=runFrom(run.plan);if(!drawn&&N.look)lookStrip(run.plan);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,look:drawn?null:N.look||null,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
   await wholeOn(run,steps)}
@@ -84,7 +84,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
   if(ours){pre=WHOLE.pre;AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
-  const R=clone(run.plan);if(!same)R.name=S.name;const C=teamCount(pre.S,R);
+  const R=clone(run.plan);if(!same)R.name=S.name;else runKeep(R,run);const C=teamCount(pre.S,R);
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the outside, last of all: nothing the team laid out is laid out differently for it (483-look.js) */WHOLE.look=run.whole&&run.whole.look?lookPut(run.whole.look):null;
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
