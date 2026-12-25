@@ -13,6 +13,7 @@ The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
 - [ ] **AC-4. The AI chooses and explains** (held behind ?ainext=1). Done when: with a stand-in AI an invented figure is caught and a bad answer falls back to the fixed choice; then scored on a Monday.
 - [ ] **AC-5. Twelve test cases and their marks.** Done when: a good, a poor and an inventing answer mark in that order, and the scorecard has a "Consultants" line.
 - [ ] **AC-6a. The team is there from the start** (owner, 25 Dec 2026: "cant we get some agents already set up for them to select if they want to use them or not? i.e. archi, c&s, mech, elec, facade designer, etc etc."). Done when: "Your agents" lists the ready consultants with a switch each; one linked AI can work as every one that is on, with no second link; an agent can still be given its own AI.
+- [ ] **AC-6b. The ready consultants come trained by us, and are optional** (owner, 25 Dec 2026: "these agents should already be pre-trained by us, just an option for them to use if they want to use it."). Done when: each one carries its own rules, lessons, way of working and checks without the person writing anything; nobody has to switch one on; each has its own score, and one that has not been scored is not called trained.
 - [ ] **AC-6. A person's own AI as the consultants,** over the connector.
 - [ ] **AC-7. The consultants ask each other, and an AI reviewer sends work back** (held).
 - [ ] **AC-8. Ask one consultant "why" and "what if".**
