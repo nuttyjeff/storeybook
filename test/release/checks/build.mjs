@@ -37,6 +37,9 @@ export async function run(){
     R.push(row('b14','corners: only the six named sizes of docs/corners.md in the page and in every app file',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
   /* a plan and its copies: work is never lost to an older one. The app's own code in a model without a browser, so every order of events can be tried */
   try{for(const c of await keepCases())R.push(row('b-keep-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-keep','the model of a plan and its copies runs',false,String(e&&e.message||e)))}
+  /* a check file with a slip in it was only named as "could not be loaded" deep in a long run, and its checks went unrun for a night (26 Dec 2026) */
+  const slips=['test/release/checks','test/release/checks/smoke','test/release/checks/matrix','test/release/model','test/tools'].flatMap(d=>fs.existsSync(path.join(ROOT,d))?fs.readdirSync(path.join(ROOT,d)).filter(f=>f.endsWith('.mjs')).map(f=>d+'/'+f):[]).filter(f=>spawnSync(process.execPath,['--check',path.join(ROOT,f)],{stdio:'pipe'}).status!==0);
+  R.push(row('b15','every check file and test tool can be read by Node',!slips.length,slips.join(', ')));
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
   /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */

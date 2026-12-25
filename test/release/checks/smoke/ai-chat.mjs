@@ -55,7 +55,7 @@ export const checks=[
        {...r,upstream:{model:b.model,max_tokens:b.max_tokens,thinking:b.thinking,key:up.h&&up.h['x-api-key']?'set':'none'},page:{pass:msg.h['x-app-pass']?'sent':'none',key:msg.h['x-api-key']?'sent':'none'},rules})}finally{F.close();X.close();for(let i=pg.errs.length-1;i>=eA;i--)if(/401 \(Unauthorized\)/.test(pg.errs[i]))pg.errs.splice(i,1)}}
   return R}},
   /* 8 Dec 2026: the AI bubble is on screen from the start, beside the toolbar and covering nothing; the window grows out of it with its corner on the
-     bubble's; an AI's settings open in its card under Connection, stay while the plan is pressed, and Chat brings the conversation back; the collapse button folds the window back into the bubble;
+     bubble's; the settings of an AI open in its card under Connection, stay while the plan is pressed, and Chat brings the conversation back; the collapse button folds the window back into the bubble;
      a dragged bubble opens the window where it now is; a window moved by its title bar leaves the bubble at its corner; a long brief scrolls */
 {id:'s-ai-window',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
@@ -76,7 +76,7 @@ export const checks=[
    await pg.mouse.move(w1[0]+40,w1[1]+16);await pg.mouse.down();await pg.mouse.move(w1[0]+240,w1[1]+76,{steps:6});await pg.mouse.up();await pg.waitForTimeout(150);const w2=await R0('#ai-panel .ai-panel');
    await pg.click('#ai-panel [data-ai=close]');await pg.waitForTimeout(500);const d3=await R0('#ai-dot');r.dotAtCorner=!!d3&&Math.abs(d3[0]-w2[0])<=2&&Math.abs(d3[1]-w2[1])<=2;
    r.kept=await ev(pg,()=>{const P=window.__osp.P();return !!(P.aiDot)});await ev(pg,()=>{const o=window.__osp;delete o.P().aiDot;delete o.P().aiWin;o.P().ai={};window.dispatchEvent(new Event('resize'))});
-   add(R,'s-ai-window','AI bubble and window: the bubble shows from the start in the top bar beside the floor button, covering nothing, with the top-bar AI button gone; the window opens at the right over Details; an AI's settings open in its card under Connection, stay while the plan is pressed, and Chat brings the conversation back; collapse folds it back; a dragged bubble opens the window where it is; a moved window leaves the bubble at its corner; a long brief scrolls',
+   add(R,'s-ai-window','AI bubble and window: the bubble shows from the start in the top bar beside the floor button, covering nothing, with the top-bar AI button gone; the window opens at the right over Details; the settings of an AI open in its card under Connection, stay while the plan is pressed, and Chat brings the conversation back; collapse folds it back; a dragged bubble opens the window where it is; a moved window leaves the bubble at its corner; a long brief scrolls',
      r.atStart&&r.beside&&r.clear&&r.topBarHidden&&r.grown&&r.under&&r.big&&r.sheet&&r.outsideStays&&r.done&&r.brief==='ok'&&r.folded&&r.dotMoved&&r.opensAtDot&&r.dotAtCorner&&r.kept,r)}
   return R}},
   /* 11 Dec 2026: a building modelled on a real or pictured one. "Identical to the Foo Tower" on the shared Claude gives the model the reference rules and Anthropic's web search
