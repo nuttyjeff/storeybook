@@ -28,7 +28,8 @@ const stairs=p=>p.bld.cores.filter(c=>/^ST/.test(c.code||''));
 const stackOff=(p,r)=>{const q=bb(r.pts);return Math.min(...p.bld.cores.filter(o=>o.sys==='dr').map(o=>Math.hypot(Math.max(q.x0-o.x,0,o.x-q.x1),Math.max(q.y0-o.y,0,o.y-q.y1))))};
 /* beams along the building that stopped at a stair's walls: once the stair is gone they are one again. And where a stair now stands they stop at its walls. mm */
 const lies=(o,s)=>o.code==='BEAM'&&!(o.r%180)&&Math.abs(o.y-s.y)<s.d/2,ends=o=>[o.x-o.w/2,o.x+o.w/2],span=(o,a,b)=>{o.x=(a+b)/2;o.w=b-a};
-function joinBeams(p,s){const L=p.bld.cores.filter(o=>lies(o,s)),x0=s.x-s.w/2,x1=s.x+s.w/2;L.forEach(a=>{const b=L.find(b=>Math.abs(b.y-a.y)<5&&Math.abs(ends(a)[1]-x0)<60&&Math.abs(ends(b)[0]-x1)<60);if(!b)return;span(a,ends(a)[0],ends(b)[1]);p.bld.cores=p.bld.cores.filter(o=>o!==b)})}
+function joinBeams(p,s){const L=p.bld.cores.filter(o=>lies(o,s)),x0=s.x-s.w/2,x1=s.x+s.w/2;L.forEach(a=>{const b=L.find(b=>Math.abs(b.y-a.y)<5&&Math.abs(ends(a)[1]-x0)<60&&Math.abs(ends(b)[0]-x1)<60);if(!b)return;span(a,ends(a)[0],ends(b)[1]);p.bld.cores=p.bld.cores.filter(o=>o!==b)})
+  /* and one across the building, which stopped at the stair's two ends */const V=p.bld.cores.filter(o=>o.code==='BEAM'&&o.r%180&&Math.abs(o.x-s.x)<s.w/2),y0=s.y-s.d/2,y1=s.y+s.d/2;V.forEach(a=>{const b=V.find(b=>Math.abs(b.x-a.x)<5&&Math.abs(a.y+a.w/2-y0)<60&&Math.abs(b.y-b.w/2-y1)<60);if(!b)return;const t=a.y-a.w/2,e=b.y+b.w/2;a.y=(t+e)/2;a.w=e-t;p.bld.cores=p.bld.cores.filter(o=>o!==b)})}
 function cutBeams(p,s){const x0=s.x-s.w/2,x1=s.x+s.w/2;p.bld.cores.filter(o=>lies(o,s)&&ends(o)[0]<x1&&ends(o)[1]>x0).forEach(o=>{const[a,b]=ends(o);if(b-x1>=x0-a)span(o,x1,b);else span(o,a,x0)})}
 const SPR=o=>/^sp[bm]$/.test(o.sys||'')||/^(PUMP|TANK)$/.test(o.code||'');
 
