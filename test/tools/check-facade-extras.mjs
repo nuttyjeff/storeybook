@@ -3,8 +3,8 @@
    12 Dec 2026: the walkway on chosen sides (wside): the front-finding rule, front only, a plan saved before sides existed, the panel's toggles, closed corners, the AI's walk_sides.
      SB_OUT=$PWD/out node build.js && node test/tools/check-facade-extras.mjs [dev build .html]      (SB_PHONE=1: on an emulated phone)
    One line per assertion; exit 0 when all pass, 1 otherwise. */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';
-const here=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..'),req=createRequire(path.join(process.env.SB_TOOLS||(fs.existsSync(path.join(here,'node_modules'))?path.join(here,'node_modules'):'/home/user/storeybook/node_modules'),'x.js')),{chromium}=req('playwright');
+import {fileURLToPath} from 'node:url';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
+const here=path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))),'../..'),req=createRequire(path.join(process.env.SB_TOOLS||(fs.existsSync(path.join(here,'node_modules'))?path.join(here,'node_modules'):'/home/user/storeybook/node_modules'),'x.js')),{chromium}=req('playwright');
 const outDir=process.env.SB_OUT||path.join(here,'out'),app=process.argv[2]||process.env.SB_APP||path.join(outDir,fs.readdirSync(outDir).find(f=>/^StoreyBook v[\d.]+\.html$/.test(f)));
 /* mesh counts of the default scene below on the code before walk and arch were added (measured 11 Dec 2026): any change means a building that does not use them now looks different */
 const BEFORE={bld:128,d3:57};

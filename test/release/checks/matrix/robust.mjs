@@ -7,12 +7,12 @@
    4 persist  autosave timing, reload restore, two pages on one origin, storage quota exceeded.
    5 undo     one undo and one redo per action type restore the exact JSON.
    The debug hook only reads state and sets up preconditions; the OS file / save dialogs are the only things stubbed. */
-import fs from 'fs';import path from 'path';
+import os from 'os';import fs from 'fs';import path from 'path';
 import {devices,devFile,row,ROOT,turn90} from '../../lib.mjs';
 export const name='matrix-robust';
 const ID='mx-rb-';
 const URL_=()=>process.env.SB_URL||devFile();
-const SCR='/tmp/mx-rb';
+const SCR=path.join(os.tmpdir(),'mx-rb');
 const ev=(pg,fn,arg)=>pg.evaluate(fn,arg);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const waitF=(pg,fn,arg,timeout=5000)=>pg.waitForFunction(fn,arg,{timeout,polling:50}).then(()=>true,()=>false);
