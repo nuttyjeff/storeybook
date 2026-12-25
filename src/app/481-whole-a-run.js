@@ -21,8 +21,8 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   /* a change from a connected AI is kept, undone or put back in line before the plan is read or copied: in the copy it would be kept without a press */
   if(AI.pending&&AI.pending.aic){if(!aicSettled())return;if(c.stage!=='done'){c.st.facts=interviewFactsNow();if(!designMay(c.st)){c.stage='ask';ivDraw(true);return}}}
   if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}
-  if(WHOLE.sizing)return;if(c.stage!=='done'){if(ivPreLong(c)){WHOLE.sizing=true;toast('Trying sizes of floor…');try{await new Promise(r=>setTimeout(r,60))}finally{WHOLE.sizing=false}}ivPreFit(c)}const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
-  const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
+  if(WHOLE.sizing)return;const w0=Date.now();if(c.stage!=='done'&&!await wholeFit(c))return;const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
+  const t0=performance.now();WHOLE.t0=w0;WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
   else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
   else if(c.stage==='done')WHOLE.again=true;
@@ -37,6 +37,14 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
   if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
   await wholeOn(run,steps)}
+/* the sizes of floor, tried on a copy before the run (480-interview-g-breathe.js). The panel says how far it is and has Stop. The person may go to another plan, or change this one, meanwhile: true when the run may
+   go on, with the plan it was asked on in front again */
+async function wholeFit(c){if(!ivPreLong(c)){await ivPreSoft(c,{});return true}const tab=curTab,was=JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec]),ctrl=new AbortController(),ask=t=>{if(t)toast(t);c.stage='ask';if(ivNow()===c)try{ivDraw(true)}catch(e){}};let ok=false;
+  WHOLE.sizing=ctrl;Object.assign(WHOLE,{t0:Date.now(),end:0,done:null,pre:null,c,open:!PHONE(),at:{arch:{t0:Date.now(),say:'Trying floor sizes'}}});AI.busy=true;AI.ctrl=ctrl;AI.tab=tab;aiState('Trying floor sizes…');if(PHONE()&&!$('#ai-panel').hidden)aiClose();wholeUI(true);
+  try{ok=await ivPreSoft(c,{stopped:()=>ctrl.signal.aborted||!tabs.includes(tab),say:t=>{if(WHOLE.at.arch)WHOLE.at.arch.say=t;aiState(t+'…');wholeUI()}})}
+  finally{WHOLE.sizing=null;AI.busy=false;AI.ctrl=null;AI.tab=null;WHOLE.at={};wholeHide();try{aiState('')}catch(e){}}
+  if(!tabs.includes(tab)){toast('The plan was closed, so its building was not designed.');return false}if(!ok){if(curTab!==tab)switchTab(tab);ask('Stopped. Nothing was drawn.');if($('#ai-panel').hidden)aiOpen();return false}
+  if(curTab!==tab)switchTab(tab);if(JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec])!==was){ask('You changed the brief, so nothing was drawn. Press Design the whole building again.');return false}return true}
 async function wholeOn(run,steps){await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done')wholeTake(run);else wholeUI()}
 /* why the architect drew no room, once its two steps are over; '' while they run and when there are rooms (audit, 23 Dec 2026: "3 storey office for 60 people" ended as Finished, every consultant ticked, over three empty floors) */
 function wholeNone(run){const A=run.steps.filter(s=>s.disc==='arch'&&s.id!=='arch.desks');if(!A.length||A.some(s=>s.state==='wait'||s.state==='work'))return'';const b=run.plan&&run.plan.bld;if(!b||(b.typical||[]).concat(...b.levels.map(l=>l.base||[])).some(o=>o.t==='room')&&!A.some(s=>s.id==='arch.rooms'&&!s.n&&s.err.length))return'';
@@ -54,11 +62,13 @@ function wholeOnAgain(){const run=WHOLE.run,w=run&&run.whole;if(!run||teamBusy()
 const wholeArch=(c,o)=>wholeSteps(c,o);/* 480-interview-f-check.js */
 /* once the columns stand: the architect's benches off them, before the services are laid to the desks (463-struct-f-desks.js). Not on floors a person drew or kept: those stay as they are, and the card counts a place with a column in it */
 const wholeDesks=()=>[{id:'arch.desks',disc:'arch',stage:1,label:'Benches clear of the columns',needs:['struct.grid'],plan:()=>({cmds:[{do:'desks_clear'}],notes:[]})}];
+/* the floors and the core are planned in small parts before the architect's step draws them */
+function wholeSoft(io,run){const got=new Map(),apply=io.apply;io.prime=async s=>{if(s.disc!=='arch'||!/^arch\.(?:core|rooms)$/.test(s.id))return;const p=io.plan(s,run);got.set(s.id,await breathStep(run,p&&p.cmds||[],io.stopped))};io.apply=(d,c,m)=>{const g=m&&m.step&&got.get(m.step);if(g)got.delete(m.step);return breathReady(g,()=>apply(d,c,m))}}
 /* teamGo (477) with this run's own steps: after a reload, Design team carries on with its own */
 async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl=new AbortController();TEAM.ctrl=ctrl;AI.busy=true;AI.ctrl=ctrl;aiState('The design team is working…');teamUI();
   const io=Object.assign(teamIO(run,{ctrl,steps,save:r=>{r.whole.used=Date.now()-WHOLE.t0;/* no rooms, no building: the others would only be ticked off over an empty plan */const w=wholeNone(r);if(w){r.whole.none=w;ctrl.abort()}return teamSave(r)},show:teamUI,tick:teamTick}),{breathe:true});io.sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms||16);ctrl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
   /* the longest single part, the cable trays, is worked out a floor at a time, so the page is never held for all of them at once */
-  io.prime=async p=>{elecKept=null;if(p.id!=='elec.containment')return;elecKept=new Map();for(const l of run.plan.bld.levels.slice()){if(io.stopped())return;teamIn(run,()=>elecContainmentPlan({only:l.id}));await io.sleep(0)}};
+  wholeSoft(io,run);const prime0=io.prime;io.prime=async p=>{await prime0(p);elecKept=null;if(p.id!=='elec.containment')return;elecKept=new Map();for(const l of run.plan.bld.levels.slice()){if(io.stopped())return;teamIn(run,()=>elecContainmentPlan({only:l.id}));await io.sleep(0)}};
   try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('storeybook-team',{ifAvailable:true},async l=>{if(!l){run.status='paused';run.pause='other';run.why='A design team is running in another StoreyBook window.';return}await teamRun(run,io)});else await teamRun(run,io)}
   catch(e){console.error(e);run.status='paused';run.pause='bug';run.why='Something went wrong: '+String(e.message||e)}
   finally{elecKept=null;run.whole.used=Date.now()-WHOLE.t0;TEAM.ctrl=null;AI.busy=false;AI.ctrl=null;try{aiState('')}catch(e){}}}
@@ -81,7 +91,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
 /* once, and only for that building: a view the person has set afterwards is never moved, nor is the view of a plan that was already drawn */
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
-function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort()}
+function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort();else if(WHOLE.at.arch&&!WHOLE.at.arch.t1&&AI.ctrl)AI.ctrl.abort()}
 function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
 /* the run in numbers: kept after the run itself is gone, for the panel's last view and the report */
 function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.end||Date.now())-WHOLE.t0,iv:WHOLE.ivMs,tenant:!!WHOLE.tenant,desks:WHOLE.desks||null,first:run.first||{must:0,should:0},end:run.end||'',brief:run.brief,

@@ -1,0 +1,29 @@
+/* ================= long work in small parts, with the page alive (25 Dec 2026) =================
+   Planning a large building takes many seconds. It used to hold the page for all of it, so that a person thought it had crashed. Here the planner's search (archPlanG, 468) and the tries of
+   floor sizes (ivRunG, 480-interview-g-fit.js) are worked a few hundredths of a second at a time, and the page draws, scrolls and hears Stop in between.
+   HOW. breathe() steps a generator inside teamIn (476), so the plan on screen is put aside only while a part runs and is back before anything else can happen: the work is done on a copy, and a
+   person may edit, press Undo or go to another tab meanwhile. What comes of it is handed back as a plan, and only the caller puts it on screen.
+   breathRun is aiRun for such a copy. aiRun cannot stop half way, so when a command needs floors planned it gives up there (BREATH.want), the planning is done in parts, and the commands are
+   run again from the start with the answer ready. The same commands on the same copy give the same plan. */
+let BREATH=null;
+/* STARTING VALUES: ms of one part while the page shows, and while it does not */
+const BREATH_MS={show:40,hide:200};
+const breathKey=(F,o,c,saved)=>JSON.stringify([F.map(f=>[f.name,f.poly]),o,!!c,saved||null,P.wall]);
+function breathPlan(floors,o,coreOnly,saved){const B=BREATH,key=breathKey(floors,o,coreOnly,saved),h=B.got[B.i];if(h&&h.key===key){B.i++;if(h.err)throw h.err;return structuredClone(h.out)}
+  if(B.ready)return archAll(archPlanG(floors,o,coreOnly,saved));const plan=clone(S),at=floors.map(f=>S.bld.levels.indexOf(f.l));B.got.length=B.i;B.want={key,plan,args:[floors.map((f,i)=>({l:plan.bld.levels[at[i]],name:f.name,poly:clone(f.poly)})),clone(o),coreOnly,saved&&clone(saved)]};throw new Error('planned in parts')}
+/* S must be a copy that nothing else holds: it is changed */
+function* breathRun(cmds,got){const s1=clone(S);got=got||[];for(;;){const B={got,i:0,want:null},was=BREATH;let r;BREATH=B;try{r=aiRun(cmds)}finally{BREATH=was}yield;if(!B.want)return r;
+    const w=B.want,res={key:w.key};ivPlan(w.plan);archWalkKept.clear();try{const g=archPlanG(...w.args);for(;;){const q=g.next();if(q.done){res.out=q.value;break}yield}}catch(e){res.err=e}got.push(res);ivPlan(clone(s1));yield}}
+/* a turn for the page. Not a timer: a hidden tab gets one of those a second */
+const breathRest=(()=>{let Q=[];const c=new MessageChannel();c.port1.onmessage=()=>{const L=Q;Q=[];L.forEach(f=>f())};return()=>new Promise(r=>{Q.push(r);c.port2.postMessage(0)})})();
+/* work: a generator that works on S. plan: the copy it starts from. o: {soft: what the generator reads (wait) and says (say), say(text), stopped(), round(fn): runs each part}. Gives {out, plan, ms worked}, or null when stopped */
+async function breathe(plan,work,o){const run={plan},soft=o.soft||{};let left=performance.now(),q=null,ms=0,told='';soft.wait=0;
+  for(;;){/* the generator is dropped as it stands: ending it here would run its last lines on the plan on screen */if(o.stopped&&o.stopped())return null;const tab=curTab,keep=tab.S;q=null;
+    try{(o.round||(f=>f()))(()=>teamIn(run,()=>{curTab.S=S;PLATES.clear();const t=performance.now(),most=document.hidden?BREATH_MS.hide:BREATH_MS.show;soft.wait+=t-left;try{do q=work.next();while(!q.done&&performance.now()-t<most)}finally{run.plan=S;left=performance.now();ms+=left-t}}))}finally{tab.S=keep;PLATES.clear()}
+    if(!q)return null;if(q.done)return{out:q.value,plan:run.plan,ms};if(o.say&&soft.say&&soft.say!==told){told=soft.say;try{o.say(told)}catch(e){console.error(e)}}await breathRest()}}
+/* ivPreFit with the page alive. true: gone through (or nothing to try). false: stopped. plan: another plan than the one on screen to start from */
+async function ivPreSoft(c,o){const J=o.plan?teamIn({plan:clone(o.plan)},()=>ivPreJob(c)):ivPreJob(c);if(!J)return true;const soft={},cmds=teamIn({plan:clone(J.plan)},()=>briefCommands(J.b));
+  try{const r=await breathe(J.plan,ivRunG(J.b,cmds,false,J.quick,soft),Object.assign({soft},o));if(!r)return false;ivPreKeep(c,J.b,r.out)}catch(e){console.error(e)}return true}
+/* the architect's step of a design team run, planned in parts before the team draws it. Gives what the step then finds ready, for breathReady */
+async function breathStep(run,cmds,stopped){const got=[];if(!cmds.some(c=>/^plan_(?:core|floors?)$/.test(c&&c.do||'')))return got;const soft={};await breathe(clone(run.plan),breathRun(cmds,got),{soft,stopped});return got}
+const breathReady=(got,fn)=>{const was=BREATH;BREATH=got&&got.length?{got,i:0,want:null,ready:true}:null;try{return fn()}finally{BREATH=was}};

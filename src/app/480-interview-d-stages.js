@@ -72,10 +72,12 @@ function ivSaidOf(st,read){const T=ivWords(st),s=T.join(' . '),N='('+IV_NW+')',A
   o.shape=shapeRead(T.join(' . '));o.crowd=ivCrowd(s);o.cant=ivCant(s);o.nodraw=IV_NODRAW.filter(([,,w])=>ivSays(T,w)===true).map(([k])=>k);o.budget=/\bbudget\b[^.;]{0,60}/.exec(s);o.s=s;o.T=T;return o}
 /* ---- new, or there already ---- */
 const ivPlaceQ=()=>INTERVIEW_Q.find(q=>q.id==='place');
+/* STARTING VALUE: over so many m2, a place nobody says is there already is taken as a building of its own. Under it, as a floor or a unit in one. It is asked either way, and stands on the card with Change beside it */
+const IV_UNIT=1000;
 /* {v:'new'|'all'|'toilets', how:'ans'|'said'|'start'} */
 function ivPlaceOf(st,read,sd){const a=st.ans&&st.ans.place,d={o:{tenant:null},read};if(a!=null&&a!==''){const p=ivPlaceQ().set(typeof a==='string'?ivMean(a):a,d)||ivPlaceQ().set(a,d);if(p)return{v:p.tenant===false?'new':p.toilets?'toilets':'all',how:'ans'}}
   if(read.tenant)return{v:read.toilets===false||!read.wcs?'all':'toilets',how:read.toilets===false?'said':'part'};if(read.fresh||(read.storeys||1)>2)return{v:'new',how:'said'};const f=st.facts||{};if(!read.existing&&(read.site||read.siteArea||f.plot||sd.kind==='camp'||sd.kind==='stay'||sd.kind==='guard'||sd.kind==='mixed'&&sd.parts.length>2||sd.out.square||/\b(?:car ?park|parking)\b/.test(sd.s)&&sd.out.car||sd.height))return{v:'new',how:'said'};
-  const s=read.wcs?'toilets':'all';if(read.existing)return{v:s,how:'start',ex:true};return{v:(read.storeys||1)>1||!read.space?'new':s,how:'start'}}
+  const s=read.wcs?'toilets':'all';if(read.existing)return{v:s,how:'start',ex:true};return{v:(read.storeys||1)>1||!read.space||read.space>IV_UNIT?'new':s,how:'start'}}
 /* the questions of a new building. ask, why, opts, you, note: text or a function of d. def: what the app takes. said: what the words settle, or null. parse: a typed or tapped answer to a value, undefined when it was not understood */
 const ivAnd=L=>L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0]||'',ivCap=t=>t.replace(/^./,c=>c.toUpperCase()),ivPl=(n,w)=>`${ivF(n)} ${w}${n===1?'':'s'}`;
 const ivCount=(lo,hi)=>v=>{if(typeof v==='string'&&ivNo(v)&&lo===0)return 0;const n=ivNum(v);return n!=null&&n>=lo&&n<=hi?Math.round(n):undefined};
