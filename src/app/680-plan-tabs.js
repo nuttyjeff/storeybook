@@ -15,7 +15,7 @@ function applyTab(t){
   if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
   $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;ensureBld(S);discOpen(show);
   if(t.V){V.x=t.V.x;V.y=t.V.y;V.k=t.V.k;applyView();render()}else fit();
-  AS.state='idle';AS.fileNote='';ensureBld(S);renderInspector();setStatus();renderTabs();saveTabIndex();updateHint();renderFloorUI();
+  /* what the last save of this plan came to: one that did not fit stays said when its plan comes back on screen */AS.state=t.as==='fail'||t.as==='lite'?t.as:'idle';AS.at=t.asAt||0;AS.fileNote='';ensureBld(S);renderInspector();setStatus();renderTabs();saveTabIndex();updateHint();renderFloorUI();
   if(t.aiPend){AI.pending=t.aiPend;t.aiPend=null;try{cmpWith(AI.pending.pre.data,'before AI',null)}catch(e){}}try{aiBar()}catch(e){}
   if(is3D&&T3){T3.framed=false;build3D()}
   /* an AI answer that arrived while another plan was open has been waiting for this one */
@@ -32,7 +32,7 @@ function newTab(plan,always){
   leaveRoof();
   if(always&&plan.name==='Untitled plan'){const used=new Set(tabs.map(t=>(t===curTab?S:t.S).name));let n=2;if(used.has(plan.name)){while(used.has('Untitled plan '+n))n++;plan.name='Untitled plan '+n}}
   if(!always&&curTab&&curUntouched()){curTab.V=null;curTab.S=plan;applyTab(Object.assign(curTab,{S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,V:null}));autosave();return curTab}
-  leaveRoof();captureTab();const t={id:uid(),S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,pdfName:'',V:null};
+  leaveRoof();captureTab();/* its floors have their ids before it is stored, so every copy of it has the same */ensureBld(plan);const t={id:uid(),S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,pdfName:'',V:null};
   tabs.splice(tabs.indexOf(curTab)+1,0,t);saveTabData(t,plan);applyTab(t);return t;
 }
 function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
@@ -51,7 +51,7 @@ function renderTabs(){const el=$('#ptabs');if(!el)return;try{campSync()}catch(e)
   /* the keyboard focus stays where it was in the strip: autosave redraws the tabs, and a lost focus made every Tab press after it switch 2D and 3D */
   const fa=document.activeElement,fk=!fa||!el.contains(fa)?null:fa.id==='ptab-add'?'#ptab-add':fa.dataset.tabClose?`[data-tab-close="${fa.dataset.tabClose}"]`:fa.dataset.tab?`[data-tab="${fa.dataset.tab}"]`:null;
   el.innerHTML=tabs.map(t=>{const on=t===curTab,nm=on?S.name:t.S.name,dt=on?dirty:t.dirty;
-    return `<div class="ptab${on?' on':''}" data-tab="${t.id}" tabindex="0" role="tab" aria-selected="${on}" title="${esc(nm)}${dt?' · not saved to a file':''}${tabs.length>1?' · Alt+← / Alt+→ moves this tab':''}"><span class="nm">${esc(nm||'Untitled plan')}</span>${dt?'<i class="dot" aria-label="Not saved to a file"></i>':''}<button type="button" class="x" data-tab-close="${t.id}" aria-label="Close ${esc(nm)}">×</button></div>`}).join('')+
+    return `<div class="ptab${on?' on':''}" data-tab="${t.id}" tabindex="0" role="tab" aria-selected="${on}" title="${esc(nm)}${dt?' · not saved to a file':''}${t.as==='fail'?' · not autosaved, storage is full':''}${tabs.length>1?' · Alt+← / Alt+→ moves this tab':''}"><span class="nm">${esc(nm||'Untitled plan')}</span>${dt?'<i class="dot" aria-label="Not saved to a file"></i>':''}<button type="button" class="x" data-tab-close="${t.id}" aria-label="Close ${esc(nm)}">×</button></div>`}).join('')+
     `<button type="button" class="ptab-add" id="ptab-add" title="New blank plan in a new tab" aria-label="New tab">+</button>`;
   if(fk){const f=el.querySelector(fk)||el.querySelector('.ptab.on');if(f)f.focus({preventScroll:true})}}
 $('#ptabs').addEventListener('click',e=>{const c=e.target.closest('[data-tab-close]');if(c){e.stopPropagation();closeTab(tabs.find(t=>t.id===c.dataset.tabClose));return}
@@ -80,10 +80,9 @@ let bootNotes=[];
   if(idx&&Array.isArray(idx.ids))idx.ids.forEach(id=>{let raw=null;try{raw=JSON.parse(store.get('osk-tab-'+id)||'null')}catch(e){}const pl=raw&&Array.isArray(raw.objs)&&load(raw);if(pl)tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})});
   if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osk-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
-  tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;t.show=t.S.lookDisc;delete t.S.lookDisc;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
+  tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;t.show=t.S.lookDisc;delete t.S.lookDisc;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const y=JSON.parse(txt)._sync||{},r=y.rev;if(y.twin)t.twin=t.S.pid;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
-  /* a plan whose last change was made just as the page closed is in its tab but may never have reached My plans: put there now */
-  if(!fresh)setTimeout(()=>tabs.forEach(t=>{const p=t===curTab?S:t.S;if(planWork(p)&&p.pid&&!twinHolds(p,t))PLANS.get(p.pid).then(r=>{if(!r&&tabs.includes(t))PLANS.put(t===curTab?S:t.S)}).catch(e=>console.warn('plan store',e))}),0);
+  /* the tab and My plans each hold a copy of the plan: the later one goes on (493-plan-guard.js) */if(!fresh)tabs.forEach(planLater);
   window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush()}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});

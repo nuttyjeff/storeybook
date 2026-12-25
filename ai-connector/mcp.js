@@ -56,7 +56,7 @@ export const TOOLS = [
     note: str('One or two sentences for the person', 600),
   }, ['version', 'task', 'brief', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
   tool('comment', 'Leave comments', 'Leave numbered pins on the plan for the person or for another discipline, or reply to a pin. They show at once. You cannot resolve or delete a pin. For an issue from check_plan review give its number: StoreyBook adds the place and the rule.', {
-    notes: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string', maxLength: 1000 }, issue: { type: 'string', maxLength: 12, description: 'Issue number, such as i-7f2k' }, id: { type: 'string', maxLength: 40, description: 'Or a thing\'s id' }, floor: { type: 'string', maxLength: 12 }, x: { type: 'number', description: 'Or a point on that floor, mm' }, y: { type: 'number' }, reply_to: { type: 'integer', minimum: 1, description: 'Or a pin\'s number' }, to: { type: 'string', enum: ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost', 'person'], description: 'Who it is for' } } } },
+    notes: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string', maxLength: 1000 }, issue: { type: 'string', maxLength: 12, description: 'Issue number, such as i-7f2k' }, id: { type: 'string', maxLength: 40, description: 'Or a thing\'s id' }, floor: { type: 'string', maxLength: 12 }, x: { type: 'number', description: 'Or a point on that floor, mm' }, y: { type: 'number' }, reply_to: { type: 'integer', minimum: 1, description: 'Or a pin\'s number' }, to: { type: 'string', enum: ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost', 'facade', 'person'], description: 'Who it is for' } } } },
   }, ['notes'], { readOnlyHint: false, destructiveHint: false, idempotentHint: false }),
   tool('read_pin', 'Read a pin', 'Read one review pin: floor, room, exact place, the things nearest to it with ids, who it is for, the comment and its replies.', {
     no: { type: 'integer', minimum: 1, description: 'The pin\'s number' },
@@ -69,7 +69,10 @@ export const TOOLS = [
 ];
 
 /* what this agent may use, in the order above */
-export const toolsFor = who => TOOLS.filter(t => mayTool(who, t.name)).map(t => { const title = `${t.title} (${who.name})`; return { ...t, title, annotations: { ...t.annotations, title } }; });
+/* one link, a whole team: the general agent may work as any consultant the person has switched on. The words come from the tab (read_plan), which also refuses one that is off */
+const AS = str('The word of the switched-on consultant you work as now, as read_plan gives it. Leave out for the general assistant', 40);
+const withAs = (who, t) => who.agent === 'main' ? { ...t, inputSchema: { ...t.inputSchema, properties: { as: AS, ...t.inputSchema.properties } } } : t;
+export const toolsFor = who => TOOLS.filter(t => mayTool(who, t.name)).map(t => withAs(who, t)).map(t => { const title = `${t.title} (${who.name})`; return { ...t, title, annotations: { ...t.annotations, title } }; });
 /* only what the tool's own schema allows goes on to the tab, so a wrong or extra field stops here. Returns {v} or {error} */
 function fit(p, v, k) {
   if (p.type === 'string') {
@@ -130,7 +133,7 @@ const V = 'io.modelcontextprotocol/protocolVersion', WHO = 'io.modelcontextproto
 const decode = v => { const m = /^=\?base64\?(.*)\?=$/.exec(v || ''); if (!m) return v; try { return new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))); } catch (e) { return null; } };
 const err = (id, code, message, data) => ({ jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message, ...(data ? { data } : {}) } });
 const MAY = { read: 'You may only read.', comment: 'You may read and leave comments, not draw.', change: 'You may read, comment and propose changes.' }, DN = { arch: 'architecture', struct: 'structure', mech: 'mechanical', elec: 'electrical', plumb: 'plumbing', fire: 'fire protection', cost: 'cost' };
-const says = who => `${CONNECTOR_SAYS} In StoreyBook you are the agent ${JSON.stringify(who.name)}. Use only this StoreyBook connector in this chat: if another one is on, ask the person to turn it off. ${MAY[who.perm]}${who.disc.length ? ` You work on ${who.disc.map(d => DN[d]).join(', ')}: what belongs to others is put back, so leave them a comment instead.` : ''}`;
+const says = who => `${CONNECTOR_SAYS} In StoreyBook you are the agent ${JSON.stringify(who.name)}. Use only this StoreyBook connector in this chat: if another one is on, ask the person to turn it off. ${MAY[who.perm]}${who.agent === 'main' ? ' The person may have switched on ready-made consultants, such as an architect or a facade designer. read_plan names those that are on. To work as one, give its word as "as" with every call, read guide topic start with it first, and say in your reply which one you worked as. A question to one of them, such as "Ask the C&S engineer: ...", is advice: work as that one, answer from read_plan and check_plan, and change nothing unless asked.' : ''}${who.agent === 'arch-9' ? ' You work on the outside of the building only: facade, windows, roof and entrance. What belongs to others is put back, so leave them a comment instead.' : who.disc.length ? ` You work on ${who.disc.map(d => DN[d]).join(', ')}: what belongs to others is put back, so leave them a comment instead.` : ''}`;
 /* one message in, {status, body} out. who: the agent the token belongs to. run(name, args) asks the tab */
 export async function answer(m, headers, who, run) {
   if (!m || typeof m !== 'object' || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return { status: 400, body: err(null, -32600, 'One JSON-RPC request or notification at a time') };
@@ -162,7 +165,7 @@ export async function answer(m, headers, who, run) {
       const t = TOOLS.find(x => x.name === P.name);
       if (!t) return { status: 200, body: err(m.id, -32602, 'There is no tool with that name') };
       if (!mayTool(who, t.name)) return ok(toolResult(t.name, { code: 'perm' }));
-      const c = checkArgs(t, P.arguments);
+      const c = checkArgs(withAs(who, t), P.arguments);
       if (c.error) return ok({ content: [{ type: 'text', text: `Not done: ${c.error}.` }], isError: true });
       /* this list knows the full brief, so the tab may put questions (584-ai-connector-brief.js). A tab of an older page takes no notice of it */
       const r = await run(t.name, t.name === 'design' ? { ...c.args, full: true } : c.args);

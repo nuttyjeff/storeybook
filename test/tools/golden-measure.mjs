@@ -1,8 +1,8 @@
 /* The golden buildings: a file of commands for each reference building that uses the shapes (test/tools/refs/cmds/<name>.json), drawn with no AI and measured.
    golden.json beside them holds what each measured when a person last looked at it beside its photograph. measure() draws one and reads the scene;
    compare() says what moved. Used by test/tools/golden-shapes.mjs and by the smoke checks s-fac-golden-*. */
-import fs from 'fs';import path from 'path';
-export const DIR=path.join(path.dirname(new URL(import.meta.url).pathname),'refs/cmds');
+import {fileURLToPath} from 'node:url';import fs from 'fs';import path from 'path';
+export const DIR=path.join(path.dirname(fileURLToPath(new URL(import.meta.url))),'refs/cmds');
 export const names=()=>fs.readdirSync(DIR).filter(f=>/\.json$/.test(f)&&f!=='golden.json').map(f=>f.slice(0,-5)).sort();
 export const cmdsOf=n=>JSON.parse(fs.readFileSync(path.join(DIR,n+'.json'),'utf8'));
 export const golden=()=>JSON.parse(fs.readFileSync(path.join(DIR,'golden.json'),'utf8'));

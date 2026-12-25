@@ -7,12 +7,12 @@
    4 persist  autosave timing, reload restore, two pages on one origin, storage quota exceeded.
    5 undo     one undo and one redo per action type restore the exact JSON.
    The debug hook only reads state and sets up preconditions; the OS file / save dialogs are the only things stubbed. */
-import fs from 'fs';import path from 'path';
+import os from 'os';import fs from 'fs';import path from 'path';
 import {devices,devFile,row,ROOT,turn90} from '../../lib.mjs';
 export const name='matrix-robust';
 const ID='mx-rb-';
 const URL_=()=>process.env.SB_URL||devFile();
-const SCR='/tmp/mx-rb';
+const SCR=path.join(os.tmpdir(),'mx-rb');
 const ev=(pg,fn,arg)=>pg.evaluate(fn,arg);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const waitF=(pg,fn,arg,timeout=5000)=>pg.waitForFunction(fn,arg,{timeout,polling:50}).then(()=>true,()=>false);
@@ -259,7 +259,8 @@ async function dragW(pg,a,b,steps=8){const p=await w2s(pg,a[0],a[1]),q=await w2s
 /* an item whose own outline is under its centre on screen */
 const itemPt=async(pg,pred)=>{await frame(pg);return itemPt0(pg,pred)};
 const itemPt0=(pg,pred)=>ev(pg,pred=>{const o=window.__osp,S=o.S(),f=new Function('x','return ('+pred+')(x)');for(const it of S.objs){if(it.t!=='item'||!f(it))continue;const e=document.querySelector(`#plan [data-id="${it.id}"]`);if(!e)continue;const r=e.getBoundingClientRect();if(r.width<10||r.height<10)continue;
-  const x=r.left+r.width/2,y=r.top+r.height/2;const h=document.elementFromPoint(x,y);const c=h&&h.closest('[data-id]');if(c&&c.dataset.id===it.id)return {id:it.id,x,y,ox:it.x,oy:it.y,gid:it.gid||null}}return null},String(pred));
+  const x=r.left+r.width/2,y=r.top+r.height/2;/* not on the section line: a press there takes the line, by design (a door is now picked anywhere in its swing, and one lay on the line the section check draws) */if(S.section&&S.section.a){const q=document.querySelector('#plan').getBoundingClientRect(),wx=o.V.x+(x-q.left)/o.V.k,wy=o.V.y+(y-q.top)/o.V.k,A=S.section.a,B=S.section.b,l2=(B[0]-A[0])**2+(B[1]-A[1])**2||1,t=Math.max(0,Math.min(1,((wx-A[0])*(B[0]-A[0])+(wy-A[1])*(B[1]-A[1]))/l2));if(Math.hypot(wx-A[0]-t*(B[0]-A[0]),wy-A[1]-t*(B[1]-A[1]))*o.V.k<16)continue}
+  const h=document.elementFromPoint(x,y);const c=h&&h.closest('[data-id]');if(c&&c.dataset.id===it.id)return {id:it.id,x,y,ox:it.x,oy:it.y,gid:it.gid||null}}return null},String(pred));
 async function inspTab(pg,k){/* 5.0.0 test 29: Underlay opens from the menu, not a tab */if(k==='und'){if(await ev(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden))return;await menu(pg,'m-undp');if(!await waitF(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden,null,3000))throw new Error('Underlay panel did not open from the menu');return}
   if(await ev(pg,()=>document.querySelector('#d-insp').hidden))await press(pg,'#t-insp');await press(pg,'#tab-'+k);if(!await waitF(pg,k=>!document.querySelector('#p-'+k).hidden,k,2000))throw new Error('tab '+k+' did not show')}
 async function typeInto(pg,sel,text,key='Enter'){const c=await press(pg,sel);await ev(pg,s=>{const e=document.querySelector(s);if(e&&e.select)e.select()},sel);await pg.keyboard.type(text,{delay:0});if(key)await pg.keyboard.press(key);await sleep(80);return c}
