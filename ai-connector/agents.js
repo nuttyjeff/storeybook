@@ -16,7 +16,8 @@ export const KINDS = {
 };
 /* '' and 'main' are the general assistant; another of a kind is mne-2 and so on, up to 9 */
 export const isAgent = s => s === 'main' || (/^([a-z]+)(-[2-9])?$/.test(String(s)) && s.split('-')[0] !== 'main' && Object.prototype.hasOwnProperty.call(KINDS, s.split('-')[0]));
-export const agentOf = s => { const k = KINDS[s.split('-')[0]], n = s.split('-')[1]; return { slug: s, name: k.name + (n ? ' ' + n : ''), perm: k.perm, disc: k.disc.slice() }; };
+/* arch-9 is the ready-made facade designer: an address this list always had, so the link object, which is put online apart from the site, needed no new version */
+export const agentOf = s => { if (s === 'arch-9') return { slug: s, name: 'Facade designer', perm: 'change', disc: ['arch'] }; const k = KINDS[s.split('-')[0]], n = s.split('-')[1]; return { slug: s, name: k.name + (n ? ' ' + n : ''), perm: k.perm, disc: k.disc.slice() }; };
 export const lower = (a, b) => PERMS[Math.min(PERMS.indexOf(a), PERMS.indexOf(b))] || 'read';
 /* an agent as the tab sends it, made safe: null when it is not one */
 export function cleanAgent(a) {
@@ -26,4 +27,4 @@ export function cleanAgent(a) {
 }
 const NEEDS = { read_plan: 'read', check_plan: 'read', read_pin: 'read', guide: 'read', starter: 'read', comment: 'comment', propose_changes: 'change', design: 'change' };
 /* may this agent use this tool? design draws floors, which are the architect's, so an agent held to other disciplines is not offered it */
-export const mayTool = (who, tool) => !!who && Object.prototype.hasOwnProperty.call(NEEDS, tool) && PERMS.indexOf(who.perm) >= PERMS.indexOf(NEEDS[tool]) && !(tool === 'design' && who.disc.length && !who.disc.includes('arch'));
+export const mayTool = (who, tool) => !!who && Object.prototype.hasOwnProperty.call(NEEDS, tool) && PERMS.indexOf(who.perm) >= PERMS.indexOf(NEEDS[tool]) && !(tool === 'design' && (who.agent === 'arch-9' || who.disc.length && !who.disc.includes('arch')));

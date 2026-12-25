@@ -1,7 +1,7 @@
 /* shared helpers for the release checks */
-import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import {fileURLToPath} from 'url';
 /* paths: this machine's defaults, or SB_ROOT / SB_OUT / SB_TOOLS (CI sets them; the repo's own node_modules when /opt/npm-tools is absent) */
-export const ROOT=process.env.SB_ROOT||path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..');
+export const ROOT=process.env.SB_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 export const TOOLS=process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_modules')?'/opt/npm-tools/':ROOT+'/');
 /* SB_ENGINE=webkit runs the same checks in Safari's engine (GitHub only: this container has Chromium alone) */
 export const ENGINE=process.env.SB_ENGINE||'chromium';

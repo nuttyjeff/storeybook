@@ -12,7 +12,7 @@ const PLANS=(()=>{
         if(have&&(have.updated||0)>=(r.updated||0))continue;await new Promise((res,rej)=>{const t=db.transaction('plans','readwrite');t.objectStore('plans').put(r);t.oncomplete=res;t.onerror=()=>rej(t.error)});OSP_MOVED.plans++}}}finally{old.close()}}
     store.set('osk-from-osp-plans',JSON.stringify(done));store.set('osk-from-osp-idb',new Date().toISOString())};
   const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('plans',mode),st=t.objectStore('plans');let out;try{out=fn(st)}catch(e){rej(e);return}t.oncomplete=()=>res(out&&typeof IDBRequest!=='undefined'&&out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
-  let putT=null,pending=new Map();
+  let putT=null,pending=new Map(),revs=new Map();/* the mark of the save each came with (080): the tab's stored copy has the same */const mark=p=>revs.has(p.pid)?{rev:revs.get(p.pid)}:{};
   /* a small picture of the plan: room fills, walls and item footprints, scaled into 160 x 100 */
   const thumb=p=>{try{const pts=[];p.objs.forEach(o=>{if((o.t==='room'||o.t==='wall')&&o.pts)o.pts.forEach(q=>pts.push(q));else if(o.t==='item'&&o.x!=null)pts.push([o.x-o.w/2,o.y-o.d/2],[o.x+o.w/2,o.y+o.d/2])});if(pts.length<2)return '';
       let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;pts.forEach(([x,y])=>{if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y});const W=160,H=100,k=Math.min((W-8)/Math.max(1,x1-x0),(H-8)/Math.max(1,y1-y0));
@@ -25,13 +25,13 @@ const PLANS=(()=>{
   return {
     ok:()=>'indexedDB' in window,
     /* debounced: the last plan wins; the whole plan goes in as JSON text so snapshots, notes and the underlay travel with it */
-    put(plan){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{/* a preview may have begun since */p=planKept(p);try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
-      tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))})},1500)},
+    put(plan,rev){if(!plan||!PLANS.ok())return;if(!plan.pid)plan.pid=uid();pending.set(plan.pid,plan);if(rev)revs.set(plan.pid,rev);else revs.delete(plan.pid);clearTimeout(putT);putT=setTimeout(()=>{const l=[...pending.values()];pending.clear();l.forEach(p=>{/* a preview may have begun since */p=planKept(p);try{syncFloorOut(p)}catch(e){}let data;try{data=JSON.stringify(p)}catch(e){return}
+      tx('readwrite',st=>st.put(Object.assign(summarise(p),mark(p),{size:data.length,data}))).catch(e=>console.warn('plan store',e))})},1500)},
     async list(){if(!PLANS.ok())return[];const all=await tx('readonly',st=>st.getAll());return (all||[]).map(r=>{const{data,...m}=r;return m}).sort((a,b)=>b.updated-a.updated)},
     async get(pid){return tx('readonly',st=>st.get(pid))},
     async del(pid){pending.delete(pid);return tx('readwrite',st=>st.delete(pid))},
     async clear(){if(!PLANS.ok())return;clearTimeout(putT);return tx('readwrite',st=>st.clear())},
-    flush(){clearTimeout(putT);const l=[...pending.values()];pending.clear();for(const p of l.map(planKept)){/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
+    flush(){clearTimeout(putT);const l=[...pending.values()];pending.clear();for(const p of l.map(planKept)){/* a failed write (storage full, private mode) is reported, never left unhandled: the tab's own autosave still has the plan */try{tx('readwrite',st=>st.put(Object.assign(summarise(p),mark(p),{size:(JSON.stringify(p)).length,data:JSON.stringify(p)}))).catch(e=>console.warn('plan store',e))}catch(e){}}},
     /* the whole store as one file, and back: records keep their pid and time, a newer copy in the browser is not overwritten */
     async exportAll(){const all=await tx('readonly',st=>st.getAll());return JSON.stringify({app:'storeybook-plans',v:1,exported:new Date().toISOString(),plans:(all||[]).map(r=>({pid:r.pid,name:r.name,updated:r.updated,data:r.data}))})},
     async importAll(text){const j=JSON.parse(text);if(!j||j.app!=='storeybook-plans'||!Array.isArray(j.plans))throw new Error('not a StoreyBook plans file');let added=0,skipped=0;

@@ -2,6 +2,37 @@
 
 Newest first. One entry per unattended run.
 
+## 25 Dec 2026, 18:00 Singapore time
+
+**Merged to main (not live): PR 105.** Eight ready-made consultants in the AI Connector, on from the start, with a question before one is switched off. "Type in your AI app" in place of the copy box. The consultants' notes on a finished design. The first Walk starts where one clicks. The tests run on Windows. All 15 test jobs passed on this machine; GitHub did not test it.
+**Tried on the preview site with a stand-in for Claude, desktop and emulated phone:** link, seven tools, the C&S engineer reading and checking a finished four-storey office, switching it off, all pass.
+**Decided by the owner:** the person's own AI is the main way of working; no costs from the AI for now; the Connector goes live with 5.2.0 after the assistant is put in order; stairs, setback and Monday's test as recorded.
+**Next batch:** beds and lockers, no freezing, no blinking floors. **Being built:** a clearer assistant, everything by talking, corners, the film.
+**Open decisions: 2** (BD1, BD2: starting figures for camps and dormitories).
+
+## 25 Dec 2026, 14:09 SGT · PR 104 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 104.** The app asks for the setback when a building goes on a plot; stairs on open floors follow the fire rules; shops with shelving and tills; low offices start white; the outside seen from inside; Review and Schedule faults; a linked AI's building has a desk for everyone.
+- **How it was tested.** The gate on the working machine, commit ab90ab3: 11 of 15 jobs passed. Two checks had to follow the batch (the library count; an item picked on top of a section line), corrected in 290e71e, which changes test files only; the built app is byte for byte the same. The failed groups were run again there and pass. `s-book-orbit-smooth`, unsteady on main too, passed on a second try.
+- **Tested on main after the merge, all pass:** the whole link with a stand-in for an AI, desktop and emulated phone (120 people, 125 desks, no must-fix); a supermarket, a white office, a glass office and an office on a plot with a 5 m setback on desktop; Schedule and Review on an emulated phone. No page errors. On the phone, ending the link after Accept was not reached by the script; on desktop it passed.
+- **Found on main:** the first Walk of a session, straight from the 2D plan, opens the 3D view and does not start walking (fixed, being tested). A barracks says that its beds are "counted, not drawn yet" (being built).
+- **Not tested:** the view from inside on the preview itself, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Direction (owner, 25 Dec):** the AI consultants are the most important part; offices and military buildings first; for colleagues in early design. The plan is docs/consultants/PLAN.md; the first paid try is Monday 28 Dec, inside the US$10.
+- **Running:** the consultants' notes and their twelve test cases, beds in barracks, no page freeze on large designs, four more Review faults, the film without the clash scene.
+- **Decisions:** eight open. The one that matters most is AC4, an architect or engineer to read twelve notes.
+
+## 25 Dec 2026, 07:16 SGT · PR 103 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 103.** X-ray (the services on every floor seen through the outside) and Play (the building assembles itself) in the Building view; starting rooms for schools, clinics, shops and laboratories; desks for everyone in small two-storey offices.
+- **How it was tested.** The gate on the working machine: 14 of 15 jobs passed on commit 9c07ecc. The other failed on one picture, the Building view's bar, which gained two buttons on purpose; that reference picture was replaced and the job passed on commit 9700670. The clash suite gives 0 clashes on the old main and on this one.
+- **Tested on main after the merge:** a clinic and a laboratory on an emulated phone, an office for 40 and a school for 600 on desktop, all designed and accepted. On the phone X-ray and Play pass too. The whole link with a stand-in for an AI, desktop and emulated phone. No page errors.
+- **Found on main, being fixed:** on desktop the open assistant covers half of the X-ray key. A whole building asked for by a linked AI had 95 desks for 120 people: it was drawn on the floor size from before the floor was grown to fit the desks. Seen from inside, windows of other facades than glass and fins show a blank wall.
+- **Not tested:** a supermarket on main, X-ray and Play to the end on desktop, the real AI, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** shops, the Review and Schedule faults, the facade from inside, the setback question and stairs by the fire code, several blocks on one site, the tall film.
+- **Decisions:** none open. The owner answered all eight on 25 Dec.
+
 ## 25 Dec 2026, 03:51 SGT · PR 102 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 102.** Buildings designed from a sentence get a real outside; the design is marked against the agreed brief; a building like the CMPB on a drawn plot; one call by a linked AI designs a whole building.
