@@ -94,7 +94,10 @@ function egressLayer(){let s='';egressFresh();
   if(EG.on&&EG.res&&!EG.res.err){const r=EG.res,g=r.geo;
     if(EG.img)s+=`<image href="${EG.img}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" opacity="0.55" preserveAspectRatio="none"/>`;
     egressExits().forEach(o=>{s+=`<rect class="eg-exit" x="${o.x-220}" y="${o.y-220}" width="440" height="440" rx="60"/><text class="eg-exit-t" x="${o.x}" y="${o.y+fs(5)}" font-size="${fs(13)}" text-anchor="middle">EXIT</text>`});
-    r.rooms.forEach(rm=>{const o=byId(rm.id);if(!o)return;const ct=centroid(o.pts);if(!rm.reach)s+=`<text class="eg-fail" x="${ct[0]}" y="${ct[1]+fs(34)}" font-size="${fs(12)}" text-anchor="middle">no route to an exit</text>`;else s+=`<text class="${rm.fail?'eg-fail':'eg-ok'}" x="${ct[0]}" y="${ct[1]+fs(34)}" font-size="${fs(12)}" text-anchor="middle">${(rm.mx/1000).toFixed(1)} m${rm.fail?' ⚠':''}</text>`});
+/* far out, the walks of a row of small rooms were written over each other: a room with no way out or too long a walk and the longest walk are always there, any other only where there is
+       room for it. Checks lists every room. None while the ways out are being marked: the buttons need the space */
+    const put=egressExits().map(o=>[o.x,o.y,fs(40),fs(16)]),W=fs(48),H=fs(14);
+    if(!EXM.on)r.rooms.slice().sort((a,b)=>(b.reach?b.fail?1:0:2)-(a.reach?a.fail?1:0:2)||b.mx-a.mx).forEach((rm,i)=>{const o=byId(rm.id);if(!o)return;const ct=centroid(o.pts),y=ct[1]+fs(34);if(rm.reach&&!rm.fail&&i&&put.some(q=>Math.abs(q[0]-ct[0])<(W+q[2])/2&&Math.abs(q[1]-y)<(H+q[3])/2))return;put.push([ct[0],y,W,H]);if(!rm.reach)s+=`<text class="eg-fail" x="${ct[0]}" y="${y}" font-size="${fs(12)}" text-anchor="middle">no route to an exit</text>`;else s+=`<text class="${rm.fail?'eg-fail':'eg-ok'}" x="${ct[0]}" y="${y}" font-size="${fs(12)}" text-anchor="middle">${(rm.mx/1000).toFixed(1)} m${rm.fail?' ⚠':''}</text>`});
   }
   if(S.section&&S.section.a&&S.section.b){const a=S.section.a,b=S.section.b,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(S.section.flip){nx=-nx;ny=-ny}const al=fs(60);
     if(secSel===true)s+=`<line class="selo" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;

@@ -77,10 +77,10 @@ html.touch #main .view-toggle{bottom:44px}
   const AVOID=['#walk-hud','#walk-map','#walk-who','#walk-tip','#joy','#hint','#esc','#ai-bar','#disc-pick','#cmp-legend','#sz-legend','#svc-legend','#tut','#tut-cta','#sun-bar','#polybar','#multibar','#pstrip','#paintstrip','#carpstrip','#svcstrip','#wtstrip','#rvstrip'];let tcT=null;
   function toastClear(){const t=$('#toast'),m=$('#main');if(!t||!m)return;if(t.style.top||t.style.bottom){t.style.top='';t.style.bottom=''}if(t.hidden){clearInterval(tcT);tcT=null;return}
     const mr=m.getBoundingClientRect(),r=t.getBoundingClientRect();if(!r.width)return;const h=r.height;
-    const obs=AVOID.map(q=>$(q)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
+    /* on a phone an open panel fills the bottom, and its tabs were under the message */const ph=PHONE(),sh=ph?[...document.querySelectorAll('#d-insp,#d-lib,.psheet')].filter(e=>!e.hidden&&e.getClientRects().length):[],obs=AVOID.map(q=>$(q)).concat(sh,ph?[$('#typ-note')]:[]).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.right>r.left&&b.left<r.right);
     const hit=y=>obs.find(b=>b.bottom>y-6&&b.top<y+h+6);if(!hit(r.top))return;
     const run=up=>{let y=r.top;for(let i=0;i<10;i++){const b=hit(y);if(!b)return y>=mr.top+6&&y+h<=mr.bottom-6?y:null;y=up?b.top-8-h:b.bottom+8}return null};
-    const up=r.top+h/2>mr.top+mr.height/2;let y=run(up);if(y==null)y=run(!up);
+    const up=r.top+h/2>mr.top+mr.height/2;let y=run(up);if(y==null)y=run(!up);if(y==null&&sh.length){const top=Math.min(...sh.map(e=>e.getBoundingClientRect().top));if(top>mr.top+40)y=Math.max(mr.top+2,top-8-h)}
     /* a small phone with the Sun bar open has no clear spot: the message sits just above the bottom bar and the credit, off the time slider */
     if(y==null&&!up){let lim=mr.bottom;['.mbar','.credit'].forEach(q=>{const e=$(q),b=e&&e.getClientRects().length?e.getBoundingClientRect():null;if(b&&b.top>mr.top+mr.height/2&&b.right>r.left&&b.left<r.right)lim=Math.min(lim,b.top)});y=lim-8-h;if(y<=r.top)y=null}
     if(y==null)return;t.style.top=Math.round(y-mr.top)+'px';t.style.bottom='auto'}

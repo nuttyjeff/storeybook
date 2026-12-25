@@ -247,7 +247,7 @@ function roofPitchedMesh(group,poly,base,type,pitch,cache,wallMat,ov){const THRE
 function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001;clear3D(root);T3.bx=null;BX.lite=false;T3.cols=[];T3.doorPiv={};T3.bldPick=[];ensureBld(S);T3.bldBig=bldIsBig();if(T3.renderer)T3.renderer.clippingPlanes=[];
   const dark=isDark();let bb=null,top=0,bot=0,hasB=false;
   scene.background=bxSky()||new THREE.Color(cssColor('--paper')).convertSRGBToLinear();
-  const cache={};const conc=stdMat({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95});
+  const cache={};/* drawn 6 mm low, so that a floor never flickers with the slab it lies on (sinkMat, 430-view-3d.js) */const conc=sinkMat(stdMat({color:new THREE.Color(dark?'#7d848b':'#b9bcbe').convertSRGBToLinear(),roughness:0.95}),6);
   /* one building (the plan in S) into a group. main = the plan being worked on: it alone honours the floor cut and takes clicks */
   const one=(group,main)=>{ensureBld(S);syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),act=bldLevel(S);if(L.some(l=>l.kind==='B'))hasB=true;
   const cutI=main&&BV.cut?L.findIndex(l=>l.id===BV.cut):L.length-1;const gapE=BV.explode?3500:0;
