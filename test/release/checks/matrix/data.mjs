@@ -353,7 +353,7 @@ async function gSaveOpen(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
         await press(pg,'#mbar [data-m=more]');await waitF(pg,()=>!document.querySelector('#msheet').hidden,null,2000);
         via=await choose(pg,'#msheet [data-pm="m-open"]',{name:'rt.json',mimeType:'application/json',buffer:Buffer.from(saved.text)},'f-plan')}
       else{await ev(pg,t=>{window.__openFile={name:'rt.json',text:t}},saved.text);await menu(pg,'m-open')}
-      await waitF(pg,p=>window.__osp.S().pid===p,pre.pid,4000);await sleep(400);const now=await pick();/* the same plan, its id included */const d=diff(now,JSON.parse(saved.text)),d2=diff(now,pre),ownId=gone&&!!now.pid&&now.pid===pre.pid;
+      await waitF(pg,p=>window.__osp.S().pid===p,pre.pid,4000);await sleep(pg,400);const now=await pick();/* the same plan, its id included */const d=diff(now,JSON.parse(saved.text)),d2=diff(now,pre),ownId=gone&&!!now.pid&&now.pid===pre.pid;
       add(P+'open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reopens the saved file in a tab identical to the plan that was saved`,d.length===0&&d2.length===0&&ownId&&now.objs.length===pre.objs.length,{via,ownId,diffVsFile:d,diffVsPlan:d2})});
     /* mutation (desktop): app.js:2352 savePlan `if(!fileHandle||asNew)` → `if(!fileHandle)` → FAIL confirmed
        mutation (phone): app.js:2518 m-saveas `closePops();savePlan(true)` → `closePops();` → FAIL confirmed */
