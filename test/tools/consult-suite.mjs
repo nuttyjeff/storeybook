@@ -41,7 +41,7 @@ const {parseBlocks,compactRules}=createRequire(import.meta.url)(path.join(ROOT,'
 const FILE=JSON.parse(fs.readFileSync(path.join(HERE,'consult-cases.json'),'utf8')),/* a resting case stays in the file and is left out of every run, mark and sum */CASES=FILE.cases.filter(c=>!c.resting),W=FILE.weights;
 /* who has plumbing and fire. The owner, 25 Dec 2026: the mechanical engineer; and no reviewer. So five consultants. The cases keep 'pf' for what is plumbing or fire, and it is read as the
    mechanical engineer's here, in a case and in an answer alike, so an older build can be marked too. A reviewer's note
-   from an older build is left out. --seven marks as before, with both, to compare with older results */
+   from an older build is left out. --seven marks as before, with both: for an older build only, a newer one has no note of theirs to mark */
 const SEVEN=process.argv.includes('--seven'),as=w=>w==='pf'&&!SEVEN?'mech':w;if(!SEVEN)for(const c of CASES)if(c.fault)for(const f of c.fault.parts||[c.fault]){f.who=as(f.who);f.also=[...new Set((f.also||[]).map(as))].filter(w=>w!==f.who)}
 /* the faults of a plan: one, or two of two consultants */const PARTS=c=>c.fault?c.fault.parts||[c.fault]:[],/* who has to put them right */OWNERS=c=>!c.fault?[]:SEVEN?[c.fault.who]:[...new Set(PARTS(c).map(f=>f.who))];
 const WHO={arch:'Architect',facade:'Facade designer',struct:'Structural engineer',mech:'Mechanical engineer',elec:'Electrical engineer',...(SEVEN?{pf:'Plumbing and fire engineer'}:{})},PEOPLE=SEVEN?7:6/* requests a building: the mechanical engineer is asked twice, air, and plumbing and fire */;

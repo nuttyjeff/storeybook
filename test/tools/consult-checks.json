@@ -3,23 +3,23 @@
   "fault": "top floor 27 m up, 0 sprinkler heads",
   "seen_by_the_app": true,
   "as": [
-   "pf: L1: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf: L2: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf: L3: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf: L4: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf: L5: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes)."
+   "mech: L1: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech: L2: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech: L3: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech: L4: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech: L5: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes)."
   ],
   "also_new": [
-   "pf should svc.plant: No sprinkler pump room is on the plan, and rule MEC-09 asks for one. Plan the rooms again or draw it, then lay out the plant.",
-   "pf should svc.plant: No sprinkler tank room is on the plan, and rule MEC-04 asks for one. Plan the rooms again or draw it, then lay out the plant.",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
-   "pf must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes)."
+   "mech should svc.plant: No sprinkler pump room is on the plan, and rule MEC-09 asks for one. Plan the rooms again or draw it, then lay out the plant.",
+   "mech should svc.plant: No sprinkler tank room is on the plan, and rule MEC-04 asks for one. Plan the rooms again or draw it, then lay out the plant.",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes).",
+   "mech must fire.cover: No sprinklers in Accessible washroom, M&E room, Store, AHU room, Meeting room 1, Meeting room 2 and more. Rule MEC-04: every storey has sprinklers where the building is over 24 m (not homes)."
   ],
   "there_before": [
    "arch should plan: Round table 900 is too close to, or on top of, Column 600 x 600"
@@ -29,12 +29,12 @@
   "fault": "3.8 m of drain over the switchroom on L2",
   "seen_by_the_app": true,
   "as": [
-   "pf: L2: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared.",
-   "pf: L2: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared."
+   "mech: L2: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared.",
+   "mech: L2: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared."
   ],
   "also_new": [
-   "pf must plumb.over: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared.",
-   "pf must plumb.over: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared."
+   "mech must plumb.over: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared.",
+   "mech must plumb.over: A drain runs over Switchroom. Rule SVC-D21 keeps sanitary pipes away from above switchgear, water tanks and places where food is prepared."
   ],
   "there_before": []
  },
@@ -66,16 +66,16 @@
   "also_new": [
    "arch must arch.exits: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
    "arch must arch.travel: The longest walk to an exit is 42.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered.",
-   "pf should exits: Female toilet: 23.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Lift lobby: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: M&E room: 31.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Electrical room: 21.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: AHU room: 33.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Linen store: 38.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Comms room: 22.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Corridor 1: 32.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Dormitory 3: 23.2 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Dormitory 4: 32.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
+   "mech should exits: Female toilet: 23.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Lift lobby: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: M&E room: 31.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Electrical room: 21.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: AHU room: 33.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Linen store: 38.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Comms room: 22.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Corridor 1: 32.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Dormitory 3: 23.2 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Dormitory 4: 32.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
   ],
   "there_before": []
  },
@@ -87,14 +87,14 @@
   ],
   "also_new": [
    "mech should mech.exhaust: No exhaust from Shower room. Rule MEC-50 asks for mechanical ventilation, or openings of at least 5% of the floor, in toilets open to the public.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
-   "pf should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab."
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab.",
+   "mech should plumb.drainage: No drain under Floor trap. The pipe is drawn on the floor below, under the slab."
   ],
   "there_before": []
  },
@@ -112,8 +112,8 @@
   "also_new": [],
   "there_before": [
    "arch should plan: Column 600 x 600 is too close to, or on top of, Stair dog-leg 2600 x 5400",
-   "pf should plumb.junction: 7 drains join another square on. Rule SVC-D39: every junction is 45 degrees or a sweep, in the direction of flow. Turn the last part of the pipe to 45 degrees.",
-   "pf should plumb.junction: 6 drains join another square on. Rule SVC-D39: every junction is 45 degrees or a sweep, in the direction of flow. Turn the last part of the pipe to 45 degrees."
+   "mech should plumb.junction: 7 drains join another square on. Rule SVC-D39: every junction is 45 degrees or a sweep, in the direction of flow. Turn the last part of the pipe to 45 degrees.",
+   "mech should plumb.junction: 6 drains join another square on. Rule SVC-D39: every junction is 45 degrees or a sweep, in the direction of flow. Turn the last part of the pipe to 45 degrees."
   ]
  },
  "training-ducts": {
@@ -172,15 +172,15 @@
    "arch must arch.exits: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
    "arch must arch.travel: The longest walk to an exit is 39.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered.",
    "struct should struct.span: One end of beam B23 300×400 has nothing under it: it is a cantilever of 5,375. Add a support, or have a professional engineer confirm it.",
-   "pf should exits: Female toilet: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: M&E room: 24.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Electrical room: 16.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: AHU room: 26.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Linen store: 36.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Corridor 1: 30.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Dormitory 3: 16.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Dormitory 4: 22.5 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Store: 19.5 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
+   "mech should exits: Female toilet: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: M&E room: 24.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Electrical room: 16.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: AHU room: 26.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Linen store: 36.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Corridor 1: 30.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Dormitory 3: 16.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Dormitory 4: 22.5 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "mech should exits: Store: 19.5 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
   ],
   "there_before": []
  }
