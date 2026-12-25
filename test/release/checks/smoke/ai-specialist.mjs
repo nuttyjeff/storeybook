@@ -50,7 +50,7 @@ export const checks=[
         links:t.split('\n').filter(l=>/^Source:/.test(l)&&/https?:\/\//.test(l)).length,block:block.endsWith(t)&&/cite every rule you used by its ID/.test(block)}}
     const ok=Object.values(d).every(x=>x.inUse>0&&!x.missing.length&&!x.leaked.length&&!x.cautions.length&&!x.links&&x.block)&&Object.keys(d).length===5;
     return {pass:ok,detail:d}}},
-{id:'s-ai-spec-block',name:'Specialist block, each of the five: present only for its own discipline\'s request with specialists on (preview /check, or the dev override), holding that discipline\'s rules only; absent on the live-site setting and for a plain edit; own cache mark after the core block, at most four marks; the bubble names the specialist',
+{id:'s-ai-spec-block',name:'Specialist block, each of the five: present only for its own discipline\'s request with specialists on (preview /check, or the dev override), holding that discipline\'s rules only; absent on the live-site setting and for a plain edit; own cache mark after the core block, at most four marks; the bubble names the specialist; a question of cost is sent to no AI',
   timeout:150000,
   run:async(pg,{ev})=>{const F=await fakeAnthropic(),X=await fakeService(F.url),d={};
     /* what an ordinary page gives: the text last scored where one is kept */const ids=Object.fromEntries(Object.entries(FILES).map(([k,f])=>{const sf=new URL('docs/rules/scored/'+f+'.txt',ROOT);return[k,fs.existsSync(sf)?[...fs.readFileSync(sf,'utf8').matchAll(/^([A-Z]+-[0-9A-Za-z]+) · /gm)].map(m=>m[1]):parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')).filter(b=>b.fields.Status==='In use').map(b=>b.id)]}));
@@ -72,9 +72,10 @@ export const checks=[
         forced:only(d.forced,'arch')&&d.forced.label===names.arch,
         names:JSON.stringify(Object.values(names))===JSON.stringify(['Architecture specialist','Electrical and security specialist','Mechanical specialist','Civil and structural specialist','Quantity surveying specialist']),
         prev:/Connected/.test(d.prev.conn)&&d.prev.specs.join()===Object.keys(FILES).join(),
-        each:Object.entries(d.per).every(([k,r])=>only(r,k)&&r.n===3&&r.specAt===1&&r.specMarked&&r.label===names[k]&&r.pending),
+        /* a question of cost is answered by the app and sent to no AI (owner, 25 Dec 2026: the AI does not help with costs) */cost:[d.liveQs,d.per.qs].every(r=>r.bodies===0&&!r.spec&&!r.pending),
+        each:Object.entries(d.per).filter(([k])=>k!=='qs').every(([k,r])=>only(r,k)&&r.n===3&&r.specAt===1&&r.specMarked&&r.label===names[k]&&r.pending),
         edit:!d.prevEdit.spec&&d.prevEdit.n===2&&d.prevEdit.label==='AI',
-        cache:all.every(r=>r.core0&&r.marks>=1&&r.marks<=4&&r.bodies===1),cleared:all.every(r=>r.specNow===null)};
+        cache:all.filter(r=>r!==d.liveQs&&r!==d.per.qs).every(r=>r.core0&&r.marks>=1&&r.marks<=4&&r.bodies===1),cleared:all.every(r=>r.specNow===null)};
       for(const r of all){delete r.said;r.heads=r.heads.length}}
     catch(e){d.err=String(e&&e.stack||e).slice(0,400)}finally{F.close();X.close()}
     return {pass:!d.err&&Object.values(d.ok||{}).every(Boolean)&&!d.errs.length,detail:d}}},

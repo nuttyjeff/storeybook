@@ -1,6 +1,10 @@
-/* The one way every suite connects the app to the shared AI (consult, interview, ref-ai, spec, team). The newer chat keeps the list of AIs and the settings behind
-   a menu, so a mouse click on them waits for ever; here the app's own buttons are pressed from inside the page, which works on the old chat and the new one. When the
-   chat changes again this is the one place to put right.
+/* The one way every suite connects the app to the shared AI (consult, interview, ref-ai, spec, team, and the check s-ai-places), by the page's own controls. When the assistant
+   changes again this is the one place to put right. It knows three layouts, so that the live site can still be compared with the preview: the three places of 25 Dec 2026
+   (Chat, Consultants, Connection: Claude's settings stand in its card under Connection); the chat before that, with the list "Who answers" and Settings behind menus; and the
+   first one, with a row of AIs over the chat.
+     await connectShared(pg)              opens the assistant, connects, comes back to the chat and gives the line of state. A request is then built at once, not asked about first
+     await connectShared(pg,{ask:true})   the same, and the app may still ask its questions first (577-ai-interview.js)
+     await openTeam(pg)                   presses Design team, wherever it stands
    The passcode is a placeholder: the real one is added by the network of an approved run, never here.
 
      node test/tools/ai-connect.mjs try <out dir> [spec ref team interview]
@@ -9,16 +13,21 @@
      node test/tools/ai-connect.mjs serve          only the site with its stand-in, for a look by hand */
 import fs from 'fs';import http from 'http';import path from 'path';import {spawn} from 'child_process';import {fileURLToPath} from 'url';
 
-export async function connectShared(pg,{tries=40,ask=false}={}){
-  await pg.waitForSelector('#ai-dot,#b-ai',{state:'attached',timeout:30000});
-  const miss=await pg.evaluate(async keep=>{const q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t)),till=async s=>{for(let i=0;i<40;i++){const e=q(s);if(e)return e;await w(100)}return null};
-    const p=await till('#ai-panel');if(!p)return'#ai-panel';if(p.hidden)(q('#ai-dot')||q('#b-ai')).click();await w(700);
-    const tab=await till('#ai-tabs [data-prov=claude]');if(!tab)return'the Claude tab';tab.click();await w(300);
-    let pass=q('#ai-pass');if(!pass){const s=q('#ai-panel [data-ai=set]');if(s)s.click();pass=await till('#ai-pass')}if(!pass)return'the passcode box';pass.value='proxy-injected';for(const e of['input','change'])pass.dispatchEvent(new Event(e,{bubbles:true}));await w(200);
-    /* the request is to be built at once, not asked about first (577-ai-interview.js), unless the suite is there for the questions (ask: true) */const a=q('#ai-ask');if(!keep&&a&&a.checked)a.click();
-    const t=q('#ai-panel [data-ai=test]');/* greyed out once connected */if(t&&!t.disabled)t.click();await w(400);const g=q('.ai-set'),d=q('#ai-panel [data-ai=setdone]');if(d&&(!g||g.open))d.click();return''},ask);
-  if(miss)throw new Error('the app\'s way to connect has changed: no '+miss+' (test/tools/ai-connect.mjs)');
-  let conn='';for(let i=0;i<tries;i++){conn=(await pg.textContent('#ai-conn')||'').trim();if(/Connected/.test(conn))break;await pg.waitForTimeout(500)}return conn}
+const there=async(pg,s)=>!!(await pg.$(s)),shown=(pg,s)=>pg.isVisible(s).catch(()=>false);
+export async function connectShared(pg,{tries=40,ask=false}={}){let at='';const press=async(s,what)=>{at=what;await pg.click(s,{timeout:10000})};
+  try{at='the assistant\'s button';await pg.waitForSelector('#ai-dot,#b-ai',{state:'attached',timeout:30000});if(!await shown(pg,'#ai-panel .ai-panel'))await press('#ai-dot',at);await pg.waitForTimeout(800);
+    const places=await there(pg,'[data-ncp=conn]');
+    if(places){await press('[data-ncp=conn]','Connection');await pg.waitForTimeout(300);if(!await shown(pg,'#ai-pass'))await press('[data-ncpc=claude]','the Claude card')}
+    else{if(await there(pg,'#nc-who'))await press('#nc-who','the list Who answers');await press('#ai-tabs [data-prov=claude]','the Claude tab');await pg.waitForTimeout(300);
+      if(!await shown(pg,'#ai-pass')){if(await there(pg,'#nc-more'))await press('#nc-more','the menu');await press('#ai-panel [data-ai=set]','Settings')}}
+    await pg.waitForTimeout(300);at='the passcode box';await pg.fill('#ai-pass','proxy-injected',{timeout:10000});await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);
+    if(!ask){const a=await pg.$('#ai-ask');if(a&&await a.isChecked()){at='the box that lets it ask first';await a.click({timeout:10000})}}
+    {/* greyed out once connected */const t=await pg.$('#ai-panel [data-ai=test]');if(t&&await t.isEnabled()){at='the button that connects';await t.click({timeout:10000})}}
+    let conn='';for(let i=0;i<tries;i++){conn=(await pg.textContent('#ai-conn')||'').trim();if(/^Connected/.test(conn))break;await pg.waitForTimeout(500)}
+    if(places){await press('[data-ncp=chat]','Chat');await pg.waitForTimeout(300)}else if(await shown(pg,'#ai-panel [data-ai=setdone]'))await press('#ai-panel [data-ai=setdone]','Done');
+    return conn}
+  catch(e){throw new Error(`the app's way to connect has changed: ${at} could not be used (test/tools/ai-connect.mjs). ${String(e.message||e).split('\n')[0]}`)}}
+export async function openTeam(pg){if(!await shown(pg,'#ai-panel [data-ai=team]')&&await there(pg,'#nc-plus'))await pg.click('#nc-plus',{timeout:10000});await pg.click('#ai-panel [data-ai=team]',{timeout:10000})}
 
 /* ---- the stand-in ---- */
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),MODELS=['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'];

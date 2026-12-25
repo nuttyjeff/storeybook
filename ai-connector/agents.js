@@ -6,13 +6,13 @@ export const DISCS = ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost']
 export const KINDS = {
   main: { name: 'General assistant', perm: 'change', disc: [] },
   arch: { name: 'Architect', perm: 'change', disc: ['arch'] },
-  struct: { name: 'Structural engineer', perm: 'change', disc: ['struct'] },
-  mech: { name: 'Mechanical engineer', perm: 'change', disc: ['mech'] },
+  struct: { name: 'C&S engineer', perm: 'change', disc: ['struct'] },
+  mech: { name: 'Mechanical engineer', perm: 'change', disc: ['mech', 'plumb', 'fire'] },
   elec: { name: 'Electrical engineer', perm: 'change', disc: ['elec'] },
-  pf: { name: 'Plumbing and fire engineer', perm: 'change', disc: ['plumb', 'fire'] },
+  pf: { name: 'Mechanical engineer', perm: 'change', disc: ['mech', 'plumb', 'fire'] },
   mne: { name: 'M&E engineer', perm: 'change', disc: ['mech', 'elec', 'plumb', 'fire'] },
   cost: { name: 'Cost consultant', perm: 'comment', disc: ['cost'] },
-  review: { name: 'Reviewer', perm: 'comment', disc: [] },
+  review: { name: 'Checking assistant', perm: 'comment', disc: [] },
 };
 /* '' and 'main' are the general assistant; another of a kind is mne-2 and so on, up to 9 */
 export const isAgent = s => s === 'main' || (/^([a-z]+)(-[2-9])?$/.test(String(s)) && s.split('-')[0] !== 'main' && Object.prototype.hasOwnProperty.call(KINDS, s.split('-')[0]));
