@@ -353,15 +353,15 @@ async function gSaveOpen(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
         await press(pg,'#mbar [data-m=more]');await waitF(pg,()=>!document.querySelector('#msheet').hidden,null,2000);
         via=await choose(pg,'#msheet [data-pm="m-open"]',{name:'rt.json',mimeType:'application/json',buffer:Buffer.from(saved.text)},'f-plan')}
       else{await ev(pg,t=>{window.__openFile={name:'rt.json',text:t}},saved.text);await menu(pg,'m-open')}
-      await waitF(pg,t0=>window.__osp.tabsRaw().length>t0,t0,4000);const now=await pick();const d=diff(now,JSON.parse(saved.text));const d2=diff(now,pre);
-      add(P+'open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reopens the saved file in a tab identical to the plan that was saved`,d.length===0&&d2.length===0&&now.objs.length===pre.objs.length,{via,diffVsFile:d,diffVsPlan:d2})});
+      await waitF(pg,t0=>window.__osp.tabsRaw().length>t0,t0,4000);const now=await pick();/* since 5.1.2 a file whose plan is still open in a tab is a plan of its own: its id must differ, and nothing else */const d=diff(now,JSON.parse(saved.text)).filter(k=>k!=='pid');const d2=diff(now,pre).filter(k=>k!=='pid'),ownId=!!now.pid&&now.pid!==pre.pid;
+      add(P+'open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reopens the saved file in a tab identical to the plan that was saved`,d.length===0&&d2.length===0&&ownId&&now.objs.length===pre.objs.length,{via,ownId,diffVsFile:d,diffVsPlan:d2})});
     /* mutation (desktop): app.js:2352 savePlan `if(!fileHandle||asNew)` → `if(!fileHandle)` → FAIL confirmed
        mutation (phone): app.js:2518 m-saveas `closePops();savePlan(true)` → `closePops();` → FAIL confirmed */
     await T('saveas',`${S}: menu → Save as new file writes a new file with the same content`,async()=>{
       if(!saved)throw new Error('precondition: nothing saved');const k0=await ev(pg,()=>window.__pickN||0);const n0=await nCap(pg);
       let first=null;if(!phone){/* the reopened tab has a file handle: Save writes to it without asking, Save as must ask again */await menu(pg,'m-save');first=await capNext(pg,n0);}
       const k1=await ev(pg,()=>window.__pickN||0);const n1=await nCap(pg);await menu(pg,'m-saveas');const c=await capNext(pg,n1);if(!c)throw new Error('nothing was saved');const k2=await ev(pg,()=>window.__pickN||0);
-      const d=diff(JSON.parse(c.text),JSON.parse(saved.text));
+      /* saved from the tab the file opened in, so with that tab's id */const d=diff(JSON.parse(c.text),JSON.parse(saved.text)).filter(k=>k!=='pid');
       add(P+'saveas',`${S}: menu → Save as new file ${phone?'downloads':'asks for a new file and writes'} the same plan`,d.length===0&&(phone?c.via==='download':(first&&first.via==='handle'&&k1===k0&&k2===k1+1&&c.via==='picker')),{via:c.via,first:first&&first.via,pickers:[k0,k1,k2],diff:d})});
     /* exports from the menu */
     /* mutation: app.js:2487 exportPNG toBlob `'image/png')}catch` → `'image/jpeg')}catch` → FAIL confirmed */

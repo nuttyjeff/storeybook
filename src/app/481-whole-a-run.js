@@ -45,8 +45,9 @@ async function wholeFit(c){/* a short trial is as busy as a long one, so that a 
   finally{WHOLE.sizing=null;AI.busy=false;AI.ctrl=null;AI.tab=null;if(long){WHOLE.at={};wholeHide()}try{aiState('')}catch(e){}}
   if(!tabs.includes(tab)){toast('The plan was closed, so its building was not designed.');return false}if(!ok){if(curTab!==tab)switchTab(tab);ask('Stopped. Nothing was drawn.');if($('#ai-panel').hidden)aiOpen();return false}
   if(curTab!==tab)switchTab(tab);if(JSON.stringify([c.st.text,c.st.ans,c.st.fix,c.st.dec])!==was){ask('You changed the brief, so nothing was drawn. Press Design the whole building again.');return false}return true}
+const WHOLE_LAST='Putting the building together';
 async function wholeOn(run,steps){WHOLE.halt=null;await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done'){/* getting the result ready to show takes seconds on a large building, and is still the run: Stop works, and nothing else starts. Before 25 Dec 2026 the app was free in that time: Stop did nothing, and a
-   building asked for then was put away when this one came on */const ctrl=new AbortController();TEAM.ctrl=ctrl;/* Stop pressed between the last step and this line counts */if(WHOLE.halt===run)ctrl.abort();AI.busy=true;AI.ctrl=ctrl;WHOLE.cn='Putting the building together';aiState('The design team is working…');wholeUI();let w=null;
+   building asked for then was put away when this one came on */const ctrl=new AbortController();TEAM.ctrl=ctrl;/* Stop pressed between the last step and this line counts */if(WHOLE.halt===run)ctrl.abort();AI.busy=true;AI.ctrl=ctrl;WHOLE.cn=WHOLE_LAST;aiState('The design team is working…');wholeUI();let w=null;
     try{w=await wholeReady(run,ctrl)}finally{if(TEAM.ctrl===ctrl)TEAM.ctrl=null;if(AI.ctrl===ctrl){AI.busy=false;AI.ctrl=null}WHOLE.cn='';try{aiState('')}catch(e){}}
     if(TEAM.run!==run||teamBusy()||AI.busy)return;if(ctrl.signal.aborted){run.status='stopped';run.pause='stop';teamSave(run);wholeUI();return}wholeTake(run,w,true)}else wholeUI()}
 /* what goes with the finished building, its outside, sheets, report card and record, worked out in parts on a copy, so that putting it on screen is one short step. null: something changed or
@@ -98,9 +99,9 @@ async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl
 /* soft: straight after a run, putting the plan on the page, the first look at it in 3D and the review of it are three turns, as each takes a second or so for a large building. Pressed by a person it is all done at once */
 function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
-  if(ours){pre=WHOLE.pre;AI.pending=null}
+  if(ours){pre=WHOLE.pre;/* and in the plan Undo goes back to */runFold(pre,run,S);AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
-  if(w&&!(same&&!roofMode&&w.S===S&&w.rev===PLAN_REV))w=null;const R=w?w.plan:clone(run.plan);if(!same)R.name=S.name;else if(!w)runKeep(R,run);const C=teamCount(pre.S,R);
+  if(w&&!(same&&!roofMode&&w.S===S&&w.rev===PLAN_REV))w=null;const R=w?w.plan:clone(run.plan);R.pid=S.pid=S.pid||uid();if(!same)R.name=S.name;else if(!w)runKeep(R,run);const C=teamCount(pre.S,R);
   /* the bill is known already: the panel need not measure it again */if(w){const K=WHOLE_KEPT=Object.assign({},w.K,{S:R});Promise.resolve().then(()=>{if(WHOLE_KEPT===K)WHOLE_KEPT=null})}
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the outside, last of all: nothing the team laid out is laid out differently for it (483-look.js) */WHOLE.look=w?w.look:run.whole&&run.whole.look?lookPut(run.whole.look):null;
@@ -117,7 +118,7 @@ function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;con
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
 function wholeStop(){WHOLE.halt=TEAM.run;if(TEAM.ctrl)TEAM.ctrl.abort();else if(WHOLE.at.arch&&!WHOLE.at.arch.t1&&AI.ctrl)AI.ctrl.abort()}
-function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
+function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre)runFold(WHOLE.pre,run,S);if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
 /* the run in numbers: kept after the run itself is gone, for the panel's last view and the report */
 function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.end||Date.now())-WHOLE.t0,iv:WHOLE.ivMs,tenant:!!WHOLE.tenant,desks:WHOLE.desks||null,first:run.first||{must:0,should:0},end:run.end||'',brief:run.brief,
   open:run.issues.filter(i=>i.sev!=='note').map(i=>({disc:i.disc,sev:i.sev,floor:i.floor||'',text:aiPlain(i.text)})).slice(0,80),
