@@ -111,11 +111,11 @@ function costHTML(C){const o=costOut(C);return`<div class="sec">Cost estimate</d
   <p class="muted" id="cost-note">${o.note}</p></div>`}
 /* how to get to a cost a client can be shown (audit, 23 Dec 2026). Says plainly when there is none, and the two ways to one. It chooses nothing and knows no rate of its own: the published
    ranges are the approved ones of the cost plan below */
-function costPub(){if(!(S.cost&&S.cost.plan&&S.cost.plan.pub))return null;try{return cpCalc().pub||null}catch(e){console.error(e);return null}}
+function costPub(){if(!COST_AI)return null;/* off: no published range is shown or offered, here or in the report (471-cost-help.js) */if(!(S.cost&&S.cost.plan&&S.cost.plan.pub))return null;try{return cpCalc().pub||null}catch(e){console.error(e);return null}}
 function costWay(C){const p=costPub(),has=C.total!=null||!!p,B=(k,t,c)=>`<button type="button" class="btn sm${c?' primary':''}" data-costway="${k}">${t}</button>`;
   return(p?`<p style="margin:0 0 4px" data-costpub><b>Published range: ${money(p.low)} to ${money(p.high)}</b><br><span class="muted">${esc(p.label||'')} · ${esc(p.id)} · more under Cost plan by element</span></p>`:'')
-    +(has?`<p class="muted" style="margin:0 0 6px">To show a client, open the design report: section 6 is the cost.</p><div class="row cost-ways">${B('report','Open the design report',1)}${p?B('pub','Change the range'):B('pub','Compare with a published range')}</div>`
-    :`<p style="margin:0 0 6px" data-costnone><b>No rate is in use, so there is no cost to show yet.</b> Two ways to one:</p><div class="row cost-ways">${B('rate','Type a rate',1)}${B('pub','Choose a published range',1)}</div>`)}
+    +(has?`<p class="muted" style="margin:0 0 6px">To show a client, open the design report: section 6 is the cost.</p><div class="row cost-ways">${B('report','Open the design report',1)}${p?B('pub','Change the range'):COST_AI?B('pub','Compare with a published range'):''}</div>`
+    :`<p style="margin:0 0 6px" data-costnone><b>No rate is in use, so there is no cost to show yet.</b> ${COST_AI?'Two ways to one:':'Type your own; the area is measured for you.'}</p><div class="row cost-ways">${B('rate','Type a rate',1)}${COST_AI?B('pub','Choose a published range',1):''}</div>`)}
 /* from the finished design: the panel opens at the cost and not at its top */function costShow(){const b=$('#cost-box');if(b){const h=b.previousElementSibling||b;h.scrollIntoView({block:'start'})}}
 function costGo(k){if(k==='report'){shShowReport('Cost summary');return}
   if(k==='rate'){const i=$('#cost-rate');if(i){i.scrollIntoView({block:'center'});i.focus()}return}

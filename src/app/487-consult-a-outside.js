@@ -1,8 +1,6 @@
 /* ================= AI consultants: the outside of the building, and what stands round each plant room, for the sheet =================
    The facade designer and the reviewer read the same sheet as the others (487-consult-a-sheet.js). Everything here is measured on the plan as it is; the glass is
    worked out from the sizes the facade is drawn by (460-facade-windows.js), so it is said to be "about". No new rule. */
-/* the AI does not help with costs while COST_AI is off (owner, 25 Dec 2026): no cost consultant, no price on the sheet */
-const CN_COST=typeof COST_AI!=='undefined'&&!!COST_AI;
 const cnSide=(nx,ny)=>['north','east','south','west'][Math.round((((Math.atan2(nx,-ny)*180/Math.PI-num(S.north,0))%360+360)%360)/90)%4];
 /* outside walls and their glass, floor by floor and side by side */
 function cnOutside(F,C){if(F.tenant)return;const b=C.b,all=F.floorNames,by=[],T={},fins=new Set();strEach(f=>{if(f.l.kind==='B')return;const fk=facadeAt(b,f.l),rs=f.objs.filter(r=>r.t==='room'&&r.pts&&FACADES.some(q=>q[0]===r.facade)),at=facKindAt(rs,fk),pl=floorPlate(),W=f.objs.filter(isWin),h=f.row.ftf,nm=k=>(FACADES.find(q=>q[0]===k)||[,'Plain render'])[1].toLowerCase();if(!pl.length)return;by.push({f:f.name,t:nm(fk)});

@@ -189,6 +189,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 ## Now
 
+- [ ] **Columns inside a lecture theatre (25 Dec, found by the consultants' test).** A three-storey training block with two theatres for 100 gets two columns in the middle of one, on the app's own layout, and no check says so. The grid should span a room that has to be free of columns, or the room should move; and Checks should name a column standing in a theatre, a hall or a large meeting room.
+
 - [ ] **Left-over floor in a clinic given by its area** (25 Dec 2026). "A clinic of 1500 m2" is now a new building with 25 consulting rooms, but 269 of 1,505 m² (18%) is left over, 240 m² of it one piece on the 2nd storey. The rounds that even out the floors run for camps, barracks and hostels only. Done when: no piece over a tenth of a floor.
 - [ ] **A hostel for 200 keeps one must-fix pipe clash** (25 Dec 2026): a water pipe to the new showers crosses a drain and the engineers' rounds do not settle it. The barracks for 120 and 200, the camps for 100 and 200 and the hotel have none.
 - [ ] **Washing machines have no pipes yet.** Laundries of barracks, camps and hostels show washing machines and dryers (25 Dec 2026); the plumbing step does not bring them water or a drain. Showers and basins do get both.
