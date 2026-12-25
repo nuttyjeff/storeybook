@@ -17,6 +17,7 @@ Rules that go with it:
 
 - **A button whose words take two lines** uses 24 px. Up to 48 px high that is still a full pill.
 - **In the corner of a panel** a thing stands as far in at the side as at the top or bottom. On a desktop that is 6 or 8 px. On touch, where buttons are 40 px or more, it is 14 px, or 6 px in a panel without an outline.
+- **Tick boxes and round choices** are 18 px on every screen, in the middle of the first line of their words, 8 px from them. On a touch screen the box and its words together are one target, 44 px high.
 - **The knob of a switch** is in the middle of its height, and as far from the end as from the top.
 - **A panel as wide as the screen** has no corner where it meets the edge of the screen.
 - **Exceptions:** the logo keeps its own 12 px (`--r-logo`), a colour key of 11 px keeps 3 px, a person's own message to the assistant has one 6 px corner, and the opening book is a picture with its own shapes.
