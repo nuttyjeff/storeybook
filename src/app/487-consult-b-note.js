@@ -68,7 +68,7 @@ function cnPutFinds(N,A){if(!N.parts)return Object.assign(N,{finds:A.slice(0,5),
 function consultNotes(G,issues,F0,sheet0){if(!issues)issues=cnIssues();const F=F0||consultFacts(G),sheet=sheet0||consultSheet(F,issues),old=G?null:S.design&&S.design.notes;F.edited=!!(old&&Array.isArray(old.figures)&&cnChanged(old.figures,sheet.figures).length);return{v:1,at:new Date().toISOString().slice(0,10),client:cnClient(F,sheet),notes:CN_WHO.map(q=>cnPutFinds(cnNote(q[0],F,sheet),cnFindsAll(q[0],F,issues))),checks:cnChecks(F,sheet),figures:sheet.figures,rules:sheet.rules}}
 /* everything a test, or a consultant, is given for a saved plan: with nobody at the screen */
 function* cnSheetsG(){drvTouch();let I=[];try{const r=yield* drvRunG(),was=DRV.res;DRV.res=r;try{I=drvView({}).issues}finally{DRV.res=was}}catch(e){console.error('consult',e)}yield;
-  const F=consultFacts();yield;const sheet=consultSheet(F,I);yield;const notes=consultNotes(null,I,F,sheet);yield;const choices=yield* cnChoicesG();return JSON.parse(JSON.stringify({sheet,choices,notes}))}
+  const F=yield* consultFactsG();yield;const sheet=consultSheet(F,I);yield;const notes=consultNotes(null,I,F,sheet);yield;const choices=yield* cnChoicesG();return JSON.parse(JSON.stringify({sheet,choices,notes}))}
 function consultSheets(plan){return cnAtOnce(plan,cnSheetsG)}
 /* the same with the page alive; null when stopped */
 const consultSheetsSoft=(plan,stopped)=>cnSoft(plan,cnSheetsG(),{stopped});
