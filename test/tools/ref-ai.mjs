@@ -5,7 +5,8 @@
    REF_PLAN=<plan.json> opens that saved plan first, with the app's own Open (its file input), as a user opens their plan before asking: the request then works on it.
    REF_STOP_BEFORE_AI=1 stops after the page and the start plan are open, before the AI is connected or anything is sent (a dry run of the steps that cost nothing).
    Each run spends real AI requests. */
-import {aiOn} from './ai-on.mjs';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
+import {connectShared} from './ai-connect.mjs';
+import fs from 'fs';import path from 'path';import {createRequire} from 'module';
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
 const [,,site,out,ask,...pics]=process.argv;if(!site||!out||!ask){console.error('usage: ref-ai.mjs <site> <out dir> "<request>" [pictures]');process.exit(2)}
 fs.mkdirSync(out,{recursive:true});const proxy=process.env.HTTPS_PROXY||process.env.https_proxy;
@@ -23,7 +24,7 @@ if(process.env.REF_STOP_BEFORE_AI){/* a check of this script's own steps up to t
 const imgs=pics.map(f=>'data:image/jpeg;base64,'+fs.readFileSync(f).toString('base64'));
 await pg.evaluate(async([imgs,names])=>{const P=JSON.parse(localStorage.getItem('osk-prefs')||'{}');},[imgs,pics.map(f=>path.basename(f))]);
 /* connect: Claude tab, a placeholder passcode (the real one rides in a header the network adds) */
-/* the request is to be built at once, not asked about first (577-ai-interview.js) */const conn=await aiOn(pg,{direct:true});
+const conn=await connectShared(pg);
 /* REF_MODEL=<model id> builds with that model, where the site offers it */let model='';if(process.env.REF_MODEL){model=await pg.evaluate(m=>{const s=document.querySelector('#ai-model');if(!s||![...s.options].some(o=>o.value===m))return 'not offered: '+[...(s?s.options:[])].map(o=>o.value).join(',');s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));return s.value},process.env.REF_MODEL);await pg.waitForTimeout(300)}
 if(/^not offered/.test(model)){console.error('REF_MODEL '+process.env.REF_MODEL+' is '+model+'. Nothing was built.');await b.close();process.exit(3)}
 if(pics.length){const inp=await pg.$('#ai-file,input[type=file]#ai-attach,#ai-panel input[type=file]');await inp.setInputFiles(pics);await pg.waitForTimeout(2500)}
