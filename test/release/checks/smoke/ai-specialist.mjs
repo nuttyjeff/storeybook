@@ -1,10 +1,10 @@
 /* smoke checks: the five discipline specialists (575-ai-specialist.js; steps A4 and A5). Each check gets its own fresh page (see the folder runner in ../smoke.mjs).
    Nothing leaves this machine: the AI service (functions/api/ai/[[path]].js) is served from this process with a stand-in for Anthropic that records the
    request bodies the service sends on. The service is told it is called from the live site or from a preview site, as the check needs. */
-import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
 import {withFetch,realFetch} from './_lib.mjs';
 const ROOT=new URL('../../../../',import.meta.url);
-const {parseBlocks}=createRequire(import.meta.url)(new URL('src/rules-compact.js',ROOT).pathname);
+const {parseBlocks}=createRequire(import.meta.url)(fileURLToPath(new URL('src/rules-compact.js',ROOT)));
 const LIVE='https://storeybook.pages.dev',PREVIEW='https://main.storeybook.pages.dev';
 /* a stand-in for Anthropic's Messages API: records each body (system blocks kept as sent) and answers with one room through apply_commands */
 export function fakeAnthropic(){return new Promise(res=>{const got=[];const s=http.createServer((q,r)=>{if(q.headers['x-api-key']!=='sk-test'||q.url!=='/v1/messages'){r.statusCode=q.headers['x-api-key']!=='sk-test'?401:404;r.end('{}');return}
