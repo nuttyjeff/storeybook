@@ -2,7 +2,7 @@
 /* while a change is a preview, the plan from before it (585) */function planJSON(){return onKept(planText)}
 function planText(){syncFloorOut(S);
   /* objects from newer versions go back where they came from */
-  const out=Object.assign({},discOut(S,curTab),{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V)),saved:new Date().toISOString()});
+  const out=Object.assign({},discOut(S,/* a campus file writes each plan in turn: each with its own view */tabs.find(t=>t!==curTab&&(t.S===S||t.aiPend&&t.aiPend.pre.S===S))||curTab),{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V)),saved:new Date().toISOString()});
   const baseObjs=roofMode?activeStored():S.objs;
   out.objs=S.extraObjs&&S.extraObjs.length?baseObjs.concat(S.extraObjs):baseObjs;delete out.extraObjs;
   return JSON.stringify(out)}

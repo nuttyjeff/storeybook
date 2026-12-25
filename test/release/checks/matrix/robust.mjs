@@ -75,7 +75,7 @@ const toastText=pg=>ev(pg,()=>{const t=document.querySelector('#toast');return t
 /* plan text comparable across undo: drop the save stamp */
 /* plan text comparable across undo: drop the save stamp, and treat an absent field and its empty value ('' / [] / null) as the same.
    Snapshots are left out: they are version control kept outside the undo history on purpose (snapTake never checkpoints). */
-const canon=pg=>ev(pg,()=>{const p=JSON.parse(window.__osp.planJSON());delete p.saved;delete p.appVersion;delete p.snaps;
+const canon=pg=>ev(pg,()=>{const p=JSON.parse(window.__osp.planJSON());delete p.saved;/* the plan's id is not part of Undo, and an opened file may get one of its own a moment after it opens, when My plans has answered */delete p.pid;delete p.appVersion;delete p.snaps;
   /* the record of design reviews (rounds and what each raised) is history: Undo leaves it, by design (rvUndoPart, 474). What Undo does carry, the order, the gaps and the accepted issues, is still compared. Found 24 Dec 2026: a session that pressed Review the design */
   if(p.rv){delete p.rv.log;delete p.rv.hist;if(!Object.keys(p.rv).length)delete p.rv}
   /* the discipline on show is a view, kept beside the plan (492-ease-disc.js): Undo never touches it, by design. Found 26 Dec 2026: a session that pressed Plumbing. That a plan opens in the view it was left in has its own checks */delete p.lookDisc;
