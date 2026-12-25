@@ -13,6 +13,7 @@ const cnBayTry=()=>{const at=structCfg().bay,lo=CN_BAYS.filter(v=>v<at).reverse(
 const cnBayNew=(f,base,got)=>!!f&&!f.err&&f.sig!==base.sig&&!got.some(g=>g[1].sig===f.sig);
 const cnBaySort=got=>got.sort((a,b)=>a[0]-b[0]);
 function* cnBayDrawG(bay){const R=yield* strProposeG('all',{bay,max:Math.max(structCfg().max,bay+CN_BAYMORE)});if(R.err)throw new Error(R.err);S.bld.struct=Object.assign({},S.bld.struct,{bay,max:Math.max(structCfg().max,bay+CN_BAYMORE)});syncFloorOut(S);yield;yield* dskClearG();syncFloorOut(S);yield}
+/* the same in one go, for Compare (607-compare.js) */function cnBayDraw(bay){return archAll(cnBayDrawG(bay))}
 /* S must be a copy: another copy of the plan is put in its place for each option */
 function* cnBayOneG(plan,bay,drawn){try{cnPutPlan(clone(plan));if(!drawn)yield* cnBayDrawG(bay);return cnBayFacts()}catch(e){console.warn('consult bay',bay,e);return{err:String(e&&e.message||e)}}}
 const CN_SAME='Comes out the same as the one drawn: the walls, doors and corridors decide the lines.';
