@@ -21,7 +21,7 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   /* a change from a connected AI is kept, undone or put back in line before the plan is read or copied: in the copy it would be kept without a press */
   if(AI.pending&&AI.pending.aic){if(!aicSettled())return;if(c.stage!=='done'){c.st.facts=interviewFactsNow();if(!designMay(c.st)){c.stage='ask';ivDraw(true);return}}}
   if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}
-  if(c.stage!=='done')ivPreFit(c);const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
+  if(WHOLE.sizing)return;if(c.stage!=='done'){if(ivPreLong(c)){WHOLE.sizing=true;toast('Trying sizes of floor…');try{await new Promise(r=>setTimeout(r,60))}finally{WHOLE.sizing=false}}ivPreFit(c)}const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
   const t0=performance.now();WHOLE.t0=Date.now();WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
   if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
   else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
