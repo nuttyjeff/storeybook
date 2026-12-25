@@ -4,20 +4,8 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-The five below come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
+Those below named AC come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
 
-- **25 Dec 2026 · AC1. The price range of an office under 10 storeys.**
-  - **What it is.** After a design, the cost consultant can show a published price range per m². The app does so only for offices of 10 to 25 storeys, because the one rate it uses says so. An office of 8 storeys, the usual early-design case, shows no price.
-  - **Where it shows.** The cost plan, the report card, and the cost consultant's note.
-  - **A. Use the published range "Office, standard, outside CBD", S$3,130 to 4,950 per m² (recommended).** It is already in the approved rules (QS-R08, 1Q 2026). The note says the source gives no number of storeys. A user gets a range to start from. Risk: it may not suit a very small office.
-  - **B. Show no price under 10 storeys.** Safe, and the cost consultant has little to say.
-  - **C. You name another source.**
-  - **Changing later.** Any time. **Meanwhile:** no price, with the reason shown.
-- **25 Dec 2026 · AC2. The cost line of a barracks.**
-  - **What it is.** No approved rule has a price for a barracks.
-  - **A. Show the area, "no published rate", and a box to type your own rate (recommended).** Honest, and a colleague who knows a figure can use it.
-  - **B. Use a hostel or hotel rate as a stand-in,** once one is read and you approve it. Risk: people take it as real.
-  - **Changing later.** Any time. **Meanwhile:** A.
 - **25 Dec 2026 · AC3. What Monday's US$10 is spent on.**
   - **What it is.** On Monday night the AI is run and scored within US$10. It was to score new wording sent to the AI. The consultants now need a first real trial.
   - **A. Consultants first, up to US$5, wording with the rest (recommended).** You called the consultants the most important part. Some wording waits a week.
@@ -88,6 +76,11 @@ The five below come from the plan for the AI consultants (docs/consultants/PLAN.
 - **Owner's words:** "happy with the pill. new assistant mockup is great. i like it. but Use your own AI should be changed to soemthing like AI MCP - a noun."
 - **Applied:** the pill look goes to main once its checks pass. The new assistant is built as in the mock-up. In its list of AIs, "Your own AI" becomes "AI Connector (MCP)": the name the owner gave the service, with MCP, the standard it uses, beside it. Only a label, so it can be changed at any time.
 
+- **25 Dec 2026 · AC1. No price for an office under 10 storeys.** The app gives the reason in place of a price. (owner)
+- **25 Dec 2026 · AC2. A barracks shows its area, "no published rate" and a box for the person's own rate.** (owner)
+- **25 Dec 2026 · Z2. The AI Connector goes live with 5.2.0,** "after we fixed a few cosmetic bugs with the ai assistant". It still needs the owner's own Claude test and their go for 5.2.0. (owner)
+- **25 Dec 2026 · F1. The film ends with the web address and the code.** No price, no sign-up. (owner)
+- **25 Dec 2026 · RC. Ready-made consultants.** Their switches steer a linked AI only, not "Design the whole building"; the Architect is told to leave the outside to the Facade designer but is not blocked; at most eight agents have an AI of their own. Taken by Claude, can be changed. (default)
 - **24 Dec 2026 · Z1. AI Connector trial on the preview site.** Owner: "go for it. add the extra program on cloudflare using the mcp". Preview site only, with a limit on floods of requests. The live site needs a separate approval.
 - **24 Dec 2026 · Z2. Who tests it.** The owner, with a short step list from Claude.
 - **24 Dec 2026 · Z3. Starting wall types.** Owner: keep them (brick outside, concrete core and basement, block round wet rooms, drywall between other rooms).
