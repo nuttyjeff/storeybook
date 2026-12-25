@@ -31,11 +31,11 @@ sheet = {
 ```
 
 **figures.** `id` belongs to that figure for good: `A3` is always the height of the top floor. A figure that cannot be measured is left out, so numbers may be missing in the row.
-The letter says whose it is: A architect, S structure, M mechanical, E electrical, P plumbing and fire, C cost. Any consultant may use any figure.
+The letter says whose it is: A architect, S structure, M mechanical, E electrical, P plumbing and fire, F facade designer, R reviewer. Any consultant may use any figure.
 `value` is a plain number in `unit` (`m`, `mm`, `m²`, `%`, `VA`, `S$`, or empty for a count or a ratio). `text` is the same as a reader sees it.
 With `list: true` the `text` is a short list (floor by floor, or room by room) and `value` is the number behind it: `A24` ways out of each floor, `A25` the longest corridor past its last exit,
-`S8` columns inside rooms, `M6`, `E8` and `P6` where the air handling, telecom, pump and tank rooms are and what their doors open to, `E9` what lies over the electrical rooms, `P7` the farthest fitting
-from its drain pipe, `C8` which kinds of building the published prices are for.
+`S8` columns inside rooms, `M6`, `E8` and `P6` where the air handling, telecom, pump and tank rooms are and what their doors open to, `E10` and `A28` the other electrical, communications and plant rooms, each with what stands beside, above and below it, `E9` what lies over the electrical rooms, `F1` the outside floor by floor, `F4` the glass on each side, `F5` the ways in, `P7` the farthest fitting
+from its drain pipe.
 
 **The sheet is the plan as it is.** Every figure and sentence is measured when the function is called: change the plan, call again, and it follows. What a rule asks for and is not drawn is in `open` and in `finds`.
 
@@ -53,7 +53,7 @@ from its drain pipe, `C8` which kinds of building the published prices are for.
 
 **joins.** Sentences the app has already worked out by putting facts together, each true for this plan. `uses` lists the figure and rule ids it stands on. `must: 1` marks one that decides something. `who` and `id` name it, for example `pf` and `spr`.
 
-**open.** What is not right on the plan now, twelve at most: first what a rule in use asks for and is not drawn, then the app's own design review. `to` is the consultant who must put it right.
+**open.** What is not right on the plan now, all of it, the same fault on several floors said once: first what a rule in use asks for and is not drawn, then the app's own design review. `to` is the consultant who must put it right.
 
 ## The choices
 
@@ -68,7 +68,7 @@ choices = [{
 ```
 
 Only what the app can really draw is listed. A consultant with nothing to choose has no entry: Mechanical has one system, and its note says so.
-The list is empty until the slice "Choices compared" is in. The first entry is `struct.bay`, three spacings of columns.
+The one entry is `struct.bay`, three spacings of columns, each with the columns, the longest beam, and the desks or beds left.
 
 ## The note
 
@@ -76,7 +76,7 @@ The same form whether a fixed step wrote it (`by: 'fixed'`) or the AI (`by: 'ai'
 
 ```
 note = {
-  v: 1, who: 'arch'|'struct'|'mech'|'elec'|'pf'|'cost', title, by: 'fixed'|'ai',
+  v: 1, who: 'arch'|'facade'|'struct'|'mech'|'elec'|'pf'|'review', title, by: 'fixed'|'ai',
   say,                              // a few words, shown when the note is folded
   how,                              // how the choice was made. A fixed step says it was one
   chose:   [{text, uses}],
@@ -88,11 +88,11 @@ note = {
   confirm: [{text, uses}],          // what a real consultant must confirm
   checked                           // only when by is 'ai': see below
 }
-notes = {v: 1, at, client, notes: [six notes, in the order above], figures, rules}
+notes = {v: 1, at, client, notes: [seven notes, in the order above], figures, rules}
 client = {v: 1, by, is: [..], why: [..], gives: [..], settle: [..]}   // each a list of {text, uses}
 ```
 
-**finds.** `to` is the consultant who must put it right: one of the six, and it may be the writer. `text` says what is wrong, with the floor. `do` is the change, in one sentence.
+**finds.** `to` is the consultant who must put it right: one of the consultants, not the reviewer, and it may be the writer. `text` says what is wrong, with the floor. `do` is the change, in one sentence.
 With no AI they come first from what a rule in use asks for and is not drawn (a stair, the sprinklers, a pump room, a telecom room), then from the app's own design review: each open must-fix or should-fix issue goes in the note of the consultant it belongs to, the must-fix ones first.
 The note shows them under "Needs putting right" only when there is something.
 
@@ -115,10 +115,11 @@ One JSON object, nothing round it:
 The app then checks it:
 
 - a reason or a find that names no figure and no rule on the sheet is taken out;
-- more than five finds: the first five are kept;
+- more than five finds (eight for the reviewer): the first ones are kept;
 - a sentence with a number that is neither on the sheet (in `text`, `value`, or a join) nor in the text of a rule it was given is taken out, and the note says how many were;
 - an unknown choice falls back to the one drawn, and the note says so;
-- `to` must be one of the six, or `client`.
+- `to` must be one of the consultants, or `client`;
+- a sentence that names a price is taken out.
 
 What was taken out is kept in `note.checked = {removed: [{text, why}], fellback: [choice ids]}`, so a test can count it. `text` is the sentence that was removed, word for word.
 
@@ -132,10 +133,10 @@ const r = await page.evaluate(async p => {
 // r = {sheet, choices, notes, asked: [{who, pack, chars, ms, usage, err}], packs, usd, why}
 ```
 
-- `consultRun(plan, opts)` is in the test build only. It works on a copy, as `consultSheets` does, runs the architect first and then the other five at once, checks every answer, and gives back the notes. The plan is not redrawn and nothing is shown.
-- `opts.ask(req)` stands in for the network call. `req = {who, title, system: {core, own}, user, sheet, choices}`: `core` is the text shared by all six, `own` is that consultant's, `user` is what is asked. It gives back `{text, usage}`: the raw answer as a string, and the tokens or null. To test a failure it throws; to test a slow answer it waits.
+- `consultRun(plan, opts)` is in the test build only. It works on a copy, as `consultSheets` does, runs the architect first and then the other six at once, checks every answer, and gives back the notes. The plan is not redrawn and nothing is shown.
+- `opts.ask(req)` stands in for the network call. `req = {who, title, system: {core, own}, user, sheet, choices}`: `core` is the text shared by all seven, `own` is that consultant's, `user` is what is asked. It gives back `{text, usage}`: the raw answer as a string, and the tokens or null. To test a failure it throws; to test a slow answer it waits.
 - With no `opts.ask` the real AI service is called, by the same path a person's press takes. That spends money and is only for an approved run, with `?ainext=1` and the AI's switch on.
-- `opts.who` is a list of ids. Only those consultants are asked, the architect still first if he is in it; the others keep their fixed notes. Left out: all six.
+- `opts.who` is a list of ids. Only those consultants are asked, the architect still first if he is in it; the others keep their fixed notes. Left out: all seven: `arch`, `facade`, `struct`, `mech`, `elec`, `pf`, `review`. The cost consultant is not one of them while the app's AI does not help with costs (`COST_AI`, 25 December 2026), and there is no price on the sheet.
 - `opts.pack` is true when left out. The consultant's ready-made pack, `teamPack(id)` in `src/app/488-team-pack.js`, is added at the end of `system.own`. `false` leaves that text out and changes nothing else: room for it is kept either way, so the rules sent are the same. The rules in a pack may be named in an answer; a number in its other text may not.
 - `packs` in the result is `{id: {v, chars}}` for each one asked with its pack, and `null` for one asked without: `opts.pack` was false, the build has no pack for it, or it could not be read or did not fit in the 36,000 characters of a request.
 - `consultPack(f)` in the test build puts a stand-in in place of `teamPack`; `consultPack(null)` takes it out.
