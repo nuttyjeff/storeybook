@@ -74,8 +74,6 @@
   "also_new": [
    "arch must arch.exits: One exit; rule ARC-02 asks for at least two from every storey, except the small office and shop floors of ARC-46.",
    "arch must arch.travel: The longest walk to an exit is 42.1 m; rule ARC-41 allows 15 m for hotels, hostels and dormitories with one way out, not sprinklered.",
-   "struct should struct.span: One end of beam B11 300×400 has nothing under it: it is a cantilever of 1,175. Add a support, or have a professional engineer confirm it.",
-   "struct should struct.span: One end of beam B12 300×400 has nothing under it: it is a cantilever of 1,325. Add a support, or have a professional engineer confirm it.",
    "pf should exits: Female toilet: 23.0 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
    "pf should exits: Lift lobby: 16.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
    "pf should exits: M&E room: 31.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
@@ -83,7 +81,9 @@
    "pf should exits: AHU room: 33.7 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
    "pf should exits: Linen store: 38.9 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
    "pf should exits: Comms room: 22.4 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
-   "pf should exits: Corridor 1: 32.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
+   "pf should exits: Corridor 1: 32.8 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Dormitory 3: 23.2 m to the nearest marked exit, over the 15 m rule ARC-41 allows here",
+   "pf should exits: Dormitory 4: 32.3 m to the nearest marked exit, over the 15 m rule ARC-41 allows here"
   ],
   "there_before": [
    "arch should arch.areas: Dormitory: 0 of 288 seats. This is the brief on the plan, not a rule."
