@@ -11,7 +11,7 @@ const twinPid=(pid,t)=>(pid+'-'+t.id).slice(-64),twinKin=(a,b,t)=>[twinPid(b,t),
 /* the tab that holds the plan My plans keeps under this id */
 const planTab=pid=>tabs.find(t=>!twinOf(t)&&(t===curTab?S:t.S).pid===pid);
 /* a plan as compared: what the file format adds on saving, and which floor is on screen, are not differences a person made */
-const planNorm=p=>{const q=Object.assign({},syncNorm(p));['saved','app','appVersion','v','rs'].forEach(k=>delete q[k]);if(q.bld)delete q.bld.active;
+const planNorm=p=>{const q=Object.assign({},syncNorm(p));['saved','app','appVersion','v','rs'].forEach(k=>delete q[k]);/* Undo writes the empty parts (notes, pins) that a new plan leaves out */for(const k in q)if(q[k]===''||Array.isArray(q[k])&&!q[k].length)delete q[k];if(q.bld)delete q.bld.active;
   const srt=v=>Array.isArray(v)?v.map(srt):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!=null)o[k]=srt(v[k]);return o},{}):v;return JSON.stringify(srt(q))};
 function planSame(a,b){try{return planNorm(a)===planNorm(b)}catch(e){return false}}
 /* the message that the file opened is still up: say this after it, in one message, so that neither is lost (nor the notes on what an older file was changed to) */
