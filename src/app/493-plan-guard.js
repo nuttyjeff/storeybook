@@ -22,7 +22,7 @@ function twinCheck(t,stored){t.twin=null;t.ownOf=null;const plan=t===curTab?S:t.
   /* not open, but kept in this browser: work done here since the file was saved must not be replaced by the older file */
   if(!PLANS.ok())return;const pid=plan.pid;t.twin=pid;t.twinWith=null;t.twinWait=true;
   PLANS.get(pid).catch(()=>null).then(r=>{t.twinWait=false;if(!twinOf(t))return;const live=t===curTab?S:t.S;let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
-    if(!kept||Date.parse(plan.saved||'')>=r.updated||planSame(kept,live)){t.twin=null;/* the same plan: it goes on as itself, and its stored copy says so */if(tabs.includes(t)){if(t===curTab)autosave();else saveTabData(t,t.S);PLANS.put(live)}return}
+    if(!kept||Date.parse(plan.saved||'')>=r.updated||planSame(kept,live)){t.twin=null;/* the same plan: it goes on as itself, and its stored copy says so */if(tabs.includes(t)){PLANS.put(live);if(t===curTab)autosave();else saveTabData(t,t.S)}return}
     openedAlso(`My plans has newer work on "${live.name}" than this file. It stays there: change this one and it becomes a plan of its own`)})}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
@@ -44,7 +44,7 @@ function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||twinOf(t)||!PL
     let kept=null,was=null;try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}if(!kept){put();return}try{const q=JSON.parse(txt);delete q._sync;was=Object.assign(blankPlan(),migratePlan(q,true).plan)}catch(e){was=live}
     planPicture(t,live,r,kept);if(keptSame(kept,was)){if(t.lookMiss)PLANS.put(live);return}
     if(y.at&&!(r.updated>y.at)){put();return}
-    if(y.at&&!t.lookMiss&&keptSame(live,was)){planSwap(t,kept);LATER.push(kept.name||'Untitled plan');clearTimeout(LATER.t);LATER.t=setTimeout(()=>{const L=LATER.splice(0);toastSoon(`The last work on ${L.map(n=>`"${n}"`).slice(0,3).join(', ')}${L.length>3?` and ${L.length-3} more`:''} did not fit in this browser's tab storage. My plans had it, so that is what you see. Undo shows the older copy`)},50);return}
+    if(y.at&&!t.lookMiss&&keptSame(live,was)){planSwap(t,kept);LATER.push(kept.name||'Untitled plan');clearTimeout(LATER.t);/* after the autosave of the plan just put there has said what it has to say */LATER.t=setTimeout(()=>{const L=LATER.splice(0);toastSoon(`The last work on ${L.map(n=>`"${n}"`).slice(0,3).join(', ')}${L.length>3?` and ${L.length-3} more`:''} did not fit in this browser's tab storage. My plans had it, so that is what you see. Undo shows the older copy`)},1500);return}
     t.twin=pid;t.twinWith=null;if(t.lookMiss||!keptSame(live,was)){twinEdited(t);if(t===curTab)autosave();else saveTabData(t,t.S);return}if(t===curTab)autosave();else saveTabData(t,t.S);
     if(t===curTab)toast(`My plans has another version of "${live.name}". It stays there: change this one and it becomes a plan of its own`)})}
 /* the picture under the plan, from My plans, when it is the same drawing and the tab's copy was stored without it */
