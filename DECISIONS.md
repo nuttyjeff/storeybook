@@ -4,6 +4,16 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **25 Dec 2026 · SH1. A linked AI may move your screen.**
+  - **What it is.** When you ask your own AI to show you something ("show me level 3 in 3D", "walk me into the lobby"), StoreyBook now moves the view by itself. It can open the plan, 3D, Building, Walk, a floor, X-ray, Play, one discipline, the ceiling plan and a section, and go to a room. It cannot reach anything else, and it never changes the plan.
+  - **Where it shows.** A line at the bottom of the plan: "Shown by your Claude app: 3D view, L3", with **Back to my view**. While you are drawing, typing, walking or have a window open, nothing moves and the line offers **Show me** or **Not now** instead.
+  - **Why it came up.** An AI you talk to elsewhere is moving the screen you work on. That is new.
+  - **A. Yes, with the line and the way back (recommended).** You ask in one place and see it in the other, with no hand work. All linked AIs together may move it once in 3 seconds and 6 times a minute, and for 10 seconds after you go back a show is only offered. These three numbers are starting values. Risk: an AI may move the screen when you did not ask; one press undoes it.
+  - **B. Always offer a button, never move.** Nothing moves by surprise, but every "show me" needs a press in StoreyBook.
+  - **C. A switch for each linked AI.** More control, and one more setting to explain.
+  - **Changing later.** Any time; no plan holds anything of it. **Meanwhile:** A.
+  - **Also to know.** The same sentences work typed in StoreyBook's own box, without an AI and at no cost. By your rule of 23 December, what you type goes to the AI once one is connected inside StoreyBook; that AI gets these views only after its new wording is scored.
+
 The five below come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
 
 - **25 Dec 2026 · AC1. The price range of an office under 10 storeys.**

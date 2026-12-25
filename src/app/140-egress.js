@@ -103,7 +103,7 @@ function egressLayer(){let s='';egressFresh();
   s+=exmSVG();/* section B: 479-sheets-5-secb.js */s+=secBSvg();
   return s;
 }
-function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=S.section;
+function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=SHW.sec||S.section;/* SHW.sec: a section shown for a moment, not the plan's (605) */
   if(sec&&sec.on&&sec.a&&sec.b&&is3D&&!WALK.on&&!bldView){const{THREE}=T3,s=0.001,a=sec.a,b=sec.b;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(sec.flip){nx=-nx;ny=-ny}
     const n=new THREE.Vector3(nx,0,ny),pt=new THREE.Vector3(a[0]*s,0,a[1]*s),pl=new THREE.Plane();pl.setFromNormalAndCoplanarPoint(n,pt);r.clippingPlanes=[pl]}
   else r.clippingPlanes=[];

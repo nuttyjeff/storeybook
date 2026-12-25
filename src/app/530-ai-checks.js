@@ -69,6 +69,7 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
   if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
   if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
+  /* "show me level 3 in 3D": the view moves, the plan does not (605-show-me.js) */if(typeof over!=='string'&&q&&shwTry(q)){ta.value='';return}
   if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';return interviewOpen(q,{judge:aiCfg().ask===false})}
   /* a change to a planned building the app can make itself, or an offer to send it on (579-ai-words.js) */if(typeof over!=='string'&&q&&typeof wordsTry==='function'&&wordsTry(q)){ta.value='';return}
   /* no AI connected: the free designer answers, never a provider's error (492-ease-start.js) */if(typeof over!=='string'&&q&&startFree(q)){ta.value='';return}
