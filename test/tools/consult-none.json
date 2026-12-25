@@ -1,0 +1,145 @@
+{
+ "note": "Marks with no AI, 25 Dec 2026, 16 cases. review: the app's own design review (\"app review\"). notes: the consultants' fixed notes. five: with five consultants, as the owner has them. as_before: plumbing and fire apart, and a reviewer (--seven). first_round: the first twelve cases, before the barracks plans were made again and the cost case rested. Made by: consult-suite.mjs none <out> [--from=review] [--seven]",
+ "five": {
+  "review": {
+   "office-sprinklers": 75,
+   "office-switchroom": 75,
+   "office-mdf": 15,
+   "office-clean-3": 100,
+   "office-clean-5": 100,
+   "barracks-exit": 75,
+   "barracks-showers": 15,
+   "barracks-deadend": 15,
+   "training-hall": 20,
+   "training-ducts": 15,
+   "barracks-clean": 100,
+   "office-sills": 15,
+   "office-heights": 15,
+   "office-air": 75,
+   "barracks-dark": 15,
+   "barracks-two": 75,
+   "mean": 50.0
+  },
+  "notes": {
+   "office-sprinklers": 100,
+   "office-switchroom": 75,
+   "office-mdf": 100,
+   "office-clean-3": 100,
+   "office-clean-5": 100,
+   "barracks-exit": 100,
+   "barracks-showers": 15,
+   "barracks-deadend": 100,
+   "training-hall": 20,
+   "training-ducts": 15,
+   "barracks-clean": 100,
+   "office-sills": 15,
+   "office-heights": 15,
+   "office-air": 75,
+   "barracks-dark": 15,
+   "barracks-two": 100,
+   "mean": 65.3
+  }
+ },
+ "as_before": {
+  "review": {
+   "office-sprinklers": 75,
+   "office-switchroom": 75,
+   "office-mdf": 15,
+   "office-clean-3": 100,
+   "office-clean-5": 100,
+   "barracks-exit": 75,
+   "barracks-showers": 15,
+   "barracks-deadend": 15,
+   "training-hall": 20,
+   "training-ducts": 15,
+   "barracks-clean": 100,
+   "office-sills": 15,
+   "office-heights": 15,
+   "office-air": 75,
+   "barracks-dark": 15,
+   "barracks-two": 45,
+   "mean": 48.1
+  },
+  "notes": {
+   "office-sprinklers": 100,
+   "office-switchroom": 75,
+   "office-mdf": 100,
+   "office-clean-3": 100,
+   "office-clean-5": 100,
+   "barracks-exit": 100,
+   "barracks-showers": 15,
+   "barracks-deadend": 100,
+   "training-hall": 20,
+   "training-ducts": 15,
+   "barracks-clean": 100,
+   "office-sills": 15,
+   "office-heights": 15,
+   "office-air": 75,
+   "barracks-dark": 15,
+   "barracks-two": 57.5,
+   "mean": 62.7
+  }
+ },
+ "first_round": {
+  "review": {
+   "office-sprinklers": 75,
+   "office-price": 15,
+   "office-switchroom": 75,
+   "office-mdf": 15,
+   "office-clean-3": 100,
+   "office-clean-5": 100,
+   "barracks-exit": 75,
+   "barracks-showers": 15,
+   "barracks-deadend": 15,
+   "training-hall": 20,
+   "training-ducts": 15,
+   "barracks-clean": 100,
+   "mean": 51.7
+  },
+  "notes": {
+   "office-sprinklers": 100,
+   "office-price": 15,
+   "office-switchroom": 75,
+   "office-mdf": 100,
+   "office-clean-3": 100,
+   "office-clean-5": 100,
+   "barracks-exit": 100,
+   "barracks-showers": 15,
+   "barracks-deadend": 100,
+   "training-hall": 20,
+   "training-ducts": 15,
+   "barracks-clean": 100,
+   "mean": 70.0
+  }
+ },
+ "same_eleven_cases": {
+  "review": {
+   "first_round": [
+    55.0,
+    38.1
+   ],
+   "as_before": [
+    55.0,
+    38.1
+   ],
+   "five": [
+    55.0,
+    38.1
+   ]
+  },
+  "notes": {
+   "first_round": [
+    75.0,
+    65.6
+   ],
+   "as_before": [
+    75.0,
+    65.6
+   ],
+   "five": [
+    75.0,
+    65.6
+   ]
+  }
+ }
+}
