@@ -30,8 +30,9 @@ function svcSegItem(q,a,b,tol){const g=-(q.r||0)*Math.PI/180,c=Math.cos(g),s=Mat
 const svcItemName=q=>q.label||q.name||q.code||'item';
 /* the floors next to a floor: {below, above} objects, or null */
 const svcNC={key:'',v:null};
-function svcNbrs(lid){const b=S.bld;if(!b||roofMode)return{};const ck=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+lid+'|'+b.active+'|'+(curTab?curTab.id:'');if(svcNC.key===ck)return svcNC.v;svcNC.key=ck;return svcNC.v=svcNbrs2(lid)}
-function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);const get=j=>{const l=b.levels[j];if(!l)return null;return l.id===b.active?S.objs:floorObjsOf(S,l.id)};
+/* all: asked for the whole building, so also while the roof is open (without the floors above, every drain read as wrong then) */
+function svcNbrs(lid,all){const b=S.bld;if(!b||(roofMode&&!all))return{};const ck=(roofMode?'r':'')+(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+lid+'|'+b.active+'|'+(curTab?curTab.id:'');if(svcNC.key===ck)return svcNC.v;svcNC.key=ck;return svcNC.v=svcNbrs2(lid)}
+function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);const get=j=>{const l=b.levels[j];if(!l)return null;return l.id===b.active&&!roofMode?S.objs:floorObjsOf(S,l.id)};
   return{below:i>0?get(i-1):null,above:i>=0&&i<b.levels.length-1?get(i+1):null,nb:i>0?levelNames(b)[b.levels[i-1].id]:'',na:i>=0&&i<b.levels.length-1?levelNames(b)[b.levels[i+1].id]:''}}
 /* what one end of a typed piece touches: {k, q, txt} or null (open). objs: that floor's objects; up: the floor above's objects */
 function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],tol=Math.max(50,(+o.w||0)/2),fam=svcFam(sys);let pl=null;
@@ -54,7 +55,7 @@ const visibleOk=o=>!!o&&Array.isArray(o.pts)&&o.pts.length>=2;
 const svcEC={key:'',v:null};
 function svcEndsAll(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
   const b=S.bld,nm=levelNames(b),out=[];if(!roofMode)syncFloorOut(S);
-  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id),list=[],plan=[];
+  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id,true),list=[],plan=[];
     /* each floor's own ceiling and soffit, so a run's level is that floor's (heights are compared with the units') */const keep=svcDatum;if(!here){const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))}}
     let drops=0;try{svcEndsOf(objs,N.above,N.na).forEach(r=>r.ends.forEach((h,e)=>{const p=r.o.pts[e?r.o.pts.length-1:0];if(h&&h.drop)drops++;if(h&&h.plan){plan.push({id:r.o.id,e,x:p[0],y:p[1],nodrop:h.nodrop,q:h.q.id,txt:h.nodrop?`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} on this floor: a fitting drains through the slab, so draw its drain on the floor below`:`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} with no drop: underside ${fmt(Math.round(h.bot))} above the floor, the ${h.txt} met at ${fmt(Math.round(h.zc))}`});return}if(h)return;list.push({id:r.o.id,e,x:p[0],y:p[1],txt:`${svcRunName(r.o)}, ${e?'end':'start'} touches nothing`})}))}finally{svcDatum=keep}
     out.push({lid:l.id,name:nm[l.id],list,plan,drops})});
