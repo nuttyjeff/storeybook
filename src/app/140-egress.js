@@ -7,7 +7,7 @@ const fireLimit=(use,two,spr)=>{const m=ARCH_USE[use||'office'].travel[(two?2:0)
 /* where the limit on the open floor comes from, worked out afresh each time: {mm, by:'typed'|'rule'|'start', use, two, spr}. Typed: the figure somebody put in Checks. Rule: a building the floor
    planner made, or one set up with its use, for the ways out marked on this floor and the building's sprinklers as they are now, so that this check and the design review's (arch.travel, 469) say
    one thing. Start: anything else */
-function fireFrom(){const t=S.fire&&S.fire.travel;if(t!=null&&t!==''&&num(t,0)>0)return{mm:num(t,FIRE_DEF.travel),by:'typed'};if(!S.bld||!S.bld.arch)return{mm:FIRE_DEF.travel,by:'start'};
+function fireFrom(){const t=S.fire&&S.fire.travel;if(t!=null&&t!==''&&num(t,0)>0)return{mm:num(t,FIRE_DEF.travel),by:'typed'};if(!S.bld||!S.bld.arch&&!ARCH_USE[S.bld.readAs])return{mm:FIRE_DEF.travel,by:'start'};
   try{const use=archUseKnown({}),two=archExits({objs:S.objs}).gr.length>1,spr=archSpr({}),mm=fireLimit(use,two,spr);return{mm,by:use||mm<FIRE_DEF.travel?'rule':'start',use,two,spr,open:!use}}catch(e){return{mm:FIRE_DEF.travel,by:'start'}}}
 const fireRule=()=>fireFrom().by==='rule';
 /* the limit and its source in one line, the same words in Checks, on the plan's key, in the review and in the assistant's answer */
