@@ -19,12 +19,12 @@
 .prog-body .chg{background:rgba(232,160,32,.18);border-color:#e8a020}.prog-t tr.new td:first-child{box-shadow:inset 3px 0 0 #e8a020}
 .prog-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px;max-width:900px}.prog-f label{display:grid;gap:3px;font-size:13px}.prog-f label span{color:var(--muted)}
 .prog-lock{display:flex;gap:10px;align-items:flex-end;justify-content:space-between;padding:var(--gc) var(--gc) var(--gc) 14px;margin-bottom:10px;border:1px solid var(--line);font-size:13px;background:var(--bg)}.prog-lock.open{border-color:#e8a020}
-.prog-lock>span{align-self:center}.prog-lock .btn{flex:none;min-height:38px;white-space:nowrap}.prog-foot [hidden]{display:none}.prog-t input[type=number]{min-width:56px;max-width:110px}
+@media (min-width:821px){html:not(.touch) .prog-lock{--gc:6px}}.prog-lock>span{align-self:center}.prog-lock .btn{flex:none;min-height:38px;white-space:nowrap}.prog-foot [hidden]{display:none}.prog-t input[type=number]{min-width:56px;max-width:110px}
 .prog-adv{margin:0 0 10px;font-size:13px}.prog-t td.why{font-size:12px;min-width:160px;white-space:normal}
 .prog-chk{display:grid;gap:4px;margin:12px 0;font-size:13px}.prog-tr{margin:0;padding-left:18px;font-size:13px}.prog-tr li{margin:3px 0}
 .prog-card .ok{color:#2f9e5b;font-weight:600}.prog-card .no{color:#d64534;font-weight:600}
 .prog-foot{padding:10px 16px 16px;border-top:1px solid var(--hair);margin:0;gap:10px;align-items:center;font-size:13px;flex-wrap:wrap}
-@media (max-width:820px){.prog-card{height:calc(100vh - 24px)}.prog-head .btn.sm{padding-inline:8px}}`;document.querySelector('#plan-style').after(st)}
+@media (max-width:820px){/* Close stays in the corner when the heading takes two lines */.prog-head{position:relative;padding-right:64px}.prog-head>[aria-label=Close]{position:absolute;top:14px;right:14px}.prog-card{height:calc(100vh - 24px)}.prog-head .btn.sm{padding-inline:8px}}`;document.querySelector('#plan-style').after(st)}
 const PROG={tab:'project',tmp:null};
 const xmlTxt=s=>String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c)).replace(/&amp;/g,'&');
 async function zipRead(buf,want){const u=new Uint8Array(buf),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('that is not an Excel .xlsx file');
