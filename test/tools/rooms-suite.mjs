@@ -4,7 +4,7 @@
    (or it is said), no furniture stands through a wall or in another piece. After every change that was refused: the plan is as it was, and the reason is words. The starting faults of the plan do not count.
    Exit 1 on any fault */
 import path from 'path';import {fileURLToPath} from 'url';import {load} from './node-app.mjs';
-const E=load(path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..'));let seed=+process.argv[2]||1;const PER=+process.argv[3]||60,rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,pick=L=>L[Math.floor(rnd()*L.length)];
+const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..'),E=load(ROOT);let seed=+process.argv[2]||1;const PER=+process.argv[3]||60,rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,pick=L=>L[Math.floor(rnd()*L.length)];
 const fresh=c=>E(c=>{newTab(blankPlan(),true);return aiRun(c).err},c),run=c=>E(c=>{const r=aiRun([c]);return{log:r.log,err:r.err,info:r.info}},c),snap=()=>E('window.__SN=JSON.stringify(S);0'),back=()=>E('S=JSON.parse(window.__SN);0');
 const B=[{do:'plan_floor',storeys:3,use:'office',size:[36,24],people:50,rooms:[{name:'Meeting room',qty:2,seats:8,per:'floor'},{name:'Pantry',qty:1,area:20,per:'floor'},{name:'Store',qty:1,area:12,per:'floor'},{name:"Director's office",qty:1,area:16,per:'floor'}]},
  {do:'plan_floor',storeys:2,use:'office',size:[48,20],people:80,rooms:[{name:'Meeting room',qty:3,seats:6,per:'floor'},{name:'Training room',qty:1,seats:30,per:'floor'},{name:'Pantry',qty:1,area:30,per:'floor'},{name:'Server room',qty:1,area:20,per:'floor'}]},
@@ -37,6 +37,18 @@ floorCases(B[0],FLOOR);/* floors that share a layout: a name is each floor's own
 floorCases([{do:'add_floor',total:3},{do:'room',name:'Hall',x:0,y:0,w:8000,h:6000},{do:'room',name:'Pantry',x:8000,y:0,w:4000,h:6000},{do:'window',x:2500,y:0,w:1500}],[['rename the pantry on L2 to Kitchen','L2'],['rename the pantry to Kitchen','L1'],['rename the pantry on L2 and L3 to Kitchen','L2,L3'],['make the windows on L3 1200 wide','L1,L2,L3']]);
 {const t=E(()=>{const n=AI.log.length;wordsTry('make the windows on L3 1200 wide');if(AI.pending)aiReject();return AI.log.slice(n).map(m=>m.text).join(' ')});if(!/The same on L1 and L2, which share this layout/.test(t)){bad++;console.log('wrong   the floors that share the layout are not said: '+t)}}
 console.log(`${FLOOR.length+5} sentences that name a floor${bad?', wrong ones above':': each changes that floor and no other, or says why not'}`);
+/* ---- a room name typed by hand in Details belongs to the floor it is typed on (its own load: the real handler of the panel is needed) ---- */
+{const H="$('#p-sel').addEventListener('input',",X=load(ROOT,{pre:s=>s.replace(H+"e=>{\n  if(e.target.matches('[data-paintwheel]'",H+"window.__det=e=>{\n  if(e.target.matches('[data-paintwheel]'")});
+ const got=X(()=>{const out=[];newTab(blankPlan(),true);aiRun([{do:'add_floor',total:3},{do:'room',name:'Hall',x:0,y:0,w:8000,h:6000},{do:'room',name:'Pantry',x:8000,y:0,w:4000,h:6000}]);
+  const save=()=>syncFloorOut(S),floor=i=>{save();S.bld.active=S.bld.levels[i].id;syncFloorIn(S)},names=()=>{save();return S.bld.levels.map(l=>(l.unique?l.base:S.bld.typical).filter(o=>o.t==='room').map(o=>(l.names||{})[o.id]??o.name).join('+')).join(' | ')};
+  /* key by key, as a person types it, with the save that comes on its own in the middle */
+  const type=(was,v)=>{const r=S.objs.find(o=>o.t==='room'&&o.name===was);if(!r)return;sel=new Set([r.id]);editSession=false;const t={dataset:{f:'name'},value:'',type:'text',matches:()=>false,closest:()=>null,validity:{}};for(let i=1;i<=v.length;i++){t.value=v.slice(0,i);window.__det({target:t});if(i===2)save()}editSession=false};
+  const say=k=>out.push(k+': '+names());
+  save();type('Pantry','Kitchen');say('L1 renamed after a save');undo();say('Undo');
+  type('Pantry','Kitchen');floor(1);save();type('Pantry','Store');say('L1 and then L2 named');floor(2);save();type('Hall','Foyer');say('and L3');floor(0);say('back on L1');
+  addObjs([{id:uid(),t:'room',name:'Room 3',pts:rectP(0,6000,4000,9000),gid:null}],true);save();type('Room 3','Lab');say('a room just drawn, named');save();type('Lab','Studio');say('and named again');return out});
+ const want=['L1 renamed after a save: Hall+Kitchen | Hall+Pantry | Hall+Pantry','Undo: Hall+Pantry | Hall+Pantry | Hall+Pantry','L1 and then L2 named: Hall+Kitchen | Hall+Store | Hall+Pantry','and L3: Hall+Kitchen | Hall+Store | Foyer+Pantry','back on L1: Hall+Kitchen | Hall+Store | Foyer+Pantry','a room just drawn, named: Hall+Kitchen+Lab | Hall+Store+Lab | Foyer+Pantry+Lab','and named again: Hall+Kitchen+Studio | Hall+Store+Lab | Foyer+Pantry+Lab'];
+ let w=0;want.forEach((t,i)=>{if(got[i]!==t){w++;console.log(`wrong   names typed by hand: ${got[i]}   not   ${t}`)}});bad+=w;console.log(`${want.length} steps of naming rooms by hand on floors that share a layout${w?', wrong ones above':': each name stays on its floor'}`)}
 /* ---- random changes ---- */
 let N=0,ok=0,slow=0;const fails=[];
 for(let bi=0;bi<B.length;bi++){const e=fresh([B[bi]]);if(e.length){fails.push(['plan '+bi,e.join()]);continue}for(let k=0;k<PER;k++){if(k%8===0)snap();const f0=facts(),rs=f0.rooms.filter(r=>!r.core),a=pick(rs),b=pick(rs),mm=()=>Math.round((1500+rnd()*8000)/100)*100;

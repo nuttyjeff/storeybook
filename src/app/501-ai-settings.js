@@ -13,7 +13,7 @@ function aiSizePut(o,f,v){if(isCarp(o)&&carpField(o,f,String(v),{}))return;if(is
   if(o.shape==='poly'&&f!=='h'&&o.pts){const s=v/o[f];o.pts=o.pts.map(p=>f==='w'?[p[0]*s,p[1]]:[p[0],p[1]*s])}o[f]=v}
 /* k: the name in the command. on: the kinds it is for. t: num (lo to hi), yes (true or false), text (to n letters). f: the app's own field, or put(o,v). say: for a person, and for the guide */
 const AI_SETS=[
-  {k:'name',on:'room, item',t:'text',n:60,put:(o,v)=>{/* floors that share a layout keep the names of their rooms each: the shared copy may be this very object (syncFloorOut) */const T=S.bld&&S.bld.typical,i=T&&o.t==='room'?T.indexOf(o):-1;if(i>=0)T[i]=Object.assign({},o);o.name=v},say:'its name'},
+  {k:'name',on:'room, item',t:'text',n:60,f:'name',say:'its name'},
   {k:'label',on:'item, run',t:'text',n:60,f:'label',say:'what is written by it on the plan'},
   {k:'w',on:'item, run',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'w',v),say:'width, mm'},
   {k:'d',on:'item',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'d',v),say:'depth, mm'},
