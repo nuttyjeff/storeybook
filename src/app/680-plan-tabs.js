@@ -10,9 +10,10 @@ function applyTab(t){
   if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
   if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
   /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
+  const show=t===curTab||t.show===undefined?t.S.lookDisc:t.show;if(curTab&&curTab!==t)curTab.show=discNow();
   curTab=t;S=t.S;sel=t.sel||new Set();fileHandle=t.fileHandle||null;dirty=!!t.dirty;past=t.past||[];pastBytes=past.reduce((n,s)=>n+s.length,0);future=t.future||[];pdfDoc=t.pdfDoc||null;pdfName=t.pdfName||'';
   if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
-  $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;ensureBld(S);discOpen();
+  $('#pname').value=S.name;syncLock();syncUnder();clashDirty=true;ensureBld(S);discOpen(show);
   if(t.V){V.x=t.V.x;V.y=t.V.y;V.k=t.V.k;applyView();render()}else fit();
   AS.state='idle';AS.fileNote='';ensureBld(S);renderInspector();setStatus();renderTabs();saveTabIndex();updateHint();renderFloorUI();
   if(t.aiPend){AI.pending=t.aiPend;t.aiPend=null;try{cmpWith(AI.pending.pre.data,'before AI',null)}catch(e){}}try{aiBar()}catch(e){}
@@ -79,7 +80,7 @@ let bootNotes=[];
   if(idx&&Array.isArray(idx.ids))idx.ids.forEach(id=>{let raw=null;try{raw=JSON.parse(store.get('osk-tab-'+id)||'null')}catch(e){}const pl=raw&&Array.isArray(raw.objs)&&load(raw);if(pl)tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})});
   if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osk-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
-  tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
+  tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;t.show=t.S.lookDisc;delete t.S.lookDisc;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const r=(JSON.parse(txt)._sync||{}).rev;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
   /* a plan whose last change was made just as the page closed is in its tab but may never have reached My plans: put there now */
   if(!fresh)setTimeout(()=>tabs.forEach(t=>{const p=t===curTab?S:t.S;if(planWork(p)&&p.pid&&!twinHolds(p,t))PLANS.get(p.pid).then(r=>{if(!r&&tabs.includes(t))PLANS.put(t===curTab?S:t.S)}).catch(e=>console.warn('plan store',e))}),0);

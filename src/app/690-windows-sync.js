@@ -17,7 +17,7 @@ function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSO
   if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)out[k]=v});return out}
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
-function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
+function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;/* what is on show is each window's own (492-ease-disc.js) */delete q.lookDisc;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
 function syncBusy(t){if(t!==curTab)return !!t.aiPend;/* a preview waiting on another tab: the change is merged in once it is kept or undone, as on the plan on screen */if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
 function syncApply(t,text){

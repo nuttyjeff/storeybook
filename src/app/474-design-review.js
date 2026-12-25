@@ -132,7 +132,7 @@ const drvCounts=L=>{const byDisc={},bySev={must:0,should:0,note:0};L.forEach(i=>
 /* the last result no longer fits the plan. An AI preview taken back puts another plan object in place without a new revision, so the object counts too */
 /* whether it still fits is read from what the plan holds (audit, 23 Dec 2026: "The plan has changed" after going to another floor, dropping a comment or renaming the plan, with nothing edited).
    The key says at once that nothing was touched; when it differs, what the checks look at is compared, and only a real difference makes the review old. An edit undone makes it fit again */
-const DRV_SKIP=new Set(['objs','name','pins','notes','sheets','section','scenes','guides','snaps','revs','ailog','underlay','map','locked','cost','rv','show','saved','app','appVersion']);
+const DRV_SKIP=new Set(['objs','name','pins','notes','sheets','section','scenes','guides','snaps','revs','ailog','underlay','map','locked','cost','rv','saved','app','appVersion']);
 function drvSig(){if(!S)return'';ensureBld(S);syncFloorOut(S);const r=S.rv||{},p={};Object.keys(S).forEach(k=>{if(!DRV_SKIP.has(k))p[k]=S[k]});p.bld=Object.assign({},S.bld,{active:0,/* stairs, lifts and risers are kept in another order once a floor has been opened */cores:(S.bld.cores||[]).slice().sort((a,b)=>a.id<b.id?-1:1)});return JSON.stringify([P.wall||0,migCfg(),r.prio||0,r.gap||0,drvUse(),p])}
 /* the use of the building and its sprinklers can be read from the plan's name (469, 465), and the walk to an exit follows from them: the name itself is not compared, what is read from it is */
 const drvUse=()=>{try{return[archUseKnown({})||'',sprNow().up?1:0]}catch(e){return''}};

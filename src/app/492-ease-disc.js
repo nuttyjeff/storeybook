@@ -1,7 +1,7 @@
 /* ================= one discipline at a time ================= */
 /* After an AI or designed layout the plan holds every discipline at once. This shows one: Architecture, Structure, Mechanical, Electrical, Plumbing or Fire,
    with the rooms, walls, doors, lifts and stairs behind it, in the plan, 3D, Building and Walk. It is a view laid over the Tags and leaves every tag as the
-   user set it; Everything goes back. It is kept with the plan (S.show): a plan opens as it was left, and one saved before this was kept opens in Architecture when it holds
+   user set it; Everything goes back. It is stored with the plan (lookDisc): a plan opens as it was left, and one saved before this was kept opens in Architecture when it holds
    services, because all of them at once hide the rooms (audit, 23 Dec 2026). The message on opening says so, and so does the Show box. visible() (050-state.js) asks discShows().
    A later kind of object says which disciplines show it in its own `disc` (an id or a list), or a file adds a function to DISC_OF: (object) -> ids or null. */
 var DISC_VIEW='',DISC_OF=DISC_OF||[];
@@ -20,10 +20,13 @@ const discLight=o=>o.t==='item'&&/^(panel|linear|dl|pend)$/.test(o.shape)&&!o.di
 function discShows(o){const d=discOf(o);return!d||d.includes(DISC_VIEW)||DISC_VIEW==='arch'&&P.rcp&&!is3D&&discLight(o)}
 /* does a plan hold services or plant on any floor */
 const discHas=p=>{const f=L=>(L||[]).some(o=>o&&(o.t==='trunk'||o.t==='item'&&(isRiser(o)||isDev(o)||!!DISC_CODE[o.code])));const b=p.bld;return f(p.objs)||!!b&&(f(b.cores)||f(b.roofFit)||(b.levels||[]).some(l=>f(l.fit)))};
-/* written into the plan as it is saved. Not an edit: looking at something else is no change to the design. While the ways out are being marked, the view from before counts */
-function discKeep(){const v=typeof EXM!=='undefined'&&EXM.on&&EXM.disc!=null?EXM.disc:DISC_VIEW,p=[S];if(AI.pending&&AI.pending.pre&&AI.pending.pre.S)p.push(AI.pending.pre.S);p.forEach(q=>{if(v||q.show!==undefined||discHas(q))q.show=v})}
+/* the view goes into what is stored (file, tab, My plans) and never into the open plan itself: there it would be a step to undo and a change to every other window. An open tab holds its
+   own in t.show while another is on screen. While the ways out are being marked, the view from before counts */
+const discNow=()=>EXM.on&&EXM.disc!=null?EXM.disc:DISC_VIEW;
+function discOut(p,t){t=t||(p===S?curTab:tabs.find(q=>q.S===p)||(p.pid?p.pid===S.pid?curTab:tabs.find(q=>q.S&&q.S.pid===p.pid):null));if(!t)return p;const v=t===curTab?discNow():t.show!==undefined?t.show:p.lookDisc,on=v!==undefined&&(!!v||discHas(p));
+  if(on?p.lookDisc===v:p.lookDisc===undefined)return p;const q=Object.assign({},p);delete q.lookDisc;if(on)q.lookDisc=v;return q}
 /* a plan comes on screen: as it was left */
-function discOpen(){const v=S.show===undefined?discHas(S)?'arch':'':S.show;DISC_VIEW=typeof v==='string'&&Object.keys(DISC_N).includes(v)?v:'';clashDirty=true;if(EXM.on)exmView(true);else discPick()}
+function discOpen(v){if(v===undefined)v=discHas(S)?'arch':'';delete S.lookDisc;DISC_VIEW=typeof v==='string'&&Object.keys(DISC_N).includes(v)?v:'';clashDirty=true;if(EXM.on)exmView(true);else discPick()}
 const discSay=()=>DISC_VIEW?`. Showing ${DISC_N[DISC_VIEW].toLowerCase()} only. Choose Everything in the Show box for the rest`:'';
 function discSet(v){v=DISC_N[v]?v:'';if(v===DISC_VIEW){discPick();return}DISC_VIEW=v;if(curTab)autosave();clashDirty=true;[...sel].forEach(id=>{const o=byId(id);if(o&&!visible(o))sel.delete(id)});if(!$('#pop-layers').hidden)renderLayers();render();renderInspector();
   if(v&&!S.objs.some(o=>{const d=discOf(o);return d&&d.includes(v)})&&!(v==='struct'&&S.objs.some(isCol)))toast(`No ${DISC_N[v].toLowerCase()} on this floor yet`);
