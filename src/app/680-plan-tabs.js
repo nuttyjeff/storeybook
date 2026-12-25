@@ -83,8 +83,8 @@ let bootNotes=[];
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;t.show=t.S.lookDisc;delete t.S.lookDisc;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const y=JSON.parse(txt)._sync||{},r=y.rev;verTake(t,y);if(y.twin)t.twin=t.S.pid;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   twinScan();applyTab(tabs.find(t=>idx&&t.id===idx.active)||tabs[0]);
-  /* the tab and My plans each hold a copy of the plan: the later one goes on (493-plan-guard.js) */if(!fresh)tabs.forEach(planLater);
-  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S,true);/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
+  /* the tab and My plans each hold a copy of the plan: the later one goes on (493-plan-guard.js) */if(!fresh)tabs.forEach(planLater);PLANS.sweep();
+  window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);tabs.forEach(t=>{if(t===curTab||t.owes)saveTabData(t,t!==curTab?t.S:AI.pending?AI.pending.pre.S:S,true)});/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
   $('#m-wipe').addEventListener('click',()=>{closePops();wipeLocal()});
