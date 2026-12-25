@@ -66,7 +66,7 @@ function teamMark(p){syncFloorOut(p);const b=Object.assign({},p.bld);['typical',
 /* commands that act on the page, the files or the library and not on the building: no agent runs them in a team run */
 const TEAM_NEVER=/^(view|layer|sun|export|save|snapshot|issue_revision|library_add|lock|check|pin|pin_resolve|site_boundary|section)$/;
 /* commands that make or change the architect's building */
-const TEAM_ARCH=/^(plan|building|add_floor|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
+const TEAM_ARCH=/^(plan|look|building|add_floor|delete_floor|duplicate_floor|insert_floor|move_floor|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
 const teamThing=o=>o.t==='room'?'rooms':o.t==='wall'?'walls':svcRun(o)?SVC_SYS[svcSys(o)].n.toLowerCase().replace(/ch$/,'che')+'s':isRiser(o)?'risers':isCol(o)?'columns':isDev(o)?'service devices':'items';
 /* one discipline's commands on the working copy. What it did to things that are not its own is put back and reported as a conflict */
 function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;syncFloorOut(S);const act=b.active,whole=JSON.stringify(S),before=teamIndex(S),err=[],conflicts=[],arch=teamSet(disc).includes('arch'),dcost=teamSet(disc).includes('cost'),d1=teamSet(disc)[0],/* the floors a rule or the brief asks sprinklers for: nobody in the team draws them on another */spr=sprNow(typeof run.brief.sprinklers==='boolean'?{said:run.brief.sprinklers}:{}).on;let wet=0;
@@ -189,7 +189,7 @@ function teamEstimate(o){const p=o.price||teamPrice(),st=o.steps||0,fx=o.stages=
 /* ---- one request to an agent. The requests of a step share one stop button; the instructions go as three cached blocks: the core that every StoreyBook request shares, the agent's own, the rest ---- */
 const teamLinkOk=()=>aiIsC()&&!aiCNeed(aiCfg());
 /* the agents there are: those whose approved rules the AI service has switched on (four on the live site), or with a developer's own key all of them */
-const teamAgentOn=d=>!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
+const teamAgentOn=d=>(COST_AI||d!=='cost')&&!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
 function teamJobText(run,d,job){return teamIn(run,()=>teamAskText(run,d,job,teamPlanView(run,d)))}
 async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(true),spec=await teamAgentText(d),text=teamJobText(run,d,job),c=aiCfg(),p=teamPrice(),use={input:0,output:0,cache_read:0,cache_write:0};let got=false;
   if(ctrl.signal.aborted)throw Object.assign(new DOMException('Stopped','AbortError'),{unsent:true});

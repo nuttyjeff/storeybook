@@ -13,39 +13,20 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - **C. A switch for each linked AI.** More control, and one more setting to explain.
   - **Changing later.** Any time; no plan holds anything of it. **Meanwhile:** A.
   - **Also to know.** The same sentences work typed in StoreyBook's own box, without an AI and at no cost. By your rule of 23 December, what you type goes to the AI once one is connected inside StoreyBook; that AI gets these views only after its new wording is scored.
-- **25 Dec 2026 · BD2. Beds, lockers, showers and kitchens drawn in barracks, camps, hostels and hotels: how far apart things stand.**
-  - **What it is.** The app now draws the furniture of rooms where people sleep: beds and a locker for each person, shower cubicles and basins, washing machines and dryers, a serving counter, kitchen benches. Before, it only counted the beds. No rule in use says how far apart these stand or how many there should be, so the app needs figures to start from. They are starting values, not rules, and none is a military requirement.
-  - **Where it shows.** In the 2D plan, 3D, Walk, the Schedule and the Library (group Sleeping), whenever a sentence asks for a barracks, a camp, a hostel or a hotel.
-  - **Why it came up.** "Design a 3 storey barracks for 120 people" gave ten empty rooms marked "12 beds each (counted, not drawn yet)".
-  - **The figures.**
-    - Beds: single and bunk 900 x 2,000 mm, double 1,600 x 2,000 mm. A way of 1,200 mm between two rows of beds; 1,000 mm, and in a small room 750 mm, when the beds do not go in otherwise. Beside a single bed 500 mm, beside a bunk 950 mm, where the lockers stand.
-    - One locker (450 x 500 mm) for each person. A guest room gets a double bed, a wardrobe, a desk and a chair.
-    - Showers: cubicles of 900 x 1,000 mm, at most 12 in a room, with at least one basin for every four, and 1,100 mm clear in front.
-    - Laundry: one machine for every 2.5 m2 of the room, half of them dryers. They have no water or drain pipes yet.
-    - Dining hall: one 1.8 m length of serving counter for every 60 seats, at least two where they fit, with 900 mm behind it for staff and 1,200 mm in front (900 mm where the hall is short of room).
-    - A shower room is moved along its row, or to another row, when its drains would run over a kitchen or a switch room. That is rule SVC-D21, already in use; up to 15 m2 more may be left over for it.
-  - **Bunk beds or single beds?** The app draws single beds when they fit with a locker each and proper ways, and bunk beds when they do not. In the barracks above, seven of the ten dormitories get bunk beds (42 bunks) and three get single beds (36).
-  - **A. Keep this (recommended).** Every room shows the number of beds it was asked for, and the room keeps its size.
-  - **B. Single beds only.** Closer to a comfortable hostel, but rooms must grow or hold fewer: a barracks for 120 would need a larger floor or one more storey.
-  - **C. Bunk beds always in dormitories.** All rooms look alike and have more free floor.
-  - **Your own figures.** If your colleagues have usual spacings, give them and they replace these.
-  - **Changing later.** Any time: they are in one place in the app. Plans already drawn stay as they are. **Meanwhile:** A.
-- **25 Dec 2026 · BD1. Starting sizes for camps, barracks and hostels, and when a sentence with only an area means a new building.**
-  - **What it is.** The figures the app starts from when a person says little. They are starting values, not rules, and no military requirement: each shows on the brief card as assumed, with Change beside it.
-  - **Where it shows.** On the brief card, before anything is drawn, and in the rooms of the first plan.
-  - **Why it came up.** "A camp for 200" left 17% of its floors empty, in pieces of up to 190 m². "A clinic of 1500 m²" was taken as a fit-out of an existing floor with 8 consulting rooms, so 62% of it was empty.
-  - **The figures.**
-    - Over 1,000 m² with no other clue, a new building is assumed instead of a floor in an existing one. The person is still asked. "A new clinic" (or school, shop, hotel and so on) is a new building and is not asked.
-    - Shared rooms per bed, never less than the size given: lounge 0.4 m² (at least 40 m²), laundry 0.12 m² (20 m²), store 0.08 m² (10 m²; in a camp 20 m²).
-    - People from an area, when only the area is said: a camp one trainee for every 25 m², a building people stay in one bed for every 14 m². In a camp over 4,000 m² it is 22 m².
-    - A floor may have a tenth of its area left over. Over that the app tries other sizes and moves shared rooms to another floor, for up to 60 seconds of work (20 to 34 seconds for other buildings).
-  - **A. Keep them (recommended).** A camp for 200 now leaves 5%, the largest piece 54 m². A camp of 3,000 m² gets 120 trainees.
-  - **B. Give your own.** Say which figure and it is changed. Nothing else depends on it.
-  - **C. No sizes of our own.** The app would ask for each room, which is many more questions.
-  - **Risk and changing later.** Any figure can be changed later. Saved plans stay as they are.
-  - **Meanwhile.** A.
+- **25 Dec 2026 · LV1. A small fix for the live site now (5.1.2), or wait for 5.2.0?**
+  - **What it is.** My plans is the list of designs StoreyBook keeps in the browser. On the live site (5.1.1), opening an older saved file of a design replaces the newer copy in My plans, with no question and no message.
+  - **Where it shows.** Open a plan file saved some days ago whose design has been worked on since. Nothing tells the person.
+  - **Why it came up.** A review of the saving code on 25 Dec. Tried on the live site with a sample plan: My plans held the design with 5 rooms; after its older file with 2 rooms was opened, it held 2. On the preview site it keeps 5 and the older file opens as a copy.
+  - **A. Fix it now as 5.1.2 (recommended).** One small change to live: when an opened file differs from the copy in My plans, it opens as a separate plan. Nothing else changes for users. It costs one more full test pass and a release.
+  - **B. Wait for 5.2.0.** No extra release. People on the live site can still lose work this way until then. 5.2.0 waits for the assistant, the saving fixes and the owner's own Claude test.
+  - **Risk and changing later.** Low: 5.2.0 replaces it with the fuller version. Work already replaced cannot be brought back by either.
+  - **Meanwhile.** B. Live is untouched.
 
 ## Answered
+
+- **25 Dec 2026 · BD1. Starting sizes for camps, barracks, hostels and short requests.** Kept: one trainee for every 25 m² of a camp (22 m² over 4,000 m²), one bed for every 14 m² elsewhere, shared rooms per bed, over 1,000 m² with nothing else said is a new building. Starting values, shown as assumed with Change beside them; no military requirement. (owner)
+- **25 Dec 2026 · BD2. Spacing of beds, lockers, showers, laundry and serving counters.** Kept: single beds where they fit with a locker each, bunks where they do not. The figures are in the code (search BD2) and can be changed. (owner)
+- **25 Dec 2026 · AL1. The assistant in three places: Chat, Consultants, Connection.** The owner, from the pictures: build it. (owner)
 
 - **25 Dec 2026 · What the work is for, and its order.** The owner's words are in CLAUDE.md, "Who it is for, and what comes first": early design by colleagues and people with a plot; the AI consultants are the most important part; offices and military buildings first. Not answered, so assumed: schematic design before detailed design.
 - **25 Dec 2026 · How long the continuous work runs.** The owner: "keep running. Keep improving the app nonstop. I'll let you know when to stop." The two-day end (25 Dec, 19:30) no longer holds. The other rules stand: release, AI spending, code and cost rules, keys and Cloudflare stay the owner's.

@@ -62,6 +62,7 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   /* the design agent asked something: what is typed now is the answer */if(AI.design&&AI.design.awaiting&&typeof over!=='string'){if(!q)return;ta.value='';aiAddMsg('me',q);return aiDesignContinue(q)}
   /* a site plan attached but not placed yet: its outline, scale and north are confirmed first, then the request goes on (292-site-plot.js) */
   if(typeof over!=='string'){const pend=AI.files.find(f=>f.kind==='site'&&!f.placed&&f.sp);if(pend){spOpenFile(pend,()=>aiSend());toast('Check the site outline and give its scale first');return}}
+  /* a price is asked for while the AI does not help with costs (471-cost-help.js) */if(typeof over!=='string'&&!AI.files.length&&costAsked(q)){ta.value='';aiAddMsg('me',q);aiAddMsg('ai',COST_NO);return}
   /* on the shared credits, requirements in any form (Excel, Word, PDF, text, with drawings or not) go to the design agent, which may ask before it designs */
   /* on a bare plan the interview starts from the words read off them (480-interview-f-check.js) */if(typeof over!=='string'&&ivDocs(q)){ta.value='';return}if(typeof over!=='string'&&NEWCHAT&&ncNoFile(q))return;
   if(typeof over!=='string'&&aiIsC()&&!aiDirect(aiCfg())&&AI.files.some(f=>f.kind==='doc'))return aiDesignStart({q,files:AI.files.slice()});
