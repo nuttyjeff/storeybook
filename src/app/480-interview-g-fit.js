@@ -69,7 +69,7 @@ const IV_DESK={most:2.2,step:0.04,shape:[1,1.15,0.87,1.3],n:36000};
 const IV_TRY={n:10500,beds:55000,min:2,over:0.25,wee:1500,ms:600000};
 const IV_CUT='This device was slow, so I stopped trying floor sizes before I was through. A faster one may find a better fit for the same brief.';
 /* seats and beds asked for, in the rooms that have them, that are not drawn */
-const ivLack=()=>((archAreas()||{rows:[]}).rows||[]).reduce((a,r)=>a+(r.seats&&IV_SEATED.test(r.k)?Math.max(0,r.seats*r.qty-r.gotSeats):0),0);
+const ivLack=()=>((archAreas()||{rows:[]}).rows||[]).reduce((a,r)=>a+(r.seats&&r.k!=='open'&&ARCH_SEATED.test(r.k)?Math.max(0,r.seats*r.qty-r.gotSeats):0),0);
 /* how neat a plan is that has all it was asked for, less is better: rooms that belong together stand apart, pieces left over (archApart, 468), no entrance lobby, and the area it takes. The weights are starting values */
 const ivNeat=()=>{let c=0,all=0;S.bld.levels.forEach(l=>{if(l.kind==='B')return;const O=floorObjsOf(S,l.id)||[],R=O.filter(q=>q.t==='room'&&q.pts).map(q=>({name:q.name||'',pts:q.pts,area:Math.abs(polyArea(q.pts))/1e6,k:/^flexible space/i.test(q.name||'')?'spare':''}));c+=archApart(R);R.forEach(q=>{all+=q.area});if(l===S.bld.levels.find(x=>x.kind!=='B')&&!R.some(q=>/^entrance lobby/i.test(q.name)))c+=80});ivNeat.gap=c;return c+all*0.08};
 /* STARTING VALUES: how much of a floor may be left over before another room is sent there, how often, and how much smaller the floor is tried */
