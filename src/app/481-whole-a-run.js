@@ -79,7 +79,7 @@ function wholeTake(run){run=run||WHOLE.run;if(!run||teamBusy())return;const t=ta
   WHOLE.pre=null;if(TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.shown=true;WHOLE.rev=PLAN_REV;/* the team's last review was of its own copy: done once on the plan itself, or the Review tab says the plan has changed when nobody touched it */try{designReview({fresh:true});drvPanel();drvBadge()}catch(e){console.error(e)}wholeUI();
   /* framed again now that the windows and bars stand where they will: only the camera moves */if(is3D&&bldView&&T3&&T3.framed)frame3D('persp')}
 /* once, and only for that building: a view the person has set afterwards is never moved, nor is the view of a plan that was already drawn */
-{const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room'))fit()}return r}}
+{const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
 function wholeStop(){if(TEAM.ctrl)TEAM.ctrl.abort()}
 function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
