@@ -21,7 +21,7 @@ const exmHint=()=>`<b>Mark exits</b>Click each door or stair people leave by · 
 /* the buttons on the plan: as large as a finger needs, smaller only where two doors stand close together */
 function exmSVG(){if(!EXM.on)return'';/* another tool, 3D or the roof ends it */if(tool!=='select'||is3D||roofMode||WALK.on){EXM.on=false;setTimeout(()=>{exmView(false);render();updateHint();mbarSync();if(!$('#p-fire').hidden)renderFire()},0);return''}
   const L=exmList(),mx=fs(TOUCH?20:14),mn=fs(TOUCH?13:9);
-  return L.map(o=>{let d=1e9;L.forEach(q=>{if(q!==o)d=Math.min(d,Math.hypot(q.x-o.x,q.y-o.y))});const r=Math.max(mn,Math.min(mx,d/2*0.95)),on=!!o.exit,n=esc(o.label||o.name||'Door');
+  /* the marked ones on top, so that no tick is half covered */return L.slice().sort((a,b)=>(a.exit?1:0)-(b.exit?1:0)).map(o=>{let d=1e9;L.forEach(q=>{if(q!==o)d=Math.min(d,Math.hypot(q.x-o.x,q.y-o.y))});const r=Math.max(mn,Math.min(mx,d/2*0.95)),on=!!o.exit,n=esc(o.label||o.name||'Door');
     return`<g class="exm${on?' on':''}" data-exm="${esc(o.id)}" role="button" aria-pressed="${on}" aria-label="${n}${on?', marked as an exit':''}"><title>${n}: ${on?'an exit. Click to take it off':'click to mark it as an exit'}</title><circle cx="${o.x}" cy="${o.y}" r="${r}"/><path d="${on?`M${o.x-r*.42} ${o.y+r*.02}l${r*.3} ${r*.32}l${r*.55} ${-r*.66}`:`M${o.x-r*.4} ${o.y}h${r*.8}M${o.x} ${o.y-r*.4}v${r*.8}`}"/></g>`}).join('')}
 /* before the plan's own press: a press on one of the buttons is the button's, and moves or selects nothing. Two fingers still pan and zoom */
 {const svgEl=$('#plan');let dn=null;
