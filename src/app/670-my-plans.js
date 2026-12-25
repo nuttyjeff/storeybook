@@ -26,7 +26,7 @@ const PLANS=(()=>{
   const entry=(plan,m,text)=>{if(!plan.pid)plan.pid=uid();if(!text){const p=planKept(plan);try{syncFloorOut(p)}catch(e){}text=JSON.stringify(discOut(p))}return{pid:plan.pid,m:m||{},text}};
   const record=e=>Object.assign(summarise(JSON.parse(e.text)),e.m,{size:e.text.length,data:e.text});
   /* a plan goes in only over the version it grew from; what is there is looked at in the same transaction, so no other window can come between (493-plan-meet.js). The promise is kept when this version is safe */
-  const write=e=>{const pid=e.pid,p=inTime((async()=>{let met=null;const w=record(e);if(w.rev)made.add(w.rev);await tx('readwrite',st=>{const g=st.get(pid);g.onsuccess=()=>{const r=g.result;if(r&&!planOurs(verTag(r),w))met=r;else{st.put(w);st.delete(sideId(pid))}}});if(met)return planMet(w,met);known.set(pid,verTag(w));planFine(w)})(),4000);
+  const write=e=>{const pid=e.pid,p=inTime((async()=>{let met=null;const w=record(e);if(w.rev)made.add(w.rev);await tx('readwrite',st=>{const g=st.get(pid);g.onsuccess=()=>{const r=g.result;if(r&&!planOurs(verTag(r),w))met=r;else{st.delete(sideId(pid));st.put(w)}}});if(met)return planMet(w,met);known.set(pid,verTag(w));planFine(w)})(),4000);
     going.set(pid,e);const off=()=>{if(going.get(pid)===e)going.delete(pid)};e.p=p;p.then(off,x=>{off();planFail(pid,x)});return p};
   return {
     ok:()=>'indexedDB' in window,
