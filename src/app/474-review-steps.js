@@ -15,7 +15,7 @@ function rvBack(){const L=rvSeq(),i=L.find(q=>q.id===RVS.id)||L[Math.min(RVS.i,L
   showTab('notes',true);renderNotes();rvStrip();rvRow()}
 /* a phone shows two lines of Details: while the list of issues is open it gets more of the screen (a tap on an issue gives the plan back), and what a review found comes into view */
 (()=>{const st=document.createElement('style');st.textContent='@media (max-width:820px) and (orientation:portrait){html:not(.kbd) #main #d-insp.drawer:has(#p-notes:not([hidden]) [data-rvsum]){max-height:58vh!important}}';document.head.appendChild(st)})();
-function rvFound(){if(!PHONE())return;const e=$('#rv-box [data-rvsum]'),p=e&&e.closest('.db');if(p)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-6}
+function rvFound(){if(!PHONE())return;const e=$('#rv-box .rv-seg'),p=e&&e.closest('.db');if(p)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-6}
 function rvRow(){const r=RVU.cur&&[...document.querySelectorAll('#rv-box [data-rvi]')].find(e=>e.dataset.rvi===RVU.cur);if(r)r.scrollIntoView({block:'center'})}
 /* clear of the strip: the place is shown in the part of the plan that can be seen above it */
 function rvFit(b){const s=RVS.el,m=svg.getBoundingClientRect();if(!s||s.hidden||!m.height){fitBox(b);return}if(SU)suPushView();const padL=24,padT=70,padB=Math.max(110,m.bottom-s.getBoundingClientRect().top+14),aw=Math.max(100,W-2*padL),ah=Math.max(90,H-padT-padB);
