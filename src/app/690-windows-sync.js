@@ -17,7 +17,9 @@ function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSO
   if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)out[k]=v});return out}
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
-function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
+function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;/* what is on show is each window's own (492-ease-disc.js) */delete q.lookDisc;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
+/* the same plan with its fields written in another order is no change: it was a step for Undo that did nothing, and it made a copy only looked at a plan of its own */
+function syncEq(a,b){if(JSON.stringify(a)===JSON.stringify(b))return true;const w=v=>Array.isArray(v)?v.map(w):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!==undefined)o[k]=w(v[k]);return o},{}):v;return JSON.stringify(w(a))===JSON.stringify(w(b))}
 function syncBusy(t){if(t!==curTab)return !!t.aiPend;/* a preview waiting on another tab: the change is merged in once it is kept or undone, as on the plan on screen */if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
 function syncApply(t,text){
@@ -25,26 +27,27 @@ function syncApply(t,text){
   const key='osk-tab-'+t.id,sy=raw._sync||null,h=SYNC_HIST[key];delete raw._sync;
   /* already seen (this window's own save, or one merged in before) */if(sy&&sy.rev&&(sy.rev===SYNC_REV[key]||h&&h.has(sy.rev)))return;
   let theirs;try{theirs=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}
+  /* whether this tab is a copy is said by the window that wrote it */if(sy&&sy.at){if(sy.twin)t.twin=theirs.pid;else if(t.twin===theirs.pid)t.twin=null}
   const cur=t===curTab,plan=cur?S:t.S;try{syncFloorOut(plan)}catch(e){}
   const mine=syncNorm(plan),bt=sy&&sy.par&&h&&h.get(sy.par)||SYNC_BASE[key];let base;try{base=bt?syncNorm(JSON.parse(bt)):mine}catch(e){base=mine}
   /* another window put a different plan in this tab (it opened a file): show that plan, not a mix of the two. This window's plan is still in My plans */
   const swapped=!!(theirs.pid&&plan.pid&&theirs.pid!==plan.pid&&/* a copy given its own id there, or here (493-plan-guard.js), is still the same plan */theirs.pid!==twinPid(plan.pid,t)&&plan.pid!==twinPid(theirs.pid,t));
   const merged=swapped?syncNorm(theirs):syncMerge(base,mine,syncNorm(theirs));SYNC_BASE[key]=text;if(sy&&sy.rev){SYNC_REV[key]=sy.rev;syncSeen(key,sy.rev,text)}
   /* the floor on screen is this window's own */if(merged.bld&&mine.bld&&Array.isArray(merged.bld.levels)&&merged.bld.levels.some(l=>l.id===mine.bld.active))merged.bld.active=mine.bld.active;
-  if(JSON.stringify(merged)===JSON.stringify(mine))return;
+  if(syncEq(merged,mine))return;
   /* the drawing under the plan: the other window's picture, or this one's if it is the same drawing (a save too big for storage leaves the picture out) */
   if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
   const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
   if(cur){pushPast(snapState());future=[];into(S);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
   else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}t.past=t.past||[];t.past.push(snap);t.future=[];into(t.S);t.dirty=true;
-    if(JSON.stringify(syncNorm(t.S))!==JSON.stringify(syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
+    if(!syncEq(syncNorm(t.S),syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
   if(Date.now()-SYNC.said>15000){SYNC.said=Date.now();toast(cur?'Updated with changes from another window':`"${(t.S||S).name}" was changed in another window`)}}
 function syncTabs(){
   let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}if(!idx||!Array.isArray(idx.ids))return;const ids=idx.ids;
   if(ids.length===tabs.length&&ids.every((id,i)=>tabs[i].id===id))return;
   /* tabs opened in another window */
   ids.forEach(id=>{if(tabs.some(t=>t.id===id))return;const txt=store.get('osk-tab-'+id);let raw=null;try{raw=JSON.parse(txt||'null')}catch(e){}if(!raw||!Array.isArray(raw.objs))return;
-    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null})});twinScan();
+    const sy=raw._sync;delete raw._sync;let pl;try{pl=Object.assign(blankPlan(),migratePlan(raw,true).plan)}catch(e){return}SYNC_BASE['osk-tab-'+id]=txt;if(sy&&sy.rev){SYNC_REV['osk-tab-'+id]=sy.rev;syncSeen('osk-tab-'+id,sy.rev,txt)}/* a copy, as that window says; and a plan already open here cannot be this new tab's */const tw=sy&&sy.twin||planTab(pl.pid);tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:false,V:null,twin:tw?pl.pid:null})});
   /* tabs closed in another window (only once that window has said so: a tab this window has just opened is not in the list yet) */
   const gone=tabs.filter(t=>!ids.includes(t.id)&&store.get('osk-tab-'+t.id)==null);let curGone=false;
   gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
@@ -103,7 +106,8 @@ if(/^https?:$/.test(location.protocol)){const chk=()=>fetch('version.json',{cach
   /* Safari sends no focusout when the field itself is taken off the page (a pin's reply box redrawn, the strip's box after Send), and the bottom bar stayed away for good.
      So while the bar is away, and only then, a quick look twice a second puts it back once no field has the cursor */
   let kbdT=0;const kbdWatch=()=>{clearInterval(kbdT);kbdT=setInterval(()=>{const h=document.documentElement;if(kbdEl(document.activeElement)&&h.classList.contains('kbd'))return;h.classList.remove('kbd');clearInterval(kbdT)},500)};
-  document.addEventListener('focusin',e=>{if(TOUCH&&PHONE()&&kbdEl(e.target)){document.documentElement.classList.add('kbd');kbdWatch()}});document.addEventListener('focusout',e=>{if(kbdEl(e.target))setTimeout(()=>{if(!kbdEl(document.activeElement))document.documentElement.classList.remove('kbd')},0)});
+  let upAt=0;window.addEventListener('pointerup',()=>upAt=performance.now(),true);
+  document.addEventListener('focusin',e=>{if(TOUCH&&PHONE()&&kbdEl(e.target)){document.documentElement.classList.add('kbd');kbdWatch()}});document.addEventListener('focusout',e=>{if(kbdEl(e.target))setTimeout(()=>{if(!kbdEl(document.activeElement))document.documentElement.classList.remove('kbd')},/* a press that ends the typing lands first: the bar and the panel going back moved the button from under the finger, and the first tap did nothing */performance.now()-upAt<150?120:0)});
   /* switch toggles in Settings take their name from the row text */
   $$('.set .sw input').forEach(i=>{if(!i.getAttribute('aria-label')){const t=i.closest('.set').querySelector(':scope>span');if(t)i.setAttribute('aria-label',t.textContent.trim())}});
   const dlg='.keys-modal,.pop,#msheet,#snap-modal,#plans-modal,#ctxmenu,#ai-panel';const back=new Map();

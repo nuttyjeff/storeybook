@@ -2,6 +2,14 @@
 
 Newest first. One entry per unattended run.
 
+## 25 Dec 2026, 18:00 Singapore time
+
+**Merged to main (not live): PR 105.** Eight ready-made consultants in the AI Connector, on from the start, with a question before one is switched off. "Type in your AI app" in place of the copy box. The consultants' notes on a finished design. The first Walk starts where one clicks. The tests run on Windows. All 15 test jobs passed on this machine; GitHub did not test it.
+**Tried on the preview site with a stand-in for Claude, desktop and emulated phone:** link, seven tools, the C&S engineer reading and checking a finished four-storey office, switching it off, all pass.
+**Decided by the owner:** the person's own AI is the main way of working; no costs from the AI for now; the Connector goes live with 5.2.0 after the assistant is put in order; stairs, setback and Monday's test as recorded.
+**Next batch:** beds and lockers, no freezing, no blinking floors. **Being built:** a clearer assistant, everything by talking, corners, the film.
+**Open decisions: 2** (BD1, BD2: starting figures for camps and dormitories).
+
 ## 25 Dec 2026, 14:09 SGT · PR 104 merged to main, tested here and not on GitHub
 
 - **Merged to main (not live): PR 104.** The app asks for the setback when a building goes on a plot; stairs on open floors follow the fire rules; shops with shelving and tills; low offices start white; the outside seen from inside; Review and Schedule faults; a linked AI's building has a desk for everyone.

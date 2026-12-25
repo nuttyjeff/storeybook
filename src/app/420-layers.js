@@ -31,7 +31,7 @@ $('#ly-list').addEventListener('click',e=>{if(e.target.closest('[data-lysx]')){e
   const b=e.target.closest('[data-ly],[data-lycat]');if(!b)return;
   if(b.dataset.ly){const k=b.dataset.ly;lySet(k,!LY(k));if(k==='secz'){if(!$('#p-secz').hidden)renderSecz();if(is3D)build3D()}}else{const c=b.dataset.lycat;const i=P.hideCats.indexOf(c);if(i<0)P.hideCats.push(c);else P.hideCats.splice(i,1)}
   layersChanged()});
-$('#ly-all').addEventListener('click',()=>{P.layers={};P.hideCats=[];DISC_VIEW='';layersChanged()});
+$('#ly-all').addEventListener('click',()=>{P.layers={};P.hideCats=[];DISC_VIEW='';if(curTab)autosave();layersChanged()});
 $('#t-rcp').addEventListener('click',()=>{if(is3D)set3D(false);setRCP(!P.rcp)});$('#t-rcp').classList.toggle('on',!!P.rcp);
 $('#t-layers').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-layers');const open=p.hidden;closePops();p.hidden=!open;$('#t-layers').classList.toggle('on',open);if(open){renderLayers();placeUpPop(p,e.currentTarget)}});
 /* a popover that opens upwards from a dock button: stays below the plan tabs (scrolling inside if it must), and on phones,

@@ -92,7 +92,7 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
 const TEAM_LEFT=/^(Benches clear of the columns|Not placed|Not every (desk|seat) fits|Why, on )/;
 /* ---- the review ----
    designReview (474) when it is there. Until then, and for what it does not look at, the app's own checks: they stand in with the rules those checks cite */
-function teamReview(run){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{L=(designReview({fresh:true})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
+function teamReview(run,done){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{if(done){DRV.res=done;drvMark()}L=(designReview({fresh:!done})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
 function teamBriefIssues(b){const out=[];if(!b)return out;const up=S.bld.levels.filter(l=>l.kind!=='B').length,bs=S.bld.levels.length-up,add=(id,sev,text,fix)=>out.push({id,key:id,disc:'arch',sev,rule:'the brief',floor:'',ids:[],text,fix:fix||null});
   if(b.storeys&&up!==b.storeys)add('brief.storeys','must',`The brief asks for ${b.storeys} storeys; the plan has ${up}.`,up<b.storeys?{cmds:[{do:'add_floor',total:b.storeys}]}:null);if(b.basements&&bs!==b.basements)add('brief.basements','must',`The brief asks for ${b.basements} basement${b.basements>1?'s':''}; the plan has ${bs}.`,bs<b.basements?{cmds:[{do:'add_floor',kind:'basement',count:b.basements-bs}]}:null);
   /* 10 per cent either way is a starting value for when to mention it, not a rule */if(b.area_m2){let a=0;try{a=costCalc().gfa}catch(e){}if(Math.abs(a-b.area_m2)>b.area_m2*0.1)add('brief.area','should',`The brief asks for ${fmt(Math.round(b.area_m2))} m² of floor area; the plan measures ${fmt(Math.round(a))} m².`)}return out}
@@ -189,7 +189,7 @@ function teamEstimate(o){const p=o.price||teamPrice(),st=o.steps||0,fx=o.stages=
 /* ---- one request to an agent. The requests of a step share one stop button; the instructions go as three cached blocks: the core that every StoreyBook request shares, the agent's own, the rest ---- */
 const teamLinkOk=()=>aiIsC()&&!aiCNeed(aiCfg());
 /* the agents there are: those whose approved rules the AI service has switched on (four on the live site), or with a developer's own key all of them */
-const teamAgentOn=d=>!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
+const teamAgentOn=d=>(COST_AI||d!=='cost')&&!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
 function teamJobText(run,d,job){return teamIn(run,()=>teamAskText(run,d,job,teamPlanView(run,d)))}
 async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(true),spec=await teamAgentText(d),text=teamJobText(run,d,job),c=aiCfg(),p=teamPrice(),use={input:0,output:0,cache_read:0,cache_write:0};let got=false;
   if(ctrl.signal.aborted)throw Object.assign(new DOMException('Stopped','AbortError'),{unsent:true});
