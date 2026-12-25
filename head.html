@@ -646,7 +646,7 @@ html.touch #b-del{display:inline-flex}html.touch #b-del:disabled{opacity:.35}htm
   .brand{flex:1 1 calc(100% - 200px);gap:6px}#b-del{order:1}}
 .upd #upd-x{border:none;background:transparent;color:var(--ink);cursor:pointer;opacity:.7;font-size:14px}
 .snap-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.snap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);padding:var(--gc) max(12px,var(--gc))}
+html:not(.touch) .snap-row{--gc:8px}.snap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);padding:var(--gc) max(12px,var(--gc))}
 .snap-meta{display:flex;flex-direction:column;min-width:0}.snap-meta b{font-size:14px}.snap-meta .muted{font-size:12px}
 .snap-acts{display:flex;gap:6px;flex:none}
 .snap-cmp{border:1px solid var(--line);padding:var(--gc);margin:0 0 12px;background:var(--bg,rgba(0,0,0,.02))}
