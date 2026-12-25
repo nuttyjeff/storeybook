@@ -1,6 +1,6 @@
 /* smoke checks: work is never lost to an older copy of itself, on any plan (080-history.js, 493-plan-guard.js, 475-team-keep.js, 470-campus.js; from an independent review,
    25 Dec 2026). Each has a fresh page of its own; pages are reloaded for real */
-import fs from 'fs';import path from 'path';import {ev} from './_lib.mjs';import {OUT} from '../../lib.mjs';
+import fs from 'fs';import {ev,http,devFile} from './_lib.mjs';import {fileURLToPath} from 'url';
 const w=(pg,ms)=>pg.waitForTimeout(ms),safe=fn=>async pg=>{const d={};try{return{pass:!!(await fn(pg,d))&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,700);return{pass:false,detail:d}}};
 const KIT=()=>{const o=window.__osp,W=ms=>new Promise(r=>setTimeout(r,ms)),P=t=>t===o.curTab()?o.S():t.S;const k=window.k={o,W,P,
   plan:(name,m)=>Object.assign({app:'layout-planner',v:8,rs:1,name,pid:name,wallT:100,saved:'2026-12-01T00:00:00Z',objs:[{id:'r'+name,t:'room',name:'Room',pts:[[0,0],[9000,0],[9000,6000],[0,6000]]}]},m),
@@ -9,13 +9,15 @@ const KIT=()=>{const o=window.__osp,W=ms=>new Promise(r=>setTimeout(r,ms)),P=t=>
   kept:async(pid,ms)=>{await W(900);o.PLANS.flush();await W(ms||600);const r=await o.PLANS.get(pid);return r?JSON.parse(r.data).objs.filter(q=>q.t==='text').map(q=>q.id).join('+'):null},
   st:()=>document.querySelector('#status span').textContent,toast:()=>{const t=document.querySelector('#toast');return t.hidden?'':t.textContent},all:()=>o.tabsRaw().map(t=>P(t).name+':'+k.drawn(t)+(o.twinOf(t)?' copy':'')).join(' | '),
   fill:()=>{let s='x'.repeat(200000);for(let i=0;;i++){try{localStorage.setItem('zz'+i,s)}catch(e){if(s.length<40)break;s=s.slice(0,s.length>>1)}}},free:()=>Object.keys(localStorage).filter(q=>q.startsWith('zz')).forEach(q=>localStorage.removeItem(q))}};
-const kit=pg=>{pg.on('dialog',x=>x.accept().catch(()=>{}));return ev(pg,KIT)};
-/* the page is left, and opened again only when the browser's storage is seen to hold what it left: a page opened at once sometimes began on storage as it was some seconds before
-   (seen 25 Dec 2026, a file page on a busy machine), and then a check tested something else. fn, if given, changes what is stored while no StoreyBook is open: what an earlier version, or a
-   page that closed too soon, had left. The page says what it found at its first moment, and a preparation it did not find is an error of its own, not a verdict on the app */
-const EMPTY=path.join(OUT,'empty.html');let N=0;const SEEN=()=>{try{window.__first=localStorage.getItem('zPrep')}catch(e){}};
-const again=async(pg,fn)=>{const url=pg.url(),id='p'+(++N);if(!pg.seen){pg.seen=true;await pg.addInitScript(SEEN)}const had=await ev(pg,()=>localStorage.getItem('osk-tabs'));if(!fs.existsSync(EMPTY))fs.writeFileSync(EMPTY,'<!doctype html><title>empty</title>');
-  await pg.goto('file://'+EMPTY);await pg.waitForFunction(had=>localStorage.getItem('osk-tabs')===had,had,{timeout:10000});await w(pg,300);if(fn)await ev(pg,fn);await ev(pg,id=>localStorage.setItem('zPrep',id),id);await w(pg,300);
+/* from an address, as on the website, and not as a file: Chromium opens a file page in another process on a reload, and for ten seconds and more that one saw storage as it had been
+   (seen 25 Dec 2026), so these checks tested something else and were unsteady */
+let SRV=null;const site=()=>SRV||(SRV=new Promise(res=>{const f=fileURLToPath(devFile().replace(/#.*$/,''));const s=http.createServer((q,r)=>{if(q.url.startsWith('/app.html')){r.setHeader('Content-Type','text/html; charset=utf-8');fs.createReadStream(f).pipe(r);return}r.setHeader('Content-Type',q.url.startsWith('/empty')?'text/html':'application/json');r.end(q.url.startsWith('/empty')?'<!doctype html><title>empty</title>':'{}')});s.listen(0,'127.0.0.1',()=>{s.unref();res('http://127.0.0.1:'+s.address().port)})}));
+const kit=async pg=>{pg.on('dialog',x=>x.accept().catch(()=>{}));await pg.goto(await site()+'/app.html'+devFile().match(/#.*$/)[0]);await pg.waitForFunction(()=>window.__osp&&window.__osp.S);return ev(pg,KIT)};
+/* the page is left for an empty one, and opened again once storage is seen to hold what it left. fn, if given, changes what is stored while no StoreyBook is open: what an earlier
+   version, or a page that closed too soon, had left. The page says what it found at its first moment, and a preparation it did not find is an error of its own, not a verdict on the app */
+let N=0;const SEEN=()=>{try{window.__first=localStorage.getItem('zPrep')}catch(e){}};
+const again=async(pg,fn)=>{const url=pg.url(),id='p'+(++N);if(!pg.seen){pg.seen=true;await pg.addInitScript(SEEN)}const had=await ev(pg,()=>localStorage.getItem('osk-tabs'));
+  await pg.goto(await site()+'/empty.html');await pg.waitForFunction(had=>localStorage.getItem('osk-tabs')===had,had,{timeout:10000});await w(pg,300);if(fn)await ev(pg,fn);await ev(pg,id=>localStorage.setItem('zPrep',id),id);await w(pg,300);
   await pg.goto(url);await pg.waitForFunction(()=>window.__osp&&window.__osp.S);const first=await ev(pg,()=>window.__first);if(first!==id)throw new Error('NOT PREPARED: the page began on older storage ('+first+' for '+id+')');await ev(pg,KIT);await w(pg,900)};
 const againWith=again;
 const C=(id,name,fn)=>({id,name,open:{sample:false},timeout:90000,run:safe(fn)});

@@ -2,24 +2,25 @@
    A plan is stored twice: in its tab (localStorage) and in My plans (IndexedDB). The two are written apart, and either can be missing the last work: the tab's when browser storage was
    full, My plans' when the page closed too soon. No clock decides between them: a time says when a copy was saved, not how old the work in it is, and the clock itself is put right now
    and then (independent review, 25 Dec 2026). Each stored copy has a mark instead, and says which one it grew from:
-     the tab      _sync {rev, par: the tab's copy before it, my: the last one this window knows to be in My plans, twin: 1 a copy only looked at, 2 one that differs and is nowhere else}
-     My plans     rev, base: the tab's copy it grew from (its own rev when that was stored too)
+     the tab      _sync {rev, par: the tab's copy before it, anc: the last ones before it, my: the last one this window knows to be in My plans, twin: 1 a copy only looked at, 2 one that differs and is nowhere else}
+     My plans     rev, base: the tab's copies it grew from, the last VER_N of them (after a crash the browser may give back a tab as it was some saves before)
    A plan file has no mark: opened by hand, it goes on as the plan only if it is the same as My plans has it (twinCheck, 493-plan-guard.js).
    A copy that is as it was keeps its mark, so a window only looked at, or a page left early, never passes for later work. On a tab in memory: t.mod changed since stored, t.rev the
    last mark given, t.owes My plans has not been given it, t.sync as stored */
-const twinMark=t=>twinOf(t)?t.twinKeep?2:1:0;
-const verTake=(t,y)=>{t.sync=y;t.rev=y.rev||null;t.twinKeep=y.twin===2};
-const verMark=(t,plan,rev,par)=>{const m={rev,par,at:Date.now()},my=PLANS.has(plan.pid),tw=twinMark(t);if(my)m.my=my;if(tw)m.twin=tw;return m};
+const VER_N=20,twinMark=t=>twinOf(t)?t.twinKeep?2:1:0;
+const verTake=(t,y)=>{t.sync=y;t.rev=y.rev||null;t.twinKeep=y.twin===2;t.anc=Array.isArray(y.anc)?y.anc:y.par?[y.par]:[]};
+const verMark=(t,plan,rev,par)=>{const m={rev,par,at:Date.now()},my=PLANS.has(plan.pid),tw=twinMark(t);if(t.anc&&t.anc.length)m.anc=t.anc;if(my)m.my=my;if(tw)m.twin=tw;return m};
 /* is the plan as its tab's stored copy has it: 2 to the letter, 1 the same work written otherwise (another view, a new way of writing it), 0 no */
 function verStill(t,plan,key,body){const base=SYNC_BASE[key],was=SYNC_REV[key];if(!base||!was||t.rev!==was||store.get(key)!==base)return 0;const i=base.lastIndexOf(',"_sync":');if(i<0||((t.sync||{}).twin||0)!==twinMark(t))return 0;
   if(body.length===i+1&&base.startsWith(body.slice(0,-1)))return 2;if(t.mod)return 0;
   try{const p=JSON.parse(base);delete p._sync;const q=Object.assign(blankPlan(),migratePlan(p,true).plan);return q.pid===plan.pid&&keptSame(q,plan)?1:0}catch(e){return 0}}
 /* a plan into My plans, with its marks */
-function planPut(t,plan,rev){t.owes=false;PLANS.put(plan,{rev,base:SYNC_REV['osk-tab-'+t.id]||null})}
+function planPut(t,plan,rev){t.owes=false;const b=SYNC_REV['osk-tab-'+t.id];PLANS.put(plan,{rev,base:(t.anc||[]).concat(b&&b!==rev?b:[]).slice(-VER_N)})}
 /* My plans has not got it, or not under this id: both copies are written */
 function planBoth(t){t.owes=true;if(t===curTab)autosave();else saveTabData(t,t.S)}
 /* the copy in My plans (r) beside the tab's (y): the same one, My plans' the later (mine), the tab's the later (tab), or neither grew from the other as far as they say (apart) */
-function verOf(r,y){return!y.rev?'apart':r.rev&&r.rev===y.rev?'same':r.base&&r.base===y.rev?'mine':r.rev&&(r.rev===y.my||r.rev===y.par)?'tab':'apart'}
+const verIn=(L,v)=>!!v&&Array.isArray(L)&&L.includes(v);
+function verOf(r,y){return!y.rev?'apart':r.rev&&r.rev===y.rev?'same':verIn(r.base,y.rev)?'mine':r.rev&&(r.rev===y.my||r.rev===y.par||verIn(y.anc,r.rev))?'tab':'apart'}
 /* a plan of My plans. A read that fails is not "not there": it is tried again for as long as on() says, and nothing is written over the plan until it has worked */
 function planRead(pid,on){return new Promise(res=>{let n=0;const go=()=>{if(!on())return res(null);PLANS.get(pid).then(r=>res(r||null),()=>setTimeout(go,[300,1000,3000,10000][n++]||30000))};go()})}
 /* ---- when the page opens ---- nothing goes to My plans for this plan until the two are compared (t.look). The later one goes on; the other is one Undo away. Where neither grew from
@@ -39,7 +40,7 @@ function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||!PLANS.ok())re
     t.twin=pid;t.twinKeep=true;t.twinSay=!now;if(now)t.lookEdit=true;forkBack(t)})}
 /* a copy whose last change went to My plans under an id of its own while the tab's stored copy had no room for it goes on from there. If another plan has that id, the next change takes a new one */
 function forkBack(t){const pid=t.twin,y=t.sync||{},own=twinPid(pid,t);t.twinWait=true;planRead(own,()=>twinOf(t)&&tabs.includes(t)).then(r=>{t.twinWait=false;if(!twinOf(t)||!tabs.includes(t))return;
-  if(r){let kept=null;if(r.base&&r.base===y.rev&&!t.lookEdit)try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}
+  if(r){let kept=null;if(verIn(r.base,y.rev)&&!t.lookEdit)try{kept=Object.assign(blankPlan(),migratePlan(JSON.parse(r.data),true).plan)}catch(e){}
     if(kept){t.twin=null;t.twinKeep=t.twinSay=false;t.ownOf=pid;t.own=own;PLANS.know(own,r.rev);planSwap(t,kept);laterSay(kept.name);return}t.fork=own+'-'+uid()}
   if(t.lookEdit){t.lookEdit=false;twinEdited(t);planBoth(t);return}twinTell(t);if(t===curTab)autosave();else saveTabData(t,t.S)})}
 /* a tab that My plans has not got the work of is being closed. What is there and nowhere else is stored under an id of its own; a file only looked at is not */
