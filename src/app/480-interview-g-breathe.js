@@ -22,7 +22,7 @@ function breathPart(name,fn,keep,back,same){const B=BREATH;if(!B||!B.parts)retur
 /* fn reads the plan and gives an answer: run in parts */
 function* breathParts(fn){const parts=[];for(;;){const B={got:[],i:0,want:null,parts,n:0,t:performance.now()},was=BREATH;let r,e=null;BREATH=B;try{r=fn()}catch(x){e=x}finally{BREATH=was}if(!B.more){if(e)throw e;return r}yield}}
 /* a turn for the page. Not a timer: a hidden tab gets one of those a second */
-const breathRest=(()=>{let Q=[];const c=new MessageChannel();c.port1.onmessage=()=>{const L=Q;Q=[];L.forEach(f=>f())};return()=>new Promise(r=>{Q.push(r);c.port2.postMessage(0)})})();
+const breathRest=(()=>{let last=0,Q=[];const c=new MessageChannel();c.port1.onmessage=()=>{const L=Q;Q=[];L.forEach(f=>f())};return()=>new Promise(r=>{/* messages alone go before the page's own timers: a few times a second the turn is given to those. Not in a hidden tab, where timers come once a second */const n=performance.now();if(!document.hidden&&n-last>150){setTimeout(()=>{last=performance.now();r()},0);return}Q.push(r);c.port2.postMessage(0)})})();
 /* work: a generator that works on S. plan: the copy it starts from. o: {soft: what the generator reads (wait) and says (say), say(text), stopped(), round(fn): runs each part}. Gives {out, plan, ms worked}, or null when stopped */
 async function breathe(plan,work,o){const run={plan},soft=o.soft||{};let left=performance.now(),q=null,ms=0,told='';soft.wait=0;
   for(;;){/* the generator is dropped as it stands: ending it here would run its last lines on the plan on screen */if(o.stopped&&o.stopped())return null;const tab=curTab,keep=tab.S;q=null;
