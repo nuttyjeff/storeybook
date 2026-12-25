@@ -20,7 +20,9 @@ const PLOT_SB=[0,3,5,10],SB_WHAT='A setback is the strip along the edge of the p
 const SB_RULES=()=>`For an office or a shop, rule ARC-57 asks for at least ${SP_RULE.side} m from a neighbour's plot, and rule ARC-33 for ${SP_RULE.road[3]} to ${SP_RULE.road[0]} m from the road, by the road's category.`;
 const sbLabel=v=>v?`${v} m`:'None';
 /* metres from a typed answer: "none", "4.5", "3 m", "3000 mm", "three metres"; undefined when it is not one */
-function sbRead(v){if(typeof v==='number')return v>=0&&v<=100?v:undefined;const t=String(v).toLowerCase().trim();let n=/\d/.test(t)?ivNum(t):ivNo(t)||/\bzero\b/.test(t)?0:ivNum(t);if(n!=null&&/\d ?mm\b|\bmillimet/.test(t))n/=1000;return n!=null&&n>=0&&n<=100?n:undefined}
+/* the plot's own size or area is not a setback */
+const SB_NOT=/\d\s*(?:m|mm)?\s*(?:x|×|by)\s*\d|m2|m²|\bsq|\bha\b|hectare/i;
+function sbRead(v){if(typeof v==='number')return v>=0&&v<=100?v:undefined;const t=String(v).toLowerCase().trim();if(SB_NOT.test(t))return undefined;let n=/\d/.test(t)?ivNum(t):ivNo(t)||/\bzero\b/.test(t)?0:ivNum(t);if(n!=null&&/\d ?mm\b|\bmillimet/.test(t))n/=1000;return n!=null&&n>=0&&n<=100?n:undefined}
 /* said in a sentence: "a 5 m setback", "set back 3 metres from the boundary", "no setback". The last one counts */
 function ivSbSaid(s){let v=null;for(const m of String(s).toLowerCase().matchAll(/\b(no|zero|without(?: an?)?|without any) set ?backs?\b|\bset ?backs?(?: of| is| by| to|:)? (?:about |at least )?(\d+(?:\.\d+)?) ?(mm\b|m\b|met(?:re|er)s?\b)|\b(\d+(?:\.\d+)?)[ -]?(mm|m|met(?:re|er)s?)[ -]set ?back\b/g))v=m[1]?0:+(m[2]||m[4])/((m[3]||m[5])==='mm'?1000:1);return v}
 /* ---- what the words say ---- */
@@ -155,7 +157,7 @@ const ivParkNeed=d=>siteNeed({parking:{kind:'best',lots:ivGet(d,'lots').v,access
 const sbOfPlot=d=>{const q=d.facts.plot;return q&&q.setback>0&&ivGet(d,'plot').v.from==='drawn'?q.setback:null};
 /* one value of the brief: {v, how: 'ans' the person's answer, 'said' their words, 'start' assumed, bad: words not understood}. plain: what the app would take, whatever was said */
 function ivGet(d,id,plain){const key=(plain?'~':'')+id;if(d.memo[key])return d.memo[key];const q=IV_STAGE[id];let r=null,bad=null;if(!plain){const a=d.ans[id];if(a!=null&&a!==''){let v;try{v=q.parse(typeof a==='string'?a.trim():a,d)}catch(e){console.error('interview answer '+id,e)}if(v===undefined&&typeof a==='string'){const m=ivMean(a);if(m!==a)v=q.parse(m,d)}if(v!==undefined)r={v,how:'ans'};else bad=String(a).slice(0,200)}if(!r&&q.said){const s=q.said(d);if(s!=null)r={v:s,how:'said'}}}
-  /* outside what can be drawn: said, and not used (ivOver, 480-interview-g) */let over=null;if(r){const t=ivOver(id,r.v);if(t){over=t;r=null}}else if(bad){const t=ivOver(id,ivNum(bad)==null||id==='plot'||id==='square'?ivDimAny(bad):ivNum(bad));if(t){over=t;bad=null}}
+  /* outside what can be drawn: said, and not used (ivOver, 480-interview-g) */let over=null;if(r){const t=ivOver(id,r.v);if(t){over=t;r=null}}else if(bad&&!(id==='setback'&&SB_NOT.test(bad))){const t=ivOver(id,ivNum(bad)==null||id==='plot'||id==='square'?ivDimAny(bad):ivNum(bad));if(t){over=t;bad=null}}
   if(!r)r={v:q.def(d),how:'start'};if(bad)r.bad=bad;if(over)r.over=over;return d.memo[key]=r}
 /* the building in its own words: everything the cards and the brief are made of */
 function ivModel(st){const read=ivRead(st),sd=ivSaidOf(st,read),d={st,read,sd,facts:st.facts||{},ans:st.ans||{},memo:{},say:sd.s};d.kind='office';const k=d.ans.kind!=null?IV_STAGE.kind.parse(d.ans.kind):null;d.kind=k||sd.kind||'office';d.memo={};d.place=ivPlaceOf(st,read,sd);
