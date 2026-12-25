@@ -26,7 +26,7 @@ function twinCheck(t,stored){t.twin=null;t.ownOf=null;t.twinKeep=t.twinSay=t.twi
     apart();setTimeout(()=>openedAlso('This plan is open in another tab already: the file opened as a separate plan'),60);return}
   if(!PLANS.ok())return;t.twin=pid;t.twinWait=true;const as=clone(plan);/* what this browser holds, the last second included */PLANS.flush();
   planRead(pid,()=>twinOf(t)&&tabs.includes(t)).then(r=>{t.twinWait=false;if(!twinOf(t)||!tabs.includes(t))return;let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
-    /* the file as it was opened, though it may have been worked on since */if(!r||kept&&keptSame(kept,as)){t.twin=null;t.lookEdit=false;planBoth(t);return}
+    /* the file as it was opened, though it may have been worked on since */if(!r||kept&&keptSame(kept,as)){if(r)PLANS.know(pid,verTag(r));t.twin=null;t.lookEdit=false;planBoth(t);return}
     apart();openedAlso('It opened as a separate plan: this browser already has another version of it, and that one is kept')})}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
