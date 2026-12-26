@@ -92,6 +92,7 @@ Three cautions apply to the whole file:
 - **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** For a room with no AHU or exhaust serving it, openable window area at least 5 % of floor area. Otherwise, mark it as served by an AHU or fan.
 - **Caution:** The SS 553 rates themselves are in MEC-33 (Not read) and SVC-D06.
+- **Homes:** Homes have no free choice between (a), (b) and (c): every room has opening windows of at least 5% of its floor area. Only toilets, bathrooms, basements, shelters, clubhouses and shared fitness rooms may use fans instead. See HOM-63.
 - **Owner note:**
 
 #### SVC-D06 · Office outdoor air 0.6 L/s per m2 (second-hand from SS 553)
@@ -562,3 +563,4 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 - 20 Dec 2026: test case and the SVC-D34 restatement updated for the owner's 3,600 mm floor to soffit (was 3,000); the rule itself (ARC-51, 2.0 m) is unchanged.
 - 22 Dec 2026: SVC-D37 to SVC-D40 added from proposals P-MECH-1 to 4, approved by the owner; each read again at source.
 - 22 Dec 2026: SVC-D41 added (PUB clause 4.3.3f), approved in principle by the owner; the zone read from the four standard drawings.
+- 26 Dec 2026: Homes only: a "Homes" line added to SVC-D05, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.

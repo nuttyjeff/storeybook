@@ -63,7 +63,7 @@ export function casePlan(c){const p=basePlan(c.id);if(c.fault){PARTS(c).forEach(
 
 /* ---- the marking ---- */
 /* the rules in use, all five disciplines and the services: ids and the figures in them */
-let RULES=null;function rules(){if(RULES)return RULES;const D=path.join(ROOT,'docs/rules'),ids=new Set(),f=[];for(const n of fs.readdirSync(D).filter(n=>/\.md$/.test(n)&&n!=='README.md')){const B=parseBlocks(fs.readFileSync(path.join(D,n),'utf8')).filter(b=>/^In use/.test(b.fields.Status||''));B.forEach(b=>{ids.add(b.id);f.push(...figs([b.fields.Rule,b.fields.Caution||'',...b.rows,rowText(b.rows),rateText(b.rows)].join('\n')))})}
+let RULES=null;function rules(){if(RULES)return RULES;const D=path.join(ROOT,'docs/rules'),ids=new Set(),f=[];for(const n of fs.readdirSync(D).filter(n=>/\.md$/.test(n)&&n!=='README.md'&&/* for homes only: its figures would excuse a wrong one in an office */n!=='homes.md')){const B=parseBlocks(fs.readFileSync(path.join(D,n),'utf8')).filter(b=>/^In use/.test(b.fields.Status||''));B.forEach(b=>{ids.add(b.id);f.push(...figs([b.fields.Rule,b.fields.Caution||'',...b.rows,rowText(b.rows),rateText(b.rows)].join('\n')))})}
   return RULES={ids,figs:f}}
 const NUM='\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?';
 /* money that is not a rate, and the loads and flows the units of spec-suite.mjs leave out */

@@ -10,8 +10,22 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 | electrical-security.md | 52 | 1 |
 | mechanical.md | 47 | 3 |
 | civil-structural.md | 70 | 0 |
-| quantity-surveying.md | 43 | 13 |
-| **Total** | **277** | **18** |
+| quantity-surveying.md | 44 | 13 |
+| **Total** | **278** | **18** |
+
+**Homes only** (approved by the owner on 26 Dec 2026, "for now"; read by an AI, not a professional):
+
+| File | Rules in use | Not used |
+|---|---|---|
+| homes.md | 81 | 9 |
+
+Of the 9, two were read and are held back by the owner (HOM-52, HOM-54) and seven were not read.
+
+## How homes rules are kept apart
+
+`homes.md` is for flats and condominiums, never for an office, a camp, a school or any other building. Ten rules in the other files also have a **Homes** line: what a home needs instead. The rule itself stays as it is for every other building.
+
+StoreyBook cannot yet be told that a building is homes. Until it can, the build leaves both out of the app, and stops if one gets in (`src/rules-compact.js`). So today no AI and no check in the app uses them. `node test/tools/homes-rules.mjs` proves it. When a plan can say that it is homes, `homesRules()` in that file gives the text to use, and only that plan may be given it.
 
 ## Who owns these files
 
@@ -32,6 +46,7 @@ One block per rule:
 - **Status:** In use / Not read
 - **App check:** what the app could measure on a plan, or "Advice only".
 - **Caution:** (only where there is one) an edition change, a conflict, something unclear.
+- **Homes:** (only where flats and condominiums differ) what they need instead, naming the HOM rule or its own source and link.
 - **Owner note:** (for the owner to write in)
 ```
 

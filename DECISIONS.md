@@ -4,11 +4,20 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **26 Dec 2026 · RH3. Two rules for homes that were held back: how long a block may be, and small structures near the boundary.**
+  - **What it is.** You approved the rules for flats and condominiums except these two, to be read again. Both have been read again, twice each, against URA's own pages. They stand in `docs/rules/homes.md`, marked not used.
+  - **Where it shows.** Nowhere yet. No rule for homes is used until StoreyBook can be told that a building is homes. Then they would tell a designer that a block is too long, or that a pool is too near the edge of the site.
+  - **HOM-52, how long a block may be.** The first reading was right. A block of 8 to 12 storeys may be 130 m long; over 12 to 18, 90 m; over 18 to 24, 75 m; taller, 60 m. Longer than that, URA looks at it in detail. It is unlikely to allow over 175 m (13 to 18 storeys), 150 m (19 to 24), 125 m (25 to 36) or 100 m (over 36). Every number is printed on URA's chart, so none is judged by eye.
+  - **HOM-54, small structures.** The first reading was partly wrong. It said that all of them stay 2 m from the neighbour's boundary. URA gives 2 m only for pools, water tanks and substations. For a bin centre, guardhouse, generator or tennis court it gives no number and decides case by case. The rule is corrected.
+  - **A. Use both, HOM-54 as corrected (recommended).** Homes designs are held to URA's own numbers, and are told where URA has none.
+  - **B. Use HOM-52 only.** Pools and substations get no check of their distance to the boundary.
+  - **C. Leave both out.** A design may show a very long block or a pool on the boundary without a word.
+  - **Risk and changing later.** Low: homes only, and each can be switched off in one line. An AI read them, not a professional.
+  - **Meanwhile.** C. Both are left out.
 
 ## Answered
 
-- **26 Dec 2026 · RH1 and RH2. The drafted rules for flats and condominiums.** The owner: yes. All 28 fire and safety barrier rules, and the 55 others except HOM-52 (how long a block may be) and HOM-54 (pools from the boundary), which are read again first. Homes only, for now, the owner's to change, rule by rule. Goes with it: existing rules that read wrongly for flats get a line saying what flats need. Read by an AI, not by a professional.
+- **26 Dec 2026 · RH1 and RH2. The drafted rules for flats and condominiums.** The owner: yes. All 28 fire and safety barrier rules, and the 55 others except HOM-52 (how long a block may be) and HOM-54 (pools from the boundary), which are read again first. Homes only, for now, the owner's to change, rule by rule. Goes with it: existing rules that read wrongly for flats get a line saying what flats need. Read by an AI, not by a professional. **Done 26 Dec 2026:** 81 rules in `docs/rules/homes.md`; ten rules for all buildings have a line for homes. No AI uses them yet: StoreyBook cannot be told that a building is homes.
 - **26 Dec 2026 · HM1. When to build homes.** The owner: "task for next week, post 5.2.0 - the ability to design identical condos ... i will pass you more sales kits until you can design all of them well." So all of homes is next after 5.2.0 (not the recommended small step). Order and pass marks: BACKLOG.md, "Condominiums from sales kits".
 
 - **26 Dec 2026 · CP1. A whole building pasted from someone's own AI.** The owner: ask questions first (not the recommended option). On an empty plan StoreyBook asks its brief questions before anything is drawn. It was told to the owner that a design pasted before the questions are answered is then not used, and StoreyBook designs from the brief. **Built for 5.2.0:** "Copy prompt" for a new building also asks first, and the request it copies carries the answers, so that an in-house AI can still design. An answer to such a request is drawn as a preview, because the questions have been asked.
