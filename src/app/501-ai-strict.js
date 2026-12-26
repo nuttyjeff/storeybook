@@ -12,6 +12,7 @@ function aiStrict(d,c,not){if(c._q)return c;const no=t=>{throw new Error(t)},mos
   if(/^(place|door|window|array|column|text)$/.test(d)){if(d==='place'||d==='array'){if(!aiLib(c.code))return c}if(!aiIsNum(c.x)||!aiIsNum(c.y))no(`${d} needs x and y, as numbers in mm`)}
   if(c.floors!=null&&/^(place|door|window|windows|array|column|text|wall)$/.test(d))no(`${d} is drawn on one floor: give "floor", such as "L2", and send one for each floor`);
   switch(d){
+    /* from a linked AI: every field is looked at (583-ai-connector-fields.js) */case 'plan_floor':case 'plan_floors':case 'plan_core':case 'swap_rooms':case 'join_rooms':if(c.exact===true&&!/* looked at already, with what StoreyBook added (584-ai-connector-exact.js) */c._sound){c=clone(c);const L=aicFieldsNo(d,c);if(L.length)no(L.slice(0,12).join('; ')+(L.length>12?`; and ${L.length-12} more`:'')+'. Nothing of this was done')}return c;
     case 'plan':if(c.north!=null&&!aiIsNum(c.north)){not('north must be a number of degrees, clockwise from up');c=drop('north')}return c;
     case 'place':{const l=aiLib(c.code);if(l.cat==='Core')['from','to'].forEach(k=>{if(c[k]!=null&&c[k]!==''&&!aiLevelByName(c[k]))no(`no floor ${c[k]}`)});return c}
     case 'array':most('rows',40);most('cols',40);return c;
