@@ -29,7 +29,7 @@ function planSides(st,r,L,say){let nm=r&&r.name;L.sort((a,b)=>a.updated-b.update
 const goneTab=t=>{const k='osk-tab-'+t.id;return SYNC_BASE[k]!=null&&store.get(k)==null};
 /* ---- a write that failed, or was not answered ---- while the tab's own copy is good nothing is lost, and the next save tries again. Where that has no room either, the plan is in this window only */
 function planFail(pid,e){console.warn('plan store',e);const t=planTab(pid);if(!t)return;t.owes=true;if(t.as!=='full'&&t.as!=='lite')keepSay('only'+t.id,`"${(t===curTab?S:t.S).name}" is in this window only: this browser has not stored it. Save it to a file before you close it`,()=>t===curTab?S:t.S)}
-function planFine(w){const t=planTab(w.pid);if(!t)return;t.met=false;if(t.rev!==w.rev)return;t.owes=false;keepDone('only'+t.id)}
+function planFine(w){const t=planTab(w.pid);if(!t)return;t.met=false;if(t.rev!==w.rev)return;/* the plan has gone into a file while this was being written: that it was in it is still owed */if(String(t.files||[])!==String(w.files||[]))return;t.owes=false;keepDone('only'+t.id)}
 /* no answer in ms is a failure as well; late: the answer, if it comes after all */
 const inTime=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Object.assign(new Error('My plans did not answer'),{late:p})),ms);p.then(v=>{clearTimeout(t);res(v)},e=>{clearTimeout(t);rej(e)})});
 /* ---- a tab is being closed ---- that its plan was kept is said only when My plans has said so; if it did not, that is said, and a file is offered */
