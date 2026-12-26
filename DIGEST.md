@@ -2,7 +2,7 @@
 
 Newest first. One entry per unattended run.
 
-## 27 Dec 2026, 02:35 Singapore time (night run)
+## 27 Dec 2026, 02:25 Singapore time (night run)
 
 - **Merged to main tonight: nothing.** The bug-hunt fixes touch saved plans, so by the owner's rule they need the full test first. They were pushed to the working branch for the owner's PC to test. No result yet.
 - **Live:** 6.0.0. The owner's PC passed all 38 of its test jobs on it.
