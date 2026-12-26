@@ -2,10 +2,10 @@
    frame: a deep grid of uprights and floor bands in front of the wall, bay by bay. The uprights stand on the party walls first and are shared out evenly between them; one never crosses a door
    or a window, nor stands where a balcony is. Drawn along whole runs of the outside, corners mitred, all the frame of a floor in one mesh, so floors that are alike repeat (471-skin.js calls it) */
 FACADES.push(['frame','Deep frame, bay by bay'],['perf','Perforated metal panels']);
-const FRAME_FILL=['Glass','Panels','Louvres','Solid'],FAC_BRONZE=FAC_COLS.length-2;
+const FRAME_FILL=['Glass','Panels','Louvres','Solid'],FAC_BRONZE=14,FAC_COPPER=15;
 Object.assign(FACADE_OPTS,{frame:[['bay','Bay width',1000,12000,100,4000,'mm'],['fw','Upright width',100,1500,50,400,'mm'],['fd','Depth of the frame',50,2000,50,500,'mm'],['bh','Floor band height',100,2000,50,600,'mm'],['bd','Floor band depth',50,2000,50,400,'mm'],['fill','In the bays',0,3,1,0,'',FRAME_FILL],
     ['nth','A different bay after every',0,8,1,0,'bays'],['fill2','In that bay',0,3,1,1,'',FRAME_FILL],['col','Colour of the frame',0,FAC_COLS.length-1,1,FAC_BRONZE,'','sw'],['rcol','Colour of the wall behind',0,FAC_COLS.length-1,1,0,'','sw']],
-  perf:[['pw','Panel width',300,3000,50,900,'mm'],['ph','Panel height',600,6000,100,3000,'mm'],['open','Holes, share of the panel',5,50,5,20,'%'],['col','Colour',0,FAC_COLS.length-1,1,FAC_COLS.length-1,'','sw']]});
+  perf:[['pw','Panel width',300,3000,50,900,'mm'],['ph','Panel height',600,6000,100,3000,'mm'],['open','Holes, share of the panel',5,50,5,20,'%'],['col','Colour',0,FAC_COLS.length-1,1,FAC_COPPER,'','sw']]});
 /* the pictures. glass: one bay, a floor high. panel and louvre: pale, for a colour to tint */
 Object.assign(FORM_TEX,{
   perf(x,c,clear){c.width=c.height=512;x.scale(2,2);let s=23;const R=()=>(s=(s*16807)%2147483647)/2147483647,sh=facOpt('perf','open')/100;for(let i=0;i<9;i++)R();for(let i=0;i<4;i++){const v=Math.round((R()-0.5)*22);x.fillStyle=`rgb(${206+v},${204+v},${200+v})`;x.fillRect(i*64,0,64,256);const g=x.createLinearGradient(i*64,0,i*64+64,0);g.addColorStop(0,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(0,0,0,.12)');x.fillStyle=g;x.fillRect(i*64,0,64,256);
