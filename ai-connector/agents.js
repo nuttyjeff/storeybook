@@ -25,6 +25,6 @@ export function cleanAgent(a) {
   const d = agentOf(a.slug);
   return { slug: a.slug, name: String(a.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || d.name, perm: PERMS.includes(a.perm) ? a.perm : 'read', disc: Array.isArray(a.disc) ? DISCS.filter(x => a.disc.includes(x)) : d.disc };
 }
-const NEEDS = { read_plan: 'read', check_plan: 'read', read_pin: 'read', guide: 'read', starter: 'read', comment: 'comment', propose_changes: 'change', design: 'change' };
-/* may this agent use this tool? design draws floors, which are the architect's, so an agent held to other disciplines is not offered it */
-export const mayTool = (who, tool) => !!who && Object.prototype.hasOwnProperty.call(NEEDS, tool) && PERMS.indexOf(who.perm) >= PERMS.indexOf(NEEDS[tool]) && !(tool === 'design' && (who.agent === 'arch-9' || who.disc.length && !who.disc.includes('arch')));
+const NEEDS = { read_plan: 'read', check_plan: 'read', read_pin: 'read', guide: 'read', starter: 'read', comment: 'comment', propose_changes: 'change', design: 'change', requirements: 'change' };
+/* may this agent use this tool? design draws floors, and requirements are for a whole building, which are the architect's, so an agent held to other disciplines is not offered it */
+export const mayTool = (who, tool) => !!who && Object.prototype.hasOwnProperty.call(NEEDS, tool) && PERMS.indexOf(who.perm) >= PERMS.indexOf(NEEDS[tool]) && !((tool === 'design' || tool === 'requirements') && (who.agent === 'arch-9' || who.disc.length && !who.disc.includes('arch')));

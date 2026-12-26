@@ -1,6 +1,6 @@
 /* AI Connector: the Model Context Protocol, in both styles. Up to 2025-11-25 a client starts with initialize; from 2026-07-28 every request stands alone and carries
    its version in params._meta and the headers. No session is kept for either: all state belongs to the link.
-   The seven tools are described here in as few words as will do (the whole list goes into every chat); the rules themselves come from the tab, through the guide tool */
+   The eight tools are described here in as few words as will do (the whole list goes into every chat); the rules themselves come from the tab, through the guide tool */
 import { mayTool } from './agents.js';
 
 export const MODERN = '2026-07-28';
@@ -61,6 +61,14 @@ export const TOOLS = [
     replace: { type: 'boolean', description: 'Take back your own proposal that is still waiting and draw this instead' },
     note: str('One or two sentences for the person', 600),
   }, ['version', 'task', 'brief', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
+  tool('requirements', 'Requirements from a sales kit', 'For "build this condominium from this sales kit". You read the kit the person gave you in this chat, a file or a link, and hand over what it says, one part at a time. Read guide topic sales-kit first. StoreyBook checks each part at once and answers with what was not taken and what does not add up, for you to put right. A part sent again replaces that part. When all is in, call with done: the person sees the requirements, and nothing is drawn before they press Confirm. No plan version is needed. With no input: what is held.', {
+    part: { type: 'string', enum: ['facts', 'mix', 'stacks', 'site', 'homes', 'facilities', 'look'], description: 'With data: which part it is. Without: read that part back' },
+    data: { type: 'object', description: 'The part, with the fields the guide gives. Lengths mm, areas m2' },
+    page: { type: 'integer', minimum: 1, maximum: 5000, description: 'The kit\'s page, for all in data that names none' },
+    remove: { type: 'array', maxItems: 60, items: { type: 'string', maxLength: 16 }, description: 'Home types you gave by mistake' },
+    done: { type: 'boolean', description: 'True when every part is in' },
+    left: str('With done: what still does not add up because the kit itself says it so, for the person', 600),
+  }, null, { readOnlyHint: false, destructiveHint: false, idempotentHint: true }),
   tool('comment', 'Leave comments', 'Leave numbered pins on the plan for the person or for another discipline, or reply to a pin. They show at once. You cannot resolve or delete a pin. For an issue from check_plan review give its number: StoreyBook adds the place and the rule.', {
     notes: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string', maxLength: 1000 }, issue: { type: 'string', maxLength: 12, description: 'Issue number, such as i-7f2k' }, id: { type: 'string', maxLength: 40, description: 'Or a thing\'s id' }, floor: { type: 'string', maxLength: 12 }, x: { type: 'number', description: 'Or a point on that floor, mm' }, y: { type: 'number' }, reply_to: { type: 'integer', minimum: 1, description: 'Or a pin\'s number' }, to: { type: 'string', enum: ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost', 'facade', 'person'], description: 'Who it is for' } } } },
   }, ['notes'], { readOnlyHint: false, destructiveHint: false, idempotentHint: false }),
@@ -68,7 +76,7 @@ export const TOOLS = [
     no: { type: 'integer', minimum: 1, description: 'The pin\'s number' },
   }, ['no'], READ),
   tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat, then the topic you need. Quote no rule from memory.', {
-    topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
+    topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'sales-kit', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
     find: str('Words to search for: an item in furniture, or a rule. A discipline without find gives its short set', 80),
     page,
   }, ['topic'], READ),
@@ -131,6 +139,7 @@ const SAY = {
 };
 const UNSURE = ' It is not confirmed whether the change was drawn: use check_plan with changes before sending it again.';
 export function toolResult(name, r) {
+  if (name === 'requirements' && r.code === 'late') return { content: [{ type: 'text', text: 'StoreyBook is still at work on this. Wait a little, then call requirements with no input to see what is held.' }], isError: true };
   if (r.code) return { content: [{ type: 'text', text: (SAY[r.code] || 'StoreyBook could not be reached. Try again.') + (['propose_changes', 'design', 'comment'].includes(name) && r.code === 'asleep' ? UNSURE : '') }], isError: true };
   return { content: [{ type: 'text', text: r.text || '' }], ...(r.err ? { isError: true } : {}) };
 }
@@ -174,7 +183,9 @@ export async function answer(m, headers, who, run) {
       const c = checkArgs(withAs(who, t), P.arguments);
       if (c.error) return ok({ content: [{ type: 'text', text: `Not done: ${c.error}.` }], isError: true });
       /* this list knows the full brief, so the tab may put questions (584-ai-connector-brief.js). A tab of an older page takes no notice of it */
-      const r = await run(t.name, t.name === 'design' ? { ...c.args, full: true } : c.args);
+      /* the link object is put online apart from the site and lets through only the tools it knows, so requirements travel as a field of propose_changes, which asks for the same
+         permission. The tab takes them out again (590-kit-f-req.js) */
+      const r = await (t.name === 'requirements' ? run('propose_changes', { requirements: c.args }) : run(t.name, t.name === 'design' ? { ...c.args, full: true } : c.args));
       if (r.code === 'token') return { status: 401 };
       return ok(toolResult(t.name, r));
     }
