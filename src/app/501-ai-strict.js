@@ -11,6 +11,7 @@ function aiStrict(d,c,not){if(c._q)return c;const no=t=>{throw new Error(t)},mos
     ids=()=>{const L=aiGone([].concat(c.ids||c.id||[]),not);return Object.assign({},c,{ids:[...L]})},drop=k=>{const q=Object.assign({},c);delete q[k];return q};
   if(/^(place|door|window|array|column|text)$/.test(d)){if(d==='place'||d==='array'){if(!aiLib(c.code))return c}if(!aiIsNum(c.x)||!aiIsNum(c.y))no(`${d} needs x and y, as numbers in mm`)}
   if(c.floors!=null&&/^(place|door|window|windows|array|column|text|wall)$/.test(d))no(`${d} is drawn on one floor: give "floor", such as "L2", and send one for each floor`);
+  if(/^(elec|fire)_(?!board)/.test(d)){const k=c.floor!=null?'floor':c.floors!=null?'floors':'';if(k){not(`it works on every floor, so "${k}" was not used`);return drop(k)}}
   switch(d){
     case 'plan':if(c.north!=null&&!aiIsNum(c.north)){not('north must be a number of degrees, clockwise from up');c=drop('north')}return c;
     case 'place':{const l=aiLib(c.code);if(l.cat==='Core')['from','to'].forEach(k=>{if(c[k]!=null&&c[k]!==''&&!aiLevelByName(c[k]))no(`no floor ${c[k]}`)});return c}
