@@ -196,7 +196,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
   - [ ] 1. Homes as a kind of building: the checks and consultants use the flats rules already approved (ARC-03, ARC-07, ARC-31, ARC-56, CNS-33 to CNS-39), and the interview asks for the plot ratio. Small.
   - [ ] 2. One home as one thing (type, number, area, mix), a real balcony with a floor and railing, home furniture, ready 2- and 3-bedroom layouts.
   - [ ] 3. A typical floor: homes round lifts and stairs, windows where rooms need them; an 8-storey block from one sentence.
-  - [ ] 4. Speed on tall buildings: one change on 40 floors takes 9 to 13 s, and larger ones stop at the 15 s limit. Useful for tall offices too.
+  - [x] 4. Speed on tall buildings: one change on 40 floors took 9 to 13 s, and larger ones stopped at the 15 s limit. Useful for tall offices too. **Built 26 Dec, after 5.2.0 (not released).** The checks now put each floor together once, keep a floor's answer while nothing on it changes, look only at what is near, and do not review the plan before a change again when they have just done so. Every answer compared with the old code to the letter. No check left out, the 15 s limit as it was. Checks `s-tall-quick` and `s-tall-same`.
+    - [ ] Left: a 40-storey office full of ducts and pipes (9,000 runs) is still the slowest. The heaviest parts are the quantities, the riser check and the joints between runs.
   - [ ] 5. Deck on its own floor plan (its items show on L1 today), car park ramp, pool with depth, facilities, several towers.
   - [ ] 6. Reading a brochure with the person's own AI: a set form (types, mix, floor arrangement, site, facilities, page numbers), a page to confirm, then drawing.
   - [ ] 7. Services for homes and the outside.
