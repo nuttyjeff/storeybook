@@ -18,7 +18,7 @@ const KSK_SHAPE=`{
  "parking": {"cars":[n,page], "accessible":[n,page], "ev":[n,page], "bicycles":[n,page], "motorcycles":[n,page]},
  "site": {"page":n, "north":degrees clockwise from the top of the page, "outline":[[x,y],...], "blocks":[{"id":"A","at":[x,y],"turn":degrees}],
     "roads":[{"name":"...","side":"north"}], "entrances":[{"name":"car entrance","at":[x,y]}], "distances":[{"from":"Block A","to":"Block B","d":"29 m"}]},
- "look": {"walls":["words",page], "windows":["words",page], "balcony":["words",page], "crown":["words",page], "podium":["words",page], "colours":["words",page]}
+ "look": {"facade":["frame or grid or fins or glass or plain",page], "colour":["#rrggbb of the main frames or walls",page], "walls":["words",page], "windows":["words",page], "balcony":["words",page], "crown":["words",page], "podium":["words",page], "colours":["words",page]}
 }`;
 const KSK_RULES=`- Take only what the pages show. Leave out what they do not. Never make up a number to fill a gap.
 - Page numbers: use the number printed at the foot of each page I give you, "Kit page 12".

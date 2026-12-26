@@ -2,6 +2,9 @@
    Ordinary items: rows in 027-lib-home.js, in the Library under Home. Local frame as furnitureModel: the back at -y on the plan, which stands against the wall, and the front at +y.
    Sizes are drawing defaults and starting values of this app, not product sizes and not from a code */
 const hmB=o=>`<rect class="b" x="${-o.w/2}" y="${-o.d/2}" width="${o.w}" height="${o.d}"/>`,hmL=p=>`<path class="d" d="${p}"/>`,hmR=(x,y,w,h,q)=>`<rect class="d" x="${x}" y="${y}" width="${w}" height="${h}" rx="${q||0}" style="fill:none"/>`,hmC=(x,y,r)=>`<circle class="d" cx="${x}" cy="${y}" r="${r}" style="fill:none"/>`;
+/* a sink, a hob, a washer or a dryer whose middle is in a kitchen counter is built into it, and a basin into its vanity: not a clash. One that only cuts into its end is */
+const HM_IN={hmctr:/^(hmsnk|hmhob|slpm|slpt)$/,hmctw:/^(hmsnk|hmhob|slpm|slpt)$/,hmvan:/^basin$/};
+function hmBuiltIn(a,b){const c=HM_IN[a.shape]?a:HM_IN[b.shape]?b:null,f=c===a?b:a;if(!c||!HM_IN[c.shape].test(f.shape))return false;const r=-(+c.r||0)*Math.PI/180,x=f.x-c.x,y=f.y-c.y;return Math.abs(x*Math.cos(r)-y*Math.sin(r))<c.w/2&&Math.abs(x*Math.sin(r)+y*Math.cos(r))<c.d/2}
 /* a run of base cabinets: plinth, doors and a top, y up */
 function hmBase(o,k,top){const{M,box}=k,w=o.w,hw=w/2,hd=o.d/2,H=Math.max(300,o.h||900),n=Math.max(1,Math.round(w/500)),body=M(o.col||'#e4e1da'),dk=M('#3a424a'),t=top||M('#cfd3d4',{roughness:0.35});box(-hw+20,-hd,hw-20,hd-60,0,100,dk);box(-hw,-hd,hw,hd-22,100,H-40,body);
   for(let i=0;i<n;i++){const a=-hw+i*w/n;box(a+4,hd-22,a+w/n-4,hd-4,108,H-48,body);box(a+w/n*0.25,hd-4,a+w/n*0.75,hd+6,H-110,H-98,dk)}box(-hw,-hd,hw,hd,H-40,H,t);return H}
