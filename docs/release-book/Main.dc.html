@@ -70,7 +70,7 @@ a{color:#12324F}a:hover{color:#0A1E31}
 
 <section style="border: 1.5px dashed #8C96A3; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px">
 <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: {{accent}}">WHERE IT IS HEADING</p>
-<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #3A4552">Prompt the AI to design a whole building, with AI consultants for architecture, structure, mechanical, electrical, plumbing and fire, and cost, through schematic and detailed design. On the preview next: the AI designing services.</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #3A4552">One sentence in, a coordinated building out, with AI consultants taking it from schematic to detailed design. Next: flats and condominiums, with their pools, gyms and courts, built from a sales kit.</p>
 </section>
 
 <footer style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6DBE2; padding-top: 12px; font-size: 12px; color: #4A5562">
@@ -82,18 +82,21 @@ a{color:#12324F}a:hover{color:#0A1E31}
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8641E","options":["#C8641E","#1F6FB2","#2E7D5B"]},"$preview":{"width":794,"height":1123}}'>
 class Component extends DCLogic {
 renderVals() {
+/* FILL IN ON RELEASE DAY: the one place the release date stands, for example '27 Dec 2026' */
+const RELEASE_DATE='26 Dec 2026';
 const A=this.props.accent ?? '#C8641E';
 const bar=(rows,f)=>{const m=Math.max(...rows.map(r=>r[1]));return rows.map((r,i)=>({v:r[0],w:(r[1]/m*100).toFixed(1)+'%',n:f(r[1]),c:i===rows.length-1?A:'#8C96A3'}))};
-const checks=bar([['4.6.0',48],['5.0.0',99],['5.1.0',390],['5.1.1',393]],n=>String(n));
-const code=bar([['4.6.0',533311],['5.0.0',981041],['5.1.0',1766779],['5.1.1',1774409]],b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB');
+const checks=bar([['4.6.0',48],['5.0.0',99],['5.1.0',390],['5.1.1',393],['5.2.0',1363]],n=>n.toLocaleString('en-GB'));
+const code=bar([['4.6.0',533311],['5.0.0',981041],['5.1.0',1766779],['5.1.1',1774409],['5.2.0',5199938]],b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB');
 const R=(v,d,t,s,c,live)=>({v,d,t,s,c,dot:live?c:'#FFFFFF',bg:live?'#12324F':'#FFFFFF',bd:live?'#12324F':'#D6DBE2',hc:live?'#FFFFFF':'#12324F',tc:live?'#DCE4EC':'#3A4552'});
 const rel=[
-R('4.6.0','10 Nov 2026','The floor planner','Rooms, walls, doors and furniture on a plan, with 3D, walk-through, sun and sections, schedules and exports. One file that runs offline.','#6B7684'),
-R('5.0.0','5 Dec 2026','The SketchUp way, and an AI assistant','SketchUp tools and keys, components and scenes. An AI assistant that turns a prompt into a checked plan. Programme from Excel, campus, checks, review pins, a six-chapter tutorial.','#1F6FB2'),
-R('5.0.x','7 to 17 Dec 2026','Whole buildings, and AI that builds them','Shared AI with no key in the browser. Facades and roofs, stepped massing, campus roads. Buildings modelled on a real one from photos. Four discipline specialists check the AI\u2019s work.','#6A4FB0'),
-R('5.1.0','21 Dec 2026','Building services, drawn and checked','Ten service systems in one ceiling zone, with U-bends, falls and drops. Clash, headroom and drainage checks. Open ceilings at 3,600 mm. Conference rooms from a set size. A security fix.','#2E7D5B'),
-R('5.1.1','21 Dec 2026 · live','The iPhone fix','Accepting an AI build on an iPhone no longer freezes the app. The checks failing in Safari\u2019s engine, which every iPhone browser uses, are fixed.',A,true)];
-return { accent: A, latest: '5.1.1, 21 Dec 2026', checks, code, rel };
+R('4.6.0','10 Nov 2026','The floor planner','Rooms, walls, doors and furniture on a plan, with 3D, walk-through and exports.','#6B7684'),
+R('5.0.0','5 Dec 2026','The SketchUp way, and an AI assistant','SketchUp tools and keys, components and scenes. An AI assistant that turns a prompt into a checked plan. Programme from Excel, checks and review pins.','#1F6FB2'),
+R('5.0.x','7 to 17 Dec 2026','Whole buildings, and AI that builds them','Shared AI with no key in the browser. Facades and roofs, stepped massing. Buildings modelled on a real one from photos. Four specialists check the AI\u2019s work.','#6A4FB0'),
+R('5.1.0','21 Dec 2026','Building services, drawn and checked','Ten service systems in one ceiling zone. Clash, headroom and drainage checks. Open ceilings at 3,600 mm. Conference rooms from a set size. A security fix.','#2E7D5B'),
+R('5.1.1','21 Dec 2026','The iPhone fix','Accepting an AI build on an iPhone no longer freezes the app.','#1E7A86'),
+R('5.2.0',RELEASE_DATE+' · live','A whole building from one sentence','Rooms, structure and services designed together, with five AI consultants. Your own AI can join in. Plots on a map, a brief agreed first, drawing sheets, X-ray and Play. Fixes for lost work.',A,true)];
+return { accent: A, latest: '5.2.0, '+RELEASE_DATE, checks, code, rel };
 }
 }
 </script>
