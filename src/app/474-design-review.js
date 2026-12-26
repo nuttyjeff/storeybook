@@ -60,7 +60,7 @@ function drvCopy(F,A,B){if(!A||!B||!svcPiece(A)||!svcPiece(B)||A.sys!==B.sys||A.
   const L=F.objs.indexOf(A)>F.objs.indexOf(B)?[A,B]:[B,A];return L.find(o=>!F.objs.some(q=>q.on===o.id)&&!(o.dn&&o.dn.length))||null}
 REVIEW_CHECKS.push(
 /* the plan checks the AI is given after its commands (530-ai-checks.js): rooms, site, doors, furniture, floating floors */
-{id:'plan',disc:'arch',run(C){const out=[],near=new Map(),K={ov:['overlap','arch','must'],sb:['site','arch','must'],dw:['door-wall','arch','must'],dx:['door-air','arch','must'],out:['outside','arch','should'],cl:['furniture','arch','should'],hang:['overhang','struct','must'],float:['float','arch','must']};
+{id:'plan',disc:'arch',run(C){const out=[],near=new Map(),K={ov:['overlap','arch','must'],sb:['site','arch','must'],dw:['door-wall','arch','must'],dx:['door-air','arch','must'],out:['outside','arch','should'],cl:['furniture','arch','should'],hang:['overhang','struct','must'],float:['float','arch','must'],dktr:['tree-place','arch','should'],dkpl:['pool','struct','should'],dkrm:['car-ramp','arch','must'],dkrs:['car-ramp','arch','should'],dkby:['car-lot','arch','should']};
   aiIssues(null,(key,txt,o,fname)=>{const k=Object.keys(K).find(p=>key.startsWith(p));if(!k)return;const[name,disc,sev]=K[k],F=C.byName.get(fname||(/^([BL]\d+)/.exec(txt)||[])[1])||null;
     /* the pairs are the floor's own, still there while it is being looked at */if(k==='cl'&&F&&o){let N=near.get(F);if(!N)near.set(F,N={ids:new Set(),pairs:[...clashCache.pairs]});N.ids.add(o.id);return}
     if(o){out.push(drvIssue(C,F,name,[o.id],{disc,sev,at:[o.x,o.y],text:(o.name||o.code)+' is outside every room'}));return}

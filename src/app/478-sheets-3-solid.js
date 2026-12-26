@@ -8,7 +8,7 @@ let shSolidC=null,shSkip=0;const shKeyNow=()=>[PLAN_REV-shSkip,curTab?curTab.id:
    and garden furniture are left off, as their leaves would be a scribble at this scale */
 const SH_SITE_KEEP=/^x(fin|fold|screen|roof|stair|terr|boll)$/;
 function shSiteKeep(root){const all=new Map(),b=S.bld;if(!b)return;b.levels.forEach(l=>(floorObjsOf(S,l.id)||[]).forEach(o=>all.set(o.id,o)));(b.cores||[]).forEach(o=>all.set(o.id,o));
-  root.traverse(o=>{if(o.userData.ground){o.visible=false;return}const it=o.userData.id&&all.get(o.userData.id);if(!it)return;if((it.t==='wall'&&it.site)||(it.t==='item'&&isSite(it)&&!SH_SITE_KEEP.test(it.shape||'')))o.visible=false})}
+  root.traverse(o=>{if(o.userData.ground){o.visible=false;return}const it=o.userData.id&&all.get(o.userData.id);if(!it)return;if((it.t==='wall'&&it.site)||(it.t==='item'&&isSite(it)&&!it.fl&&!SH_SITE_KEEP.test(it.shape||'')))o.visible=false})}
 function shSolid(){const T=window.THREE;if(!T)return null;const k=shKeyNow();if(shSolidC&&shSolidC.k===k&&shSolidC.S===S)return shSolidC.v;
   const root=new T.Group(),keepT=T3,kb=Object.assign({},BV),kf=svc3DIds;let v=null;
   try{shWith(()=>{P.wall3d='full';P.style3d=undefined;['svc','furn','ceil','under','grid','dim','text'].forEach(q=>P.layers[q]=false);P.layers.site=true;Object.assign(BV,{xray:false,explode:false,cut:'',furn:'none',hover:null,campus:false});

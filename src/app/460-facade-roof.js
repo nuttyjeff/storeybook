@@ -317,7 +317,7 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
       const matR=(col,opt)=>{const k='R'+col+'|'+(opt?JSON.stringify(opt):'');if(!cache[k]){const o2=Object.assign({roughness:0.85,metalness:0.02},opt||{});o2.color=new THREE.Color(col).convertSRGBToLinear();if(opt&&opt.emissive)o2.emissive=new THREE.Color(opt.emissive).convertSRGBToLinear();cache[k]=stdMat(o2)}return cache[k]};
       /* roof plant stands on a flat roof only */if(!pitched)buildRoofFit(group,y+rs,{THREE,mat:matR,s,dark,sub:true})}
     if(tops.length)top=Math.max(top,buildTops(group,tops,st,cache));
-    cvGather(group,L.length);if(bx)bxFold(bx,group,main,conc);
+    /* the holes that pools and car park ramps make (492-deck.js) */if(LY('site'))deckBuilding(group,cutI,gapE);cvGather(group,L.length);if(bx)bxFold(bx,group,main,conc);
   }finally{S.objs=trueObjs}
   return lb};
   bb=one(root,true);
@@ -348,7 +348,7 @@ function buildBld3D(){const{THREE,dir,scene}=T3,root=T3.group,group=root,s=0.001
   const gs=span*2.2*s;const ground=new THREE.Mesh(new THREE.PlaneGeometry(gs,gs),stdMat({color:new THREE.Color(BV.xray?BX_SET[dark?'groundDark':'ground']:isDark()?'#3b4436':'#b9c4a4').convertSRGBToLinear(),transparent:true,opacity:hasB?0.55:1,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4}));
   ground.rotation.x=-Math.PI/2;ground.position.set(cx*s,-0.016,cy*s);ground.receiveShadow=true;ground.renderOrder=-1;ground.userData.noExport=true;group.add(ground);if(!BV.xray)mapGround(group,bb);
   const R=span*s;dir.position.set(cx*s+R*0.6,top*s+R*1.2,cy*s+R*0.9);dir.target.position.set(cx*s,0,cy*s);const sc=dir.shadow.camera;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=0.1;sc.far=R*6;sc.updateProjectionMatrix();
-  if(!BV.xray)footMats(root,foot);
+  if(LY('site'))deckGround(root);if(!BV.xray)footMats(root,foot);
   try{bldMerge(root,THREE)}catch(e){console.warn(e)}
   T3.center=[cx*s,cy*s];T3.span=span*s;T3.cy=(top+bot)/2*s;T3.box=[(bb.x1-bb.x0)*s,(top-bot)*s,(bb.y1-bb.y0)*s];bldLabels(T3.bldPick);
   if(!T3.framed){frame3D('persp');T3.framed=true}
