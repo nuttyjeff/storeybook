@@ -16,7 +16,7 @@ planner and checks, leaves pins and proposes changes. Proposals show as a previe
   each sign-in's own seal secret, and never a plan.
 - `worker.js`, `wrangler.toml`: the Worker that holds that class. It has no public address.
 - `common.js`: the limits, in one place. They are starting values, not from a source.
-- The app's side is `src/app/582-ai-connector-agents.js`, `583-ai-connector-guard.js` (what keeps the person in charge of a change), `583-ai-connector.js` and `584-ai-connector-link.js`. Since 5.2.0 it is shown to everyone on the website, and suggested first where the site has it. `?aiconnector=0` in the address puts it away; a copy opened from a file has none.
+- The app's side is `src/app/582-ai-connector-agents.js`, `583-ai-connector-guard.js` (what keeps the person in charge of a change), `583-ai-connector.js`, `583-ai-connector-say.js` (what an answer says, kept short), `584-ai-connector-long.js` (services laid out in small parts, however long they take) and `584-ai-connector-link.js`. Since 5.2.0 it is shown to everyone on the website, and suggested first where the site has it. `?aiconnector=0` in the address puts it away; a copy opened from a file has none.
 
 **Nothing without the binding.** Every address answers 404 until the Pages project has a Durable Object binding named `LINK` to the class `Link` of the Worker
 `storeybook-ai-connector`. Deploying the Worker and adding the binding are the owner's decisions; the steps are under "Put it on the live site" below. There is no secret to set.
@@ -150,4 +150,5 @@ With wrangler installed outside the repository, from a copy of the repository:
 On `localhost` or `127.0.0.1`, and nowhere else, `AI_CONNECTOR_TEST` may hold stand-ins for checks, as JSON: `{"known":[...],"docs":{"https://address":"http://127.0.0.1:port/file"}}`.
 
 An AI that runs on this computer can sign in to it. One that runs on its maker's servers cannot reach this computer: linking those needs a public https address.
+`node test/tools/linked-ai.mjs` runs whole jobs as an AI does them, through `mcp.js` and the tab's code, in node: no browser and no AI (ids `b-ai-*` in the build layer).
 The smoke checks (ids `s-aic-*`) run the app's side with the calls an AI would send, and no AI; those with `s-aic-srv-*` run the site's side in this process.
