@@ -19,13 +19,13 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 |---|---|---|
 | homes.md | 83 | 7 |
 
-Of the 9, two were read and are held back by the owner (HOM-52, HOM-54) and seven were not read.
+The 7 were not read at source, so they are never used.
 
 ## How homes rules are kept apart
 
 `homes.md` is for flats and condominiums, never for an office, a camp, a school or any other building. Ten rules in the other files also have a **Homes** line: what a home needs instead. The rule itself stays as it is for every other building.
 
-StoreyBook cannot yet be told that a building is homes. Until it can, the build leaves both out of the app, and stops if one gets in (`src/rules-compact.js`). So today no AI and no check in the app uses them. `node test/tools/homes-rules.mjs` proves it. When a plan can say that it is homes, `homesRules()` in that file gives the text to use, and only that plan may be given it.
+A plan can say that it is homes: make the first home, or use the command `homes`. Only then are these rules used, by the checks (`src/app/469-homes-checks.js`), by StoreyBook's specialists and consultants, and by a linked AI (`src/app/468-homes-d-rules.js`). Every other building gets the same rule text to the letter as before. The build stops if a homes number gets into another rule. `node test/tools/homes-rules.mjs` and `node test/tools/homes-app.mjs` prove both. A rule that no drawing can show is listed as not checked, with the reason, in `HOMES_NOT` in the checks file: when you add a rule here, put its number there or in `HOMES_CHECKED`, or the test fails.
 
 ## Who owns these files
 

@@ -7,11 +7,11 @@ const fireLimit=(use,two,spr)=>{const m=ARCH_USE[use||'office'].travel[(two?2:0)
 /* where the limit on the open floor comes from, worked out afresh each time: {mm, by:'typed'|'rule'|'start', use, two, spr}. Typed: the figure somebody put in Checks. Rule: a building the floor
    planner made, or one set up with its use, for the ways out marked on this floor and the building's sprinklers as they are now, so that this check and the design review's (arch.travel, 469) say
    one thing. Start: anything else */
-function fireFrom(){const t=S.fire&&S.fire.travel;if(t!=null&&t!==''&&num(t,0)>0)return{mm:num(t,FIRE_DEF.travel),by:'typed'};if(!S.bld||!S.bld.arch&&!ARCH_USE[S.bld.readAs])return{mm:FIRE_DEF.travel,by:'start'};
+function fireFrom(){const t=S.fire&&S.fire.travel;if(t!=null&&t!==''&&num(t,0)>0)return{mm:num(t,FIRE_DEF.travel),by:'typed'};/* the walk in homes has its own rule and its own check (ARC-07, 469-homes-checks.js) */if(homesOn())return{mm:FIRE_DEF.travel,by:'start',homes:true};if(!S.bld||!S.bld.arch&&!ARCH_USE[S.bld.readAs])return{mm:FIRE_DEF.travel,by:'start'};
   try{const use=archUseKnown({}),two=archExits({objs:S.objs}).gr.length>1,spr=archSpr({}),mm=fireLimit(use,two,spr);return{mm,by:use||mm<FIRE_DEF.travel?'rule':'start',use,two,spr,open:!use}}catch(e){return{mm:FIRE_DEF.travel,by:'start'}}}
 const fireRule=()=>fireFrom().by==='rule';
 /* the limit and its source in one line, the same words in Checks, on the plan's key, in the review and in the assistant's answer */
-function fireSay(f){f=f||fireFrom();const m=`${+(f.mm/1000).toFixed(1)} m: `;return m+(f.by==='typed'?'typed':f.by==='rule'?`rule ARC-41, ${f.use?ARCH_USE[f.use].n.toLowerCase():'read as offices, as the use is not known'}, ${f.spr?'sprinklered':'not sprinklered'}, ${f.two?'two ways out':'one way out'}`:`starting value, not a rule${f.open?' (the use of the building is not known)':''}`)}
+function fireSay(f){f=f||fireFrom();const m=`${+(f.mm/1000).toFixed(1)} m: `;return m+(f.by==='typed'?'typed':f.by==='rule'?`rule ARC-41, ${f.use?ARCH_USE[f.use].n.toLowerCase():'read as offices, as the use is not known'}, ${f.spr?'sprinklered':'not sprinklered'}, ${f.two?'two ways out':'one way out'}`:`starting value, not a rule${f.homes?'. For homes the walk is measured from the front door by rule ARC-07: see Review':f.open?' (the use of the building is not known)':''}`)}
 function fireCfg(){const f=S.fire||{};return{get travel(){return fireFrom().mm},deadend:num(f.deadend,FIRE_DEF.deadend),corridor:num(f.corridor,FIRE_DEF.corridor)}}
 let EG={on:false,res:null,img:null,geo:null};
 function curLv(){return S.bld?bldLevel(S).id:null}
@@ -73,7 +73,8 @@ function egressCompute(lite){
     /* pointInPoly, with the sides that cross a row worked out once for the row */const P0=r.pts;for(let j=j0;j<=j1;j++){const y=CY(j),X=[];for(let a=0,z=P0.length-1;a<P0.length;z=a++)if((P0[a][1]>y)!==(P0[z][1]>y))X.push((P0[z][0]-P0[a][0])*(y-P0[a][1])/(P0[z][1]-P0[a][1])+P0[a][0]);if(X.length)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k])continue;const x=CX(i);let c=false;for(let a=0;a<X.length;a++)if(x<X[a])c=!c;if(!c)continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}}
     if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
     return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
-  if(lite)return{cfg,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};
+  /* lite.at: the walk from these points as well, each from the nearest place somebody can stand (469-homes-checks.js) */const near=lite&&lite.at?lite.at.map(([x,y])=>{let m=INF;const n=Math.ceil(900/c),i0=Math.round((x-gx0)/c-0.5),j0=Math.round((y-gy0)/c-0.5);for(let j=Math.max(0,j0-n);j<=Math.min(GH-1,j0+n);j++)for(let i=Math.max(0,i0-n);i<=Math.min(GW-1,i0+n);i++){const k=j*GW+i;if(walk[k]&&dist[k]<INF)m=Math.min(m,dist[k]+Math.hypot(CX(i)-x,CY(j)-y))}return m}):null;
+  if(lite)return{cfg,near,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};
   /* heatmap image */
   const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d'),img=ctx.createImageData(GW,GH),px=img.data;
   const lim=cfg.travel;
