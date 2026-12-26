@@ -327,7 +327,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   if(fIn){fIn.fix.forEach(f=>f());delete group.userData.facIn}
   /* windows in a wall that a glass outside stands in for are not drawn (460-facade-windows.js) */const noWin=fPl.length&&!xr?facGlassWins(S.bld,fLv,fPl):new Set();
   if(gDrop&&LY('walls'))facBelow(group,gDrop,S.bld,lvW,mat);
-  /* sky gardens and truss bridges (496) */if(!sub&&wallH>0&&S.objs.some(o=>o.t==='room'&&(o.garden||o.bridge==='truss')))openRooms3D(group,S.objs.filter(visible),skinPlate(),T3.facCache=T3.facCache||{},wallH,S.bld?+S.bld.slab||200:200);
+  /* sky gardens and truss bridges (496) */if(!sub&&wallH>0&&hasOpen3D(S.objs))openRooms3D(group,S.objs.filter(visible),skinPlate(),T3.facCache=T3.facCache||{},wallH,S.bld?+S.bld.slab||200:200,fk);
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
   /* the floor darkens where walls and furniture meet it */if(!sub&&LY('furn')&&wallH>0&&!WALK.on)softFloor(group,T3.cols.filter(c=>c.a));
