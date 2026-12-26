@@ -91,7 +91,7 @@ export const checks=[
 {id:'s-csp-app',name:'The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script',
  open:false,timeout:180000,
  run:safe(async(_,d,H)=>{const srv=await serveDeploy(),F=await fakeOllama();const ctx=await H.b.newContext({viewport:{width:1400,height:900}});
-  try{const pg=await ctx.newPage(),errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+  try{const pg=await ctx.newPage(),errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error'&&!/oauth-protected-resource$/.test(m.location().url))errs.push(m.text())});
    await pg.addInitScript(()=>{window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI+' '+(e.sample||'')))});
    const r=await pg.goto(srv.url+'/',{waitUntil:'load'});d.csp=r.headers()['content-security-policy']||'';await pg.waitForFunction(()=>document.querySelector('#lib-list')&&document.querySelector('#plan'));await w(pg,500);
    await pg.setInputFiles('#f-plan',{name:'small.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan('Small',[room('r1',0)])))});await w(pg,400);

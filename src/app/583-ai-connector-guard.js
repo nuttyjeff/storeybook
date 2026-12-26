@@ -1,5 +1,5 @@
 /* ================= AI Connector: what keeps the person in charge of a change =================
-   Trial, off unless the page is opened with ?aiconnector=1 (AIC_ON, 490). The connected AI chooses the words of its note, the moment, and what it sends. So StoreyBook
+   On the website for everyone; ?aiconnector=0 in the address puts it away (AIC_ON, 490). The connected AI chooses the words of its note, the moment, and what it sends. So StoreyBook
    itself says what a change does: every setting as old and new, every floor by name, what is taken away first. It says when a change was replaced under the person's
    eyes, holds to the padlock, and stops a command that would keep the page busy without end. All figures here are starting values, not from a source. */
 const AIC_GUARD={/* new things one trial run may make, and how long it may take */things:40000,ms:15000,/* room commands in one proposal; points in one line, and in all; floors above and below ground */rooms:150,pts:500,ptsAll:3000,up:120,down:20,/* how long one AI may keep this page busy, in how long */busyMs:120000,busyIn:600000,

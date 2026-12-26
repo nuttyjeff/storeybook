@@ -117,7 +117,7 @@ function fit(p, v, k) {
 export function checkArgs(t, given) { const r = fit(t.inputSchema, given === undefined || given === null ? {} : given, 'arguments'); return r.error ? r : { args: r.v }; }
 
 /* why a call did not reach the plan, in words the AI can pass on */
-const SAY = {
+export const SAY = {
   closed: 'StoreyBook is not open. Ask the person to open it and turn on "Let linked AIs see this plan" in the assistant, under Connection, then try again.',
   paused: 'StoreyBook is open but not sharing a plan. Ask the person to turn on "Let linked AIs see this plan" in the assistant, under Connection, then try again.',
   hold: 'StoreyBook is asking the person whether you may see the plan. Ask them to press Allow in StoreyBook, in the assistant under Connection, then try again.',
@@ -127,7 +127,7 @@ const SAY = {
   perm: 'This agent is not allowed to do that. The person sets what it may do in StoreyBook, in the assistant under Consultants. Tell them, and do not try another way.',
   busy: 'Too many requests are waiting for StoreyBook. Wait for the others to finish.',
   minute: 'Too many requests in the last minute. Wait a minute, then go on.',
-  day: 'The limit of requests to StoreyBook for today is reached. It starts again at 8am Singapore time.',
+  day: 'Today\'s limit of requests to StoreyBook is reached. It starts again at 8 am, Singapore time. Tell the person so, and do not try again before then.',
 };
 const UNSURE = ' It is not confirmed whether the change was drawn: use check_plan with changes before sending it again.';
 export function toolResult(name, r) {

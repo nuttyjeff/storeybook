@@ -1,4 +1,4 @@
-/* smoke checks: the AI Connector (src/app/582 to 584, ai-connector/), off for users and on here with ?aiconnector=1.
+/* smoke checks: the AI Connector (src/app/582 to 584, ai-connector/), on for everyone on the website, and on here, in a page opened from a file, with ?aiconnector=1. What the live site shows with nothing in the address is in ai-connector-live.mjs.
    No AI takes part and none is asked: the calls an AI would send are made by these checks, through the same function that answers the real line. So they say nothing of how
    well an AI does with it. The site is a page served from a made-up address, and the line to it is a stand-in in this file; the server's own checks are at the end */
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import zlib from 'node:zlib';
@@ -31,7 +31,7 @@ export const ROOM=(name,x,y=8000)=>({do:'room',name,x,y,w:4000,h:3000});
 /* ---- the server without wrangler: the parts that need no runtime of its own ---- */
 const srv=f=>import(pathToFileURL(path.join(ROOT,'ai-connector',f)).href);
 export const checks=[
-T('s-aic-off','Without ?aiconnector=1 nothing of the AI Connector shows: Copy and paste is there as before, no connector tab, no button on a pin, nothing kept in the browser, no agent list',async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan(),true);document.querySelector('#b-ai').click()});await w(pg,500);await pg.click('#nc-who');
+T('s-aic-off','A copy opened from a file has no AI Connector, and nothing of it shows: Copy and paste is there as before, no connector tab, no button on a pin, nothing kept in the browser, no agent list',async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan(),true);document.querySelector('#b-ai').click()});await w(pg,500);await pg.click('#nc-who');
   d.r=await ev(pg,()=>{const o=window.__osp,p=document.querySelector('#ai-tabs [data-prov="paste"]');return{on:o.AIC_ON,paste:p.getBoundingClientRect().width>0,tab:!!document.querySelector('[data-aictab]'),box:!!document.querySelector('#aic-box'),keys:Object.keys(localStorage).filter(k=>/connector/.test(k)),pin:!!document.querySelector('[data-aicpin]'),words:/AI Connector/.test(document.body.innerText)}});
   return[!d.r.on,d.r.paste,!d.r.tab&&!d.r.box&&!d.r.pin&&!d.r.words,!d.r.keys.length]},{sample:false}),
 T('s-aic-list','The site and the app hold the same list of agents, permissions and disciplines, and the same view of what each tool needs',async(pg,d)=>{const A=await srv('agents.js');d.app=await ev(pg,()=>{const o=window.__osp;return{K:Object.fromEntries(Object.entries(o.AIC_KINDS).map(([k,v])=>[k,{name:v.name,perm:v.perm,disc:v.disc}])),N:o.AIC_NEEDS,P:o.AIC_PERMS,D:o.AIC_DISC.map(x=>x[0])}});
