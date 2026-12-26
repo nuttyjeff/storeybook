@@ -7,7 +7,7 @@ planner and checks, leaves pins and proposes changes. Proposals show as a previe
 (OAuth 2.1 with PKCE) and relies on nothing that only one vendor does. StoreyBook never sees or handles anyone's account with their AI, makes no AI request, and uses no key.
 
 - `service.js`: what the site answers on `/api/ai-connector/*` and `/.well-known/oauth-*`. The Pages Functions in `functions/` are one line each and import it.
-- `mcp.js`: the Model Context Protocol (the style with `initialize`, and 2026-07-28) and the seven tools: read_plan, check_plan, propose_changes, design, comment,
+- `mcp.js`: the Model Context Protocol (the style with `initialize`, and 2026-07-28) and the eight tools: read_plan, check_plan, propose_changes, design, requirements, comment,
   read_pin, guide. An agent is only told of the tools it may use.
 - `agents.js`: a person's own agents. Each has an address, `/api/ai-connector/mcp/<word>`, a name, a permission (read, comment, change) and disciplines.
 - `identity.js`: who is asking. `known.js`: the AIs whose addresses were read on their makers' own pages. Data only; no AI is treated in any other way in the code.
