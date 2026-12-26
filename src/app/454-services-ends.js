@@ -40,7 +40,7 @@ function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],t
     if([q.pts[0],q.pts[n-1]].some(r=>Math.hypot(r[0]-p[0],r[1]-p[1])<=Math.max(5,tol*0.2)))return{k:'run',q,txt:svcRunName(q)};
     for(let i=0;i<n-1;i++)if(segDist(p[0],p[1],q.pts[i],q.pts[i+1])<=Math.max(+q.w||0,+o.w||0)/2+5)return{k:'run',q,txt:svcRunName(q)}}
   for(const q of objs){if(q.t!=='item')continue;
-    if(isRiser(q)){if(svcSys(q)===sys&&svcInItem(q,p,tol))return{k:'riser',q,txt:SVC_SYS[sys].n+' riser'};continue}
+    if(isRiser(q)){if(svcFam(svcSys(q))===fam&&svcInItem(q,p,tol))return{k:'riser',q,txt:SVC_SYS[svcSys(q)].n+' riser'};continue}
     if(isDev(q)){if(devSysOf(q)===sys&&!isDevFloor(q)&&Math.hypot(q.x-p[0],q.y-p[1])<=Math.max(q.w,q.d)/2+tol)return{k:'dev',q,txt:SVC_DEV[q.shape].n};if(!isDevFloor(q))continue}
     const t=svcTakes(q);if(t&&t.includes(sys)&&svcInItem(q,p,tol)){if(!svcPiece(o)){return{k:'item',q,txt:svcItemName(q)}}
       /* heights too: at its own level, or through a drop; a drain over a fitting on its own floor is never joined to it there */const x=svcDropEnd(o,e,objs);
