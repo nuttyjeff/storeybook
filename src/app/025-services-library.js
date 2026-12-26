@@ -30,6 +30,8 @@ const KIT_LIB_CSV="\nSTAR3,Star desk for three,Workstation,star,3060,2650,730,,3
 const SHOP_SHAPES=/^shop[gwtcb]$/,SHOP_MARKET=/\b(?:super|hyper|mini)[- ]?market|\bgrocer/i,/* what a sales area holds: market, checkouts and trolleys; none, nothing (a showroom) */shopGoods=t=>SHOP_MARKET.test(t)?'market':/\bshowroom/i.test(t)?'none':null;
 const SHOP_LIB_CSV='\nSHG2490,"Shop shelving, both sides 2400 x 900",Storage,shopg,2400,900,1600,,0,0,0,no,,,,Shop,,\nSHW2445,"Shop shelving, against a wall 2400 x 450",Storage,shopw,2400,450,2000,,0,0,0,no,,,,Shop,,\nTIL2412,Checkout till with belt,Equipment,shopt,900,2400,950,,0,0,0,no,,,,Shop,,\nSHC1870,Shop counter with till,Equipment,shopc,1800,700,1000,,0,0,0,no,,,,Shop,,\nTRL2410,Trolley bay,Equipment,shopb,2400,1000,1000,,0,0,0,no,,,,Shop,,';
 const KIT_LIB_CODES=/^(STAR3|CH-LNG|CH-CAF|CH-STW|RUGR24|RUGP3020|PLBOX12|PDG45|OUTFERN|OUTBED|OUTPATIO|OUTSTEP|OUTCAFE)$/;
+/* a shutter a vehicle drives through (471-vehicle-doors.js, 26 Dec 2026): drawing defaults, not product sizes and not from a code */
+const VEH_LIB_CSV="\nDRV3000,Vehicle door 3000,Door,doorv,3000,150,3500,,0,0,0,no,,,,,,\nDRV3600,Vehicle door 3600,Door,doorv,3600,150,3500,,0,0,0,no,,,,,,\nDRV4500,Vehicle door 4500,Door,doorv,4500,150,3500,,0,0,0,no,,,,,,";
 const OFC_LIB_CODES=/^(DG900|DG1000|DG1800|MN27|WCC0915)$/;
 /* for people who sleep there (495-sleep-kit.js) */
 const SLP_SHAPES=/^slp[bkdlwsmtcn]$/;
@@ -40,4 +42,4 @@ const SLP_LIB_CSV='\nBED9020,Single bed 900 x 2000,Bedroom,slpb,900,2000,800,,0,
 const FIRE_LIB_CSV='\nHREEL,Hose reel,Plant,fhr,700,250,700,,0,0,0,yes,,,,Fire protection,wall,700\nFEXT,Fire extinguisher,Plant,fex,180,180,520,,0,0,0,yes,,,,Fire protection,wall,600\nLVAL,Landing valve (rising main),Plant,flv,180,200,240,,0,0,0,yes,,,,Fire protection,wall,850\nBRIN,"Breeching inlet, 4-way",Plant,fbi,600,200,450,,0,0,0,yes,,,,Fire protection,wall,700\nMCP,"Call point, break glass",Electrical,fcp,90,60,90,,0,0,0,yes,,,,Fire alarm,wall,955\nFBELL,Fire alarm bell,Electrical,fbl,150,60,150,,0,0,0,yes,,,,Fire alarm,wall,2300\nFSND,Fire alarm sounder with flashing light,Electrical,fsd,130,100,130,,0,0,0,yes,,,,Fire alarm,wall,2200\nFAP,Fire alarm panel,Electrical,fap,600,200,800,,0,0,0,yes,,,,Fire alarm,wall,1000';
 const FIRE_LIB_CODES=/^(HREEL|FEXT|LVAL|BRIN|MCP|FBELL|FSND|FAP)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV()+KIT_LIB_CSV+SHOP_LIB_CSV+SLP_LIB_CSV+FIRE_LIB_CSV;/* 495-shop-kit.js */
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV()+KIT_LIB_CSV+SHOP_LIB_CSV+SLP_LIB_CSV+FIRE_LIB_CSV+VEH_LIB_CSV;/* 495-shop-kit.js */

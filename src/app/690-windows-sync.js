@@ -22,7 +22,7 @@ function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;/* what is on
 function syncEq(a,b){if(JSON.stringify(a)===JSON.stringify(b))return true;const w=v=>Array.isArray(v)?v.map(w):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!==undefined)o[k]=w(v[k]);return o},{}):v;return JSON.stringify(w(a))===JSON.stringify(w(b))}
 function syncBusy(t){if(t!==curTab)return !!t.aiPend;/* a preview waiting on another tab: the change is merged in once it is kept or undone, as on the plan on screen */if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
-function syncApply(t,text){
+function syncApply(t,text){/* a tower comes packed from storage (012-store-pack.js) */text=store.text(text);
   let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
   const key='osk-tab-'+t.id,sy=raw._sync||null,h=SYNC_HIST[key];delete raw._sync;
   /* already seen (this window's own save, or one merged in before) */if(sy&&sy.rev&&(sy.rev===SYNC_REV[key]||h&&h.has(sy.rev)))return;

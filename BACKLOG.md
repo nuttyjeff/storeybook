@@ -400,3 +400,6 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
     - Order of work: A5 to A6 (answer, scored) before A8; then one discipline at a time, electrical first, because trunking and workstations already exist in the app.
 - [x] (Done 26 Dec 2026: designed whole it has no must-fix, and no floor is over the walk.) The owner's long camp sentence, designed whole, keeps one must-fix: the longest walk to an exit on L2 is 39.9 m where ARC-41 allows 30 m without sprinklers. Find a plan that meets it, or say it on the brief before the design with the choice a person has (another stair, sprinklers). Found 26 Dec 2026.
 - [ ] A whole design holds the page 1.5 to 1.6 s at its end on a busy machine: build the 3D view floor by floor. Found 26 Dec 2026.
+- [ ] A corridor that runs past its last way out (ARC-08) is a must-fix now, and nothing cures it by itself: shorten the corridor to the last door it serves, or move a stair. Seen on an office of 38.1 x 25.4 m, 24.9 m past. Found 26 Dec 2026.
+- [ ] An open office behind a full row of rooms is reached only through a meeting room where no room of the row has 2 m to spare: it is said, and not mended. Found 26 Dec 2026.
+- [ ] The plan on screen keeps its windows to be picked in a wall that is drawn as glass; the sheets, elevations and 3D leave them out. Found 26 Dec 2026.

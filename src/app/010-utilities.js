@@ -11,7 +11,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const num=(v,d)=>{const n=parseFloat(v);return isFinite(n)?n:(d===undefined?0:d)};
 const r1=v=>Math.round(v);
 const fmt=v=>Math.round(v).toLocaleString('en-SG');
-const store={off:false,get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(store.off)return false;try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const store={off:false,get(k){try{return store.text(localStorage.getItem(k))}catch(e){return null}},set(k,v){if(store.off)return false;try{localStorage.setItem(k,v);return true}catch(e){/* no room for a plan as it is: with what is alike written once (012-store-pack.js) */if(!/^osk-tab-/.test(k))return false;try{const p=packText(v);if(!p)return false;localStorage.setItem(k,p);packKeep(p,v);return true}catch(e2){return false}}},/* a text from storage as it was stored */text:v=>typeof v==='string'&&v[0]==='\u0001'?packKeep(v):v,del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* 5.0.0 keeps its own copy of everything in this browser (osk- keys and the storeybook-sku database) so it could be tried beside 4.6.
    The first time it opens, it brings 4.6's tabs, settings, library and clipboard across (Jeff, 26 Nov 2026): anything 5.0.0 already has
    under the same name is kept, 4.6's tabs are added to any already open, and 4.6's own copy is left exactly as it was. My plans follow in PLANS.
