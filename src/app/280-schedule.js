@@ -2,7 +2,10 @@
 /* places to work: a bench counts for the people it seats, a desk with no seats of its own for one */
 const wsPlaces=L=>L.reduce((a,o)=>a+(o.cat==='Workstation'?Math.max(1,Math.round(+o.seats||1)):0),0);
 /* the rooms drawn straight inside room o (not those inside a room that is itself inside it): their floor is theirs and not o's */
-function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>q.pts.every(p=>pointInPoly(p[0],p[1],z.pts)),me=A(o),B=bboxPts(o.pts),/* a first look by the box */at=q=>{const p=q.pts[0];return p&&p[0]>=B.x0-1&&p[0]<=B.x1+1&&p[1]>=B.y0-1&&p[1]<=B.y1+1},kids=rooms.filter(q=>q!==o&&q.pts&&at(q)&&A(q)<me-1&&in_(q,o));return kids.filter(q=>!kids.some(z=>z!==q&&A(z)>A(q)&&in_(q,z)))}
+/* outline q within outline z. A corner on z's own line is in it, whichever side it is on (a room drawn into a corner of another); what fills a notch of z touches it all round and is not in it */
+function roomWithin(q,z){const on=(x,y)=>pointInPoly(x,y,z)||z.some((a,i)=>segDist(x,y,a,z[(i+1)%z.length])<5);if(!q.every((p,i)=>{const n=q[(i+1)%q.length];return on(p[0],p[1])&&on((p[0]+n[0])/2,(p[1]+n[1])/2)}))return false;
+  /* and a point well inside q */for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<20)continue;const nx=-(b[1]-a[1])/L*8,ny=(b[0]-a[0])/L*8,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;for(const s of[1,-1])if(pointInPoly(x+nx*s,y+ny*s,q))return pointInPoly(x+nx*s,y+ny*s,z)}return true}
+function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>roomWithin(q.pts,z.pts),me=A(o),B=bboxPts(o.pts),/* a first look by the box */at=q=>{const p=q.pts[0];return p&&p[0]>=B.x0-1&&p[0]<=B.x1+1&&p[1]>=B.y0-1&&p[1]<=B.y1+1},kids=rooms.filter(q=>q!==o&&q.pts&&at(q)&&A(q)<me-1&&in_(q,o));return kids.filter(q=>!kids.some(z=>z!==q&&A(z)>A(q)&&in_(q,z)))}
 /* a room's floor less the rooms drawn inside it, m² */
 const roomNet=(o,rooms)=>Math.max(0,Math.abs(polyArea(o.pts))-roomsIn(o,rooms).reduce((a,k)=>a+Math.abs(polyArea(k.pts)),0))/1e6;
 /* the whole building's table: with more than one floor, and always on the roof, where the plan holds the roof's things and none of the rooms */
