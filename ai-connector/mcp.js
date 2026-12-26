@@ -18,7 +18,7 @@ export const TOOLS = [
     floor: str('Floor name such as L2, B1 or roof. The open floor if left out', 12),
     parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
     ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these things, in full' },
-    show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view in StoreyBook to this, when they ask to see something. It never changes the plan. They see a line with a way back, and while they are busy a button offers it instead. Answers with the version, not the plan', properties: {
+    show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view in StoreyBook to this, when they ask to see something. It never changes the plan. They see a line with a way back, and while they are busy, or if they want to be asked first, a button offers it instead. Answers with the version, not the plan', properties: {
       view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: the building going up, trade by trade' },
       floor: str('Such as L2, B1 or roof', 12), room: str('Name or id of a room to go to', 60),
       discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'everything'], description: 'Only this one; everything brings all back' },
