@@ -24,7 +24,7 @@ const CF={
   bbq:{n:'Barbecue pits with a table',re:/\b(?:bbq|barbecue|barbeque)(?: (?:pits?|pavilions?|areas?|corners?))?\b/,sh:'xbbq',rank:7,far:['play'],near:['lawn']},
   pavilion:{n:'Pavilion',re:/\b(?:pavilions?|gazebos?|cabanas?)\b/,sh:'xpavil',rank:8,near:['pool','lawn']},
   play:{n:'Playground',re:/\bplay ?grounds?\b|\b(?:children'?s?|kid'?s?) play(?: ?area)?\b|\bplay area\b/,sh:'xplay',rank:5,near:['kids'],far:['bin','substation']},
-  lawn:{n:'Lawn',re:/\b(?:(?:activity|event|central|yoga|picnic) )?lawns?\b/,size:[[14000,10000],[9000,7000]],rank:9,make:(w,d)=>({w,d,parts:[Object.assign(cfPart('xpave',0,0,w,d,0,{joint:0},'Lawn'),{col:'#7fa35a',h:40})]})},
+  lawn:{n:'Lawn',re:/\b(?:(?:activity|event|central|yoga|picnic) )?lawns?\b/,size:[[14000,10000],[9000,7000]],rank:6,make:(w,d)=>({w,d,parts:[Object.assign(cfPart('xpave',0,0,w,d,0,{joint:0},'Lawn'),{col:'#7fa35a',h:40})]})},
   beds:{n:'Garden beds',re:/\b(?:garden|flower|planting|herb) ?(?:beds?|gardens?)\b|\bcommunity garden\b/,size:[[9000,5000]],rank:10,near:['lawn'],make:(w,d)=>({w,d,parts:[-1,0,1].map(k=>cfPart('xbed',0,k*d*0.36,w,Math.min(1200,d*0.24),0))})},
   hammock:{n:'Hammocks',re:/\bhammocks?(?: (?:garden|deck))?\b/,sh:'xhamm',rank:11,near:['lawn']},
   swing:{n:'Swing seats',re:/\bswing (?:seats?|garden)\b/,sh:'xhamm',op:{kind:1},rank:11,near:['lawn']},
