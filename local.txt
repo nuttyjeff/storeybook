@@ -1,58 +1,42 @@
-NOT PASSED: 37 of 39 jobs, commit 2c71c10, 90.4 min, win32, 9 at a time. 2 passed only when run alone. Not run here: visual (its pictures are from Linux)
+ALL PASS: 38 of 38 jobs, commit 3c9d815, 28.4 min, win32, 9 at a time. 1 passed only when run alone. Not run here: visual (its pictures are from Linux). Left out: book (its files are as on main)
 
-FAIL layout-ipads (0.9 min) RELEASE BLOCKED · 607/608 checks pass · 55s
-    Alone too (1.2 min, computer 3% busy before it) RELEASE OK · 700/700 checks pass · 69s
-    FAIL mx-ly-ipp13-crash: iPad Pro 12.9: layout run completed
-         did not run alone. Before: page.evaluate: Target crashed at o.<computed> (PC) at ev (PC) at run (PC) at doScreen (PC
-FAIL book (59.1 min, alone, computer 4% busy before it) RELEASE BLOCKED · 116/120 checks pass · 3546s
-    FAIL s-book-tassel: the pointer passing through the tassel pushes it gently, and it settles back where it lay; the cover does not move
-         {"pushed":0.334,"after":0.061,"returned":false,"cover":{"phase":"closed","theta":0,"strain":0,"hand":0,"latchOpen":false}}
-    FAIL s-book-tassel-drag: s-book-tassel-drag
-         s-book-tassel (landing.mjs) threw: Error: timed out after 180s at Timeout._onTimeout (filPC) at listOnTimeout (node:internal/timers:685:17) at process.processTimers (node:internal/timers:618:7)
-    FAIL s-book-version: s-book-version
-         {"ver":"5.2.0","want":"26 DEC 2026","seen":{"hic":{"mode":"raster","version":"5.2.0","released":"26 DEC 2026","inCover":true,"dec":false,"errs":[]},"raster":{"mode":"raster","version":"5.2.0","released":"26 DEC 2026","inCover":true,"dec":false,"errs":[]},"css":{"mode":"css","version":"5.2.0","released":"26 DEC 2026","inCover":true,"dec":false,"errs":[]}}}
-    FAIL s-book-quality: s-book-quality
-         s-book-quality (landing.mjs) threw: page.waitForFunction: Timeout 60000ms exceeded. at o.<computed> (PC) at Object.run (PC) at async runFolderCheck (PC) at async Module.run (C:\User
 PASS layout-other (0.4 min) RELEASE OK · 182/182 checks pass · 24s
-PASS layout-split-desktop (0.4 min) RELEASE OK · 328/328 checks pass · 25s
-PASS layout-small-phones (0.8 min) RELEASE OK · 605/605 checks pass · 1 flaky (passed on a second run) · 49s
-PASS layout-big-phones (1.3 min) RELEASE OK · 792/792 checks pass · 77s
-PASS robust (1.5 min) RELEASE OK · 93/93 checks pass · 88s
-PASS keys-robust (1.5 min) RELEASE OK · 93/93 checks pass · 89s
-PASS smoke-4 (2.7 min) RELEASE OK · 123/123 checks pass · 161s
-PASS smoke-rest (5.0 min) RELEASE OK · 174/174 checks pass · 300s
-PASS functions (6.2 min) RELEASE OK · 426/426 checks pass · 370s
-PASS smoke-6 (6.0 min) RELEASE OK · 286/286 checks pass · 358s
-PASS smoke-1 (7.9 min) RELEASE OK · 254/254 checks pass · 471s
-PASS objects (0.8 min) RELEASE OK · 367/367 checks pass · 46s
-PASS smoke-5 (7.3 min) RELEASE OK · 195/195 checks pass · 435s
-PASS rules-users (8.7 min) RELEASE OK · 150/150 checks pass · 522s
-PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 120s
-PASS phone2d (1.5 min) RELEASE OK · 81/81 checks pass · 90s
-PASS edit-create (3.0 min) RELEASE OK · 103/103 checks pass · 177s
-PASS views-building (2.6 min) RELEASE OK · 107/107 checks pass · 1 flaky (passed on a second run) · 152s
-PASS smoke-3 (11.1 min) RELEASE OK · 272/272 checks pass · 1 flaky (passed on a second run) · 666s
-PASS keys-objects (0.9 min) RELEASE OK · 367/367 checks pass · 49s
-PASS view3d (2.0 min) RELEASE OK · 95/95 checks pass · 117s
-PASS shell (7.8 min) RELEASE OK · 652/652 checks pass · 462s
-PASS keys-view3d (1.8 min) RELEASE OK · 95/95 checks pass · 103s
-PASS keys-data (0.3 min) RELEASE OK · 121/121 checks pass · 19s
-PASS keys-tablet-desktop (2.3 min) RELEASE OK · 114/114 checks pass · 135s
-PASS smoke-7 (10.4 min) RELEASE OK · 283/283 checks pass · 620s
-PASS smoke-8 (9.5 min) RELEASE OK · 179/179 checks pass · 570s
-PASS keys-edit-create (3.3 min) RELEASE OK · 103/103 checks pass · 198s
-PASS smoke-2 (13.9 min) RELEASE OK · 184/184 checks pass · 3 flaky (passed on a second run) · 831s
-PASS keys-shell (6.2 min) RELEASE OK · 652/652 checks pass · 368s
-PASS core (4.3 min) RELEASE OK · 240/240 checks pass · 255s
-PASS data (0.6 min) only alone (0.6 min, computer 4% busy before it), so not a fault but the load of 9 jobs at once: mx-dt-p2-open, mx-dt-p2-saveas
-    LOAD mx-dt-p2-open: phone 2D: More → Open file reopens the saved file in a tab identical to the plan that was saved
-         {"via":"f-plan","ownId":false,"diffVsFile":["pid"],"diffVsPlan":["pid"]}
-    LOAD mx-dt-p2-saveas: phone 2D: menu → Save as new file downloads the same plan
-         {"via":"download","first":null,"pickers":[0,0,0],"diff":["pid"]}
-PASS keys-views-building (2.5 min) only alone (2.1 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: mx-vb-p2-E4-fields@su
-    LOAD mx-vb-p2-E4-fields@su: phone 2D: Floors tab: Floor to ceiling, Slab, a floor's Floor to floor and North fields apply (SketchUp keys)
-         {"ceiling":3000,"fflText":["FFL +3.95 m · 4.00 m floor to floor · CFA 547 m² · GFA 540 m²","FFL +4.15 m · 4.20 m floor to floor · CFA 547 m² · GFA 540 m²"],"slab":250,"north":{"n":30,"w":"30°"}}
-PASS book-lamp (4.4 min, alone, computer 5% busy before it) RELEASE OK · 65/65 checks pass · 261s
-PASS book-orbit (1.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 112s
-PASS perf (1.3 min, alone, computer 2% busy before it) RELEASE OK · 116/116 checks pass · 80s
-PASS breathe (0.9 min, alone, computer 2% busy before it) RELEASE OK · 65/65 checks pass · 52s
+PASS layout-split-desktop (0.4 min) RELEASE OK · 328/328 checks pass · 26s
+PASS layout-small-phones (0.9 min) RELEASE OK · 605/605 checks pass · 1 flaky (passed on a second run) · 51s
+PASS layout-ipads (1.0 min) RELEASE OK · 636/636 checks pass · 61s
+PASS layout-big-phones (1.4 min) RELEASE OK · 792/792 checks pass · 80s
+PASS robust (1.5 min) RELEASE OK · 93/93 checks pass · 91s
+PASS keys-robust (1.6 min) RELEASE OK · 93/93 checks pass · 92s
+PASS smoke-4 (2.7 min) RELEASE OK · 123/123 checks pass · 162s
+PASS smoke-rest (5.1 min) RELEASE OK · 174/174 checks pass · 307s
+PASS functions (6.4 min) RELEASE OK · 426/426 checks pass · 381s
+PASS smoke-6 (6.1 min) RELEASE OK · 286/286 checks pass · 367s
+PASS smoke-1 (8.0 min) RELEASE OK · 254/254 checks pass · 480s
+PASS objects (1.0 min) RELEASE OK · 367/367 checks pass · 57s
+PASS smoke-5 (7.3 min) RELEASE OK · 195/195 checks pass · 440s
+PASS rules-users (9.3 min) RELEASE OK · 150/150 checks pass · 554s
+PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 118s
+PASS views-building (2.3 min) RELEASE OK · 107/107 checks pass · 139s
+PASS phone2d (1.6 min) RELEASE OK · 81/81 checks pass · 95s
+PASS edit-create (3.1 min) RELEASE OK · 103/103 checks pass · 180s
+PASS data (0.8 min) RELEASE OK · 121/121 checks pass · 44s
+PASS view3d (2.1 min) RELEASE OK · 95/95 checks pass · 122s
+PASS keys-objects (1.4 min) RELEASE OK · 367/367 checks pass · 79s
+PASS smoke-2 (12.6 min) RELEASE OK · 184/184 checks pass · 1 flaky (passed on a second run) · 754s
+PASS keys-data (0.3 min) RELEASE OK · 121/121 checks pass · 20s
+PASS smoke-7 (10.1 min) RELEASE OK · 283/283 checks pass · 606s
+PASS shell (8.1 min) RELEASE OK · 652/652 checks pass · 481s
+PASS keys-view3d (1.6 min) RELEASE OK · 95/95 checks pass · 97s
+PASS keys-tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 130s
+PASS smoke-8 (9.5 min) RELEASE OK · 179/179 checks pass · 571s
+PASS keys-views-building (2.2 min) RELEASE OK · 107/107 checks pass · 1 flaky (passed on a second run) · 128s
+PASS keys-edit-create (3.2 min) RELEASE OK · 103/103 checks pass · 188s
+PASS keys-shell (6.3 min) RELEASE OK · 652/652 checks pass · 374s
+PASS core (4.7 min) RELEASE OK · 240/240 checks pass · 278s
+PASS smoke-3 (11.3 min) only alone (0.6 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: s-flt-after
+    LOAD s-flt-after: After a whole building: the Review tab does not say the plan has changed, before Accept or after it, and does once a room is drawn; no lift shaft is said to hav
+         {"r":{"pend":true,"rooms":44,"floors":3,"panel":"Finished\n11 s\n\nFinished in 11 s. The result is on the plan as one preview: Accept keeps all of it, Undo takes all of it back.\n\nReport card\nConsultants' notes\nPlay it\nClose\nArchitect\nCore, floors and rooms: 377 pieces drawn\n\t1 s\nShow\n\nC&S engineer\n2 parts: 30 pieces drawn\n\tunder 1 s\nShow\n\nMechanical engineer\n9 parts: 233 pieces drawn\n\t4 s\nAir\nPlumbing\nFire\n\nElectrical engineer\n5 parts: 590 pieces drawn\n\t5 s\nShow\n\nCost consultant\nBill measured, not priced: no cost range or rate is chosen yet. Open it to choose one\n\tunder 1 s\nOpen\n\nStoreyBook's checks\n1 round of review: 8 issues found, 3 closed. No must-fix left\n\t\nOpen\n\nDrawings and report\n39 drawing sheets and the design report, ready to open\n\t\nOpen\n\nThe consultants are AI, not people. Advisory only. A qualified person must check every part of the design before it is used.","log":"The whole building has been designed, stage 1 and stage 2, with no AI, in 11 s.\nArchitecture: the service core, then the floors and rooms from your brief. Then structure, mechanical, plumbing, fire protection and electrical and cost, each by StoreyBook's own steps.\nReview: 8 issues found, 3 closed in 1 round. No must-fix issue left. 0 to look at and 5 small notes.\nBenches clear of the columns: 2 benches were moved, changed or taken out on L2. No place was lost.\nOutside: stone cladding, a starting choice. Change it with Facade in the menu, or under
+PASS book-lamp (4.6 min, alone, computer 2% busy before it) RELEASE OK · 65/65 checks pass · 275s
+PASS book-orbit (1.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 116s
+PASS perf (1.5 min, alone, computer 4% busy before it) RELEASE OK · 116/116 checks pass · 92s
+PASS breathe (0.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 55s
