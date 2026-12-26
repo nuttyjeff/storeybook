@@ -40,8 +40,20 @@ const FONTS={windows:['Carlito Regular','Carlito Bold','106%','102%','23.7%'],wi
 const FONT_ON=async([l,bold,sizeAdjust,ascentOverride,descentOverride])=>{for(const[n,weight]of[[l,'1 500'],[bold,'501 1000']])for(const f of['Segoe UI Variable Text','Segoe UI']){const F=new FontFace(f,`local("${n}")`,{weight,sizeAdjust,ascentOverride,descentOverride});document.fonts.add(F);F.load().catch(()=>{window.__noFont=n;console.error('SB_FONT: '+n+' is not on this machine')})}};
 if(process.env.SB_FONT&&!FONTS[process.env.SB_FONT])throw new Error('SB_FONT is one of '+Object.keys(FONTS).join(', '));
 export async function browser(){const b=await PW[ENGINE].launch(ENGINE==='chromium'?{args:GL}:{});
-  const wctx=c=>{const np=c.newPage.bind(c);c.newPage=async(...a)=>watch(await np(...a));return c};
+  const wctx=c=>{const np=c.newPage.bind(c);c.newPage=async(...a)=>watch(await np(...a));const cs=c.newCDPSession.bind(c);c.newCDPSession=async t=>finger(t,await cs(t));return c};
   const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);await c.addInitScript(l=>{window.__sbSample=l},SAMPLE_2025);if(process.env.SB_FONT)await c.addInitScript(FONT_ON,FONTS[process.env.SB_FONT]);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
+/* the scripted finger, kept to what a person's does where a busy computer showed the difference (a Windows PC with nine jobs, 26 Dec 2026: taps after a drag did
+   nothing, and a drag stopped after its first step). A drag comes to rest before it lifts: lifted at full speed it is a flick, and the browser takes the next tap
+   as the one that stops it. And a finger comes down on what is on screen: after a pause or a drag it waits until the page has drawn (half a second at most, so that
+   slow 3D is not held up); before that the browser still goes by the page as it was, a sheet that has just closed over the plan, say. The second tap of a double
+   tap waits for nothing. Events keep their order. SB_RAWTOUCH=1 leaves all this out */
+function finger(pg,cdp){if(process.env.SB_RAWTOUCH)return cdp;const raw=cdp.send.bind(cdp),nap=ms=>new Promise(r=>setTimeout(r,ms));let q=Promise.resolve(),from=null,last=null,far=false,flew=true,endAt=0;
+  const one=async p=>{const t=p.touchPoints||[];
+    if(p.type==='touchStart'){if(!from){if(!p.timestamp&&(flew||Date.now()-endAt>250)&&typeof pg.evaluate==='function')await Promise.race([drawn(pg).catch(()=>{}),nap(500)]);from=t[0];far=false}last=t}
+    else if(p.type==='touchMove'){last=t;if(from&&t[0]&&Math.hypot(t[0].x-from.x,t[0].y-from.y)>10)far=true}
+    else{if(far&&last&&p.type==='touchEnd'&&!t.length)for(let i=0;i<2;i++){await nap(50);await raw('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:last})}if(!t.length){flew=far;from=null;endAt=Date.now()}}
+    return raw('Input.dispatchTouchEvent',p)};
+  cdp.send=(m,p)=>{if(m!=='Input.dispatchTouchEvent')return raw(m,p);const r=q.then(()=>one(p));q=r.catch(()=>{});return r};return cdp}
 /* how busy this computer is, over ms: 0 idle, 1 all of it at work. From the processor's own counters, since the load average is always 0 on Windows (a check that went
    by it took a PC with nine jobs on it for a quiet one: 26 Dec 2026) */
 export const busy=async(ms=2000)=>{const at=()=>os.cpus().reduce((a,c)=>{const t=c.times,all=t.user+t.nice+t.sys+t.idle+t.irq;return[a[0]+all-t.idle,a[1]+all]},[0,0]),a=at();await new Promise(r=>setTimeout(r,ms));const b=at();return Math.round((b[0]-a[0])/Math.max(1,b[1]-a[1])*100)/100};
