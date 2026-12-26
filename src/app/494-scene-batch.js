@@ -13,7 +13,7 @@ let mat3Old=[];const mat3Drop=m=>{mat3Old.push(m)};/* the last material that use
 let mat3Pin=[];function mat3Next(){const l=mat3Old,R=T3&&T3.renderer;mat3Old=[];new Set(l).forEach(m=>{const p=R&&R.properties&&R.properties.get(m).currentProgram;if(p&&p.usedTimes===1){if(!mat3Pin.includes(m))mat3Pin.push(m);if(mat3Pin.length>16)mat3Pin.shift().dispose()}else m.dispose()})}
 function furnitureShared(o,g,K,cache){
   if(o.faces)return furnitureModel(o,g,K);
-  const G=cache.__geo||(cache.__geo=new Map());let key;try{key=JSON.stringify(Object.assign({},o,{id:0,x:0,y:0,r:0,gid:0,label:0}))}catch(e){return furnitureModel(o,g,K)}
+  const G=cache.__geo||(cache.__geo=new Map());let key;try{key=JSON.stringify(Object.assign({},o,{id:0,x:0,y:0,r:0,gid:0,label:o.shape==='xsign'?o.label:0}))}catch(e){return furnitureModel(o,g,K)}
   const had=G.get(key);if(had){had.forEach(m=>g.add(m.clone()));return}
   furnitureModel(o,g,K);let fi=0;g.traverse(m=>{if(m.isMesh)m.userData.fid=fi++});mergeItemGroup(g,K.THREE);
   /* a copy shares the shapes and materials and has its own place, face numbers and visibility */G.set(key,g.children.slice())}

@@ -18,7 +18,7 @@ function buildRoofSite(group,gY,K){const{THREE,mat,s,dark}=K,b=S.bld;if(!b||!LY(
     if(o.t==='item'){const g=new THREE.Group();g.position.set(o.x*s,gY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;group.add(g);try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}return}
     if(!o.pts||o.pts.length<2)return;const Pp=wallPathPts(o).slice();if(o.closed)Pp.push(Pp[0]);
     const put=(geo,m,x,y,z,ry)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,(y+gY)*s,z*s);if(ry)me.rotation.y=ry;me.receiveShadow=true;me.castShadow=o.site==='fence';group.add(me)};
-    if(o.site==='boundary'){const bm=mat(o.col||'#2e8b57');spBnd3D(o,(L,w,x,z,ry)=>put(new THREE.BoxGeometry(L*s,30*s,w*s),bm,x,16,z,ry));return}
+    if(o.site==='road'&&grndRoad(group,o,site,K,gY)||o.site==='fence'&&grndFence(group,o,site,K,gY))return;if(o.site==='boundary'){const bm=mat(o.col||'#2e8b57');spBnd3D(o,(L,w,x,z,ry)=>put(new THREE.BoxGeometry(L*s,30*s,w*s),bm,x,16,z,ry));return}
     if(o.site==='road'){const wd=o.th||6000,asp=mat(o.col||(dark?'#3a3f45':'#5b6168'));
       for(let i=0;i<Pp.length-1;i++){const a=Pp[i],bp=Pp[i+1],L=Math.hypot(bp[0]-a[0],bp[1]-a[1]);if(L<1)continue;const ry=-Math.atan2(bp[1]-a[1],bp[0]-a[0]);put(new THREE.BoxGeometry(L*s,25*s,wd*s),asp,(a[0]+bp[0])/2,2.5,(a[1]+bp[1])/2,ry)}return}
     const H=+o.h||2400,post=mat(o.col||(dark?'#5a6a5a':'#3f5545')),mesh=mat(o.col||(dark?'#6f8a77':'#4d6b57'),{transparent:true,opacity:0.45,side:THREE.DoubleSide});
@@ -97,7 +97,7 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
       const n=Math.max(2,Math.round(w/150));for(let i=1;i<n;i++){const x=-hw+i*w/n;box(x-12,-12,x+12,12,80,H-60,st)}return}
     if(shp==='boom'){const pw=Math.min(400,w*0.1);box(-hw,-hd,-hw+pw,hd,0,H,M('#e9e6df'));const n=Math.max(2,Math.round((w-pw)/500));for(let i=0;i<n;i++){const x0=-hw+pw+i*(w-pw)/n;box(x0,-40,x0+(w-pw)/n,40,H-180,H-100,M(i%2?'#f4f4f0':'#d2402f'))}return}
     if(shp==='parking'){/* 16 mm over a floor that is drawn forward: from afar it has to be too, or only its shadow is left */const PO=bldView?{}:{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-50},ln=M('#f2f2ee',bldView?{}:Object.assign({},PO,{polygonOffsetFactor:-4,polygonOffsetUnits:-60}));box(-hw,-hd,hw,hd,-10,16,M(dark?'#3a3f45':'#5b6168',PO));box(-hw,-hd,-hw+100,hd,16,22,ln);box(hw-100,-hd,hw,hd,16,22,ln);box(-hw,hd-100,hw,hd,16,22,ln);return}
-    if(/guard/.test(nm)){box(-hw,-hd,hw,hd,0,H-250,M('#e8e4dc'));box(-hw-300,-hd-300,hw+300,hd+300,H-250,H,M('#5b6168'));box(-hw*0.75,hd-10,hw*0.75,hd+10,1000,H-600,M('#2c3e50',{metalness:0.3,roughness:0.2}));return}
+    if(/guard/.test(nm)){if(landOn()&&shp==='rect'&&!o.col){grndGuard(o,g,K);return}box(-hw,-hd,hw,hd,0,H-250,M('#e8e4dc'));box(-hw-300,-hd-300,hw+300,hd+300,H-250,H,M('#5b6168'));box(-hw*0.75,hd-10,hw*0.75,hd+10,1000,H-600,M('#2c3e50',{metalness:0.3,roughness:0.2}));return}
     if(shp==='round'){cyl(hw,0,H,0,0,M('#c9ccd0'),null,16);cyl(hw,H-180,H-120,0,0,M('#e8b400'),null,16);return}}
   /* cabinet body with fronts (doors or drawers) drawn as panels with seams and handles */
   const cabinet=(y0,y1,body,front,fronts,handle)=>{box(-hw,-hd,hw,hd-18,y0,y1,body);
