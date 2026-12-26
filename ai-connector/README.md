@@ -16,11 +16,11 @@ planner and checks, leaves pins and proposes changes. Proposals show as a previe
   each sign-in's own seal secret, and never a plan.
 - `worker.js`, `wrangler.toml`: the Worker that holds that class. It has no public address.
 - `common.js`: the limits, in one place. They are starting values, not from a source.
-- The app's side is `src/app/582-ai-connector-agents.js`, `583-ai-connector-guard.js` (what keeps the person in charge of a change), `583-ai-connector.js` and `584-ai-connector-link.js`. Since 5.2.0 it is shown to everyone on the website, and suggested first where the site has it. `?aiconnector=0` in the address puts it away; a copy opened from a file has none.
+- The app's side is `src/app/582-ai-connector-agents.js`, `583-ai-connector-guard.js` (what keeps the person in charge of a change), `583-ai-connector.js` and `584-ai-connector-link.js`. Since 6.0.0 it is shown to everyone on the website, and suggested first where the site has it. `?aiconnector=0` in the address puts it away; a copy opened from a file has none.
 
 **Nothing without the binding.** Every address answers 404 until the Pages project has a Durable Object binding named `LINK` to the class `Link` of the Worker
 `storeybook-ai-connector`. Deploying the Worker and adding the binding are the owner's decisions; the steps are under "Put it on the live site" below. There is no secret to set.
-**The live site** answers too since 5.2.0 (owner, 25 December 2026), once the binding is under Production. Until then the page is sound: it asks once, is told 404, and says "Not available on this site"
+**The live site** answers too since 6.0.0 (owner, 25 December 2026), once the binding is under Production. Until then the page is sound: it asks once, is told 404, and says "Not available on this site"
 beside AI Connector (MCP) in the assistant. Nothing suggests it, and nobody can start a link. With `LIVE_SITE` in `common.js` set to false the live site is shut whatever is bound.
 
 **Who may sign in.** Three kinds, each shown to the person before they press Connect:
@@ -111,7 +111,7 @@ Only with the owner's go for the release. The Worker is the one the preview uses
    figures hold (20,000 for one link). The old Worker and the new pages work together, and so do the new Worker and old pages. Open lines drop for a moment and come back by themselves.
 2. **Bind it under Production.** Pages project > Settings > choose the environment **Production** > Bindings > Add > Durable Object. Variable name `LINK`, namespace `storeybook-ai-connector`, class `Link`.
 3. **Look at the text setting** `SB_DEPLOYMENT` under Production: `live`.
-4. **Make a new deployment of the live site.** A binding counts for new deployments only: merge to `release`, or press Retry deployment on the last one. The code must be 5.2.0 or later.
+4. **Make a new deployment of the live site.** A binding counts for new deployments only: merge to `release`, or press Retry deployment on the last one. The code must be 6.0.0 or later.
 5. **Look.** On `storeybook.pages.dev`: `/.well-known/oauth-authorization-server` gives 200 and JSON whose `issuer` is `https://storeybook.pages.dev`; a POST to `/api/ai-connector/mcp` gives 401.
    Open the site: assistant > Connection shows "Suggested" beside AI Connector (MCP). Without the binding the first address gives 404 and the line there says "Not available on this site".
 

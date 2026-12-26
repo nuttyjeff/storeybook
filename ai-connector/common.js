@@ -1,6 +1,6 @@
 /* AI Connector: the numbers and small helpers the Functions (service.js) and the link object (link.js) share. No secret is kept here or needed anywhere:
    every token is random and only its SHA-256 is stored. One thing is stored as it is: each sign-in's own seal secret (link.js), which signs nobody in by itself */
-/* the connector on the live site: on since 5.2.0 (owner). It still answers 404 there until the binding LINK is under Production. Set to false, a live deployment answers 404
+/* the connector on the live site: on since 6.0.0 (owner). It still answers 404 there until the binding LINK is under Production. Set to false, a live deployment answers 404
    to every address of it whatever is bound (service.js): one of the ways to take it away (README.md) */
 export const LIVE_SITE = true;
 export const LIMITS = {
