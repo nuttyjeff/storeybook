@@ -8,6 +8,8 @@ None.
 
 ## Answered
 
+- **26 Dec 2026 · 5.3.0 widened.** The owner: "for 5.3.0, continue with the full bug hunt, fix everything, they release can wait. also keep working on the AI assistants to improve them and also the building condo from sales kit - add functions to the app where necessary. the details menu on the right also needs some organisation, lets have a whole app organisation management and rethink how we want people to use the app too. some menus like floors are just WAY too long". Four more sales kits given for tests (private). The bug fixes and the 3D speed fix go into 5.3.0, not a 5.2.1, unless the owner asks for one.
+- **26 Dec 2026 · Release 5.2.0.** The owner: "release 5.2.0 without it" (their own test of a linked Claude). Live 22:42 Singapore time, with the LINK setting under Production.
 - **26 Dec 2026 · How much is tested before a merge.** Asked: match the test to the change for merges to main, and keep the full test for releases to the live site. The risk told: a fix can break an area nobody expected and reach main before the full test finds it. The owner: "yes, switch to that rule". Written into CLAUDE.md. Can be changed back at any time.
 - **26 Dec 2026 · Release 5.2.0 and the connector on the live site.** Asked: the go to add the connector's setting to the live site in Cloudflare and release 5.2.0, once the full test passes and the owner's own Claude test works. The owner: "yes, go ahead once the tests pass". Covers this release and this one Cloudflare setting (LINK under Production) only.
 - **26 Dec 2026 · 5.3.0.** The owner: after 5.2.0, everything a condominium has (pool, gym, tennis court and so on), so that one can be built by uploading a sales kit.
