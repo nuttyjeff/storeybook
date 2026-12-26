@@ -18,7 +18,7 @@ function walkStart(opt){
   const dir=new THREE.Vector3();camera.getWorldDirection(dir);
   WALK.on=true;WALK.gz=0;WALK.roof=false;WALK.joy=null;if(T3&&T3.controls)T3.controls.enabled=false;const jy=$('#joy');if(jy)jy.hidden=!TOUCH;try{build3D()}catch(e){}WALK.pos=[st[0],st[1]];WALK.yaw=opt&&opt.yaw!=null?opt.yaw:Math.atan2(-dir.x,-dir.z);WALK.pitch=0;WALK.z=0;WALK.vz=0;WALK.keys.clear();WALK.last=performance.now();
   controls.enabled=false;camera.fov=70;camera.near=0.05;camera.far=500;camera.updateProjectionMatrix();
-  sel.clear();renderInspector();build3D();walkResolve(WALK.pos);
+  WALK.edgeSaid=null;sel.clear();renderInspector();build3D();walkResolve(WALK.pos);walkOnFloor(WALK.pos);
   /* the message that asked where to stand has been answered */$('#toast').hidden=true;$('#walk-hud').hidden=false;$('#walk-map').hidden=false;$('#main').classList.add('walking');$('#v3-top').style.display='none';$('#v3-persp').style.display='none';$('#v3-pov').style.display='';$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();mapBuild();$('#v3-walk').classList.add('on');$('#v3-walk').textContent='Exit walk';$('#b-walk').classList.add('on');updateHint();walkHud();
 }
 function walkStop(silent){WALK.roof=false;
@@ -98,7 +98,7 @@ function walkStep(){if(TOUCH&&WALK.on&&!!liftHere()!==!!WALK.hudLift)walkHud();
     const L=Math.hypot(f,r),fx=-Math.sin(WALK.yaw),fy=-Math.cos(WALK.yaw),rx=Math.cos(WALK.yaw),ry=-Math.sin(WALK.yaw),sp=walkPace(K.has('shift'),(fx*f+rx*r)/L,(fy*f+ry*r)/L)*dt*(WALK.joy&&!K.size?Math.min(1,L):1);
     const mx=(fx*f+rx*r)/L*sp,my=(fy*f+ry*r)/L*sp;const n=Math.max(1,Math.ceil(Math.hypot(mx,my)/(WALK.R/3)));
     for(let i=0;i<n;i++){const pp=WALK.pos.slice();WALK.pos[0]+=mx/n;WALK.pos[1]+=my/n;walkResolve(WALK.pos);
-      const gz0=WALK.gz||0;if(walkStairs(pp,gz0))break;
+      const gz0=WALK.gz||0;if(walkStairs(pp,gz0))break;/* above the ground, the edge of the floor (480-walk-edge.js) */if(walkEdge(pp,WALK.pos))walkEdgeSay();
       /* a step up or down of more than a riser is a wall or a drop: walk back */const g=walkGround(WALK.pos);if(Math.abs(g-gz0)>320){WALK.pos=pp;break}WALK.gz=g}}
   else WALK.gz=walkGround(WALK.pos);
   {const inL=!!walkLiftAt(WALK.pos);if(inL&&!WALK.inLift)toast(TOUCH?'In the lift — tap ▲ Floor up or ▼ Floor down':'In the lift — PageUp / PageDown to change floor');WALK.inLift=inL}
@@ -159,6 +159,6 @@ function mapDraw(){const M=WALK.map;if(!M)return;const cv=$('#walk-map canvas');
   /* person dot */
   g.fillStyle=col;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.stroke()}
 $('#walk-map').addEventListener('pointerdown',e=>{e.stopPropagation();const M=WALK.map;if(!M||!WALK.on)return;const r=e.currentTarget.querySelector('canvas').getBoundingClientRect();
-  WALK.pos=[(e.clientX-r.left-M.ox)/M.sc,(e.clientY-r.top-M.oy)/M.sc];walkResolve(WALK.pos)});
+  WALK.pos=[(e.clientX-r.left-M.ox)/M.sc,(e.clientY-r.top-M.oy)/M.sc];walkResolve(WALK.pos);walkOnFloor(WALK.pos)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{render()});
 
