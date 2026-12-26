@@ -18,7 +18,9 @@ function rnOf(m,f){m.rn=m.rn||new Map();if(!m.rn.has(f.id)){const M=rnFloor(f.na
 function rnNow(o){ensureBld(S);const l=bldLevel(S);return rnFloor(levelNames(S.bld)[l.id],S.objs,rnShared(S.bld,l)).get(o)||''}
 /* a number typed for a room on a floor: '' takes it off. Gives why not, or '' when it is set */
 function rnPut(o,t,name,objs,shared){t=rnTxt(t);if(!t){delete o.rno;return''}const pre=rnPre(name);if(new RegExp('^'+pre.replace(/[^A-Za-z0-9]/g,'')+'\\d{2,3}$').test(t))t=t.slice(pre.length);else if(shared&&t.startsWith(name+'-'))t=t.slice(name.length+1);
-  const was=o.rno;o.rno=t;const n=rnFloor(name,objs,shared),me=n.get(o),dup=[...n].find(([q,v])=>q!==o&&q.rno&&v===me);if(dup){if(was===undefined)delete o.rno;else o.rno=was;return`${me} is already the number of ${dup[0].name||'another room'}`}return''}
+  const was=o.rno;o.rno=t;const n=rnFloor(name,objs,shared),me=n.get(o),dup=[...n].find(([q,v])=>q!==o&&q.rno&&v===me);const far=dup?null:rnFar(objs,me);if(dup||far){if(was===undefined)delete o.rno;else o.rno=was;return dup?`${me} is already the number of ${dup[0].name||'another room'}`:`${me} is already the number of ${far[0]} on ${far[1]}. On ${name}, type the last two digits, or another number`}return''}
+/* a number on another floor that is the same: [room, floor] or null */
+function rnFar(objs,me){for(const s of wtStores(null)){if(s.objs===objs)continue;for(const f of s.on)for(const[r,n]of rnFloor(f,s.objs,!!s.ty&&s.on.length>1))if(n===me)return[r.name||'another room',f]}return null}
 /* the floors that begin the same as the first of them: said once on a sheet that several share */
 const rnNote=fs2=>fs2.length>1?`Room numbers are those of ${fs2[0].name}. On the other floors they begin with that floor's own number.`:'';
 /* ---- finishes ---- */
