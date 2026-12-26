@@ -1,0 +1,26 @@
+/* ================= a condominium from the kit form: the shared facilities, by name =================
+   There is one set of condominium facilities in the app: CF (497-condo-c-place.js). What a kit or a sentence names is found in it, takes its size when the form gives none, and is drawn as it:
+   a badminton court is no tennis court and a fitness corner no room. A shared room gets the furniture of its kind. */
+/* the place rules of the drawing (591-kit-d-land.js) go by a few kinds */
+const KIT_CFK={lap:'pool',leisure:'pool',kids:'pool',jacuzzi:'pool',splash:'play',play:'play',bbq:'bbq',pavilion:'pavilion',yoga:'pavilion',sun:'pavilion',guard:'guard',drop:'drop',bin:'bin',substation:'sub',genset:'sub',bikes:'sub',wash:'sub'},KIT_KCF={play:'play',bbq:'bbq',court:'basket',pavilion:'pavilion',lawn:'lawn',bin:'bin',sub:'substation',guard:'guard',drop:'drop',pool:'lap'};
+/* {cf: its key in CF or null, kind}: by its name first, then by the kind the form gives */
+function kitFacOf(k,name){k=String(k||'').replace(/_/g,' ');const old=kitFacKind(k,name);let cf=cfKey(name)||cfKey(k);if(!cf&&old!=='room')cf=KIT_KCF[old]||null;if(!cf&&/club ?house/i.test(name+' '+k))cf='clubhouse';if(!cf&&/reading|study|library|karaoke|dining|function/i.test(name+' '+k))cf=/karaoke|dining|function/i.test(name+' '+k)?'function':'lounge';
+  if(!cf)return{cf:null,kind:old};const F=CF[cf];return{cf,kind:F.path?'path':F.room?'room':CF_COURT[F.sh]?'court':KIT_CFK[cf]||'lawn'}}
+/* w x d when the form gives none. A pool is a middling one, and a clubhouse is one room here: its other rooms have names of their own in a kit */
+function kitFacSize(q){if(q.cf==='lap')return[25000,8000];if(q.cf==='clubhouse')return[14000,9000];if(q.cf)return CF[q.cf].path?[0,0]:cfSizes(q.cf)[0];return[9000,7000]}
+/* the piece with its front to the middle of the ground */
+const kitFront=(D,f)=>{const T=f.turn||0;if(!f.wait/* the form turned it */)return T;const c=[(D.towers[0].b[0]+D.towers[0].b[2])/2,(D.towers[0].b[1]+D.towers[0].b[3])/2],a=T*Math.PI/180,u=[-Math.sin(a),Math.cos(a)];return u[0]*(c[0]-f.x)+u[1]*(c[1]-f.y)<0?kitRot(T+180):T};
+function kitFacDraw(D,f){const T=f.turn||0,x={put:o=>S.objs.push(o),info:[],not(){},item:()=>[]};
+  if(f.kind==='pool'){const kid=f.cf==='kids',spa=f.cf==='jacuzzi',info=[];if(!f.pts){kitOut('xpave',f.x,f.y,f.w+3000,f.d+3000,{r:T,name:'Pool deck',h:40,col:'#c9b79a'});if(f.sun)kitOut('xsun',f.sun.x,f.sun.y,f.sun.n*1900,2300,{r:f.sun.r,op:{n:f.sun.n,par:Math.ceil(f.sun.n/2)}})}
+    poolCmd(Object.assign({depth:kid?500:spa?900:1400,shallow:kid?300:spa?900:1200,edge:300},f.pts?{outline:f.pts}:{x:f.x,y:f.y,w:f.w,d:f.d,rotation:T}),{put:o=>{o.name=f.name;if(!f.pts&&!f.said&&(kid||spa||f.cf==='leisure'))o.ring=spa?cfRingOct():cfRingBean();outNorm(o);S.objs.push(o)},info,not:()=>{}});return true}
+  if(f.kind==='guard')return kitGuard(D,f.name);if(f.kind==='drop')return !!D.road.length;if(!f.cf)return false;
+  let w=f.w,d=f.d,r=kitFront(D,f);/* a court is as long as it is however the form writes it */if(f.kind==='court'&&w>d){const v=w;w=d;d=v;r=kitRot(T+90)}cfDraw(f.cf,w,d,[Math.round(f.x),Math.round(f.y)],r,x,{name:f.name,options:f.n>1?{n:f.n}:null});return true}
+/* the guardhouse: across the drive where it comes in, with its barriers; a small hut beside the drive where there is no room for that */
+function kitGuardBox(D){const e=D.ent,R=D.road&&D.road[0];if(!e||!R)return null;const k=D.side==='n'?1:-1,K=outKinds().xguard,w=Math.max(K[2],KIT_LAND.road+2600),y=e[1]+k*(3000+K[3]/2),b=[e[0]-w/2,Math.min(y-K[3]/2,y+K[3]/2),e[0]+w/2,Math.max(y-K[3]/2,y+K[3]/2)],lo=Math.min(R[0][1],R[1][1])-2900,hi=Math.max(R[0][1],R[1][1])+2900;
+  if(Math.abs(R[0][0]-e[0])>10||b[1]<lo||b[3]>hi||!kitIn(b,D.P)||D.towers.some(t=>kitHit(b,t.b,500))||D.pod&&kitHit(b,(q=>[q.x0,q.y0,q.x1,q.y1])(bboxPts(D.pod)),500)||(D.roadB||[]).slice(1).some(q=>kitHit(b,q,0)))return null;return{b,x:e[0],y,w,d:K[3],r:D.side==='n'?180:0}}
+function kitGuard(D,name){const q=D.gbox;if(q){const o=kitOut('xguard',q.x,q.y,q.w,q.d,{r:q.r});if(name)o.name=name;return true}const e=D.guard;if(!e)return false;kitOut('xpave',e[0],e[1],3000,2600,{label:name||'Guardhouse',h:2800,col:'#d9d5cb'});return true}
+/* loungers along a pool, where the ground beside it is free. Called when everything has its place */
+function kitSun(D,zone){D.fac.filter(f=>f.kind==='pool'&&!f.lost&&!f.pts&&f.box&&(f.cf==='lap'||f.cf==='leisure')).forEach(f=>{const b=f.box,h=b[2]-b[0]>=b[3]-b[1],L=h?b[2]-b[0]:b[3]-b[1],n=Math.max(2,Math.min(24,Math.floor(L/2400))),s=n*1900/2,m=[(b[0]+b[2])/2,(b[1]+b[3])/2],V=h?[[m[0],b[3]+3000,180],[m[0],b[1]-3000,0]]:[[b[2]+3000,m[1],90],[b[0]-3000,m[1],270]];
+    for(const[x,y,r]of V){const q=h?[x-s,y-1200,x+s,y+1200]:[x-1200,y-s,x+1200,y+s];if(!kitIn(q,zone(f.n))||D.bars(f.n).some(z=>z!==b&&kitHit(q,z,300)))continue;f.sun={x,y,r,n};D.bars(f.n).push(q);break}})}
+/* the furniture of a shared room, by its kind */
+function kitFacFit(o,cf){const k=cf&&CF[cf]&&CF[cf].room;if(!k)return;try{const f=cfFitRoom(o,k==='clubhouse'?'lounge':k==='shops'||CF_ROOMS[k].fit||k==='changing'?k:'lounge');f.items.forEach(v=>{const l=cfLib(v.code);if(l)S.objs.push(itemFromLib(l,v.x,v.y,v.r))})}catch(e){/* a room too small or too odd for it stays empty */}}
