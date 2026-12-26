@@ -8,6 +8,9 @@ None.
 
 ## Answered
 
+- **26 Dec 2026 · Release 5.2.0 and the connector on the live site.** Asked: the go to add the connector's setting to the live site in Cloudflare and release 5.2.0, once the full test passes and the owner's own Claude test works. The owner: "yes, go ahead once the tests pass". Covers this release and this one Cloudflare setting (LINK under Production) only.
+- **26 Dec 2026 · 5.3.0.** The owner: after 5.2.0, everything a condominium has (pool, gym, tennis court and so on), so that one can be built by uploading a sales kit.
+- **26 Dec 2026 · RH1 and RH2. The drafted rules for flats and condominiums.** The owner: yes. All 28 fire and safety barrier rules, and the 55 others except HOM-52 (how long a block may be) and HOM-54 (pools from the boundary), which are read again first. Homes only, for now, the owner's to change, rule by rule. Goes with it: existing rules that read wrongly for flats get a line saying what flats need. Read by an AI, not by a professional.
 - **26 Dec 2026 · HM1. When to build homes.** The owner: "task for next week, post 5.2.0 - the ability to design identical condos ... i will pass you more sales kits until you can design all of them well." So all of homes is next after 5.2.0 (not the recommended small step). Order and pass marks: BACKLOG.md, "Condominiums from sales kits".
 
 - **26 Dec 2026 · CP1. A whole building pasted from someone's own AI.** The owner: ask questions first (not the recommended option). On an empty plan StoreyBook asks its brief questions before anything is drawn. It was told to the owner that a design pasted before the questions are answered is then not used, and StoreyBook designs from the brief. **Built for 5.2.0:** "Copy prompt" for a new building also asks first, and the request it copies carries the answers, so that an in-house AI can still design. An answer to such a request is drawn as a preview, because the questions have been asked.

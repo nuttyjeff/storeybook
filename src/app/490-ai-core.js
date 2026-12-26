@@ -6,8 +6,8 @@ Object.defineProperty(AI,'log',{get(){const k=AI.aicTab?'connect':aiCfg().prov;r
 const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,rounds:1,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};
 const CLAUDE_MODELS=['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'];
 const aiIsC=c=>(c||aiCfg()).prov==='claude';
-/* the trial of the AI Connector, for a person's own AI (582 to 584): on only when the page is opened with ?aiconnector=1, beside Copy and paste */
-const AIC_ON=(()=>{try{return new URLSearchParams(location.search).get('aiconnector')==='1'}catch(e){return false}})();
+/* the AI Connector, for a person's own AI (582 to 584): on for everyone on the website since 5.2.0. ?aiconnector=0 in the address puts it away. A copy opened from a file has none, unless the checks ask for it with ?aiconnector=1 */
+const AIC_ON=(()=>{try{const q=new URLSearchParams(location.search).get('aiconnector');return q==='1'||q!=='0'&&/^https?:$/.test(location.protocol)}catch(e){return false}})();
 /* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file has none */let AIC_LIVE=false;const aiIsP=c=>(c||aiCfg()).prov==='paste';
 const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
 const aiCfg=()=>Object.assign({},AI_DEF,P.ai||{});

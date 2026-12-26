@@ -1,8 +1,8 @@
 /* AI Connector: the numbers and small helpers the Functions (service.js) and the link object (link.js) share. No secret is kept here or needed anywhere:
    every token is random and only its SHA-256 is stored. One thing is stored as it is: each sign-in's own seal secret (link.js), which signs nobody in by itself */
-/* the connector on the live site: off until the owner approves it there. While it is false, a live deployment answers 404 to every address of it, also when somebody
-   adds the binding to Production by mistake (service.js) */
-export const LIVE_SITE = false;
+/* the connector on the live site: on since 5.2.0 (owner). It still answers 404 there until the binding LINK is under Production. Set to false, a live deployment answers 404
+   to every address of it whatever is bound (service.js): one of the ways to take it away (README.md) */
+export const LIVE_SITE = true;
 export const LIMITS = {
   body: 256 * 1024,          /* bytes a request to the connector may hold */
   form: 16 * 1024,           /* and one to the sign-in endpoints */
@@ -18,10 +18,10 @@ export const LIMITS = {
   back: 6000,                /* a tab that dropped its line just now is waited for this long */
   /* what one AI may do; each is counted by itself, so that one cannot use up another's */
   perMinute: 60, perDay: 2000,   /* calls that reach the tab */
-  looks: 120, looksDay: 6000,    /* requests of any kind, the list of tools among them */
+  looks: 120, looksDay: 4000,    /* requests of any kind, the list of tools among them. Below linkDay, so that an AI in a loop meets its own figure first and is disconnected */
   holdDay: 60, holdDeaf: 300,    /* and one the person has not allowed yet: requests a day, and refusals before it is disconnected */
   deaf: 2000,                    /* an AI that goes on after this many refusals of its own in a day is disconnected, and no other */
-  linkDay: 20000,                /* all the AIs of one link together, in a day: past it they are slowed, none is disconnected */
+  linkDay: 6000,                 /* all the AIs of one link together, in a day: past it they are slowed, and one refused twice as often as `deaf` is disconnected. The sum is in README.md, "What it costs" */
   waiting: 3, waitingAll: 8, sockets: 3,
   renew: [6, 100],               /* renewals of one sign-in, a minute and a day */
   twins: 4,                      /* answers one renewal may have, its repeats among them */
