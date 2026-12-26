@@ -53,11 +53,11 @@ async function windDown(pg,u,trail){
     await pg.waitForTimeout(150);const c2=await pg.evaluate(CANON);u.undo=n;
     if(m<n)note(u,'UNDO',`undid ${n} steps but Redo stopped after ${m}`,trail);else if(c1!==c2){fs.writeFileSync(DIR+'/undo-'+u.id+'.json',JSON.stringify({c1,c2}));note(u,'UNDO',`undo all (${n} steps) then redo all gives a different plan: `+diffOf(c1,c2),trail)};
     /* save and open again */
-    const c3=await pg.evaluate(()=>{const o=window.__osp;const t=o.planJSON();o.openPlanText(t,'again.json');return 1}).then(()=>pg.waitForTimeout(250)).then(()=>pg.evaluate(CANON));
+    const c3=await pg.evaluate(()=>{const o=window.__osp;const t=o.planJSON();o.openAnew(t,'again.json');return 1}).then(()=>pg.waitForTimeout(250)).then(()=>pg.evaluate(CANON));
     /* the reopened plan must hold the same things in the same places (compared on what a user can see: defaults that opening fills in are not a difference), and opening a saved file twice must give the identical plan */
     const core=s=>{const p=JSON.parse(s);return JSON.stringify({floors:((p.bld||{}).levels||[]).length,north:p.north||0,objs:p.objs.map(o=>({id:o.id,t:o.t,name:o.name,x:o.x,y:o.y,w:o.w,d:o.d,r:o.r||0,pts:o.t==='item'?undefined:o.pts,a:o.t==='dim'?o.a:undefined,b:o.t==='dim'?o.b:undefined,tp:o.tp,tpl:o.tpl?o.tpl.code:undefined,sec:o.sec}))})};
     if(core(c3)!==core(c2)){fs.writeFileSync(DIR+'/save-'+u.id+'.json',JSON.stringify({c2,c3}));note(u,'SAVE','saved file opens as a different plan: '+diffOf(core(c2),core(c3)),trail)}
-    const c4=await pg.evaluate(()=>{const o=window.__osp;const t=o.planJSON();o.openPlanText(t,'again2.json');return 1}).then(()=>pg.waitForTimeout(250)).then(()=>pg.evaluate(CANON));
+    const c4=await pg.evaluate(()=>{const o=window.__osp;const t=o.planJSON();o.openAnew(t,'again2.json');return 1}).then(()=>pg.waitForTimeout(250)).then(()=>pg.evaluate(CANON));
     const strip=s=>{const p=JSON.parse(s);delete p.name;delete p.site;delete p.pid;return JSON.stringify(p)};if(strip(c4)!==strip(c3))note(u,'SAVE','opening a saved file, saving it and opening it again changes the plan: '+diffOf(strip(c3),strip(c4)),trail);
     const h=await pg.evaluate(CHECK);delete h.n;delete h.pageWiderThanScreen;delete h.badText;Object.entries(h).forEach(([k,v])=>note(u,'CORRUPT','after undo/redo/save: '+k+': '+JSON.stringify(v),trail))
   }catch(e){note(u,'WINDDOWN','could not finish: '+e.message.slice(0,200),trail)}

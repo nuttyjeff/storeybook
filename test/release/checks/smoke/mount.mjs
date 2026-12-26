@@ -102,7 +102,7 @@ export const checks=[
    await ev(pg,id=>{const o=window.__osp;o.selectIds([id]);if(!o.P().insp)document.querySelector('#t-insp').click()},a.id);await w(pg,200);await ev(pg,()=>document.querySelector('#p-sel [data-act="dup"]').click());await w(pg,200);
    const dups=await ev(pg,()=>window.__osp.S().objs.filter(x=>x.code==='DSP65').map(x=>[x.mount,x.z].join(':')));d.dups=dups;const ok3=dups.length===2&&dups.every(x=>x==='wall:1000');
    const sv=await ev(pg,async()=>{const o=window.__osp,j=o.planJSON(),p=JSON.parse(j);const pick=l=>l.filter(x=>x.t==='item').map(x=>[x.code,x.mount||'',x.z||0,x.drop==null?'':x.drop,x.x,x.y,x.r].join(':')).sort().join('|');const before=pick(o.S().objs);
-     o.openPlanText(j,null,'t.json');await new Promise(r=>setTimeout(r,300));const after=pick(o.S().objs);
+     o.openAnew(j,null,'t.json');await new Promise(r=>setTimeout(r,300));const after=pick(o.S().objs);
      /* a plan from before this work: no mount anywhere, a lifted item, and a mount this version does not know */
      const old={app:'layout-planner',v:7,name:'old',objs:[{id:'a',t:'item',code:'WS1260',name:'Desk',cat:'Workstation',shape:'rect',w:1200,d:600,h:730,x:0,y:0,r:0},{id:'b',t:'item',code:'WN1200',name:'Window',cat:'Window',shape:'window',w:1200,d:150,h:1200,sill:900,x:0,y:0,r:0},{id:'c',t:'item',code:'LP6060',name:'LED panel',cat:'Ceiling',shape:'panel',w:600,d:600,h:30,drop:0,x:0,y:0,r:0},{id:'e',t:'item',code:'PED',name:'Pedestal',cat:'Storage',shape:'rect',w:400,d:580,h:600,z:750,x:0,y:0,r:0},{id:'f',t:'item',code:'X',name:'Odd',cat:'Custom',shape:'rect',w:400,d:400,h:600,mount:'sideways',x:0,y:0,r:0}]};
      const m=o.migratePlan(old),O=m.plan.objs,g=id=>O.find(x=>x.id===id);
