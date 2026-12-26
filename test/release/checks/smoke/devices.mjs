@@ -21,7 +21,7 @@ export const checks=[
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);const h=await H(pg);await put(pg,RUNS,[]);
    const lib=await ev(pg,()=>{const o=window.__osp,C=o.libCodes(),D=o.devDefs();return{has:['SPRH','DIFS','GRLR','GRLE','VLV','CLNO','AHU','PUMP','TANK','SWB','DB','SPR','GRS600'].map(c=>C.includes(c)).join(),defs:Object.keys(D).map(k=>k+':'+D[k].sys.join('+')+':'+D[k].at).join('|'),reach:o.devReach()}});
-   const ok0=lib.has==='true,true,true,true,true,true,true,true,true,true,true,true,true'&&lib.defs==='dsp:spb+spm:under|ddf:sa:under|drg:ra:under|deg:ea:under|dvl:chw+dw+spm:in|dco:dr:in|dft:dr:floor'&&lib.reach===300;
+   const ok0=lib.has==='true,true,true,true,true,true,true,true,true,true,true,true,true'&&lib.defs==='dsp:spb+spm:under|ddf:sa:under|drg:ra:under|deg:ea:under|dvl:chw+dw+spm+drm+wrm:in|dco:dr:in|dft:dr:floor'&&lib.reach===300;
    /* the real way: the Library row, then a click 150 off the pipe */
    await ev(pg,()=>{const o=window.__osp;if(!o.P().lib)document.querySelector('#t-lib').click();const q=document.querySelector('#lib-q');q.value='on a pipe';q.dispatchEvent(new Event('input',{bubbles:true}))});await w(pg,250);
    const row=await ev(pg,()=>{const r=[...document.querySelectorAll('#lib-list .lib-row')].find(x=>/Sprinkler head on a pipe/.test(x.textContent));if(!r)return null;r.click();return r.textContent.trim().slice(0,40)});await w(pg,250);
