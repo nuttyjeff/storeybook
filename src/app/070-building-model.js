@@ -22,8 +22,8 @@ function coresLeave(b,l,own){const L=b.levels,moved=[],gone=[];(b.cores||[]).for
   b.cores=(b.cores||[]).filter(c=>!gone.includes(c));return{moved,gone}}
 const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
 const coreOn=(b,c,i)=>{if(isSite(c))return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
-/* does the core carry on upward from this floor (stairs to the roof from the top floor) */
-const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i)};
+/* does the core carry on upward from this floor (stairs to the roof from the top floor; a pitched roof covers the way out) */
+const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i&&!roofPitched(roofOf(b)))};
 const coresOn=(b,i)=>(b.cores||[]).filter(c=>coreOn(b,c,i));
 const bldLevel=(plan,id)=>{const L=plan.bld.levels;return L.find(l=>l.id===(id||plan.bld.active))||L[L.findIndex(l=>l.kind!=='B')]||L[0]};
 /* basements count down from the ground and levels count up: B2 B1 L1 L2 */
