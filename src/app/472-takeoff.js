@@ -85,12 +85,7 @@ function takeoffAll(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),
     /* ---- stairs, lifts and shafts: each counted once, on its lowest floor; a stair by the storeys it climbs */
     (b.cores||[]).forEach(c=>{if(!isCore(c))return;const[lo,hi]=coreRange(b,c);if(lo!==i)return;const n=o=>o.label||o.name;if(c.shape==='stair')G.add('Stairs, lifts and shafts',`${n(c)}, storeys climbed`,'nr',hi-lo+(c.roof!==false&&hi===L.length-1?1:0),[c.id],{el:'core'});else{let h=0;for(let q=lo;q<=hi;q++)h+=q<hi?st[q].ftf:st[q].ftf-st[q].slab;if(c.shape==='lift')G.add('Stairs, lifts and shafts',`${n(c)}, serving ${hi-lo+1} floor${hi>lo?'s':''}`,'nr',1,[c.id],{el:'core'});else G.add('Stairs, lifts and shafts',`${n(c)}, height`,'m',h/1000,[c.id],{el:'core'})}});
     /* ---- services: lengths as the schedule has them, risers by the part on this floor, fittings, devices */
-    svcSched().forEach(c=>{const tr=TO_SYS[c.sys]||'Electrical and communications',x={el:TO_TEL[tr]};if(c.kind==='riser')return;put(tr,`${c.name}, ${c.size} mm`,'m',c.len,F,objs.filter(o=>svcRun(o)&&svcSys(o)===c.sys&&r1(o.w)===c.w&&r1(o.h)===c.h).map(o=>o.id),x)});
-    objs.filter(isRiser).forEach(o=>{const q=svcRiserBoxes(o).find(z=>z.lv===i),tr=TO_SYS[svcSys(o)]||'Electrical and communications';if(q)G.add(tr,`${SVC_SYS[svcSys(o)].n} riser, ${svcSize(svcSys(o),r1(o.w),r1(o.d))} mm`,'m',q.h/1000,[o.id],{el:TO_TEL[tr]})});
-    try{const J=svcJoints(),fx=(sys,t,ids)=>{const tr=TO_SYS[sys]||'Electrical and communications',o=byId(ids[0]);if(o)G.add(tr,`${SVC_SYS[sys].n} ${t}, ${svcSize(sys,r1(o.w),r1(o.h))} mm`,'nr',1,ids,{el:TO_TEL[tr]})};const teeAt=new Set();svcTees(svcCeil()).forEach(t=>{teeAt.add(t.o.id+':'+t.e);fx(t.o.sys,'branch',[t.o.id,t.q.id])});
-      J.bends.forEach(j=>{if(j.ids.length===2){/* two pieces in one line are a joint in a straight run, not a bend */const[p,q]=j.ids.map((id,n)=>{const o=byId(id),e=j.es[n],a=o.pts[e?o.pts.length-1:0],z=o.pts[e?o.pts.length-2:1],d=Math.hypot(z[0]-a[0],z[1]-a[1])||1;return[(z[0]-a[0])/d,(z[1]-a[1])/d]});if(p[0]*q[0]+p[1]*q[1]<-0.996)return}else if(j.ids.some((id,n)=>teeAt.has(id+':'+j.es[n])))return;fx(j.sys,j.ids.length>2?'branch':'bend',j.ids)});
-      J.sets.forEach(j=>fx(j.sys,'change of level',j.ids))}catch(e){console.error(e)}
-    objs.filter(isDev).forEach(o=>{const s=devSys(o),tr=TO_SYS[s];G.add(tr,o.label||o.name,'nr',1,[o.id],{el:TO_TEL[tr]})});
+    toServices(G,F,objs,i);
     TAKEOFF_EXTRA.forEach(f=>{try{(f({objs,floor:F,level:l,row:r,i,b})||[]).forEach(q=>{if(q&&q.trade&&q.item&&isFinite(q.qty))put(q.trade,q.item,q.unit||'nr',+q.qty,q.floor||F,q.ids,{el:q.el||'frame',alt:q.alt?1:undefined})})}catch(e){console.error(e)}});
     /* ---- outside: once, on the ground floor */
     if(i===gi){const X=tally('Site');objs.filter(isSite).forEach(o=>{if(o.t==='wall'){const len=polyLen(o.closed?wallPathPts(o).concat([wallPathPts(o)[0]]):wallPathPts(o))/1000;if(o.site==='road')X.add('External works',`Road, ${fmt(o.th||6000)} wide`,'m²',len*(+o.th||6000)/1000,[o.id],{el:'site'});else if(o.site==='fence')X.add('External works',`Fence, ${fmt(+o.h||2400)} high`,'m',len,[o.id],{el:'site'})}else{const q=siteTake(o);if(q)q.forEach(r=>X.add('External works',r[0],r[1],r[2],[o.id],{el:'site'}));else X.add('External works',o.label||o.name,'nr',1,[o.id],{el:'site'})}});X.out()}/* parking lots on another floor, a basement's */else objs.filter(isLot).forEach(o=>G.add('External works',o.label||o.name,'nr',1,[o.id],{el:'site'}));
@@ -101,20 +96,29 @@ function takeoffAll(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),
     if(pt){const over=rt.startsWith('tile')?600:400,cos=Math.cos(roofPitch(b)*Math.PI/180);R.add('Roof',`${rn}, on the slope at ${toR(roofPitch(b),1)}°`,'m²',tp.reduce((a,p)=>a+Math.abs(polyArea(polyOut(p,over))),0)/1e6/cos,[],{el:'roof'})}else R.add('Roof',`${rn}, roof covering`,'m²',A,[],{el:'roof'});
     if(rt==='flat'||rt==='green')R.add('Roof',`Parapet, ${fmt(+b.parapet)} high`,'m',tp.reduce((a,p)=>a+p.reduce((s,q,j)=>s+Math.hypot(p[(j+1)%p.length][0]-q[0],p[(j+1)%p.length][1]-q[1]),0),0)/1000,[],{el:'roof'})}
   let stepped=0;for(let i=Math.max(0,gi);i<L.length-1;i++)stepped+=toNotUnder(plates[i],plates[i+1]);if(stepped>0.5)R.add('Roof','Terraces and lower roofs, where a floor reaches past the one above','m²',stepped,[],{el:'roof'});
-  S.objs=roofMode?real:(b.roofFit||[]);S.objs.forEach(o=>{if(o&&o.t==='item')toItem(R,o)});R.out();
+  S.objs=roofMode?real:(b.roofFit||[]);S.objs=S.objs.filter(Boolean);svcDatum=null;S.objs.forEach(o=>{if(o.t==='item'&&!isDev(o)&&!isRiser(o))toItem(R,o)});toServices(R,'Roof',S.objs,-1);R.out();
   }finally{S.objs=real;svcDatum=keepD}
   if(wallsHidden)notes.push('The Rooms and walls tag is hidden, so floor outlines, slabs, facade and roof cannot be measured. Show it to measure them.');
   notes.push('Net quantities as drawn: no waste, laps or allowances, and not to a standard method of measurement.');
   if(hasWin)notes.push('Windows that belong to the facade setting are a pattern on the facade, not objects, so they are not counted. Windows placed in walls are.');
   notes.push('Not in the model, so not measured: foundations, reinforcement, formwork, waterproofing, skirtings, ironmongery, cables and controls.');
   return{rows,notes,floors:L.map(l=>nm[l.id]).concat('Roof','Site')}}
+/* the services of S.objs (a floor's, i its place in the building; the roof's, i -1): lengths as the schedule has them, risers by the part on this floor, fittings, devices */
+function toServices(G,F,objs,i){
+  svcSched().forEach(c=>{const tr=TO_SYS[c.sys]||'Electrical and communications',x={el:TO_TEL[tr]};if(c.kind==='riser')return;G.add(tr,`${c.name}, ${c.size} mm`,'m',c.len,objs.filter(o=>svcRun(o)&&svcSys(o)===c.sys&&r1(o.w)===c.w&&r1(o.h)===c.h).map(o=>o.id),x)});
+  if(i>=0)objs.filter(isRiser).forEach(o=>{const q=svcRiserBoxes(o).find(z=>z.lv===i),tr=TO_SYS[svcSys(o)]||'Electrical and communications';if(q)G.add(tr,`${SVC_SYS[svcSys(o)].n} riser, ${svcSize(svcSys(o),r1(o.w),r1(o.d))} mm`,'m',q.h/1000,[o.id],{el:TO_TEL[tr]})});
+  try{const J=svcJoints(),fx=(sys,t,ids)=>{const tr=TO_SYS[sys]||'Electrical and communications',o=byId(ids[0]);if(o)G.add(tr,`${SVC_SYS[sys].n} ${t}, ${svcSize(sys,r1(o.w),r1(o.h))} mm`,'nr',1,ids,{el:TO_TEL[tr]})};const teeAt=new Set();svcTees(svcCeil()).forEach(t=>{teeAt.add(t.o.id+':'+t.e);fx(t.o.sys,'branch',[t.o.id,t.q.id])});
+    J.bends.forEach(j=>{if(j.ids.length===2){/* two pieces in one line are a joint in a straight run, not a bend */const[p,q]=j.ids.map((id,n)=>{const o=byId(id),e=j.es[n],a=o.pts[e?o.pts.length-1:0],z=o.pts[e?o.pts.length-2:1],d=Math.hypot(z[0]-a[0],z[1]-a[1])||1;return[(z[0]-a[0])/d,(z[1]-a[1])/d]});if(p[0]*q[0]+p[1]*q[1]<-0.996)return}else if(j.ids.some((id,n)=>teeAt.has(id+':'+j.es[n])))return;fx(j.sys,j.ids.length>2?'branch':'bend',j.ids)});
+    J.sets.forEach(j=>fx(j.sys,'change of level',j.ids))}catch(e){console.error(e)}
+  objs.filter(isDev).forEach(o=>{const s=devSys(o),tr=TO_SYS[s];G.add(tr,o.label||o.name,'nr',1,[o.id],{el:TO_TEL[tr]})});}
 /* where an item from the library goes: sanitary fittings, plant and ceiling items by trade, everything else is furniture and equipment */
 function toItem(G,o){const n=(o.label||o.name)+'',c=o.code||'';let tr='Furniture and equipment',el='fit';
   if(isSan(o)){tr='Sanitary fittings';el='plumb'}
   else if(/^(AHU|EXF|ROUT|FCU|PAC|FAN)/.test(c)||/^(fcu|fcuw|fan|grille|grillr)$/.test(o.shape||'')){tr='Air conditioning and ventilation';el='mech'}
+  else if(/^(PUMP|TANK)/.test(c)&&(/sprinkler|fire|hose|hydrant/i.test(n)||S.objs.some(q=>svcRun(q)&&svcHas(q.sys)&&svcFam(q.sys)==='sp'&&[q.pts[0],q.pts[q.pts.length-1]].some(p=>svcInItem(o,p,Math.max(50,(+q.w||0)/2)))))){tr='Fire protection';el='fire'}
   else if(/^(PUMP|TANK)/.test(c)){tr='Plumbing and drainage';el='plumb'}
   else if(/^(spr|det)$/.test(o.shape||'')){tr='Fire protection';el='fire'}
-  else if(/^(SWB|DB$|PV)/.test(c)||/^(panel|linear|dl|pend|cctv|cctvb|wap|pir|spk)$/.test(o.shape||'')){tr='Electrical and communications';el='elec'}
+  else if(/^(SWB|DB$|PV)/.test(c)||isElecPt(o)||/^(panel|linear|dl|pend|cctv|cctvb|wap|pir|spk)$/.test(o.shape||'')){tr='Electrical and communications';el='elec'}
   else if(o.cat==='Ceiling'){tr='Finishes';el='fin'}else if(o.cat==='Partition'&&!/^apan$/.test(o.shape||'')){el='int'}
   G.add(tr,`${n}${o.w>0&&o.d>0?`, ${fmt(r1(o.w))} × ${fmt(r1(o.d))}`:''}`,'nr',1,[o.id],{el,rates:[o.rate!=null&&isFinite(+o.rate)?+o.rate:null]})}
 /* go to what a line was measured from: its floor opens, the objects are selected and in view. No floor named: the open floor if the line has one there, otherwise its first */

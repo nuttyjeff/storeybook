@@ -7,16 +7,27 @@ function flrOwn(b,l){if(l.unique)return false;const nm=l.names||{};l.base=clone(
 const flrLast=(b,l)=>l.kind!=='B'&&b.levels.filter(q=>q.kind!=='B').length<2;
 /* the outline of the nearest floor below that has one */
 function flrUnder(b,l){for(let i=b.levels.indexOf(l)-1;i>=0&&b.levels[i].kind!=='B';i--){const p=archOutline(floorObjsOf(S,b.levels[i].id)||[]);if(p)return p}return null}
-/* the furniture, labels and room names of floor f on floor d. A room is the same room by its id, or by the same outline; a room with no match keeps its name */
+/* the furniture, labels and room names of floor f on floor d; true when its services and structure came too (flrFitOnto). A room is the same room by its id, or by the same outline; a room with no match keeps its name */
 function flrFitTo(b,f,d){const key=o=>JSON.stringify((o.pts||[]).map(p=>p.map(Math.round))),real=l=>(l.unique?l.base||[]:b.typical||[]).filter(o=>o.t==='room').map(o=>({id:o.id,k:key(o),n:!l.unique&&l.names&&l.names[o.id]!=null?l.names[o.id]:o.name}));
-  const from=real(f),ids=new Map(from.map(q=>[q.id,q.n])),ks=new Map(from.map(q=>[q.k,q.n])),nameOf=o=>ids.has(o.id)?ids.get(o.id):ks.get(key(o));d.fit=flrFit(f.fit);
-  if(d.unique){d.base=(d.base||[]).map(o=>{const n=o.t==='room'?nameOf(o):null;return n!=null&&n!==o.name?Object.assign({},o,{name:n}):o});return}
-  const nm=Object.assign({},d.names);(b.typical||[]).forEach(o=>{if(o.t!=='room')return;const n=nameOf(o);if(n==null)return;if(n===o.name)delete nm[o.id];else nm[o.id]=n});d.names=nm}
-/* stairs, lifts and shafts stand where they stand: when floors change places, one that ran from the lowest to the sixth still does. Call it before, and what it gives after */
-function flrHold(b){const R=(b.cores||[]).map(c=>[c,coreRange(b,c)]);return()=>R.forEach(([c,[lo,hi]])=>{if(c.from)c.from=b.levels[lo].id;if(c.to)c.to=b.levels[hi].id})}
-/* the Floors panel's buttons: called before the list changes; what it gives is called after, with {the new floor's id: the floor it was copied from}. The planner's brief keeps step (flrBrief, 502), and cores hold when floors only changed places */
-function flrWatch(b){const ids=b.levels.map(l=>l.id),up0=flrUps(b).map(l=>l.id),hold=flrHold(b),rooms={};if(b.arch)b.levels.forEach(l=>{rooms[l.id]=(floorObjsOf(S,l.id)||[]).filter(o=>o.t==='room').map(o=>o.name)});
-  return src=>{const now=b.levels.map(l=>l.id);if(now.length===ids.length&&now.every(i=>ids.includes(i)))hold();if(!flrSame(up0,flrUps(b).map(l=>l.id)))flrBrief(b,up0,src||{},rooms)}}
+  const from=real(f),ids=new Map(from.map(q=>[q.id,q.n])),ks=new Map(from.map(q=>[q.k,q.n])),nameOf=o=>ids.has(o.id)?ids.get(o.id):ks.get(key(o));const all=flrFitOnto(f,d);
+  if(d.unique){d.base=(d.base||[]).map(o=>{const n=o.t==='room'?nameOf(o):null;return n!=null&&n!==o.name?Object.assign({},o,{name:n}):o});return all}
+  const nm=Object.assign({},d.names);(b.typical||[]).forEach(o=>{if(o.t!=='room')return;const n=nameOf(o);if(n==null)return;if(n===o.name)delete nm[o.id];else nm[o.id]=n});d.names=nm;return all}
+/* what "Copy fit-out" is about: furniture, fixtures, labels and notes. Not a duct, a device, a board, plant, a light, a column or a beam: those belong to the floor they stand on */
+const flrFitout=o=>{if(!o||isBeam(o)||isCol(o)||isCore(o)||isRiser(o))return false;const d=discOf(o);return!d||d.includes('arch')};
+/* new ids for a copy, and every link inside it (a device on its duct, a group) goes to the copy and not to the thing it was copied from */
+function flrRenew(arr){const L=clone(arr||[]),m=new Map(),gm={};L.forEach(o=>{if(o.id!=null)m.set(o.id,uid())});return L.map(o=>{o.id=m.get(o.id)||uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}if(typeof o.on==='string'&&m.has(o.on))o.on=m.get(o.on);return o})}
+/* that fit-out of floor l on floor d. The services and structure of d stay; a floor that has none of its own takes those of l too, as a new copy of the floor would. True when it did */
+function flrFitOnto(l,d){const keep=(d.fit||[]).filter(o=>!flrFitout(o)),all=!keep.length;d.fit=flrRenew(all?l.fit:(l.fit||[]).filter(flrFitout)).concat(keep);return all&&d.fit.some(o=>!flrFitout(o))}
+/* stairs, lifts, risers and columns when floors change places. flrRanks before, flrFollow after: it gives the names of what now misses a floor it served.
+   Two neighbours that change places: everything stands where it stood, so that a floor moved up and down again leaves a stair as it was. A floor moved further: what runs between floors goes on serving the ones it served */
+const flrRanks=b=>{const n=b.levels.length;return Object.assign((b.cores||[]).filter(c=>!isSite(c)&&(c.from||c.to)).map(c=>{const[lo,hi]=coreRange(b,c);return{c,lo,hi,low:lo===0,top:hi===n-1,on:b.levels.slice(lo,hi+1).map(l=>l.id)}}),{order:b.levels.map(l=>l.id)})};
+function flrFollow(b,R,moved){const at=new Map(b.levels.map((l,i)=>[l.id,i])),n=b.levels.length,nm=levelNames(b),short=new Set(),step=R.order?R.order.map((id,i)=>at.get(id)!==i?i:-1).filter(i=>i>=0):[],near=step.length===2&&step[1]===step[0]+1;
+  R.forEach(({c,lo:c0,hi:c1,low,top,on})=>{/* the run is where its other floors are now: the floor that moved is served when it stands among them */const rest=on.filter(id=>!moved||id!==moved),A=(rest.length?rest:on).map(id=>at.get(id)).filter(i=>i!=null);if(!A.length)return;let lo=Math.min(...A),hi=Math.max(...A);if(low&&rest.length)lo=0;if(top&&rest.length)hi=n-1;if(near){lo=c0;hi=c1}
+    const g=[c].concat(S.objs.filter(o=>o!==c&&o.id===c.id));g.forEach(o=>{if(o.from)o.from=b.levels[lo].id;if(o.to)o.to=b.levels[hi].id});const[p,q]=coreRange(b,c);on.forEach(id=>{const i=at.get(id);if(i<p||i>q)short.add(`${c.label||c.name||'A riser'} no longer serves ${nm[id]}`)})});
+  return short.size?[...short].slice(0,3).join('. ')+(short.size>3?`, and ${short.size-3} more`:'')+'. Set the floors it runs between, or draw it again.':''}
+/* the Floors panel's buttons: called before the list changes; what it gives is called after, with {the new floor's id: the floor it was copied from}. The planner's brief keeps step (flrBrief, 502), and when floors only changed places it gives what now misses a floor (flrFollow). moved: the floor that was dragged */
+function flrWatch(b){const ids=b.levels.map(l=>l.id),up0=flrUps(b).map(l=>l.id),R=flrRanks(b),rooms={};if(b.arch)b.levels.forEach(l=>{rooms[l.id]=(floorObjsOf(S,l.id)||[]).filter(o=>o.t==='room').map(o=>o.name)});
+  return(src,moved)=>{const now=b.levels.map(l=>l.id),miss=now.length===ids.length&&now.every(i=>ids.includes(i))?flrFollow(b,R,moved):'';if(!flrSame(up0,flrUps(b).map(l=>l.id)))flrBrief(b,up0,src||{},rooms);return miss}}
 /* pins on a floor. They go with it when it is deleted (Undo brings both back): left in the list they could never be seen again */
 const flrPins=id=>(S.pins||[]).filter(p=>p&&!p.roof&&p.lv===id);
 function flrPinsOff(id){const n=flrPins(id).length;if(n)S.pins=S.pins.filter(p=>!p||p.roof||p.lv!==id);return n}
