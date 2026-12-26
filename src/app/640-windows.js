@@ -16,6 +16,10 @@ function openAcrossAll(){syncFloorOut(S);const keep=S.objs,out=[],seen=new Set()
 /* a run faces outside when one side is inside the floor outline and the other is not */
 function runIsOutside(r,plates){if(r.curve){const q=r.poly,k=Math.max(0,Math.floor(q.length/2)-1),a=q[k],b=q[k+1]||q[k];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return false;return runIsOutside({a,b,t:r.t,L},plates)}const ux=(r.b[0]-r.a[0])/r.L,uy=(r.b[1]-r.a[1])/r.L,off=r.t/2+300;const mid=[(r.a[0]+r.b[0])/2,(r.a[1]+r.b[1])/2];
   const inside=q=>plates.some(pl=>pointInPoly(q[0],q[1],pl));let n=0,out=0;[0.25,0.5,0.75].forEach(f=>{const c=[r.a[0]+(r.b[0]-r.a[0])*f,r.a[1]+(r.b[1]-r.a[1])*f];const A=inside([c[0]-uy*off,c[1]+ux*off]),B=inside([c[0]+uy*off,c[1]-ux*off]);if(A!==B)out++;n++});return out>=2}
+/* the outside pieces of the walls: a wall of a room can be outside for one length and have a stair or a lift behind the next. Four windows went along all of it, one of them into the lift shaft; and the
+   wall on the other side, more than half inside, got none. A wall that is outside from end to end is given back as it was */
+function runsOutside(runs,pl){const V=S.objs.filter(o=>o.t==='room'&&o.pts).flatMap(o=>o.pts);return runs.flatMap(r=>{if(r.curve)return runIsOutside(r,pl)?[r]:[];const ux=(r.b[0]-r.a[0])/r.L,uy=(r.b[1]-r.a[1])/r.L,K=[...new Set([0,r.L].concat(V.map(p=>{const dx=p[0]-r.a[0],dy=p[1]-r.a[1];return Math.abs(-dx*uy+dy*ux)<200?Math.round(dx*ux+dy*uy):0}).filter(v=>v>200&&v<r.L-200)))].sort((a,b)=>a-b);
+  if(K.length<3)return runIsOutside(r,pl)?[r]:[];const at=v=>[r.a[0]+ux*v,r.a[1]+uy*v],out=[];K.slice(1).forEach((v,i)=>{const L=v-K[i];if(!runIsOutside(Object.assign({},r,{a:at(K[i]),b:at(v),L}),pl))return;const e=out[out.length-1];if(e&&e[1]===K[i])e[1]=v;else out.push([K[i],v])});return out.length===1&&out[0][0]===0&&out[0][1]===r.L?[r]:out.map(([a,b])=>Object.assign({},r,{a:at(a),b:at(b),L:b-a}))})}
 const WIN_DEF={type:'win',w:1500,gap:600,sill:900,h:1500,margin:300,outside:true};
 const winSpec=()=>Object.assign({},WIN_DEF,P.win||{});
 function winForm(scope){const W=winSpec();return`<div class="fld winf" data-scope="${scope}"><label class="full">Type<select data-w="type"><option value="win"${W.type==='win'?' selected':''}>Windows with a sill</option><option value="full"${W.type==='full'?' selected':''}>Full-height glazing, floor to ceiling</option></select></label>
@@ -41,7 +45,7 @@ function fillWindows(runs,W){/* a gap below zero as wide as the window would nev
   return{added,removed}}
 function runWindowFill(scope,box){const W=readWinForm(box);let runs;
   if(scope==='sel'){const l=selList().filter(o=>(o.t==='wall'&&!o.site)||o.t==='room');if(!l.length)return toast('Select a wall or a room first');runs=wallRuns(l,'fill')}else runs=wallRuns(null,'fill');
-  if((scope!=='sel'||W.outside)){const pl=floorPlate();runs=runs.filter(r=>runIsOutside(r,pl))}
+  if((scope!=='sel'||W.outside)){const pl=floorPlate();runs=runsOutside(runs,pl)}
   if(!runs.length)return toast(scope==='sel'?'No outside walls in the selection. Untick Outside walls only to use every wall.':'No outside walls found on this floor');
   const{added,removed}=fillWindows(runs,W);if(!added.length&&!removed.size)return toast('The walls are too short for windows this wide');
   checkpoint();S.objs=S.objs.filter(o=>!removed.has(o.id)).concat(added);clashDirty=true;render();renderInspector();renderBldPanel();schedule3D();

@@ -7,6 +7,11 @@
    And what other checks ask: flatFloor (is this a floor of flats: the walk goes by ARC-07, and its bathrooms are its toilets), doorOnRoof (such a door does not open into mid-air). */
 var REVIEW_CHECKS=REVIEW_CHECKS||[];
 const HOME_SLEEP=/\b(?:bed ?room|master)s?\b/i,HOME_LIVE=/\b(?:living|family) ?(?:room|area|dining|hall)?\b|\bliving\b/i,HOME_WET=/\bbath(?:room)?s?\b|\bensuite\b|\ben-suite\b|\bpowder\b/i,HOME_KIT=/\bkitchen(?:ette)?\b/i;
+/* a block of flats by its rooms: every floor above ground is homes, or has only what homes share. Rule MEC-04 is not for homes, yet it asked for sprinklers in "01 Bathroom" as a must fix. With an office or a
+   shop in it, it is no longer a block of homes alone, and it is asked as before (MEC-07 is not measured) */
+const FLAT_SHARED=/\b(?:lobby|lift|elevator|stair|core|corridor|passage|riser|shaft|electrical|switch|meter|plumbing|m&e|plant|pump|tank|refuse|bin|toilet|washroom|guard|management|letter ?box|mail|car ?park|parking|bicycle|store|gym|pool|void|deck|garden|balcony|m ?& ?e)/i;
+function flatBlock(p){const b=p&&p.bld;if(!b)return false;if(p===S&&archUseKnown({}))return false;const act=p===S&&!roofMode?b.active:null,seen=new Map();let any=false;return b.levels.filter(l=>l.kind!=='B').every(l=>{const L=l.id===act?p.objs:l.unique?(l.base||[]).concat(l.fit||[]):(b.typical||[]).concat(l.fit||[]),k=l.id===act||l.unique||(l.fit||[]).some(o=>o.t==='room')?l.id:'';if(seen.has(k))return seen.get(k);
+    const N=L.filter(o=>o.t==='room').map(o=>String((l.id!==act&&l.names||{})[o.id]||o.name||'')),home=N.some(n=>HOME_SLEEP.test(n))&&N.some(n=>HOME_LIVE.test(n)||HOME_WET.test(n)||HOME_KIT.test(n)),ok=home||N.every(n=>FLAT_SHARED.test(n));if(home)any=true;seen.set(k,ok);return ok})&&any}
 /* rooms of homes and no other use named: a bedroom, and a kitchen, a living room or a bathroom beside it. A building somebody said is homes has checks of its own */
 function flatFloor(f){try{if(typeof homesOn==='function'&&homesOn())return false}catch(e){}if(archUseKnown({}))return false;const N=f.rooms.map(r=>r.name||'');return N.some(n=>HOME_SLEEP.test(n))&&N.some(n=>HOME_LIVE.test(n)||HOME_WET.test(n)||HOME_KIT.test(n))}
 /* rule ARC-07 (in use): from the door of a home to the exit stair, m. [two ways out][sprinklered] */
