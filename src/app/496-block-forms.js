@@ -48,7 +48,7 @@ function beltFacade(g,segs,wk,c){const done=new Set(),is=i=>String(segs[i][2]).s
     B.mesh(g,white,{fac:1,cvRun:'belt',belt:1,n:nn})});return done}
 /* ---- sky gardens and truss bridges of one floor, in that floor's group. ys: [0, the height to the next floor]; below: the slab it stands on ---- */
 function openRooms3D(g,objs,plates,cache,h,below,fk){outdoor3D(g,objs,plates,cache,below,fk);const wt=formMat(cache,'#efeee9'),B=cvBuf();let nG=0;
-  objs.forEach(o=>{if(o.t!=='room'||!o.pts||!(o.garden||o.bridge==='truss'))return;const runs=openSides(o.pts,plates);
+  objs.forEach(o=>{if(o.t!=='room'||!o.pts||!(o.garden||o.bridge==='truss'))return;const runs=openSides(o.pts,/* a deck or a balcony beside it is on the same level: no posts and no rail between them */plates.concat(objs.filter(isOutdoor).map(q=>q.pts)));
     if(o.garden){const q=gardenClean(o.garden),r=q.d/2*0.001,inn=-q.d/2-40;nG++;runs.forEach(R=>{const p=cvPath(R.pts,R.closed);if(p.L<500)return;const al=trussNodes(p,Math.max(500,q.sp)).filter((v,i,A)=>!(i&&A[i-1].last));
         al.forEach(v=>{const e=Math.min(p.L-q.d/2,Math.max(q.d/2,v.al)),a=p.at(e,inn).p;tubeBar(B,cvM(a,-below),cvM(a,h),r)});
         for(let k=0;k<q.rails;k++){const y=o.court||q.rails>1?h*(k+0.5)/q.rails:Math.min(1100,h*0.4);const A=cvCuts(p,0,p.L);for(let i=0;i+1<A.length;i++)tubeBar(B,cvM(p.at(A[i],inn).p,y),cvM(p.at(A[i+1],inn).p,y),r*0.72,8)}

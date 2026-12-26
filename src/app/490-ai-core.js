@@ -18,7 +18,7 @@ const aiPts=a=>Array.isArray(a)?a.filter(p=>Array.isArray(p)&&p.length>=2&&isFin
 function aiLib(code){const c=String(code||'').trim().toUpperCase();return LIB.find(l=>l.code.toUpperCase()===c)||null}
 /* the plan as the model sees it: compact, ids included so it can edit what is there */
 function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),st=levelStack(b),act=bldLevel(S);
-  const rooms=S.objs.filter(o=>o.t==='room').map(o=>{const bb=bboxPts(o.pts);return{id:o.id,name:o.name,box:[Math.round(bb.x0),Math.round(bb.y0),Math.round(bb.x1),Math.round(bb.y1)],corners:o.pts.length,area_m2:+(Math.abs(polyArea(o.pts))/1e6).toFixed(1),zone:o.zone||undefined,bridge:o.bridge||undefined,court:o.court||undefined,top:o.top||undefined,garden:o.garden?true:undefined}});
+  const rooms=S.objs.filter(o=>o.t==='room').map(o=>{const bb=bboxPts(o.pts);return{id:o.id,name:o.name,box:[Math.round(bb.x0),Math.round(bb.y0),Math.round(bb.x1),Math.round(bb.y1)],corners:o.pts.length,area_m2:+(Math.abs(polyArea(o.pts))/1e6).toFixed(1),zone:o.zone||undefined,bridge:o.bridge||undefined,court:o.court||undefined,top:o.top||undefined,garden:o.garden?true:undefined,outdoor:o.outdoor?o.outdoor.kind:undefined}});
   const items=S.objs.filter(o=>o.t==='item'),walls=S.objs.filter(o=>o.t==='wall');const cnt={};items.forEach(o=>{cnt[o.code]=(cnt[o.code]||0)+1});
   const all=[...rooms.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]]),...walls.flatMap(w=>w.pts||[])];const ext=all.length?bboxPts(all):null;
   return{units:'mm, x to the right, y downwards',wall_thickness:P.wall||150,north_deg:num(S.north,0),name:S.name,
@@ -78,7 +78,7 @@ ${AIN(`- {"do":"build_on_plot","floors":8,["style":"${plotStyles().map(s=>s.id).
 ${AIN(`- {"do":"cost_plan",["published":"Factory"],["basis":"cfa|gfa"],["budget":12000000],["prelims":%],["contingency":%],["fees":%],["elements":{"frame":rate}]}   the cost plan by element. published picks an approved range by its building type as the rules name it, or by its rule ID when that rule has one type; every other figure must be one the user gave: never fill one in yourself. Elements: sub, frame, roof, core, ext, int, fin, fit, plumb, mech, fire, elec, site
 `)}- {"do":"move","ids":[..],"dx":..,"dy":..}   {"do":"rotate","id":"..","rotation":90}
 - {"do":"set","id":"..",["name":".."],["w":..],["d":..],["label":".."]}
-- {"do":"delete","ids":[..]}   {"do":"delete_room","room":"name or id"}   {"do":"clear_floor"}  removes everything on the open floor
+- {"do":"delete","ids":[..]}   {"do":"delete_room","room":"name or id"}   {"do":"clear_floor"}  ${AIN('removes the rooms, walls, furniture and planting of the open floor; lifts, stairs, shafts and the land stay','removes everything on the open floor')}
 - set also takes: "thickness" and "h" (walls), "sill", "leg" (L-desk return), "seats", "rate", "exit":true|false (doors, stairs), "text" and "size" (text), "entitlement":"rank code" and "raised_floor":mm (rooms)
 - wall also takes "curved":true (smooth curve through 3+ points) and "height":mm
 - {"do":"align","ids":[..],"how":"left|right|centre|top|bottom|middle|space_across|space_down"}

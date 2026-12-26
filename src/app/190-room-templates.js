@@ -57,7 +57,7 @@ function dhBuild(q){const p={};TPL.DH.fields.forEach(f=>{if(f.opts){const v=q&&q
     sum:[['Layout',`${R} ${R===1?'row':'rows'} of up to ${per} racks`],['Clear room size',`${(iw/1000).toFixed(1)} × ${(ih/1000).toFixed(1)} m`],['Floor area',`${area.toFixed(1)} m² (${(area/p.n).toFixed(1)} m² per rack)`],['IT load',`${kw.toFixed(0)} kW`],['Cooling needed',`${need.toFixed(0)} kW (${p.cr} kW per kW of IT load)`],['Cooling units',cuTxt||'none (no load given)']],notes}}
 /* build the objects for a template with its room's outer top-left corner at (x0,y0) */
 /* copies made by paste or array: a copied room takes its copied contents with it; contents copied without their room stop belonging to it */
-function tpFix(pairs){const m=new Map();pairs.forEach(([o,n])=>{if(o.t==='room')m.set(o.id,n.id)});pairs.forEach(([o,n])=>{if(n.tp){if(m.has(n.tp))n.tp=m.get(n.tp);else delete n.tp}})}
+function tpFix(pairs){const m=new Map();pairs.forEach(([o,n])=>{if(o.t==='room')m.set(o.id,n.id)});pairs.forEach(([o,n])=>{if(n.tp){if(m.has(n.tp))n.tp=m.get(n.tp);else delete n.tp}if(n.shelter){if(m.has(n.shelter))n.shelter=m.get(n.shelter);else delete n.shelter}})}
 function tplMake(t,q,x0,y0,roomId){const id=roomId||uid(),wt=P.wall;
   if(t.user){const room={id,t:'room',name:t.name,pts:t.pts.map(a=>[Math.round(a[0]+x0),Math.round(a[1]+y0)]),gid:null,tpl:{code:t.code}};
     const gm=new Map();const objs=t.items.map(o=>{const c=clone(o);c.id=uid();c.x=Math.round(c.x+x0);c.y=Math.round(c.y+y0);if(c.gid){if(!gm.has(c.gid))gm.set(c.gid,uid());c.gid=gm.get(c.gid)}c.tp=id;return c});return{room,objs,B:null}}

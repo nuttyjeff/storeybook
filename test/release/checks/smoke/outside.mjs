@@ -2,7 +2,7 @@
    raised tower, crowns of different heights, and a podium screen with plants over its edge. A made-up building; the pieces drawn are read, not looked at. */
 import {click} from './_lib.mjs';
 const run=(pg,ev,c)=>ev(pg,c=>{const r=window.__osp.aiRun(c);return{err:r.err,info:r.info}},c),
-  to3=async pg=>{await pg.click('#vbld');await pg.waitForTimeout(1200)},
+  to3=async pg=>{await pg.click('#vbld');await pg.waitForFunction(()=>{const T=window.__osp.T3();return T&&T.group&&T.bldPick&&T.bldPick.length},null,{timeout:30000});await pg.waitForTimeout(1500)},
   /* every piece whose mark is key: its box in mm, and how many corners it has */
   got=(pg,ev,key)=>ev(pg,key=>{const T=window.__osp.T3(),THREE=window.THREE,o=[];T.group.updateMatrixWorld(true);T.group.traverse(m=>{if(!m.isMesh||m.userData[key]==null)return;const b=new THREE.Box3().setFromObject(m),R=v=>Math.round(v*1000);o.push({v:m.userData[key],x0:R(b.min.x),x1:R(b.max.x),y0:R(b.min.y),y1:R(b.max.y),z0:R(b.min.z),z1:R(b.max.z),n:m.geometry.attributes.position.count,op:m.material.opacity})});return o},key),
   pick=async(pg,ev,name)=>{await ev(pg,n=>{const s=window.__osp,o=s.S().objs.find(x=>x.t==='room'&&x.name===n);s.setSel([o.id]);const t=document.querySelector('#tab-sel');if(t)t.click()},name);await pg.waitForTimeout(350)},
