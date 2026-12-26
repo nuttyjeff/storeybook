@@ -350,8 +350,8 @@ function plateGrid(rooms,walls,doors,gap){
   doors.forEach(d=>bodyLocal(d).forEach(p=>fillPoly(toW(d,p))));
   /* chamfer distance (in cells) from a set of seed cells */
   const dist=seed=>{const D=new Float32Array(N);for(let k=0;k<N;k++)D[k]=seed(k)?0:1e9;
-    for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;let v=D[k];if(i>0)v=Math.min(v,D[k-1]+1);if(j>0){v=Math.min(v,D[k-GW]+1);if(i>0)v=Math.min(v,D[k-GW-1]+1.414);if(i<GW-1)v=Math.min(v,D[k-GW+1]+1.414)}D[k]=v}
-    for(let j=GH-1;j>=0;j--)for(let i=GW-1;i>=0;i--){const k=j*GW+i;let v=D[k];if(i<GW-1)v=Math.min(v,D[k+1]+1);if(j<GH-1){v=Math.min(v,D[k+GW]+1);if(i<GW-1)v=Math.min(v,D[k+GW+1]+1.414);if(i>0)v=Math.min(v,D[k+GW-1]+1.414)}D[k]=v}return D};
+    /* plain comparisons, not Math.min: on a large site this runs over millions of cells */for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;let v=D[k],q;if(i>0&&(q=D[k-1]+1)<v)v=q;if(j>0){if((q=D[k-GW]+1)<v)v=q;if(i>0&&(q=D[k-GW-1]+1.414)<v)v=q;if(i<GW-1&&(q=D[k-GW+1]+1.414)<v)v=q}D[k]=v}
+    for(let j=GH-1;j>=0;j--)for(let i=GW-1;i>=0;i--){const k=j*GW+i;let v=D[k],q;if(i<GW-1&&(q=D[k+1]+1)<v)v=q;if(j<GH-1){if((q=D[k+GW]+1)<v)v=q;if(i<GW-1&&(q=D[k+GW+1]+1.414)<v)v=q;if(i>0&&(q=D[k+GW-1]+1.414)<v)v=q}D[k]=v}return D};
   const R=gap/c,D1=dist(k=>bar[k]===1);
   const out=new Uint8Array(N),st=[];const push=k=>{if(out[k]||D1[k]<=R)return;out[k]=1;st.push(k)};
   for(let i=0;i<GW;i++){push(i);push((GH-1)*GW+i)}for(let j=0;j<GH;j++){push(j*GW);push(j*GW+GW-1)}
