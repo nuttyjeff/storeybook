@@ -7,7 +7,7 @@
 const KIT_CORE={cw:1800,lift:[2400,2500],liftD:2600,riser:1400,stair:[3000,6200],bay:2700/* as deep as the shelters beside it, so that they stand in from the edge of the slab */,slot:2600,wing:18500};
 const kitX=(p,c,mir,turn)=>{let x=p[0]-c[0],y=p[1]-c[1];if(mir)x=-x;const a=turn*Math.PI/180,k=Math.cos(a),s=Math.sin(a);return[x*k-y*s,x*s+y*k]};
 /* a home as it stands after it is mirrored and turned: {w, d, door [x,y], pts(P)} with the top left of its box at 0,0 */
-function kitStand(h,mir,turn){const B=bboxPts(h.rooms.flatMap(r=>r.pts)),c=[(B.x0+B.x1)/2,(B.y0+B.y1)/2],q=bboxPts(h.rooms.flatMap(r=>r.pts.map(p=>kitX(p,c,mir,turn)))),f=p=>{const v=kitX(p,c,mir,turn);return[Math.round(v[0]-q.x0),Math.round(v[1]-q.y0)]};return{w:Math.round(q.x1-q.x0),d:Math.round(q.y1-q.y0),door:h.door?f([h.door.x,h.door.y]):[Math.round((q.x1-q.x0)/2),0],f}}
+function kitStand(h,mir,turn){const B=bboxPts(h.rooms.flatMap(r=>r.pts)),c=[(B.x0+B.x1)/2,(B.y0+B.y1)/2],q=bboxPts(h.rooms.flatMap(r=>r.pts.map(p=>kitX(p,c,mir,turn)))),f=p=>{const v=kitX(p,c,mir,turn);return[Math.round(v[0]-q.x0),Math.round(v[1]-q.y0)]};return{B,w:Math.round(q.x1-q.x0),d:Math.round(q.y1-q.y0),door:h.door?f([h.door.x,h.door.y]):[Math.round((q.x1-q.x0)/2),0],f}}
 /* the turn that puts the front door of a home to the top */
 const kitUpTurn=h=>{const n=h.face;if(!n)return 0;const a=Math.atan2(n[1],n[0])*180/Math.PI;return kitRot(Math.round((-90-a)/90)*90)};
 /* the outline of a set of cells: on(i,j) over the lines xs, ys. The largest piece, corners only */
