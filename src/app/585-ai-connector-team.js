@@ -24,7 +24,7 @@ const facRooms=O=>O.filter(o=>o.t==='room'&&!o.court&&o.pts),facIn=(R,x,y)=>R.so
 /* in a wall between a room and the open air: one side of it is in a room and the other is not */
 function facOuter(o,O){const R=facRooms(O),a=(+o.r||0)*Math.PI/180,k=(+o.d||100)/2+200,nx=-Math.sin(a)*k,ny=Math.cos(a)*k;return facIn(R,o.x+nx,o.y+ny)!==facIn(R,o.x-nx,o.y-ny)}
 const facMine=(o,O)=>isOut(o)||isOpening(o)&&facOuter(o,O);
-function facApply(run,cmds){const ok=[],err=[];cmds.forEach(c=>{const d=String(c&&c.do||'').toLowerCase();if(FAC_DO.test(d))ok.push(c);else if(d!=='check')err.push(`"${d}" is not a command for the facade designer, so it was left out`)});
+function facApply(run,cmds){const ok=[],err=[];cmds.forEach(c=>{const d=String(c&&c.do||'').toLowerCase();if(FAC_DO.test(d)||featFacade(d))ok.push(c);else if(d!=='check')err.push(`"${d}" is not a command for the facade designer, so it was left out`)});
   const was=teamIn(run,()=>{syncFloorOut(S);return clone(S)}),b0=was.bld,I0=teamIndex(was),r=teamApply(run,['arch'],ok);r.err=err.concat(r.err);const put=new Map(),tell=(how,o)=>{const k=how+' '+teamThing(o);put.set(k,(put.get(k)||0)+1)};let meta=0,left=0;
   teamIn(run,()=>{syncFloorOut(S);const b=S.bld,back=(to,from,keys)=>{new Set(Object.keys(to).concat(Object.keys(from))).forEach(k=>{if(keys.includes(k)||JSON.stringify(to[k])===JSON.stringify(from[k]))return;meta++;if(from[k]===undefined)delete to[k];else to[k]=clone(from[k])})};
     ['name','north'].forEach(k=>{if(JSON.stringify(S[k])!==JSON.stringify(was[k])){if(was[k]===undefined)delete S[k];else S[k]=was[k];meta++}});

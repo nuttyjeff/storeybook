@@ -416,7 +416,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
       const ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:true,a:Math.PI/2});const piv=[];
       leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);if(isGlassDoor(o))glassLeaf(o,pv,me,L,dh,{THREE,mat,s,dark});pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
       T3.doorPiv[o.id]=piv;
-    }else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);
+    }else if(FEAT.shapes[shp])FEAT.shapes[shp].model(o,g,{THREE,mat,s,dark,accent});else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);
     if(!sub&&!isWallish(o)&&!g.children.some(m=>m.userData.fidRanges)){let fi=0;g.traverse(m=>{if(m.isMesh){m.userData.fid=fi;if(o.faces&&o.faces[fi]!=null)m.material=mat(o.faces[fi],{__hl:0.3});fi++}})}
     if(!/^door/.test(shp)&&!(sub&&T3.bldBig))mergeItemGroup(g,THREE);
     group.add(g);
