@@ -4,7 +4,7 @@
 const AI_ON_FLOOR=new Set('room wall place door window windows array column beam text carpentry conference_room trunk dimension service riser device move rotate duplicate delete group ungroup paint zone delete_room clear_floor'.split(' '));
 /* opens that floor. The floor to go back to, or null when it is open already */
 function aiFloorFor(d,c){if(c.floor==null||c.floor===''||c._blk||c._q||!AI_ON_FLOOR.has(d)||c.floors!=null&&d==='room')return null;if(/^roof$/i.test(String(c.floor))){if(roofMode)return null;const was=S.bld.active;switchFloor('roof');return was}
-  const l=aiLevelByName(c.floor);if(!l)throw new Error('no floor '+c.floor);if(!roofMode&&l.id===S.bld.active)return null;const was=roofMode?'roof':S.bld.active;switchFloor(l.id,true);return was}
+  const l=aiLevelByName(c.floor);if(!l)throw new Error(`no floor ${c.floor}: there is ${b0()}`);if(!roofMode&&l.id===S.bld.active)return null;const was=roofMode?'roof':S.bld.active;switchFloor(l.id,true);return was}
 const aiIsNum=v=>v!=null&&v!==''&&typeof v!=='boolean'&&!Array.isArray(v)&&isFinite(+v);
 /* c: the command, given back as it is to be run. not: a part of it left out, with the reason */
 function aiStrict(d,c,not){if(c._q)return c;const no=t=>{throw new Error(t)},most=(k,n)=>{if(c[k]==null)return;if(!aiIsNum(c[k])||+c[k]<1)no(`${k} must be a whole number, 1 or more`);if(+c[k]>n)not(`${k} ${+c[k]}: ${n} at most in one command, so ${n} ${n>1?'were':'was'} made`)},
