@@ -18,7 +18,7 @@ export const KIT={
   homes:{types:[plan('A1',8600),plan('B1',9000)]},
   stacks:{page:5,towers:[{name:'Block 1',home_floors:'2-10',lifts:2,stairs:2,stacks:[st('01','A1',true),st('02','B1'),st('03','B1',true),st('04','A1')]},{name:'Block 2',home_floors:'2-10',stacks:[st('05','A1'),st('06','B1'),st('07','B1'),st('08','A1')]}],floors:[{floors:'6',use:'sky terrace'},{floors:'10',tower:'Block 2',stacks:{'05':'B1','06':null}}]},
   facilities:{page:4,scale:'site',facilities:[{no:'1',name:'25 m lap pool',kind:'pool',floor:'L1',x:1000,y:1100,w:500,d:160},{no:'2',name:'Gym',kind:'gym',floor:'L1'}]},
-  look:{page:1,facade:'frame',colour:'#f2efe8',glass:{v:'bronze',how:'guess',note:'the picture is dark'},balcony_front:'glass',crown:true,words:'white frames'}};
+  look:{page:1,light:'day',facade:'frame',colour:'#f2efe8',wall_colour:'#b8a894',all_alike:true,crowns:[{height:3500,kind:'panels'}],glass:{v:'bronze',how:'guess',note:'the picture is dark'},balcony_front:'glass',crown:true,words:'white frames'}};
 const copy=x=>JSON.parse(JSON.stringify(x));
 export async function cases(root){const APP=path.resolve(root||ROOT),E=load(APP,{search:'?aiconnector=1'}),M=await import(pathToFileURL(path.join(APP,'ai-connector/mcp.js')).href),go=s=>E.w.__E(s),out=[];
   let seen=[];const WHO={agent:'main',name:'General assistant',perm:'change',disc:[],conn:'c0',app:'Stand-in AI'};
