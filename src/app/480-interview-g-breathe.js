@@ -36,7 +36,12 @@ async function breathStep(run,cmds,stopped){const got=[];if(!cmds.some(c=>/^(?:p
 const breathReady=(got,fn)=>{const was=BREATH;BREATH=got&&(got.length||got.parts&&got.parts.length)?{got,i:0,want:null,ready:true,parts:got.parts,n:0}:null;try{return fn()}finally{BREATH=was}};
 /* the design review in parts. plan: a copy, or a plan nobody else holds. Gives what drvRunAll gives, or null when stopped */
 const breathReview=async(plan,o)=>{const r=await breathe(plan,(function*(){drvTouch();return yield*drvRunG()})(),Object.assign({most:BREATH_MS.turn},o));return r&&r.out};
-/* the plan on screen looked over again without holding the page. An edit, another plan or a design run in the meantime ends it: the Review tab then says that the plan has changed, as it has */
-async function drvSoon(){const me=DRV.soon={S};try{return await drvSoonIn()}finally{if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
-async function drvSoonIn(){const s=S;let rev=PLAN_REV;const r=await breathReview(clone(S),{stopped:()=>S!==s||PLAN_REV!==rev||teamBusy()||AI.busy,round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});
-  if(!r||S!==s||PLAN_REV!==rev)return false;DRV.res=r;drvMark();DRV.soon=null;drvPanel();drvBadge();return true}
+/* the plan on screen looked over again without holding the page. A change to the plan or another plan on screen ends it: the Review tab then says that the plan has changed, as it has.
+   A change is what drvSig sees. PLAN_REV also counts work on a copy (the marks of the brief that the Review tab shows, the consultants' notes) and pressing Accept, which change nothing: on a slow
+   computer these came while it was still looking, ended it, and the tab said "the plan has changed" of a building nobody had touched (26 Dec 2026).
+   wait: when the assistant is set to work meanwhile, it begins again once that is over, if the plan is still as it was */
+async function drvSoon(wait){const me=DRV.soon={S};try{return await drvSoonIn(me,wait)}finally{if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
+async function drvSoonIn(me,wait){const s=S,busy=()=>teamBusy()||AI.busy;for(;;){const sig=me.sig=drvSig(),cost=drvCostSig();let rev=PLAN_REV;const same=()=>{if(S!==s)return false;if(PLAN_REV!==rev){if(drvSig()!==sig)return false;rev=PLAN_REV}return true};
+  const r=await breathReview(clone(S),{stopped:()=>busy()||!same(),round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});if(!same())return false;
+  if(r){DRV.res=r;drvMark();/* a rate typed meanwhile: the cost lines are written again */if(DRV.cost!==cost){DRV.cost=cost;DRV.S=null}DRV.soon=null;drvPanel();drvBadge();return true}
+  if(!wait)return false;while(busy()){await new Promise(r=>setTimeout(r,300));if(!same())return false}}}
