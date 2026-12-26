@@ -20,7 +20,7 @@ function syncMerge(b,m,t,k){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=J
   if(SYNC_VALS.has(k)&&[b,m,t].every(v=>v===undefined||Array.isArray(v))){const L=syncVals(b,m,t);return L.length?L:undefined}
   if(syncIdList(m)&&syncIdList(t)&&(b===undefined||syncIdList(b))){const B=new Map((b||[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x])),out=[];
     t.forEach(x=>{if(M.has(x.id))out.push(syncMerge(B.get(x.id),M.get(x.id),x));else if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added there, or changed there after this window deleted it */});
-    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});return syncOrder(b,m,t,out)}
+    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});const L=syncOrder(b,m,t,out);return k==='levels'?L.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1))/* basements stand under the ground floor */:L}
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
   if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k],k);if(v!==undefined)out[k]=v});return out}
   return t}
