@@ -39,9 +39,10 @@ const breathReview=async(plan,o)=>{const r=await breathe(plan,(function*(){drvTo
 /* the plan on screen looked over again without holding the page. A change to the plan or another plan on screen ends it: the Review tab then says that the plan has changed, as it has.
    A change is what drvSig sees. PLAN_REV also counts work on a copy (the marks of the brief that the Review tab shows, the consultants' notes) and pressing Accept, which change nothing: on a slow
    computer these came while it was still looking, ended it, and the tab said "the plan has changed" of a building nobody had touched (26 Dec 2026).
-   wait: when the assistant is set to work meanwhile, it begins again once that is over, if the plan is still as it was */
-async function drvSoon(wait){const me=DRV.soon={S};try{return await drvSoonIn(me,wait)}finally{if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
+   wait: when the assistant is set to work meanwhile, it begins again once that is over, if the plan is still as it was. Who asks while one is going on (the consultants' notes) is given that one's
+   answer: two at once took twice as long */
+async function drvSoon(wait){const at=DRV.soon;if(!wait&&at&&at.S===S&&at.p&&!teamBusy()&&!AI.busy)return at.p;const me=DRV.soon={S};me.p=new Promise(r=>{me.end=r});let ok=false;try{return ok=await drvSoonIn(me,wait)}finally{me.end(ok);if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
 async function drvSoonIn(me,wait){const s=S,busy=()=>teamBusy()||AI.busy;for(;;){const sig=me.sig=drvSig(),cost=drvCostSig();let rev=PLAN_REV;const same=()=>{if(S!==s)return false;if(PLAN_REV!==rev){if(drvSig()!==sig)return false;rev=PLAN_REV}return true};
   const r=await breathReview(clone(S),{stopped:()=>busy()||!same(),round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});if(!same())return false;
   if(r){DRV.res=r;drvMark();/* a rate typed meanwhile: the cost lines are written again */if(DRV.cost!==cost){DRV.cost=cost;DRV.S=null}DRV.soon=null;drvPanel();drvBadge();return true}
-  if(!wait)return false;while(busy()){await new Promise(r=>setTimeout(r,300));if(!same())return false}}}
+  if(!wait)return false;me.end(false);while(busy()){await new Promise(r=>setTimeout(r,300));if(!same())return false}}}
