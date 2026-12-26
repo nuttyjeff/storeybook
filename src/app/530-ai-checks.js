@@ -70,7 +70,7 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
   /* "a building like the CMPB, on this plot" with no AI connected: designed here (578-like-building.js) */if(typeof over!=='string'&&q&&likeTry(q)){ta.value='';return}
   /* a place to design, described in words: the architect asks what would change the plan first (480-interview, 577-ai-interview.js) */
   if(typeof over!=='string'&&q&&typeof interviewTyped==='function'&&interviewTyped(q)){ta.value='';return}
-  if(typeof over!=='string'&&q&&startNo(q)){ta.value='';return}
+  if(typeof over!=='string'&&q&&!startOnPlan(q)&&startNo(q)){ta.value='';return}
   /* "show me level 3 in 3D": the view moves, the plan does not (605-show-me.js) */if(typeof over!=='string'&&q&&shwTry(q)){ta.value='';return}
   if(typeof over!=='string'&&typeof interviewOpen==='function'&&interviewWanted(q)){ta.value='';/* words that cannot be read as a brief are still copied for the person's own AI */return interviewOpen(q,{judge:aiCfg().ask===false}).then(ok=>ok===false&&aiIsP()?aiPasteStart(q):ok)}
   /* a change to a planned building the app can make itself, or an offer to send it on (579-ai-words.js) */if(typeof over!=='string'&&q&&typeof wordsTry==='function'&&wordsTry(q)){ta.value='';return}

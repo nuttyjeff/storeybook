@@ -2,7 +2,7 @@
      node test/tools/mends-suite.mjs [folder of another copy of the app]     every case. On a copy from before the mends nearly all of them fail
    Exit 1 on any fault */
 import path from 'path';import {fileURLToPath} from 'url';import {load} from './node-app.mjs';
-const ROOT=process.argv[2]||path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..'),E=load(ROOT,{search:'?aiconnector=1'});let bad=0,n=0;
+const ROOT=process.argv[2]?path.resolve(process.argv[2]):path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..'),E=load(ROOT,{search:'?aiconnector=1'});let bad=0,n=0;
 const is=(name,f,want)=>{n++;let got;try{got=f()}catch(e){got='threw '+String(e.message||e).split('\n')[0].slice(0,120)}const ok=typeof want==='function'?!!want(got)&&!/^threw/.test(got):JSON.stringify(got)===JSON.stringify(want);if(!ok){bad++;console.log(`WRONG  ${name}\n       got ${JSON.stringify(got).slice(0,400)}${typeof want==='function'?'':`\n       not ${JSON.stringify(want).slice(0,300)}`}`)}};
 /* ---- the words of a brief, and what is said after them ---- */
 const brief=(w,...fix)=>E((w,fix)=>{newTab(blankPlan(),true);let s=interviewStart(w,interviewFactsNow());fix.forEach(q=>{s=interviewAnswer(s,{fix:q})});const B=interviewBrief(s),o=B.options;return{st:o.storeys,ppl:B.people,m2:Math.round(o.size?o.size[0]*o.size[1]:o.area||0),rooms:Object.fromEntries((o.rooms||[]).filter(r=>!r.app).map(r=>[r.name.toLowerCase(),r.area]))}},w,fix);
@@ -15,6 +15,7 @@ is('a gym, then "make the gym 100 m2"',()=>brief('6 storey office, 300 staff, a 
 const notP=q=>E(q=>{const h=typeof startIsNot==='function'?startIsNot(q):START_NOT.test(q)&&!startUses().some(u=>u.re.test(q));return!!h},q);
 for(const q of['a gurdwara with a dining hall','restaurant for 60','a bus terminal'])is(q,()=>notP(q),true);for(const q of['design a 3 storey office building beside a church','an office for 40 people','office near the MRT station'])is(q,()=>notP(q),false);
 /* ---- changes in words on a planned building ---- */
+is("words that change or show a room of the plan are no building that cannot be planned",()=>E(()=>{newTab(blankPlan(),true);aiRun([{do:"room",name:"Restaurant",x:0,y:0,w:8000,h:6000}]);return["zoom to the cinema","make the restaurant bigger","add a swimming pool","a church for 300 people"].map(q=>typeof startOnPlan==="function"?startOnPlan(q):!startIsNot(q))}),[true,true,true,false]);
 const PLAN=[{do:'plan_floor',storeys:3,use:'office',size:[40,25],people:50,rooms:[{name:'Meeting room',qty:2,seats:8,per:'floor'},{name:'Meeting room',qty:2,area:30,per:'building'},{name:'Pantry',qty:1,area:20,per:'floor'},{name:'Gym',qty:1,area:60,per:'building'}]}];
 is('"remove level 1 desks" does not change the headcount',()=>E((P)=>{newTab(blankPlan(),true);aiRun(P);const a=S.bld.arch.opts.people;wordsTry('remove level 1 desks');if(AI.pending)aiAccept();return a===S.bld.arch.opts.people},PLAN),true);
 /* ---- the planner: no strip narrower than a door beside the end stair, so no way in through the outside wall of an upper floor ---- */
