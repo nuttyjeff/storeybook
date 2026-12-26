@@ -4,22 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **26 Dec 2026 · RH1. May the app use the 28 drafted fire and safety barrier rules for flats and condominiums?**
-  - **What they are.** Rules the app lacks for homes: how stairs and lobbies get fresh air, a refuge floor in very tall blocks, a home as its own fire box, balcony barriers (1 m high, no gap for a 100 mm ball). Each was read at source, in SCDF's Fire Code 2023 and BCA's Approved Document, except one from a BCA guide. An AI read them, not a professional.
-  - **Where it shows.** Checks and the consultants' notes, on homes only. Offices and camps are not touched.
-  - **A. Use all 28 for now, yours to change (recommended).** As the other discipline rules. Needed before the app can check a home at all.
-  - **B. An engineer or architect reads them first.** Safer. Homes say "not checked" until then.
-  - **Goes with it.** Existing rules that read wrongly for flats (fans in stairs and lobbies, how far apart exits are, single stairs) get a line saying what flats need.
-  - **Cost:** none. **Changing later:** any time, rule by rule. **Meanwhile:** none are used.
-- **26 Dec 2026 · RH2. May the app use the 55 drafted URA, BCA, shelter, NEA and LTA rules for homes?**
-  - **What they are.** Number and size of homes, balcony limits, ledges, setbacks, spacing between blocks, windows, 2.4 m ceilings, shelters, pools, bicycles. All read at source; one is from a guide; two (HOM-52, HOM-54) were read by eye from a chart and a table and need a second look.
-  - **A. Use them except HOM-52 and HOM-54 (recommended).** Many need the app to ask where the site is, as limits differ in the Central Area.
-  - **B. Only what a plan needs to look right first:** balconies, ledges, windows, ceilings, shelters. The rest later.
-  - **Cost:** none. **Changing later:** any time. **Meanwhile:** none are used.
-  - **Not known:** pool depth marks, fences and lifeguards. Probably in paid standards.
+None.
 
 ## Answered
 
+- **26 Dec 2026 · RH1 and RH2. The drafted rules for flats and condominiums.** The owner: yes. All 28 fire and safety barrier rules, and the 55 others except HOM-52 (how long a block may be) and HOM-54 (pools from the boundary), which are read again first. Homes only, for now, the owner's to change, rule by rule. Goes with it: existing rules that read wrongly for flats get a line saying what flats need. Read by an AI, not by a professional.
 - **26 Dec 2026 · HM1. When to build homes.** The owner: "task for next week, post 5.2.0 - the ability to design identical condos ... i will pass you more sales kits until you can design all of them well." So all of homes is next after 5.2.0 (not the recommended small step). Order and pass marks: BACKLOG.md, "Condominiums from sales kits".
 
 - **26 Dec 2026 · CP1. A whole building pasted from someone's own AI.** The owner: ask questions first (not the recommended option). On an empty plan StoreyBook asks its brief questions before anything is drawn. It was told to the owner that a design pasted before the questions are answered is then not used, and StoreyBook designs from the brief. **Built for 5.2.0:** "Copy prompt" for a new building also asks first, and the request it copies carries the answers, so that an in-house AI can still design. An answer to such a request is drawn as a preview, because the questions have been asked.
