@@ -19,11 +19,11 @@ function aiStrict(d,c,not){if(c._q)return c;const no=t=>{throw new Error(t)},mos
     case 'floor':if(c.ceiling!=null)not('the ceiling of one floor is set with floor_to_floor, or with building for every floor');return c;
     case 'add_floor':if(c.total==null)most('count',60);else if(aiIsNum(c.total)){const B=/^b/i.test(c.kind||''),n=Math.min(120,+c.total)-(S.bld?S.bld.levels:[]).filter(l=>(l.kind==='B')===B).length;if(n>60||+c.total>120)not(`total ${+c.total}: 60 floors at most are added in one command, and 120 in all`)}return c;
     case 'duplicate_floor':case 'insert_floor':most('count',60);return c;
-    case 'duplicate':most('count',50);return ids();
+    case 'duplicate':most('count',50);if(c._n!=null)c=aicMoveWith(c);return ids();
     case 'move':if(!aiIsNum(c.dx)&&!aiIsNum(c.dy))no('move needs dx or dy, in mm');/* from a linked AI: a desk with its chairs (505-ai-rooms-move.js) */if(c._n!=null)c=aicMoveWith(c);return ids();
     case 'group':case 'ungroup':case 'reset_colour':return ids();
     case 'paint':return c.room?c:ids();
-    case 'rotate':{const L=[].concat(c.ids||[]);if(c.id==null&&L.length===1)c=Object.assign({},c,{id:L[0]});if(c.id==null)no('rotate needs "id", one item');if(!aiIsNum(c.rotation))no('rotate needs "rotation", in degrees');return c}
+    case 'rotate':{const L=[].concat(c.ids||[]);if(c.id==null&&L.length===1)c=Object.assign({},c,{id:L[0]});if(c.id==null)no('rotate needs "id", one item');if(!aiIsNum(c.rotation))no('rotate needs "rotation", in degrees');if(c._n!=null){const q=aicMoveWith({ids:[c.id],alone:c.alone});if(q.ids.length>1)c=Object.assign({},c,{_with:q.ids.slice(1)})}return c}
     case 'zone':if(c.zone===undefined)no('zone needs "zone": '+Object.keys(ZONE_BY).join(', ')+' or none');return c;
     case 'grid':['bays_x','bays_y'].forEach(k=>{if(c[k]==null)return;const n=String(c[k]).split(/[,;]+/).filter(t=>t.trim()),bad=n.filter(t=>!parseBays(t).length);if(!n.length||bad.length)no(`${k} must be sizes in mm, like "7200 x 5, 8400"${bad.length?`: ${JSON.stringify(bad[0].trim().slice(0,30))} cannot be read`:''}`)});return c;
     case 'window':case 'windows':['width','gap','sill','height'].forEach(k=>{if(c[k]!=null&&!aiIsNum(c[k]))no(`${k} must be a size in mm`)});if(c.width!=null&&!(+c.width>=300))no('width must be 300 mm or more');if(c.height!=null&&!c.full_height&&!(+c.height>=100))no('height must be 100 mm or more');if(c.sill!=null&&+c.sill<0)no('sill must be 0 or more: the height of the window above the floor');if(c.gap!=null&&+c.gap<0)no('gap must be 0 or more');if(d==='windows'&&c.room!=null&&!aiRoomBy(c.room))no('no room '+c.room);return c}

@@ -3,7 +3,8 @@
    "all" is a kind (door, window, wall, room, desk ...) or a name as the plan shows it ("Meeting table", "Meeting room"). Each thing takes the setting as one "set" by id would:
    the same table, the same limits (501-ai-settings.js). The answer counts what changed, what was so already, and what could not and why.
    Then the same in a sentence: "make all the windows 1500 wide", "set the sill of the windows on L2 to 900", "rename the store to Archive" */
-const AMANY={desk:o=>o.t==='item'&&(o.shape==='L'||/\b(?:desk|workstation)\b/i.test(o.name||''))&&!isOpening(o),chair:o=>o.t==='item'&&/\bchair\b|\bstool\b/i.test(o.name||''),table:o=>o.t==='item'&&/\btable\b/i.test(o.name||''),furniture:o=>rmLoose(o)};
+/* a "Power outlet at a desk", a desk screen and a table microphone are no desk and no table: 84 outlets were listed, and taken away, with nine desks */const amFur=o=>o.t==='item'&&o.cat!=='Electrical'&&o.cat!=='Partition';
+const AMANY={desk:o=>amFur(o)&&(o.shape==='L'||/\b(?:desk|workstation)\b/i.test(o.name||''))&&!isOpening(o),chair:o=>amFur(o)&&/\bchair\b|\bstool\b/i.test(o.name||''),table:o=>amFur(o)&&/\btable\b/i.test(o.name||''),furniture:o=>rmLoose(o)};
 const amWord=k=>{const t=String(k||'').toLowerCase().replace(/\s+/g,' ').trim(),one=/s$/.test(t)&&!/ss$/.test(t)?t.replace(/shelves$/,'shelf').replace(/(ch|sh|x|ss)es$/,'$1').replace(/s$/,''):t;return[t,one]};
 /* the test for what is meant, or null */
 function amIs(all){const[t,one]=amWord(all),k=Object.keys(AI_KINDS).find(k=>k.toLowerCase()===one);if(!t)return null;if(k)return{is:AI_KINDS[k],kind:k,name:k};if(AMANY[one])return{is:AMANY[one],name:one};
