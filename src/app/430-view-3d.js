@@ -328,7 +328,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
     pieces.forEach(([p0,p1,h0,h1])=>{if(p0<=0)p0=onA?0:-t/2;if(p1>=L)p1=onB?L:L+t/2;const len=p1-p0;if(len<1)return;if(h0===0&&!sub)T3.cols.push({a:[a[0]+ux*p0,a[1]+uy*p0],b:[a[0]+ux*p1,a[1]+uy*p1],t});if(wallH<=0||h1<=h0)return;if(fOut)return;h1=Math.min(h1,wTop);const fg=fW.length?facWallGeo(p0,p1,h0,h1,tt,fW):null;const m=new THREE.Mesh(fg||new THREE.BoxGeometry(len*s,(h1-h0)*s,tt*s),mat(wcol||wt3DCol(wtk,pwc),wt3DMat(wtk,!sub&&wid?{__hl:0.35}:null)));if(fg)m.userData.facCut=1;if(wtk)m.userData.wt=wtk;if(bxPl&&runIsOutside({a,b,t,L},bxPl))m.userData.out=1;if(wtk==='glass')m.renderOrder=2;if(!sub&&wid){m.userData.id=wid;m.userData.paint='wall'}const mid=(p0+p1)/2;m.position.set((a[0]+ux*mid)*s,((h0+h1)/2)*s,(a[1]+uy*mid)*s);m.rotation.y=-Math.atan2(uy,ux);m.castShadow=wtk!=='glass';m.receiveShadow=true;group.add(m)});
   });
   if(fIn){fIn.fix.forEach(f=>f());delete group.userData.facIn}
-  /* windows in a wall that a glass outside stands in for are not drawn (460-facade-windows.js) */const noWin=fPl.length&&!xr?facGlassWins(S.bld,fLv,fPl):new Set();
+  /* windows in a wall that a glass outside stands in for are not drawn (460-facade-windows.js) */const noWin=fPl.length&&!xr?facGlassWins(S.bld,fLv,fPl,/* the homes facade puts its own window in front of each (498-outside-c-homes.js) */bldView?k=>facAllGlass(k)||isHomesFac(k):null):new Set();
   if(gDrop&&LY('walls'))facBelow(group,gDrop,S.bld,lvW,mat);
   /* sky gardens and truss bridges (496) */if(!sub&&wallH>0&&hasOpen3D(S.objs))openRooms3D(group,S.objs.filter(visible),skinPlate(),T3.facCache=T3.facCache||{},wallH,S.bld?+S.bld.slab||200:200,fk);
   /* floor to floor here, and which floor this is, for cores */
