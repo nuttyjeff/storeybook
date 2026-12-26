@@ -1,5 +1,5 @@
 /* ================= AI Connector: what a person's own AI can do to the plan =================
-   Trial, off unless the page is opened with ?aiconnector=1 (AIC_ON, 490). The person's AI, on their own plan, calls seven tools through the site's connector
+   On the website for everyone; ?aiconnector=0 in the address puts it away (AIC_ON, 490). The person's AI, on their own plan, calls seven tools through the site's connector
    (ai-connector/ in the repository); the calls arrive here over the tab's own line (584-ai-connector-link.js), each with the agent it comes from. Nothing here can
    accept: a proposal is the same preview as every AI answer, with the same Accept and Undo, and only a person presses those. Every text that comes from the plan is
    handed over as data, cleaned and named as such, since a plan may have been written by someone else.
@@ -205,7 +205,7 @@ if(AIC_ON){const snap0=snapState,back0=restoreState;snapState=function(){const s
   /* a snapshot put back while a change shows would be kept, or lost, as part of that change; and the padlock is the person's, not the snapshot's */
   const back1=snapRestore;snapRestore=function(){if(AI.pending&&AI.pending.aic&&!AIC.settle())return toast('Accept or undo the change from your AI first');const was=!!S.locked,r=back1.apply(this,arguments);if(was&&!S.locked){S.locked=true;syncLock();render()}return r};
   aiSend=function(over){const p=AI.pending;if(typeof over!=='string'&&p&&p.aic&&!AI.busy&&$('#ai-in').value.trim()){const go=f=>()=>{f();aiSend()};wordsMsg(`The change from ${p.aicSay} is still showing as a preview. Keep it or undo it, and I go on with what you typed.`,[{label:'Keep it and go on',run:go(aiAccept)},{label:'Undo it and go on',run:go(aiReject)}]);return}return snd.apply(this,arguments)}}
-/* ---- design: StoreyBook's own planner, from a short brief. No AI. In this trial: the floors ---- */
+/* ---- design: StoreyBook's own planner, from a short brief. No AI. Here: the floors ---- */
 /* a size for one floor when nobody gave one, from the people and the rooms, with the planner's own starting sizes (ARCH_START, 468). Both figures here are starting values, not
    rules: the share of a floor left for rooms once stairs, toilets and corridors are drawn, and the floor for each person that the trial buildings needed for desks to fit
    (docs/ai-lessons.md). null: nothing to go by */
