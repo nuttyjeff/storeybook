@@ -13,7 +13,7 @@ function topClean(v){if(typeof v==='string')v={kind:v};if(!v||typeof v!=='object
 const GARDEN_OPTS=[['sp','Column spacing (mm)',2000,12000,5000],['rails','Rails on each floor',0,4,1],['d','Thickness of columns and rails (mm)',150,1200,450]];
 function gardenClean(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};GARDEN_OPTS.forEach(([k,,a,b,d])=>{const n=v[k]==null||typeof v[k]==='object'?NaN:+v[k];o[k]=Math.round(isFinite(n)?Math.max(a,Math.min(b,n)):d)});return o}
 /* called for every room read from a file (060) */
-function roomFormClean(n){if(n.top!==undefined){const t=topClean(n.top);if(t)n.top=t;else delete n.top}if(n.garden!==undefined){const g=gardenClean(n.garden);if(g){n.garden=g;n.nowall=true}else delete n.garden}if(n.bridge!==undefined&&n.bridge!==true&&n.bridge!=='truss')delete n.bridge;return n}
+function roomFormClean(n){/* a balcony (498-balcony-cmd.js) */blcClean(n);if(n.top!==undefined){const t=topClean(n.top);if(t)n.top=t;else delete n.top}if(n.garden!==undefined){const g=gardenClean(n.garden);if(g){n.garden=g;n.nowall=true}else delete n.garden}if(n.bridge!==undefined&&n.bridge!==true&&n.bridge!=='truss')delete n.bridge;return n}
 /* ---- which rooms are not part of the enclosed floor ---- */
 const isPod=o=>o.t==='room'&&!!o.top&&o.top.kind==='pod',isOpenRoom=o=>o.t==='room'&&!!(o.bridge||o.garden)||isPod(o);
 /* the outline the facade goes round: sky gardens and pods left out */
@@ -47,7 +47,7 @@ function beltFacade(g,segs,wk,c){const done=new Set(),is=i=>String(segs[i][2]).s
 /* ---- sky gardens and truss bridges of one floor, in that floor's group. ys: [0, the height to the next floor]; below: the slab it stands on ---- */
 function openRooms3D(g,objs,plates,cache,h,below){const wt=formMat(cache,'#efeee9'),B=cvBuf();let nG=0;
   objs.forEach(o=>{if(o.t!=='room'||!o.pts||!(o.garden||o.bridge==='truss'))return;const runs=openSides(o.pts,plates);
-    if(o.garden){const q=gardenClean(o.garden),r=q.d/2*0.001,inn=-q.d/2-40;nG++;runs.forEach(R=>{const p=cvPath(R.pts,R.closed);if(p.L<500)return;const al=trussNodes(p,Math.max(500,q.sp)).filter((v,i,A)=>!(i&&A[i-1].last));
+    if(isBlc(o)){nG++;blc3D(g,o,runs,cache,below,B)}else if(o.garden){const q=gardenClean(o.garden),r=q.d/2*0.001,inn=-q.d/2-40;nG++;runs.forEach(R=>{const p=cvPath(R.pts,R.closed);if(p.L<500)return;const al=trussNodes(p,Math.max(500,q.sp)).filter((v,i,A)=>!(i&&A[i-1].last));
         al.forEach(v=>{const e=Math.min(p.L-q.d/2,Math.max(q.d/2,v.al)),a=p.at(e,inn).p;tubeBar(B,cvM(a,-below),cvM(a,h),r)});
         for(let k=0;k<q.rails;k++){const y=o.court||q.rails>1?h*(k+0.5)/q.rails:Math.min(1100,h*0.4);const A=cvCuts(p,0,p.L);for(let i=0;i+1<A.length;i++)tubeBar(B,cvM(p.at(A[i],inn).p,y),cvM(p.at(A[i+1],inn).p,y),r*0.72,8)}
         /* the edge of the garden's own floor; where the opening is two floors high there is no floor between */if(!o.court)cvBand(B,p,0,p.L,-60,190,-below-250,120)});

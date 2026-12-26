@@ -20,7 +20,7 @@ function aiStrict(d,c,not){if(c._q)return c;const no=t=>{throw new Error(t)},mos
     case 'add_floor':if(c.total==null)most('count',60);else if(aiIsNum(c.total)){const B=/^b/i.test(c.kind||''),n=Math.min(120,+c.total)-(S.bld?S.bld.levels:[]).filter(l=>(l.kind==='B')===B).length;if(n>60||+c.total>120)not(`total ${+c.total}: 60 floors at most are added in one command, and 120 in all`)}return c;
     case 'duplicate_floor':case 'insert_floor':most('count',60);return c;
     case 'duplicate':most('count',50);return ids();
-    case 'move':if(!aiIsNum(c.dx)&&!aiIsNum(c.dy))no('move needs dx or dy, in mm');return ids();
+    case 'move':if(!aiIsNum(c.dx)&&!aiIsNum(c.dy))no('move needs dx or dy, in mm');/* from a linked AI: a desk with its chairs (505-ai-rooms-move.js) */if(c._n!=null)c=aicMoveWith(c);return ids();
     case 'group':case 'ungroup':case 'reset_colour':return ids();
     case 'paint':return c.room?c:ids();
     case 'rotate':{const L=[].concat(c.ids||[]);if(c.id==null&&L.length===1)c=Object.assign({},c,{id:L[0]});if(c.id==null)no('rotate needs "id", one item');if(!aiIsNum(c.rotation))no('rotate needs "rotation", in degrees');return c}

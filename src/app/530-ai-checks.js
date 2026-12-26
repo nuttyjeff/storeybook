@@ -11,7 +11,7 @@ function aiOverlaps(rooms){return aiLaps(JSON.stringify(rooms.map(r=>r.pts)),()=
 /* everything seen on one floor by itself, in the order it is told: f(key, text) a finding, g(kind, objects) a group told in one line. The text starts after the floor's name, so that floors with the same
    things on them, and a floor that a change did not touch, are looked at once. Also its outline */
 const aiFloors=keepOf(400);
-function aiFloorSees(l,ground,SBND,nm,view){const up=l.kind!=='B'&&l!==ground,gn=nm[ground&&ground.id];return aiFloors([floorKey(l.id),view,up?1:0,l.unique?1:0,l.unique?'':gn,SBND?textKey(JSON.stringify(SBND)):''].join('~'),()=>{const objs=floorObjsOf(S,l.id),A=[],f=(key,t)=>A.push([key,t]);S.objs=objs;
+function aiFloorSees(l,ground,SBND,nm,view){const up=l.kind!=='B'&&l!==ground,gn=nm[ground&&ground.id];return aiFloors([floorKey(l.id),/* the roof of the floor below may lie in front of a door */up?floorKey(S.bld.levels[Math.max(0,S.bld.levels.indexOf(l)-1)].id):'',view,up?1:0,l.unique?1:0,l.unique?'':gn,SBND?textKey(JSON.stringify(SBND)):''].join('~'),()=>{const objs=floorObjsOf(S,l.id),A=[],f=(key,t)=>A.push([key,t]);S.objs=objs;
     const rooms=objs.filter(o=>o.t==='room'),items=objs.filter(o=>o.t==='item');
     /* rooms on top of each other */
     /* measured on the real outlines, not their boxes: a corridor that turns, or an L-shaped room, wraps round its neighbours without lying on them */
@@ -19,12 +19,12 @@ function aiFloorSees(l,ground,SBND,nm,view){const up=l.kind!=='B'&&l!==ground,gn
     /* the site: every block, basements included, inside the boundary and its setback (owner, 16 Dec 2026) */
     if(SBND&&rooms.length)spAIIssues('',rooms,SBND,f);
     /* furniture outside every room */
-    if(rooms.length)A.push({g:'out',L:items.filter(o=>!isOpening(o)&&!isElecPt(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)))});
+    if(rooms.length)A.push({g:'out',L:items.filter(o=>!isOpening(o)&&!isElecPt(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts))&&!(up&&onRoofUnder(o,l)))});
     /* doors: on a wall, and no outside doors above the ground */
     const segs=[];rooms.filter(r=>!r.nowall).forEach(r=>r.pts.forEach((p,i)=>segs.push([p,r.pts[(i+1)%r.pts.length]])));objs.filter(o=>o.t==='wall'&&!o.site).forEach(w=>{for(let i=0;i<w.pts.length-1;i++)segs.push([w.pts[i],w.pts[i+1]]);if(w.closed)segs.push([w.pts[w.pts.length-1],w.pts[0]])});
     const plate=floorPlate(),pseg=[];plate.forEach(p=>p.forEach((q,i)=>pseg.push([q,p[(i+1)%p.length]])));
     items.filter(o=>o.cat==='Door').forEach(o=>{const d=segs.length?segsNear(o.x,o.y,segs):1e9;if(d>250)f('dw'+o.id,`: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is not on a wall (nearest wall is ${Math.round(d)} mm away). Move it onto a room edge.`);
-      else if(up&&pseg.length&&segsNear(o.x,o.y,pseg)<400)f('dx'+o.id,`: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is in an outside wall above the ground, so it opens into mid-air.${l.unique?' Delete it.':` It is on the typical layout shared by every floor. Fix: delete it, then make ${gn} unique with {"do":"floor","floor":"${gn}","unique":true}, go to ${gn} and add the entrance door there.`}`)});
+      else if(up&&pseg.length&&segsNear(o.x,o.y,pseg)<400&&!doorOnRoof(o,l,objs))f('dx'+o.id,`: door id ${o.id} at (${Math.round(o.x)},${Math.round(o.y)}) is in an outside wall above the ground, so it opens into mid-air.${l.unique?' Delete it.':` It is on the typical layout shared by every floor. Fix: delete it, then make ${gn} unique with {"do":"floor","floor":"${gn}","unique":true}, go to ${gn} and add the entrance door there.`}`)});
     /* furniture clashing with furniture */
     clashDirty=true;computeClash();const by=new Map();objs.forEach(o=>{if(!by.has(o.id))by.set(o.id,o)});A.push({g:'cl',L:[...clashCache.bad].map(id=>by.get(id)).filter(Boolean),clash:clashCache});
     return{A,plate}})}

@@ -8,7 +8,7 @@ function aicFloorCheck(what,F){const l=S.bld.levels.find(q=>q.id===F.id),nm=F.na
   if(what==='structure')return strCheckText(nm);if(what==='services')return svcCheckText(nm);
   if(what==='clashes'){clashDirty=true;computeClash();const bad=[...clashCache.bad].map(byId).filter(Boolean);return`${bad.length?`Clashes of furniture, ${nm}: ${bad.length} items: ${bad.map(o=>`${o.code} id ${aicId(o.id)} at (${aicR(o.x)},${aicR(o.y)})`).join('; ')}`:`Clashes of furniture, ${nm}: none.`}\n${svcClashText(nm)}`}
   if(what==='walls'){const R=F.objs.filter(o=>o.t==='room'&&!o.nowall&&!o.court);return R.length?`Walls of ${nm}, room by room. A wall between two rooms is one wall and is told with both.\n${aicWallsOf(F,R)}`:`${nm} has no room with walls.`}
-  if(what==='areas'){const R=F.objs.filter(o=>o.t==='room');return R.length?`Areas on ${nm}: ${R.map(o=>`${aicQ(o.name||'Room',40)} ${aicArea(o)} m2${o.court?' (open to the sky)':''}`).join('; ')}. Together ${R.filter(o=>!o.court).reduce((a,o)=>a+Math.abs(polyArea(o.pts))/1e6,0).toFixed(1)} m2 inside.`:`${nm} has no rooms.`}
+  if(what==='areas'){const R=F.objs.filter(o=>o.t==='room');return R.length?`Areas on ${nm}: ${R.map(o=>`${aicQ(o.name||'Room',40)} ${aicArea(o)} m2${o.court?' (open to the sky)':isBlc(o)?' (balcony)':''}`).join('; ')}. Together ${R.filter(o=>!o.court&&!isBlc(o)).reduce((a,o)=>a+Math.abs(polyArea(o.pts))/1e6,0).toFixed(1)} m2 inside.`:`${nm} has no rooms.`}
   return null}
 /* ---- what the walls of a room are, side by side, and what shows outside ---- */
 function aicWallsOf(F,R){const l=S.bld.levels.find(q=>q.id===F.id),W=wtWalls(F.objs),side={top:'north',bottom:'south',left:'west',right:'east'};
