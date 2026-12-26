@@ -1,6 +1,10 @@
 /* ================= schedule ================= */
 /* places to work: a bench counts for the people it seats, a desk with no seats of its own for one */
 const wsPlaces=L=>L.reduce((a,o)=>a+(o.cat==='Workstation'?Math.max(1,Math.round(+o.seats||1)):0),0);
+/* the rooms drawn straight inside room o (not those inside a room that is itself inside it): their floor is theirs and not o's */
+function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>q.pts.every(p=>pointInPoly(p[0],p[1],z.pts)),me=A(o),kids=rooms.filter(q=>q!==o&&q.pts&&A(q)<me-1&&in_(q,o));return kids.filter(q=>!kids.some(z=>z!==q&&A(z)>A(q)&&in_(q,z)))}
+/* the whole building's table: with more than one floor, and always on the roof, where the plan holds the roof's things and none of the rooms */
+const bldTable=()=>S.bld&&(S.bld.levels.length>1||roofMode)?buildingSchedule():null;
 function scheduleData(){
   /* built-in joinery has its own section, measured by length and front area */
   const items=S.objs.filter(o=>o.t==='item'&&!isCarp(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o)),/* a court open to the sky is not a room of the floor */rooms=S.objs.filter(o=>o.t==='room'&&!o.court);
@@ -9,10 +13,12 @@ function scheduleData(){
   g.forEach(e=>{const L=[...e.rates.keys()].filter(r=>r!=null);e.rate=L.length===1&&e.rates.size===1?L[0]:null;e.amount=L.length?Math.round([...e.rates].reduce((a,[r,n])=>a+(r==null?0:r*n),0)*100)/100:null;e.mixed=L.length&&e.rates.size>1?(L.length>1?'mixed rates':'')+(e.rates.has(null)?`${L.length>1?', ':''}${e.rates.get(null)} with no rate`:''):'';delete e.rates});
   const CO=Object.keys(CATS);const ci=c=>{const i=CO.indexOf(c);return i<0?99:i};
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));
-  const rl=rooms.map(r=>{const its=items.filter(x=>pointInPoly(x.x,x.y,r.pts));return{name:r.name,area:Math.abs(polyArea(r.pts))/1e6,items:its.length,seats:its.reduce((a,x)=>a+(+x.seats||0),0),ws:wsPlaces(its)}});
+  const furn=o=>!isCeil(o)&&!isOpening(o)&&!isCol(o)&&!isCore(o);
+  /* a room inside a room (a meeting room in an open office, a void in a hall) counts once: its floor, seats and things are its own and not the larger room's too */
+  const rl=rooms.map(r=>{const kids=roomsIn(r,rooms),its=items.filter(x=>pointInPoly(x.x,x.y,r.pts)&&!kids.some(k=>pointInPoly(x.x,x.y,k.pts)));return{name:r.name,area:Math.max(0,Math.abs(polyArea(r.pts))-kids.reduce((a,k)=>a+Math.abs(polyArea(k.pts)),0))/1e6,items:its.length,furn:its.filter(furn).length,seats:its.reduce((a,x)=>a+(+x.seats||0),0),ws:wsPlaces(its)}});
   const seats=items.reduce((a,o)=>a+(+o.seats||0),0),ws=wsPlaces(items),area=rl.reduce((a,r)=>a+r.area,0);
   const cost=lines.reduce((a,l)=>a+(l.amount||0),0),hasRate=lines.some(l=>l.amount!=null);
-  return{lines,rooms:rl,seats,ws,area,cost,hasRate,count:items.length,furn:items.filter(o=>!isCeil(o)&&!isOpening(o)&&!isCol(o)&&!isCore(o)).length,ceil:items.filter(isCeil).length,carp:carpSched(),svc:svcSched(),dev:devSched(),/* plant and fittings with their connections: worked out only when asked for (not for every floor of the building's table) */get conn(){return svcConnSched()},fc:fcSched()};
+  return{lines,rooms:rl,seats,ws,area,cost,hasRate,count:items.length,furn:items.filter(furn).length,ceil:items.filter(isCeil).length,carp:carpSched(),svc:svcSched(),dev:devSched(),/* plant and fittings with their connections: worked out only when asked for (not for every floor of the building's table) */get conn(){return svcConnSched()},fc:fcSched()};
 }
 /* every floor of the building: levels, areas, seats and items, worked out from each floor's own contents */
 function buildingSchedule(){const b=S.bld;if(!b)return null;syncFloorOut(S);const st=levelStack(b),nm=levelNames(b),real=S.objs,/* on the roof the plan holds the roof's things: the floor left open is read as it is kept, or the building came out a floor short, and so did its cost */cur=roofMode?activeStored():real;const rows=[];
@@ -23,8 +29,8 @@ function buildingSchedule(){const b=S.bld;if(!b)return null;syncFloorOut(S);cons
   return{rows,excl,tot:{gross:T('gross'),inner:T('inner'),mid:T('mid'),gfa:T('gfa'),area:T('area'),rooms:T('rooms'),ws:T('ws'),seats:T('seats'),furn:T('furn'),ceil:T('ceil'),cost:T('cost')},hasRate:rows.some(r=>r.hasRate),height:top.ffl+top.ftf+ +b.parapet,cores:(b.cores||[]).filter(isCore).length}}
 function renderSchedule(){
   {const a=document.activeElement;if(a&&$('#p-sch').contains(a)&&a.tagName==='INPUT'){updateCostOut();return}}
-  const D=scheduleData(),BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null,/* the big figures are the whole building's; the open floor's stand under them by name (audit, 23 Dec 2026: one floor's figures read as the building's) */fl=roofMode?'Roof':S.bld?levelNames(S.bld)[bldLevel(S).id]:'',Q=BS?BS.tot:D;
-  let h=(BS?`<div class="sec" style="margin-top:0" data-schof="bld">Whole building · ${BS.rows.length} floors</div>`:'')+`<div class="tot"><div><b>${Q.ws}</b><span>WORKSTATIONS</span></div><div><b>${Q.seats}</b><span>SEATS</span></div><div><b>${Q.area.toFixed(1)}</b><span>ROOM AREA m²</span></div><div><b>${Q.seats?(Q.area/Q.seats).toFixed(1):'–'}</b><span>m² PER SEAT</span></div></div>`
+  const D=scheduleData(),BS=bldTable(),/* the big figures are the whole building's; the open floor's stand under them by name (audit, 23 Dec 2026: one floor's figures read as the building's) */fl=roofMode?'Roof':S.bld?levelNames(S.bld)[bldLevel(S).id]:'',Q=BS?BS.tot:D;
+  let h=(BS?`<div class="sec" style="margin-top:0" data-schof="bld">Whole building · ${BS.rows.length} floor${BS.rows.length===1?'':'s'}</div>`:'')+`<div class="tot"><div><b>${Q.ws}</b><span>WORKSTATIONS</span></div><div><b>${Q.seats}</b><span>SEATS</span></div><div><b>${Q.area.toFixed(1)}</b><span>ROOM AREA m²</span></div><div><b>${Q.seats?(Q.area/Q.seats).toFixed(1):'–'}</b><span>m² PER SEAT</span></div></div>`
     +(BS?`<p class="muted sch-fl" data-schof="floor"><b>This floor, ${esc(fl)}:</b> ${D.ws} workstation${D.ws===1?'':'s'} · ${D.seats} seat${D.seats===1?'':'s'} · ${D.area.toFixed(1)} m² of rooms${D.seats?` · ${(D.area/D.seats).toFixed(1)} m² per seat`:''}</p>`:'');
   h+=`<div class="row" style="margin:0 0 10px"><button class="btn sm primary" type="button" id="sch-csv">Export CSV</button><button class="btn sm" type="button" id="sch-copy">Copy for Excel</button></div>`;
   h+=costHTML(costCalc(BS))+cpHTML(BS)+spSchedHTML(BS);
@@ -42,9 +48,9 @@ function renderSchedule(){
 }
 function scheduleRows(){
   const D=scheduleData();const rows=[['Plan',S.name],['Exported',new Date().toLocaleString('en-SG')],[]];
-  const BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;
+  const BS=bldTable();
   if(BS){rows.push(['Building'],['Floor','FFL mm','Floor to floor mm','CFA m2','GFA m2','Room area m2','Rooms','Workstations','Seats','Furniture','Ceiling items','Amount']);BS.rows.forEach(r=>rows.push([r.name,r.ffl,r.ftf,r.gross.toFixed(2),r.gfa.toFixed(2),r.area.toFixed(2),r.rooms,r.ws,r.seats,r.furn,r.ceil,r.hasRate?r.cost:'']));
-    rows.push(['Total','','',BS.tot.gross.toFixed(2),BS.tot.gfa.toFixed(2),BS.tot.area.toFixed(2),BS.tot.rooms,BS.tot.ws,BS.tot.seats,BS.tot.furn,BS.tot.ceil,BS.hasRate?BS.tot.cost:''],[],[`Open floor: ${levelNames(S.bld)[bldLevel(S).id]}`])}
+    rows.push(['Total','','',BS.tot.gross.toFixed(2),BS.tot.gfa.toFixed(2),BS.tot.area.toFixed(2),BS.tot.rooms,BS.tot.ws,BS.tot.seats,BS.tot.furn,BS.tot.ceil,BS.hasRate?BS.tot.cost:''],[],[roofMode?'Open now: Roof':`Open floor: ${levelNames(S.bld)[bldLevel(S).id]}`])}
   {const C=costCalc(BS);rows.push(['Cost estimate'],['Project type',C.label],['Rate S$ per m2 '+C.unit,C.rate==null?'':C.rate],['Cost on',C.basisLabel],['CFA m2',C.cfa.toFixed(2),'Construction floor area (outside face of walls)'],['GFA m2',C.ura.toFixed(2),'GFA (URA, middle of wall)'+(exclTxt(C.excl)?', leaving out '+exclTxt(C.excl):'')],[(C.basis==='int'?'Internal area':C.unit)+' m2 costed',C.gfa.toFixed(2),C.override?'your figure':'measured'],['Estimated cost S$',C.total==null?'':Math.round(C.total)],[])}
   {const r=spSchedRows(BS);if(r)rows.push(['Site'],['Site area m2',r.A.toFixed(2)],['GFA m2 (URA, middle of wall)',r.gfa.toFixed(2)],['Gross plot ratio (GFA / site area, ARC-32)',r.gpr.toFixed(3)],['Setback mm',r.setback||'not set'],['Rooms outside the boundary',r.out],['Rooms inside the setback',r.inSb],[]);const D=siteDrawn();if(D.length)rows.push(['Outside, as asked and as drawn'],['Item','Asked','Drawn','Result'],...D.map(q=>[q.name,q.asked,q.got,q.state]),[])}
   const MR=S.objs.filter(o=>o.t==='room'&&!o.court).map(o=>[o,migRoom(o)]).filter(x=>x[1]);
@@ -55,12 +61,12 @@ function scheduleRows(){
   if(D.carp.length){rows.push([],['Carpentry'],['Type','Depth mm','Height mm','Above floor mm','Runs','Length m','Front area m2']);D.carp.forEach(c=>rows.push([c.name,c.d,c.h,c.z,c.qty,c.len.toFixed(2),c.area.toFixed(2)]))}
   wtSchedCSV(rows);strSchedCSV(rows);strSchemeCSV(rows);svcSchedCSV(D.svc,rows);devSchedCSV(D.dev,rows,!D.svc.length);svcConnSchedCSV(D.conn,rows);fcSchedCSV(D.fc,rows);elecSchedCSV(rows);
   rows.push([],['Rooms'],['Room','Area m2','Furniture','Workstations','Seats','m2 per seat']);
-  D.rooms.forEach(r=>rows.push([r.name,r.area.toFixed(2),r.items,r.ws,r.seats,r.seats?(r.area/r.seats).toFixed(2):'']));
-  rows.push(['Total',D.area.toFixed(2),D.count,D.ws,D.seats,D.seats?(D.area/D.seats).toFixed(2):'']);
+  D.rooms.forEach(r=>rows.push([r.name,r.area.toFixed(2),r.furn,r.ws,r.seats,r.seats?(r.area/r.seats).toFixed(2):'']));
+  rows.push(['Total',D.area.toFixed(2),D.furn,D.ws,D.seats,D.seats?(D.area/D.seats).toFixed(2):'']);
   return rows;
 }
 async function exportSchedule(){const r=await saveText((S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+' schedule.csv','﻿'+toCSV(scheduleRows()),'text/csv','.csv','CSV file');if(r)toast('Schedule exported')}
-$('#p-sch').addEventListener('click',e=>{if(e.target.closest('#sch-csv'))exportSchedule();if(e.target.closest('#sch-copy')){const t=scheduleRows().map(r=>r.join('\t')).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste into Excel.'),()=>toast('Copy was blocked here. Use Export CSV.'))}catch(err){toast('Copy was blocked here. Use Export CSV.')}}});
+$('#p-sch').addEventListener('click',e=>{if(e.target.closest('#sch-csv'))exportSchedule();if(e.target.closest('#sch-copy'))copyRows(scheduleRows(),'Copy was blocked here. Use Export CSV.')});
 
 
 /* ---- cost estimate: A&A or new build, a rate per m² times a floor area measured from the floor plates (or the user's own figure).
@@ -84,19 +90,19 @@ function plateInner(fp){return plateInset(fp,Math.max(0,+P.wall||150))}
 const GX={void:/\bvoids?\b|open to below/i,deck:/void deck/i,park:/car\s*-?\s*parks?\b|carparks?\b|motor\s*cycle\s*parks?\b|vehicle\s*parks?\b|\bparking\b/i,cycle:/bicycle|\bbike/i,encl:/lobby|stor(e|age)|toilet|\bwc\b|stair|corridor|office|guard|\blift|room|m\s*&\s*e|plant/i,me:/\bm\s*&\s*e\b|\bplant\b|mechanical|electrical|switch\s*room|pump\s*room|genset|generator/i};
 const GX_L={void:'voids',parking:'vehicle parking',mebcp:'M&E rooms in a basement car park',mefloor:'M&E floors up to 1.8 m headroom'};
 const isParking=n=>GX.park.test(n)&&!GX.cycle.test(n)&&!GX.encl.test(n);
-function gfaExcl(l,row,mid){const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)&&o.pts&&o.pts.length>2),nm=o=>String(o.name||''),A=o=>Math.abs(polyArea(o.pts))/1e6,list={},add=(k,a)=>{if(a>0)list[k]=(list[k]||0)+a};
+function gfaExcl(l,row,mid){const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&o.pts&&o.pts.length>2),nm=o=>String(o.name||''),A=o=>Math.abs(polyArea(o.pts))/1e6,list={},add=(k,a)=>{if(a>0)list[k]=(list[k]||0)+a};
   const head=row?row.ftf-row.slab:Infinity;
   if(rooms.length&&rooms.every(o=>GX.me.test(nm(o)))&&head<=1800)add('mefloor',mid);
   else{const park=rooms.some(o=>isParking(nm(o))),bas=!!l&&l.kind==='B';rooms.forEach(o=>{const n=nm(o);if(GX.void.test(n)&&!GX.deck.test(n))add('void',A(o));else if(isParking(n))add('parking',A(o));else if(bas&&park&&GX.me.test(n))add('mebcp',A(o))})}
   const area=Object.values(list).reduce((a,v)=>a+v,0);return{area:Math.min(area,mid),list}}
 /* one floor's areas from its own outline: CFA (gross), internal, middle of wall, and URA GFA after the exclusions */
-function floorAreas(l,row){const fp=floorPlate(),t=Math.max(0,+P.wall||150),gross=fp.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6,mid=plateInset(fp,t/2),ex=gfaExcl(l,row,mid);
+function floorAreas(l,row){const fp=measured(floorPlate),t=Math.max(0,+P.wall||150),gross=fp.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6,mid=plateInset(fp,t/2),ex=gfaExcl(l,row,mid);
   return{gross,inner:plateInset(fp,t),mid,gfa:Math.max(0,mid-ex.area),excl:ex.list}}
 const exclTxt=e=>Object.entries(e||{}).filter(x=>x[1]>0.05).map(([k,v])=>`${GX_L[k]} ${v.toLocaleString('en-SG',{maximumFractionDigits:0})} m²`).join(', ');
 const COST_T={aa:'A&A',nb:'New build'};
-function gfaMeasured(BS,basis){let T,excl,floors;if(BS){T=BS.tot;excl=BS.excl;floors=BS.rows.length}else{let l=null,row=null;try{if(S.bld&&S.bld.levels.length){l=bldLevel(S);row=levelStack(S.bld)[S.bld.levels.indexOf(l)]}}catch(e){}const F=floorAreas(l,row);T=F;excl=F.excl;floors=1}
+function gfaMeasured(BS,basis){let T,excl,floors;if(BS){T=BS.tot;excl=BS.excl;floors=BS.rows.length}else{let l=null,row=null;try{if(S.bld&&S.bld.levels.length){l=bldLevel(S);row=levelStack(S.bld)[S.bld.levels.indexOf(l)]}}catch(e){}const keep=S.objs;let F;try{if(roofMode)S.objs=activeStored();F=floorAreas(l,row)}finally{S.objs=keep}T=F;excl=F.excl;floors=1}
   return{gfa:basis==='int'?T.inner:basis==='mid'?T.gfa:T.gross,cfa:T.gross,ura:T.gfa,excl,floors}}
-function costCalc(BS){if(BS===undefined)BS=S.bld&&S.bld.levels.length>1?buildingSchedule():null;/* areas summed over floors carry float noise (1,667,999.70 showed where 1,668,000 was meant): the area is taken to 0.01 m² before the rate multiplies it, and the total to cents */const r2=v=>Math.round(v*100)/100,c=costCfg(),m=gfaMeasured(BS,c.basis),meas=r2(m.gfa),gfa=c.gfa!=null?c.gfa:meas,rate=c.rate[c.type];
+function costCalc(BS){if(BS===undefined)BS=bldTable();/* areas summed over floors carry float noise (1,667,999.70 showed where 1,668,000 was meant): the area is taken to 0.01 m² before the rate multiplies it, and the total to cents */const r2=v=>Math.round(v*100)/100,c=costCfg(),m=gfaMeasured(BS,c.basis),meas=r2(m.gfa),gfa=c.gfa!=null?c.gfa:meas,rate=c.rate[c.type];
   return{type:c.type,basis:c.basis,unit:AREA_B[c.basis].u,basisLabel:AREA_B[c.basis].l,label:COST_T[c.type],rate,gfa,measured:meas,cfa:m.cfa,ura:m.ura,excl:m.excl,floors:m.floors,override:c.gfa!=null,total:rate!=null?r2(rate*gfa):null}}
 const money=v=>'S$ '+Math.round(v).toLocaleString('en-SG');
 const sqm=v=>v.toLocaleString('en-SG',{maximumFractionDigits:0});

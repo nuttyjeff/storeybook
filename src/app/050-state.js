@@ -13,7 +13,9 @@ if(P.clear===false)P.layers.zones=false;if(P.gaps===false)P.layers.gaps=false;if
    items hidden (owner, 19 Dec 2026: "Always start shown") */
 /* is this system on show: the Services layer is on and the system is not hidden */
 const svcShown=k=>LY('svc')&&LY('sv_'+k)&&(!DISC_VIEW||DISC_SYS[k]===DISC_VIEW);
-function visible(o){if(typeof SU!=='undefined'&&SU&&SU.hidden.size&&SU.hidden.has(o.id))return false;if(DISC_VIEW&&!discShows(o))return false;if(isSite(o))return LY('site');if(o.t==='room'||o.t==='wall')return LY('walls');if(o.t==='item')return isCeil(o)?LY('ceil'):(isCol(o)||isCore(o))?LY('walls'):isOpening(o)?LY('doors'):isRiser(o)?svcShown(svcSys(o)):isDev(o)?svcShown(devSysOf(o)):isCarp(o)?LY('carp'):isBeam(o)?LY('beams'):(LY('furn')&&!P.hideCats.includes(o.cat)&&!(o.setCat&&P.hideCats.includes(o.setCat)));if(o.t==='text')return LY('texts');if(o.t==='dim')return LY('measures');if(o.t==='trunk')return svcShown(svcSys(o));return true}
+/* areas, quantities and the cost are of the building, not of the view: a room, a run or a tag that is hidden still counts. Everything worked out inside measured() sees it all */
+let MEASURING=0;const measured=fn=>{MEASURING++;try{return fn()}finally{MEASURING--}};
+function visible(o){if(MEASURING)return true;if(typeof SU!=='undefined'&&SU&&SU.hidden.size&&SU.hidden.has(o.id))return false;if(DISC_VIEW&&!discShows(o))return false;if(isSite(o))return LY('site');if(o.t==='room'||o.t==='wall')return LY('walls');if(o.t==='item')return isCeil(o)?LY('ceil'):(isCol(o)||isCore(o))?LY('walls'):isOpening(o)?LY('doors'):isRiser(o)?svcShown(svcSys(o)):isDev(o)?svcShown(devSysOf(o)):isCarp(o)?LY('carp'):isBeam(o)?LY('beams'):(LY('furn')&&!P.hideCats.includes(o.cat)&&!(o.setCat&&P.hideCats.includes(o.setCat)));if(o.t==='text')return LY('texts');if(o.t==='dim')return LY('measures');if(o.t==='trunk')return svcShown(svcSys(o));return true}
 const savePrefs=()=>store.set('osk-prefs',JSON.stringify(P));
 if(!P.det||typeof P.det!=='object')P.det={tmin:75,tmax:350,gap:1850,rooms:true};
 
