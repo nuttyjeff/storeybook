@@ -14,7 +14,7 @@ function computeClash(moving){svcClashDirty=true;
   const pairs=new Set(),zpairs=new Set();
   if(!full){clashCache.pairs.forEach(k=>{const[a,b]=k.split('|');if(alive.has(a)&&alive.has(b)&&!moving.has(a)&&!moving.has(b))pairs.add(k)});
     clashCache.zpairs.forEach(k=>{const[a,b]=k.split('|'),ai=a.split(':')[0];if(alive.has(ai)&&alive.has(b)&&!moving.has(ai)&&!moving.has(b))zpairs.add(k)})}
-  const test=(A,B)=>{if(zApart(A.o,B.o)||carpPair(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
+  const test=(A,B)=>{if(zApart(A.o,B.o)||carpPair(A.o,B.o)||hmBuiltIn(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
   const ztest=(A,B)=>{if(!A.zb||zApart(A.o,B.o)||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
   if(full){/* a grid finds the neighbours, so a plan with tens of thousands of items is not tested pair by pair */
     const CS=4000,grid=new Map(),big=[],cx=v=>Math.floor(v/CS);const three=(A,B)=>{test(A,B);ztest(A,B);ztest(B,A)};
@@ -30,11 +30,11 @@ function computeClash(moving){svcClashDirty=true;
 const fs=px=>px/V.k;
 /* site: grass inside a closed fence, roads with a centre line, fences with posts */
 function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
-  S.objs.filter(o=>o.t==='wall'&&o.site&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
+  S.objs.filter(o=>o.t==='wall'&&o.site&&!isPaving(o)&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
     if(o.site==='boundary'){if(o.pts.length>=3)f+=siteBndSVG(o,on);return}
     if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col||o.sp?` style="${o.col?`stroke:${o.col};`:''}${o.sp?'stroke-linecap:butt':''}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
-  return g+r+f}
+  /* paths and paved areas lie on the grass and under the roads (471-paths.js) */return g+pvSVG(false)+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
   const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';if(/^door/.test(o.shape)&&(doorLeaf(o)||doorOf(o)))return doorSVG(o);/* 496-openings.js */
   if(FEAT.shapes[o.shape])return FEAT.shapes[o.shape].plan(o);switch(o.shape){
@@ -121,7 +121,7 @@ function draw(){
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id)&&!homeWhole(o))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
   });
-  rs=siteSVG()+rs+ro+formSVG()+siteBadSVG();
+  rs=siteSVG()+rs+(LY('site')?pvSVG(true):'')+ro+formSVG()+siteBadSVG();
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>{
     if(!o.pts||o.pts.length<2)return;
     const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':'');

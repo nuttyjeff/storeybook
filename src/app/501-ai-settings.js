@@ -4,7 +4,7 @@
    "edited" and left the room as it was.
    The limits are the ones of the boxes in Details, or sizes no building has: none of them is a building rule. */
 /* the kinds of thing, as a person would name them */
-const AI_KINDS={room:o=>o.t==='room',wall:o=>o.t==='wall'&&!o.site,road:o=>o.t==='wall'&&o.site==='road',fence:o=>o.t==='wall'&&o.site==='fence',text:o=>o.t==='text',
+const AI_KINDS={room:o=>o.t==='room',wall:o=>o.t==='wall'&&!o.site,road:o=>o.t==='wall'&&o.site==='road',fence:o=>o.t==='wall'&&o.site==='fence',path:o=>isPaving(o)&&o.site==='path',paved_area:o=>isPaving(o)&&o.site==='paved',text:o=>o.t==='text',
   door:o=>o.t==='item'&&/^door/.test(o.shape||''),window:o=>o.t==='item'&&isWin(o),stair:o=>o.t==='item'&&o.shape==='stair',lift:o=>o.t==='item'&&o.shape==='lift',column:o=>o.t==='item'&&isCol(o),beam:o=>isBeam(o),
   'L-desk':o=>o.t==='item'&&o.shape==='L',carpentry:o=>isCarp(o),riser:o=>isRiser(o),run:o=>o.t==='trunk',item:o=>o.t==='item'};
 const aiIs=(o,kinds)=>!!o&&kinds.split(', ').some(k=>AI_KINDS[k]&&AI_KINDS[k](o)),aiKindName=o=>Object.keys(AI_KINDS).find(k=>AI_KINDS[k](o))||'thing of this kind';
@@ -19,6 +19,9 @@ const AI_SETS=[
   {k:'d',on:'item',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'d',v),say:'depth, mm'},
   {k:'h',on:'item, wall, fence, run',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'h',v),say:'height, mm'},
   {k:'thickness',on:'wall, fence',t:'num',lo:50,hi:2000,f:'th',say:'thickness of the wall, mm'},
+  {k:'thickness',on:'path',t:'num',lo:100,hi:100000,f:'th',say:'width of the path, mm'},
+  {k:'finish',on:'path, paved_area',t:'text',n:30,put:(o,v)=>{const f=pvFinWord(v);if(!f)throw new Error(`finish must be one of ${Object.keys(PV_FIN).join(', ')}`);o.fin=f;delete o.col},say:`what it is made of: ${Object.keys(PV_FIN).join(', ')}`},
+  {k:'covered',on:'path',t:'yes',put:(o,v)=>{if(v)o.cov=o.cov||PV.cover;else delete o.cov},say:'a flat roof on posts over the path'},
   {k:'thickness',on:'road',t:'num',lo:1000,hi:100000,f:'th',say:'width of the road, mm'},
   {k:'sill',on:'window',t:'num',lo:0,hi:20000,f:'sill',say:'height of the sill above the floor, mm'},
   {k:'leg',on:'L-desk',t:'num',lo:0,hi:10000,f:'a',say:'depth of the return, mm'},
