@@ -28,7 +28,7 @@ function sinkMat(m,mm){/* from afar a few mm are less than the rounding of a cor
    the wall over and under it: lowered and drawn back with the rest it left a dotted line along the top of every wall (26 Dec 2026) */
 const footGL=d=>`if(abs(objectNormal.y)<0.5&&abs((modelMatrix*vec4(position,1.0)).y)<0.001)transformed.y-=${d.toFixed(3)};`;
 function sinkTop(m,mm,foot){m.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- if(objectNormal.y>0.5)transformed.y-=${(mm/1000).toFixed(4)}*max(1.0,distance(cameraPosition,(modelMatrix*vec4(position,1.0)).xyz)*0.12);${footGL(foot)}`)};m.customProgramCacheKey=()=>'sinktop'+mm+'|'+foot;m.userData.sink=Math.max(0,mm);return m}
+ if(objectNormal.y>0.5)transformed.y-=${(mm/1000).toFixed(4)}*${mm<0?'clamp(':'max(1.0,'}distance(cameraPosition,(modelMatrix*vec4(position,1.0)).xyz)*0.12${mm<0?',1.0,24.0)/* raised: never as high as paving, a lawn or a pool on a deck, or they are gone from high above */':')'};${footGL(foot)}`)};m.customProgramCacheKey=()=>'sinktop'+mm+'|'+foot;m.userData.sink=Math.max(0,mm);return m}
 /* the ground of the Building view lies 16 mm under the ground floor (460-facade-roof.js), so a wall that ends at the floor hung over it, and the edge of the floor and its slab looked out under it as a grey line. In the picture whatever
    stands at the ground reaches down through it, foot metres: the ground is drawn back by up to a pixel, which from afar is more than those 16 mm. The shapes stay as they are */
 function footMats(root,foot){const seen=new Set();root.traverse(o=>{if(!o.isMesh||o.userData.noExport)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m||seen.has(m))return;seen.add(m);if(!(m.isMeshStandardMaterial||m.isMeshLambertMaterial)||Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))return;
@@ -270,7 +270,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   (xr?[]:floorPlate()).forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,downs,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const thin=showU&&!customFloor&&!sub,bk='baseplate|'+planFloorCol()+'|'+thin,m=new THREE.Mesh(g,cache[bk]||(cache[bk]=sinkMat(stdMat(Object.assign({roughness:0.85,metalness:0.02,color:new THREE.Color(planFloorCol()).convertSRGBToLinear()},thin?{transparent:true,opacity:0.3}:{})),3)));m.position.y=0.0005;m.receiveShadow=true;if(!sub)m.userData.paint='basefloor';group.add(m)});
   /* room floors on top; a chosen colour stays solid even with the drawing showing */
   /* a room inside a larger one: its floor sits a hair higher so the two never flicker, and the smaller one shows (26 Nov 2026) */
-  const lift=new Map(rooms.map(o=>[o,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[1]-a[1]).map(([o],i)=>[o.id,i]));
+  const lift=floorRank(rooms);
   rooms.forEach(o=>{if(noFl(o))return;const zc=zoneVis(o)?ZONE_BY[o.zone][o.zone==='white'?2:3]:null;const custom=!!(zc||o.floorCol||customFloor);const sh=new THREE.Shape(o.pts.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,downs,o.pts);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const ry=o.raise>0?o.raise:0;/* a room floor lies a millimetre over the floor slab: the graphics card is told to draw it in front (polygon offset), or the two flicker once the floor is painted another colour (iPad, 27 Nov 2026). Not the floor of a courtyard: seen from 40 m its grass was drawn over the paving and the beds that lie on it (25 Dec 2026) */const m=new THREE.Mesh(g,mat(zc||o.floorCol||planFloorCol(),Object.assign({polygonOffset:true,polygonOffsetFactor:o.court&&!showU?0:-2,polygonOffsetUnits:-2-Math.min(40,lift.get(o.id)||0)},showU&&!custom&&!sub?{transparent:true,opacity:0.3}:{})));/* its finish: carpet, stone, tiles (495-finishes.js) */if(!sub&&!zc)m.material=finFloor(o,m.material);m.position.y=ry*s+0.001+Math.min(40,lift.get(o.id)||0)*0.0003;m.receiveShadow=true;if(!sub){m.userData.id=o.id;m.userData.paint='floor'}group.add(m);if(ry>0){const sc=mat(o.floorCol||(dark?'#5a636c':'#aeb4bb'));for(let i=0;i<o.pts.length;i++){const a=o.pts[i],bq=o.pts[(i+1)%o.pts.length],L=Math.hypot(bq[0]-a[0],bq[1]-a[1]);if(L<1)continue;const sk=new THREE.Mesh(new THREE.BoxGeometry(L*s,ry*s,40*s),sc);sk.position.set((a[0]+bq[0])/2*s,ry/2*s,(a[1]+bq[1])/2*s);sk.rotation.y=-Math.atan2(bq[1]-a[1],bq[0]-a[0]);sk.castShadow=true;sk.receiveShadow=true;group.add(sk)}}});
   // walls, deduplicated, with door openings
   const doors=S.objs.filter(o=>isOpening(o)&&visible(o));
@@ -327,7 +327,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   if(fIn){fIn.fix.forEach(f=>f());delete group.userData.facIn}
   /* windows in a wall that a glass outside stands in for are not drawn (460-facade-windows.js) */const noWin=fPl.length&&!xr?facGlassWins(S.bld,fLv,fPl):new Set();
   if(gDrop&&LY('walls'))facBelow(group,gDrop,S.bld,lvW,mat);
-  /* sky gardens and truss bridges (496) */if(!sub&&wallH>0&&S.objs.some(o=>o.t==='room'&&(o.garden||o.bridge==='truss')))openRooms3D(group,S.objs.filter(visible),skinPlate(),T3.facCache=T3.facCache||{},wallH,S.bld?+S.bld.slab||200:200);
+  /* sky gardens and truss bridges (496) */if(!sub&&wallH>0&&hasOpen3D(S.objs))openRooms3D(group,S.objs.filter(visible),skinPlate(),T3.facCache=T3.facCache||{},wallH,S.bld?+S.bld.slab||200:200,fk);
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
   /* the floor darkens where walls and furniture meet it */if(!sub&&LY('furn')&&wallH>0&&!WALK.on)softFloor(group,T3.cols.filter(c=>c.a));
@@ -347,8 +347,8 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   if(!sub&&!bldView&&SUN.on&&!WALK.on&&wallH>0){const ups=S.bld?S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,lvI)):[];const inv=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});const cyH=Math.min(ceilH,wallH);
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,inv);m.position.y=cyH*s;m.castShadow=true;m.receiveShadow=false;m.userData.noExport=true;group.add(m)})}
   /* the Building view shows the building's outside: no service runs, risers or devices (owner, 20 Dec 2026: "building is mainly to show the facade"); the 3D and Walk views keep them */
-  S.objs.filter(o=>o.t==='item'&&visible(o)&&!noWin.has(o.id)&&(xr?!!bxTrade(o):(!opts.noFurn||isOpening(o)||isBldObj(o)||isLot(o)||isCol(o))&&(!isCeil(o)||showCeil)&&!(sub&&(isDev(o)||isRiser(o)))&&(!isBeam(o)||(!sub&&showCeil)||(sub&&strFrameView()))&&!(sub&&isOpening(o)&&strFrameView())&&!(sub&&BV.xray&&bxTrade(o)))).forEach(o=>{
-    const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,(+o.z||0)*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
+  S.objs.filter(o=>o.t==='item'&&visible(o)&&!noWin.has(o.id)&&(xr?!!bxTrade(o):(!opts.noFurn||isOpening(o)||isBldObj(o)||isSite(o)||isCol(o))&&(!isCeil(o)||showCeil)&&!(sub&&(isDev(o)||isRiser(o)))&&(!isBeam(o)||(!sub&&showCeil)||(sub&&strFrameView()))&&!(sub&&isOpening(o)&&strFrameView())&&!(sub&&BV.xray&&bxTrade(o)))).forEach(o=>{
+    const g=new THREE.Group();g.userData.id=o.id;g.position.set(o.x*s,((+o.z||0)+deckLift(o))*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;
     /* a ceiling item hangs from the ceiling of the room it is in: that room's false ceiling, the floor's ceiling, or the soffit where the room is open */const cH=isCeil(o)?ceilAt(o.x,o.y,ceilH,sofH):ceilH;
     /* a column or a core with a service through it is red, as the service is */const hit=!sub&&(isCol(o)||isCore(o))&&svc3DIds.has(o.id),col=o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));
     const m=mat(col,{__hl:0.45}),lm=mat(legCol,{__hl:0.45});
@@ -427,6 +427,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   if(LY('svc')&&(!sub||xr))svcModelAll(group,{THREE,mat,s,dark},ceilH,sub&&!xr,sofH);
   if(!xr)fcModel(group,{THREE,mat,s,dark,stdMat},ceilH,sofH,sub);
   if(sub)return{cx,cy,B};
+  /* pools and car park ramps: the holes in this floor (492-deck.js) */if(LY('site')&&!xr)deckFloor3D(group,{THREE,mat,s,dark});
   try{batchItems(group,THREE);/* a big plan always uses the light mode; it goes back to normal with a smaller plan unless slow frames asked for it */if(T3.batched){T3.slowBig=true;lightMode()}else if(T3.slowBig){T3.slowBig=false;if(!T3.slowAuto){T3.slow=false;T3.renderer.setPixelRatio(T3.fullDpr)}}}catch(e){console.warn(e)}
   T3.sh=true;
   if(WALK.on&&WALK.roof&&S.bld)buildRoofWalk(group,{s,mat,dark});

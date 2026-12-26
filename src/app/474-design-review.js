@@ -60,7 +60,7 @@ function drvCopy(F,A,B){if(!A||!B||!svcPiece(A)||!svcPiece(B)||A.sys!==B.sys||A.
   const L=F.objs.indexOf(A)>F.objs.indexOf(B)?[A,B]:[B,A];return L.find(o=>!F.objs.some(q=>q.on===o.id)&&!(o.dn&&o.dn.length))||null}
 REVIEW_CHECKS.push(
 /* the plan checks the AI is given after its commands (530-ai-checks.js): rooms, site, doors, furniture, floating floors */
-{id:'plan',disc:'arch',run(C){const out=[],near=new Map(),K={ov:['overlap','arch','must'],sb:['site','arch','must'],dw:['door-wall','arch','must'],dx:['door-air','arch','must'],out:['outside','arch','should'],cl:['furniture','arch','should'],hang:['overhang','struct','must'],float:['float','arch','must']};
+{id:'plan',disc:'arch',run(C){const out=[],near=new Map(),K={ov:['overlap','arch','must'],sb:['site','arch','must'],dw:['door-wall','arch','must'],dx:['door-air','arch','must'],out:['outside','arch','should'],cl:['furniture','arch','should'],hang:['overhang','struct','must'],float:['float','arch','must'],dktr:['tree-place','arch','should'],dkpl:['pool','struct','should'],dkrm:['car-ramp','arch','must'],dkrs:['car-ramp','arch','should'],dkby:['car-lot','arch','should']};
   aiIssues(null,(key,txt,o,fname)=>{const k=Object.keys(K).find(p=>key.startsWith(p));if(!k)return;const[name,disc,sev]=K[k],F=C.byName.get(fname||(/^([BL]\d+)/.exec(txt)||[])[1])||null;
     /* the pairs are the floor's own, still there while it is being looked at */if(k==='cl'&&F&&o){let N=near.get(F);if(!N)near.set(F,N={ids:new Set(),pairs:[...clashCache.pairs]});N.ids.add(o.id);return}
     if(o){out.push(drvIssue(C,F,name,[o.id],{disc,sev,at:[o.x,o.y],text:(o.name||o.code)+' is outside every room'}));return}
@@ -98,7 +98,7 @@ REVIEW_CHECKS.push(
 /* rooms with no security zone, only where the plan uses zones */
 {id:'zones',disc:'arch',run(C){const R=C.floors.flatMap(F=>F.objs.filter(o=>o.t==='room'&&!o.court));const no=R.filter(o=>!o.zone).length;return R.length>no&&no?[drvIssue(C,null,'zones',[],{sev:'note',text:`${no} ${no===1?'room has':'rooms have'} no security zone set, though others do`})]:[]}},
 /* travel distance to the marked exits, against the limit the user set in Checks (140-egress.js) */
-{id:'exits',disc:'fire',run(C){const out=[],none=[];C.floors.forEach(F=>{if(!F.objs.some(o=>o.t==='room'))return;const r=drvEgress(C,F);if(r.err){if(r.noexit)none.push(F.name);return}
+{id:'exits',disc:'fire',run(C){/* homes are walked from the door of each (469-homes-checks.js) */if(homesOn())return[];const out=[],none=[];C.floors.forEach(F=>{if(!F.objs.some(o=>o.t==='room'))return;const r=drvEgress(C,F);if(r.err){if(r.noexit)none.push(F.name);return}
   r.rooms.forEach(x=>{const o=r.R[x.i];if(!x.fail||!o)return;out.push(drvIssue(C,F,x.reach?'travel':'no-exit',[o.id],{disc:'fire',at:centroid(o.pts),text:x.reach?`${o.name||'Room'}: ${(x.mx/1000).toFixed(1)} m to the nearest marked exit, over the ${(r.travel/1000).toFixed(0)} m ${r.rule.by==='rule'?'rule ARC-41 allows here':r.rule.by==='typed'?'limit set in Checks':'starting value in Checks, not a rule'}`:`${o.name||'Room'} has no route to a marked exit`}))})});
   if(none.length)out.push(drvIssue(C,null,'exits-unmarked',[],{disc:'fire',sev:'note',none,text:drvNoExit(none)}));return out}},
 /* the gaps the user typed in (off until switched on in the Review tab): soft clashes. No number comes from the app */
@@ -139,7 +139,7 @@ const drvCounts=L=>{const byDisc={},bySev={must:0,should:0,note:0};L.forEach(i=>
 const DRV_SKIP=new Set(['objs','name','pins','notes','sheets','section','scenes','guides','snaps','revs','ailog','underlay','map','locked','cost','rv','saved','app','appVersion']);
 function drvSig(){if(!S)return'';ensureBld(S);syncFloorOut(S);const r=S.rv||{},p={};Object.keys(S).forEach(k=>{if(!DRV_SKIP.has(k))p[k]=S[k]});p.bld=Object.assign({},S.bld,{active:0,/* stairs, lifts and risers are kept in another order once a floor has been opened */cores:(S.bld.cores||[]).slice().sort((a,b)=>a.id<b.id?-1:1)});return JSON.stringify([P.wall||0,migCfg(),r.prio||0,r.gap||0,drvUse(),p])}
 /* the use of the building and its sprinklers can be read from the plan's name (469, 465), and the walk to an exit follows from them: the name itself is not compared, what is read from it is */
-const drvUse=()=>{try{return[archUseKnown({})||'',sprNow().up?1:0]}catch(e){return''}};
+const drvUse=()=>{try{return[archUseKnown({})||'',S.bld&&S.bld.use||'',sprNow().up?1:0]}catch(e){return''}};
 const drvCostSig=()=>JSON.stringify(S.cost||0);
 function drvStale(){if(!DRV.res)return true;const k=drvKey();if(DRV.S===S&&DRV.key===k)return false;if(DRV.oldS===S&&DRV.old===k)return true;
   if(drvSig()!==DRV.sig){DRV.old=k;DRV.oldS=S;return true}if(DRV.cost!==drvCostSig())drvCostAgain();DRV.key=k;DRV.S=S;return false}

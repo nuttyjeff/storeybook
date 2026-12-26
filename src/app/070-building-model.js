@@ -21,7 +21,7 @@ function coresLeave(b,l,own){const L=b.levels,moved=[],gone=[];(b.cores||[]).for
     const i=L.indexOf(l),n=(i===lo?L[i+1]:L[i-1]).id;if(c.from===l.id)c.from=n;if(c.to===l.id)c.to=n;moved.push([c,n]);(own||[]).forEach(o=>{if(o.id===c.id){o.from=c.from;o.to=c.to}})});
   b.cores=(b.cores||[]).filter(c=>!gone.includes(c));return{moved,gone}}
 const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
-const coreOn=(b,c,i)=>{if(isSite(c))return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
+const coreOn=(b,c,i)=>{if(isSite(c))/* a floor's own site things are never among the cores (isBldObj) */return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
 /* does the core carry on upward from this floor (stairs to the roof from the top floor) */
 const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i)};
 const coresOn=(b,i)=>(b.cores||[]).filter(c=>coreOn(b,c,i));

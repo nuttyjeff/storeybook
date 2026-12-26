@@ -38,5 +38,5 @@ function arrCopies(d){const[pw,pd]=arrPitch(d.gh),dx=d.b[0]-d.a[0],dy=d.b[1]-d.a
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const gm={};out.push(d.gh.objs.map(o=>{const c=clone(o);c.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();c.gid=gm[o.gid]}c.x=Math.round(o.x+sx*i*pw);c.y=Math.round(o.y+sy*j*pd);
     if(arr){c.arr=Object.assign({},arr);if(bb){c.arr.cell=[sy<0?ny-1-j:j,sx<0?nx-1-i:i];c.arr.off=[Math.round(o.x-bb.x0),Math.round(o.y-bb.y0)]}}return c}))}
   return out}
-function addObjs(list,select){checkpoint();list.forEach(o=>S.objs.push(o));clashDirty=true;if(select){sel=new Set(list.map(o=>o.id))}render();renderInspector()}
+function addObjs(list,select,after){checkpoint();if(after)after(list);list.forEach(o=>S.objs.push(siteFloor(o)));{const n=poolTreesOut(list,S.objs);if(n)toast('A tree stands in water only in a box, so it was put at the edge of the pool. Details: In a box')};clashDirty=true;if(select){sel=new Set(list.map(o=>o.id))}render();renderInspector()}
 
