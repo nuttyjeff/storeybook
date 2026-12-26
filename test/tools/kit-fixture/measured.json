@@ -1,0 +1,349 @@
+{
+ "invented": true,
+ "name": "an invented kit",
+ "areas": "middle",
+ "types": {
+  "A": {
+   "page": "p.1",
+   "rooms": [
+    {
+     "name": "Living",
+     "area": 30,
+     "poly": [[0.075,0.075],[4.925,0.075],[4.925,5.925],[0.075,5.925]],
+     "w": 4.85,
+     "d": 5.85
+    },
+    {
+     "name": "Kitchen",
+     "area": 9,
+     "poly": [[5.075,0.075],[7.925,0.075],[7.925,2.925],[5.075,2.925]]
+    },
+    {
+     "name": "Bath",
+     "area": 9,
+     "poly": [[5.075,3.075],[7.925,3.075],[7.925,5.925],[5.075,5.925]]
+    },
+    {
+     "name": "Bedroom",
+     "area": 18,
+     "poly": [[0.075,6.075],[4.425,6.075],[4.425,9.925],[0.075,9.925]],
+     "w": 4.35,
+     "d": 3.85
+    },
+    {
+     "name": "Balcony",
+     "area": 14,
+     "poly": [[4.575,6.075],[7.925,6.075],[7.925,9.925],[4.575,9.925]],
+     "w": 3.35,
+     "d": 3.85
+    }
+   ],
+   "openings": [
+    {
+     "kind": "single",
+     "rooms": [
+      "outside",
+      "Living"
+     ],
+     "a": [2,0],
+     "b": [3,0],
+     "hinge": [2,0],
+     "into": "Living"
+    },
+    {
+     "kind": "single",
+     "rooms": [
+      "Living",
+      "Kitchen"
+     ],
+     "a": [5,1],
+     "b": [5,1.9],
+     "hinge": [5,1.9],
+     "into": "Kitchen"
+    },
+    {
+     "kind": "single",
+     "rooms": [
+      "Living",
+      "Bath"
+     ],
+     "a": [5,4],
+     "b": [5,4.8],
+     "hinge": [5,4],
+     "into": "Bath"
+    },
+    {
+     "kind": "single",
+     "rooms": [
+      "Living",
+      "Bedroom"
+     ],
+     "a": [1,6],
+     "b": [1.9,6],
+     "hinge": [1.9,6],
+     "into": "Bedroom"
+    },
+    {
+     "kind": "sliding",
+     "rooms": [
+      "Living",
+      "Balcony"
+     ],
+     "a": [4.55,6],
+     "b": [4.95,6]
+    },
+    {
+     "kind": "window",
+     "rooms": [
+      "Bedroom",
+      "outside"
+     ],
+     "a": [1,10],
+     "b": [3,10]
+    },
+    {
+     "kind": "window",
+     "rooms": [
+      "Kitchen",
+      "outside"
+     ],
+     "a": [6,0],
+     "b": [7,0]
+    }
+   ]
+  },
+  "B": {
+   "page": "p.1",
+   "rooms": [
+    {
+     "name": "Living",
+     "area": 30,
+     "poly": [[0.075,0.075],[5.925,0.075],[5.925,4.925],[0.075,4.925]],
+     "w": 5.85,
+     "d": 4.85
+    },
+    {
+     "name": "Bedroom",
+     "area": 16,
+     "poly": [[6.075,0.075],[9.925,0.075],[9.925,3.925],[6.075,3.925]],
+     "w": 3.85,
+     "d": 3.85
+    },
+    {
+     "name": "Bath",
+     "area": 12,
+     "poly": [[6.075,4.075],[9.925,4.075],[9.925,6.925],[6.075,6.925]],
+     "w": 3.85,
+     "d": 2.85
+    },
+    {
+     "name": "Study",
+     "area": 10.5,
+     "poly": [[0.075,5.075],[3.425,5.075],[3.425,7.925],[0.075,7.925]],
+     "w": 3.35,
+     "d": 2.85
+    },
+    {
+     "name": "Kitchen",
+     "area": 7.5,
+     "poly": [[3.575,5.075],[5.925,5.075],[5.925,7.925],[3.575,7.925]]
+    }
+   ],
+   "openings": [
+    {
+     "kind": "double",
+     "rooms": [
+      "outside",
+      "Living"
+     ],
+     "a": [1,0],
+     "b": [2.4,0]
+    },
+    {
+     "kind": "single",
+     "rooms": [
+      "Living",
+      "Bedroom"
+     ],
+     "a": [6,1],
+     "b": [6,1.9],
+     "hinge": [6,1],
+     "into": "Bedroom"
+    },
+    {
+     "kind": "sliding",
+     "rooms": [
+      "Living",
+      "Bath"
+     ],
+     "a": [6,4.1],
+     "b": [6,4.9]
+    },
+    {
+     "kind": "single",
+     "rooms": [
+      "Living",
+      "Study"
+     ],
+     "a": [1,5],
+     "b": [1.9,5],
+     "hinge": [1,5],
+     "into": "Study"
+    },
+    {
+     "kind": "opening",
+     "rooms": [
+      "Living",
+      "Kitchen"
+     ],
+     "a": [3.6,5],
+     "b": [5.9,5]
+    },
+    {
+     "kind": "window",
+     "rooms": [
+      "Bedroom",
+      "outside"
+     ],
+     "a": [7,0],
+     "b": [9,0]
+    },
+    {
+     "kind": "window",
+     "rooms": [
+      "Study",
+      "outside"
+     ],
+     "a": [1,8],
+     "b": [2.5,8]
+    }
+   ]
+  }
+ },
+ "stacks": [
+  {
+   "stack": "01",
+   "type": "A",
+   "mirror": false,
+   "turn": 0,
+   "levels": "L2-L4",
+   "outline": [[0,0],[8,0],[8,10],[0,10]]
+  },
+  {
+   "stack": "02",
+   "type": "A",
+   "mirror": true,
+   "turn": 0,
+   "levels": "L2-L4",
+   "outline": [[16,0],[8,0],[8,10],[16,10]]
+  },
+  {
+   "stack": "03",
+   "type": "B",
+   "mirror": false,
+   "turn": 0,
+   "levels": "L2-L4",
+   "outline": [[20,0],[30,0],[30,7],[26,7],[26,8],[20,8]]
+  },
+  {
+   "stack": "04",
+   "type": "B",
+   "mirror": false,
+   "turn": 180,
+   "levels": "L2-L4",
+   "outline": [[30,28],[20,28],[20,21],[24,21],[24,20],[30,20]]
+  }
+ ],
+ "mix": [
+  {
+   "types": [
+    "A"
+   ],
+   "count": 6
+  },
+  {
+   "types": [
+    "B"
+   ],
+   "count": 6
+  }
+ ],
+ "distances": [
+  {
+   "what": "stack 01 to the road",
+   "m": 12,
+   "from": [
+    "01"
+   ],
+   "to": "plot",
+   "along": [0,-1]
+  },
+  {
+   "what": "stack 03 to stack 04",
+   "m": 12,
+   "from": [
+    "03"
+   ],
+   "to": [
+    "04"
+   ]
+  },
+  {
+   "what": "stack 04 to the line",
+   "m": 15,
+   "from": [
+    "04"
+   ],
+   "to": "plot"
+  }
+ ],
+ "facilities": [
+  {
+   "no": "1",
+   "name": "Central Lawn",
+   "level": "L1",
+   "at": [5,35]
+  },
+  {
+   "no": "2",
+   "name": "Private Gym 1",
+   "level": "L1",
+   "at": [2,2]
+  },
+  {
+   "no": "3",
+   "name": "Private Gym 2",
+   "level": "L1",
+   "at": [7,2]
+  },
+  {
+   "no": "4",
+   "name": "Kids Pool",
+   "level": "L1",
+   "at": [36,18]
+  },
+  {
+   "no": "5",
+   "name": "Lap Pool",
+   "level": "L1",
+   "at": [36,3]
+  }
+ ],
+ "pools": [
+  {
+   "name": "Lap pool",
+   "level": "L1",
+   "area": 100,
+   "length": 20
+  },
+  {
+   "name": "Kids pool",
+   "level": "L1",
+   "area": 20
+  }
+ ],
+ "parking": {
+  "total": 12,
+  "accessible": 1
+ }
+}
