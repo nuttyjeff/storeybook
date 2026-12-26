@@ -6,7 +6,7 @@
 let shSolidC=null,shSkip=0;const shKeyNow=()=>[PLAN_REV-shSkip,curTab?curTab.id:'',S.bld?S.bld.active:'',roofMode?1:0].join('|');
 /* of the outside: the parts that are the building's own (fins, screens, canopies, stairs, terraces, bollards) are drawn on an elevation; trees, hedges, paving, roads
    and garden furniture are left off, as their leaves would be a scribble at this scale */
-const SH_SITE_KEEP=/^x(fin|fold|screen|roof|stair|terr|boll)$/;
+const SH_SITE_KEEP=/^x(fin|fold|screen|roof|stair|terr|boll|port|plbox|lounge|sign)$/;
 function shSiteKeep(root){const all=new Map(),b=S.bld;if(!b)return;b.levels.forEach(l=>(floorObjsOf(S,l.id)||[]).forEach(o=>all.set(o.id,o)));(b.cores||[]).forEach(o=>all.set(o.id,o));
   root.traverse(o=>{if(o.userData.ground){o.visible=false;return}const it=o.userData.id&&all.get(o.userData.id);if(!it)return;if((it.t==='wall'&&it.site)||(it.t==='item'&&isSite(it)&&!it.fl&&!SH_SITE_KEEP.test(it.shape||'')))o.visible=false})}
 function shSolid(){const T=window.THREE;if(!T)return null;const k=shKeyNow();if(shSolidC&&shSolidC.k===k&&shSolidC.S===S)return shSolidC.v;
@@ -30,7 +30,7 @@ function shPattern(M,g,I,n,X,E){const k=M&&M.userData&&M.userData.facKind,sp=k&&
         if(pts.length>=2&&Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1],pts[0][2]-pts[1][2])>1)E.push({a:pts[0],b:pts[1],n:[0,0,1],m:null,hard:true,pat:true})}}}}
 /* every face and every hard edge of the model, in plan mm (x right, y down the plan, z up) */
 function shHarvest(T,root){const tri=[],mats=new Map(),mt=[],E=[],v=new T.Vector3(),CR=Math.cos(20*Math.PI/180);
-  root.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry||o.userData.noExport||o.userData.soft||o.userData.level)return;for(let p=o;p;p=p.parent)if(p.userData.noExport||p.visible===false)return;const M=Array.isArray(o.material)?o.material[0]:o.material;if(M&&M.colorWrite===false)return;
+  root.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry||o.userData.noExport||o.userData.soft||o.userData.level)return;for(let p=o;p;p=p.parent)if(p.userData.noExport||p.visible===false)return;const M=Array.isArray(o.material)?o.material[0]:o.material;if(M&&(M.colorWrite===false||/* leaves painted on cards are no lines on a drawing (492-grounds-a-plants.js) */M.userData&&M.userData.plant))return;
     const g=o.geometry,A=g.attributes.position,I=g.index,n=I?I.count:A.count;if(!A||n<3)return;const mk=M&&M.color?M.color.getHex()+(M.map?'t'+M.map.id:''):0;if(!mats.has(mk))mats.set(mk,mats.size);const mi=mats.get(mk);
     const X=new Float64Array(A.count*3);let x0=1e18,y0=1e18,z0=1e18;for(let i=0;i<A.count;i++){v.fromBufferAttribute(A,i).applyMatrix4(o.matrixWorld);const a=v.x*1000,b=v.z*1000,c=v.y*1000;X[i*3]=a;X[i*3+1]=b;X[i*3+2]=c;if(a<x0)x0=a;if(b<y0)y0=b;if(c<z0)z0=c}
     const vid=new Map(),ids=new Int32Array(A.count);for(let i=0;i<A.count;i++){const q=Math.round(X[i*3]-x0)+Math.round(X[i*3+1]-y0)*262144+Math.round(X[i*3+2]-z0)*68719476736;let id=vid.get(q);if(id===undefined)vid.set(q,id=i);ids[i]=id}
