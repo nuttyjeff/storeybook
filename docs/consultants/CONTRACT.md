@@ -43,7 +43,7 @@ The letter says whose it is: A architect, S structure, M mechanical (air), E ele
 `value` is a plain number in `unit` (`m`, `mm`, `m²`, `%`, `VA`, `S$`, or empty for a count or a ratio). `text` is the same as a reader sees it.
 With `list: true` the `text` is a short list (floor by floor, or room by room) and `value` is the number behind it: `A24` ways out of each floor, `A25` the longest corridor past its last exit,
 `S8` columns inside rooms, `M6`, `E8` and `P6` where the air handling, telecom, pump and tank rooms are and what their doors open to, `E10` and `A28` the other electrical, communications and plant rooms, each with what stands beside, above and below it, `E9` what lies over the electrical rooms, `F1` the outside floor by floor, `F4` the glass on each side, `F5` the ways in, `P7` every room
-with water and how far its farthest fitting is from the nearest drain pipe or shaft, farthest first, `F7` the openings in the outside wall floor by floor (size, sill, how many on each side), `E11` the emergency lights and `E12` the exit signs floor by floor: how many in which rooms, and which sleeping rooms and ways out have none. These are facts, not faults: what is wrong is only in `open`.
+with water and how far its farthest fitting is from the nearest drain pipe or shaft, farthest first, `F7` the openings in the outside wall floor by floor (size, sill, how many on each side), `E11` the emergency lights and `E12` the exit signs floor by floor: how many in which rooms, and which sleeping rooms and ways out have none. `P8` the hose reels, landing valves, extinguishers and breeching inlets and `E13` the call points, detectors, bells, sounders and alarm panel, floor by floor (26 Dec 2026; left out when the plan has none). These are facts, not faults: what is wrong is only in `open`.
 
 **The sheet is the plan as it is.** Every figure and sentence is measured when the function is called: change the plan, call again, and it follows. What a rule asks for and is not drawn is in `open` and in `finds`.
 
@@ -301,3 +301,10 @@ An office of eight storeys for 600 people on a site of 60 x 40 m. Made by the ap
 ```
 
 (`notes.figures` and `notes.rules` are the same lists as on the sheet, and are left out here.)
+
+## The building that was picked from the options (AC-2)
+
+The brief's answers carry `form` once one of the options is shown on the plan (`486-options-a-make.js`), and it is kept in the plan with the agreed brief:
+`{"k": "tower", "n": 8, "size": [35.7, 23.8], "up": {"from": 3, "size": [22.5, 18]}, "shape": "l", "was": 4, "mark": "..."}`. `k` is one of `slab`, `l`, `u`, `tower`, `step`, `tall`, `block`; `n` storeys;
+`size` in metres, along the wings for `l` and `u`; `up` only where the upper floors are smaller, from which floor; `was` the storeys answered before it was picked. It holds only while `mark` equals the mark
+of the brief: any other answer drops it. The brief's `options.up` is the same as `up`. The team's site step draws it with `stack_floors`, the app's own command, which is not offered to an AI.

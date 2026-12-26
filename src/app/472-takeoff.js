@@ -17,7 +17,7 @@
 var TAKEOFF_EXTRA=TAKEOFF_EXTRA||[];
 const TO_TRADES=['Structure','Walls and partitions','Doors and windows','Facade','Roof','Stairs, lifts and shafts','Finishes','Joinery','Furniture and equipment','Sanitary fittings','Air conditioning and ventilation','Plumbing and drainage','Fire protection','Electrical and communications','External works'];
 /* a service system's trade and element */
-const TO_SYS={sa:'Air conditioning and ventilation',ra:'Air conditioning and ventilation',ea:'Air conditioning and ventilation',chw:'Air conditioning and ventilation',spm:'Fire protection',spb:'Fire protection',dw:'Plumbing and drainage',dr:'Plumbing and drainage',ct:'Electrical and communications',tr:'Electrical and communications',dt:'Electrical and communications'};
+const TO_SYS={sa:'Air conditioning and ventilation',ra:'Air conditioning and ventilation',ea:'Air conditioning and ventilation',chw:'Air conditioning and ventilation',spm:'Fire protection',spb:'Fire protection',drm:'Fire protection',wrm:'Fire protection',dw:'Plumbing and drainage',dr:'Plumbing and drainage',ct:'Electrical and communications',tr:'Electrical and communications',dt:'Electrical and communications'};
 const TO_TEL={'Air conditioning and ventilation':'mech','Plumbing and drainage':'plumb','Fire protection':'fire','Electrical and communications':'elec'};
 const toR=(v,n)=>{const k=Math.pow(10,n==null?2:n);return Math.round(v*k)/k};
 /* the part of outline A that none of the outlines B covers, in m². Exact for right-angled outlines (cells between their own corners); others on a grid of at most 300 cells a side */
@@ -126,7 +126,7 @@ function toItem(G,o){const n=(o.label||o.name)+'',c=o.code||'';let tr='Furniture
   else if(/^(AHU|EXF|ROUT|FCU|PAC|FAN)/.test(c)||/^(fcu|fcuw|fan|grille|grillr)$/.test(o.shape||'')){tr='Air conditioning and ventilation';el='mech'}
   else if(/^(PUMP|TANK)/.test(c)&&(/sprinkler|fire|hose|hydrant/i.test(n)||S.objs.some(q=>svcRun(q)&&svcHas(q.sys)&&svcFam(q.sys)==='sp'&&[q.pts[0],q.pts[q.pts.length-1]].some(p=>svcInItem(o,p,Math.max(50,(+q.w||0)/2)))))){tr='Fire protection';el='fire'}
   else if(/^(PUMP|TANK)/.test(c)){tr='Plumbing and drainage';el='plumb'}
-  else if(/^(spr|det)$/.test(o.shape||'')){tr='Fire protection';el='fire'}
+  else if(/^(spr|det)$/.test(o.shape||'')||fireItem(o)){tr='Fire protection';el='fire'}
   else if(/^(SWB|DB$|PV)/.test(c)||isElecPt(o)||/^(panel|linear|dl|pend|cctv|cctvb|wap|pir|spk)$/.test(o.shape||'')){tr='Electrical and communications';el='elec'}
   else if(o.cat==='Ceiling'){tr='Finishes';el='fin'}else if(o.cat==='Partition'&&!/^apan$/.test(o.shape||'')){el='int'}
   G.add(tr,`${n}${o.w>0&&o.d>0?`, ${fmt(r1(o.w))} × ${fmt(r1(o.d))}`:''}`,'nr',1,[o.id],{el,rates:[o.rate!=null&&isFinite(+o.rate)?+o.rate:null]})}
