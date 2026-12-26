@@ -142,6 +142,15 @@ function pinClean(L,notes){const cut=[];let now=0;const str=(v,n)=>{if(typeof v!
     if(q.ai!=null){const a=q.ai;if(a&&typeof a==='object'&&['done','failed','undone','asked','answered'].includes(a.st)){const z={st:a.st};if(when(a.at))z.at=a.at;if(a.via==='here'||a.via==='ai')z.via=a.via;const I=Array.isArray(a.ids)?a.ids.filter(i=>typeof i==='string'&&SAFE_ID.test(i)).slice(0,8):[];if(I.length)z.ids=I;if(typeof a.x==='number'&&typeof a.y==='number'){z.x=num(a.x,0);z.y=num(a.y,0)}q.ai=z}else delete q.ai}
     return q});
   if(notes){const N=[...new Set(cut)];if(N.length)notes.push(`${N.length>1?'Pins':'Pin'} ${N.slice(0,8).join(', ')}${N.length>8?` and ${N.length-8} more`:''} held more than the planner keeps: the end of a very long text, or the oldest replies, were left out`);if(out.length>PIN_LIM.pins)notes.push(`This file has ${out.length} pins. The first ${PIN_LIM.pins} were kept`)}return out.slice(0,PIN_LIM.pins)}
+/* objects of a kind this version does not know, on every floor and not only the open one (26 Dec 2026: those on closed floors were lost at the next save). Each keeps the list it was in (_in), and
+   goes back there when the plan is written to a file. One that is in the open floor's list too is the same one, counted once */
+function extraFind(b,extra){if(!b||typeof b!=='object')return;const odd=o=>o&&typeof o==='object'&&typeof o.t==='string'&&o.t&&!KNOWN_T.includes(o.t),was=new Map(extra.map(o=>[JSON.stringify(o),o])),ids=new Map(extra.filter(o=>o.id!=null).map(o=>[o.id,o]));
+  const go=(L,at)=>{if(Array.isArray(L))L.forEach(o=>{if(!odd(o))return;const have=o.id!=null&&ids.get(o.id)||was.get(JSON.stringify(o));if(have&&!have._in){have._in=at;return}extra.push(Object.assign({},o,{_in:at}))})};
+  go(b.typical,'typical');go(b.cores,'cores');(Array.isArray(b.levels)?b.levels:[]).forEach(l=>{if(!l||typeof l.id!=='string')return;go(l.fit,'fit|'+l.id);if(l.unique)go(l.base,'base|'+l.id)})}
+/* null when there is none; open: those to go with the open floor's objects; bld: the building with each in its place, the plan's own left as it is */
+function extraBack(p){const L=p.extraObjs;if(!L||!L.length)return null;const b=p.bld,q=L.map(o=>{const n=Object.assign({},o);delete n._in;return n});if(!b||!Array.isArray(b.levels))return{open:q,bld:b};
+  const at=k=>q.filter((o,i)=>L[i]._in===k),add=(a,k)=>{const x=at(k);return x.length?(a||[]).concat(x):a},bld=Object.assign({},b,{typical:add(b.typical,'typical'),cores:add(b.cores,'cores'),levels:b.levels.map(l=>{const n=Object.assign({},l),f=add(l.fit,'fit|'+l.id),s=l.unique?add(l.base,'base|'+l.id):l.base;if(f!==l.fit)n.fit=f;if(s!==l.base)n.base=s;return n})}),a=bldLevel(p),here=[undefined,'cores','fit|'+a.id,a.unique?'base|'+a.id:'typical'];
+  return{open:q.filter((o,i)=>here.includes(L[i]._in)),bld}}
 /* any saved plan, any version -> current in-memory plan */
 const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','agreed','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
@@ -151,7 +160,7 @@ function migratePlan(raw,asIs){
   const p=clone(raw);const notes=[];const fileV=Math.max(1,Math.floor(num(p.v,1)));let v=fileV;
   while(v<PLAN_V){if(PLAN_STEPS[v])PLAN_STEPS[v](p,notes);v++}
   const seen=new Set(),extra=Array.isArray(p.extraObjs)?p.extraObjs.slice():[];let bad=0,objs=[];
-  p.objs.forEach(o=>{const n=normObj(o,seen);if(n==='unknown')extra.push(o);else if(n)objs.push(n);else bad++});
+  p.objs.forEach(o=>{const n=normObj(o,seen);if(n==='unknown')extra.push(o);else if(n)objs.push(n);else bad++});extraFind(p.bld,extra);
   /* a typed service run is one straight piece: a saved one with bends becomes its pieces (old trunking with no system is left whole) */objs=svcSplit(objs,seen);
   let u=p.underlay;
   if(u&&typeof u==='object'){u=Object.assign({},u);['x','y','w','h','mpp'].forEach(k=>u[k]=num(u[k],k==='mpp'?10:0));if(!(u.mpp>0))u.mpp=10;if(u.src&&typeof u.src!=='string')u.src=null;/* a map under the plan: its place is kept, never a picture (296-map-ground.js) */if(u.map!==undefined){u.map=mapClean(u.map);if(u.map)delete u.src;else delete u.map}}else u=null;

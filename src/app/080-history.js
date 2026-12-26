@@ -27,19 +27,19 @@ function restoreState(str){
   if('scenes' in o){if(Array.isArray(o.scenes)&&o.scenes.length)S.scenes=o.scenes;else delete S.scenes;try{suScenesBar()}catch(e){}}
   if('site' in o){S.site=o.site||undefined;try{campusUI();if(bldView&&BV.campus)buildBld3D()}catch(e){}}
   if(toRoof!==wasRoof){roofMode=toRoof;try{roofRefObjs=toRoof?bldObjs(topLevel()).filter(q=>(q.t==='wall'&&!q.site)||q.t==='room'):[]}catch(e){roofRefObjs=[]}if(toRoof&&is3D)bldView=true;sel.clear();clashDirty=true}
-  {const nowFloor=S.bld?S.bld.active:null;if(toRoof!==wasRoof||(!toRoof&&nowFloor!==wasFloor)){sel.clear();clashDirty=true;try{const nm=levelNames(S.bld);toast(toRoof?'Back on the roof, where that change was made':`Back on ${nm[nowFloor]||'that floor'}, where that change was made`)}catch(e){}}}
+  {const nowFloor=S.bld?S.bld.active:null;if(toRoof!==wasRoof||(!toRoof&&nowFloor!==wasFloor)){sel.clear();clashDirty=true;/* a group open for editing stays on its floor */if(typeof SU!=='undefined'&&SU)SU.gctx=SU.cedit=null;try{const nm=levelNames(S.bld);toast(toRoof?'Back on the roof, where that change was made':`Back on ${nm[nowFloor]||'that floor'}, where that change was made`)}catch(e){}}}
   if(o.u){S.underlay=Object.assign({},o.u,{src:underCache[o.u.uid]||null})}else S.underlay=null;
   [...sel].forEach(id=>{if(!byId(id))sel.delete(id)});secSel=false;
   $('#pname').value=S.name;markDirty();syncUnder();if(o.bld){try{renderFloorUI();if(!$('#p-bld').hidden)renderBldPanel();if(is3D&&T3)build3D()}catch(e){}}if(is3D)sectionApply();render();/* Details shows the restored plan, not the values from before Undo or Redo (backlog, 18 Dec) */renderInspector();if(!$('#p-fire').hidden)renderFire();if(!$('#p-notes').hidden)renderNotes();
   /* a redone step asks to be shown where it was made: go there without recording a step */
-  if(o.show&&S.bld){try{if(o.show.roof){if(!roofMode)enterRoof()}else{if(roofMode){exitRoof();render();renderFloorUI()}if(o.show.floor&&o.show.floor!==S.bld.active&&S.bld.levels.some(l=>l.id===o.show.floor))switchFloor(o.show.floor)}}catch(e){}}
+  if(o.show&&S.bld){try{if(typeof SU!=='undefined'&&SU&&(o.show.roof?!roofMode:roofMode||o.show.floor&&o.show.floor!==S.bld.active))SU.gctx=SU.cedit=null;if(o.show.roof){if(!roofMode)enterRoof()}else{if(roofMode){exitRoof();render();renderFloorUI()}if(o.show.floor&&o.show.floor!==S.bld.active&&S.bld.levels.some(l=>l.id===o.show.floor))switchFloor(o.show.floor)}}catch(e){}}
   try{aiBriefUI()}catch(e){}if(typeof wholeBack==='function')wholeBack();
   return{floor:S.bld?S.bld.active:null,roof:!!roofMode};
 }
 function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
 function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
 
-function markDirty(){if(curTab)curTab.mod=true;twinEdited();if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
+function markDirty(){if(curTab){curTab.mod=true;curTab.edN=(curTab.edN||0)+1}twinEdited();if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
 let asT=null;
 /* each save is tied to the tab it came from, so switching tabs mid-way can never write one plan over another */
 /* autosave: every change is written to this browser's local storage (not the cache) about half a second later, one entry per tab.
@@ -57,9 +57,9 @@ function saveTabData(t,plan,leave){/* another window wrote this plan since this 
   /* a change that is still a preview is not stored; pins written meanwhile are (585) */plan=planKept(plan);
   try{syncFloorOut(plan)}catch(e){console.error(e)}const key=t?'osk-tab-'+t.id:'osk-plan',held=twinHolds(plan,t),/* and the view it is left in (492-ease-disc.js) */out=t?discOut(plan,t):plan,body=JSON.stringify(out);
   if(!t)return store.set(key,body)?'full':false;
-  /* what is as it was keeps the mark it had, so a window only looked at never passes for later work (493-plan-later.js) */const was=SYNC_REV[key]||null,still=verStill(t,plan,key,body);if(still===2){if(t.owes&&!held)planPut(t,plan,was,body);if(!t.as||t.as==='fail')t.as=plan.underlay&&!plan.underlay.src?'lite':'full';return t.as}
+  /* what is as it was keeps the mark it had, so a window only looked at never passes for later work (493-plan-later.js) */const was=SYNC_REV[key]||null,still=verStill(t,plan,key,body);if(still===2){if(t.owes&&!held&&!planNew(t,plan))planPut(t,plan,was,body);if(!t.as||t.as==='fail')t.as=plan.underlay&&!plan.underlay.src?'lite':'full';return t.as}
   const rev=still?was:uid();t.rev=rev;if(!still){t.owes=true;if(was)t.anc=(t.anc||[]).filter(v=>v!==was).concat(was).slice(-VER_N);if(t.look&&(t.mod||was))t.lookMiss=true}
-  /* My plans gets the same mark; and the tab says whether it is a copy */if(!held&&(t.owes||PLANS.has(plan.pid)===rev))planPut(t,plan,rev,body);
+  /* My plans gets the same mark; and the tab says whether it is a copy */if(!held&&!planNew(t,plan)&&(t.owes||PLANS.has(plan.pid)===rev))planPut(t,plan,rev,body);
   const sy=verMark(t,plan,rev,still?t.sync&&t.sync.par||null:was),end=',"_sync":'+JSON.stringify(sy)+'}',done=(txt,how)=>{t.as=how;t.asAt=Date.now();t.sync=sy;t.mod=false;SYNC_BASE[key]=txt;SYNC_REV[key]=rev;syncSeen(key,rev,txt);return how};
   const txt=body.slice(0,-1)+end;if(store.set(key,txt))return done(txt,'full');
   if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},out,{underlay:Object.assign({},plan.underlay,{src:null})})).slice(0,-1)+end;if(store.set(key,lite))return done(lite,'lite')}/* only the marks had no room: the tab has the work already, and a row for it at each start would be a copy of nothing new */const same=()=>{try{const q=JSON.parse(store.get(key));delete q._sync;return keptSame(Object.assign(blankPlan(),migratePlan(q,true).plan),plan)}catch(e){return false}};if(leave&&held&&!same())PLANS.side(body,twinOf(t)?{rev,base:[]}:planMark(t,plan,rev));t.as='fail';t.mod=true;return false}
@@ -88,6 +88,6 @@ function renderSavePop(){const kb=Math.round(storageUse()/1024),pct=Math.min(100
   <div class="meter"><i style="width:${pct}%"></i></div><p class="muted" style="margin:4px 0 8px">Browser storage used: ${kb.toLocaleString()} KB of about 5,000 KB${st==='lite'?'. <b>The drawing did not fit</b>: the plan is autosaved, but load the drawing again next time, or save to a file':''}${st==='fail'?'. <b>Autosave is failing</b>: save to a file now':''}</p>
   <div class="row"><button class="btn sm primary" type="button" data-sv="save">Save to a file</button><button class="btn sm ghost" type="button" data-sv="wipe">Clear data in this browser…</button></div>`}
 function wipeLocal(){if(!confirm('Remove everything StoreyBook keeps in this browser?\n\n· autosaved plans for every tab\n· your settings\n· your library changes\n\nPlan files you saved are not touched. Save any open plan you want to keep first.'))return;
-  store.off=true;clearTimeout(asT);try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-')&&!k.startsWith('osk-from-osp'))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
+  store.off=true;clearTimeout(asT);try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith('sb-')||k.startsWith('osk-')&&!k.startsWith('osk-from-osp')))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
   teamForget();PLANS.clear().catch(e=>console.warn('plan store',e)).finally(()=>{toast('Cleared. Reloading…');setTimeout(()=>location.reload(),600)})}
 

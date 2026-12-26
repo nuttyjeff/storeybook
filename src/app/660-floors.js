@@ -1,17 +1,19 @@
 /* ================= floors: switching, panel, copy fit-out ================= */
+/* a group open for editing belongs to the floor it is on: it is left before that floor goes. Left after it, a component was taken for emptied, and every copy went (26 Dec 2026) */
+const suLeave=()=>{if(typeof SU!=='undefined'&&SU&&SU.gctx)suGroupLeave()};
 let roofMode=false,roofRefObjs=[],roofStash=null;
 function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[ls.length-1]||b.levels[b.levels.length-1]}
-function enterRoof(){if(roofMode)return;ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
+function enterRoof(){if(roofMode)return;suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
   roofRefObjs=bldObjs(tl).filter(o=>(o.t==='wall'&&!o.site)||o.t==='room');
   roofMode=true;S.objs=clone(b.roofFit||[]);sel.clear();secSel=false;pinSel=null;clashDirty=true;
   if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}toast('Roof: place plant and M&E, or draw a plant room. What you draw here stays on the roof. The grey outline is the building below.')}
 /* everything drawn on the roof is the roof's: plant, and also a plant room, a wall, a text or a dimension (audit, 23 Dec 2026: only items were kept, and the rest was lost on leaving it) */
 function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs)}
-function exitRoof(){if(!roofMode)return;saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
+function exitRoof(){if(!roofMode)return;suLeave();saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
 function switchFloor(id,keepWalk){ensureBld(S);const b=S.bld;
   if(id==='roof'){if(roofMode)switchFloor(b.active);else enterRoof();return}
   if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();if(is3D&&T3)build3D();return}}
-  if(id===b.active){renderFloorUI();return}const from=bldLevel(S),to=b.levels.find(l=>l.id===id);if(!to)return;
+  if(id===b.active){renderFloorUI();return}const from=bldLevel(S),to=b.levels.find(l=>l.id===id);if(!to)return;suLeave();
   if(WALK.on&&!keepWalk)walkStop(true);WALK.roof=false;if(tool!=='select')setTool('select');syncFloorOut(S);
   b.active=id;syncFloorIn(S);sel.clear();clashDirty=true;
   render();renderInspector();renderFloorUI();autosave();if(is3D&&T3)build3D();toast(keepWalk?`Now on ${levelNames(b)[id]}`:`${levelNames(b)[id]} opened${to.unique?' (unique layout)':' (typical layout)'}`)}
@@ -79,7 +81,7 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   if(a==='winall'){runWindowFill('all',$('#p-bld .winf'));return}if(a==='winnone'){removeAllWindows();return}
   syncFloorOut(S);
   /* floor changes are one undo step each (a delete only once it is confirmed) */
-  if(['addL','addB','dupl','docopy','uniq'].includes(a))checkpoint();
+  if(['addL','addB','dupl'].includes(a)||a==='uniq'&&!l.unique)checkpoint();
   /* up / down buttons do what dragging the row does (drag needs a mouse) */
   if(a==='lvup'||a==='lvdn'){const disp=b.levels.slice().reverse(),i=disp.indexOf(l),j=a==='lvup'?i-1:i+1;if(j<0||j>=disp.length)return toast(a==='lvup'?'Already the top floor':'Already the lowest floor');if(a==='lvup')reorderLevel(l.id,disp[j].id,false);else reorderLevel(l.id,disp[j].id,true);renderBldPanel();return}
   if(a==='addL'){const n={id:uid(),kind:'L',unique:false,fit:[],names:{}};b.levels.push(n);bldChanged();toast(`${levelNames(b)[n.id]} added with the typical layout`)}
@@ -92,11 +94,11 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   else if(a==='open'){switchFloor(l.id)}
   else if(a==='copy'){copyFrom=copyFrom===l.id?null:l.id;renderBldPanel()}
   else if(a==='nocopy'){copyFrom=null;renderBldPanel()}
-  else if(a==='docopy'){const ids=[...$('#p-bld').querySelectorAll('[data-ct]:checked')].map(x=>x.dataset.ct);if(!ids.length)return toast('Tick at least one floor');
+  else if(a==='docopy'){const ids=[...$('#p-bld').querySelectorAll('[data-ct]:checked')].map(x=>x.dataset.ct);if(!ids.length)return toast('Tick at least one floor');checkpoint();
     ids.forEach(id=>{const d=b.levels.find(x=>x.id===id);if(!d)return;const gm={};d.fit=clone(l.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d.names=Object.assign({},l.names||{})});
     copyFrom=null;if(ids.includes(b.active)&&!roofMode)syncFloorIn(S);clashDirty=true;render();bldChanged();toast(`Fit-out copied from ${nm[l.id]} to ${ids.map(i=>nm[i]).join(', ')}`)}
   else if(a==='uniq'){if(!l.unique){const base=clone(b.typical||[]);base.forEach(o=>{if(o.t==='room'&&l.names&&l.names[o.id]!=null)o.name=l.names[o.id]});l.unique=true;l.base=base;l.names={};toast(`${nm[l.id]} now has its own walls, doors and rooms`)}
-    else{if(!confirm(`${nm[l.id]}'s own walls, doors and rooms will be replaced by the typical layout. Continue?`))return;l.unique=false;delete l.base;l.names={};toast(`${nm[l.id]} uses the typical layout again`)}
+    else{if(!confirm(`${nm[l.id]}'s own walls, doors and rooms will be replaced by the typical layout. Continue?`))return;checkpoint();l.unique=false;delete l.base;l.names={};toast(`${nm[l.id]} uses the typical layout again`)}
     if(l.id===b.active&&!roofMode){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
   else if(a==='del'){const hasFit=(l.fit||[]).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
     const i=b.levels.indexOf(l),R=coresLeave(b,l,roofMode?null:S.objs),was=l.id===b.active;if(was)b.active=(b.levels[i+1]||b.levels[i-1]).id;b.levels.splice(i,1);if(!roofMode)syncFloorIn(S);

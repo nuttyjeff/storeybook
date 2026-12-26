@@ -16,7 +16,9 @@ function verStill(t,plan,key,body){const base=SYNC_BASE[key],was=SYNC_REV[key];i
   try{const p=JSON.parse(base);delete p._sync;const q=Object.assign(blankPlan(),migratePlan(p,true).plan);return q.pid===plan.pid&&keptSame(q,plan)?1:0}catch(e){return 0}}
 /* a plan into My plans, with its marks */
 const planMark=(t,plan,rev)=>({rev,files:t.files||[],base:(t.anc||[]).concat([SYNC_REV['osk-tab-'+t.id],PLANS.has(plan.pid)].filter(v=>v&&v!==rev)).slice(-VER_N)});
-function planPut(t,plan,rev,text){/* owed until it is there (planFine) */t.owes=true;PLANS.put(plan,planMark(t,plan,rev),text)}
+/* a new plan nobody has drawn in, named or saved is not yet one of My plans: every file opened beside other work left an "Untitled plan" with nothing in it there (26 Dec 2026). One that has been
+   there, and was emptied, is written as any other */const planNew=(t,plan)=>t.inPlans!==plan.pid&&!PLANS.has(plan.pid)&&!(t.sync||{}).my&&/^Untitled plan( \d+)?$/.test(plan.name||'Untitled plan')&&!planWork(plan);
+function planPut(t,plan,rev,text){t.inPlans=plan.pid;/* owed until it is there (planFine) */t.owes=true;PLANS.put(plan,planMark(t,plan,rev),text)}
 /* My plans has not got it, or not under this id: both copies are written */
 function planBoth(t){t.owes=true;if(t===curTab)autosave();else saveTabData(t,t.S)}
 /* the copy in My plans (r) beside the tab's (y): the same one, My plans' the later (mine), the tab's the later (tab), or neither grew from the other as far as they say (apart) */

@@ -3,19 +3,20 @@
 function planText(){syncFloorOut(S);
   /* objects from newer versions go back where they came from */
   const out=Object.assign({},discOut(S,/* a campus file writes each plan in turn: each with its own view */tabs.find(t=>t!==curTab&&(t.S===S||t.aiPend&&t.aiPend.pre.S===S))||curTab),{app:'layout-planner',appVersion:APP_VERSION,v:Math.max(PLAN_V,num(S.v,PLAN_V)),saved:new Date().toISOString()});
-  const baseObjs=roofMode?activeStored():S.objs;
-  out.objs=S.extraObjs&&S.extraObjs.length?baseObjs.concat(S.extraObjs):baseObjs;delete out.extraObjs;
+  const baseObjs=roofMode?activeStored():S.objs,X=extraBack(S);
+  out.objs=X?baseObjs.concat(X.open):baseObjs;if(X)out.bld=X.bld;delete out.extraObjs;
   return JSON.stringify(out)}
-async function savePlan(asNew){
+/* a file takes a moment to write, and another tab may be on screen by then: the file and its mark belong to the tab that was saved (26 Dec 2026: the other plan was marked saved, and this one lost its file) */
+async function savePlan(asNew){const t=curTab,P0=S,ed=t.edN||0,here=()=>t===curTab,hOf=()=>here()?fileHandle:t.fileHandle,hSet=h=>{if(here())fileHandle=h;else t.fileHandle=h};
   const autoSnap=P.snapOnSave?snapTake('Save '+new Date().toLocaleString(),true):null;
   const name=(S.name||'plan').replace(/[\\/:*?"<>|]+/g,'-')+'.json';keptPins();const F=fileText(curTab,planJSON()),text=F.text,kept=keptPre(S),rev=PLAN_REV,
-    /* the mark follows what the file holds: a change made, or accepted, while it was being written is not in it */done=()=>{F.done();if(kept)kept.pre.dirty=false;if(PLAN_REV===rev)dirty=false},also=kept?'. '+KEPT_SAY:'';
+    /* the mark follows what the file holds: a change made, or accepted, while it was being written is not in it */done=()=>{F.done();if(kept)kept.pre.dirty=false;if(here()){if(PLAN_REV===rev)dirty=false}else if((t.edN||0)===ed)t.dirty=false},also=kept?'. '+KEPT_SAY:'';
   if(window.showSaveFilePicker){
-    try{if(!fileHandle||asNew)fileHandle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Plan file',accept:{'application/json':['.json']}}]});
-      const w=await fileHandle.createWritable();await w.write(text);await w.close();done();AS.fileAt=Date.now();setStatus();toast('Saved to '+fileHandle.name+also);return}
-    catch(e){if(e&&e.name==='AbortError'){if(autoSnap){const i=snaps().indexOf(autoSnap);if(i>=0)snaps().splice(i,1);keptBoth('snaps',L=>{const j=L.indexOf(autoSnap);if(j>=0)L.splice(j,1)})}return}fileHandle=null}
+    try{let h=hOf();if(!h||asNew){h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Plan file',accept:{'application/json':['.json']}}]});hSet(h)}
+      const w=await h.createWritable();await w.write(text);await w.close();done();if(here())AS.fileAt=Date.now();setStatus();toast((here()?'Saved to ':`"${P0.name}" saved to `)+h.name+also);return}
+    catch(e){if(e&&e.name==='AbortError'){if(autoSnap){const L=P0.snaps||[],i=L.indexOf(autoSnap);if(i>=0)L.splice(i,1);if(here())keptBoth('snaps',L=>{const j=L.indexOf(autoSnap);if(j>=0)L.splice(j,1)})}return}hSet(null)}
   }
-  download(name,text,'application/json');done();AS.fileNote='file copy downloaded '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus();toast('Plan file downloaded'+also);
+  download(name,text,'application/json');done();if(here())AS.fileNote='file copy downloaded '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus();toast('Plan file downloaded'+also);
 }
 async function openPlan(){
   if(window.showOpenFilePicker){try{const[h]=await window.showOpenFilePicker({types:[{description:'Plan file',accept:{'application/json':['.json']}}]});const f=await h.getFile();openPlanText(await f.text(),h,f.name);return}catch(e){if(e&&e.name==='AbortError')return}}

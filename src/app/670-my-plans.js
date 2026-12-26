@@ -21,7 +21,12 @@ const PLANS=(()=>{
       p.objs.forEach(o=>{if(o.t==='item'&&o.x!=null&&o.w>0)g+=`<rect x="${X(o.x-o.w/2)}" y="${Y(o.y-o.d/2)}" width="${(o.w*k).toFixed(1)}" height="${(o.d*k).toFixed(1)}" fill="#8aa0b8" fill-opacity=".6"/>`});
       p.objs.forEach(o=>{if(o.t==='wall'&&o.pts&&o.pts.length>1)g+=`<path d="M${o.pts.map(q=>X(q[0])+' '+Y(q[1])).join('L')}${o.closed?'Z':''}" fill="none" stroke="#1d3d63" stroke-width="${Math.max(1,(o.th||100)*k).toFixed(1)}" stroke-linecap="square"/>`});
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}</svg>`}catch(e){return ''}};
-  const summarise=p=>({pid:p.pid,name:p.name||'Untitled plan',updated:Date.now(),floors:(p.bld&&p.bld.levels&&p.bld.levels.length)||1,objs:p.objs.length,items:p.objs.filter(o=>o.t==='item').length,rooms:p.objs.filter(o=>o.t==='room').length,thumb:thumb(p)});
+  /* the whole building, not only the floor that happened to be open: a tower left on an empty floor read "0 rooms · 0 items" with a blank picture (26 Dec 2026). The shared layout counts on every
+     floor that uses it, and the picture is the first floor from the ground with something on it when the open one is empty */
+  const summarise=p=>{const b=p.bld,lv=b&&Array.isArray(b.levels)?b.levels:[],T=k=>L=>(L||[]).filter(o=>o&&(!k||o.t===k)).length,all=k=>{const c=T(k);if(!lv.length)return c(p.objs);const ty=c(b.typical);
+      return c(b.roofFit)+lv.reduce((n,l,i)=>n+(l.unique?c(l.base):ty)+c(l.fit)+c((b.cores||[]).filter(o=>coreOn(b,o,i))),0)};let show=p;
+    if(!p.objs.length&&lv.length){const up=lv.filter(l=>l.kind!=='B').concat(lv.filter(l=>l.kind==='B'));for(const l of up){const o=floorObjsOf(p,l.id);if(o&&o.length){show={objs:o};break}}}
+    return{pid:p.pid,name:p.name||'Untitled plan',updated:Date.now(),floors:lv.length||1,objs:all(),items:all('item'),rooms:all('room'),thumb:thumb(show)}};
   /* a plan as it is now, with the mark it has now: what is written later is this, not what the plan has become */
   const entry=(plan,m,text)=>{if(!plan.pid)plan.pid=uid();if(!text){const p=planKept(plan);try{syncFloorOut(p)}catch(e){}text=JSON.stringify(discOut(p))}return{pid:plan.pid,m:m||{},text}};
   const record=e=>Object.assign(summarise(JSON.parse(e.text)),e.m,{size:e.text.length,data:e.text});
@@ -44,12 +49,12 @@ const PLANS=(()=>{
     async del(pid){pending.delete(pid);/* and what lies beside it, or the next start would bring it back */return tx('readwrite',st=>{st.delete(IDBKeyRange.bound(pid+'~',pid+'~\uffff'));return st.delete(pid)})},
     async clear(){if(!PLANS.ok())return;clearTimeout(putT);return tx('readwrite',st=>st.clear())},
     flush(leave){clearTimeout(putT);const l=[...pending.values()];pending.clear();if(leave)[...going.values(),...l].forEach(e=>{if(!tabWhole(e.pid))PLANS.side(e.text,e.m)});l.forEach(write)},
-    /* the whole store as one file, and back: records keep their pid and time, a newer copy in the browser is not overwritten */
-    async exportAll(){await PLANS.sweep();const all=await tx('readonly',st=>st.getAll());return JSON.stringify({app:'storeybook-plans',v:1,exported:new Date().toISOString(),plans:(all||[]).map(r=>({pid:r.pid,name:r.name,updated:r.updated,data:r.data}))})},
-    async importAll(text){const j=JSON.parse(text);if(!j||j.app!=='storeybook-plans'||!Array.isArray(j.plans))throw new Error('not a StoreyBook plans file');let added=0,skipped=0;
-      for(const r of j.plans){if(!r||!r.pid||typeof r.data!=='string')continue;let p;try{p=JSON.parse(r.data)}catch(e){continue}const have=await tx('readonly',st=>st.get(r.pid));if(have&&have.updated>=(r.updated||0)){skipped++;continue}
-        p.pid=r.pid;const data=JSON.stringify(p);await tx('readwrite',st=>st.put(Object.assign(summarise(p),{pid:r.pid,updated:r.updated||Date.now(),size:data.length,data})));added++}
-      return{added,skipped}}
+    /* the whole store as one file, and back (493-plan-file.js, plansIn): records keep their pid, time and marks */
+    async exportAll(){await PLANS.sweep();const all=await tx('readonly',st=>st.getAll());return JSON.stringify({app:'storeybook-plans',v:1,exported:new Date().toISOString(),plans:(all||[]).map(r=>({pid:r.pid,name:r.name,updated:r.updated,rev:r.rev,base:r.base,files:r.files,data:r.data}))})},
+    /* that file has been written: each plan remembers it was in it, as with a file of its own */async exported(text){for(const x of JSON.parse(text).plans){const h=fileHash(JSON.parse(x.data)),t=planTab(x.pid);if(t){fileIn(t,h);continue}
+      await tx('readwrite',(st,safe)=>{const g=st.get(x.pid);g.onsuccess=safe(()=>{const r=g.result;if(r&&verTag(r)===verTag(x))st.put(Object.assign(r,{files:fileList(r.files,[h])}))})})}},
+    /* one plan of such a file; f(what is there under an id, put) decides in the same transaction, so nothing can come between */async bring(ids,f){return tx('readwrite',(st,safe)=>{const R={},go=i=>{if(i===ids.length){f(R,(w,p)=>st.put(Object.assign(summarise(p),w)));return}const g=st.get(ids[i]);g.onsuccess=safe(()=>{R[ids[i]]=g.result;go(i+1)})};go(0)})},
+    importAll:text=>plansIn(text)
   }})();
 const fmtWhen=t=>{const d=new Date(t),now=new Date();const same=d.toDateString()===now.toDateString();return (same?'Today ':d.toLocaleDateString([],{day:'numeric',month:'short'})+' ')+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
 async function openPlans(){closePops();$('#plans-modal').hidden=false;$('#plans-list').innerHTML='<div class="plans-empty">Loading…</div>';
@@ -63,12 +68,12 @@ async function openStoredPlan(pid){let r;try{r=await PLANS.join(pid)}catch(x){to
   try{if(openPlanText(r.data,null,r.name,true)===true)planKnown(curTab,pid,r)}catch(e){toast('Could not open: '+(e.message||e));return}
   $('#plans-modal').hidden=true}
 $('#m-plans').addEventListener('click',()=>openPlans());
-$('#f-plans')&&$('#f-plans').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=await PLANS.importAll(await f.text());toast(`Imported ${r.added} ${r.added===1?'plan':'plans'}${r.skipped?`, ${r.skipped} already here and newer`:''}`);openPlans()}catch(err){toast('Could not import: '+(err.message||err))}});
+$('#f-plans')&&$('#f-plans').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{PLANS.flush();const r=await PLANS.importAll(await f.text());toast(plansInSay(r));openPlans()}catch(err){toast('Could not import: '+(err.message||err))}});
 $('#plans-modal').addEventListener('click',async e=>{
   if(e.target.id==='plans-modal'||e.target.closest('[data-pclose]')){$('#plans-modal').hidden=true;return}
   if(e.target.closest('[data-pnew]')){$('#plans-modal').hidden=true;newTab(blankPlan(),true);toast('New blank plan');return}
   if(e.target.closest('[data-popen]')){$('#plans-modal').hidden=true;$('#m-open').click();return}
-  if(e.target.closest('[data-pexport]')){try{PLANS.flush();const t=await PLANS.exportAll();const n=JSON.parse(t).plans.length;if(!n){toast('Nothing to export yet');return}const r=await saveText('storeybook-plans.json',t,'application/json','.json','StoreyBook plans');if(r)toast(`${n} ${n===1?'plan':'plans'} exported${keptAny()}`)}catch(err){toast('Export failed: '+(err.message||err))}return}
+  if(e.target.closest('[data-pexport]')){try{PLANS.flush();const t=await PLANS.exportAll();const n=JSON.parse(t).plans.length;if(!n){toast('Nothing to export yet');return}const r=await saveText('storeybook-plans.json',t,'application/json','.json','StoreyBook plans');if(r){await PLANS.exported(t);toast(`${n} ${n===1?'plan':'plans'} exported${keptAny()}`)}}catch(err){toast('Export failed: '+(err.message||err))}return}
   if(e.target.closest('[data-pimport]')){$('#f-plans').click();return}
   const b=e.target.closest('[data-pact]');if(!b)return;const pid=b.closest('[data-pid]').dataset.pid,act=b.dataset.pact;
   if(act==='open'){await openStoredPlan(pid);return}
@@ -76,6 +81,6 @@ $('#plans-modal').addEventListener('click',async e=>{
     /* open in another tab: deleting it closes that tab too, so its autosave cannot bring it back */
     const other=tabs.find(t=>t!==curTab&&t.S&&t.S.pid===pid&&!twinOf(t));if(!confirm(`Delete "${r.name}" from this browser?${other?' It is open in another tab, which will close.':''} Plan files you saved are not touched.`))return;
     if(other){clearTimeout(other.asT);store.del('osk-tab-'+other.id);tabs.splice(tabs.indexOf(other),1);saveTabIndex();renderTabs()}try{await PLANS.del(pid)}catch(x){toast('Could not delete that plan: '+(x&&x.message||x))}openPlans();return}
-  if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=planTab(pid);if(live){(live===curTab?S:live.S).name=p.name;{const w=keptPre(live===curTab?S:live.S);if(w)w.pre.S.name=p.name}/* the tab and My plans together, or the tab would pass for another version at the next start */live.mod=true;if(live===curTab){$('#pname').value=p.name;renderTabs();clearTimeout(asT)}saveTabData(live,live===curTab?(AI.pending?AI.pending.pre.S:S):live.S);renderTabs()}else PLANS.put(p,{rev:uid(),base:[verTag(r)]});PLANS.flush();setTimeout(openPlans,120);return}
+  if(act==='rename'){const r=await PLANS.get(pid);if(!r)return;const n=prompt('Plan name',r.name);if(!n||!n.trim())return;const p=JSON.parse(r.data);p.name=n.trim();const live=planTab(pid);if(live){(live===curTab?S:live.S).name=p.name;{const w=keptPre(live===curTab?S:live.S);if(w)w.pre.S.name=p.name}/* the tab and My plans together, or the tab would pass for another version at the next start */live.mod=true;if(live===curTab){$('#pname').value=p.name;renderTabs();clearTimeout(asT)}saveTabData(live,live===curTab?(AI.pending?AI.pending.pre.S:S):live.S);renderTabs()}else PLANS.put(p,{rev:uid(),files:fileList(r.files),base:(r.base||[]).concat(verTag(r)).slice(-VER_N)});PLANS.flush();setTimeout(openPlans,120);return}
   if(act==='dup'){const r=await PLANS.get(pid);if(!r)return;const p=JSON.parse(r.data);p.pid=uid();p.name=(p.name||'Untitled plan')+' copy';delete p.saved;newTab(Object.assign({wallT:P.wallNew},migratePlan(p).plan));$('#plans-modal').hidden=true;toast(`Opened "${p.name}"`);return}
 });

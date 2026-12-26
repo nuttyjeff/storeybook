@@ -181,7 +181,7 @@ const WORDS_PARTBTN='Do the part I read',wordsPartText=(lines,left,why)=>`I read
 /* ---- in the app ---- */
 const WORDS={on:true};
 const wordsPlanned=()=>{try{ensureBld(S);const o=S.bld.arch&&S.bld.arch.opts;return o&&(o.rooms||o.people||o.total)&&S.bld.levels.some(l=>(floorObjsOf(S,l.id)||[]).some(q=>q.t==='room'&&q.pl))?o:null}catch(e){return null}};
-function wordsCount(kind){let c={here:0,ai:0};try{c=Object.assign(c,JSON.parse(localStorage.getItem('sb-words-count')||'{}'))}catch(e){}if(kind)c[kind]=(+c[kind]||0)+1;try{localStorage.setItem('sb-words-count',JSON.stringify(c))}catch(e){}wordsFoot(c);return c}
+function wordsCount(kind){let c={here:0,ai:0};try{c=Object.assign(c,JSON.parse(localStorage.getItem('sb-words-count')||'{}'))}catch(e){}if(kind)c[kind]=(+c[kind]||0)+1;store.set('sb-words-count',JSON.stringify(c));wordsFoot(c);return c}
 function wordsFoot(c){const box=$('#ai-in');if(!box)return;let p=$('#ai-wcount');if(!p){p=document.createElement('p');p.id='ai-wcount';p.className='muted';p.style.cssText='margin:0;font-size:12px';box.parentNode.appendChild(p)}const h=+c.here||0,a=+c.ai||0;p.hidden=!(h||a);p.textContent=`${h} done here for free · ${a} sent to the AI`;p.title='Counted in this browser only: changes the app made itself, against requests sent to the AI'}
 const wordsRoomMatch=(L,name)=>{const lo=name.toLowerCase(),same=L.filter(r=>r.name.toLowerCase().replace(/s$/,'')===lo.replace(/s$/,''));if(same.length)return same;
   /* the same room by another name: "kitchen" is the pantry of the brief, "meeting room" its large meeting room; an armoury is no store, though both are sized alike */const kin=L.filter(r=>{const c=wordsRoom(' '+r.name.toLowerCase()+' ');return!!c&&c.name===name});if(kin.length)return kin;

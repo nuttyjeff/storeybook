@@ -56,7 +56,8 @@ try{LIB=libFromCSV(store.get('osk-lib')||libBuiltIn())}catch(e){LIB=libFromCSV(l
   /* the first build with sets marked its upgrade with osk-sets-added; it still needs the later steps, which are safe to rerun */
   while(lv<LIB_V){try{if(LIB_STEPS[lv])LIB_STEPS[lv](LIB,libNotes)}catch(e){console.error(e)}lv++}
   if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
-const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
+/* said when this browser had no room for it, in the place of the "Saved to the library" that comes after: the item was gone at the next start (26 Dec 2026) */
+const saveLib=()=>{const ok=store.set('osk-lib',libToCSV(LIB));if(ok)store.set('osk-lib-v',String(LIB_V));else if(!store.off)setTimeout(()=>toast('The library change is here only until this page closes: browser storage is full, so it is not stored. Export CSV in the Library keeps it in a file'),0);return ok};
 
 /* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad).
    oc 1: open ceilings (owner, 18 Dec 2026: "New plans start open"): in a plan made from now on a room is open to the slab soffit unless it is given a ceiling.
