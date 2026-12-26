@@ -361,7 +361,7 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **Notes and dimensions the user draws do not appear on the drawing sheets** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **Door and window types are too few and carry no properties** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **No opening between floors: a double-height lobby or atrium cannot be modelled** (audit 23 Dec, high, medium, read; not yet checked by a second person)
-- [ ] **Stage 2 has no enlarged plans, wall sections or details** (audit 23 Dec, high, large, seen; not yet checked by a second person)
+- [x] **Stage 2 has no enlarged plans, wall sections or details** (audit 23 Dec, high, large, seen; done 26 Dec 2026: enlarged plans of toilets and lifts A-501 on, stair details A-521 on, a wall section A-531, room numbers, a finishes schedule A-605, and where every door and window is on A-603)
 - [ ] **No ramps, no other stairs, and the stair does not state its steps** (audit 23 Dec, high, medium, seen; not yet checked by a second person)
 - [ ] **Rooms have no number and no wall, ceiling or skirting finish** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
 - [ ] **No existing, demolish and new for A&A work** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
