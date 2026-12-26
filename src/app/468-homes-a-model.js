@@ -65,7 +65,13 @@ function homesRenew(L){const by=new Map(),ids=new Set(L.map(o=>o.id));L.forEach(
 const homesPack=L=>{L.forEach(o=>{const h=o.t==='room'&&o.home&&homeRec(o.home);if(h)o.hw=clone(h)});return L};
 /* ---------- moving, turning and mirroring one ---------- */
 /* the rooms of a home on the open floor, with the doors, windows and furniture that go with them */
-function homeKit(id){const R=homeRoomsOn(S.objs,id);return R.concat(carried(R,true))}
+/* a home's rooms, what is grouped with one of them (the thick walls of a shelter), and the walls drawn inside them */
+function homeHold(id){const R=homeRoomsOn(S.objs,id),on=new Set(R),G=new Set(R.map(o=>o.gid).filter(Boolean)),B=R.map(r=>bboxPts(r.pts)),in1=(x,y)=>R.some((r,i)=>x>B[i].x0&&x<B[i].x1&&y>B[i].y0&&y<B[i].y1&&pointInPoly(x,y,r.pts));
+  return R.concat(S.objs.filter(o=>{if(on.has(o))return false;if(o.gid&&G.has(o.gid))return true;if(o.t!=='wall'||o.site||!o.pts||o.pts.length<2)return false;const n=o.pts.length-(o.closed?0:1);for(let i=0;i<n;i++){const a=o.pts[i],b=o.pts[(i+1)%o.pts.length];if(!in1((a[0]+b[0])/2,(a[1]+b[1])/2))return false}return true}))}
+/* and the things that stand in them: what a copy is made of */
+function homeKit(id){const L=homeHold(id),on=new Set(L.map(o=>o.id));return L.concat(carried(homeRoomsOn(S.objs,id),true).filter(o=>!on.has(o.id)))}
+/* the closed home a thing belongs to: a room of it, or a group with a room of it */
+function homeShut(o){if(!S.bld||!S.bld.homes||o.gid&&typeof SU!=='undefined'&&SU&&SU.gctx===o.gid)return'';const r=o.t==='room'&&o.home?o:o.gid?S.objs.find(q=>q.t==='room'&&q.home&&q.gid===o.gid):null;return r&&!homeOpen(r.home)?r.home:''}
 /* a whole home that is flipped becomes the mirror of what it was */
 function homesFlipped(L){const by=new Map();L.forEach(o=>{if(o.t==='room'&&o.home)by.set(o.home,(by.get(o.home)||0)+1)});by.forEach((n,id)=>{let h=homeRec(id);if(!h||n<homeRoomsOn(S.objs,id).length)return;h=homeOwn(h);if(h.mir)delete h.mir;else h.mir=true})}
 const HOME_AX={x:'x',red:'x',left_right:'x',horizontal:'x',true:'x',y:'y',green:'y',top_bottom:'y',vertical:'y'};

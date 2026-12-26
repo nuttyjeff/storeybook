@@ -1,6 +1,6 @@
 /* ================= homes on the plan, in Details and in the menus (the model is 468-homes-a-model.js) =================
    A home behaves as a group does in SketchUp: a click takes the whole of it, on the plan and in 3D, a double-click opens it, Esc or a click outside closes it */
-const grpKey=o=>o.gid||(o.t==='room'&&o.home?'h:'+o.home:''),homeOpen=id=>typeof SU!=='undefined'&&!!SU&&SU.gctx==='h:'+id;
+const grpKey=o=>{const h=homeShut(o);return h?'h:'+h:o.gid||(o.t==='room'&&o.home?'h:'+o.home:'')},homeOpen=id=>typeof SU!=='undefined'&&!!SU&&SU.gctx==='h:'+id;
 /* everything in an open home (its rooms and what is in them), or null when what is open is a group */
 function homeSet(g){return/^h:/.test(g||'')?new Set(homeKit(g.slice(2)).map(o=>o.id)):null}
 /* the outline of its rooms as path data: one line round them, or each room's own where they do not close to one shape */
