@@ -190,6 +190,18 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 ## Now
 
+- [ ] **Homes: flats and condominiums (owner, 26 Dec 2026: "see if storeybook is able to design condos based off a brochure or sales kit").** Not part of 5.2.0. A trial that day: from a sentence the app refuses; drawn room by room by a connected AI it took two 40-storey towers, 666 homes, car park, pool deck and clubhouse. It reads the homes as offices. Build order, waiting on decision HM1:
+  - [ ] 1. Homes as a kind of building: the checks and consultants use the flats rules already approved (ARC-03, ARC-07, ARC-31, ARC-56, CNS-33 to CNS-39), and the interview asks for the plot ratio. Small.
+  - [ ] 2. One home as one thing (type, number, area, mix), a real balcony with a floor and railing, home furniture, ready 2- and 3-bedroom layouts.
+  - [ ] 3. A typical floor: homes round lifts and stairs, windows where rooms need them; an 8-storey block from one sentence.
+  - [ ] 4. Speed on tall buildings: one change on 40 floors takes 9 to 13 s, and larger ones stop at the 15 s limit. Useful for tall offices too.
+  - [ ] 5. Deck on its own floor plan (its items show on L1 today), car park ramp, pool with depth, facilities, several towers.
+  - [ ] 6. Reading a brochure with the person's own AI: a set form (types, mix, floor arrangement, site, facilities, page numbers), a page to confirm, then drawing.
+  - [ ] 7. Services for homes and the outside.
+  - Fire code clause 9.2, URA's pages on flats, balconies and bay windows, and pool safety must be read at source first.
+- [ ] **Answers from real consultants (owner, 26 Dec 2026).** Four question documents went to the owner to pass on: architect, mechanical, electrical, C&S. When answers come back: read them with their pictures and files, show the owner what each would change, and only then change rules (owner's note and change log), starting values, prompts and test cases. Nothing confidential from them goes in this repository.
+- [ ] **Faults the question documents turned up in our own sample drawings (26 Dec 2026).** In a hostel for 200: bedrooms inside the building with no window and no check that says so; equal men's and women's toilets on a floor where only men sleep; a sleeping floor with no shower; 120 m² left over. In an office for 600 on 8 storeys: one 20 m² pantry for the whole building; the smoke lobby is mentioned above 24 m but no space is kept for it; the outside view shows full glass while the plans show brick with windows; a cable riser in the air handling room instead of its shaft; a data tray over a toilet. The 3D frame view shows no core walls.
+- [ ] **No fire alarm devices are drawn in any building, and no fire protection where no rule asks for sprinklers** (26 Dec 2026).
 - [ ] **Columns inside a lecture theatre (25 Dec, found by the consultants' test).** A three-storey training block with two theatres for 100 gets two columns in the middle of one, on the app's own layout, and no check says so. The grid should span a room that has to be free of columns, or the room should move; and Checks should name a column standing in a theatre, a hall or a large meeting room.
 
 - [ ] **Left-over floor in a clinic given by its area** (25 Dec 2026). "A clinic of 1500 m2" is now a new building with 25 consulting rooms, but 269 of 1,505 m² (18%) is left over, 240 m² of it one piece on the 2nd storey. The rounds that even out the floors run for camps, barracks and hostels only. Done when: no piece over a tenth of a floor.

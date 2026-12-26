@@ -17,7 +17,7 @@ const reviewTab=async pg=>{await ev(pg,()=>{const o=window.__osp;if(!o.P().insp)
 const click=async(pg,s)=>{await ev(pg,s=>{const e=document.querySelector(s);if(!e)throw new Error('not on screen: '+s);e.scrollIntoView({block:'center'})},s);await pg.click(s);await w(pg,350)};
 const undo=async pg=>{await ev(pg,()=>window.__osp.undo());await w(pg,350)},redo=async pg=>{await ev(pg,()=>window.__osp.redo());await w(pg,350)};
 const objs=pg=>ev(pg,()=>JSON.stringify(window.__osp.S().objs));
-const reopen=async pg=>{const j=await ev(pg,()=>window.__osp.planJSON());await ev(pg,j=>window.__osp.openPlanText(j,null,'again.json'),j);await w(pg,400);return JSON.parse(j)};
+const reopen=async pg=>{const j=await ev(pg,()=>window.__osp.planJSON());await ev(pg,j=>window.__osp.openAnew(j,null,'again.json'),j);await w(pg,400);return JSON.parse(j)};
 const fin=(pg,d,ok)=>{d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}};
 const bad=(d,e)=>{d.err=String(e&&e.stack||e).slice(0,500);return{pass:false,detail:d}};
 const DESK={sample:false,viewport:{width:1400,height:900}};
