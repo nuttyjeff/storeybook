@@ -239,7 +239,7 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
    drawn in 3D), the doors, windows and columns that stand in them, with openings up to the door-gap setting (at most 2.4 m) sealed,
    and whatever they enclose.
    Each outline is closed, has no repeated point, and runs with a positive polyArea (clockwise on the plan, y down). Cached by geometry. */
-const PLATES=new Map(),PLATE_MAX=64;let PLATE_HOW='';
+const PLATES=new Map(),PLATE_MAX=192;let PLATE_HOW='';
 function floorPlate(){
   const rooms0=S.objs.filter(o=>o.t==='room'&&visible(o)),/* courts open to the sky are cut out at the end (471-curves.js) */courts=rooms0.filter(o=>o.court&&o.pts),rooms=courts.length?rooms0.filter(o=>!o.court):rooms0,walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),doors=S.objs.filter(o=>isOpening(o)||isCol(o));
   if(!rooms.length&&!walls.length)return[];
@@ -336,7 +336,7 @@ function plateGrid(rooms,walls,doors,gap){
   let c=100;const pad=gap+400;const ar=(B.x1-B.x0+2*pad)*(B.y1-B.y0+2*pad);if(ar/(c*c)>2.5e6)c=Math.ceil(Math.sqrt(ar/2.5e6));
   const gx0=Math.floor((B.x0-pad)/c)*c,gy0=Math.floor((B.y0-pad)/c)*c,GW=Math.ceil((B.x1+pad-gx0)/c)+1,GH=Math.ceil((B.y1+pad-gy0)/c)+1,N=GW*GH;const bar=new Uint8Array(N);
   const cx=i=>gx0+(i+0.5)*c,cy=j=>gy0+(j+0.5)*c;
-  const fillPoly=poly=>{for(let j=0;j<GH;j++){const y=cy(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
+  const fillPoly=poly=>{/* only the rows it can reach */const b=bboxPts(poly),ja=Math.max(0,Math.floor((b.y0-gy0)/c)-2),jb=Math.min(GH-1,Math.ceil((b.y1-gy0)/c)+2);for(let j=ja;j<=jb;j++){const y=cy(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
     for(let t=0;t+1<xs.length;t+=2){const i0=Math.max(0,Math.ceil((xs[t]-gx0)/c-0.5)),i1=Math.min(GW-1,Math.floor((xs[t+1]-gx0)/c-0.5));for(let i=i0;i<=i1;i++)bar[j*GW+i]=1}}};
   const line=(a,b,r)=>{r=Math.max(r,c*0.75);const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-gx0)/c)),i1=Math.min(GW-1,Math.ceil((Math.max(a[0],b[0])+r-gx0)/c)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-gy0)/c)),j1=Math.min(GH-1,Math.ceil((Math.max(a[1],b[1])+r-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(segDist(cx(i),cy(j),a,b)<=r)bar[j*GW+i]=1};
@@ -347,18 +347,18 @@ function plateGrid(rooms,walls,doors,gap){
   walls.forEach(w=>{if(w.spline)return wallSegs(w).forEach(([a,b])=>line(a,b,(w.th||100)/2));rawSegs(w).forEach(([a,b,i])=>{if(segBulge(w,i)){const q=arcPoints(a,b,segBulge(w,i));for(let k=0;k+1<q.length;k++)line(q[k],q[k+1],(w.th||100)/2)}else box(a,b,(w.th||100)/2)})});
   doors.forEach(d=>bodyLocal(d).forEach(p=>fillPoly(toW(d,p))));
   /* chamfer distance (in cells) from a set of seed cells */
-  const dist=seed=>{const D=new Float32Array(N);for(let k=0;k<N;k++)D[k]=seed(k)?0:1e9;
-    for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;let v=D[k];if(i>0)v=Math.min(v,D[k-1]+1);if(j>0){v=Math.min(v,D[k-GW]+1);if(i>0)v=Math.min(v,D[k-GW-1]+1.414);if(i<GW-1)v=Math.min(v,D[k-GW+1]+1.414)}D[k]=v}
-    for(let j=GH-1;j>=0;j--)for(let i=GW-1;i>=0;i--){const k=j*GW+i;let v=D[k];if(i<GW-1)v=Math.min(v,D[k+1]+1);if(j<GH-1){v=Math.min(v,D[k+GW]+1);if(i<GW-1)v=Math.min(v,D[k+GW+1]+1.414);if(i>0)v=Math.min(v,D[k+GW-1]+1.414)}D[k]=v}return D};
-  const R=gap/c,D1=dist(k=>bar[k]===1);
+  const dist=A=>{const D=new Float32Array(N),W1=GW-1;for(let k=0;k<N;k++)D[k]=A[k]===1?0:1e9;let t=0;/* nothing is nearer than 0, so a seed is passed over */
+    for(let j=0,k=0;j<GH;j++)for(let i=0;i<GW;i++,k++){let v=D[k];if(v===0)continue;if(i>0&&(t=D[k-1]+1)<v)v=t;if(j>0){if((t=D[k-GW]+1)<v)v=t;if(i>0&&(t=D[k-GW-1]+1.414)<v)v=t;if(i<W1&&(t=D[k-GW+1]+1.414)<v)v=t}D[k]=v}
+    for(let j=GH-1,k=N-1;j>=0;j--)for(let i=W1;i>=0;i--,k--){let v=D[k];if(v===0)continue;if(i<W1&&(t=D[k+1]+1)<v)v=t;if(j<GH-1){if((t=D[k+GW]+1)<v)v=t;if(i<W1&&(t=D[k+GW+1]+1.414)<v)v=t;if(i>0&&(t=D[k+GW-1]+1.414)<v)v=t}D[k]=v}return D};
+  const R=gap/c,D1=dist(bar);
   const out=new Uint8Array(N),st=[];const push=k=>{if(out[k]||D1[k]<=R)return;out[k]=1;st.push(k)};
   for(let i=0;i<GW;i++){push(i);push((GH-1)*GW+i)}for(let j=0;j<GH;j++){push(j*GW);push(j*GW+GW-1)}
   while(st.length){const k=st.pop(),i=k%GW,j=(k/GW)|0;if(i>0)push(k-1);if(i<GW-1)push(k+1);if(j>0)push(k-GW);if(j<GH-1)push(k+GW)}
-  const D2=dist(k=>out[k]===1);const plate=new Uint8Array(N);for(let k=0;k<N;k++)plate[k]=(bar[k]||D2[k]>R+0.5)?1:0;
+  const D2=dist(out);const plate=new Uint8Array(N);for(let k=0;k<N;k++)plate[k]=(bar[k]||D2[k]>R+0.5)?1:0;
   /* trace the outline of each piece of floor */
   const lab=new Int32Array(N);const polys=[];let id=0;
   for(let k0=0;k0<N;k0++){if(!plate[k0]||lab[k0])continue;id++;const cells=[];st.push(k0);lab[k0]=id;
-    while(st.length){const k=st.pop();cells.push(k);const i=k%GW,j=(k/GW)|0;[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].forEach(([a,b])=>{if(a<0||b<0||a>=GW||b>=GH)return;const q=b*GW+a;if(!plate[q]||lab[q])return;lab[q]=id;st.push(q)})}
+    while(st.length){const k=st.pop();cells.push(k);const i=k%GW,j=(k/GW)|0;let q;if(i+1<GW&&plate[q=k+1]&&!lab[q]){lab[q]=id;st.push(q)}if(i>0&&plate[q=k-1]&&!lab[q]){lab[q]=id;st.push(q)}if(j+1<GH&&plate[q=k+GW]&&!lab[q]){lab[q]=id;st.push(q)}if(j>0&&plate[q=k-GW]&&!lab[q]){lab[q]=id;st.push(q)}}
     if(cells.length*c*c<0.5e6)continue;
     const best=traceCells(cells,lab,id,GW,GH);
     if(best)polys.push(simplifyClosed(best,1.1).map(p=>[gx0+p[0]*c,gy0+p[1]*c]));
