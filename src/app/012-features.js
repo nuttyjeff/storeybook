@@ -18,11 +18,11 @@
      guide:{rooms:['- {"do":"home",...} ...']},  lines for a linked AI, by topic. StoreyBook's own assistant is told of them only with ?ainext=1, until its wording is scored
      checks:{homes:()=>'text'},                  {"do":"check","what":"homes"}
      shapes:{xpool:{plan:o=>'<svg parts>',model(o,g,K){...}}},   how an item of that shape is drawn: on the plan (its centre at 0,0) and in 3D (K = {THREE,mat,s,dark,accent})
-     clean:{room(o){...},item(o){...}},          a plan file is not to be trusted: put this feature's own fields right, or delete them, as a plan opens
+     clean:{room(o){...},item(o){...},bld(b){...}},          a plan file is not to be trusted: put this feature's own fields right, or delete them, as a plan opens
      bldKeys:['homes'],facadeKeys:['crowns'],    fields of S.bld that are the architect's; those the facade designer may change
      facadeObjKeys:['outdoor']})                 fields of a room or a wall that the facade designer may change
    Library rows are needed earlier than the rest: libAdd(rows,note) in a file numbered 026 to 039 */
-const FEAT={cmds:Object.create(null),shapes:Object.create(null),clean:{room:[],item:[],wall:[]},fields:{room:{},building:{},floor:{},place:{}},sets:[],kinds:{},guide:{},checks:Object.create(null),bldKeys:[],facadeKeys:[],facadeObjKeys:[],lib:[]};
+const FEAT={cmds:Object.create(null),shapes:Object.create(null),clean:{room:[],item:[],wall:[],bld:[]},fields:{room:{},building:{},floor:{},place:{}},sets:[],kinds:{},guide:{},checks:Object.create(null),bldKeys:[],facadeKeys:[],facadeObjKeys:[],lib:[]};
 function feature(f){const twice=(o,k)=>{if(Object.prototype.hasOwnProperty.call(o,k)||k in o)throw new Error(`feature ${f.name}: ${k} is there already`)};
   Object.entries(f.commands||{}).forEach(([k,v])=>{twice(FEAT.cmds,k);FEAT.cmds[k]=Object.assign({topic:'rooms',disc:'arch',agent:true},v)});
   Object.entries(f.fields||{}).forEach(([c,m])=>Object.entries(m).forEach(([k,v])=>{twice(FEAT.fields[c],k);FEAT.fields[c][k]=v}));
