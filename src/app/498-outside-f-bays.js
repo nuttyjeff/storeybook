@@ -7,7 +7,7 @@
      ew, ecol, es   the end walls: recessed lines, two colours or fine ribs, and a strip of windows up them where a room can have one
      vol    each crown (498-outside-b-crowns.js) marks a part of the block: framed as a volume of its own up to its crown, and what lies between two of them is a link: no frame, set back in the shade
    The shade under a ledge and in the depth of a bay is painted into the wall and the glass, for the sun's own shadow is too coarse at that distance. All sizes are starting values for the look. */
-FAC_COLS.push(['Warm grey','#7d7873'],['Walnut','#855b43']);Object.values(FACADE_OPTS).forEach(L=>L.forEach(d=>{if(d[7]==='sw')d[3]=FAC_COLS.length-1}));
+FAC_COLS.push(['Warm grey','#7c7a79'],['Walnut','#7d5d47']);Object.values(FACADE_OPTS).forEach(L=>L.forEach(d=>{if(d[7]==='sw')d[3]=FAC_COLS.length-1}));
 FACADE_OPTS.homes.push(['pane','Windows',0,1,1,0,'',['Room by room','Large panes, bay by bay']],['even','Bays',0,1,1,0,'',['By the party walls','All alike']],['icol','Colour of the wall in the bays',0,FAC_COLS.length-1,1,0,'','sw'],
   ['ew','End walls',0,3,1,0,'',['Plain','Recessed lines','Two colours','Fine ribs']],['ecol','Second colour of the end walls',0,FAC_COLS.length-1,1,11,'','sw'],['es','Windows up the end walls',0,1,1,0,'',['No','A strip, where a room can have one']],['vol','Parts of the block',0,1,1,0,'',['One face','A framed part under each crown']]);
 const bayOn=()=>['pane','even','icol','ew','es','vol'].some(k=>facOpt('homes',k)>0);
@@ -27,7 +27,7 @@ function bayWallMat(cache,col,kind,shade){const k='XBW'+col+kind+(shade||0);if(c
 const bayLight=()=>{const l=landLit();if(l){const v=sunVec(l[0],l[1]);return[v[0],v[2]]}const D=T3&&T3.dir;return D&&D.position&&D.target?[D.position.x-D.target.position.x,D.position.z-D.target.position.z]:[0.5,0.4]};
 function bayGlass(cache){const gt=facOpt('homes','gt'),L=bayLight(),low=!!landLit(),k='XBG'+gt+low+L.map(v=>v.toFixed(2));if(cache[k])return cache[k];const T=window.THREE,X=facTex('homes',cache),t=X.t.clone();t.needsUpdate=true;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.repeat.set(1,1);
   const m=stdMat({map:t,color:new T.Color(...HM_TINT[gt]),roughness:0.35,metalness:0,side:T.FrontSide}),n=v=>Number(v||0).toFixed(3),l=Math.hypot(...L)||1,tint=HM_TINT[gt].map(v=>n(0.45+0.55*v)).join(','),V=a=>`vec3(${a.map(n).join(',')})`,
-    /* away from the sun, towards it, overhead, and what stands below the horizon */P=low?[[0.62,0.50,0.48],[1.15,0.72,0.40],[0.20,0.33,0.50],[0.15,0.115,0.075]]:[[0.62,0.72,0.78],[0.86,0.86,0.82],[0.22,0.38,0.58],[0.10,0.115,0.085]];
+    /* away from the sun, towards it, overhead, and what stands below the horizon */P=low?[[0.80,0.68,0.64],[1.20,0.80,0.48],[0.42,0.56,0.72],[0.15,0.115,0.075]]:[[0.62,0.72,0.78],[0.86,0.86,0.82],[0.22,0.38,0.58],[0.10,0.115,0.085]];
   m.onBeforeCompile=q=>{q.vertexShader='varying vec3 hmP;varying vec3 hmN;varying float hmC;varying float hmD;\n'+q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
  mat4 hmM=modelMatrix*instanceMatrix;
@@ -36,7 +36,7 @@ function bayGlass(cache){const gt=facOpt('homes','gt'),L=bayLight(),low=!!landLi
 #endif
  hmP=(hmM*vec4(position,1.0)).xyz;hmN=normalize(mat3(hmM)*objectNormal);{float a=floor(uv.x/2.0+0.001);hmD=step(99.5,a);a-=hmD*100.0;hmC=fract(sin(a*12.9898+floor(hmM[3].y*2.0+0.5)*4.137)*43758.5453);hmC=a>98.5||hmC<0.08?1.0:hmC<0.72?0.0:hmC<0.9?2.0:3.0;}`);
     q.fragmentShader='varying vec3 hmP;varying vec3 hmN;varying float hmC;varying float hmD;\n'+q.fragmentShader.replace('#include <map_fragment>',`float hmU=vUv.x-2.0*floor(vUv.x/2.0+0.001);vec3 hmT=texture2D(map,vec2((floor(hmC+0.5)+clamp(hmU,0.012,0.988))*0.25,vUv.y)).rgb*0.7;
- vec3 hmV=normalize(hmP-cameraPosition),hmR=reflect(hmV,normalize(hmN));float hmF=0.46+0.5*pow(1.0-abs(dot(hmV,normalize(hmN))),3.0);hmF*=1.0-0.45*hmD;
+ vec3 hmV=normalize(hmP-cameraPosition),hmR=reflect(hmV,normalize(hmN));float hmF=0.58+0.38*pow(1.0-abs(dot(hmV,normalize(hmN))),3.0);hmF*=1.0-0.45*hmD;
  float hmW=smoothstep(-0.6,1.0,dot(normalize(hmR.xz+vec2(0.0001)),vec2(${n(L[0]/l)},${n(L[1]/l)})));
  vec3 hmS=mix(mix(${V(P[0])},${V(P[1])},hmW),${V(P[2])},smoothstep(0.02,0.62,hmR.y));float hmB=0.012*sin(hmR.x*37.0)+0.008*sin(hmR.z*91.0);hmS=mix(${V(P[3])}*(0.7+0.6*hmW),hmS,smoothstep(-0.11,0.015,hmR.y+hmB))*vec3(${tint});
  /* the ledge over it, and the depth of the bay at its two sides */float hmO=1.0-0.72*smoothstep(0.62,0.97,vUv.y)*(1.0-hmD)-0.10*(1.0-smoothstep(0.0,0.16,min(hmU,1.0-hmU)));hmO*=1.0-hmD*(0.30+0.45*smoothstep(0.15,0.95,vUv.y));
