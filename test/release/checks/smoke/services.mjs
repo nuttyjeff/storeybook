@@ -36,10 +36,10 @@ const three=async pg=>{await ev(pg,SQ=>{const o=window.__osp;new Function('o','(
 const floorTo=async(pg,id)=>{await ev(pg,id=>window.__osp.switchFloor(id),id);await w(pg,400)};
 const risers=pg=>ev(pg,()=>window.__osp.S().objs.filter(x=>window.__osp.isRiser(x)).map(x=>JSON.parse(JSON.stringify(x))));
 const SYS={sa:['Supply air duct','SA',400,300,'#1b9aaa',30],ra:['Return air duct','RA',400,300,'#b89b14',30],ea:['Exhaust air duct','EA',300,250,'#9a6a3c',30],chw:['Chilled water pipe','CHW',100,100,'#7a5fd0',380],spm:['Sprinkler main','SPM',100,100,'#d2478f',380],
-  spb:['Sprinkler branch','SPB',40,40,'#dd77aa',380],dw:['Domestic water pipe','DW',50,50,'#4f7fa8',380],dr:['Drainage pipe','DR',100,100,'#6e7a2e',380],ct:['Cable tray','CT',300,100,'#e8711a',530],tr:['Cable trunking','TR',150,100,null,530],dt:['Data cable tray','DT',100,50,'#0f8a5f',730]};
-const PIPE=['chw','spm','spb','dw','dr'];
+  spb:['Sprinkler branch','SPB',40,40,'#dd77aa',380],dw:['Domestic water pipe','DW',50,50,'#4f7fa8',380],dr:['Drainage pipe','DR',100,100,'#6e7a2e',380],ct:['Cable tray','CT',300,100,'#e8711a',530],tr:['Cable trunking','TR',150,100,null,530],dt:['Data cable tray','DT',100,50,'#0f8a5f',730],drm:['Dry rising main','DRM',100,100,'#c0271c',380],wrm:['Wet rising main','WRM',150,150,'#8f1d2c',380]};
+const PIPE=['chw','spm','spb','dw','dr','drm','wrm'];
 export const checks=[
-{id:'s-svc-draw',name:'Services tool: the Library row "Services" and Search start it and Details shows the system, section and level for the next run; each of the eleven systems is drawn with two clicks and Enter and comes out with its system, starting section, starting level, colour and code on the plan, and the tool stays on; a typed length, a double-click end and Esc work as for walls (Esc again leaves the tool); a size set for a system is kept for the next run and Reset size puts it back; undo and redo',
+{id:'s-svc-draw',name:'Services tool: the Library row "Services" and Search start it and Details shows the system, section and level for the next run; each of the thirteen systems is drawn with two clicks and Enter and comes out with its system, starting section, starting level, colour and code on the plan, and the tool stays on; a typed length, a double-click end and Esc work as for walls (Esc again leaves the tool); a size set for a system is kept for the next run and Reset size puts it back; undo and redo',
  open:{sample:false,viewport:{width:1400,height:900}},timeout:180000,
  run:async(pg)=>{const d={};try{await room(pg);
    const row=await ev(pg,()=>{const r=document.querySelector('#lib-list [data-ltool="trunk"]');return r?r.querySelector('.nm').textContent:null});await libStart(pg);
@@ -195,8 +195,8 @@ export const checks=[
  open:{sample:false,viewport:{width:1400,height:900}},timeout:120000,
  run:async(pg)=>{const d={};try{await room(pg);
    const r=await ev(pg,()=>{const o=window.__osp,K=Object.keys(o.svcSys()),B=K.map(k=>{const lv=o.svcLevel(o.svcNew([[0,0],[1000,0]],k));return[k,lv.bot,lv.top]});return{B,ceil:o.svcSoffit()}});d.bands=r.B;
-   const band={sa:0,ra:0,ea:0,chw:1,spm:1,spb:1,dw:1,dr:1,ct:2,tr:2,dt:3},top=[30,380,530,730],hit=[];for(const a of r.B)for(const b of r.B)if(band[a[0]]!==band[b[0]]&&!(a[2]<=b[1]||b[2]<=a[1]))hit.push(a[0]+'/'+b[0]);
-   const ok1=r.B.length===11&&!hit.length&&r.B.every(b=>b[2]===r.ceil-top[band[b[0]]])&&Math.min(...r.B.map(b=>b[1]))===r.ceil-780&&Math.max(...r.B.map(b=>b[2]))===r.ceil-30;
+   const band={sa:0,ra:0,ea:0,chw:1,spm:1,spb:1,drm:1,wrm:1,dw:1,dr:1,ct:2,tr:2,dt:3},top=[30,380,530,730],hit=[];for(const a of r.B)for(const b of r.B)if(band[a[0]]!==band[b[0]]&&!(a[2]<=b[1]||b[2]<=a[1]))hit.push(a[0]+'/'+b[0]);
+   const ok1=r.B.length===13&&!hit.length&&r.B.every(b=>b[2]===r.ceil-top[band[b[0]]])&&Math.min(...r.B.map(b=>b[1]))===r.ceil-780&&Math.max(...r.B.map(b=>b[2]))===r.ceil-30;
    await libStart(pg);await setT(pg,'sys','sa');await clickAt(pg,1000,3000);await clickAt(pg,8000,3000);await pg.keyboard.press('Enter');await w(pg,300);await setT(pg,'sys','ct');await clickAt(pg,4000,500);await clickAt(pg,4000,5500);await pg.keyboard.press('Enter');await w(pg,300);await pg.keyboard.press('Escape');await w(pg,150);
    const L=await runs(pg),sa=L.find(x=>x.sys==='sa'),ct=L.find(x=>x.sys==='ct');const bx=await ev(pg,([a,b])=>{const o=window.__osp;return[o.svcBoxes(o.byId(a))[0],o.svcBoxes(o.byId(b))[0]]},[sa.id,ct.id]);d.z=[[bx[0].z0,bx[0].z1],[bx[1].z0,bx[1].z1]];
    const ok2=L.length===2&&bx[1].z1<=bx[0].z0&&bx[0].z0===r.ceil-330&&bx[1].z1===r.ceil-530;

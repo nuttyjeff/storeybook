@@ -47,6 +47,9 @@ const SVC_SYS={
   chw:{n:'Chilled water pipe',code:'CHW',w:100,h:100,round:true,col:'#7a5fd0',sd:380},
   spm:{n:'Sprinkler main',code:'SPM',w:100,h:100,round:true,col:'#d2478f',sd:380},
   spb:{n:'Sprinkler branch',code:'SPB',w:40,h:40,round:true,col:'#dd77aa',sd:380},
+  /* rising mains (469-fire-a-layout.js): red, as rule SVC-D03 has them painted. The size is a start; the layout takes it from rule MEC-10 */
+  drm:{n:'Dry rising main',code:'DRM',w:100,h:100,round:true,col:'#c0271c',sd:380},
+  wrm:{n:'Wet rising main',code:'WRM',w:150,h:150,round:true,col:'#8f1d2c',sd:380},
   dw:{n:'Domestic water pipe',code:'DW',w:50,h:50,round:true,col:'#4f7fa8',sd:380},
   dr:{n:'Drainage pipe',code:'DR',w:100,h:100,round:true,col:'#6e7a2e',sd:380},
   ct:{n:'Cable tray',code:'CT',w:300,h:100,col:'#e8711a',sd:530},
@@ -369,7 +372,7 @@ function svcToolHTML(){const sp=svcSpec(),T=SVC_SYS[sp.sys],riser=svcKind()==='r
     <label class="full">System<select data-st="sys">${svcSysOpts(sp.sys)}</select></label>${svcSizeFields(sp.sys,sp.w,sp.h,'data-st',riser?'h':'')}
     ${riser?(many?`<label>From floor<select data-st="rfrom">${opt(svcRise.from,'Lowest floor')}</select></label><label>To floor<select data-st="rto">${opt(svcRise.to,'Top floor')}</select></label>`:''):svcZoneHTML()+svcLevelFields(sp.by,sp.sd,sp.z,'data-st')+svcBendField('data-st',sp.bend,true)}</div>
     <div class="row"><button class="btn sm" type="button" data-svc="reset">Reset size and level</button></div>
-    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). ${esc(svcZoneNote())} Change anything afterwards in Details.</p>${riser||!S.objs.some(svcPiece)?'':svcBendFloorHTML(sp.sys)}${dsHTML()}${elecToolHTML()}`}
+    <p class="muted">Starting values for drawing ${esc(T.n.toLowerCase())}, kept for the next one. They are not engineering sizes or levels: nothing here works out what a service needs. Levels are measured down from the slab soffit (the underside of the slab above). ${esc(svcZoneNote())} Change anything afterwards in Details.</p>${riser||!S.objs.some(svcPiece)?'':svcBendFloorHTML(sp.sys)}${dsHTML()}${fireToolHTML()}${elecToolHTML()}`}
 function svcToolSet(k,v){const s=P.svc=P.svc||{},sys=svcKey(),n=num(v,NaN);/* the plan's own setting, not a preference */if(k==='zone'){svcZoneSet(v);return}
   if(k==='kind'){svcMode=v==='riser'?'riser':'run';if(polyPts&&polyPts.length)cancelPoly()}else if(k==='rfrom')svcRise.from=v||'';else if(k==='rto')svcRise.to=v||'';
   else if(k==='sys'){if(svcHas(v))s.sys=v}else if(k==='lvlby')s.by=v==='z'?'z':'sd';

@@ -351,7 +351,8 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **No rate for any wall type.** Needs a published source from the cost owner; until then the quantity shows with the rate not set.
 - [x] Ten smaller faults fixed (second list): report card marks, door labels, mixed rates, snapshots, negative figures, false "plan has changed", panel after Undo, lifts and risers in the exit check, cost tick, column spacing.
 - [x] **Benches are drawn over columns.** Fixed 25 Dec: the whole-building run and the Design team move them once the structure is set. A floor the person accepted first keeps its desks, and the report card counts what stands on a column.
-- [ ] **No dry riser or hose reel is drawn, and the result does not say so.** Only from rules already read at source in docs/rules.
+- [x] **No dry riser or hose reel is drawn, and the result does not say so.** Only from rules already read at source in docs/rules. Done 26 Dec 2026: the Services tool, the design steps and the AI commands lay out rising mains, landing valves, hose reels, call points and exit signs.
+- [ ] **Fire protection the rules do not reach yet:** extinguishers, detectors, bells and sounders, the alarm panel and breeching inlets are placed by hand and not checked. Rules are drafted for the owner to approve; SS 575, 578, 645 and 563 are paid and not read.
 - [ ] `runner.mjs` should refuse a flag it does not know instead of running everything.
 - [x] Six faults fixed (ws/n15-faults): empty building called Finished, unsaved plans replaced, lift lost with its floor, roof rooms lost, doors and windows left behind, things asked for dropped without a word.
 - [ ] **Doors in roof rooms are not cut in 3D, and roof rooms are not in the schedule or cost.**
@@ -366,7 +367,7 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **Rooms have no number and no wall, ceiling or skirting finish** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
 - [ ] **No existing, demolish and new for A&A work** (audit 23 Dec, medium, medium, seen; not yet checked by a second person)
 - [ ] **No CAD drawing can come in, and the IFC export leaves out rooms and stairs** (audit 23 Dec, medium, large, seen; not yet checked by a second person)
-- [ ] **No rising main or hose reel is drawn, and nothing in the result says they are missing** (audit 23 Dec, high, large, seen; not yet checked by a second person)
+- [x] **No rising main or hose reel is drawn, and nothing in the result says they are missing** (audit 23 Dec, high, large, seen; not yet checked by a second person) Done 26 Dec 2026.
 - [x] **A person who wants a cost to show a client gets none unless they know where to look** (audit 23 Dec, high, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. Cost estimate says when no rate is in use, gives two ways to one, and opens the design report at the cost.
 - [x] **An engineer types a column spacing and gets almost the same grid, with no reason given** (audit 23 Dec, medium, small, seen; not yet checked by a second person) 25 Dec 2026. Already gone when checked: the bays drawn and the reason stand under the button (check in faults.mjs).
 - [x] **A finished design that is saved and reopened shows every service at once** (audit 23 Dec, medium, small, seen; not yet checked by a second person) Fixed 25 Dec 2026. A plan opens in the view it was left in; one that never kept a view opens with the services off.
