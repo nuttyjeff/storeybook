@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as homesApp} from '../../tools/homes-app.mjs';import {cases as kitDraw} from '../../tools/kit-draw-app.mjs';import {cases as kitMore} from '../../tools/kit-more-app.mjs';import {cases as kitReq} from '../../tools/kit-req-app.mjs';import {cases as kitCases} from '../../tools/kit-score-cases.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as homesApp} from '../../tools/homes-app.mjs';import {cases as kitDraw} from '../../tools/kit-draw-app.mjs';import {cases as kitMore} from '../../tools/kit-more-app.mjs';import {cases as kitSite} from '../../tools/kit-site-app.mjs';import {cases as kitReq} from '../../tools/kit-req-app.mjs';import {cases as kitCases} from '../../tools/kit-score-cases.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -40,6 +40,7 @@ export async function run(){
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
   try{for(const c of homesCases())R.push(row('b-homes-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homes','the checks of the rules for homes run',false,String(e&&e.message||e)))}
   try{for(const c of await kitReq())R.push(row('b-kitreq-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitreq','the checks of the requirements an AI hands over from a sales kit run',false,String(e&&e.message||e)))}
+  try{for(const c of await kitSite())R.push(row('b-kitsite-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitsite','the checks of the ground and the look of a condominium run',false,String(e&&e.message||e)))}
   try{for(const c of await kitMore())R.push(row('b-kitmore-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitmore','the checks of what a sales kit has beside its homes run',false,String(e&&e.message||e)))}
   try{for(const c of await kitDraw())R.push(row('b-kitdraw-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitdraw','the checks of a condominium drawn from the form run',false,String(e&&e.message||e)))}
   try{for(const c of await homesApp())R.push(row('b-homeapp-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homeapp','the checks of homes in the app run',false,String(e&&e.message||e)))}
