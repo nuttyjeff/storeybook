@@ -141,7 +141,7 @@ function measureHome(type,T,H,map,kit,plan){/* every mark a type's page gives, f
   const L=T.openings.filter(said).map(q=>{const s=q.rooms.concat('outside').slice(0,2).map(where).map(ledge);return{q,pair:pair(s),same:s[0]>=0&&s[0]===s[1],p:null}}),away=(q,p)=>{if(!f||!q.a||!q.b)return 0;const u=f.to([(q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2]);return Math.hypot(u[0]-p.o.x,u[1]-p.o.y)};
   for(const strict of[true,false])for(const l of L)if(!l.p){const c=pool.filter(p=>!p.used&&p.pair===l.pair&&(p.kind==='window')===(l.q.kind==='window')&&(!strict||p.kind===l.q.kind)).sort((a,b)=>away(l.q,a)-away(l.q,b));if(c[0]){l.p=c[0];c[0].used=true}}
   for(const l of L){if(!l.p&&(l.q.kind==='lift'||(l.q.kind==='opening'&&l.same))){if(l.q.kind==='opening')out.push({part:'open',id:type});continue}mark(l.q,l.p)}
-  for(const p of pool)if(!p.used){const n=p.pair.split(',').map(i=>+i<0?'outside':H.rooms[i].name).join(' to ');put(p.kind==='window'?'windows':'doors',`${p.kind} ${n}, extra`,false,'the kit does not show it',{extra:true})}
+  for(const p of pool)if(!p.used){/* a recess before the front door is open to the lobby: that is what the word says, so the open way is no door the kit forgot */if(p.kind==='opening'&&p.pair.split(',').some(i=>+i<0)&&p.pair.split(',').some(i=>+i>=0&&/\brecess\b/i.test(H.rooms[i].name))){out.push({part:'open',id:type});continue}const n=p.pair.split(',').map(i=>+i<0?'outside':H.rooms[i].name).join(' to ');put(p.kind==='window'?'windows':'doors',`${p.kind} ${n}, extra`,false,'the kit does not show it',{extra:true})}
   return out}
 
 /* ---- the marks ---- */
