@@ -3,7 +3,7 @@
    fl:1 says that a site item stands on the floor it is kept with (its floor's own things, l.fit, as furniture is), so it is copied, moved, deleted and drawn on a sheet with that floor. z is then
    its height above that floor. Paths and paved areas use the same mark. Nothing without it changes: an older plan opens as it was, and Details offers to move a part to the floor it stands at. */
 /* parts that are made for a deck or a garden. The large ones that dress a building (fins, screens, canopies, a grand stair) stay the building's own unless told otherwise */
-const DECK_PARTS=/^(xpave|xpool|xramp|xtree|xhedge|xboll|xfern|xbed|xpatio|xstep|xcafe|tree)$/;
+const DECK_PARTS=/^(xpave|xpool|xramp|xtree|xhedge|xboll|xfern|xbed|xpatio|xstep|xcafe|tree)$|^x(tennis|bbhalf|bbfull|badm|pickle|sun|pavil|bbq|play|splash|fitout|hamm|pets|binc|subs|gens|bikes|wash)$/;
 const deckOn=o=>isSite(o)&&!isLot(o)&&!!o.fl;
 /* is the open floor one where a site item would stand on a floor and not on the land */
 const deckUp=()=>roofMode||!!S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld);

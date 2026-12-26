@@ -16,7 +16,7 @@ function outKinds(){return outKinds.k||(outKinds.k={
   xtree:['OUTTREE','Leafy tree',4000,4000,7000,'#5f8a26',[['form','Form',0,2,1,0,['Round','Upright','Spreading']],['stem','Clear stem',0,80,5,25,'%'],['leaf','Leaves',0,1,1,0,['Fewer','More']],['box','In a box',0,1,1,0,['No','Yes']]],'A tree with leaves'],
   xboll:['OUTBOL','Bollard row',15000,220,950,'#5a3b33',[['n','How many',1,200,1,10,'']],'Square posts in a line'],
   xhedge:['OUTHEDGE','Hedge',6000,800,900,'#5d7f2c',[],'A clipped hedge or a planting strip'],
-  xpave:['OUTPAVE','Paving, deck or lawn',10000,10000,60,'#bdbbb7',[['joint','Joints',0,6000,100,1500,'mm']],'A flat slab on the ground, or a raised deck when it is given a height'],...gardKinds(),...siteKinds(),...deckKinds()})}
+  xpave:['OUTPAVE','Paving, deck or lawn',10000,10000,60,'#bdbbb7',[['joint','Joints',0,6000,100,1500,'mm']],'A flat slab on the ground, or a raised deck when it is given a height'],...gardKinds(),...siteKinds(),...deckKinds(),...condoKinds()})}
 function outShape(s){return typeof s==='string'&&Object.prototype.hasOwnProperty.call(outKinds(),s)}
 function isOut(o){return !!o&&o.t==='item'&&outShape(o.shape)}
 /* an option's value, in its range */
@@ -26,7 +26,7 @@ function outOpt(o,k){const d=outKinds()[o.shape][6].find(x=>x[0]===k);if(!d)retu
 function outRing(o){const R=o.ring;return(o.shape==='xpave'||o.shape==='xpool')&&Array.isArray(R)&&R.length>=3&&R.length<=80&&R.every(q=>Array.isArray(q)&&q.length===2&&q.every(v=>typeof v==='number'&&Math.abs(v)<=0.501))?R:null}
 function outNorm(n){if(n.ring!==undefined){const R=outRing(n);if(R)n.ring=R.map(q=>[+q[0],+q[1]]);else delete n.ring}const p=n.op,q={};if(p&&typeof p==='object'&&!Array.isArray(p))outKinds()[n.shape][6].forEach(d=>{const v=p[d[0]];if(typeof v==='number'&&isFinite(v))q[d[0]]=Math.max(d[2],Math.min(d[3],v))});if(Object.keys(q).length)n.op=q;else delete n.op;n.cat='Site';n.nests=true;if(!(n.h>0))n.h=outKinds()[n.shape][4]}
 /* library rows: the built-in list is a CSV, so these are written as one (025-services-library.js adds them) */
-function outLibCSV(){return'\n'+Object.keys(outKinds()).map(k=>{const K=outKinds()[k];return`${K[0]},"${K[1]}",Site,${k},${K[2]},${K[3]},${K[4]},,0,0,0,yes,,,,Outside parts,,`}).join('\n')}
+function outLibCSV(){return'\n'+Object.keys(outKinds()).map(k=>{const K=outKinds()[k];return`${K[0]},"${K[1]}",Site,${k},${K[2]},${K[3]},${K[4]},,0,0,0,yes,,,,${K[8]||'Outside parts'},,`}).join('\n')}
 function outIsCode(c){return Object.keys(outKinds()).some(k=>outKinds()[k][0]===c)}
 /* ---- drawing on the plan ---- */
 function outSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,P=k=>outOpt(o,k),r=(x,y,a,b,c)=>`<rect class="${c||'b'}" x="${x}" y="${y}" width="${a}" height="${b}"/>`;let s='',p='';
