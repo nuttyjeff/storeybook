@@ -61,7 +61,7 @@ function syncTabs(){
   gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
   tabs.sort((a,b)=>{const i=ids.indexOf(a.id),j=ids.indexOf(b.id);return(i<0?1e9:i)-(j<0?1e9:j)});
   /* the plan on screen closes only once another tab can take its place: the tab the other window opened instead may not be stored yet, and opening a blank one here would close that one there */
-  if(curGone&&tabs.length>1){const t=curTab,i=tabs.indexOf(t);leaveRoof();clearTimeout(asT);tabs.splice(i,1);delete SYNC_BASE['osk-tab-'+t.id];applyTab(tabs[Math.min(i,tabs.length-1)]);
+  if(curGone&&tabs.length>1){const t=curTab,i=tabs.indexOf(t);lineKeep();leaveRoof();clearTimeout(asT);/* drawn here in the moment it was closed there: into My plans, as when a tab is closed here */if(t.mod&&!AI.pending&&planWork(S)&&!twinHolds(S,t)){t.owes=true;saveTabData(t,S);PLANS.flush();store.del('osk-tab-'+t.id)}tabs.splice(i,1);delete SYNC_BASE['osk-tab-'+t.id];applyTab(tabs[Math.min(i,tabs.length-1)]);
     toast(`"${t.S.name||'That plan'}" was closed in another window`)}
   renderTabs()}
 function syncFlush(){clearTimeout(SYNC.t);SYNC.t=null;for(const[id,list]of[...SYNC.q]){const t=tabs.find(x=>x.id===id);if(!t){SYNC.q.delete(id);continue}if(syncBusy(t))continue;SYNC.q.delete(id);
