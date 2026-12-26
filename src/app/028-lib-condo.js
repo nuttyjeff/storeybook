@@ -1,0 +1,4 @@
+/* ================= what stands in the grounds of a condominium: a tennis court, a playground, a barbecue pavilion, a sun lounger =================
+   Drawn in 495-condo-kit.js. The sizes are drawing sizes to start from. The lines of the tennis court are a court's own (23,770 x 10,970), in the middle of whatever size it is given */
+libAdd(['CRTTEN,Tennis court,Site,xcourt,36500,18200,40,,0,0,0,yes,,,,Outside parts,,','PLAYGR,Playground,Site,xplay,10000,8000,3200,,0,0,0,yes,,,,Outside parts,,','BBQPAV,Barbecue pavilion,Site,xbbq,5000,4000,3000,,0,0,0,yes,,,,Outside parts,,','LOUNGR,Sun lounger,Site,xlounge,700,1900,450,,0,0,0,yes,,,,Outside parts,,'],
+  'Things for the grounds of a condominium were added to the library, under Outside parts: a tennis court, a playground, a barbecue pavilion and a sun lounger');
