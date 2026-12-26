@@ -291,7 +291,7 @@ function renameRoom(o){
 }
 /* door swing: the same door drawn every way it can open, so you pick by picture */
 function doorVariants(o){const r=((o.r||0)%360+360)%360,f=!!o.flip;
-  return o.shape==='door2'?[{r,f:false},{r:(r+180)%360,f:false}]:[{r,f},{r,f:!f},{r:(r+180)%360,f:!f},{r:(r+180)%360,f}]}
+  return o.shape==='door2'||o.shape==='doorv'?[{r,f:false},{r:(r+180)%360,f:false}]:[{r,f},{r,f:!f},{r:(r+180)%360,f:!f},{r:(r+180)%360,f}]}
 function doorVariantSVG(o,v){const m=Object.assign({},o,{w:900,d:100,x:0,y:0});const sh=shapeSVG(m);
   return `<svg viewBox="-700 -700 1400 1400" aria-hidden="true"><line x1="-700" y1="0" x2="-450" y2="0" stroke="currentColor" stroke-width="60" transform="rotate(${v.r})"/><line x1="450" y1="0" x2="700" y2="0" stroke="currentColor" stroke-width="60" transform="rotate(${v.r})"/><g class="it cat-door" transform="rotate(${v.r})${v.f?' scale(-1 1)':''}">${sh}</g></svg>`}
 function applyDoorFlip(other){const l=selList().filter(o=>o.t==='item'&&/^door/.test(o.shape));if(!l.length)return false;checkpoint();

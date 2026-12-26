@@ -55,7 +55,7 @@ function wtSheet(V2,ink){if(!wtHas(S.objs))return[];const B=wtBands(S.objs),C=V2
     if(q.k==='brick')hatch(q,d,e,0.95,1);else if(q.k==='block'){hatch(q,d,e,1.25,1);hatch(q,d,e,1.25,-1)}else if(q.k==='dry')band(q,q.t*0.6,e,{f:ink});else if(q.k==='glass')band(q,0.13/k,e,{f:ink});else{dots(q,d*0.22,1.1,0.1);dots(q,-d*0.22,0.9,0.1)}});
   lay((q,d)=>{if(q.k!=='dry')return;if(fine(q))band(q,Math.max(0.2,Math.max(q.t*k,0.55)-0.32)/k,0,{f:'#ffffff'});else band(q,q.t*0.6-0.2/k,e,{f:'#ffffff'})});
   B.forEach(q=>{if(q.w.wt.f||q.w.wt.s){const t=[q.k,q.w.wt.f||'',q.w.wt.s||''].join('|');rate.set(t,q.w.wt)}});const un=wtWalls(S.objs).some(w=>!(w.wt&&WT[w.wt.k]));
-  const L=WT_KEYS.filter(t=>used.has(t)).map(t=>({t:WT[t].name+' wall'.repeat(/partition/.test(WT[t].name)?0:1)+', cut',d:wtShSw(t,thin.has(t))}));rate.forEach(w=>L.push({t:wtRate(w,w.k?WT[w.k].name:'Wall')+', as typed',d:wtShSw(w.k,thin.has(w.k))}));L.un=un;L.start=B.some(q=>q.w.wt.n<0);return L}
+  const L=WT_KEYS.filter(t=>used.has(t)).map(t=>({t:(t==='glass'&&/^(glass|fins)/.test(facadeAt(S.bld,shLvl()))?'Glass':WT[t].name)+' wall'.repeat(/partition/.test(WT[t].name)&&!(t==='glass'&&/^(glass|fins)/.test(facadeAt(S.bld,shLvl())))?0:1)+', cut',d:wtShSw(t,thin.has(t))}));rate.forEach(w=>L.push({t:wtRate(w,w.k?WT[w.k].name:'Wall')+', as typed',d:wtShSw(w.k,thin.has(w.k))}));L.un=un;L.start=B.some(q=>q.w.wt.n<0);return L}
 const WT_NOTE='Some wall types here are starting values of this app, not chosen by anyone and not from a rule. Check them before the sheet is used.';
 /* a legend's sample: the hatch, or for walls too thin on the paper for one the same line code the plan has there */
 const wtShSw=(t,thin)=>(C,x,y,W,H)=>{const ink=SH_INK,L=(a,b,c,d,w)=>shLine(C,a,b,c,d,w||0.13,ink);
