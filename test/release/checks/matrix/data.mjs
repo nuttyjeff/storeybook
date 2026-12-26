@@ -44,7 +44,7 @@ async function where(pg,sel,nth=0){return ev(pg,([s,n])=>{const e=document.query
   e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(e).visibility==='hidden')return {err:'not shown'};
   const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return {err:'off screen'};
   const t=document.elementFromPoint(x,y);return {x,y,w:r.width,l:r.left,hit:!!t&&(t===e||e.contains(t)),top:t?(t.id?'#'+t.id:(t.className&&t.className.baseVal!=null?t.className.baseVal:t.className)||t.tagName):null}},[sel,nth])}
-async function press(pg,sel,nth=0,wait=80){let c=await where(pg,sel,nth);
+async function press(pg,sel,nth=0,wait=80){/* the bottom bar is away while a phone's keyboard is up, and back within half a second of the last field (690-windows-sync.js) */if(pg.phone&&sel.startsWith('#mbar'))await waitF(pg,()=>!document.documentElement.classList.contains('kbd'),null,2000);let c=await where(pg,sel,nth);
   if(!c.err&&!c.hit&&c.top==='#toast'){await waitF(pg,()=>document.querySelector('#toast').hidden,null,4000);c=await where(pg,sel,nth)}if(c.err||!c.hit)throw new Error(`${sel} is not reachable on screen (${c.err||'covered by '+c.top})`);
   if(pg.phone)await pg.t.tap(c.x,c.y);else await pg.mouse.click(c.x,c.y);await sleep(pg,wait);return c}
 async function pressAt(pg,x,y){if(pg.phone)await pg.t.tap(x,y);else await pg.mouse.click(x,y);await sleep(pg,60)}
