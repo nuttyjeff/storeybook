@@ -401,7 +401,9 @@ function elecLightingPlan(){const cfg=elecCfg(),notes=[];let n=0,rooms=0,em=0,ex
   notes.push(ELEC_ADV);return{cmds,notes:elecSay(notes)}}
 /* ---- step 4: data and security ---- */
 /* the two sides of a door: a is the side it opens to (its front), b behind it: {room, n} with n pointing to that side, or null where there is no room */
-function elecDoorSides(o,R){const g=(o.r||0)*Math.PI/180,n=[-Math.sin(g),Math.cos(g)],at=s=>{const p=[o.x+n[0]*s*500,o.y+n[1]*s*500],L=R.filter(r=>pointInPoly(p[0],p[1],r.pts)).sort((x,y)=>elecAreaOf(x)-elecAreaOf(y));return L.length?{room:L[0],n:[n[0]*s,n[1]*s]}:null};return{a:at(1),b:at(-1),n}}
+/* the rooms of a list by where they are, kept with the list itself: a floor has one list and many doors */
+const ELEC_BOX=new WeakMap(),elecBox=R=>{let a=ELEC_BOX.get(R);if(!a||a.n!==R.length)ELEC_BOX.set(R,a={n:R.length,at:boxesAt(R.map(r=>{const b=bboxPts(r.pts);return[b.x0-1,b.y0-1,b.x1+1,b.y1+1]}),4000)});return a.at};
+function elecDoorSides(o,R){const g=(o.r||0)*Math.PI/180,n=[-Math.sin(g),Math.cos(g)],at=s=>{const p=[o.x+n[0]*s*500,o.y+n[1]*s*500],L=elecBox(R)(p[0],p[1]).map(i=>R[i]).filter(r=>pointInPoly(p[0],p[1],r.pts)).sort((x,y)=>elecAreaOf(x)-elecAreaOf(y));return L.length?{room:L[0],n:[n[0]*s,n[1]*s]}:null};return{a:at(1),b:at(-1),n}}
 /* the doors that lead outside, and the doors marked as an exit: [{o, ext, exit, s}] */
 function elecEntrances(f){const R=elecRooms(f.objs),b=S.bld,g=f.i===groundI(b);return f.objs.filter(o=>isOpening(o)&&!isWin(o)).map(o=>{const s=elecDoorSides(o,R);return{o,s,exit:!!o.exit,ext:g&&(!!s.a!==!!s.b)}}).filter(e=>e.ext||e.exit)}
 /* does a camera on this floor see a point */

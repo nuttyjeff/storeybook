@@ -126,9 +126,12 @@ function svcClashFloor(){const t0=performance.now(),{out:L,sof,ceil}=svcCcSolids
    when the plan's revision or the floor being edited changes ---- */
 const svcCcKey=()=>(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+(S.bld?S.bld.active:'')+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');
 function svcClashActive(){if(roofMode)return[];const k=svcCcKey();if(svcClashDirty||!svcCC.act||svcCC.actKey!==k){svcCC.act=svcClashFloor();svcCC.actKey=k;svcClashDirty=false}return svcCC.act}
+/* what the services of a floor are judged by, besides what is on it: its heights, where its risers end, how levels and ceilings are set, and what is hidden in Tags */
+const svcFloorKey=(l,c,v)=>{const b=S.bld,i=b.levels.indexOf(l),R=(b.cores||[]).filter(isRiser);return[floorKey(l.id),viewKey(),c,v,/* a riser is as high as the storey, or ends at the soffit on its last floor */R.length?levelStack(b)[i].ftf+':'+R.map(o=>coreRange(b,o)[1]>i?1:0).join(''):'',S.svz||0,S.oc||0,JSON.stringify(P.svc||0)].join('~')};
+/* the clashes of a floor that is not open, kept by what they were worked out from */const svcClashKept=keepOf(200);
 /* every floor: [{lid, name, list}], bottom floor first */
 function svcClashAll(){ensureBld(S);const b=S.bld,nm=levelNames(b),act=roofMode?null:b.active,k=svcCcKey();
-  if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashFloor())})}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
+  if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{floorsOnce(()=>b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashKept(svcFloorKey(l,c,svcDatum.sof),svcClashFloor))}))}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
   return b.levels.map(l=>({lid:l.id,name:nm[l.id],list:l.id===act?svcClashActive():svcCC.oth.get(l.id)||[]})).map(f=>Object.assign(f,{under:f.list.under||[]}))}
 /* in words: what hangs under which ceiling, and by how much */
 function svcUnderSay(u){const n=u.ids.length;return`${SVC_SYS[u.sys]?SVC_SYS[u.sys].n:'Cable trunking'}: ${n} ${n===1?'piece hangs':'pieces hang'} below the ${u.own?'false ceiling':'ceiling'} of ${u.name} (${fmt(u.h)} mm), ${n===1?'':'the lowest '}by ${fmt(u.mm)} mm`}
