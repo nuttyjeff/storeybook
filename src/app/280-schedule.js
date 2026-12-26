@@ -3,6 +3,8 @@
 const wsPlaces=L=>L.reduce((a,o)=>a+(o.cat==='Workstation'?Math.max(1,Math.round(+o.seats||1)):0),0);
 /* the rooms drawn straight inside room o (not those inside a room that is itself inside it): their floor is theirs and not o's */
 function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>q.pts.every(p=>pointInPoly(p[0],p[1],z.pts)),me=A(o),kids=rooms.filter(q=>q!==o&&q.pts&&A(q)<me-1&&in_(q,o));return kids.filter(q=>!kids.some(z=>z!==q&&A(z)>A(q)&&in_(q,z)))}
+/* a room's floor less the rooms drawn inside it, m² */
+const roomNet=(o,rooms)=>Math.max(0,Math.abs(polyArea(o.pts))-roomsIn(o,rooms).reduce((a,k)=>a+Math.abs(polyArea(k.pts)),0))/1e6;
 /* the whole building's table: with more than one floor, and always on the roof, where the plan holds the roof's things and none of the rooms */
 const bldTable=()=>S.bld&&(S.bld.levels.length>1||roofMode)?buildingSchedule():null;
 function scheduleData(){
@@ -15,7 +17,7 @@ function scheduleData(){
   const GO={furn:0,ceil:1,build:2};const lines=[...g.values()].sort((a,b)=>GO[a.grp]-GO[b.grp]||ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name));
   const furn=o=>!isCeil(o)&&!isOpening(o)&&!isCol(o)&&!isCore(o);
   /* a room inside a room (a meeting room in an open office, a void in a hall) counts once: its floor, seats and things are its own and not the larger room's too */
-  const rl=rooms.map(r=>{const kids=roomsIn(r,rooms),its=items.filter(x=>pointInPoly(x.x,x.y,r.pts)&&!kids.some(k=>pointInPoly(x.x,x.y,k.pts)));return{name:r.name,area:Math.max(0,Math.abs(polyArea(r.pts))-kids.reduce((a,k)=>a+Math.abs(polyArea(k.pts)),0))/1e6,items:its.length,furn:its.filter(furn).length,seats:its.reduce((a,x)=>a+(+x.seats||0),0),ws:wsPlaces(its)}});
+  const rl=rooms.map(r=>{const kids=roomsIn(r,rooms),its=items.filter(x=>pointInPoly(x.x,x.y,r.pts)&&!kids.some(k=>pointInPoly(x.x,x.y,k.pts)));return{name:r.name,area:roomNet(r,rooms),items:its.length,furn:its.filter(furn).length,seats:its.reduce((a,x)=>a+(+x.seats||0),0),ws:wsPlaces(its)}});
   const seats=items.reduce((a,o)=>a+(+o.seats||0),0),ws=wsPlaces(items),area=rl.reduce((a,r)=>a+r.area,0);
   const cost=lines.reduce((a,l)=>a+(l.amount||0),0),hasRate=lines.some(l=>l.amount!=null);
   return{lines,rooms:rl,seats,ws,area,cost,hasRate,count:items.length,furn:items.filter(furn).length,ceil:items.filter(isCeil).length,carp:carpSched(),svc:svcSched(),dev:devSched(),/* plant and fittings with their connections: worked out only when asked for (not for every floor of the building's table) */get conn(){return svcConnSched()},fc:fcSched()};
