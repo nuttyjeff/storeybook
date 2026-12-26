@@ -15,12 +15,13 @@ const at3=(pg,p)=>ev(pg,p=>{const T=window.__osp.T3(),r=T.renderer.domElement.ge
 const near=(a,b,t=0.02)=>a!=null&&Math.abs(a-b)<=t;
 export const checks=[
 T('s-mend-3d-again','3D shows what is open now: after the Building view, after another floor and after a walk',async(pg,d)=>{
-  await plan(pg);const names=()=>ev(pg,()=>window.__osp.T3().group.children.filter(c=>c.userData.id).map(c=>c.userData.id).filter((v,i,a)=>a.indexOf(v)===i).filter(i=>/^r\d/.test(i)).join()),n=()=>ev(pg,()=>window.__osp.T3().group.children.length);
-  await view(pg,'3d');d.first=[await names(),await n()];await view(pg,'bld');d.bld=await n();/* at once, as a quick hand does: the checks that run in the quiet moments made a new scene by chance */await ev(pg,()=>{const o=window.__osp;o.setView('3d')});await w(pg,900);await ev(pg,()=>{const o=window.__osp;o.setView('bld');o.setView('2d');o.setView('3d')});await w(pg,300);d.back=[await names(),await n()];
-  await ev(pg,()=>{const o=window.__osp;o.setView('2d');o.setView('3d');o.switchFloor('f2')});d.up=await names();await ev(pg,()=>{const o=window.__osp;o.setView('2d');o.switchFloor('f1');o.setView('3d')});await w(pg,300);d.down=await names();
-  /* a walk draws whole walls and a ceiling; 3D after it is the open view again */const tops=()=>ev(pg,()=>{const T=window.__osp.T3();let y=0;T.group.children.forEach(c=>{if(c.userData.id==='r1'||!c.userData.sky){const v=new T.THREE.Box3().setFromObject(c).max.y;if(v<50&&v>y)y=v}});return Math.round(y*100)/100});d.top=await tops();
-  await ev(pg,()=>window.__osp.walkStart({pos:[3000,3000],yaw:0}));await w(pg,600);d.walk=[await ev(pg,()=>window.__osp.WALK.on),await tops()];await ev(pg,()=>{const o=window.__osp;o.setView('2d');o.setView('3d')});await w(pg,300);d.after=await tops();
-  return[d.first[0]===d.back[0],d.first[1]===d.back[1],d.up!==d.first[0],d.down===d.first[0],d.walk[0],d.walk[1]!==d.top,d.after===d.top]}),
+  await plan(pg);await view(pg,'3d');
+  /* one after the other, with no pause: the checks that run in the quiet moments mark the plan as changed, and then a new scene was made by chance */
+  Object.assign(d,await ev(pg,()=>{const o=window.__osp,G=()=>o.T3().group.children,see=()=>[[...new Set(G().map(c=>c.userData.id).filter(i=>/^r\d/.test(i)))].join(),G().length].join(' '),go=(...v)=>v.forEach(x=>o.setView(x)),high=()=>{let y=0;G().forEach(c=>{const v=new (o.T3().THREE.Box3)().setFromObject(c).max.y;if(v<50&&v>y)y=v});return Math.round(y*100)/100},d={};
+    go('2d','3d');o.build3D();d.first=see();d.top=high();go('2d','3d','bld');d.bld=see();go('2d','3d');d.back=see();
+    o.switchFloor('f2');d.up=see();go('2d');o.switchFloor('f1');go('3d');d.down=see();
+    /* a walk draws whole walls and a ceiling; 3D after it is the open view again */const P=o.P(),w0=P.wall3d;P.wall3d='half';o.build3D();d.half=high();go('2d','3d');o.walkStart({pos:[3000,3000],yaw:0});d.walk=[o.WALK.on,high()];go('2d','3d');d.after=high();P.wall3d=w0;return d}));
+  return[/^r1 /.test(d.first),d.bld!==d.first,d.back===d.first,/^r2 /.test(d.up),d.down===d.first,d.walk[0],d.walk[1]>d.half,d.after===d.half]}),
 T('s-mend-raised','Furniture stands on a raised floor in 3D and follows it while dragged; a socket and a column do not lift',async(pg,d)=>{
   await plan(pg,{objs:[{id:'st',t:'room',name:'Stage',pts:[[12000,0],[20000,0],[20000,9000],[12000,9000]],raise:600,gid:null},it('on',15000,4500),it('z',18000,4500,{z:900}),it('off',4000,4500),it('col',18500,7500,{shape:'col',cat:'Column',w:400,d:400,h:0})]});
   await view(pg,'3d');for(const i of['on','z','off','col'])d[i]=(await foot(pg,i)||{}).y;await shot(pg,'raised');
