@@ -4,13 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **26 Dec 2026 · HM1. When do we build homes (flats and condominiums)?** Asked before; the owner wanted the result of a trial with a real sales kit first. It is in.
+  - **What the trial showed.** An AI that reads the kit well can draw the plans closely: every home in the right place, 131 of 141 rooms within 5% of the printed area. The app designed nothing itself. The outside is a weak likeness. A 40-storey plan is too slow for a linked AI to change, and the app checks homes as offices.
+  - **Where it shows.** The start card, the assistant, and any tall building.
+  - **A. Speed on tall buildings and "a home is a home" first, after 5.2.0; the rest after offices and military buildings are good (recommended).** Speed helps tall offices too, so it does not take away from them. Then homes are counted by type and checked by the flat rules already approved.
+  - **B. All of homes next.** Also balconies, sliding doors, pools, condominium outsides, and a form for reading a kit. Several weeks of work taken from offices and military buildings.
+  - **C. Speed only.** Homes stay as they are.
+  - **Cost:** no AI spending until scoring. **Changing later:** any time. **Meanwhile:** nothing is built.
 
 ## Answered
 
 - **26 Dec 2026 · CP1. A whole building pasted from someone's own AI.** The owner: ask questions first (not the recommended option). On an empty plan StoreyBook asks its brief questions before anything is drawn. It was told to the owner that a design pasted before the questions are answered is then not used, and StoreyBook designs from the brief. **Being built for 5.2.0:** "Copy prompt" for a new building also asks first, and the request it copies carries the answers, so that an in-house AI can still design. An answer to such a request is drawn as a preview, because the questions have been asked.
 - **26 Dec 2026 · SH1. A linked AI may move your screen.** The owner: a switch for each linked AI (not the recommended option). **Being built for 5.2.0:** each linked AI has "May move my view". Off: its shows are only offered with "Show me" and "Not now". On from the start, and said where the AI is linked; that start is a default of ours, to be confirmed by the owner.
-- **26 Dec 2026 · HM1. When do we build homes?** The owner: wait for the result of the trial with the real sales kit. Nothing is built for homes until then; the question comes back with that report.
 
 - **25 Dec 2026 · What 5.2.0 holds.** The owner: "i want all to be shipped in 5.2.0", naming the new assistant layout.
   - **So 5.2.0 waits for all of these:** the assistant as Chat, Consultants and Connection; five ways to connect in this order: Built in, Ollama, Claude API, AI Connector (MCP), Copy and paste; the five ready-made AI consultants and their notes; the saving faults, with the old-file fix once meant for 5.1.2; room names that stay on their own floor; the flicker fix; everything by talking as far as it is built; and what is on the preview already.
