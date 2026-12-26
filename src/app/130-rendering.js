@@ -141,7 +141,7 @@ function draw(){
     GR.Y.forEach((y,i)=>{zs+=`<line class="cgl" x1="${x0+r}" y1="${y}" x2="${x1}" y2="${y}"/><circle class="cgb" cx="${x0}" cy="${y}" r="${r}"/><text class="cgt" x="${x0}" y="${y}" font-size="${r}">${gridLetter(i)}</text>`})}
   const camWalls=LY('cover')&&S.objs.some(o=>isCCTV(o)&&visible(o))?wallRuns():null;
   /* fixed order: doors, windows and columns (the building's own parts), then furniture, then ceiling items. The list order of those parts changes when a floor is stored and brought back, so drawing by list order made a window jump under or over a desk after reopening */
-  const zOf=o=>isBeam(o)?-1:isCeil(o)?2:isBaseObj(o)?0:1;let devG='';
+  const zOf=o=>isBeam(o)?-1:isCeil(o)?2:isBaseObj(o)?0:flatLie(o);let devG='';
   /* furniture outside the view is not drawn (audit P8: every pan, zoom and drag frame rebuilt the whole plan, 121 ms a frame at 2,000 objects). The margin takes in
      clearance zones and labels; whatever is selected or being dragged is always drawn; a picture of the whole plan (DRAW_ALL) draws everything */
   const _cv=DRAW_ALL?null:(()=>{const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;const m=Math.max(3000,60/V.k);return{x0:V.x-m,y0:V.y-m,x1:V.x+r.width/V.k+m,y1:V.y+r.height/V.k+m}})();

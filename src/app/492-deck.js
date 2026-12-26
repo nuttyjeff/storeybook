@@ -4,6 +4,8 @@
    its height above that floor. Paths and paved areas use the same mark. Nothing without it changes: an older plan opens as it was, and Details offers to move a part to the floor it stands at. */
 /* parts that are made for a deck or a garden. The large ones that dress a building (fins, screens, canopies, a grand stair) stay the building's own unless told otherwise */
 const DECK_PARTS=/^(xpave|xpool|xramp|xtree|xhedge|xboll|xfern|xbed|xpatio|xstep|xcafe|tree)$|^x(tennis|bbhalf|bbfull|badm|pickle|sun|pavil|bbq|play|splash|fitout|hamm|pets|binc|subs|gens|bikes|wash)$/;
+/* what lies flat is drawn first on a plan: paving, then a pool in it, then what stands there. In 3D the pool is cut out of the paving; on the plan the paving covered it when it was put down later */
+const flatLie=o=>o.shape==='xpave'?0.4:o.shape==='xpool'?0.6:1;
 const deckOn=o=>isSite(o)&&!isLot(o)&&!!o.fl;
 /* is the open floor one where a site item would stand on a floor and not on the land */
 const deckUp=()=>roofMode||!!S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld);
