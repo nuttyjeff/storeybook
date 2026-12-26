@@ -146,9 +146,10 @@ function mapBuild(){
   const base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;const g=base.getContext('2d');g.scale(dpr,dpr);
   const css=v=>cssColor(v);g.fillStyle=css('--panel');g.fillRect(0,0,Wm,Hm);
   const path=(p,close)=>{g.beginPath();p.forEach((q,i)=>{const x=ox+q[0]*sc,y=oy+q[1]*sc;i?g.lineTo(x,y):g.moveTo(x,y)});if(close)g.closePath()};
+  /* paths and paved areas lie under everything and are shown as ground */const flat=o=>o.t==='wall'&&isPaving(o);objs.filter(flat).forEach(o=>{pvLoops(o).forEach(q=>{path(q,true);g.fillStyle=pvFin(o).col;g.globalAlpha=.55;g.fill();g.globalAlpha=1})});
   objs.filter(o=>o.t==='room').forEach(o=>{path(o.pts,true);g.fillStyle=css('--room');g.globalAlpha=.5;g.fill();g.globalAlpha=1;if(!o.nowall){g.strokeStyle=css('--wall');g.lineWidth=Math.max(1,(P.wall||100)*sc);g.stroke()}});
   objs.filter(o=>o.t==='item'&&!isOpening(o)).forEach(o=>{path(toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2)),true);g.strokeStyle=css('--muted');g.globalAlpha=.55;g.lineWidth=.6;g.stroke();g.globalAlpha=1});
-  objs.filter(o=>o.t==='wall').forEach(o=>{path(wallPathPts(o),o.closed);g.strokeStyle=css('--wall');g.lineWidth=Math.max(1.2,(o.th||100)*sc);g.lineCap='square';g.stroke()});
+  objs.filter(o=>o.t==='wall'&&!flat(o)).forEach(o=>{path(wallPathPts(o),o.closed);g.strokeStyle=css('--wall');g.lineWidth=Math.max(1.2,(o.th||100)*sc);g.lineCap='square';g.stroke()});
   WALK.map={base,sc,ox,oy,Wm,Hm,dpr};
 }
 function mapDraw(){const M=WALK.map;if(!M)return;const cv=$('#walk-map canvas');const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.drawImage(M.base,0,0);g.scale(M.dpr,M.dpr);

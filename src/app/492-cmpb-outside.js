@@ -75,6 +75,7 @@ function outTex(kind,rx,ry){const T=window.THREE;let c=OUT_TEX[kind];if(!c){c=do
     else if(kind==='board'){/* wide precast boards: a fine dark joint every 1.2 m, and soft weathering */c.width=c.height=256;g(240,0,0,256,256);for(let i=0;i<500;i++)g(`rgba(120,95,60,${R()*0.05})`,R()*256,R()*256,2+R()*3,10+R()*50);g('rgba(110,85,55,.55)',0,0,3,256)}
     else if(kind==='conc'){c.width=c.height=256;g(236,0,0,256,256);for(let i=0;i<900;i++)g(`rgba(90,80,65,${R()*0.045})`,R()*256,R()*256,3+R()*12,3+R()*30)}
     else if(kind==='pave'){c.width=c.height=256;g(238,0,0,256,256);for(let i=0;i<700;i++)g(`rgba(80,80,80,${R()*0.06})`,R()*256,R()*256,2+R()*8,2+R()*8);g('rgba(60,60,60,.35)',0,0,256,2);g('rgba(60,60,60,.35)',0,0,2,256)}
+    else if(kind==='bond'){/* paving blocks 200 x 100 at 0.8 m across, a joint round each */c.width=c.height=256;g(176,0,0,256,256);for(let r=0;r<8;r++)for(let i=-1;i<4;i++)g(218+Math.round(R()*30),i*64+(r%2?32:0)+1,r*32+1,62,30)}
     else if(kind==='turf'){c.width=c.height=256;g(214,0,0,256,256);for(let i=0;i<3000;i++){const v=170+Math.round(R()*80);g(`rgba(${v},${v},${v},.5)`,R()*256,R()*256,2,3)}}
     else if(kind==='frit'){/* a canopy's glass, printed with a pattern of small rectangles */c.width=c.height=256;g('#7f9a92',0,0,256,256);for(let r=0;r<16;r++)for(let i=0;i<8;i++)g(R()>0.5?'#dfe8d6':'#4f6f6b',i*32+(r%2?16:0),r*16+2,22,12)}
     OUT_TEX[kind]=c}
