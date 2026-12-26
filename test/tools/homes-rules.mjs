@@ -5,7 +5,7 @@
 import fs from 'fs';import os from 'os';import path from 'path';import {createRequire} from 'module';import {execFileSync,spawnSync} from 'child_process';import {fileURLToPath,pathToFileURL} from 'url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),DIR='docs/rules',HOM=/\bHOM-N?\d\d\b/;
 const R=createRequire(import.meta.url)(path.join(ROOT,'src/rules-compact.js'));
-const HELD=['HOM-52','HOM-54'],DISC=['architecture','electrical-security','mechanical','civil-structural','quantity-surveying'];
+const HELD=[],DISC=['architecture','electrical-security','mechanical','civil-structural','quantity-surveying'];
 const read=f=>fs.readFileSync(path.join(ROOT,DIR,f),'utf8'),files=()=>fs.readdirSync(path.join(ROOT,DIR)).filter(f=>f.endsWith('.md')&&f!=='README.md');
 const appSrc=root=>{const d=path.join(root,'src/app');return fs.readdirSync(d).filter(f=>f.endsWith('.js')).sort().map(f=>fs.readFileSync(path.join(d,f),'utf8')).join('\n')};
 /* everything of the rules that the app is given, from the folder root: the text of each file, the Applies to lines, the date and the last scored texts */

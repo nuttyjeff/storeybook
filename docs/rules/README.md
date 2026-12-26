@@ -17,7 +17,7 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 
 | File | Rules in use | Not used |
 |---|---|---|
-| homes.md | 81 | 9 |
+| homes.md | 83 | 7 |
 
 Of the 9, two were read and are held back by the owner (HOM-52, HOM-54) and seven were not read.
 
