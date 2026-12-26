@@ -301,3 +301,10 @@ An office of eight storeys for 600 people on a site of 60 x 40 m. Made by the ap
 ```
 
 (`notes.figures` and `notes.rules` are the same lists as on the sheet, and are left out here.)
+
+## The building that was picked from the options (AC-2)
+
+The brief's answers carry `form` once one of the options is shown on the plan (`486-options-a-make.js`), and it is kept in the plan with the agreed brief:
+`{"k": "tower", "n": 8, "size": [35.7, 23.8], "up": {"from": 3, "size": [22.5, 18]}, "shape": "l", "was": 4, "mark": "..."}`. `k` is one of `slab`, `l`, `u`, `tower`, `step`, `tall`, `block`; `n` storeys;
+`size` in metres, along the wings for `l` and `u`; `up` only where the upper floors are smaller, from which floor; `was` the storeys answered before it was picked. It holds only while `mark` equals the mark
+of the brief: any other answer drops it. The brief's `options.up` is the same as `up`. The team's site step draws it with `stack_floors`, the app's own command, which is not offered to an AI.
