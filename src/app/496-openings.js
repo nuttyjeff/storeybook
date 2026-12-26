@@ -4,12 +4,12 @@
 function doorSVG(o){const L=doorOf(o),q=L?Object.assign({},o,L):o,w=o.w,d=doorT(o),hw=w/2,hd=d/2,l=doorLeaf(q),gl=q.glass?' style="fill-opacity:.15"':'',R=(x,y,a,b,s)=>`<rect class="b" x="${r1(x)}" y="${r1(y)}" width="${r1(a)}" height="${r1(b)}"${s||''}/>`,
     /* the ends of the wall, and nothing across it: the wall is not drawn through an opening (a sheet cuts its walls itself and leaves this patch out) */jamb=`<rect class="env" style="fill:var(--paper);stroke:none;opacity:1" x="${-hw}" y="${-hd-6}" width="${w}" height="${d+12}"/><path fill="#000" fill-opacity="0" d="M${-hw} ${-hd}H${hw}V${hd}H${-hw}Z"/><path class="d" d="M${-hw} ${-hd}V${hd}M${hw} ${-hd}V${hd}"/>`,
     arrow=(a,b,y)=>{const s=Math.sign(b-a),t=Math.min(70,Math.abs(b-a)/3);return`<path class="d" d="M${r1(a)} ${y}H${r1(b)}M${r1(b-s*t)} ${y-t*0.6}L${r1(b)} ${y}L${r1(b-s*t)} ${y+t*0.6}"/>`};
-  if(l==='open')return jamb+`<path class="d" stroke-dasharray="${Math.max(40,w/24)} ${Math.max(30,w/32)}" d="M${-hw} ${-hd}H${hw}M${-hw} ${hd}H${hw}"/>`;
-  if(l==='slide')return jamb+R(-hw,hd,w,45,gl)+`<path class="d" stroke-dasharray="60 45" d="M${-hw} ${hd+45}H${-hw-w}V${hd}"/>`+arrow(hw*0.5,-hw*0.5,hd+130);
-  if(l==='pocket')return jamb+R(-hw-w*0.35,-22,w,44,gl)+`<path class="d" stroke-dasharray="60 45" d="M${-hw} ${-32}H${-hw-w-30}V32H${-hw}"/>`+arrow(hw*0.75,hw*0.1,hd+90);
+  if(l==='open')return jamb+`<path class="d" stroke-dasharray="4 3" d="M${-hw} ${-hd}H${hw}M${-hw} ${hd}H${hw}"/>`;
+  if(l==='slide')return jamb+R(-hw,hd,w,45,gl)+`<path class="d" stroke-dasharray="4 3" d="M${-hw} ${hd+45}H${-hw-w}V${hd}"/>`+arrow(hw*0.5,-hw*0.5,hd+130);
+  if(l==='pocket')return jamb+R(-hw-w*0.35,-22,w,44,gl)+`<path class="d" stroke-dasharray="4 3" d="M${-hw} ${-32}H${-hw-w-30}V32H${-hw}"/>`+arrow(hw*0.75,hw*0.1,hd+90);
   if(l==='slide2'){const n=doorLeaves(q),a=(w+60*(n-1))/n;return jamb+Array.from({length:n},(_,i)=>R(-hw+i*(a-60),i%2?2:-40,a,38,gl)).join('')+`<path class="d" d="M${-hw} ${-hd}H${hw}M${-hw} ${hd}H${hw}"/>`+arrow(hw*0.9,hw-a*0.8,hd+90)}
   /* fold: the leaves half folded, standing towards the hinge */
-  const n=doorLeaves(q),p=w/n,x=p*0.8,y=p*0.6;let s=`M${-hw} ${hd}`;for(let i=1;i<=n;i++)s+=`L${r1(-hw+i*x)} ${r1(hd+(i%2?y:0))}`;return jamb+`<path class="d" d="${s}" style="stroke-width:1.8px"/><path class="d" stroke-dasharray="60 45" d="M${r1(-hw+n*x)} ${hd}H${hw}"/>`}
+  const n=doorLeaves(q),p=w/n,x=p*0.8,y=p*0.6;let s=`M${-hw} ${hd}`;for(let i=1;i<=n;i++)s+=`L${r1(-hw+i*x)} ${r1(hd+(i%2?y:0))}`;return jamb+`<path class="d" d="${s}" style="stroke-width:1.8px"/><path class="d" stroke-dasharray="4 3" d="M${r1(-hw+n*x)} ${hd}H${hw}"/>`}
 /* in 3D: each leaf on its own pivot, so walking can move it. f: 0 shut, 1 open. Says the pieces that move */
 function doorModel(o,K){const{THREE,g,mat,s,dark,H}=K,l=doorLeaf(o),w=o.w,hw=w/2,hd=doorT(o)/2,k=o.flip?-1:1,piv=[];
   if(l==='open'){/* a strip in the floor: there is nothing else to click on */const m=new THREE.Mesh(new THREE.BoxGeometry(w*s,6*s,hd*2*s),mat(o.col||(dark?'#6b7178':'#c9c4ba'),{__hl:0.45}));m.position.set(0,3*s,0);m.receiveShadow=true;g.add(m);return piv}
