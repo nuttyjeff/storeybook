@@ -67,7 +67,7 @@ export const TOOLS = [
     page: { type: 'integer', minimum: 1, maximum: 5000, description: 'The kit\'s page, for all in data that names none' },
     remove: { type: 'array', maxItems: 60, items: { type: 'string', maxLength: 16 }, description: 'Home types you gave by mistake' },
     done: { type: 'boolean', description: 'True when every part is in' },
-    left: str('With done: what still does not add up because the kit itself says it so, for the person', 600),
+    left: str('With done: what stays open because the kit itself says it so or does not show it, for the person', 600),
   }, null, { readOnlyHint: false, destructiveHint: false, idempotentHint: true }),
   tool('comment', 'Leave comments', 'Leave numbered pins on the plan for the person or for another discipline, or reply to a pin. They show at once. You cannot resolve or delete a pin. For an issue from check_plan review give its number: StoreyBook adds the place and the rule.', {
     notes: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string', maxLength: 1000 }, issue: { type: 'string', maxLength: 12, description: 'Issue number, such as i-7f2k' }, id: { type: 'string', maxLength: 40, description: 'Or a thing\'s id' }, floor: { type: 'string', maxLength: 12 }, x: { type: 'number', description: 'Or a point on that floor, mm' }, y: { type: 'number' }, reply_to: { type: 'integer', minimum: 1, description: 'Or a pin\'s number' }, to: { type: 'string', enum: ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost', 'facade', 'person'], description: 'Who it is for' } } } },
