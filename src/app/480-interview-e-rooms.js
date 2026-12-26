@@ -27,7 +27,7 @@ function ivAreaSaid(d){if('area' in d.memo)return d.memo.area;const r=d.read,t=d
 /* how many the words ask for, or null when they give no number */
 /* the row of a named room in this kind of building: a twin room is a guest room of a hotel, an exam room or a surgery a consultation room of a clinic */
 const IV_GUESTR=/^(?:(?:(?:twin|double|single|family|triple|quad|king|queen|deluxe|standard|superior|guest|hotel|bed)(?:[- ]bed(?:ded)?)? )?(?:bed ?)?(?:rooms?|suites?)|bedrooms?)$/i,IV_CONSR=/^(?:exam(?:ination)?|doctors?|doctors?'|doctor's|gp|dental) ?rooms?$|^(?:dental )?surger(?:y|ies)$/i;
-const ivRowOf=(d,n)=>d.kind==='hotel'&&IV_GUESTR.test(n)?'Guest room':d.kind==='clinic'&&IV_CONSR.test(n)?'Consultation room':d.kind==='clinic'&&/\btheatre/i.test(n)?null:ivRowName(n);
+const ivRowOf=(d,n)=>d.kind==='hotel'&&IV_GUESTR.test(n)?'Guest room':d.kind==='clinic'&&(IV_CONSR.test(n)||/* "a clinic with 6 rooms" */n==='Room')?'Consultation room':d.kind==='school'&&n==='Room'?'Classroom':d.kind==='clinic'&&/\btheatre/i.test(n)?null:ivRowName(n);
 function ivRowSaid(d,name){const L=d.read.rooms.filter(r=>(ivRowOf(d,r.name)===name||rdBase(r.name)===name)&&!r.dorm);if(!L.length)return null;return L.reduce((a,r)=>a+(r.qty||1),0)}
 /* people asleep there */
 function ivBeds(d){if(d.kind==='stay')return ivGet(d,'sleep').v;if(!ivSleeps(d))return 0;const w=ivGet(d,'sleepwho').v,T=ivLearns(d)?ivGet(d,'students').v:0,W=ivGet(d,'staff').v;return w==='none'?0:/^n\d/.test(w)?+w.slice(1):w==='both'?T+W:w==='staff'?W:T}

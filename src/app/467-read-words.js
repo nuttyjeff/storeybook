@@ -11,6 +11,7 @@ const RD_PPL='servicemen|servicewomen|soldiers|recruits|trainees|students|pupils
 function rdPlain(t){let s=ivBig(String(t==null?'':t)).replace(/[’‘]/g,"'");
   s=s.replace(new RegExp(`\\b(${Object.keys(RD_TENS).join('|')})(?:[- ](${RD_ONES.join('|')}))?\\b(?![- ](?:hundred|thousand))`,'gi'),(m,a,b)=>String(RD_TENS[a.toLowerCase()]+(b?RD_ONES.indexOf(b.toLowerCase())+1:0)));
   /* "3 no. meeting rooms", "2 nos. of stores", "2 nos stores": how the building trade counts */s=s.replace(/\b(\d+) ?(?:nos?\.|nos\b)(?: of\b)? ?(?=\(?[a-z])/gi,'$1 ').replace(/\b(\d+) no of (?=[a-z])/gi,'$1 ');
+  /* "1.800 m2", "1.800 people": the point between thousands, as many countries write it */s=s.replace(/\b([1-9]\d{0,2})\.(\d{3})(?= ?(?:m2|m²|sq|people|persons?|staff|pax|workers|students|pupils)(?![a-z]*\/))/gi,'$1$2');
   /* "24 m wide and 45 m long", "45 m long by 24 m deep": a size, the longer side first as "45 x 24 m" is said */s=s.replace(/\b(\d+(?:\.\d+)?) ?(?:m|met(?:er|re)s?) (long|wide|deep),?(?: and| by| x)? (\d+(?:\.\d+)?) ?(?:m|met(?:er|re)s?) (long|wide|deep)\b/gi,(m,a,p,b,q)=>p.toLowerCase()===q.toLowerCase()?m:`${Math.max(a,b)} x ${Math.min(a,b)} m`);
   return s}
 /* "30 male and 20 female trainees" are 50 trainees, "48 male servicemen" are 48. Who they are is read before this (rdWho) */

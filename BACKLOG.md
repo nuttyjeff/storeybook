@@ -397,3 +397,25 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] **One address can use up the connector's free allowance** (review of the 5.2.0 release, 26 Dec 2026). Sixty links from one address, each holding a 45 second call at once, use the day's free running time in about half an hour (worked out, not tried on Cloudflare). The connector then stops for everybody until 8 am; plans and the AI service go on, and no bill comes on the free plan. Done when: calls held at once are limited for one address and for the whole site, fairly for an office behind one address, and the README reckons with it.
 - [ ] **A second tab that hears "ended" late deletes the first tab's newer link key** (`aicOver`, same review). Needs a sleeping tab. The README's "a link is good only for the site it was made on" is not exact either: letters shown on the preview and typed at the live site gave a live token, after Allow.
 - [ ] **A plan closed and opened again at once from its file becomes a second plan in My plans** (26 Dec 2026). If the save of the closed tab is still under way, the guard takes the two for different plans and keeps both. Nothing is lost. Wait for the save before comparing. Seen in checks `mx-dt-d2-open` and `mx-dt-d2-saveas` on a busy machine.
+
+### Left over from the bug hunt of 26 December 2026
+
+Found while five sets of fixes were joined; none loses work. Made-up examples.
+
+- [ ] **The core always lies along the side of the entrance.** On a plot whose long side is not the street the plan is turned or made larger, which costs floor. Needs the planner to try other places for the core.
+- [ ] **Uses in one building are not kept to their own floors.** "Shops on the ground floor, a clinic on level 2 and offices for 100 on levels 3 to 5" has the right storeys and rooms, but the rooms go where they fit, and the reply says the levels were not used.
+- [ ] **Dormitories on a long narrow floor.** On 55 x 12 m, 6 of 10 rooms for 12 fit. The rest are named in the reply.
+- [ ] **Words in a brief that are still not read as meant.** "A restaurant for 80" and "a gym of 800 m2" as the whole brief open as an office with that room in it. "Make it 100" and "5 meeting rooms, 2 for 12 and 3 for 8" are said to be not used. After "remove all meeting rooms" the reply still names the first sentence as not used.
+- [ ] **A narrow strip closed beside a stair costs seats on a few sizes of floor.** Seen on 48.1 x 28.5 m.
+- [ ] **Things of no size are still drawn:** a wall, room or dimension whose points all lie in one place, and a fence of no height, from a damaged or hand-made file.
+- [ ] **The column grid cannot turn with a plan turned by an odd angle,** as its lines run only square to the screen. The app says so and what to do.
+- [ ] **IFC has no roof equipment,** though the roof plan and the lists now have it.
+- [ ] **Sheets smaller than 1:200 have no door or window marks.** The sheet says so. A list by room would help there.
+- [ ] **A room drawn inside another counts twice in two places:** the MIG check and the area written on the plan still use the larger room's whole outline. The schedule, the sheets and the take-off count it once.
+- [ ] **No exact distance for a move on a phone or an upright iPad,** where the measurements box is left out.
+- [ ] **Two scenes that already share a name keep it.** New ones no longer take a name in use.
+- [ ] **A thin white line shows at the eaves of a tiled roof** from some angles.
+- [ ] **Paint still changes a locked room.** Decide whether the padlock holds colour as well as place.
+- [ ] **An edited component on a floor that has only part of a copy** (its room on every floor, its furniture on one) is not filled in there. Only parts new in that edit are added.
+- [ ] **The build layer of the gate takes about a minute,** up from about 15 seconds, as four sets of checks in node joined it. Run them side by side, or only when their files changed.
+
