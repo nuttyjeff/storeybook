@@ -17,7 +17,10 @@ function verStill(t,plan,key,body){const base=SYNC_BASE[key],was=SYNC_REV[key];i
 /* a plan into My plans, with its marks */
 const planMark=(t,plan,rev)=>({rev,files:t.files||[],base:(t.anc||[]).concat([SYNC_REV['osk-tab-'+t.id],PLANS.has(plan.pid)].filter(v=>v&&v!==rev)).slice(-VER_N)});
 /* a new plan nobody has drawn in, named or saved is not yet one of My plans: every file opened beside other work left an "Untitled plan" with nothing in it there (26 Dec 2026). One that has been
-   there, and was emptied, is written as any other */const planNew=(t,plan)=>t.inPlans!==plan.pid&&!PLANS.has(plan.pid)&&!(t.sync||{}).my&&/^Untitled plan( \d+)?$/.test(plan.name||'Untitled plan')&&!planWork(plan);
+   there, and was emptied, is written as any other. Nothing in it means as a blank one in every part (review, 26 Dec 2026: a programme, a brief, a snapshot, scenes, costs or a map alone were
+   not kept, and closing the tab lost them); the wall thickness follows the setting and is no work */
+const planBlank=p=>{const f=q=>{q=clone(q);delete q.name;delete q.wallT;return planForm(q)};try{return f(p)===f(blankPlan())}catch(e){return false}};
+const planNew=(t,plan)=>t.inPlans!==plan.pid&&!PLANS.has(plan.pid)&&!(t.sync||{}).my&&/^Untitled plan( \d+)?$/.test(plan.name||'Untitled plan')&&!planWork(plan)&&planBlank(plan);
 function planPut(t,plan,rev,text){t.inPlans=plan.pid;/* owed until it is there (planFine) */t.owes=true;PLANS.put(plan,planMark(t,plan,rev),text)}
 /* My plans has not got it, or not under this id: both copies are written */
 function planBoth(t){t.owes=true;if(t===curTab)autosave();else saveTabData(t,t.S)}

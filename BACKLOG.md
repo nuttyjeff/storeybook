@@ -418,4 +418,7 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 - [ ] **Paint still changes a locked room.** Decide whether the padlock holds colour as well as place.
 - [ ] **An edited component on a floor that has only part of a copy** (its room on every floor, its furniture on one) is not filled in there. Only parts new in that edit are added.
 - [ ] **The build layer of the gate takes about a minute,** up from about 15 seconds, as four sets of checks in node joined it. Run them side by side, or only when their files changed.
-
+- [ ] **Offices over shops still have desks on the shop's floor** (review of the fixes, 26 Dec 2026). "Offices on levels 2 to 7, retail on the ground floor": the shop (60 m², a starting value) is on L1 and the open office is on every floor, L1 too, so on a small floor a few desks may not fit there. The reply says so. Better: the ground floor all shop, and the desks shared over the floors named. "Offices for 100 above shops" is also said to be not used for its 100.
+- [ ] **A programme or a brief alone does not hold a new tab.** With nothing drawn, the next file opened may take the tab after a reload. The plan is kept in My plans, as in 5.2.0. Better to open the file in a tab of its own.
+- [ ] **A plan file with a facade colour saved here and opened in 5.2.0 in the same browser** opens there as a separate plan. Only matters if the live site goes back a version.
+- [ ] **Two windows on one plan, both changing it within the same second.** In random sessions of two windows (60 sessions of 30 steps), 7 still end with something wrong: the two windows show other tabs, or, rarely, a thing drawn just as the other window added a floor is lost. Before the mends it was 17 of 60. One window alone lost nothing.
