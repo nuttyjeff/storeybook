@@ -8,6 +8,7 @@ None.
 
 ## Answered
 
+- **26 Dec 2026 · How much is tested before a merge.** Asked: match the test to the change for merges to main, and keep the full test for releases to the live site. The risk told: a fix can break an area nobody expected and reach main before the full test finds it. The owner: "yes, switch to that rule". Written into CLAUDE.md. Can be changed back at any time.
 - **26 Dec 2026 · Release 5.2.0 and the connector on the live site.** Asked: the go to add the connector's setting to the live site in Cloudflare and release 5.2.0, once the full test passes and the owner's own Claude test works. The owner: "yes, go ahead once the tests pass". Covers this release and this one Cloudflare setting (LINK under Production) only.
 - **26 Dec 2026 · 5.3.0.** The owner: after 5.2.0, everything a condominium has (pool, gym, tennis court and so on), so that one can be built by uploading a sales kit.
 - **26 Dec 2026 · RH3. HOM-52 and HOM-54.** The owner: "yes use both". HOM-54 as corrected.
