@@ -22,7 +22,7 @@ const carpType=()=>CARP_TYPES[P.carp&&P.carp.type]?P.carp.type:'bench';
 /* the sizes a new run of this type gets: the user's own (Details, while the tool is on) or the defaults above. h 0 means up to the ceiling */
 function carpSpec(type){type=CARP_TYPES[type]?type:carpType();const T=CARP_TYPES[type],u=(P.carp&&P.carp.def&&P.carp.def[type])||{};return{type,d:u.d>0?u.d:T.d,h:u.h>=0?u.h:T.h,z:u.z>0?u.z:0}}
 /* full height: to the floor's ceiling height, or to the slab soffit in a room that is open to it */
-function carpH(o,ceil,sof){return o.fullh?Math.max(50,fcCap(+o.x||0,+o.y||0,ceil||carpCeil(),sof)-(+o.z||0)):Math.max(10,+o.h||0)}
+function carpH(o,ceil,sof){return o.fullh?Math.max(50,fcCap(+o.x||0,+o.y||0,ceil||carpCeil(),sof)-(+o.z||0)-/* it stands on a raised floor: that much less to the ceiling */itemRaise(o)):Math.max(10,+o.h||0)}
 function carpNiche(o,H){H=H||carpH(o);const nw=Math.max(50,Math.min(+o.nw||CARP_NICHE.nw,o.w-100>50?o.w-100:o.w*0.8)),nd=Math.max(5,Math.min(+o.nd||CARP_NICHE.nd,o.d-10)),nz=Math.max(0,Math.min(o.nz==null?CARP_NICHE.nz:+o.nz,H-100)),nh=Math.max(50,Math.min(+o.nh||CARP_NICHE.nh,H-nz));return{nw,nd,nz,nh}}
 function carpItem(type,w,x,y,r,sp){sp=sp||carpSpec(type);type=sp.type;const o={id:uid(),t:'item',code:'CARP-'+type.toUpperCase(),name:CARP_TYPES[type].n,cat:'Carpentry',shape:'carp',carp:type,w:Math.round(w),d:sp.d,h:sp.h>0?sp.h:Math.max(50,carpCeil()-sp.z),a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(x),y:Math.round(y),r:r||0,gid:null,label:''};
   if(sp.z>0)o.z=sp.z;if(!(sp.h>0))o.fullh=true;if(type==='niche')Object.assign(o,CARP_NICHE);return o}

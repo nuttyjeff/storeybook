@@ -3,14 +3,14 @@
 const suLeave=()=>{if(typeof SU!=='undefined'&&SU&&SU.gctx)suGroupLeave()};
 let roofMode=false,roofRefObjs=[],roofStash=null;
 function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[ls.length-1]||b.levels[b.levels.length-1]}
-function enterRoof(){if(roofMode)return;suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
+function enterRoof(){if(roofMode)return;lineKeep();suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
   roofRefObjs=bldObjs(tl).filter(o=>(o.t==='wall'&&!o.site)||o.t==='room');
   roofMode=true;S.objs=clone(b.roofFit||[]);sel.clear();secSel=false;pinSel=null;clashDirty=true;
   if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}toast('Roof: place plant and M&E, or draw a plant room. What you draw here stays on the roof. The grey outline is the building below.')}
 /* everything drawn on the roof is the roof's: plant, and also a plant room, a wall, a text or a dimension (audit, 23 Dec 2026: only items were kept, and the rest was lost on leaving it) */
 function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs)}
 function exitRoof(){if(!roofMode)return;suLeave();saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
-function switchFloor(id,keepWalk){ensureBld(S);const b=S.bld;
+function switchFloor(id,keepWalk){lineKeep();ensureBld(S);const b=S.bld;
   if(id==='roof'){if(roofMode)switchFloor(b.active);else enterRoof();return}
   if(roofMode){exitRoof();if(id===b.active){render();renderInspector();renderFloorUI();if(is3D&&T3)build3D();return}}
   if(id===b.active){renderFloorUI();return}const from=bldLevel(S),to=b.levels.find(l=>l.id===id);if(!to)return;suLeave();
@@ -101,7 +101,8 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
     const i=b.levels.indexOf(l),R=coresLeave(b,l,roofMode?null:S.objs),was=l.id===b.active;if(was)b.active=(b.levels[i+1]||b.levels[i-1]).id;b.levels.splice(i,1);W();if(!roofMode)syncFloorIn(S);
     if(was){/* history kept: the checkpoint above brings the deleted floor back */sel.clear()}clashDirty=true;render();renderInspector();bldChanged();
     /* what ended on that floor, and where it ends now */const n2=levelNames(b),say=c=>c.label||c.name||'A riser',M=R.moved.slice(0,3).map(([c,id])=>`${say(c)} now ${c.from===id&&c.to!==id?'starts':'ends'} at ${n2[id]}`),G=R.gone.slice(0,3).map(c=>`${say(c)} went with it: it served only that floor`);
-    if(R.moved.length>3)M.push(`${R.moved.length-3} more moved the same way`);if(R.gone.length>3)G.push(`${R.gone.length-3} more went too`);toast([`${nm[l.id]} deleted`].concat(M,G).join('. ')+(M.length||G.length?'. Undo brings it all back.':''))}});
+    /* a link to another building that stood on a floor of that name */const gone=siteOf(S).links.filter(k=>!Object.values(n2).includes(k.from)),lk=gone.length?[`${gone.length>1?gone.length+' links':'The link to '+gone[0].to} at ${gone[0].from} ${gone.length>1?'are':'is'} not drawn now: choose ${gone.length>1?'their floors':'its floor'} in Campus`]:[];
+    if(R.moved.length>3)M.push(`${R.moved.length-3} more moved the same way`);if(R.gone.length>3)G.push(`${R.gone.length-3} more went too`);toast([`${nm[l.id]} deleted`].concat(M,G,lk).join('. ')+(M.length||G.length?'. Undo brings it all back.':''))}});
 $('#b-floor').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-floor');const open=p.hidden;closePops();if(open){renderFloorPop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false}});
 $('#pop-floor').addEventListener('click',e=>{const t=e.target.closest('[data-fl]');if(!t)return;$('#pop-floor').hidden=true;if(t.dataset.fl==='__manage'){showTab('bld');return}switchFloor(t.dataset.fl)});
 

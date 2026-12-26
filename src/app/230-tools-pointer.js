@@ -20,7 +20,15 @@ const d3ClickPoly=t=>['poly','spline','road','fence','trunk','carp','beam','shap
 /* tools that act on a single tap of the floor in 3D */
 const d3TapTool=t=>t==='text'||t==='pin';
 const d3RectTool=t=>['room','shape-rect','shape-round','shape-L'].includes(t);
-function setTool(t){detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
+/* ---- a line being drawn, corner by corner (walls, curves, roads, fences, services, carpentry, beams, a polygon) ---- */
+const lineOn=()=>!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');
+/* Undo takes its last corner back and Redo puts it on again, as long as nothing was drawn in between */
+let lineGone=[];
+function lineBack(){if(typed)typed='';else{const p=polyPts.pop();lineGone.push([polyPts.length,polyPts.at(-1),p]);if(!polyPts.length)polyPts=null}updateHint();drawOverlay();if(is3D)drawD3Overlay();escSync()}
+function lineAgain(){const g=lineGone.pop();if(!g||g[0]!==polyPts.length||g[1]!==polyPts.at(-1)){lineGone=[];return toast('Nothing to redo on this line')}polyPts.push(g[2]);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}
+/* another tool, another floor: what is drawn so far is kept, as in SketchUp (26 Dec 2026: Space or a tool button dropped every corner without a word). Esc is the key that drops it */
+function lineKeep(){if(!lineOn()||polyPts.length<(polyTool()?2:3))return;finishPoly(false)}
+function setTool(t){if(t!==tool&&!d3ClickPoly(t))lineKeep();detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
   if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);
   if(t!=='place'){placeLib=null;$$('.lib-row.on').forEach(b=>b.classList.remove('on'));if(typeof ghost3D==='function')ghost3D(null)}
   $$('.lib-row[data-ltool]').forEach(b=>b.classList.toggle('on',b.dataset.ltool===t));
@@ -38,13 +46,13 @@ function applyPaint(o,col,wallMode){if(!o)return false;if(o.t==='wall'){o.col=co
 function paintColorOf(o,wallMode){if(!o)return null;if(o.t==='wall')return o.col||(o.site?(o.site==='road'?'#8a9097':'#3f6a4a'):planWallCol());if(o.t==='room')return wallMode?(o.wallCol||planWallCol()):(o.floorCol||planFloorCol());if(o.t==='item')return o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));return null}
 function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}try{escPlace()}catch(e){}}
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
-  if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
-  if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
+  if(k==='undo'){lineBack();return}
+  if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length first, such as 3000 or 3m, then tap Add');return}
   if(k==='done'){/* one point is not a wall yet: keep it and say so, rather than dropping it without a word */if(polyTool()&&polyPts.length<2){toast(TOUCH?'Tap where it ends first, then Done':'Click where it ends first, then Done');return}finishPoly(!polyTool());if(is3D)drawD3Overlay();return}
   if(k==='cancel'){cancelPoly();return}});
 /* drop the points of a line still being drawn; nothing is added */
 function cancelPoly(){polyPts=null;typed='';updateHint();drawOverlay();render();if(is3D)drawD3Overlay();if(typeof polyBar==='function')polyBar();escSync()}
-$('#polybar')&&$('#polybar').addEventListener('input',e=>{if(e.target.tagName==='INPUT'){typed=e.target.value.replace(/[^0-9.]/g,'');drawOverlay();if(is3D)drawD3Overlay()}});
+$('#polybar')&&$('#polybar').addEventListener('input',e=>{if(e.target.tagName==='INPUT'){typed=e.target.value.replace(/[^0-9. mc]/gi,'').toLowerCase();drawOverlay();if(is3D)drawD3Overlay()}});
 $('#polybar')&&$('#polybar').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#polybar [data-pb=add]').click()}});
 /* hints on a touch screen (audit X4): no Esc, Ctrl, Shift, Alt, Enter or mouse-button words, and tap for click. A hint is a title and clauses joined by " · ":
    a clause that only makes sense with a keyboard goes; bar is true while the walls bar (points, length, Done) is on screen, which is where a length is typed then */
@@ -72,8 +80,8 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(tool==='trunk')t=svcHint();
   else if(tool==='road'||tool==='fence'){const n=polyPts?polyPts.length:0,R=tool==='road';t=`<b>${R?'Road':'Fence'} · ${siteCurve()?'curved':'straight'}</b>`+(n===0?`Click where the ${R?'road':'fence'} starts · ${R?'width '+fmt(+P.roadW||6000)+' mm':'height '+fmt(+P.fenceH||2400)+' mm'} (change it in Details after)`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end'+(R?'':' · click the first point to close the boundary'))+` · <kbd>C</kbd> ${siteCurve()?'straight':'curved'}${siteCurve()?'':' · Shift squares up'}`}
   else if(tool==='addpt'){t='<b>Add point</b>Click on the line or outline to add a point there · Esc to stop'}
-  else if(tool==='poly'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Walls</b>Click where the wall starts · Esc to stop':(`<b>Walls</b>${typed?('Length '+esc(typed)+' mm · Enter to place'):'Click the next corner, or type a length'} · Enter or double-click ends the wall · click the first point to close a room`)}
-  else if(tool==='shape-poly'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Step 1</b>Click the first corner':(`<b>Step 2</b>${typed?('Length '+esc(typed)+' mm · Enter to place'):'Click the next corner, or type a length'} · click the first point or press Enter to close`)}
+  else if(tool==='poly'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Walls</b>Click where the wall starts · Esc to stop':(`<b>Walls</b>${typed?('Length '+mmSay(typed)+' · Enter to place'):'Click the next corner, or type a length'} · Enter or double-click ends the wall · click the first point to close a room`)}
+  else if(tool==='shape-poly'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Step 1</b>Click the first corner':(`<b>Step 2</b>${typed?('Length '+mmSay(typed)+' · Enter to place'):'Click the next corner, or type a length'} · click the first point or press Enter to close`)}
   else if(tool==='shape-rect'||tool==='shape-round'||tool==='shape-L')t='<b>Shape</b>Drag to draw. Set exact size after.';
   else if(tool==='measure')t='<b>Measure</b>Drag between two points';
   else if(tool==='section')t='<b>Section</b>Drag a line across the plan — the 3D view is sliced along it';
@@ -455,7 +463,7 @@ function nextPolyPt(w,alt){
   return res;
 }
 function typedPoint(){
-  const L=num(typed,0);if(!(L>0)||!polyPts||!polyPts.length)return null;
+  const L=mmOf(typed);if(!(L>0)||!polyPts||!polyPts.length)return null;
   const l=polyPts[polyPts.length-1];const p=nextPolyPt(lastW);let dx=p[0]-l[0],dy=p[1]-l[1];const m=Math.hypot(dx,dy);if(m<1){dx=1;dy=0}else{dx/=m;dy/=m}
   return[Math.round(l[0]+dx*L),Math.round(l[1]+dy*L)];
 }
