@@ -11,7 +11,7 @@
 .sh-th.a4 .pic{padding-bottom:141.4%}.sh-th img{width:100%;height:100%;object-fit:contain;display:block}.sh-th b{display:block;font-size:13px}.sh-th span{display:block;font-size:12.5px;line-height:1.3}.sh-th.on .pic{outline:3px solid var(--accent);outline-offset:2px}.sh-th.off{opacity:.55}
 @media (max-width:820px){.sh-grid{grid-template-columns:1fr;padding:10px;gap:14px}.sh-th b{font-size:15px}.sh-th span{font-size:14px}.sh-setbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}.sh-setbar .sh-set{padding:6px 10px;min-height:44px;gap:2px}.sh-setbar .sh-set b{font-size:13.5px}.sh-side .sh-sets,.sh-side>h4:first-child{display:none}.sh-main.grid{height:72vh;height:72dvh}}`;document.head.appendChild(st)}
 const SH_SET_TXT={1:['1 Schematic design','Plans, two sections, four elevations, the structure, one plan of all the services, the area schedule and the cost plan summary.'],
-  2:['2 Detailed design','All of stage 1, with a plan for each service, the reflected ceiling plans, and the room, door and services schedules.']};
+  2:['2 Detailed design','All of stage 1, with a plan for each service, the reflected ceiling plans, enlarged plans of toilets, lifts and stairs, stair details, a wall section, and the room, finishes, door, window and services schedules.']};
 /* how many pages each set would have, kept until the plan or the choices change */
 const SH_CNT=new Map();
 function shSetCount(stage){const set=SHV.set,cfg=Object.assign({},set.cfg,{stage}),k=set.k+'|'+stage;if(!SH_CNT.has(k)){if(SH_CNT.size>8)SH_CNT.clear();let n=0;try{n=stage===set.cfg.stage?set.list.filter(s=>s.on).length:shWith(()=>shList(cfg,set.m)).filter(s=>s.on).length}catch(e){console.warn(e)}SH_CNT.set(k,n)}return SH_CNT.get(k)}

@@ -4,7 +4,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **26 Dec 2026 · DD1. The words the finishes schedule starts with, and how rooms are numbered.** *What it is:* set 2 of Drawing sheets now has a finishes schedule (sheet A-605: floor, walls, ceiling and skirting of every room), and every room has a number on the plans. *Where it shows:* menu ⋮ > Drawing sheets > 2 Detailed design, and in Details with a room selected. *Why it came up:* until somebody chooses a finish the schedule has to say something, and a number has to follow some pattern. *What I did meanwhile:* a room starts with a plain word by the kind of room (an office: carpet tiles, paint, mineral fibre tiles, painted timber; a toilet: tiles). Each such word has a star, the sheet says it is a starting value of this app and not a rule, a product or a price, and nothing is written into the plan. Rooms are numbered by floor, from the top left: 101, 102 on L1, 201 on L2, B101 in the basement. A number typed for a room stays; the others move up when a room is added. *Options:* (a) keep both as they are, recommended: the sheet is useful at once and nothing is claimed; (b) leave finishes blank until somebody types them: nothing to mistake for a choice, but an empty sheet at first; (c) give me your own list or your own numbering pattern, and I put it in. *Cost and risk:* none to run; the risk of (a) is that a reader misses the star. *Can it change later:* yes, at any time, and what people typed is kept.
 
 ## Answered
 
