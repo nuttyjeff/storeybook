@@ -103,7 +103,7 @@ function annotateInfo(root){if(!root)return;addSteppers(root);root.querySelector
 function renderInspector(){fireSel();if(multiMode)multiSync();{const bd=$('#b-del');if(bd)bd.disabled=!(sel.size||pinSel||(secSel===true&&S.section)||(secSel==='b'&&secB()))}
   const el=$('#p-sel');if(el.hidden)return;
   if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
-  if(tool==='carp'){el.innerHTML=carpToolHTML();return}
+  if(tool==='carp'){el.innerHTML=carpToolHTML();return}if((tool==='path'||tool==='paved')&&!(polyPts&&polyPts.length)){el.innerHTML=pvToolHTML();return}
   if(tool==='trunk'){el.innerHTML=svcToolHTML();return}
   if(tool==='beam'){el.innerHTML=beamToolHTML();return}
   if(tool==='walltype'){el.innerHTML=wtToolHTML();return}
@@ -146,6 +146,7 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
       h=`<p class="big">Site boundary</p><p class="muted">${o.pts.length} corners · closed · ground floor · Site tag</p><div class="fld" style="margin-top:10px"><label>Setback (mm)<input type="number" data-f="setback" value="${+o.setback>0?r1(o.setback):''}" placeholder="not set" step="500" min="0"></label><span></span></div>
       <div class="sec">Measures</div><dl class="kv"><dt>Site area</dt><dd>${sqm(A)} m²</dd><dt>Perimeter</dt><dd>${fmt(per)} mm</dd><dt>Inside the setback</dt><dd>${SB?sqm(Math.abs(polyArea(SB))/1e6)+' m²':+o.setback>0?'no room left':'setback not set'}</dd>${bad.length?`<dt>Rooms here</dt><dd style="color:#c0392b">${bad.filter(v=>v.kind==='out').length} outside · ${bad.filter(v=>v.kind==='setback').length} in the setback</dd>`:''}</dl>
       <p class="muted" style="margin-top:8px">The plot's outline, drawn on the ground floor. Drag a point to move it, Alt-click a point to remove it. The setback is optional: StoreyBook never picks one, so type the one that applies to this site. The Schedule tab shows the site area and gross plot ratio.</p><div class="row"><button class="btn sm primary" type="button" data-u="plotbuild">Build on this plot…</button><button class="btn sm" type="button" data-act="addpt">Add points</button></div>${cmdRow}`}
+    else if(isPaving(o))h=pvDetails(o)+rotRow+cmdRow;
     else if(o.t==='wall'&&o.site){const sg=wallSegs(o);const tot=sg.reduce((a,[p,q])=>a+Math.hypot(q[0]-p[0],q[1]-p[1]),0);const R=o.site==='road';
       h=`<p class="big">${R?'Road':'Fence'}</p><p class="muted">${sg.length} ${sg.length===1?'segment':'segments'}${o.closed?' · closed boundary':''} · ground floor</p><div class="fld" style="margin-top:10px">${R?`<label>Width (mm)<input type="number" data-f="th" value="${r1(o.th||0)}" step="500"></label>`:`<label>Height (mm)<input type="number" data-f="h" value="${r1(o.h||2400)}" step="100"></label>`}<span></span></div>
       <div class="sec">Measures</div><dl class="kv"><dt>Total length</dt><dd>${fmt(tot)} mm</dd>${R?`<dt>Area</dt><dd>${(tot*(o.th||0)/1e6).toFixed(0)} m²</dd>`:o.closed?`<dt>Site area inside</dt><dd>${(Math.abs(polyArea(wallPathPts(o)))/1e6).toFixed(0)} m²</dd>`:''}</dl>
@@ -184,6 +185,7 @@ $('#p-sel').addEventListener('input',e=>{
   if(e.target.type==='number'&&(e.target.validity.badInput||num(e.target.value,0)<0&&edMin(o,f)))return;
   if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null;edFirst=f==='name'&&o.t==='room'&&!roofMode?rmFirst(S,o)&&o.id:null}
   const v=e.target.value;
+  if(pvField(o,f,e.target.value,e.target))return;
   if(f==='curve'&&o.t==='wall'){if(e.target.checked){o.spline=true;o.bulge=[]}else delete o.spline;markDirty();clashDirty=true;render();renderInspector();return}
   if(f==='ment'&&o.t==='room'){if(v)o.ent=v;else delete o.ent;markDirty();render();renderInspector();return}
   if(o.t==='item'){
