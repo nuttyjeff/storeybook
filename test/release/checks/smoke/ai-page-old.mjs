@@ -1,4 +1,4 @@
-/* smoke checks: the assistant as it was before 5.2.0, which ?newchat=0 still opens until the release after. A small set: it opens, takes a change typed in words, a pasted answer,
+/* smoke checks: the assistant as it was before 6.0.0, which ?newchat=0 still opens until the release after. A small set: it opens, takes a change typed in words, a pasted answer,
    and its Accept and Undo can be pressed on a computer and on a phone. They go when the old look goes. No AI takes part */
 import {ev,touch,devFile} from './_lib.mjs';
 const ANS=JSON.stringify({reply:'A test building.',commands:[{do:'room',name:'Office',x:0,y:20000,w:24000,h:12000},{do:'add_floor',total:3}]}),w=(pg,ms)=>pg.waitForTimeout(ms);

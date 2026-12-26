@@ -25,6 +25,7 @@ const archPlain=(()=>{const U='one two three four five six seven eight nine'.spl
       .replace(/\b(\d+) nos\.? (?=[a-z])/gi,'$1 ').replace(/\b(\d+) ?[x×] ?(?=[a-z]{3})(?!(?:bigger|larger|smaller|more|the|less|longer|wider)\b)/gi,'$1 ')
       /* "5 meeting rooms (2 for 4, 2 for 8, 1 for 16)": the parts and not the sum */.replace(/\b(?:\d+|[a-z]+) ((?:meeting|conference|discussion) ?rooms?),? \( ?(\d+) for (\d+)((?:,? (?:and )?\d+ for \d+)+) ?\)/gi,(m,w,a,b,z)=>`${a} ${w} for ${b}${z}`)
       .replace(seat,(m,q,n,r)=>`${q?q+' ':''}${r} for ${n}`)
+      /* "3 departments of 40, 25 and 15 people": the sum of the list */.replace(new RegExp(`\\b(?:\\d+|two|three|four|five|six|seven|eight|nine|ten) (?:departments|teams|groups|sections|divisions|platoons|crews) of (\\d+(?:, ?\\d+)*,? (?:and|&) \\d+(?= ?(?:$|[.;,]|(?:${HEAD})\\b))|\\d+(?:, ?\\d+)+(?= (?:${HEAD})\\b))(?: (${HEAD})\\b)?`,'gi'),(m,l,w)=>`${l.match(/\d+/g).reduce((a,v)=>a+ +v,0)} ${w||'people'}`)
       /* "two departments of 40 people each": all of them */.replace(new RegExp(`\\b(\\d+|two|three|four|five|six|seven|eight|nine|ten) (?:departments|teams|groups|sections|divisions|platoons|crews) of (\\d+)(?: (${HEAD}))?(?: each)?\\b`,'gi'),(m,a,n,w)=>`${(ARCH_NUM[a.toLowerCase()]||+a)*n} ${w||'people'}`);
     return s}})();
 /* a figure in m2 that is the size of one room and not of the building. before, after: the words either side of the figure. fix: a correction, where the building is there already */

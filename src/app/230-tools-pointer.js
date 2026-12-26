@@ -23,9 +23,10 @@ const d3RectTool=t=>['room','shape-rect','shape-round','shape-L'].includes(t);
 /* ---- a line being drawn, corner by corner (walls, curves, roads, fences, services, carpentry, beams, a polygon) ---- */
 const lineOn=()=>!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');
 /* Undo takes its last corner back and Redo puts it on again, as long as nothing was drawn in between */
-let lineGone=[];
-function lineBack(){if(typed)typed='';else{const p=polyPts.pop();lineGone.push([polyPts.length,polyPts.at(-1),p]);if(!polyPts.length)polyPts=null}updateHint();drawOverlay();if(is3D)drawD3Overlay();escSync()}
-function lineAgain(){const g=lineGone.pop();if(!g||g[0]!==polyPts.length||g[1]!==polyPts.at(-1)){lineGone=[];return toast('Nothing to redo on this line')}polyPts.push(g[2]);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}
+let lineGone=[];const lineAt=()=>[tool,past.length,future.length].join();
+/* the first corner taken back leaves no line, and Redo still means that corner until something else is done */const lineFirst=()=>{const g=lineGone.at(-1);return!polyPts&&!!g&&g[0]===0&&g[3]===lineAt()};
+function lineBack(){if(typed)typed='';else{const p=polyPts.pop();lineGone.push([polyPts.length,polyPts.at(-1),p,lineAt()]);if(!polyPts.length)polyPts=null}updateHint();drawOverlay();if(is3D)drawD3Overlay();escSync()}
+function lineAgain(){if(lineFirst())polyPts=[];const g=lineGone.pop();if(!g||g[0]!==polyPts.length||g[1]!==polyPts.at(-1)){lineGone=[];return toast('Nothing to redo on this line')}polyPts.push(g[2]);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}
 /* another tool, another floor: what is drawn so far is kept, as in SketchUp (26 Dec 2026: Space or a tool button dropped every corner without a word). Esc is the key that drops it */
 function lineKeep(){if(!lineOn()||polyPts.length<(polyTool()?2:3))return;finishPoly(false)}
 function setTool(t){if(t!==tool&&!d3ClickPoly(t))lineKeep();detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();

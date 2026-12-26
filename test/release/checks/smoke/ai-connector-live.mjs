@@ -1,4 +1,4 @@
-/* smoke checks: the AI Connector as the website shows it, with nothing in the address (since 5.2.0): where the site has it, where its server has no binding yet, with no internet, and in a second
+/* smoke checks: the AI Connector as the website shows it, with nothing in the address (since 6.0.0): where the site has it, where its server has no binding yet, with no internet, and in a second
    tab. The server that answers here is the real one (ai-connector/service.js), asked in this process; the line to it is a stand-in. No AI takes part */
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import {ev,devFile} from './_lib.mjs';import {ROOT} from '../../lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms),PRM='/.well-known/oauth-protected-resource',KEY='osk-ai-connector';

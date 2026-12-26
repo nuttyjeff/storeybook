@@ -84,13 +84,17 @@ function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');re
 function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit)roomKit(l).forEach(o=>gone.add(o.id));const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
 let clip=null,pasteN=0;
 function copySel(){let l=selList();if(!l.length)return false;l=l.concat(roomKit(l));clip=clone(l);pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
+/* a room copied with the closed wall it follows: 500 mm off, that wall lay across the first one, and both rooms were cut up along it before the copy could be moved. It stands beside it instead */
+function pasteClear(c,dx,dy){const W=c.filter(o=>o.t==='wall'&&o.closed&&!o.site&&c.some(r=>r.t==='room'&&r.link===o.id));if(!W.length)return[dx,dy];const b=unionBox(W),old=S.objs.filter(o=>(o.t==='room'||o.t==='wall'&&!o.site)&&o.pts).map(objBox),
+  /* free: no room or wall lies across it. One that has the copy wholly inside is not across */free=(x,y)=>!old.some(q=>q.x0<b.x1+x&&q.x1>b.x0+x&&q.y0<b.y1+y&&q.y1>b.y0+y&&!(q.x0<b.x0+x&&q.x1>b.x1+x&&q.y0<b.y0+y&&q.y1>b.y1+y));if(free(dx,dy))return[dx,dy];
+  const step=Math.ceil((b.x1-b.x0+500)/500)*500;for(let k=1;k<=80;k++)if(free(step*k,0))return[step*k,0];return[dx,dy]}
 function pasteClip(atCursor){
   let c=clip;if(!c){try{c=JSON.parse(store.get('osk-clip')||'null')}catch(e){}}
   if(Array.isArray(c)){const seen=new Set();c=c.map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown')}
   if(!c||!c.length)return toast('Nothing to paste');
   const b=unionBox(c);let dx,dy;
   const inView=lastW[0]>V.x&&lastW[0]<V.x+W/V.k&&lastW[1]>V.y&&lastW[1]<V.y+H/V.k;
-  if(atCursor&&inView){dx=snapV(lastW[0]-(b.x0+b.x1)/2);dy=snapV(lastW[1]-(b.y0+b.y1)/2)}else{pasteN++;dx=dy=500*pasteN}
+  if(atCursor&&inView){dx=snapV(lastW[0]-(b.x0+b.x1)/2);dy=snapV(lastW[1]-(b.y0+b.y1)/2)}else{pasteN++;dx=dy=500*pasteN;const c2=pasteClear(c,dx,dy);dx=c2[0];dy=c2[1]}
   const gmap={},smap={};const out=c.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}if(n.sg){/* the parts of one split pasted together are a split of their own */smap[n.sg]=smap[n.sg]||uid();n.sg=smap[n.sg]}moveObj(n,o,dx,dy);return n});tpFix(c.map((o,i)=>[o,out[i]]));
   /* a pasted or duplicated wall item sits on the wall it lands near, as a placed one does */if(out.every(o=>o.t==='item'))out.forEach(o=>{if(isFaceMount(o))seatWindow(o,[o.x,o.y],Math.max(600,fs(24)))});
   addObjs(out,true);
