@@ -10,6 +10,8 @@ function aiBriefNorm(b,src){const n=v=>v==null||v===''||!isFinite(+v)||+v<=0?nul
 const briefPlain=R=>R.map(({app,start,hold,...r})=>r);
 function aiSetBrief(b,src){checkpoint();S.brief=aiBriefNorm(b,Array.isArray(src)?src:null);if(!Array.isArray(S.brief.src))S.brief.src=[];AI.briefOpen=true;markDirty();aiBriefUI()}
 /* how the plan measures up to the brief, over every floor */
+/* a building with smaller upper floors (486-options-a-make.js): StoreyBook itself shared the desks out by floor, so a floor a desk or two short is no fault while the building has them all */
+function briefShare(b,rows){const f=S.agreed&&S.agreed.st&&S.agreed.st.form;if(!f||!f.up)return;const L=rows.map((x,i)=>[x,b.rooms[i]]).filter(([,r])=>r.name==='Open office'&&r.floor&&r.seats);if(L.length<2||L.some(([x])=>!x.ok&&!x.few)||L.reduce((t,[x])=>t+x.got,0)<L.reduce((t,[,r])=>t+r.seats*(r.qty||1),0))return;L.forEach(([x])=>{x.ok=true;x.text='Met'})}
 function briefCheck(){const b=S.brief;if(!b)return{n:0,met:0,rows:[],fails:[]};syncFloorOut(S);ensureBld(S);const nm=levelNames(S.bld),all=[];
   S.bld.levels.forEach(l=>{const objs=floorObjsOf(S,l.id)||[],rooms=objs.filter(o=>o.t==='room'),seated=objs.filter(o=>o.t==='item'&&(+o.seats>0||o.code==='CH-VIS'||slpBeds(o)));rooms.forEach(r=>all.push({name:r.name||'',area:Math.abs(polyArea(r.pts))/1e6,zone:r.zone||null,floor:nm[l.id],seats:seated.filter(i=>pointInPoly(i.x,i.y,r.pts)).reduce((a,i)=>a+archSeatOf(i,r.name),0)}))});
   const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -18,7 +20,8 @@ function briefCheck(){const b=S.brief;if(!b)return{n:0,met:0,rows:[],fails:[]};s
     /* only what was asked for is measured: not a figure StoreyBook chose itself */if(r.area&&m.length&&!r.app&&!r.start){const small=m.filter(x=>x.area<r.area*0.9),big=m.filter(x=>x.area>r.area*1.25);if(small.length)pr.push(`${small.length} smaller than ${r.area} m² (smallest ${Math.min(...small.map(x=>x.area)).toFixed(1)} m²)`);if(big.length)pr.push(`${big.length} more than 25% over ${r.area} m² (largest ${Math.max(...big.map(x=>x.area)).toFixed(1)} m²)`)}
     if(r.seats&&m.length&&!r.app&&!r.hold){const short=m.filter(x=>x.seats<r.seats);if(short.length)pr.push(`${short.length} with fewer than ${r.seats} ${archKind(r.name)==='dorm'?'beds':'seats'} (fewest ${Math.min(...short.map(x=>x.seats))})`)}
     if(r.zone&&m.length){const wz=m.filter(x=>x.zone!==r.zone).length;if(wz)pr.push(`${wz} not marked ${r.zone} zone`)}
-    return{ok:!pr.length,text:pr.length?pr.join('; '):'Met',found:m.length}});
+    return{ok:!pr.length,text:pr.length?pr.join('; '):'Met',found:m.length,/* the desks short on its floor is all that is wrong */few:pr.length===1&&/ with fewer than /.test(pr[0]),got:m.reduce((t,x)=>t+x.seats,0)}});
+  briefShare(b,rows);
   const fl=S.bld.levels.filter(l=>l.kind!=='B').length,flBad=b.floors&&fl!==b.floors;
   const fails=rows.map((x,i)=>x.ok?null:`Brief: "${b.rooms[i].name}" (${b.rooms[i].qty} wanted${b.rooms[i].area?`, ${b.rooms[i].area} m² each`:''}${b.rooms[i].seats?`, ${b.rooms[i].seats} ${archKind(b.rooms[i].name)==='dorm'?'beds':'seats'} each`:''}): ${x.text}.`).filter(Boolean);if(flBad)fails.push(`Brief: ${b.floors} floors above ground wanted; the plan has ${fl}.`);
   return{n:rows.length+(b.floors?1:0),met:rows.filter(x=>x.ok).length+(b.floors&&!flBad?1:0),rows,fails,floors:fl,flBad:!!flBad}}
