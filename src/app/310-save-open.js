@@ -33,7 +33,7 @@ $('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
     pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();discOpen(S.lookDisc);fit();renderInspector();
     dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */twinCheck(curTab,stored,filed);autosave();setStatus();
-    if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?oldSay(m.fileV):'');else toast('Opened '+name+(tSay?'. '+tSay:'')+discSay());
+    if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?oldSay(m.fileV):'');else toast('Opened '+name+(tSay?'. '+tSay+discSay().slice(1):discSay()));
     if(CAMP.adding){CAMP.adding=false;if(!o.site)campusPlaceNew();setTimeout(campusUI,0)}/* true: opened (470) */return true
   }catch(e){CAMP.adding=false;toast('Could not open that file: '+e.message);return e.message}
 }

@@ -2,7 +2,7 @@
 import fs from 'fs';import path from 'path';import {openApp,row,ROOT} from '../lib.mjs';
 export const name='golden';
 const G=path.join(ROOT,'test/release/golden');
-const strip=o=>{const c=JSON.parse(JSON.stringify(o));delete c.saved;delete c.appVersion;return c};
+const strip=o=>{const c=JSON.parse(JSON.stringify(o));delete c.saved;delete c.appVersion;/* the first is still open, so the second is a plan of its own: its id differs, and nothing else may */delete c.pid;/* nor is the order of the plan's own keys part of it */return Object.keys(c).sort().map(k=>[k,c[k]])};
 export async function run(b){
   const R=[];const pg=await openApp(b,{sample:false});
   const PLAN_V=await pg.evaluate(()=>window.__osp.PLAN_V);
