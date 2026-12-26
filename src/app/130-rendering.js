@@ -36,7 +36,7 @@ function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
   return g+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
-  const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';
+  const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';if(/^door/.test(o.shape)&&(doorLeaf(o)||doorOf(o)))return doorSVG(o);/* 496-openings.js */
   if(FEAT.shapes[o.shape])return FEAT.shapes[o.shape].plan(o);switch(o.shape){
     case 'round':s=`<ellipse class="b" rx="${hw}" ry="${hd}"/>`;break;
     case 'tree':s=`<ellipse class="b tree" rx="${hw}" ry="${hd}"/><ellipse class="d" rx="${hw*0.55}" ry="${hd*0.55}" style="stroke-dasharray:${hw*0.2} ${hw*0.15}"/><circle class="d" r="${Math.min(hw,hd)*0.08}"/>`;break;

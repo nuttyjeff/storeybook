@@ -278,7 +278,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   /* the slab soffit above this floor: its ceiling plus its ceiling void (the Building view passes both as its wall height) */
   const sofH=opts.ceil!=null&&opts.wallH!=null?Math.max(ceilH,opts.wallH):ceilH+Math.max(0,S.bld?lvVal(S.bld,bldLevel(S),'void'):BLD_DEF.void);
   /* a door or window head is capped at the floor's ceiling height, or at the slab soffit where the room on either side is open to it */
-  const openV=d=>{const cap=fcCapAt(d.x,d.y,d.r,ceilH,sofH);if(!isWin(d))return[0,Math.min(cap,Math.max(600,num(d.h,2100)||2100))];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,cap):cap]};
+  const openV=d=>{const cap=fcCapAt(d.x,d.y,d.r,ceilH,sofH);if(!isWin(d))return[0,doorH(d,cap)];const s0=Math.max(0,d.sill||0);return[s0,d.h>0?Math.min(s0+d.h,cap):cap]};
   const segMap=new Map();const key=p=>Math.round(p[0])+','+Math.round(p[1]);
   const addSeg=(a,b,th,col,id)=>{const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);if(!segMap.has(k1)&&!segMap.has(k2))segMap.set(k1,[a,b,th,col,id])};
   const wsg=rooms.some(o=>o.sg)?rsWalls(S.objs).flatMap(w=>wallSegs(w)):[];
@@ -410,11 +410,13 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
       if(y1-y0>20){const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,w-2*fw)*s,Math.max(1,y1-y0-2*fw)*s,12*s),gl);pane.position.set(0,(y0+y1)/2*s,0);pane.renderOrder=2;g.add(pane);
         box(-hw,-dd/2,hw,dd/2,y0,y0+fw,fr);box(-hw,-dd/2,hw,dd/2,y1-fw,y1,fr);box(-hw,-dd/2,-hw+fw,dd/2,y0,y1,fr);box(hw-fw,-dd/2,hw,dd/2,y0,y1,fr);
         if(w>2000){const n=Math.ceil(w/1500);for(let k=1;k<n;k++){const x=-hw+k*w/n;box(x-fw/2,-dd/2,x+fw/2,dd/2,y0,y1,fr)}}}
+    }else if(/^door/.test(shp)&&doorLeaf(o)){/* sliding, pocket, folding, or no door at all: 496-openings.js */
+      const ds=T3.doorState[o.id]||(T3.doorState[o.id]=doorStart(o)),piv=doorModel(o,{THREE,g,mat,s,dark,H:openV(o)[1]});piv.forEach(q=>q.mv(ds.a/(Math.PI/2)));T3.doorPiv[o.id]=piv;
     }else if(/^door/.test(shp)){
       /* each leaf hangs on a pivot at its hinge, so walkthrough can swing it open and shut */
       const dm=mat(o.col||(dark?'#b08a63':'#c9a37b'),{__hl:0.35});const leaves=shp==='door2'?[{hx:-hw,dir:1,len:hw},{hx:hw,dir:-1,len:hw}]:[o.flip?{hx:hw,dir:-1,len:w}:{hx:-hw,dir:1,len:w}];
       const ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:true,a:Math.PI/2});const piv=[];
-      leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);if(isGlassDoor(o))glassLeaf(o,pv,me,L,dh,{THREE,mat,s,dark});pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
+      leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=o.full?openV(o)[1]-10:Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);if(isGlassDoor(o))glassLeaf(o,pv,me,L,dh,{THREE,mat,s,dark});pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
       T3.doorPiv[o.id]=piv;
     }else if(FEAT.shapes[shp])FEAT.shapes[shp].model(o,g,{THREE,mat,s,dark,accent});else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);
     if(!sub&&!isWallish(o)&&!g.children.some(m=>m.userData.fidRanges)){let fi=0;g.traverse(m=>{if(m.isMesh){m.userData.fid=fi;if(o.faces&&o.faces[fi]!=null)m.material=mat(o.faces[fi],{__hl:0.3});fi++}})}

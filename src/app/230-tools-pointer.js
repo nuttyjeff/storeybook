@@ -382,7 +382,7 @@ function ctxItems0(){
   if(exits.length){const allEx=exits.every(x=>x.exit);items.push(['exit',(allEx?'Unmark':'Mark')+' as exit'+(exits.length>1?'s':'')]);}
   if(l.length===1&&l[0].t==='room')items.push(['rename','Rename room']);
   items.push(['rotcw','Rotate 90° ⟳'],['rotccw','Rotate 90° ⟲'],['dup','Duplicate'],['copy','Copy']);
-  if(l.some(o=>o.t==='item'&&/^door/.test(o.shape)))items.push(['hinge','Flip door hinge']);
+  if(l.some(o=>isDoorItem(o)&&canFlip(o)))items.push(['hinge',l.some(o=>isDoorItem(o)&&canFlip(o)&&!doorLeaf(o))?'Flip door hinge':'Door leaves to the other side']);
   if(l.length>1&&!l.every(o=>o.gid&&o.gid===l[0].gid))items.push(['group','Group']);if(l.some(o=>o.gid))items.push(['ungroup','Ungroup']);
   if(TOUCH)items.push(['multi',multiMode?'Stop selecting several':'Select several…'],['props','Details…']);
   if(l.some(x=>x.col||x.floorCol||x.wallCol||x.faces))items.push(['resetcol','Reset colour']);

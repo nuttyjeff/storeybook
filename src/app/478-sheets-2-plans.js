@@ -26,7 +26,7 @@ function shModel(){return shWith(()=>{const b=S.bld,L=b.levels,st=levelStack(b),
       fl.push({l,i,id:l.id,name:nm[l.id],st:st[i],plates,pb,n:objs.length,objs})}));
     const G=b.grid&&b.grid.X&&b.grid.X.length&&b.grid.Y&&b.grid.Y.length?b.grid:null;
     /* type marks, one list for the building: doors D1.. and windows W1.. by size and by the label typed on them, columns C1.. by size, in the order they are met from the lowest floor up */
-    const marks={D:new Map(),W:new Map(),C:new Map()},key=o=>isCol(o)?[o.shape,r1(o.w),r1(o.d)].join('|'):[o.shape,o.code,r1(o.w),r1(o.h||0),o.shape==='window'?r1(o.sill||0):'',/* a label typed on one door is that door's, not every door's of its size (audit, 23 Dec 2026) */String(o.label||'').trim()].join('|');
+    const marks={D:new Map(),W:new Map(),C:new Map()},key=o=>isCol(o)?[o.shape,r1(o.w),r1(o.d)].join('|'):[o.shape+doorLeaf(o)+(o.glass?'g':'')+(o.full?'f':''),o.code,r1(o.w),r1(o.h||0),o.shape==='window'?r1(o.sill||0):'',/* a label typed on one door is that door's, not every door's of its size (audit, 23 Dec 2026) */String(o.label||'').trim()].join('|');
     const seen=new Set();fl.forEach(f=>f.objs.forEach(o=>{const k=isCol(o)?'C':isOpening(o)?(isWin(o)?'W':'D'):null;if(!k)return;const M=marks[k],q=key(o);if(!M.has(q))M.set(q,{mark:k+(M.size+1),o,qty:0,exits:0,fl:new Set()});const e=M.get(q);/* a column that is one object for the whole building is counted once a floor, like the others */e.qty++;if(o.exit)e.exits++;e.fl.add(f.name)}));
     return{b,fl,st,nm,bb:bb||{x0:0,y0:0,x1:10000,y1:10000},empty:!bb,G,marks,markOf:o=>{const k=isCol(o)?'C':isOpening(o)?(isWin(o)?'W':'D'):null,e=k&&marks[k].get(key(o));return e?e.mark:''},north:num(S.north,0),
       top:st.length?st[st.length-1].ffl+st[st.length-1].ftf:0,habit:st.length?Math.max(...st.map(r=>r.ffl)):0}})}
@@ -78,7 +78,7 @@ function shServices(V2,test,labels){const keep=S.objs;/* svcSys gives old trunki
 const shSw=(f,s,da,w)=>(C,x,y,W,H)=>shRect(C,x,y,W,H,{f,s:s||null,w:w||0.2,da});
 const shLn=(s,w,da)=>(C,x,y,W,H)=>shLine(C,x,y+H/2,x+W,y+H/2,w,s,da);
 /* a sample of a library symbol, fitted to the legend's box */
-const shSm=o=>(C,x,y,W,H)=>{const q=Object.assign({},o,{x:0,y:0,r:0}),/* a door is drawn with its swing */sw=isOpening(q)&&!isWin(q)?q.w*(/2|dbl/.test(q.shape)?0.5:1):0,/* an outlet's symbol is round, whatever the plate's own depth */dp=isElecPt(q)?Math.max(q.w,q.d)*1.3:q.d,k=Math.min(W/Math.max(1,q.w),H/Math.max(1,dp+sw))*0.95,kv=V.k;V.k=k*4;try{shItem({C,M:[k,0,0,k,x+W/2,y+H/2-sw*k/2],k,Q:p=>p},q,SH_FULL)}finally{V.k=kv}};
+const shSm=o=>(C,x,y,W,H)=>{const q=Object.assign({},o,{x:0,y:0,r:0}),/* a door is drawn with its swing */sw=isOpening(q)&&!isWin(q)?doorLeaf(q)?Math.min(200,q.w/3):q.w*(/2|dbl/.test(q.shape)?0.5:1):0,/* an outlet's symbol is round, whatever the plate's own depth */dp=isElecPt(q)?Math.max(q.w,q.d)*1.3:q.d,k=Math.min(W/Math.max(1,q.w),H/Math.max(1,dp+sw))*0.95,kv=V.k;V.k=k*4;try{shItem({C,M:[k,0,0,k,x+W/2,y+H/2-sw*k/2],k,Q:p=>p},q,SH_FULL)}finally{V.k=kv}};
 const shCount=(L,name)=>{const m=new Map();L.forEach(o=>{const k=name(o);if(!m.has(k))m.set(k,{o,n:0});m.get(k).n++});return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
 const shHeights=f=>`FFL ${f.st.ffl>=0?'+':''}${(f.st.ffl/1000).toFixed(3)} m. Floor to floor ${fmt(f.st.ftf)}. Slab soffit ${fmt(f.st.ceiling+f.st.void)} above floor.`;
 const SH_PLAN={
