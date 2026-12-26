@@ -119,7 +119,7 @@ function draw(){
       /* a room whose ceiling differs from its floor's says so under its name */if(rt&&LY('labels')){const q=fcPlanLabel(o,c,fs(dy));if(q)dy+=13;an+=q}
       if(mg)an+=`<text class="mig-lbl mig-${mg.st}" x="${c[0]}" y="${c[1]+fs(dy)}" font-size="${fs(10.5)}" text-anchor="middle">MIG ${esc(mg.label)} · ${mg.ent} m²${mg.st==='ok'?' ✓':` · ${mg.diff>0?'+':''}${mg.diff.toFixed(1)} m²`}</text>`;
     }
-    if(LY('walldims')&&(P.dims==='all'||sel.has(o.id))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
+    if(LY('walldims')&&(P.dims==='all'||sel.has(o.id)&&!homeWhole(o))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
   });
   rs=siteSVG()+rs+ro+formSVG()+siteBadSVG();
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>{
@@ -194,7 +194,7 @@ function drawOverlay(){
   if(list.length>1){const b=unionBox(list);const p=fs(6);s+=`<rect class="selbox" x="${b.x0-p}" y="${b.y0-p}" width="${b.x1-b.x0+2*p}" height="${b.y1-b.y0+2*p}"/>`}
   if(LY('gaps')&&list.length&&list.every(o=>o.t==='item'))s+=gapsSVG(list);
   if(list.length===1&&list[0].t==='item'){const o=list[0],b=objBox(o);s+=`<text class="dimtx" font-size="${fs(11)}" stroke-width="${fs(3)}" x="${(b.x0+b.x1)/2}" y="${b.y1+fs(16)}" text-anchor="middle">${fmt(o.w)} × ${fmt(o.d)}</text>`}
-  s+=liveSVG()+guideSVG+(typeof SU!=='undefined'&&SU?suSVG():'')+(typeof TUT!=='undefined'&&TUT&&TUT.on?tutSVG():'');try{tutCta()}catch(e){}try{discPick()}catch(e){}
+  s+=homesSVG()+liveSVG()+guideSVG+(typeof SU!=='undefined'&&SU?suSVG():'')+(typeof TUT!=='undefined'&&TUT&&TUT.on?tutSVG():'');try{tutCta()}catch(e){}try{discPick()}catch(e){}
   $('#L-over').innerHTML=s;
   {const lc=$('#L-cmp');if(lc)lc.innerHTML=cmp?cmpSVG():'';const lg=$('#cmp-legend');if(lg){lg.hidden=!cmp;if(cmp)lg.innerHTML=`<b>vs ${esc(cmp.name)}</b><span class="cmp-k"><span class="cl g"></span>added</span><span class="cmp-k"><span class="cl a"></span>changed</span><span class="cmp-k"><span class="cl r"></span>removed</span><button type="button" id="cmp-cl" class="cmp-cl${P.clouds?' on':''}" aria-pressed="${!!P.clouds}" title="Draw revision clouds round the changes">☁ Clouds${P.clouds?` △${cmpRevNo()}`:''}</button><button type="button" id="cmp-x" title="Exit compare">✕</button>`}}
 }

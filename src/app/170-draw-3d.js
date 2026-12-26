@@ -136,7 +136,7 @@ function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(documen
   const cfg=fireCfg(),exN=egressExits().length,sel1=selList();const canMark=sel1.length===1&&(isOpening(sel1[0])||isCore(sel1[0]));
   if(egressFresh())render();
   let res=EG.res&&!EG.res.err?EG.res:null;
-  let h=checksHTML()+`<p class="big" data-sec="travel" style="margin-top:18px">Travel distance to exits</p>
+  let h=checksHTML()+homesPanelHTML()+`<p class="big" data-sec="travel" style="margin-top:18px">Travel distance to exits</p>
   <div class="fire-banner"><b>Advisory only.</b> Shows the walking distance from every point to the nearest marked exit (routed through doors, not through walls). The limit below only colours the plan — it is <b>not</b> an SCDF compliance sign-off. Confirm figures with your QP / fire consultant.</div>
   <div class="sec">Exits</div><p class="muted">${exN?`${exN} exit${exN>1?'s':''} marked.`:'No exits marked yet.'} ${EXM.on?'Click each door or stair people leave by. Click one again to take it off.':'Mark exits puts a button on every door and stair of the open floor: click the ones people leave by.'}</p>
   <div class="row"><button class="btn sm${exN&&!EXM.on?'':' primary'}" type="button" data-fire="exm" aria-pressed="${EXM.on}">${EXM.on?'Done marking':'Mark exits'}</button></div>
