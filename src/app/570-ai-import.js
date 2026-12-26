@@ -80,7 +80,7 @@ const aiImgSize=src=>new Promise((r,j)=>{const im=new Image();im.onload=()=>r({w
 /* the sheets the drawing reader gets: every page of each attached PDF and every picture, sharp, eight at most (Jeff, 9 Dec 2026: a set may be one big PDF or several, with a plan for each level) */
 const AI_MAXSHEETS=8;
 async function aiSheets(files){const out=[];let cut=0;for(const f of files){const raw=f.raw,n=f.name||'drawing';
-    if(raw&&(/\.pdf$/i.test(n)||raw.type==='application/pdf')){await ensurePdf();const doc=await pdfLib().getDocument({data:await raw.arrayBuffer()}).promise;
+    if(raw&&(/\.pdf$/i.test(n)||raw.type==='application/pdf')){await ensurePdf();const doc=await pdfLib().getDocument({data:await raw.arrayBuffer(),/* as in 180: no script from a PDF */isEvalSupported:false}).promise;
       for(let i=1;i<=doc.numPages;i++){if(out.length>=AI_MAXSHEETS){cut++;continue}const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vh=pg.getViewport({scale:Math.min(6,AI_HIRES/Math.max(v0.width,v0.height))}),c=document.createElement('canvas');c.width=Math.round(vh.width);c.height=Math.round(vh.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vh}).promise;out.push({name:doc.numPages>1?`${n} p${i}`:n,img:c.toDataURL('image/jpeg',0.88),w:c.width,h:c.height})}}
     else{const img=f.hires||(f.images||[])[0];if(!img)continue;if(out.length>=AI_MAXSHEETS){cut++;continue}const d=await aiImgSize(img);out.push({name:n,img,w:d.w,h:d.h})}}
   return{sheets:out,cut}}

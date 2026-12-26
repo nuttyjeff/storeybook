@@ -9,6 +9,6 @@ mainEl.addEventListener('drop',async e=>{e.preventDefault();dragDepth=0;$('#drop
   const f=e.dataTransfer.files[0];if(!f)return;
   if(/\.json$/i.test(f.name))openPlanText(await f.text(),null,f.name);
   else if(/\.csv$/i.test(f.name))importLib(await f.text(),f.name);
-  else loadUnderFile(f);
+  else if(!await kskDrop(e.dataTransfer.files))loadUnderFile(f);
 });
 
