@@ -32,6 +32,7 @@ export class Link {
     this.lately = new Map();   /* each AI's requests and calls in the last minute */
     this.due = 0;            /* when the alarm is set for */
     this.backers = new Set();
+    this.said = new Set();   /* whose daily limit the tab was told of, since this object woke */
     ctx.blockConcurrencyWhile(async () => {
       this.rec = (await ctx.storage.get('link')) || null;
       this.small = (await ctx.storage.get('small')) || null;
@@ -111,7 +112,10 @@ export class Link {
     if (G.length && !this.apps().length) this.tell({ t: 'ended', why: G.some(g => t - g.at >= LIMITS.oldest) ? 'old' : 'unused' });
     this.state();
   }
-  apps() { const t = this.now(); return this.rec ? Object.values(this.rec.grants).filter(g => g.until > t).map(g => ({ conn: g.conn, name: g.app, kind: g.kind, agent: g.agent, cap: g.cap, typed: !!g.typed, hold: !!g.hold, at: g.at, used: g.used })) : []; }
+  apps() { const t = this.now(); return this.rec ? Object.values(this.rec.grants).filter(g => g.until > t).map(g => ({ conn: g.conn, name: g.app, kind: g.kind, agent: g.agent, cap: g.cap, typed: !!g.typed, hold: !!g.hold, at: g.at, used: g.used, ...(this.full(g) ? { full: this.tally().day } : {}) })) : []; }
+  /* has it, or its link, had all it may ask today? The tab tells the person so, by name and with the hour it starts again */
+  full(g) { const L = this.tally(), n = L.a[g.conn] || [0, 0, 0]; return !g.hold && (L.all >= LIMITS.linkDay || n[0] >= LIMITS.looksDay || n[2] >= LIMITS.perDay); }
+  fullSaid(conn) { const k = this.tally().day + conn; if (this.said.has(k)) return; if (this.said.size > 60) this.said.clear(); this.said.add(k); this.state(); }
   /* the person's agents, as the tab last said they are. One an AI is connected to stays until the person removes it */
   /* rev: when the person last changed them. An older tab that comes back must not give an agent back what was taken from it since */
   /* true when something is different */
@@ -429,9 +433,10 @@ export class Link {
   /* one more request of any kind from this AI: null when it is within its own day and minute, or {slow: seconds, cut} */
   look(g) {
     const n = this.mine(g.conn), L = this.lk, M = this.minute(g.conn, 'l'), day = n[0] >= (g.hold ? LIMITS.holdDay : LIMITS.looksDay);
-    if (day || M.length >= LIMITS.looks) { n[1]++; this.keep(); return { cut: n[1] >= (g.hold ? LIMITS.holdDeaf : LIMITS.deaf), slow: day ? 3600 : 60, write: n[1] % 50 === 0 }; }
-    /* the link's own limit is nobody's in particular, so it only slows. One that is not allowed yet is not counted in it */
-    if (!g.hold) { if (L.all >= LIMITS.linkDay) return { slow: 3600 }; L.all++; }
+    if (day || M.length >= LIMITS.looks) { n[1]++; this.keep(); if (day && !g.hold) this.fullSaid(g.conn); return { cut: n[1] >= (g.hold ? LIMITS.holdDeaf : LIMITS.deaf), slow: day ? 3600 : 60, write: n[1] % 50 === 0 }; }
+    /* the link's own limit is nobody's in particular, so it slows. Only one that goes on all the same, twice as long as past a limit of its own, is taken for a loop and disconnected:
+       each refusal costs the site a request. One that is not allowed yet is not counted in it */
+    if (!g.hold) { if (L.all >= LIMITS.linkDay) { n[1]++; this.keep(); this.fullSaid(g.conn); return { cut: n[1] >= 2 * LIMITS.deaf, slow: 3600, write: n[1] % 50 === 0 }; } L.all++; }
     M.push(this.now());
     n[0]++;
     this.keep();
@@ -441,7 +446,7 @@ export class Link {
   count(conn) {
     const n = this.mine(conn), M = this.minute(conn, 'c');
     if (M.length >= LIMITS.perMinute) return 'minute';
-    if (n[2] >= LIMITS.perDay) return 'day';
+    if (n[2] >= LIMITS.perDay) { this.fullSaid(conn); return 'day'; }
     M.push(this.now());
     n[2]++;
     this.keep();

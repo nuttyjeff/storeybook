@@ -1,5 +1,5 @@
 /* ================= AI Connector: a person's own agents =================
-   Trial, off unless the page is opened with ?aiconnector=1 (AIC_ON, 490). An agent has two halves. In the person's own AI: instructions (made here, never opened here)
+   On the website for everyone; ?aiconnector=0 in the address puts it away (AIC_ON, 490). An agent has two halves. In the person's own AI: instructions (made here, never opened here)
    and the connector. In StoreyBook: a name, what it may do and which disciplines it works on. The second half is the one that counts: the site, the link object and
    this tab each look at it, whatever the AI says of itself. Each agent has an address of its own; the last word of it comes from this list (the same as
    ai-connector/agents.js) and is not a password. */

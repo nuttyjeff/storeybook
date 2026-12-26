@@ -17,6 +17,7 @@ export const make=(pg,q,ans)=>ev(pg,([q,ans])=>{const o=window.__osp;o.newTab(o.
 const drawn=(p,not)=>p.asked.every(a=>not&&not.test(a.n)||p.got[a.n]>=a.q);
 const has=(p,...n)=>n.every(x=>p.asked.some(a=>a.n===x&&a.q>0));
 /* 26 Dec 2026: a closed office or meeting room of an office is 2,400 wide or more, where it could be 1,900, so another size is the first to hold everything for 60 on three storeys and 120 on four: a smaller one in both */
+/* the last was 28.6x19.2 until 27 Dec 2026: a meeting room is now wide enough for its seats in a deep row, so 120 people on four storeys fit a smaller floor with every desk and seat */
 const SAME='19.8x13.2,28.6x19.2,24.7x16.5,28.4x16.5';
 const CHECKS=[
 T('s-kind-school','A school whose sentence names no rooms has its classrooms, hall, dining hall, kitchen, library, activity, medical and staff rooms, each marked as assumed, all drawn; the kitchen stands beside the dining hall, the reception beside the entrance, and no piece left over is larger than 60 m2. A tuition centre does not get a dining hall',async(pg,d)=>{const a=d.a=await make(pg,'A primary school for 600 pupils'),t=d.t=await make(pg,'A tuition centre for 60 students');

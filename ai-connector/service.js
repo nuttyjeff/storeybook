@@ -6,11 +6,11 @@
      POST /api/ai-connector/token, /register, /revoke
      GET  /.well-known/oauth-protected-resource[/api/ai-connector/mcp[/<agent>]]  and  /.well-known/oauth-authorization-server
 
-   Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404. So does the live site, binding or not, until
-   LIVE_SITE is true (common.js).
+   Off unless the Pages project has the binding LINK (the Worker in this folder): without it every address above answers 404. So does the live site, binding or not, while
+   LIVE_SITE is false (common.js).
    It needs no key, passcode or setting, never reads any, and never calls an AI. The person's own AI calls it, on the person's own plan */
 import { LIMITS, LIVE_SITE, sha, json, readBody, readToken, readRefresh, isLink, isKey, isCode, cleanCode, random, networks, keyOf } from './common.js';
-import { answer } from './mcp.js';
+import { answer, SAY } from './mcp.js';
 import { isAgent, agentOf } from './agents.js';
 import { identify, register } from './identity.js';
 import { linkPage, stopPage } from './page.js';
@@ -105,6 +105,8 @@ async function token(request, env, u, site) {
    network address, since one AI's servers send for all its people from few addresses. New wrong ones each time are for a rate limit on the site */
 const wrong = new Set();
 const wait = s => json({ error: 'too_many_requests' }, 429, { 'retry-after': String(s || 60) });
+/* the same to an AI, in the form it reads, so that it can say why it stopped */
+const waitAI = (s, id) => json({ jsonrpc: '2.0', id: typeof id === 'string' || typeof id === 'number' ? id : null, error: { code: -32000, message: s >= 3600 ? SAY.day : SAY.minute } }, 429, { 'retry-after': String(s) });
 async function mcp(request, env, u, site, agent) {
   const o = request.headers.get('origin');
   if (o !== null && o !== site) return json({ error: 'wrong origin' }, 403);
@@ -120,7 +122,7 @@ async function mcp(request, env, u, site, agent) {
   try { b = JSON.parse(t); } catch (e) { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } }, 400); }
   /* who this is and what they may do now, before anything is answered. The link object looks again at the call itself, and so does the tab */
   const w = await ask(env, k.link, 'auth', { token: m[1], site, agent });
-  if (w.slow) return wait(w.slow);
+  if (w.slow) return waitAI(w.slow, b && b.id);
   if (!w.ok) { if (wrong.size >= LIMITS.wrong) wrong.clear(); wrong.add(was); return no(); }
   const r = await answer(b, request.headers, w.who, (tool, args) => ask(env, k.link, 'call', { token: m[1], site, agent, tool, args }));
   if (r.status === 401) return no();

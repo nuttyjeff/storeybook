@@ -9,12 +9,20 @@ const SYNC={q:new Map(),down:new Set(),t:null,said:0};
 /* three-way merge of plain JSON: what this window had last agreed with the others (b), what it has now (m), what another window wrote (t).
    Lists of things with ids merge per id; everything else takes whichever side changed it, and the other window's version when both did */
 const syncIdList=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&(typeof x.id==='string'||typeof x.id==='number'))&&new Set(a.map(x=>x.id)).size===a.length;
-function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSON.stringify(t);if(sm===sb||sm===st)return t;if(st===sb)return m;
+/* guides and scenes have no ids: each is a value, there or not. What a window added is kept and what it took away goes (26 Dec 2026: only the other window's list was kept) */
+const SYNC_VALS=new Set(['guides','scenes','extraObjs']);
+function syncVals(b,m,t){const S=L=>new Set((L||[]).map(x=>JSON.stringify(x))),B=S(b),M=S(m),T=S(t),k=x=>JSON.stringify(x);return(t||[]).filter(x=>!B.has(k(x))||M.has(k(x))).concat((m||[]).filter(x=>!B.has(k(x))&&!T.has(k(x))))}
+/* the order of a list both windows changed: the one that moved things (the other window's when both did), and what only the other list has goes after the neighbour it has there, not to the end:
+   a floor put in the middle here went to the top, and a floor moved here went back (26 Dec 2026). Something added at the end stays at the end */
+function syncOrder(b,m,t,out){const I=L=>(L||[]).map(x=>x.id),ib=I(b),im=I(m),it=I(t),all=new Set(ib.filter(i=>im.includes(i)&&it.includes(i))),q=L=>L.filter(i=>all.has(i)).join('|'),mine=q(im)!==q(ib)&&q(it)===q(ib),lead=mine?im:it,other=mine?it:im,has=new Map(out.map(x=>[x.id,x])),seq=lead.filter(i=>has.has(i)),inSeq=new Set(seq);
+  const last=other.reduce((n,i,k)=>inSeq.has(i)?k:n,-1);other.forEach((i,k)=>{if(!has.has(i)||inSeq.has(i))return;if(k>last)seq.push(i);else{let j=k-1;while(j>=0&&!inSeq.has(other[j]))j--;if(j>=0)seq.splice(seq.indexOf(other[j])+1,0,i);else{const n=other.slice(k).find(x=>inSeq.has(x)&&x!==i);seq.splice(seq.indexOf(n),0,i)}}inSeq.add(i)});return seq.map(i=>has.get(i))}
+function syncMerge(b,m,t,k){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSON.stringify(t);if(sm===sb||sm===st)return t;if(st===sb)return m;
+  if(SYNC_VALS.has(k)&&[b,m,t].every(v=>v===undefined||Array.isArray(v))){/* a scene goes by its name, which no two have: the same one changed in both windows stays one */const nm=L=>(L||[]).map(x=>({id:x&&x.name,s:JSON.stringify(x)})),N=[b,m,t].map(nm);if(k==='scenes'&&N.every(syncIdList)){const L=syncMerge(...N,'').map(x=>JSON.parse(x.s));return L.length?L:undefined}const L=syncVals(b,m,t);return L.length?L:undefined}
   if(syncIdList(m)&&syncIdList(t)&&(b===undefined||syncIdList(b))){const B=new Map((b||[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x])),out=[];
     t.forEach(x=>{if(M.has(x.id))out.push(syncMerge(B.get(x.id),M.get(x.id),x));else if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added there, or changed there after this window deleted it */});
-    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});return out}
+    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});const L=syncOrder(b,m,t,out);return k==='levels'?L.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1))/* basements stand under the ground floor */:L}
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)out[k]=v});return out}
+  if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k],k);if(v!==undefined)out[k]=v});return out}
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
 function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;/* what is on show is each window's own (492-ease-disc.js) */delete q.lookDisc;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}
@@ -39,7 +47,7 @@ function syncApply(t,text){/* a tower comes packed from storage (012-store-pack.
   if(merged.underlay){const u=merged.underlay,src=theirs.underlay&&theirs.underlay.uid===u.uid&&theirs.underlay.src||plan.underlay&&plan.underlay.uid===u.uid&&plan.underlay.src||underCache[u.uid]||null;u.src=src;if(u.uid&&src)underCache[u.uid]=src}
   const into=p=>{const rf=p===S&&roofMode;Object.keys(p).forEach(k=>{if(!(k in merged))delete p[k]});Object.assign(p,merged);if(rf)p.objs=clone(p.bld.roofFit||[]);else syncFloorIn(p)};
   if(cur){pushPast(snapState());future=[];into(S);restoreState(snapState())/* redraws everything and autosaves the merged plan, so all windows end up the same */;renderInspector();updateHint()}
-  else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}t.past=t.past||[];t.past.push(snap);t.future=[];into(t.S);t.dirty=true;
+  else{const keepS=S,keepR=roofMode;let snap=null;try{S=t.S;roofMode=false;snap=snapState()}finally{S=keepS;roofMode=keepR}t.past=t.past||[];t.past.push(snap);t.future=[];into(t.S);t.dirty=true;t.edN=(t.edN||0)+1;
     if(!syncEq(syncNorm(t.S),syncNorm(theirs)))saveTabData(t,t.S);renderTabs()}
   if(Date.now()-SYNC.said>15000){SYNC.said=Date.now();toast(cur?'Updated with changes from another window':`"${(t.S||S).name}" was changed in another window`)}}
 function syncTabs(){
@@ -53,7 +61,7 @@ function syncTabs(){
   gone.forEach(t=>{if(t===curTab){curGone=true;return}clearTimeout(t.asT);tabs.splice(tabs.indexOf(t),1);delete SYNC_BASE['osk-tab-'+t.id]});
   tabs.sort((a,b)=>{const i=ids.indexOf(a.id),j=ids.indexOf(b.id);return(i<0?1e9:i)-(j<0?1e9:j)});
   /* the plan on screen closes only once another tab can take its place: the tab the other window opened instead may not be stored yet, and opening a blank one here would close that one there */
-  if(curGone&&tabs.length>1){const t=curTab,i=tabs.indexOf(t);leaveRoof();clearTimeout(asT);tabs.splice(i,1);delete SYNC_BASE['osk-tab-'+t.id];applyTab(tabs[Math.min(i,tabs.length-1)]);
+  if(curGone&&tabs.length>1){const t=curTab,i=tabs.indexOf(t);lineKeep();leaveRoof();clearTimeout(asT);/* drawn here in the moment it was closed there: into My plans, as when a tab is closed here */if(t.mod&&!AI.pending&&planWork(S)&&!twinHolds(S,t)){t.owes=true;saveTabData(t,S);PLANS.flush();store.del('osk-tab-'+t.id)}tabs.splice(i,1);delete SYNC_BASE['osk-tab-'+t.id];applyTab(tabs[Math.min(i,tabs.length-1)]);
     toast(`"${t.S.name||'That plan'}" was closed in another window`)}
   renderTabs()}
 function syncFlush(){clearTimeout(SYNC.t);SYNC.t=null;for(const[id,list]of[...SYNC.q]){const t=tabs.find(x=>x.id===id);if(!t){SYNC.q.delete(id);continue}if(syncBusy(t))continue;SYNC.q.delete(id);
@@ -65,7 +73,7 @@ addEventListener('storage',e=>{if(store.off)return;const k=e.key;
   try{
     if(k==='osk-tabs'){syncTabs();return}
     if(k.startsWith('osk-tab-')){if(e.newValue==null)return;const id=k.slice(8);if(!tabs.some(t=>t.id===id)){syncTabs();return}{const l=SYNC.q.get(id)||[];l.push(e.newValue);SYNC.q.set(id,l)}syncFlush();return}
-    if(k==='osk-prefs'&&e.newValue){Object.assign(P,JSON.parse(e.newValue));render();return}
+    if(k==='osk-prefs'&&e.newValue){const q=JSON.parse(e.newValue);delete q.wall;Object.assign(P,q);render();return}
     if(k==='osk-lib'&&e.newValue){LIB=libFromCSV(e.newValue);try{renderLib()}catch(x){}return}
     if(k==='osk-rtpl'){const u=JSON.parse(e.newValue||'[]');if(Array.isArray(u))UTPL=u.filter(t=>t&&t.code&&Array.isArray(t.pts)&&Array.isArray(t.items));return}
     if(k==='osk-clip'){clip=null/* what was copied last, in any window, is what pastes */;return}

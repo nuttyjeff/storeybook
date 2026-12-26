@@ -51,7 +51,9 @@ async function openSetup(b,su){
   const pg=await ctx.newPage();pg.ctx=ctx;pg.su=su;pg.errs=[];pg.sig={dialog:0,chooser:0,download:0};
   pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   pg.on('dialog',d=>{pg.sig.dialog++;d.dismiss().catch(()=>{})});pg.on('filechooser',()=>{pg.sig.chooser++});pg.on('download',()=>{pg.sig.download++});
-  await pg.addInitScript(()=>{window.__sfp=0;window.showSaveFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')};window.showOpenFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')}});
+  /* a page opened in its own tab is counted and not fetched: whether the button works must not hang on how fast the internet answers (26 Dec 2026: the Feedback button of a phone
+     passed or failed by that, since the check only saw what the arriving tab did to this page) */
+  await pg.addInitScript(()=>{window.__opened=0;window.open=u=>{if(u)window.__opened++;return null};window.__sfp=0;window.showSaveFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')};window.showOpenFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')}});
   await pg.goto(URL_(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,null,{timeout:20000});
   await ev(pg,()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForFunction(()=>window.__osp.S().objs.length>100,null,{timeout:5000});
   await ev(pg,()=>window.__osp.toastOff());
@@ -382,7 +384,7 @@ const SIG=()=>{const o=window.__osp,S=o.S(),g=s=>document.querySelector(s);
   const t3=o.T3();const cam=t3&&t3.camera?[t3.camera.position.x,t3.camera.position.y,t3.camera.position.z,t3.camera.fov].map(v=>Math.round(v*100)).join(','):'';
   const parts={plan:h(JSON.stringify([S.objs,S.locked,S.name,S.section,S.pins,S.bld,S.style,S.notes,S.fire])),P:h(JSON.stringify(o.P())),V:[o.V.x,o.V.y,o.V.k].map(v=>Math.round(v*1000)).join(','),sel:o.sel().join(','),pin:String(o.pinSel()),sec:String(o.secSel()),
     main:h(g('#main').innerHTML),hdr:h(g('header').innerHTML),tabs:h(g('#ptabs').innerHTML),toast:g('#toast').hidden?'':g('#toast').textContent,cls:document.documentElement.className+'|'+(document.documentElement.dataset.theme||'')+'|'+document.body.className,
-    sfp:window.__sfp,cam,sun:JSON.stringify(o.SUN()),walk:o.WALK.on,bld:o.bldView(),past:o.past(),fut:o.future(),/* focus is not an effect: tapping any button focuses it */
+    sfp:window.__sfp,opened:window.__opened,cam,sun:JSON.stringify(o.SUN()),walk:o.WALK.on,bld:o.bldView(),past:o.past(),fut:o.future(),/* focus is not an effect: tapping any button focuses it */
     pops:[...document.querySelectorAll('.pop,.keys-modal,#msheet,#d-lib,#d-insp,#v3')].filter(vis).map(e=>e.id).join(',')};
   return parts};
 const sigDiff=(a,b)=>Object.keys(a).filter(k=>a[k]!==b[k]);

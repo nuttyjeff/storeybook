@@ -6,13 +6,18 @@ const DLG_FIELDS='input:not([type=hidden]):not([type=file]),textarea,select,[con
 /* a dialog can also say so itself (data-keep), for the ones that are work surfaces even on a page with no field showing, such as the Programme's result page */
 const dlgBusy=m=>m.dataset.keep!=null||[...m.querySelectorAll(DLG_FIELDS)].some(f=>!f.closest('[hidden]')&&f.getClientRects().length>0);
 document.addEventListener('click',e=>{const m=e.target;if(!m||!m.matches||!m.matches('[role=dialog]')||m.id==='ai-panel'||m.id==='cmdk'||m.hidden)return;e.stopPropagation();if(dlgBusy(m)){e.preventDefault();return}m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false},true);
+/* is a dialog in front? Every one is a .keys-modal or says aria-modal, so a new one is covered by itself (26 Dec 2026: with the brief open, Delete took a room off the plan behind it). Search and the AI assistant have rules of their own below */
+const dlgFront=()=>[...document.querySelectorAll('.keys-modal:not([hidden]),[aria-modal="true"]:not([hidden])')].find(m=>m.id!=='cmdk'&&m.id!=='ai-panel'&&m.getClientRects().length>0);
+/* a control the keyboard has walked to (not one just clicked with the mouse): Space presses it */
+const kbCtl=t=>!!(t&&t.matches&&t.matches('button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible'));
 document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   const mod=e.ctrlKey||e.metaKey;const k=e.key.toLowerCase();
   /* Esc closes the dialog in front, from anywhere including inside one of its fields, and before it closes the AI panel behind it */
-  if(e.key==='Escape'&&!($('#cmdk')&&!$('#cmdk').hidden)){const m=['d3-ask','tut-menu','su-mats','su-outliner','su-modal','axes-modal','tpl-modal','campus-modal','prog-modal','arch-modal','sheets-modal','keys-modal','snap-modal','plans-modal','guide-modal','mig-modal'].map(i=>document.getElementById(i)).find(x=>x&&!x.hidden);if(m){if(m.id==='su-modal')suSheetShut(m);if(m.id==='d3-ask')d3Done(false);m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false;e.preventDefault();return}}
+  if(e.key==='Escape'&&!($('#cmdk')&&!$('#cmdk').hidden)){const m=['d3-ask','tut-menu','su-mats','su-outliner','su-modal','axes-modal','tpl-modal','campus-modal','prog-modal','arch-modal','sheets-modal','keys-modal','snap-modal','plans-modal','guide-modal','mig-modal'].map(i=>document.getElementById(i)).find(x=>x&&!x.hidden);if(m){if(m.id==='su-modal')suSheetShut(m);if(m.id==='d3-ask')d3Done(false);m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false;e.preventDefault();return}
+    /* any other dialog knows how to close itself; its own Esc only hears the key while the focus is inside it */const f=dlgFront();if(f&&!f.contains(e.target)){f.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));e.preventDefault();return}}
   /* a dialog is in front: the plan behind it takes no keys (Delete used to remove the selection). Esc still closes the dialog, ? still toggles Shortcuts, and typing in the dialog's own fields is left alone */
-  if(e.key!=='Escape'&&e.key!=='?'&&e.key!=='Tab'&&!(mod&&k==='s')&&document.querySelector('#d3-ask:not([hidden]),#tut-menu:not([hidden]),#su-mats:not([hidden]),#su-outliner:not([hidden]),#su-modal:not([hidden]),#axes-modal:not([hidden]),#keys-modal:not([hidden]),#tpl-modal:not([hidden]),#campus-modal:not([hidden]),#prog-modal:not([hidden]),#arch-modal:not([hidden]),#sheets-modal:not([hidden]),#plans-modal:not([hidden]),#snap-modal:not([hidden]),#guide-modal:not([hidden]),#mig-modal:not([hidden])')){if(!typing&&!e.target.closest('#campus-map')&&(e.key==='Delete'||e.key==='Backspace'||mod))e.preventDefault();return}
+  if(e.key!=='Escape'&&e.key!=='?'&&e.key!=='Tab'&&!(mod&&k==='s')&&dlgFront()){if(!typing&&!e.target.closest('#campus-map')&&!(mod&&k==='c'&&String(getSelection()))&&(e.key==='Delete'||e.key==='Backspace'||mod))e.preventDefault();return}
   if(mod&&k==='s'){e.preventDefault();savePrefs();savePlan(e.shiftKey);return}
   if(mod&&k==='o'){e.preventDefault();openPlan();return}
   if(mod&&k==='k'){e.preventDefault();cmdkOpen();return}
@@ -60,6 +65,7 @@ document.addEventListener('keydown',e=>{
     /* physical key positions, so an input method or Shift can never leave a key stuck down */
     const wk=walkKey(e);if(wk){WALK.keys.add(wk);e.preventDefault();return}
     if(!mod)return}
+  if(e.key===' '&&kbCtl(e.target))return;
   if(e.key===' '&&!spaceDown){if(SU)SU.spaceUsed=false;spaceDown=true;svg.style.cursor='grab';e.preventDefault();return}
   if(mod){
     if(k==='z'&&!e.shiftKey){e.preventDefault();undo();return}
@@ -80,8 +86,8 @@ document.addEventListener('keydown',e=>{
   if((tool==='road'||tool==='fence')&&(e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(tool==='road')P.roadCurve=!P.roadCurve;else P.fenceCurve=!P.fenceCurve;savePrefs();updateHint();drawOverlay();toast(siteCurve()?'Curved: the line bends smoothly through your points':'Straight: any angle · hold Shift to square up');return}
   if((polyTool()||tool==='shape-poly')&&polyPts&&polyPts.length){
     if(/^[0-9.]$/.test(e.key)){typed+=e.key;updateHint();drawOverlay();e.preventDefault();return}
-    if(e.key==='Backspace'){if(typed){typed=typed.slice(0,-1)}else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();e.preventDefault();return}
-    if(e.key==='Enter'){const p=typedPoint();if(p){polyPts.push(p);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else{finishPoly(!polyTool());if(is3D)drawD3Overlay()}e.preventDefault();return}
+    if(e.key==='Backspace'){if(typed){typed=typed.slice(0,-1);updateHint();drawOverlay()}else lineBack();e.preventDefault();return}
+    if(e.key==='Enter'){const p=typedPoint();if(p){polyPts.push(p);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else if(typed){toast('Type a length, such as 3000 or 3m');typed='';updateHint();drawOverlay()}else{finishPoly(!polyTool());if(is3D)drawD3Overlay()}e.preventDefault();return}
     if(e.key==='Escape'&&polyTool()){escapeAction();e.preventDefault();return}
   }
   if(e.key==='1'&&!mod){e.preventDefault();setView('bld');return}

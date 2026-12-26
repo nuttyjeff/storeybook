@@ -23,7 +23,7 @@ const roomLblC=o=>roomLblAt.get(o.id)||roomLblPt(o.pts);
 /* the text boxes taken so far in this draw: room text, riser labels, run labels, then each device's label as it is placed */
 var lblTaken=null;
 /* a device's code: the first of its places (the usual one first) that is free. P: [[x, y, anchor]] */
-function devLblAt(P,txt,own){if(!lblTaken)return P[0];const f=fs(9),box=q=>{const hl=String(txt).length*f*0.31+f*0.3,cx=q[2]==='start'?q[0]+hl:q[2]==='end'?q[0]-hl:q[0];return svcTxtBox(cx,q[1],txt,f,0)},q=P.find(p=>!lblTaken.some(b=>svcHitBox(box(p),b)))||(own?P[0]:null);if(q)lblTaken.push(box(q));return q}
+function devLblAt(P,txt,own){if(!lblTaken)return P[0];const f=fs(9),box=q=>{const hl=svcTxtW(txt,f)/2+f*0.3,cx=q[2]==='start'?q[0]+hl:q[2]==='end'?q[0]-hl:q[0];return svcTxtBox(cx,q[1],txt,f,0)},q=P.find(p=>!lblTaken.some(b=>svcHitBox(box(p),b)))||(own?P[0]:null);if(q)lblTaken.push(box(q));return q}
 /* true when a furniture name at x, y would sit on a room's name or area */
 function itemLblHidden(o,B,x,y,txt,size,g){return!!B.length&&!o.label&&(b=>B.some(q=>svcHitBox(q,b)))(svcTxtBox(x,y,txt,size,g))}
 {const st=document.createElement('style');st.textContent='.room-lbl,.room-area{paint-order:stroke;stroke:var(--paper);stroke-width:.24em;stroke-linejoin:round;stroke-opacity:.85}';document.head.appendChild(st)}

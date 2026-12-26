@@ -5,7 +5,7 @@ export async function run(b){
   const R=[];/* served with the headers in deploy/_headers, as Cloudflare does, so everything here runs under the Content-Security-Policy */const srv=await serveDeploy();
   try{
     for(const phone of [false,true]){
-      const ctx=phone?await b.newContext({...devices['iPhone 13']}):await b.newContext({viewport:{width:1400,height:900}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+      const ctx=phone?await b.newContext({...devices['iPhone 13']}):await b.newContext({viewport:{width:1400,height:900}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));/* this folder is served with no AI Connector: the page asks for it once, is told 404, and says so. The browser's own line about that is no fault */pg.on('console',m=>{if(m.type()==='error'&&!/oauth-protected-resource$/.test(m.location().url))errs.push(m.text())});
       const reqs=[];pg.on('request',r=>reqs.push(new URL(r.url()).pathname));
       const resp=await pg.goto(srv.url+'/',{waitUntil:'load'});await pg.waitForFunction(()=>document.querySelector('#plan')&&document.querySelector('#lib-list'),{timeout:20000});await pg.waitForTimeout(600);
       const L=phone?'phone':'desktop';

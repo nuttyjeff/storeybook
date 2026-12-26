@@ -6,12 +6,12 @@ Object.defineProperty(AI,'log',{get(){const k=AI.aicTab?'connect':aiCfg().prov;r
 const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,rounds:1,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};
 const CLAUDE_MODELS=['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'];
 const aiIsC=c=>(c||aiCfg()).prov==='claude';
-/* the trial of the AI Connector, for a person's own AI (582 to 584): on only when the page is opened with ?aiconnector=1, beside Copy and paste */
-const AIC_ON=(()=>{try{return new URLSearchParams(location.search).get('aiconnector')==='1'}catch(e){return false}})();
+/* the AI Connector, for a person's own AI (582 to 584): on for everyone on the website since 6.0.0. ?aiconnector=0 in the address puts it away. A copy opened from a file has none, unless the checks ask for it with ?aiconnector=1 */
+const AIC_ON=(()=>{try{const q=new URLSearchParams(location.search).get('aiconnector');return q==='1'||q!=='0'&&/^https?:$/.test(location.protocol)}catch(e){return false}})();
 /* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file has none */let AIC_LIVE=false;const aiIsP=c=>(c||aiCfg()).prov==='paste';
 const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
 const aiCfg=()=>Object.assign({},AI_DEF,P.ai||{});
-const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase();return S.bld.levels.find(l=>nm[l.id]===k||l.id===n)||null};
+const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase(),at=k=>S.bld.levels.find(l=>nm[l.id]===k)||null,m=/^(?:L|LEVEL|FLOOR|STOREY)?[ .-]*0*(\d{1,3})$/.exec(k),b=/^(?:B|BASEMENT)[ .-]*0*(\d{1,2})?$/.exec(k);/* a floor is named plainly in other ways too: 1, "Level 1", "ground" */return at(k)||S.bld.levels.find(l=>l.id===n)||(m?at('L'+ +m[1]):b?at('B'+(b[1]?+b[1]:1)):/^(?:THE )?(?:G|GF|GROUND)(?: ?(?:FLOOR|LEVEL|STOREY))?$/.test(k)?at('L1'):null)};
 function aiRoomBy(ref){const r=String(ref||'').trim().toLowerCase();return S.objs.find(o=>o.t==='room'&&(o.id===ref||(o.name||'').toLowerCase()===r))||S.objs.find(o=>o.t==='room'&&(o.name||'').toLowerCase().includes(r))}
 /* numbers from a model are kept within 5 km, so one wild value cannot send the plan off the page */const aiNum=(v,d)=>{const n=+v;return isFinite(n)?Math.max(-5e6,Math.min(5e6,n)):d};
 const aiPts=a=>Array.isArray(a)?a.filter(p=>Array.isArray(p)&&p.length>=2&&isFinite(+p[0])&&isFinite(+p[1])).map(p=>[Math.round(aiNum(p[0],0)),Math.round(aiNum(p[1],0))]):[];
@@ -30,7 +30,7 @@ function aiCatalogue(){return LIB.filter(l=>l.shape!=='set'&&(/* the site parts 
 /* new instructions are held back until they have been scored: AIN(new, old) gives the new text only when the page is opened with ?ainext=1 (the scoring
    tools do so with SB_AINEXT=1), or when asked for (the design team, which is new itself). Off, the text is what it was before 22 Dec 2026: check s-ai-held.
    Once scored, keep the new text and take AIN away */
-/* the new assistant (586-ai-page.js) is the one that opens. ?newchat=0 opens the old one, until the release after 5.2.0 */
+/* the new assistant (586-ai-page.js) is the one that opens. ?newchat=0 opens the old one, until the release after 6.0.0 */
 const NEWCHAT=(()=>{try{return new URLSearchParams(location.search).get('newchat')!=='0'}catch(e){return true}})();
 const AI_NEXT=(()=>{try{return new URLSearchParams(location.search).get('ainext')==='1'}catch(e){return false}})();
 const aiHold=on=>(a,b)=>on?a:b||'',AIN=aiHold(AI_NEXT);

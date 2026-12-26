@@ -125,7 +125,7 @@ function drvGapFloor(list){const{out:L0}=svcCcSolids(),L=[],mx=Math.max(...list.
 /* ================= the review ================= */
 const drvKey=()=>svcCcKey()+'|'+DRV.rev+'|'+(migCfg().on?1:0)+'|'+REVIEW_CHECKS.length;
 /* in parts, one check at a time, for work that lets the page live (480-interview-g-breathe.js); drvRunAll does them in one go */
-const drvRunAll=only=>archAll(drvRunG(only));
+const drvRunAll=only=>{syncFloorOut(S);return floorsOnce(()=>archAll(drvRunG(only)))};
 function* drvRunG(only){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
   for(const K of REVIEW_CHECKS){if(only&&!only(K))continue;yield;let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);continue}ran.push(K.id);
     L.forEach(i=>{if(!i||!i.text)return;const x=Object.assign({rule:'',floor:'',lid:'',ids:[],at:null,fix:null},i,{check:K.id});if(!DRV_DN[x.disc])x.disc=DRV_DN[K.disc]?K.disc:'arch';if(!sevOk(x.sev))x.sev='should';x.text=String(x.text);x.ids=(Array.isArray(x.ids)?x.ids:[]).map(String);drvNorm(C,x);

@@ -22,8 +22,8 @@ function coresLeave(b,l,own){const L=b.levels,moved=[],gone=[];(b.cores||[]).for
   b.cores=(b.cores||[]).filter(c=>!gone.includes(c));return{moved,gone}}
 const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
 const coreOn=(b,c,i)=>{if(isSite(c))return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
-/* does the core carry on upward from this floor (stairs to the roof from the top floor) */
-const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i)};
+/* does the core carry on upward from this floor (stairs to the roof from the top floor; a pitched roof covers the way out) */
+const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i&&!roofPitched(roofOf(b)))};
 const coresOn=(b,i)=>(b.cores||[]).filter(c=>coreOn(b,c,i));
 const bldLevel=(plan,id)=>{const L=plan.bld.levels;return L.find(l=>l.id===(id||plan.bld.active))||L[L.findIndex(l=>l.kind!=='B')]||L[0]};
 /* basements count down from the ground and levels count up: B2 B1 L1 L2 */
@@ -56,7 +56,8 @@ try{LIB=libFromCSV(store.get('osk-lib')||libBuiltIn())}catch(e){LIB=libFromCSV(l
   /* the first build with sets marked its upgrade with osk-sets-added; it still needs the later steps, which are safe to rerun */
   while(lv<LIB_V){try{if(LIB_STEPS[lv])LIB_STEPS[lv](LIB,libNotes)}catch(e){console.error(e)}lv++}
   if(saved)store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))}
-const saveLib=()=>{store.set('osk-lib',libToCSV(LIB));store.set('osk-lib-v',String(LIB_V))};
+/* said when this browser had no room for it, in the place of the "Saved to the library" that comes after: the item was gone at the next start (26 Dec 2026) */
+const saveLib=()=>{const ok=store.set('osk-lib',libToCSV(LIB));if(ok)store.set('osk-lib-v',String(LIB_V));else if(!store.off)setTimeout(()=>toast('The library change is here only until this page closes: browser storage is full, so it is not stored. Export CSV in the Library keeps it in a file'),0);return ok};
 
 /* rs 1: the rooms of this plan are as the session settled them (see rsOnLoad).
    oc 1: open ceilings (owner, 18 Dec 2026: "New plans start open"): in a plan made from now on a room is open to the slab soffit unless it is given a ceiling.

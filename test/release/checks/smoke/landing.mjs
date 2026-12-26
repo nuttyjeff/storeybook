@@ -25,7 +25,7 @@ async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,r
   if(process.env.SB_BOOK_RASTER&&!fallback)raster=true;
   const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
-  const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
+  const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error'&&!/oauth-protected-resource$/.test(m.location().url))pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
   await pg.addInitScript(([f,fb,ra,ti,fk,pr,rn,gx])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1');if(gx)localStorage.setItem('storeybook.bookGraphics',gx)}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti;if(fk)window.__SB_FAKE_MS=fk;if(pr)window.__SB_PROFILE=pr;if(rn)window.__SB_FAKE_RENDERER=rn},[force,fallback,raster,tier,fake,profile,renderer,gfx]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
 /* the book is up: faded in and, where it gets there within 30 s, at rest (no frames being drawn), so a first click is not queued behind frames on a
@@ -70,7 +70,7 @@ async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(
   /* and the rug's two images have arrived and are in use */
   let rug=await ev(pg,()=>window.sbLanding.rug);if(rug==='loading'){try{await pg.waitForFunction(()=>window.sbLanding.rug!=='loading',null,{timeout:20000})}catch(e){}rug=await ev(pg,()=>window.sbLanding.rug)}
   return {ok:!!px&&px[0]>40&&px[0]>px[2]+15&&rug==='loaded',mode,rug,cover:px,at:[Math.round(x),Math.round(y)]}}
-const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
+/* nor the browser's line about the AI Connector's address, which this folder is served without */const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
 /* the table lamp (owner, 13 Dec 2026): its switch's button, what is on top at its middle, and the scene's brightness on the cover (WebGL) */

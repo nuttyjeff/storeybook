@@ -207,7 +207,8 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
   - [ ] 1. Homes as a kind of building: the checks and consultants use the flats rules already approved (ARC-03, ARC-07, ARC-31, ARC-56, CNS-33 to CNS-39), and the interview asks for the plot ratio. Small.
   - [ ] 2. One home as one thing (type, number, area, mix), a real balcony with a floor and railing, home furniture, ready 2- and 3-bedroom layouts.
   - [ ] 3. A typical floor: homes round lifts and stairs, windows where rooms need them; an 8-storey block from one sentence.
-  - [ ] 4. Speed on tall buildings: one change on 40 floors takes 9 to 13 s, and larger ones stop at the 15 s limit. Useful for tall offices too.
+  - [x] 4. Speed on tall buildings: one change on 40 floors took 9 to 13 s, and larger ones stopped at the 15 s limit. Useful for tall offices too. **Built 26 Dec, after 5.2.0 (not released).** The checks now put each floor together once, keep a floor's answer while nothing on it changes, look only at what is near, and do not review the plan before a change again when they have just done so. Every answer compared with the old code to the letter. No check left out, the 15 s limit as it was. Checks `s-tall-quick` and `s-tall-same`.
+    - [ ] Left: a 40-storey office full of ducts and pipes (9,000 runs) is still the slowest. The heaviest parts are the quantities, the riser check and the joints between runs.
   - [ ] 5. Deck on its own floor plan (its items show on L1 today), car park ramp, pool with depth, facilities, several towers.
   - [ ] 6. Reading a brochure with the person's own AI: a set form (types, mix, floor arrangement, site, facilities, page numbers), a page to confirm, then drawing.
   - [ ] 7. Services for homes and the outside.
@@ -403,3 +404,31 @@ The faults are being fixed on ws/n15-faults. UI, quality of results and speed we
 - [ ] A corridor that runs past its last way out (ARC-08) is a must-fix now, and nothing cures it by itself: shorten the corridor to the last door it serves, or move a stair. Seen on an office of 38.1 x 25.4 m, 24.9 m past. Found 26 Dec 2026.
 - [ ] An open office behind a full row of rooms is reached only through a meeting room where no room of the row has 2 m to spare: it is said, and not mended. Found 26 Dec 2026.
 - [ ] The plan on screen keeps its windows to be picked in a wall that is drawn as glass; the sheets, elevations and 3D leave them out. Found 26 Dec 2026.
+- [ ] **One address can use up the connector's free allowance** (review of the 5.2.0 release, 26 Dec 2026). Sixty links from one address, each holding a 45 second call at once, use the day's free running time in about half an hour (worked out, not tried on Cloudflare). The connector then stops for everybody until 8 am; plans and the AI service go on, and no bill comes on the free plan. Done when: calls held at once are limited for one address and for the whole site, fairly for an office behind one address, and the README reckons with it.
+- [ ] **A second tab that hears "ended" late deletes the first tab's newer link key** (`aicOver`, same review). Needs a sleeping tab. The README's "a link is good only for the site it was made on" is not exact either: letters shown on the preview and typed at the live site gave a live token, after Allow.
+- [ ] **A plan closed and opened again at once from its file becomes a second plan in My plans** (26 Dec 2026). If the save of the closed tab is still under way, the guard takes the two for different plans and keeps both. Nothing is lost. Wait for the save before comparing. Seen in checks `mx-dt-d2-open` and `mx-dt-d2-saveas` on a busy machine.
+
+### Left over from the bug hunt of 26 December 2026
+
+Found while five sets of fixes were joined; none loses work. Made-up examples.
+
+- [ ] **The core always lies along the side of the entrance.** On a plot whose long side is not the street the plan is turned or made larger, which costs floor. Needs the planner to try other places for the core.
+- [ ] **Uses in one building are not kept to their own floors.** "Shops on the ground floor, a clinic on level 2 and offices for 100 on levels 3 to 5" has the right storeys and rooms, but the rooms go where they fit, and the reply says the levels were not used.
+- [ ] **Dormitories on a long narrow floor.** On 55 x 12 m, 6 of 10 rooms for 12 fit. The rest are named in the reply.
+- [ ] **Words in a brief that are still not read as meant.** "A restaurant for 80" and "a gym of 800 m2" as the whole brief open as an office with that room in it. "Make it 100" and "5 meeting rooms, 2 for 12 and 3 for 8" are said to be not used. After "remove all meeting rooms" the reply still names the first sentence as not used.
+- [ ] **A narrow strip closed beside a stair costs seats on a few sizes of floor.** Seen on 48.1 x 28.5 m.
+- [ ] **Things of no size are still drawn:** a wall, room or dimension whose points all lie in one place, and a fence of no height, from a damaged or hand-made file.
+- [ ] **The column grid cannot turn with a plan turned by an odd angle,** as its lines run only square to the screen. The app says so and what to do.
+- [ ] **IFC has no roof equipment,** though the roof plan and the lists now have it.
+- [ ] **Sheets smaller than 1:200 have no door or window marks.** The sheet says so. A list by room would help there.
+- [ ] **A room drawn inside another counts twice in two places:** the MIG check and the area written on the plan still use the larger room's whole outline. The schedule, the sheets and the take-off count it once.
+- [ ] **No exact distance for a move on a phone or an upright iPad,** where the measurements box is left out.
+- [ ] **Two scenes that already share a name keep it.** New ones no longer take a name in use.
+- [ ] **A thin white line shows at the eaves of a tiled roof** from some angles.
+- [ ] **Paint still changes a locked room.** Decide whether the padlock holds colour as well as place.
+- [ ] **An edited component on a floor that has only part of a copy** (its room on every floor, its furniture on one) is not filled in there. Only parts new in that edit are added.
+- [ ] **The build layer of the gate takes about a minute,** up from about 15 seconds, as four sets of checks in node joined it. Run them side by side, or only when their files changed.
+- [ ] **Offices over shops still have desks on the shop's floor** (review of the fixes, 26 Dec 2026). "Offices on levels 2 to 7, retail on the ground floor": the shop (60 m², a starting value) is on L1 and the open office is on every floor, L1 too, so on a small floor a few desks may not fit there. The reply says so. Better: the ground floor all shop, and the desks shared over the floors named. "Offices for 100 above shops" is also said to be not used for its 100.
+- [ ] **A programme or a brief alone does not hold a new tab.** With nothing drawn, the next file opened may take the tab after a reload. The plan is kept in My plans, as in 5.2.0. Better to open the file in a tab of its own.
+- [ ] **A plan file with a facade colour saved here and opened in 5.2.0 in the same browser** opens there as a separate plan. Only matters if the live site goes back a version.
+- [ ] **Two windows on one plan, both changing it within the same second.** In random sessions of two windows (60 sessions of 30 steps), 7 still end with something wrong: the two windows show other tabs, or, rarely, a thing drawn just as the other window added a floor is lost. Before the mends it was 17 of 60. One window alone lost nothing.
