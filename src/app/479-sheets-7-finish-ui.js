@@ -2,7 +2,9 @@
    Two places, the same two fields of a room (o.rno, o.fs; 478-sheets-7-rooms.js): Details, for the rooms selected on the plan, and beside the finishes schedule in the
    Sheets view, for a room of the page or every room of its name. An empty box means the starting value, which is shown grey in the box and starred on the sheet. */
 function dtFields(o,num){const F=FS_PART.map(([k,n])=>{const q=o.fs&&o.fs[k];let v='';try{const t={...o,fs:undefined};v=fsOf(t,k).v}catch(e){}return`<label>${n}<input type="text" data-dt="${k}" maxlength="60" value="${esc(q||'')}" placeholder="${esc(v)}" autocomplete="off"></label>`}).join('');return`<label class="full">Room number<input type="text" data-dt="no" maxlength="12" value="${esc(o.rno||'')}" placeholder="${esc(num)}" autocomplete="off"></label>${F}`}
-const dtHTML=o=>o.court?'':`<div class="sec">On the detailed drawings</div><div class="fld">${dtFields(o,rnNow(o))}</div><p class="muted" style="margin-top:6px">Finishes go on the finishes schedule. Grey words are starting values of this app, not chosen by anyone.</p>`;
+/* folded away until it is wanted, so that Details stays short; once opened it stays open for the next room */
+const DTU={open:false};document.addEventListener('toggle',e=>{if(e.target.id==='dt-more')DTU.open=e.target.open},true);
+const dtHTML=o=>o.court?'':`<details id="dt-more"${DTU.open?' open':''}><summary class="sec" style="cursor:pointer;min-height:44px;display:flex;align-items:center">▸ Room number and finishes</summary><div class="fld">${dtFields(o,rnNow(o))}</div><p class="muted" style="margin-top:6px">They go on the detailed drawings. Grey words are starting values of this app, not chosen by anyone.</p></details>`;
 /* one part of some rooms. '' goes back to the starting value */
 function dtSet(L,k,v){const t=fsTxt(v);L.forEach(o=>{const q=Object.assign({},o.fs);if(t)q[k]=t;else delete q[k];if(Object.keys(q).length)o.fs=q;else delete o.fs})}
 /* a typed number is tried first, so one that is taken costs no step of Undo. Gives why not, or '' */
