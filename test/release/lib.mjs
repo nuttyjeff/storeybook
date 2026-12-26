@@ -1,5 +1,5 @@
 /* shared helpers for the release checks */
-import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import {fileURLToPath} from 'url';
+import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import {fileURLToPath} from 'url';
 /* paths: this machine's defaults, or SB_ROOT / SB_OUT / SB_TOOLS (CI sets them; the repo's own node_modules when /opt/npm-tools is absent) */
 export const ROOT=process.env.SB_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 export const TOOLS=process.env.SB_TOOLS||(fs.existsSync('/opt/npm-tools/node_modules')?'/opt/npm-tools/':ROOT+'/');
@@ -33,9 +33,18 @@ const NO_FEEDBACK=host=>{const L=window.__sbNoFeedback=[],o=window.open;window.o
 /* the checks were written against the sample plan of 2025 and count things in it. The app's sample is a new office since 22 Dec 2026, so every page a test opens is
    handed the old one, which More > Load sample then opens (loadSample, src/app/410-sample-floor.js). smoke/office.mjs takes it away again to test the new one */
 const SAMPLE_2025=JSON.parse(fs.readFileSync(path.join(ROOT,'test/release/fixtures/sample-plan-2025.json'),'utf8'));
+/* SB_FONT=windows|wide|narrow: every page is opened with letters of another shape in place of the app's own, so that labels and buttons can be tried here as on
+   another computer. windows: as wide and as tall as Segoe UI (a line is 1.33 of the size, Inter's here is 1.21), which is not on Linux; wide: as wide as Verdana and
+   taller still; narrow: a tenth narrower than Calibri. Made from fonts of the test machine (Carlito, DejaVu Sans); where they are missing the page reports an error, which fails the check */
+const FONTS={windows:['Carlito Regular','Carlito Bold','106%','102%','23.7%'],wide:['DejaVu Sans','DejaVu Sans Bold','100%','110%','30%'],narrow:['Carlito Regular','Carlito Bold','90%','100%','25%']};
+const FONT_ON=async([l,bold,sizeAdjust,ascentOverride,descentOverride])=>{for(const[n,weight]of[[l,'1 500'],[bold,'501 1000']])for(const f of['Segoe UI Variable Text','Segoe UI']){const F=new FontFace(f,`local("${n}")`,{weight,sizeAdjust,ascentOverride,descentOverride});document.fonts.add(F);F.load().catch(()=>{window.__noFont=n;console.error('SB_FONT: '+n+' is not on this machine')})}};
+if(process.env.SB_FONT&&!FONTS[process.env.SB_FONT])throw new Error('SB_FONT is one of '+Object.keys(FONTS).join(', '));
 export async function browser(){const b=await PW[ENGINE].launch(ENGINE==='chromium'?{args:GL}:{});
   const wctx=c=>{const np=c.newPage.bind(c);c.newPage=async(...a)=>watch(await np(...a));return c};
-  const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);await c.addInitScript(l=>{window.__sbSample=l},SAMPLE_2025);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
+  const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=wctx(await nc(...a));if(FB_HOST)await c.addInitScript(NO_FEEDBACK,FB_HOST);await c.addInitScript(l=>{window.__sbSample=l},SAMPLE_2025);if(process.env.SB_FONT)await c.addInitScript(FONT_ON,FONTS[process.env.SB_FONT]);return c};const bp=b.newPage.bind(b);b.newPage=async(...a)=>watch(await bp(...a));return b}
+/* how busy this computer is, over ms: 0 idle, 1 all of it at work. From the processor's own counters, since the load average is always 0 on Windows (a check that went
+   by it took a PC with nine jobs on it for a quiet one: 26 Dec 2026) */
+export const busy=async(ms=2000)=>{const at=()=>os.cpus().reduce((a,c)=>{const t=c.times,all=t.user+t.nice+t.sys+t.idle+t.irq;return[a[0]+all-t.idle,a[1]+all]},[0,0]),a=at();await new Promise(r=>setTimeout(r,ms));const b=at();return Math.round((b[0]-a[0])/Math.max(1,b[1]-a[1])*100)/100};
 /* a picture of the one page used in the last 3 s. When several pages were busy at once (slices that run devices side by side) no picture is taken
    rather than a wrong one. The runner waits for the pictures at the end of each layer (flushShots). At most 80 per run */
 function shoot(r,page){if(process.env.SB_SHOTS==='0')return;const now=Date.now(),live=page&&!page.isClosed()?[page]:[...PAGES].filter(p=>!p.isClosed()&&now-p.__act<3000);

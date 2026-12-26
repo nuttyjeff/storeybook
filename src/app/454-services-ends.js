@@ -92,8 +92,13 @@ function svcEndsGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFlo
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svce-row]');if(!b)return;svcEndsGo(b.dataset.svceLid,+b.dataset.svceRow)});
 /* ---- labels that keep clear of each other ---- */
 const svcHitBox=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
-/* the box of a line of text centred at (cx, cy), turned by g degrees: about 0.6 of the font size a character */
-function svcTxtBox(cx,cy,txt,size,g){const hl=String(txt).length*size*0.31+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
+/* how wide a label is and how far apart lines of labels stand, in the letters this computer has: Windows' letters stand taller than those the sizes here were first set
+   with, and the names of risers listed under one another ran into each other there (26 Dec 2026). Never less than the 0.62 of the font size a character reckoned before */
+const svcTxtW=(txt,size)=>{txt=String(txt);return Math.max(txt.length*size*0.62,roomTxtPx(txt)*size/13)};
+var svcTxtHs=0;
+function svcLineH(px){if(!svcTxtHs){roomTxtPx('Hg');const m=roomTxtCv.measureText('Hg'),h=(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)/13;svcTxtHs=h>0.5&&h<3?h:1.3}return Math.max(px*1.3,Math.ceil(px*svcTxtHs))}
+/* the box of a line of text centred at (cx, cy), turned by g degrees */
+function svcTxtBox(cx,cy,txt,size,g){const hl=svcTxtW(txt,size)/2+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
 /* room names, areas and the ceiling line under them, where the plan writes them (130-rendering.js) */
 function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
   S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const B=svcRoomLblBox(o,roomLblC(o));if(B)out.push(B)});return out}
@@ -101,8 +106,8 @@ function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
 function svcRoomLblBox(o,c){const f=roomTxtFit(o,c);if(!f)return null;const y1=f.top+f.h+(LY('labels')&&o.fc!=null?13:0),w=LY('labels')&&o.fc!=null?Math.max(f.w,50):f.w;return{x0:c[0]-fs(w+3),y0:c[1]+fs(f.top-1),x1:c[0]+fs(w+3),y1:c[1]+fs(y1+1),room:o.id}}
 /* the risers' labels: each beside its riser; risers whose labels would run into each other or into a neighbour are listed one under another to the
    right of the group, each name with a thin leader to its riser. Gives the SVG and the boxes it takes */
-function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(13),gap=fs(4);
-  const it=R.map(o=>{const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,ey=Math.abs(Math.sin(g))*o.w/2+Math.abs(Math.cos(g))*o.d/2,txt=o.label||SVC_SYS[svcSys(o)].code+' riser',tw=txt.length*f*0.62;
+function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(svcLineH(10)),gap=fs(4);
+  const it=R.map(o=>{const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,ey=Math.abs(Math.sin(g))*o.w/2+Math.abs(Math.cos(g))*o.d/2,txt=o.label||SVC_SYS[svcSys(o)].code+' riser',tw=svcTxtW(txt,f);
     return{o,ex,ey,txt,tw,body:{x0:o.x-ex-gap,y0:o.y-ey-gap,x1:o.x+ex+gap,y1:o.y+ey+gap},lbl:{x0:o.x+ex+gap,y0:o.y-lh/2,x1:o.x+ex+gap+tw,y1:o.y+lh/2}}});
   /* groups: a label that would touch another riser or another riser's label */
   const grp=it.map((_,i)=>i),find=i=>grp[i]===i?i:(grp[i]=find(grp[i]));
