@@ -148,7 +148,7 @@ ${isCeil(o)?`<label>Unit rate<input type="number" data-f="rate" value="${o.rate=
       <p class="muted" style="margin-top:8px">The plot's outline, drawn on the ground floor. Drag a point to move it, Alt-click a point to remove it. The setback is optional: StoreyBook never picks one, so type the one that applies to this site. The Schedule tab shows the site area and gross plot ratio.</p><div class="row"><button class="btn sm primary" type="button" data-u="plotbuild">Build on this plot…</button><button class="btn sm" type="button" data-act="addpt">Add points</button></div>${cmdRow}`}
     else if(isPaving(o))h=pvDetails(o)+rotRow+cmdRow;
     else if(o.t==='wall'&&o.site){const sg=wallSegs(o);const tot=sg.reduce((a,[p,q])=>a+Math.hypot(q[0]-p[0],q[1]-p[1]),0);const R=o.site==='road';
-      h=`<p class="big">${R?'Road':'Fence'}</p><p class="muted">${sg.length} ${sg.length===1?'segment':'segments'}${o.closed?' · closed boundary':''} · ground floor</p><div class="fld" style="margin-top:10px">${R?`<label>Width (mm)<input type="number" data-f="th" value="${r1(o.th||0)}" step="500"></label>`:`<label>Height (mm)<input type="number" data-f="h" value="${r1(o.h||2400)}" step="100"></label>`}<span></span></div>
+      h=`<p class="big">${R?'Road':'Fence'}</p><p class="muted">${sg.length} ${sg.length===1?'segment':'segments'}${o.closed?' · closed boundary':''} · ground floor</p><div class="fld" style="margin-top:10px">${R?`<label>Width (mm)<input type="number" data-f="th" value="${r1(o.th||0)}" step="500"></label>`:`<label>Height (mm)<input type="number" data-f="h" value="${r1(o.h||2400)}" step="100"></label>`}${grndWayHTML(o)}</div>
       <div class="sec">Measures</div><dl class="kv"><dt>Total length</dt><dd>${fmt(tot)} mm</dd>${R?`<dt>Area</dt><dd>${(tot*(o.th||0)/1e6).toFixed(0)} m²</dd>`:o.closed?`<dt>Site area inside</dt><dd>${(Math.abs(polyArea(wallPathPts(o)))/1e6).toFixed(0)} m²</dd>`:''}</dl>
       <label class="chk" style="margin:8px 0"><input type="checkbox" data-f="curve" ${o.spline?'checked':''}>Smooth curve through the points</label><div class="row"><button class="btn sm" type="button" data-act="addpt">Add points</button></div><p class="muted" style="margin-top:8px">Drag a point to move it. Alt-click a point to remove it. ${R?'':'A closed fence marks the site; everything inside is grass unless a road or the building covers it.'}</p>${rotRow}${cmdRow}`}
     else if(o.t==='wall'){const sg=wallSegs(o);const tot=sg.reduce((a,[p,q])=>a+Math.hypot(q[0]-p[0],q[1]-p[1]),0);
@@ -185,7 +185,7 @@ $('#p-sel').addEventListener('input',e=>{
   if(e.target.type==='number'&&(e.target.validity.badInput||num(e.target.value,0)<0&&edMin(o,f)))return;
   if(!editSession){pushPast(snapState());future=[];editSession=true;edWall=null;edFirst=f==='name'&&o.t==='room'&&!roofMode?rmFirst(S,o)&&o.id:null}
   const v=e.target.value;
-  if(pvField(o,f,e.target.value,e.target))return;
+  if(pvField(o,f,e.target.value,e.target)||grndField(o,f,e.target.value))return;
   if(f==='curve'&&o.t==='wall'){if(e.target.checked){o.spline=true;o.bulge=[]}else delete o.spline;markDirty();clashDirty=true;render();renderInspector();return}
   if(f==='ment'&&o.t==='room'){if(v)o.ent=v;else delete o.ent;markDirty();render();renderInspector();return}
   if(o.t==='item'){
