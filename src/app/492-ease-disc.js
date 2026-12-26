@@ -7,7 +7,7 @@
 var DISC_VIEW='',DISC_OF=DISC_OF||[];
 /* Everything as the person's own choice is stored as 'all' (an older version reads it as Everything too). A whole building the app designed that was stored with Everything and no such choice opens from its
    file in Architecture: twelve offices opened with every duct, pipe and cable over the rooms and the key on the building (26 Dec 2026) */
-const discFile=p=>p.lookDisc===''&&p.design&&discHas(p)?undefined:p.lookDisc;
+
 const DISC_N={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire'};
 var DISC_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',drm:'fire',wrm:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'},
   DISC_CEIL={fan:['mech'],fcu:['mech'],fcuw:['mech'],grille:['mech'],grillr:['mech'],det:['fire'],spr:['fire'],/* the lights are the electrical engineer's (owner, 23 Dec 2026, T4) */panel:['elec'],linear:['elec'],dl:['elec'],pend:['elec'],spk:['elec'],wap:['elec'],pir:['elec'],cctv:['elec'],cctvb:['elec']},
@@ -28,6 +28,7 @@ const discHas=p=>{const f=L=>(L||[]).some(o=>o&&(o.t==='trunk'||o.t==='item'&&(i
    own in t.show while another is on screen. While the ways out are being marked, the view from before counts */
 const discNow=()=>EXM.on&&EXM.disc!=null?EXM.disc:/* and while an AI shows another (605) */SHW&&SHW.line?shwDisc():DISC_VIEW||(DISC_ALL?'all':'');
 var DISC_ALL=false;/* Everything is on show because the person picked it */
+const /* the view a file asks for */discFile=p=>p.lookDisc===''&&p.design&&discHas(p)?undefined:p.lookDisc;
 function discOut(p,t){t=t||(p===S?curTab:tabs.find(q=>q.S===p)||(p.pid?p.pid===S.pid?curTab:tabs.find(q=>q.S&&q.S.pid===p.pid):null));if(!t)return p;const v=t===curTab?discNow():t.show!==undefined?t.show:p.lookDisc,on=v!==undefined&&(!!v&&v!=='all'||discHas(p)&&!(v===''&&p.design));
   if(on?p.lookDisc===v:p.lookDisc===undefined)return p;const q=Object.assign({},p);delete q.lookDisc;if(on)q.lookDisc=v;return q}
 /* a plan comes on screen: as it was left */
