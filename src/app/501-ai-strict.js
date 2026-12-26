@@ -3,7 +3,7 @@
 /* the commands that draw or change things on one floor: a "floor" named with one is the floor it is done on, and the floor that was open is opened again */
 const AI_ON_FLOOR=new Set('room wall place door window windows array column beam text carpentry conference_room trunk dimension service riser device move rotate duplicate delete group ungroup paint zone delete_room clear_floor'.split(' '));
 /* opens that floor. The floor to go back to, or null when it is open already */
-function aiFloorFor(d,c){if(c.floor==null||c.floor===''||d==='delete'&&c.all!=null||c._blk||c._q||!AI_ON_FLOOR.has(d)||c.floors!=null&&d==='room')return null;if(/^roof$/i.test(String(c.floor))){if(roofMode)return null;const was=S.bld.active;switchFloor('roof');return was}
+function aiFloorFor(d,c){/* things named by id by a linked AI: the floor they are on (583-ai-connector-find.js) */if(c._at!=null){if(roofMode||c._at===S.bld.active||!S.bld.levels.some(l=>l.id===c._at))return null;const was=S.bld.active;switchFloor(c._at,true);return was}if(c.floor==null||c.floor===''||d==='delete'&&c.all!=null||c._blk||c._q||!AI_ON_FLOOR.has(d)||c.floors!=null&&d==='room')return null;if(/^roof$/i.test(String(c.floor))){if(roofMode)return null;const was=S.bld.active;switchFloor('roof');return was}
   const l=aiLevelByName(c.floor);if(!l)throw new Error(`no floor ${c.floor}: there is ${b0()}`);if(!roofMode&&l.id===S.bld.active)return null;const was=roofMode?'roof':S.bld.active;switchFloor(l.id,true);return was}
 const aiIsNum=v=>v!=null&&v!==''&&typeof v!=='boolean'&&!Array.isArray(v)&&isFinite(+v);
 /* c: the command, given back as it is to be run. not: a part of it left out, with the reason */
