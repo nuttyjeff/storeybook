@@ -3,11 +3,12 @@
 var tabs=[],curTab=null;
 /* Roof mode belongs to the plan on screen. Leave it before the screen shows another plan, or the next plan is taken for a roof and its rooms are lost (found by the rules layer, 15 Nov 2026; the fault dates from before 5.0.0) */
 function leaveRoof(){if(roofMode){try{exitRoof()}catch(e){roofMode=false;roofRefObjs=[]}}}
-function captureTab(){if(!curTab)return;clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);Object.assign(curTab,{S,sel,fileHandle,dirty,past,future,pdfDoc,pdfName,V:{x:V.x,y:V.y,k:V.k}})}
+/* a line in hand is put down first, so that it is in the copy that is stored and the tab knows it was changed */function captureTab(){if(!curTab)return;lineKeep();clearTimeout(asT);saveTabData(curTab,AI.pending?AI.pending.pre.S:S);Object.assign(curTab,{S,sel,fileHandle,dirty,past,future,pdfDoc,pdfName,V:{x:V.x,y:V.y,k:V.k}})}
 function applyTab(t){
   /* whatever the caller did, the plan coming on screen is never opened as a roof */if(roofMode){roofMode=false;roofRefObjs=[]}
   /* an AI preview belongs to the plan it was made on: it is parked with that tab and comes back with it */
   if(curTab&&curTab!==t&&AI.pending){curTab.aiPend=AI.pending;AI.pending=null;if(cmp&&cmp.snapId==null)cmp=null}
+  /* a line in the plan of a tab that has gone goes with it: put down now, it stored that tab again */if(curTab&&!tabs.includes(curTab))polyPts=null;
   if(WALK.on)walkStop(true);if(tool!=='select')setTool('select');calib=null;detBox=false;underMove=false;if(walkPick)walkPickEnd();
   /* hidden objects, an open group and the last typed-over step belong to the plan being left */if(typeof SU!=='undefined'&&SU){if(SU.gctx)try{suGroupLeave()}catch(e){}SU.gctx=null;SU.cedit=null;SU.last=null;SU.typed='';SU.fut=null;if(curTab&&curTab!==t){curTab.suHidden=SU.hidden;SU.hidden=t.suHidden||new Set();SU.views=[]}}
   const show=t===curTab||t.show===undefined?t.S.lookDisc:t.show;if(curTab&&curTab!==t)curTab.show=discNow();
@@ -29,14 +30,14 @@ const curUntouched=()=>!planWork(S)&&!past.length&&!fileHandle&&(!S.name||/^Unti
 /* always: a new tab is what the person asked for (the + button, New plan), so it is added even when the open plan is still empty.
    Without it (opening a file, the sample), an empty untouched tab is reused instead of leaving a stray blank one behind */
 function newTab(plan,always){
-  leaveRoof();
+  lineKeep();leaveRoof();
   if(always&&plan.name==='Untitled plan'){const used=new Set(tabs.map(t=>(t===curTab?S:t.S).name));let n=2;if(used.has(plan.name)){while(used.has('Untitled plan '+n))n++;plan.name='Untitled plan '+n}}
   if(!always&&curTab&&curUntouched()){curTab.V=null;curTab.S=plan;applyTab(Object.assign(curTab,{S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,V:null}));autosave();return curTab}
   leaveRoof();captureTab();/* its floors have their ids before it is stored, so every copy of it has the same */ensureBld(plan);const t={id:uid(),S:plan,sel:new Set(),past:[],future:[],dirty:false,fileHandle:null,pdfDoc:null,pdfName:'',V:null};
   tabs.splice(tabs.indexOf(curTab)+1,0,t);saveTabData(t,plan);applyTab(t);return t;
 }
 function switchTab(t){if(!t||t===curTab)return;leaveRoof();captureTab();applyTab(t)}
-function closeTab(t){
+function closeTab(t){if(t===curTab)lineKeep();
   /* what another window has done in it and this one has not heard of yet goes with it, not away */{const k='osk-tab-'+t.id,now=store.off?null:store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k])try{syncApply(t,now)}catch(e){console.error('sync',e)}}
   const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
   if(isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
