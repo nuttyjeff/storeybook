@@ -10,13 +10,17 @@ function turnObj(o,cx,cy,deg){const n=d=>((d%360)+360)%360;
 function turnPlan(deg,quiet){deg=((deg+180)%360+360)%360-180;if(!deg||!isFinite(deg))return false;leaveRoof();checkpoint();syncFloorOut(S);const b=S.bld;
   /* only finite corners count: one damaged object must not send every other one to NaN */const pts=[];S.objs.forEach(o=>{const q=objBox(o);if([q.x0,q.y0,q.x1,q.y1].every(isFinite))pts.push([q.x0,q.y0],[q.x1,q.y1])});const u=S.underlay;if(!pts.length&&u&&u.src)pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp]);const bb=pts.length?bboxPts(pts):{x0:0,y0:0,x1:0,y1:0},cx=Math.round((bb.x0+bb.x1)/2),cy=Math.round((bb.y0+bb.y1)/2);
   [b.typical,b.cores,b.roofFit].concat(b.levels.map(l=>l.base),b.levels.map(l=>l.fit)).forEach(a=>{if(Array.isArray(a))a.forEach(o=>turnObj(o,cx,cy,deg))});syncFloorIn(S);
-  (S.pins||[]).forEach(p=>{const q=rotPt(p.x,p.y,cx,cy,deg);p.x=q[0];p.y=q[1]});(S.guides||[]).forEach(g=>{g.a=rotPt(g.a[0],g.a[1],cx,cy,deg);g.b=rotPt(g.b[0],g.b[1],cx,cy,deg)});if(S.section&&S.section.a&&S.section.b){S.section.a=rotPt(S.section.a[0],S.section.a[1],cx,cy,deg);S.section.b=rotPt(S.section.b[0],S.section.b[1],cx,cy,deg)}
+  (S.pins||[]).forEach(p=>{const q=rotPt(p.x,p.y,cx,cy,deg);p.x=q[0];p.y=q[1]});(S.guides||[]).forEach(g=>{g.a=rotPt(g.a[0],g.a[1],cx,cy,deg);g.b=rotPt(g.b[0],g.b[1],cx,cy,deg)});if(S.section&&S.section.a&&S.section.b){S.section.a=rotPt(S.section.a[0],S.section.a[1],cx,cy,deg);S.section.b=rotPt(S.section.b[0],S.section.b[1],cx,cy,deg);/* and the second cut */const q=S.section.b2;if(q&&q.a&&q.b){q.a=rotPt(q.a[0],q.a[1],cx,cy,deg);q.b=rotPt(q.b[0],q.b[1],cx,cy,deg)}}
+  const gridOff=turnGrid(b,cx,cy,deg);
   if(u){const w=u.w*u.mpp,h=u.h*u.mpp,c=rotPt(u.x+w/2,u.y+h/2,cx,cy,deg);u.x=c[0]-w/2;u.y=c[1]-h/2;u.rot=+((((u.rot||0)+deg)%360+360)%360).toFixed(3);if(!u.rot)delete u.rot}
   S.north=+(((num(S.north,0)+deg)%360+360)%360).toFixed(3);
   if(S.site){const r0=(S.site.r||0),r1=r0-deg,R=(a,x,y)=>{const t=a*Math.PI/180,c=Math.cos(t),n=Math.sin(t);return[x*c-y*n,x*n+y*c]},p0=R(r0,cx,cy),p1=R(r1,cx,cy);S.site=Object.assign({},S.site,{r:+(((r1%360)+360)%360).toFixed(3),x:Math.round((S.site.x||0)+p0[0]-p1[0]),y:Math.round((S.site.y||0)+p0[1]-p1[1])})}
   const ax=+(((num(S.axes,0)+deg+180)%360+360)%360-180).toFixed(3);if(ax)S.axes=ax;else delete S.axes;
   sel.clear();clashDirty=true;markDirty();try{syncUnder();drawNorth();if(SUN.on)applySun();campusUI()}catch(e){}fit();if(is3D)build3D();renderInspector();axesUI();
-  if(!quiet)toast(`Plan turned ${+Math.abs(deg).toFixed(2)}° ${deg>0?'clockwise':'anticlockwise'}. North and the campus position turned with it, so nothing has moved on site`);return true}
+  if(!quiet)toast(`Plan turned ${+Math.abs(deg).toFixed(2)}° ${deg>0?'clockwise':'anticlockwise'}. North and the campus position turned with it, so nothing has moved on site${gridOff?'. The column grid lines stay square to the screen, so they no longer run through the columns: apply the grid again, or remove it':''}`);return true}
+/* the column grid's lines turn with the plan by quarter turns: those across become those down. By any other angle they cannot, as they only run square to the screen: true then */
+function turnGrid(b,cx,cy,deg){const g=b&&b.grid;if(!g||!Array.isArray(g.X)||!Array.isArray(g.Y)||!g.X.length||!g.Y.length)return false;if(deg%90)return true;const T=(x,y)=>rotPt(x,y,cx,cy,deg).map(Math.round),up=L=>L.sort((p,q)=>p-q),x0=g.X[0],y0=g.Y[0],swap=deg%180!==0,X=up(swap?g.Y.map(y=>T(x0,y)[0]):g.X.map(x=>T(x,y0)[0])),Y=up(swap?g.X.map(x=>T(x,y0)[1]):g.Y.map(y=>T(x0,y)[1]));
+  b.grid=Object.assign({},g,{X,Y});if(b.gridSpec)b.gridSpec=Object.assign({},b.gridSpec,{xs:strBays(X),ys:strBays(Y),ox:X[0],oy:Y[0]});return false}
 /* the angle that makes the wall or room edge nearest a point level or upright, by the smaller turn */
 function axesFromPoint(w,tol){let best=null;S.objs.forEach(o=>{if((o.t!=='wall'&&o.t!=='room')||!o.pts||!visible(o))return;const P=o.pts,n=o.t==='room'?P.length:P.length-1;for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%P.length],vx=c[0]-a[0],vy=c[1]-a[1],L=vx*vx+vy*vy;if(L<250000)continue;const t=Math.max(0,Math.min(1,((w[0]-a[0])*vx+(w[1]-a[1])*vy)/L)),d=Math.hypot(w[0]-(a[0]+vx*t),w[1]-(a[1]+vy*t));if(d<=tol&&(!best||d<best.d))best={d,ang:Math.atan2(vy,vx)*180/Math.PI,a,b:c}}});
   if(!best)return null;let t=((best.ang%90)+90)%90;if(t>45)t-=90;return{turn:+(-t).toFixed(3),a:best.a,b:best.b}}
@@ -75,8 +79,9 @@ function rotateSel(deg){
 /* Delete: the section line, else the selected pin, else the selection */
 function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');return}
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
-  if(!sel.size)return;deleteSel();toast('Deleted')}
-function deleteSel(kit){if(!sel.size)return;checkpoint();const l=selList(),gone=new Set(sel);if(kit)roomKit(l).forEach(o=>gone.add(o.id));const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector()}
+  if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted')}
+/* how many went. The padlock holds rooms and walls picked with other things as well (a group, Select all) */
+function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit)roomKit(l).forEach(o=>gone.add(o.id));const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
 let clip=null,pasteN=0;
 function copySel(){let l=selList();if(!l.length)return false;l=l.concat(roomKit(l));clip=clone(l);pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
 function pasteClip(atCursor){
@@ -91,8 +96,8 @@ function pasteClip(atCursor){
   addObjs(out,true);
 }
 function duplicateSel(){let l=selList();if(!l.length)return;l=l.concat(roomKit(l));const keep=clip;clip=clone(l);pasteN=0;pasteClip(false);clip=keep}
-function groupSel(){const l=selList();if(l.length<2)return toast('Select two or more objects to group');checkpoint();const g=uid();l.forEach(o=>o.gid=g);render();renderInspector();toast('Grouped')}
-function ungroupSel(){const l=selList();if(!l.some(o=>o.gid))return;checkpoint();l.forEach(o=>o.gid=null);render();renderInspector();toast('Ungrouped')}
+function groupSel(){const l=selList();if(l.length<2)return toast('Select two or more objects to group');checkpoint();suGroupIds(l,uid());render();renderInspector();toast('Grouped')}
+function ungroupSel(){const l=selList();if(!l.some(o=>o.gid))return;checkpoint();suUngroupIds(l);render();renderInspector();toast('Ungrouped')}
 /* the doors and windows (and what hangs on the face of a wall that moves by itself) in the walls of a list: found on the walls' own lines. A drawn wall that is not in the list keeps what sits in it */
 function openingsOf(list,have,copy){const W=list.filter(o=>(o.t==='room'&&!o.nowall||o.t==='wall'&&!o.site)&&o.pts);if(!W.length)return[];const runs=o=>o.t==='wall'?(q=>o.closed?q.concat([q[0]]):q)(wallPathPts(o)):o.pts.concat([o.pts[0]]),
   near=(o,q,reach)=>{for(let i=0;i<q.length-1;i++)if(segDist(o.x,o.y,q[i],q[i+1])<=reach)return true;return false},
@@ -100,27 +105,36 @@ function openingsOf(list,have,copy){const W=list.filter(o=>(o.t==='room'&&!o.now
   /* a room that stays behind keeps an opening that is nearer its own edge (a copy laid half over the first) */rooms=S.objs.filter(o=>o.t==='room'&&!o.nowall&&!ids.has(o.id)&&o.pts).map(runs),own=o=>{const m=Math.min(...mine.map(([q])=>off(o,q)));return!rooms.some(q=>off(o,q)<m-30)};
   return S.objs.filter(o=>o.t==='item'&&!have.has(o.id)&&visible(o)&&(isOpening(o)?mine.some(([q,t])=>near(o,q,Math.max(250,t+100,(o.d||0)/2+150)))&&own(o)&&(copy||!others.some(([q,t])=>near(o,q,t+30))):isWallMount(o)&&mine.some(([q,t,k])=>k==='wall'&&near(o,q,t+(o.d||0)/2+40))))}
 /* a room takes what stands in it: moving or turning a room moves the furniture inside its outline (and anything a template put there), and a room or a wall takes the doors and windows in it, as a SketchUp face takes what is glued to it. One that also sits in a drawn wall that stays behind stays with that wall. Hold nothing extra: select the furniture itself to move it alone */
-function carried(list,any){const have=new Set(list.map(o=>o.id)),out=[];list.forEach(r=>{if(r.t!=='room'||(!any&&fixed(r))||!r.pts)return;S.objs.forEach(o=>{if(o.t!=='item'||have.has(o.id)||isOpening(o)||!visible(o))return;if(o.tp===r.id||pointInPoly(o.x,o.y,r.pts)){have.add(o.id);out.push(o)}})});openingsOf(list.filter(o=>any||!fixed(o)),have,any).forEach(o=>{have.add(o.id);out.push(o)});/* and a niche or panel takes the display on it (491-ease-carry.js) */return out.concat(carpRiders(list,have))}
+function carried(list,any){const have=new Set(list.map(o=>o.id)),out=[];/* a room that follows a closed wall takes that wall with it, or it would jump back to it at the next Undo or start (26 Dec 2026) */const walls=[];list.forEach(r=>{if(r.t!=='room'||!r.link||!any&&fixed(r)||have.has(r.link))return;const w=byId(r.link);if(w&&w.t==='wall'&&w.closed){have.add(w.id);walls.push(w);out.push(w)}});list.forEach(r=>{if(r.t!=='room'||(!any&&fixed(r))||!r.pts)return;S.objs.forEach(o=>{if(o.t!=='item'||have.has(o.id)||isOpening(o)||!visible(o))return;if(o.tp===r.id||pointInPoly(o.x,o.y,r.pts)){have.add(o.id);out.push(o)}})});openingsOf(list.filter(o=>any||!fixed(o)).concat(walls),have,any).forEach(o=>{have.add(o.id);out.push(o)});/* and a niche or panel takes the display on it (491-ease-carry.js) */return out.concat(carpRiders(list,have))}
 /* everything that belongs to the rooms in a list: the furniture inside them, what a template put there, and the doors and windows on their outline. Used by copy, cut and duplicate, so a room always arrives with its contents */
 function roomKit(list){return carried(list,true)}
 function nudge(dx,dy){let l=selList().filter(o=>!fixed(o));if(!l.length)return;l=l.concat(carried(l));checkpoint();const orig=l.map(o=>[o.id,clone(o)]);l.forEach(o=>moveObj(o,clone(o),dx,dy));seatWindows(orig,dx,dy);clashDirty=true;render();renderInspector()}
 function alignSel(how){
-  const l=selList();if(l.length<2)return;checkpoint();const B=unionBox(l),on=new Set(l.map(o=>o.id)),/* each room or wall with what is in it, as every other move */mv=(o,dx,dy)=>{if(dx||dy)[o].concat(carried([o]).filter(x=>!on.has(x.id))).forEach(x=>moveObj(x,clone(x),dx,dy))};
-  if(how==='dh'||how==='dv'){const ax=how==='dh';const s=l.map(o=>({o,b:objBox(o)})).sort((p,q)=>ax?p.b.x0-q.b.x0:p.b.y0-q.b.y0);const tot=s.reduce((a,p)=>a+(ax?p.b.x1-p.b.x0:p.b.y1-p.b.y0),0);const gap=((ax?B.x1-B.x0:B.y1-B.y0)-tot)/(s.length-1);let pos=ax?B.x0:B.y0;s.forEach(p=>{const d=pos-(ax?p.b.x0:p.b.y0);mv(p.o,ax?d:0,ax?0:d);pos+=(ax?p.b.x1-p.b.x0:p.b.y1-p.b.y0)+gap})}
-  else l.forEach(o=>{const b=objBox(o);let dx=0,dy=0;if(how==='l')dx=B.x0-b.x0;if(how==='r')dx=B.x1-b.x1;if(how==='c')dx=(B.x0+B.x1)/2-(b.x0+b.x1)/2;if(how==='t')dy=B.y0-b.y0;if(how==='b')dy=B.y1-b.y1;if(how==='m')dy=(B.y0+B.y1)/2-(b.y0+b.y1)/2;mv(o,dx,dy)});
+  /* a group or a set lines up as one thing, by the box round it (26 Dec 2026: its parts were pulled apart), unless it is open for editing. The padlock holds rooms and walls here too */
+  const all=selList(),l=all.filter(o=>!fixed(o));if(all.length<2)return;if(l.length<all.length)lockMsg();const G=new Map(),open=typeof SU!=='undefined'&&SU&&SU.gctx;l.forEach(o=>{const k=o.gid&&o.gid!==open?'g'+o.gid:'o'+o.id;if(!G.has(k))G.set(k,[]);G.get(k).push(o)});const U=[...G.values()];if(!U.length)return;if(U.length<2&&l.length===all.length)return toast('That is one group. Pick something else with it to line them up');
+  checkpoint();const B=unionBox(all),on=new Set(all.map(o=>o.id)),went=new Set(),/* each room or wall with what is in it, as every other move */mv=(u,dx,dy)=>{if(dx||dy)u.concat(carried(u).filter(x=>!on.has(x.id)&&!went.has(x.id))).forEach(x=>{went.add(x.id);moveObj(x,clone(x),dx,dy)})};
+  if(how==='dh'||how==='dv'){const ax=how==='dh';const s=U.map(o=>({o,b:unionBox(o)})).sort((p,q)=>ax?p.b.x0-q.b.x0:p.b.y0-q.b.y0);const tot=s.reduce((a,p)=>a+(ax?p.b.x1-p.b.x0:p.b.y1-p.b.y0),0);const gap=((ax?B.x1-B.x0:B.y1-B.y0)-tot)/Math.max(1,s.length-1);let pos=ax?B.x0:B.y0;s.forEach(p=>{const d=pos-(ax?p.b.x0:p.b.y0);mv(p.o,ax?d:0,ax?0:d);pos+=(ax?p.b.x1-p.b.x0:p.b.y1-p.b.y0)+gap})}
+  else U.forEach(o=>{const b=unionBox(o);let dx=0,dy=0;if(how==='l')dx=B.x0-b.x0;if(how==='r')dx=B.x1-b.x1;if(how==='c')dx=(B.x0+B.x1)/2-(b.x0+b.x1)/2;if(how==='t')dy=B.y0-b.y0;if(how==='b')dy=B.y1-b.y1;if(how==='m')dy=(B.y0+B.y1)/2-(b.y0+b.y1)/2;mv(o,dx,dy)});
   clashDirty=true;render();renderInspector();
 }
-/* build or rebuild a parametric array from a template; members carry o.arr so the array can be edited later */
-function buildArray(template,def,arrId){
-  arrId=arrId||uid();
+/* the angle an array lies at. Each single member knows how it was turned when the array was made (arr.r); two members of a set tell it by the way their cells run. It counts only if the members
+   do stand on such a grid: a chair turned where it stands leaves the array as it was */
+function arrAngle(member,mem){const a=member.arr,N=v=>((v%360)+360)%360;if(a.set){for(const p of mem)for(const q of mem){if(p===q||!p.arr.cell||!q.arr.cell||String(p.arr.off)!==String(q.arr.off)||p.code!==q.code)continue;const dx=(q.arr.cell[1]-p.arr.cell[1])*(a.w+a.gx),dy=(q.arr.cell[0]-p.arr.cell[0])*(a.d+a.gy);if(Math.hypot(dx,dy)<1)continue;
+      const t=(Math.atan2(q.y-p.y,q.x-p.x)-Math.atan2(dy,dx))*180/Math.PI;return Math.abs(Math.hypot(q.x-p.x,q.y-p.y)-Math.hypot(dx,dy))>5?0:Math.abs(t)<0.05?0:+N(t).toFixed(2)}return 0}
+  const px=a.w+a.gx,py=a.d+a.gy,fits=t=>{const Q=mem.map(o=>rotPt(o.x,o.y,0,0,-t)),x0=Math.min(...Q.map(p=>p[0])),y0=Math.min(...Q.map(p=>p[1]));return Q.every(p=>{const c=(p[0]-x0)/px,r=(p[1]-y0)/py;return Math.abs(c-Math.round(c))*px<5&&Math.abs(r-Math.round(r))*py<5&&Math.round(c)<a.cols&&Math.round(r)<a.rows})};
+  const t=+N((member.r||0)-(a.r||0)).toFixed(3);return!t||fits(0)||!fits(t)?0:t}
+const arrLie=(x,y,th)=>{const p=rotPt(x,y,0,0,th);return{x:Math.round(p[0]),y:Math.round(p[1])}};
+/* build or rebuild a parametric array from a template; members carry o.arr so the array can be edited later. th: the angle it lies at; ox, oy are then the first cell as it is turned back by that */
+function buildArray(template,def,arrId,th){
+  arrId=arrId||uid();th=th||0;
   const w=Math.max(1,def.w),d=Math.max(1,def.d),rows=Math.max(1,def.rows|0),cols=Math.max(1,def.cols|0);
   const px=w+def.gx,py=d+def.gy,out=[];
   if(def.set&&Array.isArray(template)){/* a set array: template is the members of one cell, each with its offset from the cell corner */
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const gm={};template.forEach(t=>{const n=clone(t);n.id=uid();if(t.gid){gm[t.gid]=gm[t.gid]||uid();n.gid=gm[t.gid]}const off=(t.arr&&t.arr.off)||[0,0];
-      n.x=Math.round(def.ox+off[0]+c*px);n.y=Math.round(def.oy+off[1]+r*py);n.arr={id:arrId,rows,cols,gx:def.gx,gy:def.gy,w,d,ox:def.ox,oy:def.oy,r:0,set:template.length,cell:[r,c],off:off.slice()};out.push(n)})}
+      n.x=Math.round(def.ox+off[0]+c*px);n.y=Math.round(def.oy+off[1]+r*py);if(th)Object.assign(n,arrLie(def.ox+off[0]+c*px,def.oy+off[1]+r*py,th));n.arr={id:arrId,rows,cols,gx:def.gx,gy:def.gy,w,d,ox:def.ox,oy:def.oy,r:0,set:template.length,cell:[r,c],off:off.slice()};out.push(n)})}
     return out}
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const n=clone(template);n.id=uid();n.w=w;n.d=d;n.x=Math.round(def.ox+c*px);n.y=Math.round(def.oy+r*py);n.gid=null;
-    n.arr={id:arrId,rows,cols,gx:def.gx,gy:def.gy,w,d,ox:def.ox,oy:def.oy,r:template.r||0};out.push(n)}
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const n=clone(template);n.id=uid();n.w=w;n.d=d;n.x=Math.round(def.ox+c*px);n.y=Math.round(def.oy+r*py);if(th)Object.assign(n,arrLie(def.ox+c*px,def.oy+r*py,th));n.gid=null;
+    n.arr={id:arrId,rows,cols,gx:def.gx,gy:def.gy,w,d,ox:def.ox,oy:def.oy,r:+(((template.r||0)-th+360)%360).toFixed(3)};out.push(n)}
   return out;
 }
 function makeColArray(base,rows,cols,gx,gy){
@@ -131,16 +145,16 @@ function makeColArray(base,rows,cols,gx,gy){
 function editArray(member,changes){
   const arrId=member.arr.id;const mem=S.objs.filter(o=>o.arr&&o.arr.id===arrId);
   /* anchor at the current top-left cell centre so a moved array stays put */
-  let ox=Infinity,oy=Infinity;const isSet=!!member.arr.set;
-  mem.forEach(o=>{const off=isSet&&o.arr.off?o.arr.off:[0,0];if(o.x-off[0]<ox)ox=o.x-off[0];if(o.y-off[1]<oy)oy=o.y-off[1]});if(!isFinite(ox)){ox=member.arr.ox;oy=member.arr.oy}
+  let ox=Infinity,oy=Infinity;const isSet=!!member.arr.set,th=arrAngle(member,mem),at=o=>th?rotPt(o.x,o.y,0,0,-th):[o.x,o.y];
+  mem.forEach(o=>{const off=isSet&&o.arr.off?o.arr.off:[0,0],p=at(o);if(p[0]-off[0]<ox)ox=p[0]-off[0];if(p[1]-off[1]<oy)oy=p[1]-off[1]});if(!isFinite(ox)){ox=member.arr.ox;oy=member.arr.oy}
   const def=Object.assign({},member.arr,{ox,oy},changes);if(isSet){def.w=member.arr.w;def.d=member.arr.d}
   /* a set array rebuilds every cell from the members of the member's own cell, so edits made to that cell carry over */
   let tmpl;if(isSet){const cell=member.arr.cell||[0,0];tmpl=mem.filter(o=>o.arr.cell&&o.arr.cell[0]===cell[0]&&o.arr.cell[1]===cell[1]).map(clone);if(!tmpl.length)tmpl=[clone(member)]}else tmpl=clone(member);
-  checkpoint();const out=buildArray(tmpl,def,arrId);
+  checkpoint();const out=buildArray(tmpl,def,arrId,th),me=at(member);
   S.objs=S.objs.filter(o=>!(o.arr&&o.arr.id===arrId));out.forEach(o=>S.objs.push(o));
   /* keep the edited cell selected so the array editor stays open; the whole array is still one unit */
-  const px=def.w+def.gx,py=def.d+def.gy;const off=isSet&&member.arr.off?member.arr.off:[0,0];const cr=Math.max(0,Math.min(def.rows-1,Math.round((member.y-off[1]-oy)/py))),cc=Math.max(0,Math.min(def.cols-1,Math.round((member.x-off[0]-ox)/px)));
-  const keep=out.find(o=>isSet?(o.arr.cell[0]===cr&&o.arr.cell[1]===cc&&o.code===member.code):(Math.round((o.y-oy)/py)===cr&&Math.round((o.x-ox)/px)===cc))||out[0];
+  const px=def.w+def.gx,py=def.d+def.gy;const off=isSet&&member.arr.off?member.arr.off:[0,0];const cr=Math.max(0,Math.min(def.rows-1,Math.round((me[1]-off[1]-oy)/py))),cc=Math.max(0,Math.min(def.cols-1,Math.round((me[0]-off[0]-ox)/px)));
+  const keep=out.find(o=>isSet?(o.arr.cell[0]===cr&&o.arr.cell[1]===cc&&o.code===member.code):(p=>Math.round((p[1]-oy)/py)===cr&&Math.round((p[0]-ox)/px)===cc)(at(o)))||out[0];
   clashDirty=true;sel=new Set([keep.id]);markDirty();render();if(is3D)build3D();renderInspector();
 }
 function arrEditRow(o){const a=o.arr;const set=!!a.set;return `<div class="sec">${set?'Set array':'Array'} (${a.rows}×${a.cols})</div><p class="muted">${set?`Edit the whole array. Each cell is a set of ${a.set} items, ${r1(a.w)} × ${r1(a.d)} mm.`:`Edit the whole array. Each cell is ${r1(a.w)} × ${r1(a.d)} mm.`}</p><div class="fld"><label>Rows<input type="number" min="1" data-arrf="rows" value="${a.rows}"></label><label>Columns<input type="number" min="1" data-arrf="cols" value="${a.cols}"></label><label>Gap down (mm)<input type="number" data-arrf="gy" value="${r1(a.gy)}"></label><label>Gap across (mm)<input type="number" data-arrf="gx" value="${r1(a.gx)}"></label>${set?'':`<label>Cell width (mm)<input type="number" data-arrf="w" value="${r1(a.w)}"></label><label>Cell depth (mm)<input type="number" data-arrf="d" value="${r1(a.d)}"></label>`}</div><p class="muted">${set?'Changes rebuild every cell from this one, so edit one set first and the rest follow.':'Changes rebuild the whole array from its top-left corner.'}</p>`}
@@ -148,8 +162,8 @@ function arraySel(rows,cols,gx,gy,group){
   const l=selList();if(!l.length)return;rows=Math.max(1,rows|0);cols=Math.max(1,cols|0);if(rows*cols<2)return toast('Set more than one row or column');if(rows*cols>2000)return toast('That is more than 2,000 copies');
   if(l.length===1&&!l[0].arr){makeColArray(l[0],rows,cols,gx,gy);return;}
   const b=unionBox(l),px=b.x1-b.x0+gx,py=b.y1-b.y0+gy;const out=[];const g=group?uid():null;
-  if(group)l.forEach(o=>o.gid=g);
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const gmap={},pr=[];l.forEach(o=>{const n=clone(o);n.id=uid();if(group)n.gid=g;else if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,c*px,r*py);out.push(n);pr.push([o,n])});tpFix(pr)}
+  if(group)suGroupIds(l,g,true);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const gmap={},pr=[];l.forEach(o=>{const n=clone(o);n.id=uid();if(group){n.gid=g;if(n.cmi)n.cmi=gmap[n.cmi]=gmap[n.cmi]||uid()}else if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}moveObj(n,o,c*px,r*py);out.push(n);pr.push([o,n])});tpFix(pr)}
   addObjs(out,false);sel=new Set(l.map(o=>o.id).concat(out.map(o=>o.id)));render();renderInspector();toast(`Added ${out.length} copies`);
 }
 

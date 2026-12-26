@@ -134,7 +134,7 @@ svg.addEventListener('pointerdown',ev=>{
   /* double-click to rename a room. Detected here because the first click redraws the plan, so the browser often never fires dblclick */
   /* timed by when the finger came down, not by when the page got round to it: on a slow phone a true double tap was missed. A pin opens only when both taps were on it: the tap that places a pin is not the first of two */
   {const now=ev.timeStamp||performance.now(),pinEl=ev.target.closest('[data-pin]'),pinId=pinEl?pinEl.dataset.pin:null,was=lastDown,dbl=was&&!was.multi&&was.pin===pinId&&now-was.t<500&&Math.hypot(ev.clientX-was.x,ev.clientY-was.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY,pin:pinId};
-    if(dbl&&tool==='select'){const bh=ev.target.closest('[data-bh]');const o=selList()[0];if(bh&&o&&o.t==='wall'){lastDown=null;checkpoint();o.bulge[+bh.dataset.bh]=0;markDirty();render();renderInspector();return}}
+    if(dbl&&tool==='select'){const bh=ev.target.closest('[data-bh]');const o=selList()[0];if(bh&&o&&o.t==='wall'){lastDown=null;checkpoint();const ob=(o.bulge||[]).slice();o.bulge=ob.slice();o.bulge[+bh.dataset.bh]=0;if(!o.site)followWall(o,o.pts,null,ob);markDirty();render();renderInspector();return}}
     if(dbl&&tool==='select'&&!S.locked&&!ev.target.closest('[data-vh],[data-bh],[data-aim]')){const el=ev.target.closest('[data-id]'),w=toWorld(ev);let o=el&&byId(el.dataset.id);/* the edge of a room that follows its wall belongs to that wall */if(o&&o.t==='room'&&o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(14))o=byId(o.link)||o;
       if(o&&(o.t==='wall'||(o.t==='room'&&!o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(8)))&&insertCorner(o,w)){lastDown=null;drag=null;ev.preventDefault();return}}
     if(dbl&&tool==='select'&&pinId){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(pinId);return}
@@ -173,7 +173,7 @@ svg.addEventListener('pointerdown',ev=>{
       if(ev.target.closest('[data-aim]')){const o=selList()[0];if(isCCTV(o)){checkpoint();drag={m:'aim',o};return}}
       if(ev.target.closest('[data-roth]')&&!S.locked&&rotGripDouble(ev.timeStamp||performance.now()))return;
       if(ev.target.closest('[data-roth]')&&!S.locked){const base=rotList();const g=base.length&&rotGrip(base);if(g){const list=base.concat(carried(base));rotTyped='';rotLast=null;drag={m:'rot',cx:g.cx,cy:g.cy,h0:[g.hx,g.hy],e0:[g.ex,g.ey],a0:Math.atan2(w[1]-g.cy,w[0]-g.cx),deg:0,ids:list.map(o=>o.id),orig:list.map(o=>[o,clone(o)]),moved:false};return}}
-      const bh=ev.target.closest('[data-bh]');if(bh){const o=selList()[0];if(o&&o.t==='wall'){checkpoint();drag={m:'bulge',o,i:+bh.dataset.bh};return}}
+      const bh=ev.target.closest('[data-bh]');if(bh){const o=selList()[0];if(o&&o.t==='wall'){checkpoint();drag={m:'bulge',o,i:+bh.dataset.bh,ob:(o.bulge||[]).slice()};return}}
       const pe=ev.target.closest('[data-pin]');
       if(pe){const id=pe.dataset.pin;pinSel=id;secSel=false;sel.clear();checkpoint();drag={m:'pin',id,moved:false};renderInspector();showTab('notes');render();return}
       const sh=ev.target.closest('[data-sech]');
@@ -193,7 +193,7 @@ svg.addEventListener('pointerdown',ev=>{
         if(addMod(ev)){const allIn=grp.every(g=>sel.has(g.id)),md=suSelMode(ev);grp.forEach(g=>md==='add'?sel.add(g.id):md==='sub'?sel.delete(g.id):(allIn?sel.delete(g.id):sel.add(g.id)));render();renderInspector();return}
         if(!sel.has(o.id)){sel=new Set(grp.map(g=>g.id))}
         renderInspector();
-        drag={m:'move',w0:w,orig:selList().concat(carried(selList())).map(x=>[x.id,clone(x)]),moved:false};render();return;
+        {/* the padlock holds a room or wall that is grouped with what is dragged */const all=selList(),l=all.filter(x=>!fixed(x));drag={m:'move',w0:w,orig:l.concat(carried(l)).map(x=>[x.id,clone(x)]),moved:false,held:l.length<all.length}}render();return;
       }
       const addKey=addMod(ev);if(!addKey)sel.clear();
       drag={m:'marq',a:w,b:w,lk,add:addKey,base:new Set(sel),mode:addKey?suSelMode(ev):'add'};render();renderInspector();return}
@@ -359,11 +359,12 @@ function rectFinish(a,b){{const d={a,b};
 /* the rest of the pointer-up cases, split out so the rectangle can also be finished by a second click */
 function SUREST(d){
   if(d.m==='vertex'&&d.moved&&d.old&&!d.o.site){followWall(d.o,d.old,d.conf?x=>x.tp===d.o.id:null);if(d.conf)schedule3D();render()}
+  /* doors and windows go with the bow of their wall */if(d.m==='bulge'&&d.o.pts&&!d.o.site){followWall(d.o,d.o.pts,null,d.ob);render()}
   if(d.m==='size'){if(d.moved){markDirty();clashDirty=true;schedule3D&&schedule3D()}render();renderInspector();return}
   if(d.m==='vertex'||d.m==='bulge'){markDirty();renderInspector();return}
   if(d.m==='marq'){/* a press on a locked wall, or a drag begun on a locked room, that picked nothing up: say why */if(d.lk&&!sel.size&&(d.lk!=='room'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k>8))lockMsg();renderInspector();render();return}
   if(d.m==='rot'){if(d.moved){clashDirty=true;markDirty();rotLast={ids:d.ids,sel:[...sel],orig:d.orig.map(([o,c])=>[o,c]),cx:d.cx,cy:d.cy,deg:d.deg,sig:rotSig(d.ids)};if(is3D)build3D()}render();renderInspector();updateHint();if(d.moved)rotChipShow();return}
-  if(d.m==='move'){if(d.moved){markDirty();clashDirty=true}render();renderInspector();return}
+  if(d.m==='move'){if(d.moved){markDirty();clashDirty=true;if(d.held)lockMsg()}render();renderInspector();return}
 }
 svg.addEventListener('pointercancel',ev=>{clearTimeout(lpTimer);pointers.delete(ev.pointerId);if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}pinch=null;drag=null;render()});
 svg.addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||tool==='place'||polyPts||calib||detBox||walkPick)return;showCtx(e)});
