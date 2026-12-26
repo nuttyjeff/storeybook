@@ -682,6 +682,26 @@ The 7 not used were not read at source.
 | 19 to 24 | over 68 m to 90 m | 12 m |
 | over 24 | over 90 m | 15 m |
 
+#### HOM-52 · Longest block
+
+- **Rule:** For blocks of 8 storeys or more, URA plots length against height in three zones: acceptable, intervention (reviewed in detail) and undesirable (not likely to be supported). Edges read from the chart are in the table.
+- **Applies to:** Flats and condominiums of at least 8 storeys.
+- **Source:** URA Development Control handbook, Flats and Condominiums, Building Length (last updated 7 June 2026), chart "Framework for Building Height and Building Length" · https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/residential/flats-condominiums/building-length/
+- **Quote:** "of flats and condominium developments of at least 8 storeys"; "Such developments are not likely to be supported."
+- **Checked:** Read at source. Read again twice on 26 Dec 2026 from the enlarged chart, each time from a different part of it. Both readings agree with each other and with the table: every step has its storeys and its length printed beside it, so nothing is judged by eye. Up to 12 storeys the chart shows no undesirable zone.
+- **Status:** In use
+- **App check:** Block length against the row for its storeys. The app must know: block length and storeys.
+- **Caution:** Held back by the owner on 26 Dec 2026 until read again. It has been; it waits for their word. The acceptable zone has no upper length below 8 storeys. The chart is guidance: URA judges a block in the middle zone case by case.
+- **Owner note:**
+
+| Storeys | Acceptable up to | Undesirable beyond |
+|---|---|---|
+| 8 to 12 | 130 m | no edge on the chart |
+| over 12 to 18 | 90 m | 175 m |
+| over 18 to 24 | 75 m | 150 m |
+| over 24 to 36 | 60 m | 125 m |
+| over 36 | 60 m | 100 m |
+
 #### HOM-53 · What may poke into a setback
 
 - **Rule:** Bay windows, planters, air-conditioner ledges and similar features may project 0.5 m into the road buffer or the common boundary setback. Roof eaves may project if clear of the green buffer and the 2 m planting strip.
@@ -693,6 +713,29 @@ The 7 not used were not read at source.
 - **App check:** Projection of each feature past the setback line. The app must know: setback lines.
 - **Caution:** In the web table, cells are merged. Balconies are not in the list, so treat a balcony as part of the building.
 - **Owner note:**
+
+#### HOM-54 · Pools, bin centres, substations and courts near the boundary
+
+- **Rule:** Each kind of small structure has its own distance from the road and from other boundaries, and its own height limit, as in the table. Where the table says "case by case", URA gives no figure.
+- **Applies to:** Pools, bin centres, substations, guardhouses and courts in a condominium.
+- **Source:** URA Development Control handbook, Flats and Condominiums, Ancillary Structures (last updated 7 June 2026), Table 1 · https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/residential/flats-condominiums/ancillary-structures/
+- **Quote:** "Sunken Swimming Pool"; "5m from Category 1 & 2 roads"; "3m from Category 3 – 5 roads"; "2.6m if located within the green buffer"
+- **Checked:** Read at source, corrected: the draft said that all minor structures are at least 2 m from other boundaries. Read again twice on 26 Dec 2026: from the page's table drawn large with its merged cells, then from URA's own diagram on the page. Both agree: the 2 m covers raised pools, water tanks, sunken pools and substations only. A bin centre, bin point, meter compartment, guardhouse, generator and tennis court have no figure there.
+- **Status:** In use
+- **App check:** Distance from each structure to each boundary. The app must know: road category; which boundary is the road.
+- **Caution:** Held back by the owner on 26 Dec 2026 until read again. It has been, and it was partly wrong; it waits for their word. The diagram adds that these structures are generally not allowed in the green buffer or the planting strip.
+- **Owner note:**
+
+| Structure | From the road | From other boundaries | Height |
+|---|---|---|---|
+| Raised swimming pool | the road buffer | 2 m | no limit given |
+| Water tank and pump | the road buffer | 2 m | no limit given |
+| Sunken swimming pool | 5 m, Category 1 and 2; 3 m, Category 3 to 5 | 2 m | no limit given |
+| Electrical substation | 5 m, Category 1 and 2; 3 m, Category 3 to 5 | 2 m | 6 m |
+| Bin centre | 5 m, Category 1 and 2; 3 m, Category 3 to 5 | case by case | 6 m |
+| Bin point, meter compartment | case by case | case by case | 1.8 m in the green buffer |
+| Guardhouse | case by case | case by case | 2.6 m in the green buffer |
+| Generator set, tennis court | case by case | case by case | case by case |
 
 #### HOM-55 · Basements near the boundary
 
@@ -1064,49 +1107,6 @@ The 7 not used were not read at source.
 ## Not read
 
 ### Read, and held back by the owner
-
-#### HOM-52 · Longest block
-
-- **Rule:** For blocks of 8 storeys or more, URA plots length against height in three zones: acceptable, intervention (reviewed in detail) and undesirable (not likely to be supported). Edges read from the chart are in the table.
-- **Applies to:** Flats and condominiums of at least 8 storeys.
-- **Source:** URA Development Control handbook, Flats and Condominiums, Building Length (last updated 7 June 2026), chart "Framework for Building Height and Building Length" · https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/residential/flats-condominiums/building-length/
-- **Quote:** "of flats and condominium developments of at least 8 storeys"; "Such developments are not likely to be supported."
-- **Checked:** Read at source. Read again twice on 26 Dec 2026 from the enlarged chart, each time from a different part of it. Both readings agree with each other and with the table: every step has its storeys and its length printed beside it, so nothing is judged by eye. Up to 12 storeys the chart shows no undesirable zone.
-- **Status:** In use
-- **App check:** Block length against the row for its storeys. The app must know: block length and storeys.
-- **Caution:** Held back by the owner on 26 Dec 2026 until read again. It has been; it waits for their word. The acceptable zone has no upper length below 8 storeys. The chart is guidance: URA judges a block in the middle zone case by case.
-- **Owner note:**
-
-| Storeys | Acceptable up to | Undesirable beyond |
-|---|---|---|
-| 8 to 12 | 130 m | no edge on the chart |
-| over 12 to 18 | 90 m | 175 m |
-| over 18 to 24 | 75 m | 150 m |
-| over 24 to 36 | 60 m | 125 m |
-| over 36 | 60 m | 100 m |
-
-#### HOM-54 · Pools, bin centres, substations and courts near the boundary
-
-- **Rule:** Each kind of small structure has its own distance from the road and from other boundaries, and its own height limit, as in the table. Where the table says "case by case", URA gives no figure.
-- **Applies to:** Pools, bin centres, substations, guardhouses and courts in a condominium.
-- **Source:** URA Development Control handbook, Flats and Condominiums, Ancillary Structures (last updated 7 June 2026), Table 1 · https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/residential/flats-condominiums/ancillary-structures/
-- **Quote:** "Sunken Swimming Pool"; "5m from Category 1 & 2 roads"; "3m from Category 3 – 5 roads"; "2.6m if located within the green buffer"
-- **Checked:** Read at source, corrected: the draft said that all minor structures are at least 2 m from other boundaries. Read again twice on 26 Dec 2026: from the page's table drawn large with its merged cells, then from URA's own diagram on the page. Both agree: the 2 m covers raised pools, water tanks, sunken pools and substations only. A bin centre, bin point, meter compartment, guardhouse, generator and tennis court have no figure there.
-- **Status:** In use
-- **App check:** Distance from each structure to each boundary. The app must know: road category; which boundary is the road.
-- **Caution:** Held back by the owner on 26 Dec 2026 until read again. It has been, and it was partly wrong; it waits for their word. The diagram adds that these structures are generally not allowed in the green buffer or the planting strip.
-- **Owner note:**
-
-| Structure | From the road | From other boundaries | Height |
-|---|---|---|---|
-| Raised swimming pool | the road buffer | 2 m | no limit given |
-| Water tank and pump | the road buffer | 2 m | no limit given |
-| Sunken swimming pool | 5 m, Category 1 and 2; 3 m, Category 3 to 5 | 2 m | no limit given |
-| Electrical substation | 5 m, Category 1 and 2; 3 m, Category 3 to 5 | 2 m | 6 m |
-| Bin centre | 5 m, Category 1 and 2; 3 m, Category 3 to 5 | case by case | 6 m |
-| Bin point, meter compartment | case by case | case by case | 1.8 m in the green buffer |
-| Guardhouse | case by case | case by case | 2.6 m in the green buffer |
-| Generator set, tennis court | case by case | case by case | case by case |
 
 ### Not read
 
