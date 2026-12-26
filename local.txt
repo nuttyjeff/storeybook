@@ -1,89 +1,52 @@
-NOT PASSED: 21 of 37 jobs, commit cd93c09, 26.5 min, win32, 9 at a time. Not run here: visual (its pictures are from Linux)
+NOT PASSED: 36 of 38 jobs, commit 5db461d, 33.5 min, win32, 9 at a time. 3 passed only when run alone. Not run here: visual (its pictures are from Linux). Left out: book (its files are as on main)
 
-FAIL layout-small-phones (0.9 min) RELEASE BLOCKED · 590/593 checks pass · 1 flaky (passed on a second run) · 50s
-    FAIL mx-ly-se-l-sh-draw-open: iPhone SE (375×667) landscape: Draw sheet opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-    FAIL mx-ly-13mini-l-sh-draw-open: iPhone 13 mini landscape: Draw sheet opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-    FAIL mx-ly-w320-l-sh-draw-open: 320-px phone (iPhone SE 1st gen) landscape: Draw sheet opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-FAIL layout-ipads (1.1 min) RELEASE BLOCKED · 626/628 checks pass · 65s
-    FAIL mx-ly-ipmini-l-dr-lib-open: iPad mini landscape: Library drawer opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-    FAIL mx-ly-ipp13-l-dr-lib-open: iPad Pro 12.9 landscape: Library drawer opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-FAIL layout-big-phones (1.4 min) RELEASE BLOCKED · 782/784 checks pass · 82s
-    FAIL mx-ly-13-l-sh-draw-open: iPhone 13 landscape: Draw sheet opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-    FAIL mx-ly-15pm-l-sh-draw-open: iPhone 15 Pro Max (430×932) landscape: Draw sheet opens with real input
-         could not open: page.waitForFunction: Timeout 4000ms exceeded.
-FAIL robust (1.5 min) RELEASE BLOCKED · 92/93 checks pass · 88s
-    FAIL mx-rb-fz-iphone-redo: iPhone fuzz: redo all returns the exact end plan
-         {"seed":20261111,"presses":4,"differs":["name"]}
-FAIL smoke-4 (3.5 min) RELEASE BLOCKED · 122/123 checks pass · 209s
-    FAIL s-ipad-tut: iPad (landscape and upright), by touch: the top bar's Tutorial button opens the chapter list, which fits the screen and scrolls to its last chapter; every step's ring is on its control, in view and not clipped or covered; Walls by two taps and Done draws the wall (Done after one tap keeps the point and draws nothing); the Name step starts in Select with a Rename button that opens the name, and a typed name moves it on; a pen drawing while a hand rests on the glass and the pe
-FAIL smoke-rest (5.7 min) RELEASE BLOCKED · 170/172 checks pass · 340s
-    FAIL p-consult-camp: The same for a barracks of four storeys on a phone: the notes fill the screen with no sideways scroll, every fold 40 px or more; no sprinklers and why, no price, a stair count that follows from the beds' floor area; one Undo takes the notes away with the building
-         {"h":44,"a":{"who":"Architect,Facade designer,C&S engineer,Mechanical engineer,Electrical engineer","fits":true,"low":40,"words":288},"low":40,"err":"Error: Cannot find module 'PC
-    FAIL p-ends-phone: Phone (iPhone 13): five riser labels in a shaft do not overlap, a duct's label keeps clear of the room name, and the typical-floor notice fits the screen with both buttons at least 36 px tall
-         {"risers":5,"hit1":["DW riser","DR riser"],"S":1,"hit2":false,"n":{"l":16,"r":374,"t":171,"b":270.6875,"vw":390,"vh":664,"btn":[36,36]},"errs":[],"ok":[true,false,true,true,true]}
-FAIL smoke-6 (5.9 min) RELEASE BLOCKED · 285/286 checks pass · 1 flaky (passed on a second run) · 350s
-    FAIL s-run-labels-tall: Building view on a phone: a 50-storey tower labels every fifth floor, the top and the current floor (a fifth floor within three of them gives way), none overlapping (by more than a pixel); a 12-storey building still labels every floor
-         {"err":[],"tall":{"names":["L5","L12","L20","L25","L30","L35","L40","L45","L50"],"ov":0,"all":50},"err2":[],"short":{"names":["L1","L2","L3","L4","L5","L6","L7","L8","L9","L10","L11","L12"],"ov":2,"all":12}}
-FAIL smoke-1 (8.3 min) RELEASE BLOCKED · 245/246 checks pass · 1 flaky (passed on a second run) · 495s
-    FAIL s-aicr-old: What was set up before goes on as it was: an agent made earlier keeps its name and settings and its own address works, an AI linked to the general address goes on, and a consultant switched off is refused at its own address too. Use another AI for this one gives the facade designer an address every version of the site knows, with nothing more than the architect's discipline sent
-         {"r":[["arch","Our architect","true"],["facade","Facade designer","true"],["struct","C&S
-FAIL phone2d (1.3 min) RELEASE BLOCKED · 79/81 checks pass · 76s
-    FAIL mx-p2-line: poly line (test threw)
-         no visible element #msheet [data-pt=poly]
-    FAIL mx-p2-undo-line: undo-line (did not report: an earlier step in its group threw)
-         no visible element #msheet [data-pt=poly]
-FAIL data (0.6 min) RELEASE BLOCKED · 120/121 checks pass · 32s
-    FAIL mx-dt-p2-u-move: phone 2D: Move underlay drags the drawing by the drag distance; after Done a drag no longer moves it
-         {"dx":6.7,"dy":4.2,"afterDone":[-5142.9,-3428.6],"objs":0}
-FAIL smoke-3 (11.1 min) RELEASE BLOCKED · 271/272 checks pass · 2 flaky (passed on a second run) · 667s
-    FAIL s-ends-risers: Five risers in one services shaft: their labels (CHW riser, SPM riser, DW riser, DR riser, EA riser) are all on the plan and no two overlap; they are listed beside the shaft with a leader to each
-         {"L":["CHW riser","SPM riser","DW riser","DR riser","EA riser"],"hit":["SPM riser","DW riser"],"ldr":5,"errs":[],"ok":[true,false,true]}
-FAIL views-building (3.5 min) RELEASE BLOCKED · 106/107 checks pass · 2 flaky (passed on a second run) · 211s
-    FAIL mx-vb-p2-E4-fields: phone 2D: Floors tab: Floor to ceiling, Slab, a floor's Floor to floor and North fields apply
-         {"ceiling":3000,"fflText":["FFL +3.95 m · 4.00 m floor to floor · CFA 547 m² · GFA 540 m²","FFL +4.15 m · 4.20 m floor to floor · CFA 547 m² · GFA 540 m²"],"slab":300,"north":{"n":30,"w":"30°"}}
-FAIL smoke-2 (13.5 min) RELEASE BLOCKED · 181/184 checks pass · 3 flaky (passed on a second run) · 812s
-    FAIL s-breathe-run: The whole of a run on an 8-storey office for 600: no part of it holds the page for long, and soon after the building is drawn the Review tab has its list for this plan and does not say that it has changed
-         {"load":0,"quiet":true,"clock":1872,"end":1872,"holds":["1094","1021","775","709","865","1379","917","733","844","930","1159","1174","722","1025","1068","1067","807","801","827","847","865","1155","820","714","1348 after","1872 after","934 after","956 after"],"w
-    FAIL s-consult-office: A note from each consultant, computer: after an office of eight storeys is designed, Consultants' notes beside the report card opens half a page to the client and five folded notes, the mechanical engineer's in three parts, then StoreyBook's checks with where to start; one line at the top says the consultants are AI, not people; the figures are the plan's own; it says 24 m brings the sprinklers and how many storeys would not; no price anywhere; kept in the file, opened
-    FAIL s-csp-app: The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script
-         {"csp":"default-src 'self'; script-src 'self' 'sha256-HIviVMJMmC/YlqWG/CTI3mcEQh1qdlB2mF3c9jZdbh8=' 'sha256-bv9Q0Rf7bAZ9Y3ebUmZPD5cCtvt3Gs2dRCfBM40MA7c='; style-src 'self' 'unsafe-inline'; 
-FAIL keys-data (0.4 min) RELEASE BLOCKED · 118/121 checks pass · 25s
-    FAIL mx-dt-p2-u-move@su: phone 2D: Move underlay drags the drawing by the drag distance; after Done a drag no longer moves it (SketchUp keys)
-         {"dx":80,"dy":50,"afterDone":[-5142.9,-3428.6],"objs":0}
-    FAIL mx-dt-p2-u-opacity@su: phone 2D: the Opacity slider changes the underlay opacity (test threw) (SketchUp keys)
-         More sheet did not open
-    FAIL mx-dt-p2-det-remove@su: phone 2D: Remove traced deletes the traced objects and Undo brings them back (test threw) (SketchUp keys)
-         More sheet did not open
-FAIL smoke-7 (10.0 min) RELEASE BLOCKED · 281/282 checks pass · 600s
-    FAIL s-tabs-many: iPad upright with eight plan tabs: every tab name keeps at least 40 px, the strip scrolls sideways, the open tab is in view and not under the credit, and the credit is not covered
-         {"n":8,"minName":39,"scrolls":true,"onIn":true,"credit":true}
-FAIL keys-shell (6.3 min) RELEASE BLOCKED · 651/652 checks pass · 4 flaky (passed on a second run) · 374s
-    FAIL mx-sh-i2-tabx-_-p2@su: phone 2D: plan tab close control "_" does something (SketchUp keys)
-         {"lab":"×","changed":[],"err":null}
+FAIL layout-ipads (0.9 min) RELEASE BLOCKED · 555/556 checks pass · 55s
+    Alone too (1.1 min, computer 4% busy before it) RELEASE OK · 700/700 checks pass · 68s
+    FAIL mx-ly-ipp11-crash: iPad Pro 11: layout run completed
+         did not run alone. Before: page.evaluate: Target crashed at o.<computed> (PC) at ev (PC) at run (PC) at doScreen (PC
+FAIL smoke-2 (12.4 min) RELEASE BLOCKED · 183/184 checks pass · 741s
+    Alone too (0.5 min, computer 4% busy before it) RELEASE BLOCKED · 64/65 checks pass · 29s
+    FAIL s-csp-app: The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant ta
+         {"pdf":true,"png":"Small.png","ollama":1,"before":[],"inject":{"pwned":0,"ev":"blocked","seen":3},"errs":["Not allowed to load local resource: file:///X:"],"csp":"default-src 'self'; script-src 'self' 'sha256-HIviVMJMmC/YlqWG/CTI3mcEQh1qdlB2mF3c9jZdbh8=' 'sha256-bv9Q0Rf7bAZ9Y3ebUmZPD5cCtvt3Gs2dRCfBM40MA7c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"}
 PASS layout-other (0.4 min) RELEASE OK · 182/182 checks pass · 24s
 PASS layout-split-desktop (0.4 min) RELEASE OK · 328/328 checks pass · 26s
-PASS keys-robust (1.5 min) RELEASE OK · 93/93 checks pass · 89s
-PASS functions (6.6 min) RELEASE OK · 426/426 checks pass · 1 flaky (passed on a second run) · 394s
-PASS objects (0.9 min) RELEASE OK · 367/367 checks pass · 49s
-PASS smoke-5 (7.1 min) RELEASE OK · 195/195 checks pass · 2 flaky (passed on a second run) · 427s
-PASS rules-users (8.6 min) RELEASE OK · 150/150 checks pass · 513s
-PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 117s
-PASS edit-create (3.2 min) RELEASE OK · 103/103 checks pass · 186s
-PASS view3d (2.0 min) RELEASE OK · 95/95 checks pass · 116s
-PASS keys-objects (0.9 min) RELEASE OK · 367/367 checks pass · 49s
-PASS keys-view3d (1.7 min) RELEASE OK · 95/95 checks pass · 97s
-PASS shell (7.5 min) RELEASE OK · 652/652 checks pass · 1 flaky (passed on a second run) · 447s
-PASS keys-tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 127s
-PASS keys-views-building (2.2 min) RELEASE OK · 107/107 checks pass · 1 flaky (passed on a second run) · 128s
-PASS keys-edit-create (3.0 min) RELEASE OK · 103/103 checks pass · 176s
-PASS smoke-8 (10.1 min) RELEASE OK · 179/179 checks pass · 1 flaky (passed on a second run) · 603s
-PASS core (4.5 min) RELEASE OK · 240/240 checks pass · 269s
-PASS book-lamp (4.4 min) RELEASE OK · 65/65 checks pass · 262s
-PASS book-orbit (1.9 min) RELEASE OK · 65/65 checks pass · 114s
-PASS perf (1.5 min) RELEASE OK · 116/116 checks pass · 90s
+PASS layout-small-phones (0.8 min) RELEASE OK · 605/605 checks pass · 1 flaky (passed on a second run) · 49s
+PASS layout-big-phones (1.3 min) RELEASE OK · 792/792 checks pass · 78s
+PASS robust (1.5 min) RELEASE OK · 93/93 checks pass · 88s
+PASS keys-robust (1.5 min) RELEASE OK · 93/93 checks pass · 90s
+PASS smoke-4 (2.8 min) RELEASE OK · 123/123 checks pass · 166s
+PASS smoke-rest (5.4 min) RELEASE OK · 172/172 checks pass · 1 flaky (passed on a second run) · 321s
+PASS functions (6.2 min) RELEASE OK · 426/426 checks pass · 371s
+PASS smoke-6 (6.0 min) RELEASE OK · 286/286 checks pass · 358s
+PASS smoke-1 (7.6 min) RELEASE OK · 246/246 checks pass · 457s
+PASS objects (0.8 min) RELEASE OK · 367/367 checks pass · 40s
+PASS smoke-5 (7.3 min) RELEASE OK · 195/195 checks pass · 435s
+PASS rules-users (8.9 min) RELEASE OK · 150/150 checks pass · 535s
+PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 119s
+PASS phone2d (1.6 min) RELEASE OK · 81/81 checks pass · 95s
+PASS views-building (2.3 min) RELEASE OK · 107/107 checks pass · 136s
+PASS edit-create (3.0 min) RELEASE OK · 103/103 checks pass · 177s
+PASS data (0.7 min) RELEASE OK · 121/121 checks pass · 38s
+PASS keys-objects (1.0 min) RELEASE OK · 367/367 checks pass · 54s
+PASS keys-data (0.3 min) RELEASE OK · 121/121 checks pass · 18s
+PASS shell (7.7 min) RELEASE OK · 652/652 checks pass · 460s
+PASS keys-view3d (1.7 min) RELEASE OK · 95/95 checks pass · 100s
+PASS keys-views-building (2.1 min) RELEASE OK · 107/107 checks pass · 125s
+PASS keys-tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 128s
+PASS smoke-7 (10.2 min) RELEASE OK · 282/282 checks pass · 612s
+PASS smoke-8 (9.3 min) RELEASE OK · 179/179 checks pass · 558s
+PASS keys-shell (6.2 min) RELEASE OK · 652/652 checks pass · 367s
+PASS core (4.5 min) RELEASE OK · 240/240 checks pass · 266s
+PASS smoke-3 (11.2 min) only alone (0.5 min, computer 4% busy before it), so not a fault but the load of 9 jobs at once: s-flt-after
+    LOAD s-flt-after: After a whole building: the Review tab does not say the plan has changed, before Accept or after it, and does once a room is drawn; no lift shaft is said to hav
+         {"r":{"pend":true,"rooms":44,"floors":3,"panel":"Finished\n11 s\n\nFinished in 11 s. The result is on the plan as one preview: Accept keeps all of it, Undo takes all of it back.\n\nReport card\nConsultants' notes\nPlay it\nClose\nArchitect\nCore, floors and rooms: 377 pieces drawn\n\t1 s\nShow\n\nC&S engineer\n2 parts: 30 pieces drawn\n\tunder 1 s\nShow\n\nMechanical engineer\n9 parts: 233 pieces drawn\n\t6 s\nAir\nPlumbing\nFire\n\nElectrical engineer\n5 parts: 590 pieces drawn\n\t6 s\nShow\n\nCost consultant\nBill measured, not priced: no cost range or rate is chosen yet. Open it to choose one\n\tunder 1 s\nOpen\n\nStoreyBook's checks\n1 round of review: 8 issues found, 3 closed. No must-fix left\n\t\nOpen\n\nDrawings and report\n39 drawing sheets and the design report, ready to open\n\t\nOpen\n\nThe consultants are AI, not people. Advisory only. A qualified person must check every part of the design before it is used.","log":"The whole building has been designed, stage 1 and stage 2, with no AI, in 11 s.\nArchitecture: the service core, then the floors and rooms from your brief. Then structure, mechanical, plumbing, fire protection and electrical and cost, each by StoreyBook's own steps.\nReview: 8 issues found, 3 closed in 1 round. No must-fix issue left. 0 to look at and 5 small notes.\nBenches clear of the columns: 2 benches were moved, changed or taken out on L2. No place was lost.\nOutside: stone cladding, a starting choice. Change it with Facade in the menu, or under
+PASS view3d (2.1 min) only alone (1.8 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: mx-3d-p-move
+    LOAD mx-3d-p-move: 3D phone: dragging a selected item moves it (plan and 3D), the camera stays, undo restores
+         {"movedMm":0,"want":[430,46],"follows":false,"changed":0,"grp":2,"camSame":true,"meshMatch":true,"undoRestores":true}
+PASS keys-edit-create (3.2 min) only alone (2.3 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: mx-ec-d2-c10-pin@su
+    LOAD mx-ec-d2-c10-pin@su: desktop 2D: Pin tool: click drops a pin there and opens its note; undo removes it (SketchUp keys)
+         {"pins":[{"id":"cczpo85n","x":9500,"y":4200,"text":"","done":false,"lv":"mo90zxjo","no":1,"by":"","at":"2026-12-26T10:28:43.411Z"}],"note":true,"ur":{"undo":false,"redo":true,"back":false,"ok":false},"in3D":false}
+PASS book-lamp (4.3 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 260s
+PASS book-orbit (1.9 min, alone, computer 5% busy before it) RELEASE OK · 65/65 checks pass · 111s
+PASS perf (1.5 min, alone, computer 4% busy before it) RELEASE OK · 116/116 checks pass · 90s
+PASS breathe (0.9 min, alone, computer 2% busy before it) RELEASE OK · 65/65 checks pass · 52s
