@@ -40,6 +40,7 @@ export async function run(){
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
   try{for(const c of homesCases())R.push(row('b-homes-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homes','the checks of the rules for homes run',false,String(e&&e.message||e)))}
   try{for(const c of await kitReq())R.push(row('b-kitreq-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitreq','the checks of the requirements an AI hands over from a sales kit run',false,String(e&&e.message||e)))}
+  try{for(const c of await kitMore())R.push(row('b-kitmore-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitmore','the checks of what a sales kit has beside its homes run',false,String(e&&e.message||e)))}
   try{for(const c of await kitDraw())R.push(row('b-kitdraw-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitdraw','the checks of a condominium drawn from the form run',false,String(e&&e.message||e)))}
   try{for(const c of await homesApp())R.push(row('b-homeapp-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homeapp','the checks of homes in the app run',false,String(e&&e.message||e)))}
   /* the marks a plan gets against a sales kit are the same every time, and no kit gets into this repository (26 Dec 2026) */
