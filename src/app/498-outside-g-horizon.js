@@ -17,7 +17,7 @@ function farDome(){const T=window.THREE,m=new T.Mesh(new T.SphereGeometry(1,24,1
   fragmentShader:`varying vec3 vD;\n${farGLSL()}float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1.0,0.0)),f.x),mix(h2(i+vec2(0.0,1.0)),h2(i+vec2(1.0,1.0)),f.x),f.y);}
 void main(){vec3 d=normalize(vD),c=skyCol(d);if(d.y>0.01){vec2 p=d.xz/(d.y+0.16)*vec2(1.1,2.3)+vec2(3.7,1.9);p+=0.7*vec2(ns(p*0.8),ns(p*0.8+9.0));float f=ns(p)*0.5+ns(p*2.1)*0.27+ns(p*4.3)*0.15+ns(p*8.7)*0.08;c=mix(c,mix(vec3(0.93),skyCol(vec3(d.x,0.02,d.z)),0.55),smoothstep(0.5,0.82,f)*smoothstep(0.03,0.2,d.y)*0.6);}gl_FragColor=vec4(c,1.0);
 #include <encodings_fragment>
-}`}));m.renderOrder=-100;return farMesh(m,'sky')}
+}`}));m.renderOrder=-100;/* where it is drawn does not hang on where it stands: out of reach of what is cut out of the ground */m.position.y=9000;return farMesh(m,'sky')}
 /* low, soft things at a distance: g one shape, at: [[x, z, width, height, depth, turn]] in metres, lo and hi: the colours between which each has its own */
 function farMany(g,at,lo,hi,kind){const T=window.THREE,n=c=>{const q=new T.Color(c).convertSRGBToLinear();return`vec3(${[q.r,q.g,q.b].map(v=>v.toFixed(4)).join(',')})`},L=bayLight(),l=Math.hypot(...L)||1,
   mt=new T.ShaderMaterial({vertexShader:'varying vec3 vN;varying vec3 vP;varying float vC;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.0);vP=p.xyz;vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);vC=fract(sin(instanceMatrix[3].x*12.99+instanceMatrix[3].z*78.23)*43758.5453);gl_Position=projectionMatrix*viewMatrix*p;}',
