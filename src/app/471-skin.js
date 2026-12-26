@@ -52,7 +52,7 @@ function cvRim(group,poly,y,h,th,mat,marks){const B=cvBuf(),r=cvSides(poly,p=>cv
 function cvFacade(g,segs,wk,c){const n=segs.length,done=new Set(),j0=new Set(),j1=new Set();if(!n)return{done,j0,j1};const dir=q=>Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0]),turn=(p,q)=>{let t=(dir(q)-dir(p))*180/Math.PI;while(t>180)t-=360;while(t<=-180)t+=360;return t};
   const nx=i=>(i+1)%n,near=(i,k)=>Math.hypot(segs[i][1][0]-segs[k][0][0],segs[i][1][1]-segs[k][0][1])<130,gentle=(i,k)=>n>1&&i!==k&&near(i,k)&&Math.abs(turn(segs[i],segs[k]))<=CV_TURN;
   /* ends that meet the next side almost in line: neither runs on past the corner */segs.forEach((q,i)=>{const k=nx(i);if(gentle(i,k)&&Math.abs(turn(q,segs[k]))>0.05){j1.add(i);j0.add(k)}});
-  /* the sides that carry a truss belt are drawn on their own (496) */beltFacade(g,segs,wk,c).forEach(k=>done.add(k));
+  /* the sides that carry a truss belt are drawn on their own (496) */beltFacade(g,segs,wk,c).forEach(k=>done.add(k));/* and those with the deep frame (498-outside-a-frame.js) */frameFacade(g,segs,wk,c).forEach(k=>done.add(k));
   const link=(i,k)=>gentle(i,k)&&segs[i][2]===segs[k][2]&&!wk[i]&&!wk[k],runs=[];let s=segs.findIndex((q,i)=>!link((i+n-1)%n,i));if(s<0)runs.push({ks:segs.map((q,i)=>i),closed:true});else{let ks=[];for(let i=0;i<n;i++){const k=(s+i)%n;if(ks.length&&!link(ks[ks.length-1],k)){runs.push({ks,closed:false});ks=[]}ks.push(k)}runs.push({ks,closed:false})}
   runs.forEach(r=>{if(done.has(r.ks[0]))return;let cnt=0,sum=0;r.ks.forEach((k,i)=>{if(!i&&!r.closed)return;const t=Math.abs(turn(segs[r.ks[(i+r.ks.length-1)%r.ks.length]],segs[k]));if(t>0.2)cnt++;sum+=t});if(!c.loft&&!(r.ks.length>=4&&cnt>=3&&sum>=12))return;if(wk[r.ks[0]])return;
     const pts=[];r.ks.forEach((k,i)=>{const q=segs[k];if(!i||Math.hypot(pts[pts.length-1][0]-q[0][0],pts[pts.length-1][1]-q[0][1])>2)pts.push(q[0]);if(!(r.closed&&i===r.ks.length-1&&Math.hypot(q[1][0]-pts[0][0],q[1][1]-pts[0][1])<=2))pts.push(q[1])});
@@ -75,7 +75,7 @@ function cvSkin(g,path,kk,c){const THREE=window.THREE,I=g.userData.facIn||null,{
   const bcol=(FAC_COLS[rc||facOpt(kind,'col')||0]||[])[1],fl=Math.max(0,-y0),ybot=y0+fl;
   /* a balcony or corridor along the floor: its slab and a solid front, following the curve */
   if(facOpt(kind,'bal')&&L>1500){const o=1300,b=buf(plain(bcol||'#ececea'),'bal'),x0=c.h0?(c.e0?o:0):0,x1=c.h1?(c.e1?o:0):0;cvBand(b.B,path,-x0,L+x1,off,off+o,ybot-160,ybot,0,most);cvBand(b.B,path,-x0,L+x1,off+o-100,off+o,ybot,ybot+1050,0,most);b.n++}
-  {const ps=facOpt(kind,'pier');if(ps&&L>1500){const b=buf(plain((FAC_COLS[facOpt(kind,'pc')||0]||[])[1]||'#e9e9e6'),'pier'),pd=facOpt(kind,'bal')?1500:600;cvMarks(path,ps).forEach(al=>{cvPost(b.B,path,al,700,pd,off+pd/2,y0,y0+H);b.n++})}}
+  {const ps=facOpt(kind,'pier');if(ps&&L>1500){const b=buf(plain((FAC_COLS[facOpt(kind,'pc')||0]||[])[1]||'#e9e9e6'),'pier'),pd=facOpt(kind,'bal')?1500:600;pierMarks(kind,cvMarks(path,ps),ps,L,{here,lay,at:(al,o)=>path.at(al,o).p,objs:c.rooms}).forEach(al=>{cvPost(b.B,path,al,700,pd,off+pd/2,y0,y0+H);b.n++})}}
   /* the pictures of the facade's windows */
   if(lay&&lay.runs.length){const wm=facWinPic(lay,cache),nb=wm.userData.bays||1,b=buf(wm,'win',1),vt=(H-flw)/lay.hs;lay.runs.forEach(r=>{cvSheet(b.B,path,r.p0,r.p1,rows([y0+flw,y0+H]),off+14,(al,y)=>[(r.b0+(r.b1-r.b0)*(al-r.p0)/(r.p1-r.p0))/nb,(y-y0-flw)/(H-flw)*vt],null,most);b.n+=Math.max(1,Math.round(r.b1-r.b0))})}
   if(kind==='fins'&&y0<0)cvBand(buf(plain('#33475a'),'spandrel').B,path,-c.e0,L+c.e1,off+5,off+45,y0,60,0,most);
