@@ -178,7 +178,7 @@ const dsBeams=()=>!!S.bld&&((S.bld.cores||[]).some(isBeam)||(S.bld.typical||[]).
    laid once more, where what worked before did not */
 let dsPickBy=new Map();
 function dsLay(k,C,note,again){const id=k+JSON.stringify(C.R.map(q=>[q.name,q.r.pts])),was=again?null:dsPickBy.get(id);if(was)dsPick[k]=was;const r=breathPart(`lay ${k} ${S.bld.active} ${S.objs.length}`,()=>{const own=[],top=[];return{r:dsLayOne(k,Object.assign({},C,{top}),t=>own.push(t)),own,top,room:[...dsNoRoom]}},
-    ()=>({objs:clone(S.objs),roof:S.bld.roofFit&&clone(S.bld.roofFit),pick:dsPick[k]&&clone(dsPick[k])}),(x,q)=>{S.objs=x.objs;if(x.roof)S.bld.roofFit=x.roof;if(x.pick)dsPick[k]=x.pick;dsNoRoom=new Map(q.room);svcNC.key='';svcClashDirty=true;clashDirty=true});
+    /* breathPart copies it */()=>({objs:S.objs,roof:S.bld.roofFit,pick:dsPick[k]}),(x,q)=>{S.objs=x.objs;if(x.roof)S.bld.roofFit=x.roof;if(x.pick)dsPick[k]=x.pick;dsNoRoom=new Map(q.room);svcNC.key='';svcClashDirty=true;clashDirty=true});
   if(!again&&dsPick[k])dsPickBy.set(id,dsPick[k]);r.own.forEach(note);C.top.push(...r.top);return r.r}
 function dsLayOne(k,C,note){const run=()=>{const own=[],top=[],r=DS_DO[k](Object.assign({},C,{note:q=>own.push(q),top}));return{r,own,top}},put=T=>{T.own.forEach(note);C.top.push(...T.top);return T.r},B=S.objs.filter(isBeam);dsShift=0;/* no beams: one try, and it is kept when it leaves no new clash */const Q0=svcClashFresh(),b0=Q0.filter(c=>c.kind==='beam').length,v0=Q0.length-b0;
   const base=DS_LV[{air:'sa',exhaust:'ea',water:'dw',drainage:'dr',sprinklers:'spm'}[k]],keep=JSON.stringify(S.objs),roof=JSON.stringify(S.bld.roofFit||[]),D=[...new Set(B.map(o=>Math.ceil(+o.h||0)))].sort((a,b)=>b-a).slice(0,4),
