@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as homesApp} from '../../tools/homes-app.mjs';import {cases as kitDraw} from '../../tools/kit-draw-app.mjs';import {cases as kitReq} from '../../tools/kit-req-app.mjs';import {cases as kitCases} from '../../tools/kit-score-cases.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as homesApp} from '../../tools/homes-app.mjs';import {cases as kitDraw} from '../../tools/kit-draw-app.mjs';import {cases as kitMore} from '../../tools/kit-more-app.mjs';import {cases as kitReq} from '../../tools/kit-req-app.mjs';import {cases as kitCases} from '../../tools/kit-score-cases.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
