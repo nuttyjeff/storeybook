@@ -86,6 +86,8 @@ function kitFill(form,per0){const F=kitObj(form),G={guesses:[],notes:[]},guess=(
   G.look={...kitLookRead(look,storeys,note),facade:kitTxt(look.facade).toLowerCase(),colour:/^#[0-9a-f]{6}$/i.test(kitTxt(look.colour))?kitTxt(look.colour):'',wall:/^#[0-9a-f]{6}$/i.test(kitTxt(look.wall_colour))?kitTxt(look.wall_colour):'',front:['glass','bars','solid','louvre'].find(f=>f===kitTxt(look.balcony_front).toLowerCase())||'',crown:kitV(look.crown),crownH:kitInt(look.crown_height,500,40000),words:kitTxt(look.words,300)};if(!G.look.facade)guess('look','the look of the outside');
   return G}
 /* names in a list, each said once with how many there are */
+/* names in a row: A, B and C */
+const kitAnd=L=>L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L.join('');
 const kitNames=L=>{const m=new Map();L.forEach(q=>m.set(q.name,(m.get(q.name)||0)+1));return[...m].map(([n,c])=>c>1?`${n} (${c})`:n).join(', ')};
 /* a room, a core room or a box given as x, y, w, d */
 function kitBox(q){const x=kitNum(q.x,-2e6,2e6),y=kitNum(q.y,-2e6,2e6),w=kitNum(q.w,200,2e5),d=kitNum(q.d!=null?q.d:q.h,200,2e5);return x==null||y==null||w==null||d==null?null:rectP(x,y,x+w,y+d).map(p=>p.map(Math.round))}
