@@ -1,7 +1,7 @@
 /* ---- what a command must say before it is run (26 Dec 2026). A place, a size or a floor that is missing or cannot be read used to be taken as 0, or passed over in silence:
    a door asked for by its room alone stood at the corner of the page, and a room asked for on L3 was drawn on the floor that was open. Now it is refused with the reason, or said */
 /* the commands that draw or change things on one floor: a "floor" named with one is the floor it is done on, and the floor that was open is opened again */
-const AI_ON_FLOOR=new Set('room wall place door window windows array column beam text carpentry conference_room trunk dimension service riser device move rotate duplicate delete group ungroup paint zone delete_room clear_floor'.split(' '));
+const AI_ON_FLOOR=new Set('room wall place door window windows array column beam text carpentry conference_room trunk dimension service riser device move rotate duplicate delete group ungroup paint zone delete_room clear_floor path paved_area'.split(' '));
 /* opens that floor. The floor to go back to, or null when it is open already */
 function aiFloorFor(d,c){if(c.floor==null||c.floor===''||c._blk||c._q||!AI_ON_FLOOR.has(d)||c.floors!=null&&d==='room')return null;if(/^roof$/i.test(String(c.floor))){if(roofMode)return null;const was=S.bld.active;switchFloor('roof');return was}
   const l=aiLevelByName(c.floor);if(!l)throw new Error('no floor '+c.floor);if(!roofMode&&l.id===S.bld.active)return null;const was=roofMode?'roof':S.bld.active;switchFloor(l.id,true);return was}
@@ -23,6 +23,7 @@ function aiStrict(d,c,not){if(c._q)return c;const no=t=>{throw new Error(t)},mos
     case 'group':case 'ungroup':case 'reset_colour':return ids();
     case 'paint':return c.room?c:ids();
     case 'rotate':{const L=[].concat(c.ids||[]);if(c.id==null&&L.length===1)c=Object.assign({},c,{id:L[0]});if(c.id==null)no('rotate needs "id", one item');if(!aiIsNum(c.rotation))no('rotate needs "rotation", in degrees');return c}
+    case 'path':['width','height'].forEach(k=>{if(c[k]!=null&&!aiIsNum(c[k]))no(`${k} must be a size in mm`)});return c;
     case 'zone':if(c.zone===undefined)no('zone needs "zone": '+Object.keys(ZONE_BY).join(', ')+' or none');return c;
     case 'grid':['bays_x','bays_y'].forEach(k=>{if(c[k]==null)return;const n=String(c[k]).split(/[,;]+/).filter(t=>t.trim()),bad=n.filter(t=>!parseBays(t).length);if(!n.length||bad.length)no(`${k} must be sizes in mm, like "7200 x 5, 8400"${bad.length?`: ${JSON.stringify(bad[0].trim().slice(0,30))} cannot be read`:''}`)});return c;
     case 'window':case 'windows':['width','gap','sill','height'].forEach(k=>{if(c[k]!=null&&!aiIsNum(c[k]))no(`${k} must be a size in mm`)});if(c.width!=null&&!(+c.width>=300))no('width must be 300 mm or more');if(c.height!=null&&!c.full_height&&!(+c.height>=100))no('height must be 100 mm or more');if(c.sill!=null&&+c.sill<0)no('sill must be 0 or more: the height of the window above the floor');if(c.gap!=null&&+c.gap<0)no('gap must be 0 or more');if(d==='windows'&&c.room!=null&&!aiRoomBy(c.room))no('no room '+c.room);return c}

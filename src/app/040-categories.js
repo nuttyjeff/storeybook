@@ -26,7 +26,11 @@ function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.s
 function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
 /* a single parking lot carries the Site tag but belongs to the floor it is placed on, a basement as well as the ground */
 const isLot=o=>!!o&&o.t==='item'&&o.shape==='parking';
-const isBldObj=o=>isCore(o)||(isSite(o)&&!isLot(o))||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
+/* a path or a paved area (471-paths.js): fl marks one that belongs to a floor above or below the ground, or to the roof */
+const isPaving=o=>!!o&&o.t==='wall'&&(o.site==='path'||o.site==='paved');
+/* what they are made of: n its name, col its colour on the plan, c3 in 3D where that differs, tex and tile the picture and how many metres of ground it covers */
+const PV_FIN={concrete:{n:'Concrete',col:'#c9cac5',c3:'#c4c5bf',tex:'pave',tile:1.5},pavers:{n:'Pavers',col:'#cbb6a0',c3:'#c4ab92',tex:'bond',tile:0.8},asphalt:{n:'Asphalt',col:'#8f949a',c3:'#777c82',tex:'turf',tile:1.2},gravel:{n:'Gravel',col:'#d8cdb4',c3:'#d2c6aa',tex:'turf',tile:0.6},deck:{n:'Timber deck',col:'#b98f63',c3:'#ad8255',tex:'board',tile:0.15}};
+const isBldObj=o=>isCore(o)||(isSite(o)&&!isLot(o)&&!(isPaving(o)&&o.fl))||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
 /* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */
