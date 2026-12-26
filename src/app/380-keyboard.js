@@ -48,7 +48,7 @@ document.addEventListener('keydown',e=>{
   if(WALK.on){
     if(k==='escape'){e.preventDefault();walkStop();return}
     if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();rideLift(e.key==='PageUp'?1:-1);return}
-    if(k==='c'&&!mod){WALK.collide=!WALK.collide;if(WALK.collide)walkResolve(WALK.pos);walkHud();toast(WALK.collide?'Walls are solid':'Walking through walls');return}
+    if(k==='c'&&!mod){WALK.collide=!WALK.collide;if(WALK.collide){walkResolve(WALK.pos);/* solid again while out in the air: back on to the nearest floor (480-walk-edge.js) */walkOnFloor(WALK.pos)}walkHud();toast(WALK.collide?'Walls are solid':'Walking through walls');return}
     if(k===' '){e.preventDefault();if(WALK.z<=0)WALK.vz=3300;return}
     if(k==='e'&&!mod){e.preventDefault();walkInteract();return}
     if((e.key==='PageUp'||e.key==='PageDown')&&walkLiftAt(WALK.pos)){e.preventDefault();rideLift(e.key==='PageUp'?1:-1);return}

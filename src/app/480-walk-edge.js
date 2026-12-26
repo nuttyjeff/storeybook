@@ -4,17 +4,23 @@
    why once. What he may stand on: this floor's slab, its stairs and lifts, and the roof of the floor below where that one reaches further out (a podium).
    On the ground floor and in a basement nothing changes. Someone who is already off the floor is left free to walk back on to it, and C (walls off) turns this off as it does the walls.
    Worked out once for each build of the model, so a step costs a look at one floor's outline whatever the height of the building. */
-const WALK_EDGE={/* how near the edge he may stand, mm: a wall there keeps him further in */near:190,tight:90,/* how much round a stair or a lift counts as floor: the thickness of the wall it stands behind */core:350,/* a gap between two slabs narrower than this is stepped over */gap:120,piece:600};
+const WALK_EDGE={/* how near the edge he may stand, mm: a wall there keeps him further in */near:190,tight:90,/* how much round a stair or a lift counts as floor: the thickness of the wall it stands behind */core:350,/* a gap between two slabs narrower than this is stepped over */gap:120,piece:600,/* two rooms this near each other count as one floor, open sides or not */slot:700};
 const weHit=(L,x,y)=>L.some(q=>pointInPoly(x,y,q.o)&&!q.h.some(h=>pointInPoly(x,y,h)));
 const weLoops=P=>P.map(p=>{const l=cvLoops(p);return{o:l[0],h:l.slice(1)}}).filter(q=>q.o&&q.o.length>2);
+/* the floor in S as {q: its outlines, hit(x,y): is there floor}. The outline runs across a gap of up to 1.85 m, for a corridor nobody drew as a room (floorPlate). Between two balconies, or beside one, that gap is
+   open air: the outline with only narrow gaps closed tells where it is, and the nearest room there says whether it has walls */
+function weFloor(){const q=weLoops(floorPlate()),op=S.objs.filter(o=>o.t==='room'&&o.pts&&visible(o)&&!o.court),all={q,hit:(x,y)=>weHit(q,x,y)};if(!q.length||!op.some(o=>o.nowall))return all;
+  const kd=P.det;let t;try{P.det=Object.assign({},kd,{gap:WALK_EDGE.slot});t=weLoops(floorPlate())}finally{P.det=kd}if(!t.length)return all;
+  const air=(x,y)=>{let b=1e12,w=null;op.forEach(o=>o.pts.forEach((a,i)=>{const d=segDist(x,y,a,o.pts[(i+1)%o.pts.length]);if(d<b){b=d;w=o}}));return!!w&&!!w.nowall};
+  return{q:q.concat(t),hit:(x,y)=>weHit(q,x,y)&&(weHit(t,x,y)||!air(x,y))}}
 /* {on: may he stand here, segs: the pieces of edge with nothing past them}, or null where there is no limit */
-function walkEdgeMake(){const b=S.bld;if(!b||roofMode)return null;const i=b.levels.indexOf(bldLevel(S)),gi=groundI(b);if(i<=gi&&!WALK.roof)return null;const here=weLoops(floorPlate());if(!here.length)return null;
-  let below=[];if(!WALK.roof&&i>gi){const keep=S.objs;try{S.objs=bldObjs(b.levels[i-1],keep);below=weLoops(floorPlate())}catch(e){below=[]}finally{S.objs=keep}}
+function walkEdgeMake(){const b=S.bld;if(!b||roofMode)return null;const i=b.levels.indexOf(bldLevel(S)),gi=groundI(b);if(i<=gi&&!WALK.roof)return null;const here=weFloor();if(!here.q.length)return null;
+  let below=null;if(!WALK.roof&&i>gi){const keep=S.objs;try{S.objs=bldObjs(b.levels[i-1],keep);below=weFloor()}catch(e){below=null}finally{S.objs=keep}}
   const g=WALK_EDGE.core,cores=S.objs.filter(o=>isCore(o)&&(o.shape==='stair'||o.shape==='lift')).map(o=>({o:toW(o,rectP(-o.w/2-g,-o.d/2-g,o.w/2+g,o.d/2+g)),h:[]})),
-    /* a hole in this floor stays a hole, whatever lies under it */on=(x,y)=>weHit(here,x,y)||weHit(cores,x,y)||below.length>0&&!here.some(q=>pointInPoly(x,y,q.o))&&weHit(below,x,y);
+    /* a hole in this floor stays a hole, whatever lies under it */on=(x,y)=>here.hit(x,y)||weHit(cores,x,y)||!!below&&!here.q.some(q=>q.h.length&&pointInPoly(x,y,q.o))&&below.hit(x,y);
   const segs=[],add=l=>l.forEach((a,k)=>{const c=l[(k+1)%l.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<1)return;const ux=(c[0]-a[0])/L,uy=(c[1]-a[1])/L,n=Math.max(1,Math.ceil(L/WALK_EDGE.piece));let s=null;
     for(let j=0;j<n;j++){const m=(j+.5)/n*L,x=a[0]+ux*m,y=a[1]+uy*m,G=WALK_EDGE.gap,open=!on(x-uy*G,y+ux*G)||!on(x+uy*G,y-ux*G);if(open&&s==null)s=j;if(s!=null&&(!open||j===n-1)){const e=open?j+1:j;segs.push([a[0]+ux*L*s/n,a[1]+uy*L*s/n,a[0]+ux*L*e/n,a[1]+uy*L*e/n]);s=null}}});
-  here.concat(below).forEach(q=>[q.o].concat(q.h).forEach(add));return{on,segs:segs.filter(q=>{/* an edge of the roof below that lies under this floor is no edge */const m=[(q[0]+q[2])/2,(q[1]+q[3])/2],G=WALK_EDGE.gap,L=Math.hypot(q[2]-q[0],q[3]-q[1])||1,nx=-(q[3]-q[1])/L*G,ny=(q[2]-q[0])/L*G;return on(m[0]+nx,m[1]+ny)||on(m[0]-nx,m[1]-ny)})}}
+  here.q.concat(below?below.q:[]).forEach(q=>[q.o].concat(q.h).forEach(add));return{on,segs:segs.filter(q=>{/* an edge of the roof below that lies under this floor is no edge */const m=[(q[0]+q[2])/2,(q[1]+q[3])/2],G=WALK_EDGE.gap,L=Math.hypot(q[2]-q[0],q[3]-q[1])||1,nx=-(q[3]-q[1])/L*G,ny=(q[2]-q[0])/L*G;return on(m[0]+nx,m[1]+ny)||on(m[0]-nx,m[1]-ny)})}}
 /* kept with the walls of the same build */
 function walkEdges(){if(!WALK.collide||!T3||!T3.cols)return null;if(T3.walkE&&T3.walkE.of===T3.cols&&T3.walkE.roof===WALK.roof)return T3.walkE.E;let E=null;try{E=walkEdgeMake()}catch(e){console.error(e)}T3.walkE={of:T3.cols,roof:WALK.roof,E};return E}
 const weNear=(q,p)=>{const dx=q[2]-q[0],dy=q[3]-q[1],t=Math.max(0,Math.min(1,((p[0]-q[0])*dx+(p[1]-q[1])*dy)/(dx*dx+dy*dy||1)));return[q[0]+dx*t,q[1]+dy*t]};
