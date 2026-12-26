@@ -4,7 +4,19 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **26 Dec 2026 · RH1. May the app use the 28 drafted fire and safety barrier rules for flats and condominiums?**
+  - **What they are.** Rules the app lacks for homes: how stairs and lobbies get fresh air, a refuge floor in very tall blocks, a home as its own fire box, balcony barriers (1 m high, no gap for a 100 mm ball). Each was read at source, in SCDF's Fire Code 2023 and BCA's Approved Document, except one from a BCA guide. An AI read them, not a professional.
+  - **Where it shows.** Checks and the consultants' notes, on homes only. Offices and camps are not touched.
+  - **A. Use all 28 for now, yours to change (recommended).** As the other discipline rules. Needed before the app can check a home at all.
+  - **B. An engineer or architect reads them first.** Safer. Homes say "not checked" until then.
+  - **Goes with it.** Existing rules that read wrongly for flats (fans in stairs and lobbies, how far apart exits are, single stairs) get a line saying what flats need.
+  - **Cost:** none. **Changing later:** any time, rule by rule. **Meanwhile:** none are used.
+- **26 Dec 2026 · RH2. May the app use the 55 drafted URA, BCA, shelter, NEA and LTA rules for homes?**
+  - **What they are.** Number and size of homes, balcony limits, ledges, setbacks, spacing between blocks, windows, 2.4 m ceilings, shelters, pools, bicycles. All read at source; one is from a guide; two (HOM-52, HOM-54) were read by eye from a chart and a table and need a second look.
+  - **A. Use them except HOM-52 and HOM-54 (recommended).** Many need the app to ask where the site is, as limits differ in the Central Area.
+  - **B. Only what a plan needs to look right first:** balconies, ledges, windows, ceilings, shelters. The rest later.
+  - **Cost:** none. **Changing later:** any time. **Meanwhile:** none are used.
+  - **Not known:** pool depth marks, fences and lifeguards. Probably in paid standards.
 
 ## Answered
 
