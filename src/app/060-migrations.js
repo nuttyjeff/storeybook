@@ -7,10 +7,10 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.1.1',PLAN_V=8,LIB_V=23;
+const APP_VERSION='5.2.0',PLAN_V=8,LIB_V=24;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
-const APP_RELEASED='2026-12-21';
+const APP_RELEASED='2026-12-26';
 /* numbered test builds handed over before a release: shown in the tab title and the More menu. Empty for a release. */
 const APP_TEST='',APP_FORK='';
 const KNOWN_T=['room','wall','item','text','dim','trunk'];
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* beds, lockers, showers, laundry machines, a serving counter and a kitchen bench (495-sleep-kit.js, 25 Dec 2026) */
+  23:(lib,notes)=>{const add=defLib().filter(d=>SLP_SHAPES.test(d.shape)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: beds, bunk bed, lockers, wardrobe, shower cubicle, washing machine, dryer, serving counter and kitchen bench')},
   /* a shop's shelving, tills, counter and trolleys (495-shop-kit.js, 25 Dec 2026) */
   22:(lib,notes)=>{const add=defLib().filter(d=>SHOP_SHAPES.test(d.shape)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: shop shelving, checkout, shop counter and trolley bay')},
   /* the courtyard sample's furniture and garden (495-office-kit.js) */

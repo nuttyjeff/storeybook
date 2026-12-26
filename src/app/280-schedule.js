@@ -103,13 +103,26 @@ const sqm=v=>v.toLocaleString('en-SG',{maximumFractionDigits:0});
 function costOut(C){const u=C.unit,ov=u==='internal area'?'internal area':u,ex=exclTxt(C.excl);
   return{total:C.total!=null?money(C.total):'Type a rate',sum:C.total!=null?`${money(C.rate)} × ${C.gfa.toLocaleString('en-SG',{maximumFractionDigits:1})} m² ${u}`:`${C.gfa.toLocaleString('en-SG',{maximumFractionDigits:1})} m² ${u}`,
   note:`${AREA_B.ext.l} ${sqm(C.cfa)} m² · ${AREA_B.mid.l} ${sqm(C.ura)} m²${C.floors>1?` over ${C.floors} floors`:''}.${ex?` GFA leaves out ${ex}.`:''} ${C.basis==='int'?'The cost is on the internal area, to the inside face of the external walls (perimeter walls left out). ':C.basis==='ext'?'The cost is on CFA, which cost consultants price against. ':'The cost is on GFA. '}${C.override?`Using your ${ov}. Clear it to go back to the measured figure.`:`Type a figure to use your own ${ov}.`}`}}
-function costHTML(C){const o=costOut(C);return`<div class="sec">Cost estimate</div><div class="cost" id="cost-box">
+function costHTML(C){const o=costOut(C);return`<div class="sec">Cost estimate</div><div class="cost" id="cost-box"><div id="cost-way">${costWay(C)}</div>
   <div class="seg" role="group" aria-label="Project type">${Object.entries(COST_T).map(([k,n])=>`<button type="button" class="btn sm${C.type===k?' on':''}" data-cost-type="${k}" aria-pressed="${C.type===k}">${n.replace('&','&amp;')}</button>`).join('')}</div>
   <div class="gfa-b"><span class="muted">Cost on</span><div class="seg" role="group" aria-label="Floor area the cost is on">${Object.entries(AREA_B).map(([k,n])=>`<button type="button" class="btn sm${C.basis===k?' on':''}" data-gfa-b="${k}" aria-pressed="${C.basis===k}" title="${n.l}">${n.s}</button>`).join('')}</div></div>
   <div class="fld" style="margin-top:8px"><label>Rate, S$ per m² ${C.unit}<input type="number" id="cost-rate" min="0" step="50" inputmode="decimal" value="${C.rate!=null?C.rate:''}" placeholder="${C.label} rate"></label><label>${C.basis==='int'?'Internal area':C.unit}, m²<input type="number" id="cost-gfa" min="0" step="1" inputmode="decimal" value="${C.override?C.gfa:''}" placeholder="${C.measured.toFixed(0)} measured"></label></div>
   <div class="cost-tot"><span id="cost-lbl">Estimated ${C.label} cost</span><b id="cost-total">${o.total}</b><span class="muted" id="cost-sum">${o.sum}</span></div>
   <p class="muted" id="cost-note">${o.note}</p></div>`}
-function updateCostOut(){const C=costCalc(),o=costOut(C),g=id=>$('#'+id);if(!g('cost-total'))return;g('cost-total').textContent=o.total;g('cost-sum').textContent=o.sum;g('cost-note').textContent=o.note;g('cost-lbl').textContent=`Estimated ${C.label} cost`}
+/* how to get to a cost a client can be shown (audit, 23 Dec 2026). Says plainly when there is none, and the two ways to one. It chooses nothing and knows no rate of its own: the published
+   ranges are the approved ones of the cost plan below */
+function costPub(){if(!COST_AI)return null;/* off: no published range is shown or offered, here or in the report (471-cost-help.js) */if(!(S.cost&&S.cost.plan&&S.cost.plan.pub))return null;try{return cpCalc().pub||null}catch(e){console.error(e);return null}}
+function costWay(C){const p=costPub(),has=C.total!=null||!!p,B=(k,t,c)=>`<button type="button" class="btn sm${c?' primary':''}" data-costway="${k}">${t}</button>`;
+  return(p?`<p style="margin:0 0 4px" data-costpub><b>Published range: ${money(p.low)} to ${money(p.high)}</b><br><span class="muted">${esc(p.label||'')} · ${esc(p.id)} · more under Cost plan by element</span></p>`:'')
+    +(has?`<p class="muted" style="margin:0 0 6px">To show a client, open the design report: section 6 is the cost.</p><div class="row cost-ways">${B('report','Open the design report',1)}${p?B('pub','Change the range'):COST_AI?B('pub','Compare with a published range'):''}</div>`
+    :`<p style="margin:0 0 6px" data-costnone><b>No rate is in use, so there is no cost to show yet.</b> ${COST_AI?'Two ways to one:':'Type your own; the area is measured for you.'}</p><div class="row cost-ways">${B('rate','Type a rate',1)}${COST_AI?B('pub','Choose a published range',1):''}</div>`)}
+/* from the finished design: the panel opens at the cost and not at its top */function costShow(){const b=$('#cost-box');if(b){const h=b.previousElementSibling||b;h.scrollIntoView({block:'start'})}}
+function costGo(k){if(k==='report'){shShowReport('Cost summary');return}
+  if(k==='rate'){const i=$('#cost-rate');if(i){i.scrollIntoView({block:'center'});i.focus()}return}
+  cpBlur();CPU.plan=true;renderSchedule();const s=$('#p-sch select[data-cp=pub]');if(s){s.scrollIntoView({block:'center'});s.focus({preventScroll:true})}}
+$('#p-sch').addEventListener('click',e=>{const b=e.target.closest('[data-costway]');if(b)costGo(b.dataset.costway)});
+{const st=document.createElement('style');st.textContent='#cost-way{margin:0 0 12px}.cost-ways{display:flex;flex-wrap:wrap;gap:8px}@media (pointer:coarse),(max-width:820px){#p-sch .cost-ways .btn{min-height:44px}}';document.head.appendChild(st)}
+function updateCostOut(){const C=costCalc(),o=costOut(C),g=id=>$('#'+id);if(!g('cost-total'))return;g('cost-total').textContent=o.total;g('cost-sum').textContent=o.sum;g('cost-note').textContent=o.note;g('cost-lbl').textContent=`Estimated ${C.label} cost`;const w=g('cost-way');if(w)w.innerHTML=costWay(C)}
 function setCost(k,v){const c=costCfg();if(k==='type')c.type=v;else if(k==='basis')c.basis=areaBasis(v);else if(k==='rate')c.rate[c.type]=v===''?null:Math.max(0,num(v,0));else if(k==='gfa')c.gfa=v===''||!(num(v,0)>0)?null:num(v,0);S.cost=c;markDirty()}
 let costPre=null;
 $('#p-sch').addEventListener('focusin',e=>{if(e.target.id==='cost-rate'||e.target.id==='cost-gfa')costPre=snapState()});

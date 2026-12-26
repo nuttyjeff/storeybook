@@ -39,8 +39,12 @@ function levelStack(bld){const L=bld.levels,out=[],i1=L.findIndex(l=>l.kind!=='B
 function syncFloorOut(plan){if(!plan)return;if(roofMode&&plan===S){saveRoof();return}ensureBld(plan);const b=plan.bld,l=bldLevel(plan),base=[],fit=[],cores=[];(plan.objs||[]).forEach(o=>(isBldObj(o)?cores:isBaseObj(o)?base:fit).push(o));
   const li=b.levels.indexOf(l);b.cores=(b.cores||[]).filter(c=>!coreOn(b,c,li)&&!cores.some(x=>x.id===c.id)).concat(cores);
   if(l.unique){l.base=base}else{const prev=new Map((b.typical||[]).map(o=>[o.id,o]));const nm={};
-    b.typical=base.map(o=>{if(o.t!=='room')return o;const t=prev.get(o.id);if(t&&o.name!==t.name){nm[o.id]=o.name;return Object.assign({},o,{name:t.name})}return o});l.names=nm}
+    b.typical=base.map(o=>{if(o.t!=='room')return o;const t=prev.get(o.id);if(t&&o.name!==t.name){nm[o.id]=o.name;return Object.assign({},o,{name:t.name})}/* a copy, never the room being edited: a name is each floor's own, and typed into the shared room itself it became the name on every floor (25 Dec 2026) */return Object.assign({},o)});l.names=nm}
   l.fit=fit}
+/* the name a room gets when it is drawn, until a person names it. That first name goes to every floor that shares the room and has no name of its own for it: the others would be left with "Room 5".
+   Returns the shared room to name with it, or null; any later name is this floor's own */
+const rmUnnamed=n=>/^(Room( \d+)?|Round room|\d+-sided room)$/.test(n||'');
+function rmFirst(plan,o){const b=plan.bld,t=b&&!bldLevel(plan).unique&&rmUnnamed(o.name)&&(b.typical||[]).find(x=>x.id===o.id);return t&&t.name===o.name?t:null}
 /* building -> active floor */
 function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});plan.objs=base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
 /* the active floor's stored objects, rebuilt without touching plan.objs (used while roof mode holds roof plant in plan.objs) */

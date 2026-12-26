@@ -7,7 +7,7 @@ function keptPre(plan){const t=tabs.find(q=>q!==curTab&&(q.S===plan||q.aiPend&&q
   if(p)return{pre:p.pre,p,live:t?t.S:S};const w=AI.run;return w&&AI.busy&&w.live===plan?{pre:w.pre,p:null,live:plan}:null}
 function planKept(plan){const w=plan&&keptPre(plan);if(!w)return plan;const was=w.pre.S,now=was.pins||[];if(!was.pid)was.pid=w.live.pid=w.live.pid||uid();let N=null;
   if(w.p)N=pinCarry(w.live.pins||[],w.p.pins0||now,now);else{/* the assistant is still at work: only a pin the person has just dropped */const L=(w.live.pins||[]).filter(p=>!/(^|· )AI$/.test(p.by||'')&&!now.some(q=>q.id===p.id));if(L.length)N=now.concat(L)}
-  return N?Object.assign({},was,{pins:N}):was}
+  return runSaved(N?Object.assign({},was,{pins:N}):was,w.pre,w.live)}
 /* run a writer on the accepted plan */
 function onKept(fn){const K=planKept(S);if(K===S)return fn();const S0=S,r0=roofMode;S=K;roofMode=false;try{return fn()}finally{S=S0;roofMode=r0}}
 /* pins written over a change join the accepted plan when it is saved, so Undo does not count them as unsaved again; and when an answer goes on show, so Undo keeps them */

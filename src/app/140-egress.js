@@ -57,23 +57,20 @@ function egressCompute(lite){
   const walk=new Uint8Array(N);if(courts.length){const cc=new Uint8Array(N);courts.forEach(r=>fill(r.pts,cc));for(let k=0;k<N;k++)if(cc[k])inside[k]=0}for(let k=0;k<N;k++)walk[k]=(inside[k]&&!blocked[k])?1:0;
   /* Dijkstra from all exit seeds */
   const INF=Infinity,dist=new Float64Array(N);dist.fill(INF);
-  const heap=[];let hn=0;
-  const hpushq=(d,k)=>{heap[hn++]=[d,k];let i=hn-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;const t=heap[p];heap[p]=heap[i];heap[i]=t;i=p}};
-  const hpopq=()=>{const top=heap[0],last=heap[--hn];heap.length=hn;if(hn){heap[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,s=i;if(l<hn&&heap[l][0]<heap[s][0])s=l;if(r<hn&&heap[r][0]<heap[s][0])s=r;if(s===i)break;const t=heap[s];heap[s]=heap[i];heap[i]=t;i=s}}return top};
+  /* a step costs one of two lengths, so what each length pushes comes out in the order it went in: two plain queues (straight, diagonal) take the place of a heap, and the distances are the same */
+  const Q0=[],Q1=[],K0=[],K1=[];let h0=0,h1=0;const hpushq=(d,k)=>{Q0.push(d);K0.push(k)};
   const seedAt=(wx,wy,R)=>{let any=false;const i0=Math.max(0,Math.floor((wx-R-gx0)/c)),i1=Math.min(GW-1,Math.ceil((wx+R-gx0)/c)),j0=Math.max(0,Math.floor((wy-R-gy0)/c)),j1=Math.min(GH-1,Math.ceil((wy+R-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(walk[k]&&Math.hypot(CX(i)-wx,CY(j)-wy)<=R){if(dist[k]>0){dist[k]=0;hpushq(0,k)}any=true}}return any};
   exits.forEach(o=>{const R=Math.max(o.w||1200,o.d||1200,1600)/2+2*c;if(!seedAt(o.x,o.y,R)){/* nudge: nearest walkable */let best=-1,bd=1e9;for(let k=0;k<N;k++)if(walk[k]){const d=Math.hypot(CX(k%GW)-o.x,CY((k/GW)|0)-o.y);if(d<bd){bd=d;best=k}}if(best>=0&&bd<8*c){dist[best]=0;hpushq(0,best)}}});
   const D=c,Dd=c*1.4142136;
-  while(hn){const[d,k]=hpopq();if(d>dist[k])continue;const i=k%GW,j=(k/GW)|0;
-    const rel=(ni,nj,w)=>{if(ni<0||nj<0||ni>=GW||nj>=GH)return;const nk=nj*GW+ni;if(!walk[nk])return;const nd=d+w;if(nd<dist[nk]){dist[nk]=nd;hpushq(nd,nk)}};
-    const L=i>0&&walk[k-1],R=i<GW-1&&walk[k+1],U=j>0&&walk[k-GW],Dn=j<GH-1&&walk[k+GW];
-    rel(i-1,j,D);rel(i+1,j,D);rel(i,j-1,D);rel(i,j+1,D);
-    if(L&&U)rel(i-1,j-1,Dd);if(R&&U)rel(i+1,j-1,Dd);if(L&&Dn)rel(i-1,j+1,Dd);if(R&&Dn)rel(i+1,j+1,Dd);
+  while(h0<Q0.length||h1<Q1.length){let d,k;if(h1>=Q1.length||h0<Q0.length&&Q0[h0]<=Q1[h1]){d=Q0[h0];k=K0[h0++]}else{d=Q1[h1];k=K1[h1++]}if(d>dist[k])continue;const i=k%GW,j=(k/GW)|0,L=i>0&&walk[k-1],R=i<GW-1&&walk[k+1],U=j>0&&walk[k-GW],Dn=j<GH-1&&walk[k+GW],a=d+D,b=d+Dd;
+    if(L&&a<dist[k-1]){dist[k-1]=a;Q0.push(a);K0.push(k-1)}if(R&&a<dist[k+1]){dist[k+1]=a;Q0.push(a);K0.push(k+1)}if(U&&a<dist[k-GW]){dist[k-GW]=a;Q0.push(a);K0.push(k-GW)}if(Dn&&a<dist[k+GW]){dist[k+GW]=a;Q0.push(a);K0.push(k+GW)}
+    if(L&&U&&walk[k-GW-1]&&b<dist[k-GW-1]){dist[k-GW-1]=b;Q1.push(b);K1.push(k-GW-1)}if(R&&U&&walk[k-GW+1]&&b<dist[k-GW+1]){dist[k-GW+1]=b;Q1.push(b);K1.push(k-GW+1)}if(L&&Dn&&walk[k+GW-1]&&b<dist[k+GW-1]){dist[k+GW-1]=b;Q1.push(b);K1.push(k+GW-1)}if(R&&Dn&&walk[k+GW+1]&&b<dist[k+GW+1]){dist[k+GW+1]=b;Q1.push(b);K1.push(k+GW+1)}
   }
   /* per-room worst travel distance */
   let worst=0,worstXY=null,unreached=0;
   const roomRes=rooms.filter(r=>!egressShaft(r)).map(r=>{let mx=-1,mxXY=null,reach=false,cells=0;const bb=bboxPts(r.pts),i0=Math.max(0,Math.floor((bb.x0-gx0)/c)),i1=Math.min(GW-1,Math.ceil((bb.x1-gx0)/c)),j0=Math.max(0,Math.floor((bb.y0-gy0)/c)),j1=Math.min(GH-1,Math.ceil((bb.y1-gy0)/c));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k]||!pointInPoly(CX(i),CY(j),r.pts))continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}
+    /* pointInPoly, with the sides that cross a row worked out once for the row */const P0=r.pts;for(let j=j0;j<=j1;j++){const y=CY(j),X=[];for(let a=0,z=P0.length-1;a<P0.length;z=a++)if((P0[a][1]>y)!==(P0[z][1]>y))X.push((P0[z][0]-P0[a][0])*(y-P0[a][1])/(P0[z][1]-P0[a][1])+P0[a][0]);if(X.length)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k])continue;const x=CX(i);let c=false;for(let a=0;a<X.length;a++)if(x<X[a])c=!c;if(!c)continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}}
     if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
     return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
   if(lite)return{cfg,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};
@@ -94,7 +91,10 @@ function egressLayer(){let s='';egressFresh();
   if(EG.on&&EG.res&&!EG.res.err){const r=EG.res,g=r.geo;
     if(EG.img)s+=`<image href="${EG.img}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" opacity="0.55" preserveAspectRatio="none"/>`;
     egressExits().forEach(o=>{s+=`<rect class="eg-exit" x="${o.x-220}" y="${o.y-220}" width="440" height="440" rx="60"/><text class="eg-exit-t" x="${o.x}" y="${o.y+fs(5)}" font-size="${fs(13)}" text-anchor="middle">EXIT</text>`});
-    r.rooms.forEach(rm=>{const o=byId(rm.id);if(!o)return;const ct=centroid(o.pts);if(!rm.reach)s+=`<text class="eg-fail" x="${ct[0]}" y="${ct[1]+fs(34)}" font-size="${fs(12)}" text-anchor="middle">no route to an exit</text>`;else s+=`<text class="${rm.fail?'eg-fail':'eg-ok'}" x="${ct[0]}" y="${ct[1]+fs(34)}" font-size="${fs(12)}" text-anchor="middle">${(rm.mx/1000).toFixed(1)} m${rm.fail?' ⚠':''}</text>`});
+/* far out, the walks of a row of small rooms were written over each other: a room with no way out or too long a walk and the longest walk are always there, any other only where there is
+       room for it. Checks lists every room. None while the ways out are being marked: the buttons need the space */
+    const put=egressExits().map(o=>[o.x,o.y,fs(40),fs(16)]),W=fs(48),H=fs(14);
+    if(!EXM.on)r.rooms.slice().sort((a,b)=>(b.reach?b.fail?1:0:2)-(a.reach?a.fail?1:0:2)||b.mx-a.mx).forEach((rm,i)=>{const o=byId(rm.id);if(!o)return;const ct=centroid(o.pts),y=ct[1]+fs(34);if(rm.reach&&!rm.fail&&i&&put.some(q=>Math.abs(q[0]-ct[0])<(W+q[2])/2&&Math.abs(q[1]-y)<(H+q[3])/2))return;put.push([ct[0],y,W,H]);if(!rm.reach)s+=`<text class="eg-fail" x="${ct[0]}" y="${y}" font-size="${fs(12)}" text-anchor="middle">no route to an exit</text>`;else s+=`<text class="${rm.fail?'eg-fail':'eg-ok'}" x="${ct[0]}" y="${y}" font-size="${fs(12)}" text-anchor="middle">${(rm.mx/1000).toFixed(1)} m${rm.fail?' ⚠':''}</text>`});
   }
   if(S.section&&S.section.a&&S.section.b){const a=S.section.a,b=S.section.b,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(S.section.flip){nx=-nx;ny=-ny}const al=fs(60);
     if(secSel===true)s+=`<line class="selo" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
@@ -103,7 +103,7 @@ function egressLayer(){let s='';egressFresh();
   s+=exmSVG();/* section B: 479-sheets-5-secb.js */s+=secBSvg();
   return s;
 }
-function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=S.section;
+function sectionApply(){if(!T3||!T3.renderer)return;kick3D();const r=T3.renderer,sec=SHW.sec||S.section;/* SHW.sec: a section shown for a moment, not the plan's (605) */
   if(sec&&sec.on&&sec.a&&sec.b&&is3D&&!WALK.on&&!bldView){const{THREE}=T3,s=0.001,a=sec.a,b=sec.b;let nx=b[1]-a[1],ny=-(b[0]-a[0]);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(sec.flip){nx=-nx;ny=-ny}
     const n=new THREE.Vector3(nx,0,ny),pt=new THREE.Vector3(a[0]*s,0,a[1]*s),pl=new THREE.Plane();pl.setFromNormalAndCoplanarPoint(n,pt);r.clippingPlanes=[pl]}
   else r.clippingPlanes=[];

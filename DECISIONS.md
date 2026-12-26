@@ -4,45 +4,37 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-Those below named AC come from the plan for the AI consultants (docs/consultants/PLAN.md, 25 Dec 2026). The consultants are the architect, the engineers and the cost consultant that StoreyBook plays. Today each follows fixed steps. The plan lets an AI choose between options the app has worked out, give reasons, and write a short note.
-
-- **25 Dec 2026 · AC3. What Monday's US$10 is spent on.**
-  - **What it is.** On Monday night the AI is run and scored within US$10. It was to score new wording sent to the AI. The consultants now need a first real trial.
-  - **A. Consultants first, up to US$5, wording with the rest (recommended).** You called the consultants the most important part. Some wording waits a week.
-  - **B. Wording first, consultants on 4 January.**
-  - **Meanwhile:** A, inside the same US$10. If the consultants are not ready by Monday, the money goes to the wording.
-- **25 Dec 2026 · AC4. A colleague to mark the consultants' notes.**
-  - **What it is.** Code can check that a figure is true and a rule exists. It cannot tell whether an engineer would really say it.
-  - **A. One architect or engineer reads 12 short notes, about 30 minutes, and marks each "would say this", "would not" or "wrong" (recommended).** It is the only proof that they sound like consultants.
-  - **B. Code only.** The scorecard then says that no practising consultant has judged them.
-  - **Changing later.** Any time. **Meanwhile:** B.
-- **25 Dec 2026 · AC5. What the AI consultants may cost once they are live.** Not needed until they are scored.
-  - **What it is.** Each run is paid by you. An estimate is US$0.35 a building; it was never measured. Today's limit counts requests by internet address, so nothing limits all users together.
-  - **A. At most US$1 a building, and one daily limit for everyone, a figure you set (recommended).**
-  - **B. Keep only the present limit.** Risk: no ceiling on the bill.
-  - People who link their own AI pay for it themselves either way. **Meanwhile:** preview site only.
-- **25 Dec 2026 · SB1. What "You decide" gives for the setback.**
-  - **What it is.** You asked that StoreyBook ask for a setback when a building goes on a drawn plot. It now does, with None, 3 m, 5 m, 10 m, a figure of your own, or "You decide".
-  - **Why the question came up.** "You decide" does not mean the same everywhere. In the one-sentence request ("like the new CMPB, on this plot") and in Build on this plot it is 3 m on all sides. In the longer questions it is 3 m at the sides for offices and shops (rule ARC-57), nothing on the road side, and none for other kinds of building.
-  - **A. 3 m on every side, everywhere, marked as a starting value (recommended).** One answer to one phrase. A building drawn to the very edge of its plot is harder to put right than one with a little room.
-  - **B. The rule for offices and shops, none for the rest, everywhere.** Closer to the rules in use; a barracks would stand on the boundary line.
-  - **C. Leave the two answers.**
-  - **Changing later.** Any time; saved plans keep theirs. **Meanwhile:** C.
-- **25 Dec 2026 · ST1. Is one stair to be left out of the count? For a qualified person.**
-  - **What it is.** On an open floor the app now draws as many stairs as the approved rules ask for: enough width for the people on the floor, and none too far away. Some designers count as if one stair were blocked by fire. No approved rule says so, so the app does not.
-  - **A. Keep it, and have a qualified person confirm before anyone relies on the number (recommended).**
-  - **B. Always add one stair.** Safer on paper, more floor lost, and it would be a rule nobody has given a source for.
-  - **Changing later.** Any time. **Meanwhile:** A.
-  - Starting values used beside it, all changeable: 10 m² a person when no use is named, a lift about every 45 m (rules give no number; the large six-sided test building has 4, was 5).
-- **25 Dec 2026 · W1. Windows on an all-glass building, in the cost plan.**
-  - **What it is.** The app puts windows on every outside wall when it designs a building. If the outside is full glass, or glass with fins, those windows are no longer drawn in 3D, Walk or the Building view (they looked like dark frames hanging in the glass). They stay on the 2D plan, so they come back if the outside is changed to brick or white.
-  - **Where it shows.** In the cost plan and the bill of quantities: each of those windows is still billed as one window, and the glass wall is that much smaller. Nothing is counted twice: 251.94 m² of glass wall becomes 238.44 m² of glass wall and 5 windows.
-  - **A. Bill it as glass wall only (recommended).** On an all-glass side the bill lists the whole area as glass wall and no windows. It then matches what is drawn. The total moves by the difference between the rate of a window and the rate of that much glass wall.
-  - **B. Keep as it is.** The bill lists windows a person cannot see in 3D. It fits a building whose glass wall has opening panels, which are bought separately.
-  - **Risk and changing later.** Either can be changed later; saved plans are not touched, only the bill worked out from them.
-  - **Meanwhile.** B, as before. No rate or cost rule was changed.
+None.
 
 ## Answered
+
+- **26 Dec 2026 · HM1. When to build homes.** The owner: "task for next week, post 5.2.0 - the ability to design identical condos ... i will pass you more sales kits until you can design all of them well." So all of homes is next after 5.2.0 (not the recommended small step). Order and pass marks: BACKLOG.md, "Condominiums from sales kits".
+
+- **26 Dec 2026 · CP1. A whole building pasted from someone's own AI.** The owner: ask questions first (not the recommended option). On an empty plan StoreyBook asks its brief questions before anything is drawn. It was told to the owner that a design pasted before the questions are answered is then not used, and StoreyBook designs from the brief. **Built for 5.2.0:** "Copy prompt" for a new building also asks first, and the request it copies carries the answers, so that an in-house AI can still design. An answer to such a request is drawn as a preview, because the questions have been asked.
+- **26 Dec 2026 · SH1. A linked AI may move your screen.** The owner: a switch for each linked AI (not the recommended option). **Built for 5.2.0:** each linked AI has "May move my view". Off: its shows are only offered with "Show me" and "Not now". On from the start, and said where the AI is linked; that start is a default of ours, to be confirmed by the owner.
+
+- **25 Dec 2026 · What 5.2.0 holds.** The owner: "i want all to be shipped in 5.2.0", naming the new assistant layout.
+  - **So 5.2.0 waits for all of these:** the assistant as Chat, Consultants and Connection; five ways to connect in this order: Built in, Ollama, Claude API, AI Connector (MCP), Copy and paste; the five ready-made AI consultants and their notes; the saving faults, with the old-file fix once meant for 5.1.2; room names that stay on their own floor; the flicker fix; everything by talking as far as it is built; and what is on the preview already.
+  - **Still needed before it goes live:** a full test pass, the owner's own test with Claude on the preview, and their go for the release.
+
+- **25 Dec 2026 · Which ready-made consultants there are.** Decided by the owner after watching the film: "plumbing and fire is under mechanical"; "ignore reviewer - doesn't really match with typical construction consultant's role"; and it must be clear that they are not real people.
+  - **So:** five, named "ready-made AI consultants": Architect, Facade designer, C&S engineer, Mechanical engineer (air, plumbing and fire), Electrical engineer. In the app, the consultants' notes and the film.
+  - **What stays:** the Review tab and every clash check, shown as StoreyBook's own checks.
+
+- **25 Dec 2026 · LV1. A small fix for the live site now (5.1.2), or wait for 5.2.0?**
+  - **What it is.** My plans is the list of designs StoreyBook keeps in the browser. On the live site (5.1.1), opening an older saved file of a design replaces the newer copy in My plans, with no question and no message.
+  - **Where it shows.** Open a plan file saved some days ago whose design has been worked on since. Nothing tells the person.
+  - **Why it came up.** A review of the saving code on 25 Dec. Tried on the live site with a sample plan: My plans held the design with 5 rooms; after its older file with 2 rooms was opened, it held 2. On the preview site it keeps 5 and the older file opens as a copy.
+  - **A. Fix it now as 5.1.2 (recommended).** One small change to live: when an opened file differs from the copy in My plans, it opens as a separate plan. Nothing else changes for users. It costs one more full test pass and a release.
+  - **B. Wait for 5.2.0.** No extra release. People on the live site can still lose work this way until then. 5.2.0 waits for the assistant, the saving fixes and the owner's own Claude test.
+  - **Risk and changing later.** Low: 5.2.0 replaces it with the fuller version. Work already replaced cannot be brought back by either.
+  - **Meanwhile.** B. Live is untouched.
+  - **Answered by the owner, 25 Dec 2026:** make the one fix, test it fully and release it to the live site as 5.1.2.
+  - **Changed by the owner later on 25 Dec 2026:** do not release 5.1.2 by itself; wait until the new work is done and ship it together, as 5.2.0. Until then the live site (5.1.1) keeps the fault. The tested fix is commit c09e705, not pushed.
+
+- **25 Dec 2026 · BD1. Starting sizes for camps, barracks, hostels and short requests.** Kept: one trainee for every 25 m² of a camp (22 m² over 4,000 m²), one bed for every 14 m² elsewhere, shared rooms per bed, over 1,000 m² with nothing else said is a new building. Starting values, shown as assumed with Change beside them; no military requirement. (owner)
+- **25 Dec 2026 · BD2. Spacing of beds, lockers, showers, laundry and serving counters.** Kept: single beds where they fit with a locker each, bunks where they do not. The figures are in the code (search BD2) and can be changed. (owner)
+- **25 Dec 2026 · AL1. The assistant in three places: Chat, Consultants, Connection.** The owner, from the pictures: build it. (owner)
 
 - **25 Dec 2026 · What the work is for, and its order.** The owner's words are in CLAUDE.md, "Who it is for, and what comes first": early design by colleagues and people with a plot; the AI consultants are the most important part; offices and military buildings first. Not answered, so assumed: schematic design before detailed design.
 - **25 Dec 2026 · How long the continuous work runs.** The owner: "keep running. Keep improving the app nonstop. I'll let you know when to stop." The two-day end (25 Dec, 19:30) no longer holds. The other rules stand: release, AI spending, code and cost rules, keys and Cloudflare stay the owner's.
@@ -76,7 +68,12 @@ Those below named AC come from the plan for the AI consultants (docs/consultants
 - **Owner's words:** "happy with the pill. new assistant mockup is great. i like it. but Use your own AI should be changed to soemthing like AI MCP - a noun."
 - **Applied:** the pill look goes to main once its checks pass. The new assistant is built as in the mock-up. In its list of AIs, "Your own AI" becomes "AI Connector (MCP)": the name the owner gave the service, with MCP, the standard it uses, beside it. Only a label, so it can be changed at any time.
 
-- **25 Dec 2026 · AC1. No price for an office under 10 storeys.** The app gives the reason in place of a price. (owner)
+- **25 Dec 2026 · C1. No costs from the AI for now.** Owner: "users can add costs/gfa themselves. ai does not help with costs for now until i change my mind." The cost plan with the person's own rates stays, and all quantities; no published price range, no Cost consultant. This goes over AC1 (no price for an office under 10 storeys) and answers W1 (windows on an all-glass building stay as billed until costs come back). (owner)
+- **25 Dec 2026 · AC3. Monday's test: consultants first,** up to US$5 of the US$10. (owner)
+- **25 Dec 2026 · AC4. No real architect or engineer marks the notes for now.** The scorecard says so. (owner)
+- **25 Dec 2026 · AC5. What StoreyBook's own AI consultants may cost.** Asked for a limit, the owner said "ignore cost for now." No new limit is set; the present one per internet address stays. To be raised again before they go live. (owner)
+- **25 Dec 2026 · SB1. "You decide" for the setback: the two answers stay as they are.** (owner)
+- **25 Dec 2026 · ST1. Stairs: keep to the approved rules, no spare stair.** A qualified person confirms the number. (owner)
 - **25 Dec 2026 · AC2. A barracks shows its area, "no published rate" and a box for the person's own rate.** (owner)
 - **25 Dec 2026 · Z2. The AI Connector goes live with 5.2.0,** "after we fixed a few cosmetic bugs with the ai assistant". It still needs the owner's own Claude test and their go for 5.2.0. (owner)
 - **25 Dec 2026 · F1. The film ends with the web address and the code.** No price, no sign-up. (owner)

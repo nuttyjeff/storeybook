@@ -104,15 +104,15 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
       const got=ai.length?await ask(tag,ai.map(d=>({disc:d,kind:'step',stage:wave[0].stage,steps:by.get(d).map(p=>({id:p.id,label:p.label,cmds:p.cmds,notes:p.notes}))}))):{};
       for(const d of discs){const jobs=by.get(d),a=got[d],useAI=a&&!a.fail;
         if(useAI){const cmds=expand(a.commands,jobs),r=cmds.length?put(d,cmds,{at,kind:'step'}):{n:0,err:[],conflicts:[]};jobs.forEach((p,i)=>{p.step.by='ai';p.step.state='done';if(!i){p.step.n=r.n;p.step.err.push(...r.err);if(a.reply)p.step.notes.push(a.reply);p.step.notes.push(...(r.left||[]))}});say(`${TEAM_NAMES[d]}: ${r.n} change${r.n===1?'':'s'}`)}
-        else for(const p of jobs){/* io.breathe: let the page draw and hear Stop between two parts of one wave; what is not drawn yet waits (481) */if(io.breathe){show();await sleep(0);halt()}const r=p.cmds.length?put(d,p.cmds,{at,kind:'step',step:p.id}):{n:0,err:[],conflicts:[]},s=p.step;s.by='rules';s.n=r.n;s.err.push(...r.err);s.notes.push(...(r.left||[]));
+        else for(const p of jobs){/* io.breathe: let the page draw and hear Stop between two parts of one wave; what is not drawn yet waits (481) */if(io.breathe){show();await sleep(0);if(io.ready&&p.cmds.length)try{await io.ready(p,d)}catch(e){console.warn(e)}halt()}const r=p.cmds.length?put(d,p.cmds,{at,kind:'step',step:p.id}):{n:0,err:[],conflicts:[]},s=p.step;s.by='rules';s.n=r.n;s.err.push(...r.err);s.notes.push(...(r.left||[]));
           if(a&&a.fail)s.notes.push(`The agent's answer could not be used (${a.fail}), so ${p.cmds.length?'the ready proposal was drawn instead':'nothing was drawn'}.`);
           s.state=p.bad||(a&&a.fail&&!p.cmds.length)?'fail':'done';say(`${p.label}: ${r.n} change${r.n===1?'':'s'}`)}}
       run.hold=null;run.wave++;await save();show()}
     if(run.phase==='steps'){run.phase='review';run.at={stage:0,discs:[]};show();await sleep(0)}
     /* the review rounds */
-    const look=()=>{let L=[];const r=io.review(run)||{};L=(r.issues||r||[]).filter(i=>i&&TEAM_ORDER.includes(i.disc)).map(i=>Object.assign({},i,{key:teamKey(i)}));const m=new Map();L.forEach(i=>{if(!m.has(i.key))m.set(i.key,i)});return[...m.values()]};
+    const look=async()=>{let L=[];const r=await io.review(run)||{};L=(r.issues||r||[]).filter(i=>i&&TEAM_ORDER.includes(i.disc)).map(i=>Object.assign({},i,{key:teamKey(i)}));const m=new Map();L.forEach(i=>{if(!m.has(i.key))m.set(i.key,i)});return[...m.values()]};
     const count=L=>({must:teamMust(L).length,should:L.filter(i=>i.sev==='should').length,note:L.filter(i=>i.sev!=='must'&&i.sev!=='should').length});
-    if(run.phase==='review'){if(!run.reviewed){run.issues=look();run.reviewed=true;run.first=count(run.issues);run.issues.forEach(i=>run.seen[i.key]=1);await save();show()}
+    if(run.phase==='review'){if(!run.reviewed){const L=await look();halt();run.issues=L;run.reviewed=true;run.first=count(run.issues);run.issues.forEach(i=>run.seen[i.key]=1);await save();show()}
       for(;;){halt();const must=teamMust(run.issues);if(!must.length){run.end='clear';break}
         if(run.rounds.length>=run.limits.rounds){run.end='rounds';break}
         const n=run.rounds.length+1,discs=TEAM_ORDER.filter(d=>must.some(i=>i.disc===d)),by=Object.fromEntries(discs.map(d=>[d,must.filter(i=>i.disc===d).length]));
@@ -123,8 +123,8 @@ async function teamRun(run,io){const show=()=>{try{io.show&&io.show(run)}catch(e
         const token=io.snap(),R={n,found:count(run.issues),by,asked:ai,made:0,closed:0,opened:0,err:[],notes:[]},nc=run.conflicts.length;
         for(const d of discs){const a=got[d],useAI=a&&!a.fail;if(a&&a.fail)R.notes.push(`${TEAM_NAMES[d]}: the agent's answer could not be used (${a.fail}); the review's own fixes were tried.`);
           const cmds=useAI?a.commands.filter(c=>c&&String(c.do||'').toLowerCase()!=='use_proposal'):must.filter(i=>i.disc===d&&i.fix&&Array.isArray(i.fix.cmds)).flatMap(i=>i.fix.cmds);
-          if(!cmds.length)continue;const r=put(d,cmds,{at:'round '+n,kind:'fix'});R.made+=r.n;R.err.push(...r.err.map(e=>TEAM_NAMES[d]+': '+e))}
-        const was=run.issues,now=look(),K=L=>new Set(L.map(i=>i.key)),a=K(was),b=K(now);
+          if(!cmds.length)continue;/* as in a wave: long work is made ready in parts first */const soon='round '+n+' '+d;if(io.breathe&&io.ready){try{await io.ready({id:soon,cmds},d)}catch(e){console.warn(e)}halt()}const r=put(d,cmds,{at:'round '+n,kind:'fix',soon});R.made+=r.n;R.err.push(...r.err.map(e=>TEAM_NAMES[d]+': '+e))}
+        const was=run.issues,now=await look();/* stopped before the corrections were looked at: they are taken back, so the plan and its list of issues belong together */if(io.stopped&&io.stopped()){io.back(token);run.conflicts.length=nc}halt();const K=L=>new Set(L.map(i=>i.key)),a=K(was),b=K(now);
         if(teamMust(now).length>must.length){io.back(token);run.conflicts.length=nc;R.back=true;R.notes.push(`The corrections left ${teamMust(now).length} must-fix issues instead of ${must.length}, so they were taken back.`)}
         else{R.closed=was.filter(i=>!b.has(i.key)).length;R.opened=now.filter(i=>!a.has(i.key)).length;run.closed+=R.closed;run.issues=now;now.forEach(i=>run.seen[i.key]=1)}
         R.left=count(run.issues);run.rounds.push(R);run.hold=null;say(`Round ${n}: ${R.closed} closed, ${R.left.must} must-fix left`);await save();show();

@@ -37,11 +37,11 @@ export const checks=[
  open:{sample:false,viewport:{width:1400,height:900}},timeout:180000,
  run:async(pg)=>{const d={};try{await plan(pg,true);const h=await H(pg);await fit(pg);
    const a=await ev(pg,async R=>{const o=window.__osp,z=t=>new Promise(r=>setTimeout(r,t)),same=(x,y)=>JSON.stringify(x.objs)===JSON.stringify(y.objs)&&JSON.stringify(x.bld)===JSON.stringify(y.bld);
-     const j1=(o.openPlanText(o.planJSON(),'o1'),await z(300),o.planJSON()),p1=JSON.parse(j1);o.openPlanText(j1,'o2');await z(300);const p2=JSON.parse(o.planJSON()),s1=[o.svcSoffit(),o.S().bld.void,o.S().oc];
-     /* a file with no building in it */o.openPlanText(JSON.stringify({v:8,name:'bare',objs:R}),'bare');await z(300);const s2=[o.svcSoffit(),o.S().bld.void,o.S().oc];
-     /* a plan with open ceilings from before the 3,000 slab: it carries 900 */const q=JSON.parse(j1);q.oc=1;q.name='was open';o.openPlanText(JSON.stringify(q),'wasopen');await z(300);const j3=o.planJSON(),s3=[o.svcSoffit(),o.S().bld.void,o.S().oc];o.openPlanText(j3,'wasopen2');await z(300);const s4=[o.svcSoffit(),o.S().bld.void,o.S().oc],same3=same(JSON.parse(j3),JSON.parse(o.planJSON()));
-     /* a plan made on the 3,000 slab of 19 Dec: it keeps its 200 void, so its soffit stays at 3,000 */const q5=JSON.parse(j1);q5.oc=1;q5.name='was 3000';q5.bld.void=200;o.openPlanText(JSON.stringify(q5),'was3000');await z(300);const s5=[o.svcSoffit(),o.S().bld.void,o.S().oc];
-     o.openPlanText(j1,'back');await z(300);o.fit();return{same:same(p1,p2),s1,s2,s3,s4,same3,s5}},ROOMS);d.a=a;
+     const j1=(o.openAnew(o.planJSON(),'o1'),await z(300),o.planJSON()),p1=JSON.parse(j1);o.openAnew(j1,'o2');await z(300);const p2=JSON.parse(o.planJSON()),s1=[o.svcSoffit(),o.S().bld.void,o.S().oc];
+     /* a file with no building in it */o.openAnew(JSON.stringify({v:8,name:'bare',objs:R}),'bare');await z(300);const s2=[o.svcSoffit(),o.S().bld.void,o.S().oc];
+     /* a plan with open ceilings from before the 3,000 slab: it carries 900 */const q=JSON.parse(j1);q.oc=1;q.name='was open';o.openAnew(JSON.stringify(q),'wasopen');await z(300);const j3=o.planJSON(),s3=[o.svcSoffit(),o.S().bld.void,o.S().oc];o.openAnew(j3,'wasopen2');await z(300);const s4=[o.svcSoffit(),o.S().bld.void,o.S().oc],same3=same(JSON.parse(j3),JSON.parse(o.planJSON()));
+     /* a plan made on the 3,000 slab of 19 Dec: it keeps its 200 void, so its soffit stays at 3,000 */const q5=JSON.parse(j1);q5.oc=1;q5.name='was 3000';q5.bld.void=200;o.openAnew(JSON.stringify(q5),'was3000');await z(300);const s5=[o.svcSoffit(),o.S().bld.void,o.S().oc];
+     o.openAnew(j1,'back');await z(300);o.fit();return{same:same(p1,p2),s1,s2,s3,s4,same3,s5}},ROOMS);d.a=a;
    const ok1=h.sof===3700&&h.void===900&&h.oc===undefined&&a.same&&a.s1.join()==='3700,900,'&&a.s2.join()==='3700,900,'&&a.s3.join()==='3700,900,1'&&a.s4.join()==='3700,900,1'&&a.same3&&a.s5.join()==='3000,200,1';
    const fl=await floors(pg);await ev(pg,()=>window.__osp.showTab('sel'));const ch=await ev(pg,()=>window.__osp.fcCap(2000,3000));
    await ev(pg,()=>window.__osp.setTool('su-push'));await w(pg,150);const p=await scr(pg,6000,3000);await pg.mouse.click(p[0],p[1]);await w(pg,300);const lab=await chipLab(pg);await ev(pg,()=>window.__osp.setTool('select'));d.fl=[fl.map(x=>x.lab),lab,ch];

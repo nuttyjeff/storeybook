@@ -39,7 +39,7 @@ function restoreState(str){
 function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
 function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
 
-function markDirty(){twinEdited();if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
+function markDirty(){if(curTab)curTab.mod=true;twinEdited();if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
 let asT=null;
 /* each save is tied to the tab it came from, so switching tabs mid-way can never write one plan over another */
 /* autosave: every change is written to this browser's local storage (not the cache) about half a second later, one entry per tab.
@@ -51,16 +51,22 @@ var SYNC_BASE={};
    with a delay, so two windows can each save before seeing the other's save) */
 var SYNC_REV={},SYNC_HIST={};
 function syncSeen(k,rev,txt){const h=SYNC_HIST[k]||(SYNC_HIST[k]=new Map());h.set(rev,txt);while(h.size>24)h.delete(h.keys().next().value)}
-function saveTabData(t,plan){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
+function saveTabData(t,plan,leave){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
   if(t&&typeof syncApply==='function'&&!store.off){const k='osk-tab-'+t.id,now=store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k]){try{syncApply(t,now)}catch(e){console.error('sync',e)}if(t===curTab&&!AI.pending)plan=S;else if(t!==curTab)plan=t.S}}
+  /* the page is being left, and another window has closed this tab: it is not brought back, unless there is work in it that is not stored */if(leave&&goneTab(t)){if(!t.mod&&!t.owes)return t.as;t.mod=true;try{const x=JSON.parse(store.get('osk-tabs'));if(!x.ids.includes(t.id)){x.ids.push(t.id);store.set('osk-tabs',JSON.stringify(x))}}catch(e){}}
   /* a change that is still a preview is not stored; pins written meanwhile are (585) */plan=planKept(plan);
-  try{syncFloorOut(plan)}catch(e){console.error(e)}if(!twinHolds(plan,t))PLANS.put(plan);const key=t?'osk-tab-'+t.id:'osk-plan';const sy=t?{_sync:{rev:uid(),par:SYNC_REV[key]||null}}:{};const done=txt=>{if(t){SYNC_BASE[key]=txt;SYNC_REV[key]=sy._sync.rev;syncSeen(key,sy._sync.rev,txt)}};
-  const txt=JSON.stringify(Object.assign({},plan,sy));if(store.set(key,txt)){done(txt);return'full'}
-  if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},plan,{underlay:Object.assign({},plan.underlay,{src:null})},sy));if(store.set(key,lite)){done(lite);return'lite'}}return false}
+  try{syncFloorOut(plan)}catch(e){console.error(e)}const key=t?'osk-tab-'+t.id:'osk-plan',held=twinHolds(plan,t),/* and the view it is left in (492-ease-disc.js) */out=t?discOut(plan,t):plan,body=JSON.stringify(out);
+  if(!t)return store.set(key,body)?'full':false;
+  /* what is as it was keeps the mark it had, so a window only looked at never passes for later work (493-plan-later.js) */const was=SYNC_REV[key]||null,still=verStill(t,plan,key,body);if(still===2){if(t.owes&&!held)planPut(t,plan,was,body);if(!t.as||t.as==='fail')t.as=plan.underlay&&!plan.underlay.src?'lite':'full';return t.as}
+  const rev=still?was:uid();t.rev=rev;if(!still){t.owes=true;if(was)t.anc=(t.anc||[]).filter(v=>v!==was).concat(was).slice(-VER_N);if(t.look&&(t.mod||was))t.lookMiss=true}
+  /* My plans gets the same mark; and the tab says whether it is a copy */if(!held&&(t.owes||PLANS.has(plan.pid)===rev))planPut(t,plan,rev,body);
+  const sy=verMark(t,plan,rev,still?t.sync&&t.sync.par||null:was),end=',"_sync":'+JSON.stringify(sy)+'}',done=(txt,how)=>{t.as=how;t.asAt=Date.now();t.sync=sy;t.mod=false;SYNC_BASE[key]=txt;SYNC_REV[key]=rev;syncSeen(key,rev,txt);return how};
+  const txt=body.slice(0,-1)+end;if(store.set(key,txt))return done(txt,'full');
+  if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},out,{underlay:Object.assign({},plan.underlay,{src:null})})).slice(0,-1)+end;if(store.set(key,lite))return done(lite,'lite')}/* only the marks had no room: the tab has the work already, and a row for it at each start would be a copy of nothing new */const same=()=>{try{const q=JSON.parse(store.get(key));delete q._sync;return keptSame(Object.assign(blankPlan(),migratePlan(q,true).plan),plan)}catch(e){return false}};if(leave&&held&&!same())PLANS.side(body,twinOf(t)?{rev,base:[]}:planMark(t,plan,rev));t.as='fail';t.mod=true;return false}
 const AS={state:'idle',at:0,fileAt:0,fileNote:''};
 function autosave(){clearTimeout(asT);const t=curTab,plan=S;AS.state='pending';setStatus();asT=setTimeout(function go(){/* while this window is in the middle of something, a change from another window cannot be merged in yet, so the save waits for it */if(typeof syncBusy==='function'&&t===curTab&&syncBusy(t)){const now=store.get('osk-tab-'+t.id);if(now&&SYNC_BASE['osk-tab-'+t.id]!=null&&now!==SYNC_BASE['osk-tab-'+t.id]){asT=setTimeout(go,400);return}}/* an AI preview that has not been accepted is not autosaved: the plan as it was before is */const r=saveTabData(t,t===curTab&&AI.pending?AI.pending.pre.S:plan);if(t===curTab){AS.state=r||'fail';AS.at=Date.now();
-    /* say it once when the browser stops taking autosaves (My plans in IndexedDB still keeps a copy) */
-    if(AS.state==='fail'&&!AS.warned){AS.warned=true;toast('Browser storage is full: this plan is no longer autosaved here. My plans still keeps a copy; Save to a file to be safe.')}else if(AS.state!=='fail')AS.warned=false}setStatus()},600)}
+    /* say it once when the browser stops taking autosaves (My plans may have a copy still, and says so itself when it has not: 493) */
+    if(AS.state==='fail'&&!AS.warned){AS.warned=true;/* after the message on screen, not in its place */toastSoon('Browser storage is full: this plan is no longer autosaved here. Save it to a file to be safe.')}else if(AS.state!=='fail')AS.warned=false}setStatus()},600)}
 const ago=t=>{const d=Math.round((Date.now()-t)/1000);return d<5?'just now':d<60?d+' s ago':d<3600?Math.round(d/60)+' min ago':new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
 function storageUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('osk-'))n+=(localStorage.getItem(k)||'').length+k.length}}catch(e){}return n*2}
 function setStatus(){if(typeof tabs!=='undefined'&&tabs&&tabs.length)renderTabs();

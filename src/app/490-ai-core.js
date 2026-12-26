@@ -6,9 +6,9 @@ Object.defineProperty(AI,'log',{get(){const k=AI.aicTab?'connect':aiCfg().prov;r
 const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,rounds:1,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};
 const CLAUDE_MODELS=['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'];
 const aiIsC=c=>(c||aiCfg()).prov==='claude';
-/* the trial of the AI Connector, for a person's own AI (582 to 584): on only when the page is opened with ?aiconnector=1, where it stands in the place of Copy and paste */
+/* the trial of the AI Connector, for a person's own AI (582 to 584): on only when the page is opened with ?aiconnector=1, beside Copy and paste */
 const AIC_ON=(()=>{try{return new URLSearchParams(location.search).get('aiconnector')==='1'}catch(e){return false}})();
-/* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file, or a site without one, keeps Copy and paste */let AIC_LIVE=false;const aiIsP=c=>!AIC_LIVE&&(c||aiCfg()).prov==='paste';
+/* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file has none */let AIC_LIVE=false;const aiIsP=c=>(c||aiCfg()).prov==='paste';
 const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
 const aiCfg=()=>Object.assign({},AI_DEF,P.ai||{});
 const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase();return S.bld.levels.find(l=>nm[l.id]===k||l.id===n)||null};
@@ -64,7 +64,7 @@ ${AIN(`- Room shapes: add "shape" to a room command (works with floors, facade, 
 - {"do":"array","code":"WS1470","x":..,"y":..,"rows":r,"cols":c,["dx":pitch along x],["dy":pitch along y],["rotation":0]}  x,y is the first item's centre
 - {"do":"door","x":..,"y":..,["rotation":0|90],["width":900|1000|1800],["exit":true]}
 - {"do":"window","x":..,"y":..,["width":1500],["full_height":false]}  one window, set into the wall at that point
-- {"do":"windows",["width":1500],["gap":600],["sill":900],["height":1500],["full_height":false],["within":[x0,y0,x1,y1]]}  fills every outside wall of the open floor, or only walls inside the box
+- {"do":"windows",["width":1500],["gap":600],["sill":900],["height":1500],["full_height":false],["within":[x0,y0,x1,y1]]}  fills every outside wall of the open floor, ${AIN(AGENT_WITHIN,'or only walls inside the box')}
 - {"do":"grid","bays_x":"8400 x 4","bays_y":"8400 x 2",["x":0],["y":0],["column_size":600],["columns":false]}  structural grid with columns
 - {"do":"column","x":..,"y":..,["size":600],["round":false]${AIN(`,["from":"B1"],["to":"L5"]`)}}  one structural column, on every floor${AIN(`, or only from one floor to another`)}
 ${AIN(` - {"do":"structure",["part":"all|grid|frame"],["bay":mm],["max_span":mm],["column_size":mm],["beam":"WIDTHxDEPTH"]}  proposes the whole building's structure from its floor plans: a column grid, columns through every floor and beams on the grid, clear of doors and corridors. Prefer it to placing columns one by one, once the rooms, stairs, lifts and doors of every floor are drawn. Give a number only when the user or the brief gives it: the rest are the building's settings, starting values and not rules
@@ -105,7 +105,7 @@ ${AIN(`- {"do":"style","name":"cmpb","floors":6,["outline":[[x,y],...]],["front"
 - {"do":"go_floor","floor":"roof"} works on the roof: place roof plant, rooms become roof structures
 - {"do":"snapshot","name":".."}   {"do":"issue_revision","description":".."}
 - {"do":"library_add","code":"XX1200","name":"..","category":"..","w":..,"d":..,["h":750],["seats":0],["clear_front":0]}  then place it by its code
-- {"do":"view","mode":"2d|3d|building"}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
+- ${AIN(`{"do":"show",["view":"plan|3d|building|walk|ceiling|section|play"],["floor":"L3"],["room":"name or id"],["discipline":"architecture|structure|mechanical|electrical|plumbing|fire|everything"],["xray":true]}  moves the user's view and never the plan, with a line that takes them back; use it when they ask to see something`,`{"do":"view","mode":"2d|3d|building"}`)}   {"do":"layer","name":"furniture|rooms|clearances|dimensions|text|grid|mig|security|pins","on":true|false}
 - {"do":"sun","on":true,["month":1-12],["day":21],["hour":0-24],["latitude":1.35]}
 - {"do":"export","what":"png|dxf|ifc|${AIN(`sheets|`)}schedule|review"}   {"do":"save"}
 ${AIN(`- {"do":"plan_floor",["storeys":8],["size":[40,30]] metres or ["area_m2":1200],["people":90] on each floor,["rooms":[{"name":"Meeting room","qty":4,"area":20,"seats":8,"per":"floor|building"}]],["use":"office|clinic|school|hotel|shop|industrial|public"],["sprinklers":true],["lifts":3],["front":"north|south|east|west"],["floors":"L2-L8"],["replace":true]}  lays out whole floors by rule in the outline drawn (or the size given): stairs, lifts, toilets and risers in line up the building, corridors, rooms, doors and furniture. Never ask about sprinklers: the app works out from the fire rules which floors have them and says so. Give "sprinklers":true only when the user wants them on every floor, false only when they say there are none. plan_core takes the same and does only the core and corridors. Use it for a whole building or floor from a brief, then adjust; replace wipes rooms already drawn. From trial buildings (docs/ai-lessons.md): one plan_floor for the whole building, never rooms one by one. No headcount given: leave people out, and it fills an office by rule ARC-04. Give rooms with their count and seats or beds as the user said them ({"name":"Dormitory","qty":12,"seats":16}). A room over a quarter of a floor needs a floor of its own, and under 12 m2 of floor a person desks are left out: tell the user

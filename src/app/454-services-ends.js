@@ -19,7 +19,7 @@
 /* an exhaust fan and a roof exhaust outlet take exhaust air ducts (backlog G3) */
 const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr'],EXF:['ea'],ROUT:['ea']};
 /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
-const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink)$/.test(o.shape||'');
+const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink|slps)$/.test(o.shape||'');
 /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
 function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];/* an outlet takes tray and trunking (466-electrical.js) */if(isElecPt(o)&&o.shape!=='edc')return o.shape==='esk'?['ct','tr']:['ct','tr','dt'];/* a rack or a data cabinet */if(elecHub(o))return['dt'];return null}
 /* a point in an item's footprint (turned with it), with a margin */
@@ -84,7 +84,7 @@ function svcEndsHTML2(F){const tot=F.reduce((a,f)=>a+f.list.length,0),has=S.objs
   let h=`<div class="pv-row ${tot?'bad':'ok'}"><span class="mk">${tot?'✗':'✓'}</span><span style="flex:1"><b>Open ends · services</b><br><span class="muted">${tot?`${tot} run end${tot>1?'s':''} touching nothing: ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(' · ')}`:'Every run end is connected.'}</span></span></div>`;
   if(!tot)return h;h+='<div class="svce-list">';
   F.forEach(f=>{if(!f.list.length)return;h+=`<div class="sec" data-svce-floor="${f.lid}">${esc(f.name)} · ${f.list.length} open end${f.list.length>1?'s':''}</div>`;
-    f.list.forEach((c,i)=>{h+=`<button type="button" class="svcc-row" data-svce-row="${i}" data-svce-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #d08a12;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}</button>`})});
+    f.list.forEach((c,i)=>{h+=`<button type="button" class="svcc-row" data-svce-row="${i}" data-svce-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #d08a12;border-radius:var(--r-m);background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}</button>`})});
   return h+`</div><p class="muted" style="margin-top:6px">An end is connected when it touches another piece of its system, its riser, a device on it, plant that serves it, a sanitary fitting or a floor trap; a drain also when it is under a fitting or floor trap on the floor above. Design completeness only, not a code check. Click a row to select the run and zoom to the end.</p>`}
 function svcEndsPanel(){const el=document.getElementById('chk-ends');if(!el||$('#p-fire').hidden)return;const h=svcEndsHTML();if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function svcEndsGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFloor(lid);const F=svcEndsAll().find(f=>f.lid===lid),c=F&&F.list[i];if(!c||!byId(c.id))return;sel=new Set([c.id]);

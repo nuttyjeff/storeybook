@@ -24,5 +24,5 @@ $('#p-bld').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dat
 $('#p-bld').addEventListener('toggle',e=>{if(e.target.id==='shf')SHF.open=e.target.open},true);
 $('#p-bld').addEventListener('click',e=>{if(e.target.closest('[data-shp="draw"]'))shapeFormDraw()});
 /* ---- a room marked open to the sky, in its Details ---- */
-const courtRow=o=>o.bridge?'':`<label class="chk" style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" data-court="1"${o.court?' checked':''}> Open to the sky (courtyard)</label>${o.court?'<p class="muted">Cut out of every floor it is on: no floor, no roof, and not counted in the floor areas.</p>':''}`;
+const courtRow=o=>o.bridge?'':`<label class="chk" style="min-height:44px"><input type="checkbox" data-court="1"${o.court?' checked':''}> Open to the sky (courtyard)</label>${o.court?'<p class="muted">Cut out of every floor it is on: no floor, no roof, and not counted in the floor areas.</p>':''}`;
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.court)return;const l=selList(),o=l.length===1?l[0]:null;if(!o||o.t!=='room')return;checkpoint();if(t.checked)o.court=true;else delete o.court;markDirty();clashDirty=true;render();renderInspector();renderFloorUI();schedule3D()});

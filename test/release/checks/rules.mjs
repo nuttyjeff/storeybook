@@ -69,9 +69,9 @@ export async function run(b){
       d={changed:c1!==c0,pastSteps:p1-p0,undoSteps:back?steps:'never',redo:fwd};
       R.push(row('rule-undo-'+A.id,`Rule A (undo and redo) · ${A.nm}: one Undo returns the identical plan, one Redo returns the identical result`,d.changed&&back&&steps===1&&fwd&&pg.errs.length===e0,d));
       /* B: reload */
-      const n0=await pg.evaluate(()=>window.__osp.tabsRaw().length);await pg.evaluate(j=>window.__osp.openPlanText(j,null,'rule.json'),j);await wait(pg,350);const c2=await canon(pg),n1=await pg.evaluate(()=>window.__osp.tabsRaw().length);
+      /* its tab is closed first: a file of a plan that is open brings that tab forward (493-plan-file.js), and the plan would be compared with itself */await closeTab(pg);const n0=await pg.evaluate(()=>window.__osp.tabsRaw().length);await pg.evaluate(j=>window.__osp.openPlanText(j,null,'rule.json'),j);await wait(pg,350);const c2=await canon(pg),n1=await pg.evaluate(()=>window.__osp.tabsRaw().length);
       R.push(row('rule-reload-'+A.id,`Rule B (save and reload) · ${A.nm}: the saved file opens as the identical plan`,c2===c1&&pg.errs.length===e0,c2===c1?'':{lenSaved:c1.length,lenReloaded:c2.length,at:(()=>{let i=0;while(i<c1.length&&c1[i]===c2[i])i++;return c1.slice(Math.max(0,i-60),i+80)+'  ≠  '+c2.slice(Math.max(0,i-60),i+80)})()}));
-      if(n1>n0)await closeTab(pg);
+      /* the tab the file opened in goes below */
     }catch(e){R.push(row('rule-undo-'+A.id,`Rule A (undo and redo) · ${A.nm}`,false,'threw: '+String(e.message).slice(0,200)))}
     await closeTab(pg)}
   /* C: copies are independent */

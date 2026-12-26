@@ -44,7 +44,7 @@ async function where(pg,sel,nth=0){return ev(pg,([s,n])=>{const e=document.query
   e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(e).visibility==='hidden')return {err:'not shown'};
   const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return {err:'off screen'};
   const t=document.elementFromPoint(x,y);return {x,y,w:r.width,l:r.left,hit:!!t&&(t===e||e.contains(t)),top:t?(t.id?'#'+t.id:(t.className&&t.className.baseVal!=null?t.className.baseVal:t.className)||t.tagName):null}},[sel,nth])}
-async function press(pg,sel,nth=0,wait=80){let c=await where(pg,sel,nth);
+async function press(pg,sel,nth=0,wait=80){/* the bottom bar is away while a phone's keyboard is up, and back within half a second of the last field (690-windows-sync.js) */if(pg.phone&&sel.startsWith('#mbar'))await waitF(pg,()=>!document.documentElement.classList.contains('kbd'),null,2000);let c=await where(pg,sel,nth);
   if(!c.err&&!c.hit&&c.top==='#toast'){await waitF(pg,()=>document.querySelector('#toast').hidden,null,4000);c=await where(pg,sel,nth)}if(c.err||!c.hit)throw new Error(`${sel} is not reachable on screen (${c.err||'covered by '+c.top})`);
   if(pg.phone)await pg.t.tap(c.x,c.y);else await pg.mouse.click(c.x,c.y);await sleep(pg,wait);return c}
 async function pressAt(pg,x,y){if(pg.phone)await pg.t.tap(x,y);else await pg.mouse.click(x,y);await sleep(pg,60)}
@@ -347,14 +347,14 @@ async function gSaveOpen(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=ph
       add(P+'save',`${S}: ${phone?'More → Save file':'menu → Save plan file'} writes a .json with every part of the plan (objects, building, pins, north, snapshots, underlay)`,/\.json$/.test(c.name)&&d.length===0&&j.objs.length>100,{name:c.name,via:c.via,diff:d})});
     /* mutation: app.js:2369 openPlanText `S=m.plan;` → `S=m.plan;S.pins=[];` → FAIL confirmed */
     await T('open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reads the saved file back identically`,async()=>{
-      if(!saved)throw new Error('precondition: nothing saved');const t0=await ev(pg,()=>window.__osp.tabsRaw().length);
+      if(!saved)throw new Error('precondition: nothing saved');/* its tab is closed first, as by someone who opens the file again another day; while it is open the file brings that tab forward (493-plan-file.js) */await ev(pg,()=>document.querySelector('#ptabs .ptab.on .x').click());await waitF(pg,p=>window.__osp.S().pid!==p,pre.pid,3000);const gone=await ev(pg,p=>!window.__osp.tabsRaw().some(t=>(t===window.__osp.curTab()?window.__osp.S():t.S).pid===p),pre.pid);
       let via='picker';
       if(phone){/* Safari path: no open picker, the app's #f-plan input */await ev(pg,()=>{if(!document.querySelector('#msheet').hidden)document.querySelector('#msheet [data-msheet-close]').click()});
         await press(pg,'#mbar [data-m=more]');await waitF(pg,()=>!document.querySelector('#msheet').hidden,null,2000);
         via=await choose(pg,'#msheet [data-pm="m-open"]',{name:'rt.json',mimeType:'application/json',buffer:Buffer.from(saved.text)},'f-plan')}
       else{await ev(pg,t=>{window.__openFile={name:'rt.json',text:t}},saved.text);await menu(pg,'m-open')}
-      await waitF(pg,t0=>window.__osp.tabsRaw().length>t0,t0,4000);const now=await pick();const d=diff(now,JSON.parse(saved.text));const d2=diff(now,pre);
-      add(P+'open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reopens the saved file in a tab identical to the plan that was saved`,d.length===0&&d2.length===0&&now.objs.length===pre.objs.length,{via,diffVsFile:d,diffVsPlan:d2})});
+      await waitF(pg,p=>window.__osp.S().pid===p,pre.pid,4000);await sleep(pg,400);const now=await pick();/* the same plan, its id included */const d=diff(now,JSON.parse(saved.text)),d2=diff(now,pre),ownId=gone&&!!now.pid&&now.pid===pre.pid;
+      add(P+'open',`${S}: ${phone?'More → Open file':'menu → Open plan file'} reopens the saved file in a tab identical to the plan that was saved`,d.length===0&&d2.length===0&&ownId&&now.objs.length===pre.objs.length,{via,ownId,diffVsFile:d,diffVsPlan:d2})});
     /* mutation (desktop): app.js:2352 savePlan `if(!fileHandle||asNew)` → `if(!fileHandle)` → FAIL confirmed
        mutation (phone): app.js:2518 m-saveas `closePops();savePlan(true)` → `closePops();` → FAIL confirmed */
     await T('saveas',`${S}: menu → Save as new file writes a new file with the same content`,async()=>{

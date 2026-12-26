@@ -34,10 +34,12 @@ const teamHasRooms=p=>{ensureBld(p);return p.bld.levels.some(l=>(floorObjsOf(p,l
 function teamSpr(b,p){p=p||S;const n=(b.storeys||1)+(b.basements||0);if(teamHasRooms(p))return sprNow(typeof b.sprinklers==='boolean'?{said:b.sprinklers}:{},p);const l=p.bld.levels.findIndex(q=>q.kind!=='B');return sprOf({storeys:b.storeys,basements:b.basements,area:(b.area_m2||0)/n,said:b.sprinklers,homes:sprHomes([b.use,b.prompt].join(' '))&&!/office|hotel|clinic|school|shop/i.test(b.use||''),ftf:l<0?0:levelStack(p.bld)[l].ftf-slabAbove(p.bld,l)+(+p.bld.slab)})}
 /* why the brief is not enough to start, or '' */
 function teamBriefNeed(b,has){if(has)return'';const m=[];if(!b.storeys)m.push('the number of storeys');if(!b.area_m2)m.push('the total floor area');return m.length?`Type ${m.join(' and ')}: a new building needs ${m.length>1?'them':'it'}.`:''}
+/* what was worked out for another plan is forgotten */
+function teamFresh(){PLAN_REV++;clashDirty=svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';svcDropRebase()}
 /* ---- the working copy: run fn with the run's plan in place of the user's, with nothing drawn and nothing saved, then put everything back ---- */
 function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   const k={S,roofMode,roofRefObjs,past,future,pastBytes,sel,dirty,is3D,RS,pn:$('#pname').value,wr:WALK.roof,sz:P.layers.secz,ld:LIB.length},ui=[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib],no=()=>{};
-  const fresh=()=>{PLAN_REV++;clashDirty=svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';svcDropRebase()};
+  const fresh=teamFresh;
   render=renderInspector=renderFloorUI=toast=autosave=build3D=schedule3D=setTool=walkStop=drawNorth=renderLib=no;markDirty=checkpoint=()=>{PLAN_REV++};
   S=run.plan;roofMode=false;roofRefObjs=[];past=[];future=[];pastBytes=0;sel=new Set();is3D=false;RS=null;fresh();
   try{ensureBld(S);return fn()}
@@ -66,7 +68,7 @@ function teamMark(p){syncFloorOut(p);const b=Object.assign({},p.bld);['typical',
 /* commands that act on the page, the files or the library and not on the building: no agent runs them in a team run */
 const TEAM_NEVER=/^(view|layer|sun|export|save|snapshot|issue_revision|library_add|lock|check|pin|pin_resolve|site_boundary|section)$/;
 /* commands that make or change the architect's building */
-const TEAM_ARCH=/^(plan|building|add_floor|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
+const TEAM_ARCH=/^(plan|look|building|add_floor|delete_floor|duplicate_floor|insert_floor|move_floor|reshape_room|move_room|swap_rooms|join_rooms|split_room|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|road|fence|zone|notes|paint)$/;
 const teamThing=o=>o.t==='room'?'rooms':o.t==='wall'?'walls':svcRun(o)?SVC_SYS[svcSys(o)].n.toLowerCase().replace(/ch$/,'che')+'s':isRiser(o)?'risers':isCol(o)?'columns':isDev(o)?'service devices':'items';
 /* one discipline's commands on the working copy. What it did to things that are not its own is put back and reported as a conflict */
 function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;syncFloorOut(S);const act=b.active,whole=JSON.stringify(S),before=teamIndex(S),err=[],conflicts=[],arch=teamSet(disc).includes('arch'),dcost=teamSet(disc).includes('cost'),d1=teamSet(disc)[0],/* the floors a rule or the brief asks sprinklers for: nobody in the team draws them on another */spr=sprNow(typeof run.brief.sprinklers==='boolean'?{said:run.brief.sprinklers}:{}).on;let wet=0;
@@ -92,12 +94,13 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
 const TEAM_LEFT=/^(Benches clear of the columns|Not placed|Not every (desk|seat) fits|Why, on )/;
 /* ---- the review ----
    designReview (474) when it is there. Until then, and for what it does not look at, the app's own checks: they stand in with the rules those checks cite */
-function teamReview(run){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{L=(designReview({fresh:true})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
+function teamReview(run,done){return teamIn(run,()=>{let L=[];if(typeof designReview==='function'){try{if(done){DRV.res=done;drvMark()}L=(designReview({fresh:!done})||{}).issues||[]}catch(e){console.error(e);L=teamChecks()}}else L=teamChecks();return{issues:L.concat(teamBriefIssues(run.brief))}})}
 function teamBriefIssues(b){const out=[];if(!b)return out;const up=S.bld.levels.filter(l=>l.kind!=='B').length,bs=S.bld.levels.length-up,add=(id,sev,text,fix)=>out.push({id,key:id,disc:'arch',sev,rule:'the brief',floor:'',ids:[],text,fix:fix||null});
   if(b.storeys&&up!==b.storeys)add('brief.storeys','must',`The brief asks for ${b.storeys} storeys; the plan has ${up}.`,up<b.storeys?{cmds:[{do:'add_floor',total:b.storeys}]}:null);if(b.basements&&bs!==b.basements)add('brief.basements','must',`The brief asks for ${b.basements} basement${b.basements>1?'s':''}; the plan has ${bs}.`,bs<b.basements?{cmds:[{do:'add_floor',kind:'basement',count:b.basements-bs}]}:null);
   /* 10 per cent either way is a starting value for when to mention it, not a rule */if(b.area_m2){let a=0;try{a=costCalc().gfa}catch(e){}if(Math.abs(a-b.area_m2)>b.area_m2*0.1)add('brief.area','should',`The brief asks for ${fmt(Math.round(b.area_m2))} m² of floor area; the plan measures ${fmt(Math.round(a))} m².`)}return out}
 function teamChecks(){const out=[],b=S.bld,nm=levelNames(b),each=(F,f)=>F.forEach(x=>{const keep=S.objs;S.objs=x.lid===b.active?S.objs:floorObjsOf(S,x.lid)||[];try{(x.list||[]).forEach(c=>f(x,c))}finally{S.objs=keep}}),of=o=>o?(teamOwner(o)||['arch'])[0]:'arch';syncFloorOut(S);
   try{each(svcClashAll(),(F,c)=>{const A=byId(c.a),B=byId(c.b),g=c.kind==='svc'&&svcPiece(A)&&svcPiece(B)?svcGiver(A,B):null,o=(g&&g.g)||A;out.push({id:'clash',disc:of(o),sev:'must',rule:'',floor:F.name,ids:[c.a,c.b].filter(Boolean),at:[Math.round(c.x),Math.round(c.y)],text:'Clash: '+c.txt,fix:g&&g.g?{cmds:[{do:'go_floor',floor:F.name},{do:'offset_crossings'}]}:null})})}catch(e){console.error(e)}
+  try{svcClashAll().forEach(F=>F.under.forEach(u=>out.push({id:'below ceiling',disc:(SVC_SYS[u.sys]&&dsDisc(u.sys))||'mech',sev:'should',rule:'',floor:F.name,ids:u.ids.slice(),at:[Math.round(u.x),Math.round(u.y)],text:`${svcUnderSay(u)}: ${SVC_UNDER_DO}`,fix:null})))}catch(e){console.error(e)}
   try{each(svcHeadAll(),(F,c)=>out.push({id:'headroom',disc:of(byId(c.id)),sev:'must',rule:SVC_HEAD.rule,floor:F.name,ids:[c.id],at:[Math.round(c.x),Math.round(c.y)],text:`${c.txt}: underside ${fmt(Math.round(c.h))} above the floor, at least ${fmt(SVC_HEAD.min)} (${SVC_HEAD.rule})`,fix:null}))}catch(e){console.error(e)}
   try{each(svcFallAll(),(F,c)=>out.push({id:'fall',disc:of(byId(c.id)),sev:'must',rule:c.cond?SVC_FALLS.cond.rule:SVC_FALLS.dr.rule,floor:F.name,ids:[c.id],at:[Math.round(c.x),Math.round(c.y)],text:c.txt,fix:null}))}catch(e){console.error(e)}
   try{each(svcEndsAll(),(F,c)=>out.push({id:'open end',disc:of(byId(c.id)),sev:'should',rule:'',floor:F.name,ids:[c.id],at:[Math.round(c.x||0),Math.round(c.y||0)],text:'Open end: '+c.txt,fix:null}))}catch(e){console.error(e)}
@@ -189,7 +192,7 @@ function teamEstimate(o){const p=o.price||teamPrice(),st=o.steps||0,fx=o.stages=
 /* ---- one request to an agent. The requests of a step share one stop button; the instructions go as three cached blocks: the core that every StoreyBook request shares, the agent's own, the rest ---- */
 const teamLinkOk=()=>aiIsC()&&!aiCNeed(aiCfg());
 /* the agents there are: those whose approved rules the AI service has switched on (four on the live site), or with a developer's own key all of them */
-const teamAgentOn=d=>!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
+const teamAgentOn=d=>(COST_AI||d!=='cost')&&!!TEAM_RULES[d]&&teamLinkOk()&&(aiDirect(aiCfg())||aiSpecsOn().includes(TEAM_RULES[d][0]));
 function teamJobText(run,d,job){return teamIn(run,()=>teamAskText(run,d,job,teamPlanView(run,d)))}
 async function teamAsk(run,d,job,ctrl,onTok){const core=aiSystem(true),spec=await teamAgentText(d),text=teamJobText(run,d,job),c=aiCfg(),p=teamPrice(),use={input:0,output:0,cache_read:0,cache_write:0};let got=false;
   if(ctrl.signal.aborted)throw Object.assign(new DOMException('Stopped','AbortError'),{unsent:true});

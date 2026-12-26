@@ -310,7 +310,7 @@ async function suite(b,phone){
     else{const pts=await H(pg,h=>{const a=h.nonItemPt();if(!a)return null;const r=h.rect();for(let dx=60;dx<=240;dx+=20)for(const sg of [1,-1])for(let dy=0;dy<=120;dy+=20){const x=a[0]+sg*dx,y=a[1]+dy;if(h.onCanvas(x,y)){const id=h.firstId(x,y);const it=id&&window.__osp.byId(id);if(!it||it.t!=='item')return [a,[x,y]]}}return null});
       if(!pts)return {pass:false,detail:'no two non-item pixels for the fingers'};[p1,p2]=pts}
     if(phone){const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2];const dx=(p2[0]-p1[0])/2,dy=(p2[1]-p1[1])/2;await T.T('touchStart',[[p1[0],p1[1],1],[p2[0],p2[1],2]]);for(let i=1;i<=10;i++){const k=1+i*0.18;await T.T('touchMove',[[m[0]-dx*k,m[1]-dy*k,1],[m[0]+dx*k,m[1]+dy*k,2]]);await pg.waitForTimeout(16)}await T.T('touchEnd',[])}
-    else{const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2];await pg.mouse.move(m[0],m[1]);await pg.mouse.wheel(0,-500)}
+    else{let m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2];/* half way between two points of the drawing can lie on a pill that floats over it, the Show box for one, and a wheel there is not a wheel on the drawing (found 26 Dec 2026): then the first point itself */if(!await H(pg,(h,o,m)=>h.onCanvas(m[0],m[1]),m))m=p1;await pg.mouse.move(m[0],m[1]);await pg.mouse.wheel(0,-500)}
     await pg.waitForTimeout(700);const c1=await H(pg,h=>h.camState());const after=await H(pg,h=>h.snap());const s1=await sel(pg);
     return {pass:Math.abs(c1.dist-c0.dist)>0.2&&after===before&&JSON.stringify(s0)===JSON.stringify(s1),detail:{dist0:c0.dist,dist1:c1.dist,planUnchanged:after===before,selUnchanged:JSON.stringify(s0)===JSON.stringify(s1)}}});
   // mutation: app.js ~2851 after OrbitControls creation add `controls.enableZoom=false;` → FAIL confirmed (zoom, zoom-on-items)
