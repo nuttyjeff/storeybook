@@ -36,7 +36,7 @@ function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);c
   return{below:i>0?get(i-1):null,above:i>=0&&i<b.levels.length-1?get(i+1):null,nb:i>0?levelNames(b)[b.levels[i-1].id]:'',na:i>=0&&i<b.levels.length-1?levelNames(b)[b.levels[i+1].id]:''}}
 /* what one end of a typed piece touches: {k, q, txt} or null (open). objs: that floor's objects; up: the floor above's objects */
 function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],tol=Math.max(50,(+o.w||0)/2),fam=svcFam(sys);let pl=null;
-  for(const q of objs){if(q===o||!svcRun(q)||!svcHas(q.sys)||svcFam(q.sys)!==fam)continue;const n=q.pts.length;
+  for(const q of objs){if(q===o||!svcRun(q)||!svcHas(q.sys)||!runNear(q,p,Math.max(tol,Math.max(+q.w||0,+o.w||0)/2)+6)||svcFam(q.sys)!==fam)continue;const n=q.pts.length;
     if([q.pts[0],q.pts[n-1]].some(r=>Math.hypot(r[0]-p[0],r[1]-p[1])<=Math.max(5,tol*0.2)))return{k:'run',q,txt:svcRunName(q)};
     for(let i=0;i<n-1;i++)if(segDist(p[0],p[1],q.pts[i],q.pts[i+1])<=Math.max(+q.w||0,+o.w||0)/2+5)return{k:'run',q,txt:svcRunName(q)}}
   for(const q of objs){if(q.t!=='item')continue;
@@ -52,13 +52,14 @@ function svcEndsOf(objs,up,na){const out=[];objs.forEach(o=>{if(!svcRun(o)||!svc
 /* hidden by SketchUp's Hide is still a run; only a broken object is left out */
 const visibleOk=o=>!!o&&Array.isArray(o.pts)&&o.pts.length>=2;
 /* the open ends of every floor, bottom floor first: [{lid, name, list:[{id, e, x, y, txt}]}]. Kept until the plan changes */
-const svcEC={key:'',v:null};
-function svcEndsAll(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
+const svcEC={key:'',v:null},svcEndsKept=keepOf(200);/* the open ends of one floor, kept by that floor, the one above it and their heights */
+function svcEndsAll(){return floorsOnce(svcEndsAll2)}
+function svcEndsAll2(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
   const b=S.bld,nm=levelNames(b),out=[];if(!roofMode)syncFloorOut(S);
-  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id,true),list=[],plan=[];
+  b.levels.forEach((l,li)=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const up=b.levels[li+1],c0=lvVal(b,l,'ceiling'),V=svcEndsKept([svcFloorKey(l,c0,c0+Math.max(0,lvVal(b,l,'void'))),up?floorKey(up.id)+nm[up.id]:'',roofMode?1:0].join('~'),()=>{const N=svcNbrs(l.id,true),list=[],plan=[];
     /* each floor's own ceiling and soffit, so a run's level is that floor's (heights are compared with the units') */const keep=svcDatum;if(!here){const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))}}
     let drops=0;try{svcEndsOf(objs,N.above,N.na).forEach(r=>r.ends.forEach((h,e)=>{const p=r.o.pts[e?r.o.pts.length-1:0];if(h&&h.drop)drops++;if(h&&h.plan){plan.push({id:r.o.id,e,x:p[0],y:p[1],nodrop:h.nodrop,q:h.q.id,txt:h.nodrop?`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} on this floor: a fitting drains through the slab, so draw its drain on the floor below`:`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} with no drop: underside ${fmt(Math.round(h.bot))} above the floor, the ${h.txt} met at ${fmt(Math.round(h.zc))}`});return}if(h)return;list.push({id:r.o.id,e,x:p[0],y:p[1],txt:`${svcRunName(r.o)}, ${e?'end':'start'} touches nothing`})}))}finally{svcDatum=keep}
-    out.push({lid:l.id,name:nm[l.id],list,plan,drops})});
+    return{list,plan,drops}});out.push({lid:l.id,name:nm[l.id],list:V.list.slice(),plan:V.plan.slice(),drops:V.drops})});
   svcEC.key=k;svcEC.v=out;return out}
 /* ---- Details ---- */
 /* a run: what each end connects to, and for drainage the fittings on the floor above it passes under */

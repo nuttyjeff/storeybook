@@ -298,6 +298,13 @@ function detectPlan(bin,W,H,ps,D){
       return inb/tot<0.85})}
   let walls=first;if(cols.length){const b2=bin.slice();eraseColumns(b2,W,H,cols);walls=traceWalls(b2,W,H,ps,Object.assign({},D,{_cols:cols}))}
   return{walls,angled,windows:walls.windows||[],cols:cols.map(c=>({x:Math.round(c.x*ps),y:Math.round(c.y*ps),w:Math.round(c.w*ps/10)*10,d:Math.round(c.h*ps/10)*10,round:c.round}))}}
+/* boxes [x0,y0,x1,y1] sorted into squares of the plan: gives, for a point, the numbers of those that may hold it, lowest first */
+function boxesAt(B,cell){const C=cell||2000,G=new Map(),big=[],no=[];B.forEach((b,i)=>{const x0=Math.floor(b[0]/C),x1=Math.floor(b[2]/C),y0=Math.floor(b[1]/C),y1=Math.floor(b[3]/C);if(!((x1-x0+1)*(y1-y0+1)<=400)){big.push(i);return}for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y,g=G.get(k);if(g)g.push(i);else G.set(k,[i])}});
+  return(x,y)=>{const g=G.get(Math.floor(x/C)+','+Math.floor(y/C))||no;return big.length?g.concat(big).sort((p,q)=>p-q):g}}
+/* a first look: could a point p be within m of a run, by the box round it */
+function runNear(o,p,m){const x=p[0],y=p[1],P=o.pts;let a=0,b=0,c=0,d=0;for(let i=0;i<P.length;i++){const q=P[i],u=q[0],v=q[1];if(!(u>=x-m))a++;if(!(u<=x+m))b++;if(!(v>=y-m))c++;if(!(v<=y+m))d++}const n=P.length;return a<n&&b<n&&c<n&&d<n}
+/* the least distance from a point to any of these lines [[a,b]], Infinity with none: a line whose box is already farther off is not measured */
+function segsNear(x,y,L){let m=Infinity;for(let i=0;i<L.length;i++){const a=L[i][0],b=L[i][1],ax=a[0],bx=b[0],u=ax<bx?(x<ax?ax-x:x-bx):(x<bx?bx-x:x-ax);if(u>m+1)continue;const ay=a[1],by=b[1],v=ay<by?(y<ay?ay-y:y-by):(y<by?by-y:y-ay);if(v>m+1)continue;const d=segDist(x,y,a,b);if(d<m)m=d}return m}
 function segDist(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((px-a[0])*dx+(py-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
 /* enclosed spaces between walls -> room polygons on the inner wall faces (net area, no overlap with the walls) */
 function roomsFromWalls(walls,opt){

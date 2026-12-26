@@ -17,8 +17,26 @@ function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!con
   const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
   checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,/* and the rest of what a plan holds (audit, 23 Dec 2026: north, the axes and the sheets stayed as they were). The accepted issues of the review and the issued revisions are records of what was done, and are left */north:num(P2.north,0),axes:P2.axes||0,site:P2.site||null,guides:P2.guides||[],scenes:P2.scenes||[],comps:P2.comps||null,svz:P2.svz===1?1:0,sheets:P2.sheets||null,elec:P2.elec||null,design:P2.design||null,/* the snapshot's own cost, brief and programme: left out, restoring wiped them */cost:P2.cost||null,brief:P2.brief||null,prog:P2.prog||null,wallT:P2.wallT,roof:false}));
   sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+' · Undo brings the previous layout back. Accepted review issues and revisions stay as they are')}
+/* ---- floors that are only read ----
+   A check of the whole building asks for every floor many times over, and each time was a fresh copy of it: on 40 floors that was half the time of a review. While fn runs and nothing in the plan
+   changes (a review, the plan checks), each floor is put together once and handed out again. fn, and all it calls, must leave the things it is given as they are: smoke check s-tall-same looks */
+let FLOORS=null,KEEP=true;
+/* a long text as a short key: 128 bits and the length, so two texts with one key do not happen */
+function textKey(s){if(s.length<90)return s;const x=Math.imul,n=s.length;let a=0x811c9dc5,b=0x9e3779b9,c=0x41c6ce57,d=0x2545f491;for(let i=0;i<n;i++){const q=s.charCodeAt(i);a=x(a^q,0x01000193);b=x(b^q,0x5bd1e995);b^=b>>>13;c=x(c+q|0,0x85ebca6b);c^=c>>>16;d=x(d^q,0x9e3779b1);d=d<<13|d>>>19}return[n,a>>>0,b>>>0,c>>>0,d>>>0].join('.')}
+function floorsOnce(fn){if(!KEEP||FLOORS&&FLOORS.S===S)return fn();const was=FLOORS;FLOORS={S,m:new Map(),k:new Map(),base:null,bk:'',spr:new Map()};try{return fn()}finally{FLOORS=was}}
+function floorOnce(p,lid){const F=FLOORS,b=p.bld;let L=F.m.get(lid);if(L)return L.slice();const l=b&&Array.isArray(b.levels)?b.levels.find(x=>x.id===lid):null;if(!l)return null;
+  /* the shared layout is copied once for all the floors that have it; a floor with names of its own has copies of those rooms */const nm=l.unique?null:l.names,own=l.unique?clone(l.base||[]):(F.base=F.base||clone(b.typical||[])).map(o=>nm&&o.t==='room'&&nm[o.id]!=null?Object.assign({},o,{name:nm[o.id]}):o);
+  L=own.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]));F.m.set(lid,L);return L.slice()}
+/* what is on a floor, as a key: two floors, or one floor before and after a change, with the same key hold the same things in the same order. Worked out once inside floorsOnce */
+function floorKey(lid){const F=FLOORS||{k:new Map(),bk:''},b=S.bld;let k=F.k.get(lid);if(k)return k;const l=b.levels.find(x=>x.id===lid),J=v=>textKey(JSON.stringify(v));if(!l.unique&&!F.bk)F.bk=J(b.typical||[]);
+  k=[l.unique?J(l.base||[]):F.bk,l.unique?'':J(l.names||{}),J((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),J(l.fit||[])].join('|');F.k.set(lid,k);return k}
+/* what decides which walls and rooms a floor's outline is traced from, besides the floor itself: the wall and gap settings and what is hidden */
+const viewKey=()=>textKey(JSON.stringify([P.wall,P.det&&P.det.gap,P.layers,P.hideCats,P.rcp?1:0,DISC_VIEW||0,is3D?1:0,typeof SU!=='undefined'&&SU&&SU.hidden.size?[...SU.hidden]:0]));
+/* what was worked out for a thing, kept by all that it was worked out from (k, a text), so the same floor before and after a change, or one floor above another, is worked out once.
+   The oldest goes when there are too many. What stops half-way (aicWatch) is never kept, as nothing comes back from it */
+function keepOf(max){const m=new Map();return(k,fn)=>{if(!KEEP)return fn();k=textKey(k);let v=m.get(k);if(v!==undefined){m.delete(k);m.set(k,v);return v}v=fn();if(m.size>=max)m.delete(m.keys().next().value);m.set(k,v);return v}}
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
-function floorObjsOf(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
+function floorObjsOf(p,lid){if(FLOORS&&FLOORS.S===p&&p.bld&&Array.isArray(p.bld.levels))return floorOnce(p,lid);const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
   const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});
   return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]))}
 /* every object across the whole building, 'where it is kept|id' -> {o,where}. A floor made unique keeps the ids of the floor it came from, so the id alone is not enough: a change on that
