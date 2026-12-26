@@ -37,7 +37,7 @@ function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
   return g+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
   const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';
-  switch(o.shape){
+  if(FEAT.shapes[o.shape])return FEAT.shapes[o.shape].plan(o);switch(o.shape){
     case 'round':s=`<ellipse class="b" rx="${hw}" ry="${hd}"/>`;break;
     case 'tree':s=`<ellipse class="b tree" rx="${hw}" ry="${hd}"/><ellipse class="d" rx="${hw*0.55}" ry="${hd*0.55}" style="stroke-dasharray:${hw*0.2} ${hw*0.15}"/><circle class="d" r="${Math.min(hw,hd)*0.08}"/>`;break;
     case 'parking':s=`<rect class="b park" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/><path class="d" d="M${-hw} ${-hd}V${hd}M${hw} ${-hd}V${hd}M${-hw} ${hd}H${hw}"/>`;break;

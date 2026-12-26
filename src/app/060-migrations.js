@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='5.2.0',PLAN_V=8,LIB_V=24;
+const APP_VERSION='5.2.0',PLAN_V=8,LIB_V=25;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-26';
@@ -38,6 +38,8 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* what the features added, all in one step (libAdd, 012-features.js): home fittings and the rest of the condominium work, 26 Dec 2026. A second step is needed once 25 has gone out */
+  24:(lib,notes)=>FEAT.lib.forEach(f=>{const add=defLib().filter(d=>f.codes.includes(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length&&f.note)notes.push('Library updated: '+f.note)}),
   /* beds, lockers, showers, laundry machines, a serving counter and a kitchen bench (495-sleep-kit.js, 25 Dec 2026) */
   23:(lib,notes)=>{const add=defLib().filter(d=>SLP_SHAPES.test(d.shape)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: beds, bunk bed, lockers, wardrobe, shower cubicle, washing machine, dryer, serving counter and kitchen bench')},
   /* a shop's shelving, tills, counter and trolleys (495-shop-kit.js, 25 Dec 2026) */
@@ -124,7 +126,7 @@ function normObj(o,seen){
   else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
   else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));/* a service run's level is one of three: z (underside above the floor) when it is there, otherwise sd (top below the slab soffit), otherwise drop (below the floor's ceiling, old data) */if(typeof n.z==='number'&&isFinite(n.z)&&n.z>=0){delete n.drop;delete n.sd}else if(typeof n.sd==='number'&&isFinite(n.sd)&&n.sd>=0){delete n.z;delete n.drop}else{delete n.z;delete n.sd;n.drop=Math.max(0,num(n.drop,30))}if(n.sys!=null&&typeof n.sys!=='string')delete n.sys;if(n.label!=null&&typeof n.label!=='string')delete n.label;
     /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}/* the mark of a run the electrical layout laid */if(n.laid!=null&&!(typeof n.laid==='string'&&/^[0-9a-z]{1,8}$/.test(n.laid)))delete n.laid}
-  return n;
+  /* what a feature keeps on it (012-features.js) */(FEAT.clean[n.t]||[]).forEach(f=>f(n));return n;
 }
 /* review pins from a file (23 Dec 2026, with the pins that call the assistant, 581-pin-ask.js). A pin's id and number are written into the page, so one
    from someone else's file is made safe here: the id must look like an id or a new one is given, the number must be a whole number, the comment and the
