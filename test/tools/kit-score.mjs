@@ -100,7 +100,8 @@ export function readPlan(raw){APP=APP||load(ROOT);
 
 /* ---- names ---- */
 const onLevel=s=>/^\s*(roof|top|r)\s*$/i.test(String(s))?'Roof':s;
-const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,''),parts=s=>String(s).split(/\s*\/\s*/).map(norm).filter(Boolean);
+/* what stands in brackets explains a name and is no part of it: "HS (household shelter)" is HS */const plainName=s=>String(s).replace(/\s*\([^)]*\)\s*$/,'')||String(s);
+const norm=s=>plainName(s).toLowerCase().replace(/[^a-z0-9]+/g,''),parts=s=>String(s).split(/\s*\/\s*/).map(norm).filter(Boolean);
 const words=s=>(String(s).toLowerCase().replace(/['\u2019]/g,'').match(/[a-z]{3,}|\d+/g)||[]).map(w=>w.length>3?w.replace(/s$/,''):w);
 /* how much of the kit's name the plan's name has; a small number that differs (gym 1, gym 2) is another thing */
 const likeness=(kit,plan)=>{const k=words(kit),p=words(plan),c=norm(plan),n=k.filter(w=>/^\d+$/.test(w)),m=p.filter(w=>/^\d\d?$/.test(w));if(n.length&&m.length&&!n.some(w=>m.includes(w)))return 0;return k.length?k.filter(w=>p.includes(w)||(!/^\d/.test(w)&&c.includes(w))).length/k.length:0};

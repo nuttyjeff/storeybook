@@ -7,7 +7,7 @@
      - uprights stand in front of the floor ledges, the heavy ones on the party walls and beside the balconies, slight ones between. Balconies stand clear of them, with a pale front (496-balcony.js).
    All pieces of a floor go into one mesh for each material, so that floors that are alike are drawn once (494-scene-repeat.js). All sizes are starting values for the look, not from a rule. */
 FACADES.push(['homes','Homes, room by room']);
-FAC_COLS.push(['Timber','#9c7452'],['Light stone','#cfc4b2'],['Umber','#6e6155']);const FAC_TIMBER=17,FAC_DARK=19;
+FAC_COLS.push(['Timber','#9c7452'],['Light stone','#cfc4b2'],['Umber','#6e6155']);const FAC_TIMBER=FAC_COLS.findIndex(c=>c[0]==='Timber'),FAC_DARK=FAC_COLS.findIndex(c=>c[0]==='Umber');
 const HM_FRONT=['As drawn','Pale glass','Solid'],HM_GLASS=['Warm','Grey','Bronze','Blue'];
 Object.assign(FACADE_OPTS,{homes:[['bay','Bay width',1000,12000,100,3200,'mm'],['fw','Upright width',100,1500,50,300,'mm'],['fd','Depth of the uprights',50,2000,50,450,'mm'],['bh','Floor ledge height',100,2000,50,350,'mm'],['bd','Floor ledge depth',50,2000,50,200,'mm'],
   ['bf','Balcony fronts',0,2,1,1,'',HM_FRONT],['bo','Balconies stand out by',0,1500,50,650,'mm'],['gt','Glass',0,3,1,0,'',HM_GLASS],['own','Rooms with no window on the plan',0,1,1,1,'',['Stay solid','Get one by their use']],
