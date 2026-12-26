@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 26 Dec 2026, 22:40 (evening, owner in the conversation)
+
+- **Merged to main:** PR 107, the version of 5.2.0 to be released. Tried on the preview: desktop, emulated phone and a stand-in for Claude, no errors. Not tried: a real Claude, a real iPhone or iPad, Safari.
+- **Tested:** 13 of 15 groups pass here, seven of them after a rerun. The two speed groups fail here on a busy machine and pass on the owner's PC. PC: 37 of 39 jobs; the opening scene fails four checks there (not explained), and an iPad layout job crashed once and passed alone.
+- **Found:** 169 faults in a hunt over the whole app. Mended on `ws/next`, except those in the backlog; under review. 28 of the 30 saving and drawing cases that could be compared also fail on live 5.1.1; one, the wall thickness with two windows open, is new in 5.2.0.
+- **Built, not merged:** the 3D view sends 203 pieces a frame for the condo (was 5,251), paths and paved areas, no walking off a floor's edge, quicker AI changes on tall buildings.
+- **Decided by the owner:** test by what changed for main, in full before a release.
+- **Blocked:** 5.2.0 waits for the owner's own Claude test, or their word to skip it. No decision is open.
+
 ## 26 Dec 2026, 16:50 Singapore time
 
 **Merged to main (not live): PR 106, version 5.2.0.** The assistant as Chat, Consultants and Connection, five ways to connect, five AI consultants, questions first for a pasted plan, a switch for each linked AI that moves the view, and the fixes for lost work.
