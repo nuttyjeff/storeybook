@@ -21,9 +21,9 @@ const aicIsAgent=s=>s==='main'||/^[a-z]+(-[2-9])?$/.test(String(s))&&String(s).s
 /* the facade designer (488): an address the site has always known as one more architect, so nothing there had to change. Never given out by "Make an agent" */const AIC_FACADE={name:'Facade designer',perm:'change',disc:['facade'],own:'the outside: facade, windows and doors in outside walls, roof, parapet, entrance and what stands outside'};
 const aicKind=s=>s==='arch-9'?AIC_FACADE:AIC_KINDS[String(s).split('-')[0]]||AIC_KINDS.main;
 /* what a tool needs, and the lower of two permissions. design draws floors, which are the architect's */
-const AIC_NEEDS=aicMap({read_plan:'read',check_plan:'read',read_pin:'read',guide:'read',starter:'read',comment:'comment',propose_changes:'change',design:'change'});
+const AIC_NEEDS=aicMap({read_plan:'read',check_plan:'read',read_pin:'read',guide:'read',starter:'read',comment:'comment',propose_changes:'change',design:'change',requirements:'change'});
 const aicLow=(a,b)=>AIC_PERMS[Math.max(0,Math.min(AIC_PERMS.indexOf(a),AIC_PERMS.indexOf(b)))];
-const aicMay=(who,t)=>!!AIC_NEEDS[t]&&AIC_PERMS.indexOf(who.perm)>=AIC_PERMS.indexOf(AIC_NEEDS[t])&&!(t==='design'&&who.disc.length&&!who.disc.includes('arch'));
+const aicMay=(who,t)=>!!AIC_NEEDS[t]&&AIC_PERMS.indexOf(who.perm)>=AIC_PERMS.indexOf(AIC_NEEDS[t])&&!((t==='design'||t==='requirements')&&who.disc.length&&!who.disc.includes('arch'));
 /* ---- kept in this browser: the agents, and each one's office standards, which are never sent to our server ---- */
 const AIC_AGKEY='osk-ai-connector-agents',AIC_AGAT='osk-ai-connector-agents-at';/* when the person last changed them, so that an older tab cannot put back what was taken away */const aicAgRev=()=>+store.get(AIC_AGAT)||0,aicAgTouch=()=>store.set(AIC_AGAT,String(Date.now()));
 const aicAgClean=a=>{if(!a||typeof a!=='object'||!aicIsAgent(a.slug))return null;const k=aicKind(a.slug);return{slug:a.slug,name:aicT(a.name,40).replace(/^Plumbing and fire engineer/,'Mechanical engineer')||k.name,perm:AIC_PERM[a.perm]?a.perm:'read',disc:a.slug==='arch-9'?['facade']:Array.isArray(a.disc)?AIC_DISC.map(d=>d[0]).filter(d=>a.disc.includes(d)):k.disc.slice(),ai:aicT(a.ai,40),std:String(a.std||'').slice(0,AIC_STD)}};
