@@ -11,7 +11,8 @@ const FORM=fs.readFileSync(new URL('../fixtures/requirements-form.xlsx',import.m
 /* a point on the visible plan, clear of the side panels, as screen pixels */
 const scr=async(pg,i,j)=>{const r=await pg.evaluate(()=>{const e=document.querySelector('#plan').getBoundingClientRect();return[e.left,e.top,e.width,e.height]});return[r[0]+r[2]*(0.36+0.045*i),r[1]+r[3]*(0.30+0.07*j)]};
 export const name='rules';
-const canon=pg=>pg.evaluate(()=>{const p=JSON.parse(window.__osp.planJSON());delete p.saved;delete p.appVersion;delete p.app;/* empty defaults that a blank plan leaves out and a restored one writes: the same plan either way */if(p.notes==='')delete p.notes;if(Array.isArray(p.pins)&&!p.pins.length)delete p.pins;['style','section','fire','cost','brief','prog','site','underlay'].forEach(k=>{if(p[k]==null)delete p[k]});/* the file lists a floor's shell (rooms, doors, windows) before its fit-out, so list order is not compared */const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;if(Array.isArray(p.objs))p.objs.sort(byId);/* the order of the plan's own keys is not part of the plan (a key removed by Undo and put back by Redo lands at the end) */const q={};Object.keys(p).sort().forEach(k=>{q[k]=p[k]});return JSON.stringify(q)});
+/* the plan on the screen, not the one a file would hold: since 23 Dec 2026 a saved file leaves out a preview that is not accepted */
+const canon=pg=>pg.evaluate(()=>{const p=JSON.parse(window.__osp.planLive());delete p.saved;delete p.appVersion;delete p.app;/* empty defaults that a blank plan leaves out and a restored one writes: the same plan either way */if(p.notes==='')delete p.notes;if(Array.isArray(p.pins)&&!p.pins.length)delete p.pins;['style','section','fire','cost','brief','prog','site','underlay'].forEach(k=>{if(p[k]==null)delete p[k]});/* the file lists a floor's shell (rooms, doors, windows) before its fit-out, so list order is not compared */const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;if(Array.isArray(p.objs))p.objs.sort(byId);/* the order of the plan's own keys is not part of the plan (a key removed by Undo and put back by Redo lands at the end) */const q={};Object.keys(p).sort().forEach(k=>{q[k]=p[k]});return JSON.stringify(q)});
 const ids=pg=>pg.evaluate(()=>window.__osp.S().objs.map(o=>o.id));
 const wait=(pg,ms=180)=>pg.waitForTimeout(ms);
 const press=async(pg,k)=>{await pg.evaluate(()=>{if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()});await pg.keyboard.press(k);await wait(pg,120)};
@@ -68,9 +69,9 @@ export async function run(b){
       d={changed:c1!==c0,pastSteps:p1-p0,undoSteps:back?steps:'never',redo:fwd};
       R.push(row('rule-undo-'+A.id,`Rule A (undo and redo) · ${A.nm}: one Undo returns the identical plan, one Redo returns the identical result`,d.changed&&back&&steps===1&&fwd&&pg.errs.length===e0,d));
       /* B: reload */
-      const n0=await pg.evaluate(()=>window.__osp.tabsRaw().length);await pg.evaluate(j=>window.__osp.openPlanText(j,null,'rule.json'),j);await wait(pg,350);const c2=await canon(pg),n1=await pg.evaluate(()=>window.__osp.tabsRaw().length);
+      /* its tab is closed first: a file of a plan that is open brings that tab forward (493-plan-file.js), and the plan would be compared with itself */await closeTab(pg);const n0=await pg.evaluate(()=>window.__osp.tabsRaw().length);await pg.evaluate(j=>window.__osp.openPlanText(j,null,'rule.json'),j);await wait(pg,350);const c2=await canon(pg),n1=await pg.evaluate(()=>window.__osp.tabsRaw().length);
       R.push(row('rule-reload-'+A.id,`Rule B (save and reload) · ${A.nm}: the saved file opens as the identical plan`,c2===c1&&pg.errs.length===e0,c2===c1?'':{lenSaved:c1.length,lenReloaded:c2.length,at:(()=>{let i=0;while(i<c1.length&&c1[i]===c2[i])i++;return c1.slice(Math.max(0,i-60),i+80)+'  ≠  '+c2.slice(Math.max(0,i-60),i+80)})()}));
-      if(n1>n0)await closeTab(pg);
+      /* the tab the file opened in goes below */
     }catch(e){R.push(row('rule-undo-'+A.id,`Rule A (undo and redo) · ${A.nm}`,false,'threw: '+String(e.message).slice(0,200)))}
     await closeTab(pg)}
   /* C: copies are independent */

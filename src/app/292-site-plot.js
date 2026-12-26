@@ -15,7 +15,7 @@
 .sp-poly{fill:rgba(31,111,235,.10);stroke:#1f6feb;stroke-width:2.5px;vector-effect:non-scaling-stroke;pointer-events:none}.sp-edge{fill:none;stroke:transparent;stroke-width:16px;vector-effect:non-scaling-stroke;cursor:copy}
 .sp-h{fill:#fff;stroke:#1f6feb;stroke-width:2px;vector-effect:non-scaling-stroke;cursor:grab}.sp-h:hover{fill:#1f6feb}.sp-lab{fill:#1f6feb;font-weight:700;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:3px;vector-effect:non-scaling-stroke}
 .sp-ms{stroke:#ff7a00;stroke-width:3px;vector-effect:non-scaling-stroke;pointer-events:none}.sp-msp{fill:#ff7a00;pointer-events:none}.sp-stage.measure{cursor:crosshair}
-.sp-note{background:rgba(255,183,3,.16);border-radius:8px;padding:6px 8px;margin:6px 0}.sp-ok{color:var(--ok)}.sp-need{color:var(--warn-text,#b7791f);font-weight:600}
+.sp-note{background:rgba(255,183,3,.16);border-radius:var(--r-m);padding:6px 8px;margin:6px 0}.sp-ok{color:var(--ok)}.sp-need{color:var(--warn-text,#b7791f);font-weight:600}
 .sp-sides{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-variant-numeric:tabular-nums}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){#sp-modal{padding:0}#sp-modal .keys-card{height:100%;max-height:none;border-radius:0}.sp-body{flex-direction:column}.sp-stage{flex:none;height:44vh}.sp-side{width:auto;border-left:0;border-top:1px solid var(--line)}}`;document.head.appendChild(st)})();
 const isBnd=o=>!!o&&o.t==='wall'&&o.site==='boundary';
@@ -23,7 +23,7 @@ const isBnd=o=>!!o&&o.t==='wall'&&o.site==='boundary';
 function siteBnd(){const here=S.objs.find(isBnd);if(here)return here;const b=S.bld;if(!b)return null;let gnd=false;try{gnd=!roofMode&&b.levels.indexOf(bldLevel(S))===groundI(b)}catch(e){}return gnd?null:(b.cores||[]).find(isBnd)||null}
 const spArea=o=>Math.abs(polyArea(o.pts))/1e6;
 /* the line the setback leaves: the boundary moved in by the setback on every side */
-function spSetback(o){const d=+o.setback;if(!(d>0)||!o.pts||o.pts.length<3)return null;try{const p=insetPoly(o.pts,d);return Math.abs(polyArea(p))<Math.abs(polyArea(o.pts))&&p.every(q=>isFinite(q[0])&&isFinite(q[1]))?p:null}catch(e){return null}}
+function spSetback(o){const d=+o.setback;if(!(d>0)||!o.pts||o.pts.length<3)return null;try{return plotInset(o.pts,d)}catch(e){return null}}
 /* rooms reaching outside the boundary, or into its setback: points along every edge are tested, so a room that crosses a notch in the boundary is caught too */
 function spRoomCheck(rooms,B){if(!B||!B.pts||B.pts.length<3)return[];const P=B.pts,SB=spSetback(B),out=[],dEdge=(x,y,poly)=>{let m=1e18;for(let i=0;i<poly.length;i++){const v=segDist(x,y,poly[i],poly[(i+1)%poly.length]);if(v<m)m=v}return m};
   rooms.forEach(r=>{if(!r.pts||r.pts.length<3)return;let worst=null;for(let i=0;i<r.pts.length;i++){const a=r.pts[i],c=r.pts[(i+1)%r.pts.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.max(1,Math.ceil(L/2000));
@@ -32,8 +32,8 @@ function spRoomCheck(rooms,B){if(!B||!B.pts||B.pts.length<3)return[];const P=B.p
     if(worst)out.push(Object.assign({room:r},worst))});return out}
 /* drawn on the plan over the rooms the check finds */
 function siteBadSVG(){if(!LY('site')||!LY('walls'))return'';const B=siteBnd();if(!B)return'';return spRoomCheck(S.objs.filter(o=>o.t==='room'&&visible(o)),B).map(v=>`<path class="sbnd-bad" d="M${v.room.pts.map(p=>p[0]+' '+p[1]).join('L')}Z"><title>${esc(v.room.name||'Room')}: ${v.kind==='out'?'outside the site boundary':'inside the setback'}</title></path>`).join('')}
-function siteBndSVG(o,on){const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L')+'Z',sb=spSetback(o),c=centroid(o.pts);
-  return`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="sbnd${on}" d="${d}"${o.col?` style="stroke:${o.col}"`:''}/>${sb?`<path class="sbnd-sb" d="M${sb.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`:''}${LY('areas')||LY('labels')?`<text class="sbnd-lab" x="${c[0]}" y="${c[1]}" font-size="${fs(12)}" text-anchor="middle">Site ${sqm(spArea(o))} m²${sb?'':' · setback not set'}</text>`:''}`}
+function siteBndSVG(o,on){const d='M'+o.pts.map(p=>p[0]+' '+p[1]).join('L')+'Z',lv=typeof ivSbLive==='function'?ivSbLive(o):null,sb=spSetback(lv==null?o:{pts:o.pts,setback:lv}),c=centroid(o.pts);
+  return`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="sbnd${on}" d="${d}"${o.col?` style="stroke:${o.col}"`:''}/>${sb?`<path class="sbnd-sb" d="M${sb.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`:''}${LY('areas')||LY('labels')?`<text class="sbnd-lab" x="${c[0]}" y="${c[1]}" font-size="${fs(12)}" text-anchor="middle">Site ${sqm(spArea(o))} m²${sb||lv===0?'':(lv||+o.setback)>0?' · setback leaves no room':' · setback not set'}</text>`:''}`}
 /* the AI's checks: every floor's rooms against the boundary and its setback */
 function spAIIssues(F,rooms,B,say){spRoomCheck(rooms,B).forEach(v=>say('sb'+v.kind+v.room.id,`${F}: room "${v.room.name}" (id ${v.room.id}) ${v.kind==='out'?'reaches outside the site boundary':`reaches into the ${fmt(+B.setback)} mm setback`} by up to ${Math.round(v.by)} mm, near (${Math.round(v.x)},${Math.round(v.y)}). Every block must stay inside the site boundary${+B.setback>0?' and its setback':''}: move it in or make it smaller.`))}
 /* the site as the AI sees it in the plan summary */
@@ -123,7 +123,7 @@ function spModal(id,label){let m=$('#'+id);if(!m){m=document.createElement('div'
 const spPolySVG=(pts,cls)=>`<polygon class="${cls}" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`;
 /* "Is this a site plan?": asked whenever a picture brought in has a closed outline in one strong colour */
 function spAsk(img,find,noLabel){return new Promise(res=>{const m=spModal('sp-ask','Is this a site plan?');
-  m.innerHTML=`<div class="keys-card" style="height:auto;max-width:480px"><div class="keys-head"><h3>Is this a site plan?</h3></div><div style="padding:12px 14px"><svg viewBox="0 0 ${img.w} ${img.h}" style="width:100%;max-height:34vh;background:#ddd;border-radius:8px" preserveAspectRatio="xMidYMid meet"><image href="${img.src}" width="${img.w}" height="${img.h}"/>${spPolySVG(find.pts,'sp-poly')}</svg>
+  m.innerHTML=`<div class="keys-card" style="height:auto;max-width:480px"><div class="keys-head"><h3>Is this a site plan?</h3></div><div style="padding:12px 14px"><svg viewBox="0 0 ${img.w} ${img.h}" style="width:100%;max-height:34vh;background:#ddd;border-radius:var(--r-m)" preserveAspectRatio="xMidYMid meet"><image href="${img.src}" width="${img.w}" height="${img.h}"/>${spPolySVG(find.pts,'sp-poly')}</svg>
   <p style="margin:10px 0 4px">This picture has a closed ${spHueName(find.hue)} outline, like a plot marked on a map.</p><p class="muted">A site plan goes under the plan as a map at the scale you give, and its outline becomes the site boundary. A floor plan is traced into walls and rooms instead.</p>
   <div class="row" style="margin-top:10px"><button class="btn sm primary" type="button" data-spa="yes">Yes, a site plan</button><button class="btn sm" type="button" data-spa="no">${noLabel||'No, a floor plan'}</button></div></div></div>`;
   m.hidden=false;const done=v=>{m.hidden=true;m.onclick=null;m.onkeydown=null;res(v)};m.onclick=e=>{const b=e.target.closest('[data-spa]');if(b)done(b.dataset.spa==='yes')};m.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}};setTimeout(()=>{const b=m.querySelector('[data-spa=yes]');if(b)b.focus()},0)})}

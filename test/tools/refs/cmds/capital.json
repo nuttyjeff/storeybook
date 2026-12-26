@@ -1,0 +1,106 @@
+[
+{
+"do": "plan",
+"name": "Capital Tower"
+},
+{
+"do": "building",
+"ceiling": 3400,
+"void": 1050,
+"slab": 250,
+"parapet": 1000,
+"facade": "stone",
+"facade_options": {
+"stone": {
+"win": 2,
+"ww": 1800,
+"wh": 1900,
+"ws": 3000,
+"col": 0
+},
+"glass": {
+"pw": 1500,
+"clear": 20
+},
+"precast": {
+"win": 0,
+"col": 10
+}
+},
+"roof": "flat",
+"crown": {
+"kind": "louvre",
+"h": 16000,
+"flare": 2500,
+"col": 3
+}
+},
+{
+"do": "add_floor",
+"total": 52
+},
+{
+"do": "room",
+"name": "Podium",
+"x": -3000,
+"y": -3000,
+"w": 48000,
+"h": 48000,
+"floors": "L1-L3"
+},
+{
+"do": "room",
+"name": "Shaft",
+"shape": "rounded",
+"x": 0,
+"y": 0,
+"w": 42000,
+"h": 42000,
+"r": 3000,
+"floors": "L4-L34"
+},
+{
+"do": "floor",
+"floor": "L20",
+"facade": "precast",
+"eaves": 500
+},
+{
+"do": "floor",
+"floor": "L34",
+"eaves": 1000
+},
+{
+"do": "room",
+"name": "Upper shaft",
+"shape": "rounded",
+"x": 1500,
+"y": 1500,
+"w": 39000,
+"h": 39000,
+"r": 3000,
+"floors": "L35-L50",
+"facade": "glass",
+"taper": {
+"top": 0.8,
+"shape": "bulge",
+"swell": 0.05
+}
+},
+{
+"do": "floor",
+"floor": "L42",
+"eaves": 900
+},
+{
+"do": "room",
+"name": "Head",
+"shape": "rounded",
+"x": 5400,
+"y": 5400,
+"w": 31200,
+"h": 31200,
+"r": 2400,
+"floors": "L51-L52"
+}
+]

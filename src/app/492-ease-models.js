@@ -1,0 +1,46 @@
+/* ================= 3D: sanitary fittings, plant and service devices that look like what they are ================= */
+/* Each was a box. The shapes here are plain ones, kept inside the item's own width, depth and height (what the checks and the plan measure), built from few
+   triangles and few materials: the pieces of one item are merged by material afterwards (mergeItemGroup) and repeated items are batched, so a WC costs three
+   draw calls and not thirty. The back of an item is its wall side, as on the plan. Shapes for looking at: no maker's product and no sizing is meant.
+   One thing stands taller than its height field: a WC's height is its seat's, so the cistern is drawn above it.
+   The first solid of each is its body, so a colour painted on the old box (face 0) stays on the body. */
+const EZ_CHINA='#f4f6f7',EZ_CASE='#cfd6db';
+function easeKit(g,K){const{THREE,s}=K,add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,y*s,z*s);me.castShadow=true;me.receiveShadow=true;g.add(me);return me};
+  return{add,M:(c,o)=>K.mat(c,Object.assign({__hl:0.35},o||{})),box:(x0,z0,x1,z1,y0,y1,m)=>add(new THREE.BoxGeometry(Math.max(1,x1-x0)*s,Math.max(1,y1-y0)*s,Math.max(1,z1-z0)*s),m,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2),
+    /* upright; rx, rz stretch it to an oval, k narrows its foot */cyl:(rx,rz,y0,y1,x,z,m,k,n)=>{const me=add(new THREE.CylinderGeometry(s,(k==null?1:k)*s,Math.max(1,y1-y0)*s,n||20),m,x,(y0+y1)/2,z);me.scale.set(rx,1,rz);return me},
+    /* lying along x or z */bar:(r,a,b,y,o,m,ax,n)=>{const geo=new THREE.CylinderGeometry(r*s,r*s,Math.max(1,b-a)*s,n||16);if(ax==='z')geo.rotateX(Math.PI/2);else geo.rotateZ(Math.PI/2);return add(geo,m,ax==='z'?o:(a+b)/2,y,ax==='z'?(a+b)/2:o)}}}
+/* draws the item and says true, or leaves it (false) to the shapes in 440-models-3d.js */
+function easeModel(o,g,K){if(officeModel(o,g,K))return true;/* 493-office-models.js */const c=String(o.code||'').toUpperCase(),shp=o.shape,san=shp==='wc'||shp==='basin'||shp==='urinal';if(!san&&!(/^(AHU|PUMP|TANK|SWB|DB|EXF|ROUT)$/.test(c)&&shp==='rect'))return false;
+  const{M,box,cyl,bar}=easeKit(g,K),w=o.w,d=o.d,hw=w/2,hd=d/2,H=Math.max(30,o.h||750),steel=()=>M('#aeb6bd',{metalness:0.45,roughness:0.35}),dk=()=>M('#3a424a'),body=x=>M(o.col||x);
+  if(shp==='wc'){const ch=body(EZ_CHINA),seat=Math.min(H,420),t=Math.max(120,d*0.26),top=Math.max(H,seat+380),pz=-hd+t+(d-t)/2,rz=(d-t)/2;box(-hw,-hd,hw,-hd+t,seat-60,top,ch);box(-hw*0.55,-hd,hw*0.55,pz,0,seat-60,ch);cyl(hw*0.86,rz*0.96,0,seat-28,0,pz,ch,0.66);
+    cyl(hw*0.9,rz,seat-28,seat,0,pz,M('#e3e8ea'),1);cyl(hw*0.56,rz*0.62,seat-6,seat+1,0,pz+rz*0.06,M('#8fa3ad'),1);box(-22,-hd+t*0.3,22,-hd+t*0.62,top,top+8,steel());return true}
+  if(shp==='basin'){const ch=body(EZ_CHINA),rim=Math.min(45,H*0.3);box(-hw,-hd,hw,hd,H-rim,H,ch);cyl(w*0.36,d*0.36,Math.max(0,H*0.12),H-rim,0,d*0.05,ch,0.55);cyl(w*0.32,d*0.3,H-3,H+1,0,d*0.06,M('#9db0ba'),1);cyl(22,22,H-1,H+2,0,d*0.06,dk(),1,10);
+    const m=steel();cyl(15,15,H,H+110,0,-hd+45,m,1,10);box(-11,-hd+45,11,-hd+150,H+92,H+112,m);/* standing on the floor it has a pedestal */if(!(+o.z>0)&&H>500)cyl(w*0.14,d*0.18,0,H*0.9,0,-d*0.1,ch,1.15);return true}
+  if(shp==='urinal'){const ch=body(EZ_CHINA),r=Math.min(hw,hd);box(-hw,-hd,hw,-hd+d*0.3,0,H,ch);box(-hw,-hd,-hw*0.72,hd-r*0.7,H*0.12,H*0.94,ch);box(hw*0.72,-hd,hw,hd-r*0.7,H*0.12,H*0.94,ch);cyl(hw*0.98,d*0.5,H*0.04,H*0.42,0,hd-d*0.5,ch,0.45);cyl(hw*0.7,d*0.36,H*0.42,H*0.422+1,0,hd-d*0.5,M('#8fa3ad'),1);
+    box(-hw*0.7,-hd+d*0.3,hw*0.7,-hd+d*0.3+4,H*0.42,H*0.9,M('#dfe6e9'));cyl(16,16,H*0.94,H,0,-hd+d*0.42,steel(),1,10);return true}
+  if(c==='AHU'){const cs=body(EZ_CASE),f=Math.min(100,H*0.07),n=Math.max(2,Math.round(w/800)),sw=w/n,m=dk();box(-hw,-hd,hw,hd-8,f,H,cs);box(-hw,-hd,hw,hd-8,0,f,m);
+    for(let i=1;i<n;i++)box(-hw+i*sw-7,-hd,-hw+i*sw+7,hd-2,f,H,m);[[-hw,-hw+30],[hw-30,hw]].forEach(([a,b])=>box(a,hd-9,b,hd,f,H,m));box(-hw,hd-9,hw,hd,H-30,H,m);
+    const st=steel();for(let i=0;i<n-1;i++){const x=-hw+(i+1)*sw-90;[0.32,0.7].forEach(k=>box(x,hd-8,x+26,hd,f+(H-f)*k-55,f+(H-f)*k+55,st))}
+    /* the inlet louvres in the last section */const x0=hw-sw+80,x1=hw-80,y0=f+(H-f)*0.18,y1=f+(H-f)*0.82,L=8;for(let i=0;i<L;i++){const y=y0+(y1-y0)*i/L;box(x0,hd-8,x1,hd,y,y+(y1-y0)/L*0.55,m)}return true}
+  if(c==='PUMP'){const b=body('#2f6f9f'),r=Math.min(d*0.2,w*0.13,H*0.2),st=steel(),m=dk(),y=80+r*1.25;[-1,1].forEach(k=>{const x=k*w*0.25;cyl(r*1.15,r*1.15,80,80+r*2,x,hd*0.42,b,1,18);cyl(r*0.86,r*0.86,80+r*2,Math.max(H*0.82,80+r*2+40),x,hd*0.42,b,1,18);cyl(r*0.6,r*0.6,Math.max(H*0.82,80+r*2+40),Math.max(H*0.86,80+r*2+50),x,hd*0.42,m,1,14);bar(r*0.38,-hd+r*0.5,hd*0.42,y,x,st,'z',12)});
+    box(-hw,-hd,hw,hd,0,80,m);bar(r*0.5,-hw,hw,y,-hd+r*0.5,st,'x',16);box(hw*0.5-10,-hd,hw*0.5+10,-hd+60,80,H,m);box(-hw*0.3,-hd,hw*0.3+10,-hd+110,H*0.55,H,M(EZ_CASE));box(-hw*0.2,-hd+110,hw*0.05,-hd+114,H*0.72,H*0.9,m);return true}
+  if(c==='TANK'){const b=body('#b9c4cb'),f=Math.min(120,H*0.06),m=M('#8f9ba3'),nx=Math.max(2,Math.round(w/1000)),nz=Math.max(2,Math.round(d/1000)),ny=Math.max(2,Math.round((H-f)/1000));box(-hw+14,-hd+14,hw-14,hd-14,f,H-20,b);box(-hw,-hd,hw,hd,0,f,dk());
+    for(let i=0;i<=nx;i++){const x=-hw+(w-28)*i/nx;[[-hd,-hd+28],[hd-28,hd]].forEach(([a,z])=>box(x,a,x+28,z,f,H-20,m))}for(let i=1;i<nz;i++){const z=-hd+(d-28)*i/nz;[[-hw,-hw+28],[hw-28,hw]].forEach(([a,x])=>box(a,z,x,z+28,f,H-20,m))}
+    for(let i=1;i<=ny;i++){const y=f+(H-20-f)*i/ny;box(-hw,-hd,hw,hd,y-(i<ny?14:0),y+(i<ny?14:20),m)}/* a ladder up the front */const st=steel(),x=hw*0.6;[-200,200].forEach(k=>box(x+k-14,hd-14,x+k+14,hd,f,H,st));for(let y=f+250;y<H;y+=300)box(x-200,hd-12,x+200,hd,y,y+22,st);return true}
+  if(c==='SWB'){const b=body('#c9ced3'),f=100,n=Math.max(1,Math.round(w/650)),sw=w/n,m=dk(),st=steel();box(-hw,-hd,hw,hd-14,f,H,b);box(-hw,-hd,hw,hd-14,0,f,m);for(let i=0;i<n;i++){const x=-hw+i*sw;box(x+7,hd-14,x+sw-7,hd-4,f+10,H*0.68,b);box(x+7,hd-14,x+sw-7,hd-4,H*0.68+10,H-12,b);
+      box(x+sw-60,hd-4,x+sw-36,hd,H*0.36,H*0.36+150,st);box(x+sw*0.3,hd-4,x+sw*0.7,hd-1,H*0.8,H*0.9,M('#1f2a33'));if(i)box(x-5,-hd,x+5,hd-13,f,H,m)}[0,1,2].forEach(i=>bar(16,hd-6,hd,H*0.74,-hw+sw*(0.36+i*0.14),M('#2f9e5b'),'z',12));return true}
+  if(c==='DB'){const b=body('#d7dbde'),m=dk();box(-hw,-hd,hw,hd-12,0,H,b);box(-hw+16,hd-12,hw-16,hd-3,16,H-16,b);box(hw-60,hd-4,hw-40,hd,H*0.42,H*0.58,m);box(-hw*0.5,hd-4,hw*0.2,hd-1,H*0.76,H*0.86,M('#e8b400'));return true}
+  if(c==='EXF'){const b=body(EZ_CASE),m=dk(),r=Math.min(hw,H/2)*0.86,q=Math.min(26,w*0.07);box(-hw,-hd,hw,-hd+d*0.25,0,H,b);[[-hw,-hw+q,0,H],[hw-q,hw,0,H],[-hw,hw,0,q],[-hw,hw,H-q,H]].forEach(e=>box(e[0],-hd,e[1],hd,e[2],e[3],b));bar(r,-hd+d*0.25,hd-22,H/2,0,m,'z',24);bar(r*0.24,hd-24,hd-6,H/2,0,b,'z',14);
+    for(let i=0;i<5;i++){const y=H/2+r*(-0.8+i*0.4),x=Math.sqrt(Math.max(0,r*r-(y-H/2)**2));box(-x,hd-10,x,hd,y-3,y+3,b)}return true}
+  /* the roof outlet: a kerb, a drum and a rain cap */const b=body(EZ_CASE),r=Math.min(hw,hd);box(-hw,-hd,hw,hd,0,H*0.28,b);cyl(r*0.7,r*0.7,H*0.28,H*0.72,0,0,b,1,24);for(let i=0;i<3;i++)cyl(r*0.76,r*0.76,H*(0.4+i*0.11),H*(0.4+i*0.11)+14,0,0,dk(),1,24);cyl(r*0.12,r*0.12,H*0.72,H*0.8,0,0,b,1,10);cyl(r*0.12,r*0.12,H*0.78,H,0,0,b,8,24);return true}
+/* the devices on services (451-devices.js): lv is where the solid starts and ends; col the system's colour, or red in a clash */
+function easeDev(o,g,K,lv,col,pale,dk){const{box,cyl,add}=easeKit(g,K),{THREE,s}=K,w=o.w,d=o.d,hw=w/2,hd=d/2,t=lv.top,b=lv.bot,h=t-b,n0=g.children.length,done=()=>{g.children.slice(n0).forEach(m=>{m.userData.dev=o.shape});return true};
+  if(o.shape==='dsp'){const r=Math.min(w,d)/2;cyl(r*0.42,r*0.42,b+h*0.42,t,0,0,col,1,12);cyl(r*0.62,r*0.62,b+h*0.42,b+h*0.52,0,0,dk,1,6);[-1,1].forEach(k=>box(k*r*0.44-r*0.07,-r*0.09,k*r*0.44+r*0.07,r*0.09,b+h*0.1,b+h*0.45,dk));cyl(r*0.12,r*0.12,b+h*0.1,b+h*0.45,0,0,col,1,8);cyl(r,r,b,b+h*0.1,0,0,dk,1,12);return done()}
+  if(o.shape==='ddf'||o.shape==='drg'||o.shape==='deg'){box(-w*0.25,-d*0.25,w*0.25,d*0.25,b+20,t,col);box(-hw+4,-hd+4,hw-4,hd-4,b+12,b+20,dk);const q=Math.min(w,d)*0.07;
+    const ring=(x,z,k,y0,y1)=>{box(-x,-z,x,-z+k,y0,y1,pale);box(-x,z-k,x,z,y0,y1,pale);box(-x,-z+k,-x+k,z-k,y0,y1,pale);box(x-k,-z+k,x,z-k,y0,y1,pale)};ring(hw,hd,q,b,b+16);
+    if(o.shape==='ddf'){[0.72,0.46].forEach((f,i)=>ring(hw*f,hd*f,q*0.9,b+2+i*3,b+14));box(-hw*0.2,-hd*0.2,hw*0.2,hd*0.2,b+6,b+14,pale)}
+    else{const n=Math.max(4,Math.min(9,Math.round(d/70)));for(let i=1;i<n;i++){const z=-hd+d*i/n,m=box(-hw+q,z-d/n*0.3,hw-q,z+d/n*0.26,b+8,b+11,pale);m.rotation.x=0.2}}return done()}
+  if(o.shape==='dft'){box(-hw,-hd,hw,hd,0,h-4,dk);const n=5;for(let i=0;i<n;i++)box(-hw+w*(i+0.12)/n,-hd,-hw+w*(i+0.7)/n,hd,h-4,h,pale);return done()}
+  if(o.shape==='dvl'){const y=lv.fix,r=Math.min(w,d)*0.5;box(-hw+w*0.1,-hd*0.72,hw-w*0.1,hd*0.72,y-h*0.17,y+h*0.17,col);[-1,1].forEach(k=>{const geo=new THREE.CylinderGeometry(h*0.2*s,h*0.2*s,w*0.1*s,14);geo.rotateZ(Math.PI/2);add(geo,dk,k*(hw-w*0.05),y,0)});cyl(r*0.2,r*0.2,y,t-h*0.05,0,0,dk,1,8);
+    const tb=Math.min(r*0.14,h*0.05),wh=new THREE.TorusGeometry(r*0.86*s,tb*s,8,18);wh.rotateX(Math.PI/2);add(wh,dk,0,t-tb,0);[0,1].forEach(k=>box(k?-r*0.08:-r*0.8,k?-r*0.8:-r*0.08,k?r*0.08:r*0.8,k?r*0.8:r*0.08,t-h*0.07,t-h*0.04,dk));return done()}
+  return false}

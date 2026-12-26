@@ -1,9 +1,10 @@
 /* smoke checks: the five discipline specialists (575-ai-specialist.js; steps A4 and A5). Each check gets its own fresh page (see the folder runner in ../smoke.mjs).
    Nothing leaves this machine: the AI service (functions/api/ai/[[path]].js) is served from this process with a stand-in for Anthropic that records the
    request bodies the service sends on. The service is told it is called from the live site or from a preview site, as the check needs. */
-import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
+import {withFetch,realFetch} from './_lib.mjs';
 const ROOT=new URL('../../../../',import.meta.url);
-const {parseBlocks}=createRequire(import.meta.url)(new URL('src/rules-compact.js',ROOT).pathname);
+const {parseBlocks}=createRequire(import.meta.url)(fileURLToPath(new URL('src/rules-compact.js',ROOT)));
 const LIVE='https://storeybook.pages.dev',PREVIEW='https://main.storeybook.pages.dev';
 /* a stand-in for Anthropic's Messages API: records each body (system blocks kept as sent) and answers with one room through apply_commands */
 export function fakeAnthropic(){return new Promise(res=>{const got=[];const s=http.createServer((q,r)=>{if(q.headers['x-api-key']!=='sk-test'||q.url!=='/v1/messages'){r.statusCode=q.headers['x-api-key']!=='sk-test'?401:404;r.end('{}');return}
@@ -12,12 +13,12 @@ export function fakeAnthropic(){return new Promise(res=>{const got=[];const s=ht
     ev('content_block_start',{index:0,content_block:{type:'tool_use',id:'t1',name:'apply_commands',input:{}}});for(let i=0;i<t.length;i+=40)ev('content_block_delta',{index:0,delta:{type:'input_json_delta',partial_json:t.slice(i,i+40)}});
     ev('content_block_stop',{index:0});ev('message_delta',{delta:{stop_reason:'tool_use'}});ev('message_stop',{});r.end()})});s.listen(0,'127.0.0.1',()=>res({url:'http://127.0.0.1:'+s.address().port,got,close:()=>s.close()}))})}
 /* the AI service as Cloudflare Pages runs it, its calls to Anthropic sent to the stand-in; X.origin says which site it is called from */
-export async function fakeService(anthropicUrl){const W=await import(new URL('functions/api/ai/[[path]].js',ROOT).href);const real=globalThis.fetch,kv=new Map();
+export async function fakeService(anthropicUrl){const W=await import(new URL('functions/api/ai/[[path]].js',ROOT).href);const real=realFetch(),kv=new Map();
   const env={ANTHROPIC_API_KEY:'sk-test',APP_PASS:'letmein',LIMITS:{get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?JSON.parse(v):v},put:async(k,v)=>{kv.set(k,String(v))}}};
   const fwd=(u,o)=>String(u).startsWith('https://api.anthropic.com/')?real(anthropicUrl+String(u).slice('https://api.anthropic.com'.length),o):real(u,o);const X={origin:LIVE,checks:[]};
   return new Promise(res=>{const s=http.createServer(async(q,r)=>{if(q.method==='OPTIONS'){r.setHeader('access-control-allow-origin','*');r.setHeader('access-control-allow-headers','*');r.setHeader('access-control-allow-methods','POST, OPTIONS');r.end();return}
     const ch=[];for await(const d of q)ch.push(d);const body=Buffer.concat(ch);const hs=Object.entries(q.headers).filter(([k])=>!['host','connection','content-length','origin'].includes(k));hs.push(['origin',X.origin],['cf-connecting-ip','203.0.113.9']);if(body.length)hs.push(['content-length',String(body.length)]);
-    const prev=globalThis.fetch;globalThis.fetch=fwd;let resp;try{resp=await W.onRequest({request:new Request('https://storeybook.pages.dev/api/ai'+q.url,{method:q.method,headers:hs,body:body.length?body:undefined}),env,params:{}})}finally{globalThis.fetch=prev}
+    /* its own fetch goes with the request. Swapped on globalThis, requests side by side (the design team) left it there for the checks after, whose own stand-in then got nothing (22 Dec 2026: s-tut-ai-live) */const resp=await withFetch(fwd,()=>W.onRequest({request:new Request(X.origin+'/api/ai'+q.url,{method:q.method,headers:hs,body:body.length?body:undefined}),env,params:{}}));
     if(/\/check$/.test(q.url)){const t=await resp.clone().text();try{X.checks.push({origin:X.origin,j:JSON.parse(t)})}catch(e){}}
     r.statusCode=resp.status;resp.headers.forEach((v,k)=>r.setHeader(k,v));r.setHeader('access-control-allow-origin','*');if(resp.body){for await(const c of resp.body)r.write(c)}r.end()});
     s.listen(0,'127.0.0.1',()=>res(Object.assign(X,{url:'http://127.0.0.1:'+s.address().port,close:()=>s.close()})))})}
@@ -41,7 +42,7 @@ export const checks=[
   run:async(pg,{ev})=>{const got=await ev(pg,s=>s.map(([q])=>window.__osp.aiDiscipline(q)),SAMPLE);const bad=SAMPLE.filter(([q,want],i)=>got[i]!==want).map(([q,want],i)=>({q,want,got:got[SAMPLE.findIndex(x=>x[0]===q)]}));
     return {pass:!bad.length&&got.length===SAMPLE.length,detail:{n:SAMPLE.length,bad}}}},
 {id:'s-ai-spec-rules',name:'Specialist rules, each of the five: built in from its docs/rules file, every rule in use present with its Rule line word for word and its caution, no Not-read rule, no web link in a Source line',
-  run:async(pg,{ev})=>{const T=await ev(pg,()=>window.__osp.aiSpecRules()),d={};
+  run:async(pg,{ev})=>{/* the page as opened for scoring: rules not scored yet are held back from an ordinary one (s-ai-held-rules) */await pg.goto(pg.url().replace(/(\?[^#]*)?#/,'?ainext=1#'),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S);const T=await ev(pg,()=>window.__osp.aiSpecRules()),d={};
     for(const [k,f] of Object.entries(FILES)){const blocks=parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')),use=blocks.filter(b=>b.fields.Status==='In use'),not=blocks.filter(b=>b.fields.Status!=='In use'),t=T[k]||'';
       const block=await ev(pg,k=>window.__osp.aiSpecBlock(k),k);
       d[k]={inUse:use.length,notRead:not.length,kb:+(t.length/1024).toFixed(1),missing:use.filter(b=>!t.includes(`${b.id} · ${b.title}\nRule: ${b.fields.Rule}`)).map(b=>b.id),
@@ -49,10 +50,10 @@ export const checks=[
         links:t.split('\n').filter(l=>/^Source:/.test(l)&&/https?:\/\//.test(l)).length,block:block.endsWith(t)&&/cite every rule you used by its ID/.test(block)}}
     const ok=Object.values(d).every(x=>x.inUse>0&&!x.missing.length&&!x.leaked.length&&!x.cautions.length&&!x.links&&x.block)&&Object.keys(d).length===5;
     return {pass:ok,detail:d}}},
-{id:'s-ai-spec-block',name:'Specialist block, each of the five: present only for its own discipline\'s request with specialists on (preview /check, or the dev override), holding that discipline\'s rules only; absent on the live-site setting and for a plain edit; own cache mark after the core block, at most four marks; the bubble names the specialist',
+{id:'s-ai-spec-block',name:'Specialist block, each of the five: present only for its own discipline\'s request with specialists on (preview /check, or the dev override), holding that discipline\'s rules only; absent on the live-site setting and for a plain edit; own cache mark after the core block, at most four marks; the bubble names the specialist; a question of cost is sent to no AI',
   timeout:150000,
   run:async(pg,{ev})=>{const F=await fakeAnthropic(),X=await fakeService(F.url),d={};
-    const ids=Object.fromEntries(Object.entries(FILES).map(([k,f])=>[k,parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')).filter(b=>b.fields.Status==='In use').map(b=>b.id)]));
+    /* what an ordinary page gives: the text last scored where one is kept */const ids=Object.fromEntries(Object.entries(FILES).map(([k,f])=>{const sf=new URL('docs/rules/scored/'+f+'.txt',ROOT);return[k,fs.existsSync(sf)?[...fs.readFileSync(sf,'utf8').matchAll(/^([A-Z]+-[0-9A-Za-z]+) · /gm)].map(m=>m[1]):parseBlocks(fs.readFileSync(new URL('docs/rules/'+f+'.md',ROOT),'utf8')).filter(b=>b.fields.Status==='In use').map(b=>b.id)]}));
     try{await ev(pg,PAGE);const core=await ev(pg,()=>window.__osp.aiSystem()),names=await ev(pg,()=>window.__osp.aiSpecNames());
       const send=async t=>{const n0=F.got.length,r=await ev(pg,t=>window.__sp.send(t),t),B=F.got[n0];const sys=B?sysOf(B):[],sb=sys.find(x=>/^\s*SPECIALIST\./.test(x.text));
         const heads=sb?[...sb.text.matchAll(/^([A-Z]+-[0-9A-Za-z]+) · /gm)].map(m=>m[1]):[];
@@ -71,9 +72,10 @@ export const checks=[
         forced:only(d.forced,'arch')&&d.forced.label===names.arch,
         names:JSON.stringify(Object.values(names))===JSON.stringify(['Architecture specialist','Electrical and security specialist','Mechanical specialist','Civil and structural specialist','Quantity surveying specialist']),
         prev:/Connected/.test(d.prev.conn)&&d.prev.specs.join()===Object.keys(FILES).join(),
-        each:Object.entries(d.per).every(([k,r])=>only(r,k)&&r.n===3&&r.specAt===1&&r.specMarked&&r.label===names[k]&&r.pending),
+        /* a question of cost is answered by the app and sent to no AI (owner, 25 Dec 2026: the AI does not help with costs) */cost:[d.liveQs,d.per.qs].every(r=>r.bodies===0&&!r.spec&&!r.pending),
+        each:Object.entries(d.per).filter(([k])=>k!=='qs').every(([k,r])=>only(r,k)&&r.n===3&&r.specAt===1&&r.specMarked&&r.label===names[k]&&r.pending),
         edit:!d.prevEdit.spec&&d.prevEdit.n===2&&d.prevEdit.label==='AI',
-        cache:all.every(r=>r.core0&&r.marks>=1&&r.marks<=4&&r.bodies===1),cleared:all.every(r=>r.specNow===null)};
+        cache:all.filter(r=>r!==d.liveQs&&r!==d.per.qs).every(r=>r.core0&&r.marks>=1&&r.marks<=4&&r.bodies===1),cleared:all.every(r=>r.specNow===null)};
       for(const r of all){delete r.said;r.heads=r.heads.length}}
     catch(e){d.err=String(e&&e.stack||e).slice(0,400)}finally{F.close();X.close()}
     return {pass:!d.err&&Object.values(d.ok||{}).every(Boolean)&&!d.errs.length,detail:d}}},

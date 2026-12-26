@@ -2,7 +2,10 @@
    preview, and save what it said and photographs of what it built. For tuning reference builds against the real model (owner's request, 11 Dec 2026).
    The passcode is never in this script: the environment's network layer adds it to requests to the site.
      node test/tools/ref-ai.mjs <site url> <out dir> "<request>" [picture ...]     (REF_MODEL=<model id> to choose the model)
+   REF_PLAN=<plan.json> opens that saved plan first, with the app's own Open (its file input), as a user opens their plan before asking: the request then works on it.
+   REF_STOP_BEFORE_AI=1 stops after the page and the start plan are open, before the AI is connected or anything is sent (a dry run of the steps that cost nothing).
    Each run spends real AI requests. */
+import {connectShared} from './ai-connect.mjs';
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';
 const req=createRequire(path.join(process.env.SB_TOOLS||path.resolve('node_modules'),'x.js'));const {chromium}=req('playwright');
 const [,,site,out,ask,...pics]=process.argv;if(!site||!out||!ask){console.error('usage: ref-ai.mjs <site> <out dir> "<request>" [pictures]');process.exit(2)}
@@ -12,17 +15,16 @@ const ctx=await b.newContext({viewport:{width:1400,height:800},acceptDownloads:t
 /* what each AI request used, read from the answer the service streams back (no content kept): for cost per build */
 const use={requests:0,input:0,output:0,cache_read:0,cache_write:0,web_searches:0},pend=[];
 pg.on('response',r=>{if(!/\/api\/ai\/v1\/messages/.test(r.url())||r.request().method()!=='POST')return;pend.push(r.text().then(t=>{use.requests++;let out=0;for(const line of t.split('\n')){if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}const u=(j.message&&j.message.usage)||j.usage;if(!u)continue;if(j.type==='message_start'){/* the model that really answered, as the service reports it */if(j.message&&j.message.model){use.models=use.models||[];if(!use.models.includes(j.message.model))use.models.push(j.message.model)}use.input+=u.input_tokens||0;use.cache_read+=u.cache_read_input_tokens||0;use.cache_write+=u.cache_creation_input_tokens||0}if(u.output_tokens!=null)out=Math.max(out,u.output_tokens);if(j.type==='message_delta'){const w=u.server_tool_use&&u.server_tool_use.web_search_requests;if(w)use.web_searches+=w}}use.output+=out}).catch(()=>{}))});
-await pg.goto(site.replace(/\/+$/,'')+'/#osp-debug',{waitUntil:'load',timeout:90000});
+await pg.goto(site.replace(/\/+$/,'')+'/'+(process.env.SB_AINEXT==='1'?'?ainext=1':'')+'#osp-debug',{waitUntil:'load',timeout:90000});
 const hook=await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000}).then(()=>true).catch(()=>false);
 if(!hook){/* the deployed build has no test hook: drive it by its own controls only */}
+/* a start plan (21 Dec 2026, for the services cases): opened through #f-plan, the input the Open command reads */
+if(process.env.REF_PLAN){await pg.setInputFiles('#f-plan',process.env.REF_PLAN);await pg.waitForTimeout(1500);console.error('start plan: '+await pg.evaluate(()=>(document.querySelector('#pname')||{}).value||''))}
+if(process.env.REF_STOP_BEFORE_AI){/* a check of this script's own steps up to the AI: nothing is connected or sent */fs.writeFileSync(out+'/start.txt',await pg.evaluate(()=>window.__osp?window.__osp.planJSON():(document.querySelector('#pname')||{}).value||''));await b.close();process.exit(0)}
 const imgs=pics.map(f=>'data:image/jpeg;base64,'+fs.readFileSync(f).toString('base64'));
 await pg.evaluate(async([imgs,names])=>{const P=JSON.parse(localStorage.getItem('osk-prefs')||'{}');},[imgs,pics.map(f=>path.basename(f))]);
 /* connect: Claude tab, a placeholder passcode (the real one rides in a header the network adds) */
-await pg.click('#ai-dot');await pg.waitForTimeout(800);await pg.click('#ai-tabs [data-prov=claude]');await pg.waitForTimeout(300);
-await pg.click('#ai-panel [data-ai=set]');await pg.waitForTimeout(300);await pg.fill('#ai-pass','proxy-injected');await pg.dispatchEvent('#ai-pass','change');await pg.waitForTimeout(200);
-{const c=await pg.$('#ai-panel [data-ai=test]');/* greyed out once connected */if(c&&await c.isEnabled())await c.click()}await pg.waitForTimeout(400);{const d=await pg.$('#ai-panel [data-ai=setdone]');if(d)await d.click()}
-for(let i=0;i<40;i++){const t=await pg.textContent('#ai-conn');if(/Connected/.test(t||''))break;await pg.waitForTimeout(500)}
-const conn=await pg.textContent('#ai-conn');
+const conn=await connectShared(pg);
 /* REF_MODEL=<model id> builds with that model, where the site offers it */let model='';if(process.env.REF_MODEL){model=await pg.evaluate(m=>{const s=document.querySelector('#ai-model');if(!s||![...s.options].some(o=>o.value===m))return 'not offered: '+[...(s?s.options:[])].map(o=>o.value).join(',');s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));return s.value},process.env.REF_MODEL);await pg.waitForTimeout(300)}
 if(/^not offered/.test(model)){console.error('REF_MODEL '+process.env.REF_MODEL+' is '+model+'. Nothing was built.');await b.close();process.exit(3)}
 if(pics.length){const inp=await pg.$('#ai-file,input[type=file]#ai-attach,#ai-panel input[type=file]');await inp.setInputFiles(pics);await pg.waitForTimeout(2500)}

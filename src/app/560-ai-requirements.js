@@ -26,12 +26,16 @@ async function aiDesignStart(o){if(AI.busy)return;const c=aiCfg(),ta=$('#ai-in')
     AI.design.job=j.job;return aiDesignWait()})}
 async function aiDesignContinue(text){const D=AI.design;if(!D||!D.job||AI.busy)return;D.awaiting=false;aiDesignBar();
   await aiDesignTurn(async()=>{await aiJobFetch('/design/reply',{job:D.job,text});return aiDesignWait()})}
+/* a question as words, or in the interview's shape {ask, why, options} (previews, 22 Dec 2026) */
+const aiQText=x=>x&&typeof x==='object'?`${x.ask||''}${Array.isArray(x.options)&&x.options.length?' ('+x.options.map(o=>o&&o.label||o).join(' / ')+')':''}${x.why?' '+x.why:''}`:x;
+const aiQAssumed=x=>{const o=x&&typeof x==='object'&&Array.isArray(x.options)&&x.options.find(o=>o&&o.assumed);return o?`${x.ask} ${o.label}`:''};
 /* the agent's answer: questions wait for the user; a design is run as a preview, checked, and its problems sent back */
 async function aiDesignAnswer(ans,setPre){const D=AI.design;if(!D)return;
-  if(ans.kind==='questions'){const qs=(Array.isArray(ans.questions)?ans.questions:[]).slice(0,8).map((x,i)=>`${i+1}. ${x}`).join('\n'),as=(Array.isArray(ans.assumptions)?ans.assumptions:[]).slice(0,8).map(x=>'• '+x).join('\n');
+  if(ans.kind==='questions'){const qs=(Array.isArray(ans.questions)?ans.questions:[]).slice(0,8).map((x,i)=>`${i+1}. ${aiQText(x)}`).join('\n'),as=(Array.isArray(ans.assumptions)?ans.assumptions:(Array.isArray(ans.questions)?ans.questions:[]).map(aiQAssumed).filter(Boolean)).slice(0,8).map(x=>'• '+x).join('\n');
     aiAddMsg('ai',`${ans.summary||'I have read the requirements.'}\n\nBefore I design, please tell me:\n${qs}${as?`\n\nIf you do not say, I will assume:\n${as}`:''}\n\nAnswer in the box below, or press Use its assumptions.`);D.awaiting=true;return}
   if(ans.kind!=='design'){aiAddMsg('ai',ans.reply||ans.summary||'The design agent answered without a design.');return}
   if(ans.brief&&Array.isArray(ans.brief.rooms)&&ans.brief.rooms.length)aiSetBrief(ans.brief,D.names);AI.briefOn=!!S.brief;
+  /* a building on a bare plan waits for its brief: what was read is kept, the drawing is not */if(ivHeld(ans.commands,D.q)){D.done=true;AI.design=null;await aiHome();setTimeout(()=>ivAsk(D.q,{fix:[ivOfCmds(ans.commands,ans.brief)].filter(Boolean),judge:true}),0);return}
   const pre=aiPre();setPre(pre);let res=aiRun(ans.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):[],rounds=0;
   while(issues.length&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;aiState(`Check ${rounds}: ${issues.length} problem${issues.length>1?'s':''} sent back to the design agent…`);
     await aiJobFetch('/design/reply',{job:D.job,text:aiFixMsg(issues,res.err,res.info||[])});const a2=await aiDesignWait();if(!a2||a2.kind!=='design'||!(a2.commands||[]).length)break;res=aiRun(a2.commands);log.push(...res.log);err.length=0;err.push(...res.err);issues=aiAllIssues(pre)}

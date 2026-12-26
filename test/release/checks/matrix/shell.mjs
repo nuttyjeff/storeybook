@@ -51,7 +51,9 @@ async function openSetup(b,su){
   const pg=await ctx.newPage();pg.ctx=ctx;pg.su=su;pg.errs=[];pg.sig={dialog:0,chooser:0,download:0};
   pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   pg.on('dialog',d=>{pg.sig.dialog++;d.dismiss().catch(()=>{})});pg.on('filechooser',()=>{pg.sig.chooser++});pg.on('download',()=>{pg.sig.download++});
-  await pg.addInitScript(()=>{window.__sfp=0;window.showSaveFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')};window.showOpenFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')}});
+  /* a page opened in its own tab is counted and not fetched: whether the button works must not hang on how fast the internet answers (26 Dec 2026: the Feedback button of a phone
+     passed or failed by that, since the check only saw what the arriving tab did to this page) */
+  await pg.addInitScript(()=>{window.__opened=0;window.open=u=>{if(u)window.__opened++;return null};window.__sfp=0;window.showSaveFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')};window.showOpenFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')}});
   await pg.goto(URL_(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,null,{timeout:20000});
   await ev(pg,()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForFunction(()=>window.__osp.S().objs.length>100,null,{timeout:5000});
   await ev(pg,()=>window.__osp.toastOff());
@@ -167,7 +169,7 @@ const item3D=pg=>ev(pg,()=>{const o=window.__osp,T=o.T3(),S=o.S();if(!T||!T.came
 /* walls of an open room stand to the soffit, so on a phone they can reach the upper part of the canvas: the point must also be one where the first thing under it is not part of the plan */
 const empty3D=pg=>ev(pg,()=>{const c=document.querySelector('#v3c').getBoundingClientRect();const T=window.__osp.T3&&window.__osp.T3();const rc=T&&T.camera?new T.THREE.Raycaster():null;let fb=null,sky=null;const cmE=document.querySelector('#ctxmenu'),cm=cmE&&!cmE.hidden?cmE.getBoundingClientRect():null;
   /* ground first (a long press there opens the menu), then sky */for(const fy of [0.2,0.25,0.3,0.16,0.13,0.1,0.07,0.6,0.75])for(const fx of [0.15,0.85,0.5]){const x=c.left+c.width*fx,y=c.top+c.height*fy;const h=document.elementFromPoint(x,y);if(!(h&&h.id==='v3c'))continue;/* a finger tap within a few px of an open menu is handed to the menu by the browser: keep 30 px clear of it */if(cm&&x>cm.left-30&&x<cm.right+30&&y>cm.top-30&&y<cm.bottom+30)continue;if(!fb)fb=[x,y];if(!rc)return [x,y];
-    rc.setFromCamera(new T.THREE.Vector2(fx*2-1,1-fy*2),T.camera);const hit=rc.intersectObjects(T.group.children,true)[0];const u=hit&&hit.object.userData;if(u&&!(u.id||u.paint||u.axis))return [x,y];if(!u&&!sky)sky=[x,y]}return sky||fb});
+    rc.setFromCamera(new T.THREE.Vector2(fx*2-1,1-fy*2),T.camera);/* the app's own rule: a click finds the first piece anywhere under it and looks through the ground and its grid lines. A grid line can lie a few cm in front of a sofa, so the first thing hit is not enough */const hits=rc.intersectObjects(T.group.children,true),piece=h=>{let m=h.object;while(m&&!(m.userData&&(m.userData.id||m.userData.paint||m.userData.axis))&&m.parent&&m.parent!==T.group)m=m.parent;const u=(m&&m.userData)||{};return !!(u.id||u.paint||u.axis)};if(hits.length&&!hits.some(piece))return [x,y];if(!hits.length&&!sky)sky=[x,y]}return sky||fb});
 
 /* ---------------- entering states (real input) ---------------- */
 const isPhone=pg=>pg.su.kind==='phone';
@@ -382,7 +384,7 @@ const SIG=()=>{const o=window.__osp,S=o.S(),g=s=>document.querySelector(s);
   const t3=o.T3();const cam=t3&&t3.camera?[t3.camera.position.x,t3.camera.position.y,t3.camera.position.z,t3.camera.fov].map(v=>Math.round(v*100)).join(','):'';
   const parts={plan:h(JSON.stringify([S.objs,S.locked,S.name,S.section,S.pins,S.bld,S.style,S.notes,S.fire])),P:h(JSON.stringify(o.P())),V:[o.V.x,o.V.y,o.V.k].map(v=>Math.round(v*1000)).join(','),sel:o.sel().join(','),pin:String(o.pinSel()),sec:String(o.secSel()),
     main:h(g('#main').innerHTML),hdr:h(g('header').innerHTML),tabs:h(g('#ptabs').innerHTML),toast:g('#toast').hidden?'':g('#toast').textContent,cls:document.documentElement.className+'|'+(document.documentElement.dataset.theme||'')+'|'+document.body.className,
-    sfp:window.__sfp,cam,sun:JSON.stringify(o.SUN()),walk:o.WALK.on,bld:o.bldView(),past:o.past(),fut:o.future(),/* focus is not an effect: tapping any button focuses it */
+    sfp:window.__sfp,opened:window.__opened,cam,sun:JSON.stringify(o.SUN()),walk:o.WALK.on,bld:o.bldView(),past:o.past(),fut:o.future(),/* focus is not an effect: tapping any button focuses it */
     pops:[...document.querySelectorAll('.pop,.keys-modal,#msheet,#d-lib,#d-insp,#v3')].filter(vis).map(e=>e.id).join(',')};
   return parts};
 const sigDiff=(a,b)=>Object.keys(a).filter(k=>a[k]!==b[k]);
@@ -398,31 +400,38 @@ async function baseOf(pg){return ev(pg,()=>{const o=window.__osp;return {past:o.
 /* controls that act relative to the current view need a start where they have something to do */
 const CPREP={'z-fit':pg=>ev(pg,()=>{document.querySelector('#z-in').click();document.querySelector('#z-in').click()}),'v3-persp':pg=>ev(pg,()=>document.querySelector('#v3-top').click()).then(()=>sleep(400)),
   'bld-north-up':pg=>ev(pg,()=>window.__osp.setNorth(30))};
+/* buttons whose whole work is to put the cursor in a box: the box must have the cursor, be on screen and not be covered. For these only: focus on the button itself is no effect */
+const CFOCUS={'Type a rate':'#cost-rate'};
+const inBox=(pg,q)=>ev(pg,q=>{const e=document.querySelector(q);if(!e||document.activeElement!==e)return false;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&(t===e||e.contains(t))},q);
 async function tryControl(pg,c,prep){
   await hardReset(pg);if(prep)await prep(pg);if(CPREP[c.key])await CPREP[c.key](pg);await sleep(60);
-  const sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`);if(!sel)return {pass:false,detail:'control not on screen after the same start: '+c.key};
+  let sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`);
+  /* a control in a folded section: a person taps the section's title first, so do that, then find the control again */
+  for(let i=0;sel&&i<3;i++){const f=await ev(pg,sel=>{let d=document.querySelector(sel),top=null;while((d=d.parentElement&&d.parentElement.closest('details')))if(!d.open)top=d;if(!top)return null;const s=top.querySelector(':scope>summary');s.dataset.shsum='1';return '[data-shsum="1"]'},sel);if(!f)break;await tapEl(pg,f);await sleep(100);await ev(pg,()=>document.querySelectorAll('[data-shsum]').forEach(e=>delete e.dataset.shsum));sel=await ev(pg,`(${FIND})(${JSON.stringify(c.q)},${JSON.stringify(c.key)})`)}
+  if(!sel)return {pass:false,detail:'control not on screen after the same start: '+c.key};
   const meta=await ev(pg,sel=>{const e=document.querySelector(sel);if(!e)return null;return {dis:!!e.disabled||e.getAttribute('aria-disabled')==='true',tag:e.tagName,type:e.type||'',opts:e.tagName==='SELECT'?[...e.options].map(o=>o.value):null,val:e.value,lab:(e.textContent||e.getAttribute('aria-label')||e.title||'').trim().slice(0,30),on:e.classList.contains('on')||e.getAttribute('aria-pressed')==='true'||e.getAttribute('aria-selected')==='true'}},sel);
   if(!meta)return {pass:false,detail:'control vanished before the tap: '+sel};
   if(meta.dis)return {pass:true,detail:{disabled:true,lab:meta.lab}};
   const base=await baseOf(pg);
   /* in 3D the scene keeps settling (camera damping, the north widget): what changes on its own is noise, not an effect */
   let noise=[];if(await is3D(pg)){const a=await ev(pg,SIG);await sleep(150);noise=sigDiff(a,await ev(pg,SIG))}
-  const s0=await ev(pg,SIG);const sig0=JSON.stringify(pg.sig);const e0=pg.errs.length;
+  const box=CFOCUS[meta.lab],in0=box?await inBox(pg,box):false;const s0=await ev(pg,SIG);const sig0=JSON.stringify(pg.sig);const e0=pg.errs.length;
   if(meta.tag==='SELECT'){const v=meta.opts.find(x=>x!==meta.val);await pg.locator(sel).selectOption(v)}
   else if(meta.type==='range'){await ev(pg,()=>window.__osp.toastOff());const p=await ptOf(pg,sel);if(p.err)return {pass:false,detail:p};const w=await ev(pg,sel=>document.querySelector(sel).getBoundingClientRect().width,sel);await pg.uiTap(p.x-w*0.3,p.y)}
   else if(meta.type==='number'||meta.type==='time'||meta.type==='text'||meta.type==='search'){await tapEl(pg,sel);await pg.locator(sel).fill(meta.type==='time'?'08:30':meta.type==='number'?String((+meta.val||0)+5):'chair');await pg.locator(sel).press('Enter').catch(()=>{});await pg.locator(sel).dispatchEvent('change')}
   else await tapEl(pg,sel);
   await sleep(150);meta.stillOn=await ev(pg,sel=>{const e=document.querySelector(sel);return !!e&&(e.classList.contains('on')||e.getAttribute('aria-pressed')==='true')},sel);let s1=await ev(pg,SIG);let d=sigDiff(s0,s1).filter(k=>!noise.includes(k));
-  if(!d.length&&JSON.stringify(pg.sig)===sig0){await sleep(600);s1=await ev(pg,SIG);d=sigDiff(s0,s1).filter(k=>!noise.includes(k))}/* async effects (image export, file save) */const sigChanged=JSON.stringify(pg.sig)!==sig0;
+  if(!d.length&&JSON.stringify(pg.sig)===sig0){await sleep(600);s1=await ev(pg,SIG);d=sigDiff(s0,s1).filter(k=>!noise.includes(k))}/* async effects (image export, file save) */if(box&&!in0&&await inBox(pg,box))d.push('cursor in '+box);const sigChanged=JSON.stringify(pg.sig)!==sig0;
   const err=pg.errs.length>e0?pg.errs.slice(e0):null;await restore(pg,base);
   /* a mode button that already shows the current mode (Select slot in Select, the open tab) may do nothing, as long as it stays on */
   return {pass:(d.length>0||sigChanged||(meta.on&&meta.stillOn))&&!err,detail:{lab:meta.lab,changed:d,alreadyOn:meta.on||undefined,events:sigChanged?JSON.stringify(pg.sig):undefined,err}}}
 /* the groups of controls, per setup; listed from the live DOM */
 const LIST=()=>{const vis=e=>{if(!e||e.hidden||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'};
   return (window.__SHSEL||'').split('|').flatMap(q=>[...document.querySelectorAll(q)]).filter(vis)};
-/* label used to re-find a control after the panel re-renders */
+/* label used to re-find a control after the panel re-renders. Only the control found last carries the mark: two groups have controls of one name (the header's
+   b-fb and the More sheet's, the More sheet's m-axes and the menu's), and the old mark sent the tap to the first of them */
 const LAB=e=>(e.id||e.dataset.tool||e.dataset.m||e.dataset.pt||e.dataset.pm||e.dataset.tab||e.dataset.sunp||e.dataset.u||e.dataset.fl||(e.textContent||'').trim().replace(/\W+/g,'_').slice(0,18)||e.tagName).toString().replace(/[^\w-]/g,'_');
-const FIND=`(q,lab)=>{window.__SHSEL=q;const LIST=${LIST.toString()},LAB=${LAB.toString()};const l=LIST();const e=l.find(x=>LAB(x)===lab);if(!e)return null;e.dataset.shc=lab;return '[data-shc="'+lab+'"]'}`;
+const FIND=`(q,lab)=>{window.__SHSEL=q;const LIST=${LIST.toString()},LAB=${LAB.toString()};const l=LIST();const e=l.find(x=>LAB(x)===lab);if(!e)return null;document.querySelectorAll('[data-shc]').forEach(x=>delete x.dataset.shc);e.dataset.shc=lab;return '[data-shc="'+lab+'"]'}`;
 async function listControls(pg,q,prep){await hardReset(pg);if(prep)await prep(pg);await sleep(80);
   const labs=await ev(pg,`(()=>{window.__SHSEL=${JSON.stringify(q)};const LIST=${LIST.toString()},LAB=${LAB.toString()};return LIST().map(LAB)})()`);
   return [...new Set(labs)].map(k=>({q,key:k}))}

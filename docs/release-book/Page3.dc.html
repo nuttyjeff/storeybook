@@ -21,10 +21,10 @@ a{color:#12324F}a:hover{color:#0A1E31}
 <p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: #C8641E">EARLIER RELEASES</p>
 <p style="margin: 0; font-size: 12px; color: #4A5562">Newest first · summarised</p>
 </div>
-<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.05; font-weight: 700; color: #12324F; letter-spacing: -0.02em">What came before 5.1.0</h1>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.05; font-weight: 700; color: #12324F; letter-spacing: -0.02em">What came before 5.1.1</h1>
 </header>
 
-<sc-for list="{{rel}}" as="r" hint-placeholder-count="3">
+<sc-for list="{{rel}}" as="r" hint-placeholder-count="4">
 <section style="background: #FFFFFF; border: 1px solid #D6DBE2; border-left: 0; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 150px minmax(0, 1fr)">
 <div style="background: {{r.c}}; color: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 4px">
 <p style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 30px; font-weight: 700; line-height: 1">{{r.v}}</p>
@@ -52,6 +52,13 @@ a{color:#12324F}a:hover{color:#0A1E31}
 class Component extends DCLogic {
 renderVals() {
 const rel=[
+{v:'5.1.0',d:'21 Dec 2026',pr:'Compared with 5.0.x, pull requests 54 to 62 and 64 to 84',c:'#2E7D5B',t:'Building services, drawn and checked',items:[
+'Ten service systems with one Services tool: ducts, pipes, sprinklers, drainage, cable tray and trunking; risers, devices and plant',
+'One ceiling zone with U-bends; drains that fall 1:20 to 1:60; drops to the plant and fittings they serve; Tags and see-through',
+'Checks for clashes (with one-click fixes), 2.0 m headroom, open ends and drainage falls',
+'New plans open to the slab at 3,600 mm, with false ceilings you push and pull; conference rooms in seven sizes',
+'A crafted plan file could run script in the app; closed']},
+
 {v:'5.0.x',d:'7 to 17 Dec 2026',pr:'Updates to 5.0.0, pull requests 18 to 53 and 63',c:'#6A4FB0',t:'Whole buildings, and AI that builds them',items:[
 'Shared AI through StoreyBook\u2019s own service, with a passcode; the AI bubble in the top bar',
 'Drawing import with levels; reference builds modelled on a real building from web photos',

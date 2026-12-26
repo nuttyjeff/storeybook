@@ -16,11 +16,12 @@
    Anything else is an open end, listed in Checks under "Open ends · services". */
 /* the plant that serves each system, by library code. A copy keeps its code, so it keeps its connections */
 /* an air handling unit also takes its condensate drain (rule SVC-D23) */
-const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr']};
+/* an exhaust fan and a roof exhaust outlet take exhaust air ducts (backlog G3) */
+const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw'],TANK:['spm','dw'],SWB:['ct','tr'],DB:['ct','tr'],EXF:['ea'],ROUT:['ea']};
 /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
-const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink)$/.test(o.shape||'');
+const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink|slps)$/.test(o.shape||'');
 /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
-function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];return null}
+function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];/* an outlet takes tray and trunking (466-electrical.js) */if(isElecPt(o)&&o.shape!=='edc')return o.shape==='esk'?['ct','tr']:['ct','tr','dt'];/* a rack or a data cabinet */if(elecHub(o))return['dt'];return null}
 /* a point in an item's footprint (turned with it), with a margin */
 function svcInItem(q,p,tol){const g=-(q.r||0)*Math.PI/180,c=Math.cos(g),s=Math.sin(g),dx=p[0]-q.x,dy=p[1]-q.y,lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<=q.w/2+tol&&Math.abs(ly)<=q.d/2+tol}
 /* a straight piece crossing an item's footprint on plan (Liang-Barsky in the item's own axes) */
@@ -29,8 +30,9 @@ function svcSegItem(q,a,b,tol){const g=-(q.r||0)*Math.PI/180,c=Math.cos(g),s=Mat
 const svcItemName=q=>q.label||q.name||q.code||'item';
 /* the floors next to a floor: {below, above} objects, or null */
 const svcNC={key:'',v:null};
-function svcNbrs(lid){const b=S.bld;if(!b||roofMode)return{};const ck=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+lid+'|'+b.active+'|'+(curTab?curTab.id:'');if(svcNC.key===ck)return svcNC.v;svcNC.key=ck;return svcNC.v=svcNbrs2(lid)}
-function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);const get=j=>{const l=b.levels[j];if(!l)return null;return l.id===b.active?S.objs:floorObjsOf(S,l.id)};
+/* all: asked for the whole building, so also while the roof is open (without the floors above, every drain read as wrong then) */
+function svcNbrs(lid,all){const b=S.bld;if(!b||(roofMode&&!all))return{};const ck=(roofMode?'r':'')+(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+lid+'|'+b.active+'|'+(curTab?curTab.id:'');if(svcNC.key===ck)return svcNC.v;svcNC.key=ck;return svcNC.v=svcNbrs2(lid)}
+function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);const get=j=>{const l=b.levels[j];if(!l)return null;return l.id===b.active&&!roofMode?S.objs:floorObjsOf(S,l.id)};
   return{below:i>0?get(i-1):null,above:i>=0&&i<b.levels.length-1?get(i+1):null,nb:i>0?levelNames(b)[b.levels[i-1].id]:'',na:i>=0&&i<b.levels.length-1?levelNames(b)[b.levels[i+1].id]:''}}
 /* what one end of a typed piece touches: {k, q, txt} or null (open). objs: that floor's objects; up: the floor above's objects */
 function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],tol=Math.max(50,(+o.w||0)/2),fam=svcFam(sys);let pl=null;
@@ -53,7 +55,7 @@ const visibleOk=o=>!!o&&Array.isArray(o.pts)&&o.pts.length>=2;
 const svcEC={key:'',v:null};
 function svcEndsAll(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
   const b=S.bld,nm=levelNames(b),out=[];if(!roofMode)syncFloorOut(S);
-  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id),list=[],plan=[];
+  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id,true),list=[],plan=[];
     /* each floor's own ceiling and soffit, so a run's level is that floor's (heights are compared with the units') */const keep=svcDatum;if(!here){const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))}}
     let drops=0;try{svcEndsOf(objs,N.above,N.na).forEach(r=>r.ends.forEach((h,e)=>{const p=r.o.pts[e?r.o.pts.length-1:0];if(h&&h.drop)drops++;if(h&&h.plan){plan.push({id:r.o.id,e,x:p[0],y:p[1],nodrop:h.nodrop,q:h.q.id,txt:h.nodrop?`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} on this floor: a fitting drains through the slab, so draw its drain on the floor below`:`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} with no drop: underside ${fmt(Math.round(h.bot))} above the floor, the ${h.txt} met at ${fmt(Math.round(h.zc))}`});return}if(h)return;list.push({id:r.o.id,e,x:p[0],y:p[1],txt:`${svcRunName(r.o)}, ${e?'end':'start'} touches nothing`})}))}finally{svcDatum=keep}
     out.push({lid:l.id,name:nm[l.id],list,plan,drops})});
@@ -82,7 +84,7 @@ function svcEndsHTML2(F){const tot=F.reduce((a,f)=>a+f.list.length,0),has=S.objs
   let h=`<div class="pv-row ${tot?'bad':'ok'}"><span class="mk">${tot?'✗':'✓'}</span><span style="flex:1"><b>Open ends · services</b><br><span class="muted">${tot?`${tot} run end${tot>1?'s':''} touching nothing: ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(' · ')}`:'Every run end is connected.'}</span></span></div>`;
   if(!tot)return h;h+='<div class="svce-list">';
   F.forEach(f=>{if(!f.list.length)return;h+=`<div class="sec" data-svce-floor="${f.lid}">${esc(f.name)} · ${f.list.length} open end${f.list.length>1?'s':''}</div>`;
-    f.list.forEach((c,i)=>{h+=`<button type="button" class="svcc-row" data-svce-row="${i}" data-svce-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #d08a12;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}</button>`})});
+    f.list.forEach((c,i)=>{h+=`<button type="button" class="svcc-row" data-svce-row="${i}" data-svce-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #d08a12;border-radius:var(--r-m);background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}</button>`})});
   return h+`</div><p class="muted" style="margin-top:6px">An end is connected when it touches another piece of its system, its riser, a device on it, plant that serves it, a sanitary fitting or a floor trap; a drain also when it is under a fitting or floor trap on the floor above. Design completeness only, not a code check. Click a row to select the run and zoom to the end.</p>`}
 function svcEndsPanel(){const el=document.getElementById('chk-ends');if(!el||$('#p-fire').hidden)return;const h=svcEndsHTML();if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function svcEndsGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFloor(lid);const F=svcEndsAll().find(f=>f.lid===lid),c=F&&F.list[i];if(!c||!byId(c.id))return;sel=new Set([c.id]);
@@ -90,19 +92,22 @@ function svcEndsGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFlo
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svce-row]');if(!b)return;svcEndsGo(b.dataset.svceLid,+b.dataset.svceRow)});
 /* ---- labels that keep clear of each other ---- */
 const svcHitBox=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
-/* the box of a line of text centred at (cx, cy), turned by g degrees: about 0.6 of the font size a character */
-function svcTxtBox(cx,cy,txt,size,g){const hl=String(txt).length*size*0.31+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
+/* how wide a label is and how far apart lines of labels stand, in the letters this computer has: Windows' letters stand taller than those the sizes here were first set
+   with, and the names of risers listed under one another ran into each other there (26 Dec 2026). Never less than the 0.62 of the font size a character reckoned before */
+const svcTxtW=(txt,size)=>{txt=String(txt);return Math.max(txt.length*size*0.62,roomTxtPx(txt)*size/13)};
+var svcTxtHs=0;
+function svcLineH(px){if(!svcTxtHs){roomTxtPx('Hg');const m=roomTxtCv.measureText('Hg'),h=(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)/13;svcTxtHs=h>0.5&&h<3?h:1.3}return Math.max(px*1.3,Math.ceil(px*svcTxtHs))}
+/* the box of a line of text centred at (cx, cy), turned by g degrees */
+function svcTxtBox(cx,cy,txt,size,g){const hl=svcTxtW(txt,size)/2+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
 /* room names, areas and the ceiling line under them, where the plan writes them (130-rendering.js) */
-function svcRoomLblBoxes(){const nl=LY('labels'),na=LY('areas');if(!nl&&!na)return[];const k=V.k,out=[];
-  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const b=bboxPts(o.pts);if(!((b.x1-b.x0)*k>70&&(b.y1-b.y0)*k>36))return;const c=centroid(o.pts);let hl=0,y0=Infinity,y1=-Infinity;
-    if(nl){hl=Math.max(hl,(o.name||'Room').length*fs(13)*0.31);y0=Math.min(y0,c[1]-fs(3)-fs(13)*0.85);y1=Math.max(y1,c[1]+fs(2))}
-    if(na){const t=(Math.abs(polyArea(o.pts))/1e6).toFixed(1)+' m²',by=c[1]+(nl?fs(13):0);hl=Math.max(hl,t.length*fs(11)*0.31);y0=Math.min(y0,by-fs(11)*0.85);y1=Math.max(y1,by+fs(3))}
-    if(nl&&o.fc!=null){y1+=fs(13);hl=Math.max(hl,fs(11)*9)}
-    out.push({x0:c[0]-hl-fs(3),y0:y0-fs(1),x1:c[0]+hl+fs(3),y1:y1+fs(1),room:o.id})});return out}
+function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
+  S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const B=svcRoomLblBox(o,roomLblC(o));if(B)out.push(B)});return out}
+/* one room's text box when its text stands at c, or null when the room is too small on screen to carry any */
+function svcRoomLblBox(o,c){const f=roomTxtFit(o,c);if(!f)return null;const y1=f.top+f.h+(LY('labels')&&o.fc!=null?13:0),w=LY('labels')&&o.fc!=null?Math.max(f.w,50):f.w;return{x0:c[0]-fs(w+3),y0:c[1]+fs(f.top-1),x1:c[0]+fs(w+3),y1:c[1]+fs(y1+1),room:o.id}}
 /* the risers' labels: each beside its riser; risers whose labels would run into each other or into a neighbour are listed one under another to the
    right of the group, each name with a thin leader to its riser. Gives the SVG and the boxes it takes */
-function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(13),gap=fs(4);
-  const it=R.map(o=>{const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,ey=Math.abs(Math.sin(g))*o.w/2+Math.abs(Math.cos(g))*o.d/2,txt=o.label||SVC_SYS[svcSys(o)].code+' riser',tw=txt.length*f*0.62;
+function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(svcLineH(10)),gap=fs(4);
+  const it=R.map(o=>{const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,ey=Math.abs(Math.sin(g))*o.w/2+Math.abs(Math.cos(g))*o.d/2,txt=o.label||SVC_SYS[svcSys(o)].code+' riser',tw=svcTxtW(txt,f);
     return{o,ex,ey,txt,tw,body:{x0:o.x-ex-gap,y0:o.y-ey-gap,x1:o.x+ex+gap,y1:o.y+ey+gap},lbl:{x0:o.x+ex+gap,y0:o.y-lh/2,x1:o.x+ex+gap+tw,y1:o.y+lh/2}}});
   /* groups: a label that would touch another riser or another riser's label */
   const grp=it.map((_,i)=>i),find=i=>grp[i]===i?i:(grp[i]=find(grp[i]));
@@ -161,5 +166,5 @@ function typUnique(){const b=S.bld,el=document.getElementById('typ-note'),l=b&&b
   if(old)b.typical=old.map(o=>o.t==='room'&&prev.has(o.id)?Object.assign({},o,{name:prev.get(o.id).name}):o);
   clashDirty=true;render();renderInspector();bldChanged();toast(`${levelNames(b)[l.id]} now has its own walls, doors and rooms; the other floors keep theirs`)}
 {const st=document.createElement('style');st.textContent=`.svc-ldr{fill:none;stroke:var(--ink);stroke-opacity:.55;pointer-events:none}.svc-ol{fill:none;pointer-events:none;stroke-linecap:butt}
-.typ-note{position:absolute;left:calc(50% + (var(--dl,0px) - var(--dr,0px)) / 2);transform:translateX(-50%);top:10px;width:max-content;z-index:9;display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100% - var(--dl,0px) - var(--dr,0px) - 32px);box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid #d08a12;box-shadow:var(--shadow);border-radius:10px;padding:8px 10px;font-size:13px}
+.typ-note{position:absolute;left:calc(50% + (var(--dl,0px) - var(--dr,0px)) / 2);transform:translateX(-50%);top:10px;width:max-content;z-index:9;display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100% - var(--dl,0px) - var(--dr,0px) - 32px);box-sizing:border-box;background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px #d08a12,var(--shadow);border-radius:var(--r-l);padding:9px 16px;font-size:13px}
 .typ-note[hidden],#main.mode3d .typ-note,#main.walking .typ-note{display:none}/* only its buttons take a press: a tap or drag on the plan under its text still reaches the plan */.typ-note{pointer-events:none}.typ-note>span{flex:1 1 220px}.typ-note .btn{min-height:36px;pointer-events:auto}`;document.head.appendChild(st)}

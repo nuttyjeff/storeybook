@@ -174,10 +174,10 @@ export async function roomGaps(b){const R=[];const pg=await openApp(b,{sample:fa
   const file={v:6,name:'Saved with walls across rooms',objs:[{id:'gHall',t:'room',name:'Hall',pts:[[0,0],[12000,0],[12000,8000],[0,8000]],gid:null,zone:'green'},wall('gW',[[8000,0],[8000,8000]]),
     wall('gLoop',[[20000,0],[32000,0],[32000,8000],[20000,8000]],true),{id:'gIn',t:'room',name:'Inside',pts:[[20050,50],[31950,50],[31950,7950],[20050,7950]],nowall:true,link:'gLoop',gid:null},wall('gD',[[28000,0],[28000,8000]]),
     {id:'gFree',t:'room',name:'Clear',pts:[[0,12000],[6000,12000],[6000,16000],[0,16000]],gid:null}]};
-  await ev(pg,t=>window.__osp.openPlanText(t,'saved.json'),JSON.stringify(file));await pg.waitForTimeout(400);const o1=await st();
+  await ev(pg,t=>window.__osp.openAnew(t,'saved.json'),JSON.stringify(file));await pg.waitForTimeout(400);const o1=await st();
   add(R,'s-room-open-split','opening a saved plan splits the rooms its walls divide (64 + 32 m², and the room inside a closed wall), as part of loading: no Undo step, the other room untouched, and a note says 2 rooms were split',
     o1.rooms.length===5&&by(o1,'gHall').area===64&&by(o1,'gHall').name==='Hall'&&by(o1,'gIn').name==='Inside'&&by(o1,'gFree').area===24&&o1.rooms.filter(r=>/^Room \d+$/.test(r.name)).length===2&&o1.past===0&&/2 rooms were split along their walls/.test(o1.toast),{rooms:names(o1),past:o1.past,toast:o1.toast});
-  const saved=await ev(pg,()=>window.__osp.planJSON());await ev(pg,t=>window.__osp.openPlanText(t,'again.json'),saved);await pg.waitForTimeout(400);const o2=await st();
+  const saved=await ev(pg,()=>window.__osp.planJSON());await ev(pg,t=>window.__osp.openAnew(t,'again.json'),saved);await pg.waitForTimeout(400);const o2=await st();
   add(R,'s-room-open-split-once','saved and opened again, the same plan is left exactly as it was and no note is shown',o2.json===o1.json&&!/split/.test(o2.toast)&&o2.past===0,{same:o2.json===o1.json,toast:o2.toast});
   /* 2. the room comes after the wall: drawn with the Room tool, and moved onto a wall */
   await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([{id:'nW',t:'wall',pts:[[8000,-12000],[8000,10000]],th:100,closed:false,gid:null},{id:'nFar',t:'room',name:'Far',pts:[[0,14000],[12000,14000],[12000,20000],[0,20000]],gid:null}],false);o.fit()});await pg.waitForTimeout(300);
@@ -338,6 +338,7 @@ async function loadFolder(){const dir=new URL('./smoke/',import.meta.url);let fi
     catch(e){bad.push({file:f,err:String(e&&e.message||e).slice(0,300)})}}return {checks,bad}}
 /* a fresh page for one folder check: page.errs (page errors and console errors) and page.pe (page errors only) are collected from the start */
 async function openFresh(b,o={},hold={}){const ctx=hold.ctx=o.phone?await b.newContext({...devices['iPhone 13']}):await b.newContext({viewport:o.viewport||{width:1400,height:900}});
+  /* the AI's help with costs is switched off in the app (src/app/471-cost-help.js); the checks of what comes back with it run with it on */if(o.costAI)await ctx.addInitScript(()=>{window.__costAI=true});
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.pe=[];pg.on('pageerror',e=>{pg.pe.push(e.message);pg.errs.push('PE:'+e.message)});pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   await pg.goto(o.hash?devFile().replace(/#.*$/,'')+o.hash:devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
   if(o.sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}return pg}

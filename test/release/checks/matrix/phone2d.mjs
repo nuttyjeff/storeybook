@@ -15,7 +15,7 @@ const ALLERRS=[];
 
 /* the dev sample loader skips ensureBld (dev-only), so reopen it the way a user opens a file: through openPlanText */
 async function open(b,extra){const pg=await openApp(b,{phone:true,...(url?{url}:{})});
-  await pg.evaluate(x=>{const o=window.__osp;o.openPlanText(o.planJSON(),'sample.json');if(x){const S=o.S();S.objs.push(...JSON.parse(JSON.stringify(x.objs||[])));if(x.pins)S.pins=(S.pins||[]).concat(x.pins);if(x.section)S.section=x.section;o.render()}},extra||null);
+  await pg.evaluate(x=>{const o=window.__osp;o.openAnew(o.planJSON(),'sample.json');if(x){const S=o.S();S.objs.push(...JSON.parse(JSON.stringify(x.objs||[])));if(x.pins)S.pins=(S.pins||[]).concat(x.pins);if(x.section)S.section=x.section;o.render()}},extra||null);
   await pg.waitForFunction(()=>window.__osp.S().objs.length>100,null,{timeout:5000});await ev(pg,()=>window.__osp.toastOff());const t=await touch(pg);return {pg,t}}
 async function done(pg,tag=''){try{ALLERRS.push(...pg.errs.map(e=>(tag?tag+' :: ':'')+e))}catch(e){}try{await Promise.race([pg.ctx.close(),new Promise(r=>{const h=setTimeout(r,6000);h.unref&&h.unref()})])}catch(e){}}
 

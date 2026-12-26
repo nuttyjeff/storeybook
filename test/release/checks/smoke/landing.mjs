@@ -25,7 +25,7 @@ async function bookPage(b,{phone=false,force=true,reduced=false,fallback=false,r
   if(process.env.SB_BOOK_RASTER&&!fallback)raster=true;
   const base=await serve();const o=device?{...devices[device]}:phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};if(reduced)o.reducedMotion='reduce';
   const ctx=await b.newContext(o);await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
-  const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
+  const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.reqs=[];pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error'&&!/oauth-protected-resource$/.test(m.location().url))pg.errs.push(m.text())});pg.on('request',r=>pg.reqs.push(r.url()));
   await pg.addInitScript(([f,fb,ra,ti,fk,pr,rn,gx])=>{try{if(f)localStorage.setItem('storeybook.forceBook','1');if(gx)localStorage.setItem('storeybook.bookGraphics',gx)}catch(e){}if(fb)window.__SB_FORCE_FALLBACK=true;if(ra)window.__SB_FORCE_RASTER=true;if(ti)window.__SB_TIER=ti;if(fk)window.__SB_FAKE_MS=fk;if(pr)window.__SB_PROFILE=pr;if(rn)window.__SB_FAKE_RENDERER=rn},[force,fallback,raster,tier,fake,profile,renderer,gfx]);
   await pg.goto(base,{waitUntil:'load'});pg.base=base;return pg}
 /* the book is up: faded in and, where it gets there within 30 s, at rest (no frames being drawn), so a first click is not queued behind frames on a
@@ -70,13 +70,15 @@ async function scene3d(pg){const mode=await ev(pg,()=>window.sbLanding.mode);if(
   /* and the rug's two images have arrived and are in use */
   let rug=await ev(pg,()=>window.sbLanding.rug);if(rug==='loading'){try{await pg.waitForFunction(()=>window.sbLanding.rug!=='loading',null,{timeout:20000})}catch(e){}rug=await ev(pg,()=>window.sbLanding.rug)}
   return {ok:!!px&&px[0]>40&&px[0]>px[2]+15&&rug==='loaded',mode,rug,cover:px,at:[Math.round(x),Math.round(y)]}}
-const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
+/* nor the browser's line about the AI Connector's address, which this folder is served without */const errsOf=pg=>pg.errs.filter(e=>!/GPU stall due to ReadPixels/.test(e));
 async function close(pg){try{await pg.ctx.close()}catch(e){}}
 
 /* the table lamp (owner, 13 Dec 2026): its switch's button, what is on top at its middle, and the scene's brightness on the cover (WebGL) */
 const lampBtn=pg=>ev(pg,()=>{const bt=document.querySelector('#sbl-lampButton'),r=bt.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,top=document.elementFromPoint(x,y);
   return {x,y,w:r.width,label:bt.getAttribute('aria-label'),pressed:bt.getAttribute('aria-pressed'),onTop:top===bt,inView:x>0&&y>0&&x<innerWidth&&y<innerHeight,on:window.sbLanding.lamp().on,level:window.sbLanding.lamp().level}});
-async function coverLight(pg){const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
+/* ptrRest: the small light that follows the pointer has reached it (the finger lifted: the middle again), however slowly the frames come */
+const ptrRest=pg=>pg.waitForFunction(()=>{const s=window.sbLanding.state;return Math.hypot(s.sx-s.px,s.sy-s.py)<.01},null,{timeout:60000});
+async function coverLight(pg){await ptrRest(pg);const r=await ev(pg,()=>window.sbLanding.bookRect());const x=(r.left+r.right)/2-(r.right-r.left)*.08,y=(r.top+r.bottom)/2;
   await ev(pg,()=>{window.sbLanding.probed=null});await ev(pg,([x,y])=>window.sbLanding.probe(x,y),[x,y]);await pg.waitForFunction(()=>window.sbLanding.probed,null,{timeout:90000});
   const px=await ev(pg,()=>window.sbLanding.probed);return px[0]+px[1]+px[2]}
 const lampSettled=(pg,on)=>pg.waitForFunction(o=>{const l=window.sbLanding.lamp();return l.on===o&&l.level===o},on,{timeout:60000});
@@ -92,14 +94,14 @@ export const checks=[
     try{await bookUp(pg);const res={};const P=await pointer(pg,phone);
       res.on0=await coverLight(pg);const k0=await lampBtn(pg);res.button=k0;
       await P.tap(k0.x,k0.y);await lampSettled(pg,0);await pg.waitForTimeout(150);res.off=await coverLight(pg);const k1=await lampBtn(pg);res.offLabel=k1.label;res.offPressed=k1.pressed;
-      await P.tap(k1.x,k1.y);await lampSettled(pg,1);await pg.waitForTimeout(150);res.on1=await coverLight(pg);res.onLabel=(await lampBtn(pg)).label;
+      await P.tap(k1.x,k1.y);await lampSettled(pg,1);await pg.waitForTimeout(150);res.on1=await coverLight(pg);res.pointer=await ev(pg,()=>{const s=window.sbLanding.state;return[+s.px.toFixed(2),+s.py.toFixed(2)]});res.onLabel=(await lampBtn(pg)).label;
       let keys=true;
       if(!phone){await pg.focus('#sbl-lampButton');await pg.keyboard.press('Enter');await lampSettled(pg,0);await pg.keyboard.press(' ');await lampSettled(pg,1);
         await pg.keyboard.press(' ');await lampSettled(pg,0);await pg.keyboard.press('Enter');await lampSettled(pg,1);keys=(await st(pg)).phase==='closed';}
       res.keys=keys;
       const l=await undoLatch(pg,phone);const seen=await dragOpen(pg,phone,l);res.dragged=seen.slice(-3);const e=errsOf(pg);
       add(R,id,`${phone?'phone: a tap':'desktop'+(raster?' (painted textures)':'')+': a click, Enter and Space,'} on the lamp's knob turns it off and on, the light on the book falls and returns; the bolt and the cover drag still work with the lamp there`,
-        k0.inView&&k0.onTop&&k0.label==='Turn the lamp off'&&k1.label==='Turn the lamp on'&&k1.pressed==='false'&&res.onLabel==='Turn the lamp off'&&res.off<res.on0*.5&&res.on1>res.on0*.8&&keys&&seen.some(t=>t>100)&&!e.length,
+        k0.inView&&k0.onTop&&k0.label==='Turn the lamp off'&&k1.label==='Turn the lamp on'&&k1.pressed==='false'&&res.onLabel==='Turn the lamp off'&&res.off<res.on0*.5&&res.on1>res.on0*.8&&(!phone||Math.hypot(...res.pointer)<.02)&&keys&&seen.some(t=>t>100)&&!e.length,
         {...res,errs:e.slice(0,3)})}
     catch(err){add(R,id,'the table lamp',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},
@@ -459,7 +461,7 @@ export const checks=[
       const mid=await sx();for(let i=0;i<40&&x<x0+40;i++){x+=phone?16:32;await P.move(x,y0);await pg.waitForTimeout(70)}await P.up(x,y0);
       await restShut();await pg.waitForTimeout(400);const shut=await sx();
       const lr=await ev(pg,()=>{const r=window.sbLanding.latchRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}});await P.tap(lr.x,lr.y);
-      await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed',null,{timeout:10000});await pg.waitForTimeout(1600);const bolted=await sx();
+      await pg.waitForFunction(()=>window.sbLanding.state.phase==='closed',null,{timeout:30000});/* the slide itself, however slowly the page draws; a bolt that stops short still fails below */await pg.waitForFunction(()=>window.sbLanding.state.hasp<.05,null,{timeout:30000}).catch(()=>{});const bolted=await sx();
       add(R,id,`${phone?'phone (touch)':'desktop'}: the cover dragged part way open and back shuts; the bolt then slides home with a ${phone?'tap':'click'} and the book is bolted again`,
         mid.theta>40&&shut.phase==='unlatched'&&shut.theta===0&&/slide the bolt back/.test(shut.hint)&&shut.btn==='Slide the bolt to lock'&&bolted.phase==='closed'&&!bolted.latchOpen&&Math.abs(bolted.hasp)<.1&&/Undo the bolt/.test(bolted.hint)&&bolted.btn==='Undo the bolt',{mid,shut,bolted});
       if(!phone){
@@ -485,7 +487,7 @@ export const checks=[
       await P.tap(lr.x,lr.y);await locked();res.tap=true;
       if(!phone){await pg.waitForTimeout(1200);await pg.keyboard.press('Enter');await pg.waitForFunction(()=>window.sbLanding.state.phase==='unlatched',null,{timeout:10000});
         await pg.waitForTimeout(300);await pg.keyboard.press('Enter');await locked();res.enter=true;}
-      await pg.waitForTimeout(1500);const s=await ev(pg,()=>({phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta,hasp:+window.sbLanding.state.hasp.toFixed(2)}));const e=errsOf(pg);
+      await pg.waitForFunction(()=>window.sbLanding.state.hasp<.05,null,{timeout:30000}).catch(()=>{});const s=await ev(pg,()=>({phase:window.sbLanding.state.phase,theta:window.sbLanding.state.theta,hasp:+window.sbLanding.state.hasp.toFixed(2)}));const e=errsOf(pg);
       add(R,id,`${phone?'phone: a tap':'desktop: a click, and Enter,'} slides the bolt back straight after it is undone, without opening the book`,/slide the bolt back/.test(res.hint)&&lr.shown&&lr.label==='Slide the bolt to lock'&&res.tap&&(phone||res.enter)&&s.phase==='closed'&&s.theta===0&&Math.abs(s.hasp)<.1&&!e.length,{...res,end:s,errs:e.slice(0,3)})}
     catch(err){add(R,id,'relock straight away',false,String(err).slice(0,300))}finally{await close(pg)}}
   return R}},

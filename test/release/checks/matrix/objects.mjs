@@ -277,10 +277,11 @@ async function fieldCase(pg,c){const f=[];const e0=pg.errs.length;
   const scope=c.scope||'#p-sel';
   const D2=c.d2&&!pg.d3,D3=c.d3&&(pg.d3||pg.warm);/* the 2D page checks the drawing (and the rebuilt model), the live 3D page the model only */
   const B3=async()=>{if(D3&&!pg.d3)await ev(pg,()=>window.__osp.build3D())};
-  let d20=null;if(D2&&c.desel){await selectObj(pg,null);d20=(await until(pg,c.d2,c.obj,()=>true)).v}
+  /* the plan is drawn a moment after the object is there: a start value read before that was null, and Undo was then blamed for the right width (26 Dec 2026) */
+  let d20=null;if(D2&&c.desel){await selectObj(pg,null);d20=(await until(pg,c.d2,c.obj,v=>v!=null,1500)).v}
   if(c.obj&&!c.noSel){if(!await selectObj(pg,c.obj))f.push('could not select '+c.obj)}
   if(c.pre)await c.pre(pg);
-  if(D2&&!c.desel)d20=(await until(pg,c.d2,c.obj,()=>true)).v;
+  if(D2&&!c.desel)d20=(await until(pg,c.d2,c.obj,v=>v!=null,1500)).v;
   const st0=await STATE(pg);
   const p0=(await until(pg,c.prop,c.obj,()=>true)).v;await B3();const d30=D3?(await until(pg,c.d3,c.obj,()=>true)).v:null;
   if(matcher(c.exp,p0)(p0)&&!(c.exp&&c.exp.changed))f.push(`precondition: value is already ${J(p0)}`);
@@ -465,15 +466,16 @@ async function opsGroup(b){const out=[];let pg;
       if(!(await until(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,p:S.pins||[],s:S.section||null,st:S.style||null})},null,v=>v===st0)).ok)f.push('4 × Ctrl+Z after the rotations did not restore the plan');
       out.push(row(`mx-ob-op-rot-${id}`,`${nm}: ${SUKEYS()?'Details › 90° clockwise':'R'} pressed 4 times turns it a full circle back to exactly where it was, and undoes`,!f.length&&!(pg.errs.length>e0),f.concat(pg.errs.slice(e0)).join('; ')));
       /* duplicate: the Details Duplicate button (text and measurement have it too) */
-      {const f=[];const e1=pg.errs.length;await selectObj(pg,id);const n0=await ev(pg,()=>window.__osp.S().objs.length);const ids0=await ev(pg,()=>window.__osp.S().objs.map(o=>o.id));
+      {const f=[];/* a drawn wall brings the window and the door in it, as in SketchUp (23 Dec 2026) */const RIDE=id==='w1'?['wn','dr']:[],ADD=1+RIDE.length;const e1=pg.errs.length;await selectObj(pg,id);let nwAll=[];const n0=await ev(pg,()=>window.__osp.S().objs.length);const ids0=await ev(pg,()=>window.__osp.S().objs.map(o=>o.id));
         const btn=loc_('#p-sel [data-act=dup]');if(!await cnt(pg,btn))f.push('no Duplicate button');else await clickEl(pg,btn);
-        const nn=await until(pg,`n=>window.__osp.S().objs.length`,null,v=>v===n0+1);if(!nn.ok)f.push(`object count ${nn.v} ≠ ${n0+1}`);
-        const nw=await ev(pg,ids0=>{const n=window.__osp.S().objs.filter(o=>!ids0.includes(o.id));return n.length===1?JSON.stringify(n[0]):null},ids0);
+        const nn=await until(pg,`n=>window.__osp.S().objs.length`,null,v=>v===n0+ADD);if(!nn.ok)f.push(`object count ${nn.v} ≠ ${n0+ADD}`);
+        const nw=await ev(pg,ids0=>{const n=window.__osp.S().objs.filter(o=>!ids0.includes(o.id));return n.map(o=>JSON.stringify(o))},ids0).then(L=>{const t=JSON.parse(o0).t,k=L.findIndex(q=>JSON.parse(q).t===t);nwAll=L;return L.length===ADD&&k>=0?L[k]:null});
         if(nw){const s=shiftOf(o0,nw);if(!s.same)f.push('copy differs beyond id and position: '+nw.slice(0,240));if(!s.rigid)f.push('copy is not a straight shift');if(!s.d[0]&&!s.d[1])f.push('copy sits on top of the original');
-          const sel1=await ev(pg,()=>window.__osp.sel());if(!(sel1.length===1&&sel1[0]===JSON.parse(nw).id))f.push('the copy is not the selection')}
+          const sel1=await ev(pg,()=>window.__osp.sel());if(!(ADD>1?sel1.includes(JSON.parse(nw).id):sel1.length===1&&sel1[0]===JSON.parse(nw).id))f.push('the copy is not the selection');
+          /* what rides in it: the same shift, nothing else changed, the first one where it was */for(const q of RIDE){const a=JSON.parse(st0).o.find(o=>o.id===q),z=nwAll.map(x=>JSON.parse(x)).find(o=>o.code===a.code),g=z&&shiftOf(JSON.stringify(a),JSON.stringify(z));if(!g||!g.same||J(g.d)!==J(s.d))f.push('the copy did not bring its '+a.shape);if(await OBJ(pg,q)!==JSON.stringify(a))f.push('the first wall lost its '+a.shape)}}
         const orig=await OBJ(pg,id);if(orig!==o0)f.push('original changed');
         await blur(pg);await pg.keyboard.press('Control+z');if(!(await until(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,p:S.pins||[],s:S.section||null,st:S.style||null})},null,v=>v===st0)).ok)f.push('Ctrl+Z did not remove the copy');
-        out.push(row(`mx-ob-op-dup-${id}`,`${nm}: Details Duplicate makes an identical copy (new id, shifted) and Ctrl+Z removes it`,!f.length&&!(pg.errs.length>e1),f.concat(pg.errs.slice(e1)).join('; ')))}
+        out.push(row(`mx-ob-op-dup-${id}`,`${nm}: Details Duplicate makes an identical copy (new id, shifted)${id==='w1'?', with the window and the door in it,':''} and Ctrl+Z removes it`,!f.length&&!(pg.errs.length>e1),f.concat(pg.errs.slice(e1)).join('; ')))}
       /* delete: Delete key, then Ctrl+Z */
       {const f=[];const e1=pg.errs.length;await selectObj(pg,id);await blur(pg);await pg.keyboard.press('Delete');
         const gone=await until(pg,`id=>!window.__osp.byId(id)&&!document.querySelector('#plan [data-id="'+id+'"]')`,id,v=>v===true);if(!gone.ok)f.push('Delete did not remove it from the plan');

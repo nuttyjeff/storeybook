@@ -8,6 +8,178 @@ None.
 
 ## Answered
 
+- **26 Dec 2026 · Release 5.2.0 and the connector on the live site.** Asked: the go to add the connector's setting to the live site in Cloudflare and release 5.2.0, once the full test passes and the owner's own Claude test works. The owner: "yes, go ahead once the tests pass". Covers this release and this one Cloudflare setting (LINK under Production) only.
+- **26 Dec 2026 · 5.3.0.** The owner: after 5.2.0, everything a condominium has (pool, gym, tennis court and so on), so that one can be built by uploading a sales kit.
+- **26 Dec 2026 · RH1 and RH2. The drafted rules for flats and condominiums.** The owner: yes. All 28 fire and safety barrier rules, and the 55 others except HOM-52 (how long a block may be) and HOM-54 (pools from the boundary), which are read again first. Homes only, for now, the owner's to change, rule by rule. Goes with it: existing rules that read wrongly for flats get a line saying what flats need. Read by an AI, not by a professional.
+- **26 Dec 2026 · HM1. When to build homes.** The owner: "task for next week, post 5.2.0 - the ability to design identical condos ... i will pass you more sales kits until you can design all of them well." So all of homes is next after 5.2.0 (not the recommended small step). Order and pass marks: BACKLOG.md, "Condominiums from sales kits".
+
+- **26 Dec 2026 · CP1. A whole building pasted from someone's own AI.** The owner: ask questions first (not the recommended option). On an empty plan StoreyBook asks its brief questions before anything is drawn. It was told to the owner that a design pasted before the questions are answered is then not used, and StoreyBook designs from the brief. **Built for 5.2.0:** "Copy prompt" for a new building also asks first, and the request it copies carries the answers, so that an in-house AI can still design. An answer to such a request is drawn as a preview, because the questions have been asked.
+- **26 Dec 2026 · SH1. A linked AI may move your screen.** The owner: a switch for each linked AI (not the recommended option). **Built for 5.2.0:** each linked AI has "May move my view". Off: its shows are only offered with "Show me" and "Not now". On from the start, and said where the AI is linked; that start is a default of ours, to be confirmed by the owner.
+
+- **25 Dec 2026 · What 5.2.0 holds.** The owner: "i want all to be shipped in 5.2.0", naming the new assistant layout.
+  - **So 5.2.0 waits for all of these:** the assistant as Chat, Consultants and Connection; five ways to connect in this order: Built in, Ollama, Claude API, AI Connector (MCP), Copy and paste; the five ready-made AI consultants and their notes; the saving faults, with the old-file fix once meant for 5.1.2; room names that stay on their own floor; the flicker fix; everything by talking as far as it is built; and what is on the preview already.
+  - **Still needed before it goes live:** a full test pass, the owner's own test with Claude on the preview, and their go for the release.
+
+- **25 Dec 2026 · Which ready-made consultants there are.** Decided by the owner after watching the film: "plumbing and fire is under mechanical"; "ignore reviewer - doesn't really match with typical construction consultant's role"; and it must be clear that they are not real people.
+  - **So:** five, named "ready-made AI consultants": Architect, Facade designer, C&S engineer, Mechanical engineer (air, plumbing and fire), Electrical engineer. In the app, the consultants' notes and the film.
+  - **What stays:** the Review tab and every clash check, shown as StoreyBook's own checks.
+
+- **25 Dec 2026 · LV1. A small fix for the live site now (5.1.2), or wait for 5.2.0?**
+  - **What it is.** My plans is the list of designs StoreyBook keeps in the browser. On the live site (5.1.1), opening an older saved file of a design replaces the newer copy in My plans, with no question and no message.
+  - **Where it shows.** Open a plan file saved some days ago whose design has been worked on since. Nothing tells the person.
+  - **Why it came up.** A review of the saving code on 25 Dec. Tried on the live site with a sample plan: My plans held the design with 5 rooms; after its older file with 2 rooms was opened, it held 2. On the preview site it keeps 5 and the older file opens as a copy.
+  - **A. Fix it now as 5.1.2 (recommended).** One small change to live: when an opened file differs from the copy in My plans, it opens as a separate plan. Nothing else changes for users. It costs one more full test pass and a release.
+  - **B. Wait for 5.2.0.** No extra release. People on the live site can still lose work this way until then. 5.2.0 waits for the assistant, the saving fixes and the owner's own Claude test.
+  - **Risk and changing later.** Low: 5.2.0 replaces it with the fuller version. Work already replaced cannot be brought back by either.
+  - **Meanwhile.** B. Live is untouched.
+  - **Answered by the owner, 25 Dec 2026:** make the one fix, test it fully and release it to the live site as 5.1.2.
+  - **Changed by the owner later on 25 Dec 2026:** do not release 5.1.2 by itself; wait until the new work is done and ship it together, as 5.2.0. Until then the live site (5.1.1) keeps the fault. The tested fix is commit c09e705, not pushed.
+
+- **25 Dec 2026 · BD1. Starting sizes for camps, barracks, hostels and short requests.** Kept: one trainee for every 25 m² of a camp (22 m² over 4,000 m²), one bed for every 14 m² elsewhere, shared rooms per bed, over 1,000 m² with nothing else said is a new building. Starting values, shown as assumed with Change beside them; no military requirement. (owner)
+- **25 Dec 2026 · BD2. Spacing of beds, lockers, showers, laundry and serving counters.** Kept: single beds where they fit with a locker each, bunks where they do not. The figures are in the code (search BD2) and can be changed. (owner)
+- **25 Dec 2026 · AL1. The assistant in three places: Chat, Consultants, Connection.** The owner, from the pictures: build it. (owner)
+
+- **25 Dec 2026 · What the work is for, and its order.** The owner's words are in CLAUDE.md, "Who it is for, and what comes first": early design by colleagues and people with a plot; the AI consultants are the most important part; offices and military buildings first. Not answered, so assumed: schematic design before detailed design.
+- **25 Dec 2026 · How long the continuous work runs.** The owner: "keep running. Keep improving the app nonstop. I'll let you know when to stop." The two-day end (25 Dec, 19:30) no longer holds. The other rules stand: release, AI spending, code and cost rules, keys and Cloudflare stay the owner's.
+- **25 Dec 2026 · Setback on a drawn plot.** The owner: "in the brief when drawing a building on a plot of land, do ask if a setback from the drawn plot is required." The app assumed one without asking. It becomes a question.
+- **25 Dec 2026 · Q2. Stairs on a floor with no rooms yet.** The owner: "design according to fire code." The half distance the app used is stricter than the code. SCDF Fire Code cl. 2.2.6b (rule ARC-06, in use): the straight line to an exit is at most two thirds of the travel distance on a floor not yet divided. With it: the number and width of stairs for the people on the floor (ARC-10) and the distance between exits (ARC-45).
+- **25 Dec 2026 · Q1. Sizes of the CMPB-like front.** Kept.
+- **25 Dec 2026 · BR1. How close counts as met.** Kept: total area within 10%, a room from 90%, site area within 3%, setback within 100 mm. Look again after the first real AI runs.
+- **25 Dec 2026 · BR2. How much a linked AI may ask.** Kept: three questions at a time, three designs at most.
+
+- **25 Dec 2026 · Z5. The AI Connector program.** The owner: yes, update it for the preview. On looking, nothing had to be uploaded: the four files that run on Cloudflare are the same as those uploaded on 24 Dec. The part that changed (`mcp.js`, the list the linked AI reads) runs with the website and has been on the preview since PR 102. The entry was wrong to say that Cloudflare had to change.
+- **25 Dec 2026 · L1. Low offices start with white walls, not timber.** Timber only when asked for. No fire rule on cladding is read or checked.
+- **25 Dec 2026 · K1. Starting rooms for schools, shops, laboratories and clinics.** Kept as they are for now. The figures are in the code (480-interview-e-kinds.js, 468-arch-plan.js) and stay marked as assumed.
+- **25 Dec 2026 · X1. X-ray and Play.** Kept: faint walls, 12 seconds.
+
+- **I6, I7 and X8 (changed). Military plans and AI.** (24 Dec 2026) "no warning needed. these are just sample layouts and a real camp layout is never intended to be used here. don't limit what ai can do". The block, its word list, its switch, the tick, the question "Is it a military camp?" and every warning are taken out. AI works on a camp as on any plan. One line stays in the site notes: checked against Singapore civilian codes.
+- **I8. How large should a small office be?** (24 Dec 2026) "for pure office space, multiply the pax by 13sqm". The floor area of a pure office, when the person gives none, is 13 m² a person, shown on the brief card as a starting value that can be changed. It replaces 1.5 times the area of what stands in it. Built in the batch after this one; the smallest floor the planner can draw is still about 220 m².
+
+- **24 Dec 2026 · I1. Question cards on an existing floor.** Owner: three at most. The rest is assumed and marked, with Change beside it.
+- **24 Dec 2026 · I2. Auditorium seat rows.** Owner: keep the marked starting value until a public Singapore source is read and brought to the owner.
+- **24 Dec 2026 · I3. Auditorium floor.** Owner: flat for now, and said so.
+- **24 Dec 2026 · I4. Multi-storey car park in the elevations.** Owner: leave it out until it is a full building.
+- **24 Dec 2026 · I5. Limits on a connected AI.** Owner: keep the starting values for the trial, then adjust from what it felt like.
+- **24 Dec 2026 · R1. What the next release waits for.** Owner: "wait for new assistant. i want to test the new assistant linked to claude via MCP, that's the main piece". Release 5.2.0 waits for the new assistant and for the owner's own test of it linked to Claude on the preview site. The live site still needs the owner's go at that time.
+- **24 Dec 2026 · C1. Desks beside columns.** Owner: keep it clear. The app says how many places are lost. The 225 mm gap is a starting value, not a rule.
+- **24 Dec 2026 · C2. Accepted floors when the whole building is designed.** Owner: leave the desks. The report card counts desks with a column in them.
+- **24 Dec 2026 · B1. Plant on a site with several blocks.** Owner: each block its own. The site page says that nothing is shared.
+- **24 Dec 2026 · B2. Drawings for several blocks.** Owner: one set, numbered 1-A-101, 2-A-101 and so on, with a tick to print a single block.
+- **24 Dec 2026 · B3. The Campus window.** Owner: replace it when ready. It goes only after the new site does everything Campus does and old Campus files are shown to look the same.
+
+### Pill look, the new assistant and the name of the connector (24 Dec 2026)
+- **Owner's words:** "happy with the pill. new assistant mockup is great. i like it. but Use your own AI should be changed to soemthing like AI MCP - a noun."
+- **Applied:** the pill look goes to main once its checks pass. The new assistant is built as in the mock-up. In its list of AIs, "Your own AI" becomes "AI Connector (MCP)": the name the owner gave the service, with MCP, the standard it uses, beside it. Only a label, so it can be changed at any time.
+
+- **25 Dec 2026 · C1. No costs from the AI for now.** Owner: "users can add costs/gfa themselves. ai does not help with costs for now until i change my mind." The cost plan with the person's own rates stays, and all quantities; no published price range, no Cost consultant. This goes over AC1 (no price for an office under 10 storeys) and answers W1 (windows on an all-glass building stay as billed until costs come back). (owner)
+- **25 Dec 2026 · AC3. Monday's test: consultants first,** up to US$5 of the US$10. (owner)
+- **25 Dec 2026 · AC4. No real architect or engineer marks the notes for now.** The scorecard says so. (owner)
+- **25 Dec 2026 · AC5. What StoreyBook's own AI consultants may cost.** Asked for a limit, the owner said "ignore cost for now." No new limit is set; the present one per internet address stays. To be raised again before they go live. (owner)
+- **25 Dec 2026 · SB1. "You decide" for the setback: the two answers stay as they are.** (owner)
+- **25 Dec 2026 · ST1. Stairs: keep to the approved rules, no spare stair.** A qualified person confirms the number. (owner)
+- **25 Dec 2026 · AC2. A barracks shows its area, "no published rate" and a box for the person's own rate.** (owner)
+- **25 Dec 2026 · Z2. The AI Connector goes live with 5.2.0,** "after we fixed a few cosmetic bugs with the ai assistant". It still needs the owner's own Claude test and their go for 5.2.0. (owner)
+- **25 Dec 2026 · F1. The film ends with the web address and the code.** No price, no sign-up. (owner)
+- **25 Dec 2026 · RC. Ready-made consultants.** Their switches steer a linked AI only, not "Design the whole building"; the Architect is told to leave the outside to the Facade designer but is not blocked; at most eight agents have an AI of their own. Taken by Claude, can be changed. (default)
+- **24 Dec 2026 · Z1. AI Connector trial on the preview site.** Owner: "go for it. add the extra program on cloudflare using the mcp". Preview site only, with a limit on floods of requests. The live site needs a separate approval.
+- **24 Dec 2026 · Z2. Who tests it.** The owner, with a short step list from Claude.
+- **24 Dec 2026 · Z3. Starting wall types.** Owner: keep them (brick outside, concrete core and basement, block round wet rooms, drywall between other rooms).
+- **24 Dec 2026 · Z4. Report card.** Owner: mark down for unusable desks and for each thing asked for and not drawn.
+- **24 Dec 2026 · X3. Camps.** Owner: one building for now, said on the first card. Several blocks on one site is the next large piece of work, ahead of the full multi-storey car park.
+- **24 Dec 2026 · X7. A brief from a person's own AI.** Owner: the person confirms it in StoreyBook.
+- **24 Dec 2026 · X8. Military camps and AI.** (Replaced the same day, see the top of this list.) Owner: AI off unless the person turns it on, with the warning at that switch.
+- **24 Dec 2026 · X9. Starting values in the interview.** Owner: use them, marked as assumed.
+- **24 Dec 2026 · Y1 to Y3. Pill look.** Owner: fields keep a thin outline; the phone bar floats; the assistant's tabs become one menu.
+- **24 Dec 2026 · X2. Height limit.** Owner: one figure for the site to start. Several limits by part of the site stay in the backlog.
+- **24 Dec 2026 · X4. A car park with no number given.** Owner: draw 20 spaces, marked as assumed.
+- **24 Dec 2026 · X5. Multi-storey car park.** Owner: a full building, with structure, services and cost, in a plan of its own; not an outline first. Until it is built, the outline that already exists is drawn and says what it lacks.
+- **24 Dec 2026 · X6. "Ask first" switched off.** Owner: the questions are skipped, the filled-in brief is still shown to confirm.
+- **24 Dec 2026 · V4. Wall types, four small choices.** (1) A rate typed for a wall with no type carries over to brick, block and the others, marked "your rate for Partition, 150 mm", until a rate is typed for that type. (2) A new plan starts with the wall thickness last set in this browser, or 150 mm. (3) Typed words and the assistant leave locked walls alone and say so. (4) "block" in Search still opens the Shape tool, an older shortcut; "block wall" opens Wall type. Taken by Claude, can be changed. (default)
+- **24 Dec 2026 · V3. What restoring a snapshot leaves alone.** Restoring brings back the whole plan except two records: review issues accepted with a reason, and the list of revisions already issued. Bringing those back could erase the record of a drawing that was sent out. The message says so. Taken by Claude, can be changed. (default)
+- **24 Dec 2026 · V2. A floor too small for the building asked for (such as 14 x 10 m).** The run stops, gives the size needed and leaves the brief open. A size a person typed is never changed without asking. Taken by Claude, can be changed. (default)
+- **24 Dec 2026 · W2. Half-understood swaps, such as "remove the store and add a flurble".** No "Do the part I read" button, because the person could lose the store and gain nothing. Follows from W1; taken by Claude, can be changed. (default)
+- **23 Dec 2026 · X1. A real clarification phase before the app designs a building.** The owner: "you should really figure out what they're trying to build before building it - really interview them, how many pax, purpose, what rooms do you need, lecture theatre? auditorium, classrooms? offices? how many closed or opened offices? accommodation? parade square needed? height template of the site? carpark spaces? if so, multistorey or open carpark? ... a clarification phase is quite necessary". This replaces the limit of seven questions (E5, H1). Sprinklers are still never asked about. (owner)
+- **23 Dec 2026 · W1. When the free assistant understands only part of a request.** Add a button, "Do the part I read": the reply lists the part it read and names what it could not place, and the button shows the usual preview. Nothing changes without a press. (owner)
+- **23 Dec 2026 · V1. People using their own AI subscription.** Build a StoreyBook connector that a person adds to their own Claude; it replaces the Copy & paste tab. Anthropic's rules do not allow Claude login inside StoreyBook. Copy & paste stays until the connector works for real, so that nobody loses the free route. A trial is built on the test copy first; the Cloudflare change and the live site still wait for the owner. (owner)
+- **23 Dec 2026 · U1. The walk to an exit in Checks.** Follows rule ARC-41 for the use, the sprinklers and the ways out, on buildings the app planned, and says where the limit comes from. A typed figure always wins; a plan drawn by hand keeps 30 m, a starting value. (owner)
+- **23 Dec 2026 · T1. Saving while a change is a preview.** The file holds only what was accepted: the plan from before the preview, and the app says so. Built the same day. (owner)
+- **23 Dec 2026 · T2. Room names on floors that share a layout.** Stay linked, like a SketchUp component; make a floor unique to name it differently. (owner)
+- **23 Dec 2026 · T3. Plant rooms or desks on a small ground floor.** Plant rooms shrink first, then desks give way, and the reply says so. As built. (owner)
+- **23 Dec 2026 · T4. Lights on the architecture plan.** Left out of Architecture; they show under Electrical, Everything and on the ceiling plans. Built the same day. (owner)
+- **23 Dec 2026 · Q1. Structural score.** Keep the weights as built, with what is not measured printed beside the mark; the question goes on the structural engineer's request. (owner)
+- **23 Dec 2026 · R1. Existing buildings.** No structure is drawn; the app says "Add the columns that are already there: the app does not know them." (owner)
+- **23 Dec 2026 · R2. Rooms previewed but not accepted.** Planned again for the whole building, and the app says so. (owner)
+- **23 Dec 2026 · Pins with @ai.** With an AI connected, a pin's request goes to it with the exact place; the app answers only when none is connected or "Built in" is picked. The owner: "it should connect to my storeybook agent to do it, no?" (owner)
+- **23 Dec 2026 · The pin wording does not wait for scoring.** The owner: "let's not wait for monday scording". It goes on once its tests pass; Monday 28 Dec still scores it. This covers the pin wording only; other unscored AI wording stays held, and the live site still needs a release approval. (owner)
+- **23 Dec 2026 · GitHub minutes.** Until 1 January, a full pass of the gate's jobs on the working machine is enough to merge to main. The live site still needs the owner's approval. (owner)
+- **23 Dec 2026 · Test kit.** Started by hand, once a batch, not on every push. (owner)
+- **23 Dec 2026 · Repository visibility.** Public is fine. No secrets, personal details, plot corners, place names or anything sensitive go in it. (owner)
+- **23 Dec 2026 · P1. Our own marks.** Count missing rooms and desks, and exhaust as air where it is the right service. Old and new side by side for one run. (owner)
+- **23 Dec 2026 · M3. Once an AI is connected.** AI for everything: typed requests go to it. With none connected, or with the "Built in" tab picked, the app makes the changes itself, free. (owner)
+- **23 Dec 2026 · N1. Button sizes on touch.** 44 px for the main actions (Accept, Undo, Exit walk, Done, Send, Next), at least 40 for the rest. (owner)
+- **23 Dec 2026 · P2. Starting sizes for military rooms.** Keep for now, labelled as starting values. (owner)
+- **23 Dec 2026 · P3. Military requirements.** Civilian codes only; the app says military requirements are not checked. (owner)
+- **23 Dec 2026 · I1. Replanning rooms and hand-drawn services.** Keep runs drawn by hand and list them as clashes; laid-out services are removed. (owner)
+- **23 Dec 2026 · J1. Cost sheet number.** Its own letter: Q-601. (owner)
+- **23 Dec 2026 · K1. "Add a floor".** Same people, more room, as built. (owner)
+- **23 Dec 2026 · L1. Secondary beams.** Keep 4,500 mm as a labelled starting value; the figure goes on the structural engineer's request. (owner)
+- **23 Dec 2026 · M1. Plant rooms.** Always add them, in the plain floor planner too. (owner) The planner must then fit them without squeezing the entrance lobby.
+- **23 Dec 2026 · M2. Sprinkler tank floor.** Basement where there is one; the pumps stay at or above the main floor (MEC-09). (owner)
+- **22 Dec 2026 · H1. The height question and the seven.** The height question is an eighth, for existing places only; new buildings stay at seven. (owner)
+- **22 Dec 2026 · G1. Sprinklers on a very large single floor.** Draw them on a floor over 4,000 m², naming rule MEC-05. (owner)
+- **22 Dec 2026 · G2. Fitting out one floor of an existing building.** Ask one question: is the building over 24 m high, or does it already have sprinklers? (owner)
+- **22 Dec 2026 · G3. Shrinking a room nobody gave a size.** Allowed, up to a quarter, and said in the reply. Typed sizes are never changed. (owner)
+- **22 Dec 2026 · G4. Extra stairs for the walk to an exit.** Allowed, up to two, with the reason; the reply mentions that sprinklers allow a longer walk. (owner)
+- **22 Dec 2026 · E1. Interview designs a day on preview sites.** 20 on previews; the live site stays at 5. The US$10 Monday cap stays. (owner)
+- **22 Dec 2026 · E2. The civic style on an odd-shaped plot.** The owner: "when i say use the lot to build the building like cmpb, i meant to match the style of the building, not literally place the building in that plot of land". So: the plot decides the shape of the building; CMPB gives only the style (fins, timber feature block, folded walls, planted terraces). One connected building shaped for the land replaces the main block with loose blocks beside it. (owner)
+- **22 Dec 2026 · E3. Sprinklers.** The owner: "dont ask the user then. just follow scdf rule to draw the sprinklers". The assistant no longer asks. Sprinklers are drawn where an approved SCDF rule asks for them, with the rule named, even when the brief says none. This replaces A8 (ask every time). (owner)
+- **22 Dec 2026 · E4. Starting rooms when nobody names them.** Keep the guesses, marked as a guess, not a rule. (owner)
+- **22 Dec 2026 · E5. How many questions the architect asks.** Seven. (owner)
+- **22 Dec 2026 · F1. The new sample office round a planted courtyard.** The owner: "office i had in mind - close enough - use that for sample office layout." It becomes the app's sample floor and the film's office. (owner)
+- **22 Dec 2026 · F2. The owner's own land in the film.** With every place and street name removed, the shape of the land and the roads may be shown: "it's ok". Its corners, place name and the owner's screenshot stay out of the repository. (owner)
+- **22 Dec 2026 · D1. First-storey drains joining a stack.** Approved in principle: read PUB's four drawings, write the rule with the real zone, build it if clear, else bring it back. Read the same day: clear, all four. Rule SVC-D41 written and built. (owner)
+- **22 Dec 2026 · D2. Two plumbing questions for the engineers' request.** Add both: the pantry sink stack's vent, and where the 37 m is measured. (owner)
+- **22 Dec 2026 · D3. All the furniture of a big building, on a phone.** Keep 14,000 pieces before the app asks. (owner)
+- **22 Dec 2026 · D4. The plot in the film.** The owner's own plot. The place's name must not be readable in the film. (owner)
+- **22 Dec 2026 · Services in 3D when a plan opens.** Real finishes, as built. (owner)
+- **22 Dec 2026 · A1. Sprinkler spacing.** Not buying SS CP 52 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the spacing stays typed, labelled "starting value, not a rule".
+- **22 Dec 2026 · A2. Air for each room and duct speed.** Not buying SS 553 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the boxes stay empty until typed and ducts keep a drawing size.
+- **22 Dec 2026 · A3. Floor loads.** Ask a structural engineer. On the one-page request. (owner)
+- **22 Dec 2026 · A4. Column and beam starting sizes.** Keep for now. (owner)
+- **22 Dec 2026 · A5. Desk outlets and electrical loads.** Ask an electrical engineer. On the one-page request. (owner)
+- **22 Dec 2026 · A6. Light level.** Not buying SS 531 for now (owner, later the same day); on the backlog for the owner to furnish. Until then the app says the level is not checked.
+- **22 Dec 2026 · A7. Planner figures.** Keep 1 lift for 250 people, 0.4 m² of toilet a person, 1 meeting room for 30 people, labelled as starting values. (owner)
+- **22 Dec 2026 · A8. A brief that does not mention sprinklers.** Ask every time, before planning starts. Built the same day. (owner)
+- **22 Dec 2026 · B1. Three PUB drainage rules.** Approved: P-MECH-2, P-MECH-3 and P-MECH-4. Built the same day (SVC-D38 to SVC-D40). (owner)
+- **22 Dec 2026 · B2. Water supply by height.** Approved: P-MECH-1, with a new input for the site's height above sea level. Built the same day (SVC-D37, "Site height" in Floors). (owner)
+- **22 Dec 2026 · B3. Telecommunication cables.** Approved: separation (REV-P4) and stack order (REV-P3). REV-P1 and REV-P2 wait for a telecommunication engineer. Built the same day (ELE-35 and ELE-36). (owner)
+- **22 Dec 2026 · B4. Gaps between services.** Ask the engineers. The check stays off until they reply. On the one-page request. (owner)
+- **22 Dec 2026 · C1. Which service moves when two clash.** Keep: smaller ones dip, drains stay. (owner)
+- **22 Dec 2026 · C2. Limit for one run of the AI design team.** Keep US$4. Come back with the real cost after the run of Monday 28 December. (owner)
+- **22 Dec 2026 · C3. What the design team opens on.** "No AI", as built. (owner)
+- **22 Dec 2026 · C4. How the design team is marked.** Count the brief more: brief 30, services reaching every room 15; must-fix 25, clashes 15 and the rest 15 unchanged. Earlier results are re-marked. (owner)
+- **22 Dec 2026 · C5. A cost figure without a source.** Ask the AI again, as built. (owner)
+- **22 Dec 2026 · C6. Old cost rates.** Adjust by the BCA index and show both figures. Built the same day (rule QS-I15): a year is counted as four quarters; fit-out, refurbishment and lift rates are not adjusted. (owner)
+- **22 Dec 2026 · C7. The AHU room.** Make it bigger on large floors. Built the same day. (owner)
+- **22 Dec 2026 · C8. Daily AI count used up.** Stop until 8 am, as built. (owner)
+- **22 Dec 2026 · C9. SB_DEPLOYMENT in Cloudflare.** Yes. The owner added it the same day; checked read-only: Production is `live`, Preview is `preview`. It takes effect when the code that reads it reaches each site. (owner)
+- **22 Dec 2026 · C10. Very large files.** The owner: "figure out whats a good value before the app freezes." Measured the same day ("freezes" = no answer for over 5 seconds). What counts is the fullest floor. Computer: asks over 8,000 pieces on one floor or 100,000 in all, refuses over 40,000 or 300,000. Phone or tablet: asks over 2,000 or 40,000, refuses over 7,500 or 80,000. A plan already in My plans is never refused. Phone figures are from an emulated phone. (owner) Between the two limits the app asks again just before 3D, Walk or Building is drawn: over 8,000 pieces on the open floor on a computer, 2,000 on a phone or tablet. "Open 3D anyway" holds until the plan is closed.
+- **22 Dec 2026 · C11. "See an example" without the passcode.** Yes. Built the same day. (owner)
+- **22 Dec 2026 · C12. Fold the AI window after Accept.** On phones only. Built the same day. (owner)
+- **22 Dec 2026 · C13. Outside doors on upper floors.** Only where there is a balcony or roof, as built. (owner)
+- **22 Dec 2026 · C14. Drains over the pantry below.** Stays must-fix; the planner then learns to put a store or corridor under the sink. Built the same day: the pantry changes place on alternate floors. (owner)
+- **22 Dec 2026 · C15. Services in the sample office.** The first sample stays clean; a second one with full services follows. To build. (owner)
+- **22 Dec 2026 · C16. State Crest on the CMPB building in the film.** Keep the wall plain. (owner)
+- **22 Dec 2026 · C17. Map for drawing a plot.** OpenStreetMap only. No OneMap registration, no Google Maps. (owner)
+- **22 Dec 2026 · C18. Photos of Connexis for marking.** Add up to two from Wikimedia if their licences allow it, with credit. (owner)
+- **22 Dec 2026 · C19. "Fix all" in the Review tab.** Corrections only, as built. (owner)
+- **22 Dec 2026 · D1. Drawing numbers.** Keep A, S, M, E, P. (owner)
+- **22 Dec 2026 · D2. The advisory notice.** On every sheet. (owner)
+- **22 Dec 2026 · D3. Services on schematic drawings.** Combined at stage 1, separate at stage 2. (owner)
+- **22 Dec 2026 · D4. Layers in the AutoCAD file.** One set for each discipline. (owner)
+- **22 Dec 2026 · AI scorecard weights.** Equal: each of the five categories counts one fifth of the overall (owner). Look again once civil and structural and cost are tested on real AI designs, not only rules knowledge.
+- **21 Dec 2026 · App script size limit, 5 MB.** The gate's limit on the app script is 5 MB (5,120 KB) from now on (owner, after 5.1.1 went live: "make the app code have a 5mb limit from now on"). Noted to the owner: the limit was the warning for first-load time on phones; "load the AI code only when the AI is used" stays on the backlog.
+- **21 Dec 2026 · iPhone AI Accept fix.** Released as 5.1.1 with the iPhone and Safari fixes only (owner); the AI services commands and the bigger ceiling projector wait for scoring and a later release.
 - **21 Dec 2026 · Release version.** 5.1.0 (owner). Released with PRs 54 to 62 and 64 to 83 on the owner's instruction of 20 Dec ("make whatever PR i had since the last live, live"); replaces the rule "version stays 5.0.0".
 - **21 Dec 2026 · Feedback link.** Kept as the owner's approved exception to "no link in the app"; the owner checks the Google script shows no account email.
 - **21 Dec 2026 · App script size limit.** Raised once to 1,408 KB (owner) for the rest of G3; "load the AI code only when the AI is used" goes on the backlog before 1.5 MB.

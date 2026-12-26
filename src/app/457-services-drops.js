@@ -18,20 +18,27 @@
 /* where a drop meets each kind of unit, mm above its floor. DRAWING DEFAULTS chosen for this app so a drop meets the unit where it looks right:
    NOT connection heights from a product, a manufacturer or any code. b is the unit's underside above the floor (its z), h its height. Edit here. */
 const SVC_DROP_AT=[
+  /* an exhaust fan is met at its centre (backlog G3) */
+  {k:'fan',say:'its centre',test:q=>q.code==='EXF',at:(b,h)=>b+h/2},
   {k:'plant',say:'its top',test:q=>!!SVC_PLANT[q.code],at:(b,h)=>b+h},
   {k:'wc',say:'400 above the floor',test:q=>q.shape==='wc',at:b=>b+400},
   {k:'wall',say:'half way up it',test:q=>q.shape==='basin'||q.shape==='urinal',at:(b,h)=>b+h/2},
   {k:'sink',say:'its top',test:q=>q.shape==='sink',at:(b,h)=>b+h},
+  /* an outlet at a desk or on a wall (466-electrical.js) */
+  {k:'point',say:'its top',test:q=>isElecPt(q),at:(b,h)=>b+h},
+  /* a rack or a data cabinet, for the data tray */
+  {k:'rack',say:'its top',test:q=>elecHub(q),at:(b,h)=>b+h},
   {k:'trap',say:'the floor',test:q=>q.shape==='dft',at:b=>b}];
 /* how near a run's own level must be to a unit's connection height to meet it without a drop: rounding only, not a clearance */
 const SVC_DROP_TOL=25;
 const svcDropRow=q=>SVC_DROP_AT.find(r=>r.test(q))||null;
-function svcDropAt(q){const r=svcDropRow(q);if(!r)return null;return r.at(Math.max(0,+q.z||0),Math.max(0,+q.h||0))}
+/* b: a floor or wall item's underside is its z; a ceiling item's top is its drop below the ceiling */
+function svcDropAt(q){const r=svcDropRow(q);if(!r)return null;const h=Math.max(0,+q.h||0),b=mountOf(q)==='ceiling'?svcCeil()-Math.max(0,+q.drop||0)-h:Math.max(0,+q.z||0);return r.at(Math.max(0,b),h)}
 const svcDn=o=>Array.isArray(o&&o.dn)?o.dn:[];
 const svcEndPt=(o,e)=>o.pts[e?o.pts.length-1:0];
 /* the unit under a run end that the run's system serves, a drop can go to: {q, nodrop} or null. nodrop: a drain over a sanitary fitting on its own floor */
 function svcDropUnit(objs,o,e){if(!svcPiece(o))return null;const sys=o.sys,p=svcEndPt(o,e),tol=Math.max(50,(+o.w||0)/2);let nd=null;
-  for(const q of objs){if(!q||q.t!=='item'||isRiser(q))continue;const t=svcTakes(q);if(!t||!t.includes(sys)||!svcInItem(q,p,tol))continue;if(sys==='dr'&&isSan(q)){if(!nd)nd=q;continue}return{q,nodrop:false}}
+  for(const q of objs){if(!q||q.t!=='item')continue;/* too far off to hold the point however it is turned: most of the floor, so it is asked first */const far=(q.w+q.d)/2+2*tol,ax=q.x-p[0],ay=q.y-p[1];if(ax>far||ax<-far||ay>far||ay<-far||isRiser(q))continue;const t=svcTakes(q);if(!t||!t.includes(sys)||!svcInItem(q,p,tol))continue;if(sys==='dr'&&isSan(q)){if(!nd)nd=q;continue}return{q,nodrop:false}}
   return nd?{q:nd,nodrop:true}:null}
 /* does this end's own level meet the unit's connection height */
 function svcDropReach(o,e,q,ceil){const zc=svcDropAt(q);if(zc==null)return true;const v=svcLevel(o,ceil).e[e];return zc>=v.bot-SVC_DROP_TOL&&zc<=v.top+SVC_DROP_TOL}
@@ -68,7 +75,7 @@ $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-svcdrop
 function svcPlanOnlyHTML(F){const L=[];F.forEach(f=>(f.plan||[]).forEach((c,i)=>L.push({f,c,i})));if(!L.length&&!F.some(f=>f.drops))return'';const fix=L.filter(x=>!x.c.nodrop).length,act=S.bld&&!roofMode?S.bld.active:null;
   let h=`<div class="pv-row ${L.length?'bad':'ok'}" data-svcp><span class="mk">${L.length?'✗':'✓'}</span><span style="flex:1"><b>Connected on plan only · services</b><br><span class="muted">${L.length?`${L.length} run end${L.length>1?'s':''} over a unit ${L.length>1?'they serve':'it serves'} with no drop to it: ${F.filter(f=>f.plan&&f.plan.length).map(f=>f.name+' '+f.plan.length).join(' · ')}`:'Every run end over plant or a fitting meets it, at its level or through a drop.'}</span></span></div>`;
   if(!L.length)return h;h+='<div class="svcp-list">';
-  L.forEach(({f,c,i})=>{h+=`<button type="button" class="svcc-row" data-svcp-row="${i}" data-svcp-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #d08a12;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}</button>`+(c.nodrop?'':`<div class="row" style="gap:6px;margin:4px 0 8px 8px"><button class="btn sm" type="button" data-svcp-fix="${i}" data-svcp-lid="${f.lid}" style="min-height:36px">Drop to it</button></div>`)});
+  L.forEach(({f,c,i})=>{h+=`<button type="button" class="svcc-row" data-svcp-row="${i}" data-svcp-lid="${f.lid}" style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;margin:4px 0 0;border:1px solid var(--line,#ccc);border-left:4px solid #d08a12;border-radius:var(--r-m);background:transparent;color:inherit;font:inherit;cursor:pointer">${esc(c.txt)}, ${esc(f.name)}</button>`+(c.nodrop?'':`<div class="row" style="gap:6px;margin:4px 0 8px 8px"><button class="btn sm" type="button" data-svcp-fix="${i}" data-svcp-lid="${f.lid}" style="min-height:36px">Drop to it</button></div>`)});
   return h+`</div><p class="muted" style="margin-top:6px">A run end over plant, a fitting or a floor trap it serves is connected when its level meets the unit, or through a drop: the vertical piece down to the unit${fix?'. Drop to it makes one, one Undo takes it back':''}. A drain over a fitting on its own floor is drawn on the floor below instead. Design completeness only, not a code check.</p>`}
 function svcPlanGo(lid,i,fix){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFloor(lid);const F=svcEndsAll().find(f=>f.lid===lid),c=F&&F.plan&&F.plan[i],o=c&&byId(c.id);if(!o)return false;
   if(fix){sel=new Set([o.id]);return svcDropSet(o,c.e,true)}sel=new Set([o.id]);const R=2000;if(PHONE()&&P.insp){P.insp=false;applyDrawers()}if(is3D)render();else fitBox({x0:c.x-R,y0:c.y-R,x1:c.x+R,y1:c.y+R});renderInspector();toast(c.txt);return true}

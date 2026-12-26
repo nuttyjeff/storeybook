@@ -1,17 +1,18 @@
 name: Test kit
 
-# Every push runs two jobs side by side:
+# Started by hand, once for each batch of work (owner, 23 Dec 2026: it used to run on every push and mostly repeated the release gate).
+# The kit in both engines:
 #   kit     the Quick kit in Chromium: build, load, old plan files, every shipped feature, every function (Search commands, shortcuts in
-#           both key sets, right-click entries, settings), random input with injected faults, screenshots, speed, deploy
+#           both key sets, right-click entries, settings), random input with injected faults, screenshots, speed, deploy. Split over several
+#           machines by test/release/kit-shards.mjs: on one, the book's 3D checks alone ran past the two hours and the kit never gave a result
 #   safari  the same feature, function and random-input checks in Safari's engine (WebKit), as iPad users run the app
-# Each attaches its report page, failure pictures and last.json (kit-report, kit-report-safari).
+# Each part attaches its report page, failure pictures and last.json (kit-report-<part>, kit-report-safari); the kit summary job adds them up.
 #
 # From the Actions tab (Run workflow):
 #   kit                   run the Standard or Full kit instead of the Quick one
 #   accept_screenshots    take this run's screenshots as the accepted ones for GitHub (look at them in a report first). They are committed
 #                         to the branch as test/release/baseline-ci; from then on every run compares against them.
 on:
-  push:
   workflow_dispatch:
     inputs:
       kit:
@@ -29,16 +30,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.s.outputs.shards }}
+      safari: ${{ steps.s.outputs.safari }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      # fails when a layer or a book check is in no part or in two
+      - id: s
+        run: |
+          S=$(node test/release/kit-shards.mjs ${{ inputs.kit || 'quick' }})
+          echo "shards=$S" >> "$GITHUB_OUTPUT"
+          S=$(node test/release/kit-shards.mjs safari)
+          echo "safari=$S" >> "$GITHUB_OUTPUT"
+
   kit:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    name: kit ${{ matrix.shard.name }}
     env:
       # screenshots made on GitHub differ from local ones (fonts), so they have their own accepted set
       SB_BASELINE: test/release/baseline-ci
       # GitHub's machines are slower than the one the time budgets were set on
       SB_TIME_FACTOR: '1.3'
+      # each check's result is printed as it ends, so a job that is stopped still shows how far it came
+      SB_PROGRESS: '1'
+      SB_CHECK_PART: ${{ matrix.shard.check }}
+      MX_FILES: ${{ matrix.shard.files }}
+      MX_LY_DEV: ${{ matrix.shard.dev }}
+      SB_SMOKE_SKIP: ${{ matrix.shard.skip }}
+      # the book on GitHub, as in gate.yml: painted textures (its Chrome has no HTML-in-Canvas) and the longer waits the owner decided there
+      SB_BOOK_RASTER: ${{ matrix.shard.slow && '1' || '' }}
+      SB_BOOK_SLOW: ${{ matrix.shard.slow }}
+      SB_NORETRY: ${{ matrix.shard.noretry }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,7 +83,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Accept this run's screenshots
-        if: ${{ inputs.accept_screenshots }}
+        if: ${{ inputs.accept_screenshots && matrix.shard.name == 'core' }}
         run: |
           rm -rf test/release/baseline-ci
           node test/release/runner.mjs --only=build,visual --accept-visual
@@ -56,47 +92,76 @@ jobs:
           git add test/release/baseline-ci
           git commit -m "Accept the GitHub screenshots as the baseline (test/release/baseline-ci)" || echo "No change to commit"
           git push
-      - name: Run the ${{ inputs.kit || 'quick' }} kit
-        run: node test/release/kit.mjs ${{ inputs.kit || 'quick' }}
-      - name: Summary
-        if: always()
-        run: |
-          mkdir -p results/result-${{ inputs.kit || 'quick' }}-kit
-          cp test/release/out/last.json results/result-${{ inputs.kit || 'quick' }}-kit/ 2>/dev/null || true
-          node test/release/ci-summary.mjs results >> "$GITHUB_STEP_SUMMARY" || true
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          if [ ! -d test/release/baseline-ci ] || [ -z "$(git ls-files test/release/baseline-ci)" ]; then echo "Screenshots are not compared on GitHub yet: no accepted set. Look at them in the report, then Run workflow with accept_screenshots." >> "$GITHUB_STEP_SUMMARY"; fi
-          echo "The full report (report.html, with a picture of each failure) is in the kit-report artifact." >> "$GITHUB_STEP_SUMMARY"
+      - name: Run this part of the ${{ inputs.kit || 'quick' }} kit
+        run: node test/release/kit.mjs ${{ inputs.kit || 'quick' }} --only=${{ matrix.shard.only }} ${SB_CHECK_PART:+"--check=$SB_CHECK_PART"}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kit-report
+          name: kit-report-${{ matrix.shard.name }}
           path: |
             test/release/out/
             test/release/baseline-ci/
           if-no-files-found: ignore
 
-  safari:
+  kit-summary:
+    needs: [plan, kit]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit-report-*
+          path: parts
+      - name: Combine the parts
+        env:
+          SHARDS: ${{ needs.plan.outputs.shards }}
+        run: |
+          mkdir -p results
+          for n in $(echo "$SHARDS" | jq -r '.[].name'); do mkdir -p "results/result-$n"; cp "parts/kit-report-$n/out/last.json" "results/result-$n/" 2>/dev/null || true; done
+          code=0; node test/release/ci-summary.mjs results >> "$GITHUB_STEP_SUMMARY" || code=$?
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$(git ls-files test/release/baseline-ci)" ]; then echo "Screenshots are not compared on GitHub yet: no accepted set. Look at them in the report, then Run workflow with accept_screenshots." >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "The full report of a part (report.html, with a picture of each failure) is in its kit-report artifact." >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+  safari:
+    needs: plan
+    runs-on: ubuntu-latest
+    # one machine took 50 to 60 minutes and was cut off by its limit, with nothing to read (22 Dec 2026): three share it now
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.safari) }}
+    name: safari ${{ matrix.part.name }}
+    env:
+      SB_PROGRESS: '1'
+      SB_SMOKE_SKIP: ${{ matrix.part.skip }}
+      SB_CHECK_PART: ${{ matrix.part.check }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps webkit
-      - name: Run the kit in Safari's engine
-        run: node test/release/kit.mjs safari
+      # a package mirror at a few kB/s once held this step for the whole hour: stop after 6 minutes and try again (what was fetched is kept)
+      - name: Install Safari's engine
+        timeout-minutes: 15
+        run: |
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99timeouts >/dev/null
+          timeout -k 10 360 npx playwright install --with-deps webkit || { sudo pkill apt-get || true; sudo dpkg --configure -a; timeout -k 10 420 npx playwright install --with-deps webkit; }
+      - name: Run this part of the kit in Safari's engine
+        run: node test/release/kit.mjs safari --only=${{ matrix.part.only }} ${SB_CHECK_PART:+"--check=$SB_CHECK_PART"}
       - name: Summary
         if: always()
         run: |
-          mkdir -p results/result-safari
-          cp test/release/out/last.json results/result-safari/ 2>/dev/null || true
+          mkdir -p "results/result-safari-${{ matrix.part.name }}"
+          cp test/release/out/last.json "results/result-safari-${{ matrix.part.name }}/" 2>/dev/null || true
           node test/release/ci-summary.mjs results >> "$GITHUB_STEP_SUMMARY" || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kit-report-safari
+          name: kit-report-safari-${{ matrix.part.name }}
           path: test/release/out/
           if-no-files-found: ignore

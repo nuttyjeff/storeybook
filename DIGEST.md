@@ -2,6 +2,179 @@
 
 Newest first. One entry per unattended run.
 
+## 26 Dec 2026, 16:50 Singapore time
+
+**Merged to main (not live): PR 106, version 5.2.0.** The assistant as Chat, Consultants and Connection, five ways to connect, five AI consultants, questions first for a pasted plan, a switch for each linked AI that moves the view, and the fixes for lost work.
+**How it was tested.** The gate's fifteen jobs on f2bf19f, on the working machine: 11 passed; objects-edit, tablet-views, phone-3d-data and layout had 8 failed checks while other work overloaded the machine. Those four were run again in full on the same commit with less load, and passed. GitHub did not test it.
+**Tried on the preview after the merge.** Desktop: an eight-storey office for 600 in 54 s, notes, Accept, 3D, Building, kept after a reload. Emulated phone: a barracks for 240, notes, Accept, the Consultants and Connection pages. A stand-in for an AI: sign-in, seven tools, a change accepted, the view moved, the change taken back. No errors. Not tried: a real AI, real Safari, a real iPhone or iPad.
+**Found and left for the next version:** "Autosaved in this browser ... ago" is cut off on laptops.
+**The owner's PC ran the tests for the first time:** 7 of 37 jobs; 22 did not start (paths on Windows, corrected), 13 checks failed and are being looked into.
+**Running:** a bug hunt over the whole app; parts for condominiums; options on a plot, fire protection, detailed sheets and exits; paths and speed in 3D.
+**No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+**Open decisions: 0.** Release 5.2.0 waits for the owner's own test with Claude and their go.
+
+## 26 Dec 2026, 02:25 Singapore time
+
+**Nothing merged to main tonight, on purpose.** 5.2.0 is being joined on the working branch; it goes to the preview when its last parts are in and a full test pass is through. Live is 5.1.1.
+**Joined tonight:** the assistant as Chat, Consultants and Connection with five ways to connect; the five AI consultants and their notes; buildings pasted from one's own AI drawn at once; "Copy prompt" works on an empty plan again; compare column spacings and "undo that" by talking; far-off floors and ground no longer flicker; two stairs no longer side by side in a barracks for 240; Stop and Accept right to the end of a whole design.
+**Found tonight and not finished:** the saving fixes failed their second review (work could vanish with a full storage, a large plan and two windows) and are being made simpler; the last joined test passed 74 of 75, the failure being Stop while a connected AI writes the notes.
+**Still to join:** pills and corners; the same building on a slow and a fast computer; the saving fixes; sizes in the brief that nobody gave; services that hang below the ceiling.
+**Film:** sent to the owner, 2 min 41 s, wide. Not to be shared before 5.2.0 is live.
+**No AI was run.** Monday's test of the consultants is ready: sixteen buildings, to beat 50 (the app's checks) and 65 (its fixed notes), hard stop US$4.50.
+**Open decisions: 2.** CP1 matters most: a building pasted from one's own AI is drawn at once. SH1: a linked AI may move the view.
+
+## 25 Dec 2026, 18:00 Singapore time
+
+**Merged to main (not live): PR 105.** Eight ready-made consultants in the AI Connector, on from the start, with a question before one is switched off. "Type in your AI app" in place of the copy box. The consultants' notes on a finished design. The first Walk starts where one clicks. The tests run on Windows. All 15 test jobs passed on this machine; GitHub did not test it.
+**Tried on the preview site with a stand-in for Claude, desktop and emulated phone:** link, seven tools, the C&S engineer reading and checking a finished four-storey office, switching it off, all pass.
+**Decided by the owner:** the person's own AI is the main way of working; no costs from the AI for now; the Connector goes live with 5.2.0 after the assistant is put in order; stairs, setback and Monday's test as recorded.
+**Next batch:** beds and lockers, no freezing, no blinking floors. **Being built:** a clearer assistant, everything by talking, corners, the film.
+**Open decisions: 2** (BD1, BD2: starting figures for camps and dormitories).
+
+## 25 Dec 2026, 14:09 SGT · PR 104 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 104.** The app asks for the setback when a building goes on a plot; stairs on open floors follow the fire rules; shops with shelving and tills; low offices start white; the outside seen from inside; Review and Schedule faults; a linked AI's building has a desk for everyone.
+- **How it was tested.** The gate on the working machine, commit ab90ab3: 11 of 15 jobs passed. Two checks had to follow the batch (the library count; an item picked on top of a section line), corrected in 290e71e, which changes test files only; the built app is byte for byte the same. The failed groups were run again there and pass. `s-book-orbit-smooth`, unsteady on main too, passed on a second try.
+- **Tested on main after the merge, all pass:** the whole link with a stand-in for an AI, desktop and emulated phone (120 people, 125 desks, no must-fix); a supermarket, a white office, a glass office and an office on a plot with a 5 m setback on desktop; Schedule and Review on an emulated phone. No page errors. On the phone, ending the link after Accept was not reached by the script; on desktop it passed.
+- **Found on main:** the first Walk of a session, straight from the 2D plan, opens the 3D view and does not start walking (fixed, being tested). A barracks says that its beds are "counted, not drawn yet" (being built).
+- **Not tested:** the view from inside on the preview itself, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Direction (owner, 25 Dec):** the AI consultants are the most important part; offices and military buildings first; for colleagues in early design. The plan is docs/consultants/PLAN.md; the first paid try is Monday 28 Dec, inside the US$10.
+- **Running:** the consultants' notes and their twelve test cases, beds in barracks, no page freeze on large designs, four more Review faults, the film without the clash scene.
+- **Decisions:** eight open. The one that matters most is AC4, an architect or engineer to read twelve notes.
+
+## 25 Dec 2026, 07:16 SGT · PR 103 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 103.** X-ray (the services on every floor seen through the outside) and Play (the building assembles itself) in the Building view; starting rooms for schools, clinics, shops and laboratories; desks for everyone in small two-storey offices.
+- **How it was tested.** The gate on the working machine: 14 of 15 jobs passed on commit 9c07ecc. The other failed on one picture, the Building view's bar, which gained two buttons on purpose; that reference picture was replaced and the job passed on commit 9700670. The clash suite gives 0 clashes on the old main and on this one.
+- **Tested on main after the merge:** a clinic and a laboratory on an emulated phone, an office for 40 and a school for 600 on desktop, all designed and accepted. On the phone X-ray and Play pass too. The whole link with a stand-in for an AI, desktop and emulated phone. No page errors.
+- **Found on main, being fixed:** on desktop the open assistant covers half of the X-ray key. A whole building asked for by a linked AI had 95 desks for 120 people: it was drawn on the floor size from before the floor was grown to fit the desks. Seen from inside, windows of other facades than glass and fins show a blank wall.
+- **Not tested:** a supermarket on main, X-ray and Play to the end on desktop, the real AI, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** shops, the Review and Schedule faults, the facade from inside, the setback question and stairs by the fire code, several blocks on one site, the tall film.
+- **Decisions:** none open. The owner answered all eight on 25 Dec.
+
+## 25 Dec 2026, 03:51 SGT · PR 102 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 102.** Buildings designed from a sentence get a real outside; the design is marked against the agreed brief; a building like the CMPB on a drawn plot; one call by a linked AI designs a whole building.
+- **How it was tested.** Every job of the gate on the working machine, commit fe1622d: 15 of 15 passed, 7,843 checks, two of them on a second try. Two earlier runs found two faults, both fixed: the order of words in the brief, and a CMPB request answered here while an AI was still connecting.
+- **Tested on main after the merge:** four buildings from a sentence (three on desktop, one on an emulated phone), each accepted and undone; the CMPB sentence on a plot and "make it 8 floors", desktop and emulated phone; the whole link with a stand-in for an AI on both. No page errors.
+- **Found on main:** two-storey offices for 30, 40 and 50 people get 28, 24 and 46 desks. The brief says so on the screen. Being fixed.
+- **Not tested:** the real AI, a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** X-ray and Play, several blocks on one site, schools and clinics, the film in high quality.
+- **Decisions:** six open. The one that matters most is Z5, updating the AI Connector program for the preview site.
+
+## 24 Dec 2026, 21:50 SGT · PR 101 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 101.** The new assistant for everyone; 13 m² a person for pure offices; L and U shapes; the small guardhouse; one phone strip for every change from a linked AI.
+- **How it was tested.** Every job of the gate on the working machine, commit 3433520: 14 of 15 passed. `s-book-orbit-smooth` failed. Compared in pairs with the old main: 12 of 18 tries fail here and 8 of 16 there; with the two folders swapped, 5 of 8 each. The book's source is the same, so it did not hold the merge. GitHub did not test it.
+- **Found before the merge and fixed:** "An L-shaped office" was also listed as a room by that name that did not fit.
+- **Tested on main after the merge:** the whole link with a stand-in for an AI, desktop and emulated phone; an L-shaped office, a pure office and a guardhouse on desktop, an office on a phone, each accepted and undone. No page errors. Partly failed: "A guardhouse of 100 m2" in so few words is asked what it is for and gets office rooms (being fixed).
+- **Not tested:** a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** an outside look for buildings designed from a sentence, the film's brief scene (owner's comment), several blocks on one site.
+- **Decisions:** none open.
+
+## 24 Dec 2026, 19:00 SGT · PR 100 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 100.** AI Connector (MCP) for trial, the new assistant behind a switch, questions before a design, site parts, pill look. AI works on every plan (owner). The connector's Worker is on Cloudflare, bound to the preview site only; the live site stays shut.
+- **How it was tested.** Every job of the gate on the working machine, commit 7b295bd: 14 of 15 passed. `s-book-orbit-smooth` failed, then passed when run again; the old main fails it on and off with the same numbers. GitHub did not test it.
+- **Found by the gate and fixed:** a pinch with Move, Rotate or Push/Pull put back what an earlier touch had selected (in 5.1.1 too).
+- **Tested on main after the merge**, with a stand-in for an AI: the whole link on desktop and emulated phone. Also an office on both and a camp on desktop, questions to Accept and Undo. All pass. Found: if an AI proposes within 15 s of "Show me the steps", the page lies over Accept (fixed in the next batch).
+- **Not tested:** a real Claude account, a real phone, real Safari.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Next batch (ws/batch9):** new assistant as the default, 13 m² a person for pure offices, L and U shapes, the small guardhouse. **Film version 4:** rough cut with the owner.
+- **Decisions:** none open.
+
+## 24 Dec 2026, 08:00 SGT · PR 99 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 99.** Wall types (brick, block, concrete, drywall, glass); six faults from the audit; a man or a woman in Walk; "Do the part I read"; training blocks keep their rooms.
+- **How it was tested.** Every job of the gate on the working machine, commit e9e19fd: 14 of 15 passed first time. `s-book-orbit-smooth` (turning the landing book) failed, then passed 2 of 3 reruns; the old main also passes 2 of 3. `p-book-lamp`, outside the gate's jobs, fails 3 of 3 here and on the old main. GitHub did not test it.
+- **Tested on main after the merge.** Desktop: an office designed and accepted, a typed glass wall, wall type by right-click with Undo, "Do the part I read", a floor that is too small, the walk people. Emulated iPhone: the wall type tool, a floor that is too small, the walk people. All pass. Found: on desktop the "Third person" message covers the second line of the walking help.
+- **Not tested by hand on main:** the wall schedule sheet, unsaved work on opening a file, lifts on deleting a floor, roof rooms, doors with a moved wall, wall types in DXF and IFC. Also not tested: a real phone, real Safari, the real AI.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: facade and massing 76, space planning 92, services 91.3, civil and structural 89, cost 55; overall 80.7.
+- **AI Connector:** the owner approved a trial on the preview site. Nothing is on Cloudflare yet: a second security review is running. The account has no domain of its own, so Cloudflare's flood rule cannot be added; the limits in the code are the only guard.
+- **Running:** the interview before designing, the pill look, a second round of audit faults.
+- **Decisions:** none open.
+
+## 23 Dec 2026, 22:45 SGT · PR 98 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 98.** One request designs a whole building with a report card; pins ask the assistant or the connected AI at an exact place; typed changes done whole or not at all; plant rooms, risers and a riser diagram; final drawing sheets; a readable structure plan; ease of use.
+- **How it was tested.** Every job of the gate on the working machine, commit b6afe87: 14 of 15 passed. `s-book-orbit-smooth` (turning the book on the landing page) failed; rerun it passed once and failed once. It fails 2 runs in 3 on the old main too, and the book was not changed, so it did not hold the merge. GitHub did not test it.
+- **Tested on main after the merge.** Desktop: a three-storey office in 12 s, Accept, Undo; a factory brief with its desks; add two meeting rooms; a request with a word that cannot be placed; a pin with Accept and Undo. Emulated iPhone: the whole building in 14 s with Accept; a pin with Accept and Undo. All pass. Found: the progress panel still says "Finished" after Undo.
+- **Not tested:** a real phone, real Safari, the real AI, pins with a real AI. Drawing sheets, risers and the structure plan were not tried by hand on main; the gate covers them.
+- **Building trials, strict marks:** offices 94.1 to 95.5, military 95.2 to 95.3, stores and workshops 71.0 to 98.7. Training blocks fell on the older mark, 94.1 to 92.8: the lecture theatre is now drawn and small floors lose rooms. Being worked on.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Running:** the audit of the whole app, AI Connector, the pill look and a new assistant, walk people (a man and a woman), wall types, training blocks, the "Do the part I read" button.
+- **Decisions:** none open. W1 answered: the button.
+
+## 23 Dec 2026, 15:00 SGT · PR 97 merged to main, tested here and not on GitHub
+
+- **Merged to main (not live): PR 97.** Changing a design by typing, the "Built in" free designer, stage 1 and stage 2 drawing sets in one press, secondary beams and core walls, plant rooms with tanks and pumps for the design team. Once an AI is connected, typed changes go to it.
+- **How it was tested.** The owner decided to merge on a full local pass until 1 January, to save GitHub's included minutes (90% used). Every job of the gate passed on the working machine. GitHub did not test it. The test kit now starts by hand only.
+- **Found by that gate and fixed:** the Frame switch was hidden but still took up room in the 3D bar; the plan name shrank to 22 px on a 507 px split screen.
+- **Tested on main after the merge**, desktop and emulated iPhone: design by typing, add two meeting rooms, undo, example office. On desktop: drawing sets and PDF, the 3D bar. All pass. Not tested: a real phone, real Safari, the real AI, typed changes with an AI connected (a check with a stand-in covers it).
+- **Two usage-limit stops** (02:00 and 09:10) cost about ten hours of coder time. Four or five workstreams run at a time now.
+- **First ease-of-use score 88.2;** first free trials of 304 buildings: offices 93.4, military 95.6 on the present marking, which hides missing rooms and desks. The owner approved stricter marks.
+- **Next batch (ws/batch8):** one request designs a whole building with a report card; readable structure plan; final drawing sheets. Being built: pins that call the assistant and their link to the connected AI, ease-of-use fixes, plant and risers.
+- **Decisions:** none open.
+
+## 23 Dec 2026, 00:05 SGT · Evening run: PR 96 merged to main, night coders started
+
+- **Merged to main (not live): PR 96.** Sprinklers by SCDF rule (never asked; one height question for existing places), up to seven interview questions, planner fixes, the civic style as one building shaped by the plot, services that do not clash, preview limit of 20 agent jobs a day. Full gate green on 75f3960 after one re-run: `perf-big4-drag` read 212.7 and 209.1 against 200 on two slow GitHub machines (big building opened in 47.7 and 54.3 s) and passed on a faster one (33.4 s); the batch does not touch the drag path. The check has no calibration: on the backlog.
+- **No AI was run.** Scorecard unchanged from 21 Dec: overall 80.7; cost 55 is still the weakest. Without AI: eight buildings mean 97.8, 0 must-fix, 0 clashes; clash-suite 0 in all five sets; interview 91.9 and 93.8.
+- **Tested on main after the merge**, desktop and emulated iPhone: interview to Accept and 3D, plot with Undo, example office, file, sheets, PDF. All pass. Not tested by hand: cost plan, large-file warning, real Safari, a real phone.
+- **Known and open:** `s-book-tassel-drag` fails in the Safari engine on GitHub at 0.037 to 0.038 against 0.03, on PR 95 and 96 alike (book untouched). The civic style draws too many stairs on long wings.
+- **Decisions:** ten answered this evening; one open (I1, hand-drawn services on a replan).
+- **Started for the night, no AI spend:** ws/r6-trials (free trials, offices and military first, lessons for the AI), ws/n1-words, ws/n2-whole, ws/n3-struct, ws/n4-sheets, ws/n5-ease (a new "ease of use" scorecard category), ws/n6-plant.
+
+## 22 Dec 2026, 21:00 SGT · Day run with the owner: three merges to main, none live
+
+- **Merged to main:** PR 93 (the eleven workstreams), PR 94 (plot on a map, civic style, big building forms), PR 95 (the 22 Dec approvals, the courtyard example office, the architect's interview, plot on phones). Full gate green on each head commit. Live is still 5.1.1.
+- **No AI was run** (Mondays only). The scorecard stands at 21 Dec: facade and massing 76, space planning 92, services 91.3, civil and structural 89, cost 55 (weakest), overall 80.7. Not scored yet: the interview with the real AI, the new electrical and QS rules, the held AI wording.
+- **Without AI:** four test buildings mean 94 on main; 98.1 over eight (four without sprinklers) on the next batch; interview 89.6 over the first twelve made-up clients.
+- **Tested on the main preview after PR 95**, desktop and emulated iPhone: interview from first message to Accept and 3D, example office, 3D, Walk, Building, plot on a map with a seven-storey civic building, file open, sheets and PDF, ground colour in the slow mode. All pass. Not tested by hand: cost plan, the very-large-file warning (gate checks only), real map pictures, a real iPhone.
+- **Decisions:** all answered (E1 to E5, 22 Dec). Sprinklers follow the SCDF rule without asking; the civic style is shaped by the plot; seven questions; room guesses kept; 20 agent jobs a day on previews.
+- **Next batch (ws/batch5, pushed to the working branch):** no-sprinkler handling (being changed to the owner's answer), shorter interview, duct and tray clashes 21 to 0 over ten sizes in both orders, preview limit 20. Coders running: planner (lost rooms, corridors, exits), interview (sprinklers by rule, seven questions), plot (one building shaped by the land).
+- **Blocked or unsteady:** the Safari-engine book job failed once on the tassel check (passes here 3 of 3); on the backlog.
+- **Film v3** sent to the owner; its plot scene shows the old civic form and needs redoing once the new form is approved.
+
+## 21 Dec 2026, 23:45 SGT · Monday night AI run
+
+- Spend about US$9.23 of the US$10 cap (11 baseline buildings US$5.69, services cases US$0.90 then US$1.11, two new buildings US$0.78, three layout cases US$0.76). Real AI builds stopped there.
+- Buildings: mean 76 over 11 judged (judged 60), up from 73.6 on 16 Dec. Lowest: Seagram 68, Golden Mile 72.
+- Services, scored for the first time (the AI services commands of PR 85): mean 81, then 94 after two fixes (a clash-check gap and two AI instruction lines). Clinic 82 to 100, crossing 91 to 100, "put the services in" 70 to 81.
+- New: services and layout scoring tools; Pearl Bank (63) and Tiong Bahru (68) in the reference set; layout baseline 96 over 3 cases.
+- PR 89 holds tonight's work; merged on a green gate.
+- Realistic services (owner, with the car-park photo): bend styles 90, 45 and Curved for dips and turns, drawn and clash-checked as real shapes; hanger rods, clamps, bearers, flanges and couplings in 3D with a Tags switch. 10 new checks, all failing on the old code. In PR 90. The AI's new `bend` field is scored at next Monday's run (tonight's budget was spent).
+- Open decisions: 0.
+
+## 21 Dec 2026, 18:45 SGT · Released 5.1.1 (owner's go-ahead): the iPhone AI Accept fix
+
+- Owner's report and screen recording: on an iPhone (Chrome), after an AI build, Accept did nothing and then no button acted. Not reproduced in emulation. Shipped on main in PR 86: the page put back after the on-screen keyboard closes, Accept and Undo acting when the finger lifts, and a #taplog diagnostic. The owner then confirmed on the preview site that it works, with the tap log.
+- PR 86 also: the Safari engine (WebKit) checks green, 457 of 457 (red on main since 27 Nov); app fixes for Option+Tab and a drop-down widening a dialog on phones. PR 87: tap log buttons readable.
+- 5.1.1 = 5.1.0 plus those fixes only (owner's choice). The AI services commands and the projector stay on main for scoring. Gate green after the size limit (owner's 1,408 KB) was carried over; live serves app.8963c638.js, the tested build; checked on desktop, an emulated iPhone and WebKit.
+- Owner: the app script limit is 5 MB from now on (DECISIONS.md).
+- Queued: opening a plan file already open in another tab gives two tabs one plan id (BACKLOG).
+
+## 21 Dec 2026, 12:50 SGT · PR 85 merged: AI services commands, bigger ceiling projector
+
+- PR 85 merged to main on a green full gate (first run: s-svc-draw flaked twice; passed 3 of 3 locally; one re-run, all jobs green). G3 slice 1 (the AI's services commands with refusals by SVC-D18, SVC-D23 and ARC-51; exhaust fan and roof outlet) and the ceiling projector at 545 x 436 x 164 mm (owner: "scale them way up"; Epson Pro L1070U body size).
+- Caught in review: the projector's library step was numbered so it would never run on a saved library; fixed, and its check now holds the step below LIB_V.
+- Preview checked: Library lists Exhaust fan, Roof exhaust outlet and Projector (ceiling) 545 x 436; no errors on desktop or an emulated iPhone 13, no sideways scroll.
+- Not live: G3 is scored at tonight's Monday AI run first.
+- Found: the Test kit's Safari (WebKit) job has failed on main since 27 Nov, about 15 checks. WebKit now runs in this environment (owner allowed Playwright's download host); a coder is fixing the failures.
+- Release book: the infographic release notes (timeline, latest release in detail, earlier releases summarised) made, emailed as a PDF to the address the owner gave, and kept as the release-notes skill.
+
+## 21 Dec 2026, 09:44 SGT · Released 5.1.0 (owner's go-ahead)
+
+- Owner: 20 Dec "make whatever PR i had since the last live, live"; 21 Dec version 5.1.0. PR 84 (version 5.1.0) merged to main with a green gate; release branch merged from main (commit 0d9f44b, its code identical to main; one test file conflict resolved to main's copy; every earlier live fix was already on main).
+- Live: storeybook.pages.dev serves version 5.1.0, app.76d55ad7.js, the same file as the build. Checked as a visitor: desktop title "StoreyBook 5.1.0", a drain drawn by hand reads "DR ø100 1:60", the services checks show, Tags panel; iPhone 13 loads with its bottom bar, no sideways scroll, no errors.
+- Shipped: PRs 54 to 62 and 64 to 84 (services, conference rooms, roofs and crowns, Feedback button, AI tutorial chapter, open ceilings at 3,600, the security fix).
+- Owner's four answers recorded: 5.1.0; Feedback link kept as an exception; app size limit 1,408 KB; drainage riser minimum 100 mm for the AI.
+- Next: G3 slice 1 onto main with the new size limit; it is scored on Monday night before it goes live.
+
 ## 21 Dec 2026, 03:57 SGT · Nightly run: security fix merged; release waits on the owner
 
 - Release: the owner asked on 20 Dec to put everything since the last live release live and for a version number; the version question was cut off by a restart. Not released (nightly runs never touch release; the version is the owner's). Queued: version, recommended 5.1.0.

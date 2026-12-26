@@ -1,5 +1,30 @@
 /* ================= programme: requirements → areas, GFA, storeys (5.0.0)
    The requirements form (Excel) is read by plain code and the sums are formulas, so nothing here needs a model. Norms and code rules are data the user can see; they stay locked until someone unlocks them on purpose. The result feeds the brief, which the AI builds from. */
+/* its styles, here so the page itself stays inside its size budget. First in the head's order after the page's own, as they were there */
+{const st=document.createElement('style');st.textContent=`/* programme dialog (5.0.0): requirements in, areas and checks out */
+.prog-card{width:min(1040px,100%);max-width:none;height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;padding:0;overflow:hidden}
+.prog-head{padding:16px 16px 10px;border-bottom:1px solid var(--hair);gap:8px;flex-wrap:wrap}.prog-head h3{margin:0}
+.prog-tabs{display:flex;gap:2px;padding:6px 12px;border-bottom:1px solid var(--hair);overflow-x:auto;flex:none}
+.prog-tabs button{flex:none;border:0;background:none;padding:7px 13px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
+.prog-tabs button.on{color:var(--ink);background:var(--fill2);font-weight:600}
+.prog-body{flex:1 1 auto;overflow:auto;padding:12px 16px 16px}.prog-body h4{margin:14px 0 6px;font-size:13px}.prog-body h4:first-child{margin-top:0}
+.prog-tw{overflow-x:auto}.prog-t{border-collapse:collapse;width:100%;font-size:13px}
+.prog-t th{text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.prog-t td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.prog-t th.x,.prog-t td.x{text-align:right;color:var(--muted);white-space:nowrap;padding-right:8px}.prog-t.res td.x{color:var(--ink)}.prog-t.res td{padding:5px 6px}
+.prog-t input,.prog-t select,.prog-f input,.prog-f select{width:100%;min-width:64px;box-sizing:border-box;border:1px solid transparent;background:transparent;color:inherit;font:inherit;padding:5px 6px}.prog-f input,.prog-f select{padding-left:12px}
+.prog-t input[type=text]{min-width:120px}.prog-t input:hover,.prog-t select:hover,.prog-t input:focus,.prog-t select:focus,.prog-f input,.prog-f select{border-color:var(--ctl)}
+.prog-body :disabled{opacity:.75;cursor:not-allowed}
+/* the drop-down list is drawn by the system: give its entries the panel's own colours so they are readable in the dark theme */
+.prog-card select{background-color:var(--panel);color:var(--ink)}.prog-card select option{background-color:var(--panel);color:var(--ink)}
+.prog-body .chg{background:rgba(232,160,32,.18);border-color:#e8a020}.prog-t tr.new td:first-child{box-shadow:inset 3px 0 0 #e8a020}
+.prog-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px;max-width:900px}.prog-f label{display:grid;gap:3px;font-size:13px}.prog-f label span{color:var(--muted)}
+.prog-lock{display:flex;gap:10px;align-items:flex-end;justify-content:space-between;padding:var(--gc) var(--gc) var(--gc) 14px;margin-bottom:10px;border:1px solid var(--line);font-size:13px;background:var(--bg)}.prog-lock.open{border-color:#e8a020}
+@media (min-width:821px){html:not(.touch) .prog-lock{--gc:6px}}.prog-lock>span{align-self:center}.prog-lock .btn{flex:none;min-height:38px;white-space:nowrap}.prog-foot [hidden]{display:none}.prog-t input[type=number]{min-width:56px;max-width:110px}
+.prog-adv{margin:0 0 10px;font-size:13px}.prog-t td.why{font-size:12px;min-width:160px;white-space:normal}
+.prog-chk{display:grid;gap:4px;margin:12px 0;font-size:13px}.prog-tr{margin:0;padding-left:18px;font-size:13px}.prog-tr li{margin:3px 0}
+.prog-card .ok{color:#2f9e5b;font-weight:600}.prog-card .no{color:#d64534;font-weight:600}
+.prog-foot{padding:10px 16px 16px;border-top:1px solid var(--hair);margin:0;gap:10px;align-items:center;font-size:13px;flex-wrap:wrap}
+@media (max-width:820px){/* Close stays in the corner when the heading takes two lines */.prog-head{position:relative;padding-right:64px}.prog-head>[aria-label=Close]{position:absolute;top:14px;right:14px}.prog-card{height:calc(100vh - 24px)}.prog-head .btn.sm{padding-inline:8px}}`;document.querySelector('#plan-style').after(st)}
 const PROG={tab:'project',tmp:null};
 const xmlTxt=s=>String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c)).replace(/&amp;/g,'&');
 async function zipRead(buf,want){const u=new Uint8Array(buf),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('that is not an Excel .xlsx file');
@@ -240,7 +265,7 @@ const N0=v=>+v>0?+v:0;
 function progOpen(tab){closePops();if(typeof tab==='string')PROG.tab=tab;$('#prog-modal').hidden=false;progUI()}
 function progEdit(fn){checkpoint();if(!S.prog){S.prog=PROG.tmp||progDefault();PROG.tmp=null}fn(S.prog);markDirty();progSync();progUI()}
 function progAskAI(){const b=S.brief;if(!b)return;const k=briefCheck(),has=planHasRooms();if(!has)return progBuild();$('#prog-modal').hidden=true;aiOpen();
-  aiSend(`The requirements changed. Update the plan so it meets the brief again. Change as little as possible: keep rooms that still fit, resize or add only what is needed, and keep every name as the brief has it.\nNot met now:\n- ${k.fails.join('\n- ')}\nBrief:\n${JSON.stringify({floors:b.floors,rooms:b.rooms,notes:b.notes})}`,'Update the layout to the changed requirements')}
+  aiSend(`The requirements changed. Update the plan so it meets the brief again. Change as little as possible: keep rooms that still fit, resize or add only what is needed, and keep every name as the brief has it.\nNot met now:\n- ${k.fails.join('\n- ')}\nBrief:\n${JSON.stringify({floors:b.floors,rooms:briefPlain(b.rooms),notes:b.notes})}`,'Update the layout to the changed requirements')}
 if($('#prog-modal')){
   $('#prog-tabs').innerHTML=[['project','Project'],['people','People'],['spaces','Spaces'],['servers','Servers'],['accom','Accommodation'],['result','Result'],['stack','Stacking'],['norms','Norms'],['rules','Code rules']].map(t=>`<button type="button" role="tab" data-pt="${t[0]}">${t[1]}</button>`).join('');
   $('#prog-modal').addEventListener('click',e=>{const t=e.target;const tb=t.closest('[data-pt]');if(tb){PROG.tab=tb.dataset.pt;progUI();return}const b=t.closest('[data-pg]');if(!b)return;const a=b.dataset.pg,k=b.dataset.pk;

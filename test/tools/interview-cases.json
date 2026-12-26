@@ -1,0 +1,1301 @@
+{
+ "about": "Eighteen requirements for the architect's interview (test/tools/interview-suite.mjs). hidden: facts the made-up client knows and tells only when asked: ask is what a question about it looks like, answer what the client says, pick the tapped answer that means the same, set what the brief should then hold. said: questions that should not be asked, because the request answers them. brief: what the brief must hold whatever is asked. Figures are a client's wishes, not rules. set 2: six more, written on 22 Dec 2026 before the questions were changed, and reported apart from the first twelve. Sprinklers are never asked about (owner, 22 Dec 2026): brief.sprinklers is what the card must say of them, \"asked\" when the client wants them, the rule that asks for them, or \"none\" when no rule in use does, \"has\" when the client says the building already has them. An existing place is asked about the building round it (owner, 22 Dec 2026): \"Is the building over 24 m high, or does it already have sprinklers?\"; the cases that meet it have that fact first, and no longer list it among what should not be asked.",
+ "cases": [
+  {
+   "name": "owner",
+   "request": "I have a 1000 sqm place and I need to fit in 120 pax staff with 2 meeting rooms, a toilet, a pantry and a store",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "No, it is a 6-storey building with no sprinklers.",
+     "pick": "no",
+     "weight": 2
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "The lifts, stairs and toilets are already there.",
+     "pick": "already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "same day|at the same time|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+     "answer": "Everyone is in on the same day.",
+     "pick": "all|every|same|yes",
+     "weight": 3
+    },
+    {
+     "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+     "answer": "It is 40 m by 25 m.",
+     "pick": "length|type|give|size",
+     "weight": 3,
+     "set": {
+      "size": [
+       40,
+       25
+      ]
+     }
+    },
+    {
+     "ask": "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+     "answer": "It is all on one floor.",
+     "pick": "one|yes|single",
+     "weight": 2,
+     "set": {
+      "storeys": 1
+     }
+    },
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "One for 10 people and one for 6.",
+     "pick": "type|8|10",
+     "weight": 1
+    },
+    {
+     "ask": "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed",
+     "answer": "Three cabins for managers, everyone else in the open.",
+     "pick": "some|few|cabin|mix",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "cabin",
+        "qty": 3
+       }
+      ]
+     }
+    },
+    {
+     "ask": "visitor|reception|guests|clients come",
+     "answer": "Visitors come now and then, a small reception is enough.",
+     "pick": "small|yes|some",
+     "weight": 1
+    }
+   ],
+   "said": [
+    "how many (people|staff|pax)",
+    "how (big|large) is (the|your) (place|space|floor)",
+    "how many meeting rooms",
+    "do you (need|want) a (pantry|store)"
+   ],
+   "brief": {
+    "people": 120,
+    "area": 1000,
+    "use": "office",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 2
+     },
+     {
+      "name": "pantry",
+      "qty": 1
+     },
+     {
+      "name": "store",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "complete",
+   "request": "Design a new single-storey office, 36 m by 24 m, for 60 people who are all in every day, open plan with no cabins, with sprinklers: three meeting rooms of 20 m2 for 8 people, a pantry of 25 m2, a server room of 12 m2, a store of 10 m2 and a reception of 20 m2. No other security zones.",
+   "hidden": [],
+   "said": [
+    "sprinkler",
+    "same day|at the same time|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+    "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed",
+    "how many",
+    "server|comms|\\bIT (room|rack|equipment)",
+    "reception"
+   ],
+   "brief": {
+    "people": 60,
+    "size": [
+     36,
+     24
+    ],
+    "storeys": 1,
+    "use": "office",
+    "sprinklers": "asked",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 3,
+      "area": 20,
+      "seats": 8
+     },
+     {
+      "name": "pantry",
+      "qty": 1,
+      "area": 25
+     },
+     {
+      "name": "server",
+      "qty": 1,
+      "area": 12
+     },
+     {
+      "name": "store",
+      "qty": 1,
+      "area": 10
+     },
+     {
+      "name": "reception",
+      "qty": 1,
+      "area": 20
+     }
+    ]
+   },
+   "plan": {}
+  },
+  {
+   "name": "no-sprinkler-clinic",
+   "request": "We are fitting out a clinic on one floor, 30 m by 15 m, with 5 consultation rooms, a treatment room, a waiting area and a pharmacy store. There are no sprinklers.",
+   "hidden": [
+    {
+     "ask": "how many (people|patients|staff|seats)|waiting.*(people|seat|many|size)|patients",
+     "answer": "About 15 patients waiting and 12 staff.",
+     "pick": "type|15|10|20",
+     "weight": 3,
+     "set": {
+      "people": 27
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "The stairs and toilets are there already.",
+     "pick": "already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "consult.*(size|big|large)|size.*(consult|room)|big.*room",
+     "answer": "12 m2 each is fine.",
+     "pick": "12|standard|type",
+     "weight": 2
+    },
+    {
+     "ask": "wheelchair|accessible|bed|trolley|stretcher",
+     "answer": "Patients come in wheelchairs, no beds.",
+     "pick": "wheelchair|yes",
+     "weight": 1
+    }
+   ],
+   "said": [
+    "sprinkler",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "how many (consult|treatment)",
+    "what (kind|type|use)"
+   ],
+   "brief": {
+    "use": "clinic",
+    "size": [
+     30,
+     15
+    ],
+    "storeys": 1,
+    "sprinklers": "none",
+    "rooms": [
+     {
+      "name": "consult",
+      "qty": 5
+     },
+     {
+      "name": "treatment",
+      "qty": 1
+     },
+     {
+      "name": "waiting",
+      "qty": 1
+     },
+     {
+      "name": "store",
+      "qty": 1
+     }
+    ]
+   },
+   "plan": {}
+  },
+  {
+   "name": "eight-storey",
+   "request": "Plan an eight-storey office building for 600 people, 1,200 m2 a floor, with 4 meeting rooms on every floor and a pantry on every floor.",
+   "hidden": [
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "Eight people each.",
+     "pick": "8|medium|type",
+     "weight": 2
+    },
+    {
+     "ask": "ground|entrance|lobby|reception|visitor",
+     "answer": "A lobby and reception on the ground floor.",
+     "pick": "yes|lobby|reception",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "reception",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "server|comms|\\bIT (room|rack|equipment)",
+     "answer": "One server room for the building, 20 m2.",
+     "pick": "one|yes",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "server",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed",
+     "answer": "All open plan.",
+     "pick": "open|none|no",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "how many (people|staff)",
+    "how (big|large).*(floor|building)",
+    "how many meeting",
+    "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+    "sprinkler"
+   ],
+   "brief": {
+    "people_total": 600,
+    "storeys": 8,
+    "area": 1200,
+    "use": "office",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 32
+     },
+     {
+      "name": "pantry",
+      "qty": 8
+     }
+    ],
+    "sprinklers": "MEC-04"
+   },
+   "plan": {}
+  },
+  {
+   "name": "tight",
+   "request": "I've got 500 sqm for 90 staff, 4 meeting rooms, a big pantry and 5 manager cabins. Sprinklers are in.",
+   "hidden": [
+    {
+     "ask": "same day|at the same time|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+     "answer": "No, about 60 are in on any day. We can share desks.",
+     "pick": "half|some|share|no|60",
+     "weight": 4,
+     "set": {
+      "desks": 60
+     }
+    },
+    {
+     "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+     "answer": "25 m by 20 m.",
+     "pick": "length|type|give",
+     "weight": 3,
+     "set": {
+      "size": [
+       25,
+       20
+      ]
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "Yes, lifts, stairs and toilets are there.",
+     "pick": "already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "Two for 4, two for 8.",
+     "pick": "type|mix|4",
+     "weight": 2
+    },
+    {
+     "ask": "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+     "answer": "One floor.",
+     "pick": "one|yes|single",
+     "weight": 1,
+     "set": {
+      "storeys": 1
+     }
+    }
+   ],
+   "said": [
+    "sprinkler",
+    "how many (people|staff|cabin|manager|meeting)",
+    "how (big|large) is (the|your)",
+    "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed"
+   ],
+   "brief": {
+    "area": 500,
+    "use": "office",
+    "sprinklers": "asked",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 4
+     },
+     {
+      "name": "pantry",
+      "qty": 1
+     },
+     {
+      "name": "cabin|manager",
+      "qty": 5
+     }
+    ]
+   },
+   "plan": {}
+  },
+  {
+   "name": "startup",
+   "request": "Hi, we are a startup moving into a shophouse floor and need space for 25 people",
+   "hidden": [
+    {
+     "ask": "how (big|large)|area|size|outline|length|dimension",
+     "answer": "It is 20 m by 8 m.",
+     "pick": "length|type|give",
+     "weight": 4,
+     "set": {
+      "size": [
+       20,
+       8
+      ]
+     }
+    },
+    {
+     "ask": "meeting|rooms? do you need|what (else|rooms)",
+     "answer": "One meeting room for 6 and a pantry.",
+     "pick": "1|one|type",
+     "weight": 3,
+     "set": {
+      "rooms": [
+       {
+        "name": "meeting",
+        "qty": 1
+       },
+       {
+        "name": "pantry",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "The stairs and a toilet are there.",
+     "pick": "already|there|existing",
+     "weight": 2
+    },
+    {
+     "ask": "same day|at the same time|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+     "answer": "Everyone is in every day.",
+     "pick": "all|every|yes|same",
+     "weight": 1
+    }
+   ],
+   "said": [
+    "how many (people|staff|pax)",
+    "sprinkler"
+   ],
+   "brief": {
+    "people": 25,
+    "use": "office",
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "feet",
+   "request": "8,000 sq ft office for 70 pax, 1 boardroom, 3 small meeting rooms, pantry, phone booths",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "It is on the 12th floor of a tower that has sprinklers.",
+     "pick": "it already",
+     "weight": 2
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "All there already.",
+     "pick": "already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+     "answer": "About 31 m by 24 m.",
+     "pick": "length|type|give",
+     "weight": 3,
+     "set": {
+      "size": [
+       31,
+       24
+      ]
+     }
+    },
+    {
+     "ask": "booth",
+     "answer": "Four phone booths.",
+     "pick": "4|four|type",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "booth",
+        "qty": 4
+       }
+      ]
+     }
+    },
+    {
+     "ask": "board",
+     "answer": "The boardroom seats 14.",
+     "pick": "12|14|type",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "how many (people|staff|pax)",
+    "how (big|large) is (the|your)",
+    "how many (small )?meeting"
+   ],
+   "brief": {
+    "people": 70,
+    "area": 743,
+    "use": "office",
+    "rooms": [
+     {
+      "name": "board",
+      "qty": 1
+     },
+     {
+      "name": "meeting",
+      "qty": 3
+     },
+     {
+      "name": "pantry",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "has"
+   },
+   "plan": {}
+  },
+  {
+   "name": "school",
+   "request": "We need to plan a tuition centre with 8 classrooms for 20 students each, a staff room and a waiting area for parents. The unit is 28 m x 20 m.",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "The mall has sprinklers.",
+     "pick": "it already",
+     "weight": 2
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "Toilets are outside in the mall, stairs too.",
+     "pick": "already|there|existing|outside",
+     "weight": 4
+    },
+    {
+     "ask": "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+     "answer": "One floor.",
+     "pick": "one|yes|single",
+     "weight": 1,
+     "set": {
+      "storeys": 1
+     }
+    },
+    {
+     "ask": "staff.*(many|size|people)|how many (staff|teachers)",
+     "answer": "Ten teachers.",
+     "pick": "10|type",
+     "weight": 2
+    },
+    {
+     "ask": "all.*class.*same|same time|how many students|at once",
+     "answer": "All classes run at the same time on Saturdays.",
+     "pick": "all|yes|same",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "how many (class)",
+    "how many students.*(each|class)",
+    "what (kind|type|use)"
+   ],
+   "brief": {
+    "use": "school",
+    "size": [
+     28,
+     20
+    ],
+    "rooms": [
+     {
+      "name": "class",
+      "qty": 8,
+      "seats": 20
+     },
+     {
+      "name": "staff",
+      "qty": 1
+     },
+     {
+      "name": "waiting",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "has"
+   },
+   "plan": {}
+  },
+  {
+   "name": "secure",
+   "request": "Our agency needs an office for 80 staff in 900 m2 with 3 meeting rooms, one of them for classified discussions, and a server room.",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "No, it is a 4-storey block with no sprinklers.",
+     "pick": "no",
+     "weight": 2
+    },
+    {
+     "ask": "secur|access control|restricted|kept apart|public",
+     "answer": "Visitors must stay in the front. The classified room and the server room are at the back, for cleared staff.",
+     "pick": "yes|zone|separate|back",
+     "weight": 4
+    },
+    {
+     "ask": "visitor|reception|guests|clients come",
+     "answer": "Yes, about ten visitors a day.",
+     "pick": "yes|small|some|daily",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "reception",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+     "answer": "36 m by 25 m.",
+     "pick": "length|type|give",
+     "weight": 3,
+     "set": {
+      "size": [
+       36,
+       25
+      ]
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "The core is there.",
+     "pick": "already|there|existing",
+     "weight": 3
+    }
+   ],
+   "said": [
+    "how many (people|staff|meeting)",
+    "how (big|large) is (the|your)",
+    "do you need a server"
+   ],
+   "brief": {
+    "people": 80,
+    "area": 900,
+    "use": "office",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 3
+     },
+     {
+      "name": "server",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "vague",
+   "request": "Design me an office",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "No, it is a low building with no sprinklers.",
+     "pick": "no",
+     "weight": 2
+    },
+    {
+     "ask": "how many (people|staff|pax)",
+     "answer": "40 people.",
+     "pick": "40|50|type",
+     "weight": 4,
+     "set": {
+      "people": 40
+     }
+    },
+    {
+     "ask": "how (big|large)|area|size|outline|length|dimension",
+     "answer": "600 m2, 30 m by 20 m.",
+     "pick": "length|type|give|600",
+     "weight": 4,
+     "set": {
+      "size": [
+       30,
+       20
+      ]
+     }
+    },
+    {
+     "ask": "rooms|meeting",
+     "answer": "Two meeting rooms and a pantry.",
+     "pick": "2|two|type",
+     "weight": 3,
+     "set": {
+      "rooms": [
+       {
+        "name": "meeting",
+        "qty": 2
+       },
+       {
+        "name": "pantry",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+     "answer": "It is an existing floor, all there.",
+     "pick": "already|there|existing",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "what (kind|type|use) of"
+   ],
+   "brief": {
+    "use": "office",
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "three-storey",
+   "request": "Build a 3-storey office, 30 x 20 m, for 150 staff in total, with 6 meeting rooms and a gym. It will have sprinklers.",
+   "hidden": [
+    {
+     "ask": "gym.*(where|floor|big|size)|which floor",
+     "answer": "The gym is on the ground floor, 80 m2.",
+     "pick": "ground|1|type|first",
+     "weight": 3,
+     "set": {
+      "rooms": [
+       {
+        "name": "gym",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "Six people each.",
+     "pick": "6|small|type",
+     "weight": 2
+    },
+    {
+     "ask": "pantry|kitchen|lunch|eat",
+     "answer": "A pantry on every floor.",
+     "pick": "every|each|yes",
+     "weight": 3,
+     "set": {
+      "rooms": [
+       {
+        "name": "pantry",
+        "qty": 3
+       }
+      ]
+     }
+    },
+    {
+     "ask": "visitor|reception|guests|clients come",
+     "answer": "A reception at the entrance.",
+     "pick": "yes|small",
+     "weight": 2
+    },
+    {
+     "ask": "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed",
+     "answer": "Open plan, two cabins.",
+     "pick": "few|some|mix|cabin",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "sprinkler",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "how many (people|staff|meeting)",
+    "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs"
+   ],
+   "brief": {
+    "people_total": 150,
+    "storeys": 3,
+    "size": [
+     30,
+     20
+    ],
+    "use": "office",
+    "sprinklers": "asked",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 6
+     },
+     {
+      "name": "gym",
+      "qty": 1
+     }
+    ]
+   },
+   "plan": {}
+  },
+  {
+   "name": "hybrid",
+   "request": "We have 200 staff but only half come in on any day. The floor is 45 m by 28 m with its own lifts, stairs and toilets, and sprinklers. We want 8 meeting rooms, a town hall space for 60 and a pantry.",
+   "hidden": [
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "Four for 4, three for 8, one for 14.",
+     "pick": "type|mix",
+     "weight": 3
+    },
+    {
+     "ask": "town ?hall|60",
+     "answer": "The town hall can open into the pantry.",
+     "pick": "yes|join|pantry|open",
+     "weight": 2
+    },
+    {
+     "ask": "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed",
+     "answer": "No cabins, even for directors.",
+     "pick": "no|open|none",
+     "weight": 2
+    },
+    {
+     "ask": "visitor|reception|guests|clients come",
+     "answer": "No visitors.",
+     "pick": "no|none|rare",
+     "weight": 2
+    },
+    {
+     "ask": "server|comms|\\bIT (room|rack|equipment)",
+     "answer": "No server room, all in the cloud.",
+     "pick": "no|none",
+     "weight": 1
+    }
+   ],
+   "said": [
+    "sprinkler",
+    "already|existing|there now|part of the job|new (stairs|core|toilets)|lifts?,? (and )?stairs",
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "same day|at the same time|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "how many (people|staff|meeting)"
+   ],
+   "brief": {
+    "desks": 100,
+    "size": [
+     45,
+     28
+    ],
+    "use": "office",
+    "sprinklers": "asked",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 8
+     },
+     {
+      "name": "town ?hall|hall",
+      "qty": 1,
+      "seats": 60
+     },
+     {
+      "name": "pantry",
+      "qty": 1
+     }
+    ]
+   },
+   "plan": {}
+  },
+  {
+   "name": "physio",
+   "set": 2,
+   "request": "Looking at a ground floor shop unit, 14 m x 13 m, for our physiotherapy practice. Four treatment rooms, one consultation room, a rehab gym, a reception with some seats and a small staff room.",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "No, it is a row of two-storey shops, no sprinklers.",
+     "pick": "no",
+     "weight": 2
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
+     "answer": "There is a toilet in the unit already. No stairs or lifts, it is at street level.",
+     "pick": "already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "patients|how many (people|visitors|clients).*(once|same time|busiest)|busiest|waiting.*(many|seat|people)",
+     "answer": "Eight patients at the busiest, with four therapists.",
+     "pick": "8|eight",
+     "weight": 3
+    },
+    {
+     "ask": "wheelchair|accessible|disab|walking aid|step.?free|trolley|stretcher",
+     "answer": "Yes, several come in wheelchairs or on crutches.",
+     "pick": "yes|wheelchair",
+     "weight": 3
+    },
+    {
+     "ask": "(room|gym).*(big|large|size|area)|(big|large|size|area).*(room|gym)",
+     "answer": "The treatment rooms are fine at 9 m2. The gym should be about 50 m2.",
+     "pick": "9|type",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "how many (treatment|consult)",
+    "what (kind|type|use)",
+    "how (big|large) is (the|your) (unit|place)"
+   ],
+   "brief": {
+    "use": "clinic",
+    "size": [
+     14,
+     13
+    ],
+    "storeys": 1,
+    "rooms": [
+     {
+      "name": "treatment",
+      "qty": 4
+     },
+     {
+      "name": "consult",
+      "qty": 1
+     },
+     {
+      "name": "gym",
+      "qty": 1
+     },
+     {
+      "name": "reception",
+      "qty": 1
+     },
+     {
+      "name": "staff",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "school-block",
+   "set": 2,
+   "request": "We want a new two-storey block for a secondary school: 10 classrooms, 2 science labs, a library and a staff room. Each floor is 48 m by 18 m.",
+   "hidden": [
+    {
+     "ask": "(pupils|students|children|people).*(each|class|room)|class size|how many.*(in a|per|to a) class",
+     "answer": "40 in a class.",
+     "pick": "40",
+     "weight": 3
+    },
+    {
+     "ask": "same time|at once|together|timetable|class times|when.*(class|lesson)",
+     "answer": "All the classes run at the same time.",
+     "pick": "all|yes|same",
+     "weight": 2
+    },
+    {
+     "ask": "teachers|staff.*(many|size|people)|how many staff",
+     "answer": "24 teachers share the staff room.",
+     "pick": "20|type",
+     "weight": 2
+    },
+    {
+     "ask": "wheelchair|accessible|disab|walking aid|step.?free|trolley|stretcher",
+     "answer": "Two pupils use wheelchairs and have lessons on both floors.",
+     "pick": "yes",
+     "weight": 3
+    },
+    {
+     "ask": "lab.*(big|large|size|area)|(big|large|size|area).*lab",
+     "answer": "The labs should be about 100 m2 each.",
+     "pick": "100|type",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
+    "how many (classrooms|labs)",
+    "what (kind|type|use)",
+    "sprinkler"
+   ],
+   "brief": {
+    "use": "school",
+    "size": [
+     48,
+     18
+    ],
+    "storeys": 2,
+    "rooms": [
+     {
+      "name": "class",
+      "qty": 10
+     },
+     {
+      "name": "lab",
+      "qty": 2
+     },
+     {
+      "name": "library",
+      "qty": 1
+     },
+     {
+      "name": "staff",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "art-school",
+   "set": 2,
+   "request": "Music and art school for children in a 350 sqm mall unit. 5 studios, a waiting area for the parents and an office.",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "The mall has sprinklers.",
+     "pick": "it already",
+     "weight": 2
+    },
+    {
+     "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+     "answer": "25 m by 14 m.",
+     "pick": "length|type|give",
+     "weight": 3,
+     "set": {
+      "size": [
+       25,
+       14
+      ]
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
+     "answer": "The mall has its own toilets and stairs outside our unit.",
+     "pick": "already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "(pupils|students|children|people).*(each|class|room|studio|lesson)|class size|how many.*(in a|per|to a) (class|lesson)|studio.*(big|size)",
+     "answer": "Ten children to a lesson.",
+     "pick": "10|ten",
+     "weight": 3
+    },
+    {
+     "ask": "same time|at once|together|timetable|(class|lesson) times|when.*(class|lesson)",
+     "answer": "Three lessons at a time on weekdays, all five on Saturdays.",
+     "pick": "all|yes",
+     "weight": 2
+    },
+    {
+     "ask": "teachers|staff.*(many|size|people)|how many staff",
+     "answer": "Six teachers.",
+     "pick": "6|type",
+     "weight": 2
+    },
+    {
+     "ask": "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+     "answer": "One floor.",
+     "pick": "one|yes|single",
+     "weight": 1,
+     "set": {
+      "storeys": 1
+     }
+    }
+   ],
+   "said": [
+    "how (big|large) is (the|your)",
+    "how many studios",
+    "what (kind|type|use)"
+   ],
+   "brief": {
+    "use": "school",
+    "area": 350,
+    "rooms": [
+     {
+      "name": "studio",
+      "qty": 5
+     },
+     {
+      "name": "waiting",
+      "qty": 1
+     },
+     {
+      "name": "office",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "has"
+   },
+   "plan": {}
+  },
+  {
+   "name": "law-firm",
+   "set": 2,
+   "request": "Law firm moving into a 620 sqm floor. 12 partners in their own offices, 28 associates in open plan, 3 meeting rooms. Clients come in every day and must not walk past the case files.",
+   "hidden": [
+    {
+     "ask": "24 m|sprinklers\\?",
+     "answer": "The building is 30 storeys high.",
+     "pick": "yes",
+     "weight": 2
+    },
+    {
+     "ask": "secur|restrict|access control|(kept|keep|stay) (apart|separate|away|out)|separate(d)? from|who (may|can) (go|enter|see)|(visitors|clients|guests) (go|stay|allowed|reach)|own door",
+     "answer": "Clients stay at the front, in the reception and the meeting rooms. Everything else is behind a door that needs a pass.",
+     "pick": "front|reception|meeting",
+     "weight": 4
+    },
+    {
+     "ask": "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+     "answer": "31 m by 20 m.",
+     "pick": "length|type|give",
+     "weight": 3,
+     "set": {
+      "size": [
+       31,
+       20
+      ]
+     }
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
+     "answer": "Yes, the lifts, stairs and toilets are there.",
+     "pick": "yes|already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for|take)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "One for 14, two for 6.",
+     "pick": "type",
+     "weight": 2
+    },
+    {
+     "ask": "store|storage|files|filing|archive",
+     "answer": "A file room, please.",
+     "pick": "a (store|file)|yes",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "store|file",
+        "qty": 1
+       }
+      ]
+     }
+    }
+   ],
+   "said": [
+    "how many (people|staff|partners|meeting|associates)",
+    "how (big|large) is (the|your)",
+    "cabin|own (room|office)|private office|closed office|who sits|enclosed",
+    "(do|will|any) (visitors|clients) (come|visit)",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)"
+   ],
+   "brief": {
+    "people": 40,
+    "area": 620,
+    "use": "office",
+    "rooms": [
+     {
+      "name": "partner|cabin|(?<!open )office",
+      "qty": 12
+     },
+     {
+      "name": "meeting",
+      "qty": 3
+     }
+    ],
+    "sprinklers": "MEC-04"
+   },
+   "plan": {}
+  },
+  {
+   "name": "project-team",
+   "set": 2,
+   "request": "Office for 140 people over two floors of 36 m x 22 m each. One team of 20 does restricted work for a government client. We also want 5 meeting rooms and a canteen for 40.",
+   "hidden": [
+    {
+     "ask": "secur|restrict|access control|(kept|keep|stay) (apart|separate|away|out)|separate(d)? from|who (may|can) (go|enter|see)|(visitors|clients|guests) (go|stay|allowed|reach)|own door",
+     "answer": "That team sits behind its own door, on the upper floor if possible. Nobody else goes in.",
+     "pick": "own|yes|separate|behind",
+     "weight": 4
+    },
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
+     "answer": "It is a new building.",
+     "pick": "(a )?new",
+     "weight": 3
+    },
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for|take)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "Four for 6 and one for 20.",
+     "pick": "type",
+     "weight": 2
+    },
+    {
+     "ask": "(do|will|how many) (any )?(visitors|clients|guests)|visitors? (come|a day)|reception",
+     "answer": "Yes, they stop at a reception on the ground floor.",
+     "pick": "yes",
+     "weight": 2,
+     "set": {
+      "rooms": [
+       {
+        "name": "reception",
+        "qty": 1
+       }
+      ]
+     }
+    },
+    {
+     "ask": "same day|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+     "answer": "Everyone is in every day.",
+     "pick": "yes|everyone",
+     "weight": 2
+    }
+   ],
+   "said": [
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "how many (people|staff|meeting)",
+    "(how big|size).*(canteen|pantry)|want a pantry",
+    "sprinkler"
+   ],
+   "brief": {
+    "people_total": 140,
+    "storeys": 2,
+    "size": [
+     36,
+     22
+    ],
+    "use": "office",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 5
+     },
+     {
+      "name": "canteen",
+      "qty": 1
+     }
+    ],
+    "sprinklers": "none"
+   },
+   "plan": {}
+  },
+  {
+   "name": "studio",
+   "set": 2,
+   "request": "We're a design studio of 45 people renting a unit of 26 m x 17 m, all on one floor. Open plan, three meeting rooms and somewhere to make coffee. Sprinklers are in.",
+   "hidden": [
+    {
+     "ask": "already|existing|there now|part of the job|new (stairs|core|toilets|building)|lifts?,? (and )?stairs",
+     "answer": "Yes, all of that is there.",
+     "pick": "yes|already|there|existing",
+     "weight": 3
+    },
+    {
+     "ask": "meeting room.*(seat|people|size|big|large|hold|for|take)|how (many|big|large).*meeting|size.*meeting",
+     "answer": "Six people each.",
+     "pick": "6|six",
+     "weight": 2
+    },
+    {
+     "ask": "same day|every ?day|share desks|desk shar|hot.?desk|how many.*(in|at) (once|a time)",
+     "answer": "About half of us are in on any day.",
+     "pick": "half|about 6|some|no",
+     "weight": 3
+    }
+   ],
+   "said": [
+    "sprinkler",
+    "outline|floor plan|length|width|shape|dimensions|how (long|wide)|draw(n|ing) of",
+    "one floor|single floor|how many (floors|storeys)|more than one floor|number of (floors|storeys)",
+    "how many (people|staff|meeting)",
+    "how (big|large) is (the|your)",
+    "cabin|own (room|office)|private office|closed office|open.?plan|who sits|enclosed"
+   ],
+   "brief": {
+    "people": 45,
+    "size": [
+     26,
+     17
+    ],
+    "storeys": 1,
+    "use": "office",
+    "sprinklers": "asked",
+    "rooms": [
+     {
+      "name": "meeting",
+      "qty": 3
+     },
+     {
+      "name": "pantry|kitchen|coffee",
+      "qty": 1
+     }
+    ]
+   },
+   "plan": {}
+  }
+ ]
+}

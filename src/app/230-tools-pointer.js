@@ -12,11 +12,11 @@ let polyPts=null,typed='',lastW=[0,0],calib=null,underMove=false,guideSVG='',det
 let addPtFor=null,shiftDown=false,ctrlDown=false,secSel=false,pinSel=null,drawAngle=0,drawAngleShow=false;
 /* roads and fences draw straight or curved; C switches while drawing */
 const siteCurve=()=>(tool==='road'&&!!P.roadCurve)||(tool==='fence'&&!!P.fenceCurve);
-const polyTool=()=>tool==='poly'||tool==='spline'||tool==='road'||tool==='fence'||tool==='trunk'||tool==='carp';
-const DRAW2D=['su-arc','su-erase','su-zwin','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect','room','poly','spline','road','fence','trunk','carp','measure','text','addpt','section','pin','shape','shape-rect','shape-round','shape-L','shape-poly'];
+const polyTool=()=>tool==='poly'||tool==='spline'||tool==='road'||tool==='fence'||tool==='trunk'||tool==='carp'||tool==='beam';
+const DRAW2D=['su-arc','su-erase','su-zwin','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect','room','poly','spline','road','fence','trunk','carp','beam','measure','text','addpt','section','pin','shape','shape-rect','shape-round','shape-L','shape-poly'];
 /* tools usable directly in the 3D view (draw on the ground plane). Others still drop to 2D. */
-const DRAW3D=['room','poly','spline','road','fence','trunk','carp','measure','text','addpt','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
-const d3ClickPoly=t=>['poly','spline','road','fence','trunk','carp','shape-poly'].includes(t);
+const DRAW3D=['room','poly','spline','road','fence','trunk','carp','beam','measure','text','addpt','section','pin','shape-rect','shape-round','shape-L','shape-poly'];
+const d3ClickPoly=t=>['poly','spline','road','fence','trunk','carp','beam','shape-poly'].includes(t);
 /* tools that act on a single tap of the floor in 3D */
 const d3TapTool=t=>t==='text'||t==='pin';
 const d3RectTool=t=>['room','shape-rect','shape-round','shape-L'].includes(t);
@@ -24,19 +24,19 @@ function setTool(t){detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCanc
   if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);
   if(t!=='place'){placeLib=null;$$('.lib-row.on').forEach(b=>b.classList.remove('on'));if(typeof ghost3D==='function')ghost3D(null)}
   $$('.lib-row[data-ltool]').forEach(b=>b.classList.toggle('on',b.dataset.ltool===t));
-  if(t!=='poly'&&t!=='spline'&&t!=='road'&&t!=='fence'&&t!=='trunk'&&t!=='carp'&&t!=='shape-poly')polyPts=null;if(t==='carp'&&tool!=='carp')carpSide=1;
+  if(t!=='poly'&&t!=='spline'&&t!=='road'&&t!=='fence'&&t!=='trunk'&&t!=='carp'&&t!=='beam'&&t!=='shape-poly')polyPts=null;if(t==='carp'&&tool!=='carp')carpSide=1;
   if(t!=='addpt')addPtFor=null;
   typed='';tool=t;drag=null;
   $$('.dock [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t||(t.startsWith('shape')&&b.dataset.tool==='shape')));
   svg.style.cursor=t==='pan'?'grab':(t==='select'?'default':'crosshair');
-  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}/* Carpentry's type and sizes are in Details, as Paint's colours are */else if((t==='carp'||t==='trunk')&&!PHONE()){showTab('sel',true);renderInspector()}updateHint();render();mbarSync();
+  $('#pop-shape').hidden=true;if(t==='paint'){if(PHONE())paintStrip();else showTab('sel',true)}/* Carpentry's type and sizes are in Details, as Paint's colours are */else if((t==='carp'||t==='trunk'||t==='beam'||t==='walltype')&&!PHONE()){showTab('sel',true);renderInspector()}updateHint();render();mbarSync();
   if(typeof d3Sync==='function')d3Sync();
 }
 function setRCP(on,quiet){P.rcp=!!on;savePrefs();sel=new Set([...sel].filter(id=>{const o=byId(id);return o&&pickable(o)}));const b=$('#t-rcp');if(b)b.classList.toggle('on',P.rcp);
   render();renderInspector();updateHint();if(!quiet)toast(P.rcp?'Ceiling plan: furniture faded, ceiling items can be picked':'Floor plan: ceiling items shown faintly')}
 function applyPaint(o,col,wallMode){if(!o)return false;if(o.t==='wall'){o.col=col;return true}if(o.t==='room'){if(wallMode)o.wallCol=col;else o.floorCol=col;return true}if(o.t==='item'){o.col=col;if(o.faces)delete o.faces;return true}return false}
 function paintColorOf(o,wallMode){if(!o)return null;if(o.t==='wall')return o.col||(o.site?(o.site==='road'?'#8a9097':'#3f6a4a'):planWallCol());if(o.t==='room')return wallMode?(o.wallCol||planWallCol()):(o.floorCol||planFloorCol());if(o.t==='item')return o.col||cssColor('--c-'+(CATS[o.cat]||'custom'));return null}
-function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}}
+function polyBar(){carpStrip();svcStrip();const b=$('#polybar');if(!b)return;const on=!!(polyPts&&polyPts.length)&&(polyTool()||tool==='shape-poly');b.hidden=!on;if(on){const n=polyPts.length;b.querySelector('b').textContent=n+(n===1?' point':' points');const i=b.querySelector('input');if(document.activeElement!==i)i.value=typed}try{escPlace()}catch(e){}}
 $('#polybar')&&$('#polybar').addEventListener('click',e=>{const a=e.target.closest('[data-pb]');if(!a||!polyPts)return;const k=a.dataset.pb;const inp=$('#polybar input');
   if(k==='undo'){if(typed)typed='';else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();if(is3D)drawD3Overlay();return}
   if(k==='add'){typed=String(inp.value||'').trim();const p=typedPoint();if(p){polyPts.push(p);typed='';inp.value='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else toast('Type a length in mm first, then tap Add');return}
@@ -57,9 +57,10 @@ function hintTouch(t,bar){if(!t)return t;const m=/^(<b>.*?<\/b>)([\s\S]*)$/.exec
     return c.replace(/\bclick, move, click\b/g,'tap, then tap again').replace(', move in or out, click again',', then tap inside or outside it').replace(/\bright-click\b/g,'press and hold').replace(/\bRight-click\b/g,'Press and hold').replace(/\bdouble-click/g,'double-tap').replace(/\bDouble-click/g,'Double-tap').replace(/\bclick/g,'tap').replace(/\bClick/g,'Tap')}).filter(c=>c.trim()).join(' · ')}
 function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTypedOK())rotChipHide();if(typeof SU!=='undefined'&&SU)vcbSync();
   const h=$('#hint');let t='';
+  if(tool==='walltype'){h.innerHTML=wtHint();if(TOUCH)h.innerHTML=hintTouch(h.innerHTML)+hintExit();h.hidden=false;escPlace();return}
   if(tool==='paint'){h.innerHTML=`<b>Paint</b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;background:${P.paintCol||'#d9c7a7'}"></span> Click a wall, floor, door or item · Shift-click a room for its walls · Alt-click to pick a colour · 2D and 3D`;if(TOUCH)h.innerHTML=hintTouch(h.innerHTML)+hintExit();h.hidden=false;escPlace();return}
   if(typeof SU!=='undefined'&&SU&&suHint())t=suHint();else if(rotTyped&&rotLast)t=`<b>Rotate</b>Angle ${esc(rotTyped)}° · Enter to apply · Esc to cancel`;else if(rotLast&&tool==='select'&&!calib&&rotTypedOK())t=`<b>Rotate</b>Turned ${+rotLast.deg.toFixed(1)}° · type an exact angle and press Enter`;else
-  if(calib)t=calib.length===0?'<b>Calibrate</b>Click the first point of a known dimension':(calib.length===1?'<b>Calibrate</b>Click the second point':'<b>Calibrate</b>Enter the real length in the Underlay panel');
+  if(EXM.on&&!is3D)t=exmHint();else if(calib)t=calib.length===0?'<b>Calibrate</b>Click the first point of a known dimension':(calib.length===1?'<b>Calibrate</b>Click the second point':'<b>Calibrate</b>Enter the real length in the Underlay panel');
   else if(underMove)t='<b>Move underlay</b>Drag the floor plan into position, then press Done';
   else if(tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>`+(TOUCH?'Tap to place one · drag to fill a row or grid · snaps flush to walls and furniture':'Click to place one · Esc stops · R rotates · drag fills a row or grid · snaps flush to walls and furniture (Alt places freely)');
   else if(walkPick)t='<b>Walk · step 1</b>Click where you want to stand · drag to face a direction · Esc cancels';
@@ -67,6 +68,7 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(tool==='room')t='<b>Room</b>'+(suOn()?'Click one corner, then the opposite corner (or drag), one room after another':'Drag rectangles, one after another')+' · corners snap to walls · Esc to stop';
   else if(tool==='spline'){const n=polyPts?polyPts.length:0;t=n===0?'<b>Curve</b>Click where the curved wall starts · Esc to stop':'<b>Curve</b>Click points the wall curves through · Enter, double-click or right-click ends it · click the first point to close a loop (a room follows the curve)'}
   else if(tool==='carp')t=carpHint();
+  else if(tool==='beam')t=beamHint();
   else if(tool==='trunk')t=svcHint();
   else if(tool==='road'||tool==='fence'){const n=polyPts?polyPts.length:0,R=tool==='road';t=`<b>${R?'Road':'Fence'} · ${siteCurve()?'curved':'straight'}</b>`+(n===0?`Click where the ${R?'road':'fence'} starts · ${R?'width '+fmt(+P.roadW||6000)+' mm':'height '+fmt(+P.fenceH||2400)+' mm'} (change it in Details after)`:'Click the next point · type a length and Enter · Enter, double-click or right-click to end'+(R?'':' · click the first point to close the boundary'))+` · <kbd>C</kbd> ${siteCurve()?'straight':'curved'}${siteCurve()?'':' · Shift squares up'}`}
   else if(tool==='addpt'){t='<b>Add point</b>Click on the line or outline to add a point there · Esc to stop'}
@@ -75,7 +77,7 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(tool==='shape-rect'||tool==='shape-round'||tool==='shape-L')t='<b>Shape</b>Drag to draw. Set exact size after.';
   else if(tool==='measure')t='<b>Measure</b>Drag between two points';
   else if(tool==='section')t='<b>Section</b>Drag a line across the plan — the 3D view is sliced along it';
-  else if(tool==='pin')t='<b>Pin</b>Click to drop a review comment, then type it in the Review tab';
+  else if(tool==='pin')/* the preview bar stands in the hint's place: Accept or Undo comes first */t=$('#ai-bar')&&!$('#ai-bar').hidden?'':'<b>Pin</b>Click to drop a comment, then type it in the Review tab. @ai asks the assistant';
   else if(tool==='text')t='<b>Text</b>Click where the label goes';
   if(!is3D&&P.rcp&&tool==='select'&&!calib&&!underMove)t='<b>Ceiling plan</b>Furniture is faded · click lights, services and cameras · drag a camera\'s dot to aim it · click Ceiling again'+(typeof SU!=='undefined'&&SU&&suOn()?'':' (C)')+' to go back to the floor plan';
   if(is3D&&WALK.on)t='';else if(is3D&&!bldView&&typeof SU!=='undefined'&&SU&&['su-push','su-move','su-rotate'].includes(tool)&&suHint())t=suHint();else if(is3D&&tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click the floor to place · R rotates · Esc to stop`;else if(is3D&&bldView)t=TOUCH?'<b>Building</b>Tap a floor to open it · drag to orbit · drag with two fingers to pan · pinch to zoom':'<b>Building</b>Click a floor to open it · drag to orbit · middle or right-drag to pan · PageUp / PageDown change floor · Tab back to 2D';else if(is3D)t=TOUCH?'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · drag with two fingers to pan · pinch to zoom':typeof SU!=='undefined'&&SU&&suOn()?'<b>3D view</b>Drag furniture to move it · drag the floor or middle-drag to orbit · right-drag to pan · M move · Q rotate · P push/pull · K library · Tab back to 2D':'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · middle or right-drag to pan · R rotates · Q adds furniture · Tab back to 2D';
@@ -85,7 +87,10 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
 /* touch: the hint ends by naming the on-screen button that leaves the tool (it stands in for Esc) */
 function hintExit(){const c=$('#esc');if(!TOUCH||PHONE()||!c||c.hidden)return'';const l=$('#esc span').textContent;return l==='Cancel'?' · tap <b>Cancel</b> to go back':` · tap <b>${l}</b> when you have finished`}
 /* touch, not a phone: the Done / Stop placing button sits against the hint, on the side away from the screen edge (audit X4: an iPad had no on-screen way out of placing) */
-function escPlace(){const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
+/* a tablet: the hint keeps 8 px clear of the bar with Undo point and Done, which is taller than the tools it stands over (an iPad on its side, 24 Dec 2026) */
+function hintLift(){const h=$('#hint'),b=$('#polybar');if(!h||!b||!TOUCH)return;if(h.style.bottom)h.style.bottom='';if(PHONE()||h.hidden||b.hidden)return;const m=$('#main').getBoundingClientRect(),r=h.getBoundingClientRect(),q=b.getBoundingClientRect();
+  if(r.height&&q.height&&r.top-m.top>m.height/2&&r.right>q.left&&r.left<q.right&&r.bottom>q.top-8)h.style.bottom=Math.round(m.bottom-q.top+8)+'px'}
+function escPlace(){hintLift();const c=$('#esc');if(!c)return;if(!TOUCH||PHONE()||c.hidden){if(c.style.top||c.style.bottom||c.style.left){c.style.top='';c.style.bottom='';c.style.left=''}return}
   const h=$('#hint'),m=$('#main').getBoundingClientRect(),r=h&&!h.hidden?h.getBoundingClientRect():null;
   if(r&&r.height){c.style.left=Math.round(r.left+r.width/2-m.left)+'px';if(r.top-m.top<m.height/2){c.style.top=Math.round(r.bottom-m.top+8)+'px';c.style.bottom='auto'}else{c.style.top='auto';c.style.bottom=Math.round(m.bottom-r.top+8)+'px'}}
   else{c.style.left='50%';c.style.top='auto';c.style.bottom='calc(86px + env(safe-area-inset-bottom,0px))'}}
@@ -93,8 +98,8 @@ addEventListener('resize',()=>{try{escPlace()}catch(e){}});
 (()=>{const st=document.createElement('style');/* the hint wraps instead of being cut off (audit X4: "…snaps flush to walls and furnit…" hid "Esc to stop"). It keeps to the space between the
   drawers: --hl and --hr are what to leave clear on the left and right, the width of a drawer that is open (290 and 310 px, 250 and 280 up to 1100 px) plus a gap */
   st.textContent=`#main{--hl:20px;--hr:20px}@media (min-width:821px){#main:has(.drawer.left:not([hidden])){--hl:calc(max(12px,env(safe-area-inset-left,0px)) + 302px)}#main:has(.drawer.right:not([hidden])){--hr:calc(max(12px,env(safe-area-inset-right,0px)) + 322px)}}@media (min-width:821px) and (max-width:1100px){#main:has(.drawer.left:not([hidden])){--hl:calc(max(12px,env(safe-area-inset-left,0px)) + 262px)}#main:has(.drawer.right:not([hidden])){--hr:calc(max(12px,env(safe-area-inset-right,0px)) + 292px)}}
-.hint{left:var(--hl);right:var(--hr);transform:none;margin:0 auto;width:fit-content;max-width:none;white-space:normal;overflow:visible;text-align:center;text-wrap:balance;line-height:1.35;border-radius:14px}
-@media (min-width:821px) and (min-height:501px){html.touch #main .esc{position:absolute;z-index:12;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;min-height:40px;border-radius:999px;background:var(--ink);color:var(--panel);border:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}html.touch #main .esc[hidden]{display:none}html.touch #main .esc .ic{width:16px;height:16px}}`;document.head.appendChild(st)})();
+.hint{left:var(--hl);right:var(--hr);transform:none;margin:0 auto;width:fit-content;max-width:none;white-space:normal;overflow:visible;text-align:center;text-wrap:balance;line-height:1.35}
+@media (min-width:821px) and (min-height:501px){html.touch #main .esc{position:absolute;z-index:12;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;min-height:40px;background:var(--ink);color:var(--panel);border:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}html.touch #main .esc[hidden]{display:none}html.touch #main .esc .ic{width:16px;height:16px}}`;document.head.appendChild(st)})();
 function pointerWorld(ev){const w=toWorld(ev);lastW=w;$('#coords').textContent=`${fmt(w[0])}, ${fmt(w[1])} mm`;return w}
 const pointers=new Map();let pinch=null,selBeforeTouch=null,lpMenuPid=null,lastDownAt=0,ctxOpenedAt=0;
 /* a menu item only runs for a press that started after the menu opened: the finger that long-pressed it open lifting over an item does nothing */
@@ -113,7 +118,7 @@ svg.addEventListener('pointerdown',ev=>{
   /* a pinch or two-finger pan is a view gesture: whatever the first finger selected on the way down is put back */
   /* a press that became a two-finger gesture never counts as the first tap of a double-tap */
   if(pointers.size>=2&&lastDown)lastDown.multi=true;
-  if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set(selBeforeTouch);selBeforeTouch=null;renderInspector()}
+  if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set([...selBeforeTouch].filter(byId));selBeforeTouch=null;renderInspector()}
   if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};drag=null;guideSVG='';if(polyPts===null)render();return}
   closePops();
   const w=pointerWorld(ev);
@@ -123,15 +128,16 @@ svg.addEventListener('pointerdown',ev=>{
     lpTimer=setTimeout(()=>{if(!pointers.has(pid))return;const p=pointers.get(pid);if(Math.hypot(p[0]-sx,p[1]-sy)>10)return;drag=null;try{svg.releasePointerCapture(pid)}catch(e){}pointers.delete(pid);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);showCtx({clientX:sx,clientY:sy,target:tgt,preventDefault(){}})},480)}
   /* once a pen has been seen, a finger only pans and zooms, also while a wall is being drawn: a resting hand no longer adds a corner */
   if(ev.pointerType==='touch'&&(!polyPts||PEN_SEEN)&&!walkPick&&!calib&&!detBox&&!underMove){const onObj=ev.target.closest('[data-id],[data-vh],[data-bh],[data-aim],[data-pin],[data-roth]');
-    const onSec=!is3D&&S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})();
+    const onSec=!is3D&&((S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})())||secBHit(toWorld(ev),fs(12)));
     if(!onSec&&(PEN_SEEN||(tool==='select'&&!onObj))){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y,pid:ev.pointerId};capPtr(svg,ev.pointerId);return}}
   if(ev.button!==0)return;
   /* double-click to rename a room. Detected here because the first click redraws the plan, so the browser often never fires dblclick */
-  {const now=performance.now(),dbl=lastDown&&!lastDown.multi&&now-lastDown.t<500&&Math.hypot(ev.clientX-lastDown.x,ev.clientY-lastDown.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY};
+  /* timed by when the finger came down, not by when the page got round to it: on a slow phone a true double tap was missed. A pin opens only when both taps were on it: the tap that places a pin is not the first of two */
+  {const now=ev.timeStamp||performance.now(),pinEl=ev.target.closest('[data-pin]'),pinId=pinEl?pinEl.dataset.pin:null,was=lastDown,dbl=was&&!was.multi&&was.pin===pinId&&now-was.t<500&&Math.hypot(ev.clientX-was.x,ev.clientY-was.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY,pin:pinId};
     if(dbl&&tool==='select'){const bh=ev.target.closest('[data-bh]');const o=selList()[0];if(bh&&o&&o.t==='wall'){lastDown=null;checkpoint();o.bulge[+bh.dataset.bh]=0;markDirty();render();renderInspector();return}}
     if(dbl&&tool==='select'&&!S.locked&&!ev.target.closest('[data-vh],[data-bh],[data-aim]')){const el=ev.target.closest('[data-id]'),w=toWorld(ev);let o=el&&byId(el.dataset.id);/* the edge of a room that follows its wall belongs to that wall */if(o&&o.t==='room'&&o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(14))o=byId(o.link)||o;
       if(o&&(o.t==='wall'||(o.t==='room'&&!o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(8)))&&insertCorner(o,w)){lastDown=null;drag=null;ev.preventDefault();return}}
-    if(dbl&&tool==='select'&&ev.target.closest('[data-pin]')){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(ev.target.closest('[data-pin]').dataset.pin);return}
+    if(dbl&&tool==='select'&&pinId){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(pinId);return}
     if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
       if(typeof SU!=='undefined'&&SU&&suOn()&&hit.gid&&SU.gctx!==hit.gid&&tool==='select'){suGroupEnter(hit.gid);return}
       if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');focusLabelText()}return}}}
@@ -151,7 +157,7 @@ svg.addEventListener('pointerdown',ev=>{
     case 'measure':{const pm=pointSnap(w,{alt:ev.altKey,faces:true}).p;drag={m:'measure',a:pm,b:pm};return}
     case 'section':{const pm=pointSnap(w,{alt:ev.altKey}).p;drag={m:'section',a:pm,b:pm};return}
     case 'pin':{checkpoint();S.pins=S.pins||[];const pin=newPin(Math.round(w[0]),Math.round(w[1]));S.pins.push(pin);markDirty();openPin(pin.id);return}
-    case 'poly':case 'spline':case 'road':case 'fence':case 'trunk':case 'carp':case 'shape-poly':{
+    case 'poly':case 'spline':case 'road':case 'fence':case 'trunk':case 'carp':case 'beam':case 'shape-poly':{
       const p=nextPolyPt(w,ev.altKey);
       /* Services in Riser mode: one click places a riser */if(tool==='trunk'&&svcKind()==='riser'){svcPlaceRiser(p);return}
       if(polyPts&&polyPts.length>=3){const f=polyPts[0];if(Math.hypot(f[0]-p[0],f[1]-p[1])*V.k<12||Math.hypot(f[0]-w[0],f[1]-w[1])*V.k<12){finishPoly(true);return}}
@@ -159,22 +165,24 @@ svg.addEventListener('pointerdown',ev=>{
       if(!polyPts)polyPts=[];polyPts.push(p);typed='';updateHint();render();return}
     case 'addpt':{const o=byId(addPtFor);if(!o){setTool('select');return}if(insertCorner(o,w)){sel=new Set([o.id]);render();renderInspector();toast('Point added. Drag it to shape the line.')}else toast('Click on the line itself to add a point');return}
     case 'text':{const o={id:uid(),t:'text',x:sw[0],y:sw[1],text:'Label',size:Math.max(200,Math.round(fs(16)/50)*50),gid:null};addObjs([o],true);setTool('select');showTab('sel');focusLabelText();return}
+    case 'walltype':wtClick(w,ev.altKey,fs(TOUCH?14:7));return;
     case 'paint':{const hitEl=ev.target.closest('[data-id]');const o=hitEl?byId(hitEl.dataset.id):null;if(!o)return;
       if(ev.altKey){const c=paintColorOf(o,ev.shiftKey);if(c){P.paintCol=c;savePrefs();renderInspector();updateHint();toast('Picked colour')}return}
       checkpoint();if(applyPaint(o,P.paintCol,ev.shiftKey)){markDirty();clashDirty=true;render();if(is3D)build3D()}return}
     case 'select':{
       if(ev.target.closest('[data-aim]')){const o=selList()[0];if(isCCTV(o)){checkpoint();drag={m:'aim',o};return}}
-      if(ev.target.closest('[data-roth]')&&!S.locked&&rotGripDouble())return;
+      if(ev.target.closest('[data-roth]')&&!S.locked&&rotGripDouble(ev.timeStamp||performance.now()))return;
       if(ev.target.closest('[data-roth]')&&!S.locked){const base=rotList();const g=base.length&&rotGrip(base);if(g){const list=base.concat(carried(base));rotTyped='';rotLast=null;drag={m:'rot',cx:g.cx,cy:g.cy,h0:[g.hx,g.hy],e0:[g.ex,g.ey],a0:Math.atan2(w[1]-g.cy,w[0]-g.cx),deg:0,ids:list.map(o=>o.id),orig:list.map(o=>[o,clone(o)]),moved:false};return}}
       const bh=ev.target.closest('[data-bh]');if(bh){const o=selList()[0];if(o&&o.t==='wall'){checkpoint();drag={m:'bulge',o,i:+bh.dataset.bh};return}}
       const pe=ev.target.closest('[data-pin]');
       if(pe){const id=pe.dataset.pin;pinSel=id;secSel=false;sel.clear();checkpoint();drag={m:'pin',id,moved:false};renderInspector();showTab('notes');render();return}
       const sh=ev.target.closest('[data-sech]');
-      if(sh&&S.section){checkpoint();drag={m:'sec',i:+sh.dataset.sech};return}
+      if(sh&&S.section){checkpoint();drag={m:'sec',i:+sh.dataset.sech};return}{const hb=ev.target.closest('[data-sechb]');if(hb&&secB()){checkpoint();drag={m:'secb',i:+hb.dataset.sechb};return}}
       {const sh=ev.target.closest('[data-sh]');if(sh&&!S.locked){const o=selList()[0];if(sizable(o)){drag={m:'size',o,h:sh.dataset.sh,o0:clone(o),sx:ev.clientX,sy:ev.clientY,moved:false};return}}}
       const vh=ev.target.closest('[data-vh]');
       if(vh){const o=selList()[0],i=+vh.dataset.vh;
         checkpoint();drag={m:'vertex',o,i,old:o&&o.pts?clone(o.pts):null,rect:ev.altKey?null:rectFrame(o,i),/* a room with a conference fit-out keeps its kit as it is and carries it (447-conf-resize.js) */conf:o&&o.t==='room'&&!ev.altKey?confRsStart(o,true):null,alt:ev.altKey,sx:ev.clientX,sy:ev.clientY,moved:false};return}
+      if(secBHit(w,fs(9))){sel.clear();secSel='b';renderInspector();render();return}
       if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(9)){sel.clear();secSel=true;renderInspector();render();return}
       const hitEl=ev.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;
       let lk='';if(o&&fixed(o)){lk=o.t;o=null}
@@ -203,7 +211,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
   if(!drag){
     if(tool==='place'||polyPts){hoverSnap=null;drawOverlay()}
     else if(walkPick){hoverWalk=w;drawOverlay()}
-    else if(['room','measure','poly','spline','road','fence','trunk','carp','shape-rect','shape-round','shape-L','shape-poly'].includes(tool)&&!detBox&&!calib){hoverSnap=pointSnap(w,{alt:ev.altKey});drawOverlay()}
+    else if(['room','measure','poly','spline','road','fence','trunk','carp','beam','shape-rect','shape-round','shape-L','shape-poly'].includes(tool)&&!detBox&&!calib){hoverSnap=pointSnap(w,{alt:ev.altKey});drawOverlay()}
     else if(hoverSnap){hoverSnap=null;drawOverlay()}
     return}
   const sw=[snapV(w[0]),snapV(w[1])];
@@ -212,6 +220,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
     case 'under':S.underlay.x=drag.u0[0]+(w[0]-drag.w0[0]);S.underlay.y=drag.u0[1]+(w[1]-drag.w0[1]);updateUnderImg();return;
     case 'detbox':drag.b=w;drawOverlay();return;
     case 'walkpick':drag.b=w;drawOverlay();return;
+    case 'secb':{const q=secB();if(!q)return;const p=P.snap?[snapV(w[0]),snapV(w[1])]:w;if(drag.i===0)q.a=p;else q.b=p;markDirty();render();return}
     case 'sec':{if(!S.section)return;const p=P.snap?[snapV(w[0]),snapV(w[1])]:w;if(drag.i===0)S.section.a=p;else S.section.b=p;markDirty();if(is3D)sectionApply();render();return}
     case 'pin':{const p=(S.pins||[]).find(x=>x.id===drag.id);if(!p)return;p.x=Math.round(w[0]);p.y=Math.round(w[1]);drag.moved=true;markDirty();render();return}
     case 'rect':case 'measure':case 'section':{const sn=pointSnap(w,{alt:ev.altKey,faces:drag.m==='measure'});let b=sn.p;guideSVG=sn.g;if((drag.m==='measure'||drag.m==='section')&&ev.shiftKey){b=Math.abs(b[0]-drag.a[0])>Math.abs(b[1]-drag.a[1])?[b[0],drag.a[1]]:[drag.a[0],b[1]]}drag.b=b;drawOverlay();return}
@@ -253,7 +262,9 @@ function seatWindow(o,p,tol,cur){let h=null;
   let al=h.along;if(P.snap)al=Math.round(al/P.snapSize)*P.snapSize;al=L<o.w?L/2:Math.max(o.w/2,Math.min(L-o.w/2,al));
   if(isFaceMount(o)){/* on the face of the wall, on the side the pointer is, facing into the room */const sd=(-(p[0]-h.a[0])*uy+(p[1]-h.a[1])*ux)>=0?1:-1,nx=-uy*sd,ny=ux*sd,off=carpFace(h,ux,uy,al,nx,ny,o)+o.d/2+5;
     o.x=Math.round(h.a[0]+ux*al+nx*off);o.y=Math.round(h.a[1]+uy*al+ny*off);o.r=Math.round((Math.atan2(ny,nx)*180/Math.PI-90)*10)/10;return true}
-  o.x=Math.round(h.a[0]+ux*al);o.y=Math.round(h.a[1]+uy*al);o.r=Math.round(Math.atan2(uy,ux)*1800/Math.PI)/10;o.d=Math.max(60,h.t);return true}
+  o.x=Math.round(h.a[0]+ux*al);o.y=Math.round(h.a[1]+uy*al);
+  if(isDoorish(o)){/* a door keeps its own depth and opens to the side pointed at; pointed at the wall itself, or slid along the wall it is in, it keeps the side it had */const n=d=>((Math.round(d*10)/10)%360+360)%360,a0=n(Math.atan2(uy,ux)*180/Math.PI),off=-(p[0]-h.a[0])*uy+(p[1]-h.a[1])*ux,turn=(cur&&h.a===cur.a&&h.b===cur.b)||Math.abs(off)<=h.t/2+20?Math.cos((n(o.r||0)-a0)*Math.PI/180)<-1e-6:off<0;o.r=turn?n(a0+180):a0;return true}
+  o.r=Math.round(Math.atan2(uy,ux)*1800/Math.PI)/10;o.d=Math.max(60,h.t);return true}
 /* the wall a wall item belongs on when no wall is close: the nearest wall of the room the point is in (its own sides and any wall drawn inside it),
    or the nearest wall on the floor when the point is in no room. Distance is to the wall itself, so a wall that only lines up with the point from far off does not win */
 function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInPoly(p[0],p[1],o.pts)).sort((a,b)=>Math.abs(polyArea(a.pts))-Math.abs(polyArea(b.pts)))[0];
@@ -263,7 +274,7 @@ function farWall(p){const rm=S.objs.filter(o=>o.t==='room'&&visible(o)&&pointInP
 function seatWindows(orig,dx,dy){const l=orig.map(([id,o0])=>[byId(id),o0]).filter(([o])=>o);
   /* only when windows are moved on their own; moving walls or rooms with them carries them along unchanged */
   if(!l.length||l.some(([o])=>!isWallMount(o)&&!(o.t==='item'))||l.some(([o])=>o.t==='room'||o.t==='wall'))return;
-  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if(isWallMount(o))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
+  const tol=Math.max(600,fs(24));l.forEach(([o,o0])=>{if((isWallMount(o)||isDoorish(o))&&!carpRiding(o0,orig))seatWindow(o,[o0.x+dx,o0.y+dy],tol,wallAt([o0.x,o0.y],isFaceMount(o)?o.d/2+400:60))})}
 function moveObj(o,o0,dx,dy){
   if(o.t==='item'||o.t==='text'){o.x=o0.x+dx;o.y=o0.y+dy}
   else if(o.t==='room'||o.t==='wall')o.pts=o0.pts.map(p=>[p[0]+dx,p[1]+dy]);
@@ -285,6 +296,7 @@ let hoverSnap=null;
 function pointSnap(w,opt){
   opt=opt||{};let p=[snapV(w[0]),snapV(w[1])];
   if(!P.osnap||opt.alt)return{p,g:''};
+  /* the Services tool: onto the end or the side of a run it can join (492-ease-join.js) */if(tool==='trunk'&&!opt.ids){const j=svcJoinSnap(w,opt);if(j)return j}
   const tol=10/V.k,T=snapLines(opt.ids||null,opt.exV,!opt.faces);let g='';
   /* also snap to the points of the line being drawn, so you can line up with (and close back onto) the start point */
   let verts=T.verts,xs=T.xs,ys=T.ys;
@@ -298,7 +310,7 @@ function pointSnap(w,opt){
   return{p,g};
 }
 function objSnap(orig,dx,dy){
-  const items=orig.map(x=>x[1]);const b=unionBox(items);if(!b)return[dx,dy,''];
+  /* a room or a wall lines up by its own edges, not by those of the doors and windows that go with it */const own=orig.some(x=>isWallish(x[1])),items=orig.map(x=>x[1]).filter(o=>!own||!isOpening(o)&&!isWallMount(o));const b=unionBox(items);if(!b)return[dx,dy,''];
   const mv={x0:b.x0+dx,x1:b.x1+dx,y0:b.y0+dy,y1:b.y1+dy};const tol=is3D?150:10/V.k;
   const ids=new Set(orig.map(x=>x[0]));const T=snapLines(ids);
   /* edges go flush to wall faces and item edges first; centres line up with other items' centres only if no edge fits */
@@ -327,7 +339,7 @@ svg.addEventListener('pointerup',ev=>{
   if(d.m==='vertex'&&d.alt&&!d.moved){const o=d.o,i=d.i,min=(o.t==='room'||o.closed)?3:2;if(o.pts.length<=min){toast(`A ${o.t==='room'?'room':'line'} needs at least ${min} points`);render();return}
     o.pts.splice(i,1);if(Array.isArray(o.bulge)){o.bulge.splice(i,1);if(i>0)o.bulge[i-1]=0}markDirty();clashDirty=true;render();renderInspector();return}
   if(d.m==='arr'){const list=d.moved?arrCopies(d).flat():d.gh.objs;addObjs(list,false);if(d.moved)toast(`Placed ${arrCopies(d).length} × ${placeLib?placeLib.name:'item'}`);drawOverlay();updateHint();return}
-  if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPickEnd();updateHint();render();set3D(true);walkStart({pos:d.a,yaw});return}
+  if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPickEnd();updateHint();render();walkStart({pos:d.a,yaw});return}
   if(d.m==='detbox'){const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
     if((x1-x0)*V.k<20||(y1-y0)*V.k<20){toast('Drag a larger box, or press Enter for the whole sheet');render();return}
     runDetect({x0,y0,x1,y1});return}
@@ -335,12 +347,12 @@ svg.addEventListener('pointerup',ev=>{
     if(suOn()&&(tool==='room'||tool==='shape-rect')&&Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*V.k<6){SU.rect={a:d.a,b:d.a};SU.typed='';updateHint();render();return}
     rectFinish(d.a,d.b);return}
   if(d.m==='measure'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>10)addObjs([{id:uid(),t:'dim',a:d.a,b:d.b,gid:null}],false);else render();return}
-  if(d.m==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){checkpoint();S.section={a:d.a,b:d.b,on:true,flip:!!(S.section&&S.section.flip)};markDirty();setTool('select');secSel=true;renderInspector();toast('Section line set — open the 3D view to see the slice');if(is3D)sectionApply();sectionBar()}render();return}
+  if(d.m==='section'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>200){const w=secPlace(d.a,d.b);setTool('select');renderInspector();toast(w==='B'?'Section B set: the drawing sheets cut B-B here. The 3D slice stays on section A':'Section line set — open the 3D view to see the slice');if(is3D)sectionApply();sectionBar()}render();return}
   SUREST(d)});
 function rectFinish(a,b){{const d={a,b};
     const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
     if((x1-x0)<100||(y1-y0)<100){render();return}
-    if(tool==='room'){const n=S.objs.filter(o=>o.t==='room').length+1;addObjs([{id:uid(),t:'room',name:'Room '+n,pts:rectP(x0,y0,x1,y1),gid:null}],true);showTab('sel');return}
+    if(tool==='room'){const n=S.objs.filter(o=>o.t==='room').length+1;addObjs([wtNew({id:uid(),t:'room',name:'Room '+n,pts:rectP(x0,y0,x1,y1),gid:null})],true);showTab('sel');return}
     else{const kind=tool.slice(6);const o={id:uid(),t:'item',code:'CUSTOM',name:kind==='round'?'Custom round':(kind==='L'?'Custom L-shape':'Custom rectangle'),cat:'Custom',shape:kind,w:x1-x0,d:y1-y0,h:750,a:Math.round(Math.min(x1-x0,y1-y0)/2),seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:(x0+x1)/2,y:(y0+y1)/2,r:0,gid:null,label:''};addObjs([o],true)}
     setTool('select');showTab('sel');return;
   }}
@@ -362,7 +374,8 @@ function ctxItems(){const it=ctxItems0();if(!suOn()||secSel)return it;const l=se
   if(SU.hidden.size)add.push(['su-unhide',`Unhide all (${SU.hidden.size})`]);it.forEach(r=>{if(r[0]==='group')r[1]='Make group'});const di=it.findIndex(r=>r[0]==='del');if(di<0)return it.concat(add);return it.slice(0,di).concat(add,it.slice(di))}
 function ctxItems0(){
   let items=[];
-  if(secSel&&S.section){return [['grp','Section cut'],['sectoggle',S.section.on?'Turn off slice':'Turn on slice'],['secflip','Flip side'],['secdel','Delete section','danger']];}
+  if(secSel==='b'&&secB())return[['grp','Section B'],['secbflip','Flip side'],['secbdel','Delete section B','danger']];
+  if(secSel===true&&S.section){return [['grp','Section cut'],['sectoggle',S.section.on?'Turn off slice':'Turn on slice'],['secflip','Flip side'],['secdel','Delete section','danger']];}
   const l=selList();
   if(!l.length){if(clip&&clip.length)items.push(['paste','Paste here']);items.push(['selall','Select all furniture'],['axes',P.axes===false?'Show axes':'Hide axes']);if(TOUCH)items.push(['multi',multiMode?'Stop selecting several':'Select several…'],['snap',P.snap?'Snap to grid: on':'Snap to grid: off']);return items;}
   const exits=l.filter(x=>isOpening(x)||isCore(x));
@@ -373,6 +386,7 @@ function ctxItems0(){
   if(l.length>1&&!l.every(o=>o.gid&&o.gid===l[0].gid))items.push(['group','Group']);if(l.some(o=>o.gid))items.push(['ungroup','Ungroup']);
   if(TOUCH)items.push(['multi',multiMode?'Stop selecting several':'Select several…'],['props','Details…']);
   if(l.some(x=>x.col||x.floorCol||x.wallCol||x.faces))items.push(['resetcol','Reset colour']);
+  if(wtLoose(l).length)items.push(['walltype','Wall type…']);
   items.push(['del','Delete','danger']);
   return items;
 }
@@ -381,20 +395,21 @@ function showMenu(cx,cy){ctxOpenedAt=performance.now();const m=$('#ctxmenu');con
   m.hidden=false;const mw=m.offsetWidth||190,mh=m.offsetHeight||40;
   const reserve=TOUCH?(matchMedia('(max-width:820px), (pointer:coarse) and (max-height:500px)').matches?96:16):8;m.style.left=Math.min(cx,window.innerWidth-mw-8)+'px';m.style.top=Math.max(8,Math.min(cy,window.innerHeight-mh-reserve))+'px';}
 function showCtx(e){
-  const w=toWorld(e);lastW=w;
+  const w=toWorld(e);lastW=w;wtCtx=e;
+  if(secBHit(w,fs(10))){secSel='b';sel.clear();renderInspector();render();showMenu(e.clientX,e.clientY);return}
   if(S.section&&S.section.a&&segDist(w[0],w[1],S.section.a,S.section.b)<fs(10)){secSel=true;sel.clear();renderInspector();render();showMenu(e.clientX,e.clientY);return}
   const hitEl=e.target.closest('[data-id]');let o=hitEl?byId(hitEl.dataset.id):null;if(o&&fixed(o))o=null;
   secSel=false;if(o&&!sel.has(o.id))sel=new Set(groupOf(o).map(g=>g.id));
   renderInspector();render();showMenu(e.clientX,e.clientY);
 }
-function ctxFrom3D(e,o,ground){secSel=false;pinSel=null;if(ground)lastW=ground;
+function ctxFrom3D(e,o,ground){wtCtx=e;secSel=false;pinSel=null;if(ground)lastW=ground;
   if(o&&!fixed(o)){if(!sel.has(o.id))sel=new Set(groupOf(o).map(g=>g.id))}else sel.clear();
   renderInspector();sel3DApply();showMenu(e.clientX,e.clientY);
 }
 $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt){e.stopImmediatePropagation();return}const b=e.target.closest('[data-cm]');if(!b)return;const a=b.dataset.cm;$('#ctxmenu').hidden=true;
   if(a==='sectoggle'){if(S.section){checkpoint();S.section.on=!S.section.on;markDirty();if(is3D){sectionApply();sectionBar()}render()}return}
   if(a==='secflip'){if(S.section){checkpoint();S.section.flip=!S.section.flip;markDirty();if(is3D)sectionApply();render()}return}
-  if(a==='secdel'){if(S.section){checkpoint();S.section=undefined;secSel=false;if(is3D){sectionApply();sectionBar()}render();renderInspector();toast('Section deleted')}return}
+  if(a==='secdel'){secDelete('a');return}if(a==='secbdel'){secDelete('b');return}if(a==='secbflip'){secBFlip();return}
   if(a==='paste'){pasteClip(true);return}
   if(a==='selall'){setSel(S.objs.filter(o=>!isWallish(o)&&visible(o)&&pickable(o)).map(o=>o.id));return}
   const l=selList();if(!l.length)return;
@@ -404,6 +419,7 @@ $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt
   else if(a==='rotccw')rotateSel(-90);
   else if(a==='dup')duplicateSel();
   else if(a==='copy')copySel();
+  else if(a==='walltype')wtShow(wtCtx);
   else if(a==='resetcol'){checkpoint();l.forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});markDirty();clashDirty=true;render();if(is3D)build3D();renderInspector();toast('Colour reset')}
   else if(a==='del')deleteSel();
   else if(a==='hinge')applyDoorFlip(false);
@@ -451,8 +467,9 @@ function finishPoly(closed){
       addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();
       if(S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld))toast(`${site==='road'?'Road':'Fence'} saved to the ground floor: the site shows on ${levelNames(S.bld)[S.bld.levels[groundI(S.bld)].id]} only`);return}
     if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry tag (currently hidden)')}/* X turned this one run over; the next goes on the room side again */carpSide=1;updateHint();render();renderInspector();if(is3D)build3D();return}
-    if(tool==='trunk'){/* one run per straight piece, and the tool stays on for the next line, as Walls and Carpentry do (owner, 18 Dec 2026) */const out=svcMake(pts);/* a new drainage pipe falls 1:60 toward its last point, each piece carrying on from the one before (owner, 20 Dec 2026: the shallowest fall SVC-D18 allows) */svcFallNew(out);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));svcHiddenNote(out[0]);/* One zone: the new pieces' crossings offset at once */svcOffsetAfterDraw(out.map(o=>o.id))}updateHint();render();renderInspector();if(is3D)build3D();return}
-    const out=[{id:uid(),t:'wall',pts,closed:!!(closed&&pts.length>=3),th:newWallTh(),gid:null}];
+    if(tool==='beam'){beamFinish(pts);return}
+    if(tool==='trunk'){/* one run per straight piece, and the tool stays on for the next line, as Walls and Carpentry do (owner, 18 Dec 2026) */const out=svcJoinTurn(svcMake(pts));/* a new drainage pipe falls 1:60 toward its last point, each piece carrying on from the one before (owner, 20 Dec 2026: the shallowest fall SVC-D18 allows) */svcFallNew(out);svcJoinSaid(svcJoinLevel(out));if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));svcHiddenNote(out[0]);/* One zone: the new pieces' crossings offset at once */svcOffsetAfterDraw(out.map(o=>o.id))}updateHint();render();renderInspector();if(is3D)build3D();return}
+    const out=[wtNew({id:uid(),t:'wall',pts,closed:!!(closed&&pts.length>=3),th:newWallTh(),gid:null})];
     if(tool==='spline')out[0].spline=true;
     if(closed&&pts.length>=3){const n=S.objs.filter(o=>o.t==='room').length+1;out.push({id:uid(),t:'room',name:'Room '+n,pts:insetPoly(pts,newWallTh()/2),nowall:true,link:out[0].id,gid:null})}
     addObjs(out,false);sel=new Set([out[0].id]);updateHint();render();renderInspector();return}
@@ -472,6 +489,7 @@ function liveSVG(){
   if(polyPts&&polyPts.length){const nx=typedPoint()||nextPolyPt(lastW);const all=polyPts.concat([nx]);
     if(tool==='carp')s+=carpGhost(all);
     if(tool==='trunk')s+=svcGhost(all);
+    if(tool==='beam')s+=beamGhost(all);
     if(tool==='poly')s+=`<path class="wall-ghost" d="M${all.map(p=>p[0]+' '+p[1]).join('L')}" stroke-width="${newWallTh()}"/>`;
     if(tool==='road'||tool==='fence'){const gp=siteCurve()&&all.length>=3?splinePts(all,false):all;s+=`<path class="${tool==='road'?'road-ghost':'fence-ghost'}" d="M${gp.map(p=>p[0]+' '+p[1]).join('L')}" stroke-width="${tool==='road'?(+P.roadW||6000):fs(3)}"/>`}
     if(tool==='spline'){const cl=all.length>=4&&hoverSnap&&Math.hypot(all[0][0]-all.at(-1)[0],all[0][1]-all.at(-1)[1])*V.k<12;const q=splinePts(cl?all.slice(0,-1):all,cl);s+=`<path class="wall-ghost" d="M${q.map(p=>p[0]+' '+p[1]).join('L')}${cl?'Z':''}" stroke-width="${newWallTh()}"/>`}

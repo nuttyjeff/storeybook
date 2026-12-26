@@ -7,12 +7,12 @@
    4 persist  autosave timing, reload restore, two pages on one origin, storage quota exceeded.
    5 undo     one undo and one redo per action type restore the exact JSON.
    The debug hook only reads state and sets up preconditions; the OS file / save dialogs are the only things stubbed. */
-import fs from 'fs';import path from 'path';
+import os from 'os';import fs from 'fs';import path from 'path';
 import {devices,devFile,row,ROOT,turn90} from '../../lib.mjs';
 export const name='matrix-robust';
 const ID='mx-rb-';
 const URL_=()=>process.env.SB_URL||devFile();
-const SCR='/tmp/mx-rb';
+const SCR=path.join(os.tmpdir(),'mx-rb');
 const ev=(pg,fn,arg)=>pg.evaluate(fn,arg);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const waitF=(pg,fn,arg,timeout=5000)=>pg.waitForFunction(fn,arg,{timeout,polling:50}).then(()=>true,()=>false);
@@ -75,7 +75,10 @@ const toastText=pg=>ev(pg,()=>{const t=document.querySelector('#toast');return t
 /* plan text comparable across undo: drop the save stamp */
 /* plan text comparable across undo: drop the save stamp, and treat an absent field and its empty value ('' / [] / null) as the same.
    Snapshots are left out: they are version control kept outside the undo history on purpose (snapTake never checkpoints). */
-const canon=pg=>ev(pg,()=>{const p=JSON.parse(window.__osp.planJSON());delete p.saved;delete p.appVersion;delete p.snaps;
+const canon=pg=>ev(pg,()=>{const p=JSON.parse(window.__osp.planJSON());delete p.saved;/* the plan's id is not part of Undo, and an opened file may get one of its own a moment after it opens, when My plans has answered */delete p.pid;delete p.appVersion;delete p.snaps;
+  /* the record of design reviews (rounds and what each raised) is history: Undo leaves it, by design (rvUndoPart, 474). What Undo does carry, the order, the gaps and the accepted issues, is still compared. Found 24 Dec 2026: a session that pressed Review the design */
+  if(p.rv){delete p.rv.log;delete p.rv.hist;if(!Object.keys(p.rv).length)delete p.rv}
+  /* the discipline on show is a view, kept beside the plan (492-ease-disc.js): Undo never touches it, by design. Found 26 Dec 2026: a session that pressed Plumbing. That a plan opens in the view it was left in has its own checks */delete p.lookDisc;
   for(const k of Object.keys(p)){const v=p[k];if(v==null||v===''||(Array.isArray(v)&&!v.length))delete p[k]}return JSON.stringify(Object.fromEntries(Object.keys(p).sort().map(k=>[k,p[k]])))});
 function diffKeys(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);const out=[];for(const k of new Set([...Object.keys(A),...Object.keys(B)]))if(JSON.stringify(A[k])!==JSON.stringify(B[k]))out.push(k);
   if(out.includes('objs')){const ma=new Map(A.objs.map(o=>[o.id,JSON.stringify(o)])),mb=new Map(B.objs.map(o=>[o.id,JSON.stringify(o)]));const d=[];for(const[k,v]of ma)if(mb.get(k)!==v)d.push(k);for(const k of mb.keys())if(!ma.has(k))d.push('+'+k);out.push('objs:'+d.length+' '+d.slice(0,4).join(','))}return out}catch(e){return ['? '+String(e.message).slice(0,60)]}}
@@ -97,7 +100,7 @@ const INV=()=>{const o=window.__osp,S=o.S(),out={};
   const reach=e=>{if(!vis(e))return false;const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return false;const t=document.elementFromPoint(x,y);/* or covered by another open dialog stacked on top, which has its own way out (checked too): closing it uncovers this one */return !!t&&(t===e||e.contains(t)||!!t.closest('.pop,#toast,#cmdk')||(!!t.closest('.keys-modal')&&!t.closest('.keys-modal').contains(e)&&!t.closest('.keys-modal').hidden))};
   /* the AI window grows out of its bubble over about half a second: judge it at rest, not mid-animation */{const pn=document.querySelector('#ai-panel .ai-panel');if(pn&&pn.getAnimations)pn.getAnimations({subtree:true}).forEach(a=>{try{a.finish()}catch(e){}})}
   const stuck=[];
-  document.querySelectorAll('.keys-modal').forEach(m=>{if(vis(m)&&![...m.querySelectorAll('[aria-label=Close],[data-pclose],[data-kclose],[data-gclose],[data-ai=close]')].some(reach))stuck.push('#'+m.id)});
+  document.querySelectorAll('.keys-modal').forEach(m=>{if(vis(m)&&/* the map's says Close the map, the brief's is a word, and the question about a site plan is left by its answers */![...m.querySelectorAll('[aria-label^=Close],[data-brief=close],[data-spa=no],[data-pclose],[data-kclose],[data-gclose],[data-ai=close]')].some(reach))stuck.push('#'+m.id)});
   /* a sheet under an open dialog is reachable again once the dialog (which has its own way out, checked above) closes */const ms=document.querySelector('#msheet');if(vis(ms)&&![...ms.querySelectorAll('[data-msheet-close]')].some(reach)&&![...document.querySelectorAll('.keys-modal')].some(vis))stuck.push('#msheet');
   document.querySelectorAll('.pop').forEach(p=>{if(!vis(p))return;const r=p.getBoundingClientRect();if(r.right<4||r.bottom<4||r.left>innerWidth-4||r.top>innerHeight-4)stuck.push('#'+p.id+' off screen')});
   if(o.WALK.on&&!reach(document.querySelector('#v3-walk')))stuck.push('walk with no Exit walk');
@@ -109,7 +112,8 @@ const INV=()=>{const o=window.__osp,S=o.S(),out={};
     if(on.length===1){const t=on[0].dataset.tool,want=o.walkPick&&o.walkPick()?'crosshair'/* picking where to stand for Walk: Select stays lit and the plan shows the crosshair */:t==='select'?'default':t==='pan'?'grab':'crosshair';if(cur!==want)tl.push(`dock ${t} but cursor ${cur}`)}
     /* no dock button lit is only right for the tools that have none (placing from the library, adding a point), which draw with the crosshair */
     else if(on.length===0&&cur!=='crosshair')tl.push(`no dock tool lit but cursor ${cur||'unset'}`)}
-  if(innerWidth<=820){const dl=document.querySelector('#mbar [data-m=draw] span');const lab=dl?dl.textContent.trim():'';if(lab!=='Draw'&&!(on.length===1&&on[0].textContent.trim()===lab))tl.push(`mbar Draw says ${lab}, dock ${on.map(b=>b.dataset.tool)}`);
+  if(innerWidth<=820){const dl=document.querySelector('#mbar [data-m=draw] span');const lab=dl?dl.textContent.trim():'';/* these have no dock button: the bar must name the tool that is really on */const own={walltype:'Wall type',trunk:'Services',beam:'Beam'}[o.tool()];
+    if(own?lab!==own||on.length>0:lab!=='Draw'&&!(on.length===1&&on[0].textContent.trim()===lab))tl.push(`mbar Draw says ${lab}, dock ${on.map(b=>b.dataset.tool)}`);
     const esc=document.querySelector('#esc');if(!o.WALK.on&&on.length===1&&on[0].dataset.tool!=='select'&&esc&&esc.hidden)tl.push(`tool ${on[0].dataset.tool} live with no Done chip`)}
   out.tool=tl;return out};
 const INVK=['err','json','fin','dup','sel','stuck','tool'];
@@ -208,8 +212,10 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     const tidy=async()=>{/* one thing is put away on each pass; with the AI window now often open as well, four passes could run out before it was closed and it stayed over the plan tabs */for(let i=0;i<10;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden,find:!!document.querySelector('#cmdk')&&!document.querySelector('#cmdk').hidden,tutm:!!document.querySelector('#tut-menu')&&!document.querySelector('#tut-menu').hidden}));
         /* Search or the tutorial's chapter list left open by the last step covers the plan tabs (found 1 Dec 2026, once the Tutorial button put the tutorial within the random session's reach) */if(st.find||st.tutm){await ev(pg,()=>{const c=document.querySelector('#cmdk');if(c)c.hidden=true;const t=document.querySelector('#tut-menu');if(t)t.hidden=true});if(i<2)continue}
         if(st.walk){await press(pg,'#v3-walk').catch(()=>{});continue}
-        if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){/* the AI window's own way out first: another Close inside it (its Settings sheet) would not put the window away */const c=m.querySelector('[data-ai=close]')||m.querySelector('[aria-label=Close]');if(c)c.click()}}));await sleep(450);continue}
+        if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){/* the AI window's own way out first: another Close inside it (its Settings sheet) would not put the window away */const c=m.querySelector('[data-ai=close]')||m.querySelector('[aria-label^=Close],[data-brief=close],[data-spa=no]');if(c)c.click()}}));await sleep(450);continue}
         if(st.sheet){await ev(pg,()=>{const g=document.querySelector('#msheet [data-msheet-close]');if(g)g.click()});continue}
+        /* a Move or Rotate that is still in hand is put down first, as a person would with Esc: its copy hangs on the pointer and is not in the plan's history until it is placed. The end plan
+           used to be noted with that copy in it, so redo-all came back one object short now and then (traced 22 Dec 2026) */if(await ev(pg,()=>window.__osp.suHeld?window.__osp.suHeld():false)){await ev(pg,()=>window.__osp.suPutDown());continue}
         break}
       await ev(pg,()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();document.querySelectorAll('.pop').forEach(p=>p.hidden=true);window.__osp.toastOff()})};
     const eFz=pg.errs.length;await tidy();
@@ -254,7 +260,8 @@ async function dragW(pg,a,b,steps=8){const p=await w2s(pg,a[0],a[1]),q=await w2s
 /* an item whose own outline is under its centre on screen */
 const itemPt=async(pg,pred)=>{await frame(pg);return itemPt0(pg,pred)};
 const itemPt0=(pg,pred)=>ev(pg,pred=>{const o=window.__osp,S=o.S(),f=new Function('x','return ('+pred+')(x)');for(const it of S.objs){if(it.t!=='item'||!f(it))continue;const e=document.querySelector(`#plan [data-id="${it.id}"]`);if(!e)continue;const r=e.getBoundingClientRect();if(r.width<10||r.height<10)continue;
-  const x=r.left+r.width/2,y=r.top+r.height/2;const h=document.elementFromPoint(x,y);const c=h&&h.closest('[data-id]');if(c&&c.dataset.id===it.id)return {id:it.id,x,y,ox:it.x,oy:it.y,gid:it.gid||null}}return null},String(pred));
+  const x=r.left+r.width/2,y=r.top+r.height/2;/* not on the section line: a press there takes the line, by design (a door is now picked anywhere in its swing, and one lay on the line the section check draws) */if(S.section&&S.section.a){const q=document.querySelector('#plan').getBoundingClientRect(),wx=o.V.x+(x-q.left)/o.V.k,wy=o.V.y+(y-q.top)/o.V.k,A=S.section.a,B=S.section.b,l2=(B[0]-A[0])**2+(B[1]-A[1])**2||1,t=Math.max(0,Math.min(1,((wx-A[0])*(B[0]-A[0])+(wy-A[1])*(B[1]-A[1]))/l2));if(Math.hypot(wx-A[0]-t*(B[0]-A[0]),wy-A[1]-t*(B[1]-A[1]))*o.V.k<16)continue}
+  const h=document.elementFromPoint(x,y);const c=h&&h.closest('[data-id]');if(c&&c.dataset.id===it.id)return {id:it.id,x,y,ox:it.x,oy:it.y,gid:it.gid||null}}return null},String(pred));
 async function inspTab(pg,k){/* 5.0.0 test 29: Underlay opens from the menu, not a tab */if(k==='und'){if(await ev(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden))return;await menu(pg,'m-undp');if(!await waitF(pg,()=>!document.querySelector('#d-insp').hidden&&!document.querySelector('#p-und').hidden,null,3000))throw new Error('Underlay panel did not open from the menu');return}
   if(await ev(pg,()=>document.querySelector('#d-insp').hidden))await press(pg,'#t-insp');await press(pg,'#tab-'+k);if(!await waitF(pg,k=>!document.querySelector('#p-'+k).hidden,k,2000))throw new Error('tab '+k+' did not show')}
 async function typeInto(pg,sel,text,key='Enter'){const c=await press(pg,sel);await ev(pg,s=>{const e=document.querySelector(s);if(e&&e.select)e.select()},sel);await pg.keyboard.type(text,{delay:0});if(key)await pg.keyboard.press(key);await sleep(80);return c}
@@ -345,7 +352,7 @@ async function gInject(b,add){const P=ID+'xs-';const pg=await openPage(b,'deskto
     await T('ui-room','desktop: a payload typed as a room name (inspector) shows literally on the plan and in the schedule',async()=>{
       const rid=await ev(pg,()=>{const o=window.__osp,r=o.S().objs.find(x=>x.t==='room'&&x.name==='Meeting room');o.setSel([r.id]);return r.id});await inspTab(pg,'sel');
       await typeInto(pg,'#p-sel [data-f=name]',XB);await blur(pg);
-      const onPlan=await waitF(pg,([id,s])=>window.__osp.S().objs.find(x=>x.id===id).name===s&&[...document.querySelectorAll('#plan text,#plan tspan')].some(e=>e.textContent.includes(s)),[rid,XB],4000);
+      const onPlan=await waitF(pg,([id,s])=>window.__osp.S().objs.find(x=>x.id===id).name===s&&[...document.querySelectorAll('#plan text,#plan tspan')].some(e=>{/* a name too long for its room is cut with an ellipsis (491, 23 Dec 2026): what is left must still be the typed characters, the < among them */const x=e.textContent;return x.includes(s)||/…$/.test(x)&&x.length>5&&x.includes('<')&&s.startsWith(x.slice(0,-1))}),[rid,XB],4000);
       await inspTab(pg,'sch');const inSch=await lit('#p-sch td,#p-sch th,#p-sch div,#p-sch span',XB);const r=await PWN(pg);
       add(P+'ui-room','desktop: a payload typed as a room name (inspector) shows literally on the plan and in the schedule',!r.pwned&&r.live===base.live&&onPlan&&inSch,{...r,onPlan,inSch})});
     /* mutation: app.js:584 text label `${esc(o.text)}` → `${o.text}` → FAIL confirmed */

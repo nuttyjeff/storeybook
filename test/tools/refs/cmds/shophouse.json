@@ -1,0 +1,129 @@
+[
+{
+"do": "plan",
+"name": "Shophouse row"
+},
+{
+"do": "building",
+"ceiling": 3400,
+"void": 150,
+"slab": 250,
+"parapet": 2000,
+"facade": "colonial",
+"facade_options": {
+"colonial": {
+"win": 1,
+"arch": 1,
+"ww": 900,
+"wh": 2200,
+"ws": 1900,
+"walk": 1,
+"wd": 2200,
+"walk_sides": "front",
+"shc": 0
+}
+},
+"roof": "tilegable",
+"pitch": 28,
+"roof_parapet": "front",
+"parapet_style": "stepped"
+},
+{
+"do": "add_floor",
+"total": 2
+},
+{
+"do": "room",
+"name": "Shophouse 1",
+"x": 0,
+"y": 0,
+"w": 6000,
+"h": 18000,
+"floors": "L1-L2",
+"facade": "colonial",
+"facade_colour": 2
+},
+{
+"do": "room",
+"name": "Shophouse 2",
+"x": 6000,
+"y": 0,
+"w": 6000,
+"h": 18000,
+"floors": "L1-L2",
+"facade": "colonial",
+"facade_colour": 13
+},
+{
+"do": "room",
+"name": "Shophouse 3",
+"x": 12000,
+"y": 0,
+"w": 6000,
+"h": 18000,
+"floors": "L1-L2",
+"facade": "colonial",
+"facade_colour": 1
+},
+{
+"do": "room",
+"name": "Shophouse 4",
+"x": 18000,
+"y": 0,
+"w": 6000,
+"h": 18000,
+"floors": "L1-L2",
+"facade": "colonial",
+"facade_colour": 9
+},
+{
+"do": "room",
+"name": "Shophouse 5",
+"x": 24000,
+"y": 0,
+"w": 6000,
+"h": 18000,
+"floors": "L1-L2",
+"facade": "colonial",
+"facade_colour": 3
+},
+{
+"do": "go_floor",
+"floor": "L1"
+},
+{
+"do": "door",
+"x": 3000,
+"y": 18000,
+"rotation": 0,
+"width": 1200
+},
+{
+"do": "door",
+"x": 9000,
+"y": 18000,
+"rotation": 0,
+"width": 1200
+},
+{
+"do": "door",
+"x": 15000,
+"y": 18000,
+"rotation": 0,
+"width": 1200
+},
+{
+"do": "door",
+"x": 21000,
+"y": 18000,
+"rotation": 0,
+"width": 1200
+},
+{
+"do": "door",
+"x": 27000,
+"y": 18000,
+"rotation": 0,
+"width": 1200
+}
+]

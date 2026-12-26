@@ -2,7 +2,8 @@
 const svg=$('#plan');
 const V={x:-2000,y:-2000,k:0.04};
 let W=800,H=600;
-function resize(){const r=svg.getBoundingClientRect();W=r.width||800;H=r.height||600;applyView()}
+/* hidden behind the 3D and Building views the plan has no size: the last real one is kept, or a floor fitted meanwhile comes out very small */
+function resize(){const r=svg.getBoundingClientRect();if(r.width&&r.height){W=r.width;H=r.height}else if(!W||!H){W=800;H=600}applyView()}
 function applyView(){if(typeof rotChip!=='undefined'&&rotChip&&!rotChip.hidden)rotChipHide();svg.setAttribute('viewBox',`${V.x} ${V.y} ${W/V.k} ${H/V.k}`);$('#z-val').textContent=Math.round(V.k/0.04*100)+'%'}
 /* ---- north: one angle per plan, clockwise from screen-up; the arrow widget, the Building tab, the Sun bar and the PNG export all read it ---- */
 function setNorth(v,opts={}){v=((Math.round(+v||0)%360)+360)%360;if(v===num(S.north,0)&&!opts.force)return;if(!opts.quiet)checkpoint();S.north=v;markDirty();drawNorth();if(SUN.on&&typeof applySun==='function')applySun();if(!opts.quiet)toast(v===0?'North is up':`North is ${v}° clockwise from up`)}
@@ -35,11 +36,11 @@ function northSVG(cx,cy,r,n){/* arrow for exports, in world units */
 function toWorld(ev){const r=svg.getBoundingClientRect();return[V.x+(ev.clientX-r.left)/V.k,V.y+(ev.clientY-r.top)/V.k]}
 function zoomAt(f,sx,sy){/* 0.0002 shows about 7 km across a desktop screen (was 700 m, too little for a 70,000 m² floor) */const nk=Math.max(0.0002,Math.min(2,V.k*f));const wx=V.x+sx/V.k,wy=V.y+sy/V.k;V.k=nk;V.x=wx-sx/nk;V.y=wy-sy/nk;applyView();render()}
 function fit(){if(typeof SU!=='undefined'&&SU)suPushView();if(typeof TUT!=='undefined'&&TUT&&TUT.on)TUT.f.fit=1;
-  const pts=[];S.objs.forEach(o=>{const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});
-  if(S.underlay&&S.underlay.src&&S.underlay.visible!==false){const u=S.underlay;pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp])}
+  const pts=[];S.objs.forEach(o=>{if(lookFar(o))return;const b=objBox(o);pts.push([b.x0,b.y0],[b.x1,b.y1])});
+  if(S.underlay&&S.underlay.src&&S.underlay.visible!==false&&!(S.underlay.map&&pts.length)){const u=S.underlay;pts.push([u.x,u.y],[u.x+u.w*u.mpp,u.y+u.h*u.mpp])}
   {const g=typeof gridBox==='function'?gridBox():null;if(g&&pts.length)pts.push([g.x0,g.y0],[g.x1,g.y1])}
   if(!pts.length){V.k=0.04;V.x=-2000;V.y=-2000;applyView();render();return}
-  const b=bboxPts(pts),padL=(P.lib&&!PHONE()?310:20),padR=(P.insp&&!PHONE()?330:20),padT=60,padB=100;
+  /* clear of the panels, and of the assistant's window while its answer waits as a preview */const b=bboxPts(pts),ai=typeof aiWinPad==='function'&&aiWinPad()||{},padL=Math.max(P.lib&&!PHONE()?310:20,ai.l||0),padR=Math.max(P.insp&&!PHONE()?330:20,ai.r||0),padT=60,padB=100;
   const aw=Math.max(100,W-padL-padR),ah=Math.max(100,H-padT-padB);
   V.k=Math.min(aw/Math.max(1,b.x1-b.x0),ah/Math.max(1,b.y1-b.y0),1);
   V.x=b.x0-(padL+(aw-(b.x1-b.x0)*V.k)/2)/V.k;V.y=b.y0-(padT+(ah-(b.y1-b.y0)*V.k)/2)/V.k;applyView();render();

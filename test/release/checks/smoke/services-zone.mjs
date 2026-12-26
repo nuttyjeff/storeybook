@@ -61,8 +61,8 @@ export const checks=[
    /* a typed level still wins */
    await setT(pg,'sys','dw');await setT(pg,'sd','380');const typed=await ev(pg,()=>window.__osp.svcSpec('dw').sd);await ev(pg,()=>{const o=window.__osp;delete o.P().svc.def.dw});
    const file=await ev(pg,()=>JSON.parse(window.__osp.planJSON()).svz);
-   const back=await ev(pg,()=>{const o=window.__osp,t=o.planJSON();o.openPlanText(t,'zone');return{on:o.svcZoneOn(),svz:o.S().svz}});
-   const old=await ev(pg,()=>{const o=window.__osp,j=JSON.parse(o.planJSON());delete j.svz;o.openPlanText(JSON.stringify(j),'old');return{on:o.svcZoneOn(),has:'svz' in o.S(),chw:o.svcSpec('chw').sd}});
+   const back=await ev(pg,()=>{const o=window.__osp,t=o.planJSON();o.openAnew(t,'zone');return{on:o.svcZoneOn(),svz:o.S().svz}});
+   const old=await ev(pg,()=>{const o=window.__osp,j=JSON.parse(o.planJSON());delete j.svz;o.openAnew(JSON.stringify(j),'old');return{on:o.svcZoneOn(),has:'svz' in o.S(),chw:o.svcSpec('chw').sd}});
    await plan(pg);await toolOn(pg);await setT(pg,'zone','one');await ev(pg,()=>{const o=window.__osp;o.setTool('select');document.activeElement&&document.activeElement.blur&&document.activeElement.blur()});await w(pg,200);
    await pg.keyboard.press('Control+z');await w(pg,300);const un=await ev(pg,()=>window.__osp.svcZoneOn());d.s=[s0,s1,typed,file,back,old,un];
    return fin(pg,d,[s0.zone==='bands'&&s0.chw===380&&!s0.on,s1.zone==='one'&&s1.on&&s1.svz===1&&s1.sa===30&&s1.chw===30&&s1.ct===30&&s1.note,

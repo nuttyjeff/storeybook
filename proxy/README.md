@@ -12,8 +12,9 @@ same git pushes; there is no separate Worker to create or deploy.
 | Only the StoreyBook website (and its preview addresses) may call it; copies opened from a file may not | `ALLOWED_ORIGINS`, `ALLOW_PREVIEWS`, top of the function file |
 | Passcode in the `X-App-Pass` header | secret `APP_PASS` |
 | Models: Claude Haiku 5.5 and Claude Sonnet 5.5; anything else becomes Haiku | `MODELS`, `FALLBACK_MODEL` |
+| Which deployment is answering (the live site or a preview: it sets the models, the specialists and the daily allowance). Never read from the request's Origin | optional setting `SB_DEPLOYMENT`, see below |
 | At most 16,000 tokens per answer, thinking off | `MAX_TOKENS`, `THINKING_OFF` |
-| Per IP address, per day (UTC): 50 quick requests, 5 agent jobs (drawing imports and designs) | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
+| Per IP address, per day (UTC): 50 quick requests, 5 agent jobs (drawing imports and designs). Preview sites only: 300 and 20 | `QUICK_PER_DAY`, `IMPORTS_PER_DAY`, `PREVIEW_QUICK_PER_DAY`, `PREVIEW_IMPORTS_PER_DAY`, kept in the KV namespace `LIMITS` |
 
 A "quick request" is one call to Claude. One question in StoreyBook makes 1 call, plus 1 more when the self-check finds
 problems (Settings > Check its own work, 1 round by default). Requests Anthropic rejects or fails are not counted.
@@ -39,6 +40,19 @@ The menu names below are as I last knew them; Cloudflare renames things from tim
    deployment (or push any change).
 
 Until all three (`LIMITS`, `ANTHROPIC_API_KEY`, `APP_PASS`) are set, the Claude tab says "The shared AI is not set up yet."
+
+### Optional: say which environment is which
+
+Settings > Variables and Secrets > Add, type **Text**, name `SB_DEPLOYMENT`: value `live` for **Production**, `preview` for
+**Preview**. Without it the function decides by the address the request reached (`storeybook.pages.dev` is live,
+`<anything>.storeybook.pages.dev` is a preview), which Cloudflare sets by choosing the deployment. The setting closes one
+gap: a live deployment also has an address of its own (`<hash>.storeybook.pages.dev`), and without the setting a request
+to that address gets the preview allowance.
+
+### When the daily count cannot be written
+
+The request is refused with "could not record this request against the daily limit" and nothing is spent. Cloudflare's
+free plan allows 1,000 KV writes a day for the whole account; past that, the shared AI stops until 8am Singapore time.
 
 ## Test it
 
@@ -94,7 +108,7 @@ Claude Managed Agent as drawing import, on Claude Opus 5.5 at high effort with a
 - It then designs the building, works the layout out with Python and checks it, and answers with the brief and
   StoreyBook commands. StoreyBook runs them as a preview, sets the Brief, checks the result against the brief and its own
   rules, and sends the problems back for one round of fixes (Settings > Check its own work).
-- Each design counts once against the 5 agent jobs a day, shared with drawing imports, and is capped at **$5**
+- Each design counts once against the 5 agent jobs a day (20 on preview sites), shared with drawing imports, and is capped at **$5**
   (`DESIGN_BUDGET_CENTS`). Sessions show in the Claude Console under Managed Agents > Sessions, titled
   "StoreyBook design from requirements".
 
@@ -117,6 +131,8 @@ answer follows `docs/geometry-schema.md`.
 - **Nothing to set up by hand.** On the first import the function creates the agent ("StoreyBook design agent"; an existing "StoreyBook drawing reader" is renamed and updated in place) and
   its environment ("storeybook-drawing-reader") in your Anthropic account and keeps their ids in the `LIMITS` KV
   namespace. If the agent's instructions change in a later release, it updates that agent in place.
+  A preview site has its own agent, "StoreyBook design agent (preview)", with its own sandbox and saved ids, so nothing
+  tried on a preview changes the agent the live site uses.
 - **Managed Agents must be available to your API key's organization** (it is a beta). If it is not, imports fail with
   a message saying the drawing reader could not start; set `IMPORT_MODE` below to keep imports working.
 - **It runs in the background.** The app starts the job, asks every 4 seconds how it is going, and shows the review

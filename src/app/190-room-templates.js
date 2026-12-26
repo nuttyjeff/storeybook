@@ -69,13 +69,13 @@ function tplMake(t,q,x0,y0,roomId){const id=roomId||uid(),wt=P.wall;
 function tplPlace(code,q){const t=tplGet(code);if(!t)return null;if(roofMode){toast('Leave Roof mode to place a room');return null}
   const ub=S.objs.length?unionBox(S.objs.filter(visible)):null,x0=ub?Math.ceil((ub.x1+3000)/100)*100:0,y0=ub?Math.floor(ub.y0/100)*100:0;
   if(t.build&&t.build(q).tooBig){toast(t.fit?t.build(q).notes[0]:'Too many racks and cooling units for one room');return null}
-  if(t.place){/* a template that fits out the room it draws (the conference room) */const room=t.place(q,x0,y0);if(!room)return null;fitBox(unionBox(S.objs.filter(visible)));render();renderInspector();toast(`${t.name} placed to the right of the plan. It is selected: drag it where you want it.`);return room}
-  const m=tplMake(t,q,x0,y0);addObjs([m.room].concat(m.objs),true);fitBox(unionBox(S.objs.filter(visible)));render();
-  toast(`${t.name} placed to the right of the plan. It is selected: drag it where you want it.`);return m.room}
+  if(t.place){/* a template that fits out the room it draws (the conference room) */const room=t.place(q,x0,y0);if(!room)return null;fitBox(unionBox(S.objs.filter(visible)));render();renderInspector();frameNext();toast(`${t.name} placed to the right of the plan. It is selected: drag it where you want it.`);return room}
+  const m=tplMake(t,q,x0,y0);addObjs([wtNew(m.room)].concat(m.objs),true);fitBox(unionBox(S.objs.filter(visible)));render();
+  frameNext();toast(`${t.name} placed to the right of the plan. It is selected: drag it where you want it.`);return m.room}
 function tplUpdate(room,q,code){const t=room&&(TPL[code]||(room.tpl&&TPL[room.tpl.code]));if(!t)return false;if(t.fit)return t.fit(room,q);const b=bboxPts(room.pts);
   if(!(room.pts.length===4&&room.pts.every(a=>(Math.abs(a[0]-b.x0)<1||Math.abs(a[0]-b.x1)<1)&&(Math.abs(a[1]-b.y0)<1||Math.abs(a[1]-b.y1)<1)))){toast('This room has been reshaped or turned, so it cannot be regenerated. Place a new one.');return false}
   if(t.build(q).tooBig){toast('Too many racks and cooling units for one room');return false}
-  checkpoint();const m=tplMake(t,q,b.x0,b.y0,room.id);S.objs=S.objs.filter(o=>o.tp!==room.id);room.pts=m.room.pts;room.tpl=m.room.tpl;m.objs.forEach(o=>S.objs.push(o));
+  checkpoint();const m=tplMake(t,q,b.x0,b.y0,room.id);S.objs=S.objs.filter(o=>o.tp!==room.id);wtRect(room,m.room.pts);room.pts=m.room.pts;room.tpl=m.room.tpl;m.objs.forEach(o=>S.objs.push(o));
   clashDirty=true;sel=new Set([room.id]);markDirty();render();renderInspector();toast(`${t.name} updated: ${(m.B.iw/1000).toFixed(1)} × ${(m.B.ih/1000).toFixed(1)} m`);return true}
 /* save a drawn room and what stands in it as a template in this browser */
 function tplSave(room,name,disc){name=String(name||room.name||'Room').trim().slice(0,60)||'Room';disc=DISC.includes(disc)?disc:'Architecture';const b=bboxPts(room.pts),w=P.wall;

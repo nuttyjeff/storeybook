@@ -1,0 +1,33 @@
+Build an identical building to the new CMPB building in Singapore
+
+-----
+
+AI
+Found 4 photos of "new CMPB building in Singapore" on e-architect.com and architizer.com and dpa.com.sg to work from: "Central Manpower Base Singapore" from the web page "Central Manpower Base, Singapore, Southeast Asia - e-architect" (https://www.e-architect.com/singapore/central-manpower-base-singapore-southeast-asia); "Long side facade with fins and crest panel seen from the field." from the web page "Central Manpower Base (CMPB) by DP Architects - Architizer" (https://architizer.com/projects/central-manpower-base-cmpb/); "Central Manpower Base Singapore Southeast Asia" from the web page "Central Manpower Base, Singapore, Southeast Asia - e-architect" (https://www.e-architect.com/singapore/central-manpower-base-singapore-southeast-asia); "CMPB" from the web page "CMPB | DP Architects" (https://www.dpa.com.sg/projects/cmpb/).
+e-architect.com
+architizer.com
+e-architect.com
+dpa.com.sg
+
+-----
+
+AI
+I compared the model with photos 1 and 2 (e-architect and Architizer, the long side seen from the field) and photos 3 and 4 (e-architect and dpa.com.sg, the entrance). These are the three biggest differences, and I've sent changes for each:
+
+1. **Podium roof:** in the photos it's a thin, dark roof with deep eaves, but mine was a planted terrace with a railing. I removed the planting and the railing and kept the eaves, so the dark band now carries the photos' long horizontal line.
+2. **Fins on the bars:** in the photos they're broad white panels with only narrow dark slots between them. Mine were thin and far apart, so the glass showed. I kept about 38 fins at 2.4 m spacing along the 90 m west bar (90,000 ÷ 38 ≈ 2,400 mm) and made each fin 800 mm wide (was 600) and 1.5 m deep (was 1.2 m). That's as wide as StoreyBook allows: fins must be spaced at least 3 times their width.
+3. **Gold entrance wings:** they were blank sand-coloured boxes. In photos 3 and 4 they have tall glass walls under the gold cladding, so I gave them a sand-coloured panel finish with a ribbon of glass on each floor.
+
+I also lowered the crest block's top floor from 8 m to 5.5 m. In photo 2 it rises only about one storey above the finned bars.
+
+**What hasn't changed:**
+- **Sources:** the web facts still come from e-architect, Architizer, Archello and DP Architects: designed by DP Architects, finished in 2025, about 66,132 m² of floor area.
+- **Still estimated:** the 5 storeys, the 4.2 m floors (5 m on the ground floor), the overall size of about 200 × 56 m, and the fin spacing.
+- **Substitutions:**
+  - The crest panel is perforated gold metal. I used beige stone, and the crest itself can't be drawn.
+  - The folded, faceted roofs of the wings can't be drawn, so the wings are flat-roofed boxes.
+  - The dark end piece at the west end of the finned bar isn't modelled yet.
+- **Inside:** there's still no interior. Any layout added later would be a plausible guess, not the real one.
+
+Checked and corrected 3 times: no clashes, nothing outside its room, doors on walls.
+plan · 3 × building heights · 5 floors added · 1 basement added · 2 × floor L1 · 4 × floor L2 · floor L3 · floor L4 · floor L5 · 3 × floor L6 · 2 × room Basement car park · 2 × room Podium West · 2 × room Podium Centre · 2 × room Podium East · 4 × room Entrance Wing West · 4 × room Entrance Wing East · 3 × room Fin Bar West · 3 × room Glass Link · 8 × room Crest Block · 2 × room Fin Bar East · 6 × on L1 · door · 3 × view building · 9 × room deleted · floor B1 · on B1 · on L3 · on L4 · on L5 · on L6 · on L2

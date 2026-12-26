@@ -404,6 +404,24 @@ value for drawing that the coder chose, not a size, level or clearance from any 
 | `fall` | A fall along a typed straight piece, as 1 in `fall` (40 is 1:40), from 1 to 10,000. Absent means level. With it, `z`, `sd` or `drop` is the level of the **high end**, so changing the fall keeps the upstream end where it is. |
 | `low` | With a fall: which end is lower, `0` the start, absent the end. |
 | `dn` | The ends that drop to the unit under them: `[1]`, `[0]` or `[0,1]` (0 the start, 1 the end). Absent means none. The drop itself is never stored: it is drawn from whatever unit is under that end now (see "Drops to plant and fittings" below). |
+| `bend` | The bend style (21 Dec 2026): `90` square steps and corners (vertical pieces, closed corners, a ball on a pipe), `45` angled fittings, `c` curved. Absent means `90`: every run saved before this opens unchanged. New runs get their system's starting style (`SVC_BEND_DEF`, see "Bend styles" below). |
+
+**Bend styles** (`459-services-bends.js`, owner, 21 Dec 2026). The fittings are worked out each time the plan is drawn, never stored. Where two
+pieces of one run meet in a line at different levels, a `45` run changes level with one 45° piece taking as much length along the run as the
+height it changes (pipes with rounded elbows, ducts mitred), a `c` run with an S of two arcs. Where they meet at one level at an angle, a `c` run
+turns on one arc; a `45` run turning more than 50° turns with two 45° elbows and a short straight. The fitting takes its length from both pieces
+(their solids are cut back); where a piece is too short the fitting is made tighter, down to the square step. Pass under and Pass over move their
+cuts out by half the fitting's length so the dipped piece keeps the clearance of a square step. The clash check reads the fitting in short slices.
+Drawing values, not fitting sizes and not rules: `SVC_BEND_DEF` (pipes and drainage `45`; ducts, cable tray and trunking `c`), inner radius
+`SVC_BEND.r` = 1 x the size across the bend (centre line 1.5 x), 45° turn cut-back `SVC_BEND.x45` = 1 x the size. The plan format stays at
+version 8: `bend` is optional, and a StoreyBook from before draws a run with it as square steps.
+
+**Supports and joints** (`461-services-supports.js`, owner, 21 Dec 2026). In the 3D view only, each run gets hanger rods from the slab soffit (a
+band clamp and one rod on a pipe, a bearer and a rod each side under a duct, cable tray or trunking), flanges round air ducts and couplings round
+pipes. Drawing values, not support spacings or fixing sizes from any code (`SVC_SUP`): rods 2,000 apart on pipes and 2,400 on the rest, plus one
+300 from each end (so near every bend) and one at the middle of each curved turn; flanges every 1,200, couplings every 6,000. Nothing is stored;
+they are never on the plan, in the clash check or in the headroom check. Tags › Services › "Supports and joints (3D)" (`P.layers.sv_sup`) turns
+them off. They are merged into one mesh per material per floor.
 
 **Opening an older file.** A saved run that has `sys` and more than two points is split into its pieces (`svcSplit` in `448-services.js`, called from
 `migratePlan`): the first piece keeps the id, the others get `id-2`, `id-3`, and each keeps the system, section, level, colour, label and group.
@@ -426,9 +444,9 @@ Moving one piece does not move its neighbours: nothing ties them together yet (t
 The table `SVC_SYS` at the top of `src/app/448-services.js`; edit it there. The user's own size and level for a system are kept in `P.svc.def`,
 the last system in `P.svc.sys`, and whether the level is typed as a drop or a height in `P.svc.by`.
 
-The starting levels are three bands, 50 mm apart, so that the three kinds of service do not land on top of each other when first drawn:
+The starting levels are bands, 50 mm apart, so that the kinds of service do not land on top of each other when first drawn:
 air ducts with their top 30 below the slab soffit, pipes 380 (below the deepest duct, 300, plus 50), cable tray and trunking 530 (below the largest pipe,
-100, plus 50). With the starting sizes the three bands are 630 mm deep in all. Systems in one band share a starting level; two of them that cross are
+100, plus 50). The data cable tray starts at 730, 100 under the cable tray (rule ELE-36). With the starting sizes the bands are 780 mm deep in all. Systems in one band share a starting level; two of them that cross are
 separated by hand with Pass under or Pass over. The bands, their order and the gaps are the coder's choice for drawing, **not a coordination standard**;
 they are the owner's to approve as rules later. (The first build gave each of the ten systems its own band. That came to 1,920 mm, more than a ceiling
 space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with no `sys` keeps the 30 below the floor's ceiling it always had.
@@ -445,6 +463,11 @@ space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with
 | `spb` | Sprinkler branch | SPB | diameter 40 | 380 | `#dd77aa` |
 | `ct` | Cable tray | CT | 300 x 100 | 530 | `#e8711a` |
 | `tr` | Cable trunking | TR | 150 x 100 | 530 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+| `dt` | Data cable tray | DT | 100 x 50 | 730 (100 under the power tray: rule ELE-36) | `#0f8a5f` |
+
+`dt` (22 Dec 2026) is for telecommunication and data cables; `ct` and `tr` are for power. Plans from before keep their `ct` and `tr` as they are. The gap between the two
+families (ELE-35) goes by two plan settings the user types: `elec.pv`, the highest voltage of the power cables in V (not rounded; absent: not set), and `elec.pc`,
+`single` or `multi` (absent: not set). Both are cleaned on opening by `elecClean`.
 
 ### Crossings
 
@@ -754,6 +777,8 @@ neither and opens level; an older StoreyBook ignores both and draws the run leve
   layout with the change in it and puts the shared layout back as it was before the change; "Keep shared" closes it. Once per floor per session.
 - **Sanitary fittings.** Library group Sanitary (category `Sanitary`): `WC4070` WC 400 x 700 on the floor, `WB6045` wash basin 600 x 450 on the
   wall at 650, `UR4035` urinal 400 x 350 on the wall at 400 (LIB_V 16). Drawing sizes chosen for this app, not product sizes or code rules.
+- Shop (LIB_V 23): `SHG2490` shelving, both sides 2400 x 900; `SHW2445` shelving against a wall 2400 x 450; `TIL2412` checkout till with belt 900 x 2400;
+  `SHC1870` shop counter with till 1800 x 700; `TRL2410` trolley bay 2400 x 1000. Drawing sizes chosen for this app, not product sizes or code rules.
 
 ## Drops to plant and fittings (backlog items "Drops to plant and fittings" and "Connections compare heights too", 20 Dec 2026)
 
@@ -775,3 +800,39 @@ an older StoreyBook ignores it (the run stops in mid-air above the unit, as it a
 - **Connections compare heights.** A run end over a unit it serves is connected when its own level meets the unit's connection height (within 25 mm,
   rounding only) or through a drop. Otherwise Checks lists it under **Connected on plan only · services** (every floor), with "Drop to it"; a drain
   over a fitting on its own floor is listed there with no button. Open ends is unchanged.
+
+## The AI's services commands (backlog G3, slice 1, 20 Dec 2026)
+
+`458-services-ai.js`, run by `aiRun` (500-ai-commands.js). They make the same objects the tools make by hand; nothing new is stored.
+
+- **service** `{"system","pts",["size":"WxH"|"dia"],["level":{"below_soffit"}|{"above_floor"}],["fall"],["label"],["bend"]}`: one run per straight piece (`svcMake`). `bend` is `90`, `45` or `curved` (default: the system's starting style).
+  `below_soffit` sets `sd`, `above_floor` sets `z` (the underside). Drainage falls 1:60 toward its last point unless `fall` says otherwise (`0` is
+  level); a fall on another system is allowed. In One zone the new pieces' crossings are offset at once, as the tool does.
+- **riser** `{"system","x","y",["size"|"dia"],["from"],["to"]}` (`svcRiserNew`); **device** `{"code","x","y"}`: on the nearest run of its system
+  within `SVC_DEV_REACH` of the run's edge, refused when there is none (a floor trap needs no run); **services_zone** `{"mode":"one|bands"}` (`svz`);
+  **offset_crossings** `{["bend"]}` (`svcOffsetDo`; `bend` sets the style of the pieces that dip); **bends** `{"style",["system"]}` sets `bend` on every piece of the floor or of one system (`svcBendFloorDo`, 492-ease-bends.js); **drop** `{"id",["end"]}`: each end over a unit it serves on plan only gets `dn`.
+- **check services**: the clash, headroom, open ends, connected on plan only and drainage falls checks as text lines, every floor.
+- **Refusals** (approved rules only, named in the message; the whole command is refused and nothing is drawn): SVC-D18, a drainage discharge pipe or
+  stack under 100 mm, or a fall outside 1:20 to 1:60; SVC-D23, a condensate drain (labelled condensate, or ending on an AHU) falling less than 1:100;
+  ARC-51, a run whose lowest underside is under 2,000 above its floor (a drop is not a run).
+
+Library revision 17 adds the **exhaust fan** `EXF` (Plant, a wall item, 400 x 200 x 400, underside 2,300) and the **roof exhaust outlet** `ROUT`
+(Plant, 600 x 600 x 600, placed on the roof). Both take exhaust air ducts (`SVC_PLANT`); a duct meets the fan at its centre (`SVC_DROP_AT`). A
+ceiling-hung unit's connection height is now worked from the ceiling and its `drop`. Sizes and heights are drawing defaults chosen for this app.
+
+## Design review and the issue register (22 Dec 2026)
+
+`474-design-review.js` (engine), `474-review-register.js` (Review tab). No AI. `designReview(opts)` gathers the app's checks on every floor as issues and
+changes nothing; `reviewRound(who)` does the same and writes down what was raised and closed since the round before. Any file adds a check with
+`REVIEW_CHECKS.push({id, disc, run(ctx)})`.
+
+| Name | Value | Meaning |
+|---|---|---|
+| `rv` (plan key) | absent, or `{prio, gap, acc, log, hist}` | The review's part of the plan. Absent until it is used, so older plans are saved as before. Cleaned on opening by `rvClean`. `prio`, `gap` and `acc` follow Undo; `log` and `hist` do not. |
+| `rv.prio` | `{system: 0 to 5}` | Which service moves when two clash: the higher number moves, 0 never moves, absent is 3. Starting values, not a rule. Drainage (`SVC_GIVE.never`) cannot be set. Between equals: the smaller section, then the one drawn later. |
+| `rv.gap` | `{on, list:[{a, b, mm}]}` | Gaps the user typed, between two systems (`*` is any). Off and empty until then; 0 is not checked. No number comes from the app (drafts: `docs/proposals/review.md`). |
+| `rv.acc` | `[{id, why, by, at, txt, disc, floor}]` | Issues accepted, each with a typed reason. |
+| `rv.log`, `rv.hist` | up to 2,000 and 50 | Each issue with the round it was raised (`r0`) and gone (`r1`); each round with who asked, open, raised, closed, accepted. |
+
+AI commands: **check** `{"what":"review",["disc"]}`: the open issues as short lines by discipline, with ids and fix commands. **pass** `{"id","other",["bend"]}`:
+at that one crossing the run that gives way dips under or over the other. A dip that would leave less than the headroom of ARC-51 is put back.

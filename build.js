@@ -48,6 +48,17 @@ function buildLanding(fontCss,rug,poster){const rd=f=>fs.readFileSync(path.join(
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]).filter(i=>!i.startsWith('sbl-'));if(ids.length)throw new Error('book.html: ids without the sbl- prefix: '+ids.join(' '));
   const src='(function(){var CSS='+JSON.stringify(css)+',HTML='+JSON.stringify(html)+',FONTCSS='+JSON.stringify(fontCss||'')+',RUG='+JSON.stringify(rug)+',POSTER='+JSON.stringify(poster||{d:'',p:''})+';\n'+rd('book-head.js')+'\n'+rd('book-raster.js')+'\n'+rd('book-shape.js')+'\n'+rd('book-lamp.js')+'\n'+rd('book-gl.js')+'\n})();\n';
   return esbuild.transformSync(src,{minify:true,target:'es2017',legalComments:'none'}).code}
+/* the site's Content-Security-Policy (security review, 21 Dec 2026): only this site's own script files and the scripts build.js itself writes into the page (named by
+   their hash) may run, so text from a plan file or a web page can never become script, whatever a drawing routine forgets to clean. No eval. Styles may be inline: the app sets
+   them all over. Pictures and requests may go to any https address, because a picture's address can be pasted into the assistant and reference photos come from the
+   web; plain http only to this computer, for Ollama. The header is on the web build only: a header does not exist for a file opened from disk.
+   An inline handler (onclick="...") would be dead under it, so the build stops on one */
+function contentPolicy(html){const hashes=[...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+crypto.createHash('sha256').update(m[1]).digest('base64')+"'");
+  const csp=["default-src 'self'",`script-src 'self' ${hashes.join(' ')}`,"style-src 'self' 'unsafe-inline'",/* the map's tiles by name (293-map-source.js), so the map still works if https: is ever narrowed */"img-src 'self' data: blob: https://tile.openstreetmap.org https:","font-src 'self' data:","media-src 'self' data: blob:",
+    "connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*","worker-src 'self' blob:","object-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'self'"].join('; ');
+  if(csp.length>1900)throw new Error('Content-Security-Policy is too long for a Cloudflare header line');return csp}
+/* inline event handlers in the page's markup, or in markup the app's own files write */
+function inlineHandlers(text){return [...text.matchAll(/<[a-z][^<>]*?\son[a-z]{3,}\s*=\s*\\?["'`$]/gi)].map(m=>m[0].slice(-60))}
 const NOZIP=process.argv.includes("--nozip");
 if(process.argv.includes("--web")){
   const {page,pdfWorker,pdfMain,three,orbit}=splitHead();
@@ -65,7 +76,7 @@ if(process.argv.includes("--web")){
   const min=esbuild.transformSync(appSrc,{minify:true,target:'es2020',legalComments:'none'}).code;
   const vApp=put(`app.${h8(min)}.js`,min);
   /* page: dev-only markup removed, CSS minified, scripts wired */
-  let html=stripDev(page).replace(/<style>([\s\S]*?)<\/style>/g,(_,css)=>'<style>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
+  let html=stripDev(page).replace(/<style( id="plan-style")?>([\s\S]*?)<\/style>/g,(_,id,css)=>'<style'+(id||'')+'>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
   fs.mkdirSync(path.join(dep,'icons'),{recursive:true});for(const s of [180,192,512])fs.copyFileSync(`icons/icon-${s}.png`,path.join(dep,'icons',`icon-${s}.png`));
   put('manifest.webmanifest',JSON.stringify({name:'StoreyBook',short_name:'StoreyBook',description:'A sketchbook for buildings.',start_url:'./',display:'standalone',background_color:'#0b0b0d',theme_color:'#0b0b0d',icons:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}));
   /* the book landing page (owner's decisions, 12 Dec 2026): its own hashed script, cached for a year; a tiny loader in the page, before the app
@@ -91,12 +102,14 @@ if(process.argv.includes("--web")){
   const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding).replace('__POSTER_D__',poster.d).replace('__POSTER_P__',poster.p);
   const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
+  {const bad=inlineHandlers(html).concat(inlineHandlers(stripDev(appParts)),/javascript:/i.test(html+stripDev(appParts))?['a javascript: address']:[]);if(bad.length)throw new Error('inline event handlers do not run under the Content-Security-Policy; use addEventListener or a data- attribute: '+bad.slice(0,5).join(' | '))}
   if(/osp-debug|m-sample|loadSample/.test(html+min))throw new Error('dev-only content leaked into the web build');
   /* the website talks to Claude only through the AI proxy: no API key header, and no key, may reach it */
   if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+min))throw new Error('a direct Anthropic call or an API key leaked into the web build');
   put('index.html',html);
   put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
   put('_headers',[
+    '/*','  Content-Security-Policy: '+contentPolicy(html),
     '/index.html','  Cache-Control: no-cache','/','  Cache-Control: no-cache','/version.json','  Cache-Control: no-store',
     '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rug/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
   put('robots.txt','User-agent: *\nAllow: /\n');

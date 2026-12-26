@@ -2,9 +2,8 @@
    to scan or click; on a phone, where the top bar has no room, it is More › Give feedback and opens the form straight away.
    The link is FEEDBACK_URL in src/app/345-feedback.js, read from there (one place to change it); the code beside it is made by test/tools/feedback-qr.mjs.
    No check here loads the form: every request to it is stopped before it leaves, and counted */
-import {ev,fs} from './_lib.mjs';
-import {TOOLS} from '../../lib.mjs';
-import {createRequire} from 'node:module';
+import {ev,fs,drawn} from './_lib.mjs';
+import {toolFile} from '../../lib.mjs';
 import {qrMatrix,toHex,stored} from '../../../tools/feedback-qr.mjs';
 const SRC=stored(),URL0=SRC.url;
 /* nothing reaches the form's site: stopped here, and listed */
@@ -19,7 +18,7 @@ export const checks=[
 {id:'s-fb-button',name:'Feedback: the top bar has a Feedback button; it opens a menu with the QR code (a link to the form) and "Open the feedback form", both to the one link in a new tab; Escape and a click outside close it; nothing is fetched until a link is clicked. The word Feedback shows from 1440 px wide; narrower it is the icon alone. It is in the bar at every width from 834 px up and never makes the bar taller',open:{viewport:{width:1500,height:900}},
  run:async pg=>{const hits=await guard(pg);const s0=await state(pg);
   /* every width: the button is in the bar, and the bar is no taller than it would be without it (owner, 16 Dec 2026: the button shows on all platforms) */
-  const cutAt=async w=>{await pg.setViewportSize({width:w,height:720});await pg.waitForTimeout(250);const st=await state(pg);return{w,inBar:st.btn,label:st.label,...await ev(pg,()=>{const bar=document.querySelector('header.top'),b=document.querySelector('#b-fb'),d=b.style.display;
+  const cutAt=async w=>{await pg.setViewportSize({width:w,height:720});await pg.waitForTimeout(250);/* the bar is measured in the frame after a resize */await drawn(pg,4);const st=await state(pg);return{w,inBar:st.btn,label:st.label,...await ev(pg,()=>{const bar=document.querySelector('header.top'),b=document.querySelector('#b-fb'),d=b.style.display;
     const h=bar.offsetHeight;b.style.display='none';const bare=bar.offsetHeight;b.style.display=d;return{h,bare}})}};
   const lap=[];for(const w of [834,900,1024,1280,1366,1440])lap.push(await cutAt(w));const n0=lap[3];await pg.setViewportSize({width:1500,height:900});await pg.waitForTimeout(200);
   await pg.click('#b-fb');await pg.waitForTimeout(150);const s1=await state(pg);
@@ -36,7 +35,7 @@ export const checks=[
     &&!s2.open&&s2.exp==='false'&&s3.open&&s3.focusIn&&!s4.open&&s4.focusBtn&&!s5.open&&tab&&went[0][1]===URL0&&hits.length===0&&!s6.open&&pg.pe.length===0;
   return{pass,detail:{url:URL0,s0,lap,s1:{...s1,text:s1.text.slice(0,90)},closed:{esc:!s2.open,exp:s2.exp,keyOpen:s3.open,focusIn:s3.focusIn,focusBack:s4.focusBtn,outside:!s5.open,afterLink:!s6.open},went,hits,pe:pg.pe.slice(0,3)}}}},
 {id:'s-fb-qr',name:'Feedback: the QR code on the page reads back as the feedback link (drawn to a canvas and read with jsQR), black on white with a quiet zone of four squares in a light and a dark theme, and the stored code is the code for the stored link',
- run:async pg=>{await guard(pg);await pg.addScriptTag({path:createRequire(TOOLS).resolve('jsqr/dist/jsQR.js')});await pg.click('#b-fb');await pg.waitForTimeout(150);
+ run:async pg=>{await guard(pg);await pg.addScriptTag({path:toolFile('jsqr/dist/jsQR.js')});await pg.click('#b-fb');await pg.waitForTimeout(150);
   const read=()=>ev(pg,async()=>{const s=document.querySelector('#fb-qr svg'),ps=[...s.querySelectorAll('path')].map(p=>getComputedStyle(p).fill),vb=s.viewBox.baseVal;
     /* the squares of the code: the dark path's own box against the picture's */
     const bb=s.querySelectorAll('path')[1].getBBox();

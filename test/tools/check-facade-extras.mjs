@@ -3,8 +3,8 @@
    12 Dec 2026: the walkway on chosen sides (wside): the front-finding rule, front only, a plan saved before sides existed, the panel's toggles, closed corners, the AI's walk_sides.
      SB_OUT=$PWD/out node build.js && node test/tools/check-facade-extras.mjs [dev build .html]      (SB_PHONE=1: on an emulated phone)
    One line per assertion; exit 0 when all pass, 1 otherwise. */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';
-const here=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..'),req=createRequire(path.join(process.env.SB_TOOLS||(fs.existsSync(path.join(here,'node_modules'))?path.join(here,'node_modules'):'/home/user/storeybook/node_modules'),'x.js')),{chromium}=req('playwright');
+import {fileURLToPath} from 'node:url';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
+const here=path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))),'../..'),req=createRequire(path.join(process.env.SB_TOOLS||(fs.existsSync(path.join(here,'node_modules'))?path.join(here,'node_modules'):'/home/user/storeybook/node_modules'),'x.js')),{chromium}=req('playwright');
 const outDir=process.env.SB_OUT||path.join(here,'out'),app=process.argv[2]||process.env.SB_APP||path.join(outDir,fs.readdirSync(outDir).find(f=>/^StoreyBook v[\d.]+\.html$/.test(f)));
 /* mesh counts of the default scene below on the code before walk and arch were added (measured 11 Dec 2026): any change means a building that does not use them now looks different */
 const BEFORE={bld:128,d3:57};
@@ -12,6 +12,9 @@ const BEFORE={bld:128,d3:57};
 const ROW={bld:154,d3:67},rowCmds=walk=>[{do:'plan',name:'Row'},{do:'building',ceiling:3200,void:600,slab:200,parapet:0,facade:'colonial',roof:'tilegable',facade_options:{colonial:{win:1,arch:1,walk,sp:5000,ws:2500}}},{do:'add_floor',total:3},...[0,1,2,3,4].map(i=>({do:'room',name:'Shop '+(i+1),x:i*5000,y:0,w:5000,h:16000})),{do:'door',x:7500,y:16000,width:1200}];
 /* a plan saved before the walkway's sides existed (walk on, no wside): mesh counts measured 12 Dec 2026 on the code just before sides were added. walk2: the plan of part 2 below; row: rowCmds(1) */
 const OLD={walk2:{bld:170,d3:117},row:{bld:200,d3:113}};
+/* 22 Dec 2026, two changes on purpose, and nothing else (the same plans without their door count 116, 140 and 142 before and after): a door in an outside wall of the shared layout
+   is drawn on the ground floor only, 4 pieces less on each of the two upper floors, and a door behind the walkway is drawn shut, 1 piece more */
+const UP=2*4,SHUT=1;BEFORE.bld-=UP;ROW.bld-=UP;OLD.walk2.bld+=SHUT;OLD.walk2.d3+=SHUT;OLD.row.bld+=SHUT-UP;OLD.row.d3+=SHUT;
 let bad=0;const ok=(c,msg)=>{console.log((c?'PASS ':'FAIL ')+msg);if(!c)bad++};const PHONE=!!process.env.SB_PHONE;
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const open=async()=>{const pg=await(await b.newContext(PHONE?{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1400,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.goto('file://'+app+'#osp-debug');await pg.waitForFunction(()=>window.__osp&&window.__osp.S&&window.__osp.facWinPic);await pg.waitForTimeout(600);pg.errs=errs;return pg};

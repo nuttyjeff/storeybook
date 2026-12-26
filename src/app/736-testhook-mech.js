@@ -1,0 +1,2 @@
+/* ================= test hook: the service router and the design of whole systems ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{svcRouteFloor:o=>svcRouteFloor(o),designServices:o=>designServices(o||{}),dsSupply:()=>dsSupply(),dsAmslSet:v=>dsAmslSet(v),dsDrainNet:()=>dsDrainNet(),dsStacks:()=>dsStacks(),dsStackOf:o=>dsStackOf(o),designSteps:()=>DESIGN_STEPS,reviewChecks:()=>REVIEW_CHECKS,dsKind:n=>dsKind(n),dsMissing:k=>dsMissing(k),dsSet:()=>DS_SET,dsButton:(k,f)=>dsRun(k,f)});/*@end-dev-only*/

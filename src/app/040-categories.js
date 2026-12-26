@@ -1,5 +1,5 @@
 /* ================= categories ================= */
-const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',Sanitary:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
+const CATS={Workstation:'ws',Seating:'seat',Meeting:'meet',Storage:'store',Pantry:'pantry',Sanitary:'pantry',IT:'it',Electrical:'it',Equipment:'equip',Lounge:'soft',Bedroom:'soft',Partition:'part',Door:'door',Window:'win',Column:'col',Beam:'beam',Ceiling:'ceil',Core:'core',Site:'site',Carpentry:'carp',Plant:'equip',Custom:'custom'};
 /* built-in joinery drawn with the Carpentry tool (stage 2 of the conference room work): an ordinary item with shape 'carp'; see 444-carpentry.js */
 const isCarp=o=>!!o&&o.t==='item'&&o.shape==='carp';
 /* ceiling items: lights, services, sensors, cameras, hanging acoustic panels. Per floor, like furniture */
@@ -24,7 +24,9 @@ const isSite=o=>!!o&&((o.t==='wall'&&!!o.site)||(o.t==='item'&&o.cat==='Site'));
 function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.shape||'')}
 /* a floor trap is a device that stands on the floor and sits on no run */
 function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
-const isBldObj=o=>isCore(o)||isSite(o)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||isRiser(o);
+/* a single parking lot carries the Site tag but belongs to the floor it is placed on, a basement as well as the ground */
+const isLot=o=>!!o&&o.t==='item'&&o.shape==='parking';
+const isBldObj=o=>isCore(o)||(isSite(o)&&!isLot(o))||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
 /* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */
@@ -37,6 +39,8 @@ const isCol=o=>!!o&&o.t==='item'&&(o.shape==='col'||o.shape==='colr');
 function makeColumn(round,w,d,x,y,det){const o={id:uid(),t:'item',code:round?'CR'+Math.round(w):'C'+Math.round(w)+(Math.abs(w-d)>5?'x'+Math.round(d):''),name:round?`Round column ${Math.round(w)}`:`Column ${Math.round(w)} x ${Math.round(d)}`,cat:'Column',shape:round?'colr':'col',w:Math.round(w),d:Math.round(round?w:d),h:0,a:0,seats:0,cf:0,cb:0,nests:false,rate:null,pts:null,x:Math.round(x),y:Math.round(y),r:0,gid:null,label:''};if(det)o.det=true;return o}
 /* doors and windows sit in walls, belong to the floor layout and live on the Doors and windows layer */
 const isOpening=o=>!!o&&o.t==='item'&&(o.cat==='Door'||o.cat==='Window'||/^door/.test(o.shape||'')||o.shape==='window');
+/* a door, in the library or on the plan: it takes the direction of the wall it is put on, as a window does (Alt places it freely) */
+const isDoorish=o=>!!o&&(o.cat==='Door'||/^door/.test(o.shape||''))&&o.shape!=='set';
 const isWin=o=>!!o&&o.t==='item'&&o.shape==='window';
 const catCls=c=>'cat-'+(CATS[c]||'custom');
 

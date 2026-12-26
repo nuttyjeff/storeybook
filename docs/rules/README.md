@@ -7,11 +7,11 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 | File | Rules in use | Not read |
 |---|---|---|
 | architecture.md | 65 | 1 |
-| electrical-security.md | 50 | 1 |
+| electrical-security.md | 52 | 1 |
 | mechanical.md | 47 | 3 |
 | civil-structural.md | 70 | 0 |
 | quantity-surveying.md | 43 | 13 |
-| **Total** | **275** | **18** |
+| **Total** | **277** | **18** |
 
 ## Who owns these files
 
@@ -59,3 +59,7 @@ For cost, RLB is the only publisher whose current Singapore-dollar rates were re
 - **MEC-26** refuse output: 30 for retail and 200 for restaurants, with no unit recorded.
 - **ARC-11**: called corridor widths in the notes, but the source table is titled "Minimum width of exits".
 - **Toilets (architecture):** NEA's text asks for at least one male and one female WC in every listed place; its tables allow one unisex WC for the smallest malls and food places.
+
+## Rules the AI has not been scored on yet
+
+When a rule file changes, the app's own layouts, checks and cost plan, and the design team, follow it at once. The AI specialist in the chat is different: a change to what it reads is scored first. If `docs/rules/scored/<discipline>.txt` is there, that is the text the specialist was last scored on, and it keeps using it until the new text is scored (Monday runs, `SB_AINEXT=1`). The build prints HELD for each such file. After scoring, delete the `.txt` file and the AI follows the rule file again.

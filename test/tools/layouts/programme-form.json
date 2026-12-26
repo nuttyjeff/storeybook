@@ -1,0 +1,19 @@
+{
+ "name": "Layout: from the requirements form",
+ "optional": true,
+ "request": "Design the building these requirements describe.",
+ "attach": ["../../release/fixtures/requirements-form.xlsx"],
+ "expect": {
+  "storeys": [3, 3],
+  "gfa_m2": [10656, 14417],
+  "rooms": [
+   {"label": "Auditorium", "match": "audit", "count": 1, "area_m2": 360, "tol": 0.25},
+   {"label": "Ops room", "match": "ops|operation", "count": 2, "area_m2": 120, "tol": 0.25},
+   {"label": "Meeting room", "match": "meet", "count": 16, "area_m2": 25, "tol": 0.25},
+   {"label": "General store", "match": "store", "count": 2, "area_m2": 40, "tol": 0.25},
+   {"label": "Data hall", "match": "data|server", "count": 1, "area_m2": 30, "tol": 0.3},
+   {"label": "Bunk room", "match": "bunk|dorm|accommodation|bed", "count": 20, "area_m2": 20, "tol": 0.3}
+  ]
+ },
+ "sources": "The example answers in test/release/fixtures/requirements-form.xlsx, and the form's own sheet 8 programme as StoreyBook's Programme panel works it out (progCalc): 3 storeys above ground, GFA 12,537 m² (checked within 15 percent against the rooms' area, which leaves out walls), auditorium 360 m², 2 operations rooms of 120 m², 16 meeting rooms of 25 m², 2 stores of 40 m², 30 m² of server white space, 80 beds in 4-bed rooms (20 rooms, 400 m² of room area). The form's norms are marked placeholder in the form, so areas are held to 25 to 30 percent. Optional: attaching a form to the Claude tab goes to the design agent, a longer and costlier route than a chat build; it runs only when named."
+}

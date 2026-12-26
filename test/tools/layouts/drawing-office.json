@@ -1,0 +1,20 @@
+{
+ "name": "Layout: office from a drawing",
+ "request": "Build this floor plan from the attached drawing, on one floor. The building is 24 m by 12 m.",
+ "attach": ["../../detect/synth/office-cad.png"],
+ "expect": {
+  "floor_m": [24, 12],
+  "storeys": [1, 1],
+  "rooms": [
+   {"label": "Open office", "match": "open", "count": 2, "area_m2": 30, "tol": 0.15},
+   {"label": "Office", "match": "office", "count": 3, "area_m2": 24, "tol": 0.15},
+   {"label": "Meeting", "match": "meet", "count": 1, "area_m2": 24, "tol": 0.15},
+   {"label": "Store", "match": "store|storage", "count": 1, "area_m2": 24, "tol": 0.15},
+   {"label": "Corridor", "match": "corridor|passage", "count": 1, "area_m2": 48, "tol": 0.15},
+   {"label": "Pantry", "match": "pantry|kitchen", "count": 1, "area_m2": 20, "tol": 0.15},
+   {"label": "WC", "match": "\\bwc\\b|toilet|washroom", "count": 2, "area_m2": 20, "tol": 0.15}
+  ],
+  "adjacent": [["Pantry", "WC"], ["Meeting", "Office"], ["Office", "Corridor"]]
+ },
+ "sources": "The drawing is the synthetic floor plan test/detect/synth/office-cad.png (made by test/detect/gen.mjs; its rooms in centre-line coordinates are in gen.mjs, layout 'office'). Rooms, sizes and neighbours are the drawing's own. The request gives the overall size, as a user who knows it would."
+}

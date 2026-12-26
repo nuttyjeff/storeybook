@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(f/barlow-500.woff2);font-weight:500}@font-face{font-family:B;src:url(f/barlow-400.woff2);font-weight:400}@font-face{font-family:C;src:url(f/barlow-condensed-600.woff2);font-weight:600}@font-face{font-family:C;src:url(f/barlow-condensed-500.woff2);font-weight:500}
+*{box-sizing:border-box;margin:0}body{background:#05080c;overflow:hidden;color:#f4efe6;font-family:B}#s{position:absolute;inset:0;overflow:hidden}
+.l{position:absolute;inset:0;overflow:hidden;opacity:0}.l>img.p{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scrim{position:absolute;inset:0}.t{position:absolute;opacity:0}.t b{display:block;font:600 1em/1.02 C;letter-spacing:-.005em}.t i{display:block;font:400 .4em/1.35 B;color:#d9d2c5;margin-top:.45em}
+.chip{position:absolute;opacity:0;font:500 33px/1 B;letter-spacing:.005em;padding:17px 26px;border-radius:99px;background:rgba(8,14,22,.72);border:1.5px solid rgba(255,255,255,.28)}
+.chip.gold{background:#e8b364;color:#1b1206;border:0;font-weight:500;font-size:40px}
+.card{position:absolute;overflow:hidden;border-radius:26px;box-shadow:0 40px 110px rgba(0,0,0,.65),0 0 0 1.5px rgba(255,255,255,.14);background:#1c222a}
+.dev{position:absolute;background:#0b0e12;box-shadow:0 50px 110px rgba(0,0,0,.6),0 0 0 2px #3a424c}.dev img{display:block;width:100%;height:100%;object-fit:cover}
+</style><div id="s"></div><script>
+const Q=new URLSearchParams(location.search),TALL=Q.get('f')==='tall',W=TALL?1080:1920,H=TALL?1920:1080,F=TALL?'tall':'wide';const s=document.getElementById('s');
+const cl=x=>Math.max(0,Math.min(1,x)),E=x=>{x=cl(x);return x*x*(3-2*x)},O=x=>1-Math.pow(1-cl(x),3),win=(t,a,b,i=.6,o=.5)=>Math.min(E((t-a)/i),E((b-t)/o)),L=(a,b,k)=>a+(b-a)*k;
+const el=(p,c,h='',st='')=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;e.style.cssText=st;p.appendChild(e);return e};
+const px=(e,o)=>{for(const k in o)e.style[k]=typeof o[k]==='number'&&k!=='opacity'?o[k]+'px':o[k];return e};
+const layer=(img,scr)=>{const l=el(s,'l',img?`<img class=p src="${img}">`:'');if(scr)el(l,'scrim','','background:'+scr);return l};
+const foot='linear-gradient(0deg,rgba(4,7,11,.88) 0%,rgba(4,7,11,.55) '+(TALL?'26%':'24%')+',rgba(4,7,11,0) '+(TALL?'52%':'50%')+')';
+const X=TALL?70:110,TS=TALL?104:112;const titles=[];
+const title=(p,a,b,h,sub,o={})=>{const e=el(p,'t',`<b>${h}</b>${sub?`<i>${sub}</i>`:''}`);px(e,Object.assign({left:X,right:TALL?60:'auto',maxWidth:TALL?'none':1340,bottom:TALL?210:92,fontSize:TS},o));titles.push([e,a,b])};
+// 1 book
+const L1=layer(`f/poster-${F}.webp`,'radial-gradient(ellipse at 45% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 100%)');title(L1,1.6,6.2,'Every building<br>begins with a story.');
+const K="background:radial-gradient(ellipse at 50% 40%,#22324a 0%,#0c131d 60%,#070b11 100%)",cap=TALL?{left:70,top:90}:{left:110,top:70},soon=(p,a,b,tx,o)=>{const e=px(el(p,'chip gold',tx||'Coming soon'),o||cap);titles.push([e,a,b,1]);return e};
+const cur0=(p,z)=>TALL?el(p,'','','position:absolute;opacity:0;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(143,182,230,.35);border:5px solid #cfe2fa'):el(p,'','<svg width="60" height="60" viewBox="0 0 24 24"><path d="M4 2l15 11-6.5 1L16 21l-3 1.4-3.4-7L5 19z" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>','position:absolute;opacity:0;margin:-6px 0 0 -10px');
+// 2 the brief, typed into the app's own window
+const L2=layer('',''),kt=TALL?2:1.27,TB=TALL?[400,736]:[860,692],TP=TALL?[140,385]:[1920-90-860*1.27,100];L2.style.cssText+=K;const team=el(L2,'card','<img style="display:block;width:100%;height:100%">');px(team,{left:TP[0],top:TP[1],width:TB[0]*kt,height:TB[1]*kt});const curT=cur0(L2);
+const Q0='“Design an eight-storey office of 9,600 m² for 600 people on a 60 x 40 m site”';
+if(!TALL){const o={bottom:'auto',top:330,maxWidth:560};title(L2,7.2,12.0,'Say what<br>you want.',Q0,o);title(L2,12.6,14.9,'Worked out,<br>step by step.','By StoreyBook itself: no AI in this run.',o)}
+if(TALL)title(L2,7.2,14.9,'Say what you want.','StoreyBook works it out in steps. No AI in this run.',{bottom:'auto',top:200,fontSize:92});
+soon(L2,7,15);const fast=el(L2,'chip','15 seconds, sped up');px(fast,TALL?{right:70,top:92}:{left:110,top:900});titles.push([fast,12.7,14.9,1]);
+// 3 what it made
+const L3=layer(' ',foot),L3b=layer(' ',foot);title(L3,16.4,20.0,'A brief becomes<br>a building.','Eight storeys on the 60 x 40 m site.');title(L3b,20.6,23.0,'Rooms, structure,<br>services.','One floor, with the ceiling lifted off.');soon(L3,15.8,20.1);soon(L3b,20.2,23.1);
+// 4 plan
+const L4=layer(' ',foot);const flat=el(L4,'','<img src="f/s2d.png">','position:absolute;overflow:hidden');{const S0=[335.9,159.8,1248.2,820.4],D=TALL?[85,661,909,598]:[464,215,991,652],q=D[2]/S0[2];px(flat,{left:D[0]-4,top:D[1]-4,width:D[2]+8,height:D[3]+8});px(flat.firstChild,{position:'absolute',width:1920*q,left:-S0[0]*q+4,top:-S0[1]*q+4})}
+title(L4,23.8,27.0,'Or draw it yourself.');soon(L4,23.6,31.8,'New sample office: coming soon');title(L4,27.6,31.8,'From plan to 3D, at once.','If you know SketchUp, you know StoreyBook.');
+// 5 counts
+const L5=layer(' ','rgba(5,8,12,.74)');const cs=TALL?2.55:1.95;const mk=(src,y,h,w=310)=>{const c=el(L5,'card',`<img src="${src}" style="position:absolute;left:0;width:${w*cs}px;top:${-y*cs}px">`);px(c,{width:w*cs,height:h*cs});return c};
+const c1=mk('ui/p-sch.png',50,146),c2=mk('ui/p-fire.png',478,210);title(L5,32.8,37.2,'Seats, areas and checks.','Worked out for you as you draw.',TALL?{}:{bottom:'auto',top:380,maxWidth:760});
+// 6 services
+const L6=layer(' ',foot);title(L6,38.3,42.7,'Then the services.','Ducts, pipes, sprinklers and cable trays.');
+const L7=layer(' ',foot);const im7=document.createElement('img');im7.className='p';L7.insertBefore(im7,L7.children[1]);const cc=TALL?2.75:2.05;const cA=el(L7,'card',`<img src="ui/c-before.png" style="display:block;width:${310*cc}px">`),cB=el(L7,'card',`<img src="ui/c-after.png" style="display:block;width:${310*cc}px">`);const cpos=TALL?{left:(1080-310*cc)/2,top:170}:{right:110,top:110};px(cA,cpos);px(cB,cpos);
+const cur=el(L7,'','<svg width="64" height="64" viewBox="0 0 24 24"><path d="M4 2l15 11-6.5 1L16 21l-3 1.4-3.4-7L5 19z" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>','position:absolute;opacity:0');const ring=el(L7,'','','position:absolute;opacity:0;border:4px solid #9cc4f2;border-radius:50%');
+title(L7,43.6,46.7,'A clash? Found.');title(L7,47.5,49.4,'Fixed in one click.');
+// 7 bends
+const L8=layer(' ',foot);soon(L8,49.8,53.8);title(L8,50.0,53.8,'Bends and hangers,<br>like the real thing.');
+// 8 the map
+const LM=layer('',''),LR=layer(' ',foot);LM.style.cssText+=K;const km=TALL?1.78:1.17,mw=(TALL?432:1240)*km,mh=(TALL?768:676.8)*km,kd=TALL?1.78:1.42,dw=(TALL?432:900)*kd,dh=(TALL?768:562.6)*kd,MT=TALL?330:178;
+const mapc=el(LM,'card','<img style="display:block;width:100%;height:100%">'),dlg=el(LM,'card','<img style="display:block;width:100%;height:100%">');px(mapc,{left:(W-mw)/2,top:MT,width:mw,height:mh});px(dlg,{left:(W-dw)/2,top:TALL?MT:180,width:dw,height:dh});const curD=TALL?null:cur0(LM),mt=TALL?{bottom:'auto',top:200,fontSize:84}:{bottom:'auto',left:430,top:62,fontSize:88};
+title(LM,54.5,61.1,TALL?'Draw the land on a map.':'Draw your land on a real map.','',mt);title(LM,61.6,63.7,TALL?'Pick a style and floors.':'Choose the style and the floors.','',mt);title(LR,64.6,67.8,'It rises on your plot.','A first shape to work from.');soon(LM,54.2,63.9);soon(LR,64,67.9);
+const osm=el(s,'chip','© OpenStreetMap contributors');px(osm,TALL?{left:70,bottom:80,fontSize:36}:{right:110,bottom:20,fontSize:32,padding:'13px 22px'});osm.style.zIndex=5;
+// 9 two real buildings
+const low=TALL?foot:'linear-gradient(0deg,rgba(4,7,11,.85) 0%,rgba(4,7,11,.6) 18%,rgba(4,7,11,0) 36%)',LF=layer(' ',low),LQ=layer(' ',low),LC=layer(' ',TALL?foot:'linear-gradient(90deg,rgba(4,7,11,.72) 0%,rgba(4,7,11,.55) 30%,rgba(4,7,11,0) 46%)'),LT=layer('','');title(LT,69,78.0,TALL?'The new CMPB,<br>drawn in StoreyBook.':'The new CMPB, drawn in StoreyBook.','Outside only, modelled from published photos.',TALL?{}:{fontSize:86,maxWidth:1500,bottom:64});soon(LT,68.6,78.0);
+title(LC,79,82.9,'Fusionopolis Connexis,<br>drawn in StoreyBook.','Outside only, from public maps and photos.<br>Map shapes © OpenStreetMap contributors.',TALL?{fontSize:96}:{fontSize:78,bottom:150});soon(LC,78.8,82.9);
+// 8 devices
+const L9=layer('','');L9.style.background='radial-gradient(ellipse at 50% 40%,#22324a 0%,#0c131d 60%,#070b11 100%)';const dv=(src,w,r,b,ratio)=>{const d=el(L9,'dev',`<img src="${src}">`);px(d,{width:w,height:w*ratio,borderRadius:r,padding:b});d.firstChild.style.borderRadius=(r-b)+'px';return d};
+const lap=dv('ui/dev-laptop.png',TALL?900:1010,24,16,.635),pad=dv('ui/dev-ipad.png',TALL?390:350,34,16,1.42),pho=dv('ui/dev-iphone.png',TALL?230:205,38,10,1.72);px(el(lap,'','','position:absolute;background:linear-gradient(#5a6470,#2b323b);border-radius:0 0 26px 26px'),{left:-70,right:-70,bottom:-22,height:24});title(L9,83.6,87.7,'In your browser.<br>Nothing to install.','Laptop, iPad and iPhone.',TALL?{}:{bottom:'auto',top:360,maxWidth:620,fontSize:92});
+// 9 end
+const L10=layer(`f/poster-${F}.webp`,'rgba(4,6,9,.80)');const end=el(L10,'','',`position:absolute;inset:0;display:flex;flex-direction:${TALL?'column':'row'};align-items:center;justify-content:center;gap:${TALL?80:130}px`);
+const eL=el(end,'',`<img src="f/icon-512.png" style="width:120px;border-radius:26px;display:block;${TALL?'margin:0 auto 30px':'margin-bottom:34px'}"><div style="font:600 ${TALL?150:150}px/1 C">StoreyBook</div><div style="font:500 ${TALL?50:52}px/1.3 B;color:#e8b364;margin-top:26px">storeybook.pages.dev</div><div style="font:400 ${TALL?34:30}px/1.4 B;color:#cfc7b8;margin-top:${TALL?20:24}px">Designed by Jeff Ying, BI</div>`,TALL?'text-align:center':'');
+const eR=el(end,'',`<img src="ui/qr.png" style="width:${TALL?460:400}px;display:block;border-radius:22px"><div style="font:500 ${TALL?36:30}px/1 B;text-align:center;margin-top:26px">Scan to open it</div>`);
+const blk=el(s,'','','position:absolute;inset:0;background:#000;opacity:0'),fl=el(s,'','','position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#ffe2ae,#e8a14e 45%,#40260c);opacity:0');
+const cache=new Map();const plate=(sc,t,n)=>`plates/${sc}-${F}/f${String(Math.max(1,Math.min(n,Math.round(t*30)+1))).padStart(4,'0')}.jpg`;
+const setImg=async(i,src)=>{if(i.dataset.s===src)return;i.dataset.s=src;i.src=src;await i.decode().catch(e=>{if(!window.OKMISS)throw new Error('missing '+src)})};
+window.render=async t=>{const J=[];const on=(l,a,b,i=.5,o=.5)=>{const v=win(t,a,b,i,o);l.style.opacity=v;l.style.visibility=v>0?'visible':'hidden';return v>0};
+ for(const[e,a,b,fx]of titles){const v=win(t,a,b,.7,.45);e.style.opacity=v;if(!fx)e.style.transform=`translateY(${(1-O((t-a)/.9))*34}px)`}
+ if(on(L1,-1,7.0,.1,.8)){const i=L1.querySelector('img');i.style.transformOrigin=TALL?'50% 48%':'50% 45%';i.style.transform=`scale(${L(1.03,1.26,E(t/8.4))})`}
+ if(on(L2,6.4,15.6,.7,.5)){const a=O((t-6.8)/1),n=TALL?87:88;px(team,{top:TP[1]+(1-a)*140,opacity:a});const f=t<12.75?1+Math.floor(cl((t-7.8)/3.9)*77):78+Math.floor(cl((t-12.75)/1.75)*(n-78));J.push(setImg(team.firstChild,plate('team',(Math.min(n,f)-1)/30,n)));
+  const bx=TP[0]+(TALL?96:82)*kt,by=TP[1]+(TALL?638:649)*kt,m=E((t-11.7)/.8);px(curT,{left:TALL?bx:L(bx+420,bx,m),top:TALL?by:L(by-260,by,m),opacity:TALL?win(t,12.3,12.95,.25,.2):win(t,11.6,13.3,.3,.3),transform:`scale(${t>12.6&&t<12.8?.84:1})`})}
+ if(on(L3,15.1,20.7,.5,.5))J.push(setImg(L3.querySelector('img'),plate('brief',t-15.2,168)));
+ if(on(L3b,20.0,23.4,.5,.5))J.push(setImg(L3b.querySelector('img'),plate('briefin',t-20,132)));
+ if(on(L4,22.8,32.4,.6,.6)){J.push(setImg(L4.querySelector('img'),plate('plan',Math.max(0,(t-24.4)*1.2),300)));flat.style.opacity=1-E((t-24.4)/.7)}
+ if(on(L5,31.8,37.8,.6,.5)){J.push(setImg(L5.querySelector('img'),plate('plan',(t-24.4)*1.2,300)));L5.querySelector('img').style.transform=`scale(${1+(t-31.8)*.012}) translateY(${(t-31.8)*-5}px)`;const dr=(t-32.6)*-4;const a=O((t-32.6)/1),b=O((t-33.3)/1),w=310*cs;px(c1,{left:TALL?(W-w)/2:W-w-150,top:(TALL?300:150)+(1-a)*150+dr,opacity:a});px(c2,{left:TALL?(W-w)/2:W-w-150,top:(TALL?300+146*cs+50:150+146*cs+70)+(1-b)*150+dr*1.5,opacity:b})}
+ if(on(L6,37.3,43.3,.5,.5))J.push(setImg(L6.querySelector('img'),plate('svc',(t-37.4)*1.2,210)));
+ if(on(L7,42.8,49.8,.5,.5)){const T0=t;t=t+16;const u=t-58.8;J.push(setImg(L7.querySelector('img'),plate('clashA',u,240)));const fx=E((t-63.0)/.5);if(fx>0)J.push(setImg(im7,plate('clashB',u,240)));im7.style.opacity=fx;const a=O((t-59.9)/.8);px(cA,{opacity:a*(1-E((t-63)/.3)),transform:`translateY(${(1-a)*-60}px)`});cB.style.opacity=E((t-63.1)/.3);
+  const cx=(TALL?(1080-310*cc)/2:W-110-310*cc)+64*cc,cy=cpos.top+(757.6-607.7+15)*cc,m=E((t-61.2)/1.3);px(cur,{left:L(cx+420,cx,m)-8,top:L(cy+430,cy,m),opacity:win(t,61.1,63.7,.3,.4),transform:`scale(${t>62.75&&t<62.95?.82:1})`});const r=cl((t-62.8)/.5),R=20+80*r;px(ring,{left:cx-R,top:cy-R,width:2*R,height:2*R,opacity:r>0&&r<1?1-r:0});t=T0}
+ if(on(L8,49.3,54.4,.5,.5))J.push(setImg(L8.querySelector('img'),plate('bends',(t-49.3)*1.3,210)));
+ if(on(LM,53.8,64.2,.6,.5)){const n=TALL?187:207,a=O((t-54)/.9),q=E((t-61.3)/.4);px(mapc,{top:MT+(1-a)*140,opacity:a*(1-q)});J.push(setImg(mapc.firstChild,plate('map',(t-54.5)*(TALL?.93:1.03),n)));px(dlg,{opacity:q});J.push(setImg(dlg.firstChild,`ui/plot-${F}-${t<62.1?0:t<62.8?1:2}.png`));
+  if(curD){const P0=[(W-dw)/2,180],pts=[[61.6,733,99],[62.0,733,99],[62.5,655,172],[62.95,655,172],[63.5,854,493],[70,854,493]];let i=0;while(i<4&&t>pts[i+1][0])i++;const A=pts[i],B=pts[i+1],m=E((t-A[0])/(B[0]-A[0]));px(curD,{left:P0[0]+L(A[1],B[1],m)*kd,top:P0[1]+L(A[2],B[2],m)*kd,opacity:win(t,61.6,64.1,.3,.3),transform:`scale(${Math.abs(t-62.08)<.09||Math.abs(t-62.75)<.09||Math.abs(t-63.65)<.09?.84:1})`})}}
+ if(on(LR,63.8,68.3,.5,.4))J.push(setImg(LR.querySelector('img'),plate('rise',(t-63.8)*1.3,180)));osm.style.opacity=win(t,54.2,68.2,.4,.3);
+ if(on(LF,67.9,73.7,.3,.6))J.push(setImg(LF.querySelector('img'),plate('cmpbF',(t-67.9)*1.2,210)));
+ if(on(LQ,73.1,78.8,.6,.5))J.push(setImg(LQ.querySelector('img'),plate('cmpbQ',(t-73.1)*1.22,210)));on(LT,68,78.8);
+ if(on(LC,78.3,83.4,.5,.5))J.push(setImg(LC.querySelector('img'),plate('connexis',t-78.4,150)));
+ if(on(L9,82.9,88.4,.5,.5)){const T0=t;t=(t-82.9)*1.2+71.9;const a=O((t-72.2)/1.1),b=O((t-72.7)/1.1),c=O((t-73.2)/1.1),d=(t-72)*-3;if(TALL){px(lap,{left:90,top:250+(1-a)*140+d,opacity:a});px(pad,{left:170,top:730+(1-b)*170+d*1.6,opacity:b});px(pho,{left:660,top:900+(1-c)*190+d*2.2,opacity:c})}else{px(lap,{left:790,top:150+(1-a)*120+d,opacity:a});px(pad,{left:1500,top:330+(1-b)*150+d*1.6,opacity:b});px(pho,{left:1340,top:575+(1-c)*170+d*2.2,opacity:c})}t=T0}
+ if(on(L10,87.9,199,.5,.5)){L10.querySelector('img').style.transform=`scale(${L(1.25,1.12,cl((t-88)/8))})`;const a=O((t-88.3)/1.1),b=O((t-88.8)/1.1);px(eL,{opacity:a,transform:`translateY(${(1-a)*40}px)`});px(eR,{opacity:b,transform:`translateY(${(1-b)*40}px)`})}
+ blk.style.opacity=Math.max(1-E(t/1.4),E((t-94.4)/.55));fl.style.opacity=.55*Math.max(0,win(t,67.75,68.7,.2,.75));await Promise.all(J)};
+</script>

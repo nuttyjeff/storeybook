@@ -1,0 +1,11 @@
+{
+ "name": "Services: 2-storey clinic",
+ "request": "Build a 2 storey clinic about 20 m by 12 m, with a waiting area, a reception, consult rooms and toilets on each floor. Then add supply air, return air, sprinklers and drainage to it.",
+ "expect": {
+  "services": {
+   "systems": ["sa", "ra", "spm|spb", "dr"],
+   "risers": true
+  }
+ },
+ "sources": "Systems are the four the request names. The checks are the app's own Checks tab rows: clashes, headroom (rule ARC-51, 2.0 m), open ends, connected on plan only and drainage falls (rule SVC-D18, 1:20 to 1:60), the approved rules in docs/rules. Risers: the request is two storeys, so each system on both floors should have a riser. No other code value is used."
+}

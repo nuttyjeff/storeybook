@@ -90,13 +90,13 @@ export const checks=[
 {id:'s-fall-save',name:'Save and open keep the fall: a drain at 1:40 falling toward its start comes back with fall 40, low 0 and the same level, and Details says it falls 1:40 toward the start; the file holds them',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['d1','dr',[1000,1000],[9000,1000],{sd:30,fall:40,low:0}]}]);
-   const v=await ev(pg,()=>{const o=window.__osp,t=o.planJSON(),j=JSON.parse(t),f=(j.objs||[]).concat(...((j.bld&&j.bld.levels)||[]).map(l=>l.objs||[])).find(x=>x&&x.id==='d1');o.openPlanText(t,'fall');const r=o.byId('d1');return{file:f?[f.fall,f.low]:null,back:r?[r.fall,r.low,r.sd]:null}});d.v=v;
+   const v=await ev(pg,()=>{const o=window.__osp,t=o.planJSON(),j=JSON.parse(t),f=(j.objs||[]).concat(...((j.bld&&j.bld.levels)||[]).map(l=>l.objs||[])).find(x=>x&&x.id==='d1');o.openAnew(t,'fall');const r=o.byId('d1');return{file:f?[f.fall,f.low]:null,back:r?[r.fall,r.low,r.sd]:null}});d.v=v;
    await details(pg,'d1');const note=await ev(pg,()=>(document.querySelector('#p-sel [data-svcfall]')||{}).textContent||'');d.note=note;
    return fin(pg,d,[!!v.file&&v.file[0]===40&&v.file[1]===0,!!v.back&&v.back[0]===40&&v.back[1]===0&&v.back[2]===30,/Falls 1:40 toward the start: 200 mm lower/.test(note)])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 {id:'s-fall-old',name:'A plan saved before falls opens level: its drain has no fall, its Fall box reads level, its plan label has no fall, and its clash and headroom are as they were',
  open:DESK,timeout:120000,
  run:async(pg)=>{const d={};try{await plan(pg);await put(pg,[{run:['d1','dr',[1000,1000],[9000,1000],{sd:30}]}]);
-   await ev(pg,()=>{const o=window.__osp,j=JSON.parse(o.planJSON());o.openPlanText(JSON.stringify(j),'old')});await w(pg,300);const r=(await runs(pg)).find(x=>x.id==='d1');await details(pg,'d1');
+   await ev(pg,()=>{const o=window.__osp,j=JSON.parse(o.planJSON());o.openAnew(JSON.stringify(j),'old')});await w(pg,300);const r=(await runs(pg)).find(x=>x.id==='d1');await details(pg,'d1');
    const box=await ev(pg,()=>{const f=document.querySelector('#p-sel [data-f="fall"]');return f?f.value:null});await ev(pg,()=>{const o=window.__osp;o.selectIds([]);o.draw()});await w(pg,200);
    const lbl=await ev(pg,()=>[...document.querySelectorAll('#plan .svc-lbl')].map(t=>t.textContent));d.v={r,box,lbl};
    return fin(pg,d,[!!r&&r.fall==null&&r.sd===30,box==='level',lbl.includes('DR ø100')&&!lbl.some(t=>/1:/.test(t))])}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
