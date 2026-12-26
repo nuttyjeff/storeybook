@@ -127,7 +127,7 @@ function renderInspector(){fireSel();if(multiMode)multiSync();{const bd=$('#b-de
       <div class="fld" style="margin-top:10px">
       <label class="full">Label on plan<input data-f="label" value="${esc(o.label)}" placeholder="${esc(itemLabel(Object.assign({},o,{label:''})))}"></label>
       <label>Width (mm)<input type="number" data-f="w" value="${r1(o.w)}"></label><label>Depth (mm)<input type="number" data-f="d" value="${r1(o.d)}"></label>
-      <label>Angle (°)<input type="number" data-f="r" value="${r1(o.r||0)}" step="15"></label><label>Height (mm)<input type="number" data-f="h" value="${r1(o.h||0)}"></label>
+      <label>Angle (°)<input type="number" data-f="r" value="${r1(o.r||0)}" step="15"></label><label>Height (mm)<input type="number" data-f="h" value="${r1(o.full&&isDoorItem(o)?doorH(o,lvVal(S.bld,bldLevel(S),'ceiling')):o.h||0)}"></label>
       <label>Centre X (mm)<input type="number" data-f="x" value="${r1(o.x)}"></label><label>Centre Y (mm)<input type="number" data-f="y" value="${r1(o.y)}"></label>
       ${o.shape==='L'?`<label>Leg width (mm)<input type="number" data-f="a" value="${r1(o.a||0)}"></label><span></span>`:''}
       ${canMount(o)?`<label style="align-self:start">Mount<select data-f="mount">${Object.keys(MOUNT_L).map(m=>`<option value="${m}"${m===mountOf(o)?' selected':''}>${MOUNT_L[m]}</option>`).join('')}</select></label>${isCeil(o)?'<span></span>':`<label>Above floor (mm)<input type="number" data-f="z" min="0" step="50" value="${r1(o.z||0)}"></label>`}`:''}

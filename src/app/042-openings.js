@@ -21,8 +21,19 @@ const canFlip=o=>!!o&&(doorLeaf(o)?o.leaf!=='open':o.shape==='door'||!!doorOf(o)
 const doorLeaves=o=>{const n=Math.round(+o.leaves);if(n>=2&&n<=12)return n;return o.leaf==='slide2'?Math.max(2,Math.round(o.w/1500)):o.leaf==='fold'?Math.max(2,2*Math.round(o.w/1200)):o.shape==='door2'?2:1};
 /* the height of the opening, up to a ceiling at cap */
 const doorH=(o,cap)=>o.full?cap:Math.min(cap,Math.max(600,num(o.h,2100)||2100));
+/* the thickness of the wall it stands in, or its own depth if that is more: the leaf of a sliding door hangs on the face of the wall. The walls are worked out once for one drawing */
+let doorRuns=null;function doorWalls(){if(!doorRuns||doorRuns.s!==S.objs||doorRuns.n!==S.objs.length){doorRuns={s:S.objs,n:S.objs.length,r:wallRuns()};queueMicrotask(()=>{doorRuns=null})}return doorRuns.r}
+const doorOn=(o,r)=>{const vx=(r.b[0]-r.a[0])/r.L,vy=(r.b[1]-r.a[1])/r.L,g=(o.r||0)*Math.PI/180;return Math.abs(Math.cos(g)*vy-Math.sin(g)*vx)<0.05&&segDist(o.x,o.y,r.a,r.b)<=60};
+const doorT=o=>!doorLeaf(o)&&!doorOf(o)||!isFinite(o.x)?o.d:doorWalls().reduce((m,r)=>!r.curve&&doorOn(o,r)?Math.max(m,r.t):m,o.d);
+/* how much wall there is beside the opening for the leaf: up to the end of its wall, or the first wall that meets it on the side the leaf is on. [the side it goes to now, the other side] */
+function doorBeside(o){const D=doorDir(o),R=doorWalls(),l=doorLeaf(o),half=doorT(o)/2;return[1,-1].map(k=>{const u=[D.hinge[0]*k,D.hinge[1]*k];let far=0;R.forEach(r=>{if(!r.curve&&doorOn(o,r))[r.a,r.b].forEach(p=>{far=Math.max(far,(p[0]-o.x)*u[0]+(p[1]-o.y)*u[1])})});
+  if(l==='slide'){const p=[o.x+D.into[0]*(half+45),o.y+D.into[1]*(half+45)];R.forEach(r=>{if(r.curve)return;const e=[r.b[0]-r.a[0],r.b[1]-r.a[1]],q=u[0]*e[1]-u[1]*e[0];if(Math.abs(q)<1e-6*r.L)return;const dx=r.a[0]-p[0],dy=r.a[1]-p[1],t=(dx*e[1]-dy*e[0])/q,s=(dx*u[1]-dy*u[0])/q;if(t>0&&s>=0&&s<=1)far=Math.min(far,t-r.t/2)})}return Math.round(Math.max(0,far-o.w/2))})}
+const doorSlides=o=>/^(slide|pocket)$/.test(doorLeaf(o));
+/* its leaf goes to the side with room for it, when nobody has said which */
+function doorFit(o){if(!doorSlides(o))return o;const b=doorBeside(o);if(b[0]<o.w-60&&b[1]>b[0]){if(o.flip)delete o.flip;else o.flip=true}return o}
+const doorNoRoom=o=>{if(!doorSlides(o))return'';const b=doorBeside(o)[0];return b>0&&b<o.w-60?`its leaf is ${fmt(o.w)} wide and there is ${fmt(b)} of wall beside the opening for it`:''};
 /* the room it takes to stand in front of it is only what swings or folds out; a leaf on the face of the wall keeps the wall beside it free */
-function doorZone(o){const w=o.w,d=o.d,k=o.flip?-1:1,z=[],l=doorLeaf(o);if(l==='slide')z.push(rectP(k>0?-w*1.5:-w/2,d/2,k>0?w/2:w*1.5,d/2+60));if(l==='fold')z.push(rectP(-w/2,d/2,w/2,d/2+w/doorLeaves(o)));if(l&&o.cf>0)z.push(rectP(-w/2,d/2,w/2,d/2+o.cf));return z}
+function doorZone(o){const w=o.w,d=doorT(o),k=o.flip?-1:1,z=[],l=doorLeaf(o);if(l==='slide')z.push(rectP(k>0?-w*1.5:-w/2,d/2,k>0?w/2:w*1.5,d/2+60));if(l==='fold')z.push(rectP(-w/2,d/2,w/2,d/2+w/doorLeaves(o)));if(l&&o.cf>0)z.push(rectP(-w/2,d/2,w/2,d/2+o.cf));return z}
 /* a sliding door stands shut, as its symbol shows it; a swing door stands open, as its symbol does */
 const doorStart=o=>doorLeaf(o)?{open:false,a:0}:{open:true,a:Math.PI/2};
 /* its library name and code once it is not the size, or the kind, of its library item */
