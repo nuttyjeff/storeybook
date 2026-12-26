@@ -94,7 +94,7 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
     if(shp==='gate'){const st=M(dark?'#4a5560':'#39424b',{metalness:0.4,roughness:0.5});box(-hw,-hd,hw,hd,H-60,H,st);box(-hw,-hd,hw,hd,80,140,st);box(-hw,-hd,-hw+80,hd,0,H,st);box(hw-80,-hd,hw,hd,0,H,st);
       const n=Math.max(2,Math.round(w/150));for(let i=1;i<n;i++){const x=-hw+i*w/n;box(x-12,-12,x+12,12,80,H-60,st)}return}
     if(shp==='boom'){const pw=Math.min(400,w*0.1);box(-hw,-hd,-hw+pw,hd,0,H,M('#e9e6df'));const n=Math.max(2,Math.round((w-pw)/500));for(let i=0;i<n;i++){const x0=-hw+pw+i*(w-pw)/n;box(x0,-40,x0+(w-pw)/n,40,H-180,H-100,M(i%2?'#f4f4f0':'#d2402f'))}return}
-    if(shp==='parking'){const ln=M('#f2f2ee');box(-hw,-hd,hw,hd,-10,16,M(dark?'#3a3f45':'#5b6168'));box(-hw,-hd,-hw+100,hd,16,22,ln);box(hw-100,-hd,hw,hd,16,22,ln);box(-hw,hd-100,hw,hd,16,22,ln);return}
+    if(shp==='parking'){/* 16 mm over a floor that is drawn forward: from afar it has to be too, or only its shadow is left */const PO=bldView?{}:{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-50},ln=M('#f2f2ee',bldView?{}:Object.assign({},PO,{polygonOffsetFactor:-4,polygonOffsetUnits:-60}));box(-hw,-hd,hw,hd,-10,16,M(dark?'#3a3f45':'#5b6168',PO));box(-hw,-hd,-hw+100,hd,16,22,ln);box(hw-100,-hd,hw,hd,16,22,ln);box(-hw,hd-100,hw,hd,16,22,ln);return}
     if(/guard/.test(nm)){box(-hw,-hd,hw,hd,0,H-250,M('#e8e4dc'));box(-hw-300,-hd-300,hw+300,hd+300,H-250,H,M('#5b6168'));box(-hw*0.75,hd-10,hw*0.75,hd+10,1000,H-600,M('#2c3e50',{metalness:0.3,roughness:0.2}));return}
     if(shp==='round'){cyl(hw,0,H,0,0,M('#c9ccd0'),null,16);cyl(hw,H-180,H-120,0,0,M('#e8b400'),null,16);return}}
   /* cabinet body with fronts (doors or drawers) drawn as panels with seams and handles */
