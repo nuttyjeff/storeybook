@@ -30,7 +30,7 @@ $('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
     if(o&&typeof o==='object'&&!planSizeOk(o,o.name||name,stored)){CAMP.adding=false;return}
     const filed=o&&o.filed;if(o)delete o.filed;const m=migratePlan(o);/* a file from before the wall thickness was kept in the plan: 150 mm, and said once; one kept in this browser had this browser's */const noT=m.plan.wallT===undefined;if(noT)m.plan.wallT=stored?P.wallNew:WALL_T;const tSay=noT&&!stored&&m.plan.bld&&(m.plan.objs.some(q=>q.t==='room'&&!q.nowall)||m.plan.bld.levels.some(l=>(l.base||[]).some(q=>q.t==='room'&&!q.nowall)))?`This file does not say how thick its room walls are, so ${WALL_T} mm is used. Change it in Settings; it is saved in the file from now on.`:'';if(tSay&&m.notes.length)m.notes.push(tSay);if(!o.name)m.plan.name=name.replace(/\.json$/i,'');
     if(!stored&&!more&&!CAMP.adding&&fileOnTab(m,handle,tSay))return true;
-    leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);
+    lineKeep();leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
     pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();discOpen(S.lookDisc);fit();renderInspector();
     dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */twinCheck(curTab,stored,filed);autosave();setStatus();

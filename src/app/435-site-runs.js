@@ -23,6 +23,9 @@ const raisedRooms=()=>S.objs.filter(r=>r.t==='room'&&r.raise>0&&r.pts);
 function itemRaise(o,x,y,R){if(!raiseTakes(o))return 0;let h=0;(R||raisedRooms()).forEach(r=>{if(r.raise>h&&pointInPoly(x==null?o.x:x,y==null?o.y:y,r.pts))h=r.raise});return h}
 const itemLift=(o,x,y,R)=>(+o.z||0)+itemRaise(o,x,y,R);
 /* ---- a drag in 3D: {orig: what moves and where it was, gs: the drawn group of each item, rest: the meshes of the walls, rooms and lines that move with it} ---- */
+/* what goes with a drag: the whole selection with what stands in it, as on the plan. The padlock holds rooms and walls here too, and says so */
+function mv3List(){const all=selList(),l=all.filter(o=>!fixed(o));return{list:l.concat(carried(l)),held:l.length<all.length}}
+/* doors, windows and what hangs on a wall slide along walls only when they are dragged by themselves: with a wall or a room in the drag they go as it goes (seatWindows, 230) */const mv3Seats=m=>m.orig.every(([,o])=>o.t==='item');
 function mv3Take(list,kids,p0,pid){const gs={},rest=[],own=new Set(list.filter(o=>o.t!=='item').map(o=>o.id));kids.forEach(c=>{const id=c.userData.id;if(!id)return;gs[id]=c;if(own.has(id))rest.push([c,c.position.x,c.position.z])});
   const id=(list.find(o=>o.t==='item')||list[0]).id;return{p0,pid,id,orig:list.map(o=>[o.id,clone(o)]),gs:Object.fromEntries(Object.entries(gs).filter(([k])=>!own.has(k))),rest,rsd:raisedRooms().filter(r=>!own.has(r.id)),up:raisedRooms().filter(r=>own.has(r.id)),dx:0,dy:0,moved:false}}
 /* its height on the way: on the raised floor it passes over, or on the one that moves with it */const mv3Lift=(m,o,x,y)=>Math.max(itemLift(o,x,y,m.rsd),itemLift(o,null,null,m.up));

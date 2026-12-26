@@ -11,7 +11,7 @@ const AIC_ON=(()=>{try{const q=new URLSearchParams(location.search).get('aiconne
 /* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file has none */let AIC_LIVE=false;const aiIsP=c=>(c||aiCfg()).prov==='paste';
 const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
 const aiCfg=()=>Object.assign({},AI_DEF,P.ai||{});
-const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase();return S.bld.levels.find(l=>nm[l.id]===k||l.id===n)||null};
+const aiLevelByName=n=>{if(!S.bld)return null;const nm=levelNames(S.bld),k=String(n||'').trim().toUpperCase(),at=k=>S.bld.levels.find(l=>nm[l.id]===k)||null,m=/^(?:L|LEVEL|FLOOR|STOREY)?[ .-]*0*(\d{1,3})$/.exec(k),b=/^(?:B|BASEMENT)[ .-]*0*(\d{1,2})?$/.exec(k);/* a floor is named plainly in other ways too: 1, "Level 1", "ground" */return at(k)||S.bld.levels.find(l=>l.id===n)||(m?at('L'+ +m[1]):b?at('B'+(b[1]?+b[1]:1)):/^(?:THE )?(?:G|GF|GROUND)(?: ?(?:FLOOR|LEVEL|STOREY))?$/.test(k)?at('L1'):null)};
 function aiRoomBy(ref){const r=String(ref||'').trim().toLowerCase();return S.objs.find(o=>o.t==='room'&&(o.id===ref||(o.name||'').toLowerCase()===r))||S.objs.find(o=>o.t==='room'&&(o.name||'').toLowerCase().includes(r))}
 /* numbers from a model are kept within 5 km, so one wild value cannot send the plan off the page */const aiNum=(v,d)=>{const n=+v;return isFinite(n)?Math.max(-5e6,Math.min(5e6,n)):d};
 const aiPts=a=>Array.isArray(a)?a.filter(p=>Array.isArray(p)&&p.length>=2&&isFinite(+p[0])&&isFinite(+p[1])).map(p=>[Math.round(aiNum(p[0],0)),Math.round(aiNum(p[1],0))]):[];
