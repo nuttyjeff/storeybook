@@ -1,24 +1,12 @@
-NOT PASSED: 36 of 39 jobs, commit 3ed65a4, 90.2 min, win32, 9 at a time. 3 passed only when run alone. Not run here: visual (its pictures are from Linux)
+NOT PASSED: 37 of 39 jobs, commit 2c71c10, 90.4 min, win32, 9 at a time. 2 passed only when run alone. Not run here: visual (its pictures are from Linux)
 
-FAIL smoke-2 (12.4 min) RELEASE BLOCKED · 183/184 checks pass · 741s
-    Alone too (0.5 min, computer 6% busy before it) RELEASE BLOCKED · 64/65 checks pass · 30s
-    FAIL s-csp-app: The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant ta
-         {"pdf":true,"png":"Small.png","ollama":1,"before":[],"inject":{"pwned":0,"ev":"blocked","seen":3},"errs":["Not allowed to load local resource: file:///X:"],"csp":"default-src 'self'; script-src 'self' 'sha256-HIviVMJMmC/YlqWG/CTI3mcEQh1qdlB2mF3c9jZdbh8=' 'sha256-bv9Q0Rf7bAZ9Y3ebUmZPD5cCtvt3Gs2dRCfBM40MA7c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"}
-FAIL keys-data (0.3 min) RELEASE BLOCKED · 116/121 checks pass · 18s
-    Alone too (0.6 min, computer 4% busy before it) RELEASE BLOCKED · 180/185 checks pass · 35s
-    FAIL mx-dt-p2-u-cal@su: phone 2D: calibrate from two clicked points 1000 px apart and a typed 8142.857 mm gives 8.14 mm per pixel (SketchUp keys)
-         {"before":21.429,"after":21.4286}
-    FAIL mx-dt-p2-det-whole@su: phone 2D: Detect → whole sheet traces walls and rooms (test threw) (SketchUp keys)
-         precondition: underlay not calibrated
-    FAIL mx-dt-p2-det-undo@su: phone 2D: Undo removes a whole detection in one step (test threw) (SketchUp keys)
-         precondition: nothing detected
-    FAIL mx-dt-p2-det-box@su: phone 2D: Detect → a dragged box traces only inside the box (test threw) (SketchUp keys)
-         precondition: underlay not calibrated
-    FAIL mx-dt-p2-det-remove@su: phone 2D: Remove traced deletes the traced objects and Undo brings them back (test threw) (SketchUp keys)
-         precondition: nothing detected
-FAIL book (58.9 min, alone, computer 2% busy before it) RELEASE BLOCKED · 116/120 checks pass · 3531s
+FAIL layout-ipads (0.9 min) RELEASE BLOCKED · 607/608 checks pass · 55s
+    Alone too (1.2 min, computer 3% busy before it) RELEASE OK · 700/700 checks pass · 69s
+    FAIL mx-ly-ipp13-crash: iPad Pro 12.9: layout run completed
+         did not run alone. Before: page.evaluate: Target crashed at o.<computed> (PC) at ev (PC) at run (PC) at doScreen (PC
+FAIL book (59.1 min, alone, computer 4% busy before it) RELEASE BLOCKED · 116/120 checks pass · 3546s
     FAIL s-book-tassel: the pointer passing through the tassel pushes it gently, and it settles back where it lay; the cover does not move
-         {"pushed":0.334,"after":0.066,"returned":false,"cover":{"phase":"closed","theta":0,"strain":0,"hand":0,"latchOpen":false}}
+         {"pushed":0.334,"after":0.061,"returned":false,"cover":{"phase":"closed","theta":0,"strain":0,"hand":0,"latchOpen":false}}
     FAIL s-book-tassel-drag: s-book-tassel-drag
          s-book-tassel (landing.mjs) threw: Error: timed out after 180s at Timeout._onTimeout (filPC) at listOnTimeout (node:internal/timers:685:17) at process.processTimers (node:internal/timers:618:7)
     FAIL s-book-version: s-book-version
@@ -28,42 +16,43 @@ FAIL book (58.9 min, alone, computer 2% busy before it) RELEASE BLOCKED · 116/1
 PASS layout-other (0.4 min) RELEASE OK · 182/182 checks pass · 24s
 PASS layout-split-desktop (0.4 min) RELEASE OK · 328/328 checks pass · 25s
 PASS layout-small-phones (0.8 min) RELEASE OK · 605/605 checks pass · 1 flaky (passed on a second run) · 49s
-PASS layout-ipads (1.0 min) RELEASE OK · 636/636 checks pass · 59s
 PASS layout-big-phones (1.3 min) RELEASE OK · 792/792 checks pass · 77s
 PASS robust (1.5 min) RELEASE OK · 93/93 checks pass · 88s
 PASS keys-robust (1.5 min) RELEASE OK · 93/93 checks pass · 89s
 PASS smoke-4 (2.7 min) RELEASE OK · 123/123 checks pass · 161s
-PASS smoke-rest (5.0 min) RELEASE OK · 174/174 checks pass · 301s
-PASS functions (6.3 min) RELEASE OK · 426/426 checks pass · 374s
-PASS objects (0.8 min) RELEASE OK · 367/367 checks pass · 44s
-PASS smoke-1 (8.0 min) RELEASE OK · 254/254 checks pass · 1 flaky (passed on a second run) · 477s
-PASS smoke-5 (7.2 min) RELEASE OK · 195/195 checks pass · 434s
-PASS rules-users (8.9 min) RELEASE OK · 150/150 checks pass · 532s
-PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 119s
-PASS phone2d (1.7 min) RELEASE OK · 81/81 checks pass · 98s
+PASS smoke-rest (5.0 min) RELEASE OK · 174/174 checks pass · 300s
+PASS functions (6.2 min) RELEASE OK · 426/426 checks pass · 370s
+PASS smoke-6 (6.0 min) RELEASE OK · 286/286 checks pass · 358s
+PASS smoke-1 (7.9 min) RELEASE OK · 254/254 checks pass · 471s
+PASS objects (0.8 min) RELEASE OK · 367/367 checks pass · 46s
+PASS smoke-5 (7.3 min) RELEASE OK · 195/195 checks pass · 435s
+PASS rules-users (8.7 min) RELEASE OK · 150/150 checks pass · 522s
+PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 120s
+PASS phone2d (1.5 min) RELEASE OK · 81/81 checks pass · 90s
 PASS edit-create (3.0 min) RELEASE OK · 103/103 checks pass · 177s
-PASS views-building (2.6 min) RELEASE OK · 107/107 checks pass · 1 flaky (passed on a second run) · 155s
-PASS data (0.6 min) RELEASE OK · 121/121 checks pass · 33s
-PASS keys-objects (0.9 min) RELEASE OK · 367/367 checks pass · 48s
+PASS views-building (2.6 min) RELEASE OK · 107/107 checks pass · 1 flaky (passed on a second run) · 152s
+PASS smoke-3 (11.1 min) RELEASE OK · 272/272 checks pass · 1 flaky (passed on a second run) · 666s
+PASS keys-objects (0.9 min) RELEASE OK · 367/367 checks pass · 49s
 PASS view3d (2.0 min) RELEASE OK · 95/95 checks pass · 117s
-PASS shell (7.7 min) RELEASE OK · 652/652 checks pass · 458s
-PASS keys-view3d (1.8 min) RELEASE OK · 95/95 checks pass · 102s
-PASS keys-tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 132s
-PASS smoke-7 (10.3 min) RELEASE OK · 283/283 checks pass · 616s
-PASS smoke-8 (9.6 min) RELEASE OK · 179/179 checks pass · 571s
-PASS keys-edit-create (3.2 min) RELEASE OK · 103/103 checks pass · 183s
-PASS keys-shell (6.1 min) RELEASE OK · 652/652 checks pass · 365s
-PASS core (4.5 min) RELEASE OK · 240/240 checks pass · 269s
-PASS smoke-6 (6.0 min) only alone (0.5 min, computer 4% busy before it), so not a fault but the load of 9 jobs at once: s-plans-export
-    LOAD s-plans-export: My plans: thumbnails drawn, Export all / Import round-trip keeps pids and skips newer copies
-         {"rows":2,"thumb":false,"exported":2,"same":{"added":0,"skipped":2},"imp":{"added":1,"skipped":0},"gotPid":"gate-import","th":1,"btns":true}
-PASS smoke-3 (11.1 min) only alone (0.5 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: s-flt-after
-    LOAD s-flt-after: After a whole building: the Review tab does not say the plan has changed, before Accept or after it, and does once a room is drawn; no lift shaft is said to hav
-         {"r":{"pend":true,"rooms":44,"floors":3,"panel":"Finished\n11 s\n\nFinished in 11 s. The result is on the plan as one preview: Accept keeps all of it, Undo takes all of it back.\n\nReport card\nConsultants' notes\nPlay it\nClose\nArchitect\nCore, floors and rooms: 377 pieces drawn\n\t1 s\nShow\n\nC&S engineer\n2 parts: 30 pieces drawn\n\tunder 1 s\nShow\n\nMechanical engineer\n9 parts: 233 pieces drawn\n\t5 s\nAir\nPlumbing\nFire\n\nElectrical engineer\n5 parts: 590 pieces drawn\n\t6 s\nShow\n\nCost consultant\nBill measured, not priced: no cost range or rate is chosen yet. Open it to choose one\n\tunder 1 s\nOpen\n\nStoreyBook's checks\n1 round of review: 8 issues found, 3 closed. No must-fix left\n\t\nOpen\n\nDrawings and report\n39 drawing sheets and the design report, ready to open\n\t\nOpen\n\nThe consultants are AI, not people. Advisory only. A qualified person must check every part of the design before it is used.","log":"The whole building has been designed, stage 1 and stage 2, with no AI, in 11 s.\nArchitecture: the service core, then the floors and rooms from your brief. Then structure, mechanical, plumbing, fire protection and electrical and cost, each by StoreyBook's own steps.\nReview: 8 issues found, 3 closed in 1 round. No must-fix issue left. 0 to look at and 5 small notes.\nBenches clear of the columns: 2 benches were moved, changed or taken out on L2. No place was lost.\nOutside: stone cladding, a starting choice. Change it with Facade in the menu, or under
-PASS keys-views-building (2.4 min) only alone (2.1 min, computer 2% busy before it), so not a fault but the load of 9 jobs at once: mx-vb-p2-E4-fields@su
+PASS shell (7.8 min) RELEASE OK · 652/652 checks pass · 462s
+PASS keys-view3d (1.8 min) RELEASE OK · 95/95 checks pass · 103s
+PASS keys-data (0.3 min) RELEASE OK · 121/121 checks pass · 19s
+PASS keys-tablet-desktop (2.3 min) RELEASE OK · 114/114 checks pass · 135s
+PASS smoke-7 (10.4 min) RELEASE OK · 283/283 checks pass · 620s
+PASS smoke-8 (9.5 min) RELEASE OK · 179/179 checks pass · 570s
+PASS keys-edit-create (3.3 min) RELEASE OK · 103/103 checks pass · 198s
+PASS smoke-2 (13.9 min) RELEASE OK · 184/184 checks pass · 3 flaky (passed on a second run) · 831s
+PASS keys-shell (6.2 min) RELEASE OK · 652/652 checks pass · 368s
+PASS core (4.3 min) RELEASE OK · 240/240 checks pass · 255s
+PASS data (0.6 min) only alone (0.6 min, computer 4% busy before it), so not a fault but the load of 9 jobs at once: mx-dt-p2-open, mx-dt-p2-saveas
+    LOAD mx-dt-p2-open: phone 2D: More → Open file reopens the saved file in a tab identical to the plan that was saved
+         {"via":"f-plan","ownId":false,"diffVsFile":["pid"],"diffVsPlan":["pid"]}
+    LOAD mx-dt-p2-saveas: phone 2D: menu → Save as new file downloads the same plan
+         {"via":"download","first":null,"pickers":[0,0,0],"diff":["pid"]}
+PASS keys-views-building (2.5 min) only alone (2.1 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: mx-vb-p2-E4-fields@su
     LOAD mx-vb-p2-E4-fields@su: phone 2D: Floors tab: Floor to ceiling, Slab, a floor's Floor to floor and North fields apply (SketchUp keys)
-         {"ceiling":3000,"fflText":["FFL +3.95 m · 4.00 m floor to floor · CFA 547 m² · GFA 540 m²","FFL +4.15 m · 4.20 m floor to floor · CFA 547 m² · GFA 540 m²"],"slab":300,"north":{"n":30,"w":"30°"}}
-PASS book-lamp (4.5 min, alone, computer 2% busy before it) RELEASE OK · 65/65 checks pass · 267s
+         {"ceiling":3000,"fflText":["FFL +3.95 m · 4.00 m floor to floor · CFA 547 m² · GFA 540 m²","FFL +4.15 m · 4.20 m floor to floor · CFA 547 m² · GFA 540 m²"],"slab":250,"north":{"n":30,"w":"30°"}}
+PASS book-lamp (4.4 min, alone, computer 5% busy before it) RELEASE OK · 65/65 checks pass · 261s
 PASS book-orbit (1.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 112s
-PASS perf (1.4 min, alone, computer 4% busy before it) RELEASE OK · 116/116 checks pass · 81s
-PASS breathe (0.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 52s
+PASS perf (1.3 min, alone, computer 2% busy before it) RELEASE OK · 116/116 checks pass · 80s
+PASS breathe (0.9 min, alone, computer 2% busy before it) RELEASE OK · 65/65 checks pass · 52s
