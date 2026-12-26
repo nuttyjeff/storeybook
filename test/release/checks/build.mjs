@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -45,6 +45,7 @@ export async function run(){
   try{for(const c of floorCases())R.push(row('b-floors-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-floors','the checks of the list of floors run',false,String(e&&e.message||e)))}
   try{for(const c of readCases())R.push(row('b-brief-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-brief','the checks of what is read from a brief run',false,String(e&&e.message||e)))}
   /* whole jobs as a person's own AI does them, through the connector's server and the tab, with no AI */try{for(const c of await linkedCases())R.push(row('b-ai-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-ai','the checks of a linked AI at work run',false,String(e&&e.message||e)))}
+  /* is it finished: faults planted in a finished building, each named and cured */try{for(const c of await finishCases())R.push(row('b-fin-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-fin','the checks of an honest finish run',false,String(e&&e.message||e)))}
   /* a check file with a slip in it was only named as "could not be loaded" deep in a long run, and its checks went unrun for a night (26 Dec 2026) */
   const slips=['test/release/checks','test/release/checks/smoke','test/release/checks/matrix','test/release/model','test/tools'].flatMap(d=>fs.existsSync(path.join(ROOT,d))?fs.readdirSync(path.join(ROOT,d)).filter(f=>f.endsWith('.mjs')).map(f=>d+'/'+f):[]).filter(f=>spawnSync(process.execPath,['--check',path.join(ROOT,f)],{stdio:'pipe'}).status!==0);
   R.push(row('b15','every check file and test tool can be read by Node',!slips.length,slips.join(', ')));
