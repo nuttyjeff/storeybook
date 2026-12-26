@@ -105,7 +105,7 @@ function bldLabelsMove(){if(!T3||!T3.bldLbl||!T3.bldLbl.length||!T3.bldLbl[0].p|
   T3.bldLbl.forEach(({el,p,thin})=>{const v=new THREE.Vector3(C[0]*0.001,p.y*0.001,C[1]*0.001).project(camera);if(v.z>1||(thin&&BV.hover!==p.id)){el.style.display='none';return}el.style.display='';el.style.left=((v.x+1)/2*r.width+r.left-h.left-8)+'px';el.style.top=((1-v.y)/2*r.height+r.top-h.top)+'px';el.classList.toggle('hov',BV.hover===p.id)})}
 function bldPickAt(e){if(!T3||!T3.bldPick)return null;const{THREE,camera}=T3,r=$('#v3c').getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
   const h=rc.intersectObjects(T3.bldPick.map(p=>p.mesh),false)[0];return h?h.object.userData.level:null}
-function bldHover(id){if(BV.hover===id)return;BV.hover=id;kick3D();(T3.bldPick||[]).forEach(p=>{p.mesh.material.opacity=p.id===id?0.13:0});$('#v3c').style.cursor=id?'pointer':''}
+function bldHover(id){if(BV.hover===id)return;BV.hover=id;kickLook();(T3.bldPick||[]).forEach(p=>{const m=p.mesh.material;m.opacity=p.id===id?0.13:0;/* a box that cannot be seen is not sent to the graphics card; it still takes the pointer */m.visible=p.id===id});$('#v3c').style.cursor=id?'pointer':''}
 function renderBldBar(){const b=S.bld,nm=levelNames(b);const c=$('#v3-cut');if(c)c.innerHTML='<option value="">All floors</option>'+b.levels.slice().reverse().map(l=>`<option value="${l.id}"${BV.cut===l.id?' selected':''}>Up to ${nm[l.id]}</option>`).join('');}
 $('#v3-cut').addEventListener('change',e=>{BV.cut=e.target.value;build3D()});
 $('#v3-exp').addEventListener('change',e=>{BV.explode=e.target.checked;T3.framed=false;build3D()});if($('#v3-campus-b'))$('#v3-campus-b').addEventListener('click',()=>campusOpen());
@@ -131,7 +131,7 @@ $('#v3-secflip')&&$('#v3-secflip').addEventListener('click',()=>{if(!S.section)r
 })();
 $('#v3-walls').value=P.wall3d||'full';$('#v3-walls').addEventListener('change',e=>{P.wall3d=e.target.value;savePrefs();build3D()});
 /* STL of what the 3D view shows now (layers, cut height, floors, furniture options), in millimetres with Z up */
-function exportSTL(scale,printable){if(!T3)return;scale=scale||1;const{THREE}=T3;T3.group.updateMatrixWorld(true);const tris=[];const v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+function exportSTL(scale,printable){if(!T3)return;scale=scale||1;/* a tall building's floors are drawn once and repeated, without the faces nobody sees (494-scene-repeat.js); the file gets every floor whole */if(bldView&&T3.bldRep){const k=BLD_MERGE;BLD_MERGE=Infinity;try{build3D();exportSTL(scale,printable)}finally{BLD_MERGE=k;build3D()}return}const{THREE}=T3;T3.group.updateMatrixWorld(true);const tris=[];const v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
   const shown=o=>{for(let p=o;p&&p!==T3.group;p=p.parent){if(!p.visible||(p.userData&&p.userData.noExport))return false}return true};
   const flat=g=>g.type==='ShapeGeometry'||g.type==='PlaneGeometry';
   const addGeo=(g,mw)=>{const P=g.attributes.position,I=g.index,n=I?I.count:P.count;for(let k=0;k+2<n;k+=3){for(let q=0;q<3;q++){v[q].fromBufferAttribute(P,I?I.getX(k+q):k+q);if(mw)v[q].applyMatrix4(mw)}tris.push(v[0].x,v[0].y,v[0].z,v[1].x,v[1].y,v[1].z,v[2].x,v[2].y,v[2].z)}};
