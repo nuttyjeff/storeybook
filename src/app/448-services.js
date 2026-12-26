@@ -302,7 +302,7 @@ function svcField(o,f,v,el){const n=num(v,NaN);
 function svcJoinReach(o){const a=o.pts[0],b=o.pts[1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),out=[0,0],who=[null,null];if(L<1)return{reach:out,who};const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],fam=svcFam(svcSys(o));
   const take=(e,r,q)=>{if(r>out[e]){out[e]=r;who[e]=q}};
   S.objs.forEach(q=>{if(q===o)return;
-    if(svcRun(q)&&svcHas(q.sys)&&svcFam(q.sys)===fam){const qw=Math.max(20,+q.w||150)/2;for(let i=0;i<q.pts.length-1;i++){const qa=q.pts[i],qb=q.pts[i+1],ql=Math.hypot(qb[0]-qa[0],qb[1]-qa[1]);if(ql<1)continue;const qu=[(qb[0]-qa[0])/ql,(qb[1]-qa[1])/ql],qn=[-qu[1],qu[0]];
+    if(svcRun(q)&&svcHas(q.sys)&&svcFam(q.sys)===fam){const qw=Math.max(20,+q.w||150)/2;if(!runNear(q,a,qw*1.5+3)&&!runNear(q,b,qw*1.5+3))return;for(let i=0;i<q.pts.length-1;i++){const qa=q.pts[i],qb=q.pts[i+1],ql=Math.hypot(qb[0]-qa[0],qb[1]-qa[1]);if(ql<1)continue;const qu=[(qb[0]-qa[0])/ql,(qb[1]-qa[1])/ql],qn=[-qu[1],qu[0]];
       [a,b].forEach((p,e)=>{const dir=e?[-u[0],-u[1]]:u,al=(p[0]-qa[0])*qu[0]+(p[1]-qa[1])*qu[1],ac=(p[0]-qa[0])*qn[0]+(p[1]-qa[1])*qn[1];if(al<-qw-1||al>ql+qw+1||Math.abs(ac)>qw+1)return;
         /* across the other piece: the distance to its far side along this one; along it (an end to end bend): its half width, the corner */const r=dir[0]*qn[0]+dir[1]*qn[1];take(e,Math.abs(r)>0.2?(r>0?qw-ac:qw+ac)/Math.abs(r):qw,q)})}}
     else if(isRiser(q)&&svcFam(svcSys(q))===fam){const P=svcCcItemPoly(q);[a,b].forEach((p,e)=>{if(!svcCcIn(p,{P}))return;const dir=e?[-u[0],-u[1]]:u;take(e,Math.max(0,...P.map(v=>(v[0]-p[0])*dir[0]+(v[1]-p[1])*dir[1])),q)})}});

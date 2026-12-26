@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 26 Dec 2026, 16:50 Singapore time
+
+**Merged to main (not live): PR 106, version 5.2.0.** The assistant as Chat, Consultants and Connection, five ways to connect, five AI consultants, questions first for a pasted plan, a switch for each linked AI that moves the view, and the fixes for lost work.
+**How it was tested.** The gate's fifteen jobs on f2bf19f, on the working machine: 11 passed; objects-edit, tablet-views, phone-3d-data and layout had 8 failed checks while other work overloaded the machine. Those four were run again in full on the same commit with less load, and passed. GitHub did not test it.
+**Tried on the preview after the merge.** Desktop: an eight-storey office for 600 in 54 s, notes, Accept, 3D, Building, kept after a reload. Emulated phone: a barracks for 240, notes, Accept, the Consultants and Connection pages. A stand-in for an AI: sign-in, seven tools, a change accepted, the view moved, the change taken back. No errors. Not tried: a real AI, real Safari, a real iPhone or iPad.
+**Found and left for the next version:** "Autosaved in this browser ... ago" is cut off on laptops.
+**The owner's PC ran the tests for the first time:** 7 of 37 jobs; 22 did not start (paths on Windows, corrected), 13 checks failed and are being looked into.
+**Running:** a bug hunt over the whole app; parts for condominiums; options on a plot, fire protection, detailed sheets and exits; paths and speed in 3D.
+**No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+**Open decisions: 0.** Release 5.2.0 waits for the owner's own test with Claude and their go.
+
 ## 26 Dec 2026, 02:25 Singapore time
 
 **Nothing merged to main tonight, on purpose.** 5.2.0 is being joined on the working branch; it goes to the preview when its last parts are in and a full test pass is through. Live is 5.1.1.

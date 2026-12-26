@@ -144,9 +144,11 @@ const ARCH_IN={front:180,back:0,left:270,right:90};
 const roomLblPtC=new WeakMap();function roomLblPt(p){const c=centroid(p);if(p.length<6||pointInPoly(c[0],c[1],p))return c;const k=p.length+':'+p.flat().reduce((a,v,i)=>a+v*(i+1),0),h=roomLblPtC.get(p);if(h&&h.k===k)return h.c;let q=c;if(p.length<80)try{const a=archSquare(p);if(a!=null){const G=arGrid([archLocal(p,a)],[]),r=arLargest(G,v=>v===0);if(r)q=arRot([(r.x0+r.x1)/2,(r.y0+r.y1)/2],a)}}catch(e){console.error(e)}roomLblPtC.set(p,{k,c:q});return q}
 
 /* ---------- the outline of a floor ---------- */
-function archOutline(objs){const rs=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>2&&!o.bridge);if(!rs.length)return null;let p=rs.length===1?rs[0].pts:rsUnion(rs.map(r=>r.pts));
+/* kept by all it is read from, as every floor is asked for again and again */const archOuts=keepOf(200);
+function archOutline(objs){const rs=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>2&&!o.bridge);if(!rs.length)return null;const p=archOuts(JSON.stringify([rs.map(r=>[r.pts,(r.nowall?1:0)+(r.court?2:0)+(visible(r)?4:0)]),P.wall,(P.det&&P.det.gap)||0]),()=>archOutlineOf(rs));return p&&p.map(q=>q.slice())}
+function archOutlineOf(rs){let p=rs.length===1?rs[0].pts:rsUnion(rs.map(r=>r.pts));
   if(!p){/* rooms that overlap or do not quite meet: the outline of all of them, taken in by half a wall */const keep=S.objs;S.objs=rs;let pl;try{pl=floorPlate()}finally{S.objs=keep}pl=(pl||[]).slice().sort((a,b)=>Math.abs(polyArea(b))-Math.abs(polyArea(a)))[0];if(!pl)return null;const B=bboxPts(rs.flatMap(r=>r.pts)),b=bboxPts(pl),h=(B.x0-b.x0)||0;
-    const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,snap=(v,k)=>{let best=v,d=h+60;rs.forEach(r=>r.pts.forEach(q=>{const e=Math.abs(q[k]-v);if(e<d){d=e;best=q[k]}}));return best};p=pl.map(q=>[snap(q[0],0),snap(q[1],1)]);void cx;void cy}
+    const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,all=rs.flatMap(r=>r.pts),snap=(v,k)=>{let best=v,d=h+60;for(let i=0;i<all.length;i++){const e=Math.abs(all[i][k]-v);if(e<d){d=e;best=all[i][k]}}return best};p=pl.map(q=>[snap(q[0],0),snap(q[1],1)]);void cx;void cy}
   return dropCollinear(p.map(q=>[Math.round(q[0]),Math.round(q[1])]))}
 /* the turn that lays an outline square to the axes, 0 to 90 degrees; null when it is not all square corners */
 function archSquare(p){let L=0,a=0;p.forEach((q,i)=>{const r=p[(i+1)%p.length],l=Math.hypot(r[0]-q[0],r[1]-q[1]);if(l>L){L=l;a=Math.atan2(r[1]-q[1],r[0]-q[0])*180/Math.PI}});a=((a%90)+90)%90;if(a<0.01||a>89.99)a=0;

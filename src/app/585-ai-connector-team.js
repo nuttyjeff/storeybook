@@ -1,5 +1,5 @@
 /* ================= AI Connector: one linked AI, a whole team =================
-   Trial, off unless the page is opened with ?aiconnector=1 (AIC_ON, 490). The ready-made consultants (488) in the list of agents, each with a switch, and what an AI may do
+   On the website for everyone; ?aiconnector=0 in the address puts it away (AIC_ON, 490). The ready-made consultants (488) in the list of agents, each with a switch, and what an AI may do
    in the name of one. One link is enough: with a call the AI gives "as", the word of a consultant. That consultant's name, permission, disciplines and pack then hold for that
    call, never more than the person lets the link itself do. A consultant that is off is refused in words. The site and the link object pass the word on and know nothing of it. */
 /* what the facade designer may alter: of the building, of a floor, of a room or a wall */

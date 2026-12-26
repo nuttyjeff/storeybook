@@ -27,9 +27,15 @@ function exitLost(objs){const gone=(S.bld&&S.bld.cores||[]).filter(c=>c.t==='ite
 function egressExits(){const lost=exitLost(S.objs);return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o)&&!lost(o))}
 /* a lift shaft or a service riser: nobody starts a way out in it (audit, 23 Dec 2026: "Lifts has no route to a marked exit" on every floor). By its name, a lift lobby or a lift motor room being places people stand in */
 const egressShaft=r=>/\b(?:lifts?|elevators?|risers?|shafts?|ducts?)\b/i.test(r.name||'')&&!/lobby|lobbies|hall|corridor|passage|motor|machine|plant|office|store|\broom\b(?!s)/i.test(String(r.name).replace(/\b(?:riser|shaft|duct)s?\s+room\b/gi,'riser'));
-/* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
+/* the numbers of the floor in S.objs, with what is hidden in Tags left out as on the plan, for the reviews that measure every floor: kept by the shapes they come from, so a floor like the one below, or like
+   it was before a change elsewhere, is not walked again. Names and ids are the floor's own */
+const EG_KEPT=keepOf(120);
+function egressNumbers(){const cfg=fireCfg(),R=S.objs.filter(o=>o.t==='room'&&!o.court),k=[];S.objs.forEach(o=>{const v=visible(o)?1:0;if(o.t==='room')k.push([v+(o.court?2:0)+(o.nowall?4:0)+(egressShaft(o)?8:0),o.pts]);else if(o.t==='wall'){if(!o.site)k.push([v,o.pts,o.th||0,o.bulge||0,o.closed?1:0,o.spline?1:0])}else if(isCol(o)||isCore(o)||isOpening(o))k.push([v+(o.exit?2:0)+(isWin(o)?4:0)+(isOpening(o)?8:0),o.shape,o.x,o.y,o.w,o.d,o.r||0,o.a||0])});
+  const v=EG_KEPT(JSON.stringify([cfg.travel,cfg.deadend,cfg.corridor,P.wall||0,(P.det&&P.det.gap)||0,k]),()=>{const at=new Map(R.map((o,i)=>[o.id,i])),r=egressCompute('seen');return r.err?r:{worst:r.worst,worstXY:r.worstXY,exits:r.exits,unreached:r.unreached,rooms:r.rooms.map(x=>[at.get(x.id),x.mx,x.reach,x.fail])}});
+  return v.err?v:{cfg:Object.assign({},cfg,{say:fireSay()}),worst:v.worst,worstXY:v.worstXY,exits:v.exits,unreached:v.unreached,rooms:v.rooms.map(([i,mx,reach,fail])=>({id:R[i].id,name:R[i].name||'Room',mx,reach,fail}))}}
+/* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too, unless it is 'seen' */
 function egressCompute(lite){
-  const visible=lite?()=>true:egressVis;
+  const visible=lite&&lite!=='seen'?()=>true:egressVis;
   const cfg=Object.assign({},fireCfg(),{say:fireSay()});
   /* a court is outside: nobody starts in it and no way out is measured through it (the floor's outline already leaves it out) */const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)),courts=S.objs.filter(o=>o.t==='room'&&o.court&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));

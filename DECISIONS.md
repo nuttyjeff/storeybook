@@ -8,6 +8,9 @@ None.
 
 ## Answered
 
+- **26 Dec 2026 · How much is tested before a merge.** Asked: match the test to the change for merges to main, and keep the full test for releases to the live site. The risk told: a fix can break an area nobody expected and reach main before the full test finds it. The owner: "yes, switch to that rule". Written into CLAUDE.md. Can be changed back at any time.
+- **26 Dec 2026 · Release 5.2.0 and the connector on the live site.** Asked: the go to add the connector's setting to the live site in Cloudflare and release 5.2.0, once the full test passes and the owner's own Claude test works. The owner: "yes, go ahead once the tests pass". Covers this release and this one Cloudflare setting (LINK under Production) only.
+- **26 Dec 2026 · 5.3.0.** The owner: after 5.2.0, everything a condominium has (pool, gym, tennis court and so on), so that one can be built by uploading a sales kit.
 - **26 Dec 2026 · RH3. HOM-52 and HOM-54.** The owner: "yes use both". HOM-54 as corrected.
 - **26 Dec 2026 · Pace.** The owner: use as many agents as help until 3 January 2027, look for bugs, and come as near to the goal as possible.
 - **26 Dec 2026 · RH1 and RH2. The drafted rules for flats and condominiums.** The owner: yes. All 28 fire and safety barrier rules, and the 55 others except HOM-52 (how long a block may be) and HOM-54 (pools from the boundary), which are read again first. Homes only, for now, the owner's to change, rule by rule. Goes with it: existing rules that read wrongly for flats get a line saying what flats need. Read by an AI, not by a professional. **Done 26 Dec 2026:** 81 rules in `docs/rules/homes.md`; ten rules for all buildings have a line for homes. No AI uses them yet: StoreyBook cannot be told that a building is homes.

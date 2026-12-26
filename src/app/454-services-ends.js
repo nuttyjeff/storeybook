@@ -36,7 +36,7 @@ function svcNbrs2(lid){const b=S.bld;const i=b.levels.findIndex(l=>l.id===lid);c
   return{below:i>0?get(i-1):null,above:i>=0&&i<b.levels.length-1?get(i+1):null,nb:i>0?levelNames(b)[b.levels[i-1].id]:'',na:i>=0&&i<b.levels.length-1?levelNames(b)[b.levels[i+1].id]:''}}
 /* what one end of a typed piece touches: {k, q, txt} or null (open). objs: that floor's objects; up: the floor above's objects */
 function svcEndHit(objs,o,e,up,na){const sys=o.sys,p=o.pts[e?o.pts.length-1:0],tol=Math.max(50,(+o.w||0)/2),fam=svcFam(sys);let pl=null;
-  for(const q of objs){if(q===o||!svcRun(q)||!svcHas(q.sys)||svcFam(q.sys)!==fam)continue;const n=q.pts.length;
+  for(const q of objs){if(q===o||!svcRun(q)||!svcHas(q.sys)||!runNear(q,p,Math.max(tol,Math.max(+q.w||0,+o.w||0)/2)+6)||svcFam(q.sys)!==fam)continue;const n=q.pts.length;
     if([q.pts[0],q.pts[n-1]].some(r=>Math.hypot(r[0]-p[0],r[1]-p[1])<=Math.max(5,tol*0.2)))return{k:'run',q,txt:svcRunName(q)};
     for(let i=0;i<n-1;i++)if(segDist(p[0],p[1],q.pts[i],q.pts[i+1])<=Math.max(+q.w||0,+o.w||0)/2+5)return{k:'run',q,txt:svcRunName(q)}}
   for(const q of objs){if(q.t!=='item')continue;
@@ -52,13 +52,14 @@ function svcEndsOf(objs,up,na){const out=[];objs.forEach(o=>{if(!svcRun(o)||!svc
 /* hidden by SketchUp's Hide is still a run; only a broken object is left out */
 const visibleOk=o=>!!o&&Array.isArray(o.pts)&&o.pts.length>=2;
 /* the open ends of every floor, bottom floor first: [{lid, name, list:[{id, e, x, y, txt}]}]. Kept until the plan changes */
-const svcEC={key:'',v:null};
-function svcEndsAll(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
+const svcEC={key:'',v:null},svcEndsKept=keepOf(200);/* the open ends of one floor, kept by that floor, the one above it and their heights */
+function svcEndsAll(){return floorsOnce(svcEndsAll2)}
+function svcEndsAll2(){ensureBld(S);const k=(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+S.bld.active+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');if(svcEC.key===k&&svcEC.v)return svcEC.v;
   const b=S.bld,nm=levelNames(b),out=[];if(!roofMode)syncFloorOut(S);
-  b.levels.forEach(l=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const N=svcNbrs(l.id,true),list=[],plan=[];
+  b.levels.forEach((l,li)=>{const here=!roofMode&&l.id===b.active,objs=here?S.objs:floorObjsOf(S,l.id);if(!objs){out.push({lid:l.id,name:nm[l.id],list:[],plan:[]});return}const up=b.levels[li+1],c0=lvVal(b,l,'ceiling'),V=svcEndsKept([svcFloorKey(l,c0,c0+Math.max(0,lvVal(b,l,'void'))),up?floorKey(up.id)+nm[up.id]:'',roofMode?1:0].join('~'),()=>{const N=svcNbrs(l.id,true),list=[],plan=[];
     /* each floor's own ceiling and soffit, so a run's level is that floor's (heights are compared with the units') */const keep=svcDatum;if(!here){const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))}}
     let drops=0;try{svcEndsOf(objs,N.above,N.na).forEach(r=>r.ends.forEach((h,e)=>{const p=r.o.pts[e?r.o.pts.length-1:0];if(h&&h.drop)drops++;if(h&&h.plan){plan.push({id:r.o.id,e,x:p[0],y:p[1],nodrop:h.nodrop,q:h.q.id,txt:h.nodrop?`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} on this floor: a fitting drains through the slab, so draw its drain on the floor below`:`${svcRunName(r.o)}, ${e?'end':'start'} over ${h.txt} with no drop: underside ${fmt(Math.round(h.bot))} above the floor, the ${h.txt} met at ${fmt(Math.round(h.zc))}`});return}if(h)return;list.push({id:r.o.id,e,x:p[0],y:p[1],txt:`${svcRunName(r.o)}, ${e?'end':'start'} touches nothing`})}))}finally{svcDatum=keep}
-    out.push({lid:l.id,name:nm[l.id],list,plan,drops})});
+    return{list,plan,drops}});out.push({lid:l.id,name:nm[l.id],list:V.list.slice(),plan:V.plan.slice(),drops:V.drops})});
   svcEC.key=k;svcEC.v=out;return out}
 /* ---- Details ---- */
 /* a run: what each end connects to, and for drainage the fittings on the floor above it passes under */
@@ -92,8 +93,13 @@ function svcEndsGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFlo
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svce-row]');if(!b)return;svcEndsGo(b.dataset.svceLid,+b.dataset.svceRow)});
 /* ---- labels that keep clear of each other ---- */
 const svcHitBox=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
-/* the box of a line of text centred at (cx, cy), turned by g degrees: about 0.6 of the font size a character */
-function svcTxtBox(cx,cy,txt,size,g){const hl=String(txt).length*size*0.31+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
+/* how wide a label is and how far apart lines of labels stand, in the letters this computer has: Windows' letters stand taller than those the sizes here were first set
+   with, and the names of risers listed under one another ran into each other there (26 Dec 2026). Never less than the 0.62 of the font size a character reckoned before */
+const svcTxtW=(txt,size)=>{txt=String(txt);return Math.max(txt.length*size*0.62,roomTxtPx(txt)*size/13)};
+var svcTxtHs=0;
+function svcLineH(px){if(!svcTxtHs){roomTxtPx('Hg');const m=roomTxtCv.measureText('Hg'),h=(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)/13;svcTxtHs=h>0.5&&h<3?h:1.3}return Math.max(px*1.3,Math.ceil(px*svcTxtHs))}
+/* the box of a line of text centred at (cx, cy), turned by g degrees */
+function svcTxtBox(cx,cy,txt,size,g){const hl=svcTxtW(txt,size)/2+size*0.3,hh=size*0.62,r=(g||0)*Math.PI/180,ex=Math.abs(Math.cos(r))*hl+Math.abs(Math.sin(r))*hh,ey=Math.abs(Math.sin(r))*hl+Math.abs(Math.cos(r))*hh;return{x0:cx-ex,y0:cy-ey,x1:cx+ex,y1:cy+ey}}
 /* room names, areas and the ceiling line under them, where the plan writes them (130-rendering.js) */
 function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
   S.objs.forEach(o=>{if(o.t!=='room'||!o.pts||o.pts.length<3)return;const B=svcRoomLblBox(o,roomLblC(o));if(B)out.push(B)});return out}
@@ -101,8 +107,8 @@ function svcRoomLblBoxes(){if(!LY('labels')&&!LY('areas'))return[];const out=[];
 function svcRoomLblBox(o,c){const f=roomTxtFit(o,c);if(!f)return null;const y1=f.top+f.h+(LY('labels')&&o.fc!=null?13:0),w=LY('labels')&&o.fc!=null?Math.max(f.w,50):f.w;return{x0:c[0]-fs(w+3),y0:c[1]+fs(f.top-1),x1:c[0]+fs(w+3),y1:c[1]+fs(y1+1),room:o.id}}
 /* the risers' labels: each beside its riser; risers whose labels would run into each other or into a neighbour are listed one under another to the
    right of the group, each name with a thin leader to its riser. Gives the SVG and the boxes it takes */
-function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(13),gap=fs(4);
-  const it=R.map(o=>{const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,ey=Math.abs(Math.sin(g))*o.w/2+Math.abs(Math.cos(g))*o.d/2,txt=o.label||SVC_SYS[svcSys(o)].code+' riser',tw=txt.length*f*0.62;
+function svcRiserLay(){const R=S.objs.filter(o=>isRiser(o)&&visible(o));if(!R.length)return{an:'',boxes:[]};const f=fs(10),lh=fs(svcLineH(10)),gap=fs(4);
+  const it=R.map(o=>{const g=(o.r||0)*Math.PI/180,ex=Math.abs(Math.cos(g))*o.w/2+Math.abs(Math.sin(g))*o.d/2,ey=Math.abs(Math.sin(g))*o.w/2+Math.abs(Math.cos(g))*o.d/2,txt=o.label||SVC_SYS[svcSys(o)].code+' riser',tw=svcTxtW(txt,f);
     return{o,ex,ey,txt,tw,body:{x0:o.x-ex-gap,y0:o.y-ey-gap,x1:o.x+ex+gap,y1:o.y+ey+gap},lbl:{x0:o.x+ex+gap,y0:o.y-lh/2,x1:o.x+ex+gap+tw,y1:o.y+lh/2}}});
   /* groups: a label that would touch another riser or another riser's label */
   const grp=it.map((_,i)=>i),find=i=>grp[i]===i?i:(grp[i]=find(grp[i]));

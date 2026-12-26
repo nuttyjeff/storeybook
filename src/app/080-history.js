@@ -72,9 +72,9 @@ function storageUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k
 function setStatus(){if(typeof tabs!=='undefined'&&tabs&&tabs.length)renderTabs();
   const el=$('#status');const st=AS.state;
   el.className='status '+(st==='pending'?'pending':st==='fail'?'bad':st==='lite'?'dirty':'saved');
-  const a=st==='pending'?'Saving in this browser…':st==='fail'?'Not autosaved: browser storage is full or blocked. Save to a file':st==='lite'?'Autosaved without the drawing (too big) '+ago(AS.at):st==='full'?'Autosaved in this browser '+ago(AS.at):'Autosave on (this browser)';
-  const f=(fileHandle?(dirty?' · Not yet saved to '+fileHandle.name:' · Saved to '+fileHandle.name):AS.fileNote?' · '+AS.fileNote:' · not saved to a file')+(AI.pending&&!dirty&&(fileHandle||AS.fileNote)?' (without the preview)':'');
-  el.querySelector('span').textContent=a+f;el.title='Click for how saving works';
+  /* short enough for a laptop, with a time of day in it; the whole of it, with the file's name, is what the pointer shows */const a=st==='pending'?'Saving…':st==='fail'?'Not autosaved: storage full or blocked':st==='lite'?'Autosaved without the drawing '+ago(AS.at):st==='full'?'Autosaved '+ago(AS.at):'Autosave on',nm=fileHandle?(n=>n.length>26?n.slice(0,14)+'…'+n.slice(-11):n)(String(fileHandle.name)):'',where=st==='fail'?'Save to a file to be safe':st==='pending'?'':'Kept in this browser, on this computer only';
+  const f=(fileHandle?(dirty?' · Not yet saved to '+nm:' · Saved to '+nm):AS.fileNote?' · '+AS.fileNote:' · not saved to a file')+(AI.pending&&!dirty&&(fileHandle||AS.fileNote)?' (without the preview)':'');
+  /* two parts, so that where there is no room for both the second goes whole and is not cut in the middle */const L=el.querySelector('span');if(L.childElementCount!==2)L.innerHTML='<em></em><em></em>';if(L.firstChild.textContent!==a)L.firstChild.textContent=a;if(L.lastChild.textContent!==f)L.lastChild.textContent=f;el.title=a+f+(nm&&nm!==fileHandle.name?` (${fileHandle.name})`:'')+(where?'. '+where:'')+'. Click for how saving works';
 }
 setInterval(()=>{if(AS.state==='full'||AS.state==='lite')setStatus()},15000);
 /* how saving works, from the status line */

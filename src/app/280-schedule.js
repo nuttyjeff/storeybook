@@ -2,7 +2,7 @@
 /* places to work: a bench counts for the people it seats, a desk with no seats of its own for one */
 const wsPlaces=L=>L.reduce((a,o)=>a+(o.cat==='Workstation'?Math.max(1,Math.round(+o.seats||1)):0),0);
 /* the rooms drawn straight inside room o (not those inside a room that is itself inside it): their floor is theirs and not o's */
-function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>q.pts.every(p=>pointInPoly(p[0],p[1],z.pts)),me=A(o),kids=rooms.filter(q=>q!==o&&q.pts&&A(q)<me-1&&in_(q,o));return kids.filter(q=>!kids.some(z=>z!==q&&A(z)>A(q)&&in_(q,z)))}
+function roomsIn(o,rooms){const A=q=>Math.abs(polyArea(q.pts)),in_=(q,z)=>q.pts.every(p=>pointInPoly(p[0],p[1],z.pts)),me=A(o),B=bboxPts(o.pts),/* a first look by the box */at=q=>{const p=q.pts[0];return p&&p[0]>=B.x0-1&&p[0]<=B.x1+1&&p[1]>=B.y0-1&&p[1]<=B.y1+1},kids=rooms.filter(q=>q!==o&&q.pts&&at(q)&&A(q)<me-1&&in_(q,o));return kids.filter(q=>!kids.some(z=>z!==q&&A(z)>A(q)&&in_(q,z)))}
 /* a room's floor less the rooms drawn inside it, m² */
 const roomNet=(o,rooms)=>Math.max(0,Math.abs(polyArea(o.pts))-roomsIn(o,rooms).reduce((a,k)=>a+Math.abs(polyArea(k.pts)),0))/1e6;
 /* the whole building's table: with more than one floor, and always on the roof, where the plan holds the roof's things and none of the rooms */

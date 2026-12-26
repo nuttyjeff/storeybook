@@ -96,8 +96,8 @@ function rsSplit(base,walls){
 function rsUnion(polys){
   const sg0=Math.sign(polyArea(polys[0]))||1,Pp=polys.map(p=>polyArea(p)<0?p.slice().reverse():p);
   const K=v=>Math.round(v[0]*100)+','+Math.round(v[1]*100);const V=[],cnt=new Map();Pp.forEach(p=>{p.forEach(v=>V.push(v));new Set(p.map(K)).forEach(k=>cnt.set(k,(cnt.get(k)||0)+1))});
-  const ed=[];Pp.forEach(p=>p.forEach((a,i)=>{const b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2<1e-6)return;const on=[];
-    V.forEach(v=>{const t=((v[0]-a[0])*dx+(v[1]-a[1])*dy)/l2;if(t>1e-9&&t<1-1e-9&&segDist(v[0],v[1],a,b)<0.5)on.push([t,v])});on.sort((x,y)=>x[0]-y[0]);
+  const ed=[];Pp.forEach(p=>p.forEach((a,i)=>{const b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2<1e-6)return;const on=[],ex0=Math.min(a[0],b[0])-1,ex1=Math.max(a[0],b[0])+1,ey0=Math.min(a[1],b[1])-1,ey1=Math.max(a[1],b[1])+1;
+    V.forEach(v=>{if(v[0]<ex0||v[0]>ex1||v[1]<ey0||v[1]>ey1)return;const t=((v[0]-a[0])*dx+(v[1]-a[1])*dy)/l2;if(t>1e-9&&t<1-1e-9&&segDist(v[0],v[1],a,b)<0.5)on.push([t,v])});on.sort((x,y)=>x[0]-y[0]);
     let pr=a;on.forEach(([,v])=>{if(K(v)!==K(pr)){ed.push([pr,v]);pr=v}});if(K(b)!==K(pr))ed.push([pr,b])}));
   const pool=new Map();ed.forEach(([a,b])=>{const l=pool.get(K(b)+'>'+K(a));if(l&&l.length){l.pop();return}const k=K(a)+'>'+K(b);if(!pool.has(k))pool.set(k,[]);pool.get(k).push([a,b])});
   const from=new Map();let bad=false;pool.forEach(l=>l.forEach(e=>{const k=K(e[0]);if(from.has(k))bad=true;from.set(k,e)}));if(bad||!from.size)return null;

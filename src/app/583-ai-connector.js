@@ -1,5 +1,5 @@
 /* ================= AI Connector: what a person's own AI can do to the plan =================
-   Trial, off unless the page is opened with ?aiconnector=1 (AIC_ON, 490). The person's AI, on their own plan, calls seven tools through the site's connector
+   On the website for everyone; ?aiconnector=0 in the address puts it away (AIC_ON, 490). The person's AI, on their own plan, calls seven tools through the site's connector
    (ai-connector/ in the repository); the calls arrive here over the tab's own line (584-ai-connector-link.js), each with the agent it comes from. Nothing here can
    accept: a proposal is the same preview as every AI answer, with the same Accept and Undo, and only a person presses those. Every text that comes from the plan is
    handed over as data, cleaned and named as such, since a plan may have been written by someone else.
@@ -105,8 +105,13 @@ const aicNo=p=>{if(!p||!p.aic)return'';if(p.hold>Date.now())return'held';if(aicL
 function aicAgain(){const e=AIC.back;if(!e||AI.busy||AI.pending)return toast('Accept or undo what is showing first');if(e.tab!==curTab||aicWait(e.who)){AIC.back=null;aicUI();return toast('That change can no longer be shown. Ask your AI for it again')}AIC.back=null;AIC.q.unshift(e);const f=AIC.fate.get(e.who.conn);if(f&&f.e===e)f.st='queued';aicPump()}
 /* StoreyBook's own marks of a plan, by the same count as the report card (481): what the brief names against what is drawn, must-fix issues of these disciplines, service clashes */
 /* scope: the disciplines whose issues count in this agent's marks, [] for every one. all: every issue there is, for the person */
+/* the review of the plan at hand, worked out afresh, or the one of a moment ago when that plan was the same (drvSig, as the review itself tells whether it is still good): a change is reviewed when it is
+   proposed, and once accepted it is the plan the next one is compared with */
+const AIC_REV=[],aicRevKey=()=>textKey(JSON.stringify([drvSig(),drvCostSig(),S.name,S.rv||0,S.brief||0,P,DISC_VIEW||0,LIB.length]));
+function aicReview(){const k=aicRevKey(),i=AIC_REV.findIndex(q=>q.k===k);if(i>=0&&KEEP){const q=AIC_REV.splice(i,1)[0];AIC_REV.push(q);drvTouch();DRV.res=q.res;drvMark();return drvView({})}
+  const R=designReview({fresh:true});AIC_REV.push({k,res:DRV.res});if(AIC_REV.length>4)AIC_REV.shift();return R}
 function aicMarks(plan,scope){return teamIn({plan:clone(plan)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;const m={rooms:null,must:0,clash:0,issues:[],all:[],scope};try{const G=markProgramme(wholeFloors(),wholeNamed({}));if(G){m.rooms=G.score>=1-1e-9?100:Math.min(99,Math.round(G.score*100));m.miss=G.named.filter(q=>q[2]<q[1]).map(q=>`${q[0].replace(/^\^|\(.*$/g,'').replace(/\\/g,'')} (${Math.round(q[2])} of ${q[1]})`);if(G.desks[0])m.desks=G.desks}}catch(e){console.error(e)}
-    try{m.all=designReview({fresh:true}).issues.filter(i=>!i.start);m.issues=m.all.filter(i=>!scope.length||scope.includes(i.disc));m.must=m.issues.filter(i=>i.sev==='must').length}catch(e){console.error(e)}try{m.clash=svcClashN()}catch(e){}return m})}
+    try{m.all=aicReview().issues.filter(i=>!i.start);m.issues=m.all.filter(i=>!scope.length||scope.includes(i.disc));m.must=m.issues.filter(i=>i.sev==='must').length}catch(e){console.error(e)}try{m.clash=svcClashN()}catch(e){}return m})}
 /* the last marks are told again only for the plan they are of */const aicTabId=()=>curTab?curTab.id:'',aicMarkPut=(c,m)=>{m.tid=aicTabId();AIC.marks.set(c,m)},aicMarkLast=c=>(m=>m&&m.tid===aicTabId()?m:undefined)(AIC.marks.get(c));
 const aicMarkSay=m=>[m.rooms!=null?`rooms and desks asked for ${m.rooms} of 100`:'',`must-fix issues${m.scope&&m.scope.length?` in ${m.scope.map(d=>AIC_DN[d].toLowerCase()).join(', ')}`:''} ${m.must}`,`service clashes ${m.clash}`].filter(Boolean).join(', ');
 const aicIssNo=i=>'i-'+aicHash(i.id).slice(0,5);
@@ -146,7 +151,7 @@ function aicPropose1(a,who,o){o=o||{};let why=aicStop();if(why)return aicBad(why
 /* what is new, counted: 'L1: 38 Supply air duct, 61 Diffuser' */
 function aicKinds(p,L){const F=new Map();L.forEach(v=>{const f=aicAt(p,v.at).replace(/^ (on|through) /,'')||'plan',n=aicT(objLabel(v.o).replace(/\s+\d+$/,''),40),K=F.get(f)||new Map();K.set(n,(K.get(n)||0)+1);F.set(f,K)});return[...F].map(([f,K])=>{const A=[...K].sort((a,b)=>b[1]-a[1]);return`- ${f}: ${A.slice(0,12).map(([n,c])=>`${c} ${n}`).join(', ')}${A.length>12?` and ${A.length-12} more kinds`:''}`})}
 /* how many must-fix issues a plan has, of any discipline: what the person compares with */
-const aicMust=p=>teamIn({plan:clone(p)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;try{return designReview({fresh:true}).issues.filter(i=>!i.start&&i.sev==='must').length}catch(e){console.error(e);return null}});
+const aicMust=p=>teamIn({plan:clone(p)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;try{return aicReview().issues.filter(i=>!i.start&&i.sev==='must').length}catch(e){console.error(e);return null}});
 const aicAt=(p,at)=>{const nm=levelNames(p.bld),l=p.bld.levels.find(q=>q.id===at.slice(2));return at==='typ'?' on the typical layout':at==='core'?' through the building':at==='roof'?' on the roof':l?' on '+nm[l.id]:''};
 /* put a proposal on the plan as the one preview. own: this agent's own preview, which it takes the place of */
 function aicShow(e,own){const cur=S,tab0=AI.tab,/* its switch May move my view is off (605): the change comes up on the view as it is, and the floor or the place is offered */still=shwHeld(shwConn(e.who)),at0=Object.assign({},V),up=still&&roofMode;AIC.run=true;AI.tab=null;/* an answer pasted for StoreyBook's own fix round never goes on top of this */AI.pasteFix=false;try{
@@ -205,7 +210,7 @@ if(AIC_ON){const snap0=snapState,back0=restoreState;snapState=function(){const s
   /* a snapshot put back while a change shows would be kept, or lost, as part of that change; and the padlock is the person's, not the snapshot's */
   const back1=snapRestore;snapRestore=function(){if(AI.pending&&AI.pending.aic&&!AIC.settle())return toast('Accept or undo the change from your AI first');const was=!!S.locked,r=back1.apply(this,arguments);if(was&&!S.locked){S.locked=true;syncLock();render()}return r};
   aiSend=function(over){const p=AI.pending;if(typeof over!=='string'&&p&&p.aic&&!AI.busy&&$('#ai-in').value.trim()){const go=f=>()=>{f();aiSend()};wordsMsg(`The change from ${p.aicSay} is still showing as a preview. Keep it or undo it, and I go on with what you typed.`,[{label:'Keep it and go on',run:go(aiAccept)},{label:'Undo it and go on',run:go(aiReject)}]);return}return snd.apply(this,arguments)}}
-/* ---- design: StoreyBook's own planner, from a short brief. No AI. In this trial: the floors ---- */
+/* ---- design: StoreyBook's own planner, from a short brief. No AI. Here: the floors ---- */
 /* a size for one floor when nobody gave one, from the people and the rooms, with the planner's own starting sizes (ARCH_START, 468). Both figures here are starting values, not
    rules: the share of a floor left for rooms once stairs, toilets and corridors are drawn, and the floor for each person that the trial buildings needed for desks to fit
    (docs/ai-lessons.md). null: nothing to go by */
