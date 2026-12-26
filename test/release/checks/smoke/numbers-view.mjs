@@ -20,4 +20,10 @@ export const checks=[
    d.t=await ev(pg,()=>{const T=window.__osp.T3(),low=window.__osp.S().objs.find(o=>o.t==='wall').id,room=window.__osp.S().objs.find(o=>o.t==='room').id,top=id=>{let m=0;T.scene.traverse(x=>{if(x.isMesh&&x.userData.id===id&&x.userData.paint==='wall'){x.updateWorldMatrix(true,false);m=Math.max(m,new T.THREE.Box3().setFromObject(x).max.y*1000)}});return Math.round(m)};return[top(low),top(room)]});
    if(process.env.NUM_SHOTS)await pg.screenshot({path:process.env.NUM_SHOTS+'/low3d.png'});
    d.errs=pg.errs.slice(0,3);return{pass:Math.abs(d.t[0]-1100)<5&&d.t[1]>2000&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'s-num-roof',name:'The drawing set has a roof plan once plant stands on the roof, with each unit drawn, named and counted',open:{sample:false},timeout:90000,
+ run:async pg=>{const d={};try{
+   d.r=await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.aiRun([{do:'room',name:'Hall',x:0,y:0,w:20000,h:12000},{do:'place',code:'AHU',x:3000,y:3000}]);const S=o.S(),b=S.bld,u=S.objs.find(q=>q.code==='AHU');b.roofFit=[5000,13000].map((x,i)=>Object.assign(JSON.parse(JSON.stringify(u)),{id:'rf'+i,x,y:6000}));S.sheets={stage:2,size:'A1'};
+     const no=o.shSet().list.filter(s=>s.id==='roof').length,C=o.shSheet('roof');window.__roof=C.svg;const T=C.ops.filter(q=>q.k==='t').map(q=>q.t);b.roofFit=[];const paths=C.ops.filter(q=>q.k==='p').length,none=o.shSheet('arch').ops.length;return{no,title:C.title,num:C.no,names:T.filter(t=>t==='Air handling unit').length,count:T.some(t=>/Air handling unit.*\(2\)/.test(t)),paths,none}});
+   if(process.env.NUM_SHOTS){await ev(pg,()=>{document.body.innerHTML='<div style="background:#fff;position:fixed;inset:0">'+window.__roof+'</div>'});await pg.screenshot({path:process.env.NUM_SHOTS+'/roof-sheet.png'})}
+   d.errs=pg.errs.slice(0,3);return{pass:d.r.no===1&&d.r.title==='Roof plan'&&d.r.num==='A-102'&&d.r.names===2&&d.r.count&&d.r.paths>12&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
 ];
