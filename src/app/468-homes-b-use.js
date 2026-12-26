@@ -1,6 +1,8 @@
 /* ================= homes on the plan, in Details and in the menus (the model is 468-homes-a-model.js) =================
    A home behaves as a group does in SketchUp: a click takes the whole of it, on the plan and in 3D, a double-click opens it, Esc or a click outside closes it */
 const grpKey=o=>{const h=homeShut(o);return h?'h:'+h:o.gid||(o.t==='room'&&o.home?'h:'+o.home:'')},homeOpen=id=>typeof SU!=='undefined'&&!!SU&&SU.gctx==='h:'+id;
+/* a room taken with the whole of its home: the plan leaves out the length of every wall, which is for a room by itself */
+const homeWhole=o=>!!o.home&&sel.size>1&&!!homeShut(o)&&homeRoomsOn(S.objs,o.home).every(r=>sel.has(r.id));
 /* everything in an open home (its rooms and what is in them), or null when what is open is a group */
 function homeSet(g){return/^h:/.test(g||'')?new Set(homeKit(g.slice(2)).map(o=>o.id)):null}
 /* the outline of its rooms as path data: one line round them, or each room's own where they do not close to one shape */
@@ -19,7 +21,7 @@ function homeAreaRows(a,printed){const r=[['Inside, to the middle of the walls',
 function homeDetails(l){if(roofMode||secSel)return'';const{R,id,some}=homePick(l);if(!R.length)return'';const h=id&&homeRec(id),btn=(k,t,p)=>`<button class="btn sm${p?' primary':''}" type="button" data-home="${k}">${t}</button>`;
   if(!h)return homesOn()?`<div class="sec" style="margin-top:0">Home</div><p class="muted">${some?'These rooms are of more than one home, or some are of none.':R.length>1?'These rooms are not a home yet.':'This room is in no home.'}</p><div class="row">${btn('make',R.length>1?'Make one home':'Make a home',true)}</div>`:'';
   const all=homeRoomsOn(S.objs,id),whole=all.length===R.length,a=homeArea(all),beds=all.filter(r=>homeKind(r)==='bed').length,same=h.type?homeRecs().filter(q=>q.type===h.type&&q!==h).length:0;
-  return`<div class="homebox"><p class="big">Home ${esc(homeNo(homeHere(),h))}</p><p class="muted">${h.type?`Type ${esc(h.type)}${h.mir?', mirrored':''} · `:''}${homeBedSay(homeBeds(h,all))} · ${all.length} rooms${whole?'':` · ${esc(R.length>1?R.length+' rooms':R[0].name)} selected`}</p>
+  return`<div class="homebox" style="margin-bottom:18px"><p class="big">Home ${esc(homeNo(homeHere(),h))}</p><p class="muted">${h.type?`Type ${esc(h.type)}${h.mir?', mirrored':''} · `:''}${homeBedSay(homeBeds(h,all))} · ${all.length} rooms${whole?'':` · ${esc(R.length>1?R.length+' rooms':R[0].name)} selected`}</p>
     <div class="fld" style="margin-top:8px"><label>Stack<input data-homef="stack" maxlength="6" value="${esc(h.stack||'')}" placeholder="04"></label><label>Type<input data-homef="type" maxlength="24" value="${esc(h.type||'')}" placeholder="B1"></label><label>Bedrooms<input type="number" data-homef="beds" min="0" max="9" step="1" value="${h.beds==null?'':h.beds}" placeholder="${beds}"></label><label>Printed area (m²)<input type="number" data-homef="printed" min="1" step="0.5" value="${h.printed||''}" placeholder="from the kit"></label></div>
     ${levelNames(S.bld)[bldLevel(S).id]==='L1'&&!h.up?'':`<label class="chk"><input type="checkbox" data-homef="up"${h.up?' checked':''}> Upper level of the home below</label>`}
     ${same?`<p class="muted">Bedrooms and printed area are the same for all ${same+1} homes of this type.</p>`:''}<dl class="kv">${homeAreaRows(a,h.printed).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="muted">Measured from the drawing. The printed area is the kit's own figure and is measured another way, so the two are not compared.</p>
