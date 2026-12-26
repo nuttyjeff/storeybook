@@ -10,9 +10,9 @@
    WHAT IT DOES NOT SHOW. The published areas are gross floor area; a CFA rate on GFA comes out low, because CFA is larger and no approved rule gives the ratio. Contract sums
    can include design or leave out things the rates include. A few buildings are not a sample. Read the errors, not just the mean.
    A self-check runs first: every case's rate is in the approved rules, and every year is in the approved index. */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath} from 'url';
+import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath,pathToFileURL} from 'url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),reqT=createRequire(path.join(process.env.SB_TOOLS||path.join(ROOT,'node_modules'),'x.js'));
-const {parseBlocks}=createRequire(import.meta.url)(path.join(ROOT,'src/rules-compact.js'));const {openApp}=await import(path.join(ROOT,'test/release/lib.mjs'));
+const {parseBlocks}=createRequire(import.meta.url)(path.join(ROOT,'src/rules-compact.js'));const {openApp}=await import(pathToFileURL(path.join(ROOT,'test/release/lib.mjs')).href);
 const F=JSON.parse(fs.readFileSync(path.join(ROOT,'test/tools/refs/cost-totals.json'),'utf8')),out=process.argv[2];
 const tb=parseBlocks(fs.readFileSync(path.join(ROOT,'docs/rules/quantity-surveying.md'),'utf8')).find(b=>b.id==='QS-I07'&&b.fields.Status==='In use'),TPI=new Map();if(!tb){console.error('QS-I07 is not in use: the index cannot be applied');process.exit(3)}
 for(const r of tb.rows){const m=/^(\d{4}|\dQ ?\d{4})[^|]*\|\s*([\d.]+)/.exec(r);if(m)TPI.set(m[1].replace(/ /g,''),+m[2])}

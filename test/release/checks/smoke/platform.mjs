@@ -93,7 +93,7 @@ export const checks=[
  run:safe(async(_,d,H)=>{const srv=await serveDeploy(),F=await fakeOllama();const ctx=await H.b.newContext({viewport:{width:1400,height:900}});
   try{const pg=await ctx.newPage(),errs=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
    await pg.addInitScript(()=>{window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI+' '+(e.sample||'')))});
-   const r=await pg.goto(srv.url+'/',{waitUntil:'load'});d.csp=r.headers()['content-security-policy']||'';await pg.waitForFunction(()=>document.querySelector('#lib-list')&&document.querySelector('#plan'));await w(pg,500);
+   const r=await pg.goto(srv.url+'/',{waitUntil:'load'});const csp=r.headers()['content-security-policy']||'';await pg.waitForFunction(()=>document.querySelector('#lib-list')&&document.querySelector('#plan'));await w(pg,500);
    await pg.setInputFiles('#f-plan',{name:'small.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan('Small',[room('r1',0)])))});await w(pg,400);
    await pg.setInputFiles('#f-under',{name:'plan.pdf',mimeType:'application/pdf',buffer:PDF});await pg.waitForFunction(()=>/^data:image/.test(document.querySelector('#under-img').getAttribute('href')||''),null,{timeout:20000});d.pdf=true;
    await pg.evaluate(()=>document.querySelector('#v3d').click());await pg.waitForFunction(()=>!!window.THREE&&document.querySelector('#v3 canvas'),null,{timeout:30000});await w(pg,600);await pg.evaluate(()=>document.querySelector('#vbld').click());await w(pg,1200);await pg.evaluate(()=>document.querySelector('#v2d').click());await w(pg,300);
@@ -102,7 +102,7 @@ export const checks=[
    d.before=await pg.evaluate(()=>window.__csp.splice(0));
    d.inject=await pg.evaluate(async()=>{const e=document.createElement('div');e.innerHTML='<img src="x:" onerror="window.__pwned=1">';document.body.appendChild(e);const s=document.createElement('script');s.textContent='window.__pwned=2';document.body.appendChild(s);/* from a timer: code the test tool runs itself is let through */let ev='';setTimeout(()=>{try{ev=new Function('return 1')()}catch(x){ev='blocked'}},0);await new Promise(r=>setTimeout(r,300));return{pwned:window.__pwned||0,ev,seen:window.__csp.length}});
    d.errs=errs.filter(e=>!/Content Security Policy|x:/.test(e)).slice(0,4);
-   const src=(d.csp.match(/script-src ([^;]*)/)||[])[1]||'';
+   d.csp=csp;/* last: a long line first hid the reason when the result was cut */const src=(d.csp.match(/script-src ([^;]*)/)||[])[1]||'';
    return d.pdf&&/\.png$/.test(d.png||'')&&d.ollama>0&&!d.before.length&&!d.errs.length&&d.inject.pwned===0&&d.inject.ev==='blocked'&&d.inject.seen>=2&&/^'self'( 'sha256-[^']+')+$/.test(src)&&/object-src 'none'/.test(d.csp)&&/base-uri 'none'/.test(d.csp)&&/frame-ancestors 'self'/.test(d.csp)}
   finally{await ctx.close();F.close();srv.close()}})},
 {id:'s-csp-landing',name:'The book landing page and its handover to the app run under the Content-Security-Policy with no violation, with the fonts, rug and script it loads',
