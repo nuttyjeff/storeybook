@@ -26,7 +26,8 @@ function isDev(o){return !!o&&o.t==='item'&&/^d(sp|df|rg|eg|vl|co|ft)$/.test(o.s
 function isDevFloor(o){return isDev(o)&&o.shape==='dft'}
 /* a single parking lot carries the Site tag but belongs to the floor it is placed on, a basement as well as the ground */
 const isLot=o=>!!o&&o.t==='item'&&o.shape==='parking';
-const isBldObj=o=>isCore(o)||(isSite(o)&&!isLot(o))||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
+/* fl: a site item that stands on a floor over or under the ground, or on the roof (492-deck.js). It is that floor's own */
+const isBldObj=o=>isCore(o)||(isSite(o)&&!isLot(o)&&!o.fl)||(!!o&&o.t==='item'&&o.cat==='Column'&&!!o.bldCol)||(isBeam(o)&&!!o.bldCol)||isRiser(o);
 /* things that live on a wall: windows sit in it, wall-mounted FCUs sit on its face */
 const isWallMount=o=>!!o&&o.t==='item'&&(o.shape==='window'||o.shape==='fcuw'||o.mount==='wall');
 /* on the face of the wall and facing the room (wall FCUs, displays, panels), not in the wall like a window */
