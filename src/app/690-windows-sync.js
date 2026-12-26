@@ -22,7 +22,7 @@ function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;/* what is on
 function syncEq(a,b){if(JSON.stringify(a)===JSON.stringify(b))return true;const w=v=>Array.isArray(v)?v.map(w):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!==undefined)o[k]=w(v[k]);return o},{}):v;return JSON.stringify(w(a))===JSON.stringify(w(b))}
 function syncBusy(t){if(t!==curTab)return !!t.aiPend;/* a preview waiting on another tab: the change is merged in once it is kept or undone, as on the plan on screen */if(SYNC.down.size||AI.pending)return true;if(typeof SU!=='undefined'&&SU&&suBusy())return true;
   const a=document.activeElement;return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'))}
-function syncApply(t,text){
+function syncApply(t,text){/* a tower comes packed from storage (012-store-pack.js) */text=store.text(text);
   let raw;try{raw=JSON.parse(text)}catch(e){return}if(!raw||!Array.isArray(raw.objs))return;
   const key='osk-tab-'+t.id,sy=raw._sync||null,h=SYNC_HIST[key];delete raw._sync;
   /* already seen (this window's own save, or one merged in before) */if(sy&&sy.rev&&(sy.rev===SYNC_REV[key]||h&&h.has(sy.rev)))return;
@@ -64,7 +64,7 @@ addEventListener('storage',e=>{if(store.off)return;const k=e.key;
   if(k===null||(k==='osk-tabs'&&e.newValue==null)){store.off=true;clearTimeout(asT);toast('StoreyBook was cleared in another window. Reloading…');setTimeout(()=>location.reload(),800);return}
   try{
     if(k==='osk-tabs'){syncTabs();return}
-    if(k.startsWith('osk-tab-')){if(e.newValue==null)return;const id=k.slice(8);if(!tabs.some(t=>t.id===id)){syncTabs();return}{const l=SYNC.q.get(id)||[];l.push(store.text(e.newValue));SYNC.q.set(id,l)}syncFlush();return}
+    if(k.startsWith('osk-tab-')){if(e.newValue==null)return;const id=k.slice(8);if(!tabs.some(t=>t.id===id)){syncTabs();return}{const l=SYNC.q.get(id)||[];l.push(e.newValue);SYNC.q.set(id,l)}syncFlush();return}
     if(k==='osk-prefs'&&e.newValue){Object.assign(P,JSON.parse(e.newValue));render();return}
     if(k==='osk-lib'&&e.newValue){LIB=libFromCSV(e.newValue);try{renderLib()}catch(x){}return}
     if(k==='osk-rtpl'){const u=JSON.parse(e.newValue||'[]');if(Array.isArray(u))UTPL=u.filter(t=>t&&t.code&&Array.isArray(t.pts)&&Array.isArray(t.items));return}
