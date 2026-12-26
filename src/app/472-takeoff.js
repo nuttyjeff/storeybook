@@ -49,11 +49,13 @@ function takeoff(opts){opts=opts||{};ensureBld(S);syncFloorOut(S);/* kept until 
   const byFloor={},m=new Map();rows.forEach(r=>{(byFloor[r.floor]=byFloor[r.floor]||[]).push(r);const q=r.trade+'|'+r.item+'|'+r.unit;let e=m.get(q);if(!e)m.set(q,e={trade:r.trade,item:r.item,unit:r.unit,qty:0,el:r.el,alt:r.alt?1:0,by:{},rows:[]});e.qty+=r.qty;e.by[r.floor]=(e.by[r.floor]||0)+r.qty;e.rows.push(r)});
   const ti=t=>{const i=TO_TRADES.indexOf(t);return i<0?99:i},totals=[...m.values()].sort((a,b)=>ti(a.trade)-ti(b.trade));totals.forEach(e=>{e.qty=toR(e.qty)});
   return{rows,byFloor,totals,notes:T.notes.slice(),floors:T.floors.slice()}}
-function takeoffAll(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),act=bldLevel(S),real=S.objs,cur=roofMode?activeStored():S.objs,rows=[],notes=[],gi=groundI(b),plates=[];
+/* of the building and not of the view: a hidden tag or a hidden thing is measured like the rest (measured(), 050-state.js) */
+const takeoffAll=()=>measured(takeoffNow);
+function takeoffNow(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),act=bldLevel(S),real=S.objs,cur=roofMode?activeStored():S.objs,rows=[],notes=[],gi=groundI(b),plates=[];
   const put=(trade,item,unit,qty,floor,ids,x)=>{if(!(qty>0.0005))return;rows.push(Object.assign({trade,item,unit,qty:toR(qty,unit==='nr'?0:3),floor,ids:[...new Set(ids||[])]},x||{}))};
   /* equal things on one floor share a row */const tally=(floor)=>{const g=new Map();return{add(trade,item,unit,q,ids,x){const k=trade+'|'+item+'|'+unit;let e=g.get(k);if(!e)g.set(k,e={trade,item,unit,q:0,ids:[],x:x||{}});e.q+=q;e.ids.push(...ids);if(x&&x.rates&&e.x!==x)e.x.rates.push(...x.rates)},out(){g.forEach(e=>put(e.trade,e.item,e.unit,e.q,floor,e.ids,e.x))}}};
   const facN=k=>(FACADES.find(f=>f[0]===k)||['','Plain render'])[1],opH=(o,sof)=>{const s0=isWin(o)?Math.max(0,+o.sill||0):0,cap=fcCapAt(o.x,o.y,o.r,svcCeil(),sof);return isWin(o)?Math.max(0,(+o.h>0?Math.min(s0+ +o.h,cap):cap)-s0):Math.min(cap,Math.max(600,+o.h||2100))};
-  let wallsHidden=!LY('walls'),keepD=svcDatum,pvl='',hasWin=false;
+  let keepD=svcDatum,pvl='',hasWin=false;
   try{L.forEach((l,i)=>{S.objs=l===act?cur:bldObjs(l,cur);const r=st[i],F=nm[l.id],sof=r.ceiling+Math.max(0,r.void),G=tally(F);svcDatum={ceil:r.ceiling,sof};
     const objs=S.objs,/* a court is outside: the outline leaves it out already, and it has no floor finish, ceiling or paint of its own */rooms=objs.filter(o=>o.t==='room'&&!o.court&&o.pts&&o.pts.length>2),pl=floorPlate();plates[i]=pl;const gross=pl.reduce((a,p)=>a+Math.abs(polyArea(p)),0)/1e6;
     /* ---- slab under this floor */
@@ -75,8 +77,7 @@ function takeoffAll(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),
     objs.forEach(o=>{if(isCol(o)){const rd=o.shape==='colr',h=(+o.h>0?Math.min(+o.h,sof):sof)/1000,s=rd?`round ${fmt(o.w)}`:`${fmt(o.w)} × ${fmt(o.d)}`;G.add('Structure',`Column, ${s}, one storey high`,'nr',1,[o.id],{el:'frame'});G.add('Structure',`Concrete in columns, ${s}`,'m³',(rd?Math.PI*o.w*o.w/4:o.w*o.d)/1e6*h,[o.id],{el:'frame',alt:1})}
       else if(o.t==='beam'||o.shape==='beam'){const line=Array.isArray(o.pts)&&o.pts.length>1&&o.t!=='item',ln=line?svcLen(o):+o.w,bw=line?+o.w:+o.d,bd=+o.h||+o.d;if(ln>0&&bw>0&&bd>0){G.add('Structure',`Beam, ${fmt(bw)} × ${fmt(bd)} below the slab`,'m',ln/1000,[o.id],{el:'frame'});G.add('Structure',`Concrete in beams, ${fmt(bw)} × ${fmt(bd)} below the slab`,'m³',ln*bw*bd/1e9,[o.id],{el:'frame',alt:1})}}});
     /* ---- finishes, room by room */
-    rooms.forEach(o=>{const n=String(o.name||'Room');if((GX.void.test(n)&&!GX.deck.test(n))||o.bridge)return;const me=Math.abs(polyArea(o.pts)),kids=rooms.filter(q=>q!==o&&Math.abs(polyArea(q.pts))<me-1&&q.pts.every(p=>pointInPoly(p[0],p[1],o.pts)));
-      const top=kids.filter(q=>!kids.some(z=>z!==q&&Math.abs(polyArea(z.pts))>Math.abs(polyArea(q.pts))&&q.pts.every(p=>pointInPoly(p[0],p[1],z.pts)))),I=toInner(o),A=Math.max(0,I.area-top.reduce((a,q)=>a+Math.abs(polyArea(q.pts))/1e6,0)),c=roomCeil(o,r.ceiling,sof),x={el:'fin',room:n};
+    rooms.forEach(o=>{const n=String(o.name||'Room');if((GX.void.test(n)&&!GX.deck.test(n))||o.bridge)return;const top=roomsIn(o,rooms),I=toInner(o),A=Math.max(0,I.area-top.reduce((a,q)=>a+Math.abs(polyArea(q.pts))/1e6,0)),c=roomCeil(o,r.ceiling,sof),x={el:'fin',room:n};
       put('Finishes','Floor finish','m²',A,F,[o.id],x);put('Finishes',c.kind==='own'?`False ceiling at ${fmt(c.h)} mm`:c.kind==='floor'?`Ceiling at ${fmt(c.h)} mm`:'Open ceiling, soffit left as it is','m²',A,F,[o.id],Object.assign(c.kind==='open'?{alt:1}:{},x));
       if(!o.nowall&&!TO_OUTDOOR(n)){let cut=0;/* a wall that is glass takes no plaster or paint, and nor do its doors come off the rest */const gl=wtGlassLen(o,W);got.forEach((v,id)=>{if(v.w.wt&&v.w.wt.k==='glass')return;if(v.w.ids.includes(o.id))cut+=v.a;else{const q=byId(id);if(q&&o.pts.some((p,j)=>segDist(q.x,q.y,p,o.pts[(j+1)%o.pts.length])<v.w.t/2+30))cut+=v.a}});put('Finishes','Wall finish, room side','m²',Math.max(0,(I.per-gl)*c.h/1000-cut),F,[o.id],x);if(gl>0)put('Finishes','Glass wall, room side, left out of the wall finish','m²',gl*c.h/1000,F,[o.id],Object.assign({alt:1},x))}});
     /* ---- joinery, furniture, sanitary fittings and plant */
@@ -95,10 +96,10 @@ function takeoffAll(){syncFloorOut(S);const b=S.bld,L=b.levels,st=levelStack(b),
   if(A>0){R.add('Structure',`Roof slab, ${fmt(top.slab)} mm`,'m²',A,[],{el:'roof'});R.add('Structure',`Concrete in ${fmt(top.slab)} mm roof slab`,'m³',A*top.slab/1000,[],{el:'roof',alt:1});
     if(pt){const over=rt.startsWith('tile')?600:400,cos=Math.cos(roofPitch(b)*Math.PI/180);R.add('Roof',`${rn}, on the slope at ${toR(roofPitch(b),1)}°`,'m²',tp.reduce((a,p)=>a+Math.abs(polyArea(polyOut(p,over))),0)/1e6/cos,[],{el:'roof'})}else R.add('Roof',`${rn}, roof covering`,'m²',A,[],{el:'roof'});
     if(rt==='flat'||rt==='green')R.add('Roof',`Parapet, ${fmt(+b.parapet)} high`,'m',tp.reduce((a,p)=>a+p.reduce((s,q,j)=>s+Math.hypot(p[(j+1)%p.length][0]-q[0],p[(j+1)%p.length][1]-q[1]),0),0)/1000,[],{el:'roof'})}
-  let stepped=0;for(let i=Math.max(0,gi);i<L.length-1;i++)stepped+=toNotUnder(plates[i],plates[i+1]);if(stepped>0.5)R.add('Roof','Terraces and lower roofs, where a floor reaches past the one above','m²',stepped,[],{el:'roof'});
+  /* the slab over it is that floor's own, and no floor above has counted it. A basement that reaches past the floor above has one too, though it is not a roof */
+  let stepped=0;for(let i=0;i<L.length-1;i++){const a=toNotUnder(plates[i],plates[i+1]),th=st[i].slab;if(i>=gi)stepped+=a;if(a>0.5){R.add('Structure',`Roof slab, ${fmt(th)} mm`,'m²',a,[],{el:'roof'});R.add('Structure',`Concrete in ${fmt(th)} mm roof slab`,'m³',a*th/1000,[],{el:'roof',alt:1})}}if(stepped>0.5)R.add('Roof','Terraces and lower roofs, where a floor reaches past the one above','m²',stepped,[],{el:'roof'});
   S.objs=roofMode?real:(b.roofFit||[]);S.objs=S.objs.filter(Boolean);svcDatum=null;S.objs.forEach(o=>{if(o.t==='item'&&!isDev(o)&&!isRiser(o))toItem(R,o)});toServices(R,'Roof',S.objs,-1);R.out();
   }finally{S.objs=real;svcDatum=keepD}
-  if(wallsHidden)notes.push('The Rooms and walls tag is hidden, so floor outlines, slabs, facade and roof cannot be measured. Show it to measure them.');
   notes.push('Net quantities as drawn: no waste, laps or allowances, and not to a standard method of measurement.');
   if(hasWin)notes.push('Windows that belong to the facade setting are a pattern on the facade, not objects, so they are not counted. Windows placed in walls are.');
   notes.push('Not in the model, so not measured: foundations, reinforcement, formwork, waterproofing, skirtings, ironmongery, cables and controls.');

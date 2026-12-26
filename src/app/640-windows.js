@@ -1,11 +1,13 @@
 /* ================= windows: wall segments, façade fill ================= */
-/* every wall run on this floor (room edges with walls, drawn walls), deduplicated */
-function wallRuns(only,mode){const m=new Map(),key=p=>Math.round(p[0]/5)+','+Math.round(p[1]/5),curves=[];const add=(a,b,t,src,minL)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<(minL||200))return;const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);if(m.has(k1)||m.has(k2))return;m.set(k1,{a,b,t,L,src})};
-  S.objs.forEach(o=>{if(only&&!only.includes(o))return;if(o.t==='room'&&!o.nowall)o.pts.forEach((p,i)=>add(p,o.pts[(i+1)%o.pts.length],Math.max(P.wall||0,60),o));else if(o.t==='wall'&&!o.site){const t=Math.max(o.th||0,40);
+/* every wall run on this floor (room edges with walls, drawn walls), deduplicated. h: the height a drawn wall was given, null for one that goes up to the slab */
+/* the height of a low wall: one given a height below the ceiling. Anything else goes up as far as the walls round it do. The section, the IFC file and 3D all ask here */
+const lowWall=(h,ceil)=>+h>0&&+h<ceil-5?+h:null;
+function wallRuns(only,mode){const m=new Map(),key=p=>Math.round(p[0]/5)+','+Math.round(p[1]/5),curves=[];const add=(a,b,t,src,minL,h)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<(minL||200))return;const k1=key(a)+'|'+key(b),k2=key(b)+'|'+key(a);const was=m.get(k1)||m.get(k2);if(h===undefined)h=null;if(was){/* two walls in one place: as high as the higher */was.h=was.h==null||h==null?null:Math.max(was.h,h);return}m.set(k1,{a,b,t,L,src,h})};
+  S.objs.forEach(o=>{if(only&&!only.includes(o))return;if(o.t==='room'&&!o.nowall)o.pts.forEach((p,i)=>add(p,o.pts[(i+1)%o.pts.length],Math.max(P.wall||0,60),o));else if(o.t==='wall'&&!o.site){const t=Math.max(o.th||0,40),h=+o.h>0?+o.h:null;
     /* a curved side is one run for windows (placed along its length) and many short straight pieces for snapping and sight lines */
-    const curve=q=>{if(mode==='fill'){const L=polyLen(q);if(L>=300)curves.push({poly:q,a:q[0],b:q.at(-1),t,L,src:o,curve:true})}else for(let k=0;k<q.length-1;k++)add(q[k],q[k+1],t,o,20)};
+    const curve=q=>{if(mode==='fill'){const L=polyLen(q);if(L>=300)curves.push({poly:q,a:q[0],b:q.at(-1),t,L,src:o,curve:true,h})}else for(let k=0;k<q.length-1;k++)add(q[k],q[k+1],t,o,20,h)};
     if(o.spline){const q=splinePts(o.pts||[],o.closed);curve(o.closed&&q.length>2?q.concat([q[0]]):q)}
-    else rawSegs(o).forEach(([a,b,i])=>{const h=segBulge(o,i);if(h)curve(arcPoints(a,b,h));else add(a,b,t,o)})}});return[...m.values()].concat(curves)}
+    else rawSegs(o).forEach(([a,b,i])=>{const bu=segBulge(o,i);if(bu)curve(arcPoints(a,b,bu));else add(a,b,t,o,0,h)})}});return[...m.values()].concat(curves)}
 function wallAt(p,tol){let best=null;wallRuns().forEach(r=>{const ux=(r.b[0]-r.a[0])/r.L,uy=(r.b[1]-r.a[1])/r.L,dx=p[0]-r.a[0],dy=p[1]-r.a[1],al=dx*ux+dy*uy;if(al<-50||al>r.L+50)return;const pd=Math.abs(-dx*uy+dy*ux);if(pd<tol&&(!best||pd<best.pd))best=Object.assign({},r,{along:al,pd})});return best}
 /* a door or window whose wall runs another way: there is a wall under it, and none of the walls under it runs the way it does (audit, 23 Dec 2026) */
 function openAcross(o,runs){let near=0;for(const r of runs||wallRuns()){const q=r.curve?r.poly:[r.a,r.b];for(let i=0;i<q.length-1;i++){if(segDist(o.x,o.y,q[i],q[i+1])>250)continue;near++;if(Math.abs(Math.sin((o.r||0)*Math.PI/180-Math.atan2(q[i+1][1]-q[i][1],q[i+1][0]-q[i][0])))<0.25)return false}}return near>0}

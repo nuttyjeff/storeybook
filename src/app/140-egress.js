@@ -21,7 +21,10 @@ function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(
     s+=`<g class="${cls}" data-pin="${esc(p.id)}" transform="translate(${+p.x||0},${+p.y||0})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${st==='done'?'✓':st==='wait'?'…':Number(pinNo(p))||''}</text>${typeof pinAskMark==='function'?pinAskMark(p,r):''}</g>`});
   return s}
 const egressVis=o=>visible(o);
-function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
+/* a door marked as an exit into the room of a stair that stops short of this floor leads nowhere: it is no way out here. A door from that room to the open air still is */
+function exitLost(objs){const gone=(S.bld&&S.bld.cores||[]).filter(c=>c.t==='item'&&c.shape==='stair'&&!objs.some(o=>o.id===c.id));if(!gone.length)return()=>false;const R=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>2),W=R.filter(r=>gone.some(c=>pointInPoly(c.x,c.y,r.pts))&&!objs.some(o=>o.t==='item'&&o.shape==='stair'&&pointInPoly(o.x,o.y,r.pts))),at=(o,r)=>r.pts.some((a,i)=>segDist(o.x,o.y,a,r.pts[(i+1)%r.pts.length])<250);
+  return o=>isOpening(o)&&W.some(r=>at(o,r))&&R.some(r=>!W.includes(r)&&at(o,r))}
+function egressExits(){const lost=exitLost(S.objs);return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o)&&!lost(o))}
 /* a lift shaft or a service riser: nobody starts a way out in it (audit, 23 Dec 2026: "Lifts has no route to a marked exit" on every floor). By its name, a lift lobby or a lift motor room being places people stand in */
 const egressShaft=r=>/\b(?:lifts?|elevators?|risers?|shafts?|ducts?)\b/i.test(r.name||'')&&!/lobby|lobbies|hall|corridor|passage|motor|machine|plant|office|store|\broom\b(?!s)/i.test(String(r.name).replace(/\b(?:riser|shaft|duct)s?\s+room\b/gi,'riser'));
 /* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
@@ -31,7 +34,7 @@ function egressCompute(lite){
   /* a court is outside: nobody starts in it and no way out is measured through it (the floor's outline already leaves it out) */const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)),courts=S.objs.filter(o=>o.t==='room'&&o.court&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
   const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));
-  const exits=S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o));
+  const lost=exitLost(S.objs),exits=S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o)&&!lost(o));
   if(!rooms.length&&!walls.length)return{err:'Draw rooms or walls first, then mark an exit.'};
   const plate=floorPlate();
   if(!plate.length)return{err:'Could not trace the floor outline — make sure rooms or walls enclose the space.'};

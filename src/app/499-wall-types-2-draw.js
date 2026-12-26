@@ -39,7 +39,7 @@ function wt3D(map){if(!wtHas(S.objs))return map;const W=wtWalls(S.objs).filter(w
   let pl=null;const done=new Set();map.forEach((g,key)=>{const[a,b]=g,on=all.filter(w=>{const s=near(a,w),f=near(b,w);return s!=null&&f!=null&&Math.min(w.L,Math.max(s,f))-Math.max(0,Math.min(s,f))>1});if(!on.some(w=>w.wt&&WT[w.wt.k])){out.set(key,g);return}
     on.forEach(w=>{if(done.has(w))return;done.add(w);const k=w.wt&&WT[w.wt.k]?w.wt.k:'',ids=new Set(w.ids),own=[...map.values()].filter(q=>ids.has(q[4])),col=(own.find(q=>q[3])||[])[3],id=(own.find(q=>q[3])||own[0]||g)[4],cont=p=>all.some(q=>q!==w&&Math.abs((q.b[0]-q.a[0])/q.L*(w.b[1]-w.a[1])/w.L-(q.b[1]-q.a[1])/q.L*(w.b[0]-w.a[0])/w.L)<0.02&&(Math.hypot(q.a[0]-p[0],q.a[1]-p[1])<5||Math.hypot(q.b[0]-p[0],q.b[1]-p[1])<5));
       /* a starting type on an outside wall is what it is made of, not how it is finished: the face keeps the building's own wall colour until a person picks the type */let show=k;if(k&&w.wt.n<0){pl=pl||skinPlate();if(runIsOutside(w,pl))show=''}
-      out.set('wt|'+out.size,[w.a,w.b,w.t,col,id,show,cont(w.a),cont(w.b)])})});return out}
+      out.set('wt|'+out.size,[w.a,w.b,w.t,col,id,show,cont(w.a),cont(w.b),w.h])})});return out}
 const wt3DCol=(k,def)=>k?WT[k].col:def,wt3DMat=(k,hl)=>k==='glass'?Object.assign({transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,depthWrite:false},hl||{}):hl;
 /* ---------- the drawing sheets (478-sheets-2-plans.js) ---------- */
 /* a stretch s to f of a wall less its doors and windows */
@@ -76,7 +76,7 @@ const WT_ACI={brick:1,block:30,conc:8,dry:7,glass:4},wtLay=k=>'WALL-'+WT[k].item
 function wtDxf(D){if(wtHas(S.objs))wtBands(S.objs).forEach(q=>{const[s,f]=wtRun(q,q.t,0),at=(p,n)=>[q.a[0]+q.ux*p-q.uy*n*q.t/2,q.a[1]+q.uy*p+q.ux*n*q.t/2];D.poly([at(s,1),at(f,1),at(f,-1),at(s,-1)],wtLay(q.k),true)})}
 function wtDxfLayers(){const o={};if(wtHas(S.objs))wtBands(S.objs).forEach(q=>{o[wtLay(q.k)]=WT_ACI[q.k]});return o}
 /* IFC: the walls once each, as shWallOnce gives them, cut where the type changes. Plans with no types are left exactly as they were */
-function wtWallOnce(){return wtHas(S.objs)?wtWalls(S.objs).filter(w=>w.L>20).map(w=>({a:w.a,b:w.b,t:w.t,wt:w.wt})):shWallOnce()}
+function wtWallOnce(){return wtHas(S.objs)?wtWalls(S.objs).filter(w=>w.L>20).map(w=>({a:w.a,b:w.b,t:w.t,h:w.h,wt:w.wt})):shWallOnce()}
 /* the wall types, each with its material, and the ratings a person typed on the walls that have them. E, GID, SS are shIFC's own */
 function wtIfc(E,GID,SS,list){const by=new Map(),rt=new Map();list.forEach(({el,w})=>{const e=w.wt;if(!e)return;if(WT[e.k]){const k=e.k+'|'+Math.round(w.t);if(!by.has(k))by.set(k,{k:e.k,t:w.t,L:[]});by.get(k).L.push(el)}if(e.f||e.s){const k=(e.f||'')+'|'+(e.s||'');if(!rt.has(k))rt.set(k,{f:e.f,s:e.s,L:[]});rt.get(k).L.push(el)}});
   by.forEach(q=>{const ty=E('IFCWALLTYPE',`${GID()},$,${SS(WT[q.k].name+', '+fmt(q.t)+' mm')},$,$,$,$,$,$,.${q.k==='dry'||q.k==='glass'?'PARTITIONING':'NOTDEFINED'}.`);E('IFCRELDEFINESBYTYPE',`${GID()},$,$,$,(${q.L.join()}),${ty}`);E('IFCRELASSOCIATESMATERIAL',`${GID()},$,$,$,(${[ty].concat(q.L).join()}),${E('IFCMATERIAL',SS(WT[q.k].ifc)+',$,$')}`)});

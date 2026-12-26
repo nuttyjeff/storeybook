@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -37,6 +37,8 @@ export async function run(){
     R.push(row('b14','corners: only the six named sizes of docs/corners.md in the page and in every app file',!bad.length,[...new Set(bad)].slice(0,12).join(' · ')))}
   /* a plan and its copies: work is never lost to an older one. The app's own code in a model without a browser, so every order of events can be tried */
   try{for(const c of await keepCases())R.push(row('b-keep-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-keep','the model of a plan and its copies runs',false,String(e&&e.message||e)))}
+  /* numbers, schedules and exports that came out wrong once (26 Dec 2026), on the real app in node */
+  try{for(const c of numCases())R.push(row('b-num-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-num','the checks of numbers and exports run',false,String(e&&e.message||e)))}
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
   try{for(const c of homesCases())R.push(row('b-homes-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homes','the checks of the rules for homes run',false,String(e&&e.message||e)))}
   /* the list of floors changed: stairs, names, pins, the brief and a second window keep step (26 Dec 2026) */
