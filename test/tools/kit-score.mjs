@@ -76,15 +76,15 @@ const med=L=>{const s=L.slice().sort((a,b)=>a-b);return s[Math.floor(s.length/2)
 
 /* ---- the plan, opened by the app's own code ---- */
 let APP;
-const itemShape=o=>{const w=o.w/2,d=o.d/2,R=o.shape==='xpave'&&Array.isArray(o.ring)&&o.ring.length>2?o.ring.map(q=>[q[0]*o.w,q[1]*o.d]):[[-w,-d],[w,-d],[w,d],[-w,d]];return R.map(q=>{const t=turn([o.flip?-q[0]:q[0],q[1]],o.r||0);return[t[0]+o.x,t[1]+o.y]})};
+const itemShape=o=>{const w=o.w/2,d=o.d/2,R=/^x(pave|pool)$/.test(o.shape)&&Array.isArray(o.ring)&&o.ring.length>2?o.ring.map(q=>[q[0]*o.w,q[1]*o.d]):[[-w,-d],[w,-d],[w,d],[-w,d]];return R.map(q=>{const t=turn([o.flip?-q[0]:q[0],q[1]],o.r||0);return[t[0]+o.x,t[1]+o.y]})};
 export function readPlan(raw){APP=APP||load(ROOT);
-  const f=APP(p=>{const m=migratePlan(p),q=m.plan||m,b=ensureBld(q),nm=levelNames(b),st=levelStack(b),keep=o=>o.t==='room'||(o.t==='item'&&(isOpening(o)||isLot(o)||/^x(park|mscp)$/.test(o.shape)));
+  const f=APP(p=>{const m=migratePlan(p),q=m.plan||m,b=ensureBld(q),nm=levelNames(b),st=levelStack(b),keep=o=>o.t==='room'||(o.t==='wall'&&!!o.shelter)||(o.t==='item'&&(isOpening(o)||isLot(o)||/^x(park|mscp)$/.test(o.shape)));
     return{wallT:q.wallT||150,typical:b.typical.filter(keep),floors:b.levels.map((l,i)=>({name:nm[l.id],z:st[i].ffl,top:st[i].ffl+st[i].ftf,ground:i===groundI(b),own:l.unique?l.base.filter(keep):null,names:l.names||{},fit:(l.fit||[]).filter(o=>o.t==='item')})),
       cores:b.cores.map(o=>({o,site:isSite(o),run:coreRange(b,o)}))}},raw);
   const homes=raw.bld&&Array.isArray(raw.bld.homes)?raw.bld.homes:null;
   const up=o=>o.z-(o.shape==='xroof'?2000:0);
   f.floors.forEach((l,i)=>{const base=l.own||f.typical,ren=l.own?{}:l.names;l.key=l.own?'own '+i:'typical '+base.filter(o=>ren[o.id]!=null).map(o=>o.id+ren[o.id]).join('|');
-    l.rooms=base.filter(o=>o.t==='room').map(o=>({name:String(ren[o.id]!=null?ren[o.id]:o.name||''),pts:o.pts,home:o.home}));l.openings=base.filter(o=>o.t==='item'&&!/^x?park|^xmscp/.test(o.shape));
+    l.rooms=base.filter(o=>o.t==='room').map(o=>({name:String(ren[o.id]!=null?ren[o.id]:o.name||''),pts:o.pts,home:o.home,/* a shelter has thick walls of its own */wall:(base.find(w=>w.t==='wall'&&w.shelter===o.id)||{}).th}));l.openings=base.filter(o=>o.t==='item'&&!/^x?park|^xmscp/.test(o.shape));
     /* an outdoor thing stands on the floor whose height it is at, a roof on the floor it covers; with no height of its own, on the ground */
     l.things=l.fit.concat(f.cores.filter(c=>c.site?(c.o.z==null?l.ground:up(c.o)>=l.z-300&&up(c.o)<l.top-300):i>=c.run[0]&&i<=c.run[1]).map(c=>c.o)).filter(o=>o.t==='item');
     l.lifts=f.cores.filter(c=>!c.site&&/^(lift|stair)$/.test(c.o.shape)&&i>=c.run[0]&&i<=c.run[1]).map(c=>c.o)});
@@ -118,7 +118,7 @@ function measureHome(type,T,H,map,kit,plan){/* every mark a type's page gives, f
   for(const[i,all]of pr.by){const rs=all.filter(r=>r.area&&said(r)),P=H.rooms[i].pts;if(!rs.length)continue;const k=rs.reduce((s,r)=>s+r.area,0),clear=kit.areas==='clear',a=clear?area(P)-perim(P)/1000*t/2000+4*(t/2000)**2:area(P),/* to a tenth of a percent: areas are printed to 0.1 m2 */pct=r1(100*(a-k)/k),ok=Math.abs(pct)<=TOL.areaPct,fair=rs.length<2||linked(rs);
     if(fair)put('rooms',H.rooms[i].name,ok,`${r2(a)} m2, kit ${r2(k)} (${pct>0?'+':''}${pct}%)`,{pct:Math.abs(pct),joined:rs.length>1?rs.length:0});else rs.forEach(r=>put('rooms',r.name,false,'joined to another room, with a wall between them in the kit'));
     if(all.length>1&&rs.length>1)continue;const r=rs[0];if(!r.w&&!r.d)continue;
-    const g=f?0:grain([P]),B=box(P.map(q=>f?f.back(q):turn(q,-g))),e=[B[2]-B[0]-t,B[3]-B[1]-t].map(Math.round),plain=P.length===4,off=(v,m)=>v?Math.round(m-v*1000):null;
+    const g=f?0:grain([P]),B=box(P.map(q=>f?f.back(q):turn(q,-g))),tw=H.rooms[i].wall||t,e=[B[2]-B[0]-tw,B[3]-B[1]-tw].map(Math.round),plain=P.length===4,off=(v,m)=>v?Math.round(m-v*1000):null;
     let w=off(r.w,e[0]),d=off(r.d,e[1]);if(!f){const w2=off(r.w,e[1]),d2=off(r.d,e[0]);if(Math.abs(w2||0)+Math.abs(d2||0)<Math.abs(w||0)+Math.abs(d||0)){w=w2;d=d2}}
     for(const[n,v,k]of[['width',w,r.w],['depth',d,r.d]])if(v!=null)put('sizes',`${H.rooms[i].name}, ${n}`,Math.abs(v)<=TOL.sizeMm,`${r2(k+v/1000)} m, kit ${r2(k)} (${v>0?'+':''}${v} mm)`,{off:Math.abs(v),plain})}
   if(!T.openings)return out;
