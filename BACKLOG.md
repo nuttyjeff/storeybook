@@ -190,6 +190,9 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 ## Now
 
+- [ ] **Schools and hostels on long, full floors walk too far to an exit** (26 Dec 2026). The brief warns, the planner does not mend it: worst a school for 900 on 4 floors of 90 x 30 m, 87.4 m against 45 (ARC-41). Done when: the planner gives such a floor another stair or an open corridor, and the warning is no longer shown for sizes that pass (22 of the 35 that passed are asked about now).
+- [ ] **"On 1 floor of 100 x 30 m" is read as 2 storeys**; "one storey" is read rightly (26 Dec 2026).
+- [ ] **Big designs are slow**: 5 to 8 minutes for a camp of several uses, three at once on a 4-core computer (26 Dec 2026). Measure alone first.
 - [ ] **Homes: flats and condominiums (owner, 26 Dec 2026: "see if storeybook is able to design condos based off a brochure or sales kit").** Not part of 5.2.0. A trial that day: from a sentence the app refuses; drawn room by room by a connected AI it took two 40-storey towers, 666 homes, car park, pool deck and clubhouse. It reads the homes as offices. Build order, waiting on decision HM1:
   - [ ] 1. Homes as a kind of building: the checks and consultants use the flats rules already approved (ARC-03, ARC-07, ARC-31, ARC-56, CNS-33 to CNS-39), and the interview asks for the plot ratio. Small.
   - [ ] 2. One home as one thing (type, number, area, mix), a real balcony with a floor and railing, home furniture, ready 2- and 3-bedroom layouts.
