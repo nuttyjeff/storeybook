@@ -1,11 +1,13 @@
 /* ---- the checks the agent loop feeds back to the model: what StoreyBook can see is wrong with the plan as it now stands, floor by floor ---- */
 /* skip: problems the plan already had before the AI touched it, which are not the AI's to fix */
 const shoelace=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2};
+/* what a floor is made of, as text: two floors with the same text have the same things, with the same ids, and the same settings of their own */
+const floorSig=(l,objs)=>JSON.stringify([objs,Object.keys(l).filter(k=>!/^(id|base|fit)$/.test(k)).map(k=>[k,l[k]])]);
 /* rec: the design review (474-design-review.js) takes each finding with its key: rec(key, text), or rec(key, '', object, floor) for the grouped ones */
 function aiIssues(skip,rec){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),out=[],seen=new Set(skip||[]),keep=S.objs,ground=b.levels.find(l=>l.kind!=='B'),SBND=(b.cores||[]).find(isBnd);
   const say=(key,t)=>{if(seen.has(key))return;seen.add(key);out.push(t);if(rec)rec(key,t)};
   try{/* a floor with nothing on it under floors that have rooms: the building floats */{const up=b.levels.filter(l=>l.kind!=='B'),has=up.map(l=>(floorObjsOf(S,l.id)||[]).some(o=>o.t==='room'));const top=has.lastIndexOf(true),gaps=up.filter((l,i)=>i<top&&!has[i]).map(l=>nm[l.id]);if(gaps.length)say('float',`${gaps.length>6?gaps.slice(0,3).join(', ')+' … '+gaps[gaps.length-1]:gaps.join(', ')}: ${gaps.length} floor${gaps.length>1?'s have':' has'} no rooms but floors above do, so the building floats in mid-air. Draw the block on every floor it rises through: {"do":"room",...,"floors":"${gaps[0]}-${gaps[gaps.length-1]}"}.`)}
-  const plateBy={};b.levels.forEach(l=>{const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const F=nm[l.id],rooms=objs.filter(o=>o.t==='room'),items=objs.filter(o=>o.t==='item');
+  const plateBy={};const sigs=[];b.levels.forEach((l,li)=>{const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;/* a floor like the two under it has nothing new to say: every finding goes by the ids of its things. Two, as a door is looked at with the floor below it */if(l.kind!=='B'){sigs[li]=floorSig(l,objs);const u=b.levels[li-1];if(li>1&&sigs[li]===sigs[li-1]&&sigs[li]===sigs[li-2]&&plateBy[u.id]){plateBy[l.id]=plateBy[u.id];return}}const F=nm[l.id],rooms=objs.filter(o=>o.t==='room'),items=objs.filter(o=>o.t==='item');
     /* rooms on top of each other */
     /* measured on the real outlines, not their boxes: a corridor that turns, or an L-shaped room, wraps round its neighbours without lying on them */
     for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){const A=bboxPts(rooms[i].pts),B=bboxPts(rooms[j].pts),x0=Math.max(A.x0,B.x0),y0=Math.max(A.y0,B.y0),w=Math.min(A.x1,B.x1)-x0,h=Math.min(A.y1,B.y1)-y0;if(w>300&&h>300){
