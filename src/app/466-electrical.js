@@ -97,12 +97,12 @@ function elecDeskCmds(objs,per,is,code,side){const have=objs.filter(is),cmds=[];
 const elecOver=(sol,x,y,zc,m)=>sol.some(s=>s.z1>zc+1&&s.bb.x0<x+m&&s.bb.x1>x-m&&s.bb.y0<y+m&&s.bb.y1>y-m&&svcCcDepth(rectP(x-m,y-m,x+m,y+m),s.P)>1);
 /* a group of desks takes one drop of the data tray, at any of its outlets. Where a duct, a diffuser, a sprinkler or a beam is over every one of them, one of the new outlets goes along the edge
    of its own desk to the nearest place with nothing over it; where there is none they stay. cmds: the outlets about to be placed, changed in place. Gives how many went */
-function elecDeskClear(f,cmds,is){if(!cmds.length)return 0;const m=svcSpec('dt').w/2+ELEC_DRAW.g,sol=svcCcSolids().out.filter(s=>!((s.k==='run'||s.k==='set'||s.k==='riser')&&/^(ct|dt)$/.test(svcFam(s.sys)))),l=aiLib(cmds[0].code);if(!l||!sol.length)return 0;
-  const zc=svcDropAt(itemFromLib(l,0,0,0)),clear=(x,y)=>!elecOver(sol,x,y,zc,m),have=f.objs.filter(is),pw=f.objs.filter(elecPower),apart=(x,y,L,d)=>!L.some(q=>Math.hypot(q.x-x,q.y-y)<d);let n=0;
-  elecClusters(f.objs).forEach(C=>{const on=p=>C.some(o=>svcInItem(o,[p.x,p.y],60)),N=cmds.filter(on);if(!N.length||N.some(c=>clear(c.x,c.y))||have.some(p=>on(p)&&clear(p.x,p.y)))return;let best=null;
+function elecDeskClear(f,cmds,is,col){if(!cmds.length)return 0;/* col: the power outlets, which are placed first: only a column that stands at the desk counts */const m=svcSpec(col?'tr':'dt').w/2+ELEC_DRAW.g,sol=svcCcSolids().out.filter(s=>col?s.k==='col':!((s.k==='run'||s.k==='set'||s.k==='riser')&&/^(ct|dt)$/.test(svcFam(s.sys)))),l=aiLib(cmds[0].code);if(!l||!sol.length)return 0;
+  const zc=svcDropAt(itemFromLib(l,0,0,0)),/* a beam that runs along the whole edge of a desk: a tray can come down from below it, never through a duct */low=sol.filter(s=>s.k!=='beam'),have=f.objs.filter(is),pw=f.objs.filter(elecPower),apart=(x,y,L,d)=>!L.some(q=>Math.hypot(q.x-x,q.y-y)<d);let n=0;
+  elecClusters(f.objs).forEach(C=>{const on=p=>C.some(o=>svcInItem(o,[p.x,p.y],60)),N=cmds.filter(on);if(!N.length)return;let best=null;for(const Q of low.length<sol.length?[sol,low]:[sol]){const clear=(x,y)=>!elecOver(Q,x,y,zc,m);if(N.some(c=>clear(c.x,c.y))||have.some(p=>on(p)&&clear(p.x,p.y)))return;
     N.forEach(c=>{const o=C.find(o=>svcInItem(o,[c.x,c.y],0))||C.find(o=>svcInItem(o,[c.x,c.y],60)),q=rotPt(c.x-o.x,c.y-o.y,0,0,-(o.r||0)),e=o.w/2-l.w/2;
       for(let d=50;d<=o.w;d+=50)for(const u of[q[0]+d,q[0]-d]){if(Math.abs(u)>e||(best&&d>=best.d))continue;const p=rotPt(u,q[1],0,0,o.r||0),x=Math.round(o.x+p[0]),y=Math.round(o.y+p[1]);
-        /* as far from a power outlet as the outlets of a seat stand, so that both trays can come down */if(apart(x,y,pw,ELEC_DRAW.data+90)&&apart(x,y,N.filter(z=>z!==c).concat(have),70)&&clear(x,y))best={c,x,y,d}}});
+        /* as far from a power outlet as the outlets of a seat stand, so that both trays can come down */if(apart(x,y,pw,ELEC_DRAW.data+90)&&apart(x,y,N.filter(z=>z!==c).concat(have),70)&&clear(x,y))best={c,x,y,d}}});if(best)break}
     if(best){best.c.x=best.x;best.c.y=best.y;n++}});return n}
 /* equipment that plugs into the wall, and the ones that also take a data outlet. By library code; what a thing draws is not known here */
 const ELEC_PLUG=/^(MFD|SHR|FR7070|WD4040|VM9080|DSP\d\d|TV75|WMC6045|AVR6060|PRJ-W|SBAR)$/,ELEC_NET=/^(MFD|DSP\d\d|TV75|AVR6060)$/;
@@ -142,7 +142,7 @@ function elecPowerPlan(){const cfg=elecCfg(),notes=[],F=elecEach(f=>({f})).map(x
       else if(l)note('no wall has space for the main switchboard: draw a switch room and place it by hand.')}
     /* a board on each floor */
     if(!f.objs.some(o=>o.code==='DB')){const l=aiLib('DB');S.objs=f.objs.concat(extra);const p=l&&elecBoardSpot(S.objs,l.w,l.d,false);S.objs=f.objs;if(p){nb++;const q=elecWallPt(p.W,p.d);cmds.push({do:'place',code:'DB',x:q[0],y:q[1]});extra.push({x:q[0],y:q[1],w:l.w});if(!elecCore(f.objs))note('there is no riser, shaft, lift, stair or electrical room on this floor, so the board is near the middle of it.')}else note('no wall has space for a distribution board: place one by hand.')}
-    const d=elecDeskCmds(f.objs,cfg.wp,elecPower,'PWD',-1),w=elecWallCmds(f.objs,cfg,note,extra);nd+=d.length;nw+=w.length;cmds.push(...d,...w);return{name:f.name,cmds}});
+    const d=elecDeskCmds(f.objs,cfg.wp,elecPower,'PWD',-1);elecDeskClear(f,d,elecPower,true);const w=elecWallCmds(f.objs,cfg,note,extra);nd+=d.length;nw+=w.length;cmds.push(...d,...w);return{name:f.name,cmds}});
   const cmds=elecCmds(out);
   notes.unshift(cmds.length?`Power: ${nd} outlet${nd===1?'':'s'} at desks (${cfg.wp} for each seat), ${nw} on walls (about every ${fmt(cfg.wall)} mm and by equipment), ${nb} distribution board${nb===1?'':'s'}${swbRoom?`, and the main switchboard in "${swbRoom}"`:''}. The numbers for each seat and the spacing are starting values, not rules; change them in the Services tool.`:'Power: nothing to add.');
   notes.push(ELEC_ADV);return{cmds,notes:elecSay(notes)}}
