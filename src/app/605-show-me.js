@@ -4,7 +4,8 @@
    - What can be asked for is the table SHW_ROWS, by the names the app's one list of commands has (cmdkBuild, 600), and the few below it that need a place. Nothing else in
      that list can be reached from here: not delete, clear, new, save, export or settings.
    - A line says who showed what, with the way back in one press. While the person draws, types, walks or has a window open, nothing moves: the line offers it instead.
-   - Each linked AI has a switch, "May move my view" (owner, 26 Dec 2026), where it is listed under Connection. Off: what it shows is only offered, as when the person is busy.
+   - Each linked AI has a switch, "May move my view" (owner, 26 Dec 2026), where it is listed under Connection. Off: what it shows is only offered, as when the person is busy,
+     and a change it proposes comes up on the view as it is: the floor or the place it is on is offered (shwChange).
    - Every AI together may move it once in SHW_LIM.gap ms and SHW_LIM.per times a minute. These are starting values, chosen here. */
 var SHW={log:[],back:null,offer:null,line:null,sec:null,quiet:0,walk:null,after:'',big:'',on:false,run:0,t:0};
 const SHW_LIM={gap:3000,per:6,quiet:10000,wait:8000};
@@ -81,10 +82,13 @@ function shwMvRead(){if(SHW.mv)return SHW.mv;const raw=store.get(SHW_MV);if(raw=
 /* where this browser cannot keep it, it holds until the page is loaded again */
 const shwMvKeep=L=>{const k=store.set(SHW_MV,JSON.stringify(L));SHW.mv=k?null:L;return k};
 function shwMoves(){let L=shwMvRead(),n=0;if(!L)return null;const A=AICL.apps,live=c=>A.some(x=>x.conn===c);
+  /* the same connection under another name, or for another agent: the choice goes along */L.forEach(r=>{const x=A.find(y=>y.conn===r.conn&&!y.hold);if(x&&(r.who!==shwMvWho(x)||r.agent!==x.agent)){n++;r.who=shwMvWho(x);r.agent=x.agent}});
   A.forEach(x=>{if(x.hold||L.some(r=>r.conn===x.conn))return;n++;/* linked again with the letters: the site takes the one before away a moment later */const past=L.filter(r=>r.who===shwMvWho(x)&&(!live(r.conn)||x.typed&&A.some(y=>y.conn===r.conn&&y.typed&&y.agent===x.agent))),own=past.filter(r=>r.agent===x.agent),P=own.length?own:past,off=P.some(r=>!r.on),gone=P.filter(r=>!live(r.conn));
     if(off)gone.forEach(r=>{r.on=false});L=L.filter(r=>r!==gone[0]).concat({conn:x.conn,who:shwMvWho(x),agent:x.agent,on:!off})});
   if(n){while(L.length>60&&L.some(r=>!live(r.conn)))L.splice(L.findIndex(r=>!live(r.conn)),1);shwMvKeep(L)}return L}
 const shwMay=c=>{const L=shwMoves();return!!L&&AICL.apps.some(x=>x.conn===c&&!x.hold)&&L.some(r=>r.conn===c&&r.on)},shwConn=w=>w.link||w.conn;
+/* switched off, or a list that cannot be read: a change from it, which may show long after its link has ended, does not move the view either */
+const shwHeld=c=>{const L=shwMoves();return!L||L.some(r=>r.conn===c&&!r.on)};
 /* the person's word on one of them. What was kept of the same AI from links that have ended is out of date then. With a list that could not be read, the others stay off */
 function shwMaySet(c,on){const x=AICL.apps.find(y=>y.conn===c);if(!x)return;const L=(shwMoves()||AICL.apps.filter(y=>!y.hold).map(y=>({conn:y.conn,who:shwMvWho(y),agent:y.agent,on:false}))).filter(r=>r.conn===c||r.who!==shwMvWho(x)||AICL.apps.some(y=>y.conn===r.conn));L.forEach(r=>{if(r.conn===c)r.on=on});
   if(!shwMvKeep(L))toast('This browser could not keep that choice. It holds until you reload the page.');const l=SHW.line;if(l&&!l.offer&&l.who&&shwConn(l.who)===c){l.off=!on;shwDraw()}aicUI()}
@@ -93,7 +97,7 @@ const shwSwitch=(x,name)=>{const on=shwMay(x.conn);return`<div class="ac-tm ac-m
 /* ---- the line ---- */
 const shwWho=w=>!w?'StoreyBook':w.agent==='main'?`your ${ncLApp(w.app)}`:aicT(w.name,40)||'your AI';
 function shwEl(){let e=$('#shw');if(e)return e;e=document.createElement('div');e.id='shw';e.hidden=true;e.setAttribute('role','status');$('#main').appendChild(e);['pointerdown','mousedown','touchstart','wheel'].forEach(t=>e.addEventListener(t,x=>x.stopPropagation(),{passive:true}));
-  e.addEventListener('click',x=>{const b=x.target.closest('[data-shw]');if(!b)return;const k=b.dataset.shw,o=SHW.offer;if(k==='back')shwBack();else if(k==='yes'){shwRest();if(o)shwGo(o.a,o.who,true)}else if(k==='ask'){const w=SHW.line&&SHW.line.who;if(w){shwMaySet(shwConn(w),false);$('#shw [data-shw="back"]').focus({preventScroll:true})}}else if(k==='no'){SHW.quiet=Date.now()+SHW_LIM.quiet;shwRest()}else{shwClose();if(k==='x')autosave()}});return e}
+  e.addEventListener('click',x=>{const b=x.target.closest('[data-shw]');if(!b)return;const k=b.dataset.shw,o=SHW.offer;if(k==='back')shwBack();else if(k==='yes'){shwRest();if(o&&o.see)shwSee(o.see);else if(o)shwGo(o.a,o.who,true)}else if(k==='ask'){const w=SHW.line&&SHW.line.who;if(w){shwMaySet(shwConn(w),false);$('#shw [data-shw="back"]').focus({preventScroll:true})}}else if(k==='no'){SHW.quiet=Date.now()+SHW_LIM.quiet;shwRest()}else{shwClose();if(k==='x')autosave()}});return e}
 /* an offer goes: the line it stood in place of, with its way back, is there again while its view is */
 function shwRest(){const w=SHW.line&&SHW.line.was;shwClose();if(w&&w.line.tab===curTab&&w.big===shwBig())shwLine(w.line)}
 function shwLine(o){if(o.offer){const p=SHW.line;o.was=!p?null:p.offer?p.was:{line:p,big:SHW.big}}SHW.line=o;SHW.offer=o.offer||null;SHW.big=shwBig();shwDraw();clearInterval(SHW.t);SHW.t=setInterval(shwTick,400)}
@@ -101,7 +105,7 @@ function shwDraw(){const e=shwEl(),o=SHW.line,app=o.who?ncLApp(o.who.app):'',ask
   e.innerHTML=`<span><b>${esc(o.off?`Your ${app} asks first from now on`:o.offer?who[0].toUpperCase()+who.slice(1)+' wants to show you':'Shown by '+who)}</b> <i>${esc(o.off?'You can change it under Connection':o.say)}</i></span>`+(o.offer?btn('yes','Show me',' primary')+btn('no','Not now'):btn('back','Back to my view')+(ask?`<button type="button" class="btn sm shw-ask" data-shw="ask" title="${esc(`Your ${app} then moves your view only when you press Show me. You can change it under Connection.`)}">Ask me first</button>`:'')+`<button type="button" class="btn sm shw-x" data-shw="x" aria-label="Close this line and stay here" title="Close this line and stay here">✕</button>`);e.hidden=false;shwPlace()}
 function shwClose(){const e=$('#shw');if(e)e.hidden=true;SHW.line=null;SHW.offer=null;if(!SHW.sec){clearInterval(SHW.t);SHW.t=0}}
 /* the person has gone to another view or plan: the line has nothing left to say, and a section laid over the view goes with it */
-function shwTick(){if(SHW.moving)return;if(!SHW.line&&!SHW.sec){clearInterval(SHW.t);SHW.t=0;return}if(SHW.line&&SHW.line.offer&&SHW.line.tab===curTab&&Date.now()-SHW.line.at>300000){shwRest();return}if(SHW.line&&SHW.line.offer?SHW.line.tab!==curTab:shwBig()!==SHW.big){if(SHW.sec){SHW.sec=null;try{sectionApply();suSecFill()}catch(e){}}shwClose();return}shwPlace()}
+function shwTick(){if(SHW.moving)return;if(!SHW.line&&!SHW.sec){clearInterval(SHW.t);SHW.t=0;return}if(SHW.offer&&SHW.offer.see&&!shwWaits(SHW.offer.see)){shwRest();return}if(SHW.line&&SHW.line.offer&&SHW.line.tab===curTab&&Date.now()-SHW.line.at>300000){shwRest();return}if(SHW.line&&SHW.line.offer?SHW.line.tab!==curTab:shwBig()!==SHW.big){if(SHW.sec){SHW.sec=null;try{sectionApply();suSecFill()}catch(e){}}shwClose();return}shwPlace()}
 /* over the tool bar, the hint and, on a phone, whatever else stands at the bottom; clear of the panels and of the assistant's window */
 function shwPlace(){const e=$('#shw');if(!e||e.hidden)return;const m=$('#main').getBoundingClientRect(),at=q=>{const x=$(q);if(!x||x.hidden||!x.getClientRects().length||getComputedStyle(x).visibility==='hidden')return null;const r=x.getBoundingClientRect();return r.height&&r.width?r:null},ph=PHONE();let l=m.left+8,r=m.right-8;
   if(!ph)['#d-lib','#d-insp','#ai-panel>.ai-panel','#whole-pg','#tut'].map(at).forEach(q=>{if(!q||q.bottom<m.bottom-160)return;if(q.left<m.left+m.width/2&&q.right<m.left+m.width*.6)l=Math.max(l,q.right+12);else if(q.left>m.left+m.width*.4)r=Math.min(r,q.left-12)});
@@ -115,6 +119,12 @@ async function shwGo(a,who,hand){const W=shwRead(a);if(W.why)return{text:W.why,e
   if(r.gone)return{text:'Another plan was opened meanwhile, so nothing is shown.',err:true};if(r.ask)return{text:'The plan is very large for 3D, so StoreyBook asks the person first. Nothing has moved until they answer.',offered:true};if(r.late)return{text:'The view did not open in time. The person may see it in a moment.',err:true};
   $('#toast').hidden=true;SHW.after=shwSig();SHW.disc=DISC_VIEW;shwLine({who,say,tab:curTab,at:Date.now()});if(PHONE()&&!who)aiClose();/* the 3D view settles for a moment after it opens */setTimeout(()=>{if(SHW.line&&!SHW.line.offer&&!SHW.moving&&!BX.play)SHW.after=shwSig()},700);
   return{text:`Shown to the person: ${say}.${r.note?' '+r.note:''} The plan has not changed, and one press takes them back.`,say,note:r.note}}
+/* ---- a change from an AI whose switch is off: where it is, when that is not on screen, stands there to press ---- */
+const shwWaits=e=>!!AI.pending&&AI.pending.aicE===e;
+function shwChange(e){const at=(e.lines.find(l=>l.lid)||{}).lid||'',on=at==='roof'?roofMode:!at||!roofMode&&e.lines.some(l=>l.lid===S.bld.active),r=$('#main').getBoundingClientRect(),near=is3D||!on||S.objs.filter(o=>e.d.neu.concat(e.d.chg).some(v=>v.o.id===o.id)).every(o=>{const b=objBox(o);return(b.x1-V.x)*V.k>0&&(b.y1-V.y)*V.k>0&&(b.x0-V.x)*V.k<r.width&&(b.y0-V.y)*V.k<r.height});if(!e.team&&on&&near)return;
+  shwLine({who:e.who,say:e.team?'the whole building':'its change'+(at&&!on?at==='roof'?' on the roof':' on '+levelNames(S.bld)[at]:''),offer:{see:e,who:e.who},tab:curTab,at:Date.now()})}
+async function shwSee(e){if(!shwWaits(e))return;const at=(e.lines.find(l=>l.lid)||{}).lid||'',say=e.team?'the whole building':'its change';SHW.back=shwSnap();SHW.moving=true;try{if(e.team){AI.pending.still=false;wholeLook();if(is3D)await shwUp()}else aicSee(at==='roof'?at:'f:'+(e.lines.some(l=>l.lid===S.bld.active)&&!roofMode?S.bld.active:at))}finally{SHW.moving=false}
+  SHW.after=shwSig();SHW.disc=DISC_VIEW;shwLine({who:e.who,say,tab:curTab,at:Date.now()})}
 /* the discipline that is stored with the plan (discNow, 492) is the one the person left it in, not one that is shown to them for a moment. Once they stay (the cross) or go on from there it is theirs */
 const shwDisc=()=>SHW&&SHW.line&&(!SHW.line.offer||SHW.line.was)&&SHW.back&&SHW.back.tab===curTab&&DISC_VIEW===SHW.disc?SHW.back.disc:DISC_VIEW;
 /* ---- a linked AI: read_plan with show, or {"do":"show"} among the commands of a change ---- */
