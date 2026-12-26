@@ -4,7 +4,17 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+From the plan for the AI agents and their tools (26 December 2026). None of these stops work.
+
+**AG1. How should a whole building from your AI arrive?** When someone asks their AI for a building, the AI can draw floors, structure and services in one go, or stop after the floors. It shows at the bottom of the plan, where Accept is. *a. All at once, one Accept, then corrections. b. Floors first, Accept, then the engineers work. c. The AI asks each time.* With a, a person who dislikes the floors has waited some minutes for services drawn on them; it costs no money. With b, people see the floors early but a free AI account may run out before the end. Can be changed at any time. **Recommended: a, and b whenever the person says "step by step".** Taken meanwhile: a.
+
+**AG2. Will you, or a colleague, try it with a free Claude account?** Most people who see the film will have a free account, and nobody knows how far one gets: Anthropic publishes no number. We cannot make or use an account. It takes linking StoreyBook on the preview and sending one sentence. *a. Yes. b. We go on without knowing.* **Recommended: a, once the first slice is on the preview.** Until then we do not say that it works for free accounts.
+
+**AG3. What may the app's own Claude spend on one building on the live site?** This is the second way in, for people with no AI account of their own; it is paid by your API key. The live site allows 50 requests a day for each address, and five agents need more for one building. *a. Keep it off the live site. b. Count a building as one job, with a stop in dollars and a number a day. c. Raise the 50.* On paper a building costs US$0.90 to 2.40; not measured. **Recommended: a until it has been scored on a Monday (4 January at the earliest), then b with a stop at US$4.** Taken meanwhile: a.
+
+**AG4. May a picture of the plan go to the person's own AI?** The words and sizes of the plan go there already. A picture lets the AI see mistakes that figures miss, such as a door hidden behind a cupboard. It also shows the plan at a glance to the company behind that AI, which matters most for a camp. Maps, kit pages and drawings laid under the plan would never be in it. *a. A switch for each AI, on from the start. b. The same switch, off from the start. c. No pictures.* **Recommended: b.** Some people will not find the switch, and their AI then judges by figures only. Nothing is built yet.
+
+**AG5. How many toilets and showers where people sleep?** No rule in use gives a number for a barracks or a hostel, so a floor of 108 men gets the toilets of an office floor. *a. We read a public Singapore source and bring you a draft rule to approve. b. A starting value, called that. c. The person is asked each time.* **Recommended: a, with b until then.** Taken meanwhile: b, and the draft is being written.
 
 ## Answered
 
