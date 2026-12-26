@@ -105,6 +105,7 @@ function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;con
   /* the bill is known already: the panel need not measure it again */if(w){const K=WHOLE_KEPT=Object.assign({},w.K,{S:R});Promise.resolve().then(()=>{if(WHOLE_KEPT===K)WHOLE_KEPT=null})}
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the outside, last of all: nothing the team laid out is laid out differently for it (483-look.js) */WHOLE.look=w?w.look:run.whole&&run.whole.look?lookPut(run.whole.look):null;
+  drvTaken(run,pre);
   /* the set of the detailed design, unless the person has chosen one */if(!S.sheets)S.sheets=shNorm({stage:2,size:'A1'});
   /* the card and the record are made on the result itself, before it is shown: Undo takes them away with it */if(w)WHOLE.done=w.D;else{WHOLE.done=wholeSum(run);WHOLE.done.sheets=wholeSheets();try{WHOLE.done.card=wholeCard(WHOLE.done)}catch(e){console.error(e)}try{S.design=wholeKeep(WHOLE.done,WHOLE.c)}catch(e){console.error(e)}}
   const words=where+wholeReply(run);if(!C.n){aiAddMsg('ai',words+'\nNothing on the plan was changed.')}

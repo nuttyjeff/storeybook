@@ -39,11 +39,11 @@ function teamFresh(){PLAN_REV++;clashDirty=svcClashDirty=true;svcCC.oth=null;svc
 /* ---- the working copy: run fn with the run's plan in place of the user's, with nothing drawn and nothing saved, then put everything back ---- */
 function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   const k={S,roofMode,roofRefObjs,past,future,pastBytes,sel,dirty,is3D,RS,pn:$('#pname').value,wr:WALK.roof,sz:P.layers.secz,ld:LIB.length},ui=[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib],no=()=>{};
-  const fresh=teamFresh;
+  const fresh=teamFresh,rv=drvHold();if(DRV_OF.has(run))drvPut(DRV_OF.get(run));
   render=renderInspector=renderFloorUI=toast=autosave=build3D=schedule3D=setTool=walkStop=drawNorth=renderLib=no;markDirty=checkpoint=()=>{PLAN_REV++};
   S=run.plan;roofMode=false;roofRefObjs=[];past=[];future=[];pastBytes=0;sel=new Set();is3D=false;RS=null;fresh();
   try{ensureBld(S);return fn()}
-  finally{[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
+  finally{DRV_OF.set(run,drvHold());drvPut(rv);[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
     S=k.S;roofMode=k.roofMode;roofRefObjs=k.roofRefObjs;past=k.past;future=k.future;pastBytes=k.pastBytes;sel=k.sel;dirty=k.dirty;is3D=k.is3D;RS=k.RS;WALK.roof=k.wr;$('#pname').value=k.pn;if(P.layers.secz!==k.sz){P.layers.secz=k.sz;savePrefs()}fresh()}}
 /* ---- who owns what ---- */
 const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',drm:'fire',wrm:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
