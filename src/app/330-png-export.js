@@ -7,6 +7,7 @@ function exportDXF(){syncFloorOut(S);
   const CIRC=(x,y,r,lay)=>E.push(`0\nCIRCLE\n8\n${lay}\n10\n${Math.round(x)}\n20\n${Math.round(FY(y))}\n40\n${Math.round(r)}`);
   S.objs.forEach(o=>{
     if(o.t==='wall'&&!o.site)poly(wallPathPts(o),'WALLS',o.closed);
+    else if(isPaving(o)){if(pvIs(o))pvOutline(o,pvEnds(o,S.objs)).forEach(q=>poly(q,o.site==='path'?'SITE-PATH':'SITE-PAVED',true))}
     else if(o.t==='wall'&&o.site)poly(wallPathPts(o),o.site==='road'?'SITE-ROAD':o.site==='boundary'?'SITE-BOUNDARY':'SITE-FENCE',o.closed);
     else if(o.t==='room'){poly(o.pts,'ROOMS',true);const c=centroid(o.pts),a=Math.abs(polyArea(o.pts))/1e6;TXT(c[0]-600,c[1]+120,300,o.name||'Room','ROOM-TEXT');TXT(c[0]-600,c[1]-380,250,a.toFixed(1)+' sqm','ROOM-TEXT')}
     else if(isCol(o)){if(ROUND_SHAPES.includes(o.shape))CIRC(o.x,o.y,o.w/2,'COLUMNS');else poly(toW(o,bodyLocal(o)[0]),'COLUMNS',true)}

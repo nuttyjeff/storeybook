@@ -7,12 +7,14 @@ function buildRoofFit(group,baseY,K){const{THREE,mat,s,dark}=K,accent=cssColor('
   /* walls and rooms drawn on the roof (a plant room, a screen) stand on it as plain walls, as high as they say or as a floor's ceiling; doors in them are not cut out */
   roofItems().forEach(o=>{const room=o.t==='room';if(!(room&&!o.nowall||o.t==='wall'&&!o.site)||!o.pts||o.pts.length<2||!visible(o))return;const q=room?o.pts:wallPathPts(o),P0=room||o.closed?q.concat([q[0]]):q,H=(room?0:+o.h)||(+S.bld.ceiling||2800),t=(room?0:+o.th)||P.wall||150,g=new THREE.Group(),m=mat(o.t==='wall'&&o.col||(dark?'#56626f':'#e9ecef'));if(!K.sub)g.userData.id=o.id;group.add(g);
     for(let i=0;i<P0.length-1;i++){const a=P0[i],c=P0[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<1)continue;const w=new THREE.Mesh(new THREE.BoxGeometry((L+t)*s,H*s,t*s),m);w.position.set((a[0]+c[0])/2*s,(baseY+H/2)*s,(a[1]+c[1])/2*s);w.rotation.y=-Math.atan2(c[1]-a[1],c[0]-a[0]);w.castShadow=true;w.receiveShadow=true;g.add(w)}});
+  if(LY('site'))pvModel(group,roofItems().filter(visible),K,{id:!K.sub,sub:K.sub,up:1,y:baseY,ways:roofItems()});
   roofItems().forEach(o=>{if(o.t!=='item'||!visible(o))return;const g=new THREE.Group();g.position.set(o.x*s,baseY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;if(!K.sub)g.userData.id=o.id;group.add(g);
     try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}})}
 /* the ground-level site (fence, road, gates, trees) drawn at depth gY, so the perimeter is visible from a roof several storeys up */
 function buildRoofSite(group,gY,K){const{THREE,mat,s,dark}=K,b=S.bld;if(!b||!LY('site'))return;const accent=cssColor('--accent');
   const site=(b.cores||[]).filter(isSite),gates=site.filter(g=>g.t==='item'&&g.shape==='gate'&&visible(g));
-  site.forEach(o=>{if(!visible(o))return;
+  pvModel(group,site.filter(visible),K,{y:gY,ways:site});
+  site.forEach(o=>{if(!visible(o)||isPaving(o))return;
     if(o.t==='item'){const g=new THREE.Group();g.position.set(o.x*s,gY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;group.add(g);try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}return}
     if(!o.pts||o.pts.length<2)return;const Pp=wallPathPts(o).slice();if(o.closed)Pp.push(Pp[0]);
     const put=(geo,m,x,y,z,ry)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,(y+gY)*s,z*s);if(ry)me.rotation.y=ry;me.receiveShadow=true;me.castShadow=o.site==='fence';group.add(me)};

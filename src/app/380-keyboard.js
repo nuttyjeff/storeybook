@@ -77,11 +77,11 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Backspace'&&rotTyped){rotTyped=rotTyped.slice(0,-1);updateHint();e.preventDefault();return}
     if(e.key==='Enter'&&rotTyped){e.preventDefault();rotApplyTyped();return}
     if(e.key==='Escape'&&rotTyped){rotTyped='';updateHint();e.preventDefault();return}}
-  if((tool==='road'||tool==='fence')&&(e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(tool==='road')P.roadCurve=!P.roadCurve;else P.fenceCurve=!P.fenceCurve;savePrefs();updateHint();drawOverlay();toast(siteCurve()?'Curved: the line bends smoothly through your points':'Straight: any angle · hold Shift to square up');return}
+  if((tool==='road'||tool==='fence'||tool==='path')&&(e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(tool==='road')P.roadCurve=!P.roadCurve;else if(tool==='path')P.pathCurve=!P.pathCurve;else P.fenceCurve=!P.fenceCurve;savePrefs();updateHint();drawOverlay();toast(siteCurve()?'Curved: the line bends smoothly through your points':'Straight: any angle · hold Shift to square up');return}
   if((polyTool()||tool==='shape-poly')&&polyPts&&polyPts.length){
-    if(/^[0-9.]$/.test(e.key)){typed+=e.key;updateHint();drawOverlay();e.preventDefault();return}
+    if(/^[0-9.]$/.test(e.key)||tool==='paved'&&typed&&polyPts.length===1&&/^[,;]$/.test(e.key)&&!/[,;]/.test(typed)){typed+=e.key;updateHint();drawOverlay();e.preventDefault();return}
     if(e.key==='Backspace'){if(typed){typed=typed.slice(0,-1)}else polyPts.pop();if(!polyPts.length)polyPts=null;updateHint();drawOverlay();e.preventDefault();return}
-    if(e.key==='Enter'){const p=typedPoint();if(p){polyPts.push(p);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else{finishPoly(!polyTool());if(is3D)drawD3Overlay()}e.preventDefault();return}
+    if(e.key==='Enter'){if(pvTyped()){if(is3D)drawD3Overlay();e.preventDefault();return}const p=typedPoint();if(p){polyPts.push(p);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else{finishPoly(!polyTool());if(is3D)drawD3Overlay()}e.preventDefault();return}
     if(e.key==='Escape'&&polyTool()){escapeAction();e.preventDefault();return}
   }
   if(e.key==='1'&&!mod){e.preventDefault();setView('bld');return}

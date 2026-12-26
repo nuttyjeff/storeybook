@@ -20,11 +20,12 @@ function siteLimit3D(group,bb){if(!LY('site')||(typeof BV!=='undefined'&&BV.expl
 const siteLimitMm=()=>{const sp=S.bld&&siteplanClean(S.bld.siteplan),c=sp?siteCap(sp.height):null;return c==null||isNaN(c)?null:c*1000};
 function siteLimitLine(C,X,Y,q,z){const v=siteLimitMm();if(v==null)return;const y=Y(v),x0=X(q.u0)-z*1.5,x1=X(q.u1)+z*2.5;shLine(C,x0,y,x1,y,0.35,'#d62d20',[3,1.4]);shT(C,x0,y-z*0.45,`Height limit ${(v/1000).toFixed(1)} m (as given)`,z*0.95,{b:true,c:'#d62d20',h:true})}
 /* ---- on the drawing sheets ---- the site plan, and a sheet for a car park building: two of its decks and a cut along the ramp */
-const siteOnSheet=()=>!!siteBnd()&&siteObjs().some(siteIs);
+const siteOnSheet=()=>!!siteBnd()&&siteObjs().some(o=>siteIs(o)||pvIs(o));
 function siteSheetAdd(L){if(!siteOnSheet())return;if(!L.some(s=>s.id==='siteplan'))L.push({id:'siteplan',no:'A-050',title:'Site plan',type:'site',empty:false});if(siteObjs().some(o=>o.shape==='xmscp'))L.push({id:'carpark',no:'A-051',title:'Car park building',type:'site',empty:false})}
 const SITE_DK_GAP=9000,siteDeckOf=()=>siteObjs().find(o=>o.shape==='xmscp'),siteDeckH=o=>2*o.d+3*SITE_DK_GAP+siteDeckLift(sitePark(o).decks)+4000;
 /* everything outside, laid on a view of the plan. The building is its ground floor */
 function siteSheetParts(V2,m,z,under){const C=V2.C,O=siteObjs(),k=V2.k,grey={xpark:'#dfe2e5',xmscp:'#cfd4d8',xsquare:'#ece7da'},keep=['#eef1e4','#d5e4c4','#d6e1e7','#e2e5e8'];
+  /* the edge of each first, then the surfaces, as on the plan */{const W=O.filter(pvIs),L=W.filter(o=>o.site==='paved').concat(W.filter(o=>o.site==='path')).map(o=>[o,pvEnds(o,W)]);L.forEach(([o,e])=>pvOutline(o,e).forEach(q=>shPoly(V2,q,{s:'#8d8f8c',w:0.25})));L.forEach(([o,e])=>(o.closed?pvLoops(o,e):pvOutline(o,e)).forEach(q=>shPoly(V2,q,{f:o.col||pvFin(o).col})))}
   O.filter(o=>o.t==='wall'&&o.site==='road').forEach(o=>{const p=o.pts,h=(o.th||6000)/2;for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=[(b[0]-a[0])/l,(b[1]-a[1])/l],e0=i?h:0,e1=i+2<p.length?h:0,q=(t,s)=>[a[0]+u[0]*t-u[1]*s,a[1]+u[1]*t+u[0]*s];shPoly(V2,[q(-e0,-h),q(l+e1,-h),q(l+e1,h),q(-e0,h)],{f:'#d9dcdf'})}shPoly(V2,p,{s:'#ffffff',w:0.25,da:[2,1.4]},true)});
   O.filter(o=>o.t==='item'&&!/^x(fern|bed|step)$/.test(o.shape)).forEach(o=>{if(siteIs(o))shPoly(V2,toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2)),{f:o.shape==='xkeep'?keep[SITE_RAW(o,'kind')]:grey[o.shape]});shItem(V2,o,shCssItem(SH_INK,'#6a737b','none',0.13))});
   const f=m.fl.find(q=>q.l.kind!=='B'&&q.plates.length);if(f&&!under)f.plates.flatMap(cvLoops).forEach(p=>shPoly(V2,p,{s:SH_INK,f:'#9aa5af',w:0.5}));
