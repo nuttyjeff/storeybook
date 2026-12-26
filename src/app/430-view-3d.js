@@ -388,6 +388,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
     else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}
     else if(isBeam(o)){beamModel(o,g,{THREE,mat,s,dark},sofH)}
     else if(isCarp(o)){carpModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
+    else if(fireModel(o,g,{THREE,mat,s,dark})){}
     else if(avModel(o,g,{THREE,mat,s,dark},isCeil(o)?cH-(o.drop||0)-Math.max(10,o.h||50):0,cH)){}
     else if(isCeil(o)){const top=cH-(o.drop||0),hh=Math.max(10,o.h||50),bot=top-hh,white=mat(dark?'#d5d9dd':'#f4f5f6',{__hl:0.4}),grey=mat('#8c939a',{__hl:0.4}),
         dk=mat('#23282e',{__hl:0.4}),glow=mat('#fffbe8',{emissive:'#fff3c4',emissiveIntensity:0.9,__hl:['#fff3c4',0.5]});

@@ -86,4 +86,4 @@ function svcAiCmd(d,c,ITEM,info){switch(d){
   case 'drop':return svcAiDrop(c);
   /* whole systems from the plan alone (465-mech-design.js) */case 'design_services':return svcAiDesign(c,info);
   /* one crossing, the service that gives way dips (474-design-review.js) */case 'pass':return drvAiPass(c);
-  /* the electrical layout (466-electrical.js) */default:return elecAiCmd(d,c,info)}}
+  /* the electrical layout (466-electrical.js) and fire protection (469-fire-a-layout.js) */default:return/^fire_/.test(d)?fireAiCmd(d,c,info):elecAiCmd(d,c,info)}}

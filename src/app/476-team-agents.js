@@ -46,7 +46,7 @@ function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   finally{[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
     S=k.S;roofMode=k.roofMode;roofRefObjs=k.roofRefObjs;past=k.past;future=k.future;pastBytes=k.pastBytes;sel=k.sel;dirty=k.dirty;is3D=k.is3D;RS=k.RS;WALK.roof=k.wr;$('#pname').value=k.pn;if(P.layers.secz!==k.sz){P.layers.secz=k.sz;savePrefs()}fresh()}}
 /* ---- who owns what ---- */
-const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
+const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',drm:'fire',wrm:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
 const teamSysD=L=>[...new Set((L||[]).map(s=>TEAM_SYS[s]).filter(Boolean))];
 /* the disciplines that may change this object, or null when anyone may (a note, a dimension) */
 function teamOwner(o){for(const f of TEAM_OWN){let r=null;try{r=f(o)}catch(e){}if(r)return[].concat(r)}if(TEAM_ORDER.includes(o.disc))return[o.disc];

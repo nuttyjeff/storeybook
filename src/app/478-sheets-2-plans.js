@@ -4,12 +4,12 @@
    presentation choices of this app, not rules from any code or drawing standard. */
 const SH_SCALES=[20,25,50,75,100,150,200,250,300,400,500,750,1000,1250,1500,2000,2500,5000];
 /* which discipline a service system belongs to. A system added later that is not in the table is placed by the words in its name */
-const SH_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire',ct:'elec',tr:'elec',dt:'elec'};
+const SH_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire',drm:'fire',wrm:'fire',ct:'elec',tr:'elec',dt:'elec'};
 function shSysDisc(k){if(SH_SYS[k])return SH_SYS[k];const T=SVC_SYS[k]||{},n=String(T.n||'').toLowerCase();if(/^(mech|plumb|fire|elec)$/.test(T.disc||''))return T.disc;return/sprink|fire|hose|hydrant|(dry|wet) ris/.test(n)?'fire':/cable|power|light|data|tray|conduit|earth|electr|busbar|bus duct|telecom/.test(n)?'elec':/water|drain|waste|soil|vent pipe|sanitary|rain|sewer/.test(n)&&!/chill|condenser/.test(n)?'plumb':'mech'}
 const SH_DISC={arch:'Architecture',struct:'Structure',mech:'Mechanical',elec:'Electrical',plumb:'Plumbing',fire:'Fire services',cost:'Cost'};
 /* the ceiling items and equipment of each discipline */
 const SH_CEIL={fcu:'mech',fcuw:'mech',grille:'mech',grillr:'mech',fan:'mech',spr:'fire',det:'fire',panel:'elec',linear:'elec',dl:'elec',pend:'elec',spk:'elec',wap:'elec',pir:'elec',cctv:'elec',cctvb:'elec'};
-function shItemDisc(o){if(!o||o.t!=='item')return[];if(isRiser(o))return[shSysDisc(svcSys(o))];if(isDev(o))return[shSysDisc(devSysOf(o))];if(/^(mech|plumb|fire|elec)$/.test(o.disc||''))return[o.disc];if(o.code==='AHU')return['mech'];if(SVC_PLANT[o.code])return[...new Set(SVC_PLANT[o.code].map(shSysDisc))];if(isSan(o))return['plumb'];if(isCeil(o)&&SH_CEIL[o.shape])return[SH_CEIL[o.shape]];if(o.cat==='Electrical')return['elec'];if(o.cat==='Plant')return['mech'];return[]}
+function shItemDisc(o){if(!o||o.t!=='item')return[];if(isRiser(o))return[shSysDisc(svcSys(o))];if(isDev(o))return[shSysDisc(devSysOf(o))];if(/^(mech|plumb|fire|elec)$/.test(o.disc||''))return[o.disc];if(fireItem(o))return fireAlarmItem(o)?['fire','elec']:['fire'];if(o.code==='AHU')return['mech'];if(SVC_PLANT[o.code])return[...new Set(SVC_PLANT[o.code].map(shSysDisc))];if(isSan(o))return['plumb'];if(isCeil(o)&&SH_CEIL[o.shape])return[SH_CEIL[o.shape]];if(o.cat==='Electrical')return['elec'];if(o.cat==='Plant')return['mech'];return[]}
 /* beams: whatever a later version draws as one (an item or a line called beam) */
 function shIsBeam(o){return !!o&&(o.t==='beam'||o.shape==='beam'||/^beams?$/i.test(o.cat||''))}
 function shBeamPoly(o){if(o.pts&&o.pts.length>=2&&o.t!=='item'){const a=o.pts[0],b=o.pts[o.pts.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=(+o.w||+o.b||300)/2,n=[-(b[1]-a[1])/L*k,(b[0]-a[0])/L*k];return[[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[b[0]-n[0],b[1]-n[1]],[a[0]-n[0],a[1]-n[1]]]}return isFinite(o.x)?toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2)):null}
@@ -78,7 +78,7 @@ function shServices(V2,test,labels){const keep=S.objs;/* svcSys gives old trunki
 const shSw=(f,s,da,w)=>(C,x,y,W,H)=>shRect(C,x,y,W,H,{f,s:s||null,w:w||0.2,da});
 const shLn=(s,w,da)=>(C,x,y,W,H)=>shLine(C,x,y+H/2,x+W,y+H/2,w,s,da);
 /* a sample of a library symbol, fitted to the legend's box */
-const shSm=o=>(C,x,y,W,H)=>{const q=Object.assign({},o,{x:0,y:0,r:0}),/* a door is drawn with its swing */sw=isOpening(q)&&!isWin(q)?q.w*(/2|dbl/.test(q.shape)?0.5:1):0,/* an outlet's symbol is round, whatever the plate's own depth */dp=isElecPt(q)?Math.max(q.w,q.d)*1.3:q.d,k=Math.min(W/Math.max(1,q.w),H/Math.max(1,dp+sw))*0.95,kv=V.k;V.k=k*4;try{shItem({C,M:[k,0,0,k,x+W/2,y+H/2-sw*k/2],k,Q:p=>p},q,SH_FULL)}finally{V.k=kv}};
+const shSm=o=>(C,x,y,W,H)=>{const q=Object.assign({},o,{x:0,y:0,r:0}),/* a door is drawn with its swing */sw=isOpening(q)&&!isWin(q)?q.w*(/2|dbl/.test(q.shape)?0.5:1):0,/* an outlet's symbol is round, whatever the plate's own depth */dp=fireItem(q)?Math.max(q.w,q.d*1.6):isElecPt(q)?Math.max(q.w,q.d)*1.3:q.d,k=Math.min(W/Math.max(1,q.w),H/Math.max(1,dp+sw))*0.95,kv=V.k;V.k=k*4;try{shItem({C,M:[k,0,0,k,x+W/2,y+H/2-sw*k/2],k,Q:p=>p},q,SH_FULL)}finally{V.k=kv}};
 const shCount=(L,name)=>{const m=new Map();L.forEach(o=>{const k=name(o);if(!m.has(k))m.set(k,{o,n:0});m.get(k).n++});return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
 const shHeights=f=>`FFL ${f.st.ffl>=0?'+':''}${(f.st.ffl/1000).toFixed(3)} m. Floor to floor ${fmt(f.st.ftf)}. Slab soffit ${fmt(f.st.ceiling+f.st.void)} above floor.`;
 const SH_PLAN={
