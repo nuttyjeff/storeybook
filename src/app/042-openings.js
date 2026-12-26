@@ -5,6 +5,7 @@
      leaves  how many leaves, for slide2 and fold; left out, it follows from the width
      glass   glass leaves
      full    the opening goes up to the ceiling of the room
+     wide    a swing door of two leaves that are not alike: how wide the wide one is. It hangs on the hinge side, and flip puts it on the other
    A door has a hinge side (local -x; flip puts it on the other) and a side it opens to (local +y). On the doors that do not swing the hinge side is where the leaves go when the door is
    open. The drawing, the 3D and the commands are in 496-openings.js. The widths a door can have are STARTING VALUES for this app, not rules */
 const DOOR_KIND={single:{n:'Single door',g:'Glass door',lo:400,hi:1600,w:900,c:'DR'},double:{n:'Double door',g:'Glass double door',lo:800,hi:4000,w:1800,c:'DR'},
@@ -17,7 +18,10 @@ const doorBase=(leaf,w)=>leaf==='slide'||leaf==='pocket'?'door':leaf==='slide2'?
 function doorOf(l){const m=/^door-(slide2|slide|pocket|fold|open)(g?)$/.exec(l&&l.shape||'');return m?{leaf:m[1],glass:!!m[2],shape:doorBase(m[1],l.w)}:null}
 const doorLibShape=o=>doorLeaf(o)?'door-'+o.leaf+(o.glass&&o.leaf!=='open'?'g':''):o.shape;
 /* can it be turned to have its hinge, or its leaves, on the other side? A double door and a plain opening are the same both ways */
-const canFlip=o=>!!o&&(doorLeaf(o)?o.leaf!=='open':o.shape==='door'||!!doorOf(o)&&doorOf(o).leaf!=='open');
+/* a wide and a narrow leaf: the wide one is more than half, and the narrow one has 150 mm at least. [the leaf on the hinge side, the other] */
+const doorWideOk=(v,w)=>typeof v==='number'&&isFinite(v)&&v>w/2+9&&w-v>=150,doorParts=o=>o.wide&&doorWideOk(o.wide,o.w)?[o.wide,o.w-o.wide]:[o.w/2,o.w/2];
+function doorWide(o,v){if(v){o.wide=Math.round(v);o.cf=o.wide}else{delete o.wide;delete o.flip;o.cf=o.w/2}return o}
+const canFlip=o=>!!o&&!!(o.wide&&!doorLeaf(o))||!!o&&(doorLeaf(o)?o.leaf!=='open':o.shape==='door'||!!doorOf(o)&&doorOf(o).leaf!=='open');
 const doorLeaves=o=>{const n=Math.round(+o.leaves);if(n>=2&&n<=12)return n;return o.leaf==='slide2'?Math.max(2,Math.round(o.w/1500)):o.leaf==='fold'?Math.max(2,2*Math.round(o.w/1200)):o.shape==='door2'?2:1};
 /* the height of the opening, up to a ceiling at cap */
 const doorH=(o,cap)=>o.full?cap:Math.min(cap,Math.max(600,num(o.h,2100)||2100));
@@ -43,8 +47,8 @@ const doorName=(k,w,glass)=>`${glass&&DOOR_KIND[k].g||DOOR_KIND[k].n} ${Math.rou
 /* a name the app gave it, and not one a person typed */
 const doorOwnName=o=>new RegExp('^('+Object.values(DOOR_KIND).flatMap(k=>[k.n,k.g]).filter(Boolean).concat('Sliding doors, two leaves','Sliding glass doors, two leaves','Folding doors').join('|')+') \\d+$','i').test(o.name||'');
 /* another kind or another size: the code, the name and the room it swings in follow */
-function doorMake(o,k,w,glass){const K=DOOR_KIND[k],own=!o.name||doorOwnName(o),l=K.leaf;o.w=w;o.shape=k==='double'?'door2':l?doorBase(l,w):'door';if(l)o.leaf=l;else delete o.leaf;if(glass&&l!=='open')o.glass=true;else delete o.glass;if(!l||!/^(slide2|fold)$/.test(l))delete o.leaves;
-  if(!canFlip(o))delete o.flip;o.cf=l?0:k==='double'?w/2:w;o.cb=0;const L=LIB.find(q=>q.w===w&&q.cat==='Door'&&(l?q.shape===doorLibShape(o):q.shape===o.shape&&/^DG\d/.test(q.code)===!!o.glass));if(own)o.name=L?L.name:doorName(k,w,o.glass);if(!o.code||/^(DR|DG|SLD|SLG|PKDG?|FLDG?|OPN)\d+$/.test(o.code))o.code=L?L.code:doorCode(k,w,o.glass);return o}
+function doorMake(o,k,w,glass){const K=DOOR_KIND[k],own=!o.name||doorOwnName(o),l=K.leaf;o.w=w;o.shape=k==='double'?'door2':l?doorBase(l,w):'door';if(l)o.leaf=l;else delete o.leaf;if(glass&&l!=='open')o.glass=true;else delete o.glass;if(!l||!/^(slide2|fold)$/.test(l))delete o.leaves;if(o.wide!=null&&(k!=='double'||!doorWideOk(o.wide,w)))delete o.wide;
+  if(!canFlip(o))delete o.flip;o.cf=l?0:k==='double'?o.wide||w/2:w;o.cb=0;const L=LIB.find(q=>q.w===w&&q.cat==='Door'&&(l?q.shape===doorLibShape(o):q.shape===o.shape&&/^DG\d/.test(q.code)===!!o.glass));if(own)o.name=L?L.name:doorName(k,w,o.glass);if(!o.code||/^(DR|DG|SLD|SLG|PKDG?|FLDG?|OPN)\d+$/.test(o.code))o.code=L?L.code:doorCode(k,w,o.glass);return o}
 /* where it opens to and where its hinge is, as directions on the plan */
 const doorDir=o=>{const g=(o.r||0)*Math.PI/180,c=Math.cos(g),s=Math.sin(g),k=o.flip?1:-1;return{into:[-s,c],hinge:[c*k,s*k],along:[c,s]}};
 const DOOR_COMPASS={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0],top:[0,-1],bottom:[0,1],right:[1,0],left:[-1,0],n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]},doorWay=v=>{const a=(Math.atan2(v[0],-v[1])*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(a/45)%8]};
