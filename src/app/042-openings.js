@@ -21,6 +21,8 @@ const canFlip=o=>!!o&&(doorLeaf(o)?o.leaf!=='open':o.shape==='door'||!!doorOf(o)
 const doorLeaves=o=>{const n=Math.round(+o.leaves);if(n>=2&&n<=12)return n;return o.leaf==='slide2'?Math.max(2,Math.round(o.w/1500)):o.leaf==='fold'?Math.max(2,2*Math.round(o.w/1200)):o.shape==='door2'?2:1};
 /* the height of the opening, up to a ceiling at cap */
 const doorH=(o,cap)=>o.full?cap:Math.min(cap,Math.max(600,num(o.h,2100)||2100));
+/* the openings of a floor for its facade: one that goes up to the ceiling has the height of it */
+const doorOps=(L,top)=>L.map(o=>o.full&&!isWin(o)?Object.assign({},o,{full:undefined,h:typeof top==='function'?top(o):top}):o);
 /* the thickness of the wall it stands in, or its own depth if that is more: the leaf of a sliding door hangs on the face of the wall. The walls are worked out once for one drawing */
 let doorRuns=null;function doorWalls(){if(!doorRuns||doorRuns.s!==S.objs||doorRuns.n!==S.objs.length){doorRuns={s:S.objs,n:S.objs.length,r:wallRuns()};queueMicrotask(()=>{doorRuns=null})}return doorRuns.r}
 const doorOn=(o,r)=>{const vx=(r.b[0]-r.a[0])/r.L,vy=(r.b[1]-r.a[1])/r.L,g=(o.r||0)*Math.PI/180;return Math.abs(Math.cos(g)*vy-Math.sin(g)*vx)<0.05&&segDist(o.x,o.y,r.a,r.b)<=60};

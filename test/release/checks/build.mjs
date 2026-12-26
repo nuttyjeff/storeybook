@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as homesApp} from '../../tools/homes-app.mjs';import {cases as kitDraw} from '../../tools/kit-draw-app.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -39,6 +39,8 @@ export async function run(){
   try{for(const c of await keepCases())R.push(row('b-keep-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-keep','the model of a plan and its copies runs',false,String(e&&e.message||e)))}
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
   try{for(const c of homesCases())R.push(row('b-homes-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homes','the checks of the rules for homes run',false,String(e&&e.message||e)))}
+  try{for(const c of await kitDraw())R.push(row('b-kitdraw-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitdraw','the checks of a condominium drawn from the form run',false,String(e&&e.message||e)))}
+  try{for(const c of await homesApp())R.push(row('b-homeapp-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homeapp','the checks of homes in the app run',false,String(e&&e.message||e)))}
   /* a check file with a slip in it was only named as "could not be loaded" deep in a long run, and its checks went unrun for a night (26 Dec 2026) */
   const slips=['test/release/checks','test/release/checks/smoke','test/release/checks/matrix','test/release/model','test/tools'].flatMap(d=>fs.existsSync(path.join(ROOT,d))?fs.readdirSync(path.join(ROOT,d)).filter(f=>f.endsWith('.mjs')).map(f=>d+'/'+f):[]).filter(f=>spawnSync(process.execPath,['--check',path.join(ROOT,f)],{stdio:'pipe'}).status!==0);
   R.push(row('b15','every check file and test tool can be read by Node',!slips.length,slips.join(', ')));

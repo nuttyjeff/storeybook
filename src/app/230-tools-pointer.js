@@ -139,7 +139,7 @@ svg.addEventListener('pointerdown',ev=>{
       if(o&&(o.t==='wall'||(o.t==='room'&&!o.link&&polyProj(o.pts.concat([o.pts[0]]),w).d<fs(8)))&&insertCorner(o,w)){lastDown=null;drag=null;ev.preventDefault();return}}
     if(dbl&&tool==='select'&&pinId){lastDown=null;drag=null;clearTimeout(lpTimer);pointers.delete(ev.pointerId);ev.preventDefault();openPin(pinId);return}
     if(dbl&&!polyPts&&!calib&&!detBox&&!walkPick&&(tool==='select'||tool==='room')){const hit=dblTarget(ev);if(hit){lastDown=null;drag=null;ev.preventDefault();
-      if(typeof SU!=='undefined'&&SU&&suOn()&&hit.gid&&SU.gctx!==hit.gid&&tool==='select'){suGroupEnter(hit.gid);return}
+      if(typeof SU!=='undefined'&&SU&&suOn()&&grpKey(hit)&&SU.gctx!==grpKey(hit)&&tool==='select'){suGroupEnter(grpKey(hit));return}
       if(hit.t==='room')renameRoom(hit);else if(hit.t==='item')renameItem(hit);else{setSel([hit.id]);showTab('sel');focusLabelText()}return}}}
   capPtr(svg,ev.pointerId);
   const sw=[snapV(w[0]),snapV(w[1])];
@@ -189,7 +189,7 @@ svg.addEventListener('pointerdown',ev=>{
       if(secSel){secSel=false}
       if(pinSel){pinSel=null;if(!$('#p-notes').hidden)renderNotes()}
       if(o){
-        const grp=ev.altKey||(typeof SU!=='undefined'&&SU&&SU.gctx&&o.gid===SU.gctx)?[o]:groupOf(o);
+        const grp=ev.altKey||(typeof SU!=='undefined'&&SU&&SU.gctx&&grpKey(o)===SU.gctx)?[o]:groupOf(o);
         if(addMod(ev)){const allIn=grp.every(g=>sel.has(g.id)),md=suSelMode(ev);grp.forEach(g=>md==='add'?sel.add(g.id):md==='sub'?sel.delete(g.id):(allIn?sel.delete(g.id):sel.add(g.id)));render();renderInspector();return}
         if(!sel.has(o.id)){sel=new Set(grp.map(g=>g.id))}
         renderInspector();
@@ -383,7 +383,7 @@ function ctxItems0(){
   if(l.length===1&&l[0].t==='room')items.push(['rename','Rename room']);
   items.push(['rotcw','Rotate 90° ⟳'],['rotccw','Rotate 90° ⟲'],['dup','Duplicate'],['copy','Copy']);
   if(l.some(o=>isDoorItem(o)&&canFlip(o)))items.push(['hinge',l.some(o=>isDoorItem(o)&&canFlip(o)&&!doorLeaf(o))?'Flip door hinge':'Door leaves to the other side']);
-  if(l.length>1&&!l.every(o=>o.gid&&o.gid===l[0].gid))items.push(['group','Group']);if(l.some(o=>o.gid))items.push(['ungroup','Ungroup']);
+  if(l.length>1&&!l.every(o=>o.gid&&o.gid===l[0].gid))items.push(['group','Group']);if(l.some(o=>o.gid))items.push(['ungroup','Ungroup']);items.push(...homeMenu(l));
   if(TOUCH)items.push(['multi',multiMode?'Stop selecting several':'Select several…'],['props','Details…']);
   if(l.some(x=>x.col||x.floorCol||x.wallCol||x.faces))items.push(['resetcol','Reset colour']);
   if(wtLoose(l).length)items.push(['walltype','Wall type…']);

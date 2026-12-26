@@ -15,9 +15,11 @@ function gardenClean(v){if(!v||typeof v!=='object'||Array.isArray(v))return null
 /* called for every room read from a file (060) */
 function roomFormClean(n){if(n.top!==undefined){const t=topClean(n.top);if(t)n.top=t;else delete n.top}if(n.garden!==undefined){const g=gardenClean(n.garden);if(g){n.garden=g;n.nowall=true}else delete n.garden}if(n.bridge!==undefined&&n.bridge!==true&&n.bridge!=='truss')delete n.bridge;return n}
 /* ---- which rooms are not part of the enclosed floor ---- */
-const isPod=o=>o.t==='room'&&!!o.top&&o.top.kind==='pod',isOpenRoom=o=>o.t==='room'&&!!(o.bridge||o.garden)||isPod(o);
+const isPod=o=>o.t==='room'&&!!o.top&&o.top.kind==='pod',isOpenRoom=o=>o.t==='room'&&!!(o.bridge||o.garden||o.outdoor)||isPod(o),
+  /* rooms with something of their own to draw at their open sides (openRooms3D, below) */hasOpen3D=objs=>objs.some(o=>o.t==='room'&&(o.garden||o.bridge==='truss'||o.outdoor));
 /* the outline the facade goes round: sky gardens and pods left out */
-function skinPlate(){const all=S.objs;if(!all.some(o=>o.t==='room'&&(o.garden||isPod(o))))return floorPlate();try{S.objs=all.filter(o=>!(o.t==='room'&&(o.garden||isPod(o))));return floorPlate()}finally{S.objs=all}}
+/* balconies too (496-balcony.js) */
+function skinPlate(){return shutPlate(o=>o.t==='room'&&!!(o.garden||isPod(o)))}
 /* the sides of a room that no enclosed floor touches, joined end to end: lists of points, the room on the right */
 function openSides(pts,plates){const P0=polyArea(pts)<0?pts.slice().reverse():pts,n=P0.length,free=P0.map((a,k)=>{const b=P0[(k+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<1)return null;const nx=(b[1]-a[1])/l,ny=-(b[0]-a[0])/l;let hit=0;for(const t of [0.2,0.5,0.8]){const x=a[0]+(b[0]-a[0])*t+nx*350,y=a[1]+(b[1]-a[1])*t+ny*350;if(plates.some(q=>pointInPoly(x,y,q)))hit++}return hit<2});
   const s=free.findIndex(f=>f===false);if(s<0)return free.some(f=>f)?[{pts:P0,closed:true}]:[];const out=[];let run=null;for(let i=1;i<=n;i++){const k=(s+i)%n;if(free[k]===null)continue;if(free[k]){if(!run){run={pts:[P0[k]],closed:false};out.push(run)}run.pts.push(P0[(k+1)%n])}else run=null}return out}
@@ -45,8 +47,8 @@ function beltFacade(g,segs,wk,c){const done=new Set(),is=i=>String(segs[i][2]).s
     cvSheet(K,path,0,path.L,[y0,y0+H],off,uv);const bk=cache.XFbelt||(cache.XFbelt=(()=>{const T=facTex('truss',cache),t=T.t.clone();t.needsUpdate=true;t.repeat.set(1/T.tw,1/T.th);return stdMat({map:t,color:new window.THREE.Color('#ffffff'),roughness:0.9,side:window.THREE.DoubleSide})})());K.mesh(g,bk,{fac:1,cvRun:'skin'});const nn=trussRun(B,path,y0,y0+H,off+d/2+60,{bay:facOpt('truss','bay'),w,d,ch});/* the ledge at the head and foot, back to the glass above and below */[[y0,y0+90],[y0+H-90,y0+H]].forEach(q=>cvBand(B,path,0,path.L,-60,off+d+150,q[0],q[1]));
     B.mesh(g,white,{fac:1,cvRun:'belt',belt:1,n:nn})});return done}
 /* ---- sky gardens and truss bridges of one floor, in that floor's group. ys: [0, the height to the next floor]; below: the slab it stands on ---- */
-function openRooms3D(g,objs,plates,cache,h,below){const wt=formMat(cache,'#efeee9'),B=cvBuf();let nG=0;
-  objs.forEach(o=>{if(o.t!=='room'||!o.pts||!(o.garden||o.bridge==='truss'))return;const runs=openSides(o.pts,plates);
+function openRooms3D(g,objs,plates,cache,h,below,fk){outdoor3D(g,objs,plates,cache,below,fk);const wt=formMat(cache,'#efeee9'),B=cvBuf();let nG=0;
+  objs.forEach(o=>{if(o.t!=='room'||!o.pts||!(o.garden||o.bridge==='truss'))return;const runs=openSides(o.pts,/* a deck or a balcony beside it is on the same level: no posts and no rail between them */plates.concat(objs.filter(isOutdoor).map(q=>q.pts)));
     if(o.garden){const q=gardenClean(o.garden),r=q.d/2*0.001,inn=-q.d/2-40;nG++;runs.forEach(R=>{const p=cvPath(R.pts,R.closed);if(p.L<500)return;const al=trussNodes(p,Math.max(500,q.sp)).filter((v,i,A)=>!(i&&A[i-1].last));
         al.forEach(v=>{const e=Math.min(p.L-q.d/2,Math.max(q.d/2,v.al)),a=p.at(e,inn).p;tubeBar(B,cvM(a,-below),cvM(a,h),r)});
         for(let k=0;k<q.rails;k++){const y=o.court||q.rails>1?h*(k+0.5)/q.rails:Math.min(1100,h*0.4);const A=cvCuts(p,0,p.L);for(let i=0;i+1<A.length;i++)tubeBar(B,cvM(p.at(A[i],inn).p,y),cvM(p.at(A[i+1],inn).p,y),r*0.72,8)}
