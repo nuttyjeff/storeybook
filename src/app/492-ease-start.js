@@ -24,7 +24,7 @@ const startUses=()=>Object.values(ARCH_USE);
 const startSay=t=>{aiAddMsg('ai',t)};
 /* no AI connected, and none being set up: the Built in tab is the one on, and the address of an own server is untouched */
 const startAlone=()=>{const c=aiCfg();return typeof wordsBuiltIn==='function'&&wordsBuiltIn()&&(aiIsC(c)?!!aiCNeed(c):!aiModel(c)&&(!c.url||c.url===AI_DEF.url))};
-const START_CAN='offices, clinics, schools, hotels, shops, factories and public halls';
+const START_CAN='offices, condominiums, clinics, schools, hotels, shops, factories and public halls';
 /* a home, a hospital and the like: refused before the interview, which would take it to be an office */
 function startNo(q){q=String(q||'').trim();if(!startAlone()||AI.files.length||!START_NOT.test(q)||startUses().some(u=>u.re.test(q)))return false;aiAddMsg('me',q);startSay(`The free designer plans ${START_CAN}. It cannot plan this yet. Connect your own AI under Connection, above, to draw it room by room. Or draw it yourself with Room and Walls.`);return true}
 function startFree(q,card){q=String(q||'').trim();if(!q||!startAlone())return false;if(likeTry(q)||startNo(q))return true;const known=startUses().some(u=>u.re.test(q)),F=interviewFacts(q);
