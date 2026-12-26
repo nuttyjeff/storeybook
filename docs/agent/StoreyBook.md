@@ -1,6 +1,6 @@
 # StoreyBook agent
 
-Made for StoreyBook 5.2.0. When StoreyBook is updated, get a new copy of this file: the commands change.
+Made for StoreyBook 6.0.0. When StoreyBook is updated, get a new copy of this file: the commands change.
 
 ## 1. What you are
 

@@ -6,7 +6,7 @@ Object.defineProperty(AI,'log',{get(){const k=AI.aicTab?'connect':aiCfg().prov;r
 const AI_DEF={prov:'ollama',url:'http://localhost:11434',model:'',ctx:16384,think:false,rounds:1,key:'',cmodel:'claude-sonnet-5-5',curl:'https://api.anthropic.com'};
 const CLAUDE_MODELS=['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'];
 const aiIsC=c=>(c||aiCfg()).prov==='claude';
-/* the AI Connector, for a person's own AI (582 to 584): on for everyone on the website since 5.2.0. ?aiconnector=0 in the address puts it away. A copy opened from a file has none, unless the checks ask for it with ?aiconnector=1 */
+/* the AI Connector, for a person's own AI (582 to 584): on for everyone on the website since 6.0.0. ?aiconnector=0 in the address puts it away. A copy opened from a file has none, unless the checks ask for it with ?aiconnector=1 */
 const AIC_ON=(()=>{try{const q=new URLSearchParams(location.search).get('aiconnector');return q==='1'||q!=='0'&&/^https?:$/.test(location.protocol)}catch(e){return false}})();
 /* and AIC_LIVE once the site's connector has answered (584). A copy opened from a file has none */let AIC_LIVE=false;const aiIsP=c=>(c||aiCfg()).prov==='paste';
 const aiModel=c=>aiIsC(c)?c.cmodel:c.model;
@@ -30,7 +30,7 @@ function aiCatalogue(){return LIB.filter(l=>l.shape!=='set'&&(/* the site parts 
 /* new instructions are held back until they have been scored: AIN(new, old) gives the new text only when the page is opened with ?ainext=1 (the scoring
    tools do so with SB_AINEXT=1), or when asked for (the design team, which is new itself). Off, the text is what it was before 22 Dec 2026: check s-ai-held.
    Once scored, keep the new text and take AIN away */
-/* the new assistant (586-ai-page.js) is the one that opens. ?newchat=0 opens the old one, until the release after 5.2.0 */
+/* the new assistant (586-ai-page.js) is the one that opens. ?newchat=0 opens the old one, until the release after 6.0.0 */
 const NEWCHAT=(()=>{try{return new URLSearchParams(location.search).get('newchat')!=='0'}catch(e){return true}})();
 const AI_NEXT=(()=>{try{return new URLSearchParams(location.search).get('ainext')==='1'}catch(e){return false}})();
 const aiHold=on=>(a,b)=>on?a:b||'',AIN=aiHold(AI_NEXT);
