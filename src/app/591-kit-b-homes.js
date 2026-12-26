@@ -27,6 +27,7 @@ function kitHomePlan(t,ftf,D0){const n=Math.max(0,Math.min(6,t.beds)),nb=Math.ma
   const lbl=(i,m)=>m?'Master bath':n<=1?'Bathroom':'Bath '+i;
   if(n===0)wash('Bathroom',x,W);else if(n===1)wash('Bathroom',x,W);
   else{const mid=Xm-x,want=Math.max(0,(t.baths||(n>=5?4:n>=4?3:2))-1);let k=Math.min(want,Math.max(1,Math.floor(mid/1500)));if(k<1)k=1;let left=mid-k*1650;if(left<1300){left=0}const bw=R((mid-left)/k);for(let i=0;i<k;i++){const e=i===k-1&&!left?Xm:x+bw;wash(lbl(i+2),x,e);x=e}
+    /* more than a store needs: a part of it for linen and clothes, no more than 6 m2 so that it may be dark */if(left>3800){const w=R(Math.min(2200,5.9e6/s));room('Linen and wardrobe',box(x,0,x+w,s));door(x+w/2,s,800,'single',0,-1,{h:[-1,0]});fit('WRS1860',x+w/2,wt+300,'S',R(w-2*wt-100),600);x+=w;left-=w}
     if(left){const st=left>=1600&&(t.study||left>=3000)&&Math.hypot(Xm-L/2,D)<=11700;room(st?'Study':'Store',box(x,0,Xm,s));door((x+Xm)/2,s,st?R(Math.min(left-500,1600)):800,st?'opening':'single',0,st?1:-1,{h:[-1,0]});if(st)fit('HA1470',(x+Xm)/2,wt+300,'S',Math.min(1200,left-400),600,'Study desk');else fit('TC9045',(x+Xm)/2,wt+225,'S',900,450)}
     /* the master's own bath, and a walk-in wardrobe beside it when the room is wide */const mb=M>=4000?2500:M;wash('Master bath',Xm,Xm+mb);if(mb<M){room('Walk-in wardrobe',box(Xm+mb,0,W,s));door((Xm+mb+W)/2,s,900,'opening',0,1);fit('WRS1860',W-wt-300,s/2,'W',R(Math.min(1800,s-2*wt-100)),600)}}
   /* ---- the hall and the bedrooms ---- */
