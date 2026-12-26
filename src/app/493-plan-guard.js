@@ -25,11 +25,11 @@ function twinCheck(t,stored,filed){t.twin=null;keepDone('twin'+t.id);t.ownOf=nul
   const be=id=>{t.twin=null;t.twinWait=t.lookEdit=false;if(id!==pid){live().pid=id;t.ownOf=pid;t.own=id}},
     apart=()=>openedAlso(other?'This plan is open in another tab already: the file opened as a separate plan':'It opened as a separate plan: this browser already has another version of it, and that one is kept');
   if(!PLANS.ok()){if(other){be(twinPid(pid,t));planBoth(t);setTimeout(apart,60)}return}t.twin=pid;t.twinWait=true;const as=clone(plan);/* what this browser holds, the last second included */PLANS.flush();
-  const look=id=>planRead(id,()=>twinOf(t)&&tabs.includes(t)).then(r=>{if(!twinOf(t)||!tabs.includes(t))return;const first=id===pid,H=fileHash(as),kept=r&&meetRead(r.data),K=kept&&fileHash(kept),
-      /* the file as it was opened, though it may have been worked on since */same=!r||!!kept&&(K===H||keptSame(kept,as)),mine=!!kept&&!same&&fileList(r.files).includes(H),newer=!!kept&&!same&&!mine&&t.files.includes(K);
-    if((first?other:planTab(id))||!(same||newer||mine&&!t.lookEdit)){if(first){look(fileId(pid,H));return}id=meetId(pid,t);r=null}
+  const look=(id,n)=>planRead(id,()=>twinOf(t)&&tabs.includes(t)).then(r=>{if(!twinOf(t)||!tabs.includes(t))return;const first=id===pid,H=fileHash(as),kept=r&&meetRead(r.data),K=kept&&fileHash(kept),
+      /* the file as it was opened, though it may have been worked on since *//* another picture under it is another plan; one that is missing here is not */pic=!!kept&&picOther(as,kept)&&picOther(kept,as),same=!r||!!kept&&!pic&&(K===H||keptSame(kept,as)),mine=!!kept&&!same&&!pic&&fileList(r.files).includes(H),newer=!!kept&&!same&&!mine&&!pic&&t.files.includes(K);
+    if((first?other:planTab(id))||!(same||newer||mine&&!t.lookEdit)){if(n<5){look(fileId(pid,H,n+1),n+1);return}id=meetId(pid,t);r=null}
     be(id);t.files=fileList(t.files,[H]);if(r)planKnown(t,id,r);
-    if(r&&mine){planSwap(t,kept,r.updated);openedAlso(`My plans ${first?'':'has it as a separate plan, and '}had later work on it than this file, so that is what you see. Undo shows the file as it was`)}else if(id!==pid)apart();planBoth(t)});look(pid)}
+    if(r&&mine){planSwap(t,kept,r.updated);openedAlso(`My plans ${first?'':'has it as a separate plan, and '}had later work on it than this file, so that is what you see. Undo shows the file as it was`)}else if(id!==pid)apart();planBoth(t)});look(pid,0)}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
 function twinScan(){const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
