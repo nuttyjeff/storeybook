@@ -29,7 +29,7 @@ const doorH=(o,cap)=>o.full?cap:Math.min(cap,Math.max(600,num(o.h,2100)||2100));
 const doorOps=(L,top)=>L.map(o=>o.full&&!isWin(o)?Object.assign({},o,{full:undefined,h:typeof top==='function'?top(o):top}):o);
 /* the thickness of the wall it stands in, or its own depth if that is more: the leaf of a sliding door hangs on the face of the wall. The walls are worked out once for one drawing */
 let doorRuns=null;function doorWalls(){if(!doorRuns||doorRuns.s!==S.objs||doorRuns.n!==S.objs.length){doorRuns={s:S.objs,n:S.objs.length,r:wallRuns()};queueMicrotask(()=>{doorRuns=null})}return doorRuns.r}
-const doorOn=(o,r)=>{const vx=(r.b[0]-r.a[0])/r.L,vy=(r.b[1]-r.a[1])/r.L,g=(o.r||0)*Math.PI/180;return Math.abs(Math.cos(g)*vy-Math.sin(g)*vx)<0.05&&segDist(o.x,o.y,r.a,r.b)<=60};
+const doorOn=(o,r)=>{/* most walls of a floor are nowhere near this door */if(o.x<Math.min(r.a[0],r.b[0])-61||o.x>Math.max(r.a[0],r.b[0])+61||o.y<Math.min(r.a[1],r.b[1])-61||o.y>Math.max(r.a[1],r.b[1])+61)return false;const vx=(r.b[0]-r.a[0])/r.L,vy=(r.b[1]-r.a[1])/r.L,g=(o.r||0)*Math.PI/180;return Math.abs(Math.cos(g)*vy-Math.sin(g)*vx)<0.05&&segDist(o.x,o.y,r.a,r.b)<=60};
 const doorT=o=>!doorLeaf(o)&&!doorOf(o)||!isFinite(o.x)?o.d:doorWalls().reduce((m,r)=>!r.curve&&doorOn(o,r)?Math.max(m,r.t):m,o.d);
 /* how much wall there is beside the opening for the leaf: up to the end of its wall, or the first wall that meets it on the side the leaf is on. [the side it goes to now, the other side] */
 function doorBeside(o){const D=doorDir(o),R=doorWalls(),l=doorLeaf(o),half=doorT(o)/2;return[1,-1].map(k=>{const u=[D.hinge[0]*k,D.hinge[1]*k];let far=0;R.forEach(r=>{if(!r.curve&&doorOn(o,r))[r.a,r.b].forEach(p=>{far=Math.max(far,(p[0]-o.x)*u[0]+(p[1]-o.y)*u[1])})});
