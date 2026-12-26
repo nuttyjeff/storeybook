@@ -1,0 +1,13 @@
+/* ================= what stays right when floors are copied or moved =================
+   flrOwn(o)            true for what "Copy fit-out" is about: furniture, fixtures, labels and notes. Not a duct, a device, a board, plant, a light, a column or a beam: those belong to the floor they stand on
+   flrFitOnto(l, d)     that fit-out of floor l on floor d. The services and structure of d stay; a floor that has none of its own takes those of l too, as a new copy of the floor would. true when it did
+   flrRanks(b), flrFollow(b, r)   risers, lifts and columns keep serving the building's lowest and highest floor when the floors change places: r is what was read before, the names of what now misses a floor it served come back */
+const flrOwn=o=>{if(!o||isBeam(o)||isCol(o)||isCore(o)||isRiser(o))return false;const d=discOf(o);return!d||d.includes('arch')};
+/* new ids for a copy, and every link inside it (a device on its duct, a group) goes to the copy and not to the thing it was copied from */
+function flrRenew(arr){const L=clone(arr||[]),m=new Map(),gm={};L.forEach(o=>{if(o.id!=null)m.set(o.id,uid())});return L.map(o=>{o.id=m.get(o.id)||uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}if(typeof o.on==='string'&&m.has(o.on))o.on=m.get(o.on);return o})}
+function flrFitOnto(l,d){const keep=(d.fit||[]).filter(o=>!flrOwn(o)),all=!keep.length;d.fit=flrRenew(all?l.fit:(l.fit||[]).filter(flrOwn)).concat(keep);d.names=Object.assign({},l.names||{});return all&&d.fit.some(o=>!flrOwn(o))}
+const flrRanks=b=>{const n=b.levels.length;return(b.cores||[]).filter(c=>!isSite(c)&&(c.from||c.to)).map(c=>{const[lo,hi]=coreRange(b,c);return{c,low:lo===0,top:hi===n-1,on:b.levels.slice(lo,hi+1).map(l=>l.id)}})};
+function flrFollow(b,R,moved){const at=new Map(b.levels.map((l,i)=>[l.id,i])),n=b.levels.length,nm=levelNames(b),short=new Set();
+  R.forEach(({c,low,top,on})=>{/* the run is where its other floors are now: the floor that moved is served when it stands among them */const rest=on.filter(id=>!moved||id!==moved),A=(rest.length?rest:on).map(id=>at.get(id)).filter(i=>i!=null);if(!A.length)return;let lo=Math.min(...A),hi=Math.max(...A);if(low&&rest.length)lo=0;if(top&&rest.length)hi=n-1;
+    const g=[c].concat(S.objs.filter(o=>o!==c&&o.id===c.id));g.forEach(o=>{if(o.from)o.from=b.levels[lo].id;if(o.to)o.to=b.levels[hi].id});const[p,q]=coreRange(b,c);on.forEach(id=>{const i=at.get(id);if(i<p||i>q)short.add(`${c.label||c.name||'A riser'} no longer serves ${nm[id]}`)})});
+  return short.size?[...short].slice(0,3).join('. ')+(short.size>3?`, and ${short.size-3} more`:'')+'. Set the floors it runs between, or draw it again.':''}

@@ -9,18 +9,24 @@ function gridForm(){const G=Object.assign(gridDefaults(),S.bld.gridSpec||{});ret
 function readGrid(box){const G=Object.assign(gridDefaults(),S.bld.gridSpec||{});box.querySelectorAll('[data-g]').forEach(i=>{const k=i.dataset.g;if(i.type==='checkbox')G[k]=i.checked;else if(k==='xs'||k==='ys')G[k]=i.value;else{const v=num(i.value,NaN);if(isFinite(v))G[k]=v}});G.size=Math.max(150,G.size);return G}
 function applyGrid(G){const xs=parseBays(G.xs),ys=parseBays(G.ys);if(!xs.length||!ys.length)return toast('Enter the bays as sizes in mm, like 7200 x 5, 8400');
   const X=[G.ox],Y=[G.oy];xs.forEach(v=>X.push(X.at(-1)+v));ys.forEach(v=>Y.push(Y.at(-1)+v));checkpoint();
-  const b=S.bld;b.gridSpec=G;b.grid={X,Y};
-  /* the grid's own columns are replaced; columns traced from a drawing stay, and the grid skips points they already hold */
-  S.objs=S.objs.filter(o=>!(o.t==='item'&&o.bldCol));b.cores=(b.cores||[]).filter(o=>!o.bldCol);let n=0;
-  if(G.cols){const pl=G.inside?floorPlate():[];const have=S.objs.filter(isCol);
+  const b=S.bld,was=JSON.stringify(b.grid||null);b.gridSpec=G;b.grid={X,Y};
+  /* the grid's own columns are replaced; beams, and columns traced from a drawing, stay, and the grid skips points a column already holds */
+  gridColsOff();let n=0,part=0;
+  if(G.cols){/* floor by floor, as Draw columns and beams does it (463-struct-b-frame.js): a column stands on the floors that have the crossing inside, and a stair or lift there holds the floor instead of it */
+    const F=strReadFloors(),gi=groundI(b),out=[];
     /* "inside the building" takes in the outline itself: a crossing on an outside wall or a corner gets its column. The floor plate is traced on a coarse raster, so a point exactly on its edge can fall either way; the rooms and walls themselves settle it. */
-    const gRooms=S.objs.filter(o=>o.t==='room'&&visible(o)),gWalls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o)),gTol=Math.max(G.size/2,(P.wall||100)/2)+5;
-    const onBld=(x,y)=>pl.some(p=>pointInPoly(x,y,p))||gRooms.some(r=>pointInPoly(x,y,r.pts)||r.pts.some((p,i)=>segDist(x,y,p,r.pts[(i+1)%r.pts.length])<=gTol))||gWalls.some(w=>wallSegs(w).some(([a,b])=>segDist(x,y,a,b)<=Math.max(gTol,(w.th||100)/2+5)));
-    X.forEach(x=>Y.forEach(y=>{if(G.inside&&pl.length&&!onBld(x,y))return;if(have.some(c=>Math.hypot(c.x-x,c.y-y)<Math.max(300,c.w/2)))return;const c=makeColumn(G.round,G.size,G.size,x,y);c.bldCol=true;S.objs.push(c);n++}))}
-  clashDirty=true;markDirty();render();renderBldPanel();schedule3D();gridReveal();toast(`Grid ${X.length} x ${Y.length} set${n?`, ${n} columns placed on every floor`:''}`)}
+    const gTol=Math.max(G.size/2,(P.wall||100)/2)+5,W=F.map(f=>(floorObjsOf(S,f.lid)||[]).filter(o=>o.t==='wall'&&!o.site));
+    const onBld=(f,k,x,y)=>!f.pl.length||f.pl.some(p=>pointInPoly(x,y,p))||f.rooms.some(r=>pointInPoly(x,y,r.pts)||r.pts.some((p,i)=>segDist(x,y,p,r.pts[(i+1)%r.pts.length])<=gTol))||W[k].some(w=>wallSegs(w).some(([a,b])=>segDist(x,y,a,b)<=Math.max(gTol,(w.th||100)/2+5)));
+    const any=F.some(f=>f.pl.length);
+    X.forEach(x=>Y.forEach(y=>{const on=F.map((f,k)=>!G.inside||!any||onBld(f,k,x,y));if(!F.some((f,k)=>on[k]&&(!G.inside||!any||f.pl.length)))return;let lo=on.indexOf(true);const hi=on.lastIndexOf(true);/* under a floor that stands out over the one below, down to the ground */if(lo>gi)lo=gi;
+      if(F.some((f,k)=>k>=lo&&k<=hi&&f.cols.some(c=>Math.hypot(c.x-x,c.y-y)<Math.max(300,c.w/2))))return;let s=-1;for(let i=lo;i<=hi+1;i++){const need=i<=hi&&!strCoreAt(F[i],x,y,G.size*0.5);if(need&&s<0)s=i;if(!need&&s>=0){out.push(strSpan(makeColumn(G.round,G.size,G.size,x,y),s,i-1));if(s>0||i-1<F.length-1)part++;s=-1}}}));
+    strPut(out);n=out.length}
+  const bm=was!==JSON.stringify(b.grid)&&b.cores.concat(S.objs).some(o=>isBeam(o)&&o.bldCol);
+  clashDirty=true;markDirty();render();renderBldPanel();schedule3D();gridReveal();toast(`Grid ${X.length} x ${Y.length} set${n?`, ${n} columns placed ${part?'on the floors they stand in':'on every floor'}`:''}${bm?'. The beams stay where they were: press Draw columns and beams, under Structure, to put them on this grid':''}`)}
+function gridColsOff(){const own=o=>o.t==='item'&&o.bldCol&&isCol(o);S.objs=S.objs.filter(o=>!own(o));S.bld.cores=(S.bld.cores||[]).filter(o=>!own(o))}
 /* the grid's bubbles sit 2.4 m outside the first lines: if any is off the screen after the grid is set, zoom out to take the whole grid in */
 function gridBox(){const GR=S.bld&&S.bld.grid;if(!(GR&&LY('cgrid')&&GR.X&&GR.X.length&&GR.Y&&GR.Y.length))return null;return{x0:GR.X[0]-2820,y0:GR.Y[0]-2820,x1:GR.X.at(-1)+2400,y1:GR.Y.at(-1)+2400}}
 function gridReveal(){const g=gridBox();if(!g||is3D)return;const pr=svg.getBoundingClientRect();if(!pr.width||!pr.height)return;const padL=(P.lib&&!PHONE()?310:0),padR=(P.insp&&!PHONE()?330:0);
   const sx0=(g.x0-V.x)*V.k,sy0=(g.y0-V.y)*V.k,sx1=(g.x1-V.x)*V.k,sy1=(g.y1-V.y)*V.k;if(sx0>=padL&&sy0>=0&&sx1<=pr.width-padR&&sy1<=pr.height)return;fit()}
-function removeGrid(){const b=S.bld;if(!b.grid&&!S.objs.some(o=>o.bldCol))return toast('No column grid yet');checkpoint();delete b.grid;S.objs=S.objs.filter(o=>!(o.t==='item'&&o.bldCol));b.cores=(b.cores||[]).filter(o=>!o.bldCol);clashDirty=true;markDirty();render();renderBldPanel();schedule3D();toast('Column grid and its columns removed')}
+function removeGrid(){const b=S.bld;if(!b.grid&&!(b.cores||[]).concat(S.objs).some(o=>o.bldCol&&isCol(o)))return toast('No column grid yet');checkpoint();delete b.grid;gridColsOff();const bm=b.cores.concat(S.objs).some(o=>isBeam(o)&&o.bldCol);clashDirty=true;markDirty();render();renderBldPanel();schedule3D();toast('Column grid and its columns removed'+(bm?'. The beams stay: Undo brings the columns back':''))}
 

@@ -8,11 +8,17 @@
    sev: must (it cannot stand or cannot be used as drawn), should (needs a decision), note. */
 const STR_PARK=2200,STR_SUB=/sub\s*-?station|\bhv\s*switch|switch\s*room.*\b(22|6\.6|66)\s*kv|\b(22|6\.6|66)\s*kv.*switch\s*room/i,STR_FAR=0.71;
 var strMemo={key:'',val:null};
+/* the ends that another beam holds up, for every beam of a floor. Worked outward from what stands on columns and core walls: a beam holds another only where it runs on past the point, or is held at that
+   point by something else itself. So two beams that meet at a corner with no column do not hold each other up, and a secondary beam on a girder is held */
+const BEAM_ON=new WeakMap();
+function beamOn(floor){let R=BEAM_ON.get(floor);if(R)return R;R=new Map();BEAM_ON.set(floor,R);const B=floor.beams.map(o=>{const[a,b]=beamLine(o),L=o.w;return{o,a,b,L,u:[(b[0]-a[0])/L,(b[1]-a[1])/L],P:svcCcItemPoly(o),H:beamHeld(o,floor,true)}});B.forEach(q=>R.set(q.o,[]));
+  const at=(q,t,not)=>q.H.some(h=>h[2]!==not&&h[0]<=t+300&&h[1]>=t-300),J=[];B.forEach(q=>[[0,q.a],[q.L,q.b]].forEach(([t,p])=>{if(at(q,t))return;const sq=strSq(p[0],p[1],200);B.forEach(m=>{if(m!==q&&Math.abs(Math.sin(((m.o.r||0)-(q.o.r||0))*Math.PI/180))>0.2&&strHit(sq,m.P,0))J.push({q,t,m,s:(p[0]-m.a[0])*m.u[0]+(p[1]-m.a[1])*m.u[1]})})}));
+  for(let go=true,n=0;go&&n<=B.length;n++){go=false;J.forEach(j=>{if(at(j.q,j.t)||!j.m.H.some(h=>h[2]!==j.q.o.id)||!(j.s>300&&j.s<j.m.L-300||at(j.m,j.s,j.q.o.id)))return;const h=[j.t,j.t,j.m.o.id];j.q.H.push(h);R.get(j.q.o).push(h);go=true})}return R}
 /* where along a beam (0 to its length) it is held up: columns, core walls, and other beams at its ends */
-function beamHeld(o,floor){const[a,b]=beamLine(o),L=o.w,u=[(b[0]-a[0])/L,(b[1]-a[1])/L],al=(x,y)=>(x-a[0])*u[0]+(y-a[1])*u[1],off=(x,y)=>Math.abs((x-a[0])*u[1]-(y-a[1])*u[0]),H=[];
+function beamHeld(o,floor,own){const[a,b]=beamLine(o),L=o.w,u=[(b[0]-a[0])/L,(b[1]-a[1])/L],al=(x,y)=>(x-a[0])*u[0]+(y-a[1])*u[1],off=(x,y)=>Math.abs((x-a[0])*u[1]-(y-a[1])*u[0]),H=[];
   floor.cols.forEach(c=>{const r=Math.max(c.w,c.d)/2;if(off(c.x,c.y)>r+o.d/2)return;const t=al(c.x,c.y);if(t<-r-50||t>L+r+50)return;H.push([t,t,c.id])});
   floor.cores.forEach(c=>{let lo=1e99,hi=-1e99;for(let i=0;i<=40;i++){const t=-100+(L+200)*i/40,x=a[0]+u[0]*t,y=a[1]+u[1]*t;if(strHit(strSq(x,y,120),c.P,0)){lo=Math.min(lo,t);hi=Math.max(hi,t)}}if(hi>=lo)H.push([lo,hi,c.o.id])});
-  [[0,a],[L,b]].forEach(([t,p])=>{if(H.some(h=>h[0]<=t+300&&h[1]>=t-300))return;const q=floor.beams.find(m=>m!==o&&Math.abs(Math.sin(((m.r||0)-(o.r||0))*Math.PI/180))>0.2&&strHit(strSq(p[0],p[1],200),svcCcItemPoly(m),0));if(q)H.push([t,t,q.id])});
+  if(own)return H;beamOn(floor).get(o).forEach(h=>H.push(h));
   H.sort((p,q)=>p[0]-q[0]);let span=0;for(let i=1,e=H.length?H[0][1]:0;i<H.length;i++){span=Math.max(span,H[i][0]-e);e=Math.max(e,H[i][1])}
   const s0=H.some(h=>h[0]<=300),s1=H.some(h=>h[1]>=L-300);return{H,span:H.length>1?span:0,ends:[s0,s1],over:H.length?[Math.max(0,H[0][0]),Math.max(0,L-Math.max(...H.map(h=>h[1])))]:[L,0]}}
 function strFloors(){const F=[];strEach(f=>{const V=f.objs;F.push({i:f.i,lid:f.l.id,name:f.name,bas:f.l.kind==='B',ceil:f.ceil,sof:f.sof,slab:f.row.slab,ffl:f.row.ffl,ftf:f.row.ftf,pl:floorPlate(),cols:V.filter(isCol),things:V.filter(o=>strThing(o)==='fit').map(o=>({o,P:svcCcItemPoly(o)})),beams:V.filter(isBeam),cores:V.filter(strBig).map(o=>({o,P:svcCcItemPoly(o)})),
