@@ -4,6 +4,18 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+From the new layout of the app (27 December 2026). Pictures and a mock-up to click through were sent to the owner; nothing is built. The plan: what you picked is always at the top right and short; under it one line for each part of the building (Floors, Outside, Structure, Services, Rooms, Checks, Schedule, Cost, Site); a press opens it. The assistant has its own place at the left. No function is taken away. No person has tried it; the lengths are measured in the mock-up, not in the app.
+
+**UX1. Does the new layout go out in pieces or at once?** Floors is 7 screens long for a 5-storey office and 18 for a 20-storey condominium. *a. Two goes: the short panels inside today's tabs with 6.1.0, and everything that moves together later. b. Piece by piece: something moves in every version. c. All at once: the long panels stay until all of it is ready.* With a, people get relief now and learn new places once. Can be changed at any time. **Recommended: a.** Taken meanwhile: nothing is built until you have seen the pictures.
+
+**UX2. Is the assistant open when StoreyBook starts, or a bar at the foot?** It gets a place at the left. Open, 54% of a laptop window is left for the drawing; as a bar, 77%. *a. Open, and it stays as the person leaves it; a bar on small windows and iPads. b. A bar at first.* With b new people may not see what StoreyBook is for. One line to change later. **Recommended: a.**
+
+**UX3. Do Checks and Review become one list?** Today Checks can say "none found" while Review says "44 open", because each looks for itself. *a. One list called Checks, with one number everywhere; accepting with a reason and comments stay. b. Keep two.* With a, people who know the Review tab have to find it once. Hard to split again. **Recommended: a.**
+
+**UX4. One panel open at a time?** SketchUp lets many trays stay open under each other; that is also what made our panels so long. *a. One at a time, with a pin that keeps a second one open. b. All stay open, as in SketchUp.* The other differences from SketchUp are a fixed place for the assistant, a list of floors, and tools along the foot as today. Can be changed later. **Recommended: a.**
+
+**UX5. How should a plan get from the computer to the phone?** Today only by sending the file. Anything better needs storage or accounts, so a Cloudflare setting and some cost. *a. Leave it for now. b. Plan it next.* **Recommended: a.**
+
 From the plan for the AI agents and their tools (26 December 2026). None of these stops work.
 
 **AG1. How should a whole building from your AI arrive?** When someone asks their AI for a building, the AI can draw floors, structure and services in one go, or stop after the floors. It shows at the bottom of the plan, where Accept is. *a. All at once, one Accept, then corrections. b. Floors first, Accept, then the engineers work. c. The AI asks each time.* With a, a person who dislikes the floors has waited some minutes for services drawn on them; it costs no money. With b, people see the floors early but a free AI account may run out before the end. Can be changed at any time. **Recommended: a, and b whenever the person says "step by step".** Taken meanwhile: a.
