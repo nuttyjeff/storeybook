@@ -4,6 +4,15 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+- **26 Dec 2026 · HM1. When do we build homes (flats and condominiums)?**
+  - **What it is.** Teaching StoreyBook that a building is made of homes: flats, their balconies and shelters, floors of flats round a core, towers, pool deck, and last, reading a sales brochure.
+  - **Where it shows.** The start card and the AI assistant. Today "a condo with two 40-storey towers" is refused.
+  - **Why it came up.** You asked whether the app can design a condominium from a brochure. A trial showed that the drawing tools are mostly there and the planner for homes is not.
+  - **A. First step now, after 5.2.0, and the rest after offices and military buildings are good (recommended).** The first step is small: the app knows a home is a home, checks it by the flats rules you already approved, and asks for the plot ratio. It also lets a connected AI draw a condominium without office checks getting in the way. Offices and military buildings keep first place, as you asked on 25 December.
+  - **B. The whole homes work next.** Condominiums from a sentence sooner. It is the largest piece of work since the services, and it takes coders from offices and military buildings.
+  - **C. A brochure demonstration first.** Read one unit plan from a brochure with your own AI and draw that one home. Impressive to show, but it stops at one home.
+  - **Cost:** no AI spending in A or B until scoring; C uses the person's own AI. **Changing later:** any time. **Meanwhile:** nothing is built; it is on the backlog.
+
 - **26 Dec 2026 · CP1. A whole building pasted from someone's own AI: draw it at once, or ask questions first?**
   - **What it is.** With Copy and paste, a person carries StoreyBook's request to any AI chat, such as an in-house AI without internet, and pastes the answer back.
   - **Where it shows.** AI assistant, Connection, Copy and paste, on an empty plan.
