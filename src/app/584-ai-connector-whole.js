@@ -21,7 +21,7 @@ function aicWorkSay(w){const W=AIC.work;if(W.conn!==w.conn)return aicBad('Storey
 function aicWorkStop(why){const W=AIC.work;if(!W)return;W.stop=W.stop||why;if(W.ctrl)W.ctrl.abort()}
 const aicWholeNo=who=>`Nothing was drawn. ${who.name} works on ${who.disc.map(d=>AIC_DN[d]).join(', ')} only, and a whole building is the work of every discipline. Use task floors${who.as?', or call it again without "as"':''}, or ask the person to let it work on all of them in StoreyBook, in the assistant under AI Connector (MCP).`;
 /* P: the brief (aicBriefTake). b: its design. keep: the floors on the plan stay, and the others work on them */
-async function aicWhole(P,b,a,who,live,open,keep){if((who.disc||[]).length)return aicBad(aicWholeNo(who));
+async function aicWhole(P,b,a,who,live,open,keep){if((who.disc||[]).length&&!P.floors)return aicBad(aicWholeNo(who));
   if(TEAM.run||teamBusy())return aicBad('Nothing was drawn. A design team run of the person is open in StoreyBook. Ask them to finish or discard it first.');
   const o=b.options||{},was=aicBriefOf(who.conn),replace=!!(aicMine(who)||aicWait(who)),W=AIC.work={conn:who.conn,who,tab:curTab,...(P.floors?{what:'the floors'}:{}),t0:Date.now(),state:'drawing',why:'',ctrl:new AbortController(),run:null,res:null,late:false,e:null};
   AI.busy=true;AI.tab=curTab;AI.ctrl=W.ctrl;aiState(`Designing ${P.floors?'the floors':'the whole building'} for ${who.name}…`);aicUI();
