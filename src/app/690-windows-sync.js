@@ -9,12 +9,12 @@ const SYNC={q:new Map(),down:new Set(),t:null,said:0};
 /* three-way merge of plain JSON: what this window had last agreed with the others (b), what it has now (m), what another window wrote (t).
    Lists of things with ids merge per id; everything else takes whichever side changed it, and the other window's version when both did */
 const syncIdList=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&(typeof x.id==='string'||typeof x.id==='number'))&&new Set(a.map(x=>x.id)).size===a.length;
-function syncMerge(b,m,t){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSON.stringify(t);if(sm===sb||sm===st)return t;if(st===sb)return m;
+function syncMerge(b,m,t,at){const sb=JSON.stringify(b),sm=JSON.stringify(m),st=JSON.stringify(t);if(sm===sb||sm===st)return t;if(st===sb)return m;
   if(syncIdList(m)&&syncIdList(t)&&(b===undefined||syncIdList(b))){const B=new Map((b||[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x])),out=[];
     t.forEach(x=>{if(M.has(x.id))out.push(syncMerge(B.get(x.id),M.get(x.id),x));else if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added there, or changed there after this window deleted it */});
-    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});return out}
+    m.forEach(x=>{if(T.has(x.id))return;if(!B.has(x.id)||JSON.stringify(B.get(x.id))!==JSON.stringify(x))out.push(x)/* added here, or changed here after the other window deleted it */});return at==='levels'?flrOrder(b,m,t,out):out}
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)out[k]=v});return out}
+  if(obj(m)&&obj(t)&&(b===undefined||obj(b))){const out={};new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=syncMerge(b?b[k]:undefined,m[k],t[k],k);if(v!==undefined)out[k]=v});return out}
   return t}
 /* a plan as it is compared: its active floor written out into the building (objs is only a view of it) and the drawing's picture left out */
 function syncNorm(p){const q=clone(p);delete q.objs;delete q._sync;/* what is on show is each window's own (492-ease-disc.js) */delete q.lookDisc;if(q.underlay)q.underlay=Object.assign({},q.underlay,{src:null});return q}

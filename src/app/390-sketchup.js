@@ -518,7 +518,7 @@ function suFaceAt(h,ev){const pk=h.pk,n=h.n;if(!pk||!n||!pk.plates||Math.abs(n.y
   return{lid:h.lvl,a:best.a,c:best.c,n:best.n,x0:ev.clientX,y0:ev.clientY,nd:L>0?[vx/L,vy/L]:[1,0],px:L/1000}}
 function suPPFace(F){let cur=0,a=F.a.slice(),c=F.c.slice();const n=F.n;let nm='';try{nm=levelNames(S.bld)[F.lid]||''}catch(e){}
   return{key:'f:'+F.lid+':'+a.join()+c.join(),label:'Face'+(nm?' · '+nm:''),get:()=>cur,ids:[],set:v=>{v=Math.round(Math.max(-60000,Math.min(60000,v)));const d=v-cur;if(!d)return;const b=S.bld,l=bldLevel(S);
-    /* a typical floor becomes its own layout first, so the other floors keep theirs */if(l&&!l.unique){syncFloorOut(S);l.unique=true;l.base=clone(b.typical||[]);l.names={};if(!roofMode)syncFloorIn(S);renderFloorUI()}
+    /* a typical floor becomes its own layout first, so the other floors keep theirs */if(l&&!l.unique){syncFloorOut(S);flrOwn(b,l);if(!roofMode)syncFloorIn(S);renderFloorUI()}
     const len=Math.hypot(c[0]-a[0],c[1]-a[1])||1,ux=(c[0]-a[0])/len,uy=(c[1]-a[1])/len,on=(x,y,tol)=>{const px=x-a[0],py=y-a[1],al=px*ux+py*uy;return Math.abs(-px*uy+py*ux)<=tol&&al>=-tol&&al<=len+tol};
     S.objs.forEach(o=>{if(o.site)return;if((o.t==='room'||o.t==='wall')&&Array.isArray(o.pts))o.pts.forEach(q=>{if(on(q[0],q[1],200)){q[0]=Math.round(q[0]+n[0]*d);q[1]=Math.round(q[1]+n[1]*d)}});else if(isOpening(o)&&on(o.x,o.y,420)){o.x=Math.round(o.x+n[0]*d);o.y=Math.round(o.y+n[1]*d)}});
     a=[a[0]+n[0]*d,a[1]+n[1]*d];c=[c[0]+n[0]*d,c[1]+n[1]*d];cur=v}}}
