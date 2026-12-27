@@ -344,7 +344,7 @@ svg.addEventListener('pointerup',ev=>{
   if(d.m==='vertex'&&d.alt&&!d.moved){const o=d.o,i=d.i,min=(o.t==='room'||o.closed)?3:2;if(o.pts.length<=min){toast(`A ${o.t==='room'?'room':'line'} needs at least ${min} points`);render();return}
     o.pts.splice(i,1);if(Array.isArray(o.bulge)){o.bulge.splice(i,1);if(i>0)o.bulge[i-1]=0}markDirty();clashDirty=true;render();renderInspector();return}
   if(d.m==='arr'){/* a row of car park lots leaves out the ones that stand on something (492-lots.js) */const LC=d.moved?lotClear(arrCopies(d).flat()):{keep:d.gh.objs,lost:[]};if(LC.keep.length)addObjs(LC.keep,false);if(d.moved)toast(`Placed ${LC.lost.length?LC.keep.length:arrCopies(d).length} × ${placeLib?placeLib.name:'item'}${LC.lost.length?'. '+lotSay(LC.lost):''}`);drawOverlay();updateHint();return}
-  if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPickEnd();updateHint();render();walkStart({pos:d.a,yaw});return}
+  if(d.m==='walkpick'){const dx=d.b[0]-d.a[0],dy=d.b[1]-d.a[1];const yaw=Math.hypot(dx,dy)>150?Math.atan2(-dx,-dy):0;walkPickEnd();updateHint();render();walkStart({pos:d.a,yaw,see:Math.hypot(dx,dy)<=150});return}
   if(d.m==='detbox'){const x0=Math.min(d.a[0],d.b[0]),x1=Math.max(d.a[0],d.b[0]),y0=Math.min(d.a[1],d.b[1]),y1=Math.max(d.a[1],d.b[1]);
     if((x1-x0)*V.k<20||(y1-y0)*V.k<20){toast('Drag a larger box, or press Enter for the whole sheet');render();return}
     runDetect({x0,y0,x1,y1});return}

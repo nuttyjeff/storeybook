@@ -18,7 +18,7 @@ function walkStart(opt){
   const dir=new THREE.Vector3();camera.getWorldDirection(dir);
   WALK.on=true;WALK.gz=0;WALK.roof=false;WALK.joy=null;if(T3&&T3.controls)T3.controls.enabled=false;const jy=$('#joy');if(jy)jy.hidden=!TOUCH;try{build3D()}catch(e){}WALK.pos=[st[0],st[1]];WALK.yaw=opt&&opt.yaw!=null?opt.yaw:Math.atan2(-dir.x,-dir.z);WALK.pitch=0;WALK.z=0;WALK.vz=0;WALK.keys.clear();WALK.last=performance.now();
   controls.enabled=false;camera.fov=70;camera.near=0.05;camera.far=500;camera.updateProjectionMatrix();
-  WALK.edgeSaid=null;sel.clear();renderInspector();build3D();walkResolve(WALK.pos);walkOnFloor(WALK.pos);
+  WALK.edgeSaid=null;sel.clear();renderInspector();build3D();walkResolve(WALK.pos);/* where one sees something (480-walk-see.js) */if(!opt||opt.yaw==null||opt.see)walkSee(!!opt&&!!opt.pos);walkOnFloor(WALK.pos);
   /* the message that asked where to stand has been answered */$('#toast').hidden=true;$('#walk-hud').hidden=false;$('#walk-map').hidden=false;$('#main').classList.add('walking');$('#v3-top').style.display='none';$('#v3-persp').style.display='none';$('#v3-pov').style.display='';$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();mapBuild();$('#v3-walk').classList.add('on');$('#v3-walk').textContent='Exit walk';$('#b-walk').classList.add('on');updateHint();walkHud();
 }
 function walkStop(silent){WALK.roof=false;
