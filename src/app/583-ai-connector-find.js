@@ -38,7 +38,7 @@ function aicInside(X,Z,whole){const inn=amIn(X,Z),at=p=>Z.some(z=>pointInPoly(p[
 function aicPicked(F,a){const keep=[S.objs,roofMode];let O=F.objs,said=[];
   if(a.room){try{S.objs=F.objs;roofMode=false;const X=rmRooms(),Z=aicRoomsIn(X,String(a.room));if(!Z.length)return{no:`there is no room ${aicQ(a.room,40)} on ${F.name}.${aicRoomOn(a.room,[F.id])} Its rooms: ${F.objs.filter(o=>o.t==='room').slice(0,40).map(o=>aicQ(o.name||'Room',40)).join(', ')||'none'}`};const inn=aicInside(X,Z);O=O.filter(o=>inn(o));if(Z.length>1||Z[0].name.toLowerCase()!==String(a.room).toLowerCase()&&Z[0].r.id!==a.room)said.push(`In ${Z.slice(0,12).map(z=>aicQ(z.name,40)).join(', ')}${Z.length>12?` and ${Z.length-12} more`:''}.`);
     }finally{S.objs=keep[0];roofMode=keep[1]}}
-  if(a.kind){const A=aicMeant(a.kind,O);if(!A)return{none:aicNoneSay(a.kind,Object.assign({},F,{objs:O}),a.room?`${aicT(a.room,40)} on ${F.name}`:''),O:[]};O=O.filter(A.is)}if(a.room&&O.some(svcRun))said.push('Ducts, pipes and trays that only pass through are listed too, from end to end.');return{O,said}}
+  if(a.kind){const M=String(a.kind).split(/\s*,\s*/).filter(Boolean).map(k=>aicMeant(k,O)).filter(Boolean),A=M.length>1?{is:o=>M.some(q=>q.is(o))}:M[0]||aicMeant(a.kind,O);if(!A)return{none:aicNoneSay(a.kind,Object.assign({},F,{objs:O}),a.room?`${aicT(a.room,40)} on ${F.name}`:''),O:[]};O=O.filter(A.is)}if(a.room&&O.some(svcRun))said.push('Ducts, pipes and trays that only pass through are listed too, from end to end.');return{O,said}}
 /* ---- a command by ids, or by kind, works on the floor its things are on ---- */
 const AIC_BYID=/^(?:set|delete|move|rotate|paint|reset_colour|duplicate|group|ungroup|wall_type)$/;
 /* each id of the plan with the floors it shows on */

@@ -15,10 +15,10 @@ const tool = (name, title, description, properties, required, annotations) => ({
 const READ = { readOnlyHint: true };
 export const TOOLS = [
   tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: its name, floors, the rooms on the open floor with areas, counts, and the version that propose_changes needs. Also the agreed brief: what the person said, what was assumed, and how the plan is marked against it. Give a floor or parts for detail.', {
-    floor: str('Floor name such as L2, B1 or roof. The open floor if left out', 12),
+    floor: str('Floor name such as L2, B1 or roof, or all with kind, room or parts: every floor in one reading. The open floor if left out', 12),
     parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
     room: str('Only what is in this room, by name or id', 60),
-    kind: str('Only this kind, such as door, desk, column, or a name', 60),
+    kind: str('Only this kind, such as door, desk, column, or a name. Several with commas', 60),
     ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these things, in full, on any floor' },
     show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view in StoreyBook to this, when they ask to see something. It never changes the plan. They see a line with a way back, and while they are busy, or if they want to be asked first, a button offers it instead. Answers with the version, not the plan', properties: {
       view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: the building going up, trade by trade' },
@@ -73,7 +73,7 @@ export const TOOLS = [
   }, ['no'], READ),
   tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat, then the topic you need. In a hurry, or with few messages left: topic short, one page, in place of start. Quote no rule from memory.', {
     topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'homes', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'short', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
-    find: str('Words to search for: an item in furniture, or a rule. A discipline without find gives its short set', 80),
+    find: str('Words to search for: an item in furniture, or a rule, or many rule numbers at once. A discipline without find gives its short set', 240),
     page,
   }, ['topic'], READ),
 ];
