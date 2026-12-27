@@ -11,7 +11,7 @@ const ARCH_FL={/* the lobby, m2: so much, and so much for each person of the bui
   lob:{base:20,each:0.1,lo:24,hi:90,w:4000,wide:9000,front:6000,deep:11000},
   /* the street side is short: how much shorter than the other before the floor is laid from its end */short:0.95,
   /* a floor is cut back when more than this is left over, m2, no smaller than this part of the largest, and no side of its outline shorter than this, mm */trim:{from:25,least:0.5,edge:4000},
-  /* what a square metre left over weighs beside a mark: one at a corner, which can come off the floor, and one inside it */waste:{off:0.06,in:0.2},
+  /* what a square metre left over weighs beside a mark: one at a corner, which can come off the floor, and one inside it */waste:{off:0.08,in:0.35},
   /* a lift fewer than the starting count: how it weighs beside a mark, so that a larger floor goes first */lift:90,
   /* closed offices with no door from a corridor */inner:7,/* a room sent for the front of its floor that is in the back half, or the other way about */zone:18};
 /* m2 of the entrance lobby when the list gives none */
@@ -25,7 +25,7 @@ function archLobAt(m2,x,how,y0,y1,cor,lo,hi,e0,e1){const B=ARCH_FL.lob,D=y1-y0,a
   const w=ARCH_R(Math.max(B.w,Math.min(B.wide,m2*1e6/D))),x0=at(w);return{L:{x0,x1:x0+w,y0,y1},link:null,beside:null}}
 /* the street is at one end of the core: its lobby there. In front of the core's end where the core leaves room beside it, else in the row in front of the core. R: the floor, K: the core, XL and XR: its outer corridors */
 function archEnd(K,R,cor,m2,XL,XR,loop){const B=ARCH_FL.lob,lo=K.street<0,g=lo?XL-R.x0:R.x1-XR,A=m2*1e6,out=(x0,x1,y0,y1)=>({x0,x1,y0:ARCH_R(y0),y1:ARCH_R(y1),s:lo?'left':'right'});
-  /* beside the core: it takes the end of the corridor, and rooms stand on both sides of it */if(g>=3000){const D=R.y1-R.y0,h=Math.max(4000,Math.min(D,A/Math.min(g,B.wide))),m=loop?(K.y0+K.y1)/2:K.y1+cor/2,w=loop||g<=B.wide?g:Math.max(4000,Math.min(B.wide,A/h));let y0=Math.max(R.y0,Math.min(R.y1-h,m-h/2)),y1=y0+h;/* no strip too narrow for a room is left beside it */if(y0-R.y0<2700)y0=R.y0;if(R.y1-y1<2700)y1=R.y1;return Object.assign(lo?out(R.x0,R.x0+w,y0,y1):out(R.x1-w,R.x1,y0,y1),{on:1})}
+  /* beside the core: it takes the end of the corridor, and rooms stand on both sides of it */if(g>=3000){const D=R.y1-R.y0,/* it reaches the corridor, however far from the street that begins */h=Math.max(3600,Math.min(D,A/g)),m=loop?(K.y0+K.y1)/2:K.y1+cor/2,w=g;let y0=Math.max(R.y0,Math.min(R.y1-h,m-h/2)),y1=y0+h;/* no strip too narrow for a room is left beside it */if(y0-R.y0<2700)y0=R.y0;if(R.y1-y1<2700)y1=R.y1;return Object.assign(lo?out(R.x0,R.x0+w,y0,y1):out(R.x1-w,R.x1,y0,y1),{on:1})}
   const y0=K.y1+cor,D=R.y1-y0,w=Math.max(3000,Math.min(B.wide,A/D));return Object.assign(lo?out(R.x0,R.x0+w,y0,R.y1):out(R.x1-w,R.x1,y0,R.y1),{on:0})}
 /* ---------- what is left over, off the floor ----------
    A piece of Flexible space at a corner of its floor, a plain rectangle as large as a room, is taken off that floor where the planner chose the size of the floors itself: the storey is smaller there. On an
