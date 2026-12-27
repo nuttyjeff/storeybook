@@ -1,6 +1,6 @@
 /* ================= floors: switching, panel, copy fit-out ================= */
 /* a group open for editing belongs to the floor it is on: it is left before that floor goes. Left after it, a component was taken for emptied, and every copy went (26 Dec 2026) */
-const suLeave=()=>{if(typeof SU!=='undefined'&&SU&&SU.gctx)suGroupLeave()};
+const suLeave=()=>{if(typeof SU==='undefined'||!SU)return;/* a wall in hand is let go of (231) */if(SU.sw)swCancel(SU.sw);if(SU.gctx)suGroupLeave()};
 let roofMode=false,roofRefObjs=[],roofStash=null;
 function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[ls.length-1]||b.levels[b.levels.length-1]}
 /* quiet: for one command, and off again */function enterRoof(quiet){if(roofMode)return;lineKeep();suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
