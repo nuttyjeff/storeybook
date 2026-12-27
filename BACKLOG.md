@@ -449,3 +449,13 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 - [ ] **A building laid out to its plot with open floors** (493-civic-form.js) still places its lifts by distance, 45 m apart, and not by the number of people.
 - [ ] **A long core leaves gaps in the fire protection.** With five lifts on 40 x 24 m one exit door of the ground floor gets no hose reel within 5 m (MEC-43), and on 44 x 26 m the farthest part of a floor is 21.5 m from an extinguisher (MEC-52 allows 15 m). It was so before when five were asked for; now such cores are more common. The review says it.
 - [ ] **Other lines of SCDF's table of people (1.4B) that ARC-48 does not have:** hotels, boarding houses and serviced apartments (15 m2, at least 2 to a room: the app counts nobody in a hotel's guest rooms), backpacker and capsule hotels 3, lounge 2.5, common room and recreation room 1.5, computer room 5, kitchen 10, server and plant rooms 30, and more. For the owner to approve.
+
+### Left over from the join of floors, halls, toilets, lifts and blocks (27 December 2026)
+
+- [ ] **Lots under a building do not go in between its columns.** The column lines are set for the rooms above, often 6 to 8 m apart, and an aisle needs 6.6 m clear. A basement of 38 x 30 m then takes 2 to 14 lots of the 40 asked for. The answer says how many. Set the column lines for the car park where one is asked for (such as 8.4 m), and carry them up.
+- [ ] **A shower room over a cafe** stays there on some floors, where every other place loses desks. The answer names it and the review calls it a must-fix (SVC-D21).
+- [ ] **A U-shaped office** still has its two rising mains through a beam, as no stair and no corridor beside one has a clear place, and columns in the way of two doors.
+- [ ] **A narrow deep building (12 x 34 m)** gives 78 m2 to its lobby and leaves a meeting room of L1 out. The part of the lobby behind the first 6 m could be that room, with a way beside it.
+- [ ] **Four stairs in a two-storey school** and long corridors round a loop core: about 100 m2 left over on L1 where a lecture theatre stands beside it.
+- [ ] **Planning an exact list with people who sleep takes about twice as long as before the toilets were counted,** as the floor is planned again with smaller toilets where a room is left out. On a busy computer one plan_floor of 41 rooms comes near the 15 seconds a proposal may take.
+- [ ] **All consultants on a 20-storey or a U-shaped office take 3 to 8 minutes** on a busy computer, most of it drains and the clash check.
