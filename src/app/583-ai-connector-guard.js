@@ -88,6 +88,8 @@ function aicOdd(plan,d){const out=[],have=new Map(),low=s=>String(s||'').toLower
   try{console.error=function(e){if(!(e&&e.aicLate))say.apply(console,arguments)};set(W);fn()}catch(e){if(!g.why)throw e}finally{set(L);console.error=say;idGuard=was;AIC.watch=null;if(part)part.ms=Date.now()-g.t}return g.why}
 /* how long each AI has kept this page busy of late */
 const aicSpent=(conn,ms)=>{const t=Date.now(),L=(AIC.spent.get(conn)||[]).filter(x=>t-x[0]<AIC_GUARD.busyIn);if(ms)L.push([t,ms]);AIC.spent.set(conn,L);return L.reduce((s,x)=>s+x[1],0)};
+/* how long until enough of that is ten minutes old: in words */
+const aicSpentWait=conn=>{const L=(AIC.spent.get(conn)||[]).slice(),t=Date.now();let s=L.reduce((a,x)=>a+x[1],0),at=t;for(const x of L){if(s<=AIC_GUARD.busyMs)break;s-=x[1];at=x[0]+AIC_GUARD.busyIn}const m=Math.max(1,Math.ceil((at-t)/60000));return`${m} minute${m>1?'s':''}`};
 /* the lists of points in a command: how long the longest is, and all of them together */
 function aicPtsN(v,d){let most=0,all=0;if(v&&typeof v==='object'&&(d||0)<6){if(Array.isArray(v)&&v.length&&Array.isArray(v[0]))most=all=v.length;Object.keys(v).forEach(k=>{const r=aicPtsN(v[k],(d||0)+1);most=Math.max(most,r[0]);all+=r[1]})}return[most,all]}
 /* ---- pins an agent left from this browser. A pin in a file says of itself whose it is, so only those are taken at their word ---- */
