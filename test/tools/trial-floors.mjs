@@ -1,5 +1,5 @@
 /* The same twelve offices and twelve military buildings in the lists a linked AI sent (27 Dec 2026), drawn by the floor planner in node, and THE FLOOR ITSELF measured: what trial-24.mjs does not count.
-     node test/tools/trial-floors.mjs [folder] [--only=o01,m08] [--out=<json>] [--svg=<dir>] [--part=1/2] [--old=<json of an earlier run>]
+     node test/tools/trial-floors.mjs [folder] [--only=o01,m08] [--out=<json>] [--svg=<dir>] [--part=1/2] [--cases=<another list>] [--old=<json of an earlier run>]
    Everything is counted from what is drawn, never from what the planner says of itself:
      waste    m2 of "Flexible space", over all floors, and the most on one floor
      lobby    m2 of the entrance lobby; street: does a door to the outside in the wall on the street lead into it
@@ -15,7 +15,7 @@
    The distances and shares are starting values of ordinary practice, not rules. No AI, no browser. */
 import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';import {load} from './node-app.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url)),arg=k=>{const a=process.argv.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):null},DIR=path.resolve(process.argv.slice(2).find(x=>!x.startsWith('--'))||path.join(here,'../..'));
-let T=JSON.parse(fs.readFileSync(path.join(here,'trial-floors.json'),'utf8'));const only=arg('only');if(only)T=T.filter(t=>only.split(',').some(o=>t.id.startsWith(o)));const part=arg('part');if(part){const[a,n]=part.split('/').map(Number);T=T.filter((t,i)=>i%n===a-1)}
+let T=JSON.parse(fs.readFileSync(arg('cases')||path.join(here,'trial-floors.json'),'utf8'));const only=arg('only');if(only)T=T.filter(t=>only.split(',').some(o=>t.id.startsWith(o)));const part=arg('part');if(part){const[a,n]=part.split('/').map(Number);T=T.filter((t,i)=>i%n===a-1)}
 const E=load(DIR,{pre:s=>s});E.w.confirm=()=>true;
 const draw=t=>E(t=>{newTab(blankPlan(),true);const X=aicExactRead({brief:Object.fromEntries(Object.entries(t).filter(([k])=>!/^(?:id|plot|back|note|outside|car|look)/.test(k)))},{name:'T',disc:[]});if(X.no.length)return{log:[],err:X.no,info:[]};const c=Object.assign(X.cmd,{_sound:true});if(!c.size&&!c.area_m2){c.most=t.plot.map(v=>v-2*t.back);if(t.road==='east'||t.road==='west')c.most.reverse();if(t.total_area_m2){delete c.area_m2;c.most_area_m2=t.total_area_m2}}else if(t.total_area_m2){delete c.area_m2;c.most=t.plot.map(v=>v-2*t.back);c.most_area_m2=t.total_area_m2}
   const r=aiRun([c]);return{log:r.log,err:r.err,info:r.info}},t);
