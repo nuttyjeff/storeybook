@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as ruleCases} from '../../tools/rules-suite.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as itselfCases} from '../../tools/floor-suite.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as ruleCases} from '../../tools/rules-suite.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -48,6 +48,7 @@ export async function run(){
   /* the list of floors changed: stairs, names, pins, the brief and a second window keep step (26 Dec 2026) */
   try{for(const c of floorCases())R.push(row('b-floors-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-floors','the checks of the list of floors run',false,String(e&&e.message||e)))}
   try{for(const c of readCases())R.push(row('b-brief-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-brief','the checks of what is read from a brief run',false,String(e&&e.message||e)))}
+  /* the floor itself, from exact lists: street, lobby, what is left over, walls against a neighbour, the kitchen and its stores (468-arch-floor.js) */try{for(const c of await itselfCases())R.push(row('b-floor-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-floor','the checks of the floor itself run',false,String(e&&e.message||e)))}
   /* whole jobs as a person's own AI does them, through the connector's server and the tab, with no AI */try{for(const c of await linkedCases())R.push(row('b-ai-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-ai','the checks of a linked AI at work run',false,String(e&&e.message||e)))}
   /* is it finished: faults planted in a finished building, each named and cured */try{for(const c of await finishCases())R.push(row('b-fin-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-fin','the checks of an honest finish run',false,String(e&&e.message||e)))}
   /* a check file with a slip in it was only named as "could not be loaded" deep in a long run, and its checks went unrun for a night (26 Dec 2026) */
