@@ -387,7 +387,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
           const left=add(new THREE.BoxGeometry(Math.max(1,oh)*s,dh*s,32*s),dm,-oh/2,dh/2,pz),right=add(new THREE.BoxGeometry(Math.max(1,oh)*s,dh*s,32*s),dm,oh/2,dh/2,pz);
           const ds0=T3.doorState[o.id],s0=ds0&&ds0.s!=null?ds0.s:(ds0&&ds0.open?1:0);
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
-          T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide}}
+          /* they slide: mergeItemGroup made one still piece of the two */left.userData.moves=right.userData.moves=1;T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide}}
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
     else if(isDev(o)){devModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}
