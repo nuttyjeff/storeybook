@@ -6,6 +6,9 @@ Marks. **Measured**: a number from a run. **Read**: seen in the code. **To check
 
 Words. A **block** is one building. The **site plan** is the drawing that holds the blocks and everything outside them. A **starting value** is a number the app begins with, not a rule, and is labelled so wherever it shows.
 
+
+**27 Dec 2026, what is built.** By hand: slices 1a, 1b and the Building view of slice 2. For a linked AI: `design` with `brief.blocks` (584-ai-site-1 to -4): each block from its exact list of rooms, set out round the square with the road first (slice 3), designed whole with its own plant (slice 6), as one preview with one Undo. One drawing set (slice 8, 584-ai-site-6-sheets.js) and a review of the whole site. Not built: the app's own questions for blocks (5), storage (4), one cost total (7), IFC of a site (8), walking the site (9), and Campus's roads and links in the Building view.
+
 ---
 
 ## 0. In short

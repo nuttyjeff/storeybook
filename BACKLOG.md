@@ -332,7 +332,13 @@ Eleven coders, each on its own branch `ws/<name>` from 635753c; the orchestrator
 
 The faults are being fixed on ws/n15-faults. UI, quality of results and speed were cut off by the usage limit and still have to be audited.
 
-- [ ] **Several blocks on one site (owner, 24 Dec: the next large piece after the interview).** A camp or campus as separate sleeping, dining, training and office blocks from one brief.
+- [x] **Several blocks on one site (owner, 24 Dec: the next large piece after the interview).** A camp or campus as separate sleeping, dining, training and office blocks from one brief. (Done 27 Dec 2026 for a linked AI and by hand, ws/k3: blocks, links, parade square, road, yards, gate, paths, one drawing set, every block in the Building view.) Left:
+- [ ] The app's own questions still draw one building for a camp. They could fill the same list of blocks (docs/proposals/blocks.md, sections 2 and 3).
+- [ ] Six designed blocks take much of the browser's storage: a block's autosave belongs in My plans (blocks.md, section 5, slice 4). Until then a site too big for it is kept in My plans and in its file, and the status line says so.
+- [ ] A bridge is an outline: no door is cut for it in the two blocks. IFC and STL are made of one block at a time. Walking goes through one block at a time.
+- [ ] Campus goes only when the site does everything it does (owner, B3): the site has no picture of roads, linkways and links brought from an old Campus file in the Building view yet.
+- [ ] Cost of a whole site in one figure, blocks times copies plus the ground once. Each block has its own now.
+- [ ] A car park in decks beside blocks, and a basement under one of them, from the list of blocks: refused in words now, laid out in the open.
 - [ ] **Multi-storey car park as a full building (owner, 24 Dec).** Structure, services, fire safety and cost, in a plan of its own, from rules read at source. Replaces the outline.
 - [ ] **StoreyBook on a computer with no internet, with an in-house AI (owner, 25 Dec).** The standalone file already has Copy and paste and Ollama; neither has been tried offline. Done when: the file is tested with the network off; Connection offers only what works there; Copy and paste takes fewer steps and a shorter prompt. Then, by what the in-house AI can take (owner to say): a setting for an OpenAI-compatible address, or a small program on the computer that links an MCP client to the file.
 - [ ] **Design the whole building draws ducts, drains and sprinkler pipes below its own ceiling, and the review does not say so.** Found 25 Dec: supply ducts 160 mm below a 2.8 m ceiling on eight of nine floors of an office for 700. For 5.2.0.
