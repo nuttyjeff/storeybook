@@ -14,7 +14,7 @@ const lotWhy=m=>{const n={};m.forEach(k=>{n[k]=(n[k]||0)+1});return Object.keys(
 function lotClear(list){if(!list.length||!list.every(isLot))return{keep:list,lost:[]};const bars=lotBarsHere(),lost=[],keep=list.filter(o=>{const h=lotHits(o,bars);if(h)lost.push(h.k);return!h});return{keep,lost}}
 const lotSay=lost=>lost.length?`${lost.length} ${lost.length===1?'lot was':'lots were'} left out: ${lotWhy(lost)}.`:'';
 /* an array made or edited by hand */
-{const f=buildArray;buildArray=function(t,def,id){const L=f(t,def,id);if(L.length<2||!L.every(isLot))return L;const r=lotClear(L);if(!r.lost.length)return L;if(!r.keep.length){lotLast=[];return L}lotLast=r.lost;return r.keep}}
+{const f=buildArray;buildArray=function(...a){const L=f(...a);if(L.length<2||!L.every(isLot))return L;const r=lotClear(L);if(!r.lost.length)return L;if(!r.keep.length){lotLast=[];return L}lotLast=r.lost;return r.keep}}
 let lotLast=[];
 {const f=makeColArray;makeColArray=function(...a){lotLast=[];const r=f(...a);if(lotLast.length)toast(lotSay(lotLast));lotLast=[];return r}}
 {const f=editArray;editArray=function(...a){lotLast=[];const r=f(...a);if(lotLast.length)toast(lotSay(lotLast));lotLast=[];return r}}
