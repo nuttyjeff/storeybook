@@ -9,5 +9,5 @@ const KITX={};
 function kitPart(){if(KITX.kskOpen)return Promise.resolve(true);if(!VEND.kit)return Promise.resolve(false);return loadScript(VEND.kit).then(()=>!!KITX.kskOpen,e=>{console.warn(e);return false})}
 function kitOpen(files){return kitPart().then(ok=>ok?KITX.kskOpen(files):toast('That part of StoreyBook could not be loaded. Check the connection and try again'))}
 /* the part has run: what its features bring goes where the others' went (619-features-in.js), and the plans that are open are put right by its own rules, as a plan is when it opens */
-function kitIn(n){featIn(n);new Set(tabs.map(t=>t.S).concat(S)).forEach(p=>{const b=p&&p.bld;if(b)FEAT.clean.bld.slice(n.clean).forEach(f=>f(b))});try{if(homesOn())renderInspector()}catch(e){console.error(e)}}
+function kitCame(n){featIn(n);new Set(tabs.map(t=>t.S).concat(S)).forEach(p=>{const b=p&&p.bld;if(b)FEAT.clean.bld.slice(n.clean).forEach(f=>f(b))});try{if(homesOn())renderInspector()}catch(e){console.error(e)}}
 if(window.SB_VENDOR&&window.SB_VENDOR.kit){const c=navigator.connection;if(!(c&&c.saveData))setTimeout(()=>kitPart(),4000)}
