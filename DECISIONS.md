@@ -4,17 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **27 Dec 2026 · AC1. An accessible shower wherever there are showers.**
-  - **What it is.** A shower room a wheelchair user can use: at least 1.5 by 1.5 m, or 2.0 by 1.75 m when joined with an accessible toilet.
-  - **Where it shows.** The floor plans of barracks, hostels, camps, and offices with showers, and Checks.
-  - **Why it came up.** Showers are now drawn by the owner's count, and none of them is accessible. BCA's Code on Accessibility 2025, cl. 5.1.8, asks for one at every toilet cluster with showers (draft TOI-11, quoted in `docs/rules-drafts/toilets-and-one-stair.md`).
-  - **A. Approve the rule (recommended).** One accessible shower beside each group of showers, on top of the count. About 3 to 4 m2 each: roughly one bed's place on a floor.
-  - **B. Not now.** The floors stay as they are; the app does not say that one is missing.
-  - **Risk and changing later.** The code frees some dormitory living quarters from other parts of the clause; whether from this one is not clear, so a qualified person should confirm it for barracks. Read by an AI. One rule to take out again.
-  - **Meanwhile.** B. An accessible toilet is on every floor already.
+None.
 
 ## Answered
 
+- **27 Dec 2026 · AC1. An accessible shower wherever there are showers.** "yes" (recommended): TOI-11 approved for use, the owner's to change. A qualified person should confirm it for barracks. Read by an AI, not by a professional.
 - **27 Dec 2026 · RU2. Eighteen more fire rules, FIR-24 to FIR-41.** "All 18" (recommended): approved for use, the owner's to change, rule by rule. Barracks keep 4.2 m2 a person. Read by an AI, not by an engineer. Text and sources: `docs/rules-drafts/fire-second.md`.
 - **27 Dec 2026 · RU3. SCDF's table or its explanation.** "The table" (recommended): SVC-D44, D45 and D46 follow Table 6.3A. A qualified person should confirm it.
 - **27 Dec 2026 · UX6 and UX8. The new layout.** The owner: "ignore layout as before settings - proceed with new layout." So it is built whole, as in the report, behind a switch on the preview site for the owner to try; it ships only on their word. No "Layout as before" line for people: after it ships there is one layout (not the recommended one version). Asked what can go wrong, then: "all good, no one is using the live site much yet - low risk." The bubble and the Library stay as today.
