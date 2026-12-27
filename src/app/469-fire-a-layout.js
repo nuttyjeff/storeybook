@@ -52,7 +52,7 @@ const fireFront=o=>{const g=(o.r||0)*Math.PI/180,k=(+o.d||0)/2+400;return[Math.r
 const fireRoomAt=(R,x,y)=>R.filter(r=>pointInPoly(x,y,r.pts)).sort((a,b)=>elecAreaOf(a)-elecAreaOf(b))[0]||null;
 const fireRoomK=r=>/\b(fire(fighting)? lift lobby|smoke[- ](free|stop) lobby)\b/i.test(r&&r.name||'')?'safe':egressShaft(r)?'shaft':elecRoomKind(r);
 /* what keeps a wall item off a place: things on the floor or on the wall at its height. z0 to z1: its own height */
-const fireBlock=(objs,z0,z1)=>elecPolys(objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isOpening(o)&&!isDev(o)&&!(mountOf(o)==='wall'&&((+o.z||0)>=z1||(+o.z||0)+(+o.h||0)<=z0))));
+const fireBlock=(objs,z0,z1)=>elecPolys(objs.filter(o=>o.t==='item'&&!isCeil(o)&&/* over head height: no item is kept off a wall by the beam above it */!isBeam(o)&&!isOpening(o)&&!isDev(o)&&!(mountOf(o)==='wall'&&((+o.z||0)>=z1||(+o.z||0)+(+o.h||0)<=z0))));
 /* the best place on a wall for an item w wide and dep deep. q: {near: [x,y], max, pen: room -> penalty or null, z0, z1, off: from a door's edge, ok: further test}. {x, y, r, W, d, room} or null */
 function fireSpot(objs,w,dep,q){const R=elecRooms(objs),half=(+P.wall||150)/2,ops=elecOpens(objs,q.z1),its=fireBlock(objs,q.z0,q.z1),off=q.off==null?FIRE_START.door:q.off;let best=null;
   R.forEach(r=>{const p0=q.pen(r);if(p0==null)return;elecWalls(r).forEach(W=>{if(W.L<w+2*half+60)return;for(let d=w/2+half+20;d<=W.L-w/2-half-20;d+=FIRE_START.step){const x=W.a[0]+W.u[0]*d+W.n[0]*(half+dep/2+5),y=W.a[1]+W.u[1]*d+W.n[1]*(half+dep/2+5),D=Math.hypot(x-q.near[0],y-q.near[1]);if(D>q.max)continue;let s=p0+D;if(q.score){const v=q.score(x+W.n[0]*400,y+W.n[1]*400);if(v==null)continue;s=p0+v}if(best&&s>=best.s)continue;
