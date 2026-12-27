@@ -31,7 +31,7 @@ function strFindings(){const F=strFloors(),C=structCfg(),cor=fireCfg().corridor,
   F.forEach((f,k)=>{const dn=F[k-1],up=F[k+1],P=f.cols.map(c=>({c,P:svcCcItemPoly(c)}));
     P.forEach(({c,P:p})=>{
       /* 1 transfer: nothing under it on the floor below */
-      if(dn&&dn.pl.length&&(f.i>gi||strIn(dn.pl,c.x,c.y))){const tol=Math.max(c.w,c.d)/2;if(!dn.cols.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<=Math.max(tol,Math.max(q.w,q.d)/2))&&!dn.cores.some(q=>strHit(p,q.P,0))){const m=dn.beams.find(q=>strHit(strSq(c.x,c.y,100),svcCcItemPoly(q),0));let j=dn.i;while(j>0&&(j>gi||strIn(F[j-1].pl,c.x,c.y))&&F[j-1].pl.length&&!F[j-1].cols.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<=tol))j--;
+      if(dn&&dn.pl.length&&(f.i>gi||strIn(dn.pl,c.x,c.y))){const tol=Math.max(c.w,c.d)/2;if(!dn.cols.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<=Math.max(tol,Math.max(q.w,q.d)/2))&&!dn.cores.some(q=>strHit(p,q.P,0))){const m=dn.beams.filter(q=>strHit(strSq(c.x,c.y,100),svcCcItemPoly(q),0)).sort((p,q)=>(+q.h||0)-(+p.h||0))[0];let j=dn.i;while(j>0&&(j>gi||strIn(F[j-1].pl,c.x,c.y))&&F[j-1].pl.length&&!F[j-1].cols.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<=tol))j--;
         const fix={cmds:[{do:'column',x:c.x,y:c.y,size:Math.round(Math.max(c.w,c.d)),from:F[j].name,to:dn.name}]};
         add('transfer',m?'should':'must','',f,[c.id],[c.x,c.y],m?`The ${cname(c)} stops at ${f.name}: no column carries on below it. It stands on beam ${beamText(m)}, so that beam is a transfer beam: a professional engineer must size it, or carry the column down.`:`The ${cname(c)} stops at ${f.name}: there is no column, core wall or beam under it on ${dn.name}. Carry it down, or provide a transfer structure designed by a professional engineer.`,fix)}}
       /* 3 in the way: doors, corridors, stairs and lifts */

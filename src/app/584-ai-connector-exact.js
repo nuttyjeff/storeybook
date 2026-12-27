@@ -13,11 +13,11 @@ const aicExactAsk=a=>!!(a&&a.brief&&a.brief.rooms_only===true);
 const AIC_EXACT_NOT={answers:'no questions are put for an exact list: put the answer in its own field',land:'draw the land first with propose_changes, site_boundary, or send site'};
 const aicPlanUse=u=>briefSentUse(u);
 /* the fields of a rooms list that go to the planner */
-const aicRoomFor=r=>{const o={};['name','qty','area','size','seats','per','floor','on','zone','closed'].forEach(k=>{if(r[k]!=null)o[k]=clone(r[k])});return o};
+const aicRoomFor=r=>{const o={};['name','qty','area','size','seats','per','floor','on','zone','closed','height','storeys_high'].forEach(k=>{if(r[k]!=null)o[k]=clone(r[k])});return o};
 function aicExactRead(a,who){const b=a.brief||{},no=[],up=aicPlan0().bld.levels.filter(l=>l.kind!=='B').length,c={do:'plan_floor'};
   Object.keys(AIC_EXACT_NOT).forEach(k=>{if(b[k]!=null&&!(Array.isArray(b[k])&&!b[k].length))no.push(`${k}: ${AIC_EXACT_NOT[k]}`)});
   if(!Array.isArray(b.rooms)||!b.rooms.length)no.push('rooms is needed: with rooms_only it is the whole list of rooms');if(!b.use)no.push(`use is needed: ${Object.keys(AIC_USEK).join(', ')}`);if(b.storeys==null)no.push('storeys is needed: how many above ground');
-  if(b.use)c.use=aicPlanUse(b.use);if(b.storeys!=null)c.storeys=b.storeys;if(b.size)c.size=clone(b.size);if(b.area_m2!=null)c.area_m2=b.area_m2;if(b.people!=null)c.people_total=b.people;if(b.shape)c.shape=b.shape;if(b.road)c.front=b.road;if(b.basements)c.basements=b.basements;if(b.toilets_m2!=null)c.wc=b.toilets_m2;if(b.men!=null)c.men=b.men;if(b.women!=null)c.women=b.women;
+  if(b.use)c.use=aicPlanUse(b.use);if(b.storeys!=null)c.storeys=b.storeys;if(b.size)c.size=clone(b.size);if(b.area_m2!=null)c.area_m2=b.area_m2;if(b.people!=null)c.people_total=b.people;if(b.shape)c.shape=b.shape;if(b.road)c.front=b.road;if(b.basements)c.basements=b.basements;if(b.toilets_m2!=null)c.wc=b.toilets_m2;if(b.floor_heights!=null)c.floor_heights=clone(b.floor_heights);if(b.men!=null)c.men=b.men;if(b.women!=null)c.women=b.women;
   if(b.total_area_m2!=null&&b.storeys){const f=Math.round(b.total_area_m2/b.storeys*10)/10,z=b.size?b.size[0]*b.size[1]:b.area_m2;if(z&&Math.abs(z*b.storeys-b.total_area_m2)>b.total_area_m2*0.02)no.push(`total_area_m2 ${fmt(b.total_area_m2)} is not ${b.storeys} floors of ${fmt(Math.round(z))} m2: send one of them`);else if(!z)c.area_m2=f}
   c.rooms=(Array.isArray(b.rooms)?b.rooms:[]).map(r=>r&&typeof r==='object'?aicRoomFor(r):r);
   /* a room said to be on each floor or in the building says the same to the planner */c.rooms.forEach(r=>{if(r&&!r.on&&r.floor==null&&!r.per&&archKind(r.name)!=='open')r.per='building'});
