@@ -2,7 +2,7 @@
 /* skip: problems the plan already had before the AI touched it, which are not the AI's to fix */
 const shoelace=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2};
 /* what a floor is made of, as text: two floors with the same text have the same things, with the same ids, and the same settings of their own */
-const floorSig=(l,objs)=>JSON.stringify([objs,Object.keys(l).filter(k=>!/^(id|base|fit)$/.test(k)).map(k=>[k,l[k]])]);
+/* furniture kept once for many floors has an id of its own on each (071-shared-fit.js): here it is the same thing */const floorSig=(l,objs)=>JSON.stringify([objs.map(o=>o.fk?Object.assign({},o,{id:fitsBare(o.id,l)}):o),Object.keys(l).filter(k=>!/^(id|base|fit)$/.test(k)).map(k=>[k,l[k]])]);
 /* rec: the design review (474-design-review.js) takes each finding with its key: rec(key, text), or rec(key, '', object, floor) for the grouped ones */
 function aiIssues(skip,rec){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelNames(b),out=[],seen=new Set(skip||[]),keep=S.objs,ground=b.levels.find(l=>l.kind!=='B'),SBND=(b.cores||[]).find(isBnd);
   const say=(key,t)=>{if(seen.has(key))return;seen.add(key);out.push(t);if(rec)rec(key,t)};

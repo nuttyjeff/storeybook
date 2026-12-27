@@ -6,6 +6,8 @@
    then on (fitsOut); the other floors stay as they were. fitsShare gives it to all floors on which the home is the same. A plan with no fits is read and written as before. */
 const FITS_KEY=/^[A-Za-z0-9_:-]{1,40}\.\d{1,4}$/,FITS_LIM={keys:4000,each:400};
 const fitsId=(id,l)=>String(id)+'.'+l.id;
+/* the id without its floor, and the id the same thing has on another floor */
+const fitsBare=(id,l)=>String(id).endsWith('.'+l.id)?String(id).slice(0,-l.id.length-1):id,fitsMove=(id,a,b)=>{const q=fitsBare(id,a);return q===id?id:fitsId(q,b)};
 /* the shared things of a floor, as copies */
 function fitsOf(b,l){if(!l||!Array.isArray(l.fits)||!l.fits.length||!b.fits)return[];const out=[];l.fits.forEach(k=>(b.fits[k]||[]).forEach(o=>{const c=clone(o);c.id=fitsId(o.id,l);c.fk=k;out.push(c)}));return out}
 /* all the furniture of a floor, its own and the shared */
