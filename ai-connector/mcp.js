@@ -31,6 +31,7 @@ export const TOOLS = [
   tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. problems looks only at what overlaps or floats; review looks at everything, by number and discipline. exits gives stairs, ways out and the longest walk, floor by floor. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
     what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
     floor: str('One floor, for exits, clashes, areas, walls and review. Exits and review take every floor if left out', 12),
+    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'cost'], description: 'With review: only the lines of this one' },
     page,
   }, ['what'], READ),
   tool('propose_changes', 'Propose changes', 'Draw changes in StoreyBook as a preview for the person to Accept or Undo. A second proposal adds to one of yours that is still waiting. You cannot accept or undo. Returns what was drawn, what failed and why, the problems left and the new version.', {
