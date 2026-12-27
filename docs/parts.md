@@ -74,6 +74,13 @@ It answers with the chain, for example `shModel <- wholeSheets <- wholeCardOpen 
 
 Take both sides in `src/app` as usual; the sorting is done again at each build. Then run the web build and look at the sizes. `src/kit-split.js` is gone: `src/parts-split.js` and `src/parts-lex.js` do its work for every part. `VEND.kit` is gone too; `kitPart()`, `kitOpen()` and `KITX` are as they were.
 
+Two places were cut in two and may conflict. In both, take the other branch's words and keep the cut:
+
+- `585-ai-connector-team.js`: the wrappers of `aicCheck`, `aicRead` and `aicGuide` stand at the end of the file, outside `if(AIC_ON){...}`, each a statement of its own.
+- `584-ai-connector-brief.js`: the wrapper of `aicTop` (the card a person sees) is apart from those of `aicDesign`, `aicRead` and `aicCheck` (the tools).
+
+Put back together they still work, but some 200 KB of tools then stay in the main script.
+
 ## Checks
 
 - `node test/tools/parts-app.mjs`: the parts missing, late, in another order, unfetchable, and an old page after a new version.
