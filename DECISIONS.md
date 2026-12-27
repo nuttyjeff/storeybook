@@ -4,7 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **27 Dec 2026 · AC1. An accessible shower wherever there are showers.**
+  - **What it is.** A shower room a wheelchair user can use: at least 1.5 by 1.5 m, or 2.0 by 1.75 m when joined with an accessible toilet.
+  - **Where it shows.** The floor plans of barracks, hostels, camps, and offices with showers, and Checks.
+  - **Why it came up.** Showers are now drawn by the owner's count, and none of them is accessible. BCA's Code on Accessibility 2025, cl. 5.1.8, asks for one at every toilet cluster with showers (draft TOI-11, quoted in `docs/rules-drafts/toilets-and-one-stair.md`).
+  - **A. Approve the rule (recommended).** One accessible shower beside each group of showers, on top of the count. About 3 to 4 m2 each: roughly one bed's place on a floor.
+  - **B. Not now.** The floors stay as they are; the app does not say that one is missing.
+  - **Risk and changing later.** The code frees some dormitory living quarters from other parts of the clause; whether from this one is not clear, so a qualified person should confirm it for barracks. Read by an AI. One rule to take out again.
+  - **Meanwhile.** B. An accessible toilet is on every floor already.
 
 ## Answered
 
