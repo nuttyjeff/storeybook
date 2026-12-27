@@ -463,6 +463,8 @@ space holds, so it was changed to three bands on 18 Dec 2026.) Old trunking with
 | `spb` | Sprinkler branch | SPB | diameter 40 | 380 | `#dd77aa` |
 | `ct` | Cable tray | CT | 300 x 100 | 530 | `#e8711a` |
 | `tr` | Cable trunking | TR | 150 x 100 | 530 | the grey trunking always had (`#9aa1a8` on plan; `#b4b9bd` light and `#8a9097` dark in 3D) |
+| `drm` | Dry rising main (26 Dec 2026) | DRM | diameter 100 | 380 | `#c0271c` |
+| `wrm` | Wet rising main (26 Dec 2026) | WRM | diameter 150 | 380 | `#8f1d2c` |
 | `dt` | Data cable tray | DT | 100 x 50 | 730 (100 under the power tray: rule ELE-36) | `#0f8a5f` |
 
 `dt` (22 Dec 2026) is for telecommunication and data cables; `ct` and `tr` are for power. Plans from before keep their `ct` and `tr` as they are. The gap between the two
@@ -836,3 +838,24 @@ changes nothing; `reviewRound(who)` does the same and writes down what was raise
 
 AI commands: **check** `{"what":"review",["disc"]}`: the open issues as short lines by discipline, with ids and fix commands. **pass** `{"id","other",["bend"]}`:
 at that one crossing the run that gives way dips under or over the other. A dip that would leave less than the headroom of ARC-51 is put back.
+
+## Fire protection (26 Dec 2026)
+
+`src/app/469-fire-a-layout.js` (rules, layout, commands, review) and `469-fire-b-draw.js` (symbols, 3D, buttons). The plan format does not change: no new field.
+The library goes from version 24 to 25 and gains the eight rows below. Sizes and heights are drawing defaults chosen for this app, not from a code, but for the
+call point, whose middle is 1,000 above the floor, inside the 800 to 1,200 of rule SVC-D04.
+
+| Library code | Item | Shape | Group | Placed by the app |
+|---|---|---|---|---|
+| `HREEL` | Hose reel | `fhr` | Fire protection | yes, rule MEC-43 |
+| `LVAL` | Landing valve | `flv` | Fire protection | yes, one for each main on each floor, rule MEC-10 |
+| `MCP` | Call point | `fcp` | Fire alarm | yes, offices and shops, rule SVC-D04 |
+| `FEXT` | Fire extinguisher | `fex` | Fire protection | no: no rule in use |
+| `BRIN` | Breeching inlet | `fbi` | Fire protection | no: the plan does not know the fire engine accessway (MEC-19) |
+| `FBELL`, `FSND`, `FAP` | Bell, sounder with flashing light, alarm panel | `fbl`, `fsd`, `fap` | Fire alarm | no: no rule in use |
+
+- They are wall items (`mount` wall): local +y is the front, `z` the height of the underside above the floor.
+- Rising mains are ordinary risers of two service systems, `drm` (dry, code DRM, 100 mm) and `wrm` (wet, code WRM, 150 mm). They stand in an exit stair.
+- Distances (36 m to a hose reel, 38 m to a landing valve) are walked by `egressCompute(true, points)`, the exits check measured from those points.
+- What the layout placed carries `auto`, as other laid out services do: planning the rooms afresh takes it away, and an item moved by hand stays.
+- Commands: `fire_mains`, `fire_reels`, `fire_alarm` (`"all":true` for any building), `fire_exits`, `fire_all`. Design steps: `fire.mains`, `fire.equipment`. Review checks: `fire.main`, `fire.reel`, `fire.callpoint`, `fire.notchecked`.

@@ -1,5 +1,5 @@
 /* ===== phone shell: a five-slot bar and sheets that forward to the desktop controls ===== */
-const DRAW_TOOLS=['room','poly','spline','road','fence','shape','measure','text','paint','trunk','carp','beam','section','pin','walltype'];
+const DRAW_TOOLS=['room','poly','spline','road','fence','path','paved','shape','measure','text','paint','trunk','carp','beam','section','pin','walltype'];
 let msheetKind=null;
 function msheet(kind){const sh=$('#msheet'),b=$('#msheet-b');if(!sh)return;if(!kind||msheetKind===kind){sh.hidden=true;msheetKind=null;mbarSync();return}
   msheetKind=kind;let h='';

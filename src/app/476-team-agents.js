@@ -39,14 +39,14 @@ function teamFresh(){PLAN_REV++;clashDirty=svcClashDirty=true;svcCC.oth=null;svc
 /* ---- the working copy: run fn with the run's plan in place of the user's, with nothing drawn and nothing saved, then put everything back ---- */
 function teamIn(run,fn){try{rsPending()}catch(e){console.error(e)}
   const k={S,roofMode,roofRefObjs,past,future,pastBytes,sel,dirty,is3D,RS,pn:$('#pname').value,wr:WALK.roof,sz:P.layers.secz,ld:LIB.length},ui=[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib],no=()=>{};
-  const fresh=teamFresh;
+  const fresh=teamFresh,rv=drvHold();if(DRV_OF.has(run))drvPut(DRV_OF.get(run));
   render=renderInspector=renderFloorUI=toast=autosave=build3D=schedule3D=setTool=walkStop=drawNorth=renderLib=no;markDirty=checkpoint=()=>{PLAN_REV++};
   S=run.plan;roofMode=false;roofRefObjs=[];past=[];future=[];pastBytes=0;sel=new Set();is3D=false;RS=null;fresh();
   try{ensureBld(S);return fn()}
-  finally{[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
+  finally{DRV_OF.set(run,drvHold());drvPut(rv);[render,renderInspector,renderFloorUI,toast,autosave,build3D,schedule3D,setTool,markDirty,checkpoint,walkStop,drawNorth,renderLib]=ui;
     S=k.S;roofMode=k.roofMode;roofRefObjs=k.roofRefObjs;past=k.past;future=k.future;pastBytes=k.pastBytes;sel=k.sel;dirty=k.dirty;is3D=k.is3D;RS=k.RS;WALK.roof=k.wr;$('#pname').value=k.pn;if(P.layers.secz!==k.sz){P.layers.secz=k.sz;savePrefs()}fresh()}}
 /* ---- who owns what ---- */
-const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
+const TEAM_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',spm:'fire',spb:'fire',drm:'fire',wrm:'fire',dw:'plumb',dr:'plumb',ct:'elec',tr:'elec',dt:'elec'};
 const teamSysD=L=>[...new Set((L||[]).map(s=>TEAM_SYS[s]).filter(Boolean))];
 /* the disciplines that may change this object, or null when anyone may (a note, a dimension) */
 function teamOwner(o){for(const f of TEAM_OWN){let r=null;try{r=f(o)}catch(e){}if(r)return[].concat(r)}if(TEAM_ORDER.includes(o.disc))return[o.disc];
@@ -68,7 +68,7 @@ function teamMark(p){syncFloorOut(p);const b=Object.assign({},p.bld);['typical',
 /* commands that act on the page, the files or the library and not on the building: no agent runs them in a team run */
 const TEAM_NEVER=/^(view|layer|sun|export|save|snapshot|issue_revision|library_add|lock|check|pin|pin_resolve|site_boundary|section)$/;
 /* commands that make or change the architect's building */
-const TEAM_ARCH=/^(plan|look|building|add_floor|delete_floor|duplicate_floor|insert_floor|move_floor|reshape_room|move_room|swap_rooms|join_rooms|split_room|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|balcony|road|fence|site_boundary|build_on_plot|zone|notes|paint)$/;
+const TEAM_ARCH=/^(plan|look|building|add_floor|delete_floor|duplicate_floor|insert_floor|move_floor|reshape_room|move_room|swap_rooms|join_rooms|split_room|floor|plan_core|plan_floor|copy_fitout|clear_floor|room|door|windows?|delete_room|conference_room|carpentry|balcony|road|fence|path|paved_area|site_boundary|build_on_plot|zone|notes|paint)$/;
 /* the thickness of the slabs is the C&S engineer's: a building command with nothing else in it. Only for a linked AI (run.slabOk, 583) */
 const teamSlabOnly=c=>{const k=Object.keys(c).filter(k=>!/^(do|cmd|command|exact|_.*)$/.test(k));return k.length>0&&k.every(k=>/^(slab|slabB1|roofSlab)$/.test(k))&&k.every(q=>aiIsNum(c[q])&&+c[q]>=100&&+c[q]<=1500)};
 const teamThing=o=>o.t==='room'?'rooms':o.t==='wall'?'walls':svcRun(o)?SVC_SYS[svcSys(o)].n.toLowerCase().replace(/ch$/,'che')+'s':isRiser(o)?'risers':isCol(o)?'columns':isDev(o)?'service devices':'items';
@@ -83,10 +83,12 @@ function teamApply(run,disc,cmds,meta){return teamIn(run,()=>{const b=S.bld;sync
     if(!arch&&lv()!==lv0){Object.assign(S,JSON.parse(whole));run.plan=S;return{n:0,err,log:[],info:[],conflicts:[{with:'arch',text:`${teamWho(disc)} changed the floors themselves, which are Architecture's: all of its commands in this step were put back.`}]}}
     if(!arch){S.name=keep.name;if(keep.north===undefined)delete S.north;else S.north=keep.north;['ceiling','void','parapet','facade','facadeOpt','terrace','terraceTop','roof','pitch','crown','roofPar','overCols'].concat(teamSet(disc).includes('struct')?[]:['slab','slabB1','roofSlab']).forEach(k=>{if(bk[k]===undefined)delete b[k];else if(JSON.stringify(b[k])!==bk[k])b[k]=JSON.parse(bk[k])})}
     run.own=run.own||{};let n=0;const after=teamIndex(S),bad=new Map(),tell=(how,o)=>{const w=(run.own[o.id]&&[run.own[o.id]])||teamOwner(o)||[],k=how+'|'+(w[0]||'')+'|'+teamThing(o);const x=bad.get(k)||{how,who:w[0]||'',what:teamThing(o),n:0};x.n++;bad.set(k,x)};
-    before.forEach((v,k)=>{const now=after.get(k);if(now&&now.s===v.s)return;const L=teamList(b,v.at);/* gone with its floor */if(!L)return;/* a device that settles into its place whenever the plan is worked through is no change this discipline made: put back without a word */const own=now&&isDev(v.o)&&idle(k)===now.s;/* rooms planned afresh take their old sprinklers with them (468): the fire step draws them again */if(teamMay(run,disc,v.o)||(arch&&!now&&(sprPart(v.o)||svcAuto(v.o))&&run1.some(c=>/^plan_(core|floors?)$/.test(c.do)))){n++;return}
+    /* the drains step lays the exhaust ducts StoreyBook drew once more round the drains (dsWaterAgain, 465): let through, though they are the mechanical engineer's */
+    const exh=teamSet(disc).includes('plumb')&&run1.some(c=>{if(c.do!=='design_services')return false;const q=dsSystems(c.system);return!q||q.includes('drainage')}),exhIs=o=>exh&&(svcRun(o)&&o.sys==='ea'||o.shape==='deg')&&svcAuto(o);
+    before.forEach((v,k)=>{const now=after.get(k);if(now&&now.s===v.s)return;const L=teamList(b,v.at);/* gone with its floor */if(!L)return;/* a device that settles into its place whenever the plan is worked through is no change this discipline made: put back without a word */const own=now&&isDev(v.o)&&idle(k)===now.s;/* rooms planned afresh take their old sprinklers with them (468): the fire step draws them again */if(teamMay(run,disc,v.o)||/* a diffuser out of the way of a data tray (466) */(now&&teamSet(disc).includes('elec')&&run1.some(c=>c.do==='move'&&c.laid===true)&&elecAirMoved(v.o,now.o))||(!now&&exhIs(v.o))||(arch&&!now&&(sprPart(v.o)||svcAuto(v.o))&&run1.some(c=>/^plan_(core|floors?)$/.test(c.do)))){n++;return}
       const old=JSON.parse(v.s);if(now){const i=L.findIndex(o=>o.id===old.id);L[i]=old}else L.splice(Math.min(v.i,L.length),0,old);if(own)quietly++;else tell(now?'change':'remove',v.o)});if(quietly)syncFloorIn(S);
     after.forEach((v,k)=>{if(before.has(k))return;if(sprPart(v.o)&&(!spr.size||(/^[bf]:/.test(v.at)&&!spr.has(v.at.slice(2))))&&!/* the main to the sprinkler pumps, on a floor with no heads of its own */(svcRun(v.o)&&v.o.sys==='spm'&&v.at.startsWith('f:')&&plantOn(floorObjsOf(S,v.at.slice(2))||[],'spm').length)){const L=teamList(b,v.at),i=L?L.findIndex(o=>o.id===v.o.id):-1;if(i>=0)L.splice(i,1);wet++;return}/* a floor made unique starts as a copy of the typical layout */if(v.at.startsWith('b:')){const t=before.get('typ|'+v.o.id);if(t&&t.s===v.s)return}
-      if(teamMay(run,disc,v.o)){n++;if(!teamOwner(v.o)&&v.o.t!=='text'&&v.o.t!=='dim')run.own[v.o.id]=d1;return}{const x=teamExtra(disc,v.o);if(x){n++;run.own[v.o.id]=x;return}}
+      if(exhIs(v.o)){n++;return}if(teamMay(run,disc,v.o)){n++;if(!teamOwner(v.o)&&v.o.t!=='text'&&v.o.t!=='dim')run.own[v.o.id]=d1;return}{const x=teamExtra(disc,v.o);if(x){n++;run.own[v.o.id]=x;return}}
       const L=teamList(b,v.at),i=L?L.findIndex(o=>o.id===v.o.id):-1;if(i>=0)L.splice(i,1);tell('add',v.o)});
     /* "Offset crossings" works on every run of a floor: the ones that are others' are simply left as they were */const quiet=cmds.some(c=>c&&c.do==='offset_crossings');
     if(wet){syncFloorIn(S);err.push(`No rule in use asks for sprinklers there: ${wet} sprinkler part${wet>1?'s were':' was'} taken out again`)}

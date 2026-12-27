@@ -14,8 +14,8 @@ const page = { type: 'integer', minimum: 1, description: 'Next page of a long an
 const tool = (name, title, description, properties, required, annotations) => ({ name, title, description, inputSchema: { type: 'object', properties, ...(required ? { required } : {}), additionalProperties: false }, annotations: { title, openWorldHint: false, ...annotations } });
 const READ = { readOnlyHint: true };
 export const TOOLS = [
-  tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: its name, floors, the rooms on the open floor with areas, counts, and the version that propose_changes needs. Also the agreed brief: what the person said, what was assumed, and how the plan is marked against it. Give a floor or parts for detail.', {
-    floor: str('Floor name such as L2, B1 or roof, or all with kind, room or parts: every floor in one reading. The open floor if left out', 12),
+  tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: the whole building on one page, floors that are alike once, what is drawn and what is not, how the brief is met, and the version that propose_changes needs. A floor gives its rooms with ids; parts, room and kind give detail; parts brief gives what the person said and what was assumed.', {
+    floor: str('Such as L2, B1 or roof; L2-L8 or all gives floors that are alike once', 12),
     parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
     room: str('Only what is in this room, by name or id', 60),
     kind: str('Only this kind, such as door, desk, column, or a name. Several with commas', 60),
@@ -31,6 +31,7 @@ export const TOOLS = [
   tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. problems looks only at what overlaps or floats; review looks at everything, by number and discipline. exits gives stairs, ways out and the longest walk, floor by floor. brief marks the plan against the agreed brief, line by line. To look over a finished building, both of these: differs sets every floor and room against those like it, meets tells by place where trades meet (heavy things over beams, water by boards, exhaust near people, ways through rooms). changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
     what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'differs', 'meets', 'changes'] },
     floor: str('One floor, for exits, clashes, areas, walls, differs, meets and review. Exits and review take every floor if left out', 12),
+    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'cost'], description: 'With review: only the lines of this one' },
     page,
   }, ['what'], READ),
   tool('propose_changes', 'Propose changes', 'Draw changes in StoreyBook as a preview for the person to Accept or Undo. A second proposal adds to one of yours that is still waiting. You cannot accept or undo. Returns what was drawn, what failed and why, the problems left and the new version.', {
@@ -43,7 +44,7 @@ export const TOOLS = [
     version: str('From your latest read_plan, design or propose_changes', 40),
     task: { type: 'string', enum: ['floors', 'whole'] },
     brief: { type: 'object', additionalProperties: false, description: 'Only what the person said. Leave out what they did not: StoreyBook asks for it, or assumes it and names it. It keeps what you sent before, so send only what is new', properties: {
-      words: str('What the person asked for, in their own words', 2000),
+      words: str('What the person asked for, in their own words. Send them with rooms_only too: no room is read from them, but what is theirs is told apart from what you chose', 2000),
       use: { type: 'string', enum: ['office', 'clinic', 'school', 'hotel', 'shop', 'industrial', 'public', 'camp', 'hostel', 'guardhouse', 'mixed'] },
       storeys: { type: 'integer', minimum: 1, maximum: 120, description: 'Above ground' }, basements: { type: 'integer', minimum: 1, maximum: 20 },
       size: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'One floor, width and depth in metres' }, area_m2: { type: 'number', description: 'One floor' }, total_area_m2: { type: 'number', minimum: 10, maximum: 1000000, description: 'All floors together' },
@@ -52,11 +53,15 @@ export const TOOLS = [
       site: { type: 'array', items: { type: 'number', minimum: 5, maximum: 5000 }, minItems: 2, maxItems: 2, description: 'Width and depth of the site in metres' }, land: { type: 'array', minItems: 3, maxItems: 60, items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }, description: 'Or the corners of the site in metres, in order: [[0,0],[90,0],[90,60],[0,60]]' }, site_area_m2: { type: 'number', minimum: 25, maximum: 25000000 },
       setback_m: { type: 'number', minimum: 0, maximum: 100 }, height_limit_m: { type: 'number', minimum: 0, maximum: 600, description: '0: there is none' },
       road: { type: 'string', enum: ['north', 'south', 'east', 'west'], description: 'Side of the site the road is on. South is the bottom of the plan' },
+      roads: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string', enum: ['north', 'south', 'east', 'west'] }, description: 'With rooms_only: every side with a road, the one with the way in first, in place of road' },
+      floor_to_floor_m: { type: 'number', minimum: 2.4, maximum: 12, description: 'With rooms_only' }, ground_floor_m: { type: 'number', minimum: 2.4, maximum: 12, description: 'With rooms_only: L1, floor to floor' },
+      men_only: { type: 'boolean', description: 'With rooms_only: every toilet is for men' }, women_only: { type: 'boolean' },
       look: str('The outside, such as glass, brick, white or timber', 60),
-      outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'What stands outside. car: a car park. square: a parade square. court: a sports court.' },
+      outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'What stands outside. car: a car park. square: a parade square. court: a sports court. Left out, StoreyBook adds what it takes for usual and says so; [] adds nothing' },
       car_spaces: { type: 'integer', minimum: 0, maximum: 3000 }, car_park: { type: 'string', enum: ['open', 'multi', 'basement', 'best'] },
-      rooms: { type: 'array', maxItems: 60, items: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 0, maximum: 400, description: '0 takes the room out of the brief' }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Seats, beds or desks each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6, description: 'Such as L1' }, on: { type: 'array', maxItems: 120, items: { type: 'integer', minimum: 0, maximum: 400 }, description: 'With rooms_only: how many on each floor from L1 up, such as [0,4,4], in place of qty and floor' } } } },
+      rooms: { type: 'array', maxItems: 60, items: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 0, maximum: 400, description: '0 takes the room out of the brief' }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Seats, beds or desks each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6, description: 'Such as L1' }, on: { type: 'array', maxItems: 120, items: { type: 'integer', minimum: 0, maximum: 400 }, description: 'With rooms_only: how many on each floor from L1 up, such as [0,4,4], in place of qty and floor' }, zone: { type: 'string', enum: ['front', 'back'], description: 'With rooms_only: nearest the way in, or furthest from it' }, closed: { type: 'boolean', description: 'With rooms_only: a room of desks behind its own door' }, beside: { type: 'string', maxLength: 60, description: 'With rooms_only: the room of the list it is to stand beside' } } } },
       rooms_only: { type: 'boolean', description: 'True: rooms is the whole list, drawn exactly as sent. Needs use and storeys. No words are read and no question comes back; what cannot be done is refused by name, and what StoreyBook adds is listed' },
+      toilets_m2: { type: 'number', minimum: 6, maximum: 2000, description: 'With rooms_only: m2 of toilets on each floor, where the size StoreyBook gives them by the headcount is not enough' },
       answers: { type: 'array', maxItems: 40, description: 'The person\'s answers to the questions StoreyBook gave you, by their id. "you decide" where the person leaves it to StoreyBook', items: { type: 'object', additionalProperties: false, required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
       assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Names of the fields above, ids, or names of rooms, that you chose yourself: shown to the person as your choice, not theirs' },
       decide: { type: 'boolean', description: 'True only if the person said that StoreyBook may decide the rest' },
@@ -83,7 +88,10 @@ export const TOOLS = [
 const AS = str('The word of the switched-on consultant you work as now, as read_plan gives it. Leave out for the general assistant', 40);
 const withAs = (who, t) => who.agent === 'main' ? { ...t, inputSchema: { ...t.inputSchema, properties: { as: AS, ...t.inputSchema.properties } } } : t;
 export const toolsFor = who => TOOLS.filter(t => mayTool(who, t.name)).map(t => withAs(who, t)).map(t => { const title = `${t.title} (${who.name})`; return { ...t, title, annotations: { ...t.annotations, title } }; });
-/* only what the tool's own schema allows goes on to the tab, so a wrong or extra field stops here. Returns {v} or {error} */
+/* the name that was likely meant, for a field an AI guessed */
+const MEANT = { setback: 'setback_m', height: 'height_limit_m', max_height: 'height_limit_m', height_limit: 'height_limit_m', floor_to_floor: 'floor_to_floor_m', floor_height: 'floor_to_floor_m', ftf: 'floor_to_floor_m', ground_floor_height: 'ground_floor_m', second_road: 'roads', road2: 'roads', roads_on: 'roads', gender: 'men_only', men: 'men_only', male_only: 'men_only', next_to: 'beside', near: 'beside', adjacent_to: 'beside', plot: 'site', site_size: 'site', boundary: 'land', count: 'qty', quantity: 'qty', number: 'qty', area_m2: 'area', size_m2: 'area', beds: 'seats', capacity: 'seats', people: 'seats', level: 'floor', floors: 'storeys', levels: 'storeys', occupants: 'people', parking: 'car_spaces', type: 'use', facade: 'look' };
+/* only what the tool's own schema allows goes on to the tab, so a wrong or extra field stops here. Returns {v} or {error}. Everything that is wrong is said at once: one name a call took an AI four calls to
+   send one brief */
 function fit(p, v, k) {
   if (p.type === 'string') {
     if (typeof v !== 'string') return { error: `${k} must be text` };
@@ -98,27 +106,28 @@ function fit(p, v, k) {
   }
   if (p.type === 'boolean') return typeof v === 'boolean' ? { v } : { error: `${k} must be true or false` };
   if (p.type === 'array') {
-    const most = p.maxItems || 20, out = [];
+    const most = p.maxItems || 20, out = [], bad = [];
     if (!Array.isArray(v)) return { error: `${k} must be a list` };
     if (v.length < (p.minItems || 0)) return { error: v.length ? `${k} needs ${p.minItems} entries` : `${k} is empty` };
     if (v.length > most) return { error: `${k} holds ${v.length} entries; ${most} at most` };
-    for (let i = 0; i < v.length; i++) { const r = fit(p.items, v[i], `${k} ${i + 1}`); if (r.error) return r; out.push(r.v); }
-    return { v: out };
+    for (let i = 0; i < v.length; i++) { const r = fit(p.items, v[i], `${k} ${i + 1}`); if (r.error) bad.push(r.error); else out.push(r.v); }
+    return bad.length ? { error: same(bad) } : { v: out };
   }
   if (!v || typeof v !== 'object' || Array.isArray(v)) return { error: `${k} must be an object` };
   /* a drawing command is free in shape here: the tab reads it by its own list of commands */
   if (!p.properties) return { v };
-  const out = {};
-  for (const x of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(p.properties, x)) return { error: `there is no ${k === 'arguments' ? 'input' : 'field'} called ${String(x).slice(0, 40)}${k === 'arguments' ? '' : ' in ' + k}. It takes ${Object.keys(p.properties).join(', ')}` };
+  const out = {}, bad = [], top = k === 'arguments', no = Object.keys(v).filter(x => !Object.prototype.hasOwnProperty.call(p.properties, x));
+  if (no.length) bad.push(`there is no ${top ? 'input' : 'field'} called ${no.slice(0, 12).map(x => { const m = Object.prototype.hasOwnProperty.call(MEANT, x) && MEANT[x]; return String(x).slice(0, 40) + (m && Object.prototype.hasOwnProperty.call(p.properties, m) ? ` (say ${m})` : ''); }).join(', ')}${top ? '' : ' in ' + k}. It takes ${Object.keys(p.properties).join(', ')}`);
   for (const x in p.properties) {
-    if (v[x] === undefined || v[x] === null) { if ((p.required || []).includes(x)) return { error: `${k === 'arguments' ? '' : k + ': '}${x} is needed${(p.properties[x].enum || []).length ? `: one of ${p.properties[x].enum.join(', ')}` : ''}` }; continue; }
-    const r = fit(p.properties[x], v[x], k === 'arguments' ? x : `${k}: ${x}`);
-    if (r.error) return r;
-    out[x] = r.v;
+    if (v[x] === undefined || v[x] === null) { if ((p.required || []).includes(x)) bad.push(`${top ? '' : k + ': '}${x} is needed${(p.properties[x].enum || []).length ? `: one of ${p.properties[x].enum.join(', ')}` : ''}`); continue; }
+    const r = fit(p.properties[x], v[x], top ? x : `${k}: ${x}`);
+    if (r.error) bad.push(r.error); else out[x] = r.v;
   }
-  return { v: out };
+  return bad.length ? { error: bad.join('. ') } : { v: out };
 }
-export function checkArgs(t, given) { const r = fit(t.inputSchema, given === undefined || given === null ? {} : given, 'arguments'); return r.error ? r : { args: r.v }; }
+/* the same fault in many entries of a list is said once, with their numbers */
+const same = L => { const m = new Map(); L.forEach(t => { const q = /^(.*? )?(\d+)(: .*|\. It takes .*)$/s.exec(t) || (r => r && [t, r[1], r[2], r[3]])(/^(.* in .*? )(\d+)(\. It takes .*)$/s.exec(t)), key = q ? (q[1] || '') + '#' + q[3] : t; const e = m.get(key); if (e) e.n.push(q && q[2]); else m.set(key, { a: q ? q[1] || '' : t, z: q ? q[3] : '', n: q ? [q[2]] : [] }); }); return [...m.values()].slice(0, 12).map(e => e.a + (e.n.length ? e.n.slice(0, 12).join(', ') : '') + e.z).join('. ') + (m.size > 12 ? `. And ${m.size - 12} more` : ''); };
+export function checkArgs(t, given) { const r = fit(t.inputSchema, given === undefined || given === null ? {} : given, 'arguments'); if (!r.error) return { args: r.v }; /* a list of names is long: once for each kind of thing */const seen = new Set(); return { error: r.error.split('. ').filter(s => !/^It takes /.test(s) || !seen.has(s) && seen.add(s)).join('. ') }; }
 
 /* why a call did not reach the plan, in words the AI can pass on */
 export const SAY = {
@@ -176,7 +185,7 @@ export async function answer(m, headers, who, run) {
       if (!t) return { status: 200, body: err(m.id, -32602, 'There is no tool with that name') };
       if (!mayTool(who, t.name)) return ok(toolResult(t.name, { code: 'perm' }));
       const c = checkArgs(withAs(who, t), P.arguments);
-      if (c.error) return ok({ content: [{ type: 'text', text: `Not done: ${c.error}.` }], isError: true });
+      if (c.error) return ok({ content: [{ type: 'text', text: `Not done: ${String(c.error).slice(0, 4000)}.` }], isError: true });
       /* this list knows the full brief, so the tab may put questions (584-ai-connector-brief.js). A tab of an older page takes no notice of it */
       const r = await run(t.name, t.name === 'design' ? { ...c.args, full: true } : c.args);
       if (r.code === 'token') return { status: 401 };

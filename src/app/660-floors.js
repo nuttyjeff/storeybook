@@ -1,12 +1,12 @@
 /* ================= floors: switching, panel, copy fit-out ================= */
 /* a group open for editing belongs to the floor it is on: it is left before that floor goes. Left after it, a component was taken for emptied, and every copy went (26 Dec 2026) */
-const suLeave=()=>{if(typeof SU!=='undefined'&&SU&&SU.gctx)suGroupLeave()};
+const suLeave=()=>{if(typeof SU==='undefined'||!SU)return;/* a wall in hand is let go of (231) */if(SU.sw)swCancel(SU.sw);if(SU.gctx)suGroupLeave()};
 let roofMode=false,roofRefObjs=[],roofStash=null;
 function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[ls.length-1]||b.levels[b.levels.length-1]}
-function enterRoof(){if(roofMode)return;lineKeep();suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
+/* quiet: for one command, and off again */function enterRoof(quiet){if(roofMode)return;lineKeep();suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
   roofRefObjs=bldObjs(tl).filter(o=>(o.t==='wall'&&!o.site)||o.t==='room');
   roofMode=true;S.objs=clone(b.roofFit||[]);sel.clear();secSel=false;pinSel=null;clashDirty=true;
-  if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}toast('Roof: place plant and M&E, or draw a plant room. What you draw here stays on the roof. The grey outline is the building below.')}
+  if(tool!=='select'&&tool!=='place')setTool('select');if(is3D)bldView=true;renderFloorUI();render();renderInspector();if(is3D&&T3){$('#v3d').classList.toggle('on',false);$('#vbld').classList.toggle('on',true);$('#main').classList.toggle('bldmode',true);build3D()}if(quiet!==true)toast('Roof: place plant and M&E, or draw a plant room. What you draw here stays on the roof. The grey outline is the building below.')}
 /* everything drawn on the roof is the roof's: plant, and also a plant room, a wall, a text or a dimension (audit, 23 Dec 2026: only items were kept, and the rest was lost on leaving it) */
 function saveRoof(){if(S&&S.bld)S.bld.roofFit=clone(S.objs)}
 function exitRoof(){if(!roofMode)return;suLeave();saveRoof();roofMode=false;roofRefObjs=[];syncFloorIn(S);sel.clear();clashDirty=true}
@@ -22,8 +22,11 @@ function renderFloorUI(){if(!S)return;ensureBld(S);const b=S.bld,l=bldLevel(S),n
   const chip=$('#b-floor');if(chip&&roofMode){chip.innerHTML=`<b>Roof</b><span class="fl-tag">plant</span>▾`;chip.title='Roof level — plant and M&E equipment';if(!$('#p-bld').hidden)renderBldPanel();if(!$('#pop-floor').hidden)renderFloorPop();renderBldBar();return}
   if(chip){chip.innerHTML=`<b>${nm[l.id]}</b><span class="fl-tag">${l.unique?'unique':(b.levels.length>1?'typical':'')}</span>▾`;chip.title=l.unique?`${nm[l.id]} has its own walls, doors and rooms`:(others?`${nm[l.id]} uses the typical layout. Walls, doors and rooms you change here also change on ${b.levels.filter(x=>!x.unique&&x!==l).map(x=>nm[x.id]).join(', ')}.`:`${nm[l.id]}`)}
   if(!$('#p-bld').hidden)renderBldPanel();if(!$('#pop-floor').hidden)renderFloorPop();renderBldBar()}
+/* what is on a floor, in a word: its homes, else the things in it, else its rooms. A typical floor of a drawn condominium has walls, doors and homes, which are all on the shared layout, and it said "0 items" */
+function floorSays(b,l){const live=l===bldLevel(S)&&!roofMode,L=live?S.objs:(l.unique?l.base:b.typical)||[],rooms=L.filter(o=>o.t==='room'&&!o.court),homes=new Set(rooms.map(o=>o.home).filter(Boolean)).size,n=(live?S.objs.filter(o=>!isBaseObj(o)&&!isBldObj(o)):l.fit||[]).filter(o=>o.t==='item').length,w=(k,t)=>k+' '+t+(k===1?'':'s');
+  return homes?w(homes,'home'):n?w(n,'item'):rooms.length?w(rooms.length,'room'):'empty'}
 function renderFloorPop(){/* a plan that arrived without a building (cleared data, an odd file) gets the default one rather than an error */if(!S.bld||!Array.isArray(S.bld.levels)||!S.bld.levels.length)ensureBld(S);const b=S.bld,nm=levelNames(b),act=bldLevel(S);
-  $('#pop-floor').innerHTML=`<button class="mi${roofMode?' on':''}" type="button" data-fl="roof"><b style="min-width:34px;display:inline-block">Roof</b><span class="muted" style="font-size:12px">plant & M&E · ${(b.roofFit||[]).filter(o=>o.t==='item').length} items</span></button>`+b.levels.slice().reverse().map(l=>`<button class="mi${!roofMode&&l===act?' on':''}" type="button" data-fl="${l.id}"><b style="min-width:34px;display:inline-block">${nm[l.id]}</b><span class="muted" style="font-size:12px">${l.unique?'unique':'typical'} · ${(l.fit||[]).filter(o=>o.t==='item').length} items</span></button>`).join('')+
+  $('#pop-floor').innerHTML=`<button class="mi${roofMode?' on':''}" type="button" data-fl="roof"><b style="min-width:34px;display:inline-block">Roof</b><span class="muted" style="font-size:12px">plant & M&E · ${(b.roofFit||[]).filter(o=>o.t==='item').length} items</span></button>`+b.levels.slice().reverse().map(l=>`<button class="mi${!roofMode&&l===act?' on':''}" type="button" data-fl="${l.id}"><b style="min-width:34px;display:inline-block">${nm[l.id]}</b><span class="muted" style="font-size:12px">${l.unique?'unique':'typical'} · ${floorSays(b,l)}</span></button>`).join('')+
     `<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><button class="mi" type="button" data-fl="__manage">Manage floors and heights…</button></div>`}
 let copyFrom=null;
 function renderBldPanel(){const el=$('#p-bld');if(!el||el.hidden)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;

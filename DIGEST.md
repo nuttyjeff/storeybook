@@ -2,6 +2,27 @@
 
 Newest first. One entry per unattended run.
 
+## 27 Dec 2026, 11:09 Singapore time (owner in the conversation)
+
+- **Merged to main (not live): PR 109, the first part of 6.1.0.** Faults mended, options on a plot, paths and paved areas, lighter 3D for tall buildings, fire protection, detailed drawings, shorter walks to an exit.
+- **Tested:** 13 groups on 21f4cd3 on the working machine. 10 passed first time; 5 failed checks in the other three passed when run again with less load. The opening scene was left out; it did not change. GitHub did not test it.
+- **Tried on the preview:** an office for 600 on desktop (49 s), a barracks for 240 on an emulated phone (36 s), three options, paths, the example office, and a stand-in for an AI that linked, read, drew, worked as the Mechanical engineer and took its change back. No errors. Not tried: a real AI, a real iPhone or iPad, Safari.
+- **Decided by the owner:** the new layout ships whole, after a report they vet; the assistant starts as a bar; one list of checks; one panel at a time, plus a pin.
+- **Asked by the owner:** refine and score the five consultants; judge the inside of the condominiums too.
+- **Open decisions: 9.** AG1 matters most.
+
+## 27 Dec 2026, 02:25 Singapore time (night run)
+
+- **Merged to main tonight: nothing.** The bug-hunt fixes touch saved plans, so by the owner's rule they need the full test first. They were pushed to the working branch for the owner's PC to test. No result yet.
+- **Live:** 6.0.0. The owner's PC passed all 38 of its test jobs on it.
+- **Reviewed:** the bug-hunt fixes. 31 further faults found by agents who did not write them; all 31 mended. Left: two windows changing one plan within the same second (7 of 60 random sessions came out wrong, 2 lost something), and an office over shops can put desks on the shop floor.
+- **Four new condominium kits drawn from forms read by hand:** homes 462 of 462, 399 of 399, 566 of 596, 1,256 of 1,268. The outside still looks poor: 45, 30, 20 and 25 of 100.
+- **Planned:** the five AI agents and their tools, in eight slices; the app organised again, in seven slices. The layout goes to the owner as pictures before it is built.
+- **Being built, not merged:** the parts joined for 6.1.0; options on a plot, fire protection and detailed sheets; the outside of condominiums; the AI reading a sales kit; exact tools and an honest finish.
+- **Blocked:** nothing. Eight sets of work share one small machine, so no new item was started.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Open decisions: 5.** AG1 matters most: how a whole building arrives.
+
 ## 26 Dec 2026, 22:40 (evening, owner in the conversation)
 
 - **Merged to main:** PR 107, the version of 5.2.0 to be released. Tried on the preview: desktop, emulated phone and a stand-in for Claude, no errors. Not tried: a real Claude, a real iPhone or iPad, Safari.

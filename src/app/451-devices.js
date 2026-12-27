@@ -21,7 +21,7 @@ const SVC_DEV={
   ddf:{n:'Supply diffuser',sys:['sa'],at:'under'},
   drg:{n:'Return grille',sys:['ra'],at:'under'},
   deg:{n:'Exhaust grille',sys:['ea'],at:'under'},
-  dvl:{n:'Valve',sys:['chw','dw','spm'],at:'in'},
+  dvl:{n:'Valve',sys:['chw','dw','spm','drm','wrm'],at:'in'},
   dco:{n:'Cleanout',sys:['dr'],at:'in'},
   /* a floor trap stands on the floor and drains to a pipe under the slab, which is the floor below's: it sits on no run (owner, 19 Dec 2026: a plain floor item) */
   dft:{n:'Floor trap',sys:['dr'],at:'floor'}};

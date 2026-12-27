@@ -6,7 +6,7 @@
    - Q-601 Cost plan summary (cost has its own letter, after F: owner, 23 Dec 2026) (both stages): the quantities measured from the model and the order of cost from the rate the user typed.
    Every figure is read from the plan, as the report does (479-sheets-1-report.js); nothing is priced or sized here. A schedule too long for one sheet carries on
    to more sheets with the same number and .2, .3 (A-602.2), titled "sheet 2 of 2": each schedule keeps its number at both stages. Floors that would give the same rows share them ("L3, L5, L7"). */
-const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],wall:['A',604,'Wall schedule'],cost:['Q',601,'Cost plan summary'],
+const SH_TAB_NO={area:['A',601,'Area schedule'],room:['A',602,'Room schedule'],door:['A',603,'Door and window schedule'],wall:['A',604,'Wall schedule'],fin:['A',605,'Finishes schedule'],cost:['Q',601,'Cost plan summary'],
   mech:['M',601,'Mechanical services schedule'],elec:['E',601,'Electrical services schedule'],plumb:['P',601,'Plumbing and sanitary schedule'],fire:['F',601,'Fire services schedule']};
 const shTabBase=n=>String(n||'Room').replace(/\s+\d+[A-Za-z]?$/,'').trim()||'Room';
 /* the rows. Gives {tables:[{t heading, cols:[[title, share, 'end']], rows:[cells|{bold,cells}]}], notes:[...]} */
@@ -17,15 +17,14 @@ function shTabData(kind,m,cfg){return shWith(()=>{const T=[],notes=[],tab=(t,col
     const by=new Map();m.fl.forEach(f=>shOn(f.l,objs=>{const RM=objs.filter(o=>o.t==='room'&&o.pts&&!o.court);RM.forEach(o=>{const k=shTabBase(o.name),e=by.get(k)||{n:0,a:0,fl:new Set()};e.n++;/* a room inside another counts once */e.a+=roomNet(o,RM);e.fl.add(f.name);by.set(k,e)})}));
     tab('Rooms by use',[['Use',2.4],['Number',0.9,'end'],['Area m²',1.1,'end'],['Floors',2.4]],[...by.entries()].sort((a,b)=>b[1].a-a[1].a).map(([k,e])=>[k,e.n,shM2(e.a),shSpan(m.fl.filter(q=>e.fl.has(q.name)))]));
     try{const r=spSchedRows(BS);if(r&&r.A>0)notes.push(`Site area ${shM2(r.A)} m². GFA divided by site area gives a plot ratio of ${r.gpr.toFixed(2)} (ARC-32).`)}catch(e){}}
-  else if(kind==='room'){const groups=new Map();m.fl.forEach(f=>{const s=shSig(m,f,'arch');if(!groups.has(s))groups.set(s,[]);groups.get(s).push(f)});
-    groups.forEach(fs2=>{const f=fs2[0];shOn(f.l,objs=>{const seatsOf=objs.filter(o=>o.t==='item'&&+o.seats>0),rooms=objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2&&!o.court).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));
-      tab(`${shSpan(fs2)}`,[['Room',2.6],['Area m²',1,'end'],['Ceiling mm',1.5,'end'],['Floor finish',1.2],['Seats',0.8,'end']],rooms.map(r=>{const c=roomCeil(r),kids=roomsIn(r,rooms),st=seatsOf.filter(z=>pointInPoly(z.x,z.y,r.pts)&&!kids.some(k=>pointInPoly(z.x,z.y,k.pts))).reduce((a,z)=>a+(+z.seats||0),0),fin=(typeof FIN_KINDS!=='undefined'&&r.fin&&(FIN_KINDS.find(k=>k[0]===r.fin)||[])[1])||'-';
-        return[r.name||'Room',shM2(roomNet(r,rooms)),r.nowall&&c.kind!=='own'?'-':c.kind==='open'?'Open '+fmt(c.h):fmt(c.h),fin,st||'']}))})});
-    notes.push('Areas are to the lines the rooms are drawn on. Ceiling heights are above the finished floor; "Open" is the underside of the slab where there is no false ceiling.');}
-  else if(kind==='door'){[['D','Doors'],['W','Windows']].forEach(([k,t])=>{const M=m.marks[k];if(!M||!M.size)return;tab(t,[['Mark',0.7],['Type',3],['Width mm',1,'end'],['Height mm',1,'end'],[k==='W'?'Sill mm':'Exit',0.8,'end'],['Number',0.9,'end'],['Floors',2]],
+  else if(kind==='room'){fsGroups(m).forEach(fs2=>{const f=fs2[0],num=rnOf(m,f);shOn(f.l,objs=>{const seatsOf=objs.filter(o=>o.t==='item'&&+o.seats>0),rooms=objs.filter(o=>o.t==='room'&&o.pts&&o.pts.length>2&&!o.court).sort((a,b)=>num.get(a).localeCompare(num.get(b),undefined,{numeric:true}));
+      tab(`${shSpan(fs2)}`,[['No.',0.8],['Room',2.4],['Area m²',1,'end'],['Ceiling mm',1.5,'end'],['Seats',0.8,'end']],rooms.map(r=>{const c=roomCeil(r),kids=roomsIn(r,rooms),st=seatsOf.filter(z=>pointInPoly(z.x,z.y,r.pts)&&!kids.some(k=>pointInPoly(z.x,z.y,k.pts))).reduce((a,z)=>a+(+z.seats||0),0);
+        return[num.get(r),r.name||'Room',shM2(roomNet(r,rooms)),r.nowall&&c.kind!=='own'?'-':c.kind==='open'?'Open '+fmt(c.h):fmt(c.h),st||'']}))})});
+    notes.push('Areas are to the lines the rooms are drawn on. Ceiling heights are above the finished floor; "Open" is the underside of the slab where there is no false ceiling. Finishes have their own schedule.');if(fsGroups(m).some(q=>q.length>1))notes.push('Where floors share these rows, room numbers are those of the first of them.')}
+  else if(kind==='door'){[['D','Doors'],['W','Windows']].forEach(([k,t])=>{const M=m.marks[k];if(!M||!M.size)return;tab(t,[['Mark',0.8],['Type',2.6],['Width mm',1.35,'end'],['Height mm',1.4,'end'],[k==='W'?'Sill mm':'Exit',1.15,'end'],['Number',1.1,'end'],['Floors',1.6]],
       [...M.values()].map(e=>[e.mark,e.o.label||e.o.name||e.o.code,fmt(e.o.w),e.o.h?fmt(e.o.h):'-',k==='W'?fmt(+e.o.sill||0):e.exits?e.exits===e.qty?'Yes':`${e.exits} of ${e.qty}`:'',e.qty,shSpan(m.fl.filter(q=>e.fl.has(q.name)))]))});
-    notes.push('Sizes are of the opening as drawn in the model. Marks are the ones on the floor plans at 1:200 and larger; a smaller plan has no room for them.')}
-  /* wall types (499-wall-types-2-draw.js) */else if(kind==='wall')wtSheetTab(m,tab,notes);
+    rnWhere(m,tab);notes.push('Sizes are of the opening as drawn in the model. Marks are the ones on the floor plans, one for each size and type at 1:200 and larger; a smaller plan has no room for them.')}
+  /* wall types (499-wall-types-2-draw.js) */else if(kind==='wall')wtSheetTab(m,tab,notes);/* finishes (478-sheets-7-rooms.js) */else if(kind==='fin')fsSheetTab(m,tab,notes);
   else if(kind==='cost'){let Q=null;try{Q=takeoff({all:true})}catch(e){console.warn('sheets: the quantities stopped',e)}
     if(Q&&Array.isArray(Q.rows)){const g=new Map();Q.rows.forEach(r=>{const k=[r.trade,r.item,r.unit].join('|'),e=g.get(k);if(e)e.qty+=+r.qty||0;else g.set(k,{trade:r.trade,item:r.item,unit:r.unit,qty:+r.qty||0})});
       tab('Quantities measured from the model',[['Trade',1.6],['Item',3.2],['Unit',0.7],['Quantity',1.1,'end']],[...g.values()].sort((a,b)=>String(a.trade).localeCompare(String(b.trade))).map(r=>[r.trade,r.item,r.unit,r.qty.toLocaleString('en-SG',{maximumFractionDigits:1})]))}
@@ -56,7 +55,7 @@ function shTabFlow(D,A,C,pg,o){const z=A.z,ncol=o.ncol,ts=o.ts,gap=ts*4,cw=(A.w-
 /* the largest text, then the fewest columns, that puts the whole schedule on one sheet; when nothing does, the smallest text in the most columns over as many sheets as it takes */
 function shTabFit(D,A,sz){const R=SH_TAB_TS[sz]||SH_TAB_TS.A1,max=A.w>500?3:2;for(let ts=R[1];ts>=R[0]-1e-6;ts-=0.25)for(let n=1;n<=max;n++){const o={ts,ncol:n};if(shTabFlow(D,A,null,0,o)<=1)return o}return{ts:R[0],ncol:max}}
 /* the schedule sheets of a set: [{id, no, title, type:'tab', kind, pg, of}] */
-function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','wall','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
+function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(st2?['room','door','wall','fin','mech','elec','plumb','fire']:[]),A=shArea(cfg.size),out=[];
   kinds.sort((a,b)=>{const p=SH_TAB_NO[a],q=SH_TAB_NO[b];return'ASMEPFQ'.indexOf(p[0])-'ASMEPFQ'.indexOf(q[0])||p[1]-q[1]});
   kinds.forEach(k=>{let D;try{D=breathPart('tab '+k,()=>shTabData(k,m,cfg),null,null,true)}catch(e){if(BREATH&&BREATH.more)throw e;console.warn('sheets: schedule',k,e);return}const fit=shTabFit(D,A,cfg.size),n=shTabFlow(D,A,null,0,fit),[pre,no,title]=SH_TAB_NO[k];if(!n)return;
     for(let i=0;i<n;i++){out.push({id:'tab-'+k+(i?'-'+(i+1):''),no:`${pre}-${no}${i?'.'+(i+1):''}`,title:n>1?`${title}, sheet ${i+1} of ${n}`:title,type:'tab',kind:k,pg:i,of:n,D,fit,empty:false})}});
@@ -64,7 +63,7 @@ function shTabList(cfg,m){const st2=cfg.stage===2,kinds=['area','cost'].concat(s
 function shTabSheet(C,cfg,m,s,A){const D=s.D||shTabData(s.kind,m,cfg);shTabFlow(D,A,C,s.pg||0,s.fit||shTabFit(D,A,cfg.size));return{notes:D.notes.concat(s.of>1?[`Sheet ${s.pg+1} of ${s.of}: the table carries on from one column to the next.`]:[])}}
 /* ---- sheets made elsewhere: a riser diagram for each system (M-701 and the like) ----
    Another part of the app adds them with shAddSheets(fn). fn(cfg, m) gives a list of
-     {id, no:'M-701', title:'Riser diagram, supply air', stage:1|2 (the first stage it is in, 2 when left out), scale (optional), draw(C, box, z)}
+     {id, no:'M-701', title:'Riser diagram, supply air', stage:1|2 (the first stage it is in, 2 when left out), scale (optional; with best, the largest that fits, and over, larger than the sheet), north:true (optional), draw(C, box, z)}
    where draw puts its lines and words on the sheet in paper mm (shLine, shRect, shT, shP) inside box {x,y,w,h}, z being the sheet's text unit, and may give back
    {lg:[legend rows as the plans have them], notes:['...']}. The sheet takes the set's title block and its place in the drawing list by its number.
    A provider or a drawing that fails leaves a note on that sheet and the rest of the set as it is. shAddSheets gives a function that takes the provider out again. */
@@ -72,6 +71,6 @@ const SH_EXTRA=[];
 function shAddSheets(fn){if(typeof fn!=='function')return()=>{};SH_EXTRA.push(fn);if(typeof shSetC!=='undefined')shSetC=null;return()=>{const i=SH_EXTRA.indexOf(fn);if(i>=0)SH_EXTRA.splice(i,1);shSetC=null}}
 function shExtraSheets(cfg,m){const out=[],ids=new Set();SH_EXTRA.forEach(fn=>{let L=[];try{L=fn(cfg,m)||[]}catch(e){console.warn('sheets: a provider of extra sheets failed',e);return}
   L.forEach(q=>{if(!q||typeof q.draw!=='function'||!/^[A-Za-z0-9_.:-]{1,48}$/.test(String(q.id||''))||!q.no)return;if(cfg.stage<(+q.stage===1?1:2))return;const id='x-'+q.id;if(ids.has(id))return;ids.add(id);
-    out.push({id,no:String(q.no).slice(0,24),title:String(q.title||q.no).slice(0,120),type:'extra',draw:q.draw,scale:SH_SCALES.includes(+q.scale)?+q.scale:null,empty:false})})});return out}
+    out.push({id,no:String(q.no).slice(0,24),title:String(q.title||q.no).slice(0,120),type:'extra',draw:q.draw,scale:SH_SCALES.includes(+q.scale)?+q.scale:null,best:+q.best||+q.scale||null,over:!!q.over,north:!!q.north,empty:false})})});return out}
 function shExtraSheet(C,cfg,m,s,A){const box=shRoomFor(cfg.size,'plan');let info=null;try{info=s.draw(C,box,A.z)}catch(e){console.warn('sheets: an extra sheet could not be drawn',e);shT(C,box.x,box.y+A.z*3,'This drawing could not be made from the model.',A.z*1.4,{c:SH_MUTE});info={notes:[String(e&&e.message||e).slice(0,200)]}}
-  info=info&&typeof info==='object'?info:{};return{lg:Array.isArray(info.lg)?info.lg:[],notes:Array.isArray(info.notes)?info.notes.map(String):[]}}
+  info=info&&typeof info==='object'?info:{};return{lg:Array.isArray(info.lg)?info.lg:[],notes:Array.isArray(info.notes)?info.notes.map(String):[],key:typeof info.key==='function'?info.key:null}}
