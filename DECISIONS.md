@@ -4,19 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **27 Dec 2026 · TO1. How many toilets and showers to start with.**
-  - **What it is.** When StoreyBook designs a building, it must decide how many toilet bowls, urinals, basins and showers each floor gets. Singapore's public pages give no number for offices or barracks, so it needs a starting value.
-  - **Where it shows.** The toilets on every floor plan the app or an AI designs, and the floor area they take.
-  - **Why it came up.** The owner asked for the norm from online sources. Thirteen kinds of source were looked at, from the UK, Scotland, Australia, Hong Kong, the US, South Africa, India and others: `docs/rules-drafts/toilet-norms.md`. Today the app only sets aside 0.4 m2 a person and does not count the fittings, so a floor can come out with 2 bowls for 99 people.
-  - **The same in every option.** Offices and training floors follow the British workplace table (99 people, half of them men: men 3 bowls, 2 urinals, 3 basins; women 3 bowls, 3 basins; about 25 m2). Dining halls follow Singapore's NEA table for public eating places. A number in the brief always wins. Workers' dormitories keep the Ministry of Manpower's own figure.
-  - **A. Where people sleep, 1 bowl, 1 shower and 1 basin for every 10 people, and 1 urinal for every 25 men (recommended).** 108 men: 11 of each and 5 urinals, about 89 m2. Close to the middle of the nine sources.
-  - **B. One of each for every 15.** 108 men: 8 of each, about 70 m2. Smallest; Singapore's older dormitory figure, which the Ministry is moving away from. Saves the room of 3 or 4 beds a floor.
-  - **C. One of each for every 6.** 108 men: 18 of each and 8 urinals, about 145 m2. Singapore's newest dormitory figure. Costs the room of 7 to 13 beds a floor.
-  - **Risk and changing later.** Read by an AI, not by a professional. These are foreign figures used as starting values, never called a Singapore rule, and no military requirement. The m2 are estimates, good to about a fifth. One line to change later; plans already drawn stay as they are.
-  - **Meanwhile.** Nothing changes: 0.4 m2 a person, with a basin in every toilet.
+None.
 
 ## Answered
 
+- **27 Dec 2026 · TO1. Toilets and showers.** The owner: "one set for every 10 people" (the recommended A). Where people sleep: 1 bowl, 1 shower and 1 basin for every 10 people, and 1 urinal for every 25 men. Offices and training floors by the British workplace table, dining halls by NEA's table, as told with every option. Starting values, never called a Singapore rule or a military requirement; a number in the brief wins; workers' dormitories keep the Ministry of Manpower's figure. Sources: `docs/rules-drafts/toilet-norms.md`. Read by an AI, not by a professional.
 - **27 Dec 2026 · The assistant in the new layout, changed.** The owner, after seeing the pictures: "i want to retain my movable ai bubble though". This replaces "A bar at start". The bubble stays as it is in 6.0.0: dragged anywhere, stays where it is left, the window grows out of it. Accept and Undo of a waiting change stand beside it. Asked in the same message: "how does my library show?". The mock-up had moved it into the right side; put back as it is now (own button in the toolbar, opens at the left), unless the owner wants otherwise.
 - **27 Dec 2026 · AG1. How a whole building from someone's own AI arrives.** "the ai should clarify if they want the services in now or at a later time" (not the recommended "all at once"). So the AI asks, before a whole building is drawn: ducts, pipes and power now, or later? Said already in the request ("with services", "step by step"), it is not asked again.
 - **27 Dec 2026 · AG2. A free Claude account.** Yes, once the steps are fewer. Tell the owner when that version is on the preview. No claim about free accounts until then.
