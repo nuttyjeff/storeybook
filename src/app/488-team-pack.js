@@ -41,6 +41,6 @@ async function teamPack(id,keep){let t=teamReady(id);if(!t)return null;if(Array.
   /* before the rules, which can run on to a second page of the guide */
   /* owner, 25 Dec 2026: "we can ask in-built consultants for advice too" */
   add('When you are asked a question',['- Read the plan and run the check first. Answer from the plan as drawn and the approved rules, in a few plain sentences, the answer first.','- Name each rule by its number and each figure by its number or where you read it. What is only your own judgement, call that.','- Say what you do not know and who can settle it. Never make up a rule, a figure or a price.','- Change nothing: no proposal, no design, no pin, unless the person asks for one.']);
-  for(const d of t.d){const k=Object.keys(AIC_RULES).find(k=>AIC_RULES[k]===d),R=k?await aicRules(d):null;if(!k)continue;if(!R){const e=new Error('The approved rules could not be loaded: the connection was lost.');e.kind='net';throw e}
+  for(const d of t.d){const k=Object.keys(AIC_RULES).find(k=>AIC_RULES[k]===d),R=k?await aicRules(d,true):null;if(!k)continue;if(!R){const e=new Error('The approved rules could not be loaded: the connection was lost.');e.kind='net';throw e}
     add(`Rules in use, ${k}${R.short.length?'':' (titles only)'}`,R.short.length?R.short.map(aicNoSrc):R.all.map(b=>b.split('\n')[0]))}
   const text=L.join('\n');return{id:t.id,v:aicHash(text),chars:text.length,text}}
