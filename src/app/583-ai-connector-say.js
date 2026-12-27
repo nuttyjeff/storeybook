@@ -18,7 +18,7 @@ function aicIssPack(L){const by=new Map(),out=[],fl=i=>i.floors&&i.floors.length
   return out.map(k=>{const G=by.get(k),i=G[0],F=[...new Set(G.flatMap(fl))].sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));return{i:G.length>1?Object.assign({},i,{floors:F}):i,G}})}
 const aicIssRow=q=>aicIssLine(q.i)+(q.G.length>1?` · ${q.G.length} times${new Set(q.G.map(i=>i.text)).size>1?', with other numbers':''}: also ${q.G.slice(1,9).map(aicIssNo).join(', ')}${q.G.length>9?' and more':''}`:'');
 /* what the design review finds, for an answer that looked at less than it does */
-function aicReviewCount(w){let R;try{R=aicReview()}catch(e){console.error(e);return''}const L=R.issues.filter(i=>!i.start),must=L.filter(i=>i.sev==='must');if(!L.length)return'\nThe design review finds nothing either.';
+function aicReviewCount(w){let R;try{R=aicNoOld(aicReview())}catch(e){console.error(e);return''}const L=R.issues.filter(i=>!i.start),must=L.filter(i=>i.sev==='must');if(!L.length)return'\nThe design review finds nothing either.';
   return`\nThis looks only at rooms, doors and furniture that overlap or float. The design review looks at more and has ${L.length} issue${L.length>1?'s':''}, ${must.length} must fix${must.length?`: ${aicIssPack(must).slice(0,3).map(q=>`${q.i.floors&&q.i.floors.length?drvFl(q.i.floors)+': ':''}${aicT(q.i.text,140)}`).join(' / ')}`:''}. Ask check_plan with review before you say that all is well.`}
 /* the must-fix issues of a plan, for the count the person sees */
 const aicMustL=p=>teamIn({plan:clone(p)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;try{return aicReview().issues.filter(i=>!i.start&&i.sev==='must').map(i=>i.id)}catch(e){console.error(e);return null}});
