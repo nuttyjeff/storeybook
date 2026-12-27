@@ -110,9 +110,9 @@ function fit(p, v, k) {
   /* a drawing command is free in shape here: the tab reads it by its own list of commands */
   if (!p.properties) return { v };
   const out = {};
-  for (const x of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(p.properties, x)) return { error: `there is no ${k === 'arguments' ? 'input' : 'field'} called ${String(x).slice(0, 40)}${k === 'arguments' ? '' : ' in ' + k}` };
+  for (const x of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(p.properties, x)) return { error: `there is no ${k === 'arguments' ? 'input' : 'field'} called ${String(x).slice(0, 40)}${k === 'arguments' ? '' : ' in ' + k}. It takes ${Object.keys(p.properties).join(', ')}` };
   for (const x in p.properties) {
-    if (v[x] === undefined || v[x] === null) { if ((p.required || []).includes(x)) return { error: `${k === 'arguments' ? '' : k + ': '}${x} is needed` }; continue; }
+    if (v[x] === undefined || v[x] === null) { if ((p.required || []).includes(x)) return { error: `${k === 'arguments' ? '' : k + ': '}${x} is needed${(p.properties[x].enum || []).length ? `: one of ${p.properties[x].enum.join(', ')}` : ''}` }; continue; }
     const r = fit(p.properties[x], v[x], k === 'arguments' ? x : `${k}: ${x}`);
     if (r.error) return r;
     out[x] = r.v;

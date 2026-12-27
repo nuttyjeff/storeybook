@@ -54,7 +54,7 @@ export async function run(){
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
   /* all files of the app share one scope: of two functions with one name the later one silently takes the place of the other. Two branches had each named one aicFinish, and the whole design review of a linked AI was dead (27 Dec 2026) */
   {const at=new Map(),dir=path.join(ROOT,'src/app');fs.readdirSync(dir).filter(f=>/\.js$/.test(f)).sort().forEach(f=>fs.readFileSync(path.join(dir,f),'utf8').split('\n').forEach((l,i)=>{const m=/^(?:async )?function\*? ?([\w$]+)/.exec(l);if(m)at.set(m[1],(at.get(m[1])||[]).concat(`${f}:${i+1}`))}));const two=[...at].filter(([,L])=>L.length>1);
-    R.push(row('b14','no two functions of the app have the same name',at.size>1000&&!two.length,two.slice(0,10)))}
+    R.push(row('b16','no two functions of the app have the same name',at.size>1000&&!two.length,two.slice(0,10)))}
   /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */
   {const run=(...a)=>spawnSync('node',[path.join(ROOT,'test/release/runner.mjs'),...a],{encoding:'utf8',timeout:20000}),bad=run('--only=build','--quik'),bare=run('build'),help=run('--help');
     R.push(row('b12','the runner refuses a flag it does not know, by name, and runs nothing; --help prints its options and runs nothing',bad.status===2&&/Not known: --quik/.test(bad.stderr)&&!bad.stdout&&bare.status===2&&help.status===0&&/--only=/.test(help.stdout)&&/--accept-visual/.test(help.stdout)&&!/RELEASE/.test(help.stdout),{bad:[bad.status,bad.stderr.slice(0,200)],bare:bare.status,help:help.status}));

@@ -1,0 +1,18 @@
+/* ================= AI Connector: a check of one floor is of that floor, and told in full (27 Dec 2026) =================
+   check_plan took a floor for problems, walls, structure and services and answered for the whole building without a word, and a list that ended "and 6 more" could not be had whole. With a
+   floor, a check now looks at that floor and lists everything on it; a check that has no floor of its own says so.
+     aicFloorCheck(what, F)   the words for floor F, or {no} */
+function aicFloorCheck(what,F){const l=S.bld.levels.find(q=>q.id===F.id),nm=F.name;
+  if(what==='problems'){const b=S.bld,ground=b.levels.find(q=>q.kind!=='B'),V=aiFloorSees(l,ground,(b.cores||[]).find(isBnd),levelNames(b),viewKey()),said=o=>`${o.code} ${aicQ(o.name||'',40)} id ${aicId(o.id)} at (${aicR(o.x)},${aicR(o.y)})`,L=V.A.flatMap(q=>!q.g?[nm+q[1]]:!q.L.length?[]:[`${nm}: ${q.L.length} ${q.g==='out'?(q.L.length>1?'items are':'item is')+' outside every room':(q.L.length>1?'items clash':'item clashes')+' with other furniture'}: ${q.L.map(said).join('; ')}`]);
+    /* what concerns the building, such as a floor that floats, comes with every floor it names */aiIssues([]).forEach(t=>{if(!t.startsWith(nm+': ')&&new RegExp('\\b'+nm+'\\b').test(t.split(':')[0]))L.push(t)});return L.length?`Problems on ${nm}, all ${L.length}:\n- ${L.join('\n- ')}`:`Nothing overlaps or floats on ${nm}.`}
+  if(what==='structure')return strCheckText(nm);if(what==='services')return svcCheckText(nm);
+  if(what==='clashes'){clashDirty=true;computeClash();const bad=[...clashCache.bad].map(byId).filter(Boolean);return`${bad.length?`Clashes of furniture, ${nm}: ${bad.length} items: ${bad.map(o=>`${o.code} id ${aicId(o.id)} at (${aicR(o.x)},${aicR(o.y)})`).join('; ')}`:`Clashes of furniture, ${nm}: none.`}\n${svcClashText(nm)}`}
+  if(what==='walls'){const R=F.objs.filter(o=>o.t==='room'&&!o.nowall&&!o.court);return R.length?`Walls of ${nm}, room by room. A wall between two rooms is one wall and is told with both.\n${aicWallsOf(F,R)}`:`${nm} has no room with walls.`}
+  if(what==='areas'){const R=F.objs.filter(o=>o.t==='room');return R.length?`Areas on ${nm}: ${R.map(o=>`${aicQ(o.name||'Room',40)} ${aicArea(o)} m2${o.court?' (open to the sky)':isBlc(o)?' (balcony)':''}`).join('; ')}. Together ${R.filter(o=>!o.court&&!isBlc(o)).reduce((a,o)=>a+Math.abs(polyArea(o.pts))/1e6,0).toFixed(1)} m2 inside.`:`${nm} has no rooms.`}
+  return null}
+/* ---- what the walls of a room are, side by side, and what shows outside ---- */
+function aicWallsOf(F,R){const l=S.bld.levels.find(q=>q.id===F.id),W=wtWalls(F.objs),side={top:'north',bottom:'south',left:'west',right:'east'};
+  return R.map(r=>{const out=new Set(l?wfOut(F.objs,r).map(q=>q.i):[]),f=l?wfAt(l,r):'';if(r.nowall)return`${aicQ(r.name||'Room',40)}: drawn without walls`;
+    return`${aicQ(r.name||'Room',40)}: ${wtSidesOf(r).map(q=>{const n=wtSideNow(q,W),k=n.mixed?'several types':n.k?wtName(n.k).toLowerCase():'no type set';return`${side[wtDir(q)]||wtDir(q)} ${(q.L/1000).toFixed(1)} m ${k}${n.some?' (starting value)':''}${out.has(q.i)?', outside':''}${n.f?`, fire rating typed as ${aicT(n.f,30)}`:''}`}).join('; ')}${out.size?`. From outside: ${wfName(f)}${r.facade?', its own':l.facade?`, the facade of ${F.name}`:', the facade of the building'}${wfGlass(f)?'. Where that is glass, no solid wall shows there':''}`:'. No outside wall'}`}).join('\n')}
+/* the site, in the words that are so: an outline an AI drew from two sides was told as "from the user's map, at the scale the user confirmed" */
+function aicSite(){const s=spAISummary();if(s&&s.note&&!S.underlay)s.note=s.note.replace("The plot outline from the user's map, at the scale the user confirmed.",'The plot outline as it is drawn on the plan.');return s}
