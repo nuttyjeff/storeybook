@@ -8,7 +8,7 @@ None.
 
 ## Answered
 
-- **27 Dec 2026 · UX6 and UX8. The new layout.** The owner: "ignore layout as before settings - proceed with new layout." So it is built whole, as in the report, behind a switch on the preview site for the owner to try; it ships only on their word. No "Layout as before" line for people: after it ships there is one layout (not the recommended one version). The bubble and the Library stay as today.
+- **27 Dec 2026 · UX6 and UX8. The new layout.** The owner: "ignore layout as before settings - proceed with new layout." So it is built whole, as in the report, behind a switch on the preview site for the owner to try; it ships only on their word. No "Layout as before" line for people: after it ships there is one layout (not the recommended one version). Asked what can go wrong, then: "all good, no one is using the live site much yet - low risk." The bubble and the Library stay as today.
 - **27 Dec 2026 · UX7. Where comments show.** Not answered by itself; "proceed with new layout" is taken to mean as drawn: in Checks and under their own name. Easy to change while the owner tries it.
 - **27 Dec 2026 · IN1. The light in Walk.** "yes to warm light": every plan gets the warm light, sky and lamps; colours and finishes of a plan stay as they are.
 - **27 Dec 2026 · LF1. Lifts.** "Usual office standard" (recommended). Offices and training: one for every 175 people or every 4 storeys, whichever is more, at least 2. Where people sleep: one for every 200 beds or 5 storeys, at least 2 from 4 storeys. Homes: one for every 80 homes or 15 storeys, at least 2 from 8 storeys. Starting values, to be checked by a lift consultant; the brief wins; the lifts the law asks for are always drawn. Sources: `docs/rules-drafts/lift-norms.md`.
