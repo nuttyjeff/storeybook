@@ -165,7 +165,7 @@ export class Link {
     try { m = JSON.parse(raw); } catch (e) { return this.close(ws, 1003, 'not JSON'); }
     if (!m || typeof m !== 'object') return this.close(ws, 1003, 'not JSON');
     let a = ws.deserializeAttachment() || {};
-    if (a.ok && (m.t === 'ack' || m.t === 'result') && (this.wait.get(m.id) || {}).ws === ws) { const w = this.wait.get(m.id); if (m.t === 'ack') w.ack(); else w.done({ text: String(m.text || '').slice(0, LIMITS.out), err: !!m.err, ...(Array.isArray(m.took) ? { took: m.took.filter(x => typeof x === 'string').slice(0, 20).map(x => x.slice(0, 40)) } : {}) }); return; }
+    if (a.ok && (m.t === 'ack' || m.t === 'result') && (this.wait.get(m.id) || {}).ws === ws) { const w = this.wait.get(m.id); if (m.t === 'ack') w.ack(); else w.done({ text: String(m.text || '').slice(0, LIMITS.out), err: !!m.err }); return; }
     if (a.gone) return;
     /* everything else is counted, on the line itself, which outlives a sleep of this object */
     const t = this.now(), c = a.c || { m: t, n: 0, h: t, k: 0 };
