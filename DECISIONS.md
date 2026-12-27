@@ -4,7 +4,25 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **27 Dec 2026 · LF1. How many lifts to start with.**
+  - **What it is.** The number of passenger lifts StoreyBook draws in a building before anyone gives a number.
+  - **Where it shows.** The lift shafts and lift lobby in the core of every floor plan, and in the lift doors of the 3D view.
+  - **Why it came up.** The judge of the 24 test buildings found one lift for 400 people on 8 storeys. Today the app counts one for every 250 people and takes no notice of the number of storeys. Singapore's law fixes a few (one lift from 5 storeys, fire lifts over 24 m) but gives no number for so many people. About a dozen sources from other countries were read: `docs/rules-drafts/lift-norms.md`.
+  - **A. The usual office standard (recommended).** Offices: one for every 175 people or one for every 4 storeys, whichever is more, at least 2. Where people sleep: one for every 200 beds or 5 storeys, at least 2 from 4 storeys. Homes: one for every 80 homes or 15 storeys, at least 2 from 8 storeys. 8 storeys and 400 people: 3. 20 storeys and 1,000 people: 6. It matches the middle of the sources for the four buildings tried. The numbers 175, 200 and 80 were fitted to a sum by an AI; no source prints them.
+  - **B. Leave it at one for every 250 people.** A printed rule of thumb, and no extra floor. 2 and 4 lifts for the same two offices; people in the taller one would queue each morning.
+  - **C. Prestige.** Offices: one for every 125 people. 4 and 8 lifts. For a bank's headquarters.
+  - **What it costs.** About 14 m2 on every storey for each more lift. A in the 20-storey office: 560 m2, about 4% of the building.
+  - **Risk and changing later.** A starting value, to be checked by a lift consultant, and said so in the app. One line to change; saved plans keep their core. A number in the brief wins. The lifts the law asks for are always drawn.
+  - **Meanwhile.** B, as today, but the app no longer cuts a lift without saying so (being built).
+
+- **27 Dec 2026 · RU1. Bring two approved rules up to date with SCDF's present text.**
+  - **What it is.** ARC-48 (how many people a floor counts for, which sets the number and width of stairs) and MEC-11 (fire lifts). Both are in use, approved by the owner.
+  - **Where it shows.** The number of stairs in barracks, hostels and dormitories, and the checks on stairs and fire lifts.
+  - **Why it came up.** The lift research opened SCDF's live page. Since 1 March 2026 a dormitory counts its sleeping and living areas, not the bedrooms only, so a lounge inside a dormitory now counts. Student and staff hostels have a line of their own: 15 m2 a person, or 2 to a room, whichever is more. For fire lifts two things are missing: every part of a floor within 60 m of a fire lift, and when an evacuation lift is needed.
+  - **A. Update both to the present text (recommended).** Exact quotes and links go in the rule files, with a note in the change log. A few large dormitory floors may get another stair; ordinary ones do not change.
+  - **B. Leave them as they are.** Nothing to do, but the app checks against words that SCDF has replaced.
+  - **Risk and changing later.** Read by an AI, not by a professional. Can be changed at any time. A barracks keeps 4.2 m2 a person either way: SCDF's table does not say which line a barracks takes, and that is the safe side.
+  - **Meanwhile.** B.
 
 ## Answered
 
