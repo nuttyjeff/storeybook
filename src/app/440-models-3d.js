@@ -52,7 +52,7 @@ const BATCH_MIN=4000,BATCH_VERTS=1500000;
 function batchItems(group,THREE){T3.batched=0;const by=new Map();let n=0;
   group.children.forEach(g=>{const id=g.userData.id;if(!g.isGroup||!id||!g.visible||sel.has(id)||T3.doorPiv[id]||T3.liftPiv[id])return;const o=byId(id);if(!o||o.t!=='item'||isOpening(o)||/^cctv/.test(o.shape||''))return;
     g.children.forEach(m=>{if(!m.isMesh||!m.visible||m.children.length||m.renderOrder||Array.isArray(m.material)||!m.material||m.material.transparent||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal)return;n++;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push([g,m])})});
-  if(n<BATCH_MIN)return;const v=new THREE.Vector3(),M=new THREE.Matrix4(),nm=new THREE.Matrix3();
+  /* a floor of furnished homes is a wall of small things: always in one piece for each material */if(n<(T3.fxOn?250:BATCH_MIN))return;const v=new THREE.Vector3(),M=new THREE.Matrix4(),nm=new THREE.Matrix3();
   by.forEach((all,material)=>{if(all.length<2)return;const hasUv=all.every(x=>x[1].geometry.attributes.uv);if(material.map&&!hasUv)return;
     /* in chunks, so one buffer never grows past what a phone will take */let i0=0;while(i0<all.length){let nv=0,ni=0,i1=i0;while(i1<all.length){const ge=all[i1][1].geometry,c=ge.attributes.position.count;if(i1>i0&&nv+c>BATCH_VERTS)break;nv+=c;ni+=ge.index?ge.index.count:c;i1++}
       const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
