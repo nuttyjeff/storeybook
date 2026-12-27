@@ -13,7 +13,7 @@ How to use it:
 ## Architecture and fire exits
 
 - **ARC-04 Occupant load from floor area.** Occupant load is the floor area available for occupation divided by the area allowed for each person: office 10 m2, shop 5 m2, restaurant 1.5 m2. More factors are in ARC-48. *For:* All uses; sizes exits and toilets. *Source:* SCDF Fire Code 2023 (compiled PDF dated 18 Sep 2025), cl. 1.4 (occupant load) and Table 1.4B "Occupant load factors", PDF pp. 24 to 30; Table 1.4B last revised 3 Sep 2025 per the amendment log (PDF p. 32); same figures on the live Chapter 1 tables page
-- **ARC-48 More occupant load factors.** Use the area for each person in the table below to work out occupant load. In a dormitory the sleeping and the living area count, so a lounge inside it does. A room of a student or staff hostel or of staff quarters counts for 2 persons, or one to every 15 m2 where that is more. Toilets, corridors, lobbies, locker rooms and pantries are non-simultaneous and can be left out. *For:* All uses. *Caution:* Barracks count as a dormitory, 4.2 m2, by the owner's decision of 27 Dec 2026: the table does not name them. SCDF's hostel line also names hotels, boarding houses and serviced apartments, which are not settled here. *Source:* SCDF Fire Code 2023, Table 1.4B, PDF pp. 24 to 30; cl. 2.2.4, PDF p. 35, for non-simultaneous areas; the live Chapter 1 tables page (marked "Updated 3 Sep 2026") for the dormitory and hostel lines as they stand since 1 Mar 2026; SCDF circular of 1 Sep 2025, 4th batch of amendments, item 17 and Annex C, effective 1 Mar 2026, which brought them in
+- **ARC-48 More occupant load factors.** Use the area for each person in the table below to work out occupant load. In a dormitory the sleeping and the living area count, so a lounge inside it does. A room of a student or staff hostel or of staff quarters counts for 2 persons, or one to every 15 m2 where that is more. Toilets, corridors, lobbies, locker rooms and pantries are non-simultaneous and can be left out. *For:* All uses. *Caution:* Barracks count as a dormitory, 4.2 m2, by the owner's decision of 27 Dec 2026: the table does not name them. SCDF's hostel line also names hotels, boarding houses and serviced apartments: see ARC-83. *Source:* SCDF Fire Code 2023, Table 1.4B, PDF pp. 24 to 30; cl. 2.2.4, PDF p. 35, for non-simultaneous areas; the live Chapter 1 tables page (marked "Updated 3 Sep 2026") for the dormitory and hostel lines as they stand since 1 Mar 2026; SCDF circular of 1 Sep 2025, 4th batch of amendments, item 17 and Annex C, effective 1 Mar 2026, which brought them in
 
 | Space | m2 for each person |
 |---|---|
@@ -39,6 +39,132 @@ How to use it:
 | Director or manager room | 15 |
 | Drafting area | 5 |
 
+- **ARC-83 Hotels, boarding houses and serviced apartments: 2 to a room at least.** Count 2 people for each room, or one for every 15 m2 where that is more. *For:* Guest rooms and accommodation units of hotels, boarding houses and serviced apartments. Student and staff hostels have this line already. *Caution:* The older table gave a serviced apartment 15 m2 "per unit". For a unit with several bedrooms, "per room" may mean the unit or each bedroom: counting each bedroom is the safe side. The beds are a reading of Cl. 1.4.77, not a line of the table. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · Set out by use in SCDF's circular of 1 September 2025, item 17 and Annex C, in force since 1 March 2026
+- **ARC-84 Backpackers' hostels: 3 m2 a person, at most 20 to a room.** Count one person for every 3 m2 of the room, its living area included and toilets left out. A room holds at most 20. *For:* Backpackers' hotels and hostels. *Caution:* At 3 m2, 20 people is 60 m2. "Dormitory" in the name of a hostel room must not send it to the 4.2 line. A youth hostel is not named in the table. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · Circular of 1 September 2025, Annex C
+- **ARC-85 Capsule hotels: 3 m2 a person, rooms of at most 60 m2 and 20 people.** Count one person for every 3 m2. A guest room is at most 60 m2 and holds at most 20. *For:* Capsule hotels. *Caution:* Cl. 9.7.2f also asks for sprinklers in the whole building, one in each capsule, a detector in each and at most two tiers. Not drafted here. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · The same limits are in Cl. 9.7.2f.(2)
+- **ARC-86 Lounges, common rooms and recreation rooms.** Count lounges and rooms for time off by the table below. *For:* All buildings but dormitories, whose lounges count at 4.2 (ARC-48). *Caution:* "Breakout" and "games area" are not in the table; taking them as these lines would be the app's reading. A pantry stays uncounted. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Lounge | 2.5 |  |
+| Staff lounge; visitors lounge | 3 |  |
+| Common room, recreation room, hobby room, indoor games room, club room, society room | 1.5 |  |
+| Billiards room | 5 |  |
+
+- **ARC-87 Halls and rooms for a crowd.** Count halls by the table below. Where seats are fixed, the number of seats may be used; for benches, one person for every 450 mm. *For:* Function rooms, ballrooms, auditoriums, exhibition halls, multi-purpose halls, prayer halls. *Caution:* Seats may replace the area only where they are fixed. The app cannot tell fixed seats from loose ones: it should take the larger number unless the person says they are fixed. Stages in theatres are not counted; dressing and back stage areas are counted by floor area. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Function room, ball room, promotion area, exposition/ trade fair area | 1.5 |  |
+| Auditorium/ theatre, with individual fixed seating | 1.5 | number of seats may be used |
+| Auditorium/ theatre, with fixed bench seating | by length | 450 mm of bench a person |
+| Multi-purpose hall/ room, school or college | 1 |  |
+| Multi-purpose hall/ room, others | 1.5 |  |
+| Prayer hall, crematoria, grandstand/ seating area, orchestral pit | 1.5 |  |
+| Pre-function room | not counted | non-simultaneous |
+| Stage, front/ back: schools, colleges | 3 |  |
+| Stage, front/ back: theatres, cinemas, concert halls | not counted | non-simultaneous |
+| Projection, lighting control and audio visual control rooms | 5 |  |
+| Audio visual area | 3 |  |
+
+- **ARC-88 Bars, clubs and karaoke.** Count bars, pubs and discotheques at 1 m2 a person; night clubs and karaoke lounges at 1.5. *For:* Entertainment places and the bars of hotels and clubs. *Caution:* "Bar" is also part of other words (barracks, barber, bar store): the match must be exact. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Bar/ pub; discotheque | 1 |  |
+| Night club; karaoke lounge | 1.5 | dine and dance area included |
+| Refreshment area; snack bar; hawker centre; other dining areas | 1.5 |  |
+| Bowling alley | 1 | lanes left out |
+| Amusement park | 1 | machine areas left out |
+
+- **ARC-89 Kitchens, laundries, filing and service rooms.** Count working rooms behind the scenes by the table below. *For:* Restaurants, canteens, hotels, hospitals, offices. *Caution:* ARC-48 sends "stor(e/age)" to 30; a filing store is 10. The filing line must be tried first. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Kitchen/ service area; service area; housekeeping | 10 |  |
+| Laundry, with machine operation | 15 |  |
+| Laundry, others | 10 |  |
+| Filing room/ store; machine/ printing room; ticketing office | 10 |  |
+| Archive or library, stack area | 10 |  |
+| Archive or library, reading area; reading room | 5 |  |
+| Deposit/strong room; goods storage; book storage | 30 |  |
+
+- **ARC-90 Workshops, production floors and laboratories.** Count factory workshops, production and packing areas at 10 m2 a person, workshops of schools and institutions at 5, laboratories at 5, and those of healthcare buildings at 20. *For:* Factories, warehouses, schools, laboratories, hospitals. *Caution:* Which line the workshop of a military camp takes is not said. Camps stand with teaching and training in Table 1.4A, so "institutional", 5, is the safe side. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Production area | 10 | automated or not |
+| Packing/ distribution area | 10 |  |
+| Workshop, industrial | 10 |  |
+| Workshop, institutional | 5 |  |
+| Laboratory, healthcare occupancy | 20 |  |
+| Laboratory, schools and others | 5 |  |
+| Loading/ unloading area | 4 people a bay | printed as "4 per bay" |
+
+- **ARC-91 Plant rooms and computer rooms.** Count mechanical plant rooms and server rooms at 30 m2 a person, computer rooms at 5. *For:* Every building. *Caution:* Electrical rooms, switch rooms and comms rooms are not in the table: the app may go on leaving them out only as its own reading. A computer room with desks for a class is a classroom, 1.5. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+- **ARC-92 Wards and other hospital rooms.** Count hospital rooms by the table below. *For:* Hospitals, nursing homes, clinics. *Caution:* "Sick room" is not counted in the table; a ward is. Hospitals also have exit widths of their own (ARC-42). *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Patient accommodation, room or ward | 10 |  |
+| Patient accommodation, intensive care | 20 |  |
+| Operation theatre | 7.5 |  |
+| Nursing station; therapy centre | 10 |  |
+| Pharmacy, staff area | 10 |  |
+| Pharmacy, public waiting area | 2 |  |
+| Mortuary | 30 |  |
+| Gallery, surgical viewing | 3 |  |
+| Area of refuge, ambulatory care facility and custodian care facility | 1.4 |  |
+| Area of refuge, hospital and nursing care facility | 2.8 | 0.56 without patient beds |
+| Area of refuge, supervisory care facility | 0.56 |  |
+
+- **ARC-93 Sports, fitness and pools.** Count sports rooms by the table below. A gymnasium stays at 3.5 (ARC-48). *For:* Sports halls, clubs, condominium clubhouses, schools. *Caution:* Pools of hotels, private clubs and serviced apartments have no figure of their own in the table; their decks have 10. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Fitness club/ centre; health club/ centre; spa; dance studio | 5 |  |
+| Indoor sport hall, school with multi-purpose hall | 3 |  |
+| Indoor sport hall, school without multi-purpose hall | 1 |  |
+| Indoor sport hall, others; multi-purpose sports hall; training area of a sports or swimming complex or stadium | 3 |  |
+| Squash court | 2 people a court | printed as "2 per court" |
+| Swimming pool, condominium/ apartment | 5 |  |
+| Swimming pool, public sports complex or public swimming complex | 2.5 |  |
+| Swimming pool deck, condominium, hotel, private club, serviced apartment | 10 |  |
+| Swimming pool deck, public sports complex or public swimming complex | 5 |  |
+| Skating rink: rink area | 3 |  |
+| Skating rink: spectator area | 1.5 |  |
+| Children playground | 5 |  |
+
+- **ARC-94 Showrooms, banks, galleries and studios.** Count these by the table below. *For:* Shops, banks, museums, design offices. *Caution:* A trading floor of 200 m2 is 100 people, not 20: this can add a stair. "Studio" alone must not match: a studio flat is a home. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Showroom; bazaar; design studio | 5 |  |
+| Banking hall; detention room | 3 |  |
+| Trading floor | 2 |  |
+| Gallery, exhibits | 2.5 |  |
+| Gallery, choir, prayer, seating, trading or viewing | 1.5 |  |
+
+- **ARC-95 Atriums, concourses, roof gardens and linkways.** Count open public spaces by the table below. *For:* Atrium floors, concourses, stations, public roof gardens, covered links. *Caution:* Not every entrance hall is an atrium: a lobby is not counted, and the app should not turn one into the other. A private roof terrace of a home is not counted. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Atrium floor; concourse | 3 |  |
+| Foyer, passenger arrival/ departure areas of a bus, airport or ferry terminal or station | 1.5 |  |
+| Roof garden/ roof terrace, public: other areas | 1.5 |  |
+| ... health/ exercise corner | 5 | with exercise equipment |
+| ... jogging track or foot path up to 3 m wide | 3 |  |
+| ... planter box | 1.5, or not counted | by height and planting |
+| ... sunken planting area | 1.5 turf; not counted | if fully covered with trees or shrubs |
+| ... water feature, sunken/ elevated | 3 under 300 mm; else not counted |  |
+| Roof garden/ roof terrace, private | not counted | part of one home |
+| Roof | not counted | access for maintenance only |
+| Pedestrian linkway, with commercial activities | 2 |  |
+| Pedestrian linkway, building to station | 3.5 | without commercial activities |
+| Pedestrian linkway, building to building | 5 | without commercial activities |
+| Pedestrian linkway, standalone | not counted | without commercial activities |
+
+- **ARC-96 More rooms that need not be counted.** Besides toilets, corridors, lobbies, locker rooms and pantries, these need not be counted: bath rooms, changing rooms, restrooms and sick rooms. *For:* All buildings. *Caution:* A sick room is not a ward (ARC-92). Risers, shafts and bin rooms are not in the table; the app leaves them out as its own reading. *Source:* SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77
 - **ARC-05 Office travel distance.** On an office floor the walk to the nearest exit is at most 15 m one-way or 45 m two-way without sprinklers, and at most 30 m one-way or 75 m two-way with sprinklers. Measure from the most remote point, taken 400 mm in from the room's enclosing walls. Other uses are in ARC-41. *For:* Office floors. *Source:* SCDF Fire Code 2023, Table 2.2A, "Offices" row, PDF p. 48; column order read from the table header, PDF p. 47 (one-way non-sprinklered, one-way sprinklered, two-way non-sprinklered, two-way sprinklered); the 400 mm rule is cl. 2.2.6c, PDF p. 35
 - **ARC-41 Travel distance for every use.** The longest walk to an exit depends on the use and on sprinklers, as in the table below. A dead end is at most 15 m without sprinklers and 20 m with sprinklers, for every use except houses. *For:* Every use. *Source:* SCDF Fire Code 2023, Table 2.2A, PDF pp. 47 to 48, and the live Chapter 2 tables page (updated 9 Oct 2026), which matches
 
@@ -136,6 +262,8 @@ How to use it:
 - **ARC-69 Dining rooms, halls and clubs: at most 30 people.** A floor used as a place of public resort may have one stair on the same terms as ARC-68, with at most 30 people. Never where guests sleep. *For:* Canteens, restaurants, halls, community and private clubs, gymnasiums, above ground. *Caution:* Canteens count 1.5 m2 a person, so about 45 m2 of dining. A larger dining hall upstairs needs two stairs. *Source:* SCDF Fire Code 2023, cl. 9.7.1a.(1), PDF p. 201; the uses are in Table 1.4A, PDF p. 24
 - **ARC-70 Workshops and stores.** A factory, workshop or warehouse floor may have one stair if it is at most 15 m up, not above the 4th storey and at most 200 m2. For factories, SCDF's explanation adds the same 50 people and walk as for offices. *For:* Workshop and store floors above ground. *Caution:* The explanation gives a 30 m walk with sprinklers, but Table 2.2A gives 25 m (ARC-41). Use the shorter. *Source:* SCDF Fire Code 2023, cl. 9.6.1a.(1), PDF p. 193, and cl. 9.8.1a.(1), PDF p. 208
 - **ARC-71 Where people sleep: two stairs.** A floor where people sleep in a dormitory, hostel, boarding house or staff quarters has two stairs. *For:* Workers' dormitories, hostels, hotels, staff quarters. Flats have their own exception (ARC-03). *Caution:* For hostels this is read from two clauses together, not from one sentence. A third case, 20 people a storey, is for temporary quarters on a construction site only (ARC-03). *Source:* SCDF Fire Code 2023, cl. 9.3.3c, PDF p. 187 (workers' dormitories); cl. 9.7.1a.(1), PDF p. 201, whose one-stair case leaves out accommodation, so cl. 2.2.11, PDF p. 36, applies
+- **ARC-81 Small long-stay serviced apartments (SA2): one stair allowed.** A floor above ground of long-stay serviced apartments may have one stair if all of these hold: at most 15 m up; not above the 3rd storey; at most 200 m2; at most 8 people; stair and floor not of timber; at most 13 m to walk from the farthest point of any room to the stair door; and an automatic alarm with smoke detectors. *For:* Serviced Apartments II (SA2) only. Not staff quarters, hostels, hotels, boarding houses, dormitories or ordinary serviced apartments. *Caution:* The app must never guess SA2 from "serviced apartment"; the ordinary kind has a minimum stay of days, not months. The same clause has other SA2 lines on travel distance, fire lifts and people with disabilities, not drafted here. Which projects fall under it by date is in the circular, paragraph 3. *Source:* SCDF Fire Code 2023, Cl. 9.7.2g.(3), new, in force since 2 September 2026 · SCDF circular of 2 March 2026, 5th batch, item 3 · What SA2 is: Urban Redevelopment Authority, circular of 4 December 2023
+- **ARC-82 High-hazard factories: one stair for fewer than 10 people, and only if SCDF allows.** Where a factory floor is high hazard, one stair is only for a floor of fewer than 10 people, with a walk under 10 m, or under 20 m with sprinklers, and only if SCDF allows it. The limits of ARC-70 on height, storey and area stay. *For:* Factory floors with high-hazard contents or work: things that catch fire by themselves below 200 degrees C, give off poisonous or flammable vapour, may explode, or are highly combustible or flammable liquids. *Caution:* The number is in the explanation, not in the clause, which sets no number of people. "< 10" means 9 at most. For recycling, Cl. 9.6 says its processes are high hazard and stand at grade level only. Chemical warehouses have a clause of their own (Cl. 9.8), not drafted. *Source:* SCDF Fire Code 2023, explanation to Cl. 9.6.1a.(1), under Figure 9.6.1a.(1) · What high hazard is: Cl. 1.4.68
 - **ARC-72 Which rules a camp building falls under.** The Fire Code lists "military camp" with schools and training centres, in Purpose Group III. Each compartment of a building goes by its own main use: offices as offices, stores as stores. *For:* Choosing between ARC-67 to ARC-71 for a building in a camp. It adds no military requirement. *Caution:* It is one line of a civilian table. Which group a given camp building falls in is for SCDF or a qualified person. *Source:* SCDF Fire Code 2023, Table 1.4A, PDF p. 23, and cl. 1.4.87
 - **ARC-73 More than one use on a floor: the strictest wins.** Where a building or storey has more than one use at the same time, follow the use with the strictest rules for the way out, or work out each part on its own. *For:* Mixed floors. *Caution:* A small meeting or training room that only supports the office belongs to the office (cl. 1.4.5). Where it stops being small is not said. *Source:* SCDF Fire Code 2023, cl. 2.2.2, PDF p. 35
 - **ARC-74 What the 200 m2 counts.** The 200 m2 is everything covered on the floor: stairs, lift shafts, ducts and toilets too. Open areas people can use count as well. *For:* ARC-67 to ARC-70. *Caution:* This is where a small plan goes wrong: a floor of 210 m2 with 170 m2 of office needs two stairs. *Source:* SCDF Fire Code 2023, cl. 1.4.1, PDF p. 7; height, cl. 1.4.65, PDF p. 10
@@ -352,6 +480,7 @@ How to use it:
 | Toilet cubicles | At least 900 mm wide x 1500 mm deep (ARC-66) |
 
 - **ARC-66 Public toilet cubicle size and lighting.** Every toilet cubicle in a public toilet is at least 900 mm wide and 1500 mm deep, and lighting is at least 300 lux. The main toilet entrance is preferably doorless, with a labyrinth entrance. *For:* Public toilets (as listed in ARC-38). *Source:* NEA Code of Practice on Environmental Health, 2025 Edition, cl. 2.3(e), (c) and (d), p. 11 (PDF p. 17)
+- **ARC-97 An accessible shower beside each group of showers.** Where a toilet block has showers, it also has one accessible shower room, at least 1500 x 1500 mm clear inside, on top of the other showers. Joined with an accessible washroom, the room is at least 2000 x 1750 mm clear. It has a shower seat and grab bars, and its door opens outward or slides. *For:* All buildings with showers, but for what the code's own note leaves out: children's toilets, hospital wards, nursing homes, homes for the aged, welfare homes and the living quarters of workers' dormitories. Hostels and dormitories also have a rule for their rooms (cl. 7.6.2: 1 accessible room for every 100 or part), and a purpose-built workers' dormitory has at least one accessible room with such a shower (cl. 7.7.2). *Caution:* Confirm it with a qualified person for a barracks: the code names hostels, halls of residence and dormitories, not barracks. Cl. 5.1.9 allows an accessible cubicle in the men's and women's showers in its place where a level has two or more groups of showers and one accessible shower room stays. The app does not check seat heights, grab bars, taps, alarm or signs. *Source:* BCA Code on Accessibility 2025, cl. 5.1.8, 5.1.9 and their Note, p. 62; cl. 5.7.1.1, 5.7.1.2 and 5.7.1.3, p. 74, Figures 51 and 52, pp. 75 and 76; door, cl. 5.8.1.1, p. 78; cl. 7.6.2 and 7.7.2
 
 Not covered (no rule was sourced for these: say so and give no figure):
 - The least size of a core with one stair: no source gives one. The planner builds it from its parts.
@@ -999,9 +1128,9 @@ Not covered (no rule was sourced for these: say so and give no figure):
 - **SVC-D04 Fire alarm for a two to four storey office.** A shop or office building of 2 to 4 storeys with more than 200 m2 on a storey needs a manual fire alarm system (break glass), not required to be connected to a monitoring company. Above 4 storeys it needs both automatic (smoke or heat) and manual systems. A single-storey office up to 400 m2 needs none unless SCDF asks. Manual call points go on exit routes, preferably next to hose reels, on stair landings and at exits to the street, 800 mm to 1.2 m above floor. Detector type, spacing and zoning follow SS 645 (paid, not read). A required sprinkler system is separately monitored and signals the fire station on any head operating (Fire Code Cl.6.4.3a.). *For:* Purpose groups III to VIII; offices and shops as stated. *Caution:* Clause sub-letters for the call point text (b. and c.) were read in the page body; confirm the clause number when approving. *Source:* SCDF Fire Code 2023, Cl.6.3.1a.(1) and its explanation "Office/Shop"; Cl.6.3.3 b. and c. (manual call points); Cl.6.3 explanation on detectors (web page marked "Updated 3 Sep 2026")
 - **SVC-D42 Dormitories.** One storey: a manual alarm (call points). More than one storey: both automatic (detectors) and manual. *For:* Dormitories, workers' dormitories among them. *Caution:* Whether other shared sleeping quarters count as a dormitory is for SCDF or a qualified person to say. *Source:* SCDF Fire Code 2023, Cl. 6.3.1c
 - **SVC-D43 Factories.** One storey up to 400 m2: none, unless SCDF asks. 2 to 4 storeys with more than 200 m2 on a storey: manual. Above 4 storeys: automatic. *For:* Factories. *Caution:* The page does not say in words what a single storey factory above 400 m2 needs. Table 6.3A does; it was not read. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1)
-- **SVC-D44 Warehouses.** One storey up to 2,000 m2: none, unless SCDF asks. 2 to 4 storeys with more than 1,000 m2 on a storey: manual. Above 4 storeys: automatic. *For:* Warehouses. *Caution:* As SVC-D43. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1)
-- **SVC-D45 Schools.** One storey: none. 2 to 4 storeys, nobody sleeping there, more than 400 m2 on a storey: automatic; more than 4,000 m2 on a storey: automatic and manual. With people sleeping, 2 storeys or more: automatic and manual. Above 4 storeys and under 24 m, nobody sleeping: automatic. *For:* Schools. *Caution:* SVC-D50 also asks for call points wherever there is an automatic alarm. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1)
-- **SVC-D46 Hospitals, clinics and care homes.** With people staying in: one storey needs a manual alarm; 2 storeys or more need automatic and manual. With nobody staying in: one storey needs none; 2 to 4 storeys with more than 200 m2 on a storey need manual; above 4 storeys automatic and manual. *For:* Healthcare buildings. *Caution:* None beyond SS 645 not being read. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1)
+- **SVC-D44 Warehouses.** One storey with more than 400 m2: manual (call points). 2 to 4 storeys with more than 200 m2 on a storey: manual. Above 4 storeys: automatic (detectors) and manual. Smaller: none, unless SCDF asks. *For:* Warehouses. *Caution:* SCDF's explanation to Cl. 6.3.1a.(1) asks later: over 2,000 m2 on one storey and over 1,000 m2 on 2 to 4. The owner chose the table, 27 December 2026 (it asks sooner). A qualified person should confirm which one holds. *Source:* SCDF Fire Code 2023, Table 6.3A, the lines for buildings nobody stays in
+- **SVC-D45 Schools.** Nobody sleeping there: one storey with more than 400 m2: manual; 2 to 4 storeys with more than 200 m2 on a storey: manual, and with more than 400 m2 automatic too; above 4 storeys: automatic and manual. With people sleeping: one storey, manual; 2 storeys or more, automatic and manual. *For:* Schools. *Caution:* The owner chose the table over SCDF's explanation, 27 December 2026, as it asks sooner: the explanation has none in a school of one storey, and none up to 400 m2 on 2 to 4. In one place the explanation asks for more, detectors on 2 to 4 storeys with more than 400 m2, and that is kept. SVC-D50 also asks for call points wherever there is an automatic alarm. A qualified person should confirm it. *Source:* SCDF Fire Code 2023, Table 6.3A, and for detectors over 400 m2 the explanation to Cl. 6.3.1a.(1)
+- **SVC-D46 Hospitals, clinics and care homes.** With people staying in: one storey needs a manual alarm, and a ward needs detectors too; 2 storeys or more need automatic and manual. With nobody staying in: one storey with more than 400 m2 needs manual; 2 to 4 storeys with more than 200 m2 on a storey need manual; above 4 storeys automatic and manual. *For:* Healthcare buildings. *Caution:* SCDF's explanation to Cl. 6.3.1a.(1) asks for none in one storey where nobody stays in, and for manual only where they do. The owner chose the table, 27 December 2026. A qualified person should confirm which one holds. SS 645 is not read. *Source:* SCDF Fire Code 2023, Table 6.3A and its note on wards
 - **SVC-D47 Places of public resort.** With guests staying in (a hotel): one storey needs a manual alarm; 2 storeys or more need automatic and manual. With nobody staying in: one storey up to 400 m2 needs none; 2 to 4 storeys with more than 200 m2 on a storey need manual; above 4 storeys automatic and manual. *For:* Hotels, restaurants, halls, sports and entertainment buildings. *Caution:* As SVC-D43 for one storey above 400 m2: the words do not say, and Table 6.3A was not read. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1)
 - **SVC-D48 More than one use in a building.** Where a building has more than one use, the strictest alarm rule among them covers the whole building. *For:* Mixed buildings. *Caution:* Homes above shops have rules of their own (Cl. 6.3.1b): sounders go to the shops, their common areas and the common areas of the two residential floors above. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1)
 - **SVC-D49 Nobody walks more than 30 m to a call point.** Put manual call points on every storey so that no person travels more than 30 m from anywhere in the building to reach one. *For:* Every building with a manual alarm. Car parks are left out, and roof gardens open to the sky if a sounder is near the exit stair. *Source:* SCDF Fire Code 2023, Cl. 6.3.3a and 6.3.3d
@@ -1010,6 +1139,8 @@ Not covered (no rule was sourced for these: say so and give no figure):
 - **SVC-D52 Where a sub panel goes.** Where there are sub panels, put them in the fire lift lobby, else the smoke-free lobby, else the protected stair, or at the main way into the area the alarm zone covers. *For:* Buildings with sub alarm panels. *Caution:* As above. *Source:* SCDF Fire Code 2023, Cl. 6.3.2e
 - **SVC-D53 How loud the alarm must be.** The bells or sounders give at least 65 dBA, or 5 dBA above any noise that lasts more than 30 seconds, whichever is more, in every part of the building where people normally are. *For:* Every building with a fire alarm. *Caution:* No spacing can be drawn from this alone. *Source:* SCDF Fire Code 2023, explanation to Cl. 6.3.5; Cl. 6.3.1b.(1) says the same for shops under homes, and not more than 120 dBA
 - **SVC-D54 Flashing alarms.** Flashing alarms go with the sounders, not instead of them, 2 m to 3 m above the floor. They are also needed where a person who cannot hear may be alone: closed toilet rooms, car park floors, lift lobbies. *For:* Every building with a fire alarm. *Source:* SCDF Fire Code 2023, Cl. 6.3.5c.(1) to (3)
+- **SVC-D55 Large floors in low buildings need detectors.** A building of 2 to 4 storeys with more than 4,000 m2 on a storey needs an automatic fire alarm (detectors). Splitting the floor into fire compartments does not take this away. With SVC-D50, it then needs call points too. *For:* Offices, shops, factories, warehouses, clinics, schools and places of public resort (purpose groups III to VIII), 2 to 4 storeys. Not buildings of one storey. Not homes. *Caution:* Table 3.2A has three figures: 4,000 m2 up to 24 m high, and 2,000 m2 for compartments below ground or above 24 m. SCDF's explanation uses 4,000 only. A 4 storey building over 24 m high is a question for a qualified person. Detector spacing is in SS 645, not read, so the app would say detectors are needed and not place them. *Source:* SCDF Fire Code 2023, Cl. 6.3.1a.(2) and its explanation · The 4,000 m2 is column (2) of Table 3.2A
+- **SVC-D56 Flashing alarms: inside closed cubicles, and in places of entertainment.** Besides the places in SVC-D54, put flashing alarms inside toilet cubicles whose partitions go up to full height, and in places of entertainment: dance halls, gaming outlets, internet cafes, arcades where headgear covers the ears, and wherever there are special sound or light effects. *For:* Every building with a fire alarm that has such cubicles or rooms. *Caution:* Ordinary cubicles with a gap at the top are not named. The clause names examples of entertainment, not a closed list; cinemas and theatres are my reading of "areas where sound and/ or special effects lighting systems are installed". *Source:* SCDF Fire Code 2023, Cl. 6.3.5c.(1)(a)(i) and (iv)
 - **SVC-D05 Ventilation is deemed satisfied by 5 % openings or SS 553 rates.** Ventilation for a room is deemed adequate if it has (a) natural ventilation through openable windows or openings with an effective open area of at least 5 % of the room's floor area, or (b) mechanical ventilation at the SS 553 rates, or (c) air-conditioning that meets the SS 553 ventilation rates and, for new non-residential buildings, the SS 553 MERV filter rating. Fixed louvres count as 50 % of their area; a sliding window counts as its fully open area. *For:* All buildings under the Building Control Regulations. Store rooms, private lift lobbies and walk-in wardrobes up to 6 m2 are exempt (G.2.3). *Caution:* The SS 553 rates themselves are in MEC-33 (Not read) and SVC-D06. *Source:* BCA Approved Document, Acceptable Solutions V7.08, cl. G.2.1, G.2.3, G.3.1, G.3.2.1 and its Note, pp. 25 to 26 of 62
 - **SVC-D07 Internal loads for a cooling and fresh air estimate.** For a first estimate of cooling load and outdoor air, take the office's occupants from ARC-04 and ARC-48 (office 10 m2 per person; meeting room 1.5 m2 per person). Take equipment (receptacle) load as 16 W/m2 for general offices and 22 W/m2 for computer-intensive offices, the reference figures BCA uses in energy models. Toilets and lobbies count no occupants; plant rooms and stores 30 m2 per person. *For:* Offices. Good practice (energy model reference values), not a design minimum. *Caution:* Heat gain per person, lighting load (SS 530, paid) and solar gain are not in this file. A cooling load from these figures is an estimate for the agent, not an engineer's calculation. *Source:* BCA Green Mark 2021 Energy Modelling Guideline R2 (effective 1 Jan 2024), item 3.1 Receptacle and Process Loads, p. 9; item 3.2 and Table 1 "Occupancy Load for Office Building", p. 22
 - **SVC-D09 Thermal control zones of not more than 100 m2.** For Green Mark points on thermal comfort, each temperature and air-speed control zone is not more than 100 m2, with controls that adjust the VAV box, fan coil, coil temperature or ceiling fan for that zone, covering at least 50 % (0.5 point) or 90 % (1 point) of regularly occupied spaces. *For:* Air-conditioned non-residential buildings seeking Green Mark. Good practice otherwise. *Source:* BCA Green Mark 2021, Health and Wellbeing Technical Guide R2, HW1.3a(i) Thermal Comfort, printed page 11
