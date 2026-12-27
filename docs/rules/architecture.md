@@ -32,14 +32,14 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 #### ARC-48 · More occupant load factors
 
-- **Rule:** Use the area for each person in the table below to work out occupant load. In a dormitory the sleeping area and the living area both count: a lounge inside it is part of it. In a student hostel, a staff hostel or staff quarters each room counts for 2 persons, or for one person to every 15 m2 where that is more. Toilets, corridors, lobbies, locker rooms and pantries are non-simultaneous and can be left out.
+- **Rule:** Use the area for each person in the table below to work out occupant load. In a dormitory the sleeping and the living area count, so a lounge inside it does. A room of a student or staff hostel or of staff quarters counts for 2 persons, or one to every 15 m2 where that is more. Toilets, corridors, lobbies, locker rooms and pantries are non-simultaneous and can be left out.
 - **Applies to:** All uses.
 - **Source:** SCDF Fire Code 2023, Table 1.4B, PDF pp. 24 to 30; cl. 2.2.4, PDF p. 35, for non-simultaneous areas; the live Chapter 1 tables page (marked "Updated 3 Sep 2026") for the dormitory and hostel lines as they stand since 1 Mar 2026; SCDF circular of 1 Sep 2025, 4th batch of amendments, item 17 and Annex C, effective 1 Mar 2026, which brought them in · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1 · https://info.corenet.gov.sg/docs/default-source/scdf-circulars/20250901_circular-amendments-to-fire-code-2023---4th-batch-of-amendments.pdf?sfvrsn=ffc2b8db_1
 - **Quote:** "Classroom ... Others 1.5", "Consultant room 5", "Gymnasium 3.5"; Dormitory 4.2: "or occupant load factor between 3.6m2/person and 4.2m2/person if permitted by the authority having jurisdiction (sleeping area & living area only, excluding toilet, etc.)"; "Hotel, Boarding house, Serviced apartment, Student hostel, Staff hostel/ quarter" 15: "min. 2 persons per room or 15m2/person, whichever OL is higher".
 - **Checked:** Read at source, added. The dormitory and hostel lines read again on 27 Dec 2026 on the live page and in the circular, corrected: the dormitory line said "bedroom area only", and the hostel line was missing.
 - **Status:** In use
-- **App check:** Sum room areas by use on each floor, divide by the factor, store as occupant load; skip non-simultaneous rooms. A lounge, common room or other living room on a floor with a dormitory counts at 4.2. A bedroom of a building named as a hostel or quarters for students or staff counts as the hostel line, and never for fewer than the beds drawn in it.
-- **Caution:** Barracks are counted as a dormitory, 4.2 m2, by the owner's decision of 27 Dec 2026: the table does not name them. The factor of 3.6 m2 gives more people and may only be used where SCDF allows it; the app does not use it. SCDF's hostel line also names hotels, boarding houses and serviced apartments: the owner has not been asked about those, and the app does not count their rooms by it.
+- **App check:** Sum room areas by use on each floor, divide by the factor, store as occupant load; skip non-simultaneous rooms. A lounge, common room or other living room on a floor with a dormitory counts at 4.2. A bedroom of a building named as a hostel or quarters for students or staff counts as the hostel line, and never for fewer than the beds drawn in it. The rooms of a hotel, boarding house or serviced apartment are not counted by it yet. The factor of 3.6 m2 gives more people and may only be used where SCDF allows it: the app does not use it.
+- **Caution:** Barracks count as a dormitory, 4.2 m2, by the owner's decision of 27 Dec 2026: the table does not name them. SCDF's hostel line also names hotels, boarding houses and serviced apartments, which are not settled here.
 - **Owner note:**
 
 | Space | m2 for each person |
@@ -59,8 +59,8 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 | Canteen and cafeteria | 1.5 |
 | Fast food outlet | 1 |
 | Gymnasium | 3.5 |
-| Dormitory | 4.2 (sleeping area and living area, without toilets and the like) |
-| Student hostel, staff hostel, staff quarters | 15, and at least 2 persons to a room |
+| Dormitory | 4.2 (sleeping and living area, no toilets) |
+| Student or staff hostel, staff quarters | 15, at least 2 to a room |
 | Lecture room | 1.5 |
 | Staff office | 10 |
 | Director or manager room | 15 |
