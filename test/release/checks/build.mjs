@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as liftCases} from '../../tools/lifts-suite.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as ruleCases} from '../../tools/rules-suite.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as liftCases} from '../../tools/lifts-suite.mjs';import {cases as occCases} from '../../tools/occ-suite.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as ruleCases} from '../../tools/rules-suite.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -46,6 +46,8 @@ export async function run(){
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
   /* the number of lifts, and rules ARC-48 and MEC-11 as brought up to date (27 Dec 2026) */
   try{for(const c of liftCases())R.push(row('b-lift-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-lift','the checks of the lifts run',false,String(e&&e.message||e)))}
+  /* how many people a room counts for: the app's figures against rules ARC-04 and ARC-48 as the rule file has them */
+  try{for(const c of occCases())R.push(row('b-occ-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-occ','the checks of how many people a room counts for run',false,String(e&&e.message||e)))}
   try{for(const c of homesCases())R.push(row('b-homes-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homes','the checks of the rules for homes run',false,String(e&&e.message||e)))}
   /* the list of floors changed: stairs, names, pins, the brief and a second window keep step (26 Dec 2026) */
   try{for(const c of floorCases())R.push(row('b-floors-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-floors','the checks of the list of floors run',false,String(e&&e.message||e)))}
