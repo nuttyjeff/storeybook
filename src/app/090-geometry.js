@@ -9,6 +9,7 @@ function bodyPlain(o){
   const w=o.w,d=o.d;
   if(ROUND_SHAPES.includes(o.shape))return[ellP(w/2,d/2)];if(o.shape==='star')return starBody(o);
   if(o.shape==='L'){const a=Math.min(o.a||Math.min(w,d)/2,w,d);return[rectP(-w/2,-d/2,w/2,-d/2+a),rectP(-w/2,-d/2+a,-w/2+a,d/2)]}
+  /* a corner sofa: a table stands in its crook (495-home-f-lounge.js) */if(o.shape==='hjlso'){const s=Math.min(900,d*0.48),q=Math.min(900,w*0.36);return[rectP(-w/2,-d/2,w/2,-d/2+s),rectP(w/2-q,-d/2+s,w/2,d/2)]}
   return[rectP(-w/2,-d/2,w/2,d/2)];
 }
 /* overall size of what the 3D model really occupies (eaves, door handles, partition feet, stair enclosure, paper tray, sink tap, bench screens).

@@ -64,7 +64,7 @@ function batchItems(group,THREE){T3.batched=0;/* a floor of furnished homes: 495
 /* fewer draw calls: the plain meshes of one item, grouped by material, become a single mesh per material.
    Each piece's face id survives as an index range, so painting one piece still works (see fidAt). */
 function mergeItemGroup(g,THREE){const by=new Map();
-  g.children.forEach(m=>{if(!m.isMesh||m.renderOrder||m.children.length||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal||m.material.transparent)return;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)});
+  g.children.forEach(m=>{if(!m.isMesh||m.renderOrder||m.children.length||m.userData.moves||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal||m.material.transparent)return;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)});
   by.forEach((list,material)=>{if(list.length<2)return;let nv=0,ni=0;const hasUv=list.every(m=>m.geometry.attributes.uv);
     list.forEach(m=>{const ge=m.geometry;nv+=ge.attributes.position.count;ni+=ge.index?ge.index.count:ge.attributes.position.count});
     const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni),ranges=[];let vo=0,io=0;const v=new THREE.Vector3(),nm=new THREE.Matrix3();
