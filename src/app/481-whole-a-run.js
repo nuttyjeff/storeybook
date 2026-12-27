@@ -52,7 +52,7 @@ async function wholeOn(run,steps){WHOLE.halt=null;await wholeGo(run,steps);if(TE
     if(TEAM.run!==run||teamBusy()||AI.busy)return;if(ctrl.signal.aborted){run.status='stopped';run.pause='stop';teamSave(run);wholeUI();return}wholeTake(run,w,true)}else wholeUI()}
 /* what goes with the finished building, its outside, sheets, report card and record, worked out in parts on a copy, so that putting it on screen is one short step. null: something changed or
    failed meanwhile, and wholeTake does it all itself */
-async function wholeReady(run,ctrl){const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
+async function wholeReady(run,ctrl){/* its card counts the drawings (a part of the app: 013-parts.js) */if(!partHere('draw'))await partGet('draw');const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
   try{const r=await breathe(runKeep(clone(run.plan),run),wholeReadyG(run,WHOLE.c),{stopped:()=>S!==s||PLAN_REV!==rev||TEAM.run!==run||TEAM.ctrl!==ctrl||ctrl.signal.aborted,round:f=>{f();rev=PLAN_REV}});
     /* the last part and the showing are two turns: long enough for the page's own timers */await new Promise(r=>setTimeout(r,25));
     return r&&S===s&&PLAN_REV===rev?Object.assign(r.out,{plan:r.plan,S:s,rev}):null}catch(e){console.error(e);return null}}
