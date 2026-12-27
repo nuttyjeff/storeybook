@@ -16,7 +16,7 @@ function* breathRun(cmds,got){const s1=clone(S);got=got||[];got.parts=got.parts|
     const w=B.want,res={key:w.key};ivPlan(w.plan);archWalkKept.clear();try{const g=archPlanG(...w.args);for(;;){const q=g.next();if(q.done){res.out=q.value;break}yield}}catch(e){res.err=e}got.push(res);ivPlan(clone(s1));yield}}
 /* the same for work that has parts of its own: a run of duct or pipe found on a floor, a system laid out on it. What a part gave is kept; when a turn has lasted BREATH_MS.turn and has done
    something new, the work gives up, the page has its turn, and the work is run again from the start with those parts ready. keep and back: what the part did to the plan besides what it gives. same: what it gave is only read, so it need not be copied */
-function breathPart(name,fn,keep,back,same){const B=BREATH;if(!B||!B.parts)return fn();const h=B.parts[B.n];if(h&&h.name===name&&h.whole){B.n++;const q=same?h.out:structuredClone(h.out);if(back)back(structuredClone(h.kept),q);return q}
+function breathPart(name,fn,keep,back,same){const B=BREATH;if(!B||!B.parts)return fn();const h=B.parts[B.n];if(h&&h.name===name&&h.whole){B.n++;const q=same?h.out:structuredClone(h.out);if(back)back(structuredClone(h.kept),q);/* going through what is ready does not use up the turn, up to one turn more: late in a long piece of work it took all of it, and every turn gave one new part */if(!B.new&&B.t){B.t0=B.t0||B.t;B.t=Math.min(performance.now(),B.t0+BREATH_MS.turn)}return q}
   if(B.more||B.new&&!B.ready&&performance.now()-B.t>(B.deep?BREATH_MS.deep:BREATH_MS.turn)){B.more=true;throw new Error('worked in parts')}
   const at=B.n;let out;B.deep=(B.deep||0)+1;try{out=fn()}finally{B.deep--}if(B.more)throw new Error('worked in parts');/* the parts inside it are no longer needed */B.parts.length=at;B.parts.push({name,whole:true,out:same?out:structuredClone(out),kept:keep?structuredClone(keep()):null});B.n=at+1;B.new=true;return out}
 /* fn reads the plan and gives an answer: run in parts */
@@ -36,7 +36,13 @@ async function breathStep(run,cmds,stopped){const got=[];if(!cmds.some(c=>/^(?:p
 const breathReady=(got,fn)=>{const was=BREATH;BREATH=got&&(got.length||got.parts&&got.parts.length)?{got,i:0,want:null,ready:true,parts:got.parts,n:0}:null;try{return fn()}finally{BREATH=was}};
 /* the design review in parts. plan: a copy, or a plan nobody else holds. Gives what drvRunAll gives, or null when stopped */
 const breathReview=async(plan,o)=>{const r=await breathe(plan,(function*(){drvTouch();return yield*drvRunG()})(),Object.assign({most:BREATH_MS.turn},o));return r&&r.out};
-/* the plan on screen looked over again without holding the page. An edit, another plan or a design run in the meantime ends it: the Review tab then says that the plan has changed, as it has */
-async function drvSoon(){const me=DRV.soon={S};try{return await drvSoonIn()}finally{if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
-async function drvSoonIn(){const s=S;let rev=PLAN_REV;const r=await breathReview(clone(S),{stopped:()=>S!==s||PLAN_REV!==rev||teamBusy()||AI.busy,round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});
-  if(!r||S!==s||PLAN_REV!==rev)return false;DRV.res=r;drvMark();DRV.soon=null;drvPanel();drvBadge();return true}
+/* the plan on screen looked over again without holding the page. A change to the plan or another plan on screen ends it: the Review tab then says that the plan has changed, as it has.
+   A change is what drvSig sees. PLAN_REV also counts work on a copy (the marks of the brief that the Review tab shows, the consultants' notes) and pressing Accept, which change nothing: on a slow
+   computer these came while it was still looking, ended it, and the tab said "the plan has changed" of a building nobody had touched (26 Dec 2026).
+   wait: when the assistant is set to work meanwhile, it begins again once that is over, if the plan is still as it was. Who asks while one is going on (the consultants' notes) is given that one's
+   answer: two at once took twice as long */
+async function drvSoon(wait){const at=DRV.soon;if(!wait&&at&&at.S===S&&at.p&&!teamBusy()&&!AI.busy)return at.p;const me=DRV.soon={S};me.p=new Promise(r=>{me.end=r});let ok=false;try{return ok=await drvSoonIn(me,wait)}finally{me.end(ok);if(DRV.soon===me){DRV.soon=null;drvPanel()}}}
+async function drvSoonIn(me,wait){const s=S,busy=()=>teamBusy()||AI.busy;for(;;){const sig=me.sig=drvSig(),cost=drvCostSig();let rev=PLAN_REV;const same=()=>{if(S!==s)return false;if(PLAN_REV!==rev){if(drvSig()!==sig)return false;rev=PLAN_REV}return true};
+  const r=await breathReview(clone(S),{stopped:()=>busy()||!same(),round:f=>{const mine=WHOLE.rev===PLAN_REV;f();if(mine)WHOLE.rev=PLAN_REV;rev=PLAN_REV}});if(!same())return false;
+  if(r){DRV.res=r;drvMark();/* a rate typed meanwhile: the cost lines are written again */if(DRV.cost!==cost){DRV.cost=cost;DRV.S=null}DRV.soon=null;drvPanel();drvBadge();return true}
+  if(!wait)return false;me.end(false);while(busy()){await new Promise(r=>setTimeout(r,300));if(!same())return false}}}

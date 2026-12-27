@@ -30,11 +30,11 @@ function computeClash(moving){svcClashDirty=true;
 const fs=px=>px/V.k;
 /* site: grass inside a closed fence, roads with a centre line, fences with posts */
 function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
-  S.objs.filter(o=>o.t==='wall'&&o.site&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
+  S.objs.filter(o=>o.t==='wall'&&o.site&&!isPaving(o)&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
     if(o.site==='boundary'){if(o.pts.length>=3)f+=siteBndSVG(o,on);return}
     if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col||o.sp?` style="${o.col?`stroke:${o.col};`:''}${o.sp?'stroke-linecap:butt':''}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
-  return g+r+f}
+  /* paths and paved areas lie on the grass and under the roads (471-paths.js) */return g+pvSVG(false)+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */
   const w=o.w,d=o.d,hw=w/2,hd=d/2;let s='';
   switch(o.shape){
@@ -80,13 +80,14 @@ function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.j
     case 'riser':s=svcRiserSVG(o);break;
     case 'beam':s=beamSVG(o);break;
     case 'dsp':case 'ddf':case 'drg':case 'deg':case 'dvl':case 'dco':case 'dft':s=devSVG(o);break;
+    case 'fhr':case 'fex':case 'fcp':case 'fbl':case 'fsd':case 'fap':case 'flv':case 'fbi':s=fireSVG(o);break;
     case 'esk':case 'edt':case 'erd':case 'edc':s=elecSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
 function itemLabel(o){
-  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o)||kitQuiet(o))return o.label||'';if(isBeam(o))return'';
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o)||fireItem(o)||kitQuiet(o))return o.label||'';if(isBeam(o))return'';
   /* tanks and pumps the plant step drew: the room's short name says what they are (465-mech-plant.js) */if(typeof plantQuiet==='function'&&plantQuiet(o))return'';if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
@@ -121,7 +122,7 @@ function draw(){
     }
     if(LY('walldims')&&(P.dims==='all'||sel.has(o.id))){const ccw=polyArea(o.pts)<0;for(let i=0;i<o.pts.length;i++){const a=o.pts[i],e=o.pts[(i+1)%o.pts.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L*k<40)continue;let nx=(e[1]-a[1])/L,ny=-(e[0]-a[0])/L;if(ccw){nx=-nx;ny=-ny}const off=fs(12)+(P.wall/2);const mx=(a[0]+e[0])/2+nx*off,my=(a[1]+e[1])/2+ny*off;let ang=Math.atan2(e[1]-a[1],e[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;an+=`<text class="edge-lbl" font-size="${fs(10.5)}" text-anchor="middle" dominant-baseline="central" transform="translate(${mx} ${my}) rotate(${ang})">${fmt(L)}</text>`}}
   });
-  rs=siteSVG()+rs+ro+formSVG()+siteBadSVG();
+  rs=siteSVG()+rs+(LY('site')?pvSVG(true):'')+ro+formSVG()+siteBadSVG();
   if(LY('walls'))S.objs.filter(o=>o.t==='wall'&&!o.site).forEach(o=>{
     if(!o.pts||o.pts.length<2)return;
     const d='M'+wallPathPts(o).map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':'');
@@ -148,7 +149,7 @@ function draw(){
   S.objs.filter(o=>{if(o.t!=='item'||!visible(o))return false;if(_cv&&!sel.has(o.id)&&!(drag&&drag.orig&&drag.orig.some&&drag.orig.some(q=>q&&(q.id===o.id||q[0]===o.id)))){let q;try{q=objBox(o)}catch(e){q=null}if(q&&(q.x1<_cv.x0||q.x0>_cv.x1||q.y1<_cv.y0||q.y0>_cv.y1))return false}return true}).sort((a,b)=>zOf(a)-zOf(b)).forEach(o=>{
     const tr=`translate(${o.x} ${o.y}) rotate(${o.r||0})${o.flip?' scale(-1 1)':''}`;
     if(isCeil(o)&&LY('cover')){if(isCCTV(o)){const cp=cctvPoly(o,camWalls);zs+=`<path class="cctv-fov${sel.has(o.id)?' on':''}" d="M${cp.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;}else if(o.cov>0)zs+=`<circle class="cov" cx="${o.x}" cy="${o.y}" r="${o.cov}"/>`}
-    if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="${tr}" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
+    if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
     {const gs=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${doorHit(o)}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;/* a device is drawn after the service runs, so it is on top of its run and is what a click there picks */if(isDev(o)&&!isDevFloor(o))devG+=gs;else is+=gs}
     const lb=itemLabel(o);

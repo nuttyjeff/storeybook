@@ -8,7 +8,7 @@
                                taper where two sizes meet in line.
    DRAWING VALUES, NOT RULES: the colours and sizes are chosen for the look. They are not a pipe identification code and not fitting sizes from any
    standard. Like the supports, none of it is on the plan, in the clash check or in the headroom check. */
-const SVC_FIN={sa:'#c6ccd1',ra:'#b3bac0',ea:'#9fa6ac',chw:'#4b535b',spm:'#9c231d',spb:'#9c231d',dw:'#8f5a41',dr:'#8b9095',ct:'#aab1b7',tr:'#c2c6c9',dt:'#aab1b7'};
+const SVC_FIN={sa:'#c6ccd1',ra:'#b3bac0',ea:'#9fa6ac',chw:'#4b535b',spm:'#9c231d',spb:'#9c231d',drm:'#b3261e',wrm:'#b3261e',dw:'#8f5a41',dr:'#8b9095',ct:'#aab1b7',tr:'#c2c6c9',dt:'#aab1b7'};
 const SVC_METAL=['sa','ra','ea','dw','ct','tr','dt'];
 const SVC_REAL={flare:110,flareLen:160,taper:300,tray:14,cable:15};
 const svcFinOn=()=>LY('sv_fin');

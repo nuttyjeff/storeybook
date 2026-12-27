@@ -2,6 +2,27 @@
 
 Newest first. One entry per unattended run.
 
+## 27 Dec 2026, 02:25 Singapore time (night run)
+
+- **Merged to main tonight: nothing.** The bug-hunt fixes touch saved plans, so by the owner's rule they need the full test first. They were pushed to the working branch for the owner's PC to test. No result yet.
+- **Live:** 6.0.0. The owner's PC passed all 38 of its test jobs on it.
+- **Reviewed:** the bug-hunt fixes. 31 further faults found by agents who did not write them; all 31 mended. Left: two windows changing one plan within the same second (7 of 60 random sessions came out wrong, 2 lost something), and an office over shops can put desks on the shop floor.
+- **Four new condominium kits drawn from forms read by hand:** homes 462 of 462, 399 of 399, 566 of 596, 1,256 of 1,268. The outside still looks poor: 45, 30, 20 and 25 of 100.
+- **Planned:** the five AI agents and their tools, in eight slices; the app organised again, in seven slices. The layout goes to the owner as pictures before it is built.
+- **Being built, not merged:** the parts joined for 6.1.0; options on a plot, fire protection and detailed sheets; the outside of condominiums; the AI reading a sales kit; exact tools and an honest finish.
+- **Blocked:** nothing. Eight sets of work share one small machine, so no new item was started.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Open decisions: 5.** AG1 matters most: how a whole building arrives.
+
+## 26 Dec 2026, 22:40 (evening, owner in the conversation)
+
+- **Merged to main:** PR 107, the version of 5.2.0 to be released. Tried on the preview: desktop, emulated phone and a stand-in for Claude, no errors. Not tried: a real Claude, a real iPhone or iPad, Safari.
+- **Tested:** 13 of 15 groups pass here, seven of them after a rerun. The two speed groups fail here on a busy machine and pass on the owner's PC. PC: 37 of 39 jobs; the opening scene fails four checks there (not explained), and an iPad layout job crashed once and passed alone.
+- **Found:** 169 faults in a hunt over the whole app. Mended on `ws/next`, except those in the backlog; under review. 28 of the 30 saving and drawing cases that could be compared also fail on live 5.1.1; one, the wall thickness with two windows open, is new in 5.2.0.
+- **Built, not merged:** the 3D view sends 203 pieces a frame for the condo (was 5,251), paths and paved areas, no walking off a floor's edge, quicker AI changes on tall buildings.
+- **Decided by the owner:** test by what changed for main, in full before a release.
+- **Blocked:** 5.2.0 waits for the owner's own Claude test, or their word to skip it. No decision is open.
+
 ## 26 Dec 2026, 16:50 Singapore time
 
 **Merged to main (not live): PR 106, version 5.2.0.** The assistant as Chat, Consultants and Connection, five ways to connect, five AI consultants, questions first for a pasted plan, a switch for each linked AI that moves the view, and the fixes for lost work.

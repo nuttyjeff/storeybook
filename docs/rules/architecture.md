@@ -168,6 +168,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, corrected: the first draft said "a workers' dormitory has no more than 20 persons on any storey" (that exception is for temporary workers' quarters only) and did not have the 24 m to 60 m single-stair case.
 - **Status:** In use
 - **App check:** Count exit staircases reachable from each storey; flag fewer than two unless an exception applies.
+- **Homes:** The openings are also at least 1.2 m high, on opposite sides, and clear from the parapet up. Several openings on a side count if each is at least 1 m wide by 1.2 m high and they add up to 2 m. See HOM-04.
 - **Owner note:**
 
 | Case | Conditions for one exit staircase |
@@ -197,6 +198,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, added.
 - **Status:** In use
 - **App check:** Straight-line distance between the furthest door edges of two exits against half (or one third) of the floor diagonal, and 7 m.
+- **Homes:** On a floor of flats, take half the diagonal of the protected lobby, corridor or external corridor, not of the whole building; still never less than 7 m (cl. 2.3.12b.(3)). See HOM-09.
 - **Owner note:**
 
 #### ARC-01 · Exit door clear width
@@ -386,6 +388,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, added.
 - **Status:** In use
 - **App check:** Riser and tread from stair geometry; landing spacing; headroom.
+- **Homes:** Rooms also have a ceiling at least 2.4 m above the floor. Corridors, lobbies, bathrooms and dropped beams or ducts are let off, but keep the 2.0 m. See HOM-61.
 - **Owner note:**
 
 ### Fire engine access
@@ -806,6 +809,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, corrected: the first draft said "measure to the edge of the structural slab".
 - **Status:** In use
 - **App check:** Total GFA (half wall thickness, curtain wall to mid-glass, minus voids) divided by site area.
+- **Homes:** Land to be given up for a road or a drain may still count in the site area for this sum, but not for site coverage or the least site area. The plot ratio is the most allowed, not a promise. See HOM-29, HOM-30 and HOM-47.
 - **Owner note:**
 
 #### ARC-58 · Bonus GFA cap
@@ -928,6 +932,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Caution:** Common boundary setbacks rise with storey height (URA Table 2); not transcribed.
 - **Status:** In use
 - **App check:** Residential road buffer: distance from road reserve line to external wall.
+- **Homes:** The setback from the neighbour's boundary is now read, with its whole table. See HOM-49, and HOM-50 beside a Good Class Bungalow Area.
 - **Owner note:**
 
 | Road and building height | Road buffer (green buffer) |
@@ -962,6 +967,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, confirmed.
 - **Status:** In use
 - **App check:** Distance from road reserve line or common boundary to external wall.
+- **Homes:** A car park with flats or a condominium has its own road setback: 15 m from a Category 1 road and 7.5 m from a Category 2 road, 5 m of each green. On Category 3 to 5 roads and slip roads it follows the main use of the site, so the road buffer for homes (ARC-64), 3 m of it green. The 6 m and 4.5 m to a neighbour are the same. URA, Flats and Condominiums, Building Setback from Boundary, Tables 4 and 5 (last updated 30 November 2026) · https://www.ura.gov.sg/guidelines/development-control/development-control-handbooks/residential/flats-condominiums/setback/
 - **Owner note:**
 
 ### Sanitary provision
@@ -1091,3 +1097,4 @@ Still not sourced. Do not let the AI fill these from general knowledge.
 ## Change log
 
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
+- 26 Dec 2026 · Homes only: a "Homes" line added to ARC-45, ARC-03, ARC-64, ARC-34, ARC-51, ARC-32, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.

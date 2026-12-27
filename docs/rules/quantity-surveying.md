@@ -135,6 +135,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Status:** In use
 - **App check:** Tag strata uncovered areas and AC ledges and add them to GFA.
 - **Caution:** Developers may keep AC ledges as common property and exclude them. The live handbook Ledges page (last updated 26 November 2026) now exempts non-strata AC ledges up to 3.0 m wide (Appendix 2 said 2 m).
+- **Homes:** A ledge that is common property is left out up to 3.0 m from the outside wall, and only the part beyond counts. A ledge sold with the home counts in full. See HOM-42.
 - **Owner note:**
 
 #### QS-04 · Voids left out of strata area
@@ -906,3 +907,4 @@ How the app could compute it (unchanged from the draft except where marked):
 - 11 Dec 2026 · Owner's decision recorded: no GST line in the app's cost estimate; the app is to relabel its current area as construction floor area and add a URA GFA basis.
 - 11 Dec 2026 · The app now reports construction floor area and URA GFA side by side; exclusions go by room name pending the owner's decision above.
 - 22 Dec 2026 · Owner's decision C6: old rates are adjusted by BCA's tender price index and both figures shown. Added QS-I15. QS-I07: 2Q and 3Q 2026 added and 1Q 2026 corrected from 140.2 to 140.3, read at BCA's sheet of 27 November 2026; the table now gives BCA's sheet date and the date read for every row.
+- 26 Dec 2026 · Homes only: a "Homes" line added to QS-03, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.

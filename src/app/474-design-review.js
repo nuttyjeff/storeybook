@@ -20,7 +20,7 @@ var REVIEW_CHECKS=REVIEW_CHECKS||[];
 const DRV_DISC=[['arch','Architecture'],['struct','Structure'],['mech','Mechanical'],['elec','Electrical'],['plumb','Plumbing'],['fire','Fire protection'],['cost','Cost']];
 const DRV_DN=Object.fromEntries(DRV_DISC),DRV_SEV={must:'Must fix',should:'Should fix',note:'Note'},DRV_SEVN={must:0,should:1,note:2};
 /* which discipline each services system belongs to */
-const DRV_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',ct:'elec',tr:'elec',dt:'elec',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire'};
+const DRV_SYS={sa:'mech',ra:'mech',ea:'mech',chw:'mech',ct:'elec',tr:'elec',dt:'elec',dw:'plumb',dr:'plumb',spm:'fire',spb:'fire',drm:'fire',wrm:'fire'};
 const DRV_NOTE='Advisory only. A qualified person must check the design.';
 const DRV={key:'',res:null,rev:0,eg:new Map()};
 const drvSysDisc=o=>{if(!o)return'mech';try{return DRV_SYS[isDev(o)?devSysOf(o):svcSys(o)]||'mech'}catch(e){return'mech'}};
@@ -125,7 +125,7 @@ function drvGapFloor(list){const{out:L0}=svcCcSolids(),L=[],mx=Math.max(...list.
 /* ================= the review ================= */
 const drvKey=()=>svcCcKey()+'|'+DRV.rev+'|'+(migCfg().on?1:0)+'|'+REVIEW_CHECKS.length;
 /* in parts, one check at a time, for work that lets the page live (480-interview-g-breathe.js); drvRunAll does them in one go */
-const drvRunAll=only=>archAll(drvRunG(only));
+const drvRunAll=only=>{syncFloorOut(S);return floorsOnce(()=>archAll(drvRunG(only)))};
 function* drvRunG(only){const t0=performance.now(),C=drvCtx(),by=new Map(),one=[],ran=[],failed=[],sevOk=s=>DRV_SEVN[s]!=null;
   for(const K of REVIEW_CHECKS){if(only&&!only(K))continue;yield;let L;try{L=K.run(C)||[]}catch(e){console.error(e);failed.push(K.id);continue}ran.push(K.id);
     L.forEach(i=>{if(!i||!i.text)return;const x=Object.assign({rule:'',floor:'',lid:'',ids:[],at:null,fix:null},i,{check:K.id});if(!DRV_DN[x.disc])x.disc=DRV_DN[K.disc]?K.disc:'arch';if(!sevOk(x.sev))x.sev='should';x.text=String(x.text);x.ids=(Array.isArray(x.ids)?x.ids:[]).map(String);drvNorm(C,x);
@@ -142,7 +142,7 @@ function drvSig(){if(!S)return'';ensureBld(S);syncFloorOut(S);const r=S.rv||{},p
 const drvUse=()=>{try{return[archUseKnown({})||'',sprNow().up?1:0]}catch(e){return''}};
 const drvCostSig=()=>JSON.stringify(S.cost||0);
 function drvStale(){if(!DRV.res)return true;const k=drvKey();if(DRV.S===S&&DRV.key===k)return false;if(DRV.oldS===S&&DRV.old===k)return true;
-  if(drvSig()!==DRV.sig){DRV.old=k;DRV.oldS=S;return true}if(DRV.cost!==drvCostSig())drvCostAgain();DRV.key=k;DRV.S=S;return false}
+  const g=drvSig();if(g!==DRV.sig){DRV.old=k;DRV.oldS=S;DRV.oldSig=g;return true}if(DRV.cost!==drvCostSig())drvCostAgain();DRV.key=k;DRV.S=S;return false}
 const drvMark=()=>{DRV.key=drvKey();DRV.S=S;DRV.old='';DRV.oldS=null;DRV.sig=drvSig();DRV.cost=drvCostSig()};
 /* only a rate, a range or the budget was changed: the cost lines are written again, the rest of the review stands */
 function drvCostAgain(){const cost=K=>K.disc==='cost',ids=new Set(REVIEW_CHECKS.filter(cost).map(K=>K.id)),N=drvRunAll(cost);DRV.res=Object.assign({},DRV.res,{all:DRV.res.all.filter(i=>!ids.has(i.check)).concat(N.all),failed:DRV.res.failed.filter(k=>!ids.has(k)).concat(N.failed)});DRV.cost=drvCostSig()}
@@ -164,7 +164,7 @@ const drvAiDisc=v=>{if(v==null||v==='')return null;const s=String(v).trim().toLo
    A plan nobody has reviewed has no rv, and is saved as before. Everything read from a file goes through rvClean (060-migrations.js): numbers in range,
    text cut to length, ids with no markup. It is called while the app starts, so it uses nothing declared above */
 function rvClean(v){if(!v||typeof v!=='object'||Array.isArray(v))return undefined;const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)),str=(s,n)=>String(s==null||typeof s==='object'?'':s).slice(0,n),key=s=>str(s,160).replace(/[^\w.:-]/g,'_'),int=(n,a,b,d)=>{n=typeof n==='number'?n:NaN;return isFinite(n)?Math.max(a,Math.min(b,Math.round(n))):d};
-  const SY=['sa','ra','ea','chw','spm','spb','dw','ct','tr','dt'],DD=['arch','struct','mech','elec','plumb','fire','cost'],disc=d=>DD.includes(d)?d:'arch',sev=s=>s==='must'||s==='note'?s:'should',out={};
+  const SY=['sa','ra','ea','chw','spm','spb','drm','wrm','dw','ct','tr','dt'],DD=['arch','struct','mech','elec','plumb','fire','cost'],disc=d=>DD.includes(d)?d:'arch',sev=s=>s==='must'||s==='note'?s:'should',out={};
   if(v.prio&&typeof v.prio==='object'){const p={};SY.forEach(k=>{const n=v.prio[k];if(typeof n==='number'&&n>=0&&n<=5&&n===Math.round(n)&&n!==3)p[k]=n});if(Object.keys(p).length)out.prio=p}
   if(v.gap&&typeof v.gap==='object'){const L=arr(v.gap.list).filter(g=>(g.a==='*'||g.a==='dr'||SY.includes(g.a))&&(g.b==='*'||g.b==='dr'||SY.includes(g.b))).slice(0,40).map(g=>({a:g.a,b:g.b,mm:int(g.mm,0,5000,0)}));if(L.length||v.gap.on)out.gap={on:v.gap.on?1:0,list:L}}
   const uniq=L=>{const s=new Set();return L.filter(x=>x.id&&!s.has(x.id)&&s.add(x.id))};

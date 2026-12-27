@@ -298,6 +298,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, confirmed.
 - **Status:** In use
 - **App check:** Over 24 m, flag each internal stair without an external wall opening as "pressurised, with smoke-stop lobby".
+- **Homes:** Not for flats. The Fire Code leaves residential blocks out of this rule (cl. 2.3.3d.(8)). Every exit stair in flats has natural air from fixed openings; fans are allowed only for a stair that is also a storey shelter. See HOM-06.
 - **Owner note:**
 
 #### MEC-44 · Smoke-stop lobby above 24 m
@@ -310,6 +311,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Status:** In use
 - **App check:** Over 24 m, flag each internal stair without an external wall opening as "pressurised, with smoke-stop lobby".
 - **Caution:** Read in the Fire Code's explanatory notes to Cl.7.2.1a., not the clause text itself. Owner to decide if an explanatory note is enough for the app to flag.
+- **Homes:** Flats may not use a lobby aired by fans (cl. 2.2.13b.(7)(b)). The lobby has natural air or is cross-ventilated. See HOM-03, and HOM-04 for a single stair above 24 m.
 - **Owner note:**
 
 #### MEC-13 · Basement smoke control
@@ -853,3 +855,4 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 ## Change log
 
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
+- 26 Dec 2026 · Homes only: a "Homes" line added to MEC-12, MEC-44, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.

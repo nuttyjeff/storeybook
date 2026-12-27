@@ -4,7 +4,7 @@
    "edited" and left the room as it was.
    The limits are the ones of the boxes in Details, or sizes no building has: none of them is a building rule. */
 /* the kinds of thing, as a person would name them */
-const AI_KINDS={room:o=>o.t==='room',wall:o=>o.t==='wall'&&!o.site,road:o=>o.t==='wall'&&o.site==='road',fence:o=>o.t==='wall'&&o.site==='fence',text:o=>o.t==='text',
+const AI_KINDS={room:o=>o.t==='room',wall:o=>o.t==='wall'&&!o.site,road:o=>o.t==='wall'&&o.site==='road',fence:o=>o.t==='wall'&&o.site==='fence',path:o=>isPaving(o)&&o.site==='path',paved_area:o=>isPaving(o)&&o.site==='paved',text:o=>o.t==='text',
   door:o=>o.t==='item'&&/^door/.test(o.shape||''),window:o=>o.t==='item'&&isWin(o),stair:o=>o.t==='item'&&o.shape==='stair',lift:o=>o.t==='item'&&o.shape==='lift',column:o=>o.t==='item'&&isCol(o),beam:o=>isBeam(o),
   'L-desk':o=>o.t==='item'&&o.shape==='L',carpentry:o=>isCarp(o),riser:o=>isRiser(o),run:o=>o.t==='trunk',item:o=>o.t==='item'};
 const aiIs=(o,kinds)=>!!o&&kinds.split(', ').some(k=>AI_KINDS[k]&&AI_KINDS[k](o)),aiKindName=o=>Object.keys(AI_KINDS).find(k=>AI_KINDS[k](o))||'thing of this kind';
@@ -19,6 +19,9 @@ const AI_SETS=[
   {k:'d',on:'item',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'d',v),say:'depth, mm'},
   {k:'h',on:'item, wall, fence, run',t:'num',lo:1,hi:1e6,put:(o,v)=>aiSizePut(o,'h',v),say:'height, mm'},
   {k:'thickness',on:'wall, fence',t:'num',lo:50,hi:2000,f:'th',say:'thickness of the wall, mm'},
+  {k:'thickness',on:'path',t:'num',lo:100,hi:100000,f:'th',say:'width of the path, mm'},
+  {k:'finish',on:'path, paved_area',t:'text',n:30,put:(o,v)=>{const f=pvFinWord(v);if(!f)throw new Error(`finish must be one of ${Object.keys(PV_FIN).join(', ')}`);o.fin=f;delete o.col},say:`what it is made of: ${Object.keys(PV_FIN).join(', ')}`},
+  {k:'covered',on:'path',t:'yes',put:(o,v)=>{if(v)o.cov=o.cov||PV.cover;else delete o.cov},say:'a flat roof on posts over the path'},
   {k:'thickness',on:'road',t:'num',lo:1000,hi:100000,f:'th',say:'width of the road, mm'},
   {k:'sill',on:'window',t:'num',lo:0,hi:20000,f:'sill',say:'height of the sill above the floor, mm'},
   {k:'leg',on:'L-desk',t:'num',lo:0,hi:10000,f:'a',say:'depth of the return, mm'},
@@ -51,7 +54,7 @@ const aiBldKey=()=>JSON.stringify(Object.assign({},S.bld,{typical:0,cores:0,roof
 const aiPick=(k,v,L)=>v==null||L.some(q=>q[0]===v)?'':`no ${k} called ${JSON.stringify(String(v).slice(0,30))}: there is ${L.map(q=>q[0]).join(', ')}`;
 function aiBldNo(c,floor){const no=[aiPick('facade',c.facade,FACADES),aiPick('roof',c.roof,ROOFS),aiPick('terrace',c.terrace,TERRACES),aiPick('terrace_top',c.terrace_top,TERRACE_TOPS),aiPick('parapet_style',c.parapet_style,PAR_STYLES),
     c.crown==null||c.crown===false?'':aiPick('crown',typeof c.crown==='string'?c.crown:c.crown.kind,CROWNS),c.pitch!=null&&!(+c.pitch>=1&&+c.pitch<=60)?'pitch must be from 1 to 60 degrees':'',
-    c.facade_colour!=null&&!(+c.facade_colour>=0&&+c.facade_colour<FAC_COLS.length)?`facade_colour must be a number from 0 to ${FAC_COLS.length-1}`:''].concat(['ceiling','void','slab','slabB1','parapet','roofSlab'].map(k=>c[k]!=null&&!(aiNum(c[k],-1)>=0)?`${k} must be a size in mm`:'')).filter(Boolean);
+    c.facade_colour!=null&&!(+c.facade_colour>=0&&+c.facade_colour<FAC_COLS.length)?`facade_colour must be a number from 0 to ${FAC_COLS.length-1}`:''].concat(['ceiling','void','slab','slabB1','parapet','roofSlab'].map(k=>c[k]!=null&&!(aiNum(c[k],-1)>=0)?`${k} must be a size in mm`:k==='ceiling'&&c[k]!=null&&aiNum(c[k],0)<1000?`ceiling must be 1,000 mm or more, floor to ceiling (sizes are in mm)`:''),floor&&c.floor_to_floor!=null?(l=>{const m=l?1000+lvVal(S.bld,l,'void')+slabAbove(S.bld,S.bld.levels.indexOf(l)):1000;return aiNum(c.floor_to_floor,0)>=m?'':`floor_to_floor must be ${fmt(m)} mm or more: a ceiling at 1,000, the void and the slab above (sizes are in mm)`})(aiLevelByName(c.floor)):'').filter(Boolean);
   /* a colour is a floor's, a room's or an option of the facade; and a floor of its own goes back to the typical layout by its own command */if(!floor&&c.facade_colour!=null)no.push('facade_colour is for a floor or a room. For the whole building put "col" in facade_options, under the facade\'s name');
   const O=c.facade_options;if(O&&typeof O==='object')Object.keys(O).forEach(kind=>{const D=FACADE_OPTS[kind],src=O[kind];if(!D){no.push(`facade_options has no facade called ${JSON.stringify(kind.slice(0,30))}`);return}if(!src||typeof src!=='object')return;
     Object.keys(src).forEach(k=>{if(k==='walk_sides'&&D.some(d=>d[0]==='walk'))return;const d=D.find(q=>q[0]===k),v=+src[k];if(!d)no.push(`${kind} has no option ${JSON.stringify(k.slice(0,30))}: it has ${D.map(q=>q[0]).join(', ')}`);else if(!(isFinite(v)&&v>=d[2]&&v<=d[3]))no.push(`${kind} ${k} must be from ${d[2]} to ${d[3]}`)})});return no}

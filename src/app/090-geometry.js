@@ -2,7 +2,10 @@
 function rotPt(x,y,cx,cy,deg){const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),dx=x-cx,dy=y-cy;return[cx+dx*c-dy*s,cy+dx*s+dy*c]}
 const rectP=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 function ellP(rx,ry,n){const p=[];n=n||20;for(let i=0;i<n;i++){const t=i/n*Math.PI*2;p.push([Math.cos(t)*rx,Math.sin(t)*ry])}return p}
-function bodyLocal(o){
+/* a mirrored item (flip) is drawn mirrored in x: what is not the same on both sides is given so here, for the clash check, the exits, the sheets and 3D alike (26 Dec 2026: the bare corner of a mirrored L desk was tested as the desk) */
+const mirL=(o,z)=>o.flip&&(o.shape==='L'||o.shape==='rack')?z.map(p=>p.map(q=>[-q[0],q[1]]).reverse()):z;
+function bodyLocal(o){return mirL(o,bodyPlain(o))}
+function bodyPlain(o){
   const w=o.w,d=o.d;
   if(ROUND_SHAPES.includes(o.shape))return[ellP(w/2,d/2)];if(o.shape==='star')return starBody(o);
   if(o.shape==='L'){const a=Math.min(o.a||Math.min(w,d)/2,w,d);return[rectP(-w/2,-d/2,w/2,-d/2+a),rectP(-w/2,-d/2+a,-w/2+a,d/2)]}
@@ -24,7 +27,8 @@ function envOf(o){const w=num(o.w,0),d=num(o.d,0),hw=w/2,hd=d/2,H=num(o.h,0),nm=
   /* a tilted bullet camera hangs lower than its own height */let under=null;if(o.shape==='cctvb'){const t=num(o.tilt,20)*Math.PI/180,hh=Math.max(10,H||50);under=Math.round(hh*Math.cos(t)+d*Math.sin(t))}
   return {x0,x1,y0,y1,top,under,grown:x0<-hw||x1>hw||y0<-hd||y1>hd}}
 function envLocal(o){const e=envOf(o);return e.grown?[rectP(e.x0,e.y0,e.x1,e.y1)]:bodyLocal(o)}
-function zoneLocal(o){
+function zoneLocal(o){return mirL(o,zonePlain(o))}
+function zonePlain(o){
   const w=o.w,d=o.d,z=[];
   if(o.shape==='round'){if(o.cf>0)z.push(ellP(w/2+o.cf,d/2+o.cf));return z}
   if(o.shape==='door'||o.shape==='door2'){const s=o.cf||w;z.push(rectP(-w/2,d/2,w/2,d/2+(o.shape==='door2'?Math.min(s,w/2):s)));return z}
@@ -55,12 +59,20 @@ const isWallish=o=>o.t==='room'||o.t==='wall';
 /* a room made by closing a wall keeps following that wall's curves and corners */
 /* a new corner where the wall (or room edge) was double-clicked; a curved side splits into two arcs on the same circle */
 /* after a wall or room is reshaped, doors, windows and wall FCUs that sat on a changed edge move with it */
-function followWall(o,old,skip){if(!old||!o.pts||o.spline)return;const closed=o.t==='room'||!!o.closed,n=old.length;if(o.pts.length!==n)return;
-  const segs=[];for(let i=0;i<(closed?n:n-1);i++){const j=(i+1)%n,a=old[i],b=old[j],A=o.pts[i],B=o.pts[j];if(a[0]===A[0]&&a[1]===A[1]&&b[0]===B[0]&&b[1]===B[1])continue;segs.push([a,b,A,B])}
+/* ob: how far each side bowed before, when that has changed too. A bowed side is followed along its arc: the same share of its length, the same distance off it, turned as it turns there */
+function followWall(o,old,skip,ob){if(!old||!o.pts||o.spline)return;const bow=(L,i)=>o.t==='wall'&&L&&+L[i]||0;const closed=o.t==='room'||!!o.closed,n=old.length;if(o.pts.length!==n)return;
+  const segs=[];for(let i=0;i<(closed?n:n-1);i++){const j=(i+1)%n,a=old[i],b=old[j],A=o.pts[i],B=o.pts[j];const h0=bow(ob||o.bulge,i),h1=bow(o.bulge,i);if(a[0]===A[0]&&a[1]===A[1]&&b[0]===B[0]&&b[1]===B[1]&&h0===h1)continue;segs.push([a,b,A,B,h0,h1])}
   if(!segs.length)return;const tol=Math.max(o.th||0,P.wall||0,150)/2+200;
-  S.objs.filter(x=>(isOpening(x)||isWallMount(x))&&!(skip&&skip(x))).forEach(x=>{for(const[a,b,A,B]of segs){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,dx=x.x-a[0],dy=x.y-a[1],al=dx*ux+dy*uy,pd=-dx*uy+dy*ux;
+  S.objs.filter(x=>(isOpening(x)||isWallMount(x))&&!(skip&&skip(x))).forEach(x=>{for(const[a,b,A,B,h0,h1]of segs){if(h0||h1){if(arcFollow(x,a,b,A,B,h0,h1,tol))break;continue}const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,dx=x.x-a[0],dy=x.y-a[1],al=dx*ux+dy*uy,pd=-dx*uy+dy*ux;
     if(al<-50||al>L+50||Math.abs(pd)>tol+(x.d||0)/2)continue;const L2=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L2<1)continue;const vx=(B[0]-A[0])/L2,vy=(B[1]-A[1])/L2,t=Math.max(0,Math.min(L2,al/L*L2));
     x.x=Math.round(A[0]+vx*t-vy*pd);x.y=Math.round(A[1]+vy*t+vx*pd);const da=(Math.atan2(vy,vx)-Math.atan2(uy,ux))*180/Math.PI;x.r=Math.round(((x.r||0)+da)%360*10)/10;break}});clashDirty=true}
+/* what sits in a side that is or was bowed; false when it is not in it */
+function arcFollow(x,a,b,A,B,h0,h1,tol){const g0=arcGeom(a,b,h0),g1=arcGeom(A,B,h1);if(g0.len<1||g1.len<1)return false;
+  /* the share along it, and how far off to its left */let f,off;const L=g0.L,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,dir=(g,P,Q,t)=>g.straight?Math.atan2(Q[1]-P[1],Q[0]-P[0]):g.ta+g.sweep*t+(g.sweep>0?1:-1)*Math.PI/2;
+  if(g0.straight){const dx=x.x-a[0],dy=x.y-a[1],al=dx*ux+dy*uy;if(al<-50||al>L+50)return false;f=al/L;off=-dx*uy+dy*ux}
+  else{let t=Math.atan2(x.y-g0.C[1],x.x-g0.C[0])-g0.ta;const s=Math.sign(g0.sweep);while(t*s<-Math.PI)t+=2*Math.PI*s;while(t*s>2*Math.PI)t-=2*Math.PI*s;if(t*s<0&&t*s+2*Math.PI<=Math.abs(g0.sweep)+0.02)t+=2*Math.PI*s;f=t/g0.sweep;if(f*g0.len<-50||(f-1)*g0.len>50)return false;off=(Math.hypot(x.x-g0.C[0],x.y-g0.C[1])-g0.r)*-s}
+  if(Math.abs(off)>tol+(x.d||0)/2)return false;f=Math.max(0,Math.min(1,f));const d0=dir(g0,a,b,f),d1=dir(g1,A,B,f),p=g1.straight?[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]:(t=>[g1.C[0]+Math.cos(t)*g1.r,g1.C[1]+Math.sin(t)*g1.r])(g1.ta+g1.sweep*f);
+  x.x=Math.round(p[0]-Math.sin(d1)*off);x.y=Math.round(p[1]+Math.cos(d1)*off);x.r=((Math.round(((x.r||0)+(d1-d0)*180/Math.PI)*10)/10)%360+360)%360;return true}
 /* a four-corner room (or closed wall) with square corners: dragging one corner keeps it a rectangle, the opposite corner stays put */
 function rectFrame(o,i){const P=o.pts;if(!P||P.length!==4||!(o.t==='room'||(o.t==='wall'&&o.closed&&!o.spline&&!(o.bulge||[]).some(x=>x))))return null;
   for(let k=0;k<4;k++){const a=P[(k+3)%4],b=P[k],c=P[(k+1)%4],ux=a[0]-b[0],uy=a[1]-b[1],vx=c[0]-b[0],vy=c[1]-b[1],L1=Math.hypot(ux,uy),L2=Math.hypot(vx,vy);if(L1<1||L2<1||Math.abs((ux*vx+uy*vy)/(L1*L2))>0.02)return null}
