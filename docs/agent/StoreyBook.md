@@ -406,6 +406,9 @@ WSH6065|Washing machine|Equipment|650x650
 DRY6065|Tumble dryer|Equipment|650x650
 SCN1870|Serving counter 1800 x 700|Pantry|1800x700
 KBN1870|Kitchen bench 1800 x 700|Pantry|1800x700
+DRV3000|Vehicle door 3000|Door|3000x150
+DRV3600|Vehicle door 3600|Door|3600x150
+DRV4500|Vehicle door 4500|Door|4500x150
 ```
 
 ## 8. Two examples that work

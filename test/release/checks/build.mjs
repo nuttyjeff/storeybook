@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as ruleCases} from '../../tools/rules-suite.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -40,6 +40,7 @@ export async function run(){
   /* the shell of a planned building, its sheets and how a large plan is kept (24 trial buildings, 26 Dec 2026) */
   try{for(const c of shellCases())R.push(row('b-shell-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-shell','the checks of the building shell run',false,String(e&&e.message||e)))}
   /* numbers, schedules and exports that came out wrong once (26 Dec 2026), on the real app in node */
+  /* fire protection, one staircase and paving in m2 */try{for(const c of await ruleCases())R.push(row('b-rule-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-rule','the checks of the rules of 27 Dec 2026 run',false,String(e&&e.message||e)))}
   try{for(const c of pathCases())R.push(row('b-path-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-path','the checks of paths and paved areas run',false,String(e&&e.message||e)))}
   try{for(const c of numCases())R.push(row('b-num-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-num','the checks of numbers and exports run',false,String(e&&e.message||e)))}
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
