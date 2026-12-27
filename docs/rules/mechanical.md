@@ -222,7 +222,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** Clause: "Fire extinguishers shall be provided in all buildings except the following: (1) PG I buildings; (2) residential floors of PG II buildings;"
 - **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-01.
 - **Status:** In use
-- **App check:** Fire protection, Lay out all, places extinguishers on every storey of a building that is not homes. The review names a storey with none.
+- **App check:** Fire protection, Lay out all, places extinguishers on every storey of a building that is not homes. A floor of homes is known by its rooms (a kitchen and a living room with bedrooms) or the building's name. The review names a storey with none.
 - **Caution:** The explanation adds that plant rooms, switch rooms and stores in a block of flats should still have suitable extinguishers.
 - **Owner note:**
 
@@ -234,7 +234,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** Explanation: "Fire extinguishers shall be located so that no person needs to travel more than 15m to reach an extinguisher."
 - **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-02.
 - **Status:** In use
-- **App check:** The walk from the farthest point of each floor to the nearest extinguisher is measured, and extinguishers are added until it is 15 m or less.
+- **App check:** The walk from the farthest point of each floor to the nearest extinguisher is measured, and extinguishers are added until it is 15 m or less. With no wall or column near, one stands by itself in front of the glass (a starting place).
 - **Caution:** This is in the explanation, not in the clause. The clause sends type, size, number and place to SS 578, which was not read. Class B, class F and other special risks may need a shorter distance there.
 - **Owner note:**
 
@@ -964,3 +964,4 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - 26 Dec 2026 · Homes only: a "Homes" line added to MEC-12, MEC-44, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.
 - 27 Dec 2026 · MEC-51 to MEC-58 added (extinguishers, landing valves, breeching inlets, hose reels), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-01 to 04 and FIR-18 to 21 in docs/rules-drafts/fire.md.
 - 27 Dec 2026 · MEC-11: every part of a storey within 60 m of a fire lift door (Cl.6.6.4c.(3)) and the evacuation lift with its exceptions (Cl.6.6.5) added, as SCDF's page stands. Approved by the owner on 27 Dec 2026. Read by an AI, not by a professional.
+- 27 Dec 2026 · App check lines of MEC-51 and MEC-52 made to say what the app does, after a second reading beside the drafts. No rule changed.
