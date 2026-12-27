@@ -4,7 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **27 Dec 2026 · IN1. Warm light, sky and lamps in Walk on every plan, or only on plans with finishes?**
+  - **What it is.** Walk is the view in which one goes through a building at eye level. Condominiums now have floor and wall finishes, ceiling lamps, daylight through the windows and a sky, and look warm. Plans without finishes keep the old look: grey walls and flat light.
+  - **Where it shows.** Walk, on offices, barracks and every plan made before.
+  - **Why it came up.** The coder kept old plans as they were, so that nobody's plan changes without being asked.
+  - **A. Every plan gets the warm light, sky and lamps; colours and finishes stay as they were (recommended).** Offices and barracks look better at once. Pictures made earlier will not match new ones exactly.
+  - **B. Only plans with finishes.** Nothing changes for old plans; new offices look plain unless someone picks finishes.
+  - **Cost, risk, changing later.** Nothing to run. Slightly slower Walk on large floors; measured before it goes in. A switch in Settings can bring the old look back.
+  - **Meanwhile.** B.
 
 ## Answered
 
