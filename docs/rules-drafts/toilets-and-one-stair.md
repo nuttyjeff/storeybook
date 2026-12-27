@@ -1,6 +1,6 @@
 # Toilets, showers and the single stair: draft rules for the owner to approve
 
-**Not used by the app.** Nothing in this file is read by StoreyBook. Each rule waits for the owner's word. When one is approved it moves to `docs/rules/architecture.md`.
+**One staircase: approved.** The owner approved ONE-01 to ONE-14 on 27 December 2026. They are in use as ARC-67 to ARC-80 in `docs/rules/architecture.md`; edit them there. **Toilets and showers (TOI-01 to TOI-12): not used.** The owner asked for the norm from online sources first. StoreyBook reads nothing in this file.
 
 - **Read on:** 27 December 2026 (Singapore), by an AI, on public pages. No professional has read it.
 - **Not legal advice.** A qualified person must check every rule before it is relied on.
@@ -244,7 +244,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 9.4.1a.(1), and its explanation, Figure 9.4.1a.(1); PDF p. 190 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.4-purpose-group-iv-occupancy
 - **Quote:** Clause: "(a) the habitable height of the floor shall not exceed 15m; (b) the floor shall not be located above 4th storey; and (c) the AFA of the floor shall not exceed 200m²." Explanation: "OL < 50 persons" and "One-way travel distance AC or BC < 15m; or 30m (if sprinkler-protected)".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-67 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** ARC-46 as now, and also the people on the floor (ARC-04, ARC-48) under 50 and the one-way walk of ARC-05.
 - **Caution:** The clause is in use as ARC-46; only the 50 people is new. It is in the explanation, not the clause. A meeting room counts 1.5 m2 a person, so 75 m2 of meeting rooms alone reaches 50.
 - **Owner note:**
@@ -256,7 +256,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 9.3.1a.(1), PDF p. 186 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.3-purpose-group-iii-occupancy
 - **Quote:** Clause: "(d) the occupant load of the floor shall not exceed 30 persons; and (e) the exit staircase/ floor in the building shall not be of timber construction."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-68 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Work out the people on the floor from ARC-48 and compare with 30. More than 30: two stairs, or the refusal "this floor holds 60 people; one stair is allowed for 30".
 - **Caution:** Classrooms count 1.5 m2 a person (ARC-48), so one stair suits about 45 m2 of classroom on a floor. This is not in docs/rules now; ARC-46 must not be used for a training floor.
 - **Owner note:**
@@ -268,7 +268,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 9.7.1a.(1), PDF p. 201; the uses are in Table 1.4A, PDF p. 24 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.7-purpose-group-vii-occupancy
 - **Quote:** Clause: "One exit staircase is permitted to serve an aboveground floor used as places of public resort except for public accommodation purposes, provided: ... (d) the occupant load of the floor shall not exceed 30 persons".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-69 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** As ONE-02.
 - **Caution:** Canteens count 1.5 m2 a person, so about 45 m2 of dining. A larger dining hall upstairs needs two stairs.
 - **Owner note:**
@@ -280,7 +280,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 9.6.1a.(1), PDF p. 193, and cl. 9.8.1a.(1), PDF p. 208 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.6-purpose-group-vi-occupancy · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.8-purpose-group-viii-occupancy
 - **Quote:** Clause 9.6.1a.(1): "One exit staircase is permitted to serve an aboveground factory floor provided: (a) the habitable height of the floor shall not exceed 15m".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-70 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** As ONE-01, with the walks of ARC-41 for these uses.
 - **Caution:** The explanation gives a 30 m walk with sprinklers, but Table 2.2A gives 25 m (ARC-41). Use the shorter.
 - **Owner note:**
@@ -292,7 +292,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 9.3.3c, PDF p. 187 (workers' dormitories); cl. 9.7.1a.(1), PDF p. 201, whose one-stair case leaves out accommodation, so cl. 2.2.11, PDF p. 36, applies · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf
 - **Quote:** "There shall be at least two independent exit staircases or other exits from every storey of a workers' dormitory."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-71 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Never offer one stair on a floor with a dormitory or bedrooms for staff. On a plot too small for two, refuse and give both figures: the width there is and the width needed.
 - **Caution:** For hostels this is read from two clauses together, not from one sentence. A third case, 20 people a storey, is for temporary quarters on a construction site only (ARC-03).
 - **Owner note:**
@@ -304,7 +304,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, Table 1.4A, PDF p. 23, and cl. 1.4.87 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
 - **Quote:** Table: "Establishments used for educational/ training purposes, such as: ... military camp". Clause: "Where a building is divided into compartments used for different purposes, the purpose group of each compartment shall be determined individually".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-72 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Take the use the person or the AI gives for each floor. With only "military" given, use the training figures (30 people), which are the stricter. For sleeping floors always use ONE-05. Show no military warning.
 - **Caution:** It is one line of a civilian table. Which group a given camp building falls in is for SCDF or a qualified person.
 - **Owner note:**
@@ -316,7 +316,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 2.2.2, PDF p. 35 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-2-means-of-escape/clause-2.2-determinations-of-exit-requirements
 - **Quote:** "shall be determined on the basis of that type of occupancy or usage having the strictest exit requirements or the exit requirements for each building section shall be determined separately."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-73 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** An office floor with a training room or a canteen is checked against 30 people as well as 50.
 - **Caution:** A small meeting or training room that only supports the office belongs to the office (cl. 1.4.5). Where it stops being small is not said.
 - **Owner note:**
@@ -328,7 +328,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 1.4.1, PDF p. 7; height, cl. 1.4.65, PDF p. 10 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf
 - **Quote:** "'Accessible floor area' refers to the total floor area of all covered spaces within a building, including service ducts, lift shafts, toilets, staircases, areas occupied by fixed/ moveable furniture/ equipment/ facilities, and any open-to-sky habitable areas above or below the first storey of the building."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-74 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Measure the whole floor plate to the outside wall, not the rooms. Height is from the fire engine road or accessway to the floor.
 - **Caution:** This is where a small plan goes wrong: a floor of 210 m2 with 170 m2 of office needs two stairs.
 - **Owner note:**
@@ -344,7 +344,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 3.8.7a and b.(5), PDF p. 65; cl. 3.8.1; cl. 2.3.3a.(1); "masonry" is cl. 1.4.71 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-2-means-of-escape/clause-2.3-means-of-escape-requirements
 - **Quote:** On drywall: "the building shall have at least two independent exit staircase shafts (scissors exit staircases are considered single shaft)." On doors: "shall not have more than two exit doors opening into the exit staircase shaft at each storey."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-75 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Draw the shaft in brick or concrete, with one door a floor. Refuse a riser or toilet inside it. The lift and risers are beside it, each in its own shaft.
 - **Caution:** The final way out is not counted among the two doors. A few things may be in the shaft: rising mains, the stair's own sprinkler, one small water pipe. The fire rating of the walls depends on Table 3.3A, which this draft does not copy; a door has at least half the rating of the wall (cl. 3.8.6a).
 - **Owner note:**
@@ -356,7 +356,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 2.3.3d.(7), PDF p. 39 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf
 - **Quote:** "All exit staircases shall be ventilated by fixed openings in the external walls, such openings being of area not less than 10% of the floor area per floor of the staircase, or mechanically ventilated to comply with the requirements in Chapter 7."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-76 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Place the one stair on an outside wall and draw the opening. If it must be inside, say that it needs a fan.
 - **Caution:** Openings of rooms stay 1.5 m away sideways and 3 m below (cl. 2.3.3a.(3)). On a plot built up to its side walls, only the front and back are open.
 - **Owner note:**
@@ -368,7 +368,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 2.3.3c.(1), (2) and (4), PDF p. 39 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf
 - **Quote:** "All exit staircases shall discharge at ground level directly into: (a) an external space, or (b) an open-sided external corridor with no commercial activity and is not more than 5m from the building eave line". On the exception: "a maximum of 50% of the total number of exit staircase can be discharged directly to the ground level covered circulation space".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-77 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** The stair has its own outside door on the ground floor. Windows and doors of rooms are at least 3 m from it, or 1.5 m on the same wall.
 - **Caution:** That one stair cannot use the 50% exception is arithmetic from the clause (half of one is none), not its own words.
 - **Owner note:**
@@ -380,7 +380,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 2.2.13 and b.(4), PDF p. 36 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-2-means-of-escape/clause-2.2-determinations-of-exit-requirements
 - **Quote:** "Entry at every storey level (including 1st storey) to an exit staircase serving more than four storeys above ground level shall be through any one of the following". Lobby: "at least 3m² and with minimum clear width of 1.2m."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-78 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Up to four storeys: no lobby in the core. Above that the building has two stairs anyway, each with a lobby of at least 3 m2 and 1.2 m.
 - **Caution:** That a four-storey building needs none is what the words leave out, not a sentence in them.
 - **Owner note:**
@@ -392,7 +392,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** SCDF Fire Code 2023, cl. 2.4.1a.(5), 2.4.2a and b, and 2.4.4a, PDF p. 44 · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/firecode-2023-111220241013.pdf
 - **Quote:** "There shall be at least two designated PWD Holding Points remotely positioned on every storey of a building except for a building designed with a single exit staircase allowed under this Code." and "at least 900mm X 1.4m".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-79 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Widen the landing by the stair door, or the lobby, for the space, outside the path of people going down.
 - **Caution:** The clause says "except" without saying "one instead"; one is read from cl. 2.4.2a, which asks for a place on all storeys.
 - **Owner note:**
@@ -404,7 +404,7 @@ The general rule stays: two stairs from every storey (ARC-02). These are the exc
 - **Source:** BCA, Approved Document for Fixed Installations, version 1.0, October 2025, B.4.6, p. 6 · https://isomer-user-content.by.gov.sg/338/a3514351-1654-4fd2-a6a2-ff135f748a49/approved-document-for-fixed-installations_rev12416ec12d98847379570c6d3e39c14c8.pdf; BCA Code on Accessibility 2025, cl. 2.1.1, p. 18 · https://go.gov.sg/bca-coa2025
 - **Quote:** "A building comprising 5 or more storeys (including the ground level and any basement level) must be provided with at least one passenger lift." and "All areas or levels must be made accessible for persons with disabilities and other intended users, including employees, visitors and the public".
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-80 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** Draw one wheelchair lift (ARC-21, ARC-22) in every building of two storeys or more that is not a house. If the person takes it out below five storeys, say what cl. 2.1.1 asks.
 - **Caution:** The two sources leave a gap at two to four storeys: the first asks for no lift, the second asks that every level can be reached. No exception for small buildings was found in either. A qualified person must say.
 - **Owner note:**
@@ -458,3 +458,4 @@ Do not fill these from general knowledge.
 ## Change log
 
 - 27 December 2026: first draft.
+- 27 December 2026: ONE-01 to ONE-14 approved by the owner and moved to docs/rules/architecture.md. TOI-01 to 12 wait.

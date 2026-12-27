@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 47 |
+| Rules in use | 55 |
 | Not read (not used) | 3 |
 
 ## Terms
@@ -162,6 +162,104 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Checked:** Read at source, confirmed.
 - **Status:** In use
 - **App check:** Every point on the accessway within 50 m of a hydrant.
+- **Owner note:**
+
+#### MEC-55 · A landing valve on every floor
+
+- **Rule:** Each rising main has a landing valve on every floor above the ground, on the first storey, on every basement, and on the roof for testing.
+- **Applies to:** Every rising main. Homes (purpose group II) need none on the first storey.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.2.2c · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.2-rising-main-and-hose-reel-systems
+- **Quote:** Explanation: "shall be provided for each rising main on every floor above the ground, including the 1st storey, every basement floor and on the roof for"
+- **Checked:** Read at source, 26 December 2026. The sentence goes on in the page as running text. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-18.
+- **Status:** In use
+- **App check:** Each rising main has a landing valve on every storey it passes, and on a roof that is drawn. The review names a storey without one.
+- **Caution:** Cl. 6.2.2c.(1) asks for the first storey valve only where part of that storey is more than 38 m from the breeching inlet; the explanation is wider.
+- **Owner note:**
+
+#### MEC-56 · Breeching inlets on the outside wall
+
+- **Rule:** The breeching inlets are on the outside wall, within 18 m of the fire engine accessway and seen from it. The pipe from the inlets to the main is as short as possible.
+- **Applies to:** Every building with a rising main.
+- **Source:** SCDF Fire Code 2023, Cl. 6.2.3a and b, with the explanation to Cl. 6.2.3a · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.2-rising-main-and-hose-reel-systems
+- **Quote:** Clause: "Connecting pipes between the inlets and the vertical run of the rising mains, where applicable, shall be kept as short as possible." Explanation: "The breeching inlets would be located on the external wall of the building"
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-19.
+- **Status:** In use
+- **App check:** One breeching inlet for each rising main, on the outside wall nearest to it, on the side of a road drawn within 18 m if there is one (MEC-19).
+- **Caution:** Height and number of inlets are in SS 575, not read. The 18 m is rule MEC-19.
+- **Owner note:**
+
+#### MEC-57 · Which small buildings need no hose reel
+
+- **Rule:** No hose reel in: single homes; one storey guard houses; bin centres; electrical substations of 22 kV or less; open-sided sheds up to 200 m2 (not factories or stores); water, rainwater and sewage pumping stations up to 300 m2; and a shop unit of up to 150 m2 on the first storey under homes, or standing alone on one storey, if it meets all the conditions of the clause.
+- **Applies to:** As listed.
+- **Source:** SCDF Fire Code 2023, Cl. 6.2.8a.(3) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.2-rising-main-and-hose-reel-systems
+- **Quote:** Clause: "AFA of the non-residential unit does not exceed 150m²."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-20.
+- **Status:** In use
+- **App check:** Hose reels are left out by the building's name and size where the plan shows it: single houses, guard houses, bin centres, substations, pumping stations and open sheds.
+- **Caution:** The shop unit has more conditions: no eating place, no flammable store, no entertainment and nobody sleeping there. The app cannot know all of them, so it keeps the reels there.
+- **Owner note:**
+
+#### MEC-58 · Hose reel hose and pipe
+
+- **Rule:** The hose is 20 mm or 25 mm across and not longer than 30 m. The pipe to the reels is at least 50 mm, and at least 25 mm to each reel.
+- **Applies to:** Every hose reel.
+- **Source:** SCDF Fire Code 2023, Cl. 6.2.8b, and the explanation to Cl. 6.2.8e · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.2-rising-main-and-hose-reel-systems
+- **Quote:** Clause: "The hose shall be of 20mm or 25mm nominal diameter and conform to EN 694, shall not exceed 30m in length". Explanation: "Pipework for hose reel system shall not be less than 50mm nominal bore and feeds to individual hose reels shall be at least 25mm nominal bore."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-21.
+- **Status:** In use
+- **App check:** Said in the notes for the mechanical engineer. The app draws no hose reel pipe.
+- **Caution:** Where only one reel is needed, 25 mm pipe is allowed if the flow and pressure are met (Cl. 6.2.8e).
+- **Owner note:**
+
+### Fire extinguishers
+
+#### MEC-51 · Where fire extinguishers are needed
+
+- **Rule:** Put portable fire extinguishers in every building, but not in single homes (purpose group I) and not on the residential floors of flats (purpose group II). Two sorts of roof with only solar panels, and green roofs used only for maintenance, are also left out.
+- **Applies to:** All other buildings, every storey.
+- **Source:** SCDF Fire Code 2023, Cl. 6.1.2a · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.1-portable-extinguishers
+- **Quote:** Clause: "Fire extinguishers shall be provided in all buildings except the following: (1) PG I buildings; (2) residential floors of PG II buildings;"
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-01.
+- **Status:** In use
+- **App check:** Fire protection, Lay out all, places extinguishers on every storey of a building that is not homes. The review names a storey with none.
+- **Caution:** The explanation adds that plant rooms, switch rooms and stores in a block of flats should still have suitable extinguishers.
+- **Owner note:**
+
+#### MEC-52 · Nobody walks more than 15 m to an extinguisher
+
+- **Rule:** Place extinguishers so that no person travels more than 15 m to reach one.
+- **Applies to:** Every storey that needs extinguishers (MEC-51).
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.1.3 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.1-portable-extinguishers
+- **Quote:** Explanation: "Fire extinguishers shall be located so that no person needs to travel more than 15m to reach an extinguisher."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-02.
+- **Status:** In use
+- **App check:** The walk from the farthest point of each floor to the nearest extinguisher is measured, and extinguishers are added until it is 15 m or less.
+- **Caution:** This is in the explanation, not in the clause. The clause sends type, size, number and place to SS 578, which was not read. Class B, class F and other special risks may need a shorter distance there.
+- **Owner note:**
+
+#### MEC-53 · Extinguishers stand on the way out and in plain sight
+
+- **Rule:** Put extinguishers where they are easily seen and reached, along the normal way from a room to an exit. For a special risk, put one near the risk but not so near that a fire there would block it.
+- **Applies to:** Every extinguisher.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.1.3 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.1-portable-extinguishers
+- **Quote:** Explanation: "They shall be located along the normal paths of egress from a space to an exit."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-03.
+- **Status:** In use
+- **App check:** One is set beside each hose reel, then more along the corridors, and in a room only where the corridors do not reach, until MEC-52 is met.
+- **Caution:** "Beside the hose reel" is the app's way of meeting the rule, not the rule.
+- **Owner note:**
+
+#### MEC-54 · Extinguishers for plant on the roof
+
+- **Rule:** Where the roof is not for people to use, still put extinguishers there to cover the plant and equipment.
+- **Applies to:** Roofs with mechanical or electrical plant.
+- **Source:** SCDF Fire Code 2023, Cl. 6.1.2b · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.1-portable-extinguishers
+- **Quote:** Clause: "Where the roof level is a non-habitable floor, fire extinguishers shall be provided to cover the M&E plants/ equipment."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-04.
+- **Status:** In use
+- **App check:** A roof with plant drawn on it and no extinguisher is named by the review; the layout places one by the plant.
+- **Caution:** The distance and type are in SS 578, not read.
 - **Owner note:**
 
 ### Sprinklers and compartments
@@ -827,6 +925,8 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 ## Gaps
 
+- Type, size and rating of a fire extinguisher, and a shorter distance for special risks: SS 578 (paid, not read).
+- Height of a landing valve, a hose reel and a breeching inlet, and the number of inlets: SS 575 (paid, not read). The heights the app draws are starting values.
 - No sourced size (generic boxes, sized by the engineer): sprinkler tank room, domestic water tank and pump room, AHU room, chiller plant room, bin centre below 4,000 litres a day (sized for two days' refuse, MEC-26), gas meter room, PWCS inlet and collection station, grease trap. The current app library has "Riser 600 x 600" (lib.js).
 - SS 553 outdoor air rates, kitchen exhaust rates, car park ventilation; SS 553 and SS 554 indoor conditions. Paid standards, no reachable official document quotes them (ES Code 4.1 and COPEH 2025 refer to SS 553 without figures).
 - Kitchen exhaust 20 m from buildings with immuno-compromised occupants (old draft MEC-30): not in COPEH 2025; the NEA clarification circular it came from was not found. Owner decision whether to drop it.
@@ -856,3 +956,4 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
 - 26 Dec 2026 · Homes only: a "Homes" line added to MEC-12, MEC-44, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.
+- 27 Dec 2026 · MEC-51 to MEC-58 added (extinguishers, landing valves, breeching inlets, hose reels), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-01 to 04 and FIR-18 to 21 in docs/rules-drafts/fire.md.
