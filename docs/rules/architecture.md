@@ -412,7 +412,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** "There shall be at least two independent exit staircases or other exits from every storey of a workers' dormitory."
 - **Checked:** Read at source, 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number ONE-05.
 - **Status:** In use
-- **App check:** One stair is never planned on a floor with beds. The refusal gives the size there is and what is needed.
+- **App check:** One stair is never planned on a floor with beds, whatever the room is called, nor in a building with a basement (ARC-46 speaks of floors above ground). The refusal gives the size there is and what is needed.
 - **Caution:** For hostels this is read from two clauses together, not from one sentence. A third case, 20 people a storey, is for temporary quarters on a construction site only (ARC-03).
 - **Owner note:**
 
@@ -436,7 +436,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** "shall be determined on the basis of that type of occupancy or usage having the strictest exit requirements or the exit requirements for each building section shall be determined separately."
 - **Checked:** Read at source, 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number ONE-07.
 - **Status:** In use
-- **App check:** An office floor with a training room or a canteen is held to 30 people as well as 50.
+- **App check:** An office floor with a training room or a canteen is held to 30 people as well as 50. The planner puts such a room on the ground floor, which has its two ways out.
 - **Caution:** A small meeting or training room that only supports the office belongs to the office (cl. 1.4.5). Where it stops being small is not said.
 - **Owner note:**
 
@@ -474,7 +474,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** "All exit staircases shall be ventilated by fixed openings in the external walls, such openings being of area not less than 10% of the floor area per floor of the staircase, or mechanically ventilated to comply with the requirements in Chapter 7."
 - **Checked:** Read at source, 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number ONE-10.
 - **Status:** In use
-- **App check:** The one stair stands on an outside wall, with a fixed opening of at least 10% of its floor area drawn on every floor.
+- **App check:** The one stair stands on an outside wall, with a fixed opening of at least 10% of its floor area drawn on every floor. It is never put inside the building, where it would need a fan.
 - **Caution:** Openings of rooms stay 1.5 m away sideways and 3 m below (cl. 2.3.3a.(3)). On a plot built up to its side walls, only the front and back are open.
 - **Owner note:**
 
@@ -486,7 +486,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** "All exit staircases shall discharge at ground level directly into: (a) an external space, or (b) an open-sided external corridor with no commercial activity and is not more than 5m from the building eave line". On the exception: "a maximum of 50% of the total number of exit staircase can be discharged directly to the ground level covered circulation space".
 - **Checked:** Read at source, 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number ONE-11.
 - **Status:** In use
-- **App check:** The stair has its own outside door on the ground floor.
+- **App check:** The stair has its own outside door on the ground floor. The distance from it to the windows and doors of rooms (3 m, or 1.5 m on the same wall) is not checked.
 - **Caution:** That one stair cannot use the 50% exception is arithmetic from the clause (half of one is none), not its own words.
 - **Owner note:**
 
@@ -522,7 +522,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** "A building comprising 5 or more storeys (including the ground level and any basement level) must be provided with at least one passenger lift." and "All areas or levels must be made accessible for persons with disabilities and other intended users, including employees, visitors and the public".
 - **Checked:** Read at source, 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number ONE-14.
 - **Status:** In use
-- **App check:** One wheelchair lift (ARC-21, ARC-22) is drawn in every building of two storeys or more. If it is taken out, the plan says what the accessibility code asks.
+- **App check:** One wheelchair lift (ARC-21, ARC-22) is drawn in every building of two storeys or more that is not a house. If it is taken out, the plan says what the accessibility code asks.
 - **Caution:** The two sources leave a gap at two to four storeys: the first asks for no lift, the second asks that every level can be reached. No exception for small buildings was found in either. A qualified person must say.
 - **Owner note:**
 
@@ -1273,3 +1273,4 @@ Still not sourced. Do not let the AI fill these from general knowledge.
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
 - 26 Dec 2026 · Homes only: a "Homes" line added to ARC-45, ARC-03, ARC-64, ARC-34, ARC-51, ARC-32, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.
 - 27 Dec 2026 · ARC-67 to ARC-80 added (one staircase: where it is allowed, and its core), approved by the owner for use; read by an AI, not by a professional. Drafts ONE-01 to ONE-14 in docs/rules-drafts/toilets-and-one-stair.md.
+- 27 Dec 2026 · App check lines of ARC-71, ARC-73, ARC-76, ARC-77 and ARC-80 made to say what the app does and does not check, after a second reading beside the drafts. No rule changed.
