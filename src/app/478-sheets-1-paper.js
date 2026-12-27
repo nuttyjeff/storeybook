@@ -12,7 +12,8 @@
    479-sheets-1-report, -2-view (the Sheets view), -3-cad (DXF and IFC). */
 const SH_INK='#1b2026',SH_GREY='#aeb4ba',SH_MUTE='#5d666f',SH_MM=72/25.4;
 const shNew=(w,h)=>({w,h,ops:[]});
-function shP(C,d,o){if(!d||!d.length)return;C.ops.push(Object.assign({k:'p',d,s:null,f:null,w:0.18},o))}
+/* 'none' is no paint. In the PDF it was written as a colour, and a reader drew nothing more of that page */
+function shP(C,d,o){if(!d||!d.length)return;const p=Object.assign({k:'p',d,s:null,f:null,w:0.18},o);p.f=shCol(p.f);p.s=shCol(p.s);C.ops.push(p)}
 function shLine(C,x1,y1,x2,y2,w,s,da){shP(C,['M',x1,y1,'L',x2,y2],{s:s||SH_INK,w:w||0.18,da:da||null})}
 function shRect(C,x,y,w,h,o){shP(C,['M',x,y,'L',x+w,y,'L',x+w,y+h,'L',x,y+h,'Z'],o)}
 const shPolyD=(p,cl)=>{const d=[];p.forEach((q,i)=>d.push(i?'L':'M',q[0],q[1]));if(cl)d.push('Z');return d};
