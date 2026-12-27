@@ -8,7 +8,7 @@
    stair: with floors over it a storey is not made higher than this by a starting value, mm: the two flights the planner draws would be too steep. A height that was sent is kept, and that is said. */
 const HALL_H={kinds:[[/auditorium|theat(?:re|er)/i,6000,4500],[/drill shed|training (?:hall|shed)|sports|gym/i,5000,4000],[/dining|canteen|\bmess$|mess hall|cookhouse/i,4000,3500],[/\bhalls?$|\bshed$/i,5000,4000],[/conference|class ?room|training room/i,3500,3300]],/* a hall of this many m2 or more, and its height */vast:600,vastH:7000,stair:6000,/* the least step of a stair before it is said, mm */tread:250};
 const HALL_WHY={t:''},/* the names of the halls two storeys high in the list being planned */HALL_TALL=new Set();
-const hallH0=(n,m2,over)=>{if(!archClear(n,m2))return 0;const k=HALL_H.kinds.find(q=>q[0].test(archBase(n)));if(!k)return 0;return over?k[2]:m2>=HALL_H.vast&&/hall$|shed$|gym/i.test(archBase(n))?Math.max(k[1],HALL_H.vastH):k[1]};
+const hallH0=(n,m2,over)=>{if(!archClear(n,m2))return 0;const k=HALL_H.kinds.find(q=>q[0].test(archBase(n)));if(!k)return 0;return over?k[2]:m2>=HALL_H.vast&&k[1]===5000?Math.max(k[1],HALL_H.vastH):k[1]};
 /* rooms that keep a ceiling of their own on a floor made high for a hall: small rooms people work, wash or sleep in. Lobbies, stores, bays and plant stay open */
 const HALL_LOW=r=>{const n=r.name||'',k=archKind(n);return/corridor|toilet|washroom|changing|shower|lift lobby/i.test(n)||/^(?:office|meet|consult|reception|waiting|dorm|server)$/.test(k)||/pantry|staff|bedroom|ward|nurse|registry/i.test(n)&&!/kitchen/i.test(n)};
 /* gives each floor its height. rooms: the list the planner had; f: floors planned [{l, name}] */

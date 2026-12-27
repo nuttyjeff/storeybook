@@ -19,7 +19,7 @@ function strCheckText(){const cs=strCounts(),R=strIssues(true),bad=R.list.filter
 /* ---- the design steps (stage 1: the grid and the frame) ---- */
 var DESIGN_STEPS=DESIGN_STEPS||[];
 DESIGN_STEPS.push({id:'struct.grid',disc:'struct',stage:1,label:'Column grid through every floor',needs:[],plan:()=>({cmds:[{do:'structure',part:'grid'}],notes:[STR_ADV,'Bay, span limit and column size are the building\'s settings: starting values, not rules.']})},
-  {id:'struct.frame',disc:'struct',stage:1,label:'Beams on the grid',needs:['struct.grid'],plan:()=>{const C=structCfg();return{cmds:[{do:'structure',part:'frame'}],notes:[STR_ADV,`Beams hang ${fmt(C.bd)} below the slab: services that cross them run with their top at least that far below the soffit.`]}}});
+  {id:'struct.frame',disc:'struct',stage:1,label:'Beams on the grid',needs:['struct.grid'],plan:()=>{const C=structCfg();return{cmds:[{do:'structure',part:'frame'}],notes:[STR_ADV,`Beams hang at least ${fmt(C.bd)} below the slab, and deeper over a long span or under columns that stand on them: services that cross them run under them.`]}}});
 /* ---- the design review: one entry a check, all from the same list ---- */
 var REVIEW_CHECKS=REVIEW_CHECKS||[];
 [['struct.support',['none','area']],['struct.transfer',['transfer']],['struct.span',['span','beamend']],['struct.clear',['door','corridor','core','fitting','sub']],['struct.height',['head','ceiling']],['struct.core',['corewall']],['struct.notes',['longspan','loads','load','seismic','sizes','module','ground']]].forEach(([id,K])=>REVIEW_CHECKS.push({id,disc:'struct',run:()=>strIssues().list.filter(q=>K.includes(q.kind)).map(q=>({id:q.id,disc:'struct',sev:q.sev,rule:q.rule,floor:q.floor,ids:q.ids.slice(),at:q.at.slice(),text:q.text,fix:q.fix}))}));
