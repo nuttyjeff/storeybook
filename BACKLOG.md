@@ -424,3 +424,5 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 - [ ] **Two windows on one plan, both changing it within the same second.** In random sessions of two windows (60 sessions of 30 steps), 7 still end with something wrong: the two windows show other tabs, or, rarely, a thing drawn just as the other window added a floor is lost. Before the mends it was 17 of 60. One window alone lost nothing.
 
 - [ ] **Assistant, Consultants page on a phone (owner's picture, 27 Dec 2026):** opening it shows a square blue box round the first consultant. It is the focus mark; on a touch screen it should not show, and with a keyboard it should have the same rounded corners as the rest.
+
+- **Lifts and fire (from ws/k4, 27 Dec 2026).** Fire lifts are drawn 10 to 17 m from the stair, MEC-11 allows 5 m: rearrange the core, then check it. Buildings drawn to their plot with open floors still place lifts by distance and not by people. SCDF's table of March 2026 counts guest rooms of hotels, boarding houses and serviced apartments; the app counts nobody there.
