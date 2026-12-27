@@ -14,8 +14,8 @@ const page = { type: 'integer', minimum: 1, description: 'Next page of a long an
 const tool = (name, title, description, properties, required, annotations) => ({ name, title, description, inputSchema: { type: 'object', properties, ...(required ? { required } : {}), additionalProperties: false }, annotations: { title, openWorldHint: false, ...annotations } });
 const READ = { readOnlyHint: true };
 export const TOOLS = [
-  tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: its name, floors, the rooms on the open floor with areas, counts, and the version that propose_changes needs. Also the agreed brief: what the person said, what was assumed, and how the plan is marked against it. Give a floor or parts for detail.', {
-    floor: str('Floor name such as L2, B1 or roof. The open floor if left out', 12),
+  tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: the whole building on one page, floors that are alike once, what is drawn and what is not, how the brief is met, and the version that propose_changes needs. A floor gives its rooms with ids; parts, room and kind give detail; parts brief gives what the person said and what was assumed.', {
+    floor: str('Such as L2, B1 or roof; L2-L8 or all gives floors that are alike once', 12),
     parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
     room: str('Only what is in this room, by name or id', 60),
     kind: str('Only this kind, such as door, desk, column, or a name', 60),
