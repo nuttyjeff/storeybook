@@ -34,7 +34,7 @@ var dsOver=null,dsLast='';
 function dsVal(k){const D=DS_SET[k],ok=v=>v!=null&&v!==''&&+v>=D.min&&+v<=D.max;if(dsOver&&ok(dsOver[k]))return+dsOver[k];const u=P.svc&&P.svc.des&&P.svc.des[k];return ok(u)?+u:D.v}
 /* ---- what a room is, from its name (and a WC in it) ---- */
 const DS_KIND=[['smoke',/smoke|fire.?lift.?lobby|protected lobby/i],['stair',/stair|escape|exit passage/i],['lobby',/lobby|foyer/i],['elec',/(electric|telecom|\bdata\b|\bit\b|\bcable).*(riser|shaft|duct)/i],['shaft',/shaft|riser|\bduct\b/i],['lift',/\blifts?\b|elevator/i],['tank',/\btank/i],
-  ['elec',/switch|electric|\b[lh]v\b|transformer|substation|telecom|\b[mi]df\b|server|\bups\b|comms/i],['plant',/plant|\bahu\b|m\s?&\s?e|mechanical|\bpump|\bfcu\b/i],['wet',/toilet|\bwcs?\b|wash ?room|rest ?room|bath|shower|lavator|\bladies\b|\bgents\b|powder|cleaner|janitor/i],
+  ['elec',/switch|electric|\b[lh]v\b|transformer|substation|telecom|\b[mi]df\b|server(?!y)|\bups\b|comms/i],['plant',/plant|\bahu\b|m\s?&\s?e|mechanical|\bpump|\bfcu\b/i],['wet',/toilet|\bwcs?\b|wash ?room|rest ?room|bath|shower|lavator|\bladies\b|\bgents\b|powder|cleaner|janitor/i],
   ['pantry',/pantry|kitchen|tea ?room|caf[eé]|canteen/i],['corr',/corridor|passage|hallway|circulation|\baisle/i],['store',/\bstor(e|age)\b|archive|refuse|\bbin\b/i],['out',/terrace|balcony|courtyard|garden|\bvoid\b|\bdeck\b/i],['park',/car ?park|parking/i]];
 function dsKind(name){const n=String(name||'');const k=DS_KIND.find(q=>q[1].test(n));return k?k[0]:'occ'}
 const DS_AIR=['occ','lobby','corr','pantry'],DS_EXH=['wet','pantry'],DS_WET=['occ','lobby','corr','store','plant','wet','pantry','park','smoke','tank'];

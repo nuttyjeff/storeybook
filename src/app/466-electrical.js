@@ -68,7 +68,7 @@ const elecRooms=objs=>objs.filter(o=>o.t==='room'&&!o.court&&o.pts&&o.pts.length
 function elecRoomKind(r){const n=String(r&&r.name||'').toLowerCase();
   if(/\b(void|shaft|lift|atrium)s?\b/.test(n)&&!/lobby/.test(n))return'shaft';/* a riser cupboard is a shaft; one big enough to stand in is a service room */if(/\b(riser|duct)\b/.test(n))return elecAreaOf(r)<4?'shaft':'elec';if(/\bstair/.test(n))return'stair';if(/toilet|\bwc\b|washroom|restroom|shower/.test(n))return'wet';
   if(/corridor|passage|circulation|hallway|walkway/.test(n))return'corr';if(/lobby|foyer|reception|entrance/.test(n))return'lobby';
-  if(/switch|electric|\blv\b|\bmsb\b|meter/.test(n))return'elec';if(/plant|m&e|mechanical|\bahu\b|utility|services?\b/.test(n))return'plant';if(/store|storage|server|comms|\bmdf\b|\bict?\b|hub/.test(n))return'util';return'room'}
+  if(/switch|electric|\blv\b|\bmsb\b|meter/.test(n))return'elec';if(/plant|m&e|mechanical|\bahu\b|utility|services?\b/.test(n))return'plant';if(/store|storage|server(?!y)|comms|\bmdf\b|\bict?\b|hub/.test(n))return'util';return'room'}
 const elecInRooms=(R,x,y)=>R.some(r=>pointInPoly(x,y,r.pts));
 const elecAreaOf=r=>Math.abs(polyArea(r.pts))/1e6;
 /* the inside faces of a room's walls: [{a, b, L, u, n}] with n pointing into the room */
