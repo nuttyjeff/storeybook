@@ -50,16 +50,17 @@ export const checks=[
    add(R,'s-rev-clouds','revisions: Issue revision numbers it; compare shows clouds round each changed area only when Clouds is on, tagged with the next revision number',r.none===0&&r.clouds>=1&&r.clouds===r.boxes&&r.tag.join()===String(r.no+1)&&r.revs>=1,r)}
   return R}},
   /* My plans: a thumbnail per row, Export all round-trips through Import (a newer copy in the browser wins) */
-{id:'s-plans-export',from:'desktop',open:{sample:true},
+{id:'s-plans-export',from:'desktop',open:{sample:false},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
-  /* setup: in the desktop group the saves of the plans opened at the start were long done by now; on a fresh page the first plan's save can land
-     after this check's own (a busy machine), and then the newest row is that empty plan with no thumbnail. So those saves are finished first */
-  await ev(pg,async()=>{const P=window.__osp.PLANS;await new Promise(r=>setTimeout(r,1800));P.flush();await new Promise(r=>setTimeout(r,300))});
+  /* the slow computer, each time: the empty plan the page opens with has been autosaved before the sample is opened, as for a person who looks round first. Up to 6.0.0 it went into My plans
+     too; when both were written in one go they had the same time, the list then goes by the plans' ids, which are chance, and the newest row was the empty plan with no picture: this check failed
+     now and then. An empty plan is no longer put there (planNew, 493), so there is one row */
+  await ev(pg,async()=>{const o=window.__osp,P=o.PLANS,nap=ms=>new Promise(r=>setTimeout(r,ms));await nap(1000);document.querySelector('#m-sample').click();await nap(1000);P.flush();await P.wait(o.S().pid)});
   {const r=await ev(pg,async()=>{const o=window.__osp,P=o.PLANS;o.markDirty();await new Promise(r=>setTimeout(r,1800));P.flush();await new Promise(r=>setTimeout(r,300));const rows=await P.list();const t=await P.exportAll();const j=JSON.parse(t);const same=await P.importAll(t);
      const j2=JSON.parse(t);j2.plans=[Object.assign({},j2.plans[0],{pid:'gate-import',updated:Date.now()+5})];const imp=await P.importAll(JSON.stringify(j2));const got=await P.get('gate-import');await P.del('gate-import');
-     document.querySelector('#m-plans').click();await new Promise(r=>setTimeout(r,300));const th=document.querySelectorAll('#plans-list .pt svg').length;const btns=!!document.querySelector('[data-pexport]')&&!!document.querySelector('[data-pimport]');document.querySelector('#plans-modal').hidden=true;
-     return{rows:rows.length,thumb:!!(rows[0]&&rows[0].thumb&&/<svg/.test(rows[0].thumb)),exported:j.plans.length,same,imp,gotPid:got&&JSON.parse(got.data).pid,th,btns}});
-   add(R,'s-plans-export','My plans: thumbnails drawn, Export all / Import round-trip keeps pids and skips newer copies',r.thumb&&r.exported>=1&&r.same.added===0&&r.imp.added===1&&r.gotPid==='gate-import'&&r.th>=1&&r.btns,r)}
+     document.querySelector('#m-plans').click();for(let k=0;k<100&&!document.querySelector('#plans-list .pt svg');k++)await new Promise(r=>setTimeout(r,50));const th=document.querySelectorAll('#plans-list .pt svg').length;const btns=!!document.querySelector('[data-pexport]')&&!!document.querySelector('[data-pimport]');document.querySelector('#plans-modal').hidden=true;
+     return{rows:rows.length,of:rows.map(r=>[r.name,r.objs,!!r.thumb,r.updated-rows[0].updated].join()),thumb:!!(rows[0]&&rows[0].thumb&&/<svg/.test(rows[0].thumb)),exported:j.plans.length,same,imp,gotPid:got&&JSON.parse(got.data).pid,th,btns}});
+   add(R,'s-plans-export','My plans: thumbnails drawn, the empty plan the page opened with is not among them, Export all / Import round-trip keeps pids and skips newer copies',r.thumb&&r.rows===1&&r.exported===1&&r.same.added===0&&r.imp.added===1&&r.gotPid==='gate-import'&&r.th>=1&&r.btns,r)}
   return R}},
   /* My plans: the plan is kept in the browser store, listed, duplicated, and the copy can be deleted once its tab is closed */
 {id:'s-my-plans',from:'desktop',open:{sample:true},

@@ -231,7 +231,7 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     /* each floor, and the roof, keeps its own undo history (by design), so "undo all" means undo all here, then on every other level the session touched, then come back to where it started. Found 11 Nov 2026: a session that ended on the roof left a desk move on L1 that the roof's Undo rightly could not reach */
     /* each undo press is noted with the floor it left the plan on, so redo can mirror the undo phase exactly, press for press and floor for floor (found 27 Nov 2026: a session that ended on another floor than it started was redone on the start floor by the end floor's count) */
     const undone=[];const flr=()=>ev(pg,()=>window.__osp.roofMode()?'roof':window.__osp.S().bld?window.__osp.S().bld.active:null);
-    const undoHere=async()=>{while(await ev(pg,()=>window.__osp.past())>0&&pres<N*3&&Date.now()-t0<40000){await press(pg,'#b-undo').catch(()=>{});pres++;undone.push(await flr())}};
+    /* a session may end with an assistant's change still showing: the first press puts that away and is no step of the plan (its Redo would bring the change back and keep it), so it is not one to redo (27 Dec 2026) */const undoHere=async()=>{while(await ev(pg,()=>window.__osp.past())>0&&pres<N*3&&Date.now()-t0<40000){const pv=await ev(pg,()=>!!window.__osp.AI().pending);await press(pg,'#b-undo').catch(()=>{});pres++;if(!pv||await ev(pg,()=>!!window.__osp.AI().pending))undone.push(await flr())}};
     const endFloor=back?await flr():null;
     if(back){await undoHere();
       if(await ev(pg,()=>window.__osp.roofMode())){await ev(pg,()=>window.__osp.switchFloor('roof'));await sleep(150);await undoHere()}
