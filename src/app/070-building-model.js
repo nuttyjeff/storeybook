@@ -35,8 +35,9 @@ function slabAbove(bld,i){const l=bld.levels[i],n=bld.levels[i+1];if(l.slab!=nul
 function levelStack(bld){const L=bld.levels,out=[],i1=L.findIndex(l=>l.kind!=='B');const row=i=>{const l=L[i],c=lvVal(bld,l,'ceiling'),v=lvVal(bld,l,'void'),sl=slabAbove(bld,i);return{ceiling:c,void:v,slab:sl,ftf:c+v+sl}};
   let z=0;if(i1>=0)for(let i=i1;i<L.length;i++){const r=row(i);r.ffl=z;out[i]=r;z+=r.ftf}
   z=0;for(let i=(i1<0?L.length:i1)-1;i>=0;i--){const r=row(i);z-=r.ftf;r.ffl=z;out[i]=r}return out}
+/* while a part of the open floor is drawn S.objs holds that part only, and must not be stored for the floor (496-room-height.js, 496-this-home.js) */var FLOOR_PART=0;
 /* active floor -> building (never changes the objects being edited) */
-function syncFloorOut(plan){if(!plan)return;if(roofMode&&plan===S){saveRoof();return}ensureBld(plan);const b=plan.bld,l=bldLevel(plan),base=[],fit=[],cores=[];(plan.objs||[]).forEach(o=>(isBldObj(o)?cores:isBaseObj(o)?base:fit).push(o));
+function syncFloorOut(plan){if(!plan||FLOOR_PART&&plan===S)return;if(roofMode&&plan===S){saveRoof();return}ensureBld(plan);const b=plan.bld,l=bldLevel(plan),base=[],fit=[],cores=[];(plan.objs||[]).forEach(o=>(isBldObj(o)?cores:isBaseObj(o)?base:fit).push(o));
   const li=b.levels.indexOf(l);b.cores=(b.cores||[]).filter(c=>!coreOn(b,c,li)&&!cores.some(x=>x.id===c.id)).concat(cores);
   if(l.unique){l.base=base}else{const prev=new Map((b.typical||[]).map(o=>[o.id,o]));const nm={};
     b.typical=base.map(o=>{if(o.t!=='room')return o;const t=prev.get(o.id);if(t&&o.name!==t.name){nm[o.id]=o.name;return Object.assign({},o,{name:t.name})}/* a copy, never the room being edited: a name is each floor's own, and typed into the shared room itself it became the name on every floor (25 Dec 2026) */return Object.assign({},o)});l.names=nm}

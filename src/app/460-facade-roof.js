@@ -41,7 +41,7 @@ function facTile(kind,T){const m=k=>facOpt(kind,k)/1000;switch(kind){case 'glass
 /* the colour of a deep-eaved roof, when a building style sets one */
 /* how far the deep eaves reach, mm */const eaveOutOf=b=>b&&+b.eaveOut>=300?Math.min(4000,Math.round(+b.eaveOut)):1800;
 const eaveCol=b=>b&&/^#[0-9a-f]{6}$/i.test(b.eaveCol||'')?b.eaveCol:'';
-const facadeOf=b=>FACADES.some(f=>f[0]===b.facade)?b.facade:'render',/* one floor may have its own facade (a timber box over a glass ground floor); else the building's */facadeAt=(b,l)=>l&&FACADES.some(f=>f[0]===l.facade)?l.facade:facadeOf(b),terraceOf=b=>TERRACES.some(f=>f[0]===b.terrace)?b.terrace:'none',terraceTopOf=b=>TERRACE_TOPS.some(f=>f[0]===b.terraceTop)?b.terraceTop:'none',roofOf=b=>ROOFS.some(f=>f[0]===b.roof)?b.roof:'flat';
+const facadeOf=b=>FACADES.some(f=>f[0]===b.facade)?b.facade:'render',/* one floor may have its own facade (a timber box over a glass ground floor); else the building's *//* ONLY_ON: one home by itself, 496-this-home.js */facadeAt=(b,l)=>ONLY_ON?'render':l&&FACADES.some(f=>f[0]===l.facade)?l.facade:facadeOf(b),terraceOf=b=>TERRACES.some(f=>f[0]===b.terrace)?b.terrace:'none',terraceTopOf=b=>TERRACE_TOPS.some(f=>f[0]===b.terraceTop)?b.terraceTop:'none',roofOf=b=>ROOFS.some(f=>f[0]===b.roof)?b.roof:'flat';
 const roofPitched=t=>/^(tile|tilegable|metal|metalmono)$/.test(t),roofPitchDef=t=>t==='metal'?8:t==='metalmono'?5:30;
 const roofPitch=b=>{const t=roofOf(b),v=num(b.pitch,NaN);return isFinite(v)&&v>=1&&v<=60?v:roofPitchDef(t)};
 /* a small drawn picture, repeated across the surface: tw by th metres to a tile */
