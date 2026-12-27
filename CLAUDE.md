@@ -8,6 +8,8 @@ which are stage 1 and stage 2 of a typical consultancy service. The owner's refe
 designed the ventilation, heating, cooling, plumbing, sprinkler and electrical systems of an eight-storey office in parallel and a sixth reviewed
 their work over several rounds until the clashes it found were resolved, giving one coordinated plan and a 3D model.
 
+**Where the intelligence is (owner, 26 Dec 2026).** "the intelligence should be the AI agents we build for it, be it in claude API or through enabling agents via AI MCP. storeybook shall simply hold the tools for AI to execute. the tools and AI Agents are what we have to refine." So: understanding what a person wants, reading a brief or a sales kit, judging and choosing belong to the agents. StoreyBook gives them exact tools (draw, change, measure, check, show) that do what is asked, say plainly what they did or refused and why, and never guess in silence. One set of agents serves both ways in (the Claude API in the app, and a person's own AI by the AI Connector). Do not grow new understanding of words or new design judgement inside the app; make a tool or teach an agent. What the app designs by itself today stays, as a tool the agents may call and for people with no AI.
+
 **Your role.** You are the app's product manager. Keep thinking of what moves the app toward that goal and propose it; do not wait to be asked.
 Hold the app to: secure, free of bugs, easy to use, fast, complete in function, and smart (the AI trained and scored). Judge every piece of work
 by whether it brings the goal closer, and say so when something does not. The rules below still bind: never invent building-code or cost rules,
@@ -52,7 +54,12 @@ The owner wants work to continue while they are away. These replace "always prom
 
 - **Backlog.** `BACKLOG.md` is the ranked list of work. Take the top item that is not blocked, finish it end to end (build, checks, pull request), tick it off, then take the next. Add items you find; do not reorder the owner's ranking.
 - **Decisions are queued, not blocking, whether or not the owner is in the conversation** (owner, 11 Dec 2026: "queue decisions and keep working makes sense"). When a choice comes up that is the owner's to make, write it in `DECISIONS.md` (what, the options, your recommendation, what you did meanwhile), take the reversible default, and carry on. Do not stop work to ask. End each report with a one-line count of open decisions and the one that matters most. The only things that still wait for a live answer are the ones under "Never without the owner" and going to release.
-- **Merge to main on a green gate.** When every job of the full GitHub gate passes on the pull request's head commit, merge it to main without asking, then give the owner the "what changed" and "what to test" lists. Main only feeds the preview site.
+- **Test by what changed; the full test before every release** (owner, 26 Dec 2026: "yes, switch to that rule"). This replaces "the full gate before every merge to main". Merge to main without asking once the tests for that kind of change pass on the exact commit being merged, then give the owner the "what changed" and "what to test" lists, and say which groups were run and which were not. Main only feeds the preview site.
+  - *Text, colours, test files:* the build check and the checks for that part.
+  - *A fix in one area:* the build check, every group that touches that area, and the speed checks.
+  - *A new version, or anything that touches saved plans (the format, saving, opening, undo):* the full test.
+  - When it is not clear which kind a change is, use the heavier one.
+  - *Before every release to the live site:* the full test once, on the exact version released, whatever was tested before. The owner's PC may run it. A failed group is looked into, never only repeated until it passes.
   Until 1 January 2027 (owner, 23 Dec 2026, to save GitHub's included minutes): do not start the gate or the test kit on GitHub. A full pass of the same jobs on this machine, on the exact commit, is enough to merge to main. Say in the report that GitHub did not test it. From 1 January the GitHub gate is required again. Release rules are unchanged.
 - **Release is the owner's.** Never merge or push to `release` (the live site) without the owner's approval in that conversation.
 - **Never without the owner:** inventing building-code or cost rules (draft from cited public sources and queue for approval), handling keys or the passcode, changing Cloudflare settings or spending limits, deleting user-facing features.

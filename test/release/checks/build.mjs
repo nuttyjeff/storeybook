@@ -1,6 +1,7 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
 import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as homesApp} from '../../tools/homes-app.mjs';import {cases as kitDraw} from '../../tools/kit-draw-app.mjs';import {cases as kitMore} from '../../tools/kit-more-app.mjs';import {cases as kitSite} from '../../tools/kit-site-app.mjs';import {cases as kitReq} from '../../tools/kit-req-app.mjs';import {cases as kitNext} from '../../tools/kit-next-app.mjs';import {cases as kitLook} from '../../tools/kit-look-app.mjs';import {cases as kitWork} from '../../tools/kit-work-app.mjs';import {cases as kitInside} from '../../tools/kit-inside-app.mjs';import {cases as kitCases} from '../../tools/kit-score-cases.mjs';
+import {cases as kitPart} from '../../tools/kit-part.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';import {cases as pathCases} from '../../tools/paths-join.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -16,9 +17,10 @@ export async function run(){
   const html=fs.readFileSync(path.join(dep,'index.html'),'utf8');
   R.push(row('b5','index.html is blank: no sample, no debug hook, no Master name',!/m-sample|osp-debug|loadSample|Master/.test(html)));
   R.push(row('b6','index.html references the hashed app and vendor files it ships',html.includes(app)&&vendor.every(f=>html.includes('vendor/'+f))));
-  const kb=f=>fs.statSync(path.join(dep,f)).size/1024;const sizes={index:kb('index.html'),app:kb(app),three:kb('vendor/'+vendor.find(f=>/^three/.test(f)))};
+  const kb=f=>fs.statSync(path.join(dep,f)).size/1024;const sizes={index:kb('index.html'),app:kb(app),kit:kb(files.find(f=>/^kit\.[0-9a-f]{8}\.js$/.test(f))||'index.html'),three:kb('vendor/'+vendor.find(f=>/^three/.test(f)))};
   R.push(/* app budget: 480 → 520 KB on 11 Nov 2026 (the AI assistant), then 1 MB (1,024 KB) on 12 Nov 2026 (Programme, building generator, AI stacking advice), then 1,280 KB on 12 Dec 2026 (it stood at 1,017 KB after the discipline specialists and stepped massing). All set by Jeff. 1,280 → 1,408 KB on 21 Dec 2026 (owner: raise once for the rest of G3; load the AI code only when used before 1.5 MB) (DECISIONS.md, "App script size cap, again"): main stood at 1,277 KB and the AI's services commands (G3) add 9 KB. 1,408 KB → 5 MB (5,120 KB) on 21 Dec 2026 (owner, after 5.1.1 went live: "make the app code have a 5mb limit from now on").
-    index budget: 120 → 128 KB on 26 Nov 2026 for the 5.0.0 release (5.0.0 sat at 119.9 KB), agreed with Jeff */row('b7','size budget: index ≤ 128 KB, app ≤ 5,120 KB, three ≤ 700 KB',sizes.index<=128&&sizes.app<=5120&&sizes.three<=700,Object.fromEntries(Object.entries(sizes).map(([k,v])=>[k,Math.round(v)+' KB']))));
+    the part for sales kits is a script of its own since 27 Dec 2026, fetched when it is asked for or once the page is up (src/app/013-kit-part.js)
+    index budget: 120 → 128 KB on 26 Nov 2026 for the 5.0.0 release (5.0.0 sat at 119.9 KB), agreed with Jeff */row('b7','size budget: index ≤ 128 KB, app ≤ 5,120 KB, three ≤ 700 KB, the part for sales kits ≤ 1,024 KB',sizes.kit<=1024&&sizes.index<=128&&sizes.app<=5120&&sizes.three<=700,Object.fromEntries(Object.entries(sizes).map(([k,v])=>[k,Math.round(v)+' KB']))));
   /* the book landing page (12 Dec 2026): its own hashed file, cached for a year, loaded by a small loader that comes before the app script and does not
      hold it up; index.html stays within its budget; the single file has none of it */
   {const land=files.find(f=>/^landing\.[0-9a-f]{8}\.js$/.test(f)),hd=fs.readFileSync(path.join(dep,'_headers'),'utf8'),iL=land?html.indexOf(land):-1,iA=html.indexOf(`<script defer src="${app}"`);
@@ -48,13 +50,25 @@ export async function run(){
   try{for(const c of await kitMore())R.push(row('b-kitmore-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitmore','the checks of what a sales kit has beside its homes run',false,String(e&&e.message||e)))}
   try{for(const c of await kitDraw())R.push(row('b-kitdraw-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitdraw','the checks of a condominium drawn from the form run',false,String(e&&e.message||e)))}
   try{for(const c of await homesApp())R.push(row('b-homeapp-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-homeapp','the checks of homes in the app run',false,String(e&&e.message||e)))}
+  /* the part for sales kits is a script of its own on the website (27 Dec 2026) */try{for(const c of await kitPart())R.push(row('b-kitpart-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kitpart','the checks of the sales kit part run',false,String(e&&e.message||e)))}
   /* the marks a plan gets against a sales kit are the same every time, and no kit gets into this repository (26 Dec 2026) */
   try{for(const c of kitCases())R.push(row('b-kit-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-kit','the checks of the kit scoring tool run',false,String(e&&e.message||e)))}
+  /* numbers, schedules and exports that came out wrong once (26 Dec 2026), on the real app in node */
+  try{for(const c of pathCases())R.push(row('b-path-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-path','the checks of paths and paved areas run',false,String(e&&e.message||e)))}
+  try{for(const c of numCases())R.push(row('b-num-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-num','the checks of numbers and exports run',false,String(e&&e.message||e)))}
+    /* the list of floors changed: stairs, names, pins, the brief and a second window keep step (26 Dec 2026) */
+  try{for(const c of floorCases())R.push(row('b-floors-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-floors','the checks of the list of floors run',false,String(e&&e.message||e)))}
+  try{for(const c of readCases())R.push(row('b-brief-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-brief','the checks of what is read from a brief run',false,String(e&&e.message||e)))}
+  /* whole jobs as a person's own AI does them, through the connector's server and the tab, with no AI */try{for(const c of await linkedCases())R.push(row('b-ai-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-ai','the checks of a linked AI at work run',false,String(e&&e.message||e)))}
+  /* is it finished: faults planted in a finished building, each named and cured */try{for(const c of await finishCases())R.push(row('b-fin-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-fin','the checks of an honest finish run',false,String(e&&e.message||e)))}
   /* a check file with a slip in it was only named as "could not be loaded" deep in a long run, and its checks went unrun for a night (26 Dec 2026) */
   const slips=['test/release/checks','test/release/checks/smoke','test/release/checks/matrix','test/release/model','test/tools'].flatMap(d=>fs.existsSync(path.join(ROOT,d))?fs.readdirSync(path.join(ROOT,d)).filter(f=>f.endsWith('.mjs')).map(f=>d+'/'+f):[]).filter(f=>spawnSync(process.execPath,['--check',path.join(ROOT,f)],{stdio:'pipe'}).status!==0);
   R.push(row('b15','every check file and test tool can be read by Node',!slips.length,slips.join(', ')));
   R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
+  /* all files of the app share one scope: of two functions with one name the later one silently takes the place of the other. Two branches had each named one aicFinish, and the whole design review of a linked AI was dead (27 Dec 2026) */
+  {const at=new Map(),dir=path.join(ROOT,'src/app');fs.readdirSync(dir).filter(f=>/\.js$/.test(f)).sort().forEach(f=>fs.readFileSync(path.join(dir,f),'utf8').split('\n').forEach((l,i)=>{const m=/^(?:async )?function\*? ?([\w$]+)/.exec(l);if(m)at.set(m[1],(at.get(m[1])||[]).concat(`${f}:${i+1}`))}));const two=[...at].filter(([,L])=>L.length>1);
+    R.push(row('b16','no two functions of the app have the same name',at.size>1000&&!two.length,two.slice(0,10)))}
   /* the gate's own command line and its pictures (23 Dec 2026: "--help" ran the whole gate for nine minutes, and pictures went to a folder named "undefined") */
   {const run=(...a)=>spawnSync('node',[path.join(ROOT,'test/release/runner.mjs'),...a],{encoding:'utf8',timeout:20000}),bad=run('--only=build','--quik'),bare=run('build'),help=run('--help');
     R.push(row('b12','the runner refuses a flag it does not know, by name, and runs nothing; --help prints its options and runs nothing',bad.status===2&&/Not known: --quik/.test(bad.stderr)&&!bad.stdout&&bare.status===2&&help.status===0&&/--only=/.test(help.stdout)&&/--accept-visual/.test(help.stdout)&&!/RELEASE/.test(help.stdout),{bad:[bad.status,bad.stderr.slice(0,200)],bare:bare.status,help:help.status}));

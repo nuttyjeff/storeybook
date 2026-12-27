@@ -1,7 +1,7 @@
 /* smoke checks: devices that sit on service runs, and plant (goal step G1, slice 3, 18 Dec 2026).
    Each check gets its own fresh page (see the folder runner in ../smoke.mjs). Every check fails on the code before this work: the library had no
    SPRH, DIFS, GRLR, GRLE, VLV, CLNO, AHU, PUMP, TANK, SWB or DB, no item followed a run, and the schedule had no Devices part. */
-import {ev,to3D,mdrag} from './_lib.mjs';
+import {ev,to3D,mdrag,touch} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms);
 const near=(a,b,t=2)=>Math.abs(a-b)<=t;
 const ROOMS=[{id:'r1',t:'room',name:'Office',pts:[[0,0],[9000,0],[9000,6000],[0,6000]],gid:null},{id:'r2',t:'room',name:'Plant',pts:[[9000,0],[14000,0],[14000,6000],[9000,6000]],gid:null}];
@@ -21,7 +21,7 @@ export const checks=[
  open:{sample:false,viewport:{width:1400,height:900}},timeout:150000,
  run:async(pg)=>{const d={};try{await plan(pg);const h=await H(pg);await put(pg,RUNS,[]);
    const lib=await ev(pg,()=>{const o=window.__osp,C=o.libCodes(),D=o.devDefs();return{has:['SPRH','DIFS','GRLR','GRLE','VLV','CLNO','AHU','PUMP','TANK','SWB','DB','SPR','GRS600'].map(c=>C.includes(c)).join(),defs:Object.keys(D).map(k=>k+':'+D[k].sys.join('+')+':'+D[k].at).join('|'),reach:o.devReach()}});
-   const ok0=lib.has==='true,true,true,true,true,true,true,true,true,true,true,true,true'&&lib.defs==='dsp:spb+spm:under|ddf:sa:under|drg:ra:under|deg:ea:under|dvl:chw+dw+spm:in|dco:dr:in|dft:dr:floor'&&lib.reach===300;
+   const ok0=lib.has==='true,true,true,true,true,true,true,true,true,true,true,true,true'&&lib.defs==='dsp:spb+spm:under|ddf:sa:under|drg:ra:under|deg:ea:under|dvl:chw+dw+spm+drm+wrm:in|dco:dr:in|dft:dr:floor'&&lib.reach===300;
    /* the real way: the Library row, then a click 150 off the pipe */
    await ev(pg,()=>{const o=window.__osp;if(!o.P().lib)document.querySelector('#t-lib').click();const q=document.querySelector('#lib-q');q.value='on a pipe';q.dispatchEvent(new Event('input',{bubbles:true}))});await w(pg,250);
    const row=await ev(pg,()=>{const r=[...document.querySelectorAll('#lib-list .lib-row')].find(x=>/Sprinkler head on a pipe/.test(x.textContent));if(!r)return null;r.click();return r.textContent.trim().slice(0,40)});await w(pg,250);
@@ -107,4 +107,8 @@ export const checks=[
    d.f=await ev(pg,()=>{const vw=innerWidth,bad=[];['[data-f="label"]','[data-devlv]','[data-devon]'].forEach(s=>{const e=document.querySelector('#p-sel '+s);if(!e){bad.push(s+' missing');return}e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();if(r.width<30||r.left<0||r.right>vw+0.5)bad.push(s+' '+Math.round(r.left)+'..'+Math.round(r.right))});return{bad,vw,big:document.querySelector('#p-sel .big').textContent,sw:document.querySelector('#p-sel').scrollWidth,cw:document.querySelector('#p-sel').clientWidth}});
    const ok2=!d.f.bad.length&&d.f.vw<=400&&d.f.sw<=d.f.cw+1&&d.f.big==='Supply diffuser on a duct';
    d.errs=pg.errs.slice(0,3);d.ok=[ok1,ok2];return{pass:d.ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e).slice(0,300);return{pass:false,detail:d}}}},
+{id:'p-drag-back',name:'On a phone, a finger that drags an item away, comes back near where it began and stays there is still dragging: no menu opens, and the item goes where the finger then goes. A finger held still opens the menu as before',open:{phone:true},timeout:90000,run:async pg=>{const d={};try{const {T}=await touch(pg),w=ms=>pg.waitForTimeout(ms);
+   await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan(),true);o.addObjs([{id:'drg',t:'item',code:'WS1470',name:'Desk',cat:'Workstation',shape:'desk',x:0,y:0,w:1400,d:700,h:750,r:0}],false);const r=document.querySelector('#plan').getBoundingClientRect();o.V.k=0.06;o.V.x=-r.width/2/0.06;o.V.y=-r.height/3/0.06;o.selectIds([]);window.dispatchEvent(new Event('resize'))});await w(400);const at=await scr(pg,0,0),st=()=>ev(pg,()=>{const o=window.__osp,q=o.S().objs.find(x=>x.id==='drg'),c=document.querySelector('#ctxmenu');return{px:[q.x*o.V.k,q.y*o.V.k].map(Math.round),menu:!!c&&!c.hidden}});
+   await T('touchStart',[at]);await T('touchMove',[[at[0]+16,at[1]]]);await T('touchMove',[[at[0]+6,at[1]]]);await w(900);d.a=await st();for(let i=1;i<=8;i++){await T('touchMove',[[at[0]+i*10,at[1]+i*5]]);await w(16)}await T('touchEnd',[]);await w(200);d.b=await st();
+   await T('touchStart',[[at[0]+80,at[1]+40]]);await w(1000);d.c=await st();await T('touchEnd',[]);d.ok=[!d.a.menu,Math.abs(d.b.px[0]-80)<=9&&Math.abs(d.b.px[1]-40)<=9&&!d.b.menu,d.c.menu]}catch(e){d.err=String(e).slice(0,300)}d.errs=pg.errs.slice(0,3);return{pass:!!d.ok&&d.ok.every(Boolean)&&!d.errs.length,detail:d}}},
 ];

@@ -59,6 +59,7 @@ function contentPolicy(html){const hashes=[...html.matchAll(/<script(?![^>]*\ssr
   if(csp.length>1900)throw new Error('Content-Security-Policy is too long for a Cloudflare header line');return csp}
 /* inline event handlers in the page's markup, or in markup the app's own files write */
 function inlineHandlers(text){return [...text.matchAll(/<[a-z][^<>]*?\son[a-z]{3,}\s*=\s*\\?["'`$]/gi)].map(m=>m[0].slice(-60))}
+const kitCut=require('./src/kit-split.js')(esbuild);
 const NOZIP=process.argv.includes("--nozip");
 if(process.argv.includes("--web")){
   const {page,pdfWorker,pdfMain,three,orbit}=splitHead();
@@ -71,7 +72,9 @@ if(process.argv.includes("--web")){
   const vWorker=put(`vendor/pdf.worker.${h8(pdfWorker)}.js`,pdfWorker);
   /* app: library CSV + app logic, dev-only parts removed, minified */
   /* the discipline rules go in a file of their own, fetched the first time a specialist needs them, so the app script stays within its budget */
-  fs.mkdirSync(path.join(dep,'rules'),{recursive:true});const appW=wrapApp(RULES.injectRules(appParts,__dirname,null,(d,t)=>put(`rules/${d}.${h8(t)}.txt`,t)));
+  fs.mkdirSync(path.join(dep,'rules'),{recursive:true});const rdA=f=>fs.readFileSync(path.join(APP_DIR,f),'utf8'),kitSrc=stripDev(APP_PARTS.filter(kitCut.is).map(rdA).join('')),mainRules=RULES.injectRules(APP_PARTS.filter(f=>!kitCut.is(f)).map(rdA).join(''),__dirname,null,(d,t)=>put(`rules/${d}.${h8(t)}.txt`,t));
+  if(/@rules|@lessons|dev-only/.test(kitSrc))throw new Error('the sales kit part has a rules placeholder or an open dev-only mark');
+  const K=kitCut.split(stripDev(mainRules),kitSrc),vKit=put(`kit.${h8(K.kit)}.js`,K.kit),appW=wrapApp(mainRules+'\n'+K.bridge);
   const appSrc=inner(lib)+'\n'+stripDev(inner(appW));
   const min=esbuild.transformSync(appSrc,{minify:true,target:'es2020',legalComments:'none'}).code;
   const vApp=put(`app.${h8(min)}.js`,min);
@@ -100,23 +103,23 @@ if(process.argv.includes("--web")){
   const poster={d:'',p:''};{const PD=path.join(LANDING_DIR,'poster');for(const [k,f] of [['d','poster-wide.webp'],['p','poster-tall.webp']]){const fp=path.join(PD,f);if(fs.existsSync(fp)){const b=fs.readFileSync(fp);rugBytes+=b.length;poster[k]=put(`rug/${f.replace('.webp','')}.${h8(b)}.webp`,b);}}}
   const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug,poster);return [`landing.${h8(L)}.js`,L]})());
   const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding).replace('__POSTER_D__',poster.d).replace('__POSTER_P__',poster.p);
-  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker})}</script><script defer src="${vApp}"></script>`;
+  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker,kit:vKit})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
   {const bad=inlineHandlers(html).concat(inlineHandlers(stripDev(appParts)),/javascript:/i.test(html+stripDev(appParts))?['a javascript: address']:[]);if(bad.length)throw new Error('inline event handlers do not run under the Content-Security-Policy; use addEventListener or a data- attribute: '+bad.slice(0,5).join(' | '))}
-  if(/osp-debug|m-sample|loadSample/.test(html+min))throw new Error('dev-only content leaked into the web build');
+  if(/osp-debug|m-sample|loadSample/.test(html+min+K.kit))throw new Error('dev-only content leaked into the web build');
   /* the website talks to Claude only through the AI proxy: no API key header, and no key, may reach it */
-  if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+min))throw new Error('a direct Anthropic call or an API key leaked into the web build');
+  if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+min+K.kit))throw new Error('a direct Anthropic call or an API key leaked into the web build');
   put('index.html',html);
   put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
   put('_headers',[
     '/*','  Content-Security-Policy: '+contentPolicy(html),
     '/index.html','  Cache-Control: no-cache','/','  Cache-Control: no-cache','/version.json','  Cache-Control: no-store',
-    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rug/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
+    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/kit.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rug/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
   put('robots.txt','User-agent: *\nAllow: /\n');
   const sz=f=>(fs.statSync(path.join(dep,f)).size/1024).toFixed(0)+' KB';
   console.log(`WEB build v${ver} -> ${dep}/`);
   console.log(`  ${vLanding} ${sz(vLanding)} (the book, loaded only when it shows) | fonts/ ${(fontBytes/1024).toFixed(0)} KB (${FONTS.length} files) | rug/ ${(rugBytes/1024).toFixed(0)} KB`);
-  console.log(`  index.html ${sz('index.html')} | ${vApp} ${sz(vApp)} | ${vThree} ${sz(vThree)} | ${vPdf} ${sz(vPdf)} | ${vWorker} ${sz(vWorker)}`);
+  console.log(`  index.html ${sz('index.html')} | ${vApp} ${sz(vApp)} | ${vKit} ${sz(vKit)} (sales kits, ${K.names} names of the app passed over) | ${vThree} ${sz(vThree)} | ${vPdf} ${sz(vPdf)} | ${vWorker} ${sz(vWorker)}`);
   if(!NOZIP){const zip=path.join(OUT,`storeybook-deploy-v${ver}.zip`);fs.rmSync(zip,{force:true});
   require('child_process').execSync(`cd ${dep} && zip -qr "${zip}" .`);console.log('  zip:',zip)}
 }else{

@@ -9,6 +9,6 @@ mainEl.addEventListener('drop',async e=>{e.preventDefault();dragDepth=0;$('#drop
   const f=e.dataTransfer.files[0];if(!f)return;
   if(/\.json$/i.test(f.name))openPlanText(await f.text(),null,f.name);
   else if(/\.csv$/i.test(f.name))importLib(await f.text(),f.name);
-  else if(!await kskDrop(e.dataTransfer.files))loadUnderFile(f);
+  else{/* the list is empty once the drop is over */const all=[...e.dataTransfer.files],pdf=all.some(q=>/\.pdf$/i.test(q.name)||q.type==='application/pdf');if(!(pdf&&await kitPart()&&await KITX.kskDrop(all)))loadUnderFile(f)}
 });
 

@@ -3,6 +3,7 @@
 function doorDeck(o,l,b,plate,plateBy){const a=(o.r||0)*Math.PI/180,n=[-Math.sin(a),Math.cos(a)],i=b.levels.indexOf(l),fk=facadeAt(b,l);try{if(facOpt(fk,'bal')>0)return true}catch(e){}
   const at=[1,-1].map(k=>[o.x+n[0]*900*k,o.y+n[1]*900*k]),inP=(p,L)=>L.some(q=>cvLoops(q).reduce((c,z)=>c!==pointInPoly(p[0],p[1],z),false)),out=at.filter(p=>!inP(p,plate));if(!out.length)return true;
   const lo=i>0?plateBy[b.levels[i-1].id]||[]:[],here=S.objs;return out.some(p=>here.some(q=>q.t==='room'&&q.pts&&!q.court&&pointInPoly(p[0],p[1],q.pts)||q.t==='item'&&q.shape==='xpave'&&q.fl&&pointInPoly(p[0],p[1],toW(q,outRing(q)?outRing(q).map(z=>[z[0]*q.w,z[1]*q.d]):rectP(-q.w/2,-q.d/2,q.w/2,q.d/2)))||q.t==='wall'&&q.site==='paved'&&q.fl&&q.pts&&pointInPoly(p[0],p[1],q.pts))||inP(p,lo))}
+/* the balconies its facade gives a floor, as a text */const deckBal=l=>{try{return String(facOpt(facadeAt(S.bld,l),'bal')||'')}catch(e){return''}};
 /* the outline of the floor below, which holds up what lies on its roof */
 function plateUnder(i){const keep=S.objs;try{S.objs=floorObjsOf(S,S.bld.levels[i-1].id)||[];return floorPlate()}finally{S.objs=keep}}
 /* the findings of one floor. S.objs holds that floor's things while this runs */

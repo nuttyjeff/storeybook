@@ -5,7 +5,7 @@
    speaks of a size (docs/rules/homes.md): 35 m2 (HOM-34), balcony 1.5 m deep and up to 15% (HOM-36, 37), 10% of glass (HOM-62), windows 1.5 m apart from floor to floor (HOM-17),
    the front door 850 (HOM-68), one bathroom with everything (HOM-70), the shelter's size, width and place (CNS-35, 36, 68, HOM-73, 76). All else in it is a starting value. */
 const KIT_HOME={front:950,room:850,bath:750,shelterWall:250,hall:1100,ledge:[1150,850]};
-const kitRot=d=>((d%360)+360)%360,KIT_DIR={S:0,W:90,N:180,E:270}/* which way the front of a fitting looks, as its turn */;
+const KIT_DIR={S:0,W:90,N:180,E:270}/* which way the front of a fitting looks, as its turn */;
 /* the least floor inside a household shelter, m2, by the floor area of the home (rule CNS-35, the table of 469) */
 const kitShelterLeast=a=>(HM_HSA.find(q=>a<=q[0])||HM_HSA[HM_HSA.length-1])[1];
 function kitHomePlan(t,ftf,D0){const n=Math.max(0,Math.min(6,t.beds)),nb=Math.max(0,n-1),bal=Math.max(1600,0),wt=hmWall()/2,balA=t.balcony||0;
@@ -95,11 +95,9 @@ function kitFitOut(h){const wall=hmWall(),out=[],put=(r,code,w,d,taken)=>{const 
     else{const big=/master/i.test(r.name)||Math.abs(polyArea(r.pts))>9.5e6;put(r,big?'BED1620':'BED9020',big?1600:900,2000,taken);const t2=taken.concat(wn.map(d=>[d.x-d.w/2,d.y-d.w/2,d.x+d.w/2,d.y+d.w/2]));put(r,'WRS1860',1500,600,t2)||put(r,'WRS1860',1000,600,t2)}});return out}
 const kitHomeOf0=(t,ftf,D0)=>{const h=t.rooms.length?kitHomeRead(t,ftf):null;if(h){if(h.bare)h.fits=[];return h}return kitHomePlan(t,ftf,D0)};/* with its furniture, finishes and joinery: 591-kit-v-inside.js */let kitHomeOf=kitHomeOf0;
 /* ================= as things of the plan ================= */
-const kitLib=c=>LIB.find(l=>l.code===c)||defLib().find(l=>l.code===c);
 /* thin and thick: the wide leaf of a door of two leaves (042-openings.js) */
 function kitDoorObj(d){/* in a wall at an angle: made level, then turned with it */if(Math.min(Math.abs(d.n[0]),Math.abs(d.n[1]))>0.02){const o=kitDoorObj(Object.assign({},d,{x:0,y:0,n:[0,-1]}));turnObj(o,0,0,Math.atan2(d.n[0],-d.n[1])*180/Math.PI);moveObj(o,clone(o),d.x,d.y);return o}const o=itemFromLib(kitLib('DR900'),d.x,d.y,Math.abs(d.n[0])>0.7?90:0);doorMake(o,d.kind,Math.round(d.w),!!d.glass);if(d.wide)doorWide(o,d.wide);doorTurn(o,d.n,d.h);if(d.hs&&canFlip(o)){/* left or right as seen from the room it opens into, looking at the door */const D=doorDir(o),left=[-D.into[1],D.into[0]],q=D.hinge[0]*left[0]+D.hinge[1]*left[1];/* facing the door from its room the left hand is the other way */if((d.hs==='l')!==(q>0)){if(o.flip)delete o.flip;else o.flip=true}}if(d.name)o.name=d.name+(d.kind==='single'?' '+d.w:'');if(d.ht)o.h=d.ht;if(d.exit)o.exit=true;return o}
 function kitWinObj(w){const o=itemFromLib(kitLib('WN1500'),w.x,w.y,w.v||0);o.w=Math.round(w.w);o.h=w.h;o.sill=w.sill;o.name=w.name||`Window ${o.w} x ${o.h}`;return o}
-function kitItem(q){const l=kitLib(q.code);if(!l)return null;const o=itemFromLib(l,q.x,q.y,q.r||0);if(q.w)o.w=q.w;if(q.d)o.d=q.d;if(q.h)o.h=q.h;if(q.jo)o.jo=q.jo;if(q.name)o.name=q.name;else hmName(o);return o}
 /* the things of a home, in its own frame: base (rooms, thick walls, openings) and fit (furniture). front: the front door */
 function kitHomeObjs(h,look,walls){const base=[],fit=[],T=walls&&walls.shelter||SHELTER.wall;h.rooms.forEach(r=>{const o={id:uid(),t:'room',name:r.name,pts:r.pts.map(p=>p.slice()),gid:null};if(r.as)o.as=r.as;if(r.out){outdoorPut(o,{kind:r.out,...(r.out==='balcony'&&look&&look.front?{front:look.front}:{})})}base.push(o);if(r.sh){const g=uid();o.gid=g;base.push({id:uid(),t:'wall',pts:r.pts.map(p=>p.slice()),closed:true,th:T,gid:g,wt:{k:'conc',n:-1},shelter:o.id})}});
   if(h.walls){if(h.walls.glass.length)kitGlassOn(base.filter(o=>o.t==='room'),h.walls.glass);h.walls.lines.forEach(q=>base.push({id:uid(),t:'wall',pts:[q.a.slice(),q.b.slice()],closed:false,th:q.th,gid:null}))}

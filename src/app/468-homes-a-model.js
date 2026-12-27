@@ -125,3 +125,7 @@ feature({name:'homes',bldKeys:['use','homes','homeSet'],
     '- {"do":"home_copy","home":"04","stack":"05","x":..,"y":..,["mirror":"x|y"],["turn":90|180|270]}  another home of the same type with its doors, windows and furniture; x,y is the top left corner of the copy ("dx","dy" moves it instead); mirror x swaps left and right. Draw each type once and copy it: do not draw the same home twice',
     '- {"do":"set","ids":[...],"counts_as":"store"}  a room of a home whose name does not say what it is (DB/ST, Flex) keeps its name and counts as '+Object.keys(HOME_AS).join(', ')+', or none for its name',
     '- {"do":"home_type","type":"C1",["rename":"C1a"],["beds":3],["printed_m2":94]}  for every home of that type']}});
+/* a fitting from the library, with a size, a height, joinery and a name of its own; and a turn from 0 to 360 */
+const kitRot=d=>((d%360)+360)%360;
+const kitLib=c=>LIB.find(l=>l.code===c)||defLib().find(l=>l.code===c);
+function kitItem(q){const l=kitLib(q.code);if(!l)return null;const o=itemFromLib(l,q.x,q.y,q.r||0);if(q.w)o.w=q.w;if(q.d)o.d=q.d;if(q.h)o.h=q.h;if(q.jo)o.jo=q.jo;if(q.name)o.name=q.name;else hmName(o);return o}

@@ -164,6 +164,6 @@ $('#p-fire').addEventListener('focusin',e=>{if(e.target.dataset&&e.target.datase
 $('#p-fire').addEventListener('click',e=>{const b=e.target.closest('[data-fire]');if(!b)return;const a=b.dataset.fire;
   if(a==='exm'){if(EXM.on)exmStop();else exmStart()}
   else if(a==='run'){const r=egressRun();if(!r.err)showTab('fire');renderFire()}
-  else if(a==='toggle'){EG.on=!EG.on;render();renderFire()}
+  else if(a==='toggle'){EG.on=!EG.on;if(EG.on&&is3D)egressSee();render();renderFire()}
   else if(a==='markexit'){const o=selList()[0];if(o){checkpoint();o.exit=!o.exit;markDirty();render();renderInspector();if(EG.on)egressRun(true);renderFire()}}});
 

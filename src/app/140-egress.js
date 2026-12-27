@@ -21,17 +21,28 @@ function pinsLayer(){const ps=visPins();if(!ps.length)return'';const r=Math.max(
     s+=`<g class="${cls}" data-pin="${esc(p.id)}" transform="translate(${+p.x||0},${+p.y||0})"><circle class="pin-body" r="${r}"/><text class="pin-n" x="0" y="0" font-size="${fs(12)}">${st==='done'?'✓':st==='wait'?'…':Number(pinNo(p))||''}</text>${typeof pinAskMark==='function'?pinAskMark(p,r):''}</g>`});
   return s}
 const egressVis=o=>visible(o);
-function egressExits(){return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o))}
+/* a door marked as an exit into the room of a stair that stops short of this floor leads nowhere: it is no way out here. A door from that room to the open air still is, and so is one
+   into the room of a stair that does come here. An office with an open stair in it is no stair room: STARTING VALUE, a room of more than 4 times the stair's own area with no stair in its name */
+function exitLost(objs){const gone=(S.bld&&S.bld.cores||[]).filter(c=>c.t==='item'&&c.shape==='stair'&&!objs.some(o=>o.id===c.id));if(!gone.length)return()=>false;const R=objs.filter(o=>o.t==='room'&&Array.isArray(o.pts)&&o.pts.length>2),up=R.filter(r=>objs.some(o=>o.t==='item'&&o.shape==='stair'&&pointInPoly(o.x,o.y,r.pts))),W=R.filter(r=>!up.includes(r)&&gone.some(c=>pointInPoly(c.x,c.y,r.pts)&&(/\bstair/i.test(r.name||'')||Math.abs(polyArea(r.pts))<=4*c.w*c.d))),at=(o,r)=>r.pts.some((a,i)=>segDist(o.x,o.y,a,r.pts[(i+1)%r.pts.length])<250);
+  return o=>isOpening(o)&&W.some(r=>at(o,r))&&!up.some(r=>at(o,r))&&R.some(r=>!W.includes(r)&&at(o,r))}
+function egressExits(){const lost=exitLost(S.objs);return S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o)&&!lost(o))}
 /* a lift shaft or a service riser: nobody starts a way out in it (audit, 23 Dec 2026: "Lifts has no route to a marked exit" on every floor). By its name, a lift lobby or a lift motor room being places people stand in */
 const egressShaft=r=>/\b(?:lifts?|elevators?|risers?|shafts?|ducts?)\b/i.test(r.name||'')&&!/lobby|lobbies|hall|corridor|passage|motor|machine|plant|office|store|\broom\b(?!s)/i.test(String(r.name).replace(/\b(?:riser|shaft|duct)s?\s+room\b/gi,'riser'));
-/* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too */
-function egressCompute(lite){
-  const visible=lite?()=>true:egressVis;
+/* the numbers of the floor in S.objs, with what is hidden in Tags left out as on the plan, for the reviews that measure every floor: kept by the shapes they come from, so a floor like the one below, or like
+   it was before a change elsewhere, is not walked again. Names and ids are the floor's own */
+const EG_KEPT=keepOf(120);
+function egressNumbers(){const cfg=fireCfg(),R=S.objs.filter(o=>o.t==='room'&&!o.court),k=[],/* it looks at the stairs of the other floors too */lost=exitLost(S.objs);S.objs.forEach(o=>{const v=visible(o)?1:0;if(o.t==='room')k.push([v+(o.court?2:0)+(o.nowall?4:0)+(egressShaft(o)?8:0),o.pts]);else if(o.t==='wall'){if(!o.site)k.push([v,o.pts,o.th||0,o.bulge||0,o.closed?1:0,o.spline?1:0])}else if(isCol(o)||isCore(o)||isOpening(o))k.push([v+(o.exit?2:0)+(isWin(o)?4:0)+(isOpening(o)?8:0)+(o.exit&&lost(o)?16:0),o.shape,o.x,o.y,o.w,o.d,o.r||0,o.a||0])});
+  const v=EG_KEPT(JSON.stringify([cfg.travel,cfg.deadend,cfg.corridor,P.wall||0,(P.det&&P.det.gap)||0,k]),()=>{const at=new Map(R.map((o,i)=>[o.id,i])),r=egressCompute('seen');return r.err?r:{worst:r.worst,worstXY:r.worstXY,exits:r.exits,unreached:r.unreached,rooms:r.rooms.map(x=>[at.get(x.id),x.mx,x.reach,x.fail])}});
+  return v.err?v:{cfg:Object.assign({},cfg,{say:fireSay()}),worst:v.worst,worstXY:v.worstXY,exits:v.exits,unreached:v.unreached,rooms:v.rooms.map(([i,mx,reach,fail])=>({id:R[i].id,name:R[i].name||'Room',mx,reach,fail}))}}
+/* lite: the numbers only, for the design review (474-design-review.js): no heat map picture, and what is hidden in Tags counts too, unless it is 'seen' */
+/* src: points [x, y] to measure from in place of the exits, as for a hose reel (469-fire-a-layout.js) */
+function egressCompute(lite,src){
+  const visible=lite&&lite!=='seen'?()=>true:egressVis;
   const cfg=Object.assign({},fireCfg(),{say:fireSay()});
   /* a court is outside: nobody starts in it and no way out is measured through it (the floor's outline already leaves it out) */const rooms=S.objs.filter(o=>o.t==='room'&&!o.court&&visible(o)),courts=S.objs.filter(o=>o.t==='room'&&o.court&&visible(o));
   const walls=S.objs.filter(o=>o.t==='wall'&&!o.site&&visible(o));
   const obst=S.objs.filter(o=>(isCol(o)||isCore(o))&&visible(o));
-  const exits=S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o));
+  const lost=exitLost(S.objs),exits=src?src.map(p=>({x:p[0],y:p[1],at:1})):S.objs.filter(o=>o.exit&&(isOpening(o)||isCore(o))&&visible(o)&&!lost(o));
   if(!rooms.length&&!walls.length)return{err:'Draw rooms or walls first, then mark an exit.'};
   const plate=floorPlate();
   if(!plate.length)return{err:'Could not trace the floor outline — make sure rooms or walls enclose the space.'};
@@ -61,7 +72,7 @@ function egressCompute(lite){
   const Q0=[],Q1=[],K0=[],K1=[];let h0=0,h1=0;const hpushq=(d,k)=>{Q0.push(d);K0.push(k)};
   const seedAt=(wx,wy,R)=>{let any=false;const i0=Math.max(0,Math.floor((wx-R-gx0)/c)),i1=Math.min(GW-1,Math.ceil((wx+R-gx0)/c)),j0=Math.max(0,Math.floor((wy-R-gy0)/c)),j1=Math.min(GH-1,Math.ceil((wy+R-gy0)/c));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(walk[k]&&Math.hypot(CX(i)-wx,CY(j)-wy)<=R){if(dist[k]>0){dist[k]=0;hpushq(0,k)}any=true}}return any};
-  exits.forEach(o=>{const R=Math.max(o.w||1200,o.d||1200,1600)/2+2*c;if(!seedAt(o.x,o.y,R)){/* nudge: nearest walkable */let best=-1,bd=1e9;for(let k=0;k<N;k++)if(walk[k]){const d=Math.hypot(CX(k%GW)-o.x,CY((k/GW)|0)-o.y);if(d<bd){bd=d;best=k}}if(best>=0&&bd<8*c){dist[best]=0;hpushq(0,best)}}});
+  exits.forEach(o=>{const R=o.at?c:Math.max(o.w||1200,o.d||1200,1600)/2+2*c;if(!seedAt(o.x,o.y,R)){/* nudge: nearest walkable */let best=-1,bd=1e9;for(let k=0;k<N;k++)if(walk[k]){const d=Math.hypot(CX(k%GW)-o.x,CY((k/GW)|0)-o.y);if(d<bd){bd=d;best=k}}if(best>=0&&bd<8*c){dist[best]=0;hpushq(0,best)}}});
   const D=c,Dd=c*1.4142136;
   while(h0<Q0.length||h1<Q1.length){let d,k;if(h1>=Q1.length||h0<Q0.length&&Q0[h0]<=Q1[h1]){d=Q0[h0];k=K0[h0++]}else{d=Q1[h1];k=K1[h1++]}if(d>dist[k])continue;const i=k%GW,j=(k/GW)|0,L=i>0&&walk[k-1],R=i<GW-1&&walk[k+1],U=j>0&&walk[k-GW],Dn=j<GH-1&&walk[k+GW],a=d+D,b=d+Dd;
     if(L&&a<dist[k-1]){dist[k-1]=a;Q0.push(a);K0.push(k-1)}if(R&&a<dist[k+1]){dist[k+1]=a;Q0.push(a);K0.push(k+1)}if(U&&a<dist[k-GW]){dist[k-GW]=a;Q0.push(a);K0.push(k-GW)}if(Dn&&a<dist[k+GW]){dist[k+GW]=a;Q0.push(a);K0.push(k+GW)}
@@ -73,7 +84,7 @@ function egressCompute(lite){
     /* pointInPoly, with the sides that cross a row worked out once for the row */const P0=r.pts;for(let j=j0;j<=j1;j++){const y=CY(j),X=[];for(let a=0,z=P0.length-1;a<P0.length;z=a++)if((P0[a][1]>y)!==(P0[z][1]>y))X.push((P0[z][0]-P0[a][0])*(y-P0[a][1])/(P0[z][1]-P0[a][1])+P0[a][0]);if(X.length)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k])continue;const x=CX(i);let c=false;for(let a=0;a<X.length;a++)if(x<X[a])c=!c;if(!c)continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}}
     if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
     return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
-  /* lite.at: the walk from these points as well, each from the nearest place somebody can stand (469-homes-checks.js) */const near=lite&&lite.at?lite.at.map(([x,y])=>{let m=INF;const n=Math.ceil(900/c),i0=Math.round((x-gx0)/c-0.5),j0=Math.round((y-gy0)/c-0.5);for(let j=Math.max(0,j0-n);j<=Math.min(GH-1,j0+n);j++)for(let i=Math.max(0,i0-n);i<=Math.min(GW-1,i0+n);i++){const k=j*GW+i;if(walk[k]&&dist[k]<INF)m=Math.min(m,dist[k]+Math.hypot(CX(i)-x,CY(j)-y))}return m}):null;
+  /* lite.at: the walk from these points as well, each from the nearest place somebody can stand (469-homes-checks.js) */const near=lite&&Array.isArray(lite.at)?lite.at.map(([x,y])=>{let m=INF;const n=Math.ceil(900/c),i0=Math.round((x-gx0)/c-0.5),j0=Math.round((y-gy0)/c-0.5);for(let j=Math.max(0,j0-n);j<=Math.min(GH-1,j0+n);j++)for(let i=Math.max(0,i0-n);i<=Math.min(GW-1,i0+n);i++){const k=j*GW+i;if(walk[k]&&dist[k]<INF)m=Math.min(m,dist[k]+Math.hypot(CX(i)-x,CY(j)-y))}return m}):null;
   if(lite)return{cfg,near,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};
   /* heatmap image */
   const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d'),img=ctx.createImageData(GW,GH),px=img.data;
@@ -82,7 +93,8 @@ function egressCompute(lite){
   ctx.putImageData(img,0,0);
   return{cfg,GW,GH,c,gx0,gy0,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached,imgURL:cv.toDataURL(),geo:{x:gx0,y:gy0,w:GW*c,h:GH*c}};
 }
-function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;EG.at=egressAt();render();const res=egressCompute();/* what to do about it, in the panel's own words */if(res.err&&/^Mark at least/.test(res.err))res.err='No exit is marked on this floor. Press Mark exits, then click each door or stair people leave by.';EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}render();if(!$('#p-fire').hidden)renderFire();return res}
+function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;EG.at=egressAt();render();const res=egressCompute();/* what to do about it, in the panel's own words */if(res.err&&/^Mark at least/.test(res.err))res.err='No exit is marked on this floor. Press Mark exits, then click each door or stair people leave by.';EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}/* the colours and distances are drawn on the plan only: asked for in 3D or Building, that is where the person is taken */if(!silent&&EG.on&&is3D)egressSee();render();if(!$('#p-fire').hidden)renderFire();return res}
+function egressSee(){const was=bldView?'Building':'3D';setView('2d');if(!is3D)toast(`The distances are drawn on the plan, so this is 2D. Press ${was} at the top to go back`)}
 /* the limit changed since the plan was coloured (sprinklers, use, ways out, Undo): coloured again to it. True when it was */
 /* the walks belong to the floor they were worked out on: on another floor, the roof or another plan they are worked out again, or put away where no exit is marked (they stayed on screen over the wrong floor) */
 const egressAt=()=>(curTab?curTab.id:'')+'|'+(roofMode?'roof':S.bld?S.bld.active:'');

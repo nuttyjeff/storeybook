@@ -5,16 +5,19 @@
    Phone rows reach every action from the phone shell's on-screen controls (More sheet, header menu, Details sheet).
    Findings stay as failing rows: nothing here is weakened to pass. */
 import fs from 'fs';import path from 'path';
-import {chromium,devices,devFile,row,touch,scr,ROOT} from '../../lib.mjs';
+import {chromium,devices,devFile,row,touch,scr,drawn,ROOT} from '../../lib.mjs';
 export const name='matrix-data';
 const ID='mx-dt-';
 const URL_=()=>process.env.SB_URL||devFile();
 const SYN=path.join(ROOT,'test/detect/synth');
 const ev=(pg,fn,arg)=>pg.evaluate(fn,arg);
 const sleep=(pg,ms)=>pg.waitForTimeout(ms);
-/* phones: the on-screen keyboard's Done key — the field loses focus (the drawer shrinks while a field has focus) */
-const kbDone=async pg=>{if(pg.phone){await ev(pg,()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur());await sleep(pg,120)}};
 const waitF=(pg,fn,arg,timeout=5000)=>pg.waitForFunction(fn,arg,{timeout,polling:50}).then(()=>true,()=>false);
+/* phones: the on-screen keyboard's Done key — the field loses focus (the drawer shrinks while a field has focus). The bottom bar and the drawer go back at once, or 120 ms
+   later when a tap ended less than 150 ms before (690-windows-sync.js). A script types eight figures in that time, and a fixed wait of 120 ms then ended just as the drawer
+   moved: the next button was measured in the old place and tapped in the new one (27 Dec 2026, on a fast PC). So wait for what a person sees: the bar back and the drawer still */
+const kbDone=async pg=>{if(!pg.phone)return;await ev(pg,()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur());
+  if(!await waitF(pg,()=>!document.documentElement.classList.contains('kbd'),null,3000))throw new Error('the bottom bar did not come back after the keyboard was closed');await drawn(pg)};
 /* async conditions (IndexedDB): poll from here */
 async function waitA(pg,fn,arg,timeout=5000){const t0=Date.now();while(Date.now()-t0<timeout){try{if(await pg.evaluate(fn,arg))return true}catch(e){}await sleep(pg,100)}return false}
 
@@ -236,6 +239,12 @@ async function gUnder(b,phone,add){const S=phone?'phone 2D':'desktop 2D',P=phone
       const u=await U(pg);const img=await ev(pg,()=>{const i=document.querySelector('#under-img');return {href:(i.getAttribute('href')||'').slice(0,22),disp:i.style.display,w:+i.getAttribute('width'),h:+i.getAttribute('height')}});
       st.loaded=!pre&&u&&u.w===1400&&u.h===1032&&img.href.startsWith('data:image/png')&&img.disp!=='none'&&Math.abs(img.w-u.w*u.mpp)<1;
       add(P+'u-load',`${S}: Underlay tab → Load floor plan reads a PNG through the file picker and draws it under the plan`,st.loaded,{input:id,u,img})});
+    /* a person need not close the keyboard first: Apply is tapped with the cursor still in the field, straight after the last figure. Undone again, so the next check starts afresh */
+    if(phone)await T('u-cal-direct',`${S}: Apply scale takes the first tap with the keyboard still up`,async()=>{
+      if(!st.loaded)throw new Error('precondition: no underlay');const u0=await U(pg);await press(pg,'#p-und [data-u=cal]');await sheetAway(pg);await pressAt(pg,...await imgPx(pg,200,516));await pressAt(pg,...await imgPx(pg,1200,516));
+      await tab(pg,'und');await press(pg,'#cal-len',0,0);await pg.keyboard.type('4000');const up=await ev(pg,()=>document.documentElement.classList.contains('kbd')&&document.activeElement.id==='cal-len');await press(pg,'#p-und [data-u=apply]');
+      await waitF(pg,()=>window.__osp.S().underlay.calibrated,null,2000);const u=await U(pg);await press(pg,'#b-undo');await waitF(pg,()=>!window.__osp.S().underlay.calibrated,null,2000);const u2=await U(pg);
+      add(P+'u-cal-direct',`${S}: Apply scale takes the first tap with the keyboard still up, and Undo puts the old scale back`,up&&!u0.cal&&u.cal&&Math.abs(u.mpp-4)<0.04&&!u2.cal&&u2.mpp===u0.mpp,{up,before:+u0.mpp.toFixed(3),after:+u.mpp.toFixed(4),undone:+u2.mpp.toFixed(3)})});
     /* mutation: app.js:1799 apply `u.mpp*=f;` → `u.mpp*=1;` → FAIL confirmed */
     await T('u-cal',`${S}: calibrate from two clicked points and a typed length sets the scale`,async()=>{
       if(!st.loaded)throw new Error('precondition: no underlay');const u0=await U(pg);await press(pg,'#p-und [data-u=cal]');await sheetAway(pg);

@@ -1,0 +1,11 @@
+/* ================= which floor a room is to stand on, as people say it (27 Dec 2026) =================
+   A linked AI's trials lost the floor of named rooms: "a cafe and a clinic, both on the ground floor" gave neither a floor, and "the clinic stays on level 1" was no wish at all.
+     rdWhere(t, name)   the floors in one text, in small letters: [{a: the room, f: 1, say: 'ground'}]. name(words) gives the row the words mean, or null
+     rdFacing(t, name)  the rooms that are to look at something: [{a, at: 'the park'}]. Said to the person, since the planner has no way to turn a room to a view */
+const RD_STAYS='(?:should|must|can|will|shall|would|to|is|are|be|both|all|each|together|stays?|goes|go|sits?|remains?|belongs?|kept|keep|placed|put|located|have|has|needs?|need|only|always|please)',
+  RD_MANY=/\b(?:both|all|each|are|stay|go|sit|remain|belong|need|have|together)\b/;
+function rdWhere(t,name){const out=[];String(t||'').split(/[.;\n](?!\d)/).forEach(c=>{let from=0;for(const m of c.matchAll(/\b(?:on|in|at) (?:the )?(?:l(\d{1,3})|(top|highest) (?:floor|storey|level))\b/g)){let left=c.slice(from,m.index);from=m.index+m[0].length;const f=m[1]?+m[1]:99,say=m[1]?RD_NTH[f]||f+'th':m[2];
+    const tail=new RegExp(`(?:[ ,]+${RD_STAYS})+[ ,]*$`).exec(left),many=!!tail&&RD_MANY.test(tail[0]),two=!!tail&&/\bboth\b/.test(tail[0]);if(tail)left=left.slice(0,tail.index);/* one room, or all of the list that ends here */
+    const L=left.split(/,(?! ?\d{3}\b)| and | with | plus | including |:/).map(x=>x.trim()).filter(Boolean).reverse(),got=[];for(const w of L){const a=name(w.replace(/\s*\(?\b(?:of|for|at)\b[^a-z]*(?:about |around |some )?\d.*$|\s+(?:about |around )?\d+(?:\.\d+)? ?m2\)?$/,'').trim());if(!a)break;got.push(a);if(!many||two&&got.length===2)break}
+    got.forEach(a=>out.push({a,f,say}))}});return out}
+function rdFacing(t,name){const out=[];for(const m of String(t||'').matchAll(/((?:[a-z'-]+ ){0,3}[a-z'-]+) (?:(?:should|must|to|will) )?(?:face|faces|facing|overlook|overlooks|overlooking|looks? (?:out )?(?:on|onto|over|at|to|towards)|(?:with|have|has) (?:a |the )?views? (?:of|over|to)) ((?:the |a |an )?(?:[a-z'-]+ ?){1,3}?)(?= (?:on|in|at|and|with|to)\b|[.,;\n]|$)/g)){const a=name(m[1]);if(a)out.push({a,at:m[2].trim()})}return out}

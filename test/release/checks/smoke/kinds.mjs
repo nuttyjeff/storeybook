@@ -16,7 +16,7 @@ export const make=(pg,q,ans)=>ev(pg,([q,ans])=>{const o=window.__osp;o.newTab(o.
 /* every room in the brief is drawn as many times as it was asked for */
 const drawn=(p,not)=>p.asked.every(a=>not&&not.test(a.n)||p.got[a.n]>=a.q);
 const has=(p,...n)=>n.every(x=>p.asked.some(a=>a.n===x&&a.q>0));
-const SAME='19.8x13.2,28.6x19.2,25.2x16.8,28.6x19.2';
+/* the last was 28.6x19.2 until 27 Dec 2026: a meeting room is now wide enough for its seats in a deep row, so 120 people on four storeys fit a smaller floor with every desk and seat */const SAME='19.8x13.2,28.6x19.2,25.2x16.8,28.7x14.8';
 const CHECKS=[
 T('s-kind-school','A school whose sentence names no rooms has its classrooms, hall, dining hall, kitchen, library, activity, medical and staff rooms, each marked as assumed, all drawn; the kitchen stands beside the dining hall, the reception beside the entrance, and no piece left over is larger than 60 m2. A tuition centre does not get a dining hall',async(pg,d)=>{const a=d.a=await make(pg,'A primary school for 600 pupils'),t=d.t=await make(pg,'A tuition centre for 60 students');
   const c=a.asked.find(x=>x.n==='Classroom');return[a.kind==='school',c&&c.q===24,has(a,'Multi-purpose hall','Dining hall','Kitchen','Library','Activity room','Medical room','Staff room','Reception'),a.asked.filter(x=>x.n!=='Classroom').every(x=>x.app),!has(a,'Open office'),drawn(a),a.near.kitchen===0,a.near.lobby===0,a.left<=60,!a.must.length,!has(t,'Dining hall')&&!has(t,'Multi-purpose hall')]}),

@@ -51,7 +51,9 @@ async function openSetup(b,su){
   const pg=await ctx.newPage();pg.ctx=ctx;pg.su=su;pg.errs=[];pg.sig={dialog:0,chooser:0,download:0};
   pg.on('pageerror',e=>pg.errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   pg.on('dialog',d=>{pg.sig.dialog++;d.dismiss().catch(()=>{})});pg.on('filechooser',()=>{pg.sig.chooser++});pg.on('download',()=>{pg.sig.download++});
-  await pg.addInitScript(()=>{window.__sfp=0;window.showSaveFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')};window.showOpenFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')}});
+  /* a page opened in its own tab is counted and not fetched: whether the button works must not hang on how fast the internet answers (26 Dec 2026: the Feedback button of a phone
+     passed or failed by that, since the check only saw what the arriving tab did to this page) */
+  await pg.addInitScript(()=>{window.__opened=0;window.open=u=>{if(u)window.__opened++;return null};window.__sfp=0;window.showSaveFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')};window.showOpenFilePicker=async()=>{window.__sfp++;throw new DOMException('test','AbortError')}});
   await pg.goto(URL_(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,null,{timeout:20000});
   await ev(pg,()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForFunction(()=>window.__osp.S().objs.length>100,null,{timeout:5000});
   await ev(pg,()=>window.__osp.toastOff());
@@ -215,8 +217,8 @@ const has=x=>`window.__LIVE().some(l=>l===${JSON.stringify(x)}||l.startsWith(${J
 /* the state inventory. where(su) says on which setups the state can exist; in3D:true runs it in 3D even on T. */
 const STATES=[
   ...TOOLS.map(t=>({id:'tool-'+t,nm:`the ${t.replace('shape-','shape: ')} tool`,ck:'I1',where:su=>!(t==='pan'&&su.kind==='phone'),enter:pg=>chooseTool(pg,t),isIn:toolOn(t)})),
-  {id:'line-walls',nm:'a half-drawn wall line',ck:'I1',enter:async pg=>{await chooseTool(pg,'poly');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1'},
-  {id:'line-curve',nm:'a half-drawn curve',ck:'I1',enter:async pg=>{await chooseTool(pg,'spline');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1'},
+  {id:'line-walls',nm:'a half-drawn wall line',ck:'I1',enter:async pg=>{await chooseTool(pg,'poly');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1',keeps:true},
+  {id:'line-curve',nm:'a half-drawn curve',ck:'I1',enter:async pg=>{await chooseTool(pg,'spline');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1',keeps:true},
   {id:'line-shape',nm:'a half-drawn polygon shape',ck:'I1',enter:async pg=>{await chooseTool(pg,'shape-poly');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1'},
   {id:'placing',nm:'placing a library item',ck:'I1',enter:async pg=>{await openLib(pg);await libRow(pg,'^Task chair')},isIn:'!!document.querySelector(".lib-row.on")'},
   {id:'multi',nm:'Select several',ck:'I1',where:su=>su.kind!=='desk',enter:async pg=>{await ctxOn(pg,false);await tapEl(pg,'#ctxmenu [data-cm=multi]')},isIn:'!document.querySelector("#multibar").hidden'},
@@ -322,12 +324,14 @@ async function stateCheck(pg,stx,how){
   const inn=await ev(pg,'(()=>{window.__LIVE=window.__LIVE||('+LIVE.toString()+');return '+stx.isIn+'})()');
   if(!inn){const L=await live(pg);if(stx.after)await stx.after(pg);return {pass:false,detail:{why:'could not enter the state',live:L}}}
   const n1=await nObjs(pg);const out=await getOut(pg,how);const n2=await nObjs(pg);
+  /* a line in hand: Cancel and Esc drop it, but another tool taken up (Select) keeps it, as in SketchUp (26 Dec 2026, lineKeep, 230-tools-pointer.js). Kept as it was drawn: one wall of the two points, and one undo takes it back */
+  const kept=stx.keeps&&/^(?:dock Select|Select slot)$/.test(out.steps[0]||'')/* and not after Cancel */,line=kept?await ev(pg,()=>{const o=window.__osp,w=o.S().objs.at(-1),r={t:w.t,n:(w.pts||[]).length,id:w.id};o.undo();r.back=!o.S().objs.some(x=>x.id===r.id);return r}):null;
   if(stx.after)await stx.after(pg);
   /* put back anything the exit created, so later checks start from the same plan */
   await ev(pg,p0=>{const o=window.__osp;let g=0;while(o.past()>p0&&g++<10)o.undo()},p0);
   /* a cancel must not create or delete anything (pins / section are not objects; roof mode swaps in the roof's own objects) */
-  const pass=out.left.length===0&&n2===n0&&(stx.swap||n1===n0);
-  return {pass,detail:{steps:out.steps,left:out.left,n:[n0,n1,n2]}}}
+  const pass=out.left.length===0&&(kept?n2===n0+1&&line.t==='wall'&&line.n===2&&line.back:n2===n0)&&(stx.swap||n1===n0);
+  return {pass,detail:{steps:out.steps,left:out.left,n:[n0,n1,n2],...(line?{line}:{})}}}
 
 /* =============== I1 / I4: every state, every setup =============== */
 // mutation: escapeAction `...else{sel.clear();render();renderInspector()}` → `...else{render();renderInspector()}` → FAIL confirmed (mx-sh-i1-selection-d2, ctx-item-d2)
@@ -382,7 +386,7 @@ const SIG=()=>{const o=window.__osp,S=o.S(),g=s=>document.querySelector(s);
   const t3=o.T3();const cam=t3&&t3.camera?[t3.camera.position.x,t3.camera.position.y,t3.camera.position.z,t3.camera.fov].map(v=>Math.round(v*100)).join(','):'';
   const parts={plan:h(JSON.stringify([S.objs,S.locked,S.name,S.section,S.pins,S.bld,S.style,S.notes,S.fire])),P:h(JSON.stringify(o.P())),V:[o.V.x,o.V.y,o.V.k].map(v=>Math.round(v*1000)).join(','),sel:o.sel().join(','),pin:String(o.pinSel()),sec:String(o.secSel()),
     main:h(g('#main').innerHTML),hdr:h(g('header').innerHTML),tabs:h(g('#ptabs').innerHTML),toast:g('#toast').hidden?'':g('#toast').textContent,cls:document.documentElement.className+'|'+(document.documentElement.dataset.theme||'')+'|'+document.body.className,
-    sfp:window.__sfp,cam,sun:JSON.stringify(o.SUN()),walk:o.WALK.on,bld:o.bldView(),past:o.past(),fut:o.future(),/* focus is not an effect: tapping any button focuses it */
+    sfp:window.__sfp,opened:window.__opened,cam,sun:JSON.stringify(o.SUN()),walk:o.WALK.on,bld:o.bldView(),past:o.past(),fut:o.future(),/* focus is not an effect: tapping any button focuses it */
     pops:[...document.querySelectorAll('.pop,.keys-modal,#msheet,#d-lib,#d-insp,#v3')].filter(vis).map(e=>e.id).join(',')};
   return parts};
 const sigDiff=(a,b)=>Object.keys(a).filter(k=>a[k]!==b[k]);

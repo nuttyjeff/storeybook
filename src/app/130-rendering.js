@@ -80,13 +80,14 @@ function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.j
     case 'riser':s=svcRiserSVG(o);break;
     case 'beam':s=beamSVG(o);break;
     case 'dsp':case 'ddf':case 'drg':case 'deg':case 'dvl':case 'dco':case 'dft':s=devSVG(o);break;
+    case 'fhr':case 'fex':case 'fcp':case 'fbl':case 'fsd':case 'fap':case 'flv':case 'fbi':s=fireSVG(o);break;
     case 'esk':case 'edt':case 'erd':case 'edc':s=elecSVG(o);break;
     default:s=avSVG(o)||`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}"/>`;
   }
   return s;
 }
 function itemLabel(o){
-  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o)||kitQuiet(o))return o.label||'';if(isBeam(o))return'';
+  /* a riser's code is written beside it (svcRiserLabels) */if(isRiser(o)||isDev(o))return'';/* outlets show their symbol, and a label only if the user gave one */if(isElecPt(o)||fireItem(o)||kitQuiet(o))return o.label||'';if(isBeam(o))return'';
   /* tanks and pumps the plant step drew: the room's short name says what they are (465-mech-plant.js) */if(typeof plantQuiet==='function'&&plantQuiet(o))return'';if(o.label)return o.label;if(P.lbl==='none')return'';return P.lbl==='code'?o.code||'':o.name||'';
 }
 let DRAW_ALL=false;
@@ -148,7 +149,7 @@ function draw(){
   S.objs.filter(o=>{if(o.t!=='item'||!visible(o))return false;if(_cv&&!sel.has(o.id)&&!(drag&&drag.orig&&drag.orig.some&&drag.orig.some(q=>q&&(q.id===o.id||q[0]===o.id)))){let q;try{q=objBox(o)}catch(e){q=null}if(q&&(q.x1<_cv.x0||q.x0>_cv.x1||q.y1<_cv.y0||q.y0>_cv.y1))return false}return true}).sort((a,b)=>zOf(a)-zOf(b)).forEach(o=>{
     const tr=`translate(${o.x} ${o.y}) rotate(${o.r||0})${o.flip?' scale(-1 1)':''}`;
     if(isCeil(o)&&LY('cover')){if(isCCTV(o)){const cp=cctvPoly(o,camWalls);zs+=`<path class="cctv-fov${sel.has(o.id)?' on':''}" d="M${cp.map(p=>p[0]+' '+p[1]).join('L')}Z"/>`;}else if(o.cov>0)zs+=`<circle class="cov" cx="${o.x}" cy="${o.y}" r="${o.cov}"/>`}
-    if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="${/* its zones say themselves which side the leaves go to */doorLeaf(o)?`translate(${o.x} ${o.y}) rotate(${o.r||0})`:tr}" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
+    if(LY('zones')){zoneLocal(o).forEach((p,zi)=>{zs+=`<path class="zone${P.clash&&clashCache.zbad.has(o.id+':'+zi)?' bad':''}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})" d="M${p.map(q=>q[0]+' '+q[1]).join('L')}Z"/>`})}
     const cls=`it ${catCls(o.cat)}${isCeil(o)?' ceil':''}${o.col?' painted':''}${P.clash&&clashCache.bad.has(o.id)?' clash':''}`;
     {const gs=`<g data-id="${o.id}" class="${cls}" transform="${tr}"${o.col?` style="--pc:${o.col}"`:''}>${shapeSVG(o)}${isFaceMount(o)&&o.d*k<14?`<rect x="${-o.w/2}" y="${-o.d/2-fs(4)}" width="${o.w}" height="${o.d+fs(10)}" fill="#000" fill-opacity="0"/>`:''}${doorHit(o)}${(e=>e.grown?`<rect class="env" x="${e.x0}" y="${e.y0}" width="${e.x1-e.x0}" height="${e.y1-e.y0}"/>`:'')(envOf(o))}</g>`;/* a device is drawn after the service runs, so it is on top of its run and is what a click there picks */if(isDev(o)&&!isDevFloor(o))devG+=gs;else is+=gs}
     const lb=itemLabel(o);
