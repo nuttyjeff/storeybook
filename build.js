@@ -2,6 +2,8 @@
    node build.js            -> single-file build (dev: keeps the sample plan and the #osp-debug hook) in /mnt/user-data/outputs
    node build.js --web      -> deploy/ folder for Cloudflare Pages: split, stripped, minified, hashed; plus a zip in outputs
    Sources: head.html (markup, styles, vendored libraries), lib.js (the item library), src/app/NNN-name.js (the app's logic, joined in order).
+   On the website the app is a main script and a few parts that come later (src/parts.js, docs/parts.md). To see why something is in the main script: node build.js --web --why=<name>
+   node build.js --hooks    -> the website's own cut with the checks' hook left in, for looking at the parts with the smoke checks; goes to <outputs>/hooks, never to deploy/
    Discipline rules: each @rules:<discipline> placeholder in the app becomes the rules in use from docs/rules/<discipline>.md (src/rules-compact.js): written into the
    page in the dev build, a hashed file deploy/rules/<discipline>.<hash>.txt in the web build. A broken rule file stops the build.
 */
@@ -14,7 +16,7 @@ fs.mkdirSync(OUT,{recursive:true});
 /* the app's logic lives in src/app as one file to a section (owner's decision, 11 Dec 2026, so several people or agents can work at once). They are joined here in file-name order inside one function, exactly as the single app.js they were cut from, so what ships is unchanged. To add a section, add a file whose number puts it where it belongs. */
 const APP_DIR=path.join(__dirname,'src','app'),APP_PARTS=fs.readdirSync(APP_DIR).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort();
 if(APP_PARTS.length<10)throw new Error('src/app is missing or incomplete');
-const head=fs.readFileSync(path.join(__dirname,'head.html'),'utf8'),lib=fs.readFileSync(path.join(__dirname,'lib.js'),'utf8'),appParts=APP_PARTS.map(f=>fs.readFileSync(path.join(APP_DIR,f),'utf8')).join(''),RULES=require('./src/rules-compact.js'),wrapApp=s=>"<script>(function(){\n'use strict';\n"+s+"})();\n</script>\n",app=wrapApp(RULES.injectRules(appParts,__dirname,process.argv.includes('--web')?()=>{}:null));
+const head=fs.readFileSync(path.join(__dirname,'head.html'),'utf8'),lib=fs.readFileSync(path.join(__dirname,'lib.js'),'utf8'),appParts=APP_PARTS.map(f=>fs.readFileSync(path.join(APP_DIR,f),'utf8')).join(''),RULES=require('./src/rules-compact.js'),wrapApp=s=>"<script>(function(){\n'use strict';\n"+s+"})();\n</script>\n",app=wrapApp(RULES.injectRules(appParts,__dirname,process.argv.includes('--web')||process.argv.includes('--hooks')?()=>{}:null));
 const ver=(app.match(/APP_VERSION='([0-9.]+)'/)||[])[1];if(!ver)throw new Error('no APP_VERSION');
 const released=(app.match(/APP_RELEASED='(\d{4}-\d{2}-\d{2})'/)||[])[1];if(!released)throw new Error('no APP_RELEASED (YYYY-MM-DD) next to APP_VERSION');
 const inner=s=>s.replace(/^\s*<script>/,'').replace(/<\/script>\s*$/,'');
@@ -59,11 +61,11 @@ function contentPolicy(html){const hashes=[...html.matchAll(/<script(?![^>]*\ssr
   if(csp.length>1900)throw new Error('Content-Security-Policy is too long for a Cloudflare header line');return csp}
 /* inline event handlers in the page's markup, or in markup the app's own files write */
 function inlineHandlers(text){return [...text.matchAll(/<[a-z][^<>]*?\son[a-z]{3,}\s*=\s*\\?["'`$]/gi)].map(m=>m[0].slice(-60))}
-const kitCut=require('./src/kit-split.js')(esbuild);
+const cut=require('./src/parts-split.js')(esbuild),HOOKS=process.argv.includes('--hooks'),WHY=(process.argv.find(a=>a.startsWith('--why='))||'').slice(6);
 const NOZIP=process.argv.includes("--nozip");
-if(process.argv.includes("--web")){
+if(process.argv.includes("--web")||HOOKS){
   const {page,pdfWorker,pdfMain,three,orbit}=splitHead();
-  const dep='deploy';fs.rmSync(dep,{recursive:true,force:true});fs.mkdirSync(path.join(dep,'vendor'),{recursive:true});
+  const dep=HOOKS?path.join(OUT,'hooks'):'deploy',strip=HOOKS?s=>s:stripDev;fs.rmSync(dep,{recursive:true,force:true});fs.mkdirSync(path.join(dep,'vendor'),{recursive:true});fs.mkdirSync(path.join(dep,'parts'),{recursive:true});
   const put=(rel,data)=>{fs.writeFileSync(path.join(dep,rel),data);return rel};
   /* vendor: content-hashed, cached for a year */
   const threeAll=three+'\n'+orbit;
@@ -72,14 +74,15 @@ if(process.argv.includes("--web")){
   const vWorker=put(`vendor/pdf.worker.${h8(pdfWorker)}.js`,pdfWorker);
   /* app: library CSV + app logic, dev-only parts removed, minified */
   /* the discipline rules go in a file of their own, fetched the first time a specialist needs them, so the app script stays within its budget */
-  fs.mkdirSync(path.join(dep,'rules'),{recursive:true});const rdA=f=>fs.readFileSync(path.join(APP_DIR,f),'utf8'),kitSrc=stripDev(APP_PARTS.filter(kitCut.is).map(rdA).join('')),mainRules=RULES.injectRules(APP_PARTS.filter(f=>!kitCut.is(f)).map(rdA).join(''),__dirname,null,(d,t)=>put(`rules/${d}.${h8(t)}.txt`,t));
-  if(/@rules|@lessons|dev-only/.test(kitSrc))throw new Error('the sales kit part has a rules placeholder or an open dev-only mark');
-  const K=kitCut.split(stripDev(mainRules),kitSrc),vKit=put(`kit.${h8(K.kit)}.js`,K.kit),appW=wrapApp(mainRules+'\n'+K.bridge);
-  const appSrc=inner(lib)+'\n'+stripDev(inner(appW));
-  const min=esbuild.transformSync(appSrc,{minify:true,target:'es2020',legalComments:'none'}).code;
+  fs.mkdirSync(path.join(dep,'rules'),{recursive:true});const src=RULES.injectRules(APP_PARTS.map(f=>`\nSBFILE(${JSON.stringify(f)});\n`+fs.readFileSync(path.join(APP_DIR,f),'utf8')).join(''),__dirname,null,(d,t)=>put(`rules/${d}.${h8(t)}.txt`,t));
+  /* the parts of the app that come a little later (src/parts.js): the build stops when the app uses a name inside one */
+  const PT=require('./src/parts.js'),PARTS=HOOKS?PT.withHooks():PT.parts;
+  const C=cut.split(strip(src),PARTS),vPart={},small=s=>esbuild.transformSync(s,{minify:true,target:'es2020',legalComments:'none'}).code;if(WHY)console.log(`  ${WHY}: ${C.own(WHY)?`in the part "${C.own(WHY)}"`:C.why(WHY)||'there is no such name'}`);
+  for(const id of Object.keys(PARTS))vPart[id]=put(`parts/${id}.${h8(C.parts[id].code)}.js`,C.parts[id].code);
+  const min=small(strip(inner(lib))+"\n(function(){\n'use strict';\n"+C.app+'})();\n'),all=min+Object.values(C.parts).map(p=>p.code).join('\n');
   const vApp=put(`app.${h8(min)}.js`,min);
   /* page: dev-only markup removed, CSS minified, scripts wired */
-  let html=stripDev(page).replace(/<style( id="plan-style")?>([\s\S]*?)<\/style>/g,(_,id,css)=>'<style'+(id||'')+'>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
+  let html=strip(page).replace(/<style( id="plan-style")?>([\s\S]*?)<\/style>/g,(_,id,css)=>'<style'+(id||'')+'>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
   fs.mkdirSync(path.join(dep,'icons'),{recursive:true});for(const s of [180,192,512])fs.copyFileSync(`icons/icon-${s}.png`,path.join(dep,'icons',`icon-${s}.png`));
   put('manifest.webmanifest',JSON.stringify({name:'StoreyBook',short_name:'StoreyBook',description:'A sketchbook for buildings.',start_url:'./',display:'standalone',background_color:'#0b0b0d',theme_color:'#0b0b0d',icons:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}));
   /* the book landing page (owner's decisions, 12 Dec 2026): its own hashed script, cached for a year; a tiny loader in the page, before the app
@@ -103,24 +106,25 @@ if(process.argv.includes("--web")){
   const poster={d:'',p:''};{const PD=path.join(LANDING_DIR,'poster');for(const [k,f] of [['d','poster-wide.webp'],['p','poster-tall.webp']]){const fp=path.join(PD,f);if(fs.existsSync(fp)){const b=fs.readFileSync(fp);rugBytes+=b.length;poster[k]=put(`rug/${f.replace('.webp','')}.${h8(b)}.webp`,b);}}}
   const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug,poster);return [`landing.${h8(L)}.js`,L]})());
   const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding).replace('__POSTER_D__',poster.d).replace('__POSTER_P__',poster.p);
-  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker,kit:vKit})}</script><script defer src="${vApp}"></script>`;
+  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker,app:vApp,parts:vPart,...(HOOKS?{now:1}:{})})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
   {const bad=inlineHandlers(html).concat(inlineHandlers(stripDev(appParts)),/javascript:/i.test(html+stripDev(appParts))?['a javascript: address']:[]);if(bad.length)throw new Error('inline event handlers do not run under the Content-Security-Policy; use addEventListener or a data- attribute: '+bad.slice(0,5).join(' | '))}
-  if(/osp-debug|m-sample|loadSample/.test(html+min+K.kit))throw new Error('dev-only content leaked into the web build');
+  if(!HOOKS&&/osp-debug|m-sample|loadSample/.test(html+all))throw new Error('dev-only content leaked into the web build');
   /* the website talks to Claude only through the AI proxy: no API key header, and no key, may reach it */
-  if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+min+K.kit))throw new Error('a direct Anthropic call or an API key leaked into the web build');
+  if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+all))throw new Error('a direct Anthropic call or an API key leaked into the web build');
   put('index.html',html);
-  put('version.json',JSON.stringify({v:ver,built:new Date().toISOString()}));
+  put('version.json',JSON.stringify({v:ver,/* the app's script: a page that has another one is older than the site (013-parts.js) */app:vApp,built:new Date().toISOString()}));
   put('_headers',[
     '/*','  Content-Security-Policy: '+contentPolicy(html),
     '/index.html','  Cache-Control: no-cache','/','  Cache-Control: no-cache','/version.json','  Cache-Control: no-store',
-    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/kit.*.js','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rug/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
+    '/vendor/*','  Cache-Control: public, max-age=31536000, immutable','/icons/*','  Cache-Control: public, max-age=604800','/app.*.js','  Cache-Control: public, max-age=31536000, immutable','/parts/*','  Cache-Control: public, max-age=31536000, immutable','/landing.*.js','  Cache-Control: public, max-age=31536000, immutable','/fonts/*','  Cache-Control: public, max-age=31536000, immutable','/rug/*','  Cache-Control: public, max-age=31536000, immutable','/rules/*','  Cache-Control: public, max-age=31536000, immutable',''].join('\n'));
   put('robots.txt','User-agent: *\nAllow: /\n');
   const sz=f=>(fs.statSync(path.join(dep,f)).size/1024).toFixed(0)+' KB';
   console.log(`WEB build v${ver} -> ${dep}/`);
   console.log(`  ${vLanding} ${sz(vLanding)} (the book, loaded only when it shows) | fonts/ ${(fontBytes/1024).toFixed(0)} KB (${FONTS.length} files) | rug/ ${(rugBytes/1024).toFixed(0)} KB`);
-  console.log(`  index.html ${sz('index.html')} | ${vApp} ${sz(vApp)} | ${vKit} ${sz(vKit)} (sales kits, ${K.names} names of the app passed over) | ${vThree} ${sz(vThree)} | ${vPdf} ${sz(vPdf)} | ${vWorker} ${sz(vWorker)}`);
-  if(!NOZIP){const zip=path.join(OUT,`storeybook-deploy-v${ver}.zip`);fs.rmSync(zip,{force:true});
+  console.log(`  index.html ${sz('index.html')} | ${vApp} ${sz(vApp)} | ${vThree} ${sz(vThree)} | ${vPdf} ${sz(vPdf)} | ${vWorker} ${sz(vWorker)}`);
+  console.log('  parts, fetched when asked for or once the page is up: '+Object.keys(vPart).map(id=>`${id} ${sz(vPart[id])}`).join(' | ')+` (${C.passed} names of the app passed over)`);
+  if(!NOZIP&&!HOOKS){const zip=path.join(OUT,`storeybook-deploy-v${ver}.zip`);fs.rmSync(zip,{force:true});
   require('child_process').execSync(`cd ${dep} && zip -qr "${zip}" .`);console.log('  zip:',zip)}
 }else{
   const out=head+lib+'\n'+app+'\n</body></html>\n';

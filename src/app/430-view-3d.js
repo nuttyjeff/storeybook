@@ -16,7 +16,11 @@ function isDark(){const th=document.documentElement.dataset.theme;return th==='d
 /* the 3D and PDF libraries are separate files on the website and load the first time they are needed; in the single-file build they are already on the page */
 const VEND=window.SB_VENDOR||{};const vendLoaded={};
 function loadScript(src){return vendLoaded[src]||(vendLoaded[src]=new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok();sc.onerror=()=>{delete vendLoaded[src];bad(new Error('could not load '+src))};document.head.appendChild(sc)}))}
-function ensureThree(){return (window.THREE&&window.THREE.OrbitControls)?Promise.resolve():(VEND.three?loadScript(VEND.three):Promise.reject(new Error('the 3D library is missing')))}
+const threeHere=()=>!!(window.THREE&&window.THREE.OrbitControls)&&partHere('three');
+/* the library and the app's own 3D part, both at once */
+function ensureThree(){if(threeHere())return Promise.resolve();return Promise.all([window.THREE&&window.THREE.OrbitControls?0:VEND.three?loadScript(VEND.three):Promise.reject(new Error('the 3D library is missing')),partGet('three')]).then(([,ok])=>{if(!ok||!threeHere())throw Object.assign(new Error('it could not be loaded. Check the connection and try again'),{part:'three'})})}
+/* somebody pressed for 3D and it could not be fetched: with parts, the message that has Try again; else as it always was */
+const threeNo=(e,again)=>partSt().all&&(e.part||/could not load/.test(e.message))?partNo('three',again):toast('3D view is not available: '+e.message);
 function ensurePdf(){return (window.pdfjsLib||window['pdfjs-dist/build/pdf'])?Promise.resolve():(VEND.pdf?loadScript(VEND.pdf):Promise.reject(new Error('the PDF reader is missing')))}
 /* phones draw 3D with the simpler Lambert material: far quicker for a phone's graphics chip to prepare and to draw than the physically based one
    (opening 3D on an iPhone was slow, 27 Nov 2026). iPads and computers keep the standard material */

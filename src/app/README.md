@@ -7,7 +7,7 @@ StoreyBook ships as a single HTML file. Its logic is kept here as about 70 files
 **What that means for editing**
 - All files share one scope. A name defined in one file is visible in all the others, as it was in the single `app.js`. Order matters only for code that runs as the page loads.
 - A file is not a module: no `import`, no `export`. Do not add them.
-- The files for a condominium's sales kit (`590-kit-*`, `591-kit-*`, `468-homes-e-change.js`) are a script of their own on the website, so that the app script stays within its budget (27 Dec 2026). They use the app's names as any other file does; the build passes them over (`src/kit-split.js`). The other files may use theirs only through `KITX` (`013-kit-part.js`, `591-kit-z.js`): the web build stops on anything else.
+- On the website the app is a main script and a few parts that come a moment later (27 Dec 2026): the 3D view, the drawings, the tools for a linked AI, the guide, sales kits and others. The build sorts them by itself; it stops when code outside a part uses a name inside it. Read `docs/parts.md` before adding a window, a part or a sales kit file.
 - One piece of work should touch as few files as it can. Say in your brief or pull request which files you own.
 - To add a section, add a file whose number puts it where it belongs (numbers go up in tens so there is room). Keep the banner comment on its first line.
 - `700-testhook.js` is the test hook (`window.__osp`), removed from the web build. Adding an entry there is the commonest cause of two changes clashing: add yours on its own line at the end of the list.

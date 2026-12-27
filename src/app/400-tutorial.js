@@ -218,8 +218,9 @@ const TUT_CH=[
   {h:'When it goes wrong',at:'#b-undo',next:true,say:()=>`An accepted answer is one step: <b>Undo</b> at the top${KB_SEEN?' (<kbd>Ctrl Z</kbd>)':''} takes all of it back, and <b>Redo</b> returns it. If the result is not what you meant, say what to change, or undo and give more detail. <b>Stop</b> ends an answer that runs too long. If the panel says <b>Wrong passcode</b>, ask Jeff Ying for the current one. Each person has a daily allowance: the panel shows what is left, and it resets at 8am Singapore time.`}]}];
 /* an empty plan offers the tutorial, with an x to put the offer away for good (it stays in the ⋮ menu). Not on phones, not once every chapter is done.
    Under the test hook it shows only when a test asks for it, so the gate's pictures of an empty plan stay as they are */
+/* how many chapters there are. The chapters themselves are in a part of the app that comes a little later (docs/parts.md); test/tools/parts-app.mjs sees that this is right */const TUT_N=11;
 let tutCtaEl=null,tutCtaOn=null;
-function tutCta(){if(!TUT)return;const want=!TUT.on&&P.tutCta!==false&&(TUT.cta||!TESTHOOK)&&!is3D&&!WALK.on&&!S.objs.length&&!(S.underlay&&S.underlay.src)&&!PHONE()&&Object.keys(tutDone()).length<TUT_CH.length;
+function tutCta(){if(!TUT)return;const want=!TUT.on&&P.tutCta!==false&&(TUT.cta||!TESTHOOK)&&!is3D&&!WALK.on&&!S.objs.length&&!(S.underlay&&S.underlay.src)&&!PHONE()&&Object.keys(tutDone()).length<TUT_N;
   if(want===tutCtaOn)return;tutCtaOn=want;if(!tutCtaEl){if(!want)return;const e=tutCtaEl=document.createElement('div');e.id='tut-cta';e.innerHTML='<button type="button" class="btn primary" data-c="go">Tutorial</button><span>New here? Design a small office and learn every tool.</span><button type="button" class="btn icon ghost sm" data-c="x" aria-label="Do not offer the tutorial again" title="Do not offer this again (the tutorial stays under the mortarboard button at the top)">✕</button>';$('#main').appendChild(e);
     e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.c==='go')tutOpen();else{P.tutCta=false;savePrefs();tutCta();toast(tutWhere())}})}
   tutCtaEl.hidden=!want}
@@ -241,7 +242,7 @@ function tutOpen(){if(PHONE()){toast('The tutorial needs a larger screen (a tabl
 /* where the tutorial was left: the chapter and step, kept in the settings with the finished chapters. Nothing to continue once the last chapter has ended */
 function tutLast(){const l=P.tut&&P.tut.last;if(!l||!(l.ch>=0)||l.ch>=TUT_CH.length||!(l.i>=0))return null;if(l.i>=TUT_CH[l.ch].steps.length)return l.ch+1<TUT_CH.length?{ch:l.ch+1,i:0,pid:l.pid}:null;/* a gated chapter is offered from its first step while its gate is not met */const g=TUT_CH[l.ch].gate;return {ch:l.ch,i:g&&!g()?0:l.i,pid:l.pid}}
 function tutSave(ch,i){P.tut=P.tut||{done:{}};P.tut.done=P.tut.done||{};P.tut.last={ch,i,pid:TUT.pid};savePrefs()}
-function tutStart(ch,at){closePops();if(WALK.on)walkStop(true);/* a chapter with a gate (11: the AI assistant connected) starts at its first step until the gate is met */if(TUT_CH[ch]&&TUT_CH[ch].gate&&!TUT_CH[ch].gate())at=0;
+function tutStart(ch,at){/* -1: the last one */if(ch<0)ch+=TUT_CH.length;closePops();if(WALK.on)walkStop(true);/* a chapter with a gate (11: the AI assistant connected) starts at its first step until the gate is met */if(TUT_CH[ch]&&TUT_CH[ch].gate&&!TUT_CH[ch].gate())at=0;
   /* its own tab: the tutorial tab if it is still open (also after a reload: its plan id is kept with where the tutorial was left), else a new one */
   if(!TUT.pid&&P.tut&&P.tut.last&&P.tut.last.pid)TUT.pid=P.tut.last.pid;
   const t=TUT.pid&&tabs.find(x=>(x===curTab?S:x.S).pid===TUT.pid);if(t){if(t!==curTab)switchTab(t)}else{newTab(Object.assign(blankPlan(),{name:'Tutorial: small office'}));TUT.pid=S.pid}

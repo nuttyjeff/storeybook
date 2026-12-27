@@ -1,0 +1,86 @@
+# The app in parts
+
+*Written on 27 Dec 2026, for whoever adds code to the app or joins branches.*
+
+On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,800 KB (the owner's limit is 5,120 KB). In the single file, and in the checks in node, everything is in one piece as it always was.
+
+You write code as before: files in `src/app`, all in one scope. `build.js --web` does the sorting. Most of the time you need to do nothing.
+
+| Part | What is in it | Comes when |
+|---|---|---|
+| `three` | everything that builds and draws the 3D scene | 3D, Building, Walk, a camera's view, the drawing sheets |
+| `draw` | drawing sheets, design report, PDF, DXF, IFC | Drawing sheets, a DXF or IFC export |
+| `link` | the tools and texts for a linked AI | the first request of a linked AI |
+| `help` | the user guide, the tutorial's chapters, the example | one of these is opened |
+| `imp` | the reader for drawings and photos given to the assistant | a request with a file, or that names a building |
+| `prog` | the programme of requirements | it is opened, or an Excel form is read |
+| `map` | the map, the site plan, a first building on the plot | one of these is opened |
+| `kit` | a condominium from its sales kit | the kit page, or words about homes |
+
+Those nobody asked for come by themselves, one after another, from 2.5 seconds after the page is up (not when the browser is set to save data).
+
+## How the build sorts
+
+The table is **`src/parts.js`**.
+
+1. A part has **doors**: the few names of it that the rest of the app may use.
+2. What the main script needs, directly or through other functions, stays in the main script.
+3. A function, or a plain table, that **only one part uses goes with that part by itself**. If the main script starts to use it, it comes back by itself. There is no list to keep.
+4. A statement that wraps a function (`{const f=build3D;build3D=function(){...f()...}}`) goes where that function is.
+5. A statement that does something at once (a listener, a style sheet, `feature({...})`) stays in the main script, unless its file is under `files`, `roots` or `joins`.
+
+So: a new 3D model, a new drawing sheet, a new tool for a linked AI needs no change in the table.
+
+## A door, before its part is there
+
+| Kind | What happens | For |
+|---|---|---|
+| `ask` | a short word on the screen, then it goes on. If it fails: a message with **Try again** | something a person pressed |
+| `wait` | a promise, refused when the part cannot be fetched | work that waits anyway |
+| `quiet` | nothing | what only matters once the part is there, such as `build3D` |
+| `after` | an error | code that has waited: `partRun('draw',()=>...)`, or `await partGet('draw')` |
+
+An `ask` or `wait` door gives its answer later, so do not use what it returns at once. If you need the answer, put the whole of it in `partRun('part',()=>{...})`: that runs at once when the part is there. `partHere('part')` says whether it is.
+
+## Adding code
+
+- **A new window that opens on a press:** in `src/parts.js` give the function that opens it to a part as an `ask` door. All that only it uses follows.
+- **A new part:** a line in `src/parts.js` with `say` (what a person reads) and its doors. The build, the page, the cache headers and the checks take it from there. The order in the table is the order of loading.
+- **Sales kit files** (`590-kit-*`, `591-kit-*`, `468-homes-e-change`) are under `files`: every name in them is the part's own. The app goes through `KITX` (`013-kit-part.js`, `591-kit-z.js`).
+- **`roots` with care:** a file under `roots` loses its listeners and styles until the part comes. `360-user-guide.js` also wires Save and Undo, so it may never be one.
+
+## What the build says
+
+**A name inside a part is used outside it.** The build stops:
+
+    the app uses names that are inside a part of it, which is a script of its own and may not be there yet:
+      kitMake (590-kit-c-draw.js, the part "kit") is used in 600-command-search.js (cmdkBuild)
+
+Make it a door, or go through `KITX` for the kit, or put the function in a file that is not under `files`.
+
+**`one statement gives a new value to ... and to ...`** One wrapping block changes a function of a part and one of the main script. Make it two statements.
+
+**`the part "x" uses names of a part it does not wait for`** Add that part to its `needs`, or make the name a door.
+
+**`has a door "x", and nothing in the app is called that`** The function was renamed or removed: put `src/parts.js` right.
+
+**The main script grew.** The build prints the size of every part. To see who keeps something in the main script:
+
+    node build.js --web --nozip --why=shList
+
+It answers with the chain, for example `shModel <- wholeSheets <- wholeCardOpen <- statement (481-whole-c-card.js)`. A door at the right place in that chain moves the rest out.
+
+## Joining branches
+
+Take both sides in `src/app` as usual; the sorting is done again at each build. Then run the web build and look at the sizes. `src/kit-split.js` is gone: `src/parts-split.js` and `src/parts-lex.js` do its work for every part. `VEND.kit` is gone too; `kitPart()`, `kitOpen()` and `KITX` are as they were.
+
+## Checks
+
+- `node test/tools/parts-app.mjs`: the parts missing, late, in another order, unfetchable, and an old page after a new version.
+- `SB_PARTS=1 node test/tools/<name>.mjs`: any check of the app in node, on the app in its parts.
+- `node build.js --hooks`: the website's cut with `window.__osp` in it, in `<outputs>/hooks`. `SB_HOOKS=1` before the runner runs the smoke checks on it.
+- The build layer and the served site (`test/release/checks/build.mjs`, `deploy.mjs`) are in every gate.
+
+## When a page is older than the site
+
+The site keeps only the newest files. A page that was open before a new version asks for a part that is gone. It then reads `version.json`, sees another main script named there, and says: *StoreyBook has a new version, and this page is still the old one*, with **Reload**. The plan is written to the browser as the page goes.

@@ -1,0 +1,29 @@
+/* ================= the parts of the app that come a little later =================
+   src/parts.js says what they are, docs/parts.md how to add to one. On the website build.js cuts them out of the app and puts the two lines in that join them again: partDoors(...) at the head, and
+   window.SB_PART=partIn(...) at the end. In the single file, and in node, there are no parts: partHere is always true and nothing here fetches anything */
+function partSt(){return partSt.s||(partSt.s={all:null,in:{},held:{},get:{},x:null,said:null})}
+const partList=()=>partSt().all||{},partHere=id=>!partSt().all||!partSt().all[id]||!!partSt().in[id];
+/* fetches a part, with those it needs. True when it is there, false when it cannot be fetched; asking again tries again */
+function partGet(id){const Z=partSt();if(partHere(id))return Promise.resolve(true);if(Z.get[id])return Z.get[id];const src=((window.SB_VENDOR||{}).parts||{})[id];
+  return Z.get[id]=Promise.all([...(Z.all[id].needs||[]).map(partGet),src?loadScript(src).then(()=>true,e=>{console.warn(e);return false}):false]).then(L=>{delete Z.get[id];if(Z.in[id])return true;/* what came was not the part: a page of the site in its place, as an old address gets after a new version */delete vendLoaded[src];return false})}
+/* the first script calls partDoors(what is in src/parts.js). A door is the name of a part as the app sees it: what it does before the part is there, and the part's own from then on */
+function partDoors(all){const Z=partSt(),D={};Z.all=all;for(const id in all)for(const n in all[id].doors){const how=all[id].doors[n];let put=null;
+    const go=function(...a){if(Z.in[id])return Z.in[id][n](...a);if(how==='quiet')return undefined;if(how==='ask')return partRun(id,()=>Z.in[id][n](...a));if(how==='wait')return partGet(id).then(ok=>{if(!ok)throw new Error(`${all[id].say} could not be fetched`);return Z.in[id][n](...a)});throw new Error(`${n} is in a part of the app (${id}) that nobody waited for: docs/parts.md`)};
+    /* some code holds a function still for a while and puts it back (476-team-agents.js) */
+    Object.defineProperty(D,n,{get:()=>put||(Z.in[id]?Z.in[id][n]:go),set(f){if(f===go)put=null;else if(Z.in[id]&&!put)Z.in[id][n]=f;else put=f}})}return D}
+/* the last line of the app: SB_PART(id,body) is what a part's script calls. X: the app's names */
+function partIn(X){const Z=partSt(),run=id=>{const n=featMark();try{Z.in[id]=Z.held[id](X,Z.in)}catch(e){console.error('part '+id,e);return}finally{delete Z.held[id]}partCame(id,n)};
+  return(id,f)=>{Z.held[id]=f;/* a part that came before one it needs waits for it */for(let k=0;k<9;k++){const r=Object.keys(Z.held).find(q=>(Z.all[q].needs||[]).every(partHere));if(!r)break;run(r)}}}
+/* a part has run: what its features bring goes where the others' went (619-features-in.js), and the plans that are open are put right by its own rules, as a plan is when it opens */
+function partCame(id,n){featIn(n);const L=FEAT.clean.bld.slice(n.clean);if(L.length)new Set(tabs.map(t=>t.S).concat(S)).forEach(p=>{const b=p&&p.bld;if(b)L.forEach(f=>f(b))});if(id==='kit')kitCame()}
+/* somebody pressed for something in a part: at once when it is there, else with a word on the screen until it is. Gives a promise only when it had to wait */
+function partRun(id,f){if(partHere(id))return f();const say=partList()[id].say,t=setTimeout(()=>partSay(`${say}: one moment…`),250);
+  return partGet(id).then(ok=>{clearTimeout(t);if(ok){partSay('');return f()}return partNo(id,()=>partRun(id,f))})}
+/* it cannot be fetched: no connection, or this page is older than the site, which then no longer has it */
+async function partNo(id,again){const say=partList()[id].say;let j=null;partSay(`${say}: one moment…`);try{const r=await fetch('version.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
+  if(j&&j.app&&j.app!==(window.SB_VENDOR||{}).app)partSay(`StoreyBook has a new version, and this page is still the old one. ${say} will be there after a reload. Your plan is kept.`,'Reload',()=>location.reload()/* what is drawn is written as the page goes (pagehide, 680-plan-tabs.js) */);
+  else partSay(`${say} could not be loaded. Check the connection and try again.`,'Try again',()=>{partSay('');again()})}
+function partSay(t,label,f){let e=$('#part-say');if(!t){if(e)e.hidden=true;return}if(!e){e=document.createElement('div');e.id='part-say';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:900;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));width:max-content;padding:10px 12px 10px 16px;border-radius:var(--r-l);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font-size:13.5px;line-height:1.4';document.body.appendChild(e)}
+  e.textContent='';const s=document.createElement('span');s.textContent=t;e.appendChild(s);const b=(x,c,g,l)=>{const q=document.createElement('button');q.type='button';q.className=c;q.textContent=x;if(l)q.setAttribute('aria-label',l);q.style.minHeight='36px';q.style.flex='none';q.addEventListener('click',g);e.appendChild(q)};if(label){b(label,'btn primary',f);b('✕','btn icon ghost',()=>{e.hidden=true},'Close')}e.hidden=false}
+/* the rest of the parts come by themselves once the page is up, one after another, each when the page has a quiet moment; not on a connection that is to be spared */
+if((window.SB_VENDOR||{}).parts&&!(navigator.connection&&navigator.connection.saveData)){const rest=()=>{const id=Object.keys(partList()).find(q=>!partHere(q)&&!rest.no[q]),quiet=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:1500}):setTimeout(f,120);if(!id)return;partGet(id).then(ok=>{if(!ok)rest.no[id]=1;quiet(rest)})};rest.no={};const go=()=>setTimeout(rest,window.SB_VENDOR.now?0:2500);if(document.readyState==='complete')go();else addEventListener('load',go)}
