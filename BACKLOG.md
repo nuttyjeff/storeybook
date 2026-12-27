@@ -435,3 +435,11 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 - [ ] **A programme or a brief alone does not hold a new tab.** With nothing drawn, the next file opened may take the tab after a reload. The plan is kept in My plans, as in 5.2.0. Better to open the file in a tab of its own.
 - [ ] **A plan file with a facade colour saved here and opened in 5.2.0 in the same browser** opens there as a separate plan. Only matters if the live site goes back a version.
 - [ ] **Two windows on one plan, both changing it within the same second.** In random sessions of two windows (60 sessions of 30 steps), 7 still end with something wrong: the two windows show other tabs, or, rarely, a thing drawn just as the other window added a floor is lost. Before the mends it was 17 of 60. One window alone lost nothing.
+
+### Left over from the lifts (27 December 2026)
+
+- [ ] **The fire lifts stand too far from the stairs.** Rule MEC-11 allows 5 m from a fire lift door to an exit stair door (10 m on the ground floor), and in every core the planner draws for a building over 24 m the plant or toilet column stands between them, so it is about 10 to 17 m. No check says so yet. The core needs a lift column beside a stair, both doors on the same side, before a check is added.
+- [ ] **A core holds one row of lifts, six at most.** A second group, or two rows facing each other, is only said in words.
+- [ ] **A building laid out to its plot with open floors** (493-civic-form.js) still places its lifts by distance, 45 m apart, and not by the number of people.
+- [ ] **A long core leaves gaps in the fire protection.** With five lifts on 40 x 24 m one exit door of the ground floor gets no hose reel within 5 m (MEC-43), and on 44 x 26 m the farthest part of a floor is 21.5 m from an extinguisher (MEC-52 allows 15 m). It was so before when five were asked for; now such cores are more common. The review says it.
+- [ ] **Other lines of SCDF's table of people (1.4B) that ARC-48 does not have:** hotels, boarding houses and serviced apartments (15 m2, at least 2 to a room: the app counts nobody in a hotel's guest rooms), backpacker and capsule hotels 3, lounge 2.5, common room and recreation room 1.5, computer room 5, kitchen 10, server and plant rooms 30, and more. For the owner to approve.

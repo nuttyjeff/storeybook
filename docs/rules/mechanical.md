@@ -371,13 +371,13 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 #### MEC-11 · Fire lifts
 
-- **Rule:** The number of fire lifts depends on use, height and basement depth, as below. The travel distance from the fire lift landing door to the exit staircase door is not more than 5 m (up to 10 m at the ground-level final discharge). At each storey the exit staircase is approached through a fire lift lobby, or a corridor at least 1.2 m wide connected directly to one.
+- **Rule:** The number of fire lifts depends on use, height and basement depth, as below. The travel distance from the fire lift landing door to the exit staircase door is not more than 5 m (up to 10 m at the ground-level final discharge). At each storey the exit staircase is approached through a fire lift lobby, or a corridor at least 1.2 m wide connected directly to one. Where two fire lifts are needed, every part of a storey is within 60 m of a fire lift door, with sprinklers or without. An evacuation lift is needed over 24 m habitable height, and in a building open to people with disabilities: one of two fire lifts may serve as it, else one passenger lift is named for it. Exceptions below.
 - **Applies to:** Buildings over 24 m habitable height, or with a basement more than 9 m below average grade; not PG I.
-- **Source:** Fire Code 2023, Cl.6.6.4b.(1) to (3) and Cl.6.6.4c.(1), page FC-6.6 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.6-lifts
-- **Quote:** "all other buildings shall be provided with at least two fire lifts if the habitable height exceeds 24m"; "For PG II buildings, at least one fire lift shall be provided if the habitable height exceeds 24m. In the case of super high-rise (above 40 storeys) residential buildings, at least two fire lifts shall be provided."; "at least two fire lift if the depth of the basement exceeds 9m below the average grade level"; "travel distance between the nearest edges of the lift landing door and exit staircase door is not more than 5m"
-- **Checked:** Read at source, corrected: the first draft said one fire lift for all PG II, and missed the 40-storey, basement and 5 m rules.
+- **Source:** Fire Code 2023, Cl.6.6.4b.(1) to (3), Cl.6.6.4c.(1) and (3), Cl.6.6.5a., b. and f., page FC-6.6 (marked "Updated 3 Sep 2026"); Cl.2.4.1a., page FC-2.4, for the exceptions · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.6-lifts · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-2-means-of-escape/clause-2.4-special-requirements-for-persons-with-disabilities-pwds
+- **Quote:** "all other buildings shall be provided with at least two fire lifts if the habitable height exceeds 24m"; "For PG II buildings, at least one fire lift shall be provided if the habitable height exceeds 24m. In the case of super high-rise (above 40 storeys) residential buildings, at least two fire lifts shall be provided."; "at least two fire lift if the depth of the basement exceeds 9m below the average grade level"; "travel distance between the nearest edges of the lift landing door and exit staircase door is not more than 5m"; "Regardless of whether the building is installed with an automatic sprinkler system, the number of fire lifts required shall be such that any part of a storey of the building is within 60m coverage from the fire lift door, subject to the provision of at least two fire lifts in accordance with Cl.6.6.4b.(1) & (3)."; "Evacuation lifts shall be provided for evacuation of occupants requiring assistance during an emergency. The requirements stipulated herein shall be applicable to all, except PG I and II, buildings: (1) exceeding 24m in habitable height, or (2) accessible to PWDs, except those stipulated under Cl.2.4.1a.."; "For buildings provided with at least two fire lifts, one of the fire lifts can be used for the evacuation of occupants, including PWDs."; "For buildings without a fire lift, at least one of the passenger lifts shall be designated as a PWD evacuation lift."
+- **Checked:** Read at source, corrected: the first draft said one fire lift for all PG II, and missed the 40-storey, basement and 5 m rules. The 60 m reach and the evacuation lift read on 27 Dec 2026 on the live page, added.
 - **Status:** In use
-- **App check:** Over 24 m, count fire lifts (1 for PG II up to 40 storeys, 2 above 40 storeys and for others; 2 where basement deeper than 9 m); fire lift door within 5 m of an exit stair door.
+- **App check:** Over 24 m, count fire lifts (1 for PG II up to 40 storeys, 2 above 40 storeys and for others; 2 where basement deeper than 9 m); fire lift door within 5 m of an exit stair door. The farthest part of each floor from the nearest lift door: over 60 m in a straight line is a fault, over 60 m on foot only is a note, because the clause says "coverage" and not how it is measured. The lift that is to serve as evacuation lift is a note. Of two fire lifts beside each other only one has to keep the 5 m to the stair door (Cl.6.6.4c.(1)(b)), and over 24 m every passenger lift is made to work together with the fire lifts (Cl.6.6.5b.(4)).
 - **Owner note:**
 
 | Case | Fire lifts |
@@ -386,6 +386,12 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 | PG II super high-rise (above 40 storeys) | At least two |
 | All other buildings except PG I, habitable height over 24 m | At least two |
 | All buildings except PG I, basement more than 9 m below average grade | At least two |
+
+| Evacuation lift | |
+|---|---|
+| Not asked for | Houses and flats of any height. At 24 m or less: hospitals and nursing homes, places exempt from barrier-free access, car parks and clubhouses of homes, a building no lift serves (Cl.6.6.5a., 2.4.1a.) |
+| Opens to | A protected lobby or external corridor; up to 4 storeys none is needed (Cl.6.6.5f.) |
+| Its car, where a fire lift serves as it | 1.2 x 1.4 m clear; flats over 40 storeys 1.7 x 1.5 m (Cl.6.6.5b.(2)) |
 
 #### MEC-12 · Staircase pressurisation
 
@@ -957,4 +963,5 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
 - 26 Dec 2026 · Homes only: a "Homes" line added to MEC-12, MEC-44, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.
 - 27 Dec 2026 · MEC-51 to MEC-58 added (extinguishers, landing valves, breeching inlets, hose reels), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-01 to 04 and FIR-18 to 21 in docs/rules-drafts/fire.md.
+- 27 Dec 2026 · MEC-11: every part of a storey within 60 m of a fire lift door (Cl.6.6.4c.(3)) and the evacuation lift with its exceptions (Cl.6.6.5) added, as SCDF's page stands. Approved by the owner on 27 Dec 2026. Read by an AI, not by a professional.
 - 27 Dec 2026 · App check lines of MEC-51 and MEC-52 made to say what the app does, after a second reading beside the drafts. No rule changed.
