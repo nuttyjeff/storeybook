@@ -5,7 +5,7 @@
    Stop in the assistant, Stop sharing, or the AI being disconnected ends it, and nothing is kept. Nothing here asks an AI.
    STARTING VALUES: AIC_RUN. answer: seconds before the first answer (the site gives up at 45). hold: minutes the finished building waits for the person to come back to the plan.
    long: seconds after which no new part of a long change is begun (584-ai-connector-long.js). */
-const AIC_RUN={answer:20,again:15,hold:10,long:300};
+const AIC_RUN={answer:35,again:15,hold:10,long:300};
 AIC.work=null;
 const aicWorkOn=()=>!!AIC.work&&/^(drawing|waiting)$/.test(AIC.work.state);
 const aicWorkNow=W=>{const R=W.run&&W.run.steps||[],d=R.filter(s=>!/^(wait|work)$/.test(s.state)).length,s=R.find(q=>q.state==='work');return{done:d,all:R.length,now:s?TEAM_NAMES[s.disc]:d===R.length&&d?'the review':''}};
@@ -24,7 +24,7 @@ const aicWholeNo=who=>`Nothing was drawn. ${who.name} works on ${who.disc.map(d=
 /* P: the brief (aicBriefTake). b: its design. keep: the floors on the plan stay, and the others work on them */
 async function aicWhole(P,b,a,who,live,open,keep){if((who.disc||[]).length&&!P.floors)return aicBad(aicWholeNo(who));
   if(TEAM.run||teamBusy())return aicBad('Nothing was drawn. A design team run of the person is open in StoreyBook. Ask them to finish or discard it first.');
-  const o=b.options||{},was=aicBriefOf(who.conn),replace=!!(aicMine(who)||aicWait(who)),W=AIC.work={conn:who.conn,who,tab:curTab,...(P.floors?{what:'the floors'}:{}),t0:Date.now(),state:'drawing',why:'',ctrl:new AbortController(),run:null,res:null,late:false,e:null};
+  const o=b.options||{},was=aicBriefOf(who.conn),replace=!!(aicMine(who)||aicWait(who)),W=AIC.work={conn:who.conn,who,tab:curTab,key:aicJobKey('design',a),...(P.floors?{what:'the floors'}:{}),t0:Date.now(),state:'drawing',why:'',ctrl:new AbortController(),run:null,res:null,late:false,e:null};
   AI.busy=true;AI.tab=curTab;AI.ctrl=W.ctrl;aiState(`Designing ${P.floors?'the floors':'the whole building'} for ${who.name}…`);aicUI();
   const work=(async()=>{try{return await aicWholeRun(W,P,b,o,a,who,live,open,keep,was,replace)}catch(e){console.error(e);return aicBad('Nothing was drawn: something went wrong in StoreyBook while it drew '+(P.floors?'the floors':'the whole building')+'. The plan is as it was.'+(P.floors?'':' Try task floors.'))}finally{if(AI.ctrl===W.ctrl){AI.busy=false;AI.ctrl=null;AI.tab=null;try{aiState('')}catch(e){}}}})()
     .then(r=>{W.res=r;W.state=r.err?'failed':'done';W.run=null;if(W.late){aicMark('');if(!r.err){const f=aicFate(who);if(!aicShown()&&!aiPhone())toast(f&&f.st==='queued'?`${who.name} has a building waiting its turn.`:`${who.name}: the ${P.floors?'floors are':'whole building is'} ready. Accept or Undo ${P.floors?'them':'it'} above the plan.`)}else toast(W.stop?'Stopped. Nothing was drawn.':`${who.name}: the ${P.floors?'floors':'whole building'} could not be drawn. Your plan is as it was.`)}aicPump();aicUI();return r});
