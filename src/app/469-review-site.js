@@ -1,0 +1,19 @@
+/* ================= the ground outside, looked over (27 Dec 2026) =================
+   A fence was drawn right round a camp and shut the car park off: its drive met the fence with no gate. A guardhouse stood on the drive, and a second parade square lay over the first. No line said so.
+     site.fence   a fence that crosses a road or a drive with no gap and no gate      site.onroad   a building or a solid part on a road
+     site.twice   two paved places on the same ground
+   Plain facts of the drawing: no rule is cited. */
+var REVIEW_CHECKS=REVIEW_CHECKS||[];
+/* where two pieces of line cross, or null */
+const siteX=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],k=r[0]*s[1]-r[1]*s[0];if(Math.abs(k)<1e-6)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/k,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/k;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null};
+const siteLegs=o=>{const p=o.pts||[],L=p.slice(1).map((q,i)=>[p[i],q]);if(o.closed&&p.length>2)L.push([p[p.length-1],p[0]]);return L};
+/* a road that comes to a car park is its drive */
+const siteRoadName=(r,O)=>O.some(q=>/^x(?:park|mscp)$/.test(q.shape||'')&&[r.pts[0],r.pts[r.pts.length-1]].some(p=>{const b=objBox(q);return p[0]>b.x0-1500&&p[0]<b.x1+1500&&p[1]>b.y0-1500&&p[1]<b.y1+1500}))?'the drive to the car park':'a road';
+function siteCross(){const O=siteObjs(),R=O.filter(o=>o.site==='road'&&(o.pts||[]).length>1),F=O.filter(o=>o.site==='fence'),l=S.bld.levels[groundI(S.bld)],G=O.concat(l?floorObjsOf(S,l.id)||[]:[]).filter(o=>/\bgate|barrier/i.test(o.name||'')&&o.t==='item'),out=[];
+  F.forEach(f=>R.forEach(r=>{let at=null;siteLegs(f).some(([a,b])=>siteLegs(r).some(([c,d])=>at=siteX(a,b,c,d)));if(at&&!G.some(g=>Math.hypot(g.x-at[0],g.y-at[1])<(+r.th||6000)))out.push({f,r,at,w:+r.th||6000,n:siteRoadName(r,O)})}));return out}
+{const one=(id,t,ids,at)=>{const l=S.bld.levels[groundI(S.bld)];return{id,disc:'arch',sev:'should',rule:'',floor:l?levelNames(S.bld)[l.id]:'',ids,at:at.map(Math.round),text:t+' No rule is cited.',fix:null}},hid=(o,r)=>{const P=aicAlong(r.pts);if(o.t==='room')return P.find(p=>pointInPoly(p[0],p[1],o.pts));const q=svcCcItemPoly(o);return P.find(p=>pointInPoly(p[0],p[1],q))};
+REVIEW_CHECKS.push({id:'site.fence',disc:'arch',run(){ensureBld(S);return siteCross().map(q=>one(`site.fence:${q.f.id}:${q.r.id}`,`The fence runs across ${q.n} with no gap and no gate, so no car can pass. Draw the fence again with a gap of ${fmt(Math.round(q.w/100)*100)} there, from one side of the road round to the other.`,[q.f.id,q.r.id],q.at))}},
+{id:'site.onroad',disc:'arch',run(){ensureBld(S);const O=siteObjs(),R=O.filter(o=>o.site==='road'&&(o.pts||[]).length>1),l=S.bld.levels[groundI(S.bld)];if(!R.length||!l)return[];const T=(floorObjsOf(S,l.id)||[]).filter(o=>o.t==='room'&&!o.court&&!o.nowall).concat(O.filter(o=>o.t==='item'&&!/^x(?:park|square|keep|pave|roof|patio)$/.test(o.shape||'')&&(+o.h||0)>600));
+  return R.flatMap(r=>{const H=T.map(o=>[o,hid(o,r)]).filter(q=>q[1]).slice(0,4);return H.map(([o,p])=>one(`site.onroad:${o.id}:${r.id}`,`${aicT(objLabel(o),40)} stands on ${siteRoadName(r,O)}. Move one of them.`,[o.id,r.id],p))})}},
+{id:'site.twice',disc:'arch',run(){ensureBld(S);const F=siteObjs().filter(o=>/^x(?:square|park|keep)$/.test(o.shape||'')||o.site==='paved'&&(o.pts||[]).length>2).map(o=>({o,p:o.pts||svcCcItemPoly(o)})),A=q=>Math.abs(polyArea(q.p)),mid=q=>{const b=bboxPts(q.p);return[(b.x0+b.x1)/2,(b.y0+b.y1)/2]};
+  return F.flatMap((a,i)=>F.slice(i+1).filter(b=>{const s=A(a)<A(b)?a:b,g=s===a?b:a,B=bboxPts(s.p);let n=0;for(let x=0;x<5;x++)for(let y=0;y<5;y++)if(pointInPoly(B.x0+(B.x1-B.x0)*(x+0.5)/5,B.y0+(B.y1-B.y0)*(y+0.5)/5,g.p))n++;return n>=8}).map(b=>one(`site.twice:${a.o.id}:${b.o.id}`,`${aicT(objLabel(a.o),40)} and ${aicT(objLabel(b.o),40)} lie on the same ground. Keep one of them, or move one.`,[a.o.id,b.o.id],mid(b))))}})}
