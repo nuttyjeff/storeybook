@@ -1,0 +1,2 @@
+/* ================= test hook: a picture of the plan for a linked AI (585-ai-connector-see.js) ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{APIC,apicPlanOf:q=>{const r=aicView(aicWho(null,{}),()=>{ensureBld(S);return apicPlan(q)});return r.no?r:{w:r.w,h:r.h,at:r.at,say:r.say,kinds:r.C.ops.reduce((n,o)=>(n[o.k]=(n[o.k]||0)+1,n),{}),words:r.C.ops.filter(o=>o.k==='t').map(o=>o.t)}},shwPicMay:c=>shwPicMay(c)});

@@ -1,6 +1,6 @@
 /* AI Connector: the Model Context Protocol, in both styles. Up to 2025-11-25 a client starts with initialize; from 2026-07-28 every request stands alone and carries
    its version in params._meta and the headers. No session is kept for either: all state belongs to the link.
-   The seven tools are described here in as few words as will do (the whole list goes into every chat); the rules themselves come from the tab, through the guide tool */
+   The eight tools are described here in as few words as will do (the whole list goes into every chat); the rules themselves come from the tab, through the guide tool */
 import { mayTool } from './agents.js';
 
 export const MODERN = '2026-07-28';
@@ -28,6 +28,13 @@ export const TOOLS = [
     } },
     page,
   }, null, READ),
+  tool('see_plan', 'See the plan', 'A picture of what stands on the plan: one floor as a plan, or the building or one floor in 3D, from a side you name. Look before you tell the person that a design is good. A map or drawing under the plan and comments are left out. The person can switch pictures off: you then get words.', {
+    view: { type: 'string', enum: ['plan', '3d'] },
+    floor: str('Such as L2, B1 or roof; site for the land and what stands outside. Left out: the open floor, or in 3D the whole building. In 3D a floor is cut open', 12),
+    from: { type: 'string', enum: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'above'], description: '3D: where you look from. South is the bottom of the plan. southeast if left out' },
+    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire'], description: 'plan: only this one, over the walls in grey' },
+    size: { type: 'string', enum: ['small', 'medium', 'large'], description: 'About 350, 900 or 1,900 tokens. medium if left out' },
+  }, ['view'], READ),
   tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. problems looks only at what overlaps or floats; review looks at everything, by number and discipline. exits gives stairs, ways out and the longest walk, floor by floor. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
     what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
     floor: str('One floor, for exits, clashes, areas, walls and review. Exits and review take every floor if left out', 12),
@@ -40,7 +47,7 @@ export const TOOLS = [
     note: str('One or two sentences for the person: what you changed and why', 600),
     pin: { type: 'integer', minimum: 1, description: 'Number of the pin this answers, if any' },
   }, ['version', 'commands', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
-  tool('design', 'Design a building', 'Have StoreyBook\'s own planner design from the brief, as one preview: offices, camps, hostels, schools, clinics, shops, halls. Not flats or condominiums: guide topic homes. task whole: the floors and rooms, then structure, services, quantities and review, without "as"; it may answer "still drawing": then ask check_plan with changes. task floors: floors and rooms only. When you have settled the rooms, send the whole list with rooms_only: it is drawn exactly, or refused with the reason. Else give the person\'s own words and everything they said. For a building like the CMPB on their land, send that sentence as it is: StoreyBook knows its look and lays it out on the site, asking only for the land if there is none. If something that matters is not known, nothing is drawn and you get questions: put them to the person in your chat, then call again with the answers. Returns each line of the brief as met, not met or cannot be checked. Correct what you can and call again with replace, three rounds at most, and stop when it says so.', {
+  tool('design', 'Design a building', 'Have StoreyBook\'s own planner design from the brief, as one preview: offices, camps, hostels, schools, clinics, shops, halls. Not flats or condominiums: guide topic homes. task whole: the floors and rooms, then structure, services, quantities and review, without "as"; it may answer "still drawing": then ask check_plan with changes. Before task whole ask the person if ducts, pipes and power come now or later, unless they said so, and send services. task floors: floors and rooms only. When you have settled the rooms, send the whole list with rooms_only: it is drawn exactly, or refused with the reason. Else give the person\'s own words and everything they said. For a building like the CMPB on their land, send that sentence as it is: StoreyBook knows its look and lays it out on the site, asking only for the land if there is none. If something that matters is not known, nothing is drawn and you get questions: put them to the person in your chat, then call again with the answers. Returns each line of the brief as met, not met or cannot be checked. Correct what you can and call again with replace, three rounds at most, and stop when it says so.', {
     version: str('From your latest read_plan, design or propose_changes', 40),
     task: { type: 'string', enum: ['floors', 'whole'] },
     brief: { type: 'object', additionalProperties: false, description: 'Only what the person said. Leave out what they did not: StoreyBook asks for it, or assumes it and names it. It keeps what you sent before, so send only what is new', properties: {
@@ -64,6 +71,7 @@ export const TOOLS = [
       toilets_m2: { type: 'number', minimum: 6, maximum: 2000, description: 'With rooms_only: m2 of toilets on each floor, where the size StoreyBook gives them by the headcount is not enough' },
       answers: { type: 'array', maxItems: 40, description: 'The person\'s answers to the questions StoreyBook gave you, by their id. "you decide" where the person leaves it to StoreyBook', items: { type: 'object', additionalProperties: false, required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
       assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Names of the fields above, ids, or names of rooms, that you chose yourself: shown to the person as your choice, not theirs' },
+      services: { type: 'string', enum: ['now', 'later'], description: 'With task whole: what the person said about ducts, pipes and power. later: floors, rooms and structure only' },
       decide: { type: 'boolean', description: 'True only if the person said that StoreyBook may decide the rest' },
       over_existing: { type: 'boolean', description: 'True only if the person said the rooms already there may be replaced' },
     } },
@@ -83,11 +91,15 @@ export const TOOLS = [
   }, ['topic'], READ),
 ];
 
+/* see_plan goes to the tab as a read_plan that asks for a picture. The link object (link.js, agents.js) is put online apart from the site and knows only the seven tools before it, so it needs no new
+   version, and whoever may read may look. The picture comes back in the answer's own text, inside the length an answer may have (LIMITS.out): the tab makes it small enough */
+const SENT_AS = { see_plan: 'read_plan' };
+const may = (who, n) => mayTool(who, SENT_AS[n] || n);
 /* what this agent may use, in the order above */
 /* one link, a whole team: the general agent may work as any consultant the person has switched on. The words come from the tab (read_plan), which also refuses one that is off */
 const AS = str('The word of the switched-on consultant you work as now, as read_plan gives it. Leave out for the general assistant', 40);
 const withAs = (who, t) => who.agent === 'main' ? { ...t, inputSchema: { ...t.inputSchema, properties: { as: AS, ...t.inputSchema.properties } } } : t;
-export const toolsFor = who => TOOLS.filter(t => mayTool(who, t.name)).map(t => withAs(who, t)).map(t => { const title = `${t.title} (${who.name})`; return { ...t, title, annotations: { ...t.annotations, title } }; });
+export const toolsFor = who => TOOLS.filter(t => may(who, t.name)).map(t => withAs(who, t)).map(t => { const title = `${t.title} (${who.name})`; return { ...t, title, annotations: { ...t.annotations, title } }; });
 /* the name that was likely meant, for a field an AI guessed */
 const MEANT = { setback: 'setback_m', height: 'height_limit_m', max_height: 'height_limit_m', height_limit: 'height_limit_m', floor_to_floor: 'floor_to_floor_m', floor_height: 'floor_to_floor_m', ftf: 'floor_to_floor_m', ground_floor_height: 'ground_floor_m', second_road: 'roads', road2: 'roads', roads_on: 'roads', gender: 'men_only', men: 'men_only', male_only: 'men_only', next_to: 'beside', near: 'beside', adjacent_to: 'beside', plot: 'site', site_size: 'site', boundary: 'land', count: 'qty', quantity: 'qty', number: 'qty', area_m2: 'area', size_m2: 'area', beds: 'seats', capacity: 'seats', people: 'seats', level: 'floor', floors: 'storeys', levels: 'storeys', occupants: 'people', parking: 'car_spaces', type: 'use', facade: 'look' };
 /* only what the tool's own schema allows goes on to the tab, so a wrong or extra field stops here. Returns {v} or {error}. Everything that is wrong is said at once: one name a call took an AI four calls to
@@ -148,6 +160,20 @@ export function toolResult(name, r) {
   return { content: [{ type: 'text', text: r.text || '' }], ...(r.err ? { isError: true } : {}) };
 }
 
+/* the answer to see_plan: {storeybook_picture, mime, data, say}. Only a picture that is one is passed on, and nothing else of the text. A StoreyBook page of before 27 Dec 2026 does not know the
+   request and answers with the plan in words: that is told, and not passed off as a picture */
+const PIC = '{"storeybook_picture":1,', MAGIC = { 'image/jpeg': '/9j/', 'image/png': 'iVBORw0KGgo' };
+export function seenResult(r) {
+  const t = r.text || '';
+  if (r.code || r.err && !t.startsWith(PIC)) return toolResult('read_plan', r);
+  let p = null;
+  if (t.startsWith(PIC)) try { p = JSON.parse(t); } catch (e) {}
+  if (!p || typeof p.say !== 'string') return { content: [{ type: 'text', text: 'No picture: the StoreyBook page that is open is an older one and cannot give pictures. Go on with read_plan, which gives the plan in words, and tell the person that a reload of StoreyBook may bring pictures.' }], isError: true };
+  const good = typeof p.data === 'string' && Object.prototype.hasOwnProperty.call(MAGIC, p.mime) && p.data.startsWith(MAGIC[p.mime]) && /^[A-Za-z0-9+/]+={0,2}$/.test(p.data);
+  /* the words first: an AI app that takes no pictures still has them */
+  return { content: [{ type: 'text', text: p.say }, ...(good ? [{ type: 'image', data: p.data, mimeType: p.mime }] : [])] };
+}
+
 const V = 'io.modelcontextprotocol/protocolVersion', WHO = 'io.modelcontextprotocol/serverInfo';
 const decode = v => { const m = /^=\?base64\?(.*)\?=$/.exec(v || ''); if (!m) return v; try { return new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))); } catch (e) { return null; } };
 const err = (id, code, message, data) => ({ jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message, ...(data ? { data } : {}) } });
@@ -183,10 +209,14 @@ export async function answer(m, headers, who, run) {
     case 'tools/call': {
       const t = TOOLS.find(x => x.name === P.name);
       if (!t) return { status: 200, body: err(m.id, -32602, 'There is no tool with that name') };
-      if (!mayTool(who, t.name)) return ok(toolResult(t.name, { code: 'perm' }));
+      if (!may(who, t.name)) return ok(toolResult(t.name, { code: 'perm' }));
       const c = checkArgs(withAs(who, t), P.arguments);
       if (c.error) return ok({ content: [{ type: 'text', text: `Not done: ${String(c.error).slice(0, 4000)}.` }], isError: true });
       /* this list knows the full brief, so the tab may put questions (584-ai-connector-brief.js). A tab of an older page takes no notice of it */
+      if (t.name === 'see_plan') {
+        const { as, ...picture } = c.args, r = await run(SENT_AS.see_plan, { ...(as ? { as } : {}), picture });
+        return r.code === 'token' ? { status: 401 } : ok(seenResult(r));
+      }
       const r = await run(t.name, t.name === 'design' ? { ...c.args, full: true } : c.args);
       if (r.code === 'token') return { status: 401 };
       return ok(toolResult(t.name, r));

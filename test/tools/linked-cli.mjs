@@ -1,6 +1,6 @@
 /* A linked AI from the command line: an agent plays the person's AI with the connector's own tools, one command for one call. In node: no browser, no AI asked, no cost.
      node test/tools/linked-cli.mjs start [folder]        the app with an empty plan, left running. Prints when it is ready
-     node test/tools/linked-cli.mjs <tool> '<json>'       guide, read_plan, check_plan, design, propose_changes, comment, read_pin. '-' in place of the json reads it from what is piped in
+     node test/tools/linked-cli.mjs <tool> '<json>'       guide, read_plan, see_plan (in words only: node draws no picture), check_plan, design, propose_changes, comment, read_pin. '-' in place of the json reads it from what is piped in
      node test/tools/linked-cli.mjs accept | undo         what the person does with the preview that shows
      node test/tools/linked-cli.mjs say '<words>'         a reply to the person: only written in the log
      node test/tools/linked-cli.mjs save <file>           the plan as it is, a waiting preview included        new   an empty plan        stop
