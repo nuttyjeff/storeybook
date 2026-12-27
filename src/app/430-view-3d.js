@@ -383,7 +383,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
         if(shp==='lift'){const oh=Math.min(550,Math.max(60,(w-2*t-200)/2)),dh=Math.min(2100,full),pz=hd-t-16;
           box(-hw,hd-t,-oh,hd,0,full,cm);box(oh,hd-t,hw,hd,0,full,cm);if(full>dh)box(-oh,hd-t,oh,hd,dh,full,cm);
           if(!sub){box(-hw+t,-hd+t,hw-t,hd-t,-25,0,mat(dark?'#5a636c':'#aeb4bb'));box(-hw+t,-hd+t,hw-t,hd-t,dh-40,dh,mat(dark?'#6f7881':'#d9dcdf'));box(hw-t-45,-hd+t+150,hw-t,-hd+t+850,900,1550,mat('#8a9097',{metalness:0.5,roughness:0.4}))}
-          const slide=Math.min(oh,Math.max(0,hw-t-oh)),dm=mat('#9ea7b0',{metalness:0.65,roughness:0.28});
+          const slide=Math.min(oh,Math.max(0,hw-t-oh)),dm=T3.fw&&!sub?mat('#b9c0c5',{metalness:0.08,roughness:0.35}):mat('#9ea7b0',{metalness:0.65,roughness:0.28});
           const left=add(new THREE.BoxGeometry(Math.max(1,oh)*s,dh*s,32*s),dm,-oh/2,dh/2,pz),right=add(new THREE.BoxGeometry(Math.max(1,oh)*s,dh*s,32*s),dm,oh/2,dh/2,pz);
           const ds0=T3.doorState[o.id],s0=ds0&&ds0.s!=null?ds0.s:(ds0&&ds0.open?1:0);
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
