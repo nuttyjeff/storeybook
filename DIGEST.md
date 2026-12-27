@@ -2,6 +2,36 @@
 
 Newest first. One entry per unattended run.
 
+## 28 Dec 2026, 02:25 (Singapore), night run
+
+**In one line:** nothing merged tonight so far; the 24 trial buildings were judged a third time, and four jobs are running towards the next merges to the preview.
+
+- **Finished on work branches, not on the preview yet:** eighteen further fire rules and SCDF's alarm table, people counted room by room, accessible showers and screens at toilet doors, round three of offices and military buildings, the frame of the new layout.
+- **Judged (one AI judge, old and new in the same sitting, not blind; no app AI was called):** offices 47.3 to 57.8 of 100, military buildings 47 to 60. Typed in one sentence: 42 and 37. None could be issued as it stands.
+- **Running:** condominiums with the new interiors (being joined for the full test); the linked AI (last step, started again after 90 minutes lost on a call that hung); the new layout (six parts); round four of the buildings.
+- **Not from the backlog's top tonight:** the four jobs already fill this computer; a fifth would slow them.
+- **Not tested by GitHub:** local tests only until 1 January, as the owner chose. The owner's PC has not reported since 27 December, afternoon.
+- **Decisions open: 4.** The one that matters most: one lift in small, low buildings.
+
+## 27 Dec 2026, 21:00 Singapore time (evening, owner in the conversation)
+
+- **Merged to main (not live): PR 110, the second part of 6.1.0.** The wall between two rooms drags; exact room lists and an honest "Finished" for a linked AI; columns out of stairs; a closed fence becomes the plot.
+- **Tested here:** all 13 groups. Two real faults found and mended before the merge (a water pipe through a drain; tree crowns over the boundary). Speed: large plans too slow on this overloaded machine, page load 0.40 s against a limit of 4 s but slower than last time. The owner's PC has not reported on this version. The opening scene was left out. GitHub did not test it.
+- **Built on work branches:** 37 fire and one-stair rules; lifts and two rules brought up to date; toilets (being finished); gardens and pools; the inside of the homes, 20 to 56 of 100; metal, drives and changing the type of a home.
+- **Judged:** 24 office and military buildings, about 24 to 49 of 100. The five consultants: refining their words brought no gain in three exams.
+- **Being built:** the new layout, approved by the owner; the third round of offices and military buildings; the sixth round of the sales kits; the inside of offices and barracks.
+- **No AI was run.** Next: Monday night, up to US$10.
+- **Open decisions: 0.**
+
+## 27 Dec 2026, 11:09 Singapore time (owner in the conversation)
+
+- **Merged to main (not live): PR 109, the first part of 6.1.0.** Faults mended, options on a plot, paths and paved areas, lighter 3D for tall buildings, fire protection, detailed drawings, shorter walks to an exit.
+- **Tested:** 13 groups on 21f4cd3 on the working machine. 10 passed first time; 5 failed checks in the other three passed when run again with less load. The opening scene was left out; it did not change. GitHub did not test it.
+- **Tried on the preview:** an office for 600 on desktop (49 s), a barracks for 240 on an emulated phone (36 s), three options, paths, the example office, and a stand-in for an AI that linked, read, drew, worked as the Mechanical engineer and took its change back. No errors. Not tried: a real AI, a real iPhone or iPad, Safari.
+- **Decided by the owner:** the new layout ships whole, after a report they vet; the assistant starts as a bar; one list of checks; one panel at a time, plus a pin.
+- **Asked by the owner:** refine and score the five consultants; judge the inside of the condominiums too.
+- **Open decisions: 9.** AG1 matters most.
+
 ## 27 Dec 2026, 02:25 Singapore time (night run)
 
 - **Merged to main tonight: nothing.** The bug-hunt fixes touch saved plans, so by the owner's rule they need the full test first. They were pushed to the working branch for the owner's PC to test. No result yet.
