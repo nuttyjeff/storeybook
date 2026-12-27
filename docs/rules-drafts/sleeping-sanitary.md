@@ -4,7 +4,7 @@
 
 **Why it came up.** No rule in use gives a number of toilets or showers for a dormitory, a hostel or a barracks. ARC-38 covers public toilets only. So a floor where 108 people sleep can get the toilets of an office floor, and nothing says so.
 
-**What StoreyBook does meanwhile.** The design review points out a floor that has fewer than one WC, one shower and one wash basin for every 15 people who sleep there. It says "Should fix", never "Must fix", and calls the 15 a starting value and not a rule. The planner draws no more toilets by itself. The figure is `FIN.beds` in `src/app/469-review-tools.js`.
+**Settled on 27 December 2026.** The owner chose one set for every 10 people as a starting value: `docs/starting-values/toilets-and-showers.md`. The planner draws them and says needed and drawn for each floor. The review gives a note where a floor has fewer, and "Should fix", as before, only under one of each for every 15 people (`FIN.beds` in `src/app/469-review-tools.js`). The draft rules below stay drafts.
 
 ## The draft rules
 
