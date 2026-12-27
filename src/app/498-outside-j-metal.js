@@ -23,7 +23,7 @@ function metalOn(m,hex){if(!facIsMetal(hex)||m.transparent||m.userData.metal)ret
     q.fragmentShader='varying vec3 mtP;varying vec3 mtN;\n'+farGLSL()+q.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
  {vec3 v=normalize(mtP-cameraPosition),w=normalize(mtN);if(dot(v,w)>0.0)w=-w;vec3 r=reflect(v,w);vec3 up=skyCol(normalize(vec3(r.x,max(r.y,0.0)*0.8+0.07,r.z)));
   vec3 e=mix(vec3(${low.map(n).join(',')}),up,0.35+0.65*smoothstep(-0.6,0.18,r.y));e+=vec3(1.0,0.93,0.82)*0.5*pow(max(0.0,dot(r,normalize(vec3(${n(L[0]/l*0.85)},0.45,${n(L[1]/l*0.85)})))),5.0);
-  float f=pow(1.0-abs(dot(v,w)),4.0);totalEmissiveRadiance+=diffuseColor.rgb*e*0.78+e*f*0.22*smoothstep(0.0,0.25,diffuseColor.g+diffuseColor.r);diffuseColor.rgb*=0.52;}`)};
+  /* the tint is the metal's: of the blue of the sky a part only, or champagne turns to grey steel */e=mix(vec3(dot(e,vec3(0.3,0.55,0.15))),e,0.3);float f=pow(1.0-abs(dot(v,w)),4.0);totalEmissiveRadiance+=diffuseColor.rgb*e*0.78+e*f*0.22*smoothstep(0.0,0.25,diffuseColor.g+diffuseColor.r);diffuseColor.rgb*=0.52;}`)};
   m.customProgramCacheKey=()=>k;return m}
 /* a colour by its code, its name or its number, as its code */
 function metalHex(v){if(facHex(v))return v.trim().toLowerCase();const i=typeof v==='number'||/^\d+$/.test(String(v))?+v:FAC_COLS.findIndex(c=>c[0].toLowerCase()===String(v).trim().toLowerCase()),c=(FAC_COLS[i]||[])[1];return c?c.toLowerCase():''}

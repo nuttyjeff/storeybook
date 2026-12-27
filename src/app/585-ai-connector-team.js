@@ -4,7 +4,7 @@
    call, never more than the person lets the link itself do. A consultant that is off is refused in words. The site and the link object pass the word on and know nothing of it. */
 /* what the facade designer may alter: of the building, of a floor, of a room or a wall */
 AIC_DN.facade='Facade';
-const FAC_BLD=['facade','facadeOpt','terrace','terraceTop','roof','pitch','crown','roofPar','parStyle','parapet','eaveCol'],FAC_LV=['facade','fcol','eaves','terrace','terraceTop'],FAC_OBJ=['facade','fcol','col','wallCol','faces'];
+const FAC_BLD=['facade','facadeOpt','terrace','terraceTop','roof','pitch','crown','roofPar','parStyle','parapet','eaveCol'],FAC_LV=['facade','fcol','eaves','terrace','terraceTop'],FAC_OBJ=['facade','fcol','fwall','col','wallCol','faces'];
 const FAC_DO=/^(go_floor|building|floor|windows?|door|outside|paint|reset_colour|set|move|rotate|delete|duplicate)$/;
 const teamWords=()=>TEAM_READY.filter(teamOn),teamAnd=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];
 /* the caller, as the consultant it names. link: the connection itself, which the limits on how much an AI may ask go by; conn: its place in the line of changes, one for each consultant */
