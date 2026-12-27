@@ -59,5 +59,7 @@ function polysHit(A,B){
     if(a1<=b0+2||b1<=a0+2)return false}}
   return true;
 }
+/* pointInPoly for many points on one line: gives x => is it inside one of the outlines. The same rule, the sides gone through once */
+function rowInPolys(L,y){const X=[];L.forEach(p=>{const xs=[];for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y))xs.push((p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0]);if(xs.length)X.push(xs)});return x=>X.some(xs=>{let c=false;for(let i=0;i<xs.length;i++)if(x<xs[i])c=!c;return c})}
 function pointInPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){if(((p[i][1]>y)!==(p[j][1]>y))&&(x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0]))c=!c}return c}
 

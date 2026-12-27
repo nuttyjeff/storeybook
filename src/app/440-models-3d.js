@@ -346,10 +346,10 @@ function plateGrid(rooms,walls,doors,gap){
   let c=100;const pad=gap+400;const ar=(B.x1-B.x0+2*pad)*(B.y1-B.y0+2*pad);if(ar/(c*c)>2.5e6)c=Math.ceil(Math.sqrt(ar/2.5e6));
   const gx0=Math.floor((B.x0-pad)/c)*c,gy0=Math.floor((B.y0-pad)/c)*c,GW=Math.ceil((B.x1+pad-gx0)/c)+1,GH=Math.ceil((B.y1+pad-gy0)/c)+1,N=GW*GH;const bar=new Uint8Array(N);
   const cx=i=>gx0+(i+0.5)*c,cy=j=>gy0+(j+0.5)*c;
-  const fillPoly=poly=>{for(let j=0;j<GH;j++){const y=cy(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
+  const fillPoly=poly=>{/* only the rows it crosses */let y0=Infinity,y1=-Infinity;for(const p of poly){if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}const jt=Math.min(GH-1,Math.ceil((y1-gy0)/c));for(let j=Math.max(0,Math.floor((y0-gy0)/c)-1);j<=jt;j++){const y=cy(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
     for(let t=0;t+1<xs.length;t+=2){const i0=Math.max(0,Math.ceil((xs[t]-gx0)/c-0.5)),i1=Math.min(GW-1,Math.floor((xs[t+1]-gx0)/c-0.5));for(let i=i0;i<=i1;i++)bar[j*GW+i]=1}}};
   const line=(a,b,r)=>{r=Math.max(r,c*0.75);const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-gx0)/c)),i1=Math.min(GW-1,Math.ceil((Math.max(a[0],b[0])+r-gx0)/c)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-gy0)/c)),j1=Math.min(GH-1,Math.ceil((Math.max(a[1],b[1])+r-gy0)/c));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(segDist(cx(i),cy(j),a,b)<=r)bar[j*GW+i]=1};
+    /* well inside or well outside is told without the root; what is near the edge is measured as ever */const vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy,in2=r*r*0.9999,out2=r*r*1.0001;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=cx(i)-a[0],py=cy(j)-a[1];let t=L2?(px*vx+py*vy)/L2:0;t=t<0?0:t>1?1:t;const ex=px-t*vx,ey=py-t*vy,d2=ex*ex+ey*ey;if(d2<in2||d2<=out2&&segDist(cx(i),cy(j),a,b)<=r)bar[j*GW+i]=1}};
   /* a straight wall as the box it is drawn as in 3D: half its thickness past each end */
   const box=(a,b,r)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1||r<c*0.75)return line(a,b,r);const ux=(b[0]-a[0])/L*r,uy=(b[1]-a[1])/L*r;
     fillPoly([[a[0]-ux-uy,a[1]-uy+ux],[b[0]+ux-uy,b[1]+uy+ux],[b[0]+ux+uy,b[1]+uy-ux],[a[0]-ux+uy,a[1]-uy-ux]])};
@@ -369,7 +369,7 @@ function plateGrid(rooms,walls,doors,gap){
   /* trace the outline of each piece of floor */
   const lab=new Int32Array(N);const polys=[];let id=0;
   for(let k0=0;k0<N;k0++){if(!plate[k0]||lab[k0])continue;id++;const cells=[];st.push(k0);lab[k0]=id;
-    while(st.length){const k=st.pop();cells.push(k);const i=k%GW,j=(k/GW)|0;[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].forEach(([a,b])=>{if(a<0||b<0||a>=GW||b>=GH)return;const q=b*GW+a;if(!plate[q]||lab[q])return;lab[q]=id;st.push(q)})}
+    while(st.length){const k=st.pop();cells.push(k);const i=k%GW,j=(k/GW)|0;if(i<GW-1&&plate[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1)}if(i>0&&plate[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1)}if(j<GH-1&&plate[k+GW]&&!lab[k+GW]){lab[k+GW]=id;st.push(k+GW)}if(j>0&&plate[k-GW]&&!lab[k-GW]){lab[k-GW]=id;st.push(k-GW)}}
     if(cells.length*c*c<0.5e6)continue;
     const best=traceCells(cells,lab,id,GW,GH);
     if(best)polys.push(simplifyClosed(best,1.1).map(p=>[gx0+p[0]*c,gy0+p[1]*c]));

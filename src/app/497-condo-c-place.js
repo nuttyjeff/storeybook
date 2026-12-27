@@ -38,6 +38,7 @@ const CF={
   drop:{n:'Drop-off porch',re:/\bdrop ?-?offs?(?: (?:porch|area|point|canopy))?\b|\barrival (?:plaza|court)\b/,sh:'xdrop',rank:2,near:['tower']},
   bin:{n:'Bin centre',re:/\b(?:bin|refuse|rubbish|waste) ?(?:cent(?:re|er)s?|rooms?|points?|stores?)\b/,sh:'xbinc',rank:4,edge:1,near:['road'],far:['pool','play','bbq']},
   substation:{n:'Electrical substation',re:/\b(?:electrical |electric |power )?sub ?-?stations?\b/,sh:'xsubs',rank:4,edge:1,near:['road'],far:['pool','play']},
+  /* the top of a shaft that airs a car park: a low concrete kerb with a grille on it */vent:{n:'Ventilation shaft',re:/\bventilation (?:shafts?|openings?)\b|\bvent shafts?\b/,size:[[1500,1500]],rank:9,edge:1,far:['pool','play'],make:(w,d)=>({w,d,parts:[Object.assign(cfPart('xpave',0,0,w,d,0,{joint:0},'Ventilation shaft'),{col:'#b9b5ab',h:1100}),Object.assign(cfPart('xpave',0,0,Math.max(200,w-300),Math.max(200,d-300),0,{joint:150},'Grille'),{col:'#4a4f54',h:1130})]})},
   genset:{n:'Standby generator',re:/\b(?:standby |stand-by |outdoor )?(?:generators?(?: sets?)?|gen ?-?sets?)\b/,sh:'xgens',rank:6,edge:1,near:['substation','bin'],far:['pool']},
   bikes:{n:'Bicycle bays',re:/\b(?:bicycle|bike|cycle)s?(?: (?:bays?|parking|racks?|stands?|lots?))?\b/,sh:'xbikes',rank:9,near:['tower']},
   wash:{n:'Car wash bay',re:/\bcar ?-?wash(?:ing)?(?: (?:bays?|areas?|points?))?\b/,sh:'xwash',rank:9,near:['road'],edge:1},
