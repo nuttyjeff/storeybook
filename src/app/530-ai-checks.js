@@ -19,7 +19,7 @@ function aiFloorSees(l,ground,SBND,nm,view){const up=l.kind!=='B'&&l!==ground,gn
     /* the site: every block, basements included, inside the boundary and its setback (owner, 16 Dec 2026) */
     if(SBND&&rooms.length)spAIIssues('',rooms,SBND,f);
     /* furniture outside every room */
-    if(rooms.length)A.push({g:'out',L:items.filter(o=>!isOpening(o)&&!isElecPt(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)))});
+    if(rooms.length)A.push({g:'out',L:items.filter(o=>!isOpening(o)&&!isElecPt(o)&&!/* a breeching inlet stands on the outside wall (MEC-56) */fireIs('fbi')(o)&&!['Site','Column','Beam','Ceiling'].includes(o.cat)&&!rooms.some(r=>pointInPoly(o.x,o.y,r.pts)))});
     /* doors: on a wall, and no outside doors above the ground */
     const segs=[];rooms.filter(r=>!r.nowall).forEach(r=>r.pts.forEach((p,i)=>segs.push([p,r.pts[(i+1)%r.pts.length]])));objs.filter(o=>o.t==='wall'&&!o.site).forEach(w=>{for(let i=0;i<w.pts.length-1;i++)segs.push([w.pts[i],w.pts[i+1]]);if(w.closed)segs.push([w.pts[w.pts.length-1],w.pts[0]])});
     const plate=floorPlate(),pseg=[];plate.forEach(p=>p.forEach((q,i)=>pseg.push([q,p[(i+1)%p.length]])));
