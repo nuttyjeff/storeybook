@@ -83,5 +83,5 @@ const FX_LIGHT={dir:0.62,hemi:0.60,sky:0xfffaf4,gnd:0xeae4da,lamp:0.36,far:9};
 {const f=roomLight;roomLight=function(on){f(on);const w=!!on&&WALK.on&&!WALK.roof&&P.wall3d!=='off'&&!!T3.fxOn;T3.hemi.color.setHex(w?FX_LIGHT.sky:0xffffff);if(w){T3.dir.intensity=FX_LIGHT.dir;T3.hemi.intensity=FX_LIGHT.hemi;T3.hemi.groundColor.setHex(FX_LIGHT.gnd)}
   if(w&&!T3.fxLamp){T3.fxLamp=new T3.THREE.PointLight(0xffe8cc,FX_LIGHT.lamp,FX_LIGHT.far,1.1);T3.scene.add(T3.fxLamp)}if(T3.fxLamp){T3.fxLamp.visible=w;if(w)fxLampAt()}}}
 /* the lamp hangs in the middle of the room one is in, a little to the walker's side */
-function fxLampAt(){const L=T3&&T3.fxLamp;if(!L||!L.visible)return;const p=WALK.pos,r=S.objs.find(o=>o.t==='room'&&!o.outdoor&&fxOf(o)&&pointInPoly(p[0],p[1],o.pts)),c=r?centroid(r.pts):p,k=r&&pointInPoly(c[0],c[1],r.pts)?0.35:1;L.position.set((c[0]+(p[0]-c[0])*k)*0.001,2.2,(c[1]+(p[1]-c[1])*k)*0.001)}
+function fxLampAt(){const L=T3&&T3.fxLamp;if(!L||!L.visible)return;fxSunAt();const p=WALK.pos,r=S.objs.find(o=>o.t==='room'&&!o.outdoor&&fxOf(o)&&pointInPoly(p[0],p[1],o.pts)),c=r?centroid(r.pts):p,k=r&&pointInPoly(c[0],c[1],r.pts)?0.35:1;L.position.set((c[0]+(p[0]-c[0])*k)*0.001,2.2,(c[1]+(p[1]-c[1])*k)*0.001)}
 {const f=walkStep;walkStep=function(){const r=f.apply(this,arguments);if(T3&&T3.fxLamp&&T3.fxLamp.visible)fxLampAt();return r}}
