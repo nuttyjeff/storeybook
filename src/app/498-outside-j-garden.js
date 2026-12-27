@@ -9,10 +9,13 @@ const GD={den:100,lawn:25,tree:100},GD_CAP=230,/* on much land more, up to twice
 const gdOf=o=>Object.assign({},GD,o.gd),isGarden=o=>!!o&&o.site==='paved'&&o.fin==='garden';
 /* {L: all that stands on the same floor, up: the rooms of the two floors over it, which shade it} */
 function gardenNear(o){const b=S.bld;if(!b)return{L:S.objs,up:[]};if(roofItems().includes(o))return{L:roofItems(),up:[]};let L,i=-1;if(!o.fl){L=landObjs();i=groundI(b)}else{L=S.objs.includes(o)?S.objs:null;i=b.levels.findIndex(l=>(l.fit||[]).some(q=>q.id===o.id));if(i<0)i=b.levels.indexOf(bldLevel(S));if(!L)L=floorObjsOf(S,b.levels[i].id)||[]}
-  const up=[];[1,2].forEach(k=>{const l=b.levels[i+k];if(l&&i>=0)(floorObjsOf(S,l.id)||[]).forEach(q=>{if(q.t==='room'&&q.pts&&!q.court)up.push(q.pts)})});return{L,up}}
+  const up=[];up.key=0;[1,2].forEach(k=>{const l=b.levels[i+k];if(!l||i<0)return;const q=gardenOver(l);up.push(...q.P);up.key=(Math.imul(up.key,31)+q.h)|0});return{L,up}}
+/* the rooms of a floor, kept as long as the floor's own list is the same one: a plan is drawn again at every step of a move */
+const GD_OVER=new WeakMap();
+function gardenOver(l){const on=l===bldLevel(S)&&!roofMode,k=l.fit||l,had=!on&&GD_OVER.get(k);if(had&&had.n===(l.fit||[]).length&&had.base===l.base&&had.typ===S.bld.typical)return had;const P=(on?S.objs:floorObjsOf(S,l.id)||[]).filter(q=>q.t==='room'&&q.pts&&!q.court).map(q=>q.pts);let h=P.length;P.forEach(Q=>Q.forEach(q=>{h=(Math.imul(h,31)+Math.round(q[0]))|0;h=(Math.imul(h,31)+Math.round(q[1]))|0}));const r={P,h,n:(l.fit||[]).length,base:l.base,typ:S.bld.typical};if(!on)GD_OVER.set(k,r);return r}
 /* one number for all the numbers that the garden hangs on */
 function gardenKey(o,N){let h=7;const n=v=>{h=(Math.imul(h,31)+Math.round((+v||0)*10))|0},p=P=>{(P||[]).forEach(q=>{n(q[0]);n(q[1])});n(9)};p(o.pts);n(o.spline);const d=gdOf(o);n(d.den);n(d.lawn);n(d.tree);(d.mix||[]).forEach(n);
-  N.L.forEach(q=>{if(q===o||q.t==='text'||q.t==='dim')return;n(q.x);n(q.y);n(q.w);n(q.d);n(q.r);n(q.z);n(q.th);n(q.closed);n(visible(q));n(q.op&&q.op.side);n(q.op&&q.op.cop);n(String(q.fin||q.shape||'').length);p(q.pts);p(q.ring&&q.ring.map(z=>[z[0]*1e4,z[1]*1e4]))});N.up.forEach(p);return h}
+  N.L.forEach(q=>{if(q===o||q.t==='text'||q.t==='dim')return;n(q.x);n(q.y);n(q.w);n(q.d);n(q.r);n(q.z);n(q.th);n(q.closed);n(visible(q));n(q.op&&q.op.side);n(q.op&&q.op.cop);n(String(q.fin||q.shape||'').length);p(q.pts);p(q.ring&&q.ring.map(z=>[z[0]*1e4,z[1]*1e4]))});n(N.up.key||0);return h}
 const GD_LAID=new Map();
 /* the garden laid out: a grid over it {g, x0, y0, nx, ny, zone: 0 not planted, 1 lawn, 2 bed}, trees [{x,y,r,h,k,v,c}], shrubs [[x,y,distance to the edge,shade]], area: m² planted */
 function gardenLay(o){const P=pvLine(o);if(P.length<3)return null;const N=gardenNear(o),key=gardenKey(o,N),had=GD_LAID.get(o.id);if(had&&had.key===key)return had;const D=gdOf(o),bb=bboxPts(P),W=bb.x1-bb.x0,H=bb.y1-bb.y0,g=Math.max(350,Math.min(1500,Math.sqrt(W*H/70000))),nx=Math.ceil(W/g)+3,ny=Math.ceil(H/g)+3,x0=bb.x0-g,y0=bb.y0-g,n=nx*ny,
