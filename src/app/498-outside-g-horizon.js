@@ -2,7 +2,7 @@
    With the ground drawn as a garden (498-outside-c-land.js) the Building view ends in a hard green line. Here the sky lies round the building and not on the screen: warm low down on the side of the sun, blue above,
    with thin cloud. The ground fades into it, and at a distance stand low, soft blocks and trees. They are a backdrop and nothing else: made from a fixed row of numbers, they are in no plan and no file, on no sheet,
    in no area, check or export, cannot be picked and throw no shadow. S.bld.landFar:0 takes them away; with a map under the plan the ground is the map's and only the sky is drawn */
-const FAR_SKY={day:['#5e97cb','#b3d0e2','#e0e7e6','#ece6d6'],evening:['#4f8bc0','#a9c4d6','#eed3bd','#f7bd92'],morning:['#6da3d3','#cbdce4','#efe2cf','#f8d9ab']},FAR={near:70/* m past the plot */,reach:2600,blocks:300,trees:800,haze:1500};
+const FAR_SKY={day:['#5e97cb','#b3d0e2','#e0e7e6','#ece6d6'],evening:['#4f8bc0','#a9c4d6','#eed3bd','#f7bd92'],morning:['#6da3d3','#cbdce4','#efe2cf','#f8d9ab']},FAR={near:70/* m past the plot */,reach:2600,blocks:300,trees:640,haze:1500};
 const farOn=()=>landOn()&&S.bld.landFar!==0&&bldView&&!BV.xray&&!isDark()&&!!(T3&&T3.renderer);
 /* skyCol(d): the sky's colour in a direction, for the sky, the haze, the water and what is far. All the numbers are in it, so one light is one shader */
 /* the sky of an evening or a morning, as warm as the setting says (498-outside-e-light.js) */const farSky=()=>{const k=farKind();return k==='day'?FAR_SKY.day:FAR_SKY[k].map((h,i)=>landMixHex(h,FAR_MILD[i]))},FAR_MILD=['#5b94c8','#b4cbda','#e6dcd2','#f0d9c2'];
