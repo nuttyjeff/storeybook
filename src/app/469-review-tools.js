@@ -2,15 +2,15 @@
    A building was called finished with an empty tank room, beds on columns and drains over offices: the tool that drew them had said so once, in passing, and nobody was told again. So what
    a tool warns of is measured here on the plan itself, and stays a line of the review, with the discipline whose it is, until it is cured or the person accepts it:
      fin.column      beds and desks that stand on a column                fin.leftover   left-over space in many or narrow pieces
-     fin.shower      people sleep on a floor with no shower               fin.sanitary   too few toilets, showers or basins for those who sleep there
+     fin.shower      people sleep on a floor with no shower               fin.sanitary   too few toilets, showers or basins for those who sleep there (off: FIN.beds)
      fin.drain       a drain over a room people use                       fin.main       a duct smaller than what it feeds (469-review-truth.js)
      svc.stale       ducts, pipes and trays laid out for rooms or columns that have changed since
    None of these is a "must": no rule in docs/rules gives a figure for them. The figures in FIN are STARTING VALUES and each line says so.
    The tools: {"do":"desks_clear"} (463-struct-f-desks.js) and {"do":"tanks_pumps"}, below. */
 var REVIEW_CHECKS=REVIEW_CHECKS||[];
-/* pieces: more pieces of left-over space on a floor than this are pointed out, and one narrower than narrow (mm clear). beds: people who share one WC, one shower and one basin, until the owner
-   has decided on TOI-06 in docs/rules-drafts/toilets-and-one-stair.md */
-const FIN={pieces:2,narrow:2000,beds:15};
+/* pieces: more pieces of left-over space on a floor than this are pointed out, and one narrower than narrow (mm clear). beds: people who share one WC, one shower and one basin. 0: nothing is
+   counted, as the owner has approved no number (27 Dec 2026, AG5 in DECISIONS.md) */
+const FIN={pieces:2,narrow:2000,beds:0};
 const finSpare=r=>/^(?:flexible|spare|left-?over)(?: space| room)?(?: \d+)?$/i.test(String(r.name||'').trim()),finMany=(n,one,many)=>`${n} ${n===1?one:many||one+'s'}`,finAnd=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];
 /* how wide a space is: the width of the rectangle with its area and its outline, less the walls. An L of one width gives that width */
 const finWide=o=>{const A=Math.abs(polyArea(o)),h=o.reduce((a,p,i)=>{const q=o[(i+1)%o.length];return a+Math.hypot(q[0]-p[0],q[1]-p[1])},0)/2,d=h*h-4*A;return(d>0?(h-Math.sqrt(d))/2:Math.sqrt(A))-(P.wall>0?P.wall:150)};
@@ -28,7 +28,7 @@ REVIEW_CHECKS.push(
 const finSide=(i=>i>=0?REVIEW_CHECKS.splice(i,1)[0]:null)(REVIEW_CHECKS.findIndex(k=>k.id==='arch.shower'));
 REVIEW_CHECKS.push({id:'fin.shower',disc:'arch',run(){const none=archFloorSet().flatMap(f=>{const B=f.rooms.filter(r=>slpKind(r.name||'')==='dorm');if(!B.length)return[];if(f.objs.some(o=>o.shape==='slps')||f.rooms.some(r=>slpKind(r.name||'')==='shower'||/\bbath ?room|\bensuite|\ben-suite/i.test(r.name||'')))return[];
   return[archIssue('shower','should','',f,'people sleep on this floor and there is no shower on it. No rule is cited. Add a shower room, near the toilets.',{ids:[B[0].id],at:archAt(B[0])})]});return none.concat(finSide?finSide.run().filter(q=>/(?:^|: )(?:men|women) sleep/i.test(q.text)&&!none.some(n=>n.id===q.id)):[])}},
-{id:'fin.sanitary',disc:'arch',run(){return archFloorSet().flatMap(f=>{const B=f.rooms.filter(r=>slpKind(r.name||'')==='dorm'),n=B.reduce((a,r)=>a+finBeds(f.objs,r),0);if(!n)return[];const want=Math.ceil(n/FIN.beds),c=k=>f.objs.filter(o=>o.t==='item'&&o.shape===k).length,H=[['WC',c('wc')],['shower',c('slps')],['wash basin',c('basin')]],few=H.filter(([k,v])=>v<want&&!(k==='shower'&&!v));if(!few.length)return[];
+{id:'fin.sanitary',disc:'arch',run(){if(!FIN.beds)return[];return archFloorSet().flatMap(f=>{const B=f.rooms.filter(r=>slpKind(r.name||'')==='dorm'),n=B.reduce((a,r)=>a+finBeds(f.objs,r),0);if(!n)return[];const want=Math.ceil(n/FIN.beds),c=k=>f.objs.filter(o=>o.t==='item'&&o.shape===k).length,H=[['WC',c('wc')],['shower',c('slps')],['wash basin',c('basin')]],few=H.filter(([k,v])=>v<want&&!(k==='shower'&&!v));if(!few.length)return[];
   return[archIssue('sanitary','should','',f,`${n} people sleep on this floor, and it has ${finAnd(H.map(([k,v])=>v===1?`1 ${k}`:`${v} ${k}s`))}. The starting value here is one of each for every ${FIN.beds} people, so ${want} of each: it is not a rule in use, and a draft waits for approval. Give the floor more toilets or another shower room, or settle the number with whoever will use it.`,{ids:B.slice(0,1).map(r=>r.id),at:archAt(B[0])})]})}});
 /* ================= out of date =================
    When a system is laid out, one of its pieces on each floor keeps a short print (fp) of the rooms and columns it was laid out for. When the print of the floor is another, the system is out of

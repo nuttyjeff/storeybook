@@ -428,3 +428,5 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 - [ ] **A programme or a brief alone does not hold a new tab.** With nothing drawn, the next file opened may take the tab after a reload. The plan is kept in My plans, as in 5.2.0. Better to open the file in a tab of its own.
 - [ ] **A plan file with a facade colour saved here and opened in 5.2.0 in the same browser** opens there as a separate plan. Only matters if the live site goes back a version.
 - [ ] **Two windows on one plan, both changing it within the same second.** In random sessions of two windows (60 sessions of 30 steps), 7 still end with something wrong: the two windows show other tabs, or, rarely, a thing drawn just as the other window added a floor is lost. Before the mends it was 17 of 60. One window alone lost nothing.
+
+- [ ] **Assistant, Consultants page on a phone (owner's picture, 27 Dec 2026):** opening it shows a square blue box round the first consultant. It is the focus mark; on a touch screen it should not show, and with a keyboard it should have the same rounded corners as the rest.

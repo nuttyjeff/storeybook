@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 27 Dec 2026, 11:09 Singapore time (owner in the conversation)
+
+- **Merged to main (not live): PR 109, the first part of 6.1.0.** Faults mended, options on a plot, paths and paved areas, lighter 3D for tall buildings, fire protection, detailed drawings, shorter walks to an exit.
+- **Tested:** 13 groups on 21f4cd3 on the working machine. 10 passed first time; 5 failed checks in the other three passed when run again with less load. The opening scene was left out; it did not change. GitHub did not test it.
+- **Tried on the preview:** an office for 600 on desktop (49 s), a barracks for 240 on an emulated phone (36 s), three options, paths, the example office, and a stand-in for an AI that linked, read, drew, worked as the Mechanical engineer and took its change back. No errors. Not tried: a real AI, a real iPhone or iPad, Safari.
+- **Decided by the owner:** the new layout ships whole, after a report they vet; the assistant starts as a bar; one list of checks; one panel at a time, plus a pin.
+- **Asked by the owner:** refine and score the five consultants; judge the inside of the condominiums too.
+- **Open decisions: 9.** AG1 matters most.
+
 ## 27 Dec 2026, 02:25 Singapore time (night run)
 
 - **Merged to main tonight: nothing.** The bug-hunt fixes touch saved plans, so by the owner's rule they need the full test first. They were pushed to the working branch for the owner's PC to test. No result yet.

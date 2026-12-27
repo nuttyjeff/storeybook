@@ -29,7 +29,6 @@
 - The planner sizes toilets at 0.4 m2 a person. That is a starting value the owner kept on 22 December 2026. It always gives half to women, and it can leave a toilet with one WC and no basin.
 - **ARC-02**, **ARC-03** and **ARC-46** cover the stairs. ARC-46 speaks of offices and shops only.
 - A second short draft for sleeping floors held the same rules as TOI-06, TOI-07 and TOI-08, read separately and found alike. It was taken out on 27 December 2026, so that there is one place to change them.
-- The design review says "Should fix" where a floor has fewer than one WC, one shower and one basin for every 15 people who sleep there. It calls the 15 a starting value and not a rule (decision AG5). Nothing is added by itself.
 
 ---
 
