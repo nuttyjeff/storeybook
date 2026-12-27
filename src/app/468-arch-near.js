@@ -1,0 +1,19 @@
+/* ================= floor planner: rooms that open to one another (28 Dec 2026) =================
+   A reception stood behind the corridor, a canteen shared a wall with the entrance lobby and had no door in it, a ward had no toilet of its own. Of an exact list, on the ground floor:
+     archByLobby(G, ids, s)   the wall a room has in common with the entrance lobby, where it should open to it: a reception by that door alone; a hall, a dining room, a waiting area or a public counter by it too
+     archLobbyDoor(...)       that second door
+     archOwnRooms(rooms)      a ward and its own toilet, shower or store; an office and its own toilet: placed as one room and parted afterwards (archSuite, 468-arch-floor.js)
+   No rule is cited: STARTING VALUES of ordinary practice. */
+const ARCH_LOBBY=/^(?:waiting|public\b|service (?:counter|centre)|visitors? (?:hall|area))/i;
+function archByLobby(G,ids,s){const L=ids.find(q=>q&&!q.dead&&q.k==='entry');if(!L)return null;const q=archSort(s.name),only=q.rec;if(!only&&!ARCH_LOBBY.test(s.name)&&!(s.area>=60&&(s.k==='dining'||q.hall)))return null;const g=arShared(G,s.id,v=>v===L.id).filter(z=>z.b-z.a>=(only?1300:2400))[0];return g?{g,only}:null}
+function archLobbyDoor(g,doors,door,s){const n=doors.length,d=door(s,g,(g.a+g.b)/2,1800);/* kept first of the room's doors as it was: the furniture goes by the last one */doors.splice(n,1);doors.splice(doors.findIndex(q=>q.of===s.id),0,d);return d}
+/* the lobby knows the doors in its side walls: [[wall, place]...], the wall as the lobby sees it */
+function archLobbyNote(ids,g,d){const L=ids.find(q=>q&&!q.dead&&q.k==='entry');if(L)(L.sd=L.sd||[]).push([{left:'right',right:'left',front:'back',back:'front'}[g.side],g.side==='left'||g.side==='right'?d.y:d.x])}
+/* the owner of a room by its name: "Ward toilet" is the ward's, "Commander's toilet" the commander's office's */
+const ARCH_OWNED=/^(.+?)(?:'s|s')?\s+(?:toilet|wc|wash ?room|bath ?room|shower(?: room)?)$/i;
+function archOwnRooms(rooms){const out=[];rooms.forEach(r=>{const m=ARCH_OWNED.exec(archBase(r.name||''));if(!m||r.size||r.wash||/^(?:male|female|m[ae]n|wom[ae]n|accessible|staff|visitors?|public|common|gym|changing)$/i.test(m[1].replace(/'s?$/,'')))return;const k=m[1].toLowerCase(),H=rooms.filter(q=>q!==r&&!q.size&&q.area>r.area*2&&(b=>b.startsWith(k+' ')||b===k||b.startsWith(k+"'"))(archBase(q.name||'').toLowerCase())&&!ARCH_OWNED.test(archBase(q.name)));if(!H.length)return;const i=rooms.filter(q=>archBase(q.name)===archBase(r.name)).indexOf(r),h=H.length===1?H[0]:H[i];if(!h)return;const o=out.find(z=>z[0]===h);if(o)o.push(r);else out.push([h,r])});return out}
+/* the seats of the lobby keep off a door in the wall behind them: where along it (from a to b, len long) they go, or null. D: [[wall, place]...] */
+function archLobbySeat(D,wall,a,b,len){const m=(a+b)/2,T=(D||[]).filter(d=>d[0]===wall).map(d=>d[1]);for(const v of[m,a+len/2+300,b-len/2-300])if(v-len/2>=a+100&&v+len/2<=b-100&&T.every(t=>Math.abs(t-v)>=len/2+1100))return v;return null}
+/* the last room cut out of the floor (cutIn, 468-arch-plan.js) is a ward with its toilet: parted now. False: it cannot be, and it is taken out again */
+function archOwnCut(G,ids,r,cors){const s=ids[ids.length-1],Q=archSuiteCut({r,rect:s.rect,side:'back',big:1},cors,[]);if(!Q){for(let k=0;k<G.own.length;k++)if(G.own[k]===s.id)G.own[k]=0;ids[s.id-1]=null;return false}
+  const h=r.suite[0];Object.assign(s,{name:h.name,k:h.k,seats:h.seats,area0:h.area,ask:h.ask||h.area});Q.slice(1).forEach(q=>{const X=Object.assign({},q.rect);[['x0',1],['x1',1],['y0',0],['y1',0]].forEach(([k,x])=>{arCut(G,!!x,X[k]);X[k]=(x?G.xs:G.ys).reduce((a,v)=>Math.abs(v-X[k])<Math.abs(a-X[k])?v:a)});const n={name:q.r.name,k:q.r.k,seats:q.r.seats,form:1,area0:q.r.area,ask:q.r.area,rect:X,side:q.side,into:s.id};n.id=ids.push(n);arPaint(G,X,n.id,true)});return true}
