@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 28 Dec 2026, 02:25 (Singapore), night run
+
+**In one line:** nothing merged tonight so far; the 24 trial buildings were judged a third time, and four jobs are running towards the next merges to the preview.
+
+- **Finished on work branches, not on the preview yet:** eighteen further fire rules and SCDF's alarm table, people counted room by room, accessible showers and screens at toilet doors, round three of offices and military buildings, the frame of the new layout.
+- **Judged (one AI judge, old and new in the same sitting, not blind; no app AI was called):** offices 47.3 to 57.8 of 100, military buildings 47 to 60. Typed in one sentence: 42 and 37. None could be issued as it stands.
+- **Running:** condominiums with the new interiors (being joined for the full test); the linked AI (last step, started again after 90 minutes lost on a call that hung); the new layout (six parts); round four of the buildings.
+- **Not from the backlog's top tonight:** the four jobs already fill this computer; a fifth would slow them.
+- **Not tested by GitHub:** local tests only until 1 January, as the owner chose. The owner's PC has not reported since 27 December, afternoon.
+- **Decisions open: 4.** The one that matters most: one lift in small, low buildings.
+
 ## 27 Dec 2026, 21:00 Singapore time (evening, owner in the conversation)
 
 - **Merged to main (not live): PR 110, the second part of 6.1.0.** The wall between two rooms drags; exact room lists and an honest "Finished" for a linked AI; columns out of stairs; a closed fence becomes the plot.

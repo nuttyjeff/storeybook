@@ -20,6 +20,22 @@ Newest first. Each entry: the question, the options, my recommendation, and what
   - **B. Leave it.** Doors stay as they are; a consultant changes them by hand.
   - **Cost, risk, changing later.** No floor area. StoreyBook has no sliding door for this yet. Read by an AI, not by a professional. One rule to take out again; older plans get a note only.
   - **Meanwhile.** B.
+- **28 Dec 2026 · LF3. One lift in small, low buildings.**
+  - **What it is.** The office standard chosen on 27 Dec asks for at least two lifts in every building, also a small one.
+  - **Where it shows.** The core on every floor plan, and how much floor is left for desks.
+  - **Why it came up.** In the new round of 24 trial buildings, an office for 40 people went from 23 desks to 10 with two lifts, and drew 38 with one stair and one lift. A headquarters for 60 people on two storeys gives about half its floor to core and corridor.
+  - **A. One lift when the building has up to 3 storeys and up to 100 people (recommended).** Small offices keep their desks. When that lift is being serviced, people take the stairs, and a wheelchair user cannot go up.
+  - **B. Two everywhere, as now.** Always a spare. Small offices lose floor; the app says how much.
+  - **Cost, risk, changing later.** The limits 3 and 100 are starting values of StoreyBook, not a rule from a code. One line to change, and a brief that names a number of lifts always wins.
+  - **Meanwhile.** B.
+- **28 Dec 2026 · CP1. Cars under a building decide where the columns stand.**
+  - **What it is.** The columns of a building go straight down into its basement. Lines set for desks leave few places for cars.
+  - **Where it shows.** Basements with parking, and the columns of every floor above.
+  - **Why it came up.** An office that asked for 40 cars in its basement got 18, one that asked for 100 got 9.
+  - **A. Columns follow the cars when parking under the building is asked for (recommended).** Far more cars fit. The offices above get slightly different column lines and may lose a few desks; the app says so.
+  - **B. Columns follow the offices.** The floors above stay as they are, and the app says how many cars did not fit.
+  - **Cost, risk, changing later.** Only new buildings with cars under them. A structural engineer confirms the spans either way. Can be switched back.
+  - **Meanwhile.** A is being built on a work branch, so that the difference can be shown.
 
 ## Answered
 
