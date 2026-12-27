@@ -3,6 +3,7 @@
      archByLobby(G, ids, s)   the wall a room has in common with the entrance lobby, where it should open to it: a reception by that door alone; a hall, a dining room, a waiting area or a public counter by it too
      archLobbyDoor(...)       that second door
      archOwnRooms(rooms)      a ward and its own toilet, shower or store; an office and its own toilet: placed as one room and parted afterwards (archSuite, 468-arch-floor.js)
+     archToWindow(G, ids, isCor) an office, a consulting room or a bedroom with no outside wall changes places with a meeting room, pantry or store that has one
    No rule is cited: STARTING VALUES of ordinary practice. */
 const ARCH_LOBBY=/^(?:waiting|public\b|service (?:counter|centre)|visitors? (?:hall|area))/i;
 function archByLobby(G,ids,s){const L=ids.find(q=>q&&!q.dead&&q.k==='entry');if(!L)return null;const q=archSort(s.name),only=q.rec;if(!only&&!ARCH_LOBBY.test(s.name)&&!(s.area>=60&&(s.k==='dining'||q.hall)))return null;const g=arShared(G,s.id,v=>v===L.id).filter(z=>z.b-z.a>=(only?1300:2400))[0];return g?{g,only}:null}
@@ -17,3 +18,9 @@ function archLobbySeat(D,wall,a,b,len){const m=(a+b)/2,T=(D||[]).filter(d=>d[0]=
 /* the last room cut out of the floor (cutIn, 468-arch-plan.js) is a ward with its toilet: parted now. False: it cannot be, and it is taken out again */
 function archOwnCut(G,ids,r,cors){const s=ids[ids.length-1],Q=archSuiteCut({r,rect:s.rect,side:'back',big:1},cors,[]);if(!Q){for(let k=0;k<G.own.length;k++)if(G.own[k]===s.id)G.own[k]=0;ids[s.id-1]=null;return false}
   const h=r.suite[0];Object.assign(s,{name:h.name,k:h.k,seats:h.seats,area0:h.area,ask:h.ask||h.area});Q.slice(1).forEach(q=>{const X=Object.assign({},q.rect);[['x0',1],['x1',1],['y0',0],['y1',0]].forEach(([k,x])=>{arCut(G,!!x,X[k]);X[k]=(x?G.xs:G.ys).reduce((a,v)=>Math.abs(v-X[k])<Math.abs(a-X[k])?v:a)});const n={name:q.r.name,k:q.r.k,seats:q.r.seats,form:1,area0:q.r.area,ask:q.r.area,rect:X,side:q.side,into:s.id};n.id=ids.push(n);arPaint(G,X,n.id,true)});return true}
+/* who changes places: rooms that need no window. what goes with the name of a room, and what stays with its place */
+const ARCH_NOWIN=/^(?:meet|pantry|store|server|lav|other|reception|rows)$/,ARCH_WHO=['name','k','seats','area0','ask','soft','wash','zone','size','high','into'];
+function archToWindow(G,ids,isCor){const L=ids.filter(s=>s&&!s.dead&&!s.core&&s.form&&s.rect&&!s.into&&!ids.some(q=>q&&q.into===s.id)).map(s=>{const t=arTrace(G,s.id);if(t.length!==1||t[0].length!==4)return null;const b=bboxPts(t[0]),w=b.x1-b.x0,d=b.y1-b.y0;return{s,w,d,a:w*d/1e6,lit:arShared(G,s.id,v=>v===-1).some(g=>g.b-g.a>=1200),cor:arShared(G,s.id,isCor).some(g=>g.b-g.a>=1100)}}).filter(Boolean),
+    fit=(s,z)=>{const ask=s.ask||s.area0||0,F=archForm({name:s.name,k:s.k,area:ask,seats:s.seats});return!s.size&&!s.wash&&z.a>=ask*0.95&&z.a<=ask*1.3+1&&Math.min(z.w,z.d)>=F.lo-60&&Math.max(z.w,z.d)/Math.min(z.w,z.d)<=F.asp+0.05};
+  L.filter(z=>!z.lit&&archDayRoom(z.s.name,z.s.k)).forEach(z=>{const o=L.filter(q=>q.lit&&!q.done&&ARCH_NOWIN.test(q.s.k)&&!archDayRoom(q.s.name,q.s.k)&&!q.s.zone&&!archSort(q.s.name).kin&&!archSort(q.s.name).way&&fit(z.s,q)&&fit(q.s,z)&&(z.cor||!q.cor||q.s.k==='meet')).sort((a,b)=>(a.s.k==='meet')-(b.s.k==='meet')||Math.abs(a.a-z.a)-Math.abs(b.a-z.a))[0];if(!o)return;
+    ARCH_WHO.forEach(k=>{const v=z.s[k],u=o.s[k];if(u===undefined)delete z.s[k];else z.s[k]=u;if(v===undefined)delete o.s[k];else o.s[k]=v});o.done=1;z.lit=1})}
