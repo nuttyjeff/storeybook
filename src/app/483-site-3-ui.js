@@ -45,7 +45,7 @@ function blkRows(){const L=blkPlaced(S),D=S.blocks.defs,row=(pid,q)=>{const f=bl
   el.innerHTML=`<p class="big">Site</p><p class="muted">${n} block${n===1?'':'s'} placed, ${d} design${d===1?'':'s'}. ${BLK_SAY}</p><div class="blk-list">${blkRows()}</div>
   <div class="sec">Orientation</div><div class="fld"><label>North, ° clockwise from up <input type="number" id="bld-north" min="0" max="359" step="5" value="${num(S.north,0)}"></label><label>&nbsp;<button class="btn sm" type="button" id="bld-north-up">North up</button></label></div><p class="muted">Every block takes its north from here, less its own turn.</p>
   <p class="muted">Blocks set side by side stand ${fmt(SITE_NUM.gap)} mm apart, a starting value. Fire separation between blocks is not checked.</p>`}}
-const BLK_SAY='In 3D the site shows its blocks as plain shapes. Open a block for its floors, cost and drawings.';
+const BLK_SAY='Building shows every block with its floors; 3D shows them as plain shapes. Open a block for its floors, cost and services.';
 const blkSee=o=>{setSel([o.id]);const b=bboxPts(blkWorld(o).flat()),r=svg.getBoundingClientRect(),k=V.k,x=(b.x0+b.x1)/2,y=(b.y0+b.y1)/2;if(!is3D&&(x<V.x||y<V.y||x>V.x+r.width/k||y>V.y+r.height/k)){V.x=x-r.width/k/2;V.y=y-r.height/k/2;applyView();render()}};
 function blkDo(a,pid,el){const p=S;
   if(a==='out')return closePops(),blkLeave();if(a==='site')return closePops();if(a==='add'){closePops();return blkAddOpen()}
