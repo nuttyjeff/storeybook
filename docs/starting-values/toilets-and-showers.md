@@ -114,7 +114,7 @@ NEA gives one WC and one basin for all in a hall of up to 250 m2. StoreyBook dra
 - **Quote:** "The Licensee must provide each group of six bed spaces within each living unit with a minimum of one set of en-suite sanitary facilities"
 - **Short source:** the Ministry of Manpower's licence conditions of 29 October 2026, LC 7.6
 - **Status:** Starting value, in use
-- **Caution:** In a new dormitory MOM asks for them inside the living unit. StoreyBook draws them off the corridor and says so. A qualified person must check it.
+- **Caution:** In a new dormitory MOM asks for them inside the living unit. StoreyBook draws them off the corridor and says so. For a licensed dormitory this count is a condition of its licence, not only a starting value: the app says so, and that a qualified person must check it.
 - **Owner note:**
 
 | Dormitory | People for one set | Men for one urinal |
@@ -124,7 +124,7 @@ NEA gives one WC and one basin for all in a hall of up to 250 m2. StoreyBook dra
 
 #### SAN-07 · Men and women, when nothing is said
 
-- **Figure:** Half and half, said as assumed. A room named for men or for women is counted as that.
+- **Figure:** Half and half, said as assumed. A room named for men or for women is counted as that. Where a floor is for men or for women who sleep there, up to 4 others who work on it are taken to use the same toilets.
 - **Applies to:** Every floor.
 - **Source:** StoreyBook's own starting value.
 - **Quote:** none
@@ -146,3 +146,4 @@ NEA gives one WC and one basin for all in a hall of up to 250 m2. StoreyBook dra
 ## Change log
 
 - 27 December 2026: first written, from `docs/rules-drafts/toilet-norms.md`. L24 was opened again and its Tables 1 and 2 and paragraphs 197 to 200 read word for word.
+- 27 December 2026, on review: every figure compared again with its source. SAN-06 says that the ministry's count is a licence condition; SAN-07 says who uses the toilets of a floor where only men or only women sleep. No number changed.
