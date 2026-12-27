@@ -38,7 +38,9 @@ function kitArrive(D,f){const T=f.turn||0;if(f.kind==='gate'){const o=itemFromLi
   if(f.kind==='drop'){if(f.x==null){const p=(D.drops||[])[D.dropN=(D.dropN??-1)+1];if(!p||!D.road.length)return false;f.x=p[0];f.y=p[1]}kitOut('xpave',f.x,f.y,f.w,f.d,{r:T,name:f.name,h:30,col:'#cbc6bb',op:{joint:900}});return true}
   /* the one at the way in stands across the drive with its barriers; any other is a small house in its place */
   const q=D.gbox;if(f.x==null||q&&Math.hypot(q.x-f.x,q.y-f.y)<6000){if(D.guardOn){D.notes.push(`${f.name}: the form does not say where, so not drawn.`);return false}D.guardOn=1;return kitGuard(D,f.name)}
-  if(f.w>=9500&&f.said){kitOut('xguard',f.x,f.y,f.w,f.d,{r:T,name:f.name});return true}kitOut('xpave',f.x,f.y,f.w,f.d,{r:T,name:f.name,label:f.name,h:2800,col:'#d9d5cb',op:{joint:0}});return true}
+  if(f.w>=9500&&f.said){kitOut('xguard',f.x,f.y,f.w,f.d,{r:T,name:f.name});return true}kitHut(f.x,f.y,f.w,f.d,T,f.name);return true}
+/* a small house of glass and timber for the guard, with a thin roof */
+function kitHut(x,y,w,d,r,name){return kitOut('xlounge',x,y,w,d,{r,name,h:2900,col:'#6b5a49',op:{mull:900,roof:350,wall:1,seat:0}})}
 
 /* ---------- floors in the sky ---------- */
 /* the homes that a sky floor stands on: those of the floor under it, or the ones over it when there is none */

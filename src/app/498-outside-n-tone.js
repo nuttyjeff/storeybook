@@ -5,3 +5,5 @@
 const SHADE_LIFT=0.16,SUN_TONE={'#b9bcbe':'#918f88','#cfc5b0':'#a1988a'},toneOn=()=>bldView&&homesOn()&&landOn()&&!isDark();
 function shadeLift(m,k){if(!m.emissive||!homesOn())return m;m.emissive=m.color.clone().multiplyScalar(k||SHADE_LIFT);m.emissiveIntensity=1;return m}
 const sunTone=h=>toneOn()&&SUN_TONE[h]||h;
+/* where cars stand the floor is bare concrete too: the plan's near white floor behind the entrance was the brightest thing in the picture */
+const CAR_FLOOR='#85837d',carFloor=o=>o.t==='room'&&/^car ?park/i.test(o.name||'')&&toneOn();
