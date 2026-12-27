@@ -17,7 +17,7 @@ const isHomesFac=k=>/^homes(#|$)/.test(String(k)),homesCol=(k,d)=>(FAC_COLS[facO
 /* what the balconies of a floor with this facade take from it. front: '' = as each is drawn */
 const homesBal=fk=>({edge:homesFrame(fk),col:homesCol('bcol','#f1ece2'),front:['','glass','solid','glass','glass'][facOpt('homes','bf')],pane:[0,0,0,1,2][facOpt('homes','bf')],out:facOpt('homes','bo')});
 /* louvres close together, as one picture: what stands on the ledge is only guessed at */
-const homesLouvre=(cache,col)=>{const k='XHL'+col;if(cache[k])return cache[k];const X=facTex('frame2',cache);return cache[k]=stdMat({map:X.t,color:new window.THREE.Color(col).convertSRGBToLinear(),roughness:0.6,metalness:0.1,side:window.THREE.DoubleSide})};
+const homesLouvre=(cache,col)=>{const k='XHL'+col;if(cache[k])return cache[k];const X=facTex('frame2',cache);return cache[k]=shadeLift(stdMat({map:X.t,color:new window.THREE.Color(col).convertSRGBToLinear(),roughness:0.6,metalness:0.02,side:window.THREE.DoubleSide}),0.3)};
 /* clear glass or tinted: seen through, with the sky in it where it is looked at along its face */const homesPane=(cache,k)=>{const n='XHR'+k;if(cache[n])return cache[n];const c=k===2?'#5d6f74':'#a9c4c8',m=cache[n]=stdMat({color:new window.THREE.Color(c).convertSRGBToLinear(),transparent:true,opacity:k===2?0.5:0.24,depthWrite:false,roughness:0.12,metalness:0.1,side:window.THREE.DoubleSide});m.userData.rail=k;return m};
 /* window bars are 50 mm wide: from afar less than a dot on the screen, and then they are drawn as dashes that crawl. So they fade out as they come down to a dot, and the glass behind them takes on their tone. hmX: how many
    metres one dot of the screen covers there, for a picture some 900 dots high */
