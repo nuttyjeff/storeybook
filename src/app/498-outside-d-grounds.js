@@ -13,7 +13,7 @@ const landGreen=c=>{const h=/^#[0-9a-f]{6}$/i.test(c||'')?[1,3,5].map(k=>parseIn
 function landPut(L){const l=landG();if(!l||!roofMode&&bldLevel(S)===l){L.forEach(o=>S.objs.push(o));return}syncFloorOut(S);L.forEach(o=>S.bld.cores.push(o));syncFloorIn(S)}
 /* a line cut into points a step apart: [{p, u}] */
 function landSteps(L,step){const out=[];let c=step/2;for(let i=0;i+1<L.length;i++){const a=L[i],b=L[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<1)continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l];for(;c<l;c+=step)out.push({p:[a[0]+u[0]*c,a[1]+u[1]*c],u});c-=l}return out}
-const PL_WORDS=[['column',3],['cypress',3],['narrow',3],['rain',1],['palm',2],['frangipani',4],['plumeria',4],['light',6],['multi',6],['shade',5],['street',5],['leafy',5],['round',0]];
+const PL_WORDS=[['weeping',7],['willow',7],['flower',8],['blossom',8],['bamboo',9],['layer',10],['tier',10],['column',3],['cypress',3],['narrow',3],['rain',1],['palm',2],['frangipani',4],['plumeria',4],['light',6],['multi',6],['shade',5],['street',5],['leafy',5],['round',0]];
 const plWord=v=>{const t=String(v==null?'':v).toLowerCase().replace(/_/g,' ');const h=PL_WORDS.find(q=>t.includes(q[0]));return h?h[1]:null};
 function plNew(k,x,y,sc,rot){const K=PL_TREE[k],o=outItem('xtree',Math.round(x),Math.round(y));if(k){o.code=K[1];o.name=K[0];o.w=o.d=Math.round(K[2]*sc);o.h=Math.round(K[3]*sc);o.op={kind:k}}else{o.w=o.d=Math.round(o.w*sc);o.h=Math.round(o.h*sc)}o.r=Math.round(rot);return o}
 /* the kind that suits a place: a wide crown only where the building leaves room for it */

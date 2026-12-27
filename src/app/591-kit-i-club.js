@@ -47,4 +47,4 @@ function kitClubRooms(D){const out=[];D.clubCores=[];const lost=[];(D.clubs||[])
 /* drawn with the facilities: the stairs of the buildings, and a planted or a slatted roof on the floor over them */
 function kitClubDraw(D,n,log){const b=S.bld;(D.clubCores||[]).filter(q=>q.n0===n).forEach(q=>{const c=q.core,o=itemFromLib(kitLib(c.code),c.x,c.y,c.r);o.w=c.w;o.d=c.d;o.label=q.name+' stair';o.from=kitLv(q.n0).id;o.to=kitLv(q.n1).id;turnObj(o,0,0,q.ang);S.objs.push(o)});
   (D.clubs||[]).filter(c=>!c.gone&&c.P&&/planted|slatted/.test(c.roof)&&c.floor+c.storeys===n).forEach(c=>{const o={id:uid(),t:'wall',site:'paved',pts:c.P.map(p=>p.slice()),closed:true,th:100,fin:c.roof==='planted'?'planting':'deck',gid:null,name:`${c.name}, ${c.roof} roof`};pvFloor(o);S.objs.push(o);log.push(`${c.roof} roof over ${c.name}`)})}
-const kitClubRoofs=D=>(D.clubs||[]).filter(c=>!c.gone&&c.P&&/planted|slatted/.test(c.roof)).map(c=>c.floor+c.storeys);
+const kitClubRoofs=D=>(D.clubs||[]).filter(c=>!c.gone&&c.P&&/planted|slatted|timber/.test(c.roof)).map(c=>c.floor+c.storeys);

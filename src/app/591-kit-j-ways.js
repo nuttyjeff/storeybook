@@ -12,7 +12,7 @@ function kitGroundRead(F,G,storeys,note){const s=kitObj(F.site),pk=kitObj(F.park
   const g=kitTxt(s.ground,20).toLowerCase();G.plot.ground=/pav|concrete|stone/.test(g)?'paved':/plain|none/.test(g)?'plain':'garden';G.plot.plant=kitV(s.planting)!==false;
   G.park.outs={};const o=kitObj(pk.outlines);Object.keys(o).slice(0,16).forEach(k=>{const n=kitFloors(k,storeys)[0],P=kitOutlines(o[k]);if(n!=null&&P.length)G.park.outs[n]=P});G.park.bikes=kitInt(pk.bicycles,0,20000)}
 /* every outline of the ground goes with the land when it is brought near the origin */
-const kitGroundPts=G=>[].concat(...Object.values(G.park.outs||{}),(G.pods||[]).map(p=>p.pts),(G.plot.grounds||[]).map(p=>p.pts),(G.plot.paths||[]).map(p=>p.pts));
+const kitGroundPts=G=>[].concat(...Object.values(G.park.outs||{}),(G.pods||[]).map(p=>p.pts),(G.plot.grounds||[]).map(p=>p.pts),(G.plot.paths||[]).map(p=>p.pts),kitGardenPts(G));
 const kitGroundXY=G=>(G.plot.more||[]).concat(G.plot.ramps||[]);
 /* the lots of a floor that has outlines of its own, with a ramp in each outline but the first: {lots, ramps:[{q, up, half, rw, rl}]} */
 function kitParkOwn(D,P,cores,main,place){const ramps=[],L=[];P.forEach((p,i)=>{const b=bboxPts(p),R=[b.x0,b.y0,b.x1,b.y1];let r=null;if(i&&Math.abs(polyArea(p))>8e8){r=place(R,p,0,1,null,1)||place(R,p,1,1,null,1)||place(R,p,0,1)||place(R,p,1,1);if(r)ramps.push(r);else D.notes.push('No clear place was found for a ramp in one of the outlines of the car park: draw it with the ramp in the Library.')}const av=cores.map(z=>kitGrow(z,900)).concat(main?[main.q]:[],r?[r.q]:[]);L.push(...kitLots(R,av,p))});return{L,ramps}}
