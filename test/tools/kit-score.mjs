@@ -96,7 +96,7 @@ export function readPlan(raw){APP=APP||load(ROOT);
     /* an outdoor thing stands on the floor whose height it is at, a roof on the floor it covers; with no height of its own, on the ground */
     l.things=l.fit.concat(f.cores.filter(c=>c.site?(c.o.z==null?l.ground:up(c.o)>=l.z-300&&up(c.o)<l.top-300):i>=c.run[0]&&i<=c.run[1]).map(c=>c.o)).filter(o=>o.t==='item');
     l.lifts=f.cores.filter(c=>!c.site&&/^(lift|stair)$/.test(c.o.shape)&&i>=c.run[0]&&i<=c.run[1]).map(c=>c.o)});
-  /* what stands on the roof is kept apart from the floors */if(f.roof.length)f.floors.push({name:'Roof',key:'roof',own:null,names:{},fit:[],rooms:[],openings:[],things:f.roof,lifts:[]});const edge=f.cores.find(c=>c.o.site==='boundary');return{wallT:f.wallT,floors:f.floors,plot:edge?edge.o.pts:null,homes}}
+  /* what stands on the roof is kept apart from the floors */{/* rooms on the roof make it a storey of its own */const t=f.floors[f.floors.length-1];if(t&&t.rooms.some(r=>/^Roof terrace/.test(r.name))&&!t.rooms.some(r=>r.home))t.name='Roof';}if(f.roof.length)f.floors.push({name:'Roof',key:'roof',own:null,names:{},fit:[],rooms:[],openings:[],things:f.roof,lifts:[]});const edge=f.cores.find(c=>c.o.site==='boundary');return{wallT:f.wallT,floors:f.floors,plot:edge?edge.o.pts:null,homes}}
 
 /* ---- names ---- */
 const onLevel=s=>/^\s*(roof|top|r)\s*$/i.test(String(s))?'Roof':s;
