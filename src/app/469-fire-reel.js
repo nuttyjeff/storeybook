@@ -11,3 +11,7 @@ function fireReelDoor(objs,d,l,q0){const q=Object.assign({near:[d.o.x,d.o.y],max
 /* why there is none, and where they stand when it is not a wall */
 const fireReelBare=r=>r.bare?` There is no clear wall or column for one near (${r.bare.map(Math.round).join()}): something stands in front of every one. Move it, then ask for the hose reels again.`:'';
 const fireReelStand=n=>[n.col?`${n.col} on the face of a column`:'',n.post?`${n.post} on a stand of ${n.post>1?'their':'its'} own in front of the glass, where no wall is clear`:''].filter(Boolean).join(' and ');
+/* ---- a landing valve where the stair has no walls of its own yet ----
+   In a basement car park the main comes down beside a stair that is drawn without a room. Its valve was put on the nearest wall, 5 m off, and the far corner was then 42 m from it. Now it hangs on the main itself */
+const fireWallAt=(objs,e)=>objs.some(o=>(o.t==='room'&&!o.nowall||o.t==='wall')&&o.pts&&o.pts.some((p,i)=>(i+1<o.pts.length||o.t==='room'||o.closed)&&segDist(e[0],e[1],p,o.pts[(i+1)%o.pts.length])<250));
+const fireValveBare=(m,e)=>{const l=aiLib('LVAL'),n=m.W.n;return{do:'place',code:'LVAL',x:Math.round(e[0]+n[0]*l.d/2),y:Math.round(e[1]+n[1]*l.d/2),rotation:((Math.round(Math.atan2(n[1],n[0])*180/Math.PI-90)%360)+360)%360,on_column:true,stand:true,height:+l.mz||900,laid:true}};
