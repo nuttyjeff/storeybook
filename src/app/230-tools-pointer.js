@@ -1,7 +1,7 @@
 /* ================= tools & pointer ================= */
 let bldView=false,tool='select',shapeKind='rect',placeRot=0,placeFlip=false,spaceDown=false,lastDown=null;
 let drag=null; // current interaction
-let lpTimer=null,lpFired=false; // long-press (touch/pen) opens the context menu
+let lpTimer=null,lpFired=false,lpAt=null; // long-press (touch/pen) opens the context menu
 /* touch devices: fingers pan and pinch; a pen (Apple Pencil, S Pen) draws and selects. Until a pen is seen, a finger also draws, except that a finger on empty canvas in Select pans. */
 const TOUCH=matchMedia('(pointer:coarse)').matches;let PEN_SEEN=false;let multiMode=false;const addMod=ev=>!!(ev.shiftKey||ev.ctrlKey||ev.metaKey||multiMode);
 function setMulti(on){multiMode=!!on;const b=$('#multibar');if(b){b.hidden=!multiMode;multiSync()}if(!multiMode)render()}
@@ -135,7 +135,7 @@ svg.addEventListener('pointerdown',ev=>{
   const w=pointerWorld(ev);
   if(ev.button===2){ev.preventDefault();if(polyTool()&&polyPts&&polyPts.length>=2){finishPoly(false);return}if(tool==='place'||polyPts||tool==='room')setTool('select');return}
   if(ev.button===1||spaceDown||tool==='pan'){if(spaceDown&&SU)SU.spaceUsed=true;drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y};capPtr(svg,ev.pointerId);svg.style.cursor='grabbing';return}
-  if(ev.pointerType!=='mouse'&&tool==='select'&&!WALK.on&&!polyPts&&!calib&&!detBox&&!walkPick){clearTimeout(lpTimer);const sx=ev.clientX,sy=ev.clientY,pid=ev.pointerId,tgt=ev.target;
+  if(ev.pointerType!=='mouse'&&tool==='select'&&!WALK.on&&!polyPts&&!calib&&!detBox&&!walkPick){clearTimeout(lpTimer);const sx=ev.clientX,sy=ev.clientY,pid=ev.pointerId,tgt=ev.target;lpAt=[pid,sx,sy];
     lpTimer=setTimeout(()=>{if(!pointers.has(pid))return;const p=pointers.get(pid);if(Math.hypot(p[0]-sx,p[1]-sy)>10)return;drag=null;try{svg.releasePointerCapture(pid)}catch(e){}pointers.delete(pid);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);showCtx({clientX:sx,clientY:sy,target:tgt,preventDefault(){}})},480)}
   /* once a pen has been seen, a finger only pans and zooms, also while a wall is being drawn: a resting hand no longer adds a corner */
   if(ev.pointerType==='touch'&&(!polyPts||PEN_SEEN)&&!walkPick&&!calib&&!detBox&&!underMove){const onObj=ev.target.closest('[data-id],[data-vh],[data-bh],[data-aim],[data-pin],[data-roth]');
@@ -213,6 +213,7 @@ svg.addEventListener('pointerdown',ev=>{
 });
 svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKey||ev.metaKey;
   if(pointers.has(ev.pointerId))pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()]);
+  /* a finger that has moved is not held still, though it comes back near where it began: the menu opened in the middle of a drag then, and the drag was lost (27 Dec 2026) */if(lpAt&&lpAt[0]===ev.pointerId&&Math.hypot(ev.clientX-lpAt[1],ev.clientY-lpAt[2])>10){lpAt=null;clearTimeout(lpTimer)}
   if(drag&&drag.holdId===ev.pointerId)return;
   /* a finger's pan follows that finger only: a pen hovering over the glass at the same time does not move the plan */
   if(drag&&drag.m==='pan'&&drag.pid!=null&&drag.pid!==ev.pointerId)return;
