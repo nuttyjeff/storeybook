@@ -4,22 +4,12 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **27 Dec 2026 · RU2. Eighteen more fire rules, drafted from SCDF's present pages.**
-  - **What they are.** Most say how many people a room counts for (hotel rooms, lounges, halls, kitchens, wards, gyms and so on). That number sets how many stairs and exits a floor needs. Four are about alarms and one staircase. In full, with quotes: `docs/rules-drafts/fire-second.md`, FIR-24 to FIR-41.
-  - **Where it shows.** The number and width of stairs and exits, and the lines in Checks.
-  - **Why it came up.** A checker of the approved rules read SCDF's live pages again. Today a lounge, a hall or a hotel room with no figure of its own counts for nobody in buildings that are not offices or shops, so such a floor can come out with too few exits.
-  - **A. Approve all 18 (recommended).** Halls, lounges, hotels, schools, clinics and factories are counted as SCDF counts them. Some floors get a wider or another stair. Two are a little looser than today: one stair for very small serviced apartments (FIR-26), and changing and rest rooms not counted (FIR-41).
-  - **B. Only the five that matter most:** FIR-24 (detectors and call points in buildings of 2 to 4 storeys with over 4,000 m2 on a storey), 27 (high-hazard factories), 28 (hotels), 31 (lounges), 32 (halls).
-  - **C. None.** The app stays as it is and can miss an exit in those buildings.
-  - **Risk and changing later.** Read by an AI, not by an engineer. Each rule can be changed or taken out by itself. Barracks keep 4.2 m2 a person.
-- **27 Dec 2026 · RU3. When SCDF's table and its explanation differ, which one does the app follow?**
-  - **What it is.** For warehouses, schools and clinics, three approved rules (SVC-D44, D45, D46) follow SCDF's explanations of when a fire alarm is needed. SCDF's own Table 6.3A, now readable, asks for an alarm sooner, and for smoke detectors in one-storey wards.
-  - **A. Follow the table (recommended).** The stricter and safer side. A few smaller warehouses, schools and clinics get an alarm they do not get today.
-  - **B. Keep the explanations.** Fewer alarms; a consultant may find one missing.
-  - **Risk and changing later.** A qualified person should say which holds. One line each to change.
+None.
 
 ## Answered
 
+- **27 Dec 2026 · RU2. Eighteen more fire rules, FIR-24 to FIR-41.** "All 18" (recommended): approved for use, the owner's to change, rule by rule. Barracks keep 4.2 m2 a person. Read by an AI, not by an engineer. Text and sources: `docs/rules-drafts/fire-second.md`.
+- **27 Dec 2026 · RU3. SCDF's table or its explanation.** "The table" (recommended): SVC-D44, D45 and D46 follow Table 6.3A. A qualified person should confirm it.
 - **27 Dec 2026 · UX6 and UX8. The new layout.** The owner: "ignore layout as before settings - proceed with new layout." So it is built whole, as in the report, behind a switch on the preview site for the owner to try; it ships only on their word. No "Layout as before" line for people: after it ships there is one layout (not the recommended one version). Asked what can go wrong, then: "all good, no one is using the live site much yet - low risk." The bubble and the Library stay as today.
 - **27 Dec 2026 · UX7. Where comments show.** Not answered by itself; "proceed with new layout" is taken to mean as drawn: in Checks and under their own name. Easy to change while the owner tries it.
 - **27 Dec 2026 · IN1. The light in Walk.** "yes to warm light": every plan gets the warm light, sky and lamps; colours and finishes of a plan stay as they are.
