@@ -103,5 +103,7 @@ const aicPlanKey=()=>(curTab?curTab.id:'')+'|'+(S.pid||(S.pid=uid())),aicPlanOk=
 const AIC_WORK='osk-ai-connector-working',aicMark=w=>{try{if(w)sessionStorage.setItem(AIC_WORK,JSON.stringify({who:w}));else sessionStorage.removeItem(AIC_WORK)}catch(e){}};
 /* the text of a check is lines with the plan's own names and codes in them: on this copy each of those is one clean line, so none can pass for a line of StoreyBook's */
 function aicPlain1(p){const f=o=>{if(!o||typeof o!=='object')return;['name','code','label','text','cat','zone'].forEach(k=>{if(typeof o[k]==='string')o[k]=aicT(o[k],200)})},b=p.bld;[p.objs,b.typical,b.cores,b.roofFit].concat(b.levels.flatMap(l=>[l.base,l.fit])).forEach(L=>(L||[]).forEach(f));b.levels.forEach(l=>{if(l.names)Object.keys(l.names).forEach(k=>l.names[k]=aicT(l.names[k],200))});return p}
-/* the library an AI is told of: StoreyBook's own, and what this plan uses. The rest is the person's and may name other work */
-function aicLibLines(){const own=new Set(defLib().map(l=>l.code)),used=new Set([...aicIdx(S).values()].map(v=>v.o.code).filter(Boolean));return aiCatalogue().split('\n').filter(l=>{const c=l.split('|')[0];return own.has(c)||used.has(c)})}
+/* the library an AI is told of: StoreyBook's own, and what this plan uses. The rest is the person's and may name other work. All of StoreyBook's own: the fire protection items are kept from the app's own
+   AI until they are scored, and were kept from a linked AI too, whose search for "hose" found nothing while the plan was full of them */
+function aicLibMay(){const own=new Set(defLib().map(l=>l.code)),used=new Set([...aicIdx(S).values()].map(v=>v.o.code).filter(Boolean));return c=>own.has(c)||used.has(c)}
+function aicLibLines(){const may=aicLibMay();return aiCatalogue(true).split('\n').filter(l=>may(l.split('|')[0]))}
