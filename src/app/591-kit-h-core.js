@@ -3,7 +3,7 @@
    it is for; on the floors between, where it does not stop, its shaft goes through. Where homes stand in its way it is drawn on the floors above them, and that is said.
    A room Private lift inside a home gets its lift the same way. on a room of the core: S the floors it is for (null: all), run {lo, hi, top} the floors it is drawn on. A door, an opening and a
    lift point to their room with of. */
-const kitOnRun=(q,n)=>{const r=(q.of||q).run;return!r||(n===KIT_ROOF?r.top:n<1?r.lo<=1:n>=r.lo&&n<=r.hi)};
+const kitOnRun=(q,n)=>{const w=q.of||q,r=w.run;if(w.bot!=null&&n<w.bot)return false/* it ends over the floors under the ground that do not reach it (591-kit-v-ways.js) */;return!r||(n===KIT_ROOF?r.top:n<1?r.lo<=1:n>=r.lo&&n<=r.hi)};
 /* does it stop there? Under the homes, at the ground and in the car park, every lift does */
 const kitServes=(q,n)=>{const r=q.of||q;return!r.S||n===KIT_ROOF||n<=(r.low||0)||r.S.includes(n)};
 const kitPrivate=c=>/\bprivate\b/i.test(c.name)||!!c.stack;
