@@ -70,7 +70,7 @@ const planLim=()=>PLAN_LIM[PHONE()||TOUCH?'phone':'computer'];
 function planPieces(o){let n=0,top=0;/* a long outline weighs as its corners do: ten corners to a piece */
   const L=a=>{if(!Array.isArray(a))return 0;let c=0;for(const x of a)if(x&&Array.isArray(x.pts))c+=x.pts.length;return a.length+Math.floor(c/10)};
   const objs=L(o.objs)+L(o.extraObjs),b=o.bld,lv=b&&Array.isArray(b.levels)?b.levels:[];
-  if(lv.length){const ty=L(b.typical);n=L(b.cores)+L(b.roofFit);for(const l of lv)if(l&&typeof l==='object'){const f=L(l.fit)+(l.unique?L(l.base):ty);n+=f;if(f>top)top=f}}
+  if(lv.length){const ty=L(b.typical);n=L(b.cores)+L(b.roofFit);for(const l of lv)if(l&&typeof l==='object'){/* furniture that floors share is kept once and drawn on the open floor only: it counts for that floor, not for the building */const f0=L(l.fit)+(l.unique?L(l.base):ty),f=f0+(Array.isArray(l.fits)?l.fits.reduce((a,k)=>a+L((b.fits||{})[k]),0):0);n+=f0;if(f>top)top=f}}
   return{n:Math.max(n,objs),floor:Math.max(top,objs),levels:lv.length}}
 /* true: go on. Throws with the reason, or returns false when the person says no. mine: the plan is already kept in this browser */
 function planSizeOk(o,name,mine){const c=planPieces(o),l=planLim(),ph=l===PLAN_LIM.phone,f=v=>v.toLocaleString('en-SG'),over=k=>c.floor>k.floor?[c.floor,k.floor,' on one floor']:c.n>k.all?[c.n,k.all,'']:null;

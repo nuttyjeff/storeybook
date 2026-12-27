@@ -22,7 +22,7 @@ function aiPlanSummary(){syncFloorOut(S);ensureBld(S);const b=S.bld,nm=levelName
   const items=S.objs.filter(o=>o.t==='item'),walls=S.objs.filter(o=>o.t==='wall');const cnt={};items.forEach(o=>{cnt[o.code]=(cnt[o.code]||0)+1});
   const all=[...rooms.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]]),...walls.flatMap(w=>w.pts||[])];const ext=all.length?bboxPts(all):null;
   return{units:'mm, x to the right, y downwards',wall_thickness:P.wall||150,north_deg:num(S.north,0),name:S.name,
-    floors:b.levels.map((l,i)=>({name:nm[l.id],kind:l.kind==='B'?'basement':'floor',layout:l.unique?'unique':'typical',floor_to_floor:st[i].ftf,fitout_items:(l===act?items.length:(l.fit||[]).length)})).reverse(),open_floor:nm[act.id],
+    floors:b.levels.map((l,i)=>({name:nm[l.id],kind:l.kind==='B'?'basement':'floor',layout:l.unique?'unique':'typical',floor_to_floor:st[i].ftf,fitout_items:(l===act?items.length:fitAll(b,l).length)})).reverse(),open_floor:nm[act.id],
     extents:ext?[Math.round(ext.x0),Math.round(ext.y0),Math.round(ext.x1),Math.round(ext.y1)]:null,rooms,walls:walls.map(w=>({id:w.id,pts:w.pts,kind:w.site||'wall'})).slice(0,60),
     item_counts:cnt,items:items.slice(0,200).map(o=>({id:o.id,code:o.code,x:Math.round(o.x),y:Math.round(o.y),r:o.r||0})),items_listed:Math.min(200,items.length),items_total:items.length,
     site:spAISummary(),cost:AI_NEXT?cpAiCost():costCfg(),pins:(S.pins||[]).map(p=>({no:pinNo(p),x:p.x,y:p.y,text:p.text,done:!!p.done}))}}

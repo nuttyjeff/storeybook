@@ -62,7 +62,7 @@ export const TOOLS = [
     note: str('One or two sentences for the person', 600),
   }, ['version', 'task', 'brief', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
   tool('requirements', 'Requirements from a sales kit', 'For "build this condominium from this sales kit". You read the kit the person gave you in this chat, a file or a link, and hand over what it says, one part at a time. Read guide topic sales-kit first. StoreyBook checks each part at once and answers with what was not taken and what does not add up, for you to put right. A part sent again replaces that part. When all is in, call with done: the person sees the requirements, and nothing is drawn before they press Confirm. No plan version is needed. With no input: what is held.', {
-    part: { type: 'string', enum: ['facts', 'mix', 'stacks', 'site', 'homes', 'facilities', 'look'], description: 'With data: which part it is. Without: read that part back' },
+    part: { type: 'string', enum: ['facts', 'mix', 'stacks', 'site', 'homes', 'facilities', 'look', 'inside'], description: 'With data: which part it is. Without: read that part back' },
     data: { type: 'object', description: 'The part, with the fields the guide gives. Lengths mm, areas m2' },
     page: { type: 'integer', minimum: 1, maximum: 5000, description: 'The kit\'s page, for all in data that names none' },
     remove: { type: 'array', maxItems: 60, items: { type: 'string', maxLength: 16 }, description: 'Home types you gave by mistake' },

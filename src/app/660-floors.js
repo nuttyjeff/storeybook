@@ -21,7 +21,7 @@ function renderFloorUI(){if(!S)return;ensureBld(S);const b=S.bld,l=bldLevel(S),n
   if(chip){chip.innerHTML=`<b>${nm[l.id]}</b><span class="fl-tag">${l.unique?'unique':(b.levels.length>1?'typical':'')}</span>▾`;chip.title=l.unique?`${nm[l.id]} has its own walls, doors and rooms`:(others?`${nm[l.id]} uses the typical layout. Walls, doors and rooms you change here also change on ${b.levels.filter(x=>!x.unique&&x!==l).map(x=>nm[x.id]).join(', ')}.`:`${nm[l.id]}`)}
   if(!$('#p-bld').hidden)renderBldPanel();if(!$('#pop-floor').hidden)renderFloorPop();renderBldBar()}
 function renderFloorPop(){/* a plan that arrived without a building (cleared data, an odd file) gets the default one rather than an error */if(!S.bld||!Array.isArray(S.bld.levels)||!S.bld.levels.length)ensureBld(S);const b=S.bld,nm=levelNames(b),act=bldLevel(S);
-  $('#pop-floor').innerHTML=`<button class="mi${roofMode?' on':''}" type="button" data-fl="roof"><b style="min-width:34px;display:inline-block">Roof</b><span class="muted" style="font-size:12px">plant & M&E · ${(b.roofFit||[]).filter(o=>o.t==='item').length} items</span></button>`+b.levels.slice().reverse().map(l=>`<button class="mi${!roofMode&&l===act?' on':''}" type="button" data-fl="${l.id}"><b style="min-width:34px;display:inline-block">${nm[l.id]}</b><span class="muted" style="font-size:12px">${l.unique?'unique':'typical'} · ${(l.fit||[]).filter(o=>o.t==='item').length} items</span></button>`).join('')+
+  $('#pop-floor').innerHTML=`<button class="mi${roofMode?' on':''}" type="button" data-fl="roof"><b style="min-width:34px;display:inline-block">Roof</b><span class="muted" style="font-size:12px">plant & M&E · ${(b.roofFit||[]).filter(o=>o.t==='item').length} items</span></button>`+b.levels.slice().reverse().map(l=>`<button class="mi${!roofMode&&l===act?' on':''}" type="button" data-fl="${l.id}"><b style="min-width:34px;display:inline-block">${nm[l.id]}</b><span class="muted" style="font-size:12px">${l.unique?'unique':'typical'} · ${fitAll(b,l).filter(o=>o.t==='item').length} items</span></button>`).join('')+
     `<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><button class="mi" type="button" data-fl="__manage">Manage floors and heights…</button></div>`}
 let copyFrom=null;
 function renderBldPanel(){const el=$('#p-bld');if(!el||el.hidden)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
@@ -85,7 +85,7 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   if(a==='addL'){const n={id:uid(),kind:'L',unique:false,fit:[],names:{}};b.levels.push(n);bldChanged();toast(`${levelNames(b)[n.id]} added with the typical layout`)}
   else if(a==='addB'){const n={id:uid(),kind:'B',unique:false,fit:[],names:{}};b.levels.unshift(n);bldChanged();toast(`${levelNames(b)[n.id]} added. Basements often need their own layout: use Make unique.`)}
   else if(a==='dupl'){const i=b.levels.indexOf(l);const refit=arr=>{const gm={};return clone(arr||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o})};
-    const n={id:uid(),kind:l.kind,unique:l.unique,fit:refit(l.fit),names:Object.assign({},l.names||{})};
+    const n={id:uid(),kind:l.kind,unique:l.unique,fit:refit(l.fit),names:Object.assign({},l.names||{})};if(l.fits)n.fits=l.fits.slice();
     if(l.unique)n.base=clone(l.base||[]);
     b.levels.splice(i+1,0,n);b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));
     bldChanged();toast(`${nm[l.id]} duplicated as ${levelNames(b)[n.id]}${l.unique?' (its own walls and rooms copied)':' (typical layout, fit-out copied)'}`)}
@@ -93,12 +93,12 @@ $('#p-bld').addEventListener('click',e=>{const t=e.target.closest('[data-bb]');i
   else if(a==='copy'){copyFrom=copyFrom===l.id?null:l.id;renderBldPanel()}
   else if(a==='nocopy'){copyFrom=null;renderBldPanel()}
   else if(a==='docopy'){const ids=[...$('#p-bld').querySelectorAll('[data-ct]:checked')].map(x=>x.dataset.ct);if(!ids.length)return toast('Tick at least one floor');
-    ids.forEach(id=>{const d=b.levels.find(x=>x.id===id);if(!d)return;const gm={};d.fit=clone(l.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});d.names=Object.assign({},l.names||{})});
+    ids.forEach(id=>{const d=b.levels.find(x=>x.id===id);if(!d)return;const gm={};d.fit=clone(l.fit||[]).map(o=>{o.id=uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}return o});if(l.fits)d.fits=l.fits.slice();else delete d.fits;d.names=Object.assign({},l.names||{})});fitsTidy(b);
     copyFrom=null;if(ids.includes(b.active)&&!roofMode)syncFloorIn(S);clashDirty=true;render();bldChanged();toast(`Fit-out copied from ${nm[l.id]} to ${ids.map(i=>nm[i]).join(', ')}`)}
   else if(a==='uniq'){if(!l.unique){const base=clone(b.typical||[]);base.forEach(o=>{if(o.t==='room'&&l.names&&l.names[o.id]!=null)o.name=l.names[o.id]});l.unique=true;l.base=base;l.names={};toast(`${nm[l.id]} now has its own walls, doors and rooms`)}
     else{if(!confirm(`${nm[l.id]}'s own walls, doors and rooms will be replaced by the typical layout. Continue?`))return;l.unique=false;delete l.base;l.names={};toast(`${nm[l.id]} uses the typical layout again`)}
     if(l.id===b.active&&!roofMode){syncFloorIn(S);sel.clear();clashDirty=true;render();renderInspector()}bldChanged()}
-  else if(a==='del'){const hasFit=(l.fit||[]).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
+  else if(a==='del'){const hasFit=fitAll(b,l).length;if(!confirm(`Delete ${nm[l.id]}${hasFit?` and its ${hasFit} items`:''}? Undo brings it back.`))return;checkpoint();
     const i=b.levels.indexOf(l),R=coresLeave(b,l,roofMode?null:S.objs),was=l.id===b.active;if(was)b.active=(b.levels[i+1]||b.levels[i-1]).id;b.levels.splice(i,1);if(!roofMode)syncFloorIn(S);
     if(was){/* history kept: the checkpoint above brings the deleted floor back */sel.clear()}clashDirty=true;render();renderInspector();bldChanged();
     /* what ended on that floor, and where it ends now */const n2=levelNames(b),say=c=>c.label||c.name||'A riser',M=R.moved.slice(0,3).map(([c,id])=>`${say(c)} now ${c.from===id&&c.to!==id?'starts':'ends'} at ${n2[id]}`),G=R.gone.slice(0,3).map(c=>`${say(c)} went with it: it served only that floor`);

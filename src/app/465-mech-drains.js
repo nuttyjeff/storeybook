@@ -18,7 +18,7 @@ const dsStackOf=o=>o&&(o.stack==='second'||o.stack==='sink'||o.stack==='first')?
 function dsStackMark(o,role){if(role==='main')return;o.stack=role;o.name='Drainage riser, '+(role==='second'?'2nd stack':role==='first'?'1st storey':'sinks');o.label=DS_STACK[role].l}
 /* what a fitting drains: a kitchen sink (or a trap or basin in a pantry), or toilet flow. R: its own floor's rooms */
 const dsIsDrained=o=>{const t=svcTakes(o);return!!t&&t.includes('dr')&&!SVC_PLANT[o.code]};
-function dsDrainKind(o,R){const q=R.at(o.x,o.y);if(o.shape==='wc'||o.shape==='urinal'||(q&&q.kind==='wet'))return'toilet';return(q&&q.kind==='pantry')||o.shape==='sink'||o.shape==='hmsnk'?'sink':'toilet'}
+function dsDrainKind(o,R){const q=R.at(o.x,o.y);if(o.shape==='wc'||o.shape==='hjwc'||o.shape==='urinal'||(q&&q.kind==='wet'))return'toilet';return(q&&q.kind==='pantry')||o.shape==='sink'||o.shape==='hmsnk'?'sink':'toilet'}
 /* the storey of each level (1 for the first above ground, 0 and less below it), the two storeys the second stack takes, and how far up each stack goes */
 function dsStacks(){const L=S.bld.levels,i1=Math.max(0,L.findIndex(l=>l.kind!=='B')),A=dsEach(objs=>{const R=dsRooms(objs),k=new Set();objs.forEach(o=>{if(dsIsDrained(o))k.add(dsDrainKind(o,R))});return k}),
   no=i=>i-i1+1,wet=A.map((k,i)=>k.has('toilet')?no(i):0).filter(s=>s>=2),low=wet.includes(2)||wet.includes(3)?2:wet[0]||2,pair=[low,low+1],has=wet.some(s=>s>low+1),top=k=>Math.max(0,...A.map((q,i)=>q.has(k)?i:0));

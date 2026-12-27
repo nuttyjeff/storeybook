@@ -49,7 +49,7 @@ function buildRoofWalk(group,K){const{THREE}=T3,{s,mat,dark}=K,b=S.bld,li=b.leve
    still finds the item and its painted face; a selected item is left out and drawn on its own, so it can be dragged and highlighted as before.
    Doors, lifts and cameras keep their own meshes too (they move or are hidden on their own). */
 const BATCH_MIN=4000,BATCH_VERTS=1500000;
-function batchItems(group,THREE){T3.batched=0;const by=new Map();let n=0;
+function batchItems(group,THREE){T3.batched=0;/* a floor of furnished homes: 495-fit-c-view.js */if(T3.fxOn)return fxBatch(group,THREE);const by=new Map();let n=0;
   group.children.forEach(g=>{const id=g.userData.id;if(!g.isGroup||!id||!g.visible||sel.has(id)||T3.doorPiv[id]||T3.liftPiv[id])return;const o=byId(id);if(!o||o.t!=='item'||isOpening(o)||/^cctv/.test(o.shape||''))return;
     g.children.forEach(m=>{if(!m.isMesh||!m.visible||m.children.length||m.renderOrder||Array.isArray(m.material)||!m.material||m.material.transparent||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal)return;n++;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push([g,m])})});
   if(n<BATCH_MIN)return;const v=new THREE.Vector3(),M=new THREE.Matrix4(),nm=new THREE.Matrix3();

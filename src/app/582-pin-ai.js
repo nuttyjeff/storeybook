@@ -76,7 +76,7 @@ function pinAiCmds(cmds,lv){const run=[],left=[],no=t=>{if(!left.includes(t))lef
     if(d==='room'&&c.floors)return no('draw a room on several floors');if(run.length>=PINAI.cmds)return no(`run more than ${PINAI.cmds} commands`);run.push(c)});
   return{run,left}}
 /* ---- what was touched: every object on every floor, before and after ---- */
-function pinAiFlat(plan){const b=plan.bld,out=new Map();if(!b)return out;b.levels.forEach((l,i)=>{const m=new Map(),nm=l.unique?{}:(l.names||{});(l.unique?l.base||[]:b.typical||[]).forEach(o=>m.set(o.id,o.t==='room'&&nm[o.id]!=null&&nm[o.id]!==o.name?Object.assign({},o,{name:nm[o.id]}):o));coresOn(b,i).forEach(o=>m.set(o.id,o));(l.fit||[]).forEach(o=>m.set(o.id,o));out.set(l.id,m)});
+function pinAiFlat(plan){const b=plan.bld,out=new Map();if(!b)return out;b.levels.forEach((l,i)=>{const m=new Map(),nm=l.unique?{}:(l.names||{});(l.unique?l.base||[]:b.typical||[]).forEach(o=>m.set(o.id,o.t==='room'&&nm[o.id]!=null&&nm[o.id]!==o.name?Object.assign({},o,{name:nm[o.id]}):o));coresOn(b,i).forEach(o=>m.set(o.id,o));fitAll(b,l).forEach(o=>m.set(o.id,o));out.set(l.id,m)});
   out.set('roof',new Map((b.roofFit||[]).map(o=>[o.id,o])));return out}
 /* the settings beside the objects: the building's, each floor's and the plan's. Nothing a pin may run changes them; if one did change, it is counted too */
 function pinAiSets(plan){const b=plan.bld||{},{levels,typical,cores,roofFit,active,...r}=b;return JSON.stringify([r,(levels||[]).map(l=>{const{base,fit,names,unique,...q}=l;return q}),plan.name,plan.north,plan.locked,plan.notes,plan.cost,plan.section,plan.style])}
