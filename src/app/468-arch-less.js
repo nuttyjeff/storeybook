@@ -1,0 +1,24 @@
+/* ================= floor planner: no more floor than its rooms need (28 Dec 2026) =================
+   Trial buildings came out with 140 to 430 m2 of "Flexible space": every floor had the size the fullest one asks for, and the sizes tried lay a tenth apart. Used where the planner chooses the size itself (o.cut).
+     archLess(...)     a storey with much left over is laid out once more inside a smaller outline, the core where it is, and keeps the one that is better
+     archCloser(...)   sizes a little under the best one found, for the search (archFitG, 468-arch-rooms.js): as much narrower or shallower as is left over on its fullest floor
+   All figures are STARTING VALUES of ordinary practice, not rules. */
+const ARCH_LS={/* tried from so many m2 left over, and from this part of its floor */from:40,part:0.05,/* how much of what is left over is taken off at once */cut:[1,0.8,0.6,0.4],/* what a square metre of floor weighs beside the marks of a layout */m2:0.3,/* an outline that another floor has already */same:25,/* a grid line of columns this near is taken for the new wall, mm */snap:1600};
+/* the sizes worth a look near one that was drawn: [[w, d]...]. pl: its plan */
+function archCloser(size,pl){const L=pl.lay.map(q=>q.ids.reduce((a,s)=>a+(s&&!s.dead&&s.k==='spare'?s.area||0:0),0)),a=Math.min(...L),[w,d]=size;if(a<12)return[];const at=v=>Math.round(v/100)*100;return[1,0.6].flatMap(f=>[[at(w-a*f*1e6/d),d],[w,at(d-a*f*1e6/w)]]).filter(q=>Math.min(...q)>=7300&&(q[0]<w||q[1]<d))}
+/* the outlines worth a look: {x0,x1,y0,y1} inside R. a: m2 left over. G: the lines columns are likely to stand on */
+function archLessBoxes(R,a,ground,G){const W=R.x1-R.x0,D=R.y1-R.y0,out=[],seen=new Set(),line=(L,v,e)=>{if(!L||!L.length)return ARCH_R(v);const off=e>0?-1:1,edge=e>0?L[L.length-1]:L[0],ins=e>0?R[L===G.gx?'x1':'y1']-edge:R[L===G.gx?'x0':'y0']-edge,g=L.reduce((m,q)=>Math.abs(q+ins-v)<Math.abs(m+ins-v)?q:m);void off;return Math.abs(g+ins-v)<=ARCH_LS.snap?ARCH_R(g+ins):ARCH_R(v)},gx=G&&G.gx,gy=G&&G.gy;
+  const add=(l,r,f)=>{const b={x0:l?line(gx,R.x0+l,-1):R.x0,x1:r?line(gx,R.x1-r,1):R.x1,y0:R.y0,y1:f?line(gy,R.y1-f,1):R.y1},k=[b.x0,b.x1,b.y1].join();if(b.x1-b.x0<ARCH_FL.trim.edge*2||b.y1-b.y0<ARCH_FL.trim.edge*2||b.x0===R.x0&&b.x1===R.x1&&b.y1===R.y1||seen.has(k))return;seen.add(k);out.push(b)};
+  for(const f of ARCH_LS.cut){const m=a*f*1e6;add(0,m/D,0);add(m/D,0,0);add(m/D/2,m/D/2,0);if(!ground){add(0,0,m/W);add(0,m/D/2,m/W/2);add(m/D/2,0,m/W/2)}}return out}
+/* what came off, as rectangles */
+const archLessOff=(R,b)=>[b.y1<R.y1&&{x0:R.x0,x1:R.x1,y0:b.y1,y1:R.y1},b.x0>R.x0&&{x0:R.x0,x1:b.x0,y0:R.y0,y1:b.y1},b.x1<R.x1&&{x0:b.x1,x1:R.x1,y0:R.y0,y1:b.y1}].filter(Boolean);
+/* lay: the floors as laid out, changed here. P0: their outlines in the planner's frame, changed here. again(i, outline, h): one floor laid out in an outline; hs: depths of rows worth trying; walk(L): how far past the walk allowed, mm.
+   Gives {i, off: rectangles in the frame, h} for each floor that became smaller */
+function* archLess(lay,need,P0,K,grid,again,hs,walk){const out=[],done=new Map(),boxes=[],loop=K.mode==='loop',inC=b=>K.x0-(loop?1000:0)>=b.x0&&K.x1+(loop?1000:0)<=b.x1&&K.y1+1000<=b.y1&&K.ws.every(w=>w.x0>=b.x0&&w.x1<=b.x1&&w.y0>=b.y0&&w.y1<=b.y1),full=Math.max(...P0.map(p=>Math.abs(polyArea(p))/1e6));
+  const v=L=>L.score+L.ids.reduce((a,s)=>a+(s.area||0),0)*ARCH_LS.m2+Math.max(0,walk(L))/20,miss=L=>L.un.length*50+L.lost+Math.max(0,L.want-L.seats)*4+(L.noDoor+L.one+L.narrow)*60;
+  for(let i=0;i<lay.length;i++){const L0=lay[i],nf=need.floors[i],R=bboxPts(P0[i]),a=L0.ids.reduce((t,s)=>t+(s.k==='spare'?s.area||0:0),0),m2=Math.abs(polyArea(P0[i]))/1e6;/* a hall two storeys high: the floor over it is laid out round its opening */
+    if(P0[i].length!==4||a<Math.max(ARCH_LS.from,m2*ARCH_LS.part)||nf.rooms.some(r=>r.high===2)||i&&need.floors[i-1].rooms.some(r=>r.high===2))continue;const key=JSON.stringify([nf.rooms.map(r=>[r.k,r.area,r.seats,archBase(r.name),r.zone||0]),nf.open.map(r=>r.seats),!!nf.ground,P0[i]]);let b=done.get(key);
+    if(b===undefined){b=null;let bv=v(L0)-4;const least=full*ARCH_FL.trim.least,T=[...boxes.filter(q=>!nf.ground||q.y1===R.y1),...archLessBoxes(R,a,nf.ground,grid)].filter(q=>inC(q)&&(q.x1-q.x0)*(q.y1-q.y0)/1e6>=least),see=(q,h)=>{const L=again(i,rectP(q.x0,q.y0,q.x1,q.y1),h);if(!L||miss(L)>miss(L0)+0.1||walk(L)>Math.max(0,walk(L0))||nf.ground&&!L.ids.some(s=>s.k==='entry'))return;const n=v(L)-(boxes.includes(q)?ARCH_LS.same:0);if(n<bv-0.01){bv=n;b={L,q,h}}};
+      for(const q of T){see(q,hs[0]);yield}if(b){const q=b.q;for(const h of hs.slice(1)){see(q,h);yield}}done.set(key,b)}
+    if(!b)continue;if(!boxes.includes(b.q))boxes.push(b.q);lay[i]=[...done.values()].includes(b)&&out.some(z=>z.b===b)?again(i,rectP(b.q.x0,b.q.y0,b.q.x1,b.q.y1),b.h):b.L;P0[i]=rectP(b.q.x0,b.q.y0,b.q.x1,b.q.y1);out.push({i,b,h:b.h,off:archLessOff(R,b.q),R})}
+  return out}
