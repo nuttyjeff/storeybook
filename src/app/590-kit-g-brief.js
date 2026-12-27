@@ -50,7 +50,7 @@ facilities, beside the list: "buildings":[{"name":"Clubhouse","floor":"L1","stor
   A shared building with rooms in it. Each of its rooms is a facility with "part_of":"Clubhouse": with x and y where the plan shows them, without where it does not. Give every room the kit names.
   "part_of" with the name of a pool puts an island, a deck, a shelf or seats in its water. "islands":[[[x,y],..]] on a pool: pieces of land in it.
   Bicycles, bins, a substation or a generator under the ground: "floor":"B1". They become rooms there. "open":true: a garden or a court in a basement with the sky over it.
-site: "entrances":[{"name":"Residents' gate","x":..,"y":..}] the ways in for cars besides the main one. "ramps":[{"x":..,"y":..,"turn":90}] the middle of a car park ramp and the way it climbs, 0 up the page; without it StoreyBook looks for a place near the way in. "cars_between":false when no road runs between the blocks.
+site: "entrances":[{"name":"Residents' gate","x":..,"y":..}] the ways in for cars besides the main one. "ramps":[{"x":..,"y":..,"turn":90}] the middle of a car park ramp and the way it climbs, 0 up the page, "end":"top" when x and y are its upper end; without it StoreyBook finds a place. "cars_between":false when no road runs between the blocks.
   "podiums":[{"name":"..","floors":1,"outline":[..]}] more than the first. "car_floors":[{"floor":"B1","outline":[..]}] the outline of a floor of cars, a row for each piece. "grounds":[{"floor":"L2","outline":[..]}] a part of the land as high as another floor.
   "paths":[{"name":"..","pts":[[x,y],..],"width":1800,"finish":"pavers"}]. "ground":"garden|paved". "planting":true.
 look: "under":"plain|slim|stone|timber|bronze" when the blocks stand on open columns, and "ceiling":"timber|white" over them.

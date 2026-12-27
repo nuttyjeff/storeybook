@@ -4,7 +4,7 @@
    is never a guardhouse. A court is a garden court, unless a sport is named or the kind is one of a sport. */
 /* the last words of a name -> its key in CF; 'room' any other room, 'gate' a gate for people, 'none' what is not drawn. The first that fits wins, so the narrow ones come first */
 const KIT_NOUN=[
-  ['none',/(?:shaft|tank|vent)s?$/],['gate',/(?:gate|turnstile|(?:pedestrian|side) entrance)s?$/],
+  ['vent',/(?:ventilation|vent|exhaust|air)(?: (?:shaft|opening|well|tower|grille?))?s?$/],['none',/(?:shaft|tank)s?$/],['gate',/(?:gate|turnstile|(?:pedestrian|side) entrance)s?$/],
   ['guard',/(?:guard ?(?:house|post|room)|security (?:post|house)|sentry)s?$/],['drop',/(?:drop ?-?off(?: (?:point|area|porch|canopy|plaza|court|lobby))?|porte ?-?coch\S*|lay ?-?by|arrivals?(?: (?:court(?:yard)?|plaza|area|canopy|garden|square))?|entrance (?:court|plaza))$/],
   ['bin',/(?:bin|refuse|rubbish|waste|recycling) ?(?:cent(?:re|er)|room|point|store|chamber)?s?$/],['substation',/(?:sub ?-?station|transformer(?: room)?)s?$/],['genset',/(?:gen ?-?set|generator(?: room| set)?)s?$/],
   ['bikes',/(?:bicycles?|bikes?|cycles?)(?: (?:park(?:ing)?|bays?|racks?|lots?|stands?|stores?|rooms?))?$/],['wash',/car ?-?wash(?:ing)?(?: (?:bay|area|point))?s?$/],
