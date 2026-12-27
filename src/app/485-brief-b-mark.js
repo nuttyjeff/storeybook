@@ -16,7 +16,7 @@ function briefFacts(B){const st=briefSt(B),b=interviewBrief(st),o=b.options||{};
     if(b.siteplan){S.bld.siteplan=clone(b.siteplan);try{X.site=siteDrawn();/* a plan that never had a site plan had nothing taken off it */if(!keep[3]&&X.site)X.site=JSON.parse(JSON.stringify(X.site).replace(/ ?It was taken off the plan\.?/g,''))}catch(e){console.error('brief site',e)}}}finally{const p=(k,v,h)=>{if(v===undefined)delete h[k];else h[k]=v};p('arch',keep[0],S.bld);p('brief',keep[1],S);p('prog',keep[2],S);p('siteplan',keep[3],S.bld)}
   return X}
 /* the seats drawn in the rooms of a name. A chair of a waiting room is one seat (468 counts them the same way) */
-const briefSeats=(X,name)=>{const k=archBase(name);return dsEach(O=>O.filter(q=>q.t==='room'&&archBase(q.name)===k).reduce((s,r)=>s+O.reduce((a,z)=>a+(z.t==='item'&&(+z.seats>0||z.code==='CH-VIS'||slpBeds(z))&&pointInPoly(z.x,z.y,r.pts)?archSeatOf(z,name):0),0),0)).reduce((a,v)=>a+v,0)};
+const briefSeats=(X,name)=>{const k=archBase(name);return dsEach(O=>O.filter(q=>q.t==='room'&&archBase(q.name)===k).reduce((s,r)=>s+archSeatsIn(O,r.pts,name),0)).reduce((a,v)=>a+v,0)};
 const BRIEF_CHECK={
   none:(c)=>({state:'unchecked',why:c.why||'Nothing on the plan shows this, so StoreyBook cannot measure it'}),
   cannot:c=>({state:'not',why:c.why||''}),
