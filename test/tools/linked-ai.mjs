@@ -4,10 +4,10 @@
 import fs from 'fs';import path from 'path';import {fileURLToPath,pathToFileURL} from 'url';import {load} from './node-app.mjs';
 const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 /* one link of a general assistant that may change the plan. call(tool, args) gives the text as the AI reads it, ERR in front when it was refused */
-export async function link(root){
+export async function link(root,fast){
   const imp=f=>import(pathToFileURL(path.join(root,'ai-connector',f)).href),{answer}=await imp('mcp.js'),{agentOf}=await imp('agents.js');
   URL.__env={MessageChannel:class{constructor(){const a={},b={};a.postMessage=m=>setImmediate(()=>b.onmessage&&b.onmessage({data:m}));b.postMessage=m=>setImmediate(()=>a.onmessage&&a.onmessage({data:m}));this.port1=a;this.port2=b}}};
-  const E=load(root,{pre:s=>'window.MessageChannel=URL.__env.MessageChannel;'+s}),W=E.w;
+  const E=load(root,{pre:s=>'window.MessageChannel=URL.__env.MessageChannel;'+(/* a measure of many buildings: without the turns that keep a page alive */fast?s.replace(/turn:250,/,'turn:1e9,').replace('deep:600','deep:1e9'):s)}),W=E.w;
   W.fetch=async u=>{const f=String(u&&u.url||u).split('?')[0].replace(/^https?:\/\/x\//,'').replace(/^\.?\//,'');for(const d of[root,root+'/docs/rules',root+'/src'])if(fs.existsSync(d+'/'+f)&&fs.statSync(d+'/'+f).isFile())return new Response(fs.readFileSync(d+'/'+f));return new Response('',{status:404})};
   W.setTimeout=(f,ms,...a)=>setTimeout(()=>{try{f(...a)}catch(e){}},Math.min(ms||0,ms>=15000?ms:300));W.clearTimeout=clearTimeout;W.requestAnimationFrame=f=>setTimeout(()=>{try{f(Date.now())}catch(e){}},4);W.requestIdleCallback=W.requestAnimationFrame;
   const who={...agentOf('main'),agent:'main',conn:'c0',app:'T'};let id=0;
