@@ -3,11 +3,12 @@ let past=[],future=[];
 let RS=null;/* rooms follow the walls: armed by each recorded step, see roomsFollowWalls */
 function snapState(){try{rsPending()}catch(e){console.error(e)}
   const u=S.underlay?Object.assign({},S.underlay,{src:null}):null;
-  return JSON.stringify({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,sheets:S.sheets||null,elec:S.elec||null,design:S.design||null,wallT:P.wall,rv:rvUndoPart(),roof:!!roofMode});
+  return JSON.stringify(Object.assign({objs:S.objs,locked:S.locked,name:S.name,north:num(S.north,0),u,style:S.style||null,section:S.section||null,fire:S.fire||null,notes:S.notes||'',pins:S.pins||[],bld:S.bld||null,cost:S.cost||null,brief:S.brief||null,prog:S.prog||null,site:S.site||null,axes:S.axes||0,guides:S.guides||[],scenes:S.scenes||[],comps:S.comps||null,svz:S.svz===1?1:0,sheets:S.sheets||null,elec:S.elec||null,design:S.design||null,wallT:P.wall,rv:rvUndoPart(),roof:!!roofMode},/* a site and its blocks (483-site-1-model.js); whose step it is comes last (487-site-step-id.js) */siteUndoPart()));
 }
 /* undo history is bounded by total bytes, not a fixed count — effectively unlimited for a normal session without unbounded memory growth */
-let pastBytes=0;const UNDO_BUDGET=96*1024*1024;
-function pushPast(str){past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length;rsArm()}
+let pastBytes=0,UNDO_BUDGET=96*1024*1024;
+function histAdd(str){if(curTab&&curTab.inSite)str=histStamp(str,S.pid);past.push(str);pastBytes+=str.length;while(past.length>1&&pastBytes>UNDO_BUDGET)pastBytes-=past.shift().length}
+function pushPast(str){histAdd(str);rsArm()}
 function checkpoint(){pushPast(snapState());future=[];markDirty()}
 function restoreState(str){
   /* Undo and Redo make no drops: what they bring back is the new starting point (457-services-drops.js) */svcDropRebase();RS=null;/* a restored step is already settled: rooms are not re-split or merged on the way back */const o=JSON.parse(str);/* one history for the whole building (Jeff, 15 Nov 2026): a step made on another floor, or on the roof, is restored there, and the view follows it */
@@ -21,6 +22,7 @@ function restoreState(str){
   if('sheets' in o){if(o.sheets)S.sheets=o.sheets;else delete S.sheets;try{shRefresh()}catch(e){}}
   if('elec' in o){if(o.elec)S.elec=o.elec;else delete S.elec}
   /* the record of a whole building goes and comes back with the building (481-whole-a-run.js) */if('design' in o){if(o.design)S.design=o.design;else delete S.design}
+  /* a step from before the plan became a site, or a block of one, says nothing of it, and neither does any step of an ordinary plan */if(o.blocks)S.blocks=o.blocks;else delete S.blocks;if(o.part)S.part=o.part;else delete S.part;
   if(wallTOk(o.wallT)&&o.wallT!==P.wall){S.wallT=o.wallT;clashDirty=true;wallTShow()}
   if('guides' in o){if(Array.isArray(o.guides)&&o.guides.length)S.guides=o.guides;else delete S.guides}
   if('comps' in o){if(o.comps&&Object.keys(o.comps).length)S.comps=o.comps;else delete S.comps}
@@ -36,8 +38,8 @@ function restoreState(str){
   try{aiBriefUI()}catch(e){}if(typeof wholeBack==='function')wholeBack();
   return{floor:S.bld?S.bld.active:null,roof:!!roofMode};
 }
-function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* a line being drawn: its last corner */if(lineOn()){lineBack();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
-function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(lineOn()||lineFirst()){lineAgain();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
+function undo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}/* a line being drawn: its last corner */if(lineOn()){lineBack();return}/* while an AI preview is showing, Undo means undo the AI's changes */if(AI.pending){aiReject();return}if(!past.length)return toast('Nothing to undo');if(inASite(curTab)||histSited(past[past.length-1]))return siteGo(false);const cur=snapState(),s=past.pop();pastBytes-=s.length;const at=restoreState(s);/* the step just undone was made where Undo has landed; Redo will show that place again, not wherever the later steps were made */future.push(at?cur.slice(0,-1)+',"show":'+JSON.stringify(at)+'}':cur)}
+function redo(){if(typeof SU!=='undefined'&&SU&&suBusy()){/* an operation in hand is put down first, so its own history step is never crossed */suCancelAll();render();updateHint();return}if(lineOn()||lineFirst()){lineAgain();return}if(AI.pending)return toast('Accept or undo the AI preview first');if(!future.length)return toast('Nothing to redo');if(inASite(curTab)||histSited(future[future.length-1]))return siteGo(true);pushPast(snapState());const f=future.pop();restoreState(f);if(f.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again')}
 
 function markDirty(){if(curTab){curTab.mod=true;curTab.edN=(curTab.edN||0)+1}twinEdited();if(RS){try{rsPending()}catch(e){console.error(e)}}PLAN_REV++;dirty=true;setStatus();autosave();if(curTab)ospEdited(curTab.id)}
 let asT=null;
@@ -51,7 +53,7 @@ var SYNC_BASE={};
    with a delay, so two windows can each save before seeing the other's save) */
 var SYNC_REV={},SYNC_HIST={};
 function syncSeen(k,rev,txt){const h=SYNC_HIST[k]||(SYNC_HIST[k]=new Map());h.set(rev,txt);while(h.size>24)h.delete(h.keys().next().value)}
-function saveTabData(t,plan,leave){/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
+function saveTabData(t,plan,leave){/* a block the person has taken off its site is kept for the way back only (483-site-1-model.js). It is never the plan on screen */if(t&&t.loose&&t!==curTab)return false;/* another window wrote this plan since this one last read it: take its changes in first, or this save would write over them */
   if(t&&typeof syncApply==='function'&&!store.off){const k='osk-tab-'+t.id,now=store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k]){try{syncApply(t,now)}catch(e){console.error('sync',e)}if(t===curTab&&!AI.pending)plan=S;else if(t!==curTab)plan=t.S}}
   /* the page is being left, and another window has closed this tab: it is not brought back, unless there is work in it that is not stored */if(leave&&goneTab(t)){if(!t.mod&&!t.owes)return t.as;t.mod=true;try{const x=JSON.parse(store.get('osk-tabs'));if(!x.ids.includes(t.id)){x.ids.push(t.id);store.set('osk-tabs',JSON.stringify(x))}}catch(e){}}
   /* a change that is still a preview is not stored; pins written meanwhile are (585) */plan=planKept(plan);
@@ -60,7 +62,7 @@ function saveTabData(t,plan,leave){/* another window wrote this plan since this 
   /* what is as it was keeps the mark it had, so a window only looked at never passes for later work (493-plan-later.js) */const was=SYNC_REV[key]||null,still=verStill(t,plan,key,body);if(still===2){if(t.owes&&!held&&!planNew(t,plan))planPut(t,plan,was,body);if(!t.as||t.as==='fail')t.as=plan.underlay&&!plan.underlay.src?'lite':'full';return t.as}
   const rev=still?was:uid();t.rev=rev;if(!still){t.owes=true;if(was)t.anc=(t.anc||[]).filter(v=>v!==was).concat(was).slice(-VER_N);if(t.look&&(t.mod||was))t.lookMiss=true}
   /* My plans gets the same mark; and the tab says whether it is a copy */if(!held&&!planNew(t,plan)&&(t.owes||PLANS.has(plan.pid)===rev))planPut(t,plan,rev,body);
-  const sy=verMark(t,plan,rev,still?t.sync&&t.sync.par||null:was),end=',"_sync":'+JSON.stringify(sy)+'}',done=(txt,how)=>{t.as=how;t.asAt=Date.now();t.sync=sy;t.mod=false;SYNC_BASE[key]=txt;SYNC_REV[key]=rev;syncSeen(key,rev,txt);return how};
+  const sy=verMark(t,plan,rev,still?t.sync&&t.sync.par||null:was);/* one step made on several plans of a site */if(t.step){sy.step=t.step;t.step=null}const end=',"_sync":'+JSON.stringify(sy)+'}',done=(txt,how)=>{t.as=how;t.asAt=Date.now();t.sync=sy;t.mod=false;SYNC_BASE[key]=txt;SYNC_REV[key]=rev;syncSeen(key,rev,txt);return how};
   const txt=body.slice(0,-1)+end;if(store.set(key,txt))return done(txt,'full');
   if(plan.underlay&&plan.underlay.src){const lite=JSON.stringify(Object.assign({},out,{underlay:Object.assign({},plan.underlay,{src:null})})).slice(0,-1)+end;if(store.set(key,lite))return done(lite,'lite')}/* only the marks had no room: the tab has the work already, and a row for it at each start would be a copy of nothing new */const same=()=>{try{const q=JSON.parse(store.get(key));delete q._sync;return keptSame(Object.assign(blankPlan(),migratePlan(q,true).plan),plan)}catch(e){return false}};if(leave&&held&&!same())PLANS.side(body,twinOf(t)?{rev,base:[]}:planMark(t,plan,rev));t.as='fail';t.mod=true;return false}
 const AS={state:'idle',at:0,fileAt:0,fileNote:''};

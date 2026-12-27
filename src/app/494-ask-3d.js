@@ -19,7 +19,7 @@ function d3Over(v){/* a plan that never had a building gets one here, as every o
   const act=bldLevel(S),all=p=>p.bld&&Array.isArray(p.bld.levels)&&p.bld.levels.length?planPieces({bld:p.bld}).n:one(p.objs||[]);
   /* the open floor's stored pieces are taken out and what is on screen put in */const mine=()=>act?planPieces({bld:Object.assign({},S.bld,{levels:S.bld.levels.filter(l=>l!==act)})}).n+open():one(S.objs);
   let n=mine();const f=BV.furn!=='none'&&hit('floor',open());if(f)return f;if(BV.furn==='all'){const q=hit('furn',n);if(q)return q}
-  if(BV.campus)tabs.forEach(t=>{if(t!==curTab&&t.S)n+=all(t.S)});return hit('all',n)}
+  if(BV.campus)planTabs().forEach(t=>{if(t!==curTab&&t.S)n+=all(t.S)});return hit('all',n)}
 /* true: draw it. False: the question is on screen, and a yes does go() */
 function d3Ok(v,go){const q=curTab&&curTab.d3yes?null:d3Over(v);if(!q)return true;d3Ask(q,go);return false}
 /* called by build3D for the screen: true when it must not draw. The view goes back to 2D and the question takes its place */

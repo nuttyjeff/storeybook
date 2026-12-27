@@ -40,7 +40,7 @@ var PLAN_REV=0;const sig3D=()=>[PLAN_REV,P.wall3d,JSON.stringify(P.layers||{}),(
 const built3D=()=>{T3.csig=sig3C();T3.sig3d=is3D?sig3D():''};
 /* what the 3D scene shows, read from the plan itself and the view settings (the selection is left out: it is shown in place). A redraw of the plan rebuilds 3D only when this has changed since the last build: lifting a finger or clicking used to rebuild the whole scene (about 2 s on the sample plan in the test browser) */
 const sig3C=()=>{/* the open floor is copied into the building store first: autosave makes that copy a moment after an edit, and the late copy used to read as a change and rebuild the scene a second time */try{syncFloorOut(S)}catch(e){}let j;try{j=JSON.stringify(S,(k,v)=>typeof v==='string'&&v.length>256?v.length+':'+v.slice(0,64)+v.slice(-64):v)}catch(e){j=String(Math.random())}const ds=T3&&T3.doorState?Object.keys(T3.doorState).filter(k=>T3.doorState[k]&&T3.doorState[k].open).join(','):'',su=typeof SU!=='undefined'&&SU?[[...SU.hidden].join(','),SU.style,SU.secfill,SU.xray].join(';'):'';
-  return [j,JSON.stringify(P),bldView?1:0,roofMode?1:0,curTab?curTab.id:'',tabs.map(t=>t.id).join(','),isDark()?1:0,WALK.on?1:0,WALK.roof?1:0,WALK.third?1:0,JSON.stringify(Object.assign({},BV,{hover:null})),su,SUN.on?1:0,ds,DISC_VIEW].join('|')};
+  return [j,JSON.stringify(P),bldView?1:0,roofMode?1:0,curTab?curTab.id:'',planTabs().map(t=>t.id).join(','),isDark()?1:0,WALK.on?1:0,WALK.roof?1:0,WALK.third?1:0,JSON.stringify(Object.assign({},BV,{hover:null})),su,SUN.on?1:0,ds,DISC_VIEW].join('|')};
 /* called at the end of every plan redraw */
 function plan3D(){if(!T3)return schedule3D();if(T3.csig!==sig3C())schedule3D();else sel3DApply()}
 function init3D(){LITE3D=TOUCH&&PHONE();
@@ -150,7 +150,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   $('#v3').addEventListener('dblclick',e=>{if(d3ClickPoly(tool)&&polyPts&&polyPts.length>=2){e.preventDefault();e.stopPropagation();finishPoly(tool==='shape-poly'&&polyPts.length>=3);drawD3Overlay();return}
     /* double-click a wall in 3D adds a corner where you clicked, as in 2D */
     if(tool==='select'&&!WALK.on){const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);
-      const h=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});if(!h)return;let m=h.object;while(m&&!m.userData.id)m=m.parent;const o=byId(m.userData.id);
+      const h=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});if(!h)return;let m=h.object;while(m&&!m.userData.id)m=m.parent;const o=byId(m.userData.id);/* a block of a site opens, as in 2D */if(isBlk(o)){blkEnter(o);return}
       if(o&&o.t==='wall'&&!o.site){/* where the ray crosses the wall's own vertical plane (the mesh hit point can be off for long extrusions) */
         const O=rc.ray.origin,D=rc.ray.direction,k=0.001,H=num(o.h,3000)*k+0.2;let best=null;const pp=o.pts.concat(o.closed?[o.pts[0]]:[]);
         for(let i=0;i<pp.length-1;i++){const ax=pp[i][0]*k,az=pp[i][1]*k,bx=pp[i+1][0]*k,bz=pp[i+1][1]*k,nx=-(bz-az),nz=bx-ax,den=nx*D.x+nz*D.z;if(Math.abs(den)<1e-9)continue;

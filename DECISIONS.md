@@ -4,6 +4,97 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
+### BL1. Blocks on a site: four starting numbers (24 Dec 2026)
+- **What it is.** The new "Site of several blocks" (menu, under My plans) sets several buildings on one site. Four numbers had to be chosen to start with. None is from a building code, and none says anything about safety.
+- **Where it shows.** A block with nothing drawn in it yet is a dashed rectangle of **20 x 12 m**. Blocks set side by side stand **10 m** apart (the figure the site plan already uses between buildings). A site holds up to **20 different designs** and **100 placed blocks**, copies counted; past that the app says so and adds nothing.
+- **Why it came up.** The app needs a size to draw before there is a plan, a gap so that blocks do not land on each other, and a limit so that one file stays quick and small.
+- **Options.** (a) Keep these. (b) Other sizes, for example a gap that suits the camps you have in mind. (c) Lower limits if phones turn out slow.
+- **Cost or risk.** None in money. The 10 m gap could be mistaken for a fire separation; the panel says it is a starting value and that fire separation between blocks is not checked.
+- **Can it change later?** Yes, all four stand in one table in the code; sites already made keep their own places.
+- **Recommendation:** keep. **Meanwhile:** built with these.
+
+### BL2. Where blocks behave differently from SketchUp components (24 Dec 2026)
+- **What it is.** A block is worked as a component is in SketchUp: move, copy and turn it as anything else, double-click to go in, Esc or a click outside to come out, copies change together, Make unique. These are different:
+  1. **A building is not stretched, flipped, exploded or pushed and pulled in 3D.** SketchUp does all of these. Here a stretched building would have rooms and stairs of the wrong size. The app says to open the block and change it there.
+  2. **Going in zooms to the block and shows its own floors**, with the neighbours in grey on the ground floor. SketchUp leaves the camera where it is.
+  3. **The first change in a block that has copies asks once** whether to change them all or make this one unique. SketchUp changes them all without a word.
+  4. **A block is turned square inside.** You draw it with its walls level even when it stands at an angle on the site; the neighbours are turned instead. SketchUp keeps the angle.
+  5. **In 3D the site shows each block as a plain shape at its height.** Its floors and windows show when you open it. The next stage draws them in full on the site.
+  6. **A site cannot stand inside a site.** SketchUp nests components as deep as you like.
+- **Options.** Keep them all, or name the ones to bring closer to SketchUp. Number 3 is one line to take out; number 4 is a large piece of work.
+- **Cost or risk.** None in money. The risk is only that a SketchUp hand is surprised; the app says each one where it happens.
+- **Can it change later?** Yes. Files are the same either way.
+- **Recommendation:** keep all six. Number 3 prevents the mistake SketchUp users know best: changing every copy without meaning to. **Meanwhile:** built this way.
+- **K1. Starting rooms for schools, shops, laboratories and clinics.** (25 Dec 2026)
+  - *What it is.* When someone asks for a building and names no rooms, the app starts with a list of its own. These sizes are mine. They are not rules and no source was read for them.
+  - *Where it shows.* In the brief, each marked as assumed with a Change button, and then on the plan.
+  - *School.* 10 m² a pupil and at least 1,500 m² in all, about 1,600 m² a floor. Dining 1.9 m² a seat. At most 18 desks in a staff room. 600 pupils gives 24 classrooms on four floors.
+  - *Shop.* Store 10% of the floor (supermarket 18%), 10 to 300 m². Supermarket cold store 3%, 10 to 60 m². From 150 m², an office of 10 m² and a staff room of 12 or 20 m². One storey up to 2,000 m². A supermarket with no size gets 400 m² of sales area.
+  - *Laboratory.* 20 people if not said. One 60 m² laboratory for every 8 people, write-up rooms of up to 8 desks, equipment room 20 m², chemical store 12 m², reception 15 m², locker room and pantry 12 or 20 m² each, an office, a meeting room and a store.
+  - *Clinic.* With only an area given, about one consultation room for every 20 m² left after stairs, lifts and toilets. Hospitals are still not designed: a clinic is offered, with wards, theatres and emergency named as left out.
+  - *Office.* To fit every desk, the floor may grow to at most 2.2 times its starting size. 40 people on two floors comes to 18.9 m² a person, over your 13 m², because stairs, lifts and toilets weigh more on a small floor. The reply says so.
+  - *Options.* (a) Keep these. (b) Name the ones to change. (c) Ask someone who plans schools or laboratories to correct the list.
+  - *Cost and risk.* None in money. A wrong start gives a first plan that is too big or too small until the person changes it. Changed at any time; saved plans stay as they are.
+  - *Recommended.* (a) now, and (c) when you know someone to ask.
+  - *Meanwhile.* (a).
+- **X1. How the see-through building looks, and how long Play runs.** (25 Dec 2026)
+  - *What it is.* X-ray in the Building view draws walls and glass faintly and every duct, pipe and cable tray solid, on every floor. Play puts the building together in six steps: floors and rooms, structure, air, water and fire, power and data, outside.
+  - *Where it shows.* The X-ray tick box and the Play button in the bar of the Building view.
+  - *Why it came up.* The strengths and times were set by eye. Nobody has published figures for this.
+  - *Starting values.* Rooms and outside walls about 5% solid, structure 30%, slab edges 60%. A pipe is never thinner than 1.5 pixels on screen. While the view turns, pieces under 30 cm are left out, back a quarter of a second after it stops. Play takes about 12 seconds.
+  - *Options.* (a) Keep these. (b) Stronger walls: the building's shape reads better and the services less well. (c) A longer Play, about 20 seconds: easier to follow, slower to sit through each time.
+  - *Cost and risk.* None in money. Two short tables in the code (BX_SET, BX_STEP), changed at any time. No saved plan changes.
+  - *Recommended.* (a), and adjust after you have used it on main.
+  - *Meanwhile.* (a).
+  - *Different from SketchUp.* SketchUp's X-ray makes every face see-through. Here the services stay solid, because they are what the view is for.
+- **BR1. How close counts as "met" when a design is marked against the brief.** (25 Dec 2026)
+  - *What it is.* Every design is now marked line by line against what the person asked for: met, not met with the reason, or cannot be checked. Counts (people, storeys, rooms, car spaces) must be reached in full. Sizes need a margin, because a floor is drawn to whole column bays and a room to its neighbours. No rule gives these margins; they are mine.
+  - *Where it shows.* In "Brief: 7 of 9 met" beside Accept, in the list it opens, in the Review tab, and in what a linked AI is told.
+  - *Starting values.* Total floor area within 10%. A room is met from 90% of the area asked for. Site area within 3%. Setback within 100 mm.
+  - *Options.* (a) Keep these. (b) Tighter, such as 5% for areas: more lines read "not met" although nobody would redesign for it. (c) Wider: a building noticeably off what was asked would read as met.
+  - *Cost and risk.* None in money. One table in the code (BRIEF_TOL), changed at any time; no saved plan changes.
+  - *Recommended.* (a), and look again after the first real AI runs are scored.
+  - *Meanwhile.* (a).
+- **BR2. How much a linked AI may ask, and how often it may try again.** (25 Dec 2026)
+  - *What it is.* When a person asks Claude or another linked AI for a building, StoreyBook now sends back the questions still open, for the AI to put to the person. After the design, the AI sees what is not met and may correct it.
+  - *Where it shows.* In the person's own AI chat.
+  - *Starting values.* At most three questions at a time, those that change the building most first. Three rounds of questions at most on a floor that exists, as with the cards in StoreyBook. Three designs at most for one request, and no further one when the marks did not rise. A whole building that takes over 20 seconds answers "still drawing" and the AI asks again; the finished report is kept for 10 minutes.
+  - *Options.* (a) Keep these. (b) One question at a time: easier to answer, but many more messages. (c) All questions at once: fewer messages, but a long list many people will not finish.
+  - *Cost and risk.* Each round is a message in the person's own AI and counts towards their own allowance there, not ours. One table in the code (AIC_BRIEF, AIC_RUN), changed at any time.
+  - *Recommended.* (a).
+  - *Meanwhile.* (a). "You decide" is always an answer, and every value then taken is named as assumed.
+- **L1. Timber as the starting look of low offices.** (25 Dec 2026)
+  - *What it is.* A building designed from a sentence now gets an outside. When the person asks for none, the app picks one by kind, height and shape. A one or two storey office gets timber boards upstairs over a glass ground floor; a community building gets it up to four storeys.
+  - *Where it shows.* In the Building view, and in the brief as "Outside: ..., a starting choice" with a Change button.
+  - *Why it came up.* Timber on the outside of a building is limited by fire rules in many cases. The app has not read a Singapore rule on cladding and checks none, so its own first choice could be a wall that a fire officer would question.
+  - *Options.* (a) White walls as the start for low offices, with timber only when asked for. Safer, a little plainer. (b) Keep timber, and say in the brief that fire rules for cladding are not checked. Looks better, but the app then suggests something it cannot check. (c) Keep timber and say nothing. Not advised.
+  - *Cost and risk.* None in money. Either can be changed in one line, at any time; plans already drawn keep their look.
+  - *Recommended.* (b): the look is a picture for a first design, the note is honest, and one press changes it.
+  - *Meanwhile.* Timber is kept, and the note is added to the brief.
+- **Z5. Updating the AI Connector program on Cloudflare.** (25 Dec 2026)
+  - *What it is.* The small program on Cloudflare that passes messages between a person's AI and the open plan. It also tells the AI what StoreyBook can be asked. Its list has no site, height limit, shape, look, car park or "whole building".
+  - *Where it shows.* In the person's own AI, such as Claude: it could then ask for what is missing in the brief and design the whole building in one request.
+  - *Options.* (a) Update it on the preview site once the brief work is on main. (b) Leave it: a linked AI then keeps its short list and designs floors only.
+  - *Cost and risk.* One file changes. No new secret, limit, address or cost. The live site stays shut. Someone already linked may have to refresh the connector once in their AI. The old version can be put back.
+  - *Recommended.* (a).
+  - *Meanwhile.* Nothing is changed on Cloudflare.
+- **Q1. Starting sizes of the CMPB-like entrance on a plot.** (24 Dec 2026)
+  - *What it is.* The civic look on a drawn plot now gets a front like the CMPB's: a sand-coloured block over a deep porch, two low wings that end in large folded walls, a wide planted stair between them, a canopy and a paved forecourt. It is like the CMPB and not a copy. On a small plot parts shrink or go, and the app says what was left out: first the wide stair, then the wings, then the block.
+  - *Where it shows.* Type "Design a building like the new CMPB building in Singapore, on this plot." to the assistant, or press Build on this plot and pick the civic look.
+  - *Why it came up.* No published dimensions were used. The sizes were set by eye. The block is about a quarter of the wall behind it, 28 m wide at most. It stands 4 to 10 m forward, 8 m at most without sprinklers, and rises 2.6 to 6 m above the roof line. The porch is two floors high, or three from 5 storeys, and up to 7 m deep. The way in is 12 m wide at least. The stair is one storey high and up to 16 m long. The low wings are 9.4 to 36 m wide and one storey high, or two from 4 storeys. When you do not say, the assistant assumes 6 floors, a 3 m setback and 4 m from floor to floor.
+  - *Options.* (a) Keep these and adjust after you have used it. (b) Name the sizes to change. (c) Give a drawing with real sizes, which would be the closest match.
+  - *Cost and risk.* None in money. They are drawing sizes and not code rules. They can be changed at any time; buildings already drawn keep their shape.
+  - *Recommended.* (a).
+  - *Meanwhile.* These sizes are in use.
+- **Q2. How many stairs a long open floor gets.** (24 Dec 2026)
+  - *What it is.* The civic look on a six-sided test plot of about 16,600 m² has 14 stairs and 5 lifts at 6 floors. You noted before that it draws many. Until now it also drew a lift beside every stair; now lifts stand about 45 m apart.
+  - *Where it shows.* On every floor of a building made with the civic look on a plot, before its rooms are drawn.
+  - *Why it came up.* With no rooms yet, every part of a floor is kept within 22.5 m walk of a stair without sprinklers, or 37.5 m with them. That is half of the two-way travel distance in rule ARC-41. The 45 m between lifts is a starting value: no rule in use says how many lifts a building needs.
+  - *Options.* (a) Keep it: more stairs than you may need, but the plan still holds once rooms are drawn. (b) Assume sprinklers from the start: fewer stairs, but the design then relies on sprinklers. (c) Ask the fire consultant for another starting distance for open floors.
+  - *Cost and risk.* Each stair takes floor area. Fewer stairs without a source could fail the fire rules later. It can be changed at any time, for new buildings.
+  - *Recommended.* (a) for now, and ask the fire consultant about (c).
+  - *Meanwhile.* The distance is unchanged.
+
 - **26 Dec 2026 · DD1. The words the finishes schedule starts with, and how rooms are numbered.** *What it is:* set 2 of Drawing sheets now has a finishes schedule (sheet A-605: floor, walls, ceiling and skirting of every room), and every room has a number on the plans. *Where it shows:* menu ⋮ > Drawing sheets > 2 Detailed design, and in Details with a room selected. *Why it came up:* until somebody chooses a finish the schedule has to say something, and a number has to follow some pattern. *What I did meanwhile:* a room starts with a plain word by the kind of room (an office: carpet tiles, paint, mineral fibre tiles, painted timber; a toilet: tiles). Each such word has a star, the sheet says it is a starting value of this app and not a rule, a product or a price, and nothing is written into the plan. Rooms are numbered by floor, from the top left: 101, 102 on L1, 201 on L2, B101 in the basement. A number typed for a room stays; the others move up when a room is added. *Options:* (a) keep both as they are, recommended: the sheet is useful at once and nothing is claimed; (b) leave finishes blank until somebody types them: nothing to mistake for a choice, but an empty sheet at first; (c) give me your own list or your own numbering pattern, and I put it in. *Cost and risk:* none to run; the risk of (a) is that a reader misses the star. *Can it change later:* yes, at any time, and what people typed is kept.
 
 From the plan for the AI agents and their tools (26 December 2026). None of these stops work.

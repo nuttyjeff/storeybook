@@ -1,5 +1,5 @@
 /* layer 1: build integrity */
-import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
+import {execSync,spawnSync} from 'child_process';import fs from 'fs';import {createRequire} from 'module';import path from 'path';import {ROOT,OUT,TOOLS,appVersion,row} from '../lib.mjs';
 import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';
 export const name='build';
 export async function run(){
