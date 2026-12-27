@@ -81,7 +81,7 @@ const shCount=(L,name)=>{const m=new Map();L.forEach(o=>{const k=name(o);if(!m.h
 /* the levels of every floor the sheet stands for: a run of floors by its lowest and highest, the ones between a floor to floor apart */
 const shFFL=f=>`${f.st.ffl>=0?'+':''}${(f.st.ffl/1000).toFixed(3)}`;
 function shFFLs(f,fs2){if(!fs2||fs2.length<2)return shFFL(f)+' m';const out=[];fs2.forEach(q=>{const w=out[out.length-1];if(w&&q.i===w.b.i+1)w.b=q;else out.push({a:q,b:q})});return out.map(q=>q.a===q.b?`${q.a.name} ${shFFL(q.a)}`:q.b.i===q.a.i+1?`${q.a.name} ${shFFL(q.a)}, ${q.b.name} ${shFFL(q.b)}`:`${q.a.name} to ${q.b.name} ${shFFL(q.a)} to ${shFFL(q.b)}`).join(', ')+' m'}
-/* type marks are written on plans at this scale and larger: smaller, they run into each other */const SH_TAG=200;
+/* type marks are written on plans at this scale and larger: smaller, they run into each other */const SH_TAG=300;
 const shHeights=(f,fs2)=>`FFL ${shFFLs(f,fs2)}. Floor to floor ${fmt(f.st.ftf)}. Slab soffit ${fmt(f.st.ceiling+f.st.void)} above floor.`;
 const SH_PLAN={
   arch(V2,m,f,d,fs2){const tagged=V2.scale<=SH_TAG;const wtl=shBase(V2),lg=!wtl.length||wtl.un?[{t:wtl.length?'Wall, type not set, cut':'Wall, cut',d:shSw(SH_INK)}]:[],z=V2.z;lg.push(...wtl);const tag=S.objs.filter(isOpening);
