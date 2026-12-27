@@ -67,11 +67,11 @@ function svcAiDrop(c){const o=byId(c.id);if(!svcPiece(o))throw new Error('drop n
   E.forEach(e=>{if(e!==0&&e!==1)return;const x=svcDropEnd(o,e);if(x&&x.state==='plan'){o.dn=[...new Set(svcDn(o).concat(e))].sort();done.push(x.qn)}});
   if(!done.length)throw new Error('no end of run '+o.id+' is over plant or a fitting it serves without meeting it, so there is nothing to drop to');clashDirty=true;svcClashDirty=true;return'drop to '+done.join(', ')}
 /* {"do":"check","what":"services"}: clashes, headroom, open ends, connected on plan only and drainage falls, every floor, as text lines */
-function svcCheckText(){ensureBld(S);svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';const L=[],cap=(a,n)=>a.slice(0,n).join('; ')+(a.length>n?`; and ${a.length-n} more`:''),
-    per=(F,txt)=>{const a=[];F.forEach(f=>(f.list||[]).forEach(c=>a.push(`${f.name}: ${txt(c)}`)));return a};
-  try{L.push(svcClashText())}catch(e){console.error(e)}
+/* want: one floor by its name, and then all of what is there */function svcCheckText(want){ensureBld(S);svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';const L=[],cap=(a,n)=>(want?a:a.slice(0,n)).join('; ')+(!want&&a.length>n?`; and ${a.length-n} more`:''),only=F=>want?F.filter(f=>f.name===want):F,
+    per=(F,txt)=>{const a=[];only(F).forEach(f=>(f.list||[]).forEach(c=>a.push(`${f.name}: ${txt(c)}`)));return a};
+  try{L.push(svcClashText(want))}catch(e){console.error(e)}
   try{const a=per(svcHeadAll(),c=>`${c.txt} (id ${c.id}) underside ${fmt(Math.round(c.h))} above the floor`);L.push(`Headroom under services (rule ${SVC_HEAD.rule}, at least ${fmt(SVC_HEAD.min)}): ${a.length?a.length+' below: '+cap(a,20):'none below'}.`)}catch(e){console.error(e)}
-  try{const F=svcEndsAll(),a=per(F,c=>`${c.txt} (id ${c.id})`),p=[];F.forEach(f=>(f.plan||[]).forEach(c=>p.push(`${f.name}: ${c.txt} (id ${c.id})${c.nodrop?'':'; use drop'}`)));
+  try{const F=only(svcEndsAll()),a=per(F,c=>`${c.txt} (id ${c.id})`),p=[];F.forEach(f=>(f.plan||[]).forEach(c=>p.push(`${f.name}: ${c.txt} (id ${c.id})${c.nodrop?'':'; use drop'}`)));
     L.push(`Open ends: ${a.length?a.length+': '+cap(a,20):'none'}.`);L.push(`Connected on plan only (over a unit, not meeting it): ${p.length?p.length+': '+cap(p,20):'none'}.`)}catch(e){console.error(e)}
   try{const a=per(svcFallAll(),c=>`${c.txt} (id ${c.id})`);L.push(`Drainage falls (rule ${SVC_FALLS.dr.rule}, 1:${SVC_FALLS.dr.min} to 1:${SVC_FALLS.dr.max}): ${a.length?a.length+' outside: '+cap(a,20):'none outside'}.`)}catch(e){console.error(e)}
   return L.join('\n')}

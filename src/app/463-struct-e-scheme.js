@@ -16,7 +16,7 @@ function strBaysOf(g){const out=[];if(!g||!g.X||!g.Y)return out;for(let i=0;i+1<
 /* is there slab all over a bay: nine points inside it on the floor's outline or the one above */
 function strBaySlab(B,slab){const ins=200;for(let a=0;a<3;a++)for(let c=0;c<3;c++){const x=B.x0+ins+(B.x1-B.x0-2*ins)*a/2,y=B.y0+ins+(B.y1-B.y0-2*ins)*c/2;if(!slab(x,y))return false}return true}
 /* the bays a stair, lift or large shaft stands in: they are core, not slab */
-const strBayCore=(B,cores)=>{const R=rectP(B.x0+50,B.y0+50,B.x1-50,B.y1-50);return cores.some(c=>strHit(R,c.P,1))};
+const strBayCore=(B,cores)=>{const R=rectP(B.x0+50,B.y0+50,B.x1-50,B.y1-50);return cores.some(c=>!c.hall&&strHit(R,c.P,1))};
 /* the secondary beams of a frame, added to the primary segments (strFramePlan's map) floor by floor. A secondary beam runs across the bay's long way at
    equal spacing, from the grid beam on one long side to the other, so it spans the short way. It needs a beam on both of those sides on that floor,
    keeps off risers and small shafts (moved up to 600 along the bay, on the 100 mm module of CNS-12, or left out) and off a beam drawn by hand there */
@@ -43,7 +43,7 @@ function strPanelsOf(objs,pl,g){const out=[];if(!g||!g.X||!g.X.length||!g.Y||!g.
 /* the size of a panel, short side first, to the nearest 100: "4,200 x 8,400" */
 const strPanelKey=q=>{const a=Math.round(Math.abs(q.x1-q.x0)/100)*100,b=Math.round(Math.abs(q.y1-q.y0)/100)*100;return[Math.min(a,b),Math.max(a,b)]};
 /* every floor's panels, with a mark for each size: S1 the largest. {types:[{mark, s, l, n, floors}], by: floor index -> [panels]} */
-function strPanelsAll(F){const g=S.bld&&S.bld.grid,by=[],T=new Map();F.forEach((f,k)=>{const up=F[k+1],pl=f.pl.concat(up?up.pl:[]),L=strPanelsOf(f.cols.concat(f.beams,f.cores.map(c=>c.o)),pl,g);by[f.i]=L;L.forEach(q=>{const[s,l]=strPanelKey(q),key=s+'|'+l;let t=T.get(key);if(!t)T.set(key,t={s,l,n:0,on:[]});t.n++;if(!t.on.includes(f.i))t.on.push(f.i)})});
+function strPanelsAll(F){const g=S.bld&&S.bld.grid,by=[],T=new Map();F.forEach((f,k)=>{const up=F[k+1],pl=f.pl.concat(up?up.pl:[]),L=strPanelsOf(f.cols.concat(f.beams,f.cores.filter(c=>!c.hall).map(c=>c.o)),pl,g);by[f.i]=L;L.forEach(q=>{const[s,l]=strPanelKey(q),key=s+'|'+l;let t=T.get(key);if(!t)T.set(key,t={s,l,n:0,on:[]});t.n++;if(!t.on.includes(f.i))t.on.push(f.i)})});
   const types=[...T.values()].sort((p,q)=>q.s*q.l-p.s*p.l||q.l-p.l);types.forEach((t,i)=>{t.mark='S'+(i+1);t.floors=strListF(F,t.on.sort((a,b)=>a-b))});return{types,by}}
 /* ---- the plan's structure text, drawn like a structural general arrangement (review of the pictures, 22 Dec 2026) ----
    A run of like beams along one line (same size, end to end) carries one mark, "B25–B29", beside its middle; its size only where it differs from the
@@ -87,7 +87,7 @@ function strCoreGroups(objs){const L=objs.filter(o=>strBig(o)&&(o.shape==='stair
 function strCoreRoom(objs,G){const c=[(G.bb.x0+G.bb.x1)/2,(G.bb.y0+G.bb.y1)/2],a=(G.bb.x1-G.bb.x0)*(G.bb.y1-G.bb.y0),R=objs.filter(r=>r.t==='room'&&r.pts&&r.pts.length>2&&!r.nowall&&pointInPoly(c[0],c[1],r.pts)).sort((p,q)=>Math.abs(polyArea(p.pts))-Math.abs(polyArea(q.pts)));
   return R.find(r=>STR_COREROOM.test(r.name||'')||Math.abs(polyArea(r.pts))<=3*a)||null}
 /* the core walls of a floor: [{room, L (mm of wall), group}] and the groups with no room of their own */
-function strCoreWalls(objs){const W=[],bare=[];strCoreGroups(objs).forEach(G=>{const r=strCoreRoom(objs,G);if(!r){bare.push(G);return}if(W.some(w=>w.room===r))return;let L=0;r.pts.forEach((p,i)=>{const q=r.pts[(i+1)%r.pts.length];L+=Math.hypot(q[0]-p[0],q[1]-p[1])});W.push({room:r,L,group:G})});return{W,bare}}
+function strCoreWalls(objs){const W=[],bare=[];strCoreGroups(objs).flatMap(G=>{if(G.o.length<2||strCoreRoom(objs,G))return[G];/* a stair and the lifts beside it, each in a room of its own, were told to have no walls */const L=G.o.map(o=>({o:[o],bb:bboxPts(svcCcItemPoly(o))})),no=L.filter(q=>!strCoreRoom(objs,q));return no.length===L.length?[G]:L}).forEach(G=>{const r=strCoreRoom(objs,G);if(!r){bare.push(G);return}if(W.some(w=>w.room===r))return;let L=0;r.pts.forEach((p,i)=>{const q=r.pts[(i+1)%r.pts.length];L+=Math.hypot(q[0]-p[0],q[1]-p[1])});W.push({room:r,L,group:G})});return{W,bare}}
 /* on the plan, with the beams: the core rooms' walls hatched as structure */
 function strCoreSVG(){if(!LY('beams')||!LY('walls')||roofMode)return'';let h='';try{const t=(+P.wall||150),{W}=strCoreWalls(S.objs);W.forEach(w=>{const P0=w.room.pts;P0.forEach((p,i)=>{const q=P0[(i+1)%P0.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<1)return;const a=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
     h+=`<rect class="core-wall" x="0" y="${-t/2}" width="${L}" height="${t}" transform="translate(${p[0]} ${p[1]}) rotate(${a})"/>`})})}catch(e){console.error(e)}return h?`<g class="core-walls">${h}</g>`:''}
@@ -98,7 +98,7 @@ function strCore3D(group,K,H){const{THREE,mat,s,dark}=K,t=(+P.wall||150)+40,m=ma
   W.forEach(w=>{const P0=w.room.pts;P0.forEach((p,i)=>{const q=P0[(i+1)%P0.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<1)return;const me=new THREE.Mesh(new THREE.BoxGeometry((L+t)*s,H*s,t*s),m);me.position.set((p[0]+q[0])/2*s,H/2*s,(p[1]+q[1])/2*s);me.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0]);me.castShadow=true;me.receiveShadow=true;me.userData.coreWall=1;group.add(me)})})}
 /* the check, read by strFindings (463-struct-c-checks.js): a stair or lift with no room of its own round it has no core wall drawn. f: a floor as strFloors
    reads it. Fix: a room on its outline, when no other room's corner is inside it. [{ids, at, text, fix}] */
-function strCoreBare(f){const objs=f.rooms.map(x=>x.r).concat(f.cores.map(c=>c.o));return strCoreWalls(objs).bare.map(G=>{const nm=G.o.map(o=>(o.name||o.shape).replace(/\s*\(.*$/,'').replace(/\s+\d+\s*x\s*\d+$/,'')),B=G.bb,w=B.x1-B.x0,d=B.y1-B.y0,lift=G.o.every(o=>o.shape==='lift');
+function strCoreBare(f){const objs=f.rooms.map(x=>x.r).concat(f.cores.filter(c=>!c.hall).map(c=>c.o));return strCoreWalls(objs).bare.map(G=>{const nm=G.o.map(o=>(o.name||o.shape).replace(/\s*\(.*$/,'').replace(/\s+\d+\s*x\s*\d+$/,'')),B=G.bb,w=B.x1-B.x0,d=B.y1-B.y0,lift=G.o.every(o=>o.shape==='lift');
     const free=!f.rooms.some(({r})=>r.pts.some(p=>p[0]>B.x0+1&&p[0]<B.x1-1&&p[1]>B.y0+1&&p[1]<B.y1-1));
     return{ids:G.o.map(o=>o.id),at:[(B.x0+B.x1)/2,(B.y0+B.y1)/2],text:`${nm[0]}${nm.length>1?` and ${nm.length-1} more beside it`:''} ha${nm.length>1?'ve':'s'} no walls of ${nm.length>1?'their':'its'} own: ${lift?'a lift':'a stair or lift'} is drawn in a core with walls round it, and those walls also carry the floors. Draw a room round it${free?', or let the app draw one on its outline':''}.`,
       fix:free?{cmds:[{do:'go_floor',floor:f.name},{do:'room',name:lift?'Lifts':'Stair',x:Math.round(B.x0),y:Math.round(B.y0),w:Math.round(w),h:Math.round(d)}]}:null}})}
@@ -110,7 +110,7 @@ const STR_SCORE_W={continuous:20,support:20,spans:15,free:10,clear:10,ends:10,co
 const STR_NOT='loads, member and slab sizes, foundations and the ground, lateral stability (wind and bracing)';
 function strScore(){const R=strFindings(),F=R.F,L=R.list,cols=new Map(),beams=new Map();let free=0,area=0,groups=0,bare=0;const w2=(+P.wall||150)/2;
   F.forEach((f,k)=>{const up=F[k+1];f.cols.forEach(c=>{cols.set(c.id,c);const rm=f.rooms.find(q=>pointInPoly(c.x,c.y,q.r.pts));if(rm&&!f.rooms.some(q=>q.r.pts.some((p,i)=>segDist(c.x,c.y,p,q.r.pts[(i+1)%q.r.pts.length])<=Math.max(c.w,c.d)/2+w2)))free++});f.beams.forEach(m=>beams.set(m.id,m));
-    f.pl.forEach(p=>{area+=Math.abs(polyArea(p))/1e6});const objs=f.rooms.map(x=>x.r).concat(f.cores.map(c=>c.o)),G=strCoreWalls(objs);groups+=G.W.length+G.bare.length;bare+=G.bare.length});
+    f.pl.forEach(p=>{area+=Math.abs(polyArea(p))/1e6});const objs=f.rooms.map(x=>x.r).concat(f.cores.filter(c=>!c.hall).map(c=>c.o)),G=strCoreWalls(objs);groups+=G.W.length+G.bare.length;bare+=G.bare.length});
   const nc=F.reduce((a,f)=>a+f.cols.length,0);if(!nc)return{score:0,parts:[{k:'none',what:'any column',score:0,got:'no columns',weight:100}],not:STR_NOT};
   const of=(...k)=>L.filter(q=>k.includes(q.kind)),cnt=(q)=>q.on?q.on.length:1,tr=of('transfer'),P0=[],put=(k,what,s,got)=>P0.push({k,what,score:Math.max(0,Math.min(1,s)),got,weight:STR_SCORE_W[k]});
   const hard=tr.filter(q=>q.sev==='must').reduce((a,q)=>a+cnt(q),0),soft=tr.length?tr.filter(q=>q.sev!=='must').reduce((a,q)=>a+cnt(q),0):0;
