@@ -170,7 +170,7 @@ function roomsFollowWalls(boxes,only){
    no Undo step. New rooms get ids made from the room they came from, so two windows opening the same saved plan end up with the same rooms */
 /* Only for a plan without the mark rs (migratePlan): one saved since rooms began to follow walls opens exactly as it was saved */
 function rsOnLoad(plan,notes){let n=0;
-  try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);b.levels.forEach(l=>{all(l.base);all(l.fit)});
+  try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);Object.values(b.fits||{}).forEach(all);b.levels.forEach(l=>{all(l.base);all(l.fit)});
     const ids={id:from=>{let k=1,id;do{id=from.id+'-'+(++k)}while(used.has(id));used.add(id);return id},sg:r=>'sg-'+r.id};
     const run=list=>{if(!Array.isArray(list)||!list.some(o=>o.t==='room')||!list.some(o=>o.t==='wall'))return list;const r=rsApply(list,null,ids);if(!r)return list;n+=r.split;return r.objs};
     b.typical=run(b.typical);b.levels.forEach(l=>{if(l.unique)l.base=run(l.base)});

@@ -20,14 +20,14 @@ function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!con
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
 function floorObjsOf(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
   const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});
-  return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]))}
+  return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(fitAll(b,l)))}
 /* every object across the whole building, 'where it is kept|id' -> {o,where}. A floor made unique keeps the ids of the floor it came from, so the id alone is not enough: a change on that
    floor was missed (audit, 23 Dec 2026). as: the plan it is compared with. A floor that is linked in one and unique in the other is read the way the other keeps it, so making a floor unique
    is not a change to everything on it */
 function flattenPlan(p,as){const out=new Map();const add=(o,w,k)=>{k+='|'+(o&&o.id);if(o&&o.id!=null&&!out.has(k))out.set(k,{o,where:w})};const b=p.bld;
   if(!b||!Array.isArray(b.levels)){(p.objs||[]).forEach(o=>add(o,'',b?'':'typ'));return out}
   const nm=levelNames(b);const uq=new Set(((as&&as.bld&&as.bld.levels)||[]).filter(l=>l.unique).map(l=>l.id));/* the shared layout is always read, or a plan with every floor unique would lose it */(b.typical||[]).forEach(o=>add(o,'typical','typ'));
-  b.levels.forEach(l=>{if(l.unique)(l.base||[]).forEach(o=>add(o,nm[l.id],l.id));else if(uq.has(l.id))(b.typical||[]).forEach(o=>add(o,nm[l.id],l.id));(l.fit||[]).forEach(o=>add(o,nm[l.id],l.id))});
+  b.levels.forEach(l=>{if(l.unique)(l.base||[]).forEach(o=>add(o,nm[l.id],l.id));else if(uq.has(l.id))(b.typical||[]).forEach(o=>add(o,nm[l.id],l.id));fitAll(b,l).forEach(o=>add(o,nm[l.id],l.id))});
   (b.cores||[]).forEach(o=>add(o,isSite(o)?'site':'cores','all'));(b.roofFit||[]).forEach(o=>add(o,'roof','roof'));return out}
 const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt','z'];
 function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';for(const k of GEOK)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return'moved';return'changed'}

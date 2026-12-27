@@ -23,7 +23,7 @@ function applyTab(t){
 }
 /* is there any work in this plan: something drawn on any floor or the roof, a drawing underneath, floors set up, a note or a pin. The floor on screen may be empty and the rest full */
 const planWork=p=>{if(!p)return false;if((p.objs||[]).length||(p.underlay&&p.underlay.src)||(p.pins||[]).length||String(p.notes||'').trim())return true;const b=p.bld;if(!b)return false;/* the open floor as it is on screen, in the building too */syncFloorOut(p);
-  return[b.typical,b.cores,b.roofFit].some(a=>(a||[]).length)||(b.levels||[]).length>1||(b.levels||[]).some(l=>(l.fit||[]).length||(l.unique&&(l.base||[]).length))};
+  return[b.typical,b.cores,b.roofFit].some(a=>(a||[]).length)||(b.levels||[]).length>1||(b.levels||[]).some(l=>(l.fit||[]).length||(l.fits||[]).length||(l.unique&&(l.base||[]).length))};
 /* only a plan nobody has touched gives up its tab: a plan with a name of its own is kept too, and one that came back after a reload has no undo steps to tell by */
 const curUntouched=()=>!planWork(S)&&!past.length&&!fileHandle&&(!S.name||/^Untitled plan( \d+)?$/.test(S.name));
 /* always: a new tab is what the person asked for (the + button, New plan), so it is added even when the open plan is still empty.
