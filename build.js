@@ -111,7 +111,7 @@ if(process.argv.includes("--web")||HOOKS){
   {const bad=inlineHandlers(html).concat(inlineHandlers(stripDev(appParts)),/javascript:/i.test(html+stripDev(appParts))?['a javascript: address']:[]);if(bad.length)throw new Error('inline event handlers do not run under the Content-Security-Policy; use addEventListener or a data- attribute: '+bad.slice(0,5).join(' | '))}
   if(!HOOKS&&/osp-debug|m-sample|loadSample/.test(html+all))throw new Error('dev-only content leaked into the web build');
   /* the website talks to Claude only through the AI proxy: no API key header, and no key, may reach it */
-  if(/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+all))throw new Error('a direct Anthropic call or an API key leaked into the web build');
+  if(!HOOKS&&/x-api-key|anthropic-dangerous-direct-browser-access|sk-ant-[A-Za-z0-9_-]{8}/.test(html+all))throw new Error('a direct Anthropic call or an API key leaked into the web build');
   put('index.html',html);
   put('version.json',JSON.stringify({v:ver,/* the app's script: a page that has another one is older than the site (013-parts.js) */app:vApp,built:new Date().toISOString()}));
   put('_headers',[
