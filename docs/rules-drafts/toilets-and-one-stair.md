@@ -1,6 +1,6 @@
 # Toilets, showers and the single stair: draft rules for the owner to approve
 
-**One staircase: approved.** The owner approved ONE-01 to ONE-14 on 27 December 2026. They are in use as ARC-67 to ARC-80 in `docs/rules/architecture.md`; edit them there. **Toilets and showers (TOI-01 to TOI-12): not used.** The owner asked for the norm from online sources first. StoreyBook reads nothing in this file.
+**One staircase: approved.** The owner approved ONE-01 to ONE-14 on 27 December 2026. They are in use as ARC-67 to ARC-80 in `docs/rules/architecture.md`; edit them there. **An accessible shower: approved.** The owner approved TOI-11 on 27 December 2026. It is in use as ARC-97 in the same file. **The other toilet rules (TOI-01 to TOI-10 and TOI-12): not used.** The owner asked for the norm from online sources first. StoreyBook reads nothing in this file.
 
 - **Read on:** 27 December 2026 (Singapore), by an AI, on public pages. No professional has read it.
 - **Not legal advice.** A qualified person must check every rule before it is relied on.
@@ -214,9 +214,9 @@ The trial drew 2 WCs and 1 urinal for 108 men.
 - **Source:** BCA, Code on Accessibility in the Built Environment 2025, cl. 5.1.8, p. 62, and cl. 5.7.1.1 and 5.7.1.2, p. 74 · https://go.gov.sg/bca-coa2025
 - **Quote:** "Where shower facilities are provided, at least one accessible individual shower facility in accordance with clause 5.7 must be provided at every toilet cluster with shower facilities."
 - **Checked:** Read at source, 27 December 2026.
-- **Status:** Draft, not used.
+- **Status:** In use since 27 December 2026 as ARC-97 in docs/rules, approved by the owner. The rule file is the one to edit.
 - **App check:** A shower room on a floor has an accessible shower beside it, on top of the count.
-- **Caution:** Clause 5.1.9 allows an accessible cubicle in the men's and women's showers where a level has two or more blocks and at least one accessible shower room stays. The note freeing dormitory living quarters names cl. 5.1.1 and 5.1.2 only, not 5.1.8; ask a qualified person.
+- **Caution:** Clause 5.1.9 allows an accessible cubicle in the men's and women's showers where a level has two or more blocks and at least one accessible shower room stays. Put right on 27 December 2026: a second Note, on the same page, frees children's toilets, hospital wards, nursing homes, homes for the aged, welfare homes and the living quarters of workers' dormitories from cl. 5.1.8 and 5.1.9 as well. The first reading said that it did not.
 - **Owner note:**
 
 #### TOI-12 · Showers for people who cycle to work
@@ -459,3 +459,4 @@ Do not fill these from general knowledge.
 
 - 27 December 2026: first draft.
 - 27 December 2026: ONE-01 to ONE-14 approved by the owner and moved to docs/rules/architecture.md. TOI-01 to 12 wait.
+- 27 December 2026: TOI-11 approved by the owner and moved to docs/rules/architecture.md as ARC-97. Its caution put right against the source.

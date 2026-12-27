@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='6.0.0',PLAN_V=8,LIB_V=27;
+const APP_VERSION='6.0.0',PLAN_V=8,LIB_V=28;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-26';
@@ -40,6 +40,8 @@ const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|
 const LIB_STEPS={
   /* what a dishwashing room, a bar, a clinic, a gym, a childcare centre and a public counter need (496-room-kit.js, 27 Dec 2026) */
   26:(lib,notes)=>{const add=defLib().filter(d=>RMK_SHAPES.test(d.shape)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} items for catering, stores, changing, medical, childcare, gym and public counters`)},
+  /* an accessible shower, rails beside a WC and a screen wall for a toilet door (468-arch-wash-b.js, 27 Dec 2026) */
+  27:(lib,notes)=>{const add=defLib().filter(d=>ACS_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: accessible shower, grab rails and a screen wall for a toilet door')},
   /* vehicle doors (471-vehicle-doors.js, 26 Dec 2026) */
   25:(lib,notes)=>{const add=defLib().filter(d=>d.shape==='doorv'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: vehicle doors 3000, 3600 and 4500')},
   /* fire protection: hose reel, extinguisher, landing valve, breeching inlet, call point, bell, sounder, alarm panel (469-fire-a-layout.js, 26 Dec 2026) */

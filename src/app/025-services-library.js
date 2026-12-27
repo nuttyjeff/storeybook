@@ -41,5 +41,8 @@ const SLP_LIB_CSV='\nBED9020,Single bed 900 x 2000,Bedroom,slpb,900,2000,800,,0,
    overlap. The smoke and heat detectors are the Ceiling items SD and HD, as before */
 const FIRE_LIB_CSV='\nHREEL,Hose reel,Plant,fhr,700,250,700,,0,0,0,yes,,,,Fire protection,wall,700\nFEXT,Fire extinguisher,Plant,fex,180,180,520,,0,0,0,yes,,,,Fire protection,wall,600\nLVAL,Landing valve (rising main),Plant,flv,180,200,240,,0,0,0,yes,,,,Fire protection,wall,850\nBRIN,"Breeching inlet, 4-way",Plant,fbi,600,200,450,,0,0,0,yes,,,,Fire protection,wall,700\nMCP,"Call point, break glass",Electrical,fcp,90,60,90,,0,0,0,yes,,,,Fire alarm,wall,955\nFBELL,Fire alarm bell,Electrical,fbl,150,60,150,,0,0,0,yes,,,,Fire alarm,wall,2300\nFSND,Fire alarm sounder with flashing light,Electrical,fsd,130,100,130,,0,0,0,yes,,,,Fire alarm,wall,2200\nFAP,Fire alarm panel,Electrical,fap,600,200,800,,0,0,0,yes,,,,Fire alarm,wall,1000';
 const FIRE_LIB_CODES=/^(HREEL|FEXT|LVAL|BRIN|MCP|FBELL|FSND|FAP)$/;
+/* an accessible shower, the rails beside a WC, and the screen wall inside the door of a toilet (468-arch-wash-b.js, 27 Dec 2026) */
+const ACS_LIB_CSV='\nACSH0908,"Accessible shower: seat, rails, hand shower",Sanitary,acsh,900,800,1900,,0,0,0,no,,,,Accessible,,\nACRL0912,Grab rails at an accessible WC,Sanitary,acrl,870,1150,1250,,0,0,0,yes,,,,Accessible,,\nACSW12,Screen wall 1200 at a toilet door,Partition,rect,1200,100,2100,,0,0,0,no,,,,,,';
+const ACS_LIB_CODES=/^(ACSH0908|ACRL0912|ACSW12)$/;
 /* the whole built-in library: the first page's list and these */
-const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV()+KIT_LIB_CSV+SHOP_LIB_CSV+SLP_LIB_CSV+FIRE_LIB_CSV+VEH_LIB_CSV+RMK_LIB_CSV;/* 495-shop-kit.js */
+const libBuiltIn=()=>DEFAULT_LIB_CSV+SVC_LIB_CSV+SAN_LIB_CSV+EXH_LIB_CSV+ELEC_LIB_CSV+OFC_LIB_CSV+outLibCSV()+KIT_LIB_CSV+SHOP_LIB_CSV+SLP_LIB_CSV+FIRE_LIB_CSV+VEH_LIB_CSV+RMK_LIB_CSV+ACS_LIB_CSV;/* 495-shop-kit.js */

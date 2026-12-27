@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 95 |
+| Rules in use | 96 |
 | Not read (not used) | 1 |
 
 ## Rules
@@ -1485,6 +1485,18 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **App check:** Cubicle internal sizes.
 - **Owner note:**
 
+#### ARC-97 · An accessible shower beside each group of showers
+
+- **Rule:** Where a toilet block has showers, it also has one accessible shower room, at least 1500 x 1500 mm clear inside, on top of the other showers. Joined with an accessible washroom, the room is at least 2000 x 1750 mm clear. It has a shower seat and grab bars, and its door opens outward or slides.
+- **Applies to:** All buildings with showers, but for what the code's own note leaves out: children's toilets, hospital wards, nursing homes, homes for the aged, welfare homes and the living quarters of workers' dormitories. Hostels and dormitories also have a rule for their rooms (cl. 7.6.2: 1 accessible room for every 100 or part), and a purpose-built workers' dormitory has at least one accessible room with such a shower (cl. 7.7.2).
+- **Source:** BCA Code on Accessibility 2025, cl. 5.1.8, 5.1.9 and their Note, p. 62; cl. 5.7.1.1, 5.7.1.2 and 5.7.1.3, p. 74, Figures 51 and 52, pp. 75 and 76; door, cl. 5.8.1.1, p. 78; cl. 7.6.2 and 7.7.2 · https://go.gov.sg/bca-coa2025
+- **Quote:** "Where shower facilities are provided, at least one accessible individual shower facility in accordance with clause 5.7 must be provided at every toilet cluster with shower facilities."; "must have clear internal dimensions of at least 1500 mm by 1500 mm"; "the minimum internal dimensions must be 2000 mm by 1750 mm"; "swing outwards ... or be designed as a sliding/folding door".
+- **Checked:** Read at source, 27 December 2026, and once more on the day it was put in use. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number TOI-11.
+- **Status:** In use
+- **App check:** The planner puts the shower in the accessible washroom of the core, which is large enough for both, or draws a room of its own where there is none. The review names a floor with showers and no accessible one, and one that is too small. Nothing is said of workers' dormitories, wards and the other places of the Note. How far from the showers it may stand is not in the code: the app's 30 m is a starting value.
+- **Caution:** Confirm it with a qualified person for a barracks: the code names hostels, halls of residence and dormitories, not barracks. Cl. 5.1.9 allows an accessible cubicle in the men's and women's showers in its place where a level has two or more groups of showers and one accessible shower room stays. The app does not check seat heights, grab bars, taps, alarm or signs.
+- **Owner note:**
+
 ## Not read
 
 #### ARC-39 · Preschool capacity and outdoor play area
@@ -1574,3 +1586,4 @@ Still not sourced. Do not let the AI fill these from general knowledge.
 - 27 Dec 2026 · App check lines of ARC-71, ARC-73, ARC-76, ARC-77 and ARC-80 made to say what the app does and does not check, after a second reading beside the drafts. No rule changed.
 - 27 Dec 2026 · App check line of ARC-48: how the app reads the name of a room, after out-patient waiting, drafting areas, fast food, supermarkets, department stores, car parks and apartments were found to be counted by another line, and workshops as shops. No rule changed.
 - 27 Dec 2026 · ARC-81 to ARC-96 added (one stair in long-stay serviced apartments and in high-hazard factories; how many people hotel rooms, lounges, halls, bars, kitchens, workshops, plant rooms, wards, sports rooms, showrooms and public spaces count for), approved by the owner for use; read by an AI, not by a professional. Barracks keep 4.2 m2 a person. Drafts FIR-26 to FIR-41 in docs/rules-drafts/fire-second.md.
+- 27 Dec 2026 · ARC-97 added (an accessible shower beside each group of showers), approved by the owner for use; read by an AI, not by a professional. Draft TOI-11 in docs/rules-drafts/toilets-and-one-stair.md. Read again at source: the Note under cl. 5.1.9 leaves out wards, nursing homes and the living quarters of workers' dormitories, which the draft had missed. It was built as ARC-81 on a branch of its own; that number is now a rule for serviced apartments.
