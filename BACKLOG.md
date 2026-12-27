@@ -464,5 +464,6 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 - [ ] **Four stairs in a two-storey school** and long corridors round a loop core: about 100 m2 left over on L1 where a lecture theatre stands beside it.
 - [ ] **Planning an exact list with people who sleep takes about twice as long as before the toilets were counted,** as the floor is planned again with smaller toilets where a room is left out. On a busy computer one plan_floor of 41 rooms comes near the 15 seconds a proposal may take.
 - [ ] **All consultants on a 20-storey or a U-shaped office take 3 to 8 minutes** on a busy computer, most of it drains and the clash check.
-- [ ] **A camp for 400 typed as a sentence loses 8 of 230 dining seats** (222 drawn), and a camp for 100 with an auditorium 9 of 25 classroom seats, since toilets by the people make the core wider. Check s-camp-exits fails on it.
+- [x] **A camp for 400 typed as a sentence loses 8 of 230 dining seats**: only in the check, which let the app try one size. The search a person gets draws 234 of 230 (28 Dec 2026).
+- [ ] **A camp for 100 with an auditorium, typed, loses 9 of 25 classroom seats**, since toilets by the people make the core wider.
 - [ ] **A hostel for 200 typed as a sentence sometimes has one bedroom on a floor with no window** (check s-sleep-hostel): which sizes are tried depends on how fast the computer is.
