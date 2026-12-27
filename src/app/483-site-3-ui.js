@@ -158,7 +158,7 @@ $('#ctxmenu').addEventListener('click',e=>{const b=e.target.closest('[data-cm^=b
 /* what belongs to one building is done inside it */
 const blkNot=t=>toast(`Open a block to do this: ${t} belong to one building`);
 {const f=setTool;setTool=function(t){if(S&&S.blocks&&/^(trunk|beam|carp|walltype)$/.test(t)){blkNot({trunk:'services',beam:'beams',carp:'fittings',walltype:'wall types'}[t]);t='select'}return f(t)}}
-{const f=enterRoof;enterRoof=function(){if(S&&S.blocks)return blkNot('roof and plant');return f()}}
+{const f=enterRoof;enterRoof=function(){if(S&&S.blocks)return blkNot('roof and plant');return f.apply(this,arguments)}}
 {const f=stepFloor;stepFloor=function(d){if(S&&S.blocks)return toast('Open a block to go up and down its floors');return f(d)}}
 {const f=setNorth;setNorth=function(v,o){if(curTab&&curTab.inSite&&!(o&&o.force)){drawNorth();return(!o||!o.quiet)&&toast('North is set on the site: every block takes it from there')}return f(v,o)}}
 /* phone: what is done most to a block, in one bar over the plan */
