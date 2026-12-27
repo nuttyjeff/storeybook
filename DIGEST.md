@@ -2,7 +2,7 @@
 
 Newest first. One entry per unattended run.
 
-## 27 Dec 2026, 21:20 Singapore time (evening, owner in the conversation)
+## 27 Dec 2026, 21:00 Singapore time (evening, owner in the conversation)
 
 - **Merged to main (not live): PR 110, the second part of 6.1.0.** The wall between two rooms drags; exact room lists and an honest "Finished" for a linked AI; columns out of stairs; a closed fence becomes the plot.
 - **Tested here:** all 13 groups. Two real faults found and mended before the merge (a water pipe through a drain; tree crowns over the boundary). Speed: large plans too slow on this overloaded machine, page load 0.40 s against a limit of 4 s but slower than last time. The owner's PC has not reported on this version. The opening scene was left out. GitHub did not test it.
