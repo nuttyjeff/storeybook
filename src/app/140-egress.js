@@ -84,7 +84,7 @@ function egressCompute(lite,src){
     /* pointInPoly, with the sides that cross a row worked out once for the row */const P0=r.pts;for(let j=j0;j<=j1;j++){const y=CY(j),X=[];for(let a=0,z=P0.length-1;a<P0.length;z=a++)if((P0[a][1]>y)!==(P0[z][1]>y))X.push((P0[z][0]-P0[a][0])*(y-P0[a][1])/(P0[z][1]-P0[a][1])+P0[a][0]);if(X.length)for(let i=i0;i<=i1;i++){const k=j*GW+i;if(!walk[k])continue;const x=CX(i);let c=false;for(let a=0;a<X.length;a++)if(x<X[a])c=!c;if(!c)continue;cells++;if(dist[k]<INF){reach=true;if(dist[k]>mx){mx=dist[k];mxXY=[CX(i),CY(j)]}}}}
     if(!cells)return null;const miss=cells&&!reach;if(reach&&mx>worst){worst=mx;worstXY=mxXY}if(miss)unreached++;
     return{id:r.id,name:r.name||'Room',mx:reach?mx:INF,reach,fail:!reach||mx>cfg.travel};}).filter(Boolean);
-  if(lite)return{cfg,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};
+  if(lite){const R={cfg,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached};if(lite==='field'){/* the walk from any place, the nearest walkable cell within three steps (Infinity where there is none), and how much of the floor is over a walk */R.at=(x,y)=>{const i0=Math.floor((x-gx0)/c),j0=Math.floor((y-gy0)/c);let b=INF;for(let r=0;r<4&&b===INF;r++)for(let j=j0-r;j<=j0+r;j++)for(let i=i0-r;i<=i0+r;i++)if(i>=0&&j>=0&&i<GW&&j<GH&&dist[j*GW+i]<b)b=dist[j*GW+i];return b};R.over=m=>{let n=0;for(let k=0;k<N;k++)if(dist[k]<INF&&dist[k]>m)n++;return n}}return R}
   /* heatmap image */
   const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d'),img=ctx.createImageData(GW,GH),px=img.data;
   const lim=cfg.travel;

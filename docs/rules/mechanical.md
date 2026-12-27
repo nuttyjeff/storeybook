@@ -172,7 +172,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** Explanation: "shall be provided for each rising main on every floor above the ground, including the 1st storey, every basement floor and on the roof for"
 - **Checked:** Read at source, 26 December 2026. The sentence goes on in the page as running text. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-18.
 - **Status:** In use
-- **App check:** Each rising main has a landing valve on every storey it passes, and on a roof that is drawn. The review names a storey without one.
+- **App check:** Each rising main has a landing valve on every storey it passes, and the review names a storey without one. The valve on the roof is said in the notes, not drawn.
 - **Caution:** Cl. 6.2.2c.(1) asks for the first storey valve only where part of that storey is more than 38 m from the breeching inlet; the explanation is wider.
 - **Owner note:**
 
