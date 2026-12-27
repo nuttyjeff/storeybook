@@ -250,9 +250,17 @@ function floorPlate(){
   /* least recently used goes first, so a tall building (one outline per floor) does not empty the cache on every build */
   const hit=PLATES.get(key);if(hit){PLATES.delete(key);PLATES.set(key,hit);PLATE_HOW=hit.how;return hit}
   let polys=null;try{polys=plateExact(rooms,walls,doors,gap)}catch(e){polys=null}
-  if(polys)polys.how='exact';else{try{polys=plateUnion(rooms,walls,gap)}catch(e){polys=null}if(polys)polys.how='union'}if(!polys){polys=plateGrid(rooms,walls,doors,gap);polys.how='grid'}if(courts.length){const h=polys.how;polys=plateCourts(polys,courts);polys.how=h}
+  if(polys)polys.how='exact';else{try{polys=plateUnion(rooms,walls,gap)}catch(e){polys=null}if(polys)polys.how='union'}if(!polys){polys=platePieces(rooms,walls,doors,gap)||plateGrid(rooms,walls,doors,gap);polys.how='grid'}if(courts.length){const h=polys.how;polys=plateCourts(polys,courts);polys.how=h}
   PLATE_HOW=polys.how;if(PLATES.size>=PLATE_MAX)PLATES.delete(PLATES.keys().next().value);PLATES.set(key,polys);return polys;
 }
+/* a site of many blocks: things farther apart than the outline can close belong to different pieces, and each piece is worked out by itself. A block that is the same on another floor, or at another
+   height, is then known already: of a floor with nine blocks where one differs, one is worked out again. Only for floors of many rooms, so that a small plan keeps the outline it had */
+const PLATE_PART=new Map(),PLATE_ROOMS=300;
+function platePieces(rooms,walls,doors,gap){if(rooms.length<PLATE_ROOMS)return null;const far=gap+400,I=[...rooms.map(o=>({o,k:0,b:bboxPts(o.pts)})),...walls.map(o=>({o,k:1,b:bboxPts(o.pts),g:1})),...doors.map(o=>{const r=Math.hypot(+o.w||0,+o.d||0)/2;return{o,k:2,b:{x0:o.x-r,y0:o.y-r,x1:o.x+r,y1:o.y+r}}})];if(walls.some(w=>w.spline||w.bulge)||I.some(q=>!isFinite(q.b.x0+q.b.y0+q.b.x1+q.b.y1)))return null;
+  /* things nearer than that are of one piece: each is looked up in the cells round it */const up=I.map((_,i)=>i),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},C=4000,cell=new Map();I.forEach((q,i)=>{const b=q.b;for(let x=Math.floor((b.x0-far)/C);x<=Math.floor((b.x1+far)/C);x++)for(let y=Math.floor((b.y0-far)/C);y<=Math.floor((b.y1+far)/C);y++){const k=x+','+y,L=cell.get(k);if(!L){cell.set(k,[i]);continue}L.forEach(j=>{const a=I[j].b;if(a.x0<=b.x1+far&&a.x1>=b.x0-far&&a.y0<=b.y1+far&&a.y1>=b.y0-far)up[root(i)]=root(j)});L.push(i)}});
+  const M=new Map();I.forEach((q,i)=>{const r=root(i);if(!M.has(r))M.set(r,{L:[]});M.get(r).L.push(q)});const G=[...M.values()];
+  if(G.length<2)return null;const out=[];G.forEach(g=>{const of=k=>g.L.filter(q=>q.k===k).map(q=>q.o),R=of(0),W=of(1),D=of(2);if(!R.length&&!W.length)return;const key=JSON.stringify([R.map(r=>[r.pts,r.nowall?1:0]),W.map(w=>[w.pts,w.th,w.closed?1:0]),D.map(d=>[d.x,d.y,d.w,d.d,d.r,d.shape,d.a]),P.wall,gap]);let p=PLATE_PART.get(key);
+    if(p)PLATE_PART.delete(key);else{try{p=plateExact(R,W,D,gap)}catch(e){p=null}if(!p)try{p=plateUnion(R,W,gap)}catch(e){p=null}if(!p)p=plateGrid(R,W,D,gap)}if(PLATE_PART.size>=120)PLATE_PART.delete(PLATE_PART.keys().next().value);PLATE_PART.set(key,p);out.push(...p)});return out.length?out:null}
 /* Exact outline for plans whose walls, rooms and openings are all square to the axes (most plans). Everything is kept as rectangles on
    grids whose lines are the plan's own coordinates, so no length is rounded:
      M  = rooms, their walls, free walls, doors and columns            (grid of the faces)

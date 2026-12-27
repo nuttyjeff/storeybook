@@ -1,7 +1,7 @@
 /* ================= a condominium from a sales kit: what more the form may say =================
    Cars in the open, a layout round a court or a pool, levels of the land, the ground floor's own walls, a deep roof edge, and the height of a shared room. Each is a value like the others:
    taken or refused by 590-kit-f-req.js, shown on the page and in the brief with its page, and handed to the drawing (591-kit-l-land.js, 591-kit-m-look.js). */
-const KSK_LAY={rows:'In rows',court:'Round a court or a pool'},KSK_WALL={brick:'Brick',stone:'Stone',render:'Plain render',precast:'Precast concrete',timber:'Timber slats',metal:'Metal',glass:'Glass',same:'As the floors above'};
+const KSK_LAY={rows:'In rows',court:'Round a court or a pool'},KSK_WALL={brick:'Brick',stone:'Stone',render:'Plain render',precast:'Precast concrete',timber:'Timber slats',metal:'Metal',glass:'Glass',mesh:'Perforated metal panels',same:'As the floors above'};
 Object.assign(KSK_F.total,{layout:['o','The blocks stand',KSK_LAY],round:['t','Round what',70]});KSK_F.parking.surface=['i','Car lots in the open',0,5000];
 Object.assign(KSK_F.look,{ground_facade:['o','Ground floor walls',KSK_WALL],ground_colour:['h','Ground floor colour'],roof_edge:['mm','Roof edge reaches out',0,4000]});KSK_F.fac.height=['mm','Height',2200,20000];
 RQ_KEYS.facts+=' layout round';RQ_KEYS.site+=' levels';RQ_KEYS.look+=' ground_facade ground_colour roof_edge';
