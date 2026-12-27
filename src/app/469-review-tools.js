@@ -9,7 +9,7 @@
    The tools: {"do":"desks_clear"} (463-struct-f-desks.js) and {"do":"tanks_pumps"}, below. */
 var REVIEW_CHECKS=REVIEW_CHECKS||[];
 /* pieces: more pieces of left-over space on a floor than this are pointed out, and one narrower than narrow (mm clear). beds: people who share one WC, one shower and one basin, until the owner
-   has decided on docs/rules-drafts/sleeping-sanitary.md */
+   has decided on TOI-06 in docs/rules-drafts/toilets-and-one-stair.md */
 const FIN={pieces:2,narrow:2000,beds:15};
 const finSpare=r=>/^(?:flexible|spare|left-?over)(?: space| room)?(?: \d+)?$/i.test(String(r.name||'').trim()),finMany=(n,one,many)=>`${n} ${n===1?one:many||one+'s'}`,finAnd=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];
 /* how wide a space is: the width of the rectangle with its area and its outline, less the walls. An L of one width gives that width */
