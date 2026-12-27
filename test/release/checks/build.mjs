@@ -1,6 +1,6 @@
 /* layer 1: build integrity */
 import {execSync,spawnSync} from 'child_process';import fs from 'fs';import path from 'path';import {ROOT,OUT,appVersion,row} from '../lib.mjs';
-import {cases as keepCases} from '../model/keep-plans.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';
+import {cases as keepCases} from '../model/keep-plans.mjs';import {hallCases} from '../../tools/halls-suite.mjs';import {cases as homesCases} from '../../tools/homes-rules.mjs';import {cases as shellCases} from '../../tools/shell-suite.mjs';import {cases as floorCases} from '../../tools/floors-keep.mjs';import {cases as readCases} from '../../tools/brief-reads.mjs';import {cases as linkedCases} from '../../tools/linked-ai.mjs';import {cases as finishCases} from '../../tools/finish-suite.mjs';import {cases as numCases} from '../../tools/numbers-sheets.mjs';
 export const name='build';
 export async function run(){
   const R=[];const ver=appVersion();
@@ -39,6 +39,8 @@ export async function run(){
   try{for(const c of await keepCases())R.push(row('b-keep-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-keep','the model of a plan and its copies runs',false,String(e&&e.message||e)))}
   /* the shell of a planned building, its sheets and how a large plan is kept (24 trial buildings, 26 Dec 2026) */
   try{for(const c of shellCases())R.push(row('b-shell-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-shell','the checks of the building shell run',false,String(e&&e.message||e)))}
+  /* beams by their span, heights, halls, stages and what stands in a room (24 buildings judged, 27 Dec 2026) */
+  try{for(const c of hallCases())R.push(row('b-hall-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-hall','the checks of structure and halls run',false,String(e&&e.message||e)))}
   /* numbers, schedules and exports that came out wrong once (26 Dec 2026), on the real app in node */
   try{for(const c of numCases())R.push(row('b-num-'+c.id,c.name,c.ok,c.d))}catch(e){R.push(row('b-num','the checks of numbers and exports run',false,String(e&&e.message||e)))}
   /* the rules for homes reach nothing but homes (owner, 26 Dec 2026) */
