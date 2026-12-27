@@ -1,0 +1,2 @@
+/* test hook for a condominium drawn from the form (590-kit-c-draw.js) */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{kitAll:(f,p)=>{const R=kitAll(f,p);return{log:R.log,notes:R.D.notes}},kitDraw:f=>kitDraw(f),kitWords:t=>kitFromWords(t),kitState:()=>({step:S.bld.kitd&&S.bld.kitd.step,say:AI.pending&&AI.pending.say||'',guess:kitGuesses().length,marks:S.objs.filter(o=>o.guess===1).length})});

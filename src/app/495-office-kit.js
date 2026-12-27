@@ -10,7 +10,7 @@ function starOutline(o){const G=starGeo(o),p=[];G.A.forEach(t=>{const n=t+60;p.p
     /* the hollow a person sits in: from this arm's side round to the next one's, part of a circle */const r=520,h=(G.a+r)/(Math.sqrt(3)/2);for(let i=0;i<=8;i++){const f=(i/8*2-1)*Math.PI/6;p.push(G.at(n,h-r*Math.cos(f),r*Math.sin(f)))}});return p}
 const starBody=o=>{const G=starGeo(o);return G.A.map(t=>[G.at(t,0,-G.a),G.at(t,G.R,-G.a),G.at(t,G.R,G.a),G.at(t,0,G.a)])};
 /* a rug, a bed or a patio says nothing on the plan unless the user labels it */
-const kitQuiet=o=>isRug(o)||/^x(fern|bed|patio|step|cafe)$/.test(o.shape||'');
+const kitQuiet=o=>isRug(o)||cfQuiet(o)/* 497-condo-a-parts.js */||/^x(fern|bed|patio|step|cafe)$/.test(o.shape||'');
 function kitSVG(o){const w=o.w,d=o.d,hw=w/2,hd=d/2,P=p=>'M'+p.map(q=>q[0].toFixed(0)+' '+q[1].toFixed(0)).join('L');
   if(isStar(o)){const G=starGeo(o);return`<path class="b" d="${P(starOutline(o))}Z"/><path class="d" d="${G.A.map(t=>P([G.c,G.at(t,G.R-120,0)])).join('')}"/>`}
   if(isRug(o)){const c=/^RUGR/.test(o.code);return c?`<ellipse class="b" rx="${hw}" ry="${hd}" style="fill-opacity:.35"/><ellipse class="d" rx="${hw*0.86}" ry="${hd*0.86}"/>`:`<rect class="b" x="${-hw}" y="${-hd}" width="${w}" height="${d}" style="fill-opacity:.35"/><rect class="d" x="${-hw+90}" y="${-hd+90}" width="${w-180}" height="${d-180}"/>`}

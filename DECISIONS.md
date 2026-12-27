@@ -4,7 +4,16 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **26 Dec 2026 · KT1. Should StoreyBook offer to read the pictures of a sales kit itself, for money?**
+  - **What it is.** A sales kit is a developer's brochure for a condominium. Many are pages of pictures with few words. StoreyBook reads the words by itself, free. A picture needs an AI, or the person typing.
+  - **Where it shows.** Start card, From a sales kit, then My own AI. Today that page helps the person take chosen pages to their own AI and bring the answer back. StoreyBook sends nothing.
+  - **Why it came up.** In the first real kit tried, every plan, table and chart is a picture. By itself StoreyBook found the types of home with their areas and nothing about stacks, storeys or parking. A person with no AI of their own must type the rest.
+  - **A. Leave it as it is (recommended for now).** Costs nothing to run and no kit passes through us. Someone with no AI types in about 40 numbers and drags a box over each room.
+  - **B. A paid button, "Read these pages for me".** The chosen pages go through StoreyBook's own service to the AI provider, and the same form comes back. How it would be built: the page picker, form and checks that exist now; one new address on the existing service that takes at most 30 page pictures at a time, with the same passcode, spending limits and daily caps as the other paid calls; nothing stored; a price shown and agreed before each reading; the answer cleaned the same way as a pasted one. The cost for one kit has not been measured, because no paid call was made.
+  - **Risk.** Kits are often marked confidential, and with B they would pass through our service to a third party. That needs plain words on the page and your agreement to the terms. It also spends your money until people pay for it.
+  - **Changing later.** Either way can be changed at any time. B adds to A and replaces nothing.
+  - **Why A first.** Try two or three more kits with the free way. If people get stuck at the pictures, B is worth its cost.
+  - **Meanwhile.** A is built. B is only described here.
 
 ## Answered
 
