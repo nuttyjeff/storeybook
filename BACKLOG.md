@@ -446,10 +446,12 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 
 - **Lifts and fire (from ws/k4, 27 Dec 2026).** Fire lifts are drawn 10 to 17 m from the stair, MEC-11 allows 5 m: rearrange the core, then check it. Buildings drawn to their plot with open floors still place lifts by distance and not by people. SCDF's table of March 2026 counts guest rooms of hotels, boarding houses and serviced apartments; the app counts nobody there.
 - Barracks with men and women: a separate wing or stair for each when both sleep on one floor, as an exact field (trial 3, building 04). No rule asks for it; the person says it.
+- **The planner is slow, and a linked AI's design is stopped after 15 seconds.** An eight-storey office for 600 takes about three minutes on a busy four-core machine (28 Dec, main and the linked-AI batch alike), and on a slow computer a linked AI is told "it took longer than 15 seconds. Ask for a smaller building". Measure where the time goes; reuse floors that are the same; plan in parts without a clock limit, or in a worker; a limit on work, not on time. For people on office laptops this matters more than on a fast PC.
+- **Facts are not faults:** the Review list shows people lines such as "Seats beside the floor area ... A fact, not a target". They are for consultants and linked AIs: keep them out of the list a person reads (seen on the sample office, 28 Dec).
 
 ### Left over from the lifts (27 December 2026)
 
-- [ ] **The fire lifts stand too far from the stairs.** Rule MEC-11 allows 5 m from a fire lift door to an exit stair door (10 m on the ground floor), and in every core the planner draws for a building over 24 m the plant or toilet column stands between them, so it is about 10 to 17 m. No check says so yet. The core needs a lift column beside a stair, both doors on the same side, before a check is added.
+- [x] **The fire lifts stand too far from the stairs** (28 Dec 2026: above 24 m they stand beside the first stair, and the review measures the 5 m). Rule MEC-11 allows 5 m from a fire lift door to an exit stair door (10 m on the ground floor), and in every core the planner draws for a building over 24 m the plant or toilet column stands between them, so it is about 10 to 17 m. No check says so yet. The core needs a lift column beside a stair, both doors on the same side, before a check is added.
 - [ ] **A core holds one row of lifts, six at most.** A second group, or two rows facing each other, is only said in words.
 - [ ] **A building laid out to its plot with open floors** (493-civic-form.js) still places its lifts by distance, 45 m apart, and not by the number of people.
 - [ ] **A long core leaves gaps in the fire protection.** With five lifts on 40 x 24 m one exit door of the ground floor gets no hose reel within 5 m (MEC-43), and on 44 x 26 m the farthest part of a floor is 21.5 m from an extinguisher (MEC-52 allows 15 m). It was so before when five were asked for; now such cores are more common. The review says it.
@@ -457,7 +459,7 @@ Found while five sets of fixes were joined; none loses work. Made-up examples.
 
 ### Left over from the join of floors, halls, toilets, lifts and blocks (27 December 2026)
 
-- [ ] **Lots under a building do not go in between its columns.** The column lines are set for the rooms above, often 6 to 8 m apart, and an aisle needs 6.6 m clear. A basement of 38 x 30 m then takes 2 to 14 lots of the 40 asked for. The answer says how many. Set the column lines for the car park where one is asked for (such as 8.4 m), and carry them up.
+- [x] **Lots under a building do not go in between its columns** (28 Dec 2026: the column lines follow the cars, decision CP1). The column lines are set for the rooms above, often 6 to 8 m apart, and an aisle needs 6.6 m clear. A basement of 38 x 30 m then takes 2 to 14 lots of the 40 asked for. The answer says how many. Set the column lines for the car park where one is asked for (such as 8.4 m), and carry them up.
 - [ ] **A shower room over a cafe** stays there on some floors, where every other place loses desks. The answer names it and the review calls it a must-fix (SVC-D21).
 - [ ] **A U-shaped office** still has its two rising mains through a beam, as no stair and no corridor beside one has a clear place, and columns in the way of two doors.
 - [ ] **A narrow deep building (12 x 34 m)** gives 78 m2 to its lobby and leaves a meeting room of L1 out. The part of the lobby behind the first 6 m could be that room, with a way beside it.
