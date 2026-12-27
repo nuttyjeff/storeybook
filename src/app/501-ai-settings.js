@@ -37,7 +37,7 @@ const AI_SEL=new Set(['do','cmd','command','id','ids']);
 /* a setting asked for on something that has it by another way */
 const aiSetHint=(o,k)=>o.t==='room'&&/^(w|d|h|width|depth)$/.test(k)?'a room\'s size is changed by reshape_room, which takes its doors, furniture and neighbours along':'';
 /* one value, read. {v} or {bad: why} */
-function aiSetVal(r,v){if(r.t==='yes')return typeof v==='boolean'?{v}:/^(true|yes|on|1)$/i.test(String(v))?{v:true}:/^(false|no|off|0)$/i.test(String(v))?{v:false}:{bad:`${r.k} must be true or false`};
+function aiSetVal(r,v){if(r.t==='any')return{v};if(r.t==='yes')return typeof v==='boolean'?{v}:/^(true|yes|on|1)$/i.test(String(v))?{v:true}:/^(false|no|off|0)$/i.test(String(v))?{v:false}:{bad:`${r.k} must be true or false`};
   if(r.t==='num'){const n=v===null||v===''||typeof v==='boolean'?NaN:+v;if(!isFinite(n)||n<r.lo||n>r.hi)return{bad:`${r.k} must be a number from ${fmt(r.lo)} to ${fmt(r.hi)}`};return{v:r.whole?Math.round(n):n}}
   if(v===null||typeof v==='object')return{bad:`${r.k} must be text`};const t=String(v).replace(/\s+/g,' ').trim().slice(0,r.n);return!t&&r.k==='name'?{bad:'a name needs at least one letter'}:{v:t}}
 /* put the settings of a command on one thing. {did: what changed, same: what was so already, no: what was not done, and why} */
