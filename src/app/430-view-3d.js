@@ -331,7 +331,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   if(fIn){fIn.fix.forEach(f=>f());delete group.userData.facIn}
   /* windows in a wall that a glass outside stands in for are not drawn (460-facade-windows.js) */const noWin=fPl.length&&!xr?facGlassWins(S.bld,fLv,fPl,/* the homes facade puts its own window in front of each (498-outside-c-homes.js) */bldView?k=>facAllGlass(k)||isHomesFac(k):null):new Set();
   if(fHome.length)doors.forEach(d=>{if(noWin.has(d.id)&&atHome(d.x,d.y))noWin.delete(d.id)});if(fIn&&fIn.hide)fIn.hide.forEach(id=>noWin.add(id));
-  if(gDrop&&LY('walls'))facBelow(group,gDrop,S.bld,lvW,mat);if(fxW&&WALK.on&&!WALK.roof&&LY('walls')){fxAround(group,S.bld,lvW,levelStack(S.bld)[lvW].ftf,mat);fxSky(group)}
+  if(gDrop&&LY('walls'))facBelow(group,gDrop,S.bld,lvW,mat);if(fxW&&WALK.on&&!WALK.roof&&LY('walls')){fxAround(group,S.bld,lvW,levelStack(S.bld)[lvW].ftf,mat);fxSky(group)}else if(!sub&&WALK.on&&!WALK.roof)fxSky(group);
   /* sky gardens and truss bridges (496) */if(!sub&&wallH>0&&hasOpen3D(S.objs))openRooms3D(group,S.objs.filter(visible),skinPlate(),T3.facCache=T3.facCache||{},wallH,S.bld?+S.bld.slab||200:200,fk);
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
@@ -345,7 +345,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   // furniture
   const showCeil=wallH>=ceilH-5;
   /* walking: a ceiling overhead, open where a stair or lift goes up */
-  if(!sub&&WALK.on&&!WALK.roof&&S.bld&&P.wall3d==='full'){const li=S.bld.levels.indexOf(bldLevel(S)),floorCeil=S.oc!==1;const ups=S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,li));const cm=stdMat({color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1});
+  if(!sub&&WALK.on&&!WALK.roof&&S.bld&&P.wall3d==='full'){const li=S.bld.levels.indexOf(bldLevel(S)),floorCeil=S.oc!==1;const ups=S.objs.filter(o=>isCore(o)&&coreUp(S.bld,o,li));if(!fxW)warmFloor(group,rooms,ups,ceilH,sofH);const cm=stdMat({color:new THREE.Color(dark?'#3a4048':'#f3f4f5').convertSRGBToLinear(),side:THREE.DoubleSide,roughness:1});
     floorPlate().forEach(poly=>{const sh=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh,ups,poly);/* a room that is open to the soffit, or whose own false ceiling is higher, has no floor ceiling over it */fcHoles(sh,ceilH,sofH);const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,cm);m.position.y=ceilH*s;m.userData.noExport=true;/* a plan with open ceilings has no ceiling over the whole floor */if(floorCeil)group.add(m);
       /* the floor above, seen through a stair opening */const sh2=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]*s,-p[1]*s)));coreHoles(sh2,ups,poly);const g2=new THREE.ShapeGeometry(sh2);g2.rotateX(-Math.PI/2);const m2=new THREE.Mesh(g2,cm);m2.position.y=(levelStack(S.bld)[li].ftf-2)*s;m2.userData.noExport=true;group.add(m2)})}
   /* sun study: an invisible ceiling that still casts a shadow, so the interior is lit only through window and door openings and not from an open top. Stair and lift shafts stay open to the sky. */
@@ -387,7 +387,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
           const left=add(new THREE.BoxGeometry(Math.max(1,oh)*s,dh*s,32*s),dm,-oh/2,dh/2,pz),right=add(new THREE.BoxGeometry(Math.max(1,oh)*s,dh*s,32*s),dm,oh/2,dh/2,pz);
           const ds0=T3.doorState[o.id],s0=ds0&&ds0.s!=null?ds0.s:(ds0&&ds0.open?1:0);
           left.position.x=(-oh/2-s0*slide)*s;right.position.x=(oh/2+s0*slide)*s;
-          T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide};if(!sub&&T3.fw)fwLift(o,g,{THREE,mat,s,dark},oh,dh)}
+          /* they slide: mergeItemGroup made one still piece of the two */left.userData.moves=right.userData.moves=1;T3.liftPiv[o.id]={left,right,lx:-oh/2,rx:oh/2,slide};if(!sub&&T3.fw)fwLift(o,g,{THREE,mat,s,dark},oh,dh)}
         else box(-hw,hd-t,hw,hd,0,full,cm)}}
     else if(isDev(o)){devModel(o,g,{THREE,mat,s,dark},ceilH,sofH)}
     else if(isRiser(o)){svcRiserModel(o,g,{THREE,mat,s,dark},sofH,sub?ftfH:null,lvI)}

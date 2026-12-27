@@ -1,0 +1,6 @@
+/* ================= more furniture for a home and for the shared rooms of a block, in the library =================
+   Drawn in 495-home-f-lounge.js. The sizes are drawing defaults, not product sizes and not from a code */
+libAdd(['HSOL28,Corner sofa 2800 x 2000,Lounge,hjlso,2800,2000,780,,5,0,0,no,,,,Home,,','HLCH08,"Lounge chair, round back 780 x 780",Lounge,hjlch,780,780,760,,1,0,0,no,,,,Home,,','HOTT06,Round stool 550,Lounge,hjott,550,550,420,,1,0,0,no,,,,Home,,','HSTB05,Round side table 450,Lounge,hjstb,450,450,520,,0,0,0,no,,,,Home,,',
+  'HBAR30,Bar counter with stools 3000 x 1100,Pantry,hjbar,3000,1100,1050,,4,0,0,no,,,,Home,,','HPND12,"Hanging lamps over a table 1200",Lounge,hjpnd,1200,400,2700,,0,0,0,yes,,,,Home,,','HSHF24,Lit display shelves 2400 x 400,Storage,hjshf,2400,400,2400,,0,0,0,no,,,,Home,,',
+  'HTVS14,TV on a stand 1400 x 400,Lounge,hjtvs,1400,400,1300,,0,0,0,no,,,,Home,,','HART12,Framed picture on a wall 1200,Lounge,hjart,1200,60,1900,,0,0,0,yes,,,,Home,,'],
+  'More furniture was added to the library, under Home: a corner sofa, lounge chairs, round stools and side tables, a bar counter with stools, hanging lamps, lit shelves, a TV on a stand, framed pictures');

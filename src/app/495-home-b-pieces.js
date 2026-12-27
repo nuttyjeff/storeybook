@@ -5,10 +5,10 @@
      vanity          b: basins, mc: mirror 'cabinet' or 'plain', fc, tc
      wardrobe        dr: sliding, swing, glass, open, fc        shower  dr: door, fixed, corner        bed, sofa, curtain  fc: the cloth
    Sizes and colours are drawing defaults and starting values. The older pieces (495-home-kit.js, 495-sleep-kit.js) stay as they were. */
-const HJ_UNIT={sink:'sink',hob:'hob with hood',hob_oven:'hob with the oven under it',base:'cabinet',drawers:'drawers',fridge:'fridge',oven:'tall unit with ovens',tall:'tall cabinet',washer:'washer under the top',dishwasher:'dishwasher',wine:'wine cooler under the top',corner:'corner, closed',gap:'nothing'},HJ_TALL=/^(fridge|oven|tall)$/,
-  HJ_DEF={sink:900,hob:800,hob_oven:800,base:600,drawers:600,fridge:750,oven:600,tall:600,washer:620,dishwasher:600,wine:400,corner:600,gap:600};
+const HJ_UNIT={sink:'sink',hob:'hob with hood',hob_oven:'hob with the oven under it',base:'cabinet',drawers:'drawers',fridge:'fridge',oven:'tall unit with ovens',tall:'tall cabinet',display:'tall lit cabinet with glass doors',washer:'washer under the top',dishwasher:'dishwasher',wine:'wine cooler under the top',corner:'corner, closed',gap:'nothing'},HJ_TALL=/^(fridge|oven|tall|display)$/,
+  HJ_DEF={sink:900,hob:800,hob_oven:800,base:600,drawers:600,fridge:750,oven:600,tall:600,display:600,washer:620,dishwasher:600,wine:400,corner:600,gap:600};
 const HJ_COL={fc:'#ded7cc',tc:'#b7b0a5',sp:'#cfc9bf',wood:'#b3987a',cloth:'#cbc3b7',dark:'#33373b'},HJ_DOORS={hjwrd:['sliding','swing','glass','open'],hjshw:['door','fixed','corner']};
-const HJ_RE=/^hj(run|isl|van|wc|shw|wrd|bed|bst|sof|cof|tvu|rug|din|dsk|bal|cur|lmp)$/;
+const HJ_RE=/^hj(run|isl|van|wc|shw|wrd|bed|bst|sof|cof|tvu|rug|din|dsk|bal|cur|lmp|lso|lch|ott|stb|bar|pnd|shf|tvs|art)$/;
 /* what a piece holds, made safe */
 function hjClean(o){const q=o.jo;if(!q||typeof q!=='object'||Array.isArray(q)||!HJ_RE.test(o.shape||'')){delete o.jo;return}const n={};['fc','tc','sp'].forEach(k=>{const c=fxHex(q[k]);if(c)n[k]=c});
   if(o.shape==='hjrun'){if(Array.isArray(q.u)){const u=q.u.slice(0,16).filter(z=>Array.isArray(z)&&HJ_UNIT[z[0]]&&fxInt(z[1],100,4000)).map(z=>[z[0],Math.round(z[1])]);if(u.length)n.u=u}if(q.wc===0||q.wc===1)n.wc=q.wc}
