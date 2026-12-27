@@ -3,9 +3,17 @@
    lifts in the middle: 10 to 17 m. Where the law asks for fire lifts the lifts now stand next to the first stair, whose door opens to the same corridor as the lift lobby, with the lobby's door at
    the stair's end of it. The stairs stay at the ends, as far apart as ARC-45 asks.
      fireLiftOrder(mid, xs, gap)   the parts of such a core from the first stair on
+     liftFace(n, cd)               may n lifts stand in two rows that face each other in a core cd deep; liftFaceRooms draws them. Six in one row took 14.6 m of an 8 m deep core, a third of it empty shaft
+                                   behind the cars, on each of 20 storeys; facing they take 8.2 m, and the lobby between them opens to the corridor beside the stair
      fireLiftWalks()               the plan as it stands: for every floor the way from the nearest fire lift to a stair door, {f, m, lim}. Read from the drawing: the edges of the doors, round the corner
                                    of the lobby's door */
 const FLIFT={stair:5000,out:10000,door:550,/* the depth of the lift lobby in such a core, a starting value: with 3,600 the way was 5.3 m */lobby:3000};
+/* w: a row of cars, the lobby, a row of cars. The lobby between two rows is 3,000: a starting value */
+const LIFT_FACE={w:8200,car:2600};
+const liftFace=(n,cd)=>n>=4&&Math.ceil(n/2)*2400+200<=cd;
+function liftFaceRooms(K,c,loop,L){const p=Math.ceil(c.n/2),dep=p*2400+200,yb=loop&&K.y1-dep-K.y0>=1500?K.y1-dep:K.y0,xa=c.x0+LIFT_FACE.car,xb=c.x1-LIFT_FACE.car,row=(n,x,r)=>Array.from({length:n},(_,i)=>['LF2425',x,K.y1-1300-2400*i,r,{}]);
+  L('Lift lobby','lobby',xa,yb,xb,K.y1,'front',null,{at:'start'});L('Lifts','lift',c.x0,yb,xa,K.y1,null,row(p,c.x0+1300,270));L('Lifts','lift',xb,yb,c.x1,K.y1,null,row(c.n-p,c.x1-1300,90));
+  if(yb>K.y0){const one=ahuSvc(K);L(one?'M&E room':'AHU room','svc',c.x0,K.y0,c.x1,yb,'back',one?[]:[yb-K.y0>=2200?['SH2010',c.x0+650,yb-1100,90,{label:'Mechanical riser'}]:['SH2010',c.x0+1150,yb-600,0,{label:'Mechanical riser'}]],{at:'end'})}}
 /* mid: [[kind, width]...] with the lifts in it; xs: stairs past the first two; gap: what is kept beside the lifts for rooms, to keep the end stairs apart. A third stair stands past the toilets, a fourth
    between the lifts and the toilets: never between the toilets and the riser behind the accessible one, which has its door there */
 function fireLiftOrder(mid,xs,gap){const L=[mid.find(c=>c[0]==='lift')].concat(mid.filter(c=>c[0]!=='lift')),n=L.length;[3,1,n,2].slice(0,xs).sort((a,b)=>b-a).forEach(i=>L.splice(Math.min(i,n),0,['stair',ARCH_ST.w]));if(gap>0)L.splice(1,0,['gap',gap]);return L}
