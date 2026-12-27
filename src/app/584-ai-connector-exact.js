@@ -13,7 +13,7 @@ const aicExactAsk=a=>!!(a&&a.brief&&a.brief.rooms_only===true);
 const AIC_EXACT_NOT={answers:'no questions are put for an exact list: put the answer in its own field',land:'draw the land first with propose_changes, site_boundary, or send site'};
 const aicPlanUse=u=>briefSentUse(u);
 /* the fields of a rooms list that go to the planner */
-const aicRoomFor=r=>{const o={};['name','qty','area','size','seats','per','floor','on','zone','closed','height','storeys_high'].forEach(k=>{if(r[k]!=null)o[k]=clone(r[k])});return o};
+const aicRoomFor=r=>{const o={};['name','qty','area','size','seats','per','floor','on','zone','closed','height','storeys_high','vehicle_door','vehicle_door_m'].forEach(k=>{if(r[k]!=null)o[k]=clone(r[k])});return o};
 function aicExactRead(a,who){const b=a.brief||{},no=[],up=aicPlan0().bld.levels.filter(l=>l.kind!=='B').length,c={do:'plan_floor'};
   Object.keys(AIC_EXACT_NOT).forEach(k=>{if(b[k]!=null&&!(Array.isArray(b[k])&&!b[k].length))no.push(`${k}: ${AIC_EXACT_NOT[k]}`)});
   if(!Array.isArray(b.rooms)||!b.rooms.length)no.push('rooms is needed: with rooms_only it is the whole list of rooms');if(!b.use)no.push(`use is needed: ${Object.keys(AIC_USEK).join(', ')}`);if(b.storeys==null)no.push('storeys is needed: how many above ground');
