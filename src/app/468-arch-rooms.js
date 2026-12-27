@@ -32,7 +32,7 @@ function archWide(r,d){if(r.size){const z=r.size,o=[[z[0],z[1]],[z[1],z[0]]].fin
    as its room holds, and always a basin. When such a rule is in use, give {wc, ur, wb} for n people of one side here: archFit draws no more than that, and archPlanG sizes the toilets by it */
 function archWcCount(n,side,use){return null}
 /* the people a floor's toilets are sized for (m2, ARCH_START.wc): whoever works or sleeps there, and of a hall, whose people come for a while, one in five: starting values */
-const archWcFolk=(f,use)=>f.rooms.concat(f.open,f.halls||[]).reduce((a,r)=>a+(r.seats||r.crowd||(r.k==='open'?0:Math.min(20,archOcc(r.name,r.area||10,use)||1)))*(archClear(r.name,r.area||0)||r.k==='dining'||r.crowd||/lecture/i.test(r.name)?0.2:1),0);
+const archWcFolk=(f,use)=>f.rooms.concat(f.open,f.halls||[]).reduce((a,r)=>a+(r.seats||r.crowd||(r.k==='open'?0:Math.min(20,/* a starting count, set by the reading before the fire rules of 27 Dec 2026 */occWas(r.name,r.area||10,use)||1)))*(archClear(r.name,r.area||0)||r.k==='dining'||r.crowd||/lecture/i.test(r.name)?0.2:1),0);
 /* the part of the toilets that is the men's: by the people of the list, half and half when it does not say. 1: men only; 0: women only */
 const archMen=o=>{const m=+(o&&o.men),w=+(o&&o.women);return o&&(o.men!=null||o.women!=null)&&(m||0)+(w||0)>0?(m||0)/((m||0)+(w||0)):0.5};
 /* ---------- which floor ---------- */

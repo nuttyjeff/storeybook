@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 79 |
+| Rules in use | 95 |
 | Not read (not used) | 1 |
 
 ## Rules
@@ -38,8 +38,8 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Quote:** "Classroom ... Others 1.5", "Consultant room 5", "Gymnasium 3.5"; Dormitory 4.2: "or occupant load factor between 3.6m2/person and 4.2m2/person if permitted by the authority having jurisdiction (sleeping area & living area only, excluding toilet, etc.)"; "Hotel, Boarding house, Serviced apartment, Student hostel, Staff hostel/ quarter" 15: "min. 2 persons per room or 15m2/person, whichever OL is higher".
 - **Checked:** Read at source, added. The dormitory and hostel lines read again on 27 Dec 2026 on the live page and in the circular, corrected: the dormitory line said "bedroom area only", and the hostel line was missing.
 - **Status:** In use
-- **App check:** Sum room areas by use on each floor, divide by the factor, store as occupant load; skip non-simultaneous rooms. A lounge, common room or other living room on a floor with a dormitory counts at 4.2. A bedroom of a building named as a hostel or quarters for students or staff counts as the hostel line, and never for fewer than the beds drawn in it. The rooms of a hotel, boarding house or serviced apartment are not counted by it yet. The factor of 3.6 m2 gives more people and may only be used where SCDF allows it: the app does not use it. How the app reads the name of a room: whole words, and the last words of the name say what it is (a training store is a store, a shop office an office). A room of two kinds counts as the one with more people. Everyone who waits in a clinic is an out-patient. A discussion, huddle or briefing room counts as a meeting room, a board room as a conference room, a training or tutorial room as a classroom, a doctor's room as a consultant room, a drawing office as a drafting area, a coffee shop as a cafeteria, a bookshop or minimart as a shop, a barrack or bunk room as a dormitory. A workshop has no figure here: outside offices and shops nobody is counted in it, and the review says so. The words are in src/app/468-arch-occ-lines.js, and test/tools/occ-suite.mjs holds them to this table and to ARC-04.
-- **Caution:** Barracks count as a dormitory, 4.2 m2, by the owner's decision of 27 Dec 2026: the table does not name them. SCDF's hostel line also names hotels, boarding houses and serviced apartments, which are not settled here.
+- **App check:** Sum room areas by use on each floor, divide by the factor, store as occupant load; skip non-simultaneous rooms. A lounge, common room or other living room on a floor with a dormitory counts at 4.2. A bedroom of a building named as a hostel or quarters for students or staff counts as the hostel line, and never for fewer than the beds drawn in it. So do the rooms of a hotel, boarding house or serviced apartment (ARC-83). The factor of 3.6 m2 gives more people and may only be used where SCDF allows it: the app does not use it. How the app reads the name of a room: whole words, and the last words of the name say what it is (a training store is a store, a shop office an office). A room of two kinds counts as the one with more people. Everyone who waits in a clinic is an out-patient. A discussion, huddle or briefing room counts as a meeting room, a board room as a conference room, a training or tutorial room as a classroom, a doctor's room as a consultant room, a drawing office as a drafting area, a coffee shop as a cafeteria, a bookshop or minimart as a shop, a barrack or bunk room as a dormitory. Rooms that are not in this table are in ARC-83 to ARC-96. The words are in src/app/468-arch-occ-lines.js, and test/tools/occ-suite.mjs holds them to this table and to ARC-04.
+- **Caution:** Barracks count as a dormitory, 4.2 m2, by the owner's decision of 27 Dec 2026: the table does not name them. SCDF's hostel line also names hotels, boarding houses and serviced apartments: see ARC-83.
 - **Owner note:**
 
 | Space | m2 for each person |
@@ -65,6 +65,277 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 | Staff office | 10 |
 | Director or manager room | 15 |
 | Drafting area | 5 |
+
+#### ARC-83 · Hotels, boarding houses and serviced apartments: 2 to a room at least
+
+- **Rule:** Count 2 people for each room, or one for every 15 m2 where that is more.
+- **Applies to:** Guest rooms and accommodation units of hotels, boarding houses and serviced apartments. Student and staff hostels have this line already.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · Set out by use in SCDF's circular of 1 September 2025, item 17 and Annex C, in force since 1 March 2026 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1 · https://info.corenet.gov.sg/docs/default-source/scdf-circulars/20250901_circular-amendments-to-fire-code-2023---4th-batch-of-amendments.pdf?sfvrsn=ffc2b8db_1
+- **Quote:** Table: "Hotel, Boarding house, Serviced apartment, Student hostel, Staff hostel/ quarter" 15, "min. 2 persons per room or 15m2/person, whichever OL is higher".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-28.
+- **Status:** In use
+- **App check:** In a building of rooms to sleep in (use: hotel), each bedroom, guest room, suite or serviced apartment counts for the larger of 2 and its area over 15, rounded up; never fewer than the beds drawn in it. Not in barracks or a workers' dormitory, where a bedroom counts at 4.2 (ARC-48).
+- **Caution:** The older table gave a serviced apartment 15 m2 "per unit". For a unit with several bedrooms, "per room" may mean the unit or each bedroom: counting each bedroom is the safe side. The beds are a reading of Cl. 1.4.77, not a line of the table.
+- **Owner note:**
+
+#### ARC-84 · Backpackers' hostels: 3 m2 a person, at most 20 to a room
+
+- **Rule:** Count one person for every 3 m2 of the room, its living area included and toilets left out. A room holds at most 20.
+- **Applies to:** Backpackers' hotels and hostels.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · Circular of 1 September 2025, Annex C · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1 · https://info.corenet.gov.sg/docs/default-source/scdf-circulars/20250901_circular-amendments-to-fire-code-2023---4th-batch-of-amendments.pdf?sfvrsn=ffc2b8db_1
+- **Quote:** Table: "Backpacker hotel/ hostel" 3, "max. 20 persons per room (including living area and excluding toilet, etc.)".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-29.
+- **Status:** In use
+- **App check:** When the brief or the plan's name says backpackers: each room to sleep in counts at 3 m2 a person, whatever it is called. The review names a room that counts for more than 20 or has more than 20 beds.
+- **Caution:** At 3 m2, 20 people is 60 m2. "Dormitory" in the name of a hostel room must not send it to the 4.2 line. A youth hostel is not named in the table.
+- **Owner note:**
+
+#### ARC-85 · Capsule hotels: 3 m2 a person, rooms of at most 60 m2 and 20 people
+
+- **Rule:** Count one person for every 3 m2. A guest room is at most 60 m2 and holds at most 20.
+- **Applies to:** Capsule hotels.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · The same limits are in Cl. 9.7.2f.(2) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.7-purpose-group-vii-occupancy
+- **Quote:** Table: "Capsule hotel" 3, "maximum AFA of not exceeding 60m2; and occupant load not exceeding 20 persons per guestroom".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-30.
+- **Status:** In use
+- **App check:** When the brief or the plan's name says capsules: as ARC-84. The review also names a guest room over 60 m2.
+- **Caution:** Cl. 9.7.2f also asks for sprinklers in the whole building, one in each capsule, a detector in each and at most two tiers. Not drafted here.
+- **Owner note:**
+
+#### ARC-86 · Lounges, common rooms and recreation rooms
+
+- **Rule:** Count lounges and rooms for time off by the table below.
+- **Applies to:** All buildings but dormitories, whose lounges count at 4.2 (ARC-48).
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Lounge" 2.5; "Staff lounge" 3; "Visitors lounge" 3; "Common room" 1.5; "Recreation room" 1.5.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-31.
+- **Status:** In use
+- **App check:** By the name of the room. In a building with a dormitory, barracks among them, all of them count at 4.2 (ARC-48). Breakout and games areas are not in the table and go by the building.
+- **Caution:** "Breakout" and "games area" are not in the table; taking them as these lines would be the app's reading. A pantry stays uncounted.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Lounge | 2.5 |  |
+| Staff lounge; visitors lounge | 3 |  |
+| Common room, recreation room, hobby room, indoor games room, club room, society room | 1.5 |  |
+| Billiards room | 5 |  |
+
+#### ARC-87 · Halls and rooms for a crowd
+
+- **Rule:** Count halls by the table below. Where seats are fixed, the number of seats may be used; for benches, one person for every 450 mm.
+- **Applies to:** Function rooms, ballrooms, auditoriums, exhibition halls, multi-purpose halls, prayer halls.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Function room" 1.5; "Multi-purpose hall/ room", "school/ colleges" 1, "others" 1.5; "With individual fixed seating" 1.5, "occupant load can be based on number of fixed seating"; "With fixed bench seating", "occupant load based on 450mm of length of the benches per person".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-32.
+- **Status:** In use
+- **App check:** By the name of the room; the school figure only in a building planned as a school. A school, town, assembly or community hall is read as a multi-purpose hall, a cinema as a theatre, a banquet hall as a function room, a prayer room as a prayer hall. The larger of the area and the seats asked for or drawn, unless the brief says the seats are fixed: then the seats. Bench seating is counted by area, as its length is not known.
+- **Caution:** Seats may replace the area only where they are fixed. The app cannot tell fixed seats from loose ones: it should take the larger number unless the person says they are fixed. Stages in theatres are not counted; dressing and back stage areas are counted by floor area.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Function room, ball room, promotion area, exposition/ trade fair area | 1.5 |  |
+| Auditorium/ theatre, with individual fixed seating | 1.5 | number of seats may be used |
+| Auditorium/ theatre, with fixed bench seating | by length | 450 mm of bench a person |
+| Multi-purpose hall/ room, school or college | 1 |  |
+| Multi-purpose hall/ room, others | 1.5 |  |
+| Prayer hall, crematoria, grandstand/ seating area, orchestral pit | 1.5 |  |
+| Pre-function room | not counted | non-simultaneous |
+| Stage, front/ back: schools, colleges | 3 |  |
+| Stage, front/ back: theatres, cinemas, concert halls | not counted | non-simultaneous |
+| Projection, lighting control and audio visual control rooms | 5 |  |
+| Audio visual area | 3 |  |
+
+#### ARC-88 · Bars, clubs and karaoke
+
+- **Rule:** Count bars, pubs and discotheques at 1 m2 a person; night clubs and karaoke lounges at 1.5.
+- **Applies to:** Entertainment places and the bars of hotels and clubs.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Bar/ pub" 1; "Discotheque" 1, "including dine & dance area"; "Night club" 1.5; "Karaoke lounge" 1.5.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-33.
+- **Status:** In use
+- **App check:** By the name of the room, whole words. A dining hall, mess hall, cookhouse or food court is read as a dining area. Dining rooms inside homes are not counted by it. Lanes and machine areas are not left out, which is the safe side.
+- **Caution:** "Bar" is also part of other words (barracks, barber, bar store): the match must be exact.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Bar/ pub; discotheque | 1 |  |
+| Night club; karaoke lounge | 1.5 | dine and dance area included |
+| Refreshment area; snack bar; hawker centre; other dining areas | 1.5 |  |
+| Bowling alley | 1 | lanes left out |
+| Amusement park | 1 | machine areas left out |
+
+#### ARC-89 · Kitchens, laundries, filing and service rooms
+
+- **Rule:** Count working rooms behind the scenes by the table below.
+- **Applies to:** Restaurants, canteens, hotels, hospitals, offices.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Kitchen/ service area" 10; "Laundry", "with machine operation" 15, "others" 10; "Filing room/ store" 10.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-34.
+- **Status:** In use
+- **App check:** By the name of the room. A laundry counts at 15 only when its name says machines. A library is counted at 5 when its name does not say stacks, an archive at 10; a print or copy room is read as a printing room, a warehouse as goods storage. Kitchens and laundries inside homes are not counted by it.
+- **Caution:** ARC-48 sends "stor(e/age)" to 30; a filing store is 10. The filing line must be tried first.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Kitchen/ service area; service area; housekeeping | 10 |  |
+| Laundry, with machine operation | 15 |  |
+| Laundry, others | 10 |  |
+| Filing room/ store; machine/ printing room; ticketing office | 10 |  |
+| Archive or library, stack area | 10 |  |
+| Archive or library, reading area; reading room | 5 |  |
+| Deposit/strong room; goods storage; book storage | 30 |  |
+
+#### ARC-90 · Workshops, production floors and laboratories
+
+- **Rule:** Count factory workshops, production and packing areas at 10 m2 a person, workshops of schools and institutions at 5, laboratories at 5, and those of healthcare buildings at 20.
+- **Applies to:** Factories, warehouses, schools, laboratories, hospitals.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Production area" 10, "automated or non-automated"; "Packing/ distribution area" 10; "Workshop", "institutional" 5, "industrial" 10; "Laboratory", "healthcare occupancy" 20, "schools/ colleges/ tertiary institutions" 5, "others" 5.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-35.
+- **Status:** In use
+- **App check:** By the name of the room and the use of the building. A workshop in a school, a camp, or any building that is not a factory, office or shop counts at 5. Four people for each loading bay drawn as a room.
+- **Caution:** Which line the workshop of a military camp takes is not said. Camps stand with teaching and training in Table 1.4A, so "institutional", 5, is the safe side.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Production area | 10 | automated or not |
+| Packing/ distribution area | 10 |  |
+| Workshop, industrial | 10 |  |
+| Workshop, institutional | 5 |  |
+| Laboratory, healthcare occupancy | 20 |  |
+| Laboratory, schools and others | 5 |  |
+| Loading/ unloading area | 4 people a bay | printed as "4 per bay" |
+
+#### ARC-91 · Plant rooms and computer rooms
+
+- **Rule:** Count mechanical plant rooms and server rooms at 30 m2 a person, computer rooms at 5.
+- **Applies to:** Every building.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Mechanical plant room" 30; "Server room" 30; "Computer room" 5.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-36.
+- **Status:** In use
+- **App check:** Plant, AHU, pump, tank and M&E rooms and server and data rooms count at 30. Electrical, switch and comms rooms, risers and shafts are still left out: that is the app's own reading.
+- **Caution:** Electrical rooms, switch rooms and comms rooms are not in the table: the app may go on leaving them out only as its own reading. A computer room with desks for a class is a classroom, 1.5.
+- **Owner note:**
+
+#### ARC-92 · Wards and other hospital rooms
+
+- **Rule:** Count hospital rooms by the table below.
+- **Applies to:** Hospitals, nursing homes, clinics.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Patient accommodation", "intensive care" 20, "room" 10, "ward" 10; "Operation theatre" 7.5; "Nursing station" 10; "Therapy centre" 10; "Pharmacy", "staff area" 10, "public waiting area" 2.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-37.
+- **Status:** In use
+- **App check:** By the name of the room. A sick bay is read as a ward. Areas of refuge are counted only in healthcare buildings: a hospital or nursing home by the second line, a clinic by the first.
+- **Caution:** "Sick room" is not counted in the table; a ward is. Hospitals also have exit widths of their own (ARC-42).
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Patient accommodation, room or ward | 10 |  |
+| Patient accommodation, intensive care | 20 |  |
+| Operation theatre | 7.5 |  |
+| Nursing station; therapy centre | 10 |  |
+| Pharmacy, staff area | 10 |  |
+| Pharmacy, public waiting area | 2 |  |
+| Mortuary | 30 |  |
+| Gallery, surgical viewing | 3 |  |
+| Area of refuge, ambulatory care facility and custodian care facility | 1.4 |  |
+| Area of refuge, hospital and nursing care facility | 2.8 | 0.56 without patient beds |
+| Area of refuge, supervisory care facility | 0.56 |  |
+
+#### ARC-93 · Sports, fitness and pools
+
+- **Rule:** Count sports rooms by the table below. A gymnasium stays at 3.5 (ARC-48).
+- **Applies to:** Sports halls, clubs, condominium clubhouses, schools.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Fitness club/ centre" 5; "Dance studio" 5; "Indoor sport hall", "school with multi-purpose hall" 3, "school without multi-purpose hall" 1; "Squash court", "2 per court"; "Swimming pool", "condominium/ apartment" 5; "Swimming pool deck", "condominium/apartment" 10.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-38.
+- **Status:** In use
+- **App check:** By the name of the room. For a school the app looks for a multi-purpose hall in the whole building. A pool counts by its line in homes and condominiums and in places of public resort; in a hotel or club the pool has no figure and only its deck is counted.
+- **Caution:** Pools of hotels, private clubs and serviced apartments have no figure of their own in the table; their decks have 10.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Fitness club/ centre; health club/ centre; spa; dance studio | 5 |  |
+| Indoor sport hall, school with multi-purpose hall | 3 |  |
+| Indoor sport hall, school without multi-purpose hall | 1 |  |
+| Indoor sport hall, others; multi-purpose sports hall; training area of a sports or swimming complex or stadium | 3 |  |
+| Squash court | 2 people a court | printed as "2 per court" |
+| Swimming pool, condominium/ apartment | 5 |  |
+| Swimming pool, public sports complex or public swimming complex | 2.5 |  |
+| Swimming pool deck, condominium, hotel, private club, serviced apartment | 10 |  |
+| Swimming pool deck, public sports complex or public swimming complex | 5 |  |
+| Skating rink: rink area | 3 |  |
+| Skating rink: spectator area | 1.5 |  |
+| Children playground | 5 |  |
+
+#### ARC-94 · Showrooms, banks, galleries and studios
+
+- **Rule:** Count these by the table below.
+- **Applies to:** Shops, banks, museums, design offices.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Showroom" 5; "Banking hall" 3; "Trading floor" 2; "Design studio" 5; "Gallery", "exhibits" 2.5; "Detention room" 3.
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-39.
+- **Status:** In use
+- **App check:** By the name of the room. "Studio" alone does not match.
+- **Caution:** A trading floor of 200 m2 is 100 people, not 20: this can add a stair. "Studio" alone must not match: a studio flat is a home.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Showroom; bazaar; design studio | 5 |  |
+| Banking hall; detention room | 3 |  |
+| Trading floor | 2 |  |
+| Gallery, exhibits | 2.5 |  |
+| Gallery, choir, prayer, seating, trading or viewing | 1.5 |  |
+
+#### ARC-95 · Atriums, concourses, roof gardens and linkways
+
+- **Rule:** Count open public spaces by the table below.
+- **Applies to:** Atrium floors, concourses, stations, public roof gardens, covered links.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Atrium floor" 3; "Concourse" 3; "Roof garden/ roof terrace, public", "other areas" 1.5; "Roof", "access for maintenance only".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-40.
+- **Status:** In use
+- **App check:** By the name of the space, when it is drawn as a room. A terrace that is not named as on the roof is not matched, nor is a foyer outside a station or terminal. A linkway counts as one from building to building unless its name says shops or station.
+- **Caution:** Not every entrance hall is an atrium: a lobby is not counted, and the app should not turn one into the other. A private roof terrace of a home is not counted.
+- **Owner note:**
+
+| Space | m2 for each person | Remark in the table |
+|---|---|---|
+| Atrium floor; concourse | 3 |  |
+| Foyer, passenger arrival/ departure areas of a bus, airport or ferry terminal or station | 1.5 |  |
+| Roof garden/ roof terrace, public: other areas | 1.5 |  |
+| ... health/ exercise corner | 5 | with exercise equipment |
+| ... jogging track or foot path up to 3 m wide | 3 |  |
+| ... planter box | 1.5, or not counted | by height and planting |
+| ... sunken planting area | 1.5 turf; not counted | if fully covered with trees or shrubs |
+| ... water feature, sunken/ elevated | 3 under 300 mm; else not counted |  |
+| Roof garden/ roof terrace, private | not counted | part of one home |
+| Roof | not counted | access for maintenance only |
+| Pedestrian linkway, with commercial activities | 2 |  |
+| Pedestrian linkway, building to station | 3.5 | without commercial activities |
+| Pedestrian linkway, building to building | 5 | without commercial activities |
+| Pedestrian linkway, standalone | not counted | without commercial activities |
+
+#### ARC-96 · More rooms that need not be counted
+
+- **Rule:** Besides toilets, corridors, lobbies, locker rooms and pantries, these need not be counted: bath rooms, changing rooms, restrooms and sick rooms.
+- **Applies to:** All buildings.
+- **Source:** SCDF Fire Code 2023, Table 1.4B, live page updated 3 September 2026, read with Cl. 1.4.77 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/related-tables-and-diagrams-of-chapter-1
+- **Quote:** Table: "Bath room", "Changing room", "Restroom" and "Sick room", each "non-simultaneous".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-41.
+- **Status:** In use
+- **App check:** These names count for nobody, and showers and first aid rooms with them. "Rest room" in two words is left to the building, as beds are often drawn in one.
+- **Caution:** A sick room is not a ward (ARC-92). Risers, shafts and bin rooms are not in the table; the app leaves them out as its own reading.
+- **Owner note:**
 
 ### Means of escape: travel distance
 
@@ -416,6 +687,30 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Status:** In use
 - **App check:** One stair is never planned on a floor with beds, whatever the room is called, nor in a building with a basement (ARC-46 speaks of floors above ground). The refusal gives the size there is and what is needed.
 - **Caution:** For hostels this is read from two clauses together, not from one sentence. A third case, 20 people a storey, is for temporary quarters on a construction site only (ARC-03).
+- **Owner note:**
+
+#### ARC-81 · Small long-stay serviced apartments (SA2): one stair allowed
+
+- **Rule:** A floor above ground of long-stay serviced apartments may have one stair if all of these hold: at most 15 m up; not above the 3rd storey; at most 200 m2; at most 8 people; stair and floor not of timber; at most 13 m to walk from the farthest point of any room to the stair door; and an automatic alarm with smoke detectors.
+- **Applies to:** Serviced Apartments II (SA2) only. Not staff quarters, hostels, hotels, boarding houses, dormitories or ordinary serviced apartments.
+- **Source:** SCDF Fire Code 2023, Cl. 9.7.2g.(3), new, in force since 2 September 2026 · SCDF circular of 2 March 2026, 5th batch, item 3 · What SA2 is: Urban Redevelopment Authority, circular of 4 December 2023 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.7-purpose-group-vii-occupancy · https://www.scdf.gov.sg/docs/default-source/fire-safety-docs/downloads/circulars/circular-amendments-to-fire-code-2023-5th-batch-of-amendments.pdf?sfvrsn=361c2e5c_3 · https://www.ura.gov.sg/guidelines/circulars/dc23-11/
+- **Quote:** Clause: "One exit staircase is permitted to serve an aboveground SA2 floor provided:" ... "(b) the floor shall not be located above 3rd storey;" ... "(d) the occupant load of the floor shall not exceed 8 persons;" ... "(f) the one-way travel distance measured from the most remote point in any room or space to the exit staircase door shall not exceed 13m; and (g) automatic fire alarm system using smoke detectors are provided." URA: "SA2 units shall be rented out for lodging purposes for a minimum period of three months".
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-26.
+- **Status:** In use
+- **App check:** Only when the brief or the plan's name says SA2 (or "Serviced Apartments II"): the height, the storey, the area, the people and the walk are tested, and what fails is named. That no timber is used and that there are smoke detectors is said, not tested. Everyone else keeps two stairs (ARC-71).
+- **Caution:** The app must never guess SA2 from "serviced apartment"; the ordinary kind has a minimum stay of days, not months. The same clause has other SA2 lines on travel distance, fire lifts and people with disabilities, not drafted here. Which projects fall under it by date is in the circular, paragraph 3.
+- **Owner note:**
+
+#### ARC-82 · High-hazard factories: one stair for fewer than 10 people, and only if SCDF allows
+
+- **Rule:** Where a factory floor is high hazard, one stair is only for a floor of fewer than 10 people, with a walk under 10 m, or under 20 m with sprinklers, and only if SCDF allows it. The limits of ARC-70 on height, storey and area stay.
+- **Applies to:** Factory floors with high-hazard contents or work: things that catch fire by themselves below 200 degrees C, give off poisonous or flammable vapour, may explode, or are highly combustible or flammable liquids.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 9.6.1a.(1), under Figure 9.6.1a.(1) · What high hazard is: Cl. 1.4.68 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-9-additional-requirements-for-each-purpose-group/clause-9.6-purpose-group-vi-occupancy · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-1-general/clause-1.4-definitions
+- **Quote:** Explanation: "OL < 50 persons (or 10* persons)"; "One-way travel distance AC or BC < 15m; or 30m (if sprinkler-protected) or < 10m or 20m respectively"; "* For high hazard building if allowed by the SCDF". ("OL" is occupant load, the number of people.)
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-27.
+- **Status:** In use
+- **App check:** A factory is high hazard when the brief, the plan's name or a room says so: high hazard, dangerous goods, explosives, ammunition, flammable, solvents. Two stairs then, unless the brief says that SCDF has allowed one; then fewer than 10 people and the shorter walk. The walks of ARC-41 for high hazard hold with two stairs too. The app never takes SCDF's leave for granted.
+- **Caution:** The number is in the explanation, not in the clause, which sets no number of people. "< 10" means 9 at most. For recycling, Cl. 9.6 says its processes are high hazard and stand at grade level only. Chemical warehouses have a clause of their own (Cl. 9.8), not drafted.
 - **Owner note:**
 
 #### ARC-72 · Which rules a camp building falls under
@@ -1278,3 +1573,4 @@ Still not sourced. Do not let the AI fill these from general knowledge.
 - 27 Dec 2026 · ARC-48: the dormitory line now counts sleeping and living areas, and student and staff hostels have a line of their own, as SCDF's table stands since 1 Mar 2026 (circular of 1 Sep 2025). Approved by the owner on 27 Dec 2026; barracks keep 4.2 m2 a person. Read by an AI, not by a professional.
 - 27 Dec 2026 · App check lines of ARC-71, ARC-73, ARC-76, ARC-77 and ARC-80 made to say what the app does and does not check, after a second reading beside the drafts. No rule changed.
 - 27 Dec 2026 · App check line of ARC-48: how the app reads the name of a room, after out-patient waiting, drafting areas, fast food, supermarkets, department stores, car parks and apartments were found to be counted by another line, and workshops as shops. No rule changed.
+- 27 Dec 2026 · ARC-81 to ARC-96 added (one stair in long-stay serviced apartments and in high-hazard factories; how many people hotel rooms, lounges, halls, bars, kitchens, workshops, plant rooms, wards, sports rooms, showrooms and public spaces count for), approved by the owner for use; read by an AI, not by a professional. Barracks keep 4.2 m2 a person. Drafts FIR-26 to FIR-41 in docs/rules-drafts/fire-second.md.
