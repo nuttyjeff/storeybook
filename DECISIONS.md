@@ -17,6 +17,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Answered
 
+- **27 Dec 2026 · The assistant in the new layout, changed.** The owner, after seeing the pictures: "i want to retain my movable ai bubble though". This replaces "A bar at start". The bubble stays as it is in 6.0.0: dragged anywhere, stays where it is left, the window grows out of it. Accept and Undo of a waiting change stand beside it. Asked in the same message: "how does my library show?". The mock-up had moved it into the right side; put back as it is now (own button in the toolbar, opens at the left), unless the owner wants otherwise.
 - **27 Dec 2026 · AG1. How a whole building from someone's own AI arrives.** "the ai should clarify if they want the services in now or at a later time" (not the recommended "all at once"). So the AI asks, before a whole building is drawn: ducts, pipes and power now, or later? Said already in the request ("with services", "step by step"), it is not asked again.
 - **27 Dec 2026 · AG2. A free Claude account.** Yes, once the steps are fewer. Tell the owner when that version is on the preview. No claim about free accounts until then.
 - **27 Dec 2026 · AG3. What the built-in Claude API may spend.** "US$4 a building now" (not the recommended "off until scored"), and "2 a day" for the whole live site: at most US$8 a day. It is built first, measured on a Monday within the US$10, and reaches the live site only with a release the owner approves; any Cloudflare setting it needs is asked for by itself.
