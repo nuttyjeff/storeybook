@@ -3,6 +3,7 @@
      archByLobby(G, ids, s)   the wall a room has in common with the entrance lobby, where it should open to it: a reception by that door alone; a hall, a dining room, a waiting area or a public counter by it too
      archLobbyDoor(...)       that second door
      archOwnRooms(rooms)      a ward and its own toilet, shower or store; an office and its own toilet: placed as one room and parted afterwards (archSuite, 468-arch-floor.js)
+     archWallPiers(...)       a large hall with windows all round has a piece of plain wall in the middle of each side: a hose reel, a call point and an extinguisher need one (rules MEC-43, SVC-D04)
      archToWindow(G, ids, isCor) an office, a consulting room or a bedroom with no outside wall changes places with a meeting room, pantry or store that has one
    No rule is cited: STARTING VALUES of ordinary practice. */
 const ARCH_LOBBY=/^(?:waiting|public\b|service (?:counter|centre)|visitors? (?:hall|area))/i;
@@ -24,3 +25,5 @@ function archToWindow(G,ids,isCor){const L=ids.filter(s=>s&&!s.dead&&!s.core&&s.
     fit=(s,z)=>{const ask=s.ask||s.area0||0,F=archForm({name:s.name,k:s.k,area:ask,seats:s.seats});return!s.size&&!s.wash&&z.a>=ask*(s.soft?0.85:0.95)&&z.a<=ask*1.3+1&&Math.min(z.w,z.d)>=F.lo-60&&Math.max(z.w,z.d)/Math.min(z.w,z.d)<=F.asp+0.05};
   L.filter(z=>!z.lit&&archDayRoom(z.s.name,z.s.k)).forEach(z=>{const o=L.filter(q=>q.lit&&!q.done&&ARCH_NOWIN.test(q.s.k)&&!archDayRoom(q.s.name,q.s.k)&&!q.s.zone&&!archSort(q.s.name).kin&&!archSort(q.s.name).way&&fit(z.s,q)&&fit(q.s,z)&&(z.cor||!q.cor||q.s.k==='meet')).sort((a,b)=>(a.s.k==='meet')-(b.s.k==='meet')||Math.abs(a.a-z.a)-Math.abs(b.a-z.a))[0];if(!o)return;
     ARCH_WHO.forEach(k=>{const v=z.s[k],u=o.s[k];if(u===undefined)delete z.s[k];else z.s[k]=u;if(v===undefined)delete o.s[k];else o.s[k]=v});o.done=1;z.lit=1})}
+/* L: the floor, base: its walls' things, W: into the world. One window fewer in each long outside wall of a hall of 300 m2 or more */
+function archWallPiers(L,base,W){const off=new Set();L.ids.filter(s=>s&&!s.dead&&s.pts&&s.form&&s.area>=300).forEach(s=>arShared(L.G,s.id,v=>v===-1).filter(g=>g.b-g.a>=12000).forEach(g=>{const m=(g.a+g.b)/2,p=W(g.side==='front'||g.side==='back'?[m,g.line]:[g.line,m]),w=base.filter(z=>isWin(z)&&Math.hypot(z.x-p[0],z.y-p[1])<3000).sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]))[0];if(w)off.add(w)}));return off.size?base.filter(z=>!off.has(z)):base}
