@@ -92,7 +92,7 @@ Since then SVC-D37 to SVC-D41 (22 Dec 2026) and SVC-D42 to SVC-D54, the fire ala
 - **Quote:** Clause: "For dormitories exceeding one storey, both automatic and manual fire alarm systems shall be provided to comply with SS 645."
 - **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-05.
 - **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
-- **App check:** A building with a dormitory has call points on every storey; above one storey the notes also ask for detectors.
+- **App check:** A building with a dormitory (bedrooms of homes are not one) has call points on every storey; above one storey the notes also ask for detectors.
 - **Caution:** Whether other shared sleeping quarters count as a dormitory is for SCDF or a qualified person to say.
 - **Owner note:**
 
@@ -723,3 +723,4 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 - 22 Dec 2026: SVC-D41 added (PUB clause 4.3.3f), approved in principle by the owner; the zone read from the four standard drawings.
 - 26 Dec 2026: Homes only: a "Homes" line added to SVC-D05, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.
 - 27 Dec 2026: SVC-D42 to SVC-D54 added (which buildings need a fire alarm; call points, alarm panel, sounders and flashing alarms), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-05 to 17 in docs/rules-drafts/fire.md.
+- 27 Dec 2026: App check line of SVC-D42 made to say that bedrooms of homes are no dormitory. No rule changed.
