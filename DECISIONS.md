@@ -4,7 +4,22 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **28 Dec 2026 · AL2. Alarm buttons in one-storey buildings over 400 m2.**
+  - **What it is.** SCDF's Table 6.3A, chosen by the owner for warehouses, schools and clinics, also covers offices, shops, factories and halls: a building of one storey with more than 400 m2 needs call points, the red buttons people press to sound the alarm.
+  - **Where it shows.** The buttons on the plan of such a building, the fire drawing, and Checks.
+  - **Why it came up.** The approval named three kinds of building only. For the others the app says that the table asks for them, and draws none.
+  - **A. Follow the table there too (recommended).** One rule for every kind of building. A one-storey cookhouse, mess hall, workshop, shop or office over 400 m2 gets a few buttons by its exits.
+  - **B. Leave it.** The app says it in words only; a consultant adds them by hand.
+  - **Cost, risk, changing later.** No floor area. Read by an AI, not by an engineer. One line to change.
+  - **Meanwhile.** B.
+- **28 Dec 2026 · AC2. Doors of accessible toilets open outward.**
+  - **What it is.** The door of a toilet for wheelchair users. Today it opens inward, except where the room also has a shower.
+  - **Where it shows.** The accessible toilet on every floor plan, in 3D, and in Checks.
+  - **Why it came up.** The coder of the accessible showers read BCA's Code on Accessibility 2025, cl. 5.8.1.1: such a door opens outward or slides. A person who falls behind an inward door blocks it. No rule in use says so.
+  - **A. Make it a rule (recommended).** New buildings get a door that opens outward. It swings into the corridor, so the app keeps the way past it clear or says so. The exact words are quoted in the rule file first.
+  - **B. Leave it.** Doors stay as they are; a consultant changes them by hand.
+  - **Cost, risk, changing later.** No floor area. StoreyBook has no sliding door for this yet. Read by an AI, not by a professional. One rule to take out again; older plans get a note only.
+  - **Meanwhile.** B.
 
 ## Answered
 
