@@ -15,7 +15,7 @@ export async function run(b){
       await pg.evaluate(()=>document.querySelector('#v3d').click());await pg.waitForFunction(()=>!!window.THREE,{timeout:30000});await pg.waitForTimeout(800);
       R.push(row(`dep-3d-${L}`,`${L}: 3D loads three.js on demand`,reqs.some(p=>/vendor\/three\./.test(p))&&!reqs.some(p=>/vendor\/pdf\./.test(p))));
       /* the part for sales kits is a script of its own (src/app/013-kit-part.js): it comes when it is asked for, and works with the app's own names cut short */
-      {const kit=()=>reqs.filter(p=>/^\/kit\.[0-9a-f]{8}\.js$/.test(p)).length;if(!phone){await pg.evaluate(()=>document.querySelector('#v2d').click());await pg.keyboard.press('Control+k');await pg.keyboard.type('sales kit');await pg.keyboard.press('Enter')}
+      {const kit=()=>reqs.filter(p=>/^\/kit\.[0-9a-f]{8}\.js$/.test(p)).length;if(!phone){/* from the start card, as a first visitor does */await pg.evaluate(()=>{const b=document.querySelector('#su-modal [data-st-go="kit"]');if(b)b.click()})}
         else await pg.waitForTimeout(4500);
         if(!phone)await pg.waitForSelector('#kit-modal:not([hidden])',{timeout:20000}).catch(()=>{});const open=await pg.evaluate(()=>{const m=document.querySelector('#kit-modal');return!!m&&!m.hidden&&m.innerText.length>80});await pg.keyboard.press('Escape');await pg.waitForTimeout(200);const shut=await pg.evaluate(()=>{const m=document.querySelector('#kit-modal');return!m||m.hidden});
         R.push(row(`dep-kit-${L}`,phone?`${L}: the part for sales kits is fetched once, after the page is up`:`${L}: the part for sales kits comes when it is asked for, once, opens and closes`,kit()===1&&(phone||open)&&shut,{asked:kit(),open,shut}))}
