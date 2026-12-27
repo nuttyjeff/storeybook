@@ -65,9 +65,9 @@ aside, from the plan alone: a map, a drawing under the plan, sales kit pages, co
 looked at by the tab; off, the AI gets the plan in words.
 
 - *The way.* The link object knows seven tools and hands on text of at most 120,000 characters (`out`). So `mcp.js` asks for a picture as a `read_plan` with a field `picture`, and the tab answers with one text that
-  holds the JPEG in base64. `mcp.js` makes the image of it. **No file of the Worker changed for it, and it does not have to be uploaded again.** Whoever may read may look.
-- *The size.* At most 108,000 characters, about 80 KB: the tab lowers the quality, then the size, until it fits. The way is not made wider. Claude takes images of 10 MB
-  ([vision](https://platform.claude.com/docs/en/build-with-claude/vision), read 27 December 2026) and counts about one token for 750 pixels: 350, 900 and 1,900 tokens for the three sizes. For ChatGPT, Gemini and others no page of
+  holds the picture (JPEG or PNG) in base64. `mcp.js` makes the image of it. **No file of the Worker changed for it, and it does not have to be uploaded again.** Whoever may read may look.
+- *The size.* At most 108,000 characters, about 80 KB. A plan goes as a PNG when that fits, being sharper; else the tab lowers the quality, then the size, until it fits. The way is not made wider. Claude takes images of 10 MB
+  ([vision](https://platform.claude.com/docs/en/build-with-claude/vision), read 27 December 2026) and counts about one token for 750 pixels: about 300, 800 and up to 1,400 tokens for the three sizes. For ChatGPT, Gemini and others no page of
   their makers was found that says what they do with an image in a tool's answer; the words always come with it. None has been tried.
 - *Nothing is kept.* It passes through the memory of the link object like every answer, and the tab does not keep it either: a call that has to be sent again is drawn again.
 - *An older page.* A tab that was loaded before this knows no pictures and answers with the plan in words. The AI is told that the page is an older one, and to go on with read_plan.

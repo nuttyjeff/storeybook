@@ -28,12 +28,12 @@ export const TOOLS = [
     } },
     page,
   }, null, READ),
-  tool('see_plan', 'See the plan', 'A picture of what stands on the plan: one floor as a plan, or the building or one floor in 3D, from a side you name. Look before you tell the person that a design is good. A map or drawing under the plan and comments are left out. The person can switch pictures off: you then get words.', {
+  tool('see_plan', 'See the plan', 'A picture of what stands on the plan: a floor, or the building or one floor in 3D. Look before you call a design good. Without a map, a drawing under the plan or comments. The person can switch pictures off: then you get words.', {
     view: { type: 'string', enum: ['plan', '3d'] },
-    floor: str('Such as L2, B1 or roof; site for the land and what stands outside. Left out: the open floor, or in 3D the whole building. In 3D a floor is cut open', 12),
-    from: { type: 'string', enum: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'above'], description: '3D: where you look from. South is the bottom of the plan. southeast if left out' },
-    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire'], description: 'plan: only this one, over the walls in grey' },
-    size: { type: 'string', enum: ['small', 'medium', 'large'], description: 'About 350, 900 or 1,900 tokens. medium if left out' },
+    floor: str('Such as L2, B1, roof, or site: the land and what stands outside. Left out: the open floor, in 3D the whole building. In 3D a floor is cut open', 12),
+    from: { type: 'string', enum: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'above'], description: '3D: where you look from. South is the bottom of the plan' },
+    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire'], description: 'plan: only this one, over grey walls' },
+    size: { type: 'string', enum: ['small', 'medium', 'large'], description: 'About 300, 800 or 1,400 tokens' },
   }, ['view'], READ),
   tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. problems looks only at what overlaps or floats; review looks at everything, by number and discipline. exits gives stairs, ways out and the longest walk, floor by floor. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
     what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
@@ -71,7 +71,7 @@ export const TOOLS = [
       toilets_m2: { type: 'number', minimum: 6, maximum: 2000, description: 'With rooms_only: m2 of toilets on each floor, where the size StoreyBook gives them by the headcount is not enough' },
       answers: { type: 'array', maxItems: 40, description: 'The person\'s answers to the questions StoreyBook gave you, by their id. "you decide" where the person leaves it to StoreyBook', items: { type: 'object', additionalProperties: false, required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
       assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Names of the fields above, ids, or names of rooms, that you chose yourself: shown to the person as your choice, not theirs' },
-      services: { type: 'string', enum: ['now', 'later'], description: 'With task whole: what the person said about ducts, pipes and power. later: floors, rooms and structure only' },
+      services: { type: 'string', enum: ['now', 'later'], description: 'With task whole, as the person said. later: floors, rooms and structure only' },
       decide: { type: 'boolean', description: 'True only if the person said that StoreyBook may decide the rest' },
       over_existing: { type: 'boolean', description: 'True only if the person said the rooms already there may be replaced' },
     } },
