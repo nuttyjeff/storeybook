@@ -29,7 +29,7 @@ function lineBack(){if(typed)typed='';else{const p=polyPts.pop();lineGone.push([
 function lineAgain(){if(lineFirst())polyPts=[];const g=lineGone.pop();if(!g||g[0]!==polyPts.length||g[1]!==polyPts.at(-1)){lineGone=[];return toast('Nothing to redo on this line')}polyPts.push(g[2]);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}
 /* another tool, another floor: what is drawn so far is kept, as in SketchUp (26 Dec 2026: Space or a tool button dropped every corner without a word). Esc is the key that drops it */
 function lineKeep(){if(!lineOn()||polyPts.length<(polyTool()&&tool!=='paved'?2:3))return;finishPoly(false)}
-function setTool(t){if(t!==tool&&!d3ClickPoly(t))lineKeep();detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
+function setTool(t){if(drag&&drag.m==='swall'){const g=drag;drag=null;swEnd(g)}if(t!==tool&&!d3ClickPoly(t))lineKeep();detBox=false;if(typeof SU!=='undefined'&&SU&&t!==tool)suCancelAll();
   if(is3D&&DRAW2D.includes(t)&&!DRAW3D.includes(t))set3D(false);
   if(t!=='place'){placeLib=null;$$('.lib-row.on').forEach(b=>b.classList.remove('on'));if(typeof ghost3D==='function')ghost3D(null)}
   $$('.lib-row[data-ltool]').forEach(b=>b.classList.toggle('on',b.dataset.ltool===t));
@@ -67,7 +67,7 @@ function hintTouch(t,bar){if(!t)return t;const m=/^(<b>.*?<\/b>)([\s\S]*)$/.exec
 function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTypedOK())rotChipHide();if(typeof SU!=='undefined'&&SU)vcbSync();
   const h=$('#hint');let t='';
   if(tool==='walltype'){h.innerHTML=wtHint();if(TOUCH)h.innerHTML=hintTouch(h.innerHTML)+hintExit();h.hidden=false;escPlace();return}
-  if(tool==='paint'){h.innerHTML=`<b>Paint</b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;background:${P.paintCol||'#d9c7a7'}"></span> Click a wall, floor, door or item · Shift-click a room for its walls · Alt-click to pick a colour · 2D and 3D`;if(TOUCH)h.innerHTML=hintTouch(h.innerHTML)+hintExit();h.hidden=false;escPlace();return}
+  if(tool==='paint'){h.innerHTML=`<b>Paint</b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;background:${P.paintCol||'#d9c7a7'}"></span> ${is3D&&bldView?'Click a floor to paint its front · Shift-click paints every floor · Alt-click picks up its colour':'Click a wall, floor, door or item · Shift-click a room for its walls · Alt-click to pick a colour · 2D and 3D'}`;if(TOUCH)h.innerHTML=hintTouch(h.innerHTML)+hintExit();h.hidden=false;escPlace();return}
   if(typeof SU!=='undefined'&&SU&&suHint())t=suHint();else if(rotTyped&&rotLast)t=`<b>Rotate</b>Angle ${esc(rotTyped)}° · Enter to apply · Esc to cancel`;else if(rotLast&&tool==='select'&&!calib&&rotTypedOK())t=`<b>Rotate</b>Turned ${+rotLast.deg.toFixed(1)}° · type an exact angle and press Enter`;else
   if(EXM.on&&!is3D)t=exmHint();else if(calib)t=calib.length===0?'<b>Calibrate</b>Click the first point of a known dimension':(calib.length===1?'<b>Calibrate</b>Click the second point':'<b>Calibrate</b>Enter the real length in the Underlay panel');
   else if(underMove)t='<b>Move underlay</b>Drag the floor plan into position, then press Done';
@@ -91,7 +91,7 @@ function updateHint(){polyBar();escSync();if(rotChip&&!rotChip.hidden&&!rotTyped
   else if(tool==='pin')/* the preview bar stands in the hint's place: Accept or Undo comes first */t=$('#ai-bar')&&!$('#ai-bar').hidden?'':'<b>Pin</b>Click to drop a comment, then type it in the Review tab. @ai asks the assistant';
   else if(tool==='text')t='<b>Text</b>Click where the label goes';
   if(!is3D&&P.rcp&&tool==='select'&&!calib&&!underMove)t='<b>Ceiling plan</b>Furniture is faded · click lights, services and cameras · drag a camera\'s dot to aim it · click Ceiling again'+(typeof SU!=='undefined'&&SU&&suOn()?'':' (C)')+' to go back to the floor plan';
-  if(is3D&&WALK.on)t='';else if(is3D&&!bldView&&typeof SU!=='undefined'&&SU&&['su-push','su-move','su-rotate'].includes(tool)&&suHint())t=suHint();else if(is3D&&tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click the floor to place · R rotates · Esc to stop`;else if(is3D&&bldView)t=TOUCH?'<b>Building</b>Tap a floor to open it · drag to orbit · drag with two fingers to pan · pinch to zoom':'<b>Building</b>Click a floor to open it · drag to orbit · middle or right-drag to pan · PageUp / PageDown change floor · Tab back to 2D';else if(is3D)t=TOUCH?'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · drag with two fingers to pan · pinch to zoom':typeof SU!=='undefined'&&SU&&suOn()?'<b>3D view</b>Drag furniture to move it · drag the floor or middle-drag to orbit · right-drag to pan · M move · Q rotate · P push/pull · K library · Tab back to 2D':'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · middle or right-drag to pan · R rotates · Q adds furniture · Tab back to 2D';
+  if(is3D&&WALK.on)t='';else if(is3D&&!bldView&&typeof SU!=='undefined'&&SU&&['su-push','su-move','su-rotate'].includes(tool)&&suHint())t=suHint();else if(is3D&&tool==='place'&&placeLib)t=`<b>${esc(placeLib.name)}</b>Click the floor to place · R rotates · Esc to stop`;else if(is3D&&bldView)t=TOUCH?'<b>Building</b>Tap a floor to open it · hold it for its menu · drag to orbit · drag with two fingers to pan · pinch to zoom':'<b>Building</b>Click a floor to open it · right-click for its menu · drag to orbit · middle or right-drag to pan · PageUp / PageDown change floor · Tab back to 2D';else if(is3D)t=TOUCH?'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · drag with two fingers to pan · pinch to zoom':typeof SU!=='undefined'&&SU&&suOn()?'<b>3D view</b>Drag furniture to move it · drag the floor or middle-drag to orbit · right-drag to pan · M move · Q rotate · P push/pull · K library · Tab back to 2D':'<b>3D view</b>Drag furniture to move it · drag the floor to orbit · middle or right-drag to pan · R rotates · Q adds furniture · Tab back to 2D';
   if(TOUCH&&t)t=hintTouch(t,!!(polyPts&&polyPts.length))+hintExit();
   h.innerHTML=t;h.hidden=!t;escPlace();
 }
@@ -130,13 +130,13 @@ svg.addEventListener('pointerdown',ev=>{
   /* a press that became a two-finger gesture never counts as the first tap of a double-tap */
   if(pointers.size>=2&&lastDown)lastDown.multi=true;
   if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set([...selBeforeTouch].filter(byId));selBeforeTouch=null;renderInspector()}
-  if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};drag=null;guideSVG='';if(polyPts===null)render();return}
+  if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};if(drag&&drag.m==='swall')swCancel(drag);drag=null;guideSVG='';if(polyPts===null)render();return}
   closePops();
   const w=pointerWorld(ev);
   if(ev.button===2){ev.preventDefault();if(polyTool()&&polyPts&&polyPts.length>=2){finishPoly(false);return}if(tool==='place'||polyPts||tool==='room')setTool('select');return}
   if(ev.button===1||spaceDown||tool==='pan'){if(spaceDown&&SU)SU.spaceUsed=true;drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y};capPtr(svg,ev.pointerId);svg.style.cursor='grabbing';return}
   if(ev.pointerType!=='mouse'&&tool==='select'&&!WALK.on&&!polyPts&&!calib&&!detBox&&!walkPick){clearTimeout(lpTimer);const sx=ev.clientX,sy=ev.clientY,pid=ev.pointerId,tgt=ev.target;lpAt=[pid,sx,sy];
-    lpTimer=setTimeout(()=>{if(!pointers.has(pid))return;const p=pointers.get(pid);if(Math.hypot(p[0]-sx,p[1]-sy)>10)return;drag=null;try{svg.releasePointerCapture(pid)}catch(e){}pointers.delete(pid);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);showCtx({clientX:sx,clientY:sy,target:tgt,preventDefault(){}})},480)}
+    lpTimer=setTimeout(()=>{if(!pointers.has(pid))return;const p=pointers.get(pid);if(Math.hypot(p[0]-sx,p[1]-sy)>10)return;if(drag&&drag.m==='swall')swCancel(drag);drag=null;try{svg.releasePointerCapture(pid)}catch(e){}pointers.delete(pid);lpFired=true;lpMenuPid=pid;if(navigator.vibrate)navigator.vibrate(8);showCtx({clientX:sx,clientY:sy,target:tgt,preventDefault(){}})},480)}
   /* once a pen has been seen, a finger only pans and zooms, also while a wall is being drawn: a resting hand no longer adds a corner */
   if(ev.pointerType==='touch'&&(!polyPts||PEN_SEEN)&&!walkPick&&!calib&&!detBox&&!underMove){const onObj=ev.target.closest('[data-id],[data-vh],[data-bh],[data-aim],[data-pin],[data-roth]');
     const onSec=!is3D&&((S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})())||secBHit(toWorld(ev),fs(12)));
@@ -203,7 +203,9 @@ svg.addEventListener('pointerdown',ev=>{
       if(o){
         const grp=ev.altKey||(typeof SU!=='undefined'&&SU&&SU.gctx&&o.gid===SU.gctx)?[o]:groupOf(o);
         if(addMod(ev)){const allIn=grp.every(g=>sel.has(g.id)),md=suSelMode(ev);grp.forEach(g=>md==='add'?sel.add(g.id):md==='sub'?sel.delete(g.id):(allIn?sel.delete(g.id):sel.add(g.id)));render();renderInspector();return}
+        /* the wall between two rooms goes by itself (231-shared-wall.js) */const sw=isWallish(o)?swGrab(w,o,ev):null;
         if(!sel.has(o.id)){sel=new Set(grp.map(g=>g.id))}
+        if(sw){drag=sw;SU.swSel=sel;renderInspector();render();return}
         renderInspector();
         {/* the padlock holds a room or wall that is grouped with what is dragged */const all=selList(),l=all.filter(x=>!fixed(x));drag={m:'move',w0:w,orig:l.concat(carried(l)).map(x=>[x.id,clone(x)]),moved:false,held:l.length<all.length}}render();return;
       }
@@ -220,7 +222,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
   /* two fingers: pan with the midpoint and zoom with the spread, together, like a map */
   if(pinch&&pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),mx=(p[0][0]+p[1][0])/2,my=(p[0][1]+p[1][1])/2;const r=svg.getBoundingClientRect();V.x-=(mx-pinch.mx)/V.k;V.y-=(my-pinch.my)/V.k;pinch.mx=mx;pinch.my=my;zoomAt((pinch.k*d/pinch.d)/V.k,mx-r.left,my-r.top);return}
   const w=pointerWorld(ev);
-  altDown=ev.altKey;
+  altDown=ev.altKey;swHover(w,ev);
   if(!drag){
     if(tool==='place'||polyPts){hoverSnap=null;drawOverlay()}
     else if(walkPick){hoverWalk=w;drawOverlay()}
@@ -230,6 +232,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
   const sw=[snapV(w[0]),snapV(w[1])];
   switch(drag.m){
     case 'paved':drag.b=pointSnap(w,{alt:ev.altKey}).p;drag.moved=drag.moved||Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)>8;drawOverlay();return;
+    case 'swall':swMove(drag,w,ev);return;
     case 'pan':V.x=drag.vx-(ev.clientX-drag.sx)/V.k;V.y=drag.vy-(ev.clientY-drag.sy)/V.k;applyView();return;
     case 'under':S.underlay.x=drag.u0[0]+(w[0]-drag.w0[0]);S.underlay.y=drag.u0[1]+(w[1]-drag.w0[1]);updateUnderImg();return;
     case 'detbox':drag.b=w;drawOverlay();return;
@@ -340,7 +343,7 @@ svg.addEventListener('pointerup',ev=>{
   clearTimeout(lpTimer);if(lpFired){lpFired=false;pointers.delete(ev.pointerId);drag=null;return}
   pointers.delete(ev.pointerId);if(pinch){if(pointers.size<2)pinch=null;return}
   if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}
-  if(!drag)return;const d=drag;drag=null;guideSVG='';if(d.m==='move'&&d.moved)clashDirty=true;
+  if(!drag)return;const d=drag;drag=null;guideSVG='';if(d.m==='swall'){swEnd(d);return}if(d.m==='move'&&d.moved)clashDirty=true;
   if(d.m==='pan'){svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');
     /* a tap on empty plan (finger barely moved) clears the selection, as a click does on desktop */
     if(tool==='select'&&!multiMode&&!lpFired&&Math.hypot(ev.clientX-d.sx,ev.clientY-d.sy)<8){if(sel.size||pinSel){sel.clear();pinSel=null;render();renderInspector()}
@@ -381,9 +384,9 @@ function SUREST(d){
   if(d.m==='rot'){if(d.moved){clashDirty=true;markDirty();rotLast={ids:d.ids,sel:[...sel],orig:d.orig.map(([o,c])=>[o,c]),cx:d.cx,cy:d.cy,deg:d.deg,sig:rotSig(d.ids)};if(is3D)build3D()}render();renderInspector();updateHint();if(d.moved)rotChipShow();return}
   if(d.m==='move'){if(d.moved){markDirty();clashDirty=true;if(d.held)lockMsg()}render();renderInspector();return}
 }
-svg.addEventListener('pointercancel',ev=>{clearTimeout(lpTimer);pointers.delete(ev.pointerId);if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}pinch=null;drag=null;render()});
+svg.addEventListener('pointercancel',ev=>{clearTimeout(lpTimer);pointers.delete(ev.pointerId);if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}pinch=null;if(drag&&drag.m==='swall')swCancel(drag);drag=null;render()});
 svg.addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||tool==='place'||polyPts||calib||detBox||walkPick)return;showCtx(e)});
-function ctxItems(){const it=ctxItems0();if(!suOn()||secSel)return it;const l=selList();const add=[];
+function ctxItems(){/* the building's front (498-front-press.js) */if(FNT.at!==undefined)return frontItems(FNT.at);const it=ctxItems0();if(!suOn()||secSel)return it;const l=selList();const add=[];
   if(l.length===1&&(l[0].t==='room'||l[0].t==='wall'))add.push(['su-offset','Offset…']);
   if(l.length&&!l.some(o=>o.cmp))add.push(['su-comp','Make component…']);if(l.some(o=>o.cmp))add.push(['su-cedit','Edit component'],['su-cuniq','Make unique'],['su-cexp','Explode component']);
   if(l.length){add.push(['su-zsel','Zoom selection'],['su-flipx','Flip along red (x)'],['su-flipy','Flip along green (y)'],['su-hide','Hide'],['su-iso','Hide everything else'])}else add.push(['su-zwin','Zoom window'],['su-prev','Previous view'],['su-scene','Add scene']);if(!l.length&&S.guides&&S.guides.length)add.push(['su-guidesx','Delete guides']);
@@ -482,7 +485,7 @@ function finishPoly(closed){
     if(tool==='path'||tool==='paved'){if(tool==='paved'&&pts.length<3){polyPts=pts;updateHint();render();toast('A paved area needs at least three corners');return}
       const o=pvNew(tool,pts,closed&&pts.length>=3,{spline:siteCurve()||undefined});addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();if(!LY('site'))toast(pvName(o)+' is on the Site tag, which is hidden');return}
     if(tool==='road'||tool==='fence'){const site=tool,o={id:uid(),t:'wall',site,spline:siteCurve()||undefined,pts,closed:!!(closed&&pts.length>=3),th:site==='road'?(+P.roadW||6000):150,gid:null};if(site==='fence')o.h=+P.fenceH||2400;
-      addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();
+      addObjs([o],false);setTool('select');sel=new Set([o.id]);showTab('sel');updateHint();render();renderInspector();if(is3D)build3D();fenceClosed(o);
       if(S.bld&&S.bld.levels.indexOf(bldLevel(S))!==groundI(S.bld))toast(`${site==='road'?'Road':'Fence'} saved to the ground floor: the site shows on ${levelNames(S.bld)[S.bld.levels[groundI(S.bld)].id]} only`);return}
     if(tool==='carp'){/* the tool stays on for the next run, as Walls does */const out=carpMake(closed&&pts.length>=3?pts.concat([pts[0]]):pts);if(out.length){addObjs(out,false);sel=new Set(out.map(o=>o.id));if(!LY('carp'))toast('Carpentry is on the Carpentry tag (currently hidden)')}/* X turned this one run over; the next goes on the room side again */carpSide=1;updateHint();render();renderInspector();if(is3D)build3D();return}
     if(tool==='beam'){beamFinish(pts);return}
