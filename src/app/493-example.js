@@ -15,6 +15,6 @@ function examplePlan(){const p=migratePlan({v:PLAN_V,wallT:WALL_T,name:'Example 
   if(dr){one.base=one.base.filter(o=>!(o.cat==='Window'&&at(o,SO_ENTRY)));one.fit=one.fit.filter(o=>!(o.cat==='Window'&&at(o,SO_ENTRY)));one.base.push(Object.assign(itemFromLib(dr,SO_ENTRY[0],SO_ENTRY[1],180),{exit:true,label:'Main entrance'}));const dc=L('DCT');/* a contact at each exit, SEC-11 */if(dc)one.fit.push(itemFromLib(dc,SO_ENTRY[0]-650,SO_ENTRY[1]-60,180))}
   const ct=b.typical.find(o=>o.court);if(ct&&gl){const q=bboxPts(ct.pts);b.typical=b.typical.map(o=>o.cat==='Door'&&o.x>q.x0-50&&o.x<q.x1+50&&(Math.abs(o.y-q.y0)<50||Math.abs(o.y-q.y1)<50)?Object.assign(itemFromLib(gl,o.x,o.y,0),{w:o.w+100,name:'Glass partition'}):o)}
   syncFloorIn(p);
-  /* rising mains, the hose reels the ground floor still needs and call points, as the Services tool lays them out (469-fire-a-layout.js): five storeys ask for them (MEC-01, MEC-43, SVC-D04) */
-  try{return teamIn({plan:p},()=>{for(const k of['fire_mains','fire_reels','fire_alarm'])fireRun(k,{});syncFloorOut(S);return S})}catch(e){console.error('example',e);return p}}
+  /* rising mains, the hose reels the ground floor still needs, the fire alarm and extinguishers, as the Services tool lays them out (469-fire-a-layout.js): five storeys ask for them (MEC-01, MEC-43, SVC-D04, MEC-51) */
+  try{return teamIn({plan:p},()=>{for(const k of['fire_mains','fire_reels','fire_alarm','fire_extinguishers'])fireRun(k,{});syncFloorOut(S);return S})}catch(e){console.error('example',e);return p}}
 function exampleOpen(){if(is3D)setView('2d');newTab(examplePlan());renderTabs();fit();setView('bld');toast('An example office. Plan and 3D are at the top. It is yours to change.')}

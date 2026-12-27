@@ -6,12 +6,16 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 
 | File | Rules in use | Not read |
 |---|---|---|
-| architecture.md | 65 | 1 |
-| electrical-security.md | 52 | 1 |
-| mechanical.md | 47 | 3 |
+| architecture.md | 79 | 1 |
+| electrical-security.md | 54 | 1 |
+| mechanical.md | 55 | 3 |
 | civil-structural.md | 70 | 0 |
 | quantity-surveying.md | 44 | 13 |
-| **Total** | **278** | **18** |
+| **Total** | **302** | **18** |
+
+**services.md** (criteria for ducts, pipes, power and the fire alarm) has a layout of its own, with the approval in each Status line: 44 in use, 10 not used.
+
+**Added on 27 Dec 2026** (approved by the owner; read by an AI, not by a professional): fire protection, MEC-51 to MEC-58, SVC-D42 to SVC-D54, ELE-37 and ELE-38; one staircase, ARC-67 to ARC-80. The drafts they came from are kept in `docs/rules-drafts`.
 
 **Homes only** (approved by the owner on 26 Dec 2026, "for now"; read by an AI, not a professional):
 

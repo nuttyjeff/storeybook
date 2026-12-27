@@ -52,6 +52,8 @@ export const TOOLS = [
       site: { type: 'array', items: { type: 'number', minimum: 5, maximum: 5000 }, minItems: 2, maxItems: 2, description: 'Width and depth of the site in metres' }, land: { type: 'array', minItems: 3, maxItems: 60, items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }, description: 'Or the corners of the site in metres, in order: [[0,0],[90,0],[90,60],[0,60]]' }, site_area_m2: { type: 'number', minimum: 25, maximum: 25000000 },
       setback_m: { type: 'number', minimum: 0, maximum: 100 }, height_limit_m: { type: 'number', minimum: 0, maximum: 600, description: '0: there is none' },
       road: { type: 'string', enum: ['north', 'south', 'east', 'west'], description: 'Side of the site the road is on. South is the bottom of the plan' },
+      no_openings: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', enum: ['north', 'south', 'east', 'west'] }, description: 'With rooms_only: sides that stand against a neighbour, such as ["east","west"]: no window, door or overhang there' },
+      cut_back: { type: 'boolean', description: 'With rooms_only: may a storey with floor left over be smaller than the others. True when you send no size, else false' },
       look: str('The outside, such as glass, brick, white or timber', 60),
       outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'What stands outside. car: a car park. square: a parade square. court: a sports court.' },
       car_spaces: { type: 'integer', minimum: 0, maximum: 3000 }, car_park: { type: 'string', enum: ['open', 'multi', 'basement', 'best'] },
@@ -65,6 +67,7 @@ export const TOOLS = [
       over_existing: { type: 'boolean', description: 'True only if the person said the rooms already there may be replaced' },
     } },
     replace: { type: 'boolean', description: 'Take back your own proposal that is still waiting and draw this instead' },
+    better: { type: 'boolean', description: 'True: draw nothing new, and bring back the better of your designs of this plan in place of the one that waits, when the answer said that the last one is worse' },
     note: str('One or two sentences for the person', 600),
   }, ['version', 'task', 'brief', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
   tool('comment', 'Leave comments', 'Leave numbered pins on the plan for the person or for another discipline, or reply to a pin. They show at once. You cannot resolve or delete a pin. For an issue from check_plan review give its number: StoreyBook adds the place and the rule.', {

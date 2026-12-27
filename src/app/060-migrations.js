@@ -92,13 +92,14 @@ const LIM=1e7;const inLim=v=>typeof v!=='boolean'&&v!==null&&v!==''&&isFinite(v)
 const isPair=p=>Array.isArray(p)&&p.length>=2&&inLim(p[0])&&inLim(p[1]);
 /* clean one saved object; returns the object, 'unknown' for a type this version cannot show, or null if it is broken */
 /* ---- untrusted plan files (security review, 21 Dec 2026) ---- */
-const SAFE_ID=/^[A-Za-z0-9_.:-]{1,64}$/,SAFE_COL=/^#[0-9a-fA-F]{3,8}$/,UNSAFE_CH=/[<>"'`\\]/,FREE_TEXT=new Set(['name','label','text','note','notes','title','desc','brand']);
+const SAFE_ID=/^[A-Za-z0-9_.:-]{1,64}$/,SAFE_COL=/^#[0-9a-fA-F]{3,8}$/,UNSAFE_CH=/[<>"'`\\]/,FREE_TEXT=new Set(['name','label','text','note','notes','title','desc','brand',/* a line of the person's own list of room sizes: looked up in it, never written into the page */'ent']);/* a library item's code and category: an apostrophe is a letter there, what breaks out of markup is not. Taken out the same way when a library is read (020-csv.js), so an item and its row in the library stay the same (27 Dec 2026) */const libWord=t=>String(t).replace(/[<>"`\\]/g,'');/* degrees, 0 to 360, to the thousandth that Turn the plan works in: whole degrees moved a text and the north a little each time a turned plan was opened */const degClean=v=>+((((num(v,0)%360)+360)%360).toFixed(3))%360;
 const ID_KEYS=['id','gid','on','from','to'];
 function planSafe(n){for(const k of Object.keys(n)){const v=n[k];
   if(ID_KEYS.includes(k)){if(v!=null&&!(typeof v==='string'&&SAFE_ID.test(v))){if(k==='id')delete n.id;else if(k==='gid')n.gid=null;else delete n[k]}continue}
   /* the mark of a grid column or beam is not a colour, though its name ends like one: taking it off here lost the grid's columns on every other floor when a plan was reopened */if(k==='bldCol'){if(v!==true)delete n[k];continue}
   /* a facade colour is a place in the list of them (FAC_COLS), not a colour: taking it off lost it when a plan was reopened */if(k==='fcol'){if(!(Number.isInteger(v)&&v>0&&v<FAC_COLS.length))delete n[k];continue}
   if(/col(ou)?r?$|^col|fill$|stroke$/i.test(k)){if(v!=null&&!(typeof v==='string'&&SAFE_COL.test(v)))delete n[k];continue}
+  if((k==='code'||k==='cat')&&typeof v==='string'){n[k]=libWord(v);continue}
   if(typeof v==='string'&&!FREE_TEXT.has(k)&&UNSAFE_CH.test(v))n[k]=v.replace(/[<>"'`\\]/g,'')}
   return n}
 function normObj(o,seen){
@@ -113,7 +114,7 @@ function normObj(o,seen){
   if(n.gid!=null&&typeof n.gid!=='string')n.gid=String(n.gid);if(n.gid===undefined)n.gid=null;
   const pts=a=>Array.isArray(a)?a.filter(isPair).map(p=>[+p[0],+p[1]]):[];
   /* wall types (499-wall-types-1-model.js) */if(n.wt!==undefined)wtClean(n);if(n.t==='room'){n.pts=pts(n.pts);if(n.pts.length<3)return null;n.name=String(n.name==null?'Room':n.name);/* a room's own false ceiling height (0: open to the soffit); see 449-ceilings.js */if(n.fc!=null&&n.fc!=='floor'&&!(typeof n.fc==='number'&&isFinite(n.fc)&&n.fc>=0&&n.fc<LIM))delete n.fc;/* a curved top, a sky garden, a truss bridge: 496-block-forms.js */roomFormClean(n);/* the floor's finish: 495-finishes.js */if(n.fin!==undefined&&!finOk(n.fin))delete n.fin;/* room number and finishes: 478-sheets-7-rooms.js */if(n.fs!==undefined||n.rno!==undefined)fsClean(n)}
-  else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(n.site==='boundary'){if(n.pts.length<3)return null;n.closed=true;const sb=num(n.setback,0);if(sb>0&&sb<LIM)n.setback=sb;else delete n.setback}if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
+  else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(n.site==='boundary'){if(n.pts.length<3)return null;n.closed=true;const sb=num(n.setback,0);if(sb>0&&sb<LIM)n.setback=sb;else delete n.setback}/* a path or a paved area (471-paths.js) */if(isPaving(n)){if(!PV_FIN[n.fin])n.fin='concrete';if(n.site==='paved'){if(n.pts.length<3)return null;n.closed=true}const cv=num(n.cov,0);if(n.site==='path'&&cv>0&&cv<LIM)n.cov=cv;else delete n.cov;if(n.fl)n.fl=1;else delete n.fl}if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
   else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
     n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
@@ -125,7 +126,7 @@ function normObj(o,seen){
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
     if(n.z!=null){n.z=num(n.z,0);if(!n.z||Math.abs(n.z)>LIM)delete n.z}
     if(isCeil(n)){n.drop=Math.max(0,num(n.drop,0));n.cov=Math.max(0,num(n.cov,0));if(/^cctv/.test(n.shape)){n.tilt=Math.max(0,Math.min(90,num(n.tilt,20)));n.fov=Math.max(50,Math.min(180,num(n.fov,90)));n.range=Math.max(500,num(n.range,15000))}}}
-  else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;if(n.r!=null){n.r=((Math.round(num(n.r,0))%360)+360)%360;if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
+  else if(n.t==='text'){n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;if(n.r!=null){n.r=degClean(n.r);if(!n.r)delete n.r}n.size=num(n.size,250)>0?num(n.size,250):250;n.text=String(n.text==null?'':n.text)}
   else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
   else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));/* a service run's level is one of three: z (underside above the floor) when it is there, otherwise sd (top below the slab soffit), otherwise drop (below the floor's ceiling, old data) */if(typeof n.z==='number'&&isFinite(n.z)&&n.z>=0){delete n.drop;delete n.sd}else if(typeof n.sd==='number'&&isFinite(n.sd)&&n.sd>=0){delete n.z;delete n.drop}else{delete n.z;delete n.sd;n.drop=Math.max(0,num(n.drop,30))}if(n.sys!=null&&typeof n.sys!=='string')delete n.sys;if(n.label!=null&&typeof n.label!=='string')delete n.label;
     /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}/* the mark of a run the electrical layout laid */if(n.laid!=null&&!(typeof n.laid==='string'&&/^[0-9a-z]{1,8}$/.test(n.laid)))delete n.laid}
@@ -199,7 +200,7 @@ function migratePlan(raw,asIs){
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
   /* the agreed brief (485-brief-a-agreed.js): cleaned, and a plan without one is not given the key */if(out.agreed!=null){const q=briefClean(out.agreed);if(q)out.agreed=q;else{delete out.agreed;notes.push('The agreed brief in this file was damaged and was left out')}}
   /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
-  out.north=((Math.round(num(out.north,0))%360)+360)%360;/* an id of the app's own shape, and never a name every plain object has ("constructor") */if(typeof out.pid!=='string'||!/^[\w-]{1,64}$/.test(out.pid)||out.pid in{})out.pid=uid();
+  out.north=degClean(out.north);/* an id of the app's own shape, and never a name every plain object has ("constructor") */if(typeof out.pid!=='string'||!/^[\w-]{1,64}$/.test(out.pid)||out.pid in{})out.pid=uid();
   return{plan:out,notes,fileV};
 }
 

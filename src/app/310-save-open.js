@@ -32,7 +32,7 @@ $('#f-plan').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
     if(!stored&&!more&&!CAMP.adding&&fileOnTab(m,handle,tSay))return true;
     lineKeep();leaveRoof();if(!curUntouched())newTab(blankPlan());S=m.plan;curTab.S=S;past=[];pastBytes=0;future=[];ensureBld(S);setTimeout(renderFloorUI,0);
     if(S.underlay&&S.underlay.src){S.underlay.uid=S.underlay.uid||uid();underCache[S.underlay.uid]=S.underlay.src}
-    pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();discOpen(discFile(S));fit();renderInspector();
+    pdfDoc=null;fileHandle=handle||null;sel.clear();clashDirty=true;$('#pname').value=S.name;syncLock();syncUnder();discOpen(discFile(S));fit();/* opened while 3D or the Building view is on: seen whole there too, not from where the last plan was looked at */frameNext();renderInspector();
     dirty=!handle;AS.fileNote=handle?'':'opened from '+name;/* kept in this browser straight away: a file opened and not yet edited comes back on reload, and other windows see it */twinCheck(curTab,stored,filed);autosave();setStatus();
     if(m.notes.length)notice('Opened '+name,m.notes,m.fileV<PLAN_V?oldSay(m.fileV):'');else toast('Opened '+name+(tSay?'. '+tSay+discSay().slice(1):discSay()));
     if(CAMP.adding){CAMP.adding=false;if(!o.site)campusPlaceNew();setTimeout(campusUI,0)}/* true: opened (470) */return true

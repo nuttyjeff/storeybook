@@ -142,7 +142,7 @@ function drvSig(){if(!S)return'';ensureBld(S);syncFloorOut(S);const r=S.rv||{},p
 const drvUse=()=>{try{return[archUseKnown({})||'',sprNow().up?1:0]}catch(e){return''}};
 const drvCostSig=()=>JSON.stringify(S.cost||0);
 function drvStale(){if(!DRV.res)return true;const k=drvKey();if(DRV.S===S&&DRV.key===k)return false;if(DRV.oldS===S&&DRV.old===k)return true;
-  if(drvSig()!==DRV.sig){DRV.old=k;DRV.oldS=S;return true}if(DRV.cost!==drvCostSig())drvCostAgain();DRV.key=k;DRV.S=S;return false}
+  const g=drvSig();if(g!==DRV.sig){DRV.old=k;DRV.oldS=S;DRV.oldSig=g;return true}if(DRV.cost!==drvCostSig())drvCostAgain();DRV.key=k;DRV.S=S;return false}
 const drvMark=()=>{DRV.key=drvKey();DRV.S=S;DRV.old='';DRV.oldS=null;DRV.sig=drvSig();DRV.cost=drvCostSig()};
 /* only a rate, a range or the budget was changed: the cost lines are written again, the rest of the review stands */
 function drvCostAgain(){const cost=K=>K.disc==='cost',ids=new Set(REVIEW_CHECKS.filter(cost).map(K=>K.id)),N=drvRunAll(cost);DRV.res=Object.assign({},DRV.res,{all:DRV.res.all.filter(i=>!ids.has(i.check)).concat(N.all),failed:DRV.res.failed.filter(k=>!ids.has(k)).concat(N.failed)});DRV.cost=drvCostSig()}
