@@ -176,7 +176,7 @@ function blkStrip(){let b=$('#blkstrip');const l=S&&S.blocks&&PHONE()&&tool==='s
   blkTabs(h).forEach(t=>saveTabData(t,planOf(t)));saveTabIndex();setSel(out.map(o=>o.id));toast(`Pasted with ${miss.length===1?'its plan':'their plans'}, as ${miss.length===1?'a design':'designs'} of this site`)}}
 
 /* ---- one tab, one question on closing, one file ---- */
-{const f=closeTab;closeTab=function(t){if(t&&t.inSite)t=tabHost(t);if(!t||!sitePlan(planOf(t)))return f(t);const B=blkTabs(t),A=[t].concat(B),bad=A.filter(x=>((x===curTab?dirty:x.dirty)||blkBusy(x))&&!x.loose&&(x===t||planWork(planOf(x))));
+{const f=closeTab;closeTab=function(t,asked){if(t&&t.inSite)t=tabHost(t);if(!t||!sitePlan(planOf(t)))return f(t,asked);const B=blkTabs(t),A=[t].concat(B),bad=A.filter(x=>((x===curTab?dirty:x.dirty)||blkBusy(x))&&!x.loose&&(x===t||planWork(planOf(x))));
   if(bad.length&&!confirm(`"${planOf(t).name}"${B.length?` and its ${B.length} block${B.length===1?'':'s'}`:''} ${B.length?'have':'has'} changes that are not saved to a file. Close the site anyway?`))return;
   A.forEach(x=>{if(!x.loose&&!twinHolds(planOf(x),x))PLANS.put(planOf(x))});PLANS.flush();if(A.includes(curTab)&&curTab!==t){leaveRoof();clearTimeout(asT);curTab=t;S=t.S;AI.pending=null}/* the plan on screen next is chosen by the usual way, among the tabs on show */
   B.forEach(x=>{clearTimeout(x.asT);store.del('osk-tab-'+x.id);if(AI.wait&&AI.wait.tab===x){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}});tabs=tabs.filter(x=>!B.includes(x));return f(t,true)}}
