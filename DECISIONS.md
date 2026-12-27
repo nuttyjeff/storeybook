@@ -8,6 +8,7 @@ None.
 
 ## Answered
 
+- **27 Dec 2026 · AC1. An accessible shower wherever there are showers.** "yes" (recommended): TOI-11 approved for use, the owner's to change. A qualified person should confirm it for barracks. Read by an AI, not by a professional.
 - **27 Dec 2026 · RU2. Eighteen more fire rules, FIR-24 to FIR-41.** "All 18" (recommended): approved for use, the owner's to change, rule by rule. Barracks keep 4.2 m2 a person. Read by an AI, not by an engineer. Text and sources: `docs/rules-drafts/fire-second.md`.
 - **27 Dec 2026 · RU3. SCDF's table or its explanation.** "The table" (recommended): SVC-D44, D45 and D46 follow Table 6.3A. A qualified person should confirm it.
 - **27 Dec 2026 · UX6 and UX8. The new layout.** The owner: "ignore layout as before settings - proceed with new layout." So it is built whole, as in the report, behind a switch on the preview site for the owner to try; it ships only on their word. No "Layout as before" line for people: after it ships there is one layout (not the recommended one version). Asked what can go wrong, then: "all good, no one is using the live site much yet - low risk." The bubble and the Library stay as today.
