@@ -1,42 +1,62 @@
-ALL PASS: 38 of 38 jobs, commit 3c9d815, 28.4 min, win32, 9 at a time. 1 passed only when run alone. Not run here: visual (its pictures are from Linux). Left out: book (its files are as on main)
+NOT PASSED: 34 of 38 jobs, commit 21f4cd3, 36.2 min, win32, 9 at a time. Not run here: visual (its pictures are from Linux). Left out: book (its files are as on main)
 
-PASS layout-other (0.4 min) RELEASE OK · 182/182 checks pass · 24s
-PASS layout-split-desktop (0.4 min) RELEASE OK · 328/328 checks pass · 26s
+FAIL layout-ipads (0.9 min) RELEASE BLOCKED · 553/554 checks pass · 1 flaky (passed on a second run) · 52s
+    Alone too (1.6 min, computer 2% busy before it) RELEASE OK · 793/793 checks pass · 96s
+    FAIL mx-ly-ipmini-crash: iPad mini: layout run completed
+         did not run alone. Before: page.evaluate: Target crashed at o.<computed> (PC) at ev (PC) at phoneShell (PC) at reset (PC
+FAIL layout-big-phones (1.2 min) RELEASE BLOCKED · 728/730 checks pass · 72s
+    Alone too (1.9 min, computer 1% busy before it) RELEASE OK · 949/949 checks pass · 115s
+    FAIL mx-ly-px7-l-paint-open: Pixel 7 landscape: paint strip opens with real input
+         did not run alone. Before: could not open: page.waitForFunction: Timeout 4000ms exceeded.
+    FAIL mx-ly-px7-crash: Pixel 7: layout run completed
+         did not run alone. Before: page.evaluate: Target crashed at o.<computed> (PC) at ev (PC) at phoneShell (PC) at device (PC
+FAIL keys-robust (1.5 min) RELEASE BLOCKED · 83/84 checks pass · 87s
+    Alone too (2.0 min, computer 2% busy before it) RELEASE OK · 250/250 checks pass · 122s
+    FAIL mx-rb-fz-ipad-crash@su: iPad (Pencil + finger) fuzz ran to the end (SketchUp keys)
+         did not run alone. Before: {"seed":20261110,"step":201,"last":["196:ctl threw page.evaluate: Target crashed ","197:ctl threw page.evaluate: Target crashed ","198:ctl threw page.evaluate: Target crashed ","199:undo threw page.evaluate: Target crashed ","200:ctl threw page.evaluate: Target crashed "],"e":"page.evaluate: Target crashed \n    at o.<computed> (PC)\n    at ev (PC)\n    at canon (PC"}
+FAIL keys-data (0.4 min) RELEASE BLOCKED · 116/121 checks pass · 19s
+    Alone too (1.1 min, computer 4% busy before it) RELEASE BLOCKED · 273/278 checks pass · 63s
+    FAIL mx-dt-p2-u-cal@su: phone 2D: calibrate from two clicked points 1000 px apart and a typed 8142.857 mm gives 8.14 mm per pixel (SketchUp keys)
+         {"before":21.429,"after":21.4286}
+    FAIL mx-dt-p2-det-whole@su: phone 2D: Detect → whole sheet traces walls and rooms (test threw) (SketchUp keys)
+         precondition: underlay not calibrated
+    FAIL mx-dt-p2-det-undo@su: phone 2D: Undo removes a whole detection in one step (test threw) (SketchUp keys)
+         precondition: nothing detected
+    FAIL mx-dt-p2-det-box@su: phone 2D: Detect → a dragged box traces only inside the box (test threw) (SketchUp keys)
+         precondition: underlay not calibrated
+    FAIL mx-dt-p2-det-remove@su: phone 2D: Remove traced deletes the traced objects and Undo brings them back (test threw) (SketchUp keys)
+         precondition: nothing detected
+PASS layout-other (0.4 min) RELEASE OK · 182/182 checks pass · 26s
+PASS layout-split-desktop (0.5 min) RELEASE OK · 328/328 checks pass · 27s
 PASS layout-small-phones (0.9 min) RELEASE OK · 605/605 checks pass · 1 flaky (passed on a second run) · 51s
-PASS layout-ipads (1.0 min) RELEASE OK · 636/636 checks pass · 61s
-PASS layout-big-phones (1.4 min) RELEASE OK · 792/792 checks pass · 80s
-PASS robust (1.5 min) RELEASE OK · 93/93 checks pass · 91s
-PASS keys-robust (1.6 min) RELEASE OK · 93/93 checks pass · 92s
-PASS smoke-4 (2.7 min) RELEASE OK · 123/123 checks pass · 162s
-PASS smoke-rest (5.1 min) RELEASE OK · 174/174 checks pass · 307s
-PASS functions (6.4 min) RELEASE OK · 426/426 checks pass · 381s
-PASS smoke-6 (6.1 min) RELEASE OK · 286/286 checks pass · 367s
-PASS smoke-1 (8.0 min) RELEASE OK · 254/254 checks pass · 480s
-PASS objects (1.0 min) RELEASE OK · 367/367 checks pass · 57s
-PASS smoke-5 (7.3 min) RELEASE OK · 195/195 checks pass · 440s
-PASS rules-users (9.3 min) RELEASE OK · 150/150 checks pass · 554s
-PASS tablet-desktop (2.0 min) RELEASE OK · 114/114 checks pass · 118s
-PASS views-building (2.3 min) RELEASE OK · 107/107 checks pass · 139s
-PASS phone2d (1.6 min) RELEASE OK · 81/81 checks pass · 95s
-PASS edit-create (3.1 min) RELEASE OK · 103/103 checks pass · 180s
-PASS data (0.8 min) RELEASE OK · 121/121 checks pass · 44s
-PASS view3d (2.1 min) RELEASE OK · 95/95 checks pass · 122s
-PASS keys-objects (1.4 min) RELEASE OK · 367/367 checks pass · 79s
-PASS smoke-2 (12.6 min) RELEASE OK · 184/184 checks pass · 1 flaky (passed on a second run) · 754s
-PASS keys-data (0.3 min) RELEASE OK · 121/121 checks pass · 20s
-PASS smoke-7 (10.1 min) RELEASE OK · 283/283 checks pass · 606s
-PASS shell (8.1 min) RELEASE OK · 652/652 checks pass · 481s
-PASS keys-view3d (1.6 min) RELEASE OK · 95/95 checks pass · 97s
-PASS keys-tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 130s
-PASS smoke-8 (9.5 min) RELEASE OK · 179/179 checks pass · 571s
-PASS keys-views-building (2.2 min) RELEASE OK · 107/107 checks pass · 1 flaky (passed on a second run) · 128s
-PASS keys-edit-create (3.2 min) RELEASE OK · 103/103 checks pass · 188s
-PASS keys-shell (6.3 min) RELEASE OK · 652/652 checks pass · 374s
-PASS core (4.7 min) RELEASE OK · 240/240 checks pass · 278s
-PASS smoke-3 (11.3 min) only alone (0.6 min, computer 3% busy before it), so not a fault but the load of 9 jobs at once: s-flt-after
-    LOAD s-flt-after: After a whole building: the Review tab does not say the plan has changed, before Accept or after it, and does once a room is drawn; no lift shaft is said to hav
-         {"r":{"pend":true,"rooms":44,"floors":3,"panel":"Finished\n11 s\n\nFinished in 11 s. The result is on the plan as one preview: Accept keeps all of it, Undo takes all of it back.\n\nReport card\nConsultants' notes\nPlay it\nClose\nArchitect\nCore, floors and rooms: 377 pieces drawn\n\t1 s\nShow\n\nC&S engineer\n2 parts: 30 pieces drawn\n\tunder 1 s\nShow\n\nMechanical engineer\n9 parts: 233 pieces drawn\n\t4 s\nAir\nPlumbing\nFire\n\nElectrical engineer\n5 parts: 590 pieces drawn\n\t5 s\nShow\n\nCost consultant\nBill measured, not priced: no cost range or rate is chosen yet. Open it to choose one\n\tunder 1 s\nOpen\n\nStoreyBook's checks\n1 round of review: 8 issues found, 3 closed. No must-fix left\n\t\nOpen\n\nDrawings and report\n39 drawing sheets and the design report, ready to open\n\t\nOpen\n\nThe consultants are AI, not people. Advisory only. A qualified person must check every part of the design before it is used.","log":"The whole building has been designed, stage 1 and stage 2, with no AI, in 11 s.\nArchitecture: the service core, then the floors and rooms from your brief. Then structure, mechanical, plumbing, fire protection and electrical and cost, each by StoreyBook's own steps.\nReview: 8 issues found, 3 closed in 1 round. No must-fix issue left. 0 to look at and 5 small notes.\nBenches clear of the columns: 2 benches were moved, changed or taken out on L2. No place was lost.\nOutside: stone cladding, a starting choice. Change it with Facade in the menu, or under
-PASS book-lamp (4.6 min, alone, computer 2% busy before it) RELEASE OK · 65/65 checks pass · 275s
-PASS book-orbit (1.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 116s
-PASS perf (1.5 min, alone, computer 4% busy before it) RELEASE OK · 116/116 checks pass · 92s
-PASS breathe (0.9 min, alone, computer 3% busy before it) RELEASE OK · 65/65 checks pass · 55s
+PASS robust (1.4 min) RELEASE OK · 93/93 checks pass · 86s
+PASS smoke-4 (4.0 min) RELEASE OK · 217/217 checks pass · 1 flaky (passed on a second run) · 242s
+PASS smoke-rest (5.8 min) RELEASE OK · 270/270 checks pass · 345s
+PASS functions (6.8 min) RELEASE OK · 540/540 checks pass · 405s
+PASS smoke-6 (6.3 min) RELEASE OK · 390/390 checks pass · 376s
+PASS smoke-1 (7.7 min) RELEASE OK · 348/348 checks pass · 460s
+PASS objects (0.6 min) RELEASE OK · 367/367 checks pass · 32s
+PASS rules-users (9.0 min) RELEASE OK · 243/243 checks pass · 538s
+PASS tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 129s
+PASS smoke-5 (9.8 min) RELEASE OK · 328/328 checks pass · 2 flaky (passed on a second run) · 584s
+PASS edit-create (3.1 min) RELEASE OK · 103/103 checks pass · 181s
+PASS data (0.4 min) RELEASE OK · 121/121 checks pass · 21s
+PASS views-building (2.4 min) RELEASE OK · 107/107 checks pass · 142s
+PASS phone2d (1.8 min) RELEASE OK · 81/81 checks pass · 101s
+PASS smoke-3 (11.6 min) RELEASE OK · 388/388 checks pass · 694s
+PASS keys-objects (0.9 min) RELEASE OK · 367/367 checks pass · 45s
+PASS view3d (1.9 min) RELEASE OK · 95/95 checks pass · 111s
+PASS smoke-2 (12.4 min) RELEASE OK · 277/277 checks pass · 1 flaky (passed on a second run) · 742s
+PASS shell (7.3 min) RELEASE OK · 659/659 checks pass · 436s
+PASS keys-tablet-desktop (2.2 min) RELEASE OK · 114/114 checks pass · 126s
+PASS keys-view3d (1.6 min) RELEASE OK · 95/95 checks pass · 95s
+PASS keys-views-building (2.0 min) RELEASE OK · 107/107 checks pass · 119s
+PASS keys-edit-create (2.9 min) RELEASE OK · 103/103 checks pass · 166s
+PASS smoke-8 (10.6 min) RELEASE OK · 276/276 checks pass · 632s
+PASS smoke-7 (12.1 min) RELEASE OK · 384/384 checks pass · 723s
+PASS keys-shell (6.2 min) RELEASE OK · 659/659 checks pass · 369s
+PASS core (5.6 min) RELEASE OK · 333/333 checks pass · 334s
+PASS book-lamp (4.4 min, alone, computer 4% busy before it) RELEASE OK · 158/158 checks pass · 264s
+PASS book-orbit (2.2 min, alone, computer 2% busy before it) RELEASE OK · 158/158 checks pass · 132s
+PASS perf (1.8 min, alone, computer 2% busy before it) RELEASE OK · 209/209 checks pass · 107s
+PASS breathe (1.4 min, alone, computer 2% busy before it) RELEASE OK · 158/158 checks pass · 84s
