@@ -6,12 +6,12 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 
 | File | Rules in use | Not read |
 |---|---|---|
-| architecture.md | 65 | 1 |
+| architecture.md | 66 | 1 |
 | electrical-security.md | 52 | 1 |
 | mechanical.md | 47 | 3 |
 | civil-structural.md | 70 | 0 |
 | quantity-surveying.md | 44 | 13 |
-| **Total** | **278** | **18** |
+| **Total** | **279** | **18** |
 
 **Homes only** (approved by the owner on 26 Dec 2026, "for now"; read by an AI, not a professional):
 

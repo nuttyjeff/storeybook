@@ -139,7 +139,7 @@ NEA gives one WC and one basin for all in a hall of up to 250 m2. StoreyBook dra
 ## Not here
 
 - **The accessible toilet** is drawn on every floor on top of these counts, as rules ARC-20 and ARC-60 ask.
-- **An accessible shower** where there are showers (draft TOI-11): not approved yet, and not drawn.
+- **An accessible shower** is drawn on every floor with showers on top of these counts, as rule ARC-81 asks.
 - **Showers for people who cycle to work:** no source for a duty was found.
 - **Sports halls:** the sources count players, which StoreyBook is not told.
 
@@ -147,3 +147,4 @@ NEA gives one WC and one basin for all in a hall of up to 250 m2. StoreyBook dra
 
 - 27 December 2026: first written, from `docs/rules-drafts/toilet-norms.md`. L24 was opened again and its Tables 1 and 2 and paragraphs 197 to 200 read word for word.
 - 27 December 2026, on review: every figure compared again with its source. SAN-06 says that the ministry's count is a licence condition; SAN-07 says who uses the toilets of a floor where only men or only women sleep. No number changed.
+- 27 December 2026: the accessible shower is a rule in use now (ARC-81), so it is no longer among what is not drawn.

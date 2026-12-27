@@ -1,6 +1,6 @@
 /* ================= toilets and showers in the report card, the consultants' sheet and what a linked AI reads (27 Dec 2026) =================
    The measure is washFloors (469-wash-say.js). StoreyBook's own assistant is told nothing new: its words are held (490). */
-const washSay=()=>{try{const L=washFloors();return L.length?{L,t:L.map(q=>`${washOn(q.names)}: ${washLine(q)}${q.short.length?`. Short of ${washLack(q)}`:''}`),src:washSrc(L)}:null}catch(e){console.error('toilets',e);return null}};
+const washSay=()=>{try{const L=washFloors();return L.length?{L,t:L.map(q=>`${washOn(q.names)}: ${washLine(q)}${q.short.length?`. Short of ${washLack(q)}`:''}`),src:washSrc(L)+accMiss()}:null}catch(e){console.error('toilets',e);return null}};
 {const f=wholeCardHTML;wholeCardHTML=function(){let h=f.apply(this,arguments);const q=washSay();if(!q)return h;const at=h.indexOf('<h4>Drawings</h4>'),t=`<h4>Toilets and showers</h4><ul class="wc-wash" data-wash="card">${q.t.map(x=>`<li>${esc(x)}.</li>`).join('')}</ul><p class="muted">${esc(q.src)} Not scored.</p>`;return at<0?h+t:h.slice(0,at)+t+h.slice(at)};
  /* the design report */const r=wholeReportPart;wholeReportPart=function(F){r.apply(this,arguments);const q=S.design&&S.design.v===1&&washSay();if(!q)return;F.p('Toilets and showers, needed and drawn',{b:true});q.t.forEach(t=>F.p(t+'.',{in:4,dot:true,gap:0.4}));F.p(q.src)}}
 /* the consultants' figures: the architect's count of each floor, and whether every toilet of the mechanical engineer's is in it */
