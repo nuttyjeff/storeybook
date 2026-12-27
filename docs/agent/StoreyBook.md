@@ -383,6 +383,8 @@ OUTBED|Planting bed with shrubs|Site|4000x1200
 OUTPATIO|Crazy paving patio|Site|5000x3600
 OUTSTEP|Stepping stones|Site|5000x900
 OUTCAFE|Garden table with chairs|Site|2100x2100
+OUTPOND|Pond, fountain or stream|Site|7000x4500
+OUTISLE|Island, deck or seats in a pool|Site|4000x3000
 STAR3|Star desk for three|Workstation|3060x2650|seats 3
 CH-LNG|Lounge chair, round shell|Seating|760x760
 CH-CAF|Cafe chair, moulded seat|Seating|500x500
