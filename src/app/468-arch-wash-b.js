@@ -81,10 +81,13 @@ function washView(P,D,C,q,move){const B0=bboxPts(P),X=B0.x0,Y=B0.y0,R0=v=>Math.r
     if(viewMemo.size>1000)viewMemo.clear();viewMemo.set(key,R)}
   return R&&Object.assign({},R,{at:R.at+o,L:R.L.map(t=>[t[0],t[1]+X,t[2]+Y,t[3],...(t[4]?[Object.assign({},t[4])]:[])])})}
 /* every toilet and shower room of a floor, before its doors are drawn */
-function washTurn(L,cols){const cor=v=>v>0&&L.ids.some(q=>q&&!q.dead&&q.id===v&&/^(?:cor|open|spare|lobby)$/.test(q.k));L.ids.forEach(s=>{if(!s||s.dead||!s.pts||s.pts.length!==4||s.acs||accIs(s))return;const own=L.doors.filter(d=>d.of===s.id);if(own.length!==1)return;const b=bboxPts(s.pts);
-    s.drs=own.concat(L.doors.filter(d=>d.of!==s.id&&d.x>b.x0-100&&d.x<b.x1+100&&d.y>b.y0-100&&d.y<b.y1+100&&Math.min(Math.abs(d.x-b.x0),Math.abs(d.x-b.x1),Math.abs(d.y-b.y0),Math.abs(d.y-b.y1))<100));
-    /* a shower room of the size that was asked for: as many showers as go in, and one basin, as the toilets have the count of the floor */if(!s.wash){if(slpKind(s.name)!=='shower')return;const R=slpRoom(s.name,s.pts,L.doors,cols,0,()=>false);if(!R)return;const n=R.L.filter(q=>q[0]==='SHR9010').length;if(!n)return;const q=[1,0].map(wb=>({wc:0,ur:0,wb,sh:n})).find(q=>washRoom(s.pts,s.drs,cols,q).full);if(!q)return;s.wash=q}
-    if(!washSum(s.wash))return;const d=own[0],v=Math.abs((((d.r||0)%180)+180)%180-90)<45,g=arShared(L.G,s.id,cor).find(g=>(g.side==='left'||g.side==='right')===v&&Math.abs(g.line-(v?d.x:d.y))<5&&g.a<=(v?d.y:d.x)&&g.b>=(v?d.y:d.x)),e=VIEW.end+d.w/2,W=washView(s.pts,s.drs,cols,s.wash,g&&g.b-g.a>2*e?[g.a+e,g.b-e]:null);if(!W)return;d[v?'y':'x']=W.at;if(s.dat)s.dat.at=W.at;s.wset=W.L;s.saw=W.seen})}
+/* its one door, that door with the others in its walls, and where along the wall it may stand: null when it has none or two */
+function washDoor(L,s){if(!s||s.dead||!s.pts||s.pts.length!==4||s.acs||accIs(s))return null;const own=L.doors.filter(d=>d.of===s.id);if(own.length!==1)return null;const b=bboxPts(s.pts),cor=v=>v>0&&L.ids.some(q=>q&&!q.dead&&q.id===v&&/^(?:cor|open|spare|lobby)$/.test(q.k)),
+    drs=own.concat(L.doors.filter(d=>d.of!==s.id&&d.x>b.x0-100&&d.x<b.x1+100&&d.y>b.y0-100&&d.y<b.y1+100&&Math.min(Math.abs(d.x-b.x0),Math.abs(d.x-b.x1),Math.abs(d.y-b.y0),Math.abs(d.y-b.y1))<100)),
+    d=own[0],v=Math.abs((((d.r||0)%180)+180)%180-90)<45,g=arShared(L.G,s.id,cor).find(g=>(g.side==='left'||g.side==='right')===v&&Math.abs(g.line-(v?d.x:d.y))<5&&g.a<=(v?d.y:d.x)&&g.b>=(v?d.y:d.x)),e=VIEW.end+d.w/2;return{d,v,drs,move:g&&g.b-g.a>2*e?[g.a+e,g.b-e]:null}}
+function washTurn(L,cols){L.ids.forEach(s=>{const q=washDoor(L,s);if(!q)return;s.drs=q.drs;
+    /* a shower room of the size that was asked for: as many showers as go in, and one basin, as the toilets have the count of the floor */if(!s.wash){if(slpKind(s.name)!=='shower')return;const R=slpRoom(s.name,s.pts,L.doors,cols,0,()=>false);if(!R)return;const n=R.L.filter(q=>q[0]==='SHR9010').length;if(!n)return;const w=[1,0].map(wb=>({wc:0,ur:0,wb,sh:n})).find(q=>washRoom(s.pts,s.drs,cols,q).full);if(!w)return;s.wash=w}
+    if(!washSum(s.wash))return;const W=washView(s.pts,s.drs,cols,s.wash,q.move);if(!W)return;q.d[q.v?'y':'x']=W.at;if(s.dat)s.dat.at=W.at;s.wset=W.L;s.saw=W.seen})}
 /* ---------- the pieces, in the plan and in 3D ----------
    Sizes and heights are DRAWING defaults that follow the figures of the code (cl. 5.7.1.3 and 5.8.2): no product, and nothing here is checked against it */
 const accThing=o=>!!o&&/^acs[h]$|^acrl$/.test(o.shape||'');
