@@ -17,7 +17,9 @@ export const TOOLS = [
   tool('read_plan', 'Read the plan', 'Read the plan open in StoreyBook. With no input: its name, floors, the rooms on the open floor with areas, counts, and the version that propose_changes needs. Also the agreed brief: what the person said, what was assumed, and how the plan is marked against it. Give a floor or parts for detail.', {
     floor: str('Floor name such as L2, B1 or roof. The open floor if left out', 12),
     parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
-    ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these things, in full' },
+    room: str('Only what is in this room, by name or id', 60),
+    kind: str('Only this kind, such as door, desk, column, or a name', 60),
+    ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these things, in full, on any floor' },
     show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view in StoreyBook to this, when they ask to see something. It never changes the plan. They see a line with a way back, and while they are busy, or if they want to be asked first, a button offers it instead. Answers with the version, not the plan', properties: {
       view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: the building going up, trade by trade' },
       floor: str('Such as L2, B1 or roof', 12), room: str('Name or id of a room to go to', 60),
@@ -26,8 +28,9 @@ export const TOOLS = [
     } },
     page,
   }, null, READ),
-  tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. review lists issues by number and discipline. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
+  tool('check_plan', 'Check the plan', 'Run StoreyBook\'s own checks. problems looks only at what overlaps or floats; review looks at everything, by number and discipline. exits gives stairs, ways out and the longest walk, floor by floor. brief marks the plan against the agreed brief, line by line. changes says what became of your last proposal, with its marks, and how far a whole building is. Results are advisory.', {
     what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'changes'] },
+    floor: str('One floor, for exits, clashes, areas, walls and review. Exits and review take every floor if left out', 12),
     page,
   }, ['what'], READ),
   tool('propose_changes', 'Propose changes', 'Draw changes in StoreyBook as a preview for the person to Accept or Undo. A second proposal adds to one of yours that is still waiting. You cannot accept or undo. Returns what was drawn, what failed and why, the problems left and the new version.', {
@@ -36,7 +39,7 @@ export const TOOLS = [
     note: str('One or two sentences for the person: what you changed and why', 600),
     pin: { type: 'integer', minimum: 1, description: 'Number of the pin this answers, if any' },
   }, ['version', 'commands', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
-  tool('design', 'Design a building', 'Have StoreyBook\'s own planner design from the brief, as one preview. task whole: the floors and rooms, then structure, services, quantities and review; it takes about half a minute, so it may answer "still drawing": then ask check_plan with changes. task floors: floors and rooms only. Give the person\'s own words and everything they said. For a building like the CMPB on their land, send that sentence as it is: StoreyBook knows its look and lays it out on the site, asking only for the land if there is none. If something that matters is not known, nothing is drawn and you get questions: put them to the person in your chat, then call again with the answers. Returns each line of the brief as met, not met or cannot be checked. Correct what you can and call again with replace, three rounds at most, and stop when it says so.', {
+  tool('design', 'Design a building', 'Have StoreyBook\'s own planner design from the brief, as one preview: offices, camps, hostels, schools, clinics, shops, halls. Not flats or condominiums: guide topic homes. task whole: the floors and rooms, then structure, services, quantities and review, without "as"; it may answer "still drawing": then ask check_plan with changes. task floors: floors and rooms only. When you have settled the rooms, send the whole list with rooms_only: it is drawn exactly, or refused with the reason. Else give the person\'s own words and everything they said. For a building like the CMPB on their land, send that sentence as it is: StoreyBook knows its look and lays it out on the site, asking only for the land if there is none. If something that matters is not known, nothing is drawn and you get questions: put them to the person in your chat, then call again with the answers. Returns each line of the brief as met, not met or cannot be checked. Correct what you can and call again with replace, three rounds at most, and stop when it says so.', {
     version: str('From your latest read_plan, design or propose_changes', 40),
     task: { type: 'string', enum: ['floors', 'whole'] },
     brief: { type: 'object', additionalProperties: false, description: 'Only what the person said. Leave out what they did not: StoreyBook asks for it, or assumes it and names it. It keeps what you sent before, so send only what is new', properties: {
@@ -52,9 +55,11 @@ export const TOOLS = [
       look: str('The outside, such as glass, brick, white or timber', 60),
       outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'What stands outside. car: a car park. square: a parade square. court: a sports court.' },
       car_spaces: { type: 'integer', minimum: 0, maximum: 3000 }, car_park: { type: 'string', enum: ['open', 'multi', 'basement', 'best'] },
-      rooms: { type: 'array', maxItems: 60, items: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 1, maximum: 400 }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Seats, beds or desks each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6 } } } },
+      rooms: { type: 'array', maxItems: 60, items: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 0, maximum: 400, description: '0 takes the room out of the brief' }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Seats, beds or desks each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6, description: 'Such as L1' }, on: { type: 'array', maxItems: 120, items: { type: 'integer', minimum: 0, maximum: 400 }, description: 'With rooms_only: how many on each floor from L1 up, such as [0,4,4], in place of qty and floor' }, zone: { type: 'string', enum: ['front', 'back'], description: 'With rooms_only: nearest the way in, or furthest from it' }, closed: { type: 'boolean', description: 'With rooms_only: a room of desks behind its own door' } } } },
+      rooms_only: { type: 'boolean', description: 'True: rooms is the whole list, drawn exactly as sent. Needs use and storeys. No words are read and no question comes back; what cannot be done is refused by name, and what StoreyBook adds is listed' },
+      toilets_m2: { type: 'number', minimum: 6, maximum: 2000, description: 'With rooms_only: m2 of toilets on each floor, where the size StoreyBook gives them by the headcount is not enough' },
       answers: { type: 'array', maxItems: 40, description: 'The person\'s answers to the questions StoreyBook gave you, by their id. "you decide" where the person leaves it to StoreyBook', items: { type: 'object', additionalProperties: false, required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
-      assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Names of the fields above, or ids, that you chose yourself: shown to the person as your choice, not theirs' },
+      assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Names of the fields above, ids, or names of rooms, that you chose yourself: shown to the person as your choice, not theirs' },
       decide: { type: 'boolean', description: 'True only if the person said that StoreyBook may decide the rest' },
       over_existing: { type: 'boolean', description: 'True only if the person said the rooms already there may be replaced' },
     } },
@@ -67,8 +72,8 @@ export const TOOLS = [
   tool('read_pin', 'Read a pin', 'Read one review pin: floor, room, exact place, the things nearest to it with ids, who it is for, the comment and its replies.', {
     no: { type: 'integer', minimum: 1, description: 'The pin\'s number' },
   }, ['no'], READ),
-  tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat, then the topic you need. Quote no rule from memory.', {
-    topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
+  tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat, then the topic you need. In a hurry, or with few messages left: topic short, one page, in place of start. Quote no rule from memory.', {
+    topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'homes', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'short', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
     find: str('Words to search for: an item in furniture, or a rule. A discipline without find gives its short set', 80),
     page,
   }, ['topic'], READ),
@@ -105,9 +110,9 @@ function fit(p, v, k) {
   /* a drawing command is free in shape here: the tab reads it by its own list of commands */
   if (!p.properties) return { v };
   const out = {};
-  for (const x of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(p.properties, x)) return { error: `there is no ${k === 'arguments' ? 'input' : 'field'} called ${String(x).slice(0, 40)}${k === 'arguments' ? '' : ' in ' + k}` };
+  for (const x of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(p.properties, x)) return { error: `there is no ${k === 'arguments' ? 'input' : 'field'} called ${String(x).slice(0, 40)}${k === 'arguments' ? '' : ' in ' + k}. It takes ${Object.keys(p.properties).join(', ')}` };
   for (const x in p.properties) {
-    if (v[x] === undefined || v[x] === null) { if ((p.required || []).includes(x)) return { error: `${k === 'arguments' ? '' : k + ': '}${x} is needed` }; continue; }
+    if (v[x] === undefined || v[x] === null) { if ((p.required || []).includes(x)) return { error: `${k === 'arguments' ? '' : k + ': '}${x} is needed${(p.properties[x].enum || []).length ? `: one of ${p.properties[x].enum.join(', ')}` : ''}` }; continue; }
     const r = fit(p.properties[x], v[x], k === 'arguments' ? x : `${k}: ${x}`);
     if (r.error) return r;
     out[x] = r.v;

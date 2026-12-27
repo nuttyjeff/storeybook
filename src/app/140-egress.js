@@ -92,7 +92,8 @@ function egressCompute(lite,src){
   ctx.putImageData(img,0,0);
   return{cfg,GW,GH,c,gx0,gy0,worst:worstXY?worst:0,worstXY,rooms:roomRes,exits:exits.length,unreached,imgURL:cv.toDataURL(),geo:{x:gx0,y:gy0,w:GW*c,h:GH*c}};
 }
-function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;EG.at=egressAt();render();const res=egressCompute();/* what to do about it, in the panel's own words */if(res.err&&/^Mark at least/.test(res.err))res.err='No exit is marked on this floor. Press Mark exits, then click each door or stair people leave by.';EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}render();if(!$('#p-fire').hidden)renderFire();return res}
+function egressRun(silent){EG.on=false;EG.img=null;EG.res=null;EG.at=egressAt();render();const res=egressCompute();/* what to do about it, in the panel's own words */if(res.err&&/^Mark at least/.test(res.err))res.err='No exit is marked on this floor. Press Mark exits, then click each door or stair people leave by.';EG.res=res;EG.on=!res.err;if(res.err){EG.img=null;if(!silent)toast(res.err)}else{EG.img=res.imgURL;EG.geo=res.geo}/* the colours and distances are drawn on the plan only: asked for in 3D or Building, that is where the person is taken */if(!silent&&EG.on&&is3D)egressSee();render();if(!$('#p-fire').hidden)renderFire();return res}
+function egressSee(){const was=bldView?'Building':'3D';setView('2d');if(!is3D)toast(`The distances are drawn on the plan, so this is 2D. Press ${was} at the top to go back`)}
 /* the limit changed since the plan was coloured (sprinklers, use, ways out, Undo): coloured again to it. True when it was */
 /* the walks belong to the floor they were worked out on: on another floor, the roof or another plan they are worked out again, or put away where no exit is marked (they stayed on screen over the wrong floor) */
 const egressAt=()=>(curTab?curTab.id:'')+'|'+(roofMode?'roof':S.bld?S.bld.active:'');
