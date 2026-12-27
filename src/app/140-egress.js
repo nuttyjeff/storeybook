@@ -3,7 +3,10 @@
    Numbers are editable defaults, NOT a compliance sign-off. */
 const FIRE_DEF={travel:30000,deadend:15000,corridor:1200};
 /* the walk rule ARC-41 allows, mm, from the use, two ways out or one, and sprinklers. A use nobody has named (null) is never given a longer walk than the starting value */
-const fireLimit=(use,two,spr)=>{const m=ARCH_USE[use||'office'].travel[(two?2:0)+(spr?1:0)]*1000;return use?m:Math.min(m,FIRE_DEF.travel)};
+const FIRE_HAZWALK=[10,20,20,35];/* the row of ARC-41 for high hazard, held to when the words say that a factory is one (ARC-82) */
+/* said, names: what the building is called and its rooms, for what goes by the words: high hazard, and the 13 m of long-stay serviced apartments with one stair (ARC-81) */
+const fireLimit=(use,two,spr,said,names)=>{const k=(two?2:0)+(spr?1:0),t=said===undefined?archSaidNow():said;let m=ARCH_USE[use||'office'].travel[k]*1000;if(fireHaz(use,names,t))m=Math.min(m,FIRE_HAZWALK[k]*1000);if(!two&&use==='hotel'&&ONE_SA2.test(t))m=Math.min(m,ONE.sa2Walk);return use?m:Math.min(m,FIRE_DEF.travel)},
+  archSaidNow=()=>occSaid(S&&S.bld&&S.bld.arch&&S.bld.arch.opts&&S.bld.arch.opts.text);
 /* where the limit on the open floor comes from, worked out afresh each time: {mm, by:'typed'|'rule'|'start', use, two, spr}. Typed: the figure somebody put in Checks. Rule: a building the floor
    planner made, or one set up with its use, for the ways out marked on this floor and the building's sprinklers as they are now, so that this check and the design review's (arch.travel, 469) say
    one thing. Start: anything else */

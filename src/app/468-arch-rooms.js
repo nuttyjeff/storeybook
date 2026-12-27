@@ -29,7 +29,7 @@ function archForm(r){const A=(r.area||12)*1e6,big=r.area>=ARCH_X.big;let lo=big?
 function archWide(r,d){/* a shower room or toilet for so many people: as wide as its fittings ask (468-arch-wash.js) */if(r.wash)return washRow(r,d);if(r.size){const z=r.size,o=[[z[0],z[1]],[z[1],z[0]]].find(q=>d>=q[1]-1&&d<=q[1]*ARCH_X.size);return o?o[0]:0}const A=r.area*1e6,F=archForm(r),w=Math.max(ARCH_R(A/d),Math.ceil(F.lo/50)*50,Math.ceil(d/F.asp/50)*50);return d<F.lo-1||w*d>A*ARCH_X.over||w/d>F.asp?0:w}
 /* ---- toilets: who is on the floor ---- (how many fittings they need: archWcCount, 468-arch-wash.js) */
 /* the people a floor's toilets are sized for (m2, ARCH_START.wc): whoever works or sleeps there, and of a hall, whose people come for a while, one in five: starting values */
-const archWcFolk=(f,use)=>f.rooms.concat(f.open,f.halls||[]).reduce((a,r)=>a+(r.seats||r.crowd||(r.k==='open'?0:Math.min(20,archOcc(r.name,r.area||10,use)||1)))*(archClear(r.name,r.area||0)||r.k==='dining'||r.crowd||/lecture/i.test(r.name)?0.2:1),0);
+const archWcFolk=(f,use)=>f.rooms.concat(f.open,f.halls||[]).reduce((a,r)=>a+(r.seats||r.crowd||(r.k==='open'?0:Math.min(20,/* a starting count, set by the reading before the fire rules of 27 Dec 2026 */occWas(r.name,r.area||10,use)||1)))*(archClear(r.name,r.area||0)||r.k==='dining'||r.crowd||/lecture/i.test(r.name)?0.2:1),0);
 /* the part of the toilets that is the men's: by the people of the list, half and half when it does not say. 1: men only; 0: women only */
 const archMen=o=>{const m=+(o&&o.men),w=+(o&&o.women);return o&&(o.men!=null||o.women!=null)&&(m||0)+(w||0)>0?(m||0)/((m||0)+(w||0)):0.5};
 /* ---------- which floor ---------- */
