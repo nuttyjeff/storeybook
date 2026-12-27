@@ -4,7 +4,16 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **27 Dec 2026 · TO1. How many toilets and showers to start with.**
+  - **What it is.** When StoreyBook designs a building, it must decide how many toilet bowls, urinals, basins and showers each floor gets. Singapore's public pages give no number for offices or barracks, so it needs a starting value.
+  - **Where it shows.** The toilets on every floor plan the app or an AI designs, and the floor area they take.
+  - **Why it came up.** The owner asked for the norm from online sources. Thirteen kinds of source were looked at, from the UK, Scotland, Australia, Hong Kong, the US, South Africa, India and others: `docs/rules-drafts/toilet-norms.md`. Today the app only sets aside 0.4 m2 a person and does not count the fittings, so a floor can come out with 2 bowls for 99 people.
+  - **The same in every option.** Offices and training floors follow the British workplace table (99 people, half of them men: men 3 bowls, 2 urinals, 3 basins; women 3 bowls, 3 basins; about 25 m2). Dining halls follow Singapore's NEA table for public eating places. A number in the brief always wins. Workers' dormitories keep the Ministry of Manpower's own figure.
+  - **A. Where people sleep, 1 bowl, 1 shower and 1 basin for every 10 people, and 1 urinal for every 25 men (recommended).** 108 men: 11 of each and 5 urinals, about 89 m2. Close to the middle of the nine sources.
+  - **B. One of each for every 15.** 108 men: 8 of each, about 70 m2. Smallest; Singapore's older dormitory figure, which the Ministry is moving away from. Saves the room of 3 or 4 beds a floor.
+  - **C. One of each for every 6.** 108 men: 18 of each and 8 urinals, about 145 m2. Singapore's newest dormitory figure. Costs the room of 7 to 13 beds a floor.
+  - **Risk and changing later.** Read by an AI, not by a professional. These are foreign figures used as starting values, never called a Singapore rule, and no military requirement. The m2 are estimates, good to about a fifth. One line to change later; plans already drawn stay as they are.
+  - **Meanwhile.** Nothing changes: 0.4 m2 a person, with a basin in every toilet.
 
 ## Answered
 
