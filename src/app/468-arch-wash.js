@@ -92,10 +92,10 @@ const washArea=q=>Math.round(Math.min(...[4000,4700,5500,6500].map(d=>(washWide(
 /* the width of a room of this kind in a row d deep: 0 where the row is too shallow */
 const washRow=(r,d)=>{const w=washWide(r.wash,d);return w?ARCH_R(w)+(r.roomy?WASH_FIT.roomy:WASH_FIT.dodge):0};
 /* the toilets of the core: {tw, m: the part of it that is the first room's, A, B}. null: they cannot be drawn so deep */
-function washCol(W,mode,cd){if(!W)return null;const loop=mode==='loop',top=(k,d,p)=>{let b=0,q=null;for(const f of W.floors){const t=k==='all'?f.all:f[k];if(!t)continue;const w=washWide(t,d,p);if(!w)return null;if(w>b){b=w;q=t}}return{b,q}};
+function washCol(W,mode,cd,min=WASH_FIT.core2){if(!W)return null;const loop=mode==='loop',top=(k,d,p)=>{let b=0,q=null;for(const f of W.floors){const t=k==='all'?f.all:f[k];if(!t)continue;const w=washWide(t,d,p);if(!w)return null;if(w>b){b=w;q=t}}return{b,q}};
   if(loop){const a=top('A',cd/2),b=top('B',cd/2);return a&&b&&{tw:/* in the steps the search goes by (archCoreAligned) */2600+Math.ceil(Math.max(0,a.b-2600,b.b-2600)/400)*400,A:a.q,B:b.q}}
   /* a building for one of them: one toilet, or two where there are many */if(W.floors.every(f=>f.all&&f.k===W.floors[0].k)&&W.floors.every(f=>f.all.wc<=WASH_FIT.core)&&W.one){const a=top('all',cd,(cd-2400)/2);return a&&{tw:Math.max(2400,a.b),A:a.q}}
-  const a=top('A',cd),b=top('B',cd,(cd-2400)/2);if(!a||!b)return null;const w=Math.max(a.b,WASH_FIT.core2)+Math.max(b.b,WASH_FIT.core2);return{tw:w,m:Math.round(Math.max(a.b,WASH_FIT.core2)/w*1000)/1000,half:Math.max(a.b,b.b),A:a.q,B:b.q}}
+  const a=top('A',cd),b=top('B',cd,(cd-2400)/2);if(!a||!b)return null;const w=Math.max(a.b,min)+Math.max(b.b,min);return{tw:w,m:Math.round(Math.max(a.b,min)/w*1000)/1000,half:Math.max(a.b,b.b),A:a.q,B:b.q}}
 /* ---- one room set out ----
    The things of each kind stand along the walls, one after another, where the wall, its columns and the door's swing leave room for them and for a person in front. Every way round is tried: the cubicles on the
    back wall first, or down one side, or both, and the basins by the door or past the cubicles. What nobody can walk to is not drawn. {L:[{code,x,y,rot}], n:{wc,ur,wb,sh}, full} */
