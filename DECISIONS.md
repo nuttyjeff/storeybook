@@ -13,6 +13,26 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 - **Can it change later?** Yes, it is one line in the code and one block in the rules.
 - **Recommendation:** (a), until there is a source. **Meanwhile:** built this way.
 
+### DK1. When hardly any desks fit, should StoreyBook stop or draw? (30 Dec 2026)
+- **What it is.** Somebody asks for an office on floors far too small for the people, for example 60 people on three floors of 14 x 10 m. Stairs and toilets go in, but only 3 desks do. StoreyBook used to say "Finished".
+- **Where it shows.** In "Design the whole building", and in what a linked AI is told after it designs an office. Offices only.
+- **Why it came up.** In the full test of 6.1.0. Since a small building may have one stair, such floors can be drawn at all, so the old stop no longer caught them.
+- **Options.** (a) Under 1 desk in 10: stop, say how many fit and name a floor size that was tried and takes them. From there up to half: draw it, and say the count in the first line. (b) Always draw it and say the count first. (c) Other limits, for example stop under a quarter.
+- **In practice.** With (a) nobody gets a building with nobody in it, but a person who wants to see that building must change the size or the people first. With (b) they always see something, and may take it for an answer.
+- **Cost or risk.** None in money. The two limits are ours, not from a code.
+- **Can it change later?** Yes, two numbers.
+- **Recommendation:** (a). **Meanwhile:** built this way.
+
+### SF1. A sofa by a wide door: when is it in the way? (30 Dec 2026)
+- **What it is.** The review reports furniture that stands before a door. A lobby door can be 1,800 mm wide or more, and a sofa beside half of it still leaves room to walk through.
+- **Where it shows.** In the Review tab and in what a linked AI gets from checking the plan. It reports; it moves nothing.
+- **Why it came up.** The review called such sofas a blocked door in a design made by a real Claude, though one could walk past.
+- **Options.** (a) At doors of 1,800 mm and wider, report it only when less than 900 mm stays clear straight through, both sides taken together. (b) Report anything before any door, as before. (c) Another clear width.
+- **In practice.** With (a) fewer lines that are not a problem. With (b) a tidier entrance, and more lines to read. Narrower doors, and things in the swing of a door, are reported as before in each case.
+- **Cost or risk.** None in money. The two widths are starting values of ours, not from a code, and this line does not check an escape route.
+- **Can it change later?** Yes, two numbers.
+- **Recommendation:** (a). **Meanwhile:** built this way.
+
 ### BL1. Blocks on a site: four starting numbers (24 Dec 2026)
 - **What it is.** The new "Site of several blocks" (menu, under My plans) sets several buildings on one site. Four numbers had to be chosen to start with. None is from a building code, and none says anything about safety.
 - **Where it shows.** A block with nothing drawn in it yet is a dashed rectangle of **20 x 12 m**. Blocks set side by side stand **10 m** apart (the figure the site plan already uses between buildings). A site holds up to **20 different designs** and **100 placed blocks**, copies counted; past that the app says so and adds nothing.
