@@ -21,7 +21,7 @@ export const TOOLS = [
     room: str('Only what is in this room, by name or id', 60),
     kind: str('Only these kinds, such as door, desk, or a name, with commas', 60),
     ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these, in full, on any floor' },
-    show: { type: 'object', description: 'Move the person\'s view to this, when they ask to see something', properties: {
+    show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view to this, when they ask to see something', properties: {
       view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: it goes up trade by trade' },
       floor: str('Such as L2, B1 or roof', 12), room: str('Name or id of a room to go to', 60),
       discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'everything'], description: 'everything: all back' },
@@ -48,7 +48,7 @@ export const TOOLS = [
     note: str('One or two sentences for the person: what you changed and why', 600),
     pin: { type: 'integer', minimum: 1, description: 'The pin this answers, if any' },
   }, ['version', 'commands', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
-  tool('design', 'Design a building', 'StoreyBook\'s own planner draws the brief as one preview: offices, camps, hostels, schools, clinics, shops, halls. Flats or condominiums: guide topic homes, not this. task whole: floors and rooms, then structure, services, quantities and review, without "as"; at "still drawing" ask check_plan with changes. Before task whole ask the person if ducts, pipes and power come now or later, unless they said so, and send services. task floors: floors and rooms only. With the rooms settled, send the whole list with rooms_only: drawn exactly, or refused with the reason. Else the person\'s own words, all of them; for a building like a named one, that sentence as it is. Put its questions to the person, then call again with the answers. Each line of the brief comes back as met, not met or cannot be checked. Correct what you can and call again with replace: three rounds at most.', {
+  tool('design', 'Design a building', 'StoreyBook\'s own planner draws the brief as one preview: offices, camps, hostels, schools, clinics, shops, halls. Flats or condominiums: guide topic homes, not this. task whole: floors and rooms, then structure, services, quantities and review, without "as"; at "still drawing" ask check_plan with changes. Before task whole ask the person if ducts, pipes and power come now or later, unless they said so, and send services. task floors: floors and rooms only. With the rooms settled, send the whole list with rooms_only: drawn exactly, or refused with the reason. Else the person\'s own words, all of them; for a building like the CMPB, that sentence as it is. Put its questions to the person, then call again with the answers. Each line of the brief comes back as met, not met or cannot be checked. Correct what you can and call again with replace: three rounds at most.', {
     version: str('From your latest read_plan, design or propose_changes', 40),
     task: { type: 'string', enum: ['floors', 'whole'] },
     brief: { type: 'object', description: 'Only what the person said. What is left out StoreyBook asks for, or assumes and names. Later send only what is new; with rooms_only all of it', properties: {
