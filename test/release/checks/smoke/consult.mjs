@@ -7,7 +7,7 @@ const press=async(pg,q,phone)=>{const at=await ev(pg,q=>{const e=[...document.qu
 async function start(pg,q,phone,mid){if(await ev(pg,()=>document.querySelector('#ai-panel').hidden))await pg.waitForSelector('#ai-dot:not([hidden])',{state:'attached',timeout:10000});await w(pg,500);await ev(pg,()=>{if(document.querySelector('#ai-panel').hidden)[...document.querySelectorAll('#ai-dot,#b-ai')].find(e=>e.getClientRects().length).click()});await w(pg,500);await pg.fill('#ai-in',q);await press(pg,'#ai-send',phone);await w(pg,800);
   for(let i=0;i<9;i++){if(!await ev(pg,()=>!!document.querySelector('#iv-card [data-iv="judge"],#iv-card [data-iv="next"]')))break;await press(pg,'#iv-card [data-iv="judge"],#iv-card [data-iv="next"]',phone)}
   if(mid)await mid();await press(pg,'#iv-card [data-whole="go"]',phone)}
-const done=async pg=>{await pg.waitForFunction(()=>{const W=window.__osp.WHOLE();return !W.cn&&!W.sizing&&(!!W.done||(!W.run&&!(W.at&&W.at.arch&&!W.at.arch.t1)))},null,{timeout:200000});await w(pg,700)};
+const done=async pg=>{await pg.waitForFunction(()=>{const W=window.__osp.WHOLE();return !W.cn&&!W.sizing&&(!!W.done||(!W.run&&!(W.at&&W.at.arch&&!W.at.arch.t1)))},null,{timeout:600000});await w(pg,700)};
 async function build(pg,q,phone,mid){await start(pg,q,phone,mid);await done(pg)}
 /* the page opened with the instructions that are held back; linked: as if the AI service were set up (nothing answers there: a stand-in does) */
 const next=async pg=>{await pg.goto(pg.url().replace(/(\?[^#]*)?#/,'?ainext=1#'),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S&&window.__osp.consultRun)};

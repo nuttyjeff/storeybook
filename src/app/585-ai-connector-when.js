@@ -1,0 +1,34 @@
+/* ================= AI Connector: the services now, or at a later time (owner, 27 Dec 2026) =================
+   "the ai should clarify if they want the services in now or at a later time". Before design draws a whole building for a linked AI it must know: brief.services, now or later. Nothing is guessed from
+   the person's words here: the AI knows what they said. Without it nothing is drawn, whatever else was sent, and the answer is the question to put to the person, with the words to send back. What was sent
+   is kept, so only the answer has to be sent.
+     now      the whole building, as before
+     later    floors, rooms and structure. One call later, on the same floors, puts the services in: task whole with services now
+   An AI app that holds an older list of the tool's fields has no field for it, so an answer with the id services does the same.
+   StoreyBook's own assistant asks its own questions and never comes here.
+     whnOf(a, who)   'now', 'later' or ''       whnAsk(a, who)   keeps what was sent, and asks        whnStep / whnTold   the steps of a run, and what its answer says (584-ai-connector-whole.js) */
+AIC.when=new Map();/* the answer, by link and plan: {v, guess, used} */AIC.whenHeld=new Map();/* the call it was asked about */
+const WHN_Q='Shall I put the services in now (ducts, pipes, power and fire protection), or draw the floors, rooms and structure first and add the services at a later time?';
+const WHN_SVC=/^(?:mech|plumb|fire|elec)$/;
+/* what an answer says: null when it is neither */
+const whnWord=v=>{const t=String(v==null?'':v).trim().toLowerCase();return/^(?:now|yes|in now|now please)\.?$/.test(t)?{v:'now'}:/^(?:later|no|not now|at a later time)\.?$/.test(t)?{v:'later'}:/^(?:you decide|decide|up to you|no preference)\.?$/.test(t)?{v:'now',guess:true}:null};
+/* the call without the field, and what it said. a.when: this very call said so. no: an answer that is neither */
+function whnRead(a){const b=Object.assign({},a&&a.brief),q=Array.isArray(b.answers)?b.answers.find(x=>x&&x.id==='services'):null,raw=b.services!=null?b.services:q?q.value:null,w=raw==null?null:whnWord(raw),as=Array.isArray(b.assumed)&&b.assumed.includes('services');delete b.services;if(q){b.answers=b.answers.filter(x=>!(x&&x.id==='services'));if(!b.answers.length)delete b.answers}if(as){b.assumed=b.assumed.filter(x=>x!=='services');if(!b.assumed.length)delete b.assumed}
+  return{a:Object.assign({},a,{brief:b,raw:a,when:w?w.v:''}),w:w&&{v:w.v,guess:!!w.guess||as},no:raw!=null&&!w}}
+/* said in this call; or before, for a building that was not drawn yet or is drawn again with replace */
+function whnOf(a,who){const q=AIC.when.get(aicDraftOf(who));if(!q)return'';if(a.when||!q.used||a.replace===true)return q.v;const W=AIC.work;return W&&W.conn===who.conn&&W.res&&W.res.err?q.v:''}
+/* the line among other questions */
+const whnLine=()=>`- id services: ${WHN_Q} Send "now" or "later". If the person leaves it to StoreyBook: now.`;
+function whnAsk(a,who){AIC.whenHeld.set(aicDraftOf(who),a.raw||a);while(AIC.whenHeld.size>20)AIC.whenHeld.delete(AIC.whenHeld.keys().next().value);const v=aicView(who,aicVer),s=w=>`{"version":"${v}","task":"whole","note":"..","brief":{"services":"${w}"}}`;
+  return{ask:true,text:`Nothing is drawn yet. One thing is left, and it is the person's to say: whether the services come now or at a later time. Ask them in this chat, in your own words, such as:\n"${WHN_Q}"\nThen call design again with only this. StoreyBook kept the rest of what you sent.\n- Now: ${s('now')}\n- Later: ${s('later')}\nLater draws the floors, the rooms and the structure, and one call puts the services in when the person wants them. Do not answer for them. If they leave it to you send now, and "assumed":["services"] beside it. If your design tool has no field services, send "answers":[{"id":"services","value":"later"}] in its place.\nVersion: ${v}`}}
+/* a run that leaves the services out, or puts them on floors whose structure stands already (kept: floors that were there before) */
+const whnStep=(s,P,plan,kept)=>!(P.later&&WHN_SVC.test(s.disc))&&!(P.svcOnly&&kept&&s.disc==='struct');
+const whnReview=io=>{const f=io.review;io.review=async function(){const r=await f.apply(this,arguments);const own=L=>L.filter(i=>!WHN_SVC.test(i.disc));return Array.isArray(r)?own(r):r&&Array.isArray(r.issues)?Object.assign({},r,{issues:own(r.issues)}):r}};
+const whnFramed=plan=>teamIn({plan:clone(plan)},()=>S.bld.levels.some(l=>(floorObjsOf(S,l.id)||[]).some(isBeam)));
+const whnTold=(P,ver)=>!P.when?'':P.later?`\nThe services are left for later${P.when.guess?', by your own choice: tell the person':', as the person chose'}: no ducts, pipes, sprinklers, hose reels, power, lights or data are drawn, so none of the fire protection systems either. Tell them so. Once they have accepted this and want them, one call puts all of them in: design with "task":"whole" and "brief":{"services":"now"}. Floors and structure stay. What is still open below for the Mechanical and the Electrical engineer is this work, not a fault.`:P.when.guess?'\nThe services were put in now by your own choice, not theirs: tell the person.':'';
+{const base=aicWhole;aicWhole=async function(P,b,a,who){if(P.floors)return base.apply(this,arguments);const v=whnOf(a,who);if(!v)return whnAsk(a,who);const q=AIC.when.get(aicDraftOf(who));q.used=true;AIC.whenHeld.delete(aicDraftOf(who));P.when=q;P.later=v==='later';/* the structure of floors that stand is theirs already */P.svcOnly=v==='now'&&(P.on||arguments[6])&&whnFramed(P.on||aicKept());return base.apply(this,arguments)}}
+/* in front of every design of a linked AI: the answer is taken out of the call and kept, and a call that brings only the answer goes on with the one it was asked about */
+{const base=aicDesign;aicDesign=async function(a,who,live){if(!a||typeof a!=='object')return base.apply(this,arguments);const k=aicDraftOf(who),r=whnRead(a);if(r.no)return aicBad(`Nothing was drawn. services takes "now" or "later". Ask the person:\n"${WHN_Q}"\nVersion: ${aicView(who,aicVer)}`);let q=r.a;if(r.w)AIC.when.set(k,Object.assign(r.w,{used:false}));while(AIC.when.size>40)AIC.when.delete(AIC.when.keys().next().value);
+    const h=AIC.whenHeld.get(k),b=q.brief;if(h&&r.w&&a.task==='whole'&&b.words==null&&b.rooms==null&&b.use==null){const w=whnRead(h).a;q=Object.assign({},w,q,{brief:Object.assign({},w.brief,b),replace:q.replace===true||w.replace===true,note:q.note&&q.note!=='..'?q.note:w.note})}
+    /* another list or other words: that call is forgotten */else if(h&&(b.words!=null||b.rooms!=null||a.task!=='whole'))AIC.whenHeld.delete(k);
+    const o=await base.call(this,q,who,live);if(r.w&&a.task!=='whole'&&o&&!o.err&&typeof o.text==='string')o.text=o.text.replace(/\n(?=Version: [^\n]*$)/,()=>`\nservices "${r.w.v}" is kept for task whole: task floors draws floors and rooms only.\n`);return o}}
