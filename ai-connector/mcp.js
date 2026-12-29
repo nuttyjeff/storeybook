@@ -11,93 +11,94 @@ export const CONNECTOR_SAYS = 'StoreyBook is a floor plan and building planner. 
 
 const str = (description, max) => ({ type: 'string', description, ...(max ? { maxLength: max } : {}) });
 const page = { type: 'integer', minimum: 1, description: 'Next page of a long answer' };
-const tool = (name, title, description, properties, required, annotations) => ({ name, title, description, inputSchema: { type: 'object', properties, ...(required ? { required } : {}), additionalProperties: false }, annotations: { title, openWorldHint: false, ...annotations } });
+const tool = (name, title, description, properties, required, annotations) => ({ name, title, description, inputSchema: { type: 'object', properties, ...(required ? { required } : {}), additionalProperties: false }, annotations: { openWorldHint: false, ...annotations } });
+/* a wrong field inside an object is refused by fit() below, with the names it does take; the title goes into the annotations in toolsFor */
 const READ = { readOnlyHint: true };
 export const TOOLS = [
-  tool('read_plan', 'Read the plan', 'With no input: the whole building on one page, floors that are alike once, what is drawn and what is not, how the brief is met, and the version that propose_changes needs. A floor gives its rooms with ids; parts, room and kind give detail; parts brief: what the person said and what was assumed.', {
+  tool('read_plan', 'Read the plan', 'With no input: the whole building on one page, what is drawn and what is not, how the brief is met, and the version that propose_changes needs. A floor gives its rooms with ids; parts, room and kind give detail; parts brief: what was said and what was assumed.', {
     floor: str('Such as L2, B1 or roof; L2-L8 or all gives floors that are alike once', 12),
-    parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'What to list in detail' },
+    parts: { type: 'array', items: { type: 'string', enum: ['rooms', 'walls', 'items', 'services', 'site', 'pins', 'brief'] }, description: 'In detail' },
     room: str('Only what is in this room, by name or id', 60),
-    kind: str('Only this kind, such as door, desk, column, or a name. Several with commas', 60),
-    ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these things, in full, on any floor' },
-    show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view to this, when they ask to see something. It never changes the plan. Answers with the version, not the plan', properties: {
-      view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: the building going up, trade by trade' },
+    kind: str('Only these kinds, such as door, desk, or a name, with commas', 60),
+    ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these, in full, on any floor' },
+    show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view to this, when they ask to see something', properties: {
+      view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: it goes up trade by trade' },
       floor: str('Such as L2, B1 or roof', 12), room: str('Name or id of a room to go to', 60),
-      discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'everything'], description: 'Only this one; everything brings all back' },
+      discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'everything'], description: 'everything: all back' },
       xray: { type: 'boolean' },
     } },
     page,
   }, null, READ),
-  tool('see_plan', 'See the plan', 'A picture of what stands on the plan: a floor, or the building or one floor in 3D. Look before you call a design good. No map, drawing under the plan or comments in it. The person can switch pictures off: then you get words.', {
+  tool('see_plan', 'See the plan', 'A picture of a floor, or of the building or one floor in 3D. Look before you call a design good. It has no map, drawing under the plan or comments. The person can switch pictures off: then you get words.', {
     view: { type: 'string', enum: ['plan', '3d'] },
-    floor: str('Or roof, or site: the land and what stands outside. Left out: the open floor, in 3D the whole building. In 3D a floor is cut open', 12),
-    from: { type: 'string', enum: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'above'], description: '3D: where you look from. South is the bottom of the plan' },
-    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire'], description: 'plan: only this one, over grey walls' },
+    floor: str('Or roof, or site: the land and what stands on it. Left out: the open floor, in 3D the whole building', 12),
+    from: { type: 'string', enum: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'above'], description: '3D: where you look from. South: foot of the plan' },
+    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire'], description: 'plan: only this one' },
     size: { type: 'string', enum: ['small', 'medium', 'large'], description: 'About 300, 800 or 1,400 tokens' },
   }, ['view'], READ),
-  tool('check_plan', 'Check the plan', 'StoreyBook\'s own checks. problems: only what overlaps or floats. review: everything, by number and discipline. exits: stairs, ways out and the longest walk. brief: the plan against the agreed brief. For a finished building: differs sets every floor and room against those like it, meets tells where trades meet. changes: what became of your last proposal, and how far a whole building is. Advisory.', {
+  tool('check_plan', 'Check the plan', 'StoreyBook\'s own checks. problems: only what overlaps or floats. review: everything, by number and discipline. exits: stairs, ways out and the longest walk. brief: the plan against the agreed brief. For a finished building: differs sets floors and rooms against those like them, meets tells where trades meet. changes: what became of your last proposal, and how far a whole building is. Advisory.', {
     what: { type: 'string', enum: ['problems', 'exits', 'clashes', 'areas', 'walls', 'structure', 'services', 'cost', 'review', 'brief', 'differs', 'meets', 'changes'] },
     floor: str('One floor, for all but cost, brief and changes. Left out, exits and review take every floor', 12),
-    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'cost'], description: 'With review: only the lines of this one' },
+    discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'cost'], description: 'With review: only this one' },
     page,
   }, ['what'], READ),
   tool('propose_changes', 'Propose changes', 'Draw changes as a preview for the person to Accept or Undo; you cannot. A second proposal adds to one of yours that is still waiting. Returns what was drawn, what failed and why, the problems left and the new version.', {
     version: str('From your latest read_plan or propose_changes', 40),
     commands: { type: 'array', items: { type: 'object' }, minItems: 1, maxItems: 500, description: 'Commands as the guide gives them, each {"do": ...}. Lengths in mm' },
     note: str('One or two sentences for the person: what you changed and why', 600),
-    pin: { type: 'integer', minimum: 1, description: 'Number of the pin this answers, if any' },
+    pin: { type: 'integer', minimum: 1, description: 'The pin this answers, if any' },
   }, ['version', 'commands', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
-  tool('design', 'Design a building', 'StoreyBook\'s own planner designs from the brief, as one preview: offices, camps, hostels, schools, clinics, shops, halls. Flats or condominiums: guide topic homes, not this. task whole: floors and rooms, then structure, services, quantities and review, without "as"; at "still drawing" ask check_plan with changes. Before task whole ask the person if ducts, pipes and power come now or later, unless they said so, and send services. task floors: floors and rooms only. With the rooms settled, send the whole list with rooms_only: drawn exactly, or refused with the reason. Else the person\'s own words and everything they said; for a building like the CMPB on their land, that sentence as it is. If you get questions put them to the person, then call again with the answers. Returns each line of the brief as met, not met or cannot be checked. Correct what you can and call again with replace: three rounds at most.', {
+  tool('design', 'Design a building', 'StoreyBook\'s own planner draws the brief as one preview: offices, camps, hostels, schools, clinics, shops, halls. Flats or condominiums: guide topic homes, not this. task whole: floors and rooms, then structure, services, quantities and review, without "as"; at "still drawing" ask check_plan with changes. Before task whole ask the person if ducts, pipes and power come now or later, unless they said so, and send services. task floors: floors and rooms only. With the rooms settled, send the whole list with rooms_only: drawn exactly, or refused with the reason. Else the person\'s own words, all of them; for a building like the CMPB, that sentence as it is. Put its questions to the person, then call again with the answers. Each line of the brief comes back as met, not met or cannot be checked. Correct what you can and call again with replace: three rounds at most.', {
     version: str('From your latest read_plan, design or propose_changes', 40),
     task: { type: 'string', enum: ['floors', 'whole'] },
-    brief: { type: 'object', additionalProperties: false, description: 'Only what the person said. What is left out StoreyBook asks for, or assumes and names. It keeps what you sent before: send only what is new; with rooms_only all of it', properties: {
-      words: str('What the person asked for, in their own words. With rooms_only too: they tell what is theirs from what you chose', 2000),
+    brief: { type: 'object', description: 'Only what the person said. What is left out StoreyBook asks for, or assumes and names. Later send only what is new; with rooms_only all of it', properties: {
+      words: str('The person\'s own, with rooms_only too', 2000),
       use: { type: 'string', enum: ['office', 'clinic', 'school', 'hotel', 'shop', 'industrial', 'public', 'camp', 'hostel', 'guardhouse', 'mixed'] },
       storeys: { type: 'integer', minimum: 1, maximum: 120, description: 'Above ground' }, basements: { type: 'integer', minimum: 1, maximum: 20 },
-      size: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'One floor, width and depth in metres' }, area_m2: { type: 'number', description: 'One floor' }, total_area_m2: { type: 'number', minimum: 10, maximum: 1000000, description: 'All floors together' },
-      people: { type: 'integer', minimum: 1, maximum: 200000, description: 'In the whole building' },
+      size: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'One floor, width and depth, metres' }, area_m2: { type: 'number', description: 'One floor' }, total_area_m2: { type: 'number', minimum: 10, maximum: 1000000, description: 'All floors together' },
+      people: { type: 'integer', minimum: 1, maximum: 200000, description: 'In all' },
       shape: { type: 'string', enum: ['rectangle', 'l', 'u'] },
-      site: { type: 'array', items: { type: 'number', minimum: 5, maximum: 5000 }, minItems: 2, maxItems: 2, description: 'Width and depth of the site in metres' }, land: { type: 'array', minItems: 3, maxItems: 60, items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }, description: 'Or its corners in metres, in order: [[0,0],[90,0],[90,60],[0,60]]' }, site_area_m2: { type: 'number', minimum: 25, maximum: 25000000 },
-      setback_m: { type: 'number', minimum: 0, maximum: 100 }, height_limit_m: { type: 'number', minimum: 0, maximum: 600, description: '0: there is none' },
-      road: { type: 'string', enum: ['north', 'south', 'east', 'west'], description: 'Side the road is on. South is the bottom of the plan' },
-      roads: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string', enum: ['north', 'south', 'east', 'west'] }, description: 'With rooms_only, for road: every side with one, the way in first' },
-      floor_to_floor_m: { type: 'number', minimum: 2.4, maximum: 12, description: 'With rooms_only' }, ground_floor_m: { type: 'number', minimum: 2.4, maximum: 12, description: 'With rooms_only: of L1' },
-      men_only: { type: 'boolean', description: 'With rooms_only: every toilet is for men' }, women_only: { type: 'boolean' },
-      sprinklers: { type: 'boolean', description: 'True: on every floor' },
+      site: { type: 'array', items: { type: 'number', minimum: 5, maximum: 5000 }, minItems: 2, maxItems: 2, description: 'Width and depth, metres' }, land: { type: 'array', minItems: 3, maxItems: 60, items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }, description: 'Or its corners in metres, in order: [[0,0],[90,0],[90,60],[0,60]]' }, site_area_m2: { type: 'number', minimum: 25, maximum: 25000000 },
+      setback_m: { type: 'number', minimum: 0, maximum: 100 }, height_limit_m: { type: 'number', minimum: 0, maximum: 600, description: '0: none' },
+      road: { type: 'string', enum: ['north', 'south', 'east', 'west'], description: 'Side the road is on. South: foot of the plan' },
+      roads: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string', enum: ['north', 'south', 'east', 'west'] }, description: 'For road: every side with one, the way in first' },
+      floor_to_floor_m: { type: 'number', minimum: 2.4, maximum: 12 }, ground_floor_m: { type: 'number', minimum: 2.4, maximum: 12, description: 'L1' },
+      men_only: { type: 'boolean', description: 'Every toilet is for men' }, women_only: { type: 'boolean' },
+      sprinklers: { type: 'boolean', description: 'On every floor' },
       core: { type: 'string', enum: ['middle', 'north', 'south', 'east', 'west'], description: 'Stairs, lifts and toilets: middle, or the side across from the road' },
-      fence: { type: 'boolean', description: 'True: round the site, with its gate' },
-      look: str('The outside, such as glass, brick, white or timber', 60),
-      outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'car: a car park. square: a parade square. court: a sports court. Left out: the usual, and it is said; []: nothing' },
+      fence: { type: 'boolean', description: 'Round the site, with its gate' },
+      look: str('Outside, such as glass, brick or timber', 60),
+      outside: { type: 'array', maxItems: 8, items: { type: 'string', enum: ['car', 'square', 'dropoff', 'lorry', 'court', 'garden', 'guardhouse'] }, description: 'square: a parade square. court: a sports court. Left out: the usual, and it is said; []: nothing' },
       car_spaces: { type: 'integer', minimum: 0, maximum: 3000 }, car_park: { type: 'string', enum: ['open', 'multi', 'basement', 'best'] },
-      rooms: { type: 'array', maxItems: 60, items: { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 0, maximum: 400, description: '0 takes the room out of the brief' }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Seats, beds or desks each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6, description: 'Such as L1' }, on: { type: 'array', maxItems: 120, items: { type: 'integer', minimum: 0, maximum: 400 }, description: 'With rooms_only, for qty and floor: how many on each floor from L1 up, such as [0,4,4]' }, zone: { type: 'string', enum: ['front', 'back'], description: 'With rooms_only: near the way in, or far from it' }, closed: { type: 'boolean', description: 'With rooms_only: a closed room of desks' }, beside: { type: 'string', maxLength: 60, description: 'With rooms_only: the room it stands beside' } } } },
-      rooms_only: { type: 'boolean', description: 'True: rooms is the whole list, drawn exactly. Needs use and storeys. What cannot be done is refused by name' },
-      toilets_m2: { type: 'number', minimum: 6, maximum: 2000, description: 'With rooms_only: m2 of toilets on each floor' },
-      answers: { type: 'array', maxItems: 40, description: 'The person\'s answers to StoreyBook\'s questions, by id. "you decide" where they leave it open', items: { type: 'object', additionalProperties: false, required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
-      assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Fields, ids or rooms that you chose yourself: the person is told' },
-      services: { type: 'string', enum: ['now', 'later'], description: 'With task whole, as the person said. later: floors, rooms and structure only' },
-      decide: { type: 'boolean', description: 'True only if the person leaves the rest to StoreyBook' },
-      over_existing: { type: 'boolean', description: 'True only if the person said the rooms there may go' },
+      rooms: { type: 'array', maxItems: 60, items: { type: 'object', required: ['name'], properties: { name: { type: 'string', maxLength: 60 }, qty: { type: 'integer', minimum: 0, maximum: 400, description: '0 takes it out' }, area: { type: 'number', description: 'm2 each' }, seats: { type: 'integer', minimum: 1, maximum: 5000, description: 'Or beds or desks, each' }, per: { type: 'string', enum: ['building', 'floor'] }, floor: { type: 'string', maxLength: 6, description: 'Such as L1' }, on: { type: 'array', maxItems: 120, items: { type: 'integer', minimum: 0, maximum: 400 }, description: 'For qty and floor: how many on each floor from L1 up, such as [0,4,4]' }, zone: { type: 'string', enum: ['front', 'back'], description: 'Near the way in, or far from it' }, closed: { type: 'boolean', description: 'A closed room of desks' }, beside: { type: 'string', maxLength: 60, description: 'The room it stands beside' } } } },
+      rooms_only: { type: 'boolean', description: 'True: rooms is the whole list, drawn exactly. Needs use and storeys. Only then: roads, floor_to_floor_m, ground_floor_m, men_only, women_only, toilets_m2, and on, zone, closed, beside of a room' },
+      toilets_m2: { type: 'number', minimum: 6, maximum: 2000, description: 'On each floor' },
+      answers: { type: 'array', maxItems: 40, description: 'To StoreyBook\'s questions, by id. "you decide" where the person leaves it open', items: { type: 'object', required: ['id', 'value'], properties: { id: { type: 'string', maxLength: 40 }, value: { type: 'string', maxLength: 1000 } } } },
+      assumed: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 40 }, description: 'Fields, ids or rooms you chose yourself: the person is told' },
+      services: { type: 'string', enum: ['now', 'later'], description: 'With task whole, as the person said. later: no ducts, pipes or power' },
+      decide: { type: 'boolean', description: 'Only if they leave the rest to StoreyBook' },
+      over_existing: { type: 'boolean', description: 'Only if they said the rooms there may go' },
     } },
-    replace: { type: 'boolean', description: 'Draw this in place of your proposal that waits' },
+    replace: { type: 'boolean', description: 'In place of your proposal that waits' },
     note: str('One or two sentences for the person', 600),
   }, ['version', 'task', 'brief', 'note'], { readOnlyHint: false, destructiveHint: true, idempotentHint: false }),
-  tool('requirements', 'Requirements from a sales kit', 'For "build this condominium from this sales kit". You read the kit the person gave you in this chat and hand over what it says, one part at a time. Read guide topic sales-kit first. The answer says what was not taken and what does not add up, for you to put right. A part sent again replaces that part. When all is in, call with done: the person sees the requirements, and nothing is drawn before they press Confirm. No version is needed. With no input: what is held.', {
+  tool('requirements', 'Requirements from a sales kit', 'For "build this condominium from this sales kit". Read guide topic sales-kit first, then the kit the person gave you, and hand over what it says part by part. The answer says what was not taken or does not add up: put it right and send that part again. When all is in, call with done: nothing is drawn before the person presses Confirm. With no input: what is held.', {
     part: { type: 'string', enum: ['facts', 'mix', 'stacks', 'site', 'homes', 'facilities', 'look', 'inside'], description: 'Without data: read that part back' },
-    data: { type: 'object', description: 'The part, with the fields the guide gives. Lengths mm, areas m2' },
-    page: { type: 'integer', minimum: 1, maximum: 5000, description: 'The kit\'s page, where data names none' },
+    data: { type: 'object', description: 'With the fields the guide gives. Lengths mm, areas m2' },
+    page: { type: 'integer', minimum: 1, maximum: 5000, description: 'Of the kit, where data names none' },
     remove: { type: 'array', maxItems: 60, items: { type: 'string', maxLength: 16 }, description: 'Home types you gave by mistake' },
-    done: { type: 'boolean', description: 'True when every part is in' },
-    left: str('With done: what the kit contradicts or does not show, for the person', 600),
+    done: { type: 'boolean', description: 'Every part is in' },
+    left: str('With done, for the person: what the kit contradicts or does not show', 600),
   }, null, { readOnlyHint: false, destructiveHint: false, idempotentHint: true }),
-  tool('comment', 'Leave comments', 'Leave numbered pins on the plan for the person or another discipline, or reply to one. They show at once. You cannot resolve or delete a pin. For an issue from review give its number: StoreyBook adds the place and the rule.', {
-    notes: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string', maxLength: 1000 }, issue: { type: 'string', maxLength: 12, description: 'Issue number, such as i-7f2k' }, id: { type: 'string', maxLength: 40, description: 'Or a thing\'s id' }, floor: { type: 'string', maxLength: 12 }, x: { type: 'number', description: 'Or a point on that floor, mm' }, y: { type: 'number' }, reply_to: { type: 'integer', minimum: 1, description: 'Or a pin\'s number' }, to: { type: 'string', enum: ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost', 'facade', 'person'], description: 'Who it is for' } } } },
+  tool('comment', 'Leave comments', 'Leave numbered pins on the plan for the person or another discipline, or reply to one. You cannot resolve or delete a pin. With the number of an issue from review StoreyBook adds the place and the rule.', {
+    notes: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', required: ['text'], properties: { text: { type: 'string', maxLength: 1000 }, issue: { type: 'string', maxLength: 12, description: 'Such as i-7f2k' }, id: { type: 'string', maxLength: 40, description: 'Or a thing\'s id' }, floor: { type: 'string', maxLength: 12 }, x: { type: 'number', description: 'Or a point, mm' }, y: { type: 'number' }, reply_to: { type: 'integer', minimum: 1, description: 'Or a pin\'s number' }, to: { type: 'string', enum: ['arch', 'struct', 'mech', 'elec', 'plumb', 'fire', 'cost', 'facade', 'person'], description: 'Who it is for' } } } },
   }, ['notes'], { readOnlyHint: false, destructiveHint: false, idempotentHint: false }),
-  tool('read_pin', 'Read a pin', 'One review pin: floor, room, place, the things nearest to it with ids, who it is for, the comment and its replies.', {
-    no: { type: 'integer', minimum: 1, description: 'The pin\'s number' },
+  tool('read_pin', 'Read a pin', 'One pin: its place, the things nearest to it with ids, who it is for, the comment and its replies.', {
+    no: { type: 'integer', minimum: 1 },
   }, ['no'], READ),
-  tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat, then the topic you need. In a hurry: topic short, one page, in place of start. Quote no rule from memory.', {
+  tool('guide', 'StoreyBook guide', 'How to work in StoreyBook, and its approved rules. Read topic start once in each chat (in a hurry: short), then the topic you need. Quote no rule from memory.', {
     topic: { type: 'string', enum: ['start', 'rooms', 'floors', 'homes', 'walls', 'facade', 'forms', 'plot', 'site', 'services', 'structure', 'furniture', 'sales-kit', 'short', 'architecture', 'electrical', 'mechanical', 'plumbing', 'fire', 'civil-structural', 'cost'] },
-    find: str('Words to search for: an item in furniture, or a rule, or many rule numbers at once. A discipline without find gives its short set', 240),
+    find: str('Words: an item in furniture, or rules, by many numbers at once. A discipline without find gives its short set', 240),
     page,
   }, ['topic'], READ),
 ];
@@ -108,7 +109,7 @@ const SENT_AS = { see_plan: 'read_plan' };
 const may = (who, n) => mayTool(who, SENT_AS[n] || n);
 /* what this agent may use, in the order above */
 /* one link, a whole team: the general agent may work as any consultant the person has switched on. The words come from the tab (read_plan), which also refuses one that is off */
-const AS = str('The word of the switched-on consultant you work as now, as read_plan gives it. Leave out for the general assistant', 40);
+const AS = str('The consultant you work as now, by its word in read_plan. Left out: the general assistant', 40);
 const withAs = (who, t) => who.agent === 'main' ? { ...t, inputSchema: { ...t.inputSchema, properties: { as: AS, ...t.inputSchema.properties } } } : t;
 export const toolsFor = who => TOOLS.filter(t => may(who, t.name)).map(t => withAs(who, t)).map(t => { const title = `${t.title} (${who.name})`; return { ...t, title, annotations: { ...t.annotations, title } }; });
 /* the name that was likely meant, for a field an AI guessed */
