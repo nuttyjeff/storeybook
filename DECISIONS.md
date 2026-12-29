@@ -4,10 +4,44 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **28 Dec 2026 · AL2. Alarm buttons in one-storey buildings over 400 m2.**
+  - **What it is.** SCDF's Table 6.3A, chosen by the owner for warehouses, schools and clinics, also covers offices, shops, factories and halls: a building of one storey with more than 400 m2 needs call points, the red buttons people press to sound the alarm.
+  - **Where it shows.** The buttons on the plan of such a building, the fire drawing, and Checks.
+  - **Why it came up.** The approval named three kinds of building only. For the others the app says that the table asks for them, and draws none.
+  - **A. Follow the table there too (recommended).** One rule for every kind of building. A one-storey cookhouse, mess hall, workshop, shop or office over 400 m2 gets a few buttons by its exits.
+  - **B. Leave it.** The app says it in words only; a consultant adds them by hand.
+  - **Cost, risk, changing later.** No floor area. Read by an AI, not by an engineer. One line to change.
+  - **Meanwhile.** B.
+- **28 Dec 2026 · AC2. Doors of accessible toilets open outward.**
+  - **What it is.** The door of a toilet for wheelchair users. Today it opens inward, except where the room also has a shower.
+  - **Where it shows.** The accessible toilet on every floor plan, in 3D, and in Checks.
+  - **Why it came up.** The coder of the accessible showers read BCA's Code on Accessibility 2025, cl. 5.8.1.1: such a door opens outward or slides. A person who falls behind an inward door blocks it. No rule in use says so.
+  - **A. Make it a rule (recommended).** New buildings get a door that opens outward. It swings into the corridor, so the app keeps the way past it clear or says so. The exact words are quoted in the rule file first.
+  - **B. Leave it.** Doors stay as they are; a consultant changes them by hand.
+  - **Cost, risk, changing later.** No floor area. StoreyBook has no sliding door for this yet. Read by an AI, not by a professional. One rule to take out again; older plans get a note only.
+  - **Meanwhile.** B.
+- **28 Dec 2026 · LF3. One lift in small, low buildings.**
+  - **What it is.** The office standard chosen on 27 Dec asks for at least two lifts in every building, also a small one.
+  - **Where it shows.** The core on every floor plan, and how much floor is left for desks.
+  - **Why it came up.** In the new round of 24 trial buildings, an office for 40 people went from 23 desks to 10 with two lifts, and drew 38 with one stair and one lift. A headquarters for 60 people on two storeys gives about half its floor to core and corridor.
+  - **A. One lift when the building has up to 3 storeys and up to 100 people (recommended).** Small offices keep their desks. When that lift is being serviced, people take the stairs, and a wheelchair user cannot go up.
+  - **B. Two everywhere, as now.** Always a spare. Small offices lose floor; the app says how much.
+  - **Cost, risk, changing later.** The limits 3 and 100 are starting values of StoreyBook, not a rule from a code. One line to change, and a brief that names a number of lifts always wins.
+  - **Meanwhile.** B.
+- **28 Dec 2026 · CP1. Cars under a building decide where the columns stand.**
+  - **What it is.** The columns of a building go straight down into its basement. Lines set for desks leave few places for cars.
+  - **Where it shows.** Basements with parking, and the columns of every floor above.
+  - **Why it came up.** An office that asked for 40 cars in its basement got 18, one that asked for 100 got 9.
+  - **A. Columns follow the cars when parking under the building is asked for (recommended).** Far more cars fit. The offices above get slightly different column lines and may lose a few desks; the app says so.
+  - **B. Columns follow the offices.** The floors above stay as they are, and the app says how many cars did not fit.
+  - **Cost, risk, changing later.** Only new buildings with cars under them. A structural engineer confirms the spans either way. Can be switched back.
+  - **Meanwhile.** A is being built on a work branch, so that the difference can be shown.
 
 ## Answered
 
+- **27 Dec 2026 · AC1. An accessible shower wherever there are showers.** "yes" (recommended): TOI-11 approved for use, the owner's to change. A qualified person should confirm it for barracks. Read by an AI, not by a professional.
+- **27 Dec 2026 · RU2. Eighteen more fire rules, FIR-24 to FIR-41.** "All 18" (recommended): approved for use, the owner's to change, rule by rule. Barracks keep 4.2 m2 a person. Read by an AI, not by an engineer. Text and sources: `docs/rules-drafts/fire-second.md`.
+- **27 Dec 2026 · RU3. SCDF's table or its explanation.** "The table" (recommended): SVC-D44, D45 and D46 follow Table 6.3A. A qualified person should confirm it.
 - **27 Dec 2026 · UX6 and UX8. The new layout.** The owner: "ignore layout as before settings - proceed with new layout." So it is built whole, as in the report, behind a switch on the preview site for the owner to try; it ships only on their word. No "Layout as before" line for people: after it ships there is one layout (not the recommended one version). Asked what can go wrong, then: "all good, no one is using the live site much yet - low risk." The bubble and the Library stay as today.
 - **27 Dec 2026 · UX7. Where comments show.** Not answered by itself; "proceed with new layout" is taken to mean as drawn: in Checks and under their own name. Easy to change while the owner tries it.
 - **27 Dec 2026 · IN1. The light in Walk.** "yes to warm light": every plan gets the warm light, sky and lamps; colours and finishes of a plan stay as they are.
