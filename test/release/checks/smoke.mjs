@@ -341,6 +341,7 @@ async function openFresh(b,o={},hold={}){const ctx=hold.ctx=o.phone?await b.newC
   /* the AI's help with costs is switched off in the app (src/app/471-cost-help.js); the checks of what comes back with it run with it on */if(o.costAI)await ctx.addInitScript(()=>{window.__costAI=true});
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.pe=[];pg.on('pageerror',e=>{pg.pe.push(e.message);pg.errs.push('PE:'+e.message)});pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   await pg.goto(o.hash?devFile().replace(/#.*$/,'')+o.hash:devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
+  /* a check of the way with Accept: "Ask me before AI changes" on (src/app/694-ai-keeps.js) */if(o.ask)await pg.evaluate(()=>{window.__osp.P().aiAsk=true});
   if(o.sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}return pg}
 /* one folder check: its rows (one per id it names, filtered by SB_CHECK) and the console errors its page was left with */
 async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
