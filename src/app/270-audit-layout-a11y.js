@@ -238,7 +238,7 @@ $('#p-sel').addEventListener('click',e=>{const zb=e.target.closest('[data-zone]'
   else if(a==='tpledit'){const o=selList()[0];if(o&&o.tpl)tplOpen(o.tpl.code,o)}
   else if(a==='conffit'){const o=selList()[0];if(o&&o.t==='room')tplOpen('CONF',o)}
   else if(a==='tplsave'){const o=selList()[0];if(o)tplSave(o,($('#rt-name')||{}).value,($('#rt-disc')||{}).value)}
-  else if(a==='tolib'){const o=selList()[0];if(!o)return;checkpoint();const code=o.code&&o.code!=='CUSTOM'&&!LIB.some(l=>l.code===o.code&&(l.w!==o.w||l.d!==o.d))?o.code:('CUS-'+uid().slice(0,4).toUpperCase());
+  else if(a==='tolib'){const o=selList()[0];if(!o)return;checkpoint();const code=drLibCode(o)||(o.code&&o.code!=='CUSTOM'&&!LIB.some(l=>l.code===o.code&&(l.w!==o.w||l.d!==o.d))?o.code:('CUS-'+uid().slice(0,4).toUpperCase()));
     const ex=LIB.findIndex(l=>l.code===code);const rec={code,name:o.label||o.name,cat:o.cat,shape:o.shape,w:o.w,d:o.d,h:o.h||750,a:o.a||0,seats:o.seats||0,cf:o.cf||0,cb:o.cb||0,nests:!!o.nests,rate:o.rate,pts:o.pts?clone(o.pts):null,disc:ex>=0?LIB[ex].disc:undefined,grp:ex>=0?LIB[ex].grp:undefined,mount:o.mount||undefined,mh:o.mount==='ceiling'?(o.drop||0):!isCeil(o)&&o.z>0?o.z:undefined};
     if(o.shape==='poly')toast('Polygon outlines stay in this browser only. The CSV keeps the size as a rectangle.');
     if(ex>=0)LIB[ex]=rec;else LIB.push(rec);o.code=code;saveLib();renderLib();renderInspector();if(o.shape!=='poly')toast(`Saved ${rec.name} to the library`)}

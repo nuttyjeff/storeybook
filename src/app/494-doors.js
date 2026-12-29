@@ -12,6 +12,8 @@ function drGlass(o,on){const c=DR_CODE.exec(o.code||''),n=(on?DR_NAME:DR_BACK).f
   if(on)o.glass=true;else delete o.glass;/* a code that would say glass by itself */if(!on&&isGlassDoor(o))o.code='DR'+o.code.slice(2);return o}
 /* a glass door with a code of its own: said beside its name wherever doors are counted */
 const drSay=o=>{const t=o.label||o.name;return isDoorOne(o)&&isGlassDoor(o)&&!/glass/i.test(t||'')?`${t||'Door'}, glass`:t};
+/* a glass door saved to the library gets a code that says glass where its own does not, or is of another size: the library is kept as a CSV, which has a code and no place for the material */
+const drLibCode=o=>isDoorOne(o)&&isGlassDoor(o)&&(!/^DG\d/.test(o.code||'')||LIB.some(l=>l.code===o.code&&(l.w!==o.w||l.d!==o.d)))?`DG${Math.round(o.w)}-${uid().slice(0,4).toUpperCase()}`:'';
 /* ---------- Details, for one door or several ---------- */
 function drRow(l){l=l.filter(isDoorOne);if(!l.length)return'';const g=l.filter(isGlassDoor).length,b=(v,t,on)=>`<button class="btn sm${on?' on':''}" type="button" data-drmat="${v}" aria-pressed="${on}">${t}</button>`;
   return`<div class="sec">Door${l.length>1?`s · ${l.length}`:''}</div><div class="row" role="group" aria-label="Door">${b('timber','Timber',!g)}${b('glass','Glass',g===l.length)}${g&&g<l.length?`<span class="muted">${g} of ${l.length} are glass</span>`:''}</div>`}

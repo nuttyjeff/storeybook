@@ -40,7 +40,7 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 ## Answered
 
 - **29 Dec 2026 · App script size limit, 10 MB.** "raise app limit to 10mb" (owner). The gate's limit on the main script is 10,240 KB from now on, in `test/release/checks/build.mjs` (row b7). It replaces the 5 MB of 21 Dec 2026.
-- **29 Dec 2026 · Doors.** The owner: doors start closed, and there is a glass door. So a door starts shut in 3D, Building and Walk, and opens as you walk up to it; each door is Timber or Glass in Details. The planner draws glass at the way in of an office and in glass walls only: a starting choice, not a rule.
+- **29 Dec 2026 · Doors.** The owner: doors start closed, and there is a glass door. So a door starts shut in 3D, Building and Walk, and opens as you walk up to it (E, a click or a tap opens and shuts it too); each door is Timber or Glass in Details. The planner draws glass at the way in of an office and in glass walls only: a starting choice, not a rule.
 - **27 Dec 2026 · AC1. An accessible shower wherever there are showers.** "yes" (recommended): TOI-11 approved for use, the owner's to change. A qualified person should confirm it for barracks. Read by an AI, not by a professional.
 - **27 Dec 2026 · RU2. Eighteen more fire rules, FIR-24 to FIR-41.** "All 18" (recommended): approved for use, the owner's to change, rule by rule. Barracks keep 4.2 m2 a person. Read by an AI, not by an engineer. Text and sources: `docs/rules-drafts/fire-second.md`.
 - **27 Dec 2026 · RU3. SCDF's table or its explanation.** "The table" (recommended): SVC-D44, D45 and D46 follow Table 6.3A. A qualified person should confirm it.
