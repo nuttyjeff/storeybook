@@ -32,6 +32,9 @@ const LIST=[
     return JSON.stringify(S.objs.filter(o=>svcRun(o)).map(o=>[o.sys,o.pts,o.w,o.sd]))};
   let one,two;const keep=elecSearch;try{elecSearch=(G,src,goal,soft,turn,at,ex)=>{if(ex){const w=cbHold(G,src,goal,soft,turn,at,C,keep);if(w)bad.push(w)}return keep(G,src,goal,soft,turn,at,ex)};one=made()}finally{elecSearch=keep}ELEC_SAME.clear();two=made();
   return{ok:!bad.length&&C.n>=6&&/"ct"/.test(one)&&one===two,d:JSON.stringify(C)+' '+JSON.parse(one).filter(q=>q[0]==='ct'||q[0]==='tr').length+' pieces of tray and trunking; laid twice the same: '+(one===two)+' '+bad.slice(0,3).join('; ')}}],
+['seen','floors that are only looked at hold the same things as copies of them, and the drains\' question which storeys have what changes nothing on the plan',()=>{newTab(blankPlan(),true);
+    aiRun([{do:'room',name:'Office',x:0,y:0,w:12000,h:8000},{do:'room',name:'Toilet',x:12000,y:0,w:4000,h:4000},{do:'room',name:'Pantry',x:12000,y:4000,w:4000,h:4000},{do:'place',code:'WC4070',x:13000,y:1000},{do:'duplicate_floor',floor:'L1'},{do:'duplicate_floor',floor:'L1'}]);syncFloorOut(S);
+    const L=S.bld.levels,t=JSON.stringify(S.bld),a=L.map(l=>JSON.stringify(floorObjsOf(S,l.id))),b=L.map(l=>JSON.stringify(floorSeen(S,l.id))),st=JSON.stringify(dsStacks());return{ok:L.length>=3&&a.every((q,i)=>q===b[i])&&JSON.stringify(S.bld)===t&&/"sink"|"main"/.test(st),d:L.length+' floors, '+a.map(q=>q.length)+' and '+b.map(q=>q.length)+' '+st}}],
 ];
 export function cases(dir){const out=[];let E;try{E=load(dir||ROOT);E.w.confirm=()=>true;E.w.prompt=()=>null;E(HELP)}catch(e){return[{id:'load',name:'the app loads in node',ok:false,d:String(e&&e.stack||e).slice(0,300)}]}
   for(const[id,name,f]of LIST){let r;try{r=E(f)}catch(e){r={ok:false,d:String(e&&e.message||e)}}out.push({id,name,ok:!!r.ok,d:String(r.d||'').slice(0,400)})}return out}
