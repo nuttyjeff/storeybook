@@ -165,7 +165,7 @@ const wholeWhere=()=>'In 2D the plan shows the architecture. For lights, sockets
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);costShow();if(!COST_AI&&costCalc().total==null)costGo('rate');return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Undo or Redo of a kept building: with the building gone from the plan, the panel has nothing to say */
-function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending)wholeHide()}
+function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending){wholeHide();/* and the plan is seen whole again, as after Undo of its preview */if(is3D)setView('2d');discSet('')}}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
 {const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;if(WHOLE.done)wholeUI();toast('Kept. '+wholeWhere())}};
   aiReject=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;r.apply(this,arguments);if(mine){WHOLE.pend=null;wholeHide();if(is3D)setView('2d');discSet('')}}}
