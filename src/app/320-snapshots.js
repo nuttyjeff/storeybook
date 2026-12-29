@@ -24,6 +24,9 @@ let FLOORS=null,KEEP=true;
 /* a long text as a short key: 128 bits and the length, so two texts with one key do not happen */
 function textKey(s){if(s.length<90)return s;const x=Math.imul,n=s.length;let a=0x811c9dc5,b=0x9e3779b9,c=0x41c6ce57,d=0x2545f491;for(let i=0;i<n;i++){const q=s.charCodeAt(i);a=x(a^q,0x01000193);b=x(b^q,0x5bd1e995);b^=b>>>13;c=x(c+q|0,0x85ebca6b);c^=c>>>16;d=x(d^q,0x9e3779b1);d=d<<13|d>>>19}return[n,a>>>0,b>>>0,c>>>0,d>>>0].join('.')}
 function floorsOnce(fn){if(!KEEP||FLOORS&&FLOORS.S===S)return fn();const was=FLOORS;FLOORS={S,m:new Map(),k:new Map(),base:null,bk:'',spr:new Map()};try{return fn()}finally{FLOORS=was}}
+/* the same for a generator that reads S in parts (breathe): the floors put together in one part are still there in the next, as long as it is the same plan, and are seen by nothing in between */
+function* floorsHeld(g){let H=null;for(;;){if(!KEEP){const q=g.next();if(q.done)return q.value;yield q.value;continue}
+  if(!H||H.S!==S)H={S,m:new Map(),k:new Map(),base:null,bk:'',spr:new Map()};const was=FLOORS;let q;FLOORS=H;try{q=g.next()}finally{FLOORS=was}if(q.done)return q.value;yield q.value}}
 function floorOnce(p,lid){const F=FLOORS,b=p.bld;let L=F.m.get(lid);if(L)return L.slice();const l=b&&Array.isArray(b.levels)?b.levels.find(x=>x.id===lid):null;if(!l)return null;
   /* the shared layout is copied once for all the floors that have it; a floor with names of its own has copies of those rooms */const nm=l.unique?null:l.names,own=l.unique?clone(l.base||[]):(F.base=F.base||clone(b.typical||[])).map(o=>nm&&o.t==='room'&&nm[o.id]!=null?Object.assign({},o,{name:nm[o.id]}):o);
   L=own.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]));F.m.set(lid,L);return L.slice()}

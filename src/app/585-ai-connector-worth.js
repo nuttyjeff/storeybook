@@ -6,7 +6,7 @@
 AIC.worth=null;
 async function aicWorthReady(w,live,ms){if(roofMode||!S.bld)return true;let k='',plan=null;aicView(w,()=>{k=wlKey('');if(!WL_KEPT.has(k))plan=clone(S)});if(!plan)return true;
   let J=AIC.worth;if(!J||J.k!==k||J.end){if(J&&!J.end)J.off=true;J=AIC.worth={k,off:false,end:false};
-    J.job=breathe(plan,(function*(){S.objs=floorObjsOf(S,S.bld.active)||S.objs;return yield*aicWorthG('')})(),{most:BREATH_MS.turn,stopped:()=>J.off}).then(r=>{if(r&&!J.off){WL_KEPT.set(k,r.out);if(WL_KEPT.size>4)WL_KEPT.delete(WL_KEPT.keys().next().value)}}).catch(e=>console.error('worth a look in parts',e)).finally(()=>{J.end=true})}
+    J.job=breathe(plan,(function*(){syncFloorOut(S);S.objs=floorObjsOf(S,S.bld.active)||S.objs;return yield*floorsHeld(aicWorthG(''))})(),{most:BREATH_MS.turn,stopped:()=>J.off}).then(r=>{if(r&&!J.off){WL_KEPT.set(k,r.out);if(WL_KEPT.size>4)WL_KEPT.delete(WL_KEPT.keys().next().value)}}).catch(e=>console.error('worth a look in parts',e)).finally(()=>{J.end=true})}
   await Promise.race([J.job,new Promise(r=>setTimeout(r,Math.max(0,ms),null))]);return WL_KEPT.has(k)||J.end}
 const AIC_WORTHLATE='What this review does not check (long thin rooms, slabs, air, emergency lights and more) is still being worked out on this large building: ask check_plan with review once more.';
 /* does this call end with it? The first page of a review of the whole plan, by an AI that is no consultant */
