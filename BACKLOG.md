@@ -2,6 +2,10 @@
 
 Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and the commit or PR when finished. Rules for working this list are in CLAUDE.md.
 
+## FEATURE STOP (owner, 29 Dec 2026): 6.1.0 first
+
+No new features until 6.1.0 is live. Only: joining what is built, mending faults, tests, the owner's go. Pass marks: no screen a person knows works worse than in 6.0.0; no known fault that loses work or stops a task; a real Claude designs, changes and takes back buildings on the preview without a fault a person would notice. The new layout waits until after.
+
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
 
 The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
