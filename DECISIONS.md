@@ -4,16 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **29 Dec 2026 · AP1. Does a change by an AI need Accept?** The owner: "what's the point in clicking accept in storeybook if undo works to undo what claude had done previously?"
-  - **What it is.** A change by an AI, linked or built in, shows as a preview. It becomes part of the plan only when the person presses Accept.
-  - **Why it came up.** For one person at the screen, Accept and Undo do nearly the same job, and SketchUp has no such step. In a real-AI test on 29 December large changes even needed two presses.
-  - **Option A (recommended): straight in, with a copy kept first.** The change goes in at once, with Undo and "See what changed" on a small bar. StoreyBook keeps a copy of the plan from before each AI change, so it can be brought back after the page is closed, when Undo is gone. A switch in Settings, "Ask me before AI changes", brings Accept back. Risk: a linked AI can change the plan while nobody is looking; the copy is the way back.
-  - **Option B: Accept only when something is removed or moved.** Additions go in straight. Safer, but a person cannot tell beforehand which it will be.
-  - **Option C: as it is now.** Nothing changes without a press.
-  - **Can it be changed later?** Yes, at any time.
-  - **Meanwhile.** Accept stays. The automatic copies are being planned, as they are needed in every option.
+None.
 
 ## Answered
+
+- **29 Dec 2026 · AP1. An AI change goes straight in, without Accept.** The owner: "i just dont see the point of accept anymore - when i can just ask AI to simply revert what it did? or better yet, just click ctrl-Z to undo what AI just did? a version control of the file can also help - i.e. when AI makes a change, the version changes and timestamp changes, i can just scroll through a timeline to select what version i wanted before?" So: changes by any AI (linked, built in, own) go in at once; Ctrl+Z or asking the AI takes them back; every AI change makes a version with its number and time; a timeline to scroll through and pick from. Taken meanwhile, can be undone: a switch in Settings, "Ask me before AI changes", off at first; a version also from time to time for a person's own work.
 
 - **29 Dec 2026 · Earlier copies of a plan.** The owner: "is there perhaps some version control within there i can select? so i can always have a previously saved copy?" Snapshots & compare does this by hand today. To come: copies made by StoreyBook itself, before each AI change and from time to time, in one list to open or bring back.
 - **29 Dec 2026 · Services left open mean later.** The owner's own Claude asked about services after the building stood: "which i guess amkes sense?" So an answer such as "you decide" no longer means now: the building is drawn first and the AI asks after it is accepted. Can be undone.
