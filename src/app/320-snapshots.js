@@ -39,6 +39,10 @@ const viewKey=()=>textKey(JSON.stringify([/* a measured building hides nothing (
 /* what was worked out for a thing, kept by all that it was worked out from (k, a text), so the same floor before and after a change, or one floor above another, is worked out once.
    The oldest goes when there are too many. What stops half-way (aicWatch) is never kept, as nothing comes back from it */
 function keepOf(max){const m=new Map();return(k,fn)=>{if(!KEEP)return fn();k=textKey(k);let v=m.get(k);if(v!==undefined){m.delete(k);m.set(k,v);return v}v=fn();if(m.size>=max)m.delete(m.keys().next().value);m.set(k,v);return v}}
+/* the things of a floor as they stand in the plan, in the order floorObjsOf gives them, not copied: only for a look at them (what kind, where), by code that changes none of them and keeps none.
+   Copies of whole floors that were only looked at were a good part of the time of the drains. floorObjsOf is the one to use for everything else */
+function floorSeen(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return p.objs||[];const l=b.levels.find(x=>x.id===lid);if(!l)return null;const nm=l.unique?null:l.names;
+  return(l.unique?l.base||[]:b.typical||[]).map(o=>nm&&o.t==='room'&&nm[o.id]!=null?Object.assign({},o,{name:nm[o.id]}):o).concat((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l))),fitAll(b,l))}
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
 function floorObjsOf(p,lid){if(FLOORS&&FLOORS.S===p&&p.bld&&Array.isArray(p.bld.levels))return floorOnce(p,lid);const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
   const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});
