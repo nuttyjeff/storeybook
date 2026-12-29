@@ -47,7 +47,7 @@ function aiDidSay(p,c){let t=p.say&&!/^\d+$/.test(p.say)?String(p.say):'';const 
 /* ---- the bar ---- on the plan where the preview's bar stands; in the assistant, above its box, when that is open; in the strip at the foot of a phone */
 const AIK_MS=12000,AIK_LONG=22000;
 function aiDidOn(){const d=AIK.did;if(!d)return null;if(!aiStill(d.p)){aiDidHide();return null}return d}
-function aiDidShow(d){AIK.did=d;d.until=Date.now()+(d.gone||d.odd?AIK_LONG:AIK_MS);aiDidUI();if(wordsStripOn())wordsStrip('next');wordsTell(`${d.who}: ${d.text}${d.gone?`. Removed: ${d.gone}`:''}. In the plan. Undo takes it back.`);clearTimeout(AIK.t);AIK.t=setTimeout(aiDidTick,1000)}
+function aiDidShow(d){/* a word about an Undo before it is out of date */{const t=$('#toast');if(t&&!t.hidden&&/^(Undone|Redone)/.test(t.textContent))t.hidden=true}AIK.did=d;d.until=Date.now()+(d.gone||d.odd?AIK_LONG:AIK_MS);aiDidUI();if(wordsStripOn())wordsStrip('next');wordsTell(`${d.who}: ${d.text}${d.gone?`. Removed: ${d.gone}`:''}. In the plan. Undo takes it back.`);clearTimeout(AIK.t);AIK.t=setTimeout(aiDidTick,1000)}
 const aiDidEls=()=>[$('#ai-did'),$('#ai-did2'),wordsStripOn()?$('#ai-wstrip'):null].filter(e=>e&&!e.hidden);
 /* it stays while its marks are on, and while it is under the pointer or holds the cursor */
 function aiDidTick(){const d=aiDidOn();if(!d)return;const hold=d.marks&&cmp&&cmp.snapId==null||aiDidEls().some(e=>e.matches(':hover')&&!PHONE()||e.contains(document.activeElement));if(d.marks&&!(cmp&&cmp.snapId==null)){d.marks=false;aiDidUI()}if(hold)d.until=Math.max(d.until,Date.now()+4000);if(Date.now()>=d.until){aiDidHide(true);return}AIK.t=setTimeout(aiDidTick,1000)}
@@ -73,6 +73,10 @@ function aiDidSee(d){if(d.marks){d.marks=false;cmpClear();aiDidUI();return}d.mar
 {const f=aiBar;aiBar=function(){const r=f.apply(this,arguments);if(AI.pending&&AIK.did)aiDidHide();return r}}
 {const f=aiOpen;aiOpen=function(){const r=f.apply(this,arguments);if(AIK.did)aiDidUI();return r}}
 {const f=aiClose;aiClose=function(){const r=f.apply(this,arguments);if(AIK.did)aiDidUI();return r}}
+/* ---- Ctrl+Z straight after asking ---- the cursor is still in the box where it was typed, which the app has emptied, and there was nothing in it to undo: there Undo and Redo mean the plan's (as in the
+   box of a new label, 494). In a box with words in it, or one the person emptied by hand, they are the box's own */
+const AIK_BOX={el:null,v:''};document.addEventListener('input',e=>{if(e.isTrusted){AIK_BOX.el=e.target;AIK_BOX.v=e.target.value}},true);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase(),t=e.target;if(!(e.ctrlKey||e.metaKey)||e.altKey||k!=='z'&&k!=='y'||VW||!t.matches||!t.matches('#ai-in,#team-ask,[data-pintext]')||t.value||t===AIK_BOX.el&&!AIK_BOX.v)return;e.preventDefault();e.stopImmediatePropagation();if(k==='y'||e.shiftKey)redo();else undo()},true);
 /* ---- Undo and Redo of a linked AI's change take its layers and other settings of this browser with them, as Undo of its preview does ---- */
 {const f=aiAccept;aiAccept=function(){const p=AI.pending,D=p&&p.aic&&Object.keys(p.prefs||{}).length?p.prefs:null,r=f.apply(this,arguments);if(p&&AI.pending!==p){const k=(AI.kept||[])[AI.kept.length-1];if(k){k.id=uid();k.p=1;if(D)k.prefs=D}}return r}}
 const aiKeptAt=s=>s&&(h=>(AI.kept||[]).filter(q=>q.p&&q.k===h).pop())(textKey(s))||null;

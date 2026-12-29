@@ -12,6 +12,6 @@ var SVS={ask:false};
 const svsStep=()=>({label:'See the services',keep:true,run:()=>svsGo()});
 if(AIC_ON){
   {const base=aiAccept;aiAccept=function(){const p=AI.pending,yes=!!p&&!!p.aic&&svsIn(p.aicE),r=base.apply(this,arguments);if(!yes||AI.pending===p)return r;SVS.ask=true;/* the next steps are put up straight after, in the same press */setTimeout(()=>{SVS.ask=false},0);
-    const t=$('#toast');if(t){if(t.hidden)toast('Kept.');const b=document.createElement('button');b.type='button';b.className='btn sm';b.dataset.seesvc='1';b.textContent='See the services';t.appendChild(b);clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},12000)}return r}}
+    const t=$('#toast');if(t){if(t.hidden)toast(askOr('Kept.','The services are in the plan.'));const b=document.createElement('button');b.type='button';b.className='btn sm';b.dataset.seesvc='1';b.textContent='See the services';t.appendChild(b);clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},12000)}return r}}
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-seesvc]'))svsGo()});
   {const base=wordsNext;wordsNext=function(){const ask=SVS.ask;SVS.ask=false;const out=base.apply(this,arguments);if(!ask)return out;const m=AI.log.slice().reverse().find(x=>x.next&&x.act);if(!m)return out;m.act=[svsStep()].concat(m.act.slice(-3));aiRenderLog();if(wordsStripOn())wordsStrip('next');return out}}}

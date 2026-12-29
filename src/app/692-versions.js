@@ -63,12 +63,16 @@ function verKeep(p,m,o){o=o||{};if(!VERS.ok()){VER.bad=VER.bad||'this browser ha
     VER.bad='';VER.told=false;if(!r.late)verNow(pid,r,tab,ed);if(r.made){verTell(pid);if(r.n%10===0){const z=await verRoom();if(isFinite(z))await VERS.free(z)}}return r}).catch(e=>{console.warn('versions',e);VER.bad=verFull(e)?'the storage of this browser is full':'this browser did not store the last one';
       if(!VER.told){VER.told=true;toastSoon(`This version of the plan was not kept: ${VER.bad}. The plan itself is not affected. Save it to a file to be safe`)}verBadge();return null})}
 function verNow(pid,r,tab,ed){const at=verHave(pid);at.last=r;if(ed>=0){at.tab=tab&&tab.id;at.ed=ed}verBadge()}
-/* has the plan on screen changed since its newest version, as far as this window knows */
-const verEdited=()=>{const a=VER.of.get(S.pid);return!a||!a.last||!curTab||a.tab!==curTab.id||a.ed!==(curTab.edN||0)};
+/* the version the plan on screen is, as far as this window knows: mostly the newest; after Undo an older one, so the number goes back with the plan. null: it is changed since */
+const verKnown=()=>{const a=VER.of.get(S.pid),at=o=>!!o&&!!curTab&&o.tab===curTab.id&&o.ed===(curTab.edN||0);return!a||!a.last?null:at(a)?a.last:at(a.is)?a.is.m:null},verEdited=()=>!verKnown();
+/* the plan on screen as a version: the one it is already, or a new one */const verBefore=what=>{const m=verKnown();return m?Promise.resolve(m):verKeep(S,{what})};
 /* the other windows look again */function verTell(pid){try{if(VER.ch)VER.ch.postMessage(pid)}catch(e){}verMore(pid)}
 try{if(typeof BroadcastChannel==='function'){VER.ch=new BroadcastChannel('storeybook-versions');VER.ch.onmessage=e=>{const pid=e&&e.data;if(typeof pid!=='string'||pid!==S.pid)return;setTimeout(()=>verIdle(()=>{if(S.pid===pid)verLook()}),1500);verMore(pid)}}}catch(e){}
 /* what the newest one is, and whether the plan on screen is it. Nothing is added */
-async function verLook(){try{const pid=S.pid,t=curTab;if(!pid||!VERS.ok())return null;const l=await VERS.last(pid);if(S.pid!==pid||curTab!==t)return null;const at=verHave(pid);at.last=l;if(l&&!AI.pending&&!AI.busy&&!verHands()&&textKey(verText(S))===l.key){at.tab=t.id;at.ed=t.edN||0}verBadge();return l}catch(e){console.warn('versions',e);return null}}
+async function verLook(){try{const pid=S.pid,t=curTab;if(!pid||!VERS.ok())return null;const L=await VERS.list(pid),l=L.at(-1)||null;if(S.pid!==pid||curTab!==t)return null;const at=verHave(pid);at.last=l;if(l&&!verHands()){const k=textKey(verText(S)),m=L.filter(x=>x.key===k).pop(),ed=t.edN||0;if(m===l){at.tab=t.id;at.ed=ed}else if(m)at.is={m,tab:t.id,ed}}verBadge();return l}catch(e){console.warn('versions',e);return null}}
+/* after Undo and Redo the plan is often a version again: it is looked up when they have stopped */
+let verUnT=null;const verSoon=()=>{clearTimeout(verUnT);verUnT=setTimeout(()=>verIdle(()=>{if(verEdited())verLook()}),350)};
+{const u=undo,r=redo;undo=function(){const x=u.apply(this,arguments);verSoon();return x};redo=function(){const x=r.apply(this,arguments);verSoon();return x}}
 /* the person is in the middle of something, or the assistant is */
 const verHands=()=>!!(drag||polyPts||typeof SU!=='undefined'&&SU&&suBusy()||AI.busy||AI.pending||WALK.on||VW);
 /* ---- when: a person's own work. Looked at once a minute; costs nothing while the plan is as it was ---- */
@@ -95,7 +99,7 @@ function onKeptOf(K,fn){if(K===S)return fn();const S0=S,r0=roofMode;S=K;roofMode
 {const f=planFail;let busy=false;planFail=function(pid,e){const r=f.apply(this,arguments);if(verFull(e)&&!busy&&VERS.ok()){busy=true;VERS.free(.4).then(n=>{const t=n&&planTab(pid);if(t)return PLANS.save(t===curTab?S:t.S,planMark(t,t===curTab?S:t.S,t.rev))}).catch(x=>console.warn('versions',x)).finally(()=>{setTimeout(()=>{busy=false},5000)})}return r}}
 /* ---- the number and time of the version on screen, beside the line on saving. Opens the timeline ---- */
 const verTime=(t,long)=>{const d=new Date(t),h=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return new Date().toDateString()===d.toDateString()&&!long?h:d.toLocaleDateString([],{day:'numeric',month:'short'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')+(long?', ':' ')+h};
-function verBadge(){const b=$('#ver-now');if(!b||!curTab)return;const a=VER.of.get(S.pid),l=a&&a.last,ed=l&&verEdited(),t=VER.bad?'Versions not kept':l?`v${l.n} \u00b7 ${verTime(l.t)}${ed?', edited':''}`:'Versions';if(b.textContent!==t)b.textContent=t;b.classList.toggle('bad',!!VER.bad);
+function verBadge(){const b=$('#ver-now');if(!b||!curTab)return;const a=VER.of.get(S.pid),k=verKnown(),l=k||a&&a.last,ed=l&&!k,t=VER.bad?'Versions not kept':l?`v${l.n} \u00b7 ${verTime(l.t)}${ed?', edited':''}`:'Versions';if(b.textContent!==t)b.textContent=t;b.classList.toggle('bad',!!VER.bad);
   b.title=VER.bad?`Versions of this plan are not being kept: ${VER.bad}`:l?`Version ${l.n}, ${verTime(l.t,true)}, by ${l.who}${ed?'. You have changed the plan since':''}. Click for the timeline of versions`:'The timeline of versions of this plan'}
 {const f=setStatus;setStatus=function(){const r=f.apply(this,arguments);try{verBadge()}catch(e){console.error(e)}return r}}
 /* made here and not in head.html, whose size is limited */
