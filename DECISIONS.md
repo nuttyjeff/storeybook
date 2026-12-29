@@ -4,7 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+### DR1. Should drains over a comms or server room be a rule? (29 Dec 2026)
+- **What it is.** A comms room, telecom room, MDF (main telephone and data frame) or server room holds equipment that water ruins. StoreyBook keeps drains and drain stacks away from these rooms when it draws them. When one still runs over such a room, the review says so.
+- **Where it shows.** In the design review and in what a linked AI gets from checking the plan, as a drain over a room.
+- **Why it came up.** The rule in use, SVC-D21, names switchgear, transformers, water tanks, pools and places where food is prepared. It does not name comms, server or UPS rooms or cable risers, so the app must not quote it for them.
+- **Options.** (a) Good practice: a line to look at, with no rule number and not a must-fix. (b) A must-fix, once you or the plumbing or electrical owner gives a source to quote or states it as an office rule. (c) No line at all.
+- **Cost or risk.** None in money. With (a) somebody may leave such a drain in. With (b) without a source, the app would quote a rule nobody published.
+- **Can it change later?** Yes, it is one line in the code and one block in the rules.
+- **Recommendation:** (a), until there is a source. **Meanwhile:** built this way.
 
 ### BL1. Blocks on a site: four starting numbers (24 Dec 2026)
 - **What it is.** The new "Site of several blocks" (menu, under My plans) sets several buildings on one site. Four numbers had to be chosen to start with. None is from a building code, and none says anything about safety.
