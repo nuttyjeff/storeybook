@@ -140,17 +140,26 @@ function elecWallCmds(objs,cfg,note,brd){const R=elecRooms(objs),B=objs.filter(e
 /* where the core is on a floor: the cable riser if there is one, else a shaft, else a lift or a stair, else nothing */
 function elecCore(objs){const ri=objs.find(o=>isRiser(o)&&svcFam(svcSys(o))==='ct');if(ri)return ri;const C=objs.filter(isCore),by=s=>C.filter(o=>o.shape===s);
   const sh=by('shaft');return sh.find(o=>/elec|cable|\bct\b/i.test(o.label||''))||sh[0]||by('lift')[0]||by('stair')[0]||elecRooms(objs).filter(r=>elecRoomKind(r)==='elec').map(r=>{const b=bboxPts(r.pts);return{x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}})[0]||null}
+/* the part of a room people can stand in, as a test of a place: a strip behind a row of lifts with a stair at each end is shut in, and a tray to a board there went through a lift. Steps of 300 mm, half a metre to pass (drawing choices).
+   null where no stair, lift or shaft stands in the room */
+function elecOpenPart(objs,r){const C=objs.filter(o=>isCore(o)&&pointInPoly(o.x,o.y,r.pts));if(!C.length)return null;const g=300,b=bboxPts(r.pts),nx=Math.ceil((b.x1-b.x0)/g),ny=Math.ceil((b.y1-b.y0)/g);if(!(nx*ny<4e5))return null;
+  const m=250,sh=C.map(o=>toW(o,rectP(-o.w/2-m,-o.d/2-m,o.w/2+m,o.d/2+m))),A=new Int32Array(nx*ny).fill(-1);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=b.x0+(i+0.5)*g,y=b.y0+(j+0.5)*g;if(pointInPoly(x,y,r.pts)&&!sh.some(q=>pointInPoly(x,y,q)))A[j*nx+i]=0}
+  let n=0,top=0,big=0;for(let k=0;k<A.length;k++){if(A[k])continue;const id=++n,Q=[k];A[k]=id;for(let h=0;h<Q.length;h++){const i=Q[h]%nx,j=(Q[h]/nx)|0;for(const[a,c]of[[i-1,j],[i+1,j],[i,j-1],[i,j+1]])if(a>=0&&c>=0&&a<nx&&c<ny&&!A[c*nx+a]){A[c*nx+a]=id;Q.push(c*nx+a)}}if(Q.length>big){big=Q.length;top=id}}
+  return n<2?null:(x,y)=>{const i=Math.floor((x-b.x0)/g),j=Math.floor((y-b.y0)/g);for(let c=j-1;c<=j+1;c++)for(let a=i-1;a<=i+1;a++)if(a>=0&&c>=0&&a<nx&&c<ny&&A[c*nx+a]===top)return true;return false}}
 /* a place against a wall for a board: w wide, dep deep with front clear in front of it. floor: it stands on the floor (a switchboard), so furniture under it counts.
    Best is near the core, in an electrical, plant or service room, then a corridor. Never in a toilet, a stair or a shaft, never under a drainage pipe (SVC-D21) */
-function elecBoardSpot(objs,w,dep,main,data){const R=elecRooms(objs),ops=elecOpens(objs,2100),core=elecCore(objs),its=elecPolys(objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isOpening(o)&&!isDev(o)&&!isElecPt(o)&&!isRiser(o))),
+/* first clear of the beams along the walls, so that a tray comes down to it straight; where that leaves nothing, under one: a beam is overhead and a board does not stand in it */
+function elecBoardSpot(objs,w,dep,main,data){return elecSpotOf(objs,w,dep,main,data)||(objs.some(isBeam)?elecSpotOf(objs.filter(o=>!isBeam(o)),w,dep,main,data):null)}
+function elecSpotOf(objs,w,dep,main,data){const R=elecRooms(objs),ops=elecOpens(objs,2100),core=elecCore(objs),its=elecPolys(objs.filter(o=>o.t==='item'&&!isCeil(o)&&!isOpening(o)&&!isDev(o)&&!isElecPt(o)&&!isRiser(o))),
     dr=objs.filter(o=>svcRun(o)&&o.sys==='dr'),half=(+P.wall||150)/2;let best=null;
   const all=[].concat(...R.map(r=>r.pts)),B=all.length?bboxPts(all):null;if(!B)return null;const c=core?[core.x,core.y]:[(B.x0+B.x1)/2,(B.y0+B.y1)/2];
   const pen=data?{util:0,elec:1000,plant:1500,corr:9000,lobby:9000,room:9000}:main?{elec:0,plant:1500,util:4000,room:30000,corr:60000,lobby:60000}:{elec:0,plant:1000,util:1500,corr:2500,lobby:9000,room:9000};
-  R.forEach(r=>{const k=elecRoomKind(r);if(pen[k]==null)return;if(R.some(q=>q!==r&&elecAreaOf(q)<elecAreaOf(r)*0.9&&q.pts.every(p=>pointInPoly(p[0],p[1],r.pts))&&k==='room'))return;
+  R.forEach(r=>{const k=elecRoomKind(r);if(pen[k]==null)return;if(R.some(q=>q!==r&&elecAreaOf(q)<elecAreaOf(r)*0.9&&q.pts.every(p=>pointInPoly(p[0],p[1],r.pts))&&k==='room'))return;let open;
     elecWalls(r).forEach(W=>{if(W.L<w+100)return;for(let d=w/2+half+50;d<=W.L-w/2-half-50;d+=150){const x=W.a[0]+W.u[0]*d+W.n[0]*(half+dep/2+5),y=W.a[1]+W.u[1]*d+W.n[1]*(half+dep/2+5);
       /* the score first: a place no better than the best so far need not be looked at */const s=pen[k]+Math.hypot(x-c[0],y-c[1]);if(best&&s>=best.s)continue;if(!elecOffOpen(W,d,w/2,ops))continue;const P0=elecWallRect(W,d,w,half+dep+ELEC_DRAW.front);
       if(!P0.slice(2).every(p=>pointInPoly(p[0],p[1],r.pts))||elecHits(P0,its))continue;const Q=elecWallRect(W,d,w,half+dep);if(dr.some(o=>svcSegItem({x,y,w,d:dep,r:Math.atan2(W.u[1],W.u[0])*180/Math.PI},o.pts[0],o.pts[o.pts.length-1],(+o.w||0)/2)))continue;
       /* a swing of a door over it */if(ops.some(o=>!isWin(o)&&zoneLocal(o).some(z=>svcCcDepth(toW(o,z),Q)>1)))continue;
+      if(open===undefined)open=elecOpenPart(objs,r);if(open){const f=half+dep+ELEC_DRAW.front/2;if(!open(W.a[0]+W.u[0]*d+W.n[0]*f,W.a[1]+W.u[1]*d+W.n[1]*f))continue}
       best={s,x:Math.round(x),y:Math.round(y),r:Math.round((Math.atan2(W.n[1],W.n[0])*180/Math.PI-90)*10)/10,k,room:r.name,W,d}}})});
   return best}
 function elecPowerPlan(){const cfg=elecCfg(),notes=[],F=elecEach(f=>({f})).map(x=>x.f),b=S.bld,g=groundI(b);let nd=0,nw=0,nb=0,hasSwb=false,swbRoom='';
