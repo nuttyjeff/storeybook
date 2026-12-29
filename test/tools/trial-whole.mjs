@@ -20,7 +20,7 @@ const FACTS=()=>{syncFloorOut(S);const nm=levelNames(S.bld),b=S.bld,o={must:[],s
   return o};
 const wait=async t=>{let r=t;for(let i=0;i<600&&/still (drawing|working)|^Still /i.test(r.slice(0,600));i++){await new Promise(z=>setTimeout(z,1500));r=await L.call('check_plan',{what:'changes'})}return r};
 const line=(n,o)=>`${n}: must ${o.must.length}, column in a door ${o.door.length}, on a fitting ${o.fitting.length}, fire lift ${o.lift} m, desks ${o.desks}, beds ${o.beds}, core ${o.core}%`;
-for(const t of T)try{const c0=process.cpuUsage().user;L.blank();if(t.land){await L.prop([{do:'site_boundary',pts:t.land}]);L.keep()}
+for(const t of T)try{const c0=process.cpuUsage().user;L.blank();/* the plan is read while it waits, so this asks before a change goes in */E(()=>{P.aiAsk=true;return 1});if(t.land){await L.prop([{do:'site_boundary',pts:t.land}]);L.keep()}
   const r=await wait(await L.design(t.words?{words:t.words,decide:true}:t.brief));
   const plans=JSON.parse(E(()=>{const p=AI.pending&&AI.pending.aicE&&AI.pending.aicE.plan;if(!p)return'[]';const m=typeof SITE_MADE==='undefined'?null:SITE_MADE.get(p);return JSON.stringify(m?m.plans:[p])})||'[]');const s=Math.round((process.cpuUsage().user-c0)/1e6);
   if(!plans.length){R[t.id]={err:r.slice(0,400)};console.log(`== ${t.id} ${s}s NOT DRAWN ${r.slice(0,400)}`);continue}
