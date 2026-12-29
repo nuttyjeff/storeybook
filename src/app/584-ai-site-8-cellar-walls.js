@@ -13,6 +13,6 @@ function cellarWalls(){ensureBld(S);syncFloorOut(S);const b=S.bld,gi=groundI(b),
 const cellarOnLine=(p,P,t)=>P.some((a,i)=>segDist(p[0],p[1],a,P[(i+1)%P.length])<=t);
 const cellarTouch=(A,B)=>A.some(p=>cellarOnLine(p,B,300))||B.some(p=>cellarOnLine(p,A,300));
 /* a room of its own inside the car park is right here */
-{const f=aiOverlaps;aiOverlaps=function(rooms){const r=o=>o.spid==='cellar-core',c=o=>/^car ?park/i.test(o.name||'');return f(rooms).filter(([i,j])=>!(r(rooms[i])&&c(rooms[j])||r(rooms[j])&&c(rooms[i])))}}
+{const f=aiOverlaps;aiOverlaps=function(rooms){const r=o=>o.spid==='cellar-core',c=o=>/^(?:car ?park|basement space)/i.test(o.name||'');return f(rooms).filter(([i,j])=>!(r(rooms[i])&&c(rooms[j])||r(rooms[j])&&c(rooms[i])))}}
 /* one design asks for the same basement up to four times: worked out once, for as long as everything it is worked out from is the same */
 {const f=cellarSolve,had=[];cellarSolve=function(want,acc,o){const b=S.bld,k=JSON.stringify([want,acc,CELLAR.spare,o||0,S.wallT||0,structCfg(),cellarLand(),b.siteplan&&b.siteplan.plot,levelStack(b).map(z=>z.ffl),b.cores,siteObjs(),b.levels.map(l=>[l.kind,(floorObjsOf(S,l.id)||[]).filter(q=>q.t==='room'||q.t==='item'&&(isCol(q)||isCore(q)||isRiser(q)||isLot(q)||isDoorItem(q)))])],(n,v)=>n==='id'||n==='gid'?undefined:v),z=had.find(q=>q.k===k);if(z)return structuredClone(z.r);const r=f.apply(this,arguments);try{had.unshift({k,r:structuredClone(r)});had.length=Math.min(had.length,3)}catch(e){console.error('basement kept',e)}return r}}
