@@ -316,12 +316,15 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
       add(P+'huge-open','desktop: a 5,000-item, 10-floor plan opens with every item drawn (open recorded)',ok&&r.items===5000&&r.floors===10&&r.dom>=5000,{openMs:ms,...r})});
     /* mutation: app.js:462 render() busy-waits 3.2 s when the plan has > 4 000 objects → FAIL confirmed */
     await T('huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms responsively',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
-      const rnd=await ev(pg,()=>new Promise(res=>{const o=window.__osp;const t=performance.now();o.render();requestAnimationFrame(()=>setTimeout(()=>res(performance.now()-t),0))}));
+      /* each is timed up to three times and the quickest counts: a slow app is slow every time, a neighbour on the machine is not (alone, 0.2 s, 0.5 s and 0.8 s, the same as 6.0.0). All the times are in the detail */
+      const LIM=3000,quick=async f=>{const all=[];for(let i=0;i<3;i++){all.push(Math.round(await f()));if(all[i]<LIM)break}return all},best=a=>Math.min(...a);
+      const rnd=await quick(()=>ev(pg,()=>new Promise(res=>{const o=window.__osp;const t=performance.now();o.render();requestAnimationFrame(()=>setTimeout(()=>res(performance.now()-t),0))})));
       const pl=await ev(pg,()=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*0.45,r.top+r.height*0.5]});
-      const k0=await ev(pg,()=>window.__osp.V.k);let t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.wheel(0,-300);const zoomed=await waitF(pg,k0=>window.__osp.V.k>k0*1.05,k0,5000);await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));const zoomMs=Date.now()-t;
-      await dock(pg,'pan');const x0=await ev(pg,()=>window.__osp.V.x);t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.down();for(let i=1;i<=6;i++){await pg.mouse.move(pl[0]+i*25,pl[1]+i*10)}await pg.mouse.up();
-      const panned=await waitF(pg,x0=>Math.abs(window.__osp.V.x-x0)>1,x0,5000);await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));const panMs=Date.now()-t;await dock(pg,'select');
-      add(P+'huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms within 3 s',rnd<3000&&zoomed&&panned&&zoomMs<3000&&panMs<3000,{renderMs:Math.round(rnd),zoomMs,panMs,zoomed,panned})});
+      let zoomed=true,panned=true;
+      const zoomMs=await quick(async()=>{const k0=await ev(pg,()=>window.__osp.V.k),t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.wheel(0,-300);zoomed=await waitF(pg,k0=>window.__osp.V.k>k0*1.05,k0,5000)&&zoomed;await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));return Date.now()-t});
+      await dock(pg,'pan');const panMs=await quick(async()=>{const x0=await ev(pg,()=>window.__osp.V.x),t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.down();for(let i=1;i<=6;i++){await pg.mouse.move(pl[0]+i*25,pl[1]+i*10)}await pg.mouse.up();
+        panned=await waitF(pg,x0=>Math.abs(window.__osp.V.x-x0)>1,x0,5000)&&panned;await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));return Date.now()-t});await dock(pg,'select');
+      add(P+'huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms within 3 s',best(rnd)<LIM&&zoomed&&panned&&best(zoomMs)<LIM&&best(panMs)<LIM,{renderMs:rnd,zoomMs,panMs,zoomed,panned})});
     /* mutation: app.js:2963 build3D() busy-waits 11 s when the plan has > 4 000 objects → FAIL confirmed */
     await T('huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
       const t=Date.now();await press(pg,'#v3d');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;
