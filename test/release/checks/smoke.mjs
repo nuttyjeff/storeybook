@@ -334,14 +334,14 @@ const idsOf=c=>[c.id,...(c.also||[])];
 export function smokeIds(){return GROUPS.map(([g,fn])=>({group:g,ids:groupIds(fn)}))}
 async function loadFolder(){const dir=new URL('./smoke/',import.meta.url);let files=[];try{files=fs.readdirSync(dir).filter(f=>/^[^_.].*\.mjs$/.test(f)).sort()}catch(e){return {checks:[],bad:[]}}
   const checks=[],bad=[];for(const f of files){try{const m=await import(new URL(f,dir).href);if(!Array.isArray(m.checks))throw new Error('exports no checks list');
-      for(const c of m.checks){if(!c||typeof c.id!=='string'||typeof c.run!=='function')throw new Error('a check without an id or a run function');checks.push({...c,file:f})}}
+      for(const c of m.checks){if(!c||typeof c.id!=='string'||typeof c.run!=='function')throw new Error('a check without an id or a run function');checks.push({...c,file:f,...(m.ask&&(m.ask===true||m.ask.test(c.id))?{open:{...(c.open||{}),ask:true}}:{})})}}
     catch(e){bad.push({file:f,err:String(e&&e.message||e).slice(0,300)})}}return {checks,bad}}
 /* a fresh page for one folder check: page.errs (page errors and console errors) and page.pe (page errors only) are collected from the start */
 async function openFresh(b,o={},hold={}){const ctx=hold.ctx=o.phone?await b.newContext({...devices['iPhone 13']}):await b.newContext({viewport:o.viewport||{width:1400,height:900}});
   /* the AI's help with costs is switched off in the app (src/app/471-cost-help.js); the checks of what comes back with it run with it on */if(o.costAI)await ctx.addInitScript(()=>{window.__costAI=true});
+  /* a check of the way with Accept: "Ask me before AI changes" is on (src/app/694-ai-keeps.js). A file names its own in the list it exports as ask */if(o.ask||process.env.SB_ASK)await ctx.addInitScript(()=>{window.__aiAsk=true});
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.pe=[];pg.on('pageerror',e=>{pg.pe.push(e.message);pg.errs.push('PE:'+e.message)});pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   await pg.goto(o.hash?devFile().replace(/#.*$/,'')+o.hash:devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
-  /* a check of the way with Accept: "Ask me before AI changes" on (src/app/694-ai-keeps.js) */if(o.ask)await pg.evaluate(()=>{window.__osp.P().aiAsk=true});
   if(o.sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}return pg}
 /* one folder check: its rows (one per id it names, filtered by SB_CHECK) and the console errors its page was left with */
 async function runFolderCheck(b,c,re){const t0=Date.now();const got=[];
