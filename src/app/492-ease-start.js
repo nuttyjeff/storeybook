@@ -39,7 +39,7 @@ function startFree(q,card){q=String(q||'').trim();if(!q||!startAlone())return fa
   aiAddMsg('me',q);startSay(S.objs.length?`I did not follow that as a change I can make here. The free designer can add, remove and resize rooms and floors of a building it planned. For anything else, connect an AI under Connection, above.`:`Tell me what the building is for, about how big, and how many people. For example: "An office for 40 people with 3 meeting rooms". The free designer plans ${START_CAN}.`);return true}
 /* the start card's words: with no AI connected they start the questions at once; with one, they go into its box and Send sends them */
 function startAsk(m,q){m.dataset.first='';suSheetShut(m,true);const on=startLinked();if($('#ai-panel').hidden)aiOpen();
-  if(!on){const tb=$('#ai-tabs [data-builtin]');if(tb)tb.click();if(q&&startFree(q,true))return}
+  if(!on){const tb=$('#ai-tabs [data-builtin]');if(tb)tb.click();/* the part that draws a condominium from words may not be here yet */if(q&&kitAwait(q))return partRun('kit',()=>startFree(q,true));if(q&&startFree(q,true))return}
   const t=$('#ai-in');if(t&&q){t.value=q;t.dispatchEvent(new Event('input',{bubbles:true}))}
   if(t&&!TOUCH)t.focus({preventScroll:true});if(q)toast(aiIsP(aiCfg())?'Press Copy prompt':'Press Send to design it')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#su-modal [data-st-go],#su-modal [data-st-ex]');if(!b)return;const m=$('#su-modal'),k=b.dataset.stGo;
