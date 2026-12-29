@@ -4,7 +4,6 @@
    the rest of their code is unchanged; from: names the group, whose "left no console errors" check also counts the errors on these pages.
    A check that records several ids lists the others in also: and records each with add(R,id,name,pass,detail) */
 import {ev,tutQuick,TUT_QUICK,TUT_AUTO,touch,scr,ENGINE,devFile,fakeAnthropic,fakeProxy} from './_lib.mjs';
-/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:s-tut-ai)$/;
 export const checks=[
    /* Tutorial: More > Tutorial lists eleven chapters; each chapter runs in its own tab; every step is not yet done when it is shown, and is done (and the tutorial moves on) once Do it for me has carried it out; the last card of each chapter says it is done; leaving puts the drawers back */
 {id:'s-tut-1',from:'desktop',open:{sample:true},timeout:240000,
@@ -125,7 +124,7 @@ export const checks=[
 {id:'s-tut-ai',also:['s-tut-ai-pass','s-tut-ai-stop','s-tut-ai-live','s-tut-ai-auto','s-tut-ai-end','s-tut-ai-undo','s-tut-ai-find'],open:false,timeout:240000,
  run:async(_,{b,add})=>{const R=[];const CH=10;
   /* a fresh page; every request that is not the page's own file is listed */
-  const page=async()=>{const ctx=await b.newContext({viewport:{width:1400,height:900}});const p=await ctx.newPage();p.ctx=ctx;p.reqs=[];p.errs=[];p.on('request',r=>{if(!/^(file|data|blob|about):/.test(r.url()))p.reqs.push(r.url())});p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept().catch(()=>{}));await p.addInitScript(TUT_QUICK);await p.goto(devFile(),{waitUntil:'load'});await p.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await p.waitForTimeout(300);return p};
+  const page=async()=>{const ctx=await b.newContext({viewport:{width:1400,height:900}});const p=await ctx.newPage();p.ctx=ctx;p.reqs=[];p.errs=[];p.on('request',r=>{if(!/^(file|data|blob|about):/.test(r.url()))p.reqs.push(r.url())});p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept().catch(()=>{}));await p.addInitScript(TUT_QUICK);/* this check presses Accept (its pages are its own, so askOn does not reach them); without it: s-now-tut */await p.addInitScript(()=>{window.__aiAsk=true});await p.goto(devFile(),{waitUntil:'load'});await p.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});await p.waitForTimeout(300);return p};
   const at=p=>ev(p,()=>{const o=window.__osp,T=o.TUT();return {on:T.on,ch:T.ch,i:T.i,h:(document.querySelector('#tut h4')||{}).textContent||''}});
   const step=(p,i,ms)=>p.waitForFunction(i=>window.__osp.TUT().i>=i,i,{timeout:ms||6000,polling:20}).then(()=>true,()=>false);
   const plan=p=>ev(p,()=>{const o=window.__osp,S=o.S();return {floors:S.bld?S.bld.levels.length:1,rooms:S.objs.filter(x=>x.t==='room').map(x=>x.name).join(),facade:(S.bld&&S.bld.facade)||'',roof:(S.bld&&S.bld.roof)||'',pending:!!o.AI().pending,panel:!document.querySelector('#ai-panel').hidden,bar:[...document.querySelectorAll('#ai-bar [data-ai=accept],#ai-pend [data-aip=accept]')].some(e=>e.getClientRects().length),is3D:o.is3D()}});
