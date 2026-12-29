@@ -8,7 +8,7 @@ The whole plan at a moment: a number (v1, v2, ...), date and time, who made it, 
 
 | Made | By | The line |
 |---|---|---|
-| after a change by an AI is accepted | the linked AI by its name, "StoreyBook AI", or "StoreyBook" for its own planner | what was asked, or the AI's own note, and the counts |
+| after a change by an AI (it goes in at once; with "Ask me before AI changes" on, after Accept) | the linked AI by its name, "StoreyBook AI", or "StoreyBook" for its own planner | what was asked, or the AI's own note, and the counts |
 | of the plan just before that change, if it is not kept yet | You | "Before the change by ..." |
 | of a person's own work, every 10 minutes if something changed (`VER_EVERY`) | You | counts, worked out when the timeline is open |
 | 2.5 seconds after a plan is opened, if it is not as it was kept last | You | "As it was opened" |
@@ -39,3 +39,9 @@ The version in the middle is on the drawing, in 2D and in 3D. The plan itself is
 - **Name it**: an empty name takes it off. A snapshot is renamed in the plan.
 
 On a site with several buildings the versions are of the plan that is open. The other buildings are shown as they are now.
+
+## An AI's change goes in at once
+
+`694-ai-keeps.js`: every road of an AI ends in `aiShow`, and the preview it puts up is accepted by the app itself in the same turn of the page. So one change is one Undo step and one version. It waits while the person draws or types (`aiHands`). The bar `#ai-did` says what was done and what was removed. The switch **Ask me before AI changes** (`P.aiAsk`, off at first) brings Accept back.
+
+`694-ai-words-back.js`: "undo that", "back to version 4" and "the version before the cafe", typed to the assistant, are done in the app with no request to an AI. A linked AI has `undo_last` (606), `versions` and `back_to`.

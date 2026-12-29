@@ -273,7 +273,7 @@ function wordsPartOffer(o,t,more,again){const r=wordsPartRead(o,t);if(!r)return 
 function wordsPartGo(t,sig,more){const o=wordsPlanned(),again='The plan has changed since I read this, so I read it again.';
   if(AI.pending){wordsPartOffer(o,t,more,'A change is still showing as a preview. Keep it or undo it first, then press the button.');return}
   const r=wordsPartRead(o,t);if(!r){wordsMsg(again+' The part I read no longer stands on its own here, so nothing has changed. Type what you want now.');return}
-  if(r.sig!==sig){wordsPartOffer(o,t,more,again);return}aiAddMsg('me',WORDS_PARTBTN);wordsRun(o,t,r.A,r.X.acts,r.X.left);if(AI.pending)wordsTell('Preview on the plan: '+r.A.said.join('. ')+'. Accept keeps it, Undo takes it back.')}
+  if(r.sig!==sig){wordsPartOffer(o,t,more,again);return}aiAddMsg('me',WORDS_PARTBTN);wordsRun(o,t,r.A,r.X.acts,r.X.left);if(AI.pending)wordsTell(askOr('Preview on the plan: ','In the plan: ')+r.A.said.join('. ')+askOr('. Accept keeps it, Undo takes it back.','. Undo takes it back.'))}
 /* a new request of any kind takes the button away */
 {const add=aiAddMsg,send=aiSend;aiAddMsg=function(who){if(who==='me')wordsPartDrop();return add.apply(this,arguments)};aiSend=function(over){const ta=$('#ai-in');if(!AI.busy&&(typeof over==='string'||ta&&ta.value.trim()))wordsPartDrop();return send.apply(this,arguments)}}
 /* the chat is drawn again as a whole, so it is no live region: what matters is said here once */

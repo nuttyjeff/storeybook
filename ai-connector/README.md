@@ -3,7 +3,7 @@
 Claude, ChatGPT, Gemini and others. You ask in your own app, and the plan goes to its company.
 
 Lets a person connect an AI they already have, on their own plan with its maker, to the plan open in their StoreyBook tab. The AI reads the plan, asks StoreyBook's own
-planner and checks, leaves pins and proposes changes. Proposals show as a preview; only the person can press Accept. It is a standard MCP server with standard sign-in
+planner and checks, leaves pins and proposes changes. A change goes into the plan as one Undo step and one version; a person who turned on "Ask me before AI changes" gets a preview with Accept and Undo first. It is a standard MCP server with standard sign-in
 (OAuth 2.1 with PKCE) and relies on nothing that only one vendor does. StoreyBook never sees or handles anyone's account with their AI, makes no AI request, and uses no key.
 
 - `service.js`: what the site answers on `/api/ai-connector/*` and `/.well-known/oauth-*`. The Pages Functions in `functions/` are one line each and import it.
