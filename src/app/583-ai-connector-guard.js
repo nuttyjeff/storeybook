@@ -53,7 +53,11 @@ function aicLines(a,b,d){const F=new Map(),nb=levelNames(b.bld),na=levelNames(a.
   const rank=l=>l.off===1?0:l.off===2?1:l.big?2:3;return out.sort((x,y)=>rank(x)-rank(y)||y.n-x.n)}
 /* what one press of Accept is not enough for, unless the floor has been open since the change came up: anything taken away, something moved by more than its own size or cut down, most of a
    floor's rooms or walls changed. A floor taken away, and what runs through the building, always ask twice: there is no one floor to look at. [{at, text}] */
-function aicHot(a,b,d){const nb=levelNames(b.bld),na=levelNames(a.bld),gone=a.bld.levels.filter(l=>!b.bld.levels.some(q=>q.id===l.id)),out=new Map(),put=(at,t)=>{if(!out.has(at))out.set(at,t)},n=new Map();if(gone.length)put('off',`${gone.length===1?na[gone[0].id]:gone.length+' floors'} removed`);
+/* services put on floors that stand, with nothing taken away, moved or renamed and no floor or height changed: they were asked for after the building was accepted, and 38 parts on each floor
+   made Accept ask twice for them. One press is enough (owner, 28 Dec 2026) */
+const aicSvcNew=o=>aicSvc(o)||!!o&&o.t==='item'&&!isSan(o)&&!isOpening(o)&&!isCol(o)&&!isBeam(o)&&shItemDisc(o).some(k=>/^(?:mech|plumb|fire|elec)$/.test(k));
+const aicSvcOnly=(a,b,d)=>d.neu.length>0&&!d.gone.length&&!d.chg.length&&!d.meta&&d.neu.every(v=>!v.nm&&aicSvcNew(v.o))&&a.bld.levels.length===b.bld.levels.length;
+function aicHot(a,b,d){if(aicSvcOnly(a,b,d))return[];const nb=levelNames(b.bld),na=levelNames(a.bld),gone=a.bld.levels.filter(l=>!b.bld.levels.some(q=>q.id===l.id)),out=new Map(),put=(at,t)=>{if(!out.has(at))out.set(at,t)},n=new Map();if(gone.length)put('off',`${gone.length===1?na[gone[0].id]:gone.length+' floors'} removed`);
   const L=aicLines(a,b,d);L.forEach(l=>{if(gone.some(g=>l.at==='f:'+g.id))return;if(l.off===1||l.big)put(l.at,l.text)});
   d.chg.forEach(v=>{if(v.nm||!/^(room|wall)$/.test(aicKindOf(v.o)))return;const at=v.at.replace(/^b:/,'f:');n.set(at,(n.get(at)||0)+1)});
   /* much put on a floor that had something on it, or a room drawn over the rooms there */{const X=new Map(),fl=v=>v.at.replace(/^b:/,'f:'),mid=o=>{const b=bboxPts(o.pts);return[(b.x0+b.x1)/2,(b.y0+b.y1)/2]};aicIdx(a).forEach(v=>{if(!v.nm){const k=fl(v);(X.get(k)||X.set(k,[]).get(k)).push(v)}});const off=new Set(d.gone.map(v=>v.o.id)),N=new Map();d.neu.forEach(v=>{const k=fl(v);if(X.has(k))(N.get(k)||N.set(k,[]).get(k)).push(v)});
@@ -68,9 +72,15 @@ const aicNotYet=p=>{if(!p||!p.aic||!p.tried)return'';const u=aicUnseen(p);if(aic
 /* the same for the AI it is from: until the person has settled it nothing of that AI goes on top, or the next Undo would take back what they believe they kept */
 const aicTriedSay=w=>{const p=aicMine(w)?AI.pending:null;return p&&p.tried?` The person pressed Accept on it and it did not take: ${aicNotYet(p).replace(/^Not accepted(?: yet)?\. /,'')}.`:''};
 const aicTriedNo=w=>aicBad(`Nothing was drawn. Your last proposal is NOT in the plan yet.${aicTriedSay(w)} Tell them, and send this again once check_plan with changes says that it is accepted. If they want it gone, send {"do":"withdraw"} alone.\nVersion: ${aicVer()}`);
-/* the word on the button: after a press that asked for a second one, the button says what it does */const aicAccWord=p=>p&&p.aic&&p.tried&&p.sure?'Accept all of it':'Accept';
+/* the word on the button: before the first press it says when a second one will be asked for, and after it what the second one does */const aicAccWord=p=>!p||!p.aic?'Accept':p.tried&&p.sure?'Accept all of it':aicUnseen(p).length?'Accept, asks again':'Accept';
+/* the same beforehand for the AI, so that it can tell the person. '' when one press will do */
+const aicTwice=e=>{const p=AI.pending,u=p&&p.aicE===e?aicUnseen(p):[];return u.length?`\nAccept asks a second time for this change, because of ${aicT(u[0].text,160)}${u.length>1?` and ${u.length-1} more`:''}. Tell the person: the button says so, and they press it twice`+(u.some(h=>/^(?:off|core)$/.test(h.at))?'.':', or open those floors first.'):''};
 /* proposals of one AI that were laid on each other before anything was accepted are one change: one Accept keeps, and one Undo takes back, all of them */
-const aicTogether=e=>e.with&&e.with.length>1?`. ${e.with.length} proposals in one: Accept keeps them all, Undo takes back them all`:'';
+/* and it goes by the largest thing in it, not by the last words said of it: "the exits are fixed" was the name of an Undo that took a whole building away (29 Dec 2026) */
+const aicNewB=e=>{if(!e.whole||!e.plan||!e.plan.bld)return 0;const n=e.d.neu.filter(v=>v.o.t==='room').length;return n&&n*2>=[...aicIdx(e.plan).values()].filter(v=>v.o.t==='room').length?e.plan.bld.levels.length:0},
+  aicMainNote=e=>{const W=e.with||[],Z=e.sizes||[];return W.length>1&&Z.length===W.length?W[Z.indexOf(Math.max(...Z))]:e.note||''};
+function aicMainSay(e){const f=aicNewB(e),n=(e.with||[]).length,t=aicT(String(aicMainNote(e)||'').replace(/\s+/g,' ').trim(),90),q=t?`\u201C${t}\u201D`:'';return(f?`the whole building (${f} floor${f>1?'s':''})`+(n>1||!q?'':`: ${q}`):q)+(n>1&&(f||q)?` and ${n-1} smaller change${n>2?'s':''}`:'')}
+const aicTogether=e=>e.with&&e.with.length>1?`. ${e.with.length} proposals in one${aicNewB(e)?`, ${aicMainSay(e)}`:''}: Accept keeps them all, Undo takes back them all`:'';
 /* those of them the person has not looked at since the change came up. saw: the floors opened, and 'roof' */
 const aicUnseen=p=>{const b=S.bld,typ=b.levels.filter(l=>!l.unique).map(l=>l.id);return(p.aicE.hot||[]).filter(h=>h.at==='off'||h.at==='core'?true:h.at==='roof'?!p.saw.has('roof'):!(h.at==='typ'?typ:[h.at.slice(2)]).some(i=>p.saw.has(i)))};
 const aicWhere=u=>{const n=levelNames(S.bld),L=u.map(h=>h.at==='off'?'floors that are removed':h.at==='core'?'what runs through the building':h.at==='roof'?'the roof':h.at==='typ'?'the typical floors':n[h.at.slice(2)]||'a floor');return L.length>3?`${L.slice(0,2).join(', ')} and ${L.length-2} more`:L.join(', ')};
