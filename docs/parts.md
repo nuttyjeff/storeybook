@@ -24,6 +24,7 @@ You write code as before: files in `src/app`, all in one scope. `build.js --web`
 | `link` | the tools and texts for a linked AI | the first request of a linked AI |
 | `help` | the user guide, the tutorial's chapters, the example | one of these is opened |
 | `imp` | the reader for drawings and photos given to the assistant, and the tracing of walls from a floor plan under the page | a request with a file, or that names a building; **Detect** in Underlay |
+| `vers` | the timeline of versions | it is opened |
 | `prog` | the programme of requirements | it is opened, or an Excel form is read |
 | `map` | the map, the site plan, a first building on the plot | one of these is opened |
 | `kit` | a condominium from its sales kit | the kit page, or words about homes |

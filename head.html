@@ -62,7 +62,6 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-b
 .status i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
 .status.dirty i{background:var(--warn)} .status.saved i{background:var(--ok)} .status.bad i{background:#d64545} .status.bad span{color:var(--danger)} .status.dirty span{color:var(--warn-text)}
 .status{cursor:pointer} .status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(46vw,560px)} .status:hover span{text-decoration:underline dotted}.status span:has(em){display:flex;flex-wrap:wrap;height:1lh}.status em{font-style:normal;white-space:pre;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.stline{display:flex;align-items:center;gap:6px;min-width:0}.stline .status{min-width:0;flex:0 1 auto}.ver-now{order:-1;border:0;background:none;padding:0 0 0 9px;font:inherit;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer;flex:none;font-variant-numeric:tabular-nums}.ver-now:hover{text-decoration:underline dotted;color:var(--ink)}.ver-now.bad{color:var(--danger)}
 .status.pending i{background:var(--accent);animation:svpulse .8s ease-in-out infinite alternate}@keyframes svpulse{from{opacity:.25}to{opacity:1}}@media (prefers-reduced-motion:reduce){.status.pending i{animation:none}}
 .meter{height:6px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--accent)}
 .tb{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -737,7 +736,7 @@ html:not(.touch) .snap-row{--gc:8px}.snap-row{display:flex;align-items:center;ju
     <div class="logo" aria-hidden="true"><svg viewBox="8 8 48 48" width="28" height="28"><path d="M18 11h27a4 4 0 0 1 4 4v33a2 2 0 0 1-2 2H20a2 2 0 0 0-2 2v1a1 1 0 0 1-1 1h-1a3 3 0 0 1-3-3V16a5 5 0 0 1 5-5z" fill="#fff"/><path d="M20 50h29v3H20z" fill="#fff" opacity=".55"/><path d="M18.5 14.5v31" stroke="#0b0b0d" stroke-width="1.3" stroke-linecap="round"/><g fill="#0b0b0d"><rect x="25" y="18" width="5" height="5" rx="1"/><rect x="34" y="18" width="5" height="5" rx="1"/><rect x="25" y="27" width="5" height="5" rx="1"/><rect x="34" y="27" width="5" height="5" rx="1"/><rect x="25" y="36" width="5" height="5" rx="1"/><rect x="34" y="37" width="5" height="9" rx="1"/></g></svg></div>
     <div class="pname">
       <input id="pname" aria-label="Plan name" maxlength="120" value="Untitled plan">
-      <div class="stline"><div class="status" id="status"><i></i><span>Autosave on</span></div><button type="button" class="ver-now" id="ver-now">Versions</button></div>
+      <div class="status" id="status"><i></i><span>Autosave on</span></div>
     </div>
   </div>
   <div class="spacer"></div>
@@ -946,7 +945,6 @@ html:not(.touch) .snap-row{--gc:8px}.snap-row{display:flex;align-items:center;ju
     <button class="mi" type="button" id="m-plans"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M9 9v11"/></svg>My plans (this browser)…</button>
     <button class="mi" type="button" id="m-save"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Save plan file (.json)<span class="r">Ctrl+S</span></button>
     <button class="mi" type="button" id="m-saveas"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Save as new file…</button>
-    <button class="mi" type="button" id="m-versions"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Versions…</button>
     <button class="mi" type="button" id="m-snaps"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7v13h18V7"/><path d="M3 7l2-3h5l2 3M12 11v6M9 14h6"/></svg>Snapshots &amp; compare…</button>
     <button class="mi" type="button" id="m-wipe"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear data in this browser…</button>
     <div class="grp">Export</div>
