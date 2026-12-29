@@ -1,0 +1,18 @@
+/* ================= walls round the stairs and lifts of a car park under a building (29 Dec 2026) =================
+   A basement made for cars took the stairs and lifts of the floors above without their rooms: a stair stood open among the cars, and a hose valve or a lift lobby had no walls to be in. Each car park now gets the
+   rooms of the ground floor that hold its stairs and lifts, and the lift lobby, with the doors that open to the car park. Drawn before the lots, which keep clear of them. A plan that stands already is left as it is */
+const CELLAR_CORE=/^(?:stair|lifts?\b|.*\blift lobb)/i;
+function cellarWalls(){ensureBld(S);syncFloorOut(S);const b=S.bld,gi=groundI(b),up=(floorObjsOf(S,b.levels[gi].id)||[]),cores=(b.cores||[]).concat(up).filter(o=>isCore(o)&&/stair|lift/.test(o.shape||'')),keep=b.active,T=S.wallT||P.wall||150;
+  b.levels.filter(l=>l.kind==='B').forEach(l=>{const O=floorObjsOf(S,l.id)||[],room=cellarRoom(O);if(!room||!/^parking-room/.test(room.spid||'')||O.some(o=>o.spid==='cellar-core'))return;const i=b.levels.indexOf(l),has=o=>coreOn(b,o,i)||O.some(z=>z.id===o.id),here=O.filter(o=>o.t==='room'&&o.pts&&o!==room),
+      R=up.filter(o=>o.t==='room'&&o.pts&&CELLAR_CORE.test(o.name||'')&&o.pts.every(p=>pointInPoly(p[0],p[1],room.pts)||cellarOnLine(p,room.pts,30))&&(/lobb/i.test(o.name)||cores.some(c=>pointInPoly(c.x,c.y,o.pts)&&has(c)))).filter(o=>!here.some(h=>blkHit(h.pts,o.pts)));
+    /* a lobby with no lift of its own on this floor is only a room upstairs */const L=R.filter(o=>!/lobb/i.test(o.name)||R.some(q=>q!==o&&/^lifts?\b/i.test(q.name)&&cellarTouch(q.pts,o.pts))||cores.some(c=>c.shape==='lift'&&pointInPoly(c.x,c.y,o.pts)&&has(c)));if(!L.length)return;
+    const put=[],D=up.filter(o=>isDoorItem(o));L.forEach(r=>{put.push({id:uid(),t:'room',name:r.name,pts:r.pts.map(p=>p.slice()),gid:null,sp:1,spid:'cellar-core',...(r.col?{col:r.col}:{})});
+      D.filter(d=>cellarOnLine([d.x,d.y],r.pts,T)).forEach(d=>{if(put.some(q=>q.t==='item'&&Math.hypot(q.x-d.x,q.y-d.y)<50))return;const a=d.r*Math.PI/180,n=[-Math.sin(a),Math.cos(a)],two=[1,-1].map(s=>[d.x+n[0]*s*400,d.y+n[1]*s*400]);if(!two.every(p=>pointInPoly(p[0],p[1],room.pts)))return;const q=Object.assign(JSON.parse(JSON.stringify(d)),{id:uid(),gid:null,sp:1,spid:'cellar-core'});delete q.exit;put.push(q)})});
+    switchFloor(l.id,true);S.objs.push(...put);syncFloorOut(S)});
+  if(b.active!==keep)switchFloor(keep,true)}
+const cellarOnLine=(p,P,t)=>P.some((a,i)=>segDist(p[0],p[1],a,P[(i+1)%P.length])<=t);
+const cellarTouch=(A,B)=>A.some(p=>cellarOnLine(p,B,300))||B.some(p=>cellarOnLine(p,A,300));
+/* a room of its own inside the car park is right here */
+{const f=aiOverlaps;aiOverlaps=function(rooms){const r=o=>o.spid==='cellar-core',c=o=>/^car ?park/i.test(o.name||'');return f(rooms).filter(([i,j])=>!(r(rooms[i])&&c(rooms[j])||r(rooms[j])&&c(rooms[i])))}}
+/* one design asks for the same basement up to four times: worked out once, for as long as everything it is worked out from is the same */
+{const f=cellarSolve,had=[];cellarSolve=function(want,acc,o){const b=S.bld,k=JSON.stringify([want,acc,o||0,S.wallT||0,structCfg(),cellarLand(),b.siteplan&&b.siteplan.plot,levelStack(b).map(z=>z.ffl),b.cores,siteObjs(),b.levels.map(l=>[l.kind,(floorObjsOf(S,l.id)||[]).filter(q=>q.t==='room'||q.t==='item'&&(isCol(q)||isCore(q)||isRiser(q)||isLot(q)||isDoorItem(q)))])],(n,v)=>n==='id'||n==='gid'?undefined:v),z=had.find(q=>q.k===k);if(z)return structuredClone(z.r);const r=f.apply(this,arguments);try{had.unshift({k,r:structuredClone(r)});had.length=Math.min(had.length,3)}catch(e){console.error('basement kept',e)}return r}}
