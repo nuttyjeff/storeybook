@@ -8,6 +8,11 @@ None.
 
 ## Answered
 
+- **29 Dec 2026 · Doors start closed.** The owner: "when we have doors drawn in, can we have them start off as closed instead of open?" Taken for 3D, Building and Walk. The floor plan keeps the usual door symbol, the leaf with its swing. Taken meanwhile, can be undone: in Walk a door opens as you walk up to it, and a click still opens or shuts it.
+- **29 Dec 2026 · Glass doors.** The owner: "do we have an option for glass doors? i realised all our doors are timber." The Library has two (1,000 and 1,800 wide). To come: Timber or Glass as a choice on any door, and glass where the app draws an entrance or a glass-walled room.
+- **29 Dec 2026 · App limit 10 MB.** The owner: "raise app limit to 10mb" (it was 5 MB). The main script may be up to 10,240 KB. The work that loads parts later goes on, as the owner asked in the same message for a faster, smaller app.
+- **29 Dec 2026 · Speed and size.** The owner: "we have to take a step back and see how we can optimise the app for speed and app size, loading times, etc." A study with measurements first, then the changes in order of what a person gains.
+
 - **29 Dec 2026 · LF3. One lift in small, low buildings.** "One lift" (recommended): up to 3 storeys and up to 100 people, one lift. Starting values of StoreyBook, not from a code; a number in the brief wins; the lifts the law asks for are always drawn.
 - **29 Dec 2026 · CP1. Cars and columns.** Not the recommended option. The owner: "typically no basement parking - carparks are usually above ground or a seperate multi storey carpark. if a basement carpark is needed. follow the columns straight down and see how many carparks we can put in the basement". So: a request for parking that does not say where gets it above ground, on the site or in a separate multi-storey car park; never a basement unless one is asked for. With a basement car park, the columns of the floors above go straight down, and the app fits as many cars as it can between them and says how many. The work that moved columns for cars is taken out.
 - **29 Dec 2026 · AL2. Alarm buttons in one-storey buildings over 400 m2.** "Draw them" (recommended): SCDF's Table 6.3A for offices, shops, factories and halls too. Read by an AI, not by a fire engineer.
