@@ -87,6 +87,7 @@ const askBldRun=(phone,W,furn,all)=>safe(async(pg,d)=>{pg.on('dialog',x=>x.accep
 /* the largest test tower is never asked about, whatever Building shows */
 const tower3Run=safe(async(pg,d)=>{const tw=await ev(pg,MAKE,20);await ev(pg,t=>window.__osp.openPlanText(t,'tower.json'),tw.txt);await w(pg,400);d.n=await ev(pg,()=>window.__osp.planPieces(JSON.parse(window.__osp.planJSON())).n);d.r={};for(const [k,q]of[['v3d','#v3d'],['bld','#vbld'],['all','']]){await ev(pg,q=>{if(q)document.querySelector(q).click();else{const e=document.querySelector('#v3-furn');e.value='all';e.dispatchEvent(new Event('change'))}},q);await pg.waitForFunction(()=>window.__osp.is3D(),null,{timeout:30000});await w(pg,1500);d.r[k]=await ev(pg,()=>[window.__osp.is3D(),!(document.querySelector('#d3-ask')||{hidden:true}).hidden,document.querySelector('#v3-furn').value])}
   return d.n>11000&&Object.values(d.r).every(x=>x[0]&&!x[1])&&d.r.all[2]==='all'&&!pg.errs.length});
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:[sp]-ai-fold)$/;
 export const checks=[
 {id:'s-csp-app',name:'The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script',
  open:false,timeout:180000,

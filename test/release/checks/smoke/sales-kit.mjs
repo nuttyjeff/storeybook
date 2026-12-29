@@ -3,6 +3,7 @@ import {ev} from './_lib.mjs';import {kitPdf,HOMES} from '../../fixtures/kit-inv
 const pdf=(o,name='sample-kit.pdf')=>({name,mimeType:'application/pdf',buffer:kitPdf(o)});
 const read=async(pg,o)=>{await ev(pg,()=>{const p=window.__osp;p.newTab(p.blankPlan());p.kskOpen()});const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('[data-kt="choose"]')]);await fc.setFiles([].concat(o));await pg.waitForFunction(()=>window.__osp.KSU().view!=='read'&&!window.__osp.kskBusyNow(),null,{timeout:60000})};
 const F=pg=>ev(pg,()=>window.__osp.kskForm()),v=c=>c?c.v:null,sums=pg=>ev(pg,()=>window.__osp.kskSums(window.__osp.kskForm()));
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:s-kit-(?:whole|first-ai))$/;
 export const checks=[
 {id:'s-kit-whole',open:{sample:false},timeout:180000,run:async(pg,{add})=>{const R=[];await read(pg,pdf());await pg.click('#kit-modal .kt-foot .primary');const say=[];
   const st=()=>ev(pg,()=>{const o=window.__osp,k=o.kitState();return{step:k.step,pend:!!o.AI().pending,name:document.querySelector('#pname').value,panel:!document.querySelector('#ai-panel').hidden}});await pg.waitForFunction(()=>window.__osp.aiCame(),null,{timeout:30000});const s0=await st();

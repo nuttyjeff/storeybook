@@ -4,6 +4,7 @@
    the rest of their code is unchanged; from: names the group, whose "left no console errors" check also counts the errors on these pages.
    A check that records several ids lists the others in also: and records each with add(R,id,name,pass,detail) */
 import {ev,tutQuick,TUT_QUICK,TUT_AUTO,touch,scr,ENGINE,devFile,fakeAnthropic,fakeProxy} from './_lib.mjs';
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:s-tut-ai)$/;
 export const checks=[
    /* Tutorial: More > Tutorial lists eleven chapters; each chapter runs in its own tab; every step is not yet done when it is shown, and is done (and the tutorial moves on) once Do it for me has carried it out; the last card of each chapter says it is done; leaving puts the drawers back */
 {id:'s-tut-1',from:'desktop',open:{sample:true},timeout:240000,

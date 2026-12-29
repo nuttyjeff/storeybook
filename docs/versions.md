@@ -16,7 +16,7 @@ The whole plan at a moment: a number (v1, v2, ...), date and time, who made it, 
 
 The same plan is never kept twice in a row. Nothing is made while the person is in the middle of drawing.
 
-The number under the plan's name (`verKnown`) is the version the plan on screen is. After an Undo or a Redo it is looked up again a moment later: when the plan is as an older version, that number shows, and nothing new is kept. "edited" stands beside it only when the plan is as no version.
+The number under the plan's name (`verKnown`) is the version the plan on screen is. On a computer screen narrower than 1,536 px its time shows only under the pointer and in the timeline, so that the line on saving is read whole; an empty new plan shows nothing there yet. After an Undo or a Redo it is looked up again a moment later: when the plan is as an older version, that number shows, and nothing new is kept. "edited" stands beside it only when the plan is as no version.
 
 ## Where they are
 
