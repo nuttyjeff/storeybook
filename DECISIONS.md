@@ -4,7 +4,14 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **29 Dec 2026 · SZ1. What the 10 MB limit counts.**
+  - **What it is.** The limit on the app's size, raised today from 5 to 10 MB. The app is one main file, which must arrive before the first click works, and eight smaller parts that load later.
+  - **Where it shows.** Only in how long the app takes to open, most of all on a phone.
+  - **Why it came up.** The speed study tried a main file of about 10 MB: on a slow phone line the app answered after 28 seconds, against 8.5 today.
+  - **A. 10 MB for everything together, and a tight limit of its own for the main file (recommended).** The main file may not grow past today's 3.9 MB, and comes down to about 2 MB as more parts are split off. The app can still double in features.
+  - **B. 10 MB for the main file, as set now.** No work on splitting is forced; the app may get slower to open without anyone noticing.
+  - **Cost, risk, changing later.** No cost. With A, a coder sometimes has to split something off before adding more. One line to change.
+  - **Meanwhile.** B is in the test, and the splitting goes on.
 
 ## Answered
 
