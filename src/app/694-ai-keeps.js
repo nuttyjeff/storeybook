@@ -5,9 +5,10 @@
    written its own words on it, and before anything is painted. So everything that follows an Accept (the history, the version, the record of a linked AI, the note on a pin) is as it always was.
    With "Ask me before AI changes" on (P.aiAsk, in the assistant's settings; off at first) nothing here happens and the preview waits for Accept or Undo.
    A change waits while the person draws, drags or types (aiHands), and what they drew while an AI worked in several rounds is a step of their own (aiFoldSince). */
-const aiNow=()=>!P.aiAsk;
-/* the words for the one way, or for the other */const askOr=(ask,now)=>P.aiAsk?ask:now;
-/* the line under a brief that is ready */const ivSee=()=>askOr('You will see it as a preview, to accept or undo.','It goes on the plan at once, and one Undo takes all of it back.');
+/* these three are functions, not consts: the assistant is drawn while the plans of the last session are put back (680-plan-tabs.js), before this file has run. As consts they stopped the app from starting (s-paste-whole, s-whole-reload) */
+function aiNow(){return!P.aiAsk}
+/* the words for the one way, or for the other */function askOr(ask,now){return P.aiAsk?ask:now}
+/* the line under a brief that is ready */function ivSee(){return askOr('You will see it as a preview, to accept or undo.','It goes on the plan at once, and one Undo takes all of it back.')}
 /* ---- the person's hands ---- */
 const aiHands=()=>!!(drag||polyPts||lineOn())||(aicHands()&&(SYNC.down.size>0||typeof SU!=='undefined'&&!!SU&&suBusy()||aiTyping()));
 /* a cursor left in a box is not typing: it is when something was typed there that is not taken in yet, or a key was pressed a moment ago */

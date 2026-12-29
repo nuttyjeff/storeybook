@@ -21,7 +21,7 @@ function tchFitAll(){const out=[],nm=levelNames(S.bld),put=(h,f,t,k)=>out.push({
     {const D=O.filter(o=>fitDev(o)&&fitOut(R,o)&&/* a camera or a light on the outside of the wall belongs there */!/^CCTV/.test(o.code||'')||fitDev(o)&&/^CCTV/.test(o.code||'')&&!fitIn(R,o.x,o.y)&&fitOut(R,Object.assign({},o))).filter((o,i,A)=>A.indexOf(o)===i);if(D.length)put('Outlets, lights or devices outside every room',f,`${cnt(D)}, at ${D.slice(0,4).map(o=>seenAt(o.x,o.y)).join('; ')} [${D.slice(0,8).map(o=>aicId(o.id)).join(', ')}]`,D.length)}});return out}
 /* floors with the same line together */
 function fitSay(L){const m=new Map();L.forEach(q=>{const k=q.h+'\n'+q.t.replace(/ \[[^\]]*\]$/,'');(m.get(k)||m.set(k,[]).get(k)).push(q)});return[...m.values()].map(A=>`${aicFlRun(A.map(q=>q.f))}: ${A[0].h.charAt(0).toLowerCase()+A[0].h.slice(1)}: ${A[0].t}`)}
-const fitOf=p=>teamIn({plan:clone(p)},()=>{try{return tchFitAll()}catch(e){console.error('what no longer suits',e);return[]}});
+const fitOf=p=>teamIn({plan:clone(p)},()=>{try{return floorsOnce(tchFitAll)}catch(e){console.error('what no longer suits',e);return[]}});
 function aicFitNew(a,b){const A=new Set(fitOf(a).map(q=>q.k));return fitOf(b).filter(q=>!A.has(q.k))}
 /* windows that stood in an outside wall before this change, or were just put there by the command that fills outside walls, and now look from one room into another. One that a command placed by itself at that spot
    is wanted there and stays. p: the plan after, changed here; was: what stood inside already, from fitWinIds */
