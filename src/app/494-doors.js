@@ -28,8 +28,8 @@ $('#p-sel').addEventListener('click',e=>{const b=e.target.closest('[data-drmat]'
 const DR_NEAR=1500,DR_HELD=1200;/* how close the door on your way is when it opens, mm; how long a door you have just shut stays shut while you stand at it, ms */
 /* mx,my: the way being walked. The nearest shut door on that line, or the one being pushed at, swings open; those opened this way shut again once you are away from them */
 function drWalk(mx,my){if(!T3||!WALK.on)return;const p=WALK.pos,now=performance.now(),L=Math.hypot(mx,my),A=WALK.doors||(WALK.doors=new Set());
-  if(L>0){let best=null;S.objs.forEach(o=>{if(!drLeafy(o)||!T3.doorPiv[o.id]||Math.hypot(o.x-p[0],o.y-p[1])>DR_NEAR+o.w/2+300)return;const ds=drState(o.id);if(ds.open||ds.held&&now-ds.held<DR_HELD)return;
-      const t=(o.r||0)*Math.PI/180,c=Math.cos(t),s=Math.sin(t),dx=p[0]-o.x,dy=p[1]-o.y,x=dx*c+dy*s,y=dy*c-dx*s,ux=(mx*c+my*s)/L,uy=(my*c-mx*s)/L,hw=o.w/2,go=Math.abs(uy)>0.05?-y/uy:-1,at=x+ux*go;
+  if(L>0){let best=null;S.objs.forEach(o=>{if(!drLeafy(o)&&!isCubicle(o)||!T3.doorPiv[o.id]||Math.hypot(o.x-p[0],o.y-p[1])>DR_NEAR+o.w/2+300)return;const ds=drState(o.id);if(ds.open||ds.held&&now-ds.held<DR_HELD)return;
+      const t=(o.r||0)*Math.PI/180,c=Math.cos(t),s=Math.sin(t),dx=p[0]-o.x,dy=p[1]-o.y,x=dx*c+dy*s,y=dy*c-dx*s-/* the door of a cubicle is in its front */(isCubicle(o)?o.d/2:0),ux=(mx*c+my*s)/L,uy=(my*c-mx*s)/L,hw=o.w/2,go=Math.abs(uy)>0.05?-y/uy:-1,at=x+ux*go;
       const on=go>=0&&go<=DR_NEAR&&Math.abs(at)<=hw+150,push=Math.abs(x)<=hw+100&&Math.abs(y)<=WALK.R+150&&y*uy<0;if((on||push)&&(!best||Math.abs(y)<best.d))best={o,ds,d:Math.abs(y)}});
     if(best){best.ds.open=true;best.ds.held=0;A.add(best.o.id);kickLook()}}
   A.forEach(id=>{const ds=T3.doorState[id],o=byId(id);if(!ds||!ds.open){A.delete(id);return}/* on another floor now */if(!o){ds.open=false;ds.a=0;A.delete(id);return}if(Math.hypot(o.x-p[0],o.y-p[1])>o.w/2+DR_NEAR+200){ds.open=false;A.delete(id);kickLook()}})}

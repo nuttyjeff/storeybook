@@ -344,12 +344,12 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
   /* floor to floor here, and which floor this is, for cores */
   const lvI=opts.lvI!=null?opts.lvI:(S.bld?S.bld.levels.indexOf(bldLevel(S)):0);const stk=S.bld?levelStack(S.bld):null;const ftfH=opts.ftf!=null?opts.ftf:(stk&&stk[lvI]?stk[lvI].ftf:wallH+1150);
   /* the floor darkens where walls and furniture meet it */if(!sub&&LY('furn')&&wallH>0&&!WALK.on)softFloor(group,T3.cols.filter(c=>c.a));
-  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&!isBeam(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||isCol(o)||isCore(o)||(isCarp(o)&&carpH(o)>=300))){
+  if(!sub)S.objs.forEach(o=>{if(o.t==='item'&&visible(o)&&!o.nests&&!isOpening(o)&&!isCeil(o)&&!isBeam(o)&&/* what hangs above head height (a wall speaker, a camera) does not block the walker */!((+o.z||0)>=2000)&&((o.h||0)>=300||/* a wash basin is thin, and hangs at waist height */o.shape==='basin'||isCol(o)||isCore(o)||(isCarp(o)&&carpH(o)>=300))){
     if(isCore(o)&&o.shape==='stair'){const G=stairGeo(o,ftfH);if(S.bld&&coreUp(S.bld,o,lvI)){const hw=G.hw,hd=G.hd,t=150;[rectP(-G.g0/2,-G.hd+G.Ld,G.g0/2,G.hd),rectP(-hw-t,-hd-t,hw+t,-hd),rectP(-hw-t,-hd,-hw,hd),rectP(hw,-hd,hw+t,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}))}return}
     if(isCore(o)&&o.shape==='lift'){const t=200,hw=o.w/2,hd=o.d/2,oh=Math.min(550,Math.max(60,(o.w-2*t-200)/2));[rectP(-hw,-hd,hw,-hd+t),rectP(-hw,-hd,-hw+t,hd),rectP(hw-t,-hd,hw,hd),rectP(-hw,hd-t,-oh,hd),rectP(oh,hd-t,hw,hd)].forEach(r=>T3.cols.push({poly:toW(o,r)}));return}
     /* trees: only the trunk blocks the walker, so you can walk under the canopy (shrubs under 1.5 m stay solid) */
     if(o.shape==='tree'&&(o.h||0)>=1500){const r=Math.max(60,Math.min(o.w,o.d)/2*0.05)+40;T3.cols.push({poly:toW(o,rectP(-r,-r,r,r))});return}
-    bodyLocal(o).forEach(p=>T3.cols.push({poly:toW(o,p)}))}});
+    /* a toilet cubicle is walked into (493-office-models.js) */(isCubicle(o)?cubicleBlocks(o):bodyLocal(o)).forEach(p=>T3.cols.push({poly:toW(o,p)}))}});
   // furniture
   const showCeil=wallH>=ceilH-5;
   /* walking: a ceiling overhead, open where a stair or lift goes up */

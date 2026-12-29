@@ -39,4 +39,4 @@ async function aiDesignAnswer(ans,setPre){const D=AI.design;if(!D)return;
   const pre=aiPre();setPre(pre);let res=aiRun(ans.commands);const log=res.log.slice(),err=res.err.slice();let issues=log.length?aiAllIssues(pre):[],rounds=0;
   while(issues.length&&rounds<aiRounds()&&aiCfg().loop!==false){rounds++;aiState(`Check ${rounds}: ${issues.length} problem${issues.length>1?'s':''} sent back to the design agent…`);
     await aiJobFetch('/design/reply',{job:D.job,text:aiFixMsg(issues,res.err,res.info||[])});const a2=await aiDesignWait();if(!a2||a2.kind!=='design'||!(a2.commands||[]).length)break;res=aiRun(a2.commands);log.push(...res.log);err.length=0;err.push(...res.err);issues=aiAllIssues(pre)}
-  D.done=true;AI.design=null;await aiHome();aiShow(pre,ans.reply||'Designed from your requirements.',log,err,D.q,issues,rounds)}
+  /* the toilets it drew and left empty (469-wash-work.js) */const wcs=log.length?washDrawn(washHad(pre.S)):[];D.done=true;AI.design=null;await aiHome();aiShow(pre,[ans.reply||'Designed from your requirements.',...wcs].join('\n\n'),log,err,D.q,issues,rounds)}

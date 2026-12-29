@@ -53,7 +53,7 @@ function aiPasteApply(){const t=$('#ai-pr').value.trim(),er=$('#ai-perr');er.tex
   if(!j.commands.length&&!AI.pasteFix){done();aiAddMsg('ai',j.reply);return}
   /* a fix answer goes on top of the preview already showing; a first answer starts a new preview. A whole building on an empty plan is drawn when its brief was answered, and marked against it */
   let pre,log=[],rounds=0;const from=!!ag;ag=ag||(!fix&&bare&&!S.agreed?aiPasteBrief():null);if(fix){pre=AI.pending.pre;log=AI.pending.log||[];rounds=(AI.pending.rounds||0)+1;AI.pending=null}else pre=aiPre();AI.pasteFix=false;
-  const res=aiRun(j.commands);log=log.concat(res.log);if(res.info.length)j.reply=(j.reply||'')+'\n\n'+res.info.join('\n');
+  const had=washHad(pre.S),res=aiRun(j.commands);log=log.concat(res.log);if(res.log.length)res.info.push(...washDrawn(had));if(res.info.length)j.reply=(j.reply||'')+'\n\n'+res.info.join('\n');
   if(!log.length){aiAddMsg('ai',j.reply||'No changes.',res.err);er.textContent='Nothing in this answer could be drawn, and the plan is as it was. The reply says why.';return}done();
   /* the brief goes with the preview: Undo takes both back */if(br){S.brief=aiBriefNorm(br,AI.pasteSrc||[]);AI.pasteSrc=null;AI.briefOn=true}/* the brief may have been opened again meanwhile: its card says what is drawn now */if(from)Object.assign(ivNow(),{stage:'sent',hide:undefined});if(ag&&aiPasteWhole()){S.agreed=ag;PLAN_REV++}
   if(j.cut){j.reply=`The answer stops in the middle, so only its first part is drawn: ${log.length} change${log.length>1?'s':''}. Press Undo and ask your AI for the whole answer again. Or press Accept, then ask it for the rest.`+(j.reply?'\n\n'+j.reply:'');AI.nextSay='Only the first part of a cut-off answer'}

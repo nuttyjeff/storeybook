@@ -138,7 +138,7 @@ async function aiSend(over,shown){if(AI.busy)return;/* the reference model is fo
       try{const o3=await aiChat(msgs,n=>aiState(`Correcting what it sees, ${v} of 2… ${n} tokens · ${secs()} s`));j=aiParse(o3)}catch(e){if(e.name==='AbortError')break;err.push('The look at the result stopped: '+aiErrText(e));break}
       if(j.reply)reply=j.reply;if(!j.commands.length)break;res=aiRun(j.commands);log.push(...res.log);err.length=0;err.push(...res.err);issues=aiAllIssues(pre);rounds++}
     /* figures in a cost answer are checked against what it was given (473-cost-guard.js) */reply=await costCheckReply(reply,{sp:SP,ref:REF,q,spec,said:costSaid,facts:costKnown,info,msgs});
-    if(info.length)reply=(reply||'')+'\n\n'+info.join('\n');
+    /* the toilets it drew and left empty (469-wash-work.js) */if(log.length)info.push(...washDrawn(washHad(pre.S)));if(info.length)reply=(reply||'')+'\n\n'+info.join('\n');
     /* stopped while another plan was open: the preview still shows on its own plan */await aiHome();aiShow(pre,reply,log,err,q,issues,rounds);pre=null;aiState(`Done in ${secs()} s${rounds?` · ${rounds} correction round${rounds>1?'s':''}`:''}`)}
   catch(e){/* stopped or failed part-way: put the plan back as it was */if(pre)aiRestore(pre);if(e.name==='AbortError')aiAddMsg('ai','Stopped.');else if(NEWCHAT)ncFail(e);else aiAddMsg('ai',aiErrText(e));aiState('')}finally{AI.busy=false;AI.refNow=false;AI.specNow=null;AI.ctrl=null;AI.tab=null;AI.wait=null;$('#ai-send').hidden=false;$('#ai-stop').hidden=true}}
 /* connected to the shared AI, the same test the panel uses to show "Connected": a passcode is set and the last check of it passed */
