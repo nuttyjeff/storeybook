@@ -107,10 +107,16 @@ async function suite(b,kind){
   const press=async(sel,via,blk)=>{await ev(pg,()=>window.__osp.toastOff());const q=await g(sel,blk);if(!q)throw new Error('no control '+sel);if(q.hidden)throw new Error('control hidden '+sel+' ('+q.why+')');if(!q.ok)throw new Error(`control ${sel} at ${Math.round(q.x)},${Math.round(q.y)} is covered by ${q.by}`);await (via||I.tap)(q.x,q.y);await sleep(120)};
   const shown=async sel=>{const q=await g(sel);return !!q&&!q.hidden};
   const pick=async(sel,val)=>{await ev(pg,()=>window.__osp.toastOff());const q=await g(sel);if(!q||q.hidden)throw new Error('select hidden '+sel+(q?' ('+q.why+')':''));await pg.selectOption(sel,val);await sleep(150)};
-  const typeInto=async(sel,val)=>{const q=await g(sel,'center');if(!q||q.hidden)throw new Error('field hidden '+sel+(q?' ('+q.why+')':''));
+  const typeInto=async(sel,val)=>{
+    /* phone: while a field has the cursor the bottom bar steps aside and the panel is taller. The bar comes back up to half a second after an applied number has redrawn the panel, and every field
+       moves by the height of the bar (6.0.0 too). A person sees that and then aims, so the place to tap is read once it is over */
+    if(phone)await wait(()=>!document.documentElement.classList.contains('kbd')||document.activeElement&&document.activeElement.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'));
+    const q=await g(sel,'center');if(!q||q.hidden)throw new Error('field hidden '+sel+(q?' ('+q.why+')':''));
     /* touch shells put − / + steppers on number fields: tap the part of the field that is the field */
     const pt=await ev(pg,sel=>{const e=document.querySelector(sel);const r=e.getBoundingClientRect();for(const fy of [.5,.35,.65])for(let fx=.5;fx>0.04;fx-=.08){for(const f of [fx,1-fx]){const x=r.left+r.width*f,y=r.top+r.height*fy;if(document.elementFromPoint(x,y)===e)return [x,y]}}return null},sel);
-    if(!pt)throw new Error('field '+sel+' covered by '+q.by);await I.tap(pt[0],pt[1]);await pg.keyboard.press('Control+a');await pg.keyboard.type(String(val));await sleep(80)};
+    if(!pt)throw new Error('field '+sel+' covered by '+q.by);await I.tap(pt[0],pt[1]);
+    /* a tap that does not put the cursor in the field is a failure that says so: the number would be typed into whatever has it */
+    await wait(s=>document.activeElement===document.querySelector(s),sel).catch(()=>{throw new Error('the tap did not put the cursor in '+sel)});await pg.keyboard.press('Control+a');await pg.keyboard.type(String(val));await sleep(80)};
   /* software GL under load: a real frame costs seconds, so ordinary frames only refresh the matrices raycasting and projection read;
      the CCTV point-of-view camera still renders real pixels */
   const stub3D=()=>ev(pg,()=>{const T=window.__osp.T3();if(!T||T.__stub)return;T.__real=T.renderer.render.bind(T.renderer);T.renderer.render=(sc,c)=>{if(c&&c===T.povCam)return T.__real(sc,c);sc.updateMatrixWorld();c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert()};T.__stub=true});
