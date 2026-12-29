@@ -1,6 +1,6 @@
 /* the parts of the app (docs/parts.md) on the served site, as a person meets them: each comes when it is asked for, the rest by themselves, and what is said when one cannot come. Called by deploy.mjs */
 import fs from 'fs';import path from 'path';import {row,devices,devFile,ROOT} from '../lib.mjs';
-const IDS=['three','draw','link','help','imp','prog','map','kit'],rx=/^\/parts\/([a-z]+)\.[0-9a-f]{8}\.js$/;
+const IDS=['three','draw','link','help','imp','vers','prog','map','kit'],rx=/^\/parts\/([a-z]+)\.[0-9a-f]{8}\.js$/;
 export async function runParts(b,srv){const R=[],opt=phone=>phone?{...devices['iPhone 13']}:{viewport:{width:1400,height:900}};
   const open=async(phone,o={})=>{const ctx=await b.newContext(opt(phone)),pg=await ctx.newPage(),errs=[],got=[],all=[];pg.on('pageerror',e=>errs.push('PE:'+e.message));pg.on('console',m=>{if(m.type()==='error'&&!/oauth-protected-resource$/.test(m.location().url)&&!(o.noise&&o.noise.test(m.text())))errs.push(m.text())});
     pg.on('request',r=>{all.push(r.url());const m=rx.exec(new URL(r.url()).pathname);if(m)got.push(m[1])});if(o.still)/* a browser that is to save data fetches nothing by itself: what comes was asked for */await pg.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true}}));if(o.before)await o.before(pg);
@@ -10,6 +10,7 @@ export async function runParts(b,srv){const R=[],opt=phone=>phone?{...devices['i
   for(const phone of [false,true]){const L=phone?'phone':'desktop';
     /* asked for, one at a time */{const p=await open(phone,{still:1}),{pg,got}=p,d={start:got.slice()};await pg.waitForTimeout(3500);d.still=got.slice();
       await click(pg,'#m-guide');d.guide=[await shown(pg,'#guide-modal',800),got.join()];await pg.keyboard.press('Escape');await pg.waitForTimeout(150);await pg.evaluate(()=>{for(const s of ['#guide-modal','#su-modal']){const e=document.querySelector(s);if(e)e.hidden=true}});
+      await click(pg,'#m-versions');d.vers=[await shown(pg,'#ver-bar'),got.join()];await click(pg,'#ver-bar [data-vt=close]');await pg.waitForTimeout(200);
       if(!phone){await find(pg,'Programme: requirements');d.prog=[await shown(pg,'#prog-modal'),got.join()];await pg.evaluate(()=>{document.querySelector('#prog-modal').hidden=true});
         await find(pg,'Site plot: draw it on a map');d.map=[await shown(pg,'#map-modal'),got.join()];await pg.evaluate(()=>{const e=document.querySelector('#map-modal');if(e)e.hidden=true});
         await find(pg,'From a sales kit');d.kit=[await shown(pg,'#kit-modal'),got.join()];await pg.evaluate(()=>{const e=document.querySelector('#kit-modal');if(e)e.hidden=true})}

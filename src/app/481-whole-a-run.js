@@ -23,15 +23,15 @@ async function wholeStart(c){c=c||ivNow();if(!c)return;/* the brief first, on a 
   if(c.stage!=='done'){const s=interviewBrief(c.st).stop;if(s){toast(s);c.stage='ask';ivDraw(true);return}}
   if(WHOLE.sizing)return;const w0=Date.now();if(c.stage!=='done'&&!await wholeFit(c))return;const N=interviewBrief(c.st),o=N.options||{},own=!N.newPlan||o.tenant===true;if(c.stage!=='done'&&N.wait){toast('Draw your outline as one room on the plan first');return}
   const t0=performance.now();WHOLE.t0=w0;WHOLE.at={};WHOLE.end=0;WHOLE.shown=false;WHOLE.done=null;WHOLE.again=false;
-  if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!AI.pending){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
-  else if(c.stage==='done'&&(own||!(AI.pending&&AI.pending===c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
+  if(c.stage!=='done'&&own){WHOLE.at.arch={t0:Date.now()};wholeUI(true);await ivDesign(c);if(c.stage!=='done'||!aiStill(c.pend)){WHOLE.at={};wholeHide();return}WHOLE.at.arch.t1=Date.now()}
+  else if(c.stage==='done'&&(own||!aiStill(c.pend)))WHOLE.at.arch={t0:0,t1:0,kept:true};
   else if(c.stage==='done')WHOLE.again=true;
   else if(!planBare()||ivOtherPlot(N)){const pid0=S.pid,plot=ivPlotAlong(N);delete IV.by[pid0];newTab(blankPlan());IV.by[S.pid]=c;ivPlotPut(plot)}
   WHOLE.ivMs=WHOLE.at.arch&&WHOLE.at.arch.t1?performance.now()-t0:0;
   if(roofMode)exitRoof();syncFloorOut(S);ensureBld(S);
   /* the brief goes with the plan (485); the interview's own design has put it there already */if(c.stage!=='done')briefPut(c.st);
-  /* the interview's preview is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
-  WHOLE.pre=AI.pending&&AI.pending===c.pend?AI.pending.pre:null;WHOLE.c=c;
+  /* the interview's design, when nobody has touched it since, is the start: kept as it is on the plan while the team works on a copy, and taken into the one preview at the end */
+  WHOLE.pre=aiStill(c.pend)?c.pend.pre:null;WHOLE.c=c;
   const b=wholeBrief(c),drawn=!!WHOLE.at.arch,ao=c.stage==='done'&&!drawn&&S.bld.arch&&S.bld.arch.opts||o,arch=drawn?[]:wholeArch(c,ao),steps=teamSteps({rooms:true,ai:false,brief:b}).filter(s=>s.disc!=='arch'&&!(s.disc==='struct'&&o.tenant===true)).concat(arch,o.tenant===true||drawn?[]:wholeDesks()),run=teamNew(steps,{mode:'auto',stages:2,brief:b});
   run.plan=clone(aicOff());run.from=runFrom(run.plan);if(!drawn&&N.look)lookStrip(run.plan);run.mark=teamMark(S);run.name=S.name;run.rooms=true;run.tabId=curTab.id;run.tabName=S.name;run.whole={iv:Math.round(WHOLE.ivMs),tenant:o.tenant===true,desks:N.desks,look:drawn?null:N.look||null,ao:drawn?null:ao,st:drawn?null:ivClone(c.st),kept:!!(WHOLE.at.arch&&WHOLE.at.arch.kept),used:0};WHOLE.tenant=o.tenant===true;WHOLE.desks=N.desks;
   TEAM.run=run;TEAM.gone=false;TEAM.note='';WHOLE.run=run;WHOLE.open=!PHONE();
@@ -49,7 +49,7 @@ const WHOLE_LAST='Putting the building together';
 async function wholeOn(run,steps){WHOLE.halt=null;await wholeGo(run,steps);if(TEAM.run!==run)return;WHOLE.end=Date.now();if(run.whole.none)wholeEmpty(run);else if(run.status==='done'){/* getting the result ready to show takes seconds on a large building, and is still the run: Stop works, and nothing else starts. Before 25 Dec 2026 the app was free in that time: Stop did nothing, and a
    building asked for then was put away when this one came on */const ctrl=new AbortController();TEAM.ctrl=ctrl;/* Stop pressed between the last step and this line counts */if(WHOLE.halt===run)ctrl.abort();AI.busy=true;AI.ctrl=ctrl;WHOLE.cn=WHOLE_LAST;aiState('The design team is working…');wholeUI();let w=null;
     try{w=await wholeReady(run,ctrl)}finally{if(TEAM.ctrl===ctrl)TEAM.ctrl=null;if(AI.ctrl===ctrl){AI.busy=false;AI.ctrl=null}WHOLE.cn='';try{aiState('')}catch(e){}}
-    if(TEAM.run!==run||teamBusy()||AI.busy)return;if(ctrl.signal.aborted){run.status='stopped';run.pause='stop';teamSave(run);wholeUI();return}wholeTake(run,w,true)}else wholeUI()}
+    /* not into a drag, a line being drawn or a box being typed in */await aiFree();if(TEAM.run!==run||teamBusy()||AI.busy)return;if(ctrl.signal.aborted){run.status='stopped';run.pause='stop';teamSave(run);wholeUI();return}wholeTake(run,w,true)}else wholeUI()}
 /* what goes with the finished building, its outside, sheets, report card and record, worked out in parts on a copy, so that putting it on screen is one short step. null: something changed or
    failed meanwhile, and wholeTake does it all itself */
 async function wholeReady(run,ctrl){/* its card counts the drawings (a part of the app: 013-parts.js) */if(!partHere('draw'))await partGet('draw');const t=tabs.find(x=>x.id===run.tabId);if(t!==curTab||roofMode||teamMark(S)!==run.mark)return null;const s=S;let rev=PLAN_REV;
@@ -98,7 +98,7 @@ async function wholeGo(run,steps){if(!run||teamBusy()||AI.busy)return;const ctrl
 /* the result on the plan, as one preview. A plan changed or closed while the team worked is left alone: the result opens in a new tab */
 /* soft: straight after a run, putting the plan on the page, the first look at it in 3D and the review of it are three turns, as each takes a second or so for a large building. Pressed by a person it is all done at once */
 function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;const t=tabs.find(x=>x.id===run.tabId);if(t&&t!==curTab)switchTab(t);/* a change from a connected AI that came while the run was stopped: settled before the two plans are compared */if(!aicSettled()){wholeUI();return}if(roofMode)exitRoof();
-  const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
+  const same=!!t&&teamMark(S)===run.mark,ours=same&&aiStillPre(WHOLE.pre);let where='',pre;
   if(ours){pre=WHOLE.pre;/* and in the plan Undo goes back to */runFold(pre,run,S);AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
   if(w&&!(same&&!roofMode&&w.S===S&&w.rev===PLAN_REV))w=null;const R=w?w.plan:clone(run.plan);R.pid=S.pid=S.pid||uid();if(!same)R.name=S.name;else if(!w)runKeep(R,run);blkRunTake(R,same);const C=teamCount(pre.S,R);
@@ -119,7 +119,7 @@ function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;con
 {const s3=set3D;set3D=function(on){const r=s3.apply(this,arguments);if(!is3D&&WHOLE.fit){const mine=WHOLE.fit===S.pid;WHOLE.fit=null;if(mine&&S.objs.some(o=>o.t==='room')){/* the plan was hidden: its size on the screen first, or the floor is fitted to a width that is not there */resize();fit()}}return r}}
 /* Stop: what is finished is kept on the run. Show what is done puts it on the plan the same way; Discard keeps the plan as the interview left it */
 function wholeStop(){WHOLE.halt=TEAM.run;if(TEAM.ctrl)TEAM.ctrl.abort();else if(WHOLE.at.arch&&!WHOLE.at.arch.t1&&AI.ctrl)AI.ctrl.abort()}
-function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre)runFold(WHOLE.pre,run,S);if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
+function wholeDrop(){const run=WHOLE.run;if(teamBusy())return;if(run&&aiStillPre(WHOLE.pre))runFold(WHOLE.pre,run,S);if(run&&TEAM.run===run)teamDrop();WHOLE.run=null;WHOLE.pre=null;WHOLE.done=null;wholeHide()}
 /* the run in numbers: kept after the run itself is gone, for the panel's last view and the report */
 function wholeSum(run){const s=teamSum(run);return Object.assign(s,{ms:(WHOLE.end||Date.now())-WHOLE.t0,iv:WHOLE.ivMs,tenant:!!WHOLE.tenant,desks:WHOLE.desks||null,first:run.first||{must:0,should:0},end:run.end||'',brief:run.brief,
   open:run.issues.filter(i=>i.sev!=='note').map(i=>({disc:i.disc,sev:i.sev,floor:i.floor||'',text:aiPlain(i.text)})).slice(0,80),
@@ -154,7 +154,7 @@ function wholeAsked(text){const t=String(text||'').replace(/\s+/g,' '),names=[];
   /* what stands outside is answered by the site rows when the interview settled it */const sp=S.bld&&S.bld.siteplan,under=q=>!!(q.park&&sp&&sp.parking&&sp.parking.kind==='basement'),/* lots under the building are a floor with a name on and no lots: not drawn */site=q=>!!sp&&!!q.site&&!under(q);return WHOLE_ASK.flatMap(q=>{const m=q.rx.exec(t);if(!m||site(q)||q.done&&q.done(m)||/(?:\bno|\bwithout(?: an?| any)?|\bnot? need(?: an?| any)?|\bexisting|\bexcluding)\s+(?:\w+\s+)?$/i.test(t.slice(0,m.index))||/^\s*(?:is |are )?(?:already there|not needed)/i.test(t.slice(m.index+m[0].length))||q.made&&!under(q)&&names.some(n=>q.made.test(n||'')))return[];return[(q.say?q.say(m,t):m[0]).trim()]})}
 const wholeAskedSay=L=>`Asked for and not drawn: ${L.join('; ')}. The app does not design ${L.length>1?'these':'this'} yet, so nothing on the plan stands for ${L.length>1?'them':'it'}.`;
 /* owner, 23 Dec 2026 (R2): rooms previewed and not accepted are planned again, and the app says so */
-const WHOLE_AGAIN='The rooms you had in the preview were planned again from the same brief, round their core, so some may have moved.';
+const WHOLE_AGAIN='The rooms you had were planned again from the same brief, round their core, so some may have moved.';
 /* what the preview is, in words a person can check: not a count of pieces */
 function wholeSay(run){const n=S.bld.levels.length,rooms=dsEach(O=>O.filter(o=>o.t==='room').length).reduce((a,v)=>a+v,0),k=ds=>run.steps.some(s=>ds.includes(s.disc)&&s.state==='done'&&s.n>0),L=[`${n} floor${n===1?'':'s'}`,`${fmt(rooms)} room${rooms===1?'':'s'}`];if(k(['struct']))L.push('structure');if(k(['mech','plumb','fire','elec']))L.push('services');
   return`${run.status!=='done'?'Part of the design':WHOLE.tenant?'A whole floor':'A whole building'}: ${L.join(', ')}`}
@@ -165,7 +165,7 @@ const wholeWhere=()=>'In 2D the plan shows the architecture. For lights, sockets
 /* the plan with one consultant's work on show */
 function wholeShow(d){if(PHONE()){WHOLE.open=false;if(!$('#ai-panel').hidden)aiClose()}if(d==='cost'){showTab('sch',true);costShow();if(!COST_AI&&costCalc().total==null)costGo('rate');return}if(d==='rev'){showTab('notes',true);return}if(is3D)setView('2d');discSet(d);wholeUI()}
 /* Undo or Redo of a kept building: with the building gone from the plan, the panel has nothing to say */
-function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending)wholeHide()}
+function wholeBack(){if(WHOLE.done&&WHOLE.kept&&!S.design&&!AI.pending){wholeHide();/* and the plan is seen whole again, as after Undo of its preview */if(is3D)setView('2d');discSet('')}}
 /* Accept and Undo of the whole building: the panel says which, and after Undo there is nothing left to say */
 {const a=aiAccept,r=aiReject;aiAccept=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;a.apply(this,arguments);if(mine){WHOLE.pend=null;WHOLE.kept=true;if(WHOLE.done)wholeUI();toast('Kept. '+wholeWhere())}};
   aiReject=function(){const mine=!!AI.pending&&AI.pending===WHOLE.pend;r.apply(this,arguments);if(mine){WHOLE.pend=null;wholeHide();if(is3D)setView('2d');discSet('')}}}

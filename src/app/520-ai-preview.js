@@ -1,3 +1,5 @@
+/* the last change that went into the plan by itself, and its bar (694-ai-keeps.js) */
+const AIK={did:null,last:null,step:null,L:[],t:0,on:false};
 /* ---- preview: changes are applied, highlighted against the plan before them, and wait for Accept or Undo ---- */
 function aiPre(){AI.run=null;AI.before=!!AI.pending&&!AI.pending.aic;if(AI.pending)aiAccept();syncFloorOut(S);const base=aiIssues().keys;const s0=clone(S);if(roofMode)syncFloorIn(s0);const pre={/* whether the plan before was saved to a file: Undo puts that back too */dirty,base,roof:roofMode,S:s0,past:past.slice(),future:future.slice(),bytes:pastBytes,str:snapState(),data:snapData()};/* an answer worked in over several rounds: until it shows, a save holds this (585) */if(AI.busy)AI.run={pre,live:S};return pre}
 /* a problem as the model is told it (codes, ids, coordinates, fix commands) put in words for the person reading the chat */

@@ -11,12 +11,17 @@ function snapTake(name,silent){const list=snaps();const n=(name||'').trim()||('S
   const total=list.reduce((a,x)=>a+(x.kb||0),0);if(!silent){/* stored now, not with the next change */markDirty();toast('Snapshot saved: '+n+(kept?'. It is the plan without the change you have not accepted yet':'')+(total>2500?' · snapshots now '+(total/1024).toFixed(1)+' MB, consider deleting old ones':''))}return s}
 function snapDelete(id){const list=snaps();const i=list.findIndex(s=>s.id===id);if(i<0)return;const nm=list[i].name;if(cmp&&cmp.snapId===id)cmpClear();list.splice(i,1);keptBoth('snaps',L=>{const j=L.findIndex(s=>s.id===id);if(j>=0)L.splice(j,1)});markDirty();toast('Snapshot deleted: '+nm);renderSnaps()}
 function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!confirm('Restore "'+s.name+'"? This replaces the current layout with that snapshot. Your snapshots are kept, and Undo brings the current layout back.'))return;
-  const keep=clone(snaps());cmpClear();const data=Object.assign({},s.data);/* the drawing's own picture, or none: the one under the plan now may be another drawing (26 Dec 2026) */let noPic=false;{const u=data.underlay,n=S.underlay;if(u&&u.imgKept&&!u.src){const src=u.uid&&underCache[u.uid]||n&&n.src&&(u.uid&&n.uid===u.uid||/* the same drawing loaded again has another uid */['name','w','h','page'].every(k=>u[k]===n[k]))&&n.src||null;if(src)data.underlay=Object.assign({},u,{src});else if(!u.map)noPic=true}}const text=JSON.stringify(Object.assign({},data,{snaps:keep,name:S.name,pid:S.pid}));
+  const noPic=planBackTo(s.data);if(noPic!=null)toast('Restored snapshot: '+s.name+(noPic?' · '+NO_PIC:'')+' · Undo brings the previous layout back. Accepted review issues and revisions stay as they are')}
+const NO_PIC='The picture of its drawing is no longer in this browser: load the drawing again';
+/* an earlier state of a plan (a snapshot, a version) with its drawing's own picture, or none: the one under the plan now may be another drawing (26 Dec 2026) */
+function planPic(data){const u=data.underlay,n=S.underlay;if(!u||!u.imgKept||u.src)return false;const src=u.uid&&underCache[u.uid]||n&&n.src&&(u.uid&&n.uid===u.uid||/* the same drawing loaded again has another uid */['name','w','h','page'].every(k=>u[k]===n[k]))&&n.src||null;if(src)data.underlay=Object.assign({},u,{src});else if(!u.map)return true;return false}
+/* put the plan on screen back to such a state: true or false says whether its drawing's picture is gone, null that it could not be done */
+function planBackTo(state){const keep=clone(snaps());cmpClear();const data=Object.assign({},state),noPic=planPic(data);const text=JSON.stringify(Object.assign({},data,{snaps:keep,name:S.name,pid:S.pid}));
   /* in place: same tab, same plan id, one undo step back to what was there */
-  let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return}
+  let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return null}
   const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
   checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,/* and the rest of what a plan holds (audit, 23 Dec 2026: north, the axes and the sheets stayed as they were). The accepted issues of the review and the issued revisions are records of what was done, and are left */north:num(P2.north,0),axes:P2.axes||0,site:P2.site||null,guides:P2.guides||[],scenes:P2.scenes||[],comps:P2.comps||null,svz:P2.svz===1?1:0,sheets:P2.sheets||null,elec:P2.elec||null,design:P2.design||null,/* the snapshot's own cost, brief and programme: left out, restoring wiped them */cost:P2.cost||null,brief:P2.brief||null,prog:P2.prog||null,wallT:P2.wallT,roof:false,blocks:siteSnap(P2),part:S.part}));
-  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+(noPic?' · The picture of its drawing is no longer in this browser: load the drawing again':'')+' · Undo brings the previous layout back. Accepted review issues and revisions stay as they are')}
+  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();return noPic}
 /* ---- floors that are only read ----
    A check of the whole building asks for every floor many times over, and each time was a fresh copy of it: on 40 floors that was half the time of a review. While fn runs and nothing in the plan
    changes (a review, the plan checks), each floor is put together once and handed out again. fn, and all it calls, must leave the things it is given as they are: smoke check s-tall-same looks */
@@ -60,7 +65,8 @@ function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';fo
 function objLabel(o){return o.name||o.code||(o.t==='wall'?(isPaving(o)?pvName(o):o.site==='road'?'Road':o.site==='boundary'?'Site boundary':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?SVC_SYS[svcSys(o)].n:o.t||'Object')}
 function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;cmpWith(s.data,s.name,s.id);toast('Comparing with: '+s.name)}
 /* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
-function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
+function cmpWith(data,name,id){cmp=cmpOf(data,name,id);render();renderSnaps()}
+function cmpOf(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
   const cur=flattenPlan(S,s.data),old=flattenPlan(s.data,S);
   const added=[],removed=[],modified=[];
   cur.forEach((v,k)=>{if(!old.has(k))added.push({o:v.o,where:v.where});else{const st=objStatus(v.o,old.get(k).o);if(st!=='same')modified.push({o:v.o,where:v.where,st})}});
@@ -68,8 +74,7 @@ function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(
   const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
   curA.forEach(o=>{if(!oldMap.has(o.id))map.set(o.id,'add');else map.set(o.id,objStatus(o,oldMap.get(o.id))==='same'?'same':'mod')});
   const curIds=new Set(curA.map(o=>o.id));
-  cmp={snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:[oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.',/* one figure for the whole plan, so no object shows it */wallTOk(s.data.wallT)&&s.data.wallT!==P.wall?`Walls round rooms were ${s.data.wallT?fmt(s.data.wallT)+' mm':'none'} then, and are ${P.wall?fmt(P.wall)+' mm':'none'} now.`:''].filter(Boolean).join(' ')};
-  render();renderSnaps()}
+  return{snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:[oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.',/* one figure for the whole plan, so no object shows it */wallTOk(s.data.wallT)&&s.data.wallT!==P.wall?`Walls round rooms were ${s.data.wallT?fmt(s.data.wallT)+' mm':'none'} then, and are ${P.wall?fmt(P.wall)+' mm':'none'} now.`:''].filter(Boolean).join(' ')};}
 function cmpClear(){if(!cmp)return;cmp=null;render();renderSnaps()}
 /* ---- revisions and revision clouds: issue a revision (a named snapshot with a number), then compare against it and the changes since are clouded and tagged with the next number ---- */
 function revs(){if(!Array.isArray(S.revs))S.revs=[];return S.revs}

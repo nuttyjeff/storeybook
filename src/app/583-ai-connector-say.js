@@ -21,7 +21,7 @@ const aicIssRow=q=>aicIssLine(q.i)+(q.i.start?'':aicCure(q.i,q.G))+(q.G.length>1
 function aicReviewCount(w){let R;try{R=aicNoOld(aicReview())}catch(e){console.error(e);return''}const L=R.issues.filter(i=>!i.start),must=L.filter(i=>i.sev==='must');if(!L.length)return'\n'+aicFinishNow(R).text;
   return`\nThis looks only at rooms, doors and furniture that overlap or float. The design review looks at more and has ${L.length} issue${L.length>1?'s':''}, ${must.length} must fix${must.length?`: ${aicIssPack(must).slice(0,3).map(q=>`${q.i.floors&&q.i.floors.length?drvFl(q.i.floors)+': ':''}${aicT(q.i.text,140)}`).join(' / ')}`:''}. ${aicFinishNow(R).text}`}
 /* the must-fix issues of a plan, for the count the person sees */
-const aicMustL=p=>teamIn({plan:clone(p)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;try{return aicReview().issues.filter(i=>!i.start&&i.sev==='must').map(i=>i.id)}catch(e){console.error(e);return null}});
+const aicMustL=p=>teamIn({plan:clone(p)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;try{const L=aicReview().issues.filter(i=>!i.start&&i.sev==='must'),ids=L.map(i=>i.id);/* whose each is, for a building whose services come later */ids.by=L.map(i=>i.disc);return ids}catch(e){console.error(e);return null}});
 /* what a change did to the design review: every fault that is new, must fix or not and whoever's it is, those it cured, and how many of before are left. A fault that stands as before on things with
    new ids (ducts laid out again) is not new, and one that moved to other numbers is the same fault */
 const aicAllL=p=>teamIn({plan:clone(p)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;try{return aicReview().issues.filter(i=>!i.start)}catch(e){console.error(e);return null}});

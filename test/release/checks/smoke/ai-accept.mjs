@@ -18,6 +18,8 @@ const run=async pg=>{const d={};await old(pg);
   const pass=!s0.pending&&d.a.pending&&!!pa&&!d.afterAccept.pending&&d.afterAccept.floors===3&&!d.afterAccept.strip
     &&d.u.pending&&!!pu&&!d.afterUndo.pending&&d.afterUndo.floors===s1.floors&&d.afterUndo.rooms===s1.rooms&&!d.afterUndo.strip&&pg.pe.length===0;
   return{pass,detail:{...d,pe:pg.pe.slice(0,3)}}};
+/* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
+export const askOn=/^(?:[sp]-ai-(?:accept-reach|accept-laptop|accept-reopen|accept-noclick|keyboard-accept))$/;
 export const checks=[
 {id:'s-ai-accept-reach',name:'AI preview on a desktop screen: with the assistant window open, an Accept button can be pressed (on screen and not covered) and keeps the answer; Undo likewise puts the plan back; the buttons in the window go once the answer is settled',open:{viewport:{width:1400,height:900}},run},
 {id:'s-ai-accept-laptop',name:'AI preview on a 1280 px laptop: with the assistant window open, Accept and Undo can each be pressed and work',open:{viewport:{width:1280,height:720}},run},

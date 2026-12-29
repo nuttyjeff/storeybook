@@ -273,7 +273,7 @@ function wordsPartOffer(o,t,more,again){const r=wordsPartRead(o,t);if(!r)return 
 function wordsPartGo(t,sig,more){const o=wordsPlanned(),again='The plan has changed since I read this, so I read it again.';
   if(AI.pending){wordsPartOffer(o,t,more,'A change is still showing as a preview. Keep it or undo it first, then press the button.');return}
   const r=wordsPartRead(o,t);if(!r){wordsMsg(again+' The part I read no longer stands on its own here, so nothing has changed. Type what you want now.');return}
-  if(r.sig!==sig){wordsPartOffer(o,t,more,again);return}aiAddMsg('me',WORDS_PARTBTN);wordsRun(o,t,r.A,r.X.acts,r.X.left);if(AI.pending)wordsTell('Preview on the plan: '+r.A.said.join('. ')+'. Accept keeps it, Undo takes it back.')}
+  if(r.sig!==sig){wordsPartOffer(o,t,more,again);return}aiAddMsg('me',WORDS_PARTBTN);wordsRun(o,t,r.A,r.X.acts,r.X.left);if(AI.pending)wordsTell(askOr('Preview on the plan: ','In the plan: ')+r.A.said.join('. ')+askOr('. Accept keeps it, Undo takes it back.','. Undo takes it back.'))}
 /* a new request of any kind takes the button away */
 {const add=aiAddMsg,send=aiSend;aiAddMsg=function(who){if(who==='me')wordsPartDrop();return add.apply(this,arguments)};aiSend=function(over){const ta=$('#ai-in');if(!AI.busy&&(typeof over==='string'||ta&&ta.value.trim()))wordsPartDrop();return send.apply(this,arguments)}}
 /* the chat is drawn again as a whole, so it is no live region: what matters is said here once */
@@ -292,7 +292,7 @@ function wordsNext(){const o=wordsPlanned();if(!o){if(wordsStripOn())wordsStrip(
   let must=0;try{must=archCheckRun().filter(i=>i.sev==='must').length}catch(e){}
   if(must)L.push({label:`Show the ${must} must-fix item${must>1?'s':''}`,run:()=>{const t=$('#tab-notes');if(t)t.click();try{drvRun()}catch(e){console.error(e)}}});
   L.push({label:'Hand it to the design team',run:()=>teamOpen()});
-  const m=wordsMsg(`Kept. Next, if you want: tap one, or type a change such as "add a meeting room" or "one more floor". Changes like these are made here for free.`,L.slice(0,4));m.next=true;if(wordsStripOn()){wordsStrip('next');return true}}
+  const m=wordsMsg(`${askOr('Kept. ','')}Next, if you want: tap one, or type a change such as "add a meeting room" or "one more floor". Changes like these are made here for free.`,L.slice(0,4));m.next=true;if(wordsStripOn()){wordsStrip('next');return true}}
 /* ---- the header: the built-in designer works with nothing connected (night job n1, slice 2) ----
    With no AI connected, a first tab "Built in, free" stands beside the three and is the one selected, with one line saying what it does. Choosing a
    provider tab shows that provider's own connect line, as before */

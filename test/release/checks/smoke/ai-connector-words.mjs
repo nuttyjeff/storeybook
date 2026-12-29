@@ -5,6 +5,8 @@ import {ev} from './_lib.mjs';import {T,start,ask,ver} from './ai-connector.mjs'
 const des=async(pg,brief,o={},who='main')=>(await ask(pg,'design',{version:await ver(pg,who),task:'floors',brief,note:'x',full:true,...o},who)).text;
 const brief=pg=>ev(pg,()=>{const o=window.__osp,L=o.S().agreed?o.briefLines(o.S().agreed):[];return{said:L.filter(q=>q.by==='said').map(q=>q.text).join(' | '),floors:o.S().bld.levels.length,area:(b=>b&&(b=>Math.round(b))(Math.abs(b.pts.reduce((a,p,i)=>{const q=b.pts[(i+1)%b.pts.length];return a+p[0]*q[1]-q[0]*p[1]},0))/2e6))(o.siteBnd())}});
 const FILM='A U-shaped office for 700 people on 9 floors, glass with fins',NEXT='120 by 80 m, no height limit, a car park.',CMPB='Here is my land. Put a building like the new CMPB building on it.';
+/* these watch the change while it waits, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs and ai-now-roads.mjs */
+export const askOn=/^(?:s-aicl-ask|s-aicl-land|s-aicw-then)$/;
 export const checks=[
 T('s-aicw-then','A request, then the answer to StoreyBook\'s questions sent as plain words by itself: the first sentence still holds, and "120 by 80 m" is the site that was asked for and not the size of a floor. The same with the answers by their ids, and later words win over earlier ones',async(pg,d)=>{
   for(const [k,b] of [['words',{words:NEXT}],['ids',{answers:[{id:'plot',value:'120 x 80'},{id:'height',value:'no limit'}]}]]){await start(pg,[]);d[k+'0']=await des(pg,{words:FILM});await des(pg,b);d[k]=await des(pg,{decide:true});d[k+'B']=await brief(pg)}

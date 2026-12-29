@@ -3,6 +3,8 @@
 import fs from 'node:fs';import {ev,fakeOllama} from './_lib.mjs';
 import {DESK,PHONE,HAND,T,setup,pin,sendBtn,firstOf,accept} from './pin-ask.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms),reject=async pg=>{await ev(pg,()=>(document.querySelector('#ai-pend [data-aip="reject"]')||document.querySelector('#ai-bar [data-ai="reject"]')).click());await w(pg,250)};
+/* what stands here is the way with "Ask me before AI changes" on: a change that waits is in no save. As the app comes a change is in the plan, and in the save, at once: ai-now.mjs */
+export const askOn=/^(?:[sp]-save-ai|s-save-(?:unsaved|pin|pin-undo|snap|campus|rounds|word|tut))$/;
 /* the file dialog is the only thing stood in for: what would be written to the file is kept */
 export const files=pg=>ev(pg,()=>{window.__w=[];window.showSaveFilePicker=async()=>({name:'plan.json',createWritable:async()=>({write:async t=>window.__w.push(t),close:async()=>{}})})});
 export const last=pg=>ev(pg,()=>window.__w.length?JSON.parse(window.__w[window.__w.length-1]):null);

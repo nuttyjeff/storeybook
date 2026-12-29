@@ -48,6 +48,8 @@ const nextRun=wrap(async(pg,d)=>{const ans=c=>JSON.stringify({reply:'Drawn.',com
   d.a=await send(ans([]));d.b=await send(ans([{do:'service',system:'ct',pts:[[7000,1000],[7000,11000]],level:{below_soffit:100}}]));await pg.click('[data-toclash]');await w(pg,500);
   d.top=await ev(pg,()=>{const b=document.querySelector('[data-svc-offset]');if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{on:e===b||b.contains(e),ai:document.querySelector('#ai-panel').hidden}});await pg.click('[data-svc-offset]');await w(pg,300);d.n=await ev(pg,()=>window.__osp.svcClashFloor().length);
   return[/no clashes/.test(d.a[0])&&!d.a[1][1]&&/Undo still takes them back/.test(d.a[1][0]),/1 service clash left/.test(d.b[0])&&!/no clashes/.test(d.b[0]),/1 service clash to fix/.test(d.b[1][0])&&d.b[1][1],d.top&&d.top.on&&d.top.ai,d.n===0]});
+/* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
+export const askOn=/^(?:s-ez-clash-next(?:-phone)?)$/;
 export const checks=[
 {id:'s-ez-frame3d',name:'3D opens with the whole plan in view: a conference room placed from its template, and a 9.6 by 7.2 m room open to the soffit, both stand wholly inside the part of the view the panels leave free, floor to wall top; a room placed while 3D is open is framed with the rest; Top down shows it all',open:D,timeout:120000,run:frame3},
 {id:'s-ez-frame3d-phone',name:'The same on a phone',open:P,timeout:120000,run:frame3},

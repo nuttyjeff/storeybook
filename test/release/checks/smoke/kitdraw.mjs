@@ -4,6 +4,8 @@ const T=(id,name,fn,open)=>({id,name,open:open||{sample:false,viewport:{width:14
 /* the button of the preview that a person can see: over the plan, in the assistant, or in the phone's strip */
 const press=async(pg,k)=>{const L=[`#ai-bar [data-ai="${k}"]`,`#ai-pend [data-aip="${k}"]`,`#ai-wstrip [data-ws="${k}"]`];for(let i=0;i<40;i++){for(const s of L){const e=await pg.$(s);if(e&&await e.isVisible()){await e.click();return}}await w(pg,250)}throw new Error('no '+k+' button to be seen')};
 const st=pg=>ev(pg,()=>window.__osp.kitState()),wait=(pg,n)=>pg.waitForFunction(n=>{const s=window.__osp.kitState();return s.step===n&&s.say},n,{timeout:60000});
+/* these watch the change while it waits, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs and ai-now-roads.mjs */
+export const askOn=/^(?:s-kitdraw|p-kitdraw)$/;
 export const checks=[
 T('s-kitdraw','A condominium from a sentence, in parts: the start card draws the land first, Accept brings the next part, Undo offers it again, Draw the rest does the others, the plan says guess, and a tick in Checks takes one off',async(pg,d)=>{
   await ev(pg,()=>{const m=document.querySelector('#su-modal');if(m)m.hidden=true});await pg.keyboard.press('Control+k');await w(pg,300);await pg.keyboard.type('Start');await w(pg,300);await pg.keyboard.press('Enter');await w(pg,400);await pg.click('[data-st-go="ai"]');d.ex=await ev(pg,()=>[...document.querySelectorAll('[data-st-ex]')].map(b=>b.textContent));await pg.fill('#st-say','a condo of 8 storeys with 24 homes, a pool and a gym');await pg.click('[data-st-go="next"]');await wait(pg,1);d.a=await st(pg);d.bar=d.a.say;

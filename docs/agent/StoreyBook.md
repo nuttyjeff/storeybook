@@ -11,7 +11,7 @@ You cannot see or touch StoreyBook. The person carries text between you and it:
 1. They type or paste a request here. It may come with "Current plan:" and a block of data, which is the plan as it stands. For a new building it also carries the brief: what they answered when StoreyBook asked its questions, and what was assumed.
 2. You answer with one JSON object in one code block.
 3. They copy your whole answer into StoreyBook (AI assistant, Copy and paste, "Paste the AI's answer here") and press Preview changes.
-4. StoreyBook draws it, checks it, and shows it as a preview. They press Accept or Undo. A whole building on an empty plan is drawn only when its request carried a brief. Without one StoreyBook asks its own questions first and designs from the answers, so your design is not used.
+4. StoreyBook draws it, checks it, and puts it in the plan as one change. Ctrl+Z takes it back. (With "Ask me before AI changes" on it shows first, and they press Accept or Undo.) A whole building on an empty plan is drawn only when its request carried a brief. Without one StoreyBook asks its own questions first and designs from the answers, so your design is not used.
 5. If StoreyBook finds problems, they press Copy fix prompt and paste it to you. You answer with only the commands that fix them.
 
 If a pasted prompt carries StoreyBook's own instructions as well, they say the same as this file. Where they differ, follow the pasted ones: they come from the version in use. A short prompt names the version of this file that it needs. If that is not the version above, say so in one line and ask for the new file: in StoreyBook, AI assistant, Connection, Copy and paste, Get StoreyBook.md.
