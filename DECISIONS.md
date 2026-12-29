@@ -4,9 +4,19 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-None.
+- **29 Dec 2026 · AP1. Does a change by an AI need Accept?** The owner: "what's the point in clicking accept in storeybook if undo works to undo what claude had done previously?"
+  - **What it is.** A change by an AI, linked or built in, shows as a preview. It becomes part of the plan only when the person presses Accept.
+  - **Why it came up.** For one person at the screen, Accept and Undo do nearly the same job, and SketchUp has no such step. In a real-AI test on 29 December large changes even needed two presses.
+  - **Option A (recommended): straight in, with a copy kept first.** The change goes in at once, with Undo and "See what changed" on a small bar. StoreyBook keeps a copy of the plan from before each AI change, so it can be brought back after the page is closed, when Undo is gone. A switch in Settings, "Ask me before AI changes", brings Accept back. Risk: a linked AI can change the plan while nobody is looking; the copy is the way back.
+  - **Option B: Accept only when something is removed or moved.** Additions go in straight. Safer, but a person cannot tell beforehand which it will be.
+  - **Option C: as it is now.** Nothing changes without a press.
+  - **Can it be changed later?** Yes, at any time.
+  - **Meanwhile.** Accept stays. The automatic copies are being planned, as they are needed in every option.
 
 ## Answered
+
+- **29 Dec 2026 · Earlier copies of a plan.** The owner: "is there perhaps some version control within there i can select? so i can always have a previously saved copy?" Snapshots & compare does this by hand today. To come: copies made by StoreyBook itself, before each AI change and from time to time, in one list to open or bring back.
+- **29 Dec 2026 · Services left open mean later.** The owner's own Claude asked about services after the building stood: "which i guess amkes sense?" So an answer such as "you decide" no longer means now: the building is drawn first and the AI asks after it is accepted. Can be undone.
 
 - **29 Dec 2026 · SZ1. What the 10 MB limit counts.** Asked: 10 MB for the whole app, with the main file held at today's 3.9 MB and then brought down to about 2 MB, or 10 MB for the main file alone. The owner: "ok" to the first. So: main script and all parts together at most 10,240 KB; the main script at most 3,930 KB, lowered as parts are split off, aim 2,000 KB; any one part at most 1,000 KB.
 - **29 Dec 2026 · Doors start closed.** The owner: "when we have doors drawn in, can we have them start off as closed instead of open?" Taken for 3D, Building and Walk. The floor plan keeps the usual door symbol, the leaf with its swing. Taken meanwhile, can be undone: in Walk a door opens as you walk up to it, and a click still opens or shuts it.

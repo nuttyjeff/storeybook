@@ -25,6 +25,8 @@ The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
 - [ ] **AC-7. The consultants ask each other, and an AI reviewer sends work back** (held).
 - [ ] **AC-8. Ask one consultant "why" and "what if".**
 
+- [ ] **Earlier copies of a plan, made by StoreyBook itself** (owner, 29 Dec 2026). Before each AI change and from time to time while working; one list with Snapshots, with time, who and a small picture; open as a copy, compare, or bring back. Kept beside the plan and not in it (a building with services is several MB, and the tab autosave holds about 5 MB); old ones thinned out, named ones never.
+
 ## The goal (owner, 18 Dec 2026)
 
 Prompt the AI to design a whole building; AI agents as the consultants produce the schematic and detailed design. See CLAUDE.md. The steps below are the product manager's proposed order, for the owner to change. Each needs no AI spend to build unless it says so. Settled by the owner on 18 Dec: Singapore codes only; AI spend stays at the US$10 Monday cap, so the agent steps (G4 to G6) go a little each Monday; the owner approves all engineering rules; stage 1 and stage 2 deliverables as listed in DECISIONS.md.
