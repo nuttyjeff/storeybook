@@ -14,7 +14,7 @@ const AIC_KINDS={
   cost:{name:'Cost consultant',perm:'comment',disc:['cost'],own:'the cost plan: quantities, and rates the person gave or a published source gives'},
   /* no longer offered either. One that was made before goes on under the name it was given */review:{name:'Checking assistant',perm:'comment',disc:[],own:'finding what is wrong and saying whose it is to put right. You draw nothing'}};
 const AIC_OLD=['pf','review'];/* addresses that still work and are not offered */
-const aicMap=o=>Object.assign(Object.create(null),o),AIC_PERM=aicMap({read:'Read only',comment:'Comment',change:'Change'}),AIC_PERMSAY={read:'reads the plan, nothing else',comment:'reads, and leaves pins',change:'reads, leaves pins and suggests changes'},AIC_PERMS=['read','comment','change'];
+const aicMap=o=>Object.assign(Object.create(null),o),AIC_PERM=aicMap({read:'Read only',comment:'Comment',change:'Change'}),AIC_PERMSAY={read:'reads the plan, nothing else',comment:'reads, and leaves pins',change:'reads, leaves pins and changes the plan'},AIC_PERMS=['read','comment','change'];
 const AIC_DISC=[['arch','Architecture'],['struct','Structure'],['mech','Mechanical'],['elec','Electrical'],['plumb','Plumbing'],['fire','Fire protection'],['cost','Cost']],AIC_DN=aicMap(Object.fromEntries(AIC_DISC));
 /* the most agents, the general assistant among them, and the most text of office standards: starting values */const AIC_AGENTS=8,AIC_STD=20000;
 const aicIsAgent=s=>s==='main'||/^[a-z]+(-[2-9])?$/.test(String(s))&&String(s).split('-')[0]!=='main'&&Object.prototype.hasOwnProperty.call(AIC_KINDS,String(s).split('-')[0]);
