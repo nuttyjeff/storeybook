@@ -17,6 +17,8 @@ const FULL = Symbol('full'), SHORT = Symbol('short'), LIMITS_OF = ['minimum', 'm
 /* as(null, ..): not in the list as a field, but named in the words of another */
 const as = (short, full) => ({ ...full, [SHORT]: short });
 const lean = p => p[SHORT] || Object.fromEntries(Object.entries(p).filter(([k]) => !LIMITS_OF.includes(k)).map(([k, v]) => [k, k === 'items' ? lean(v) : k === 'properties' ? Object.fromEntries(Object.entries(v).filter(([, q]) => q[SHORT] !== null).map(([n, q]) => [n, lean(q)])) : v]));
+/* a part whose list says that nothing else goes in it: the views a person can be shown */
+const strict = p => as({ ...lean(p), additionalProperties: false }, p);
 const tool = (name, title, description, properties, required, annotations) => { const full = { type: 'object', properties, ...(required ? { required } : {}), additionalProperties: false }; return { name, title, description, inputSchema: { ...lean(full), additionalProperties: false, [FULL]: full }, annotations: { openWorldHint: false, ...annotations } }; };
 /* a wrong field inside an object is refused by fit() below, with the names it does take; the title goes into the annotations in toolsFor */
 const READ = { readOnlyHint: true };
@@ -43,12 +45,12 @@ export const TOOLS = [
     room: str('Only what is in this room, by name or id', 60),
     kind: str('Only these kinds, such as door, desk, or a name, with commas', 60),
     ids: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 50, description: 'Only these, in full, on any floor' },
-    show: { type: 'object', additionalProperties: false, description: 'Move the person\'s view to this, when they ask to see something', properties: {
+    show: strict({ type: 'object', additionalProperties: false, description: 'Move the person\'s view here, when they ask to see it', properties: {
       view: { type: 'string', enum: ['plan', '3d', 'building', 'walk', 'ceiling', 'section', 'play'], description: 'play: it goes up trade by trade' },
       floor: str('Such as L2, B1 or roof', 12), room: str('Name or id of a room to go to', 60),
       discipline: { type: 'string', enum: ['architecture', 'structure', 'mechanical', 'electrical', 'plumbing', 'fire', 'everything'], description: 'everything: all back' },
       xray: { type: 'boolean' },
-    } },
+    } }),
     page,
   }, null, READ),
   tool('see_plan', 'See the plan', 'A picture of a floor, or of the building or one floor in 3D. Look before you call a design good. It has no map, drawing under the plan or comments. If the person switched pictures off you get words.', {
