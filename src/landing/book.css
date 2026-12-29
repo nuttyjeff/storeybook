@@ -193,10 +193,10 @@
 }
 
 /* ---------- the simpler version, for browsers without HTML-in-Canvas: a CSS 3D folio made from the same elements ---------- */
-/* the floor: the rug, the same image the WebGL scene uses (build.js puts its address here), in the lamp's pool of light */
+/* the floor: the rug, the same image the WebGL scene uses (book-head.js, bigPics, gives its address once the app is in), in the lamp's pool of light */
 #sbl-root #sbl-cssBook{position:absolute;inset:0;overflow:hidden;background:
   radial-gradient(80% 70% at 40% 35%,rgba(255,190,120,.06),rgba(0,0,0,.7) 65%,rgba(0,0,0,.88) 100%),
-  url(__RUG_ALBEDO__) 0 0/520px 520px repeat,
+  var(--sbl-rug,none) 0 0/520px 520px repeat,
   #c9b998}
 #sbl-root #sbl-cssBook[hidden]{display:none}
 #sbl-root .cb-cam{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 20%;transition:transform 1s cubic-bezier(.6,0,.3,1)}
