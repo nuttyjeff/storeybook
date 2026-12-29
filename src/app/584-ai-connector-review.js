@@ -6,7 +6,7 @@
 const AIC_REVPAGE=40,AIC_DISCN={architecture:'arch',structure:'struct',mechanical:'mech',electrical:'elec',plumbing:'plumb',fire:'fire',cost:'cost'};
 AIC.rev=null;
 async function aicReviewReady(w,live,ms,idleIs){const t0=Date.now();let k='',plan=null;if(roofMode||AI.busy)return'';aicView(w,()=>{if(!S.bld)return;k=aicRevKey();if(!AIC_REV.some(q=>q.k===k))plan=clone(S)});if(!plan)return'';
-  let J=AIC.rev;if(!J||J.k!==k||J.end){if(J&&!J.end)J.off=true;J=AIC.rev={k,off:false,end:false,n:0,all:REVIEW_CHECKS.length};const work=function*(){drvTouch();const g=drvRunG();for(;;){const q=g.next();if(q.done)return q.value;J.n++;yield}};
+  let J=AIC.rev;if(!J||J.k!==k||J.end){if(J&&!J.end)J.off=true;J=AIC.rev={k,off:false,end:false,n:0,all:REVIEW_CHECKS.length};const work=function*(){drvTouch();syncFloorOut(S);const g=floorsHeld(drvRunG());for(;;){const q=g.next();if(q.done)return q.value;J.n++;yield}};
     J.job=breathe(plan,work(),{most:BREATH_MS.turn,stopped:()=>J.off}).then(r=>{if(r&&!J.off){AIC_REV.push({k,res:r.out});if(AIC_REV.length>4)AIC_REV.shift()}}).catch(e=>console.error('review in parts',e)).finally(()=>{J.end=true})}
   await Promise.race([J.job,new Promise(r=>setTimeout(r,ms,null))]);if(idleIs)idleIs(Math.round((Date.now()-t0)*0.8));if(live&&!live())return'The person stopped sharing the plan.';
   return J.end?'':`The review of this building is not finished: ${Math.min(J.n,J.all)} of ${J.all} checks are done. It goes on by itself. Ask check_plan with review again: it goes on from there, and nothing is lost.`}
