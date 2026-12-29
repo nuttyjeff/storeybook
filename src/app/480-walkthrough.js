@@ -133,8 +133,8 @@ document.addEventListener('pointerup',()=>{WALK.look=null});
  const c3=$('#v3c');let tapAt=null;c3.addEventListener('pointerdown',e=>{tapAt=(WALK.on&&e.pointerType==='touch')?[e.clientX,e.clientY,performance.now()]:null});
  c3.addEventListener('pointerup',e=>{if(tapAt&&WALK.on&&Math.hypot(e.clientX-tapAt[0],e.clientY-tapAt[1])<8&&performance.now()-tapAt[2]<350)walkInteract();tapAt=null})}
 /* a mouse click does what E does, once the view has the mouse: the first click is the one that takes it. A turn of the head with the button down is no click */
-{const c3=$('#v3c');let at=null;c3.addEventListener('pointerdown',e=>{at=WALK.on&&e.pointerType==='mouse'&&e.button===0&&(document.pointerLockElement===c3||WALK.noLock)?[WALK.yaw,WALK.pitch,performance.now()]:null});
- c3.addEventListener('pointerup',()=>{if(at&&WALK.on&&performance.now()-at[2]<350&&Math.hypot(WALK.yaw-at[0],WALK.pitch-at[1])<0.04&&walkTarget())walkInteract();at=null})}
+{const c3=$('#v3c');let at=null;c3.addEventListener('pointerdown',e=>{at=WALK.on&&e.pointerType==='mouse'&&e.button===0&&(document.pointerLockElement===c3||WALK.noLock)?[WALK.yaw,WALK.pitch,e.timeStamp]:null});
+ c3.addEventListener('pointerup',e=>{if(at&&WALK.on&&/* by the clock of the mouse: a slow picture between the two is no long press */e.timeStamp-at[2]<350&&Math.hypot(WALK.yaw-at[0],WALK.pitch-at[1])<0.04&&walkTarget())walkInteract();at=null})}
 document.addEventListener('pointerlockchange',()=>{if(WALK.on)walkHud()});
 window.addEventListener('blur',()=>{WALK.keys.clear();WALK.look=null});document.addEventListener('visibilitychange',()=>{WALK.keys.clear();WALK.look=null});
 $('#v3-walk').addEventListener('click',()=>{WALK.on?walkStop():walkPickStart()});
