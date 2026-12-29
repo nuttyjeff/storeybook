@@ -3,6 +3,8 @@
    as the group did first; from: names the group, whose "left no console errors" check also counts the errors on these pages.
    A check that records several ids lists the others in also: and records each with add(R,id,name,pass,detail) */
 import {ev,fakeAnthropic,fakeProxy} from './_lib.mjs';
+/* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
+export const askOn=/^(?:s-ai-import|s-ai-import-levels)$/;
 export const checks=[
   /* 7 Dec 2026: one prompt box, the drawing import decides itself. A drawing with "build" goes straight to the import job with no model call;
      the review shows the traced walls over the drawing with the scale read from its dimension; Fix scale rescales from two picked points;

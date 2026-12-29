@@ -22,7 +22,7 @@ const see=async(pg,d,phone)=>{const now=()=>ev(pg,()=>Object.assign(window.__osp
   d.back=await mid('#shw [data-shw="back"]');await w(pg,1500);d.c=await now();d.same=(await plan())===P1;
   return[d.word.length>0&&d.word.every(x=>x==='Accept'),!d.a.pend,d.top,JSON.stringify(d.b)!==JSON.stringify(d.a)&&!d.left,d.same,!d.dot.over.length&&(!phone||d.dot.on)]};
 /* these watch the change while it waits, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs and ai-now-roads.mjs */
-export const askOn=/^(?:s-aicr-own|s-aicr-press|s-aicr-svc)$/;
+export const askOn=/^(?:s-aicr-own|[sp]-aicr-press|[sp]-aicr-svc)$/;
 export const checks=[
 T('s-aicr-svc','After Accept of ducts and pipes that a linked AI put on accepted floors, at one press, the message has a button "See the services": it opens the building in X-ray, and changes nothing in the plan',(pg,d)=>see(pg,d),undefined,180000),
 T('p-aicr-svc','The same on an emulated phone',async(pg,d)=>{await pg.setViewportSize({width:390,height:844});try{return await see(pg,d,true)}finally{await pg.setViewportSize({width:1440,height:900})}},undefined,180000),
