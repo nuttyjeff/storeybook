@@ -22,7 +22,7 @@ function lex(s){const T=[],B=[];let i=0,last=null;const put=(k,t,e)=>{const o=[k
 function statements(src,MARK){const T=lex(src),out=[];let cur=[],file='';
   const flush=()=>{if(!cur.length)return;const from=cur[0][2],to=cur[cur.length-1][3],text=src.slice(from,to);if(cur[0][1]===MARK){file=JSON.parse(cur[2][1]);cur=[];return}const L=underFlag(cur,src);if(L)L.forEach(x=>out.push(one(lex(x).filter(t=>t[0]!=='nl'),x,file)));else out.push(one(cur,text,file));cur=[]};
   let line=true,depth=0;for(const t of T){if(t[0]==='nl'){line=true;continue}const col0=line&&(t[2]===0||src[t[2]-1]==='\n');line=false;
-    if(col0&&!depth&&cur.length&&!/^[)}\]]$/.test(t[1]))flush();cur.push(t);
+    /* after a comment in the middle of a sum esbuild begins a new line: what ends in a sign such as ! goes on there */const e=cur[cur.length-1];if(col0&&!depth&&cur.length&&!/^[)}\]]$/.test(t[1])&&!(e[0]==='p'&&!/^[;)}\]]$/.test(e[1])))flush();cur.push(t);
     if(t[0]==='p'){if(/^[([{]$/.test(t[1]))depth++;else if(/^[)\]}]$/.test(t[1]))depth--}else if(t[0]==='tpl'){if(t[1][0]==='`'&&t[1].endsWith('${')&&t[1].length>2)depth++;else if(t[1][0]==='}'&&t[1].endsWith('`'))depth--}}flush();return out}
 /* if(AIC_ON){...}: a statement that only waits for a flag of the app, a name in capitals. How many words stand before its body, or 0 */
 function flagged(t){if(!(t.length>6&&t[0][1]==='if'&&t[1][1]==='('&&FLAG.test(t[2][1])&&t[3][1]===')'&&t[4][1]==='{'))return 0;let d=0;for(let i=4;i<t.length;i++){if(OPEN(t[i]))d++;if(SHUT(t[i])&&!--d)return i===t.length-1?5:0}return 0}
