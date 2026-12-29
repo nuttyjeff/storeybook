@@ -2,7 +2,7 @@
 
 *Written on 27 Dec 2026, for whoever adds code to the app or joins branches.*
 
-On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,800 KB (the owner's limit is 5,120 KB). In the single file, and in the checks in node, everything is in one piece as it always was.
+On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,930 KB (the owner's limit is 5,120 KB). In the single file, and in the checks in node, everything is in one piece as it always was.
 
 You write code as before: files in `src/app`, all in one scope. `build.js --web` does the sorting. Most of the time you need to do nothing.
 
@@ -27,7 +27,8 @@ The table is **`src/parts.js`**.
 2. What the main script needs, directly or through other functions, stays in the main script.
 3. A function, or a plain table, that **only one part uses goes with that part by itself**. If the main script starts to use it, it comes back by itself. There is no list to keep.
 4. A statement that wraps a function (`{const f=build3D;build3D=function(){...f()...}}`) goes where that function is.
-5. A statement that does something at once (a listener, a style sheet, `feature({...})`) stays in the main script, unless its file is under `files`, `roots` or `joins`.
+5. The same under a flag of the app (`if(AIC_ON){const base=aicRead;aicRead=function(){...}}`): it goes where that function is. Several blocks under one flag are read one by one, as long as none of them is a bare `const`, `let` or `function` directly under the flag.
+6. A statement that does something at once (a listener, a style sheet, `feature({...})`) stays in the main script, unless its file is under `files`, `roots` or `joins`.
 
 So: a new 3D model, a new drawing sheet, a new tool for a linked AI needs no change in the table.
 
@@ -39,6 +40,8 @@ So: a new 3D model, a new drawing sheet, a new tool for a linked AI needs no cha
 | `wait` | a promise, refused when the part cannot be fetched | work that waits anyway |
 | `quiet` | nothing | what only matters once the part is there, such as `build3D` |
 | `after` | an error | code that has waited: `partRun('draw',()=>...)`, or `await partGet('draw')` |
+
+Pressed twice while its part comes, an `ask` door opens once.
 
 An `ask` or `wait` door gives its answer later, so do not use what it returns at once. If you need the answer, put the whole of it in `partRun('part',()=>{...})`: that runs at once when the part is there. `partHere('part')` says whether it is.
 
@@ -89,5 +92,7 @@ Put back together they still work, but some 200 KB of tools then stay in the mai
 - The build layer and the served site (`test/release/checks/build.mjs`, `deploy.mjs`) are in every gate.
 
 ## When a page is older than the site
+
+When a part does not come, or a page of the site comes in its place, the app asks once more at once, past what the browser keeps. If parts were missed because the line was gone, they come when it is back.
 
 The site keeps only the newest files. A page that was open before a new version asks for a part that is gone. It then reads `version.json`, sees another main script named there, and says: *StoreyBook has a new version, and this page is still the old one*, with **Reload**. The plan is written to the browser as the page goes.
