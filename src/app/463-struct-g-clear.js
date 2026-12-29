@@ -9,7 +9,7 @@ const strConvex=P=>{let s=0;return P.length>2&&P.every((a,i)=>{const b=P[(i+1)%P
 const strHallKind=o=>o.shape==='stair'?'stair':o.shape==='lift'?'lift':'shaft';
 function strHalls(objs){const out=[],seen=new Set(),put=(P,tol,name,kind,core,room,o)=>out.push({P,bb:bboxPts(P),tol,name,kind,core,room,o:room||o}),w=(+P.wall||150)/2+10;
   objs.filter(strBig).forEach(o=>put(svcCcItemPoly(o),20,o.name||o.shape,strHallKind(o),true,null,o));
-  strCoreGroups(objs).forEach(G=>{const r=strCoreRoom(objs,G);if(r&&!seen.has(r)){seen.add(r);put(r.pts,w,r.name||'the stair',G.o.some(o=>o.shape==='stair')?'stair':'lift',true,r)}});
+  strCoreGroups(objs).flatMap(G=>strCoreSplit(objs,G)).forEach(G=>{const r=G.room||strCoreRoom(objs,G);if(r&&!seen.has(r)){seen.add(r);put(r.pts,w,r.name||'the stair',G.o.some(o=>o.shape==='stair')?'stair':'lift',true,r)}});
   objs.forEach(r=>{if(r.t!=='room'||!r.pts||r.pts.length<3||r.nowall||seen.has(r))return;const k=STR_STAIRROOM.test(r.name||'')?'stair':STR_SHAFTROOM.test(r.name||'')?'lift':'';if(k){seen.add(r);put(r.pts,w,r.name,k,false,r)}});return out}
 /* how a square of the plan stands to an outline of any shape: does it reach in by more than tol */
 function strInto(sq,H){const b=bboxPts(sq);if(b.x0>=H.bb.x1||b.x1<=H.bb.x0||b.y0>=H.bb.y1||b.y1<=H.bb.y0)return false;if(strConvex(H.P))return strHit(sq,H.P,H.tol);
