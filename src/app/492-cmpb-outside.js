@@ -16,7 +16,7 @@ function outKinds(){return outKinds.k||(outKinds.k={
   xtree:['OUTTREE','Leafy tree',4000,4000,7000,'#5f8a26',[plKindOpt(),['form','Form',0,2,1,0,['Round','Upright','Spreading']],['stem','Clear stem',0,80,5,25,'%'],['leaf','Leaves',0,1,1,0,['Fewer','More']],['box','In a box',0,1,1,0,['No','Yes']]],'A tree with leaves'],
   xboll:['OUTBOL','Bollard row',15000,220,950,'#5a3b33',[['n','How many',1,200,1,10,''],['form','Form',0,2,1,0,['Square','Round','Round, lit']]],'Posts in a line'],
   xhedge:['OUTHEDGE','Hedge',6000,800,900,'#5d7f2c',[],'A clipped hedge or a planting strip'],
-  xpave:['OUTPAVE','Paving, deck or lawn',10000,10000,60,'#bdbbb7',[['joint','Joints',0,6000,100,1500,'mm'],['soft','Planted with the garden round it',0,1,1,0,['No','Yes']]],'A flat slab on the ground, or a raised deck when it is given a height'],...gardKinds(),...siteKinds(),...grndKinds(),...deckKinds(),...condoKinds(),...pondKinds(),...rockKinds(),...roofPartKinds()})}
+  xpave:['OUTPAVE','Paving, deck or lawn',10000,10000,60,'#bdbbb7',[['joint','Joints',0,6000,100,1500,'mm'],['soft','Planted with the garden round it',0,1,1,0,['No','Yes']]],'A flat slab on the ground, or a raised deck when it is given a height'],...gardKinds(),...siteKinds(),...grndKinds(),...deckKinds(),...condoKinds(),...pondKinds(),...rockKinds(),...roofPartKinds(),...wayKinds()})}
 function outShape(s){return typeof s==='string'&&Object.prototype.hasOwnProperty.call(outKinds(),s)}
 function isOut(o){return !!o&&o.t==='item'&&outShape(o.shape)}
 /* an option's value, in its range */

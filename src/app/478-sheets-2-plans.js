@@ -14,12 +14,12 @@ function shItemDisc(o){if(!o||o.t!=='item')return[];if(isRiser(o))return[shSysDi
 function shIsBeam(o){return !!o&&(o.t==='beam'||o.shape==='beam'||/^beams?$/i.test(o.cat||''))}
 function shBeamPoly(o){if(o.pts&&o.pts.length>=2&&o.t!=='item'){const a=o.pts[0],b=o.pts[o.pts.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=(+o.w||+o.b||300)/2,n=[-(b[1]-a[1])/L*k,(b[0]-a[0])/L*k];return[[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[b[0]-n[0],b[1]-n[1]],[a[0]-n[0],a[1]-n[1]]]}return isFinite(o.x)?toW(o,rectP(-o.w/2,-o.d/2,o.w/2,o.d/2)):null}
 /* ---- run fn with the plan as it is, whatever the screen is showing ---- */
-let shBusy=0;
+let shBusy=0,shOnL=null;const /* the floor a sheet is drawing */shLvl=()=>shOnL||(S.bld&&S.bld.levels.find(l=>l.id===S.bld.active))||null;
 function shWith(fn){if(shBusy)return fn();shBusy++;const kP=P,kS=S.objs,kV=V.k,kD=svcDatum,kSel=[...sel],su=typeof SU!=='undefined'&&SU?SU:null,kH=su?su.hidden:null,kO=DISC_VIEW;
   try{/* one discipline shown on the screen is not the drawing set: every sheet has its own services */DISC_VIEW='';ensureBld(S);syncFloorOut(S);P=Object.assign({},P,{layers:{},hideCats:[],lbl:'name',clash:false,fill:'solid',rcp:false});sel.clear();if(su)su.hidden=new Set();return fn()}
   finally{DISC_VIEW=kO;P=kP;S.objs=kS;V.k=kV;svcDatum=kD;sel.clear();kSel.forEach(i=>sel.add(i));if(su)su.hidden=kH;shBusy--}}
 /* the same on one floor: S.objs is that floor's, and heights are read from its own ceiling and soffit */
-function shOn(l,fn){const b=S.bld,keep=S.objs,kd=svcDatum,ka=b.active,c=lvVal(b,l,'ceiling');const real=roofMode?activeStored():keep;try{S.objs=l.id===ka?real:floorObjsOf(S,l.id)||[];svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};return fn(S.objs)}finally{S.objs=keep;svcDatum=kd}}
+function shOn(l,fn){const b=S.bld,keep=S.objs,kd=svcDatum,ka=b.active,c=lvVal(b,l,'ceiling');const real=roofMode?activeStored():keep,kl=shOnL;try{shOnL=l;S.objs=shGlassObjs(l,l.id===ka?real:floorObjsOf(S,l.id)||[]);svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};return fn(S.objs)}finally{shOnL=kl;S.objs=keep;svcDatum=kd}}
 /* what the drawings need to know about the building, worked out once for a set */
 function shModel(){return shWith(()=>{const b=S.bld,L=b.levels,st=levelStack(b),nm=levelNames(b),fl=[],kS0=S.objs;let bb=null;const grow=q=>{if(!q)return;bb=bb?{x0:Math.min(bb.x0,q.x0),y0:Math.min(bb.y0,q.y0),x1:Math.max(bb.x1,q.x1),y1:Math.max(bb.y1,q.y1)}:{x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1}};
     L.forEach((l,i)=>shOn(l,objs=>{const plates=floorPlate().map(p=>{const c=p.map(q=>[q[0],q[1]]);if(p.loops)c.loops=p.loops;return c}),pb=plates.length?bboxPts([].concat(...plates)):null;grow(pb);objs.forEach(o=>{if(isSite(o)&&!o.fl||o.t==='text')return;if(o.t==='item'||o.t==='wall'||o.t==='room'||o.t==='trunk'){try{const q=objBox(o);if([q.x0,q.y0,q.x1,q.y1].every(isFinite))grow(q)}catch(e){}}});

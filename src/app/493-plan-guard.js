@@ -32,11 +32,11 @@ function twinCheck(t,stored,filed){t.twin=null;keepDone('twin'+t.id);t.ownOf=nul
     if(r&&mine){planSwap(t,kept,r.updated);openedAlso(`My plans ${first?'':'has it as a separate plan, and '}had later work on it than this file, so that is what you see. Undo shows the file as it was`)}else if(id!==pid)apart();planBoth(t)});look(pid,0)}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
-function twinScan(){const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
+function twinScan(){/* a site is never such a copy (483-site-1-open.js) */siteTwins();const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
   G.forEach((L,pid)=>{if(L.length<2)return;if(!PLANS.ok()){L.slice(1).forEach(t=>{t.twin=pid});return}L.forEach(t=>{t.twin=pid;t.twinWait=true});
     planRead(pid,()=>L.some(t=>tabs.includes(t))).then(r=>{L.forEach(t=>{t.twinWait=false});const P=t=>t===curTab?S:t.S,M=L.filter(t=>tabs.includes(t)&&twinOf(t));let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
       const own=r?M.find(t=>/^(same|mine)$/.test(verOf(r,t.sync||{})))||kept&&M.find(t=>keptSame(kept,P(t))):M[0];if(own){own.twin=null;/* compared first: until then a save does not go to My plans */planLater(own);if(own===curTab)autosave();else saveTabData(own,own.S)}
-      /* one that differs is kept when its tab is closed */M.forEach(t=>{if(t===own)return;if((kept?!keptSame(kept,P(t)):own&&!keptSame(P(own),P(t))))t.twinKeep=true;if(t.mod)t.lookEdit=true;forkBack(t)})})})}
+      /* one that differs is kept when its tab is closed */M.forEach(t=>{if(t===own)return;if((kept?!keptSame(kept,P(t)):own&&!keptSame(P(own),P(t))))t.twinKeep=true;if(t.mod)t.lookEdit=true;forkBack(t)});if(blkLink()){renderTabs();saveTabIndex()}})})}
 /* the same work in two stored copies: the picture under the plan may be missing from one, and a plan stored before it had floors was given them later, with other ids */
 function keptSame(a,b){const w=p=>{const q=Object.assign({},p);if(q.underlay){q.underlay=Object.assign({},q.underlay);delete q.underlay.uid}return q};a=w(a);b=w(b);if(!planWork(a)&&!planWork(b)&&a.name===b.name)return true;
   if(!a.bld!==!b.bld){const f=p=>{const q=clone(p);ensureBld(q);if(q.bld.levels.length===1)q.bld.levels[0].id='one';return q};a=f(a);b=f(b)}

@@ -101,7 +101,7 @@ function wholeTake(run,w,soft){run=run||WHOLE.run;if(!run||teamBusy())return;con
   const same=!!t&&teamMark(S)===run.mark,ours=same&&WHOLE.pre&&AI.pending&&AI.pending.pre===WHOLE.pre;let where='',pre;
   if(ours){pre=WHOLE.pre;/* and in the plan Undo goes back to */runFold(pre,run,S);AI.pending=null}
   else{if(!same){newTab(Object.assign(blankPlan(),{name:(run.tabName||'Plan')+' (whole building)'}),true);where=t?'You changed the plan while the team worked, so the result is in a new tab and your plan is as you left it.\n':'The plan the team began from is no longer open, so the result is in a new tab.\n'}pre=aiPre()}
-  if(w&&!(same&&!roofMode&&w.S===S&&w.rev===PLAN_REV))w=null;const R=w?w.plan:clone(run.plan);R.pid=S.pid=S.pid||uid();if(!same)R.name=S.name;else if(!w)runKeep(R,run);const C=teamCount(pre.S,R);
+  if(w&&!(same&&!roofMode&&w.S===S&&w.rev===PLAN_REV))w=null;const R=w?w.plan:clone(run.plan);R.pid=S.pid=S.pid||uid();if(!same)R.name=S.name;else if(!w)runKeep(R,run);blkRunTake(R,same);const C=teamCount(pre.S,R);
   /* the bill is known already: the panel need not measure it again */if(w){const K=WHOLE_KEPT=Object.assign({},w.K,{S:R});Promise.resolve().then(()=>{if(WHOLE_KEPT===K)WHOLE_KEPT=null})}
   ensureBld(R);S=R;curTab.S=S;syncFloorIn(S);$('#pname').value=S.name;PLAN_REV++;clashDirty=svcClashDirty=true;svcDropRebase();RS=null;markDirty();
   /* the outside, last of all: nothing the team laid out is laid out differently for it (483-look.js) */WHOLE.look=w?w.look:run.whole&&run.whole.look?lookPut(run.whole.look):null;

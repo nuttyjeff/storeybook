@@ -1,6 +1,6 @@
 # How many passenger lifts? And may sleeping floors count beds for their stairs?
 
-**For the owner to choose from. Not used by the app.** Read on 27 December 2026 by an AI on public pages, not by an engineer. Singapore law fixes a few lifts (one passenger lift from 5 storeys, fire lifts over 24 m). It gives **no number of lifts for so many people**. Any such number is a **starting value** and the app must call it that. The real count comes from a lift consultant's traffic study.
+**The owner chose A on 27 December 2026** ("Usual office standard"). The figures in use are in `docs/starting-values/lifts.md`; this file is where they were worked out, and the app does not read it. Lines that say "today" mean the app before that day. Read on 27 December 2026 by an AI on public pages, not by an engineer. Singapore law fixes a few lifts (one passenger lift from 5 storeys, fire lifts over 24 m). It gives **no number of lifts for so many people**. Any such number is a **starting value** and the app must call it that. The real count comes from a lift consultant's traffic study.
 
 ## The answer in short
 
@@ -189,3 +189,4 @@ The note under it: "Usage of other occupancy load factor is only allowed if perm
 ## Change log
 
 - 27 December 2026: first written.
+- 27 December 2026: the owner chose A for the lifts, and had ARC-48 and MEC-11 brought up to date (`docs/rules/`).

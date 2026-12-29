@@ -11,7 +11,7 @@
 const DOOR_KIND={single:{n:'Single door',g:'Glass door',lo:400,hi:1600,w:900,c:'DR'},double:{n:'Double door',g:'Glass double door',lo:800,hi:4000,w:1800,c:'DR'},
   sliding:{leaf:'slide',n:'Sliding door',g:'Sliding glass door',lo:500,hi:3000,w:900,c:'SLD'},sliding_double:{leaf:'slide2',n:'Sliding doors',g:'Sliding glass doors',lo:1000,hi:12000,w:1800,c:'SLD'},
   pocket:{leaf:'pocket',n:'Pocket door',g:'Glass pocket door',lo:500,hi:2000,w:800,c:'PKD'},folding:{leaf:'fold',n:'Folding door',g:'Glass folding door',lo:500,hi:12000,w:800,c:'FLD'},opening:{leaf:'open',n:'Opening, no door',lo:300,hi:30000,w:900,c:'OPN'}};
-const isDoorItem=o=>!!o&&o.t==='item'&&/^door/.test(o.shape||''),doorLeaf=o=>o&&o.leaf||'',doorKind=o=>{const l=doorLeaf(o);return l?Object.keys(DOOR_KIND).find(k=>DOOR_KIND[k].leaf===l):o.shape==='door2'?'double':'single'};
+const isDoorItem=o=>!!o&&o.t==='item'&&/^door(?!v)/.test(o.shape||'')/* a shutter for vehicles (doorv) is no door with a leaf */,doorLeaf=o=>o&&o.leaf||'',doorKind=o=>{const l=doorLeaf(o);return l?Object.keys(DOOR_KIND).find(k=>DOOR_KIND[k].leaf===l):o.shape==='door2'?'double':'single'};
 /* the shape under it: what an older version of the app takes it for */
 const doorBase=(leaf,w)=>leaf==='slide'||leaf==='pocket'?'door':leaf==='slide2'?'door2':w>=1600?'door2':'door';
 /* the shapes of the library rows: door-slide2g is a pair of sliding glass doors */

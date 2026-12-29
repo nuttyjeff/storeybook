@@ -19,7 +19,7 @@ function ivGuard(d){const s=[d.say,...Object.entries(d.ans).filter(([k,v])=>k!==
   const vis=/\b(visitors?|guests|members of the public|the public|(?:clients|customers) (?:come|visit|walk|must|should|will))\b/.test(s),sec=new RegExp(`\\b(?:${IV_SECRET})\\b|\\b(?:kept?|keep|stay) (?:apart|separate|away|out)\\b|\\bnobody else\\b`).test(s);
   const m=new RegExp(`\\b(?:team|group|unit|section|department) of (?:about )?(\\d+|${w})\\b(?! ?(?:m\\b|m2|m²|sq|x\\b))[^.;]{0,60}\\b(?:${IV_SECRET})\\b|\\b(\\d+|${w}) (?:of (?:them|us|the staff) |people |staff |officers )[^.;]{0,40}\\b(?:${IV_SECRET})\\b`).exec(s),n=m?ivNum(m[1]||m[2]):0;return{vis,sec,team:n>=2&&n<(d.o.total||1e9)?n:0,s}}
 const ivApart=d=>{const g=ivGuard(d);return g.vis||g.sec};
-/* the rooms with something to guard */const ivKept=r=>/server|classified|confidential|secret|restricted|secure|\bfiles?\b|filing|record|archive/i.test(r.name);
+/* the rooms with something to guard */const ivKept=r=>/server(?!y)|classified|confidential|secret|restricted|secure|\bfiles?\b|filing|record|archive/i.test(r.name);
 function ivApartSet(v,d){const t=String(v).toLowerCase(),g=ivGuard(d),none=v==='no'||((ivNo(t)||/^\s*(nobody|no one)\b/.test(t))&&!/\b(but|except|only)\b/.test(t));if(none)return{};
   const typed=!['team','front','both','kept'].includes(v),team=v==='team'||v==='both'||(typed&&(g.team||0)>0&&(/\bteam|own (door|room)|behind|closed\b/.test(t)||/\bstaff\b/.test(t))),front=v==='front'||v==='both'||(typed&&/\b(front|reception|visitors?|clients|guests|public|lobby)\b/.test(t));if(!team&&!front&&v!=='kept')return null;
   const R=[],n=typed?ivNumBy(t,'people|staff|officers|pax')||g.team:g.team,meets=d.o.rooms.filter(r=>archKind(r.name)==='meet'&&!/phone|booth/i.test(r.name)&&!ivKept(r));

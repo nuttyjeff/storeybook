@@ -19,7 +19,7 @@
 /* an exhaust fan and a roof exhaust outlet take exhaust air ducts (backlog G3) */
 const SVC_PLANT={AHU:['sa','ra','chw','dr'],PUMP:['spm','dw','chw','wrm'],TANK:['spm','dw','wrm'],SWB:['ct','tr'],DB:['ct','tr'],EXF:['ea'],ROUT:['ea']};
 /* sanitary fittings: the three in the Library's Sanitary group and the pantry's sink unit */
-const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink|hmsnk|slps|hmvan|hmshw|hmbth|hjvan|hjwc|hjshw)$/.test(o.shape||'');
+const isSan=o=>!!o&&o.t==='item'&&/^(wc|basin|urinal|sink|hmsnk|slps|hmvan|hmshw|hmbth|hjvan|hjwc|hjshw|acsh)$/.test(o.shape||'');
 /* the systems an item takes runs of: plant by code, fittings water and drainage, a floor trap drainage */
 function svcTakes(o){if(!o||o.t!=='item'||isRiser(o))return null;if(SVC_PLANT[o.code])return SVC_PLANT[o.code];if(isSan(o))return['dw','dr'];if(o.shape==='dft')return['dr'];/* an outlet takes tray and trunking (466-electrical.js) */if(isElecPt(o)&&o.shape!=='edc')return o.shape==='esk'?['ct','tr']:['ct','tr','dt'];/* a rack or a data cabinet */if(elecHub(o))return['dt'];return null}
 /* a point in an item's footprint (turned with it), with a margin */

@@ -10,7 +10,7 @@ function sampleOffice(){
   const objs=[],L=c=>LIB.find(l=>l.code===c)||defLib().find(l=>l.code===c)||LIB[0],add=o=>(objs.push(o),o);
   const C={carpet:'#5b6d87',path:'#d8d7d0',wet:'#d3dcc9',core:'#c3c7c9',white:'#f3f3f0',navy:'#2c4568',blue:'#7fa6c4',green:'#86a644',yellow:'#e6c51f',pale:'#e4e5e2',oak:'#d2ab7c'};
   /* rooms: open ones have no walls of their own */
-  /* each room's floor finish, chosen for this sample by what the room is */const FIN=[['conc',/stair|riser|shaft|electrical|switch|comms|server|plant|\bahu\b|store|cleaner|refuse|car ?park|\bbin\b/i],['tile',/toilet|wash ?room|\bwc\b|rest ?room|bath|shower|pantry|kitchen/i],['grass',/garden|courtyard|lawn/i],['stone',/corridor|lobby|reception|hall|walk|gallery|foyer|passage|atrium|caf[eé]|dining|canteen|terrace|circulation/i],
+  /* each room's floor finish, chosen for this sample by what the room is */const FIN=[['conc',/stair|riser|shaft|electrical|switch|comms|server(?!y)|plant|\bahu\b|store|cleaner|refuse|car ?park|\bbin\b/i],['tile',/toilet|wash ?room|\bwc\b|rest ?room|bath|shower|pantry|kitchen/i],['grass',/garden|courtyard|lawn/i],['stone',/corridor|lobby|reception|hall|walk|gallery|foyer|passage|atrium|caf[eé]|dining|canteen|terrace|circulation/i],
   ['carpet',/office|meeting|board|conference|team|huddle|focus|training|library|desk|collab|booth|lounge|project|director|manager/i]];
   const finFor=n=>{const k=FIN.find(q=>q[1].test(n));return k?{fin:k[0]}:{}};
   const poly=(name,pts,col,x)=>add(Object.assign({id:uid(),t:'room',name,pts,gid:null,floorCol:col},finFor(name),x)),room=(n,x0,y0,x1,y1,col,x)=>poly(n,rectP(x0,y0,x1,y1),col,x),open=(n,x0,y0,x1,y1,col,x)=>room(n,x0,y0,x1,y1,col,Object.assign({nowall:true},x));

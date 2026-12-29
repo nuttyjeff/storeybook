@@ -30,6 +30,8 @@ Three cautions apply to the whole file:
 
 **Count:** 36 draft blocks: 27 read at source, 9 not read (D02, D08, D11, D12, D26, D27, D30, D35, D36).
 
+Since then SVC-D37 to SVC-D41 (22 Dec 2026) and SVC-D42 to SVC-D54, the fire alarm (27 Dec 2026), were added.
+
 ## Rules
 
 ### Sprinklers and fire alarm
@@ -78,6 +80,186 @@ Three cautions apply to the whole file:
 - **Status:** In use (approved by the owner 20 Dec 2026, "for now with options to change later")
 - **App check:** From storeys and floor area per storey, state the fire alarm type needed. Call point height on the Library item.
 - **Caution:** Clause sub-letters for the call point text (b. and c.) were read in the page body; confirm the clause number when approving.
+- **Owner note:**
+
+### Fire alarm: which buildings, and where each part goes
+
+#### SVC-D42 · Dormitories
+
+- **Rule:** One storey: a manual alarm (call points). More than one storey: both automatic (detectors) and manual.
+- **Applies to:** Dormitories, workers' dormitories among them.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.1c · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "For dormitories exceeding one storey, both automatic and manual fire alarm systems shall be provided to comply with SS 645."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-05.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** A building with a dormitory (bedrooms of homes are not one) has call points on every storey; above one storey the notes also ask for detectors.
+- **Caution:** Whether other shared sleeping quarters count as a dormitory is for SCDF or a qualified person to say.
+- **Owner note:**
+
+#### SVC-D43 · Factories
+
+- **Rule:** One storey up to 400 m2: none, unless SCDF asks. 2 to 4 storeys with more than 200 m2 on a storey: manual. Above 4 storeys: automatic.
+- **Applies to:** Factories.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Explanation: "Factory building of 2 to 4 storeys and having a total floor area (per storey) of greater than 200m² is required to be provided with manual type of fire alarm system."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-06.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** By storeys and area, as SVC-D04 does for offices.
+- **Caution:** The page does not say in words what a single storey factory above 400 m2 needs. Table 6.3A does; it was not read.
+- **Owner note:**
+
+#### SVC-D44 · Warehouses
+
+- **Rule:** One storey with more than 400 m2: manual (call points). 2 to 4 storeys with more than 200 m2 on a storey: manual. Above 4 storeys: automatic (detectors) and manual. Smaller: none, unless SCDF asks.
+- **Applies to:** Warehouses.
+- **Source:** SCDF Fire Code 2023, Table 6.3A, the lines for buildings nobody stays in · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/related-tables-and-diagrams-of-chapter-6
+- **Quote:** Table 6.3A, purpose groups III to VIII, nobody stays in: one storey, "400" m2, manual; 2 to 4 storeys, "200" m2, manual; above 4 storeys, any size, automatic and manual.
+- **Checked:** Read at source, 26 December 2026; made to follow Table 6.3A, read 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-07.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** By storeys and area.
+- **Caution:** SCDF's explanation to Cl. 6.3.1a.(1) asks later: over 2,000 m2 on one storey and over 1,000 m2 on 2 to 4. The owner chose the table, 27 December 2026 (it asks sooner). A qualified person should confirm which one holds.
+- **Owner note:**
+
+#### SVC-D45 · Schools
+
+- **Rule:** Nobody sleeping there: one storey with more than 400 m2: manual; 2 to 4 storeys with more than 200 m2 on a storey: manual, and with more than 400 m2 automatic too; above 4 storeys: automatic and manual. With people sleeping: one storey, manual; 2 storeys or more, automatic and manual.
+- **Applies to:** Schools.
+- **Source:** SCDF Fire Code 2023, Table 6.3A, and for detectors over 400 m2 the explanation to Cl. 6.3.1a.(1) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/related-tables-and-diagrams-of-chapter-6 · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Explanation: "Building of 2 to 4 storeys without sleeping accommodation and having a total floor area (per storey) of greater than 400m2 is required to be provided with automatic type of fire alarm system."
+- **Checked:** Read at source, 26 December 2026; made to follow Table 6.3A, read 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-08.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** By storeys, area, and whether a room with beds is drawn.
+- **Caution:** The owner chose the table over SCDF's explanation, 27 December 2026, as it asks sooner: the explanation has none in a school of one storey, and none up to 400 m2 on 2 to 4. In one place the explanation asks for more, detectors on 2 to 4 storeys with more than 400 m2, and that is kept. SVC-D50 also asks for call points wherever there is an automatic alarm. A qualified person should confirm it.
+- **Owner note:**
+
+#### SVC-D46 · Hospitals, clinics and care homes
+
+- **Rule:** With people staying in: one storey needs a manual alarm, and a ward needs detectors too; 2 storeys or more need automatic and manual. With nobody staying in: one storey with more than 400 m2 needs manual; 2 to 4 storeys with more than 200 m2 on a storey need manual; above 4 storeys automatic and manual.
+- **Applies to:** Healthcare buildings.
+- **Source:** SCDF Fire Code 2023, Table 6.3A and its note on wards · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/related-tables-and-diagrams-of-chapter-6
+- **Quote:** Note to Table 6.3A: "Healthcare occupancy with patient accommodation ward shall be provided with both automatic fire alarm system and manual fire alarm system."
+- **Checked:** Read at source, 26 December 2026; made to follow Table 6.3A, read 27 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-09.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** By storeys, area, and whether a room with beds or a ward is drawn.
+- **Caution:** SCDF's explanation to Cl. 6.3.1a.(1) asks for none in one storey where nobody stays in, and for manual only where they do. The owner chose the table, 27 December 2026. A qualified person should confirm which one holds. SS 645 is not read.
+- **Owner note:**
+
+#### SVC-D47 · Places of public resort
+
+- **Rule:** With guests staying in (a hotel): one storey needs a manual alarm; 2 storeys or more need automatic and manual. With nobody staying in: one storey up to 400 m2 needs none; 2 to 4 storeys with more than 200 m2 on a storey need manual; above 4 storeys automatic and manual.
+- **Applies to:** Hotels, restaurants, halls, sports and entertainment buildings.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Explanation: "Single storey building used as a place of public resort with stay-in facilities shall be provided with manual type of fire alarm system, regardless of the floor area."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-10.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** By storeys, area, and whether a room with beds is drawn.
+- **Caution:** As SVC-D43 for one storey above 400 m2: the words do not say, and Table 6.3A was not read.
+- **Owner note:**
+
+#### SVC-D48 · More than one use in a building
+
+- **Rule:** Where a building has more than one use, the strictest alarm rule among them covers the whole building.
+- **Applies to:** Mixed buildings.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.3.1a.(1) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Explanation: "the strictest requirement for any one of the purpose groups shall be applicable to the whole building."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-11.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** The strictest result over the uses known from the plan: the building's use and its rooms with beds.
+- **Caution:** Homes above shops have rules of their own (Cl. 6.3.1b): sounders go to the shops, their common areas and the common areas of the two residential floors above.
+- **Owner note:**
+
+#### SVC-D49 · Nobody walks more than 30 m to a call point
+
+- **Rule:** Put manual call points on every storey so that no person travels more than 30 m from anywhere in the building to reach one.
+- **Applies to:** Every building with a manual alarm. Car parks are left out, and roof gardens open to the sky if a sounder is near the exit stair.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.3a and 6.3.3d · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "shall be so located that no person need travel more than 30m from any position within the building to activate the alarm."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-12.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** The walk from the farthest point of each floor to the nearest call point is measured, and call points are added until it is 30 m or less.
+- **Owner note:**
+
+#### SVC-D50 · Sprinklers or detectors also need call points
+
+- **Rule:** A building with automatic sprinklers or an automatic fire alarm has manual call points as well.
+- **Applies to:** Every such building.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.3e · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "Manual call point shall be provided for buildings protected with an automatic fire sprinkler system or automatic fire alarm system."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-13.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** A plan with sprinklers drawn, or whose alarm is automatic, gets call points on every storey.
+- **Caution:** So call points go in more buildings than SVC-D04 asks for.
+- **Owner note:**
+
+#### SVC-D51 · Where the fire alarm panel goes
+
+- **Rule:** Put the fire alarm panel near the main entrance, in the fire command centre, in the guardhouse or in the fire lift lobby.
+- **Applies to:** Every building with a fire alarm.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.2d · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "The fire alarm panel shall be located near the main entrance of the building, in the Fire Command Centre (FCC), in the guardhouse or in the fire lift lobby."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-14.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** One panel on the wall inside the main entrance on the first storey, or in a room named as the fire command centre. The review names a building with call points or detectors and no panel.
+- **Caution:** "Near" has no distance in the clause.
+- **Owner note:**
+
+#### SVC-D52 · Where a sub panel goes
+
+- **Rule:** Where there are sub panels, put them in the fire lift lobby, else the smoke-free lobby, else the protected stair, or at the main way into the area the alarm zone covers.
+- **Applies to:** Buildings with sub alarm panels.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.2e · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "be located at the fire lift lobby, smoke-free lobby, or protected staircase, in that order of priority, or at the main point of entry into the area covered by the alarm zone."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-15.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** None. When sub panels are needed is in SS 645, not read.
+- **Caution:** As above.
+- **Owner note:**
+
+#### SVC-D53 · How loud the alarm must be
+
+- **Rule:** The bells or sounders give at least 65 dBA, or 5 dBA above any noise that lasts more than 30 seconds, whichever is more, in every part of the building where people normally are.
+- **Applies to:** Every building with a fire alarm.
+- **Source:** SCDF Fire Code 2023, explanation to Cl. 6.3.5; Cl. 6.3.1b.(1) says the same for shops under homes, and not more than 120 dBA · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Explanation: "sufficient to produce a minimum sound level of either 65 dBA, or 5 dBA above any other noise likely to persist for a period longer than 30 seconds, whichever is greater, in all parts of the buildings which are normally occupied."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-16.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** Said in the notes. The app cannot work out sound through walls, and the number of sounders is in SS 645, not read.
+- **Caution:** No spacing can be drawn from this alone.
+- **Owner note:**
+
+#### SVC-D54 · Flashing alarms
+
+- **Rule:** Flashing alarms go with the sounders, not instead of them, 2 m to 3 m above the floor. They are also needed where a person who cannot hear may be alone: closed toilet rooms, car park floors, lift lobbies.
+- **Applies to:** Every building with a fire alarm.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.5c.(1) to (3) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "Visual alarms shall be located together with fire alarm sounder." and "The height of the visual alarms shall be between 2m to 3m above finished floor level."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-17.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** A sounder with a flashing light in each toilet room, lift lobby and car park floor, 2,000 to 3,000 mm up. The review names those without one, and one at the wrong height.
+- **Owner note:**
+
+#### SVC-D55 · Large floors in low buildings need detectors
+
+- **Rule:** A building of 2 to 4 storeys with more than 4,000 m2 on a storey needs an automatic fire alarm (detectors). Splitting the floor into fire compartments does not take this away. With SVC-D50, it then needs call points too.
+- **Applies to:** Offices, shops, factories, warehouses, clinics, schools and places of public resort (purpose groups III to VIII), 2 to 4 storeys. Not buildings of one storey. Not homes.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.1a.(2) and its explanation · The 4,000 m2 is column (2) of Table 3.2A · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-3-structural-fire-precautions/related-tables-of-chapter-3
+- **Quote:** Clause: "if the total floor area per storey of a 2 to 4 storey building of any of the PG III to VIII exceeds the sizes as stipulated in column (2) of Table 3.2A, the building shall be provided with an automatic fire alarm system." Explanation: "This requirement will not apply to a single storey building."
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-24.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** By storeys and the largest floor: 2 to 4 storeys and over 4,000 m2 on one gives call points, and the notes say that detectors are needed too. A building of 4 storeys over 24 m high is held to 4,000 m2 as well, and the notes say nothing of the 2,000 m2.
+- **Caution:** Table 3.2A has three figures: 4,000 m2 up to 24 m high, and 2,000 m2 for compartments below ground or above 24 m. SCDF's explanation uses 4,000 only. A 4 storey building over 24 m high is a question for a qualified person. Detector spacing is in SS 645, not read, so the app would say detectors are needed and not place them.
+- **Owner note:**
+
+#### SVC-D56 · Flashing alarms: inside closed cubicles, and in places of entertainment
+
+- **Rule:** Besides the places in SVC-D54, put flashing alarms inside toilet cubicles whose partitions go up to full height, and in places of entertainment: dance halls, gaming outlets, internet cafes, arcades where headgear covers the ears, and wherever there are special sound or light effects.
+- **Applies to:** Every building with a fire alarm that has such cubicles or rooms.
+- **Source:** SCDF Fire Code 2023, Cl. 6.3.5c.(1)(a)(i) and (iv) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-6-firefighting-systems/clause-6.3-electrical-fire-alarm-system
+- **Quote:** Clause: "(i) in toilets and inside full-height partitioned cubicles;" and "(iv) in places of entertainment, e.g., dance halls, gaming outlets, internet games cafes, arcades where users use headgear that affect hearing or areas where sound and/ or special effects lighting systems are installed."
+- **Checked:** Read at source, 27 December 2026, on a page marked "Updated 3 Sep 2026". Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-25.
+- **Status:** In use (approved by the owner 27 Dec 2026; read by an AI, not by a professional)
+- **App check:** A room named as a place of entertainment (night club, discotheque, karaoke, dance hall, arcade, gaming, internet cafe, cinema, theatre) gets a sounder with a flashing light, and so does a toilet cubicle drawn as a room of its own. How high the partitions of Library cubicles go is not known: the notes say so.
+- **Caution:** Ordinary cubicles with a gap at the top are not named. The clause names examples of entertainment, not a closed list; cinemas and theatres are my reading of "areas where sound and/ or special effects lighting systems are installed".
 - **Owner note:**
 
 ### Ventilation and air-conditioning
@@ -520,7 +702,7 @@ All blocks in this section come from: **PUB Code of Practice on Sewerage and San
 | Unknown | Usually decided by | Where it lives |
 |---|---|---|
 | Sprinkler head spacing, area per head, wall and soffit distances, hazard class of an office, pipe sizes, obstruction rules under wide ducts | Fire protection engineer (PE) | SS CP 52 (paid) |
-| Detector type and spacing, alarm zone sizes | Fire alarm designer / LEW | SS 645 (paid) |
+| Detector type and spacing, alarm zone sizes, number of sounders | Fire alarm designer / LEW | SS 645 (paid) |
 | Outdoor air rates for all room types, confirmation of the 0.6 L/s per m2 office figure, toilet and store exhaust rates, filter (MERV) grade | M&E engineer (PE Mechanical) | SS 553 (paid) |
 | Indoor design temperature and humidity | M&E engineer, client brief | SS 554, SS 553 (paid) |
 | Cooling load (people, lights, solar, fresh air) and AHU size | M&E engineer | Engineering calculation; SS 530 for lighting power (paid) |
@@ -564,3 +746,7 @@ Access notes: the Green Mark guides on isomer-user-content.by.gov.sg returned HT
 - 22 Dec 2026: SVC-D37 to SVC-D40 added from proposals P-MECH-1 to 4, approved by the owner; each read again at source.
 - 22 Dec 2026: SVC-D41 added (PUB clause 4.3.3f), approved in principle by the owner; the zone read from the four standard drawings.
 - 26 Dec 2026: Homes only: a "Homes" line added to SVC-D05, saying what flats and condominiums need instead (approved by the owner; read by an AI, see homes.md). The rule itself, and its owner note, are unchanged for every other building.
+- 27 Dec 2026: SVC-D42 to SVC-D54 added (which buildings need a fire alarm; call points, alarm panel, sounders and flashing alarms), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-05 to 17 in docs/rules-drafts/fire.md.
+- 27 Dec 2026: App check line of SVC-D42 made to say that bedrooms of homes are no dormitory. No rule changed.
+- 27 Dec 2026: SVC-D55 and SVC-D56 added (detectors on large floors of low buildings; flashing alarms in closed cubicles and places of entertainment), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-24 and FIR-25 in docs/rules-drafts/fire-second.md.
+- 27 Dec 2026: SVC-D44, SVC-D45 and SVC-D46 follow SCDF's Table 6.3A and no longer its explanations, as the owner chose; a qualified person should confirm it. SVC-D45 keeps the detectors its explanation asks for over 400 m2, where the table asks for less.

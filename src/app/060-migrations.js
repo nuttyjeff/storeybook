@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='6.0.0',PLAN_V=8,LIB_V=26;
+const APP_VERSION='6.0.0',PLAN_V=8,LIB_V=29;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-26';
@@ -40,6 +40,12 @@ const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|
 const LIB_STEPS={
   /* what the features added, all in one step (libAdd, 012-features.js): home fittings and the rest of the condominium work, 26 Dec 2026. A second step is needed once 26 has gone out */
   25:(lib,notes)=>FEAT.lib.forEach(f=>{const add=defLib().filter(d=>f.codes.includes(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length&&f.note)notes.push('Library updated: '+f.note)}),
+  /* what a dishwashing room, a bar, a clinic, a gym, a childcare centre and a public counter need (496-room-kit.js, 27 Dec 2026) */
+  26:(lib,notes)=>{const add=defLib().filter(d=>RMK_SHAPES.test(d.shape)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} items for catering, stores, changing, medical, childcare, gym and public counters`)},
+  /* an accessible shower, rails beside a WC and a screen wall for a toilet door (468-arch-wash-b.js, 27 Dec 2026) */
+  27:(lib,notes)=>{const add=defLib().filter(d=>ACS_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: accessible shower, grab rails and a screen wall for a toilet door')},
+  /* vehicle doors (471-vehicle-doors.js, 26 Dec 2026) */
+  28:(lib,notes)=>{const add=defLib().filter(d=>d.shape==='doorv'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: vehicle doors 3000, 3600 and 4500')},
   /* fire protection: hose reel, extinguisher, landing valve, breeching inlet, call point, bell, sounder, alarm panel (469-fire-a-layout.js, 26 Dec 2026) */
   24:(lib,notes)=>{const add=defLib().filter(d=>FIRE_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: hose reel, fire extinguisher, landing valve, breeching inlet, call point, alarm bell, sounder and alarm panel')},
   /* beds, lockers, showers, laundry machines, a serving counter and a kitchen bench (495-sleep-kit.js, 25 Dec 2026) */
@@ -120,7 +126,7 @@ function normObj(o,seen){
     ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;if(n.glass!=null&&!(n.glass===true&&/^door/.test(n.shape)))delete n.glass;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
-    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
@@ -158,7 +164,7 @@ function extraBack(p){const L=p.extraObjs;if(!L||!L.length)return null;const b=p
   const at=k=>q.filter((o,i)=>L[i]._in===k),add=(a,k)=>{const x=at(k);return x.length?(a||[]).concat(x):a},bld=Object.assign({},b,{typical:add(b.typical,'typical'),cores:add(b.cores,'cores'),levels:b.levels.map(l=>{const n=Object.assign({},l),f=add(l.fit,'fit|'+l.id),s=l.unique?add(l.base,'base|'+l.id):l.base;if(f!==l.fit)n.fit=f;if(s!==l.base)n.base=s;return n})}),a=bldLevel(p),here=[undefined,'cores','fit|'+a.id,a.unique?'base|'+a.id:'typical'];
   return{open:q.filter((o,i)=>here.includes(L[i]._in)),bld}}
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','agreed','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','agreed','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT','blocks','part'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -200,6 +206,7 @@ function migratePlan(raw,asIs){
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
   /* the agreed brief (485-brief-a-agreed.js): cleaned, and a plan without one is not given the key */if(out.agreed!=null){const q=briefClean(out.agreed);if(q)out.agreed=q;else{delete out.agreed;notes.push('The agreed brief in this file was damaged and was left out')}}
   /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
+  /* several blocks on one site */siteClean(out,notes);
   out.north=degClean(out.north);/* an id of the app's own shape, and never a name every plain object has ("constructor") */if(typeof out.pid!=='string'||!/^[\w-]{1,64}$/.test(out.pid)||out.pid in{})out.pid=uid();
   return{plan:out,notes,fileV};
 }

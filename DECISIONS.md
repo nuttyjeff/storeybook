@@ -6,6 +6,28 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 None.
 
+### BL1. Blocks on a site: four starting numbers (24 Dec 2026)
+- **What it is.** The new "Site of several blocks" (menu, under My plans) sets several buildings on one site. Four numbers had to be chosen to start with. None is from a building code, and none says anything about safety.
+- **Where it shows.** A block with nothing drawn in it yet is a dashed rectangle of **20 x 12 m**. Blocks set side by side stand **10 m** apart (the figure the site plan already uses between buildings). A site holds up to **20 different designs** and **100 placed blocks**, copies counted; past that the app says so and adds nothing.
+- **Why it came up.** The app needs a size to draw before there is a plan, a gap so that blocks do not land on each other, and a limit so that one file stays quick and small.
+- **Options.** (a) Keep these. (b) Other sizes, for example a gap that suits the camps you have in mind. (c) Lower limits if phones turn out slow.
+- **Cost or risk.** None in money. The 10 m gap could be mistaken for a fire separation; the panel says it is a starting value and that fire separation between blocks is not checked.
+- **Can it change later?** Yes, all four stand in one table in the code; sites already made keep their own places.
+- **Recommendation:** keep. **Meanwhile:** built with these.
+
+### BL2. Where blocks behave differently from SketchUp components (24 Dec 2026)
+- **What it is.** A block is worked as a component is in SketchUp: move, copy and turn it as anything else, double-click to go in, Esc or a click outside to come out, copies change together, Make unique. These are different:
+  1. **A building is not stretched, flipped, exploded or pushed and pulled in 3D.** SketchUp does all of these. Here a stretched building would have rooms and stairs of the wrong size. The app says to open the block and change it there.
+  2. **Going in zooms to the block and shows its own floors**, with the neighbours in grey on the ground floor. SketchUp leaves the camera where it is.
+  3. **The first change in a block that has copies asks once** whether to change them all or make this one unique. SketchUp changes them all without a word.
+  4. **A block is turned square inside.** You draw it with its walls level even when it stands at an angle on the site; the neighbours are turned instead. SketchUp keeps the angle.
+  5. **In 3D the site shows each block as a plain shape at its height.** Its floors and windows show when you open it. The next stage draws them in full on the site.
+  6. **A site cannot stand inside a site.** SketchUp nests components as deep as you like.
+- **Options.** Keep them all, or name the ones to bring closer to SketchUp. Number 3 is one line to take out; number 4 is a large piece of work.
+- **Cost or risk.** None in money. The risk is only that a SketchUp hand is surprised; the app says each one where it happens.
+- **Can it change later?** Yes. Files are the same either way.
+- **Recommendation:** keep all six. Number 3 prevents the mistake SketchUp users know best: changing every copy without meaning to. **Meanwhile:** built this way.
+
 ## Answered
 
 - **29 Dec 2026 · SZ1. What the 10 MB limit counts.** Asked: 10 MB for the whole app, with the main file held at today's 3.9 MB and then brought down to about 2 MB, or 10 MB for the main file alone. The owner: "ok" to the first. So: main script and all parts together at most 10,240 KB; the main script at most 3,930 KB, lowered as parts are split off, aim 2,000 KB; any one part at most 1,000 KB.

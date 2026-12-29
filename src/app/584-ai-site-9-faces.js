@@ -1,0 +1,8 @@
+/* ================= the blocks of one site, each with its own face (28 Dec 2026) =================
+   Seven blocks of a camp all had the one white skin of the first. Where no look was sent, each block now takes one by its use, all of them in one family of light, warm colours, so that they read as one place:
+   blocks of the same use look the same. A look sent for the site, or for a block, is kept as sent. STARTING VALUES: SL_FACE, by the kind of building its rooms make it (lookKind, 483). col: of FAC_COLS (460) */
+const SL_FACE={office:{id:'white',col:1},stay:{id:'white',col:3},mess:{id:'stone'},school:{id:'white',col:2},clinic:{id:'plain',col:1},factory:{id:'metal'},'':{id:'concrete'}},SL_FACE_USE={hotel:'stay',camp:'stay',hostel:'stay',school:'school',clinic:'clinic',industrial:'factory',office:'office'};
+function slSkin(X){const b=X.b||{};if(b.look&&(b.look.sent||b.look.src==='person'))return null;const k=lookKind('',X.cmd.rooms)||SL_FACE_USE[X.cmd.use]||'';return Object.assign({k},SL_FACE[k]||SL_FACE[''])}
+function slSkinPut(T,face){if(!T||!T.log.length||!face.col)return T;teamIn({plan:T.plan},()=>{const b=S.bld,f=b.facade;if(!b.look||b.look.id!==face.id||!f)return;b.facadeOpt=Object.assign({},b.facadeOpt,{[f]:Object.assign({},(b.facadeOpt||{})[f],{col:face.col})});b.look.k=lookPrint(b)});return T}
+/* in words, for the answer */
+const slSkinSay=D=>{const L=D.map(d=>{const f=slSkin(d.X);return f?`${d.name} ${f.id==='white'||f.id==='plain'?FAC_COLS[f.col][0].toLowerCase()+' walls':lookOf(f.id).say}`:null}).filter(Boolean);return L.length?`The outside of each block goes by its use, in one family of light colours, a starting choice: ${L.join(', ')}. Send look for the site, or in a block`:''};

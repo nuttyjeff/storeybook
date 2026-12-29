@@ -33,6 +33,7 @@ function zonePlain(o){
   const w=o.w,d=o.d,z=[];
   if(o.shape==='round'){if(o.cf>0)z.push(ellP(w/2+o.cf,d/2+o.cf));return z}
   if(doorLeaf(o)&&isDoorItem(o))return doorZone(o);if(o.shape==='door'||o.shape==='door2'){const s=o.cf||w;z.push(rectP(-w/2,d/2,w/2,d/2+(o.shape==='door2'?o.wide||Math.min(s,w/2):s)));return z}
+  /* a vehicle comes through: clear a metre inside */if(o.shape==='doorv'){z.push(rectP(-w/2,-d/2-1000,w/2,-d/2));return z}
   if(o.shape==='L'){const a=Math.min(o.a||Math.min(w,d)/2,w,d);if(o.cf>0)z.push(rectP(-w/2+a,-d/2+a,w/2,-d/2+a+o.cf));return z}
   if(o.shape==='rack'){
     /* racks: clear_front_mm and clear_back_mm are door leaf widths. The swing is a quarter circle of that radius from the hinge.
