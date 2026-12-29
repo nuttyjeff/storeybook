@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 96 |
+| Rules in use | 97 |
 | Not read (not used) | 1 |
 
 ## Rules
@@ -1497,6 +1497,18 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 - **Caution:** Confirm it with a qualified person for a barracks: the code names hostels, halls of residence and dormitories, not barracks. Cl. 5.1.9 allows an accessible cubicle in the men's and women's showers in its place where a level has two or more groups of showers and one accessible shower room stays. The app does not check seat heights, grab bars, taps, alarm or signs.
 - **Owner note:**
 
+#### ARC-98 · The door of an accessible toilet opens outward
+
+- **Rule:** The door of an accessible toilet, washroom or shower room opens outward, or it slides or folds.
+- **Applies to:** Every accessible toilet, washroom and shower room of a new building. In use for buildings StoreyBook plans from 29 December 2026; an older plan gets a note and is not changed.
+- **Source:** BCA Code on Accessibility 2025, cl. 5.8.1.1, p. 78 · https://go.gov.sg/bca-coa2025
+- **Quote:** "swing outwards ... or be designed as a sliding/folding door".
+- **Checked:** Read at source, 27 December 2026, for ARC-97, and its clause and page kept from that reading. Approved by the owner, 29 December 2026; read by an AI, not by a professional.
+- **Status:** In use
+- **App check:** The planner turns these doors outward. The review names one that opens into the room. The way past the open door is measured by ARC-44, half the width the corridor has to have (ARC-43); where less is left, or a thing or another door stands in the way, the planner's reply and the review say so.
+- **Caution:** The app does not check the lock, the handle or the pull bar.
+- **Owner note:**
+
 ## Not read
 
 #### ARC-39 · Preschool capacity and outdoor play area
@@ -1587,3 +1599,4 @@ Still not sourced. Do not let the AI fill these from general knowledge.
 - 27 Dec 2026 · App check line of ARC-48: how the app reads the name of a room, after out-patient waiting, drafting areas, fast food, supermarkets, department stores, car parks and apartments were found to be counted by another line, and workshops as shops. No rule changed.
 - 27 Dec 2026 · ARC-81 to ARC-96 added (one stair in long-stay serviced apartments and in high-hazard factories; how many people hotel rooms, lounges, halls, bars, kitchens, workshops, plant rooms, wards, sports rooms, showrooms and public spaces count for), approved by the owner for use; read by an AI, not by a professional. Barracks keep 4.2 m2 a person. Drafts FIR-26 to FIR-41 in docs/rules-drafts/fire-second.md.
 - 27 Dec 2026 · ARC-97 added (an accessible shower beside each group of showers), approved by the owner for use; read by an AI, not by a professional. Draft TOI-11 in docs/rules-drafts/toilets-and-one-stair.md. Read again at source: the Note under cl. 5.1.9 leaves out wards, nursing homes and the living quarters of workers' dormitories, which the draft had missed. It was built as ARC-81 on a branch of its own; that number is now a rule for serviced apartments.
+- 29 Dec 2026 · ARC-98 added (the door of an accessible toilet opens outward), approved by the owner for new buildings; read by an AI, not by a professional. Its clause is the one ARC-97 already quotes for the accessible shower. ARC-97 is unchanged.

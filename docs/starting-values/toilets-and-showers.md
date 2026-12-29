@@ -31,7 +31,7 @@ Change a number in a table, write why in **Owner note** with your initials and t
 #### SAN-02 · Offices and training floors: WCs and basins
 
 - **Figure:** WCs and basins by the number of people, from the table. Men and women are counted apart. For men the WCs come from SAN-03, and the basins from here.
-- **Applies to:** Floors where people work or are taught.
+- **Applies to:** Floors where people work or are taught. The people are those who have a desk or a place there. Where the brief says that the building is for more people than that, as in a workshop, the brief's number counts.
 - **Source:** United Kingdom, Health and Safety Executive, Workplace health, safety and welfare, Approved Code of Practice L24, paragraphs 197 and 200, Table 1, pp. 39 and 40 · https://www.hse.gov.uk/pubns/priced/l24.pdf
 - **Quote:** "An additional toilet and washbasin should be provided for every 25 people above a total of 100 (or fraction of 25)."
 - **Short source:** the British code of practice L24, Table 1
@@ -148,3 +148,4 @@ NEA gives one WC and one basin for all in a hall of up to 250 m2. StoreyBook dra
 - 27 December 2026: first written, from `docs/rules-drafts/toilet-norms.md`. L24 was opened again and its Tables 1 and 2 and paragraphs 197 to 200 read word for word.
 - 27 December 2026, on review: every figure compared again with its source. SAN-06 says that the ministry's count is a licence condition; SAN-07 says who uses the toilets of a floor where only men or only women sleep. No number changed.
 - 27 December 2026: the accessible shower is a rule in use now (ARC-97), so it is no longer among what is not drawn.
+- 29 December 2026: a building for more people than have a place in its rooms has toilets for the number in the brief. A workshop for 40 with 12 desks had them for 12. No figure of the tables changed.

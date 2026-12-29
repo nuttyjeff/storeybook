@@ -14,7 +14,7 @@ Change a number in a table, write why in **Owner note** with your initials and t
 
 #### LFT-01 · Where people work or are taught
 
-- **Figure:** One lift for every 175 people or one for every 4 storeys, whichever is more. At least 2.
+- **Figure:** One lift for every 175 people or one for every 4 storeys, whichever is more. At least 2, but for small, low buildings (LFT-05).
 - **Applies to:** Offices, training buildings and every other building where nobody sleeps.
 - **Source:** Fitted to the middle of the published service levels: the BCO Guide to Specification (12% of the people in 5 minutes, about 30 seconds between lifts), CIBSE Guide D as copied by Hong Kong University, the University of Queensland's lift standard DS-11 and India's IS 14665. All in `docs/rules-drafts/lift-norms.md`, sources 4 to 11.
 - **Quote:** "12% (85% up/10% down/5% interfloors)"
@@ -77,6 +77,22 @@ Change a number in a table, write why in **Owner note** with your initials and t
 |---|---|
 | Lifts in one group | 6 |
 
+#### LFT-05 · Small, low buildings where people work or are taught
+
+- **Figure:** One lift in a building of up to 3 storeys and up to 100 people. Above either limit LFT-01 holds.
+- **Applies to:** The buildings of LFT-01. Where people sleep one lift is the least up to 3 storeys already (LFT-02), and in homes up to 7 (LFT-03).
+- **Source:** StoreyBook's own starting value, chosen by the owner on 29 December 2026. Not from a code.
+- **Quote:** none
+- **Short source:** StoreyBook's own starting value for small, low buildings, not from a code
+- **Status:** Starting value, in use
+- **Owner note:** 29 December 2026: "One lift". While that lift is serviced people take the stairs, and a wheelchair user cannot go up.
+
+| What | Figure |
+|---|---|
+| Storeys, up to | 3 |
+| People, up to | 100 |
+| Lifts in such a building | 1 |
+
 ## Not here
 
 - **Goods lifts, bed lifts and car park lifts** are on top of these counts, and are not drawn.
@@ -85,4 +101,5 @@ Change a number in a table, write why in **Owner note** with your initials and t
 
 ## Change log
 
+- 29 December 2026: LFT-05 added, one lift in a building of up to 3 storeys and 100 people, chosen by the owner. An office for 40 people had places for 10 desks beside two lifts, and for 38 with one stair and one lift.
 - 27 December 2026: first written, from `docs/rules-drafts/lift-norms.md`.
