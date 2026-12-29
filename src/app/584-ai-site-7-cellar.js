@@ -7,7 +7,7 @@
    out between them before they are drawn; nothing under the ground stands in the setback, given or assumed (SP_RULE.side); a ramp is 1 in 10, and as steep as 1 in 8.3 where that is the only way in (ARC-28).
    CELLAR, STARTING VALUES, mm: gap: a lot to a wall or a column; side: more beside the middle of a lot, so that it is wide enough next to a column or a wall (ARC-26: 2.7 m), and at a closed end of an aisle (ARC-27: 3.0 m);
    door: kept clear before a stair or a lift; wall: the walls of the ramp; out: how far past the building a basement of the app's own may run; strip: land kept beside a building for the ramp; line: between a ramp inside and the aisle beside it, for a line of columns */
-const CELLAR={gap:50,side:300,end:600,door:600,wall:150,least:2,out:30000,strip:6700,line:750,name:'Car park',/* lots laid out over those asked for, which a further stair then takes the place of (584-ai-site-8-cellar-stair.js) */spare:0,slope:[0.1,0.11,0.12]};
+const CELLAR={gap:50,side:300,end:600,door:600,wall:150,least:2,out:30000,strip:6700,line:750,name:'Car park',/* lots laid out over those asked for, which a further stair then takes the place of (584-ai-site-8-cellar-stair.js) */spare:0,/* an accessible lot is at most this much further from a lift than the nearest lot, when it goes where no second lot is lost */lone:15000,slope:[0.1,0.11,0.12]};
 const cellarHit=(a,b,g)=>a[0]<b[2]+g&&b[0]<a[2]+g&&a[1]<b[3]+g&&b[1]<a[3]+g;
 /* one floor. P: its clear outline, bad: what stands on it. Every line an aisle could take is tried, with the lots it gives on each side; then the set of aisles that gives the most, no lot taken twice.
    {lots:[{x,y,r}], ends:[{x,y,d}], aisles} */
