@@ -87,6 +87,9 @@ function kitFill(form,per0){const F=kitObj(form),G={guesses:[],notes:[]},guess=(
   G.under=kitUnderRead(F,note);
   G.look={...kitLookRead(look,storeys,note),facade:kitTxt(look.facade).toLowerCase(),colour:/^#[0-9a-f]{6}$/i.test(kitTxt(look.colour))?kitTxt(look.colour):'',wall:/^#[0-9a-f]{6}$/i.test(kitTxt(look.wall_colour))?kitTxt(look.wall_colour):'',front:['glass','bars','solid','louvre'].find(f=>f===kitTxt(look.balcony_front).toLowerCase())||'',crown:kitV(look.crown),crownH:kitInt(look.crown_height,500,40000),words:kitTxt(look.words,300)};if(!G.look.facade)guess('look','the look of the outside');
   return G}
+/* the numbers worked out before a home had its place give way to those of the homes as drawn: "57 of 2BR, 66 m²" stood beside 55 of them of 65 m² (30 Dec 2026) */
+function kitGuessDrawn(D){const T=D.G.types,m2=t=>{const h=D.homes[t.type];if(!h)return t.area;if(h.m2==null){const a=homeArea(kitHomeObjs(h,D.G.look,D.G.walls).base.filter(o=>o.t==='room'));h.m2=Math.round(a.in+a.balcony)}return h.m2},put=(at,f)=>{const g=D.gs.find(q=>q.at===at);if(g)g.say=f()};
+  T.filter(t=>!t.said&&D.homes[t.type]).forEach(t=>put('types.'+t.type+'.area',()=>`type ${t.type}: ${m2(t)} m², balcony counted`));put('types',()=>`the mix and the types: ${T.map(t=>`${t.type}, ${homeBedSay(t.beds)}, ${m2(t)} m²`).join('; ')}`);put('mix',()=>`how many of each: ${T.filter(t=>t.soft).map(t=>`${D.mix[t.type]||0} of ${t.type}`).join(', ')}`)}
 /* names in a list, each said once with how many there are */
 /* names in a row: A, B and C */
 const kitAnd=L=>L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L.join('');
