@@ -30,7 +30,7 @@ function aiFoldSince(pre){const s=AIK.step;if(!s||s.pre!==pre||s.tab!==curTab||s
 function aiKeepNow(p){if(AI.pending!==p)return false;const c=cmp&&cmp.snapId==null?cmp:null,d={p,tab:curTab,pid:S.pid,at:Date.now(),data:p.pre.data,who:aiDidWho(p),text:'',gone:'',far:p.far};try{Object.assign(d,aiDidSay(p,c))}catch(e){console.error(e);d.text=p.n+' change'+(p.n>1?'s':'')}
   p.hold=0;AIK.on=true;AIK.fix=0;let ok=false,why='';try{ok=aiAcceptTap()!==false&&AI.pending!==p}catch(e){console.error('keep',e);why=String(e&&e.message||e)}finally{AIK.on=false}
   /* it cannot stand (the rooms are locked, or something broke): no part of it stays */if(!ok){if(AI.pending===p){try{if(p.aicE)p.aicE.next=false;aiReject()}catch(e){console.error(e)}}toast(`The change from ${p.aicSay||'the AI'} did not go in, and your plan is as it was${why?': '+why:S.locked?': the rooms and walls are locked':''}.`);return false}
-  d.fix=AIK.fix;d.n=past.length;d.top=past[past.length-1];AIK.last=d;aiDidShow(d);return true}
+  d.fix=AIK.fix;d.n=past.length;d.top=past[past.length-1];/* mine: from here back to a whole design of this linked AI there is nothing on the plan but its own changes */{const w=AIK.last,e=p.aicE;d.mine=!!e&&(!!e.whole||!!w&&w.mine&&w.tab===d.tab&&w.p.aic===p.aic&&w.n===d.n-1&&past[w.n-1]===w.top)}AIK.last=d;aiDidShow(d);return true}
 /* the person's press of Accept said "changes kept" and what still clashes: here the bar says both */
 {const f=aiKeptSay;aiKeptSay=function(){if(!AIK.on)return f.apply(this,arguments);AIK.fix=svcClashN()}}
 /* is this change the last thing done to the plan on screen? Then one Undo takes back it and nothing else */

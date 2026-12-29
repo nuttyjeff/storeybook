@@ -45,7 +45,7 @@ $('#m-guide').addEventListener('click',e=>{e.stopPropagation();closePops();openG
 $('#guide-modal').addEventListener('click',e=>{const t=e.target.closest('[data-gs]');if(t){guideSec=t.dataset.gs;renderGuide();return}if(e.target.id==='guide-modal'||e.target.closest('[data-gclose]'))$('#guide-modal').hidden=true});
 $('#keys-modal').addEventListener('click',e=>{const t=e.target.closest('[data-km]');if(t){keysMode=t.dataset.km;renderKeys();return}if(e.target.id==='keys-modal'||e.target.closest('[data-kclose]'))$('#keys-modal').hidden=true});
 $('#b-save').addEventListener('click',()=>savePlan(false));
-$('#b-undo').addEventListener('click',undo);$('#b-redo').addEventListener('click',redo);$('#b-del').addEventListener('click',()=>deleteAction());
+/* by name at the press: later files add to both (694-ai-keeps.js) */$('#b-undo').addEventListener('click',()=>undo());$('#b-redo').addEventListener('click',()=>redo());$('#b-del').addEventListener('click',()=>deleteAction());
 $('#b-lock').addEventListener('click',()=>{checkpoint();S.locked=!S.locked;if(S.locked)[...sel].forEach(id=>{const o=byId(id);if(o&&isWallish(o))sel.delete(id)});syncLock();render();renderInspector();toast(S.locked?'Rooms locked. Clicks pass through to furniture.':'Rooms unlocked')});
 function syncLock(){const b=$('#b-lock');b.classList.toggle('on',S.locked);b.setAttribute('aria-pressed',String(S.locked));b.title=S.locked?'Unlock rooms and underlay (they are locked: nothing can move them)':'Lock rooms and underlay'}
 $('#pname').addEventListener('change',e=>{checkpoint();S.name=e.target.value.trim().slice(0,NAME_MAX)||'Untitled plan';e.target.value=S.name;renderTabs()});

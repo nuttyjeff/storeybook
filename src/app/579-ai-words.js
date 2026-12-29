@@ -292,7 +292,7 @@ function wordsNext(){const o=wordsPlanned();if(!o){if(wordsStripOn())wordsStrip(
   let must=0;try{must=archCheckRun().filter(i=>i.sev==='must').length}catch(e){}
   if(must)L.push({label:`Show the ${must} must-fix item${must>1?'s':''}`,run:()=>{const t=$('#tab-notes');if(t)t.click();try{drvRun()}catch(e){console.error(e)}}});
   L.push({label:'Hand it to the design team',run:()=>teamOpen()});
-  const m=wordsMsg(`Kept. Next, if you want: tap one, or type a change such as "add a meeting room" or "one more floor". Changes like these are made here for free.`,L.slice(0,4));m.next=true;if(wordsStripOn()){wordsStrip('next');return true}}
+  const m=wordsMsg(`${askOr('Kept. ','')}Next, if you want: tap one, or type a change such as "add a meeting room" or "one more floor". Changes like these are made here for free.`,L.slice(0,4));m.next=true;if(wordsStripOn()){wordsStrip('next');return true}}
 /* ---- the header: the built-in designer works with nothing connected (night job n1, slice 2) ----
    With no AI connected, a first tab "Built in, free" stands beside the three and is the one selected, with one line saying what it does. Choosing a
    provider tab shows that provider's own connect line, as before */

@@ -54,7 +54,7 @@ export async function cases(){const out=[],T=(id,name,ok,d)=>out.push({id,name,o
   T('order','the parts may come in any order; they bring their commands and put open plans right by their rules',b.here===Object.keys(whole).length&&b.cmds==='2 2 2 2'&&!/script/.test(b.kit)&&!errs(E).length,[b,errs(E)]);
   T('chapters','the number of tutorial chapters the app goes by is right',b.n,b);
   const c=E(()=>{newTab(blankPlan(),true);const r=aiRun([{do:'condominium',storeys:10,homes:40}]);return{err:r.err,floors:S.bld.levels.length,homes:(S.bld.homes||[]).length,iss:aiIssues([]).length,sheets:shWith(()=>shList(shCfg(),shModel())).length}});T('draw','a condominium is drawn with nothing wrong in it, and has its sheets',!c.err.length&&c.floors>=10&&c.homes>=4&&!c.iss&&c.sheets>5,c);
-  const s=E(w=>{newTab(blankPlan(),true);return[startNo(w),!!AI.pending]},'a condominium of 12 storeys with 4 homes a floor and a pool');T('words','a condominium in a sentence is drawn',s.join()==='true,true',s);
+  const s=E(w=>{P.aiAsk=true;newTab(blankPlan(),true);const r=[startNo(w),!!AI.pending];P.aiAsk=false;return r},'a condominium of 12 storeys with 4 homes a floor and a pool');T('words','a condominium in a sentence is drawn',s.join()==='true,true',s);
   /* code that holds a function still for a while and puts it back (476-team-agents.js) reaches the part, before and after it comes */
   const h=[E,fresh()].map(e=>e(()=>{const f=build3D;let n=0;build3D=()=>{n++};schedule3D;build3D();build3D=f;return[n,build3D===f]}));T('hold','a door that is held still for a while and put back is what it was',h.every(x=>x[0]===1&&x[1]),h);
   T('quiet','nothing was reported as an error',!errs(E).length,errs(E));return out}

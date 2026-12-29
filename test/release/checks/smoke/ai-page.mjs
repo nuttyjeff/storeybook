@@ -1,6 +1,8 @@
 /* smoke checks: the new assistant (src/app/586-ai-page.js) and linked AIs in it (587), which opens unless the address says ?newchat=0 (ai-page-old.mjs), and with ?aiconnector=1. Each one fails on the code before it.
    No AI takes part: the AI is a stand-in inside the page or on a made-up line, and no request leaves the browser */
 import fs from 'node:fs';import {ev,devFile,cutFile} from './_lib.mjs';
+/* these watch a change that waits, so they run with "Ask me before AI changes" on (694-ai-keeps.js) */
+export const askOn=/^(?:p-nc-strip-left|s-nc-ask|s-nc-part-p|s-nc-read-p|s-nc-lift-p|s-nc-key-p|s-nc-linked|s-nc-linked-ask|s-nc-unseen|s-nc-agents|s-nc-own)$/;
 const w=(pg,ms)=>pg.waitForTimeout(ms),base=()=>devFile().split(/[?#]/)[0].replace(/\.html.*$/,'.html');
 const T=(id,name,fn,o={})=>({id,name,open:{sample:false,viewport:{width:1440,height:900},...o},timeout:150000,run:async pg=>{const d={};pg.on('dialog',x=>x.accept().catch(()=>{}));try{if(!o.off)await go(pg,o);const ok=await fn(pg,d);d.errs=pg.errs.slice(0,3);d.ok=ok;return{pass:ok.every(Boolean)&&(o.noise||!pg.errs.length),detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,700);return{pass:false,detail:d}}}});
 /* q: what the address says. site: served from a made-up address, with a stand-in line; live: that site has the connector */

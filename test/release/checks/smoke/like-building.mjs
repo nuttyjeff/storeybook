@@ -1,6 +1,8 @@
 /* smoke checks: "a building like the CMPB, on this plot" (owner, 24 Dec 2026): the built-in assistant designs it with no AI, and the entrance of the civic look on a plot.
    Every plot here is made up; no map and no AI is asked. */
 import {ev,click} from './_lib.mjs';
+/* these watch a change that waits, so they run with "Ask me before AI changes" on (694-ai-keeps.js) */
+export const askOn=/^(?:s-like-plot|s-like-plot-phone|s-like-change|s-like-rooms)$/;
 const D={sample:false,viewport:{width:1440,height:900}},P={sample:false,phone:true},w=(pg,ms)=>pg.waitForTimeout(ms),SAY='Design a building like the new CMPB building in Singapore, on this plot.';
 const RECT=[[0,0],[150000,0],[150000,105000],[0,105000]],SIX=[[0,18000],[88000,0],[168000,22000],[176000,70000],[104000,128000],[14000,104000]],L=[[0,0],[150000,0],[150000,70000],[70000,70000],[70000,150000],[0,150000]],WEDGE=[[0,0],[170000,0],[60000,150000]],STRIP=[[0,0],[180000,0],[180000,34000],[0,34000]],SMALL=[[0,0],[56000,0],[56000,40000],[0,40000]];
 const wrap=f=>async(pg,...a)=>{const d={};try{const ok=await f(pg,d,...a);d.ok=ok;d.errs=pg.errs.slice(0,3);return{pass:[].concat(ok).every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);return{pass:false,detail:d}}};
