@@ -11,6 +11,8 @@ const type=async(pg,q,phone)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.
 const L250='An L-shaped office for 250 people on 3 floors with a car park of 40 cars on a site of 90 x 70 m, the road is on the bottom';
 const done=pg=>pg.waitForFunction(()=>{const W=window.__osp.aicWork();return W&&!/^(drawing|waiting|showing)$/.test(W.state)},null,{timeout:150000});
 const srv=f=>import(pathToFileURL(path.join(ROOT,'ai-connector',f)).href);
+/* these watch the change while it waits, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs and ai-now-roads.mjs */
+export const askOn=/^(?:s-brief-ask|s-brief-full|s-brief-kept|s-brief-late|s-brief-loop|s-brief-old|s-brief-seats-ai|s-brief-theirs|s-brief-whole)$/;
 export const checks=[
 T('s-brief-kept','Typed in the assistant and pressed Design it: the brief is kept with the plan, what was said apart from what was assumed. It is saved and opened with the file and survives Undo of the drawing; the count stands beside Accept and in Review, and opens the list',async(pg,d)=>{await type(pg,'A new office for 60 people, 3 storeys, site 60 x 40 m, height limit 20 m');await press(pg,'#iv-card [data-iv="design"]');await pg.waitForFunction(()=>window.__osp.aiCame(),null,{timeout:60000});await w(pg,500);await shot(pg,'own');
   d.a=await ev(pg,()=>{const o=window.__osp,M=o.briefMarkNow(),L=o.briefLines(o.S().agreed);return{said:L.filter(q=>q.by==='said').map(q=>q.text),as:L.filter(q=>q.by==='assumed').map(q=>q.text),M:[M.met,M.n],chip:(document.querySelector('#ai-bar [data-brief]')||{}).textContent,say:o.AI().log[o.AI().log.length-1].text.slice(-400)}});
