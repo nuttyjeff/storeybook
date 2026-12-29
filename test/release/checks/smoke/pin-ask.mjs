@@ -21,6 +21,8 @@ export const has=(pg,id)=>ev(pg,id=>!!window.__osp.byId(id),id);
 export const firstOf=(pg,re)=>ev(pg,re=>{const o=window.__osp.S().objs.find(q=>new RegExp(re).test((q.code||'')+' '+(q.name||'')));return o?{id:o.id,x:o.x,y:o.y,r:o.r||0}:null},re);
 export const accept=async pg=>{await ev(pg,()=>{const b=document.querySelector('#ai-pend [data-aip="accept"]')||document.querySelector('#ai-bar [data-ai="accept"]');b.click()});await pg.waitForTimeout(250)};
 export const lastAI=d=>d.log.filter(t=>t.startsWith('ai: ')).pop()||'';
+/* these watch the change while it waits, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs and ai-now-roads.mjs */
+export const askOn=/^(?:s-pin-ask-at|s-pin-ask-connected|s-pin-ask-export|s-pin-ask-floor|s-pin-ask-move|s-pin-ask-room|s-pin-ask-send|s-pin-ask-undo|s-pin-ask-which|s-pin-part)$/;
 export const checks=[
 T('s-pin-ask-place','A pin dropped with the Pin tool opens its comment; under the box the app shows the place it worked out (the room, the thing the pin is on, what is near) and a "Send to assistant" button; the pin is open and nothing is sent or changed by dropping it',async(pg,d)=>{d.e=await setup(pg,HAND);const desk=await firstOf(pg,'WS1470');
   await pg.click('.dock [data-tool="pin"]');const c=await ev(pg,([x,y])=>{const o=window.__osp,V=o.view(),r=document.querySelector('#plan').getBoundingClientRect();return[r.left+(x-V.x)*V.k,r.top+(y-V.y)*V.k]},[desk.x,desk.y]);await pg.mouse.click(c[0],c[1]);await pg.waitForTimeout(500);

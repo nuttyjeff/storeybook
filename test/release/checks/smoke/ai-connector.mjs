@@ -23,6 +23,8 @@ export const prop=async(pg,who,commands,o={})=>ask(pg,'propose_changes',{version
 /* a new change cannot be accepted for a moment (AIC_GUARD): this waits as a person who looks does */
 export const seen=pg=>pg.waitForFunction?pg.waitForFunction(()=>{const p=window.__osp.AI().pending;return!p||!(p.hold>Date.now())},null,{timeout:20000}).catch(()=>{}):w(pg,6500);
 export const hit=(pg,what)=>seen(pg).then(()=>ev(pg,what=>{const e=document.querySelector(`#ai-bar [data-ai="${what}"]`)||document.querySelector(`#ai-pend [data-aip="${what}"]`);e.click()},what)).then(()=>w(pg,250));
+/* the way without Accept: what an AI asked for is in the plan already. Anything that still waits is a fault */
+export const went=async pg=>{await w(pg,150);const p=await ev(pg,()=>window.__osp.AI().pending?String(window.__osp.AI().pending.aicSay||'a change'):'');if(p)throw new Error('still waits: '+p)};
 export const st=pg=>ev(pg,()=>{const o=window.__osp,S=o.S();return{pend:o.AI().pending?o.AI().pending.aicSay:'',q:o.AIC.q.map(e=>e.who.name),n:S.objs.length,rooms:S.objs.filter(q=>q.t==='room').map(q=>q.name),bar:(document.querySelector('#ai-bar')||{}).textContent||''}});
 /* everything a refused or undone change must leave as it was: the plan, the settings, the library and what this browser keeps */
 export const all=pg=>ev(pg,async()=>{const o=window.__osp,L={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);/* osk-from-osp: the app's own once-only note, written some seconds after it opens */if(!/^osk-tab|^osk-auto|^osk-from-osp|ailog/.test(k))L[k]=localStorage.getItem(k)}return{v:await window.__ver('read'),S:JSON.stringify([o.S().objs,o.S().bld.levels.length]),P:JSON.stringify(o.P()),lib:o.LIB?(typeof o.LIB==='function'?o.LIB():o.LIB).length:0,L}});
@@ -31,6 +33,8 @@ export const ROOM=(name,x,y=8000)=>({do:'room',name,x,y,w:4000,h:3000});
 
 /* ---- the server without wrangler: the parts that need no runtime of its own ---- */
 const srv=f=>import(pathToFileURL(path.join(ROOT,'ai-connector',f)).href);
+/* these watch the change while it waits, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs and ai-now-roads.mjs */
+export const askOn=/^(?:s-aic-card|s-aic-change|s-aic-design|s-aic-hostile|s-aic-limits|s-aic-lost|s-aic-nosize|s-aic-pins|s-aic-queue|s-aic-second|s-aic-undone)$/;
 export const checks=[
 T('s-aic-off','A copy opened from a file has no AI Connector, and nothing of it shows: Copy and paste is there as before, no connector tab, no button on a pin, nothing kept in the browser, no agent list',async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan(),true);document.querySelector('#b-ai').click()});await w(pg,500);await pg.click('#nc-who');
   d.r=await ev(pg,()=>{const o=window.__osp,p=document.querySelector('#ai-tabs [data-prov="paste"]');return{on:o.AIC_ON,paste:p.getBoundingClientRect().width>0,tab:!!document.querySelector('[data-aictab]'),box:!!document.querySelector('#aic-box'),keys:Object.keys(localStorage).filter(k=>/connector/.test(k)),pin:!!document.querySelector('[data-aicpin]'),words:/AI Connector/.test(document.body.innerText)}});
