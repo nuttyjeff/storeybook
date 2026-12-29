@@ -19,7 +19,7 @@ export async function link(root,fast){
 /* these look at a change that waits for Accept, so they run with "Ask me before AI changes" on. The rest run as the app comes: a change goes into the plan at once */
 /* the first line of an answer: the change is in the plan, or it shows and waits */
 const DREW=/^(?:Drawn as a preview|It is in the plan now, as one change)/;
-const ASK=new Set('withdraw one-call yours accept-told on-top'.split(' '));
+const ASK=new Set('withdraw one-call yours accept-told on-top dressed floors-time'.split(' '));
 export async function cases(root=ROOT){
   const L=await link(root),{E,call,prop,keep,drop,blank,design,brief}=L,out=[];
   const only=process.env.LINKED?process.env.LINKED.split(','):null,T=async(id,name,f,ok)=>{if(only&&!only.includes(id))return;E(v=>{P.aiAsk=v},!process.env.LINKED_NOW&&ASK.has(id));let d;try{d=await f()}catch(e){d='threw '+(e&&e.message||e)}let good=false;try{good=!!ok(d)}catch(e){}out.push({id,name,ok:good,d:JSON.stringify(d)});if(process.env.LINKED_LIVE)console.log(`${good?'ok  ':'FAIL'} ${id} ${good?'':String(JSON.stringify(d)).slice(0,+process.env.LINKED_LIVE||300)}`)},has=(b,n,q,fl)=>b.rooms.some(r=>r[1]===n&&(q==null||r[0]===q)&&(fl==null||r[2]===fl)),none=(b,re)=>!b.rooms.some(r=>re.test(r[1]));

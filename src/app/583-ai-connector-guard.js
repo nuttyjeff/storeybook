@@ -56,7 +56,7 @@ function aicLines(a,b,d){const F=new Map(),nb=levelNames(b.bld),na=levelNames(a.
 /* services put on floors that stand, with nothing taken away, moved or renamed and no floor or height changed: they were asked for after the building was accepted, and 38 parts on each floor
    made Accept ask twice for them. One press is enough (owner, 28 Dec 2026) */
 const aicSvcNew=o=>aicSvc(o)||!!o&&o.t==='item'&&!isSan(o)&&!isOpening(o)&&!isCol(o)&&!isBeam(o)&&shItemDisc(o).some(k=>/^(?:mech|plumb|fire|elec)$/.test(k));
-const aicSvcOnly=(a,b,d)=>d.neu.length>0&&!d.gone.length&&!d.chg.length&&!d.meta&&d.neu.every(v=>!v.nm&&aicSvcNew(v.o))&&a.bld.levels.length===b.bld.levels.length;
+/* a pot or a picture of StoreyBook's own that made way for a board is no loss to ask about twice; the change list still names it */const aicSvcOnly=(a,b,d)=>d.neu.length>0&&d.gone.every(v=>!v.nm&&fwMine(v.o))&&!d.chg.length&&!d.meta&&d.neu.every(v=>!v.nm&&aicSvcNew(v.o))&&a.bld.levels.length===b.bld.levels.length;
 function aicHot(a,b,d){if(aicSvcOnly(a,b,d))return[];const nb=levelNames(b.bld),na=levelNames(a.bld),gone=a.bld.levels.filter(l=>!b.bld.levels.some(q=>q.id===l.id)),out=new Map(),put=(at,t)=>{if(!out.has(at))out.set(at,t)},n=new Map();if(gone.length)put('off',`${gone.length===1?na[gone[0].id]:gone.length+' floors'} removed`);
   const L=aicLines(a,b,d);L.forEach(l=>{if(gone.some(g=>l.at==='f:'+g.id))return;if(l.off===1||l.big)put(l.at,l.text)});
   d.chg.forEach(v=>{if(v.nm||!/^(room|wall)$/.test(aicKindOf(v.o)))return;const at=v.at.replace(/^b:/,'f:');n.set(at,(n.get(at)||0)+1)});
