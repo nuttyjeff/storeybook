@@ -60,7 +60,7 @@ function unlFloorsSay(F){const out=[],A=F.filter(f=>!f.bas),b=S.bld,add=(who,h,t
   const top=F[F.length-1];kinds(['arch','struct','mech','facade'],'Heights, mm (floor to floor / ceiling / slab over it)',f=>`${fmt(aicR(f.row.ftf))} / ${fmt(aicR(f.ceil))} / ${fmt(aicR(f.row.slab))}`,true);
   const look=f=>wfName(wfAt(f.l,null)||facadeAt(b,f.l));kinds(['facade','arch'],'Outside look',f=>f.bas?'':look(f));
   {const L=A.flatMap(f=>f.R.filter(r=>r.r.facade&&wfName(r.r.facade)!==look(f)).map(r=>({f,r})));if(L.length)add(['facade'],'Rooms with an outside look of their own',[...unlBy(L.map(x=>[x,wfName(x.r.r.facade)]))].map(([k,X])=>`${k}: ${unlRoom(X)}`).join('; '))}
-  kinds(['arch'],'Ways out marked',f=>{const n=f.O.filter(o=>o.exit&&isOpening(o)).length,s=f.O.filter(isStairObj).length;return`${n} way${n===1?'':'s'} out and ${s} stair${s===1?'':'s'}`},true);
+  kinds(['arch'],'Ways out marked',f=>{const /* counted as the walk to an exit and rule ARC-02 count them (archExits, 469): two doors side by side are one way out */n=archExits({objs:f.O}).gr.length,s=f.O.filter(isStairObj).length;return`${n} way${n===1?'':'s'} out and ${s} stair${s===1?'':'s'}`},true);
   kinds(['struct'],'Columns and beams',f=>{const c=f.O.filter(isCol),B=f.O.filter(isBeam),sz=[...new Set(c.map(o=>`${aicR(o.w)}x${aicR(o.d)}`))].sort(),h=[...new Set(B.map(o=>aicR(o.h)))].sort((p,q)=>p-q);return`${c.length} columns${sz.length?` (${sz.slice(0,4).join(', ')})`:''}, ${B.length} beams${h.length?` (${h.slice(0,4).join(', ')} deep)`:''}`},true);
   const pl=(who,h,list,key,name,near)=>unlPlaces(F,list,key,name,near).slice(0,6).forEach(t=>add(who,h,t));
   pl(['struct','arch'],'Column',f=>f.O.filter(isCol),()=>'c',o=>`${aicR(o.w)} x ${aicR(o.d)}`);
