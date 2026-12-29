@@ -28,6 +28,8 @@ exports.parts={
   help:{say:'The guide and the tutorial',doors:{...d('ask','openGuide tutOpen tutStart exampleOpen'),...d('quiet','renderGuide tutSVG tutDraw')},also:['TUT_CH']},
   /* a drawing or a photo given to the assistant, and the tracing of walls from a floor plan under the page */
   imp:{say:'The reader for drawings and photos',needs:['plan'],doors:{...d('ask','aiImportStart aiTrace runDetect'),...d('wait','aiRefPhotos aiRefShots aiRefWebPhotos'),...d('after','aiImportTool aiFloorsFrom'),...d('quiet','aiImpUI aiImpHist')},roots:/^57[02]-ai/},
+  /* the timeline of versions (docs/versions.md). What makes and keeps the versions is in the main script (692-versions.js) */
+  vers:{say:'The timeline of versions',doors:{...d('ask','verOpen'),...d('quiet','verShut verMore')},files:/^693-versions/},
   /* the programme of requirements */
   prog:{say:'The programme',needs:['plan'],doors:{...d('ask','progOpen progEdit progBuild'),...d('wait','xlsxRead progImportBuf'),...d('after','progFromSheets'),...d('quiet','progUI')},roots:/^610-programme/},
   /* the plot from a map or a site plan, and a first building on it */
