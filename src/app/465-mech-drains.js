@@ -20,7 +20,7 @@ function dsStackMark(o,role){if(role==='main')return;o.stack=role;o.name='Draina
 const dsIsDrained=o=>{const t=svcTakes(o);return!!t&&t.includes('dr')&&!SVC_PLANT[o.code]};
 function dsDrainKind(o,R){const q=R.at(o.x,o.y);if(o.shape==='wc'||o.shape==='hjwc'||o.shape==='urinal'||(q&&q.kind==='wet'))return'toilet';return(q&&q.kind==='pantry')||o.shape==='sink'||o.shape==='hmsnk'?'sink':'toilet'}
 /* the storey of each level (1 for the first above ground, 0 and less below it), the two storeys the second stack takes, and how far up each stack goes */
-function dsStacks(){const L=S.bld.levels,i1=Math.max(0,L.findIndex(l=>l.kind!=='B')),A=dsEach(objs=>{const R=dsRooms(objs),k=new Set();objs.forEach(o=>{if(dsIsDrained(o))k.add(dsDrainKind(o,R))});return k}),
+function dsStacks(){const L=S.bld.levels,i1=Math.max(0,L.findIndex(l=>l.kind!=='B')),A=dsEach(objs=>{const R=dsRooms(objs),k=new Set();objs.forEach(o=>{if(dsIsDrained(o))k.add(dsDrainKind(o,R))});return k},true),
   no=i=>i-i1+1,wet=A.map((k,i)=>k.has('toilet')?no(i):0).filter(s=>s>=2),low=wet.includes(2)||wet.includes(3)?2:wet[0]||2,pair=[low,low+1],has=wet.some(s=>s>low+1),top=k=>Math.max(0,...A.map((q,i)=>q.has(k)?i:0));
   return{no,pair,main:has,top:{main:top('toilet'),second:L.length-1,sink:top('sink'),first:Math.max(0,i1-1)}}}
 /* the fittings of the floor above, by stack and then by place. Toilet drains from below the 2nd storey keep off the main and second stacks (SVC-D41) */

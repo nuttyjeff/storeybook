@@ -83,7 +83,9 @@ function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[
     /* a run that ends in or on another solid of its own system: a bend, a set, a branch, its riser */
     if(X.k==='run'&&(Y.k==='run'||Y.k==='set'||Y.k==='riser')&&svcFam(X.sys)===svcFam(Y.sys)&&X.ends.some(p=>Y.k==='run'&&Y.ends.some(q=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1)||svcCcIn(p,Y.PJ?{P:Y.PJ}:Y)))return true}
   return false}
-const svcCcIn=(p,Y)=>pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL);
+/* p in or on the outline of Y. Far from the box round it needs no measuring */
+const svcCcIn=(p,Y)=>!svcCcOut(p[0],p[1],Y.P)&&(pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL));
+function svcCcOut(x,y,P){const m=SVC_CLASH_TOL+1,n=P.length;let a=0,b=0,c=0,d=0;for(let i=0;i<n;i++){const q=P[i];if(q[0]>x+m)a++;if(q[0]<x-m)b++;if(q[1]>y+m)c++;if(q[1]<y-m)d++}return a===n||b===n||c===n||d===n}
 /* the overlap test: levels, outlines on plan, and for anything round the true distance between centre lines */
 /* a fitting (459-services-bends.js) is one solid made of slices: where the whole is near, each slice is tested */
 function svcCcHit(A,B){if(!A.parts&&!B.parts)return svcCcHit1(A,B);const T=SVC_CLASH_TOL;if(Math.min(A.z1,B.z1)-Math.max(A.z0,B.z0)<=T||Math.min(A.bb.x1,B.bb.x1)-Math.max(A.bb.x0,B.bb.x0)<=T||Math.min(A.bb.y1,B.bb.y1)-Math.max(A.bb.y0,B.bb.y0)<=T)return null;
