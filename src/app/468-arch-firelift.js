@@ -9,7 +9,7 @@
                                    of the lobby's door */
 const FLIFT={stair:5000,out:10000,door:550,/* the depth of the lift lobby in such a core, a starting value: with 3,600 the way was 5.3 m */lobby:3000};
 /* w: a row of cars, the lobby, a row of cars. The lobby between two rows is 3,000: a starting value */
-const LIFT_FACE={w:8200,car:2600};
+const LIFT_FACE={w:8200,car:2600,/* where the rows leave no plant room behind them: how deep the AHU room beside them is, so that the unit goes in end on in 2,600 */ahu:4350};
 const liftFace=(n,cd)=>n>=4&&Math.ceil(n/2)*2400+200<=cd;
 /* is there a plant room behind the two rows */
 const liftFaceBack=(n,cd)=>cd-Math.ceil(n/2)*2400-200>=1500;
