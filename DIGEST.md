@@ -2,6 +2,15 @@
 
 Newest first. One entry per unattended run.
 
+## 29 Dec 2026, 08:27 (Singapore), owner in the conversation
+
+- **Merged to main (not live): PR 111, the linked AI.** Services now or later, pictures of the plan, an Accept that stays, Undo that names what it takes back, fewer steps.
+- **Tested:** every group on this machine; the build layer (326) and the linked-AI group (165) again on the exact commit. GitHub did not test it. Speed counts on the owner's PC, which has not reported.
+- **Tried on the preview:** an eight-storey office on desktop, a barracks on an emulated phone, a stand-in for an AI. No errors. Not tried: a real AI, a real iPhone or iPad, Safari.
+- **Decided by the owner:** LF3, CP1 (car parks above ground unless a basement is asked for), AL2, AC2; doors start closed, glass doors, 10 MB limit, a speed and size study.
+- **Running:** condominiums, the app in parts, round four, the new layout, doors, the study.
+- **Open decisions: 0.**
+
 ## 28 Dec 2026, 02:25 (Singapore), night run
 
 **In one line:** nothing merged tonight so far; the 24 trial buildings were judged a third time, and four jobs are running towards the next merges to the preview.

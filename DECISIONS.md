@@ -4,43 +4,20 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **28 Dec 2026 · AL2. Alarm buttons in one-storey buildings over 400 m2.**
-  - **What it is.** SCDF's Table 6.3A, chosen by the owner for warehouses, schools and clinics, also covers offices, shops, factories and halls: a building of one storey with more than 400 m2 needs call points, the red buttons people press to sound the alarm.
-  - **Where it shows.** The buttons on the plan of such a building, the fire drawing, and Checks.
-  - **Why it came up.** The approval named three kinds of building only. For the others the app says that the table asks for them, and draws none.
-  - **A. Follow the table there too (recommended).** One rule for every kind of building. A one-storey cookhouse, mess hall, workshop, shop or office over 400 m2 gets a few buttons by its exits.
-  - **B. Leave it.** The app says it in words only; a consultant adds them by hand.
-  - **Cost, risk, changing later.** No floor area. Read by an AI, not by an engineer. One line to change.
-  - **Meanwhile.** B.
-- **28 Dec 2026 · AC2. Doors of accessible toilets open outward.**
-  - **What it is.** The door of a toilet for wheelchair users. Today it opens inward, except where the room also has a shower.
-  - **Where it shows.** The accessible toilet on every floor plan, in 3D, and in Checks.
-  - **Why it came up.** The coder of the accessible showers read BCA's Code on Accessibility 2025, cl. 5.8.1.1: such a door opens outward or slides. A person who falls behind an inward door blocks it. No rule in use says so.
-  - **A. Make it a rule (recommended).** New buildings get a door that opens outward. It swings into the corridor, so the app keeps the way past it clear or says so. The exact words are quoted in the rule file first.
-  - **B. Leave it.** Doors stay as they are; a consultant changes them by hand.
-  - **Cost, risk, changing later.** No floor area. StoreyBook has no sliding door for this yet. Read by an AI, not by a professional. One rule to take out again; older plans get a note only.
-  - **Meanwhile.** B.
-- **28 Dec 2026 · LF3. One lift in small, low buildings.**
-  - **What it is.** The office standard chosen on 27 Dec asks for at least two lifts in every building, also a small one.
-  - **Where it shows.** The core on every floor plan, and how much floor is left for desks.
-  - **Why it came up.** In the new round of 24 trial buildings, an office for 40 people went from 23 desks to 10 with two lifts, and drew 38 with one stair and one lift. A headquarters for 60 people on two storeys gives about half its floor to core and corridor.
-  - **A. One lift when the building has up to 3 storeys and up to 100 people (recommended).** Small offices keep their desks. When that lift is being serviced, people take the stairs, and a wheelchair user cannot go up.
-  - **B. Two everywhere, as now.** Always a spare. Small offices lose floor; the app says how much.
-  - **Cost, risk, changing later.** The limits 3 and 100 are starting values of StoreyBook, not a rule from a code. One line to change, and a brief that names a number of lifts always wins.
-  - **Meanwhile.** B.
-- **28 Dec 2026 · CP1. Cars under a building decide where the columns stand.**
-  - **What it is.** The columns of a building go straight down into its basement. Lines set for desks leave few places for cars.
-  - **Where it shows.** Basements with parking, and the columns of every floor above.
-  - **Why it came up.** An office that asked for 40 cars in its basement got 18, one that asked for 100 got 9.
-  - **A. Columns follow the cars when parking under the building is asked for (recommended).** Far more cars fit. The offices above get slightly different column lines and may lose a few desks; the app says so.
-  - **B. Columns follow the offices.** The floors above stay as they are, and the app says how many cars did not fit.
-  - **Cost, risk, changing later.** Only new buildings with cars under them. A structural engineer confirms the spans either way. Can be switched back.
-  - **Meanwhile.** A is being built on a work branch, so that the difference can be shown.
+None.
 
 ## Answered
 
-- **29 Dec 2026 · App script size limit, 10 MB.** "raise app limit to 10mb" (owner). The gate's limit on the main script is 10,240 KB from now on, in `test/release/checks/build.mjs` (row b7). It replaces the 5 MB of 21 Dec 2026.
-- **29 Dec 2026 · Doors.** The owner: doors start closed, and there is a glass door. So a door starts shut in 3D, Building and Walk, and opens as you walk up to it (E, a click or a tap opens and shuts it too); each door is Timber or Glass in Details. The planner draws glass at the way in of an office and in glass walls only: a starting choice, not a rule.
+- **29 Dec 2026 · SZ1. What the 10 MB limit counts.** Asked: 10 MB for the whole app, with the main file held at today's 3.9 MB and then brought down to about 2 MB, or 10 MB for the main file alone. The owner: "ok" to the first. So: main script and all parts together at most 10,240 KB; the main script at most 3,930 KB, lowered as parts are split off, aim 2,000 KB; any one part at most 1,000 KB.
+- **29 Dec 2026 · Doors start closed.** The owner: "when we have doors drawn in, can we have them start off as closed instead of open?" Taken for 3D, Building and Walk. The floor plan keeps the usual door symbol, the leaf with its swing. Taken meanwhile, can be undone: in Walk a door opens as you walk up to it, and a click still opens or shuts it.
+- **29 Dec 2026 · Glass doors.** The owner: "do we have an option for glass doors? i realised all our doors are timber." The Library has two (1,000 and 1,800 wide). To come: Timber or Glass as a choice on any door, and glass where the app draws an entrance or a glass-walled room.
+- **29 Dec 2026 · App limit 10 MB.** The owner: "raise app limit to 10mb" (it was 5 MB). The main script may be up to 10,240 KB. The work that loads parts later goes on, as the owner asked in the same message for a faster, smaller app.
+- **29 Dec 2026 · Speed and size.** The owner: "we have to take a step back and see how we can optimise the app for speed and app size, loading times, etc." A study with measurements first, then the changes in order of what a person gains.
+
+- **29 Dec 2026 · LF3. One lift in small, low buildings.** "One lift" (recommended): up to 3 storeys and up to 100 people, one lift. Starting values of StoreyBook, not from a code; a number in the brief wins; the lifts the law asks for are always drawn.
+- **29 Dec 2026 · CP1. Cars and columns.** Not the recommended option. The owner: "typically no basement parking - carparks are usually above ground or a seperate multi storey carpark. if a basement carpark is needed. follow the columns straight down and see how many carparks we can put in the basement". So: a request for parking that does not say where gets it above ground, on the site or in a separate multi-storey car park; never a basement unless one is asked for. With a basement car park, the columns of the floors above go straight down, and the app fits as many cars as it can between them and says how many. The work that moved columns for cars is taken out.
+- **29 Dec 2026 · AL2. Alarm buttons in one-storey buildings over 400 m2.** "Draw them" (recommended): SCDF's Table 6.3A for offices, shops, factories and halls too. Read by an AI, not by a fire engineer.
+- **29 Dec 2026 · AC2. Doors of accessible toilets.** "Open outward" (recommended): a rule for new buildings, with the clause quoted (BCA Code on Accessibility 2025, cl. 5.8.1.1). The way past the door is kept clear, or the app says it is not. Older plans get a note only. Read by an AI, not by a professional.
 - **27 Dec 2026 · AC1. An accessible shower wherever there are showers.** "yes" (recommended): TOI-11 approved for use, the owner's to change. A qualified person should confirm it for barracks. Read by an AI, not by a professional.
 - **27 Dec 2026 · RU2. Eighteen more fire rules, FIR-24 to FIR-41.** "All 18" (recommended): approved for use, the owner's to change, rule by rule. Barracks keep 4.2 m2 a person. Read by an AI, not by an engineer. Text and sources: `docs/rules-drafts/fire-second.md`.
 - **27 Dec 2026 · RU3. SCDF's table or its explanation.** "The table" (recommended): SVC-D44, D45 and D46 follow Table 6.3A. A qualified person should confirm it.
