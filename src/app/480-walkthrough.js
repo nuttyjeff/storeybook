@@ -21,15 +21,15 @@ function walkStart(opt){
   WALK.edgeSaid=null;sel.clear();renderInspector();build3D();walkResolve(WALK.pos);walkOnFloor(WALK.pos);
   /* the message that asked where to stand has been answered */$('#toast').hidden=true;$('#walk-hud').hidden=false;$('#walk-map').hidden=false;$('#main').classList.add('walking');$('#v3-top').style.display='none';$('#v3-persp').style.display='none';$('#v3-pov').style.display='';$('#v3-pov').textContent=WALK.third?'1st person':'3rd person';walkWho();mapBuild();$('#v3-walk').classList.add('on');$('#v3-walk').textContent='Exit walk';$('#b-walk').classList.add('on');updateHint();walkHud();
 }
-function walkStop(silent){WALK.roof=false;
+function walkStop(silent){WALK.roof=false;drWalkEnd();
   WALK.on=false;WALK.keys.clear();WALK.joy=null;if(T3&&T3.controls)T3.controls.enabled=true;{const jy=$('#joy');if(jy)jy.hidden=true}if(document.pointerLockElement)document.exitPointerLock();
   $('#walk-hud').hidden=true;$('#walk-map').hidden=true;$('#main').classList.remove('walking');$('#walk-tip').hidden=true;$('#v3-top').style.display='';$('#v3-persp').style.display='';$('#v3-pov').style.display='none';walkWho();if(T3&&T3.avatar)T3.avatar.visible=false;$('#v3-walk').classList.remove('on');$('#v3-walk').textContent='Walk';$('#b-walk').classList.remove('on');
   if(T3&&!silent){T3.controls.enabled=true;T3.camera.fov=45;T3.camera.updateProjectionMatrix();build3D();frame3D('persp')}else if(T3){T3.controls.enabled=true;T3.camera.fov=45;T3.camera.updateProjectionMatrix()}
   updateHint();
 }
 function walkHud(){const h=$('#walk-hud');if(!h)return;const locked=!!document.pointerLockElement;
-  if(TOUCH){const lift=liftHere();h.innerHTML='<b>Walkthrough</b> left stick to walk · drag the view to look · tap a door to open it'+(lift?'<div class="row" style="justify-content:center;margin-top:6px;gap:8px"><button class="btn sm" type="button" data-lift="1">▲ Floor up</button><button class="btn sm" type="button" data-lift="-1">▼ Floor down</button></div>':'');WALK.hudLift=!!lift;return}
-  h.innerHTML=`<b>Walkthrough</b> ${locked?'Move the mouse to look around':'Click the view to look with the mouse'} · <span class="kbd">W A S D</span> move · <span class="kbd">Shift</span> run · <span class="kbd">Space</span> jump · <span class="kbd">E</span> open or close a door or lift · <span class="kbd">V</span> ${WALK.third?'first':'third'} person · <span class="kbd">C</span> walls ${WALK.collide?'solid':'walk-through'} · <span class="kbd">Esc</span> ${locked?'shows the cursor, again to exit':'exits'}`}
+  if(TOUCH){const lift=liftHere();h.innerHTML='<b>Walkthrough</b> left stick to walk · drag the view to look · doors open as you walk up · tap one to open or shut it'+(lift?'<div class="row" style="justify-content:center;margin-top:6px;gap:8px"><button class="btn sm" type="button" data-lift="1">▲ Floor up</button><button class="btn sm" type="button" data-lift="-1">▼ Floor down</button></div>':'');WALK.hudLift=!!lift;return}
+  h.innerHTML=`<b>Walkthrough</b> ${locked?'Move the mouse to look around':'Click the view to look with the mouse'} · <span class="kbd">W A S D</span> move · <span class="kbd">Shift</span> run · <span class="kbd">Space</span> jump · <span class="kbd">E</span> open or shut a door or lift · <span class="kbd">V</span> ${WALK.third?'first':'third'} person · <span class="kbd">C</span> walls ${WALK.collide?'solid':'walk-through'} · <span class="kbd">Esc</span> ${locked?'shows the cursor, again to exit':'exits'}`}
 /* doors swing towards open or shut a little each frame */
 function doorsAnimate(){if(!T3)return false;let moving=false;/* eased by the clock, not by the frame: a door takes the same time to swing on a slow graphics card as on a fast one (it used to move 18% of the way per frame, so at 3 frames a second a lift door took over six seconds and kept the view redrawing) */const now=performance.now(),dt=T3.doorMoving?Math.min(1000,Math.max(1,now-(T3.doorT||now))):16.7,K=1-Math.pow(0.82,dt/16.7);T3.doorT=now;Object.entries(T3.doorPiv).forEach(([id,piv])=>{const ds=T3.doorState[id];if(!ds)return;const tg=ds.open?Math.PI/2:0;if(Math.abs(ds.a-tg)<0.002)return;moving=true;ds.a+=(tg-ds.a)*K;if(Math.abs(ds.a-tg)<0.01)ds.a=tg;piv.forEach(q=>q.pv.rotation.y=-q.dir*ds.a)});
   Object.entries(T3.liftPiv).forEach(([id,lp])=>{const ds=T3.doorState[id];const tg=ds&&ds.open?1:0;if(ds&&ds.s==null)ds&&(ds.s=tg);const cur=ds?ds.s:0;if(Math.abs(cur-tg)<0.002)return;moving=true;const nv=cur+(tg-cur)*K,v=Math.abs(nv-tg)<0.01?tg:nv;if(ds)ds.s=v;lp.left.position.x=(lp.lx-v*lp.slide)*0.001;lp.right.position.x=(lp.rx+v*lp.slide)*0.001});T3.doorMoving=moving;return moving}
@@ -41,7 +41,7 @@ function doorCols(){const out=[];if(!T3)return out;S.objs.forEach(o=>{if(o.t!=='
 function walkTarget(){const f=[-Math.sin(WALK.yaw),-Math.cos(WALK.yaw)];let best=null;
   S.objs.forEach(o=>{if(o.t!=='item'||!(/^door/.test(o.shape)||o.shape==='lift')||!visible(o))return;/* a lift is reached at its doors, not its middle: measured from the middle, a deep lift car (2.5 m in generated buildings) was out of reach from the lobby */const at=o.shape==='lift'?toW(o,[[0,o.d/2-100]])[0]:[o.x,o.y];const dx=at[0]-WALK.pos[0],dy=at[1]-WALK.pos[1],d=Math.hypot(dx,dy);if(d>2200)return;const dot=d<1?1:(dx*f[0]+dy*f[1])/d;if(dot<0.4&&d>800)return;const sc=d*(1.7-dot);if(!best||sc<best.sc)best={o,sc}});return best?best.o:null}
 function walkInteract(){const o=walkTarget();if(!o)return toast('Nothing to open within reach. Walk up to a door or lift and look at it.');const isLift=o.shape==='lift';
-  const ds=T3.doorState[o.id]||(T3.doorState[o.id]=isLift?{open:false,s:0}:{open:true,a:Math.PI/2});ds.open=!ds.open;if(!ds.open)walkResolve(WALK.pos);
+  let ds;if(isLift){ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:false,s:0});ds.open=!ds.open}else ds=drPress(o);if(!ds.open)walkResolve(WALK.pos);
   if(isLift)toast(ds.open?'Lift doors opening':'Lift doors closing')}
 /* keep the walker out of walls and furniture */
 function walkResolve(p){
@@ -96,7 +96,7 @@ function walkStep(){if(TOUCH&&WALK.on&&!!liftHere()!==!!WALK.hudLift)walkHud();
   let f=0,r=0;if(K.has('w')||K.has('arrowup'))f++;if(K.has('s')||K.has('arrowdown'))f--;if(K.has('d'))r++;if(K.has('a'))r--;if(WALK.joy){f+=WALK.joy.f;r+=WALK.joy.r}
   if(f||r){T3.walkMoved=now;if(T3.fullDpr>1&&!T3.lowDpr&&T3.renderer){T3.lowDpr=true;T3.renderer.setPixelRatio(1)}
     const L=Math.hypot(f,r),fx=-Math.sin(WALK.yaw),fy=-Math.cos(WALK.yaw),rx=Math.cos(WALK.yaw),ry=-Math.sin(WALK.yaw),sp=walkPace(K.has('shift'),(fx*f+rx*r)/L,(fy*f+ry*r)/L)*dt*(WALK.joy&&!K.size?Math.min(1,L):1);
-    const mx=(fx*f+rx*r)/L*sp,my=(fy*f+ry*r)/L*sp;const n=Math.max(1,Math.ceil(Math.hypot(mx,my)/(WALK.R/3)));
+    const mx=(fx*f+rx*r)/L*sp,my=(fy*f+ry*r)/L*sp;/* a shut door on the way opens (494-doors.js) */drWalk(mx,my);const n=Math.max(1,Math.ceil(Math.hypot(mx,my)/(WALK.R/3)));
     for(let i=0;i<n;i++){const pp=WALK.pos.slice();WALK.pos[0]+=mx/n;WALK.pos[1]+=my/n;walkResolve(WALK.pos);
       const gz0=WALK.gz||0;if(walkStairs(pp,gz0))break;/* above the ground, the edge of the floor (480-walk-edge.js) */if(walkEdge(pp,WALK.pos))walkEdgeSay();
       /* a step up or down of more than a riser is a wall or a drop: walk back */const g=walkGround(WALK.pos);if(Math.abs(g-gz0)>320){WALK.pos=pp;break}WALK.gz=g}}

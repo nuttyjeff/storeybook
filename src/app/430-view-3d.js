@@ -421,7 +421,7 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
     }else if(/^door/.test(shp)){
       /* each leaf hangs on a pivot at its hinge, so walkthrough can swing it open and shut */
       const dm=mat(o.col||(dark?'#b08a63':'#c9a37b'),{__hl:0.35});const leaves=shp==='door2'?[{hx:-hw,dir:1,len:hw},{hx:hw,dir:-1,len:hw}]:[o.flip?{hx:hw,dir:-1,len:w}:{hx:-hw,dir:1,len:w}];
-      const ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:true,a:Math.PI/2});const piv=[];
+      const ds=drState(o.id);const piv=[];
       leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);if(isGlassDoor(o))glassLeaf(o,pv,me,L,dh,{THREE,mat,s,dark});pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir})});
       T3.doorPiv[o.id]=piv;
     }else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);

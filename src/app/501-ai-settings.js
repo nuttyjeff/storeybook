@@ -28,6 +28,7 @@ const AI_SETS=[
   {k:'seats',on:'item',t:'num',lo:0,hi:5000,whole:true,f:'seats',say:'how many it seats'},
   {k:'rate',on:'item',t:'num',lo:0,hi:1e9,f:'rate',say:'price of one, only as the person gives it'},
   {k:'exit',on:'door, stair',t:'yes',f:'exit',say:'a way out of the building'},
+  {k:'glass',on:'door',t:'yes',put:(o,v)=>drGlass(o,v),say:'a glass door; false makes it timber'},
   {k:'text',on:'text',t:'text',n:120,f:'text',say:'the words'},
   {k:'size',on:'text',t:'num',lo:100,hi:20000,f:'size',say:'height of the letters, mm'},
   {k:'entitlement',on:'room',t:'text',n:20,put:(o,v)=>{const k=v.replace(/\s+/g,''),M=migMap();if(!k||/^auto$/i.test(k)){delete o.ent;return}if(/^none$/i.test(k)){o.ent='none';return}const q=[...M.keys()].find(x=>x.toLowerCase()===k.toLowerCase());if(!q)throw new Error(`no rank ${k.slice(0,20)}: there is ${[...M.keys()].join(', ')}, or none`);o.ent=q},say:'rank code for the entitlement check, or none'},

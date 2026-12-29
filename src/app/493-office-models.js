@@ -2,7 +2,7 @@
    Library items added with the sample office (22 Dec 2026), so that a glass partition has a glass door in it, a desk reads as a workplace and a toilet as a
    toilet. They are ordinary items: codes DG... (a door like any other, so walls open for it, escape routes go through it and the schedule counts it), MN27 and
    WCC... (a WC like any other, so pipes connect to it). The sizes are drawing defaults, not product sizes and not from a code. */
-const isGlassDoor=o=>/^DG\d/.test(o.code||''),isCubicle=o=>/^WCC\d/.test(o.code||'');
+const isGlassDoor=o=>/^DG\d/.test(o.code||'')||o.glass===true,isCubicle=o=>/^WCC\d/.test(o.code||'');
 /* one leaf: the timber slab becomes a pane, with a metal edge all round and a pull handle */
 function glassLeaf(o,pv,slab,L,dh,K){const{THREE,mat,s,dark}=K,fr=mat(o.col||(dark?'#2b3138':'#3a434c'),{__hl:0.35}),w=L.len-10,at=v=>L.dir*(v+5);
   slab.material=mat('#a9d3ea',{transparent:true,opacity:0.3,roughness:0.08,metalness:0.1,depthWrite:false});slab.scale.z=0.3;slab.castShadow=false;slab.renderOrder=2;
