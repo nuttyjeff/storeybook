@@ -4,17 +4,11 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-- **29 Dec 2026 · SZ1. What the 10 MB limit counts.**
-  - **What it is.** The limit on the app's size, raised today from 5 to 10 MB. The app is one main file, which must arrive before the first click works, and eight smaller parts that load later.
-  - **Where it shows.** Only in how long the app takes to open, most of all on a phone.
-  - **Why it came up.** The speed study tried a main file of about 10 MB: on a slow phone line the app answered after 28 seconds, against 8.5 today.
-  - **A. 10 MB for everything together, and a tight limit of its own for the main file (recommended).** The main file may not grow past today's 3.9 MB, and comes down to about 2 MB as more parts are split off. The app can still double in features.
-  - **B. 10 MB for the main file, as set now.** No work on splitting is forced; the app may get slower to open without anyone noticing.
-  - **Cost, risk, changing later.** No cost. With A, a coder sometimes has to split something off before adding more. One line to change.
-  - **Meanwhile.** B is in the test, and the splitting goes on.
+None.
 
 ## Answered
 
+- **29 Dec 2026 · SZ1. What the 10 MB limit counts.** Asked: 10 MB for the whole app, with the main file held at today's 3.9 MB and then brought down to about 2 MB, or 10 MB for the main file alone. The owner: "ok" to the first. So: main script and all parts together at most 10,240 KB; the main script at most 3,930 KB, lowered as parts are split off, aim 2,000 KB; any one part at most 1,000 KB.
 - **29 Dec 2026 · Doors start closed.** The owner: "when we have doors drawn in, can we have them start off as closed instead of open?" Taken for 3D, Building and Walk. The floor plan keeps the usual door symbol, the leaf with its swing. Taken meanwhile, can be undone: in Walk a door opens as you walk up to it, and a click still opens or shuts it.
 - **29 Dec 2026 · Glass doors.** The owner: "do we have an option for glass doors? i realised all our doors are timber." The Library has two (1,000 and 1,800 wide). To come: Timber or Glass as a choice on any door, and glass where the app draws an entrance or a glass-walled room.
 - **29 Dec 2026 · App limit 10 MB.** The owner: "raise app limit to 10mb" (it was 5 MB). The main script may be up to 10,240 KB. The work that loads parts later goes on, as the owner asked in the same message for a faster, smaller app.
