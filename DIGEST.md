@@ -2,6 +2,19 @@
 
 Newest first. One entry per unattended run.
 
+## 30 Dec 2026, 02:23 (Singapore), night run
+
+**In one line:** nothing merged; most of 6.1.0 is now joined on a work branch, and two parts are still being finished.
+
+- **No new features (owner, 29 Dec).** Tonight is 6.1.0 only. No AI service was called.
+- **Joined:** condominiums, doors, school, riser and drainage fixes, planner speed, basement car parks, barracks, the faults found by comparing 6.0.0 and 6.1.0 step by step (44 on a desktop, 25 by touch).
+- **Tested on the joined code:** the 11 node test groups that match the changes pass. Basement car parks failed once on a busy machine and passed 17 of 17 alone; the other ten were not run again after the barracks fix. Not run yet: the full test, the preview, a real Claude.
+- **Office toilets (owner's report):** cubicles and sinks however the office was drawn. Built, checked by someone else, pictures sent. Still being checked: walking into a cubicle.
+- **Still being checked:** AI changes without Accept, and the timeline of versions.
+- **Slower than 6.0.0, known:** planning a 60-person office takes about 10 s of computer time, was about 2; a camp with a hall for 300 about 70 s, was 18.
+- **Not tested by GitHub:** local tests only until 1 January, as the owner chose.
+- **Decisions open: 1.** How strongly to warn when a drain passes over a comms or server room (DR1).
+
 ## 29 Dec 2026, 08:27 (Singapore), owner in the conversation
 
 - **Merged to main (not live): PR 111, the linked AI.** Services now or later, pictures of the plan, an Accept that stays, Undo that names what it takes back, fewer steps.
