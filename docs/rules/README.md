@@ -6,7 +6,7 @@ For the discipline specialists in StoreyBook's AI assistant: architecture, elect
 
 | File | Rules in use | Not read |
 |---|---|---|
-| architecture.md | 96 | 1 |
+| architecture.md | 97 | 1 |
 | electrical-security.md | 54 | 1 |
 | mechanical.md | 55 | 3 |
 | civil-structural.md | 70 | 0 |
