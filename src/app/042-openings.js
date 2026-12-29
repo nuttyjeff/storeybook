@@ -42,8 +42,6 @@ function doorFit(o){if(!doorSlides(o))return o;const b=doorBeside(o);if(b[0]<o.w
 const doorNoRoom=o=>{if(!doorSlides(o))return'';const b=doorBeside(o)[0];return b>0&&b<o.w-60?`its leaf is ${fmt(o.w)} wide and there is ${fmt(b)} of wall beside the opening for it`:''};
 /* the room it takes to stand in front of it is only what swings or folds out; a leaf on the face of the wall keeps the wall beside it free */
 function doorZone(o){const w=o.w,d=doorT(o),k=o.flip?-1:1,z=[],l=doorLeaf(o);if(l==='slide')z.push(rectP(k>0?-w*1.5:-w/2,d/2,k>0?w/2:w*1.5,d/2+60));if(l==='fold')z.push(rectP(-w/2,d/2,w/2,d/2+w/doorLeaves(o)));if(l&&o.cf>0)z.push(rectP(-w/2,d/2,w/2,d/2+o.cf));return z}
-/* a sliding door stands shut, as its symbol shows it; a swing door stands open, as its symbol does */
-const doorStart=o=>doorLeaf(o)?{open:false,a:0}:{open:true,a:Math.PI/2};
 /* its library name and code once it is not the size, or the kind, of its library item */
 const doorName=(k,w,glass)=>`${glass&&DOOR_KIND[k].g||DOOR_KIND[k].n} ${Math.round(w)}`,doorCode=(k,w,glass)=>(glass?k==='single'||k==='double'?'DG':DOOR_KIND[k].c==='SLD'?'SLG':DOOR_KIND[k].c+'G':DOOR_KIND[k].c)+Math.round(w);
 /* a name the app gave it, and not one a person typed */

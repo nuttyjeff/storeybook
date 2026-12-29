@@ -24,7 +24,7 @@ function bldRepeat(w,group){const T=window.THREE,ids=T3.bldIds||new Set(),list=b
   if(!T3.bldBox)T3.bldBox=[];T3.bldBox.push([group,box]);T3.bldIds=ids;bldPrune(w.g)}
 /* called before every picture is drawn, whichever camera it is for: the rooms no window looks into are drawn only from within the building, or when it is cut open */
 function bldInside(cam){if(!T3||!T3.bldIn||!T3.bldIn.length)return;const v=new T3.THREE.Vector3(),near=/* cut across, as while it rises out of the ground (296-map-ground.js) */!!(T3.renderer&&T3.renderer.clippingPlanes.length)||T3.bldBox.some(([g,b])=>{v.setFromMatrixPosition(cam.matrixWorld);g.worldToLocal(v);return b.distanceToPoint(v)<BLD_REP.near});T3.bldIn.forEach(m=>{m.visible=near})}
-/* what of a floor can be seen from outside. The floor as a plan of cells: full-height walls stop the eye; windows, doors (they stand open) and a wall of glass do not. From every direction
+/* what of a floor can be seen from outside. The floor as a plan of cells: full-height walls stop the eye; windows, doors (somebody may open them) and a wall of glass do not. From every direction
    the eye goes in from the open air until a wall stops it, and what it passed is seen, with two cells round it. Height is left out, so more is taken for seen than is.
    Returns {hid: the pieces nobody sees, inn(x,z): is this point well within the outline} */
 function repSeen(list,inv,lid,T){const c0=BLD_REP.cell,b=lid.plates.flatMap(p=>p);if(!b.length)return null;const q=bboxPts(b),x0=q.x0/1000-1,z0=q.y0/1000-1,W0=(q.x1-q.x0)/1000+2,H0=(q.y1-q.y0)/1000+2,c=Math.max(c0,Math.sqrt(W0*H0/6e5)),W=Math.ceil(W0/c),H=Math.ceil(H0/c),IN=new Uint8Array(W*H),WALL=new Uint8Array(W*H),SEEN=new Uint8Array(W*H);

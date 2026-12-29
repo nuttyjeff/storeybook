@@ -426,11 +426,11 @@ function build3D(tg,opts){/* while a batch of AI commands runs the drawing waits
         box(-hw,-dd/2,hw,dd/2,y0,y0+fw,fr);box(-hw,-dd/2,hw,dd/2,y1-fw,y1,fr);box(-hw,-dd/2,-hw+fw,dd/2,y0,y1,fr);box(hw-fw,-dd/2,hw,dd/2,y0,y1,fr);
         if(w>2000){const n=Math.ceil(w/1500);for(let k=1;k<n;k++){const x=-hw+k*w/n;box(x-fw/2,-dd/2,x+fw/2,dd/2,y0,y1,fr)}}}
     }else if(/^door/.test(shp)&&doorLeaf(o)){/* sliding, pocket, folding, or no door at all: 496-openings.js */
-      const ds=T3.doorState[o.id]||(T3.doorState[o.id]=doorStart(o)),piv=doorModel(o,{THREE,g,mat,s,dark,H:openV(o)[1]});piv.forEach(q=>q.mv(ds.a/(Math.PI/2)));T3.doorPiv[o.id]=piv;
+      const ds=drState(o.id),piv=doorModel(o,{THREE,g,mat,s,dark,H:openV(o)[1]});piv.forEach(q=>q.mv(ds.a/(Math.PI/2)));T3.doorPiv[o.id]=piv;
     }else if(/^door/.test(shp)){
       /* each leaf hangs on a pivot at its hinge, so walkthrough can swing it open and shut */
       const dm=mat(o.col||(dark?'#b08a63':'#c9a37b'),{__hl:0.35});const leaves=shp==='door2'?(p=>[{hx:-hw,dir:1,len:p[0]},{hx:hw,dir:-1,len:p[1]}])(o.flip?doorParts(o).reverse():doorParts(o)):[o.flip?{hx:hw,dir:-1,len:w}:{hx:-hw,dir:1,len:w}];
-      const ds=T3.doorState[o.id]||(T3.doorState[o.id]={open:true,a:Math.PI/2});const piv=[];
+      const ds=drState(o.id);const piv=[];
       leaves.forEach(L=>{const pv=new THREE.Group();pv.position.set(L.hx*s,0,(hd-20)*s);g.add(pv);const dh=o.full?openV(o)[1]-10:Math.max(600,num(o.h,2100)||2100);const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,L.len-10)*s,dh*s,40*s),dm);me.position.set(L.dir*L.len/2*s,dh/2*s,0);me.castShadow=true;me.receiveShadow=true;pv.add(me);if(isGlassDoor(o))glassLeaf(o,pv,me,L,dh,{THREE,mat,s,dark});pv.rotation.y=-L.dir*ds.a;piv.push({pv,dir:L.dir});if(T3.fw&&!sub)fwLeaf(o,pv,L,dh,{THREE,mat,s,dark})});if(T3.fw&&!sub)fwFrame(o,g,{THREE,mat,s,dark});
       T3.doorPiv[o.id]=piv;
     }else if(FEAT.shapes[shp])FEAT.shapes[shp].model(o,g,{THREE,mat,s,dark,accent});else furnitureShared(o,g,{THREE,mat,s,dark,accent},cache);
