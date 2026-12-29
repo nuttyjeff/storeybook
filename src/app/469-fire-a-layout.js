@@ -79,8 +79,9 @@ function fireMainSpot(F,lo,hi,stair,kind,many){const w=100,vw=(aiLib('LVAL')||{w
 /* the best place by each stair leaves a part of a floor too far off: other places within 5 m of the stairs, on the landing or in the corridor. One main at a time is moved, or one more added, whichever brings
    the hose nearest; kept only when fewer floors are then out of reach. out: how many floors are. The mains, or null */
 function fireMainsNear(F,q,M0,St,over,worst,out){const n0=out(M0);let B=null,nB=n0;const X=St.slice(0,8).flatMap(s=>['stair','corr'].flatMap(k=>breathPart('main near '+q.sys+s.id+k,()=>fireMainSpot(F,q.lo,q.hi,s,k,6),null,null,true)));let M=M0,o=over(M);
-  for(let n=0;n<3&&X.length;n++){const T=X.flatMap(x=>M.some(m=>m.x===x.x&&m.y===x.y)?[]:M.filter(m=>!m.o&&!m.lo&&m.kind!=='safe').map(m=>M.map(z=>z===m?x:z)).concat([M.concat(x)])).filter(L=>L.every((a,i)=>!L.some((b,j)=>j>i&&Math.hypot(a.x-b.x,a.y-b.y)<=3000))).map(L=>({L,o:over(L)})).sort((a,b)=>a.o-b.o||a.L.length-b.L.length)[0];
-    if(!T||T.o>=o)break;M=T.L;o=T.o;if(worst(M)<=FIRE_V.cover)return M;const k=out(M);if(k<nB){nB=k;B=M}}return B}
+  for(let n=0;n<3&&nB&&X.length;n++){const T=X.flatMap(x=>M.some(m=>m.x===x.x&&m.y===x.y)?[]:M.filter(m=>!m.o&&!m.lo&&m.kind!=='safe').map(m=>M.map(z=>z===m?x:z)).concat([M.concat(x)])).filter(L=>L.every((a,i)=>!L.some((b,j)=>j>i&&Math.hypot(a.x-b.x,a.y-b.y)<=3000))).map(L=>({L,o:over(L)})).sort((a,b)=>a.o-b.o||a.L.length-b.L.length)[0];
+    if(!T||T.o>=o)break;M=T.L;o=T.o;const k=out(M);if(k<nB){nB=k;B=M}}
+  /* one added on the way that no floor needs once another was moved goes again: it is a pipe through the building with a valve on every floor and an inlet outside */if(B)for(let c;B.length>1&&(c=B.filter(m=>!m.o&&m.kind!=='safe').map(m=>B.filter(z=>z!==m)).filter(L=>L.some(m=>!m.lo)&&out(L)<=nB).map(L=>({L,o:over(L)})).sort((a,b)=>a.o-b.o)[0]);)B=c.L;return B}
 /* the exit stairs that pass the floors lo to hi, those marked as the way out first */
 const fireStairs=(lo,hi)=>(S.bld.cores||[]).filter(o=>isStairObj(o)&&(([a,z])=>a<=lo&&z>=hi)(coreRange(S.bld,o)));
 const fireMainsOf=(sys,lo,hi)=>(S.bld.cores||[]).filter(o=>isRiser(o)&&(svcSys(o)===sys||new RegExp(sys==='wrm'?'wet ?(riser|rising main)':'dry ?(riser|rising main)','i').test((o.name||'')+' '+(o.label||'')))&&(([a,z])=>a<=lo&&z>=hi)(coreRange(S.bld,o)));
