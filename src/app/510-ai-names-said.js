@@ -3,7 +3,7 @@
    The commands answer "edited" and no more, so the reply says it here, measured from the plan before and after and not from what the AI claims (25 Dec 2026) */
 const NAMED_RX=/(?:is the name|new names are) on .+ only: .+ keeps? (?:theirs|its own)\.$/;
 /* said for the person: nothing the AI has to look at again, so no further request is sent for it (530) */
-const SAID_RX=/which shares? this layout\.$/,infoAsk=L=>L.some(t=>!NAMED_RX.test(t)&&!SAID_RX.test(t));
+const SAID_RX=/which shares? this layout\.$|^The planting of the garden was set out again/,infoAsk=L=>L.some(t=>!NAMED_RX.test(t)&&!SAID_RX.test(t));
 /* the rooms of the layout that floors share, floor by floor: {floor id: Map(room id, name)} */
 function rmNames(plan){const live=!plan||plan===S,p=plan||S,b=p.bld,o=new Map();if(!b||live&&roofMode||b.levels.length<2)return o;b.levels.forEach(l=>{if(l.unique)return;const m=new Map(),nm=live&&l.id===b.active?null:l.names||{};(nm?b.typical||[]:p.objs).forEach(q=>{if(q.t==='room')m.set(q.id,nm&&nm[q.id]!=null?nm[q.id]:q.name)});o.set(l.id,m)});return o}
 /* '' when nothing was named, or every floor that has the room was */

@@ -17,6 +17,8 @@ function briefFacts(B){const st=briefSt(B),b=interviewBrief(st),o=b.options||{};
   return X}
 /* the seats drawn in the rooms of a name. A chair of a waiting room is one seat (468 counts them the same way) */
 const briefSeats=(X,name)=>{const k=archBase(name);return dsEach(O=>O.filter(q=>q.t==='room'&&archBase(q.name)===k).reduce((s,r)=>s+archSeatsIn(O,r.pts,name),0)).reduce((a,v)=>a+v,0)};
+/* a setback is kept by the building: a parade square or a car park may stand in it, and that is said. E: [[corner, next corner, the setback there]] */
+function siteInBack(E){const L=siteObjs().filter(o=>/^x(?:square|park|mscp)$/.test(o.shape||'')).map(o=>{const Q=svcCcItemPoly(o),dist=(a,b)=>Math.min(...Q.map(p=>segDist(p[0],p[1],a,b)),...Q.map((p,i)=>segDist(a[0],a[1],p,Q[(i+1)%Q.length]))),w=E.map(e=>[dist(e[0],e[1]),e[2]]).filter(q=>q[0]<q[1]-BRIEF_TOL.edge).sort((a,b)=>a[0]-b[0])[0];return w?`the ${String(o.name||'car park').toLowerCase()} stands ${shapeM(w[0])} m from the edge of the plot`:''}).filter(Boolean);return L.length?`Measured for the building only: ${L.join(', ')}, inside the setback`:''}
 const BRIEF_CHECK={
   none:(c)=>({state:'unchecked',why:c.why||'Nothing on the plan shows this, so StoreyBook cannot measure it'}),
   cannot:c=>({state:'not',why:c.why||''}),
@@ -46,7 +48,7 @@ const BRIEF_CHECK={
       min=r=>Math.min(1e12,...E.filter(e=>e.road===r).map(e=>e.d)),in0=X.out.every(p=>pointInPoly(p[0],p[1],P)),d=min(false),r=min(true);
     /* a slanted plot may have no edge that looks to the road */if(in0&&two&&!E.some(e=>e.road))return{state:'unchecked',why:'No side of the boundary faces the road'};
     if(in0&&two&&r<c.road*1000-BRIEF_TOL.edge)return{state:'not',got:`${shapeM(r)} m`,why:`The building stands ${shapeM(r)} m from the road side`};const ok=in0&&d>=v*1000-BRIEF_TOL.edge,say=Math.min(d,r);
-    return{state:ok?'met':'not',got:`${shapeM(ok?say:d)} m`,why:ok?'':in0?`The building stands ${shapeM(d)} m from it`:'The building crosses the boundary'}},
+    return{state:ok?'met':'not',got:`${shapeM(ok?say:d)} m`,why:ok?siteInBack(E.map((e,i)=>[P[i],P[(i+1)%P.length],e.road?c.road*1000:v*1000])):in0?`The building stands ${shapeM(d)} m from it`:'The building crosses the boundary'}},
   front:(c,X)=>{const D=X.out&&!X.out.loops?lookDoor(X.out,floorObjsOf(S,X.g.id)||[],c.v):null,w={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]}[c.v];if(!D||!w)return{state:'unchecked',why:'There is no entrance on the plan to look at'};const ok=D.n[0]*w[0]+D.n[1]*w[1]>0.7;return{state:ok?'met':'not',why:ok?'':'The entrance is on another side'}},
   look:c=>{const q=lookOf(c.v),f=S.bld.facade;return f?{state:f===q.b.facade?'met':'not',why:f===q.b.facade?'':'Another facade is on the building'}:{state:'not',why:'The building has no facade yet'}},
   roof:()=>roofOf(S.bld)==='green'?{state:'met'}:{state:'not',why:'The roof is another kind'},
@@ -60,7 +62,7 @@ function briefMark(B){B=B||S.agreed;const M={n:0,met:0,not:0,un:0,lines:[],notes
 function briefMarkIn(plan,B){return teamIn({plan:clone(plan)},()=>{S.objs=floorObjsOf(S,S.bld.active)||S.objs;return briefMark(B||S.agreed)})}
 const briefSay=M=>M.n?`${M.met} of ${M.n} line${M.n>1?'s':''} of the brief met${M.not?`, ${M.not} not met`:''}${M.un?`, ${M.un} cannot be checked`:''}`:'';
 /* the list in words, for a reply in the chat and for an AI: what is not met first */
-function briefMarkLines(M,o){o=o||{};const ord={not:0,unchecked:1,met:2},say={not:'not met',unchecked:'cannot be checked',met:'met'},q=o.data?briefQ:t=>t,row=l=>`${say[l.state]}: ${q(l.text)}${l.why?` (${o.data?briefWord(l.why,300):l.why})`:''}`,by=k=>M.lines.filter(l=>l.by===k).sort((a,b)=>ord[a.state]-ord[b.state]);return{said:by('said').map(row),guess:by('guess').map(row),assumed:by('assumed').map(row),added:by('added').map(l=>`${q(l.text)}${l.why?` (${o.data?briefWord(l.why,300):l.why})`:''}`),notes:(M.notes||[]).map(q)}}
+function briefMarkLines(M,o){o=o||{};const ord={not:0,unchecked:1,met:2},say={not:'not met',unchecked:'cannot be checked',met:'met'},q=o.data?briefQ:t=>t,row=l=>`${say[l.state]}: ${q(l.text)}${l.why?` (${o.data?briefWord(l.why,300):l.why})`:''}`,/* a met line with a remark comes before those without: a long list is cut at its end */rank=l=>ord[l.state]-(l.state==='met'&&l.why?0.5:0),by=k=>M.lines.filter(l=>l.by===k).sort((a,b)=>rank(a)-rank(b));return{said:by('said').map(row),guess:by('guess').map(row),assumed:by('assumed').map(row),added:by('added').map(l=>`${q(l.text)}${l.why?` (${o.data?briefWord(l.why,300):l.why})`:''}`),notes:(M.notes||[]).map(q)}}
 /* the marks of the plan on screen, worked out once for each state of it */
 const BRF={key:'',M:null};
 function briefMarkNow(){if(!S.agreed)return null;const k=()=>[S.pid,PLAN_REV,!!AI.pending,roofMode].join('|')+JSON.stringify(S.agreed).length;if(BRF.key!==k()){try{BRF.M=briefMarkIn(S)}catch(e){console.error('brief marks',e);BRF.M=null}/* the marking counts as a new state of the plan itself (teamFresh): the mark is taken after it, or they were worked out again at every look */BRF.key=k()}return BRF.M}
