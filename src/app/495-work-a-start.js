@@ -65,6 +65,10 @@ function fwPutBack(run,off){return teamIn(run,()=>{syncFloorOut(S);let n=0;off.f
     const back=f.L.filter(o=>!ids.has(o.id)&&rooms.some(r=>pointInPoly(o.x,o.y,r.pts))&&!now.some(q=>(q.c||!isRug(o))&&svcCcDepth(q.P,svcCcItemPoly(o))>1));if(back.length){l.fit=(l.fit||[]).concat(back);n+=back.length}});if(n){syncFloorIn(S);PLAN_REV++}return n})}
 {const f=teamRun;teamRun=async function(run,io){if(!run||!run.plan||!run.plan.bld)return f.apply(this,arguments);try{run.fwOff=(run.fwOff||[]).concat(fwTakeOff(run))}catch(e){console.error('inside',e)}
   try{return await f.apply(this,arguments)}finally{const off=run.fwOff||[];delete run.fwOff;if(off.length)try{fwPutBack(run,off);if(io&&io.save)await io.save(run)}catch(e){console.error('inside',e)}}}}
+/* The structure asked for by itself, on floors that are dressed already, sets the columns where the whole run sets them: these things do not move a line of columns, and one that a column then stands in is taken away.
+   Two pots moved the lines of an office with cars under it, and 3 of its 31 lots went (29 Dec 2026) */
+{const f=strReadFloors;strReadFloors=function(){return f.apply(this,arguments).map(q=>q.things.some(t=>fwMine(t.o))?Object.assign(q,{things:q.things.filter(t=>!fwMine(t.o))}):q)}}
+{const f=strGridApplyG;strGridApplyG=function*(C){const G=yield* f(C);if(G.err)return G;syncFloorOut(S);let n=0;S.bld.levels.forEach(l=>{const L=(l.fit||[]).filter(fwMine);if(!L.length)return;const K=(floorObjsOf(S,l.id)||[]).filter(isCol).map(svcCcItemPoly),off=new Set(L.filter(o=>{const P=svcCcItemPoly(o);return K.some(k=>svcCcDepth(k,P)>1)}));if(off.size){n+=off.size;l.fit=l.fit.filter(o=>!off.has(o))}});if(n){syncFloorIn(S);PLAN_REV++}G.dress=n;return G}}
 /* with the outside, at the end of a design */
 {const f=lookPut;lookPut=function(o){const r=f.apply(this,arguments);if(r)try{r.inside=fwStart({look:o.id})}catch(e){console.error('inside',e)}return r}}
 {const f=lookSay;lookSay=r=>{const t=f(r),q=r&&fwSay(r.inside);return q?`${t} ${q}`:t}}
