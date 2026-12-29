@@ -55,6 +55,10 @@ export async function cases(){const out=[],T=(id,name,ok,d)=>out.push({id,name,o
   T('chapters','the number of tutorial chapters the app goes by is right',b.n,b);
   const c=E(()=>{newTab(blankPlan(),true);const r=aiRun([{do:'condominium',storeys:10,homes:40}]);return{err:r.err,floors:S.bld.levels.length,homes:(S.bld.homes||[]).length,iss:aiIssues([]).length,sheets:shWith(()=>shList(shCfg(),shModel())).length}});T('draw','a condominium is drawn with nothing wrong in it, and has its sheets',!c.err.length&&c.floors>=10&&c.homes>=4&&!c.iss&&c.sheets>5,c);
   const s=E(w=>{newTab(blankPlan(),true);return[startNo(w),!!AI.pending]},'a condominium of 12 storeys with 4 homes a floor and a pool');T('words','a condominium in a sentence is drawn',s.join()==='true,true',s);
+  /* the start card, pressed before the part is there: it waits and draws, and never says that it cannot */
+  {const H=fresh(),n0=H(()=>{newTab(blankPlan(),true);window.__sy=[];const f=aiAddMsg;aiAddMsg=function(w,t){window.__sy.push([w,String(t).slice(0,90)]);return f.apply(this,arguments)};partGet=id=>{window.__want=id;return new Promise(r=>{window.__res=r})};startAsk($('#su-modal'),'Design a ten-storey condominium with 60 homes, a pool and a gym');return{want:window.__want||'',said:window.__sy.length}});
+    if(H.w.__res){['link','kit'].forEach(k=>{if(!H(k=>partHere(k),k))H.w.__part(k)});H.w.__res(true);await wait(()=>H(()=>!!AI.pending))}const z=H(()=>({on:!!AI.pending,said:window.__sy.map(q=>q[1])}));
+    T('card','a condominium typed on the start card before its part has come is waited for and drawn, not refused',n0.want==='kit'&&!n0.said&&z.on&&!z.said.some(t=>/cannot plan/.test(t)),[n0,z])}
   /* code that holds a function still for a while and puts it back (476-team-agents.js) reaches the part, before and after it comes */
   const h=[E,fresh()].map(e=>e(()=>{const f=build3D;let n=0;build3D=()=>{n++};schedule3D;build3D();build3D=f;return[n,build3D===f]}));T('hold','a door that is held still for a while and put back is what it was',h.every(x=>x[0]===1&&x[1]),h);
   T('quiet','nothing was reported as an error',!errs(E).length,errs(E));return out}

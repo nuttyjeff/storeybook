@@ -5,7 +5,7 @@
    drawing, ask check_plan with changes", the same as for a whole building. STARTING VALUE: AIC_RUN.long (584-ai-connector-whole.js), seconds after which no
    new part of it is begun: what is finished is kept and shown, and the answer has the commands for the rest. */
 const aicLongMs=()=>AIC_RUN.long*1000,aicIsLong=L=>Array.isArray(L)&&!roofMode&&L.some(c=>c&&/^(?:lay_out_again|design_services|elec_(?:all|containment|data|elv|lighting|power)|tanks_pumps)$/.test(String(c.do||'').toLowerCase().trim())||aicIsFloors(c));
-/* the planner looks for the size of floor itself, or lays out a list on many floors: up to a minute on a tower */const aicIsFloors=c=>/^plan_floors?$/.test(String(c&&c.do||'').toLowerCase().trim())&&Array.isArray(c.rooms)&&(c.most!=null||+c.storeys>5);
+/* the planner lays out a list of rooms: up to a minute on a tower, and on two floors with large halls as long as that. By the number of floors alone a list for a few of them was stopped after 15 s and nothing was drawn */const aicIsFloors=c=>/^plan_floors?$/.test(String(c&&c.do||'').toLowerCase().trim())&&Array.isArray(c.rooms);
 /* the work in parts. What is not services comes first, so that it is drawn whatever becomes of the rest; what is about services and was sent after them keeps its place among them. Services go floor by floor, all the
    systems of a floor together, since what is laid out again has to be taken away first: a floor that is done is done for good. A riser that stands in a beam moves only when every floor is laid out
    at once, so then it stays one part. [{cmds, say, big}] */
