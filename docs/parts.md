@@ -100,3 +100,7 @@ Put back together they still work, but some 200 KB of tools then stay in the mai
 When a part does not come, or a page of the site comes in its place, the app asks once more at once, past what the browser keeps. If parts were missed because the line was gone, they come when it is back.
 
 The site keeps only the newest files. A page that was open before a new version asks for a part that is gone. It then reads `version.json`, sees another main script named there, and says: *StoreyBook has a new version, and this page is still the old one*, with **Reload**. The plan is written to the browser as the page goes.
+
+## Before the main script is there
+
+`src/landing/wait.js` and `wait.css` go into index.html on the website only. After 0.6 s a thin line says "Getting ready"; the first press on a button named in its list is kept and done when the script is in. Add to that list only buttons that open or choose something, never one that saves, sends, deletes, undoes or accepts, and none that the app takes away as it starts. The last line of the main script (`window.SB_PART=…`) is how it knows that the script really came. index.html has little room left (limit 128 KB).

@@ -917,7 +917,7 @@ var GLR=(function(){
         if(aniso){gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,anisoMax);}gl.generateMipmap(gl.TEXTURE_2D);
         if(++rugN===2){API.rug='loaded';API.marks.rug=performance.now();}req();};
       im.onerror=function(){API.rug='failed';};
-      im.src=RUG[k];
+      bigPics(function(){im.src=RUG[k];});
     });
   }
   /* profiling (a test and diagnostics hook, off unless asked): sbLanding.prof(true) times each part of a frame, waiting for the GPU (gl.finish)
@@ -1378,7 +1378,7 @@ var GLR=(function(){
       var idle=(S.fade>=1||posterOn())&&(S.phase==='closed'||S.phase==='unlatched')&&!S.dragging&&!S.script&&Math.abs(S.vel)<1e-3&&S.t-S.lastMove>1.5&&!camBusy()&&RB.still()&&
         (!S.latchOpen||S.latchT>1.5)&&!(S.relatchT<2)&&Math.abs(S.hover-S.hoverT)<.005&&Math.abs(S.pageHover-S.pageHoverT)<.005&&Math.abs(S.strain-S.strainT)<.002&&S.lampK===S.lamp&&S.lampPress<.001&&RB.calm()&&!RIPS.cover.imp.length&&!RIPS.page.imp.length&&!RIPS.tissue.imp.length&&!probeAt&&!PR;
       /* the scene is whole: draw it now (whatever the rest rules say), then let the still picture go */
-      var swap=posterOn()&&heavy&&(rugN===2&&walOn||now-heavy>8000); /* the picture stays until the heavy textures are in (GitHub, 14 Dec 2026: going early left their upload to land on the first click) */if(swap){idle=false;}
+      var swap=posterOn()&&heavy&&(rugN===2&&walOn||S.phase!=='closed'||S.latchOpen||S.dragging||S.script||now-heavy>8000); /* somebody who opens the book before the rug is in sees it open, on a plain sand floor */ /* the picture stays until the heavy textures are in (GitHub, 14 Dec 2026: going early left their upload to land on the first click) */if(swap){idle=false;}
       idleN=idle?idleN+1:0;drewLast=!(idle&&idleN%2===0);perf.idle=idle;
       /* nothing has changed for a while (two seconds; at once on a software renderer): stop drawing altogether until something does (an input,
          a texture, the pointer). Input is never kept waiting by frames nobody needs */
@@ -1511,7 +1511,7 @@ var CSSR=(function(){
   }
   return{
     init:function(){
-      root.classList.add('is-fallback');canvas.style.display='none';cssBook.hidden=false;
+      root.classList.add('is-fallback');bigPics(function(){if(RUG&&RUG.albedo){root.style.setProperty('--sbl-rug','url('+RUG.albedo+')');}});canvas.style.display='none';cssBook.hidden=false;
       $('cbFront').appendChild(texCover);$('cbBack').appendChild(texEnd);cbLeaf.appendChild(texTissue);texTissue.style.transform='scale(.96)';cbPage.appendChild(texStrip);texStrip.style.transform='scale('+(520/600)+')';texStrip.style.transformOrigin='0 100%';texStrip.style.width='600px';
       texLatch.remove();cssBook.classList.toggle('lamp-off',!S.lamp);
       /* the lamp's side view, from book-lamp.js's outline (picture pixels, the lamp's axis at x 0) */

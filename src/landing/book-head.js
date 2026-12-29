@@ -38,6 +38,8 @@ if(poster&&typeof POSTER!=='undefined'&&POSTER.d&&!window.__SB_NOPOSTER){poster.
   var shown=function(){API.marks.poster=performance.now();};if(poster.complete&&poster.naturalWidth){shown();}else{poster.addEventListener('load',shown,{once:true});}}
 function posterOn(){return posterSt==='on';}
 function posterDone(){if(posterSt!=='on'){return;}posterSt='done';if(S){S.fade=1;}API.marks.scene=performance.now();poster.classList.add('is-off');window.setTimeout(function(){if(poster.parentNode){poster.parentNode.removeChild(poster);}},700);}
+/* the rug's two pictures (450 KB) wait until the app's main script is in, so that they do not share a slow line with it (29 Dec 2026; SB_IN: wait.js) */
+function bigPics(f){(window.SB_IN||Promise.resolve()).then(function(){if(!API.gone){API.marks.pics=API.marks.pics||performance.now();f();}});}
 var DEG=Math.PI/180;
 function clamp(x,a,b){return x<a?a:x>b?b:x;}
 function lerp(a,b,t){return a+(b-a)*t;}
@@ -331,7 +333,7 @@ function crossToApp(){ /* reduced motion: no camera move, a plain cross-fade to 
 }
 
 /* ---------- leaving: wait for the app underneath (its script runs before DOMContentLoaded), fade, then remove everything ---------- */
-function whenAppReady(cb){if(D.readyState!=='loading'){cb();}else{D.addEventListener('DOMContentLoaded',function(){cb();},{once:true});}}
+function whenAppReady(cb){if(window.SB_IN||D.readyState!=='loading'){/* the page under the book says by itself that the app is on its way (wait.js) */cb();}else{D.addEventListener('DOMContentLoaded',function(){cb();},{once:true});}}
 function finish(ms){
   if(leaving||API.gone){return;}leaving=true;
   whenAppReady(function(){

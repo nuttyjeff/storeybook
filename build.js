@@ -43,7 +43,7 @@ function landingCssScoped(css){const bad=[];let depth=[],buf='';for(const ch of 
   else if(ch==='}'){buf='';depth.pop()}else if(ch===';'&&depth[depth.length-1]!=='rule'){buf=''}else buf+=ch}
   if(/@keyframes\s+(?!sbl-)/.test(css))bad.push('a @keyframes name without the sbl- prefix');return bad}
 function buildLanding(fontCss,rug,poster){const rd=f=>fs.readFileSync(path.join(LANDING_DIR,f),'utf8');rug=rug||{albedo:'',normal:''};
-  const css=esbuild.transformSync(rd('book.css').replace(/__RUG_ALBEDO__/g,rug.albedo),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
+  const css=esbuild.transformSync(rd('book.css'),{loader:'css',minify:true}).code.trim();const bad=landingCssScoped(css);
   if(bad.length)throw new Error('src/landing/book.css: selectors outside #sbl-root: '+bad.slice(0,5).join(' | '));
   const html=require(path.join(LANDING_DIR,'drawings.js'))(rd('book.html'),{version:ver,released}).replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').trim();
   if(/<!--(COVER|SITE|SKETCH)-->/.test(html))throw new Error('book drawings missing');
@@ -82,7 +82,7 @@ if(process.argv.includes("--web")||HOOKS){
   const min=small(strip(inner(lib))+"\n(function(){\n'use strict';\n"+C.app+'})();\n'),all=min+Object.values(C.parts).map(p=>p.code).join('\n');
   const vApp=put(`app.${h8(min)}.js`,min);
   /* page: dev-only markup removed, CSS minified, scripts wired */
-  let html=strip(page).replace(/<style( id="plan-style")?>([\s\S]*?)<\/style>/g,(_,id,css)=>'<style'+(id||'')+'>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
+  let html=strip(page).replace(/\n[ \t]+(?=<)/g,'\n')/* the steps in from the left are for whoever reads head.html */.replace(/<style( id="plan-style")?>([\s\S]*?)<\/style>/g,(_,id,css)=>'<style'+(id||'')+'>'+esbuild.transformSync(css,{loader:'css',minify:true}).code+'</style>');
   fs.mkdirSync(path.join(dep,'icons'),{recursive:true});for(const s of [180,192,512])fs.copyFileSync(`icons/icon-${s}.png`,path.join(dep,'icons',`icon-${s}.png`));
   put('manifest.webmanifest',JSON.stringify({name:'StoreyBook',short_name:'StoreyBook',description:'A sketchbook for buildings.',start_url:'./',display:'standalone',background_color:'#0b0b0d',theme_color:'#0b0b0d',icons:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}));
   /* the book landing page (owner's decisions, 12 Dec 2026): its own hashed script, cached for a year; a tiny loader in the page, before the app
@@ -106,7 +106,9 @@ if(process.argv.includes("--web")||HOOKS){
   const poster={d:'',p:''};{const PD=path.join(LANDING_DIR,'poster');for(const [k,f] of [['d','poster-wide.webp'],['p','poster-tall.webp']]){const fp=path.join(PD,f);if(fs.existsSync(fp)){const b=fs.readFileSync(fp);rugBytes+=b.length;poster[k]=put(`rug/${f.replace('.webp','')}.${h8(b)}.webp`,b);}}}
   const vLanding=put(...(()=>{const L=buildLanding(fontCss,rug,poster);return [`landing.${h8(L)}.js`,L]})());
   const loader=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'loader.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim().replace('__LANDING__',vLanding).replace('__POSTER_D__',poster.d).replace('__POSTER_P__',poster.p);
-  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}</style><script>${loader}</script><script>window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker,app:vApp,parts:vPart,...(HOOKS?{now:1}:{})})}</script><script defer src="${vApp}"></script>`;
+  /* the page until the main script is there: a thin line, and the first press kept (src/landing/wait.js) */
+  const waitJs=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'wait.js'),'utf8'),{minify:true,target:'es2015',legalComments:'none'}).code.trim(),waitCss=esbuild.transformSync(fs.readFileSync(path.join(LANDING_DIR,'wait.css'),'utf8'),{loader:'css',minify:true}).code.trim();
+  const boot=`<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>.sbbk body::after{content:"";position:fixed;inset:0;z-index:2147483647;background:#070504}${waitCss}</style><script>${loader}</script><script>${waitJs}window.SB_VENDOR=${JSON.stringify({three:vThree,pdf:vPdf,pdfWorker:vWorker,app:vApp,parts:vPart,...(HOOKS?{now:1}:{})})}</script><script defer src="${vApp}"></script>`;
   html=html.replace(/<title>StoreyBook<\/title>/,m=>m+boot)+'\n</body></html>\n';
   {const bad=inlineHandlers(html).concat(inlineHandlers(stripDev(appParts)),/javascript:/i.test(html+stripDev(appParts))?['a javascript: address']:[]);if(bad.length)throw new Error('inline event handlers do not run under the Content-Security-Policy; use addEventListener or a data- attribute: '+bad.slice(0,5).join(' | '))}
   if(!HOOKS&&/osp-debug|m-sample|loadSample/.test(html+all))throw new Error('dev-only content leaked into the web build');
