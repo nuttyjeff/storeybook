@@ -32,7 +32,7 @@ export async function run(b,{accept=false}={}){
     /* fit once more now that the layout has settled, so the plan sits in the same place every run */
     await pg.evaluate(()=>window.__osp.fit&&window.__osp.fit());await pg.waitForTimeout(150);
     try{await st.go(pg)}catch(e){R.push(row('v-'+st.id,`${st.id}: state could not be reached`,false,e.message));await pg.ctx.close();continue}
-    await pg.evaluate(()=>{const t=document.querySelector('#toast');if(t){t.hidden=true;t.textContent=''}document.querySelectorAll('.walk-tip').forEach(e=>e.style.display='none')});await pg.waitForTimeout(100);
+    await pg.evaluate(()=>{const t=document.querySelector('#toast');if(t){t.hidden=true;t.textContent=''}document.querySelectorAll('.walk-tip').forEach(e=>e.style.display='none');/* the version line holds the time of day: it keeps its place, unseen */const v=document.querySelector('#ver-now');if(v)v.style.visibility='hidden'});await pg.waitForTimeout(100);
     const cur=path.join(OUTD,st.id+'.png');await pg.screenshot({path:cur});await pg.ctx.close();
     const base=path.join(BASE,st.id+'.png');
     if(!fs.existsSync(base)||accept){fs.copyFileSync(cur,base);R.push(row('v-'+st.id,`${st.id}: baseline ${accept?'accepted':'created'}`,true,'new baseline'));continue}
