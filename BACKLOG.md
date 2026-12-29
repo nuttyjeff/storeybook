@@ -2,6 +2,10 @@
 
 Ranked. Top unblocked item first. Each item has a "done when". Tick with [x] and the commit or PR when finished. Rules for working this list are in CLAUDE.md.
 
+## FEATURE STOP (owner, 29 Dec 2026): 6.1.0 first
+
+No new features until 6.1.0 is live. Only: joining what is built, mending faults, tests, the owner's go. Pass marks: no screen a person knows works worse than in 6.0.0; no known fault that loses work or stops a task; a real Claude designs, changes and takes back buildings on the preview without a fault a person would notice. The new layout waits until after.
+
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
 
 The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
@@ -28,6 +32,8 @@ The plan with reasons is docs/consultants/PLAN.md. Slices of about half a day:
 - [x] **The floor itself** (27 Dec 2026, on branch ws/k2: the same 24 buildings were judged at 49 of 100). Done: the entrance lobby stands at the street, also on the short side of a plot, and is sized by the people; a storey with floor left over at a corner is smaller there (`cut_back`); sides against a neighbour have no openings (`no_openings`); a larger floor goes before a lift fewer; a small office is tried with one stair; the stores share walls with their kitchen; zone front and back are kept; pantries do not stack; stairs are placed for the hose of a landing valve; benches stand in straight ranks; one basement sent is one drawn; rounds are compared and the better plan comes back (`better`); the review of a large building answers. Tools: `test/tools/trial-floors.mjs` (measures), `test/tools/floor-suite.mjs` (checks). Open: car lots and ramp under a building; core walls round the stairs on a car park floor; the floor of the largest hall still sets the size where it stands on L1; separate blocks.
 - [ ] **AC-7. The consultants ask each other, and an AI reviewer sends work back** (held).
 - [ ] **AC-8. Ask one consultant "why" and "what if".**
+
+- [ ] **Earlier copies of a plan, made by StoreyBook itself** (owner, 29 Dec 2026). Before each AI change and from time to time while working; one list with Snapshots, with time, who and a small picture; open as a copy, compare, or bring back. Kept beside the plan and not in it (a building with services is several MB, and the tab autosave holds about 5 MB); old ones thinned out, named ones never.
 
 ## The goal (owner, 18 Dec 2026)
 
