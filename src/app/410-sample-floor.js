@@ -93,6 +93,7 @@ function sampleOffice(){
   [[14000,6420,0],[31500,6420,0],[14000,18780,0],[30900,18780,0],[6120,10800,90],[6120,13800,90],[38880,10800,90],[38880,13800,90],[10920,5400,90],[13480,5400,90],[28320,19700,90],[30880,19700,90],[41000,19020,0],[41000,25080,0],[31400,8880,0],[34600,8880,0],[120,20200,90],[7680,20200,90]].forEach(p=>put('EML',...p));
   /* the tray that feeds the distribution board from the switchboard */{const t=svcNew([[25640,23100],[25640,20900],[24560,20900]],'ct');t.sd=530;delete t.z;delete t.drop;t.dn=[0,1];add(t)}
   /* hose reels by the two stairs, every part of the floor within 36 m of one (rule MEC-43) */put('HREEL',10595,5845,90);put('HREEL',27995,19345,90);
+  /* fire extinguishers: beside the hose reels and along the corridors, nobody more than 15 m from one (rules MEC-51 to MEC-53), where the app's own fire step puts them */[[10660,5385,90],[28060,19785,90],[36000,9295,0],[8700,16495,0],[22700,8705,180],[36000,15905,180],[15405,16200,90]].forEach(q=>put('FEXT',...q));
   return objs}
 /* the checks were written against the sample of 2025; the test helpers hand it over here (test/release/lib.mjs, test/release/fixtures/sample-plan-2025.json) */
 /*@dev-only*/function loadSample(){const old=Array.isArray(window.__sbSample)?window.__sbSample:null,ids=new Map(),nid=v=>{if(!v)return v;if(!ids.has(v))ids.set(v,uid());return ids.get(v)};

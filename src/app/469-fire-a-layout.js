@@ -150,7 +150,9 @@ function fireRun(which,opt){const L=which==='fire_all'?Object.keys(FIRE_STEP):[w
 function fireAiCmd(d,c,info){if(!FIRE_STEP[d]&&d!=='fire_all')return null;if(roofMode)throw new Error(d+' works on the floors, not on the roof');/* from a linked AI (its commands are numbered): a field that would be passed over is named */if(c._n!=null){const odd=Object.keys(c).filter(k=>k[0]!=='_'&&k!=='do'&&!(k==='all'&&/^fire_(?:alarm|all)$/.test(d)));if(odd.length)throw new Error(`${d} takes no "${aicT(odd[0],30)}": it adds what is missing, on every floor${odd[0]==='replace'?'. Delete what is to be set out afresh first':''}`)}const R=fireRun(d,{all:c.all===true});info.push(R.notes.join(' ')+(R.err.length?` ${R.err.length} could not be drawn: ${R.err.slice(0,3).join('; ')}`:''));return`${d.replace('fire_','fire protection: ')}, ${R.n} added`}
 /* ---- the review ---- */
 var REVIEW_CHECKS=REVIEW_CHECKS||[];
-const fireIss=(id,sev,rule,f,ids,at,text,cmd)=>({id:id+(f?'|'+f:''),disc:'fire',sev,rule,floor:f||'',ids:ids||[],at:at?at.map(Math.round):null,text:(f?f+': ':'')+text,fix:cmd?{cmds:[{do:cmd}]}:null});
+/* 6.0.0 checked none of this. On a plan from before, a line that must be fixed is still told in full, and says that it is the check that is new, not a fault that came into the plan */
+const FIRE_NEW=' New since 27 December 2026. Nothing was redrawn.',fireNew=(sev,text)=>sev==='must'&&!/ new since /i.test(text)&&!occNewPlan()?text+FIRE_NEW:text;
+const fireIss=(id,sev,rule,f,ids,at,text,cmd)=>({id:id+(f?'|'+f:''),disc:'fire',sev,rule,floor:f||'',ids:ids||[],at:at?at.map(Math.round):null,text:(f?f+': ':'')+fireNew(sev,text),fix:cmd?{cmds:[{do:cmd}]}:null});
 /* a building far enough on to be asked for hose reels: a floor with rooms and a marked exit */
 const fireSet=()=>dsEach((objs,f,i,l)=>({objs,f,i,l,R:elecRooms(objs),X:objs.filter(o=>o.exit)})).filter(q=>q.R.length&&q.X.length);
 REVIEW_CHECKS.push(
