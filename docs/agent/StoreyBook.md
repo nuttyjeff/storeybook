@@ -384,7 +384,6 @@ OUTPATIO|Crazy paving patio|Site|5000x3600
 OUTSTEP|Stepping stones|Site|5000x900
 OUTCAFE|Garden table with chairs|Site|2100x2100
 OUTWAY|Covered way|Site|12000x2400
-OUTDROP|Ramp to a basement|Site|39000x6300
 STAR3|Star desk for three|Workstation|3060x2650|seats 3
 CH-LNG|Lounge chair, round shell|Seating|760x760
 CH-CAF|Cafe chair, moulded seat|Seating|500x500
