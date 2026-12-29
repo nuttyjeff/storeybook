@@ -12,6 +12,8 @@ function verText(p){if(p===S)syncFloorOut(S);const o={},q=Object.assign({},p,{wa
   if(q.underlay){q.underlay=Object.assign({},q.underlay,{src:null,imgKept:true})}Object.keys(q).sort().forEach(k=>{if(!VER_NOT.includes(k)&&q[k]!=null&&!(Array.isArray(q[k])&&!q[k].length)&&q[k]!=='')o[k]=q[k]});return JSON.stringify(o)}
 /* what tells two versions apart. The things that stand through all floors are put in another order when another floor is opened (syncFloorOut, 070), so their order does not count: a look at L3 was kept as a change by the person */
 const verKey=t=>{try{const p=JSON.parse(t),c=p.bld&&p.bld.cores;if(Array.isArray(c)&&c.length>1){const id=o=>String(o&&o.id||'');c.sort((a,b)=>id(a)<id(b)?-1:id(a)>id(b)?1:0);return textKey(JSON.stringify(p))}}catch(e){}return textKey(t)};
+/* is a version kept the plan of this text? Those kept before 6.1.0 have the plain key */
+const verSame=t=>{const a=verKey(t),b=textKey(t);return m=>!!m&&(m.key===a||m.key===b)};
 /* and back: a whole plan again, open on the floor it was left on (or on the one asked for) */
 function verPlan(text,floor,name,pid,v){const p=migratePlan(Object.assign({app:'layout-planner',v:v||PLAN_V,name:name||'Plan',pid,objs:[]},JSON.parse(text))).plan;if(p.bld&&Array.isArray(p.bld.levels)&&p.bld.levels.length)verFloor(p,floor);ensureBld(p);return p}
 function verFloor(p,id){const L=p.bld.levels,l=L.find(x=>x.id===id)||L.find(x=>x.kind!=='B')||L[0];p.bld.active=l.id;p.objs=floorObjsOf(p,l.id)||[]}
@@ -60,7 +62,7 @@ const verIdle=f=>typeof requestIdleCallback==='function'?requestIdleCallback(f,{
 function verKeep(p,m,o){o=o||{};if(!VERS.ok()){VER.bad=VER.bad||'this browser has no storage for them (a private window?)';verBadge();return Promise.resolve(null)}
   let text,pic,floor;try{if(!p.pid)p.pid=uid();text=o.text||verText(p);floor=p.bld&&p.bld.active;pic=verPic(p)}catch(e){console.error('versions',e);return Promise.resolve(null)}
   const live=p===planKept(S)||p===S,pid=p.pid,tab=curTab,ed=live&&tab?tab.edN||0:-1,row=Object.assign({pid,t:Date.now(),who:'You',ai:0,what:'',key:verKey(text),raw:text.length,v:Math.max(PLAN_V,num(p.v,PLAN_V))},floor?{floor}:null,m);
-  return VER.run=VER.run.then(async()=>{const at=verHave(pid);/* the plan as it is kept already: nothing to pack */if(at.last&&at.last.key===row.key){const l=await VERS.last(pid);if(l&&l.key===row.key){verNow(pid,l,tab,ed);return Object.assign({},l,{made:false})}}
+  return VER.run=VER.run.then(async()=>{const at=verHave(pid);/* the plan as it is kept already: nothing to pack */const same=verSame(text);if(same(at.last)){const l=await VERS.last(pid);if(same(l)){verNow(pid,l,tab,ed);return Object.assign({},l,{made:false})}}
     const data=await verPack(text);let r=null;for(let i=0;;i++)try{r=await VERS.add(row,data,pic,o.mild);break}catch(e){/* no room: the oldest automatic ones of every plan give way first */if(!verFull(e)||i>2||!await VERS.free([.7,.4,0][i]))throw e}
     VER.bad='';VER.told=false;if(!r.late)verNow(pid,r,tab,ed);if(r.made){verTell(pid);if(r.n%10===0){const z=await verRoom();if(isFinite(z))await VERS.free(z)}}return r}).catch(e=>{console.warn('versions',e);VER.bad=verFull(e)?'the storage of this browser is full':'this browser did not store the last one';
       if(!VER.told){VER.told=true;toastSoon(`This version of the plan was not kept: ${VER.bad}. The plan itself is not affected. Save it to a file to be safe`)}verBadge();return null})}
@@ -71,7 +73,7 @@ const verKnown=()=>{const a=VER.of.get(S.pid),at=o=>!!o&&!!curTab&&o.tab===curTa
 /* the other windows look again */function verTell(pid){try{if(VER.ch)VER.ch.postMessage(pid)}catch(e){}verMore(pid)}
 try{if(typeof BroadcastChannel==='function'){VER.ch=new BroadcastChannel('storeybook-versions');VER.ch.onmessage=e=>{const pid=e&&e.data;if(typeof pid!=='string'||pid!==S.pid)return;setTimeout(()=>verIdle(()=>{if(S.pid===pid)verLook()}),1500);verMore(pid)}}}catch(e){}
 /* what the newest one is, and whether the plan on screen is it. Nothing is added */
-async function verLook(){try{const pid=S.pid,t=curTab;if(!pid||!VERS.ok())return null;const L=await VERS.list(pid),l=L.at(-1)||null;if(S.pid!==pid||curTab!==t)return null;const at=verHave(pid);at.last=l;if(l&&!verHands()){const k=verKey(verText(S)),m=L.filter(x=>x.key===k).pop(),ed=t.edN||0;if(m===l){at.tab=t.id;at.ed=ed}else if(m)at.is={m,tab:t.id,ed}}verBadge();return l}catch(e){console.warn('versions',e);return null}}
+async function verLook(){try{const pid=S.pid,t=curTab;if(!pid||!VERS.ok())return null;const L=await VERS.list(pid),l=L.at(-1)||null;if(S.pid!==pid||curTab!==t)return null;const at=verHave(pid);at.last=l;if(l&&!verHands()){const m=L.filter(verSame(verText(S))).pop(),ed=t.edN||0;if(m===l){at.tab=t.id;at.ed=ed}else if(m)at.is={m,tab:t.id,ed}}verBadge();return l}catch(e){console.warn('versions',e);return null}}
 /* after Undo and Redo the plan is often a version again: it is looked up when they have stopped */
 let verUnT=null;const verSoon=()=>{clearTimeout(verUnT);verUnT=setTimeout(()=>verIdle(()=>{if(verEdited())verLook()}),350)};
 {const u=undo,r=redo;undo=function(){const x=u.apply(this,arguments);verSoon();return x};redo=function(){const x=r.apply(this,arguments);verSoon();return x}}
@@ -89,7 +91,7 @@ const verWho=p=>{if(p.aic){const w=p.aicE&&p.aicE.who||{};return w.app?w.app+(w.
 const verWords=p=>{let t=String(p.aic&&p.aicE?p.aicE.note||'':p.prompt||'').replace(/\s+/g,' ').trim();if(p.kit)t=aiKeptName(p).replace(/^./,c=>c.toUpperCase());return t.length>140?t.slice(0,139)+'\u2026':t};
 const verCount=c=>[c.added&&`${c.added} added`,c.modified&&`${c.modified} changed`,c.removed&&`${c.removed} removed`].filter(Boolean).join(', ');
 function verAfter(p,plan,counts){const what=verWords(p),n=counts?verCount(counts):'';let was=null;try{was=p.pre.data?verText(p.pre.data):null}catch(e){console.error(e)}
-  if(was&&(verHave(plan.pid).last||{}).key!==verKey(was))verKeep(Object.assign({},p.pre.data,{pid:plan.pid}),{what:'Before the change by '+verWho(p)},{text:was});
+  if(was&&!verSame(was)(verHave(plan.pid).last))verKeep(Object.assign({},p.pre.data,{pid:plan.pid}),{what:'Before the change by '+verWho(p)},{text:was});
   /* the text of it once the button has let go: a next change may be on show by then, and is not in it (585) */
   setTimeout(()=>{const K=planKept(plan);onKeptOf(K,()=>verKeep(S,{who:verWho(p),ai:1,what:what||'A change to the plan',c:n}))},0)}
 /* fn with K in the place of the plan on screen, as onKept does */
