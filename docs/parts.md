@@ -45,6 +45,10 @@ Pressed twice while its part comes, an `ask` door opens once.
 
 An `ask` or `wait` door gives its answer later, so do not use what it returns at once. If you need the answer, put the whole of it in `partRun('part',()=>{...})`: that runs at once when the part is there. `partHere('part')` says whether it is.
 
+Two `ask` doors after one another, or a door and then something that counts on it, need the same: one `partRun` round the whole. Otherwise Try again brings only the last of them back.
+
+Code that goes on by itself and has its own answer when the part cannot be fetched uses `await partWait('part')`: true or false, with the short word on the screen while it takes long.
+
 ## Adding code
 
 - **A new window that opens on a press:** in `src/parts.js` give the function that opens it to a part as an `ask` door. All that only it uses follows.
