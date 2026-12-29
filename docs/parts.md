@@ -2,7 +2,17 @@
 
 *Written on 27 Dec 2026, for whoever adds code to the app or joins branches.*
 
-On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,930 KB (the owner's limit is 5,120 KB). In the single file, and in the checks in node, everything is in one piece as it always was.
+On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,900 KB. In the single file, and in the checks in node, everything is in one piece as it always was.
+
+**The limits** (owner, 29 Dec 2026; `DECISIONS.md`, SZ1). The build layer stops above any of them (row b7):
+
+| What | At most |
+|---|---|
+| main script and all parts together | 10,240 KB |
+| main script | 3,930 KB |
+| any one part | 1,000 KB |
+
+The main script's limit goes down as parts are split off; the aim is 2,000 KB. When the main script is too big, do not raise the limit: move something into a part, as below.
 
 You write code as before: files in `src/app`, all in one scope. `build.js --web` does the sorting. Most of the time you need to do nothing.
 
@@ -12,7 +22,7 @@ You write code as before: files in `src/app`, all in one scope. `build.js --web`
 | `draw` | drawing sheets, design report, PDF, DXF, IFC | Drawing sheets, a DXF or IFC export |
 | `link` | the tools and texts for a linked AI | the first request of a linked AI |
 | `help` | the user guide, the tutorial's chapters, the example | one of these is opened |
-| `imp` | the reader for drawings and photos given to the assistant | a request with a file, or that names a building |
+| `imp` | the reader for drawings and photos given to the assistant, and the tracing of walls from a floor plan under the page | a request with a file, or that names a building; **Detect** in Underlay |
 | `prog` | the programme of requirements | it is opened, or an Excel form is read |
 | `map` | the map, the site plan, a first building on the plot | one of these is opened |
 | `kit` | a condominium from its sales kit | the kit page, or words about homes |

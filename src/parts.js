@@ -23,8 +23,8 @@ exports.parts={
   link:{say:'The tools for a linked AI',doors:d('wait','aicDo'),roots:/^584-ai-connector-(?:agree|brief|exact|like|options|whole)/},
   /* the user guide, the tutorial's chapters and the example */
   help:{say:'The guide and the tutorial',doors:{...d('ask','openGuide tutOpen tutStart exampleOpen'),...d('quiet','renderGuide tutSVG tutDraw')},also:['TUT_CH']},
-  /* a drawing or a photo given to the assistant */
-  imp:{say:'The reader for drawings and photos',doors:{...d('ask','aiImportStart aiTrace'),...d('wait','aiRefPhotos aiRefShots aiRefWebPhotos'),...d('after','aiImportTool aiFloorsFrom'),...d('quiet','aiImpUI aiImpHist')},roots:/^57[02]-ai/},
+  /* a drawing or a photo given to the assistant, and the tracing of walls from a floor plan under the page */
+  imp:{say:'The reader for drawings and photos',doors:{...d('ask','aiImportStart aiTrace runDetect'),...d('wait','aiRefPhotos aiRefShots aiRefWebPhotos'),...d('after','aiImportTool aiFloorsFrom'),...d('quiet','aiImpUI aiImpHist')},roots:/^57[02]-ai/},
   /* the programme of requirements */
   prog:{say:'The programme',doors:{...d('ask','progOpen progEdit progBuild'),...d('wait','xlsxRead progImportBuf'),...d('after','progFromSheets'),...d('quiet','progUI')},roots:/^610-programme/},
   /* the plot from a map or a site plan, and a first building on it */
