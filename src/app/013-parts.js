@@ -22,6 +22,8 @@ function partCame(id,n){featIn(n);const L=FEAT.clean.bld.slice(n.clean);if(L.len
 function partRun(id,f){return partHere(id)?f():partWait(id).then(ok=>ok?f():partNo(id,()=>partRun(id,f)))}
 /* the same for code that goes on by itself and has its own answer when the part cannot be fetched: true or false, as partGet */
 function partWait(id){if(partHere(id))return Promise.resolve(true);const t=setTimeout(()=>partSay(`${partList()[id].say}: one moment…`),250);return partGet(id).then(ok=>{clearTimeout(t);partSay('');return ok})}
+/* a function of the app that needs a part all the way through: used as before, and only the last press goes on when it had to wait */
+function partLate(id,f){let w=null;return function(...a){if(partHere(id))return f.apply(this,a);if(w){w.a=a;return w.p}const q=w={a},me=this,end=()=>{if(w===q)w=null};q.p=partRun(id,()=>{/* Try again, after the thing itself was pressed again */if(w&&w!==q)return;end();return f.apply(me,q.a)});q.p.then(end,end);return q.p}}
 /* it cannot be fetched: no connection, or this page is older than the site, which then no longer has it */
 async function partNo(id,again){const say=partList()[id].say;let j=null;partSay(`${say}: one moment…`);try{const r=await fetch('version.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
   if(j&&j.app&&j.app!==(window.SB_VENDOR||{}).app)partSay(`StoreyBook has a new version, and this page is still the old one. ${say} will be there after a reload. Your plan is kept.`,'Reload',()=>location.reload()/* what is drawn is written as the page goes (pagehide, 680-plan-tabs.js) */);

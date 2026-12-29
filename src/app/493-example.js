@@ -17,4 +17,4 @@ function examplePlan(){const p=migratePlan({v:PLAN_V,wallT:WALL_T,name:'Example 
   syncFloorIn(p);
   /* rising mains, the hose reels the ground floor still needs, the fire alarm and extinguishers, as the Services tool lays them out (469-fire-a-layout.js): five storeys ask for them (MEC-01, MEC-43, SVC-D04, MEC-51) */
   try{return teamIn({plan:p},()=>{for(const k of['fire_mains','fire_reels','fire_alarm','fire_extinguishers'])fireRun(k,{});syncFloorOut(S);return S})}catch(e){console.error('example',e);return p}}
-function exampleOpen(){if(is3D)setView('2d');newTab(examplePlan());renderTabs();fit();setView('bld');toast('An example office. Plan and 3D are at the top. It is yours to change.')}
+function exampleOpen(){partRun('plan',()=>{if(is3D)setView('2d');newTab(examplePlan());renderTabs();fit();setView('bld');toast('An example office. Plan and 3D are at the top. It is yours to change.')})}

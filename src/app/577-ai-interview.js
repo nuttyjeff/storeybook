@@ -82,7 +82,7 @@ const ivWait=async(job,sig,t0)=>{for(;;){await new Promise((res,rej)=>{const t=s
     const k=await aiJobFetch('/design/status',{job});if(k.status==='running'){aiState(`The architect is designing… ${Math.round((Date.now()-t0)/1000)} s`);continue}if(k.status==='failed')throw new Error(k.message||'The design agent stopped.');if(k.cost&&k.cost.amount!=null)INTERVIEW_AI.spent=(+k.cost.amount||0)/100;return k.answer||{}}};
 INTERVIEW_AI.can=()=>ivOn()&&!aiDirect(aiCfg())&&AI.chatDesign===true;
 INTERVIEW_AI.design=async(state,b)=>{if(!b)return null;/* a passcode saved from before is checked first: the check says whether this site has the architect */if(AI.chatDesign==null&&ivOn()&&!AI.busy)try{await aiTest()}catch(e){}if(!INTERVIEW_AI.can())return null;let job='',done=false;
-  try{return await ivWork('The architect is reading the brief…',async sig=>{const t0=Date.now(),rules=await ivRules();INTERVIEW_AI.spent=0;
+  try{return await ivWork('The architect is reading the brief…',async sig=>{if(!await partWait('plan'))throw new Error('The planner could not be loaded');const t0=Date.now(),rules=await ivRules();INTERVIEW_AI.spent=0;
       const body={brief:ivBriefText(b),text:String(state&&state.text||'').slice(0,4000),rules:`APPROVED ARCHITECTURE RULES${rules?'':': none could be loaded, so quote none'}\n${rules}\n\nCOMMAND\n${ivPlanner()}\n\nThe plan that is open:\n${JSON.stringify(aiPlanSummary()).slice(0,60000)}`};
       job=(await aiJobFetch('/design',body)).job;let a=await ivWait(job,sig,t0);const asked=[];
       /* the interview has had its rounds: a question now is answered with the agent's own assumption, and told to the user */

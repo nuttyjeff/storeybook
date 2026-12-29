@@ -2,7 +2,7 @@
 
 *Written on 27 Dec 2026, for whoever adds code to the app or joins branches.*
 
-On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,900 KB. In the single file, and in the checks in node, everything is in one piece as it always was.
+On the website the app is one main script, which starts the page, and a few **parts**: scripts of their own that come a moment later. The main script is about 3,740 KB. In the single file, and in the checks in node, everything is in one piece as it always was.
 
 **The limits** (owner, 29 Dec 2026; `DECISIONS.md`, SZ1). The build layer stops above any of them (row b7):
 
@@ -18,6 +18,7 @@ You write code as before: files in `src/app`, all in one scope. `build.js --web`
 
 | Part | What is in it | Comes when |
 |---|---|---|
+| `plan` | the planner: every command that draws (`aiRun`), floors and services laid out, the fixes of the review, the options, the whole building | the first request to draw something; it is the first to come by itself |
 | `three` | everything that builds and draws the 3D scene | 3D, Building, Walk, a camera's view, the drawing sheets |
 | `draw` | drawing sheets, design report, PDF, DXF, IFC | Drawing sheets, a DXF or IFC export |
 | `link` | the tools and texts for a linked AI | the first request of a linked AI |
@@ -65,6 +66,16 @@ Code that goes on by itself and has its own answer when the part cannot be fetch
 - **A new part:** a line in `src/parts.js` with `say` (what a person reads) and its doors. The build, the page, the cache headers and the checks take it from there. The order in the table is the order of loading.
 - **Sales kit files** (`590-kit-*`, `591-kit-*`, `468-homes-e-change`) are under `files`: every name in them is the part's own. The app goes through `KITX` (`013-kit-part.js`, `591-kit-z.js`).
 - **`roots` with care:** a file under `roots` loses its listeners and styles until the part comes. `360-user-guide.js` also wires Save and Undo, so it may never be one.
+
+## The planner's part
+
+Rooms, walls and furniture drawn by hand, Undo, the review and the panels need none of it. Whatever draws by itself goes through `aiRun`, and `aiRun` is an `after` door: it gives its result at once, so nothing can wait inside it. The waiting is done where a person starts something:
+
+- A press that does nothing else in the app is an `ask` door (`cfGo`, `optGo`, `wholeStart`, `drvFix` and others).
+- `aiSend`, `ivGo`, `aiDesignTurn`, `aiPasteApply` and `pinAsk` are wrapped by files of the main script, so they stay there and wait in `612-planner-late.js`: `partLate('plan',f)`. Pressed twice while the part comes, the thing is done once.
+- `link`, `imp`, `prog` and `map` (and `kit` through `link`) need it, so their own code uses `aiRun` freely. `help` does not: a guide opens without the planner.
+
+A new button that calls `aiRun` in the main script: make its function an `ask` door, or put `partRun('plan',()=>{...})` round it. Without that it works on every computer where the part has come, which is nearly always, and throws in the first seconds of a page.
 
 ## What the build says
 
