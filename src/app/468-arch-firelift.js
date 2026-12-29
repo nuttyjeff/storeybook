@@ -11,7 +11,9 @@ const FLIFT={stair:5000,out:10000,door:550,/* the depth of the lift lobby in suc
 /* w: a row of cars, the lobby, a row of cars. The lobby between two rows is 3,000: a starting value */
 const LIFT_FACE={w:8200,car:2600};
 const liftFace=(n,cd)=>n>=4&&Math.ceil(n/2)*2400+200<=cd;
-function liftFaceRooms(K,c,loop,L){const p=Math.ceil(c.n/2),dep=p*2400+200,yb=loop&&K.y1-dep-K.y0>=1500?K.y1-dep:K.y0,xa=c.x0+LIFT_FACE.car,xb=c.x1-LIFT_FACE.car,row=(n,x,r)=>Array.from({length:n},(_,i)=>['LF2425',x,K.y1-1300-2400*i,r,{}]);
+/* is there a plant room behind the two rows */
+const liftFaceBack=(n,cd)=>cd-Math.ceil(n/2)*2400-200>=1500;
+function liftFaceRooms(K,c,loop,L){const p=Math.ceil(c.n/2),dep=p*2400+200,yb=loop&&liftFaceBack(c.n,K.y1-K.y0)?K.y1-dep:K.y0,xa=c.x0+LIFT_FACE.car,xb=c.x1-LIFT_FACE.car,row=(n,x,r)=>Array.from({length:n},(_,i)=>['LF2425',x,K.y1-1300-2400*i,r,{}]);
   L('Lift lobby','lobby',xa,yb,xb,K.y1,'front',null,{at:'start'});L('Lifts','lift',c.x0,yb,xa,K.y1,null,row(p,c.x0+1300,270));L('Lifts','lift',xb,yb,c.x1,K.y1,null,row(c.n-p,c.x1-1300,90));
   if(yb>K.y0){const one=ahuSvc(K);L(one?'M&E room':'AHU room','svc',c.x0,K.y0,c.x1,yb,'back',one?[]:[yb-K.y0>=2200?['SH2010',c.x0+650,yb-1100,90,{label:'Mechanical riser'}]:['SH2010',c.x0+1150,yb-600,0,{label:'Mechanical riser'}]],{at:'end'})}}
 /* mid: [[kind, width]...] with the lifts in it; xs: stairs past the first two; gap: what is kept beside the lifts for rooms, to keep the end stairs apart. A third stair stands past the toilets, a fourth
