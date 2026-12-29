@@ -10,11 +10,12 @@ function computeClash(moving){svcClashDirty=true;
   /* service risers are drawing only: they are not part of the furniture overlap check */
   const items=S.objs.filter(o=>o.t==='item'&&!o.nests&&!isCeil(o)&&!isRiser(o)&&!isDev(o)&&!isBeam(o));
   const info=items.map(o=>{const b=envLocal(o).map(p=>toW(o,p)),z=zoneLocal(o).map(p=>toW(o,p));return{o,b,z,bb:bboxPts([].concat(...b)),zb:z.length?bboxPts([].concat(...z)):null}});
+  /* a stair is taken 150 wider than it is, for what is set beside it. A column or a window stands in the wall round the stair and is not on the stair: against one the stair is what it is */const clr=(A,B)=>A.o.shape==='stair'&&(isCol(B.o)||isWin(B.o))&&!bodyLocal(A.o).some(p=>B.b.some(q=>polysHit(toW(A.o,p),q)));
   const alive=new Set(items.map(o=>o.id)),/* a large moving set (every opening counts as moving during a drag) is quicker done whole: 40 to 66 ms a move against 4.6 ms at 2,000 objects (audit P7) */full=!moving||!clashCache.pairs||moving.size>16;
   const pairs=new Set(),zpairs=new Set();
   if(!full){clashCache.pairs.forEach(k=>{const[a,b]=k.split('|');if(alive.has(a)&&alive.has(b)&&!moving.has(a)&&!moving.has(b))pairs.add(k)});
     clashCache.zpairs.forEach(k=>{const[a,b]=k.split('|'),ai=a.split(':')[0];if(alive.has(ai)&&alive.has(b)&&!moving.has(ai)&&!moving.has(b))zpairs.add(k)})}
-  const test=(A,B)=>{if(zApart(A.o,B.o)||carpPair(A.o,B.o)||hmBuiltIn(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q))))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
+  const test=(A,B)=>{if(zApart(A.o,B.o)||carpPair(A.o,B.o)||hmBuiltIn(A.o,B.o))return;if(boxHit(A.bb,B.bb)&&A.b.some(p=>B.b.some(q=>polysHit(p,q)))&&!clr(A,B)&&!clr(B,A))pairs.add(A.o.id<B.o.id?A.o.id+'|'+B.o.id:B.o.id+'|'+A.o.id)};
   const ztest=(A,B)=>{if(!A.zb||zApart(A.o,B.o)||!boxHit(A.zb,B.bb))return;A.z.forEach((zp,zi)=>{if(boxHit(bboxPts(zp),B.bb)&&B.b.some(q=>polysHit(zp,q)))zpairs.add(A.o.id+':'+zi+'|'+B.o.id)})};
   if(full){/* a grid finds the neighbours, so a plan with tens of thousands of items is not tested pair by pair */
     const CS=4000,grid=new Map(),big=[],cx=v=>Math.floor(v/CS);const three=(A,B)=>{test(A,B);ztest(A,B);ztest(B,A)};
