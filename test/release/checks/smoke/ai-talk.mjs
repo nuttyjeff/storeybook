@@ -1,7 +1,7 @@
 /* smoke checks: what a linked AI is told it may do, and that no command answers "done" when nothing changed (src/app/501-ai-settings.js, 484-look-named.js, 583-ai-connector-topics.js).
    No AI takes part: the calls an AI would send are made here, as in ai-connector.mjs. "say" is the whole answer to a proposal */
 import {ev} from './_lib.mjs';import {T,start,ask,prop,hit,st} from './ai-connector.mjs';
-const TOPICS=['start','rooms','floors','walls','facade','forms','plot','site','services','structure','furniture','cost'];
+const TOPICS=['start','rooms','floors','blocks','walls','facade','forms','plot','site','services','structure','furniture','cost'];
 /* one topic, every page of it */
 const read=async(pg,t)=>{let s='';for(let p=1;p<9;p++){const r=await ask(pg,'guide',{topic:t,page:p});if(p>1&&s.includes(r.text))break;s+=r.text+'\n';if(!/page \d+ of \d+/i.test(r.text)||new RegExp(`page ${p} of ${p}\\b`,'i').test(r.text))break}return s};
 const run=(pg,cmds)=>ev(pg,c=>{const r=window.__osp.aiRun(c);return{log:r.log,err:r.err}},cmds);
