@@ -19,12 +19,12 @@ export function load(dir,o={}){
   w.window=w.self=w.top=w.parent=w.globalThis=w;w.THREE=mk('THREE');w.__timers=timers;
   const lib=rd('lib.js').replace(/<\/?script>/g,'');let src=lib+'\n'+fs.readdirSync(P).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>`SBFILE(${JSON.stringify(f)});\n`+fs.readFileSync(path.join(P,f),'utf8')).join('\n');
   src=createRequire(import.meta.url)(dir+'/src/rules-compact.js').injectRules(src,dir,()=>{});if(o.pre)src=o.pre(src);
-  let parts=null;if((o.parts||process.env.SB_PARTS)&&fs.existsSync(dir+'/src/parts-split.js'))({src,parts}=cut(dir,src,o.parts));else src=src.replace(/^SBFILE\(.*\);\n/gm,'');
+  let parts=null,all=null;if((o.parts||process.env.SB_PARTS)&&fs.existsSync(dir+'/src/parts-split.js'))({src,parts,all}=cut(dir,src,o.parts));else src=src.replace(/^SBFILE\(.*\);\n/gm,'');
   vm.createContext(w);vm.runInContext('(function(){'+src+'\n;window.__E=function(){'+(parts?'with(window.__PN)':'')+'return eval(arguments[0])};})()',w,{filename:'app.js'});
-  if(parts){w.__part=id=>vm.runInContext(parts[id].plain,w,{filename:'part-'+id+'.js'});if(!o.parts||o.parts.come!==false)Object.keys(parts).forEach(w.__part)}
+  if(parts){w.__all=all;w.__part=id=>vm.runInContext(parts[id].plain,w,{filename:'part-'+id+'.js'});if(!o.parts||o.parts.come!==false)Object.keys(parts).forEach(w.__part)}
   const E=(s,...a)=>{w.__A=a;const r=w.__E(typeof s==='function'?'('+s+')(...window.__A)':s);return r===undefined?r:JSON.parse(JSON.stringify(r))};E.w=w;return E}
 /* the app in its parts. o.table: other parts than src/parts.js */
 function cut(dir,src,o){const rq=createRequire(dir+'/build.js');let eb;try{eb=rq('/opt/npm-tools/node_modules/esbuild')}catch(e){eb=rq('esbuild')}
   const k=src.indexOf('SBFILE('),lib=src.slice(0,k),r=rq('./src/parts-split.js')(eb).split(src.slice(k),(o&&o.table)||rq('./src/parts.js').withHooks(),true);
   /* a name of a part is found by a check as if it stood in the app */const names=Object.entries(r.parts).flatMap(([id,p])=>p.names.map(n=>[n,id]));
-  return{parts:r.parts,src:lib+'\n'+r.app+`\nwindow.__PN=Object.defineProperties({},Object.fromEntries(${JSON.stringify(names)}.map(([n,id])=>[n,n in SBD?{get:()=>SBD[n],set:v=>{SBD[n]=v}}:{get:()=>partSt().in[id][n],set:v=>{partSt().in[id][n]=v}}])));`}}
+  return{all:r.all,parts:r.parts,src:lib+'\n'+r.app+`\nwindow.__PN=Object.defineProperties({},Object.fromEntries(${JSON.stringify(names)}.map(([n,id])=>[n,n in SBD?{get:()=>SBD[n],set:v=>{SBD[n]=v}}:{get:()=>partSt().in[id][n],set:v=>{partSt().in[id][n]=v}}])));`}}

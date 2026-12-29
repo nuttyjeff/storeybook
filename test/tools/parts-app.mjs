@@ -1,7 +1,7 @@
 /* the website's own cut (src/parts.js, docs/parts.md): the app without its parts, the parts as they come, in any order, and what a person is told when one cannot be fetched. No browser.
      node test/tools/parts-app.mjs            these checks
      SB_PARTS=1 node test/tools/<name>.mjs    any other check of the app in node, on the app in its parts */
-import path from 'path';import {fileURLToPath} from 'url';import {load} from './node-app.mjs';
+import path from 'path';import {fileURLToPath} from 'url';import {load} from './node-app.mjs';import {ways} from './parts-ways.mjs';
 const R=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 export async function cases(){const out=[],T=(id,name,ok,d)=>out.push({id,name,ok:!!ok,d}),{createRequire}=await import('module'),rq=createRequire(R+'/build.js'),P=rq('./src/parts.js'),whole=P.withHooks(),bare=()=>load(R,{parts:{come:false}}),/* most checks draw something first, so the planner is there, as it is on the site before the others */fresh=()=>{const f=bare();f.w.__part('plan');return f};
   /* the build stops, and says which name, where, and in which part. A file cannot be changed here, so the table is: a door less */
@@ -9,6 +9,7 @@ export async function cases(){const out=[],T=(id,name,ok,d)=>out.push({id,name,o
   let m=stop({...whole,three:{...whole.three,also:['easeModel','hjModel','floorPlate']}});T('leak','a name inside a part that the app uses stops the build, and the message has the name, its part and where it is used',/floorPlate \(440-models-3d\.js, the part "three"\) is used in /.test(m)&&/docs\/parts\.md/.test(m),m.slice(0,300));
   m=stop({...P.parts,loose:{say:'x',files:/^749-testhook-kit/},hooks:{...whole.hooks,needs:whole.hooks.needs.concat('loose')}});T('needs','a part that uses another without waiting for it stops the build',/the part "loose" uses names of a part it does not wait for: .*\(kit\)/.test(m),m.slice(0,200));
   m=stop({...whole,map:{...whole.map,doors:{...whole.map.doors,noSuchName:'ask'}}});T('door','a door that nothing in the app is called stops the build',/noSuchName/.test(m),m.slice(0,200));
+  {const L=ways('plan');T('ways','whatever draws by itself waits for the planner, from every press and from every line that runs as the page starts',!L.length,L.slice(0,5))}
   /* what stands under if(AIC_ON){...} goes where it belongs: 300 KB of tools once came back into the app because of one such line */const PN=load(R,{parts:{come:false}}).w.__PN,lost=['aicRead','aicCheck','aicGuide','aicPropose','aicTry','aicDo1'].filter(n=>!(n in PN));T('flag','the tools for a linked AI are in their part, also those changed under a flag of the app',!lost.length,lost);
   /* the app by itself */const E=fresh(),errs=e=>(e.w.__errs||[]).slice(0,3);
   const a=E(()=>{newTab(blankPlan(),true);S.bld.kit={v:1,bad:'<script>'};const r=aiRun([{do:'room',name:'Hall',x:0,y:0,w:8000,h:6000},{do:'condominium',storeys:5,homes:10}]);renderInspector();render();markDirty();checkpoint();undo();redo();return{here:Object.keys(partSt().in),rooms:S.objs.length,err:r.err.length,cmds:['condominium','home_change'].map(d=>+!!FEAT.cmds[d]+AIC_CAN.has(d)).join(),quiet:[SBD.build3D(),SBD.shRefresh(),SBD.tutSVG()].map(x=>x===undefined).join(),after:(()=>{try{SBD.shList();return'no'}catch(e){return e.message}})(),chapters:TUT_N}});

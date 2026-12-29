@@ -75,7 +75,7 @@ Rooms, walls and furniture drawn by hand, Undo, the review and the panels need n
 - `aiSend`, `ivGo`, `aiDesignTurn`, `aiPasteApply` and `pinAsk` are wrapped by files of the main script, so they stay there and wait in `612-planner-late.js`: `partLate('plan',f)`. Pressed twice while the part comes, the thing is done once.
 - `link`, `imp`, `prog` and `map` (and `kit` through `link`) need it, so their own code uses `aiRun` freely. `help` does not: a guide opens without the planner.
 
-A new button that calls `aiRun` in the main script: make its function an `ask` door, or put `partRun('plan',()=>{...})` round it. Without that it works on every computer where the part has come, which is nearly always, and throws in the first seconds of a page.
+A new button that calls `aiRun` in the main script: make its function an `ask` door, or put `partRun('plan',()=>{...})` round it. Without that it works on every computer where the part has come, which is nearly always, and throws in the first seconds of a page. `node test/tools/parts-ways.mjs plan` reads every way off the code and names those that do not wait; the check `ways` in `parts-app.mjs` stops on one.
 
 ## What the build says
 
