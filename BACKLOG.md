@@ -21,6 +21,8 @@ No new features until 6.1.0 is live. Only: joining what is built, mending faults
   - Phone: a card of the assistant lies over the open three-dot menu and over the Details tabs while the keyboard is up, as in 6.1.0; the strip of cards is tall and does not fold.
   - Linked AI: long names of AIs are cut; classrooms given with a size; `left` and `right` of a road read one angle in degrees as radians (584-ai-connector-exact.js).
   - Words the assistant did not use are shown, not understood ("offices above a cafe").
+  - Plans, found by the second and third looks: a dining hall can take fewer seats than asked (18 of 30), and says so; the two exits of a barracks on a plot 24 m wide stand 17.4 m apart where 18.4 m is asked for, and Review says so; in a training centre on a narrow plot two corridors lead out only through a classroom, by a door that swings into its back tables; on a turned plot a supply duct crosses a return duct (2 places, as in 6.1.0).
+  - Words: "each bunk room sleeps 12" is read as 12 people in the whole building (as in 6.1.0); "25 staff" in a school is listed as not to be checked.
   - Built-in AI: a reply within a design job is not counted as a new design. Each job stops at its own money limit, so nothing runs without one.
 
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
