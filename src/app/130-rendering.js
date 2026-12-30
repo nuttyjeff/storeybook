@@ -29,11 +29,14 @@ function computeClash(moving){svcClashDirty=true;
   clashCache={bad,zbad,pairs,zpairs};clashDirty=false;
 }
 const fs=px=>px/V.k;
+/* a road ends flat where it was clicked, as in 3D. An end that lies on another road is rounded off, so that no notch shows where the two meet */
+function roadEnds(o,P,roads,on){if(o.closed||o.sp)return'';const r=(o.th||6000)/2;return[[P[0],P[1]],[P[P.length-1],P[P.length-2]]].map(([p,q])=>{if(!roads.some(([x,S])=>x!==o&&S.some(([a,b])=>segDist(p[0],p[1],a,b)<=(x.th||6000)/2)))return'';
+  const L=Math.hypot(p[0]-q[0],p[1]-q[1]);if(!L)return'';const nx=-(p[1]-q[1])/L*r,ny=(p[0]-q[0])/L*r;return`<path data-id="${o.id}" class="road${on}" d="M${p[0]-nx} ${p[1]-ny}A${r} ${r} 0 0 1 ${p[0]+nx} ${p[1]+ny}Z" style="stroke:none;fill:${o.col||(on?'var(--accent)':'#8a9097')}"/>`}).join('')}
 /* site: grass inside a closed fence, roads with a centre line, fences with posts */
-function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';
+function siteSVG(){if(!LY('site'))return'';let g='',r='',f='';const roads=S.objs.filter(o=>o.t==='wall'&&o.site==='road'&&o.pts&&o.pts.length>1).map(o=>[o,wallSegs(o)]);
   S.objs.filter(o=>o.t==='wall'&&o.site&&!isPaving(o)&&o.pts&&o.pts.length>=2).forEach(o=>{const P=wallPathPts(o),d='M'+P.map(p=>p[0]+' '+p[1]).join('L')+(o.closed?'Z':''),on=sel.has(o.id)?' sel':'';
     if(o.site==='boundary'){if(o.pts.length>=3)f+=siteBndSVG(o,on);return}
-    if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}"${o.col||o.sp?` style="${o.col?`stroke:${o.col};`:''}${o.sp?'stroke-linecap:butt':''}"`:''}/><path class="road-cl" d="${d}" style="pointer-events:none"/>`}
+    if(o.site==='road'){r+=`<path data-id="${o.id}" class="road${on}" d="${d}" stroke-width="${o.th||6000}" style="${o.col?`stroke:${o.col};`:''}stroke-linecap:butt"/>${roadEnds(o,P,roads,on)}<path class="road-cl" d="${d}" style="pointer-events:none"/>`}
     else{if(o.closed)g+=`<path class="grass" d="${d}" style="pointer-events:none"/>`;f+=`<path data-id="${o.id}" class="site-hit" d="${d}" stroke-width="${fs(14)}"/><path data-id="${o.id}" class="fence${on}" d="${d}" stroke-width="${Math.max(o.th||150,fs(2.5))}"${o.col?` style="stroke:${o.col}"`:''}/><path class="fence-post" d="${d}" style="pointer-events:none" stroke-width="${fs(6)}"/>`}});
   /* paths and paved areas lie on the grass and under the roads (471-paths.js) */return g+pvSVG(false)+r+f}
 function shapeSVG(o){if(outShape(o.shape))return outSVG(o);/* 492-cmpb-outside.js */{const k=kitSVG(o);if(k)return k}/* 495-office-kit.js */

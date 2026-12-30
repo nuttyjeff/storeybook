@@ -250,7 +250,7 @@ svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKe
     case 'size':{if(!drag.moved){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;checkpoint();drag.moved=true}const o=drag.o,o0=drag.o0,r=o0.r||0,h=SIZE_H.find(x=>x[0]===drag.h),l=rotPt(w[0],w[1],o0.x,o0.y,-r),lx=l[0]-o0.x,ly=l[1]-o0.y,sn=v=>Math.max(50,ev.altKey?Math.round(v):snapV(v));
       let nw=o0.w,nd=o0.d,cx=0,cy=0;if(h[1]){nw=sn(h[1]>0?lx+o0.w/2:o0.w/2-lx);cx=h[1]*(nw-o0.w)/2}if(h[2]){nd=sn(h[2]>0?ly+o0.d/2:o0.d/2-ly);cy=h[2]*(nd-o0.d)/2}
       const c=rotPt(o0.x+cx,o0.y+cy,o0.x,o0.y,r);o.w=nw;o.d=nd;o.x=Math.round(c[0]);o.y=Math.round(c[1]);o.name=sizeName(o0.name,o0.w,o0.d,nw,nd);if(o0.label)o.label=sizeName(o0.label,o0.w,o0.d,nw,nd);if(o0.pts)o.pts=o0.pts.map(p=>[p[0]*nw/o0.w,p[1]*nd/o0.d]);clashDirty=true;render();return}
-    case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,{alt:ev.altKey,exV:{o:drag.o,i:drag.i},ids:drag.conf?drag.conf.ids:null});
+    case 'vertex':{if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;drag.moved=true;const sn=pointSnap(w,cornerSnap(drag,ev.altKey));
       if(drag.rect&&!ev.altKey){const R=drag.rect,q=sn.p,cf=drag.conf,a=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1]),b=Math.max(cf?500:-1e12,(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1]),pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];
         const P=drag.o.pts;P[R.iB]=pt(a,0);P[R.iD]=pt(0,b);P[drag.i]=pt(a,b);if(cf)confRsDrag(cf);guideSVG=sn.g;clashDirty=true;render();return}
       drag.o.pts[drag.i]=sn.p;guideSVG=sn.g;clashDirty=true;render();return}
@@ -299,13 +299,19 @@ function moveObj(o,o0,dx,dy){
   else if(o.t==='trunk')o.pts=o0.pts.map(p=>[p[0]+dx,p[1]+dy]);
 }
 /* snap targets: every wall face, wall centreline, room edge and item edge that runs straight across or down */
+/* the edges that move with the corner are not snapped to, nor the room that follows this wall or the wall this room follows: they stand where the corner was a moment ago and held it back from the pointer */
+function cornerSnap(d,alt){const o=d.o,ids=S.objs.filter(x=>x!==o&&(x.link===o.id||o.link&&x.id===o.link)).map(x=>x.id).concat(d.conf?[...d.conf.ids]:[]);
+  return{alt,exV:{o,mv:new Set(d.rect&&!alt?[d.i,d.rect.iB,d.rect.iD]:[d.i])},ids:ids.length?new Set(ids):null}}
+/* exV: a corner of o is being dragged. mv: the corners of o that move with it. Its other corners, and the straight edges between them, can still be snapped to */
+const still=(o,v)=>o.spline?[]:rawSegs(o.t==='room'?{pts:o.pts,closed:true}:o).filter(([,,i])=>!v.mv.has(i)&&!v.mv.has((i+1)%o.pts.length)&&!segBulge(o,i));
 function snapLines(ids,exV,noFaces){
+  const stay=o=>o.pts.forEach((p,i)=>{if(!exV.mv.has(i))verts.push(p)});
   const xs=[],ys=[],verts=[],cx=[],cy=[];const mvC=!!ids&&[...ids].some(id=>isCeil(byId(id)));
   const seg=(a,b,h)=>{if(noFaces)h=0;if(Math.abs(a[0]-b[0])<1){const x=(a[0]+b[0])/2;if(noFaces||!h)xs.push(x);if(h){xs.push(x-h,x+h)}}if(Math.abs(a[1]-b[1])<1){const y=(a[1]+b[1])/2;if(noFaces||!h)ys.push(y);if(h){ys.push(y-h,y+h)}}};
   S.objs.forEach(o=>{if(ids&&ids.has(o.id))return;if(!visible(o))return;
     if(o.t==='item'){if(isOpening(o)||noFaces||isCeil(o)!==mvC)return;const q=objBox(o);xs.push(q.x0,q.x1);ys.push(q.y0,q.y1);cx.push((q.x0+q.x1)/2);cy.push((q.y0+q.y1)/2)}
-    else if(o.t==='room'){const h=o.nowall?0:P.wall/2;o.pts.forEach((p,i)=>{if(!(exV&&exV.o===o&&exV.i===i))verts.push(p);seg(p,o.pts[(i+1)%o.pts.length],h)})}
-    else if(o.t==='wall'){o.pts.forEach((p,i)=>{if(!(exV&&exV.o===o&&exV.i===i))verts.push(p)});wallSegs(o).forEach(([a,b])=>seg(a,b,(o.th||0)/2))}});
+    else if(o.t==='room'){const h=o.nowall?0:P.wall/2;if(exV&&exV.o===o){stay(o);still(o,exV).forEach(([a,b])=>seg(a,b,h));return}o.pts.forEach((p,i)=>{verts.push(p);seg(p,o.pts[(i+1)%o.pts.length],h)})}
+    else if(o.t==='wall'){const me=exV&&exV.o===o;if(me)stay(o);else o.pts.forEach(p=>verts.push(p));(me?still(o,exV):wallSegs(o)).forEach(([a,b])=>seg(a,b,(o.th||0)/2))}});
   return{xs,ys,verts,cx,cy};
 }
 /* snap one point: corners first, then lines across and down, then the grid */
@@ -440,7 +446,7 @@ $('#ctxmenu').addEventListener('click',e=>{if(e.detail>0&&lastDownAt<ctxOpenedAt
   else if(a==='copy')copySel();
   else if(a==='walltype')wtShow(wtCtx);
   else if(a==='resetcol'){checkpoint();l.forEach(o=>{delete o.col;delete o.floorCol;delete o.wallCol;delete o.faces});markDirty();clashDirty=true;render();if(is3D)build3D();renderInspector();toast('Colour reset')}
-  else if(a==='del')deleteSel();
+  else if(a==='del'){if(deleteSel()&&delWith)toast('Deleted'+delWith)}
   else if(a==='hinge')applyDoorFlip(false);
   else if(a==='group')groupSel();
   else if(a==='ungroup')ungroupSel();
