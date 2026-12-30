@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 30 Dec 2026, evening (Singapore), release of 6.1.0
+
+**In one line:** the owner gave the word ("live it", 30 Dec) and 6.1.0 goes to the live site.
+
+- **Full test on 2a6a4dd, the version released:** 16 of 18 groups whole. The opening-scene orbit check failed on the busy machine and passes 3 of 3 alone. The 40-floor speed check stays just over its limit (9.4 against 9), known, in BACKLOG.
+- **Changed since PR 116:** one sentence on the Connection page (it no longer says that no AI was tried).
+- **Release book:** pages for 6.1.0 in `docs/release-book/`.
+- **Not tested:** a real iPhone or iPad, Safari. GitHub did not test it (local tests until 1 January, as the owner chose).
+- **Decisions open: 0.**
+
 ## 30 Dec 2026, afternoon (Singapore), owner in the conversation
 
 **In one line:** 6.1.0 is on the preview and the owner has been told it can be tried; it is not live and waits for the owner's word.
