@@ -51,9 +51,11 @@ export const checks=[
     /* every step's ring sits on a control that is in view and not clipped */
     const chs=await ev(pg,()=>window.__osp.tutChapters());const off=[];let rings=0;o.keys=[];
     o.steps=0;o.all=chs.reduce((a,b)=>a+b,0);for(let c=0;c<chs.length;c++){await ev(pg,c=>window.__osp.tutStart(c),c);await pg.waitForTimeout(300);
-      for(let i=0;i<chs[c];i++){await pg.waitForTimeout(150);const r=await ev(pg,()=>{const o=window.__osp;o.tutTick();const hl=document.querySelector('.tut-hl');if(!hl)return null;const q=hl.getBoundingClientRect();if(q.left<0||q.top<0||q.right>innerWidth||q.bottom>innerHeight)return 'off screen';
-          for(let a=hl.parentElement;a&&a!==document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/(auto|scroll|hidden)/.test(cs.overflowX+cs.overflowY)){const b=a.getBoundingClientRect();if(q.left<b.left-1||q.right>b.right+1||q.top<b.top-1||q.bottom>b.bottom+1)return 'clipped by '+(a.id||a.className)}}
+      for(let i=0;i<chs[c];i++){await pg.waitForTimeout(150);const look=()=>ev(pg,()=>{const o=window.__osp;o.tutTick();const hl=document.querySelector('.tut-hl');if(!hl)return null;const q=hl.getBoundingClientRect();if(q.left<0||q.top<0||q.right>innerWidth||q.bottom>innerHeight)return 'off screen';
+          for(let a=hl.parentElement;a&&a!==document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/(auto|scroll|hidden)/.test(cs.overflowX+cs.overflowY)){const b=a.getBoundingClientRect();if(q.left<b.left-1||q.right>b.right+1||q.top<b.top-1||q.bottom>b.bottom+1)return 'clipped by '+(a.id||a.className)+' '+[hl.id||hl.dataset.did||hl.className,q.left,q.top,q.right,q.bottom,'in',b.left,b.top,b.right,b.bottom].map(x=>typeof x==='number'?Math.round(x):x).join(' ')}}
           const top=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);if(top&&!hl.contains(top)&&!top.contains(hl))return 'under '+(top.id||top.className);return 'ok'});
+        /* the ring moves to its next button at a tick of 300 ms, and a busy machine was seen between the two (11.3, 30 Dec 2026): a ring that is not right is looked at once more after a tick; one that is cut off stays so */
+        let r=await look();if(r&&r!=='ok'){const was=r;await pg.waitForTimeout(450);r=await look();console.log('    note s-ipad-tut '+(c+1)+'.'+(i+1)+' '+was+', then '+r)}
         if(r==='ok')rings++;else if(r)off.push((c+1)+'.'+(i+1)+' '+r);
         /* no step asks a touch user for a key they have no keyboard for */
         {const kb=await ev(pg,()=>{const t=document.querySelector('#tut');return t&&/<kbd>(Enter|Esc|Ctrl|Shift|Alt|Space|Tab|PageUp|PageDown|W A S D)[^<]*<\/kbd>|press <kbd>|key <kbd>/.test(t.innerHTML)?document.querySelector('#tut h4').textContent:null});if(kb)o.keys.push((c+1)+'.'+(i+1)+' '+kb)}
