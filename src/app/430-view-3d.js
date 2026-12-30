@@ -107,7 +107,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   $('#v3').addEventListener('pointerdown',e=>{if(e.target!==cv||WALK.on||bldView||tool==='paint'||tool==='walltype'||d3Active()||e.button!==0)return;const hm=vhAt(e);if(!hm)return;e.stopPropagation();const o=byId(hm.userData.vh.id);if(!o)return;
     vh3={o,i:hm.userData.vh.i,hm,sx:e.clientX,sy:e.clientY,moved:false,alt:e.altKey,old:clone(o.pts),rect:e.altKey?null:rectFrame(o,hm.userData.vh.i)};try{capPtr(cv,e.pointerId)}catch(err){}},true);
   cv.addEventListener('pointermove',e=>{if(!vh3)return;if(!vh3.moved&&Math.hypot(e.clientX-vh3.sx,e.clientY-vh3.sy)<4)return;const p=floorAt(e);if(!p)return;
-    if(!vh3.moved){vh3.moved=true;checkpoint()}const q=vh3.o.site?(P.snap?[snapV(p[0]),snapV(p[1])]:p):pointSnap(p,{alt:e.altKey,exV:{o:vh3.o,i:vh3.i}}).p;
+    if(!vh3.moved){vh3.moved=true;checkpoint()}const q=vh3.o.site?(P.snap?[snapV(p[0]),snapV(p[1])]:p):pointSnap(p,cornerSnap(vh3,e.altKey)).p;
     if(vh3.rect){const R=vh3.rect,a=(q[0]-R.C[0])*R.u[0]+(q[1]-R.C[1])*R.u[1],bb=(q[0]-R.C[0])*R.v[0]+(q[1]-R.C[1])*R.v[1],pt=(x,y)=>[Math.round(R.C[0]+R.u[0]*x+R.v[0]*y),Math.round(R.C[1]+R.u[1]*x+R.v[1]*y)];const P_=vh3.o.pts;P_[R.iB]=pt(a,0);P_[R.iD]=pt(0,bb);P_[vh3.i]=pt(a,bb)}
     else vh3.o.pts[vh3.i]=[Math.round(q[0]),Math.round(q[1])];vh3.hm.position.x=q[0]*0.001;vh3.hm.position.z=q[1]*0.001;e.stopPropagation();schedule3D()},true);
   const endVh=e=>{if(!vh3)return;const v=vh3;vh3=null;down=null;e.stopPropagation();

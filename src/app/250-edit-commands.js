@@ -79,9 +79,14 @@ function rotateSel(deg){
 /* Delete: the section line, else the selected pin, else the selection */
 function deleteAction(){if(secSel&&S.section){secDelete(secSel==='b'?'b':'a');return}
   if(pinSel){checkpoint();S.pins=(S.pins||[]).filter(p=>p.id!==pinSel);pinSel=null;markDirty();render();renderInspector();if(!$('#p-notes').hidden)renderNotes();toast('Pin deleted');return}
-  if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted')}
+  if(!sel.size)return;const held=selList().some(fixed);/* the padlock's message stays up when it held something back */if(deleteSel()&&!held)toast('Deleted'+delWith)}
+/* the doors and windows of the drawn walls that go: they go too, or they stood in the air and were still counted. One that also sits in a wall or on a room's edge that stays, stays. delWith says so in the message */
+let delWith='';
+function wallsOwn(l,gone){const W=l.filter(o=>o.t==='wall'&&!o.site);if(!W.length)return[];const R=S.objs.filter(o=>o.t==='room'&&!o.nowall&&o.pts&&!gone.has(o.id));
+  return openingsOf(W,gone).filter(o=>isOpening(o)&&!fixed(o)&&!R.some(r=>r.pts.some((p,i)=>segDist(o.x,o.y,p,r.pts[(i+1)%r.pts.length])<=Math.max(150,(P.wall||0)/2+(o.d||0)/2))))}
+function delSay(l){const d=l.filter(isDoorish).length,w=l.length-d,n=(c,t)=>c?[c+' '+t+(c>1?'s':'')]:[];return l.length?', with '+n(d,'door').concat(n(w,'window')).join(' and '):''}
 /* how many went. The padlock holds rooms and walls picked with other things as well (a group, Select all) */
-function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit)roomKit(l).forEach(o=>gone.add(o.id));const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
+function deleteSel(kit){const all=selList(),l=all.filter(o=>!fixed(o));if(l.length<all.length)lockMsg();if(!l.length)return 0;checkpoint();const gone=new Set(l.map(o=>o.id));if(kit)roomKit(l).forEach(o=>gone.add(o.id));const own=wallsOwn(l,gone);own.forEach(o=>gone.add(o.id));delWith=delSay(own);const rooms=new Set(l.filter(o=>o.t==='room').map(o=>o.id));/* deleting a room deletes only the room: what stood in it stays, as free items no longer tied to a template */S.objs=S.objs.filter(o=>!gone.has(o.id));S.objs.forEach(o=>{if(o.tp&&rooms.has(o.tp))delete o.tp});sel.clear();clashDirty=true;render();renderInspector();return gone.size}
 let clip=null,pasteN=0;
 function copySel(){let l=selList();if(!l.length)return false;l=l.concat(roomKit(l));clip=homesPack(clone(l));pasteN=0;store.set('osk-clip',JSON.stringify(clip));toast(`Copied ${l.length} ${l.length===1?'object':'objects'}`);return true}
 /* a room copied with the closed wall it follows: 500 mm off, that wall lay across the first one, and both rooms were cut up along it before the copy could be moved. It stands beside it instead */
