@@ -4,58 +4,15 @@ Newest first. Each entry: the question, the options, my recommendation, and what
 
 ## Open
 
-### DR1. Should drains over a comms or server room be a rule? (29 Dec 2026)
-- **What it is.** A comms room, telecom room, MDF (main telephone and data frame) or server room holds equipment that water ruins. StoreyBook keeps drains and drain stacks away from these rooms when it draws them. When one still runs over such a room, the review says so.
-- **Where it shows.** In the design review and in what a linked AI gets from checking the plan, as a drain over a room.
-- **Why it came up.** The rule in use, SVC-D21, names switchgear, transformers, water tanks, pools and places where food is prepared. It does not name comms, server or UPS rooms or cable risers, so the app must not quote it for them.
-- **Options.** (a) Good practice: a line to look at, with no rule number and not a must-fix. (b) A must-fix, once you or the plumbing or electrical owner gives a source to quote or states it as an office rule. (c) No line at all.
-- **Cost or risk.** None in money. With (a) somebody may leave such a drain in. With (b) without a source, the app would quote a rule nobody published.
-- **Can it change later?** Yes, it is one line in the code and one block in the rules.
-- **Recommendation:** (a), until there is a source. **Meanwhile:** built this way.
-
-### DK1. When hardly any desks fit, should StoreyBook stop or draw? (30 Dec 2026)
-- **What it is.** Somebody asks for an office on floors far too small for the people, for example 60 people on three floors of 14 x 10 m. Stairs and toilets go in, but only 3 desks do. StoreyBook used to say "Finished".
-- **Where it shows.** In "Design the whole building", and in what a linked AI is told after it designs an office. Offices only.
-- **Why it came up.** In the full test of 6.1.0. Since a small building may have one stair, such floors can be drawn at all, so the old stop no longer caught them.
-- **Options.** (a) Under 1 desk in 10: stop, say how many fit and name a floor size that was tried and takes them. From there up to half: draw it, and say the count in the first line. (b) Always draw it and say the count first. (c) Other limits, for example stop under a quarter.
-- **In practice.** With (a) nobody gets a building with nobody in it, but a person who wants to see that building must change the size or the people first. With (b) they always see something, and may take it for an answer.
-- **Cost or risk.** None in money. The two limits are ours, not from a code.
-- **Can it change later?** Yes, two numbers.
-- **Recommendation:** (a). **Meanwhile:** built this way.
-
-### SF1. A sofa by a wide door: when is it in the way? (30 Dec 2026)
-- **What it is.** The review reports furniture that stands before a door. A lobby door can be 1,800 mm wide or more, and a sofa beside half of it still leaves room to walk through.
-- **Where it shows.** In the Review tab and in what a linked AI gets from checking the plan. It reports; it moves nothing.
-- **Why it came up.** The review called such sofas a blocked door in a design made by a real Claude, though one could walk past.
-- **Options.** (a) At doors of 1,800 mm and wider, report it only when less than 900 mm stays clear straight through, both sides taken together. (b) Report anything before any door, as before. (c) Another clear width.
-- **In practice.** With (a) fewer lines that are not a problem. With (b) a tidier entrance, and more lines to read. Narrower doors, and things in the swing of a door, are reported as before in each case.
-- **Cost or risk.** None in money. The two widths are starting values of ours, not from a code, and this line does not check an escape route.
-- **Can it change later?** Yes, two numbers.
-- **Recommendation:** (a). **Meanwhile:** built this way.
-
-### BL1. Blocks on a site: four starting numbers (24 Dec 2026)
-- **What it is.** The new "Site of several blocks" (menu, under My plans) sets several buildings on one site. Four numbers had to be chosen to start with. None is from a building code, and none says anything about safety.
-- **Where it shows.** A block with nothing drawn in it yet is a dashed rectangle of **20 x 12 m**. Blocks set side by side stand **10 m** apart (the figure the site plan already uses between buildings). A site holds up to **20 different designs** and **100 placed blocks**, copies counted; past that the app says so and adds nothing.
-- **Why it came up.** The app needs a size to draw before there is a plan, a gap so that blocks do not land on each other, and a limit so that one file stays quick and small.
-- **Options.** (a) Keep these. (b) Other sizes, for example a gap that suits the camps you have in mind. (c) Lower limits if phones turn out slow.
-- **Cost or risk.** None in money. The 10 m gap could be mistaken for a fire separation; the panel says it is a starting value and that fire separation between blocks is not checked.
-- **Can it change later?** Yes, all four stand in one table in the code; sites already made keep their own places.
-- **Recommendation:** keep. **Meanwhile:** built with these.
-
-### BL2. Where blocks behave differently from SketchUp components (24 Dec 2026)
-- **What it is.** A block is worked as a component is in SketchUp: move, copy and turn it as anything else, double-click to go in, Esc or a click outside to come out, copies change together, Make unique. These are different:
-  1. **A building is not stretched, flipped, exploded or pushed and pulled in 3D.** SketchUp does all of these. Here a stretched building would have rooms and stairs of the wrong size. The app says to open the block and change it there.
-  2. **Going in zooms to the block and shows its own floors**, with the neighbours in grey on the ground floor. SketchUp leaves the camera where it is.
-  3. **The first change in a block that has copies asks once** whether to change them all or make this one unique. SketchUp changes them all without a word.
-  4. **A block is turned square inside.** You draw it with its walls level even when it stands at an angle on the site; the neighbours are turned instead. SketchUp keeps the angle.
-  5. **In 3D the site shows each block as a plain shape at its height.** Its floors and windows show when you open it. The next stage draws them in full on the site.
-  6. **A site cannot stand inside a site.** SketchUp nests components as deep as you like.
-- **Options.** Keep them all, or name the ones to bring closer to SketchUp. Number 3 is one line to take out; number 4 is a large piece of work.
-- **Cost or risk.** None in money. The risk is only that a SketchUp hand is surprised; the app says each one where it happens.
-- **Can it change later?** Yes. Files are the same either way.
-- **Recommendation:** keep all six. Number 3 prevents the mistake SketchUp users know best: changing every copy without meaning to. **Meanwhile:** built this way.
+Nothing is open.
 
 ## Answered
+
+- **30 Dec 2026 · DK1. When hardly any desks fit.** "Stop and explain" (recommended): under 1 desk in 10 the app draws nothing, says how many fit and names a floor size it tried that takes them; from there up to half it draws, with the count in the first line. Limits of StoreyBook, not from a code.
+- **30 Dec 2026 · DR1. Drains over comms and server rooms.** "Good practice" (recommended): a line to look at, with no rule number and not a must-fix, until somebody gives a source.
+- **30 Dec 2026 · SF1. A sofa by a wide door.** "Under 900 mm clear" (recommended): at doors of 1,800 mm and wider, reported only when less than 900 mm stays clear straight through. Narrower doors as before. Not an escape route check.
+- **30 Dec 2026 · BL1. Blocks on a site, starting numbers.** "Keep these" (recommended): 20 x 12 m for an empty block, 10 m apart, up to 20 designs and 100 placed blocks. The 10 m is not a fire separation.
+- **30 Dec 2026 · BL2. Blocks and SketchUp components.** "Keep all six" (recommended) of the differences: no stretching, flipping, exploding or push/pull of a building in 3D; going in zooms to the block; the first change to a block with copies asks; a block is square inside; plain shapes on the site in 3D; no site inside a site.
 
 - **29 Dec 2026 · Feature stop, and the next version.** The owner: "im quite lost in the versions so i'll stop adding features as of now. lets work on whatever we have discussed to build me the next version and work on getting it live. most important thing to note is that the user experience should not be affected, app should be clear of bugs and the AI assistant sohould work as intended." So: no new features. 6.1.0 is what is built or being built now: main as it is, condominiums, doors, the four building decisions, speed, the linked AI's mending, AI changes without Accept, the timeline. Then only faults are mended until it is live. Taken meanwhile, can be changed: the new layout is not in 6.1.0, as it changes every screen and the owner has not tried it; it comes after. The live site still waits for the owner's go on the finished version.
 
