@@ -90,6 +90,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Enter'){if(pvTyped()){if(is3D)drawD3Overlay();e.preventDefault();return}const p=typedPoint();if(p){polyPts.push(p);typed='';updateHint();drawOverlay();if(is3D)drawD3Overlay()}else if(typed){toast('Type a length, such as 3000 or 3m');typed='';updateHint();drawOverlay()}else{finishPoly(!polyTool());if(is3D)drawD3Overlay()}e.preventDefault();return}
     if(e.key==='Escape'&&polyTool()){escapeAction();e.preventDefault();return}
   }
+  if(/^[0-9]$/.test(e.key)&&suMissed()){e.preventDefault();toast(SU_NONE);return}
   if(e.key==='1'&&!mod){e.preventDefault();setView('bld');return}
   if(e.key==='2'&&!mod){e.preventDefault();setView('2d');return}
   if(e.key==='3'&&!mod){e.preventDefault();setView('3d');return}
@@ -102,7 +103,7 @@ document.addEventListener('keydown',e=>{
   if(k==='q'){openAddFurniture();return}
   if(k==='c'&&!mod&&!WALK.on){if(is3D)set3D(false);setRCP(!P.rcp);return}
   if((e.key==='PageUp'||e.key==='PageDown')&&!WALK.on){e.preventDefault();stepFloor(e.key==='PageUp'?1:-1);return}
-  if(e.key.startsWith('Arrow')){e.preventDefault();const s=e.shiftKey?10:(P.snap?P.snapSize:10);nudge(e.key==='ArrowLeft'?-s:e.key==='ArrowRight'?s:0,e.key==='ArrowUp'?-s:e.key==='ArrowDown'?s:0);return}
+  if(e.key.startsWith('Arrow')){e.preventDefault();/* with a line or another shape in hand, what was drawn before it is still selected: it stays where it is */if(polyPts&&polyPts.length||SU&&suBusy())return;const s=e.shiftKey?10:(P.snap?P.snapSize:10);nudge(e.key==='ArrowLeft'?-s:e.key==='ArrowRight'?s:0,e.key==='ArrowUp'?-s:e.key==='ArrowDown'?s:0);return}
   const tk={v:'select',h:'pan',d:'room',w:'poly',u:'spline',m:'measure',t:'text',p:'paint'};
   /* tool keys work in 3D too: a tool that only exists on the plan switches back to 2D as it does from the dock */
   if(is3D&&!['f','i','l','s','g'].includes(k)&&!tk[k])return;

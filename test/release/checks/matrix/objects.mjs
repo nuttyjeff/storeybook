@@ -477,12 +477,12 @@ async function opsGroup(b){const out=[];let pg;
         await blur(pg);await pg.keyboard.press('Control+z');if(!(await until(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,p:S.pins||[],s:S.section||null,st:S.style||null})},null,v=>v===st0)).ok)f.push('Ctrl+Z did not remove the copy');
         out.push(row(`mx-ob-op-dup-${id}`,`${nm}: Details Duplicate makes an identical copy (new id, shifted)${id==='w1'?', with the window and the door in it,':''} and Ctrl+Z removes it`,!f.length&&!(pg.errs.length>e1),f.concat(pg.errs.slice(e1)).join('; ')))}
       /* delete: Delete key, then Ctrl+Z */
-      {const f=[];const e1=pg.errs.length;await selectObj(pg,id);await blur(pg);await pg.keyboard.press('Delete');
+      {const f=[];/* a drawn wall takes the window and the door in it along, as in SketchUp (6.1.1) */const RIDE=id==='w1'?['wn','dr']:[];const e1=pg.errs.length;await selectObj(pg,id);await blur(pg);await pg.keyboard.press('Delete');
         const gone=await until(pg,`id=>!window.__osp.byId(id)&&!document.querySelector('#plan [data-id="'+id+'"]')`,id,v=>v===true);if(!gone.ok)f.push('Delete did not remove it from the plan');
-        const others=await ev(pg,([st0,id])=>{const B=JSON.parse(st0).o.filter(o=>o.id!==id);return JSON.stringify(B)===JSON.stringify(window.__osp.S().objs)},[st0,id]);if(!others)f.push('Delete changed other objects');
+        const others=await ev(pg,([st0,ids])=>{const B=JSON.parse(st0).o.filter(o=>!ids.includes(o.id));return JSON.stringify(B)===JSON.stringify(window.__osp.S().objs)},[st0,[id,...RIDE]]);if(!others)f.push('Delete changed other objects');
         await pg.keyboard.press('Control+z');if(!(await until(pg,()=>{const S=window.__osp.S();return JSON.stringify({o:S.objs,p:S.pins||[],s:S.section||null,st:S.style||null})},null,v=>v===st0)).ok)f.push('Ctrl+Z did not restore it exactly');
         if(!(await until(pg,`id=>!!document.querySelector('#plan [data-id="'+id+'"]')`,id,v=>v===true)).ok)f.push('restored object not drawn');
-        out.push(row(`mx-ob-op-del-${id}`,`${nm}: Delete removes only it and Ctrl+Z restores it exactly`,!f.length&&!(pg.errs.length>e1),f.concat(pg.errs.slice(e1)).join('; ')))}
+        out.push(row(`mx-ob-op-del-${id}`,`${nm}: Delete removes only it${id==='w1'?', with the window and the door in it,':''} and Ctrl+Z restores it exactly`,!f.length&&!(pg.errs.length>e1),f.concat(pg.errs.slice(e1)).join('; ')))}
       await ev(pg,base=>{const o=window.__osp,S=o.S();const B=JSON.parse(base);S.objs=B.o;S.pins=B.p;S.section=B.s||undefined;o.setSel([]);o.render()},pg.base)}
     /* pin: Delete key with the pin selected, Ctrl+Z restores */
     {const f=[];const st0=await STATE(pg);await viewAt(pg,9000,17000,0.045);const [x,y]=await W2S(pg,9000,17000);

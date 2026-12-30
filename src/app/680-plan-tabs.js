@@ -49,7 +49,7 @@ function closeTab(t,asked){if(t===curTab)lineKeep();
   /* what another window has done in it and this one has not heard of yet goes with it, not away */{const k='osk-tab-'+t.id,now=store.off?null:store.get(k);if(now&&SYNC_BASE[k]!=null&&now!==SYNC_BASE[k])try{syncApply(t,now)}catch(e){console.error('sync',e)}}
   const live=t===curTab?S:t.S,isDirty=(t===curTab?dirty:t.dirty)||!!(t===curTab?AI.pending:t.aiPend);
   if(!asked&&isDirty&&planWork(live)&&!confirm(`"${live.name}" has changes that are not saved to a file. Close the tab anyway?`))return;
-  if(t===curTab){clearTimeout(asT);leaveRoof()}keepDone('only'+t.id);keepDone('twin'+t.id);
+  if(t===curTab){clearTimeout(asT);leaveRoof()}keepDone('only'+t.id);keepDone('twin'+t.id);if(!twinOf(t))lostPlan(live.pid,false);
   /* a change made in the last second is in My plans before the tab goes, one that is in a file already (then the plan is not dirty) as well: it was left out, and the file opened again was then "another version" and became a second plan (26 Dec 2026) */if(twinHolds(live,t))closeKeep(t,live);else if((isDirty||t.owes||t.mod)&&(planWork(live)||!planNew(t,live))){const K=planKept(live);if(PLANS.has(K.pid)!==SYNC_REV['osk-tab-'+t.id])t.owes=true;saveTabData(t,live);PLANS.flush();closeTold(K,PLANS.wait(K.pid))}
   store.del('osk-tab-'+t.id);const i=planTabs().indexOf(t);tabs.splice(tabs.indexOf(t),1);/* the blocks of a site that closes are plans of their own again, each with its own steps */blkLink();if(AI.wait&&AI.wait.tab===t){const w=AI.wait;AI.wait=null;w.rej(new Error(AI_CLOSED))}
   if(!planTabs().length){const n={id:uid(),S:blankPlan(),sel:new Set(),past:[],future:[],dirty:false,V:null};tabs.push(n);/* stored before the tab list names it, so other windows can open it */saveTabData(n,n.S);applyTab(n);return}
@@ -83,16 +83,20 @@ $('#ptabs').addEventListener('keydown',e=>{const t=e.target.closest('.ptab');if(
 $('#ptabs').addEventListener('auxclick',e=>{if(e.button!==1)return;const t=e.target.closest('[data-tab]');if(t){e.preventDefault();closeTab(tabs.find(x=>x.id===t.dataset.tab))}});
 
 resize();
-let bootNotes=[];
+let bootNotes=[],bootSaid=[];
+/* what is odd in a plan (from a newer version, a damaged part) is said once for the plan, not at every start */
+function notesTold(pid,N){let o=null;try{o=JSON.parse(store.get('osk-told'))}catch(e){}const L=(Array.isArray(o)?o:[]).filter(q=>Array.isArray(q)),k=N.join('|').slice(0,400);if(L.some(q=>q[0]===pid&&q[1]===k))return true;store.set('osk-told',JSON.stringify([[pid,k]].concat(L.filter(q=>q[0]!==pid)).slice(0,30)));return false}
 { /* restore every tab from the last session; fall back to the single autosave of older versions, then the sample */
   let idx=null;try{idx=JSON.parse(store.get('osk-tabs')||'null')}catch(e){}
-  const load=raw=>{try{const m=migratePlan(raw);m.notes.forEach(n=>{if(!bootNotes.includes(n))bootNotes.push(n)});return Object.assign(blankPlan(),m.plan)}catch(e){return null}};
+  const load=raw=>{try{const m=migratePlan(raw);if(m.fileV>=PLAN_V){if(m.notes.length&&!notesTold(m.plan.pid,m.notes))bootSaid.push([m.plan.name,m.notes])}else m.notes.forEach(n=>{if(!bootNotes.includes(n))bootNotes.push(n)});return Object.assign(blankPlan(),m.plan)}catch(e){return null}};
   if(idx&&Array.isArray(idx.ids))idx.ids.forEach(id=>{let raw=null;try{raw=JSON.parse(store.get('osk-tab-'+id)||'null')}catch(e){}const pl=raw&&Array.isArray(raw.objs)&&load(raw);if(pl)tabs.push({id,S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})});
   if(!tabs.length){let saved=null;try{saved=JSON.parse(store.get('osk-plan')||'null')}catch(e){}const pl=saved&&Array.isArray(saved.objs)&&load(saved);if(pl)tabs.push({id:uid(),S:pl,sel:new Set(),past:[],future:[],dirty:true,V:null})}
   let fresh=false;if(!tabs.length){S=blankPlan();tabs.push({id:uid(),S,sel:new Set(),past:[],future:[],dirty:false,V:null});fresh=true}
   tabs.forEach(t=>{const k='osk-tab-'+t.id,txt=store.get(k);delete t.S._sync;delete t.S.filed;t.show=t.S.lookDisc;delete t.S.lookDisc;if(!txt)saveTabData(t,t.S);else{SYNC_BASE[k]=txt;try{const y=JSON.parse(txt)._sync||{},r=y.rev;verTake(t,y);if(y.twin)t.twin=t.S.pid;if(r){SYNC_REV[k]=r;syncSeen(k,r,txt)}}catch(e){}}});
   twinScan();blkLink();applyTab(tabs.find(t=>idx&&t.id===idx.active)||planTabs()[0]||tabs[0]);
   /* the tab and My plans each hold a copy of the plan: the later one goes on (493-plan-guard.js) */if(!fresh)tabs.forEach(planLater);PLANS.sweep();
+  /* a plan whose tab had no room in the browser's storage is in My plans: it says so, with the way there */lostIds().forEach(pid=>{if(planTab(pid))return;PLANS.get(pid).then(r=>{if(!r)return lostPlan(pid,false);if(!planTab(pid))keepSay('lost'+pid,`"${r.name}" was open when this browser had no room left for its tab. All of it is in My plans`,null,['Open it',()=>openStoredPlan(pid)])}).catch(e=>console.warn('plan store',e))});
+  {const f=keepDone;keepDone=function(id){if(/^lost/.test(id))lostPlan(id.slice(4),false);return f.apply(this,arguments)}}
   window.addEventListener('pagehide',()=>{if(curTab&&!store.off){clearTimeout(asT);tabs.forEach(t=>{if(t===curTab||t.owes)saveTabData(t,t!==curTab?t.S:AI.pending?AI.pending.pre.S:S,true)});/* and in My plans, where the last change may still be waiting for the autosave */PLANS.flush(true)}});
   $('#status').addEventListener('click',e=>{e.stopPropagation();const p=$('#pop-save'),open=p.hidden;closePops();if(!open)return;renderSavePop();const r=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,r.left)+'px';p.style.top=(r.bottom+6)+'px';/* never taller than the room below its button: on a phone the lowest floors and Manage floors ran off the screen (audit B7) */p.style.maxHeight='calc(100dvh - '+Math.round(r.bottom+14)+'px - env(safe-area-inset-bottom,0px))';p.style.overflowY='auto';p.hidden=false});
   $('#pop-save').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;$('#pop-save').hidden=true;if(b.dataset.sv==='save')$('#m-save').click();else wipeLocal()});
