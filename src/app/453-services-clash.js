@@ -80,8 +80,8 @@ function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[
     if(X.k==='dev'&&Y.k==='run'&&svcFam(Y.sys)===svcFam(X.sys))return true;
     /* a device and its run, or the piece of the same line it touches at a bend */
     if(X.k==='dev'&&Y.k==='run'){const on=X.o.on;if(on===Y.id)return true;if(on&&svcFam(Y.sys)===svcFam(X.sys)){const E=runEnds.get(on);if(E&&Y.ends.some(p=>E.has(key(p))))return true}}
-    /* a run that ends in or on another solid of its own system: a bend, a set, a branch, its riser */
-    if(X.k==='run'&&(Y.k==='run'||Y.k==='set'||Y.k==='riser')&&svcFam(X.sys)===svcFam(Y.sys)&&X.ends.some(p=>Y.k==='run'&&Y.ends.some(q=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1)||svcCcIn(p,Y.PJ?{P:Y.PJ}:Y)))return true}
+    /* a run that ends in or on another solid of its own system: a bend, a set, a branch, its riser. A cable tray comes to its riser in a short piece from the middle and goes on in one that ends just beside it: within half its own width of the outline of the riser of its own system it is joined too (a hotel for 70: 120 mm, 30 Dec 2026) */
+    if(X.k==='run'&&(Y.k==='run'||Y.k==='set'||Y.k==='riser')&&svcFam(X.sys)===svcFam(Y.sys)&&X.ends.some(p=>Y.k==='run'&&Y.ends.some(q=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1)||svcCcIn(p,Y.PJ?{P:Y.PJ}:Y)||Y.k==='riser'&&X.sys===Y.sys&&Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=(+(X.o&&X.o.w)||0)/2)))return true}
   return false}
 /* p in or on the outline of Y. Far from the box round it needs no measuring */
 const svcCcIn=(p,Y)=>!svcCcOut(p[0],p[1],Y.P)&&(pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL));
