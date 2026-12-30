@@ -24,7 +24,7 @@
 .prog-chk{display:grid;gap:4px;margin:12px 0;font-size:13px}.prog-tr{margin:0;padding-left:18px;font-size:13px}.prog-tr li{margin:3px 0}
 .prog-card .ok{color:#2f9e5b;font-weight:600}.prog-card .no{color:#d64534;font-weight:600}
 .prog-foot{padding:10px 16px 16px;border-top:1px solid var(--hair);margin:0;gap:10px;align-items:center;font-size:13px;flex-wrap:wrap}
-@media (max-width:820px){/* Close stays in the corner when the heading takes two lines */.prog-head{position:relative;padding-right:64px}.prog-head>[aria-label=Close]{position:absolute;top:14px;right:14px}.prog-card{height:calc(100vh - 24px)}.prog-head .btn.sm{padding-inline:8px}}`;document.querySelector('#plan-style').after(st)}
+@media (max-width:820px){/* the brief's Close is a word in the row */#brief-modal .prog-head{padding-right:16px}/* Close stays in the corner when the heading takes two lines */.prog-head{position:relative;padding-right:64px}.prog-head>[aria-label=Close]{position:absolute;top:14px;right:14px}.prog-card{height:calc(100vh - 24px)}.prog-head .btn.sm{padding-inline:8px}}`;document.querySelector('#plan-style').after(st)}
 const PROG={tab:'project',tmp:null};
 const xmlTxt=s=>String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c)).replace(/&amp;/g,'&');
 async function zipRead(buf,want){const u=new Uint8Array(buf),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('that is not an Excel .xlsx file');
