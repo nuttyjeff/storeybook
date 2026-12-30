@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 30 Dec 2026, afternoon (Singapore), owner in the conversation
+
+**In one line:** 6.1.0 is on the preview and the owner has been told it can be tried; it is not live and waits for the owner's word.
+
+- **Merged to main (not live):** PRs 112 and 113 (6.1.0 joined, and faults found on the preview), PR 114 (a condominium's way in follows the side its road is on; no "new since" words on a new condominium), PR 115 (the switch "Ask me before AI changes" at the foot of Connection, for every AI).
+- **Full test on 3b0a8a1, the version on the preview:** 15 of 18 groups whole. Run again alone on a quiet machine: the phone group passes 298 of 298 and the opening-scene check 3 of 3. One stays over its limit, known: a linked AI's change on 40 floors (1.4 s for one chair, 1.3 s for all the eaves).
+- **Tried on the preview:** desktop and emulated phone, and real Claude sessions (office, condominiums, barracks). Not tried: a real iPhone or iPad, Safari. GitHub did not test it.
+- **Found, for after 6.1.0:** in BACKLOG.md.
+- **Decisions open: 0.**
+
 ## 30 Dec 2026, 02:23 (Singapore), night run
 
 **In one line:** nothing merged; most of 6.1.0 is now joined on a work branch, and two parts are still being finished.
