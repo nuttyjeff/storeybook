@@ -15,6 +15,13 @@ No new features until 6.1.0 is live. Only: joining what is built, mending faults
   - From a third session (30 Dec, after PR 115): a 3D picture asked for "from the south" looks from the bottom of the page, which is west by the compass on a turned plan, and does not say so. The drive's arms end with no turning place. A pool deck reached 250 mm over the boundary and the answer to the change found nothing wrong. On level 2 the "guess" tags cover room names.
   - A row that only scrolls sideways, with no scrollbar shown, cannot be reached with a mouse. Mended for the names of the AIs in the assistant (the owner, 30 Dec); the row of a SketchUp file's scenes over the plan has the same fault.
 - [ ] **After 6.1.0: found by three real Claude sessions on the preview, 30 Dec 2026.** Kitchen supply and extract are drawn on the same points, and the extract shares the toilets' outlet; columns stand in dormitories and at a front door; the reception can land at the back; closed offices and home kitchens without windows, with no word said; one request can need two commands (`lay_out_again` finds loose cable tray on other floors, then asks for a second), so two Undo steps; after a change outside, `go_floor` may leave another floor open; a delete that finds nothing lists furniture that is already gone; sun loungers may stand in an enlarged pool; the see-through view stays on after going back a version.
+- [ ] **After 6.1.1: left by its audit (31 Dec 2026).** 79 finds, 76 real; these were left because a mend changed good plans or is larger than a fix.
+  - Plans: the hall of a large school is drawn wider than it was asked; columns stand just behind some doors; in 2 of 8 trial buildings a column still stands through a wall (it is told now); some layouts have no cure to print beside the fault.
+  - Speed: the first look at a large plan on a slow computer (speed-4).
+  - Phone: a card of the assistant lies over the open three-dot menu and over the Details tabs while the keyboard is up, as in 6.1.0; the strip of cards is tall and does not fold.
+  - Linked AI: long names of AIs are cut; classrooms given with a size; `left` and `right` of a road read one angle in degrees as radians (584-ai-connector-exact.js).
+  - Words the assistant did not use are shown, not understood ("offices above a cafe").
+  - Built-in AI: a reply within a design job is not counted as a new design. Each job stops at its own money limit, so nothing runs without one.
 
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
 
