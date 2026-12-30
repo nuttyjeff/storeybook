@@ -513,7 +513,7 @@ function suPPTarget(o,wallHit){if(!o)return null;
   /* looked up afresh each time: Undo replaces the plan's objects, and a kept reference would write to one that is gone */
   if(isCarp(o))return carpPP(o);
   /* on the plan, a room that has its own false ceiling: that ceiling's height (in 3D the ceiling itself is pressed) */if(o.t==='room'&&!wallHit&&!is3D&&o.fc>0)return fcPP(o);
-  if(isCore(o)){toast('A lift or stair runs from floor to floor');return null}
+  if(isCore(o)){toast('A lift, stair or shaft runs from floor to floor');return null}
   if(o.t==='item'&&!isSite(o)){const id=o.id;return{key:'h:'+id,label:'Height',get:()=>{const q=byId(id);return q?+q.h||0:0},set:v=>{const q=byId(id);if(q)q.h=Math.round(Math.max(10,Math.min(30000,v)))},ids:[id]}}
   /* a room that is open to the slab has no ceiling to pull (owner, 19 Dec 2026). A plan made before open ceilings never gets here: its rooms have the floor's ceiling */if(o.t==='room'&&roomCeil(o).kind==='open'){toast('This room has an open ceiling. Add a false ceiling first');return null}
   if((o.t==='room'||o.t==='wall'||wallHit)&&S.bld)return suPPLevel(bldLevel(S).id);
