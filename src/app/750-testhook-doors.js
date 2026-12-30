@@ -1,0 +1,4 @@
+/* ================= test hook: doors (494-doors.js) ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{isGlassDoor:o=>isGlassDoor(o),doorRows:()=>{const m={};S.objs.filter(isDoorItem).forEach(o=>{const k=drSay(o);m[k]=(m[k]||0)+1});const L=scheduleData().lines;return Object.keys(m).map(k=>`${k} x ${L.filter(r=>r.name===k).reduce((a,r)=>a+r.qty,0)}`)},
+  doorGlassWalls:re=>{const L=[S.bld.typical||[]].concat(S.bld.levels.map(l=>l.base||[])).flat().filter(o=>o.t==='room'),n=wtNext(L);L.forEach(o=>{if(new RegExp(re,'i').test(o.name))o.pts.forEach((_,i)=>wtPut(o,i,{k:'glass'},n))})},
+  doorList:()=>[...new Set([S.bld.typical||[]].concat(S.bld.levels.map(l=>l.base||[])))].flatMap(B=>{const R=B.filter(o=>o.t==='room');return B.filter(isDoorItem).map(o=>[o.code,!!o.exit,R.filter(r=>r.pts.some((a,k)=>segDist(o.x,o.y,a,r.pts[(k+1)%r.pts.length])<60)).map(r=>r.name).join('/')])})});/*@end-dev-only*/

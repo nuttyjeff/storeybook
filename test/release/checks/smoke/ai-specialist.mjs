@@ -37,6 +37,8 @@ const SAMPLE=[['What is the maximum travel distance to an exit on a sprinklered 
   ['Do we need a substation for a 400 kVA load?','elec'],['Where do the CCTV cameras and access control readers go?','elec'],['Above what height do we need sprinklers?','mech'],['Size the refuse chute and bin centre for 200 flats','mech'],
   ['What imposed load should I use for the roof?','cns'],['Do we have to use PPVC on this site?','cns'],['How much will this office cost to build per m2?','qs'],['Is GST included in the RLB rates?','qs'],
   ['Add a meeting room',null],['Move the door 500 mm to the left',null],['Make the corridor 1.8 m wide',null],['Build a 3-storey office for 40 people with four meeting rooms and a pantry',null],['What does the cost panel show?',null]];
+/* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
+export const askOn=/^(?:s-ai-spec-block)$/;
 export const checks=[
 {id:'s-ai-spec-router',name:'Specialist router: a sample of requests goes to the right discipline (architecture, electrical, mechanical, civil, QS); plain edits, build requests and app questions go to none',
   run:async(pg,{ev})=>{const got=await ev(pg,s=>s.map(([q])=>window.__osp.aiDiscipline(q)),SAMPLE);const bad=SAMPLE.filter(([q,want],i)=>got[i]!==want).map(([q,want],i)=>({q,want,got:got[SAMPLE.findIndex(x=>x[0]===q)]}));

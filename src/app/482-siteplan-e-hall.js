@@ -2,13 +2,13 @@
    No approved rule covers rows of seats, so every width here is a starting value and the brief says to have it checked. How many doors: rule ARC-11. */
 const HALL_SET={seat:550,row:950,/* the way between the stage, or the front wall, and the first row */front:2000,back:1500,side:1200,aisle:1200,/* the longest row between two aisles, seats */run:14,/* a way across after so many rows */cross:10,door:1500,rise:600};
 /* the people of a room that seats a crowd: the figure by area or the seats asked for, whichever is more. seats: from the brief */
-const HALL_RE=/auditorium|theatre|theater|lecture|dining|\bhall\b/i,archSeats=(name,m2,use,seats)=>{const n=archOcc(name,m2,use);return HALL_RE.test(name||'')&&!ARCH_NOCC.test(name||'')&&seats>0?Math.max(n||0,seats):n};
+const HALL_RE=/auditorium|theatre|theater|lecture|dining|\bhall\b/i,archSeats=(name,m2,use,seats)=>{const n=archOcc(name,m2,use);if(occBedded(name,use))return Math.max(n||0,seats||0);/* seats that are said to be fixed count themselves (ARC-87) */return occHall(name)&&seats>0?use&&use.fixed?seats:Math.max(n||0,seats):n};
 const hallBase=n=>archBase(n),hallSp=()=>S.bld&&S.bld.siteplan?siteplanClean(S.bld.siteplan):null;
 /* the seats asked for in a room of this name: the brief on the plan, the planner's list, the site plan */
 function hallAsked(name){const k=hallBase(name),sp=hallSp(),b=S.bld,L=[...(sp?sp.halls.map(h=>[h.room,h.seats]):[]),...((S.brief&&S.brief.rooms)||[]).map(r=>[r.name,r.seats]),...((b&&b.arch&&b.arch.opts&&b.arch.opts.rooms)||[]).map(r=>[r.name,r.seats])];return Math.max(0,...L.filter(r=>r[1]>0&&hallBase(r[0])===k).map(r=>+r[1]))}
 const hallSeatsIn=(objs,r)=>objs.filter(o=>o.t==='item'&&+o.seats>0&&pointInPoly(o.x,o.y,r.pts)).reduce((a,o)=>a+ +o.seats,0);
 /* the people one room of a floor counts for, in the review: as above, with the seats drawn in it too */
-function archRoomN(f,r,use){const nm=r.name||'',m2=Math.abs(polyArea(r.pts))/1e6;return HALL_RE.test(nm)?archSeats(nm,m2,use,Math.max(hallAsked(nm),hallSeatsIn(f.objs,r))):archOcc(nm,m2,use)}
+function archRoomN(f,r,use){use=occFloor(f,use);const nm=r.name||'',m2=Math.abs(polyArea(r.pts))/1e6;if(occBedded(nm,use))return archSeats(nm,m2,use,occBeds(f,r));return occHall(nm)?archSeats(nm,m2,use,Math.max(hallAsked(nm),hallSeatsIn(f.objs,r))):archOcc(nm,m2,use)}
 /* rule ARC-11: the doors for so many people */
 const hallDoors=n=>n>1000?4:n>500?3:n>50?2:1;
 /* where the stage and the seats go: {seats:[[x,y,r]], stage, why, u, v} in the plan. want: the seats asked for */

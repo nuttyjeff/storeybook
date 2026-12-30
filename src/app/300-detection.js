@@ -298,6 +298,13 @@ function detectPlan(bin,W,H,ps,D){
       return inb/tot<0.85})}
   let walls=first;if(cols.length){const b2=bin.slice();eraseColumns(b2,W,H,cols);walls=traceWalls(b2,W,H,ps,Object.assign({},D,{_cols:cols}))}
   return{walls,angled,windows:walls.windows||[],cols:cols.map(c=>({x:Math.round(c.x*ps),y:Math.round(c.y*ps),w:Math.round(c.w*ps/10)*10,d:Math.round(c.h*ps/10)*10,round:c.round}))}}
+/* boxes [x0,y0,x1,y1] sorted into squares of the plan: gives, for a point, the numbers of those that may hold it, lowest first */
+function boxesAt(B,cell){const C=cell||2000,G=new Map(),big=[],no=[];B.forEach((b,i)=>{const x0=Math.floor(b[0]/C),x1=Math.floor(b[2]/C),y0=Math.floor(b[1]/C),y1=Math.floor(b[3]/C);if(!((x1-x0+1)*(y1-y0+1)<=400)){big.push(i);return}for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y,g=G.get(k);if(g)g.push(i);else G.set(k,[i])}});
+  return(x,y)=>{const g=G.get(Math.floor(x/C)+','+Math.floor(y/C))||no;return big.length?g.concat(big).sort((p,q)=>p-q):g}}
+/* a first look: could a point p be within m of a run, by the box round it */
+function runNear(o,p,m){const x=p[0],y=p[1],P=o.pts;let a=0,b=0,c=0,d=0;for(let i=0;i<P.length;i++){const q=P[i],u=q[0],v=q[1];if(!(u>=x-m))a++;if(!(u<=x+m))b++;if(!(v>=y-m))c++;if(!(v<=y+m))d++}const n=P.length;return a<n&&b<n&&c<n&&d<n}
+/* the least distance from a point to any of these lines [[a,b]], Infinity with none: a line whose box is already farther off is not measured */
+function segsNear(x,y,L){let m=Infinity;for(let i=0;i<L.length;i++){const a=L[i][0],b=L[i][1],ax=a[0],bx=b[0],u=ax<bx?(x<ax?ax-x:x-bx):(x<bx?bx-x:x-ax);if(u>m+1)continue;const ay=a[1],by=b[1],v=ay<by?(y<ay?ay-y:y-by):(y<by?by-y:y-ay);if(v>m+1)continue;const d=segDist(x,y,a,b);if(d<m)m=d}return m}
 function segDist(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((px-a[0])*dx+(py-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
 /* enclosed spaces between walls -> room polygons on the inner wall faces (net area, no overlap with the walls) */
 function roomsFromWalls(walls,opt){
@@ -396,6 +403,10 @@ function detectDoors(walls,bin,W,H,ps,D){
       consider(arc(Ah,u,n,g),{type:'single',hinge:'p0',n});
       consider(arc(Bh,[-u[0],-u[1]],n,g),{type:'single',hinge:'p1',n});
       if(g>=1100){const sc=(arc(Ah,u,n,g/2)+arc(Bh,[-u[0],-u[1]],n,g/2))/2;consider(sc+0.02,{type:'double',n})}}));
+    /* no swing: two leaves that slide past each other, each a thin line or box over its own half of the gap, one in front of the other. A window's lines run the whole way, and a plain gap has none */
+    if((!best||best.sc<0.55)&&g>=900){const px=(x,y)=>{const X=Math.round(x/ps),Y=Math.round(y/ps);return X>=0&&Y>=0&&X<W&&Y<H&&!!bin[Y*W+X]},A=P(op.p0),n=nrm[0],row=v=>{let a=0,b=0,m=0;for(let i=0;i<40;i++){const t=0.04+0.92*i/39,s=px(A[0]+u[0]*t*g+n[0]*v,A[1]+u[1]*t*g+n[1]*v);if(t<0.42)a+=s;else if(t>0.58)b+=s;else m+=s}return[a/17,b/17]};
+      const Lf=[],Rt=[];for(let v=-op.t/2-30;v<=op.t/2+30;v+=Math.max(4,ps/2)){const q=row(v);if(q[0]>=0.85&&q[1]<=0.15)Lf.push(v);if(q[1]>=0.85&&q[0]<=0.15)Rt.push(v)}
+      if(Lf.length&&Rt.length&&Math.abs(Lf.reduce((a,v)=>a+v,0)/Lf.length-Rt.reduce((a,v)=>a+v,0)/Rt.length)>=15)best={sc:0.6,type:'sliding',n}}
     if(!best||best.sc<0.55)return;
     out.push(Object.assign({},op,best,{w:g,cx:(P(op.p0)[0]+P(op.p1)[0])/2,cy:(P(op.p0)[1]+P(op.p1)[1])/2,u}));
   });
@@ -410,7 +421,7 @@ function doorFromDetect(dd,ox,oy){
   const t=r*Math.PI/180,ey=[-Math.sin(t),Math.cos(t)];
   if(ey[0]*dd.n[0]+ey[1]*dd.n[1]<0){r+=180;flip=dd.type==='single'}
   const o=itemFromLib(li,Math.round(ox+dd.cx),Math.round(oy+dd.cy),((r%360)+360)%360);
-  o.w=Math.round(dd.w);o.d=Math.max(50,Math.round(dd.t));o.cf=0;o.flip=flip;o.det=true;return o;
+  o.w=Math.round(dd.w);o.d=Math.max(50,Math.round(dd.t));if(dd.type==='sliding')doorMake(o,'sliding_double',Math.max(DOOR_KIND.sliding_double.lo,o.w),false),o.w=Math.round(dd.w);o.cf=0;o.flip=flip;o.det=true;return o;
 }
 /* ink mask: darker than the local background. The background is read per block (bright percentile) so grey scan paper,
    unevenly lit photos and anti-aliased hairlines all read the same way; soft:true also takes light-grey fills */

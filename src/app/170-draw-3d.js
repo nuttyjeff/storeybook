@@ -20,7 +20,7 @@ function d3Next(w){
 function d3Sync(){const ov=$('#d3ov'),bd=$('#d3-badge'),cvp=$('#v3c');if(!ov)return;
   if(!d3Active()){ov.innerHTML='';if(bd)bd.hidden=true;if(cvp&&!WALK.on&&!bldView)cvp.style.cursor='';d3drag=null;if(T3&&T3.controls&&!WALK.on)T3.controls.enabled=true;return}
   if(cvp)cvp.style.cursor='crosshair';
-  if(bd){const names={room:'room',poly:'walls',spline:'curved wall',road:'road',fence:'fence',carp:'carpentry',beam:'beams',measure:'dimension',section:'section',['shape-rect']:'rectangle',['shape-round']:'round shape',['shape-L']:'L-shape',['shape-poly']:'polygon'};
+  if(bd){const names={room:'room',poly:'walls',spline:'curved wall',road:'road',fence:'fence',path:'path',paved:'paved area',carp:'carpentry',beam:'beams',measure:'dimension',section:'section',['shape-rect']:'rectangle',['shape-round']:'round shape',['shape-L']:'L-shape',['shape-poly']:'polygon'};
     bd.textContent='Drawing '+(names[tool]||tool)+' in 3D — '+(d3ClickPoly(tool)?'click points, Enter/right-click to finish':'drag on the floor')+' · Esc to stop';bd.hidden=false}
   drawD3Overlay();
 }
@@ -35,7 +35,7 @@ function drawD3Overlay(){const ov=$('#d3ov');if(!ov)return;if(!d3Active()){ov.in
       const mw=mid(c[0],c[1]),mh=mid(c[1],c[2]);s+=`<text class="d3-lbl" x="${mw[0]}" y="${mw[1]-8}">${fmt(Math.round(x1-x0))}</text><text class="d3-lbl" x="${mh[0]+10}" y="${mh[1]}">${fmt(Math.round(y1-y0))}</text>`}}
   if(polyPts&&polyPts.length&&d3ClickPoly(tool)){const nx=lastW3?d3Next(lastW3):polyPts[polyPts.length-1];const all=polyPts.concat([nx]);const pr=all.map(PP);
     snapGuide3.forEach(q=>{const A=PP(q),B=PP(nx);s+=`<line class="d3-guide" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/><circle class="d3-guidep" cx="${A[0]}" cy="${A[1]}" r="4"/>`});
-    const cls=tool==='road'?'d3-road':(tool==='fence'?'d3-fence':'d3-wall');const sw=tool==='road'?Math.max(6,(+P.roadW||6000)*0.001*projScale()):3;
+    const wide=tool==='road'?+P.roadW||6000:tool==='path'?+P.pathW||1500:0,cls=wide?'d3-road':(tool==='fence'?'d3-fence':'d3-wall');const sw=wide?Math.max(4,wide*0.001*projScale()):3;
     s+=`<path class="${cls}" ${cls==='d3-wall'?'style="fill:none"':''} stroke-width="${sw}" d="M${pr.map(p=>p[0]+' '+p[1]).join('L')}"/>`;
     pr.forEach((p,i)=>{if(i<polyPts.length)s+=`<circle class="${i===0?'d3-pt0':'d3-pt'}" cx="${p[0]}" cy="${p[1]}" r="${i===0?6:4}"/>`});
     const A=pr[pr.length-2],B=pr[pr.length-1],m=mid(A,B);s+=`<text class="d3-lbl" x="${m[0]}" y="${m[1]-8}">${fmt(Math.round(dist(polyPts[polyPts.length-1],nx)))} mm</text>`;
@@ -136,7 +136,7 @@ function renderFire(){const el=$('#p-fire');if(!el)return;if(el.contains(documen
   const cfg=fireCfg(),exN=egressExits().length,sel1=selList();const canMark=sel1.length===1&&(isOpening(sel1[0])||isCore(sel1[0]));
   if(egressFresh())render();
   let res=EG.res&&!EG.res.err?EG.res:null;
-  let h=checksHTML()+`<p class="big" data-sec="travel" style="margin-top:18px">Travel distance to exits</p>
+  let h=checksHTML()+homesPanelHTML()+`<p class="big" data-sec="travel" style="margin-top:18px">Travel distance to exits</p>
   <div class="fire-banner"><b>Advisory only.</b> Shows the walking distance from every point to the nearest marked exit (routed through doors, not through walls). The limit below only colours the plan — it is <b>not</b> an SCDF compliance sign-off. Confirm figures with your QP / fire consultant.</div>
   <div class="sec">Exits</div><p class="muted">${exN?`${exN} exit${exN>1?'s':''} marked.`:'No exits marked yet.'} ${EXM.on?'Click each door or stair people leave by. Click one again to take it off.':'Mark exits puts a button on every door and stair of the open floor: click the ones people leave by.'}</p>
   <div class="row"><button class="btn sm${exN&&!EXM.on?'':' primary'}" type="button" data-fire="exm" aria-pressed="${EXM.on}">${EXM.on?'Done marking':'Mark exits'}</button></div>
@@ -164,6 +164,6 @@ $('#p-fire').addEventListener('focusin',e=>{if(e.target.dataset&&e.target.datase
 $('#p-fire').addEventListener('click',e=>{const b=e.target.closest('[data-fire]');if(!b)return;const a=b.dataset.fire;
   if(a==='exm'){if(EXM.on)exmStop();else exmStart()}
   else if(a==='run'){const r=egressRun();if(!r.err)showTab('fire');renderFire()}
-  else if(a==='toggle'){EG.on=!EG.on;render();renderFire()}
+  else if(a==='toggle'){EG.on=!EG.on;if(EG.on&&is3D)egressSee();render();renderFire()}
   else if(a==='markexit'){const o=selList()[0];if(o){checkpoint();o.exit=!o.exit;markDirty();render();renderInspector();if(EG.on)egressRun(true);renderFire()}}});
 

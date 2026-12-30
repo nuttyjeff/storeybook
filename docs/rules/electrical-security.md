@@ -12,7 +12,7 @@ Each rule is one block that starts with a line like `#### ARC-07 · Title`. To c
 
 | | Count |
 |---|---|
-| Rules in use | 52 |
+| Rules in use | 54 |
 | Not read (not used) | 1 |
 
 ## Rules
@@ -235,6 +235,30 @@ Also from SP's layout requirements:
 - **Status:** In use
 - **App check:** Advice only.
 - **Caution:** This is the existing-buildings scheme from 2017. The current Green Mark 2021 for new buildings was not checked.
+- **Owner note:**
+
+#### ELE-37 · Exit sign over every exit
+
+- **Rule:** An exit sign goes over every exit door on every floor, over all the doors of a room that has more than one door, and over the last door out of an exit stair where another door opens into it on that floor.
+- **Applies to:** Every building but homes (purpose groups I and II), with small rooms left out in Cl. 8.1.7a.(4).
+- **Source:** SCDF Fire Code 2023, Cl. 8.1.7a.(1) to (4) · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-8-emergency-lighting-voice-communication-systems/clause-8.1-exit-lighting-and-exit-sign
+- **Quote:** Clause: "The entrance to every exit on every floor shall be clearly indicated by an exit sign placed over the exit door."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-22.
+- **Status:** In use
+- **App check:** A sign at each exit door, and over the doors of a room that has two or more to a corridor or lobby.
+- **Caution:** Signs set 2.5 m to 3.5 m up have conditions of their own (Cl. 8.1.7e).
+- **Owner note:**
+
+#### ELE-38 · Arrow signs to the exit
+
+- **Rule:** In long corridors, open floors and wherever the exit cannot be seen at once, put arrow signs so that no point on the way out is more than 30 m from the nearest sign it can see.
+- **Applies to:** As ELE-37.
+- **Source:** SCDF Fire Code 2023, Cl. 8.1.7b.(1) and its explanation · https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023/table-of-content/chapter-8-emergency-lighting-voice-communication-systems/clause-8.1-exit-lighting-and-exit-sign
+- **Quote:** Clause: "directional signs shall be provided to serve as guides from all portions of the corridors or floors."
+- **Checked:** Read at source, 26 December 2026. Approved by the owner, 27 December 2026; read by an AI, not by a professional. Draft number FIR-23.
+- **Status:** In use
+- **App check:** The walk along the way out to the nearest sign is measured on every floor, and signs are added on the corridor walls until it is 30 m or less.
+- **Caution:** The 30 m is in the explanation.
 - **Owner note:**
 
 ### Lightning protection
@@ -826,3 +850,4 @@ Also from SP's layout requirements:
 
 - 11 Dec 2026 · Drafted from public sources, checked at source in two passes, approved for use by the owner.
 - 22 Dec 2026 · ELE-35 (was REV-P4) and ELE-36 (was REV-P3) added from docs/proposals/review.md, approved by the owner on 22 Dec 2026. The wording of the rules is as approved.
+- 27 Dec 2026 · ELE-37 and ELE-38 added (exit signs over doors and along the way out), approved by the owner for use; read by an AI, not by a professional. Drafts FIR-22 and FIR-23 in docs/rules-drafts/fire.md.

@@ -92,6 +92,7 @@ const LIVE=()=>{const o=window.__osp,S=o.S(),g=s=>document.querySelector(s);
   document.querySelectorAll('.pop').forEach(p=>{if(vis(p))L.push(p.id)});document.querySelectorAll('.keys-modal').forEach(p=>{if(!p.hidden)L.push(p.id)});
   ['#msheet','#multibar','#pstrip','#paintstrip','#polybar','#esc'].forEach(s=>{if(vis(g(s)))L.push(s.slice(1))});
   if(innerWidth<=820){if(vis(g('#d-lib')))L.push('sheet:lib');if(vis(g('#d-insp')))L.push('sheet:insp')}
+  /* the timeline of versions holds the page while it is open (6.1.0) */if(g('#ver-bar'))L.push('timeline');
   if(o.WALK.on)L.push('walk');const h=g('#hint');const ht=h&&!h.hidden?(h.querySelector('b')||{}).textContent||'':'';if(/^(Calibrate|Move underlay|Walk · step 1|Detect walls)/.test(ht))L.push('mode:'+ht);
   if(o.bldView())L.push('building');if(o.roofMode())L.push('roof');if(o.P().rcp)L.push('ceiling');if(o.SUN().on)L.push('sun');
   if(!g('#v3').hidden&&S.section&&S.section.on)L.push('section-on');
@@ -103,7 +104,7 @@ const nObjs=pg=>ev(pg,()=>window.__osp.S().objs.length);
 /* reset to a known start (debug hook; never the action under test) */
 async function hardReset(pg){
   const su=pg.su;
-  await ev(pg,()=>{const o=window.__osp,g=s=>document.querySelector(s);if(o.suReset)o.suReset();if(o.WALK.on)g('#b-walk').click();if(o.roofMode())o.switchFloor(o.S().bld.active);
+  await ev(pg,()=>{const o=window.__osp,g=s=>document.querySelector(s);o.verShut();if(o.suReset)o.suReset();if(o.WALK.on)g('#b-walk').click();if(o.roofMode())o.switchFloor(o.S().bld.active);
     document.querySelectorAll('.keys-modal,.cmdk').forEach(p=>p.hidden=true);if(!g('#multibar').hidden)g('#multi-done').click();
     if(!g('#msheet').hidden)g('[data-msheet-close]').click();if(o.SUN().on)g('#v3-sun').click();
     for(let i=0;i<6&&LIVE_ESC();i++)g('#esc').click();
@@ -217,8 +218,8 @@ const has=x=>`window.__LIVE().some(l=>l===${JSON.stringify(x)}||l.startsWith(${J
 /* the state inventory. where(su) says on which setups the state can exist; in3D:true runs it in 3D even on T. */
 const STATES=[
   ...TOOLS.map(t=>({id:'tool-'+t,nm:`the ${t.replace('shape-','shape: ')} tool`,ck:'I1',where:su=>!(t==='pan'&&su.kind==='phone'),enter:pg=>chooseTool(pg,t),isIn:toolOn(t)})),
-  {id:'line-walls',nm:'a half-drawn wall line',ck:'I1',enter:async pg=>{await chooseTool(pg,'poly');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1'},
-  {id:'line-curve',nm:'a half-drawn curve',ck:'I1',enter:async pg=>{await chooseTool(pg,'spline');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1'},
+  {id:'line-walls',nm:'a half-drawn wall line',ck:'I1',enter:async pg=>{await chooseTool(pg,'poly');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1',keeps:true},
+  {id:'line-curve',nm:'a half-drawn curve',ck:'I1',enter:async pg=>{await chooseTool(pg,'spline');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1',keeps:true},
   {id:'line-shape',nm:'a half-drawn polygon shape',ck:'I1',enter:async pg=>{await chooseTool(pg,'shape-poly');const p=await canvasPts(pg,2);for(const q of p)await pg.cvTap(q[0],q[1])},isIn:'(window.__osp.polyPts()||[]).length>=1'},
   {id:'placing',nm:'placing a library item',ck:'I1',enter:async pg=>{await openLib(pg);await libRow(pg,'^Task chair')},isIn:'!!document.querySelector(".lib-row.on")'},
   {id:'multi',nm:'Select several',ck:'I1',where:su=>su.kind!=='desk',enter:async pg=>{await ctxOn(pg,false);await tapEl(pg,'#ctxmenu [data-cm=multi]')},isIn:'!document.querySelector("#multibar").hidden'},
@@ -254,6 +255,7 @@ const STATES=[
   {id:'floors',nm:'the floor popover',ck:'I1',enter:pg=>tapEl(pg,'#b-floor'),isIn:'!document.querySelector("#pop-floor").hidden'},
   {id:'shape-pop',nm:'the shape picker',ck:'I1',enter:async pg=>{if(isPhone(pg)){await tapEl(pg,'#mbar [data-m=draw]');await tapEl(pg,'#msheet [data-pt=shape]')}else await tapEl(pg,'#t-shape')},isIn:'!document.querySelector("#pop-shape").hidden'},
   {id:'stl-pop',nm:'the Save STL popover',ck:'I1',in3D:true,where:su=>(su.three||su.kind==='tab')&&su.kind!=='phone',enter:pg=>tapEl(pg,'#v3-stl'),isIn:'!document.querySelector("#pop-stl").hidden'},
+  {id:'timeline',nm:'the timeline of versions',ck:'I4',enter:async pg=>{if(await visible(pg,'#ver-now'))await tapEl(pg,'#ver-now');else if(isPhone(pg))await moreTile(pg,'m-versions');else await menuItem(pg,'m-versions');await verUp(pg)},isIn:'!!document.querySelector("#ver-bar")&&window.__osp.verNow().open'},
   {id:'keys',nm:'the keyboard shortcuts',ck:'I4',enter:pg=>menuItem(pg,'m-keys'),isIn:'!document.querySelector("#keys-modal").hidden'},
   {id:'guide',nm:'the user guide',ck:'I4',enter:async pg=>{if(isPhone(pg))await moreTile(pg,'m-guide');else await menuItem(pg,'m-guide')},isIn:'!document.querySelector("#guide-modal").hidden'},
   {id:'plans',nm:'My plans',ck:'I1',enter:async pg=>{if(isPhone(pg))await moreTile(pg,'m-plans');else await menuItem(pg,'m-plans');await sleep(250)},isIn:'!document.querySelector("#plans-modal").hidden'},
@@ -267,7 +269,7 @@ async function hardResetKeep(pg){await ev(pg,()=>{const o=window.__osp,g=s=>docu
 /* ---------------- the user agent: one step out, using only what this setup offers ---------------- */
 const SCAN=()=>{const o=window.__osp,S=o.S(),g=s=>document.querySelector(s);const vis=e=>{if(!e||e.hidden||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'};
   const h=g('#hint');const ht=h&&!h.hidden?(h.querySelector('b')||{}).textContent||'':'';const on=g('.dock .btn.on[data-tool]');
-  return {modal:([...document.querySelectorAll('.keys-modal,.cmdk')].find(p=>!p.hidden)||{}).id||null,pop:([...document.querySelectorAll('.pop')].find(vis)||{}).id||null,msheet:vis(g('#msheet')),
+  return {timeline:vis(g('#ver-bar')),modal:([...document.querySelectorAll('.keys-modal,.cmdk')].find(p=>!p.hidden)||{}).id||null,pop:([...document.querySelectorAll('.pop')].find(vis)||{}).id||null,msheet:vis(g('#msheet')),
     drawer:innerWidth<=820?(vis(g('#d-lib'))?'d-lib':vis(g('#d-insp'))?'d-insp':null):null,multibar:vis(g('#multibar')),pstrip:vis(g('#pstrip')),paintstrip:vis(g('#paintstrip')),esc:vis(g('#esc')),
     walk:o.WALK.on,walkPick:/^Walk · step 1/.test(ht),calib:/^Calibrate/.test(ht),underMove:/^Move underlay/.test(ht),detBox:/^Detect walls/.test(ht),
     rcp:!!o.P().rcp,sun:o.SUN().on,bld:o.bldView(),roof:o.roofMode(),secOn:!g('#v3').hidden&&!!(S.section&&S.section.on),tool:on?on.dataset.tool:'(none)',
@@ -285,8 +287,9 @@ async function stepOut(pg,how){const su=pg.su;const s=await ev(pg,SCAN);const ta
     if(s.secOn&&!s.pop&&!s.msheet)return tap('#v3-sec','Section button');
     if(s.rcp&&!s.pop&&!s.modal&&!s.msheet&&!s.drawer){if(su.kind==='phone'){await tapEl(pg,'#mbar [data-m=more]');return tap('#msheet [data-pm=t-rcp]','More → Ceiling plan')}return tap('#t-rcp','Ceiling button')}
     return null};
+  if(s.timeline&&how!=='esc')return tap('#ver-bar [data-vt=close]','Close on the timeline');
   if(su.kind==='desk'){
-    const transient=s.modal||s.pop||s.multibar||s.walk||s.walkPick||s.calib||s.underMove||s.detBox||s.tool!=='select'||s.line||s.sel||s.pin||s.sec;
+    const transient=s.timeline||s.modal||s.pop||s.multibar||s.walk||s.walkPick||s.calib||s.underMove||s.detBox||s.tool!=='select'||s.line||s.sel||s.pin||s.sec;
     if(transient&&how!=='ui'){await pg.keyboard.press('Escape');await sleep(80);return 'Esc'}
     const m=await modes();if(m)return m;
     if(how==='ui'){if(s.multibar)return tap('#multi-done','Done (Select several)');if(s.pop){const e=s.is3D?await empty3D(pg):(await emptyPts(pg,1))[0];await pg.mouse.click(e[0],e[1]);await sleep(60);return 'click outside'}}
@@ -324,12 +327,14 @@ async function stateCheck(pg,stx,how){
   const inn=await ev(pg,'(()=>{window.__LIVE=window.__LIVE||('+LIVE.toString()+');return '+stx.isIn+'})()');
   if(!inn){const L=await live(pg);if(stx.after)await stx.after(pg);return {pass:false,detail:{why:'could not enter the state',live:L}}}
   const n1=await nObjs(pg);const out=await getOut(pg,how);const n2=await nObjs(pg);
+  /* a line in hand: Cancel and Esc drop it, but another tool taken up (Select) keeps it, as in SketchUp (26 Dec 2026, lineKeep, 230-tools-pointer.js). Kept as it was drawn: one wall of the two points, and one undo takes it back */
+  const kept=stx.keeps&&/^(?:dock Select|Select slot)$/.test(out.steps[0]||'')/* and not after Cancel */,line=kept?await ev(pg,()=>{const o=window.__osp,w=o.S().objs.at(-1),r={t:w.t,n:(w.pts||[]).length,id:w.id};o.undo();r.back=!o.S().objs.some(x=>x.id===r.id);return r}):null;
   if(stx.after)await stx.after(pg);
   /* put back anything the exit created, so later checks start from the same plan */
   await ev(pg,p0=>{const o=window.__osp;let g=0;while(o.past()>p0&&g++<10)o.undo()},p0);
   /* a cancel must not create or delete anything (pins / section are not objects; roof mode swaps in the roof's own objects) */
-  const pass=out.left.length===0&&n2===n0&&(stx.swap||n1===n0);
-  return {pass,detail:{steps:out.steps,left:out.left,n:[n0,n1,n2]}}}
+  const pass=out.left.length===0&&(kept?n2===n0+1&&line.t==='wall'&&line.n===2&&line.back:n2===n0)&&(stx.swap||n1===n0);
+  return {pass,detail:{steps:out.steps,left:out.left,n:[n0,n1,n2],...(line?{line}:{})}}}
 
 /* =============== I1 / I4: every state, every setup =============== */
 // mutation: escapeAction `...else{sel.clear();render();renderInspector()}` → `...else{render();renderInspector()}` → FAIL confirmed (mx-sh-i1-selection-d2, ctx-item-d2)
@@ -348,7 +353,7 @@ async function statesFor(pg,A){const su=pg.su;
     const how=su.kind==='desk'?'esc':'touch';
     await safe(A,`mx-sh-${grp}-${stx.id}-${su.id}`,`${su.nm}: get out of ${stx.nm} back to plain Select (${su.kind==='desk'?'Esc':'on-screen controls'})`,()=>stateCheck(pg,stx,how));
     /* desktop also: the close button / clicking elsewhere for modals, popovers and Select several */
-    if(su.kind==='desk'&&/^(keys|guide|plans|snaps|mig|menu|settings|save-pop|layers|floors|shape-pop|stl-pop|ctx-item|ctx-empty|version)$/.test(stx.id))
+    if(su.kind==='desk'&&/^(keys|guide|plans|snaps|mig|menu|settings|save-pop|layers|floors|shape-pop|stl-pop|ctx-item|ctx-empty|version|timeline)$/.test(stx.id))
       await safe(A,`mx-sh-${grp}-${stx.id}-${su.id}-ui`,`${su.nm}: close ${stx.nm} with the mouse (✕, Done or click elsewhere)`,()=>stateCheck(pg,stx,'ui'));
   }}
 
@@ -396,6 +401,15 @@ async function restore(pg,base){
   await ev(pg,b=>{const o=window.__osp;let g=0;while(o.past()>b.past&&g++<20)o.undo();const P=o.P();Object.keys(P).forEach(k=>{if(!(k in b.P))delete P[k]});Object.assign(P,JSON.parse(JSON.stringify(b.P)));
     const th=P.theme;if(th==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;o.render()},base)}
 async function baseOf(pg){return ev(pg,()=>{const o=window.__osp;return {past:o.past(),P:JSON.parse(JSON.stringify(o.P())),tabs:o.tabsRaw().length,cur:o.curTab().id}})}
+/* the timeline is there once its versions are read and it has drawn itself */
+const verUp=pg=>pg.waitForFunction(()=>window.__osp.verNow().open&&document.querySelectorAll('#ver-strip .vc').length>0,null,{timeout:8000});
+/* the version line of the header and Versions of the menus open the timeline. It holds the page, so "something changed" is not enough here: it must open, close by its own button, leave the plan and its
+   Undo as they were, and give the button that opened it back to the pointer */
+const VERS_=/^(?:ver-now|m-versions)$/;
+async function tryTimeline(pg,sel,lab){const was=()=>ev(pg,()=>{const o=window.__osp;return JSON.stringify([JSON.parse(o.planJSON()).objs,o.S().bld,o.S().name,o.past(),o.future(),o.V.x,o.V.y,o.V.k])});const base=await baseOf(pg),a=await was(),e0=pg.errs.length;
+  await tapEl(pg,sel);await verUp(pg);await sleep(400);const behind=await ptOf(pg,'#b-more');await tapEl(pg,'#ver-bar [data-vt=close]');await sleep(250);
+  const shut=await ev(pg,()=>!document.querySelector('#ver-bar,#ver-glass')&&!window.__osp.verNow().open&&!document.querySelector('[data-ver-inert]')),same=await was()===a,free=await ptOf(pg,'#b-more'),err=pg.errs.length>e0?pg.errs.slice(e0):null;await restore(pg,base);
+  return {pass:!!behind.err&&shut&&same&&!free.err&&!err,detail:{lab,held:behind.err,shut,same,free:free.err||'free',err}}}
 /* tap one control and report what changed */
 /* controls that act relative to the current view need a start where they have something to do */
 const CPREP={'z-fit':pg=>ev(pg,()=>{document.querySelector('#z-in').click();document.querySelector('#z-in').click()}),'v3-persp':pg=>ev(pg,()=>document.querySelector('#v3-top').click()).then(()=>sleep(400)),
@@ -412,6 +426,7 @@ async function tryControl(pg,c,prep){
   const meta=await ev(pg,sel=>{const e=document.querySelector(sel);if(!e)return null;return {dis:!!e.disabled||e.getAttribute('aria-disabled')==='true',tag:e.tagName,type:e.type||'',opts:e.tagName==='SELECT'?[...e.options].map(o=>o.value):null,val:e.value,lab:(e.textContent||e.getAttribute('aria-label')||e.title||'').trim().slice(0,30),on:e.classList.contains('on')||e.getAttribute('aria-pressed')==='true'||e.getAttribute('aria-selected')==='true'}},sel);
   if(!meta)return {pass:false,detail:'control vanished before the tap: '+sel};
   if(meta.dis)return {pass:true,detail:{disabled:true,lab:meta.lab}};
+  if(VERS_.test(c.key))return tryTimeline(pg,sel,meta.lab);
   const base=await baseOf(pg);
   /* in 3D the scene keeps settling (camera damping, the north widget): what changes on its own is noise, not an effect */
   let noise=[];if(await is3D(pg)){const a=await ev(pg,SIG);await sleep(150);noise=sigDiff(a,await ev(pg,SIG))}

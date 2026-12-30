@@ -1,0 +1,2 @@
+/* ================= test hook: doors that slide, openings, and the fittings of a home ================= */
+/*@dev-only*/if(window.__osp)Object.assign(window.__osp,{planSVG:o=>shapeSVG(o),doorKind:o=>doorKind(o),doorDir:o=>doorDir(o),doorSay:o=>doorSay(o),doorLines:o=>doorLines(o),shIFC:()=>shIFC(),strDoorPts:o=>strDoorPts(o),aiSafeTry:c=>aicSafe(c,null),normItem:o=>normObj(clone(o),new Set()),detectDoors:(w,b,W,H,ps,D)=>detectDoors(w,b,W,H,ps,D).map(d=>doorFromDetect(d,0,0)),feats:()=>({cmds:Object.keys(FEAT.cmds),lib:FEAT.lib.flatMap(l=>l.codes)})});/*@end-dev-only*/

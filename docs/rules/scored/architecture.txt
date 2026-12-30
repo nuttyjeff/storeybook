@@ -1,0 +1,476 @@
+ARC-04 · Occupant load from floor area
+Rule: Occupant load is the floor area available for occupation divided by the area allowed for each person: office 10 m2, shop 5 m2, restaurant 1.5 m2. More factors are in ARC-48.
+Source: SCDF Fire Code 2023 (compiled PDF dated 18 Sep 2025), cl. 1.4 (occupant load) and Table 1.4B "Occupant load factors", PDF pp. 24 to 30; Table 1.4B last revised 3 Sep 2025 per the amendment log (PDF p. 32); same figures on the live Chapter 1 tables page
+
+ARC-48 · More occupant load factors
+Rule: Use the area for each person in the table below to work out occupant load. Toilets, corridors, lobbies, locker rooms and pantries are non-simultaneous and can be left out.
+Source: SCDF Fire Code 2023, Table 1.4B, PDF pp. 24 to 30; cl. 2.2.4, PDF p. 35, for non-simultaneous areas; the live Chapter 1 tables page shows the same classroom, office, dormitory and restaurant values
+Space | m2 for each person
+Apartment or maisonette | 15
+Classroom | 1.5
+Conference, meeting and seminar room | 1.5
+Consultant room | 5
+Examination room | 5
+Treatment room | 5
+Out-patient waiting area | 1.5
+Waiting area | 3
+Reception area | 3
+General storage | 30
+Car parking area | 30
+Supermarket and department store | 5
+Canteen and cafeteria | 1.5
+Fast food outlet | 1
+Gymnasium | 3.5
+Dormitory | 4.2 (bedroom area only)
+Lecture room | 1.5
+Staff office | 10
+Director or manager room | 15
+Drafting area | 5
+
+ARC-05 · Office travel distance
+Rule: On an office floor the walk to the nearest exit is at most 15 m one-way or 45 m two-way without sprinklers, and at most 30 m one-way or 75 m two-way with sprinklers. Measure from the most remote point, taken 400 mm in from the room's enclosing walls. Other uses are in ARC-41.
+Source: SCDF Fire Code 2023, Table 2.2A, "Offices" row, PDF p. 48; column order read from the table header, PDF p. 47 (one-way non-sprinklered, one-way sprinklered, two-way non-sprinklered, two-way sprinklered); the 400 mm rule is cl. 2.2.6c, PDF p. 35
+
+ARC-41 · Travel distance for every use
+Rule: The longest walk to an exit depends on the use and on sprinklers, as in the table below. A dead end is at most 15 m without sprinklers and 20 m with sprinklers, for every use except houses.
+Source: SCDF Fire Code 2023, Table 2.2A, PDF pp. 47 to 48, and the live Chapter 2 tables page (updated 9 Oct 2026), which matches
+Use | One-way, no sprinklers (m) | One-way, sprinklered (m) | Two-way, no sprinklers (m) | Two-way, sprinklered (m)
+High hazard | 10 | 20 | 20 | 35
+Industrial (factories, workshops, godowns, warehouses) | 15 | 25 | 30 | 60
+Shops and outpatient healthcare | 15 | 25 | 45 | 60
+Offices | 15 | 30 | 45 | 75
+Places of public resort and car parks | 15 | 25 | 45 | 60
+Schools and educational buildings | 15 | 25 | 45 | 60
+Inpatient healthcare | 15 | 25 | 30 | 45
+Hotels, boarding houses, serviced apartments, hostels, backpackers' hotels, dormitories | 15 | 20 | 30 | 60
+Flats | see ARC-07 |  |  | 
+Houses | no requirement |  |  | 
+
+ARC-07 · Travel distance in flats and maisonettes
+Rule: In flats and maisonettes, travel distance is measured from the unit entrance door to the exit staircase, with the limits in the table below. Inside a unit, no point is more than 20 m from the unit entrance door.
+Source: SCDF Fire Code 2023, Table 2.2A "Blocks of flats/maisonettes" row with notes (g), (j), (k), PDF p. 48; cl. 9.2.1a.(8)(a), (8)(b) and (5)(a), PDF p. 183
+Caution: 15 m is only the non-sprinklered figure (and the single-stair figure for blocks over 24 m, ARC-03); the external-corridor limit is 20 m or 24 m.
+Case | Limit
+One-way, no sprinklers | 15 m
+One-way, sprinklered | 30 m
+One-way along an external corridor | 20 m, or 24 m where the total one-way distance inside the unit plus along the external corridor is at most 40 m
+Two-way, no sprinklers | 30 m
+Two-way through an external corridor | 45 m
+Two-way, sprinklered | 75 m
+
+ARC-06 · Direct distance on open-plan floors
+Rule: On a large floor not yet divided into rooms and corridors, the straight-line distance to an exit is at most two thirds of the maximum travel distance for that use. Once the floor is divided, the full travel distance limits apply.
+Source: SCDF Fire Code 2023, cl. 2.2.6b, PDF p. 35
+
+ARC-08 · Dead-end corridor length
+Rule: A dead-end corridor is at most 15 m long without sprinklers, or 20 m with sprinklers. Detached, semi-detached and terrace houses have no limit.
+Source: SCDF Fire Code 2023, Table 2.2A, columns "Max Dead End (m), Corridors, Non-sprinklered / Sprinklered", PDF pp. 47 to 48
+Caution: The table says "Corridors" only; lift lobbies are not named.
+
+ARC-02 · Two exits from every storey
+Rule: Every storey has at least two independent exit staircases or other exits, placed as far from each other as possible, unless a single-stair exception applies (ARC-03, ARC-46).
+Source: SCDF Fire Code 2023, cl. 2.2.11, PDF p. 36; remoteness: cl. 2.2.12c and cl. 2.3.12a, PDF p. 42 (see ARC-45)
+Caution: The draft's quote "at least two exit staircases shall be provided to serve every upper storey" is from a car park clause (PDF p. 39), not the general rule.
+
+ARC-03 · Single exit stair in residential blocks
+Rule: A residential block or temporary workers' quarters may have one exit staircase only in the cases in the table below. A workers' dormitory always needs at least two exit staircases; small office and shop floors are in ARC-46.
+Source: SCDF Fire Code 2023, cl. 9.2.1a.(3) and 9.2.1a.(4)(a), (b), (d), (e), PDF p. 183; cl. 9.3.4b.(1), PDF p. 188 (temporary workers' quarters); cl. 9.3.3c, PDF p. 187 (workers' dormitory)
+Case | Conditions for one exit staircase
+Block of flats or maisonettes, habitable height not over 24 m | One-way travel distance met
+Residential block, habitable height over 24 m and not over 60 m | The stair serves no more than 4 units on each storey; travel distance from the most remote unit exit door to the stair at most 15 m; the approach is a cross-ventilated corridor or lobby at least 2 m wide
+Temporary workers' quarters on a construction site, above ground | No more than 20 persons on any storey; one-way travel distance met
+
+ARC-46 · Single exit stair for small office and shop floors
+Rule: An above-ground office or shop floor may have one exit staircase only where its habitable height is at most 15 m, it is not above the 4th storey, and its accessible floor area is at most 200 m2.
+Source: SCDF Fire Code 2023, cl. 9.4.1a.(1), PDF p. 190, and cl. 9.5.1a.(1), PDF p. 191
+Caution: Basement versions (9 m depth, one storey, 200 m2) are in cl. 9.4.1a.(2) and 9.5.1a.(2).
+
+ARC-45 · Distance between two exits
+Rule: Where two exits are needed, they are at least half the maximum diagonal of the building or area apart, measured in a straight line between the furthest door edges, or one third of the diagonal where the building is fully sprinklered, and never less than 7 m. Closer than that, the arrangement counts as one-way escape; the separation may be measured along a protected (1-hour) connecting corridor.
+Source: SCDF Fire Code 2023, cl. 2.3.12b, c and d, PDF pp. 42 to 43
+
+ARC-01 · Exit door clear width
+Rule: Every exit door and exit access opening is at least 850 mm clear. A door to a room for 2 persons or fewer may be narrower (ARC-44).
+Source: SCDF Fire Code 2023, cl. 2.2.7a, PDF p. 35
+
+ARC-44 · Stair width cap, door widths, doors into corridors
+Rule: An exit staircase counts at most 2 m of width; a wider stair is split by handrails into sections 1 m to 2 m wide, and width over 2 m is not counted. A single-leaf swing door on an escape route is at most 1.25 m clear, a door to a room for 2 persons or fewer may be 610 mm clear, and a door opening into a corridor leaves the corridor at least half its required width.
+Source: SCDF Fire Code 2023, cl. 2.2.8a and b, cl. 2.2.7b and cl. 2.2.7c, PDF p. 35; cl. 2.3.9d.(2), PDF p. 41
+
+ARC-09 · Exit width in 500 mm units
+Rule: Count exit width in units of 500 mm: ignore a remainder under 250 mm, and count a remainder of 250 mm or more on top of one or more full units as half a unit. Where a room needs two exits, each exit takes at least half the occupant load.
+Source: SCDF Fire Code 2023, cl. 2.2.5a, PDF p. 35; cl. 2.2.5b for the half-load rule
+
+ARC-10 · Office exit capacity
+Rule: On an office floor, each 500 mm unit of exit width serves 60 persons through a staircase, 80 through other exit and corridor doors, 100 through an exit door to outdoors at ground level, and 100 through ramps, corridors and exit passageways. Other uses are in ARC-42.
+Source: SCDF Fire Code 2023, Table 2.2A, "Offices" row, PDF pp. 47 to 48
+
+ARC-42 · Exit capacity for every use
+Rule: The number of persons each 500 mm unit of exit width serves depends on the use, as in the table below. Houses have no requirement.
+Source: SCDF Fire Code 2023, Table 2.2A, PDF pp. 47 to 48
+Use | Exit to outdoors at ground | Other exit and corridor doors | Staircases | Ramps, corridors, exit passageways
+High hazard | 50 | 40 | 30 | 50
+Industrial, shops, outpatient, offices, public resort and car parks, schools | 100 | 80 | 60 | 100
+Inpatient healthcare | 30 | 30 | 15 | 30
+Hotels, hostels, dormitories | 60 | 50 | 45 | 50
+Flats | 50 | 40 | 30 | 50
+Houses | no requirement |  |  | 
+
+ARC-11 · Rooms that need two doors
+Rule: A room whose occupant load is over the one-door limit has at least two door openings remote from each other. One-door limits and assembly room exits are in the tables below.
+Source: SCDF Fire Code 2023, cl. 2.2.10 and Table 2.2.10 "Permissible occupant load for one door", PDF pp. 35 to 36; Table 9.7.3a "Minimum width of exits for assembly occupancies", PDF p. 202
+Caution: The input calls the 1.20 m and 1.25 m figures corridor widths; the source table is titled "Minimum width of exits for assembly occupancies". Check which width they set.
+Use | One-door limit (persons)
+Assembly | 50
+Classrooms | 50
+Patient accommodation | 50
+Godowns, stores and non-high-hazard factories | 50
+High hazard | 25
+Assembly room occupants | Doors | Corridor width
+51 to 200 | 2 | 1.20 m
+201 to 500 | 2 | 1.25 m
+501 to 1,000 | 3 | 1.25 m
+Over 1,000 | 4 | 1.25 m
+
+ARC-43 · Minimum stair and corridor widths
+Rule: Exit staircases and exit passageways are at least 1 m wide and corridors at least 1.2 m, except as in the table below. Under building control any staircase is at least 1000 mm clear.
+Source: SCDF Fire Code 2023, Table 2.2A, "Min Width (m): Staircases/ Exit Passageway; Corridors", notes (a), (b), (i), (l), PDF pp. 47 to 48; BCA Approved Document v7.08, cl. E.3.3.1, p. 18
+Case | Minimum width
+Corridors serving classrooms | 1.5 m
+Corridors serving patients (inpatient) | 2 m
+Houses, stairs and corridors | 0.9 m
+Stair inside a maisonette used as internal access | 900 mm
+Corridors solely serving areas exempt from accessibility (not classroom corridors, patient corridors or Purpose Group I) | 1 m
+
+ARC-47 · Exit staircase details
+Rule: In an exit staircase, risers are at most 175 mm and headroom is at least 2 m; winders are allowed only inside residential units, one for each 90 degree turn. Treads and handrails are in the table below.
+Source: SCDF Fire Code 2023, cl. 2.3.3d.(1), (4), (5), (6), PDF p. 39
+Item | Requirement
+Tread inside residential units | At least 225 mm
+Tread in common areas of residential buildings | At least 275 mm
+Tread, Purpose Groups VI and VIII | At least 250 mm
+Tread, all others | At least 275 mm
+Handrails | Both sides; one side allowed if the stair is 1.25 m wide or less
+
+ARC-12 · Exit stair landings, doors and discharge
+Rule: Where an exit stair changes direction, the landing is at least as wide and as long as the stair's clear width. Doors opening into an exit stair must not impede escape when open, and at the stair discharge nothing, including a door swing, encroaches on the escape path, which is at least as wide as the stair.
+Source: SCDF Fire Code 2023, cl. 2.3.3d.(3) and cl. 2.3.3c.(5), PDF p. 39; cl. 2.3.9d.(1), PDF p. 41
+Caution: The code does not say that for landings; it says the door must not impede egress. Treat a door swing across the landing width as a flag for review, not an automatic fail.
+
+ARC-52 · Exit ramps in place of stairs
+Rule: An exit ramp is no steeper than 1:10 and straight, changing direction only at level landings (curves only at 1:12 or gentler). Level platforms at the top, the bottom and each door are at least the ramp width in width and length, but on a straight run the landing need not be longer than 1 m.
+Source: SCDF Fire Code 2023, cl. 2.3.8a, b and c, PDF p. 40
+Caution: This is the fire rule only. The accessibility ramp rules are in ARC-24.
+
+ARC-36 · Staircase risers, treads, headroom, handrails
+Rule: Any staircase has risers of at most 175 mm, headroom of at least 2.0 m above the pitch line, and a handrail 800 to 1000 mm above the pitch line. Treads are at least 225 mm inside a residential unit, 250 mm in an industrial building and 275 mm elsewhere, including common stairs in residential buildings.
+Source: BCA Approved Document, Acceptable Solutions, Version 7.08 (Oct 2025), cl. E.3.4.1, p. 19; cl. E.3.4.2, p. 20; cl. C.3.2.1 and Note 3, p. 14; cl. E.3.6.2, p. 22; SCDF Fire Code 2023, cl. 2.3.3d.(4) and (5), PDF p. 39, gives the same riser, treads (250 mm for Purpose Groups VI and VIII) and 2 m headroom for exit staircases
+Caution: The edition is v7.08, not v7.07: the draft's v7.07 link now serves Version 7.08, October 2025. Figures unchanged.
+
+ARC-50 · Staircase landings and uniform steps
+Rule: A staircase has a landing at every floor level and door opening, and an intermediate landing at least every 18 risers (except spiral stairs); landings are at least 1000 mm clear wide with no step or drop. Any flight of more than 5 steps has a handrail on at least one side, and risers and treads are uniform within a flight to within 5 mm.
+Source: BCA Approved Document v7.08, cl. E.3.5.1 to E.3.5.4, pp. 20 to 21; cl. E.3.6.1, p. 22; cl. E.3.4.4 and Note 1, p. 20
+
+ARC-51 · Headroom in rooms and circulation
+Rule: Every room, access route and circulation space has at least 2.0 m headroom, measured to the underside of any beam, duct, pipe or fitting.
+Source: BCA Approved Document v7.08, cl. C.3.2.1, p. 14
+
+ARC-37 · Fire engine access road and accessway
+Rule: A fire engine access road is at least 4 m clear wide, with at least 4.5 m overhead clearance. The near edge of the fire engine accessway is 2 m to 10 m horizontally from the centre of the fire access opening (up to 13 m where that centre is no more than 20 m above the accessway), and a dead-end accessway or access road longer than 46 m needs a cul-de-sac turning facility (ARC-65); accessway width by height is in ARC-49.
+Source: SCDF Fire Code 2023, cl. 4.2.1c, PDF p. 113; cl. 4.2.2c and exception (1), cl. 4.2.2e.(1) and cl. 4.2.2f.(1), PDF p. 114
+
+ARC-49 · Fire engine accessway width by height
+Rule: The fire engine accessway width depends on habitable height and use, as in the table below, and the access road is always at least 4 m wide. A residential accessway is at least 15 m long or a quarter of the perimeter, whichever is greater; the accessway is on level ground or no steeper than 1:15, and the access road no steeper than 1:8.3.
+Source: SCDF Fire Code 2023, Tables 4.2A, 4.2B and 4.2C, PDF pp. 123 to 124; cl. 4.2.2d, PDF p. 114
+Use | Habitable height up to 10 m | Over 10 m up to 50 m | Over 50 m
+Residential (Purpose Group II) and Purpose Groups III, IV, V and VII | Not required | At least 6 m | At least 7 m
+Industrial and warehouse (Purpose Groups VI and VIII) | 6 m | 6 m | 7 m
+
+ARC-65 · Fire engine turning facility sizes
+Rule: The turning facility at the end of a dead-end fire engine accessway is sized by habitable height, using the dimensions R1 to L4 labelled in the Fire Code diagram, as in the table below. Purpose Group VI and VIII buildings up to 10 m use the middle column; Purpose Group I buildings always use the first.
+Source: SCDF Fire Code 2023, cl. 4.2.2e.(1) and (2), PDF p. 114, and Diagram 4.2.2e "Turning facilities for firefighting appliances", table "Dimensions of Turning Facilities for Firefighting Appliances", PDF p. 118 (table text and drawing read; notes "*" and "#")
+Caution: The geometry of each R and L is only in the drawing; the app must draw from the diagram.
+Dimension | Up to 10 m | Over 10 m to 50 m | Over 50 m
+R1 | 4.0 m | 6.5 m | 7.5 m
+R2 | 8.0 m | 10.5 m | 12.0 m
+R3 | 8.5 m | 12.0 m | 14.8 m
+L1 | 4.0 m | 4.0 m | 4.5 m
+L2 | 11.0 m | 16.0 m | 21.0 m
+L3 | 15.0 m | 28.1 m | 33.5 m
+L4 | 8.0 m | 10.5 m | 12.0 m
+
+ARC-40 · Which accessibility code applies
+Rule: The Code on Accessibility 2025 applies where the first set of plans goes to BCA for regulatory approval on or after 1 Nov 2025; earlier projects may still be under the 2019 code. The specialist says which code it used.
+Source: BCA, Annex A: Factsheet on BCA's initiatives for an accessible and inclusive Built Environment (media release, 7 Apr 2025), para 6, p. 2
+
+ARC-13 · Primary accessible route width
+Rule: A primary accessible route is at least 1500 mm clear for the uses in the table below, with passing spaces (ARC-15), and at least 1800 mm for all other uses.
+Source: BCA Code on Accessibility in the Built Environment 2025 (Version 1.1), cl. 4.2.1.1(a) and Table 3 "Accessible Route Widths", p. 30
+Caution: Settles the first-pass contradiction: COA 2019 gave 1200 mm to unlisted building types; COA 2025 gives 1800 mm to "All other uses".
+Use | Minimum clear width
+Residential | 1500 mm
+Offices and business parks | 1500 mm
+Hotels, boarding houses, chalets and backpacker hotels | 1500 mm
+Serviced apartments | 1500 mm
+Hostels, halls of residence and dormitories | 1500 mm
+Preschools, primary and secondary schools | 1500 mm
+Factories, workshops, industrial buildings and warehouses | 1500 mm
+Purpose-built workers' dormitories | 1500 mm
+All other uses | 1800 mm
+
+ARC-14 · Other accessible route width
+Rule: Accessible routes that are not primary routes are at least 1200 mm clear.
+Source: BCA Code on Accessibility 2025, cl. 4.2.1.1(b), p. 30
+
+ARC-15 · Passing spaces on narrow routes
+Rule: Where an accessible route is narrower than 1800 mm, provide at least one passing space of 1800 x 1800 mm, with further passing spaces no more than 25 m apart.
+Source: BCA Code on Accessibility 2025, cl. 4.2.1.2, p. 31; Figure 16, p. 32
+Caution: The COA 2019 50 m interval for parks is not in this clause.
+
+ARC-16 · Door clear opening on accessible routes
+Rule: A doorway on an accessible route has at least 850 mm clear opening, measured from the door face to the doorstop with the door open at 90 degrees. On a double-leaf door, at least one active leaf meets this.
+Source: BCA Code on Accessibility 2025, cl. 4.4.2.1 and cl. 4.4.3.1, p. 37
+
+ARC-18 · Wheelchair turning and clear floor spaces
+Rule: A wheelchair needs at least 1500 mm to turn within a confined space such as a toilet or small lobby, and at least 1800 x 1800 mm where it must turn freely. Related clear floor spaces are in the table below.
+Source: BCA Code on Accessibility 2025, cl. 1.3.4.1 and 1.3.4.2, p. 12; Figure 2, p. 13; cl. 1.3.4.3, 1.3.4.4, 1.3.4.5 and 1.3.3.1
+Caution: Settles the first-pass contradiction: the COA 2019 1800 x 1800 mm figure is the "turn freely" space, which COA 2025 keeps; 1500 mm is the separate confined-space figure. Use 1800 x 1800 mm in open areas and lobbies.
+Space | Minimum clear floor space
+Turn within a confined space | 1500 mm
+Turn freely | 1800 x 1800 mm
+Straight path | 900 x 1200 mm
+Side transfer | 900 x 1500 mm
+Confined space with controls | 1200 x 1500 mm
+Stationary wheelchair | 750 x 1200 mm
+
+ARC-19 · Turning space at a dead-end corridor
+Rule: A dead-end accessible corridor has a turning space at least 2000 mm long in the direction of travel and 1500 mm wide.
+Source: BCA Code on Accessibility 2025, cl. 4.2.1.3, p. 31; Figure 16, p. 32
+
+ARC-17 · Accessible gate, gantry and checkout lane
+Rule: Where turnstiles or gantries are provided, at least one accessible gate or gantry is at least 900 mm wide. Where checkout lanes are provided, at least one accessible checkout lane is at least 900 mm wide.
+Source: BCA Code on Accessibility 2025, cl. 4.2.2.1 and 4.2.2.2, p. 31; Figure 17, p. 33
+
+ARC-24 · Ramps on accessible routes
+Rule: A ramp's gradient sets its longest run between landings, as in the first table below, and the gradient stays the same between landings. Landings, width, handrails and curved ramps follow the second table.
+Source: BCA Code on Accessibility 2025, Table 5 "Gradient and Length of Ramps", p. 47; cl. 4.6.2.1, 4.6.3.1 and Note, and 4.6.5.1, p. 46; cl. 4.6.5.2(a), p. 47; cl. 4.6.6.1 and 4.6.8.1(b), p. 48
+Caution: Changed from COA 2019 Table 5 (1:15 gave 11 m; 1:25 gave 18 m). 1:12 still gives 6 m.
+Gradient | Longest run between landings
+1:12 | 6 m
+1:14 | 9 m
+1:16 | 12 m
+1:20 | 15 m
+1:24 | 18 m
+1:25 or gentler | No limit stated (colour contrast, handrails and edge protection not mandatory)
+Item | Requirement
+Landings | Level, at the top, the bottom and every change of direction, at least 1500 mm deep and the ramp's width
+Clear width | As for the route (ARC-13, ARC-14); may drop to 1200 mm only where a stepped approach is beside the ramp and the total rise is at most 1200 mm
+Handrails | Both sides, 800 to 900 mm high, where a run rises more than 175 mm
+Curved ramps | 1:16 or gentler
+
+ARC-61 · Small level changes
+Rule: A small change of level on an accessible route is no steeper than the gradient in the table below for its rise. Over 175 mm, the ramp rules apply (ARC-24).
+Source: BCA Code on Accessibility 2025, cl. 4.5.1 and Table 4 "Changes in Levels", p. 43
+Rise | Steepest gradient
+0 to 15 mm | 1:2
+Over 15 to 50 mm | 1:5
+Over 50 to 175 mm | 1:10
+Over 175 mm | 1:12
+
+ARC-21 · Wheelchair-accessible lift
+Rule: Where passenger lifts are provided, at least one is wheelchair accessible from the entrance level and serves every level meant for wheelchair users. All passenger lifts also carry provisions for people with ambulant and sensory impairment.
+Source: BCA Code on Accessibility 2025, cl. 4.9.1.1 and 4.9.1.2, p. 56; cl. 4.8.1.1 and 4.8.1.2, p. 52
+
+ARC-22 · Wheelchair lift car size
+Rule: A wheelchair lift car is at least 1200 mm wide and 1500 mm deep inside, with a clear door opening of at least 900 mm.
+Source: BCA Code on Accessibility 2025, cl. 4.9.2.1 and 4.9.3.1, p. 56
+Caution: COA 2019 had 1400 mm deep; COA 2025 is 1500 mm.
+
+ARC-23 · Clear space in front of a wheelchair lift
+Rule: The clear floor space in front of a wheelchair lift door is at least 1500 x 1500 mm or 1800 x 1800 mm, following the building type and route width in ARC-13. It may overlap the space for the landing call button if neither is impeded.
+Source: BCA Code on Accessibility 2025, cl. 4.9.1.3 and its Note, p. 56
+
+ARC-20 · Accessible WC cubicle and washroom sizes
+Rule: An accessible WC cubicle inside a male or female toilet is at least 1500 x 1750 mm clear inside. An accessible individual washroom is at least 1750 x 1750 mm, and a larger accessible individual washroom at least 1800 mm wide x 2100 mm deep (ARC-60 says when each is needed).
+Source: BCA Code on Accessibility 2025, cl. 5.6.1(a), p. 72; cl. 5.2.1, p. 63
+
+ARC-60 · Where accessible toilets are needed
+Rule: Where toilets are provided, put one accessible individual washroom (ARC-20) at every toilet cluster, with the variations and extras in the table below. This does not apply to bathrooms inside homes, hotel and hostel rooms, wards or dormitory living quarters.
+Source: BCA Code on Accessibility 2025, cl. 5.1.1 and Note, p. 61; cl. 5.1.2 (replacement by accessible WC cubicles); cl. 5.1.3 (larger washroom, list (a) to (i)); cl. 5.1.4 (schools); cl. 5.1.5, p. 62; cl. 5.1.6
+Case | Provision
+Factories, workshops, warehouses and industrial buildings | One accessible individual washroom on each level with toilets, instead of one at each cluster
+A level with two or more toilet clusters | All but one washroom may be replaced by accessible WC cubicles in the male and female toilets, keeping at least one washroom on that level
+Schools | One washroom within 50 m of each function area on the level
+Malls, sports facilities and pools, places of public resort, places of worship, markets and food centres, transport terminals, colleges and universities, hospitals and polyclinics | A larger accessible individual washroom as well
+WC cubicles | One ambulant WC cubicle for every 4 WC cubicles or part
+Urinals | One ambulant urinal where urinals are provided
+
+ARC-26 · Standard car lot size
+Rule: A car lot is at least 2.4 m wide and 4.8 m long, or 5.4 m long for parallel parking. Widen it to 2.7 m with an obstruction on one side or 3.0 m with obstructions on both sides, where the obstruction is within the middle 2800 mm of the lot length; any element over 175 mm, such as a column, wall or duct, is an obstruction.
+Source: LTA Code of Practice on Vehicle Parking Provision in Development Proposals, 2019 Revised Edition, Version 1.1 (content updated as of January 2024), cl. 2.1.1, pp. 14 to 15
+
+ARC-27 · Aisle for 90 degree parking
+Rule: An aisle serving 90 degree lots is 6.0 m wide one-way (lots on one or both sides) and 6.6 m two-way, and runs 4.8 m (one lot length) past the last lot. A dead-end end lot is widened to 3.0 m.
+Source: LTA Code of Practice on Vehicle Parking Provision, 2019 Revised Edition, cl. 2.1.2 table, p. 19; Fig. 2.1.2a "Extent of parking aisle", p. 21 (the 4800mm dimension beyond the last lot is in the figure only, no text); cl. 2.1.1, p. 18
+
+ARC-54 · Parallel lots, corner gaps, angled aisles
+Rule: A parallel lot is 7.2 m long where cars cannot reverse in and 6.0 m long next to an obstruction, and perpendicular lots meeting at a corner need 300 mm gaps both ways. Aisle widths for angled parking are in the table below.
+Source: LTA Code of Practice on Vehicle Parking Provision, 2019 Revised Edition, cl. 2.1.1, pp. 16 to 17; cl. 2.1.2 table, p. 19
+Parking angle | One-way, bays one side | One-way, bays both sides | Two-way
+Parallel | 3.6 m | 3.6 m | 6.0 m
+30 degree | 3.6 m | 4.2 m | 6.3 m
+45 degree | 4.2 m | 4.8 m | 6.3 m
+60 degree | 4.8 m | 4.8 m | 6.6 m
+
+ARC-28 · Car park headroom and ramp gradients
+Rule: Car park headroom is at least 2.2 m clear to beams, signs, sprinklers and fittings. Parking ramps with lots alongside are preferably 1:25 (4%) and never steeper than 1:20 (5%); clearway ramps and accessways are preferably 1:10 (10%) and at most 1:8.3 (12%).
+Source: LTA Code of Practice on Vehicle Parking Provision, 2019 Revised Edition, cl. 2.1.5 and cl. 2.1.4, p. 28; cl. 2.1.3 table, p. 21; BCA Approved Document v7.08, cl. C.3.2.2, p. 14 (sheltered car park headroom)
+
+ARC-53 · Clearway ramp and accessway widths
+Rule: Clearway ramps and accessways have the widths in the table below, and the inside radius of a curved ramp is 4500 mm.
+Source: LTA Code of Practice on Vehicle Parking Provision, 2019 Revised Edition, cl. 2.1.3 table, p. 21
+Ramp or accessway | Width
+Straight, single lane | 3600 mm
+Straight, multi-lane | 3000 mm each lane
+Curved, single lane | 4200 mm
+Curved, multi-lane, inside lane | 3600 mm
+Curved, multi-lane, outside lane | 3300 mm
+
+ARC-29 · Motorcycle lot size
+Rule: A motorcycle lot is at least 0.8 m x 2.4 m, preferably 1.0 m x 2.5 m. A 500 mm gap between car and motorcycle lots where they adjoin is recommended.
+Source: LTA Code of Practice on Vehicle Parking Provision, 2019 Revised Edition, cl. 2.3, p. 35
+
+ARC-55 · Number of car lots by zone
+Rule: Car parking is a range with a lower and an upper bound set by zone: Zone 1 is the city and Marina Bay, Zone 2 is within 400 m of a rail station outside Zone 1, Zone 3 is the rest, and Zone 4 is car-lite precincts. Residential and office rates are in the table below; accessible lots are on top of LTA's minimum, and other uses are in the same LTA table.
+Source: LTA Code of Practice on Vehicle Parking Provision, 2019 Revised Edition, cl. 1.2, p. 7 (zone definitions); Appendix A, Table 1 "Range-Based Parking Provision Standards", p. 73; cl. 1.7, p. 9
+Caution: No Zone 4 rates are given in this file.
+Use and bound | Zone 1 | Zone 2 | Zone 3
+Residential, lower bound | 1 lot for every 2 units | 1 lot for every 1.25 units | 1 lot for every 1.25 units
+Residential, upper bound | 1 lot for every 1.25 units | 1 lot for every unit | 1 lot for every unit
+Offices, lower bound | 1 lot for every 950 m2 | 1 lot for every 530 m2 | 1 lot for every 260 m2
+Offices, upper bound | 1 lot for every 590 m2 | 1 lot for every 330 m2 | 1 lot for every 210 m2
+
+ARC-25 · Accessible car lot size
+Rule: An accessible car lot is at least 4800 x 3600 mm for angled parking; for parallel parking 5400 x 3600 mm, or 7200 x 3600 mm where cars cannot reverse in or the ends are obstructed. It is firm and level with no aeration slabs and sits near an accessible entrance or lift lobby; the number of lots is in ARC-59.
+Source: BCA Code on Accessibility 2025, cl. 3.3.2.1, p. 26; cl. 3.3.3.1, p. 27
+
+ARC-59 · Number of accessible car lots
+Rule: Accessible car lots are on top of LTA's requirement, in the numbers in the table below. With 10 or fewer lots, the one lot is built to the accessible size but need not carry the Symbol of Access.
+Source: BCA Code on Accessibility 2025, cl. 3.3.1.1 and Table 2 "Provision of Accessible Vehicle Parking Lots" and its Note, p. 26
+Lots provided | Hospitals | Other buildings
+1 to 10 | 1 | 1
+11 to 50 | 2 | 1
+51 to 100 | 4 | 2
+Each further 200 lots or part | 1 more | 1 more
+
+ARC-32 · Gross plot ratio and GFA
+Rule: Gross plot ratio is GFA divided by site area, with the site measured between survey boundary lines. GFA is covered floor area including half the thickness of external walls and facade elements (windows, railings, curtain walls) and excluding voids; with a curtain wall fixed to the main structure, measure to the middle of the outermost vertical facade element, such as the glass panel.
+Source: URA Development Control handbook, GFA, Introduction (last updated 2 Dec 2026); URA Development Control handbook, Curtain Wall (last updated 6 Jun 2026); Circular URA/PB/2022/09-DCG, effective 1 Jun 2023
+
+ARC-58 · Bonus GFA cap
+Rule: Bonus GFA from URA incentive schemes is capped at 10% above the Master Plan gross plot ratio in total, and does not carry over on redevelopment.
+Source: URA Development Control handbook, GFA, Introduction (last updated 2 Dec 2026)
+
+ARC-56 · Storeys for flats and condominiums
+Rule: On Residential-only sites, the most storeys allowed for flats and condominiums depends on gross plot ratio, as in the table below; near the Botanic Gardens the figures are 4, 10, 20 and 30. A basement storey protruding more than 1.0 m above ground on any side counts as a storey.
+Source: URA Development Control handbook, Flats and Condominiums, Building Height, Tables 1 and 2 (last updated 7 Jun 2026)
+Gross plot ratio | Maximum storeys
+1.4 | 5
+1.6 | 12
+2.1 | 24
+2.8 | 36
+Above 2.8 | More than 36
+
+ARC-31 · Floor-to-floor height, flats and condominiums
+Rule: Floor-to-floor heights for flats and condominiums are in the table below. Individual storeys may vary if the total equals the sum of the prescribed heights.
+Source: URA Development Control handbook, Flats and Condominiums, Building Height, Table 3 (last updated 7 Jun 2026)
+Storey | GPR 1.4 | GPR 1.6 and above
+1st storey | 5.0 m | 5.0 m
+Top storey | 3.6 m | 5.0 m
+Other storeys | 3.6 m | 3.6 m
+
+ARC-30 · Floor-to-floor height, commercial
+Rule: Commercial floor-to-floor height is at most 5 m, including any mezzanine. Variations are judged by use and location, and the building must still stay within the height worked out from the permitted storeys.
+Source: URA Development Control handbook, Commercial, Building Height (last updated 9 Jun 2026)
+Caution: The draft's "and hotel, 5.0 m" is not on this page and was removed; the hotel figure is now ARC-62.
+
+ARC-62 · Floor-to-floor height, hotels
+Rule: Hotel floor-to-floor height is at most 5 m, including any mezzanine. Variations are judged by use and location, within the height worked out from the permitted storeys.
+Source: URA Development Control handbook, Hotel, Building Height (last updated 9 Jun 2026)
+
+ARC-63 · Floor-to-floor height, industrial and civic
+Rule: Industrial (Business 1 and Business 2) floor-to-floor height is at least 4.0 m, and at most 6.0 m in Sindo Industrial Estate. Civic and community institution floor-to-floor height is at most 5.0 m.
+Source: URA Development Control handbook, Business 1 (Industrial), Building Height (last updated 6 Jun 2026); Business 2 page (same path with b2, last updated 6 Jun 2026); Civic and Community Institution page (path c-ci, last updated 6 Jun 2026)
+
+ARC-35 · Landed house height
+Rule: A landed house is at most 12 m high in a 2-storey landed housing area and 15.5 m in a 3-storey area, measured from the higher of the allowable external platform level and PUB's minimum platform level.
+Source: URA, Clarifications on Landed Housing Guidelines
+
+ARC-33 · Road buffer, commercial
+Rule: A commercial building is set back from the road reserve line to its external wall by the road buffer in the table below, which includes a green buffer. In the Central Area urban design rules apply and the building may abut the road reserve.
+Source: URA Development Control handbook, Commercial, Building Setback from Boundary, Table 1 (last updated 2 Nov 2026)
+Road | Road buffer | Green buffer included
+Category 1 | 15 m | 5 m
+Category 2 | 7.5 m | 3 m
+Category 3 | 5 m | 3 m
+Category 4 to 5 and slip roads | 5 m | 3 m
+
+ARC-64 · Road buffer, flats and condominiums
+Rule: Flats and condominiums are set back from the road reserve line to the external wall by the road buffer in the table below (green buffer in brackets). In the Central Area urban design rules apply.
+Source: URA Development Control handbook, Flats and Condominiums, Setback, Table 1 (last updated 30 Nov 2026)
+Caution: Common boundary setbacks rise with storey height (URA Table 2); not transcribed.
+Road and building height | Road buffer (green buffer)
+Category 1, 6 storeys and above | 30 m (5 m)
+Category 1, up to 5 storeys | 24 m (5 m)
+Category 2, 6 storeys and above | 15 m (5 m)
+Category 2, up to 5 storeys | 12 m (5 m)
+Category 3, 6 storeys and above | 10 m (3 m)
+Category 3, up to 5 storeys | 7.5 m (3 m)
+Category 4 to 5 and slip roads | 7.5 m (3 m)
+Uncategorised roads | 7.5 m minimum
+River Valley, Newton and Orchard | 7.5 m (3 m)
+
+ARC-57 · Common boundary setback, commercial
+Rule: A commercial building is set back at least 3 m from a common boundary with another development, including a 2 m peripheral planting verge.
+Source: URA Development Control handbook, Commercial, Building Setback from Boundary, Table 2 (last updated 2 Nov 2026)
+
+ARC-34 · Multi-storey car park setback
+Rule: A multi-storey car park is set back from a common boundary at least 6 m where its facade has openings and at least 4.5 m where it has none. Its setback from the road follows the commercial road buffer (ARC-33).
+Source: URA Development Control handbook, Commercial, Building Setback from Boundary, Table 4 (last updated 2 Nov 2026)
+
+ARC-38 · Toilet counts in public places
+Rule: NEA's sanitary counts apply only to public toilets in the places in the first table below, counted by floor area, seats, bus lots or capacity from NEA's tables, with the general provisions in the second table. Places not listed, such as offices, have no NEA count: provide "sufficient" facilities and ask the user.
+Source: NEA Code of Practice on Environmental Health, 2025 Edition, Appendix 2 (a), (b) and (e), p. 32 (PDF p. 38); tables pp. 33 to 36 (PDF pp. 39 to 42); scope: cl. 2.2.1, p. 10 (PDF p. 16)
+Caution: The tables give "1*" (one unisex toilet) for the smallest mall, supermarket and food places (up to 350 or 250 m2), which sits uneasily with "at least one female WC and one male WC"; flag for the owner.
+Places where NEA counts apply
+Shopping malls (counted floor by floor)
+Supermarkets and wet markets
+Eating establishments and food centres
+Bars and nightclubs
+Conference halls, cinemas, theatres, convention and exhibition halls
+Parks
+Bus interchanges, MRT stations, petrol stations
+Stadiums and public pools
+Construction sites
+Item | Provision in listed places
+WCs | At least one female and one male WC
+Unisex WCs | Up to 20% of the combined male and female WC count (1 if 20% is under 1)
+Wash basins | 1 for every 2 WCs and/or urinals, minimum 1
+Urinals | A WC may replace a urinal
+Accessible, family and child toilets | On top of these counts
+Toilet cubicles | At least 900 mm wide x 1500 mm deep (ARC-66)
+
+ARC-66 · Public toilet cubicle size and lighting
+Rule: Every toilet cubicle in a public toilet is at least 900 mm wide and 1500 mm deep, and lighting is at least 300 lux. The main toilet entrance is preferably doorless, with a labyrinth entrance.
+Source: NEA Code of Practice on Environmental Health, 2025 Edition, cl. 2.3(e), (c) and (d), p. 11 (PDF p. 17)
+
+NOT COVERED (no rule was sourced for these: say so and give no figure):
+- ECDA preschool capacity factors. www.ecda.gov.sg still refused (second pass).
+- NEA sanitary counts by row for each category (malls, food places, halls, stadiums, pools and so on) are in COPEH 2025 Appendix 2, pp. 33 to 36; only the general rules and one example row are transcribed in ARC-38.
+- Office toilet counts: NEA has none (Appendix 2 (b): "sufficient"). No other Singapore public source searched.
+- Flats and condominium common-boundary setbacks (URA Table 2 on the same Setback page): the web table has merged cells for 1 to 4 storeys and was not transcribed. Landed-house setbacks: not checked.
+- Floor-to-floor heights for educational institutions and health and medical care: URA pages at .../non-residential/ei/building-height/ and .../hmc/building-height/ return 404; not found under another path in this pass.
+- LTA parking rates for uses other than residential and offices are in Appendix A, Table 1, pp. 73 to 90 of the COP; not transcribed (source reachable).
+- Office area per person as a planning norm (not the fire occupant load). No Singapore public source found.
+- Classroom sizes (MOE) and school space norms. Not searched (www.moe.gov.sg not in the allowed hosts).
+- Clinic consult room minimum size under the Healthcare Services Act. Not searched (www.moh.gov.sg not in the allowed hosts).

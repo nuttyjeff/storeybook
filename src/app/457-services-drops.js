@@ -21,9 +21,9 @@ const SVC_DROP_AT=[
   /* an exhaust fan is met at its centre (backlog G3) */
   {k:'fan',say:'its centre',test:q=>q.code==='EXF',at:(b,h)=>b+h/2},
   {k:'plant',say:'its top',test:q=>!!SVC_PLANT[q.code],at:(b,h)=>b+h},
-  {k:'wc',say:'400 above the floor',test:q=>q.shape==='wc',at:b=>b+400},
-  {k:'wall',say:'half way up it',test:q=>q.shape==='basin'||q.shape==='urinal',at:(b,h)=>b+h/2},
-  {k:'sink',say:'its top',test:q=>q.shape==='sink',at:(b,h)=>b+h},
+  {k:'wc',say:'400 above the floor',test:q=>q.shape==='wc'||q.shape==='hjwc',at:b=>b+400},
+  {k:'wall',say:'half way up it',test:q=>q.shape==='basin'||q.shape==='urinal'||q.shape==='hmvan'||q.shape==='hjvan',at:(b,h)=>b+h/2},
+  {k:'sink',say:'its top',test:q=>q.shape==='sink'||q.shape==='hmsnk',at:(b,h)=>b+h},
   /* an outlet at a desk or on a wall (466-electrical.js) */
   {k:'point',say:'its top',test:q=>isElecPt(q),at:(b,h)=>b+h},
   /* a rack or a data cabinet, for the data tray */

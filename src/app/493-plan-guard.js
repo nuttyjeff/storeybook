@@ -26,17 +26,17 @@ function twinCheck(t,stored,filed){t.twin=null;keepDone('twin'+t.id);t.ownOf=nul
     apart=()=>openedAlso(other?'This plan is open in another tab already: the file opened as a separate plan':'It opened as a separate plan: this browser already has another version of it, and that one is kept');
   if(!PLANS.ok()){if(other){be(twinPid(pid,t));planBoth(t);setTimeout(apart,60)}return}t.twin=pid;t.twinWait=true;const as=clone(plan);/* what this browser holds, the last second included */PLANS.flush();
   const look=(id,n)=>planRead(id,()=>twinOf(t)&&tabs.includes(t)).then(r=>{if(!twinOf(t)||!tabs.includes(t))return;const first=id===pid,H=fileHash(as),kept=r&&meetRead(r.data),K=kept&&fileHash(kept),
-      /* the file as it was opened, though it may have been worked on since *//* another picture under it is another plan; one that is missing here is not */pic=!!kept&&picOther(as,kept)&&picOther(kept,as),same=!r||!!kept&&!pic&&(K===H||keptSame(kept,as)),mine=!!kept&&!same&&!pic&&fileList(r.files).includes(H),newer=!!kept&&!same&&!mine&&!pic&&t.files.includes(K);
-    if((first?other:planTab(id))||!(same||newer||mine&&!t.lookEdit)){if(n<5){look(fileId(pid,H,n+1),n+1);return}id=meetId(pid,t);r=null}
+      /* the file as it was opened, though it may have been worked on since *//* another picture under it is another plan; one that is missing here is not */pic=!!kept&&picOther(as,kept)&&picOther(kept,as),same=!r||!!kept&&!pic&&(K===H||keptSame(kept,as)),mine=!!kept&&!same&&!pic&&fileKnown(r.files,as,H),newer=!!kept&&!same&&!mine&&!pic&&fileKnown(t.files,kept,K);
+    if((first?other:planTab(id))||!(same||newer||mine&&!t.lookEdit)){if(n<5){look(fileId(pid,fileOld(as,H),n+1),n+1);return}id=meetId(pid,t);r=null}
     be(id);t.files=fileList(t.files,[H]);if(r)planKnown(t,id,r);
     if(r&&mine){planSwap(t,kept,r.updated);openedAlso(`My plans ${first?'':'has it as a separate plan, and '}had later work on it than this file, so that is what you see. Undo shows the file as it was`)}else if(id!==pid)apart();planBoth(t)});look(pid,0)}
 /* two tabs with one id found at start. A tab's stored copy says when it is the copy (080). Where none says so (saved by an earlier version) the order of the tabs proves nothing: the
    plan is the one that is as My plans has it, and where neither is, both are copies and My plans keeps its own */
-function twinScan(){const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
+function twinScan(){/* a site is never such a copy (483-site-1-open.js) */siteTwins();const G=new Map();tabs.forEach(t=>{const pid=(t===curTab?S:t.S).pid;if(pid&&!twinOf(t)){if(!G.has(pid))G.set(pid,[]);G.get(pid).push(t)}});
   G.forEach((L,pid)=>{if(L.length<2)return;if(!PLANS.ok()){L.slice(1).forEach(t=>{t.twin=pid});return}L.forEach(t=>{t.twin=pid;t.twinWait=true});
     planRead(pid,()=>L.some(t=>tabs.includes(t))).then(r=>{L.forEach(t=>{t.twinWait=false});const P=t=>t===curTab?S:t.S,M=L.filter(t=>tabs.includes(t)&&twinOf(t));let kept=null;try{kept=r&&migratePlan(JSON.parse(r.data),true).plan}catch(e){}
       const own=r?M.find(t=>/^(same|mine)$/.test(verOf(r,t.sync||{})))||kept&&M.find(t=>keptSame(kept,P(t))):M[0];if(own){own.twin=null;/* compared first: until then a save does not go to My plans */planLater(own);if(own===curTab)autosave();else saveTabData(own,own.S)}
-      /* one that differs is kept when its tab is closed */M.forEach(t=>{if(t===own)return;if((kept?!keptSame(kept,P(t)):own&&!keptSame(P(own),P(t))))t.twinKeep=true;if(t.mod)t.lookEdit=true;forkBack(t)})})})}
+      /* one that differs is kept when its tab is closed */M.forEach(t=>{if(t===own)return;if((kept?!keptSame(kept,P(t)):own&&!keptSame(P(own),P(t))))t.twinKeep=true;if(t.mod)t.lookEdit=true;forkBack(t)});if(blkLink()){renderTabs();saveTabIndex()}})})}
 /* the same work in two stored copies: the picture under the plan may be missing from one, and a plan stored before it had floors was given them later, with other ids */
 function keptSame(a,b){const w=p=>{const q=Object.assign({},p);if(q.underlay){q.underlay=Object.assign({},q.underlay);delete q.underlay.uid}return q};a=w(a);b=w(b);if(!planWork(a)&&!planWork(b)&&a.name===b.name)return true;
   if(!a.bld!==!b.bld){const f=p=>{const q=clone(p);ensureBld(q);if(q.bld.levels.length===1)q.bld.levels[0].id='one';return q};a=f(a);b=f(b)}
@@ -64,16 +64,16 @@ function twinHolds(plan,t){if(!t)return false;if(t.ownOf&&plan.pid===t.ownOf)pla
    Over "ask" the person is asked, so their own very large plan can still be opened: it is just under where 3D freezes. Over "max" it is refused: just under where
    the file cannot even be opened and worked on in the plan. Touch devices take the phone's limits.
    Work already in this browser, an autosaved tab or a plan in My plans, is never refused. */
-const PLAN_LIM={computer:{ask:{floor:8000,all:100000},max:{floor:40000,all:300000}},phone:{ask:{floor:2000,all:40000},max:{floor:7500,all:80000}}},PLAN_TEXT=250*1024*1024,PLAN_LEVELS=1000;
+const PLAN_LIM={computer:{ask:{floor:8000,all:100000},max:{floor:40000,all:300000}},phone:{ask:{floor:2000,all:60000}/* 40,000 until 27 Dec 2026: homes of 45,000 pieces in 31 storeys open on an emulated phone in a second and then work; it freezes at 90,000, and is asked about again before it is drawn */,max:{floor:7500,all:80000}}},PLAN_TEXT=250*1024*1024,PLAN_LEVELS=1000;
 const planLim=()=>PLAN_LIM[PHONE()||TOUCH?'phone':'computer'];
-/* n: the whole building; floor: the fullest floor */
-function planPieces(o){let n=0,top=0;/* a long outline weighs as its corners do: ten corners to a piece */
+/* n: the whole building; floor: the fullest floor with the furniture it shares with others; own: the fullest without it. Furniture that floors share is kept once (071-shared-fit.js) and drawn on the open floor only: it is not in n or own */
+function planPieces(o){let n=0,top=0,own=0;/* a long outline weighs as its corners do: ten corners to a piece */
   const L=a=>{if(!Array.isArray(a))return 0;let c=0;for(const x of a)if(x&&Array.isArray(x.pts))c+=x.pts.length;return a.length+Math.floor(c/10)};
   const objs=L(o.objs)+L(o.extraObjs),b=o.bld,lv=b&&Array.isArray(b.levels)?b.levels:[];
-  if(lv.length){const ty=L(b.typical);n=L(b.cores)+L(b.roofFit);for(const l of lv)if(l&&typeof l==='object'){const f=L(l.fit)+(l.unique?L(l.base):ty);n+=f;if(f>top)top=f}}
-  return{n:Math.max(n,objs),floor:Math.max(top,objs),levels:lv.length}}
+  if(lv.length){const ty=L(b.typical);n=L(b.cores)+L(b.roofFit);for(const l of lv)if(l&&typeof l==='object'){const f0=L(l.fit)+(l.unique?L(l.base):ty),f=f0+(Array.isArray(l.fits)?l.fits.reduce((a,k)=>a+L((b.fits||{})[k]),0):0);n+=f0;if(f0>own)own=f0;if(f>top)top=f}}
+  return{n:Math.max(n,objs),floor:Math.max(top,objs),own:lv.length?own:objs,levels:lv.length}}
 /* true: go on. Throws with the reason, or returns false when the person says no. mine: the plan is already kept in this browser */
-function planSizeOk(o,name,mine){const c=planPieces(o),l=planLim(),ph=l===PLAN_LIM.phone,f=v=>v.toLocaleString('en-SG'),over=k=>c.floor>k.floor?[c.floor,k.floor,' on one floor']:c.n>k.all?[c.n,k.all,'']:null;
+function planSizeOk(o,name,mine){const c=planPieces(o),l=planLim(),ph=l===PLAN_LIM.phone,f=v=>v.toLocaleString('en-SG'),over=(k,m)=>m>k.floor?[m,k.floor,' on one floor']:c.n>k.all?[c.n,k.all,'']:null;
   if(c.levels>PLAN_LEVELS&&!mine)throw new Error(`It has ${f(c.levels)} floors. StoreyBook opens plans of up to ${f(PLAN_LEVELS)}, so the file is probably damaged. Nothing was opened.`);
-  const no=over(l.max);if(no&&!mine)throw new Error(`It holds about ${f(no[0])} pieces${no[2]}, more than the ${f(no[1])} StoreyBook can open on a ${ph?'phone or tablet. Open it on a computer':'computer'}. Nothing was opened.`);
-  const q=over(l.ask);return !q||confirm(`"${name||'This plan'}" holds about ${f(q[0])} pieces${q[2]}. Over ${f(q[1])}${q[2]}, ${ph?'a phone or tablet':'the page'} can stop answering for several seconds at a time, most of all in 3D.\n\nOpen it anyway?`)}
+  const no=over(l.max,c.floor);if(no&&!mine)throw new Error(`It holds about ${f(no[0])} pieces${no[2]}, more than the ${f(no[1])} StoreyBook can open on a ${ph?'phone or tablet. Open it on a computer':'computer'}. Nothing was opened.`);
+  /* the question at opening leaves furniture that floors share out: such a plan opens and works at once, and a very full floor is asked about just before it is drawn in 3D */const q=over(l.ask,c.own);return !q||confirm(`"${name||'This plan'}" holds about ${f(q[0])} pieces${q[2]}. Over ${f(q[1])}${q[2]}, ${ph?'a phone or tablet':'the page'} can stop answering for several seconds at a time, most of all in 3D.\n\nOpen it anyway?`)}

@@ -21,6 +21,7 @@ const again=async(pg,fn)=>{const url=pg.url(),id='p'+String(++N).padStart(5,'0')
   await pg.goto(url);await pg.waitForFunction(()=>window.__osp&&window.__osp.S);const first=await ev(pg,()=>window.__first);if(first!==id)throw new Error('NOT PREPARED: the page began on older storage ('+first+' for '+id+')');await ev(pg,KIT);await w(pg,900)};
 const againWith=again;
 const C=(id,name,fn)=>({id,name,open:{sample:false},timeout:90000,run:safe(fn)});
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:s-work-run)$/;
 export const checks=[
 C('s-work-full','Browser storage full: the status keeps saying so when plans are changed and back; after a reload the later copy, from My plans, is on screen and said, one Undo shows the older; the next edit goes on from the later one; the other plan is untouched',async(pg,d)=>{await kit(pg);
   d.a=await ev(pg,async()=>{const{file,plan,W,add,T,go,fill,st}=k,out={};file(plan('A'));file(plan('B'));await W(1500);fill();add('late',T('B'));await W(900);out.full=st();go(T('A'));out.other=st();go(T('B'));out.back=st();out.my=await k.kept('B');return out});

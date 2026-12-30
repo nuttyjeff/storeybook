@@ -2,6 +2,100 @@
 
 Newest first. One entry per unattended run.
 
+## 30 Dec 2026, evening (Singapore), release of 6.1.0
+
+**In one line:** the owner gave the word ("live it", 30 Dec) and 6.1.0 goes to the live site.
+
+- **Full test on 2a6a4dd, the version released:** 16 of 18 groups whole. The opening-scene orbit check failed on the busy machine and passes 3 of 3 alone. The 40-floor speed check stays just over its limit (9.4 against 9), known, in BACKLOG.
+- **Changed since PR 116:** one sentence on the Connection page (it no longer says that no AI was tried).
+- **Release book:** pages for 6.1.0 in `docs/release-book/`.
+- **Not tested:** a real iPhone or iPad, Safari. GitHub did not test it (local tests until 1 January, as the owner chose).
+- **Decisions open: 0.**
+
+## 30 Dec 2026, afternoon (Singapore), owner in the conversation
+
+**In one line:** 6.1.0 is on the preview and the owner has been told it can be tried; it is not live and waits for the owner's word.
+
+- **Merged to main (not live):** PRs 112 and 113 (6.1.0 joined, and faults found on the preview), PR 114 (a condominium's way in follows the side its road is on; no "new since" words on a new condominium), PR 115 (the switch "Ask me before AI changes" at the foot of Connection, for every AI).
+- **Full test on 3b0a8a1, the version on the preview:** 15 of 18 groups whole. Run again alone on a quiet machine: the phone group passes 298 of 298 and the opening-scene check 3 of 3. One stays over its limit, known: a linked AI's change on 40 floors (1.4 s for one chair, 1.3 s for all the eaves).
+- **Tried on the preview:** desktop and emulated phone, and real Claude sessions (office, condominiums, barracks). Not tried: a real iPhone or iPad, Safari. GitHub did not test it.
+- **Later, 15:30, PR 116:** five faults the owner found in the assistant are mended and on the preview (names in reach, who answers at the foot, the Ollama line, Chat turns to an AI as it links, a smaller card). 1,505 checks passed; tried there on desktop and emulated phone with a stand-in for Claude. The full test must run again before live.
+- **Found, for after 6.1.0:** in BACKLOG.md.
+- **Decisions open: 0.**
+
+## 30 Dec 2026, 02:23 (Singapore), night run
+
+**In one line:** nothing merged; most of 6.1.0 is now joined on a work branch, and two parts are still being finished.
+
+- **No new features (owner, 29 Dec).** Tonight is 6.1.0 only. No AI service was called.
+- **Joined:** condominiums, doors, school, riser and drainage fixes, planner speed, basement car parks, barracks, the faults found by comparing 6.0.0 and 6.1.0 step by step (44 on a desktop, 25 by touch).
+- **Tested on the joined code:** the 11 node test groups that match the changes pass. Basement car parks failed once on a busy machine and passed 17 of 17 alone; the other ten were not run again after the barracks fix. Not run yet: the full test, the preview, a real Claude.
+- **Office toilets (owner's report):** cubicles and sinks however the office was drawn. Built, checked by someone else, pictures sent. Still being checked: walking into a cubicle.
+- **Still being checked:** AI changes without Accept, and the timeline of versions.
+- **Slower than 6.0.0, known:** planning a 60-person office takes about 10 s of computer time, was about 2; a camp with a hall for 300 about 70 s, was 18.
+- **Not tested by GitHub:** local tests only until 1 January, as the owner chose.
+- **Decisions open: 1.** How strongly to warn when a drain passes over a comms or server room (DR1).
+
+## 29 Dec 2026, 08:27 (Singapore), owner in the conversation
+
+- **Merged to main (not live): PR 111, the linked AI.** Services now or later, pictures of the plan, an Accept that stays, Undo that names what it takes back, fewer steps.
+- **Tested:** every group on this machine; the build layer (326) and the linked-AI group (165) again on the exact commit. GitHub did not test it. Speed counts on the owner's PC, which has not reported.
+- **Tried on the preview:** an eight-storey office on desktop, a barracks on an emulated phone, a stand-in for an AI. No errors. Not tried: a real AI, a real iPhone or iPad, Safari.
+- **Decided by the owner:** LF3, CP1 (car parks above ground unless a basement is asked for), AL2, AC2; doors start closed, glass doors, 10 MB limit, a speed and size study.
+- **Running:** condominiums, the app in parts, round four, the new layout, doors, the study.
+- **Open decisions: 0.**
+
+## 28 Dec 2026, 02:25 (Singapore), night run
+
+**In one line:** nothing merged tonight so far; the 24 trial buildings were judged a third time, and four jobs are running towards the next merges to the preview.
+
+- **Finished on work branches, not on the preview yet:** eighteen further fire rules and SCDF's alarm table, people counted room by room, accessible showers and screens at toilet doors, round three of offices and military buildings, the frame of the new layout.
+- **Judged (one AI judge, old and new in the same sitting, not blind; no app AI was called):** offices 47.3 to 57.8 of 100, military buildings 47 to 60. Typed in one sentence: 42 and 37. None could be issued as it stands.
+- **Running:** condominiums with the new interiors (being joined for the full test); the linked AI (last step, started again after 90 minutes lost on a call that hung); the new layout (six parts); round four of the buildings.
+- **Not from the backlog's top tonight:** the four jobs already fill this computer; a fifth would slow them.
+- **Not tested by GitHub:** local tests only until 1 January, as the owner chose. The owner's PC has not reported since 27 December, afternoon.
+- **Decisions open: 4.** The one that matters most: one lift in small, low buildings.
+
+## 27 Dec 2026, 21:00 Singapore time (evening, owner in the conversation)
+
+- **Merged to main (not live): PR 110, the second part of 6.1.0.** The wall between two rooms drags; exact room lists and an honest "Finished" for a linked AI; columns out of stairs; a closed fence becomes the plot.
+- **Tested here:** all 13 groups. Two real faults found and mended before the merge (a water pipe through a drain; tree crowns over the boundary). Speed: large plans too slow on this overloaded machine, page load 0.40 s against a limit of 4 s but slower than last time. The owner's PC has not reported on this version. The opening scene was left out. GitHub did not test it.
+- **Built on work branches:** 37 fire and one-stair rules; lifts and two rules brought up to date; toilets (being finished); gardens and pools; the inside of the homes, 20 to 56 of 100; metal, drives and changing the type of a home.
+- **Judged:** 24 office and military buildings, about 24 to 49 of 100. The five consultants: refining their words brought no gain in three exams.
+- **Being built:** the new layout, approved by the owner; the third round of offices and military buildings; the sixth round of the sales kits; the inside of offices and barracks.
+- **No AI was run.** Next: Monday night, up to US$10.
+- **Open decisions: 0.**
+
+## 27 Dec 2026, 11:09 Singapore time (owner in the conversation)
+
+- **Merged to main (not live): PR 109, the first part of 6.1.0.** Faults mended, options on a plot, paths and paved areas, lighter 3D for tall buildings, fire protection, detailed drawings, shorter walks to an exit.
+- **Tested:** 13 groups on 21f4cd3 on the working machine. 10 passed first time; 5 failed checks in the other three passed when run again with less load. The opening scene was left out; it did not change. GitHub did not test it.
+- **Tried on the preview:** an office for 600 on desktop (49 s), a barracks for 240 on an emulated phone (36 s), three options, paths, the example office, and a stand-in for an AI that linked, read, drew, worked as the Mechanical engineer and took its change back. No errors. Not tried: a real AI, a real iPhone or iPad, Safari.
+- **Decided by the owner:** the new layout ships whole, after a report they vet; the assistant starts as a bar; one list of checks; one panel at a time, plus a pin.
+- **Asked by the owner:** refine and score the five consultants; judge the inside of the condominiums too.
+- **Open decisions: 9.** AG1 matters most.
+
+## 27 Dec 2026, 02:25 Singapore time (night run)
+
+- **Merged to main tonight: nothing.** The bug-hunt fixes touch saved plans, so by the owner's rule they need the full test first. They were pushed to the working branch for the owner's PC to test. No result yet.
+- **Live:** 6.0.0. The owner's PC passed all 38 of its test jobs on it.
+- **Reviewed:** the bug-hunt fixes. 31 further faults found by agents who did not write them; all 31 mended. Left: two windows changing one plan within the same second (7 of 60 random sessions came out wrong, 2 lost something), and an office over shops can put desks on the shop floor.
+- **Four new condominium kits drawn from forms read by hand:** homes 462 of 462, 399 of 399, 566 of 596, 1,256 of 1,268. The outside still looks poor: 45, 30, 20 and 25 of 100.
+- **Planned:** the five AI agents and their tools, in eight slices; the app organised again, in seven slices. The layout goes to the owner as pictures before it is built.
+- **Being built, not merged:** the parts joined for 6.1.0; options on a plot, fire protection and detailed sheets; the outside of condominiums; the AI reading a sales kit; exact tools and an honest finish.
+- **Blocked:** nothing. Eight sets of work share one small machine, so no new item was started.
+- **No AI was run.** The scorecard is unchanged from 21 Dec: overall 80.7, cost 55 the weakest.
+- **Open decisions: 5.** AG1 matters most: how a whole building arrives.
+
+## 26 Dec 2026, 22:40 (evening, owner in the conversation)
+
+- **Merged to main:** PR 107, the version of 5.2.0 to be released. Tried on the preview: desktop, emulated phone and a stand-in for Claude, no errors. Not tried: a real Claude, a real iPhone or iPad, Safari.
+- **Tested:** 13 of 15 groups pass here, seven of them after a rerun. The two speed groups fail here on a busy machine and pass on the owner's PC. PC: 37 of 39 jobs; the opening scene fails four checks there (not explained), and an iPad layout job crashed once and passed alone.
+- **Found:** 169 faults in a hunt over the whole app. Mended on `ws/next`, except those in the backlog; under review. 28 of the 30 saving and drawing cases that could be compared also fail on live 5.1.1; one, the wall thickness with two windows open, is new in 5.2.0.
+- **Built, not merged:** the 3D view sends 203 pieces a frame for the condo (was 5,251), paths and paved areas, no walking off a floor's edge, quicker AI changes on tall buildings.
+- **Decided by the owner:** test by what changed for main, in full before a release.
+- **Blocked:** 5.2.0 waits for the owner's own Claude test, or their word to skip it. No decision is open.
+
 ## 26 Dec 2026, 16:50 Singapore time
 
 **Merged to main (not live): PR 106, version 5.2.0.** The assistant as Chat, Consultants and Connection, five ways to connect, five AI consultants, questions first for a pasted plan, a switch for each linked AI that moves the view, and the fixes for lost work.

@@ -96,8 +96,8 @@ function rsSplit(base,walls){
 function rsUnion(polys){
   const sg0=Math.sign(polyArea(polys[0]))||1,Pp=polys.map(p=>polyArea(p)<0?p.slice().reverse():p);
   const K=v=>Math.round(v[0]*100)+','+Math.round(v[1]*100);const V=[],cnt=new Map();Pp.forEach(p=>{p.forEach(v=>V.push(v));new Set(p.map(K)).forEach(k=>cnt.set(k,(cnt.get(k)||0)+1))});
-  const ed=[];Pp.forEach(p=>p.forEach((a,i)=>{const b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2<1e-6)return;const on=[];
-    V.forEach(v=>{const t=((v[0]-a[0])*dx+(v[1]-a[1])*dy)/l2;if(t>1e-9&&t<1-1e-9&&segDist(v[0],v[1],a,b)<0.5)on.push([t,v])});on.sort((x,y)=>x[0]-y[0]);
+  const ed=[];Pp.forEach(p=>p.forEach((a,i)=>{const b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2<1e-6)return;const on=[],ex0=Math.min(a[0],b[0])-1,ex1=Math.max(a[0],b[0])+1,ey0=Math.min(a[1],b[1])-1,ey1=Math.max(a[1],b[1])+1;
+    V.forEach(v=>{if(v[0]<ex0||v[0]>ex1||v[1]<ey0||v[1]>ey1)return;const t=((v[0]-a[0])*dx+(v[1]-a[1])*dy)/l2;if(!(t>1e-9&&t<1-1e-9))return;/* most points are nowhere near the line */const q=(v[0]-a[0])*dy-(v[1]-a[1])*dx;if(q*q>0.36*l2)return;if(segDist(v[0],v[1],a,b)<0.5)on.push([t,v])});on.sort((x,y)=>x[0]-y[0]);
     let pr=a;on.forEach(([,v])=>{if(K(v)!==K(pr)){ed.push([pr,v]);pr=v}});if(K(b)!==K(pr))ed.push([pr,b])}));
   const pool=new Map();ed.forEach(([a,b])=>{const l=pool.get(K(b)+'>'+K(a));if(l&&l.length){l.pop();return}const k=K(a)+'>'+K(b);if(!pool.has(k))pool.set(k,[]);pool.get(k).push([a,b])});
   const from=new Map();let bad=false;pool.forEach(l=>l.forEach(e=>{const k=K(e[0]);if(from.has(k))bad=true;from.set(k,e)}));if(bad||!from.size)return null;
@@ -126,7 +126,7 @@ function rsApply(objs,boxes,ids,only){
       if(!lp){m.forEach(r=>delete r.sgL);L=null;changed=true}
       else if(!rsSame(lp,U)){base=lp;m.forEach(r=>{if(r.sgP)r.sgP=lp.map(q=>q.slice())});changed=true}}
     units.push({m,base,g,L})});
-  const COPY=['floorCol','fin','wallCol','zone','raise','nowall','det','fc','garden'];
+  const COPY=['home','floorCol','fin','wallCol','zone','raise','nowall','det','fc','garden','outdoor'];
   const gone=new Map(),added=[],lost=[];let nRoom=rooms.length;const names=new Set(rooms.map(r=>r.name));
   units.forEach(u=>{const parts=rsSplit(u.base,walls),m=u.m,wt=wtHold(m);
     if(m.length===1&&parts.length===1)return;
@@ -170,7 +170,7 @@ function roomsFollowWalls(boxes,only){
    no Undo step. New rooms get ids made from the room they came from, so two windows opening the same saved plan end up with the same rooms */
 /* Only for a plan without the mark rs (migratePlan): one saved since rooms began to follow walls opens exactly as it was saved */
 function rsOnLoad(plan,notes){let n=0;
-  try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);b.levels.forEach(l=>{all(l.base);all(l.fit)});
+  try{const b=plan.bld;if(!b)return 0;const used=new Set();const all=l=>{if(Array.isArray(l))l.forEach(o=>{if(o&&o.id)used.add(o.id)})};all(b.typical);all(b.cores);all(b.roofFit);Object.values(b.fits||{}).forEach(all);b.levels.forEach(l=>{all(l.base);all(l.fit)});
     const ids={id:from=>{let k=1,id;do{id=from.id+'-'+(++k)}while(used.has(id));used.add(id);return id},sg:r=>'sg-'+r.id};
     const run=list=>{if(!Array.isArray(list)||!list.some(o=>o.t==='room')||!list.some(o=>o.t==='wall'))return list;const r=rsApply(list,null,ids);if(!r)return list;n+=r.split;return r.objs};
     b.typical=run(b.typical);b.levels.forEach(l=>{if(l.unique)l.base=run(l.base)});

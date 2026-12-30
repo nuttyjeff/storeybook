@@ -29,7 +29,7 @@ $('#p-und').addEventListener('click',async e=>{const b=e.target.closest('[data-u
   else if(a==='apply'){const real=num($('#cal-len').value,0);const m=Math.hypot(calib[1][0]-calib[0][0],calib[1][1]-calib[0][1]);if(!(real>0)||m<1)return toast('Enter the real length in mm');checkpoint();const f=real/m;const p=calib[0];u.x=p[0]-(p[0]-u.x)*f;u.y=p[1]-(p[1]-u.y)*f;u.mpp*=f;u.calibrated=true;calib=null;
     /* walls and rooms traced from this drawing scale with it */
     const sc=q=>[Math.round(p[0]+(q[0]-p[0])*f),Math.round(p[1]+(q[1]-p[1])*f)];let nd=0;
-    S.objs.forEach(o=>{if(!o.det)return;nd++;o.pts=o.pts.map(sc);if(o.t==='wall')o.th=Math.max(20,Math.round(o.th*f/10)*10)});clashDirty=true;
+    S.objs.forEach(o=>{if(!o.det)return;nd++;/* a door, window or column has a place and a size, and no corners on the plan */if(o.t==='item'){const q=sc([o.x,o.y]),w=o.w,d=o.d,k=v=>Math.max(20,Math.round(v*f));o.x=q[0];o.y=q[1];o.w=k(w);o.d=k(d);if(o.cf>0)o.cf=k(o.cf);if(o.pts)o.pts=o.pts.map(p=>[p[0]*f,p[1]*f]);o.name=sizeName(o.name,w,d,o.w,o.d);return}if(o.pts)o.pts=o.pts.map(sc);if(o.t==='wall')o.th=Math.max(20,Math.round(o.th*f/10)*10)});clashDirty=true;
     syncUnder();updateHint();render();toast(`Scale set. ${fmt(real)} mm now matches.${nd?' Traced walls and rooms were rescaled too.':''}`)}
   else if(a==='detall'){readDetOpts();runDetect(null);return}
   else if(a==='detect'){readDetOpts();calib=null;underMove=false;setTool('select');detBox=true;updateHint();render();toast('Drag a box around the floor plan, or press Enter for the whole sheet')}

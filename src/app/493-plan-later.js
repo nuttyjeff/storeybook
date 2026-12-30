@@ -16,7 +16,12 @@ function verStill(t,plan,key,body){const base=SYNC_BASE[key],was=SYNC_REV[key];i
   try{const p=JSON.parse(base);delete p._sync;const q=Object.assign(blankPlan(),migratePlan(p,true).plan);return q.pid===plan.pid&&keptSame(q,plan)?1:0}catch(e){return 0}}
 /* a plan into My plans, with its marks */
 const planMark=(t,plan,rev)=>({rev,files:t.files||[],base:(t.anc||[]).concat([SYNC_REV['osk-tab-'+t.id],PLANS.has(plan.pid)].filter(v=>v&&v!==rev)).slice(-VER_N)});
-function planPut(t,plan,rev,text){/* owed until it is there (planFine) */t.owes=true;PLANS.put(plan,planMark(t,plan,rev),text)}
+/* a new plan nobody has drawn in, named or saved is not yet one of My plans: every file opened beside other work left an "Untitled plan" with nothing in it there (26 Dec 2026). One that has been
+   there, and was emptied, is written as any other. Nothing in it means as a blank one in every part (review, 26 Dec 2026: a programme, a brief, a snapshot, scenes, costs or a map alone were
+   not kept, and closing the tab lost them); the wall thickness follows the setting and is no work */
+const planBlank=p=>{const f=q=>{q=clone(q);delete q.name;delete q.wallT;return planForm(q)};try{return f(p)===f(blankPlan())}catch(e){return false}};
+const planNew=(t,plan)=>t.inPlans!==plan.pid&&!PLANS.has(plan.pid)&&!(t.sync||{}).my&&/^Untitled plan( \d+)?$/.test(plan.name||'Untitled plan')&&!planWork(plan)&&planBlank(plan);
+function planPut(t,plan,rev,text){t.inPlans=plan.pid;/* owed until it is there (planFine) */t.owes=true;PLANS.put(plan,planMark(t,plan,rev),text)}
 /* My plans has not got it, or not under this id: both copies are written */
 function planBoth(t){t.owes=true;if(t===curTab)autosave();else saveTabData(t,t.S)}
 /* the copy in My plans (r) beside the tab's (y): the same one, My plans' the later (mine), the tab's the later (tab), or neither grew from the other as far as they say (apart) */
@@ -41,6 +46,7 @@ function planLater(t){const p=t===curTab?S:t.S,pid=p.pid;if(!pid||!PLANS.ok())re
     planPicture(t,live,r,kept);if(keptSame(kept,was)){owed();return}now=now&&!keptSame(live,was);
     if(v==='tab'){planKnown(t,pid,r);planBoth(t);return}
     if(v==='mine'&&!now){planKnown(t,pid,r);planSwap(t,kept,r.updated);laterSay(kept.name);return}
+    /* a site and its blocks stay together, so none of them can become a copy by itself: the tab goes on, and what My plans had is kept in the plan as a snapshot */if(live.blocks||live.part){const k=Object.assign({},kept,{snaps:live.snaps});laterSnap(k,r.updated);live.snaps=k.snaps;planKnown(t,pid,r);planBoth(t);toast(`My plans had another version of "${live.name}". It is kept under Snapshots`);return}
     t.twin=pid;t.twinKeep=true;if(now)t.lookEdit=true;forkBack(t)})}
 /* a copy whose last change went to My plans under an id of its own while the tab's stored copy had no room for it goes on from there. If another plan has that id, the next change takes a new one */
 function forkBack(t){const pid=t.twin,y=t.sync||{},own=twinPid(pid,t);t.twinWait=true;planRead(own,()=>twinOf(t)&&tabs.includes(t)).then(r=>{t.twinWait=false;if(!twinOf(t)||!tabs.includes(t))return;
@@ -60,4 +66,4 @@ function laterSnap(q,when){const d=clone(q);delete d.snaps;delete d._sync;if(d.u
   const drop=mine.slice(0,-2);q.snaps=L.filter(s=>!drop.includes(s)).concat([{id:uid(),name:'From My plans, '+fmtWhen(when||Date.now()),time:when||Date.now(),kb:Math.round(JSON.stringify(d).length/1024),data:d,later:1}])}
 /* another version of the plan takes the place of the one in the tab, as a step that Undo takes back */
 function planSwap(t,q,when){delete q.lookDisc;ensureBld(q);laterSnap(q,when);const into=p=>{const act=p.bld&&p.bld.active;Object.keys(p).forEach(k=>{delete p[k]});Object.assign(p,q);if(p.bld.levels.some(l=>l.id===act))p.bld.active=act;syncFloorIn(p)};if(q.underlay&&q.underlay.src){q.underlay.uid=q.underlay.uid||uid();underCache[q.underlay.uid]=q.underlay.src}
-  if(t===curTab){leaveRoof();pushPast(snapState());future=[];into(S);$('#pname').value=S.name;restoreState(snapState());renderInspector();updateHint()}else{const s=withPlan(t,()=>snapState());(t.past=t.past||[]).push(s);t.future=[];into(t.S);saveTabData(t,t.S);renderTabs()}}
+  if(t===curTab){leaveRoof();histPush(t,snapState());into(S);blkLink();$('#pname').value=S.name;restoreState(snapState());renderInspector();updateHint()}else{histPush(t,withPlan(t,()=>snapState()));into(t.S);blkLink();saveTabData(t,t.S);renderTabs()}}

@@ -168,12 +168,16 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
   try{pg=await openPage(b,kind);pg.confirmYes=false;
     const tab0=await ev(pg,()=>window.__osp.curTab().id);const start=await canon(pg);const floor0=await ev(pg,()=>window.__osp.S().bld?window.__osp.S().bld.active:null);const n0=await ev(pg,()=>window.__osp.S().objs.length);
     const how=()=>kind==='ipad'?(R()<0.5?'pen':'finger'):kind==='iphone'?'finger':'mouse';
+    /* a pinch with a finger on a panel zooms the page itself, as on any web page (6.0.0 does the same). The page is then put back to its own size, as a person would: this session finds its buttons by where
+       they are on a page of that size, so every later tap went to another place than it said, Undo's too (29 Dec 2026, seed 20261110: 255 presses that never reached Undo) */
+    let zooms=0;const unzoom=async()=>{const z=await ev(pg,()=>visualViewport.scale);if(Math.abs(z-1)<.01)return'';zooms++;const c=await pg.context().newCDPSession(pg);await c.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});await c.detach();
+      const at=await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(visualViewport.scale)))));if(Math.abs(at-1)>.01)throw new Error('the page stayed zoomed '+at);return` (the page zoomed to ${z.toFixed(2)} and was put back)`};
     const gesture=async(k)=>{const sp=Array.from({length:6},()=>[R(),R()]);const c=await ev(pg,CANVAS,sp);const h=how();
       const a=(c.objs.length&&R()<0.55)?pick(c.objs):c.pts[0];const z=c.pts[1]||c.pts[0];if(!a||!z)return 'no canvas point';
       if(k==='tap'){await tapAt(pg,a[0],a[1],h);return `${h} tap ${a.map(Math.round)}`}
       if(k==='drag'){const to=R()<0.5?[a[0]+(R()-.5)*160,a[1]+(R()-.5)*160]:z;if(kind==='desktop'){await pg.mouse.move(a[0],a[1]);await pg.mouse.down();for(let i=1;i<=8;i++){await pg.mouse.move(a[0]+(to[0]-a[0])*i/8,a[1]+(to[1]-a[1])*i/8);await sleep(12)}await pg.mouse.up()}else await (h==='pen'?pg.pen:pg.fin).drag(a,to,8);return `${h} drag ${a.map(Math.round)}→${to.map(Math.round)}`}
       if(k==='long'){if(kind==='desktop'){await pg.mouse.click(a[0],a[1],{button:'right'});return `right-click ${a.map(Math.round)}`}await (h==='pen'?pg.pen:pg.fin).hold(a[0],a[1],650);return `${h} long-press ${a.map(Math.round)}`}
-      if(k==='pinch'){if(kind==='desktop'){await pg.mouse.move(a[0],a[1]);await pg.mouse.wheel(0,(R()-.5)*600);return 'wheel'}await pg.fin.pinch(a,40,40+(R()-.4)*120);return 'pinch'}
+      if(k==='pinch'){if(kind==='desktop'){await pg.mouse.move(a[0],a[1]);await pg.mouse.wheel(0,(R()-.5)*600);return 'wheel'}await pg.fin.pinch(a,40,40+(R()-.4)*120);return 'pinch'+await unzoom()}
       if(k==='dbl'){if(kind==='desktop'){await pg.mouse.dblclick(a[0],a[1])}else{await tapAt(pg,a[0],a[1],h);await tapAt(pg,a[0],a[1],h)}return `${h} double tap`}};
     const control=async(filter)=>{let c=await ev(pg,CANDS);if(filter)c=c.filter(filter);if(!c.length)return 'no control';const t=pick(c);const h=how();
       if(t.kind==='select'){await tapAt(pg,t.x,t.y,h);const v=await ev(pg,([x,y,r])=>{const e=document.elementFromPoint(x,y);const s=e&&e.closest('select');if(!s||!s.options.length)return null;return s.options[Math.floor(r*s.options.length)].value},[t.x,t.y,R()]);
@@ -209,7 +213,7 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     if(flt){try{await flt.F.off(pg,R)}catch(e){}flt=null}
     for(const k of KEYSET)add(P+k,`${S} fuzz: ${INVN[k]} after every one of ${N} random actions${opt.faults?' with faults injected':''}`,!fail[k],fail[k]?{seed,...fail[k],faults:faultsHit}:{seed,steps:N,objs:[n0,nEnd],faults:faultsHit});
     /* ---- undo everything, then redo everything, by the header buttons ---- */
-    const tidy=async()=>{/* one thing is put away on each pass; with the AI window now often open as well, four passes could run out before it was closed and it stayed over the plan tabs */for(let i=0;i<10;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden,find:!!document.querySelector('#cmdk')&&!document.querySelector('#cmdk').hidden,tutm:!!document.querySelector('#tut-menu')&&!document.querySelector('#tut-menu').hidden}));
+    let timeline=false;const tidy=async()=>{/* the timeline of versions holds the page and covers Undo: left by its own Close, as a person would (6.1.0) */if(await ev(pg,()=>window.__osp.verNow().open)){timeline=true;await press(pg,'#ver-bar [data-vt=close]').catch(()=>{});await sleep(150)}/* one thing is put away on each pass; with the AI window now often open as well, four passes could run out before it was closed and it stayed over the plan tabs */for(let i=0;i<10;i++){const st=await ev(pg,()=>({walk:window.__osp.WALK.on,is3:!document.querySelector('#v3').hidden,modal:[...document.querySelectorAll('.keys-modal')].some(m=>!m.hidden),sheet:!document.querySelector('#msheet').hidden,find:!!document.querySelector('#cmdk')&&!document.querySelector('#cmdk').hidden,tutm:!!document.querySelector('#tut-menu')&&!document.querySelector('#tut-menu').hidden}));
         /* Search or the tutorial's chapter list left open by the last step covers the plan tabs (found 1 Dec 2026, once the Tutorial button put the tutorial within the random session's reach) */if(st.find||st.tutm){await ev(pg,()=>{const c=document.querySelector('#cmdk');if(c)c.hidden=true;const t=document.querySelector('#tut-menu');if(t)t.hidden=true});if(i<2)continue}
         if(st.walk){await press(pg,'#v3-walk').catch(()=>{});continue}
         if(st.modal){await ev(pg,()=>document.querySelectorAll('.keys-modal').forEach(m=>{if(!m.hidden){/* the AI window's own way out first: another Close inside it (its Settings sheet) would not put the window away */const c=m.querySelector('[data-ai=close]')||m.querySelector('[aria-label^=Close],[data-brief=close],[data-spa=no]');if(c)c.click()}}));await sleep(450);continue}
@@ -227,18 +231,18 @@ export async function fuzzOne(b,kind,seed,N,add,opt={}){
     const endT=back?await canon(pg):end;
     /* how many steps undo will walk back; redo walks forward exactly that many (a session that ended with steps already undone keeps them on the redo stack, and redo-all would rightly go past the end) */
     const p0=back?await ev(pg,()=>window.__osp.past()):0;
-    let pres=0;const t0=Date.now();
+    let pres=0,/* the first press that did not reach the button, and by what */missed='';const t0=Date.now();
     /* each floor, and the roof, keeps its own undo history (by design), so "undo all" means undo all here, then on every other level the session touched, then come back to where it started. Found 11 Nov 2026: a session that ended on the roof left a desk move on L1 that the roof's Undo rightly could not reach */
     /* each undo press is noted with the floor it left the plan on, so redo can mirror the undo phase exactly, press for press and floor for floor (found 27 Nov 2026: a session that ended on another floor than it started was redone on the start floor by the end floor's count) */
     const undone=[];const flr=()=>ev(pg,()=>window.__osp.roofMode()?'roof':window.__osp.S().bld?window.__osp.S().bld.active:null);
-    const undoHere=async()=>{while(await ev(pg,()=>window.__osp.past())>0&&pres<N*3&&Date.now()-t0<40000){await press(pg,'#b-undo').catch(()=>{});pres++;undone.push(await flr())}};
+    /* a session may end with an assistant's change still showing: the first press puts that away and is no step of the plan (its Redo would bring the change back and keep it), so it is not one to redo (27 Dec 2026) */const undoHere=async()=>{while(await ev(pg,()=>window.__osp.past())>0&&pres<N*3&&Date.now()-t0<40000){const pv=await ev(pg,()=>!!window.__osp.AI().pending);await press(pg,'#b-undo').catch(e=>{missed=missed||`press ${pres+1}: ${e.message}`});pres++;if(process.env.SB_DEBUG)console.error(kind,'undo',pres,await ev(pg,()=>{const o=window.__osp;return JSON.stringify([o.past(),o.future(),o.S().objs.length,document.querySelector('#toast').hidden?'':document.querySelector('#toast').textContent.slice(0,90)])}),missed);if(!pv||await ev(pg,()=>!!window.__osp.AI().pending))undone.push(await flr())}};
     const endFloor=back?await flr():null;
     if(back){await undoHere();
       if(await ev(pg,()=>window.__osp.roofMode())){await ev(pg,()=>window.__osp.switchFloor('roof'));await sleep(150);await undoHere()}
       const here=await ev(pg,()=>window.__osp.S().bld.active);for(const id of await ev(pg,()=>window.__osp.S().bld.levels.map(l=>l.id))){if(id===here)continue;await ev(pg,id=>window.__osp.switchFloor(id),id);await sleep(150);await undoHere()}
       await ev(pg,id=>{const o=window.__osp;if(o.S().bld.levels.some(l=>l.id===id))o.switchFloor(id)},floor0);await sleep(150)}
     const afterU=await canon(pg);
-    add(P+'undo',`${S} fuzz: ${INVN.undo}`,back&&afterU===start,{seed,presses:pres,back,differs:afterU===start?[]:diffKeys(start,afterU)});
+    add(P+'undo',`${S} fuzz: ${INVN.undo}`,back&&afterU===start,{seed,presses:pres,back,timeline,zooms,...(missed?{missed}:{}),differs:afterU===start?[]:diffKeys(start,afterU)});
     let rp=0;const t1=Date.now();if(back){for(const f of undone.slice().reverse()){if(Date.now()-t1>40000)break;if(f!=null&&f!==await flr()){await ev(pg,f=>window.__osp.switchFloor(f),f);await sleep(120)}if(!(await ev(pg,()=>window.__osp.future())>0))break;await press(pg,'#b-redo').catch(()=>{});rp++}
       if(endFloor!=null&&endFloor!==await flr()){await ev(pg,f=>window.__osp.switchFloor(f),endFloor);await sleep(150)}}
     const afterR=await canon(pg);
@@ -312,12 +316,15 @@ async function gFiles(b,add){const P=ID+'fl-';const sample=await sampleJSON(b);c
       add(P+'huge-open','desktop: a 5,000-item, 10-floor plan opens with every item drawn (open recorded)',ok&&r.items===5000&&r.floors===10&&r.dom>=5000,{openMs:ms,...r})});
     /* mutation: app.js:462 render() busy-waits 3.2 s when the plan has > 4 000 objects → FAIL confirmed */
     await T('huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms responsively',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
-      const rnd=await ev(pg,()=>new Promise(res=>{const o=window.__osp;const t=performance.now();o.render();requestAnimationFrame(()=>setTimeout(()=>res(performance.now()-t),0))}));
+      /* each is timed up to three times and the quickest counts: a slow app is slow every time, a neighbour on the machine is not (alone, 0.2 s, 0.5 s and 0.8 s, the same as 6.0.0). All the times are in the detail */
+      const LIM=3000,quick=async f=>{const all=[];for(let i=0;i<3;i++){all.push(Math.round(await f()));if(all[i]<LIM)break}return all},best=a=>Math.min(...a);
+      const rnd=await quick(()=>ev(pg,()=>new Promise(res=>{const o=window.__osp;const t=performance.now();o.render();requestAnimationFrame(()=>setTimeout(()=>res(performance.now()-t),0))})));
       const pl=await ev(pg,()=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left+r.width*0.45,r.top+r.height*0.5]});
-      const k0=await ev(pg,()=>window.__osp.V.k);let t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.wheel(0,-300);const zoomed=await waitF(pg,k0=>window.__osp.V.k>k0*1.05,k0,5000);await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));const zoomMs=Date.now()-t;
-      await dock(pg,'pan');const x0=await ev(pg,()=>window.__osp.V.x);t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.down();for(let i=1;i<=6;i++){await pg.mouse.move(pl[0]+i*25,pl[1]+i*10)}await pg.mouse.up();
-      const panned=await waitF(pg,x0=>Math.abs(window.__osp.V.x-x0)>1,x0,5000);await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));const panMs=Date.now()-t;await dock(pg,'select');
-      add(P+'huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms within 3 s',rnd<3000&&zoomed&&panned&&zoomMs<3000&&panMs<3000,{renderMs:Math.round(rnd),zoomMs,panMs,zoomed,panned})});
+      let zoomed=true,panned=true;
+      const zoomMs=await quick(async()=>{const k0=await ev(pg,()=>window.__osp.V.k),t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.wheel(0,-300);zoomed=await waitF(pg,k0=>window.__osp.V.k>k0*1.05,k0,5000)&&zoomed;await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));return Date.now()-t});
+      await dock(pg,'pan');const panMs=await quick(async()=>{const x0=await ev(pg,()=>window.__osp.V.x),t=Date.now();await pg.mouse.move(pl[0],pl[1]);await pg.mouse.down();for(let i=1;i<=6;i++){await pg.mouse.move(pl[0]+i*25,pl[1]+i*10)}await pg.mouse.up();
+        panned=await waitF(pg,x0=>Math.abs(window.__osp.V.x-x0)>1,x0,5000)&&panned;await ev(pg,()=>new Promise(r=>requestAnimationFrame(()=>r())));return Date.now()-t});await dock(pg,'select');
+      add(P+'huge-2d','desktop: the 5,000-item plan redraws in 2D within 3 s and pans / zooms within 3 s',best(rnd)<LIM&&zoomed&&panned&&best(zoomMs)<LIM&&best(panMs)<LIM,{renderMs:rnd,zoomMs,panMs,zoomed,panned})});
     /* mutation: app.js:2963 build3D() busy-waits 11 s when the plan has > 4 000 objects → FAIL confirmed */
     await T('huge-3d','desktop: the 5,000-item plan builds its 3D view within 10 s',async()=>{if(!hugeOk)throw new Error('precondition: large plan did not open');
       const t=Date.now();await press(pg,'#v3d');const ok=await waitF(pg,()=>{const T=window.__osp.T3();return !document.querySelector('#v3').hidden&&T&&T.renderer&&T.framed},null,30000);const ms=Date.now()-t;

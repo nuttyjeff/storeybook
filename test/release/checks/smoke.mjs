@@ -334,11 +334,12 @@ const idsOf=c=>[c.id,...(c.also||[])];
 export function smokeIds(){return GROUPS.map(([g,fn])=>({group:g,ids:groupIds(fn)}))}
 async function loadFolder(){const dir=new URL('./smoke/',import.meta.url);let files=[];try{files=fs.readdirSync(dir).filter(f=>/^[^_.].*\.mjs$/.test(f)).sort()}catch(e){return {checks:[],bad:[]}}
   const checks=[],bad=[];for(const f of files){try{const m=await import(new URL(f,dir).href);if(!Array.isArray(m.checks))throw new Error('exports no checks list');
-      for(const c of m.checks){if(!c||typeof c.id!=='string'||typeof c.run!=='function')throw new Error('a check without an id or a run function');checks.push({...c,file:f})}}
+      for(const c of m.checks){if(!c||typeof c.id!=='string'||typeof c.run!=='function')throw new Error('a check without an id or a run function');checks.push({...c,file:f,...(m.askOn&&(m.askOn===true||m.askOn.test(c.id))?{open:{...(c.open||{}),ask:true}}:{})})}}
     catch(e){bad.push({file:f,err:String(e&&e.message||e).slice(0,300)})}}return {checks,bad}}
 /* a fresh page for one folder check: page.errs (page errors and console errors) and page.pe (page errors only) are collected from the start */
 async function openFresh(b,o={},hold={}){const ctx=hold.ctx=o.phone?await b.newContext({...devices['iPhone 13']}):await b.newContext({viewport:o.viewport||{width:1400,height:900}});
   /* the AI's help with costs is switched off in the app (src/app/471-cost-help.js); the checks of what comes back with it run with it on */if(o.costAI)await ctx.addInitScript(()=>{window.__costAI=true});
+  /* a check of the way with Accept: "Ask me before AI changes" is on (src/app/694-ai-keeps.js). A file names its own by what it exports as askOn: true, or a pattern of ids */if(o.ask||process.env.SB_ASK)await ctx.addInitScript(()=>{window.__aiAsk=true});
   const pg=await ctx.newPage();pg.ctx=ctx;pg.errs=[];pg.pe=[];pg.on('pageerror',e=>{pg.pe.push(e.message);pg.errs.push('PE:'+e.message)});pg.on('console',m=>{if(m.type()==='error')pg.errs.push(m.text())});
   await pg.goto(o.hash?devFile().replace(/#.*$/,'')+o.hash:devFile(),{waitUntil:'load'});await pg.waitForFunction(()=>window.__osp&&window.__osp.S,{timeout:20000});
   if(o.sample){await pg.evaluate(()=>{const b=document.querySelector('#m-sample');if(b)b.click()});await pg.waitForTimeout(400)}return pg}
@@ -374,7 +375,7 @@ export async function run(b){ids.length=0;const R=[];const re=ONLY();const T=GRO
   const {checks,bad}=await loadFolder();
   /* ids are unique across this file and the folder */const seen=new Map();for(const t of T)for(const id of t.ids)seen.set(id,t.g);const pre=[...seen.keys()].filter(k=>k.endsWith('*')).map(k=>k.slice(0,-1));
   for(const c of checks)for(const id of idsOf(c)){if(seen.has(id)||pre.some(p=>id.startsWith(p)))bad.push({file:c.file,err:`duplicate smoke id ${id} (also in ${seen.get(id)||'smoke.mjs'})`});seen.set(id,c.file)}
-  for(const x of bad){const id='s-crash-file-'+x.file.replace(/\.mjs$/,'');if(!re||re.test(id)||checks.some(c=>c.file===x.file&&idsOf(c).some(i=>re.test(i))))R.push(row(id,`smoke/${x.file} could not be loaded: ${x.err}`,false,x.err,{ms:0}))}
+  for(const x of bad){const id='s-crash-file-'+x.file.replace(/\.mjs$/,'');/* in a narrowed run too: a file that cannot be read has no ids to match, and its checks were left out without a word (29 Dec 2026) */R.push(row(id,`smoke/${x.file} could not be loaded: ${x.err}`,false,x.err,{ms:0}))}
   const badFiles=new Set(bad.map(x=>x.file));/* SB_SMOKE_SKIP=<regex>: folder checks whose ids all match are left out. The gate runs the book's WebGL checks as a job of their own
      (SB_SMOKE_SKIP=book in core): on a slow GitHub runner they ran past their time and past core's 45 minutes (12 to 13 Dec 2026) */
   const skip=process.env.SB_SMOKE_SKIP?new RegExp(process.env.SB_SMOKE_SKIP):null;

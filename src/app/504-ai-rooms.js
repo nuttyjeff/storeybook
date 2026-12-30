@@ -7,7 +7,7 @@
      rmOpen, rmFurnish    the doors and windows, the furniture, for those outlines
      rmPick(X,list)       the way that disturbs least of several, put on the plan
    None of the sizes here is a building rule: they say when a leftover strip is no use, or how near a wall a cupboard counts as standing against it. */
-const RM={thin:900,/* a strip narrower than this is not left between rooms */open:1500,keep:0.5,/* a room beside gives at most half of itself; an open office may give more */against:120,touch:220,reach:7000,step:200,min:600};
+const RM={thin:900,/* a strip narrower than this is not left between rooms */open:1500,keep:0.5,/* a room beside gives at most half of itself; an open office may give more */against:120,touch:220,reach:7000,wide:40,/* m2: a part smaller than this gets a single door, where the room had a double one */step:200,min:600};
 const RM_WAY=/corridor|passage|hallway|\blobby\b|circulation|walkway|staircase/i,RM_WET=/toilet|washroom|restroom|\bwc\b|lavator|shower/i;
 const rmM=v=>String(+(v/1000).toFixed(2)),rmA=p=>Math.abs(polyArea(p))/1e6,rmBox=b=>`${rmM(b.x1-b.x0)} m by ${rmM(b.y1-b.y0)} m`,rmN=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const rmSquare=p=>Array.isArray(p)&&p.length>3&&p.every((a,i)=>{const b=p[(i+1)%p.length];return Math.abs(a[0]-b[0])<2||Math.abs(a[1]-b[1])<2});

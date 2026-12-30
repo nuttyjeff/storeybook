@@ -83,7 +83,9 @@ function svcCcJoint(A,B,runEnds){const key=p=>Math.round(p[0])+'|'+Math.round(p[
     /* a run that ends in or on another solid of its own system: a bend, a set, a branch, its riser */
     if(X.k==='run'&&(Y.k==='run'||Y.k==='set'||Y.k==='riser')&&svcFam(X.sys)===svcFam(Y.sys)&&X.ends.some(p=>Y.k==='run'&&Y.ends.some(q=>Math.abs(p[0]-q[0])<1&&Math.abs(p[1]-q[1])<1)||svcCcIn(p,Y.PJ?{P:Y.PJ}:Y)))return true}
   return false}
-const svcCcIn=(p,Y)=>pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL);
+/* p in or on the outline of Y. Far from the box round it needs no measuring */
+const svcCcIn=(p,Y)=>!svcCcOut(p[0],p[1],Y.P)&&(pointInPoly(p[0],p[1],Y.P)||Y.P.some((q,i)=>segDist(p[0],p[1],q,Y.P[(i+1)%Y.P.length])<=SVC_CLASH_TOL));
+function svcCcOut(x,y,P){const m=SVC_CLASH_TOL+1,n=P.length;let a=0,b=0,c=0,d=0;for(let i=0;i<n;i++){const q=P[i];if(q[0]>x+m)a++;if(q[0]<x-m)b++;if(q[1]>y+m)c++;if(q[1]<y-m)d++}return a===n||b===n||c===n||d===n}
 /* the overlap test: levels, outlines on plan, and for anything round the true distance between centre lines */
 /* a fitting (459-services-bends.js) is one solid made of slices: where the whole is near, each slice is tested */
 function svcCcHit(A,B){if(!A.parts&&!B.parts)return svcCcHit1(A,B);const T=SVC_CLASH_TOL;if(Math.min(A.z1,B.z1)-Math.max(A.z0,B.z0)<=T||Math.min(A.bb.x1,B.bb.x1)-Math.max(A.bb.x0,B.bb.x0)<=T||Math.min(A.bb.y1,B.bb.y1)-Math.max(A.bb.y0,B.bb.y0)<=T)return null;
@@ -126,9 +128,12 @@ function svcClashFloor(){const t0=performance.now(),{out:L,sof,ceil}=svcCcSolids
    when the plan's revision or the floor being edited changes ---- */
 const svcCcKey=()=>(typeof PLAN_REV!=='undefined'?PLAN_REV:0)+'|'+(S.bld?S.bld.active:'')+'|'+(roofMode?1:0)+'|'+(curTab?curTab.id:'');
 function svcClashActive(){if(roofMode)return[];const k=svcCcKey();if(svcClashDirty||!svcCC.act||svcCC.actKey!==k){svcCC.act=svcClashFloor();svcCC.actKey=k;svcClashDirty=false}return svcCC.act}
+/* what the services of a floor are judged by, besides what is on it: its heights, where its risers end, how levels and ceilings are set, and what is hidden in Tags */
+const svcFloorKey=(l,c,v)=>{const b=S.bld,i=b.levels.indexOf(l),R=(b.cores||[]).filter(isRiser);return[floorKey(l.id),viewKey(),c,v,/* a riser is as high as the storey, or ends at the soffit on its last floor */R.length?levelStack(b)[i].ftf+':'+R.map(o=>coreRange(b,o)[1]>i?1:0).join(''):'',S.svz||0,S.oc||0,JSON.stringify(P.svc||0)].join('~')};
+/* the clashes of a floor that is not open, kept by what they were worked out from */const svcClashKept=keepOf(200);
 /* every floor: [{lid, name, list}], bottom floor first */
 function svcClashAll(){ensureBld(S);const b=S.bld,nm=levelNames(b),act=roofMode?null:b.active,k=svcCcKey();
-  if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashFloor())})}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
+  if(!svcCC.oth||svcCC.othKey!==k){syncFloorOut(S);const keep=S.objs,m=new Map();try{floorsOnce(()=>b.levels.forEach(l=>{if(l.id===act)return;const objs=floorObjsOf(S,l.id);if(!objs)return;S.objs=objs;const c=lvVal(b,l,'ceiling');svcDatum={ceil:c,sof:c+Math.max(0,lvVal(b,l,'void'))};svcCcLv=l;m.set(l.id,svcClashKept(svcFloorKey(l,c,svcDatum.sof),svcClashFloor))}))}finally{S.objs=keep;svcDatum=null;svcCcLv=null}svcCC.oth=m;svcCC.othKey=k}
   return b.levels.map(l=>({lid:l.id,name:nm[l.id],list:l.id===act?svcClashActive():svcCC.oth.get(l.id)||[]})).map(f=>Object.assign(f,{under:f.list.under||[]}))}
 /* in words: what hangs under which ceiling, and by how much */
 function svcUnderSay(u){const n=u.ids.length;return`${SVC_SYS[u.sys]?SVC_SYS[u.sys].n:'Cable trunking'}: ${n} ${n===1?'piece hangs':'pieces hang'} below the ${u.own?'false ceiling':'ceiling'} of ${u.name} (${fmt(u.h)} mm), ${n===1?'':'the lowest '}by ${fmt(u.mm)} mm`}
@@ -168,5 +173,5 @@ function svcClashGo(lid,i){ensureBld(S);if(roofMode||lid!==S.bld.active)switchFl
   if(PHONE()&&P.insp){P.insp=false;applyDrawers()}if(is3D)render();else fitBox(b);renderInspector();toast(c.txt+(c.hidden?' (hidden in Tags)':''))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-svcc-row]');if(!b)return;svcClashGo(b.dataset.svccLid,+b.dataset.svccRow)});
 /* the AI's check "clashes": the service clashes as text */
-function svcClashText(){const F=svcClashAll(),act=F.find(f=>f.lid===S.bld.active&&!roofMode),tot=F.reduce((a,f)=>a+f.list.length,0),und=F.flatMap(f=>f.under.map(u=>f.name+': '+svcUnderSay(u))),low=und.length?` Services below a ceiling: ${und.slice(0,20).join('; ')}${und.length>20?`; and ${und.length-20} more`:''}.`:'';if(!tot)return'Service clashes, every floor: none.'+low;
-  return`Service clashes (solids that overlap): ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(', ')}.${act&&act.list.length?` Open floor: ${act.list.slice(0,20).map(c=>`${c.txt} (ids ${c.a}${c.b?', '+c.b:''}) at (${Math.round(c.x)},${Math.round(c.y)})`).join('; ')}${act.list.length>20?` and ${act.list.length-20} more`:''}.`:''}${low}`}
+function svcClashText(want){const n=want?1e9:20,F=svcClashAll().filter(f=>!want||f.name===want),act=want?F[0]:F.find(f=>f.lid===S.bld.active&&!roofMode),tot=F.reduce((a,f)=>a+f.list.length,0),und=F.flatMap(f=>f.under.map(u=>f.name+': '+svcUnderSay(u))),low=und.length?` Services below a ceiling: ${und.slice(0,n).join('; ')}${und.length>n?`; and ${und.length-n} more`:''}.`:'';if(!tot)return`Service clashes, ${want||'every floor'}: none.`+low;
+  return`Service clashes (solids that overlap): ${F.filter(f=>f.list.length).map(f=>f.name+' '+f.list.length).join(', ')}.${act&&act.list.length?` ${want||'Open floor'}: ${act.list.slice(0,n).map(c=>`${c.txt} (ids ${c.a}${c.b?', '+c.b:''}) at (${Math.round(c.x)},${Math.round(c.y)})`).join('; ')}${act.list.length>n?` and ${act.list.length-n} more`:''}.`:''}${low}`}

@@ -1,0 +1,7 @@
+/* ================= fittings of a home, in the library: a kitchen, a bathroom and a bedroom =================
+   Drawn in 495-home-kit.js. The sizes are drawing defaults, not product sizes and not from a code */
+libAdd(['HOB9060,"Hob, oven and hood 900 x 600",Pantry,hmhob,900,600,900,,0,0,0,no,,,,Home,,','HOB6060,"Hob, oven and hood 600 x 600",Pantry,hmhob,600,600,900,,0,0,0,no,,,,Home,,','SNK9060,Kitchen sink 900 x 600,Pantry,hmsnk,900,600,900,,0,0,0,no,,,,Home,,',
+  'CTR1260,Kitchen counter 1200 x 600,Pantry,hmctr,1200,600,900,,0,0,0,no,,,,Home,,','CTW1260,Kitchen counter with wall cabinet 1200 x 600,Pantry,hmctw,1200,600,900,,0,0,0,no,,,,Home,,','FRG6070,Tall fridge 600 x 700,Pantry,hmfrg,600,700,1850,,0,0,0,no,,,,Home,,',
+  'VAN9050,Vanity with basin and mirror 900 x 500,Sanitary,hmvan,900,500,850,,0,0,0,no,,,,Home,,','SHW9090,"Shower, glass screen 900 x 900",Sanitary,hmshw,900,900,2000,,0,0,0,no,,,,Home,,','BTH1770,Bathtub 1700 x 700,Sanitary,hmbth,1700,700,560,,0,0,0,no,,,,Home,,',
+  'WRS1860,"Wardrobe, sliding doors 1800 x 600",Storage,hmwrs,1800,600,2400,,0,0,0,no,,,,Home,,','BST4540,Bedside table 450 x 400,Bedroom,hmbst,450,400,500,,0,0,0,no,,,,Home,,','WDR6065,"Washer and dryer, one over the other",Equipment,hmwdr,600,650,1750,,0,0,0,no,,,,Home,,'],
+  'Fittings of a home were added to the library, under Home: hob, kitchen sink, counters, fridge, vanity, shower, bath, wardrobe, bedside table, washer and dryer');

@@ -1,0 +1,345 @@
+MEC-03 · Height datum for Fire Code heights
+Rule: Measure height from the level of the fire engine accessway. Where there is no accessway, measure from the fire engine access road.
+Source: Fire Code 2023, Cl.6.2.1c., page FC-6.2
+
+MEC-16 · Fire engine access road width
+Rule: A fire engine access road has a clear width of at least 4 m.
+Source: Fire Code 2023, Cl.4.2.1c., page FC-4.2
+
+MEC-17 · Fire engine accessway width and length
+Rule: The fire engine accessway width depends on habitable height and purpose group, as below. For PG II, the accessway runs along at least a quarter of the perimeter, at least 15 m long, and 2 m to 10 m from the facade.
+Source: Fire Code 2023, Tables 4.2A (PG II, last amended 1 Sep 2024), 4.2B (PG III, IV, V, VII) and 4.2C (PG VI, VIII), page FC-T4; Cl.4.2.2a.(3)(b), page FC-4.2
+Habitable height | Accessway width
+10 m or less, PG II and PG III, IV, V, VII | Not required
+10 m or less, PG VI and VIII (factories, warehouses) | More than 6 m
+Over 10 m up to 50 m | More than 6 m
+Above 50 m | More than 7 m
+
+MEC-18 · Fire access openings
+Rule: Provide one fire access opening for every 20 m of fire engine accessway or part of it, spaced at most 20 m apart centre to centre. Each opening is at least 850 mm wide by 1 m high, sill not more than 1.1 m, head at least 1.8 m above floor, placed against an occupied space (not plant rooms, stores, exit stairs or lobbies). Keep the path between accessway and openings clear of plants, trees and fixtures.
+Source: Fire Code 2023, Cl.4.2.3d., 4.2.3e.(1) and (2), Cl.4.2.2h., page FC-4.2
+
+MEC-01 · Dry rising main from 10 m to 60 m
+Rule: Provide a dry rising main where habitable height is more than 10 m and not more than 60 m. Every basement also needs a dry rising main, whatever its depth.
+Source: Fire Code 2023, Cl.6.2.1a.(1) and Cl.6.2.1b., page FC-6.2
+
+MEC-02 · Wet rising main above 60 m
+Rule: Provide a wet rising main where habitable height is more than 60 m. Wet riser pumps go in a fire-compartmented fire pump room (rating in MEC-48) with its floor not lower than the main floor level. A podium may have a dry riser while the tower above 60 m has a wet riser.
+Source: Fire Code 2023, Cl.6.2.1a.(2), Cl.6.2.1a.(3) explanation, Cl.6.2.4f., page FC-6.2
+
+MEC-10 · Landing valve coverage
+Rule: Every part of every floor is within 38 m of a landing valve (30 m hose plus 8 m jet), measured along a route suitable for hose lines, including up or down a staircase. Landing valves go, in order of priority, in the fire lift lobby; a smoke-free lobby or external corridor within 5 m of the exit staircase; or the exit staircase or a protected shaft within 5 m of it. Riser bore is at least 100 mm up to 45 m riser height with one landing valve per floor, and 150 mm above 45 m.
+Source: Fire Code 2023, Cl.6.2.2 explanation and Cl.6.2.2b. and c., page FC-6.2
+Caution: The current Fire Code uses 38 m throughout; 68 m does not appear on the page.
+
+MEC-43 · Hose reels
+Rule: Provide hose reels on every storey, and on a non-habitable roof to cover M&E plant. Each reel is within 5 m of an exit door but not inside the exit staircase. Coverage is 36 m (30 m hose path plus 6 m throw); add reels where any area is beyond that. Hose is 20 or 25 mm, not over 30 m long.
+Source: Fire Code 2023, Cl.6.2.8a.(1) and (2), 6.2.8b., 6.2.8d.(2), page FC-6.2
+
+MEC-47 · Wet riser water storage
+Rule: Each wet rising main is fed from a tank able to supply 27 L/s for at least 30 minutes. A break tank (not used as storage) holds at least 11.5 m3 per wet rising main. Domestic tanks must not be used as wet riser suction tanks. System flow by number of stacks is below.
+Source: Fire Code 2023, Cl.6.2.4a. explanations and Table 6.2.4g, page FC-6.2
+Caution: Sprinkler tank sizes are in SS CP 52 (paid) and are not covered here.
+Number of stacks | Non-residential | Residential
+1 | 38 L/s | 27 L/s
+2 | 57 L/s | 40.5 L/s
+3 | 76 L/s | 54 L/s
+4 or more | 95 L/s | 67.5 L/s
+
+MEC-19 · Breeching inlets
+Rule: A fire engine accessway or access road must be within 18 m of the breeching inlets, and the inlets must be visible from it. Only where a breeching inlet feeds a dry private hydrant (above RL 125 m) or a fire hydrant tank must it also be on an accessway or road at least 4 m wide and within 50 m of a wet fire hydrant.
+Source: Fire Code 2023, Cl.4.3, page FC-4.3; Cl.6.2.3a., page FC-6.2; hydrant cases Cl.4.4.2b.(3)(b) and Cl.4.4.2c.(2), page FC-4.4
+
+MEC-20 · Fire hydrants
+Rule: Every part of a fire engine accessway or access road is within 50 m unobstructed distance of a fire hydrant, measured horizontally along the accessway. If no public hydrant qualifies, provide private hydrants.
+Source: Fire Code 2023, Cl.4.4.1a., page FC-4.4
+
+MEC-04 · Sprinklers above 24 m
+Rule: Every storey of a building with habitable height over 24 m has an automatic sprinkler system, whether or not the compartment limits are met.
+Source: Fire Code 2023, Cl.6.4.1b., page FC-6.4
+
+MEC-05 · Sprinklers where compartment limits are exceeded
+Rule: Provide sprinklers whenever the compartment floor area or volume limits cannot be met. The limits are in MEC-42.
+Source: Fire Code 2023, Cl.6.4.1a., page FC-6.4
+
+MEC-42 · Compartment size limits
+Rule: Compartment floor area, volume and storeys are limited by level as below. Beyond these, sprinklers are required (MEC-05).
+Source: Fire Code 2023, Table 3.2A "Size limitation of building and compartment", page FC-T3
+Level | Floor area | Volume | Storeys per compartment
+Below ground | 2000 m2 | 7500 m3 | One
+Average ground level to 24 m | 4000 m2 | 15000 m3 | At most 3
+Above 24 m | 2000 m2 | 7500 m3 | One
+
+MEC-06 · Sprinklers in basements
+Rule: All basement storeys have sprinklers regardless of compartment size. A basement that is effectively cross-ventilated can be exempted. For a residential development over a single-level basement car park, sprinklers and smoke purging can be relaxed if every condition below is met.
+Source: Fire Code 2023, Cl.6.4.1d.(1) and (2), page FC-6.4
+Condition for the residential car park relaxation | Figure
+Basement levels | One only
+Distance from any point to an opening or void | Not more than 12 m (6 m where ventilated from one side only)
+Opening height | At least 600 mm
+Openings and voids in total | At least 20 percent of the basement floor area
+Fire alarm | Automatic fire alarm fitted
+
+MEC-07 · Mixed residential buildings above 24 m
+Rule: The non-residential parts need sprinklers if they are more than one storey or sit above the first storey. At any height, non-residential parts need sprinklers if they are not compartmented from the basement storeys.
+Source: Fire Code 2023, Cl.6.4.1c.(1) and (2), page FC-6.4
+
+MEC-08 · Atria
+Rule: Sprinkler an atrium up to 18 m high. For the part of an atrium above 18 m, provide water monitors, deluge or extended-throw sprinklers.
+Source: Fire Code 2023, Cl.6.4.1e., page FC-6.4
+
+MEC-09 · Sprinkler pump room
+Rule: Sprinkler pumps go in a fire-compartmented fire pump room with its floor not lower than the main floor level. Its walls and door are rated "B": not less than the fire resistance of the elements of structure of the building where the room is. Pumps comply with SS CP 52.
+Source: Fire Code 2023, Cl.6.4.3b., page FC-6.4; Table 6.4A (amended 1 Mar 2023), page FC-T6, row "Fire pump room": B, B, B, B, S
+Caution: The first draft's "CPFPRTS 2022 (2 hours)" figure was not seen in any current SCDF document. One Fire Code explanatory figure for wet risers is titled "Example of pump room in basement" and says pump rooms need "min 2-hr fire resistance rating"; it sits beside the clause that the floor must not be below the main floor level. The clause text is the rule; whether "main floor level" ever allows a basement pump room is queued for the owner.
+
+MEC-49 · Sprinkler control valve location
+Rule: Sprinkler control valves go in one of: facing an external space within 10 m travel of the FCC entrance; a fire lift lobby or smoke-free lobby; the sprinkler pump room; or a 1-hour enclosure within 10 m travel of an exit staircase entrance. A plan of the sprinkler tank room, pump room, breeching inlets and control valves is displayed in the FCC.
+Source: Fire Code 2023, Cl.6.4.3c. and d., page FC-6.4
+
+MEC-11 · Fire lifts
+Rule: The number of fire lifts depends on use, height and basement depth, as below. The travel distance from the fire lift landing door to the exit staircase door is not more than 5 m (up to 10 m at the ground-level final discharge). At each storey the exit staircase is approached through a fire lift lobby, or a corridor at least 1.2 m wide connected directly to one.
+Source: Fire Code 2023, Cl.6.6.4b.(1) to (3) and Cl.6.6.4c.(1), page FC-6.6
+Case | Fire lifts
+PG II, habitable height over 24 m | At least one
+PG II super high-rise (above 40 storeys) | At least two
+All other buildings except PG I, habitable height over 24 m | At least two
+All buildings except PG I, basement more than 9 m below average grade | At least two
+
+MEC-12 · Staircase pressurisation
+Rule: Internal exit staircases without adequate natural ventilation are pressurised.
+Source: Fire Code 2023, Cl.7.2.1a., page FC-7.2
+
+MEC-44 · Smoke-stop lobby above 24 m
+Rule: Internal exit staircases without natural ventilation need a smoke-stop lobby as well as pressurisation. A mechanically ventilated lobby gets supply air of at least 10 air changes per hour in fire mode, with no exhaust duct from the lobby.
+Source: Fire Code 2023, Cl.7.2.1a. explanations, page FC-7.2
+Caution: Read in the Fire Code's explanatory notes to Cl.7.2.1a., not the clause text itself. Owner to decide if an explanatory note is enough for the app to flag.
+
+MEC-13 · Basement smoke control
+Rule: Provide an engineered smoke control system where the total floor area of all basement storeys exceeds 2000 m2, unless one of the exceptions below applies. Where all basements total not more than 2000 m2, smoke vents are enough (except PG I). Zone and reservoir limits are in the second table.
+Source: Fire Code 2023, Cl.7.4.1a.(2) and (3), Cl.7.4.1b., Cl.7.4.4, Cl.7.4.5f.(2), page FC-7.4 (consolidated clause last amended 3 Mar 2025)
+Exception | Condition
+(a) Basement car park compartmented from the rest of the basement | May use smoke purging instead (MEC-14), at least 9 air changes per hour
+(b) Compartmented plant room | Not more than 250 m2, two remote doors (or one door if no point is more than 8 m from it)
+(c) Plant room | Not more than 2000 m2, with smoke vents or smoke purging
+(d) Compartmented staff-only service areas | With smoke vents or purging
+(e) One ancillary office in a residential basement car park | Not more than 40 m2
+Limit | Figure
+Car park smoke control zone, ductless jet fan system | Not more than 2000 m2
+Smoke reservoir in an engineered system, natural ventilation | Not more than 2000 m2
+Smoke reservoir in an engineered system, mechanical ventilation | Not more than 2600 m2
+
+MEC-14 · Basement car park smoke purging
+Rule: Provide a smoke purging system of at least 9 air changes per hour, independent of systems serving other parts of the building, started automatically by the fire alarm, with a manual start-stop at the FCC. Supply air intake is at least 5 m from any exhaust discharge; natural openings of at least 2.5 percent of the floor area can replace the supply part. The car park is also sprinklered (MEC-06; for jet fan systems, to SS CP 52).
+Source: Fire Code 2023, Cl.7.4.1a.(3)(a), Cl.7.4.3a. to e., Cl.7.4.4b.(1), page FC-7.4
+
+MEC-15 · Fire command centre and voice communication
+Rule: Provide a one-way emergency voice communication system and a fire command centre (FCC) in the cases below. Hotels or healthcare buildings under 24 m with accessible floor area not over 5000 m2 and occupant load not over 1000 use an ordinary public address system and need no FCC. In PG II mixed-use buildings the residential part, if compartmented, needs neither. See also MEC-40 and MEC-41.
+Source: Fire Code 2023, Cl.8.2.1a. to d., page FC-8.2
+Case | Voice communication and FCC
+PG III to VIII over 24 m habitable height | Required
+PG III to VIII with accessible floor area (AFA) over 5000 m2 or occupant load over 1000 (car parks excluded; not schools up to junior college) | Required
+Mixed-use buildings where the non-residential use is over 24 m | Required
+
+MEC-40 · Fire command centre location, size and rating
+Rule: The FCC is on the same level as the fire engine accessway or access road. The travel distance from the FCC door to the fire lift lobby door at the designated storey is not more than 5 m; with no fire lift lobby, the FCC is near the accessway and within 5 m travel of a protected stair serving all storeys. Free working space at least 6 m2 (not counting door swing), minimum clear width 2 m, walls and door 2-hour. Its ACMV has independent ductwork and secondary power, and only listed equipment may share the room.
+Source: Fire Code 2023, Cl.8.2.4b. to f. (location clause amended 1 Mar 2023), page FC-8.2; Table 6.4A, page FC-T6
+
+MEC-41 · Other fire command centre triggers
+Rule: A building needs an FCC if it needs a fire lift, an emergency voice communication system, or an engineered smoke control system. This catches, for example, a non-residential building with a basement over 2000 m2 (MEC-13) or deeper than 9 m (MEC-11).
+Source: Fire Code 2023, Cl.8.2.4a., page FC-8.2
+
+MEC-48 · Plant room fire ratings
+Rule: In a sprinkler-protected building, plant room walls and doors are rated as below. "B" means not less than the elements of structure where the room sits. In a non-sprinklered building most of these rise to 2 hr walls and 2 hr door. Stacked AHU rooms need a compartment floor at every level.
+Source: Fire Code 2023, Table 6.4A "Compartmentation requirements for special purpose rooms in buildings" (amended 1 Mar 2023), page FC-T6; Cl.6.4.4a. and b., page FC-6.4
+Caution: The input gave no quote under this rule. The two quotes above are the Table 6.4A wording the input records under MEC-09 and MEC-40.
+Room (sprinkler-protected building) | Walls | Door
+Fire pump room; sprinkler or wet riser tank room | B | B
+Electric lift motor room | 2 hr | 2 hr
+Electrical room | 2 hr | 2 hr
+Battery room | 2 hr | 2 hr
+Generator room, transformer room, A/C plant room, boiler room, oil tank room, essential fan room | 1 hr | 1 hr
+Kitchen | 1 hr | Half hour
+Fire command centre | 2 hr | 2 hr
+AHU room, store | No specific rating | No specific rating
+
+MEC-29 · Cooling tower setback
+Rule: Every edge of a cooling tower is at least 5 m from the items below, measured from the nearest edge or structure of the tower: base, basin or sump, packing or infill, the fan exhaust outlet, and any exhaust extension hood. Doors into the 5 m zone are restricted to trained maintenance staff and signed. Each tower has a drift eliminator with drift loss not over 0.01 percent (0.002 percent recommended).
+Source: COPEH 2025, Section 4, Cl.4.2.1(a) to (d), PDF pages 23 and 24 (printed 17 and 18); Appendix 4 "Illustration of setback measurement of a cooling tower and acceptable structural measures", PDF pages 45 to 48 (printed 39 to 42)
+Caution: The NEA clarification circular the first draft cited (CORENET media link) was not opened; the Code itself now carries the rule.
+Keep at least 5 m from | 
+Areas open to people other than trained maintenance staff | Occupied spaces, trafficable areas
+Building facades with openings into such areas | Including openable windows
+Outdoor air supply inlets | 
+Exhaust outlets or vents that could carry nutrients for Legionella | Including kitchen exhaust outlets
+Development boundary | 
+Acceptable ways to keep people out of the 5 m zone
+A wall or fence at least 1.8 m high, placed at least 5 m from the tower
+Raising the tower so its base is 6.8 m up (5 m plus 1.8 m)
+A non-porous wall with a non-porous canopy reaching 5 m from the tower
+A non-porous wall whose top edge is at least 5 m from the tower (no door in it)
+
+MEC-30 · Kitchen exhaust discharge and separation
+Rule: Kitchen exhaust fumes discharge above the roof. Where that is not practical, the discharge point may be elsewhere outdoors but must not face adjacent buildings (separation measured horizontally from the nearest edge of the outlet to the facade it faces). Exhaust outlets need aesthetic screening from neighbours and the public, especially near homes, and are more than 5 m from all edges or structures of cooling towers. Fumes from the cooking range are extracted and treated by an air cleaning system before discharge.
+Source: COPEH 2025, Section 3 "Ventilation, ducting and kitchen exhaust systems for food shop", Cl.3.2(a) to (c) and Cl.3.3(a) and (b), PDF pages 21 and 22 (printed 15 and 16); Appendix 3, PDF page 44 (printed 38)
+Caution: Cl.3.4 points to SS 553 (paid) for kitchen ventilation rates and to the Fire Code for yearly duct cleaning.
+
+MEC-50 · Public toilet ventilation
+Rule: Public toilets should be mechanically ventilated; where mechanical, at least 20 air changes per hour. Natural ventilation only if it removes odours effectively, through openable windows or openings totalling at least 5 percent of the toilet floor area. Enclosed service ducts connect to the mechanical ventilation, and exhaust goes directly outdoors without nuisance to neighbours. NEA encourages the same for toilets not open to the public (for example condominiums).
+Source: COPEH 2025, Cl.2.2.1 (definition), PDF page 16 (printed 10), and Cl.2.6(a) and (b), PDF page 20 (printed 14)
+Caution: Kitchen, car park and other ventilation rates remain in SS 553 (paid) and are not covered here.
+
+MEC-46 · Domestic water supply mode and storage
+Rule: The supply mode depends on the height of the highest fitting above mean sea level (AMSL), as below. High-level tanks hold one day's water requirement and are compartmented for cleaning. A low-level tank holds at least one fifth of daily demand where its inlet is 25 m to 30 m AMSL, and one third above 30 m; its inlet must not exceed 37 m AMSL.
+Source: PUB Handbook on Application for Water Supply (2022), Cl.2.2.1 to 2.2.3, PDF pages 6 to 7 (printed 2 to 3)
+Caution: Per-person demand figures are on a PUB web page that was not opened.
+Highest fitting above mean sea level | Supply mode
+Up to 25 m | Direct supply from PUB mains
+Above 25 m up to 37 m (tank inlet) | High-level storage tank
+Above 37 m | Low-level transfer tank with duplicate pumps to a high-level tank
+
+MEC-45 · Building near public sewers
+Rule: No structure goes over or across a sewer or manhole without PUB approval. Structures, including footings and overhangs, keep back from the sewer centreline by the distances below. No manhole goes inside a building or under a structure. Other utilities keep 1 m clear of sewers.
+Source: PUB Code of Practice on Sewerage and Sanitary Works, 3rd Edition, Mar 2025, Cl.1.2.4a., b. (Table 1), d., Cl.1.2.5a., PDF page 11 (printed page 3)
+Sewer | Setback from sewer centreline
+Up to 600 mm diameter, depth up to 3 m | 1.0 m
+Up to 600 mm diameter, depth over 3 m to 5 m | 1.5 m
+Up to 600 mm diameter, depth over 5 m | 2.0 m
+600 to 1500 mm diameter | 0.5D + 2.5 m
+1500 to 2500 mm diameter | 0.5D + 3 m
+Over 2500 mm diameter | 0.5D + 4 m
+DTSS | 0.5D + 6 m
+
+MEC-31 · Grease traps
+Rule: Fit grease traps (PUB may waive where there is no dine-in). Only culinary water from the kitchen goes to the trap; toilet water must not. Size by "nominal size" to BS EN 1825, or use a PUB standard circular trap, treated as NS 4. Owners need NEA and PUB approval before installing, and the trap is sited where it can be reached for cleaning. PUB recommends cleaning the trap at least once every 2 weeks and flushing the private sewer at least once every 6 months.
+Source: PUB Code of Practice on Sewerage and Sanitary Works, 3rd Edition, Mar 2025, Cl.4.2.2a. to d., PDF page 26; PUB Grease Trap page (last updated 2025)
+Caution: The cleaning and flushing frequencies are PUB's "Recommended Frequency", not requirements.
+
+MEC-24 · Refuse chutes
+Rule: Provide refuse chutes, so occupants need not take refuse into lifts or down the stairs. Put a recyclables chute next to every refuse chute.
+Source: COPEH 2025, Cl.1.3, PDF page 7 (printed 1); Cl.6.4(a), PDF page 33 (printed 27)
+Caution: The first draft said "residential buildings" only; the Code also covers mixed-use buildings with a residential component. The first draft cited COPEH 2024; the current edition is the 2025 (17th) edition.
+
+MEC-25 · Refuse chute size and chamber
+Rule: A refuse chute is reinforced concrete with a cross-section of at least 0.3 m2, runs up to and ends at the roof, and is vented at the top. A chamber at the bottom holds one bin with at least one day's refuse; the details are below.
+Source: COPEH 2025, Cl.1.3(a) to (c) and Cl.1.4(a) to (e), PDF pages 7 and 8 (printed 1 and 2)
+Caution: The Code gives no diameter; the size rule is the 0.3 m2 cross-section only. The first draft also lacked the reinforced concrete, top vent and chamber requirements.
+Item | Requirement
+Chute | Reinforced concrete, cross-section at least 0.3 m2, running up to and ending at the roof
+Top vents | At least two openings of at least 0.1 m2 each; at least 2.1 m above roof level where the roof is a terrace or garden
+Chamber bin | One SS EN-840 wheeled bin of at most 660 litres, holding at least one day's refuse of the premises it serves
+Daily refuse output on one chute | Not more than 1,980 litres
+Chamber floor | Recessed at least 100 mm below the apron
+Gap from chute end to bin top | At most 200 mm
+Flap door | Airtight, non-corrosive
+
+MEC-26 · Bin centre
+Rule: A development not using a refuse room system has a bin point or a bin centre within the premises; a bin centre is required where refuse output exceeds 1,000 litres a day. Storage (bin centre or bin point plus all chute chambers) holds at least two days' refuse output. Refuse output figures and bin centre requirements are below.
+Source: COPEH 2025, Cl.1.2(a), PDF page 7 (printed 1); Cl.1.4(f) and Cl.1.6(a) to (j), PDF pages 8 to 11 (printed 2 to 5); Appendix 1A (typical bin centre layout), PDF page 36; refuse room alternative Cl.1.5
+Caution: The input gives the retail (30) and restaurant or food shop (200) refuse figures without a unit; they follow the office figure of 15 litres per 100 m2 GFA, but the unit is not stated for them. Check Cl.1.2 before relying on them.
+Use (examples of refuse output) | Refuse output
+Residential | 20 litres per dwelling a day
+Office | 15 litres per 100 m2 GFA
+Retail | 30
+Restaurant or food shop | 200
+Case | Requirement
+Below 4,000 litres a day | SS EN-840 wheeled bins
+4,000 litres a day or more | Enclosed roll-on roll-off (RORO) compactor, dust screw compactor or rotary drum; roller shutter opening 4 m clear width by 5 m clear height; 5 m clear height in front; setback at least 13 m for the refuse vehicle; swept path with 9 m minimum turning radius; floor level with the access road
+Every bin centre | 1 m clear walkway around all items; walls lined with smooth impervious material; floor graded to a gully connected to the sewer; roof with no gutters; entrance and vents facing away from homes nearby
+Refuse room alternative | Holds the full two days' output itself; 13 m level setback; 9 m turning radius; roller shutter 3.4 m wide by 4 m high
+
+MEC-27 · Refuse vehicle access
+Rule: Bins are transferred and refuse trucks collect only from within the premises. Provide at least 4 m clear height at the development's ingress and egress for the refuse vehicle. Where a RORO compactor or other haulage system is used, provide 5 m clear height in front of the bin centre.
+Source: COPEH 2025, Cl.1.6 (opening paragraph) and Cl.1.6(j)(ii), PDF pages 9 and 10 (printed 3 and 4)
+
+MEC-28 · Pneumatic waste conveyance
+Rule: Provide a pneumatic waste conveyance system (PWCS) designed to SS 642. Its exhaust air discharge is as high as possible and pointed away from homes and shops, and its bin centre meets the bin centre rules (MEC-26) and holds at least two days' refuse. Inside gazetted district PWCS (DPWCS) areas, refuse and recyclables chutes connect to the DPWCS, with temporary storage for at least 15 percent of daily output, plus a bin point of at least 3 m x 2 m for bulky refuse.
+Source: COPEH 2025, Cl.1.7 and Cl.1.7.1(a) and (d), PDF pages 11 and 12 (printed 5 and 6)
+Caution: SS 642 is a paid standard and was not read. The DPWCS part was added in the second check.
+
+MEC-21 · LPG cylinders outdoors
+Rule: LPG cylinder installations go outdoors at ground level. Indoors they are allowed only in a compartment meeting every condition below. Inside a home, at most 30 kg (2 x 15 kg).
+Source: Fire Code 2023, Cl.10.1.1b. and c., Cl.10.1.4, page FC-10.1
+Indoor LPG compartment | Requirement
+Location | Separate ground-floor compartment with at least one external wall
+Access | No access into the building
+Walls to the building | 2-hour masonry
+Manifold | Single manifold
+Quantity | At most 400 kg and 8 cylinders (200 kg if not sprinklered)
+Door sill | 250 mm
+
+MEC-22 · LPG cylinder quantities and spacing
+Rule: Outdoor LPG cylinders keep the distances below, and manifolds and cabinets are limited by use as below.
+Source: Fire Code 2023, Cl.10.1.3a.(2) to (9), Cl.10.1.3c.(6), Cl.10.1.3d.(1) and (2), page FC-10.1
+Caution: The 10 x 50 kg cabinet applies to industrial use only; eating outlets are 6 x 50 kg per cabinet. The licence statement was not checked (gobusiness.gov.sg not opened); SCDF does state that P&FM storage is licensed under the Fire Safety (P&FM) Regulations 2020.
+Item | Requirement
+From any fire hydrant | At least 10 m
+From any boundary and any fire engine accessway | At least 3 m
+From a vehicle parking lot | 3 m
+From building openings | 1.5 m, or a 2-hour wall 1.8 m high
+Between two separate manifold systems | At least 3 m (halved with a 2-hour wall)
+Eating outlets | Up to 600 kg per manifold; at most two steel cabinets of 6 x 50 kg each; at most two manifolds per building
+Industrial | Over 600 kg up to 1000 kg per manifold; cabinets of at most 10 x 50 kg
+
+MEC-34 · Environmental sustainability threshold
+Rule: New buildings, additions that add 5000 m2 GFA or more, and major retrofitting of buildings of 5000 m2 GFA or more must meet the Building Control (Environmental Sustainability) Regulations 2008, now including the (Amendment) Regulations 2025. The code edition depends on the date of first URA planning submission, as below.
+Source: BCA, "Regulatory Requirements for New Buildings and Existing Buildings undergoing Major Additions and Alterations"
+Caution: Other Edition 4.1 changes in the base requirements: the reference list adds TR 102 (passive displacement cooling) and TR 141 (hybrid cooling); lighting for common areas and interior spaces moves from "at least 40% more energy efficient" to "at least 10% more energy efficient" than the SS 530 lighting power budget (Table 4.1(a) RB02-2, page 10; Table 4.1(b) NRB03-2(b), page 15), outside this file's scope; VRF instrumentation (NRB04-2, page 16) is now triggered by "total installed cooling capacity is 500 RT or more" instead of an aggregate conditioned floor area of 2000 m2 or more. ES Code 4.1 · https://file.go.gov.sg/es-code-ed4-1.pdf
+First URA planning submission | Code that applies
+1 Dec 2021 to 31 May 2027 | Code for Environmental Sustainability of Buildings, Edition 4.0 (Sep 2021)
+From 1 Jun 2027 | Code for Environmental Sustainability of Buildings, Edition 4.1 (Dec 2026)
+
+MEC-35 · ETTV for non-residential buildings
+Rule: The building envelope has an ETTV of not more than 45 W/m2, or meets the deemed-to-satisfy table of window-to-wall ratio (WWR) against glass shading coefficient (SC): for example WWR below 0.20 with SC up to 0.51; WWR 0.40 to 0.50 with SC up to 0.22.
+Source: Code for Environmental Sustainability of Buildings, Edition 4.0, Sep 2021, Table 4.1(b), NRB01-1(a) and (b), PDF page 11 (printed page 7); repeated in NRB01-1 guidance, PDF page 66
+Caution: Edition 4.1 (applies to projects from 1 Jun 2027): the ETTV limit stays 45 W/m2 and the WWR/SC deemed-to-satisfy table is unchanged. The one change: underground building structures and facilities are now excluded. ES Code 4.1, Table 4.1(b) NRB01-1, page 11 · https://file.go.gov.sg/es-code-ed4-1.pdf. Quote: "Buildings with an aggregate air-conditioning area of more than 500 m2, except for underground building structures or facilities."
+
+MEC-37 · RETV for residential buildings
+Rule: The residential envelope has an RETV of not more than 22 W/m2, or meets the deemed-to-satisfy table: for example WWR below 0.30 with glass SC up to 0.67; WWR 0.45 to 0.50 with SC up to 0.43. For several blocks, the weighted average meets 22 W/m2 and each block should stay below 25 W/m2. 20 W/m2 earns an enhanced-envelope credit only.
+Source: Code for Environmental Sustainability of Buildings, Edition 4.0, Sep 2021, Table 4.1(a) RB01-1, PDF page 9 (printed 5); guidance RB01-1, PDF page 34
+Caution: Edition 4.1 (applies from 1 Jun 2027): no change. RETV not more than 22 W/m2 and the same WWR/SC table (WWR below 0.30, SC up to 0.67, down to WWR 0.45 to 0.50, SC up to 0.43). ES Code 4.1, Table 4.1(a) RB01-1, page 9 · https://file.go.gov.sg/es-code-ed4-1.pdf. Quote: "Residential Envelope Transmittance Value (RETV) of not more than 22 W/m2". The 20 W/m2 enhanced-envelope credit is also kept (RBE01-1(a), page 20).
+
+MEC-38 · Roof thermal limits, non-residential
+Rule: A roof with skylights has an RTTV of not more than 50 W/m2. A roof without skylights keeps its average U-value within the limits below.
+Source: ES Code Edition 4.0, Table 4.1(b) NRB01-2(a) and (b), PDF page 11
+Caution: Edition 4.1 (applies from 1 Jun 2027): limits unchanged (RTTV 50 W/m2; U-values 0.5, 0.8, 1.2). What changes is the split: RTTV now applies only to skylit roofs of buildings with more than 500 m2 air-conditioned area, and every other roof (including skylit roofs of smaller buildings) uses the U-value limits. ES Code 4.1, Table 4.1(b) NRB01-2(a) and (b), page 11 · https://file.go.gov.sg/es-code-ed4-1.pdf. Quotes: "Roofs with skylights for building with an aggregate air-conditioned area of more than 500 m² is to be designed with Roof Thermal Transfer Value (RTTV) of not more than 50 W/m2"; "For all roofs not requiring RTTV computation, the average thermal transmittance (U-Value) of roof shall not exceed the prescribed limits". Edition 4.0 said "For roof without skylights".
+Roof weight group | Average U-value, not more than
+Light, under 50 kg/m2 | 0.5 W/m2K
+Medium, 50 to 230 kg/m2 | 0.8 W/m2K
+Heavy, over 230 kg/m2 | 1.2 W/m2K
+
+MEC-39 · Roof thermal limits, residential
+Rule: The roof keeps its average U-value within the limits below, using the same weight groups as MEC-38.
+Source: ES Code Edition 4.0, Table 4.1(a) RB01-2, PDF page 9
+Caution: Edition 4.1 (applies from 1 Jun 2027): no change. Light under 50 kg/m2: 0.8; medium 50 to 230: 1.1; heavy over 230: 1.5 W/m2K. ES Code 4.1, Table 4.1(a) RB01-2, page 9 · https://file.go.gov.sg/es-code-ed4-1.pdf
+Roof weight group | Average U-value, not more than
+Light | 0.8 W/m2K
+Medium | 1.1 W/m2K
+Heavy | 1.5 W/m2K
+
+MEC-36 · Air-conditioning plant efficiency
+Rule: Air-conditioning plant meets the efficiency limits below. It does not change the layout.
+Source: Code for Environmental Sustainability of Buildings, Edition 4.0, Sep 2021, Table 4.1(b) NRB03-2(a), PDF pages 13 to 14 (printed 9 to 10); Table 4.1(a) RB02-1, PDF page 10
+Caution: Edition 4.1 (applies to projects from 1 Jun 2027): the non-residential plant figures are unchanged: 0.85 kW/RT (new) and 0.9 kW/RT (major retrofit) total system efficiency, 0.63 kW/RT water-side for new commercial buildings, air-side 0.25 kW/RT, air-cooled 1.0 kW/RT, unitary 0.78 kW/RT (ES Code 4.1, Table 4.1(b) NRB03-2(a), pages 13 and 14). The residential split and VRF requirement now states efficiency figures as well as tick ratings: single or multi-split "Weighted COP ≥ 5.50 (for inverter AC units)" or "COP100% ≥ 5.50 (for other AC units)", "5-tick rated or equivalent"; VRF "5.25 ≤ IEER < 5.70", "3-tick rated or equivalent"; centralised cooling still 0.67 kW/RT (Table 4.1(a) RB02-1, page 10). So from June 2027 a non-labelled unit can comply by meeting the COP or IEER figure. · https://file.go.gov.sg/es-code-ed4-1.pdf
+System | Limit
+Water-cooled building cooling system, total system efficiency (chiller plant plus air distribution), new buildings | Not more than 0.85 kW/RT
+Water-cooled building cooling system, total system efficiency, major retrofits | 0.9 kW/RT
+Water-side component, new commercial buildings | Not more than 0.63 kW/RT
+Air-cooled systems, total | 1.0 kW/RT
+Unitary condensing units | 0.78 kW/RT
+Air-cooled chilled water plants | Only for existing buildings with peak load not over 500 RT
+Residential split units | 5-tick
+Residential VRF | 3-tick
+Residential centralised cooling | 0.67 kW/RT
+
+NOT COVERED (no rule was sourced for these: say so and give no figure):
+- No sourced size (generic boxes, sized by the engineer): sprinkler tank room, domestic water tank and pump room, AHU room, chiller plant room, bin centre below 4,000 litres a day (sized for two days' refuse, MEC-26), gas meter room, PWCS inlet and collection station, grease trap. The current app library has "Riser 600 x 600" (lib.js).
+- SS 553 outdoor air rates, kitchen exhaust rates, car park ventilation; SS 553 and SS 554 indoor conditions. Paid standards, no reachable official document quotes them (ES Code 4.1 and COPEH 2025 refer to SS 553 without figures).
+- Kitchen exhaust 20 m from buildings with immuno-compromised occupants (old draft MEC-30): not in COPEH 2025; the NEA clarification circular it came from was not found. Owner decision whether to drop it.
+- Green Mark 2021 energy targets.
+- Sprinkler tank capacities (SS CP 52, paid).
+- Lift provision for accessibility (Code on Accessibility in the Built Environment 2025), SS 550 lift sizes. Not checked.
+- Domestic water demand per person or per unit (PUB web page referred to in the Handbook, not opened).
+- Gas meter room and SS 608:2024 start date (SS 608 paid; elise.ema.gov.sg refused; www.ema.gov.sg serves only a bot-check page).
+- AHU and chiller plant room sizes: no public Singapore source expected.
+- Hosts still blocked or unhelpful: elise.ema.gov.sg refused by the proxy (HTTP 403) and www.ema.gov.sg returns a bot-check page with no content (MEC-23); www.singaporestandardseshop.sg holds SS 553, SS 554, SS 636, SS 608, SS 642, SS CP 52 and SS 575 (paid); www.jtc.gov.sg not tried (MEC-33 annex); info.corenet.gov.sg answers, but the old www.corenet.gov.sg/media links that redirect there return "Page Not Found" (SS 636 amendment circular, NEA cooling tower and kitchen exhaust clarification). isomer-mewrzerowaste-prod.netlify.com was not tried and is no longer needed (MEC-28 settled from COPEH 2025).

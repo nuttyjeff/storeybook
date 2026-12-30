@@ -49,6 +49,7 @@ function svcAiService(c){if(roofMode)throw new Error('services are drawn on a fl
   return`service ${SVC_SYS[sys].code} ${svcSize(sys,out[0].w,out[0].h)}, ${out.length} piece${out.length>1?'s':''}${n>0?' at 1:'+r1(n):''}${txt} (ids ${out.map(o=>o.id).join(', ')})`}
 /* {"do":"riser","system","x","y",["size"|"dia"],["from"],["to"]} */
 function svcAiRiser(c){if(roofMode)throw new Error('a riser is placed on a floor it passes, not on the roof');const sys=svcAiSys(c.system),x=aiNum(c.x,NaN),y=aiNum(c.y,NaN);if(!isFinite(x)||!isFinite(y))throw new Error('riser needs x and y (mm)');
+  /* the electrical layout takes a riser that is there on to more floors (466-electrical.js) */if(c.extend!=null){const b=S.bld,q=S.objs.concat(b.cores||[]).find(o=>o.id===c.extend&&isRiser(o)),f=aiLevelByName(c.from),t=aiLevelByName(c.to);if(!q||!f||!t)throw new Error('no riser to take to more floors');const au=svcAuto(q);q.from=f.id;q.to=t.id;if(au)svcAutoSet(q);b.cores=(b.cores||[]).filter(o=>o.id!==q.id);S.objs=S.objs.filter(o=>o.id!==q.id);(coreOn(b,q,b.levels.indexOf(bldLevel(S)))?S.objs:b.cores).push(q);clashDirty=true;svcClashDirty=true;return`riser ${SVC_SYS[svcSys(q)].code} taken from ${c.from} to ${c.to} (id ${q.id})`}
   const o=svcRiserNew([x,y],sys),sz=svcAiSize(sys,c);if(sz){o.w=sz.w;o.d=sz.h}o.from=null;o.to=null;
   ['from','to'].forEach(k=>{if(c[k]==null)return;const l=aiLevelByName(c[k]);if(!l)throw new Error('no floor '+c[k]);o[k]=l.id});
   if(sys==='dr'&&o.w<SVC_D18_DIA-0.5)throw new Error(`refused by rule SVC-D18 (${SVC_FALLS.dr.cite}): a discharge stack is at least ${SVC_D18_DIA} mm, this one is ${r1(o.w)}`);
@@ -66,11 +67,11 @@ function svcAiDrop(c){const o=byId(c.id);if(!svcPiece(o))throw new Error('drop n
   E.forEach(e=>{if(e!==0&&e!==1)return;const x=svcDropEnd(o,e);if(x&&x.state==='plan'){o.dn=[...new Set(svcDn(o).concat(e))].sort();done.push(x.qn)}});
   if(!done.length)throw new Error('no end of run '+o.id+' is over plant or a fitting it serves without meeting it, so there is nothing to drop to');clashDirty=true;svcClashDirty=true;return'drop to '+done.join(', ')}
 /* {"do":"check","what":"services"}: clashes, headroom, open ends, connected on plan only and drainage falls, every floor, as text lines */
-function svcCheckText(){ensureBld(S);svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';const L=[],cap=(a,n)=>a.slice(0,n).join('; ')+(a.length>n?`; and ${a.length-n} more`:''),
-    per=(F,txt)=>{const a=[];F.forEach(f=>(f.list||[]).forEach(c=>a.push(`${f.name}: ${txt(c)}`)));return a};
-  try{L.push(svcClashText())}catch(e){console.error(e)}
+/* want: one floor by its name, and then all of what is there */function svcCheckText(want){ensureBld(S);svcClashDirty=true;svcCC.oth=null;svcHC.oth=null;svcEC.key='';svcFC.key='';const L=[],cap=(a,n)=>(want?a:a.slice(0,n)).join('; ')+(!want&&a.length>n?`; and ${a.length-n} more`:''),only=F=>want?F.filter(f=>f.name===want):F,
+    per=(F,txt)=>{const a=[];only(F).forEach(f=>(f.list||[]).forEach(c=>a.push(`${f.name}: ${txt(c)}`)));return a};
+  try{L.push(svcClashText(want))}catch(e){console.error(e)}
   try{const a=per(svcHeadAll(),c=>`${c.txt} (id ${c.id}) underside ${fmt(Math.round(c.h))} above the floor`);L.push(`Headroom under services (rule ${SVC_HEAD.rule}, at least ${fmt(SVC_HEAD.min)}): ${a.length?a.length+' below: '+cap(a,20):'none below'}.`)}catch(e){console.error(e)}
-  try{const F=svcEndsAll(),a=per(F,c=>`${c.txt} (id ${c.id})`),p=[];F.forEach(f=>(f.plan||[]).forEach(c=>p.push(`${f.name}: ${c.txt} (id ${c.id})${c.nodrop?'':'; use drop'}`)));
+  try{const F=only(svcEndsAll()),a=per(F,c=>`${c.txt} (id ${c.id})`),p=[];F.forEach(f=>(f.plan||[]).forEach(c=>p.push(`${f.name}: ${c.txt} (id ${c.id})${c.nodrop?'':'; use drop'}`)));
     L.push(`Open ends: ${a.length?a.length+': '+cap(a,20):'none'}.`);L.push(`Connected on plan only (over a unit, not meeting it): ${p.length?p.length+': '+cap(p,20):'none'}.`)}catch(e){console.error(e)}
   try{const a=per(svcFallAll(),c=>`${c.txt} (id ${c.id})`);L.push(`Drainage falls (rule ${SVC_FALLS.dr.rule}, 1:${SVC_FALLS.dr.min} to 1:${SVC_FALLS.dr.max}): ${a.length?a.length+' outside: '+cap(a,20):'none outside'}.`)}catch(e){console.error(e)}
   return L.join('\n')}
@@ -86,4 +87,4 @@ function svcAiCmd(d,c,ITEM,info){switch(d){
   case 'drop':return svcAiDrop(c);
   /* whole systems from the plan alone (465-mech-design.js) */case 'design_services':return svcAiDesign(c,info);
   /* one crossing, the service that gives way dips (474-design-review.js) */case 'pass':return drvAiPass(c);
-  /* the electrical layout (466-electrical.js) */default:return elecAiCmd(d,c,info)}}
+  /* the electrical layout (466-electrical.js) and fire protection (469-fire-a-layout.js) */default:return/^fire_/.test(d)?fireAiCmd(d,c,info):elecAiCmd(d,c,info)}}

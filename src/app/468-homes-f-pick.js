@@ -1,0 +1,8 @@
+/* ================= from a piece of furniture to its home =================
+   Every floor of homes is furnished, so a click in a home often picks a bed or a kitchen. Details and the right-click menu of such a piece name the home it stands in and pick it, with one press:
+   its rooms, as a click on a room of it does. The piece itself stays what is picked until then. */
+/* the home in which all of the picked things stand, when no room is picked */
+function homeRound(l){if(roofMode||secSel||!l.length||!S.bld||!S.bld.homes||l.some(o=>o.t!=='item'||isOpening(o)||isCore(o)))return null;const R=S.objs.filter(o=>o.t==='room'&&o.home&&o.pts);if(!R.length)return null;let id=null;for(const o of l){const r=R.find(r=>pointInPoly(o.x,o.y,r.pts));if(!r||id&&r.home!==id)return null;id=r.home}return homeRec(id)}
+{const f=homeDetails;homeDetails=function(l){const s=f.apply(this,arguments);if(s)return s;const h=homeRound(l);return h?`<div class="homebox" style="margin-bottom:14px"><p class="muted" style="margin:0 0 8px">In home ${esc(homeNo(homeHere(),h))}${h.type?`, type ${esc(h.type)}`:''}</p><button class="btn sm" type="button" data-home="pick">Pick this home</button></div>`:s}}
+{const f=homeMenu;homeMenu=function(l){const L=f.apply(this,arguments);if(L.length)return L;const h=homeRound(l);return h?[['home-pick',`Pick home ${homeNo(homeHere(),h)}`]]:L}}
+{const f=homeDo;homeDo=function(k){if(k!=='pick')return f.apply(this,arguments);const h=homeRound(selList());if(!h)return;if(typeof SU!=='undefined'&&SU&&/^h:/.test(SU.gctx||''))SU.gctx=null;sel=new Set(homeRoomsOn(S.objs,h.id).map(o=>o.id));render();renderInspector();updateHint()}}

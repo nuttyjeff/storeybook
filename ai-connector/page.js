@@ -30,7 +30,7 @@ function shell(title, body, nonce, status = 200) {
     },
   });
 }
-const MAY = { read: 'look at the plan', comment: 'look at the plan and leave comments', change: 'look at the plan, comment and suggest changes' };
+const MAY = { read: 'look at the plan', comment: 'look at the plan and leave comments', change: 'look at the plan, comment and change it' };
 export function linkPage({ who, agent, to, no, ask, nonce }) {
   const { kind, app, host, claims } = who, un = kind === 'unknown', A = esc(app), local = kind === 'local';
   const top = un ? `<h1>An AI that StoreyBook does not know wants to see your plan</h1><p>It is at this web address:</p><p class="host">${A}</p>${claims ? `<p>It calls itself “${esc(claims)}”. StoreyBook cannot check that name.</p>` : ''}<p class="warn"><b>Go on only if you started this and you know this address.</b> Whoever runs it will see the plan you have open.</p>`
@@ -39,7 +39,7 @@ export function linkPage({ who, agent, to, no, ask, nonce }) {
   const it = un ? 'It' : local ? 'The app' : A;
   return shell('Connect an AI to StoreyBook', `${top}
 <p>It joins as <b>${esc(agent.name)}</b>${agent.slug === 'main' ? '' : ', one of your agents'}.</p>
-<ul><li>${un ? 'It starts as read only. You can let it do more in StoreyBook afterwards.' : `Usually this agent may ${MAY[agent.perm]}. You set what it may do in StoreyBook.`}</li><li>You accept or undo every change yourself. ${it} cannot save, export or delete your files.</li><li>It sees a plan only while you let it, and you can end this in StoreyBook at any time.</li></ul>
+<ul><li>${un ? 'It starts as read only. You can let it do more in StoreyBook afterwards.' : `Usually this agent may ${MAY[agent.perm]}. You set what it may do in StoreyBook.`}</li><li>Each change goes into your plan as one step that Undo takes back. StoreyBook can ask you first: that is a switch in its settings. ${it} cannot save, export or delete your files.</li><li>It sees a plan only while you let it, in words and in pictures of what stands on the plan. You can switch the pictures off, or end this, in StoreyBook at any time.</li></ul>
 <div id="bycode" hidden><label for="code">Code shown in StoreyBook</label><input id="code" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="say codehelp"><p class="m" id="codehelp">In StoreyBook open the assistant, press Connection, choose your AI${un ? ', or Another app and then Another AI if it is not there,' : ''} and press Show me the steps. The code lasts 10 minutes and works once.</p><p class="warn"><b>Type only the letters on your own StoreyBook screen.</b> Letters somebody sent you would connect your AI to their StoreyBook, and it would follow what theirs says.</p><p class="m">StoreyBook then asks you to allow it. It starts as read only.</p></div>
 <p class="m" id="here">Connects to the StoreyBook in this browser.</p>
 <button class="go" id="go" type="button">Connect</button><button id="no" type="button">Cancel</button><button id="other" type="button" hidden>StoreyBook is open in another browser</button>

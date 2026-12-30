@@ -93,6 +93,8 @@ The book's own checks, `smoke/landing.mjs`, serve `deploy/` themselves and turn 
   way an iPhone draws the book (`s-book-raster`, `p-book-raster`, `p-book-framing-painted-*`). In Safari's engine (`SB_ENGINE=webkit`, the
   kit's Safari job on GitHub) every book check takes that way by itself. This container has no WebKit.
 - `window.__SB_FORCE_FALLBACK = true` gives the CSS book.
+- The rug's two pictures wait for `window.SB_IN`, the promise that the app's main script is in or will not come (`src/landing/wait.js`). That file also
+  makes the page's "Getting ready" line and keeps the first press; `smoke/wait.mjs` checks it by holding the script back (`s-wait-*`).
 - The book's fonts are served from the web build (`deploy/fonts/`, from `src/landing/fonts/`); `s-book-no-google` fails if the book asks
   anything of Google Fonts.
 - `window.__SB_TIER = 'high' | 'low'` fixes the quality tier; `window.__SB_MEASURE = 1` times each frame's drawing (`sbLanding.perf.drawMs`).

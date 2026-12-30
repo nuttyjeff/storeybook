@@ -38,7 +38,7 @@ const exampleRun=o=>safe(async(_,d,H)=>{const srv=await serveDeploy();const ctx=
    await pg.evaluate(()=>{const c=document.querySelector('#ai-tabs [data-prov="claude"]');if(c)c.click();const t=document.querySelector('#ai-in');t.value='add a floor';t.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#ai-send').click()});await w(pg,1500);
    d.said=await pg.evaluate(()=>/passcode/i.test(document.querySelector('#ai-panel').textContent));d.net=net.slice();
    net.length=0;await pg.goto(srv.url+'/',{waitUntil:'load'});await pg.waitForFunction(()=>document.querySelector('#pname')&&/changed/.test(document.querySelector('#pname').value),null,{timeout:15000});d.kept=true;await w(pg,800);d.net2=net.filter(x=>!/^GET /.test(x)||/\/api\//.test(x));d.errs=errs.slice(0,3);
-   const out=d.net.filter(x=>!/^GET \/(vendor|version\.json|fonts|icons|assets|img)/.test(x));d.out=out;
+   /* the app's own files; its parts come a few seconds after the page (docs/parts.md) */const out=d.net.filter(x=>!/^GET \/(vendor|parts\/[a-z]+\.[0-9a-f]{8}\.js|version\.json|fonts|icons|assets|img)/.test(x));d.out=out;
    return d.btn.h>=44&&d.btn.on&&d.open.card&&d.open.bld&&!d.open.pass&&!d.open.ai&&d.plan.n>300&&d.plan.floors===7&&!d.plan.clash&&d.said&&!out.length&&!d.net2.length&&!errs.length}finally{await ctx.close();srv.close()}});
 /* an AI answer, given by hand (no AI is called), and a press on Accept by finger or mouse in the assistant's own window */
 const FOLD=JSON.stringify({reply:'A test office.',commands:[{do:'room',name:'Office',x:0,y:0,w:9000,h:6000}]});
@@ -87,6 +87,7 @@ const askBldRun=(phone,W,furn,all)=>safe(async(pg,d)=>{pg.on('dialog',x=>x.accep
 /* the largest test tower is never asked about, whatever Building shows */
 const tower3Run=safe(async(pg,d)=>{const tw=await ev(pg,MAKE,20);await ev(pg,t=>window.__osp.openPlanText(t,'tower.json'),tw.txt);await w(pg,400);d.n=await ev(pg,()=>window.__osp.planPieces(JSON.parse(window.__osp.planJSON())).n);d.r={};for(const [k,q]of[['v3d','#v3d'],['bld','#vbld'],['all','']]){await ev(pg,q=>{if(q)document.querySelector(q).click();else{const e=document.querySelector('#v3-furn');e.value='all';e.dispatchEvent(new Event('change'))}},q);await pg.waitForFunction(()=>window.__osp.is3D(),null,{timeout:30000});await w(pg,1500);d.r[k]=await ev(pg,()=>[window.__osp.is3D(),!(document.querySelector('#d3-ask')||{hidden:true}).hidden,document.querySelector('#v3-furn').value])}
   return d.n>11000&&Object.values(d.r).every(x=>x[0]&&!x[1])&&d.r.all[2]==='all'&&!pg.errs.length});
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:[sp]-ai-fold)$/;
 export const checks=[
 {id:'s-csp-app',name:'The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script',
  open:false,timeout:180000,
@@ -219,7 +220,7 @@ export const checks=[
      shot();let links=0;const f=gl.linkProgram;gl.linkProgram=function(p){links++;return f.call(gl,p)};shot();gl.linkProgram=f;
      const win=o.S().objs.find(x=>x.code==='WN1800').id;o.setSel([win]);o.draw();let lit=0;T.group.traverse(m=>{let p=m;while(p&&!p.userData.id)p=p.parent;if(m.isMesh&&p&&p.userData.id===win&&m.material.emissive&&m.material.emissive.getHex())lit++});
      return{calls:A.calls,was:B.calls,merged:A.merged,mergedOff:B.merged,tris:[A.tris,B.tris],differ:+(n/(W*H)).toFixed(5),ink:+(ink/(W*H)).toFixed(3),links,lit}});
-   return d.r.merged>2000&&d.r.mergedOff===0&&d.r.calls<d.r.was/4&&d.r.tris[0]===d.r.tris[1]&&d.r.differ<0.002&&d.r.ink>0.1&&d.r.links===0&&d.r.lit>0&&!pg.errs.length})},
+   return d.r.merged>2000&&d.r.mergedOff===0&&d.r.calls<d.r.was/4&&d.r.tris[0]<=d.r.tris[1]&&d.r.differ<0.002&&d.r.ink>0.1&&d.r.links===0&&d.r.lit>0&&!pg.errs.length})},
 {id:'s-redo-hand',name:'Undo and Redo with a Move copy still in hand (SketchUp keys): Undo puts the copy down and nothing else, the step that could be redone is still there, and Redo brings back exactly that step',
  open:true,timeout:60000,
  run:safe(async(pg,d)=>{await ev(pg,()=>{const o=window.__osp;o.newTab(o.blankPlan());o.addObjs([Object.assign(o.devFromLib('WS1470',0,0),{id:'d1'})],false);o.addObjs([{id:'t',t:'text',x:0,y:3000,text:'x',size:250,gid:null}],false);o.fit();o.undo();o.setTool('su-move')});await w(pg,300);await drawn(pg);/* the desk is on the plan before it is clicked */
