@@ -26,7 +26,7 @@ const OCC_FLOORS=new WeakMap();
 function occFloor(f,use){let q=OCC_FLOORS.get(f);if(!q||q.use!==use){const a=S.bld&&S.bld.arch&&S.bld.arch.opts;q={use,as:occAs(use,(f.rooms||[]).map(r=>r.name||''),occSaid(a&&a.text),use==='school'||use==='hotel'?archFloorSet().flatMap(g=>g.rooms.map(r=>r.name||'')):null)};OCC_FLOORS.set(f,q)}return q.as}
 const occBeds=(f,r)=>{const o=(f.objs||[]).filter(o=>slpBeds(o)&&pointInPoly(o.x,o.y,r.pts));return o.reduce((a,q)=>a+slpBeds(q),0)};
 /* the persons of a room and of a floor as they were counted before 27 December 2026 (occWas, 468-arch-occ-lines.js), for a plan that was not planned with the lines as they stand now; Infinity for one that was */
-const occNewPlan=()=>!!(S.bld&&S.bld.arch&&S.bld.arch.lifts),
+const occNewPlan=()=>!!(S.bld&&(S.bld.arch&&S.bld.arch.lifts||S.bld.kitv)),
   occRoomWas=(f,r,use)=>{const nm=r.name||'',m2=Math.abs(polyArea(r.pts))/1e6,n=occWas(nm,m2,use),k=HALL_RE.test(nm)&&!OCC_WAS0.test(nm)?Math.max(hallAsked(nm),hallSeatsIn(f.objs,r)):0;return Math.max(n||0,k)},
   occLate=(f,use)=>occNewPlan()?Infinity:f.rooms.reduce((a,r)=>a+occRoomWas(f,r,use),0);
 const OCC_SINCE='since 27 December 2026 each room counts by its own line of rules ARC-48 and ARC-83 to ARC-96. Nothing was redrawn.';
