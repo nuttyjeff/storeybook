@@ -232,7 +232,7 @@ function tutDone(){return (P.tut&&P.tut.done)||{}}
 /* the chapter list */
 /* where the tutorial is once its offer has been put away: the mortarboard button at the top (hidden on phones, where it is in the More sheet) */
 function tutWhere(){return PHONE()?'The tutorial is still in the More sheet':'The tutorial is still there: under the mortarboard button at the top'}
-function tutOpen(){if(PHONE()){toast('The tutorial needs a larger screen (a tablet or a computer). Here is the user guide instead.');openGuide();return}
+function tutOpen(){if(PHONE()){openGuide('start','The tutorial needs a larger screen (a tablet or a computer). Here is the user guide instead.');return}
   let m=$('#tut-menu');if(!m){m=document.createElement('div');m.id='tut-menu';m.className='keys-modal';m.hidden=true;m.setAttribute('data-keep','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','tut-mh');document.body.appendChild(m);
     m.addEventListener('click',e=>{if(e.target===m){m.hidden=true;return}const b=e.target.closest('button');if(!b)return;if(b.dataset.tc==='x'){m.hidden=true;return}if(b.dataset.tc==='go'){const l=tutLast();m.hidden=true;if(l)tutStart(l.ch,l.i);return}if(b.dataset.tc!=null){m.hidden=true;tutStart(+b.dataset.tc)}})}
   const dn=tutDone(),nx=TUT_CH.findIndex((c,i)=>!dn[i]),l=tutLast(),ls=l&&TUT_CH[l.ch].steps[l.i];
