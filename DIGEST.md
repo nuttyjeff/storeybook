@@ -2,6 +2,16 @@
 
 Newest first. One entry per unattended run.
 
+## 30 Dec 2026, evening (Singapore), release of 6.1.0
+
+**In one line:** the owner gave the word ("live it", 30 Dec) and 6.1.0 goes to the live site.
+
+- **Full test on 2a6a4dd, the version released:** 16 of 18 groups whole. The opening-scene orbit check failed on the busy machine and passes 3 of 3 alone. The 40-floor speed check stays just over its limit (9.4 against 9), known, in BACKLOG.
+- **Changed since PR 116:** one sentence on the Connection page (it no longer says that no AI was tried).
+- **Release book:** pages for 6.1.0 in `docs/release-book/`.
+- **Not tested:** a real iPhone or iPad, Safari. GitHub did not test it (local tests until 1 January, as the owner chose).
+- **Decisions open: 0.**
+
 ## 30 Dec 2026, afternoon (Singapore), owner in the conversation
 
 **In one line:** 6.1.0 is on the preview and the owner has been told it can be tried; it is not live and waits for the owner's word.
@@ -9,6 +19,7 @@ Newest first. One entry per unattended run.
 - **Merged to main (not live):** PRs 112 and 113 (6.1.0 joined, and faults found on the preview), PR 114 (a condominium's way in follows the side its road is on; no "new since" words on a new condominium), PR 115 (the switch "Ask me before AI changes" at the foot of Connection, for every AI).
 - **Full test on 3b0a8a1, the version on the preview:** 15 of 18 groups whole. Run again alone on a quiet machine: the phone group passes 298 of 298 and the opening-scene check 3 of 3. One stays over its limit, known: a linked AI's change on 40 floors (1.4 s for one chair, 1.3 s for all the eaves).
 - **Tried on the preview:** desktop and emulated phone, and real Claude sessions (office, condominiums, barracks). Not tried: a real iPhone or iPad, Safari. GitHub did not test it.
+- **Later, 15:30, PR 116:** five faults the owner found in the assistant are mended and on the preview (names in reach, who answers at the foot, the Ollama line, Chat turns to an AI as it links, a smaller card). 1,505 checks passed; tried there on desktop and emulated phone with a stand-in for Claude. The full test must run again before live.
 - **Found, for after 6.1.0:** in BACKLOG.md.
 - **Decisions open: 0.**
 

@@ -15,7 +15,7 @@ body{margin:0}
 a{color:#12324F}a:hover{color:#0A1E31}
 </style>
 </helmet>
-<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 44px 52px 36px; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #1B2430; display: flex; flex-direction: column; gap: 22px">
+<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 34px 52px 24px; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #1B2430; display: flex; flex-direction: column; gap: 17px">
 <header style="display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; justify-content: space-between">
 <p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">RELEASE BOOK · BI</p>
@@ -51,7 +51,7 @@ a{color:#12324F}a:hover{color:#0A1E31}
 </div>
 </section>
 
-<section style="position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 34px">
+<section style="position: relative; display: flex; flex-direction: column; gap: 9px; padding-left: 34px">
 <div style="position: absolute; left: 11px; top: 10px; bottom: 10px; width: 3px; background: #C9D1DB"></div>
 <sc-for list="{{rel}}" as="r" hint-placeholder-count="5">
 <div style="position: relative; display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: start">
@@ -70,7 +70,7 @@ a{color:#12324F}a:hover{color:#0A1E31}
 
 <section style="border: 1.5px dashed #8C96A3; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px">
 <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: {{accent}}">WHERE IT IS HEADING</p>
-<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #3A4552">One sentence in, a coordinated building out, with AI consultants taking it from schematic to detailed design. Next: flats and condominiums, with their pools, gyms and courts, built from a sales kit.</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #3A4552">One sentence in, a coordinated building out, with AI consultants taking it from schematic to detailed design. Next: a calmer layout, and better buildings from the same brief.</p>
 </section>
 
 <footer style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6DBE2; padding-top: 12px; font-size: 12px; color: #4A5562">
@@ -83,20 +83,21 @@ a{color:#12324F}a:hover{color:#0A1E31}
 class Component extends DCLogic {
 renderVals() {
 /* FILL IN ON RELEASE DAY: the one place the release date stands, for example '27 Dec 2026' */
-const RELEASE_DATE='26 Dec 2026';
+const RELEASE_DATE='30 Dec 2026';
 const A=this.props.accent ?? '#C8641E';
 const bar=(rows,f)=>{const m=Math.max(...rows.map(r=>r[1]));return rows.map((r,i)=>({v:r[0],w:(r[1]/m*100).toFixed(1)+'%',n:f(r[1]),c:i===rows.length-1?A:'#8C96A3'}))};
-const checks=bar([['4.6.0',48],['5.0.0',99],['5.1.0',390],['5.1.1',393],['6.0.0',1363]],n=>n.toLocaleString('en-GB'));
-const code=bar([['4.6.0',533311],['5.0.0',981041],['5.1.0',1766779],['5.1.1',1774409],['6.0.0',5199938]],b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB');
+const checks=bar([['4.6.0',48],['5.0.0',99],['5.1.0',390],['5.1.1',393],['6.0.0',1363],['6.1.0',1785]],n=>n.toLocaleString('en-GB'));
+const code=bar([['4.6.0',533311],['5.0.0',981041],['5.1.0',1766779],['5.1.1',1774409],['6.0.0',5199938],['6.1.0',9142078]],b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB');
 const R=(v,d,t,s,c,live)=>({v,d,t,s,c,dot:live?c:'#FFFFFF',bg:live?'#12324F':'#FFFFFF',bd:live?'#12324F':'#D6DBE2',hc:live?'#FFFFFF':'#12324F',tc:live?'#DCE4EC':'#3A4552'});
 const rel=[
 R('4.6.0','10 Nov 2026','The floor planner','Rooms, walls, doors and furniture on a plan, with 3D, walk-through and exports.','#6B7684'),
-R('5.0.0','5 Dec 2026','The SketchUp way, and an AI assistant','SketchUp tools and keys, components and scenes. An AI assistant that turns a prompt into a checked plan. Programme from Excel, checks and review pins.','#1F6FB2'),
-R('5.0.x','7 to 17 Dec 2026','Whole buildings, and AI that builds them','Shared AI with no key in the browser. Facades and roofs, stepped massing. Buildings modelled on a real one from photos. Four specialists check the AI\u2019s work.','#6A4FB0'),
-R('5.1.0','21 Dec 2026','Building services, drawn and checked','Ten service systems in one ceiling zone. Clash, headroom and drainage checks. Open ceilings at 3,600 mm. Conference rooms from a set size. A security fix.','#2E7D5B'),
+R('5.0.0','5 Dec 2026','The SketchUp way, and an AI assistant','SketchUp tools and keys. An AI assistant that turns a prompt into a checked plan.','#1F6FB2'),
+R('5.0.x','7 to 17 Dec 2026','Whole buildings, and AI that builds them','Facades and roofs. Buildings modelled on a real one from photos.','#6A4FB0'),
+R('5.1.0','21 Dec 2026','Building services, drawn and checked','Ten service systems in one ceiling zone, with clash and headroom checks.','#2E7D5B'),
 R('5.1.1','21 Dec 2026','The iPhone fix','Accepting an AI build on an iPhone no longer freezes the app.','#1E7A86'),
-R('6.0.0',RELEASE_DATE+' · live','A whole building from one sentence','Rooms, structure and services designed together, with five AI consultants. Your own AI can join in. Plots on a map, a brief agreed first, drawing sheets, X-ray and Play. Fixes for lost work.',A,true)];
-return { accent: A, latest: '6.0.0, '+RELEASE_DATE, checks, code, rel };
+R('6.0.0','26 Dec 2026','A whole building from one sentence','Rooms, structure and services designed together, with five AI consultants. Your own AI can join in. Plots on a map, drawing sheets, X-ray and Play.','#A23B52'),
+R('6.1.0',RELEASE_DATE+' · live','Builds from your documents, and keeps every version','Your AI reads the documents and StoreyBook builds from them. Changes go straight in, with a timeline to go back. Glass doors, options side by side. About 200 faults mended.',A,true)];
+return { accent: A, latest: '6.1.0, '+RELEASE_DATE, checks, code, rel };
 }
 }
 </script>
