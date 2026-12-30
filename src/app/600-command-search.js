@@ -1,5 +1,5 @@
 /* ================= command search (press S): type to find any tool, menu item, view, Details tab or library item, then Enter or click to use it ================= */
-/* a finger has no use for the keys, and needs a Close it can hit */{const st=document.createElement('style');st.textContent='html.touch .cmdk kbd,html.touch .cmdk-foot span{display:none}html.touch .cmdk-foot .btn{min-height:44px;min-width:64px}';document.head.appendChild(st)}
+/* a finger has no use for the keys, and needs a Close it can hit */{const st=document.createElement('style');st.textContent='html.touch .cmdk kbd,html.touch .cmdk-foot span{display:none}html.touch .cmdk-foot .btn{position:relative}html.touch .cmdk-foot .btn::after{content:"";position:absolute;inset:-7px -12px -7px -12px}';document.head.appendChild(st)}
 let cmdkItems=[],cmdkHits=[],cmdkAt=0;
 function cmdkBuild(){const out=[],seen=new Set();const lab=e=>(e.getAttribute('aria-label')||e.title||e.textContent||'').replace(/\s*\([^)]*\)\s*$/,'').replace(/\s+/g,' ').trim();
   /* the key beside a command is the one that works in the key set in use (audit X2: the list showed StoreyBook keys to people on SketchUp keys) */
