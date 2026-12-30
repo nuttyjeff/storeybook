@@ -129,7 +129,10 @@ if(process.argv.includes("--web")||HOOKS){
   if(!NOZIP&&!HOOKS){const zip=path.join(OUT,`storeybook-deploy-v${ver}.zip`);fs.rmSync(zip,{force:true});
   require('child_process').execSync(`cd ${dep} && zip -qr "${zip}" .`);console.log('  zip:',zip)}
 }else{
-  const out=head+lib+'\n'+app+'\n</body></html>\n';
+  /* one file for the outputs folder and for checks that open it from disk. The app's own script is made small as it is on the website, so that the file is under 10 MB (test/release/checks/build.mjs); the item library and
+     the libraries in head.html stay as they are, and so do the sample plan and the checks' hook */
+  const small=esbuild.transformSync(inner(app),{minify:true,target:'es2020',legalComments:'none',charset:'utf8'}).code.replace(/<\/(script)/gi,'<\\/$1');
+  const out=head+lib+'\n<script>'+small+'</script>\n\n</body></html>\n';
   const p=path.join(OUT,`StoreyBook v${ver}.html`);fs.writeFileSync(p,out);
-  console.log(`FILE build v${ver} ${(out.length/1048576).toFixed(2)} MB -> ${p}`);
+  console.log(`FILE build v${ver} ${(Buffer.byteLength(out)/1048576).toFixed(2)} MB -> ${p}`);
 }
