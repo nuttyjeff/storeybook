@@ -33,6 +33,7 @@ export async function run(){
       !!land&&iL>0&&iA>iL&&/\/landing\.\*\.js\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hd)&&sizes.index<=128&&/storeybook\.openStraightAway/.test(html)&&/navigator\.webdriver/.test(html)&&body.includes('texElementSubImage2D'),
       {landing:land,landingKB:lsz,indexKB:Math.round(sizes.index*10)/10}))}
   const dev=fs.readFileSync(path.join(OUT,`StoreyBook v${ver}.html`),'utf8');
+  /* 10 MB: what the other places this file is handed over to will take. Its app script is made small by build.js; the sample plan and the checks' hook are still in it */{const n=Buffer.byteLength(dev);R.push(row('b18','the single file is at most 10,000,000 bytes, with its sample plan and the checks\' hook in it',n<=10000000&&/osp-debug/.test(dev)&&/m-sample/.test(dev)&&/window\.__osp/.test(dev),{bytes:n}))}
   R.push(row('b11','the single file has no book: no loader, no landing script',!/landing\.[0-9a-f]{8}\.js|sbbk|storeybook\.forceBook/.test(dev)));
   /* the pill look (24 Dec 2026): six corner sizes, named in head.html, the table in docs/corners.md. A size written out by hand is refused, or the twenty there were come back. Allowed besides the
      names: --rc, a container's corner, and --r-logo, 0, 50% (a circle), inherit (the size of what it stands in) and 3 px (a colour key of 11 px). Every file is read: the list of files not yet moved is gone (25 Dec 2026) */
