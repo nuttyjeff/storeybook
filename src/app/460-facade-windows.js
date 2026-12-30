@@ -11,7 +11,7 @@ const facOpenKind=k=>/^(glass|fins|bands)$/.test(k)?1:k==='screen'||(k==='timber
 /* the facade at a point of the outline: that of the room there where it has one of its own (rs: those rooms), else the floor's. The skin and facGlassWins both ask here */
 const facKindAt=(rs,kind0)=>(x,y)=>{for(const r of rs)if(r.pts.some((q,i)=>segDist(x,y,q,r.pts[(i+1)%r.pts.length])<(r.garden||r.outdoor?120:220)))return r.facade+(+r.fcol>0&&FAC_COLS[+r.fcol]?'#'+ +r.fcol:+r.fwall>0?'#0':'')+(+r.fwall>0&&FAC_COLS[+r.fwall]?'#'+ +r.fwall:'');return kind0};
 /* the plan's own windows on a side whose outside is all glass (Full glass, Glass with fins). The wall they sit in is left out there, so their frames would hang in the glass: they are not drawn
-   in 3D, Walk, the Building view or on an elevation. They stay on the plan, in the file and in the counts, and show again under any other facade. Doors are drawn. S.objs is the floor l; pl: its outline.
+   in 3D, Walk, the Building view or on an elevation. They are not counted either (472-takeoff.js). They stay on the plan and in the file, and show again under any other facade. Doors are drawn. S.objs is the floor l; pl: its outline.
    Gives the ids */
 const facAllGlass=k=>/^(glass|fins)(#|$)/.test(String(k));
 function facGlassWins(b,l,pl,is){is=is||facAllGlass;const out=new Set();if(!b||!l)return out;const fk=facadeAt(b,l),rs=S.objs.filter(r=>r.t==='room'&&r.pts&&FACADES.some(f=>f[0]===r.facade));if(!is(fk)&&!rs.some(r=>is(r.facade)))return out;
