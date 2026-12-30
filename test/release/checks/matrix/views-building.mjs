@@ -107,10 +107,16 @@ async function suite(b,kind){
   const press=async(sel,via,blk)=>{await ev(pg,()=>window.__osp.toastOff());const q=await g(sel,blk);if(!q)throw new Error('no control '+sel);if(q.hidden)throw new Error('control hidden '+sel+' ('+q.why+')');if(!q.ok)throw new Error(`control ${sel} at ${Math.round(q.x)},${Math.round(q.y)} is covered by ${q.by}`);await (via||I.tap)(q.x,q.y);await sleep(120)};
   const shown=async sel=>{const q=await g(sel);return !!q&&!q.hidden};
   const pick=async(sel,val)=>{await ev(pg,()=>window.__osp.toastOff());const q=await g(sel);if(!q||q.hidden)throw new Error('select hidden '+sel+(q?' ('+q.why+')':''));await pg.selectOption(sel,val);await sleep(150)};
-  const typeInto=async(sel,val)=>{const q=await g(sel,'center');if(!q||q.hidden)throw new Error('field hidden '+sel+(q?' ('+q.why+')':''));
+  const typeInto=async(sel,val)=>{
+    /* phone: while a field has the cursor the bottom bar steps aside and the panel is taller. The bar comes back up to half a second after an applied number has redrawn the panel, and every field
+       moves by the height of the bar (6.0.0 too). A person sees that and then aims, so the place to tap is read once it is over */
+    if(phone)await wait(()=>!document.documentElement.classList.contains('kbd')||document.activeElement&&document.activeElement.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,[contenteditable=true]'));
+    const q=await g(sel,'center');if(!q||q.hidden)throw new Error('field hidden '+sel+(q?' ('+q.why+')':''));
     /* touch shells put − / + steppers on number fields: tap the part of the field that is the field */
     const pt=await ev(pg,sel=>{const e=document.querySelector(sel);const r=e.getBoundingClientRect();for(const fy of [.5,.35,.65])for(let fx=.5;fx>0.04;fx-=.08){for(const f of [fx,1-fx]){const x=r.left+r.width*f,y=r.top+r.height*fy;if(document.elementFromPoint(x,y)===e)return [x,y]}}return null},sel);
-    if(!pt)throw new Error('field '+sel+' covered by '+q.by);await I.tap(pt[0],pt[1]);await pg.keyboard.press('Control+a');await pg.keyboard.type(String(val));await sleep(80)};
+    if(!pt)throw new Error('field '+sel+' covered by '+q.by);await I.tap(pt[0],pt[1]);
+    /* a tap that does not put the cursor in the field is a failure that says so: the number would be typed into whatever has it */
+    await wait(s=>document.activeElement===document.querySelector(s),sel).catch(()=>{throw new Error('the tap did not put the cursor in '+sel)});await pg.keyboard.press('Control+a');await pg.keyboard.type(String(val));await sleep(80)};
   /* software GL under load: a real frame costs seconds, so ordinary frames only refresh the matrices raycasting and projection read;
      the CCTV point-of-view camera still renders real pixels */
   const stub3D=()=>ev(pg,()=>{const T=window.__osp.T3();if(!T||T.__stub)return;T.__real=T.renderer.render.bind(T.renderer);T.renderer.render=(sc,c)=>{if(c&&c===T.povCam)return T.__real(sc,c);sc.updateMatrixWorld();c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert()};T.__stub=true});
@@ -231,11 +237,12 @@ async function suite(b,kind){
     const on=await ev(pg,()=>window.__osp.WALK.on);await walkExit();const s=await ev(pg,()=>({walk:window.__osp.WALK.on,hud:document.querySelector('#walk-hud').hidden,joy:document.querySelector('#joy').hidden,orbit:window.__osp.T3().controls.enabled,lbl:document.querySelector('#v3-walk').textContent}));
     return {pass:on&&!s.walk&&s.hud&&s.joy&&s.orbit&&s.lbl==='Walk',detail:s}});
   // mutation: app.js:3538 walkInteract no longer toggles ds.open → FAIL confirmed
-  await chk(s2,'D4','door',kind==='d'?'Walk: E closes the door in front of you and E opens it again':'Walk: tapping the view closes the door in front of you, tapping again opens it',async()=>{await reset();const dp=await H(pg,h=>h.doorPlan());if(!dp)return {pass:false,detail:'no door with floor in front'};
+  /* doors start shut since 29 Dec 2026 (owner): before, this check wanted them open first */
+  await chk(s2,'D4','door',kind==='d'?'Walk: the door in front of you is shut, E opens it and E shuts it again':'Walk: the door in front of you is shut, tapping the view opens it, tapping again shuts it',async()=>{await reset();const dp=await H(pg,h=>h.doorPlan());if(!dp)return {pass:false,detail:'no door with floor in front'};
     await walkEnter(dp.s,dp.d);await sleep(500);await ev(pg,()=>{window.__pt=[];['pointerdown','pointerup','pointercancel'].forEach(k=>document.querySelector('#v3c').addEventListener(k,e=>window.__pt.push(k[7]+':'+Math.round(e.clientX)+','+Math.round(e.clientY)+':'+Math.round(performance.now())+':'+!!document.pointerLockElement+':'+window.__osp.WALK.on),true))});const tgt=await ev(pg,()=>{const t=window.__osp.walkTarget();return t&&t.id});const ds0=await ev(pg,id=>{const d=window.__osp.T3().doorState[id];return d?d.open:'unset'},dp.id);
     const act=async()=>{if(kind==='d'){await pg.keyboard.press('e')}else{const r=await ev(pg,()=>{const b=document.querySelector('#v3c').getBoundingClientRect();return [b.left+b.width*0.6,b.top+b.height*0.45]});await I.fin.T('touchStart',[[r[0],r[1]]]);await I.fin.T('touchEnd',[])}await sleep(250)};
     await act();const t1=await ev(pg,()=>{const t=document.querySelector('#toast');return t&&!t.hidden?t.textContent:''});const ds1=await ev(pg,id=>{const d=window.__osp.T3().doorState[id];return d?d.open:'unset'},dp.id);await act();const ds2=await ev(pg,id=>{const d=window.__osp.T3().doorState[id];return d?d.open:'unset'},dp.id);await walkExit();
-    return {pass:tgt===dp.id&&ds0!==false&&ds1===false&&ds2===true,detail:{target:tgt===dp.id,before:ds0,afterFirst:ds1,afterSecond:ds2,ptr:await ev(pg,()=>window.__pt),toast1:t1}}});
+    return {pass:tgt===dp.id&&ds0!==true&&ds1===true&&ds2===false,detail:{target:tgt===dp.id,before:ds0,afterFirst:ds1,afterSecond:ds2,ptr:await ev(pg,()=>window.__pt),toast1:t1}}});
   // mutation: app.js:3601 rideLift no longer calls switchFloor (desktop); touch setups red on the real build → FAIL confirmed
   await chk(s2,'D4','lift',kind==='d'?'Walk: inside a lift, PageUp rides to the floor above':'Walk: inside a lift, an on-screen control rides to the floor above',async()=>{await reset();
     const fs=await H(pg,h=>h.freeSpots(1));if(!fs)return {pass:false,detail:'no free spot outside the rooms'};const spot=fs[0];

@@ -38,7 +38,7 @@ const exampleRun=o=>safe(async(_,d,H)=>{const srv=await serveDeploy();const ctx=
    await pg.evaluate(()=>{const c=document.querySelector('#ai-tabs [data-prov="claude"]');if(c)c.click();const t=document.querySelector('#ai-in');t.value='add a floor';t.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#ai-send').click()});await w(pg,1500);
    d.said=await pg.evaluate(()=>/passcode/i.test(document.querySelector('#ai-panel').textContent));d.net=net.slice();
    net.length=0;await pg.goto(srv.url+'/',{waitUntil:'load'});await pg.waitForFunction(()=>document.querySelector('#pname')&&/changed/.test(document.querySelector('#pname').value),null,{timeout:15000});d.kept=true;await w(pg,800);d.net2=net.filter(x=>!/^GET /.test(x)||/\/api\//.test(x));d.errs=errs.slice(0,3);
-   const out=d.net.filter(x=>!/^GET \/(vendor|version\.json|fonts|icons|assets|img)/.test(x));d.out=out;
+   /* the app's own files; its parts come a few seconds after the page (docs/parts.md) */const out=d.net.filter(x=>!/^GET \/(vendor|parts\/[a-z]+\.[0-9a-f]{8}\.js|version\.json|fonts|icons|assets|img)/.test(x));d.out=out;
    return d.btn.h>=44&&d.btn.on&&d.open.card&&d.open.bld&&!d.open.pass&&!d.open.ai&&d.plan.n>300&&d.plan.floors===7&&!d.plan.clash&&d.said&&!out.length&&!d.net2.length&&!errs.length}finally{await ctx.close();srv.close()}});
 /* an AI answer, given by hand (no AI is called), and a press on Accept by finger or mouse in the assistant's own window */
 const FOLD=JSON.stringify({reply:'A test office.',commands:[{do:'room',name:'Office',x:0,y:0,w:9000,h:6000}]});
@@ -87,6 +87,7 @@ const askBldRun=(phone,W,furn,all)=>safe(async(pg,d)=>{pg.on('dialog',x=>x.accep
 /* the largest test tower is never asked about, whatever Building shows */
 const tower3Run=safe(async(pg,d)=>{const tw=await ev(pg,MAKE,20);await ev(pg,t=>window.__osp.openPlanText(t,'tower.json'),tw.txt);await w(pg,400);d.n=await ev(pg,()=>window.__osp.planPieces(JSON.parse(window.__osp.planJSON())).n);d.r={};for(const [k,q]of[['v3d','#v3d'],['bld','#vbld'],['all','']]){await ev(pg,q=>{if(q)document.querySelector(q).click();else{const e=document.querySelector('#v3-furn');e.value='all';e.dispatchEvent(new Event('change'))}},q);await pg.waitForFunction(()=>window.__osp.is3D(),null,{timeout:30000});await w(pg,1500);d.r[k]=await ev(pg,()=>[window.__osp.is3D(),!(document.querySelector('#d3-ask')||{hidden:true}).hidden,document.querySelector('#v3-furn').value])}
   return d.n>11000&&Object.values(d.r).every(x=>x[0]&&!x[1])&&d.r.all[2]==='all'&&!pg.errs.length});
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:[sp]-ai-fold)$/;
 export const checks=[
 {id:'s-csp-app',name:'The web build runs under its Content-Security-Policy: no violation while a PDF is loaded, 3D and Building view open, a picture is exported, and the assistant talks to Ollama on this computer; script written into the page does not run; the policy allows no eval and no inline script',
  open:false,timeout:180000,

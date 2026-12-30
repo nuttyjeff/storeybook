@@ -403,6 +403,10 @@ function detectDoors(walls,bin,W,H,ps,D){
       consider(arc(Ah,u,n,g),{type:'single',hinge:'p0',n});
       consider(arc(Bh,[-u[0],-u[1]],n,g),{type:'single',hinge:'p1',n});
       if(g>=1100){const sc=(arc(Ah,u,n,g/2)+arc(Bh,[-u[0],-u[1]],n,g/2))/2;consider(sc+0.02,{type:'double',n})}}));
+    /* no swing: two leaves that slide past each other, each a thin line or box over its own half of the gap, one in front of the other. A window's lines run the whole way, and a plain gap has none */
+    if((!best||best.sc<0.55)&&g>=900){const px=(x,y)=>{const X=Math.round(x/ps),Y=Math.round(y/ps);return X>=0&&Y>=0&&X<W&&Y<H&&!!bin[Y*W+X]},A=P(op.p0),n=nrm[0],row=v=>{let a=0,b=0,m=0;for(let i=0;i<40;i++){const t=0.04+0.92*i/39,s=px(A[0]+u[0]*t*g+n[0]*v,A[1]+u[1]*t*g+n[1]*v);if(t<0.42)a+=s;else if(t>0.58)b+=s;else m+=s}return[a/17,b/17]};
+      const Lf=[],Rt=[];for(let v=-op.t/2-30;v<=op.t/2+30;v+=Math.max(4,ps/2)){const q=row(v);if(q[0]>=0.85&&q[1]<=0.15)Lf.push(v);if(q[1]>=0.85&&q[0]<=0.15)Rt.push(v)}
+      if(Lf.length&&Rt.length&&Math.abs(Lf.reduce((a,v)=>a+v,0)/Lf.length-Rt.reduce((a,v)=>a+v,0)/Rt.length)>=15)best={sc:0.6,type:'sliding',n}}
     if(!best||best.sc<0.55)return;
     out.push(Object.assign({},op,best,{w:g,cx:(P(op.p0)[0]+P(op.p1)[0])/2,cy:(P(op.p0)[1]+P(op.p1)[1])/2,u}));
   });
@@ -417,7 +421,7 @@ function doorFromDetect(dd,ox,oy){
   const t=r*Math.PI/180,ey=[-Math.sin(t),Math.cos(t)];
   if(ey[0]*dd.n[0]+ey[1]*dd.n[1]<0){r+=180;flip=dd.type==='single'}
   const o=itemFromLib(li,Math.round(ox+dd.cx),Math.round(oy+dd.cy),((r%360)+360)%360);
-  o.w=Math.round(dd.w);o.d=Math.max(50,Math.round(dd.t));o.cf=0;o.flip=flip;o.det=true;return o;
+  o.w=Math.round(dd.w);o.d=Math.max(50,Math.round(dd.t));if(dd.type==='sliding')doorMake(o,'sliding_double',Math.max(DOOR_KIND.sliding_double.lo,o.w),false),o.w=Math.round(dd.w);o.cf=0;o.flip=flip;o.det=true;return o;
 }
 /* ink mask: darker than the local background. The background is read per block (bright percentile) so grey scan paper,
    unevenly lit photos and anti-aliased hairlines all read the same way; soft:true also takes light-grey fills */

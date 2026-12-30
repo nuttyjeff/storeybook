@@ -21,6 +21,7 @@ function exportDXF(){syncFloorOut(S);
     else if(o.t==='room'){poly(o.pts,'ROOMS',true);const c=centroid(o.pts),a=Math.abs(polyArea(o.pts))/1e6;TXT(c[0],c[1]-200,300,o.name||'Room','ROOM-TEXT',0,true);TXT(c[0],c[1]+200,250,a.toFixed(1)+' sqm','ROOM-TEXT',0,true)}
     else if(isCol(o)){if(ROUND_SHAPES.includes(o.shape))CIRC(o.x,o.y,o.w/2,'COLUMNS');else poly(toW(o,bodyLocal(o)[0]),'COLUMNS',true)}
     else if(isBeam(o)){poly(svcCcItemPoly(o),'BEAMS',true);TXT(o.x,o.y,150,beamText(o),'BEAMS',o.r||0,true)}
+    else if(isDoorItem(o))doorDxf(o,poly);/* its frame, its leaves and its swing: 496-openings.js */
     else if(isOpening(o)){const p=toW(o,[[-o.w/2,0],[o.w/2,0]]);L(p[0][0],p[0][1],p[1][0],p[1][1],o.cat==='Window'?'WINDOWS':'DOORS')}
     else if(shDxfObj(o,{L,poly,TXT,CIRC}));/* services, their equipment and beams: 479-sheets-3-cad.js */
     else if(isCore(o))bodyLocal(o).forEach(pp=>poly(toW(o,pp),'CORES',true));

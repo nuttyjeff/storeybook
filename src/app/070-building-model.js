@@ -21,7 +21,7 @@ function coresLeave(b,l,own){const L=b.levels,moved=[],gone=[];(b.cores||[]).for
     const i=L.indexOf(l),n=(i===lo?L[i+1]:L[i-1]).id;if(c.from===l.id)c.from=n;if(c.to===l.id)c.to=n;moved.push([c,n]);(own||[]).forEach(o=>{if(o.id===c.id){o.from=c.from;o.to=c.to}})});
   b.cores=(b.cores||[]).filter(c=>!gone.includes(c));return{moved,gone}}
 const groundI=b=>Math.max(0,b.levels.findIndex(l=>l.kind!=='B'));
-const coreOn=(b,c,i)=>{if(isSite(c))return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
+const coreOn=(b,c,i)=>{if(isSite(c))/* a floor's own site things are never among the cores (isBldObj) */return i===groundI(b);const[lo,hi]=coreRange(b,c);return i>=lo&&i<=hi};
 /* does the core carry on upward from this floor (stairs to the roof from the top floor; a pitched roof covers the way out) */
 const coreUp=(b,c,i)=>{const[lo,hi]=coreRange(b,c);return i<hi||(c.shape==='stair'&&c.roof!==false&&i===b.levels.length-1&&hi===i&&!roofPitched(roofOf(b)))};
 const coresOn=(b,i)=>(b.cores||[]).filter(c=>coreOn(b,c,i));
@@ -35,20 +35,21 @@ function slabAbove(bld,i){const l=bld.levels[i],n=bld.levels[i+1];if(l.slab!=nul
 function levelStack(bld){const L=bld.levels,out=[],i1=L.findIndex(l=>l.kind!=='B');const row=i=>{const l=L[i],c=lvVal(bld,l,'ceiling'),v=lvVal(bld,l,'void'),sl=slabAbove(bld,i);return{ceiling:c,void:v,slab:sl,ftf:c+v+sl}};
   let z=0;if(i1>=0)for(let i=i1;i<L.length;i++){const r=row(i);r.ffl=z;out[i]=r;z+=r.ftf}
   z=0;for(let i=(i1<0?L.length:i1)-1;i>=0;i--){const r=row(i);z-=r.ftf;r.ffl=z;out[i]=r}return out}
+/* while a part of the open floor is drawn S.objs holds that part only, and must not be stored for the floor (496-room-height.js, 496-this-home.js) */var FLOOR_PART=0;
 /* active floor -> building (never changes the objects being edited) */
-function syncFloorOut(plan){if(!plan)return;if(roofMode&&plan===S){saveRoof();return}ensureBld(plan);const b=plan.bld,l=bldLevel(plan),base=[],fit=[],cores=[];(plan.objs||[]).forEach(o=>(isBldObj(o)?cores:isBaseObj(o)?base:fit).push(o));
+function syncFloorOut(plan){if(!plan||FLOOR_PART&&plan===S)return;if(roofMode&&plan===S){saveRoof();return}ensureBld(plan);const b=plan.bld,l=bldLevel(plan),base=[],fit=[],cores=[];(plan.objs||[]).forEach(o=>(isBldObj(o)?cores:isBaseObj(o)?base:fit).push(o));
   const li=b.levels.indexOf(l);b.cores=(b.cores||[]).filter(c=>!coreOn(b,c,li)&&!cores.some(x=>x.id===c.id)).concat(cores);
   if(l.unique){l.base=base}else{const prev=new Map((b.typical||[]).map(o=>[o.id,o]));const nm={};
     b.typical=base.map(o=>{if(o.t!=='room')return o;const t=prev.get(o.id);if(t&&o.name!==t.name){nm[o.id]=o.name;return Object.assign({},o,{name:t.name})}/* a copy, never the room being edited: a name is each floor's own, and typed into the shared room itself it became the name on every floor (25 Dec 2026) */return Object.assign({},o)});l.names=nm}
-  l.fit=fit}
+  l.fit=fitsOut(b,l,fit)}
 /* the name a room gets when it is drawn, until a person names it. That first name goes to every floor that shares the room and has no name of its own for it: the others would be left with "Room 5".
    Returns the shared room to name with it, or null; any later name is this floor's own */
 const rmUnnamed=n=>/^(Room( \d+)?|Round room|\d+-sided room)$/.test(n||'');
 function rmFirst(plan,o){const b=plan.bld,t=b&&!bldLevel(plan).unique&&rmUnnamed(o.name)&&(b.typical||[]).find(x=>x.id===o.id);return t&&t.name===o.name?t:null}
 /* building -> active floor */
-function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});plan.objs=base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
+function syncFloorIn(plan){ensureBld(plan);const b=plan.bld,l=bldLevel(plan);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});plan.objs=base.concat(clone(coresOn(b,b.levels.indexOf(l))),fitAll(b,l))}
 /* the active floor's stored objects, rebuilt without touching plan.objs (used while roof mode holds roof plant in plan.objs) */
-function activeStored(){const b=S.bld,l=bldLevel(S);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),l.fit||[])}
+function activeStored(){const b=S.bld,l=bldLevel(S);const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});return base.concat(clone(coresOn(b,b.levels.indexOf(l))),fitAll(b,l))}
 
 let LIB;const libNotes=[];
 try{LIB=libFromCSV(store.get('osk-lib')||libBuiltIn())}catch(e){LIB=libFromCSV(libBuiltIn())}

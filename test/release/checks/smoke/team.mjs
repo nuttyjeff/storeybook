@@ -20,6 +20,7 @@ const startTeam=async(pg,between)=>{await ev(pg,()=>document.querySelector('[dat
 const openTeam=async pg=>{await ev(pg,()=>{document.querySelector('#b-more').click()});await pg.click('#m-team');await pg.waitForSelector('#team-modal:not([hidden]) #team-ask')};
 const wait=async(pg,f,ms=30000)=>{const t=Date.now();while(Date.now()-t<ms){if(await ev(pg,f))return true;await sleep(60)}return false};
 const T=(id,name,run,x)=>Object.assign({id:'s-team-'+id,name:'Design team: '+name,run:async pg=>{await ev(pg,STUB);return run(pg)}},x||{});
+/* these press Accept or watch a change that waits: "Ask me before AI changes" is on. Without it: ai-now-more.mjs */export const askOn=/^(?:s-team-(?:auto|phone))$/;
 export const checks=[
 T('order','stage 1 then stage 2; the four services disciplines go as one wave from the same plan, and are merged in the fixed order whatever order they were registered in',async pg=>{const d=await ev(pg,async()=>{const{S,go}=window.__t;const at=[];let applied=0;
   const r=await go([S('cost.plan'),S('elec.tray',['struct.grid']),S('fire.main'),S('plumb.stack'),S('mech.ducts',['arch.core']),S('struct.grid',['arch.core']),S('arch.core'),S('mech.detail',['mech.ducts'],2),S('arch.detail',[],2)],{},{plan:s=>{at.push([s.id,applied]);return{cmds:[{do:'x',id:s.id}]}},apply:(d,c)=>{applied++;window.__o=(window.__o||[]).concat(c.map(k=>k.id));return{n:1}}});return{order:window.__o,at,status:r.run.status}});

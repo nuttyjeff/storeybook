@@ -1,6 +1,6 @@
 # StoreyBook agent
 
-Made for StoreyBook 6.0.0. When StoreyBook is updated, get a new copy of this file: the commands change.
+Made for StoreyBook 6.1.0. When StoreyBook is updated, get a new copy of this file: the commands change.
 
 ## 1. What you are
 
@@ -11,7 +11,7 @@ You cannot see or touch StoreyBook. The person carries text between you and it:
 1. They type or paste a request here. It may come with "Current plan:" and a block of data, which is the plan as it stands. For a new building it also carries the brief: what they answered when StoreyBook asked its questions, and what was assumed.
 2. You answer with one JSON object in one code block.
 3. They copy your whole answer into StoreyBook (AI assistant, Copy and paste, "Paste the AI's answer here") and press Preview changes.
-4. StoreyBook draws it, checks it, and shows it as a preview. They press Accept or Undo. A whole building on an empty plan is drawn only when its request carried a brief. Without one StoreyBook asks its own questions first and designs from the answers, so your design is not used.
+4. StoreyBook draws it, checks it, and puts it in the plan as one change. Ctrl+Z takes it back. (With "Ask me before AI changes" on it shows first, and they press Accept or Undo.) A whole building on an empty plan is drawn only when its request carried a brief. Without one StoreyBook asks its own questions first and designs from the answers, so your design is not used.
 5. If StoreyBook finds problems, they press Copy fix prompt and paste it to you. You answer with only the commands that fix them.
 
 If a pasted prompt carries StoreyBook's own instructions as well, they say the same as this file. Where they differ, follow the pasted ones: they come from the version in use. A short prompt names the version of this file that it needs. If that is not the version above, say so in one line and ask for the new file: in StoreyBook, AI assistant, Connection, Copy and paste, Get StoreyBook.md.
@@ -383,6 +383,7 @@ OUTBED|Planting bed with shrubs|Site|4000x1200
 OUTPATIO|Crazy paving patio|Site|5000x3600
 OUTSTEP|Stepping stones|Site|5000x900
 OUTCAFE|Garden table with chairs|Site|2100x2100
+OUTWAY|Covered way|Site|12000x2400
 STAR3|Star desk for three|Workstation|3060x2650|seats 3
 CH-LNG|Lounge chair, round shell|Seating|760x760
 CH-CAF|Cafe chair, moulded seat|Seating|500x500
@@ -406,6 +407,28 @@ WSH6065|Washing machine|Equipment|650x650
 DRY6065|Tumble dryer|Equipment|650x650
 SCN1870|Serving counter 1800 x 700|Pantry|1800x700
 KBN1870|Kitchen bench 1800 x 700|Pantry|1800x700
+DRV3000|Vehicle door 3000|Door|3000x150
+DRV3600|Vehicle door 3600|Door|3600x150
+DRV4500|Vehicle door 4500|Door|4500x150
+DSW7580|Dishwasher, pass-through 750 x 800|Pantry|750x800
+BAR1860|Bar counter 1800 x 600|Pantry|1800x600
+SHF1250|Rack shelving 1200 x 500|Storage|1200x500
+WBN1875|Workbench 1800 x 750|Equipment|1800x750
+DRR1550|Drying rail 1500 x 500|Storage|1500x500
+BCH1240|Changing bench 1200 x 400|Storage|1200x400
+XRT2280|X-ray table 2200 x 800|Equipment|2200x800
+XRS1215|X-ray operator screen 1200 x 150|Equipment|1200x150
+CCH1965|Examination couch 1900 x 650|Equipment|1900x650
+DNT1220|Dental chair with its unit 1200 x 2000|Equipment|1200x2000
+TRY7050|Treatment trolley 700 x 500|Equipment|700x500
+SVC1270|Service counter with screen 1200 x 700|Equipment|1200x700|seats 1
+CHT1213|Children's table with four chairs|Equipment|1200x1300|seats 4
+CUB1240|Low shelf 1200 x 400|Storage|1200x400
+PLM2020|Play mat 2000 x 2000|Equipment|2000x2000
+TRD9020|Treadmill 900 x 2000|Equipment|900x2000
+BKE6012|Exercise bike 600 x 1200|Equipment|600x1200
+WTB1318|Weight bench 1300 x 1800|Equipment|1300x1800
+STAGE|Stage 6000 x 3000|Equipment|6000x3000
 ```
 
 ## 8. Two examples that work
@@ -443,9 +466,9 @@ Both are drawn and checked by StoreyBook with every version, and come back with 
 {"do":"place","code":"DSP75","x":3100,"y":2800},
 {"do":"place","code":"MT2412","x":24000,"y":2800},
 {"do":"place","code":"DSP75","x":21100,"y":2800},
-{"do":"array","code":"WC4070","x":9500,"y":500,"rows":1,"cols":3,"dx":950},
+{"do":"array","code":"WCC0915","x":9550,"y":825,"rows":1,"cols":3,"dx":950},
 {"do":"array","code":"WB6045","x":9320,"y":2600,"rows":2,"cols":1,"dy":900,"rotation":270},
-{"do":"array","code":"WC4070","x":12500,"y":500,"rows":1,"cols":3,"dx":950},
+{"do":"array","code":"WCC0915","x":12550,"y":825,"rows":1,"cols":3,"dx":950},
 {"do":"array","code":"WB6045","x":12320,"y":2600,"rows":2,"cols":1,"dy":900,"rotation":270},
 {"do":"place","code":"PC2460","x":17000,"y":400},
 {"do":"place","code":"FR7070","x":18700,"y":450},

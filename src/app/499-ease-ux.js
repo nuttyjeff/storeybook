@@ -14,8 +14,8 @@ function uxClear(){const vis=e=>!!e&&!e.hidden&&e.getClientRects().length>0,set=
     const A=(win?[[l0,Math.min(r0,win.left-12)],[Math.max(l0,win.right+12),r0]]:[[l0,r0]]).sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]))[0],w=Math.max(160,A[1]-A[0]);set(el,'maxWidth',Math.floor(w)+'px');
     if(mid)set(el,'left',Math.round(A[0]+w/2-m.left)+'px');else{set(el,'transform','none');const bw=Math.min(el.getBoundingClientRect().width,w);set(el,'left',Math.round(A[0]+(w-bw)/2-m.left)+'px')}};
   /* a short window (a laptop, while a preview waits): the choice of AI gives its room to the reply and the box to type in, or Send fell off the foot */if(pw){const on=!!win&&!!AI.pending&&win.height<560;if(pw.classList.contains('ai-short')!==on)pw.classList.toggle('ai-short',on)}
-  const ab=$('#ai-bar');if(ab){set(ab,'top','');ab.classList.toggle('in3d',ph&&is3D)}clear(ab,false);
-  if(is3D&&vis(ab)){const m=$('#main').getBoundingClientRect(),b=ab.getBoundingClientRect(),h=b.height;let top=b.top;['#v3 .v3bar','#sun-bar'].forEach(q=>{const e=$(q);if(!vis(e))return;const z=e.getBoundingClientRect();if(z.right>b.left&&z.left<b.right&&z.bottom>top&&z.top<top+h&&z.bottom<m.top+m.height/2)top=z.bottom+6});if(top>b.top)set(ab,'top',Math.round(top-m.top)+'px')}
+  /* the preview's bar, or the one that says what an AI did (694) */for(const ab of[$('#ai-bar'),$('#ai-did')]){if(ab){set(ab,'top','');ab.classList.toggle('in3d',ph&&is3D)}clear(ab,false);
+  if(is3D&&vis(ab)){const m=$('#main').getBoundingClientRect(),b=ab.getBoundingClientRect(),h=b.height;let top=b.top;['#v3 .v3bar','#sun-bar'].forEach(q=>{const e=$(q);if(!vis(e))return;const z=e.getBoundingClientRect();if(z.right>b.left&&z.left<b.right&&z.bottom>top&&z.top<top+h&&z.bottom<m.top+m.height/2)top=z.bottom+6});if(top>b.top)set(ab,'top',Math.round(top-m.top)+'px')}}
   clear($('#toast'),true);
   const lg=$('#cmp-legend');if(lg){set(lg,'right','');if(!ph)clear(lg,true);else{set(lg,'left','');set(lg,'maxWidth','');if(vis(lg)&&vis(dot)){const r=lg.getBoundingClientRect(),d=dot.getBoundingClientRect();if(over(r,d))set(lg,'right',Math.round(innerWidth-d.left+8)+'px')}}}}
 /* run when any of them changes, and again once the assistant's window has finished growing out of its bubble (about half a second): while it grows it is smaller than it will be */
@@ -40,7 +40,7 @@ setTimeout(()=>{const fb=$('#b-floor');if(!fb||!window.ResizeObserver)return;con
    example's own message, which says where Plan and 3D are). It waits at most 20 s; a newer message on screen by then is not replaced either */
 function toastSoon(m){const t=$('#toast');let n=0;const f=()=>{if(!t||t.hidden)return toast(m);if(++n<40)setTimeout(f,500)};f()}
 {const st=document.createElement('style');st.textContent=`
-@media (max-width:820px),(pointer:coarse) and (max-height:500px){#ai-bar.in3d{left:8px;right:8px;transform:none;max-width:none}#ai-bar.in3d>span{flex:1 1 92px;min-width:0}}
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){:is(#ai-bar,#ai-did).in3d{left:8px;right:8px;transform:none;max-width:none}:is(#ai-bar,#ai-did).in3d>span{flex:1 1 92px;min-width:0}}
 /* each colour stays with its word when the comparison key wraps on a narrow screen (the orange square stood at the end of one line, "changed" on the next) */
 .cmp-legend .cmp-k{white-space:nowrap;display:inline-flex;align-items:center;gap:inherit}
 /* touch: Exit walk stands at the end of the 3D bar and stays in sight while the rest of the bar scrolls (it was cut off on a phone and out of sight on an iPad, where there is no Esc) */

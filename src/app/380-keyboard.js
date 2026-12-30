@@ -14,7 +14,7 @@ document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   const mod=e.ctrlKey||e.metaKey;const k=e.key.toLowerCase();
   /* Esc closes the dialog in front, from anywhere including inside one of its fields, and before it closes the AI panel behind it */
-  if(e.key==='Escape'&&!($('#cmdk')&&!$('#cmdk').hidden)){const m=['d3-ask','tut-menu','su-mats','su-outliner','su-modal','axes-modal','tpl-modal','campus-modal','prog-modal','arch-modal','sheets-modal','keys-modal','snap-modal','plans-modal','guide-modal','mig-modal'].map(i=>document.getElementById(i)).find(x=>x&&!x.hidden);if(m){if(m.id==='su-modal')suSheetShut(m);if(m.id==='d3-ask')d3Done(false);m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false;e.preventDefault();return}
+  if(e.key==='Escape'&&!($('#cmdk')&&!$('#cmdk').hidden)){const m=['kit-modal','d3-ask','tut-menu','su-mats','su-outliner','su-modal','cf-modal','axes-modal','tpl-modal','campus-modal','prog-modal','arch-modal','sheets-modal','keys-modal','snap-modal','plans-modal','guide-modal','mig-modal'].map(i=>document.getElementById(i)).find(x=>x&&!x.hidden);if(m){if(m.id==='su-modal')suSheetShut(m);if(m.id==='kit-modal')KITX.kskClose();if(m.id==='d3-ask')d3Done(false);m.hidden=true;if(m.id==='campus-modal')CAMP.adding=false;e.preventDefault();return}
     /* any other dialog knows how to close itself; its own Esc only hears the key while the focus is inside it */const f=dlgFront();if(f&&!f.contains(e.target)){f.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));e.preventDefault();return}}
   /* a dialog is in front: the plan behind it takes no keys (Delete used to remove the selection). Esc still closes the dialog, ? still toggles Shortcuts, and typing in the dialog's own fields is left alone */
   if(e.key!=='Escape'&&e.key!=='?'&&e.key!=='Tab'&&!(mod&&k==='s')&&dlgFront()){if(!typing&&!e.target.closest('#campus-map')&&!(mod&&k==='c'&&String(getSelection()))&&(e.key==='Delete'||e.key==='Backspace'||mod))e.preventDefault();return}
@@ -97,7 +97,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){escapeAction();return}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteAction();return}
   if(k==='x'&&carpFlipKey())return;
-  if(k==='x'){if(tool==='place'&&placeLib&&/^door/.test(placeLib.shape)){if(e.shiftKey){placeRot=(placeRot+180)%360;if(placeLib.shape==='door')placeFlip=!placeFlip}else if(placeLib.shape==='door')placeFlip=!placeFlip;drawOverlay();return}if(applyDoorFlip(e.shiftKey))return}
+  if(k==='x'){if(tool==='place'&&placeLib&&/^door/.test(placeLib.shape)){if(e.shiftKey){placeRot=(placeRot+180)%360;if(canFlip(placeLib))placeFlip=!placeFlip}else if(canFlip(placeLib))placeFlip=!placeFlip;drawOverlay();return}if(applyDoorFlip(e.shiftKey))return}
   if(k==='r'){rotateSel(e.shiftKey?-90:90);return}
   if(k==='q'){openAddFurniture();return}
   if(k==='c'&&!mod&&!WALK.on){if(is3D)set3D(false);setRCP(!P.rcp);return}

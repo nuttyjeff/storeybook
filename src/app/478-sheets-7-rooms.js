@@ -27,7 +27,7 @@ const rnNote=fs2=>fs2.length>1?`Room numbers are those of ${fs2[0].name}. On the
 const FS_PART=[['f','Floor'],['w','Walls'],['c','Ceiling'],['s','Skirting']];
 /* STARTING VALUES of this app by the kind of room its name says: one place, to be changed here */
 const FS_START=[[/toilet|washroom|\bwcs?\b|shower|bath|ablution/i,['Tiles','Tiles','Painted board','Tiles']],[/\blifts?\b(?! lobby)|shaft|riser/i,['No finish','No finish','No finish','None']],[/stair/i,['Cement screed','Paint','Paint','Cement screed']],
-  [/server|data|comms|\bmdf\b|\bidf\b/i,['Vinyl, anti-static','Paint','Mineral fibre tiles','Vinyl']],[/plant|m&e|\bahu\b|pump|tank|switch|electrical|generator|store|storage|refuse|bin |car ?park|loading/i,['Concrete, sealed','Paint','Paint','None']],
+  [/server(?!y)|data|comms|\bmdf\b|\bidf\b/i,['Vinyl, anti-static','Paint','Mineral fibre tiles','Vinyl']],[/plant|m&e|\bahu\b|pump|tank|switch|electrical|generator|store|storage|refuse|bin |car ?park|loading/i,['Concrete, sealed','Paint','Paint','None']],
   [/pantry|kitchen|cookhouse|canteen/i,['Tiles','Paint, tiles above the counter','Painted board','Tiles']],[/lobby|reception|corridor|entrance|waiting|passage/i,['Tiles','Paint','Painted board','Tiles']],[/terrace|garden|balcony|roof|deck/i,['Tiles, outdoor','Paint','Paint','None']],
   [/office|meeting|conference|board ?room|discussion|director|manager|training|class|quiet|focus|library|huddle|desk/i,['Carpet tiles','Paint','Mineral fibre tiles','Timber, painted']],[/.*/,['Vinyl','Paint','Painted board','Vinyl']]];
 const fsTxt=t=>String(t==null?'':t).replace(/[\u0000-\u001f\u007f<>`\\]/g,' ').replace(/\s+/g,' ').trim().slice(0,60);

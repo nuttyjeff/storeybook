@@ -17,7 +17,10 @@ export const OUT=process.env.SB_OUT||(MAIN_CHECKOUT&&fs.existsSync('/mnt/user-da
 export const appSource=()=>{const d=path.join(ROOT,'src','app');return fs.readdirSync(d).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>fs.readFileSync(path.join(d,f),'utf8')).join('')};
 export const appVersion=()=>(appSource().match(/APP_VERSION='([0-9.]+)'/)||[])[1];
 /* SB_SUKEYS=1 opens the app with SketchUp keys on (#osp-debug-su); otherwise StoreyBook keys, as before */
-export const devFile=()=>`file://${OUT}/StoreyBook v${appVersion()}.html${process.env.SB_OLD?"?newchat=0":""}#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
+/* SB_HOOKS=1: the website's own cut, the app and its parts apart, with the hook left in (node build.js --hooks, docs/parts.md) */
+export const devFile=()=>`file://${OUT}/${process.env.SB_HOOKS?'hooks/index':'StoreyBook v'+appVersion()}.html${process.env.SB_OLD?"?newchat=0":""}#osp-debug${process.env.SB_SUKEYS?'-su':''}`;
+/* with SB_HOOKS=1, for a check that plays the site itself: the scripts and rules the page asks for, or null */
+export const cutFile=p=>{if(!process.env.SB_HOOKS)return null;const f=path.join(OUT,'hooks',path.normalize(p));return /\.(?:js|txt)$/.test(f)&&fs.existsSync(f)?{path:f,contentType:/js$/.test(f)?'text/javascript':'text/plain'}:null};
 export const GL=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
 /* every page opened through this browser is watched, so a failing check can leave a picture of the page that was in use (see row()) */
 const PAGES=new Set();const SHOTS=[];let shotN=0;

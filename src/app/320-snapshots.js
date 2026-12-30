@@ -11,12 +11,17 @@ function snapTake(name,silent){const list=snaps();const n=(name||'').trim()||('S
   const total=list.reduce((a,x)=>a+(x.kb||0),0);if(!silent){/* stored now, not with the next change */markDirty();toast('Snapshot saved: '+n+(kept?'. It is the plan without the change you have not accepted yet':'')+(total>2500?' · snapshots now '+(total/1024).toFixed(1)+' MB, consider deleting old ones':''))}return s}
 function snapDelete(id){const list=snaps();const i=list.findIndex(s=>s.id===id);if(i<0)return;const nm=list[i].name;if(cmp&&cmp.snapId===id)cmpClear();list.splice(i,1);keptBoth('snaps',L=>{const j=L.findIndex(s=>s.id===id);if(j>=0)L.splice(j,1)});markDirty();toast('Snapshot deleted: '+nm);renderSnaps()}
 function snapRestore(id){const s=snaps().find(x=>x.id===id);if(!s)return;if(!confirm('Restore "'+s.name+'"? This replaces the current layout with that snapshot. Your snapshots are kept, and Undo brings the current layout back.'))return;
-  const keep=clone(snaps());cmpClear();const data=Object.assign({},s.data);/* the drawing's own picture, or none: the one under the plan now may be another drawing (26 Dec 2026) */let noPic=false;{const u=data.underlay,n=S.underlay;if(u&&u.imgKept&&!u.src){const src=u.uid&&underCache[u.uid]||n&&n.src&&(u.uid&&n.uid===u.uid||/* the same drawing loaded again has another uid */['name','w','h','page'].every(k=>u[k]===n[k]))&&n.src||null;if(src)data.underlay=Object.assign({},u,{src});else if(!u.map)noPic=true}}const text=JSON.stringify(Object.assign({},data,{snaps:keep,name:S.name,pid:S.pid}));
+  const noPic=planBackTo(s.data);if(noPic!=null)toast('Restored snapshot: '+s.name+(noPic?' · '+NO_PIC:'')+' · Undo brings the previous layout back. Accepted review issues and revisions stay as they are')}
+const NO_PIC='The picture of its drawing is no longer in this browser: load the drawing again';
+/* an earlier state of a plan (a snapshot, a version) with its drawing's own picture, or none: the one under the plan now may be another drawing (26 Dec 2026) */
+function planPic(data){const u=data.underlay,n=S.underlay;if(!u||!u.imgKept||u.src)return false;const src=u.uid&&underCache[u.uid]||n&&n.src&&(u.uid&&n.uid===u.uid||/* the same drawing loaded again has another uid */['name','w','h','page'].every(k=>u[k]===n[k]))&&n.src||null;if(src)data.underlay=Object.assign({},u,{src});else if(!u.map)return true;return false}
+/* put the plan on screen back to such a state: true or false says whether its drawing's picture is gone, null that it could not be done */
+function planBackTo(state){const keep=clone(snaps());cmpClear();const data=Object.assign({},state),noPic=planPic(data);const text=JSON.stringify(Object.assign({},data,{snaps:keep,name:S.name,pid:S.pid}));
   /* in place: same tab, same plan id, one undo step back to what was there */
-  let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return}
+  let m;try{m=migratePlan(JSON.parse(text))}catch(e){toast('Could not restore: '+(e.message||e));return null}
   const P2=m.plan;ensureBld(P2);if(P2.underlay&&P2.underlay.src){P2.underlay.uid=P2.underlay.uid||uid();underCache[P2.underlay.uid]=P2.underlay.src}
-  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,/* and the rest of what a plan holds (audit, 23 Dec 2026: north, the axes and the sheets stayed as they were). The accepted issues of the review and the issued revisions are records of what was done, and are left */north:num(P2.north,0),axes:P2.axes||0,site:P2.site||null,guides:P2.guides||[],scenes:P2.scenes||[],comps:P2.comps||null,svz:P2.svz===1?1:0,sheets:P2.sheets||null,elec:P2.elec||null,design:P2.design||null,/* the snapshot's own cost, brief and programme: left out, restoring wiped them */cost:P2.cost||null,brief:P2.brief||null,prog:P2.prog||null,wallT:P2.wallT,roof:false}));
-  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();toast('Restored snapshot: '+s.name+(noPic?' · The picture of its drawing is no longer in this browser: load the drawing again':'')+' · Undo brings the previous layout back. Accepted review issues and revisions stay as they are')}
+  checkpoint();restoreState(JSON.stringify({objs:P2.objs,locked:P2.locked,name:S.name,u:P2.underlay?Object.assign({},P2.underlay,{src:null}):null,style:P2.style||null,section:P2.section||null,fire:P2.fire||null,notes:P2.notes||'',pins:P2.pins||[],bld:P2.bld||null,/* and the rest of what a plan holds (audit, 23 Dec 2026: north, the axes and the sheets stayed as they were). The accepted issues of the review and the issued revisions are records of what was done, and are left */north:num(P2.north,0),axes:P2.axes||0,site:P2.site||null,guides:P2.guides||[],scenes:P2.scenes||[],comps:P2.comps||null,svz:P2.svz===1?1:0,sheets:P2.sheets||null,elec:P2.elec||null,design:P2.design||null,/* the snapshot's own cost, brief and programme: left out, restoring wiped them */cost:P2.cost||null,brief:P2.brief||null,prog:P2.prog||null,wallT:P2.wallT,roof:false,blocks:siteSnap(P2),part:S.part}));
+  sel.clear();clashDirty=true;setTimeout(renderFloorUI,0);renderInspector();if(is3D)build3D();return noPic}
 /* ---- floors that are only read ----
    A check of the whole building asks for every floor many times over, and each time was a fresh copy of it: on 40 floors that was half the time of a review. While fn runs and nothing in the plan
    changes (a review, the plan checks), each floor is put together once and handed out again. fn, and all it calls, must leave the things it is given as they are: smoke check s-tall-same looks */
@@ -29,33 +34,39 @@ function* floorsHeld(g){let H=null;for(;;){if(!KEEP){const q=g.next();if(q.done)
   if(!H||H.S!==S)H={S,m:new Map(),k:new Map(),base:null,bk:'',spr:new Map()};const was=FLOORS;let q;FLOORS=H;try{q=g.next()}finally{FLOORS=was}if(q.done)return q.value;yield q.value}}
 function floorOnce(p,lid){const F=FLOORS,b=p.bld;let L=F.m.get(lid);if(L)return L.slice();const l=b&&Array.isArray(b.levels)?b.levels.find(x=>x.id===lid):null;if(!l)return null;
   /* the shared layout is copied once for all the floors that have it; a floor with names of its own has copies of those rooms */const nm=l.unique?null:l.names,own=l.unique?clone(l.base||[]):(F.base=F.base||clone(b.typical||[])).map(o=>nm&&o.t==='room'&&nm[o.id]!=null?Object.assign({},o,{name:nm[o.id]}):o);
-  L=own.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]));F.m.set(lid,L);return L.slice()}
+  L=own.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]),fitsOf(b,l));F.m.set(lid,L);return L.slice()}
 /* what is on a floor, as a key: two floors, or one floor before and after a change, with the same key hold the same things in the same order. Worked out once inside floorsOnce */
-function floorKey(lid){const F=FLOORS||{k:new Map(),bk:''},b=S.bld;let k=F.k.get(lid);if(k)return k;const l=b.levels.find(x=>x.id===lid),J=v=>textKey(JSON.stringify(v));if(!l.unique&&!F.bk)F.bk=J(b.typical||[]);
-  k=[l.unique?J(l.base||[]):F.bk,l.unique?'':J(l.names||{}),J((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),J(l.fit||[])].join('|');F.k.set(lid,k);return k}
+/* furniture that many floors share (071) has an id of its own on each: the floor is in the key then, unless alike is asked for */
+function floorKey(lid,alike){const F=FLOORS||{k:new Map(),bk:''},b=S.bld,l=b.levels.find(x=>x.id===lid),end=!alike&&l.fits&&l.fits.length?'@'+lid:'';let k=F.k.get(lid);if(k)return k+end;const fk=F.fk=F.fk||new Map(),J=v=>textKey(JSON.stringify(v));if(!l.unique&&!F.bk)F.bk=J(b.typical||[]);
+  k=[l.unique?J(l.base||[]):F.bk,l.unique?'':J(l.names||{}),J((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),J(l.fit||[]),...(l.fits||[]).map(q=>{let t=fk.get(q);if(t==null)fk.set(q,t=q+J(b.fits&&b.fits[q]||[]));return t})].join('|');F.k.set(lid,k);return k+end}
 /* what decides which walls and rooms a floor's outline is traced from, besides the floor itself: the wall and gap settings and what is hidden */
 const viewKey=()=>textKey(JSON.stringify([/* a measured building hides nothing (050) */MEASURING?1:0,P.wall,P.det&&P.det.gap,P.layers,P.hideCats,P.rcp?1:0,DISC_VIEW||0,is3D?1:0,typeof SU!=='undefined'&&SU&&SU.hidden.size?[...SU.hidden]:0]));
 /* what was worked out for a thing, kept by all that it was worked out from (k, a text), so the same floor before and after a change, or one floor above another, is worked out once.
    The oldest goes when there are too many. What stops half-way (aicWatch) is never kept, as nothing comes back from it */
 function keepOf(max){const m=new Map();return(k,fn)=>{if(!KEEP)return fn();k=textKey(k);let v=m.get(k);if(v!==undefined){m.delete(k);m.set(k,v);return v}v=fn();if(m.size>=max)m.delete(m.keys().next().value);m.set(k,v);return v}}
+/* the things of a floor as they stand in the plan, in the order floorObjsOf gives them, not copied: only for a look at them (what kind, where), by code that changes none of them and keeps none.
+   Copies of whole floors that were only looked at were a good part of the time of the drains. floorObjsOf is the one to use for everything else */
+function floorSeen(p,lid){const b=p.bld;if(!b||!Array.isArray(b.levels))return p.objs||[];const l=b.levels.find(x=>x.id===lid);if(!l)return null;const nm=l.unique?null:l.names;
+  return(l.unique?l.base||[]:b.typical||[]).map(o=>nm&&o.t==='room'&&nm[o.id]!=null?Object.assign({},o,{name:nm[o.id]}):o).concat((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l))),fitAll(b,l))}
 /* a plan state's objects for one level id, rebuilt the way the editor composes a floor */
 function floorObjsOf(p,lid){if(FLOORS&&FLOORS.S===p&&p.bld&&Array.isArray(p.bld.levels))return floorOnce(p,lid);const b=p.bld;if(!b||!Array.isArray(b.levels))return clone(p.objs||[]);const l=b.levels.find(x=>x.id===lid);if(!l)return null;
   const base=clone(l.unique?(l.base||[]):(b.typical||[]));const nm=l.unique?{}:(l.names||{});base.forEach(o=>{if(o.t==='room'&&nm[o.id]!=null)o.name=nm[o.id]});
-  return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(l.fit||[]))}
+  return base.concat(clone((b.cores||[]).filter(c=>coreOn(b,c,b.levels.indexOf(l)))),clone(fitAll(b,l)))}
 /* every object across the whole building, 'where it is kept|id' -> {o,where}. A floor made unique keeps the ids of the floor it came from, so the id alone is not enough: a change on that
    floor was missed (audit, 23 Dec 2026). as: the plan it is compared with. A floor that is linked in one and unique in the other is read the way the other keeps it, so making a floor unique
    is not a change to everything on it */
 function flattenPlan(p,as){const out=new Map();const add=(o,w,k)=>{k+='|'+(o&&o.id);if(o&&o.id!=null&&!out.has(k))out.set(k,{o,where:w})};const b=p.bld;
   if(!b||!Array.isArray(b.levels)){(p.objs||[]).forEach(o=>add(o,'',b?'':'typ'));return out}
   const nm=levelNames(b);const uq=new Set(((as&&as.bld&&as.bld.levels)||[]).filter(l=>l.unique).map(l=>l.id));/* the shared layout is always read, or a plan with every floor unique would lose it */(b.typical||[]).forEach(o=>add(o,'typical','typ'));
-  b.levels.forEach(l=>{if(l.unique)(l.base||[]).forEach(o=>add(o,nm[l.id],l.id));else if(uq.has(l.id))(b.typical||[]).forEach(o=>add(o,nm[l.id],l.id));(l.fit||[]).forEach(o=>add(o,nm[l.id],l.id))});
+  b.levels.forEach(l=>{if(l.unique)(l.base||[]).forEach(o=>add(o,nm[l.id],l.id));else if(uq.has(l.id))(b.typical||[]).forEach(o=>add(o,nm[l.id],l.id));fitAll(b,l).forEach(o=>add(o,nm[l.id],l.id))});
   (b.cores||[]).forEach(o=>add(o,isSite(o)?'site':'cores','all'));(b.roofFit||[]).forEach(o=>add(o,'roof','roof'));return out}
 const GEOK=['x','y','w','d','h','r','th','bulge','sill','pts','a','b','drop','tilt','z'];
 function objStatus(a,b){if(JSON.stringify(a)===JSON.stringify(b))return'same';for(const k of GEOK)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return'moved';return'changed'}
 function objLabel(o){return o.name||o.code||(o.t==='wall'?(isPaving(o)?pvName(o):o.site==='road'?'Road':o.site==='boundary'?'Site boundary':o.site?'Fence':'Wall'):o.t==='room'?'Room':o.t==='item'?(o.cat||'Item'):o.t==='text'?'Text':o.t==='dim'?'Dimension':o.t==='trunk'?SVC_SYS[svcSys(o)].n:o.t||'Object')}
 function snapCompare(id){const s=snaps().find(x=>x.id===id);if(!s)return;cmpWith(s.data,s.name,s.id);toast('Comparing with: '+s.name)}
 /* compare the plan now with any earlier plan state (a snapshot, or the plan before an AI change) */
-function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
+function cmpWith(data,name,id){cmp=cmpOf(data,name,id);render();renderSnaps()}
+function cmpOf(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(S);syncFloorOut(S);
   const cur=flattenPlan(S,s.data),old=flattenPlan(s.data,S);
   const added=[],removed=[],modified=[];
   cur.forEach((v,k)=>{if(!old.has(k))added.push({o:v.o,where:v.where});else{const st=objStatus(v.o,old.get(k).o);if(st!=='same')modified.push({o:v.o,where:v.where,st})}});
@@ -63,8 +74,7 @@ function cmpWith(data,name,id){const s={data,name,id,time:Date.now()};ensureBld(
   const curA=roofMode?[]:S.objs,oldRaw=floorObjsOf(s.data,S.bld.active),oldA=oldRaw||[],oldMap=new Map(oldA.map(o=>[o.id,o])),map=new Map();
   curA.forEach(o=>{if(!oldMap.has(o.id))map.set(o.id,'add');else map.set(o.id,objStatus(o,oldMap.get(o.id))==='same'?'same':'mod')});
   const curIds=new Set(curA.map(o=>o.id));
-  cmp={snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:[oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.',/* one figure for the whole plan, so no object shows it */wallTOk(s.data.wallT)&&s.data.wallT!==P.wall?`Walls round rooms were ${s.data.wallT?fmt(s.data.wallT)+' mm':'none'} then, and are ${P.wall?fmt(P.wall)+' mm':'none'} now.`:''].filter(Boolean).join(' ')};
-  render();renderSnaps()}
+  return{snapId:s.id,name:s.name,time:s.time,map,removed:oldA.filter(o=>!curIds.has(o.id)),counts:{added:added.length,removed:removed.length,modified:modified.length},list:{added,removed,modified},note:[oldRaw?'':'This floor did not exist in that snapshot, so everything on it shows as added.',/* one figure for the whole plan, so no object shows it */wallTOk(s.data.wallT)&&s.data.wallT!==P.wall?`Walls round rooms were ${s.data.wallT?fmt(s.data.wallT)+' mm':'none'} then, and are ${P.wall?fmt(P.wall)+' mm':'none'} now.`:''].filter(Boolean).join(' ')};}
 function cmpClear(){if(!cmp)return;cmp=null;render();renderSnaps()}
 /* ---- revisions and revision clouds: issue a revision (a named snapshot with a number), then compare against it and the changes since are clouded and tagged with the next number ---- */
 function revs(){if(!Array.isArray(S.revs))S.revs=[];return S.revs}

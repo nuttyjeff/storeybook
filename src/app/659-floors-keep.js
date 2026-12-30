@@ -9,7 +9,7 @@ const flrLast=(b,l)=>l.kind!=='B'&&b.levels.filter(q=>q.kind!=='B').length<2;
 function flrUnder(b,l){for(let i=b.levels.indexOf(l)-1;i>=0&&b.levels[i].kind!=='B';i--){const p=archOutline(floorObjsOf(S,b.levels[i].id)||[]);if(p)return p}return null}
 /* the furniture, labels and room names of floor f on floor d; true when its services and structure came too (flrFitOnto). A room is the same room by its id, or by the same outline; a room with no match keeps its name */
 function flrFitTo(b,f,d){const key=o=>JSON.stringify((o.pts||[]).map(p=>p.map(Math.round))),real=l=>(l.unique?l.base||[]:b.typical||[]).filter(o=>o.t==='room').map(o=>({id:o.id,k:key(o),n:!l.unique&&l.names&&l.names[o.id]!=null?l.names[o.id]:o.name}));
-  const from=real(f),ids=new Map(from.map(q=>[q.id,q.n])),ks=new Map(from.map(q=>[q.k,q.n])),nameOf=o=>ids.has(o.id)?ids.get(o.id):ks.get(key(o));const all=flrFitOnto(f,d);
+  const from=real(f),ids=new Map(from.map(q=>[q.id,q.n])),ks=new Map(from.map(q=>[q.k,q.n])),nameOf=o=>ids.has(o.id)?ids.get(o.id):ks.get(key(o));const all=flrFitOnto(f,d);fitsTidy(b);
   if(d.unique){d.base=(d.base||[]).map(o=>{const n=o.t==='room'?nameOf(o):null;return n!=null&&n!==o.name?Object.assign({},o,{name:n}):o});return all}
   const nm=Object.assign({},d.names);(b.typical||[]).forEach(o=>{if(o.t!=='room')return;const n=nameOf(o);if(n==null)return;if(n===o.name)delete nm[o.id];else nm[o.id]=n});d.names=nm;return all}
 /* what "Copy fit-out" is about: furniture, fixtures, labels and notes. Not a duct, a device, a board, plant, a light, a column or a beam: those belong to the floor they stand on */
@@ -17,7 +17,7 @@ const flrFitout=o=>{if(!o||isBeam(o)||isCol(o)||isCore(o)||isRiser(o))return fal
 /* new ids for a copy, and every link inside it (a device on its duct, a group) goes to the copy and not to the thing it was copied from */
 function flrRenew(arr){const L=clone(arr||[]),m=new Map(),gm={};L.forEach(o=>{if(o.id!=null)m.set(o.id,uid())});return L.map(o=>{o.id=m.get(o.id)||uid();if(o.gid){gm[o.gid]=gm[o.gid]||uid();o.gid=gm[o.gid]}if(typeof o.on==='string'&&m.has(o.on))o.on=m.get(o.on);return o})}
 /* that fit-out of floor l on floor d. The services and structure of d stay; a floor that has none of its own takes those of l too, as a new copy of the floor would. True when it did */
-function flrFitOnto(l,d){const keep=(d.fit||[]).filter(o=>!flrFitout(o)),all=!keep.length;d.fit=flrRenew(all?l.fit:(l.fit||[]).filter(flrFitout)).concat(keep);return all&&d.fit.some(o=>!flrFitout(o))}
+function flrFitOnto(l,d){const keep=(d.fit||[]).filter(o=>!flrFitout(o)),all=!keep.length;d.fit=flrRenew(all?l.fit:(l.fit||[]).filter(flrFitout)).concat(keep);if(l.fits)d.fits=l.fits.slice();else delete d.fits;return all&&d.fit.some(o=>!flrFitout(o))}
 /* stairs, lifts, risers and columns when floors change places. flrRanks before, flrFollow after: it gives the names of what now misses a floor it served.
    Two neighbours that change places: everything stands where it stood, so that a floor moved up and down again leaves a stair as it was. A floor moved further: what runs between floors goes on serving the ones it served */
 const flrRanks=b=>{const n=b.levels.length;return Object.assign((b.cores||[]).filter(c=>!isSite(c)&&(c.from||c.to)).map(c=>{const[lo,hi]=coreRange(b,c);return{c,lo,hi,low:lo===0,top:hi===n-1,on:b.levels.slice(lo,hi+1).map(l=>l.id)}}),{order:b.levels.map(l=>l.id)})};

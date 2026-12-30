@@ -1,6 +1,6 @@
-# Fire rules, second set: a draft
+# Fire protection rules, second set: the draft, approved 27 December 2026
 
-**Every block here is "Draft, not used".** StoreyBook does not read this file. Nothing changes in the app until the owner approves a block and it is moved to docs/rules.
+**All 18 are approved** by the owner, 27 December 2026, and are in use from docs/rules: FIR-24 and 25 are SVC-D55 and D56; FIR-26 to FIR-41 are ARC-81 to ARC-96, in the same order. The owner also chose SCDF's Table 6.3A for SVC-D44, D45 and D46. This draft is kept as the record, "Draft, not used" lines and all. StoreyBook does not read it: edit the rule files.
 
 - **Read on:** 27 December 2026, on the open pages of the Singapore Civil Defence Force (SCDF), Fire Code 2023. Each page says "Updated 3 Sep 2026". The latest amendment found is the circular of 2 March 2026, in force since 2 September 2026.
 - **Read by an AI, not by an engineer.** A qualified person must check each block before it is relied on.

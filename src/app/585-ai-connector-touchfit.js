@@ -1,7 +1,7 @@
 /* ================= AI Connector: what no longer suits where it stands (27 Dec 2026) =================
    Three things on the plans of 27 Dec that only a look at the pictures showed: fifteen windows between bunk rooms, left when the wall they stood in became an inside wall; ten cafe chairs in a sprinkler pump
    room, left when the room was given another name; and outlets on the parade square, drawn for furniture that was parked there. Each has a room, a place and a count.
-     fitAll()             every line, as {k, h, f, t}: k tells the same line of two plans apart        aicFitNew(a, b)    those plan b has and plan a has not
+     tchFitAll()             every line, as {k, h, f, t}: k tells the same line of two plans apart        aicFitNew(a, b)    those plan b has and plan a has not
      fitWindows(p, was, cmds)    takes the windows out of walls that have just become inside walls, and says so
    They stand in the answer of the change that brings them and in check_plan with review and meets. Facts, no rule. STARTING VALUES in FIT: out, how far outside every room a device may stand, mm;
    side, how far from the middle of a wall the rooms on its two sides are looked for, mm; heap and least: seats of at least that many chairs that fill less than that part of the length of their room */
@@ -12,7 +12,7 @@ const fitRooms=O=>O.filter(o=>o.t==='room'&&!o.court&&!o.nowall&&o.pts&&o.pts.le
 function fitWin(R,o){const a=(+o.r||0)*Math.PI/180,n=[-Math.sin(a)*FIT.side,Math.cos(a)*FIT.side],p=fitIn(R,o.x+n[0],o.y+n[1]),q=fitIn(R,o.x-n[0],o.y-n[1]);return p&&q&&p!==q?[p,q]:null}
 const fitDev=o=>o.t==='item'&&!isSite(o)&&!isRiser(o)&&!isCore(o)&&!svcRun(o)&&(isDev(o)||isElecPt(o)||elecIsLight(o));
 function fitOut(R,o){if(fitIn(R,o.x,o.y))return false;let d=1e12;R.forEach(r=>r.pts.forEach((a,i)=>{d=Math.min(d,segDist(o.x,o.y,a,r.pts[(i+1)%r.pts.length]))}));return d>FIT.out}
-function fitAll(){const out=[],nm=levelNames(S.bld),put=(h,f,t,k)=>out.push({k:h+'|'+f+'|'+k,h,f,t}),cnt=L=>{const m=new Map();L.forEach(o=>{const n=aicT(o.name||o.cat||o.code,40);m.set(n,(m.get(n)||0)+1)});return[...m].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>`${c} ${n}`).join(', ')};
+function tchFitAll(){const out=[],nm=levelNames(S.bld),put=(h,f,t,k)=>out.push({k:h+'|'+f+'|'+k,h,f,t}),cnt=L=>{const m=new Map();L.forEach(o=>{const n=aicT(o.name||o.cat||o.code,40);m.set(n,(m.get(n)||0)+1)});return[...m].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>`${c} ${n}`).join(', ')};
   S.bld.levels.forEach(l=>{const O=floorObjsOf(S,l.id)||[],R=fitRooms(O),f=nm[l.id];if(!R.length)return;
     {const W=new Map();O.filter(o=>o.t==='item'&&isWin(o)).forEach(o=>{const q=fitWin(R,o);if(q){const k=q.map(r=>r.name||'Room').sort().map(n=>aicQ(n,40)).join(' and ');(W.get(k)||W.set(k,[]).get(k)).push(o)}});W.forEach((L,k)=>put('Windows in a wall between two rooms',f,`${L.length} between ${k}, at ${L.slice(0,4).map(o=>seenAt(o.x,o.y)).join('; ')}`,k))}
     R.forEach(r=>{const n=String(r.name||''),In=O.filter(o=>o.t==='item'&&!isSite(o)&&!isOpening(o)&&pointInPoly(o.x,o.y,r.pts)),soft=In.filter(o=>FIT_SOFT.test(o.cat||'')&&o.shape!=='sink');const put1=(L,h)=>{if(L.length)put(h,f,`${aicQ(n,40)}: ${cnt(L)}`,n)};
@@ -21,7 +21,7 @@ function fitAll(){const out=[],nm=levelNames(S.bld),put=(h,f,t,k)=>out.push({k:h
     {const D=O.filter(o=>fitDev(o)&&fitOut(R,o)&&/* a camera or a light on the outside of the wall belongs there */!/^CCTV/.test(o.code||'')||fitDev(o)&&/^CCTV/.test(o.code||'')&&!fitIn(R,o.x,o.y)&&fitOut(R,Object.assign({},o))).filter((o,i,A)=>A.indexOf(o)===i);if(D.length)put('Outlets, lights or devices outside every room',f,`${cnt(D)}, at ${D.slice(0,4).map(o=>seenAt(o.x,o.y)).join('; ')} [${D.slice(0,8).map(o=>aicId(o.id)).join(', ')}]`,D.length)}});return out}
 /* floors with the same line together */
 function fitSay(L){const m=new Map();L.forEach(q=>{const k=q.h+'\n'+q.t.replace(/ \[[^\]]*\]$/,'');(m.get(k)||m.set(k,[]).get(k)).push(q)});return[...m.values()].map(A=>`${aicFlRun(A.map(q=>q.f))}: ${A[0].h.charAt(0).toLowerCase()+A[0].h.slice(1)}: ${A[0].t}`)}
-const fitOf=p=>teamIn({plan:clone(p)},()=>{try{return fitAll()}catch(e){console.error('what no longer suits',e);return[]}});
+const fitOf=p=>teamIn({plan:clone(p)},()=>{try{return floorsOnce(tchFitAll)}catch(e){console.error('what no longer suits',e);return[]}});
 function aicFitNew(a,b){const A=new Set(fitOf(a).map(q=>q.k));return fitOf(b).filter(q=>!A.has(q.k))}
 /* windows that stood in an outside wall before this change, or were just put there by the command that fills outside walls, and now look from one room into another. One that a command placed by itself at that spot
    is wanted there and stays. p: the plan after, changed here; was: what stood inside already, from fitWinIds */
@@ -32,8 +32,8 @@ function fitWindows(p,was,cmds){const own=cmds.filter(c=>c&&/^(?:window|place|ad
   if(!out.length)return'';p.objs=floorObjsOf(p,p.bld.active)||p.objs;return`Windows taken out, because their wall is an inside wall now: ${out.join('. ')}. For a window between two rooms send {"do":"window"} there by itself, after the rooms are drawn.`}
 if(AIC_ON){const base=aicTry;aicTry=function(b,who,cmds){if(who.disc&&who.disc.length&&!who.disc.includes('arch'))return base.apply(this,arguments);let was=null;try{was=fitWinIds(b)}catch(e){}const T=base.apply(this,arguments);if(was&&!T.stop&&T.log.length)try{const t=fitWindows(T.plan,was,cmds);if(t)T.info.unshift(t)}catch(e){console.error('windows inside',e)}return T}}
 /* with "meets", by place */
-TCH_MORE.push(['suits',({add})=>fitAll().forEach(q=>add(/device/.test(q.h)?['elec','mech']:/window/i.test(q.h)?['arch','facade']:['arch'],q.h,[q.f],q.t))]);
+TCH_MORE.push(['suits',({add})=>tchFitAll().forEach(q=>add(/device/.test(q.h)?['elec','mech']:/window/i.test(q.h)?['arch','facade']:['arch'],q.h,[q.f],q.t))]);
 /* new ones, in the answer of the change that brings them */
 function fitTold(a,b){try{const L=fitSay(aicFitNew(a,b));return L.length?`Look at these, no check of the review has them:\n${L.slice(0,FIT.many).map(t=>'- '+t).join('\n')}${L.length>FIT.many?`\n- and ${L.length-FIT.many} more`:''}`:''}catch(e){console.error(e);return''}}
 /* all of them, beside the review: it has no check for these */
-function fitReview(w,floor,only){try{if(only&&!/^(?:arch|elec)$/.test(only)||w.disc.length&&!w.disc.includes('arch')&&!w.disc.includes('elec'))return'';const L=fitSay(fitAll().filter(q=>!floor||q.f.toLowerCase()===String(floor).toLowerCase()));return L.length?`\nBeside the review, things that do not suit where they stand (${L.length}; no rule):\n${L.slice(0,FIT.many).map(t=>'- '+t).join('\n')}${L.length>FIT.many?`\n- and ${L.length-FIT.many} more: check_plan with meets`:''}`:''}catch(e){console.error(e);return''}}
+function fitReview(w,floor,only){try{if(only&&!/^(?:arch|elec)$/.test(only)||w.disc.length&&!w.disc.includes('arch')&&!w.disc.includes('elec'))return'';const L=fitSay(tchFitAll().filter(q=>!floor||q.f.toLowerCase()===String(floor).toLowerCase()));return L.length?`\nBeside the review, things that do not suit where they stand (${L.length}; no rule):\n${L.slice(0,FIT.many).map(t=>'- '+t).join('\n')}${L.length>FIT.many?`\n- and ${L.length-FIT.many} more: check_plan with meets`:''}`:''}catch(e){console.error(e);return''}}

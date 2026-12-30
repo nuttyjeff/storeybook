@@ -18,7 +18,7 @@ function buildRoofSite(group,gY,K){const{THREE,mat,s,dark}=K,b=S.bld;if(!b||!LY(
     if(o.t==='item'){const g=new THREE.Group();g.position.set(o.x*s,gY*s,o.y*s);g.rotation.y=-(o.r||0)*Math.PI/180;group.add(g);try{furnitureModel(o,g,{THREE,mat,s,dark,accent});mergeItemGroup(g,THREE)}catch(e){}return}
     if(!o.pts||o.pts.length<2)return;const Pp=wallPathPts(o).slice();if(o.closed)Pp.push(Pp[0]);
     const put=(geo,m,x,y,z,ry)=>{const me=new THREE.Mesh(geo,m);me.position.set(x*s,(y+gY)*s,z*s);if(ry)me.rotation.y=ry;me.receiveShadow=true;me.castShadow=o.site==='fence';group.add(me)};
-    if(o.site==='boundary'){const bm=mat(o.col||'#2e8b57');spBnd3D(o,(L,w,x,z,ry)=>put(new THREE.BoxGeometry(L*s,30*s,w*s),bm,x,16,z,ry));return}
+    if(o.site==='road'&&grndRoad(group,o,site,K,gY)||o.site==='fence'&&grndFence(group,o,site,K,gY))return;if(o.site==='boundary'){const bm=mat(o.col||'#2e8b57');spBnd3D(o,(L,w,x,z,ry)=>put(new THREE.BoxGeometry(L*s,30*s,w*s),bm,x,16,z,ry));return}
     if(o.site==='road'){const wd=o.th||6000,asp=mat(o.col||(dark?'#3a3f45':'#5b6168'));
       for(let i=0;i<Pp.length-1;i++){const a=Pp[i],bp=Pp[i+1],L=Math.hypot(bp[0]-a[0],bp[1]-a[1]);if(L<1)continue;const ry=-Math.atan2(bp[1]-a[1],bp[0]-a[0]);put(new THREE.BoxGeometry(L*s,25*s,wd*s),asp,(a[0]+bp[0])/2,2.5,(a[1]+bp[1])/2,ry)}return}
     const H=+o.h||2400,post=mat(o.col||(dark?'#5a6a5a':'#3f5545')),mesh=mat(o.col||(dark?'#6f8a77':'#4d6b57'),{transparent:true,opacity:0.45,side:THREE.DoubleSide});
@@ -49,7 +49,7 @@ function buildRoofWalk(group,K){const{THREE}=T3,{s,mat,dark}=K,b=S.bld,li=b.leve
    still finds the item and its painted face; a selected item is left out and drawn on its own, so it can be dragged and highlighted as before.
    Doors, lifts and cameras keep their own meshes too (they move or are hidden on their own). */
 const BATCH_MIN=4000,BATCH_VERTS=1500000;
-function batchItems(group,THREE){T3.batched=0;const by=new Map();let n=0;
+function batchItems(group,THREE){T3.batched=0;/* a floor of furnished homes: 495-fit-c-view.js */if(T3.fxOn)return fxBatch(group,THREE);const by=new Map();let n=0;
   group.children.forEach(g=>{const id=g.userData.id;if(!g.isGroup||!id||!g.visible||sel.has(id)||T3.doorPiv[id]||T3.liftPiv[id])return;const o=byId(id);if(!o||o.t!=='item'||isOpening(o)||/^cctv/.test(o.shape||''))return;
     g.children.forEach(m=>{if(!m.isMesh||!m.visible||m.children.length||m.renderOrder||Array.isArray(m.material)||!m.material||m.material.transparent||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal)return;n++;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push([g,m])})});
   if(n<BATCH_MIN)return;const v=new THREE.Vector3(),M=new THREE.Matrix4(),nm=new THREE.Matrix3();
@@ -64,7 +64,7 @@ function batchItems(group,THREE){T3.batched=0;const by=new Map();let n=0;
 /* fewer draw calls: the plain meshes of one item, grouped by material, become a single mesh per material.
    Each piece's face id survives as an index range, so painting one piece still works (see fidAt). */
 function mergeItemGroup(g,THREE){const by=new Map();
-  g.children.forEach(m=>{if(!m.isMesh||m.renderOrder||m.children.length||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal||m.material.transparent)return;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)});
+  g.children.forEach(m=>{if(!m.isMesh||m.renderOrder||m.children.length||m.userData.moves||!m.geometry||!m.geometry.attributes.position||!m.geometry.attributes.normal||m.material.transparent)return;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)});
   by.forEach((list,material)=>{if(list.length<2)return;let nv=0,ni=0;const hasUv=list.every(m=>m.geometry.attributes.uv);
     list.forEach(m=>{const ge=m.geometry;nv+=ge.attributes.position.count;ni+=ge.index?ge.index.count:ge.attributes.position.count});
     const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni),ranges=[];let vo=0,io=0;const v=new THREE.Vector3(),nm=new THREE.Matrix3();
@@ -96,8 +96,8 @@ function furnitureModel(o,g,K){if(easeModel(o,g,K)||outModel(o,g,K))return;/* sa
     if(shp==='gate'){const st=M(dark?'#4a5560':'#39424b',{metalness:0.4,roughness:0.5});box(-hw,-hd,hw,hd,H-60,H,st);box(-hw,-hd,hw,hd,80,140,st);box(-hw,-hd,-hw+80,hd,0,H,st);box(hw-80,-hd,hw,hd,0,H,st);
       const n=Math.max(2,Math.round(w/150));for(let i=1;i<n;i++){const x=-hw+i*w/n;box(x-12,-12,x+12,12,80,H-60,st)}return}
     if(shp==='boom'){const pw=Math.min(400,w*0.1);box(-hw,-hd,-hw+pw,hd,0,H,M('#e9e6df'));const n=Math.max(2,Math.round((w-pw)/500));for(let i=0;i<n;i++){const x0=-hw+pw+i*(w-pw)/n;box(x0,-40,x0+(w-pw)/n,40,H-180,H-100,M(i%2?'#f4f4f0':'#d2402f'))}return}
-    if(shp==='parking'){const ln=M('#f2f2ee');box(-hw,-hd,hw,hd,-10,16,M(dark?'#3a3f45':'#5b6168'));box(-hw,-hd,-hw+100,hd,16,22,ln);box(hw-100,-hd,hw,hd,16,22,ln);box(-hw,hd-100,hw,hd,16,22,ln);return}
-    if(/guard/.test(nm)){box(-hw,-hd,hw,hd,0,H-250,M('#e8e4dc'));box(-hw-300,-hd-300,hw+300,hd+300,H-250,H,M('#5b6168'));box(-hw*0.75,hd-10,hw*0.75,hd+10,1000,H-600,M('#2c3e50',{metalness:0.3,roughness:0.2}));return}
+    if(shp==='parking'){/* 16 mm over a floor that is drawn forward: from afar it has to be too, or only its shadow is left */const PO=bldView?{}:{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-50},ln=M('#f2f2ee',bldView?{}:Object.assign({},PO,{polygonOffsetFactor:-4,polygonOffsetUnits:-60}));box(-hw,-hd,hw,hd,-10,16,M(dark?'#3a3f45':'#5b6168',PO));box(-hw,-hd,-hw+100,hd,16,22,ln);box(hw-100,-hd,hw,hd,16,22,ln);box(-hw,hd-100,hw,hd,16,22,ln);return}
+    if(/guard/.test(nm)){if(landOn()&&shp==='rect'&&!o.col){grndGuard(o,g,K);return}box(-hw,-hd,hw,hd,0,H-250,M('#e8e4dc'));box(-hw-300,-hd-300,hw+300,hd+300,H-250,H,M('#5b6168'));box(-hw*0.75,hd-10,hw*0.75,hd+10,1000,H-600,M('#2c3e50',{metalness:0.3,roughness:0.2}));return}
     if(shp==='round'){cyl(hw,0,H,0,0,M('#c9ccd0'),null,16);cyl(hw,H-180,H-120,0,0,M('#e8b400'),null,16);return}}
   /* cabinet body with fronts (doors or drawers) drawn as panels with seams and handles */
   const cabinet=(y0,y1,body,front,fronts,handle)=>{box(-hw,-hd,hw,hd-18,y0,y1,body);
@@ -250,9 +250,17 @@ function floorPlate(){
   /* least recently used goes first, so a tall building (one outline per floor) does not empty the cache on every build */
   const hit=PLATES.get(key);if(hit){PLATES.delete(key);PLATES.set(key,hit);PLATE_HOW=hit.how;return hit}
   let polys=null;try{polys=plateExact(rooms,walls,doors,gap)}catch(e){polys=null}
-  if(polys)polys.how='exact';else{try{polys=plateUnion(rooms,walls,gap)}catch(e){polys=null}if(polys)polys.how='union'}if(!polys){polys=plateGrid(rooms,walls,doors,gap);polys.how='grid'}if(courts.length){const h=polys.how;polys=plateCourts(polys,courts);polys.how=h}
+  if(polys)polys.how='exact';else{try{polys=plateUnion(rooms,walls,gap)}catch(e){polys=null}if(polys)polys.how='union'}if(!polys){polys=platePieces(rooms,walls,doors,gap)||plateGrid(rooms,walls,doors,gap);polys.how='grid'}if(courts.length){const h=polys.how;polys=plateCourts(polys,courts);polys.how=h}
   PLATE_HOW=polys.how;if(PLATES.size>=PLATE_MAX)PLATES.delete(PLATES.keys().next().value);PLATES.set(key,polys);return polys;
 }
+/* a site of many blocks: things farther apart than the outline can close belong to different pieces, and each piece is worked out by itself. A block that is the same on another floor, or at another
+   height, is then known already: of a floor with nine blocks where one differs, one is worked out again. Only for floors of many rooms, so that a small plan keeps the outline it had */
+const PLATE_PART=new Map(),PLATE_ROOMS=300;
+function platePieces(rooms,walls,doors,gap){if(rooms.length<PLATE_ROOMS)return null;const far=gap+400,I=[...rooms.map(o=>({o,k:0,b:bboxPts(o.pts)})),...walls.map(o=>({o,k:1,b:bboxPts(o.pts),g:1})),...doors.map(o=>{const r=Math.hypot(+o.w||0,+o.d||0)/2;return{o,k:2,b:{x0:o.x-r,y0:o.y-r,x1:o.x+r,y1:o.y+r}}})];if(walls.some(w=>w.spline||w.bulge)||I.some(q=>!isFinite(q.b.x0+q.b.y0+q.b.x1+q.b.y1)))return null;
+  /* things nearer than that are of one piece: each is looked up in the cells round it */const up=I.map((_,i)=>i),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},C=4000,cell=new Map();I.forEach((q,i)=>{const b=q.b;for(let x=Math.floor((b.x0-far)/C);x<=Math.floor((b.x1+far)/C);x++)for(let y=Math.floor((b.y0-far)/C);y<=Math.floor((b.y1+far)/C);y++){const k=x+','+y,L=cell.get(k);if(!L){cell.set(k,[i]);continue}L.forEach(j=>{const a=I[j].b;if(a.x0<=b.x1+far&&a.x1>=b.x0-far&&a.y0<=b.y1+far&&a.y1>=b.y0-far)up[root(i)]=root(j)});L.push(i)}});
+  const M=new Map();I.forEach((q,i)=>{const r=root(i);if(!M.has(r))M.set(r,{L:[]});M.get(r).L.push(q)});const G=[...M.values()];
+  if(G.length<2)return null;const out=[];G.forEach(g=>{const of=k=>g.L.filter(q=>q.k===k).map(q=>q.o),R=of(0),W=of(1),D=of(2);if(!R.length&&!W.length)return;const key=JSON.stringify([R.map(r=>[r.pts,r.nowall?1:0]),W.map(w=>[w.pts,w.th,w.closed?1:0]),D.map(d=>[d.x,d.y,d.w,d.d,d.r,d.shape,d.a]),P.wall,gap]);let p=PLATE_PART.get(key);
+    if(p)PLATE_PART.delete(key);else{try{p=plateExact(R,W,D,gap)}catch(e){p=null}if(!p)try{p=plateUnion(R,W,gap)}catch(e){p=null}if(!p)p=plateGrid(R,W,D,gap)}if(PLATE_PART.size>=120)PLATE_PART.delete(PLATE_PART.keys().next().value);PLATE_PART.set(key,p);out.push(...p)});return out.length?out:null}
 /* Exact outline for plans whose walls, rooms and openings are all square to the axes (most plans). Everything is kept as rectangles on
    grids whose lines are the plan's own coordinates, so no length is rounded:
      M  = rooms, their walls, free walls, doors and columns            (grid of the faces)
@@ -341,7 +349,7 @@ function plateGrid(rooms,walls,doors,gap){
   const fillPoly=poly=>{/* only the rows it can reach */const b=bboxPts(poly),ja=Math.max(0,Math.floor((b.y0-gy0)/c)-2),jb=Math.min(GH-1,Math.ceil((b.y1-gy0)/c)+2);for(let j=ja;j<=jb;j++){const y=cy(j),xs=[];for(let i=0,k=poly.length-1;i<poly.length;k=i++){const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
     for(let t=0;t+1<xs.length;t+=2){const i0=Math.max(0,Math.ceil((xs[t]-gx0)/c-0.5)),i1=Math.min(GW-1,Math.floor((xs[t+1]-gx0)/c-0.5));for(let i=i0;i<=i1;i++)bar[j*GW+i]=1}}};
   const line=(a,b,r)=>{r=Math.max(r,c*0.75);const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-r-gx0)/c)),i1=Math.min(GW-1,Math.ceil((Math.max(a[0],b[0])+r-gx0)/c)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-r-gy0)/c)),j1=Math.min(GH-1,Math.ceil((Math.max(a[1],b[1])+r-gy0)/c));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(segDist(cx(i),cy(j),a,b)<=r)bar[j*GW+i]=1};
+    /* well inside or well outside is told without the root; what is near the edge is measured as ever */const vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy,in2=r*r*0.9999,out2=r*r*1.0001;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=cx(i)-a[0],py=cy(j)-a[1];let t=L2?(px*vx+py*vy)/L2:0;t=t<0?0:t>1?1:t;const ex=px-t*vx,ey=py-t*vy,d2=ex*ex+ey*ey;if(d2<in2||d2<=out2&&segDist(cx(i),cy(j),a,b)<=r)bar[j*GW+i]=1}};
   /* a straight wall as the box it is drawn as in 3D: half its thickness past each end */
   const box=(a,b,r)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1||r<c*0.75)return line(a,b,r);const ux=(b[0]-a[0])/L*r,uy=(b[1]-a[1])/L*r;
     fillPoly([[a[0]-ux-uy,a[1]-uy+ux],[b[0]+ux-uy,b[1]+uy+ux],[b[0]+ux+uy,b[1]+uy-ux],[a[0]-ux+uy,a[1]-uy-ux]])};
@@ -368,12 +376,12 @@ function plateGrid(rooms,walls,doors,gap){
   return polys;
 }
 function frame3D(kind){const{camera,controls}=T3;camera.rotation.order='XYZ';const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0;controls.target.set(cx,cy,cz);
-  /* as near as shows the whole plan, floor to wall top, clear of the panels (491-ease-frame.js) */const d=frameFit(kind==='top'?[0,1,0.0001]:bldView?[1.25,0.75,1.6]:[0.5,0.62,0.8]);
+  /* as near as shows the whole plan, floor to wall top, clear of the panels (491-ease-frame.js) */const eye=kind!=='top'&&frameEye(),d=eye?frameFit(...eye):frameFit(kind==='top'?[0,1,0.0001]:bldView?[viewSide()[0],0.75,viewSide()[1]]:[0.5,0.62,0.8]);
   camera.near=Math.max(0.01,Math.min(sp,d)/2000);camera.far=Math.max(sp*30,d*6);camera.updateProjectionMatrix();controls.update();bxFramed(kind)}
 function set3D(on){
   if(on&&!is3D&&!d3Ok(bldView||roofMode?'bld':'floor',()=>set3D(true)))return;
   if(!on&&WALK.on)walkStop(true);if(!on)bldView=false;if(on&&roofMode)bldView=true;
-  if(on&&!T3&&!(window.THREE&&window.THREE.OrbitControls)){toast('Loading 3D…');ensureThree().then(()=>set3D(on)).catch(e=>toast('3D view is not available: '+e.message));return}
+  if(on&&!T3&&!threeHere()){toast('Loading 3D…');ensureThree().then(()=>set3D(on),e=>threeNo(e,()=>set3D(on)));return}
   if(on){try{if(!T3)init3D()}catch(e){toast('3D view is not available: '+e.message);return}}
   is3D=on;$('#main').classList.toggle('mode3d',on);if(typeof mbarSync==='function')setTimeout(mbarSync,0);{const vb=$('#b-view');if(vb){vb.textContent=on?'2D plan':'3D view';vb.title=(on?'Back to the 2D plan':'Switch to 3D')+' (Tab)'}}$('#v2d').classList.toggle('on',!on);$('#v3d').classList.toggle('on',on&&!bldView);$('#vbld').classList.toggle('on',on&&bldView);$('#main').classList.toggle('bldmode',on&&bldView);$('#v3').hidden=!on;if(!(on&&bldView))bldLabels(null);
   if(on){if(tool!=='select'&&tool!=='place'&&tool!=='paint'&&tool!=='walltype')setTool('select');closePops();size3D();const sg=sig3D();if(T3.sig3d!==sg||!T3.group||!T3.group.children.length){T3.framed=false;build3D()}else{/* the same scene: put back the Building view's floor labels (taken off when the view closed), and show a selection made in 2D */if(bldView&&T3.bldPick)bldLabels(T3.bldPick);sel3DApply()}if(!T3.raf)T3.loop()}else render();
@@ -383,12 +391,13 @@ function set3D(on){
 $('#v2d').addEventListener('click',()=>setView('2d'));$('#b-view').addEventListener('click',()=>{if(WALK.on)walkStop();if(bldView)return setView('2d');set3D(!is3D)});$('#v3d').addEventListener('click',()=>setView('3d'));$('#vbld').addEventListener('click',()=>{if(BV.campus){BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false;if(bldView&&is3D){T3.framed=false;build3D();campSync();return}}setView('bld');campSync()});
 /* Campus: every open plan is a building on one site. The button shows once two plans are open; buildings that were never set out on the
    site are put side by side first, so they do not start on top of each other (Jeff, 1 Dec 2026) */
-function campusAutoPlace(){if(tabs.length<2)return;const R=campusRows(),bx=r=>{const b=r.box||{x0:0,y0:0,x1:20000,y1:20000},st=siteOf(r.t===curTab?S:r.t.S);return{x0:st.x+b.x0,y0:st.y+b.y0,x1:st.x+b.x1,y1:st.y+b.y1}},
+/* the campus is of the plans on show; from inside a block of a site there is none */const campAny=()=>planTabs().length>1&&!(curTab&&curTab.inSite);
+function campusAutoPlace(){if(!campAny())return;const R=campusRows(),bx=r=>{const b=r.box||{x0:0,y0:0,x1:20000,y1:20000},st=siteOf(r.t===curTab?S:r.t.S);return{x0:st.x+b.x0,y0:st.y+b.y0,x1:st.x+b.x1,y1:st.y+b.y1}},
     placed=r=>!!(r.t===curTab?S.site:r.t.S&&r.t.S.site),hit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
   /* only a building that was never placed and sits on top of another is moved: to the right of everything else, 20 m clear */
   R.filter(r=>!placed(r)).forEach(r=>{const me=bx(r),others=R.filter(o=>o!==r).map(bx);if(!others.some(o=>hit(me,o)))return;const b=r.box||{x0:0,y0:0,x1:20000,y1:20000},x=Math.max(...others.map(o=>o.x1))+20000;campusSet(r.t,q=>{q.x=Math.round(x-b.x0);q.r=0})})}
-function campSync(){const b=$('#vcamp');if(!b)return;/* on a phone the bar has no room for it (it would wrap and shrink the view): Campus is in More there */b.hidden=tabs.length<2||PHONE();b.style.display=b.hidden?'none':'';if(tabs.length<2&&BV.campus){BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false;/* the last other building has gone: draw and frame the one left */if(is3D&&bldView&&T3)try{T3.framed=false;build3D()}catch(e){}}const on=is3D&&bldView&&BV.campus&&tabs.length>1;b.classList.toggle('on',on);if(is3D&&bldView)$('#vbld').classList.toggle('on',!on)}
-$('#vcamp').addEventListener('click',()=>{if(tabs.length<2)return;try{campusAutoPlace()}catch(e){console.warn(e)}BV.campus=true;const c=$('#v3-campus');if(c)c.checked=true;if(!(is3D&&bldView))setView('bld');else{T3.framed=false;build3D()}campSync()});
+function campSync(){const b=$('#vcamp');if(!b)return;/* on a phone the bar has no room for it (it would wrap and shrink the view): Campus is in More there */b.hidden=!campAny()||PHONE();b.style.display=b.hidden?'none':'';if(!campAny()&&BV.campus){BV.campus=false;const c=$('#v3-campus');if(c)c.checked=false;/* the last other building has gone: draw and frame the one left */if(is3D&&bldView&&T3)try{T3.framed=false;build3D()}catch(e){}}const on=is3D&&bldView&&BV.campus&&campAny();b.classList.toggle('on',on);if(is3D&&bldView)$('#vbld').classList.toggle('on',!on)}
+$('#vcamp').addEventListener('click',()=>{if(!campAny())return;try{campusAutoPlace()}catch(e){console.warn(e)}BV.campus=true;const c=$('#v3-campus');if(c)c.checked=true;if(!(is3D&&bldView))setView('bld');else{T3.framed=false;build3D()}campSync()});
 ['v2d','v3d','b-walk'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('click',()=>setTimeout(campSync,0))});addEventListener('resize',()=>{try{campSync()}catch(e){}});
 /* the selection is kept through Building view (it picks floors, not objects) and is still there when you come back */
 function setView(v){if(v!=='2d'&&!d3Ok(v==='bld'||roofMode?'bld':'floor',()=>setView(v)))return;if(WALK.on)walkStop(true);

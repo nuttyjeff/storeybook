@@ -25,8 +25,9 @@ const missing=()=>{const y=fs.readFileSync(path.join(ROOT,'.github/workflows/gat
   const have=new Set(JOBS.flatMap(j=>parts(j.a.join(' '),j.files||'',j.dev||'')));/* every id: the parts and the job that takes the rest */if(JOBS.some(j=>j.n==='smoke-rest'))have.add('smoke');if(process.platform!=='linux')have.add('visual');return[...new Set(G.flatMap(g=>parts(g.args,g.files,g.dev)))].filter(p=>!have.has(p))};
 {const M=missing();if(M.length){console.log('The full gate on GitHub runs what no job here does: '+M.join('; '));process.exit(1)}}
 if(process.argv.includes('--list')){console.log(JOBS.map(j=>j.n).join('\n'));process.exit(0)}
+/* a person may be working on this computer: everything here gives way to what they do. The jobs started from here take the same low priority (Windows and Linux) */try{os.setPriority(0,os.constants.priority.PRIORITY_BELOW_NORMAL)}catch(e){}
 const bad=only.concat(skip).filter(n=>!JOBS.some(j=>j.n===n));if(bad.length||!L.length){console.log('no such job: '+bad.join(', ')+'. See --list');process.exit(1)}
-const N=Math.max(1,Math.min(L.length,+arg('jobs')||Math.max(1,Math.floor(os.cpus().length/3)))),commit=git('rev-parse','HEAD'),t0=Date.now(),res=[];
+const N=Math.max(1,Math.min(L.length,+arg('jobs')||Math.max(1,Math.min(4,Math.floor(os.cpus().length/4))))),commit=git('rev-parse','HEAD'),t0=Date.now(),res=[];
 const clean=()=>{for(let i=0;i<N;i++){const d=path.join(W,'w'+i);try{fs.unlinkSync(path.join(d,'node_modules'))}catch(e){try{fs.rmdirSync(path.join(d,'node_modules'))}catch(x){}}/* the link first: the packages behind it stay */if(fs.existsSync(path.join(d,'node_modules')))return console.log('left in place: '+d);try{git('worktree','remove','--force',d)}catch(e){}}try{git('worktree','prune')}catch(e){}};
 fs.mkdirSync(W,{recursive:true});clean();console.log(`${L.length} jobs, ${N} at a time, commit ${commit.slice(0,7)}, ${os.cpus().length} threads`);
 for(let i=0;i<N;i++){const d=path.join(W,'w'+i);git('worktree','add','--detach','--force',d,commit);fs.symlinkSync(path.join(ROOT,'node_modules'),path.join(d,'node_modules'),'junction')}

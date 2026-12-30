@@ -7,7 +7,7 @@
    - each step must be safe to run twice
    - only change values that still equal the old default, so users' own edits survive
    - anything this version does not understand (new object types, new fields) is kept and written back on save */
-const APP_VERSION='6.0.0',PLAN_V=8,LIB_V=25;
+const APP_VERSION='6.1.0',PLAN_V=8,LIB_V=29;
 /* the day the live release of APP_VERSION went out (YYYY-MM-DD); the release step updates it whenever it bumps APP_VERSION. build.js reads both
    and prints them in the title block on the book's cover (owner, 13 Dec 2026) */
 const APP_RELEASED='2026-12-26';
@@ -38,6 +38,14 @@ const AV_CODES=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|AWP\d{4}|RAFT2412|
 /* the audio visual kit of those: under Electrical, group Audio visual, not IT (owner, 16 Dec 2026). The acoustic panels, the raft, the whiteboards and the lectern stay under Architecture */
 const AV_ELEC=/^(DSP\d\d|PRJ-[CW]|SCR[WC]\d\d|SPK-W|SBAR|SUB|CAM-C|MIC-[CT]|TCB|TCP|RBP|AVR6060)$/;
 const LIB_STEPS={
+  /* what the features added, all in one step (libAdd, 012-features.js): home fittings and the rest of the condominium work, 26 Dec 2026. A second step is needed once 26 has gone out */
+  25:(lib,notes)=>FEAT.lib.forEach(f=>{const add=defLib().filter(d=>f.codes.includes(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length&&f.note)notes.push('Library updated: '+f.note)}),
+  /* what a dishwashing room, a bar, a clinic, a gym, a childcare centre and a public counter need (496-room-kit.js, 27 Dec 2026) */
+  26:(lib,notes)=>{const add=defLib().filter(d=>RMK_SHAPES.test(d.shape)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push(`Library updated: ${add.length} items for catering, stores, changing, medical, childcare, gym and public counters`)},
+  /* an accessible shower, rails beside a WC and a screen wall for a toilet door (468-arch-wash-b.js, 27 Dec 2026) */
+  27:(lib,notes)=>{const add=defLib().filter(d=>ACS_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: accessible shower, grab rails and a screen wall for a toilet door')},
+  /* vehicle doors (471-vehicle-doors.js, 26 Dec 2026) */
+  28:(lib,notes)=>{const add=defLib().filter(d=>d.shape==='doorv'&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: vehicle doors 3000, 3600 and 4500')},
   /* fire protection: hose reel, extinguisher, landing valve, breeching inlet, call point, bell, sounder, alarm panel (469-fire-a-layout.js, 26 Dec 2026) */
   24:(lib,notes)=>{const add=defLib().filter(d=>FIRE_LIB_CODES.test(d.code)&&!lib.some(l=>l.code===d.code));add.forEach(d=>lib.push(clone(d)));if(add.length)notes.push('Library updated: hose reel, fire extinguisher, landing valve, breeching inlet, call point, alarm bell, sounder and alarm panel')},
   /* beds, lockers, showers, laundry machines, a serving counter and a kitchen bench (495-sleep-kit.js, 25 Dec 2026) */
@@ -95,7 +103,7 @@ const ID_KEYS=['id','gid','on','from','to'];
 function planSafe(n){for(const k of Object.keys(n)){const v=n[k];
   if(ID_KEYS.includes(k)){if(v!=null&&!(typeof v==='string'&&SAFE_ID.test(v))){if(k==='id')delete n.id;else if(k==='gid')n.gid=null;else delete n[k]}continue}
   /* the mark of a grid column or beam is not a colour, though its name ends like one: taking it off here lost the grid's columns on every other floor when a plan was reopened */if(k==='bldCol'){if(v!==true)delete n[k];continue}
-  /* a facade colour is a place in the list of them (FAC_COLS), not a colour: taking it off lost it when a plan was reopened */if(k==='fcol'){if(!(Number.isInteger(v)&&v>0&&v<FAC_COLS.length))delete n[k];continue}
+  /* a facade colour is a place in the list of them (FAC_COLS), not a colour: taking it off lost it when a plan was reopened */if(k==='fcol'||k==='fwall'){if(!(Number.isInteger(v)&&v>(k==='fwall'?-1:0)&&v<FAC_COLS.length))delete n[k];continue}
   if(/col(ou)?r?$|^col|fill$|stroke$/i.test(k)){if(v!=null&&!(typeof v==='string'&&SAFE_COL.test(v)))delete n[k];continue}
   if((k==='code'||k==='cat')&&typeof v==='string'){n[k]=libWord(v);continue}
   if(typeof v==='string'&&!FREE_TEXT.has(k)&&UNSAFE_CH.test(v))n[k]=v.replace(/[<>"'`\\]/g,'')}
@@ -115,10 +123,10 @@ function normObj(o,seen){
   else if(n.t==='wall'){n.pts=pts(n.pts);if(n.pts.length<2)return null;n.th=num(n.th,100)>0?num(n.th,100):100;n.closed=!!n.closed;if(n.site==='boundary'){if(n.pts.length<3)return null;n.closed=true;const sb=num(n.setback,0);if(sb>0&&sb<LIM)n.setback=sb;else delete n.setback}/* a path or a paved area (471-paths.js) */if(isPaving(n)){if(!PV_FIN[n.fin])n.fin='concrete';if(n.site==='paved'){if(n.pts.length<3)return null;n.closed=true}const cv=num(n.cov,0);if(n.site==='path'&&cv>0&&cv<LIM)n.cov=cv;else delete n.cov;if(n.fl)n.fl=1;else delete n.fl}if(Array.isArray(n.bulge))n.bulge=n.bulge.map(v=>num(v,0));else delete n.bulge}
   else if(n.t==='item'){n.w=num(n.w,0);n.d=num(n.d,0);if(!(n.w>0&&n.d>0)||n.w>LIM||n.d>LIM)return null;n.x=num(n.x,0);n.y=num(n.y,0);if(!inLim(n.x)||!inLim(n.y))return null;n.r=num(n.r,0);if(Math.abs(n.r)>LIM)n.r=0;
     n.shape=String(n.shape||'rect');n.cat=String(n.cat||'Custom');n.code=String(n.code==null?'':n.code);n.name=String(n.name==null?'Item':n.name);n.label=String(n.label==null?'':n.label);
-    ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
+    ['h','a','seats','cf','cb'].forEach(k=>{n[k]=num(n[k],k==='h'?750:0);if(Math.abs(n[k])>LIM||n[k]<0&&k!=='a')n[k]=k==='h'&&n.shape!=='beam'?750:0});n.nests=!!n.nests;if(n.arms!=null)n.arms=!!n.arms;if(n.flip!=null)n.flip=!!n.flip;if(n.glass!=null&&!(n.glass===true&&/^door/.test(n.shape)))delete n.glass;n.rate=n.rate==null||n.rate===''?null:num(n.rate,null);if(n.rate<0)n.rate=null;
     n.pts=n.shape==='poly'?pts(n.pts):null;if(n.shape==='poly'&&n.pts.length<3)n.shape='rect';if(n.shape==='window'){n.sill=Math.max(0,num(n.sill,900));n.h=Math.max(0,n.h)}
     /* a service riser passes through floors as a core does */if(n.shape==='riser'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;if(typeof n.sys!=='string')delete n.sys}
-    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);
+    /* a beam (463-struct-a-beams.js) */if(n.shape==='beam')beamNorm(n);if(isOut(n))outNorm(n);/* a block on a site (483-site-1-model.js) */if(n.shape==='xblock'&&!blkNorm(n))return null;
     if(n.cat==='Core'){n.from=n.from?String(n.from):null;n.to=n.to?String(n.to):null;n.roof=n.shape==='stair'?n.roof!==false:false;n.h=0}
     /* audio visual items placed before they moved from IT to Electrical (16 Dec 2026) */if(n.cat==='IT'&&AV_ELEC.test(n.code))n.cat='Electrical';
     if(n.mount!=null){if(n.mount==='wall'||n.mount==='ceiling'){if(isOpening(n)||n.cat==='Core'||n.cat==='Site')delete n.mount}else delete n.mount}
@@ -128,7 +136,7 @@ function normObj(o,seen){
   else if(n.t==='dim'){if(!isPair(n.a)||!isPair(n.b))return null;n.a=[+n.a[0],+n.a[1]];n.b=[+n.b[0],+n.b[1]]}
   else if(n.t==='trunk'){if(!Array.isArray(n.pts)||n.pts.length<2)return null;n.pts=n.pts.filter(isPair).map(p=>[+p[0],+p[1]]);if(n.pts.length<2)return null;n.w=Math.max(20,num(n.w,150));n.h=Math.max(20,num(n.h,100));/* a service run's level is one of three: z (underside above the floor) when it is there, otherwise sd (top below the slab soffit), otherwise drop (below the floor's ceiling, old data) */if(typeof n.z==='number'&&isFinite(n.z)&&n.z>=0){delete n.drop;delete n.sd}else if(typeof n.sd==='number'&&isFinite(n.sd)&&n.sd>=0){delete n.z;delete n.drop}else{delete n.z;delete n.sd;n.drop=Math.max(0,num(n.drop,30))}if(n.sys!=null&&typeof n.sys!=='string')delete n.sys;if(n.label!=null&&typeof n.label!=='string')delete n.label;
     /* a fall (1 in fall) and its lower end (0 the start); a plan from before falls has neither and stays level */if(n.fall!=null){const f=num(n.fall,NaN);if(f>=1&&f<=10000)n.fall=f;else delete n.fall}if(n.low!=null&&n.low!==0)delete n.low;/* the ends that drop to the unit under them (457-services-drops.js): 0, 1 or both; a plan from before has none */if(n.dn!=null){const d=Array.isArray(n.dn)?[...new Set(n.dn.filter(e=>e===0||e===1))].sort():[];if(d.length)n.dn=d;else delete n.dn}/* the mark of a run the electrical layout laid */if(n.laid!=null&&!(typeof n.laid==='string'&&/^[0-9a-z]{1,8}$/.test(n.laid)))delete n.laid}
-  return n;
+  /* what a feature keeps on it (012-features.js) */(FEAT.clean[n.t]||[]).forEach(f=>f(n));return n;
 }
 /* review pins from a file (23 Dec 2026, with the pins that call the assistant, 581-pin-ask.js). A pin's id and number are written into the page, so one
    from someone else's file is made safe here: the id must look like an id or a new one is given, the number must be a whole number, the comment and the
@@ -156,7 +164,7 @@ function extraBack(p){const L=p.extraObjs;if(!L||!L.length)return null;const b=p
   const at=k=>q.filter((o,i)=>L[i]._in===k),add=(a,k)=>{const x=at(k);return x.length?(a||[]).concat(x):a},bld=Object.assign({},b,{typical:add(b.typical,'typical'),cores:add(b.cores,'cores'),levels:b.levels.map(l=>{const n=Object.assign({},l),f=add(l.fit,'fit|'+l.id),s=l.unique?add(l.base,'base|'+l.id):l.base;if(f!==l.fit)n.fit=f;if(s!==l.base)n.base=s;return n})}),a=bldLevel(p),here=[undefined,'cores','fit|'+a.id,a.unique?'base|'+a.id:'typical'];
   return{open:q.filter((o,i)=>here.includes(L[i]._in)),bld}}
 /* any saved plan, any version -> current in-memory plan */
-const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','agreed','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT'];
+const NAME_MAX=120;const PLAN_KEYS=['comps','scenes','guides','axes','app','appVersion','v','name','objs','extraObjs','underlay','locked','bld','north','pid','pins','snaps','revs','notes','style','section','fire','cost','brief','agreed','prog','site','saved','rs','oc','svz','rv','sheets','elec','wallT','blocks','part'];
 /* is this value nested deeper than d levels? (no recursion, so a hostile file cannot exhaust the stack) */
 function tooDeep(v,d){let cur=[v];for(let i=0;i<=d;i++){const nx=[];for(const x of cur){if(x&&typeof x==='object')for(const k in x){const y=x[k];if(y&&typeof y==='object')nx.push(y)}}if(!nx.length)return false;cur=nx}return true}
 function migratePlan(raw,asIs){
@@ -185,8 +193,8 @@ function migratePlan(raw,asIs){
   if(extra.length)out.extraObjs=extra;else delete out.extraObjs;
   /* building contents: clean every floor, then rebuild the active floor from them */
   ensureBld(out);{const b=out.bld;if(b.arch!=null){b.arch=archClean(b.arch);if(!b.arch)delete b.arch}const norm=arr=>{const seen=new Set();return svcSplit((Array.isArray(arr)?arr:[]).map(o=>normObj(o,seen)).filter(o=>o&&o!=='unknown'),seen)};
-    b.typical=norm(b.typical);b.cores=norm(b.cores);strClean(b);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));
-    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));/* parking lots saved before 24 Dec 2026 were kept with the ground floor */{const lots=b.cores.filter(isLot);if(lots.length){b.cores=b.cores.filter(o=>!isLot(o));const g=b.levels[groundI(b)];g.fit=g.fit.concat(lots)}}if(b.siteplan!==undefined){b.siteplan=siteplanClean(b.siteplan);if(!b.siteplan)delete b.siteplan}if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;
+    b.typical=norm(b.typical);b.cores=norm(b.cores);strClean(b);b.levels=b.levels.filter(l=>l&&typeof l==='object').map(l=>Object.assign(l,{id:typeof l.id==='string'&&SAFE_ID.test(l.id)?l.id:uid(),kind:l.kind==='B'?'B':'L',unique:!!l.unique,fit:norm(l.fit),base:l.unique?norm(l.base):undefined,names:l.names&&typeof l.names==='object'?l.names:{}}));fitsClean(b,norm);
+    if(!b.levels.length)b.levels.push({id:uid(),kind:'L',unique:false,fit:[],names:{}});b.levels.sort((x,y)=>(x.kind==='B'?0:1)-(y.kind==='B'?0:1));/* parking lots saved before 24 Dec 2026 were kept with the ground floor */{const lots=b.cores.filter(isLot);if(lots.length){b.cores=b.cores.filter(o=>!isLot(o));const g=b.levels[groundI(b)];g.fit=g.fit.concat(lots)}}if(b.siteplan!==undefined){b.siteplan=siteplanClean(b.siteplan);if(!b.siteplan)delete b.siteplan}if(!b.levels.some(l=>l.id===b.active))b.active=bldLevel(out).id;/* what a feature keeps on the building (012-features.js) */FEAT.clean.bld.forEach(f=>f(b));
     /* rooms are the spaces the walls enclose: a room saved with a wall across it is split now (asIs: another window's live copy is taken as it stands) */
     /* a plan that carries the mark rs was saved by a StoreyBook that splits rooms as walls are drawn: its rooms are already what the session made of them, and they open
        exactly as saved. That includes a room the user moved across a wall, which the session leaves whole; splitting it on open gave back a different plan from the one
@@ -198,6 +206,7 @@ function migratePlan(raw,asIs){
   /* the drawing sheets' title block and choices (478-sheets-4-set.js): cleaned, and a plan without them is not given the key */if(out.sheets!=null){const q=shNorm(out.sheets);if(q)out.sheets=q;else delete out.sheets}
   /* the agreed brief (485-brief-a-agreed.js): cleaned, and a plan without one is not given the key */if(out.agreed!=null){const q=briefClean(out.agreed);if(q)out.agreed=q;else{delete out.agreed;notes.push('The agreed brief in this file was damaged and was left out')}}
   /* the electrical layout's settings (466-electrical.js) */{const e=elecClean(out.elec);if(e)out.elec=e;else delete out.elec}
+  /* several blocks on one site */siteClean(out,notes);
   out.north=degClean(out.north);/* an id of the app's own shape, and never a name every plain object has ("constructor") */if(typeof out.pid!=='string'||!/^[\w-]{1,64}$/.test(out.pid)||out.pid in{})out.pid=uid();
   return{plan:out,notes,fileV};
 }

@@ -56,6 +56,8 @@ async function call(W,S,env,body,o={}){useStandIn();const req=new Request('https
   const r=await STAND.run(S.f,()=>W.onRequest({request:req,env,params:{}}));let j=null;try{j=await r.json()}catch(e){}return {status:r.status,left:r.headers.get('x-limit-remaining'),j}}
 const kvEnv=()=>{const kv=new Map();return {ANTHROPIC_API_KEY:'sk-test',APP_PASS:'letmein',LIMITS:{get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?JSON.parse(v):v},put:async(k,v)=>{kv.set(k,String(v))}}}};
 
+/* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
+export const askOn=/^(?:s-ai-webphotos-chat)$/;
 export const checks=[
 {id:'s-ai-webphotos-pick',open:false,name:'Web photos, reading a page (saved pages, no network): on the architect\'s page for "CMPB building in Singapore" the share picture, the largest picture of a srcset, a lazy-loaded picture and a picture named in its alt text are kept; the logo, menu icon, site plan, location map, small thumbnail, SVG arrow, panorama strip, director\'s headshot and footer picture are not; on a news page whose title does not name it only the photo whose caption does is kept; a page about Kallang Airport gives nothing; the search answer keeps the pages that name it and drops Wikipedia, PDFs, Facebook, private addresses and repeats; picture sizes are read from JPEG, PNG and WebP bytes; robots.txt rules are read',
   run:async()=>{const {webPhotoParts:P}=await service();

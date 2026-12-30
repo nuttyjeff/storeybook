@@ -1,5 +1,6 @@
 /* The whole app in node with a stand-in page: no browser, no screen, no AI. For the logic only: the planner, the commands (aiRun) and the free assistant's sentences (wordsTry) all run; nothing that needs a real layout or a drawing on screen does.
      import {load} from './node-app.mjs'; const E=load(repoRoot); E(()=>{newTab(blankPlan(),true);return aiRun([{do:'room',name:'Hall',x:0,y:0,w:8000,h:6000}]).log})
+     SB_PARTS=1 node test/tools/<any of them>.mjs runs the same checks on the website's own cut: the app and its parts apart, joined as on the site (docs/parts.md)
    E runs a function inside the app's own scope, so any function or value of src/app is at hand; what it returns comes back as plain data. Errors the app reports are in E.w.__errs. Reads src/, so no build is needed */
 import fs from 'fs';import vm from 'vm';import path from 'path';import {createRequire} from 'module';
 export function load(dir,o={}){
@@ -16,7 +17,14 @@ export function load(dir,o={}){
     fetch:()=>Promise.reject(new Error('no network')),history:{replaceState(){},pushState(){}},screen:{width:1440,height:900,orientation:{addEventListener(){}}},indexedDB:undefined,performance:{now:()=>Date.now(),mark(){},measure(){}},crypto:globalThis.crypto,URL,URLSearchParams,Blob,TextEncoder,TextDecoder,AbortController,structuredClone,btoa,atob,alert(){},confirm:()=>true,prompt:()=>null,open(){},Path2D:class{},CSS:{escape:s=>s,supports:()=>false},visualViewport:null,DOMParser:class{parseFromString(){return mk()}}};
   for(const c of ['MessageChannel','Image','Event','CustomEvent','MouseEvent','KeyboardEvent','PointerEvent','InputEvent','MutationObserver','ResizeObserver','IntersectionObserver','FileReader','XMLSerializer','Worker','BroadcastChannel','AudioContext','Node','Element','HTMLElement','HTMLInputElement','HTMLTextAreaElement','HTMLSelectElement','SVGElement','File','OffscreenCanvas','DOMRect','FontFace','Notification'])w[c]=class{constructor(){return mk()}};
   w.window=w.self=w.top=w.parent=w.globalThis=w;w.THREE=mk('THREE');w.__timers=timers;
-  const lib=rd('lib.js').replace(/<\/?script>/g,'');let src=lib+'\n'+fs.readdirSync(P).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>fs.readFileSync(path.join(P,f),'utf8')).join('\n');
+  const lib=rd('lib.js').replace(/<\/?script>/g,'');let src=lib+'\n'+fs.readdirSync(P).filter(f=>/^\d{3}-[a-z0-9-]+\.js$/.test(f)).sort().map(f=>`SBFILE(${JSON.stringify(f)});\n`+fs.readFileSync(path.join(P,f),'utf8')).join('\n');
   src=createRequire(import.meta.url)(dir+'/src/rules-compact.js').injectRules(src,dir,()=>{});if(o.pre)src=o.pre(src);
-  vm.createContext(w);vm.runInContext('(function(){'+src+'\n;window.__E=function(){return eval(arguments[0])};})()',w,{filename:'app.js'});
+  let parts=null,all=null;if((o.parts||process.env.SB_PARTS)&&fs.existsSync(dir+'/src/parts-split.js'))({src,parts,all}=cut(dir,src,o.parts));else src=src.replace(/^SBFILE\(.*\);\n/gm,'');
+  vm.createContext(w);vm.runInContext('(function(){'+src+'\n;window.__E=function(){'+(parts?'with(window.__PN)':'')+'return eval(arguments[0])};})()',w,{filename:'app.js'});
+  if(parts){w.__all=all;w.__part=id=>vm.runInContext(parts[id].plain,w,{filename:'part-'+id+'.js'});if(!o.parts||o.parts.come!==false)Object.keys(parts).forEach(w.__part)}
   const E=(s,...a)=>{w.__A=a;const r=w.__E(typeof s==='function'?'('+s+')(...window.__A)':s);return r===undefined?r:JSON.parse(JSON.stringify(r))};E.w=w;return E}
+/* the app in its parts. o.table: other parts than src/parts.js */
+function cut(dir,src,o){const rq=createRequire(dir+'/build.js');let eb;try{eb=rq('/opt/npm-tools/node_modules/esbuild')}catch(e){eb=rq('esbuild')}
+  const k=src.indexOf('SBFILE('),lib=src.slice(0,k),r=rq('./src/parts-split.js')(eb).split(src.slice(k),(o&&o.table)||rq('./src/parts.js').withHooks(),true);
+  /* a name of a part is found by a check as if it stood in the app */const names=Object.entries(r.parts).flatMap(([id,p])=>p.names.map(n=>[n,id]));
+  return{all:r.all,parts:r.parts,src:lib+'\n'+r.app+`\nwindow.__PN=Object.defineProperties({},Object.fromEntries(${JSON.stringify(names)}.map(([n,id])=>[n,n in SBD?{get:()=>SBD[n],set:v=>{SBD[n]=v}}:{get:()=>partSt().in[id][n],set:v=>{partSt().in[id][n]=v}}])));`}}

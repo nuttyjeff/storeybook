@@ -3,6 +3,8 @@
    as the group did first; from: names the group, whose "left no console errors" check also counts the errors on these pages.
    A check that records several ids lists the others in also: and records each with add(R,id,name,pass,detail) */
 import {ev,fakeOllama,fakeAnthropic,fakeProxy,SESS,fakeLoop} from './_lib.mjs';
+/* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
+export const askOn=/^(?:s-ai-(?:claude|design|loop|ollama|paste|preview|reference|tab-safe))$/;
 export const checks=[
   /* 4.6.1: on-prem AI through Ollama's chat API: connects, picks the model, sends the plan and the request, streams the answer, shows the preview */
 {id:'s-ai-ollama',from:'desktop',open:{sample:true},

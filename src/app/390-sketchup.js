@@ -25,7 +25,7 @@ function suHint(){if(!SU)return'';const c=SU.mv?SU.mv.copy:SU.rt?SU.rt.copy:fals
   if(tool==='su-offset'){if(SU.of)return`<b>Offset</b>${fmt(Math.abs(SU.of.d))} ${SU.of.d<0?'inward':'outward'} · click to finish · type a distance and Enter · Esc cancels`;if(suLastOK()&&SU.last.kind==='off')return'<b>Offset</b>Type a new distance and Enter to change it';return'<b>Offset</b>Click a room or a wall, move in or out, click again · a new outline is made and the original stays'}
   if(tool==='su-push'){if(SU.pp)return`<b>Push/Pull</b>${esc(SU.pp.t.label)} ${fmt(SU.pp.t.get())} · move up or down, click to finish · type a value and Enter · Esc cancels`;if(suLastOK()&&SU.last.kind==='pp')return`<b>Push/Pull</b>${esc(SU.last.t.label)} ${fmt(SU.last.t.get())} · type a new value and Enter to change it`;return is3D?'<b>Push/Pull</b>Press on an item and drag up or down to set its height, or on a wall or floor to set the floor-to-ceiling height · or click, move, click':'<b>Push/Pull</b>Click an item, room or wall, then type its height and press Enter (in 3D you can pull it)'}
   if(tool==='su-zwin')return'<b>Zoom window</b>Drag a box, or click two corners, round what to zoom to · F8 goes back';
-  if(SU.gctx&&tool==='select')return'<b>Group</b>Editing inside the group: click its parts to select them · Esc or a click outside leaves';
+  if(SU.gctx&&tool==='select'){const g=/^h:/.test(SU.gctx);return`<b>${g?'Home':'Group'}</b>Editing inside the ${g?'home':'group'}: click its parts to select them · Esc or a click outside leaves`}
   if(SU.hidden.size&&tool==='select')return`<b>Hidden</b>${SU.hidden.size} hidden · right-click › Unhide all · hidden things are left out of the checks, as with a layer turned off`;
   if(tool==='su-erase')return'<b>Eraser</b>Click, or drag across, what to delete · a room goes alone and its contents stay';return''}
 const SU_TOOLS=['su-arc','su-move','su-rotate','su-erase','su-zwin','su-push','su-offset','su-scale','su-tape','su-circle','su-polygon','su-rrect'];
@@ -37,7 +37,7 @@ function suTargets(ev){let l=selList().filter(o=>!fixed(o));if(l.length)return l
   const el=ev&&ev.target&&ev.target.closest&&ev.target.closest('[data-id]');let o=el?byId(el.dataset.id):null;if(!o||fixed(o))return null;
   l=groupOf(o).filter(x=>!fixed(x));sel=new Set(l.map(x=>x.id));renderInspector();return l}
 /* copies of a set of objects, with new ids and their own group and template links */
-function suClones(src){const gmap={};const out=src.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}return n});tpFix(src.map((o,i)=>[o,out[i]]));return out}
+function suClones(src){const gmap={};const out=src.map(o=>{const n=clone(o);n.id=uid();if(n.arr)delete n.arr;if(n.gid){gmap[n.gid]=gmap[n.gid]||uid();n.gid=gmap[n.gid]}return n});tpFix(src.map((o,i)=>[o,out[i]]));return homesRenew(out)}
 function suRemove(ids){const g=new Set(ids);S.objs=S.objs.filter(o=>!g.has(o.id))}
 function suAxis(d){if(!d[0]&&!d[1])return'';if(Math.abs(d[1])<0.5)return'x';if(Math.abs(d[0])<0.5)return'y';return''}
 const SU_COL={x:'#d6332e',y:'#2f9a3a','':'var(--accent)'};
@@ -316,11 +316,13 @@ function suZoomWinEnd(w){const a=SU.zw.a;SU.zw=null;const b={x0:Math.min(a[0],w[
 function suZoomSel(){const l=selList();if(!l.length)return;const b=unionBox(l);if(!b)return;const p=Math.max(500,(b.x1-b.x0+b.y1-b.y0)*0.08);fitBox({x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p})}
 /* mirror the selection about its own centre: red flips x, green flips y. Rooms take their contents */
 function suFlip(axis){let l=selList().filter(o=>!fixed(o));if(!l.length)return;const b=unionBox(l);l=l.concat(carried(l));checkpoint();const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
-  const n=d=>+(((d%360)+360)%360).toFixed(3),F=p=>axis==='x'?[Math.round(2*cx-p[0]),p[1]]:[p[0],Math.round(2*cy-p[1])];
-  l.forEach(o=>{if(o.t==='item'||o.t==='text'){const q=F([o.x,o.y]);o.x=q[0];o.y=q[1];o.r=n(axis==='x'?-(o.r||0):180-(o.r||0));if(o.t==='item'){if(o.flip)delete o.flip;else o.flip=true}else if(!o.r)delete o.r}
-    else if(o.t==='room'||o.t==='wall'||o.t==='trunk'){o.pts=o.pts.map(F);if(Array.isArray(o.bulge))o.bulge=o.bulge.map(v=>v?-v:v)}
-    else if(o.t==='dim'){o.a=F(o.a);o.b=F(o.b)}});
+  homesFlipped(l);l.forEach(o=>flipObj(o,axis,cx,cy));
   markDirty();clashDirty=true;render();renderInspector();if(is3D)build3D();toast(axis==='x'?'Flipped along red':'Flipped along green')}
+/* one thing mirrored about a point: left and right change places ('x') or top and bottom ('y') */
+function flipObj(o,axis,cx,cy){const n=d=>+(((d%360)+360)%360).toFixed(3),F=p=>axis==='x'?[Math.round(2*cx-p[0]),p[1]]:[p[0],Math.round(2*cy-p[1])];
+  if(o.t==='item'||o.t==='text'){const q=F([o.x,o.y]);o.x=q[0];o.y=q[1];o.r=n(axis==='x'?-(o.r||0):180-(o.r||0));if(o.t==='item'){if(o.flip)delete o.flip;else o.flip=true}else if(!o.r)delete o.r}
+    else if(o.t==='room'||o.t==='wall'||o.t==='trunk'){o.pts=o.pts.map(F);if(Array.isArray(o.bulge))o.bulge=o.bulge.map(v=>v?-v:v)}
+    else if(o.t==='dim'){o.a=F(o.a);o.b=F(o.b)}}
 function suHide(iso){const keep=selList();if(!keep.length)return;const ids=new Set(keep.concat(carried(keep)).map(o=>o.id));
   if(iso)S.objs.forEach(o=>{if(!ids.has(o.id))SU.hidden.add(o.id)});else ids.forEach(id=>SU.hidden.add(id));if(!iso)sel.clear();clashDirty=true;render();renderInspector();updateHint();if(is3D)build3D();toast(`${iso?'Everything else hidden':'Hidden'} · ${TOUCH?'press and hold the plan':'right-click'} › Unhide all`)}
 function suUnhide(){SU.hidden.clear();clashDirty=true;render();renderInspector();updateHint();if(is3D)build3D();toast('Everything shown')}
@@ -412,13 +414,13 @@ function suScenesBar(on){if(!suBar){suBar=document.createElement('div');suBar.id
   const L=S.scenes||[];suBar.hidden=!suOn()||!L.length||WALK.on||bldView;if(suBar.hidden)return;
   suBar.innerHTML=L.map((sc,i)=>`<span class="sc${on===i?' on':''}"><button type="button" data-a="go" data-i="${i}" role="tab" title="Go to this scene · double-click to rename · right-click to update it to the current view">${esc(sc.name)}</button><button type="button" class="x" data-a="x" data-i="${i}" aria-label="Delete scene ${esc(sc.name)}">×</button></span>`).join('')+'<button type="button" class="add" data-a="add" aria-label="Add scene" title="Add a scene from the current view">+</button>'}
 /* ---- editing inside a group: double-click a group to work on its parts; the rest fades; Esc or a click outside leaves ---- */
-function suGroupEnter(gid){SU.gctx=gid;SU.cedit=suEditOpen(gid);sel=new Set();render();renderInspector();updateHint();toast('Editing inside the group · Esc or a click outside leaves')}
+function suGroupEnter(gid){SU.gctx=gid;SU.cedit=suEditOpen(gid);sel=new Set();render();renderInspector();updateHint();toast(`Editing inside the ${/^h:/.test(gid)?'home':'group'} · Esc or a click outside leaves`)}
 function suGroupLeave(){if(!SU.gctx)return;const ce=SU.cedit;SU.cedit=null;SU.gctx=null;if(ce){const R=suEditShut(ce);if(R.did){markDirty();clashDirty=true;if(R.n)toast(`Component updated: ${R.n} other ${R.n===1?'copy':'copies'} changed`)}}render();updateHint()}
-function suFade(){const g=SU&&SU.gctx;$$('#L-rooms [data-id],#L-items [data-id],#L-anno [data-id]').forEach(el=>{const o=g?byId(el.dataset.id):null;el.classList.toggle('su-fade',!!g&&!!o&&o.gid!==g)})}
+function suFade(){const g=SU&&SU.gctx,H=g&&homeSet(g);$$('#L-rooms [data-id],#L-items [data-id],#L-anno [data-id]').forEach(el=>{const o=g?byId(el.dataset.id):null;el.classList.toggle('su-fade',!!g&&!!o&&(H?!H.has(o.id):o.gid!==g))})}
 
 /* a finger or pen on the plan leaves any text box, as a mouse click does: Safari on iPad can keep the box focused, and the keyboard up, when the plan is tapped */
 svg.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')return;const a=document.activeElement;if(a&&a!==document.body&&a.matches&&a.matches('input,textarea,select,[contenteditable]')&&a!==ev.target&&!a.contains(ev.target))a.blur()},true);
-svg.addEventListener('pointerdown',ev=>{if(!SU.gctx||ev.button!==0)return;const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;if(!o||o.gid!==SU.gctx)suGroupLeave()},true);
+svg.addEventListener('pointerdown',ev=>{if(!SU.gctx||ev.button!==0)return;const el=ev.target.closest&&ev.target.closest('[data-id]');const o=el?byId(el.dataset.id):null;const H=homeSet(SU.gctx);if(!o||(H?!H.has(o.id):o.gid!==SU.gctx))suGroupLeave()},true);
 
 /* ---- Circle (C), Polygon and Rotated rectangle: they draw rooms, so the checks see them ---- */
 function suCirPts(c,r,n,a0){const out=[];for(let i=0;i<n;i++){const a=a0+i*2*Math.PI/n;out.push([Math.round(c[0]+Math.cos(a)*r),Math.round(c[1]+Math.sin(a)*r)])}return out}
@@ -482,7 +484,7 @@ function suOutlinerUI(keep){const box=$('#su-ol-list');if(!box)return;const f=((
 const suStyleMats=new Map();
 /* the materials as they were: before a scene is built again too, or a picture taken off a front would never be let go */function suStyleOff(){suStyleMats.forEach((v,m)=>{m.color&&m.color.copy(v);if(m.userData.suMap){m.map=m.userData.suMap;delete m.userData.suMap}m.needsUpdate=true});suStyleMats.clear()}
 function suStyleApply(){if(!T3||!is3D)return;const{THREE,group}=T3;group.children.filter(c=>c.userData.suEdge).forEach(c=>{group.remove(c);c.geometry&&c.geometry.dispose()});suStyleOff();
-  const st=SU.style||'shaded';if(st==='shaded')return;const meshes=[];group.traverse(o=>{if(o.isMesh&&!o.userData.noExport&&!o.userData.suCap&&o.visible&&!o.userData.level)meshes.push(o)});const cap=6000;if(meshes.length>cap)toast(`Edges drawn on the first ${cap} of ${meshes.length} parts`);
+  const st=SU.style||'shaded';if(st==='shaded')return;const meshes=[];group.traverse(o=>{if(o.isMesh&&!o.userData.noExport&&!o.userData.suCap&&!o.userData.garden&&o.visible&&!o.userData.level)meshes.push(o)});const cap=6000;if(meshes.length>cap)toast(`Edges drawn on the first ${cap} of ${meshes.length} parts`);
   const lm=new THREE.LineBasicMaterial({color:0x222222});const sk=st==='sketchy';let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5};
   meshes.slice(0,cap).forEach(o=>{(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m&&m.color&&!suStyleMats.has(m)){suStyleMats.set(m,m.color.clone());if(st==='hidden'){m.color.set(0xffffff);/* no brick or stone in a hidden-line picture; windows and curtain walls are pictures too, and stay */if(m.map&&bldView&&!m.transparent&&!m.alphaTest){m.userData.suMap=m.map;m.map=null}}m.needsUpdate=true}});
     if(o.userData.suCap)return;let eg;try{eg=new THREE.EdgesGeometry(o.geometry,25)}catch(e){return}if(sk){const p=eg.attributes.position,a=p.array,j=0.012;for(let i=0;i<a.length;i+=6){const dx=a[i+3]-a[i],dy=a[i+4]-a[i+1],dz=a[i+5]-a[i+2],ext=0.06;a[i]-=dx*ext;a[i+1]-=dy*ext;a[i+2]-=dz*ext;a[i+3]+=dx*ext;a[i+4]+=dy*ext;a[i+5]+=dz*ext;for(let k=0;k<6;k++)a[i+k]+=rnd()*j}p.needsUpdate=true}

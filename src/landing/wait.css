@@ -1,0 +1,10 @@
+/* the line of wait.js: where and as the app's own "one moment" line (partSay, 013-parts.js), only thinner */
+#sb-wait{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:900;display:flex;align-items:center;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);min-height:32px;padding:5px 16px;border-radius:var(--r-pill);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font-size:13px;line-height:1.35;pointer-events:none}
+#sb-wait i{flex:none;width:8px;height:8px;margin-right:9px;border-radius:50%;background:var(--accent);animation:sb-wait 1.6s ease-in-out infinite alternate}
+#sb-wait span+span{white-space:pre-wrap}
+#sb-wait .btn{flex:none;min-height:36px;margin:0 -11px 0 12px;pointer-events:auto}
+#sb-wait:has(.btn) i{display:none}
+#sb-wait:has(.btn){border-radius:var(--r-l)}
+[data-next]{background:var(--fill)!important}
+@keyframes sb-wait{to{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#sb-wait i{animation:none}}
