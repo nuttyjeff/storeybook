@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 31 Dec 2026, morning (Singapore), 6.1.1 audited, mended and on the preview
+
+**In one line:** the audit of 6.1.0 is done, its faults are mended without any new feature, and 6.1.1 is merged to main for the owner to try. Not live.
+
+- Audit: 79 finds, 76 real. Two further looks at the mended version found 30 and 12 more, some of them made by the mends; most are mended, the rest are in BACKLOG.md under "After 6.1.1".
+- Full test on this machine: 13 of 18 groups passed whole. Two checks (three groups, one check runs twice) described behaviour changed on purpose and were corrected: a deleted wall now takes its doors and windows, a full glass front bills no windows. They pass since. The opening scene's steadiness check passed 3 of 3 alone, one of them at the second try. The known speed check on 40 floors is over its limit (9.7 against 9), the same as 6.1.0 measured in turn on the same machine.
+- GitHub did not test it (owner's rule until 1 January 2027).
+- No real AI service was called and nothing was spent.
+- Left as in 6.1.0: dining halls short of seats, columns near some doors, the hall of a large school, two duct clashes on a turned plot. A barracks on a 24 m wide plot keeps its exits about 1 m too close; Review says so.
+- Decisions open: 0.
+
 ## 30 Dec 2026, evening (Singapore), release of 6.1.0
 
 **In one line:** the owner gave the word ("live it", 30 Dec) and 6.1.0 goes to the live site.
