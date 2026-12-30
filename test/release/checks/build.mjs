@@ -92,7 +92,7 @@ export async function run(){
   /* a check file with a slip in it was only named as "could not be loaded" deep in a long run, and its checks went unrun for a night (26 Dec 2026) */
   const slips=['test/release/checks','test/release/checks/smoke','test/release/checks/matrix','test/release/model','test/tools'].flatMap(d=>fs.existsSync(path.join(ROOT,d))?fs.readdirSync(path.join(ROOT,d)).filter(f=>f.endsWith('.mjs')).map(f=>d+'/'+f):[]).filter(f=>spawnSync(process.execPath,['--check',path.join(ROOT,f)],{stdio:'pipe'}).status!==0);
   R.push(row('b15','every check file and test tool can be read by Node',!slips.length,slips.join(', ')));
-  R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&dev.includes(`APP_VERSION='${ver}'`)));
+  R.push(row('b8','single file keeps the watermark and the version',dev.includes('Designed by Jeff Ying, BI')&&/* the name APP_VERSION is made short with the rest of the script */dev.includes(`="${ver}",`)));
   R.push(row('b9','single file starts with the doctype and charset',/^<!doctype html>/i.test(dev)&&dev.includes('charset="utf-8"')));
   /* all files of the app share one scope: of two functions with one name the later one silently takes the place of the other. Two branches had each named one aicFinish, and the whole design review of a linked AI was dead (27 Dec 2026) */
   {const at=new Map(),dir=path.join(ROOT,'src/app');fs.readdirSync(dir).filter(f=>/\.js$/.test(f)).sort().forEach(f=>fs.readFileSync(path.join(dir,f),'utf8').split('\n').forEach((l,i)=>{const m=/^(?:async )?function\*? ?([\w$]+)/.exec(l);if(m)at.set(m[1],(at.get(m[1])||[]).concat(`${f}:${i+1}`))}));const two=[...at].filter(([,L])=>L.length>1);
