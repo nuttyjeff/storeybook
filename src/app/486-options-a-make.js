@@ -21,7 +21,7 @@ const optOf=st=>{const f=st&&st.form;return f&&f.mark===ivMark(st)?optClean(f):n
 /* the brief with one of the forms. The number of storeys becomes an answer, as if it had been pressed */
 function optState(st,f){const s=ivLift(ivClone(st)),was=(s.ans||{}).storeys;s.ans=Object.assign({},s.ans,{storeys:f.n});s.dec=(s.dec||[]).filter(k=>k!=='storeys');s.judge=true;delete s.fit;delete s.form;s.form=Object.assign(ivClone(f),{mark:ivMark(s)},was!=null?{was}:{});return s}
 /* ---- the brief follows the form ---- */
-{const model=ivModel,room=ivRoomOf,stack=ivStack,out=ivRoomsOut,brief=ivBriefNew,cmds=briefCommands,steps=wholeSteps,ai=siteAiCmd,runG=ivRunG,des=ivDesignG;
+{const model=ivModel,room=ivRoomOf,stack=ivStack,out=ivRoomsOut,brief=ivBriefNew,cmds=briefCommands,steps=wholeSteps,runG=ivRunG,des=ivDesignG;
   ivModel=function(st){const f=optOf(st),d=model(f?Object.assign({},st,{fit:null}):st);if(f){d.form=f;d.sd.shape=f.shape?{k:f.shape,say:SHAPE_K[f.shape].n}:null}return d};
   ivRoomOf=function(d,n){const f=d.form,r=room.apply(this,arguments);return f&&r&&(!n||n===f.n)?Object.assign({},r,{fits:true,all:true,size:f.size.slice(),storeys:f.n,short:0,say:[]}):r};
   ivStack=function(d,n,size,rooms){return d.form&&d.form.up&&n===d.form.n?optStack(d,n,rooms):stack.apply(this,arguments)};
@@ -34,10 +34,11 @@ function optState(st,f){const s=ivLift(ivClone(st)),was=(s.ans||{}).storeys;s.an
     else{C.splice(i,0,Object.assign({do:'stack_floors',storeys:b.form.n,base:b.form.size.slice(),from:u.from,size:u.size.slice()},f.x!=null?{x:f.x,y:f.y}:{}));['size','area','x','y'].forEach(k=>delete f[k]);f.replace=true}return C};
   wholeSteps=function(c,o){const b=interviewBrief(c.st),u=b.form&&b.form.up;if(!u)return steps.apply(this,arguments);const q=Object.assign({},o);['size','area','shape','up'].forEach(k=>delete q[k]);const L=steps.call(this,c,q),K=briefCommands(b).find(x=>x.do==='stack_floors'),s=L.find(x=>x.id==='arch.site');
     if(s){const was=s.plan;s.plan=function(){const r=was.apply(this,arguments);return Object.assign({},r,{cmds:r.cmds.concat(K)})}}else{L.forEach(x=>{if(x.id==='arch.core')x.needs=x.needs.concat('arch.site')});L.unshift({id:'arch.site',disc:'arch',stage:1,label:'The outline of the base and of the floors above',needs:[],plan:()=>({cmds:[K],notes:[]})})}return L};
-  siteAiCmd=function(d,c,info){return d==='stack_floors'?optFloors(c,info):ai.apply(this,arguments)};
   /* its size and what stands on each floor are settled: drawn once, the same every time */
   ivDesignG=function(b,C,way,pf,pin,back,soft){return des.call(this,b,C,way,pf,b&&b.form?[]:pin,back,soft)};
   ivRunG=function(b,C,once,quick,soft){return runG.call(this,b,C,once||!!(b&&b.form),quick,soft)}}
+/* a statement of its own: only what draws uses it, so it and all that lays out a site or a basement come with the planner (docs/parts.md) */
+{const ai=siteAiCmd;siteAiCmd=function(d,c,info){return d==='stack_floors'?optFloors(c,info):ai.apply(this,arguments)}}
 /* the outlines: floors from "from" up are smaller and stand over the middle of the base. base and storeys: the base is drawn as well, on a plan with no site */
 function optFloors(c,info){const m=z=>Array.isArray(z)&&z.length===2?z.map(v=>Math.round(aiNum(v,NaN)*1000)):null,z=m(c.size),from=Math.round(aiNum(c.from,NaN));if(!z||!z.every(v=>v>=3000&&v<=500000)||!(from>=2))throw new Error('stack_floors needs from, the first smaller floor, and size [width, depth] in metres');if(roofMode)throw new Error('open a floor first');
   const base=m(c.base);if(base){if(!base.every(v=>v>=3000&&v<=500000))throw new Error('base must be [width, depth] in metres');syncFloorOut(S);const b=S.bld;b.typical=(b.typical||[]).filter(isSite);b.cores=(b.cores||[]).filter(isSite);b.levels.forEach(l=>{l.fit=[];if(l.unique)l.base=[]});delete b.arch;syncFloorIn(S);const x=Math.round(aiNum(c.x,0)),y=Math.round(aiNum(c.y,0));siteSub([{do:'go_floor',floor:'L1',_q:1},{do:'add_floor',total:Math.round(aiNum(c.storeys,from))},{do:'room',name:'Open floor',pts:rectP(x,y,x+base[0],y+base[1])}])}

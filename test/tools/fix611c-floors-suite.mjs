@@ -27,7 +27,10 @@ export const LIST=[
   make();addObjs([{id:'wl',t:'wall',pts:[[7000,0],[12000,0]],th:200,closed:false,gid:null}]);B();delTold();L.push(ids());
   /* only the floor that has walls of its own */make();GO('L4');flrOwn(S.bld,S.bld.levels[4]);syncFloorIn(S);B();delTold();GO('L1');L.push(ON(o=>o.id==='w1'));
   /* a room without walls has none to take */make();B();const b=selList()[0];b.nowall=true;S.objs=S.objs.filter(o=>o.id!=='mid'&&o.id!=='wa');delTold();L.push(ids());
-  return{ok:L[0]==='mid,sofa,wa'&&L[1]===1&&L[2]==='Deleted, with 1 door and 3 windows'&&L[3]===''&&L[4]&&L[5]===L[0]&&L[6]==='mid,sofa,w1,wa'&&L[7]==='B1,L1,L2,L3'&&L[8]==='d1,sofa,w1,w2,w3',d:JSON.stringify(L)}}]
+  return{ok:L[0]==='mid,sofa,wa'&&L[1]===1&&L[2]==='Deleted, with 1 door and 3 windows'&&L[3]===''&&L[4]&&L[5]===L[0]&&L[6]==='mid,sofa,w1,wa'&&L[7]==='B1,L1,L2,L3'&&L[8]==='d1,sofa,w1,w2,w3',d:JSON.stringify(L)}}],
+['checks-ranks','the Checks list opens when the second and later rooms of a floor have a rank in their names, and counts them',()=>{
+  NB([{do:'room',name:'Store',x:0,y:0,w:6000,h:5000},{do:'room',name:'ME5 office',x:6000,y:0,w:6000,h:5000},{do:'room',name:'2 x ME5',x:12000,y:0,w:6000,h:5000}]);P.mig=Object.assign({},P.mig,{on:true});const n=S.objs.filter(o=>o.t==='room').map(o=>migRoom(o)).filter(Boolean).length,h=checksHTML(),m=/(\d+) rooms? checked/.exec(h);
+  return{ok:n===2&&!!m&&+m[1]===2,d:JSON.stringify([n,m&&m[0]])}}]
 ];
 export function cases(dir){const out=[];let E;try{E=load(dir||ROOT);E.w.confirm=()=>true;E.w.prompt=()=>null;E(HELP)}catch(e){return[{id:'load',name:'the app loads in node',ok:false,d:String(e&&e.stack||e).slice(0,300)}]}
   for(const[id,name,f]of LIST){let r;try{r=E(f)}catch(e){r={ok:false,d:String(e&&e.stack||e)}}out.push({id,name,ok:!!r.ok,d:String(r.d||'').slice(0,500)})}return out}

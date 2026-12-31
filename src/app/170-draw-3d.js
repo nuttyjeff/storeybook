@@ -100,7 +100,7 @@ function checksHTML(){const rooms=S.objs.filter(o=>o.t==='room'),row=(name,st,tx
   /* 2 roof PV */
   {let r=null;try{r=pvCheck()}catch(e){}const f=r&&r.n?r.rows.filter(x=>x.ok===false).length:0;h+=row('Roof solar PV · Fire Code Cl. 10.2.1',!r||!r.n?'na':f?'bad':'ok',!r||!r.n?'No PV modules on the roof.':`${r.n} modules in ${r.arrays} ${r.arrays===1?'array':'arrays'} · ${f?f+(f===1?' issue':' issues'):'layout rules met'}`,r&&r.n?B('pv','Details'):'')}
   /* 3 space entitlement */
-  {const on=migCfg().on,rs=on?rooms.map(migRoom).filter(Boolean):[],over=rs.filter(x=>x.st==='over').length,under=rs.filter(x=>x.st==='under').length;h+=row('Space entitlement (MIG)',!on||!rs.length?'na':over||under?'bad':'ok',!on?'Switched off.':!rs.length?'No room on this floor has a rank to check.':`${rs.length} room${rs.length>1?'s':''} checked · ${over} over · ${under} under · this floor`,B('mig','Settings'))}
+  {const on=migCfg().on,rs=on?rooms.map(o=>migRoom(o)).filter(Boolean):[],over=rs.filter(x=>x.st==='over').length,under=rs.filter(x=>x.st==='under').length;h+=row('Space entitlement (MIG)',!on||!rs.length?'na':over||under?'bad':'ok',!on?'Switched off.':!rs.length?'No room on this floor has a rank to check.':`${rs.length} room${rs.length>1?'s':''} checked · ${over} over · ${under} under · this floor`,B('mig','Settings'))}
   /* 4 programme */
   {let c=null;try{c=briefCheck()}catch(e){}h+=row('Programme: brief items',!c||!c.n?'na':c.met<c.n?'bad':'ok',!c||!c.n?'No programme or brief on this plan.':`${c.met} of ${c.n} met${c.fails&&c.fails.length?' · short: '+esc(c.fails.slice(0,3).map(f=>f.name||f).join(', '))+(c.fails.length>3?'…':''):''}`,B('prog','Open'))}
   /* 5 plan problems */

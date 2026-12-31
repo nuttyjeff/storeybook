@@ -92,6 +92,9 @@ function addSteppers(root){if(!TOUCH||!root)return;root.querySelectorAll('label>
 function stpSync(inp){const st=inp&&inp.parentElement&&inp.parentElement.querySelector('.stp');if(!st)return;const cur=inp.value===''?(+inp.placeholder||0):(+inp.value||0);
   const lo=st.querySelector('[data-stp="-1"]'),hi=st.querySelector('[data-stp="1"]');lo.disabled=inp.disabled||(inp.min!==''&&cur<=+inp.min);hi.disabled=inp.disabled||(inp.max!==''&&cur>=+inp.max)}
 document.addEventListener('input',e=>{if(e.target&&e.target.matches&&e.target.matches('label.has-stp>input[type=number]'))stpSync(e.target)},true);
+/* after Tab onto one of its small buttons, a tap on a number box gave it the focus and left the text cursor outside it: Select all then took the page, and what was typed went in front of the old number (1 Jan 2027) */
+{let from=false;const box=t=>t instanceof Element&&t.matches('label.has-stp>input[type=number]');document.addEventListener('pointerdown',e=>{const a=document.activeElement;from=box(e.target)&&!!a&&a.matches('.stp button')},true);
+  document.addEventListener('click',e=>{const t=e.target;if(!from||!box(t)||document.activeElement!==t)return;from=false;const n=getSelection().focusNode;if(!n||!t.parentElement.contains(n))t.select()})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stp]');if(!b)return;const lb=b.closest('label'),inp=lb&&lb.querySelector('input[type=number]');if(!inp)return;
   let txt='';inp.parentElement.childNodes.forEach(n=>{if(n.nodeType===3)txt+=n.textContent});const deg=/°/.test(txt),step=inp.step&&+inp.step>0?+inp.step:(deg?15:Math.max(10,P.snapSize||50));
   const cur=inp.value===''?(+inp.placeholder||0):(+inp.value||0);let v=cur+step*(+b.dataset.stp);if(inp.min!==''&&v<+inp.min)v=+inp.min;if(inp.max!==''&&v>+inp.max)v=+inp.max;v=Math.round(v*100)/100;inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))});
