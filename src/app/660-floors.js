@@ -1,6 +1,6 @@
 /* ================= floors: switching, panel, copy fit-out ================= */
 /* a group open for editing belongs to the floor it is on: it is left before that floor goes. Left after it, a component was taken for emptied, and every copy went (26 Dec 2026) */
-const suLeave=()=>{if(typeof SU==='undefined'||!SU)return;/* a wall in hand is let go of (231) */if(SU.sw)swCancel(SU.sw);if(SU.gctx)suGroupLeave()};
+const suLeave=()=>{if(typeof SU==='undefined'||!SU)return;/* what is in hand (a move, a copy, a turn, a wall) is put down as Esc does, while its floor is still here: after it nothing was found to put back, and the half-done move stayed (31 Dec 2026) */if(suBusy())suCancelAll();if(SU.gctx)suGroupLeave()};
 let roofMode=false,roofRefObjs=[],roofStash=null;
 function topLevel(){const b=S.bld,ls=b.levels.filter(l=>l.kind!=='B');return ls[ls.length-1]||b.levels[b.levels.length-1]}
 /* quiet: for one command, and off again */function enterRoof(quiet){if(roofMode)return;lineKeep();suLeave();ensureBld(S);if(WALK.on)walkStop(true);syncFloorOut(S);const b=S.bld,tl=topLevel();
@@ -17,7 +17,7 @@ function switchFloor(id,keepWalk){lineKeep();ensureBld(S);const b=S.bld;
   if(WALK.on&&!keepWalk)walkStop(true);WALK.roof=false;if(tool!=='select')setTool('select');syncFloorOut(S);
   b.active=id;syncFloorIn(S);sel.clear();clashDirty=true;
   render();renderInspector();renderFloorUI();autosave();if(is3D&&T3)build3D();toast(keepWalk?`Now on ${levelNames(b)[id]}`:`${levelNames(b)[id]} opened${to.unique?' (unique layout)':' (typical layout)'}`)}
-function stepFloor(d){ensureBld(S);const L=S.bld.levels,i=L.indexOf(bldLevel(S)),j=i+d;if(j<0||j>=L.length)return toast(d>0?'This is the top floor':'This is the lowest floor');switchFloor(L[j].id)}
+function stepFloor(d){ensureBld(S);const L=S.bld.levels,/* the roof is above the top floor, whichever floor was open before it */i=roofMode?L.length:L.indexOf(bldLevel(S)),j=i+d;if(j<0||j>=L.length)return toast(roofMode?'This is the roof':d>0?'This is the top floor':'This is the lowest floor');switchFloor(L[j].id)}
 function renderFloorUI(){if(!S)return;ensureBld(S);const b=S.bld,l=bldLevel(S),nm=levelNames(b);const others=b.levels.filter(x=>!x.unique&&x!==l).length;
   const chip=$('#b-floor');if(chip&&roofMode){chip.innerHTML=`<b>Roof</b><span class="fl-tag">plant</span>▾`;chip.title='Roof level — plant and M&E equipment';if(!$('#p-bld').hidden)renderBldPanel();if(!$('#pop-floor').hidden)renderFloorPop();renderBldBar();return}
   if(chip){chip.innerHTML=`<b>${nm[l.id]}</b><span class="fl-tag">${l.unique?'unique':(b.levels.length>1?'typical':'')}</span>▾`;chip.title=l.unique?`${nm[l.id]} has its own walls, doors and rooms`:(others?`${nm[l.id]} uses the typical layout. Walls, doors and rooms you change here also change on ${b.levels.filter(x=>!x.unique&&x!==l).map(x=>nm[x.id]).join(', ')}.`:`${nm[l.id]}`)}

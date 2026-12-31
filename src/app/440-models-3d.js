@@ -378,7 +378,7 @@ function plateGrid(rooms,walls,doors,gap){
 function frame3D(kind){const{camera,controls}=T3;camera.rotation.order='XYZ';const[cx,cz]=T3.center,sp=T3.span,cy=T3.cy||0;controls.target.set(cx,cy,cz);
   /* as near as shows the whole plan, floor to wall top, clear of the panels (491-ease-frame.js) */const eye=kind!=='top'&&frameEye(),d=eye?frameFit(...eye):frameFit(kind==='top'?[0,1,0.0001]:bldView?[viewSide()[0],0.75,viewSide()[1]]:[0.5,0.62,0.8]);
   camera.near=Math.max(0.01,Math.min(sp,d)/2000);camera.far=Math.max(sp*30,d*6);camera.updateProjectionMatrix();controls.update();bxFramed(kind)}
-function set3D(on){
+function set3D(on){if(on)walkPickOff();
   if(on&&!is3D&&!d3Ok(bldView||roofMode?'bld':'floor',()=>set3D(true)))return;
   if(!on&&WALK.on)walkStop(true);if(!on)bldView=false;if(on&&roofMode)bldView=true;
   if(on&&!T3&&!threeHere()){toast('Loading 3D…');ensureThree().then(()=>set3D(on),e=>threeNo(e,()=>set3D(on)));return}
@@ -400,5 +400,5 @@ function campSync(){const b=$('#vcamp');if(!b)return;/* on a phone the bar has n
 $('#vcamp').addEventListener('click',()=>{if(!campAny())return;try{campusAutoPlace()}catch(e){console.warn(e)}BV.campus=true;const c=$('#v3-campus');if(c)c.checked=true;if(!(is3D&&bldView))setView('bld');else{T3.framed=false;build3D()}campSync()});
 ['v2d','v3d','b-walk'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('click',()=>setTimeout(campSync,0))});addEventListener('resize',()=>{try{campSync()}catch(e){}});
 /* the selection is kept through Building view (it picks floors, not objects) and is still there when you come back */
-function setView(v){if(v!=='2d'&&!d3Ok(v==='bld'||roofMode?'bld':'floor',()=>setView(v)))return;if(WALK.on)walkStop(true);
+function setView(v){walkPickOff();if(v!=='2d'&&!d3Ok(v==='bld'||roofMode?'bld':'floor',()=>setView(v)))return;if(WALK.on)walkStop(true);
   if(v==='2d')return set3D(false);const was=bldView;bldView=v==='bld';if(bldView&&tool!=='select')setTool('select');if(is3D&&was===bldView)return;if(is3D){$('#v3d').classList.toggle('on',!bldView);$('#vbld').classList.toggle('on',bldView);$('#main').classList.toggle('bldmode',bldView);if(!bldView)bldLabels(null);T3.framed=false;build3D();updateHint();return}set3D(true)}
