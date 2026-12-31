@@ -35,7 +35,7 @@ function ivSbSaid(s){let v=null;for(const m of String(s).toLowerCase().matchAll(
 /* ---- what the words say ---- */
 const IV_NW='\\d+(?:\\.\\d+)?|'+Object.keys(ARCH_NUM).filter(k=>k.length>2).join('|');
 const ivLast=(s,re,k)=>{let v=null;for(const m of s.matchAll(re)){const x=(k||[1]).map(i=>m[i]).find(z=>z!=null);if(x!=null)v=ivNum(x)}return v};
-const ivWords=st=>[st.text,...(st.fix||[])].map(t=>rdPlain(t||'').toLowerCase().replace(/(?<=\d),(?=\d{3}(?!\d))/g,'').replace(/²/g,'2').replace(/[’]/g,"'").replace(/\s+/g,' ').trim());
+const ivWords=st=>[st.text,...(st.fix||[])].map(t=>rdEach(rdPlain(t||'')).s.toLowerCase().replace(/(?<=\d),(?=\d{3}(?!\d))/g,'').replace(/²/g,'2').replace(/[’]/g,"'").replace(/\s+/g,' ').trim());
 /* the last of the texts that says yes or no to a thing wins: "a car park", later "no car park" */
 function ivSays(T,re){let v=null;T.forEach(t=>{const all=[...t.matchAll(new RegExp(re,'g'))];if(!all.length)return;v=all.some(m=>!/\b(?:no|not|without|nor|don'?t (?:need|want)|do not (?:need|want)|remove|delete|drop|skip)\b(?: (?:an?|the|any|all|need|want|have|for|of))*\s*$/.test(t.slice(0,m.index)))});return v}
 const IV_PART=[['office',/\boffices?\b(?! (?:chair|hours))|\bcabins?\b|\bdesks?\b/],['class',/\bclass ?rooms?\b|\blecture\b|\btraining rooms?\b|\bstudents\b|\btrainees\b|\brecruits\b/],['beds',/\baccommodation\b|\bdorm(?:s?\b|itor)|\bbunks?\b|\bbeds\b|\bsleep|\bhostel\b|\bbarracks?\b|\bliving quarters\b/],['workshop',/\bworkshops?\b/],['shop',/\bshops?\b|\bretail\b/],['clinic',/\bclinic\b|\bconsult|\bmedical cent/],['hall',/\bauditori|\bmulti-?purpose hall\b|\btheatre\b(?<!(?:lecture|operating|surgical|operation|surgery) theatre)|\bfunction hall\b|\bassembly hall\b/]];
