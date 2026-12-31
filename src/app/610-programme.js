@@ -201,7 +201,7 @@ async function progAdvise(){const p=S.prog;if(!p||AI.busy)return;const c=progCal
   try{const out=await aiChat(progAdviseAsk(p,c),n=>{PROG.msg=`Asking AI… ${n} tokens · ${((performance.now()-t0)/1000).toFixed(0)} s`;const e=$('#prog-msg');if(e)e.textContent=PROG.msg},ADVISE_SCHEMA),j=aiParse(out);
     if(!Array.isArray(j.stacking)||!j.stacking.length)throw new Error('The model did not return a stacking table');PROG.msg=progAdviceApply(j)+` Done in ${((performance.now()-t0)/1000).toFixed(0)} s.`}
   catch(e){PROG.msg=e.name==='AbortError'?'Stopped.':aiErrText(e)}finally{AI.busy=false;AI.ctrl=null;AI.tab=null;AI.wait=null;try{aiState('')}catch(e){}progUI()}}
-function progBuild(){const p=S.prog;if(!p)return;const c=progCalc(p);if(!c.rows){toast('The programme has nothing in it yet');return}
+function progBuild(){const p=S.prog;if(!p)return;const c=progCalc(p);if(!c.rows){toast('The programme has nothing in it yet');return}if(c.st>200){toast(`The programme needs ${c.st.toLocaleString('en-US')} storeys, too many to build. Check the site area and the storeys under Project`);return}
   if(planHasRooms()){const pr=clone(p),br=S.brief?clone(S.brief):null;newTab(Object.assign(blankPlan(),{name:p.project.name||'Programme building'}));S.prog=pr;if(br)S.brief=br;toast('Built in a new plan tab. Your drawing is still in its own tab.')}
   $('#prog-modal').hidden=true;const pl=progPlan(S.prog,c),pre=aiPre(),log=[],err=[];
   const run=cm=>{for(let i=0;i<cm.length;i+=500){const r=aiRun(cm.slice(i,i+500));log.push(...r.log);err.push(...r.err)}};
