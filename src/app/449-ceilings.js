@@ -30,6 +30,8 @@ function ceilAt(x,y,ceil,sof){return roomCeil(roomAt(x,y),ceil,sof).h}
 function fcCap(x,y,ceil,sof){ceil=ceil==null?svcCeil():ceil;sof=sof==null?ceil+svcVoid():sof;const r=roomAt(x,y);return r&&roomCeil(r,ceil,sof).kind==='open'?sof:ceil}
 /* the same for a door or window, which stands in a wall: the soffit when the room on either side of it is open */
 function fcCapAt(x,y,r,ceil,sof){const g=(+r||0)*Math.PI/180,nx=-Math.sin(g)*300,ny=Math.cos(g)*300;return[1,-1].some(k=>{const q=roomAt(x+nx*k,y+ny*k);return!!q&&roomCeil(q,ceil,sof).kind==='open'})?sof:ceil}
+/* how high the top of a door or window is over its floor: the one figure for the sheets, the wall section and the IFC, as 3D and the quantities have it (31 Dec 2026: a window with no height of its own, floor to ceiling, was 2,100 on some and 3,700 on another) */
+function openTop(o,ceil,sof){const cap=fcCapAt(o.x,o.y,o.r,ceil,sof),lo=Math.max(0,+o.sill||0);return isWin(o)?Math.max(lo,+o.h>0?Math.min(lo+ +o.h,cap):cap):doorH(o,cap)}
 /* the service runs and devices that are in a room, each with its underside and top above the floor (a run counts when any part of it is over the room) */
 function fcRoomSvc(r){const out=[],ceil=svcCeil(),sof=svcSoffit(),inR=(x,y)=>pointInPoly(x,y,r.pts);S.objs.forEach(o=>{if(svcRun(o)){let hit=false;for(let i=0;i<o.pts.length-1&&!hit;i++){const a=o.pts[i],b=o.pts[i+1];for(let k=0;k<=8&&!hit;k++)hit=inR(a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8)}if(hit){const lv=svcLevel(o,ceil);out.push({o,name:svcRunName(o),bot:lv.mbot,top:lv.top})}}
   else if(isDev(o)&&!isDevFloor(o)&&inR(o.x,o.y)){const lv=devLevel(o,sof);out.push({o,name:o.label||o.name,bot:lv.bot,top:lv.top})}});return out}

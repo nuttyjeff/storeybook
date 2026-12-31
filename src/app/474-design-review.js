@@ -97,7 +97,7 @@ REVIEW_CHECKS.push(
 /* solar panels on the roof (170-draw-3d.js pvCheck) */
 {id:'solar',disc:'elec',run(C){const R=roofMode?S.objs:C.b.roofFit||[];return pvCheck(true).rows.filter(r=>r.ok===false).map(r=>{const o=R.find(q=>(r.ids||[]).includes(q.id));return drvIssue(C,null,'solar-'+r.rule+'-'+r.text.replace(/[^A-Za-z]+/g,'-').slice(0,40),(r.ids||[]).slice(0,1),{disc:'elec',sev:'must',rule:'Fire Code cl. '+r.rule,floor:'Roof',lid:'roof',ids:(r.ids||[]).map(String),at:o?[o.x,o.y]:null,text:r.text})})}},
 /* the MIG areas the user keeps in Settings */
-{id:'mig',disc:'arch',run(C){const out=[];C.floors.forEach(F=>F.objs.forEach(o=>{if(o.t!=='room'||o.court)return;const m=migRoom(o);if(!m||m.st==='ok')return;
+{id:'mig',disc:'arch',run(C){const out=[];C.floors.forEach(F=>F.objs.forEach(o=>{if(o.t!=='room'||o.court)return;const m=migRoom(o,F.objs);if(!m||m.st==='ok')return;
   out.push(drvIssue(C,F,'mig',[o.id],{at:centroid(o.pts),text:`${o.name||'Room'} (${m.label}): ${m.area.toFixed(1)} m² against an entitlement of ${m.ent.toFixed(1)} m², ${m.st==='over'?'over':'under'} by ${Math.abs(m.diff).toFixed(1)} m²`}))}));return out}},
 /* what the brief asked for and the plan does not have */
 {id:'brief',disc:'arch',run(C){return S.brief?briefCheck().fails.map(t=>{const n=(/^Brief: "([^"]*)"/.exec(t)||[])[1]||'floors';return drvIssue(C,null,'brief-'+n.toLowerCase().replace(/\W+/g,'-'),[],{text:t.replace(/^Brief: /,'Brief, ')})}):[]}},

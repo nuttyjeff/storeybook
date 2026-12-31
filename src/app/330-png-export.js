@@ -19,7 +19,7 @@ function exportDXF(){syncFloorOut(S);/* windows that a glass outside stands in f
     else if(o.t==='wall'&&!o.site)poly(wallPathPts(o),'WALLS',o.closed);
     else if(isPaving(o)){if(pvIs(o))pvOutline(o,pvEnds(o,S.objs)).forEach(q=>poly(q,o.site==='path'?'SITE-PATH':'SITE-PAVED',true))}
     else if(o.t==='wall'&&o.site)poly(wallPathPts(o),o.site==='road'?'SITE-ROAD':o.site==='boundary'?'SITE-BOUNDARY':'SITE-FENCE',o.closed);
-    else if(o.t==='room'){poly(o.pts,'ROOMS',true);const c=centroid(o.pts),a=Math.abs(polyArea(o.pts))/1e6;TXT(c[0],c[1]-200,300,o.name||'Room','ROOM-TEXT',0,true);TXT(c[0],c[1]+200,250,a.toFixed(1)+' sqm','ROOM-TEXT',0,true)}
+    else if(o.t==='room'){poly(o.pts,'ROOMS',true);const c=centroid(o.pts),a=roomNetHere(o);TXT(c[0],c[1]-200,300,o.name||'Room','ROOM-TEXT',0,true);TXT(c[0],c[1]+200,250,a.toFixed(1)+' sqm','ROOM-TEXT',0,true)}
     else if(isCol(o)){if(ROUND_SHAPES.includes(o.shape))CIRC(o.x,o.y,o.w/2,'COLUMNS');else poly(toW(o,bodyLocal(o)[0]),'COLUMNS',true)}
     else if(isBeam(o)){poly(svcCcItemPoly(o),'BEAMS',true);TXT(o.x,o.y,150,beamText(o),'BEAMS',o.r||0,true)}
     else if(isDoorItem(o))doorDxf(o,poly);/* its frame, its leaves and its swing: 496-openings.js */

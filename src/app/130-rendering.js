@@ -110,7 +110,7 @@ function draw(){
   /* the axes, as SketchUp draws them (Jeff, 8 Dec 2026): a red line and a green line right across the plan through the origin, solid on one side and dotted on the other. Red is solid to the right. Green is solid up the screen, as in SketchUp's top view, although StoreyBook's y grows down the screen */{let og=$('#L-origin');if(!og){og=document.createElementNS('http://www.w3.org/2000/svg','g');og.id='L-origin';og.setAttribute('pointer-events','none');$('#L-grid').appendChild(og)}const w=fs(1.6),da=`${fs(3)} ${fs(5)}`,E=200000;og.innerHTML=P.axes===false?'':`<line x1="0" y1="0" x2="${E}" y2="0" stroke="#e53935" stroke-width="${w}"/><line x1="0" y1="0" x2="${-E}" y2="0" stroke="#e53935" stroke-width="${w}" stroke-dasharray="${da}"/><line x1="0" y1="0" x2="0" y2="${-E}" stroke="#2e9e44" stroke-width="${w}"/><line x1="0" y1="0" x2="0" y2="${E}" stroke="#2e9e44" stroke-width="${w}" stroke-dasharray="${da}"/>`}
   /* the top bar's switch for the drawing underneath */{const ub=$('#b-under');if(ub){const u=S.underlay,has=!!(u&&u.src);ub.hidden=!has;if(has){const on=u.visible!==false;ub.setAttribute('aria-pressed',on);ub.title=on?'Hide the drawing underneath':'Show the drawing underneath';ub.setAttribute('aria-label',ub.title)}}}
   // rooms
-  let rs='',an='',ro='';roomLblPlace();
+  let rs='',an='',ro='';roomNetM.clear();roomLblPlace();
   const wallPx=P.wall>0?Math.max(1.5,P.wall*k):1.5;
   /* larger rooms first, so a room drawn round others never covers them: the smaller ones stay visible and are what a click inside them picks (found on an iPad, 26 Nov 2026) */
   S.objs.filter(o=>o.t==='room').map((o,i)=>[o,i,o.pts&&o.pts.length>2?Math.abs(polyArea(o.pts)):0]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).map(x=>x[0]).forEach(o=>{
