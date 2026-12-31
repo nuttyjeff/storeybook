@@ -95,7 +95,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
   let down=null;
   T3.ghost=new THREE.Group();scene.add(T3.ghost);
   cv.addEventListener('pointermove',e=>{if(WALK.on||tool!=='place'||!placeLib)return;const p=floorAt(e);if(!p)return;lastW=p;$('#coords').textContent=`${fmt(p[0])}, ${fmt(p[1])} mm`;ghost3D(ghostAt(p,e.altKey).objs)});
-  cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+  /* two fingers turn the view: neither is a tap */cv.addEventListener('pointerdown',e=>{down=many(e)?null:[e.clientX,e.clientY]});
   cv.addEventListener('pointermove',e=>{if(!bldView||e.buttons)return;bldHover(bldPickAt(e))});
   cv.addEventListener('pointerleave',()=>{if(bldView)bldHover(null)});
   /* drag furniture across the floor in 3D. Listens on the wrapper in the capture phase so the orbit control never sees a drag that starts on furniture */
@@ -104,7 +104,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     const h=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});if(!h)return null;let o=h.object;while(o&&!o.userData.id)o=o.parent;return byId(o.userData.id)};
   const vhAt=e=>{const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);const h=rc.intersectObjects(group.children.filter(c=>c.userData.vh),false)[0];return h?h.object:null};
   let vh3=null;
-  $('#v3').addEventListener('pointerdown',e=>{if(e.target!==cv||WALK.on||bldView||tool==='paint'||tool==='walltype'||d3Active()||e.button!==0)return;const hm=vhAt(e);if(!hm)return;e.stopPropagation();const o=byId(hm.userData.vh.id);if(!o)return;
+  $('#v3').addEventListener('pointerdown',e=>{if(vh3&&many(e)){if(vh3.moved&&tapFar()){endVh(e);return}vh3=null;e.stopPropagation();tapBack();build3D();return}if(e.target!==cv||WALK.on||bldView||tool==='paint'||tool==='walltype'||d3Active()||e.button!==0)return;const hm=vhAt(e);if(!hm)return;e.stopPropagation();const o=byId(hm.userData.vh.id);if(!o)return;
     vh3={o,i:hm.userData.vh.i,hm,sx:e.clientX,sy:e.clientY,moved:false,alt:e.altKey,old:clone(o.pts),rect:e.altKey?null:rectFrame(o,hm.userData.vh.i)};try{capPtr(cv,e.pointerId)}catch(err){}},true);
   cv.addEventListener('pointermove',e=>{if(!vh3)return;if(!vh3.moved&&Math.hypot(e.clientX-vh3.sx,e.clientY-vh3.sy)<4)return;const p=floorAt(e);if(!p)return;
     if(!vh3.moved){vh3.moved=true;checkpoint()}const q=vh3.o.site?(P.snap?[snapV(p[0]),snapV(p[1])]:p):pointSnap(p,cornerSnap(vh3,e.altKey)).p;
@@ -131,7 +131,8 @@ function init3D(){LITE3D=TOUCH&&PHONE();
       if(lpLast&&e.pointerId===lpLast.pid)lpLast=null},true))}
   $('#v3').addEventListener('contextmenu',e=>{/* a long-press or right-click on a control over the 3D view (the Sun bar's fields, say) is not a press on the model behind it */if(e.target!==$('#v3c')){if(!e.target.closest('input,textarea,select'))e.preventDefault();return}e.preventDefault();if(WALK.on)return;if(bldView){frontCtx(e);return}if(d3ClickPoly(tool)&&polyPts&&polyPts.length>=2){finishPoly(false);drawD3Overlay();return}if(d3Active()){setTool('select');return}const it=itemAt(e);const g=floorAt(e);ctxFrom3D(e,it,g)});
   /* ---- draw on the ground plane in 3D ---- */
-  $('#v3').addEventListener('pointerdown',e=>{if(e.target!==cv||WALK.on||bldView||e.button!==0||!d3Active())return;const w=floorAt(e);if(!w)return;
+  /* a second finger while a shape is being drawn: nothing is drawn, and the view waits until both have lifted */let d3two=false;const d3twoEnd=e=>{if(d3two&&!FNG.size){d3two=false;controls.enabled=true;e.stopPropagation()}};
+  $('#v3').addEventListener('pointerdown',e=>{if(e.target!==cv||WALK.on||bldView||e.button!==0||!d3Active())return;if(many(e)){d3down=null;if(d3drag||d3two){d3drag=null;d3two=true;e.stopPropagation();drawD3Overlay()}return}d3two=false;const w=floorAt(e);if(!w)return;
     if(d3RectTool(tool)||tool==='measure'||tool==='section'){e.stopPropagation();controls.enabled=false;const a=(P.snap&&!altDown&&!ctrlDown&&tool!=='section')?[snapV(w[0]),snapV(w[1])]:[Math.round(w[0]),Math.round(w[1])];d3drag={mode:tool,a,b:a.slice()};try{capPtr(cv,e.pointerId)}catch(x){}drawD3Overlay();return}
     if(d3ClickPoly(tool)){d3down={x:e.clientX,y:e.clientY};/* decide click vs orbit on pointerup */}
   },true);
@@ -151,7 +152,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
       if(polyPts&&polyPts.length>=2){const p0=projG(polyPts[0][0],polyPts[0][1]),cur=[e.clientX-$('#v3c').getBoundingClientRect().left,e.clientY-$('#v3c').getBoundingClientRect().top];if(Math.hypot(p0[0]-cur[0],p0[1]-cur[1])<12){finishPoly(true);drawD3Overlay();return}}
       const np=d3Next(w);if(!polyPts)polyPts=[np];else polyPts.push(np);lastW3=w;drawD3Overlay();polyBar();escSync()}
   };
-  cv.addEventListener('pointerup',d3Up,true);
+  cv.addEventListener('pointerup',d3Up,true);['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,d3twoEnd,true));
   controls.addEventListener('change',()=>{if(d3Active())drawD3Overlay()});
   $('#v3').addEventListener('dblclick',e=>{if(d3ClickPoly(tool)&&polyPts&&polyPts.length>=2){e.preventDefault();e.stopPropagation();finishPoly(tool==='shape-poly'&&polyPts.length>=3);drawD3Overlay();return}
     /* double-click a wall in 3D adds a corner where you clicked, as in 2D */

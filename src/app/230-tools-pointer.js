@@ -118,8 +118,23 @@ document.addEventListener('pointerdown',()=>{lastDownAt=performance.now()},true)
 /* a finger lifted over a panel or menu still ends its touch: otherwise the next single tap reads as a pinch */
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,ev=>{
   if(!svg.contains(ev.target)){lpFired=false;if(pointers.has(ev.pointerId)){pointers.delete(ev.pointerId);if(pointers.size<2)pinch=null}}},true));
+/* ---- a second finger makes a pinch or a two-finger pan of the whole gesture: what the first finger did goes back ----
+   With a finger, a tool that acts on one tap acts when that finger lifts (tapWait), so a pinch never began it. What acts at the press (a corner taken hold of, an object taken in hand)
+   is put back from what is noted here as the first finger lands (tapWas). FNG: the fingers down, on the plan and in 3D. A mouse and a pen act at the press, as before */
+const FNG=new Map(),many=e=>e.pointerType==='touch'&&FNG.size>1;let tapWait=null,tapWas=null;
+const tapTool=()=>axesPick||calib||!walkPick&&!detBox&&!(underMove&&S.underlay)&&(tool==='place'?!!placeLib&&!placeLib.missing&&libWall(placeLib):d3ClickPoly(tool)||['text','pin','paint','addpt','walltype'].includes(tool));
+addEventListener('pointerdown',ev=>{const t=ev.target,now=performance.now();if(ev.pointerType!=='touch'){tapWait=tapWas=null;return}/* the other finger on a bar or a button: still no tap */if(!ev.isPrimary)tapWait=null;if(!(t instanceof Element)||!svg.contains(t)&&t.id!=='v3c')return;
+  FNG.forEach((at,id)=>{if(now-at>3000)FNG.delete(id)});FNG.delete(ev.pointerId);if(!FNG.size){tapWait=null;tapWas={id:ev.pointerId,x:ev.clientX,y:ev.clientY,far:false,S,n:past.length,top:past.at(-1),future,sel:[...sel],pinSel,secSel,poly:polyPts,su:suTapNote()}}FNG.set(ev.pointerId,now)},true);
+addEventListener('pointermove',ev=>{if(FNG.has(ev.pointerId))FNG.set(ev.pointerId,performance.now());const t=tapWas;if(t&&t.id===ev.pointerId&&Math.hypot(ev.clientX-t.x,ev.clientY-t.y)>16)t.far=true},true);
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,ev=>{FNG.delete(ev.pointerId);if(t==='pointercancel'&&tapWait&&tapWait.id===ev.pointerId)tapWait=null},true));
+/* a finger that had already gone a clear distance was dragging, not beginning a pinch: the drag stays, and ends where it is, as if that finger had lifted */
+const tapFar=()=>!!tapWas&&tapWas.far&&tapWas.S===S,/* a SketchUp tool took something in hand with that same finger */suFar=()=>tapFar()&&!!tapWas.su&&!tapWas.su.busy&&suBusy();
+function tapBack(d){if(suFar()){/* it stays in hand, and the next tap puts it down */tapWait=tapWas=SU.downAt=null;return}const far=tapFar(),t=tapWas;tapWait=tapWas=null;if(!t||t.S!==S)return;if(far&&d&&['vertex','rot','size','bulge','aim','pin','sec','secb','under'].includes(d.m)){SUREST(d);rotChipHide();return}
+  suTapBack(t.su);if(!t.poly&&tool==='paved'&&polyPts){polyPts=null;updateHint()}
+  if(past.length>t.n&&past[t.n-1]===t.top){const s=past[t.n];while(past.length>t.n)pastBytes-=past.pop().length;restoreState(s);future=t.future}
+  const pin=pinSel!==t.pinSel;sel=new Set(t.sel.filter(byId));pinSel=t.pinSel;secSel=t.secSel;renderInspector();if(pin&&!$('#p-notes').hidden)renderNotes()}
 svg.addEventListener('pointerdown',ev=>{
-  if(axesPick){axesPick=false;ev.preventDefault();const r=axesFromPoint(toWorld(ev),18/V.k);if(!r)toast('No wall or room edge there. Search for Design axes to try again');else if(!r.turn)toast('That edge is already level or upright');else turnPlan(r.turn);return}
+  if(axesPick&&ev.pointerType!=='touch'){axesTake(ev);return}
   {const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)})}/* a pointer that went quiet without an up is a ghost; drop it so one finger is never mistaken for a pinch */
   /* a pen draws even while a hand rests on the glass: fingers already down are not counted with it as a pinch (found on an iPad with an Apple Pencil) */
   if(ev.pointerType==='pen'&&pointers.size){pointers.forEach((p,id)=>{if(id!==ev.pointerId)pointers.delete(id)});pinch=null;if(drag&&drag.m==='pan')drag=null}
@@ -130,7 +145,8 @@ svg.addEventListener('pointerdown',ev=>{
   /* a press that became a two-finger gesture never counts as the first tap of a double-tap */
   if(pointers.size>=2&&lastDown)lastDown.multi=true;
   if(pointers.size===2&&selBeforeTouch&&ev.pointerType!=='mouse'&&!(drag&&drag.moved)){sel=new Set([...selBeforeTouch].filter(byId));selBeforeTouch=null;renderInspector()}
-  if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};if(drag&&drag.m==='swall')swCancel(drag);drag=null;guideSVG='';if(polyPts===null)render();return}
+  if(pointers.size===2){clearTimeout(lpTimer);svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k:V.k,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2};if(drag&&drag.m==='swall')swCancel(drag);const d=drag;drag=null;guideSVG='';if(ev.pointerType==='touch')tapBack(d);if(polyPts===null)render();return}
+  /* a third finger adds nothing to that gesture */if(pointers.size>2&&ev.pointerType==='touch')return;
   closePops();
   const w=pointerWorld(ev);
   if(ev.button===2){ev.preventDefault();if(polyTool()&&polyPts&&polyPts.length>=2){finishPoly(false);return}if(tool==='place'||polyPts||tool==='room')setTool('select');return}
@@ -142,6 +158,11 @@ svg.addEventListener('pointerdown',ev=>{
     const onSec=!is3D&&((S.section&&S.section.a&&(()=>{const w=toWorld(ev);return segDist(w[0],w[1],S.section.a,S.section.b)<fs(12)})())||secBHit(toWorld(ev),fs(12)));
     if(!onSec&&(PEN_SEEN||(tool==='select'&&!onObj))){drag={m:'pan',sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y,pid:ev.pointerId};capPtr(svg,ev.pointerId);return}}
   if(ev.button!==0)return;
+  if(ev.pointerType==='touch'&&tapTool()){if(calib)ev.preventDefault();tapWait={id:ev.pointerId,ev};capPtr(svg,ev.pointerId);if(polyPts)drawOverlay();return}
+  planPress(ev,w)});
+function axesTake(ev){axesPick=false;ev.preventDefault();const r=axesFromPoint(toWorld(ev),18/V.k);if(!r)toast('No wall or room edge there. Search for Design axes to try again');else if(!r.turn)toast('That edge is already level or upright');else turnPlan(r.turn)}
+/* a press on the plan: at once with a mouse or a pen, and with a finger for what may become a drag; when the finger lifts for a tool that acts on one tap */
+function planPress(ev,w){if(axesPick){axesTake(ev);return}
   /* double-click to rename a room. Detected here because the first click redraws the plan, so the browser often never fires dblclick */
   /* timed by when the finger came down, not by when the page got round to it: on a slow phone a true double tap was missed. A pin opens only when both taps were on it: the tap that places a pin is not the first of two */
   {const now=ev.timeStamp||performance.now(),pinEl=ev.target.closest('[data-pin]'),pinId=pinEl?pinEl.dataset.pin:null,was=lastDown,dbl=was&&!was.multi&&was.pin===pinId&&now-was.t<500&&Math.hypot(ev.clientX-was.x,ev.clientY-was.y)<8;lastDown={t:now,x:ev.clientX,y:ev.clientY,pin:pinId};
@@ -212,11 +233,12 @@ svg.addEventListener('pointerdown',ev=>{
       const addKey=addMod(ev);if(!addKey)sel.clear();
       drag={m:'marq',a:w,b:w,lk,add:addKey,base:new Set(sel),mode:addKey?suSelMode(ev):'add'};render();renderInspector();return}
   }
-});
+}
 svg.addEventListener('pointermove',ev=>{shiftDown=ev.shiftKey;ctrlDown=ev.ctrlKey||ev.metaKey;
   if(pointers.has(ev.pointerId))pointers.set(ev.pointerId,[ev.clientX,ev.clientY,performance.now()]);
   /* a finger that has moved is not held still, though it comes back near where it began: the menu opened in the middle of a drag then, and the drag was lost (27 Dec 2026) */if(lpAt&&lpAt[0]===ev.pointerId&&Math.hypot(ev.clientX-lpAt[1],ev.clientY-lpAt[2])>10){lpAt=null;clearTimeout(lpTimer)}
   if(drag&&drag.holdId===ev.pointerId)return;
+  /* a finger that moves off is no tap: a paved area's rectangle starts there */if(tapWait&&tapWait.id===ev.pointerId){const e=tapWait.ev;if(tool!=='paved'||polyPts||Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<=8)return;tapWait=null;planPress(e,toWorld(e))}
   /* a finger's pan follows that finger only: a pen hovering over the glass at the same time does not move the plan */
   if(drag&&drag.m==='pan'&&drag.pid!=null&&drag.pid!==ev.pointerId)return;
   /* two fingers: pan with the midpoint and zoom with the spread, together, like a map */
@@ -349,6 +371,7 @@ svg.addEventListener('pointerup',ev=>{
   clearTimeout(lpTimer);if(lpFired){lpFired=false;pointers.delete(ev.pointerId);drag=null;return}
   pointers.delete(ev.pointerId);if(pinch){if(pointers.size<2)pinch=null;return}
   if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}
+  if(tapWait&&tapWait.id===ev.pointerId){const e=tapWait.ev;tapWait=null;planPress(e,toWorld(e));/* a tap is no drag: the paved area's first corner began one */drag=null;return}
   if(!drag)return;const d=drag;drag=null;guideSVG='';if(d.m==='swall'){swEnd(d);return}if(d.m==='move'&&d.moved)clashDirty=true;
   if(d.m==='pan'){svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');
     /* a tap on empty plan (finger barely moved) clears the selection, as a click does on desktop */
@@ -391,7 +414,7 @@ function SUREST(d){
   if(d.m==='move'){if(d.moved){markDirty();clashDirty=true;if(d.held)lockMsg()}render();renderInspector();return}
 }
 svg.addEventListener('pointercancel',ev=>{clearTimeout(lpTimer);pointers.delete(ev.pointerId);if(drag&&drag.holdId===ev.pointerId){drag.axisHold=false;drag.holdId=null;return}pinch=null;if(drag&&drag.m==='swall')swCancel(drag);drag=null;render()});
-svg.addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||tool==='place'||polyPts||calib||detBox||walkPick)return;showCtx(e)});
+svg.addEventListener('contextmenu',e=>{e.preventDefault();if(WALK.on||/* a finger held still on its way to a tap */tapWait||tool==='place'||polyPts||calib||detBox||walkPick)return;showCtx(e)});
 function ctxItems(){/* the building's front (498-front-press.js) */if(FNT.at!==undefined)return frontItems(FNT.at);const it=ctxItems0();if(!suOn()||secSel)return it;const l=selList();const add=[];
   if(l.length===1&&(l[0].t==='room'||l[0].t==='wall'))add.push(['su-offset','Offset…']);
   if(l.length&&!l.some(o=>o.cmp))add.push(['su-comp','Make component…']);if(l.some(o=>o.cmp))add.push(['su-cedit','Edit component'],['su-cuniq','Make unique'],['su-cexp','Explode component']);
