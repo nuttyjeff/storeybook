@@ -86,8 +86,8 @@ async function aiSheets(files){const out=[];let cut=0;for(const f of files){cons
   return{sheets:out,cut}}
 /* the import job: it runs while the user carries on with the plan, and its result waits in the AI panel for checking */
 async function aiImportStart(o){if(AI.busy)return;o.floors=Math.max(1,Math.min(60,(+o.floors|0)||1));o.files=o.files||(o.file?[o.file]:[]);o.file=o.files[0];const ta=$('#ai-in');if(ta)ta.value='';if(!o.quiet)aiAddMsg('me',(o.q||'Build this drawing')+'\n📎 '+o.files.map(f=>f.name).join(', '));AI.files=AI.files.filter(f=>!o.files.includes(f));aiFilesUI();
-  AI.imp={st:'busy',o,t0:Date.now()};AI.busy=true;aiImpUI();aiState('Reading your drawing…');const c=aiCfg();
-  try{const need=aiCNeed(c);if(need)throw new Error(need);const{sheets,cut}=await aiSheets(o.files);if(!sheets.length)throw new Error('The drawing could not be read as a picture.');AI.imp.n=sheets.length;aiImpUI();AI.ctrl=new AbortController();
+  AI.imp={st:'busy',o,t0:Date.now()};AI.busy=true;AI.ctrl=new AbortController();aiImpUI();aiState('Reading your drawing…');const c=aiCfg();
+  try{const need=aiCNeed(c);if(need)throw new Error(need);const{sheets,cut}=await aiSheets(o.files);if(!sheets.length)throw new Error('The drawing could not be read as a picture.');AI.imp.n=sheets.length;aiImpUI();if(AI.ctrl.signal.aborted)throw Object.assign(new Error('stopped'),{name:'AbortError'});
     const notes=String(o.notes||'').slice(0,2000);let r;
     if(sheets.length===1){const pic=await (await fetch(sheets[0].img)).blob(),qs=new URLSearchParams({w:sheets[0].w,h:sheets[0].h,floors:o.floors,notes});
       r=await fetch(aiPurl(c)+'/import?'+qs,{method:'POST',headers:Object.assign(aiCHead(c),{'content-type':pic.type||'image/jpeg'}),body:pic,signal:AI.ctrl.signal})}
@@ -273,7 +273,7 @@ function aiImpAct(a,el){const I=AI.imp;if(!I)return;
   if(/^t-/.test(a)){const k=a.slice(2);I.tool=I.tool===k?null:k;I.draft=null;I.fix=null;aiImpUI();return}
   if(a==='undo'){aiImpHist(-1);return}
   if(a==='edit'){if(I.st==='review'){I.big=true;I.vb=null;I.tool=I.tool||'wall';aiImpUI()}return}
-  if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='cancel'){AI.imp=null;aiImpUI()}else if(a==='retry'){const o=I.o;AI.imp=null;aiImportStart(Object.assign({},o,{quiet:true}))}
+  if(a==='stop'){if(AI.ctrl)AI.ctrl.abort()}else if(a==='cancel'){AI.imp=null;aiImpUI()}else if(a==='retry'){if(wordsBuiltIn()){toast('Built in is chosen, so nothing was sent. Choose Claude at the box to read the drawing');return}const o=I.o;AI.imp=null;aiImportStart(Object.assign({},o,{quiet:true}))}
   else if(a==='big'){if(I.st==='review'){I.big=true;I.vb=null;aiImpUI();const c=$('#ai-imp-big [data-ib=close]');if(c)c.focus()}}else if(a==='iss'){I.allIss=true;aiImpUI()}
   else if(a==='fix'){I.fix={pts:[]};I.tool=null;I.draft=null;I.big=true;aiImpUI()}else if(a==='fixno'){I.fix=null;aiImpUI()}
   else if(a==='fixok'){const mm=+(($('#imp-mm')||{}).value||0),q=(I.fix||{}).pts||[];if(!(mm>0)||q.length<2){toast('Enter the real distance between the two points in mm');return}const d=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(d<4){toast('Pick two points further apart');return}

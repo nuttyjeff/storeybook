@@ -86,7 +86,7 @@ export const checks=[
      a reference picture and no drawing import starts */
 {id:'s-ai-reference',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
-  {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5',loop:false};o.newTab(o.blankPlan());
+  {const F=await fakeAnthropic(),X=await fakeProxy(F.url),eA=pg.errs.length;try{const r=await ev(pg,async url=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',okC:true,purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5',loop:false};o.newTab(o.blankPlan());
      q('#ai-dot').click();await w(600);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
      const send=async t=>{q('#ai-in').value=t;q('#ai-send').click();for(let i=0;i<200&&!A.pending;i++)await w(50);const ok=!!A.pending,made=o.S().objs.some(x=>x.name==='Claude lobby');if(A.pending)o.aiReject();await w(80);return {ok,made}};
      const named=await send('Build me a building identical to the Foo Tower in Singapore');
@@ -148,7 +148,7 @@ export const checks=[
   /* 4.6.1: the agent loop: StoreyBook checks the AI's result, sends the problems back, applies the fixes and checks again before showing the preview */
 {id:'s-ai-loop',from:'desktop',open:{sample:true},
  run:async(pg,{b,add})=>{const R=[],e0=()=>pg.errs.length;
-  {const F=await fakeLoop();try{const r=await ev(pg,async url=>{const o=window.__osp,q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={url,model:'qwen-test:1b',ctx:8192,think:false};
+  {const F=await fakeLoop();try{const r=await ev(pg,async url=>{const o=window.__osp,q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={ok:true,url,model:'qwen-test:1b',ctx:8192,think:false};
      q('#b-ai').click();await w(80);q('#ai-in').value='two rooms and a desk';q('#ai-send').click();for(let i=0;i<100&&q('#ai-bar').hidden;i++)await w(50);
      const S=o.S(),A=S.objs.find(x=>x.name==='Loop A'),B=S.objs.find(x=>x.name==='Loop B'),d=S.objs.filter(x=>x.code==='WS1470'&&x.x>110000);const left=o.aiIssues().length,msg=q('#ai-log').textContent,warn=!!q('#ai-bar .ai-warn');
      const res={bx:B?Math.min(...B.pts.map(p=>p[0])):null,dx:d.map(x=>x.x),left,corrected:/corrected 1 time/.test(msg),clean:/no clashes/.test(msg),warn};o.aiReject();await w(80);q('[data-ai=close]').click();o.P().ai={};return {...res,gone:!o.S().objs.some(x=>x.name==='Loop A')}},F.url);

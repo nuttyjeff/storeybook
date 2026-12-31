@@ -230,7 +230,7 @@ svg.addEventListener('pointerdown',()=>{const sh=$('#d-insp');if(pinW&&sh&&sh.hi
 function pinShow(id){const p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');pinGoFloor(p);pinSel=id;sel.clear();if(PHONE())pinFront();showTab('notes',true);pinFront();pinZoom(p);render();renderNotes();const it=$$('#p-notes textarea[data-pintext]').find(e=>e.dataset.pintext===id);if(it)it.closest('.pin-item').scrollIntoView({block:'nearest'});if(PHONE())pinWrite(id)}
 /* ---- the hand-over ---- */
 /* btn: the button's words, never an answer to the app's own question */
-function pinAsk(id,text,btn){const p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');const say=pinAtStrip(text!=null?text:p.text).slice(0,PINASK.say);
+function pinAsk(id,text,btn){whoSettled();const p=pinAskFind(id);if(!p)return toast('That pin is no longer on the plan');const say=pinAtStrip(text!=null?text:p.text).slice(0,PINASK.say);
   if(!say){toast('Write what you want changed first, then send it');try{openPin(id)}catch(e){}return}
   /* a reply in the pin's thread to what the assistant asked about it: read together with the question first */if(text!=null&&!btn&&pinAskQ(p)&&!AI.busy&&!AI.pending){const Q=PINQ;PINQ=null;pinGoFloor(p);aiOpen();if(pinAnswer(Q,say))return;Q.m.act=null}
   PINAI.words.set(id,{say,text:p.text});/* the comment box lets go, or the Review tab would not redraw the pin's status and the late focus would take the cursor back */{const a=document.activeElement;if(a&&a.blur&&$('#p-notes').contains(a))a.blur();clearTimeout(pinFocT[0]);clearTimeout(pinFocT[1]);pinFocT=[]}

@@ -68,7 +68,7 @@ function ncSay(t,k){NC.sayK=t&&k||'';const e=$('#nc-note');if(e){e.textContent=t
 /* one menu or page at a time; Escape and a press outside close it */
 function ncMenu(k,on){['who','plus','more'].forEach(x=>{const m=$('#nc-m-'+x),b=$('#nc-'+x),o=x===k&&(on==null?m.hidden:on);m.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o){if(x==='who')ncRows();const f=m.querySelector('.on')||m.querySelector('button:not([hidden])');if(f)f.focus({preventScroll:true})}})}
 /* the AI did not answer. The words stay in their bubble, and one press sends them again */
-function ncFail(e){const raw=String(e&&e.message||e),L=NC.last,again=()=>{if(!L)return;const ta=$('#ai-in'),keep=ta.value;AI.files=L.files.slice();aiFilesUI();if(L.over){aiSend(L.q,L.shown)}else{ta.value=L.q;aiSend();ta.value=keep}ncBox()};
+function ncFail(e){const raw=String(e&&e.message||e),L=NC.last,again=()=>{if(!L)return;const ta=$('#ai-in'),keep=ta.value;AI.files=L.files.slice();aiFilesUI();if(L.over){if(L.may)AI.may=L.q;aiSend(L.q,L.shown)}else{ta.value=L.q;aiSend();ta.value=keep}ncBox()};
   aiAddMsg('ai',`That did not go through. Nothing on the plan has changed.\n\n${aiErrText(e)}`);const m=AI.log[AI.log.length-1];m.raw=raw;m.act=(L?[{label:'Try again',run:again},{label:'Edit my words…',run:()=>{AI.files=L.files.slice();aiFilesUI();ncFill(L.shown||L.q)}}]:[]).concat([{label:'Use another AI',keep:true,run:()=>setTimeout(()=>ncMenu('who',true),0)}]);aiRenderLog()}
 /* ---- put together, once. The parts of the old window are moved to their new places ---- */
 if(NEWCHAT&&$('#ai-panel'))(()=>{const P0=$('#ai-panel'),pn=P0.querySelector('.ai-panel'),hd=pn.querySelector('.ai-head'),io=pn.querySelector('.ai-in'),ta=$('#ai-in'),mk=(t,c,id,h)=>{const e=document.createElement(t);if(c)e.className=c;if(id)e.id=id;if(h)e.innerHTML=h;if(t==='button')e.type='button';return e},B=a=>P0.querySelector(`[data-ai="${a}"]`);
@@ -122,9 +122,9 @@ if(NEWCHAT&&$('#ai-panel'))(()=>{const P0=$('#ai-panel'),pn=P0.querySelector('.a
   /* on a phone the strip "Kept. Next, if you want" belongs to the plan it was kept on, and the menu's AI assistant opens the whole assistant over it */
   {const base=applyTab;applyTab=function(){if(wordsStripOn()&&!AI.pending){wordsStrip(null);aiClose()}return base.apply(this,arguments)};const m=$('#m-ai');if(m)m.addEventListener('click',()=>{if(wordsStripOn())wordsStrip(null)})}
   /* a change is waiting: the person says what happens to it before anything else is sent */
-  {const base=aiSend;aiSend=function(over,shown){const typed=typeof over!=='string';if(AIC_ON)ncLLeave();if(AI.busy)return base.apply(this,arguments);const q=typed?ta.value.trim():over;if(typed&&!q&&!AI.files.length){if(!ivCopyBox())ta.focus();return}
+  {const base=aiSend;aiSend=function(over,shown){const typed=typeof over!=='string';if(AI.busy)return base.apply(this,arguments);whoSettled();if(AIC_ON)ncLLeave();const q=typed?ta.value.trim():over;if(typed&&!q&&!AI.files.length){if(!ivCopyBox())ta.focus();return}
     if(AI.pending&&q&&!(typed&&/^(?:undo|take (?:it|that) back)\b/i.test(q))){NC.ask=[over,shown];if(wordsStripOn())wordsStrip(null);ncPend();const b=$('#ai-pend [data-nc=keepgo]');if(b&&!aiPhone())b.focus();return}
-    NC.ask=null;NC.last={q,shown,over:!typed,files:AI.files.slice()};const r=base.apply(this,arguments);ncBox();return r}}
+    NC.ask=null;NC.last={q,shown,over:!typed,may:!typed&&AI.may===q,files:AI.files.slice()};const r=base.apply(this,arguments);ncBox();return r}}
   const css=mk('style');css.textContent=`
 /* the window is 24, as every other; the box to type in stands 14 in, a shape of its own (docs/corners.md) */.ai-panel.nc{border-radius:var(--r-sheet);font-size:14px;line-height:1.55;overflow:hidden}.nc-wait,.nc-menu{--gc:6px;border-radius:var(--r-sheet)}.nc-menu{--gc:8px}.nc>*{flex:none}
 .nc .ai-head{gap:4px;padding:14px 14px 6px 20px;border:0}.nc .ai-head b{font-size:15px;font-weight:600}.nc #ai-sub,.nc .ai-setdim{display:none!important}
