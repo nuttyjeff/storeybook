@@ -192,8 +192,11 @@ function suSVG(){/* runs as the plan's overlay is drawn, after the objects: fade
 /* ---- pointer: these tools run ahead of the plan's own pointer handling ---- */
 svg.addEventListener('pointerdown',ev=>{
   const rectTool=(tool==='room'||tool==='shape-rect')&&SU.rect;if((SU_TOOLS.indexOf(tool)<0||tool==='su-push')&&!rectTool)return;
-  if(ev.button!==0||spaceDown)return;if(ev.pointerType==='touch'){const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)});if(pointers.size>0){/* a second finger is a view gesture (pinch or pan), never a second click */SU.downAt=null;if(SU.er){SU.er=null;drawOverlay()}return}pointers.set(ev.pointerId,[ev.clientX,ev.clientY,now]);/* what an earlier touch had selected is no longer what a pinch puts back: it may be undone by now (found by the random actions on an iPad, 24 Dec 2026) */selBeforeTouch=null}
-  ev.stopImmediatePropagation();ev.preventDefault();closePops();const w=pointerWorld(ev);SU.cur=w;SU.downAt=[ev.clientX,ev.clientY];
+  if(ev.button!==0||spaceDown)return;SU.wait=0;if(ev.pointerType==='touch'){const now=performance.now();pointers.forEach((p,id)=>{if(id!==ev.pointerId&&now-(p[2]||0)>3000)pointers.delete(id)});if(pointers.size>0){/* a second finger is a view gesture (pinch or pan), never a second click */SU.downAt=null;if(SU.er){SU.er=null;drawOverlay()}return}pointers.set(ev.pointerId,[ev.clientX,ev.clientY,now]);/* what an earlier touch had selected is no longer what a pinch puts back: it may be undone by now (found by the random actions on an iPad, 24 Dec 2026) */selBeforeTouch=null}
+  ev.stopImmediatePropagation();ev.preventDefault();closePops();
+  /* with a finger, what is in hand is put down as the finger lifts: until then a second finger makes it a pinch. The start of a turn may be a drag, so that acts at once */if(ev.pointerType==='touch'&&suBusy()&&!(SU.rt&&SU.rt.stage===1)){SU.cur=pointerWorld(ev);SU.downAt=[ev.clientX,ev.clientY];SU.wait=1;capPtr(svg,ev.pointerId);suPtrMove(ev);return}
+  suPress(ev)},true);
+function suPress(ev){const rectTool=(tool==='room'||tool==='shape-rect')&&SU.rect,w=pointerWorld(ev);SU.cur=w;SU.downAt=[ev.clientX,ev.clientY];
   if(ev.pointerType!=='mouse'&&suBusy()&&!SU.er)suPtrMove(ev);
   if(rectTool){const b=pointSnap(w,{alt:ev.altKey}).p;const a=SU.rect.a;SU.rect=null;rectFinish(a,b);updateHint();vcbSync();return}
   if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.downAt=null;return}if(SU.sw){swDrop();SU.downAt=null;return}{const h=ev.target.closest('[data-id]'),o=h&&byId(h.dataset.id),g=!SU.pre&&o&&isWallish(o)&&!fixed(o)&&swMoveOK(o)&&swGrab(w,o,ev);if(g){swTake(g,o);return}}const l=suTargets(ev);if(!l){suMiss();if(!lockedHit(ev))toast(tT('Click')+' the object to move, or select first');return}suMoveStart(l,pointSnap(w,{alt:ev.altKey,ids:new Set(l.concat(carried(l)).map(o=>o.id))}).p);return}
@@ -207,7 +210,14 @@ svg.addEventListener('pointerdown',ev=>{
   if(tool==='su-scale'){if(SU.sc){suScaleCommit();SU.downAt=null;return}const l=suTargets(ev);if(!l){suMiss();if(!lockedHit(ev))toast('Select what to scale, or '+tT('click')+' it');return}suScaleStart(l,w);return}
   if(tool==='su-tape'){if(SU.tp){suTapeCommit();SU.downAt=null;return}suTapeStart(w);if(!SU.tp)suMiss();return}
   if(tool==='su-offset'){if(SU.of){suOffCommit();return}const el=ev.target.closest&&ev.target.closest('[data-id]');suOffStart(el?byId(el.dataset.id):null);if(!SU.of)suMiss();return}
-},true);
+}
+/* what is in hand as a finger lands, and back to it when a second finger lands (tapBack, 230-tools-pointer.js) */
+function suTapNote(){return SU?{busy:suBusy(),ref:!!SU.rt&&SU.rt.stage===1,d:SU.mv&&!SU.mv.akey&&SU.mv.d,deg:SU.rt?SU.rt.deg:0,f:SU.sc?SU.sc.f:0,last:SU.last,pre:SU.pre,g:SU.cedit?null:SU.gctx,chip:!!suChip&&!suChip.hidden}:null}
+function suTapBack(t){if(!t||!SU)return;SU.wait=0;SU.downAt=SU.d3down=null;SU.d3wait=0;
+  if(!t.busy){if(suBusy()){suCancelAll();if(is3D)suB3()}SU.pre=t.pre}
+  else if(t.ref&&SU.rt&&SU.rt.stage===2){const r=SU.rt;if(r.copy)suRemove(r.copies.map(c=>c[0].id));else suRotApply(0);Object.assign(r,{stage:1,deg:0,copy:false,copies:[],orig:null});SU.pre=t.pre;suPopPast()}
+  else if(SU.mv&&t.d)suMoveApply(t.d);else if(SU.rt&&SU.rt.stage===2)suRotApply(t.deg);else if(SU.sc)suScaleApply(t.f);
+  SU.last=t.last;if(suChip&&!t.chip)suChip.hidden=true;if(t.g&&!SU.gctx)SU.gctx=t.g;updateHint();vcbSync()}
 function suEraseAt(ev){const el=document.elementFromPoint(ev.clientX,ev.clientY);const h=el&&el.closest&&el.closest('[data-id]');const o=h?byId(h.dataset.id):null;if(o&&fixed(o))lockMsg();if(!o||fixed(o)||SU.er.ids.includes(o.id))return;SU.er.ids.push(o.id);drawOverlay()}
 /* a named handler: a finger or Pencil does not hover, so a tap is passed through here first to say where it is (audit B5: tap, then tap did nothing on touch) */
 function suPtrMove(ev){if(vcbEl&&!vcbEl.hidden&&!suBusy()&&!SU.typed&&!SU.last)requestAnimationFrame(()=>{if(vcbEl&&!suBusy()&&!SU.last&&!SU.typed&&vcbEl.querySelector('.v'))vcbEl.querySelector('.v').textContent=vcbValue()||' '});if(!SU_TOOLS.includes(tool)&&!SU.rect)return;if(ev.pointerType==='touch'&&pointers.size>1)return;const w=toWorld(ev);SU.cur=w;
@@ -225,7 +235,8 @@ function suPtrMove(ev){if(vcbEl&&!vcbEl.hidden&&!suBusy()&&!SU.typed&&!SU.last)r
   if(SU.rect){SU.cur=pointSnap(w,{alt:ev.altKey}).p;vcbSync()}
 }
 svg.addEventListener('pointermove',suPtrMove,true);
-svg.addEventListener('pointerup',ev=>{if(SU.zw&&SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){suZoomWinEnd(toWorld(ev));SU.downAt=null;return}if(SU.er){const ids=SU.er.ids;SU.er=null;if(ids.length){sel=new Set(ids);deleteSel(false);toast((ids.length===1?'Erased':`Erased ${ids.length}`)+delWith)}else render();return}
+svg.addEventListener('pointercancel',()=>{SU.wait=0},true);
+svg.addEventListener('pointerup',ev=>{if(SU.wait){SU.wait=0;suPress(ev);SU.downAt=null;return}if(SU.zw&&SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){suZoomWinEnd(toWorld(ev));SU.downAt=null;return}if(SU.er){const ids=SU.er.ids;SU.er=null;if(ids.length){sel=new Set(ids);deleteSel(false);toast((ids.length===1?'Erased':`Erased ${ids.length}`)+delWith)}else render();return}
   /* press, drag, release also works: the release puts it down */
   if(SU.downAt&&Math.hypot(ev.clientX-SU.downAt[0],ev.clientY-SU.downAt[1])>8){if(SU.sc)suScaleCommit();else if(SU.tp)suTapeCommit();else if(SU.mv)suMoveCommit();else if(SU.sw)swDrop();else if(SU.rt&&SU.rt.stage===2)suRotCommit()}SU.downAt=null},true);
 
@@ -449,19 +460,20 @@ function su3pick(e){if(!T3)return null;const cv=$('#v3c'),{THREE,camera,group}=T
   for(const h of rc.intersectObjects(group.children,true)){let m=h.object;while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o)continue;if(fixed(o)){if(lk1==null)lk1=true;continue}if(lk1==null)lk1=false;return{o,p:h.point,wall:m.userData.paint==='wall'}}SU.lk3=!!lk1;return null}
 function su3ppm(p){const cv=$('#v3c'),r=cv.getBoundingClientRect(),a=p.clone().project(T3.camera),b=p.clone();b.y+=1;b.project(T3.camera);return Math.max(0.005,Math.abs(a.y-b.y)*r.height/2/1000)}
 (()=>{const cv=$('#v3c'),host=$('#v3');if(!cv||!host)return;/* on the 3D view's container, in the capture phase, so these tools act before anything listening on the canvas */
-  host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(!is3D||WALK.on||e.button!==0||(tool!=='su-move'&&tool!=='su-rotate'))return;e.stopImmediatePropagation();e.preventDefault();SU.d3down=[e.clientX,e.clientY];
+  host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(!is3D||WALK.on||e.button!==0||(tool!=='su-move'&&tool!=='su-rotate'))return;e.stopImmediatePropagation();e.preventDefault();SU.d3wait=0;if(many(e)){tapBack();return}SU.d3down=[e.clientX,e.clientY];
+    /* as on the plan: with a finger, what is in hand is put down as it lifts */if(e.pointerType==='touch'&&(SU.mv||SU.rt&&SU.rt.stage===2)){SU.d3wait=1;su3PtrMove(e);try{capPtr(cv,e.pointerId)}catch(_){}return}
     if(e.pointerType!=='mouse'&&(SU.mv||(SU.rt&&SU.rt.stage===2)))su3PtrMove(e);
     if(tool==='su-move'){if(SU.mv){suMoveCommit();SU.d3down=null;if(T3.controls)T3.controls.enabled=true;return}const h=su3pick(e);let l=selList().filter(o=>!fixed(o));if(!l.length&&h){l=groupOf(h.o).filter(o=>!fixed(o));sel=new Set(l.map(o=>o.id))}if(!l.length){if(SU.lk3)lockMsg();else toast('Press on what to move');return}
       const fp=floorAt(e)||[h?h.p.x*1000:0,h?h.p.z*1000:0];if(T3.controls)T3.controls.enabled=false;suMoveStart(l,[Math.round(fp[0]),Math.round(fp[1])]);SU.mv.y0=e.clientY;SU.mv.ppm=h?su3ppm(h.p):1;SU.mv.z0=l.map(o=>[o.id,+o.z||0]);try{capPtr(cv,e.pointerId)}catch(_){};return}
     if(tool==='su-rotate'){if(SU.rt&&SU.rt.stage===2){suRotCommit();SU.d3down=null;if(T3.controls)T3.controls.enabled=true;return}const h=su3pick(e);let l=selList().filter(o=>!fixed(o));if(!l.length&&h){l=groupOf(h.o).filter(o=>!fixed(o));sel=new Set(l.map(o=>o.id))}if(!l.length){if(SU.lk3)lockMsg();else toast('Press on what to rotate');return}
       const b=unionBox(l),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],fp=floorAt(e)||[c[0]+1000,c[1]];if(T3.controls)T3.controls.enabled=false;suRotStart(l,c);suRotRef([fp[0]+(Math.hypot(fp[0]-c[0],fp[1]-c[1])<100?1000:0),fp[1]]);try{capPtr(cv,e.pointerId)}catch(_){}}},true);
   /* a named handler, as on the plan: a finger or Pencil does not hover, so the second tap is passed through here first to say where it is */
-  function su3PtrMove(e){if(!is3D||(tool!=='su-move'&&tool!=='su-rotate'))return;
+  function su3PtrMove(e){if(!is3D||(tool!=='su-move'&&tool!=='su-rotate')||many(e))return;
     if(SU.mv){e.stopImmediatePropagation();const m=SU.mv;if(m.akey==='z'){let dz=(m.y0-e.clientY)/m.ppm;dz=Math.round(dz/(e.altKey?10:50))*(e.altKey?10:50);m.dz=dz;m.z0.forEach(([id,z])=>{const o=byId(id);if(o&&o.t==='item')o.z=Math.max(0,z+dz)||undefined});m.d=[0,0];suB3();vcbSync();return}
       const fp=floorAt(e);if(!fp)return;m.raw=[fp[0]-m.base[0],fp[1]-m.base[1]];suMoveTo(m.raw,e.shiftKey);vcbSync();return}
     if(SU.rt&&SU.rt.stage===2){e.stopImmediatePropagation();const fp=floorAt(e);if(fp)suRotApply(suRotAngle(fp,e.altKey));vcbSync()}}
   host.addEventListener('pointermove',su3PtrMove,true);
-  host.addEventListener('pointerup',e=>{if(!is3D||!SU.d3down)return;const far=Math.hypot(e.clientX-SU.d3down[0],e.clientY-SU.d3down[1])>8;SU.d3down=null;if(!far)return;e.stopImmediatePropagation();if(SU.mv)suMoveCommit();else if(SU.rt&&SU.rt.stage===2)suRotCommit();if(T3&&T3.controls)T3.controls.enabled=true},true);
+  host.addEventListener('pointerup',e=>{if(!is3D||!SU.d3down)return;const far=SU.d3wait||Math.hypot(e.clientX-SU.d3down[0],e.clientY-SU.d3down[1])>8;SU.d3wait=0;SU.d3down=null;if(!far)return;e.stopImmediatePropagation();if(SU.mv)suMoveCommit();else if(SU.rt&&SU.rt.stage===2)suRotCommit();if(T3&&T3.controls)T3.controls.enabled=true},true);
 })();
 /* ---- Arc (A): two clicks for the ends, a third for how far it bows; makes a curved wall ---- */
 function suArcWall(a,b,h){const w={id:uid(),t:'wall',pts:[a,b],th:typeof newWallTh==='function'?newWallTh():100,closed:false,gid:null};if(h)w.bulge=[h];return wtNew(w)}
@@ -563,7 +575,7 @@ function suChipFor(){const L=SU.last;if(!L||L.kind!=='pp')return;if(!suChip){suC
     /* the Building view: the storey under the pointer */if(bldView&&T3.bldPick&&T3.bldPick.length){const hit=rc.intersectObjects(T3.bldPick.map(b=>b.mesh),false)[0];if(hit){const b=T3.bldPick.find(x=>x.mesh===hit.object);return b?{lvl:b.id,p:hit.point,n:hit.face?hit.face.normal:null,pk:b}:null}return null}
     for(const h of rc.intersectObjects(group.children,true)){let m=h.object;/* a room's false ceiling */if(m.userData.fcRoom){const r=byId(m.userData.fcRoom);if(r)return{o:r,fc:true,p:h.point}}while(m&&!m.userData.id)m=m.parent;if(!m)continue;const o=byId(m.userData.id);if(!o||fixed(o))continue;return{o,wall:m.userData.paint==='wall',p:h.point}}return null};
   const ppm=(p)=>{const{camera}=T3,r=cv.getBoundingClientRect();const a=p.clone().project(camera),b=p.clone();b.y+=1;b.project(camera);return Math.max(0.005,Math.abs(a.y-b.y)*r.height/2/1000)};
-  host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(tool!=='su-push'||!is3D||WALK.on||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();
+  host.addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(tool!=='su-push'||!is3D||WALK.on||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();if(many(e)){tapBack();return}
     if(SU.pp){suPPCommit();return}const h=pick(e);if(!h){suMiss();toast(bldView?'Press on a floor of the building: drag a side out or in to resize that floor, or up or down for its height':'Press on an item, a wall or a floor');return}const t=h.lvl?suPPLevel(h.lvl):h.fc?fcPP(h.o):suPPTarget(h.o,h.wall);if(!t){suMiss();return}if(suChip)suChip.hidden=true;
     if(T3.controls)T3.controls.enabled=false;suPPStart(t,e,ppm(h.p));SU.pp.down=[e.clientX,e.clientY];/* pressed on a storey's side: the drag decides. Along the way the face looks, that side of the floor moves; straight up or down, the storey's height changes as before */if(h.lvl&&h.n)SU.pp.face=suFaceAt(h,e);try{capPtr(cv,e.pointerId)}catch(_){}},true);
   host.addEventListener('pointermove',e=>{const p=SU.pp;if(!p||!is3D||tool!=='su-push')return;e.stopImmediatePropagation();

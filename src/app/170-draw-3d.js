@@ -21,7 +21,7 @@ function d3Sync(){const ov=$('#d3ov'),bd=$('#d3-badge'),cvp=$('#v3c');if(!ov)ret
   if(!d3Active()){ov.innerHTML='';if(bd)bd.hidden=true;if(cvp&&!WALK.on&&!bldView)cvp.style.cursor='';d3drag=null;if(T3&&T3.controls&&!WALK.on)T3.controls.enabled=true;return}
   if(cvp)cvp.style.cursor='crosshair';
   if(bd){const names={room:'room',poly:'walls',spline:'curved wall',road:'road',fence:'fence',path:'path',paved:'paved area',carp:'carpentry',beam:'beams',measure:'dimension',section:'section',['shape-rect']:'rectangle',['shape-round']:'round shape',['shape-L']:'L-shape',['shape-poly']:'polygon'};
-    bd.textContent='Drawing '+(names[tool]||tool)+' in 3D — '+(d3ClickPoly(tool)?'click points, Enter/right-click to finish':'drag on the floor')+' · Esc to stop';bd.hidden=false}
+    bd.textContent='Drawing '+(names[tool]||tool)+' in 3D — '+(d3ClickPoly(tool)?TOUCH?'tap points, then tap Done':'click points, Enter/right-click to finish':'drag on the floor')+(TOUCH?'':' · Esc to stop');bd.hidden=false}
   drawD3Overlay();
 }
 function drawD3Overlay(){const ov=$('#d3ov');if(!ov)return;if(!d3Active()){ov.innerHTML='';return}
