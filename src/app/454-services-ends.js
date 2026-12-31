@@ -145,7 +145,8 @@ function svcOutline(o,cuts,col){if(o.pts.length!==2)return'';const a=o.pts[0],b=
 const TYP={key:'',sig:'',old:null,rev:-1,pend:false,at:0},typSeen=new Set();let typT=null;
 const typSig=L=>JSON.stringify(L.map(o=>o.t==='room'?Object.assign({},o,{name:0}):o));
 const typBase=()=>S.objs.filter(isBaseObj);
-function typWatch(){try{if(roofMode||!S.bld||S.bld.levels.length<2){TYP.key='';return}const b=S.bld,l=bldLevel(S),fk=(curTab?curTab.id:'')+'|'+l.id;
+/* the question belongs to the floor it was asked of: on another floor it goes, and it is asked again when a change is made there */function typAway(){const n=$('#typ-note');if(!n||n.hidden||!roofMode&&S.bld&&n.dataset.of===(curTab?curTab.id:'')+'|'+S.bld.active)return;n.hidden=true;typSeen.delete(n.dataset.of)}
+function typWatch(){try{typAway();if(roofMode||!S.bld||S.bld.levels.length<2){TYP.key='';return}const b=S.bld,l=bldLevel(S),fk=(curTab?curTab.id:'')+'|'+l.id;
     if(l.unique||typSeen.has(fk)||!b.levels.some(x=>x!==l&&!x.unique)){TYP.key='';return}
     const snap=()=>{const B=typBase();TYP.sig=typSig(B);TYP.old=clone(B)};
     if(TYP.key!==fk){TYP.key=fk;TYP.rev=PLAN_REV;TYP.pend=false;snap();return}
@@ -158,7 +159,7 @@ function typShow(l){let el=document.getElementById('typ-note');const m=$('#main'
   if(!el){el=document.createElement('div');el.id='typ-note';el.className='typ-note';el.setAttribute('role','status');m.appendChild(el);
     el.addEventListener('click',e=>{const t=e.target.closest('[data-typ]');if(!t)return;e.stopPropagation();if(t.dataset.typ==='uniq')typUnique();el.hidden=true});
     ['pointerdown','mousedown','touchstart','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
-  const nm=levelNames(S.bld)[l.id],o=typOthers(l);el.dataset.lid=l.id;
+  const nm=levelNames(S.bld)[l.id],o=typOthers(l);el.dataset.lid=l.id;el.dataset.of=(curTab?curTab.id:'')+'|'+l.id;
   el.innerHTML=`<span>${esc(nm)} shares its layout: walls, doors and rooms you change here change on ${esc(o.join(', '))} too.</span><button type="button" class="btn sm primary" data-typ="uniq">Make this floor unique</button><button type="button" class="btn sm" data-typ="keep">Keep shared</button>`;el.hidden=false;typPlace()}
 /* at the top of the plan, under the tool's hint when that is there, so it never covers the Measurements box or the bar at the bottom */
 function typPlace(){const el=document.getElementById('typ-note'),m=$('#main');if(!el||el.hidden||!m)return;el.style.top='';const r=el.getBoundingClientRect(),mr=m.getBoundingClientRect();let top=r.top;

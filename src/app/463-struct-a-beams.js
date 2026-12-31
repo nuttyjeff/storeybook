@@ -50,7 +50,7 @@ function beamOut(o){const sof=svcSoffit(),bot=beamBot(o,sof),i=S.bld?S.bld.level
 function beamDetails(o){const many=o.bldCol&&S.bld&&S.bld.levels.length>1;
   return`<p class="big">Beam ${esc(o.label||'')}</p><p class="muted">Structure · carries the slab above this floor${o.gid?' · in a group':''}</p>
     <div class="fld" style="margin-top:10px"><label class="full">Mark<input data-f="label" maxlength="20" value="${esc(o.label||'')}" placeholder="B1"></label>
-    <label>Width (mm)<input type="number" data-f="d" min="1" value="${r1(o.d)}"></label><label>Depth below the slab (mm)<input type="number" data-f="h" min="1" value="${r1(o.h)}"></label>
+    <label>Width (mm)<input type="number" data-f="d" min="1" max="5000" value="${r1(o.d)}"></label><label>Depth below the slab (mm)<input type="number" data-f="h" min="1" max="5000" value="${r1(o.h)}"></label>
     <label>Length (mm)<input type="number" data-f="w" min="1" value="${r1(o.w)}"></label><label>Angle (°)<input type="number" data-f="r" value="${r1(o.r||0)}" step="15"></label>
     <label>Centre X (mm)<input type="number" data-f="x" value="${r1(o.x)}"></label><label>Centre Y (mm)<input type="number" data-f="y" value="${r1(o.y)}"></label>${strFloorsHTML(o)}</div>
     <div class="sec">Level</div><dl class="kv" data-beamout>${beamOut(o)}</dl>

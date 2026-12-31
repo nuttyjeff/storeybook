@@ -83,7 +83,7 @@ function blkPrune(h){const L=blkTabs(h).filter(t=>t.loose&&t!==curTab);if(!L.len
    site it also says whose it is ("pid", at its end), or it holds several plans: {"group":[{"pid","st"}],"label","pid"} */
 const siteUndoPart=()=>S&&(S.blocks||S.part)?Object.assign({},S.blocks?{blocks:S.blocks}:null,S.part?{part:S.part}:null):null;
 const histPid=e=>{const m=/,"pid":"([\w-]+)"(?:,"show":\{[^{}]*\})?(?:,"ai":1)?\}$/.exec(e.slice(-400));return m?m[1]:null};
-const histRead=e=>{if(e.startsWith('{"group":')){const g=JSON.parse(e);return{list:g.group,label:g.label||'',group:true}}return{list:[{pid:histPid(e),st:e}],label:''}};
+const histRead=e=>{if(e.startsWith('{"group":')){const g=JSON.parse(e);return{list:g.group,label:g.label||'',group:true,at:g.at}}return{list:[{pid:histPid(e),st:e}],label:''}};
 /* the same step with whose it is */
 const histStamp=(e,pid)=>e.startsWith('{"group":')||histPid(e)?e:e.replace(/((?:,"show":\{[^{}]*\})?(?:,"ai":1)?)\}$/,(m,x)=>`,"pid":"${pid}"${x}}`);
 const histSited=e=>!!e&&(e.startsWith('{"group":')||!!histPid(e));
@@ -95,7 +95,7 @@ const histBytes=L=>L.reduce((n,s)=>n+s.length,0);
 const histLive=t=>tabHost(t)===tabHost(curTab);
 /* a step of a plan that may not be the one on screen: a change from another window (690), a place set in Campus (470). step: the mark of a step made on several plans at once */
 function histPush(t,e,step){if(inASite(t))underKeep(planOf(t));const h=tabHost(t),live=histLive(t),L=live?past:h.past||(h.past=[]);
-  if(step&&h.step===step&&L.length&&L[L.length-1]===h.stepAt){const g=histRead(h.stepAt);if(!g.list.some(x=>x.pid===planOf(t).pid))g.list.push({pid:planOf(t).pid,st:e});const n=JSON.stringify({group:g.list,label:g.label,pid:g.list[0].pid});L[L.length-1]=n;h.stepAt=n;if(live)pastBytes=histBytes(past);return}
+  if(step&&h.step===step&&L.length&&L[L.length-1]===h.stepAt){const g=histRead(h.stepAt);if(!g.list.some(x=>x.pid===planOf(t).pid))g.list.push({pid:planOf(t).pid,st:e});const n=JSON.stringify({group:g.list,label:g.label,pid:g.list[0].pid,at:g.at});L[L.length-1]=n;h.stepAt=n;if(live)pastBytes=histBytes(past);return}
   if(live&&t===curTab){pushPast(e);future=[]}else if(live){histAdd(e);future=[]}else{L.push(e);h.future=[]}h.step=step||null;h.stepAt=step?e:null}
 /* the picture under a plan is not in a step, only its name: kept here for the way back (080) */
 function underKeep(p){const u=p&&p.underlay;if(u&&u.src){u.uid=u.uid||uid();underCache[u.uid]=u.src}}
@@ -114,11 +114,11 @@ function blkPut(t,st){if(t===curTab)return restoreState(st);const o=JSON.parse(s
 const blkLive=t=>!!AI.busy&&!!AI.run&&(AI.run.live===planOf(t)||AI.tab===t),blkBusy=t=>(t===curTab?!!AI.pending:!!t.aiPend)||blkLive(t);
 const blkBusySay=t=>blkLive(t)?`The assistant is still working in "${planOf(t).name}". Wait for it, or stop it first`:'';
 /* change several plans of a site in one step. fn does the work and returns false when there was nothing to do; whatever it changed in these plans is then put back */
-function siteStep(label,L,fn){try{rsPending()}catch(e){console.error(e)}L=[...new Set(L)];const b=L.find(blkBusy);if(b){toast(blkBusySay(b)||`Accept or undo the preview in "${planOf(b).name}" first`);return false}
+function siteStep(label,L,fn){try{rsPending()}catch(e){console.error(e)}L=[...new Set(L)];/* the plan on screen, where the step is made: it need not be one of those it changes (a block's name, typed on the site) */const on=S.pid,b=L.find(blkBusy);if(b){toast(blkBusySay(b)||`Accept or undo the preview in "${planOf(b).name}" first`);return false}
   L.forEach(t=>underKeep(planOf(t)));const h=tabHost(curTab),was=L.map(t=>({t,pid:planOf(t).pid,st:withPlan(t,()=>snapState())})),back=()=>was.forEach(w=>{if(withPlan(w.t,()=>snapState())!==w.st)blkPut(w.t,w.st)});
   let r;try{r=fn()}catch(e){back();blkLink();throw e}if(r===false){back();blkLink();return false}
   L.forEach(t=>{try{withPlan(t,()=>syncFloorOut(S))}catch(e){console.error(e)}});const chg=was.filter(w=>withPlan(w.t,()=>snapState())!==w.st);blkLink(true);if(!chg.length)return r;
-  {const e=JSON.stringify({group:chg.map(w=>({pid:w.pid,st:w.st})),label,pid:chg[0].pid});/* the step is the site's, also when the plan on screen has just left it */if(h===histTab||h===tabHost(curTab)){histAdd(e);future=[]}else{(h.past||(h.past=[])).push(e);h.future=[]}}siteWrote(chg.map(w=>w.t));blkPrune(h);return r}
+  {const e=JSON.stringify({group:chg.map(w=>({pid:w.pid,st:w.st})),label,pid:chg[0].pid,at:on});/* the step is the site's, also when the plan on screen has just left it */if(h===histTab||h===tabHost(curTab)){histAdd(e);future=[]}else{(h.past||(h.past=[])).push(e);h.future=[]}}siteWrote(chg.map(w=>w.t));blkPrune(h);return r}
 /* these plans were changed together: saved with one mark, so another window makes one step of them */
 function siteWrote(L){const id=uid();L.forEach(t=>{t.step=id;if(t===curTab)markDirty();else{t.dirty=true;saveTabData(t,t.S)}})}
 /* Undo and Redo in a site: the step goes back to the plan it was made in, and the view goes there, as it goes to another floor. A step that cannot go back whole stays where it is,
@@ -129,8 +129,8 @@ function siteGo(redo){const e=(redo?future:past).slice(-1)[0],h=tabHost(curTab),
   if(b){const m=blkBusySay(b.t);if(m)return toast(m);if(b.t!==curTab)switchTab(b.t);return toast('Accept or undo the AI preview first')}
   /* a plan that has left the site since may go back with it, but not over work done in it meanwhile */const far=L.find(q=>!in1(q)&&!(q.t.left&&q.t.left.h===h&&planSame(q.t.left.p,blkBare(q.t))));if(far)return no(`that step also changes "${planOf(far.t).name}", which is a plan of its own now and has been worked on since`);
   if(redo)future.pop();else pastBytes-=past.pop().length;
-  const from=curTab;if(!L.some(q=>q.t===curTab)){const q=L.find(in1);if(q)switchTab(q.t)}const now=L.map(q=>({pid:planOf(q.t).pid,st:withPlan(q.t,()=>snapState())}));let at=null;/* all of the plans first, then what belongs where */blkHeld(()=>L.forEach(q=>{const a=blkPut(q.t,q.x.st);if(a)at=a}))();
-  const o=E.group?JSON.stringify({group:now,label:E.label,pid:now[0].pid}):redo||!at?now[0].st:now[0].st.slice(0,-1)+',"show":'+JSON.stringify(at)+'}';if(redo)histAdd(o);else future.push(o);
+  const from=curTab;if(!L.some(q=>q.t===curTab)&&!(E.at&&E.at===S.pid)){const q=L.find(in1);if(q)switchTab(q.t)}const now=L.map(q=>({pid:planOf(q.t).pid,st:withPlan(q.t,()=>snapState())}));let at=null;/* all of the plans first, then what belongs where */blkHeld(()=>L.forEach(q=>{const a=blkPut(q.t,q.x.st);if(a)at=a}))();
+  const o=E.group?JSON.stringify({group:now,label:E.label,pid:now[0].pid,at:E.at}):redo||!at?now[0].st:now[0].st.slice(0,-1)+',"show":'+JSON.stringify(at)+'}';if(redo)histAdd(o);else future.push(o);
   /* the block on screen has just been taken off its site: back to the site first */{const c=curTab,p=S;if(c!==h&&c.inSite&&!c.wasOwn&&p.part&&!p.blocks&&!hasOwn((planOf(h).blocks||{}).defs,p.pid)){switchTab(h);c.loose=!!c.inSite}}
   blkLink(true);siteWrote(L.map(q=>q.t));saveTabIndex();renderTabs();renderFloorUI();
   if(redo&&e.endsWith(',"ai":1}'))toast('The AI changes are back and kept. Undo removes them again');else if(curTab!==from)toast(`Back ${sitePlan(S)?'on the site':`in "${S.name}"`}, where that change was made`);else if(E.label)toast(`${redo?'Done again':'Undone'}: ${E.label}`)}
