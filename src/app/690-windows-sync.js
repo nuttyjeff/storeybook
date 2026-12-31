@@ -74,7 +74,7 @@ addEventListener('storage',e=>{if(store.off)return;const k=e.key;
   try{
     if(k==='osk-tabs'){syncTabs();return}
     if(k.startsWith('osk-tab-')){if(e.newValue==null)return;const id=k.slice(8);if(!tabs.some(t=>t.id===id)){syncTabs();return}{const l=SYNC.q.get(id)||[];l.push(e.newValue);SYNC.q.set(id,l)}syncFlush();return}
-    if(k==='osk-prefs'&&e.newValue){const q=JSON.parse(e.newValue);delete q.wall;Object.assign(P,q);render();return}
+    if(k==='osk-prefs'&&e.newValue){const q=JSON.parse(e.newValue);delete q.wall;/* who answers is of each window: a choice or a connection made in another one never sends the words typed here to an AI that this one does not name */const bi=wordsBuiltIn(),pv=aiCfg().prov;Object.assign(P,q);if(P.ai)P.ai.prov=pv;if(bi){WORDS.own=true;if(NCP.was)NCP.was.own=true}render();if(!AI.busy)aiSetUI();return}
     if(k==='osk-lib'&&e.newValue){LIB=libFromCSV(e.newValue);try{renderLib()}catch(x){}return}
     if(k==='osk-rtpl'){const u=JSON.parse(e.newValue||'[]');if(Array.isArray(u))UTPL=u.filter(t=>t&&t.code&&Array.isArray(t.pts)&&Array.isArray(t.items));return}
     if(k==='osk-clip'){clip=null/* what was copied last, in any window, is what pastes */;return}
