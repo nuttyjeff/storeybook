@@ -38,6 +38,9 @@ function bldPatch(el,h){const n=document.createElement('div');n.innerHTML=h;anno
 function bldHeights(){bldTyped=true;try{bldChanged()}finally{bldTyped=false}}
 /* Tab from one box of a row goes to the next box, not to the information mark between them: what was typed next went nowhere. A touch screen keeps its own way: a tap on the next box after the jump could lose the picked text */
 $('#p-bld').addEventListener('keydown',e=>{const t=e.target;if(TOUCH||e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey||t.tagName!=='INPUT'||!t.dataset.lv&&!t.dataset.bk)return;const L=[...t.closest('.fld,.fld3').querySelectorAll('input,select')],n=L[L.indexOf(t)+(e.shiftKey?-1:1)];if(!n||n.disabled)return;e.preventDefault();n.focus();if(n.select)n.select()});
+/* Ctrl+Z, Shift+Ctrl+Z and Ctrl+Y in a box where nothing is half typed mean the plan's own step: the browser took back only the text it had typed, and the box then said another height than the plan. While a figure is being typed they are the box's own. The cursor stays, as after Enter */
+$('#p-bld').addEventListener('keydown',e=>{const t=e.target,k=e.key.toLowerCase();if(!(e.ctrlKey||e.metaKey)||e.altKey||k!=='z'&&k!=='y'||t.tagName!=='INPUT'||!t.dataset.lv&&!t.dataset.bk||t.validity.badInput||t.value!==t.defaultValue)return;e.preventDefault();e.stopPropagation();
+  bldTyped=true;try{if(k==='y'||e.shiftKey)redo();else undo()}finally{bldTyped=false}if(t.isConnected&&document.activeElement===t)t.select()});
 /* the least ceiling a floor can have, the same in every box */
 const BLD_CLG_MIN=1000,bldClgLow=n=>{if(n>=BLD_CLG_MIN)return n;toast(`The lowest ceiling height is ${fmt(BLD_CLG_MIN)} mm`);return BLD_CLG_MIN};
 function renderBldPanel(){const el=$('#p-bld');if(!el||el.hidden)return;if(!bldTyped&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
