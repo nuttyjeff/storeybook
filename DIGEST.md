@@ -2,6 +2,17 @@
 
 Newest first. One entry per unattended run.
 
+## 31 Dec 2026, evening (Singapore), the bug hunt goes on
+
+**In one line:** 6.1.1 has no release date (the owner, 31 Dec); 70 more faults found since the afternoon, 15 of them fixed. Nothing merged since PR 119.
+
+- Test of the preview: 17 faults. 15 fixed, 2 partly, joined on the work branch. Second readers found that some fixes broke other wordings; those are corrected.
+- Sixth round, in six areas little tested before: 53 faults confirmed by a second tester, 5 of them serious. Four coders are fixing them. No saved plan was damaged or wiped.
+- The quick suites pass on the joined version. The full test has not run on it, and GitHub did not test it.
+- Tokens of the day until 20:49: 368 million read again, 38.6 million new, 2.8 million written, 2,404 steps.
+- No real AI service was called and nothing was spent.
+- Decisions open: 2. First: PV2, whether the privacy fix goes live by itself.
+
 ## 31 Dec 2026, afternoon (Singapore), 6.1.1 second part on the preview
 
 **In one line:** three more looks at 6.1.1 are mended and merged to main for the owner to try. Not live.
