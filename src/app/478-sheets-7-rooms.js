@@ -56,7 +56,7 @@ function shHalf(t){const s=[...t].map((c,i)=>c===' '?i:-1).filter(i=>i>0).sort((
 /* room names, numbers and a line more, as large as z and no smaller than SH_MIN: the name in one line, then in two, then the number alone. Gives the boxes it took.
    o: {num: Map room to number, area, more(r), c colour, T: boxes to keep clear of} */
 function shRooms(V2,z,o){o=o||{};z=Math.max(z,SH_MIN);const T=o.T||[],num=o.num||V2.num||null,C=V2.C,alone=[];
-  rnRooms(S.objs).map(r=>({r,A:Math.abs(polyArea(r.pts))/1e6})).sort((a,b)=>a.A-b.A).forEach(({r,A})=>{const P=r.pts.map(V2.Q),b=bboxPts(P),nm=shWords(r.name||'Room'),no=num&&num.get(r)||'',two=shHalf(nm),N={t:no,k:1,b:true,no:true},ar=o.area?{t:A.toFixed(1)+' m²',k:0.88}:null,mo=o.more&&o.more(r)?{t:o.more(r),k:0.88}:null,one=[{t:nm,k:1,b:true}],dbl=two.map(t=>({t,k:1,b:true}));
+  rnRooms(S.objs).map(r=>({r,A:Math.abs(polyArea(r.pts))/1e6})).sort((a,b)=>a.A-b.A).forEach(({r,A})=>{const P=r.pts.map(V2.Q),b=bboxPts(P),nm=shWords(r.name||'Room'),no=num&&num.get(r)||'',two=shHalf(nm),N={t:no,k:1,b:true,no:true},ar=o.area?{t:roomNetHere(r).toFixed(1)+' m²',k:0.88}:null,mo=o.more&&o.more(r)?{t:o.more(r),k:0.88}:null,one=[{t:nm,k:1,b:true}],dbl=two.map(t=>({t,k:1,b:true}));
     const G=[];[one,dbl].forEach(q=>G.push(q.concat(no?[N]:[],ar||[],mo||[])));[one,dbl].forEach(q=>G.push(q.concat(no?[N]:[],mo||[])));if(no)G.push(one.concat(N),dbl.concat(N));else G.push(one,dbl);if(no)G.push([N]);
     const size=(L,sz)=>{const w=Math.max(...L.map(q=>shW(q.t,sz*q.k,q.b)+(q.no?sz*0.9:0))),h=L.reduce((a,q)=>a+(q.no?1.75:1.3)*sz*q.k,0);return[w,h]},c0=shAp(V2.M,...shInside(r.pts)),pip=(x,y)=>pointInPoly(x,y,P);
     /* a place in the room where the whole of it is clear of the walls and of other words, nearest the middle */

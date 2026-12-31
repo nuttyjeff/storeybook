@@ -9,9 +9,10 @@ function migParse(name){const M=migMap(),key=[...M.keys()].join('|');if(key!==mi
   if(!migRe||!name)return[];const t=String(name).toUpperCase().replace(/\bME\s+(\d)\b/g,'ME$1');const out=[];let m;migRe.lastIndex=0;
   while((m=migRe.exec(t))){const n=Math.max(1,Math.min(99,+(m[1]||m[3]||1)));out.push({code:m[2],n,area:M.get(m[2])})}return out}
 /* the room's entitlement: its own setting, else ranks in its name. null = not checked */
-function migRoom(o){if(!o||o.t!=='room'||!migCfg().on)return null;if(o.ent==='none')return null;const M=migMap();
+/* rooms: those of its floor, when that is not the open one */
+function migRoom(o,rooms){if(!o||o.t!=='room'||!migCfg().on)return null;if(o.ent==='none')return null;const M=migMap();
   const ranks=o.ent&&M.has(o.ent)?[{code:o.ent,n:1,area:M.get(o.ent)}]:migParse(o.name);if(!ranks.length)return null;
-  const ent=ranks.reduce((a,r)=>a+r.n*r.area,0),area=Math.abs(polyArea(o.pts))/1e6,C=migCfg(),tol=(+C.tol||0)/100,diff=area-ent;
+  const ent=ranks.reduce((a,r)=>a+r.n*r.area,0),area=roomNetHere(o,rooms),C=migCfg(),tol=(+C.tol||0)/100,diff=area-ent;
   /* over the moment it exceeds the entitlement; still OK down to tol below it (default 10%); under beyond that */
   const st=area>ent+0.05?'over':(C.under&&area<ent*(1-tol)-0.05?'under':'ok');
   return{ranks,ent,area,diff,st,label:ranks.map(r=>(r.n>1?r.n+' x ':'')+r.code).join(' + ')}}
