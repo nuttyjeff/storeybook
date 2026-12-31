@@ -170,7 +170,7 @@ function aicUI(){if(!AIC_ON)return;const tb=$('#ai-tabs'),pn=$('#ai-panel .ai-pa
   aicPut($('#aic-mid'),AICL.view==='made'?aicMade():AICL.form?AICL.form.h||(AICL.form.h=aicForm(AICL.form)):AICL.view==='pick'?aicPickView():AICL.view==='nolist'?AIC_NOLIST():live&&(NEWCHAT||st!=='waiting')?aicList()+(AICL.linked&&!NEWCHAT?AIC_ABOUT():''):'');aicLeft()}
 function aicLeft(){const e=$('#aic-left');if(!e)return;const m=Math.max(0,Math.ceil((AICL.open-Date.now())/60000));e.textContent=`· ${m} min left`}
 /* the assistant opened, or another of its tabs pressed */
-function aicPick(on){if(!AIC_ON)return;AI.aicTab=!!on;aiSetUI();if(AI.pending)aiPend();if(on){aicAble();if(AICL.linked&&!AICL.ws&&!AICL.retry)aicUp()}aiRenderLog()}
+function aicPick(on){if(!AIC_ON||whoWaits())return;AI.aicTab=!!on;aiSetUI();if(AI.pending)aiPend();if(on){aicAble();if(AICL.linked&&!AICL.ws&&!AICL.retry)aicUp()}aiRenderLog()}
 const aicSync=()=>{aicAgKeep();aicAgTouch();if(AICL.linked||AICL.open)aicAsk({t:'agents',list:aicAgSend(),rev:aicAgRev()})},aicHome=()=>{AICL.form=null;AICL.view='';const b=$('#aic-box');if(b)b.scrollTop=0};
 function aicAct(a,arg){if(!AIC_ON)return;const A=arg&&aicAgent(arg);
   if(a==='mine'){AICL.pick='claude';AICL.way=0;AICL.view=AICL.linked?'':'pick';AICL.forA='main';aicPick(true);return}

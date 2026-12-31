@@ -123,7 +123,7 @@ export const checks=[
 {id:'s-ai-webphotos-chat',open:{sample:true},name:'Web photos in the chat: a reference build that Wikipedia and Commons found nothing for asks the web next; the photos found go to the model as reference pictures with a note naming each one and its web page, the chat names them and shows a small thumbnail linked to each page; with nothing on the web either, the chat says Wikipedia, Wikimedia Commons and the web were searched; the app\'s own call to /photos goes through the service and is counted; a PNG found is sent as JPEG',
   run:async(pg)=>{const F=await fakeAnthropic(),X=await fakeProxy(F.url);try{
     const png=Buffer.from(await sharp({create:{width:900,height:600,channels:3,background:{r:40,g:120,b:200}}}).png().toBuffer()).toString('base64');
-    const r=await ev(pg,async([url,png])=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5',loop:false};o.newTab(o.blankPlan());
+    const r=await ev(pg,async([url,png])=>{const o=window.__osp,A=o.AI(),q=s=>document.querySelector(s),w=t=>new Promise(r=>setTimeout(r,t));o.P().ai={prov:'claude',okC:true,purl:url,pass:'letmein',cmodel:'claude-sonnet-5-5',loop:false};o.newTab(o.blankPlan());
       q('#ai-dot').click();await w(600);for(let i=0;i<60&&!/Connected/.test(q('#ai-conn').textContent);i++)await w(50);
       const send=async t=>{q('#ai-in').value=t;q('#ai-send').click();for(let i=0;i<200&&!A.pending;i++)await w(50);const ok=!!A.pending;if(A.pending)o.aiReject();await w(80);return ok};
       const jp=await o.aiRefJpeg(png,'image/png');

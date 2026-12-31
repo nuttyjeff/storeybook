@@ -44,7 +44,7 @@ function ivQuestions(L,have,most){const ids=new Set(have.map(q=>q.id)),said=new 
 /* ---- one job at a time, with the assistant's own Stop button ---- */
 async function ivWork(say,fn){if(AI.busy)return null;AI.busy=true;AI.tab=curTab;AI.ctrl=new AbortController();aiState(say);$('#ai-send').hidden=true;$('#ai-stop').hidden=false;
   try{return await fn(AI.ctrl.signal)}finally{AI.busy=false;AI.ctrl=null;AI.tab=null;aiState('');$('#ai-send').hidden=false;$('#ai-stop').hidden=true}}
-const ivOn=()=>!!AIN('1','')&&teamLinkOk();
+const ivOn=()=>!!AIN('1','')&&teamLinkOk()&&!wordsBuiltIn();
 /* the rules an architect's plan rests on, approved and read at source; none when they cannot be loaded, and then none may be quoted */
 const ivRules=async()=>{try{return await teamRulesOf('arch')}catch(e){return''}};
 /* the cheapest of the models every site has */const IV_CHAT=PROXY_MODELS[0];

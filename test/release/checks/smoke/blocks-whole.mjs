@@ -19,7 +19,7 @@ const C=(id,name,fn)=>({id,name,open:{sample:false},timeout:120000,run:safe(fn)}
 /* the assistant with made-up answers: the first after wait ms, the others when k's page says so */
 const fake=async(pg,L)=>{let n=0;const go={open:null};await pg.route('**/api/tags',r=>r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*'},contentType:'application/json',body:JSON.stringify({models:[{name:'m'}]})}));
   await pg.route('**/api/chat',async r=>{const i=n++;if(i>0)await new Promise(z=>{go.open=z});else await w(pg,500);await r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/x-ndjson'},body:JSON.stringify({message:{role:'assistant',content:JSON.stringify({reply:'Done.',commands:L[Math.min(i,L.length-1)]})},done:true})+'\n'}).catch(()=>{})});
-  await ev(pg,()=>{const P=k.o.P();P.ai=Object.assign({},P.ai,{prov:'ollama',model:'m',url:'http://localhost:11434'});document.querySelector('#b-ai').click()});return Object.assign(go,{n:()=>n})};
+  await ev(pg,()=>{const P=k.o.P();P.ai=Object.assign({},P.ai,{prov:'ollama',ok:true,model:'m',url:'http://localhost:11434'});document.querySelector('#b-ai').click()});return Object.assign(go,{n:()=>n})};
 const say=async pg=>{await pg.fill('#ai-in','Put a sculpture hall of my own invention somewhere, as before');await ev(pg,()=>document.querySelector('#ai-send').click())};
 /* these watch the change while it waits, or press Accept, so they run with "Ask me before AI changes" on; the way without Accept is in ai-now.mjs, ai-now-roads.mjs and ai-now-walk.mjs */
 export const askOn=/^(?:s-blocks-whole-(?:redo|busy))$/;

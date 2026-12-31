@@ -14,7 +14,7 @@ async function teamSave(run){if(TEAM.gone||TEAM.run!==run)return;try{await TEAMD
 /* ---- start, stop, carry on ---- */
 const teamBusy=()=>!!TEAM.ctrl;
 function teamDraft(){if(!TEAM.draft)TEAM.draft={b:teamBriefFill(teamBriefClean({})),own:{},mode:'auto',stages:2,limits:Object.assign({},TEAM_LIMITS)};return TEAM.draft}
-function teamStart(ok){const D=teamDraft(),has=teamHasRooms(S),b=teamBriefClean(D.b),need=teamBriefNeed(b,has);if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
+function teamStart(ok){whoSettled();const D=teamDraft(),has=teamHasRooms(S),b=teamBriefClean(D.b),need=teamBriefNeed(b,has);if(teamBusy()||AI.busy){toast('The AI is working. Wait for it, or stop it first.');return}
   if(AI.pending){TEAM.note='Accept or undo the AI preview on the plan first.';teamUI();return}if(D.mode==='ai'&&!b.prompt.trim()){TEAM.note='Say what to design first.';teamUI();return}if(need){TEAM.note=need;teamUI();return}
   /* a bare plan: the brief first (480-interview-f-check.js). ok: the suites and checks, which hold their own */if(!has&&ok!==true&&planBare()){if(!designMay()){ivFromTeam(b,D.own);return}ivToTeam(b);/* the brief the person confirmed stays with the plan (485-brief-a-agreed.js) */{const c=ivNow();if(c)briefPut(c.st)}}
   if(D.mode==='ai'&&!teamLinkOk()){TEAM.note='The AI agents need the shared AI. Connect it in the AI assistant first, or run without AI.';teamUI();return}
@@ -34,7 +34,7 @@ async function teamGo(){const run=TEAM.run;if(!run||teamBusy()||AI.busy)return;c
   if(TEAM.run!==run)return;teamUI();if(run.status==='done'){const m=$('#team-modal');toast('The design team has finished. '+(m&&!m.hidden?'Press Show the result.':'Open Design team to see the result.'))}
   else if(run.status==='paused'){const m=$('#team-modal');if(!m||m.hidden)toast('The design team is paused: '+run.why)}}
 /* back online: a run that only the line had stopped carries on by itself */
-window.addEventListener('online',()=>{const r=TEAM.run;if(r&&r.status==='paused'&&r.pause==='net'&&!teamBusy()&&!AI.busy)teamGo()});
+window.addEventListener('online',()=>{const r=TEAM.run;if(r&&r.status==='paused'&&r.pause==='net'&&!(r.mode==='ai'&&wordsBuiltIn())&&!teamBusy()&&!AI.busy)teamGo()});
 /* after a reload: the last run, if it did not finish or its result was not taken */
 async function teamLoad(){if(TEAM.run||TEAM.looked)return;TEAM.looked=true;let r=null;try{r=await TEAMDB.last()}catch(e){return}if(!r||r.v!==1||!r.plan||!Array.isArray(r.steps)||TEAM.run)return;
   if(r.status==='running'||r.status==='new'){let held=false;try{const q=await navigator.locks.query();held=q.held.some(l=>l.name==='storeybook-team')}catch(e){}if(held)return;r.status='paused';r.pause='reload';r.why='StoreyBook was closed or reloaded while the team was working.';r.steps.forEach(s=>{if(s.state==='work')s.state='wait'})}

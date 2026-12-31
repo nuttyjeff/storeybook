@@ -24,6 +24,8 @@ async function aiDesignStart(o){if(AI.busy)return;const c=aiCfg(),ta=$('#ai-in')
     const r=await fetch(aiPurl(c)+'/design',{method:'POST',headers:aiCHead(c),body:JSON.stringify({files:up,text:o.q||'',rules}),signal:AI.ctrl.signal});let j=null;try{j=await r.json()}catch(e){}
     if(!r.ok)throw new Error(r.status===401?aiC401(c):(j&&j.error&&j.error.message)||`The shared AI said ${r.status}`);{const lf=r.headers.get('x-limit-remaining');if(lf!=null&&AI.left)AI.left.import=+lf}
     AI.design.job=j.job;return aiDesignWait()})}
+/* it asked, and another than Claude was chosen since: its answer goes nowhere by itself. True when it is held */
+function aiDesignHeld(){const own=wordsBuiltIn();if(!own&&aiIsC())return false;aiAddMsg('ai',`The design agent of Claude still waits for an answer, but ${own?'Built in':aiIsP()?'Copy and paste':'Ollama'} is chosen, so nothing was sent. Choose Claude at the box to send it. Or press Cancel to go on without it.`);return true}
 async function aiDesignContinue(text){const D=AI.design;if(!D||!D.job||AI.busy)return;D.awaiting=false;aiDesignBar();
   await aiDesignTurn(async()=>{await aiJobFetch('/design/reply',{job:D.job,text});return aiDesignWait()})}
 /* a question as words, or in the interview's shape {ask, why, options} (previews, 22 Dec 2026) */
