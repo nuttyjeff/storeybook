@@ -27,6 +27,10 @@ No new features until 6.1.0 is live. Only: joining what is built, mending faults
   - A site of several blocks: a snapshot keeps where the blocks stand and not their floors. The app says so now; holding them changes the saved plan.
   - Walk in a window 1100 wide: check the last button of its bar with Details open.
   - Files: a second plan opened while the browser has no room at all is not there at the next start.
+  - Barracks for 400 with its structure drawn: a lounge and then a floor added in words split the dining hall in two and leave 168 of 200 seats. The reply, the brief and the review say so.
+  - Adding a room in words can push out another one (a lounge took the kitchen of a barracks for 200, with its structure drawn; a second dining hall took one dormitory). The reply says so.
+  - "Add 2 more meeting rooms and a pantry on each floor": the two rooms are read as two on each floor.
+  - Move with SketchUp keys: Ctrl+S before the second click saves the copy in hand.
   - Built-in AI: a reply within a design job is not counted as a new design. Each job stops at its own money limit, so nothing runs without one.
 
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
