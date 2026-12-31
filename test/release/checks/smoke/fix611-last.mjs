@@ -1,4 +1,4 @@
-/* smoke checks for 6.1.1, the last faults of its test on the preview (31 Dec 2026): the chat box, the message of a deleted wall, and plans at the next start. No AI and no network. Every check fails on the code before */
+/* smoke checks for 6.1.1, the last faults of its test on the preview (31 Dec 2026): the chat box, the message of a deleted wall, and plans at the next start. No AI and no network. Every check fails on the code before, but for s-l611-undone, which guards that */
 import {ev,scr} from './_lib.mjs';
 const w=(pg,ms)=>pg.waitForTimeout(ms),D={sample:false,viewport:{width:1440,height:900}};
 const T=(id,name,fn)=>({id,name,open:D,timeout:150000,run:async pg=>{const d={};pg.on('dialog',x=>x.accept().catch(()=>{}));try{const ok=d.ok=await fn(pg,d);d.errs=pg.errs.slice(0,3);return{pass:ok.every(Boolean)&&!pg.errs.length,detail:d}}catch(e){d.err=String(e&&e.stack||e).slice(0,500);d.errs=pg.errs.slice(0,3);return{pass:false,detail:d}}}});
