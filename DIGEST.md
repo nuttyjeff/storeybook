@@ -11,7 +11,7 @@ Newest first. One entry per unattended run.
 - The quick suites pass on the joined version. The full test has not run on it, and GitHub did not test it.
 - Tokens of the day until 20:49: 368 million read again, 38.6 million new, 2.8 million written, 2,404 steps.
 - No real AI service was called and nothing was spent.
-- Decisions open: 2. First: PV2, whether the privacy fix goes live by itself.
+- Decided by the owner: everything waits for 6.1.1, the privacy fix too (PV2). Decisions open: 1 (RP1).
 
 ## 31 Dec 2026, afternoon (Singapore), 6.1.1 second part on the preview
 
