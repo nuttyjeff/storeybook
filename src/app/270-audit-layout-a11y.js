@@ -189,8 +189,12 @@ function edBack(t){t.dispatchEvent(new Event('input',{bubbles:true}));if(!editSe
 const edDrop=()=>{if(!past.length)return;const p=past[past.length-1];let q=snapState();/* the floor may have been put away in the building while the figure was half typed */if(p!==q&&S.bld&&!roofMode){syncFloorOut(S);q=snapState()}if(p===q)pastBytes-=past.pop().length};
 const edAt=v=>v===''||v==null?'empty':'at '+(isFinite(+v)?(+v).toLocaleString('en-US',{maximumFractionDigits:3}):v);
 function edUnit(t){if(!t._u)return;const s=t.value;t._u=0;t.type='number';const n=edRead(s),was=t._was!=null?t._was:t.defaultValue;if(!isFinite(n)){t.value=was;edBack(t);toast(`${edName(t)}: "${s.trim().slice(0,20)}" cannot be read. Type a number in mm, or with mm, cm or m after it. It stays ${edAt(was)}`);return}
-  t.value=n;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})))}
-document.addEventListener('focusin',e=>{const t=e.target;if(edNum(t)&&!t._u)t._was=t.value});
+  /* the browser has nothing to undo in a box the app filled in: Ctrl+Z straight after means the step this figure made (t._nz 1), or, where no step was made (the settings of a tool), the figure from before (t._nz 2) */const h=past.length-(editSession?1:0);
+  t.value=n;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})));if(num(t.value,NaN)!==num(was,NaN)){t._nz=past.length>h?1:2;t._nw=was}}
+document.addEventListener('input',e=>{if(e.isTrusted&&e.target._nz)e.target._nz=0},true);
+addEventListener('keydown',e=>{const t=e.target;if(!t||!t._u&&!t._nz||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;e.preventDefault();e.stopImmediatePropagation();const z=t._nz;t._nz=0;
+  if(t._u){t._u=0;t.type='number';t.value=t._was!=null?t._was:t.defaultValue;edBack(t)}else if(z===1){t.blur();undo()}else{t.value=t._nw;['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})))}},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(edNum(t)&&!t._u){t._was=t.value;t._nz=0}});
 ['keydown','pointerdown'].forEach(k=>addEventListener(k,e=>{const t=e.target;if(t&&t._lim&&(k==='pointerdown'||!/^\d$/.test(e.key)))t._lim=0},true));
 document.addEventListener('beforeinput',e=>{const t=e.target,d=e.data;if(t&&t.type==='number'&&t._lim&&performance.now()-t._lim<700&&edNum(t)){/* the rest of a figure that was too large, still being typed */t._lim=performance.now();if(d)e.preventDefault();return}
   if(!d||!e.cancelable||!edNum(t)||t._u||!/[^\d.eE+-]/.test(d)||!edMm(t))return;e.preventDefault();const v=t.value,all=d.length>1&&isFinite(edRead(d))||!!v&&String(getSelection())===v;t._u=1;t.type='text';t.value=all||t.validity.badInput?d:v+d;t.setSelectionRange(t.value.length,t.value.length)},true);
