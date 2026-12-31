@@ -104,7 +104,7 @@ function init3D(){LITE3D=TOUCH&&PHONE();
     const h=rc.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&!o.userData.id)o=o.parent;return!!o});if(!h)return null;let o=h.object;while(o&&!o.userData.id)o=o.parent;return byId(o.userData.id)};
   const vhAt=e=>{const r=cv.getBoundingClientRect();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),camera);const h=rc.intersectObjects(group.children.filter(c=>c.userData.vh),false)[0];return h?h.object:null};
   let vh3=null;
-  $('#v3').addEventListener('pointerdown',e=>{if(vh3&&many(e)){vh3=null;e.stopPropagation();tapBack();build3D();return}if(e.target!==cv||WALK.on||bldView||tool==='paint'||tool==='walltype'||d3Active()||e.button!==0)return;const hm=vhAt(e);if(!hm)return;e.stopPropagation();const o=byId(hm.userData.vh.id);if(!o)return;
+  $('#v3').addEventListener('pointerdown',e=>{if(vh3&&many(e)){if(vh3.moved&&tapFar()){endVh(e);return}vh3=null;e.stopPropagation();tapBack();build3D();return}if(e.target!==cv||WALK.on||bldView||tool==='paint'||tool==='walltype'||d3Active()||e.button!==0)return;const hm=vhAt(e);if(!hm)return;e.stopPropagation();const o=byId(hm.userData.vh.id);if(!o)return;
     vh3={o,i:hm.userData.vh.i,hm,sx:e.clientX,sy:e.clientY,moved:false,alt:e.altKey,old:clone(o.pts),rect:e.altKey?null:rectFrame(o,hm.userData.vh.i)};try{capPtr(cv,e.pointerId)}catch(err){}},true);
   cv.addEventListener('pointermove',e=>{if(!vh3)return;if(!vh3.moved&&Math.hypot(e.clientX-vh3.sx,e.clientY-vh3.sy)<4)return;const p=floorAt(e);if(!p)return;
     if(!vh3.moved){vh3.moved=true;checkpoint()}const q=vh3.o.site?(P.snap?[snapV(p[0]),snapV(p[1])]:p):pointSnap(p,cornerSnap(vh3,e.altKey)).p;

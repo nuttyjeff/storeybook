@@ -15,6 +15,7 @@ addEventListener('keydown',ev=>{const k=ev.key;if(/^(Shift|Control|Alt|Meta)$/.t
   else if(t.tagName==='SELECT'?k!=='Escape':t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'&&(k==='Enter'||k===' '))want=note(p,t)},true);
 /* from one box straight to another by a press: the first box's change draws the panel again under the press */
 addEventListener('pointerdown',ev=>{want=null;const t=ev.target,a=document.activeElement,p=t instanceof Element&&t.matches('input:not([type=checkbox]):not([type=radio])')&&t.closest(PAN);if(p&&a!==t&&a&&a.tagName==='INPUT'&&p.contains(a))want=note(p,t)},true);
+/* the press became a scroll of the panel: it was going nowhere */addEventListener('pointercancel',()=>{want=null},true);
 addEventListener('focusin',ev=>{if(want&&ev.target!==want.e&&!none(ev.target))want=null},true);
 /* a box waits until the change has run its course: a panel is not drawn while one of its boxes has the focus */
 const mo=new MutationObserver(()=>{if(want&&!want.e.isConnected){if(want.e.tagName==='INPUT')setTimeout(back,0);else back()}});document.querySelectorAll(PAN).forEach(p=>mo.observe(p,{childList:true,subtree:true}))}
