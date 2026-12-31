@@ -31,7 +31,13 @@ No new features until 6.1.0 is live. Only: joining what is built, mending faults
   - Adding a room in words can push out another one (a lounge took the kitchen of a barracks for 200, with its structure drawn; a second dining hall took one dormitory). The reply says so.
   - "Add 2 more meeting rooms and a pantry on each floor": the two rooms are read as two on each floor.
   - Move with SketchUp keys: Ctrl+S before the second click saves the copy in hand.
-  - Built-in AI: a reply within a design job is not counted as a new design. Each job stops at its own money limit, so nothing runs without one.
+  - From the sixth and seventh rounds (1 Jan 2027). An option for a floor may only grow twice by a tenth, so a small office can be offered with 14 of its 40 desks missing (it says so; Design it fits all): letting it grow changes the size, area and count of every option.
+  - When an AI deletes a room, its doors and windows stay; for a person they go. Changes an AI command: to be scored with the real AI.
+  - The North box in Floors: Ctrl+Z after Enter changes the box and not the plan (Undo works). Lengths with a unit are not read in the height boxes of Floors.
+  - Words: "3 60 people" with no comma, and "three, 60 people", at the storeys question; "3, 60 people" where the height is open on the same card; 10 dormitories of 8 beds in a hostel for 60 are drawn with 4 beds; a linked AI that counts dormitories per floor; after a brief command some things said only in words are not carried to the next design (training centre, laboratory, L shape, sprinklers, lifts, "no meeting rooms"); "2 ten-person meeting rooms"; "meeting rooms for six, eight and ten".
+  - Sheets and views: the door and window schedule prints a height as typed where the ceiling cuts it; 3D does not draw a void as a hole; some texts for the AI give the full outline area of a room with a room inside; Compare's counts wait while on the roof; an array's gap shown later for turned items.
+  - Phone: the scene tabs start out of sight on a plan that already has scenes.
+  - Preview only: a run of the design team after a reload with Built in chosen may start with an empty list of specialists.
 
 ## First: the AI consultants (owner, 25 Dec 2026: "ai consultants are the most impt part of the app now"; offices and military buildings first)
 
